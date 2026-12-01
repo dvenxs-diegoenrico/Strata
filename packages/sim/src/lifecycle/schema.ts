@@ -1,0 +1,79 @@
+import type { Dtype } from '../kernel/store/columns';
+import { defineResource, defineStore } from '../kernel/world/tokens';
+import { GENE_IDS } from './dataSchemas';
+
+/**
+ * Tokens for the M5 lineage world (spec 5.2). Column dtypes are kept small on purpose: every store
+ * allocates its columns for the full entity capacity (default 65_536 entities).
+ * - `lineage`: permanent archive, one entity per person ever born, never despawned (its EntityId is the lineage id).
+ * - `vita`/`kin`/`condition`: components on living persons.  `house`: one entity per family house.
+ * - `townHealth`: on towns.  `medicine`/`lifeTally`: resources.
+ */
+export function createLifeTokens(causeIds: readonly string[], illnessIds: readonly string[]) {
+  const lineageSpec: Record<string, Dtype> = {
+    mother: 'f64',
+    father: 'f64',
+    /** Stored as real birth tick + EPOCH_TICKS (see lineage.ts) so founders can be born before tick 0. */
+    birthTick: 'f64',
+    /** 0 while alive. */
+    deathTick: 'f64',
+    /** 0 = alive, otherwise cause index + 1. */
+    cause: 'u8',
+    house: 'f64',
+    /** 0 female, 1 male. */
+    sex: 'u8',
+  };
+  for (const g of GENE_IDS) lineageSpec[g] = 'u8';
+
+  const tallySpec: Record<string, Dtype> = {
+    births: 'f64',
+    deaths: 'f64',
+    marriages: 'f64',
+    widowed: 'f64',
+    orphaned: 'f64',
+    capBlocked: 'f64',
+    extinctHouses: 'f64',
+  };
+  for (const c of causeIds) tallySpec[`died_${c}`] = 'f64';
+  for (const c of illnessIds) tallySpec[`sick_${c}`] = 'f64';
+
+  return {
+    lineage: defineStore('lineage', lineageSpec),
+    vita: defineStore('vita', {
+      lineage: 'f64',
+      practice: 'u8',
+      impairment: 'u8',
+      stunting: 'u8',
+      lastBirthTick: 'f64',
+    }),
+    kin: defineStore('kin', { spouse: 'f64', pregnantUntil: 'f64', unbornFather: 'f64' }),
+    condition: defineStore('condition', { illness: 'u8', severity: 'u8', since: 'f64' }),
+    house: defineStore('house', {
+      name: 'u16',
+      founder: 'f64',
+      members: 'u16',
+      peakMembers: 'u16',
+      wealth: 'f64',
+      status: 'u8',
+      extinctTick: 'f64',
+    }),
+    townHealth: defineStore('town_health', { sanitation: 'u8', careCapacity: 'u16' }),
+    medicine: defineResource('medicine', { techTier: 'u8', knowledge: 'f64' }),
+    lifeTally: defineResource('life_tally', tallySpec),
+  };
+}
+export type LifeTokens = ReturnType<typeof createLifeTokens>;
+
+export const LIFE_EVENT_TYPES = [
+  'person.died',
+  'life.birth',
+  'life.marriage',
+  'life.stage',
+  'life.sick',
+  'life.recovered',
+  'life.impaired',
+  'life.houseExtinct',
+  'life.techTier',
+  'life.capBlocked',
+  'life.bereaved',
+] as const;
