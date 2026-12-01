@@ -15,5 +15,6 @@
     "constitutionSicknessPermille": 300,
     "constitutionBirthPermille": 250
   },
-  "stunting": { "hungerAbove": 170, "maxPenalty": 40 }
+  "stunting": { "hungerAbove": 170, "maxPenalty": 40 },
+  "childMind": { "personalityHeritabilityPermille": 450, "valueDriftPermille": 500 }
 }
