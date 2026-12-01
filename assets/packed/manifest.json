@@ -12,7 +12,7 @@
    "columns": 16,
    "size": [
     384,
-    336
+    360
    ]
   },
   "portraits": {
@@ -60,6 +60,7 @@
    "h": 24,
    "col": 0,
    "row": 0,
+   "raw": "assets/raw_generated/sprites/water_coastal_origins_deep-a_base.png",
    "grid": [
     1,
     1
@@ -105,7 +106,13 @@
    "details": {
     "kind": "deep",
     "tile_role": "terrain"
-   }
+   },
+   "uv": [
+    0.0,
+    0.0,
+    0.0625,
+    0.066667
+   ]
   },
   {
    "id": "water_coastal_origins_shallow-a_base",
@@ -116,6 +123,7 @@
    "h": 24,
    "col": 1,
    "row": 0,
+   "raw": "assets/raw_generated/sprites/water_coastal_origins_shallow-a_base.png",
    "grid": [
     1,
     1
@@ -162,7 +170,13 @@
    "details": {
     "kind": "shallow",
     "tile_role": "terrain"
-   }
+   },
+   "uv": [
+    0.0625,
+    0.0,
+    0.125,
+    0.066667
+   ]
   },
   {
    "id": "terrain_coastal_origins_beach-a_base",
@@ -173,6 +187,7 @@
    "h": 24,
    "col": 2,
    "row": 0,
+   "raw": "assets/raw_generated/sprites/terrain_coastal_origins_beach-a_base.png",
    "grid": [
     1,
     1
@@ -219,7 +234,13 @@
    "details": {
     "kind": "sand",
     "tile_role": "terrain"
-   }
+   },
+   "uv": [
+    0.125,
+    0.0,
+    0.1875,
+    0.066667
+   ]
   },
   {
    "id": "terrain_coastal_origins_shore-a_base",
@@ -230,6 +251,7 @@
    "h": 24,
    "col": 3,
    "row": 0,
+   "raw": "assets/raw_generated/sprites/terrain_coastal_origins_shore-a_base.png",
    "grid": [
     1,
     1
@@ -279,7 +301,13 @@
    "details": {
     "kind": "coast_shore",
     "tile_role": "terrain"
-   }
+   },
+   "uv": [
+    0.1875,
+    0.0,
+    0.25,
+    0.066667
+   ]
   },
   {
    "id": "terrain_woodland_origins_meadow-a_base",
@@ -290,6 +318,7 @@
    "h": 24,
    "col": 4,
    "row": 0,
+   "raw": "assets/raw_generated/sprites/terrain_woodland_origins_meadow-a_base.png",
    "grid": [
     1,
     1
@@ -337,7 +366,13 @@
    "details": {
     "kind": "grass",
     "tile_role": "terrain"
-   }
+   },
+   "uv": [
+    0.25,
+    0.0,
+    0.3125,
+    0.066667
+   ]
   },
   {
    "id": "vegetation_woodland_origins_forest-a_base",
@@ -348,6 +383,7 @@
    "h": 24,
    "col": 5,
    "row": 0,
+   "raw": "assets/raw_generated/sprites/vegetation_woodland_origins_forest-a_base.png",
    "grid": [
     1,
     1
@@ -394,7 +430,13 @@
    "details": {
     "kind": "forest_dense",
     "tile_role": "terrain"
-   }
+   },
+   "uv": [
+    0.3125,
+    0.0,
+    0.375,
+    0.066667
+   ]
   },
   {
    "id": "vegetation_woodland_origins_forest-b_base",
@@ -405,6 +447,7 @@
    "h": 24,
    "col": 6,
    "row": 0,
+   "raw": "assets/raw_generated/sprites/vegetation_woodland_origins_forest-b_base.png",
    "grid": [
     1,
     1
@@ -453,7 +496,13 @@
    "details": {
     "kind": "forest_sparse",
     "tile_role": "terrain"
-   }
+   },
+   "uv": [
+    0.375,
+    0.0,
+    0.4375,
+    0.066667
+   ]
   },
   {
    "id": "terrain_highland_origins_mountain-a_base",
@@ -464,6 +513,7 @@
    "h": 24,
    "col": 7,
    "row": 0,
+   "raw": "assets/raw_generated/sprites/terrain_highland_origins_mountain-a_base.png",
    "grid": [
     1,
     1
@@ -511,7 +561,13 @@
    "details": {
     "kind": "mountain",
     "tile_role": "terrain"
-   }
+   },
+   "uv": [
+    0.4375,
+    0.0,
+    0.5,
+    0.066667
+   ]
   },
   {
    "id": "terrain_highland_origins_mountain-b_base",
@@ -522,6 +578,7 @@
    "h": 24,
    "col": 8,
    "row": 0,
+   "raw": "assets/raw_generated/sprites/terrain_highland_origins_mountain-b_base.png",
    "grid": [
     1,
     1
@@ -569,7 +626,13 @@
    "details": {
     "kind": "mountain_snow",
     "tile_role": "terrain"
-   }
+   },
+   "uv": [
+    0.5,
+    0.0,
+    0.5625,
+    0.066667
+   ]
   },
   {
    "id": "terrain_highland_origins_scree-a_base",
@@ -580,6 +643,7 @@
    "h": 24,
    "col": 9,
    "row": 0,
+   "raw": "assets/raw_generated/sprites/terrain_highland_origins_scree-a_base.png",
    "grid": [
     1,
     1
@@ -626,7 +690,13 @@
    "details": {
     "kind": "rock",
     "tile_role": "terrain"
-   }
+   },
+   "uv": [
+    0.5625,
+    0.0,
+    0.625,
+    0.066667
+   ]
   },
   {
    "id": "terrain_farmland_village_fertile-a_base",
@@ -637,6 +707,7 @@
    "h": 24,
    "col": 10,
    "row": 0,
+   "raw": "assets/raw_generated/sprites/terrain_farmland_village_fertile-a_base.png",
    "grid": [
     1,
     1
@@ -683,7 +754,13 @@
    "details": {
     "kind": "fertile_rows",
     "tile_role": "terrain"
-   }
+   },
+   "uv": [
+    0.625,
+    0.0,
+    0.6875,
+    0.066667
+   ]
   },
   {
    "id": "terrain_farmland_village_fertile-b_base",
@@ -694,6 +771,7 @@
    "h": 24,
    "col": 11,
    "row": 0,
+   "raw": "assets/raw_generated/sprites/terrain_farmland_village_fertile-b_base.png",
    "grid": [
     1,
     1
@@ -741,7 +819,13 @@
    "details": {
     "kind": "fertile_sprout",
     "tile_role": "terrain"
-   }
+   },
+   "uv": [
+    0.6875,
+    0.0,
+    0.75,
+    0.066667
+   ]
   },
   {
    "id": "terrain_volcanic_origins_ash-a_base",
@@ -752,6 +836,7 @@
    "h": 24,
    "col": 12,
    "row": 0,
+   "raw": "assets/raw_generated/sprites/terrain_volcanic_origins_ash-a_base.png",
    "grid": [
     1,
     1
@@ -798,7 +883,13 @@
    "details": {
     "kind": "ash",
     "tile_role": "terrain"
-   }
+   },
+   "uv": [
+    0.75,
+    0.0,
+    0.8125,
+    0.066667
+   ]
   },
   {
    "id": "terrain_volcanic_origins_lava-edge_base",
@@ -809,6 +900,7 @@
    "h": 24,
    "col": 13,
    "row": 0,
+   "raw": "assets/raw_generated/sprites/terrain_volcanic_origins_lava-edge_base.png",
    "grid": [
     1,
     1
@@ -858,7 +950,13 @@
    "details": {
     "kind": "lava_edge",
     "tile_role": "terrain"
-   }
+   },
+   "uv": [
+    0.8125,
+    0.0,
+    0.875,
+    0.066667
+   ]
   },
   {
    "id": "terrain_volcanic_origins_lava-a_base",
@@ -869,6 +967,7 @@
    "h": 24,
    "col": 14,
    "row": 0,
+   "raw": "assets/raw_generated/sprites/terrain_volcanic_origins_lava-a_base.png",
    "grid": [
     1,
     1
@@ -915,7 +1014,13 @@
    "details": {
     "kind": "lava",
     "tile_role": "terrain"
-   }
+   },
+   "uv": [
+    0.875,
+    0.0,
+    0.9375,
+    0.066667
+   ]
   },
   {
    "id": "water_riverine_origins_river-ns_base",
@@ -926,6 +1031,7 @@
    "h": 24,
    "col": 15,
    "row": 0,
+   "raw": "assets/raw_generated/sprites/water_riverine_origins_river-ns_base.png",
    "grid": [
     1,
     1
@@ -976,7 +1082,13 @@
    "details": {
     "kind": "river",
     "tile_role": "terrain"
-   }
+   },
+   "uv": [
+    0.9375,
+    0.0,
+    1.0,
+    0.066667
+   ]
   },
   {
    "id": "water_riverine_origins_river-ew_base",
@@ -987,6 +1099,7 @@
    "h": 24,
    "col": 0,
    "row": 1,
+   "raw": "assets/raw_generated/sprites/water_riverine_origins_river-ew_base.png",
    "grid": [
     1,
     1
@@ -1038,7 +1151,13 @@
    "details": {
     "kind": "river",
     "tile_role": "terrain"
-   }
+   },
+   "uv": [
+    0.0,
+    0.066667,
+    0.0625,
+    0.133333
+   ]
   },
   {
    "id": "water_riverine_origins_river-bend-ne_base",
@@ -1049,6 +1168,7 @@
    "h": 24,
    "col": 1,
    "row": 1,
+   "raw": "assets/raw_generated/sprites/water_riverine_origins_river-bend-ne_base.png",
    "grid": [
     1,
     1
@@ -1098,7 +1218,13 @@
    "details": {
     "kind": "river",
     "tile_role": "terrain"
-   }
+   },
+   "uv": [
+    0.0625,
+    0.066667,
+    0.125,
+    0.133333
+   ]
   },
   {
    "id": "terrain_coastal_origins_grass-sand_base",
@@ -1109,6 +1235,7 @@
    "h": 24,
    "col": 2,
    "row": 1,
+   "raw": "assets/raw_generated/sprites/terrain_coastal_origins_grass-sand_base.png",
    "grid": [
     1,
     1
@@ -1163,7 +1290,13 @@
      "to": "sand",
      "edge": "north"
     }
-   }
+   },
+   "uv": [
+    0.125,
+    0.066667,
+    0.1875,
+    0.133333
+   ]
   },
   {
    "id": "terrain_coastal_origins_sand-shallow_base",
@@ -1174,6 +1307,7 @@
    "h": 24,
    "col": 3,
    "row": 1,
+   "raw": "assets/raw_generated/sprites/terrain_coastal_origins_sand-shallow_base.png",
    "grid": [
     1,
     1
@@ -1228,7 +1362,13 @@
      "to": "shallow",
      "edge": "north"
     }
-   }
+   },
+   "uv": [
+    0.1875,
+    0.066667,
+    0.25,
+    0.133333
+   ]
   },
   {
    "id": "water_coastal_origins_shallow-deep_base",
@@ -1239,6 +1379,7 @@
    "h": 24,
    "col": 4,
    "row": 1,
+   "raw": "assets/raw_generated/sprites/water_coastal_origins_shallow-deep_base.png",
    "grid": [
     1,
     1
@@ -1290,7 +1431,13 @@
      "to": "deep",
      "edge": "north"
     }
-   }
+   },
+   "uv": [
+    0.25,
+    0.066667,
+    0.3125,
+    0.133333
+   ]
   },
   {
    "id": "vegetation_woodland_origins_grass-forest_base",
@@ -1301,6 +1448,7 @@
    "h": 24,
    "col": 5,
    "row": 1,
+   "raw": "assets/raw_generated/sprites/vegetation_woodland_origins_grass-forest_base.png",
    "grid": [
     1,
     1
@@ -1356,7 +1504,13 @@
      "to": "forest",
      "edge": "north"
     }
-   }
+   },
+   "uv": [
+    0.3125,
+    0.066667,
+    0.375,
+    0.133333
+   ]
   },
   {
    "id": "terrain_highland_origins_grass-rock_base",
@@ -1367,6 +1521,7 @@
    "h": 24,
    "col": 6,
    "row": 1,
+   "raw": "assets/raw_generated/sprites/terrain_highland_origins_grass-rock_base.png",
    "grid": [
     1,
     1
@@ -1421,7 +1576,13 @@
      "to": "rock",
      "edge": "north"
     }
-   }
+   },
+   "uv": [
+    0.375,
+    0.066667,
+    0.4375,
+    0.133333
+   ]
   },
   {
    "id": "terrain_farmland_village_grass-fertile_base",
@@ -1432,6 +1593,7 @@
    "h": 24,
    "col": 7,
    "row": 1,
+   "raw": "assets/raw_generated/sprites/terrain_farmland_village_grass-fertile_base.png",
    "grid": [
     1,
     1
@@ -1487,7 +1649,13 @@
      "to": "fertile",
      "edge": "north"
     }
-   }
+   },
+   "uv": [
+    0.4375,
+    0.066667,
+    0.5,
+    0.133333
+   ]
   },
   {
    "id": "water_riverine_origins_grass-river_base",
@@ -1498,6 +1666,7 @@
    "h": 24,
    "col": 8,
    "row": 1,
+   "raw": "assets/raw_generated/sprites/water_riverine_origins_grass-river_base.png",
    "grid": [
     1,
     1
@@ -1554,7 +1723,13 @@
      "to": "river",
      "edge": "north"
     }
-   }
+   },
+   "uv": [
+    0.5,
+    0.066667,
+    0.5625,
+    0.133333
+   ]
   },
   {
    "id": "terrain_volcanic_origins_ash-grass_base",
@@ -1565,6 +1740,7 @@
    "h": 24,
    "col": 9,
    "row": 1,
+   "raw": "assets/raw_generated/sprites/terrain_volcanic_origins_ash-grass_base.png",
    "grid": [
     1,
     1
@@ -1620,7 +1796,13 @@
      "to": "grass",
      "edge": "north"
     }
-   }
+   },
+   "uv": [
+    0.5625,
+    0.066667,
+    0.625,
+    0.133333
+   ]
   },
   {
    "id": "terrain_riverine_village_road-ew_intact",
@@ -1631,6 +1813,7 @@
    "h": 24,
    "col": 10,
    "row": 1,
+   "raw": "assets/raw_generated/sprites/terrain_riverine_village_road-ew_intact.png",
    "grid": [
     1,
     1
@@ -1681,7 +1864,13 @@
    "details": {
     "kind": "road",
     "tile_role": "road"
-   }
+   },
+   "uv": [
+    0.625,
+    0.066667,
+    0.6875,
+    0.133333
+   ]
   },
   {
    "id": "terrain_riverine_village_road-ns_intact",
@@ -1692,6 +1881,7 @@
    "h": 24,
    "col": 11,
    "row": 1,
+   "raw": "assets/raw_generated/sprites/terrain_riverine_village_road-ns_intact.png",
    "grid": [
     1,
     1
@@ -1742,7 +1932,13 @@
    "details": {
     "kind": "road",
     "tile_role": "road"
-   }
+   },
+   "uv": [
+    0.6875,
+    0.066667,
+    0.75,
+    0.133333
+   ]
   },
   {
    "id": "terrain_riverine_village_road-cross_intact",
@@ -1753,6 +1949,7 @@
    "h": 24,
    "col": 12,
    "row": 1,
+   "raw": "assets/raw_generated/sprites/terrain_riverine_village_road-cross_intact.png",
    "grid": [
     1,
     1
@@ -1803,7 +2000,13 @@
    "details": {
     "kind": "road",
     "tile_role": "road"
-   }
+   },
+   "uv": [
+    0.75,
+    0.066667,
+    0.8125,
+    0.133333
+   ]
   },
   {
    "id": "terrain_riverine_village_road-bend-se_intact",
@@ -1814,6 +2017,7 @@
    "h": 24,
    "col": 13,
    "row": 1,
+   "raw": "assets/raw_generated/sprites/terrain_riverine_village_road-bend-se_intact.png",
    "grid": [
     1,
     1
@@ -1864,7 +2068,13 @@
    "details": {
     "kind": "road",
     "tile_role": "road"
-   }
+   },
+   "uv": [
+    0.8125,
+    0.066667,
+    0.875,
+    0.133333
+   ]
   },
   {
    "id": "prop_riverine_village_bridge-ew_intact",
@@ -1875,6 +2085,7 @@
    "h": 24,
    "col": 14,
    "row": 1,
+   "raw": "assets/raw_generated/sprites/prop_riverine_village_bridge-ew_intact.png",
    "grid": [
     1,
     1
@@ -1927,7 +2138,13 @@
    "details": {
     "kind": "bridge",
     "tile_role": "road"
-   }
+   },
+   "uv": [
+    0.875,
+    0.066667,
+    0.9375,
+    0.133333
+   ]
   },
   {
    "id": "vegetation_woodland_origins_tree-a_base",
@@ -1938,6 +2155,7 @@
    "h": 24,
    "col": 15,
    "row": 1,
+   "raw": "assets/raw_generated/sprites/vegetation_woodland_origins_tree-a_base.png",
    "grid": [
     1,
     1
@@ -1988,7 +2206,13 @@
    "details": {
     "kind": "tree_round",
     "tile_role": "prop"
-   }
+   },
+   "uv": [
+    0.9375,
+    0.066667,
+    1.0,
+    0.133333
+   ]
   },
   {
    "id": "vegetation_woodland_origins_tree-b_base",
@@ -1999,6 +2223,7 @@
    "h": 24,
    "col": 0,
    "row": 2,
+   "raw": "assets/raw_generated/sprites/vegetation_woodland_origins_tree-b_base.png",
    "grid": [
     1,
     1
@@ -2047,7 +2272,13 @@
    "details": {
     "kind": "tree_pine",
     "tile_role": "prop"
-   }
+   },
+   "uv": [
+    0.0,
+    0.133333,
+    0.0625,
+    0.2
+   ]
   },
   {
    "id": "vegetation_coastal_origins_palm-a_base",
@@ -2058,6 +2289,7 @@
    "h": 24,
    "col": 1,
    "row": 2,
+   "raw": "assets/raw_generated/sprites/vegetation_coastal_origins_palm-a_base.png",
    "grid": [
     1,
     1
@@ -2109,7 +2341,13 @@
    "details": {
     "kind": "palm",
     "tile_role": "prop"
-   }
+   },
+   "uv": [
+    0.0625,
+    0.133333,
+    0.125,
+    0.2
+   ]
   },
   {
    "id": "vegetation_woodland_origins_shrub-a_base",
@@ -2120,6 +2358,7 @@
    "h": 24,
    "col": 2,
    "row": 2,
+   "raw": "assets/raw_generated/sprites/vegetation_woodland_origins_shrub-a_base.png",
    "grid": [
     1,
     1
@@ -2167,7 +2406,13 @@
    "details": {
     "kind": "shrub",
     "tile_role": "prop"
-   }
+   },
+   "uv": [
+    0.125,
+    0.133333,
+    0.1875,
+    0.2
+   ]
   },
   {
    "id": "vegetation_woodland_origins_shrub-b_base",
@@ -2178,6 +2423,7 @@
    "h": 24,
    "col": 3,
    "row": 2,
+   "raw": "assets/raw_generated/sprites/vegetation_woodland_origins_shrub-b_base.png",
    "grid": [
     1,
     1
@@ -2226,7 +2472,13 @@
    "details": {
     "kind": "shrub_berry",
     "tile_role": "prop"
-   }
+   },
+   "uv": [
+    0.1875,
+    0.133333,
+    0.25,
+    0.2
+   ]
   },
   {
    "id": "vegetation_riverine_origins_reeds-a_base",
@@ -2237,6 +2489,7 @@
    "h": 24,
    "col": 4,
    "row": 2,
+   "raw": "assets/raw_generated/sprites/vegetation_riverine_origins_reeds-a_base.png",
    "grid": [
     1,
     1
@@ -2288,7 +2541,13 @@
    "details": {
     "kind": "reeds",
     "tile_role": "prop"
-   }
+   },
+   "uv": [
+    0.25,
+    0.133333,
+    0.3125,
+    0.2
+   ]
   },
   {
    "id": "prop_volcanic_origins_rock-a_intact",
@@ -2299,6 +2558,7 @@
    "h": 24,
    "col": 5,
    "row": 2,
+   "raw": "assets/raw_generated/sprites/prop_volcanic_origins_rock-a_intact.png",
    "grid": [
     1,
     1
@@ -2346,7 +2606,13 @@
    "details": {
     "kind": "boulder",
     "tile_role": "prop"
-   }
+   },
+   "uv": [
+    0.3125,
+    0.133333,
+    0.375,
+    0.2
+   ]
   },
   {
    "id": "prop_volcanic_origins_rock-b_intact",
@@ -2357,6 +2623,7 @@
    "h": 24,
    "col": 6,
    "row": 2,
+   "raw": "assets/raw_generated/sprites/prop_volcanic_origins_rock-b_intact.png",
    "grid": [
     1,
     1
@@ -2405,7 +2672,13 @@
    "details": {
     "kind": "rocks_ash",
     "tile_role": "prop"
-   }
+   },
+   "uv": [
+    0.375,
+    0.133333,
+    0.4375,
+    0.2
+   ]
   },
   {
    "id": "prop_harbor_town_crate-a_intact",
@@ -2416,6 +2689,7 @@
    "h": 24,
    "col": 7,
    "row": 2,
+   "raw": "assets/raw_generated/sprites/prop_harbor_town_crate-a_intact.png",
    "grid": [
     1,
     1
@@ -2463,7 +2737,13 @@
    "details": {
     "kind": "crate",
     "tile_role": "prop"
-   }
+   },
+   "uv": [
+    0.4375,
+    0.133333,
+    0.5,
+    0.2
+   ]
   },
   {
    "id": "prop_harbor_town_barrel-a_intact",
@@ -2474,6 +2754,7 @@
    "h": 24,
    "col": 8,
    "row": 2,
+   "raw": "assets/raw_generated/sprites/prop_harbor_town_barrel-a_intact.png",
    "grid": [
     1,
     1
@@ -2523,7 +2804,13 @@
    "details": {
     "kind": "barrel",
     "tile_role": "prop"
-   }
+   },
+   "uv": [
+    0.5,
+    0.133333,
+    0.5625,
+    0.2
+   ]
   },
   {
    "id": "prop_terraced_village_haystack-a_intact",
@@ -2534,6 +2821,7 @@
    "h": 24,
    "col": 9,
    "row": 2,
+   "raw": "assets/raw_generated/sprites/prop_terraced_village_haystack-a_intact.png",
    "grid": [
     1,
     1
@@ -2582,7 +2870,13 @@
    "details": {
     "kind": "haystack",
     "tile_role": "prop"
-   }
+   },
+   "uv": [
+    0.5625,
+    0.133333,
+    0.625,
+    0.2
+   ]
   },
   {
    "id": "building_coastal_village_house-a_intact",
@@ -2593,6 +2887,7 @@
    "h": 24,
    "col": 10,
    "row": 2,
+   "raw": "assets/raw_generated/sprites/building_coastal_village_house-a_intact.png",
    "grid": [
     1,
     1
@@ -2648,7 +2943,13 @@
    "details": {
     "kind": "house_plank",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.625,
+    0.133333,
+    0.6875,
+    0.2
+   ]
   },
   {
    "id": "building_coastal_village_house-a_construction",
@@ -2659,6 +2960,7 @@
    "h": 24,
    "col": 11,
    "row": 2,
+   "raw": "assets/raw_generated/sprites/building_coastal_village_house-a_construction.png",
    "grid": [
     1,
     1
@@ -2710,7 +3012,13 @@
    "details": {
     "kind": "house_plank",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.6875,
+    0.133333,
+    0.75,
+    0.2
+   ]
   },
   {
    "id": "building_coastal_village_house-a_damaged",
@@ -2721,6 +3029,7 @@
    "h": 24,
    "col": 12,
    "row": 2,
+   "raw": "assets/raw_generated/sprites/building_coastal_village_house-a_damaged.png",
    "grid": [
     1,
     1
@@ -2781,7 +3090,13 @@
    "details": {
     "kind": "house_plank",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.75,
+    0.133333,
+    0.8125,
+    0.2
+   ]
   },
   {
    "id": "building_highland_village_house-b_intact",
@@ -2792,6 +3107,7 @@
    "h": 24,
    "col": 13,
    "row": 2,
+   "raw": "assets/raw_generated/sprites/building_highland_village_house-b_intact.png",
    "grid": [
     1,
     1
@@ -2847,7 +3163,13 @@
    "details": {
     "kind": "house_stone",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.8125,
+    0.133333,
+    0.875,
+    0.2
+   ]
   },
   {
    "id": "building_highland_village_house-b_construction",
@@ -2858,6 +3180,7 @@
    "h": 24,
    "col": 14,
    "row": 2,
+   "raw": "assets/raw_generated/sprites/building_highland_village_house-b_construction.png",
    "grid": [
     1,
     1
@@ -2910,7 +3233,13 @@
    "details": {
     "kind": "house_stone",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.875,
+    0.133333,
+    0.9375,
+    0.2
+   ]
   },
   {
    "id": "building_highland_village_house-b_damaged",
@@ -2921,6 +3250,7 @@
    "h": 24,
    "col": 15,
    "row": 2,
+   "raw": "assets/raw_generated/sprites/building_highland_village_house-b_damaged.png",
    "grid": [
     1,
     1
@@ -2977,7 +3307,13 @@
    "details": {
     "kind": "house_stone",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.9375,
+    0.133333,
+    1.0,
+    0.2
+   ]
   },
   {
    "id": "building_riverine_village_house-c_intact",
@@ -2988,6 +3324,7 @@
    "h": 24,
    "col": 0,
    "row": 3,
+   "raw": "assets/raw_generated/sprites/building_riverine_village_house-c_intact.png",
    "grid": [
     1,
     1
@@ -3046,7 +3383,13 @@
    "details": {
     "kind": "house_plaster",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.0,
+    0.2,
+    0.0625,
+    0.266667
+   ]
   },
   {
    "id": "building_riverine_village_house-c_construction",
@@ -3057,6 +3400,7 @@
    "h": 24,
    "col": 1,
    "row": 3,
+   "raw": "assets/raw_generated/sprites/building_riverine_village_house-c_construction.png",
    "grid": [
     1,
     1
@@ -3110,7 +3454,13 @@
    "details": {
     "kind": "house_plaster",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.0625,
+    0.2,
+    0.125,
+    0.266667
+   ]
   },
   {
    "id": "building_riverine_village_house-c_damaged",
@@ -3121,6 +3471,7 @@
    "h": 24,
    "col": 2,
    "row": 3,
+   "raw": "assets/raw_generated/sprites/building_riverine_village_house-c_damaged.png",
    "grid": [
     1,
     1
@@ -3184,7 +3535,13 @@
    "details": {
     "kind": "house_plaster",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.125,
+    0.2,
+    0.1875,
+    0.266667
+   ]
   },
   {
    "id": "building_ashland_village_house-d_intact",
@@ -3195,6 +3552,7 @@
    "h": 24,
    "col": 3,
    "row": 3,
+   "raw": "assets/raw_generated/sprites/building_ashland_village_house-d_intact.png",
    "grid": [
     1,
     1
@@ -3251,7 +3609,13 @@
    "details": {
     "kind": "house_basalt",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.1875,
+    0.2,
+    0.25,
+    0.266667
+   ]
   },
   {
    "id": "building_ashland_village_house-d_construction",
@@ -3262,6 +3626,7 @@
    "h": 24,
    "col": 4,
    "row": 3,
+   "raw": "assets/raw_generated/sprites/building_ashland_village_house-d_construction.png",
    "grid": [
     1,
     1
@@ -3315,7 +3680,13 @@
    "details": {
     "kind": "house_basalt",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.25,
+    0.2,
+    0.3125,
+    0.266667
+   ]
   },
   {
    "id": "building_ashland_village_house-d_damaged",
@@ -3326,6 +3697,7 @@
    "h": 24,
    "col": 5,
    "row": 3,
+   "raw": "assets/raw_generated/sprites/building_ashland_village_house-d_damaged.png",
    "grid": [
     1,
     1
@@ -3384,7 +3756,13 @@
    "details": {
     "kind": "house_basalt",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.3125,
+    0.2,
+    0.375,
+    0.266667
+   ]
   },
   {
    "id": "building_harbor_town_market-a_intact",
@@ -3395,6 +3773,7 @@
    "h": 24,
    "col": 6,
    "row": 3,
+   "raw": "assets/raw_generated/sprites/building_harbor_town_market-a_intact.png",
    "grid": [
     1,
     1
@@ -3455,7 +3834,13 @@
    "details": {
     "kind": "market",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.375,
+    0.2,
+    0.4375,
+    0.266667
+   ]
   },
   {
    "id": "building_harbor_town_market-a_construction",
@@ -3466,6 +3851,7 @@
    "h": 24,
    "col": 7,
    "row": 3,
+   "raw": "assets/raw_generated/sprites/building_harbor_town_market-a_construction.png",
    "grid": [
     1,
     1
@@ -3518,7 +3904,13 @@
    "details": {
     "kind": "market",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.4375,
+    0.2,
+    0.5,
+    0.266667
+   ]
   },
   {
    "id": "building_harbor_town_market-a_damaged",
@@ -3529,6 +3921,7 @@
    "h": 24,
    "col": 8,
    "row": 3,
+   "raw": "assets/raw_generated/sprites/building_harbor_town_market-a_damaged.png",
    "grid": [
     1,
     1
@@ -3594,7 +3987,13 @@
    "details": {
     "kind": "market",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.5,
+    0.2,
+    0.5625,
+    0.266667
+   ]
   },
   {
    "id": "building_highland_town_workshop-a_intact",
@@ -3605,6 +4004,7 @@
    "h": 24,
    "col": 9,
    "row": 3,
+   "raw": "assets/raw_generated/sprites/building_highland_town_workshop-a_intact.png",
    "grid": [
     1,
     1
@@ -3663,7 +4063,13 @@
    "details": {
     "kind": "workshop",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.5625,
+    0.2,
+    0.625,
+    0.266667
+   ]
   },
   {
    "id": "building_highland_town_workshop-a_construction",
@@ -3674,6 +4080,7 @@
    "h": 24,
    "col": 10,
    "row": 3,
+   "raw": "assets/raw_generated/sprites/building_highland_town_workshop-a_construction.png",
    "grid": [
     1,
     1
@@ -3725,7 +4132,13 @@
    "details": {
     "kind": "workshop",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.625,
+    0.2,
+    0.6875,
+    0.266667
+   ]
   },
   {
    "id": "building_highland_town_workshop-a_damaged",
@@ -3736,6 +4149,7 @@
    "h": 24,
    "col": 11,
    "row": 3,
+   "raw": "assets/raw_generated/sprites/building_highland_town_workshop-a_damaged.png",
    "grid": [
     1,
     1
@@ -3795,7 +4209,13 @@
    "details": {
     "kind": "workshop",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.6875,
+    0.2,
+    0.75,
+    0.266667
+   ]
   },
   {
    "id": "building_terraced_village_farm-a_intact",
@@ -3806,6 +4226,7 @@
    "h": 24,
    "col": 12,
    "row": 3,
+   "raw": "assets/raw_generated/sprites/building_terraced_village_farm-a_intact.png",
    "grid": [
     1,
     1
@@ -3863,7 +4284,13 @@
    "details": {
     "kind": "farm",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.75,
+    0.2,
+    0.8125,
+    0.266667
+   ]
   },
   {
    "id": "building_terraced_village_farm-a_construction",
@@ -3874,6 +4301,7 @@
    "h": 24,
    "col": 13,
    "row": 3,
+   "raw": "assets/raw_generated/sprites/building_terraced_village_farm-a_construction.png",
    "grid": [
     1,
     1
@@ -3927,7 +4355,13 @@
    "details": {
     "kind": "farm",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.8125,
+    0.2,
+    0.875,
+    0.266667
+   ]
   },
   {
    "id": "building_terraced_village_farm-a_damaged",
@@ -3938,6 +4372,7 @@
    "h": 24,
    "col": 14,
    "row": 3,
+   "raw": "assets/raw_generated/sprites/building_terraced_village_farm-a_damaged.png",
    "grid": [
     1,
     1
@@ -3999,7 +4434,13 @@
    "details": {
     "kind": "farm",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.875,
+    0.2,
+    0.9375,
+    0.266667
+   ]
   },
   {
    "id": "building_riverine_institutions_civic-a_intact",
@@ -4010,6 +4451,7 @@
    "h": 24,
    "col": 15,
    "row": 3,
+   "raw": "assets/raw_generated/sprites/building_riverine_institutions_civic-a_intact.png",
    "grid": [
     1,
     1
@@ -4068,7 +4510,13 @@
    "details": {
     "kind": "civic",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.9375,
+    0.2,
+    1.0,
+    0.266667
+   ]
   },
   {
    "id": "building_riverine_institutions_civic-a_construction",
@@ -4079,6 +4527,7 @@
    "h": 24,
    "col": 0,
    "row": 4,
+   "raw": "assets/raw_generated/sprites/building_riverine_institutions_civic-a_construction.png",
    "grid": [
     1,
     1
@@ -4131,7 +4580,13 @@
    "details": {
     "kind": "civic",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.0,
+    0.266667,
+    0.0625,
+    0.333333
+   ]
   },
   {
    "id": "building_riverine_institutions_civic-a_damaged",
@@ -4142,6 +4597,7 @@
    "h": 24,
    "col": 1,
    "row": 4,
+   "raw": "assets/raw_generated/sprites/building_riverine_institutions_civic-a_damaged.png",
    "grid": [
     1,
     1
@@ -4201,7 +4657,13 @@
    "details": {
     "kind": "civic",
     "tile_role": "building"
-   }
+   },
+   "uv": [
+    0.0625,
+    0.266667,
+    0.125,
+    0.333333
+   ]
   },
   {
    "id": "character_coastal_village_mara-adult_idle",
@@ -4212,6 +4674,7 @@
    "h": 24,
    "col": 2,
    "row": 4,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_mara-adult_idle.png",
    "grid": [
     1,
     1
@@ -4268,7 +4731,13 @@
    "details": {
     "character": "mara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.125,
+    0.266667,
+    0.1875,
+    0.333333
+   ]
   },
   {
    "id": "character_coastal_village_tomas-adult_idle",
@@ -4279,6 +4748,7 @@
    "h": 24,
    "col": 3,
    "row": 4,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_tomas-adult_idle.png",
    "grid": [
     1,
     1
@@ -4333,7 +4803,13 @@
    "details": {
     "character": "tomas",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.1875,
+    0.266667,
+    0.25,
+    0.333333
+   ]
   },
   {
    "id": "character_highland_origins_iven-adult_idle",
@@ -4344,6 +4820,7 @@
    "h": 24,
    "col": 4,
    "row": 4,
+   "raw": "assets/raw_generated/sprites/character_highland_origins_iven-adult_idle.png",
    "grid": [
     1,
     1
@@ -4397,7 +4874,13 @@
    "details": {
     "character": "iven",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.25,
+    0.266667,
+    0.3125,
+    0.333333
+   ]
   },
   {
    "id": "character_highland_town_sela-adult_idle",
@@ -4408,6 +4891,7 @@
    "h": 24,
    "col": 5,
    "row": 4,
+   "raw": "assets/raw_generated/sprites/character_highland_town_sela-adult_idle.png",
    "grid": [
     1,
     1
@@ -4463,7 +4947,13 @@
    "details": {
     "character": "sela",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.3125,
+    0.266667,
+    0.375,
+    0.333333
+   ]
   },
   {
    "id": "character_riverine_town_odo-adult_idle",
@@ -4474,6 +4964,7 @@
    "h": 24,
    "col": 6,
    "row": 4,
+   "raw": "assets/raw_generated/sprites/character_riverine_town_odo-adult_idle.png",
    "grid": [
     1,
     1
@@ -4530,7 +5021,13 @@
    "details": {
     "character": "odo",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.375,
+    0.266667,
+    0.4375,
+    0.333333
+   ]
   },
   {
    "id": "character_riverine_village_nia-adult_idle",
@@ -4541,6 +5038,7 @@
    "h": 24,
    "col": 7,
    "row": 4,
+   "raw": "assets/raw_generated/sprites/character_riverine_village_nia-adult_idle.png",
    "grid": [
     1,
     1
@@ -4593,7 +5091,13 @@
    "details": {
     "character": "nia",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.4375,
+    0.266667,
+    0.5,
+    0.333333
+   ]
   },
   {
    "id": "character_ashland_origins_kerr-adult_idle",
@@ -4604,6 +5108,7 @@
    "h": 24,
    "col": 8,
    "row": 4,
+   "raw": "assets/raw_generated/sprites/character_ashland_origins_kerr-adult_idle.png",
    "grid": [
     1,
     1
@@ -4656,7 +5161,13 @@
    "details": {
     "character": "kerr",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5,
+    0.266667,
+    0.5625,
+    0.333333
+   ]
   },
   {
    "id": "character_ashland_village_lumi-adult_idle",
@@ -4667,6 +5178,7 @@
    "h": 24,
    "col": 9,
    "row": 4,
+   "raw": "assets/raw_generated/sprites/character_ashland_village_lumi-adult_idle.png",
    "grid": [
     1,
     1
@@ -4721,7 +5233,13 @@
    "details": {
     "character": "lumi",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5625,
+    0.266667,
+    0.625,
+    0.333333
+   ]
   },
   {
    "id": "character_terraced_institutions_brann-adult_idle",
@@ -4732,6 +5250,7 @@
    "h": 24,
    "col": 10,
    "row": 4,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_brann-adult_idle.png",
    "grid": [
     1,
     1
@@ -4786,7 +5305,13 @@
    "details": {
     "character": "brann",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.625,
+    0.266667,
+    0.6875,
+    0.333333
+   ]
   },
   {
    "id": "character_terraced_institutions_yara-adult_idle",
@@ -4797,6 +5322,7 @@
    "h": 24,
    "col": 11,
    "row": 4,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_yara-adult_idle.png",
    "grid": [
     1,
     1
@@ -4853,7 +5379,13 @@
    "details": {
     "character": "yara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.6875,
+    0.266667,
+    0.75,
+    0.333333
+   ]
   },
   {
    "id": "character_harbor_town_hale-adult_idle",
@@ -4864,6 +5396,7 @@
    "h": 24,
    "col": 12,
    "row": 4,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_hale-adult_idle.png",
    "grid": [
     1,
     1
@@ -4919,7 +5452,13 @@
    "details": {
     "character": "hale",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.75,
+    0.266667,
+    0.8125,
+    0.333333
+   ]
   },
   {
    "id": "character_harbor_town_zuri-adult_idle",
@@ -4930,6 +5469,7 @@
    "h": 24,
    "col": 13,
    "row": 4,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_zuri-adult_idle.png",
    "grid": [
     1,
     1
@@ -4985,7 +5525,13 @@
    "details": {
     "character": "zuri",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.8125,
+    0.266667,
+    0.875,
+    0.333333
+   ]
   },
   {
    "id": "character_coastal_village_mara-youth_idle",
@@ -4996,6 +5542,7 @@
    "h": 24,
    "col": 14,
    "row": 4,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_mara-youth_idle.png",
    "grid": [
     1,
     1
@@ -5051,7 +5598,13 @@
    "details": {
     "character": "mara",
     "age": "youth"
-   }
+   },
+   "uv": [
+    0.875,
+    0.266667,
+    0.9375,
+    0.333333
+   ]
   },
   {
    "id": "character_coastal_village_mara-middle-aged_idle",
@@ -5062,6 +5615,7 @@
    "h": 24,
    "col": 15,
    "row": 4,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_mara-middle-aged_idle.png",
    "grid": [
     1,
     1
@@ -5120,7 +5674,13 @@
    "details": {
     "character": "mara",
     "age": "middle_aged"
-   }
+   },
+   "uv": [
+    0.9375,
+    0.266667,
+    1.0,
+    0.333333
+   ]
   },
   {
    "id": "character_coastal_village_mara-elder_idle",
@@ -5131,6 +5691,7 @@
    "h": 24,
    "col": 0,
    "row": 5,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_mara-elder_idle.png",
    "grid": [
     1,
     1
@@ -5188,7 +5749,13 @@
    "details": {
     "character": "mara",
     "age": "elder"
-   }
+   },
+   "uv": [
+    0.0,
+    0.333333,
+    0.0625,
+    0.4
+   ]
   },
   {
    "id": "character_coastal_village_tomas-youth_idle",
@@ -5199,6 +5766,7 @@
    "h": 24,
    "col": 1,
    "row": 5,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_tomas-youth_idle.png",
    "grid": [
     1,
     1
@@ -5253,7 +5821,13 @@
    "details": {
     "character": "tomas",
     "age": "youth"
-   }
+   },
+   "uv": [
+    0.0625,
+    0.333333,
+    0.125,
+    0.4
+   ]
   },
   {
    "id": "character_coastal_village_tomas-middle-aged_idle",
@@ -5264,6 +5838,7 @@
    "h": 24,
    "col": 2,
    "row": 5,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_tomas-middle-aged_idle.png",
    "grid": [
     1,
     1
@@ -5320,7 +5895,13 @@
    "details": {
     "character": "tomas",
     "age": "middle_aged"
-   }
+   },
+   "uv": [
+    0.125,
+    0.333333,
+    0.1875,
+    0.4
+   ]
   },
   {
    "id": "character_coastal_village_tomas-elder_idle",
@@ -5331,6 +5912,7 @@
    "h": 24,
    "col": 3,
    "row": 5,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_tomas-elder_idle.png",
    "grid": [
     1,
     1
@@ -5387,7 +5969,13 @@
    "details": {
     "character": "tomas",
     "age": "elder"
-   }
+   },
+   "uv": [
+    0.1875,
+    0.333333,
+    0.25,
+    0.4
+   ]
   },
   {
    "id": "character_highland_origins_iven-youth_idle",
@@ -5398,6 +5986,7 @@
    "h": 24,
    "col": 4,
    "row": 5,
+   "raw": "assets/raw_generated/sprites/character_highland_origins_iven-youth_idle.png",
    "grid": [
     1,
     1
@@ -5451,7 +6040,13 @@
    "details": {
     "character": "iven",
     "age": "youth"
-   }
+   },
+   "uv": [
+    0.25,
+    0.333333,
+    0.3125,
+    0.4
+   ]
   },
   {
    "id": "character_highland_origins_iven-middle-aged_idle",
@@ -5462,6 +6057,7 @@
    "h": 24,
    "col": 5,
    "row": 5,
+   "raw": "assets/raw_generated/sprites/character_highland_origins_iven-middle-aged_idle.png",
    "grid": [
     1,
     1
@@ -5515,7 +6111,13 @@
    "details": {
     "character": "iven",
     "age": "middle_aged"
-   }
+   },
+   "uv": [
+    0.3125,
+    0.333333,
+    0.375,
+    0.4
+   ]
   },
   {
    "id": "character_highland_origins_iven-elder_idle",
@@ -5526,6 +6128,7 @@
    "h": 24,
    "col": 6,
    "row": 5,
+   "raw": "assets/raw_generated/sprites/character_highland_origins_iven-elder_idle.png",
    "grid": [
     1,
     1
@@ -5580,7 +6183,13 @@
    "details": {
     "character": "iven",
     "age": "elder"
-   }
+   },
+   "uv": [
+    0.375,
+    0.333333,
+    0.4375,
+    0.4
+   ]
   },
   {
    "id": "character_coastal_village_mara-adult_walking-a",
@@ -5591,6 +6200,7 @@
    "h": 24,
    "col": 7,
    "row": 5,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_mara-adult_walking-a.png",
    "grid": [
     1,
     1
@@ -5656,7 +6266,13 @@
    "details": {
     "character": "mara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.4375,
+    0.333333,
+    0.5,
+    0.4
+   ]
   },
   {
    "id": "character_coastal_village_mara-adult_walking-b",
@@ -5667,6 +6283,7 @@
    "h": 24,
    "col": 8,
    "row": 5,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_mara-adult_walking-b.png",
    "grid": [
     1,
     1
@@ -5732,7 +6349,13 @@
    "details": {
     "character": "mara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5,
+    0.333333,
+    0.5625,
+    0.4
+   ]
   },
   {
    "id": "character_coastal_village_mara-adult_sleeping",
@@ -5743,6 +6366,7 @@
    "h": 24,
    "col": 9,
    "row": 5,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_mara-adult_sleeping.png",
    "grid": [
     1,
     1
@@ -5810,7 +6434,13 @@
    "details": {
     "character": "mara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5625,
+    0.333333,
+    0.625,
+    0.4
+   ]
   },
   {
    "id": "character_coastal_village_mara-adult_socializing",
@@ -5821,6 +6451,7 @@
    "h": 24,
    "col": 10,
    "row": 5,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_mara-adult_socializing.png",
    "grid": [
     1,
     1
@@ -5887,7 +6518,13 @@
    "details": {
     "character": "mara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.625,
+    0.333333,
+    0.6875,
+    0.4
+   ]
   },
   {
    "id": "character_coastal_village_mara-adult_eating",
@@ -5898,6 +6535,7 @@
    "h": 24,
    "col": 11,
    "row": 5,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_mara-adult_eating.png",
    "grid": [
     1,
     1
@@ -5966,7 +6604,13 @@
    "details": {
     "character": "mara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.6875,
+    0.333333,
+    0.75,
+    0.4
+   ]
   },
   {
    "id": "character_coastal_village_mara-adult_carrying",
@@ -5977,6 +6621,7 @@
    "h": 24,
    "col": 12,
    "row": 5,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_mara-adult_carrying.png",
    "grid": [
     1,
     1
@@ -6043,7 +6688,13 @@
    "details": {
     "character": "mara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.75,
+    0.333333,
+    0.8125,
+    0.4
+   ]
   },
   {
    "id": "character_coastal_village_mara-adult_celebrating",
@@ -6054,6 +6705,7 @@
    "h": 24,
    "col": 13,
    "row": 5,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_mara-adult_celebrating.png",
    "grid": [
     1,
     1
@@ -6122,7 +6774,13 @@
    "details": {
     "character": "mara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.8125,
+    0.333333,
+    0.875,
+    0.4
+   ]
   },
   {
    "id": "character_coastal_village_mara-adult_arguing",
@@ -6133,6 +6791,7 @@
    "h": 24,
    "col": 14,
    "row": 5,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_mara-adult_arguing.png",
    "grid": [
     1,
     1
@@ -6199,7 +6858,13 @@
    "details": {
     "character": "mara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.875,
+    0.333333,
+    0.9375,
+    0.4
+   ]
   },
   {
    "id": "character_coastal_village_mara-adult_grieving",
@@ -6210,6 +6875,7 @@
    "h": 24,
    "col": 15,
    "row": 5,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_mara-adult_grieving.png",
    "grid": [
     1,
     1
@@ -6277,7 +6943,13 @@
    "details": {
     "character": "mara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.9375,
+    0.333333,
+    1.0,
+    0.4
+   ]
   },
   {
    "id": "character_coastal_village_mara-adult_illness",
@@ -6288,6 +6960,7 @@
    "h": 24,
    "col": 0,
    "row": 6,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_mara-adult_illness.png",
    "grid": [
     1,
     1
@@ -6357,7 +7030,13 @@
    "details": {
     "character": "mara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.0,
+    0.4,
+    0.0625,
+    0.466667
+   ]
   },
   {
    "id": "character_coastal_village_tomas-adult_walking-a",
@@ -6368,6 +7047,7 @@
    "h": 24,
    "col": 1,
    "row": 6,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_tomas-adult_walking-a.png",
    "grid": [
     1,
     1
@@ -6431,7 +7111,13 @@
    "details": {
     "character": "tomas",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.0625,
+    0.4,
+    0.125,
+    0.466667
+   ]
   },
   {
    "id": "character_coastal_village_tomas-adult_walking-b",
@@ -6442,6 +7128,7 @@
    "h": 24,
    "col": 2,
    "row": 6,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_tomas-adult_walking-b.png",
    "grid": [
     1,
     1
@@ -6505,7 +7192,13 @@
    "details": {
     "character": "tomas",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.125,
+    0.4,
+    0.1875,
+    0.466667
+   ]
   },
   {
    "id": "character_coastal_village_tomas-adult_sleeping",
@@ -6516,6 +7209,7 @@
    "h": 24,
    "col": 3,
    "row": 6,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_tomas-adult_sleeping.png",
    "grid": [
     1,
     1
@@ -6579,7 +7273,13 @@
    "details": {
     "character": "tomas",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.1875,
+    0.4,
+    0.25,
+    0.466667
+   ]
   },
   {
    "id": "character_coastal_village_tomas-adult_socializing",
@@ -6590,6 +7290,7 @@
    "h": 24,
    "col": 4,
    "row": 6,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_tomas-adult_socializing.png",
    "grid": [
     1,
     1
@@ -6654,7 +7355,13 @@
    "details": {
     "character": "tomas",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.25,
+    0.4,
+    0.3125,
+    0.466667
+   ]
   },
   {
    "id": "character_coastal_village_tomas-adult_eating",
@@ -6665,6 +7372,7 @@
    "h": 24,
    "col": 5,
    "row": 6,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_tomas-adult_eating.png",
    "grid": [
     1,
     1
@@ -6731,7 +7439,13 @@
    "details": {
     "character": "tomas",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.3125,
+    0.4,
+    0.375,
+    0.466667
+   ]
   },
   {
    "id": "character_coastal_village_tomas-adult_carrying",
@@ -6742,6 +7456,7 @@
    "h": 24,
    "col": 6,
    "row": 6,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_tomas-adult_carrying.png",
    "grid": [
     1,
     1
@@ -6806,7 +7521,13 @@
    "details": {
     "character": "tomas",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.375,
+    0.4,
+    0.4375,
+    0.466667
+   ]
   },
   {
    "id": "character_coastal_village_tomas-adult_celebrating",
@@ -6817,6 +7538,7 @@
    "h": 24,
    "col": 7,
    "row": 6,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_tomas-adult_celebrating.png",
    "grid": [
     1,
     1
@@ -6884,7 +7606,13 @@
    "details": {
     "character": "tomas",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.4375,
+    0.4,
+    0.5,
+    0.466667
+   ]
   },
   {
    "id": "character_coastal_village_tomas-adult_arguing",
@@ -6895,6 +7623,7 @@
    "h": 24,
    "col": 8,
    "row": 6,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_tomas-adult_arguing.png",
    "grid": [
     1,
     1
@@ -6959,7 +7688,13 @@
    "details": {
     "character": "tomas",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5,
+    0.4,
+    0.5625,
+    0.466667
+   ]
   },
   {
    "id": "character_coastal_village_tomas-adult_grieving",
@@ -6970,6 +7705,7 @@
    "h": 24,
    "col": 9,
    "row": 6,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_tomas-adult_grieving.png",
    "grid": [
     1,
     1
@@ -7035,7 +7771,13 @@
    "details": {
     "character": "tomas",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5625,
+    0.4,
+    0.625,
+    0.466667
+   ]
   },
   {
    "id": "character_coastal_village_tomas-adult_illness",
@@ -7046,6 +7788,7 @@
    "h": 24,
    "col": 10,
    "row": 6,
+   "raw": "assets/raw_generated/sprites/character_coastal_village_tomas-adult_illness.png",
    "grid": [
     1,
     1
@@ -7113,7 +7856,13 @@
    "details": {
     "character": "tomas",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.625,
+    0.4,
+    0.6875,
+    0.466667
+   ]
   },
   {
    "id": "character_highland_origins_iven-adult_walking-a",
@@ -7124,6 +7873,7 @@
    "h": 24,
    "col": 11,
    "row": 6,
+   "raw": "assets/raw_generated/sprites/character_highland_origins_iven-adult_walking-a.png",
    "grid": [
     1,
     1
@@ -7187,7 +7937,13 @@
    "details": {
     "character": "iven",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.6875,
+    0.4,
+    0.75,
+    0.466667
+   ]
   },
   {
    "id": "character_highland_origins_iven-adult_walking-b",
@@ -7198,6 +7954,7 @@
    "h": 24,
    "col": 12,
    "row": 6,
+   "raw": "assets/raw_generated/sprites/character_highland_origins_iven-adult_walking-b.png",
    "grid": [
     1,
     1
@@ -7261,7 +8018,13 @@
    "details": {
     "character": "iven",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.75,
+    0.4,
+    0.8125,
+    0.466667
+   ]
   },
   {
    "id": "character_highland_origins_iven-adult_sleeping",
@@ -7272,6 +8035,7 @@
    "h": 24,
    "col": 13,
    "row": 6,
+   "raw": "assets/raw_generated/sprites/character_highland_origins_iven-adult_sleeping.png",
    "grid": [
     1,
     1
@@ -7338,7 +8102,13 @@
    "details": {
     "character": "iven",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.8125,
+    0.4,
+    0.875,
+    0.466667
+   ]
   },
   {
    "id": "character_highland_origins_iven-adult_socializing",
@@ -7349,6 +8119,7 @@
    "h": 24,
    "col": 14,
    "row": 6,
+   "raw": "assets/raw_generated/sprites/character_highland_origins_iven-adult_socializing.png",
    "grid": [
     1,
     1
@@ -7412,7 +8183,13 @@
    "details": {
     "character": "iven",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.875,
+    0.4,
+    0.9375,
+    0.466667
+   ]
   },
   {
    "id": "character_highland_origins_iven-adult_eating",
@@ -7423,6 +8200,7 @@
    "h": 24,
    "col": 15,
    "row": 6,
+   "raw": "assets/raw_generated/sprites/character_highland_origins_iven-adult_eating.png",
    "grid": [
     1,
     1
@@ -7488,7 +8266,13 @@
    "details": {
     "character": "iven",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.9375,
+    0.4,
+    1.0,
+    0.466667
+   ]
   },
   {
    "id": "character_highland_origins_iven-adult_carrying",
@@ -7499,6 +8283,7 @@
    "h": 24,
    "col": 0,
    "row": 7,
+   "raw": "assets/raw_generated/sprites/character_highland_origins_iven-adult_carrying.png",
    "grid": [
     1,
     1
@@ -7565,7 +8350,13 @@
    "details": {
     "character": "iven",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.0,
+    0.466667,
+    0.0625,
+    0.533333
+   ]
   },
   {
    "id": "character_highland_origins_iven-adult_celebrating",
@@ -7576,6 +8367,7 @@
    "h": 24,
    "col": 1,
    "row": 7,
+   "raw": "assets/raw_generated/sprites/character_highland_origins_iven-adult_celebrating.png",
    "grid": [
     1,
     1
@@ -7642,7 +8434,13 @@
    "details": {
     "character": "iven",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.0625,
+    0.466667,
+    0.125,
+    0.533333
+   ]
   },
   {
    "id": "character_highland_origins_iven-adult_arguing",
@@ -7653,6 +8451,7 @@
    "h": 24,
    "col": 2,
    "row": 7,
+   "raw": "assets/raw_generated/sprites/character_highland_origins_iven-adult_arguing.png",
    "grid": [
     1,
     1
@@ -7716,7 +8515,13 @@
    "details": {
     "character": "iven",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.125,
+    0.466667,
+    0.1875,
+    0.533333
+   ]
   },
   {
    "id": "character_highland_origins_iven-adult_grieving",
@@ -7727,6 +8532,7 @@
    "h": 24,
    "col": 3,
    "row": 7,
+   "raw": "assets/raw_generated/sprites/character_highland_origins_iven-adult_grieving.png",
    "grid": [
     1,
     1
@@ -7791,7 +8597,13 @@
    "details": {
     "character": "iven",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.1875,
+    0.466667,
+    0.25,
+    0.533333
+   ]
   },
   {
    "id": "character_highland_origins_iven-adult_illness",
@@ -7802,6 +8614,7 @@
    "h": 24,
    "col": 4,
    "row": 7,
+   "raw": "assets/raw_generated/sprites/character_highland_origins_iven-adult_illness.png",
    "grid": [
     1,
     1
@@ -7868,7 +8681,13 @@
    "details": {
     "character": "iven",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.25,
+    0.466667,
+    0.3125,
+    0.533333
+   ]
   },
   {
    "id": "character_highland_town_sela-adult_walking-a",
@@ -7879,6 +8698,7 @@
    "h": 24,
    "col": 5,
    "row": 7,
+   "raw": "assets/raw_generated/sprites/character_highland_town_sela-adult_walking-a.png",
    "grid": [
     1,
     1
@@ -7944,7 +8764,13 @@
    "details": {
     "character": "sela",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.3125,
+    0.466667,
+    0.375,
+    0.533333
+   ]
   },
   {
    "id": "character_highland_town_sela-adult_walking-b",
@@ -7955,6 +8781,7 @@
    "h": 24,
    "col": 6,
    "row": 7,
+   "raw": "assets/raw_generated/sprites/character_highland_town_sela-adult_walking-b.png",
    "grid": [
     1,
     1
@@ -8020,7 +8847,13 @@
    "details": {
     "character": "sela",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.375,
+    0.466667,
+    0.4375,
+    0.533333
+   ]
   },
   {
    "id": "character_highland_town_sela-adult_sleeping",
@@ -8031,6 +8864,7 @@
    "h": 24,
    "col": 7,
    "row": 7,
+   "raw": "assets/raw_generated/sprites/character_highland_town_sela-adult_sleeping.png",
    "grid": [
     1,
     1
@@ -8097,7 +8931,13 @@
    "details": {
     "character": "sela",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.4375,
+    0.466667,
+    0.5,
+    0.533333
+   ]
   },
   {
    "id": "character_highland_town_sela-adult_socializing",
@@ -8108,6 +8948,7 @@
    "h": 24,
    "col": 8,
    "row": 7,
+   "raw": "assets/raw_generated/sprites/character_highland_town_sela-adult_socializing.png",
    "grid": [
     1,
     1
@@ -8173,7 +9014,13 @@
    "details": {
     "character": "sela",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5,
+    0.466667,
+    0.5625,
+    0.533333
+   ]
   },
   {
    "id": "character_highland_town_sela-adult_eating",
@@ -8184,6 +9031,7 @@
    "h": 24,
    "col": 9,
    "row": 7,
+   "raw": "assets/raw_generated/sprites/character_highland_town_sela-adult_eating.png",
    "grid": [
     1,
     1
@@ -8251,7 +9099,13 @@
    "details": {
     "character": "sela",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5625,
+    0.466667,
+    0.625,
+    0.533333
+   ]
   },
   {
    "id": "character_highland_town_sela-adult_carrying",
@@ -8262,6 +9116,7 @@
    "h": 24,
    "col": 10,
    "row": 7,
+   "raw": "assets/raw_generated/sprites/character_highland_town_sela-adult_carrying.png",
    "grid": [
     1,
     1
@@ -8329,7 +9184,13 @@
    "details": {
     "character": "sela",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.625,
+    0.466667,
+    0.6875,
+    0.533333
+   ]
   },
   {
    "id": "character_highland_town_sela-adult_celebrating",
@@ -8340,6 +9201,7 @@
    "h": 24,
    "col": 11,
    "row": 7,
+   "raw": "assets/raw_generated/sprites/character_highland_town_sela-adult_celebrating.png",
    "grid": [
     1,
     1
@@ -8404,7 +9266,13 @@
    "details": {
     "character": "sela",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.6875,
+    0.466667,
+    0.75,
+    0.533333
+   ]
   },
   {
    "id": "character_highland_town_sela-adult_arguing",
@@ -8415,6 +9283,7 @@
    "h": 24,
    "col": 12,
    "row": 7,
+   "raw": "assets/raw_generated/sprites/character_highland_town_sela-adult_arguing.png",
    "grid": [
     1,
     1
@@ -8480,7 +9349,13 @@
    "details": {
     "character": "sela",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.75,
+    0.466667,
+    0.8125,
+    0.533333
+   ]
   },
   {
    "id": "character_highland_town_sela-adult_grieving",
@@ -8491,6 +9366,7 @@
    "h": 24,
    "col": 13,
    "row": 7,
+   "raw": "assets/raw_generated/sprites/character_highland_town_sela-adult_grieving.png",
    "grid": [
     1,
     1
@@ -8556,7 +9432,13 @@
    "details": {
     "character": "sela",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.8125,
+    0.466667,
+    0.875,
+    0.533333
+   ]
   },
   {
    "id": "character_highland_town_sela-adult_illness",
@@ -8567,6 +9449,7 @@
    "h": 24,
    "col": 14,
    "row": 7,
+   "raw": "assets/raw_generated/sprites/character_highland_town_sela-adult_illness.png",
    "grid": [
     1,
     1
@@ -8635,7 +9518,13 @@
    "details": {
     "character": "sela",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.875,
+    0.466667,
+    0.9375,
+    0.533333
+   ]
   },
   {
    "id": "character_riverine_town_odo-adult_walking-a",
@@ -8646,6 +9535,7 @@
    "h": 24,
    "col": 15,
    "row": 7,
+   "raw": "assets/raw_generated/sprites/character_riverine_town_odo-adult_walking-a.png",
    "grid": [
     1,
     1
@@ -8711,7 +9601,13 @@
    "details": {
     "character": "odo",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.9375,
+    0.466667,
+    1.0,
+    0.533333
+   ]
   },
   {
    "id": "character_riverine_town_odo-adult_walking-b",
@@ -8722,6 +9618,7 @@
    "h": 24,
    "col": 0,
    "row": 8,
+   "raw": "assets/raw_generated/sprites/character_riverine_town_odo-adult_walking-b.png",
    "grid": [
     1,
     1
@@ -8787,7 +9684,13 @@
    "details": {
     "character": "odo",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.0,
+    0.533333,
+    0.0625,
+    0.6
+   ]
   },
   {
    "id": "character_riverine_town_odo-adult_sleeping",
@@ -8798,6 +9701,7 @@
    "h": 24,
    "col": 1,
    "row": 8,
+   "raw": "assets/raw_generated/sprites/character_riverine_town_odo-adult_sleeping.png",
    "grid": [
     1,
     1
@@ -8864,7 +9768,13 @@
    "details": {
     "character": "odo",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.0625,
+    0.533333,
+    0.125,
+    0.6
+   ]
   },
   {
    "id": "character_riverine_town_odo-adult_socializing",
@@ -8875,6 +9785,7 @@
    "h": 24,
    "col": 2,
    "row": 8,
+   "raw": "assets/raw_generated/sprites/character_riverine_town_odo-adult_socializing.png",
    "grid": [
     1,
     1
@@ -8941,7 +9852,13 @@
    "details": {
     "character": "odo",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.125,
+    0.533333,
+    0.1875,
+    0.6
+   ]
   },
   {
    "id": "character_riverine_town_odo-adult_eating",
@@ -8952,6 +9869,7 @@
    "h": 24,
    "col": 3,
    "row": 8,
+   "raw": "assets/raw_generated/sprites/character_riverine_town_odo-adult_eating.png",
    "grid": [
     1,
     1
@@ -9019,7 +9937,13 @@
    "details": {
     "character": "odo",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.1875,
+    0.533333,
+    0.25,
+    0.6
+   ]
   },
   {
    "id": "character_riverine_town_odo-adult_carrying",
@@ -9030,6 +9954,7 @@
    "h": 24,
    "col": 4,
    "row": 8,
+   "raw": "assets/raw_generated/sprites/character_riverine_town_odo-adult_carrying.png",
    "grid": [
     1,
     1
@@ -9096,7 +10021,13 @@
    "details": {
     "character": "odo",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.25,
+    0.533333,
+    0.3125,
+    0.6
+   ]
   },
   {
    "id": "character_riverine_town_odo-adult_celebrating",
@@ -9107,6 +10038,7 @@
    "h": 24,
    "col": 5,
    "row": 8,
+   "raw": "assets/raw_generated/sprites/character_riverine_town_odo-adult_celebrating.png",
    "grid": [
     1,
     1
@@ -9175,7 +10107,13 @@
    "details": {
     "character": "odo",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.3125,
+    0.533333,
+    0.375,
+    0.6
+   ]
   },
   {
    "id": "character_riverine_town_odo-adult_arguing",
@@ -9186,6 +10124,7 @@
    "h": 24,
    "col": 6,
    "row": 8,
+   "raw": "assets/raw_generated/sprites/character_riverine_town_odo-adult_arguing.png",
    "grid": [
     1,
     1
@@ -9252,7 +10191,13 @@
    "details": {
     "character": "odo",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.375,
+    0.533333,
+    0.4375,
+    0.6
+   ]
   },
   {
    "id": "character_riverine_town_odo-adult_grieving",
@@ -9263,6 +10208,7 @@
    "h": 24,
    "col": 7,
    "row": 8,
+   "raw": "assets/raw_generated/sprites/character_riverine_town_odo-adult_grieving.png",
    "grid": [
     1,
     1
@@ -9330,7 +10276,13 @@
    "details": {
     "character": "odo",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.4375,
+    0.533333,
+    0.5,
+    0.6
+   ]
   },
   {
    "id": "character_riverine_town_odo-adult_illness",
@@ -9341,6 +10293,7 @@
    "h": 24,
    "col": 8,
    "row": 8,
+   "raw": "assets/raw_generated/sprites/character_riverine_town_odo-adult_illness.png",
    "grid": [
     1,
     1
@@ -9410,7 +10363,13 @@
    "details": {
     "character": "odo",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5,
+    0.533333,
+    0.5625,
+    0.6
+   ]
   },
   {
    "id": "character_riverine_village_nia-adult_walking-a",
@@ -9421,6 +10380,7 @@
    "h": 24,
    "col": 9,
    "row": 8,
+   "raw": "assets/raw_generated/sprites/character_riverine_village_nia-adult_walking-a.png",
    "grid": [
     1,
     1
@@ -9483,7 +10443,13 @@
    "details": {
     "character": "nia",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5625,
+    0.533333,
+    0.625,
+    0.6
+   ]
   },
   {
    "id": "character_riverine_village_nia-adult_walking-b",
@@ -9494,6 +10460,7 @@
    "h": 24,
    "col": 10,
    "row": 8,
+   "raw": "assets/raw_generated/sprites/character_riverine_village_nia-adult_walking-b.png",
    "grid": [
     1,
     1
@@ -9556,7 +10523,13 @@
    "details": {
     "character": "nia",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.625,
+    0.533333,
+    0.6875,
+    0.6
+   ]
   },
   {
    "id": "character_riverine_village_nia-adult_sleeping",
@@ -9567,6 +10540,7 @@
    "h": 24,
    "col": 11,
    "row": 8,
+   "raw": "assets/raw_generated/sprites/character_riverine_village_nia-adult_sleeping.png",
    "grid": [
     1,
     1
@@ -9629,7 +10603,13 @@
    "details": {
     "character": "nia",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.6875,
+    0.533333,
+    0.75,
+    0.6
+   ]
   },
   {
    "id": "character_riverine_village_nia-adult_socializing",
@@ -9640,6 +10620,7 @@
    "h": 24,
    "col": 12,
    "row": 8,
+   "raw": "assets/raw_generated/sprites/character_riverine_village_nia-adult_socializing.png",
    "grid": [
     1,
     1
@@ -9702,7 +10683,13 @@
    "details": {
     "character": "nia",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.75,
+    0.533333,
+    0.8125,
+    0.6
+   ]
   },
   {
    "id": "character_riverine_village_nia-adult_eating",
@@ -9713,6 +10700,7 @@
    "h": 24,
    "col": 13,
    "row": 8,
+   "raw": "assets/raw_generated/sprites/character_riverine_village_nia-adult_eating.png",
    "grid": [
     1,
     1
@@ -9777,7 +10765,13 @@
    "details": {
     "character": "nia",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.8125,
+    0.533333,
+    0.875,
+    0.6
+   ]
   },
   {
    "id": "character_riverine_village_nia-adult_carrying",
@@ -9788,6 +10782,7 @@
    "h": 24,
    "col": 14,
    "row": 8,
+   "raw": "assets/raw_generated/sprites/character_riverine_village_nia-adult_carrying.png",
    "grid": [
     1,
     1
@@ -9852,7 +10847,13 @@
    "details": {
     "character": "nia",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.875,
+    0.533333,
+    0.9375,
+    0.6
+   ]
   },
   {
    "id": "character_riverine_village_nia-adult_celebrating",
@@ -9863,6 +10864,7 @@
    "h": 24,
    "col": 15,
    "row": 8,
+   "raw": "assets/raw_generated/sprites/character_riverine_village_nia-adult_celebrating.png",
    "grid": [
     1,
     1
@@ -9927,7 +10929,13 @@
    "details": {
     "character": "nia",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.9375,
+    0.533333,
+    1.0,
+    0.6
+   ]
   },
   {
    "id": "character_riverine_village_nia-adult_arguing",
@@ -9938,6 +10946,7 @@
    "h": 24,
    "col": 0,
    "row": 9,
+   "raw": "assets/raw_generated/sprites/character_riverine_village_nia-adult_arguing.png",
    "grid": [
     1,
     1
@@ -10000,7 +11009,13 @@
    "details": {
     "character": "nia",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.0,
+    0.6,
+    0.0625,
+    0.666667
+   ]
   },
   {
    "id": "character_riverine_village_nia-adult_grieving",
@@ -10011,6 +11026,7 @@
    "h": 24,
    "col": 1,
    "row": 9,
+   "raw": "assets/raw_generated/sprites/character_riverine_village_nia-adult_grieving.png",
    "grid": [
     1,
     1
@@ -10073,7 +11089,13 @@
    "details": {
     "character": "nia",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.0625,
+    0.6,
+    0.125,
+    0.666667
+   ]
   },
   {
    "id": "character_riverine_village_nia-adult_illness",
@@ -10084,6 +11106,7 @@
    "h": 24,
    "col": 2,
    "row": 9,
+   "raw": "assets/raw_generated/sprites/character_riverine_village_nia-adult_illness.png",
    "grid": [
     1,
     1
@@ -10149,7 +11172,13 @@
    "details": {
     "character": "nia",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.125,
+    0.6,
+    0.1875,
+    0.666667
+   ]
   },
   {
    "id": "character_ashland_origins_kerr-adult_walking-a",
@@ -10160,6 +11189,7 @@
    "h": 24,
    "col": 3,
    "row": 9,
+   "raw": "assets/raw_generated/sprites/character_ashland_origins_kerr-adult_walking-a.png",
    "grid": [
     1,
     1
@@ -10222,7 +11252,13 @@
    "details": {
     "character": "kerr",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.1875,
+    0.6,
+    0.25,
+    0.666667
+   ]
   },
   {
    "id": "character_ashland_origins_kerr-adult_walking-b",
@@ -10233,6 +11269,7 @@
    "h": 24,
    "col": 4,
    "row": 9,
+   "raw": "assets/raw_generated/sprites/character_ashland_origins_kerr-adult_walking-b.png",
    "grid": [
     1,
     1
@@ -10295,7 +11332,13 @@
    "details": {
     "character": "kerr",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.25,
+    0.6,
+    0.3125,
+    0.666667
+   ]
   },
   {
    "id": "character_ashland_origins_kerr-adult_sleeping",
@@ -10306,6 +11349,7 @@
    "h": 24,
    "col": 5,
    "row": 9,
+   "raw": "assets/raw_generated/sprites/character_ashland_origins_kerr-adult_sleeping.png",
    "grid": [
     1,
     1
@@ -10371,7 +11415,13 @@
    "details": {
     "character": "kerr",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.3125,
+    0.6,
+    0.375,
+    0.666667
+   ]
   },
   {
    "id": "character_ashland_origins_kerr-adult_socializing",
@@ -10382,6 +11432,7 @@
    "h": 24,
    "col": 6,
    "row": 9,
+   "raw": "assets/raw_generated/sprites/character_ashland_origins_kerr-adult_socializing.png",
    "grid": [
     1,
     1
@@ -10444,7 +11495,13 @@
    "details": {
     "character": "kerr",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.375,
+    0.6,
+    0.4375,
+    0.666667
+   ]
   },
   {
    "id": "character_ashland_origins_kerr-adult_eating",
@@ -10455,6 +11512,7 @@
    "h": 24,
    "col": 7,
    "row": 9,
+   "raw": "assets/raw_generated/sprites/character_ashland_origins_kerr-adult_eating.png",
    "grid": [
     1,
     1
@@ -10519,7 +11577,13 @@
    "details": {
     "character": "kerr",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.4375,
+    0.6,
+    0.5,
+    0.666667
+   ]
   },
   {
    "id": "character_ashland_origins_kerr-adult_carrying",
@@ -10530,6 +11594,7 @@
    "h": 24,
    "col": 8,
    "row": 9,
+   "raw": "assets/raw_generated/sprites/character_ashland_origins_kerr-adult_carrying.png",
    "grid": [
     1,
     1
@@ -10595,7 +11660,13 @@
    "details": {
     "character": "kerr",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5,
+    0.6,
+    0.5625,
+    0.666667
+   ]
   },
   {
    "id": "character_ashland_origins_kerr-adult_celebrating",
@@ -10606,6 +11677,7 @@
    "h": 24,
    "col": 9,
    "row": 9,
+   "raw": "assets/raw_generated/sprites/character_ashland_origins_kerr-adult_celebrating.png",
    "grid": [
     1,
     1
@@ -10671,7 +11743,13 @@
    "details": {
     "character": "kerr",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5625,
+    0.6,
+    0.625,
+    0.666667
+   ]
   },
   {
    "id": "character_ashland_origins_kerr-adult_arguing",
@@ -10682,6 +11760,7 @@
    "h": 24,
    "col": 10,
    "row": 9,
+   "raw": "assets/raw_generated/sprites/character_ashland_origins_kerr-adult_arguing.png",
    "grid": [
     1,
     1
@@ -10744,7 +11823,13 @@
    "details": {
     "character": "kerr",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.625,
+    0.6,
+    0.6875,
+    0.666667
+   ]
   },
   {
    "id": "character_ashland_origins_kerr-adult_grieving",
@@ -10755,6 +11840,7 @@
    "h": 24,
    "col": 11,
    "row": 9,
+   "raw": "assets/raw_generated/sprites/character_ashland_origins_kerr-adult_grieving.png",
    "grid": [
     1,
     1
@@ -10818,7 +11904,13 @@
    "details": {
     "character": "kerr",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.6875,
+    0.6,
+    0.75,
+    0.666667
+   ]
   },
   {
    "id": "character_ashland_origins_kerr-adult_illness",
@@ -10829,6 +11921,7 @@
    "h": 24,
    "col": 12,
    "row": 9,
+   "raw": "assets/raw_generated/sprites/character_ashland_origins_kerr-adult_illness.png",
    "grid": [
     1,
     1
@@ -10894,7 +11987,13 @@
    "details": {
     "character": "kerr",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.75,
+    0.6,
+    0.8125,
+    0.666667
+   ]
   },
   {
    "id": "character_ashland_village_lumi-adult_walking-a",
@@ -10905,6 +12004,7 @@
    "h": 24,
    "col": 13,
    "row": 9,
+   "raw": "assets/raw_generated/sprites/character_ashland_village_lumi-adult_walking-a.png",
    "grid": [
     1,
     1
@@ -10969,7 +12069,13 @@
    "details": {
     "character": "lumi",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.8125,
+    0.6,
+    0.875,
+    0.666667
+   ]
   },
   {
    "id": "character_ashland_village_lumi-adult_walking-b",
@@ -10980,6 +12086,7 @@
    "h": 24,
    "col": 14,
    "row": 9,
+   "raw": "assets/raw_generated/sprites/character_ashland_village_lumi-adult_walking-b.png",
    "grid": [
     1,
     1
@@ -11044,7 +12151,13 @@
    "details": {
     "character": "lumi",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.875,
+    0.6,
+    0.9375,
+    0.666667
+   ]
   },
   {
    "id": "character_ashland_village_lumi-adult_sleeping",
@@ -11055,6 +12168,7 @@
    "h": 24,
    "col": 15,
    "row": 9,
+   "raw": "assets/raw_generated/sprites/character_ashland_village_lumi-adult_sleeping.png",
    "grid": [
     1,
     1
@@ -11121,7 +12235,13 @@
    "details": {
     "character": "lumi",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.9375,
+    0.6,
+    1.0,
+    0.666667
+   ]
   },
   {
    "id": "character_ashland_village_lumi-adult_socializing",
@@ -11132,6 +12252,7 @@
    "h": 24,
    "col": 0,
    "row": 10,
+   "raw": "assets/raw_generated/sprites/character_ashland_village_lumi-adult_socializing.png",
    "grid": [
     1,
     1
@@ -11196,7 +12317,13 @@
    "details": {
     "character": "lumi",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.0,
+    0.666667,
+    0.0625,
+    0.733333
+   ]
   },
   {
    "id": "character_ashland_village_lumi-adult_eating",
@@ -11207,6 +12334,7 @@
    "h": 24,
    "col": 1,
    "row": 10,
+   "raw": "assets/raw_generated/sprites/character_ashland_village_lumi-adult_eating.png",
    "grid": [
     1,
     1
@@ -11273,7 +12401,13 @@
    "details": {
     "character": "lumi",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.0625,
+    0.666667,
+    0.125,
+    0.733333
+   ]
   },
   {
    "id": "character_ashland_village_lumi-adult_carrying",
@@ -11284,6 +12418,7 @@
    "h": 24,
    "col": 2,
    "row": 10,
+   "raw": "assets/raw_generated/sprites/character_ashland_village_lumi-adult_carrying.png",
    "grid": [
     1,
     1
@@ -11351,7 +12486,13 @@
    "details": {
     "character": "lumi",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.125,
+    0.666667,
+    0.1875,
+    0.733333
+   ]
   },
   {
    "id": "character_ashland_village_lumi-adult_celebrating",
@@ -11362,6 +12503,7 @@
    "h": 24,
    "col": 3,
    "row": 10,
+   "raw": "assets/raw_generated/sprites/character_ashland_village_lumi-adult_celebrating.png",
    "grid": [
     1,
     1
@@ -11429,7 +12571,13 @@
    "details": {
     "character": "lumi",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.1875,
+    0.666667,
+    0.25,
+    0.733333
+   ]
   },
   {
    "id": "character_ashland_village_lumi-adult_arguing",
@@ -11440,6 +12588,7 @@
    "h": 24,
    "col": 4,
    "row": 10,
+   "raw": "assets/raw_generated/sprites/character_ashland_village_lumi-adult_arguing.png",
    "grid": [
     1,
     1
@@ -11504,7 +12653,13 @@
    "details": {
     "character": "lumi",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.25,
+    0.666667,
+    0.3125,
+    0.733333
+   ]
   },
   {
    "id": "character_ashland_village_lumi-adult_grieving",
@@ -11515,6 +12670,7 @@
    "h": 24,
    "col": 5,
    "row": 10,
+   "raw": "assets/raw_generated/sprites/character_ashland_village_lumi-adult_grieving.png",
    "grid": [
     1,
     1
@@ -11580,7 +12736,13 @@
    "details": {
     "character": "lumi",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.3125,
+    0.666667,
+    0.375,
+    0.733333
+   ]
   },
   {
    "id": "character_ashland_village_lumi-adult_illness",
@@ -11591,6 +12753,7 @@
    "h": 24,
    "col": 6,
    "row": 10,
+   "raw": "assets/raw_generated/sprites/character_ashland_village_lumi-adult_illness.png",
    "grid": [
     1,
     1
@@ -11658,7 +12821,13 @@
    "details": {
     "character": "lumi",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.375,
+    0.666667,
+    0.4375,
+    0.733333
+   ]
   },
   {
    "id": "character_terraced_institutions_brann-adult_walking-a",
@@ -11669,6 +12838,7 @@
    "h": 24,
    "col": 7,
    "row": 10,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_brann-adult_walking-a.png",
    "grid": [
     1,
     1
@@ -11732,7 +12902,13 @@
    "details": {
     "character": "brann",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.4375,
+    0.666667,
+    0.5,
+    0.733333
+   ]
   },
   {
    "id": "character_terraced_institutions_brann-adult_walking-b",
@@ -11743,6 +12919,7 @@
    "h": 24,
    "col": 8,
    "row": 10,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_brann-adult_walking-b.png",
    "grid": [
     1,
     1
@@ -11806,7 +12983,13 @@
    "details": {
     "character": "brann",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5,
+    0.666667,
+    0.5625,
+    0.733333
+   ]
   },
   {
    "id": "character_terraced_institutions_brann-adult_sleeping",
@@ -11817,6 +13000,7 @@
    "h": 24,
    "col": 9,
    "row": 10,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_brann-adult_sleeping.png",
    "grid": [
     1,
     1
@@ -11883,7 +13067,13 @@
    "details": {
     "character": "brann",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5625,
+    0.666667,
+    0.625,
+    0.733333
+   ]
   },
   {
    "id": "character_terraced_institutions_brann-adult_socializing",
@@ -11894,6 +13084,7 @@
    "h": 24,
    "col": 10,
    "row": 10,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_brann-adult_socializing.png",
    "grid": [
     1,
     1
@@ -11958,7 +13149,13 @@
    "details": {
     "character": "brann",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.625,
+    0.666667,
+    0.6875,
+    0.733333
+   ]
   },
   {
    "id": "character_terraced_institutions_brann-adult_eating",
@@ -11969,6 +13166,7 @@
    "h": 24,
    "col": 11,
    "row": 10,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_brann-adult_eating.png",
    "grid": [
     1,
     1
@@ -12035,7 +13233,13 @@
    "details": {
     "character": "brann",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.6875,
+    0.666667,
+    0.75,
+    0.733333
+   ]
   },
   {
    "id": "character_terraced_institutions_brann-adult_carrying",
@@ -12046,6 +13250,7 @@
    "h": 24,
    "col": 12,
    "row": 10,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_brann-adult_carrying.png",
    "grid": [
     1,
     1
@@ -12111,7 +13316,13 @@
    "details": {
     "character": "brann",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.75,
+    0.666667,
+    0.8125,
+    0.733333
+   ]
   },
   {
    "id": "character_terraced_institutions_brann-adult_celebrating",
@@ -12122,6 +13333,7 @@
    "h": 24,
    "col": 13,
    "row": 10,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_brann-adult_celebrating.png",
    "grid": [
     1,
     1
@@ -12189,7 +13401,13 @@
    "details": {
     "character": "brann",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.8125,
+    0.666667,
+    0.875,
+    0.733333
+   ]
   },
   {
    "id": "character_terraced_institutions_brann-adult_arguing",
@@ -12200,6 +13418,7 @@
    "h": 24,
    "col": 14,
    "row": 10,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_brann-adult_arguing.png",
    "grid": [
     1,
     1
@@ -12264,7 +13483,13 @@
    "details": {
     "character": "brann",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.875,
+    0.666667,
+    0.9375,
+    0.733333
+   ]
   },
   {
    "id": "character_terraced_institutions_brann-adult_grieving",
@@ -12275,6 +13500,7 @@
    "h": 24,
    "col": 15,
    "row": 10,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_brann-adult_grieving.png",
    "grid": [
     1,
     1
@@ -12340,7 +13566,13 @@
    "details": {
     "character": "brann",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.9375,
+    0.666667,
+    1.0,
+    0.733333
+   ]
   },
   {
    "id": "character_terraced_institutions_brann-adult_illness",
@@ -12351,6 +13583,7 @@
    "h": 24,
    "col": 0,
    "row": 11,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_brann-adult_illness.png",
    "grid": [
     1,
     1
@@ -12418,7 +13651,13 @@
    "details": {
     "character": "brann",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.0,
+    0.733333,
+    0.0625,
+    0.8
+   ]
   },
   {
    "id": "character_terraced_institutions_yara-adult_walking-a",
@@ -12429,6 +13668,7 @@
    "h": 24,
    "col": 1,
    "row": 11,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_yara-adult_walking-a.png",
    "grid": [
     1,
     1
@@ -12495,7 +13735,13 @@
    "details": {
     "character": "yara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.0625,
+    0.733333,
+    0.125,
+    0.8
+   ]
   },
   {
    "id": "character_terraced_institutions_yara-adult_walking-b",
@@ -12506,6 +13752,7 @@
    "h": 24,
    "col": 2,
    "row": 11,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_yara-adult_walking-b.png",
    "grid": [
     1,
     1
@@ -12572,7 +13819,13 @@
    "details": {
     "character": "yara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.125,
+    0.733333,
+    0.1875,
+    0.8
+   ]
   },
   {
    "id": "character_terraced_institutions_yara-adult_sleeping",
@@ -12583,6 +13836,7 @@
    "h": 24,
    "col": 3,
    "row": 11,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_yara-adult_sleeping.png",
    "grid": [
     1,
     1
@@ -12648,7 +13902,13 @@
    "details": {
     "character": "yara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.1875,
+    0.733333,
+    0.25,
+    0.8
+   ]
   },
   {
    "id": "character_terraced_institutions_yara-adult_socializing",
@@ -12659,6 +13919,7 @@
    "h": 24,
    "col": 4,
    "row": 11,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_yara-adult_socializing.png",
    "grid": [
     1,
     1
@@ -12725,7 +13986,13 @@
    "details": {
     "character": "yara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.25,
+    0.733333,
+    0.3125,
+    0.8
+   ]
   },
   {
    "id": "character_terraced_institutions_yara-adult_eating",
@@ -12736,6 +14003,7 @@
    "h": 24,
    "col": 5,
    "row": 11,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_yara-adult_eating.png",
    "grid": [
     1,
     1
@@ -12804,7 +14072,13 @@
    "details": {
     "character": "yara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.3125,
+    0.733333,
+    0.375,
+    0.8
+   ]
   },
   {
    "id": "character_terraced_institutions_yara-adult_carrying",
@@ -12815,6 +14089,7 @@
    "h": 24,
    "col": 6,
    "row": 11,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_yara-adult_carrying.png",
    "grid": [
     1,
     1
@@ -12883,7 +14158,13 @@
    "details": {
     "character": "yara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.375,
+    0.733333,
+    0.4375,
+    0.8
+   ]
   },
   {
    "id": "character_terraced_institutions_yara-adult_celebrating",
@@ -12894,6 +14175,7 @@
    "h": 24,
    "col": 7,
    "row": 11,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_yara-adult_celebrating.png",
    "grid": [
     1,
     1
@@ -12960,7 +14242,13 @@
    "details": {
     "character": "yara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.4375,
+    0.733333,
+    0.5,
+    0.8
+   ]
   },
   {
    "id": "character_terraced_institutions_yara-adult_arguing",
@@ -12971,6 +14259,7 @@
    "h": 24,
    "col": 8,
    "row": 11,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_yara-adult_arguing.png",
    "grid": [
     1,
     1
@@ -13037,7 +14326,13 @@
    "details": {
     "character": "yara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5,
+    0.733333,
+    0.5625,
+    0.8
+   ]
   },
   {
    "id": "character_terraced_institutions_yara-adult_grieving",
@@ -13048,6 +14343,7 @@
    "h": 24,
    "col": 9,
    "row": 11,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_yara-adult_grieving.png",
    "grid": [
     1,
     1
@@ -13115,7 +14411,13 @@
    "details": {
     "character": "yara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5625,
+    0.733333,
+    0.625,
+    0.8
+   ]
   },
   {
    "id": "character_terraced_institutions_yara-adult_illness",
@@ -13126,6 +14428,7 @@
    "h": 24,
    "col": 10,
    "row": 11,
+   "raw": "assets/raw_generated/sprites/character_terraced_institutions_yara-adult_illness.png",
    "grid": [
     1,
     1
@@ -13195,7 +14498,13 @@
    "details": {
     "character": "yara",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.625,
+    0.733333,
+    0.6875,
+    0.8
+   ]
   },
   {
    "id": "character_harbor_town_hale-adult_walking-a",
@@ -13206,6 +14515,7 @@
    "h": 24,
    "col": 11,
    "row": 11,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_hale-adult_walking-a.png",
    "grid": [
     1,
     1
@@ -13271,7 +14581,13 @@
    "details": {
     "character": "hale",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.6875,
+    0.733333,
+    0.75,
+    0.8
+   ]
   },
   {
    "id": "character_harbor_town_hale-adult_walking-b",
@@ -13282,6 +14598,7 @@
    "h": 24,
    "col": 12,
    "row": 11,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_hale-adult_walking-b.png",
    "grid": [
     1,
     1
@@ -13347,7 +14664,13 @@
    "details": {
     "character": "hale",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.75,
+    0.733333,
+    0.8125,
+    0.8
+   ]
   },
   {
    "id": "character_harbor_town_hale-adult_sleeping",
@@ -13358,6 +14681,7 @@
    "h": 24,
    "col": 13,
    "row": 11,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_hale-adult_sleeping.png",
    "grid": [
     1,
     1
@@ -13422,7 +14746,13 @@
    "details": {
     "character": "hale",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.8125,
+    0.733333,
+    0.875,
+    0.8
+   ]
   },
   {
    "id": "character_harbor_town_hale-adult_socializing",
@@ -13433,6 +14763,7 @@
    "h": 24,
    "col": 14,
    "row": 11,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_hale-adult_socializing.png",
    "grid": [
     1,
     1
@@ -13498,7 +14829,13 @@
    "details": {
     "character": "hale",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.875,
+    0.733333,
+    0.9375,
+    0.8
+   ]
   },
   {
    "id": "character_harbor_town_hale-adult_eating",
@@ -13509,6 +14846,7 @@
    "h": 24,
    "col": 15,
    "row": 11,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_hale-adult_eating.png",
    "grid": [
     1,
     1
@@ -13575,7 +14913,13 @@
    "details": {
     "character": "hale",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.9375,
+    0.733333,
+    1.0,
+    0.8
+   ]
   },
   {
    "id": "character_harbor_town_hale-adult_carrying",
@@ -13586,6 +14930,7 @@
    "h": 24,
    "col": 0,
    "row": 12,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_hale-adult_carrying.png",
    "grid": [
     1,
     1
@@ -13653,7 +14998,13 @@
    "details": {
     "character": "hale",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.0,
+    0.8,
+    0.0625,
+    0.866667
+   ]
   },
   {
    "id": "character_harbor_town_hale-adult_celebrating",
@@ -13664,6 +15015,7 @@
    "h": 24,
    "col": 1,
    "row": 12,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_hale-adult_celebrating.png",
    "grid": [
     1,
     1
@@ -13731,7 +15083,13 @@
    "details": {
     "character": "hale",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.0625,
+    0.8,
+    0.125,
+    0.866667
+   ]
   },
   {
    "id": "character_harbor_town_hale-adult_arguing",
@@ -13742,6 +15100,7 @@
    "h": 24,
    "col": 2,
    "row": 12,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_hale-adult_arguing.png",
    "grid": [
     1,
     1
@@ -13807,7 +15166,13 @@
    "details": {
     "character": "hale",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.125,
+    0.8,
+    0.1875,
+    0.866667
+   ]
   },
   {
    "id": "character_harbor_town_hale-adult_grieving",
@@ -13818,6 +15183,7 @@
    "h": 24,
    "col": 3,
    "row": 12,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_hale-adult_grieving.png",
    "grid": [
     1,
     1
@@ -13884,7 +15250,13 @@
    "details": {
     "character": "hale",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.1875,
+    0.8,
+    0.25,
+    0.866667
+   ]
   },
   {
    "id": "character_harbor_town_hale-adult_illness",
@@ -13895,6 +15267,7 @@
    "h": 24,
    "col": 4,
    "row": 12,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_hale-adult_illness.png",
    "grid": [
     1,
     1
@@ -13963,7 +15336,13 @@
    "details": {
     "character": "hale",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.25,
+    0.8,
+    0.3125,
+    0.866667
+   ]
   },
   {
    "id": "character_harbor_town_zuri-adult_walking-a",
@@ -13974,6 +15353,7 @@
    "h": 24,
    "col": 5,
    "row": 12,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_zuri-adult_walking-a.png",
    "grid": [
     1,
     1
@@ -14039,7 +15419,13 @@
    "details": {
     "character": "zuri",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.3125,
+    0.8,
+    0.375,
+    0.866667
+   ]
   },
   {
    "id": "character_harbor_town_zuri-adult_walking-b",
@@ -14050,6 +15436,7 @@
    "h": 24,
    "col": 6,
    "row": 12,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_zuri-adult_walking-b.png",
    "grid": [
     1,
     1
@@ -14115,7 +15502,13 @@
    "details": {
     "character": "zuri",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.375,
+    0.8,
+    0.4375,
+    0.866667
+   ]
   },
   {
    "id": "character_harbor_town_zuri-adult_sleeping",
@@ -14126,6 +15519,7 @@
    "h": 24,
    "col": 7,
    "row": 12,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_zuri-adult_sleeping.png",
    "grid": [
     1,
     1
@@ -14193,7 +15587,13 @@
    "details": {
     "character": "zuri",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.4375,
+    0.8,
+    0.5,
+    0.866667
+   ]
   },
   {
    "id": "character_harbor_town_zuri-adult_socializing",
@@ -14204,6 +15604,7 @@
    "h": 24,
    "col": 8,
    "row": 12,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_zuri-adult_socializing.png",
    "grid": [
     1,
     1
@@ -14269,7 +15670,13 @@
    "details": {
     "character": "zuri",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5,
+    0.8,
+    0.5625,
+    0.866667
+   ]
   },
   {
    "id": "character_harbor_town_zuri-adult_eating",
@@ -14280,6 +15687,7 @@
    "h": 24,
    "col": 9,
    "row": 12,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_zuri-adult_eating.png",
    "grid": [
     1,
     1
@@ -14347,7 +15755,13 @@
    "details": {
     "character": "zuri",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5625,
+    0.8,
+    0.625,
+    0.866667
+   ]
   },
   {
    "id": "character_harbor_town_zuri-adult_carrying",
@@ -14358,6 +15772,7 @@
    "h": 24,
    "col": 10,
    "row": 12,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_zuri-adult_carrying.png",
    "grid": [
     1,
     1
@@ -14425,7 +15840,13 @@
    "details": {
     "character": "zuri",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.625,
+    0.8,
+    0.6875,
+    0.866667
+   ]
   },
   {
    "id": "character_harbor_town_zuri-adult_celebrating",
@@ -14436,6 +15857,7 @@
    "h": 24,
    "col": 11,
    "row": 12,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_zuri-adult_celebrating.png",
    "grid": [
     1,
     1
@@ -14501,7 +15923,13 @@
    "details": {
     "character": "zuri",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.6875,
+    0.8,
+    0.75,
+    0.866667
+   ]
   },
   {
    "id": "character_harbor_town_zuri-adult_arguing",
@@ -14512,6 +15940,7 @@
    "h": 24,
    "col": 12,
    "row": 12,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_zuri-adult_arguing.png",
    "grid": [
     1,
     1
@@ -14577,7 +16006,13 @@
    "details": {
     "character": "zuri",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.75,
+    0.8,
+    0.8125,
+    0.866667
+   ]
   },
   {
    "id": "character_harbor_town_zuri-adult_grieving",
@@ -14588,6 +16023,7 @@
    "h": 24,
    "col": 13,
    "row": 12,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_zuri-adult_grieving.png",
    "grid": [
     1,
     1
@@ -14654,7 +16090,13 @@
    "details": {
     "character": "zuri",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.8125,
+    0.8,
+    0.875,
+    0.866667
+   ]
   },
   {
    "id": "character_harbor_town_zuri-adult_illness",
@@ -14665,6 +16107,7 @@
    "h": 24,
    "col": 14,
    "row": 12,
+   "raw": "assets/raw_generated/sprites/character_harbor_town_zuri-adult_illness.png",
    "grid": [
     1,
     1
@@ -14733,7 +16176,13 @@
    "details": {
     "character": "zuri",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.875,
+    0.8,
+    0.9375,
+    0.866667
+   ]
   },
   {
    "id": "effect_volcanic_origins_rain-light_overlay",
@@ -14744,6 +16193,7 @@
    "h": 24,
    "col": 15,
    "row": 12,
+   "raw": "assets/raw_generated/sprites/effect_volcanic_origins_rain-light_overlay.png",
    "grid": [
     1,
     1
@@ -14789,7 +16239,13 @@
    "details": {
     "kind": "rain",
     "tile_role": "effect"
-   }
+   },
+   "uv": [
+    0.9375,
+    0.8,
+    1.0,
+    0.866667
+   ]
   },
   {
    "id": "effect_volcanic_origins_ashfall_overlay",
@@ -14800,6 +16256,7 @@
    "h": 24,
    "col": 0,
    "row": 13,
+   "raw": "assets/raw_generated/sprites/effect_volcanic_origins_ashfall_overlay.png",
    "grid": [
     1,
     1
@@ -14845,7 +16302,13 @@
    "details": {
     "kind": "ashfall",
     "tile_role": "effect"
-   }
+   },
+   "uv": [
+    0.0,
+    0.866667,
+    0.0625,
+    0.933333
+   ]
   },
   {
    "id": "effect_volcanic_origins_fog-low_overlay",
@@ -14856,6 +16319,7 @@
    "h": 24,
    "col": 1,
    "row": 13,
+   "raw": "assets/raw_generated/sprites/effect_volcanic_origins_fog-low_overlay.png",
    "grid": [
     1,
     1
@@ -14901,7 +16365,13 @@
    "details": {
     "kind": "fog",
     "tile_role": "effect"
-   }
+   },
+   "uv": [
+    0.0625,
+    0.866667,
+    0.125,
+    0.933333
+   ]
   },
   {
    "id": "profession_coastal_village_fisher-mara_idle",
@@ -14912,6 +16382,7 @@
    "h": 24,
    "col": 2,
    "row": 13,
+   "raw": "assets/raw_generated/sprites/profession_coastal_village_fisher-mara_idle.png",
    "grid": [
     1,
     1
@@ -14974,7 +16445,13 @@
     "character": "mara",
     "profession": "fisher",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.125,
+    0.866667,
+    0.1875,
+    0.933333
+   ]
   },
   {
    "id": "profession_coastal_village_fisher-mara_working",
@@ -14985,6 +16462,7 @@
    "h": 24,
    "col": 3,
    "row": 13,
+   "raw": "assets/raw_generated/sprites/profession_coastal_village_fisher-mara_working.png",
    "grid": [
     1,
     1
@@ -15047,7 +16525,13 @@
     "character": "mara",
     "profession": "fisher",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.1875,
+    0.866667,
+    0.25,
+    0.933333
+   ]
   },
   {
    "id": "profession_coastal_village_farmer-tomas_idle",
@@ -15058,6 +16542,7 @@
    "h": 24,
    "col": 4,
    "row": 13,
+   "raw": "assets/raw_generated/sprites/profession_coastal_village_farmer-tomas_idle.png",
    "grid": [
     1,
     1
@@ -15120,7 +16605,13 @@
     "character": "tomas",
     "profession": "farmer",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.25,
+    0.866667,
+    0.3125,
+    0.933333
+   ]
   },
   {
    "id": "profession_coastal_village_farmer-tomas_working",
@@ -15131,6 +16622,7 @@
    "h": 24,
    "col": 5,
    "row": 13,
+   "raw": "assets/raw_generated/sprites/profession_coastal_village_farmer-tomas_working.png",
    "grid": [
     1,
     1
@@ -15193,7 +16685,13 @@
     "character": "tomas",
     "profession": "farmer",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.3125,
+    0.866667,
+    0.375,
+    0.933333
+   ]
   },
   {
    "id": "profession_highland_origins_smith-iven_idle",
@@ -15204,6 +16702,7 @@
    "h": 24,
    "col": 6,
    "row": 13,
+   "raw": "assets/raw_generated/sprites/profession_highland_origins_smith-iven_idle.png",
    "grid": [
     1,
     1
@@ -15263,7 +16762,13 @@
     "character": "iven",
     "profession": "smith",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.375,
+    0.866667,
+    0.4375,
+    0.933333
+   ]
   },
   {
    "id": "profession_highland_origins_smith-iven_working",
@@ -15274,6 +16779,7 @@
    "h": 24,
    "col": 7,
    "row": 13,
+   "raw": "assets/raw_generated/sprites/profession_highland_origins_smith-iven_working.png",
    "grid": [
     1,
     1
@@ -15333,7 +16839,13 @@
     "character": "iven",
     "profession": "smith",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.4375,
+    0.866667,
+    0.5,
+    0.933333
+   ]
   },
   {
    "id": "profession_highland_town_healer-sela_idle",
@@ -15344,6 +16856,7 @@
    "h": 24,
    "col": 8,
    "row": 13,
+   "raw": "assets/raw_generated/sprites/profession_highland_town_healer-sela_idle.png",
    "grid": [
     1,
     1
@@ -15404,7 +16917,13 @@
     "character": "sela",
     "profession": "healer",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5,
+    0.866667,
+    0.5625,
+    0.933333
+   ]
   },
   {
    "id": "profession_highland_town_healer-sela_working",
@@ -15415,6 +16934,7 @@
    "h": 24,
    "col": 9,
    "row": 13,
+   "raw": "assets/raw_generated/sprites/profession_highland_town_healer-sela_working.png",
    "grid": [
     1,
     1
@@ -15475,7 +16995,13 @@
     "character": "sela",
     "profession": "healer",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.5625,
+    0.866667,
+    0.625,
+    0.933333
+   ]
   },
   {
    "id": "profession_riverine_town_merchant-odo_idle",
@@ -15486,6 +17012,7 @@
    "h": 24,
    "col": 10,
    "row": 13,
+   "raw": "assets/raw_generated/sprites/profession_riverine_town_merchant-odo_idle.png",
    "grid": [
     1,
     1
@@ -15545,7 +17072,13 @@
     "character": "odo",
     "profession": "merchant",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.625,
+    0.866667,
+    0.6875,
+    0.933333
+   ]
   },
   {
    "id": "profession_riverine_town_merchant-odo_working",
@@ -15556,6 +17089,7 @@
    "h": 24,
    "col": 11,
    "row": 13,
+   "raw": "assets/raw_generated/sprites/profession_riverine_town_merchant-odo_working.png",
    "grid": [
     1,
     1
@@ -15615,7 +17149,13 @@
     "character": "odo",
     "profession": "merchant",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.6875,
+    0.866667,
+    0.75,
+    0.933333
+   ]
   },
   {
    "id": "profession_riverine_village_priest-nia_idle",
@@ -15626,6 +17166,7 @@
    "h": 24,
    "col": 12,
    "row": 13,
+   "raw": "assets/raw_generated/sprites/profession_riverine_village_priest-nia_idle.png",
    "grid": [
     1,
     1
@@ -15682,7 +17223,13 @@
     "character": "nia",
     "profession": "priest",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.75,
+    0.866667,
+    0.8125,
+    0.933333
+   ]
   },
   {
    "id": "profession_riverine_village_priest-nia_working",
@@ -15693,6 +17240,7 @@
    "h": 24,
    "col": 13,
    "row": 13,
+   "raw": "assets/raw_generated/sprites/profession_riverine_village_priest-nia_working.png",
    "grid": [
     1,
     1
@@ -15750,7 +17298,250 @@
     "character": "nia",
     "profession": "priest",
     "age": "adult"
-   }
+   },
+   "uv": [
+    0.8125,
+    0.866667,
+    0.875,
+    0.933333
+   ]
+  },
+  {
+   "id": "vegetation_woodland_origins_leaf-clump-a_base",
+   "sheet": "sprites.png",
+   "x": 336,
+   "y": 312,
+   "w": 24,
+   "h": 24,
+   "col": 14,
+   "row": 13,
+   "raw": "assets/raw_generated/vegetation/vegetation_woodland_origins_leaf-clump-a_base.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    12
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#2E4034",
+    "#405443",
+    "#4F6347",
+    "#5A7350",
+    "#68765B",
+    "#8B9A6B",
+    "#A9B57F",
+    "#D0AE71"
+   ],
+   "category": "vegetation",
+   "culture_biome": "woodland",
+   "era": "origins",
+   "variant": "leaf-clump-a",
+   "state": "base",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "woodland"
+   ],
+   "states": [
+    "base"
+   ],
+   "visual_layer": "ground_overlay",
+   "accessibility": "Canopy clusters have a lit/shaded form so forest reads in grayscale.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "leaf-clump",
+    "variant_key": "a",
+    "tile_role": "foliage",
+    "ramp": [
+     "leaf_dark",
+     "leaf_mid",
+     "grass_dark",
+     "leaf_light",
+     "forest",
+     "grass_light",
+     "grass_hi"
+    ]
+   },
+   "uv": [
+    0.875,
+    0.866667,
+    0.9375,
+    0.933333
+   ]
+  },
+  {
+   "id": "vegetation_woodland_origins_leaf-clump-b_base",
+   "sheet": "sprites.png",
+   "x": 360,
+   "y": 312,
+   "w": 24,
+   "h": 24,
+   "col": 15,
+   "row": 13,
+   "raw": "assets/raw_generated/vegetation/vegetation_woodland_origins_leaf-clump-b_base.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    12
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#2E4034",
+    "#405443",
+    "#4F6347",
+    "#5A7350",
+    "#68765B",
+    "#8B9A6B",
+    "#A9B57F",
+    "#D0AE71"
+   ],
+   "category": "vegetation",
+   "culture_biome": "woodland",
+   "era": "origins",
+   "variant": "leaf-clump-b",
+   "state": "base",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "woodland"
+   ],
+   "states": [
+    "base"
+   ],
+   "visual_layer": "ground_overlay",
+   "accessibility": "Canopy clusters have a lit/shaded form so forest reads in grayscale.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "leaf-clump",
+    "variant_key": "b",
+    "tile_role": "foliage",
+    "ramp": [
+     "leaf_dark",
+     "leaf_mid",
+     "grass_dark",
+     "leaf_light",
+     "forest",
+     "grass_light",
+     "grass_hi"
+    ]
+   },
+   "uv": [
+    0.9375,
+    0.866667,
+    1.0,
+    0.933333
+   ]
+  },
+  {
+   "id": "vegetation_woodland_origins_leaf-clump-c_base",
+   "sheet": "sprites.png",
+   "x": 0,
+   "y": 336,
+   "w": 24,
+   "h": 24,
+   "col": 0,
+   "row": 14,
+   "raw": "assets/raw_generated/vegetation/vegetation_woodland_origins_leaf-clump-c_base.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    12
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#2E4034",
+    "#405443",
+    "#4F6347",
+    "#5A7350",
+    "#68765B",
+    "#8B9A6B",
+    "#A9B57F",
+    "#D0AE71"
+   ],
+   "category": "vegetation",
+   "culture_biome": "woodland",
+   "era": "origins",
+   "variant": "leaf-clump-c",
+   "state": "base",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "woodland"
+   ],
+   "states": [
+    "base"
+   ],
+   "visual_layer": "ground_overlay",
+   "accessibility": "Canopy clusters have a lit/shaded form so forest reads in grayscale.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "leaf-clump",
+    "variant_key": "c",
+    "tile_role": "foliage",
+    "ramp": [
+     "leaf_dark",
+     "leaf_mid",
+     "grass_dark",
+     "leaf_light",
+     "forest",
+     "grass_light",
+     "grass_hi"
+    ]
+   },
+   "uv": [
+    0.0,
+    0.933333,
+    0.0625,
+    1.0
+   ]
   },
   {
    "id": "portrait_coastal_village_mara-adult_neutral",
@@ -15761,6 +17552,7 @@
    "h": 48,
    "col": 0,
    "row": 0,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_mara-adult_neutral.png",
    "grid": [
     2,
     2
@@ -15824,7 +17616,13 @@
     "character": "mara",
     "age": "adult",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.0,
+    0.0,
+    0.125,
+    0.071429
+   ]
   },
   {
    "id": "portrait_coastal_village_mara-adult_content",
@@ -15835,6 +17633,7 @@
    "h": 48,
    "col": 1,
    "row": 0,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_mara-adult_content.png",
    "grid": [
     2,
     2
@@ -15898,7 +17697,13 @@
     "character": "mara",
     "age": "adult",
     "expression": "content"
-   }
+   },
+   "uv": [
+    0.125,
+    0.0,
+    0.25,
+    0.071429
+   ]
   },
   {
    "id": "portrait_coastal_village_mara-adult_curious",
@@ -15909,6 +17714,7 @@
    "h": 48,
    "col": 2,
    "row": 0,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_mara-adult_curious.png",
    "grid": [
     2,
     2
@@ -15972,7 +17778,13 @@
     "character": "mara",
     "age": "adult",
     "expression": "curious"
-   }
+   },
+   "uv": [
+    0.25,
+    0.0,
+    0.375,
+    0.071429
+   ]
   },
   {
    "id": "portrait_coastal_village_mara-adult_confident",
@@ -15983,6 +17795,7 @@
    "h": 48,
    "col": 3,
    "row": 0,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_mara-adult_confident.png",
    "grid": [
     2,
     2
@@ -16046,7 +17859,13 @@
     "character": "mara",
     "age": "adult",
     "expression": "confident"
-   }
+   },
+   "uv": [
+    0.375,
+    0.0,
+    0.5,
+    0.071429
+   ]
   },
   {
    "id": "portrait_coastal_village_mara-adult_worried",
@@ -16057,6 +17876,7 @@
    "h": 48,
    "col": 4,
    "row": 0,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_mara-adult_worried.png",
    "grid": [
     2,
     2
@@ -16122,7 +17942,13 @@
     "character": "mara",
     "age": "adult",
     "expression": "worried"
-   }
+   },
+   "uv": [
+    0.5,
+    0.0,
+    0.625,
+    0.071429
+   ]
   },
   {
    "id": "portrait_coastal_village_mara-adult_tired",
@@ -16133,6 +17959,7 @@
    "h": 48,
    "col": 5,
    "row": 0,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_mara-adult_tired.png",
    "grid": [
     2,
     2
@@ -16196,7 +18023,13 @@
     "character": "mara",
     "age": "adult",
     "expression": "tired"
-   }
+   },
+   "uv": [
+    0.625,
+    0.0,
+    0.75,
+    0.071429
+   ]
   },
   {
    "id": "portrait_coastal_village_mara-adult_angry",
@@ -16207,6 +18040,7 @@
    "h": 48,
    "col": 6,
    "row": 0,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_mara-adult_angry.png",
    "grid": [
     2,
     2
@@ -16270,7 +18104,13 @@
     "character": "mara",
     "age": "adult",
     "expression": "angry"
-   }
+   },
+   "uv": [
+    0.75,
+    0.0,
+    0.875,
+    0.071429
+   ]
   },
   {
    "id": "portrait_coastal_village_mara-adult_grieving",
@@ -16281,6 +18121,7 @@
    "h": 48,
    "col": 7,
    "row": 0,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_mara-adult_grieving.png",
    "grid": [
     2,
     2
@@ -16345,7 +18186,13 @@
     "character": "mara",
     "age": "adult",
     "expression": "grieving"
-   }
+   },
+   "uv": [
+    0.875,
+    0.0,
+    1.0,
+    0.071429
+   ]
   },
   {
    "id": "portrait_coastal_village_tomas-adult_neutral",
@@ -16356,6 +18203,7 @@
    "h": 48,
    "col": 0,
    "row": 1,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_tomas-adult_neutral.png",
    "grid": [
     2,
     2
@@ -16416,7 +18264,13 @@
     "character": "tomas",
     "age": "adult",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.0,
+    0.071429,
+    0.125,
+    0.142857
+   ]
   },
   {
    "id": "portrait_coastal_village_tomas-adult_content",
@@ -16427,6 +18281,7 @@
    "h": 48,
    "col": 1,
    "row": 1,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_tomas-adult_content.png",
    "grid": [
     2,
     2
@@ -16487,7 +18342,13 @@
     "character": "tomas",
     "age": "adult",
     "expression": "content"
-   }
+   },
+   "uv": [
+    0.125,
+    0.071429,
+    0.25,
+    0.142857
+   ]
   },
   {
    "id": "portrait_coastal_village_tomas-adult_curious",
@@ -16498,6 +18359,7 @@
    "h": 48,
    "col": 2,
    "row": 1,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_tomas-adult_curious.png",
    "grid": [
     2,
     2
@@ -16558,7 +18420,13 @@
     "character": "tomas",
     "age": "adult",
     "expression": "curious"
-   }
+   },
+   "uv": [
+    0.25,
+    0.071429,
+    0.375,
+    0.142857
+   ]
   },
   {
    "id": "portrait_coastal_village_tomas-adult_confident",
@@ -16569,6 +18437,7 @@
    "h": 48,
    "col": 3,
    "row": 1,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_tomas-adult_confident.png",
    "grid": [
     2,
     2
@@ -16629,7 +18498,13 @@
     "character": "tomas",
     "age": "adult",
     "expression": "confident"
-   }
+   },
+   "uv": [
+    0.375,
+    0.071429,
+    0.5,
+    0.142857
+   ]
   },
   {
    "id": "portrait_coastal_village_tomas-adult_worried",
@@ -16640,6 +18515,7 @@
    "h": 48,
    "col": 4,
    "row": 1,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_tomas-adult_worried.png",
    "grid": [
     2,
     2
@@ -16703,7 +18579,13 @@
     "character": "tomas",
     "age": "adult",
     "expression": "worried"
-   }
+   },
+   "uv": [
+    0.5,
+    0.071429,
+    0.625,
+    0.142857
+   ]
   },
   {
    "id": "portrait_coastal_village_tomas-adult_tired",
@@ -16714,6 +18596,7 @@
    "h": 48,
    "col": 5,
    "row": 1,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_tomas-adult_tired.png",
    "grid": [
     2,
     2
@@ -16774,7 +18657,13 @@
     "character": "tomas",
     "age": "adult",
     "expression": "tired"
-   }
+   },
+   "uv": [
+    0.625,
+    0.071429,
+    0.75,
+    0.142857
+   ]
   },
   {
    "id": "portrait_coastal_village_tomas-adult_angry",
@@ -16785,6 +18674,7 @@
    "h": 48,
    "col": 6,
    "row": 1,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_tomas-adult_angry.png",
    "grid": [
     2,
     2
@@ -16845,7 +18735,13 @@
     "character": "tomas",
     "age": "adult",
     "expression": "angry"
-   }
+   },
+   "uv": [
+    0.75,
+    0.071429,
+    0.875,
+    0.142857
+   ]
   },
   {
    "id": "portrait_coastal_village_tomas-adult_grieving",
@@ -16856,6 +18752,7 @@
    "h": 48,
    "col": 7,
    "row": 1,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_tomas-adult_grieving.png",
    "grid": [
     2,
     2
@@ -16917,7 +18814,13 @@
     "character": "tomas",
     "age": "adult",
     "expression": "grieving"
-   }
+   },
+   "uv": [
+    0.875,
+    0.071429,
+    1.0,
+    0.142857
+   ]
   },
   {
    "id": "portrait_highland_origins_iven-adult_neutral",
@@ -16928,6 +18831,7 @@
    "h": 48,
    "col": 0,
    "row": 2,
+   "raw": "assets/raw_generated/portraits/portrait_highland_origins_iven-adult_neutral.png",
    "grid": [
     2,
     2
@@ -16990,7 +18894,13 @@
     "character": "iven",
     "age": "adult",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.0,
+    0.142857,
+    0.125,
+    0.214286
+   ]
   },
   {
    "id": "portrait_highland_origins_iven-adult_content",
@@ -17001,6 +18911,7 @@
    "h": 48,
    "col": 1,
    "row": 2,
+   "raw": "assets/raw_generated/portraits/portrait_highland_origins_iven-adult_content.png",
    "grid": [
     2,
     2
@@ -17062,7 +18973,13 @@
     "character": "iven",
     "age": "adult",
     "expression": "content"
-   }
+   },
+   "uv": [
+    0.125,
+    0.142857,
+    0.25,
+    0.214286
+   ]
   },
   {
    "id": "portrait_highland_origins_iven-adult_curious",
@@ -17073,6 +18990,7 @@
    "h": 48,
    "col": 2,
    "row": 2,
+   "raw": "assets/raw_generated/portraits/portrait_highland_origins_iven-adult_curious.png",
    "grid": [
     2,
     2
@@ -17135,7 +19053,13 @@
     "character": "iven",
     "age": "adult",
     "expression": "curious"
-   }
+   },
+   "uv": [
+    0.25,
+    0.142857,
+    0.375,
+    0.214286
+   ]
   },
   {
    "id": "portrait_highland_origins_iven-adult_confident",
@@ -17146,6 +19070,7 @@
    "h": 48,
    "col": 3,
    "row": 2,
+   "raw": "assets/raw_generated/portraits/portrait_highland_origins_iven-adult_confident.png",
    "grid": [
     2,
     2
@@ -17208,7 +19133,13 @@
     "character": "iven",
     "age": "adult",
     "expression": "confident"
-   }
+   },
+   "uv": [
+    0.375,
+    0.142857,
+    0.5,
+    0.214286
+   ]
   },
   {
    "id": "portrait_highland_origins_iven-adult_worried",
@@ -17219,6 +19150,7 @@
    "h": 48,
    "col": 4,
    "row": 2,
+   "raw": "assets/raw_generated/portraits/portrait_highland_origins_iven-adult_worried.png",
    "grid": [
     2,
     2
@@ -17284,7 +19216,13 @@
     "character": "iven",
     "age": "adult",
     "expression": "worried"
-   }
+   },
+   "uv": [
+    0.5,
+    0.142857,
+    0.625,
+    0.214286
+   ]
   },
   {
    "id": "portrait_highland_origins_iven-adult_tired",
@@ -17295,6 +19233,7 @@
    "h": 48,
    "col": 5,
    "row": 2,
+   "raw": "assets/raw_generated/portraits/portrait_highland_origins_iven-adult_tired.png",
    "grid": [
     2,
     2
@@ -17357,7 +19296,13 @@
     "character": "iven",
     "age": "adult",
     "expression": "tired"
-   }
+   },
+   "uv": [
+    0.625,
+    0.142857,
+    0.75,
+    0.214286
+   ]
   },
   {
    "id": "portrait_highland_origins_iven-adult_angry",
@@ -17368,6 +19313,7 @@
    "h": 48,
    "col": 6,
    "row": 2,
+   "raw": "assets/raw_generated/portraits/portrait_highland_origins_iven-adult_angry.png",
    "grid": [
     2,
     2
@@ -17430,7 +19376,13 @@
     "character": "iven",
     "age": "adult",
     "expression": "angry"
-   }
+   },
+   "uv": [
+    0.75,
+    0.142857,
+    0.875,
+    0.214286
+   ]
   },
   {
    "id": "portrait_highland_origins_iven-adult_grieving",
@@ -17441,6 +19393,7 @@
    "h": 48,
    "col": 7,
    "row": 2,
+   "raw": "assets/raw_generated/portraits/portrait_highland_origins_iven-adult_grieving.png",
    "grid": [
     2,
     2
@@ -17504,7 +19457,13 @@
     "character": "iven",
     "age": "adult",
     "expression": "grieving"
-   }
+   },
+   "uv": [
+    0.875,
+    0.142857,
+    1.0,
+    0.214286
+   ]
   },
   {
    "id": "portrait_highland_town_sela-adult_neutral",
@@ -17515,6 +19474,7 @@
    "h": 48,
    "col": 0,
    "row": 3,
+   "raw": "assets/raw_generated/portraits/portrait_highland_town_sela-adult_neutral.png",
    "grid": [
     2,
     2
@@ -17577,7 +19537,13 @@
     "character": "sela",
     "age": "adult",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.0,
+    0.214286,
+    0.125,
+    0.285714
+   ]
   },
   {
    "id": "portrait_highland_town_sela-adult_content",
@@ -17588,6 +19554,7 @@
    "h": 48,
    "col": 1,
    "row": 3,
+   "raw": "assets/raw_generated/portraits/portrait_highland_town_sela-adult_content.png",
    "grid": [
     2,
     2
@@ -17651,7 +19618,13 @@
     "character": "sela",
     "age": "adult",
     "expression": "content"
-   }
+   },
+   "uv": [
+    0.125,
+    0.214286,
+    0.25,
+    0.285714
+   ]
   },
   {
    "id": "portrait_highland_town_sela-adult_curious",
@@ -17662,6 +19635,7 @@
    "h": 48,
    "col": 2,
    "row": 3,
+   "raw": "assets/raw_generated/portraits/portrait_highland_town_sela-adult_curious.png",
    "grid": [
     2,
     2
@@ -17724,7 +19698,13 @@
     "character": "sela",
     "age": "adult",
     "expression": "curious"
-   }
+   },
+   "uv": [
+    0.25,
+    0.214286,
+    0.375,
+    0.285714
+   ]
   },
   {
    "id": "portrait_highland_town_sela-adult_confident",
@@ -17735,6 +19715,7 @@
    "h": 48,
    "col": 3,
    "row": 3,
+   "raw": "assets/raw_generated/portraits/portrait_highland_town_sela-adult_confident.png",
    "grid": [
     2,
     2
@@ -17797,7 +19778,13 @@
     "character": "sela",
     "age": "adult",
     "expression": "confident"
-   }
+   },
+   "uv": [
+    0.375,
+    0.214286,
+    0.5,
+    0.285714
+   ]
   },
   {
    "id": "portrait_highland_town_sela-adult_worried",
@@ -17808,6 +19795,7 @@
    "h": 48,
    "col": 4,
    "row": 3,
+   "raw": "assets/raw_generated/portraits/portrait_highland_town_sela-adult_worried.png",
    "grid": [
     2,
     2
@@ -17873,7 +19861,13 @@
     "character": "sela",
     "age": "adult",
     "expression": "worried"
-   }
+   },
+   "uv": [
+    0.5,
+    0.214286,
+    0.625,
+    0.285714
+   ]
   },
   {
    "id": "portrait_highland_town_sela-adult_tired",
@@ -17884,6 +19878,7 @@
    "h": 48,
    "col": 5,
    "row": 3,
+   "raw": "assets/raw_generated/portraits/portrait_highland_town_sela-adult_tired.png",
    "grid": [
     2,
     2
@@ -17946,7 +19941,13 @@
     "character": "sela",
     "age": "adult",
     "expression": "tired"
-   }
+   },
+   "uv": [
+    0.625,
+    0.214286,
+    0.75,
+    0.285714
+   ]
   },
   {
    "id": "portrait_highland_town_sela-adult_angry",
@@ -17957,6 +19958,7 @@
    "h": 48,
    "col": 6,
    "row": 3,
+   "raw": "assets/raw_generated/portraits/portrait_highland_town_sela-adult_angry.png",
    "grid": [
     2,
     2
@@ -18019,7 +20021,13 @@
     "character": "sela",
     "age": "adult",
     "expression": "angry"
-   }
+   },
+   "uv": [
+    0.75,
+    0.214286,
+    0.875,
+    0.285714
+   ]
   },
   {
    "id": "portrait_highland_town_sela-adult_grieving",
@@ -18030,6 +20038,7 @@
    "h": 48,
    "col": 7,
    "row": 3,
+   "raw": "assets/raw_generated/portraits/portrait_highland_town_sela-adult_grieving.png",
    "grid": [
     2,
     2
@@ -18093,7 +20102,13 @@
     "character": "sela",
     "age": "adult",
     "expression": "grieving"
-   }
+   },
+   "uv": [
+    0.875,
+    0.214286,
+    1.0,
+    0.285714
+   ]
   },
   {
    "id": "portrait_riverine_town_odo-adult_neutral",
@@ -18104,6 +20119,7 @@
    "h": 48,
    "col": 0,
    "row": 4,
+   "raw": "assets/raw_generated/portraits/portrait_riverine_town_odo-adult_neutral.png",
    "grid": [
     2,
     2
@@ -18166,7 +20182,13 @@
     "character": "odo",
     "age": "adult",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.0,
+    0.285714,
+    0.125,
+    0.357143
+   ]
   },
   {
    "id": "portrait_riverine_town_odo-adult_content",
@@ -18177,6 +20199,7 @@
    "h": 48,
    "col": 1,
    "row": 4,
+   "raw": "assets/raw_generated/portraits/portrait_riverine_town_odo-adult_content.png",
    "grid": [
     2,
     2
@@ -18239,7 +20262,13 @@
     "character": "odo",
     "age": "adult",
     "expression": "content"
-   }
+   },
+   "uv": [
+    0.125,
+    0.285714,
+    0.25,
+    0.357143
+   ]
   },
   {
    "id": "portrait_riverine_town_odo-adult_curious",
@@ -18250,6 +20279,7 @@
    "h": 48,
    "col": 2,
    "row": 4,
+   "raw": "assets/raw_generated/portraits/portrait_riverine_town_odo-adult_curious.png",
    "grid": [
     2,
     2
@@ -18312,7 +20342,13 @@
     "character": "odo",
     "age": "adult",
     "expression": "curious"
-   }
+   },
+   "uv": [
+    0.25,
+    0.285714,
+    0.375,
+    0.357143
+   ]
   },
   {
    "id": "portrait_riverine_town_odo-adult_confident",
@@ -18323,6 +20359,7 @@
    "h": 48,
    "col": 3,
    "row": 4,
+   "raw": "assets/raw_generated/portraits/portrait_riverine_town_odo-adult_confident.png",
    "grid": [
     2,
     2
@@ -18385,7 +20422,13 @@
     "character": "odo",
     "age": "adult",
     "expression": "confident"
-   }
+   },
+   "uv": [
+    0.375,
+    0.285714,
+    0.5,
+    0.357143
+   ]
   },
   {
    "id": "portrait_riverine_town_odo-adult_worried",
@@ -18396,6 +20439,7 @@
    "h": 48,
    "col": 4,
    "row": 4,
+   "raw": "assets/raw_generated/portraits/portrait_riverine_town_odo-adult_worried.png",
    "grid": [
     2,
     2
@@ -18458,7 +20502,13 @@
     "character": "odo",
     "age": "adult",
     "expression": "worried"
-   }
+   },
+   "uv": [
+    0.5,
+    0.285714,
+    0.625,
+    0.357143
+   ]
   },
   {
    "id": "portrait_riverine_town_odo-adult_tired",
@@ -18469,6 +20519,7 @@
    "h": 48,
    "col": 5,
    "row": 4,
+   "raw": "assets/raw_generated/portraits/portrait_riverine_town_odo-adult_tired.png",
    "grid": [
     2,
     2
@@ -18531,7 +20582,13 @@
     "character": "odo",
     "age": "adult",
     "expression": "tired"
-   }
+   },
+   "uv": [
+    0.625,
+    0.285714,
+    0.75,
+    0.357143
+   ]
   },
   {
    "id": "portrait_riverine_town_odo-adult_angry",
@@ -18542,6 +20599,7 @@
    "h": 48,
    "col": 6,
    "row": 4,
+   "raw": "assets/raw_generated/portraits/portrait_riverine_town_odo-adult_angry.png",
    "grid": [
     2,
     2
@@ -18604,7 +20662,13 @@
     "character": "odo",
     "age": "adult",
     "expression": "angry"
-   }
+   },
+   "uv": [
+    0.75,
+    0.285714,
+    0.875,
+    0.357143
+   ]
   },
   {
    "id": "portrait_riverine_town_odo-adult_grieving",
@@ -18615,6 +20679,7 @@
    "h": 48,
    "col": 7,
    "row": 4,
+   "raw": "assets/raw_generated/portraits/portrait_riverine_town_odo-adult_grieving.png",
    "grid": [
     2,
     2
@@ -18678,7 +20743,13 @@
     "character": "odo",
     "age": "adult",
     "expression": "grieving"
-   }
+   },
+   "uv": [
+    0.875,
+    0.285714,
+    1.0,
+    0.357143
+   ]
   },
   {
    "id": "portrait_riverine_village_nia-adult_neutral",
@@ -18689,6 +20760,7 @@
    "h": 48,
    "col": 0,
    "row": 5,
+   "raw": "assets/raw_generated/portraits/portrait_riverine_village_nia-adult_neutral.png",
    "grid": [
     2,
     2
@@ -18747,7 +20819,13 @@
     "character": "nia",
     "age": "adult",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.0,
+    0.357143,
+    0.125,
+    0.428571
+   ]
   },
   {
    "id": "portrait_riverine_village_nia-adult_content",
@@ -18758,6 +20836,7 @@
    "h": 48,
    "col": 1,
    "row": 5,
+   "raw": "assets/raw_generated/portraits/portrait_riverine_village_nia-adult_content.png",
    "grid": [
     2,
     2
@@ -18816,7 +20895,13 @@
     "character": "nia",
     "age": "adult",
     "expression": "content"
-   }
+   },
+   "uv": [
+    0.125,
+    0.357143,
+    0.25,
+    0.428571
+   ]
   },
   {
    "id": "portrait_riverine_village_nia-adult_curious",
@@ -18827,6 +20912,7 @@
    "h": 48,
    "col": 2,
    "row": 5,
+   "raw": "assets/raw_generated/portraits/portrait_riverine_village_nia-adult_curious.png",
    "grid": [
     2,
     2
@@ -18885,7 +20971,13 @@
     "character": "nia",
     "age": "adult",
     "expression": "curious"
-   }
+   },
+   "uv": [
+    0.25,
+    0.357143,
+    0.375,
+    0.428571
+   ]
   },
   {
    "id": "portrait_riverine_village_nia-adult_confident",
@@ -18896,6 +20988,7 @@
    "h": 48,
    "col": 3,
    "row": 5,
+   "raw": "assets/raw_generated/portraits/portrait_riverine_village_nia-adult_confident.png",
    "grid": [
     2,
     2
@@ -18954,7 +21047,13 @@
     "character": "nia",
     "age": "adult",
     "expression": "confident"
-   }
+   },
+   "uv": [
+    0.375,
+    0.357143,
+    0.5,
+    0.428571
+   ]
   },
   {
    "id": "portrait_riverine_village_nia-adult_worried",
@@ -18965,6 +21064,7 @@
    "h": 48,
    "col": 4,
    "row": 5,
+   "raw": "assets/raw_generated/portraits/portrait_riverine_village_nia-adult_worried.png",
    "grid": [
     2,
     2
@@ -19023,7 +21123,13 @@
     "character": "nia",
     "age": "adult",
     "expression": "worried"
-   }
+   },
+   "uv": [
+    0.5,
+    0.357143,
+    0.625,
+    0.428571
+   ]
   },
   {
    "id": "portrait_riverine_village_nia-adult_tired",
@@ -19034,6 +21140,7 @@
    "h": 48,
    "col": 5,
    "row": 5,
+   "raw": "assets/raw_generated/portraits/portrait_riverine_village_nia-adult_tired.png",
    "grid": [
     2,
     2
@@ -19092,7 +21199,13 @@
     "character": "nia",
     "age": "adult",
     "expression": "tired"
-   }
+   },
+   "uv": [
+    0.625,
+    0.357143,
+    0.75,
+    0.428571
+   ]
   },
   {
    "id": "portrait_riverine_village_nia-adult_angry",
@@ -19103,6 +21216,7 @@
    "h": 48,
    "col": 6,
    "row": 5,
+   "raw": "assets/raw_generated/portraits/portrait_riverine_village_nia-adult_angry.png",
    "grid": [
     2,
     2
@@ -19161,7 +21275,13 @@
     "character": "nia",
     "age": "adult",
     "expression": "angry"
-   }
+   },
+   "uv": [
+    0.75,
+    0.357143,
+    0.875,
+    0.428571
+   ]
   },
   {
    "id": "portrait_riverine_village_nia-adult_grieving",
@@ -19172,6 +21292,7 @@
    "h": 48,
    "col": 7,
    "row": 5,
+   "raw": "assets/raw_generated/portraits/portrait_riverine_village_nia-adult_grieving.png",
    "grid": [
     2,
     2
@@ -19231,7 +21352,13 @@
     "character": "nia",
     "age": "adult",
     "expression": "grieving"
-   }
+   },
+   "uv": [
+    0.875,
+    0.357143,
+    1.0,
+    0.428571
+   ]
   },
   {
    "id": "portrait_ashland_origins_kerr-adult_neutral",
@@ -19242,6 +21369,7 @@
    "h": 48,
    "col": 0,
    "row": 6,
+   "raw": "assets/raw_generated/portraits/portrait_ashland_origins_kerr-adult_neutral.png",
    "grid": [
     2,
     2
@@ -19302,7 +21430,13 @@
     "character": "kerr",
     "age": "adult",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.0,
+    0.428571,
+    0.125,
+    0.5
+   ]
   },
   {
    "id": "portrait_ashland_origins_kerr-adult_content",
@@ -19313,6 +21447,7 @@
    "h": 48,
    "col": 1,
    "row": 6,
+   "raw": "assets/raw_generated/portraits/portrait_ashland_origins_kerr-adult_content.png",
    "grid": [
     2,
     2
@@ -19373,7 +21508,13 @@
     "character": "kerr",
     "age": "adult",
     "expression": "content"
-   }
+   },
+   "uv": [
+    0.125,
+    0.428571,
+    0.25,
+    0.5
+   ]
   },
   {
    "id": "portrait_ashland_origins_kerr-adult_curious",
@@ -19384,6 +21525,7 @@
    "h": 48,
    "col": 2,
    "row": 6,
+   "raw": "assets/raw_generated/portraits/portrait_ashland_origins_kerr-adult_curious.png",
    "grid": [
     2,
     2
@@ -19444,7 +21586,13 @@
     "character": "kerr",
     "age": "adult",
     "expression": "curious"
-   }
+   },
+   "uv": [
+    0.25,
+    0.428571,
+    0.375,
+    0.5
+   ]
   },
   {
    "id": "portrait_ashland_origins_kerr-adult_confident",
@@ -19455,6 +21603,7 @@
    "h": 48,
    "col": 3,
    "row": 6,
+   "raw": "assets/raw_generated/portraits/portrait_ashland_origins_kerr-adult_confident.png",
    "grid": [
     2,
     2
@@ -19515,7 +21664,13 @@
     "character": "kerr",
     "age": "adult",
     "expression": "confident"
-   }
+   },
+   "uv": [
+    0.375,
+    0.428571,
+    0.5,
+    0.5
+   ]
   },
   {
    "id": "portrait_ashland_origins_kerr-adult_worried",
@@ -19526,6 +21681,7 @@
    "h": 48,
    "col": 4,
    "row": 6,
+   "raw": "assets/raw_generated/portraits/portrait_ashland_origins_kerr-adult_worried.png",
    "grid": [
     2,
     2
@@ -19589,7 +21745,13 @@
     "character": "kerr",
     "age": "adult",
     "expression": "worried"
-   }
+   },
+   "uv": [
+    0.5,
+    0.428571,
+    0.625,
+    0.5
+   ]
   },
   {
    "id": "portrait_ashland_origins_kerr-adult_tired",
@@ -19600,6 +21762,7 @@
    "h": 48,
    "col": 5,
    "row": 6,
+   "raw": "assets/raw_generated/portraits/portrait_ashland_origins_kerr-adult_tired.png",
    "grid": [
     2,
     2
@@ -19660,7 +21823,13 @@
     "character": "kerr",
     "age": "adult",
     "expression": "tired"
-   }
+   },
+   "uv": [
+    0.625,
+    0.428571,
+    0.75,
+    0.5
+   ]
   },
   {
    "id": "portrait_ashland_origins_kerr-adult_angry",
@@ -19671,6 +21840,7 @@
    "h": 48,
    "col": 6,
    "row": 6,
+   "raw": "assets/raw_generated/portraits/portrait_ashland_origins_kerr-adult_angry.png",
    "grid": [
     2,
     2
@@ -19731,7 +21901,13 @@
     "character": "kerr",
     "age": "adult",
     "expression": "angry"
-   }
+   },
+   "uv": [
+    0.75,
+    0.428571,
+    0.875,
+    0.5
+   ]
   },
   {
    "id": "portrait_ashland_origins_kerr-adult_grieving",
@@ -19742,6 +21918,7 @@
    "h": 48,
    "col": 7,
    "row": 6,
+   "raw": "assets/raw_generated/portraits/portrait_ashland_origins_kerr-adult_grieving.png",
    "grid": [
     2,
     2
@@ -19803,7 +21980,13 @@
     "character": "kerr",
     "age": "adult",
     "expression": "grieving"
-   }
+   },
+   "uv": [
+    0.875,
+    0.428571,
+    1.0,
+    0.5
+   ]
   },
   {
    "id": "portrait_ashland_village_lumi-adult_neutral",
@@ -19814,6 +21997,7 @@
    "h": 48,
    "col": 0,
    "row": 7,
+   "raw": "assets/raw_generated/portraits/portrait_ashland_village_lumi-adult_neutral.png",
    "grid": [
     2,
     2
@@ -19877,7 +22061,13 @@
     "character": "lumi",
     "age": "adult",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.0,
+    0.5,
+    0.125,
+    0.571429
+   ]
   },
   {
    "id": "portrait_ashland_village_lumi-adult_content",
@@ -19888,6 +22078,7 @@
    "h": 48,
    "col": 1,
    "row": 7,
+   "raw": "assets/raw_generated/portraits/portrait_ashland_village_lumi-adult_content.png",
    "grid": [
     2,
     2
@@ -19950,7 +22141,13 @@
     "character": "lumi",
     "age": "adult",
     "expression": "content"
-   }
+   },
+   "uv": [
+    0.125,
+    0.5,
+    0.25,
+    0.571429
+   ]
   },
   {
    "id": "portrait_ashland_village_lumi-adult_curious",
@@ -19961,6 +22158,7 @@
    "h": 48,
    "col": 2,
    "row": 7,
+   "raw": "assets/raw_generated/portraits/portrait_ashland_village_lumi-adult_curious.png",
    "grid": [
     2,
     2
@@ -20024,7 +22222,13 @@
     "character": "lumi",
     "age": "adult",
     "expression": "curious"
-   }
+   },
+   "uv": [
+    0.25,
+    0.5,
+    0.375,
+    0.571429
+   ]
   },
   {
    "id": "portrait_ashland_village_lumi-adult_confident",
@@ -20035,6 +22239,7 @@
    "h": 48,
    "col": 3,
    "row": 7,
+   "raw": "assets/raw_generated/portraits/portrait_ashland_village_lumi-adult_confident.png",
    "grid": [
     2,
     2
@@ -20098,7 +22303,13 @@
     "character": "lumi",
     "age": "adult",
     "expression": "confident"
-   }
+   },
+   "uv": [
+    0.375,
+    0.5,
+    0.5,
+    0.571429
+   ]
   },
   {
    "id": "portrait_ashland_village_lumi-adult_worried",
@@ -20109,6 +22320,7 @@
    "h": 48,
    "col": 4,
    "row": 7,
+   "raw": "assets/raw_generated/portraits/portrait_ashland_village_lumi-adult_worried.png",
    "grid": [
     2,
     2
@@ -20174,7 +22386,13 @@
     "character": "lumi",
     "age": "adult",
     "expression": "worried"
-   }
+   },
+   "uv": [
+    0.5,
+    0.5,
+    0.625,
+    0.571429
+   ]
   },
   {
    "id": "portrait_ashland_village_lumi-adult_tired",
@@ -20185,6 +22403,7 @@
    "h": 48,
    "col": 5,
    "row": 7,
+   "raw": "assets/raw_generated/portraits/portrait_ashland_village_lumi-adult_tired.png",
    "grid": [
     2,
     2
@@ -20248,7 +22467,13 @@
     "character": "lumi",
     "age": "adult",
     "expression": "tired"
-   }
+   },
+   "uv": [
+    0.625,
+    0.5,
+    0.75,
+    0.571429
+   ]
   },
   {
    "id": "portrait_ashland_village_lumi-adult_angry",
@@ -20259,6 +22484,7 @@
    "h": 48,
    "col": 6,
    "row": 7,
+   "raw": "assets/raw_generated/portraits/portrait_ashland_village_lumi-adult_angry.png",
    "grid": [
     2,
     2
@@ -20322,7 +22548,13 @@
     "character": "lumi",
     "age": "adult",
     "expression": "angry"
-   }
+   },
+   "uv": [
+    0.75,
+    0.5,
+    0.875,
+    0.571429
+   ]
   },
   {
    "id": "portrait_ashland_village_lumi-adult_grieving",
@@ -20333,6 +22565,7 @@
    "h": 48,
    "col": 7,
    "row": 7,
+   "raw": "assets/raw_generated/portraits/portrait_ashland_village_lumi-adult_grieving.png",
    "grid": [
     2,
     2
@@ -20397,7 +22630,13 @@
     "character": "lumi",
     "age": "adult",
     "expression": "grieving"
-   }
+   },
+   "uv": [
+    0.875,
+    0.5,
+    1.0,
+    0.571429
+   ]
   },
   {
    "id": "portrait_terraced_institutions_brann-adult_neutral",
@@ -20408,6 +22647,7 @@
    "h": 48,
    "col": 0,
    "row": 8,
+   "raw": "assets/raw_generated/portraits/portrait_terraced_institutions_brann-adult_neutral.png",
    "grid": [
     2,
     2
@@ -20468,7 +22708,13 @@
     "character": "brann",
     "age": "adult",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.0,
+    0.571429,
+    0.125,
+    0.642857
+   ]
   },
   {
    "id": "portrait_terraced_institutions_brann-adult_content",
@@ -20479,6 +22725,7 @@
    "h": 48,
    "col": 1,
    "row": 8,
+   "raw": "assets/raw_generated/portraits/portrait_terraced_institutions_brann-adult_content.png",
    "grid": [
     2,
     2
@@ -20539,7 +22786,13 @@
     "character": "brann",
     "age": "adult",
     "expression": "content"
-   }
+   },
+   "uv": [
+    0.125,
+    0.571429,
+    0.25,
+    0.642857
+   ]
   },
   {
    "id": "portrait_terraced_institutions_brann-adult_curious",
@@ -20550,6 +22803,7 @@
    "h": 48,
    "col": 2,
    "row": 8,
+   "raw": "assets/raw_generated/portraits/portrait_terraced_institutions_brann-adult_curious.png",
    "grid": [
     2,
     2
@@ -20610,7 +22864,13 @@
     "character": "brann",
     "age": "adult",
     "expression": "curious"
-   }
+   },
+   "uv": [
+    0.25,
+    0.571429,
+    0.375,
+    0.642857
+   ]
   },
   {
    "id": "portrait_terraced_institutions_brann-adult_confident",
@@ -20621,6 +22881,7 @@
    "h": 48,
    "col": 3,
    "row": 8,
+   "raw": "assets/raw_generated/portraits/portrait_terraced_institutions_brann-adult_confident.png",
    "grid": [
     2,
     2
@@ -20681,7 +22942,13 @@
     "character": "brann",
     "age": "adult",
     "expression": "confident"
-   }
+   },
+   "uv": [
+    0.375,
+    0.571429,
+    0.5,
+    0.642857
+   ]
   },
   {
    "id": "portrait_terraced_institutions_brann-adult_worried",
@@ -20692,6 +22959,7 @@
    "h": 48,
    "col": 4,
    "row": 8,
+   "raw": "assets/raw_generated/portraits/portrait_terraced_institutions_brann-adult_worried.png",
    "grid": [
     2,
     2
@@ -20755,7 +23023,13 @@
     "character": "brann",
     "age": "adult",
     "expression": "worried"
-   }
+   },
+   "uv": [
+    0.5,
+    0.571429,
+    0.625,
+    0.642857
+   ]
   },
   {
    "id": "portrait_terraced_institutions_brann-adult_tired",
@@ -20766,6 +23040,7 @@
    "h": 48,
    "col": 5,
    "row": 8,
+   "raw": "assets/raw_generated/portraits/portrait_terraced_institutions_brann-adult_tired.png",
    "grid": [
     2,
     2
@@ -20826,7 +23101,13 @@
     "character": "brann",
     "age": "adult",
     "expression": "tired"
-   }
+   },
+   "uv": [
+    0.625,
+    0.571429,
+    0.75,
+    0.642857
+   ]
   },
   {
    "id": "portrait_terraced_institutions_brann-adult_angry",
@@ -20837,6 +23118,7 @@
    "h": 48,
    "col": 6,
    "row": 8,
+   "raw": "assets/raw_generated/portraits/portrait_terraced_institutions_brann-adult_angry.png",
    "grid": [
     2,
     2
@@ -20897,7 +23179,13 @@
     "character": "brann",
     "age": "adult",
     "expression": "angry"
-   }
+   },
+   "uv": [
+    0.75,
+    0.571429,
+    0.875,
+    0.642857
+   ]
   },
   {
    "id": "portrait_terraced_institutions_brann-adult_grieving",
@@ -20908,6 +23196,7 @@
    "h": 48,
    "col": 7,
    "row": 8,
+   "raw": "assets/raw_generated/portraits/portrait_terraced_institutions_brann-adult_grieving.png",
    "grid": [
     2,
     2
@@ -20969,7 +23258,13 @@
     "character": "brann",
     "age": "adult",
     "expression": "grieving"
-   }
+   },
+   "uv": [
+    0.875,
+    0.571429,
+    1.0,
+    0.642857
+   ]
   },
   {
    "id": "portrait_terraced_institutions_yara-adult_neutral",
@@ -20980,6 +23275,7 @@
    "h": 48,
    "col": 0,
    "row": 9,
+   "raw": "assets/raw_generated/portraits/portrait_terraced_institutions_yara-adult_neutral.png",
    "grid": [
     2,
     2
@@ -21043,7 +23339,13 @@
     "character": "yara",
     "age": "adult",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.0,
+    0.642857,
+    0.125,
+    0.714286
+   ]
   },
   {
    "id": "portrait_terraced_institutions_yara-adult_content",
@@ -21054,6 +23356,7 @@
    "h": 48,
    "col": 1,
    "row": 9,
+   "raw": "assets/raw_generated/portraits/portrait_terraced_institutions_yara-adult_content.png",
    "grid": [
     2,
     2
@@ -21118,7 +23421,13 @@
     "character": "yara",
     "age": "adult",
     "expression": "content"
-   }
+   },
+   "uv": [
+    0.125,
+    0.642857,
+    0.25,
+    0.714286
+   ]
   },
   {
    "id": "portrait_terraced_institutions_yara-adult_curious",
@@ -21129,6 +23438,7 @@
    "h": 48,
    "col": 2,
    "row": 9,
+   "raw": "assets/raw_generated/portraits/portrait_terraced_institutions_yara-adult_curious.png",
    "grid": [
     2,
     2
@@ -21192,7 +23502,13 @@
     "character": "yara",
     "age": "adult",
     "expression": "curious"
-   }
+   },
+   "uv": [
+    0.25,
+    0.642857,
+    0.375,
+    0.714286
+   ]
   },
   {
    "id": "portrait_terraced_institutions_yara-adult_confident",
@@ -21203,6 +23519,7 @@
    "h": 48,
    "col": 3,
    "row": 9,
+   "raw": "assets/raw_generated/portraits/portrait_terraced_institutions_yara-adult_confident.png",
    "grid": [
     2,
     2
@@ -21266,7 +23583,13 @@
     "character": "yara",
     "age": "adult",
     "expression": "confident"
-   }
+   },
+   "uv": [
+    0.375,
+    0.642857,
+    0.5,
+    0.714286
+   ]
   },
   {
    "id": "portrait_terraced_institutions_yara-adult_worried",
@@ -21277,6 +23600,7 @@
    "h": 48,
    "col": 4,
    "row": 9,
+   "raw": "assets/raw_generated/portraits/portrait_terraced_institutions_yara-adult_worried.png",
    "grid": [
     2,
     2
@@ -21343,7 +23667,13 @@
     "character": "yara",
     "age": "adult",
     "expression": "worried"
-   }
+   },
+   "uv": [
+    0.5,
+    0.642857,
+    0.625,
+    0.714286
+   ]
   },
   {
    "id": "portrait_terraced_institutions_yara-adult_tired",
@@ -21354,6 +23684,7 @@
    "h": 48,
    "col": 5,
    "row": 9,
+   "raw": "assets/raw_generated/portraits/portrait_terraced_institutions_yara-adult_tired.png",
    "grid": [
     2,
     2
@@ -21417,7 +23748,13 @@
     "character": "yara",
     "age": "adult",
     "expression": "tired"
-   }
+   },
+   "uv": [
+    0.625,
+    0.642857,
+    0.75,
+    0.714286
+   ]
   },
   {
    "id": "portrait_terraced_institutions_yara-adult_angry",
@@ -21428,6 +23765,7 @@
    "h": 48,
    "col": 6,
    "row": 9,
+   "raw": "assets/raw_generated/portraits/portrait_terraced_institutions_yara-adult_angry.png",
    "grid": [
     2,
     2
@@ -21491,7 +23829,13 @@
     "character": "yara",
     "age": "adult",
     "expression": "angry"
-   }
+   },
+   "uv": [
+    0.75,
+    0.642857,
+    0.875,
+    0.714286
+   ]
   },
   {
    "id": "portrait_terraced_institutions_yara-adult_grieving",
@@ -21502,6 +23846,7 @@
    "h": 48,
    "col": 7,
    "row": 9,
+   "raw": "assets/raw_generated/portraits/portrait_terraced_institutions_yara-adult_grieving.png",
    "grid": [
     2,
     2
@@ -21566,7 +23911,13 @@
     "character": "yara",
     "age": "adult",
     "expression": "grieving"
-   }
+   },
+   "uv": [
+    0.875,
+    0.642857,
+    1.0,
+    0.714286
+   ]
   },
   {
    "id": "portrait_harbor_town_hale-adult_neutral",
@@ -21577,6 +23928,7 @@
    "h": 48,
    "col": 0,
    "row": 10,
+   "raw": "assets/raw_generated/portraits/portrait_harbor_town_hale-adult_neutral.png",
    "grid": [
     2,
     2
@@ -21638,7 +23990,13 @@
     "character": "hale",
     "age": "adult",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.0,
+    0.714286,
+    0.125,
+    0.785714
+   ]
   },
   {
    "id": "portrait_harbor_town_hale-adult_content",
@@ -21649,6 +24007,7 @@
    "h": 48,
    "col": 1,
    "row": 10,
+   "raw": "assets/raw_generated/portraits/portrait_harbor_town_hale-adult_content.png",
    "grid": [
     2,
     2
@@ -21710,7 +24069,13 @@
     "character": "hale",
     "age": "adult",
     "expression": "content"
-   }
+   },
+   "uv": [
+    0.125,
+    0.714286,
+    0.25,
+    0.785714
+   ]
   },
   {
    "id": "portrait_harbor_town_hale-adult_curious",
@@ -21721,6 +24086,7 @@
    "h": 48,
    "col": 2,
    "row": 10,
+   "raw": "assets/raw_generated/portraits/portrait_harbor_town_hale-adult_curious.png",
    "grid": [
     2,
     2
@@ -21782,7 +24148,13 @@
     "character": "hale",
     "age": "adult",
     "expression": "curious"
-   }
+   },
+   "uv": [
+    0.25,
+    0.714286,
+    0.375,
+    0.785714
+   ]
   },
   {
    "id": "portrait_harbor_town_hale-adult_confident",
@@ -21793,6 +24165,7 @@
    "h": 48,
    "col": 3,
    "row": 10,
+   "raw": "assets/raw_generated/portraits/portrait_harbor_town_hale-adult_confident.png",
    "grid": [
     2,
     2
@@ -21854,7 +24227,13 @@
     "character": "hale",
     "age": "adult",
     "expression": "confident"
-   }
+   },
+   "uv": [
+    0.375,
+    0.714286,
+    0.5,
+    0.785714
+   ]
   },
   {
    "id": "portrait_harbor_town_hale-adult_worried",
@@ -21865,6 +24244,7 @@
    "h": 48,
    "col": 4,
    "row": 10,
+   "raw": "assets/raw_generated/portraits/portrait_harbor_town_hale-adult_worried.png",
    "grid": [
     2,
     2
@@ -21926,7 +24306,13 @@
     "character": "hale",
     "age": "adult",
     "expression": "worried"
-   }
+   },
+   "uv": [
+    0.5,
+    0.714286,
+    0.625,
+    0.785714
+   ]
   },
   {
    "id": "portrait_harbor_town_hale-adult_tired",
@@ -21937,6 +24323,7 @@
    "h": 48,
    "col": 5,
    "row": 10,
+   "raw": "assets/raw_generated/portraits/portrait_harbor_town_hale-adult_tired.png",
    "grid": [
     2,
     2
@@ -21998,7 +24385,13 @@
     "character": "hale",
     "age": "adult",
     "expression": "tired"
-   }
+   },
+   "uv": [
+    0.625,
+    0.714286,
+    0.75,
+    0.785714
+   ]
   },
   {
    "id": "portrait_harbor_town_hale-adult_angry",
@@ -22009,6 +24402,7 @@
    "h": 48,
    "col": 6,
    "row": 10,
+   "raw": "assets/raw_generated/portraits/portrait_harbor_town_hale-adult_angry.png",
    "grid": [
     2,
     2
@@ -22070,7 +24464,13 @@
     "character": "hale",
     "age": "adult",
     "expression": "angry"
-   }
+   },
+   "uv": [
+    0.75,
+    0.714286,
+    0.875,
+    0.785714
+   ]
   },
   {
    "id": "portrait_harbor_town_hale-adult_grieving",
@@ -22081,6 +24481,7 @@
    "h": 48,
    "col": 7,
    "row": 10,
+   "raw": "assets/raw_generated/portraits/portrait_harbor_town_hale-adult_grieving.png",
    "grid": [
     2,
     2
@@ -22143,7 +24544,13 @@
     "character": "hale",
     "age": "adult",
     "expression": "grieving"
-   }
+   },
+   "uv": [
+    0.875,
+    0.714286,
+    1.0,
+    0.785714
+   ]
   },
   {
    "id": "portrait_harbor_town_zuri-adult_neutral",
@@ -22154,6 +24561,7 @@
    "h": 48,
    "col": 0,
    "row": 11,
+   "raw": "assets/raw_generated/portraits/portrait_harbor_town_zuri-adult_neutral.png",
    "grid": [
     2,
     2
@@ -22216,7 +24624,13 @@
     "character": "zuri",
     "age": "adult",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.0,
+    0.785714,
+    0.125,
+    0.857143
+   ]
   },
   {
    "id": "portrait_harbor_town_zuri-adult_content",
@@ -22227,6 +24641,7 @@
    "h": 48,
    "col": 1,
    "row": 11,
+   "raw": "assets/raw_generated/portraits/portrait_harbor_town_zuri-adult_content.png",
    "grid": [
     2,
     2
@@ -22289,7 +24704,13 @@
     "character": "zuri",
     "age": "adult",
     "expression": "content"
-   }
+   },
+   "uv": [
+    0.125,
+    0.785714,
+    0.25,
+    0.857143
+   ]
   },
   {
    "id": "portrait_harbor_town_zuri-adult_curious",
@@ -22300,6 +24721,7 @@
    "h": 48,
    "col": 2,
    "row": 11,
+   "raw": "assets/raw_generated/portraits/portrait_harbor_town_zuri-adult_curious.png",
    "grid": [
     2,
     2
@@ -22362,7 +24784,13 @@
     "character": "zuri",
     "age": "adult",
     "expression": "curious"
-   }
+   },
+   "uv": [
+    0.25,
+    0.785714,
+    0.375,
+    0.857143
+   ]
   },
   {
    "id": "portrait_harbor_town_zuri-adult_confident",
@@ -22373,6 +24801,7 @@
    "h": 48,
    "col": 3,
    "row": 11,
+   "raw": "assets/raw_generated/portraits/portrait_harbor_town_zuri-adult_confident.png",
    "grid": [
     2,
     2
@@ -22435,7 +24864,13 @@
     "character": "zuri",
     "age": "adult",
     "expression": "confident"
-   }
+   },
+   "uv": [
+    0.375,
+    0.785714,
+    0.5,
+    0.857143
+   ]
   },
   {
    "id": "portrait_harbor_town_zuri-adult_worried",
@@ -22446,6 +24881,7 @@
    "h": 48,
    "col": 4,
    "row": 11,
+   "raw": "assets/raw_generated/portraits/portrait_harbor_town_zuri-adult_worried.png",
    "grid": [
     2,
     2
@@ -22511,7 +24947,13 @@
     "character": "zuri",
     "age": "adult",
     "expression": "worried"
-   }
+   },
+   "uv": [
+    0.5,
+    0.785714,
+    0.625,
+    0.857143
+   ]
   },
   {
    "id": "portrait_harbor_town_zuri-adult_tired",
@@ -22522,6 +24964,7 @@
    "h": 48,
    "col": 5,
    "row": 11,
+   "raw": "assets/raw_generated/portraits/portrait_harbor_town_zuri-adult_tired.png",
    "grid": [
     2,
     2
@@ -22584,7 +25027,13 @@
     "character": "zuri",
     "age": "adult",
     "expression": "tired"
-   }
+   },
+   "uv": [
+    0.625,
+    0.785714,
+    0.75,
+    0.857143
+   ]
   },
   {
    "id": "portrait_harbor_town_zuri-adult_angry",
@@ -22595,6 +25044,7 @@
    "h": 48,
    "col": 6,
    "row": 11,
+   "raw": "assets/raw_generated/portraits/portrait_harbor_town_zuri-adult_angry.png",
    "grid": [
     2,
     2
@@ -22657,7 +25107,13 @@
     "character": "zuri",
     "age": "adult",
     "expression": "angry"
-   }
+   },
+   "uv": [
+    0.75,
+    0.785714,
+    0.875,
+    0.857143
+   ]
   },
   {
    "id": "portrait_harbor_town_zuri-adult_grieving",
@@ -22668,6 +25124,7 @@
    "h": 48,
    "col": 7,
    "row": 11,
+   "raw": "assets/raw_generated/portraits/portrait_harbor_town_zuri-adult_grieving.png",
    "grid": [
     2,
     2
@@ -22731,7 +25188,13 @@
     "character": "zuri",
     "age": "adult",
     "expression": "grieving"
-   }
+   },
+   "uv": [
+    0.875,
+    0.785714,
+    1.0,
+    0.857143
+   ]
   },
   {
    "id": "portrait_coastal_village_mara-youth_neutral",
@@ -22742,6 +25205,7 @@
    "h": 48,
    "col": 0,
    "row": 12,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_mara-youth_neutral.png",
    "grid": [
     2,
     2
@@ -22799,7 +25263,13 @@
     "character": "mara",
     "age": "youth",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.0,
+    0.857143,
+    0.125,
+    0.928571
+   ]
   },
   {
    "id": "portrait_coastal_village_mara-middle-aged_neutral",
@@ -22810,6 +25280,7 @@
    "h": 48,
    "col": 1,
    "row": 12,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_mara-middle-aged_neutral.png",
    "grid": [
     2,
     2
@@ -22871,7 +25342,13 @@
     "character": "mara",
     "age": "middle_aged",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.125,
+    0.857143,
+    0.25,
+    0.928571
+   ]
   },
   {
    "id": "portrait_coastal_village_mara-elder_neutral",
@@ -22882,6 +25359,7 @@
    "h": 48,
    "col": 2,
    "row": 12,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_mara-elder_neutral.png",
    "grid": [
     2,
     2
@@ -22940,7 +25418,13 @@
     "character": "mara",
     "age": "elder",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.25,
+    0.857143,
+    0.375,
+    0.928571
+   ]
   },
   {
    "id": "portrait_coastal_village_tomas-youth_neutral",
@@ -22951,6 +25435,7 @@
    "h": 48,
    "col": 3,
    "row": 12,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_tomas-youth_neutral.png",
    "grid": [
     2,
     2
@@ -23005,7 +25490,13 @@
     "character": "tomas",
     "age": "youth",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.375,
+    0.857143,
+    0.5,
+    0.928571
+   ]
   },
   {
    "id": "portrait_coastal_village_tomas-middle-aged_neutral",
@@ -23016,6 +25507,7 @@
    "h": 48,
    "col": 4,
    "row": 12,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_tomas-middle-aged_neutral.png",
    "grid": [
     2,
     2
@@ -23072,7 +25564,13 @@
     "character": "tomas",
     "age": "middle_aged",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.5,
+    0.857143,
+    0.625,
+    0.928571
+   ]
   },
   {
    "id": "portrait_coastal_village_tomas-elder_neutral",
@@ -23083,6 +25581,7 @@
    "h": 48,
    "col": 5,
    "row": 12,
+   "raw": "assets/raw_generated/portraits/portrait_coastal_village_tomas-elder_neutral.png",
    "grid": [
     2,
     2
@@ -23137,7 +25636,13 @@
     "character": "tomas",
     "age": "elder",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.625,
+    0.857143,
+    0.75,
+    0.928571
+   ]
   },
   {
    "id": "portrait_highland_origins_iven-youth_neutral",
@@ -23148,6 +25653,7 @@
    "h": 48,
    "col": 6,
    "row": 12,
+   "raw": "assets/raw_generated/portraits/portrait_highland_origins_iven-youth_neutral.png",
    "grid": [
     2,
     2
@@ -23203,7 +25709,13 @@
     "character": "iven",
     "age": "youth",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.75,
+    0.857143,
+    0.875,
+    0.928571
+   ]
   },
   {
    "id": "portrait_highland_origins_iven-middle-aged_neutral",
@@ -23214,6 +25726,7 @@
    "h": 48,
    "col": 7,
    "row": 12,
+   "raw": "assets/raw_generated/portraits/portrait_highland_origins_iven-middle-aged_neutral.png",
    "grid": [
     2,
     2
@@ -23273,7 +25786,13 @@
     "character": "iven",
     "age": "middle_aged",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.875,
+    0.857143,
+    1.0,
+    0.928571
+   ]
   },
   {
    "id": "portrait_highland_origins_iven-elder_neutral",
@@ -23284,6 +25803,7 @@
    "h": 48,
    "col": 0,
    "row": 13,
+   "raw": "assets/raw_generated/portraits/portrait_highland_origins_iven-elder_neutral.png",
    "grid": [
     2,
     2
@@ -23339,7 +25859,13 @@
     "character": "iven",
     "age": "elder",
     "expression": "neutral"
-   }
+   },
+   "uv": [
+    0.0,
+    0.928571,
+    0.125,
+    1.0
+   ]
   },
   {
    "id": "icon_system_origins_fisher_intact",
@@ -23350,6 +25876,7 @@
    "h": 16,
    "col": 0,
    "row": 0,
+   "raw": "assets/raw_generated/icons/icon_system_origins_fisher_intact.png",
    "grid": [
     1,
     1
@@ -23396,7 +25923,13 @@
     "group": "profession",
     "shape": "circle",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.0,
+    0.0,
+    0.0625,
+    0.5
+   ]
   },
   {
    "id": "icon_system_origins_farmer_intact",
@@ -23407,6 +25940,7 @@
    "h": 16,
    "col": 1,
    "row": 0,
+   "raw": "assets/raw_generated/icons/icon_system_origins_farmer_intact.png",
    "grid": [
     1,
     1
@@ -23453,7 +25987,13 @@
     "group": "profession",
     "shape": "circle",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.0625,
+    0.0,
+    0.125,
+    0.5
+   ]
   },
   {
    "id": "icon_system_origins_smith_intact",
@@ -23464,6 +26004,7 @@
    "h": 16,
    "col": 2,
    "row": 0,
+   "raw": "assets/raw_generated/icons/icon_system_origins_smith_intact.png",
    "grid": [
     1,
     1
@@ -23510,7 +26051,13 @@
     "group": "profession",
     "shape": "circle",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.125,
+    0.0,
+    0.1875,
+    0.5
+   ]
   },
   {
    "id": "icon_system_origins_healer_intact",
@@ -23521,6 +26068,7 @@
    "h": 16,
    "col": 3,
    "row": 0,
+   "raw": "assets/raw_generated/icons/icon_system_origins_healer_intact.png",
    "grid": [
     1,
     1
@@ -23567,7 +26115,13 @@
     "group": "profession",
     "shape": "circle",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.1875,
+    0.0,
+    0.25,
+    0.5
+   ]
   },
   {
    "id": "icon_system_origins_merchant_intact",
@@ -23578,6 +26132,7 @@
    "h": 16,
    "col": 4,
    "row": 0,
+   "raw": "assets/raw_generated/icons/icon_system_origins_merchant_intact.png",
    "grid": [
     1,
     1
@@ -23623,7 +26178,13 @@
     "group": "profession",
     "shape": "circle",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.25,
+    0.0,
+    0.3125,
+    0.5
+   ]
   },
   {
    "id": "icon_system_origins_priest_intact",
@@ -23634,6 +26195,7 @@
    "h": 16,
    "col": 5,
    "row": 0,
+   "raw": "assets/raw_generated/icons/icon_system_origins_priest_intact.png",
    "grid": [
     1,
     1
@@ -23680,7 +26242,13 @@
     "group": "profession",
     "shape": "circle",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.3125,
+    0.0,
+    0.375,
+    0.5
+   ]
   },
   {
    "id": "icon_system_origins_hunger_intact",
@@ -23691,6 +26259,7 @@
    "h": 16,
    "col": 6,
    "row": 0,
+   "raw": "assets/raw_generated/icons/icon_system_origins_hunger_intact.png",
    "grid": [
     1,
     1
@@ -23737,7 +26306,13 @@
     "group": "need",
     "shape": "square",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.375,
+    0.0,
+    0.4375,
+    0.5
+   ]
   },
   {
    "id": "icon_system_origins_fatigue_intact",
@@ -23748,6 +26323,7 @@
    "h": 16,
    "col": 7,
    "row": 0,
+   "raw": "assets/raw_generated/icons/icon_system_origins_fatigue_intact.png",
    "grid": [
     1,
     1
@@ -23794,7 +26370,13 @@
     "group": "need",
     "shape": "square",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.4375,
+    0.0,
+    0.5,
+    0.5
+   ]
   },
   {
    "id": "icon_system_origins_illness_intact",
@@ -23805,6 +26387,7 @@
    "h": 16,
    "col": 8,
    "row": 0,
+   "raw": "assets/raw_generated/icons/icon_system_origins_illness_intact.png",
    "grid": [
     1,
     1
@@ -23851,7 +26434,13 @@
     "group": "need",
     "shape": "square",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.5,
+    0.0,
+    0.5625,
+    0.5
+   ]
   },
   {
    "id": "icon_system_origins_wealth_intact",
@@ -23862,6 +26451,7 @@
    "h": 16,
    "col": 9,
    "row": 0,
+   "raw": "assets/raw_generated/icons/icon_system_origins_wealth_intact.png",
    "grid": [
     1,
     1
@@ -23908,7 +26498,13 @@
     "group": "need",
     "shape": "square",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.5625,
+    0.0,
+    0.625,
+    0.5
+   ]
   },
   {
    "id": "icon_system_origins_conflict_intact",
@@ -23919,6 +26515,7 @@
    "h": 16,
    "col": 10,
    "row": 0,
+   "raw": "assets/raw_generated/icons/icon_system_origins_conflict_intact.png",
    "grid": [
     1,
     1
@@ -23965,7 +26562,13 @@
     "group": "need",
     "shape": "square",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.625,
+    0.0,
+    0.6875,
+    0.5
+   ]
   },
   {
    "id": "icon_system_origins_prestige_intact",
@@ -23976,6 +26579,7 @@
    "h": 16,
    "col": 11,
    "row": 0,
+   "raw": "assets/raw_generated/icons/icon_system_origins_prestige_intact.png",
    "grid": [
     1,
     1
@@ -24022,7 +26626,13 @@
     "group": "need",
     "shape": "square",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.6875,
+    0.0,
+    0.75,
+    0.5
+   ]
   },
   {
    "id": "icon_system_origins_faith_intact",
@@ -24033,6 +26643,7 @@
    "h": 16,
    "col": 12,
    "row": 0,
+   "raw": "assets/raw_generated/icons/icon_system_origins_faith_intact.png",
    "grid": [
     1,
     1
@@ -24080,7 +26691,13 @@
     "group": "need",
     "shape": "square",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.75,
+    0.0,
+    0.8125,
+    0.5
+   ]
   },
   {
    "id": "icon_system_origins_knowledge_intact",
@@ -24091,6 +26708,7 @@
    "h": 16,
    "col": 13,
    "row": 0,
+   "raw": "assets/raw_generated/icons/icon_system_origins_knowledge_intact.png",
    "grid": [
     1,
     1
@@ -24136,7 +26754,13 @@
     "group": "need",
     "shape": "square",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.8125,
+    0.0,
+    0.875,
+    0.5
+   ]
   },
   {
    "id": "icon_system_origins_population_intact",
@@ -24147,6 +26771,7 @@
    "h": 16,
    "col": 14,
    "row": 0,
+   "raw": "assets/raw_generated/icons/icon_system_origins_population_intact.png",
    "grid": [
     1,
     1
@@ -24193,7 +26818,13 @@
     "group": "overlay",
     "shape": "octagon",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.875,
+    0.0,
+    0.9375,
+    0.5
+   ]
   },
   {
    "id": "icon_system_origins_stability_intact",
@@ -24204,6 +26835,7 @@
    "h": 16,
    "col": 15,
    "row": 0,
+   "raw": "assets/raw_generated/icons/icon_system_origins_stability_intact.png",
    "grid": [
     1,
     1
@@ -24250,7 +26882,13 @@
     "group": "overlay",
     "shape": "octagon",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.9375,
+    0.0,
+    1.0,
+    0.5
+   ]
   },
   {
    "id": "icon_system_origins_crisis_intact",
@@ -24261,6 +26899,7 @@
    "h": 16,
    "col": 0,
    "row": 1,
+   "raw": "assets/raw_generated/icons/icon_system_origins_crisis_intact.png",
    "grid": [
     1,
     1
@@ -24307,7 +26946,13 @@
     "group": "overlay",
     "shape": "octagon",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.0,
+    0.5,
+    0.0625,
+    1.0
+   ]
   },
   {
    "id": "icon_system_origins_trade-route_intact",
@@ -24318,6 +26963,7 @@
    "h": 16,
    "col": 1,
    "row": 1,
+   "raw": "assets/raw_generated/icons/icon_system_origins_trade-route_intact.png",
    "grid": [
     1,
     1
@@ -24364,7 +27010,13 @@
     "group": "overlay",
     "shape": "octagon",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.0625,
+    0.5,
+    0.125,
+    1.0
+   ]
   },
   {
    "id": "icon_system_origins_construction_intact",
@@ -24375,6 +27027,7 @@
    "h": 16,
    "col": 2,
    "row": 1,
+   "raw": "assets/raw_generated/icons/icon_system_origins_construction_intact.png",
    "grid": [
     1,
     1
@@ -24421,7 +27074,13 @@
     "group": "overlay",
     "shape": "octagon",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.125,
+    0.5,
+    0.1875,
+    1.0
+   ]
   },
   {
    "id": "icon_system_origins_ruined_intact",
@@ -24432,6 +27091,7 @@
    "h": 16,
    "col": 3,
    "row": 1,
+   "raw": "assets/raw_generated/icons/icon_system_origins_ruined_intact.png",
    "grid": [
     1,
     1
@@ -24478,7 +27138,13 @@
     "group": "overlay",
     "shape": "octagon",
     "tile_role": "icon"
-   }
+   },
+   "uv": [
+    0.1875,
+    0.5,
+    0.25,
+    1.0
+   ]
   },
   {
    "id": "ui_system_origins_world-overlay-frame_base",
@@ -24489,6 +27155,7 @@
    "h": 32,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_world-overlay-frame_base.png",
    "grid": [
     2,
     2
@@ -24545,7 +27212,13 @@
     "edge_mode": "tile",
     "edge_period": 4,
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.0,
+    0.0,
+    0.166667,
+    0.190476
+   ]
   },
   {
    "id": "ui_system_origins_life-ledger-frame_base",
@@ -24556,6 +27229,7 @@
    "h": 32,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_life-ledger-frame_base.png",
    "grid": [
     2,
     2
@@ -24611,7 +27285,13 @@
     "edge_mode": "tile",
     "edge_period": 4,
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.166667,
+    0.0,
+    0.333333,
+    0.190476
+   ]
   },
   {
    "id": "ui_system_origins_career-ladder-frame_base",
@@ -24622,6 +27302,7 @@
    "h": 32,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_career-ladder-frame_base.png",
    "grid": [
     2,
     2
@@ -24677,7 +27358,13 @@
     "edge_mode": "tile",
     "edge_period": 4,
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.333333,
+    0.0,
+    0.5,
+    0.190476
+   ]
   },
   {
    "id": "ui_system_origins_decision-card-frame_base",
@@ -24688,6 +27375,7 @@
    "h": 32,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_decision-card-frame_base.png",
    "grid": [
     2,
     2
@@ -24743,7 +27431,13 @@
     "edge_mode": "tile",
     "edge_period": 4,
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.5,
+    0.0,
+    0.666667,
+    0.190476
+   ]
   },
   {
    "id": "ui_system_origins_causal-chronicle-frame_base",
@@ -24754,6 +27448,7 @@
    "h": 32,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_causal-chronicle-frame_base.png",
    "grid": [
     2,
     2
@@ -24809,7 +27504,13 @@
     "edge_mode": "tile",
     "edge_period": 16,
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.666667,
+    0.0,
+    0.833333,
+    0.190476
+   ]
   },
   {
    "id": "ui_system_origins_newspaper-frame_base",
@@ -24820,6 +27521,7 @@
    "h": 32,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_newspaper-frame_base.png",
    "grid": [
     2,
     2
@@ -24873,7 +27575,13 @@
     "edge_mode": "tile",
     "edge_period": 8,
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.833333,
+    0.0,
+    1.0,
+    0.190476
+   ]
   },
   {
    "id": "ui_system_origins_experiment-lab-frame_base",
@@ -24884,6 +27592,7 @@
    "h": 32,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_experiment-lab-frame_base.png",
    "grid": [
     2,
     2
@@ -24940,7 +27649,13 @@
     "edge_mode": "tile",
     "edge_period": 4,
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.0,
+    0.190476,
+    0.166667,
+    0.380952
+   ]
   },
   {
    "id": "narrative_system_origins_wax-seal_base",
@@ -24951,6 +27666,7 @@
    "h": 24,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/narrative_system_origins_wax-seal_base.png",
    "grid": [
     1,
     1
@@ -24995,7 +27711,13 @@
    "details": {
     "kind": "wax",
     "tile_role": "narrative"
-   }
+   },
+   "uv": [
+    0.166667,
+    0.190476,
+    0.291667,
+    0.333333
+   ]
   },
   {
    "id": "narrative_system_origins_ink-seal_base",
@@ -25006,6 +27728,7 @@
    "h": 24,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/narrative_system_origins_ink-seal_base.png",
    "grid": [
     1,
     1
@@ -25048,7 +27771,13 @@
    "details": {
     "kind": "ink_stamp",
     "tile_role": "narrative"
-   }
+   },
+   "uv": [
+    0.291667,
+    0.190476,
+    0.416667,
+    0.333333
+   ]
   },
   {
    "id": "ui_system_origins_world-overlay-header_base",
@@ -25059,6 +27788,7 @@
    "h": 16,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_world-overlay-header_base.png",
    "grid": [
     4,
     1
@@ -25109,7 +27839,13 @@
      16
     ],
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.416667,
+    0.190476,
+    0.916667,
+    0.285714
+   ]
   },
   {
    "id": "ui_system_origins_world-overlay-corner_base",
@@ -25120,6 +27856,7 @@
    "h": 16,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_world-overlay-corner_base.png",
    "grid": [
     1,
     1
@@ -25166,7 +27903,13 @@
     "role": "corner",
     "mode": "dark",
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.916667,
+    0.190476,
+    1.0,
+    0.285714
+   ]
   },
   {
    "id": "ui_system_origins_life-ledger-header_base",
@@ -25177,6 +27920,7 @@
    "h": 16,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_life-ledger-header_base.png",
    "grid": [
     4,
     1
@@ -25226,7 +27970,13 @@
      16
     ],
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.0,
+    0.380952,
+    0.5,
+    0.47619
+   ]
   },
   {
    "id": "ui_system_origins_life-ledger-corner_base",
@@ -25237,6 +27987,7 @@
    "h": 16,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_life-ledger-corner_base.png",
    "grid": [
     1,
     1
@@ -25282,7 +28033,13 @@
     "role": "corner",
     "mode": "light",
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.5,
+    0.380952,
+    0.583333,
+    0.47619
+   ]
   },
   {
    "id": "ui_system_origins_career-ladder-header_base",
@@ -25293,6 +28050,7 @@
    "h": 16,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_career-ladder-header_base.png",
    "grid": [
     4,
     1
@@ -25343,7 +28101,13 @@
      16
     ],
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.0,
+    0.47619,
+    0.5,
+    0.571429
+   ]
   },
   {
    "id": "ui_system_origins_career-ladder-corner_base",
@@ -25354,6 +28118,7 @@
    "h": 16,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_career-ladder-corner_base.png",
    "grid": [
     1,
     1
@@ -25399,7 +28164,13 @@
     "role": "corner",
     "mode": "dark",
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.5,
+    0.47619,
+    0.583333,
+    0.571429
+   ]
   },
   {
    "id": "ui_system_origins_decision-card-header_base",
@@ -25410,6 +28181,7 @@
    "h": 16,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_decision-card-header_base.png",
    "grid": [
     4,
     1
@@ -25460,7 +28232,13 @@
      16
     ],
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.0,
+    0.571429,
+    0.5,
+    0.666667
+   ]
   },
   {
    "id": "ui_system_origins_decision-card-corner_base",
@@ -25471,6 +28249,7 @@
    "h": 16,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_decision-card-corner_base.png",
    "grid": [
     1,
     1
@@ -25517,7 +28296,13 @@
     "role": "corner",
     "mode": "light",
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.5,
+    0.571429,
+    0.583333,
+    0.666667
+   ]
   },
   {
    "id": "ui_system_origins_causal-chronicle-header_base",
@@ -25528,6 +28313,7 @@
    "h": 16,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_causal-chronicle-header_base.png",
    "grid": [
     4,
     1
@@ -25578,7 +28364,13 @@
      16
     ],
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.0,
+    0.666667,
+    0.5,
+    0.761905
+   ]
   },
   {
    "id": "ui_system_origins_causal-chronicle-corner_base",
@@ -25589,6 +28381,7 @@
    "h": 16,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_causal-chronicle-corner_base.png",
    "grid": [
     1,
     1
@@ -25634,7 +28427,13 @@
     "role": "corner",
     "mode": "dark",
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.5,
+    0.666667,
+    0.583333,
+    0.761905
+   ]
   },
   {
    "id": "ui_system_origins_newspaper-header_base",
@@ -25645,6 +28444,7 @@
    "h": 16,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_newspaper-header_base.png",
    "grid": [
     4,
     1
@@ -25693,7 +28493,13 @@
      16
     ],
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.0,
+    0.761905,
+    0.5,
+    0.857143
+   ]
   },
   {
    "id": "ui_system_origins_newspaper-corner_base",
@@ -25704,6 +28510,7 @@
    "h": 16,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_newspaper-corner_base.png",
    "grid": [
     1,
     1
@@ -25747,7 +28554,13 @@
     "role": "corner",
     "mode": "light",
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.5,
+    0.761905,
+    0.583333,
+    0.857143
+   ]
   },
   {
    "id": "ui_system_origins_experiment-lab-header_base",
@@ -25758,6 +28571,7 @@
    "h": 16,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_experiment-lab-header_base.png",
    "grid": [
     4,
     1
@@ -25809,7 +28623,13 @@
      16
     ],
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.0,
+    0.857143,
+    0.5,
+    0.952381
+   ]
   },
   {
    "id": "ui_system_origins_experiment-lab-corner_base",
@@ -25820,6 +28640,7 @@
    "h": 16,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/ui_system_origins_experiment-lab-corner_base.png",
    "grid": [
     1,
     1
@@ -25866,7 +28687,13 @@
     "role": "corner",
     "mode": "dark",
     "tile_role": "ui"
-   }
+   },
+   "uv": [
+    0.5,
+    0.857143,
+    0.583333,
+    0.952381
+   ]
   },
   {
    "id": "narrative_system_origins_divider-ledger_base",
@@ -25877,6 +28704,7 @@
    "h": 8,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/narrative_system_origins_divider-ledger_base.png",
    "grid": [
     3,
     1
@@ -25921,7 +28749,13 @@
    "details": {
     "kind": "divider_ledger",
     "tile_role": "narrative"
-   }
+   },
+   "uv": [
+    0.583333,
+    0.857143,
+    0.916667,
+    0.904762
+   ]
   },
   {
    "id": "narrative_system_origins_divider-chronicle_base",
@@ -25932,6 +28766,7 @@
    "h": 8,
    "col": null,
    "row": null,
+   "raw": "assets/raw_generated/ui/narrative_system_origins_divider-chronicle_base.png",
    "grid": [
     3,
     1
@@ -25976,9 +28811,46 @@
    "details": {
     "kind": "divider_chronicle",
     "tile_role": "narrative"
-   }
+   },
+   "uv": [
+    0.0,
+    0.952381,
+    0.333333,
+    1.0
+   ]
   }
  ],
+ "foliage": {
+  "leaf_clumps": [
+   "vegetation_woodland_origins_leaf-clump-a_base",
+   "vegetation_woodland_origins_leaf-clump-b_base",
+   "vegetation_woodland_origins_leaf-clump-c_base"
+  ],
+  "ramp": [
+   "leaf_dark",
+   "leaf_mid",
+   "grass_dark",
+   "leaf_light",
+   "forest",
+   "grass_light",
+   "grass_hi"
+  ],
+  "ramp_hex": [
+   "#2E4034",
+   "#405443",
+   "#4F6347",
+   "#5A7350",
+   "#68765B",
+   "#8B9A6B",
+   "#A9B57F"
+  ],
+  "glint": "#D0AE71",
+  "card_px": [
+   24,
+   24
+  ],
+  "note": "cutout cards (alpha < 0.5 discarded); light them with the canopy sphere normal"
+ },
  "palette_lut": {
   "file": "palette_lut.png",
   "width": 355,
@@ -26043,7 +28915,7 @@
    "columns": 16,
    "size": [
     384,
-    336
+    360
    ],
    "encoding": "rgb = n*0.5+0.5 (+x right, +y up, +z toward viewer); alpha = sprite alpha; solid tiles are flat (128,128,255)",
    "note": "Same UV layout as sprites.png. A data map, not art: intentionally not on the palette."

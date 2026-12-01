@@ -28,6 +28,7 @@ from PIL import Image  # noqa: E402
 
 import render_characters as rch  # noqa: E402
 import render_tiles as rt  # noqa: E402
+import render_foliage as rfo  # noqa: E402
 import render_icons as ric  # noqa: E402
 import render_ui as rui  # noqa: E402
 import scenes as sc  # noqa: E402
@@ -92,6 +93,16 @@ def load_recipes(root: Path):
     return cast, profs, tiles, layers
 
 
+def load_asset_recipes(root: Path):
+    """Recipes added for the HD-2D look upgrade (foliage, effects, tall characters). Missing files are fine."""
+    r = root / "data/art/recipes"
+    out = {}
+    for k in ("foliage", "effects", "tall"):
+        f = r / f"{k}.json"
+        out[k] = json.loads(f.read_text()) if f.exists() else None
+    return out
+
+
 def load_extra_recipes(root: Path):
     """Sprint-2 recipes: §13 icons and §19 editorial UI / narrative frames."""
     r = root / "data/art/recipes"
@@ -153,6 +164,7 @@ class Spec:
     render: object
     meta: dict
     size: tuple = (24, 24)
+    raw_dir: str = ""                  # subdir of assets/raw_generated ("" = the sheet name)
 
 
 def _meta(asset_id, **extra):
@@ -166,14 +178,15 @@ def tok(age: str) -> str:
     return age.replace("_", "-")
 
 
-def expand_specs(cast, profs, tiles, icons=None, ui=None):
+def expand_specs(cast, profs, tiles, icons=None, ui=None, extra=None):
+    extra = extra or {}
     specs = []
     chars = {c["id"]: c for c in cast["characters"]}
 
-    def add(asset_id, sheet, fn, size=None, **extra):
+    def add(asset_id, sheet, fn, size=None, raw_dir="", **meta):
         if any(s.id == asset_id for s in specs):
             return
-        specs.append(Spec(asset_id, sheet, fn, _meta(asset_id, **extra), size or SHEET_PX[sheet]))
+        specs.append(Spec(asset_id, sheet, fn, _meta(asset_id, **meta), size or SHEET_PX[sheet], raw_dir))
 
     # --- terrain / water / vegetation
     for t in tiles["terrain"]:
@@ -269,6 +282,14 @@ def expand_specs(cast, profs, tiles, icons=None, ui=None):
             add(f"narrative_{base['culture']}_{base['era']}_{st['name']}_{base['state']}", "ui",
                 (lambda st=st: rui.render_stamp(st)), size=(w, h), kind=st["kind"], footprint=None,
                 anchor=[w // 2, h // 2], tile_role="narrative")
+    # (new sprites are appended LAST so the sheet UVs of every existing asset stay put)
+    # --- T5 foliage: leaf-clump cutouts for painterly leaf-card canopies (own raw dir, packed in sprites.png)
+    fol = extra.get("foliage")
+    if fol:
+        for cl in fol["clumps"]:
+            add(cl["id"], "sprites", (lambda v=cl["variant"]: rfo.render_leaf_clump(v)), raw_dir="vegetation",
+                kind="leaf-clump", variant_key=cl["variant"], footprint=[1, 1], anchor=[12, 12], tile_role="foliage",
+                ramp=fol["ramp"], sibling_states=["base"])
     return specs
 
 
@@ -362,7 +383,8 @@ def build(root: Path, quiet=False):
     cast, profs, tiles, layers = load_recipes(root)
     validate_recipes(cast, profs, tiles, layers)
     icons, ui = load_extra_recipes(root)
-    specs = expand_specs(cast, profs, tiles, icons, ui)
+    extra = load_asset_recipes(root)
+    specs = expand_specs(cast, profs, tiles, icons, ui, extra)
     ids = [s.id for s in specs]
     if len(ids) != len(set(ids)):
         raise PipelineError("duplicate asset ids")
@@ -380,7 +402,7 @@ def build(root: Path, quiet=False):
         cv.despeckle()                                       # and no dithering checkerboards, ever
         gen = canvas_to_image(cv, pal)                       # raises KeyError if off-palette name
         errors += check_image(gen, pal, s.sheet, f"{s.id} [generated]", size)
-        _save(root, gen, root / "assets/raw_generated" / s.sheet / f"{s.id}.png")
+        _save(root, gen, root / "assets/raw_generated" / (s.raw_dir or s.sheet) / f"{s.id}.png")
         if s.id in refined:
             ref = Image.open(refined[s.id]).convert("RGBA")
             e = check_image(ref, pal, s.sheet, f"{s.id} [hand_refined]", size)
@@ -389,8 +411,8 @@ def build(root: Path, quiet=False):
         else:
             images[s.id], sources[s.id] = gen, "generated"
     # remove stale generated files (only ever inside raw_generated)
-    keep = {(s.sheet, f"{s.id}.png") for s in specs}
-    for sub in ("sprites", "portraits", "icons", "ui"):
+    keep = {(s.raw_dir or s.sheet, f"{s.id}.png") for s in specs}
+    for sub in sorted({"sprites", "portraits", "icons", "ui"} | {k[0] for k in keep}):
         d = root / "assets/raw_generated" / sub
         if d.exists():
             for f in d.glob("*.png"):
@@ -409,6 +431,7 @@ def build(root: Path, quiet=False):
         used = sorted({v for r in image_rows(images[sp.id]) for v in r if v})
         return {
             "id": sp.id, "sheet": f"{sheet}.png", "x": x, "y": y, "w": w, "h": h, "col": col, "row": row,
+            "raw": f"assets/raw_generated/{sp.raw_dir or sheet}/{sp.id}.png",
             "grid": [-(-w // 24), -(-h // 24)], "pixels": [w, h],
             "pivot": m.pop("anchor"), "footprint": m.pop("footprint", None),
             "animation": {"frames": 1, "fps": 0},
@@ -454,7 +477,14 @@ def build(root: Path, quiet=False):
     sheets["ui"] = im
     sheet_info["ui"] = {"file": "ui.png", "layout": "shelf", "size": list(im.size)}
     _save(root, im, root / "assets/packed/ui.png")
+    for e in entries:                       # normalised texel-edge UVs [u0, v0, u1, v1], origin top-left (flipY = false)
+        sw, sh = sheet_info[e["sheet"][:-4]]["size"]
+        e["uv"] = [round(e["x"] / sw, 6), round(e["y"] / sh, 6), round((e["x"] + e["w"]) / sw, 6), round((e["y"] + e["h"]) / sh, 6)]
     manifest = {"version": 1, "palette": pal.id, "sheets": sheet_info, "assets": entries}
+    if extra.get("foliage"):
+        manifest["foliage"] = {"leaf_clumps": [c["id"] for c in extra["foliage"]["clumps"]], "ramp": extra["foliage"]["ramp"],
+                               "ramp_hex": [pal.colors[n] for n in extra["foliage"]["ramp"]], "glint": pal.colors[extra["foliage"]["glint"]],
+                               "card_px": [24, 24], "note": "cutout cards (alpha < 0.5 discarded); light them with the canopy sphere normal"}
 
     # --- 3D / shader support data (NOT art sheets: these are data maps and are exempt from palette checks) ---
     lut_im, lut_info = palette_lut(pal)
@@ -639,9 +669,9 @@ def validate(root: Path):
             errs.append(str(ex))
     dims = {e["id"]: tuple(e["pixels"]) for e in man["assets"]}
     sheet_of = {e["id"]: e["sheet"][:-4] for e in man["assets"]}
-    for d in ("sprites", "portraits", "icons", "ui"):
-        for f in sorted((root / "assets/raw_generated" / d).glob("*.png")):
-            errs += check_image(Image.open(f), pal, d, f.stem, dims.get(f.stem, SHEET_PX.get(d, (24, 24))))
+    for dd in sorted(p for p in (root / "assets/raw_generated").iterdir() if p.is_dir()):
+        for f in sorted(dd.glob("*.png")):
+            errs += check_image(Image.open(f), pal, sheet_of.get(f.stem, dd.name), f.stem, dims.get(f.stem, SHEET_PX.get(dd.name, (24, 24))))
     for f in sorted((root / "assets/hand_refined").glob("*.png")):
         try:
             parse_name(f.stem)

@@ -259,7 +259,7 @@ class TestPackingAndManifest(Base):
         for a in self.manifest["assets"]:
             sheet = self.sheets[a["sheet"][:-4]]
             crop = sheet.crop((a["x"], a["y"], a["x"] + a["w"], a["y"] + a["h"]))
-            src = Image.open(self.root / "assets/raw_generated" / a["sheet"][:-4] / f"{a['id']}.png").convert("RGBA")
+            src = Image.open(self.root / a["raw"]).convert("RGBA")      # the manifest says where each asset's raw PNG lives
             self.assertEqual(crop.tobytes(), src.tobytes(), a["id"])
             if a["col"] is not None:                       # grid sheets only (ui.png is shelf-packed)
                 self.assertEqual(a["x"], a["col"] * a["w"])
@@ -1202,6 +1202,75 @@ class TestViewerContract(Base):
 
     def test_vendor_dir_is_not_committed(self):
         self.assertIn("tools/viewer-3d/vendor/", (REPO / ".gitignore").read_text())
+
+
+# =============================================================== HD-2D pipeline: UVs, foliage (T5)
+class TestUVsAndStability(Base):
+    def test_every_asset_has_normalised_uvs_matching_its_rect(self):
+        for a in self.manifest["assets"]:
+            sw, sh = self.manifest["sheets"][a["sheet"][:-4]]["size"]
+            u0, v0, u1, v1 = a["uv"]
+            self.assertTrue(0 <= u0 < u1 <= 1 and 0 <= v0 < v1 <= 1, a["id"])
+            self.assertAlmostEqual(u0 * sw, a["x"], delta=1e-3, msg=a["id"])
+            self.assertAlmostEqual(v1 * sh, a["y"] + a["h"], delta=1e-3, msg=a["id"])
+            self.assertTrue((self.root / a["raw"]).exists(), a["raw"])
+
+    def test_existing_sprite_positions_are_stable(self):
+        """New sprites are appended last: the viewer's cached UVs for old assets must never move."""
+        anchors = {"water_coastal_origins_deep-a_base": (0, 0), "building_coastal_village_house-a_intact": (240, 48),
+                   "character_coastal_village_mara-adult_idle": (48, 96), "prop_harbor_town_crate-a_intact": (168, 48),
+                   "terrain_highland_origins_scree-a_base": (216, 0)}
+        for i, xy in anchors.items():
+            self.assertEqual((self.by_id[i]["x"], self.by_id[i]["y"]), xy, i)
+
+
+class TestFoliage(Base):
+    CLUMPS = [f"vegetation_woodland_origins_leaf-clump-{v}_base" for v in "abc"]
+
+    def img(self, i):
+        return Image.open(self.root / self.by_id[i]["raw"]).convert("RGBA")
+
+    def test_three_leaf_clumps_packed_with_manifest_entries(self):
+        self.assertEqual(self.manifest["foliage"]["leaf_clumps"], self.CLUMPS)
+        for i in self.CLUMPS:
+            a = self.by_id[i]
+            self.assertEqual((a["sheet"], a["category"], a["state"]), ("sprites.png", "vegetation", "base"))
+            self.assertEqual(a["raw"], f"assets/raw_generated/vegetation/{i}.png")
+            self.assertEqual((a["w"], a["h"]), (24, 24))
+            P.parse_name(i)
+        self.assertEqual(len({self.img(i).tobytes() for i in self.CLUMPS}), 3)
+
+    def test_clumps_are_alpha_cutouts_with_leafy_coverage(self):
+        for i in self.CLUMPS:
+            im = self.img(i)
+            alphas = {im.getpixel((x, y))[3] for x in range(24) for y in range(24)}
+            self.assertEqual(alphas, {0, 255}, f"{i}: cutout only, no blending")
+            cov = sum(1 for x in range(24) for y in range(24) if im.getpixel((x, y))[3]) / 576
+            self.assertTrue(0.40 <= cov <= 0.90, (i, cov))
+            self.assertEqual(im.getpixel((0, 0))[3], 0)
+            self.assertEqual(checkerboard_count(P.image_rows(im)), 0, i)
+
+    def test_leaf_colours_come_from_the_seven_step_green_ramp(self):
+        fol = self.manifest["foliage"]
+        lum = [0.299 * int(h[1:3], 16) + 0.587 * int(h[3:5], 16) + 0.114 * int(h[5:7], 16) for h in fol["ramp_hex"]]
+        self.assertEqual(lum, sorted(lum), "ramp runs dark -> light")
+        self.assertEqual(len(fol["ramp_hex"]), 7)
+        allowed = set(fol["ramp_hex"]) | {fol["glint"]}
+        for i in self.CLUMPS:
+            used = set(self.by_id[i]["palette"])
+            self.assertTrue(used <= allowed, (i, used - allowed))
+            self.assertGreaterEqual(len(used & set(fol["ramp_hex"])), 5, f"{i}: needs >= 5 distinct greens")
+
+    def test_clumps_are_lit_from_the_top_left(self):
+        fol = self.manifest["foliage"]
+        L = {h: lum for h, lum in zip(fol["ramp_hex"], range(7))}
+        for i in self.CLUMPS:
+            im = self.img(i)
+            tl = [L[("#%02X%02X%02X" % im.getpixel((x, y))[:3])] for x in range(24) for y in range(24)
+                  if im.getpixel((x, y))[3] and x + y < 24 and ("#%02X%02X%02X" % im.getpixel((x, y))[:3]) in L]
+            br = [L[("#%02X%02X%02X" % im.getpixel((x, y))[:3])] for x in range(24) for y in range(24)
+                  if im.getpixel((x, y))[3] and x + y >= 24 and ("#%02X%02X%02X" % im.getpixel((x, y))[:3]) in L]
+            self.assertGreater(sum(tl) / len(tl), sum(br) / len(br) + 0.5, i)
 
 
 if __name__ == "__main__":
