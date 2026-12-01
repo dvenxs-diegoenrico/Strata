@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { idIndex } from '../kernel/entity/entityId';
 import { GENE_IDS } from './dataSchemas';
+import { NO_BIRTH_TICK } from './genesis';
 import { EPOCH_TICKS, ageYears } from './lineage';
 import { col, genesisTestWorld } from './testWorld';
 
@@ -85,6 +86,8 @@ describe('seedLineage: founder genesis', () => {
       expect(ageYears(col(lin, 'birthTick')[idIndex(m)]!, 0)).toBeGreaterThanOrEqual(
         ageYears(col(lin, 'birthTick')[li]!, 0) + 16,
       );
+      const fa = ageYears(col(lin, 'birthTick')[idIndex(f)]!, 0);
+      expect(fa).toBeGreaterThanOrEqual(ageYears(col(lin, 'birthTick')[li]!, 0) + 16);
       expect(col(kin, 'spouse')[idIndex(pid)]).toBe(0);
     });
     expect(withParents).toBeGreaterThan(0);
@@ -139,5 +142,57 @@ describe('seedLineage: founder genesis', () => {
 
   it('world stays consistent', () => {
     expect(() => world0.world.assertConsistent()).not.toThrow();
+  });
+
+  it('couple age gap stays within the data-derived bound (wife -2..2*gap+2 years younger/older)', () => {
+    const { lin, vita, kin, person } = summary(world0);
+    const m = world0.life.lifecycle.marriage;
+    const gap = m.meanFirstMarriageMen - m.meanFirstMarriageWomen;
+    let pairs = 0;
+    person.forEach((pid) => {
+      const sp = col(kin, 'spouse')[idIndex(pid)]!;
+      if (sp === 0) return;
+      const age = (p: number) =>
+        ageYears(col(lin, 'birthTick')[idIndex(col(vita, 'lineage')[idIndex(p)]!)]!, 0);
+      const sex = col(lin, 'sex')[idIndex(col(vita, 'lineage')[idIndex(pid)]!)]!;
+      if (sex !== 1) return;
+      pairs++;
+      const d = age(pid) - age(sp); // husband minus wife
+      expect(d).toBeGreaterThanOrEqual(-2);
+      expect(d).toBeLessThanOrEqual(2 * gap + 2);
+      expect(age(sp)).toBeLessThanOrEqual(40);
+    });
+    expect(pairs).toBeGreaterThan(0);
+  });
+
+  it('lastBirthTick: real tick of the youngest child for mothers, NO_BIRTH_TICK for everyone else', () => {
+    const { lin, vita, person } = summary(world0);
+    const youngest = new Map<number, number>(); // mother lineage id -> real tick of latest child
+    lin.forEach((_id, i) => {
+      const m = col(lin, 'mother')[i]!;
+      if (m === 0) return;
+      const real = col(lin, 'birthTick')[i]! - EPOCH_TICKS;
+      expect(real).toBeLessThanOrEqual(0);
+      youngest.set(m, Math.max(youngest.get(m) ?? -Infinity, real));
+    });
+    let mothers = 0;
+    let fathers = 0;
+    const fatherIds = new Set<number>();
+    lin.forEach((_id, i) => fatherIds.add(col(lin, 'father')[i]!));
+    person.forEach((pid) => {
+      const lid = col(vita, 'lineage')[idIndex(pid)]!;
+      const last = col(vita, 'lastBirthTick')[idIndex(pid)]!;
+      if (youngest.has(lid)) {
+        mothers++;
+        expect(last).toBe(youngest.get(lid));
+        expect(last).toBeLessThanOrEqual(0);
+      } else expect(last).toBe(NO_BIRTH_TICK);
+      if (fatherIds.has(lid)) {
+        fathers++;
+        expect(last).toBe(NO_BIRTH_TICK);
+      }
+    });
+    expect(mothers).toBeGreaterThan(0);
+    expect(fathers).toBeGreaterThan(0);
   });
 });

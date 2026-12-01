@@ -83,7 +83,7 @@ function planHousehold(rng: Rng, d: LifecycleData, members: readonly EntityId[])
       child: false,
     },
   ];
-  const cap = wifeAge - m.minMarryAge;
+  const cap = Math.min(wifeAge, husbandAge) - m.minMarryAge;
   const adultAt = d.lifecycle.stages[3]?.startAge ?? 18;
   for (let i = 2; i < members.length; i++) {
     const age = drawMemberAge(rng, d, cap);
