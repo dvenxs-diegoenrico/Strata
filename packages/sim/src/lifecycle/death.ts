@@ -11,9 +11,12 @@ import type { LineageTokens } from './tokens';
 /** Everything killPerson touches; callers spread it into their own reads/writes. */
 export function DEATH_ACCESS(t: LineageTokens): { reads: AccessToken[]; writes: AccessToken[] } {
   return {
-    reads: [t.residence],
+    reads: [],
+    // Despawning a person or household removes it from every store it is in, so those are writes too.
     writes: [
       t.person,
+      t.residence,
+      t.mind,
       t.household,
       t.inventory,
       t.economy,

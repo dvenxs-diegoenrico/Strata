@@ -187,3 +187,29 @@ export function runOnce(
   sim.step();
   return sim;
 }
+
+/** Builds a world and runs `systems` for `days` days (verify off for speed unless asked). */
+export function runDays(
+  t: LineageTokens,
+  build: (b: Builder) => void,
+  systems: readonly System[],
+  days: number,
+  opts: { verify?: boolean; seed?: number; maxEntities?: number } = {},
+): Simulation<LineageTokens> {
+  const sim = Simulation.create(
+    { schema: lineageSchema(t), systems, init: (w) => build(new Builder(w, t)), tokens: t },
+    { seed: opts.seed ?? 7, maxEntities: opts.maxEntities ?? 8192, keepEventLog: true },
+    { verify: opts.verify ?? false },
+  );
+  sim.advanceDays(days);
+  return sim;
+}
+
+/** Deaths by cause id so far (from the life tally). */
+export function deathsByCause(sim: Simulation<LineageTokens>): Record<string, number> {
+  const t = sim.def.tokens;
+  const tally = sim.world.resource(t.lifeTally);
+  const out: Record<string, number> = {};
+  for (const c of t.tables.causeIds) out[c] = tally.get(`died_${c}`);
+  return out;
+}
