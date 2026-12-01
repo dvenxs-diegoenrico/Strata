@@ -188,6 +188,7 @@ describe('courtshipSystem', () => {
         const hh = b.household(50);
         const mum = b.person(hh, 40, { sex: 0 });
         const dad = b.person(hh, 42, { sex: 1 });
+        b.marry(mum, dad);
         b.person(hh, 20, { sex: 1, mother: mum, father: dad });
         b.person(hh, 21, { sex: 0, mother: mum, father: dad });
       },

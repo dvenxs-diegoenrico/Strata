@@ -47,3 +47,7 @@ export function wealthRanks(ctx: SystemContext, t: LineageTokens): Map<number, n
   rows.forEach((r, k) => out.set(r.idx, n <= 1 ? 500 : Math.floor((k * 1000) / (n - 1))));
   return out;
 }
+
+/** Head count a town can feed (from its grain capacity), at least 1. */
+export const carryingPeople = (t: LineageTokens, capacity: number): number =>
+  Math.max(1, Math.floor((capacity * t.peoplePerCapacityPermille) / 1000));

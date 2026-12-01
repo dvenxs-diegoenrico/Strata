@@ -102,3 +102,9 @@ export {
   longestDescent,
 } from './lifecycle/lineage';
 export type { LineageInit, LineageStore } from './lifecycle/lineage';
+export { createLineageDefinition } from './lifecycle/definition';
+export { createLineageTokens, lineageSchema } from './lifecycle/tokens';
+export type { LineageTokens } from './lifecycle/tokens';
+export { compileLifeTables, dailyPpmFromYearlyPermille } from './lifecycle/tables';
+export type { LifeTables } from './lifecycle/tables';
+export { killPerson } from './lifecycle/death';

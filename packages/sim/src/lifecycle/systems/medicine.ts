@@ -41,7 +41,7 @@ export function medicineSystem(t: LineageTokens): System {
       const health = ctx.store(t.townHealth);
       const med = ctx.resource(t.medicine);
       const lc = lineageCols(ctx, t);
-      const lastVerb = psyche.columns.lastVerb;
+      const lastVerb = psyche.columns.lastVerb!;
 
       interface TownRow {
         pop: number;

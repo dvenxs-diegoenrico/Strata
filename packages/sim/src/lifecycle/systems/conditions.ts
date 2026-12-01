@@ -3,7 +3,7 @@ import { idIndex } from '../../kernel/entity/entityId';
 import type { EventId } from '../../kernel/events/event';
 import type { System } from '../../kernel/pipeline/system';
 import { STAGE_IDS } from '../dataSchemas';
-import { lineageCols, seasonAt, wealthRanks } from '../context';
+import { carryingPeople, lineageCols, seasonAt, wealthRanks } from '../context';
 import { DEATH_ACCESS, killPerson } from '../death';
 import { applyEfficacy } from '../hazard';
 import { ageYears } from '../lineage';
@@ -73,7 +73,7 @@ export function conditionsSystem(t: LineageTokens): System {
         const crowd = towns.has(town)
           ? crowdingFactor(
               towns.get(town, 'population'),
-              towns.get(town, 'capacity'),
+              carryingPeople(t, towns.get(town, 'capacity')),
               mod.crowding.abovePermille,
               mod.crowding.sicknessScalePermille,
             )

@@ -4,7 +4,7 @@ import type { EventId } from '../../kernel/events/event';
 import type { System } from '../../kernel/pipeline/system';
 import { GENE_IDS } from '../dataSchemas';
 import { drawChildMind } from '../childMind';
-import { lineageCols } from '../context';
+import { carryingPeople, lineageCols } from '../context';
 import { DEATH_ACCESS, killPerson } from '../death';
 import { NO_BIRTH_TICK } from '../genesis';
 import { inheritGenes, type GeneRow } from '../genes';
@@ -81,7 +81,7 @@ export function birthsSystem(t: LineageTokens): System {
           throttle = towns.has(town)
             ? softCapFactor(
                 towns.get(town as EntityId, 'population'),
-                towns.get(town as EntityId, 'capacity'),
+                carryingPeople(t, towns.get(town as EntityId, 'capacity')),
                 lc.softCapPerTownPermille,
               )
             : 1000;

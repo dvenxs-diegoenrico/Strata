@@ -1,12 +1,54 @@
 /* Inline copies of the shipped data so pure sim tests need no file I/O. */
 export const lifecycleFixture = {
   stages: [
-    { id: 'infant', startAge: 0, works: false, marries: false, fertile: false, verbSet: 'infant' },
-    { id: 'child', startAge: 5, works: false, marries: false, fertile: false, verbSet: 'child' },
-    { id: 'youth', startAge: 13, works: true, marries: true, fertile: true, verbSet: 'adult' },
-    { id: 'young', startAge: 18, works: true, marries: true, fertile: true, verbSet: 'adult' },
-    { id: 'prime', startAge: 30, works: true, marries: true, fertile: true, verbSet: 'adult' },
-    { id: 'elder', startAge: 50, works: true, marries: true, fertile: false, verbSet: 'elder' },
+    {
+      id: 'infant',
+      startAge: 0,
+      works: false,
+      marries: false,
+      fertile: false,
+      verbSet: 'infant',
+    },
+    {
+      id: 'child',
+      startAge: 5,
+      works: false,
+      marries: false,
+      fertile: false,
+      verbSet: 'child',
+    },
+    {
+      id: 'youth',
+      startAge: 13,
+      works: true,
+      marries: true,
+      fertile: true,
+      verbSet: 'adult',
+    },
+    {
+      id: 'young',
+      startAge: 18,
+      works: true,
+      marries: true,
+      fertile: true,
+      verbSet: 'adult',
+    },
+    {
+      id: 'prime',
+      startAge: 30,
+      works: true,
+      marries: true,
+      fertile: true,
+      verbSet: 'adult',
+    },
+    {
+      id: 'elder',
+      startAge: 50,
+      works: true,
+      marries: true,
+      fertile: false,
+      verbSet: 'elder',
+    },
     {
       id: 'twilight',
       startAge: 65,
@@ -19,28 +61,73 @@ export const lifecycleFixture = {
   gestationDays: 252,
   twinsPermille: 11,
   fertility: [
-    { age: 15, perYearPermille: 0 },
-    { age: 20, perYearPermille: 350 },
-    { age: 25, perYearPermille: 380 },
-    { age: 30, perYearPermille: 320 },
-    { age: 35, perYearPermille: 240 },
-    { age: 40, perYearPermille: 110 },
-    { age: 45, perYearPermille: 20 },
-    { age: 50, perYearPermille: 0 },
+    {
+      age: 15,
+      perYearPermille: 0,
+    },
+    {
+      age: 18,
+      perYearPermille: 300,
+    },
+    {
+      age: 20,
+      perYearPermille: 450,
+    },
+    {
+      age: 25,
+      perYearPermille: 500,
+    },
+    {
+      age: 30,
+      perYearPermille: 450,
+    },
+    {
+      age: 35,
+      perYearPermille: 340,
+    },
+    {
+      age: 40,
+      perYearPermille: 180,
+    },
+    {
+      age: 45,
+      perYearPermille: 40,
+    },
+    {
+      age: 50,
+      perYearPermille: 0,
+    },
   ],
-  minBirthSpacingDays: 672,
+  minBirthSpacingDays: 336,
   breastfeedingShortenDays: 336,
-  marriage: { minMarryAge: 16, meanFirstMarriageWomen: 23, meanFirstMarriageMen: 26 },
+  marriage: {
+    minMarryAge: 16,
+    meanFirstMarriageWomen: 23,
+    meanFirstMarriageMen: 26,
+  },
   courtship: {
-    weights: { personalityFit: 30, sharedValues: 25, proximity: 20, wealth: 25 },
+    weights: {
+      personalityFit: 30,
+      sharedValues: 25,
+      proximity: 20,
+      wealth: 25,
+    },
     maxAgeGap: 12,
     acceptBasePermille: 400,
   },
-  estate: { rule: 'equalSplit', spouseSharePermille: 333 },
+  estate: {
+    rule: 'equalSplit',
+    spouseSharePermille: 333,
+  },
   houseLine: 'patrilineal',
-  softCapPerTownPermille: 1000,
-  bereavement: { moodHitPerOpinionPermille: 600, socialHit: 40 },
-  genesis: { ageMix: [130, 270, 170, 190, 150, 70, 20] },
+  softCapPerTownPermille: 900,
+  bereavement: {
+    moodHitPerOpinionPermille: 600,
+    socialHit: 40,
+  },
+  genesis: {
+    ageMix: [130, 270, 170, 190, 150, 70, 20],
+  },
 };
 export const genesFixture = {
   ids: ['intelligence', 'athleticism', 'constitution', 'build', 'complexion', 'hair', 'eyes'],

@@ -10,7 +10,6 @@ import type { World } from '../kernel/world/world';
 import { ECONOMY_EVENT_TYPES } from '../economy/schema';
 import { paramsFixture, quirksFixture, verbsFixture } from '../mind/fixtures';
 import { parseMindData } from '../mind/dataSchemas';
-import { MIND_EVENT_TYPES } from '../mind/schema';
 import { parseWorldData } from '../world/dataSchemas';
 import { goodsFixture, namesFixture, terrainFixture, worldFixture } from '../world/fixtures';
 import { WORLD_EVENT_TYPES } from '../world/schema';
@@ -19,8 +18,9 @@ import type { GeneRow } from './genes';
 import { parseLifeData, type LifeData } from './lifeData';
 import { EPOCH_TICKS, YEAR_TICKS, addLineage } from './lineage';
 import { medicineFixture, mortalityFixture } from './mortalityFixtures';
-import { LIFE_EVENT_TYPES } from './schema';
-import { createLineageTokens, type LineageTokens } from './tokens';
+import { createLineageTokens, lineageSchema, type LineageTokens } from './tokens';
+
+export { lineageSchema };
 import type { SimConfig } from '../kernel/world/worldConfig';
 import { World as WorldClass } from '../kernel/world/world';
 import { compileMind } from '../mind/compiled';
@@ -55,47 +55,6 @@ export function testTokens(life: LifeData = testLifeData()): LineageTokens {
     parseMindData(paramsFixture, lifeVerbsFixture, quirksFixture),
     life,
   );
-}
-
-/** Every store/resource of the lineage world, in a fixed order. */
-export function lineageSchema(t: LineageTokens, extraEvents: readonly string[] = []) {
-  return {
-    stores: [
-      ...ledgerSchemaPart.stores,
-      t.person,
-      t.household,
-      t.residence,
-      t.town,
-      t.inventory,
-      t.mind,
-      t.psyche,
-      t.lineage,
-      t.vita,
-      t.kin,
-      t.condition,
-      t.house,
-      t.townHealth,
-    ],
-    resources: [
-      ...ledgerSchemaPart.resources,
-      t.economy,
-      t.climate,
-      t.tally,
-      t.medicine,
-      t.lifeTally,
-    ],
-    grids: [t.tiles],
-    eventTypes: [
-      ...ledgerSchemaPart.eventTypes,
-      ...ECONOMY_EVENT_TYPES,
-      ...WORLD_EVENT_TYPES,
-      ...MIND_EVENT_TYPES,
-      ...LIFE_EVENT_TYPES,
-      ...extraEvents,
-    ],
-    commands: [],
-    invariants: ledgerSchemaPart.invariants ?? [],
-  };
 }
 
 const flatGenes = (v = 128): GeneRow => ({

@@ -34,7 +34,7 @@ export function attraction(
 
 /**
  * Weekly courtship. Each single woman of marrying age seeks this week with the chance that makes the data's
- * mean first-marriage age come out (yearly 1 / (mean - min)), weighs up to SUITORS single men of her town within
+ * mean first-marriage age come out (yearly 1 / (mean - min), divided by the base acceptance), weighs up to SUITORS single men of her town within
  * the age gap who are not close kin (parents, children, siblings), and proposes to the most attractive; acceptance
  * scales the data base rate by attraction. A marriage is symmetric, emits `life.marriage` and moves the couple:
  * into the man's or woman's household if one lives alone, else into a new household in her town with each
@@ -44,8 +44,16 @@ export function courtshipSystem(t: LineageTokens): System {
   const lc = t.life.lifecycle;
   const cw = lc.courtship.weights;
   const minAge = lc.marriage.minMarryAge;
+  // Effective yearly marriage hazard 1 / (mean - min) once acceptance (~ the base rate) is accounted for.
   const seekPpm = periodPpmFromYearlyPermille(
-    Math.min(1000, Math.floor(1000 / Math.max(1, lc.marriage.meanFirstMarriageWomen - minAge))),
+    Math.min(
+      1000,
+      Math.floor(
+        1_000_000 /
+          (Math.max(1, lc.marriage.meanFirstMarriageWomen - minAge) *
+            Math.max(1, lc.courtship.acceptBasePermille)),
+      ),
+    ),
     48,
   );
   const marries = lc.stages.map((s) => s.marries);
