@@ -2,6 +2,8 @@ import { OWN_NEED_IDS } from './dataSchemas';
 import type { CompiledMind } from './compiled';
 
 export const KEY_PLACE = 'place:town';
+/** Scratch buffer for the key order (single-threaded, fully rewritten on every call). */
+const ORDER = new Int32Array(5);
 export const KEY_ROLE = 'role:villager';
 export const NEED_KEYS = ['need:hunger', ...OWN_NEED_IDS.map((n) => `need:${n}`)] as const;
 
@@ -19,7 +21,8 @@ export function gatherCandidates(
   seen: Uint8Array,
 ): number {
   // order need keys by urgency desc, index asc (selection over 5 items; no sort call needed)
-  const order = [0, 1, 2, 3, 4];
+  const order = ORDER;
+  for (let a = 0; a < 5; a++) order[a] = a;
   for (let a = 0; a < 5; a++) {
     let best = a;
     for (let b = a + 1; b < 5; b++) if (urgency[order[b]!]! > urgency[order[best]!]!) best = b;
