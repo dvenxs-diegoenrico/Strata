@@ -4,8 +4,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as SH from './shaders.js';
-import { Atlas, TILE, buildTerrain, buildBuildings, buildLanterns, buildProps, solidMaterial, cellHeight } from './world.js';
+import { Atlas, TILE, buildTerrain, buildBuildings, buildLanterns, buildProps, buildVolumes, buildCrops, SEASONS, interiorStats, solidMaterial, cellHeight } from './world.js';
 import { SpriteLayer, Life, terrainAnimation } from './anim.js';
+import { SunShadow } from './shadows.js';
+import { buildFoam, waterMask } from './water.js';
 
 THREE.ColorManagement.enabled = false;               // art is authored in sRGB hex; keep every colour raw end-to-end
 
@@ -37,7 +39,7 @@ function timeParams(t) {
 }
 
 // ---------------------------------------------------------------- boot
-const state = { t: 0.333, palette: true, outline: true, cel: true, res: [640, 360], zoomIdx: 1, spin: false, animate: true, follow: -1 };
+const state = { t: 0.333, palette: true, outline: true, cel: true, res: [640, 360], zoomIdx: 1, spin: false, animate: true, follow: -1, freeOrbit: false, shadows: true, season: 'summer', cutMode: 'near' };
 const ZOOMS = [0.5, 1, 2];                           // texel-density lock: 12 / 24 / 48 px per tile (never fractional)
 let renderer, scene, camera, controls, targets, quad, fsScene, fsCam, mats, world, W, H, lut3;
 const CAM = { yaw: 45, pitch: 38 };                     // true isometric diorama angle (pitch = elevation above the ground)
@@ -75,6 +77,15 @@ async function boot() {
   const light = {
     uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunColor: { value: new THREE.Vector3() }, uAmbient: { value: new THREE.Vector3() },
     uCel: { value: 1 },
+    // t1 shadow receivers: declared here so every material that spreads `light` shares them; SunShadow fills them
+    uShadowMap: { value: null }, uSunVP: { value: new THREE.Matrix4() }, uShadowOn: { value: 0 }, uShadowBias: { value: 0.0006 },
+    // t7 seasonal layers (shaders.js SEASON): palette entries only, set by applySeason()
+    uSeason: { value: 1 }, uSeasonFx: { value: 1 }, uSnow: { value: 0 },
+    uLeaf: { value: ['leaf_dark', 'leaf_mid', 'leaf_light'].map((k) => hexVec(pc[k])) },
+    uAutumnA: { value: ['cloth_madder_dark', 'cloth_madder', 'cloth_ochre'].map((k) => hexVec(pc[k])) },
+    uAutumnB: { value: ['wood_mid', 'cloth_ochre_dark', 'cloth_ochre_light'].map((k) => hexVec(pc[k])) },
+    uSnowHi: { value: hexVec(pc.bone) }, uSnowLo: { value: hexVec(pc.parchment) },
+    uAtlasPx: { value: new THREE.Vector2(sw, sh) },
   };
   const glow = {
     uGlow: { value: 0 }, uGlass: { value: hexVec(pc.window_glass) }, uGlassLo: { value: hexVec(pc.window_glass_lo) },
@@ -86,25 +97,52 @@ async function boot() {
   scene = new THREE.Scene();
   const tiles = terrainAnimation(manifest, atlas, layout.tiles, SH.NANIM);    // water / river / lava frame flips
   const terrain = buildTerrain(layout, atlas, tiles.groups);
-  const solid = solidMaterial(atlasTex, light, glow, { ...tiles.uniform, uLavaHot: { value: hexVec(pc.lava_hot) } });
+  const clockU = { value: 0 }, viewDir = { value: new THREE.Vector3(0, 1, 0) };   // shared animation clock + view vector
+  const waterU = { uWaterMask: { value: waterMask(tiles.groups, SH.NANIM) }, uTime: clockU,
+    uCut: { value: new Array(SH.NBLD).fill(0) } };                                // t8 cutaway flags, one per building
+  const solid = solidMaterial(atlasTex, light, glow, { ...tiles.uniform, ...waterU, uLavaHot: { value: hexVec(pc.lava_hot) },
+    uFoam: { value: hexVec(pc.water_foam) }, uViewDir: viewDir, uNoInk: { value: 0 } });
+  const relief = solid.clone(); relief.uniforms = { ...solid.uniforms, uNoInk: { value: 1 } };   // shared uniforms, no ink
   const tMesh = new THREE.Mesh(terrain.geometry, solid); tMesh.frustumCulled = false;
   const blds = buildBuildings(layout, atlas);
   const bMesh = new THREE.Mesh(blds.geometry, solid); bMesh.frustumCulled = false;
-  scene.add(tMesh, bMesh);
+  const vol = buildVolumes(layout, atlas);                                       // t4: canopy masses
+  const cropBuild = buildCrops(layout, atlas, state.season);                     // t4/t7: furrow ridges, per season
+  const canopy = new THREE.Mesh(vol.canopy, solid), crops = new THREE.Mesh(cropBuild.geometry, relief);
+  const interior = new THREE.Mesh(blds.interior, solid);                         // t8: shown only when a building is cut
+  for (const v of [canopy, crops, interior]) { v.frustumCulled = false; v.userData.shadow = 'solid'; }
+  scene.add(tMesh, bMesh, canopy, crops, interior);
   const decals = buildLanterns(layout, scene, lampColor, hexVec(pc.brass));     // emissive ground pools, no lights
   const props = buildProps(layout, atlas, atlasTex, normalTex, light);          // trees, shrubs, rocks, reeds, crates...
   const layer = new SpriteLayer(atlas, atlasTex, normalTex, light);             // everything that moves: one instanced draw
   scene.add(props, layer.mesh);
   const life = new Life({ layout, manifest, layer, emitters: blds.emitters });
-  world = { layout, light, glow, lampColor, decals, props, layer, life, tiles, terrain: tMesh, palette: pc, lighting: palette.lighting, counts: {
+  const shadow = new SunShadow({ layout, atlasTex, animUniform: { ...tiles.uniform, ...waterU }, layer, lighting: light });   // t1
+  const foam = buildFoam(layout, { lighting: light, palette: pc, atlasTex, manifest, atlas, time: clockU });   // t6
+  if (foam) scene.add(foam);
+  tMesh.userData.shadow = 'solid'; bMesh.userData.shadow = 'solid'; props.userData.shadow = 'prop'; layer.mesh.userData.shadow = 'sprite';
+  world = { layout, light, glow, lampColor, decals, props, layer, life, tiles, shadow, foam, clockU, viewDir, canopy, crops,
+    interior, bMesh, cutU: waterU.uCut, atlas, manifest, cutManual: new Set(), terrain: tMesh, palette: pc, lighting: palette.lighting, counts: {
     buildings: layout.buildings.length, billboards: layout.villagers.length + layout.professions.length, props: layout.props.length,
-    lanterns: layout.lanterns.length, animatedTiles: tiles.count, ...life.counts, terrainTris: terrain.geometry.attributes.position.count / 3 } };
+    lanterns: layout.lanterns.length, animatedTiles: tiles.count, foamEdges: foam ? foam.userData.edges : 0, canopies: vol.canopies, ridges: cropBuild.ridges,
+    interiorPieces: interiorStats.pieces, interiorPlaceholders: interiorStats.placeholders, ...life.counts, terrainTris: terrain.geometry.attributes.position.count / 3 } };
 
   // ---- camera: orthographic, orbit locked to a pleasant elevation band
   camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 300);
   controls = new OrbitControls(camera, canvas);
   Object.assign(controls, { enableZoom: false, enableDamping: false, screenSpacePanning: false, rotateSpeed: 0.7, panSpeed: 0.8,
     minPolarAngle: THREE.MathUtils.degToRad(28), maxPolarAngle: THREE.MathUtils.degToRad(62) });
+  controls.addEventListener('start', () => { tween = null; });
+  let down = null;                                                                // t8: click a building to cut it open
+  canvas.addEventListener('pointerdown', (e) => { if (e.button === 0) down = [e.clientX, e.clientY]; });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) { down = null; return; }
+    down = null;
+    const r = canvas.getBoundingClientRect();
+    const b = pickBuilding((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    if (b >= 0) toggleCut(b);
+  });
+  controls.addEventListener('end', () => settle());
   canvas.addEventListener('pointerdown', (e) => { if (e.button === 2 && state.follow >= 0) setFollow(-1); });
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); setZoom(state.zoomIdx + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
   placeCamera(20, 1.8, 21.5, 90 - CAM.pitch, CAM.yaw);
@@ -123,6 +161,7 @@ async function boot() {
   };
   makeTargets(...state.res);
   bindHud();
+  applySeason();
   applyTime();
   window.addEventListener('resize', layoutCanvas);
   window.addEventListener('keydown', onKey);
@@ -167,6 +206,53 @@ function placeCamera(tx, ty, tz, polarDeg, azDeg) {
   camera.lookAt(controls.target);
   controls.update();
 }
+// ---------------------------------------------------------------- t3: shimmer-free rotation
+// Terrain texels only map 1:1 onto screen pixels at the fixed diorama angles. Any other yaw/pitch resamples the tile
+// textures and they shimmer, so: Q/E turns are short eased tweens, and when a drag ends the camera eases back onto
+// the nearest 45° yaw at the 38° diorama pitch (unless *Free orbit* is on). Rotation only ever passes through
+// resampled angles for ~0.35 s.
+const TURN_S = 0.35;
+let tween = null;
+const ease = (k) => k * k * (3 - 2 * k);                // smoothstep: zero velocity at both ends
+const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+function orbitTo(polar, az, dur = TURN_S) {
+  const p0 = controls.getPolarAngle(), a0 = controls.getAzimuthalAngle();
+  tween = { p0, a0, dp: polar - p0, da: wrapPi(az - a0), t: 0, dur: Math.max(1e-3, dur) };
+}
+function setOrbit(polar, az) {
+  const o = camera.position.clone().sub(controls.target), d = o.length();
+  camera.position.set(controls.target.x + d * Math.sin(polar) * Math.sin(az), controls.target.y + d * Math.cos(polar),
+    controls.target.z + d * Math.sin(polar) * Math.cos(az));
+  camera.lookAt(controls.target);
+  controls.update();
+}
+function stepTween(dt) {
+  if (!tween) return;
+  tween.t = Math.min(1, tween.t + dt / tween.dur);
+  const k = ease(tween.t);
+  setOrbit(tween.p0 + tween.dp * k, tween.a0 + tween.da * k);
+  if (tween.t >= 1) tween = null;
+}
+/** nearest canonical diorama angle: yaw on the 45° lattice through CAM.yaw, pitch = CAM.pitch */
+function snapTarget() {
+  const step = Math.PI / 4, off = THREE.MathUtils.degToRad(CAM.yaw) % step;
+  const az = Math.round((controls.getAzimuthalAngle() - off) / step) * step + off;
+  return { polar: THREE.MathUtils.degToRad(90 - CAM.pitch), az };
+}
+function settle(dur = TURN_S) {
+  if (state.freeOrbit || state.spin) return;
+  const s_ = snapTarget();
+  orbitTo(s_.polar, s_.az, dur);
+}
+/** eased 45° turn (Q/E and the ⟲ ⟳ buttons) that always lands on the lattice */
+function turn(deg) {
+  const base = tween ? tween.a0 + tween.da : controls.getAzimuthalAngle();
+  const s_ = snapTarget();
+  const want = base + THREE.MathUtils.degToRad(deg);       // same sense as rotateBy(+deg)
+  const az = state.freeOrbit ? want : Math.round((want - s_.az) / (Math.PI / 4)) * (Math.PI / 4) + s_.az;
+  orbitTo(state.freeOrbit ? controls.getPolarAngle() : s_.polar, az);
+}
+
 function rotateBy(deg) {
   const o = camera.position.clone().sub(controls.target);
   o.applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(deg));
@@ -180,6 +266,7 @@ function applyTime() {
   const p = timeParams(state.t), L = world.light;
   L.uSunDir.value.copy(p.dir);
   L.uSunColor.value.set(...p.sun); L.uAmbient.value.set(...p.amb); L.uCel.value = state.cel ? 1 : 0;
+  world.shadow.aim(p.dir);
   state.torch = p.torch;
   world.decals.forEach((d) => { d.mat.uniforms.uAlpha.value = d.base * p.torch; });   // lantern pools fade in at dusk
   world.glow.uGlow.value = p.glow;
@@ -202,18 +289,67 @@ function loop(now) {
   fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; refreshHud(); }
   if (state.spin) rotateBy(dt * 12);
   step(state.animate ? dt : 0);
+  stepTween(dt);
   followCamera(dt);
   controls.update();
   const t = controls.target; t.x = Math.min(Math.max(t.x, 2), W - 2); t.z = Math.min(Math.max(t.z, 2), H - 2);
   render();
   requestAnimationFrame(loop);
 }
+// ---------------------------------------------------------------- t8: cutaway
+// "Close zoom reveals interiors" (Art Bible §05): in *near* mode, buildings within CUT_RADIUS of the view centre open
+// up at 2x zoom; clicking a building toggles it by hand in any mode; *all* opens every building.
+const CUT_RADIUS = 2.6;
+const raycaster = new THREE.Raycaster();
+function pickBuilding(nx, ny) {
+  raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
+  const hit = raycaster.intersectObject(world.bMesh, false)[0];
+  return hit ? Math.round(world.bMesh.geometry.attributes.aCut.getX(hit.face.a)) : -1;
+}
+function toggleCut(b) {
+  if (world.cutManual.has(b)) world.cutManual.delete(b); else world.cutManual.add(b);
+  updateCut(); refreshHud();
+}
+function updateCut() {
+  const t = controls.target, near = state.cutMode === 'near' && ZOOMS[state.zoomIdx] >= 2;
+  world.layout.buildings.forEach((b, i) => {
+    const close = near && Math.hypot(b.x + 0.5 - t.x, b.y + 0.5 - t.z) < CUT_RADIUS;
+    world.cutU.value[i] = state.cutMode === 'all' || close || world.cutManual.has(i) ? 1 : 0;
+  });
+}
+
+// ---------------------------------------------------------------- t7: seasons
+const SEASON_SNOW = { spring: 0, summer: 0, autumn: 0, winter: 0.86 };
+function applySeason() {
+  const L = world.light, si = SEASONS.indexOf(state.season);
+  // pipeline seasonal art wins: any manifest asset whose state is a season switches the procedural layers off
+  const real = world.manifest.assets.some((a) => SEASONS.includes(a.state));
+  L.uSeason.value = si; L.uSeasonFx.value = real ? 0 : 1; L.uSnow.value = SEASON_SNOW[state.season];
+  const c = buildCrops(world.layout, world.atlas, state.season);
+  world.crops.geometry.dispose(); world.crops.geometry = c.geometry;
+  if (real) {                                                     // swap props to their seasonal sprites where they exist
+    const a = world.props.geometry.attributes.aRect;
+    world.layout.props.forEach((p, i) => {
+      const sid = p.sprite.replace(/_[a-z0-9-]+$/, `_${state.season}`);
+      a.array.set(world.atlas.rect(world.atlas.has(sid) ? sid : p.sprite), i * 4);
+    });
+    a.needsUpdate = true;
+  }
+  state.seasonArt = real ? 'pipeline' : 'placeholder';
+  refreshHud();
+}
+function setSeason(name) { state.season = name; applySeason(); }
+
 // ---------------------------------------------------------------- animation
-const camRight = new THREE.Vector3(), camUp = new THREE.Vector3();
+const camRight = new THREE.Vector3(), camUp = new THREE.Vector3(), camFwd = new THREE.Vector3();
 function step(dt) {
   camRight.set(1, 0, 0).applyQuaternion(camera.quaternion); camRight.y = 0; camRight.normalize();
-  world.life.update(dt, camRight);
+  camera.getWorldDirection(camFwd); camFwd.y = 0; camFwd.normalize();             // into the scene (t5 "away")
+  world.life.update(dt, camRight, camFwd);
   world.tiles.apply(world.life.clock);
+  world.clockU.value = world.life.clock;
+  updateCut();
+  if (world.foam) world.foam.userData.tick(world.life.clock);
   // lantern pools flicker in stepped beats (never a smooth fade: after the palette snap it reads as torch-light)
   const k = Math.floor(world.life.clock * 7), n = Math.sin(k * 12.9898) * 43758.5453;
   const f = 0.8 + 0.2 * (n - Math.floor(n));
@@ -252,6 +388,7 @@ function render() {
   const U = world.layer.uniforms, q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-BILLBOARD_TILT, az, 0, 'YXZ'));
   U.uRight.value.set(1, 0, 0).applyQuaternion(q); U.uUp.value.set(0, 1, 0).applyQuaternion(q);
   U.uFacing.value.set(0, 0, 1).applyQuaternion(q); U.uStretch.value = sy; U.uRes.value.set(...state.res);
+  camera.getWorldDirection(world.viewDir.value).negate();          // toward the camera (water glints, t2)
   // pixel-lock the CAMERA too: move it by whole render texels only, so the world never swims while it pans/follows
   camera.updateMatrixWorld();
   const tex = 1 / (TILE * ZOOMS[state.zoomIdx]);
@@ -261,6 +398,8 @@ function render() {
   camera.position.addScaledVector(r3, Math.round(a / tex) * tex - a).addScaledVector(camUp, Math.round(b / tex) * tex - b);
   camera.updateMatrixWorld();
   const u = mats;
+  world.shadow.enabled = state.shadows;
+  world.shadow.render(renderer, scene);                            // pass 0: sun depth map (t1)
   renderer.setRenderTarget(targets.scene);
   renderer.setClearColor(clearColor, 1); renderer.clear();
   renderer.render(scene, camera);
@@ -292,16 +431,22 @@ function refreshHud() {
   $('spin').classList.toggle('on', state.spin);
   $('play').classList.toggle('on', state.animate); $('play').textContent = state.animate ? '❚❚ Pause' : '▶ Play';
   $('follow').classList.toggle('on', state.follow >= 0);
+  document.querySelectorAll('#season button').forEach((b) => b.classList.toggle('on', b.dataset.s === state.season));
+  document.querySelectorAll('#cut button').forEach((b) => b.classList.toggle('on', b.dataset.c === state.cutMode));
 }
 function setTime(t) { state.t = Math.min(1, Math.max(0, t)); $('tslider').value = Math.round(state.t * 1000); applyTime(); }
 function bindHud() {
   document.querySelectorAll('#tod button').forEach((b) => b.addEventListener('click', () => setTime(parseFloat(b.dataset.t))));
   $('tslider').addEventListener('input', (e) => setTime(e.target.value / 1000));
-  $('rotL').onclick = () => rotateBy(-45); $('rotR').onclick = () => rotateBy(45);
+  $('rotL').onclick = () => turn(-45); $('rotR').onclick = () => turn(45);
   $('zoomIn').onclick = () => setZoom(state.zoomIdx + 1); $('zoomOut').onclick = () => setZoom(state.zoomIdx - 1);
   $('viewVillage').onclick = () => { placeCamera(20, 1.8, 21.5, 90 - CAM.pitch, CAM.yaw); setZoom(1); };
   $('viewIsland').onclick = () => { placeCamera(20, 1.8, 15, 90 - CAM.pitch, CAM.yaw); setZoom(0); };
-  $('spin').onclick = () => { state.spin = !state.spin; refreshHud(); };
+  $('spin').onclick = () => { state.spin = !state.spin; if (!state.spin) settle(); refreshHud(); };
+  document.querySelectorAll('#season button').forEach((b) => b.addEventListener('click', () => setSeason(b.dataset.s)));
+  document.querySelectorAll('#cut button').forEach((b) => b.addEventListener('click', () => { state.cutMode = b.dataset.c; updateCut(); refreshHud(); }));
+  $('chkShadow').onchange = (e) => { state.shadows = e.target.checked; refreshHud(); };
+  $('chkFree').onchange = (e) => { state.freeOrbit = e.target.checked; if (!state.freeOrbit) settle(); refreshHud(); };
   $('play').onclick = () => { state.animate = !state.animate; refreshHud(); };
   $('follow').onclick = () => setFollow(state.follow + 1);
   $('chkPalette').onchange = (e) => { state.palette = e.target.checked; refreshHud(); };
@@ -311,20 +456,23 @@ function bindHud() {
 }
 function onKey(e) {
   const k = e.key.toLowerCase();
-  if (k === 'q') rotateBy(-45); else if (k === 'e') rotateBy(45);
+  if (k === 'q') turn(-45); else if (k === 'e') turn(45);
   else if (k === '+' || k === '=') setZoom(state.zoomIdx + 1); else if (k === '-') setZoom(state.zoomIdx - 1);
   else if ('1234'.includes(k) && k) setTime(KEYS[+k - 1].t);
   else if (k === 'p') { state.palette = !state.palette; $('chkPalette').checked = state.palette; refreshHud(); }
   else if (k === 'o') { state.outline = !state.outline; $('chkOutline').checked = state.outline; refreshHud(); }
   else if (k === ' ') { e.preventDefault(); state.animate = !state.animate; refreshHud(); }
   else if (k === 'f') setFollow(state.follow + 1);
+  else if (k === 'y') setSeason(SEASONS[(SEASONS.indexOf(state.season) + 1) % 4]);
+  else if (k === 'x') { state.cutMode = state.cutMode === 'all' ? 'near' : 'all'; updateCut(); refreshHud(); }
+  else if (k === 'h') { state.shadows = !state.shadows; $('chkShadow').checked = state.shadows; refreshHud(); }
 }
 
 // test / debug hook
 function api() {
   return {
-    ready: true, state, THREE, renderer, camera, controls, setTime, setZoom, rotateBy, placeCamera, render, step, setFollow, followCamera,
-    set(opts) { Object.assign(state, opts); $('chkPalette').checked = state.palette; $('chkOutline').checked = state.outline; $('chkCel').checked = state.cel; applyTime(); },
+    ready: true, state, THREE, renderer, camera, controls, setTime, setZoom, rotateBy, placeCamera, render, step, setFollow, followCamera, setSeason, toggleCut, updateCut, pickBuilding, turn, settle, stepTween, snapTarget, get tween() { return tween; },
+    set(opts) { Object.assign(state, opts); $('chkShadow').checked = state.shadows; $('chkPalette').checked = state.palette; $('chkOutline').checked = state.outline; $('chkCel').checked = state.cel; applyTime(); },
     cellHeight: (x, y) => cellHeight(world.layout, x, y), world, scene, BILLBOARD_TILT, CAM, mats,
   };
 }
