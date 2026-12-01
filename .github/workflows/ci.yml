@@ -1,0 +1,21 @@
+name: CI
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: CLI smoke (must print the golden hash)
+        run: |
+          pnpm -s sim --seed 42 --ticks 10000 | tee cli-out.txt
+          grep -q "hash: b255e6b5b79cd58e" cli-out.txt

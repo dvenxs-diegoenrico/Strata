@@ -1,0 +1,72 @@
+# STRATA — rules for Claude Code
+
+Deterministic world + individual-life simulation. Source of truth: `docs/DESIGN.md`
+(§15 architecture, §17 roadmap). Challenge the design when it is technically unsound,
+but say so in the plan and in `docs/PROGRESS.md`.
+
+## Repo map
+
+- `packages/sim` pure simulation core (`@strata/sim`). Only dependency: `zod`.
+- `packages/cli` headless runner. The only package allowed I/O and wall-clock reads.
+- `tests/` cross-cutting acceptance tests: determinism, replay, golden, invariants, purity, scale.
+- `data/` ALL game content (JSON), never in code. Created from Milestone 2 on.
+- `docs/` `DESIGN.md` (bible), `PROGRESS.md` (per-milestone log).
+  Unit tests live next to the code as `*.test.ts`.
+
+## Architecture: hard rules (do not violate)
+
+1. `packages/sim` is pure: no DOM, `Date`, `performance`, `Math.random`, timers, `process`,
+   `node:*` imports, or I/O. ESLint + `tests/purity` enforce this. Time comes from the sim clock,
+   wall-clock elapsed time is passed IN by the host (see `TimeController`).
+2. All randomness comes from named streams split from the world seed (`kernel/rng`). A stream's
+   state is a pure function of `(seed, name)`; one stream per system/purpose. Never share a stream
+   across unrelated systems; adding a stream must not change any other stream's rolls.
+3. Money is integer minor units (safe integers, assert `Number.isSafeInteger`). Every transfer goes
+   through `ledger.post()` (from Milestone 2). No floats in the ledger.
+4. Component data lives in typed-array structure-of-arrays stores. No per-agent class instances or
+   object graphs in hot paths. Entity ids carry a generation; always go through the allocator.
+5. Systems run in a fixed order declared in the pipeline; each declares `reads`/`writes`
+   and receives only those stores. No hidden state in system closures: all state lives in stores,
+   resources or RNG streams so snapshots are complete.
+6. Every significant state change emits an event with `causes: EventId[]` (or a cause label).
+7. Player/system inputs are timestamped commands in the command log. seed + commands = full replay.
+8. Content (traits, goods, careers, laws, mutators, text) lives in `/data` and is validated by Zod
+   schemas at load. Write the schema before the data file.
+9. Floating point: only `+ - * /`, `Math.sqrt`, `Math.fround`, `Math.imul`, `Math.floor/ceil/trunc/abs/min/max`
+   (IEEE-exact). NO `sin cos tan exp log pow hypot cbrt` etc. (engines differ: V8 vs WebKit).
+   Use fixed-point/table code of our own. Fixed operation order. NaN/Infinity must never enter state.
+10. No iteration over unordered collections without sorting ids; `.sort()` always takes a comparator;
+    no `for...in`. Store iteration is ascending entity index.
+11. Snapshots are little-endian binary with a schema/pipeline signature. Changing the format or the
+    pipeline order is a deliberate, versioned change (bump the version, explain in PROGRESS.md).
+
+## Time model
+
+1 tick = 1 in-game hour. Calendar: 24 h/day, 7 d/week, 4 weeks/month, 12 months/year (336-day year);
+cadences nest hour ⊂ day ⊂ week ⊂ month ⊂ year. Agents decide on their own `dayOffset` (0-6).
+Speed-up / time skip = run more ticks per host frame or `advance*` helpers; never change tick semantics.
+
+## Workflow
+
+- Plan first: list files and tests, flag disagreements with the design, wait for approval.
+- Tests first: invariants + determinism (+ property tests) for every system, then the code.
+- One milestone per branch; do not start the next milestone's work.
+- Before claiming done run: `pnpm check` (typecheck + lint + tests) AND
+  `pnpm sim --seed 42 --ticks 10000`, and report the real output.
+- Never edit a golden test/hash to make it pass without stating why the change in behavior is intended
+  (what changed, why, in PROGRESS.md and the commit message).
+- Never skip, loosen or delete a failing test to get green. Fix the cause.
+- Read the CLI chronicle after each milestone; if the history is boring fix rules before adding UI.
+- Update `docs/PROGRESS.md` at the end of each milestone (built, decisions, open questions, next step).
+
+## Style
+
+- TypeScript strict, no `any`, no `@ts-ignore`. Small files (< 400 lines). Pure functions where possible.
+- Validate at boundaries (Zod for config, commands, CLI args, data); trust types inside the kernel.
+- Names follow DESIGN.md terms: agent, cohort, rank, gate, codex, mutator, story.
+- Prettier (`pnpm format`) and ESLint are part of done. Commit messages: imperative, explain why.
+
+## Commands
+
+- `pnpm check` typecheck + lint + all tests - `pnpm test` / `pnpm test:watch`
+- `pnpm sim --seed 42 --ticks 10000` (also `--days N`, `--years N`)

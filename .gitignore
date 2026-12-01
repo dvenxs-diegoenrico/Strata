@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+*.log
+*.snap.bin
+.DS_Store
+cli-out.txt

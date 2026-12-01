@@ -1,0 +1,38 @@
+// Public API of @strata/sim (pure simulation core).
+export { Hasher, hashBytes } from './kernel/hash';
+export { BinaryReader, BinaryWriter, SnapshotError } from './kernel/snapshot/binary';
+export { Rng } from './kernel/rng/rng';
+export { RngStreams } from './kernel/rng/streams';
+export { EntityAllocator } from './kernel/entity/allocator';
+export { MAX_ENTITIES, idGen, idIndex, makeId } from './kernel/entity/entityId';
+export type { EntityId } from './kernel/entity/entityId';
+export { ComponentStore } from './kernel/store/componentStore';
+export { ResourceStore } from './kernel/store/resourceStore';
+export type { ColumnSpec, Dtype } from './kernel/store/columns';
+export {
+  CAL,
+  cadenceFlags,
+  flagsHas,
+  isAgentDay,
+  toCalendar,
+  ticksForDays,
+  ticksForYears,
+} from './kernel/clock/calendar';
+export type { Cadence, CalendarParts } from './kernel/clock/calendar';
+export { SPEEDS, TimeController } from './kernel/clock/timeControl';
+export { EventBus } from './kernel/events/eventBus';
+export type { EmitSpec, EventId, GameEvent, Payload } from './kernel/events/event';
+export { CommandLog, parseCommandLog } from './kernel/commands/commandLog';
+export { defineCommand } from './kernel/commands/command';
+export type { Command, CommandDef, CommandResult } from './kernel/commands/command';
+export { defineResource, defineStore } from './kernel/world/tokens';
+export type { ResourceToken, StoreToken } from './kernel/world/tokens';
+export { World } from './kernel/world/world';
+export type { WorldSchema } from './kernel/world/world';
+export type { SimConfig, WorldConfig } from './kernel/world/worldConfig';
+export { Pipeline } from './kernel/pipeline/pipeline';
+export type { System, SystemContext } from './kernel/pipeline/system';
+export { Simulation } from './kernel/simulation';
+export type { SimDefinition, SimOptions } from './kernel/simulation';
+export { createDemoDefinition } from './demo/demoPipeline';
+export type { DemoTokens } from './demo/demoSchema';
