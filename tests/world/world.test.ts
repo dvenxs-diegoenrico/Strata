@@ -1,20 +1,8 @@
-import {
-  Simulation,
-  buildChronicle,
-  generateMap,
-  idIndex,
-  parseCommandLog,
-  townName,
-} from '@strata/sim';
+import { Simulation, buildChronicle, generateMap, parseCommandLog, townName } from '@strata/sim';
 import { describe, expect, it } from 'vitest';
 import { DAY, YEAR, eachDay, loadWorldData, worldCfg, worldDef, worldSim, wsum } from './helpers';
 
 const data = loadWorldData();
-const pop =
-  data.world.map.towns.count *
-  data.world.population.householdsPerTown *
-  data.world.population.householdSize;
-
 describe('world data files', () => {
   it('data/world/*.json validate against the Zod schemas', () => {
     expect(data.terrain.biomes.length).toBeGreaterThan(5);
@@ -86,19 +74,6 @@ describe('Milestone 3: seasons and markets', () => {
     expect(risesOutside).toBe(0);
   });
 
-  it('SEC 15.9: daily price moves stay within +/-15% for 200 years of normal weather (every town)', () => {
-    const s = worldSim(42);
-    let worst = 0;
-    let prev = wsum(s).towns.map((x) => x.price);
-    eachDay(s, 336 * 200, () => {
-      const cur = wsum(s).towns.map((x) => x.price);
-      for (let k = 0; k < cur.length; k++)
-        worst = Math.max(worst, Math.abs(cur[k]! - prev[k]!) / prev[k]!);
-      prev = cur;
-    });
-    expect(worst).toBeLessThanOrEqual(0.15);
-  });
-
   it('SEC 15.9: a forced 50% harvest loss still multiplies prices over the following weeks', () => {
     const s = worldSim(42);
     s.advanceUntil(YEAR * 2); // let prices settle
@@ -124,14 +99,73 @@ describe('Milestone 3: seasons and markets', () => {
     for (const w of weeksTo2x.filter((x) => x !== -1)) expect(w).toBeLessThanOrEqual(40); // within weeks/months, not instantly
     weeksTo2x = [];
   });
+});
 
-  it('weather: yearly events per town, late frosts happen at about the configured rate, harvest results chain to weather', () => {
+/** One shared 200-year pass: daily price moves, monthly invariants, climate samples, event log. */
+const history = (() => {
+  let cache: ReturnType<typeof compute> | undefined;
+  function compute() {
     const s = worldSim(42, { log: true });
-    s.advanceYears(200);
-    const ev = s.world.events.since(0);
-    const weather = ev.filter((e) => e.type === 'weather.year');
-    const results = ev.filter((e) => e.type === 'harvest.result');
-    const towns = wsum(s).towns.length;
+    const t = s.def.tokens;
+    const start = wsum(s);
+    const towns = s.world.store(t.town);
+    const idx: number[] = [];
+    towns.forEachIndex((i) => idx.push(i));
+    const price = towns.columns.price;
+    const prev = idx.map((i) => price[i]!);
+    let worstMove = 0;
+    let moneyOk = true;
+    let popOk = true;
+    let enso = { lo: 2000, hi: 0 };
+    for (let day = 1; day <= 336 * 200; day++) {
+      s.advanceTicks(DAY);
+      for (let k = 0; k < idx.length; k++) {
+        const p = price[idx[k]!]!;
+        worstMove = Math.max(worstMove, Math.abs(p - prev[k]!) / prev[k]!);
+        prev[k] = p;
+      }
+      if (day % 28 === 0) {
+        s.world.assertConsistent();
+        const now = wsum(s);
+        if (now.money !== start.money) moneyOk = false;
+        if (now.population + now.starved !== start.population) popOk = false;
+        const e = s.world.resource(t.climate).get('enso');
+        enso = { lo: Math.min(enso.lo, e), hi: Math.max(enso.hi, e) };
+      }
+    }
+    const names = wsum(s).towns.map((x) => townName(42, x.index, data.names));
+    return {
+      s,
+      start,
+      end: wsum(s),
+      worstMove,
+      moneyOk,
+      popOk,
+      enso,
+      events: s.world.events.since(0),
+      names,
+    };
+  }
+  return () => (cache ??= compute());
+})();
+
+describe('Milestone 3: 200 years of history (one shared run)', () => {
+  it('SEC 15.9: daily price moves stay within +/-15% in every town for 200 years of normal weather', () => {
+    expect(history().worstMove).toBeLessThanOrEqual(0.15);
+  });
+
+  it('money is conserved every month, every person is accounted for, and the world does not collapse', () => {
+    const h = history();
+    expect(h.moneyOk).toBe(true);
+    expect(h.popOk).toBe(true);
+    expect(h.end.population).toBeGreaterThan(h.start.population * 0.5);
+  });
+
+  it('weather: one event per town-year, late frosts at about the configured rate, harvest results chain to weather', () => {
+    const { events, end } = history();
+    const weather = events.filter((e) => e.type === 'weather.year');
+    const results = events.filter((e) => e.type === 'harvest.result');
+    const towns = end.towns.length;
     expect(weather).toHaveLength(towns * 200);
     expect(results.length).toBeGreaterThanOrEqual(towns * 199);
     const frosts = weather.filter((e) => e.payload.frost === true).length;
@@ -149,69 +183,55 @@ describe('Milestone 3: seasons and markets', () => {
     expect(Math.max(...factors)).toBeLessThanOrEqual(1400);
   });
 
-  it('ENSO-like cycle: factor stays within the amplitude and cycles last 3-7 years', () => {
-    const s = worldSim(42, { log: true });
+  it('ENSO-like cycle: the factor stays within the amplitude, really oscillates, and cycles last 3-7 years', () => {
+    const { enso, events } = history();
     const amp = data.world.climate.amplitudePermille;
-    let lo = 2000;
-    let hi = 0;
-    for (let m = 0; m < 12 * 100; m++) {
-      s.advanceTicks(672);
-      const e = s.world.resource(s.def.tokens.climate).get('enso');
-      lo = Math.min(lo, e);
-      hi = Math.max(hi, e);
-    }
-    expect(lo).toBeGreaterThanOrEqual(1000 - amp);
-    expect(hi).toBeLessThanOrEqual(1000 + amp);
-    expect(hi - lo).toBeGreaterThan(amp); // it actually oscillates
-    const cycles = s.world.events.since(0).filter((e) => e.type === 'climate.cycle');
-    expect(cycles.length).toBeGreaterThanOrEqual(100 / data.world.climate.maxCycleYears - 1);
-    expect(cycles.length).toBeLessThanOrEqual(100 / data.world.climate.minCycleYears + 1);
+    expect(enso.lo).toBeGreaterThanOrEqual(1000 - amp);
+    expect(enso.hi).toBeLessThanOrEqual(1000 + amp);
+    expect(enso.hi - enso.lo).toBeGreaterThan(amp);
+    const cycles = events.filter((e) => e.type === 'climate.cycle');
+    expect(cycles.length).toBeGreaterThanOrEqual(200 / data.world.climate.maxCycleYears - 1);
+    expect(cycles.length).toBeLessThanOrEqual(200 / data.world.climate.minCycleYears + 2);
     for (const c of cycles) {
       expect(c.payload.years as number).toBeGreaterThanOrEqual(data.world.climate.minCycleYears);
       expect(c.payload.years as number).toBeLessThanOrEqual(data.world.climate.maxCycleYears);
     }
   });
-});
 
-describe('Milestone 3: 200-year history', () => {
-  it('money is conserved every month for 200 years and the economy does not collapse', () => {
-    const s = worldSim(42);
-    const start = wsum(s);
-    for (let m = 0; m < 12 * 200; m++) {
-      s.advanceTicks(672);
-      s.world.assertConsistent();
-      const now = wsum(s);
-      expect(now.money).toBe(start.money);
-      expect(now.population + now.starved).toBe(start.population);
+  it('every starvation is explained: person.hungry -> person.starved with the same person', () => {
+    const { events } = history();
+    const byId = new Map(
+      events.filter((e) => e.type === 'person.hungry').map((e) => [e.id, e] as const),
+    );
+    const starved = events.filter((e) => e.type === 'person.starved');
+    for (const d of starved) {
+      const why = byId.get(d.causes[0]!);
+      expect(why?.actors).toEqual(d.actors);
     }
-    const end = wsum(s);
-    expect(end.population).toBeGreaterThan(start.population * 0.5);
   });
 
-  it('verify mode (undeclared writes + invariants every tick) passes for 3 years', () => {
-    const s = worldSim(42, { verify: true });
-    s.advanceYears(3);
-    expect(s.tick).toBe(3 * YEAR);
-  });
-
-  it('the chronicle is deterministic and tells harvests, famines and price swings with causes', () => {
-    const run = () => {
-      const s = worldSim(42, { log: true });
-      s.advanceYears(200);
-      const names = wsum(s).towns.map((t) => townName(42, t.index, data.names));
-      return buildChronicle(s.world.events.since(0), names);
-    };
-    const a = run();
-    expect(run()).toEqual(a);
+  it('the chronicle is deterministic and tells harvests, frosts and price swings by town name', () => {
+    const { events, names } = history();
+    const a = buildChronicle(events, names);
+    const s2 = worldSim(42, { log: true });
+    s2.advanceYears(200);
+    expect(buildChronicle(s2.world.events.since(0), names)).toEqual(a);
     const text = a.join('\n');
     expect(a.length).toBeGreaterThan(200);
     expect(text).toContain('Year 1');
     expect(text).toContain('Year 200');
-    expect(text).toMatch(/harvest/i);
-    expect(text).toMatch(/late frost/i);
-    expect(text).toMatch(/price/i);
-    for (const n of [0, 1, 2, 3, 4].map((i) => townName(42, i, data.names)))
-      expect(text).toContain(n);
+    expect(text).toMatch(/Harvests:/);
+    expect(text).toMatch(/late frost/);
+    expect(text).toMatch(/grain price climbs/);
+    for (const n of names) expect(text).toContain(n);
+  });
+});
+
+describe('Milestone 3: checks that need their own run', () => {
+  it('verify mode (undeclared writes + invariants every tick) passes for 3 years', () => {
+    const s = worldSim(42, { verify: true });
+    s.advanceYears(3);
+    expect(s.tick).toBe(3 * YEAR);
   });
 });
 

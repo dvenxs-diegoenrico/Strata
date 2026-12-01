@@ -7,7 +7,8 @@
       "temperature": [0, 255],
       "rainfall": [0, 255],
       "fertility": 10,
-      "grainPermille": 50
+      "grainPermille": 50,
+      "glyph": "M"
     },
     {
       "id": "glacier",
@@ -16,7 +17,8 @@
       "temperature": [0, 29],
       "rainfall": [0, 255],
       "fertility": 0,
-      "grainPermille": 0
+      "grainPermille": 0,
+      "glyph": "G"
     },
     {
       "id": "tundra",
@@ -25,7 +27,8 @@
       "temperature": [30, 69],
       "rainfall": [0, 255],
       "fertility": 20,
-      "grainPermille": 100
+      "grainPermille": 100,
+      "glyph": "t"
     },
     {
       "id": "desert",
@@ -34,7 +37,8 @@
       "temperature": [0, 255],
       "rainfall": [0, 69],
       "fertility": 15,
-      "grainPermille": 80
+      "grainPermille": 80,
+      "glyph": "d"
     },
     {
       "id": "steppe",
@@ -43,7 +47,8 @@
       "temperature": [0, 255],
       "rainfall": [70, 109],
       "fertility": 45,
-      "grainPermille": 600
+      "grainPermille": 600,
+      "glyph": "s"
     },
     {
       "id": "jungle",
@@ -52,7 +57,8 @@
       "temperature": [170, 255],
       "rainfall": [170, 255],
       "fertility": 50,
-      "grainPermille": 500
+      "grainPermille": 500,
+      "glyph": "J"
     },
     {
       "id": "marsh",
@@ -61,7 +67,8 @@
       "temperature": [0, 255],
       "rainfall": [200, 255],
       "fertility": 35,
-      "grainPermille": 300
+      "grainPermille": 300,
+      "glyph": "m"
     },
     {
       "id": "forest",
@@ -70,7 +77,8 @@
       "temperature": [0, 255],
       "rainfall": [150, 255],
       "fertility": 55,
-      "grainPermille": 400
+      "grainPermille": 400,
+      "glyph": "f"
     },
     {
       "id": "plains",
@@ -79,7 +87,8 @@
       "temperature": [0, 255],
       "rainfall": [0, 255],
       "fertility": 70,
-      "grainPermille": 1000
+      "grainPermille": 1000,
+      "glyph": "."
     }
   ]
 }

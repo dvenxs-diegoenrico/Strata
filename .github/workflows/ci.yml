@@ -25,6 +25,10 @@ jobs:
         run: |
           pnpm -s sim --seed 42 --years 100 --world economy --shock 3:500:336 | tee econ-out.txt
           grep -q "hash: 314c48c6854318a1" econ-out.txt
+      - name: World golden smoke (100 y with a lost harvest year)
+        run: |
+          pnpm -s sim --seed 42 --years 100 --world world --shock 3:500:336 | tee world-out.txt
+          grep -q "hash: 4119cfb4841231d5" world-out.txt
   nightly:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
@@ -41,3 +45,7 @@ jobs:
           pnpm -s sim --seed 42 --years 500 --world economy | tee long.txt
           grep -q "conserved: yes" long.txt
           grep -q "starved 0)" long.txt
+      - name: 500-year world (money conserved)
+        run: |
+          pnpm -s sim --seed 42 --years 500 --world world | tee long-world.txt
+          grep -q "conserved: yes" long-world.txt

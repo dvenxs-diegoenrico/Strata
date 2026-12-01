@@ -11,7 +11,7 @@ export const loadWorldData = (): WorldData =>
 export const worldDef = (data = loadWorldData()) => createWorldDefinition(data);
 export const worldCfg = (seed: number, log = false) => ({
   seed,
-  maxEntities: 2048,
+  maxEntities: 4096,
   keepEventLog: log,
 });
 export const worldSim = (seed = 42, opts: { log?: boolean; verify?: boolean } = {}) =>

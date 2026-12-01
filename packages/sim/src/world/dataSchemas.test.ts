@@ -37,6 +37,17 @@ describe('world data schemas', () => {
     t3.biomes[1]!.id = 'mountain';
     expect(() => parse({ terrain: t3 })).toThrow(/duplicate/i);
   });
+  it('glyphs must be unique and not collide with ocean or town digits', () => {
+    const t = clone(terrainFixture);
+    t.biomes[1]!.glyph = 'M';
+    expect(() => parse({ terrain: t })).toThrow(/glyph/);
+    const t2 = clone(terrainFixture);
+    t2.biomes[1]!.glyph = '~';
+    expect(() => parse({ terrain: t2 })).toThrow(/glyph/);
+    const t3 = clone(terrainFixture);
+    t3.biomes[1]!.glyph = '5';
+    expect(() => parse({ terrain: t3 })).toThrow(/glyph/);
+  });
   it('requires a catch-all final biome so every tile classifies', () => {
     const t = clone(terrainFixture);
     t.biomes[2]!.rainfall = [0, 200];

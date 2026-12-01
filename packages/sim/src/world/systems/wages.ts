@@ -31,17 +31,17 @@ export function wagesSystem(t: WorldTokens, p: WorldParams): System {
         const w = workers[i]!;
         share.set(i, w === 0 ? 0 : Math.floor(pool / w));
       });
-      let any = false;
+      const state = { any: false };
       persons.forEachIndex((i) => {
         if (employed[i] !== 1) return;
         const hh = idIndex(household[i]!);
         const s = share.get(idIndex(home[hh]!)) ?? 0;
         if (s > 0) {
           wageDue[hh]! += s;
-          any = true;
+          state.any = true;
         }
       });
-      if (!any) return;
+      if (!state.any) return;
       households.forEachIndex((h) => {
         const due = wageDue[h]!;
         if (due > 0) {

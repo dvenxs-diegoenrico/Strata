@@ -49,5 +49,5 @@ export function defineGrid<S extends ColumnSpec>(
   validate(name, spec);
   if (!Number.isInteger(size) || size < 1)
     throw new RangeError(`grid '${name}' needs a positive integer size`);
-  return Object.freeze({ kind: 'grid', name, spec: Object.freeze({ ...spec }) as S, size });
+  return Object.freeze({ kind: 'grid', name, spec: Object.freeze({ ...spec }), size });
 }

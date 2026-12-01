@@ -61,4 +61,5 @@ export type { MapData, TownSite } from './world/mapgen';
 export { summarizeWorld } from './world/summary';
 export type { TownSummary, WorldSummary } from './world/summary';
 export { buildChronicle } from './world/chronicle';
+export { renderMap } from './world/render';
 export type { WorldTokens } from './world/schema';

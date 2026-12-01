@@ -8,12 +8,14 @@ const nonNegInt = z.number().int().nonnegative();
 const ID = /^[a-z][a-z0-9_]*$/;
 const range = z
   .tuple([u8, u8])
-  .refine(([lo, hi]) => lo <= hi, { message: 'range must be [min, max] with min <= max' });
+  .refine(([lo, hi]) => lo <= hi, { error: 'range must be [min, max] with min <= max' });
 
 /** Biome rules are matched in file order; the last rule must accept everything. Index 0 is reserved for ocean. */
 export const BiomeSchema = z.strictObject({
   id: z.string().regex(ID),
   name: z.string().min(1),
+  /** One printable ASCII character used by the text map (unique per biome; '~' is ocean, digits are towns). */
+  glyph: z.string().regex(/^[!-}]$/),
   /** Height above sea level, 0..255. */
   height: range,
   temperature: range,
@@ -111,8 +113,12 @@ export function parseWorldData(
   const world = WorldDataSchema.parse(worldJson);
   const names = NamesSchema.parse(namesJson);
 
+  const glyphs = new Set<string>(['~']);
   const ids = new Set<string>(['ocean']);
   for (const b of terrain.biomes) {
+    if (glyphs.has(b.glyph) || /[0-9]/.test(b.glyph))
+      throw new RangeError(`terrain: glyph '${b.glyph}' of '${b.id}' is duplicated or reserved`);
+    glyphs.add(b.glyph);
     if (ids.has(b.id)) throw new RangeError(`terrain: duplicate or reserved biome id '${b.id}'`);
     ids.add(b.id);
   }

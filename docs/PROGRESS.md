@@ -144,3 +144,87 @@ Write the tests first for: (1) a seeded map generator that is a pure function of
 (3) the §15.9 price test: daily moves < +/-15% in normal years while a forced 50% harvest loss still multiplies prices over weeks.
 Use fixed-point/table noise (no `Math.sin`), keep the grain firm as "a farm on tiles", and generalise the single market into a per-town
 market entity (the M2 market system already loops households, so make it loop towns).
+
+---
+
+## Milestone 3: Map + tiles + seasons + one market per town — DONE
+
+Done-when (DESIGN §17.1): _CLI prints a 200-year chronicle with harvests, famines, price swings; daily price moves stay under +/-15%
+in normal years while a forced bad harvest still spikes prices (§15.9)._ Met.
+
+### What was built
+
+- **Kernel `GridStore`** (`defineGrid`): dense fixed-size typed-array grids for map tiles, wired into `World`, pipeline access control
+  (`ctx.grid`, `verify` mode fingerprints them) and snapshots. The grid section is written only by worlds that declare grids, so the
+  M1/M2 snapshot bytes and golden hashes are unchanged.
+- **Map generation** (`sim/src/world`): pure function of the seed. Integer value noise (`noise.ts`, no `Math.sin`), hex "odd-r" geometry
+  (`hex.ts`), island falloff, **sea level by histogram quantile** (land fraction is controlled), temperature (latitude + lapse), rainfall,
+  data-driven biome rules (`data/world/terrain.json`, first match wins, mandatory catch-all), fertility, greedy town siting by claimable
+  land with minimum spacing, nearest-town tile claiming. Town names = a seeded shuffle of prefix x suffix (distinct, no state).
+- **Seasons, weather, climate** (`climate.ts`): four seasons of three months; configurable harvest window; yearly per-town weather
+  (three-draw bell curve + late frost); ENSO-like triangle-wave rain cycle of 3-7 years that scales all towns' yields (famines cluster).
+- **World simulation**: each town is a farm cooperative + market (wallet, grain inventory, posted price). Systems in fixed order:
+  `climate(month) -> weather(year) -> census -> production -> wages -> market -> hunger (day) -> prices(week)`. Grain is produced only in
+  the harvest window; population follows land carrying capacity; spoilage is in ppm (grain ~0.03%/day).
+- **Pricing relative to the harvest cycle**: scarce/glut thresholds are "days of stock vs (days until next harvest + safety margin)";
+  sticky +/-8% quotes, cost floor, trend-aware (no hiking while the granary refills).
+- **Granary rationing + fair sharing**: while stock cannot last until harvest each household may buy only its share of
+  stock/(demand x wait); inside a household the unfed rotate daily. Starvation needs sustained < ~50% rations.
+- **Chronicle** (`chronicle.ts`) from the causal event log (`weather.year -> harvest.result -> market.price_spike`,
+  `person.hungry -> person.starved`) and a text **map** (`render.ts`, glyphs from data). CLI: `--world world --map --chronicle`.
+- **Data**: `data/world/{goods,terrain,world,names}.json`, Zod-validated with cross-checks (granary must hold highSafety + the longest wait,
+  `minPrice * stepPercent >= 100` so a 1-coin step never exceeds the percent step, spacing >= 2*radius+1, unique biome glyphs, ...).
+- **Art bible** saved as `docs/ART_BIBLE.md` with the reference boards in `docs/art/references/` (logo discarded for now).
+
+### Evidence
+
+- `pnpm check`: typecheck + lint clean; all suites green (see the final run in the commit message).
+- Acceptance (`tests/world`): data validates; real terrain gives >= 5 biomes and 5 towns on 12 seeds; grid equals the generated map; grain
+  only rises inside the harvest window; **daily price moves <= 15% in every town for 200 years**; **a forced 50% harvest multiplies
+  prices >= 3x in most towns within 40 weeks**; frost rate matches config; every harvest result is caused by a weather event; every
+  starvation by a hunger event; ENSO bounded and 3-7-year cycles; money conserved monthly for 200 years; `verify` mode for 3 years;
+  snapshot-mid-bad-harvest -> load -> continue == straight run == replay from JSON log; chronicle deterministic and mentions towns/frosts/price climbs.
+- `pnpm sim --seed 42 --years 200 --world world --map --chronicle`: ~19 s with the event log; 1 famine in 200 years (94 starved in one
+  town), 33 late frosts, 71 price spikes. Golden `m3.golden.json` (seed 42, 100 y, lost year 3): `4119cfb4841231d5`.
+
+### Problems found in my own first model (fixed in the model, not the tests)
+
+1. Every town hit the same granary cap each year (capacity far above need; same population everywhere), so even a 50% harvest never
+   caused scarcity. -> population follows `landPoints` (carrying capacity), granary ~1 year, surplus ~+10-15%.
+2. A 1-coin minimum step was a 20% move at price 5 (broke the +/-15% property). -> coarser price scale + schema rule.
+3. No rationing: towns sold at full rate until the granary emptied, then a single late frost wiped out a 224-person town. -> granary rationing.
+4. Within a household the first person (by index) was always fed and the last always starved. -> rotating shares.
+5. My seasonality test read the wrong entity (`idAt(0)` is the treasury). Test bug, fixed.
+6. The grid section initially changed every world's snapshot bytes (caught by the M1/M2 goldens) -> conditional section.
+   Hunger in this world recovers at the same rate it accrues (`recoverPerDayFed 5`), so ~half rations are sustainable and less is lethal.
+
+### Decisions
+
+- Square-array storage with hex neighbour math (offset coordinates), as DESIGN calls for a hex map. Rivers, wind-driven rainfall, plates and
+  disasters from §3.1/§3.5 are deliberately deferred (M3 only needs elevation/climate/biome/fertility).
+- The M2 `economy` world is kept as-is (legacy, own goldens). The world has its own goods file and its own market/hunger systems, so a
+  small amount of logic is duplicated. **Tech debt:** retire or fold the M2 world into the world definition once M4+ no longer needs it.
+- Per-town markets are isolated (no trade/arbitrage yet); prices differ by local harvest only.
+- `maxEntities` is part of the hashed state; the CLI and tests both use 4096 for the world.
+
+### Known limitations / open questions
+
+- Towns never grow or recover (no births until M5) and a famine permanently shrinks one; the treasury never spends (taxes in M9).
+- A town's firm accumulates cash and pays out 1/3 of its excess a day; at high prices households can still be priced out.
+- The 200-year acceptance suite shares one run but still takes ~1.5 min; the golden/CLI smoke in CI covers regressions cheaply.
+- `Math.floor`-based integer noise/yield math is deterministic, but cross-engine (WebKit) runs are still untested (see M1 note).
+
+### Art direction input (docs/ART_BIBLE.md) and what it implies for the sim
+
+The simulation must be able to _explain_ what the art shows. Already true: causal event chains (chronicle), seasonal/crop stages (harvest
+window and granary stock), per-town state (prices, rations, hunger). Needed by later milestones: stable per-person **appearance genes**
+inherited from parents (M5), explicit **era/stage** and **culture/biome tags** on towns and buildings, building **footprint/condition/
+occupancy/production state** (M3+ buildings), a **notification level** on events (whisper/nudge/knock/alarm), and an event **category** for
+the symbol system. None of these should be invented by the renderer.
+
+### Recommended first step for Milestone 4 (agent mind v1)
+
+Tests first: (1) a decision candidate index (verbs indexed by place/role/need) that never scores more than 20 candidates (§15.9),
+(2) staggered decisions on `isAgentDay`, (3) a 200-seed variance check that personalities make behaviour differ, (4) opinions as a
+sparse store with deterministic iteration. Start from the existing `person` store (`hunger`, `employed`) and add needs/personality columns
+via a Zod-validated `data/people/*.json`; keep the daily systems' declared reads/writes strict so verify mode keeps proving purity.

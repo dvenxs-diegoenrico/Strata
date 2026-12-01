@@ -45,7 +45,7 @@
   },
   "pricing": {
     "minPrice": 20,
-    "initialPrice": 40,
+    "initialPrice": 20,
     "maxPrice": 400000,
     "stepPercent": 8,
     "lowSafetyDays": 30,

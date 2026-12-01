@@ -39,22 +39,22 @@ export function pricesSystem(t: WorldTokens, p: WorldParams, staple: Good): Syst
       towns.forEachIndex((i) => {
         const demand = Math.ceil(population[i]! / staple.nutrition);
         const atOpen = stock[i]! + unitsSold[i]!;
-        price[i] = nextPrice(price[i]!, atOpen, demand, pricing, lastReviewStock[i]!);
+        price[i] = nextPrice(price[i]!, atOpen, demand, pricing, lastReviewStock[i]);
         lastReviewStock[i] = atOpen;
-        const level = priceLevel(price[i]!, p.pricing.minPrice);
+        const level = priceLevel(price[i], p.pricing.minPrice);
         if (level > spike[i]!) {
           const cause = lastHarvest[i]! > 0 ? lastHarvest[i]! : lastWeather[i]!;
           ctx.emit({
             type: 'market.price_spike',
             actors: [towns.idAt(i)],
             causes: cause > 0 ? [cause as never] : [],
-            payload: { town: ordinal[i]!, price: price[i]!, level },
+            payload: { town: ordinal[i]!, price: price[i], level },
           });
         } else if (level === 0 && spike[i]! > 0) {
           ctx.emit({
             type: 'market.price_normalised',
             actors: [towns.idAt(i)],
-            payload: { town: ordinal[i]!, price: price[i]! },
+            payload: { town: ordinal[i]!, price: price[i] },
           });
         }
         spike[i] = level;

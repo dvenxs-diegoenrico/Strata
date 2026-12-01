@@ -6,6 +6,7 @@ export const terrainFixture = {
   biomes: [
     {
       id: 'mountain',
+      glyph: 'M',
       name: 'Mountain',
       height: [190, 255],
       temperature: [0, 255],
@@ -15,6 +16,7 @@ export const terrainFixture = {
     },
     {
       id: 'desert',
+      glyph: 'd',
       name: 'Desert',
       height: [0, 255],
       temperature: [0, 255],
@@ -24,6 +26,7 @@ export const terrainFixture = {
     },
     {
       id: 'plains',
+      glyph: '.',
       name: 'Plains',
       height: [0, 255],
       temperature: [0, 255],
@@ -54,7 +57,7 @@ export const worldFixture = {
   production: { grainPerPointPermille: 250, halfSaturationWorkers: 30 },
   pricing: {
     minPrice: 20,
-    initialPrice: 40,
+    initialPrice: 20,
     maxPrice: 400000,
     stepPercent: 8,
     lowSafetyDays: 30,

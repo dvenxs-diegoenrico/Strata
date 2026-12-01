@@ -7,5 +7,5 @@ process.exitCode = runCli(process.argv.slice(2), {
   err: (s) => console.error(s),
   now: () => performance.now(),
   readText: (p) => readFileSync(p, 'utf8'),
-  defaultDataDir: join(import.meta.dirname, '..', '..', '..', 'data', 'economy'),
+  dataRoot: join(import.meta.dirname, '..', '..', '..', 'data'),
 });

@@ -4,11 +4,12 @@ import { parseCliArgs } from './args';
 import { runCli } from './run';
 
 const DATA = '/virtual/data';
+const ECON = `${DATA}/economy`;
 const files: Record<string, string> = {
-  [`${DATA}/goods.json`]: JSON.stringify([
+  [`${ECON}/goods.json`]: JSON.stringify([
     { id: 'grain', name: 'Grain', tier: 'raw', nutrition: 1, spoilPpmPerDay: 2000 },
   ]),
-  [`${DATA}/economy.json`]: JSON.stringify({
+  [`${ECON}/economy.json`]: JSON.stringify({
     staple: 'grain',
     scenario: { households: 10, householdSize: 4 },
     production: { maxOutputPerDay: 66, halfSaturationWorkers: 20 },
@@ -41,7 +42,7 @@ const capture = () => {
         if (f === undefined) throw new Error(`ENOENT ${path}`);
         return f;
       },
-      defaultDataDir: DATA,
+      dataRoot: DATA,
     },
   };
 };

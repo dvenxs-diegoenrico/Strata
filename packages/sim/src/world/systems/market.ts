@@ -1,4 +1,3 @@
-import type { EntityId } from '../../kernel/entity/entityId';
 import { idIndex } from '../../kernel/entity/entityId';
 import { ledgerOf, ledgerResource, walletStore } from '../../kernel/ledger/ledger';
 import type { System } from '../../kernel/pipeline/system';
@@ -40,7 +39,7 @@ export function marketSystem(t: WorldTokens, staple: Good, season: SeasonParams)
       const wait = daysUntilHarvest(day, season);
       towns.forEachIndex((ti) => {
         const order = byTown.get(ti) ?? [];
-        const firm = towns.idAt(ti) as EntityId;
+        const firm = towns.idAt(ti);
         const start = rotationStart(day, order.length);
         let left = stock[ti]!;
         let sold = 0;
