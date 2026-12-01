@@ -30,7 +30,7 @@ import { initWorld } from '../world/definition';
 import { createWorldTokens } from '../world/schema';
 import { parseLifecycleData } from './dataSchemas';
 import type { LifecycleData } from './dataSchemas';
-import { seedLineage } from './genesis';
+import { NO_BIRTH_TICK, seedLineage } from './genesis';
 import { createLifeTokens } from './schema';
 
 export const testLifeData = (over: Partial<Record<keyof LifeData, unknown>> = {}): LifeData =>
@@ -156,7 +156,7 @@ export class Builder {
     });
     const p = w.spawn();
     w.store(t.person).add(p, { household: hh, employed: 1 });
-    w.store(t.vita).add(p, { lineage: lin });
+    w.store(t.vita).add(p, { lineage: lin, lastBirthTick: NO_BIRTH_TICK });
     w.store(t.kin).add(p);
     w.store(t.mind).add(p);
     w.store(t.psyche).add(p, { mood: 200, social: 200, energy: 200, comfort: 200, meaning: 200 });

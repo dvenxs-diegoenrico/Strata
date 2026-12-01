@@ -108,6 +108,15 @@ export function killPerson(
     ctx.emit({ type: 'life.birth', actors: [person], causes: [died], payload: { lost: true } });
 
   const family = livingKin(ctx, t, person);
+  // A baby's death ends breastfeeding, so the mother's next birth can come sooner (spec 5.10).
+  if (age < 2)
+    for (const p of family.parents)
+      if (lin.get(vita.get(p, 'lineage') as EntityId, 'sex') === 0)
+        vita.set(
+          p,
+          'lastBirthTick',
+          vita.get(p, 'lastBirthTick') - t.life.lifecycle.breastfeedingShortenDays * 24,
+        );
   const spouse = kin.get(person, 'spouse') as EntityId;
   const bereaved: EntityId[] = [...family.children, ...family.parents];
   if (spouse !== 0 && kin.has(spouse)) {
