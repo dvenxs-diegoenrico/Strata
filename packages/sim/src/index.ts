@@ -88,6 +88,9 @@ export { PPM, applyEfficacy, hazardPpmPerDay, modify, roll } from './lifecycle/h
 export { drawFounderGenes, expressed, inheritGenes } from './lifecycle/genes';
 export type { GeneId, GeneRow } from './lifecycle/genes';
 export { LIFE_EVENT_TYPES, createLifeTokens } from './lifecycle/schema';
+export { LIFE_GENESIS_STREAM, NO_BIRTH_TICK, seedLineage } from './lifecycle/genesis';
+export { addHouse, houseOfChild } from './lifecycle/houses';
+export { drawChildMind } from './lifecycle/childMind';
 export type { LifeTokens as LineageLifeTokens } from './lifecycle/schema';
 export {
   EPOCH_TICKS,

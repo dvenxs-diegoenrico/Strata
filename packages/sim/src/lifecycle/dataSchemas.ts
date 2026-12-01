@@ -155,6 +155,12 @@ export const GeneParamsSchema = z.strictObject({
     /** Largest one-time gene points lost to stunting. */
     maxPenalty: u8,
   }),
+  childMind: z.strictObject({
+    /** Share (permille) of a child's personality traits that follows the parents' mean; the rest is a fresh draw. */
+    personalityHeritabilityPermille: permille,
+    /** Share (permille) of a child's values that follows the parents' mean (household culture); the rest is a fresh draw. */
+    valueDriftPermille: permille,
+  }),
 });
 export type GeneParams = z.infer<typeof GeneParamsSchema>;
 

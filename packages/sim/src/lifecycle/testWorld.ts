@@ -21,6 +21,17 @@ import { EPOCH_TICKS, YEAR_TICKS, addLineage } from './lineage';
 import { medicineFixture, mortalityFixture } from './mortalityFixtures';
 import { LIFE_EVENT_TYPES } from './schema';
 import { createLineageTokens, type LineageTokens } from './tokens';
+import type { SimConfig } from '../kernel/world/worldConfig';
+import { World as WorldClass } from '../kernel/world/world';
+import { compileMind } from '../mind/compiled';
+import { seedMinds } from '../mind/genesis';
+import { createMindTokens } from '../mind/schema';
+import { initWorld } from '../world/definition';
+import { createWorldTokens } from '../world/schema';
+import { parseLifecycleData } from './dataSchemas';
+import type { LifecycleData } from './dataSchemas';
+import { seedLineage } from './genesis';
+import { createLifeTokens } from './schema';
 
 export const testLifeData = (over: Partial<Record<keyof LifeData, unknown>> = {}): LifeData =>
   parseLifeData({
@@ -32,10 +43,16 @@ export const testLifeData = (over: Partial<Record<keyof LifeData, unknown>> = {}
     ...over,
   });
 
+/** The mind fixture verbs plus `study` (a copy of `help` that does not count as work) for scholarship tests. */
+export const lifeVerbsFixture = [
+  ...verbsFixture,
+  { ...verbsFixture[verbsFixture.length - 1]!, id: 'study', name: 'Study', works: false },
+];
+
 export function testTokens(life: LifeData = testLifeData()): LineageTokens {
   return createLineageTokens(
     parseWorldData(goodsFixture, terrainFixture, worldFixture, namesFixture),
-    parseMindData(paramsFixture, verbsFixture, quirksFixture),
+    parseMindData(paramsFixture, lifeVerbsFixture, quirksFixture),
     life,
   );
 }
@@ -212,4 +229,52 @@ export function deathsByCause(sim: Simulation<LineageTokens>): Record<string, nu
   const out: Record<string, number> = {};
   for (const c of t.tables.causeIds) out[c] = tally.get(`died_${c}`);
   return out;
+}
+
+/** Small generated lineage world for unit tests: M4 world + minds + founder lineage (fixtures, no file I/O). */
+export function genesisTestWorld(seed = 42, patch?: (d: LifecycleData) => LifecycleData) {
+  const data = parseWorldData(goodsFixture, terrainFixture, worldFixture, namesFixture);
+  const wt = createWorldTokens(data.goods, data.world.map.width * data.world.map.height);
+  const compiled = compileMind(parseMindData(paramsFixture, verbsFixture, quirksFixture));
+  const mt = createMindTokens(compiled.verbIds);
+  const lt = createLifeTokens(
+    mortalityFixture.causes.map((c) => c.id),
+    mortalityFixture.illnesses.map((i) => i.id),
+  );
+  const base = parseLifecycleData(lifecycleFixture, genesFixture, surnamesFixture);
+  const life = patch ? patch(base) : base;
+  const config: SimConfig = { seed, maxEntities: 8192, keepEventLog: false };
+  const world = new WorldClass(config, {
+    stores: [
+      ...ledgerSchemaPart.stores,
+      wt.person,
+      wt.household,
+      wt.residence,
+      wt.town,
+      wt.inventory,
+      mt.mind,
+      mt.psyche,
+      lt.lineage,
+      lt.vita,
+      lt.kin,
+      lt.house,
+    ],
+    resources: [...ledgerSchemaPart.resources, wt.economy, wt.climate, mt.tally],
+    grids: [wt.tiles],
+    eventTypes: [...ledgerSchemaPart.eventTypes, ...ECONOMY_EVENT_TYPES, ...WORLD_EVENT_TYPES],
+    commands: [],
+  });
+  initWorld(world, wt, data);
+  const persons: EntityId[] = [];
+  world.store(wt.person).forEach((id) => persons.push(id));
+  seedMinds(world, compiled, mt, persons);
+  seedLineage(world, lt, wt, life);
+  return { world, wt, mt, lt, compiled, life, persons };
+}
+
+/** Column of a store as a number array, for tests that read raw columns by index. */
+export function col(store: { readonly columns: unknown }, name: string): Float64Array {
+  const c = (store.columns as Record<string, Float64Array | undefined>)[name];
+  if (c === undefined) throw new RangeError(`no column '${name}'`);
+  return c;
 }

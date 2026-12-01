@@ -55,6 +55,7 @@ export const genesFixture = {
     constitutionBirthPermille: 250,
   },
   stunting: { hungerAbove: 170, maxPenalty: 40 },
+  childMind: { personalityHeritabilityPermille: 450, valueDriftPermille: 500 },
 };
 export const surnamesFixture = [
   'Ashby',
