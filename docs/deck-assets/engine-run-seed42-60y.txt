@@ -1,0 +1,298 @@
+
+> strata@ sim /home/user/Strata
+> tsx packages/cli/src/main.ts --seed 42 --years 60 --world life --map --chronicle
+
+STRATA life (M4) | seed 42 | 5 towns on a 48x48 map
+ticks: 483840 (60 y 0 d 0 h in-game)
+elapsed: 26372.5 ms
+population: 1003 (starved 109) | households: 262
+money: 524800 (created 524800, destroyed 0) | treasury 3461 | conserved: yes
+  Elmmarsh       pop  276 | grain price   20 | granary 258 days | land 1729
+  Portholm       pop  260 | grain price   20 | granary 258 days | land 1630
+  Westfield      pop  220 | grain price   20 | granary 258 days | land 1416
+  Dunmarsh       pop   75 | grain price   20 | granary 257 days | land 1141
+  Coldton        pop  172 | grain price   20 | granary 258 days | land 1088
+minds: 1003 | decisions 3172715 | max candidates 10 | mood 118/255 | working 50.3%
+social: 148832 gifts (11815652 coins), 34501 friendships, 204 rivalries, 74875 refused
+choices: rest 31%, spend 21%, socialize 16%, thrift 15%, help 5%, pray 5%, work 4%, study 2%, loaf 2%, quarrel 0%
+map:
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ t t t t t t ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ t t t t t t t t ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ t t t t t t t t t ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ t t t t t t t t t t t t t t t t t t t ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ t t t t t t t t t t t t s s s s s d d s ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ . t t t t t t t t s s s s s s s s s s s s s ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ . . t t t . . s s s s s s d s s s s s s s s ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ . . . . . . . . . . . s s d s s s s s s s s ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ f . . . . . . . . . . . s s s s s s s s s s s ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ ~ ~ ~ ~ ~ ~ ~ ~ ~ f f f f f f f . . . . . . s s s s s s s s s s s ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ ~ ~ ~ f f f f f f f f f . . . . ~ s s s s s s s s s s s ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ ~ ~ ~ ~ ~ ~ ~ ~ f f f f f f f f f . . . 2 ~ ~ s s s s s s s s s s ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ ~ ~ ~ f f f f ~ ~ f f f f . . . ~ . s s s s s s s s s s s ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ ~ ~ ~ ~ ~ ~ ~ ~ f f f f ~ ~ f . f f f . . . . s s s s s s s s s s s ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ ~ ~ f f f f f f f f . f f f . . . . . s s s s s s s s s s ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ ~ ~ ~ ~ ~ ~ f f f f f f f f f f f f f f . . . . . . s s s s s s s s ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ J f f f f f f f f f f f f f f f f . . . . . . s s s s s . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ ~ ~ ~ ~ f f f f f f f f f f f f f f f f f f f f . . . . . 3 s . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ f f f . . . f f f f f J J J J f f f f f f f f . . . . . . . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ J J f . . . . . . f f f f J J J J J f f f f f f f f . . . . . . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+J f f f . . . . . f f f f J J J J J J J J J J J J f f . . . f f . . . ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ f f f f f . . . f f f J J J J J J J J J J J J J J f f f f f f f f f f ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+f f f f f f 4 f f f J J J J J J J J J J J J J J J J f f f f f f f J J f ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ f f f f f f f f f J J J J J J J J J J J J J J J J f f f f f f f J J J J ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+J J f f f f f f f f f f f J J J J J f f f f f f f f f f f f f f J J J J J ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ J J f f f f f f f f f f f f f f f f f f f f f f f f f f f f f J J J J J J J ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+J J f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f J J J J ~ ~ ~ ~ ~ ~ ~ ~ ~
+ f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f J J J ~ ~ ~ ~ ~ ~ ~ ~ ~
+f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f m m ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f f ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+f f . . f f f f f f f f f f . . f f f f f f f f . . . . . . f f f f f f ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ f f . . . f f f f . . . . 5 . . . . . . . . . . . . . . . . f f f f f f ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+f . . . . f f f . . . . . . . . . . . . . . 1 . . . . . . . f f f f f ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ ~ ~ ~ . . . . . . . . . . . s s s . . . . . . . . . . . . . f f f f f ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ . s s s s . . s s . . . . t t t . f f f f f ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ s s s ~ ~ . . . . . . t t t t t f f f f f ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ s s s ~ ~ ~ . . . . . t t t t t t . f f f ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ s s s ~ ~ ~ . . t t t t t t t t t t t t f ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ s s ~ ~ ~ t t t t t t t t t t t t t t ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ s ~ ~ ~ t t t t t t t t t t t t t t ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ t t t t t t ~ ~ ~ t t t ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ t t t t G G G ~ ~ ~ G G t ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ t t t t G G G G ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ G ~ ~ ~ G G G G ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+towns: 1=Elmmarsh  2=Portholm  3=Westfield  4=Dunmarsh  5=Coldton
+chronicle:
+Year 1
+  Harvests: Elmmarsh 84%, Portholm 101%, Westfield 86%, Dunmarsh 86%, Coldton 90%
+  ! a new 6-year rain cycle begins
+  ! social life: 2491 neighbourly gifts, 312 friendships formed
+Year 2
+  Harvests: Elmmarsh 102%, Portholm 88%, Westfield 100%, Dunmarsh 57% (late frost), Coldton 96%
+  ! social life: 2562 neighbourly gifts, 440 friendships formed, 8 rivalries began
+Year 3
+  Harvests: Elmmarsh 105%, Portholm 99%, Westfield 125%, Dunmarsh 107%, Coldton 92%
+  ! Dunmarsh: grain price climbs to 42 (at least 2x the cost floor)
+  ! Dunmarsh: grain price climbs to 84 (at least 4x the cost floor)
+  ! Dunmarsh: grain price climbs to 162 (at least 8x the cost floor)
+  ! 1 person starved
+  ! social life: 2437 neighbourly gifts, 453 friendships formed
+Year 4
+  Harvests: Elmmarsh 105%, Portholm 94%, Westfield 117%, Dunmarsh 121%, Coldton 97%
+  ! Dunmarsh: grain price eases back to 37
+  ! social life: 2520 neighbourly gifts, 494 friendships formed, 2 rivalries began
+Year 5
+  Harvests: Elmmarsh 88%, Portholm 118%, Westfield 119%, Dunmarsh 106%, Coldton 108%
+  ! social life: 2550 neighbourly gifts, 581 friendships formed
+Year 6
+  Harvests: Elmmarsh 111%, Portholm 92%, Westfield 91%, Dunmarsh 95%, Coldton 109%
+  ! a new 7-year rain cycle begins
+  ! social life: 2481 neighbourly gifts, 628 friendships formed
+Year 7
+  Harvests: Elmmarsh 100%, Portholm 85%, Westfield 87%, Dunmarsh 98%, Coldton 107%
+  ! social life: 2523 neighbourly gifts, 555 friendships formed, 6 rivalries began
+Year 8
+  Harvests: Elmmarsh 97%, Portholm 99%, Westfield 103%, Dunmarsh 113%, Coldton 97%
+  ! social life: 2485 neighbourly gifts, 592 friendships formed, 4 rivalries began
+Year 9
+  Harvests: Elmmarsh 97%, Portholm 111%, Westfield 97%, Dunmarsh 109%, Coldton 103%
+  ! social life: 2515 neighbourly gifts, 539 friendships formed, 2 rivalries began
+Year 10
+  Harvests: Elmmarsh 71% (late frost), Portholm 98%, Westfield 129%, Dunmarsh 96%, Coldton 123%
+  ! social life: 2534 neighbourly gifts, 543 friendships formed, 6 rivalries began
+Year 11
+  Harvests: Elmmarsh 110%, Portholm 92%, Westfield 107%, Dunmarsh 115%, Coldton 106%
+  ! social life: 2537 neighbourly gifts, 578 friendships formed, 2 rivalries began
+Year 12
+  Harvests: Elmmarsh 101%, Portholm 90%, Westfield 104%, Dunmarsh 88%, Coldton 113%
+  ! social life: 2532 neighbourly gifts, 632 friendships formed, 8 rivalries began
+Year 13
+  Harvests: Elmmarsh 80%, Portholm 96%, Westfield 91%, Dunmarsh 87%, Coldton 93%
+  ! a new 6-year rain cycle begins
+  ! social life: 2524 neighbourly gifts, 653 friendships formed, 2 rivalries began
+Year 14
+  Harvests: Elmmarsh 93%, Portholm 102%, Westfield 99%, Dunmarsh 99%, Coldton 91%
+  ! social life: 2475 neighbourly gifts, 611 friendships formed, 6 rivalries began
+Year 15
+  Harvests: Elmmarsh 93%, Portholm 103%, Westfield 100%, Dunmarsh 90%, Coldton 87%
+  ! social life: 2492 neighbourly gifts, 517 friendships formed, 2 rivalries began
+Year 16
+  Harvests: Elmmarsh 118%, Portholm 102%, Westfield 100%, Dunmarsh 115%, Coldton 101%
+  ! social life: 2531 neighbourly gifts, 577 friendships formed, 2 rivalries began
+Year 17
+  Harvests: Elmmarsh 98%, Portholm 117%, Westfield 117%, Dunmarsh 123%, Coldton 88%
+  ! social life: 2562 neighbourly gifts, 523 friendships formed
+Year 18
+  Harvests: Elmmarsh 97%, Portholm 110%, Westfield 95%, Dunmarsh 105%, Coldton 103%
+  ! social life: 2553 neighbourly gifts, 534 friendships formed, 2 rivalries began
+Year 19
+  Harvests: Elmmarsh 107%, Portholm 111%, Westfield 96%, Dunmarsh 84%, Coldton 88%
+  ! a new 6-year rain cycle begins
+  ! social life: 2508 neighbourly gifts, 578 friendships formed, 6 rivalries began
+Year 20
+  Harvests: Elmmarsh 94%, Portholm 99%, Westfield 87%, Dunmarsh 92%, Coldton 92%
+  ! social life: 2480 neighbourly gifts, 549 friendships formed, 2 rivalries began
+Year 21
+  Harvests: Elmmarsh 107%, Portholm 89%, Westfield 105%, Dunmarsh 101%, Coldton 109%
+  ! social life: 2465 neighbourly gifts, 658 friendships formed
+Year 22
+  Harvests: Elmmarsh 52% (late frost), Portholm 107%, Westfield 102%, Dunmarsh 92%, Coldton 102%
+  ! social life: 2480 neighbourly gifts, 581 friendships formed, 2 rivalries began
+Year 23
+  Harvests: Elmmarsh 110%, Portholm 60% (late frost), Westfield 131%, Dunmarsh 115%, Coldton 123%
+  ! Elmmarsh: grain price climbs to 42 (at least 2x the cost floor)
+  ! Elmmarsh: grain price climbs to 84 (at least 4x the cost floor)
+  ! Elmmarsh: grain price climbs to 162 (at least 8x the cost floor)
+  ! social life: 2324 neighbourly gifts, 496 friendships formed, 2 rivalries began
+Year 24
+  Harvests: Elmmarsh 115%, Portholm 118%, Westfield 109%, Dunmarsh 91%, Coldton 107%
+  ! Elmmarsh: grain price eases back to 37
+  ! Portholm: grain price climbs to 42 (at least 2x the cost floor)
+  ! Portholm: grain price climbs to 84 (at least 4x the cost floor)
+  ! Portholm: grain price climbs to 162 (at least 8x the cost floor)
+  ! Portholm: grain price eases back to 37
+  ! social life: 2344 neighbourly gifts, 582 friendships formed, 2 rivalries began
+Year 25
+  Harvests: Elmmarsh 90%, Portholm 102%, Westfield 101%, Dunmarsh 109%, Coldton 88%
+  ! a new 3-year rain cycle begins
+  ! social life: 2534 neighbourly gifts, 580 friendships formed
+Year 26
+  Harvests: Elmmarsh 80%, Portholm 85%, Westfield 85%, Dunmarsh 89%, Coldton 83%
+  ! social life: 2503 neighbourly gifts, 603 friendships formed
+Year 27
+  Harvests: Elmmarsh 93%, Portholm 111%, Westfield 109%, Dunmarsh 101%, Coldton 121%
+  ! social life: 2524 neighbourly gifts, 625 friendships formed
+Year 28
+  Harvests: Elmmarsh 96%, Portholm 105%, Westfield 96%, Dunmarsh 114%, Coldton 100%
+  ! a new 4-year rain cycle begins
+  ! social life: 2581 neighbourly gifts, 564 friendships formed, 10 rivalries began
+Year 29
+  Harvests: Elmmarsh 77%, Portholm 79%, Westfield 84%, Dunmarsh 84%, Coldton 94%
+  ! social life: 2535 neighbourly gifts, 690 friendships formed, 6 rivalries began
+Year 30
+  Harvests: Elmmarsh 117%, Portholm 100%, Westfield 95%, Dunmarsh 94%, Coldton 115%
+  ! social life: 2554 neighbourly gifts, 676 friendships formed, 6 rivalries began
+Year 31
+  Harvests: Elmmarsh 118%, Portholm 117%, Westfield 97%, Dunmarsh 99%, Coldton 119%
+  ! social life: 2499 neighbourly gifts, 554 friendships formed
+Year 32
+  Harvests: Elmmarsh 97%, Portholm 109%, Westfield 89%, Dunmarsh 97%, Coldton 59% (late frost)
+  ! a new 7-year rain cycle begins
+  ! social life: 2505 neighbourly gifts, 516 friendships formed, 10 rivalries began
+Year 33
+  Harvests: Elmmarsh 84%, Portholm 110%, Westfield 91%, Dunmarsh 79%, Coldton 98%
+  ! Coldton: grain price climbs to 42 (at least 2x the cost floor)
+  ! Coldton: grain price climbs to 84 (at least 4x the cost floor)
+  ! Coldton: grain price climbs to 162 (at least 8x the cost floor)
+  ! social life: 2403 neighbourly gifts, 594 friendships formed, 6 rivalries began
+Year 34
+  Harvests: Elmmarsh 102%, Portholm 93%, Westfield 87%, Dunmarsh 103%, Coldton 96%
+  ! Coldton: grain price eases back to 37
+  ! social life: 2415 neighbourly gifts, 589 friendships formed, 8 rivalries began
+Year 35
+  Harvests: Elmmarsh 103%, Portholm 125%, Westfield 101%, Dunmarsh 101%, Coldton 112%
+  ! social life: 2558 neighbourly gifts, 586 friendships formed, 6 rivalries began
+Year 36
+  Harvests: Elmmarsh 100%, Portholm 71% (late frost), Westfield 95%, Dunmarsh 97%, Coldton 105%
+  ! social life: 2567 neighbourly gifts, 553 friendships formed
+Year 37
+  Harvests: Elmmarsh 96%, Portholm 105%, Westfield 104%, Dunmarsh 102%, Coldton 98%
+  ! social life: 2542 neighbourly gifts, 690 friendships formed, 2 rivalries began
+Year 38
+  Harvests: Elmmarsh 112%, Portholm 96%, Westfield 105%, Dunmarsh 98%, Coldton 92%
+  ! social life: 2545 neighbourly gifts, 652 friendships formed, 6 rivalries began
+Year 39
+  Harvests: Elmmarsh 96%, Portholm 87%, Westfield 92%, Dunmarsh 104%, Coldton 97%
+  ! a new 4-year rain cycle begins
+  ! social life: 2565 neighbourly gifts, 547 friendships formed, 2 rivalries began
+Year 40
+  Harvests: Elmmarsh 93%, Portholm 76%, Westfield 105%, Dunmarsh 93%, Coldton 84%
+  ! social life: 2475 neighbourly gifts, 542 friendships formed, 8 rivalries began
+Year 41
+  Harvests: Elmmarsh 91%, Portholm 111%, Westfield 105%, Dunmarsh 93%, Coldton 91%
+  ! social life: 2530 neighbourly gifts, 645 friendships formed, 4 rivalries began
+Year 42
+  Harvests: Elmmarsh 99%, Portholm 113%, Westfield 64% (late frost), Dunmarsh 108%, Coldton 108%
+  ! social life: 2534 neighbourly gifts, 581 friendships formed, 4 rivalries began
+Year 43
+  Harvests: Elmmarsh 94%, Portholm 101%, Westfield 93%, Dunmarsh 117%, Coldton 108%
+  ! Westfield: grain price climbs to 42 (at least 2x the cost floor)
+  ! Westfield: grain price climbs to 84 (at least 4x the cost floor)
+  ! Westfield: grain price climbs to 162 (at least 8x the cost floor)
+  ! a new 6-year rain cycle begins
+  ! social life: 2307 neighbourly gifts, 535 friendships formed, 12 rivalries began
+Year 44
+  Harvests: Elmmarsh 76%, Portholm 106%, Westfield 87%, Dunmarsh 90%, Coldton 100%
+  ! Westfield: grain price eases back to 37
+  ! social life: 2539 neighbourly gifts, 533 friendships formed, 4 rivalries began
+Year 45
+  Harvests: Elmmarsh 92%, Portholm 97%, Westfield 51% (late frost), Dunmarsh 97%, Coldton 93%
+  ! social life: 2503 neighbourly gifts, 562 friendships formed, 4 rivalries began
+Year 46
+  Harvests: Elmmarsh 101%, Portholm 115%, Westfield 90%, Dunmarsh 98%, Coldton 104%
+  ! Westfield: grain price climbs to 42 (at least 2x the cost floor)
+  ! Westfield: grain price climbs to 84 (at least 4x the cost floor)
+  ! Westfield: grain price climbs to 162 (at least 8x the cost floor)
+  ! 4 people starved
+  ! social life: 2344 neighbourly gifts, 625 friendships formed
+Year 47
+  Harvests: Elmmarsh 115%, Portholm 125%, Westfield 97%, Dunmarsh 129%, Coldton 94%
+  ! Westfield: grain price eases back to 37
+  ! social life: 2360 neighbourly gifts, 617 friendships formed, 8 rivalries began
+Year 48
+  Harvests: Elmmarsh 90%, Portholm 94%, Westfield 110%, Dunmarsh 93%, Coldton 110%
+  ! social life: 2566 neighbourly gifts, 667 friendships formed, 2 rivalries began
+Year 49
+  Harvests: Elmmarsh 107%, Portholm 96%, Westfield 106%, Dunmarsh 96%, Coldton 105%
+  ! a new 6-year rain cycle begins
+  ! social life: 2568 neighbourly gifts, 692 friendships formed
+Year 50
+  Harvests: Elmmarsh 102%, Portholm 81%, Westfield 89%, Dunmarsh 87%, Coldton 88%
+  ! social life: 2529 neighbourly gifts, 641 friendships formed, 4 rivalries began
+Year 51
+  Harvests: Elmmarsh 94%, Portholm 87%, Westfield 99%, Dunmarsh 110%, Coldton 87%
+  ! social life: 2531 neighbourly gifts, 642 friendships formed, 6 rivalries began
+Year 52
+  Harvests: Elmmarsh 104%, Portholm 115%, Westfield 103%, Dunmarsh 105%, Coldton 98%
+  ! social life: 2548 neighbourly gifts, 618 friendships formed, 4 rivalries began
+Year 53
+  Harvests: Elmmarsh 111%, Portholm 99%, Westfield 112%, Dunmarsh 120%, Coldton 65% (late frost)
+  ! social life: 2537 neighbourly gifts, 632 friendships formed
+Year 54
+  Harvests: Elmmarsh 118%, Portholm 95%, Westfield 106%, Dunmarsh 56% (late frost), Coldton 105%
+  ! Coldton: grain price climbs to 42 (at least 2x the cost floor)
+  ! Coldton: grain price climbs to 84 (at least 4x the cost floor)
+  ! Coldton: grain price climbs to 162 (at least 8x the cost floor)
+  ! social life: 2394 neighbourly gifts, 610 friendships formed, 4 rivalries began
+Year 55
+  Harvests: Elmmarsh 96%, Portholm 83%, Westfield 89%, Dunmarsh 58% (late frost), Coldton 94%
+  ! Coldton: grain price eases back to 37
+  ! Dunmarsh: grain price climbs to 42 (at least 2x the cost floor)
+  ! Dunmarsh: grain price climbs to 84 (at least 4x the cost floor)
+  ! Dunmarsh: grain price climbs to 162 (at least 8x the cost floor)
+  ! Dunmarsh: grain price climbs to 167 (at least 8x the cost floor)
+  ! a new 5-year rain cycle begins
+  ! social life: 2398 neighbourly gifts, 430 friendships formed, 4 rivalries began
+Year 56
+  Harvests: Elmmarsh 92%, Portholm 100%, Westfield 100%, Dunmarsh 92%, Coldton 79%
+  ! Dunmarsh: grain price climbs to 328 (at least 16x the cost floor)
+  ! Dunmarsh: grain price eases back to 39
+  ! 104 people starved
+  ! social life: 2309 neighbourly gifts, 527 friendships formed
+Year 57
+  Harvests: Elmmarsh 114%, Portholm 93%, Westfield 113%, Dunmarsh 90%, Coldton 118%
+  ! social life: 2330 neighbourly gifts, 516 friendships formed, 4 rivalries began
+Year 58
+  Harvests: Elmmarsh 107%, Portholm 121%, Westfield 103%, Dunmarsh 90%, Coldton 110%
+  ! social life: 2252 neighbourly gifts, 553 friendships formed, 2 rivalries began
+Year 59
+  Harvests: Elmmarsh 114%, Portholm 108%, Westfield 103%, Dunmarsh 96%, Coldton 105%
+  ! social life: 2221 neighbourly gifts, 534 friendships formed, 2 rivalries began
+Year 60
+  Harvests: Elmmarsh 92%, Portholm 88%, Westfield 105%, Dunmarsh 95%, Coldton 96%
+  ! a new 5-year rain cycle begins
+  ! social life: 2322 neighbourly gifts, 574 friendships formed
+hash: b3826118d6d07494
