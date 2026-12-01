@@ -180,6 +180,55 @@ describe('inheritGenes', () => {
   });
 });
 
+describe('multi-generation random mating (shipped data)', () => {
+  const sdOf = (xs: readonly number[]): number => {
+    const m = mean(xs);
+    return Math.sqrt(mean(xs.map((x) => (x - m) * (x - m))));
+  };
+  // 2000 people x 8 generations x 7 genes is ~0.1 s. Random mating, fixed seed and stream.
+  const run = (id: 'intelligence' | 'athleticism') => {
+    const rng = stream(77, 't.gene.pop');
+    let pop: GeneRow[] = [];
+    for (let i = 0; i < 2000; i++) pop.push(drawFounderGenes(rng, P));
+    const founderSd = sdOf(pop.map((g) => g[id]));
+    const mids: number[] = [];
+    const kids: number[] = [];
+    for (let gen = 0; gen < 8; gen++) {
+      const next: GeneRow[] = [];
+      for (let i = 0; i < pop.length; i++) {
+        const a = pop[rng.nextInt(pop.length)] as GeneRow;
+        const b = pop[rng.nextInt(pop.length)] as GeneRow;
+        const c = inheritGenes(rng, a, b, P);
+        mids.push((a[id] + b[id]) / 2);
+        kids.push(c[id]);
+        next.push(c);
+      }
+      pop = next;
+    }
+    const mm = mean(mids);
+    const mk = mean(kids);
+    let cov = 0;
+    let vr = 0;
+    for (let i = 0; i < mids.length; i++) {
+      cov += ((mids[i] ?? 0) - mm) * ((kids[i] ?? 0) - mk);
+      vr += ((mids[i] ?? 0) - mm) ** 2;
+    }
+    return { slope: cov / vr, founderSd, finalSd: sdOf(pop.map((g) => g[id])) };
+  };
+
+  for (const id of ['intelligence', 'athleticism'] as const) {
+    it(`${id}: realistic heritability and no variance collapse or blow-up`, () => {
+      const r = run(id);
+      // Realism directive: parent-offspring slope on mid-parent 0.4-0.6 (sampling se ~0.01 at n=16000).
+      expect(r.slope).toBeGreaterThanOrEqual(0.4);
+      expect(r.slope).toBeLessThanOrEqual(0.6);
+      // After 8 generations the spread stays within 60%..130% of the founder spread.
+      expect(r.finalSd).toBeGreaterThanOrEqual(r.founderSd * 0.6);
+      expect(r.finalSd).toBeLessThanOrEqual(r.founderSd * 1.3);
+    });
+  }
+});
+
 describe('expressed', () => {
   it('never exceeds the stored gene and never goes below 0', () => {
     fc.assert(

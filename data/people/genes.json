@@ -2,8 +2,8 @@
   "ids": ["intelligence", "athleticism", "constitution", "build", "complexion", "hair", "eyes"],
   "founder": { "mean": 128, "spread": 30 },
   "heredity": {
-    "segregation": 20,
-    "regressionPermille": 200,
+    "segregation": 120,
+    "regressionPermille": 500,
     "mutationPermille": 5,
     "mutationStep": 25
   },
