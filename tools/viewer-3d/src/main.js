@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as SH from './shaders.js';
-import { Atlas, TILE, buildTerrain, buildBuildings, buildLanterns, buildBillboards, solidMaterial, cellHeight } from './world.js';
+import { Atlas, TILE, buildTerrain, buildBuildings, buildLanterns, solidMaterial, cellHeight } from './world.js';
+import { SpriteLayer, Life, terrainAnimation } from './anim.js';
 
 THREE.ColorManagement.enabled = false;               // art is authored in sRGB hex; keep every colour raw end-to-end
 
@@ -36,7 +37,7 @@ function timeParams(t) {
 }
 
 // ---------------------------------------------------------------- boot
-const state = { t: 0.333, palette: true, outline: true, cel: true, res: [640, 360], zoomIdx: 1, spin: false };
+const state = { t: 0.333, palette: true, outline: true, cel: true, res: [640, 360], zoomIdx: 1, spin: false, animate: true, follow: -1 };
 const ZOOMS = [0.5, 1, 2];                           // texel-density lock: 12 / 24 / 48 px per tile (never fractional)
 let renderer, scene, camera, controls, targets, quad, fsScene, fsCam, mats, world, W, H, lut;
 
@@ -82,23 +83,28 @@ async function boot() {
 
   // ---- scene
   scene = new THREE.Scene();
-  const terrain = buildTerrain(layout, atlas);
-  const solid = solidMaterial(atlasTex, light, glow);
+  const tiles = terrainAnimation(manifest, atlas, layout.tiles, SH.NANIM);    // water / river / lava frame flips
+  const terrain = buildTerrain(layout, atlas, tiles.groups);
+  const solid = solidMaterial(atlasTex, light, glow, { ...tiles.uniform, uLavaHot: { value: hexVec(pc.lava_hot) } });
   const tMesh = new THREE.Mesh(terrain.geometry, solid); tMesh.frustumCulled = false;
-  const bMesh = new THREE.Mesh(buildBuildings(layout, atlas), solid); bMesh.frustumCulled = false;
+  const blds = buildBuildings(layout, atlas);
+  const bMesh = new THREE.Mesh(blds.geometry, solid); bMesh.frustumCulled = false;
   scene.add(tMesh, bMesh);
   const lanternPos = buildLanterns(layout, scene, lampColor);
   lanternPos.forEach((p, i) => torchPos[i].copy(p));
-  const billboards = buildBillboards(layout, atlas, atlasTex, normalTex, light);
-  scene.add(billboards);
-  world = { layout, light, glow, lampColor, billboards, palette: pc, lighting: palette.lighting, counts: {
-    buildings: layout.buildings.length, billboards: billboards.children.length, terrainTris: terrain.geometry.attributes.position.count / 3 } };
+  const layer = new SpriteLayer(atlas, atlasTex, normalTex, light);          // every billboard, one instanced draw
+  scene.add(layer.mesh);
+  const life = new Life({ layout, manifest, layer, emitters: blds.emitters });
+  world = { layout, light, glow, lampColor, layer, life, tiles, palette: pc, lighting: palette.lighting, counts: {
+    buildings: layout.buildings.length, billboards: layout.villagers.length + layout.professions.length,
+    animatedTiles: tiles.count, ...life.counts, terrainTris: terrain.geometry.attributes.position.count / 3 } };
 
   // ---- camera: orthographic, orbit locked to a pleasant elevation band
   camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 300);
   controls = new OrbitControls(camera, canvas);
   Object.assign(controls, { enableZoom: false, enableDamping: false, screenSpacePanning: false, rotateSpeed: 0.7, panSpeed: 0.8,
     minPolarAngle: THREE.MathUtils.degToRad(28), maxPolarAngle: THREE.MathUtils.degToRad(62) });
+  canvas.addEventListener('pointerdown', (e) => { if (e.button === 2 && state.follow >= 0) setFollow(-1); });
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); setZoom(state.zoomIdx + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
   placeCamera(20, 1.8, 21.5, 52, 0);
 
@@ -174,6 +180,7 @@ function applyTime() {
   const p = timeParams(state.t), L = world.light;
   L.uSunDir.value.copy(p.dir);
   L.uSunColor.value.set(...p.sun); L.uAmbient.value.set(...p.amb); L.uTorch.value = p.torch; L.uCel.value = state.cel ? 1 : 0;
+  state.torch = p.torch;
   world.glow.uGlow.value = p.glow;
   // lantern lamps: dim brass by day, warm PALE GOLD when lit
   const dim = hexVec(world.palette.thatch_dark), hot = hexVec(world.palette.pale_gold);
@@ -192,22 +199,72 @@ function applyTime() {
 // ---------------------------------------------------------------- frame
 let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 0;
 function loop(now) {
-  const dt = (now - last) / 1000; last = now;
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;     // clamp: a background tab never teleports walkers
   fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; refreshHud(); }
   if (state.spin) rotateBy(dt * 12);
+  step(state.animate ? dt : 0);
+  followCamera(dt);
   controls.update();
   const t = controls.target; t.x = Math.min(Math.max(t.x, 2), W - 2); t.z = Math.min(Math.max(t.z, 2), H - 2);
   render();
   requestAnimationFrame(loop);
 }
+
+// ---------------------------------------------------------------- animation
+const camRight = new THREE.Vector3(), camUp = new THREE.Vector3();
+function step(dt) {
+  camRight.set(1, 0, 0).applyQuaternion(camera.quaternion); camRight.y = 0; camRight.normalize();
+  world.life.update(dt, camRight);
+  world.tiles.apply(world.life.clock);
+  // lanterns flicker in stepped beats (never a smooth fade: the cel bands read it as torch-light, not a dimmer)
+  const k = Math.floor(world.life.clock * 7), n = Math.sin(k * 12.9898) * 43758.5453;
+  world.light.uTorch.value = (state.torch ?? 0) * (0.84 + 0.16 * (n - Math.floor(n)));
+}
+/** Follow cam: the target chases the walker with a critically-damped spring (SmoothDamp): no overshoot, no jerk
+ *  when the walker starts, stops or turns. The camera keeps its orbit offset; render() then pixel-locks it. */
+const camVel = new THREE.Vector3();
+const FOLLOW_SMOOTH = 0.28;                 // seconds to (mostly) catch up
+function followCamera(dt) {
+  const w = world.life.walkers[state.follow];
+  if (!w || dt <= 0) return;
+  const tgt = controls.target, goal = new THREE.Vector3(w.x, w.h + 0.5, w.z);
+  const omega = 2 / FOLLOW_SMOOTH, x = omega * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = tgt.clone().sub(goal);
+  const temp = camVel.clone().addScaledVector(change, omega).multiplyScalar(dt);
+  camVel.addScaledVector(temp, -omega).multiplyScalar(e);
+  const next = goal.add(change.add(temp).multiplyScalar(e));
+  const d = next.sub(tgt);
+  tgt.add(d); camera.position.add(d);
+}
+function setFollow(i) {
+  const n = world.life.walkers.length;
+  state.follow = i >= n ? -1 : i;
+  camVel.set(0, 0, 0);
+  if (state.follow >= 0 && state.zoomIdx < 1) setZoom(1);
+  refreshHud();
+}
+
 function render() {
   // upright billboards keep 24 texels per unit horizontally and are stretched 1/cos(elevation) to undo foreshortening
-  const elev = Math.PI / 2 - controls.getPolarAngle(), az = controls.getAzimuthalAngle(), sy = 1 / Math.cos(elev);
-  for (const b of world.billboards.children) { b.rotation.y = az; b.scale.set(1, sy, 1); }
+  const elev = Math.PI / 2 - controls.getPolarAngle();
+  camera.updateMatrixWorld();
+  const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
+  const U = world.layer.uniforms;
+  camRight.set(1, 0, 0).applyQuaternion(camera.quaternion); camRight.y = 0; camRight.normalize();
+  U.uRight.value.copy(camRight); U.uFacing.value.set(-fwd.x, 0, -fwd.z).normalize();
+  U.uStretch.value = 1 / Math.cos(elev); U.uRes.value.set(...state.res);
+  // pixel-lock the CAMERA too: move it by whole render texels only, so the world never swims while it pans/follows
+  const tex = 1 / (TILE * ZOOMS[state.zoomIdx]);
+  camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  const r3 = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+  const saved = camera.position.clone(), a = saved.dot(r3), b = saved.dot(camUp);
+  camera.position.addScaledVector(r3, Math.round(a / tex) * tex - a).addScaledVector(camUp, Math.round(b / tex) * tex - b);
+  camera.updateMatrixWorld();
   const u = mats;
   renderer.setRenderTarget(targets.scene);
   renderer.setClearColor(clearColor, 1); renderer.clear();
   renderer.render(scene, camera);
+  camera.position.copy(saved); camera.updateMatrixWorld();
 
   quad.material = mats.outline;                                    // pass 2: depth ink outline
   u.outline.uniforms.tColor.value = targets.scene.texture; u.outline.uniforms.tDepth.value = targets.scene.depthTexture;
@@ -229,9 +286,12 @@ function refreshHud() {
   $('status').textContent = `${w}×${h} ×${state.scale ?? 1} · ${ZOOMS[state.zoomIdx]}× (${TILE * ZOOMS[state.zoomIdx]}px/tile)\n` +
     `${state.tod ?? ''} · ${fps.toFixed(0)} fps\n` +
     `palette ${state.palette ? 'LOCKED' : 'off'} · outline ${state.outline ? 'on' : 'off'} · cel ${state.cel ? 'on' : 'off'}\n` +
-    `${world?.counts.buildings ?? 0} buildings · ${world?.counts.billboards ?? 0} billboards`;
+    `${world?.counts.buildings ?? 0} buildings · ${world?.counts.sprites ?? 0} sprites · ${world?.counts.walkers ?? 0} walkers\n` +
+    `anim ${state.animate ? 'playing' : 'paused'}${state.follow >= 0 ? ` · following ${world.life.walkers[state.follow].id}` : ''}`;
   document.querySelectorAll('#tod button').forEach((b) => b.classList.toggle('on', Math.abs(parseFloat(b.dataset.t) - state.t) < 0.02));
   $('spin').classList.toggle('on', state.spin);
+  $('play').classList.toggle('on', state.animate); $('play').textContent = state.animate ? '❚❚ Pause' : '▶ Play';
+  $('follow').classList.toggle('on', state.follow >= 0);
 }
 function setTime(t) { state.t = Math.min(1, Math.max(0, t)); $('tslider').value = Math.round(state.t * 1000); applyTime(); }
 function bindHud() {
@@ -242,6 +302,8 @@ function bindHud() {
   $('viewVillage').onclick = () => { placeCamera(20, 1.8, 21.5, 52, 0); setZoom(1); };
   $('viewIsland').onclick = () => { placeCamera(20, 1.8, 15, 52, 0); setZoom(0); };
   $('spin').onclick = () => { state.spin = !state.spin; refreshHud(); };
+  $('play').onclick = () => { state.animate = !state.animate; refreshHud(); };
+  $('follow').onclick = () => setFollow(state.follow + 1);
   $('chkPalette').onchange = (e) => { state.palette = e.target.checked; refreshHud(); };
   $('chkOutline').onchange = (e) => { state.outline = e.target.checked; refreshHud(); };
   $('chkCel').onchange = (e) => { state.cel = e.target.checked; applyTime(); };
@@ -254,12 +316,14 @@ function onKey(e) {
   else if ('1234'.includes(k) && k) setTime(KEYS[+k - 1].t);
   else if (k === 'p') { state.palette = !state.palette; $('chkPalette').checked = state.palette; refreshHud(); }
   else if (k === 'o') { state.outline = !state.outline; $('chkOutline').checked = state.outline; refreshHud(); }
+  else if (k === ' ') { e.preventDefault(); state.animate = !state.animate; refreshHud(); }
+  else if (k === 'f') setFollow(state.follow + 1);
 }
 
 // test / debug hook
 function api() {
   return {
-    ready: true, state, THREE, renderer, camera, controls, setTime, setZoom, rotateBy, placeCamera, render,
+    ready: true, state, THREE, renderer, camera, controls, setTime, setZoom, rotateBy, placeCamera, render, step, setFollow, followCamera,
     set(opts) { Object.assign(state, opts); $('chkPalette').checked = state.palette; $('chkOutline').checked = state.outline; $('chkCel').checked = state.cel; applyTime(); },
     cellHeight: (x, y) => cellHeight(world.layout, x, y), world,
   };

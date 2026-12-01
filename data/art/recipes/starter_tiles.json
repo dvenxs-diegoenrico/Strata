@@ -269,5 +269,117 @@
    "id": "effect_volcanic_origins_fog-low_overlay",
    "kind": "fog"
   }
+ ],
+ "animated": [
+  {
+   "base": "water_coastal_origins_deep-a_base",
+   "kind": "deep",
+   "fps": 3
+  },
+  {
+   "base": "water_coastal_origins_shallow-a_base",
+   "kind": "shallow",
+   "fps": 3
+  },
+  {
+   "base": "water_riverine_origins_river-ns_base",
+   "kind": "river",
+   "params": {
+    "orient": "ns"
+   },
+   "fps": 6
+  },
+  {
+   "base": "water_riverine_origins_river-ew_base",
+   "kind": "river",
+   "params": {
+    "orient": "ew"
+   },
+   "fps": 6
+  },
+  {
+   "base": "water_riverine_origins_river-bend-ne_base",
+   "kind": "river",
+   "params": {
+    "orient": "bend"
+   },
+   "fps": 6
+  },
+  {
+   "base": "terrain_volcanic_origins_lava-a_base",
+   "kind": "lava",
+   "fps": 4
+  }
+ ],
+ "elements": [
+  {
+   "id": "vegetation_woodland_origins_tree-broadleaf_base",
+   "kind": "tree_broadleaf",
+   "role": "tree"
+  },
+  {
+   "id": "vegetation_highland_origins_tree-pine_base",
+   "kind": "tree_pine",
+   "role": "tree"
+  },
+  {
+   "id": "vegetation_coastal_origins_tree-palm_base",
+   "kind": "tree_palm",
+   "role": "tree"
+  },
+  {
+   "id": "vegetation_woodland_origins_bush-a_base",
+   "kind": "bush",
+   "role": "tree"
+  },
+  {
+   "id": "prop_coastal_village_boat-a_base",
+   "kind": "boat",
+   "role": "vehicle"
+  },
+  {
+   "id": "fauna_coastal_origins_gull-a_flap-a",
+   "kind": "gull_up",
+   "role": "fauna"
+  },
+  {
+   "id": "fauna_coastal_origins_gull-a_flap-b",
+   "kind": "gull_down",
+   "role": "fauna"
+  },
+  {
+   "id": "effect_volcanic_origins_smoke-a_puff-a",
+   "kind": "smoke_a",
+   "role": "particle"
+  },
+  {
+   "id": "effect_volcanic_origins_smoke-a_puff-b",
+   "kind": "smoke_b",
+   "role": "particle"
+  },
+  {
+   "id": "effect_volcanic_origins_smoke-a_puff-c",
+   "kind": "smoke_c",
+   "role": "particle"
+  }
+ ],
+ "element_animations": [
+  {
+   "sequence": [
+    "fauna_coastal_origins_gull-a_flap-a",
+    "fauna_coastal_origins_gull-a_flap-b"
+   ],
+   "fps": 6,
+   "mode": "loop"
+  },
+  {
+   "sequence": [
+    "effect_volcanic_origins_smoke-a_puff-a",
+    "effect_volcanic_origins_smoke-a_puff-b",
+    "effect_volcanic_origins_smoke-a_puff-c"
+   ],
+   "fps": 1,
+   "mode": "lifetime"
+  }
  ]
 }

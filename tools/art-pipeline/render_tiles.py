@@ -571,3 +571,173 @@ def render_effect(kind, rng):
     else:
         raise ValueError(kind)
     return c
+
+
+# ----------------------------------------------------------------- animated tile frames
+# Frame k of an animated tile is derived from the validated base tile, so frame 0 == the base art exactly and every
+# frame tiles seamlessly (rolls wrap around the 24px period). Waves sway back and forth; rivers flow one way; lava
+# churns and its hot crust pulses.
+SWAY = {1: (2, 0), 2: (4, 1), 3: (2, 1)}             # deep / shallow sea: (dx, dy) roll per frame (ping-pong-ish)
+FLOW = {"ns": (0, 1), "ew": (1, 0), "bend": (1, 1)}  # river flow direction (down-stream)
+
+
+def _roll(c, dx, dy, mask=None):
+    """Wrap-around roll. With `mask` only pixels inside the mask move, sampling from inside the mask."""
+    out = Canvas(c.w, c.h)
+    out.g = [row[:] for row in c.g]
+    for y in range(c.h):
+        for x in range(c.w):
+            if mask is not None and (x, y) not in mask:
+                continue
+            sx, sy = (x - dx) % c.w, (y - dy) % c.h
+            if mask is not None and (sx, sy) not in mask:
+                # walk upstream until we land back inside the band (keeps the band's own texture)
+                for k in range(1, c.w):
+                    sx, sy = (x - dx * (k + 1)) % c.w, (y - dy * (k + 1)) % c.h
+                    if (sx, sy) in mask:
+                        break
+            out.g[y][x] = c.g[sy][sx]
+    return out
+
+
+def _arc_flow(base, inner, k, pivot=(24.0, 0.0)):
+    """Rotate the channel texture along the quarter-circle bend: 4 frames x 22.5 deg = 90 deg, a seamless loop."""
+    import math
+    out = Canvas(base.w, base.h)
+    out.g = [row[:] for row in base.g]
+    quarter = math.pi / 2
+    for (x, y) in inner:
+        dx, dy = x + 0.5 - pivot[0], y + 0.5 - pivot[1]
+        r, th = math.hypot(dx, dy), math.atan2(dy, dx)          # th in (pi/2, pi) inside the tile
+        src = math.pi / 2 + ((th - math.pi / 2 - k * quarter / 4) % quarter)
+        sx, sy = int(pivot[0] + r * math.cos(src)), int(pivot[1] + r * math.sin(src))
+        if (sx, sy) in inner:
+            out.g[y][x] = base.g[sy][sx]
+    return out
+
+
+def animate_tile(kind, params, base, k, rng):
+    """Frame k (1..3) of an animated tile whose frame 0 is `base` (a Canvas)."""
+    if kind in ("deep", "shallow"):
+        dx, dy = SWAY[k]
+        return _roll(base, dx, dy)
+    if kind == "lava":
+        c = _roll(base, k, (k + 1) // 2)
+        if k == 2:                                   # crust pulse: hot and cooling crust trade places
+            swap = {"lava_hot": "terracotta", "terracotta": "lava_hot"}
+            c.g = [[swap.get(v, v) for v in row] for row in c.g]
+        return c
+    if kind == "river":
+        o = (params or {}).get("orient", "ns")
+        _, water = _band_tile(o, rng)                # same rng seed as the base -> identical band mask
+        inner = {(x, y) for (x, y) in water
+                 if all((x + dx, y + dy) in water or not base.inside(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+        if o == "bend":                              # flow follows the arc around the pivot (top-right corner)
+            return _arc_flow(base, inner, k)
+        fx, fy = FLOW[o]
+        step = 6 * k                                 # 4 frames x 6px = one 24px period: a seamless loop
+        return _roll(base, fx * step, fy * step, mask=inner)
+    raise ValueError(f"no animation for {kind}")
+
+
+# ----------------------------------------------------------------- new world elements (3D billboards / props)
+def _canopy(c, cx, cy, r, mid, light, dark):
+    c.disc(cx, cy, r, mid)
+    c.disc(cx - r * 0.33, cy - r * 0.33, r * 0.55, light)
+    for y in range(T):
+        for x in range(T):
+            if (x - cx) ** 2 + (y - cy) ** 2 <= r * r and (x - cx) + (y - cy) >= r * 0.95:
+                c.px(x, y, dark)
+
+
+def render_element(kind, rng):
+    """Free-standing 24x24 elements: trees, bushes, a fishing boat, gull flight frames, smoke puffs."""
+    c = Canvas(T, T)
+    if kind == "tree_broadleaf":
+        c.rect(11, 15, 12, 22, "wood_mid")
+        c.vline(12, 15, 22, "wood_dark")
+        c.hline(9, 10, 22, "wood_dark")                       # root flare
+        c.hline(13, 14, 22, "wood_dark")
+        _canopy(c, 8, 11, 5.0, "leaf_mid", "leaf_light", "leaf_dark")
+        _canopy(c, 15, 11, 5.0, "leaf_mid", "leaf_light", "leaf_dark")
+        _canopy(c, 12, 6, 5.6, "leaf_mid", "leaf_light", "leaf_dark")
+        c.outline_sel(dark_partner)
+    elif kind == "tree_pine":
+        c.rect(11, 19, 12, 22, "wood_dark")
+        for i, (top, half) in enumerate(((1, 3), (6, 5), (11, 7))):          # three stacked tiers
+            for r in range(7):
+                y = top + r
+                w = max(0, min(half, r + 1 + i))
+                c.hline(12 - w, 11 + w, y, "leaf_dark" if r >= 5 else "leaf_mid")
+                c.hline(12 - w, max(12 - w, 11 - w // 2), y, "leaf_light" if r < 5 else "leaf_mid")
+        c.outline_sel(dark_partner)
+    elif kind == "tree_palm":
+        trunk = [(13, 22), (13, 21), (13, 20), (12, 19), (12, 18), (12, 17), (12, 16), (11, 15), (11, 14), (11, 13),
+                 (11, 12), (11, 11), (11, 10)]
+        for i, (x, y) in enumerate(trunk):
+            c.hline(x - 1, x, y, "wood_light" if i % 3 else "wood_mid")
+            c.px(x, y, "wood_mid")
+        for side in (-1, 1):                                  # a long drooping frond + a short upright frond per side
+            for k in range(1, 10):
+                x = 11 + side * k + (1 if side > 0 else 0)
+                y = 7 + (k * k) // 8 - (2 if k <= 2 else 0)
+                c.vline(x, y, y + 1, "leaf_mid" if k <= 6 else "leaf_dark")   # tips fall into shade
+            for k in range(1, 6):
+                x = 11 + side * k + (1 if side > 0 else 0)
+                y = 6 - k + (k * k) // 4
+                c.vline(x, y, y + 1, "leaf_light")
+        c.rect(10, 7, 13, 9, "leaf_mid")
+        c.hline(10, 12, 7, "leaf_light")
+        c.rect(10, 9, 11, 10, "wood_dark")                     # coconut cluster
+        c.rect(12, 9, 13, 10, "wood_mid")
+        c.outline_sel(dark_partner)
+    elif kind == "bush":
+        _canopy(c, 8, 17, 4.2, "leaf_mid", "leaf_light", "leaf_dark")
+        _canopy(c, 15, 17, 4.2, "leaf_mid", "leaf_light", "leaf_dark")
+        _canopy(c, 11, 14, 4.4, "grass_mid", "grass_light", "leaf_mid")
+        c.rect(10, 13, 11, 14, "berry")
+        c.rect(16, 16, 17, 17, "berry")
+        c.outline_sel(dark_partner)
+    elif kind == "boat":                                      # side view: hull, mast, furled-edge sail
+        for y, (x0, x1) in zip(range(16, 21), ((2, 21), (3, 20), (4, 19), (5, 18), (7, 16))):
+            c.hline(x0, x1, y, "wood_mid")
+        c.hline(2, 21, 16, "wood_light")
+        c.hline(4, 19, 18, "terracotta")                     # painted strake
+        c.hline(7, 16, 20, "wood_dark")
+        c.vline(11, 3, 15, "wood_dark")
+        for y in range(4, 15):                                # triangular sail, lit on the left
+            w = (y - 3) * 7 // 11
+            c.hline(12, 12 + w, y, "cloth_undyed")
+            if w >= 2:
+                c.px(12 + w, y, "cloth_undyed_dark")
+        c.hline(5, 10, 15, "cloth_undyed_dark")              # stowed net
+        c.rect(6, 13, 7, 15, "wood_dark")
+        c.outline_sel(dark_partner)
+    elif kind in ("gull_up", "gull_down"):                    # wings up / wings down; body stays put
+        c.rect(10, 11, 13, 12, "bone")
+        c.hline(10, 13, 13, "dust")
+        c.hline(14, 15, 11, "brass")                         # beak
+        if kind == "gull_up":
+            wing = [(9, 10), (8, 9), (7, 8), (6, 7), (14, 10), (15, 9), (16, 8), (17, 7)]
+        else:
+            wing = [(9, 12), (8, 13), (7, 13), (6, 14), (14, 12), (15, 13), (16, 13), (17, 14)]
+        for (x, y) in wing:
+            c.hline(x, x, y, "bone")
+            c.px(x, y + 1 if kind == "gull_up" else y - 1, "dust")
+        c.hline(6, 7, wing[3][1], "warm_charcoal")           # dark wing tips
+        c.hline(16, 17, wing[7][1], "warm_charcoal")
+        c.outline_sel(dark_partner)
+    elif kind.startswith("smoke_"):                           # three puff stages: young, drifting, thinning
+        r = {"smoke_a": 3.4, "smoke_b": 4.6, "smoke_c": 6.3}[kind]
+        body, lit, shade = (("plaster_shadow", "aged_paper", "dust") if kind != "smoke_c"
+                            else ("dust", "plaster_shadow", "rock_light"))
+        cy = 16 - int(r)
+        c.disc(12, cy, r, shade)                              # soft cool underside, no ink rim
+        c.disc(11.4, cy - 0.6, r - 0.8, body)
+        c.disc(12 - r * 0.35, cy - r * 0.35, r * 0.5, lit)
+        if kind == "smoke_c":                                 # breaking up: two bites of transparency
+            c.disc(12 + r * 0.7, cy + r * 0.7, r * 0.55, None)
+            c.disc(12 - r * 0.8, cy + r * 0.8, r * 0.45, None)
+    else:
+        raise ValueError(f"unknown element {kind}")
+    return c

@@ -1,9 +1,7 @@
 // Builds the 3D volcanic-island diorama from the 2D pipeline's own data (island_layout.json + sprites.png atlas).
 // World units: 1 unit = 1 tile = 24 texels. +x east, +z south, +y up. 2D map up (north) = -z.
 import * as THREE from 'three';
-import {
-  solidVert, solidFrag, billboardVert, billboardFrag, emissiveVert, emissiveFrag,
-} from './shaders.js';
+import { solidVert, solidFrag, emissiveVert, emissiveFrag } from './shaders.js';
 
 export const TILE = 24;
 const CORNERS = [[0, 0], [1, 0], [1, 1], [0, 1]];           // source-tile corners TL, TR, BR, BL (u right, v down)
@@ -26,12 +24,12 @@ export class Atlas {
 
 // ---------------------------------------------------------------- mesh accumulator
 class Mesher {
-  constructor() { this.pos = []; this.nor = []; this.loc = []; this.rect = []; }
-  /** Quad p0..p3 with per-vertex local uv (l0..l3) sampling `rect` of the atlas. */
-  quad(p0, p1, p2, p3, n, l0, l1, l2, l3, rect) {
+  constructor() { this.pos = []; this.nor = []; this.loc = []; this.rect = []; this.anim = []; }
+  /** Quad p0..p3 with per-vertex local uv (l0..l3) sampling `rect` of the atlas. `anim` = animated-tile group or -1. */
+  quad(p0, p1, p2, p3, n, l0, l1, l2, l3, rect, anim = -1) {
     const P = [p0, p1, p2, p3], L = [l0, l1, l2, l3];
     for (const i of [0, 1, 2, 0, 2, 3]) {
-      this.pos.push(...P[i]); this.nor.push(...n); this.loc.push(...L[i]); this.rect.push(...rect);
+      this.pos.push(...P[i]); this.nor.push(...n); this.loc.push(...L[i]); this.rect.push(...rect); this.anim.push(anim);
     }
   }
   geometry() {
@@ -40,6 +38,7 @@ class Mesher {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute('aLocal', new THREE.Float32BufferAttribute(this.loc, 2));
     g.setAttribute('aRect', new THREE.Float32BufferAttribute(this.rect, 4));
+    g.setAttribute('aAnim', new THREE.Float32BufferAttribute(this.anim, 1));
     g.computeBoundingSphere();
     return g;
   }
@@ -72,7 +71,8 @@ export function cellHeight(layout, x, y) {
   return h;
 }
 
-export function buildTerrain(layout, atlas) {
+/** `animGroups`: Map(base tile id -> uniform slot) for tiles that have an animation sequence (water, river, lava). */
+export function buildTerrain(layout, atlas, animGroups = new Map()) {
   const [W, H] = layout.size;
   const hs = Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => cellHeight(layout, x, y)));
   const m = new Mesher();
@@ -81,11 +81,13 @@ export function buildTerrain(layout, atlas) {
       const h = hs[y][x];
       const cell = layout.cells[y * W + x];
       const uvc = cell.slice(1, 5);
-      const top = atlas.rect(layout.tiles[cell[0]]);
+      const tid = layout.tiles[cell[0]];
+      const top = atlas.rect(tid);
       m.quad([x, h, y], [x + 1, h, y], [x + 1, h, y + 1], [x, h, y + 1], [0, 1, 0],
-        CORNERS[uvc[0]], CORNERS[uvc[1]], CORNERS[uvc[2]], CORNERS[uvc[3]], top);
+        CORNERS[uvc[0]], CORNERS[uvc[1]], CORNERS[uvc[2]], CORNERS[uvc[3]], top, animGroups.get(tid) ?? -1);
       const mat = layout.materials[y][x];
-      const side = atlas.rect(SIDE_TILE[mat] ?? SIDE_TILE.grass);
+      const sid = SIDE_TILE[mat] ?? SIDE_TILE.grass;
+      const side = atlas.rect(sid), sideAnim = animGroups.get(sid) ?? -1;
       const nh = (xx, yy) => (xx < 0 || yy < 0 || xx >= W || yy >= H ? 0 : hs[yy][xx]);
       const faces = [
         { n: [0, 0, -1], h2: nh(x, y - 1), q: (b) => [[x, h, y], [x + 1, h, y], [x + 1, b, y], [x, b, y]] },
@@ -96,7 +98,7 @@ export function buildTerrain(layout, atlas) {
       for (const f of faces) {
         if (f.h2 >= h) continue;                              // hidden by the neighbour: no face
         const d = h - f.h2, [p0, p1, p2, p3] = f.q(f.h2);
-        m.quad(p0, p1, p2, p3, f.n, [0, 0], [1, 0], [1, d], [0, d], side);   // tile repeats every unit down the cliff
+        m.quad(p0, p1, p2, p3, f.n, [0, 0], [1, 0], [1, d], [0, d], side, sideAnim);   // tile repeats every unit down the cliff
       }
     }
   }
@@ -148,8 +150,10 @@ function roofShed(m, cx, cz, yHigh, yLow, w, d, rect) {      // single slope fal
   m.quad([x0, yHigh, z0], [x1, yHigh, z0], [x1, yLow, z1], [x0, yLow, z1], n, [0, 0], [1, 0], [1, 1], [0, 1], rect);
 }
 
+/** Returns { geometry, emitters }: emitters are chimney tops (and smouldering ruins) for the smoke particles. */
 export function buildBuildings(layout, atlas) {
   const m = new Mesher();
+  const emitters = [];
   const R = (id, sub) => atlas.rect(id, sub);
   for (const b of layout.buildings) {
     const st = STYLE[b.variant];
@@ -183,6 +187,7 @@ export function buildBuildings(layout, atlas) {
     if (st.chimney) {
       const c = st.chimney, cr = R(id, c.rect);
       box(m, cx + c.dx, cz + c.dz, yb, c.w, c.w, c.h + st.roofH * 0.7, { front: cr, back: cr, left: cr, right: cr, top: cr });
+      if (b.state === 'intact') emitters.push({ x: cx + c.dx, y: yb + c.h + st.roofH * 0.7, z: cz + c.dz, kind: 'chimney' });
     }
     if (st.finial) {
       const fr = R(id, st.finial);
@@ -194,9 +199,10 @@ export function buildBuildings(layout, atlas) {
       box(m, cx + 0.42, cz + 0.30, g, 0.20, 0.16, 0.12, { front: rub, back: rub, left: rub, right: rub, top: rub });
       box(m, cx - 0.40, cz + 0.36, g, 0.14, 0.12, 0.08, { front: rub, back: rub, left: rub, right: rub, top: rub });
       box(m, cx + 0.12, cz + 0.42, g, 0.34, 0.05, 0.05, { front: beam, back: beam, left: beam, right: beam, top: beam });
+      emitters.push({ x: cx - 0.05, y: y0 + st.wallH * 0.8, z: cz, kind: 'ruin' });      // the ruin still smoulders
     }
   }
-  return m.geometry();
+  return { geometry: m.geometry(), emitters };
 }
 
 // ---------------------------------------------------------------- lanterns (props that carry the torch lights)
@@ -217,30 +223,10 @@ export function buildLanterns(layout, scene, lampUniforms) {
   return positions;
 }
 
-// ---------------------------------------------------------------- billboards: 24x24 citizens & professions
-export function buildBillboards(layout, atlas, atlasTex, normalTex, lighting) {
-  const group = new THREE.Group();
-  const geo = new THREE.PlaneGeometry(1, 1);
-  geo.translate(0, 0.5, 0);                                     // pivot at the feet
-  const list = [...layout.villagers, ...layout.professions];
-  for (const v of list) {
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: billboardVert, fragmentShader: billboardFrag, side: THREE.DoubleSide,
-      uniforms: { uAtlas: { value: atlasTex }, uNormals: { value: normalTex }, uRect: { value: new THREE.Vector4(...atlas.rect(v.sprite)) }, ...lighting },
-    });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(v.x + 0.5, cellHeight(layout, v.x, v.y) + 0.01, v.y + 0.5);
-    mesh.frustumCulled = false;
-    mesh.userData = { sprite: v.sprite, action: v.action ?? v.profession };
-    group.add(mesh);
-  }
-  return group;
-}
-
 // ---------------------------------------------------------------- shared solid material
-export function solidMaterial(atlasTex, lighting, glow) {
+export function solidMaterial(atlasTex, lighting, glow, extra = {}) {
   return new THREE.ShaderMaterial({
     vertexShader: solidVert, fragmentShader: solidFrag, side: THREE.DoubleSide,
-    uniforms: { uAtlas: { value: atlasTex }, ...lighting, ...glow },
+    uniforms: { uAtlas: { value: atlasTex }, ...lighting, ...glow, ...extra },
   });
 }

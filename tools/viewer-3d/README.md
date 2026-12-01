@@ -21,6 +21,7 @@ python3 -m http.server 8000                                # from the REPO ROOT
 |---|---|
 | **Time of day** | Dawn / Noon / Sunset / Night buttons, or scrub the slider (`1`–`4`). Rotates the sun/moon, tints light, brings up lantern torchlight and warm `#D0AE71`/`#E4C98D` window glow, and switches the palette-lock ramp. |
 | **Camera** | drag = orbit (elevation limited to 28–62° polar), right-drag = pan, wheel / `+` `−` = zoom in locked steps **0.5× · 1× · 2×** (12 / 24 / 48 px per tile), `Q` `E` or the ⟲ ⟳ buttons = 45° turns, *Village* / *Island* presets, *Spin*. |
+| **Animation** | *Pause/Play* (`Space`), *Follow walker* (`F` cycles through the walkers; right-drag to stop following). |
 | **Shaders** | *Palette-lock* (`P`), *Ink outline* (`O`), *Cel bands* — switch them off to compare raw vs. 8-bit-shaded output. Internal resolution: 480×270 or 640×360. |
 
 ## What it loads
@@ -54,9 +55,33 @@ NODE_PATH=$(npm root -g) node tools/viewer-3d/check/smoke.cjs
 ```
 Loads the page in headless Chromium (software WebGL) and measures the rendered pixels: palette-lock leaves **0**
 off-palette pixels at all four times of day, the 2× upscale is block-uniform, the outline adds `#171916` pixels,
-night is darker with window glow, cel bands cut the shade count, rotate/zoom/resolution work.
+night is darker with window glow, cel bands cut the shade count, rotate/zoom/resolution work. It then steps the animation
+clock: tiles flip frames, the frame stays on-palette, and each walker is simulated for 30 s at 60 fps to check the full
+walk cycle, distance covered (swift), max per-frame step / speed cap (smooth) and peak acceleration (no velocity jumps).
+The CDN may be blocked in sandboxes: vendor three.js as described above and the smoke test uses `?local` automatically.
+
+## Animation & new elements (`src/anim.js`)
+One clock drives everything (it only advances while playing, so a paused frame is deterministic; `__strata.step(dt)`).
+* **Walkers** (villagers whose action is `walking-*`) stroll the road graph from `island_layout.json`. The path is a chain
+  of quadratic Béziers through cell midpoints (straight on straights, rounded at corners, C1-continuous), followed at
+  constant arc length. Speed eases in and out with |a| ≤ 7 tiles/s² and brakes on `v² = 2ad`, so walkers stop exactly
+  at a stop and never lurch. They keep right, side-step on a critically-damped spring at dead ends, and mirror by
+  on-screen direction. The **4-frame walk cycle** (`walking-a → c → b → d`: contact, passing, contact, passing) comes
+  from `manifest.animations` with `drive: "distance"`: one cycle per `stride_tiles` (0.6) travelled, so the feet never slide;
+  at the nominal 1.9 tiles/s that is ~12.7 frames/s.
+* **Pixel-locked motion:** sprite feet are snapped to the render target's pixel grid in the vertex shader, and the camera is
+  moved by whole texels only (also while following), so movement is one clean texel step at a time with no shimmer.
+* **Follow cam:** critically-damped (SmoothDamp) chase of the selected walker: no overshoot, no jerk on start/stop.
+* **Everything else:** professions alternate idle/working, celebrators hop, arguers/talkers gesture on a beat, trees sway
+  (rooted shear in the shader), 4 boats ply deep-water lanes with eased turnarounds and a 1-texel bob, 3 gulls circle
+  (flap while climbing, glide down), chimneys, the ruin and the crater puff smoke through the 3-stage puff sequence,
+  lanterns flicker in stepped beats, and molten lava texels stay lit at night.
+* **Animated textures:** water, shallows, the three river shapes and lava flip frames (`uAnimXY` per animated tile group;
+  frame cells come from `manifest.animations`). Cliff sides of water animate too.
+* All billboards (≈130) are one `InstancedBufferGeometry` draw.
 
 ## Limits (prototype)
-No cast shadows or shadow maps, no animation (sprites are static poses), water is flat, forest/field tiles are
+No cast shadows or shadow maps; sprites are front-facing (mirrored by direction, no back/side views yet); water is flat
+(animated by texture frames, not geometry); forest/field tiles are
 textured blocks rather than 3D trees, and orbiting resamples the terrain tile textures (nearest-sampled, then
 palette-locked, so it stays crisp but terrain texels can shimmer while rotating).

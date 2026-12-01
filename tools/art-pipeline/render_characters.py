@@ -81,7 +81,8 @@ def _tool(c, name, x, torso_top, head_top, dy):
         c.rect(x - 1, t - 6, x, t - 5, "brass")
 
 
-POSES = ("walking-a", "walking-b", "sleeping", "socializing", "eating", "carrying", "celebrating",
+WALKS = ("walking-a", "walking-b", "walking-c", "walking-d")   # 4-frame loop: contact L, passing, contact R, passing
+POSES = ("walking-a", "walking-b", "walking-c", "walking-d", "sleeping", "socializing", "eating", "carrying", "celebrating",
          "arguing", "grieving", "illness")
 
 
@@ -96,7 +97,7 @@ def render_sprite(ch, age="adult", profession=None, prof=None, state="idle"):
     base, acc = ch["cloth_base"], ch["cloth_accent"]
     sk = skin(ch["skin"])
     sh = skin(ch["skin"], "shade")
-    bob = {"walking-a": 1}.get(pose, 0)          # contact frame: head/torso sink 1px (passing frame stays high; never clips the canvas top)
+    bob = {"walking-a": 1, "walking-b": 1}.get(pose, 0)   # contact frames sink 1px; passing frames (c/d) ride high (never clips the canvas top)
     head_dy = 1 if pose in ("grieving", "illness") else 0               # head sinks: slumped shoulders
     torso_bot = FEET - legs + bob
     torso_top = torso_bot - torso_h + 1
@@ -115,7 +116,9 @@ def render_sprite(ch, age="adult", profession=None, prof=None, state="idle"):
         tool = prof["tool"]
 
     # legs + shoes. Walking: one leg steps wide while the other lifts and tucks in; celebrating: both feet leave the ground.
-    wide, tuck = {"walking-a": (CX - 3, CX + 1), "walking-b": (CX + 1, CX - 3)}.get(pose, (None, None))
+    # contact frames: one leg steps wide, the other tucks; passing frames: legs under the body, swing leg lifted
+    wide, tuck = {"walking-a": (CX - 3, CX + 1), "walking-b": (CX + 1, CX - 3),
+                  "walking-c": (None, CX + 1), "walking-d": (None, CX - 3)}.get(pose, (None, None))
     leg_top = FEET - legs + 1 + min(bob, 0)
     for lx in (CX - 3, CX + 1):
         left = lx < CX
@@ -125,7 +128,7 @@ def render_sprite(ch, age="adult", profession=None, prof=None, state="idle"):
         if cut != "robe":
             c.rect(x, leg_top, x + 1, FEET - up, cloth(base, "dark"))
         shoe_y = FEET - up if cut != "robe" else (FEET - 1 if lx == tuck else FEET)
-        if cut == "robe" and pose in ("walking-a", "walking-b"):
+        if cut == "robe" and pose in WALKS:
             c.hline(x, x + 1, shoe_y, "wood_dark")
         elif cut == "robe":
             if pose != "celebrating":                         # jumping: feet leave the floor (no shoe row)
@@ -260,6 +263,11 @@ def render_sprite(ch, age="adult", profession=None, prof=None, state="idle"):
         c.vline(x1 + 1, torso_top - 1, torso_top + 1, cm)
         c.px(x1 + 1, torso_top - 2, sk)
         c.px(x1, torso_bot, cd)
+    elif pose in ("walking-c", "walking-d"):         # passing: arms swing back past the body, hands at the hips
+        hand_x = x1 if pose == "walking-c" else x0
+        c.px(hand_x + (1 if hand_x == x1 else -1), torso_bot - 1, cm)
+        c.px(hand_x + (1 if hand_x == x1 else -1), torso_bot, sk)
+        c.px(x0 if hand_x == x1 else x1, torso_bot, cd)
     elif pose in ("walking-a", "walking-b"):         # arms counter-swing against the legs: bent forward arm, tucked back arm
         fwd_x, back_x = (x0, x1) if pose == "walking-a" else (x1, x0)
         out = -1 if fwd_x == x0 else 1

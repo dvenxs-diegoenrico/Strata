@@ -40,12 +40,17 @@ const LIGHTING = /* glsl */ `
 `;
 
 // ---------------------------------------------------------------- solid geometry (terrain + buildings)
+export const NANIM = 8;      // animated-tile groups (water, shallows, 3 river shapes, lava) -> uAnimXY slots
 export const solidVert = /* glsl */ `
+  #define NANIM ${NANIM}
   attribute vec2 aLocal;       // 0..1 across the face; may exceed 1 on tall cliffs (tile repeats via fract)
   attribute vec4 aRect;        // atlas rect (u0, v0, du, dv) of the 24x24 tile / sub-rect to sample
+  attribute float aAnim;       // animated-tile group, or -1: the CPU points uAnimXY[group] at the current frame's cell
+  uniform vec2 uAnimXY[NANIM];
   varying vec2 vLocal; varying vec4 vRect; varying vec3 vN; varying vec3 vW;
   void main() {
     vLocal = aLocal; vRect = aRect;
+    if (aAnim > -0.5) vRect.xy = uAnimXY[int(aAnim + 0.5)];  // frame flip: whole 24x24 cell, texel-exact
     vN = normalize(mat3(modelMatrix) * normal);
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vW = wp.xyz;
@@ -57,7 +62,7 @@ export const solidFrag = /* glsl */ `
   precision highp float;
   uniform sampler2D uAtlas;
   uniform float uGlow;                     // 0..1 window glow (dusk -> night)
-  uniform vec3 uGlass, uGlassLo, uGlowHi, uGlowLo;
+  uniform vec3 uGlass, uGlassLo, uGlowHi, uGlowLo, uLavaHot;
   ${LIGHTING}
   varying vec2 vLocal; varying vec4 vRect; varying vec3 vN; varying vec3 vW;
   void main() {
@@ -70,38 +75,61 @@ export const solidFrag = /* glsl */ `
     float lo = step(distance(t.rgb, uGlassLo), 0.02);
     col = mix(col, uGlowHi, hi * uGlow);
     col = mix(col, uGlowLo, lo * uGlow);
+    // molten lava is self-lit: its hot texels ignore the dark, so the crater glows at night (terracotta is also a
+    // roof colour, so only lava_hot qualifies)
+    float lava = step(distance(t.rgb, uLavaHot), 0.02);
+    col = mix(col, max(col, t.rgb * 0.92), lava);
     gl_FragColor = vec4(col, 1.0);                               // alpha 1 = solid geometry
   }
 `;
 
-// ---------------------------------------------------------------- billboards (24x24 citizens + professions)
-export const billboardVert = /* glsl */ `
-  uniform vec4 uRect;
-  varying vec2 vUv; varying vec3 vRight; varying vec3 vFacing; varying vec3 vW;
+// ---------------------------------------------------------------- sprites: ONE instanced draw for every upright 24x24 billboard
+// (citizens, walkers, professions, trees, boats, gulls, smoke). Per instance: feet position, atlas rect (the CPU
+// swaps it to animate), mirror/scale/sway. The feet are snapped to the render target's pixel grid every frame so
+// moving sprites glide one whole texel at a time: no sub-texel resampling, no shimmer, at any speed.
+export const spriteVert = /* glsl */ `
+  attribute vec3 iPos;         // feet (world)
+  attribute vec4 iRect;        // atlas rect (u0, v0, du, dv)
+  attribute vec4 iMisc;        // x: facing (+1 / -1 = mirrored), y: integer scale, z: sway at the top (world units), w: sway phase
+  uniform vec3 uRight;         // camera right, horizontal
+  uniform float uStretch;      // 1/cos(elevation): undoes the vertical foreshortening of an upright card
+  uniform float uTime;
+  uniform vec2 uRes;           // internal render-target size (px)
+  varying vec2 vUv; varying vec3 vW; varying float vFlip;
   void main() {
-    vUv = uRect.xy + vec2(uv.x, 1.0 - uv.y) * uRect.zw;      // atlas is top-down (flipY = false)
-    vRight  = normalize(mat3(modelMatrix)[0]);
-    vFacing = normalize(mat3(modelMatrix)[2]);
-    vec4 wp = modelMatrix * vec4(position, 1.0);
-    vW = wp.xyz;
-    gl_Position = projectionMatrix * viewMatrix * wp;
+    vec2 q = position.xy * iMisc.y;                              // plane: x in [-.5,.5], y in [0,1] (pivot at the feet)
+    q.x += iMisc.z * sin(uTime * 1.7 + iMisc.w) * position.y * position.y;   // wind sway, rooted at the feet
+    vec3 wp = iPos + uRight * q.x + vec3(0.0, q.y * uStretch, 0.0);
+    vec4 clip = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+    vec4 o = projectionMatrix * viewMatrix * vec4(iPos, 1.0);
+    vec2 px = (o.xy / o.w * 0.5 + 0.5) * uRes;
+    clip.xy += (floor(px + 0.5) - px) / uRes * 2.0 * clip.w;     // snap the feet to a pixel corner
+    gl_Position = clip;
+    vFlip = iMisc.x;
+    vUv = iRect.xy + vec2(iMisc.x > 0.0 ? uv.x : 1.0 - uv.x, 1.0 - uv.y) * iRect.zw;   // atlas is top-down
+    vW = wp;
   }
 `;
 
-export const billboardFrag = /* glsl */ `
+export const spriteFrag = /* glsl */ `
   precision highp float;
   uniform sampler2D uAtlas;
   uniform sampler2D uNormals;              // sprites_normal.png: same UV layout as the atlas
+  uniform vec3 uRight, uFacing;
   ${LIGHTING}
-  varying vec2 vUv; varying vec3 vRight; varying vec3 vFacing; varying vec3 vW;
+  varying vec2 vUv; varying vec3 vW; varying float vFlip;
   void main() {
     vec4 t = texture2D(uAtlas, vUv);
     if (t.a < 0.5) discard;
     vec3 n = texture2D(uNormals, vUv).rgb * 2.0 - 1.0;          // +x right, +y up, +z toward the viewer
-    vec3 N = normalize(vRight * n.x + vec3(0.0, 1.0, 0.0) * n.y + vFacing * n.z);
+    n.x *= vFlip;                                                // mirrored sprite -> mirrored normals
+    vec3 N = normalize(uRight * n.x + vec3(0.0, 1.0, 0.0) * n.y + uFacing * n.z);
     gl_FragColor = vec4(shade(t.rgb, N, vW), 0.0);                // alpha 0 marks "billboard" for the outline pass
   }
 `;
+// kept for the static-contract tests / older notes: the sprite pass IS the billboard pass
+export const billboardVert = spriteVert;
+export const billboardFrag = spriteFrag;
 
 // ---------------------------------------------------------------- unlit emissive props (lantern lamps)
 export const emissiveFrag = /* glsl */ `

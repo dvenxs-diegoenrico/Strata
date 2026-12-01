@@ -1,7 +1,7 @@
 # STRATA Art Pipeline — Handoff Brief (for Gemini)
 
 **Repo:** `dvenxs-diegoenrico/strata` · **Branch:** `claude/practical-lovelace-hmpmwu` (pushed, no PR)
-**Status:** Sprint 2 + HD-2D 3D prototype done. 361 packed assets + 8 scenes + shader data (palette LUT, normal sheet, island layout). 90 tests pass. A Three.js viewer lives in `tools/viewer-3d/`.
+**Status:** Sprint 3 done (animated textures, 4-frame walk cycle, trees/boats/gulls/smoke, animated 3D viewer). 413 packed assets + 8 scenes + shader data (palette LUT, normal sheet, island layout). 98 tests pass. A Three.js viewer lives in `tools/viewer-3d/`.
 
 ## 1. Context
 - STRATA = world & life simulator. Art direction: *pixel-art structure × anime/cartoon characters × editorial UI* (Art Bible v1.0).
@@ -86,3 +86,12 @@ Cast cultures: coastal, highland, riverine, ashland, terraced, harbor.
 - **Viewer:** `tools/viewer-3d/` (zero-build ES modules, Three.js 0.160 via CDN or `?local`). Serve the repo root: `python3 -m http.server 8000` -> `http://localhost:8000/tools/viewer-3d/`. 4 passes: low-res nearest render target -> cel-shaded stepped terrain/prism buildings + normal-mapped billboards -> depth ink outline (#171916) -> palette-LUT snap. HUD: time of day, orbit/zoom (0.5/1/2x locked), palette-lock/outline/cel toggles, 480x270 / 640x360.
 - **Verification:** `NODE_PATH=$(npm root -g) node tools/viewer-3d/check/smoke.cjs` measures rendered pixels in headless Chromium (0 off-palette pixels when locked at all 4 times of day; integer-scale blocks; ink pixels; night glow). Python-side `TestViewerContract` statically ties the viewer to the manifest/layout.
 - **Known limits:** no shadow maps, no sprite animation in 3D, flat water, terrain texels shimmer slightly while orbiting, forest/fields are textured blocks.
+
+## 11. Sprint 3: textures, animation, new elements
+- **Textures:** animated frames for deep sea, shallows, 3 river shapes (flow along the channel / around the bend; banks fixed) and lava (churn + hot-crust pulse). 18 new frames, `<variant>_flow-1..3`.
+- **Characters:** 4-frame walk cycle (`walking-a/c/b/d` = contact/passing/contact/passing) for all 12; contact frames sink 1px. Brann now walks in the village (4 walkers).
+- **New elements:** 3 trees + bush, fishing boat, gull (new `fauna` category), 3-stage smoke puff. Placed by `scenes.place_elements` into `island_layout.json` (78 trees/bushes on legal ground, 4 boat lanes, 3 gull loops).
+- **Manifest:** `animations` list + per-asset `animation.sequence/index/drive`. 413 sprites/portraits/icons/ui assets.
+- **Viewer:** `src/anim.js`. Walkers follow the road graph on C1 Bézier paths at constant arc-length speed with eased accel/braking, distance-driven walk frames, lane keeping, mirrored facing; sprites and camera snap to whole texels; SmoothDamp follow-cam (`F`), play/pause (`Space`). Professions work, trees sway, boats sail, gulls circle, chimney/crater smoke, lantern flicker, lava glows at night. One instanced draw for all ~130 billboards.
+- **Tests:** Python suite gains `TestAnimationAndElements` (8 tests); smoke test adds animation + per-walker motion checks (full cycle, >30 tiles/30 s, max step < 0.06 tile/frame, peak accel < 45 tiles/s²).
+- **Still open:** side/back walking views (sprites are front-facing and mirrored), shoreline foam animation, seasonal variants, interiors.

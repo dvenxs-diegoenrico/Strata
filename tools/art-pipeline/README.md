@@ -3,7 +3,7 @@
 ```bash
 python3 tools/art-pipeline/pipeline.py build    --root .   # generate, validate, pack, print asset table
 python3 tools/art-pipeline/pipeline.py validate --root .   # re-check everything on disk
-python3 tests/art/test_pipeline.py                         # 90 tests
+python3 tests/art/test_pipeline.py                         # 98 tests
 python3 tools/art-pipeline/make_palette.py                 # regenerate the palette (incl. lighting ramps)
 ```
 
@@ -69,3 +69,17 @@ so the "every pixel on the palette" rule applies to `sprites.png` / `portraits.p
   Code: `render_characters.normal_sheet()`.
 * `island_layout.json` — the 40x30 island exactly as the 2D scenes compose it: per-cell tile id + UV corner permutation
   (rotation/flip), materials, river/road/bridge, 19 buildings, 12 villagers, 6 professions, 6 lanterns.
+
+## Sprint 3: textures, animation, new elements
+* **Walk cycle is now 4 frames** for every character: `walking-a` (contact, left leg forward, body 1px down), `walking-c`
+  (passing: legs under the body, swing leg lifted, body high), `walking-b` (contact, right forward), `walking-d` (passing).
+  Sequence in `manifest.animations` (`<char>_walk`, `drive: "distance"`, `stride_tiles` 0.6, `speed_tiles` 1.9, `rest` = idle).
+* **Animated tiles** (`starter_tiles.json` → `animated`): deep sea and shallows sway, the 3 river shapes flow (straight rivers
+  roll 6px/frame along the channel; the bend rotates 22.5°/frame around its pivot; banks never move), lava churns and its
+  hot crust pulses. IDs `<base variant>_flow-1..3`; frame 0 is the base tile. All frames are derived from the validated base
+  so they tile seamlessly and stay on-palette.
+* **New elements** (`elements`): broadleaf / pine / palm trees, berry bush, fishing boat, gull (`fauna` category,
+  `flap-a`/`flap-b`), smoke puffs (`puff-a/b/c`, soft rim, no ink).
+* Every manifest entry's `animation` block now names its `sequence`, `index` and `drive` when it belongs to one;
+  `manifest.animations` lists all sequences (time / distance / lifetime driven).
+* `island_layout.json` adds `trees`, `boats` (deep-water lanes), `gulls` (loops) and `element_sprites`.

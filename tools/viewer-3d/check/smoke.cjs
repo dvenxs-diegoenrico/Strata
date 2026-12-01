@@ -88,6 +88,28 @@ const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
     S.setZoom(0); const z0 = S.camera.right; S.setZoom(2); const z2 = S.camera.right; S.setZoom(1);
     out.zoom = { half: z0, double: z2 };
     out.inkHex = pal.ink; out.counts = S.world.counts;
+
+    // ---- animation: pause the clock and step it by hand so every measurement is deterministic
+    S.state.animate = false; S.placeCamera(20, 1.8, 21.5, 52, 0); S.setZoom(1); S.setTime(0.333);
+    const L = S.world.life, U = S.world.tiles.uniform.uAnimXY.value;
+    const f0 = grab(), xy0 = U.map((v) => v.toArray().join());
+    S.step(0.5);
+    const f1 = grab(), xy1 = U.map((v) => v.toArray().join());
+    let moved = 0; for (let i = 0; i < f0.d.length; i += 4) if (f0.d[i] !== f1.d[i] || f0.d[i + 1] !== f1.d[i + 1]) moved++;
+    out.anim = { moved, tileFramesChanged: xy0.filter((v, i) => v !== xy1[i]).length, lockedOff: stats(f1, allowed('noon'), pal.ink).off };
+    // walkers: 30 s at 60 fps -> speed cap, per-frame step, acceleration, full 4-frame cycle, real distance covered
+    const dt = 1 / 60, wk = [];
+    for (const w of L.walkers) wk.push({ id: w.id, vmax: w.vmax, last: [w.x, w.z], v: null, maxV: 0, maxStep: 0, maxAcc: 0, dist: 0, frames: new Set() });
+    for (let f = 0; f < 60 * 30; f++) {
+      S.step(dt);
+      L.walkers.forEach((w, i) => {
+        const k = wk[i], st = Math.hypot(w.x - k.last[0], w.z - k.last[1]), v = [(w.x - k.last[0]) / dt, (w.z - k.last[1]) / dt];
+        if (k.v) k.maxAcc = Math.max(k.maxAcc, Math.hypot(v[0] - k.v[0], v[1] - k.v[1]) / dt);
+        k.maxStep = Math.max(k.maxStep, st); k.maxV = Math.max(k.maxV, st / dt); k.dist += st; k.v = v; k.last = [w.x, w.z];
+        k.frames.add(w.frame().split('_').pop());
+      });
+    }
+    out.walk = wk.map((k) => ({ ...k, frames: [...k.frames].sort(), last: undefined, v: undefined }));
     return out;
   });
 
@@ -106,6 +128,18 @@ const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
   check(report.res480.w === 480 * report.res480.scale && report.res480.h === 270 * report.res480.scale, 'internal 480x270 render target', `canvas ${report.res480.w}x${report.res480.h}`);
   check(Math.abs(report.zoom.half / report.zoom.double - 4) < 1e-6, 'zoom is locked to 0.5x/1x/2x steps (24px texel density)');
   check(report.counts.buildings === 19 && report.counts.billboards === 18, '19 buildings + 18 billboards (12 villagers + 6 professions)');
+  const C = report.counts;
+  check(C.walkers >= 4 && C.trees >= 40 && C.boats === 4 && C.gulls === 3 && C.puffs >= 20 && C.animatedTiles >= 5,
+    'new elements: walkers, trees, boats, gulls, smoke, animated tiles', JSON.stringify({ w: C.walkers, t: C.trees, b: C.boats, g: C.gulls, p: C.puffs, a: C.animatedTiles, sprites: C.sprites }));
+  check(report.anim.moved > 500, 'stepping the clock animates the scene', `${report.anim.moved} px changed in 0.5 s`);
+  check(report.anim.tileFramesChanged >= 3, 'water / river / lava tiles flip frames', `${report.anim.tileFramesChanged} groups changed`);
+  check(report.anim.lockedOff === 0, 'animated frame is still 100% on-palette');
+  for (const w of report.walk) {
+    check(w.frames.join() === 'idle,walking-a,walking-b,walking-c,walking-d', `walker ${w.id}: full 4-frame walk cycle + idle`, w.frames.join(' '));
+    check(w.dist > 30, `walker ${w.id}: swift (covers > 30 tiles in 30 s)`, `${w.dist.toFixed(1)} tiles, peak ${w.maxV.toFixed(2)} t/s`);
+    check(w.maxStep < 0.06 && w.maxV < w.vmax * 1.3, `walker ${w.id}: smooth (no teleport, speed capped)`, `max step ${w.maxStep.toFixed(3)} tiles/frame, vmax ${w.vmax.toFixed(2)}`);
+    check(w.maxAcc < 45, `walker ${w.id}: no velocity jumps (eased starts/stops, rounded corners)`, `peak accel ${w.maxAcc.toFixed(1)} tiles/s^2`);
+  }
 
   await browser.close(); server.close();
   console.log(failed ? `\n${failed} check(s) FAILED` : '\nall viewer checks passed');

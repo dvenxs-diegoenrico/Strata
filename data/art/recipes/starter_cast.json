@@ -251,16 +251,5 @@
    "accessory": "earring"
   }
  ],
- "actions": [
-  "walking-a",
-  "walking-b",
-  "sleeping",
-  "socializing",
-  "eating",
-  "carrying",
-  "celebrating",
-  "arguing",
-  "grieving",
-  "illness"
- ]
+ "actions": ["walking-a", "walking-b", "walking-c", "walking-d", "sleeping", "socializing", "eating", "carrying", "celebrating", "arguing", "grieving", "illness"]
 }
