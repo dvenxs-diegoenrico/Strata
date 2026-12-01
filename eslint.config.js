@@ -119,6 +119,7 @@ export default tseslint.config(
       'packages/sim/src/demo/**/*.ts',
       'packages/sim/src/economy/**/*.ts',
       'packages/sim/src/world/**/*.ts',
+      'packages/sim/src/mind/**/*.ts',
     ],
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },

@@ -114,3 +114,21 @@ describe('runCli', () => {
     ).toBe(1);
   });
 });
+
+describe('life world arguments', () => {
+  it('accepts --world life with --map and --chronicle', () => {
+    const a = parseCliArgs([
+      '--seed',
+      '1',
+      '--days',
+      '2',
+      '--world',
+      'life',
+      '--map',
+      '--chronicle',
+    ]);
+    expect(a.world).toBe('life');
+    expect(a.map && a.chronicle).toBe(true);
+    expect(() => parseCliArgs(['--seed', '1', '--days', '2', '--world', 'nope'])).toThrow(/life/);
+  });
+});

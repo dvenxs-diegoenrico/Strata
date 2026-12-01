@@ -1,0 +1,17 @@
+[
+  {
+    "id": "greedy",
+    "name": "Greedy",
+    "bias": { "work": 10, "spend": -10, "help": -12, "thrift": 8 }
+  },
+  { "id": "pious", "name": "Pious", "bias": { "pray": 25, "quarrel": -8 } },
+  { "id": "coward", "name": "Coward", "bias": { "quarrel": -20, "socialize": -6 } },
+  { "id": "gambler", "name": "Gambler", "bias": { "spend": 15, "thrift": -10, "loaf": 4 } },
+  { "id": "generous", "name": "Generous", "bias": { "help": 22, "spend": -4 } },
+  { "id": "hoarder", "name": "Hoarder", "bias": { "thrift": 25, "spend": -15, "help": -8 } },
+  { "id": "vengeful", "name": "Vengeful", "bias": { "quarrel": 20 } },
+  { "id": "charismatic", "name": "Charismatic", "bias": { "socialize": 18 } },
+  { "id": "scholar", "name": "Scholar", "bias": { "study": 22 } },
+  { "id": "night_owl", "name": "Night owl", "bias": { "rest": 10, "work": -6 } },
+  { "id": "blind_spot", "name": "Blind spot", "bias": {}, "blindSpot": true }
+]

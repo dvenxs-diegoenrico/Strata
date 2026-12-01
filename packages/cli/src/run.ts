@@ -4,12 +4,15 @@ import {
   buildChronicle,
   createDemoDefinition,
   createEconomyDefinition,
+  createLifeDefinition,
   createWorldDefinition,
   generateMap,
   parseEconomyData,
+  parseMindData,
   parseWorldData,
   renderMap,
   summarizeEconomy,
+  summarizeMind,
   summarizeWorld,
   ticksForDays,
   toCalendar,
@@ -31,7 +34,7 @@ export interface CliIo {
 }
 
 const USAGE =
-  'usage: pnpm sim --seed <n> (--ticks <n> | --days <n> | --years <n>) [--world demo|economy|world] [--chronicle] [--map] [--shock <year>:<permille>:<days>]...';
+  'usage: pnpm sim --seed <n> (--ticks <n> | --days <n> | --years <n>) [--world demo|economy|world|life] [--chronicle] [--map] [--shock <year>:<permille>:<days>]...';
 
 /** Returns the process exit code. */
 export function runCli(argv: readonly string[], io: CliIo): number {
@@ -46,7 +49,7 @@ export function runCli(argv: readonly string[], io: CliIo): number {
   }
   try {
     if (args.world === 'economy') return runEconomy(args, io);
-    if (args.world === 'world') return runWorld(args, io);
+    if (args.world === 'world' || args.world === 'life') return runWorld(args, io);
     return runDemo(args, io);
   } catch (e) {
     io.err(`error: ${e instanceof Error ? e.message : String(e)}`);
@@ -129,11 +132,25 @@ function runWorld(args: CliArgs, io: CliIo): number {
     read('world.json'),
     read('names.json'),
   );
-  const sim = Simulation.create(createWorldDefinition(data), {
-    seed: args.seed,
-    maxEntities: 4096,
-    keepEventLog: args.chronicle,
-  });
+  const cfg: SimConfig = { seed: args.seed, maxEntities: 4096, keepEventLog: args.chronicle };
+  const life = args.world === 'life';
+  const peopleDir = `${io.dataRoot}/people`;
+  const readPeople = (f: string): unknown =>
+    JSON.parse(io.readText(`${peopleDir}/${f}`)) as unknown;
+  const lifeSim = life
+    ? Simulation.create(
+        createLifeDefinition(
+          data,
+          parseMindData(
+            readPeople('mind.json'),
+            readPeople('verbs.json'),
+            readPeople('quirks.json'),
+          ),
+        ),
+        cfg,
+      )
+    : undefined;
+  const sim = lifeSim ?? Simulation.create(createWorldDefinition(data), cfg);
   for (const s of [...args.shocks].sort((a, b) => a.tick - b.tick)) {
     sim.submit('world.setHarvest', { permille: s.permille, town: -1 }, s.tick);
     sim.submit('world.setHarvest', { permille: 1000, town: -1 }, s.tick + ticksForDays(s.days));
@@ -146,7 +163,7 @@ function runWorld(args: CliArgs, io: CliIo): number {
   const names = m.towns.map((t) => townName(args.seed, t.index, data.names));
   header(
     io,
-    'world (M3)',
+    life ? 'life (M4)' : 'world (M3)',
     args,
     sim.tick,
     `${m.towns.length} towns on a ${data.world.map.width}x${data.world.map.height} map`,
@@ -160,6 +177,22 @@ function runWorld(args: CliArgs, io: CliIo): number {
     const days = t.population === 0 ? 0 : Math.round(t.stock / t.population);
     io.out(
       `  ${(names[t.index] ?? `Town ${t.index}`).padEnd(14)} pop ${String(t.population).padStart(4)} | grain price ${String(t.price).padStart(4)} | granary ${String(days).padStart(3)} days | land ${t.capacity}`,
+    );
+  }
+  if (lifeSim !== undefined) {
+    const mind = summarizeMind(lifeSim.world, lifeSim.def.tokens);
+    io.out(
+      `minds: ${mind.population} | decisions ${mind.decisions} | max candidates ${mind.candidatesMax} | mood ${mind.meanMood}/255 | working ${mind.employedShare / 10}%`,
+    );
+    io.out(
+      `social: ${mind.gifts} gifts (${mind.giftCoins} coins), ${mind.friendships} friendships, ${mind.rivalries} rivalries, ${mind.refused} refused`,
+    );
+    const total = Math.max(1, mind.decisions);
+    io.out(
+      `choices: ${[...mind.verbs]
+        .sort((x, y) => y.count - x.count || (x.id < y.id ? -1 : 1))
+        .map((v) => `${v.id} ${Math.round((v.count * 100) / total)}%`)
+        .join(', ')}`,
     );
   }
   if (args.map) {

@@ -1,0 +1,41 @@
+{
+  "needs": {
+    "energy": {
+      "decayPerDay": 3,
+      "start": 200
+    },
+    "social": {
+      "decayPerDay": 2,
+      "start": 180
+    },
+    "comfort": {
+      "decayPerDay": 2,
+      "start": 180
+    },
+    "meaning": {
+      "decayPerDay": 1,
+      "start": 170
+    }
+  },
+  "urgentBelow": 170,
+  "scoring": {
+    "maxCandidates": 20,
+    "noise": 14,
+    "habit": 6,
+    "hungerScale": 2,
+    "needDivisor": 32,
+    "valueDivisor": 10,
+    "traitDivisor": 10,
+    "riskDivisor": 10
+  },
+  "genesis": {
+    "quirkCountCumulativePermille": [600, 900, 980]
+  },
+  "opinion": {
+    "friendAt": 50,
+    "rivalAt": -50,
+    "fadePerWeek": 1,
+    "agreeableDivisor": 20,
+    "acquaintancePermille": 700
+  }
+}

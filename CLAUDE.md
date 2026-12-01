@@ -9,7 +9,7 @@ but say so in the plan and in `docs/PROGRESS.md`.
 - `packages/sim` pure simulation core (`@strata/sim`). Only dependency: `zod`.
 - `packages/cli` headless runner. The only package allowed I/O and wall-clock reads.
 - `tests/` cross-cutting acceptance tests: determinism, replay, golden, invariants, purity, scale.
-- `data/` ALL game content (JSON), never in code. Created from Milestone 2 on.
+- `data/` ALL game content (JSON), never in code. Created from Milestone 2 on (`economy/`, `world/`, `people/`).
 - `docs/ART_BIBLE.md` visual direction (pixel x anime/cartoon x editorial). Presentation work (M7+) follows it; the sim must
   never contradict it: every visible state has to come from real simulation state. The logo on the reference boards is
   discarded for now. Concept boards live in `docs/art/references/`.
@@ -76,3 +76,4 @@ Speed-up / time skip = run more ticks per host frame or `advance*` helpers; neve
 - `pnpm sim --seed 42 --ticks 10000` (also `--days N`, `--years N`)
 - `pnpm sim --seed 42 --years 100 --world economy [--shock 3:500:336]` (M2 economy; shock = year:harvest-permille:days)
 - `pnpm sim --seed 42 --years 200 --world world --map --chronicle [--shock ...]` (M3 world: map, towns, 200-year chronicle)
+- `pnpm sim --seed 42 --years 200 --world life --chronicle` (M4 life: agents with personality, needs, utility AI, opinions; also `--map`)

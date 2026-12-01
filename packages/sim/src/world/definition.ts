@@ -47,13 +47,15 @@ export function createWorldDefinition(data: WorldData): SimDefinition<WorldToken
       hungerSystem(t, w),
       pricesSystem(t, w, staple),
     ],
-    init: (world) => initWorld(world, t, data, staple.id),
+    init: (world) => initWorld(world, t, data),
     tokens: t,
   };
 }
 
-function initWorld(world: World, t: WorldTokens, data: WorldData, stapleId: string): void {
+/** World generation shared by the M3 world and the M4 life world (which then gives every person a mind). */
+export function initWorld(world: World, t: WorldTokens, data: WorldData): void {
   const w = data.world;
+  const stapleId = data.world.staple;
   const map = generateMap(world.config.seed, data);
   const grid = world.grid(t.tiles);
   grid.columns.elevation.set(map.elevation);

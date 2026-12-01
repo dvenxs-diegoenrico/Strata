@@ -228,3 +228,80 @@ Tests first: (1) a decision candidate index (verbs indexed by place/role/need) t
 (2) staggered decisions on `isAgentDay`, (3) a 200-seed variance check that personalities make behaviour differ, (4) opinions as a
 sparse store with deterministic iteration. Start from the existing `person` store (`hunger`, `employed`) and add needs/personality columns
 via a Zod-validated `data/people/*.json`; keep the daily systems' declared reads/writes strict so verify mode keeps proving purity.
+
+## Milestone 4: Agent mind v1 — DONE
+
+Done-when (DESIGN §17.1): _200-seed test shows varied behavior (variance check passes); no decision scores more than 20 candidate
+actions (§15.9)._ Met.
+
+### What was built
+
+- **`life` world** (`pnpm sim --world life`): the M3 world plus a mind for every person. It is a separate definition that reuses the M3
+  systems and `initWorld`, so the M3 world, snapshot bytes and golden (`4119cfb4841231d5`) are unchanged.
+- **Two stores on the person entity**: `mind` (who they are: dayOffset, Big Five + risk appetite + time preference, 10 values, up to 3
+  quirks) and `psyche` (how they are: needs energy/social/comfort/meaning, mood, last verb, 8 opinion slots). Hunger stays on `person`.
+- **Content in `data/people/`** (Zod-validated, cross-checked): `mind.json` (need decay, scoring constants, genesis, opinion rules),
+  `verbs.json` (10 verbs: work, thrift, rest, loaf, socialize, help, spend, pray, study, quarrel), `quirks.json` (11 quirks incl. a
+  blind spot). Verbs are compiled at load to dense typed arrays; kinds are `plain | bond | gift | purchase`.
+- **Verb index** (`verbIndex.ts`): verbs are indexed by key (`need:*`, `place:town`, `role:villager`). A decision gathers candidates
+  from the agent's active keys, most urgent need first, capped at `maxCandidates` (<= 20, schema-enforced).
+- **Utility AI** (`utility.ts`): integer scoring = base + mood pull + need relief x urgency + values + trait fit (centred on 50) - risk x
+  (1 - risk appetite) + habit + quirk bias + seeded noise (so twins differ). A blind-spot quirk picks the runner-up. No floats in state.
+- **Staggered decisions**: each person decides once a week on their own `dayOffset` (`isAgentDay`), ~1/7 of people per day. The week's
+  verb sets `employed` (feeds census -> production -> wages), applies need deltas, moves opinions, and (gift/purchase) transfers coins
+  through the ledger with a reserve floor. Decisions run before the census.
+- **Opinions**: a flat 8-slot table per person (id + value -100..100). Updates are keyed by id; a full table evicts the weakest feeling
+  (lowest slot on ties); weekly fade toward 0 and forgetting of the dead. Listing is sorted by id. Targets favour people already known
+  (`acquaintancePermille`) so friendships can actually build. Crossing +50 / -50 emits `mind.friendship` / `mind.rivalry`; gifts emit
+  `mind.gift` (and cause the bond events).
+- **Chronicle** gets a yearly "social life" line; the CLI prints decisions, max candidates, mood, working share, gifts/friendships/
+  rivalries and the verb mix.
+
+### Evidence
+
+- `pnpm check`: typecheck + lint clean; 44 files / 218 tests green (see the final run in the commit message).
+- Acceptance (`tests/mind`): over **200 seeds x 40 people** the choice entropy is > 1.8 bits, >= 8 of 10 verbs are used, no verb exceeds
+  45% and nearly every seed gets its own mix (> 190 distinct); diligent people work more than idle ones, agreeable people help more,
+  extraverts socialise more, quirks (pious, scholar) bend choices, and the blind spot never picks the best verb. In the world: max
+  candidates <= 20, every person decides exactly once a week with ~1/7 per day, friendships form and opinions stay bounded/sorted.
+  Determinism: same seed same hash, `verify` mode for a year, snapshot mid-run == straight run, replay (with a lost harvest) == straight
+  run, money conserved for 30 years. Unit tests: data schema rejections, the 120-verb catalog never yields more than the cap
+  (property), opinion table invariants (property).
+- `pnpm sim --seed 42 --years 200 --world life --chronicle`: ~74 s; 1003 people, 109 starved in 200 years (one early dip plus the M3
+  style local famine), ~2,300 gifts and ~450 friendships a year. Golden `m4.golden.json` (seed 42, 100 y, lost year 3): `e53611a2990eacbd`.
+
+### Problems found in my own first model (fixed in the model, not the tests)
+
+1. Resting won 40% of choices and nobody worked: decay was tuned per day but relief is weekly. Fixed by weekly-scale decay/effects and a
+   per-verb `base` (duty) term.
+2. No friendships ever formed: with random neighbours the same pair never met twice. Added acquaintance-biased targets.
+3. Quarrel and loaf never won, so rivalry never existed. Added a mood term (low mood leans toward conflict and idleness, DESIGN §4.5).
+4. Needs sat near zero because weekly relief < weekly decay; rebalanced the data.
+
+### Decisions
+
+- Decisions are weekly "main activity" choices (the T1/T2 cadence of §4.7 collapsed to one tier for now) with one-shot weekly effects.
+- Employment is derived from the week's verb (`works` flag). It is the only coupling from mind to economy; money moves only via the ledger.
+- Verbs/quirks are content, effects are four generic kinds in code. Adding a verb is a data change unless it needs a new kind.
+- The mind stores are not part of the M3 world, so M3 content/goldens are untouched. `initWorld` is now exported and shared.
+- `packages/sim/src/mind` joins the lint override that allows `!` on typed-array indexing, like the other sim folders.
+
+### Known limitations / open questions
+
+- **Deferred by agreement (to be applied later, with the milestone that needs them):** skills (later with careers, M6), beliefs and
+  rumours (M8), episodic memory, the seasonal deliberation check for big life choices, and **relationships proper (friends, family,
+  lovers)** as a typed social web: today opinions are plain numbers with no kinship, romance or household ties (family tree M5,
+  romance/attraction M5+). Genes/heritable traits and childhood shaping come with the lifecycle (M5).
+- Only ~50% of people are "working" in a given week and `work` itself is chosen rarely (thrift/help/spend/pray also count as working
+  weeks). The economy is stable, but the verb data wants a balance pass once careers exist (M6).
+- Refused purchases/gifts (a poor household can't afford them) are still counted as a decision and cost the person that week; a
+  smarter planner would pick an affordable alternative.
+- A 200-year `life` run is ~2x slower than `world` (74 s vs 19 s without the log); acceptable for now, to revisit at LOD (M12).
+- Cross-engine (WebKit) determinism of the new integer-only code is untested, like M1-M3.
+
+### Recommended first step for Milestone 5 (lifecycle)
+
+Tests first: births/aging/death curves and inheritance (money through the ledger sweep), a family-tree store (parents, spouse, children
+as entity ids), heritable genes feeding `drawMind` (traits partly inherited, per ART_BIBLE appearance genes), and the first relationship
+kinds (kin, spouse, friend) layered on the opinion table. Keep the daily systems' declared reads/writes strict so `verify` keeps proving
+purity, and give births their own RNG stream.

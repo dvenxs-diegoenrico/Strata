@@ -13,7 +13,7 @@ export interface CliArgs {
   readonly seed: number;
   readonly ticks: number;
   readonly walkers: number;
-  readonly world: 'demo' | 'economy' | 'world';
+  readonly world: 'demo' | 'economy' | 'world' | 'life';
   readonly chronicle: boolean;
   readonly map: boolean;
   readonly dataDir: string | undefined;
@@ -61,11 +61,11 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
   else if (values.days !== undefined) ticks = ticksForDays(uint('days', values.days));
   else ticks = ticksForYears(uint('years', values.years ?? ''));
   const world = values.world ?? 'demo';
-  if (world !== 'demo' && world !== 'economy' && world !== 'world') {
-    throw new CliError(`--world must be 'demo', 'economy' or 'world', got '${world}'`);
+  if (world !== 'demo' && world !== 'economy' && world !== 'world' && world !== 'life') {
+    throw new CliError(`--world must be 'demo', 'economy', 'world' or 'life', got '${world}'`);
   }
-  if ((values.chronicle === true || values.map === true) && world !== 'world') {
-    throw new CliError('--chronicle and --map require --world world');
+  if ((values.chronicle === true || values.map === true) && world !== 'world' && world !== 'life') {
+    throw new CliError('--chronicle and --map require --world world or life');
   }
   const shocks = (values.shock ?? []).map(parseShock);
   if (shocks.length > 0 && world === 'demo') {

@@ -3,7 +3,7 @@ import type { GameEvent } from '../kernel/events/event';
 
 /**
  * Builds a readable history from the event log: yearly harvests (with late frosts), price swings,
- * starvation and rain-cycle changes. Pure function of the events and the town names.
+ * starvation, rain-cycle changes and (in the life world) a yearly count of gifts, friendships and rivalries. Pure function of the events and the town names.
  */
 export function buildChronicle(
   events: readonly GameEvent[],
@@ -25,6 +25,9 @@ export function buildChronicle(
     const harvests = evs.filter((e) => e.type === 'harvest.result');
     const notes: string[] = [];
     let starved = 0;
+    let gifts = 0;
+    let friendships = 0;
+    let rivalries = 0;
     for (const e of evs) {
       if (e.type === 'market.price_spike') {
         const mult = 2 ** Number(e.payload.level);
@@ -36,6 +39,9 @@ export function buildChronicle(
           `${nameOf(e.payload.town)}: grain price eases back to ${String(e.payload.price)}`,
         );
       } else if (e.type === 'person.starved') starved++;
+      else if (e.type === 'mind.gift') gifts++;
+      else if (e.type === 'mind.friendship') friendships++;
+      else if (e.type === 'mind.rivalry') rivalries++;
       else if (e.type === 'climate.cycle')
         notes.push(`a new ${String(e.payload.years)}-year rain cycle begins`);
       else if (e.type === 'world.harvest_changed')
@@ -44,6 +50,11 @@ export function buildChronicle(
         );
     }
     if (starved > 0) notes.push(`${starved} ${starved === 1 ? 'person' : 'people'} starved`);
+    const social: string[] = [];
+    if (gifts > 0) social.push(`${gifts} neighbourly gifts`);
+    if (friendships > 0) social.push(`${friendships} friendships formed`);
+    if (rivalries > 0) social.push(`${rivalries} rivalries began`);
+    if (social.length > 0) notes.push(`social life: ${social.join(', ')}`);
     if (harvests.length === 0 && notes.length === 0) continue;
     lines.push(`Year ${y}`);
     if (harvests.length > 0) {
