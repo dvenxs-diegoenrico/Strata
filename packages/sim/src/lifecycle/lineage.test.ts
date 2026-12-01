@@ -62,12 +62,36 @@ describe('lineage queries', () => {
     expect(ageYears(EPOCH_TICKS, 8064 * 3 + 10)).toBe(3);
     expect(ageYears(EPOCH_TICKS - 8064 * 40, 0)).toBe(40);
   });
-  it('archive entities are never removed when persons despawn', () => {
+  it('archive records survive the despawn of the person they describe', () => {
     const { alloc, store, add } = build();
+    const rec = add(0, 0, 1);
     const person = alloc.allocate();
-    const rec = add(0, 0);
+    const vita = new ComponentStore('vita', createLifeTokens(['x'], []).vita.spec, alloc);
+    vita.add(person, { lineage: rec });
+    expect(vita.get(person, 'lineage')).toBe(rec);
+    vita.remove(person);
     alloc.free(person);
+    const next = alloc.allocate();
+    expect(next).not.toBe(rec);
     expect(store.has(rec)).toBe(true);
     expect(store.count).toBe(1);
+    expect(store.get(rec, 'sex')).toBe(1);
+    expect(store.get(rec, 'birthTick')).toBe(EPOCH_TICKS);
+    expect(store.get(rec, GENE_IDS[0])).toBe(100);
+    expect(alloc.isAlive(rec)).toBe(true);
+  });
+  it('refuses entity id 0, which means no parent', () => {
+    const alloc = new EntityAllocator(8);
+    const store = new ComponentStore('lineage', createLifeTokens(['x'], []).lineage.spec, alloc);
+    expect(() =>
+      addLineage(() => alloc.allocate(), store, {
+        mother: 0,
+        father: 0,
+        birthTick: EPOCH_TICKS,
+        sex: 0,
+        house: 0,
+        genes,
+      }),
+    ).toThrow(RangeError);
   });
 });

@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { EntityAllocator } from '../kernel/entity/allocator';
-import { ComponentStore } from '../kernel/store/componentStore';
 import { COLUMN_NAME_RE } from '../kernel/store/columns';
 import { GENE_IDS } from './dataSchemas';
 import { LIFE_EVENT_TYPES, createLifeTokens } from './schema';
@@ -28,15 +26,32 @@ describe('life tokens', () => {
       for (const c of cols) expect(COLUMN_NAME_RE.test(c)).toBe(true);
     }
   });
-  it('lineage carries one u8 column per gene; tally one died_ column per cause', () => {
+  it('lineage carries one u8 column per gene; tally one died_/sick_ column per id', () => {
     for (const g of GENE_IDS) expect(t.lineage.spec[g]).toBe('u8');
-    expect(t.lifeTally.spec['died_plague']).toBe('f64');
+    for (const c of ['died_old_age', 'died_plague', 'sick_fever'])
+      expect(t.lifeTally.spec[c]).toBe('f64');
   });
-  it('event types are unique and namespaced', () => {
-    expect(new Set(LIFE_EVENT_TYPES).size).toBe(LIFE_EVENT_TYPES.length);
+  it('pins overflow-sensitive dtypes', () => {
+    expect(t.lineage.spec['cause']).toBe('u8');
+    expect(t.lineage.spec['sex']).toBe('u8');
+    expect(t.house.spec['name']).toBe('u16');
+    expect(t.house.spec['members']).toBe('u16');
+    expect(t.house.spec['peakMembers']).toBe('u16');
+    expect(t.townHealth.spec['careCapacity']).toBe('u16');
   });
-  it('a lineage store can be built over an allocator', () => {
-    const store = new ComponentStore('lineage', t.lineage.spec, new EntityAllocator(16));
-    expect(store.count).toBe(0);
+  it('event types are exactly the brief list', () => {
+    expect([...LIFE_EVENT_TYPES]).toEqual([
+      'person.died',
+      'life.birth',
+      'life.marriage',
+      'life.stage',
+      'life.sick',
+      'life.recovered',
+      'life.impaired',
+      'life.houseExtinct',
+      'life.techTier',
+      'life.capBlocked',
+      'life.bereaved',
+    ]);
   });
 });

@@ -37,11 +37,16 @@ export function ageYears(storedBirthTick: number, tick: number): number {
 /**
  * Appends a permanent archive record. `spawn` allocates the entity (World spawn or system context),
  * records are never despawned: the returned EntityId is the stable lineage id.
+ * Precondition (fatal if broken): `spawn` must not return id 0. The guard throws after `spawn` has run, so
+ * the entity it allocated is leaked; callers must spawn something else first (any world with towns does).
  */
 export function addLineage(spawn: () => EntityId, store: LineageStore, rec: LineageInit): EntityId {
   const id = spawn();
   // 0 means 'no parent' in mother/father, so a lineage record must never own id 0 (the world's first entity).
-  if (id === 0) throw new RangeError('addLineage: entity id 0 is reserved for founders');
+  if (id === 0)
+    throw new RangeError(
+      'addLineage: entity id 0 is reserved for founders; spawn another entity first (fatal, the spawned entity is leaked)',
+    );
   const init: Record<string, number> = {
     mother: rec.mother,
     father: rec.father,
