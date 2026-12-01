@@ -372,6 +372,8 @@ SCENES (assets/packed/scenes/)
   scene_volcanic_village_village-ashfall_sunset        648x336 px  19 buildings
   scene_volcanic_village_village-fog_dawn              648x336 px  19 buildings
 
+SHADER DATA  palette_lut.png 355x1 (base=89, dawn=89, sunset=89, night=88); sprites_normal.png 384x336; island_layout.json
+
 TOTAL 361 assets (building=24, character=141, effect=3, icon=20, narrative=4, portrait=105, profession=12, prop=1, terrain=20, ui=21, vegetation=3, water=7)
   sprites.png: 384x336 px, 24x24 cells, 16 columns
   portraits.png: 384x672 px, 48x48 cells, 8 columns

@@ -4,6 +4,10 @@ All colours are palette *names*; see canvas.py. Light comes from the top-left.
 """
 from __future__ import annotations
 
+import math
+
+from PIL import Image
+
 from canvas import Canvas
 from shading import dark_partner
 
@@ -647,3 +651,66 @@ def render_portrait(ch, age="adult", expr="neutral"):
     c.outline_sel(dark_partner)
     c.despeckle()
     return c
+
+
+# =================================================================== NORMAL MAPS (for 3D billboards)
+NORMAL_RADIUS = 3          # px over which a silhouette edge bends the normal away from the viewer
+NORMAL_FLAT = (128, 128, 255)
+
+
+def normal_map_cell(cell):
+    """Normal map for one sprite cell (RGBA PIL image, 24x24).
+
+    Encoding: rgb = n * 0.5 + 0.5 with +x right, +y UP, +z toward the viewer; alpha = sprite alpha.
+    * Silhouette-driven bulge: pixels within NORMAL_RADIUS of a transparent neighbour lean toward that edge
+      (left edge -> -x, right edge -> +x, top edge -> +y, bottom edge -> -y), the interior faces the viewer.
+    * Top-lit slope: free-standing sprites (characters, buildings) get a gentle vertical ramp so the head/roof
+      catches sunlight (+y) and the feet face downward.
+    * Fully opaque tiles stay flat (0, 0, 1): the 3D viewer supplies their real geometry.
+    """
+    w, h = cell.size
+    px = cell.load()
+    opaque = [[px[x, y][3] > 0 for x in range(w)] for y in range(h)]
+    out = Image.new("RGBA", (w, h), NORMAL_FLAT + (0,))
+    po = out.load()
+    pts = [(x, y) for y in range(h) for x in range(w) if opaque[y][x]]
+    if not pts:
+        return out
+    if len(pts) == w * h:                                   # solid tile -> flat
+        for (x, y) in pts:
+            po[x, y] = NORMAL_FLAT + (255,)
+        return out
+    top, bot = min(p[1] for p in pts), max(p[1] for p in pts)
+    span = max(1, bot - top)
+    R = NORMAL_RADIUS
+
+    def run(x, y, dx, dy):
+        """Steps to the first transparent pixel (outside the cell counts as solid), capped at R."""
+        for k in range(1, R + 1):
+            nx, ny = x + dx * k, y + dy * k
+            if not (0 <= nx < w and 0 <= ny < h):
+                return R
+            if not opaque[ny][nx]:
+                return k
+        return R
+
+    for (x, y) in pts:
+        a_l, a_r = 1 - run(x, y, -1, 0) / R, 1 - run(x, y, 1, 0) / R
+        a_u, a_d = 1 - run(x, y, 0, -1) / R, 1 - run(x, y, 0, 1) / R
+        nx = (a_r - a_l) * 0.9
+        ny = (a_u - a_d) * 0.9 + 0.30 * (0.5 - (y - top) / span)
+        nz2 = 1.0 - nx * nx - ny * ny
+        nz = math.sqrt(nz2) if nz2 > 0.1 else math.sqrt(0.1)
+        ln = math.sqrt(nx * nx + ny * ny + nz * nz)
+        nx, ny, nz = nx / ln, ny / ln, nz / ln
+        po[x, y] = tuple(int(round((v * 0.5 + 0.5) * 255)) for v in (nx, ny, nz)) + (255,)
+    return out
+
+
+def normal_sheet(sheet, cell=24):
+    """Normal map sheet with the exact UV layout of `sheet` (per-cell, so edges never leak between sprites)."""
+    out = Image.new("RGBA", sheet.size, NORMAL_FLAT + (0,))
+    for cy in range(0, sheet.height, cell):
+        for cx in range(0, sheet.width, cell):
+            out.paste(normal_map_cell(sheet.crop((cx, cy, cx + cell, cy + cell))), (cx, cy))
+    return out

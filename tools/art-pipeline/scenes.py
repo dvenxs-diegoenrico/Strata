@@ -130,15 +130,46 @@ def _flip(im, rng):
     return im
 
 
+OPS = {"flipx": Image.Transpose.FLIP_LEFT_RIGHT, "flipy": Image.Transpose.FLIP_TOP_BOTTOM,
+       "rot90": Image.Transpose.ROTATE_90, "rot180": Image.Transpose.ROTATE_180, "rot270": Image.Transpose.ROTATE_270}
+ROT_OP = {"N": None, "E": "rot270", "S": "rot180", "W": "rot90"}
+
+
+def apply_ops(im, ops):
+    for o in ops:
+        im = im.transpose(OPS[o])
+    return im
+
+
+def uv_corners(ops):
+    """Source-tile corner index (TL=0, TR=1, BR=2, BL=3) that lands on each output corner [TL, TR, BR, BL].
+
+    Lets a 3D viewer reproduce the exact rotation/flip applied to a 2D tile with a UV permutation.
+    """
+    probe = Image.new("L", (2, 2))
+    for (x, y), v in (((0, 0), 0), ((1, 0), 1), ((1, 1), 2), ((0, 1), 3)):
+        probe.putpixel((x, y), v)
+    probe = apply_ops(probe, ops)
+    return [probe.getpixel(p) for p in ((0, 0), (1, 0), (1, 1), (0, 1))]
+
+
 def build_island(images, seed="strata-island-a"):
-    """Returns (ground Image, info dict). `images` maps asset id -> RGBA Image."""
+    """Returns (ground Image, info dict). `images` maps asset id -> RGBA Image.
+
+    info["cells"][(x, y)] = (tile id, ops, kind) records exactly what was pasted, for the 3D viewer export.
+    """
     rng = seeded_rng(seed, "tiles")
     mat, river = generate_island(seed)
     rset = set(river)
     ground = Image.new("RGBA", (W * TS, H * TS), (0, 0, 0, 0))
+    cells = {}
 
     def at(x, y):
         return mat[y][x] if 0 <= x < W and 0 <= y < H else "deep"
+
+    def put(x, y, tid, ops, kind):
+        ground.paste(apply_ops(images[tid], ops), (x * TS, y * TS))
+        cells[(x, y)] = (tid, list(ops), kind)
 
     # roads: main street + north-south lane + causeway over the river
     vx0, vy0, vx1, vy1 = VILLAGE
@@ -154,61 +185,63 @@ def build_island(images, seed="strata-island-a"):
             if (x, y) in rset:
                 nb = lambda dx, dy: (x + dx, y + dy) in rset
                 n_, s_, e_, w_ = nb(0, -1), nb(0, 1), nb(1, 0), nb(-1, 0)
+                ops = []
                 if (n_ or s_) and not (e_ or w_) or (n_ and s_):
-                    t = images["water_riverine_origins_river-ns_base"]
+                    tid = "water_riverine_origins_river-ns_base"
                 elif (e_ or w_) and not (n_ or s_):
-                    t = images["water_riverine_origins_river-ew_base"]
+                    tid = "water_riverine_origins_river-ew_base"
                 else:
-                    t = images["water_riverine_origins_river-bend-ne_base"]
+                    tid = "water_riverine_origins_river-bend-ne_base"
                     if s_ and e_:
-                        t = t.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+                        ops = ["flipy"]
                     elif n_ and w_:
-                        t = t.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+                        ops = ["flipx"]
                     elif s_ and w_:
-                        t = t.transpose(Image.Transpose.ROTATE_180)
+                        ops = ["rot180"]
+                kind = "river"
                 if (x, y) in bridge:
-                    t = images["prop_riverine_village_bridge-ew_intact"]
-                ground.paste(t, (x * TS, y * TS))
+                    tid, ops, kind = "prop_riverine_village_bridge-ew_intact", [], "bridge"
+                put(x, y, tid, ops, kind)
                 continue
             if (x, y) in road:
                 n_, s_, e_, w_ = ((x, y - 1) in road, (x, y + 1) in road, (x + 1, y) in road, (x - 1, y) in road)
                 cnt = n_ + s_ + e_ + w_
+                ops = []
                 if cnt >= 3:
-                    t = images["terrain_riverine_village_road-cross_intact"]
+                    tid = "terrain_riverine_village_road-cross_intact"
                 elif n_ and s_ or (cnt == 1 and (n_ or s_)):
-                    t = images["terrain_riverine_village_road-ns_intact"]
+                    tid = "terrain_riverine_village_road-ns_intact"
                 elif e_ and w_ or cnt == 1:
-                    t = images["terrain_riverine_village_road-ew_intact"]
+                    tid = "terrain_riverine_village_road-ew_intact"
                 else:
-                    t = images["terrain_riverine_village_road-bend-se_intact"]
+                    tid = "terrain_riverine_village_road-bend-se_intact"
                     if s_ and w_:
-                        t = t.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+                        ops = ["flipx"]
                     elif n_ and e_:
-                        t = t.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+                        ops = ["flipy"]
                     elif n_ and w_:
-                        t = t.transpose(Image.Transpose.ROTATE_180)
-                ground.paste(t, (x * TS, y * TS))
+                        ops = ["rot180"]
+                put(x, y, tid, ops, "road")
                 continue
-            tile = None
+            tid, ops = None, []
             for d, (dx, dy) in DIRS.items():
                 nm = "river" if (x + dx, y + dy) in rset else at(x + dx, y + dy)
-                tid = TRANS.get((m, nm))
-                if tid and nm != m:
-                    tile = images[tid]
-                    if ROT[d] is not None:
-                        tile = tile.transpose(ROT[d])
+                t_ = TRANS.get((m, nm))
+                if t_ and nm != m:
+                    tid = t_
+                    ops = [ROT_OP[d]] if ROT_OP[d] else []
                     break
-            if tile is None:
+            if tid is None:
                 alt = {"rock": ("terrain_highland_origins_mountain-b_base" if math.hypot(x - VOLCANO[0], y - VOLCANO[1]) < 4.6 and (x * 5 + y * 3) % 3 == 0
                                 else "terrain_highland_origins_mountain-a_base" if (x * 7 + y * 13) % 5 == 0
                                 else "terrain_highland_origins_scree-a_base"),
                        "forest": "vegetation_woodland_origins_forest-b_base" if rng.random() < 0.25 else None,
                        "fertile": "terrain_farmland_village_fertile-b_base" if (x + y) % 3 == 0 else None}.get(m)
-                tile = images[alt or BASE[m]]
+                tid = alt or BASE[m]
                 if m in ("deep", "shallow", "grass", "sand", "ash", "rock"):
-                    tile = _flip(tile, rng)
-            ground.paste(tile, (x * TS, y * TS))
-    return ground, dict(materials=mat, river=river, road=road, bridge=bridge)
+                    ops = ["flipx"] if rng.random() < 0.5 else []     # same single rng draw as before
+            put(x, y, tid, ops, "terrain")
+    return ground, dict(materials=mat, river=river, road=road, bridge=bridge, cells=cells)
 
 
 def village_layout():
@@ -232,6 +265,15 @@ def village_folk():
         (20, 19, "kerr", "eating"), (25, 21, "zuri", "walking-a"), (19, 23, "lumi", "grieving"),
         (24, 23, "yara", "illness"), (18, 17, "iven", "carrying"), (27, 21, "brann", "socializing"),
     ]
+
+
+def village_professions():
+    """(tile x, tile y, profession): the six professions standing at their workplaces (3D viewer)."""
+    return [(30, 22, "fisher"), (16, 25, "farmer"), (14, 19, "smith"),
+            (21, 19, "healer"), (17, 19, "merchant"), (22, 21, "priest")]
+
+
+LANTERNS = [(12, 21), (17, 21), (20, 22), (24, 21), (28, 21), (20, 19)]     # street lanterns (night glow, torchlight)
 
 
 VARIANT_ID = {
@@ -325,3 +367,39 @@ def build_scenes(images, pal, cast=None):
                         meta=dict(tiles=[CROP[2] - CROP[0], CROP[3] - CROP[1]], kind="weather-view", weather=kind,
                                   lighting=st, buildings=len(placed), villagers=len(folk))))
     return out
+
+
+def build_layout(images, cast, profs):
+    """JSON-able description of the island for the Three.js HD-2D viewer (same data the 2D scenes use)."""
+    ground, info = build_island(images)
+    chars = {c["id"]: c for c in cast}
+    tiles, tindex, cells = [], {}, []
+    for y in range(H):
+        for x in range(W):
+            tid, ops, kind = info["cells"][(x, y)]
+            if tid not in tindex:
+                tindex[tid] = len(tiles)
+                tiles.append(tid)
+            cells.append([tindex[tid]] + uv_corners(ops) + [kind])
+    states = ("intact", "construction", "damaged")
+    buildings = [{"x": x, "y": y, "variant": v, "state": st,
+                  "sprites": {s_: f"{VARIANT_ID[v]}_{s_}" for s_ in states}}
+                 for (x, y, v, st) in village_layout()]
+    villagers = []
+    for (x, y, cid, act) in village_folk():
+        c = chars[cid]
+        villagers.append({"x": x, "y": y, "id": cid, "action": act,
+                          "sprite": f"character_{c['culture']}_{c['era']}_{cid}-adult_{act}"})
+    pros = []
+    for (x, y, p) in village_professions():
+        cid = profs[p]["showcase"]
+        c = chars[cid]
+        pros.append({"x": x, "y": y, "profession": p, "sprite": f"profession_{c['culture']}_{c['era']}_{p}-{cid}_idle"})
+    return {
+        "version": 1, "size": [W, H], "tile_px": TS, "volcano": list(VOLCANO), "village": list(VILLAGE),
+        "materials": info["materials"], "tiles": tiles,
+        "cell_format": "row-major [tile_index, uvTL, uvTR, uvBR, uvBL, kind]; uv* = source corner (TL=0,TR=1,BR=2,BL=3) on that output corner",
+        "cells": cells, "river": [list(p) for p in info["river"]], "road": sorted([list(p) for p in info["road"]]),
+        "bridge": sorted([list(p) for p in info["bridge"]]), "buildings": buildings, "villagers": villagers,
+        "professions": pros, "lanterns": [list(p) for p in LANTERNS],
+    }

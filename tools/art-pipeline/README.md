@@ -3,7 +3,7 @@
 ```bash
 python3 tools/art-pipeline/pipeline.py build    --root .   # generate, validate, pack, print asset table
 python3 tools/art-pipeline/pipeline.py validate --root .   # re-check everything on disk
-python3 tests/art/test_pipeline.py                         # 72 tests
+python3 tests/art/test_pipeline.py                         # 90 tests
 python3 tools/art-pipeline/make_palette.py                 # regenerate the palette (incl. lighting ramps)
 ```
 
@@ -57,3 +57,15 @@ Code: `canvas.py` (palette-name canvas, sel-out, despeckle), `shading.py` (outli
   (3-slice 16/16); corner ornaments 16x16 (mirror for other corners).
 * **Narrative (`narrative_system_origins_<name>_base`):** wax seal, ink seal, ledger divider, chronicle divider.
 * **Scenes:** 12 villagers in action on the streets; night village uses the warm window ramp.
+
+## Shader / 3D support data (for `tools/viewer-3d/`)
+Written to `assets/packed/` by `build` and listed in `manifest.json` (**not** under `sheets`: they are data, not art,
+so the "every pixel on the palette" rule applies to `sprites.png` / `portraits.png` / `icons.png` / `ui.png` only).
+* `palette_lut.png` — 1-row texture of every official hex: `[base 89][dawn 89][sunset 89][night 88]` (each segment
+  de-duplicated). `manifest.palette_lut.segments` gives offsets/counts; a shader snaps to base + the active ramp.
+* `sprites_normal.png` — same UV layout/size as `sprites.png`. `rgb = n*0.5+0.5`, +x right, +y up, +z toward the viewer,
+  alpha = sprite alpha. Silhouette-driven bulge (edges lean outward, 3px radius) + a top-lit vertical slope for
+  free-standing sprites; solid terrain tiles are flat. Generated from the *final packed* pixels, so hand-refined art is honoured.
+  Code: `render_characters.normal_sheet()`.
+* `island_layout.json` — the 40x30 island exactly as the 2D scenes compose it: per-cell tile id + UV corner permutation
+  (rotation/flip), materials, river/road/bridge, 19 buildings, 12 villagers, 6 professions, 6 lanterns.

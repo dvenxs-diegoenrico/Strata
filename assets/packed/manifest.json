@@ -25324,6 +25324,60 @@
    }
   }
  ],
+ "palette_lut": {
+  "file": "palette_lut.png",
+  "width": 355,
+  "height": 1,
+  "count": 355,
+  "segments": {
+   "base": {
+    "offset": 0,
+    "count": 89
+   },
+   "dawn": {
+    "offset": 89,
+    "count": 89
+   },
+   "sunset": {
+    "offset": 178,
+    "count": 89
+   },
+   "night": {
+    "offset": 267,
+    "count": 88
+   }
+  },
+  "ink_index": 0,
+  "note": "texel i = i-th palette hex; snap to nearest over base + the active ramp segment. A data texture."
+ },
+ "data_maps": {
+  "sprites_normal": {
+   "file": "sprites_normal.png",
+   "pairs_with": "sprites.png",
+   "cell": [
+    24,
+    24
+   ],
+   "columns": 16,
+   "size": [
+    384,
+    336
+   ],
+   "encoding": "rgb = n*0.5+0.5 (+x right, +y up, +z toward viewer); alpha = sprite alpha; solid tiles are flat (128,128,255)",
+   "note": "Same UV layout as sprites.png. A data map, not art: intentionally not on the palette."
+  }
+ },
+ "island_layout": {
+  "file": "island_layout.json",
+  "size": [
+   40,
+   30
+  ],
+  "tile_px": 24,
+  "buildings": 19,
+  "villagers": 12,
+  "professions": 6
+ },
  "scenes": [
   {
    "id": "scene_volcanic_village_island-map_noon",

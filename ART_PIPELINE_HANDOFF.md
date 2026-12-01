@@ -1,7 +1,7 @@
 # STRATA Art Pipeline — Handoff Brief (for Gemini)
 
 **Repo:** `dvenxs-diegoenrico/strata` · **Branch:** `claude/practical-lovelace-hmpmwu` (pushed, no PR)
-**Status:** Sprint 2 done on top of the First Production Art Pack. 361 packed assets + 8 scenes. 72 tests pass.
+**Status:** Sprint 2 + HD-2D 3D prototype done. 361 packed assets + 8 scenes + shader data (palette LUT, normal sheet, island layout). 90 tests pass. A Three.js viewer lives in `tools/viewer-3d/`.
 
 ## 1. Context
 - STRATA = world & life simulator. Art direction: *pixel-art structure × anime/cartoon characters × editorial UI* (Art Bible v1.0).
@@ -80,3 +80,9 @@ Cast cultures: coastal, highland, riverine, ashland, terraced, harbor.
 - New categories: `icon`, `ui`, `narrative`. `Spec` now carries a per-asset size; manifest `col/row` are `null` for shelf-packed ui assets.
 - Gotchas found by tests: sprite bob can't lift (head already touches row 0 for buns/hats) so the contact frame sinks instead; icon glyph 'N' is wood-brown (green read as a tree).
 - Still open: UI panel *contents* (text, charts, portraits slots), the 8 event illustrations, 3 newspaper layouts, 4 documents, life-timeline graphic, remaining 6 character loops (§07: working variants for all professions, arguing/etc. are done), seasons, interiors.
+
+## 10. HD-2D prototype update
+- **New pipeline outputs (data, not art, in `manifest.palette_lut` / `manifest.data_maps` / `manifest.island_layout`):** `palette_lut.png` (355x1: base + dawn/sunset/night ramps), `sprites_normal.png` (same UVs as `sprites.png`; `render_characters.normal_sheet`), `island_layout.json` (what `scenes.build_island` pasted, with tile id + UV permutation per cell). `scenes.build_island` was refactored to record cells; the 8 scenes are byte-identical to before.
+- **Viewer:** `tools/viewer-3d/` (zero-build ES modules, Three.js 0.160 via CDN or `?local`). Serve the repo root: `python3 -m http.server 8000` -> `http://localhost:8000/tools/viewer-3d/`. 4 passes: low-res nearest render target -> cel-shaded stepped terrain/prism buildings + normal-mapped billboards -> depth ink outline (#171916) -> palette-LUT snap. HUD: time of day, orbit/zoom (0.5/1/2x locked), palette-lock/outline/cel toggles, 480x270 / 640x360.
+- **Verification:** `NODE_PATH=$(npm root -g) node tools/viewer-3d/check/smoke.cjs` measures rendered pixels in headless Chromium (0 off-palette pixels when locked at all 4 times of day; integer-scale blocks; ink pixels; night glow). Python-side `TestViewerContract` statically ties the viewer to the manifest/layout.
+- **Known limits:** no shadow maps, no sprite animation in 3D, flat water, terrain texels shimmer slightly while orbiting, forest/fields are textured blocks.

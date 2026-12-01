@@ -1,2 +1,4 @@
 __pycache__/
 *.pyc
+tools/viewer-3d/vendor/
+node_modules/

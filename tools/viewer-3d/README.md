@@ -1,0 +1,62 @@
+# STRATA HD-2D shader prototype
+
+A zero-build Three.js viewer that renders the pipeline's 24×24 pixel art inside a rotatable 3D volcanic-island
+diorama — without turning into "a 3D game pretending to be pixel art" (Art Bible §02/§05).
+
+## Run it
+
+```bash
+python3 tools/art-pipeline/pipeline.py build --root .      # (re)generate the packed data the viewer reads
+python3 -m http.server 8000                                # from the REPO ROOT
+# open  http://localhost:8000/tools/viewer-3d/
+```
+
+* Needs a WebGL2 browser. `file://` will not work (the page `fetch`es the packed files) — serve over HTTP.
+* Three.js `0.160.0` is loaded from jsDelivr. **Offline?** copy it once and add `?local`:
+  `npm pack three@0.160.0 && tar xzf three-0.160.0.tgz && mkdir -p tools/viewer-3d/vendor && mv package tools/viewer-3d/vendor/three`
+  → open `http://localhost:8000/tools/viewer-3d/?local` (`vendor/` is git-ignored).
+
+## Controls
+| | |
+|---|---|
+| **Time of day** | Dawn / Noon / Sunset / Night buttons, or scrub the slider (`1`–`4`). Rotates the sun/moon, tints light, brings up lantern torchlight and warm `#D0AE71`/`#E4C98D` window glow, and switches the palette-lock ramp. |
+| **Camera** | drag = orbit (elevation limited to 28–62° polar), right-drag = pan, wheel / `+` `−` = zoom in locked steps **0.5× · 1× · 2×** (12 / 24 / 48 px per tile), `Q` `E` or the ⟲ ⟳ buttons = 45° turns, *Village* / *Island* presets, *Spin*. |
+| **Shaders** | *Palette-lock* (`P`), *Ink outline* (`O`), *Cel bands* — switch them off to compare raw vs. 8-bit-shaded output. Internal resolution: 480×270 or 640×360. |
+
+## What it loads
+`assets/packed/manifest.json` → `sprites.png` (the texture atlas), `sprites_normal.png` (billboard normal map, same UV
+layout), `palette_lut.png` (1-row texture of every official hex), `island_layout.json` (per-cell tile + UV rotation,
+heights' materials, roads, river, 19 buildings, 12 villagers, 6 professions, 6 lanterns) and
+`data/art/palettes/strata_core_v1.json` (lighting ramps, window-glass colours).
+
+## The four shaders (`src/shaders.js`)
+1. **Pixel-locked low-res target** — the whole scene renders into an offscreen `WebGLRenderTarget`
+   (480×270 / 640×360, `NearestFilter`, no MSAA, no mipmaps), then blits to the canvas at an *integer* scale only.
+   Zoom is limited to 0.5/1/2×, so one world unit is always 12/24/48 whole texels.
+2. **Stepped cel shading + diorama geometry** (`src/world.js`) — stepped terrain blocks (deep/shallow water, beach,
+   fertile terraces, forest masses, ash/scree/peak ridges in 0.5-unit steps, lava crater) and extruded prism buildings
+   (pitched gable roofs for the 4 houses, awning market, shed-roof workshop with chimney, barn, colonnaded civic hall,
+   scaffold frame for *construction*, roof-hole + rubble for *damaged*), all textured from the 24×24 sprites with
+   `NearestFilter`. A 3-band (shadow / midtone / highlight) toon response lights everything, plus stepped lantern
+   point-lights. Citizens and professions are upright billboards; their lighting uses `sprites_normal.png`.
+3. **Depth ink outline** — a 3×3 depth kernel (slope-compensated second differences, so tilted ground doesn't
+   outline) draws crisp 1-px `#171916` lines on building silhouettes, roof ridges and cliff edges. Billboards are
+   skipped (their sprites already carry selective outlines).
+4. **Palette quantisation** — samples `palette_lut.png` and snaps every pixel to the nearest exact hex of
+   *base palette + the active lighting ramp* (noon = base only). No gradients, no off-palette colours.
+
+Colours are raw sRGB end to end (`ColorManagement` off, no tone mapping).
+
+## Verify (optional)
+```bash
+npm i -g playwright && npx playwright install chromium     # once
+NODE_PATH=$(npm root -g) node tools/viewer-3d/check/smoke.cjs
+```
+Loads the page in headless Chromium (software WebGL) and measures the rendered pixels: palette-lock leaves **0**
+off-palette pixels at all four times of day, the 2× upscale is block-uniform, the outline adds `#171916` pixels,
+night is darker with window glow, cel bands cut the shade count, rotate/zoom/resolution work.
+
+## Limits (prototype)
+No cast shadows or shadow maps, no animation (sprites are static poses), water is flat, forest/field tiles are
+textured blocks rather than 3D trees, and orbiting resamples the terrain tile textures (nearest-sampled, then
+palette-locked, so it stays crisp but terrain texels can shimmer while rotating).

@@ -451,6 +451,25 @@ def build(root: Path, quiet=False):
     sheet_info["ui"] = {"file": "ui.png", "layout": "shelf", "size": list(im.size)}
     _save(root, im, root / "assets/packed/ui.png")
     manifest = {"version": 1, "palette": pal.id, "sheets": sheet_info, "assets": entries}
+
+    # --- 3D / shader support data (NOT art sheets: these are data maps and are exempt from palette checks) ---
+    lut_im, lut_info = palette_lut(pal)
+    _save(root, lut_im, root / "assets/packed/palette_lut.png")
+    manifest["palette_lut"] = lut_info
+    nrm = rch.normal_sheet(sheets["sprites"], SHEET_PX["sprites"][0])
+    _save(root, nrm, root / "assets/packed/sprites_normal.png")
+    manifest["data_maps"] = {"sprites_normal": {
+        "file": "sprites_normal.png", "pairs_with": "sprites.png", "cell": list(SHEET_PX["sprites"]),
+        "columns": GRID_SHEETS[0][1], "size": list(nrm.size),
+        "encoding": "rgb = n*0.5+0.5 (+x right, +y up, +z toward viewer); alpha = sprite alpha; solid tiles are flat (128,128,255)",
+        "note": "Same UV layout as sprites.png. A data map, not art: intentionally not on the palette."}}
+    layout = sc.build_layout(images, cast["characters"], profs)
+    lpath = root / "assets/packed/island_layout.json"
+    _guard_write(root, lpath)
+    lpath.write_text(json.dumps(layout, separators=(",", ":")) + "\n")
+    manifest["island_layout"] = {"file": "island_layout.json", "size": layout["size"], "tile_px": layout["tile_px"],
+                                 "buildings": len(layout["buildings"]), "villagers": len(layout["villagers"]),
+                                 "professions": len(layout["professions"])}
     # --- scenes: composed from the validated tiles; palette-checked like everything else
     scene_entries = []
     for s in sc.build_scenes(images, pal, cast["characters"]):
@@ -480,6 +499,35 @@ def build(root: Path, quiet=False):
     return manifest
 
 
+def palette_lut(pal: Palette):
+    """1-row RGBA PNG of every official palette hex, for a WebGL palette-snap shader.
+
+    Layout: [base colours][dawn ramp][sunset ramp][night ramp]; each segment is de-duplicated on its own, so a shader
+    snaps against `base` + the segment of the current time of day (noon = base only).
+    """
+    segs, texels = {}, []
+
+    def add(label, hexes):
+        seen, out = set(), []
+        for h in hexes:
+            if h not in seen:
+                seen.add(h)
+                out.append(h)
+        segs[label] = {"offset": len(texels), "count": len(out)}
+        texels.extend(out)
+
+    add("base", pal.colors.values())
+    for st in ("dawn", "sunset", "night"):
+        add(st, pal.lighting.get(st, {}).values())
+    im = Image.new("RGBA", (len(texels), 1))
+    for i, h in enumerate(texels):
+        im.putpixel((i, 0), tuple(int(h[k:k + 2], 16) for k in (1, 3, 5)) + (255,))
+    info = {"file": "palette_lut.png", "width": len(texels), "height": 1, "count": len(texels), "segments": segs,
+            "ink_index": texels.index(pal.colors["ink"]),
+            "note": "texel i = i-th palette hex; snap to nearest over base + the active ramp segment. A data texture."}
+    return im, info
+
+
 def summary_table(manifest) -> str:
     rows = manifest["assets"]
     w = max(len(r["id"]) for r in rows)
@@ -496,6 +544,12 @@ def summary_table(manifest) -> str:
         lines.append("SCENES (assets/packed/scenes/)")
         for s in manifest["scenes"]:
             lines.append(f"  {s['id']:<52} {s['pixels'][0]}x{s['pixels'][1]} px  {s['details'].get('buildings', '')} buildings")
+        lines.append("")
+    if manifest.get("palette_lut"):
+        L = manifest["palette_lut"]
+        lines.append(f"SHADER DATA  palette_lut.png {L['width']}x1 ({', '.join(f'{k}={v['count']}' for k, v in L['segments'].items())});"
+                     f" sprites_normal.png {manifest['data_maps']['sprites_normal']['size'][0]}x{manifest['data_maps']['sprites_normal']['size'][1]};"
+                     f" island_layout.json")
         lines.append("")
     lines.append("TOTAL %d assets (%s)" % (len(rows), ", ".join(f"{k}={v}" for k, v in sorted(by.items()))))
     for k, v in manifest["sheets"].items():
@@ -537,6 +591,20 @@ def validate(root: Path):
             errs.append(f"{f.stem} [hand_refined]: no matching asset in manifest")
             continue
         errs += check_image(Image.open(f), pal, sheet_of[f.stem], f"{f.stem} [hand_refined]", dims[f.stem])
+    lut = man.get("palette_lut")
+    if lut:
+        with Image.open(root / "assets/packed" / lut["file"]) as raw:
+            li = raw.convert("RGBA")
+        if li.size != (lut["width"], 1):
+            errs.append("palette_lut.png size mismatch")
+        bad = {"#%02X%02X%02X" % li.getpixel((i, 0))[:3] for i in range(li.width)} - pal.hexes
+        if bad:
+            errs.append(f"palette_lut.png has non-palette hexes {sorted(bad)[:4]}")
+    for k, v in man.get("data_maps", {}).items():
+        with Image.open(root / "assets/packed" / v["file"]) as d:
+            dsize = list(d.size)
+        if dsize != man["sheets"][v["pairs_with"][:-4]]["size"]:
+            errs.append(f"{k}: size does not match {v['pairs_with']}")
     if errs:
         raise PipelineError("validation failed:\n  " + "\n  ".join(errs))
     print(f"OK: {len(man['assets'])} assets, all palette/naming/noise rules pass")

@@ -6,6 +6,7 @@ Builds into temporary copies of data/art, so the repo's assets/ are never touche
 """
 import hashlib
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -824,6 +825,245 @@ class TestHandRefinedExtended(unittest.TestCase):
             with self.assertRaises(P.PipelineError):
                 P.build(root, quiet=True)
             self.assertEqual(sorted(x.name for x in hr.iterdir()), sorted([f"{tid}.png", f"{fid}.png"]))
+
+
+# =============================================================== 3D shader support data
+class TestShaderData(Base):
+    def lut(self):
+        return Image.open(self.root / "assets/packed/palette_lut.png").convert("RGBA")
+
+    def test_palette_lut_is_a_one_row_png_with_every_official_hex(self):
+        info = self.manifest["palette_lut"]
+        im = self.lut()
+        self.assertEqual(im.size, (info["count"], 1))
+        self.assertEqual((info["width"], info["height"]), im.size)
+        texels = ["#%02X%02X%02X" % im.getpixel((i, 0))[:3] for i in range(im.width)]
+        self.assertTrue(all(im.getpixel((i, 0))[3] == 255 for i in range(im.width)))
+        self.assertTrue(set(texels) <= self.pal.hexes, "LUT must contain only official hexes")
+        self.assertTrue(set(self.pal.colors.values()) <= set(texels), "every base palette hex present")
+        for st in ("dawn", "sunset", "night"):
+            self.assertTrue(set(self.pal.lighting[st].values()) <= set(texels), st)
+
+    def test_palette_lut_segments_are_contiguous_and_indexed(self):
+        info, im = self.manifest["palette_lut"], self.lut()
+        texels = ["#%02X%02X%02X" % im.getpixel((i, 0))[:3] for i in range(im.width)]
+        seg = info["segments"]
+        self.assertEqual(list(seg), ["base", "dawn", "sunset", "night"])
+        pos = 0
+        for name, s in seg.items():
+            self.assertEqual(s["offset"], pos, name)
+            pos += s["count"]
+            part = texels[s["offset"]:s["offset"] + s["count"]]
+            self.assertEqual(len(part), len(set(part)), f"{name}: de-duplicated")
+        self.assertEqual(pos, info["count"])
+        base = texels[:seg["base"]["count"]]
+        self.assertEqual(set(base), set(self.pal.colors.values()))
+        self.assertEqual(texels[info["ink_index"]], "#171916")
+        night = texels[seg["night"]["offset"]:seg["night"]["offset"] + seg["night"]["count"]]
+        self.assertIn(self.pal.colors["pale_gold"], night, "lit-window gold is snappable at night")
+
+    def test_data_files_are_not_art_sheets(self):
+        self.assertNotIn("sprites_normal", self.manifest["sheets"])
+        self.assertNotIn("palette_lut", self.manifest["sheets"])
+        self.assertEqual(set(self.manifest["sheets"]), {"sprites", "portraits", "icons", "ui"})
+
+    def test_sprites_normal_matches_sprites_layout_and_alpha(self):
+        d = self.manifest["data_maps"]["sprites_normal"]
+        nm = Image.open(self.root / "assets/packed" / d["file"]).convert("RGBA")
+        sp = self.sheets["sprites"]
+        self.assertEqual(nm.size, sp.size)
+        self.assertEqual(list(nm.size), d["size"])
+        self.assertEqual(d["pairs_with"], "sprites.png")
+        self.assertEqual(nm.getchannel("A").tobytes(), sp.getchannel("A").tobytes(), "alpha mirrors the sprite sheet")
+        for a in self.manifest["assets"]:                       # every sprite's UV rect exists in the normal sheet
+            if a["sheet"] == "sprites.png":
+                self.assertEqual(nm.crop((a["x"], a["y"], a["x"] + 24, a["y"] + 24)).size, (24, 24))
+
+    def test_normals_are_unit_vectors_and_face_the_viewer(self):
+        nm = Image.open(self.root / "assets/packed/sprites_normal.png").convert("RGBA")
+        for y in range(0, nm.height, 3):
+            for x in range(0, nm.width, 3):
+                r, g, b, a = nm.getpixel((x, y))
+                if not a:
+                    self.assertEqual((r, g, b), (128, 128, 255))
+                    continue
+                v = [c / 255 * 2 - 1 for c in (r, g, b)]
+                self.assertAlmostEqual(sum(c * c for c in v) ** 0.5, 1.0, delta=0.06, msg=(x, y))
+                self.assertGreater(v[2], 0.2, "never back-facing")
+
+    def test_character_normals_bulge_left_right_and_top_lit(self):
+        a = self.by_id["character_coastal_village_mara-adult_idle"]
+        nm = Image.open(self.root / "assets/packed/sprites_normal.png").convert("RGBA")
+        sp = self.sheets["sprites"]
+        dec = lambda x, y: [c / 255 * 2 - 1 for c in nm.getpixel((a["x"] + x, a["y"] + y))[:3]]
+        opq = lambda x, y: sp.getpixel((a["x"] + x, a["y"] + y))[3] > 0
+        ys = [y for y in range(24) if any(opq(x, y) for x in range(24))]
+        mid = ys[len(ys) // 2]
+        xs = [x for x in range(24) if opq(x, mid)]
+        self.assertLess(dec(xs[0], mid)[0], -0.2, "left silhouette edge leans -x")
+        self.assertGreater(dec(xs[-1], mid)[0], 0.2, "right silhouette edge leans +x")
+        cx = (xs[0] + xs[-1]) // 2
+        self.assertGreater(dec(cx, mid)[2], 0.7, "centre faces the viewer")
+        top = ys[0]
+        tx = [x for x in range(24) if opq(x, top)]
+        self.assertGreater(dec(tx[len(tx) // 2], top)[1], 0.2, "top edge catches sunlight (+y)")
+        bot = ys[-1]
+        bx = [x for x in range(24) if opq(x, bot)]
+        self.assertLess(dec(bx[len(bx) // 2], bot)[1], 0.0, "bottom leans down")
+
+    def test_solid_terrain_tiles_have_flat_normals(self):
+        a = self.by_id["terrain_woodland_origins_meadow-a_base"]
+        nm = Image.open(self.root / "assets/packed/sprites_normal.png").convert("RGBA")
+        for y in range(24):
+            for x in range(24):
+                self.assertEqual(nm.getpixel((a["x"] + x, a["y"] + y)), (128, 128, 255, 255))
+
+    def test_island_layout_export_for_the_3d_viewer(self):
+        info = self.manifest["island_layout"]
+        lay = json.loads((self.root / "assets/packed" / info["file"]).read_text())
+        self.assertEqual(lay["size"], [40, 30])
+        self.assertEqual(len(lay["cells"]), 40 * 30)
+        self.assertEqual(len(lay["materials"]), 30)
+        self.assertEqual(len(lay["buildings"]), 19)
+        self.assertEqual(len(lay["villagers"]), 12)
+        self.assertEqual({p["profession"] for p in lay["professions"]}, {"fisher", "farmer", "smith", "healer", "merchant", "priest"})
+        for tid in lay["tiles"]:
+            self.assertIn(tid, self.by_id, tid)
+        for c in lay["cells"]:
+            self.assertEqual(sorted(c[1:5]), [0, 1, 2, 3], "uv corners are a permutation of the tile corners")
+            self.assertLess(c[0], len(lay["tiles"]))
+        for b in lay["buildings"]:
+            for sid in b["sprites"].values():
+                self.assertIn(sid, self.by_id)
+        for s in lay["villagers"] + lay["professions"]:
+            self.assertIn(s["sprite"], self.by_id)
+        self.assertEqual({b["state"] for b in lay["buildings"]}, {"intact", "construction", "damaged"})
+
+    def test_uv_corner_permutations_match_the_2d_transforms(self):
+        self.assertEqual(sc.uv_corners([]), [0, 1, 2, 3])
+        self.assertEqual(sc.uv_corners(["flipx"]), [1, 0, 3, 2])
+        self.assertEqual(sc.uv_corners(["flipy"]), [3, 2, 1, 0])
+        self.assertEqual(sc.uv_corners(["rot180"]), [2, 3, 0, 1])
+        # and they agree with what the 2D composer pasted: rebuild one rotated transition cell from its UV permutation
+        lay = json.loads((self.root / "assets/packed/island_layout.json").read_text())
+        im = self.sheets["sprites"]
+        checked = 0
+        for i, c in enumerate(lay["cells"]):
+            if c[1:5] in ([0, 1, 2, 3],):
+                continue
+            a = self.by_id[lay["tiles"][c[0]]]
+            tile = im.crop((a["x"], a["y"], a["x"] + 24, a["y"] + 24))
+            scene = Image.open(self.root / "assets/packed/scenes/scene_volcanic_village_island-map_noon.png").convert("RGBA")
+            x, y = i % 40, i // 40
+            if any(b["x"] == x and b["y"] == y for b in lay["buildings"]) or any(v["x"] == x and v["y"] == y for v in lay["villagers"]):
+                continue
+            cell = scene.crop((x * 24, y * 24, x * 24 + 24, y * 24 + 24))
+            ops = {tuple([1, 0, 3, 2]): [Image.Transpose.FLIP_LEFT_RIGHT], tuple([3, 2, 1, 0]): [Image.Transpose.FLIP_TOP_BOTTOM],
+                   tuple([2, 3, 0, 1]): [Image.Transpose.ROTATE_180], tuple([3, 0, 1, 2]): [Image.Transpose.ROTATE_270],
+                   tuple([1, 2, 3, 0]): [Image.Transpose.ROTATE_90]}.get(tuple(c[1:5]))
+            if ops is None:
+                continue
+            for o in ops:
+                tile = tile.transpose(o)
+            self.assertEqual(tile.tobytes(), cell.tobytes(), (x, y, c))
+            checked += 1
+            if checked >= 25:
+                break
+        self.assertGreaterEqual(checked, 10)
+
+
+class TestShaderDataHandRefined(unittest.TestCase):
+    def test_normals_follow_hand_refined_art_and_hand_refined_stays_read_only(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = make_root(Path(t))
+            P.build(root, quiet=True)
+            tid = "building_riverine_village_house-c_intact"
+            hr = root / "assets/hand_refined"
+            hr.mkdir(parents=True, exist_ok=True)
+            im = Image.open(root / "assets/raw_generated/sprites" / f"{tid}.png").convert("RGBA")
+            im.putpixel((0, 0), (0xD0, 0xAE, 0x71, 255))            # a pixel the generator never draws
+            im.save(hr / f"{tid}.png")
+            before = (sha(hr / f"{tid}.png"), (hr / f"{tid}.png").stat().st_mtime_ns)
+            m = P.build(root, quiet=True)
+            self.assertEqual((sha(hr / f"{tid}.png"), (hr / f"{tid}.png").stat().st_mtime_ns), before)
+            self.assertEqual(sorted(p.name for p in hr.iterdir()), [f"{tid}.png"], "pipeline wrote nothing into hand_refined")
+            a = {x["id"]: x for x in m["assets"]}[tid]
+            nm = Image.open(root / "assets/packed/sprites_normal.png").convert("RGBA")
+            self.assertEqual(nm.getpixel((a["x"], a["y"]))[3], 255, "normal sheet derives from the hand-refined pixels")
+            with Image.open(root / "assets/packed/sprites.png") as sp_:
+                self.assertEqual(nm.size, sp_.size)
+            P.validate(root)
+
+
+# =============================================================== HD-2D viewer contract (static)
+class TestViewerContract(Base):
+    VIEW = REPO / "tools" / "viewer-3d"
+
+    def src(self, name):
+        return (self.VIEW / name).read_text()
+
+    def test_viewer_files_exist(self):
+        for f in ("index.html", "README.md", "src/main.js", "src/shaders.js", "src/world.js", "check/smoke.cjs"):
+            self.assertTrue((self.VIEW / f).exists(), f)
+
+    def test_viewer_reads_files_the_pipeline_actually_produces(self):
+        main = self.src("src/main.js")
+        for needle, key in (("manifest.sheets.sprites.file", self.manifest["sheets"]["sprites"]["file"]),
+                            ("manifest.data_maps.sprites_normal.file", self.manifest["data_maps"]["sprites_normal"]["file"]),
+                            ("manifest.palette_lut.file", self.manifest["palette_lut"]["file"]),
+                            ("island_layout.json", self.manifest["island_layout"]["file"])):
+            self.assertIn(needle, main)
+            self.assertTrue((self.root / "assets/packed" / key).exists(), key)
+        self.assertIn("strata_core_v1.json", main)
+        # the viewer addresses LUT segments by time-of-day name; noon is intentionally base-only
+        for st in ("dawn", "sunset", "night"):
+            self.assertIn(st, self.manifest["palette_lut"]["segments"])
+        self.assertNotIn("noon", self.manifest["palette_lut"]["segments"])
+        self.assertLessEqual(max(s["count"] for s in self.manifest["palette_lut"]["segments"].values()), 128,
+                             "shader loops are bounded by MAXSEG 128")
+        self.assertIn("#define MAXSEG 128", self.src("src/shaders.js"))
+
+    def test_four_shader_stages_and_pixel_lock_primitives(self):
+        main, sh = self.src("src/main.js"), self.src("src/shaders.js")
+        for name in ("solidFrag", "billboardFrag", "outlineFrag", "paletteFrag", "blitFrag"):
+            self.assertIn(f"export const {name}", sh)
+        for needle in ("WebGLRenderTarget", "DepthTexture", "NearestFilter", "antialias: false", "Math.floor(Math.min(",
+                       "const ZOOMS = [0.5, 1, 2]", "ColorManagement.enabled = false"):
+            self.assertIn(needle, main, needle)
+        self.assertIn("texelFetch(tLut", sh)
+        self.assertIn("celBand", sh)
+        self.assertIn("uNormals", sh)
+
+    def test_torch_uniform_count_matches_layout_lanterns(self):
+        lay = json.loads((self.root / "assets/packed/island_layout.json").read_text())
+        n = int(re.search(r"#define NTORCH (\d+)", self.src("src/shaders.js")).group(1))
+        self.assertEqual(len(lay["lanterns"]), n)
+        self.assertIn(f"length: {n}", self.src("src/main.js"))
+
+    def test_every_building_variant_has_a_3d_style(self):
+        lay = json.loads((self.root / "assets/packed/island_layout.json").read_text())
+        world = self.src("src/world.js")
+        for v in {b["variant"] for b in lay["buildings"]}:
+            self.assertIn(f"'{v}':", world, v)
+        self.assertIn("'construction'", world)
+        self.assertIn("'damaged'", world)
+
+    def test_ink_and_hud_colours_come_from_the_art_bible(self):
+        self.assertEqual(self.pal.colors["ink"], "#171916")
+        main, html = self.src("src/main.js"), self.src("index.html")
+        self.assertIn("uInk: { value: hexVec(pc.ink) }", main)          # ink is read from the palette, not hard-coded
+        for hx in ("#171916", "#E7DDC9", "#D0AE71"):
+            self.assertIn(hx.lower(), html.lower())
+
+    def test_hud_exposes_the_required_controls(self):
+        html = self.src("index.html")
+        for needle in ("Dawn", "Noon", "Sunset", "Night", 'id="tslider"', 'id="chkPalette"', 'id="chkOutline"',
+                       'id="rotL"', 'id="rotR"', 'id="zoomIn"', 'id="zoomOut"', "480×270", "640×360"):
+            self.assertIn(needle, html, needle)
+        self.assertIn("three@0.160.0", html)
+
+    def test_vendor_dir_is_not_committed(self):
+        self.assertIn("tools/viewer-3d/vendor/", (REPO / ".gitignore").read_text())
 
 
 if __name__ == "__main__":
