@@ -45,7 +45,7 @@ export const lifecycleFixture = {
 export const genesFixture = {
   ids: ['intelligence', 'athleticism', 'constitution', 'build', 'complexion', 'hair', 'eyes'],
   founder: { mean: 128, spread: 30 },
-  heredity: { segregation: 20, regressionPermille: 200, mutationPermille: 5, mutationStep: 25 },
+  heredity: { segregation: 120, regressionPermille: 500, mutationPermille: 5, mutationStep: 25 },
   effects: {
     athleticismYieldPermille: 150,
     athleticismAccidentPermille: 300,
