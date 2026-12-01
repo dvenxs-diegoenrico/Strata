@@ -5,9 +5,10 @@ import type { Rng } from '../rng/rng';
 import type { ComponentStore } from '../store/componentStore';
 import type { ResourceStore } from '../store/resourceStore';
 import type { ColumnSpec } from '../store/columns';
-import type { ResourceToken, StoreToken } from '../world/tokens';
+import type { GridStore } from '../store/gridStore';
+import type { GridToken, ResourceToken, StoreToken } from '../world/tokens';
 
-export type AccessToken = StoreToken | ResourceToken;
+export type AccessToken = StoreToken | ResourceToken | GridToken;
 
 /** What a system is allowed to see. Anything not declared here is unreachable (or detected in verify mode). */
 export interface SystemContext {
@@ -16,6 +17,7 @@ export interface SystemContext {
   readonly flags: number;
   store<S extends ColumnSpec>(token: StoreToken<S>): ComponentStore<S>;
   resource<S extends ColumnSpec>(token: ResourceToken<S>): ResourceStore<S>;
+  grid<S extends ColumnSpec>(token: GridToken<S>): GridStore<S>;
   /** Only streams listed in `System.streams`. */
   rng(name: string): Rng;
   emit(spec: EmitSpec): EventId;

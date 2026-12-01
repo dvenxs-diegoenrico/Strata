@@ -1,0 +1,38 @@
+{
+  "prefixes": [
+    "Ald",
+    "Bright",
+    "Cold",
+    "Dun",
+    "Elm",
+    "Fair",
+    "Grey",
+    "High",
+    "Iron",
+    "Kings",
+    "Low",
+    "Mill",
+    "North",
+    "Oak",
+    "Port",
+    "Raven",
+    "Stone",
+    "Thorn",
+    "West",
+    "Wynd"
+  ],
+  "suffixes": [
+    "mere",
+    "ford",
+    "haven",
+    "wick",
+    "stead",
+    "bury",
+    "field",
+    "gate",
+    "marsh",
+    "water",
+    "holm",
+    "ton"
+  ]
+}

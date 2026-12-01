@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseEconomyData } from './dataSchemas';
 
-const goods = [{ id: 'grain', name: 'Grain', tier: 'raw', nutrition: 1, spoilPermillePerDay: 2 }];
+const goods = [{ id: 'grain', name: 'Grain', tier: 'raw', nutrition: 1, spoilPpmPerDay: 2000 }];
 const economy = {
   staple: 'grain',
   scenario: { households: 5, householdSize: 4 },

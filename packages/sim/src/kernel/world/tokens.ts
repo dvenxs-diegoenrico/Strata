@@ -12,7 +12,13 @@ export interface ResourceToken<S extends ColumnSpec = ColumnSpec> {
   readonly name: string;
   readonly spec: S;
 }
-export type AnyToken = StoreToken | ResourceToken;
+export interface GridToken<S extends ColumnSpec = ColumnSpec> {
+  readonly kind: 'grid';
+  readonly name: string;
+  readonly spec: S;
+  readonly size: number;
+}
+export type AnyToken = StoreToken | ResourceToken | GridToken;
 
 function validate(name: string, spec: ColumnSpec): void {
   if (!isValidStreamName(name))
@@ -32,4 +38,16 @@ export function defineStore<S extends ColumnSpec>(name: string, spec: S): StoreT
 export function defineResource<S extends ColumnSpec>(name: string, spec: S): ResourceToken<S> {
   validate(name, spec);
   return Object.freeze({ kind: 'resource', name, spec: Object.freeze({ ...spec }) });
+}
+
+/** Declares a dense fixed-size grid (e.g. map tiles). `size` is part of the schema and the snapshot signature. */
+export function defineGrid<S extends ColumnSpec>(
+  name: string,
+  spec: S,
+  size: number,
+): GridToken<S> {
+  validate(name, spec);
+  if (!Number.isInteger(size) || size < 1)
+    throw new RangeError(`grid '${name}' needs a positive integer size`);
+  return Object.freeze({ kind: 'grid', name, spec: Object.freeze({ ...spec }) as S, size });
 }

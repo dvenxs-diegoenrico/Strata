@@ -8,7 +8,8 @@ import { BinaryWriter } from '../snapshot/binary';
 import type { ColumnSpec } from '../store/columns';
 import type { ComponentStore } from '../store/componentStore';
 import type { ResourceStore } from '../store/resourceStore';
-import type { ResourceToken, StoreToken } from '../world/tokens';
+import type { GridStore } from '../store/gridStore';
+import type { GridToken, ResourceToken, StoreToken } from '../world/tokens';
 import type { World, WorldSchema } from '../world/world';
 import type { System, SystemContext } from './system';
 
@@ -30,6 +31,10 @@ class BoundContext implements SystemContext {
   resource<S extends ColumnSpec>(token: ResourceToken<S>): ResourceStore<S> {
     this.check(token.name, 'resource');
     return this.world.resource(token);
+  }
+  grid<S extends ColumnSpec>(token: GridToken<S>): GridStore<S> {
+    this.check(token.name, 'grid');
+    return this.world.grid(token);
   }
   rng(name: string): Rng {
     if (!this.streams.has(name))
@@ -71,6 +76,7 @@ export class Pipeline {
     const known = new Set<string>([
       ...schema.stores.map((s) => s.name),
       ...schema.resources.map((r) => r.name),
+      ...(schema.grids ?? []).map((g) => g.name),
     ]);
     const names = new Set<string>();
     const h = new Hasher().str('pipeline.v1').u32(systems.length);
@@ -157,6 +163,13 @@ export class Pipeline {
           `resource '${r.name}'`,
           hashOf((w) => r.write(w)),
         );
+    for (const g of world.gridList) {
+      if (!writable.has(g.name))
+        out.set(
+          `grid '${g.name}'`,
+          hashOf((w) => g.write(w)),
+        );
+    }
     if (!entities)
       out.set(
         'entity allocator',

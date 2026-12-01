@@ -1,0 +1,85 @@
+{
+  "biomes": [
+    {
+      "id": "mountain",
+      "name": "Mountain",
+      "height": [190, 255],
+      "temperature": [0, 255],
+      "rainfall": [0, 255],
+      "fertility": 10,
+      "grainPermille": 50
+    },
+    {
+      "id": "glacier",
+      "name": "Glacier",
+      "height": [0, 255],
+      "temperature": [0, 29],
+      "rainfall": [0, 255],
+      "fertility": 0,
+      "grainPermille": 0
+    },
+    {
+      "id": "tundra",
+      "name": "Tundra",
+      "height": [0, 255],
+      "temperature": [30, 69],
+      "rainfall": [0, 255],
+      "fertility": 20,
+      "grainPermille": 100
+    },
+    {
+      "id": "desert",
+      "name": "Desert",
+      "height": [0, 255],
+      "temperature": [0, 255],
+      "rainfall": [0, 69],
+      "fertility": 15,
+      "grainPermille": 80
+    },
+    {
+      "id": "steppe",
+      "name": "Steppe",
+      "height": [0, 255],
+      "temperature": [0, 255],
+      "rainfall": [70, 109],
+      "fertility": 45,
+      "grainPermille": 600
+    },
+    {
+      "id": "jungle",
+      "name": "Jungle",
+      "height": [0, 255],
+      "temperature": [170, 255],
+      "rainfall": [170, 255],
+      "fertility": 50,
+      "grainPermille": 500
+    },
+    {
+      "id": "marsh",
+      "name": "Marsh",
+      "height": [0, 25],
+      "temperature": [0, 255],
+      "rainfall": [200, 255],
+      "fertility": 35,
+      "grainPermille": 300
+    },
+    {
+      "id": "forest",
+      "name": "Forest",
+      "height": [0, 255],
+      "temperature": [0, 255],
+      "rainfall": [150, 255],
+      "fertility": 55,
+      "grainPermille": 400
+    },
+    {
+      "id": "plains",
+      "name": "Plains",
+      "height": [0, 255],
+      "temperature": [0, 255],
+      "rainfall": [0, 255],
+      "fertility": 70,
+      "grainPermille": 1000
+    }
+  ]
+}

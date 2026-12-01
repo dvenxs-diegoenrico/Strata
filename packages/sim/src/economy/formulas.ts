@@ -15,9 +15,9 @@ export function outputPerDay(
   return Math.floor((base * harvestPermille) / 1000);
 }
 
-/** Stock remaining after one day of spoilage (per-mille of stock, rounded up as loss). */
-export function spoil(stock: number, spoilPermille: number): number {
-  return Math.floor((stock * (1000 - spoilPermille)) / 1000);
+/** Stock remaining after one day of spoilage (parts per million of stock, rounded up as loss). */
+export function spoil(stock: number, spoilPpm: number): number {
+  return Math.floor((stock * (1_000_000 - spoilPpm)) / 1_000_000);
 }
 
 /**

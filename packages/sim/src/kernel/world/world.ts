@@ -7,9 +7,10 @@ import { EventBus } from '../events/eventBus';
 import { Hasher } from '../hash';
 import { RngStreams } from '../rng/streams';
 import { ComponentStore } from '../store/componentStore';
+import { GridStore } from '../store/gridStore';
 import { ResourceStore } from '../store/resourceStore';
 import type { ColumnSpec } from '../store/columns';
-import type { ResourceToken, StoreToken } from './tokens';
+import type { GridToken, ResourceToken, StoreToken } from './tokens';
 import { WorldConfigSchema } from './worldConfig';
 import type { SimConfig, WorldConfig } from './worldConfig';
 
@@ -18,6 +19,8 @@ export const BUILTIN_EVENT_TYPES = ['command.issued', 'command.rejected'] as con
 export interface WorldSchema {
   readonly stores: readonly StoreToken[];
   readonly resources: readonly ResourceToken[];
+  /** Dense grids (map tiles). Optional. */
+  readonly grids?: readonly GridToken[];
   readonly eventTypes: readonly string[];
   readonly commands: readonly CommandDef[];
   /** Extra consistency checks run by assertConsistent() (verify mode, tests). */
@@ -40,8 +43,10 @@ export class World {
   readonly schemaSignature: string;
   readonly storeList: readonly ComponentStore<ColumnSpec>[];
   readonly resourceList: readonly ResourceStore<ColumnSpec>[];
+  readonly gridList: readonly GridStore<ColumnSpec>[];
   private readonly storeByName = new Map<string, ComponentStore<ColumnSpec>>();
   private readonly resourceByName = new Map<string, ResourceStore<ColumnSpec>>();
+  private readonly gridByName = new Map<string, GridStore<ColumnSpec>>();
 
   constructor(
     config: SimConfig,
@@ -70,8 +75,22 @@ export class World {
       this.resourceByName.set(t.name, r);
       resources.push(r);
     }
+    const grids: GridStore<ColumnSpec>[] = [];
+    for (const t of schema.grids ?? []) {
+      if (
+        this.storeByName.has(t.name) ||
+        this.resourceByName.has(t.name) ||
+        this.gridByName.has(t.name)
+      ) {
+        throw new RangeError(`duplicate schema name '${t.name}'`);
+      }
+      const g = new GridStore(t.name, t.spec, t.size);
+      this.gridByName.set(t.name, g);
+      grids.push(g);
+    }
     this.storeList = stores;
     this.resourceList = resources;
+    this.gridList = grids;
 
     const h = new Hasher().str('schema.v1');
     h.u32(stores.length);
@@ -83,6 +102,14 @@ export class World {
     for (const r of resources) {
       h.str(r.name);
       specSig(h, r.spec);
+    }
+    // Grids are appended to the signature only when present, so schemas without grids keep their signature.
+    if (grids.length > 0) {
+      h.str('grids').u32(grids.length);
+      for (const g of grids) {
+        h.str(g.name).u32(g.size);
+        specSig(h, g.spec);
+      }
     }
     h.u32(this.events.types.length);
     for (const t of this.events.types) h.str(t);
@@ -101,6 +128,12 @@ export class World {
     const r = this.resourceByName.get(token.name);
     if (r === undefined) throw new RangeError(`unknown resource '${token.name}' (not in schema)`);
     return r as unknown as ResourceStore<S>;
+  }
+
+  grid<S extends ColumnSpec>(token: GridToken<S>): GridStore<S> {
+    const g = this.gridByName.get(token.name);
+    if (g === undefined) throw new RangeError(`unknown grid '${token.name}' (not in schema)`);
+    return g as unknown as GridStore<S>;
   }
 
   spawn(): EntityId {

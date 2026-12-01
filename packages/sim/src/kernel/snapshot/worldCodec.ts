@@ -9,6 +9,7 @@ const TAG = {
   stores: 0xc4,
   resources: 0xc5,
   events: 0xc6,
+  grids: 0xc7,
 } as const;
 
 function expectTag(r: BinaryReader, tag: number, what: string): void {
@@ -32,6 +33,11 @@ export function writeWorld(world: World, w: BinaryWriter): void {
   for (const s of world.storeList) s.write(w);
   w.u8(TAG.resources).u32(world.resourceList.length);
   for (const r of world.resourceList) r.write(w);
+  // Only worlds that declare grids carry this section, so grid-less snapshots/hashes are unchanged.
+  if (world.gridList.length > 0) {
+    w.u8(TAG.grids).u32(world.gridList.length);
+    for (const g of world.gridList) g.write(w);
+  }
   w.u8(TAG.events);
   world.events.write(w);
 }
@@ -60,6 +66,11 @@ export function readWorld(world: World, r: BinaryReader): void {
   expectTag(r, TAG.resources, 'resources');
   if (r.u32() !== world.resourceList.length) throw new SnapshotError('resource count mismatch');
   for (const res of world.resourceList) res.read(r);
+  if (world.gridList.length > 0) {
+    expectTag(r, TAG.grids, 'grids');
+    if (r.u32() !== world.gridList.length) throw new SnapshotError('grid count mismatch');
+    for (const g of world.gridList) g.read(r);
+  }
   expectTag(r, TAG.events, 'events');
   world.events.read(r);
   r.expectEnd();

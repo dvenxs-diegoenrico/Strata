@@ -21,7 +21,7 @@ export function productionSystem(t: EconomyTokens, p: EconomyParams, staple: Goo
       persons.forEachIndex((i) => {
         if (employed[i] === 1) workers++;
       });
-      const afterSpoil = spoil(stock[firmIdx]!, staple.spoilPermillePerDay);
+      const afterSpoil = spoil(stock[firmIdx]!, staple.spoilPpmPerDay);
       const room = Math.max(
         0,
         p.pricing.highStockDays * Math.ceil(persons.count / staple.nutrition) - afterSpoil,

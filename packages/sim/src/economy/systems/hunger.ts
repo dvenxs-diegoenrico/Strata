@@ -10,7 +10,10 @@ import type { EconomyTokens } from '../schema';
  * People eat if their household bought food (hunger recovers gradually), otherwise get hungrier;
  * reaching the starvation threshold removes them and settles their estate into the treasury.
  */
-export function hungerSystem(t: EconomyTokens, p: EconomyParams): System {
+export function hungerSystem(
+  t: Pick<EconomyTokens, 'person' | 'household' | 'economy'>,
+  p: Pick<EconomyParams, 'hunger'>,
+): System {
   return {
     name: 'econ.hunger',
     cadence: 'day',

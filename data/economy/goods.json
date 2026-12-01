@@ -4,6 +4,6 @@
     "name": "Grain",
     "tier": "raw",
     "nutrition": 1,
-    "spoilPermillePerDay": 2
+    "spoilPpmPerDay": 2000
   }
 ]

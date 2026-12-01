@@ -44,14 +44,15 @@ describe('outputPerDay', () => {
 describe('spoil', () => {
   it('never goes negative, never grows, and handles the extremes', () => {
     fc.assert(
-      fc.property(fc.nat(1e9), fc.integer({ min: 0, max: 1000 }), (s, p) => {
+      fc.property(fc.nat(1e9), fc.integer({ min: 0, max: 1_000_000 }), (s, p) => {
         const r = spoil(s, p);
         expect(r).toBeGreaterThanOrEqual(0);
         expect(r).toBeLessThanOrEqual(s);
       }),
     );
     expect(spoil(1234, 0)).toBe(1234);
-    expect(spoil(1234, 1000)).toBe(0);
+    expect(spoil(1234, 1_000_000)).toBe(0);
+    expect(spoil(10_000, 2000)).toBe(9980); // 0.2% per day
   });
 });
 

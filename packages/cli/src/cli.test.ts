@@ -6,7 +6,7 @@ import { runCli } from './run';
 const DATA = '/virtual/data';
 const files: Record<string, string> = {
   [`${DATA}/goods.json`]: JSON.stringify([
-    { id: 'grain', name: 'Grain', tier: 'raw', nutrition: 1, spoilPermillePerDay: 2 },
+    { id: 'grain', name: 'Grain', tier: 'raw', nutrition: 1, spoilPpmPerDay: 2000 },
   ]),
   [`${DATA}/economy.json`]: JSON.stringify({
     staple: 'grain',

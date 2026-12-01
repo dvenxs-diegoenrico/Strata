@@ -10,8 +10,8 @@ export const GoodSchema = z.strictObject({
   tier: z.enum(['raw', 'basic', 'goods', 'complex', 'luxury', 'services']),
   /** Hunger units one unit of this good satisfies (0 = not food). */
   nutrition: nonNegInt,
-  /** Per-mille of stock lost per day. */
-  spoilPermillePerDay: z.number().int().min(0).max(1000),
+  /** Parts-per-million of stock lost per day (grain keeps for years; fish for days). */
+  spoilPpmPerDay: z.number().int().min(0).max(1_000_000),
 });
 export type Good = z.infer<typeof GoodSchema>;
 export const GoodsFileSchema = z.array(GoodSchema).min(1);
