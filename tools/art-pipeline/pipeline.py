@@ -28,6 +28,8 @@ from PIL import Image  # noqa: E402
 
 import render_characters as rch  # noqa: E402
 import render_tiles as rt  # noqa: E402
+import render_icons as ric  # noqa: E402
+import render_ui as rui  # noqa: E402
 import scenes as sc  # noqa: E402
 from canvas import Canvas, checkerboard_count, isolated_count, seeded_rng  # noqa: E402
 
@@ -35,15 +37,18 @@ from canvas import Canvas, checkerboard_count, isolated_count, seeded_rng  # noq
 SEG = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 NAME_RE = re.compile(rf"^({SEG})_({SEG})_({SEG})_({SEG})_({SEG})$")
 CATEGORIES = {"terrain", "water", "vegetation", "prop", "building", "character", "portrait", "profession",
-              "effect", "scene"}
+              "effect", "scene", "icon", "ui", "narrative"}
 ERAS = {"origins", "village", "town", "institutions", "industry", "networks", "contemporary", "future"}
 STATES = {"base", "intact", "construction", "damaged", "idle", "working", "walking-a", "walking-b",
-          "sleeping", "socializing", "overlay", "dawn", "noon", "sunset", "night",
+          "sleeping", "socializing", "eating", "carrying", "celebrating", "arguing", "grieving", "illness", "overlay", "dawn", "noon", "sunset", "night",
           "neutral", "content", "curious", "confident", "worried", "tired", "angry", "grieving"}
 SPRITE_PX, PORTRAIT_PX = 24, 48
 SPRITE_COLS, PORTRAIT_COLS = 16, 8
 # Isolated single pixels are allowed only as deliberate features (eyes, catch-lights, windows).
-MAX_ISOLATED = {"sprites": 14, "portraits": 40}
+MAX_ISOLATED = {"sprites": 14, "portraits": 40, "icons": 14, "ui": 40}
+SHEET_PX = {"sprites": (24, 24), "portraits": (48, 48), "icons": (16, 16)}   # ui assets carry their own size
+GRID_SHEETS = (("sprites", 16), ("portraits", 8), ("icons", 16))   # name, columns
+UI_SHEET_WIDTH = 192
 OUTLINE = "ink"
 
 
@@ -85,6 +90,12 @@ def load_recipes(root: Path):
     tiles = json.loads((r / "starter_tiles.json").read_text())
     layers = json.loads((root / "data/art/layers/character_layers.json").read_text())
     return cast, profs, tiles, layers
+
+
+def load_extra_recipes(root: Path):
+    """Sprint-2 recipes: §13 icons and §19 editorial UI / narrative frames."""
+    r = root / "data/art/recipes"
+    return (json.loads((r / "icons.json").read_text()), json.loads((r / "ui_frames.json").read_text()))
 
 
 # ------------------------------------------------------------------ naming
@@ -138,9 +149,10 @@ def validate_recipes(cast, profs, tiles, layers):
 @dataclass
 class Spec:
     id: str
-    sheet: str  # sprites | portraits
+    sheet: str  # sprites | portraits | icons | ui
     render: object
     meta: dict
+    size: tuple = (24, 24)
 
 
 def _meta(asset_id, **extra):
@@ -154,14 +166,14 @@ def tok(age: str) -> str:
     return age.replace("_", "-")
 
 
-def expand_specs(cast, profs, tiles):
+def expand_specs(cast, profs, tiles, icons=None, ui=None):
     specs = []
     chars = {c["id"]: c for c in cast["characters"]}
 
-    def add(asset_id, sheet, fn, **extra):
+    def add(asset_id, sheet, fn, size=None, **extra):
         if any(s.id == asset_id for s in specs):
             return
-        specs.append(Spec(asset_id, sheet, fn, _meta(asset_id, **extra)))
+        specs.append(Spec(asset_id, sheet, fn, _meta(asset_id, **extra), size or SHEET_PX[sheet]))
 
     # --- terrain / water / vegetation
     for t in tiles["terrain"]:
@@ -225,6 +237,34 @@ def expand_specs(cast, profs, tiles):
             aid = f"portrait_{c['culture']}_{c['era']}_{cid}-{tok(age)}_neutral"
             add(aid, "portraits", (lambda c=c, age=age: rch.render_portrait(c, age, "neutral")),
                 character=cid, age=age, expression="neutral", anchor=[24, 47])
+    # --- §13 simulation icons: 16x16 badges (circle = profession, rounded square = need, octagon = overlay)
+    if icons:
+        for rec in icons["icons"]:
+            aid = f"icon_{icons['culture']}_{icons['era']}_{rec['name']}_{icons['state']}"
+            add(aid, "icons", (lambda rec=rec: ric.render_icon(rec, icons)), group=rec["group"],
+                shape=icons["groups"][rec["group"]]["shape"], footprint=None, anchor=[8, 8], tile_role="icon")
+    # --- §19 editorial UI frames (9-slice) + narrative stamps / dividers
+    if ui:
+        base = dict(culture=ui["culture"], era=ui["era"], state=ui["state"])
+        for p in ui["panels"]:
+            fs = ui["frame"]["size"]
+            add(f"ui_{base['culture']}_{base['era']}_{p['name']}-frame_{base['state']}", "ui",
+                (lambda p=p: rui.render_frame(p)), size=(fs, fs), panel=p["name"], role="frame", mode=p["mode"],
+                nine_slice=ui["frame"]["nine_slice"], edge_mode="tile", edge_period=p["edge_period"], footprint=None, anchor=[fs // 2, fs // 2], tile_role="ui")
+            hw, hh = ui["header"]["size"]
+            add(f"ui_{base['culture']}_{base['era']}_{p['name']}-header_{base['state']}", "ui",
+                (lambda p=p: rui.render_header(p, ui["emblems"])), size=(hw, hh), panel=p["name"], role="header",
+                mode=p["mode"], three_slice=ui["header"]["three_slice"], footprint=None, anchor=[hw // 2, hh // 2],
+                tile_role="ui")
+            cs = ui["corner_ornament"]["size"]
+            add(f"ui_{base['culture']}_{base['era']}_{p['name']}-corner_{base['state']}", "ui",
+                (lambda p=p: rui.render_corner(p)), size=(cs, cs), panel=p["name"], role="corner", mode=p["mode"],
+                footprint=None, anchor=[0, 0], tile_role="ui")
+        for st in ui["stamps"]:
+            w, h = st["size"]
+            add(f"narrative_{base['culture']}_{base['era']}_{st['name']}_{base['state']}", "ui",
+                (lambda st=st: rui.render_stamp(st)), size=(w, h), kind=st["kind"], footprint=None,
+                anchor=[w // 2, h // 2], tile_role="narrative")
     return specs
 
 
@@ -257,8 +297,9 @@ def image_rows(im: Image.Image):
 def check_image(im: Image.Image, pal: Palette, sheet: str, label: str, size):
     """Return list of rule violations for one asset image."""
     errs = []
-    if im.size != (size, size):
-        errs.append(f"{label}: size {im.size}, expected {(size, size)}")
+    size = (size, size) if isinstance(size, int) else tuple(size)
+    if im.size != size:
+        errs.append(f"{label}: size {im.size}, expected {size}")
         return errs
     rows = image_rows(im)
     bad = {v for row in rows for v in row if v is not None and v not in pal.hexes}
@@ -302,9 +343,13 @@ ACCESS = {
     "character": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
     "profession": "Profession read by held tool and headwear silhouette; working state raises the tool.",
     "portrait": "Emotion carried by brow angle, lids and mouth shape plus tear/sweat marks - not colour alone.",
+    "icon": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
+    "ui": "Panel type is distinguishable by edge decoration and header emblem, not colour alone; dark and light variants keep text-safe contrast.",
+    "narrative": "Seals and dividers are shape-coded (scalloped wax, ringed ink stamp, diamond rule, node-and-arrow chain); never colour alone.",
 }
 LAYER = {"effect": "weather_overlay", "terrain": "ground", "water": "ground", "vegetation": "ground_overlay", "prop": "structure",
-         "building": "structure", "character": "actor", "profession": "actor", "portrait": "ui_portrait"}
+         "building": "structure", "character": "actor", "profession": "actor", "portrait": "ui_portrait",
+         "icon": "ui_icon", "ui": "ui_frame", "narrative": "ui_document"}
 
 
 def build(root: Path, quiet=False):
@@ -312,7 +357,8 @@ def build(root: Path, quiet=False):
     pal = Palette.load(root)
     cast, profs, tiles, layers = load_recipes(root)
     validate_recipes(cast, profs, tiles, layers)
-    specs = expand_specs(cast, profs, tiles)
+    icons, ui = load_extra_recipes(root)
+    specs = expand_specs(cast, profs, tiles, icons, ui)
     ids = [s.id for s in specs]
     if len(ids) != len(set(ids)):
         raise PipelineError("duplicate asset ids")
@@ -323,7 +369,7 @@ def build(root: Path, quiet=False):
 
     images, sources, errors = {}, {}, []
     for s in specs:
-        size = SPRITE_PX if s.sheet == "sprites" else PORTRAIT_PX
+        size = s.size
         cv = s.render()
         if s.meta.get("tile_role") in ("terrain", "transition", "road", "building"):
             cv.merge_isolated()                              # tiles/buildings: no stray single pixels
@@ -340,7 +386,7 @@ def build(root: Path, quiet=False):
             images[s.id], sources[s.id] = gen, "generated"
     # remove stale generated files (only ever inside raw_generated)
     keep = {(s.sheet, f"{s.id}.png") for s in specs}
-    for sub in ("sprites", "portraits"):
+    for sub in ("sprites", "portraits", "icons", "ui"):
         d = root / "assets/raw_generated" / sub
         if d.exists():
             for f in d.glob("*.png"):
@@ -350,49 +396,64 @@ def build(root: Path, quiet=False):
     if errors:
         raise PipelineError("art validation failed:\n  " + "\n  ".join(errors))
 
-    # --- pack
-    sheets, entries = {}, []
-    for sheet, cols, px in (("sprites", SPRITE_COLS, SPRITE_PX), ("portraits", PORTRAIT_COLS, PORTRAIT_PX)):
+    # --- pack: fixed-cell grid sheets (sprites/portraits/icons) + one shelf-packed sheet for mixed-size UI art
+    sheets, entries, sheet_info = {}, [], {}
+
+    def make_entry(sp, sheet, x, y, col, row):
+        m = dict(sp.meta)
+        w, h = sp.size
+        used = sorted({v for r in image_rows(images[sp.id]) for v in r if v})
+        return {
+            "id": sp.id, "sheet": f"{sheet}.png", "x": x, "y": y, "w": w, "h": h, "col": col, "row": row,
+            "grid": [-(-w // 24), -(-h // 24)], "pixels": [w, h],
+            "pivot": m.pop("anchor"), "footprint": m.pop("footprint", None),
+            "animation": {"frames": 1, "fps": 0},
+            "palette": used,
+            "category": m.pop("category"), "culture_biome": m.pop("culture"), "era": m.pop("era"),
+            "variant": m.pop("variant"), "state": m.pop("state"),
+            "era_tags": [sp.meta["era"]], "culture_tags": [sp.meta["culture"]],
+            "states": m.pop("sibling_states", None) or [sp.meta["state"]],
+            "visual_layer": LAYER[sp.meta["category"]],
+            "accessibility": ACCESS[sp.meta["category"]],
+            "source": sources[sp.id], "author": "strata-art-pipeline" if sources[sp.id] == "generated" else "hand-refined",
+            "details": {k: v for k, v in m.items()},
+        }
+
+    for sheet, cols in GRID_SHEETS:
         group = [s for s in specs if s.sheet == sheet]
+        pw, ph = SHEET_PX[sheet]
         rows = -(-len(group) // cols)
-        im = Image.new("RGBA", (cols * px, rows * px), (0, 0, 0, 0))
+        im = Image.new("RGBA", (cols * pw, rows * ph), (0, 0, 0, 0))
         for i, s in enumerate(group):
             col, row = i % cols, i // cols
-            im.paste(images[s.id], (col * px, row * px))
-            m = dict(s.meta)
-            used = sorted({v for r in image_rows(images[s.id]) for v in r if v})
-            entry = {
-                "id": s.id, "sheet": f"{sheet}.png", "x": col * px, "y": row * px, "w": px, "h": px,
-                "col": col, "row": row,
-                "grid": [px // 24, px // 24], "pixels": [px, px],
-                "pivot": m.pop("anchor"), "footprint": m.pop("footprint", None),
-                "animation": {"frames": 1, "fps": 0},
-                "palette": used,
-                "category": m.pop("category"), "culture_biome": m.pop("culture"), "era": m.pop("era"),
-                "variant": m.pop("variant"), "state": m.pop("state"),
-                "era_tags": [s.meta["era"]], "culture_tags": [s.meta["culture"]],
-                "states": m.pop("sibling_states", None) or [s.meta["state"]],
-                "visual_layer": LAYER[s.meta["category"]],
-                "accessibility": ACCESS[s.meta["category"]],
-                "source": sources[s.id], "author": "strata-art-pipeline" if sources[s.id] == "generated" else "hand-refined",
-                "details": {k: v for k, v in m.items()},
-            }
-            entries.append(entry)
+            im.paste(images[s.id], (col * pw, row * ph))
+            entries.append(make_entry(s, sheet, col * pw, row * ph, col, row))
         sheets[sheet] = im
+        sheet_info[sheet] = {"file": f"{sheet}.png", "layout": "grid", "cell": [pw, ph], "columns": cols,
+                             "size": list(im.size)}
         _save(root, im, root / "assets/packed" / f"{sheet}.png")
-    manifest = {
-        "version": 1, "palette": pal.id,
-        "sheets": {
-            "sprites": {"file": "sprites.png", "cell": [SPRITE_PX, SPRITE_PX], "columns": SPRITE_COLS,
-                        "size": list(sheets["sprites"].size)},
-            "portraits": {"file": "portraits.png", "cell": [PORTRAIT_PX, PORTRAIT_PX], "columns": PORTRAIT_COLS,
-                          "size": list(sheets["portraits"].size)},
-        },
-        "assets": entries,
-    }
+    group = sorted((s for s in specs if s.sheet == "ui"), key=lambda s: -s.size[1])   # tallest first; stable
+    x = y = shelf_h = 0
+    placed = []
+    for s in group:
+        w, h = s.size
+        if x + w > UI_SHEET_WIDTH:
+            x, y, shelf_h = 0, y + shelf_h, 0
+        placed.append((s, x, y))
+        x += w
+        shelf_h = max(shelf_h, h)
+    ui_h = y + shelf_h
+    im = Image.new("RGBA", (UI_SHEET_WIDTH, ui_h), (0, 0, 0, 0))
+    for s, px_, py_ in placed:
+        im.paste(images[s.id], (px_, py_))
+        entries.append(make_entry(s, "ui", px_, py_, None, None))
+    sheets["ui"] = im
+    sheet_info["ui"] = {"file": "ui.png", "layout": "shelf", "size": list(im.size)}
+    _save(root, im, root / "assets/packed/ui.png")
+    manifest = {"version": 1, "palette": pal.id, "sheets": sheet_info, "assets": entries}
     # --- scenes: composed from the validated tiles; palette-checked like everything else
     scene_entries = []
-    for s in sc.build_scenes(images, pal):
+    for s in sc.build_scenes(images, pal, cast["characters"]):
         parse_name(s["id"])
         rows = image_rows(s["image"])
         bad = {v for r in rows for v in r if v is None or v not in pal.hexes}
@@ -422,11 +483,11 @@ def build(root: Path, quiet=False):
 def summary_table(manifest) -> str:
     rows = manifest["assets"]
     w = max(len(r["id"]) for r in rows)
-    lines = [f"{'ASSET ID':<{w}}  {'SHEET':<9}  {'X':>4}  {'Y':>4}  {'SIZE':<5}  {'SOURCE':<13}",
-             f"{'-' * w}  {'-' * 9}  {'-' * 4}  {'-' * 4}  {'-' * 5}  {'-' * 13}"]
+    lines = [f"{'ASSET ID':<{w}}  {'SHEET':<9}  {'X':>4}  {'Y':>4}  {'SIZE':<6}  {'SOURCE':<13}",
+             f"{'-' * w}  {'-' * 9}  {'-' * 4}  {'-' * 4}  {'-' * 6}  {'-' * 13}"]
     for r in rows:
         lines.append(f"{r['id']:<{w}}  {r['sheet'][:-4]:<9}  {r['x']:>4}  {r['y']:>4}  "
-                     f"{str(r['w']) + 'x' + str(r['h']):<5}  {r['source']:<13}")
+                     f"{str(r['w']) + 'x' + str(r['h']):<6}  {r['source']:<13}")
     by = {}
     for r in rows:
         by[r["category"]] = by.get(r["category"], 0) + 1
@@ -438,7 +499,8 @@ def summary_table(manifest) -> str:
         lines.append("")
     lines.append("TOTAL %d assets (%s)" % (len(rows), ", ".join(f"{k}={v}" for k, v in sorted(by.items()))))
     for k, v in manifest["sheets"].items():
-        lines.append(f"  {v['file']}: {v['size'][0]}x{v['size'][1]} px, {v['cell'][0]}px cells, {v['columns']} columns")
+        layout = f"{v['cell'][0]}x{v['cell'][1]} cells, {v['columns']} columns" if v.get("layout") == "grid" else "shelf-packed (mixed sizes)"
+        lines.append(f"  {v['file']}: {v['size'][0]}x{v['size'][1]} px, {layout}")
     return "\n".join(lines)
 
 
@@ -460,18 +522,21 @@ def validate(root: Path):
             parse_name(e["id"])
         except PipelineError as ex:
             errs.append(str(ex))
-    for d in ("sprites", "portraits"):
+    dims = {e["id"]: tuple(e["pixels"]) for e in man["assets"]}
+    sheet_of = {e["id"]: e["sheet"][:-4] for e in man["assets"]}
+    for d in ("sprites", "portraits", "icons", "ui"):
         for f in sorted((root / "assets/raw_generated" / d).glob("*.png")):
-            errs += check_image(Image.open(f), pal, d, f.stem, SPRITE_PX if d == "sprites" else PORTRAIT_PX)
+            errs += check_image(Image.open(f), pal, d, f.stem, dims.get(f.stem, SHEET_PX.get(d, (24, 24))))
     for f in sorted((root / "assets/hand_refined").glob("*.png")):
         try:
-            p = parse_name(f.stem)
+            parse_name(f.stem)
         except PipelineError as ex:
             errs.append(str(ex))
             continue
-        sheet = "portraits" if p["category"] == "portrait" else "sprites"
-        errs += check_image(Image.open(f), pal, sheet, f"{f.stem} [hand_refined]",
-                            PORTRAIT_PX if sheet == "portraits" else SPRITE_PX)
+        if f.stem not in dims:
+            errs.append(f"{f.stem} [hand_refined]: no matching asset in manifest")
+            continue
+        errs += check_image(Image.open(f), pal, sheet_of[f.stem], f"{f.stem} [hand_refined]", dims[f.stem])
     if errs:
         raise PipelineError("validation failed:\n  " + "\n  ".join(errs))
     print(f"OK: {len(man['assets'])} assets, all palette/naming/noise rules pass")

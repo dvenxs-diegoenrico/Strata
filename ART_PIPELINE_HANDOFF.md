@@ -1,7 +1,7 @@
 # STRATA Art Pipeline — Handoff Brief (for Gemini)
 
 **Repo:** `dvenxs-diegoenrico/strata` · **Branch:** `claude/practical-lovelace-hmpmwu` (pushed, no PR)
-**Status:** First Production Art Pack (Visual Art Bible §19) built. 244 packed assets + 8 scenes. 44 tests pass.
+**Status:** Sprint 2 done on top of the First Production Art Pack. 361 packed assets + 8 scenes. 72 tests pass.
 
 ## 1. Context
 - STRATA = world & life simulator. Art direction: *pixel-art structure × anime/cartoon characters × editorial UI* (Art Bible v1.0).
@@ -12,6 +12,7 @@
 python3 tools/art-pipeline/pipeline.py build    --root .   # generate + validate + pack + print table
 python3 tools/art-pipeline/pipeline.py validate --root .
 python3 tests/art/test_pipeline.py
+python3 tools/art-pipeline/make_palette.py   # regenerates the palette incl. lighting ramps
 ```
 Requires Python 3 + Pillow only.
 
@@ -70,3 +71,12 @@ Cast cultures: coastal, highland, riverine, ashland, terraced, harbor.
 - Add a building/tile: add an entry to `starter_tiles.json` and a renderer in `render_tiles.py`.
 - Hand-refine: copy `assets/raw_generated/<kind>/<id>.png` → `assets/hand_refined/<id>.png`, edit, re-run `build`.
 - Full ID + sheet coordinate table: `assets/packed/asset_index.md`.
+
+## 9. Sprint 2 update (what changed since the brief above)
+- **New action states for all 12 characters:** `walking-a/b` (real 1px bob + opposing strides), `eating`, `carrying`, `celebrating`, `arguing`, `grieving`, `illness` (plus earlier `sleeping`, `socializing`). 10 actions x 12 = 120 sprites.
+- **Terrain/night polish:** layered asymmetric mountains + slab scree; 4x4 windows with 2x2 glass that the night ramp lights PALE GOLD/BRASS. Lighting ramps now cover skin/hair too (villagers in scenes).
+- **§13 icons (20, 16x16, `icons.png`):** 6 profession badges (circle), 8 need/emotion (rounded square), 6 overlay (octagon). Data in `data/art/recipes/icons.json` (10x10 ASCII glyphs). Tests enforce WCAG contrast on PARCHMENT and INK.
+- **§19 UI (`ui.png`, shelf-packed):** 7 panel styles x (32x32 9-slice frame, 96x16 header, 16x16 corner) + 4 narrative stamps/dividers. Frames TILE (don't stretch); `edge_period` per panel.
+- New categories: `icon`, `ui`, `narrative`. `Spec` now carries a per-asset size; manifest `col/row` are `null` for shelf-packed ui assets.
+- Gotchas found by tests: sprite bob can't lift (head already touches row 0 for buns/hats) so the contact frame sinks instead; icon glyph 'N' is wood-brown (green read as a tree).
+- Still open: UI panel *contents* (text, charts, portraits slots), the 8 event illustrations, 3 newspaper layouts, 4 documents, life-timeline graphic, remaining 6 character loops (§07: working variants for all professions, arguing/etc. are done), seasons, interiors.

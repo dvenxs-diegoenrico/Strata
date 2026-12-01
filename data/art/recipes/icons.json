@@ -1,0 +1,365 @@
+{
+ "version": 1,
+ "size": 16,
+ "glyph_size": 10,
+ "glyph_origin": [
+  3,
+  3
+ ],
+ "culture": "system",
+ "era": "origins",
+ "state": "intact",
+ "legend": {
+  "K": "ink",
+  "W": "bone",
+  "U": "muted_blue",
+  "R": "terracotta",
+  "N": "deep_forest",
+  "B": "brass",
+  "Y": "pale_gold",
+  "P": "berry",
+  "S": "wood_mid",
+  "D": "wood_dark"
+ },
+ "shade_of_fill": {
+  "pale_gold": "brass",
+  "bone": "aged_paper",
+  "aged_paper": "plaster_shadow"
+ },
+ "groups": {
+  "profession": {
+   "shape": "circle",
+   "fill": "pale_gold"
+  },
+  "need": {
+   "shape": "square",
+   "fill": "bone"
+  },
+  "overlay": {
+   "shape": "octagon",
+   "fill": "aged_paper"
+  }
+ },
+ "icons": [
+  {
+   "name": "fisher",
+   "group": "profession",
+   "glyph": [
+    "..........",
+    "...KKKK..K",
+    "..KUUUUKKK",
+    ".KUUUUUUKK",
+    "KUUKUUUUKK",
+    ".KUUUUUUKK",
+    "..KUUUUKKK",
+    "...KKKK..K",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "farmer",
+   "group": "profession",
+   "glyph": [
+    "....NN....",
+    "...NNNN...",
+    ".NN.KK.NN.",
+    ".NNNKKNNN.",
+    "..NNKKNN..",
+    ".NN.KK.NN.",
+    ".NNNKKNNN.",
+    "..NNKKNN..",
+    "....KK....",
+    "....KK...."
+   ]
+  },
+  {
+   "name": "smith",
+   "group": "profession",
+   "glyph": [
+    "......RR..",
+    "......RR..",
+    ".KKKKKKKK.",
+    "KKKKKKKKKK",
+    ".KKKKKKK..",
+    "...KKKK...",
+    "...KKKK...",
+    "..KKKKKK..",
+    ".KKKKKKKK.",
+    ".........."
+   ]
+  },
+  {
+   "name": "healer",
+   "group": "profession",
+   "glyph": [
+    "..........",
+    "...KKKK...",
+    "...KRRK...",
+    ".KKKRRKKK.",
+    ".KRRRRRRK.",
+    ".KRRRRRRK.",
+    ".KKKRRKKK.",
+    "...KRRK...",
+    "...KKKK...",
+    ".........."
+   ]
+  },
+  {
+   "name": "merchant",
+   "group": "profession",
+   "glyph": [
+    "..........",
+    "...KKKK...",
+    "..KYYYYK..",
+    ".KYYKKYYK.",
+    ".KYKYYKYK.",
+    ".KYKYYKYK.",
+    ".KYYKKYYK.",
+    "..KYYYYK..",
+    "...KKKK...",
+    ".........."
+   ]
+  },
+  {
+   "name": "priest",
+   "group": "profession",
+   "glyph": [
+    "...KKKK...",
+    "..KKKKKK..",
+    ".KKKKKKKK.",
+    "KKKKKKKKKK",
+    ".KWKWWKWK.",
+    ".KWKWWKWK.",
+    ".KWKWWKWK.",
+    ".KWKWWKWK.",
+    "KKKKKKKKKK",
+    "KKKKKKKKKK"
+   ]
+  },
+  {
+   "name": "hunger",
+   "group": "need",
+   "glyph": [
+    "..........",
+    "...KKKK...",
+    "..KSSSSK..",
+    ".KSSKSSSK.",
+    ".KSSSSKSK.",
+    ".KSKSSSSK.",
+    ".KSSSSSSK.",
+    "..KKKKKK..",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "fatigue",
+   "group": "need",
+   "glyph": [
+    "...KKKK...",
+    "..KUUUUK..",
+    ".KUUKKKK..",
+    ".KUUK.....",
+    "KUUUK.KKK.",
+    "KUUUK..K..",
+    ".KUUK.KKK.",
+    ".KUUKKKK..",
+    "..KUUUUK..",
+    "...KKKK..."
+   ]
+  },
+  {
+   "name": "illness",
+   "group": "need",
+   "glyph": [
+    "....KK....",
+    "...KWWK...",
+    "...KWWK...",
+    "...KRRK...",
+    "...KRRK...",
+    "...KRRK...",
+    "..KKRRKK..",
+    ".KRRRRRRK.",
+    ".KRRRRRRK.",
+    "..KKKKKK.."
+   ]
+  },
+  {
+   "name": "wealth",
+   "group": "need",
+   "glyph": [
+    "..........",
+    "...KKKK...",
+    "..KYYYYK..",
+    "..KKKKKK..",
+    ".KYYYYYYK.",
+    ".KKKKKKKK.",
+    "KYYYYYYYYK",
+    "KKKKKKKKKK",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "conflict",
+   "group": "need",
+   "glyph": [
+    "KK......KK",
+    "KKK....KKK",
+    ".KKK..KKK.",
+    "..KKKKKK..",
+    "...KRRK...",
+    "...KRRK...",
+    "..KKKKKK..",
+    ".KKK..KKK.",
+    "KKK....KKK",
+    "KK......KK"
+   ]
+  },
+  {
+   "name": "prestige",
+   "group": "need",
+   "glyph": [
+    "..........",
+    "..........",
+    "K...KK...K",
+    "KK.KBBK.KK",
+    "KBKKBBKKBK",
+    "KBBBBBBBBK",
+    "KBBBBBBBBK",
+    "KKKKKKKKKK",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "faith",
+   "group": "need",
+   "glyph": [
+    "....K.....",
+    "...KRK....",
+    "..KRRK....",
+    "..KRRRK...",
+    ".KRRYRRK..",
+    ".KRRYYRK..",
+    ".KRYYYRK..",
+    ".KRRYRRK..",
+    "..KRRRK...",
+    "...KKK...."
+   ]
+  },
+  {
+   "name": "knowledge",
+   "group": "need",
+   "glyph": [
+    "..........",
+    ".KKKKKKKK.",
+    "KWWWWKWWWK",
+    "KWKKWKWKKK",
+    "KWWWWKWWWK",
+    "KWKKWKWKKK",
+    "KWWWWKWWWK",
+    "KWKKWKWKKK",
+    ".KKKKKKKK.",
+    ".........."
+   ]
+  },
+  {
+   "name": "population",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    ".KK....KK.",
+    ".KK....KK.",
+    "KKKK..KKKK",
+    "KKKK..KKKK",
+    "KKKK..KKKK",
+    "KKKK..KKKK",
+    "..........",
+    "UUUUUUUUUU",
+    ".........."
+   ]
+  },
+  {
+   "name": "stability",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "KKKKKKKKKK",
+    "K...KK...K",
+    "K...KK...K",
+    "KUUUKKUUUK",
+    ".KUKKKKUK.",
+    "....KK....",
+    "....KK....",
+    "..KKKKKK..",
+    ".........."
+   ]
+  },
+  {
+   "name": "crisis",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "...KRRK...",
+    "..KRKKRK..",
+    "..KRKKRK..",
+    ".KRRKKRRK.",
+    ".KRRKKRRK.",
+    "KRRRRRRRRK",
+    "KRRRKKRRRK",
+    "KKKKKKKKKK",
+    ".........."
+   ]
+  },
+  {
+   "name": "trade-route",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    ".KK....KK.",
+    "KKKK..KKKK",
+    "KKKKUUKKKK",
+    "KKKK..KKKK",
+    ".KK....KK.",
+    "..........",
+    "..........",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "construction",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "....KK....",
+    "KKKKKKKKKK",
+    "KRRKRRKRRK",
+    "KKKKKKKKKK",
+    "KRKRRKRRKK",
+    "KKKKKKKKKK",
+    "KRRKRRKRRK",
+    "KKKKKKKKKK",
+    ".........."
+   ]
+  },
+  {
+   "name": "ruined",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "K....K....",
+    "KK..KK..K.",
+    "KKK.KKK.KK",
+    "KKKKKKKKKK",
+    "KK..KKK.KK",
+    "KK..KKK.KK",
+    "KKKKKKKKKK",
+    ".DD.DD.DD.",
+    ".........."
+   ]
+  }
+ ]
+}

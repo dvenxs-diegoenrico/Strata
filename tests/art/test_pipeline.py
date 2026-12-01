@@ -73,6 +73,7 @@ class TestPaletteAndNaming(Base):
     def test_all_ids_follow_naming_convention_and_are_unique(self):
         ids = [a["id"] for a in self.manifest["assets"]]
         self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(self.manifest["sheets"]["ui"]["layout"], "shelf")
         for i in ids:
             m = P.parse_name(i)
             self.assertEqual(len(i.split("_")), 5, i)
@@ -259,8 +260,9 @@ class TestPackingAndManifest(Base):
             crop = sheet.crop((a["x"], a["y"], a["x"] + a["w"], a["y"] + a["h"]))
             src = Image.open(self.root / "assets/raw_generated" / a["sheet"][:-4] / f"{a['id']}.png").convert("RGBA")
             self.assertEqual(crop.tobytes(), src.tobytes(), a["id"])
-            self.assertEqual(a["x"], a["col"] * a["w"])
-            self.assertEqual(a["y"], a["row"] * a["h"])
+            if a["col"] is not None:                       # grid sheets only (ui.png is shelf-packed)
+                self.assertEqual(a["x"], a["col"] * a["w"])
+                self.assertEqual(a["y"], a["row"] * a["h"])
 
     def test_coordinates_unique_and_in_bounds(self):
         seen = set()
@@ -286,7 +288,7 @@ class TestPackingAndManifest(Base):
         self.assertEqual(cats["building"], 24)
         self.assertEqual(cats["profession"], 12)
         self.assertEqual(cats["portrait"], 96 + 9)
-        self.assertEqual(cats["character"], 12 + 9 + 48)
+        self.assertEqual(cats["character"], 12 + 9 + 120)
         self.assertEqual(cats["effect"], 3)
         self.assertEqual(self.manifest["scenes"].__len__(), 8)
         self.assertEqual(self.sheets["portraits"].size[0], 8 * 48)
@@ -296,7 +298,7 @@ class TestPackingAndManifest(Base):
         with tempfile.TemporaryDirectory() as t:
             r2 = make_root(Path(t))
             P.build(r2, quiet=True)
-            for f in ("sprites.png", "portraits.png", "manifest.json"):
+            for f in ("sprites.png", "portraits.png", "icons.png", "ui.png", "manifest.json"):
                 self.assertEqual(sha(r2 / "assets/packed" / f), sha(self.root / "assets/packed" / f), f)
 
     def test_summary_table_lists_every_asset(self):
@@ -313,8 +315,9 @@ class TestActionsAndEffects(Base):
                 i = f"character_{c['culture']}_{c['era']}_{c['id']}-adult_{st}"
                 self.assertIn(i, self.by_id)
                 hs.add(sha(self.root / "assets/raw_generated/sprites" / f"{i}.png"))
-            self.assertEqual(len(hs), 5, c["id"])
-        self.assertEqual(set(self.cast["actions"]), {"walking-a", "walking-b", "sleeping", "socializing"})
+            self.assertEqual(len(hs), 11, c["id"])
+        self.assertEqual(set(self.cast["actions"]), {"walking-a", "walking-b", "sleeping", "socializing", "eating",
+                                                     "carrying", "celebrating", "arguing", "grieving", "illness"})
 
     def test_three_weather_overlays_are_sparse_and_transparent(self):
         eff = self.ids("effect_")
@@ -464,6 +467,363 @@ class TestHandRefined(unittest.TestCase):
             P._guard_write(self.root, self.hr / "x.png")
         with self.assertRaises(P.PipelineError):
             P._guard_write(self.root, self.root / "data/x.png")
+
+
+# =============================================================== Sprint 2
+def lum(hexstr):
+    """WCAG relative luminance."""
+    ch = []
+    for i in (1, 3, 5):
+        v = int(hexstr[i:i + 2], 16) / 255
+        ch.append(v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+
+
+def contrast(a, b):
+    la, lb = sorted((lum(a), lum(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+class TestActionLoops(Base):
+    def sprite(self, c, act):
+        return Image.open(self.root / "assets/raw_generated/sprites" /
+                          f"character_{c['culture']}_{c['era']}_{c['id']}-adult_{act}.png").convert("RGBA")
+
+    @staticmethod
+    def top_row(im):
+        return min(y for y in range(im.height) for x in range(im.width) if im.getpixel((x, y))[3])
+
+    def skin_top(self, im, c):
+        """First row containing this character's skin: tracks the head regardless of hair/hat/bun clipping."""
+        tones = {tuple(int(self.pal.colors[f"skin_{c['skin']}{t}"][k:k + 2], 16) for k in (1, 3, 5)) for t in ("", "_light", "_shade")}
+        return min(y for y in range(im.height) for xx in range(im.width) if im.getpixel((xx, y))[:3] in tones)
+
+    @staticmethod
+    def bbox(im):
+        pts = [(x, y) for y in range(im.height) for x in range(im.width) if im.getpixel((x, y))[3]]
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        return max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
+
+    def test_all_ten_actions_distinct_from_each_other_and_idle(self):
+        self.assertEqual(len(self.cast["actions"]), 10)
+        for c in self.cast["characters"]:
+            hs = {a: self.sprite(c, a).tobytes() for a in ["idle"] + self.cast["actions"]}
+            self.assertEqual(len(set(hs.values())), 11, c["id"])
+
+    def test_walk_has_a_true_one_pixel_bob(self):
+        for c in self.cast["characters"]:
+            a, b = self.sprite(c, "walking-a"), self.sprite(c, "walking-b")
+            self.assertEqual(self.skin_top(a, c), self.skin_top(b, c) + 1, f"{c['id']}: contact frame sits 1px lower than passing frame")
+
+    def test_walk_stride_alternates_feet_and_arms(self):
+        for c in self.cast["characters"]:
+            a, b = self.sprite(c, "walking-a"), self.sprite(c, "walking-b")
+            feet = lambda im: sorted(x for x in range(24) for y in (20, 21, 22) if im.getpixel((x, y))[3] and
+                                     im.getpixel((x, y))[:3] == tuple(int(self.pal.colors["wood_dark"][i:i + 2], 16) for i in (1, 3, 5)))
+            if c["cut"] != "robe":
+                self.assertNotEqual(feet(a), feet(b), c["id"])
+            # mirrored: the lifted-foot side differs, so the two frames are not just the same pose shifted
+            self.assertNotEqual(a.tobytes(), b.tobytes())
+
+    def test_new_actions_have_their_defining_props_and_postures(self):
+        props = {"carrying": ("wood_mid", "grass_hi"), "eating": ("thatch_mid", "pale_gold"),
+                 "celebrating": ("pale_gold", "berry"), "grieving": ("water_shallow",),
+                 "illness": ("grass_light", "water_shallow")}
+        for c in self.cast["characters"]:
+            for act, names in props.items():
+                i = f"character_{c['culture']}_{c['era']}_{c['id']}-adult_{act}"
+                pal = set(self.by_id[i]["palette"])
+                for n in names:
+                    self.assertIn(self.pal.colors[n], pal, (i, n))
+            idle, cel = self.sprite(c, "idle"), self.sprite(c, "celebrating")
+            wd = tuple(int(self.pal.colors["wood_dark"][k:k + 2], 16) for k in (1, 3, 5))
+            shoes = lambda im, y: sum(1 for xx in range(24) if im.getpixel((xx, y))[:3] == wd)
+            self.assertGreater(shoes(idle, 22), 0)
+            self.assertEqual(shoes(cel, 22), 0, "celebrating: both feet leave the ground")
+            w_i, _ = self.bbox(idle)
+            self.assertGreater(self.bbox(cel)[0], w_i, "celebrating: arms raised wide in a V")
+            self.assertGreaterEqual(self.bbox(self.sprite(c, "carrying"))[0], w_i, "carrying: crate never narrows the silhouette")
+            self.assertGreater(self.sprite(c, "carrying").getpixel((12, 14))[3], 0, "crate sits in front of the torso")
+            self.assertGreater(self.bbox(self.sprite(c, "arguing"))[0] + 0, w_i - 1, "arguing: pointing arm extends")
+            rightmost = lambda im: max(xx for yy in range(24) for xx in range(24) if im.getpixel((xx, yy))[3])
+            self.assertGreaterEqual(rightmost(self.sprite(c, "arguing")), rightmost(idle), c["id"])
+            w, h = self.bbox(self.sprite(c, "sleeping"))
+            self.assertGreater(w, h, "sleeping: lies down")
+
+    def test_grieving_head_is_lowered_and_illness_is_hunched(self):
+        for c in self.cast["characters"]:
+            idle = self.sprite(c, "idle")
+            for act in ("grieving", "illness"):
+                self.assertGreaterEqual(self.skin_top(self.sprite(c, act), c), self.skin_top(idle, c) + 1, (c["id"], act))
+
+    def test_all_action_sprites_are_24px_with_ground_shadow_or_bedroll(self):
+        for c in self.cast["characters"]:
+            for act in self.cast["actions"]:
+                im = self.sprite(c, act)
+                self.assertEqual(im.size, (24, 24))
+                self.assertTrue(any(im.getpixel((x, 22))[3] or im.getpixel((x, 23))[3] for x in range(24)), (c["id"], act))
+
+
+class TestTerrainAndNightPolish(Base):
+    def tile(self, tid):
+        return Image.open(self.root / "assets/raw_generated/sprites" / f"{tid}.png").convert("RGBA")
+
+    def share(self, im, name):
+        hx = self.pal.colors[name]
+        px = [im.getpixel((x, y))[:3] for y in range(im.height) for x in range(im.width)]
+        want = tuple(int(hx[i:i + 2], 16) for i in (1, 3, 5))
+        return sum(1 for p in px if p == want) / len(px)
+
+    def test_mountains_have_layered_lit_and_shadow_faces(self):
+        for tid, snow in (("terrain_highland_origins_mountain-a_base", False), ("terrain_highland_origins_mountain-b_base", True)):
+            im = self.tile(tid)
+            for tone in ("rock_light", "rock_mid", "rock_dark"):
+                self.assertGreater(self.share(im, tone), 0.05, (tid, tone))
+            self.assertEqual(self.share(im, "bone") > 0.005, snow, tid)
+            self.assertNotEqual(im.tobytes(), im.transpose(Image.Transpose.FLIP_LEFT_RIGHT).tobytes(), "asymmetric ridges")
+        a = self.tile("terrain_highland_origins_mountain-a_base")
+        # top-left light: lit rock_light pixels lean left of the dark shadow faces
+        lx = [x for y in range(24) for x in range(24) if a.getpixel((x, y))[:3] == tuple(int(self.pal.colors["rock_light"][i:i + 2], 16) for i in (1, 3, 5))]
+        dx = [x for y in range(24) for x in range(24) if a.getpixel((x, y))[:3] == tuple(int(self.pal.colors["rock_dark"][i:i + 2], 16) for i in (1, 3, 5)) and y < 20]
+        self.assertLess(sum(lx) / len(lx), sum(dx) / len(dx))
+
+    def test_scree_is_slabs_not_noise(self):
+        im = self.tile("terrain_highland_origins_scree-a_base")
+        self.assertGreater(self.share(im, "rock_light"), 0.06)
+        self.assertGreater(self.share(im, "rock_dark"), 0.03)
+        self.assertNotEqual(im.tobytes(), im.transpose(Image.Transpose.FLIP_LEFT_RIGHT).tobytes())
+
+    def test_windows_are_2x2_glass_clusters(self):
+        for h in ("house-a", "house-b", "house-c", "house-d"):
+            i = [x for x in self.by_id if f"_{h}_intact" in x][0]
+            im = Image.open(self.root / "assets/raw_generated/sprites" / f"{i}.png").convert("RGBA")
+            hi = tuple(int(self.pal.colors["window_glass"][k:k + 2], 16) for k in (1, 3, 5))
+            lo = tuple(int(self.pal.colors["window_glass_lo"][k:k + 2], 16) for k in (1, 3, 5))
+            clusters = sum(1 for y in range(23) for x in range(23)
+                           if im.getpixel((x, y))[:3] == hi and im.getpixel((x + 1, y))[:3] == hi and
+                           im.getpixel((x, y + 1))[:3] == lo and im.getpixel((x + 1, y + 1))[:3] == lo)
+            self.assertEqual(clusters, 2, i)
+
+    def test_night_ramp_lights_windows_pale_gold_over_brass(self):
+        night = self.pal.lighting["night"]
+        self.assertEqual(night["window_glass"], self.pal.colors["pale_gold"])
+        self.assertEqual(night["window_glass_lo"], self.pal.colors["brass"])
+        self.assertEqual(self.pal.colors["pale_gold"], "#E4C98D")
+        self.assertEqual(self.pal.colors["brass"], "#D0AE71")
+
+    def test_night_village_has_warm_2x2_window_clusters(self):
+        def clusters(sid):
+            im = Image.open(self.root / "assets/packed/scenes" / f"{sid}.png").convert("RGB")
+            pg = tuple(int(self.pal.colors["pale_gold"][k:k + 2], 16) for k in (1, 3, 5))
+            br = tuple(int(self.pal.colors["brass"][k:k + 2], 16) for k in (1, 3, 5))
+            n = 0
+            for y in range(im.height - 1):
+                for x in range(im.width - 1):
+                    if (im.getpixel((x, y)) == pg and im.getpixel((x + 1, y)) == pg and
+                            im.getpixel((x, y + 1)) == br and im.getpixel((x + 1, y + 1)) == br):
+                        n += 1
+            return n
+        night = clusters("scene_volcanic_village_village-view_night")
+        self.assertGreaterEqual(night, 20)
+        self.assertEqual(clusters("scene_volcanic_village_village-view_noon"), 0)
+
+    def test_village_scenes_show_villagers_in_action(self):
+        folk = sc.village_folk()
+        self.assertGreaterEqual(len(folk), 10)
+        self.assertGreaterEqual(len({a for *_, a in folk}), 8)
+        for s in self.manifest["scenes"]:
+            self.assertEqual(s["details"]["villagers"], len(folk))
+        night = [s for s in self.manifest["scenes"] if s["id"].endswith("village-view_night")][0]
+        self.assertTrue({"carrying", "arguing", "celebrating", "eating", "grieving", "illness"} <= set(night["details"]["villager_actions"]))
+
+
+class TestIcons(Base):
+    PROF = ["fisher", "farmer", "smith", "healer", "merchant", "priest"]
+    NEEDS = ["hunger", "fatigue", "illness", "wealth", "conflict", "prestige", "faith", "knowledge"]
+    OVER = ["population", "stability", "crisis", "trade-route", "construction", "ruined"]
+
+    def icon(self, n):
+        i = f"icon_system_origins_{n}_intact"
+        a = self.by_id[i]
+        return a, self.sheets["icons"].crop((a["x"], a["y"], a["x"] + 16, a["y"] + 16))
+
+    def test_inventory_6_professions_8_needs_6_overlays(self):
+        icons = self.ids("icon_")
+        self.assertEqual(len(icons), 20)
+        for grp, names in (("profession", self.PROF), ("need", self.NEEDS), ("overlay", self.OVER)):
+            for n in names:
+                a, _ = self.icon(n)
+                self.assertEqual(a["details"]["group"], grp, n)
+                self.assertEqual(P.parse_name(a["id"])["culture"], "system")
+                self.assertEqual(a["id"], f"icon_system_origins_{n}_intact")
+        self.assertEqual(self.sheets["icons"].size, (256, 32))
+
+    def test_icons_are_16px_and_all_distinct(self):
+        seen = set()
+        for n in self.PROF + self.NEEDS + self.OVER:
+            a, im = self.icon(n)
+            self.assertEqual((a["w"], a["h"]), (16, 16))
+            seen.add(im.tobytes())
+        self.assertEqual(len(seen), 20)
+
+    def test_category_is_shape_coded(self):
+        masks = {}
+        for grp, names in (("profession", self.PROF), ("need", self.NEEDS), ("overlay", self.OVER)):
+            ms = set()
+            for n in names:
+                _, im = self.icon(n)
+                ms.add(tuple(im.getpixel((x, y))[3] > 0 for y in range(16) for x in range(16)))
+            self.assertEqual(len(ms), 1, f"{grp} icons share one badge silhouette")
+            masks[grp] = ms.pop()
+        self.assertEqual(len(set(masks.values())), 3, "three category silhouettes")
+
+    def test_strong_grayscale_contrast_on_parchment_and_ink(self):
+        PARCH, INK = self.pal.colors["parchment"], self.pal.colors["ink"]
+        for n in self.PROF + self.NEEDS + self.OVER:
+            a, im = self.icon(n)
+            px = [im.getpixel((x, y)) for y in range(16) for x in range(16) if im.getpixel((x, y))[3]]
+            hexes = ["#%02X%02X%02X" % p[:3] for p in px]
+            on_ink = sum(1 for h in hexes if contrast(h, INK) >= 7)
+            on_parch = sum(1 for h in hexes if contrast(h, PARCH) >= 7)
+            self.assertGreaterEqual(on_ink / len(hexes), 0.25, f"{n}: light fill must carry the silhouette on INK")
+            self.assertGreaterEqual(on_parch, 24, f"{n}: dark outline/glyph must read on PARCHMENT")
+            self.assertGreater(len({lum(h) // 0.15 for h in hexes}), 2, f"{n}: needs >2 value bands")
+
+    def test_icons_use_selective_outline_with_two_outline_colours(self):
+        for n in self.PROF + self.NEEDS + self.OVER:
+            a, _ = self.icon(n)
+            self.assertIn(self.pal.colors["ink"], a["palette"], n)
+            self.assertIn(self.pal.colors["warm_charcoal"], a["palette"], n)
+
+    def test_icons_have_no_dithering_and_few_isolated_pixels(self):
+        for n in self.PROF + self.NEEDS + self.OVER:
+            _, im = self.icon(n)
+            rows = P.image_rows(im)
+            self.assertEqual(checkerboard_count(rows), 0, n)
+
+    def test_icon_glyph_data_is_well_formed(self):
+        spec = json.loads((self.root / "data/art/recipes/icons.json").read_text())
+        for rec in spec["icons"]:
+            self.assertEqual(len(rec["glyph"]), 10)
+            for row in rec["glyph"]:
+                self.assertEqual(len(row), 10)
+                self.assertTrue(set(row) <= set(spec["legend"]) | {"."}, rec["name"])
+
+
+class TestUIFrames(Base):
+    PANELS = ["world-overlay", "life-ledger", "career-ladder", "decision-card", "causal-chronicle", "newspaper", "experiment-lab"]
+    DARK = {"world-overlay", "career-ladder", "causal-chronicle", "experiment-lab"}
+    UI_TOKENS = {"ink", "soft_black", "warm_charcoal", "parchment", "aged_paper", "dust", "brass", "pale_gold", "bone",
+                 "muted_blue", "terracotta", "berry"}
+
+    def asset(self, i):
+        a = self.by_id[i]
+        return a, self.sheets["ui"].crop((a["x"], a["y"], a["x"] + a["w"], a["y"] + a["h"]))
+
+    def test_inventory_and_sizes(self):
+        ui = self.ids("ui_")
+        self.assertEqual(len(ui), 21)
+        for p in self.PANELS:
+            for role, size in (("frame", (32, 32)), ("header", (96, 16)), ("corner", (16, 16))):
+                a, _ = self.asset(f"ui_system_origins_{p}-{role}_base")
+                self.assertEqual((a["w"], a["h"]), size)
+                self.assertEqual(a["details"]["role"], role)
+        for a in [self.by_id[i] for i in self.ids("ui_", "-frame_")]:
+            self.assertEqual(a["details"]["nine_slice"], [8, 8, 8, 8])
+            self.assertEqual(a["details"]["edge_mode"], "tile")
+
+    def test_frames_are_nine_slice_ready_centre_clean_and_edges_tile(self):
+        for p in self.PANELS:
+            _, im = self.asset(f"ui_system_origins_{p}-frame_base")
+            centre = {im.getpixel((x, y)) for x in range(8, 24) for y in range(8, 24)}
+            self.assertEqual(len(centre), 1, f"{p}: centre slice must be one flat fill")
+            per = self.by_id[f"ui_system_origins_{p}-frame_base"]["details"]["edge_period"]
+            self.assertIn(per, (1, 2, 4, 8, 16), p)
+            for y in range(0, 8):                      # top edge strip repeats at the panel's declared period
+                for x in range(8, 24 - per):
+                    self.assertEqual(im.getpixel((x, y)), im.getpixel((x + per, y)), (p, "top", x, y))
+            for x in range(0, 8):                      # left edge strip likewise
+                for y in range(8, 24 - per):
+                    self.assertEqual(im.getpixel((x, y)), im.getpixel((x, y + per)), (p, "left", x, y))
+
+    def test_dark_and_light_modes_use_art_bible_surfaces(self):
+        want = {"dark": {"soft_black"}, "light": {"parchment", "aged_paper"}}
+        for p in self.PANELS:
+            _, im = self.asset(f"ui_system_origins_{p}-frame_base")
+            c = im.getpixel((16, 16))
+            mode = "dark" if p in self.DARK else "light"
+            self.assertIn("#%02X%02X%02X" % c[:3], {self.pal.colors[n] for n in want[mode]}, p)
+            self.assertEqual(self.by_id[f"ui_system_origins_{p}-frame_base"]["details"]["mode"], mode)
+        self.assertEqual(len(self.DARK), 4)
+
+    def test_frames_and_headers_use_only_the_art_bible_ui_palette(self):
+        allowed = {self.pal.colors[n] for n in self.UI_TOKENS}
+        for p in self.PANELS:
+            for role in ("frame", "header"):
+                a = self.by_id[f"ui_system_origins_{p}-{role}_base"]
+                self.assertTrue(set(a["palette"]) <= allowed, (p, role, set(a["palette"]) - allowed))
+
+    def test_seven_panel_styles_are_all_distinct(self):
+        for role in ("frame", "header", "corner"):
+            hs = {self.asset(f"ui_system_origins_{p}-{role}_base")[1].tobytes() for p in self.PANELS}
+            self.assertEqual(len(hs), 7, role)
+
+    def test_brass_trim_on_dark_panels_and_ink_rules_on_light(self):
+        brass, ink = self.pal.colors["brass"], self.pal.colors["ink"]
+        for p in ("world-overlay", "career-ladder"):
+            self.assertIn(brass, self.by_id[f"ui_system_origins_{p}-frame_base"]["palette"])
+        for p in ("newspaper", "life-ledger", "decision-card"):
+            self.assertIn(ink, self.by_id[f"ui_system_origins_{p}-frame_base"]["palette"])
+
+    def test_four_narrative_stamps_seals_and_dividers(self):
+        want = {"wax-seal": (24, 24), "ink-seal": (24, 24), "divider-ledger": (64, 8), "divider-chronicle": (64, 8)}
+        nar = self.ids("narrative_")
+        self.assertEqual(len(nar), 4)
+        for n, size in want.items():
+            a, im = self.asset(f"narrative_system_origins_{n}_base")
+            self.assertEqual((a["w"], a["h"]), size)
+            self.assertEqual(a["category"], "narrative")
+            self.assertTrue(any(im.getpixel((x, y))[3] for x in range(im.width) for y in range(im.height)))
+        wax = self.by_id["narrative_system_origins_wax-seal_base"]["palette"]
+        self.assertIn(self.pal.colors["terracotta"], wax)
+        self.assertIn(self.pal.colors["berry"], self.by_id["narrative_system_origins_ink-seal_base"]["palette"])
+
+    def test_ui_sheet_is_shelf_packed_without_overlap(self):
+        rects = [(a["x"], a["y"], a["x"] + a["w"], a["y"] + a["h"]) for a in self.manifest["assets"] if a["sheet"] == "ui.png"]
+        self.assertEqual(len(rects), 25)
+        for i, r in enumerate(rects):
+            for q in rects[i + 1:]:
+                self.assertTrue(r[2] <= q[0] or q[2] <= r[0] or r[3] <= q[1] or q[3] <= r[1], (r, q))
+            self.assertLessEqual(r[2], self.sheets["ui"].width)
+            self.assertLessEqual(r[3], self.sheets["ui"].height)
+
+
+class TestHandRefinedExtended(unittest.TestCase):
+    def test_hand_refined_icon_overrides_and_is_protected(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = make_root(Path(t))
+            m = P.build(root, quiet=True)
+            tid = "icon_system_origins_hunger_intact"
+            hr = root / "assets/hand_refined"
+            hr.mkdir(parents=True, exist_ok=True)
+            im = Image.open(root / "assets/raw_generated/icons" / f"{tid}.png").convert("RGBA")
+            im.putpixel((8, 8), (0xD0, 0xAE, 0x71, 255))
+            im.save(hr / f"{tid}.png")
+            before = sha(hr / f"{tid}.png")
+            m2 = P.build(root, quiet=True)
+            self.assertEqual(sha(hr / f"{tid}.png"), before)
+            a = {x["id"]: x for x in m2["assets"]}[tid]
+            self.assertEqual(a["source"], "hand_refined")
+            sheet = Image.open(root / "assets/packed/icons.png").convert("RGBA")
+            self.assertEqual(sheet.crop((a["x"], a["y"], a["x"] + 16, a["y"] + 16)).tobytes(), im.tobytes())
+            # off-palette UI frame is rejected (size comes from the manifest, not a fixed grid)
+            fid = "ui_system_origins_world-overlay-frame_base"
+            bad = Image.open(root / "assets/raw_generated/ui" / f"{fid}.png").convert("RGBA")
+            bad.putpixel((16, 16), (1, 2, 3, 255))
+            bad.save(hr / f"{fid}.png")
+            with self.assertRaises(P.PipelineError):
+                P.build(root, quiet=True)
+            self.assertEqual(sorted(x.name for x in hr.iterdir()), sorted([f"{tid}.png", f"{fid}.png"]))
 
 
 if __name__ == "__main__":

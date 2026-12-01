@@ -77,9 +77,13 @@ def _tool(c, name, x, torso_top, head_top, dy):
         c.rect(x - 1, t - 6, x, t - 5, "brass")
 
 
+POSES = ("walking-a", "walking-b", "sleeping", "socializing", "eating", "carrying", "celebrating",
+         "arguing", "grieving", "illness")
+
+
 def render_sprite(ch, age="adult", profession=None, prof=None, state="idle"):
-    pose = state if state in ("walking-a", "walking-b", "sleeping", "socializing") else "idle"
-    """ch: character recipe; prof: profession recipe dict (or None)."""
+    """ch: character recipe; prof: profession recipe dict (or None); state: idle/working/<pose>."""
+    pose = state if state in POSES else "idle"
     c = Canvas(24, 24)
     a = AGE_SPR[age]
     half, legs, torso_h, head_h = a["half"], a["legs"], a["torso"], a["head_h"]
@@ -88,11 +92,13 @@ def render_sprite(ch, age="adult", profession=None, prof=None, state="idle"):
     base, acc = ch["cloth_base"], ch["cloth_accent"]
     sk = skin(ch["skin"])
     sh = skin(ch["skin"], "shade")
-    torso_bot = FEET - legs
+    bob = {"walking-a": 1}.get(pose, 0)          # contact frame: head/torso sink 1px (passing frame stays high; never clips the canvas top)
+    head_dy = 1 if pose in ("grieving", "illness") else 0               # head sinks: slumped shoulders
+    torso_bot = FEET - legs + bob
     torso_top = torso_bot - torso_h + 1
     x0, x1 = CX - half, CX + half - 1
-    ht = torso_top - head_h + stoop
-    shift = stoop
+    ht = torso_top - head_h + stoop + head_dy
+    shift = stoop + (1 if pose == "illness" else 0)
     hx0, hx1 = CX - 4 + shift, CX + 3 + shift
     hair_main = hair_for_age(ch["hair_color"], age)
     hair_side = hair_for_age(ch["hair_color"], age, side=True)
@@ -104,13 +110,24 @@ def render_sprite(ch, age="adult", profession=None, prof=None, state="idle"):
         apron = prof["apron"]
         tool = prof["tool"]
 
-    # legs + shoes (robes hide the legs)
-    lift = {"walking-a": CX - 3, "walking-b": CX + 1}.get(pose)   # x of the leg that steps up
-    if cut != "robe":
-        for lx in (CX - 3, CX + 1):
-            up = 1 if lx == lift else 0
-            c.rect(lx, FEET - legs + 1, lx + 1, FEET - up, cloth(base, "dark"))
-            c.hline(lx - 1 if lx < CX else lx, lx + 1 if lx < CX else lx + 2, FEET - up, "wood_dark")
+    # legs + shoes. Walking: one leg steps wide while the other lifts and tucks in; celebrating: both feet leave the ground.
+    wide, tuck = {"walking-a": (CX - 3, CX + 1), "walking-b": (CX + 1, CX - 3)}.get(pose, (None, None))
+    leg_top = FEET - legs + 1 + min(bob, 0)
+    for lx in (CX - 3, CX + 1):
+        left = lx < CX
+        ox = (-1 if left else 1) if lx == wide else ((1 if left else -1) if lx == tuck else 0)
+        up = 1 if (lx == tuck or pose == "celebrating") else 0
+        x = lx + ox
+        if cut != "robe":
+            c.rect(x, leg_top, x + 1, FEET - up, cloth(base, "dark"))
+        shoe_y = FEET - up if cut != "robe" else (FEET - 1 if lx == tuck else FEET)
+        if cut == "robe" and pose in ("walking-a", "walking-b"):
+            c.hline(x, x + 1, shoe_y, "wood_dark")
+        elif cut == "robe":
+            if pose != "celebrating":                         # jumping: feet leave the floor (no shoe row)
+                c.hline(lx, lx + 1, FEET, "wood_dark")
+        else:
+            c.hline(x - 1 if left else x, x + 1 if left else x + 2, shoe_y, "wood_dark")
     # torso
     c.rect(x0, torso_top, x1, torso_bot, cloth(base))
     c.vline(x1, torso_top, torso_bot, cloth(base, "dark"))
@@ -122,8 +139,6 @@ def render_sprite(ch, age="adult", profession=None, prof=None, state="idle"):
             c.hline(x0 - 1, x1 + 1, y, cloth(base))
             c.px(x1 + 1, y, cloth(base, "dark"))
         c.hline(x0 - 1, x1 + 1, FEET - 1, cloth(base, "dark"))
-        c.hline(CX - 3, CX - 2, FEET, "wood_dark")
-        c.hline(CX + 1, CX + 2, FEET, "wood_dark")
     if acc:
         if cut == "wrap":
             for i in range(torso_h):
@@ -236,14 +251,77 @@ def render_sprite(ch, age="adult", profession=None, prof=None, state="idle"):
         cane_x = x1 + 2
         c.vline(cane_x, torso_top + 3, FEET, "wood_mid")
         c.hline(cane_x - 1, cane_x, torso_top + 2, "wood_mid")
+    cm, cd = cloth(base), cloth(base, "dark")
     if pose == "socializing":                        # open-handed gesture
-        c.vline(x1 + 1, torso_top - 1, torso_top + 1, cloth(base))
+        c.vline(x1 + 1, torso_top - 1, torso_top + 1, cm)
         c.px(x1 + 1, torso_top - 2, sk)
-        c.px(x1, torso_bot, cloth(base, "dark"))
-    elif pose in ("walking-a", "walking-b"):         # counter-swing the arms
-        fwd = pose == "walking-a"
-        c.px(x0 if fwd else x1, torso_bot, cloth(base, "dark"))
-        c.px(x1 if fwd else x0, torso_bot, sk)
+        c.px(x1, torso_bot, cd)
+    elif pose in ("walking-a", "walking-b"):         # arms counter-swing against the legs: bent forward arm, tucked back arm
+        fwd_x, back_x = (x0, x1) if pose == "walking-a" else (x1, x0)
+        out = -1 if fwd_x == x0 else 1
+        c.px(fwd_x + out, torso_bot - 2, cm)
+        c.px(fwd_x + out, torso_bot - 1, cm)
+        c.px(fwd_x + out, torso_bot, sk)
+        c.px(fwd_x, torso_bot, cd)
+        c.px(back_x, torso_bot, cd)
+        c.px(back_x, torso_bot - 1, cd)
+    elif pose == "eating":                           # bread raised to an open mouth
+        c.vline(x1 + 1, mouth_y + 1, torso_top + 1, cm)
+        c.px(x1 + 1, mouth_y, sk)
+        c.rect(hx1 - 1, mouth_y - 1, hx1 + 1, mouth_y, "thatch_mid")
+        c.hline(hx1 - 1, hx1 + 1, mouth_y - 1, "pale_gold")
+        c.hline(CX - 1 + shift, CX + shift, mouth_y, "ink")
+        c.px(x0, torso_bot, cd)
+    elif pose == "carrying":                         # both arms hug a produce crate
+        top = torso_top + 1
+        bot = min(torso_top + 5, FEET - 3)
+        c.rect(x0 - 1, top, x1 + 1, bot, "wood_mid")
+        c.hline(x0 - 1, x1 + 1, top, "wood_light")
+        c.hline(x0 - 1, x1 + 1, bot, "wood_dark")
+        c.vline(CX, top + 1, bot - 1, "wood_dark")
+        c.vline(x0 - 1, top, bot, "wood_dark")
+        c.vline(x1 + 1, top, bot, "wood_dark")
+        c.vline(x0 - 1, top + 1, top + 2, sk)
+        c.vline(x1 + 1, top + 1, top + 2, sk)
+        c.hline(CX - 2, CX + 1, top - 1, "grass_hi")
+        c.hline(CX - 1, CX + 2, top - 2, "grass_mid")
+    elif pose == "celebrating":                      # both arms up in a V, confetti, open smile
+        for ax in (x0 - 1, x1 + 1):
+            c.vline(ax, ht - 1, torso_top + 1, cm)
+            c.px(ax, ht - 2, sk)
+        c.hline(x0 - 4, x0 - 3, ht - 1, "pale_gold")                 # confetti: 2px flecks, never single pixels
+        c.hline(x1 + 3, x1 + 4, ht - 1, "berry")
+        c.hline(x0 - 4, x0 - 3, ht + 2, "berry")
+        c.hline(x1 + 3, x1 + 4, ht + 2, "pale_gold")
+        c.hline(CX - 1 + shift, CX + shift, mouth_y, "ink")
+        c.hline(CX - 2 + shift, CX + 1 + shift, mouth_y - 1, sh)
+    elif pose == "arguing":                          # jabbing finger, fist on hip, scowl
+        c.hline(x1 + 1, x1 + 2, torso_top + 1, cm)
+        c.px(x1 + 3, torso_top + 1, sk)
+        c.px(x1 + 4, torso_top + 1, sk)
+        c.px(x0 - 1, torso_top + 2, cm)
+        c.px(x0 - 1, torso_top + 3, sk)
+        c.hline(ex_l - 1, ex_l, ey - 1, "ink")
+        c.hline(ex_r, ex_r + 1, ey - 1, "ink")
+        c.rect(CX - 1 + shift, mouth_y - 1, CX + shift, mouth_y, "ink")
+    elif pose == "grieving":                         # face buried in both hands, tears, slumped shoulders
+        for sx, ax in ((0, hx0), (1, hx1)):
+            c.vline(ax, ht + head_h - 1, torso_top + 1, cm)
+        hy = ey + 2
+        c.rect(CX - 3 + shift, hy, CX - 2 + shift, hy + 1, sk)
+        c.rect(CX + 1 + shift, hy, CX + 2 + shift, hy + 1, sk)
+        c.hline(CX - 3 + shift, CX - 2 + shift, hy + 1, sh)
+        c.hline(CX + 1 + shift, CX + 2 + shift, hy + 1, sh)
+        c.px(ex_l, ey + 1, "water_shallow")
+        c.px(ex_r, ey + 1, "water_shallow")
+    elif pose == "illness":                          # hunched, green about the gills, hand on stomach, sweat
+        c.px(hx0 + 1, ey + 2, "grass_light")
+        c.px(hx1 - 1, ey + 2, "grass_light")
+        c.rect(CX - 1, torso_top + 3, CX, torso_top + 3, sk)
+        c.px(x0, torso_top + 3, cm)
+        c.px(x0 + 1, torso_top + 3, cm)
+        c.vline(hx1 + 1, ht + 1, ht + 2, "water_shallow")
+        c.px(hx1 + 1, ht, "water_foam")
     # profession tool
     if tool:
         dy = -2 if state == "working" else 0

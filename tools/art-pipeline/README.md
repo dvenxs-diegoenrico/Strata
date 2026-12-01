@@ -3,7 +3,8 @@
 ```bash
 python3 tools/art-pipeline/pipeline.py build    --root .   # generate, validate, pack, print asset table
 python3 tools/art-pipeline/pipeline.py validate --root .   # re-check everything on disk
-python3 tests/art/test_pipeline.py                         # 44 tests
+python3 tests/art/test_pipeline.py                         # 72 tests
+python3 tools/art-pipeline/make_palette.py                 # regenerate the palette (incl. lighting ramps)
 ```
 
 ## Layout
@@ -14,12 +15,14 @@ python3 tests/art/test_pipeline.py                         # 44 tests
 | `data/art/recipes/starter_cast.json` | 12 characters, age stages, expressions, action states |
 | `data/art/recipes/professions.json` | 6 professions (headwear, tool, apron) |
 | `data/art/recipes/starter_tiles.json` | terrain, 8 transitions, roads, bridge, 8 buildings x 3 states, weather overlays |
+| `data/art/recipes/icons.json` | §13 icon set: 10x10 ASCII glyphs + badge shapes (20 icons) |
+| `data/art/recipes/ui_frames.json` | §19 UI: 7 panel styles (frame/header/corner), emblems, 4 narrative stamps/dividers |
 | `assets/raw_generated/` | per-asset PNGs (safe to regenerate; stale files are removed) |
 | `assets/hand_refined/` | **never written by the pipeline.** Drop `<asset-id>.png` here (edit in Pixelorama / LibreSprite / Krita); it overrides the generated art in the packed sheets. Off-palette or wrong-size files fail the build. |
-| `assets/packed/` | `sprites.png`, `portraits.png`, `manifest.json`, `asset_index.md`, `scenes/*.png` |
+| `assets/packed/` | `sprites.png`, `portraits.png`, `icons.png` (16px grid), `ui.png` (shelf-packed, mixed sizes), `manifest.json`, `asset_index.md`, `scenes/*.png` |
 
 Code: `canvas.py` (palette-name canvas, sel-out, despeckle), `shading.py` (outline partners),
-`render_characters.py`, `render_tiles.py`, `scenes.py` (island map, village, lighting, weather), `pipeline.py` (rules, packing, CLI).
+`render_characters.py`, `render_tiles.py`, `render_icons.py`, `render_ui.py`, `make_palette.py`, `scenes.py` (island map, village, lighting, weather), `pipeline.py` (rules, packing, CLI).
 
 ## Rules enforced
 * Pixels are fully transparent or an exact palette hex; code can only draw palette *names*.
@@ -38,3 +41,19 @@ Code: `canvas.py` (palette-name canvas, sel-out, despeckle), `shading.py` (outli
   Slynyrd *Pixelblog 29: anime faces and hair* (https://www.slynyrd.com/blog/2020/7/28/pixelblog-29-anime-faces-and-hair).
 * Organic transition tiles, repeated variants to avoid a stamped look — Red Blob Games *Autotile*
   (https://www.redblobgames.com/articles/autotile/) and Wang-tile references on OpenGameArt.
+
+## Sprint 2 additions
+* **Action loops (24x24, all 12 characters):** `walking-a/b` (contact frame sinks 1px, opposite leg/arm strides),
+  `sleeping`, `socializing`, `eating`, `carrying`, `celebrating`, `arguing`, `grieving`, `illness`.
+* **Terrain:** layered, asymmetric mountain ridges (lit left faces, shadowed right faces, strata ledges, snow cap)
+  and slab-based scree. Windows are 4x4 frames with a 2x2 glass cluster; the night ramp maps glass to
+  PALE GOLD over BRASS so lit windows read as warm 2x2 clusters.
+* **Icons (`icon_system_origins_<name>_intact`, 16x16):** 6 professions (circle badge), 8 needs/emotions
+  (rounded-square badge), 6 world overlays (octagon badge). Category is shape-coded; light fill + dark glyph +
+  selective outline (lit edge warm_charcoal, shadow edge ink) reads on both PARCHMENT and INK.
+* **UI (`ui_system_origins_<panel>-frame|header|corner_base`):** 7 panels (world-overlay, life-ledger,
+  career-ladder, decision-card, causal-chronicle, newspaper, experiment-lab). Frames are 32x32, 8px corners,
+  **tile** (don't stretch) the 16px edges; `edge_period` in the manifest says how the trim repeats. Headers are 96x16
+  (3-slice 16/16); corner ornaments 16x16 (mirror for other corners).
+* **Narrative (`narrative_system_origins_<name>_base`):** wax seal, ink seal, ledger divider, chronicle divider.
+* **Scenes:** 12 villagers in action on the streets; night village uses the warm window ramp.

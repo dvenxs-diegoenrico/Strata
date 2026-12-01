@@ -68,8 +68,20 @@ def texture(material, rng):
                         c.px(x, y, "leaf_dark")
     elif material == "rock":
         c.fill("rock_mid")
-        occ = _dabs(c, rng, "rock_dark", 6)
-        _dabs(c, rng, "rock_light", 6, occ=occ)
+        occ = set()
+        for _ in range(14):                                  # slabs: lit top-left, shadowed bottom-right
+            w, h = rng.choice(((5, 3), (6, 3), (4, 3), (5, 4), (3, 2)))
+            x, y = rng.randrange(0, T - w), rng.randrange(0, T - h)
+            cells = {(x + i, y + j) for i in range(-1, w + 1) for j in range(-1, h + 1)}
+            if cells & occ:
+                continue
+            occ |= cells
+            c.rect(x, y, x + w - 1, y + h - 1, "rock_light")
+            c.hline(x, x + w - 1, y + h - 1, "rock_mid")
+            c.vline(x + w - 1, y, y + h - 1, "rock_mid")
+            c.hline(x + 1, x + w, y + h, "rock_dark")           # cast shadow below-right
+            c.vline(x + w, y + 1, y + h, "rock_dark")
+        _dabs(c, rng, "rock_dark", 3, shapes=((2, 1),), occ=occ)
     elif material == "fertile":
         c.fill("soil_mid")
         for y in range(T):
@@ -188,6 +200,51 @@ def _road_tile(kind, rng):
     return c
 
 
+def _ridge(c, rng, peaks, lit, shade, ledge_lit, ledge_shade, crest, snow, floor=21):
+    """Draw one mountain range. peaks: (cx, y_top, slope_left, slope_right); right faces are steeper and shadowed."""
+    tops, owner = [], []
+    for x in range(T):
+        best, who = 99.0, 0
+        for i, (cx, yt, sl, sr) in enumerate(peaks):
+            d = x - cx
+            y = yt + (-d * sl if d < 0 else d * sr)
+            if y < best:
+                best, who = y, i
+        tops.append(int(round(best)))
+        owner.append(who)
+    for x in range(T):
+        cx = peaks[owner[x]][0]
+        face_lit = x <= cx
+        for y in range(max(0, tops[x]), floor + 1):
+            depth = y - tops[x]
+            if face_lit:
+                col = lit
+                if depth % 4 == 3 and (x + depth) % 5 < 3:
+                    col = ledge_lit                          # strata ledge on the lit face
+            else:
+                col = shade
+                if depth % 4 == 2 and (x * 3 + depth) % 5 < 3:
+                    col = ledge_shade
+            if snow and depth < 3 + (1 if face_lit else 0):
+                col = "bone" if face_lit else "rock_light"   # snow cap: bright on the lit side
+            c.px(x, y, col)
+        if tops[x] >= 0:
+            c.px(x, tops[x], crest if face_lit else shade)   # crest highlight vs dark spine
+
+
+def mountain(snow, rng):
+    c = texture("rock", rng)
+    j = lambda: rng.choice((-1, 0, 1))
+    # distant range (cool, low contrast) behind the main range
+    _ridge(c, rng, [(4 + j(), 10, 0.9, 0.7), (17 + j(), 8, 0.8, 1.1)], "rock_mid", "rock_dark", "rock_light", "rock_dark", "rock_light", False)
+    # main range: asymmetric - gentle lit left slope, steep shadowed right slope
+    top = 2 if snow else 4
+    _ridge(c, rng, [(9 + j(), top, 0.85, 1.5), (19 + j(), top + 8, 0.7, 1.2)], "rock_light", "rock_dark", "rock_mid", "ash_mid", "bone" if snow else "rock_light", snow)
+    c.rect(0, 22, T - 1, T - 1, "rock_dark")                 # shadowed skirt
+    occ = _dabs(c, rng, "rock_mid", 3, shapes=((2, 1),), occ=set())
+    return c
+
+
 def render_terrain(kind, params, rng):
     p = params or {}
     if kind in ("grass", "sand", "deep", "shallow", "ash", "lava", "rock"):
@@ -212,24 +269,7 @@ def render_terrain(kind, params, rng):
                         c.px(x, y, "leaf_dark")
         return c
     if kind in ("mountain", "mountain_snow"):
-        c = texture("rock", rng)
-        c.rect(0, 20, T - 1, T - 1, "rock_dark")
-        for (px, top, base, snow) in ((9, 2, 21, kind == "mountain_snow"), (18, 9, 21, False)):
-            for y in range(top, base + 1):
-                hw = int((y - top) * 0.62) + 1
-                for x in range(px - hw, px + hw + 1):
-                    if not c.inside(x, y):
-                        continue
-                    col = "rock_light" if x < px else "rock_dark"
-                    if x == px:
-                        col = "rock_mid"
-                    if y - top < 4 and snow:
-                        col = "bone" if x < px else "rock_light"
-                    c.px(x, y, col)
-            # ridge shading stripe
-            for y in range(top + 5, base - 2, 4):
-                c.hline(px + 1, px + min(3, (y - top) // 3), y, "rock_mid")
-        return c
+        return mountain(kind == "mountain_snow", rng)
     if kind in ("fertile_rows", "fertile_sprout"):
         c = texture("fertile", rng)
         if kind == "fertile_sprout":
@@ -316,9 +356,11 @@ def _door(c, x, y0, y1, w=4):
     c.vline(x + w - 2, (y0 + y1) // 2, (y0 + y1) // 2 + 1, "pale_gold")
 
 
-def _window(c, x, y, glass="water_shallow"):
-    c.rect(x, y, x + 3, y + 2, "wood_dark")
-    c.hline(x + 1, x + 2, y + 1, glass)
+def _window(c, x, y, glass_hi="window_glass", glass_lo="window_glass_lo"):
+    """4x4 frame with a 2x2 glass cluster. Night ramp maps glass -> PALE GOLD over BRASS (warm lit window)."""
+    c.rect(x, y, x + 3, y + 3, "wood_dark")
+    c.hline(x + 1, x + 2, y + 1, glass_hi)
+    c.hline(x + 1, x + 2, y + 2, glass_lo)
 
 
 def build_intact(style):
@@ -343,16 +385,16 @@ def build_intact(style):
         _wall(c, 3, 12, 20, 21, "plaster")
         _tri_roof(c, 3, 11, 10, "terracotta", "roof_light", "roof_dark")
         _door(c, 10, 15, 21)
-        _window(c, 5, 15, "pale_gold")
-        _window(c, 16, 15, "pale_gold")
+        _window(c, 5, 15)
+        _window(c, 16, 15)
         c.vline(4, 15, 17, "cloth_indigo")
-        c.vline(9, 15, 17, "cloth_indigo")
+        c.vline(9, 15, 18, "cloth_indigo")
     elif style == "house_basalt":
         _wall(c, 3, 12, 20, 21, "basalt")
         _tri_roof(c, 4, 11, 10, "ash_dark", "ash_mid", "soft_black")
         _door(c, 10, 15, 21)
-        _window(c, 5, 15, "lava_hot")
-        _window(c, 16, 15, "lava_hot")
+        _window(c, 5, 15)
+        _window(c, 16, 15)
         c.rect(3, 2, 5, 8, "ash_mid")
         c.px(4, 1, "dust")
         c.px(5, 0, "dust")

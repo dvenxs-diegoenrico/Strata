@@ -199,7 +199,7 @@ def build_island(images, seed="strata-island-a"):
                         tile = tile.transpose(ROT[d])
                     break
             if tile is None:
-                alt = {"rock": ("terrain_highland_origins_mountain-b_base" if math.hypot(x - VOLCANO[0], y - VOLCANO[1]) < 4.6
+                alt = {"rock": ("terrain_highland_origins_mountain-b_base" if math.hypot(x - VOLCANO[0], y - VOLCANO[1]) < 4.6 and (x * 5 + y * 3) % 3 == 0
                                 else "terrain_highland_origins_mountain-a_base" if (x * 7 + y * 13) % 5 == 0
                                 else "terrain_highland_origins_scree-a_base"),
                        "forest": "vegetation_woodland_origins_forest-b_base" if rng.random() < 0.25 else None,
@@ -224,6 +224,16 @@ def village_layout():
     ]
 
 
+def village_folk():
+    """(tile x, tile y, character id, action): villagers on the streets, showing the new action loops."""
+    return [
+        (14, 21, "mara", "walking-a"), (16, 21, "tomas", "carrying"), (18, 21, "sela", "socializing"),
+        (19, 21, "odo", "arguing"), (21, 21, "hale", "walking-b"), (23, 21, "nia", "celebrating"),
+        (20, 19, "kerr", "eating"), (25, 21, "zuri", "walking-a"), (19, 23, "lumi", "grieving"),
+        (24, 23, "yara", "illness"), (18, 17, "iven", "carrying"), (27, 21, "brann", "socializing"),
+    ]
+
+
 VARIANT_ID = {
     "house-a": "building_coastal_village_house-a", "house-b": "building_highland_village_house-b",
     "house-c": "building_riverine_village_house-c", "house-d": "building_ashland_village_house-d",
@@ -232,7 +242,7 @@ VARIANT_ID = {
 }
 
 
-def place_village(ground, images, info):
+def place_village(ground, images, info, cast=None):
     scene = ground.copy()
     placed = []
     for (x, y, variant, state) in sorted(village_layout(), key=lambda b: b[1]):
@@ -242,7 +252,14 @@ def place_village(ground, images, info):
         spr = images[f"{VARIANT_ID[variant]}_{state}"]
         scene.alpha_composite(spr, (x * TS, y * TS))
         placed.append(f"{VARIANT_ID[variant]}_{state}")
-    return scene, placed
+    folk = []
+    chars = {c["id"]: c for c in (cast or [])}
+    for (x, y, cid, act) in sorted(village_folk(), key=lambda f: f[1]):
+        c = chars[cid]
+        sid = f"character_{c['culture']}_{c['era']}_{cid}-adult_{act}"
+        scene.alpha_composite(images[sid], (x * TS, y * TS))
+        folk.append(sid)
+    return scene, placed, folk
 
 
 def crop_tiles(img, box):
@@ -284,19 +301,20 @@ def grade(img, state, pal):
 
 
 # ------------------------------------------------------------------ public entry
-def build_scenes(images, pal):
+def build_scenes(images, pal, cast=None):
     """Return list of dicts: id, image, meta."""
     ground, info = build_island(images)
-    full, placed = place_village(ground, images, info)
+    full, placed, folk = place_village(ground, images, info, cast)
     crop = crop_tiles(full, CROP)
     out = []
     out.append(dict(id="scene_volcanic_village_island-map_noon", image=full,
-                    meta=dict(tiles=[W, H], kind="island-map", buildings=len(placed),
+                    meta=dict(tiles=[W, H], kind="island-map", buildings=len(placed), villagers=len(folk),
                               features=["volcano", "river", "coast", "mountain", "forest", "fertile", "village"])))
     for st in ("dawn", "noon", "sunset", "night"):
         out.append(dict(id=f"scene_volcanic_village_village-view_{st}", image=grade(crop, st, pal),
                         meta=dict(tiles=[CROP[2] - CROP[0], CROP[3] - CROP[1]], kind="village-view", lighting=st,
-                                  buildings=len(placed), building_ids=sorted(set(placed)),
+                                  buildings=len(placed), building_ids=sorted(set(placed)), villagers=len(folk),
+                                  villager_actions=sorted({f.rsplit("_", 1)[1] for f in folk}),
                                   states_shown=sorted({p.rsplit("_", 1)[1] for p in placed}))))
     for (wid, kind, st) in (("village-rain", "rain-light", "noon"), ("village-ashfall", "ashfall", "sunset"),
                             ("village-fog", "fog-low", "dawn")):
@@ -305,5 +323,5 @@ def build_scenes(images, pal):
             add_weather(grade(crop, st, pal), ov, f"w-{wid}")
         out.append(dict(id=f"scene_volcanic_village_{wid}_{st}", image=base,
                         meta=dict(tiles=[CROP[2] - CROP[0], CROP[3] - CROP[1]], kind="weather-view", weather=kind,
-                                  lighting=st, buildings=len(placed))))
+                                  lighting=st, buildings=len(placed), villagers=len(folk))))
     return out

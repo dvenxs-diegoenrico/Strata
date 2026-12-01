@@ -255,6 +255,12 @@
   "walking-a",
   "walking-b",
   "sleeping",
-  "socializing"
+  "socializing",
+  "eating",
+  "carrying",
+  "celebrating",
+  "arguing",
+  "grieving",
+  "illness"
  ]
 }
