@@ -299,7 +299,7 @@ class TestPackingAndManifest(Base):
         with tempfile.TemporaryDirectory() as t:
             r2 = make_root(Path(t))
             P.build(r2, quiet=True)
-            for f in ("sprites.png", "portraits.png", "icons.png", "ui.png", "manifest.json"):
+            for f in ("sprites.png", "portraits.png", "icons.png", "ui.png", "manifest.json", "palette_lut_3d.png", "island_layout.json"):
                 self.assertEqual(sha(r2 / "assets/packed" / f), sha(self.root / "assets/packed" / f), f)
 
     def test_summary_table_lists_every_asset(self):
@@ -868,6 +868,7 @@ class TestShaderData(Base):
     def test_data_files_are_not_art_sheets(self):
         self.assertNotIn("sprites_normal", self.manifest["sheets"])
         self.assertNotIn("palette_lut", self.manifest["sheets"])
+        self.assertNotIn("palette_lut_3d", self.manifest["sheets"])
         self.assertEqual(set(self.manifest["sheets"]), {"sprites", "portraits", "icons", "ui"})
 
     def test_sprites_normal_matches_sprites_layout_and_alpha(self):
@@ -975,6 +976,127 @@ class TestShaderData(Base):
         self.assertGreaterEqual(checked, 10)
 
 
+class TestLut3DAndProps(Base):
+    def lut3(self):
+        return Image.open(self.root / "assets/packed/palette_lut_3d.png").convert("RGB")
+
+    def hexes(self, ramp=None):
+        out = set(self.pal.colors.values())
+        if ramp:
+            out |= set(self.pal.lighting[ramp].values())
+        return out
+
+    def test_palette_lut_3d_is_a_16_cube_per_time_of_day(self):
+        info = self.manifest["palette_lut_3d"]
+        im = self.lut3()
+        self.assertEqual(im.size, (256, 64))
+        self.assertEqual(info["size"], [256, 64])
+        self.assertEqual(info["cube"], 16)
+        self.assertEqual(info["rows"], {"noon": 0, "dawn": 1, "sunset": 2, "night": 3})
+        self.assertNotIn("palette_lut_3d", self.manifest["sheets"], "data texture, not an art sheet")
+
+    def test_every_lut_texel_is_an_official_palette_colour_for_its_row(self):
+        im = self.lut3()
+        for st, row in self.manifest["palette_lut_3d"]["rows"].items():
+            allowed = self.hexes(None if st == "noon" else st)
+            got = {"#%02X%02X%02X" % im.getpixel((x, row * 16 + g)) for x in range(256) for g in range(16)}
+            self.assertTrue(got <= allowed, (st, sorted(got - allowed)[:3]))
+
+    def snap(self, im, row, rgb):
+        q = [int(v / 255 * 15 + 0.5) for v in rgb]                   # the shader's floor(c*15+0.5)
+        return "#%02X%02X%02X" % im.getpixel((q[0] + 16 * q[2], row * 16 + q[1]))
+
+    def test_ink_snaps_to_ink_and_most_palette_colours_round_trip(self):
+        im = self.lut3()
+        ink = tuple(int(self.pal.colors["ink"][i:i + 2], 16) for i in (1, 3, 5))
+        for st, row in self.manifest["palette_lut_3d"]["rows"].items():
+            self.assertEqual(self.snap(im, row, ink), "#171916", f"{st}: the outline colour must stay exactly INK")
+        ok = sum(1 for h in self.pal.colors.values() if self.snap(im, 0, tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))) == h)
+        self.assertGreaterEqual(ok / len(self.pal.colors), 0.80, "a 16-level cube must still preserve most exact palette colours")
+
+    def test_snapping_preserves_brightness_and_the_grey_ramp(self):
+        im, rng = self.lut3(), seeded_rng("lut3-probe")
+        lum = lambda c: 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+        errs = []
+        for _ in range(1500):
+            c = tuple(rng.randrange(256) for _ in range(3))
+            q = [int(v / 255 * 15 + 0.5) for v in c]
+            errs.append(abs(lum(im.getpixel((q[0] + 16 * q[2], q[1]))) - lum(c)))
+        errs.sort()
+        self.assertLess(errs[len(errs) // 2], 18, "median luminance error")
+        self.assertLess(errs[int(len(errs) * 0.9)], 40, "p90 luminance error")
+        self.assertLess(errs[-1], 80, "worst-case luminance error")
+        greys = []
+        for v in range(0, 256, 17):                                   # black -> white must stay a monotonic ramp
+            q = int(v / 255 * 15 + 0.5)
+            greys.append(lum(im.getpixel((q + 16 * q, q))))
+        self.assertTrue(all(b >= a - 1 for a, b in zip(greys, greys[1:])), greys)
+        self.assertGreater(greys[-1] - greys[0], 180)
+
+    def test_prop_sprites_exist_and_are_transparent_billboards(self):
+        want = {"tree-a", "tree-b", "palm-a", "shrub-a", "shrub-b", "reeds-a", "rock-a", "rock-b", "crate-a", "barrel-a", "haystack-a"}
+        props = [a for a in self.manifest["assets"] if a["details"].get("tile_role") == "prop"]
+        self.assertEqual({a["variant"] for a in props}, want)
+        for a in props:
+            im = self.sheets["sprites"].crop((a["x"], a["y"], a["x"] + 24, a["y"] + 24))
+            self.assertEqual(im.getpixel((0, 0))[3], 0, a["id"])
+            self.assertTrue(any(im.getpixel((x, 21))[3] for x in range(24)) or any(im.getpixel((x, 22))[3] for x in range(24)), "feet on the ground")
+            self.assertEqual(a["pivot"], [12, 23])
+            P.parse_name(a["id"])
+
+    def layout(self):
+        return json.loads((self.root / "assets/packed/island_layout.json").read_text())
+
+    def test_scatter_uses_manifest_sprites_and_stays_off_the_grid_and_clear_of_buildings(self):
+        lay = self.layout()
+        props = lay["props"]
+        self.assertGreaterEqual(len(props), 150)
+        self.assertEqual(self.manifest["island_layout"]["props"], len(props))
+        self.assertGreaterEqual(len({p["sprite"] for p in props}), 9)
+        blocked = {(b["x"], b["y"]) for b in lay["buildings"]} | {(v["x"], v["y"]) for v in lay["villagers"]} | \
+                  {(v["x"], v["y"]) for v in lay["professions"]} | {tuple(l) for l in lay["lanterns"]}
+        road = {tuple(r) for r in lay["road"]} | {tuple(r) for r in lay["bridge"]} | {tuple(r) for r in lay["river"]}
+        anchors = {(p[1], p[2]) for p in sc.PROP_ANCHORS}
+        for p in props:
+            self.assertIn(p["sprite"], self.by_id, p)
+            cx, cy = int(p["x"]), int(p["y"])
+            self.assertTrue(0 <= cx < 40 and 0 <= cy < 30)
+            if (cx, cy) not in anchors:
+                self.assertNotIn((cx, cy), blocked | road, p)
+        off = sum(1 for p in props if abs(p["x"] - round(p["x"])) > 0.1 and abs(p["y"] - round(p["y"])) > 0.1)
+        self.assertGreater(off / len(props), 0.85)
+
+    def test_scatter_rules_trees_palms_reeds_and_rocks_live_where_they_should(self):
+        lay = self.layout()
+        mat = lay["materials"]
+        river = {tuple(r) for r in lay["river"]}
+        water = lambda x, y: 0 <= x < 40 and 0 <= y < 30 and (mat[y][x] in ("deep", "shallow") or (x, y) in river)
+        kinds = {}
+        for p in lay["props"]:
+            kinds.setdefault(p["kind"], []).append((int(p["x"]), int(p["y"])))
+        self.assertTrue(set(kinds) >= {"tree-a", "tree-b", "palm", "shrub-a", "shrub-b", "reeds", "rock-a", "rock-b", "crate", "barrel", "haystack"})
+        self.assertTrue(all(mat[y][x] in ("forest", "grass") for k in ("tree-a", "tree-b") for (x, y) in kinds[k] if (x, y) not in {(a[1], a[2]) for a in sc.PROP_ANCHORS}))
+        self.assertTrue(all(mat[y][x] == "sand" for (x, y) in kinds["palm"]), "palms on the beach")
+        self.assertTrue(all(any(water(x + dx, y + dy) for dx in (-2, -1, 0, 1, 2) for dy in (-2, -1, 0, 1, 2)) for (x, y) in kinds["palm"]), "palms near the shore")
+        self.assertTrue(all(any(water(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)) for (x, y) in kinds["reeds"]), "reeds on a bank")
+        anchors = {(a[1], a[2]) for a in sc.PROP_ANCHORS}
+        self.assertTrue(all(mat[y][x] in ("ash", "rock") for (x, y) in kinds["rock-b"] if (x, y) not in anchors), "volcanic rocks on volcanic ground")
+        self.assertTrue(all(mat[y][x] in ("rock", "sand", "grass") for (x, y) in kinds["rock-a"] if (x, y) not in anchors))
+        self.assertTrue(all(mat[y][x] == "fertile" or (x, y) in anchors for (x, y) in kinds["haystack"]), "haystacks stand by the fields")
+        self.assertGreaterEqual(len(kinds["crate"]) + len(kinds["barrel"]), 6, "market/workshop clutter")
+        # density around the village perimeter (the "Living Atlas" ring)
+        vx0, vy0, vx1, vy1 = lay["village"]
+        ring = [p for p in lay["props"] if vx0 - 4 <= p["x"] <= vx1 + 5 and vy0 - 4 <= p["y"] <= vy1 + 4]
+        self.assertGreaterEqual(len(ring), 25)
+
+    def test_scatter_is_deterministic(self):
+        with tempfile.TemporaryDirectory() as t:
+            r2 = make_root(Path(t))
+            P.build(r2, quiet=True)
+            self.assertEqual(sha(r2 / "assets/packed/island_layout.json"), sha(self.root / "assets/packed/island_layout.json"))
+            self.assertEqual(sha(r2 / "assets/packed/palette_lut_3d.png"), sha(self.root / "assets/packed/palette_lut_3d.png"))
+
+
 class TestShaderDataHandRefined(unittest.TestCase):
     def test_normals_follow_hand_refined_art_and_hand_refined_stays_read_only(self):
         with tempfile.TemporaryDirectory() as t:
@@ -1067,7 +1189,7 @@ class TestAnimationAndElements(Base):
 
     def test_new_elements_are_free_standing_and_shape_coded(self):
         el = json.loads((self.root / "data/art/recipes/starter_tiles.json").read_text())["elements"]
-        self.assertEqual(len(el), 10)
+        self.assertEqual(len(el), 6)                               # vegetation lives in "props" (scatter)
         hashes = set()
         for e in el:
             im = self.img(e["id"])
@@ -1075,7 +1197,7 @@ class TestAnimationAndElements(Base):
             self.assertTrue(0 < sum(1 for v in a if v) < 24 * 24 * 0.8, e["id"])     # transparent background
             self.assertEqual(self.by_id[e["id"]]["pivot"], [12, 23])
             hashes.add(im.tobytes())
-        self.assertEqual(len(hashes), 10)
+        self.assertEqual(len(hashes), 6)
         self.assertEqual(self.by_id["fauna_coastal_origins_gull-a_flap-a"]["category"], "fauna")
         # smoke puffs grow (bigger silhouette per stage) and never carry an ink ring
         ink = tuple(int(self.pal.colors["ink"][i:i + 2], 16) for i in (1, 3, 5))
@@ -1086,17 +1208,11 @@ class TestAnimationAndElements(Base):
             self.assertFalse(any(p[:3] == ink for p in im.getdata() if p[3]))
         self.assertLess(sizes[0], sizes[1])
 
-    def test_layout_places_elements_on_legal_ground(self):
+    def test_layout_places_moving_elements_on_legal_ground(self):
         lay = json.loads((self.root / "assets/packed/island_layout.json").read_text())
         mat = lay["materials"]
         road = {tuple(p) for p in lay["road"]}
-        blds = {(b["x"], b["y"]) for b in lay["buildings"]}
-        legal = {"tree-pine": {"forest", "rock"}, "tree-broadleaf": {"forest"}, "tree-palm": {"sand"}, "bush-a": {"grass"}}
-        self.assertGreater(len(lay["trees"]), 40)
-        for x, y, kind in lay["trees"]:
-            cell = (int(x), int(y))
-            self.assertIn(mat[cell[1]][cell[0]], legal[kind], (x, y, kind))
-            self.assertNotIn(cell, road | blds)
+        self.assertFalse([p for p in lay["props"] if (int(p["x"]), int(p["y"])) in road], "walkers' road stays clear of props")
         for k in lay["element_sprites"].values():
             self.assertTrue(k in self.by_id or any(s_["name"] == k for s_ in self.manifest["animations"]), k)
         for b in lay["boats"]:                                     # the whole lane is open water
@@ -1130,18 +1246,14 @@ class TestViewerContract(Base):
         main = self.src("src/main.js")
         for needle, key in (("manifest.sheets.sprites.file", self.manifest["sheets"]["sprites"]["file"]),
                             ("manifest.data_maps.sprites_normal.file", self.manifest["data_maps"]["sprites_normal"]["file"]),
-                            ("manifest.palette_lut.file", self.manifest["palette_lut"]["file"]),
+                            ("manifest.palette_lut_3d.file", self.manifest["palette_lut_3d"]["file"]),
                             ("island_layout.json", self.manifest["island_layout"]["file"])):
             self.assertIn(needle, main)
             self.assertTrue((self.root / "assets/packed" / key).exists(), key)
         self.assertIn("strata_core_v1.json", main)
-        # the viewer addresses LUT segments by time-of-day name; noon is intentionally base-only
-        for st in ("dawn", "sunset", "night"):
-            self.assertIn(st, self.manifest["palette_lut"]["segments"])
-        self.assertNotIn("noon", self.manifest["palette_lut"]["segments"])
-        self.assertLessEqual(max(s["count"] for s in self.manifest["palette_lut"]["segments"].values()), 128,
-                             "shader loops are bounded by MAXSEG 128")
-        self.assertIn("#define MAXSEG 128", self.src("src/shaders.js"))
+        # the viewer picks the 3D-LUT row by time-of-day name; noon is the base palette on its own (row 0)
+        self.assertEqual(self.manifest["palette_lut_3d"]["rows"], {"noon": 0, "dawn": 1, "sunset": 2, "night": 3})
+        self.assertIn("lut3.rows[p.state]", self.src("src/main.js"))
 
     def test_four_shader_stages_and_pixel_lock_primitives(self):
         main, sh = self.src("src/main.js"), self.src("src/shaders.js")
@@ -1150,15 +1262,35 @@ class TestViewerContract(Base):
         for needle in ("WebGLRenderTarget", "DepthTexture", "NearestFilter", "antialias: false", "Math.floor(Math.min(",
                        "const ZOOMS = [0.5, 1, 2]", "ColorManagement.enabled = false"):
             self.assertIn(needle, main, needle)
-        self.assertIn("texelFetch(tLut", sh)
+        pal_src = sh[sh.index("export const paletteFrag"):sh.index("export const blitFrag")]
+        self.assertEqual(pal_src.count("texelFetch(tLut3D"), 1, "palette lock = exactly one 3D-LUT fetch")
+        self.assertNotRegex(pal_src, r"for\s*\(", "no per-pixel palette loop")
+        self.assertNotIn("MAXSEG", sh)
         self.assertIn("celBand", sh)
         self.assertIn("uNormals", sh)
 
-    def test_torch_uniform_count_matches_layout_lanterns(self):
+    def test_lanterns_are_ground_decals_not_lights(self):
         lay = json.loads((self.root / "assets/packed/island_layout.json").read_text())
-        n = int(re.search(r"#define NTORCH (\d+)", self.src("src/shaders.js")).group(1))
-        self.assertEqual(len(lay["lanterns"]), n)
-        self.assertIn(f"length: {n}", self.src("src/main.js"))
+        self.assertEqual(len(lay["lanterns"]), 6)
+        for f in ("src/main.js", "src/world.js", "src/shaders.js"):
+            self.assertNotRegex(self.src(f), r"new\s+(THREE\.)?\w*Light\s*\(", f"{f}: no THREE light objects are constructed")
+        self.assertNotIn("NTORCH", self.src("src/shaders.js"), "no per-fragment lantern loop")
+        self.assertNotIn("uTorchPos", self.src("src/shaders.js"))
+        world = self.src("src/world.js")
+        self.assertIn("CircleGeometry", world)
+        self.assertIn("blendDstAlpha: THREE.OneFactor", world, "decals keep the target alpha")
+
+    def test_isometric_camera_tilt_cliffs_and_props_are_wired(self):
+        main, world, sh = self.src("src/main.js"), self.src("src/world.js"), self.src("src/shaders.js")
+        self.assertIn("const CAM = { yaw: 45, pitch: 38 }", main)
+        self.assertEqual(main.count("90 - CAM.pitch, CAM.yaw"), 3, "initial camera + Village + Island presets")
+        self.assertIn("degToRad(20)", main)
+        self.assertIn("new THREE.Euler(-BILLBOARD_TILT, az, 0, 'YXZ')", main)        # moving sprites: tilted basis (anim.js layer)
+        self.assertNotIn("SIDE_TILE", world)
+        self.assertIn("const CLIFF_TILE = 'terrain_highland_origins_scree-a_base'", world)
+        self.assertIn("InstancedMesh", world)
+        self.assertIn("USE_INSTANCING", sh)
+        self.assertIn("buildProps(", main)
 
     def test_every_building_variant_has_a_3d_style(self):
         lay = json.loads((self.root / "assets/packed/island_layout.json").read_text())

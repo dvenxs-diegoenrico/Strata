@@ -1,4 +1,5 @@
 // Animation for the HD-2D diorama: one instanced sprite layer + the things that move on it.
+// (Static scatter props — trees, shrubs, rocks — are world.js buildProps.)
 //
 // Everything here is driven by a single clock (seconds) that only advances while animation is playing, so a paused
 // frame is fully deterministic (the smoke test steps the clock by hand).
@@ -6,7 +7,7 @@
 //  * Walkers follow the road graph on C1-continuous curves (quadratic Beziers through cell midpoints), at constant
 //    arc-length speed, with physically eased starts/stops (|accel| <= ACCEL). Their 4-frame walk cycle advances with
 //    DISTANCE travelled (manifest: drive = "distance", stride_tiles), so feet never slide at any speed.
-//  * Professions alternate idle/working, celebrators hop, trees sway, boats ply lanes with eased turnarounds,
+//  * Professions alternate idle/working, celebrators hop, boats ply lanes with eased turnarounds,
 //    gulls circle (flap / glide), chimneys and the crater puff smoke through the 3-stage puff sequence.
 import * as THREE from 'three';
 import { spriteVert, spriteFrag } from './shaders.js';
@@ -34,7 +35,7 @@ export class SpriteLayer {
     g.instanceCount = 0;
     this.uniforms = {
       uAtlas: { value: atlasTex }, uNormals: { value: normalTex }, uRight: { value: new THREE.Vector3(1, 0, 0) },
-      uFacing: { value: new THREE.Vector3(0, 0, 1) }, uStretch: { value: 1 }, uTime: { value: 0 },
+      uUp: { value: new THREE.Vector3(0, 1, 0) }, uFacing: { value: new THREE.Vector3(0, 0, 1) }, uStretch: { value: 1 }, uTime: { value: 0 },
       uRes: { value: new THREE.Vector2(640, 360) }, ...lighting,
     };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
@@ -209,15 +210,6 @@ export class Life {
     const rng = mulberry(20261201);
     const els = layout.element_sprites;
 
-    // trees first (static, swaying), then people, so people draw over nothing in particular (depth-tested anyway)
-    this.trees = [];
-    for (const [x, z, kind] of layout.trees || []) {
-      const id = els[kind];
-      const sway = kind === 'bush-a' ? 0 : kind === 'tree-pine' ? 0.025 : 0.045;
-      this.trees.push(layer.add(id, x, cellHeight(layout, Math.floor(x), Math.floor(z)) + 0.01, z,
-        { flip: rng() < 0.5 ? -1 : 1, sway, phase: x * 1.3 + z * 0.7 }));
-    }
-
     // villagers: walkers move along the road; everyone else animates in place
     this.walkers = []; this.people = [];
     for (const v of layout.villagers) {
@@ -256,7 +248,7 @@ export class Life {
           rise: e.kind === 'crater' ? 3.2 : 1.1, i: layer.add(this.smokeSeq.frames[0], e.x, e.y, e.z) });
       }
     }
-    this.counts = { trees: this.trees.length, walkers: this.walkers.length, people: this.people.length + this.walkers.length,
+    this.counts = { walkers: this.walkers.length, people: this.people.length + this.walkers.length,
       boats: this.boats.length, gulls: this.gulls.length, puffs: this.puffs.length, sprites: layer.n };
     this.update(0, new THREE.Vector3(1, 0, 0));
   }

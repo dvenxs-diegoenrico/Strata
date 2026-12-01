@@ -207,6 +207,10 @@ def expand_specs(cast, profs, tiles, icons=None, ui=None):
     for e in tiles.get("elements", []):
         add(e["id"], "sprites", (lambda e=e: rt.render_element(e["kind"], seeded_rng(e["id"]))),
             kind=e["kind"], footprint=[1, 1], anchor=[12, 23], tile_role="element", element_role=e["role"])
+    # --- scatter props: trees, shrubs, rocks, reeds, crates... (transparent 24px sprites, billboarded by the 3D viewer)
+    for e in tiles.get("props", []):
+        add(e["id"], "sprites", (lambda e=e: rt.render_prop(e["kind"], seeded_rng(e["id"]))),
+            kind=e["kind"], footprint=[1, 1], anchor=[12, 23], tile_role="prop")
     # --- buildings
     for b in tiles["buildings"]:
         for st in b["states"]:
@@ -390,7 +394,7 @@ def build(root: Path, quiet=False):
     for s in specs:
         size = s.size
         cv = s.render()
-        if s.meta.get("tile_role") in ("terrain", "transition", "road", "building"):
+        if s.meta.get("tile_role") in ("terrain", "transition", "road", "building", "prop"):
             cv.merge_isolated()                              # tiles/buildings: no stray single pixels
         cv.despeckle()                                       # and no dithering checkerboards, ever
         gen = canvas_to_image(cv, pal)                       # raises KeyError if off-palette name
@@ -476,6 +480,9 @@ def build(root: Path, quiet=False):
     lut_im, lut_info = palette_lut(pal)
     _save(root, lut_im, root / "assets/packed/palette_lut.png")
     manifest["palette_lut"] = lut_info
+    lut3_im, lut3_info = palette_lut_3d(pal)
+    _save(root, lut3_im, root / "assets/packed/palette_lut_3d.png")
+    manifest["palette_lut_3d"] = lut3_info
     nrm = rch.normal_sheet(sheets["sprites"], SHEET_PX["sprites"][0])
     _save(root, nrm, root / "assets/packed/sprites_normal.png")
     manifest["data_maps"] = {"sprites_normal": {
@@ -489,7 +496,7 @@ def build(root: Path, quiet=False):
     lpath.write_text(json.dumps(layout, separators=(",", ":")) + "\n")
     manifest["island_layout"] = {"file": "island_layout.json", "size": layout["size"], "tile_px": layout["tile_px"],
                                  "buildings": len(layout["buildings"]), "villagers": len(layout["villagers"]),
-                                 "professions": len(layout["professions"])}
+                                 "professions": len(layout["professions"]), "props": len(layout["props"])}
     # --- scenes: composed from the validated tiles; palette-checked like everything else
     scene_entries = []
     for s in sc.build_scenes(images, pal, cast["characters"]):
@@ -589,6 +596,60 @@ def palette_lut(pal: Palette):
     return im, info
 
 
+LUT3_CUBE = 16
+LUT3_STATES = ("noon", "dawn", "sunset", "night")      # row order; "noon" = the base palette on its own
+LUT3_WEIGHTS = (2, 4, 3)                                # perceptual RGB weights (same metric as the 1-D LUT / old shader loop)
+
+
+def palette_lut_3d(pal: Palette):
+    """16x16x16 RGB -> palette cube(s) packed for a single texelFetch (O(1) palette lock; no per-pixel loops).
+
+    A palette colour owns the cell it falls in (so exact palette colours - INK especially - snap to themselves); every
+    other cell takes the nearest palette colour to the cell centre.
+
+    Layout: texel(x = r + 16*b, y = row*16 + g) with r,g,b in 0..15 (channel value = i*17). Row 0 is the 256x16
+    cube for the base palette; rows 1-3 are the same cube restricted to base + dawn / sunset / night ramp, so the
+    shader just adds `row*16` for the active time of day. Every texel is an official palette colour.
+    """
+    def uniq(hexes):
+        seen, out = set(), []
+        for h in hexes:
+            if h not in seen:
+                seen.add(h)
+                out.append(tuple(int(h[k:k + 2], 16) for k in (1, 3, 5)))
+        return out
+
+    base = uniq(pal.colors.values())
+    sets = {"noon": base}
+    for st in LUT3_STATES[1:]:
+        sets[st] = uniq(list(pal.colors.values()) + list(pal.lighting.get(st, {}).values()))
+    wr, wg, wb = LUT3_WEIGHTS
+    n = LUT3_CUBE
+    im = Image.new("RGBA", (n * n, n * len(LUT3_STATES)))
+    px = im.load()
+    cell = lambda c: tuple(int(v / 255 * (n - 1) + 0.5) for v in c)        # same rounding as the shader: floor(c*15+0.5)
+    for row, st in enumerate(LUT3_STATES):
+        cols = sets[st]
+        owner = {}                                                           # a palette colour owns the cell it falls in,
+        for c in cols:                                                       # so exact palette colours (INK!) snap to
+            owner.setdefault(cell(c), c)                                     # themselves; first in palette order wins
+        for b in range(n):
+            tb = b * 17
+            for g in range(n):
+                tg = g * 17
+                for r in range(n):
+                    tr = r * 17
+                    best = owner.get((r, g, b)) or min(
+                        cols, key=lambda c: wr * (c[0] - tr) ** 2 + wg * (c[1] - tg) ** 2 + wb * (c[2] - tb) ** 2)
+                    px[r + n * b, row * n + g] = best + (255,)
+    info = {"file": "palette_lut_3d.png", "size": list(im.size), "cube": n,
+            "rows": {st: i for i, st in enumerate(LUT3_STATES)},
+            "layout": "texel(x = r + 16*b, y = row*16 + g); channel value = index*17; sample with texelFetch(floor(c*15+0.5)); a palette colour owns its own cell",
+            "weights": list(LUT3_WEIGHTS), "colours": {st: len(sets[st]) for st in LUT3_STATES},
+            "note": "Row 0 = the 256x16 base-palette cube. A data texture, not art."}
+    return im, info
+
+
 def summary_table(manifest) -> str:
     rows = manifest["assets"]
     w = max(len(r["id"]) for r in rows)
@@ -608,7 +669,7 @@ def summary_table(manifest) -> str:
         lines.append("")
     if manifest.get("palette_lut"):
         L = manifest["palette_lut"]
-        lines.append(f"SHADER DATA  palette_lut.png {L['width']}x1 ({', '.join(f'{k}={v['count']}' for k, v in L['segments'].items())});"
+        lines.append(f"SHADER DATA  palette_lut_3d.png {manifest['palette_lut_3d']['size'][0]}x{manifest['palette_lut_3d']['size'][1]}; palette_lut.png {L['width']}x1 ({', '.join(f'{k}={v['count']}' for k, v in L['segments'].items())});"
                      f" sprites_normal.png {manifest['data_maps']['sprites_normal']['size'][0]}x{manifest['data_maps']['sprites_normal']['size'][1]};"
                      f" island_layout.json")
         lines.append("")
@@ -661,6 +722,15 @@ def validate(root: Path):
         bad = {"#%02X%02X%02X" % li.getpixel((i, 0))[:3] for i in range(li.width)} - pal.hexes
         if bad:
             errs.append(f"palette_lut.png has non-palette hexes {sorted(bad)[:4]}")
+    l3 = man.get("palette_lut_3d")
+    if l3:
+        with Image.open(root / "assets/packed" / l3["file"]) as raw:
+            li3 = raw.convert("RGBA")
+        if list(li3.size) != l3["size"]:
+            errs.append("palette_lut_3d.png size mismatch")
+        bad = {"#%02X%02X%02X" % li3.getpixel((x, y))[:3] for x in range(li3.width) for y in range(li3.height)} - pal.hexes
+        if bad:
+            errs.append(f"palette_lut_3d.png has non-palette hexes {sorted(bad)[:4]}")
     for k, v in man.get("data_maps", {}).items():
         with Image.open(root / "assets/packed" / v["file"]) as d:
             dsize = list(d.size)

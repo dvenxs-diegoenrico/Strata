@@ -1,7 +1,9 @@
 // Builds the 3D volcanic-island diorama from the 2D pipeline's own data (island_layout.json + sprites.png atlas).
 // World units: 1 unit = 1 tile = 24 texels. +x east, +z south, +y up. 2D map up (north) = -z.
 import * as THREE from 'three';
-import { solidVert, solidFrag, emissiveVert, emissiveFrag } from './shaders.js';
+import {
+  solidVert, solidFrag, billboardFrag, propVert, emissiveVert, emissiveFrag, decalFrag,
+} from './shaders.js';
 
 export const TILE = 24;
 const CORNERS = [[0, 0], [1, 0], [1, 1], [0, 1]];           // source-tile corners TL, TR, BR, BL (u right, v down)
@@ -47,13 +49,9 @@ const norm = (v) => { const l = Math.hypot(...v); return v.map((c) => c / l); };
 
 // ---------------------------------------------------------------- terrain heights (stepped blocks)
 const BASE_H = { deep: 0.0, shallow: 0.5, sand: 1.1, grass: 1.5, forest: 1.9, fertile: 1.3, ash: 1.5, rock: 1.5, lava: 3.0, river: 1.1 };
-const SIDE_TILE = {
-  deep: 'water_coastal_origins_deep-a_base', shallow: 'water_coastal_origins_deep-a_base',
-  sand: 'terrain_coastal_origins_beach-a_base', grass: 'terrain_farmland_village_fertile-a_base',
-  forest: 'vegetation_woodland_origins_forest-a_base', fertile: 'terrain_farmland_village_fertile-a_base',
-  ash: 'terrain_volcanic_origins_ash-a_base', rock: 'terrain_highland_origins_scree-a_base',
-  lava: 'terrain_volcanic_origins_ash-a_base', river: 'terrain_coastal_origins_beach-a_base',
-};
+// Every vertical cliff face samples the volcanic scree tile (never the top-surface texture turned sideways).
+const CLIFF_TILE = 'terrain_highland_origins_scree-a_base';
+const hash2 = (x, y, k) => { const v = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
 
 export function cellHeight(layout, x, y) {
   const [W, H] = layout.size;
@@ -71,7 +69,7 @@ export function cellHeight(layout, x, y) {
   return h;
 }
 
-/** `animGroups`: Map(base tile id -> uniform slot) for tiles that have an animation sequence (water, river, lava). */
+/** `animGroups`: Map(base tile id -> uniform slot) for tiles with an animation sequence (water, river, lava). */
 export function buildTerrain(layout, atlas, animGroups = new Map()) {
   const [W, H] = layout.size;
   const hs = Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => cellHeight(layout, x, y)));
@@ -85,9 +83,7 @@ export function buildTerrain(layout, atlas, animGroups = new Map()) {
       const top = atlas.rect(tid);
       m.quad([x, h, y], [x + 1, h, y], [x + 1, h, y + 1], [x, h, y + 1], [0, 1, 0],
         CORNERS[uvc[0]], CORNERS[uvc[1]], CORNERS[uvc[2]], CORNERS[uvc[3]], top, animGroups.get(tid) ?? -1);
-      const mat = layout.materials[y][x];
-      const sid = SIDE_TILE[mat] ?? SIDE_TILE.grass;
-      const side = atlas.rect(sid), sideAnim = animGroups.get(sid) ?? -1;
+      const side = atlas.rect(CLIFF_TILE);
       const nh = (xx, yy) => (xx < 0 || yy < 0 || xx >= W || yy >= H ? 0 : hs[yy][xx]);
       const faces = [
         { n: [0, 0, -1], h2: nh(x, y - 1), q: (b) => [[x, h, y], [x + 1, h, y], [x + 1, b, y], [x, b, y]] },
@@ -95,11 +91,12 @@ export function buildTerrain(layout, atlas, animGroups = new Map()) {
         { n: [-1, 0, 0], h2: nh(x - 1, y), q: (b) => [[x, h, y], [x, h, y + 1], [x, b, y + 1], [x, b, y]] },
         { n: [1, 0, 0], h2: nh(x + 1, y), q: (b) => [[x + 1, h, y], [x + 1, h, y + 1], [x + 1, b, y + 1], [x + 1, b, y]] },
       ];
-      for (const f of faces) {
-        if (f.h2 >= h) continue;                              // hidden by the neighbour: no face
+      faces.forEach((f, fi) => {
+        if (f.h2 >= h) return;                                // hidden by the neighbour: no face
         const d = h - f.h2, [p0, p1, p2, p3] = f.q(f.h2);
-        m.quad(p0, p1, p2, p3, f.n, [0, 0], [1, 0], [1, d], [0, d], side, sideAnim);   // tile repeats every unit down the cliff
-      }
+        const ou = hash2(x, y, fi), ov = hash2(y, x, fi + 9);  // per-face offset: rock strata never line up cell to cell
+        m.quad(p0, p1, p2, p3, f.n, [ou, ov], [1 + ou, ov], [1 + ou, d + ov], [ou, d + ov], side);   // 1 tile per unit
+      });
     }
   }
   return { geometry: m.geometry(), heights: hs };
@@ -205,12 +202,24 @@ export function buildBuildings(layout, atlas) {
   return { geometry: m.geometry(), emitters };
 }
 
-// ---------------------------------------------------------------- lanterns (props that carry the torch lights)
-export function buildLanterns(layout, scene, lampUniforms) {
-  const [W] = layout.size;
+// ---------------------------------------------------------------- lanterns: posts, lamps and emissive ground decals
+// No THREE.PointLight and no per-fragment lantern loop: each lantern's glow is two flat blended discs on the ground.
+export function buildLanterns(layout, scene, lampUniforms, brass) {
   const post = new THREE.ShaderMaterial({ vertexShader: emissiveVert, fragmentShader: emissiveFrag, uniforms: { uColor: { value: new THREE.Color(0x4b3626) } } });
   const lamp = new THREE.ShaderMaterial({ vertexShader: emissiveVert, fragmentShader: emissiveFrag, uniforms: lampUniforms });
-  const positions = [];
+  const decal = (radius, base) => {
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: emissiveVert, fragmentShader: decalFrag, transparent: true, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+      blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,      // keep the target's alpha (solid-geometry flag)
+      uniforms: { uColor: { value: brass }, uAlpha: { value: 0 } },
+    });
+    return { mat, base, radius };
+  };
+  const rings = [decal(1.45, 0.16), decal(0.85, 0.20)];
+  const geos = rings.map((r) => new THREE.CircleGeometry(r.radius, 20).rotateX(-Math.PI / 2));
   for (const [x, y] of layout.lanterns) {
     const g = cellHeight(layout, x, y), px = x + 0.18, pz = y + 0.18;
     const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.56, 0.06), post);
@@ -218,9 +227,49 @@ export function buildLanterns(layout, scene, lampUniforms) {
     const l = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.17, 0.15), lamp);
     l.position.set(px, g + 0.64, pz);
     scene.add(p, l);
-    positions.push(new THREE.Vector3(px, g + 0.70, pz));
+    rings.forEach((r, i) => {
+      const d = new THREE.Mesh(geos[i], r.mat);
+      d.position.set(px, g + 0.02 + i * 0.004, pz);
+      d.renderOrder = 2 + i; d.frustumCulled = false;
+      scene.add(d);
+    });
   }
-  return positions;
+  return rings;
+}
+
+// ---------------------------------------------------------------- scatter props: trees, shrubs, rocks, reeds, crates...
+// Sprites come straight from manifest.json (ids listed in island_layout.json "props"), drawn as ONE instanced mesh.
+export function buildProps(layout, atlas, atlasTex, normalTex, lighting) {
+  const items = layout.props, n = items.length;
+  const geo = new THREE.PlaneGeometry(1, 1);
+  geo.translate(0, 0.5, 0);                                     // pivot at the feet
+  const rects = new Float32Array(n * 4);
+  items.forEach((p, i) => rects.set(atlas.rect(p.sprite), i * 4));
+  geo.setAttribute('aRect', new THREE.InstancedBufferAttribute(rects, 4));
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: propVert, fragmentShader: billboardFrag, side: THREE.DoubleSide,
+    uniforms: { uAtlas: { value: atlasTex }, uNormals: { value: normalTex }, ...lighting },
+  });
+  const mesh = new THREE.InstancedMesh(geo, mat, n);
+  mesh.frustumCulled = false;
+  const ground = items.map((p) => cellHeight(layout, Math.floor(p.x), Math.floor(p.y)));
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
+  const pos = new THREE.Vector3(), sc = new THREE.Vector3();
+  let key = '';
+  /** Face the camera (yaw), lean back `tilt` toward the elevated camera, and undo foreshortening on the vertical axis. */
+  mesh.userData.update = (az, elev, tilt) => {
+    const k = `${az.toFixed(4)}|${elev.toFixed(4)}|${tilt}`;
+    if (k === key) return;
+    key = k;
+    e.set(-tilt, az, 0, 'YXZ'); q.setFromEuler(e);
+    const sy = 1 / Math.max(0.35, Math.cos(elev - tilt));
+    items.forEach((p, i) => {
+      pos.set(p.x, ground[i] + 0.01, p.y); sc.set(p.s, p.s * sy, p.s);
+      mesh.setMatrixAt(i, m4.compose(pos, q, sc));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  return mesh;
 }
 
 // ---------------------------------------------------------------- shared solid material
