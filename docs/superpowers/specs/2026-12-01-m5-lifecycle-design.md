@@ -26,7 +26,7 @@ Goals
 Non-goals (deferred, with owner)
 - Murder, execution (M8 crime/justice; M5 only keeps the `quarrel` grudge). War (M9). Contagious epidemics over a contact network
   (M5 has only endemic sickness; spread is M5b/M12). Animals, disasters, more biomes: **M5b "living world"** (user agreed).
-- Careers/skills (M6), education institutions (M6+), beliefs/rumours (M8), will contests and non-default estate laws (M8),
+- Full tech tree and the Medicine career track (see 5.10: M5 ships a thin hook, the full versions are later), education institutions (M6+), beliefs/rumours (M8), will contests and non-default estate laws (M8),
   adoption/step-families/illegitimacy-hidden-until-revealed (M8, needs the belief system), any UI (M7).
 
 Anti-goals (a pass on the numbers but a failure)
@@ -71,6 +71,7 @@ fertile range, decision verb set) are data in `data/people/lifecycle.json`. Chil
 - `condition` (on person): `illness` (index + 1, 0 = healthy), `severity` u8, `since` tick. One active illness per person.
 - `house` (permanent): `name` index, `founder` lineage id, `members` live count, `peakMembers`, `wealthYearly` (last sampled), `status`
   (alive/extinct), `extinctTick`. Yearly sampling feeds the rise/fall report.
+- `person` also gains `practice` (0-3) and `impairment` (u8); `town` gains `sanitation`, `careCapacity`; a `medicine` resource holds `techTier` and the knowledge counter.
 - `lifeTally` resource: births, deaths per cause per stage, marriages, houses extinct, etc. (feeds CLI/chronicle/tests).
 
 ### 5.3 Genes
@@ -97,7 +98,7 @@ the M3 hunger system with a variant that calls `killPerson` with cause `famine`.
 
 `data/people/mortality.json` (Zod schema first): cause registry (`id`, `label`, `kind: age | hazard | condition | famine | childbirth`),
 per-stage yearly hazards in permille (converted to a per-day integer probability with a fixed-point carry so no float), modifiers
-(athleticism, constitution, hunger, season, medicine). `medicineLevel` is one data number scaling hazards (tech moves it later).
+(athleticism, constitution, hunger, season, medicine). Medicine is not one number: it is the tier/care model in 5.10 (per-cause efficacy, practitioners, sanitation).
 Sickness: onset hazard by age band, hunger, season, crowding (town population / capacity), constitution; illness types in data
 (fever, flux, lung, pox, ...) with severity progression, recovery, `canWork`, kill chance; sick people cannot work (feeds employment) and
 may infect nobody yet (no contagion in M5). Accident: base hazard by stage, raised when the week's verb is work, lowered by athleticism;
@@ -130,6 +131,45 @@ Verbs get a `stages` filter in `data/people/verbs.json`; children use new verbs 
 elders tilt toward `pray`/`rest`/`help`. Kin and spouse opinions get a floor/ceiling from the tree (derived each week, not stored twice),
 so family feuds and loyalty emerge; `quarrel` between kin raises a persistent grudge value that M8 will turn into crime.
 
+### 5.10 Real-world factors, medicine, technology and careers (researched)
+Research (historical demography; sources at the end) says pre-industrial mortality was driven mostly by infant/child deaths, nutrition,
+urban crowding and sanitation, with medicine mattering late: effective medicine only arrives with germ theory/antisepsis (1860s+),
+vaccination (1796+), antibiotics and transfusion (1940s+); earlier "doctors" helped little and could harm (e.g. childbed fever).
+Birth spacing followed breastfeeding and wages (a child's death shortened the next interval; hard times lengthened it).
+Decisions (include in M5 / later / skipped):
+
+| Factor | Decision | How it appears in the game |
+| --- | --- | --- |
+| Nutrition of mother and child | **M5** | household hunger drives infant mortality, stunting of expressed genes, low birth survival |
+| Wealth / class gradient | **M5** | household wealth shifts sickness and child survival, with a data caveat that rich infants are not always safer (wet-nursing, crowding) |
+| Urban density and sanitation | **M5** | per-town `sanitation` (from tech tier + investment later) and crowding raise or lower sickness; towns pay an "urban penalty" until sanitation arrives |
+| Seasonality | **M5** | each illness has seasonal weights (summer flux, winter lung) |
+| Occupation hazards | **M5 basic**, M6 detailed | accident hazard rises in work weeks; trades get their own hazards with careers |
+| Birth spacing / breastfeeding | **M5** | a child's death shortens the mother's next interval; real wages/food security lengthen or shorten it |
+| Age at marriage, maternal age, parity | **M5** | fertility and childbirth risk curves in data; marriage age is a cultural parameter |
+| Medicine level, midwives, healers, doctors | **M5 hook**, M6+ full | see below |
+| Injury and disability | **M5** | survivors of accidents and severe illness may keep an `impairment` that lowers expressed athleticism/yield, a lasting cost of bad luck |
+| Grief and stress | **M5** | losing a spouse/child/parent hits mood and social need in proportion to the opinion held; stress raises sickness susceptibility. Feeds the existing mind loop |
+| Hereditary disease (rare gene-linked conditions) | M5b | cheap to add on top of genes later |
+| Contagion, quarantine, plague | M5b/M12 (spread), M9 (policy) | needs a contact network or polities |
+| Murder, war, execution | M8/M9 | need justice and polities |
+| Pollution, industrial hazards, dementia, vices (alcohol) | later (tech era / M8+) | no source system yet; deliberately not faked |
+| Suicide | **skipped** | not modelled; a despair state is shown through mood, nothing more |
+
+**Medicine matched to technology and careers (the "life's pain" ladder).** `data/people/medicine.json` defines tiers; each tier has
+per-cause *efficacy* (permille, may be zero or negative at early tiers) so progress relieves specific pains in the order history did:
+T0 folk remedy and untrained midwives; T1 herbalists and bonesetters (injury survival); T2 learned physic and monastic hospitals
+(small benefit, crowding downside); T3 public health and clean water (urban penalty, flux, fever); T4 germ theory and antisepsis
+(childbirth, wound sepsis, surgery); T5 vaccination (pox hazard to near zero); T6 antibiotics and transfusion (lung, sepsis, hemorrhage).
+Effective care in a town = tier efficacy x `careCapacity`, the number of practitioners per head. M5 ships a *thin* practitioner hook:
+a `practice` column (0 none, 1 midwife, 2 healer, 3 physician) filled by a minimal apprenticeship rule (needs the `study` or `help`
+verb history plus an intelligence gate, a handful per town, paid like skilled work through the existing wage path). Without a
+practitioner, a town falls back to household folk care at the tier's base. The tier is a world resource that advances from accumulated
+town knowledge (scholars = people studying, weighted by intelligence), thresholds in data, and can slip back if scholars vanish. This is a
+deliberately small stand-in that DESIGN §9 (knowledge as living, losable) later replaces; the interface (`techTier`, `careCapacity`,
+per-cause efficacy) stays. **Roadmap proposal (needs your call):** add Medicine (midwife, healer, physician) as a fourth career track in
+M6 next to Trade, Craft and Faith, so doctors climb and fall like any other rank and the M5 hook becomes a proper ladder.
+
 ### 5.8 Pipeline order (lineage world)
 climate, weather, **aging**, needs, decide, census (excludes children/sick), production, wages, market, **hunger(lineage)**,
 **conditions**, **mortality**, **courtship** (weekly), **births**, prices, opinions, **houses** (yearly). Pipeline signature changes
@@ -154,6 +194,7 @@ house milestones. Presentation text lives in data.
 - Family lines: >= 10 generations exist on the default seed within 300 years; houses show both growth and extinction across seeds;
   200-seed variance check that final house-size distributions and cause-of-death mixes differ.
 - Genes live: high-athleticism groups yield more and have fewer accidents; high-intelligence study more (statistical, controlled).
+- Medicine/tech (data-driven, run with a forced tier schedule): childbirth, pox, flux and sepsis deaths fall at the tiers that target them and not before; T2 can raise crowding deaths; a town without practitioners fares worse than one with; infant mortality is higher in poor households in famine years; a child's death shortens the next birth interval; bereavement lowers mood in proportion to the opinion held.
 - M3/M4 goldens unchanged; new golden `m5.golden.json` (seed 42, N years, lost year) documented in PROGRESS.md.
 - Final: `pnpm check` and `pnpm sim --seed 42 --ticks 10000`, plus a read of the 300-year chronicle (boring history => fix rules first).
 
@@ -167,5 +208,11 @@ house milestones. Presentation text lives in data.
 ## 8. Left to the builder
 Exact data tables (hazard bands, illnesses, fertility curve), the appearance gene set (read ART_BIBLE), orphan-placement rule details,
 courtship scoring weights, the lineage record column list, and file layout under `packages/sim/src/lifecycle/` (small files).
-Calls I made that you should check: new `lineage` world (not editing `life`); archive vs entity ids for the tree; constitution and
+Calls I made that you should check (new in this revision: the thin practitioner hook and knowledge-to-tier stand-in; suicide skipped; Medicine as a 4th M6 track is a proposal): new `lineage` world (not editing `life`); archive vs entity ids for the tree; constitution and
 appearance genes added; patrilineal default houses; 300-year acceptance; no contagion/murder in M5.
+
+## 9. Research sources (factor selection)
+- Nutrition, infant/child mortality and class gradients: NBER working papers on pre-industrial and long-run mortality (https://www.nber.org/papers/w1802.pdf, https://www.nber.org/papers/w1402.pdf); Fogel/McKeown debate summarised there.
+- Sanitation, germ theory, vaccination, antibiotics, maternal mortality: CFR overview (https://www.cfr.org/education/learn/reading/how-did-humans-come-live-longer-and-healthier-lives), Harvard Public Health history (https://hsph.harvard.edu/news/innovations-through-public-health-history/).
+- Birth spacing, breastfeeding, wages and fertility: Cinnirella, Klemp and Weisdorf, "Malthus in the Bedroom" (https://web.econ.ku.dk/klemp/doc/Malthus_in_the_Bedroom-Cinnirella_Klemp_Weisdorf.pdf); rural Bologna study (https://pubmed.ncbi.nlm.nih.gov/22530256/).
+- Not found in the searches (judgement calls, tuned in data): seasonality weights, urban penalty size, marriage-age norms. Numbers in `data/` are plausible placeholders to calibrate against the demography targets, not citations.
