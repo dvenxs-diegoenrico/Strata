@@ -106,13 +106,93 @@ describe('settleEstate (via killPerson)', () => {
     const d = s.person(A, 40, 1);
     const B = s.household();
     const sib = s.person(B, 38, 0);
-    const parentRecord = s.lid(s.person(s.dump, 80, 0));
+    const mother = s.person(s.dump, 80, 0);
+    const parentRecord = s.lid(mother);
+    s.kill(mother);
     s.L.set(s.lid(d), 'mother', parentRecord);
     s.L.set(s.lid(sib), 'mother', parentRecord);
     s.fund(A, 300);
     const b = s.ledger.balance(B);
     s.kill(d);
     expect(s.ledger.balance(B) - b).toBe(300);
+  });
+
+  it('with no children or spouse, living parents inherit equally, remainder to the eldest', () => {
+    const s = deathScenario();
+    const A = s.household();
+    const d = s.person(A, 30, 1);
+    const M = s.household();
+    const F = s.household();
+    const mother = s.person(M, 50, 0);
+    const father = s.person(F, 55, 1);
+    s.setParents(d, mother, father);
+    s.fund(A, 101);
+    s.world.store(s.wt.inventory).add(A, { [GRAIN]: 5 });
+    const m0 = s.ledger.balance(M);
+    const f0 = s.ledger.balance(F);
+    s.kill(d);
+    expect(s.ledger.balance(F) - f0).toBe(51);
+    expect(s.ledger.balance(M) - m0).toBe(50);
+    expect(s.world.store(s.wt.inventory).get(F, GRAIN)).toBe(3);
+    expect(s.world.store(s.wt.inventory).get(M, GRAIN)).toBe(2);
+    expect(s.eventsOf('household.dissolved')[0]!.payload.heirClass).toBe('parents');
+  });
+
+  it('a living parent inherits before a sibling', () => {
+    const s = deathScenario();
+    const A = s.household();
+    const d = s.person(A, 30, 1);
+    const M = s.household();
+    const mother = s.person(M, 55, 0);
+    const B = s.household();
+    const sib = s.person(B, 28, 0);
+    s.setParents(d, mother, 0);
+    s.setParents(sib, mother, 0);
+    s.fund(A, 400);
+    const m0 = s.ledger.balance(M);
+    const b0 = s.ledger.balance(B);
+    s.kill(d);
+    expect(s.ledger.balance(M) - m0).toBe(400);
+    expect(s.ledger.balance(B) - b0).toBe(0);
+  });
+
+  it('primogeniture among parents prefers the father under a patrilineal line', () => {
+    const s = deathScenario((l) => ({
+      ...l,
+      lifecycle: { ...l.lifecycle, estate: { ...l.lifecycle.estate, rule: 'primogeniture' } },
+    }));
+    const A = s.household();
+    const d = s.person(A, 30, 0);
+    const M = s.household();
+    const F = s.household();
+    const mother = s.person(M, 60, 0);
+    const father = s.person(F, 55, 1);
+    s.setParents(d, mother, father);
+    s.fund(A, 90);
+    const f0 = s.ledger.balance(F);
+    s.kill(d);
+    expect(s.ledger.balance(F) - f0).toBe(90);
+  });
+
+  it('goods with no heir and nowhere to escheat throw instead of vanishing', () => {
+    const s = deathScenario();
+    const A = s.household();
+    const d = s.person(A, 50, 1);
+    s.world.store(s.wt.inventory).add(A, { [GRAIN]: 5 });
+    s.world.store(s.wt.residence).remove(A);
+    expect(() => s.kill(d)).toThrow(RangeError);
+  });
+
+  it('goods with no heir escheat to the town inventory', () => {
+    const s = deathScenario();
+    const A = s.household();
+    const d = s.person(A, 50, 1);
+    const inv = s.world.store(s.wt.inventory);
+    inv.add(A, { [GRAIN]: 5 });
+    const town = s.world.store(s.wt.residence).get(A, 'town') as EntityId;
+    const t0 = inv.get(town, GRAIN);
+    s.kill(d);
+    expect(inv.get(town, GRAIN) - t0).toBe(5);
   });
 
   it('a lone person dying sweeps the household into the treasury and despawns it', () => {

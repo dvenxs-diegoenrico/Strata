@@ -23,7 +23,7 @@ export interface Deceased {
   readonly died: EventId;
 }
 
-export type HeirClass = 'children' | 'spouse' | 'siblings' | 'treasury';
+export type HeirClass = 'children' | 'spouse' | 'parents' | 'siblings' | 'treasury';
 
 export interface EstateSettlement {
   /** Coin in the household wallet when the estate was opened (minor units). */
@@ -62,11 +62,13 @@ function firstBorn(fam: Family, heirs: readonly Heir[], line: LifecycleParams['h
 }
 
 /**
- * Passes a dissolving household's wallet and goods to the heirs (spec 5.6). Heirs: the deceased's living
- * children, else the living spouse, else living siblings; with children, a living spouse first keeps
- * `estate.spouseSharePermille`. `equalSplit` divides whole units with the remainder to the eldest heir;
- * `primogeniture` gives everything to one heir. A minor's share goes to their guardian household (`guardians`).
- * No heir: coin is swept to the treasury, goods go to the household's town (escheat).
+ * Passes a dissolving household's wallet and goods to the heirs (spec 5.6, intestate order as in real customs):
+ * the deceased's living children, else the living spouse, else the living parents, else living siblings; with
+ * children, a living spouse first keeps `estate.spouseSharePermille`. `equalSplit` divides whole units with the
+ * remainder to the eldest heir; `primogeniture` gives everything to one heir, chosen the same way in every class
+ * (eldest of the house line's sex, so the father before the mother under a patrilineal line). A minor's share
+ * goes to their guardian household (`guardians`). No heir: coin is swept to the treasury, goods go to the
+ * household's town (escheat); if there is no town inventory to receive them this throws (goods never vanish).
  * Coin moves only through the ledger, so the conservation invariant holds.
  */
 export function settleEstate(
@@ -103,8 +105,12 @@ export function settleEstate(
     heirs = [{ person: dec.spouse, household: spouseHome }];
     heirClass = 'spouse';
   } else {
-    heirs = heirsOf(fam.siblingsOf(dec.lineage));
-    heirClass = heirs.length > 0 ? 'siblings' : 'treasury';
+    heirs = heirsOf([fam.mother(dec.lineage), fam.father(dec.lineage)].filter((l) => l !== 0));
+    heirClass = 'parents';
+    if (heirs.length === 0) {
+      heirs = heirsOf(fam.siblingsOf(dec.lineage));
+      heirClass = heirs.length > 0 ? 'siblings' : 'treasury';
+    }
   }
   if (p.estate.rule === 'primogeniture' && heirs.length > 1)
     heirs = [firstBorn(fam, heirs, p.houseLine)];
@@ -114,6 +120,18 @@ export function settleEstate(
     heirs.findIndex((h) => h.person === eldestId),
   );
   const pm = p.estate.spouseSharePermille;
+
+  // Escheat target for goods, checked before anything moves so a failure leaves the estate untouched.
+  const inv = ctx.store(wt.inventory);
+  const residence = ctx.store(wt.residence);
+  const town = residence.has(hh) ? (residence.get(hh, 'town') as EntityId) : 0;
+  if (heirs.length === 0 && inv.has(hh) && (town === 0 || !inv.has(town))) {
+    for (const good of Object.keys(inv.spec))
+      if (inv.get(hh, good) > 0)
+        throw new RangeError(
+          `estate: household ${hh} holds ${good} but has no heir and no town inventory to escheat to`,
+        );
+  }
 
   // Coin.
   const ledger = ledgerOf(ctx, (s) => ctx.emit(s));
@@ -138,10 +156,7 @@ export function settleEstate(
   }
 
   // Goods: whole units split like coin; the fraction of a unit rides with the eldest heir's remainder.
-  const inv = ctx.store(wt.inventory);
   if (inv.has(hh)) {
-    const residence = ctx.store(wt.residence);
-    const town = residence.has(hh) ? (residence.get(hh, 'town') as EntityId) : 0;
     const give = (h: EntityId | 0, good: string, amount: number): void => {
       if (h === 0 || amount <= 0) return;
       if (!inv.has(h)) inv.add(h);
@@ -152,7 +167,7 @@ export function settleEstate(
       if (stock <= 0) continue;
       inv.set(hh, good, 0);
       if (heirs.length === 0) {
-        if (town !== 0 && inv.has(town)) give(town, good, stock);
+        give(town, good, stock);
         continue;
       }
       const whole = Math.floor(stock);
