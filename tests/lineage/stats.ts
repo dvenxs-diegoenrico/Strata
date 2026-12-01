@@ -40,7 +40,7 @@ export function vitalStats(s: LineageSim): VitalStats {
   lin.forEach((id) => {
     const born = lin.get(id, 'birthTick') - EPOCH;
     const cause = lin.get(id, 'cause');
-    const died = lin.get(id, 'deathTick');
+    const died = lin.get(id, 'deathTick') - EPOCH;
     const age = Math.floor(((cause !== 0 ? died : now) - born) / YEAR);
     if (cause === 0) {
       if (age < 30) young++;
