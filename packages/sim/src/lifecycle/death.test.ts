@@ -91,14 +91,44 @@ describe('killPerson', () => {
     const A = s.household();
     const m = s.person(A, 30, 0);
     const older = s.person(A, 3, 1);
-    const twoYear = s.person(A, 1, 0);
+    const infantNotYoungest = s.person(A, 1, 0);
     const youngest = s.person(A, 0, 1);
-    for (const c of [older, twoYear, youngest]) s.setParents(c, m, 0);
+    for (const c of [older, infantNotYoungest, youngest]) s.setParents(c, m, 0);
     const real = s.L.get(s.lid(youngest), 'birthTick') - EPOCH_TICKS;
     s.V.set(m, 'lastBirthTick', real);
     s.kill(older, 'infant');
-    s.kill(twoYear, 'infant');
+    s.kill(infantNotYoungest, 'infant');
     expect(s.V.get(m, 'lastBirthTick')).toBe(real);
+  });
+
+  it('a youngest child aged 2 or more dying does not shift the spacing (weaned)', () => {
+    const s = deathScenario();
+    const A = s.household();
+    const m = s.person(A, 30, 0);
+    const child = s.person(A, 2, 1);
+    s.setParents(child, m, 0);
+    const real = s.L.get(s.lid(child), 'birthTick') - EPOCH_TICKS;
+    s.V.set(m, 'lastBirthTick', real);
+    s.kill(child, 'infant');
+    expect(s.V.get(m, 'lastBirthTick')).toBe(real);
+  });
+
+  it("a husband's death leaves the pregnant widow's unbornFather a valid lineage id", () => {
+    const s = deathScenario();
+    const A = s.household();
+    const w = s.person(A, 25, 0);
+    const h = s.person(A, 28, 1);
+    s.marry(w, h);
+    const fatherLid = s.lid(h);
+    s.K.set(w, 'pregnantUntil', TICK + 3000);
+    s.K.set(w, 'unbornFather', fatherLid);
+    s.kill(h);
+    expect(s.K.get(w, 'unbornFather')).toBe(fatherLid);
+    expect(s.K.get(w, 'pregnantUntil')).toBe(TICK + 3000);
+    expect(s.L.has(fatherLid)).toBe(true);
+    expect(s.L.get(fatherLid, 'sex')).toBe(1);
+    expect(s.L.get(fatherLid, 'deathTick')).toBe(TICK + EPOCH_TICKS);
+    expect(s.P.has(h)).toBe(false);
   });
 
   it('bereavement hits mood in proportion to the opinion held and social need flat', () => {
@@ -151,6 +181,13 @@ describe('killPerson property', () => {
         const L = world.store(lt.lineage);
         const V = world.store(lt.vita);
         const H = world.store(lt.house);
+        const inv = world.store(wt.inventory);
+        let k = 0;
+        HH.forEach((id) => {
+          if (k < 16 && !inv.has(id)) inv.add(id, { grain: 3 + k });
+          k++;
+        });
+        const goods0 = sumGoods(world);
         const money0 = sumWallets(world);
         const ncause = lifeData.mortality.causes.length;
         for (const n of picks) {
@@ -179,6 +216,7 @@ describe('killPerson property', () => {
           for (const hh of perHh.keys()) expect(HH.has(hh)).toBe(true);
           H.forEach((id, i) => expect(H.columns.members[i]).toBe(perHouse.get(id) ?? 0));
           expect(sumWallets(world)).toBe(money0);
+          expect(sumGoods(world)).toEqual(goods0);
           world.assertConsistent();
         }
         dissolved += world.events.since(0).filter((e) => e.type === 'household.dissolved').length;
@@ -191,6 +229,20 @@ describe('killPerson property', () => {
     expect(fostered).toBeGreaterThan(0);
   });
 });
+
+/** Per good, the total held in every inventory row (households and towns). */
+function sumGoods(world: ReturnType<typeof genesisTestWorld>['world']): Record<string, number> {
+  const inv = world.storeList.find((x) => x.name === 'inventory')!;
+  const out: Record<string, number> = {};
+  for (const good of Object.keys(inv.spec)) {
+    let s = 0;
+    inv.forEachIndex((i) => {
+      s += (inv.columns as unknown as Record<string, Float64Array>)[good]![i]!;
+    });
+    out[good] = s;
+  }
+  return out;
+}
 
 function sumWallets(world: ReturnType<typeof genesisTestWorld>['world']): number {
   let s = 0;

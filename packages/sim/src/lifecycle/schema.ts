@@ -46,6 +46,11 @@ export function createLifeTokens(causeIds: readonly string[], illnessIds: readon
       stunting: 'u8',
       lastBirthTick: 'f64',
     }),
+    /**
+     * `spouse`: the spouse's person entity id (0 = none). `pregnantUntil`: real tick of the birth (0 = not
+     * pregnant). `unbornFather`: the father's LINEAGE id (permanent archive record, written at conception),
+     * not his person id, so it stays valid if he dies before the birth (posthumous child keeps father/house).
+     */
     kin: defineStore('kin', { spouse: 'f64', pregnantUntil: 'f64', unbornFather: 'f64' }),
     condition: defineStore('condition', { illness: 'u8', severity: 'u8', since: 'f64' }),
     house: defineStore('house', {

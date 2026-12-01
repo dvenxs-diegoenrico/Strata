@@ -160,7 +160,7 @@ export function killPerson(
       type: 'life.pregnancyLost',
       actors: [person],
       causes: [died],
-      payload: { dueTick: due, father: kin.get(person, 'unbornFather') },
+      payload: { dueTick: due, fatherLineage: kin.get(person, 'unbornFather') },
     });
   }
 
