@@ -3,20 +3,16 @@
 // Pass order (all at the low internal resolution, NearestFilter, no MSAA):
 //   1. scene   : cel-shaded terrain / buildings + lit billboards -> colour RT (+ depth texture)
 //   2. outline : depth-based #171916 ink lines                   -> colour RT
-//   3. palette : snap every pixel to the nearest official hex    -> colour RT
+//   3. palette : snap every pixel via the 3D palette LUT (1 fetch) -> colour RT
 //   4. blit    : integer-scaled nearest upscale to the canvas
 //
 // Colours are written raw (no sRGB conversion anywhere): the art is authored in sRGB hex and we keep it that way.
 
 // ---------------------------------------------------------------- shared lighting
 const LIGHTING = /* glsl */ `
-  #define NTORCH 6
   uniform vec3  uSunDir;      // unit vector pointing TOWARD the sun/moon
   uniform vec3  uSunColor;
   uniform vec3  uAmbient;
-  uniform vec3  uTorchPos[NTORCH];
-  uniform vec3  uTorchColor;
-  uniform float uTorch;       // 0..1 lantern intensity (night)
   uniform float uCel;         // 1 = 3-band stepped shading, 0 = smooth Lambert (to inspect the raw look)
 
   // 3-band stepped (toon) response: SHADOW / MIDTONE / HIGHLIGHT
@@ -25,17 +21,9 @@ const LIGHTING = /* glsl */ `
     return ndl > 0.60 ? 0.60 : (ndl > 0.12 ? 0.32 : 0.0);
   }
 
+  // Lanterns no longer light fragments (that was a per-pixel loop): they are emissive ground decals, see decalFrag.
   vec3 shade(vec3 albedo, vec3 N, vec3 worldPos) {
-    float ndl = dot(N, uSunDir);
-    vec3 light = uAmbient + uSunColor * celBand(ndl);
-    for (int i = 0; i < NTORCH; i++) {            // lanterns: stepped point lights
-      vec3 L = uTorchPos[i] - worldPos;
-      float d = length(L);
-      float a = max(dot(N, L / d), 0.0) / (1.0 + 0.9 * d * d) * uTorch;
-      float tb = uCel < 0.5 ? a : (a > 0.34 ? 1.0 : (a > 0.12 ? 0.5 : 0.0));
-      light += uTorchColor * tb * 0.75;
-    }
-    return albedo * light;
+    return albedo * (uAmbient + uSunColor * celBand(dot(N, uSunDir)));
   }
 `;
 
@@ -77,10 +65,11 @@ export const solidFrag = /* glsl */ `
 // ---------------------------------------------------------------- billboards (24x24 citizens + professions)
 export const billboardVert = /* glsl */ `
   uniform vec4 uRect;
-  varying vec2 vUv; varying vec3 vRight; varying vec3 vFacing; varying vec3 vW;
+  varying vec2 vUv; varying vec3 vRight; varying vec3 vUp; varying vec3 vFacing; varying vec3 vW;
   void main() {
     vUv = uRect.xy + vec2(uv.x, 1.0 - uv.y) * uRect.zw;      // atlas is top-down (flipY = false)
     vRight  = normalize(mat3(modelMatrix)[0]);
+    vUp     = normalize(mat3(modelMatrix)[1]);               // tilted with the sprite
     vFacing = normalize(mat3(modelMatrix)[2]);
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vW = wp.xyz;
@@ -93,14 +82,44 @@ export const billboardFrag = /* glsl */ `
   uniform sampler2D uAtlas;
   uniform sampler2D uNormals;              // sprites_normal.png: same UV layout as the atlas
   ${LIGHTING}
-  varying vec2 vUv; varying vec3 vRight; varying vec3 vFacing; varying vec3 vW;
+  varying vec2 vUv; varying vec3 vRight; varying vec3 vUp; varying vec3 vFacing; varying vec3 vW;
   void main() {
     vec4 t = texture2D(uAtlas, vUv);
     if (t.a < 0.5) discard;
     vec3 n = texture2D(uNormals, vUv).rgb * 2.0 - 1.0;          // +x right, +y up, +z toward the viewer
-    vec3 N = normalize(vRight * n.x + vec3(0.0, 1.0, 0.0) * n.y + vFacing * n.z);
+    vec3 N = normalize(vRight * n.x + vUp * n.y + vFacing * n.z);
     gl_FragColor = vec4(shade(t.rgb, N, vW), 0.0);                // alpha 0 marks "billboard" for the outline pass
   }
+`;
+
+// ---------------------------------------------------------------- instanced scatter props (trees, shrubs, rocks...)
+// One draw call for every prop: the atlas rect is a per-instance attribute; the matrix carries yaw, tilt and scale.
+export const propVert = /* glsl */ `
+  attribute vec4 aRect;
+  varying vec2 vUv; varying vec3 vRight; varying vec3 vUp; varying vec3 vFacing; varying vec3 vW;
+  void main() {
+    vUv = aRect.xy + vec2(uv.x, 1.0 - uv.y) * aRect.zw;
+    mat4 m = modelMatrix;
+    #ifdef USE_INSTANCING
+      m = modelMatrix * instanceMatrix;
+    #endif
+    vRight  = normalize(mat3(m)[0]);
+    vUp     = normalize(mat3(m)[1]);
+    vFacing = normalize(mat3(m)[2]);
+    vec4 wp = m * vec4(position, 1.0);
+    vW = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+// ---------------------------------------------------------------- lantern light pools (emissive ground decals)
+// A flat disc blended over the ground: RGB mixes toward warm brass, destination alpha is preserved so the outline pass
+// still sees solid geometry. Two stepped rings per lantern read as a banded pool of light after the palette snap.
+export const decalFrag = /* glsl */ `
+  precision highp float;
+  uniform vec3 uColor;
+  uniform float uAlpha;
+  void main() { gl_FragColor = vec4(uColor, uAlpha); }
 `;
 
 // ---------------------------------------------------------------- unlit emissive props (lantern lamps)
@@ -166,33 +185,21 @@ export const outlineFrag = /* glsl */ `
   }
 `;
 
-// ---------------------------------------------------------------- 4. palette lock
-// palette_lut.png is a 1-row texture of every official hex. Snap each pixel to the nearest entry of
-// [base segment] + [active ramp segment]; weights follow perceived luminance (2,4,3).
+// ---------------------------------------------------------------- 4. palette lock (O(1))
+// palette_lut_3d.png bakes "nearest official hex" for a 16x16x16 RGB grid into 256x(16*rows) texels: texel(x = r + 16*b,
+// y = row*16 + g). Snapping a pixel is ONE texelFetch - no loop over the palette. Row = active time of day
+// (0 noon/base palette, 1 dawn, 2 sunset, 3 night), so lighting ramps are honoured too.
 export const paletteFrag = /* glsl */ `
   precision highp float;
-  #define MAXSEG 128
-  uniform sampler2D tColor, tLut;
-  uniform float uEnable;
-  uniform int uBaseOff, uBaseCount, uRampOff, uRampCount;
+  uniform sampler2D tColor, tLut3D;
+  uniform float uEnable, uRow;
   varying vec2 vUv;
   void main() {
     vec4 c = texture2D(tColor, vUv);
     if (uEnable > 0.5) {
-      float best = 1e9; vec3 bc = c.rgb;
-      for (int i = 0; i < MAXSEG; i++) {
-        if (i >= uBaseCount) break;
-        vec3 p = texelFetch(tLut, ivec2(uBaseOff + i, 0), 0).rgb;
-        vec3 d = c.rgb - p; float e = dot(d * d, vec3(2.0, 4.0, 3.0));
-        if (e < best) { best = e; bc = p; }
-      }
-      for (int i = 0; i < MAXSEG; i++) {
-        if (i >= uRampCount) break;
-        vec3 p = texelFetch(tLut, ivec2(uRampOff + i, 0), 0).rgb;
-        vec3 d = c.rgb - p; float e = dot(d * d, vec3(2.0, 4.0, 3.0));
-        if (e < best) { best = e; bc = p; }
-      }
-      c.rgb = bc;
+      vec3 q = floor(clamp(c.rgb, 0.0, 1.0) * 15.0 + 0.5);                       // 0..15 per channel
+      ivec2 p = ivec2(int(q.r) + 16 * int(q.b), int(uRow) * 16 + int(q.g));
+      c.rgb = texelFetch(tLut3D, p, 0).rgb;
     }
     gl_FragColor = c;
   }

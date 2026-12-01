@@ -20,13 +20,13 @@ python3 -m http.server 8000                                # from the REPO ROOT
 | | |
 |---|---|
 | **Time of day** | Dawn / Noon / Sunset / Night buttons, or scrub the slider (`1`–`4`). Rotates the sun/moon, tints light, brings up lantern torchlight and warm `#D0AE71`/`#E4C98D` window glow, and switches the palette-lock ramp. |
-| **Camera** | drag = orbit (elevation limited to 28–62° polar), right-drag = pan, wheel / `+` `−` = zoom in locked steps **0.5× · 1× · 2×** (12 / 24 / 48 px per tile), `Q` `E` or the ⟲ ⟳ buttons = 45° turns, *Village* / *Island* presets, *Spin*. |
+| **Camera** | opens at the isometric diorama angle **45° yaw / 38° pitch** (also the *Village* and *Island* presets); drag = orbit (elevation limited to 28–62° polar), right-drag = pan, wheel / `+` `−` = zoom in locked steps **0.5× · 1× · 2×** (12 / 24 / 48 px per tile), `Q` `E` or the ⟲ ⟳ buttons = 45° turns, *Village* / *Island* presets, *Spin*. |
 | **Shaders** | *Palette-lock* (`P`), *Ink outline* (`O`), *Cel bands* — switch them off to compare raw vs. 8-bit-shaded output. Internal resolution: 480×270 or 640×360. |
 
 ## What it loads
 `assets/packed/manifest.json` → `sprites.png` (the texture atlas), `sprites_normal.png` (billboard normal map, same UV
-layout), `palette_lut.png` (1-row texture of every official hex), `island_layout.json` (per-cell tile + UV rotation,
-heights' materials, roads, river, 19 buildings, 12 villagers, 6 professions, 6 lanterns) and
+layout), `palette_lut_3d.png` (256×64: four 16³ RGB→palette cubes, one per time of day), `island_layout.json` (per-cell
+tile + UV rotation, materials, roads, river, 19 buildings, 12 villagers, 6 professions, 6 lanterns, **172 scatter props**) and
 `data/art/palettes/strata_core_v1.json` (lighting ramps, window-glass colours).
 
 ## The four shaders (`src/shaders.js`)
@@ -42,8 +42,26 @@ heights' materials, roads, river, 19 buildings, 12 villagers, 6 professions, 6 l
 3. **Depth ink outline** — a 3×3 depth kernel (slope-compensated second differences, so tilted ground doesn't
    outline) draws crisp 1-px `#171916` lines on building silhouettes, roof ridges and cliff edges. Billboards are
    skipped (their sprites already carry selective outlines).
-4. **Palette quantisation** — samples `palette_lut.png` and snaps every pixel to the nearest exact hex of
-   *base palette + the active lighting ramp* (noon = base only). No gradients, no off-palette colours.
+4. **Palette quantisation, O(1)** — `palette_lut_3d.png` bakes "nearest official hex" for a 16×16×16 RGB grid
+   (`texel(x = r + 16·b, y = row·16 + g)`), one cube per time of day (row 0 = the 256×16 base-palette cube; dawn / sunset /
+   night rows add that lighting ramp). Snapping a pixel is **one `texelFetch`** — no loop over the palette. A palette colour
+   owns the cell it falls in, so exact palette colours (INK above all) snap to themselves (83 of 99 base colours
+   round-trip exactly; the rest are near-duplicate pairs a 16-level cube cannot separate).
+
+**Lanterns** are plain geometry: a post, an emissive lamp and two stepped, alpha-blended **ground decals** whose strength
+fades in at dusk. There are no `PointLight`s and no per-fragment lantern loop.
+
+**Cliffs and props.** Every vertical cliff face samples the volcanic **scree** tile (with a per-face UV offset so the strata
+never line up), never the top texture turned sideways. 172 trees, palms, shrubs, reeds, boulders, crates, barrels and
+haystacks from `manifest.json` are scattered (deterministically, off the tile grid) around the village ring, the forest,
+shoreline and volcano as **one instanced mesh**; characters and props lean back 20° toward the camera and are stretched
+1/cos(elevation − 20°) vertically so a sprite texel stays one screen pixel.
+
+## Performance
+Frame cost measured in the same software-GL environment, old viewer (per-pixel palette loop + per-fragment lantern loop)
+vs this one: **66 → 20 ms at noon, 113 → 19 ms at night**, and night now costs the same as day. That is a CPU rasteriser,
+not a GPU: it shows the shader work removed, not an absolute frame rate. On a real GPU the per-pixel work is one texture
+fetch plus the cel shade.
 
 Colours are raw sRGB end to end (`ColorManagement` off, no tone mapping).
 
@@ -54,9 +72,11 @@ NODE_PATH=$(npm root -g) node tools/viewer-3d/check/smoke.cjs
 ```
 Loads the page in headless Chromium (software WebGL) and measures the rendered pixels: palette-lock leaves **0**
 off-palette pixels at all four times of day, the 2× upscale is block-uniform, the outline adds `#171916` pixels,
-night is darker with window glow, cel bands cut the shade count, rotate/zoom/resolution work.
+night is darker with window glow, cel bands cut the shade count, rotate/zoom/resolution work — plus the isometric
+45°/38° presets, the 20° billboard tilt, scree on every cliff wall, the prop scatter, 0 lights / 12 lantern decals,
+the single 3D-LUT fetch, and night frame cost ≈ noon.
 
 ## Limits (prototype)
-No cast shadows or shadow maps, no animation (sprites are static poses), water is flat, forest/field tiles are
-textured blocks rather than 3D trees, and orbiting resamples the terrain tile textures (nearest-sampled, then
+No cast shadows or shadow maps, no animation (sprites are static poses), water is flat, trees and rocks are 2D billboards
+(not 3D meshes), forest/field tiles are textured blocks, and orbiting resamples the terrain tile textures (nearest-sampled, then
 palette-locked, so it stays crisp but terrain texels can shimmer while rotating).

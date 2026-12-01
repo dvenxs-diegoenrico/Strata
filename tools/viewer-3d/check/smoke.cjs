@@ -45,6 +45,12 @@ const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
       return { w: c.width, h: c.height, d: x.getImageData(0, 0, c.width, c.height).data };
     };
     const allowed = (state) => new Set([...Object.values(pal), ...(light[state] ? Object.values(light[state]) : [])]);
+    const warmPairs = (img) => {                 // lit window glass: PALE GOLD pixel directly above a BRASS pixel (low-res grid)
+      const k = S.state.scale, pg = pal.pale_gold, br = pal.brass; let n = 0;
+      const at = (x, y) => { const i = (y * k * img.w + x * k) * 4; return hex(img.d[i], img.d[i + 1], img.d[i + 2]); };
+      for (let y = 0; y < img.h / k - 1; y++) for (let x = 0; x < img.w / k; x++) if (at(x, y) === pg && at(x, y + 1) === br) n++;
+      return n;
+    };
     const stats = (img, ok, ink) => {
       const seen = new Map(); let off = 0, inkN = 0, lum = 0, gold = 0;
       for (let i = 0; i < img.d.length; i += 4) {
@@ -55,7 +61,7 @@ const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
         if (h === pal.pale_gold) gold++;
         lum += img.d[i] + img.d[i + 1] + img.d[i + 2];
       }
-      return { unique: seen.size, off, inkN, lum: lum / (img.d.length / 4), gold, px: img.d.length / 4 };
+      return { unique: seen.size, off, inkN, lum: lum / (img.d.length / 4), gold, px: img.d.length / 4, warm: warmPairs(img) };
     };
     const out = {};
     for (const [name, t] of [['noon', 0.333], ['night', 1], ['sunset', 0.667], ['dawn', 0]]) {
@@ -88,6 +94,56 @@ const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
     S.setZoom(0); const z0 = S.camera.right; S.setZoom(2); const z2 = S.camera.right; S.setZoom(1);
     out.zoom = { half: z0, double: z2 };
     out.inkHex = pal.ink; out.counts = S.world.counts;
+
+    // ---- isometric diorama camera: 45 deg yaw / 38 deg pitch on load and on both presets
+    const deg = (r) => r * 180 / Math.PI;
+    const angles = () => ({ yaw: deg(S.controls.getAzimuthalAngle()), pitch: 90 - deg(S.controls.getPolarAngle()) });
+    out.cam = { initial: angles() };
+    S.placeCamera(20, 1.8, 6, 70, 10); document.getElementById('viewVillage').click(); out.cam.village = angles();
+    S.placeCamera(20, 1.8, 6, 70, 10); document.getElementById('viewIsland').click(); out.cam.island = angles();
+    document.getElementById('viewVillage').click();
+
+    // ---- billboards (characters + props) lean back ~20 deg toward the camera
+    const b0 = S.world.billboards.children[0];
+    S.render();
+    const mx = new S.THREE.Matrix4(), q = new S.THREE.Quaternion(), e = new S.THREE.Euler(0, 0, 0, 'YXZ');
+    S.world.props.getMatrixAt(0, mx); mx.decompose(new S.THREE.Vector3(), q, new S.THREE.Vector3()); e.setFromQuaternion(q, 'YXZ');
+    out.tilt = { billboardX: deg(b0.rotation.x), propX: deg(e.x), want: -deg(S.BILLBOARD_TILT), propsInstanced: S.world.props.isInstancedMesh === true };
+
+    // ---- cliff walls: every vertical face samples the scree tile
+    const man = await (await fetch('../../assets/packed/manifest.json')).json();
+    const sc = man.assets.find((a) => a.id === 'terrain_highland_origins_scree-a_base'), sw = man.sheets.sprites.size;
+    const want = [sc.x / sw[0], sc.y / sw[1], 24 / sw[0], 24 / sw[1]];
+    const g = S.world.terrain.geometry, nor = g.attributes.normal.array, rect = g.attributes.aRect.array;
+    let walls = 0, wrong = 0, tops = 0;
+    for (let i = 0; i < nor.length / 3; i++) {
+      if (Math.abs(nor[i * 3 + 1]) < 0.1) {
+        walls++;
+        for (let k = 0; k < 4; k++) if (Math.abs(rect[i * 4 + k] - want[k]) > 1e-6) { wrong++; break; }
+      } else tops++;
+    }
+    out.cliffs = { walls, wrong, tops };
+
+    // ---- props scatter: manifest sprites, off-grid, one draw call
+    const L = S.world.layout, ids = new Set(L.props.map((p) => p.sprite));
+    const offGrid = L.props.filter((p) => Math.abs(p.x - Math.round(p.x)) > 0.1 && Math.abs(p.y - Math.round(p.y)) > 0.1).length;
+    const cells = new Set(L.buildings.map((b) => b.x + ',' + b.y));
+    out.props = { n: L.props.length, kinds: ids.size, inManifest: [...ids].every((i) => man.assets.some((a) => a.id === i)),
+      offGrid, onBuilding: L.props.filter((p) => cells.has(Math.floor(p.x) + ',' + Math.floor(p.y))).length,
+      instances: S.world.props.count };
+
+    // ---- lanterns: no THREE lights, ground decals fade in at night
+    let lights = 0, decals = 0; S.scene.traverse((o) => { if (o.isLight) lights++; if (o.material && o.material.blending === S.THREE.CustomBlending) decals++; });
+    S.setTime(0.333); const dayA = S.world.decals.map((d) => d.mat.uniforms.uAlpha.value);
+    S.setTime(1); const nightA = S.world.decals.map((d) => d.mat.uniforms.uAlpha.value);
+    out.lanterns = { lights, decals, dayMax: Math.max(...dayA), nightMin: Math.min(...nightA) };
+
+    // ---- O(1) palette lock: one 256x64 3D-LUT texture, no loop in the shader, night costs the same as noon
+    const pm = S.mats.palette, tex = pm.uniforms.tLut3D.value;
+    out.lut3d = { w: tex.image.width, h: tex.image.height, loops: /for\s*\(/.test(pm.fragmentShader), fetches: (pm.fragmentShader.match(/texelFetch/g) || []).length };
+    const time = (t) => { S.setTime(t); const gl = S.renderer.getContext(), px = new Uint8Array(4); S.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const t0 = performance.now(); for (let i = 0; i < 8; i++) { S.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / 8; };
+    out.ms = { noon: time(0.333), night: time(1) }; S.setTime(0.333);
     return out;
   });
 
@@ -100,12 +156,26 @@ const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
   check(report.blocks.bad === 0, `pixel-locked: every ${report.blocks.k}x${report.blocks.k} block uniform (integer nearest upscale)`, `canvas ${report.blocks.canvas.join('x')}`);
   check(L('noon_locked').inkN > 1.3 * L('noon_noink').inkN && L('noon_locked').inkN > 300, 'ink outline adds #171916 pixels', `${L('noon_noink').inkN} -> ${L('noon_locked').inkN}`);
   check(L('night_locked').lum < 0.7 * L('noon_locked').lum, 'night is darker than noon', `${L('night_locked').lum.toFixed(0)} < ${L('noon_locked').lum.toFixed(0)}`);
-  check(L('night_locked').gold > 3 * Math.max(1, L('noon_locked').gold), 'warm #E4C98D window/lantern glow appears at night', `${L('noon_locked').gold} -> ${L('night_locked').gold} px`);
+  check(L('night_locked').warm >= 20 && L('night_locked').warm > 3 * Math.max(1, L('noon_locked').warm), 'warm #E4C98D-over-#D0AE71 window glow appears at night', `${L('noon_locked').warm} -> ${L('night_locked').warm} glass pairs`);
   check(report.rotateDiff > 200, 'orbit rotation changes the image');
   check(report.celRawUnique < report.smoothUnique, 'cel bands use fewer shades than smooth Lambert', `${report.celRawUnique} < ${report.smoothUnique}`);
   check(report.res480.w === 480 * report.res480.scale && report.res480.h === 270 * report.res480.scale, 'internal 480x270 render target', `canvas ${report.res480.w}x${report.res480.h}`);
   check(Math.abs(report.zoom.half / report.zoom.double - 4) < 1e-6, 'zoom is locked to 0.5x/1x/2x steps (24px texel density)');
   check(report.counts.buildings === 19 && report.counts.billboards === 18, '19 buildings + 18 billboards (12 villagers + 6 professions)');
+  const near = (a, b2, t = 0.01) => Math.abs(a - b2) < t;
+  const c = report.cam;
+  check([c.initial, c.village, c.island].every((a) => near(a.yaw, 45) && near(a.pitch, 38)), 'isometric camera: 45° yaw / 38° pitch on load + Village + Island presets',
+    `${c.initial.yaw.toFixed(1)}°/${c.initial.pitch.toFixed(1)}°`);
+  check(near(report.tilt.billboardX, report.tilt.want, 0.01) && near(report.tilt.propX, report.tilt.want, 0.01) && report.tilt.propsInstanced,
+    'billboards + props lean back 20° toward the camera', `characters ${report.tilt.billboardX.toFixed(1)}°, props ${report.tilt.propX.toFixed(1)}°`);
+  check(report.cliffs.walls > 1000 && report.cliffs.wrong === 0, 'every cliff side wall samples the scree tile', `${report.cliffs.walls} wall verts, ${report.cliffs.wrong} wrong`);
+  check(report.props.n >= 150 && report.props.kinds >= 9 && report.props.inManifest && report.props.instances === report.props.n && report.props.onBuilding === 0,
+    'prop scatter from manifest sprites, one instanced draw call, none on buildings', `${report.props.n} props, ${report.props.kinds} sprite kinds`);
+  check(report.props.offGrid / report.props.n > 0.85, 'props sit off the tile grid (sub-tile offsets)', `${report.props.offGrid}/${report.props.n}`);
+  check(report.lanterns.lights === 0 && report.lanterns.decals === 12 && report.lanterns.dayMax === 0 && report.lanterns.nightMin > 0.1,
+    'lanterns are emissive ground decals (0 lights), pools fade in at night', `${report.lanterns.decals} decals`);
+  check(report.lut3d.w === 256 && report.lut3d.h === 64 && !report.lut3d.loops && report.lut3d.fetches === 1, 'palette lock = ONE texelFetch into the 256x64 3D LUT, no shader loop');
+  check(report.ms.night < 1.5 * report.ms.noon, 'night frame cost ~ noon frame cost (no per-lantern / per-palette loops)', `${report.ms.noon.toFixed(1)} ms noon, ${report.ms.night.toFixed(1)} ms night (software GL)`);
 
   await browser.close(); server.close();
   console.log(failed ? `\n${failed} check(s) FAILED` : '\nall viewer checks passed');

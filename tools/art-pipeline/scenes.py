@@ -369,6 +369,92 @@ def build_scenes(images, pal, cast=None):
     return out
 
 
+PROP_IDS = {
+    "tree-a": "vegetation_woodland_origins_tree-a_base", "tree-b": "vegetation_woodland_origins_tree-b_base",
+    "palm": "vegetation_coastal_origins_palm-a_base", "shrub-a": "vegetation_woodland_origins_shrub-a_base",
+    "shrub-b": "vegetation_woodland_origins_shrub-b_base", "reeds": "vegetation_riverine_origins_reeds-a_base",
+    "rock-a": "prop_volcanic_origins_rock-a_intact", "rock-b": "prop_volcanic_origins_rock-b_intact",
+    "crate": "prop_harbor_town_crate-a_intact", "barrel": "prop_harbor_town_barrel-a_intact",
+    "haystack": "prop_terraced_village_haystack-a_intact",
+}
+# hand-placed working props around the market, workshop, civic square and farm: (kind, tile x, tile y, offset x, offset y)
+PROP_ANCHORS = [
+    ("crate", 16, 20, 0.30, 0.66), ("barrel", 16, 20, 0.74, 0.42), ("crate", 13, 19, 0.38, 0.62),
+    ("barrel", 21, 22, 0.52, 0.55), ("barrel", 15, 19, 0.30, 0.70), ("crate", 19, 22, 0.62, 0.48),
+    ("haystack", 19, 24, 0.55, 0.60), ("haystack", 11, 24, 0.40, 0.55), ("crate", 21, 19, 0.70, 0.40),
+]
+
+
+def scatter_props(info, blocked, seed="strata-props"):
+    """Deterministic scatter of trees, shrubs, rocks, reeds and village props, with sub-tile offsets so nothing sits
+    on the grid. Returns [{'sprite', 'x', 'y', 's', 'kind'}] in world tile coordinates."""
+    rng = seeded_rng(seed)
+    mat = info["materials"]
+    river, road = set(info["river"]), set(info["road"]) | set(info["bridge"])
+    vx0, vy0, vx1, vy1 = VILLAGE
+    water = {"deep", "shallow"}
+    out = []
+
+    def near(x, y, pred, r=1):
+        return any(pred(x + dx, y + dy) for dx in range(-r, r + 1) for dy in range(-r, r + 1) if (dx or dy))
+
+    def is_water(x, y):
+        return 0 <= x < W and 0 <= y < H and (mat[y][x] in water or (x, y) in river)
+
+    def add(kind, x, y, scale=1.0, jitter=True):
+        ox, oy = (0.18 + rng.random() * 0.64, 0.18 + rng.random() * 0.64) if jitter else (0.5, 0.5)
+        out.append({"sprite": PROP_IDS[kind], "x": round(x + ox, 3), "y": round(y + oy, 3),
+                    "s": round(scale * (0.9 + rng.random() * 0.25), 3), "kind": kind})
+
+    for (kind, x, y, ox, oy) in PROP_ANCHORS:
+        out.append({"sprite": PROP_IDS[kind], "x": x + ox, "y": y + oy, "s": 0.8 if kind != "haystack" else 1.05, "kind": kind})
+    for y in range(H):
+        for x in range(W):
+            if (x, y) in blocked or (x, y) in road or (x, y) in river:
+                continue
+            m = mat[y][x]
+            r = rng.random()
+            in_village = vx0 <= x <= vx1 and vy0 <= y <= vy1
+            ring = (not in_village) and (vx0 - 4 <= x <= vx1 + 4 and vy0 - 4 <= y <= vy1 + 3)
+            edge_band = in_village and (x <= vx0 + 1 or x >= vx1 - 1 or y <= vy0 + 1 or y >= vy1 - 1)
+            shore = near(x, y, is_water)
+            if m == "forest":
+                if r < 0.72:
+                    add("tree-b" if rng.random() < 0.3 else "tree-a", x, y, 1.15)
+                if rng.random() < 0.18:
+                    add("shrub-a", x, y, 0.8)
+            elif (m in ("grass", "fertile") and shore or (m == "sand" and near(x, y, lambda a, b: (a, b) in river))) and r < 0.34:
+                add("reeds", x, y, 0.9)
+            elif m == "sand":
+                if r < 0.14 and near(x, y, lambda a, b: 0 <= a < W and 0 <= b < H and mat[b][a] in water, 2):
+                    add("palm", x, y, 1.2)
+                elif r < 0.18:
+                    add("rock-a", x, y, 0.7)
+            elif m == "grass":
+                if edge_band:
+                    if r < 0.30:
+                        add(rng.choice(("tree-a", "tree-b", "shrub-a", "shrub-b")), x, y, 1.0)
+                elif in_village:
+                    if r < 0.025:
+                        add(rng.choice(("shrub-a", "shrub-b")), x, y, 0.8)
+                elif ring:
+                    if r < 0.14:
+                        add(rng.choice(("tree-a", "tree-b", "tree-a")), x, y, 1.1)
+                    elif r < 0.27:
+                        add(rng.choice(("shrub-a", "shrub-b")), x, y, 0.85)
+                    elif r < 0.31:
+                        add("rock-a", x, y, 0.75)
+                elif r < 0.07:
+                    add(rng.choice(("tree-a", "shrub-a", "shrub-b", "tree-b")), x, y, 1.0)
+            elif m == "rock":
+                if r < 0.22:
+                    add("rock-a" if rng.random() < 0.6 else "rock-b", x, y, 0.95)
+            elif m == "ash":
+                if r < 0.30:
+                    add("rock-b", x, y, 0.95)
+    return out
+
+
 def build_layout(images, cast, profs):
     """JSON-able description of the island for the Three.js HD-2D viewer (same data the 2D scenes use)."""
     ground, info = build_island(images)
@@ -395,8 +481,11 @@ def build_layout(images, cast, profs):
         cid = profs[p]["showcase"]
         c = chars[cid]
         pros.append({"x": x, "y": y, "profession": p, "sprite": f"profession_{c['culture']}_{c['era']}_{p}-{cid}_idle"})
+    blocked = {(b["x"], b["y"]) for b in buildings} | {(v["x"], v["y"]) for v in villagers} | \
+        {(p["x"], p["y"]) for p in pros} | set(LANTERNS)
+    props = scatter_props(info, blocked)
     return {
-        "version": 1, "size": [W, H], "tile_px": TS, "volcano": list(VOLCANO), "village": list(VILLAGE),
+        "version": 1, "size": [W, H], "tile_px": TS, "volcano": list(VOLCANO), "village": list(VILLAGE), "props": props,
         "materials": info["materials"], "tiles": tiles,
         "cell_format": "row-major [tile_index, uvTL, uvTR, uvBR, uvBL, kind]; uv* = source corner (TL=0,TR=1,BR=2,BL=3) on that output corner",
         "cells": cells, "river": [list(p) for p in info["river"]], "road": sorted([list(p) for p in info["road"]]),

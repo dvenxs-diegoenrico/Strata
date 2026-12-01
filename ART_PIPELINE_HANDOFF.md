@@ -1,7 +1,7 @@
 # STRATA Art Pipeline — Handoff Brief (for Gemini)
 
 **Repo:** `dvenxs-diegoenrico/strata` · **Branch:** `claude/practical-lovelace-hmpmwu` (pushed, no PR)
-**Status:** Sprint 2 + HD-2D 3D prototype done. 361 packed assets + 8 scenes + shader data (palette LUT, normal sheet, island layout). 90 tests pass. A Three.js viewer lives in `tools/viewer-3d/`.
+**Status:** Sprint 2 + HD-2D 3D prototype done. 361 packed assets + 8 scenes + shader data (palette LUT, normal sheet, island layout). 99 tests pass. A Three.js viewer lives in `tools/viewer-3d/`.
 
 ## 1. Context
 - STRATA = world & life simulator. Art direction: *pixel-art structure × anime/cartoon characters × editorial UI* (Art Bible v1.0).
@@ -86,3 +86,11 @@ Cast cultures: coastal, highland, riverine, ashland, terraced, harbor.
 - **Viewer:** `tools/viewer-3d/` (zero-build ES modules, Three.js 0.160 via CDN or `?local`). Serve the repo root: `python3 -m http.server 8000` -> `http://localhost:8000/tools/viewer-3d/`. 4 passes: low-res nearest render target -> cel-shaded stepped terrain/prism buildings + normal-mapped billboards -> depth ink outline (#171916) -> palette-LUT snap. HUD: time of day, orbit/zoom (0.5/1/2x locked), palette-lock/outline/cel toggles, 480x270 / 640x360.
 - **Verification:** `NODE_PATH=$(npm root -g) node tools/viewer-3d/check/smoke.cjs` measures rendered pixels in headless Chromium (0 off-palette pixels when locked at all 4 times of day; integer-scale blocks; ink pixels; night glow). Python-side `TestViewerContract` statically ties the viewer to the manifest/layout.
 - **Known limits:** no shadow maps, no sprite animation in 3D, flat water, terrain texels shimmer slightly while orbiting, forest/fields are textured blocks.
+
+## 11. HD-2D pass 2 (performance + composition)
+- **O(1) palette lock:** `palette_lut_3d.png` (256x64, 4 time-of-day cubes) replaces the per-pixel palette loop; the shader does one `texelFetch`. Palette colours own their cell so INK stays INK (a first bake mapped it to `hair_black` — caught by the smoke test).
+- **Lanterns:** no lights, no per-fragment loop: emissive ground decals (2 stepped rings each) fading in at dusk.
+- **Measured (software GL):** 66 -> 20 ms/frame at noon, 113 -> 19 ms at night. Night no longer costs more than day. (CPU rasteriser, not a GPU benchmark.)
+- **Camera:** opens at 45 deg yaw / 38 deg pitch (also the Village + Island presets). Billboards lean back 20 deg toward the camera, with 1/cos(elev-tilt) vertical compensation. Sun azimuths were re-tuned so the +x/+z faces the camera sees catch light.
+- **Cliffs:** every vertical face samples the scree tile (per-face UV offset). **Props:** 11 new sprites in the pipeline (trees, palm, shrubs, reeds, rocks, crate, barrel, haystack), 172 scattered via `island_layout.json["props"]`, drawn as one instanced mesh.
+- Tests: 99 (the viewer-contract tests were updated because the palette loop / torch uniforms were removed on purpose; the 44 original art tests are untouched).

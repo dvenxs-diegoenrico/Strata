@@ -571,3 +571,113 @@ def render_effect(kind, rng):
     else:
         raise ValueError(kind)
     return c
+
+
+# ----------------------------------------------------------------- scatter props (24x24 billboards for the 3D viewer)
+def _lit_disc(c, cx, cy, r, mid, lo, hi):
+    """Disc lit from the top-left: highlight cap, shadow crescent bottom-right."""
+    c.disc(cx, cy, r, mid)
+    c.disc(cx - r * 0.32, cy - r * 0.32, r * 0.55, hi)
+    for y in range(T):
+        for x in range(T):
+            if (x - cx) ** 2 + (y - cy) ** 2 <= r * r and (x - cx) + (y - cy) >= r * 0.95:
+                c.px(x, y, lo)
+
+
+def render_prop(kind, rng):
+    """Transparent-background scatter sprites (trees, shrubs, rocks, reeds, crates...). Feet at y=21."""
+    c = Canvas(T, T)
+    j = lambda: rng.choice((-1, 0, 1))
+    if kind == "tree_round":
+        c.rect(11, 14, 12, 21, "wood_mid")
+        c.vline(12, 14, 21, "wood_dark")
+        c.hline(9, 14, 21, "wood_dark")
+        for (cx, cy, r) in ((12, 8 + j(), 6.4), (7 + j(), 11, 4.4), (17 + j(), 11, 4.4)):
+            _lit_disc(c, cx, cy, r, "leaf_mid", "leaf_dark", "leaf_light")
+        c.hline(8, 9, 5, "grass_hi")
+    elif kind == "tree_pine":
+        c.rect(11, 17, 12, 21, "wood_dark")
+        for (top, bot, hw) in ((1, 8, 5), (6, 13, 7), (11, 18, 9)):
+            for y in range(top, bot + 1):
+                w = max(1, round((y - top + 1) / (bot - top + 1) * hw))
+                c.hline(12 - w, 11 + w, y, "leaf_mid")
+                c.hline(12 - w, 12 - w + 1, y, "leaf_light")
+                c.px(11 + w, y, "leaf_dark")
+            c.hline(12 - hw, 11 + hw, bot, "leaf_dark")
+    elif kind == "palm":
+        for y in range(21, 9, -1):
+            x = 11 + int((21 - y) * 0.16)
+            c.hline(x, x + 1, y, "wood_light" if y % 3 else "wood_mid")
+        top = (13, 9)
+        for sgn in (-1, 1):
+            for dx in range(1, 8):
+                y = top[1] + int(dx * 0.45) + (1 if dx > 5 else 0)
+                x = top[0] + sgn * dx
+                c.px(x, y, "leaf_mid")
+                c.px(x, y - 1, "leaf_light")
+                if dx > 2:
+                    c.px(x, y + 1, "leaf_dark")
+        c.vline(top[0], 3, 8, "leaf_mid")
+        c.vline(top[0] - 1, 4, 8, "leaf_light")
+        c.rect(top[0] - 1, 10, top[0], 11, "soil_mid")
+    elif kind in ("shrub", "shrub_berry"):
+        c.ellipse(12, 18, 8, 4.6, "leaf_mid")
+        c.ellipse(9.5, 16.5, 4.2, 2.4, "leaf_light")
+        c.ellipse(15, 16.5, 3.6, 2.2, "leaf_mid")
+        c.hline(6, 18, 21, "leaf_dark")
+        c.hline(9, 16, 20, "leaf_dark")
+        if kind == "shrub_berry":
+            for (bx, by) in ((8, 16), (14, 15), (17, 18), (11, 19)):
+                c.rect(bx, by, bx + 1, by, "berry")
+    elif kind == "boulder":
+        c.ellipse(12, 17, 8, 5, "rock_mid")
+        c.ellipse(9.5, 15, 4.6, 2.8, "rock_light")
+        for y in range(T):
+            for x in range(T):
+                if ((x - 12) / 8) ** 2 + ((y - 17) / 5) ** 2 <= 1.0 and (x - 12) / 8 + (y - 17) / 5 >= 0.95:
+                    c.px(x, y, "rock_dark")
+        c.vline(14, 14, 17, "rock_dark")
+        c.hline(14, 16, 17, "rock_dark")
+        c.hline(5, 19, 21, "rock_dark")
+    elif kind == "rocks_ash":
+        for (cx, cy, rx, ry) in ((8, 18, 5, 3.4), (15, 17, 6, 4.2), (12, 20, 3.5, 2)):
+            c.ellipse(cx, cy, rx, ry, "ash_mid")
+            c.ellipse(cx - rx * 0.28, cy - ry * 0.35, rx * 0.5, ry * 0.45, "rock_mid")
+            c.hline(int(cx - rx + 1), int(cx + rx - 1), int(cy + ry), "ash_dark")
+    elif kind == "reeds":
+        for x, h in ((5, 9), (8, 12), (11, 8), (14, 13), (17, 10), (20, 7)):
+            c.vline(x, 21 - h, 21, "leaf_mid" if x % 2 else "grass_hi")
+            c.vline(x + 1, 22 - h, 21, "leaf_dark")
+            c.rect(x, 20 - h, x + 1, 21 - h, "wood_mid")      # seed head
+        c.hline(3, 21, 21, "soil_dark")
+    elif kind == "crate":
+        c.rect(5, 12, 18, 21, "wood_mid")
+        c.hline(5, 18, 12, "wood_light")
+        c.hline(5, 18, 21, "wood_dark")
+        c.vline(18, 12, 21, "wood_dark")
+        c.vline(5, 12, 21, "wood_dark")
+        c.hline(5, 18, 16, "wood_dark")
+        c.vline(11, 12, 21, "wood_dark")
+        c.rect(7, 9, 11, 11, "wood_light")
+        c.hline(7, 11, 11, "wood_dark")
+    elif kind == "barrel":
+        c.ellipse(12, 16, 6.5, 6.5, "wood_mid")
+        c.rect(6, 11, 17, 21, "wood_mid")
+        c.rect(6, 11, 7, 21, "wood_light")
+        c.rect(16, 11, 17, 21, "wood_dark")
+        for y in (13, 19):
+            c.hline(6, 17, y, "ash_mid")
+        c.hline(7, 16, 10, "wood_light")
+        c.hline(6, 17, 21, "wood_dark")
+    elif kind == "haystack":
+        c.ellipse(12, 16, 9, 6.5, "thatch_mid")
+        c.rect(3, 16, 20, 21, "thatch_mid")
+        c.ellipse(9.5, 13, 4.5, 3, "brass")
+        for y in (15, 18):
+            c.hline(4, 19, y, "thatch_dark")
+        c.hline(3, 20, 21, "thatch_dark")
+        c.vline(19, 16, 21, "thatch_dark")
+    else:
+        raise ValueError(kind)
+    c.outline_sel(dark_partner)
+    return c

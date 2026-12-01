@@ -3,7 +3,7 @@
 ```bash
 python3 tools/art-pipeline/pipeline.py build    --root .   # generate, validate, pack, print asset table
 python3 tools/art-pipeline/pipeline.py validate --root .   # re-check everything on disk
-python3 tests/art/test_pipeline.py                         # 90 tests
+python3 tests/art/test_pipeline.py                         # 99 tests
 python3 tools/art-pipeline/make_palette.py                 # regenerate the palette (incl. lighting ramps)
 ```
 
@@ -63,9 +63,15 @@ Written to `assets/packed/` by `build` and listed in `manifest.json` (**not** un
 so the "every pixel on the palette" rule applies to `sprites.png` / `portraits.png` / `icons.png` / `ui.png` only).
 * `palette_lut.png` — 1-row texture of every official hex: `[base 89][dawn 89][sunset 89][night 88]` (each segment
   de-duplicated). `manifest.palette_lut.segments` gives offsets/counts; a shader snaps to base + the active ramp.
+* `palette_lut_3d.png` — **O(1) palette lock**: 256×64 = four 16×16×16 RGB→palette cubes (rows `noon` = base palette, `dawn`,
+  `sunset`, `night` = base + that ramp). `texel(x = r + 16·b, y = row·16 + g)`, channel value = index·17; a shader snaps a pixel
+  with a single `texelFetch(floor(c·15 + 0.5))`. A palette colour owns the cell it falls in, so INK maps to INK in every row.
 * `sprites_normal.png` — same UV layout/size as `sprites.png`. `rgb = n*0.5+0.5`, +x right, +y up, +z toward the viewer,
   alpha = sprite alpha. Silhouette-driven bulge (edges lean outward, 3px radius) + a top-lit vertical slope for
   free-standing sprites; solid terrain tiles are flat. Generated from the *final packed* pixels, so hand-refined art is honoured.
   Code: `render_characters.normal_sheet()`.
 * `island_layout.json` — the 40x30 island exactly as the 2D scenes compose it: per-cell tile id + UV corner permutation
   (rotation/flip), materials, river/road/bridge, 19 buildings, 12 villagers, 6 professions, 6 lanterns.
+* **Scatter props** (`prop_*`/`vegetation_*`, 11 transparent 24×24 sprites: two trees, palm, two shrubs, reeds, two rocks, crate,
+  barrel, haystack) are in `sprites.png` like everything else, and `island_layout.json["props"]` lists 172 deterministic
+  placements (sprite id, sub-tile x/y, scale) around the village ring, forest, shoreline, volcano and market.

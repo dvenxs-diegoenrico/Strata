@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as SH from './shaders.js';
-import { Atlas, TILE, buildTerrain, buildBuildings, buildLanterns, buildBillboards, solidMaterial, cellHeight } from './world.js';
+import { Atlas, TILE, buildTerrain, buildBuildings, buildLanterns, buildBillboards, buildProps, solidMaterial, cellHeight } from './world.js';
 
 THREE.ColorManagement.enabled = false;               // art is authored in sRGB hex; keep every colour raw end-to-end
 
@@ -16,11 +16,11 @@ const hexVec = (h) => new THREE.Vector3(parseInt(h.slice(1, 3), 16) / 255, parse
 const lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------------------------------------------------------------- time of day
-const KEYS = [   // azimuth 0 = sun due south (behind the default camera); the faces the camera sees must catch light
-  { t: 0.000, name: 'dawn',   az: 70,  el: 14, sun: [1.00, 0.80, 0.72], amb: [0.66, 0.62, 0.72], glow: 0.35, torch: 0.45 },
-  { t: 0.333, name: 'noon',   az: 28,  el: 60, sun: [1.00, 0.96, 0.86], amb: [0.60, 0.64, 0.74], glow: 0.00, torch: 0.00 },
-  { t: 0.667, name: 'sunset', az: 300, el: 10, sun: [1.00, 0.58, 0.30], amb: [0.58, 0.48, 0.54], glow: 0.85, torch: 0.90 },
-  { t: 1.000, name: 'night',  az: 335, el: 38, sun: [0.34, 0.44, 0.80], amb: [0.26, 0.33, 0.52], glow: 1.00, torch: 1.00 },
+const KEYS = [   // camera yaw is 45 deg (looks along -x,-z): the +z and +x faces are the ones that must catch light
+  { t: 0.000, name: 'dawn',   az: 80, el: 14, sun: [1.00, 0.80, 0.72], amb: [0.66, 0.62, 0.72], glow: 0.35, torch: 0.45 },
+  { t: 0.333, name: 'noon',   az: 45, el: 60, sun: [1.00, 0.96, 0.86], amb: [0.60, 0.64, 0.74], glow: 0.00, torch: 0.00 },
+  { t: 0.667, name: 'sunset', az: 15, el: 10, sun: [1.00, 0.58, 0.30], amb: [0.58, 0.48, 0.54], glow: 0.85, torch: 0.90 },
+  { t: 1.000, name: 'night',  az: 30, el: 38, sun: [0.34, 0.44, 0.80], amb: [0.26, 0.33, 0.52], glow: 1.00, torch: 1.00 },
 ];
 function timeParams(t) {
   let i = 0;
@@ -38,7 +38,9 @@ function timeParams(t) {
 // ---------------------------------------------------------------- boot
 const state = { t: 0.333, palette: true, outline: true, cel: true, res: [640, 360], zoomIdx: 1, spin: false };
 const ZOOMS = [0.5, 1, 2];                           // texel-density lock: 12 / 24 / 48 px per tile (never fractional)
-let renderer, scene, camera, controls, targets, quad, fsScene, fsCam, mats, world, W, H, lut;
+let renderer, scene, camera, controls, targets, quad, fsScene, fsCam, mats, world, W, H, lut3;
+const CAM = { yaw: 45, pitch: 38 };                     // true isometric diorama angle (pitch = elevation above the ground)
+const BILLBOARD_TILT = THREE.MathUtils.degToRad(20);    // sprites lean back ~20 deg to face the elevated camera
 
 async function boot() {
   const canvas = document.createElement('canvas');
@@ -62,17 +64,16 @@ async function boot() {
     return t;
   };
   const [atlasTex, normalTex, lutTex] = await Promise.all([
-    load(manifest.sheets.sprites.file), load(manifest.data_maps.sprites_normal.file), load(manifest.palette_lut.file)]);
+    load(manifest.sheets.sprites.file), load(manifest.data_maps.sprites_normal.file), load(manifest.palette_lut_3d.file)]);
   const [sw, sh] = manifest.sheets.sprites.size;
   const atlas = new Atlas(manifest, manifest.sheets.sprites.file, sw, sh);
-  lut = manifest.palette_lut;
+  lut3 = manifest.palette_lut_3d;
 
   // ---- shared uniforms
   const pc = palette.colors;
-  const torchPos = Array.from({ length: 6 }, () => new THREE.Vector3(0, -50, 0));
   const light = {
     uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunColor: { value: new THREE.Vector3() }, uAmbient: { value: new THREE.Vector3() },
-    uTorchPos: { value: torchPos }, uTorchColor: { value: hexVec(pc.brass) }, uTorch: { value: 0 }, uCel: { value: 1 },
+    uCel: { value: 1 },
   };
   const glow = {
     uGlow: { value: 0 }, uGlass: { value: hexVec(pc.window_glass) }, uGlassLo: { value: hexVec(pc.window_glass_lo) },
@@ -87,12 +88,13 @@ async function boot() {
   const tMesh = new THREE.Mesh(terrain.geometry, solid); tMesh.frustumCulled = false;
   const bMesh = new THREE.Mesh(buildBuildings(layout, atlas), solid); bMesh.frustumCulled = false;
   scene.add(tMesh, bMesh);
-  const lanternPos = buildLanterns(layout, scene, lampColor);
-  lanternPos.forEach((p, i) => torchPos[i].copy(p));
+  const decals = buildLanterns(layout, scene, lampColor, hexVec(pc.brass));     // emissive ground pools, no lights
   const billboards = buildBillboards(layout, atlas, atlasTex, normalTex, light);
-  scene.add(billboards);
-  world = { layout, light, glow, lampColor, billboards, palette: pc, lighting: palette.lighting, counts: {
-    buildings: layout.buildings.length, billboards: billboards.children.length, terrainTris: terrain.geometry.attributes.position.count / 3 } };
+  const props = buildProps(layout, atlas, atlasTex, normalTex, light);          // trees, shrubs, rocks, reeds, crates...
+  scene.add(billboards, props);
+  world = { layout, light, glow, lampColor, decals, billboards, props, terrain: tMesh, palette: pc, lighting: palette.lighting, counts: {
+    buildings: layout.buildings.length, billboards: billboards.children.length, props: layout.props.length,
+    lanterns: layout.lanterns.length, terrainTris: terrain.geometry.attributes.position.count / 3 } };
 
   // ---- camera: orthographic, orbit locked to a pleasant elevation band
   camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 300);
@@ -100,7 +102,7 @@ async function boot() {
   Object.assign(controls, { enableZoom: false, enableDamping: false, screenSpacePanning: false, rotateSpeed: 0.7, panSpeed: 0.8,
     minPolarAngle: THREE.MathUtils.degToRad(28), maxPolarAngle: THREE.MathUtils.degToRad(62) });
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); setZoom(state.zoomIdx + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
-  placeCamera(20, 1.8, 21.5, 52, 0);
+  placeCamera(20, 1.8, 21.5, 90 - CAM.pitch, CAM.yaw);
 
   // ---- post passes
   fsScene = new THREE.Scene();
@@ -111,8 +113,7 @@ async function boot() {
   mats = {
     outline: fs(SH.outlineFrag, { tColor: { value: null }, tDepth: { value: null }, uTexel: { value: new THREE.Vector2() }, uEnable: { value: 1 },
       uNear: { value: camera.near }, uFar: { value: camera.far }, uJump: { value: 0.28 }, uCrease: { value: 0.045 }, uInk: { value: hexVec(pc.ink) } }),
-    palette: fs(SH.paletteFrag, { tColor: { value: null }, tLut: { value: lutTex }, uEnable: { value: 1 },
-      uBaseOff: { value: 0 }, uBaseCount: { value: lut.segments.base.count }, uRampOff: { value: 0 }, uRampCount: { value: 0 } }),
+    palette: fs(SH.paletteFrag, { tColor: { value: null }, tLut3D: { value: lutTex }, uEnable: { value: 1 }, uRow: { value: 0 } }),
     blit: fs(SH.blitFrag, { tColor: { value: null } }),
   };
   makeTargets(...state.res);
@@ -173,7 +174,8 @@ let clearColor = new THREE.Color();
 function applyTime() {
   const p = timeParams(state.t), L = world.light;
   L.uSunDir.value.copy(p.dir);
-  L.uSunColor.value.set(...p.sun); L.uAmbient.value.set(...p.amb); L.uTorch.value = p.torch; L.uCel.value = state.cel ? 1 : 0;
+  L.uSunColor.value.set(...p.sun); L.uAmbient.value.set(...p.amb); L.uCel.value = state.cel ? 1 : 0;
+  world.decals.forEach((d) => { d.mat.uniforms.uAlpha.value = d.base * p.torch; });   // lantern pools fade in at dusk
   world.glow.uGlow.value = p.glow;
   // lantern lamps: dim brass by day, warm PALE GOLD when lit
   const dim = hexVec(world.palette.thatch_dark), hot = hexVec(world.palette.pale_gold);
@@ -181,10 +183,8 @@ function applyTime() {
   // clear colour = deep water of the active ramp (the island sits in an endless sea)
   const ramp = p.state === 'noon' ? world.palette : world.lighting[p.state];
   const wd = hexVec(ramp.water_deep); clearColor.setRGB(wd.x, wd.y, wd.z);
-  // palette segment of the active lighting ramp (noon = base palette only)
-  const seg = lut.segments[p.state];
-  mats.palette.uniforms.uRampOff.value = seg ? seg.offset : 0;
-  mats.palette.uniforms.uRampCount.value = seg ? seg.count : 0;
+  // row of the 3D palette LUT for this time of day (noon = base palette only): O(1) lookup, no palette loop
+  mats.palette.uniforms.uRow.value = lut3.rows[p.state] ?? 0;
   state.tod = p.state;
   refreshHud();
 }
@@ -202,8 +202,12 @@ function loop(now) {
 }
 function render() {
   // upright billboards keep 24 texels per unit horizontally and are stretched 1/cos(elevation) to undo foreshortening
-  const elev = Math.PI / 2 - controls.getPolarAngle(), az = controls.getAzimuthalAngle(), sy = 1 / Math.cos(elev);
-  for (const b of world.billboards.children) { b.rotation.y = az; b.scale.set(1, sy, 1); }
+  // upright sprites face the camera (yaw), lean back BILLBOARD_TILT toward the elevated camera, and are stretched on the
+  // vertical axis by 1/cos(elevation - tilt) so one sprite texel stays one screen pixel tall
+  const elev = Math.PI / 2 - controls.getPolarAngle(), az = controls.getAzimuthalAngle();
+  const sy = 1 / Math.max(0.35, Math.cos(elev - BILLBOARD_TILT));
+  for (const b of world.billboards.children) { b.rotation.set(-BILLBOARD_TILT, az, 0, 'YXZ'); b.scale.set(1, sy, 1); }
+  world.props.userData.update(az, elev, BILLBOARD_TILT);
   const u = mats;
   renderer.setRenderTarget(targets.scene);
   renderer.setClearColor(clearColor, 1); renderer.clear();
@@ -229,7 +233,7 @@ function refreshHud() {
   $('status').textContent = `${w}×${h} ×${state.scale ?? 1} · ${ZOOMS[state.zoomIdx]}× (${TILE * ZOOMS[state.zoomIdx]}px/tile)\n` +
     `${state.tod ?? ''} · ${fps.toFixed(0)} fps\n` +
     `palette ${state.palette ? 'LOCKED' : 'off'} · outline ${state.outline ? 'on' : 'off'} · cel ${state.cel ? 'on' : 'off'}\n` +
-    `${world?.counts.buildings ?? 0} buildings · ${world?.counts.billboards ?? 0} billboards`;
+    `${world?.counts.buildings ?? 0} buildings · ${world?.counts.billboards ?? 0} billboards · ${world?.counts.props ?? 0} props`;
   document.querySelectorAll('#tod button').forEach((b) => b.classList.toggle('on', Math.abs(parseFloat(b.dataset.t) - state.t) < 0.02));
   $('spin').classList.toggle('on', state.spin);
 }
@@ -239,8 +243,8 @@ function bindHud() {
   $('tslider').addEventListener('input', (e) => setTime(e.target.value / 1000));
   $('rotL').onclick = () => rotateBy(-45); $('rotR').onclick = () => rotateBy(45);
   $('zoomIn').onclick = () => setZoom(state.zoomIdx + 1); $('zoomOut').onclick = () => setZoom(state.zoomIdx - 1);
-  $('viewVillage').onclick = () => { placeCamera(20, 1.8, 21.5, 52, 0); setZoom(1); };
-  $('viewIsland').onclick = () => { placeCamera(20, 1.8, 15, 52, 0); setZoom(0); };
+  $('viewVillage').onclick = () => { placeCamera(20, 1.8, 21.5, 90 - CAM.pitch, CAM.yaw); setZoom(1); };
+  $('viewIsland').onclick = () => { placeCamera(20, 1.8, 15, 90 - CAM.pitch, CAM.yaw); setZoom(0); };
   $('spin').onclick = () => { state.spin = !state.spin; refreshHud(); };
   $('chkPalette').onchange = (e) => { state.palette = e.target.checked; refreshHud(); };
   $('chkOutline').onchange = (e) => { state.outline = e.target.checked; refreshHud(); };
@@ -261,7 +265,7 @@ function api() {
   return {
     ready: true, state, THREE, renderer, camera, controls, setTime, setZoom, rotateBy, placeCamera, render,
     set(opts) { Object.assign(state, opts); $('chkPalette').checked = state.palette; $('chkOutline').checked = state.outline; $('chkCel').checked = state.cel; applyTime(); },
-    cellHeight: (x, y) => cellHeight(world.layout, x, y), world,
+    cellHeight: (x, y) => cellHeight(world.layout, x, y), world, scene, BILLBOARD_TILT, CAM, mats,
   };
 }
 

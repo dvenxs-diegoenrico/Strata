@@ -269,5 +269,51 @@
    "id": "effect_volcanic_origins_fog-low_overlay",
    "kind": "fog"
   }
+ ],
+ "props": [
+  {
+   "id": "vegetation_woodland_origins_tree-a_base",
+   "kind": "tree_round"
+  },
+  {
+   "id": "vegetation_woodland_origins_tree-b_base",
+   "kind": "tree_pine"
+  },
+  {
+   "id": "vegetation_coastal_origins_palm-a_base",
+   "kind": "palm"
+  },
+  {
+   "id": "vegetation_woodland_origins_shrub-a_base",
+   "kind": "shrub"
+  },
+  {
+   "id": "vegetation_woodland_origins_shrub-b_base",
+   "kind": "shrub_berry"
+  },
+  {
+   "id": "vegetation_riverine_origins_reeds-a_base",
+   "kind": "reeds"
+  },
+  {
+   "id": "prop_volcanic_origins_rock-a_intact",
+   "kind": "boulder"
+  },
+  {
+   "id": "prop_volcanic_origins_rock-b_intact",
+   "kind": "rocks_ash"
+  },
+  {
+   "id": "prop_harbor_town_crate-a_intact",
+   "kind": "crate"
+  },
+  {
+   "id": "prop_harbor_town_barrel-a_intact",
+   "kind": "barrel"
+  },
+  {
+   "id": "prop_terraced_village_haystack-a_intact",
+   "kind": "haystack"
+  }
  ]
 }
