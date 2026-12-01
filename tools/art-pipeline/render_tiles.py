@@ -7,6 +7,7 @@ Transition tiles carry the edge on the NORTH side (B above, A below); the engine
 from __future__ import annotations
 
 from canvas import Canvas, seeded_rng
+from shading import dark_partner
 
 T = 24
 
@@ -189,7 +190,7 @@ def _road_tile(kind, rng):
 
 def render_terrain(kind, params, rng):
     p = params or {}
-    if kind in ("grass", "sand", "deep", "shallow", "ash", "lava"):
+    if kind in ("grass", "sand", "deep", "shallow", "ash", "lava", "rock"):
         return texture(kind, rng)
     if kind == "coast_shore":
         return transition("sand", "shallow", "water_foam", rng)
@@ -256,7 +257,6 @@ def render_bridge(rng):
         for y in range(9, 15):
             c.px(x, y, "wood_mid" if x % 4 else "wood_dark")
         c.px(x, 15, "wood_dark")
-        c.px(x, 16, "wood_dark") if 6 <= x <= 17 and False else None
     for x in (7, 8, 15, 16):
         c.vline(x, 16, 18, "wood_dark")
     c.hline(7, 8, 18, "wood_mid")
@@ -442,7 +442,8 @@ def apply_construction(style):
     _wall(c, 3, 16, 9, 19, wall)
     for x in (3, 9, 15, 20):
         c.vline(x, 8, 19, "wood_light")
-        c.vline(x + 1 if x < 20 else x - 1, 8, 19, "wood_dark") if x != 3 else None
+        if x != 3:
+            c.vline(x + 1 if x < 20 else x - 1, 8, 19, "wood_dark")
     c.hline(3, 20, 8, "wood_light")
     c.hline(3, 20, 9, "wood_dark")
     c.hline(3, 20, 13, "wood_light")
@@ -496,6 +497,35 @@ def render_building(style, state, rng):
         apply_damage(c, info, rng)
     else:
         raise ValueError(state)
-    c.outline("ink")
+    c.outline_sel(dark_partner)
     c.despeckle()
+    return c
+
+
+# ----------------------------------------------------------------- weather overlays
+def render_effect(kind, rng):
+    """Sparse transparent overlay tiles. Clusters only (no single-pixel noise)."""
+    c = Canvas(T, T)
+    if kind == "rain":                       # light rain: slanted 3px streaks, falling down-left
+        spots = [(3, 1), (11, 4), (19, 2), (7, 9), (16, 11), (1, 14), (22, 15), (10, 18), (5, 21), (18, 20)]
+        for (x, y) in spots:
+            x += rng.choice((0, 1))
+            c.px(x + 1, y, "water_foam")
+            c.px(x + 1, y + 1, "water_foam")
+            c.px(x, y + 2, "water_shallow")
+            c.px(x, y + 3, "water_shallow")
+    elif kind == "ashfall":                  # drifting ash: 2x2 flakes + grey streak trails
+        spots = [(2, 2), (14, 1), (20, 7), (8, 8), (3, 14), (16, 15), (11, 20), (21, 21)]
+        for (x, y) in spots:
+            x += rng.choice((0, 1))
+            c.rect(x, y, x + 1, y + 1, "dust")
+            c.px(x, y + 2, "rock_mid")
+            c.px(x - 1, y + 3, "rock_mid")
+    elif kind == "fog":                      # low fog: two thin drifting banks per tile (sparse: no alpha available)
+        for (x, y, w) in ((2, 7, 10), (11, 18, 11)):
+            x += rng.choice((-1, 0, 1))
+            c.hline(x + 1, x + w - 2, y, "aged_paper")
+            c.hline(x + 3, x + w - 4, y + 1, "plaster_shadow")
+    else:
+        raise ValueError(kind)
     return c

@@ -250,5 +250,11 @@
    "headwear": "none",
    "accessory": "earring"
   }
+ ],
+ "actions": [
+  "walking-a",
+  "walking-b",
+  "sleeping",
+  "socializing"
  ]
 }

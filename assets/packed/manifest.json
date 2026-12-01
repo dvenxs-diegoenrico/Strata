@@ -11,7 +11,7 @@
    "columns": 16,
    "size": [
     384,
-    144
+    216
    ]
   },
   "portraits": {
@@ -548,13 +548,70 @@
    }
   },
   {
-   "id": "terrain_farmland_village_fertile-a_base",
+   "id": "terrain_highland_origins_scree-a_base",
    "sheet": "sprites.png",
    "x": 216,
    "y": 0,
    "w": 24,
    "h": 24,
    "col": 9,
+   "row": 0,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    12
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#4A4D49",
+    "#6F716A",
+    "#9A9A8E"
+   ],
+   "category": "terrain",
+   "culture_biome": "highland",
+   "era": "origins",
+   "variant": "scree-a",
+   "state": "base",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "highland"
+   ],
+   "states": [
+    "base"
+   ],
+   "visual_layer": "ground",
+   "accessibility": "Terrain type is carried by texture shape (waves, rows, ridges), not hue alone.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "rock",
+    "tile_role": "terrain"
+   }
+  },
+  {
+   "id": "terrain_farmland_village_fertile-a_base",
+   "sheet": "sprites.png",
+   "x": 240,
+   "y": 0,
+   "w": 24,
+   "h": 24,
+   "col": 10,
    "row": 0,
    "grid": [
     1,
@@ -607,11 +664,11 @@
   {
    "id": "terrain_farmland_village_fertile-b_base",
    "sheet": "sprites.png",
-   "x": 240,
+   "x": 264,
    "y": 0,
    "w": 24,
    "h": 24,
-   "col": 10,
+   "col": 11,
    "row": 0,
    "grid": [
     1,
@@ -665,11 +722,11 @@
   {
    "id": "terrain_volcanic_origins_ash-a_base",
    "sheet": "sprites.png",
-   "x": 264,
+   "x": 288,
    "y": 0,
    "w": 24,
    "h": 24,
-   "col": 11,
+   "col": 12,
    "row": 0,
    "grid": [
     1,
@@ -722,11 +779,11 @@
   {
    "id": "terrain_volcanic_origins_lava-edge_base",
    "sheet": "sprites.png",
-   "x": 288,
+   "x": 312,
    "y": 0,
    "w": 24,
    "h": 24,
-   "col": 12,
+   "col": 13,
    "row": 0,
    "grid": [
     1,
@@ -780,13 +837,70 @@
    }
   },
   {
-   "id": "water_riverine_origins_river-ns_base",
+   "id": "terrain_volcanic_origins_lava-a_base",
    "sheet": "sprites.png",
-   "x": 312,
+   "x": 336,
    "y": 0,
    "w": 24,
    "h": 24,
-   "col": 13,
+   "col": 14,
+   "row": 0,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    12
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#8A3A26",
+    "#B65A3C",
+    "#E08A4A"
+   ],
+   "category": "terrain",
+   "culture_biome": "volcanic",
+   "era": "origins",
+   "variant": "lava-a",
+   "state": "base",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "base"
+   ],
+   "visual_layer": "ground",
+   "accessibility": "Terrain type is carried by texture shape (waves, rows, ridges), not hue alone.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "lava",
+    "tile_role": "terrain"
+   }
+  },
+  {
+   "id": "water_riverine_origins_river-ns_base",
+   "sheet": "sprites.png",
+   "x": 360,
+   "y": 0,
+   "w": 24,
+   "h": 24,
+   "col": 15,
    "row": 0,
    "grid": [
     1,
@@ -843,12 +957,12 @@
   {
    "id": "water_riverine_origins_river-ew_base",
    "sheet": "sprites.png",
-   "x": 336,
-   "y": 0,
+   "x": 0,
+   "y": 24,
    "w": 24,
    "h": 24,
-   "col": 14,
-   "row": 0,
+   "col": 0,
+   "row": 1,
    "grid": [
     1,
     1
@@ -905,12 +1019,12 @@
   {
    "id": "water_riverine_origins_river-bend-ne_base",
    "sheet": "sprites.png",
-   "x": 360,
-   "y": 0,
+   "x": 24,
+   "y": 24,
    "w": 24,
    "h": 24,
-   "col": 15,
-   "row": 0,
+   "col": 1,
+   "row": 1,
    "grid": [
     1,
     1
@@ -965,11 +1079,11 @@
   {
    "id": "terrain_coastal_origins_grass-sand_base",
    "sheet": "sprites.png",
-   "x": 0,
+   "x": 48,
    "y": 24,
    "w": 24,
    "h": 24,
-   "col": 0,
+   "col": 2,
    "row": 1,
    "grid": [
     1,
@@ -1030,11 +1144,11 @@
   {
    "id": "terrain_coastal_origins_sand-shallow_base",
    "sheet": "sprites.png",
-   "x": 24,
+   "x": 72,
    "y": 24,
    "w": 24,
    "h": 24,
-   "col": 1,
+   "col": 3,
    "row": 1,
    "grid": [
     1,
@@ -1095,11 +1209,11 @@
   {
    "id": "water_coastal_origins_shallow-deep_base",
    "sheet": "sprites.png",
-   "x": 48,
+   "x": 96,
    "y": 24,
    "w": 24,
    "h": 24,
-   "col": 2,
+   "col": 4,
    "row": 1,
    "grid": [
     1,
@@ -1157,11 +1271,11 @@
   {
    "id": "vegetation_woodland_origins_grass-forest_base",
    "sheet": "sprites.png",
-   "x": 72,
+   "x": 120,
    "y": 24,
    "w": 24,
    "h": 24,
-   "col": 3,
+   "col": 5,
    "row": 1,
    "grid": [
     1,
@@ -1223,11 +1337,11 @@
   {
    "id": "terrain_highland_origins_grass-rock_base",
    "sheet": "sprites.png",
-   "x": 96,
+   "x": 144,
    "y": 24,
    "w": 24,
    "h": 24,
-   "col": 4,
+   "col": 6,
    "row": 1,
    "grid": [
     1,
@@ -1288,11 +1402,11 @@
   {
    "id": "terrain_farmland_village_grass-fertile_base",
    "sheet": "sprites.png",
-   "x": 120,
+   "x": 168,
    "y": 24,
    "w": 24,
    "h": 24,
-   "col": 5,
+   "col": 7,
    "row": 1,
    "grid": [
     1,
@@ -1354,11 +1468,11 @@
   {
    "id": "water_riverine_origins_grass-river_base",
    "sheet": "sprites.png",
-   "x": 144,
+   "x": 192,
    "y": 24,
    "w": 24,
    "h": 24,
-   "col": 6,
+   "col": 8,
    "row": 1,
    "grid": [
     1,
@@ -1421,11 +1535,11 @@
   {
    "id": "terrain_volcanic_origins_ash-grass_base",
    "sheet": "sprites.png",
-   "x": 168,
+   "x": 216,
    "y": 24,
    "w": 24,
    "h": 24,
-   "col": 7,
+   "col": 9,
    "row": 1,
    "grid": [
     1,
@@ -1487,11 +1601,11 @@
   {
    "id": "terrain_riverine_village_road-ew_intact",
    "sheet": "sprites.png",
-   "x": 192,
+   "x": 240,
    "y": 24,
    "w": 24,
    "h": 24,
-   "col": 8,
+   "col": 10,
    "row": 1,
    "grid": [
     1,
@@ -1548,11 +1662,11 @@
   {
    "id": "terrain_riverine_village_road-ns_intact",
    "sheet": "sprites.png",
-   "x": 216,
+   "x": 264,
    "y": 24,
    "w": 24,
    "h": 24,
-   "col": 9,
+   "col": 11,
    "row": 1,
    "grid": [
     1,
@@ -1609,11 +1723,11 @@
   {
    "id": "terrain_riverine_village_road-cross_intact",
    "sheet": "sprites.png",
-   "x": 240,
+   "x": 288,
    "y": 24,
    "w": 24,
    "h": 24,
-   "col": 10,
+   "col": 12,
    "row": 1,
    "grid": [
     1,
@@ -1670,11 +1784,11 @@
   {
    "id": "terrain_riverine_village_road-bend-se_intact",
    "sheet": "sprites.png",
-   "x": 264,
+   "x": 312,
    "y": 24,
    "w": 24,
    "h": 24,
-   "col": 11,
+   "col": 13,
    "row": 1,
    "grid": [
     1,
@@ -1731,11 +1845,11 @@
   {
    "id": "prop_riverine_village_bridge-ew_intact",
    "sheet": "sprites.png",
-   "x": 288,
+   "x": 336,
    "y": 24,
    "w": 24,
    "h": 24,
-   "col": 12,
+   "col": 14,
    "row": 1,
    "grid": [
     1,
@@ -1794,11 +1908,11 @@
   {
    "id": "building_coastal_village_house-a_intact",
    "sheet": "sprites.png",
-   "x": 312,
+   "x": 360,
    "y": 24,
    "w": 24,
    "h": 24,
-   "col": 13,
+   "col": 15,
    "row": 1,
    "grid": [
     1,
@@ -1859,12 +1973,12 @@
   {
    "id": "building_coastal_village_house-a_construction",
    "sheet": "sprites.png",
-   "x": 336,
-   "y": 24,
+   "x": 0,
+   "y": 48,
    "w": 24,
    "h": 24,
-   "col": 14,
-   "row": 1,
+   "col": 0,
+   "row": 2,
    "grid": [
     1,
     1
@@ -1921,12 +2035,12 @@
   {
    "id": "building_coastal_village_house-a_damaged",
    "sheet": "sprites.png",
-   "x": 360,
-   "y": 24,
+   "x": 24,
+   "y": 48,
    "w": 24,
    "h": 24,
-   "col": 15,
-   "row": 1,
+   "col": 1,
+   "row": 2,
    "grid": [
     1,
     1
@@ -1991,11 +2105,11 @@
   {
    "id": "building_highland_village_house-b_intact",
    "sheet": "sprites.png",
-   "x": 0,
+   "x": 48,
    "y": 48,
    "w": 24,
    "h": 24,
-   "col": 0,
+   "col": 2,
    "row": 2,
    "grid": [
     1,
@@ -2056,11 +2170,11 @@
   {
    "id": "building_highland_village_house-b_construction",
    "sheet": "sprites.png",
-   "x": 24,
+   "x": 72,
    "y": 48,
    "w": 24,
    "h": 24,
-   "col": 1,
+   "col": 3,
    "row": 2,
    "grid": [
     1,
@@ -2119,11 +2233,11 @@
   {
    "id": "building_highland_village_house-b_damaged",
    "sheet": "sprites.png",
-   "x": 48,
+   "x": 96,
    "y": 48,
    "w": 24,
    "h": 24,
-   "col": 2,
+   "col": 4,
    "row": 2,
    "grid": [
     1,
@@ -2185,11 +2299,11 @@
   {
    "id": "building_riverine_village_house-c_intact",
    "sheet": "sprites.png",
-   "x": 72,
+   "x": 120,
    "y": 48,
    "w": 24,
    "h": 24,
-   "col": 3,
+   "col": 5,
    "row": 2,
    "grid": [
     1,
@@ -2217,6 +2331,7 @@
     "#4B3626",
     "#7A5A3C",
     "#8A3F2A",
+    "#A7A28E",
     "#B65A3C",
     "#B8AC92",
     "#C97A57",
@@ -2251,11 +2366,11 @@
   {
    "id": "building_riverine_village_house-c_construction",
    "sheet": "sprites.png",
-   "x": 96,
+   "x": 144,
    "y": 48,
    "w": 24,
    "h": 24,
-   "col": 4,
+   "col": 6,
    "row": 2,
    "grid": [
     1,
@@ -2315,11 +2430,11 @@
   {
    "id": "building_riverine_village_house-c_damaged",
    "sheet": "sprites.png",
-   "x": 120,
+   "x": 168,
    "y": 48,
    "w": 24,
    "h": 24,
-   "col": 5,
+   "col": 7,
    "row": 2,
    "grid": [
     1,
@@ -2352,6 +2467,7 @@
     "#7A5A3C",
     "#8A3F2A",
     "#9A9A8E",
+    "#A7A28E",
     "#B65A3C",
     "#B8AC92",
     "#C97A57",
@@ -2386,11 +2502,11 @@
   {
    "id": "building_ashland_village_house-d_intact",
    "sheet": "sprites.png",
-   "x": 144,
+   "x": 192,
    "y": 48,
    "w": 24,
    "h": 24,
-   "col": 6,
+   "col": 8,
    "row": 2,
    "grid": [
     1,
@@ -2418,6 +2534,7 @@
     "#2B2A28",
     "#4A4743",
     "#4B3626",
+    "#6F716A",
     "#7A5A3C",
     "#A7A28E",
     "#E08A4A",
@@ -2451,11 +2568,11 @@
   {
    "id": "building_ashland_village_house-d_construction",
    "sheet": "sprites.png",
-   "x": 168,
+   "x": 216,
    "y": 48,
    "w": 24,
    "h": 24,
-   "col": 7,
+   "col": 9,
    "row": 2,
    "grid": [
     1,
@@ -2515,11 +2632,11 @@
   {
    "id": "building_ashland_village_house-d_damaged",
    "sheet": "sprites.png",
-   "x": 192,
+   "x": 240,
    "y": 48,
    "w": 24,
    "h": 24,
-   "col": 8,
+   "col": 10,
    "row": 2,
    "grid": [
     1,
@@ -2583,11 +2700,11 @@
   {
    "id": "building_harbor_town_market-a_intact",
    "sheet": "sprites.png",
-   "x": 216,
+   "x": 264,
    "y": 48,
    "w": 24,
    "h": 24,
-   "col": 9,
+   "col": 11,
    "row": 2,
    "grid": [
     1,
@@ -2612,12 +2729,16 @@
    "palette": [
     "#171916",
     "#4B3626",
+    "#4F6347",
     "#783428",
     "#7A5A3C",
+    "#8A7040",
     "#8B9A6B",
     "#A04A38",
     "#A47E52",
     "#A9B57F",
+    "#B65A3C",
+    "#B8AC92",
     "#D0AE71",
     "#D8CCB0",
     "#E08A4A"
@@ -2650,11 +2771,11 @@
   {
    "id": "building_harbor_town_market-a_construction",
    "sheet": "sprites.png",
-   "x": 240,
+   "x": 288,
    "y": 48,
    "w": 24,
    "h": 24,
-   "col": 10,
+   "col": 12,
    "row": 2,
    "grid": [
     1,
@@ -2713,11 +2834,11 @@
   {
    "id": "building_harbor_town_market-a_damaged",
    "sheet": "sprites.png",
-   "x": 264,
+   "x": 312,
    "y": 48,
    "w": 24,
    "h": 24,
-   "col": 11,
+   "col": 13,
    "row": 2,
    "grid": [
     1,
@@ -2745,14 +2866,18 @@
     "#4A4743",
     "#4A4D49",
     "#4B3626",
+    "#4F6347",
     "#6F716A",
     "#783428",
     "#7A5A3C",
+    "#8A7040",
     "#8B9A6B",
     "#9A9A8E",
     "#A04A38",
     "#A47E52",
     "#A9B57F",
+    "#B65A3C",
+    "#B8AC92",
     "#D0AE71",
     "#D8CCB0",
     "#E08A4A"
@@ -2785,11 +2910,11 @@
   {
    "id": "building_highland_town_workshop-a_intact",
    "sheet": "sprites.png",
-   "x": 288,
+   "x": 336,
    "y": 48,
    "w": 24,
    "h": 24,
-   "col": 12,
+   "col": 14,
    "row": 2,
    "grid": [
     1,
@@ -2854,11 +2979,11 @@
   {
    "id": "building_highland_town_workshop-a_construction",
    "sheet": "sprites.png",
-   "x": 312,
+   "x": 360,
    "y": 48,
    "w": 24,
    "h": 24,
-   "col": 13,
+   "col": 15,
    "row": 2,
    "grid": [
     1,
@@ -2916,12 +3041,12 @@
   {
    "id": "building_highland_town_workshop-a_damaged",
    "sheet": "sprites.png",
-   "x": 336,
-   "y": 48,
+   "x": 0,
+   "y": 72,
    "w": 24,
    "h": 24,
-   "col": 14,
-   "row": 2,
+   "col": 0,
+   "row": 3,
    "grid": [
     1,
     1
@@ -2986,12 +3111,12 @@
   {
    "id": "building_terraced_village_farm-a_intact",
    "sheet": "sprites.png",
-   "x": 360,
-   "y": 48,
+   "x": 24,
+   "y": 72,
    "w": 24,
    "h": 24,
-   "col": 15,
-   "row": 2,
+   "col": 1,
+   "row": 3,
    "grid": [
     1,
     1
@@ -3017,6 +3142,7 @@
     "#2B2A28",
     "#4A3426",
     "#4B3626",
+    "#4F6347",
     "#6B4A34",
     "#783428",
     "#7A5A3C",
@@ -3053,11 +3179,11 @@
   {
    "id": "building_terraced_village_farm-a_construction",
    "sheet": "sprites.png",
-   "x": 0,
+   "x": 48,
    "y": 72,
    "w": 24,
    "h": 24,
-   "col": 0,
+   "col": 2,
    "row": 3,
    "grid": [
     1,
@@ -3117,11 +3243,11 @@
   {
    "id": "building_terraced_village_farm-a_damaged",
    "sheet": "sprites.png",
-   "x": 24,
+   "x": 72,
    "y": 72,
    "w": 24,
    "h": 24,
-   "col": 1,
+   "col": 3,
    "row": 3,
    "grid": [
     1,
@@ -3150,6 +3276,7 @@
     "#4A4743",
     "#4A4D49",
     "#4B3626",
+    "#4F6347",
     "#6B4A34",
     "#6F716A",
     "#783428",
@@ -3188,11 +3315,11 @@
   {
    "id": "building_riverine_institutions_civic-a_intact",
    "sheet": "sprites.png",
-   "x": 48,
+   "x": 96,
    "y": 72,
    "w": 24,
    "h": 24,
-   "col": 2,
+   "col": 4,
    "row": 3,
    "grid": [
     1,
@@ -3217,9 +3344,12 @@
    "palette": [
     "#171916",
     "#2B2A28",
+    "#4A4D49",
     "#4B3626",
     "#6F716A",
+    "#8A7040",
     "#9A9A8E",
+    "#A7A28E",
     "#B8AC92",
     "#CFC0A5",
     "#D0AE71",
@@ -3254,11 +3384,11 @@
   {
    "id": "building_riverine_institutions_civic-a_construction",
    "sheet": "sprites.png",
-   "x": 72,
+   "x": 120,
    "y": 72,
    "w": 24,
    "h": 24,
-   "col": 3,
+   "col": 5,
    "row": 3,
    "grid": [
     1,
@@ -3317,11 +3447,11 @@
   {
    "id": "building_riverine_institutions_civic-a_damaged",
    "sheet": "sprites.png",
-   "x": 96,
+   "x": 144,
    "y": 72,
    "w": 24,
    "h": 24,
-   "col": 4,
+   "col": 6,
    "row": 3,
    "grid": [
     1,
@@ -3350,7 +3480,9 @@
     "#4A4D49",
     "#4B3626",
     "#6F716A",
+    "#8A7040",
     "#9A9A8E",
+    "#A7A28E",
     "#B8AC92",
     "#CFC0A5",
     "#D0AE71",
@@ -3385,11 +3517,11 @@
   {
    "id": "character_coastal_village_mara-adult_idle",
    "sheet": "sprites.png",
-   "x": 120,
+   "x": 168,
    "y": 72,
    "w": 24,
    "h": 24,
-   "col": 5,
+   "col": 7,
    "row": 3,
    "grid": [
     1,
@@ -3413,12 +3545,14 @@
    },
    "palette": [
     "#171916",
+    "#1B1612",
     "#243A4E",
     "#343832",
     "#34506A",
     "#3D2A1E",
     "#4A6A88",
     "#4B3626",
+    "#946F2E",
     "#9E6B45",
     "#C09A48",
     "#C58E63",
@@ -3450,11 +3584,11 @@
   {
    "id": "character_coastal_village_tomas-adult_idle",
    "sheet": "sprites.png",
-   "x": 144,
+   "x": 192,
    "y": 72,
    "w": 24,
    "h": 24,
-   "col": 6,
+   "col": 8,
    "row": 3,
    "grid": [
     1,
@@ -3484,6 +3618,7 @@
     "#4C5A44",
     "#68765B",
     "#7E8C6E",
+    "#B8AC92",
     "#BC8660",
     "#D8CCB0",
     "#E0B088"
@@ -3514,11 +3649,11 @@
   {
    "id": "character_highland_origins_iven-adult_idle",
    "sheet": "sprites.png",
-   "x": 168,
+   "x": 216,
    "y": 72,
    "w": 24,
    "h": 24,
-   "col": 7,
+   "col": 9,
    "row": 3,
    "grid": [
     1,
@@ -3543,6 +3678,7 @@
    "palette": [
     "#171916",
     "#343832",
+    "#3D2A1E",
     "#4B3626",
     "#6B3A24",
     "#783428",
@@ -3577,11 +3713,11 @@
   {
    "id": "character_highland_town_sela-adult_idle",
    "sheet": "sprites.png",
-   "x": 192,
+   "x": 240,
    "y": 72,
    "w": 24,
    "h": 24,
-   "col": 8,
+   "col": 10,
    "row": 3,
    "grid": [
     1,
@@ -3612,6 +3748,7 @@
     "#64394A",
     "#7A4F34",
     "#8A5362",
+    "#8A7040",
     "#A66F7C",
     "#C09A48",
     "#D0AE71"
@@ -3642,11 +3779,11 @@
   {
    "id": "character_riverine_town_odo-adult_idle",
    "sheet": "sprites.png",
-   "x": 216,
+   "x": 264,
    "y": 72,
    "w": 24,
    "h": 24,
-   "col": 9,
+   "col": 11,
    "row": 3,
    "grid": [
     1,
@@ -3676,6 +3813,8 @@
     "#54758A",
     "#6C8FA4",
     "#7A5A3C",
+    "#946F2E",
+    "#B59A5C",
     "#B8934F",
     "#C09A48",
     "#D2A47F",
@@ -3707,11 +3846,11 @@
   {
    "id": "character_riverine_village_nia-adult_idle",
    "sheet": "sprites.png",
-   "x": 240,
+   "x": 288,
    "y": 72,
    "w": 24,
    "h": 24,
-   "col": 10,
+   "col": 12,
    "row": 3,
    "grid": [
     1,
@@ -3770,11 +3909,11 @@
   {
    "id": "character_ashland_origins_kerr-adult_idle",
    "sheet": "sprites.png",
-   "x": 264,
+   "x": 312,
    "y": 72,
    "w": 24,
    "h": 24,
-   "col": 11,
+   "col": 13,
    "row": 3,
    "grid": [
     1,
@@ -3833,11 +3972,11 @@
   {
    "id": "character_ashland_village_lumi-adult_idle",
    "sheet": "sprites.png",
-   "x": 288,
+   "x": 336,
    "y": 72,
    "w": 24,
    "h": 24,
-   "col": 12,
+   "col": 14,
    "row": 3,
    "grid": [
     1,
@@ -3863,6 +4002,7 @@
     "#171916",
     "#242722",
     "#343832",
+    "#3D2A1E",
     "#4B3626",
     "#6B3A24",
     "#946F2E",
@@ -3897,11 +4037,11 @@
   {
    "id": "character_terraced_institutions_brann-adult_idle",
    "sheet": "sprites.png",
-   "x": 312,
+   "x": 360,
    "y": 72,
    "w": 24,
    "h": 24,
-   "col": 13,
+   "col": 15,
    "row": 3,
    "grid": [
     1,
@@ -3925,11 +4065,13 @@
    },
    "palette": [
     "#171916",
+    "#1B1612",
     "#242722",
     "#343832",
     "#3D2A1E",
     "#4A4E48",
     "#4B3626",
+    "#946F2E",
     "#9E6B45",
     "#C09A48",
     "#C58E63"
@@ -3960,12 +4102,12 @@
   {
    "id": "character_terraced_institutions_yara-adult_idle",
    "sheet": "sprites.png",
-   "x": 336,
-   "y": 72,
+   "x": 0,
+   "y": 96,
    "w": 24,
    "h": 24,
-   "col": 14,
-   "row": 3,
+   "col": 0,
+   "row": 4,
    "grid": [
     1,
     1
@@ -3988,6 +4130,7 @@
    },
    "palette": [
     "#171916",
+    "#1B1612",
     "#343832",
     "#3D2A1E",
     "#3E586A",
@@ -3996,6 +4139,7 @@
     "#5A3624",
     "#6C8FA4",
     "#7A4F34",
+    "#B8AC92",
     "#D0AE71",
     "#D8CCB0"
    ],
@@ -4025,12 +4169,12 @@
   {
    "id": "character_harbor_town_hale-adult_idle",
    "sheet": "sprites.png",
-   "x": 360,
-   "y": 72,
+   "x": 24,
+   "y": 96,
    "w": 24,
    "h": 24,
-   "col": 15,
-   "row": 3,
+   "col": 1,
+   "row": 4,
    "grid": [
     1,
     1
@@ -4058,6 +4202,7 @@
     "#34506A",
     "#4A6A88",
     "#4B3626",
+    "#B59A5C",
     "#B8934F",
     "#B8AC92",
     "#D2A47F",
@@ -4090,11 +4235,11 @@
   {
    "id": "character_harbor_town_zuri-adult_idle",
    "sheet": "sprites.png",
-   "x": 0,
+   "x": 48,
    "y": 96,
    "w": 24,
    "h": 24,
-   "col": 0,
+   "col": 2,
    "row": 4,
    "grid": [
     1,
@@ -4127,6 +4272,7 @@
     "#68765B",
     "#7E8C6E",
     "#8A5362",
+    "#8A7040",
     "#D0AE71"
    ],
    "category": "character",
@@ -4155,11 +4301,11 @@
   {
    "id": "character_coastal_village_mara-youth_idle",
    "sheet": "sprites.png",
-   "x": 24,
+   "x": 72,
    "y": 96,
    "w": 24,
    "h": 24,
-   "col": 1,
+   "col": 3,
    "row": 4,
    "grid": [
     1,
@@ -4183,6 +4329,7 @@
    },
    "palette": [
     "#171916",
+    "#1B1612",
     "#243A4E",
     "#343832",
     "#34506A",
@@ -4220,11 +4367,11 @@
   {
    "id": "character_coastal_village_mara-middle-aged_idle",
    "sheet": "sprites.png",
-   "x": 48,
+   "x": 96,
    "y": 96,
    "w": 24,
    "h": 24,
-   "col": 2,
+   "col": 4,
    "row": 4,
    "grid": [
     1,
@@ -4248,12 +4395,15 @@
    },
    "palette": [
     "#171916",
+    "#1B1612",
     "#243A4E",
     "#343832",
     "#34506A",
     "#3D2A1E",
     "#4A6A88",
     "#4B3626",
+    "#946F2E",
+    "#9A9A8E",
     "#9E6B45",
     "#A7A28E",
     "#C09A48",
@@ -4286,11 +4436,11 @@
   {
    "id": "character_coastal_village_mara-elder_idle",
    "sheet": "sprites.png",
-   "x": 72,
+   "x": 120,
    "y": 96,
    "w": 24,
    "h": 24,
-   "col": 3,
+   "col": 5,
    "row": 4,
    "grid": [
     1,
@@ -4320,6 +4470,8 @@
     "#4A6A88",
     "#4B3626",
     "#7A5A3C",
+    "#946F2E",
+    "#9A9A8E",
     "#9E6B45",
     "#A7A28E",
     "#C09A48",
@@ -4352,11 +4504,11 @@
   {
    "id": "character_coastal_village_tomas-youth_idle",
    "sheet": "sprites.png",
-   "x": 96,
+   "x": 144,
    "y": 96,
    "w": 24,
    "h": 24,
-   "col": 4,
+   "col": 6,
    "row": 4,
    "grid": [
     1,
@@ -4386,6 +4538,7 @@
     "#4C5A44",
     "#68765B",
     "#7E8C6E",
+    "#B8AC92",
     "#BC8660",
     "#D8CCB0",
     "#E0B088"
@@ -4416,11 +4569,11 @@
   {
    "id": "character_coastal_village_tomas-middle-aged_idle",
    "sheet": "sprites.png",
-   "x": 120,
+   "x": 168,
    "y": 96,
    "w": 24,
    "h": 24,
-   "col": 5,
+   "col": 7,
    "row": 4,
    "grid": [
     1,
@@ -4450,7 +4603,9 @@
     "#4C5A44",
     "#68765B",
     "#7E8C6E",
+    "#9A9A8E",
     "#A7A28E",
+    "#B8AC92",
     "#BC8660",
     "#D8CCB0",
     "#E0B088"
@@ -4481,11 +4636,11 @@
   {
    "id": "character_coastal_village_tomas-elder_idle",
    "sheet": "sprites.png",
-   "x": 144,
+   "x": 192,
    "y": 96,
    "w": 24,
    "h": 24,
-   "col": 6,
+   "col": 8,
    "row": 4,
    "grid": [
     1,
@@ -4515,7 +4670,9 @@
     "#68765B",
     "#7A5A3C",
     "#7E8C6E",
+    "#9A9A8E",
     "#A7A28E",
+    "#B8AC92",
     "#BC8660",
     "#D8CCB0",
     "#E0B088"
@@ -4546,11 +4703,11 @@
   {
    "id": "character_highland_origins_iven-youth_idle",
    "sheet": "sprites.png",
-   "x": 168,
+   "x": 216,
    "y": 96,
    "w": 24,
    "h": 24,
-   "col": 7,
+   "col": 9,
    "row": 4,
    "grid": [
     1,
@@ -4575,6 +4732,7 @@
    "palette": [
     "#171916",
     "#343832",
+    "#3D2A1E",
     "#4B3626",
     "#6B3A24",
     "#783428",
@@ -4609,11 +4767,11 @@
   {
    "id": "character_highland_origins_iven-middle-aged_idle",
    "sheet": "sprites.png",
-   "x": 192,
+   "x": 240,
    "y": 96,
    "w": 24,
    "h": 24,
-   "col": 8,
+   "col": 10,
    "row": 4,
    "grid": [
     1,
@@ -4638,6 +4796,7 @@
    "palette": [
     "#171916",
     "#343832",
+    "#3D2A1E",
     "#4B3626",
     "#6B3A24",
     "#783428",
@@ -4672,11 +4831,11 @@
   {
    "id": "character_highland_origins_iven-elder_idle",
    "sheet": "sprites.png",
-   "x": 216,
+   "x": 264,
    "y": 96,
    "w": 24,
    "h": 24,
-   "col": 9,
+   "col": 11,
    "row": 4,
    "grid": [
     1,
@@ -4705,6 +4864,7 @@
     "#783428",
     "#7A5A3C",
     "#7D5035",
+    "#9A9A8E",
     "#A04A38",
     "#A06E48",
     "#A7A28E",
@@ -4734,14 +4894,2792 @@
    }
   },
   {
-   "id": "profession_coastal_village_fisher-mara_idle",
+   "id": "character_coastal_village_mara-adult_walking-a",
    "sheet": "sprites.png",
-   "x": 240,
+   "x": 288,
    "y": 96,
    "w": 24,
    "h": 24,
-   "col": 10,
+   "col": 12,
    "row": 4,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#243A4E",
+    "#343832",
+    "#34506A",
+    "#3D2A1E",
+    "#4A6A88",
+    "#4B3626",
+    "#946F2E",
+    "#9E6B45",
+    "#C09A48",
+    "#C58E63",
+    "#D0AE71"
+   ],
+   "category": "character",
+   "culture_biome": "coastal",
+   "era": "village",
+   "variant": "mara-adult",
+   "state": "walking-a",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "coastal"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "mara",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_coastal_village_mara-adult_walking-b",
+   "sheet": "sprites.png",
+   "x": 312,
+   "y": 96,
+   "w": 24,
+   "h": 24,
+   "col": 13,
+   "row": 4,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#243A4E",
+    "#343832",
+    "#34506A",
+    "#3D2A1E",
+    "#4A6A88",
+    "#4B3626",
+    "#946F2E",
+    "#9E6B45",
+    "#C09A48",
+    "#C58E63",
+    "#D0AE71"
+   ],
+   "category": "character",
+   "culture_biome": "coastal",
+   "era": "village",
+   "variant": "mara-adult",
+   "state": "walking-b",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "coastal"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "mara",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_coastal_village_mara-adult_sleeping",
+   "sheet": "sprites.png",
+   "x": 336,
+   "y": 96,
+   "w": 24,
+   "h": 24,
+   "col": 14,
+   "row": 4,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#243A4E",
+    "#34506A",
+    "#3D2A1E",
+    "#4A6A88",
+    "#4B3626",
+    "#946F2E",
+    "#9E6B45",
+    "#B8AC92",
+    "#C09A48",
+    "#C58E63",
+    "#D0AE71",
+    "#D8CCB0"
+   ],
+   "category": "character",
+   "culture_biome": "coastal",
+   "era": "village",
+   "variant": "mara-adult",
+   "state": "sleeping",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "coastal"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "mara",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_coastal_village_mara-adult_socializing",
+   "sheet": "sprites.png",
+   "x": 360,
+   "y": 96,
+   "w": 24,
+   "h": 24,
+   "col": 15,
+   "row": 4,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#243A4E",
+    "#343832",
+    "#34506A",
+    "#3D2A1E",
+    "#4A6A88",
+    "#4B3626",
+    "#946F2E",
+    "#9E6B45",
+    "#C09A48",
+    "#C58E63",
+    "#D0AE71"
+   ],
+   "category": "character",
+   "culture_biome": "coastal",
+   "era": "village",
+   "variant": "mara-adult",
+   "state": "socializing",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "coastal"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "mara",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_coastal_village_tomas-adult_walking-a",
+   "sheet": "sprites.png",
+   "x": 0,
+   "y": 120,
+   "w": 24,
+   "h": 24,
+   "col": 0,
+   "row": 5,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#4B3626",
+    "#4C5A44",
+    "#68765B",
+    "#7E8C6E",
+    "#B8AC92",
+    "#BC8660",
+    "#D8CCB0",
+    "#E0B088"
+   ],
+   "category": "character",
+   "culture_biome": "coastal",
+   "era": "village",
+   "variant": "tomas-adult",
+   "state": "walking-a",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "coastal"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "tomas",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_coastal_village_tomas-adult_walking-b",
+   "sheet": "sprites.png",
+   "x": 24,
+   "y": 120,
+   "w": 24,
+   "h": 24,
+   "col": 1,
+   "row": 5,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#4B3626",
+    "#4C5A44",
+    "#68765B",
+    "#7E8C6E",
+    "#B8AC92",
+    "#BC8660",
+    "#D8CCB0",
+    "#E0B088"
+   ],
+   "category": "character",
+   "culture_biome": "coastal",
+   "era": "village",
+   "variant": "tomas-adult",
+   "state": "walking-b",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "coastal"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "tomas",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_coastal_village_tomas-adult_sleeping",
+   "sheet": "sprites.png",
+   "x": 48,
+   "y": 120,
+   "w": 24,
+   "h": 24,
+   "col": 2,
+   "row": 5,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#4B3626",
+    "#4C5A44",
+    "#68765B",
+    "#7E8C6E",
+    "#B8AC92",
+    "#BC8660",
+    "#D8CCB0",
+    "#E0B088"
+   ],
+   "category": "character",
+   "culture_biome": "coastal",
+   "era": "village",
+   "variant": "tomas-adult",
+   "state": "sleeping",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "coastal"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "tomas",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_coastal_village_tomas-adult_socializing",
+   "sheet": "sprites.png",
+   "x": 72,
+   "y": 120,
+   "w": 24,
+   "h": 24,
+   "col": 3,
+   "row": 5,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#4B3626",
+    "#4C5A44",
+    "#68765B",
+    "#7E8C6E",
+    "#B8AC92",
+    "#BC8660",
+    "#D8CCB0",
+    "#E0B088"
+   ],
+   "category": "character",
+   "culture_biome": "coastal",
+   "era": "village",
+   "variant": "tomas-adult",
+   "state": "socializing",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "coastal"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "tomas",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_highland_origins_iven-adult_walking-a",
+   "sheet": "sprites.png",
+   "x": 96,
+   "y": 120,
+   "w": 24,
+   "h": 24,
+   "col": 4,
+   "row": 5,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#6B3A24",
+    "#783428",
+    "#7D5035",
+    "#A04A38",
+    "#A06E48",
+    "#C06A54"
+   ],
+   "category": "character",
+   "culture_biome": "highland",
+   "era": "origins",
+   "variant": "iven-adult",
+   "state": "walking-a",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "highland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "iven",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_highland_origins_iven-adult_walking-b",
+   "sheet": "sprites.png",
+   "x": 120,
+   "y": 120,
+   "w": 24,
+   "h": 24,
+   "col": 5,
+   "row": 5,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#6B3A24",
+    "#783428",
+    "#7D5035",
+    "#A04A38",
+    "#A06E48",
+    "#C06A54"
+   ],
+   "category": "character",
+   "culture_biome": "highland",
+   "era": "origins",
+   "variant": "iven-adult",
+   "state": "walking-b",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "highland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "iven",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_highland_origins_iven-adult_sleeping",
+   "sheet": "sprites.png",
+   "x": 144,
+   "y": 120,
+   "w": 24,
+   "h": 24,
+   "col": 6,
+   "row": 5,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#6B3A24",
+    "#783428",
+    "#7D5035",
+    "#A04A38",
+    "#A06E48",
+    "#B8AC92",
+    "#C06A54",
+    "#D8CCB0"
+   ],
+   "category": "character",
+   "culture_biome": "highland",
+   "era": "origins",
+   "variant": "iven-adult",
+   "state": "sleeping",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "highland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "iven",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_highland_origins_iven-adult_socializing",
+   "sheet": "sprites.png",
+   "x": 168,
+   "y": 120,
+   "w": 24,
+   "h": 24,
+   "col": 7,
+   "row": 5,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#6B3A24",
+    "#783428",
+    "#7D5035",
+    "#A04A38",
+    "#A06E48",
+    "#C06A54"
+   ],
+   "category": "character",
+   "culture_biome": "highland",
+   "era": "origins",
+   "variant": "iven-adult",
+   "state": "socializing",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "highland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "iven",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_highland_town_sela-adult_walking-a",
+   "sheet": "sprites.png",
+   "x": 192,
+   "y": 120,
+   "w": 24,
+   "h": 24,
+   "col": 8,
+   "row": 5,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#4B3626",
+    "#5A3624",
+    "#64394A",
+    "#7A4F34",
+    "#8A5362",
+    "#8A7040",
+    "#A66F7C",
+    "#C09A48",
+    "#D0AE71"
+   ],
+   "category": "character",
+   "culture_biome": "highland",
+   "era": "town",
+   "variant": "sela-adult",
+   "state": "walking-a",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "highland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "sela",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_highland_town_sela-adult_walking-b",
+   "sheet": "sprites.png",
+   "x": 216,
+   "y": 120,
+   "w": 24,
+   "h": 24,
+   "col": 9,
+   "row": 5,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#4B3626",
+    "#5A3624",
+    "#64394A",
+    "#7A4F34",
+    "#8A5362",
+    "#8A7040",
+    "#A66F7C",
+    "#C09A48",
+    "#D0AE71"
+   ],
+   "category": "character",
+   "culture_biome": "highland",
+   "era": "town",
+   "variant": "sela-adult",
+   "state": "walking-b",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "highland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "sela",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_highland_town_sela-adult_sleeping",
+   "sheet": "sprites.png",
+   "x": 240,
+   "y": 120,
+   "w": 24,
+   "h": 24,
+   "col": 10,
+   "row": 5,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#4B3626",
+    "#5A3624",
+    "#64394A",
+    "#7A4F34",
+    "#8A5362",
+    "#8A7040",
+    "#A66F7C",
+    "#B8AC92",
+    "#C09A48",
+    "#D0AE71",
+    "#D8CCB0"
+   ],
+   "category": "character",
+   "culture_biome": "highland",
+   "era": "town",
+   "variant": "sela-adult",
+   "state": "sleeping",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "highland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "sela",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_highland_town_sela-adult_socializing",
+   "sheet": "sprites.png",
+   "x": 264,
+   "y": 120,
+   "w": 24,
+   "h": 24,
+   "col": 11,
+   "row": 5,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#4B3626",
+    "#5A3624",
+    "#64394A",
+    "#7A4F34",
+    "#8A5362",
+    "#8A7040",
+    "#A66F7C",
+    "#C09A48",
+    "#D0AE71"
+   ],
+   "category": "character",
+   "culture_biome": "highland",
+   "era": "town",
+   "variant": "sela-adult",
+   "state": "socializing",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "highland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "sela",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_riverine_town_odo-adult_walking-a",
+   "sheet": "sprites.png",
+   "x": 288,
+   "y": 120,
+   "w": 24,
+   "h": 24,
+   "col": 12,
+   "row": 5,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#3E586A",
+    "#4B3626",
+    "#54758A",
+    "#6C8FA4",
+    "#7A5A3C",
+    "#946F2E",
+    "#B59A5C",
+    "#B8934F",
+    "#C09A48",
+    "#D2A47F",
+    "#F1CFA9"
+   ],
+   "category": "character",
+   "culture_biome": "riverine",
+   "era": "town",
+   "variant": "odo-adult",
+   "state": "walking-a",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "riverine"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "odo",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_riverine_town_odo-adult_walking-b",
+   "sheet": "sprites.png",
+   "x": 312,
+   "y": 120,
+   "w": 24,
+   "h": 24,
+   "col": 13,
+   "row": 5,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#3E586A",
+    "#4B3626",
+    "#54758A",
+    "#6C8FA4",
+    "#7A5A3C",
+    "#946F2E",
+    "#B59A5C",
+    "#B8934F",
+    "#C09A48",
+    "#D2A47F",
+    "#F1CFA9"
+   ],
+   "category": "character",
+   "culture_biome": "riverine",
+   "era": "town",
+   "variant": "odo-adult",
+   "state": "walking-b",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "riverine"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "odo",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_riverine_town_odo-adult_sleeping",
+   "sheet": "sprites.png",
+   "x": 336,
+   "y": 120,
+   "w": 24,
+   "h": 24,
+   "col": 14,
+   "row": 5,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#3E586A",
+    "#4B3626",
+    "#54758A",
+    "#6C8FA4",
+    "#7A5A3C",
+    "#B59A5C",
+    "#B8934F",
+    "#B8AC92",
+    "#C09A48",
+    "#D2A47F",
+    "#D8CCB0",
+    "#F1CFA9"
+   ],
+   "category": "character",
+   "culture_biome": "riverine",
+   "era": "town",
+   "variant": "odo-adult",
+   "state": "sleeping",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "riverine"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "odo",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_riverine_town_odo-adult_socializing",
+   "sheet": "sprites.png",
+   "x": 360,
+   "y": 120,
+   "w": 24,
+   "h": 24,
+   "col": 15,
+   "row": 5,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#3E586A",
+    "#4B3626",
+    "#54758A",
+    "#6C8FA4",
+    "#7A5A3C",
+    "#946F2E",
+    "#B59A5C",
+    "#B8934F",
+    "#C09A48",
+    "#D2A47F",
+    "#F1CFA9"
+   ],
+   "category": "character",
+   "culture_biome": "riverine",
+   "era": "town",
+   "variant": "odo-adult",
+   "state": "socializing",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "riverine"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "odo",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_riverine_village_nia-adult_walking-a",
+   "sheet": "sprites.png",
+   "x": 0,
+   "y": 144,
+   "w": 24,
+   "h": 24,
+   "col": 0,
+   "row": 6,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#402719",
+    "#4B3626",
+    "#5A3A28",
+    "#783428",
+    "#A04A38",
+    "#C06A54",
+    "#D8CCB0"
+   ],
+   "category": "character",
+   "culture_biome": "riverine",
+   "era": "village",
+   "variant": "nia-adult",
+   "state": "walking-a",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "riverine"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "nia",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_riverine_village_nia-adult_walking-b",
+   "sheet": "sprites.png",
+   "x": 24,
+   "y": 144,
+   "w": 24,
+   "h": 24,
+   "col": 1,
+   "row": 6,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#402719",
+    "#4B3626",
+    "#5A3A28",
+    "#783428",
+    "#A04A38",
+    "#C06A54",
+    "#D8CCB0"
+   ],
+   "category": "character",
+   "culture_biome": "riverine",
+   "era": "village",
+   "variant": "nia-adult",
+   "state": "walking-b",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "riverine"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "nia",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_riverine_village_nia-adult_sleeping",
+   "sheet": "sprites.png",
+   "x": 48,
+   "y": 144,
+   "w": 24,
+   "h": 24,
+   "col": 2,
+   "row": 6,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#402719",
+    "#4B3626",
+    "#5A3A28",
+    "#783428",
+    "#A04A38",
+    "#B8AC92",
+    "#C06A54",
+    "#D8CCB0"
+   ],
+   "category": "character",
+   "culture_biome": "riverine",
+   "era": "village",
+   "variant": "nia-adult",
+   "state": "sleeping",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "riverine"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "nia",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_riverine_village_nia-adult_socializing",
+   "sheet": "sprites.png",
+   "x": 72,
+   "y": 144,
+   "w": 24,
+   "h": 24,
+   "col": 3,
+   "row": 6,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#402719",
+    "#4B3626",
+    "#5A3A28",
+    "#783428",
+    "#A04A38",
+    "#C06A54",
+    "#D8CCB0"
+   ],
+   "category": "character",
+   "culture_biome": "riverine",
+   "era": "village",
+   "variant": "nia-adult",
+   "state": "socializing",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "riverine"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "nia",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_ashland_origins_kerr-adult_walking-a",
+   "sheet": "sprites.png",
+   "x": 96,
+   "y": 144,
+   "w": 24,
+   "h": 24,
+   "col": 4,
+   "row": 6,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#4A4E48",
+    "#4B3626",
+    "#7D5035",
+    "#A04A38",
+    "#A06E48"
+   ],
+   "category": "character",
+   "culture_biome": "ashland",
+   "era": "origins",
+   "variant": "kerr-adult",
+   "state": "walking-a",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "ashland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "kerr",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_ashland_origins_kerr-adult_walking-b",
+   "sheet": "sprites.png",
+   "x": 120,
+   "y": 144,
+   "w": 24,
+   "h": 24,
+   "col": 5,
+   "row": 6,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#4A4E48",
+    "#4B3626",
+    "#7D5035",
+    "#A04A38",
+    "#A06E48"
+   ],
+   "category": "character",
+   "culture_biome": "ashland",
+   "era": "origins",
+   "variant": "kerr-adult",
+   "state": "walking-b",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "ashland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "kerr",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_ashland_origins_kerr-adult_sleeping",
+   "sheet": "sprites.png",
+   "x": 144,
+   "y": 144,
+   "w": 24,
+   "h": 24,
+   "col": 6,
+   "row": 6,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#4A4E48",
+    "#4B3626",
+    "#783428",
+    "#7D5035",
+    "#A04A38",
+    "#A06E48",
+    "#B8AC92",
+    "#D8CCB0"
+   ],
+   "category": "character",
+   "culture_biome": "ashland",
+   "era": "origins",
+   "variant": "kerr-adult",
+   "state": "sleeping",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "ashland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "kerr",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_ashland_origins_kerr-adult_socializing",
+   "sheet": "sprites.png",
+   "x": 168,
+   "y": 144,
+   "w": 24,
+   "h": 24,
+   "col": 7,
+   "row": 6,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#4A4E48",
+    "#4B3626",
+    "#7D5035",
+    "#A04A38",
+    "#A06E48"
+   ],
+   "category": "character",
+   "culture_biome": "ashland",
+   "era": "origins",
+   "variant": "kerr-adult",
+   "state": "socializing",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "ashland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "kerr",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_ashland_village_lumi-adult_walking-a",
+   "sheet": "sprites.png",
+   "x": 192,
+   "y": 144,
+   "w": 24,
+   "h": 24,
+   "col": 8,
+   "row": 6,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#6B3A24",
+    "#946F2E",
+    "#BC8660",
+    "#C09A48",
+    "#D4B060",
+    "#E0B088"
+   ],
+   "category": "character",
+   "culture_biome": "ashland",
+   "era": "village",
+   "variant": "lumi-adult",
+   "state": "walking-a",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "ashland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "lumi",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_ashland_village_lumi-adult_walking-b",
+   "sheet": "sprites.png",
+   "x": 216,
+   "y": 144,
+   "w": 24,
+   "h": 24,
+   "col": 9,
+   "row": 6,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#6B3A24",
+    "#946F2E",
+    "#BC8660",
+    "#C09A48",
+    "#D4B060",
+    "#E0B088"
+   ],
+   "category": "character",
+   "culture_biome": "ashland",
+   "era": "village",
+   "variant": "lumi-adult",
+   "state": "walking-b",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "ashland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "lumi",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_ashland_village_lumi-adult_sleeping",
+   "sheet": "sprites.png",
+   "x": 240,
+   "y": 144,
+   "w": 24,
+   "h": 24,
+   "col": 10,
+   "row": 6,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#6B3A24",
+    "#946F2E",
+    "#B8AC92",
+    "#BC8660",
+    "#C09A48",
+    "#D4B060",
+    "#D8CCB0",
+    "#E0B088"
+   ],
+   "category": "character",
+   "culture_biome": "ashland",
+   "era": "village",
+   "variant": "lumi-adult",
+   "state": "sleeping",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "ashland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "lumi",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_ashland_village_lumi-adult_socializing",
+   "sheet": "sprites.png",
+   "x": 264,
+   "y": 144,
+   "w": 24,
+   "h": 24,
+   "col": 11,
+   "row": 6,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#6B3A24",
+    "#946F2E",
+    "#BC8660",
+    "#C09A48",
+    "#D4B060",
+    "#E0B088"
+   ],
+   "category": "character",
+   "culture_biome": "ashland",
+   "era": "village",
+   "variant": "lumi-adult",
+   "state": "socializing",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "ashland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "lumi",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_terraced_institutions_brann-adult_walking-a",
+   "sheet": "sprites.png",
+   "x": 288,
+   "y": 144,
+   "w": 24,
+   "h": 24,
+   "col": 12,
+   "row": 6,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4A4E48",
+    "#4B3626",
+    "#946F2E",
+    "#9E6B45",
+    "#C09A48",
+    "#C58E63"
+   ],
+   "category": "character",
+   "culture_biome": "terraced",
+   "era": "institutions",
+   "variant": "brann-adult",
+   "state": "walking-a",
+   "era_tags": [
+    "institutions"
+   ],
+   "culture_tags": [
+    "terraced"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "brann",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_terraced_institutions_brann-adult_walking-b",
+   "sheet": "sprites.png",
+   "x": 312,
+   "y": 144,
+   "w": 24,
+   "h": 24,
+   "col": 13,
+   "row": 6,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4A4E48",
+    "#4B3626",
+    "#946F2E",
+    "#9E6B45",
+    "#C09A48",
+    "#C58E63"
+   ],
+   "category": "character",
+   "culture_biome": "terraced",
+   "era": "institutions",
+   "variant": "brann-adult",
+   "state": "walking-b",
+   "era_tags": [
+    "institutions"
+   ],
+   "culture_tags": [
+    "terraced"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "brann",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_terraced_institutions_brann-adult_sleeping",
+   "sheet": "sprites.png",
+   "x": 336,
+   "y": 144,
+   "w": 24,
+   "h": 24,
+   "col": 14,
+   "row": 6,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4A4E48",
+    "#4B3626",
+    "#946F2E",
+    "#9E6B45",
+    "#B8AC92",
+    "#C09A48",
+    "#C58E63",
+    "#D8CCB0"
+   ],
+   "category": "character",
+   "culture_biome": "terraced",
+   "era": "institutions",
+   "variant": "brann-adult",
+   "state": "sleeping",
+   "era_tags": [
+    "institutions"
+   ],
+   "culture_tags": [
+    "terraced"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "brann",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_terraced_institutions_brann-adult_socializing",
+   "sheet": "sprites.png",
+   "x": 360,
+   "y": 144,
+   "w": 24,
+   "h": 24,
+   "col": 15,
+   "row": 6,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4A4E48",
+    "#4B3626",
+    "#946F2E",
+    "#9E6B45",
+    "#C09A48",
+    "#C58E63"
+   ],
+   "category": "character",
+   "culture_biome": "terraced",
+   "era": "institutions",
+   "variant": "brann-adult",
+   "state": "socializing",
+   "era_tags": [
+    "institutions"
+   ],
+   "culture_tags": [
+    "terraced"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "brann",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_terraced_institutions_yara-adult_walking-a",
+   "sheet": "sprites.png",
+   "x": 0,
+   "y": 168,
+   "w": 24,
+   "h": 24,
+   "col": 0,
+   "row": 7,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#3D2A1E",
+    "#3E586A",
+    "#4B3626",
+    "#54758A",
+    "#5A3624",
+    "#6C8FA4",
+    "#7A4F34",
+    "#B8AC92",
+    "#D0AE71",
+    "#D8CCB0"
+   ],
+   "category": "character",
+   "culture_biome": "terraced",
+   "era": "institutions",
+   "variant": "yara-adult",
+   "state": "walking-a",
+   "era_tags": [
+    "institutions"
+   ],
+   "culture_tags": [
+    "terraced"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "yara",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_terraced_institutions_yara-adult_walking-b",
+   "sheet": "sprites.png",
+   "x": 24,
+   "y": 168,
+   "w": 24,
+   "h": 24,
+   "col": 1,
+   "row": 7,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#3D2A1E",
+    "#3E586A",
+    "#4B3626",
+    "#54758A",
+    "#5A3624",
+    "#6C8FA4",
+    "#7A4F34",
+    "#B8AC92",
+    "#D0AE71",
+    "#D8CCB0"
+   ],
+   "category": "character",
+   "culture_biome": "terraced",
+   "era": "institutions",
+   "variant": "yara-adult",
+   "state": "walking-b",
+   "era_tags": [
+    "institutions"
+   ],
+   "culture_tags": [
+    "terraced"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "yara",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_terraced_institutions_yara-adult_sleeping",
+   "sheet": "sprites.png",
+   "x": 48,
+   "y": 168,
+   "w": 24,
+   "h": 24,
+   "col": 2,
+   "row": 7,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#3D2A1E",
+    "#3E586A",
+    "#4B3626",
+    "#54758A",
+    "#5A3624",
+    "#6C8FA4",
+    "#7A4F34",
+    "#B8AC92",
+    "#D0AE71",
+    "#D8CCB0"
+   ],
+   "category": "character",
+   "culture_biome": "terraced",
+   "era": "institutions",
+   "variant": "yara-adult",
+   "state": "sleeping",
+   "era_tags": [
+    "institutions"
+   ],
+   "culture_tags": [
+    "terraced"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "yara",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_terraced_institutions_yara-adult_socializing",
+   "sheet": "sprites.png",
+   "x": 72,
+   "y": 168,
+   "w": 24,
+   "h": 24,
+   "col": 3,
+   "row": 7,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#3D2A1E",
+    "#3E586A",
+    "#4B3626",
+    "#54758A",
+    "#5A3624",
+    "#6C8FA4",
+    "#7A4F34",
+    "#B8AC92",
+    "#D0AE71",
+    "#D8CCB0"
+   ],
+   "category": "character",
+   "culture_biome": "terraced",
+   "era": "institutions",
+   "variant": "yara-adult",
+   "state": "socializing",
+   "era_tags": [
+    "institutions"
+   ],
+   "culture_tags": [
+    "terraced"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "yara",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_harbor_town_hale-adult_walking-a",
+   "sheet": "sprites.png",
+   "x": 96,
+   "y": 168,
+   "w": 24,
+   "h": 24,
+   "col": 4,
+   "row": 7,
    "grid": [
     1,
     1
@@ -4767,10 +7705,742 @@
     "#243A4E",
     "#343832",
     "#34506A",
+    "#4A6A88",
+    "#4B3626",
+    "#B59A5C",
+    "#B8934F",
+    "#B8AC92",
+    "#D2A47F",
+    "#D8CCB0",
+    "#F1CFA9"
+   ],
+   "category": "character",
+   "culture_biome": "harbor",
+   "era": "town",
+   "variant": "hale-adult",
+   "state": "walking-a",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "harbor"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "hale",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_harbor_town_hale-adult_walking-b",
+   "sheet": "sprites.png",
+   "x": 120,
+   "y": 168,
+   "w": 24,
+   "h": 24,
+   "col": 5,
+   "row": 7,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#243A4E",
+    "#343832",
+    "#34506A",
+    "#4A6A88",
+    "#4B3626",
+    "#B59A5C",
+    "#B8934F",
+    "#B8AC92",
+    "#D2A47F",
+    "#D8CCB0",
+    "#F1CFA9"
+   ],
+   "category": "character",
+   "culture_biome": "harbor",
+   "era": "town",
+   "variant": "hale-adult",
+   "state": "walking-b",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "harbor"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "hale",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_harbor_town_hale-adult_sleeping",
+   "sheet": "sprites.png",
+   "x": 144,
+   "y": 168,
+   "w": 24,
+   "h": 24,
+   "col": 6,
+   "row": 7,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#243A4E",
+    "#34506A",
+    "#4A6A88",
+    "#4B3626",
+    "#B59A5C",
+    "#B8934F",
+    "#B8AC92",
+    "#D2A47F",
+    "#D8CCB0",
+    "#F1CFA9"
+   ],
+   "category": "character",
+   "culture_biome": "harbor",
+   "era": "town",
+   "variant": "hale-adult",
+   "state": "sleeping",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "harbor"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "hale",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_harbor_town_hale-adult_socializing",
+   "sheet": "sprites.png",
+   "x": 168,
+   "y": 168,
+   "w": 24,
+   "h": 24,
+   "col": 7,
+   "row": 7,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#243A4E",
+    "#343832",
+    "#34506A",
+    "#4A6A88",
+    "#4B3626",
+    "#B59A5C",
+    "#B8934F",
+    "#B8AC92",
+    "#D2A47F",
+    "#D8CCB0",
+    "#F1CFA9"
+   ],
+   "category": "character",
+   "culture_biome": "harbor",
+   "era": "town",
+   "variant": "hale-adult",
+   "state": "socializing",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "harbor"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "hale",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_harbor_town_zuri-adult_walking-a",
+   "sheet": "sprites.png",
+   "x": 192,
+   "y": 168,
+   "w": 24,
+   "h": 24,
+   "col": 8,
+   "row": 7,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#402719",
+    "#4B3626",
+    "#4C5A44",
+    "#5A3A28",
+    "#68765B",
+    "#7E8C6E",
+    "#8A5362",
+    "#8A7040",
+    "#D0AE71"
+   ],
+   "category": "character",
+   "culture_biome": "harbor",
+   "era": "town",
+   "variant": "zuri-adult",
+   "state": "walking-a",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "harbor"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "zuri",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_harbor_town_zuri-adult_walking-b",
+   "sheet": "sprites.png",
+   "x": 216,
+   "y": 168,
+   "w": 24,
+   "h": 24,
+   "col": 9,
+   "row": 7,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#402719",
+    "#4B3626",
+    "#4C5A44",
+    "#5A3A28",
+    "#68765B",
+    "#7E8C6E",
+    "#8A5362",
+    "#8A7040",
+    "#D0AE71"
+   ],
+   "category": "character",
+   "culture_biome": "harbor",
+   "era": "town",
+   "variant": "zuri-adult",
+   "state": "walking-b",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "harbor"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "zuri",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_harbor_town_zuri-adult_sleeping",
+   "sheet": "sprites.png",
+   "x": 240,
+   "y": 168,
+   "w": 24,
+   "h": 24,
+   "col": 10,
+   "row": 7,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#402719",
+    "#4B3626",
+    "#4C5A44",
+    "#5A3A28",
+    "#64394A",
+    "#68765B",
+    "#7E8C6E",
+    "#8A5362",
+    "#8A7040",
+    "#B8AC92",
+    "#D0AE71",
+    "#D8CCB0"
+   ],
+   "category": "character",
+   "culture_biome": "harbor",
+   "era": "town",
+   "variant": "zuri-adult",
+   "state": "sleeping",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "harbor"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "zuri",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "character_harbor_town_zuri-adult_socializing",
+   "sheet": "sprites.png",
+   "x": 264,
+   "y": 168,
+   "w": 24,
+   "h": 24,
+   "col": 11,
+   "row": 7,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#402719",
+    "#4B3626",
+    "#4C5A44",
+    "#5A3A28",
+    "#68765B",
+    "#7E8C6E",
+    "#8A5362",
+    "#8A7040",
+    "#D0AE71"
+   ],
+   "category": "character",
+   "culture_biome": "harbor",
+   "era": "town",
+   "variant": "zuri-adult",
+   "state": "socializing",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "harbor"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b",
+    "sleeping",
+    "socializing"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "zuri",
+    "age": "adult"
+   }
+  },
+  {
+   "id": "effect_volcanic_origins_rain-light_overlay",
+   "sheet": "sprites.png",
+   "x": 288,
+   "y": 168,
+   "w": 24,
+   "h": 24,
+   "col": 12,
+   "row": 7,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    12
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#6C93A3",
+    "#C9DAD6"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "origins",
+   "variant": "rain-light",
+   "state": "overlay",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "overlay"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "rain",
+    "tile_role": "effect"
+   }
+  },
+  {
+   "id": "effect_volcanic_origins_ashfall_overlay",
+   "sheet": "sprites.png",
+   "x": 312,
+   "y": 168,
+   "w": 24,
+   "h": 24,
+   "col": 13,
+   "row": 7,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    12
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#6F716A",
+    "#A7A28E"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "origins",
+   "variant": "ashfall",
+   "state": "overlay",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "overlay"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "ashfall",
+    "tile_role": "effect"
+   }
+  },
+  {
+   "id": "effect_volcanic_origins_fog-low_overlay",
+   "sheet": "sprites.png",
+   "x": 336,
+   "y": 168,
+   "w": 24,
+   "h": 24,
+   "col": 14,
+   "row": 7,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    12
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#B8AC92",
+    "#CFC0A5"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "origins",
+   "variant": "fog-low",
+   "state": "overlay",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "overlay"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "fog",
+    "tile_role": "effect"
+   }
+  },
+  {
+   "id": "profession_coastal_village_fisher-mara_idle",
+   "sheet": "sprites.png",
+   "x": 360,
+   "y": 168,
+   "w": 24,
+   "h": 24,
+   "col": 15,
+   "row": 7,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#243A4E",
+    "#343832",
+    "#34506A",
     "#3D2A1E",
     "#4A6A88",
     "#4B3626",
+    "#6B4A34",
     "#7A5A3C",
+    "#946F2E",
     "#9E6B45",
     "#B79F78",
     "#C09A48",
@@ -4806,12 +8476,12 @@
   {
    "id": "profession_coastal_village_fisher-mara_working",
    "sheet": "sprites.png",
-   "x": 264,
-   "y": 96,
+   "x": 0,
+   "y": 192,
    "w": 24,
    "h": 24,
-   "col": 11,
-   "row": 4,
+   "col": 0,
+   "row": 8,
    "grid": [
     1,
     1
@@ -4834,13 +8504,16 @@
    },
    "palette": [
     "#171916",
+    "#1B1612",
     "#243A4E",
     "#343832",
     "#34506A",
     "#3D2A1E",
     "#4A6A88",
     "#4B3626",
+    "#6B4A34",
     "#7A5A3C",
+    "#946F2E",
     "#9E6B45",
     "#B79F78",
     "#C09A48",
@@ -4876,12 +8549,12 @@
   {
    "id": "profession_coastal_village_farmer-tomas_idle",
    "sheet": "sprites.png",
-   "x": 288,
-   "y": 96,
+   "x": 24,
+   "y": 192,
    "w": 24,
    "h": 24,
-   "col": 12,
-   "row": 4,
+   "col": 1,
+   "row": 8,
    "grid": [
     1,
     1
@@ -4906,6 +8579,7 @@
     "#171916",
     "#1B1612",
     "#343832",
+    "#4A4D49",
     "#4B3626",
     "#4C5A44",
     "#68765B",
@@ -4915,6 +8589,7 @@
     "#8A7040",
     "#9A9A8E",
     "#B59A5C",
+    "#B8AC92",
     "#BC8660",
     "#D8CCB0",
     "#E0B088"
@@ -4947,12 +8622,12 @@
   {
    "id": "profession_coastal_village_farmer-tomas_working",
    "sheet": "sprites.png",
-   "x": 312,
-   "y": 96,
+   "x": 48,
+   "y": 192,
    "w": 24,
    "h": 24,
-   "col": 13,
-   "row": 4,
+   "col": 2,
+   "row": 8,
    "grid": [
     1,
     1
@@ -4977,6 +8652,7 @@
     "#171916",
     "#1B1612",
     "#343832",
+    "#4A4D49",
     "#4B3626",
     "#4C5A44",
     "#68765B",
@@ -4986,6 +8662,7 @@
     "#8A7040",
     "#9A9A8E",
     "#B59A5C",
+    "#B8AC92",
     "#BC8660",
     "#D8CCB0",
     "#E0B088"
@@ -5018,12 +8695,12 @@
   {
    "id": "profession_highland_origins_smith-iven_idle",
    "sheet": "sprites.png",
-   "x": 336,
-   "y": 96,
+   "x": 72,
+   "y": 192,
    "w": 24,
    "h": 24,
-   "col": 14,
-   "row": 4,
+   "col": 3,
+   "row": 8,
    "grid": [
     1,
     1
@@ -5047,6 +8724,8 @@
    "palette": [
     "#171916",
     "#343832",
+    "#3D2A1E",
+    "#4A4D49",
     "#4B3626",
     "#6B3A24",
     "#6F716A",
@@ -5086,12 +8765,12 @@
   {
    "id": "profession_highland_origins_smith-iven_working",
    "sheet": "sprites.png",
-   "x": 360,
-   "y": 96,
+   "x": 96,
+   "y": 192,
    "w": 24,
    "h": 24,
-   "col": 15,
-   "row": 4,
+   "col": 4,
+   "row": 8,
    "grid": [
     1,
     1
@@ -5115,6 +8794,8 @@
    "palette": [
     "#171916",
     "#343832",
+    "#3D2A1E",
+    "#4A4D49",
     "#4B3626",
     "#6B3A24",
     "#6F716A",
@@ -5154,12 +8835,12 @@
   {
    "id": "profession_highland_town_healer-sela_idle",
    "sheet": "sprites.png",
-   "x": 0,
-   "y": 120,
+   "x": 120,
+   "y": 192,
    "w": 24,
    "h": 24,
-   "col": 0,
-   "row": 5,
+   "col": 5,
+   "row": 8,
    "grid": [
     1,
     1
@@ -5190,6 +8871,8 @@
     "#68765B",
     "#7A4F34",
     "#8A5362",
+    "#8A7040",
+    "#946F2E",
     "#A66F7C",
     "#A9B57F",
     "#C09A48",
@@ -5223,12 +8906,12 @@
   {
    "id": "profession_highland_town_healer-sela_working",
    "sheet": "sprites.png",
-   "x": 24,
-   "y": 120,
+   "x": 144,
+   "y": 192,
    "w": 24,
    "h": 24,
-   "col": 1,
-   "row": 5,
+   "col": 6,
+   "row": 8,
    "grid": [
     1,
     1
@@ -5259,6 +8942,8 @@
     "#68765B",
     "#7A4F34",
     "#8A5362",
+    "#8A7040",
+    "#946F2E",
     "#A66F7C",
     "#A9B57F",
     "#C09A48",
@@ -5292,12 +8977,12 @@
   {
    "id": "profession_riverine_town_merchant-odo_idle",
    "sheet": "sprites.png",
-   "x": 48,
-   "y": 120,
+   "x": 168,
+   "y": 192,
    "w": 24,
    "h": 24,
-   "col": 2,
-   "row": 5,
+   "col": 7,
+   "row": 8,
    "grid": [
     1,
     1
@@ -5325,7 +9010,9 @@
     "#4B3626",
     "#54758A",
     "#6C8FA4",
+    "#946F2E",
     "#A47E52",
+    "#B59A5C",
     "#B8934F",
     "#C09A48",
     "#D2A47F",
@@ -5360,12 +9047,12 @@
   {
    "id": "profession_riverine_town_merchant-odo_working",
    "sheet": "sprites.png",
-   "x": 72,
-   "y": 120,
+   "x": 192,
+   "y": 192,
    "w": 24,
    "h": 24,
-   "col": 3,
-   "row": 5,
+   "col": 8,
+   "row": 8,
    "grid": [
     1,
     1
@@ -5393,7 +9080,9 @@
     "#4B3626",
     "#54758A",
     "#6C8FA4",
+    "#946F2E",
     "#A47E52",
+    "#B59A5C",
     "#B8934F",
     "#C09A48",
     "#D2A47F",
@@ -5428,12 +9117,12 @@
   {
    "id": "profession_riverine_village_priest-nia_idle",
    "sheet": "sprites.png",
-   "x": 96,
-   "y": 120,
+   "x": 216,
+   "y": 192,
    "w": 24,
    "h": 24,
-   "col": 4,
-   "row": 5,
+   "col": 9,
+   "row": 8,
    "grid": [
     1,
     1
@@ -5495,12 +9184,12 @@
   {
    "id": "profession_riverine_village_priest-nia_working",
    "sheet": "sprites.png",
-   "x": 120,
-   "y": 120,
+   "x": 240,
+   "y": 192,
    "w": 24,
    "h": 24,
-   "col": 5,
-   "row": 5,
+   "col": 10,
+   "row": 8,
    "grid": [
     1,
     1
@@ -5528,6 +9217,7 @@
     "#4B3626",
     "#5A3A28",
     "#783428",
+    "#8A7040",
     "#A04A38",
     "#A47E52",
     "#C06A54",
@@ -5674,8 +9364,7 @@
     "#C97A57",
     "#D0AE71",
     "#D6A983",
-    "#E4C98D",
-    "#F2EBDD"
+    "#E4C98D"
    ],
    "category": "portrait",
    "culture_biome": "coastal",
@@ -6264,8 +9953,7 @@
     "#BC8660",
     "#C97A57",
     "#E0B088",
-    "#EDC9A6",
-    "#F2EBDD"
+    "#EDC9A6"
    ],
    "category": "portrait",
    "culture_biome": "coastal",
@@ -6470,6 +10158,7 @@
     "#171916",
     "#1B1612",
     "#3D2A1E",
+    "#3E6277",
     "#4C5A44",
     "#68765B",
     "#6C93A3",
@@ -6755,11 +10444,13 @@
    },
    "palette": [
     "#171916",
+    "#242722",
     "#343832",
     "#3D2A1E",
     "#6B3A24",
     "#783428",
     "#7D5035",
+    "#8A3F2A",
     "#A04A38",
     "#A06E48",
     "#B58662",
@@ -6826,17 +10517,18 @@
    },
    "palette": [
     "#171916",
+    "#242722",
     "#343832",
     "#3D2A1E",
     "#6B3A24",
     "#783428",
     "#7D5035",
+    "#8A3F2A",
     "#A04A38",
     "#A06E48",
     "#B58662",
     "#C06A54",
-    "#C97A57",
-    "#F2EBDD"
+    "#C97A57"
    ],
    "category": "portrait",
    "culture_biome": "highland",
@@ -6897,11 +10589,13 @@
    },
    "palette": [
     "#171916",
+    "#242722",
     "#343832",
     "#3D2A1E",
     "#6B3A24",
     "#783428",
     "#7D5035",
+    "#8A3F2A",
     "#A04A38",
     "#A06E48",
     "#B58662",
@@ -6968,11 +10662,13 @@
    },
    "palette": [
     "#171916",
+    "#242722",
     "#343832",
     "#3D2A1E",
     "#6B3A24",
     "#783428",
     "#7D5035",
+    "#8A3F2A",
     "#A04A38",
     "#A06E48",
     "#B58662",
@@ -7039,12 +10735,15 @@
    },
    "palette": [
     "#171916",
+    "#242722",
     "#343832",
     "#3D2A1E",
+    "#3E6277",
     "#6B3A24",
     "#6C93A3",
     "#783428",
     "#7D5035",
+    "#8A3F2A",
     "#A04A38",
     "#A06E48",
     "#B58662",
@@ -7112,11 +10811,13 @@
    },
    "palette": [
     "#171916",
+    "#242722",
     "#343832",
     "#3D2A1E",
     "#6B3A24",
     "#783428",
     "#7D5035",
+    "#8A3F2A",
     "#A04A38",
     "#A06E48",
     "#B58662",
@@ -7183,11 +10884,13 @@
    },
    "palette": [
     "#171916",
+    "#242722",
     "#343832",
     "#3D2A1E",
     "#6B3A24",
     "#783428",
     "#7D5035",
+    "#8A3F2A",
     "#A04A38",
     "#A06E48",
     "#B58662",
@@ -7254,12 +10957,14 @@
    },
    "palette": [
     "#171916",
+    "#242722",
     "#343832",
     "#3D2A1E",
     "#6B3A24",
     "#6C93A3",
     "#783428",
     "#7D5035",
+    "#8A3F2A",
     "#A04A38",
     "#A06E48",
     "#B58662",
@@ -7332,6 +11037,7 @@
     "#64394A",
     "#7A4F34",
     "#8A5362",
+    "#8A7040",
     "#92664A",
     "#946F2E",
     "#A66F7C",
@@ -7403,14 +11109,15 @@
     "#5A3624",
     "#64394A",
     "#7A4F34",
+    "#8A3F2A",
     "#8A5362",
+    "#8A7040",
     "#92664A",
     "#946F2E",
     "#A66F7C",
     "#C09A48",
     "#C97A57",
-    "#D0AE71",
-    "#F2EBDD"
+    "#D0AE71"
    ],
    "category": "portrait",
    "culture_biome": "highland",
@@ -7477,6 +11184,7 @@
     "#64394A",
     "#7A4F34",
     "#8A5362",
+    "#8A7040",
     "#92664A",
     "#946F2E",
     "#A66F7C",
@@ -7549,6 +11257,7 @@
     "#64394A",
     "#7A4F34",
     "#8A5362",
+    "#8A7040",
     "#92664A",
     "#946F2E",
     "#A66F7C",
@@ -7617,11 +11326,13 @@
     "#171916",
     "#1B1612",
     "#3D2A1E",
+    "#3E6277",
     "#5A3624",
     "#64394A",
     "#6C93A3",
     "#7A4F34",
     "#8A5362",
+    "#8A7040",
     "#92664A",
     "#946F2E",
     "#A66F7C",
@@ -7695,6 +11406,7 @@
     "#64394A",
     "#7A4F34",
     "#8A5362",
+    "#8A7040",
     "#92664A",
     "#946F2E",
     "#A66F7C",
@@ -7767,6 +11479,7 @@
     "#64394A",
     "#7A4F34",
     "#8A5362",
+    "#8A7040",
     "#92664A",
     "#946F2E",
     "#A66F7C",
@@ -7840,6 +11553,7 @@
     "#6C93A3",
     "#7A4F34",
     "#8A5362",
+    "#8A7040",
     "#92664A",
     "#946F2E",
     "#A66F7C",
@@ -7991,7 +11705,6 @@
     "#D0AE71",
     "#D2A47F",
     "#F1CFA9",
-    "#F2EBDD",
     "#F8E2C6"
    ],
    "category": "portrait",
@@ -8569,8 +12282,7 @@
     "#B8AC92",
     "#C06A54",
     "#C97A57",
-    "#D8CCB0",
-    "#F2EBDD"
+    "#D8CCB0"
    ],
    "category": "portrait",
    "culture_biome": "riverine",
@@ -9051,6 +12763,7 @@
     "#343832",
     "#3D2A1E",
     "#4A4E48",
+    "#783428",
     "#7D5035",
     "#A04A38",
     "#A06E48",
@@ -9121,12 +12834,12 @@
     "#343832",
     "#3D2A1E",
     "#4A4E48",
+    "#783428",
     "#7D5035",
     "#A04A38",
     "#A06E48",
     "#B58662",
-    "#C97A57",
-    "#F2EBDD"
+    "#C97A57"
    ],
    "category": "portrait",
    "culture_biome": "ashland",
@@ -9192,6 +12905,7 @@
     "#343832",
     "#3D2A1E",
     "#4A4E48",
+    "#783428",
     "#7D5035",
     "#A04A38",
     "#A06E48",
@@ -9262,6 +12976,7 @@
     "#343832",
     "#3D2A1E",
     "#4A4E48",
+    "#783428",
     "#7D5035",
     "#A04A38",
     "#A06E48",
@@ -9331,8 +13046,10 @@
     "#242722",
     "#343832",
     "#3D2A1E",
+    "#3E6277",
     "#4A4E48",
     "#6C93A3",
+    "#783428",
     "#7D5035",
     "#A04A38",
     "#A06E48",
@@ -9404,6 +13121,7 @@
     "#343832",
     "#3D2A1E",
     "#4A4E48",
+    "#783428",
     "#7D5035",
     "#A04A38",
     "#A06E48",
@@ -9474,6 +13192,7 @@
     "#343832",
     "#3D2A1E",
     "#4A4E48",
+    "#783428",
     "#7D5035",
     "#A04A38",
     "#A06E48",
@@ -9545,6 +13264,7 @@
     "#3D2A1E",
     "#4A4E48",
     "#6C93A3",
+    "#783428",
     "#7D5035",
     "#A04A38",
     "#A06E48",
@@ -9610,6 +13330,7 @@
    },
    "palette": [
     "#171916",
+    "#1B1612",
     "#242722",
     "#343832",
     "#3D2A1E",
@@ -9683,6 +13404,7 @@
    },
    "palette": [
     "#171916",
+    "#1B1612",
     "#242722",
     "#343832",
     "#3D2A1E",
@@ -9694,8 +13416,7 @@
     "#C97A57",
     "#D4B060",
     "#E0B088",
-    "#EDC9A6",
-    "#F2EBDD"
+    "#EDC9A6"
    ],
    "category": "portrait",
    "culture_biome": "ashland",
@@ -9756,6 +13477,7 @@
    },
    "palette": [
     "#171916",
+    "#1B1612",
     "#242722",
     "#343832",
     "#3D2A1E",
@@ -9829,6 +13551,7 @@
    },
    "palette": [
     "#171916",
+    "#1B1612",
     "#242722",
     "#343832",
     "#3D2A1E",
@@ -9902,6 +13625,7 @@
    },
    "palette": [
     "#171916",
+    "#1B1612",
     "#242722",
     "#343832",
     "#3D2A1E",
@@ -9977,6 +13701,7 @@
    },
    "palette": [
     "#171916",
+    "#1B1612",
     "#242722",
     "#343832",
     "#3D2A1E",
@@ -10050,6 +13775,7 @@
    },
    "palette": [
     "#171916",
+    "#1B1612",
     "#242722",
     "#343832",
     "#3D2A1E",
@@ -10123,6 +13849,7 @@
    },
    "palette": [
     "#171916",
+    "#1B1612",
     "#242722",
     "#343832",
     "#3D2A1E",
@@ -10278,8 +14005,7 @@
     "#9E6B45",
     "#C58E63",
     "#C97A57",
-    "#D6A983",
-    "#F2EBDD"
+    "#D6A983"
    ],
    "category": "portrait",
    "culture_biome": "terraced",
@@ -10486,6 +14212,7 @@
     "#242722",
     "#343832",
     "#3D2A1E",
+    "#3E6277",
     "#4A4E48",
     "#6B3A24",
     "#6C93A3",
@@ -10851,13 +14578,13 @@
     "#6B3A24",
     "#6C8FA4",
     "#7A4F34",
+    "#8A3F2A",
     "#92664A",
     "#B8AC92",
     "#C97A57",
     "#D0AE71",
     "#D8CCB0",
-    "#E4C98D",
-    "#F2EBDD"
+    "#E4C98D"
    ],
    "category": "portrait",
    "culture_biome": "terraced",
@@ -11069,6 +14796,7 @@
     "#1B1612",
     "#3D2A1E",
     "#3E586A",
+    "#3E6277",
     "#54758A",
     "#5A3624",
     "#6B3A24",
@@ -11448,7 +15176,6 @@
     "#D2A47F",
     "#D8CCB0",
     "#F1CFA9",
-    "#F2EBDD",
     "#F8E2C6"
    ],
    "category": "portrait",
@@ -11948,10 +15675,12 @@
     "#402719",
     "#4C5A44",
     "#5A3A28",
+    "#64394A",
     "#68765B",
     "#70503C",
     "#7E8C6E",
     "#8A5362",
+    "#8A7040",
     "#D0AE71",
     "#F2EBDD"
    ],
@@ -12019,13 +15748,14 @@
     "#402719",
     "#4C5A44",
     "#5A3A28",
+    "#64394A",
     "#68765B",
     "#70503C",
     "#7E8C6E",
     "#8A5362",
+    "#8A7040",
     "#C97A57",
-    "#D0AE71",
-    "#F2EBDD"
+    "#D0AE71"
    ],
    "category": "portrait",
    "culture_biome": "harbor",
@@ -12091,10 +15821,12 @@
     "#402719",
     "#4C5A44",
     "#5A3A28",
+    "#64394A",
     "#68765B",
     "#70503C",
     "#7E8C6E",
     "#8A5362",
+    "#8A7040",
     "#D0AE71",
     "#F2EBDD"
    ],
@@ -12162,10 +15894,12 @@
     "#402719",
     "#4C5A44",
     "#5A3A28",
+    "#64394A",
     "#68765B",
     "#70503C",
     "#7E8C6E",
     "#8A5362",
+    "#8A7040",
     "#D0AE71",
     "#F2EBDD"
    ],
@@ -12230,14 +15964,17 @@
     "#171916",
     "#1B1612",
     "#3D2A1E",
+    "#3E6277",
     "#402719",
     "#4C5A44",
     "#5A3A28",
+    "#64394A",
     "#68765B",
     "#6C93A3",
     "#70503C",
     "#7E8C6E",
     "#8A5362",
+    "#8A7040",
     "#C9DAD6",
     "#D0AE71",
     "#F2EBDD"
@@ -12306,10 +16043,12 @@
     "#402719",
     "#4C5A44",
     "#5A3A28",
+    "#64394A",
     "#68765B",
     "#70503C",
     "#7E8C6E",
     "#8A5362",
+    "#8A7040",
     "#D0AE71",
     "#F2EBDD"
    ],
@@ -12377,10 +16116,12 @@
     "#402719",
     "#4C5A44",
     "#5A3A28",
+    "#64394A",
     "#68765B",
     "#70503C",
     "#7E8C6E",
     "#8A5362",
+    "#8A7040",
     "#D0AE71",
     "#F2EBDD"
    ],
@@ -12448,11 +16189,13 @@
     "#402719",
     "#4C5A44",
     "#5A3A28",
+    "#64394A",
     "#68765B",
     "#6C93A3",
     "#70503C",
     "#7E8C6E",
     "#8A5362",
+    "#8A7040",
     "#D0AE71",
     "#F2EBDD"
    ],
@@ -12587,6 +16330,7 @@
     "#243A4E",
     "#34506A",
     "#3D2A1E",
+    "#4A4D49",
     "#4A6A88",
     "#6B3A24",
     "#8A3F2A",
@@ -12594,6 +16338,7 @@
     "#9A9A8E",
     "#9E6B45",
     "#A7A28E",
+    "#B8AC92",
     "#C58E63",
     "#D0AE71",
     "#D6A983",
@@ -12655,12 +16400,14 @@
     "#171916",
     "#243A4E",
     "#34506A",
+    "#4A4D49",
     "#4A6A88",
     "#8A3F2A",
     "#946F2E",
     "#9A9A8E",
     "#9E6B45",
     "#A7A28E",
+    "#B8AC92",
     "#C58E63",
     "#D0AE71",
     "#D6A983",
@@ -12791,6 +16538,7 @@
     "#68765B",
     "#7E8C6E",
     "#8A3F2A",
+    "#9A9A8E",
     "#A7A28E",
     "#B8AC92",
     "#BC8660",
@@ -12916,11 +16664,13 @@
    },
    "palette": [
     "#171916",
+    "#242722",
     "#343832",
     "#3D2A1E",
     "#6B3A24",
     "#783428",
     "#7D5035",
+    "#8A3F2A",
     "#A04A38",
     "#A06E48",
     "#B58662",
@@ -12980,15 +16730,19 @@
    },
    "palette": [
     "#171916",
+    "#242722",
     "#343832",
     "#3D2A1E",
     "#6B3A24",
     "#783428",
     "#7D5035",
+    "#8A3F2A",
+    "#9A9A8E",
     "#A04A38",
     "#A06E48",
     "#A7A28E",
     "#B58662",
+    "#B8AC92",
     "#C06A54",
     "#C97A57",
     "#E7DDC9",
@@ -13046,6 +16800,7 @@
    },
    "palette": [
     "#171916",
+    "#242722",
     "#343832",
     "#783428",
     "#7D5035",
@@ -13054,6 +16809,7 @@
     "#A06E48",
     "#A7A28E",
     "#B58662",
+    "#B8AC92",
     "#C06A54",
     "#E7DDC9",
     "#F2EBDD"
@@ -13080,6 +16836,673 @@
     "character": "iven",
     "age": "elder",
     "expression": "neutral"
+   }
+  }
+ ],
+ "scenes": [
+  {
+   "id": "scene_volcanic_village_island-map_noon",
+   "file": "scenes/scene_volcanic_village_island-map_noon.png",
+   "pixels": [
+    960,
+    720
+   ],
+   "category": "scene",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "island-map",
+   "state": "noon",
+   "tile_size": 24,
+   "palette": [
+    "#171916",
+    "#242722",
+    "#2B2A28",
+    "#2E4034",
+    "#2F4A5C",
+    "#34506A",
+    "#3E6277",
+    "#405443",
+    "#4A3426",
+    "#4A4743",
+    "#4A4D49",
+    "#4B3626",
+    "#4F6347",
+    "#5A7350",
+    "#68765B",
+    "#6B4A34",
+    "#6B5F4C",
+    "#6C93A3",
+    "#6F716A",
+    "#783428",
+    "#7A5A3C",
+    "#8A3A26",
+    "#8A3F2A",
+    "#8A6446",
+    "#8A7040",
+    "#8B9A6B",
+    "#8E8068",
+    "#9A9A8E",
+    "#A04A38",
+    "#A47E52",
+    "#A7A28E",
+    "#A9B57F",
+    "#B0A283",
+    "#B59A5C",
+    "#B65A3C",
+    "#B79F78",
+    "#B8AC92",
+    "#C97A57",
+    "#C9DAD6",
+    "#CFC0A5",
+    "#D0AE71",
+    "#D2BC8D",
+    "#D8CCB0",
+    "#E08A4A",
+    "#E4C98D",
+    "#E4D3A8",
+    "#E7DDC9",
+    "#F2EBDD"
+   ],
+   "details": {
+    "tiles": [
+     40,
+     30
+    ],
+    "kind": "island-map",
+    "buildings": 19,
+    "features": [
+     "volcano",
+     "river",
+     "coast",
+     "mountain",
+     "forest",
+     "fertile",
+     "village"
+    ]
+   }
+  },
+  {
+   "id": "scene_volcanic_village_village-view_dawn",
+   "file": "scenes/scene_volcanic_village_village-view_dawn.png",
+   "pixels": [
+    648,
+    336
+   ],
+   "category": "scene",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "village-view",
+   "state": "dawn",
+   "tile_size": 24,
+   "palette": [
+    "#362D2B",
+    "#413834",
+    "#463B39",
+    "#484D43",
+    "#495566",
+    "#4D5A72",
+    "#55697D",
+    "#575D50",
+    "#604337",
+    "#605250",
+    "#605755",
+    "#614437",
+    "#636953",
+    "#6C775A",
+    "#787964",
+    "#7B92A3",
+    "#7C5443",
+    "#7C6657",
+    "#7F7571",
+    "#884238",
+    "#896249",
+    "#966A52",
+    "#96744C",
+    "#969872",
+    "#974736",
+    "#974B3A",
+    "#99816F",
+    "#A49891",
+    "#AA5446",
+    "#AD805C",
+    "#AF9F90",
+    "#B1AF83",
+    "#B79F87",
+    "#BB9864",
+    "#BD6149",
+    "#BD9C7D",
+    "#BEA794",
+    "#CD7C60",
+    "#CDD0D1",
+    "#D2B9A5",
+    "#D3A976",
+    "#D5B58F",
+    "#DAC3AF",
+    "#E28A54",
+    "#E5C18F",
+    "#E5C9A8",
+    "#E8D2C6",
+    "#F2DFD8"
+   ],
+   "details": {
+    "tiles": [
+     27,
+     14
+    ],
+    "kind": "village-view",
+    "lighting": "dawn",
+    "buildings": 19,
+    "building_ids": [
+     "building_ashland_village_house-d_damaged",
+     "building_ashland_village_house-d_intact",
+     "building_coastal_village_house-a_intact",
+     "building_harbor_town_market-a_intact",
+     "building_highland_town_workshop-a_intact",
+     "building_highland_village_house-b_intact",
+     "building_riverine_institutions_civic-a_intact",
+     "building_riverine_village_house-c_construction",
+     "building_riverine_village_house-c_intact",
+     "building_terraced_village_farm-a_intact"
+    ],
+    "states_shown": [
+     "construction",
+     "damaged",
+     "intact"
+    ]
+   }
+  },
+  {
+   "id": "scene_volcanic_village_village-view_noon",
+   "file": "scenes/scene_volcanic_village_village-view_noon.png",
+   "pixels": [
+    648,
+    336
+   ],
+   "category": "scene",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "village-view",
+   "state": "noon",
+   "tile_size": 24,
+   "palette": [
+    "#171916",
+    "#242722",
+    "#2B2A28",
+    "#2E4034",
+    "#2F4A5C",
+    "#34506A",
+    "#3E6277",
+    "#405443",
+    "#4A3426",
+    "#4A4743",
+    "#4A4D49",
+    "#4B3626",
+    "#4F6347",
+    "#5A7350",
+    "#68765B",
+    "#6B4A34",
+    "#6B5F4C",
+    "#6C93A3",
+    "#6F716A",
+    "#783428",
+    "#7A5A3C",
+    "#8A3A26",
+    "#8A3F2A",
+    "#8A6446",
+    "#8A7040",
+    "#8B9A6B",
+    "#8E8068",
+    "#9A9A8E",
+    "#A04A38",
+    "#A47E52",
+    "#A7A28E",
+    "#A9B57F",
+    "#B0A283",
+    "#B59A5C",
+    "#B65A3C",
+    "#B79F78",
+    "#B8AC92",
+    "#C97A57",
+    "#C9DAD6",
+    "#CFC0A5",
+    "#D0AE71",
+    "#D2BC8D",
+    "#D8CCB0",
+    "#E08A4A",
+    "#E4C98D",
+    "#E4D3A8",
+    "#E7DDC9",
+    "#F2EBDD"
+   ],
+   "details": {
+    "tiles": [
+     27,
+     14
+    ],
+    "kind": "village-view",
+    "lighting": "noon",
+    "buildings": 19,
+    "building_ids": [
+     "building_ashland_village_house-d_damaged",
+     "building_ashland_village_house-d_intact",
+     "building_coastal_village_house-a_intact",
+     "building_harbor_town_market-a_intact",
+     "building_highland_town_workshop-a_intact",
+     "building_highland_village_house-b_intact",
+     "building_riverine_institutions_civic-a_intact",
+     "building_riverine_village_house-c_construction",
+     "building_riverine_village_house-c_intact",
+     "building_terraced_village_farm-a_intact"
+    ],
+    "states_shown": [
+     "construction",
+     "damaged",
+     "intact"
+    ]
+   }
+  },
+  {
+   "id": "scene_volcanic_village_village-view_sunset",
+   "file": "scenes/scene_volcanic_village_village-view_sunset.png",
+   "pixels": [
+    648,
+    336
+   ],
+   "category": "scene",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "village-view",
+   "state": "sunset",
+   "tile_size": 24,
+   "palette": [
+    "#452E1B",
+    "#4E3722",
+    "#533926",
+    "#55482D",
+    "#554F46",
+    "#58534F",
+    "#5F6058",
+    "#625636",
+    "#6A4D36",
+    "#6A513A",
+    "#6B4024",
+    "#6C4124",
+    "#6D6139",
+    "#756C3F",
+    "#806E46",
+    "#828476",
+    "#835E3C",
+    "#844F2D",
+    "#866B50",
+    "#8F3F25",
+    "#8F5A32",
+    "#9B6A34",
+    "#9B8951",
+    "#9C6138",
+    "#9D4324",
+    "#9D4726",
+    "#9E754F",
+    "#A78968",
+    "#AE4E2F",
+    "#B07440",
+    "#B28F68",
+    "#B39D5F",
+    "#B98F61",
+    "#BE8947",
+    "#BF5A32",
+    "#BF8D5A",
+    "#C0966B",
+    "#CE7144",
+    "#CEBA9B",
+    "#D3A679",
+    "#D49855",
+    "#D5A368",
+    "#DAAF80",
+    "#E17D3B",
+    "#E5AD69",
+    "#E5B57B",
+    "#E7BD92",
+    "#F1C8A0"
+   ],
+   "details": {
+    "tiles": [
+     27,
+     14
+    ],
+    "kind": "village-view",
+    "lighting": "sunset",
+    "buildings": 19,
+    "building_ids": [
+     "building_ashland_village_house-d_damaged",
+     "building_ashland_village_house-d_intact",
+     "building_coastal_village_house-a_intact",
+     "building_harbor_town_market-a_intact",
+     "building_highland_town_workshop-a_intact",
+     "building_highland_village_house-b_intact",
+     "building_riverine_institutions_civic-a_intact",
+     "building_riverine_village_house-c_construction",
+     "building_riverine_village_house-c_intact",
+     "building_terraced_village_farm-a_intact"
+    ],
+    "states_shown": [
+     "construction",
+     "damaged",
+     "intact"
+    ]
+   }
+  },
+  {
+   "id": "scene_volcanic_village_village-view_night",
+   "file": "scenes/scene_volcanic_village_village-view_night.png",
+   "pixels": [
+    648,
+    336
+   ],
+   "category": "scene",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "village-view",
+   "state": "night",
+   "tile_size": 24,
+   "palette": [
+    "#152035",
+    "#1A253B",
+    "#1D273E",
+    "#1E3044",
+    "#1E3459",
+    "#203760",
+    "#243E67",
+    "#25384B",
+    "#282B3C",
+    "#28334B",
+    "#28354E",
+    "#292C3C",
+    "#2A3F4D",
+    "#2F4652",
+    "#344758",
+    "#353443",
+    "#353D50",
+    "#36547F",
+    "#374560",
+    "#3A2B3D",
+    "#3B3B47",
+    "#412F3D",
+    "#413F4C",
+    "#424449",
+    "#425760",
+    "#434C5E",
+    "#485774",
+    "#4A3445",
+    "#4C4B52",
+    "#4E5B73",
+    "#4F646B",
+    "#515B6D",
+    "#533B46",
+    "#535757",
+    "#545A67",
+    "#556076",
+    "#5B4955",
+    "#5D769D",
+    "#5F6163",
+    "#5F6981",
+    "#606773",
+    "#626F87",
+    "#687282",
+    "#697796",
+    "#6E7EA1",
+    "#8A3A26",
+    "#E08A4A",
+    "#E4C98D"
+   ],
+   "details": {
+    "tiles": [
+     27,
+     14
+    ],
+    "kind": "village-view",
+    "lighting": "night",
+    "buildings": 19,
+    "building_ids": [
+     "building_ashland_village_house-d_damaged",
+     "building_ashland_village_house-d_intact",
+     "building_coastal_village_house-a_intact",
+     "building_harbor_town_market-a_intact",
+     "building_highland_town_workshop-a_intact",
+     "building_highland_village_house-b_intact",
+     "building_riverine_institutions_civic-a_intact",
+     "building_riverine_village_house-c_construction",
+     "building_riverine_village_house-c_intact",
+     "building_terraced_village_farm-a_intact"
+    ],
+    "states_shown": [
+     "construction",
+     "damaged",
+     "intact"
+    ]
+   }
+  },
+  {
+   "id": "scene_volcanic_village_village-rain_noon",
+   "file": "scenes/scene_volcanic_village_village-rain_noon.png",
+   "pixels": [
+    648,
+    336
+   ],
+   "category": "scene",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "village-rain",
+   "state": "noon",
+   "tile_size": 24,
+   "palette": [
+    "#171916",
+    "#242722",
+    "#2B2A28",
+    "#2E4034",
+    "#2F4A5C",
+    "#34506A",
+    "#3E6277",
+    "#405443",
+    "#4A3426",
+    "#4A4743",
+    "#4A4D49",
+    "#4B3626",
+    "#4F6347",
+    "#5A7350",
+    "#68765B",
+    "#6B4A34",
+    "#6B5F4C",
+    "#6C93A3",
+    "#6F716A",
+    "#783428",
+    "#7A5A3C",
+    "#8A3A26",
+    "#8A3F2A",
+    "#8A6446",
+    "#8A7040",
+    "#8B9A6B",
+    "#8E8068",
+    "#9A9A8E",
+    "#A04A38",
+    "#A47E52",
+    "#A7A28E",
+    "#A9B57F",
+    "#B0A283",
+    "#B59A5C",
+    "#B65A3C",
+    "#B79F78",
+    "#B8AC92",
+    "#C97A57",
+    "#C9DAD6",
+    "#CFC0A5",
+    "#D0AE71",
+    "#D2BC8D",
+    "#D8CCB0",
+    "#E08A4A",
+    "#E4C98D",
+    "#E4D3A8",
+    "#E7DDC9",
+    "#F2EBDD"
+   ],
+   "details": {
+    "tiles": [
+     27,
+     14
+    ],
+    "kind": "weather-view",
+    "weather": "rain-light",
+    "lighting": "noon",
+    "buildings": 19
+   }
+  },
+  {
+   "id": "scene_volcanic_village_village-ashfall_sunset",
+   "file": "scenes/scene_volcanic_village_village-ashfall_sunset.png",
+   "pixels": [
+    648,
+    336
+   ],
+   "category": "scene",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "village-ashfall",
+   "state": "sunset",
+   "tile_size": 24,
+   "palette": [
+    "#452E1B",
+    "#4E3722",
+    "#533926",
+    "#55482D",
+    "#554F46",
+    "#58534F",
+    "#5F6058",
+    "#625636",
+    "#6A4D36",
+    "#6A513A",
+    "#6B4024",
+    "#6C4124",
+    "#6D6139",
+    "#756C3F",
+    "#806E46",
+    "#828476",
+    "#835E3C",
+    "#844F2D",
+    "#866B50",
+    "#8F3F25",
+    "#8F5A32",
+    "#9B6A34",
+    "#9B8951",
+    "#9C6138",
+    "#9D4324",
+    "#9D4726",
+    "#9E754F",
+    "#A78968",
+    "#AE4E2F",
+    "#B07440",
+    "#B28F68",
+    "#B39D5F",
+    "#B98F61",
+    "#BE8947",
+    "#BF5A32",
+    "#BF8D5A",
+    "#C0966B",
+    "#CE7144",
+    "#CEBA9B",
+    "#D3A679",
+    "#D49855",
+    "#D5A368",
+    "#DAAF80",
+    "#E17D3B",
+    "#E5AD69",
+    "#E5B57B",
+    "#E7BD92",
+    "#F1C8A0"
+   ],
+   "details": {
+    "tiles": [
+     27,
+     14
+    ],
+    "kind": "weather-view",
+    "weather": "ashfall",
+    "lighting": "sunset",
+    "buildings": 19
+   }
+  },
+  {
+   "id": "scene_volcanic_village_village-fog_dawn",
+   "file": "scenes/scene_volcanic_village_village-fog_dawn.png",
+   "pixels": [
+    648,
+    336
+   ],
+   "category": "scene",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "village-fog",
+   "state": "dawn",
+   "tile_size": 24,
+   "palette": [
+    "#362D2B",
+    "#413834",
+    "#463B39",
+    "#484D43",
+    "#495566",
+    "#4D5A72",
+    "#55697D",
+    "#575D50",
+    "#604337",
+    "#605250",
+    "#605755",
+    "#614437",
+    "#636953",
+    "#6C775A",
+    "#787964",
+    "#7B92A3",
+    "#7C5443",
+    "#7C6657",
+    "#7F7571",
+    "#884238",
+    "#896249",
+    "#966A52",
+    "#96744C",
+    "#969872",
+    "#974736",
+    "#974B3A",
+    "#99816F",
+    "#A49891",
+    "#AA5446",
+    "#AD805C",
+    "#AF9F90",
+    "#B1AF83",
+    "#B79F87",
+    "#B8AC92",
+    "#BB9864",
+    "#BD6149",
+    "#BD9C7D",
+    "#BEA794",
+    "#CD7C60",
+    "#CDD0D1",
+    "#CFC0A5",
+    "#D2B9A5",
+    "#D3A976",
+    "#D5B58F",
+    "#DAC3AF",
+    "#E28A54",
+    "#E5C18F",
+    "#E5C9A8",
+    "#E8D2C6",
+    "#F2DFD8"
+   ],
+   "details": {
+    "tiles": [
+     27,
+     14
+    ],
+    "kind": "weather-view",
+    "weather": "fog-low",
+    "lighting": "dawn",
+    "buildings": 19
    }
   }
  ]

@@ -79,6 +79,34 @@ class Canvas:
         for x, y in add:
             self.g[y][x] = c
 
+    def outline_sel(self, partner):
+        """Selective outline (sel-out). `partner(name)` returns the darker partner colour of a material.
+
+        Outline pixels on the lit side (top/left of the art) take a dark tint of the material they hug;
+        pixels on the shadow side (bottom/right) stay ink. This keeps silhouettes crisp without a
+        heavy uniform black ring.
+        """
+        add = []
+        for y in range(self.h):
+            for x in range(self.w):
+                if self.g[y][x] is not None:
+                    continue
+                lit, shade = [], False
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if not self.inside(nx, ny) or self.g[ny][nx] is None:
+                        continue
+                    if dx == 1 or dy == 1:       # art lies east/south of us -> we are on the lit edge
+                        lit.append(self.g[ny][nx])
+                    else:
+                        shade = True
+                if shade:
+                    add.append((x, y, "ink"))
+                elif lit:
+                    add.append((x, y, partner(lit[0])))
+        for x, y, c in add:
+            self.g[y][x] = c
+
     def despeckle(self, max_iter=6):
         """Remove opaque 2x2 checkerboards (a b / b a), i.e. noisy dithering.
 

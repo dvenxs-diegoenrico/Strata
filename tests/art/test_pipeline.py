@@ -20,6 +20,7 @@ from PIL import Image  # noqa: E402
 import pipeline as P  # noqa: E402
 from canvas import Canvas, checkerboard_count, seeded_rng  # noqa: E402
 import render_tiles as rt  # noqa: E402
+import scenes as sc  # noqa: E402
 
 
 def make_root(tmp: Path) -> Path:
@@ -285,7 +286,9 @@ class TestPackingAndManifest(Base):
         self.assertEqual(cats["building"], 24)
         self.assertEqual(cats["profession"], 12)
         self.assertEqual(cats["portrait"], 96 + 9)
-        self.assertEqual(cats["character"], 12 + 9)
+        self.assertEqual(cats["character"], 12 + 9 + 48)
+        self.assertEqual(cats["effect"], 3)
+        self.assertEqual(self.manifest["scenes"].__len__(), 8)
         self.assertEqual(self.sheets["portraits"].size[0], 8 * 48)
         self.assertEqual(self.sheets["sprites"].size[0], 16 * 24)
 
@@ -300,6 +303,110 @@ class TestPackingAndManifest(Base):
         table = P.summary_table(self.manifest)
         for a in self.manifest["assets"]:
             self.assertIn(a["id"], table)
+
+
+class TestActionsAndEffects(Base):
+    def test_every_character_has_walk_sleep_social_states(self):
+        for c in self.cast["characters"]:
+            hs = set()
+            for st in ["idle"] + self.cast["actions"]:
+                i = f"character_{c['culture']}_{c['era']}_{c['id']}-adult_{st}"
+                self.assertIn(i, self.by_id)
+                hs.add(sha(self.root / "assets/raw_generated/sprites" / f"{i}.png"))
+            self.assertEqual(len(hs), 5, c["id"])
+        self.assertEqual(set(self.cast["actions"]), {"walking-a", "walking-b", "sleeping", "socializing"})
+
+    def test_three_weather_overlays_are_sparse_and_transparent(self):
+        eff = self.ids("effect_")
+        self.assertEqual({i.split("_")[3] for i in eff}, {"rain-light", "ashfall", "fog-low"})
+        for i in eff:
+            im = Image.open(self.root / "assets/raw_generated/sprites" / f"{i}.png").convert("RGBA")
+            opaque = sum(1 for x in range(24) for y in range(24) if im.getpixel((x, y))[3])
+            self.assertTrue(0 < opaque < 24 * 24 * 0.35, (i, opaque))
+
+    def test_selective_outline_uses_more_than_one_outline_colour(self):
+        # sel-out: lit edges take a material-tinted dark, shadow edges stay ink
+        a = self.by_id["character_coastal_village_mara-adult_idle"]
+        self.assertGreater(len(a["palette"]), 10)
+        im = Image.open(self.root / "assets/raw_generated/sprites/character_coastal_village_mara-adult_idle.png").convert("RGBA")
+        ink = tuple(int(self.pal.colors["ink"][i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+        edge = set()
+        for y in range(24):
+            for x in range(24):
+                if im.getpixel((x, y))[3] and any(im.getpixel((x + dx, y + dy))[3] == 0
+                                                  for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                                                  if 0 <= x + dx < 24 and 0 <= y + dy < 24):
+                    edge.add(im.getpixel((x, y)))
+        self.assertGreater(len(edge), 2)
+        self.assertIn(ink, edge)
+
+
+class TestScenes(Base):
+    def scene(self, sid):
+        return Image.open(self.root / "assets/packed/scenes" / f"{sid}.png").convert("RGBA")
+
+    def test_scene_inventory(self):
+        ids = {s["id"] for s in self.manifest["scenes"]}
+        for st in ("dawn", "noon", "sunset", "night"):
+            self.assertIn(f"scene_volcanic_village_village-view_{st}", ids)
+        for w in ("village-rain_noon", "village-ashfall_sunset", "village-fog_dawn", "island-map_noon"):
+            self.assertIn(f"scene_volcanic_village_{w}", ids)
+        for s in self.manifest["scenes"]:
+            P.parse_name(s["id"])
+
+    def test_scenes_are_opaque_and_strictly_on_palette(self):
+        for s in self.manifest["scenes"]:
+            im = self.scene(s["id"])
+            self.assertEqual(list(im.size), s["pixels"])
+            for y in range(im.height):
+                for x in range(im.width):
+                    r, g, b, a = im.getpixel((x, y))
+                    self.assertEqual(a, 255, s["id"])
+                    self.assertIn("#%02X%02X%02X" % (r, g, b), self.pal.hexes, (s["id"], x, y))
+
+    def test_island_map_is_40x30_tiles_with_all_required_regions(self):
+        im = self.scene("scene_volcanic_village_island-map_noon")
+        self.assertEqual(im.size, (40 * 24, 30 * 24))
+        mat, river = sc.generate_island()
+        have = {m for row in mat for m in row}
+        for need in ("deep", "shallow", "sand", "grass", "forest", "rock", "fertile", "ash", "lava", "river"):
+            self.assertIn(need, have, need)
+        self.assertGreater(len(river), 15)
+
+    def test_village_has_12_to_20_buildings_with_all_three_states(self):
+        lay = sc.village_layout()
+        self.assertTrue(12 <= len(lay) <= 20, len(lay))
+        self.assertEqual(len({(x, y) for x, y, _, _ in lay}), len(lay), "buildings overlap")
+        self.assertEqual({s for _, _, _, s in lay}, {"intact", "construction", "damaged"})
+        self.assertTrue({"market-a", "workshop-a", "farm-a", "civic-a"} <= {v for _, _, v, _ in lay})
+        self.assertEqual({"house-a", "house-b", "house-c", "house-d"} - {v for _, _, v, _ in lay}, set())
+
+    def test_four_lighting_states_differ_and_keep_terrain_readable(self):
+        names = {st: self.scene(f"scene_volcanic_village_village-view_{st}") for st in ("dawn", "noon", "sunset", "night")}
+        self.assertEqual(len({im.tobytes() for im in names.values()}), 4)
+        ramp = self.pal.lighting
+        self.assertEqual(set(ramp), {"dawn", "sunset", "night"})
+        for st in ("dawn", "sunset", "night"):
+            self.assertNotEqual(ramp[st]["grass_mid"], ramp[st]["water_mid"], f"{st}: grass/water merged")
+            self.assertNotEqual(ramp[st]["grass_mid"], self.pal.colors["grass_mid"])
+        # night keeps emissive lava / lit windows
+        self.assertEqual(ramp["night"]["lava_hot"], self.pal.colors["lava_hot"])
+        lum = lambda im: sum(sum(im.getpixel((x, y))[:3]) for x in range(0, im.width, 7) for y in range(0, im.height, 7))
+        self.assertLess(lum(names["night"]), lum(names["noon"]) * 0.8)
+
+    def test_weather_scenes_differ_from_clear_view(self):
+        clear = self.scene("scene_volcanic_village_village-view_noon").tobytes()
+        for w in ("village-rain_noon",):
+            self.assertNotEqual(self.scene(f"scene_volcanic_village_{w}").tobytes(), clear)
+        self.assertEqual(self.scene("scene_volcanic_village_village-fog_dawn").size,
+                         self.scene("scene_volcanic_village_village-view_dawn").size)
+
+    def test_scenes_deterministic(self):
+        with tempfile.TemporaryDirectory() as t:
+            r2 = make_root(Path(t))
+            P.build(r2, quiet=True)
+            for s in self.manifest["scenes"]:
+                self.assertEqual(sha(r2 / "assets/packed" / s["file"]), sha(self.root / "assets/packed" / s["file"]), s["id"])
 
 
 class TestHandRefined(unittest.TestCase):

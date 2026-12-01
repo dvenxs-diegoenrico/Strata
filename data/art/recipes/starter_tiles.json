@@ -40,6 +40,10 @@
    "kind": "mountain_snow"
   },
   {
+   "id": "terrain_highland_origins_scree-a_base",
+   "kind": "rock"
+  },
+  {
    "id": "terrain_farmland_village_fertile-a_base",
    "kind": "fertile_rows"
   },
@@ -54,6 +58,10 @@
   {
    "id": "terrain_volcanic_origins_lava-edge_base",
    "kind": "lava_edge"
+  },
+  {
+   "id": "terrain_volcanic_origins_lava-a_base",
+   "kind": "lava"
   },
   {
    "id": "water_riverine_origins_river-ns_base",
@@ -246,6 +254,20 @@
     "construction",
     "damaged"
    ]
+  }
+ ],
+ "effects": [
+  {
+   "id": "effect_volcanic_origins_rain-light_overlay",
+   "kind": "rain"
+  },
+  {
+   "id": "effect_volcanic_origins_ashfall_overlay",
+   "kind": "ashfall"
+  },
+  {
+   "id": "effect_volcanic_origins_fog-low_overlay",
+   "kind": "fog"
   }
  ]
 }

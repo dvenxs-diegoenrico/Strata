@@ -5,6 +5,7 @@ All colours are palette *names*; see canvas.py. Light comes from the top-left.
 from __future__ import annotations
 
 from canvas import Canvas
+from shading import dark_partner
 
 # ---------------------------------------------------------------- colour helpers
 HAIR_SHADE_LIGHT = {  # base -> (shade, light), all existing palette names
@@ -77,6 +78,7 @@ def _tool(c, name, x, torso_top, head_top, dy):
 
 
 def render_sprite(ch, age="adult", profession=None, prof=None, state="idle"):
+    pose = state if state in ("walking-a", "walking-b", "sleeping", "socializing") else "idle"
     """ch: character recipe; prof: profession recipe dict (or None)."""
     c = Canvas(24, 24)
     a = AGE_SPR[age]
@@ -103,11 +105,12 @@ def render_sprite(ch, age="adult", profession=None, prof=None, state="idle"):
         tool = prof["tool"]
 
     # legs + shoes (robes hide the legs)
+    lift = {"walking-a": CX - 3, "walking-b": CX + 1}.get(pose)   # x of the leg that steps up
     if cut != "robe":
         for lx in (CX - 3, CX + 1):
-            c.rect(lx, FEET - legs + 1, lx + 1, FEET, cloth(base, "dark"))
-        c.hline(CX - 4, CX - 2, FEET, "wood_dark")
-        c.hline(CX + 1, CX + 3, FEET, "wood_dark")
+            up = 1 if lx == lift else 0
+            c.rect(lx, FEET - legs + 1, lx + 1, FEET - up, cloth(base, "dark"))
+            c.hline(lx - 1 if lx < CX else lx, lx + 1 if lx < CX else lx + 2, FEET - up, "wood_dark")
     # torso
     c.rect(x0, torso_top, x1, torso_bot, cloth(base))
     c.vline(x1, torso_top, torso_bot, cloth(base, "dark"))
@@ -233,6 +236,14 @@ def render_sprite(ch, age="adult", profession=None, prof=None, state="idle"):
         cane_x = x1 + 2
         c.vline(cane_x, torso_top + 3, FEET, "wood_mid")
         c.hline(cane_x - 1, cane_x, torso_top + 2, "wood_mid")
+    if pose == "socializing":                        # open-handed gesture
+        c.vline(x1 + 1, torso_top - 1, torso_top + 1, cloth(base))
+        c.px(x1 + 1, torso_top - 2, sk)
+        c.px(x1, torso_bot, cloth(base, "dark"))
+    elif pose in ("walking-a", "walking-b"):         # counter-swing the arms
+        fwd = pose == "walking-a"
+        c.px(x0 if fwd else x1, torso_bot, cloth(base, "dark"))
+        c.px(x1 if fwd else x0, torso_bot, sk)
     # profession tool
     if tool:
         dy = -2 if state == "working" else 0
@@ -241,7 +252,20 @@ def render_sprite(ch, age="adult", profession=None, prof=None, state="idle"):
             c.px(x1 + 1, torso_top + 1, cloth(base))
             c.px(x1 + 1, torso_top, sk)
 
-    c.outline("ink")
+    if pose == "sleeping":                           # lie the figure down on a bedroll, head left
+        r = Canvas(24, 24)
+        for y in range(24):
+            for x in range(24):
+                r.g[23 - x][y] = c.g[y][x]           # 90 deg counter-clockwise
+        c = Canvas(24, 24)
+        c.stamp(r, 0, 5)                             # settle onto the floor
+        c.rect(1, 21, 22, 22, "cloth_undyed")
+        c.hline(1, 22, 22, "cloth_undyed_dark")
+        c.rect(1, 19, 3, 20, "cloth_undyed")         # pillow
+        c.outline_sel(dark_partner)
+        c.despeckle()
+        return c
+    c.outline_sel(dark_partner)
     # contact shadow (after outline so it stays soft)
     c.hline(CX - 4, CX + 3, 23, "warm_charcoal")
     c.despeckle()
@@ -251,13 +275,13 @@ def render_sprite(ch, age="adult", profession=None, prof=None, state="idle"):
 # =================================================================== PORTRAITS 48x48
 EXPR = {
     "neutral":   dict(bl=[0, 0, 0, 0, 0], br=[0, 0, 0, 0, 0], lid=0, wide=0, mouth="flat"),
-    "content":   dict(bl=[0, 0, 0, 0, 0], br=[0, 0, 0, 0, 0], lid=1, wide=0, mouth="smile", blush=True),
+    "content":   dict(bl=[0, 0, 0, 0, 0], br=[0, 0, 0, 0, 0], lid=1, wide=0, mouth="smile", blush=True, arc=True),
     "curious":   dict(bl=[0, 0, 0, 0, 0], br=[-2, -2, -2, -2, -2], lid=0, wide=1, mouth="o"),
     "confident": dict(bl=[1, 1, 1, 0, 0], br=[0, 0, 1, 1, 1], lid=1, wide=0, mouth="smirk"),
-    "worried":   dict(bl=[1, 1, 0, -1, -1], br=[-1, -1, 0, 1, 1], lid=0, wide=1, mouth="wobble", sweat=True),
+    "worried":   dict(bl=[2, 1, 0, -1, -2], br=[-2, -1, 0, 1, 2], lid=0, wide=1, mouth="wobble", sweat=True),
     "tired":     dict(bl=[1, 1, 1, 1, 1], br=[1, 1, 1, 1, 1], lid=2, wide=0, mouth="small", bags=True),
-    "angry":     dict(bl=[-1, -1, 0, 1, 1], br=[1, 1, 0, -1, -1], lid=1, wide=0, mouth="frown_tight"),
-    "grieving":  dict(bl=[1, 1, 0, -2, -2], br=[-2, -2, 0, 1, 1], lid=1, wide=0, mouth="frown", tears=True),
+    "angry":     dict(bl=[-2, -1, 0, 1, 2], br=[2, 1, 0, -1, -2], lid=1, wide=0, mouth="frown_tight"),
+    "grieving":  dict(bl=[2, 1, 0, -2, -3], br=[-3, -2, 0, 1, 2], lid=1, wide=0, mouth="frown", tears=True),
 }
 MOUTHS = {  # (dx, dy) relative to (23, mouth_y); face centre is x=23.5
     "flat":        [(dx, 0) for dx in range(-2, 2)],
@@ -383,10 +407,10 @@ def render_portrait(ch, age="adult", expr="neutral"):
                 if inside(x, y) and not (abs(x - 23.5) < 3.5 and abs(y - mouth_y) < 1.6):
                     c.px(x, y, sh)
     elif fh == "mustache":
-        c.rect(19, mouth_y - 3, 28, mouth_y - 2, hair_main)
-        c.hline(20, 27, mouth_y - 1, hair_main)
-        c.hline(19, 20, mouth_y, hair_main)
-        c.hline(27, 28, mouth_y, hair_main)
+        c.rect(20, mouth_y - 3, 27, mouth_y - 2, hair_main)
+        c.px(19, mouth_y - 2, hair_main)
+        c.px(28, mouth_y - 2, hair_main)
+        c.hline(21, 26, mouth_y - 3, hs_main)
     elif fh == "beard":
         for y in range(int(mouth_y - 3), 48):
             for x in range(48):
@@ -408,17 +432,22 @@ def render_portrait(ch, age="adult", expr="neutral"):
         cx_eye = 23.5 + sx * 4.6
         x0 = int(round(cx_eye - w / 2.0 + 0.5))
         y0 = eye_y - 1
-        c.hline(x0, x0 + w - 1, y0, ink)                       # lash line
-        for yy in range(1, h):
-            c.hline(x0, x0 + w - 1, y0 + yy, "bone")
-        iw = 2 if w < 6 else 3
-        ix = x0 + (w - iw) // 2
-        for yy in range(1, h):
-            c.hline(ix, ix + iw - 1, y0 + yy, ink)
-        if h > 2:
-            c.px(ix, y0 + 1, "bone")                           # catch-light
-        for yy in range(1, 1 + ex["lid"]):
-            c.hline(x0, x0 + w - 1, y0 + yy, sh)
+        if ex.get("arc"):                                      # happy closed eye: ^ shape
+            c.hline(x0 + 1, x0 + w - 2, y0 + 1, ink)
+            c.vline(x0, y0 + 2, y0 + 2, ink)
+            c.vline(x0 + w - 1, y0 + 2, y0 + 2, ink)
+        else:
+            c.hline(x0, x0 + w - 1, y0, ink)                   # lash line
+            for yy in range(1, h):
+                c.hline(x0, x0 + w - 1, y0 + yy, "bone")
+            iw = 2 if w < 6 else 3
+            ix = x0 + (w - iw) // 2
+            for yy in range(1, h):
+                c.hline(ix, ix + iw - 1, y0 + yy, ink)
+            if h > 2:
+                c.px(ix, y0 + 1, "bone")                       # catch-light
+            for yy in range(1, 1 + ex["lid"]):
+                c.hline(x0, x0 + w - 1, y0 + yy, sh)
         if ex.get("bags") or age == "elder":
             c.hline(x0 + 1, x0 + w - 2, y0 + h, sh)
         if ex.get("tears"):
@@ -537,6 +566,6 @@ def render_portrait(ch, age="adult", expr="neutral"):
         c.rect(26, sy + 2, 29, sy + 8, cloth(acc))
         c.vline(29, sy + 2, sy + 8, cloth(acc, "dark"))
 
-    c.outline(ink)
+    c.outline_sel(dark_partner)
     c.despeckle()
     return c

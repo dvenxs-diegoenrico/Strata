@@ -28,14 +28,17 @@ from PIL import Image  # noqa: E402
 
 import render_characters as rch  # noqa: E402
 import render_tiles as rt  # noqa: E402
+import scenes as sc  # noqa: E402
 from canvas import Canvas, checkerboard_count, isolated_count, seeded_rng  # noqa: E402
 
 # ------------------------------------------------------------------ rules
 SEG = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 NAME_RE = re.compile(rf"^({SEG})_({SEG})_({SEG})_({SEG})_({SEG})$")
-CATEGORIES = {"terrain", "water", "vegetation", "prop", "building", "character", "portrait", "profession"}
+CATEGORIES = {"terrain", "water", "vegetation", "prop", "building", "character", "portrait", "profession",
+              "effect", "scene"}
 ERAS = {"origins", "village", "town", "institutions", "industry", "networks", "contemporary", "future"}
-STATES = {"base", "intact", "construction", "damaged", "idle", "working",
+STATES = {"base", "intact", "construction", "damaged", "idle", "working", "walking-a", "walking-b",
+          "sleeping", "socializing", "overlay", "dawn", "noon", "sunset", "night",
           "neutral", "content", "curious", "confident", "worried", "tired", "angry", "grieving"}
 SPRITE_PX, PORTRAIT_PX = 24, 48
 SPRITE_COLS, PORTRAIT_COLS = 16, 8
@@ -53,7 +56,8 @@ class PipelineError(Exception):
 class Palette:
     id: str
     colors: dict  # name -> "#RRGGBB"
-    hexes: set = field(default_factory=set)
+    hexes: set = field(default_factory=set)       # every legal pixel colour, incl. lighting ramps
+    lighting: dict = field(default_factory=dict)  # state -> {name: "#RRGGBB"}
 
     @classmethod
     def load(cls, root: Path):
@@ -61,7 +65,13 @@ class Palette:
         for n, h in d["colors"].items():
             if not re.fullmatch(r"#[0-9A-F]{6}", h):
                 raise PipelineError(f"palette colour {n}={h} is not #RRGGBB uppercase")
-        return cls(d["id"], d["colors"], set(d["colors"].values()))
+        light = d.get("lighting", {})
+        for st, m in light.items():
+            for n, h in m.items():
+                if n not in d["colors"] or not re.fullmatch(r"#[0-9A-F]{6}", h):
+                    raise PipelineError(f"lighting ramp {st}.{n}={h} invalid")
+        hexes = set(d["colors"].values()) | {h for m in light.values() for h in m.values()}
+        return cls(d["id"], d["colors"], hexes, light)
 
     def rgb(self, name):
         h = self.colors[name]  # KeyError == off-palette name -> build fails
@@ -185,6 +195,16 @@ def expand_specs(cast, profs, tiles):
             aid = f"character_{c['culture']}_{c['era']}_{cid}-{tok(age)}_idle"
             add(aid, "sprites", (lambda c=c, age=age: rch.render_sprite(c, age)), character=cid, age=age,
                 footprint=[1, 1], anchor=[12, 23], sibling_states=None)
+    # --- character action states for every base character (Art Bible §07 minimum loops, sprite-level)
+    for c in cast["characters"]:
+        for st in cast["actions"]:
+            aid = f"character_{c['culture']}_{c['era']}_{c['id']}-adult_{st}"
+            add(aid, "sprites", (lambda c=c, st=st: rch.render_sprite(c, "adult", state=st)), character=c["id"],
+                age="adult", footprint=[1, 1], anchor=[12, 23], sibling_states=["idle"] + cast["actions"])
+    # --- weather overlays (transparent 24px tiles, repeat over any scene)
+    for e in tiles["effects"]:
+        add(e["id"], "sprites", (lambda e=e: rt.render_effect(e["kind"], seeded_rng(e["id"]))),
+            kind=e["kind"], footprint=[1, 1], anchor=[12, 12], tile_role="effect")
     # --- 6 professions x (idle, working)
     for p, v in profs.items():
         c = chars[v["showcase"]]
@@ -273,6 +293,7 @@ def _save(root, im, path):
 
 
 ACCESS = {
+    "effect": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
     "terrain": "Terrain type is carried by texture shape (waves, rows, ridges), not hue alone.",
     "water": "Water is distinguished by wave/flow dashes and bank outlines, not colour alone.",
     "vegetation": "Canopy clusters have a lit/shaded form so forest reads in grayscale.",
@@ -282,7 +303,7 @@ ACCESS = {
     "profession": "Profession read by held tool and headwear silhouette; working state raises the tool.",
     "portrait": "Emotion carried by brow angle, lids and mouth shape plus tear/sweat marks - not colour alone.",
 }
-LAYER = {"terrain": "ground", "water": "ground", "vegetation": "ground_overlay", "prop": "structure",
+LAYER = {"effect": "weather_overlay", "terrain": "ground", "water": "ground", "vegetation": "ground_overlay", "prop": "structure",
          "building": "structure", "character": "actor", "profession": "actor", "portrait": "ui_portrait"}
 
 
@@ -369,6 +390,21 @@ def build(root: Path, quiet=False):
         },
         "assets": entries,
     }
+    # --- scenes: composed from the validated tiles; palette-checked like everything else
+    scene_entries = []
+    for s in sc.build_scenes(images, pal):
+        parse_name(s["id"])
+        rows = image_rows(s["image"])
+        bad = {v for r in rows for v in r if v is None or v not in pal.hexes}
+        if bad:
+            raise PipelineError(f"scene {s['id']}: off-palette or transparent pixels {sorted(map(str, bad))[:4]}")
+        _save(root, s["image"], root / "assets/packed/scenes" / f"{s['id']}.png")
+        m = parse_name(s["id"])
+        scene_entries.append({"id": s["id"], "file": f"scenes/{s['id']}.png", "pixels": list(s["image"].size),
+                              "category": "scene", "culture_biome": m["culture"], "era": m["era"],
+                              "variant": m["variant"], "state": m["state"], "tile_size": 24,
+                              "palette": sorted({v for r in rows for v in r}), "details": s["meta"]})
+    manifest["scenes"] = scene_entries
     mpath = root / "assets/packed/manifest.json"
     _guard_write(root, mpath)
     mpath.write_text(json.dumps(manifest, indent=1) + "\n")
@@ -395,6 +431,11 @@ def summary_table(manifest) -> str:
     for r in rows:
         by[r["category"]] = by.get(r["category"], 0) + 1
     lines.append("")
+    if manifest.get("scenes"):
+        lines.append("SCENES (assets/packed/scenes/)")
+        for s in manifest["scenes"]:
+            lines.append(f"  {s['id']:<52} {s['pixels'][0]}x{s['pixels'][1]} px  {s['details'].get('buildings', '')} buildings")
+        lines.append("")
     lines.append("TOTAL %d assets (%s)" % (len(rows), ", ".join(f"{k}={v}" for k, v in sorted(by.items()))))
     for k, v in manifest["sheets"].items():
         lines.append(f"  {v['file']}: {v['size'][0]}x{v['size'][1]} px, {v['cell'][0]}px cells, {v['columns']} columns")
