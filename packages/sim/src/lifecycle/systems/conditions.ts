@@ -32,7 +32,7 @@ const SEVERE_AT = 750;
  * recovery rises with intelligence and care. One draw per person per day.
  */
 export function conditionsSystem(t: LineageTokens): System {
-  const death = DEATH_ACCESS(t);
+  const death = DEATH_ACCESS(t, t, t);
   const tb = t.tables;
   const mm = t.life.mortality;
   const mod = mm.modifiers;
@@ -194,7 +194,8 @@ export function conditionsSystem(t: LineageTokens): System {
       });
 
       for (const d of dying)
-        if (persons.has(d.id)) killPerson(ctx, t, d.id, cSick, d.cause > 0 ? [d.cause] : []);
+        if (persons.has(d.id))
+          killPerson(ctx, t, t, t, t.life, d.id, cSick, d.cause > 0 ? [d.cause] : []);
     },
   };
 }

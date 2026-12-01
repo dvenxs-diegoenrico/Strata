@@ -33,7 +33,7 @@ export const CAP_PERMILLE = 900;
 export function birthsSystem(t: LineageTokens): System {
   const lc = t.life.lifecycle;
   const tb = t.tables;
-  const death = DEATH_ACCESS(t);
+  const death = DEATH_ACCESS(t, t, t);
   const fertile = lc.stages.map((s) => s.fertile);
   const spacing = lc.minBirthSpacingDays * 24;
   const gestation = lc.gestationDays * 24;
@@ -193,7 +193,8 @@ export function birthsSystem(t: LineageTokens): System {
           efficacyAt(tb, tier, tb.keyChildbirth),
           care,
         );
-        if (rng.nextRange(0, 999_999) < risk) killPerson(ctx, t, mother, cChildbirth, [birthEvent]);
+        if (rng.nextRange(0, 999_999) < risk)
+          killPerson(ctx, t, t, t, t.life, mother, cChildbirth, [birthEvent]);
       }
 
       function mindRow(p: EntityId): Record<string, number> {

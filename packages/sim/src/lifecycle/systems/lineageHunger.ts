@@ -12,7 +12,7 @@ import type { LineageTokens } from '../tokens';
  * so lineage, estate and kin all follow. Collect-then-kill in ascending order.
  */
 export function lineageHungerSystem(t: LineageTokens, p: Pick<WorldParams, 'hunger'>): System {
-  const death = DEATH_ACCESS(t);
+  const death = DEATH_ACCESS(t, t, t);
   const famine = t.tables.causeIndex.get('famine')!;
   return {
     name: 'life.hunger',
@@ -53,7 +53,7 @@ export function lineageHungerSystem(t: LineageTokens, p: Pick<WorldParams, 'hung
         if (!persons.has(id)) continue;
         const cause = persons.get(id, 'lastEvent') as EventId;
         econ.set('starved', econ.get('starved') + 1);
-        killPerson(ctx, t, id, famine, cause > 0 ? [cause] : []);
+        killPerson(ctx, t, t, t, t.life, id, famine, cause > 0 ? [cause] : []);
       }
     },
   };

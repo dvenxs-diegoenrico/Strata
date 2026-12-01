@@ -19,19 +19,23 @@ import { parseLifeData, type LifeData } from './lifeData';
 import { EPOCH_TICKS, YEAR_TICKS, addLineage } from './lineage';
 import { medicineFixture, mortalityFixture } from './mortalityFixtures';
 import { createLineageTokens, lineageSchema, type LineageTokens } from './tokens';
-
-export { lineageSchema };
+import { cadenceFlags } from '../kernel/clock/calendar';
+import { Pipeline } from '../kernel/pipeline/pipeline';
+import type { AccessToken } from '../kernel/pipeline/system';
 import type { SimConfig } from '../kernel/world/worldConfig';
-import { World as WorldClass } from '../kernel/world/world';
 import { compileMind } from '../mind/compiled';
 import { seedMinds } from '../mind/genesis';
-import { createMindTokens } from '../mind/schema';
+import { MIND_EVENT_TYPES, createMindTokens } from '../mind/schema';
 import { initWorld } from '../world/definition';
 import { createWorldTokens } from '../world/schema';
 import { parseLifecycleData } from './dataSchemas';
 import type { LifecycleData } from './dataSchemas';
 import { NO_BIRTH_TICK, seedLineage } from './genesis';
-import { createLifeTokens } from './schema';
+import { parseMortalityData } from './mortalityData';
+import { DEATH_EVENT_TYPES, LIFE_EVENT_TYPES, createLifeTokens } from './schema';
+
+export { lineageSchema };
+import { World as WorldClass } from '../kernel/world/world';
 
 export const testLifeData = (over: Partial<Record<keyof LifeData, unknown>> = {}): LifeData =>
   parseLifeData({
@@ -202,7 +206,7 @@ export function genesisTestWorld(seed = 42, patch?: (d: LifecycleData) => Lifecy
   );
   const base = parseLifecycleData(lifecycleFixture, genesFixture, surnamesFixture);
   const life = patch ? patch(base) : base;
-  const config: SimConfig = { seed, maxEntities: 8192, keepEventLog: false };
+  const config: SimConfig = { seed, maxEntities: 8192, keepEventLog: true };
   const world = new WorldClass(config, {
     stores: [
       ...ledgerSchemaPart.stores,
@@ -216,19 +220,52 @@ export function genesisTestWorld(seed = 42, patch?: (d: LifecycleData) => Lifecy
       lt.lineage,
       lt.vita,
       lt.kin,
+      lt.condition,
       lt.house,
     ],
-    resources: [...ledgerSchemaPart.resources, wt.economy, wt.climate, mt.tally],
+    resources: [...ledgerSchemaPart.resources, wt.economy, wt.climate, mt.tally, lt.lifeTally],
     grids: [wt.tiles],
-    eventTypes: [...ledgerSchemaPart.eventTypes, ...ECONOMY_EVENT_TYPES, ...WORLD_EVENT_TYPES],
+    eventTypes: [
+      ...ledgerSchemaPart.eventTypes,
+      ...ECONOMY_EVENT_TYPES,
+      ...WORLD_EVENT_TYPES,
+      ...MIND_EVENT_TYPES,
+      ...LIFE_EVENT_TYPES,
+      ...DEATH_EVENT_TYPES,
+    ],
     commands: [],
+    invariants: ledgerSchemaPart.invariants ?? [],
   });
   initWorld(world, wt, data);
   const persons: EntityId[] = [];
   world.store(wt.person).forEach((id) => persons.push(id));
   seedMinds(world, compiled, mt, persons);
   seedLineage(world, lt, wt, life);
-  return { world, wt, mt, lt, compiled, life, persons };
+  const lifeData: LifeData = { ...life, ...parseMortalityData(mortalityFixture, medicineFixture) };
+  return { world, wt, mt, lt, compiled, life, lifeData, persons };
+}
+
+/**
+ * Runs `fn` as the body of a one-system pipeline at `tick`, in verify mode: any write outside `access.writes`
+ * throws, so tests also prove a caller's declared access (e.g. DEATH_ACCESS) is complete.
+ */
+export function runInSystem(
+  world: World,
+  access: { readonly reads: readonly AccessToken[]; readonly writes: readonly AccessToken[] },
+  tick: number,
+  fn: (ctx: SystemContext) => void,
+): void {
+  const sys: System = {
+    name: 'test.harness',
+    cadence: 'hour',
+    reads: access.reads,
+    writes: access.writes,
+    streams: [],
+    mayChangeEntities: true,
+    run: fn,
+  };
+  world.events.beginTick(tick);
+  new Pipeline([sys], world.schema).runTick(world, tick, cadenceFlags(tick), true);
 }
 
 /** Column of a store as a number array, for tests that read raw columns by index. */

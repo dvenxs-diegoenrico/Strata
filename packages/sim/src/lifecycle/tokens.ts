@@ -2,7 +2,7 @@ import { ledgerSchemaPart } from '../kernel/ledger/ledger';
 import { ECONOMY_EVENT_TYPES } from '../economy/schema';
 import { MIND_EVENT_TYPES } from '../mind/schema';
 import { WORLD_EVENT_TYPES } from '../world/schema';
-import { LIFE_EVENT_TYPES } from './schema';
+import { DEATH_EVENT_TYPES, LIFE_EVENT_TYPES } from './schema';
 import { compileMind, type CompiledMind } from '../mind/compiled';
 import type { MindData } from '../mind/dataSchemas';
 import { createMindTokens, type MindTokens } from '../mind/schema';
@@ -88,6 +88,7 @@ export function lineageSchema(t: LineageTokens, extraEvents: readonly string[] =
       ...WORLD_EVENT_TYPES,
       ...MIND_EVENT_TYPES,
       ...LIFE_EVENT_TYPES,
+      ...DEATH_EVENT_TYPES,
       ...extraEvents,
     ],
     commands: [],

@@ -77,3 +77,10 @@ export const LIFE_EVENT_TYPES = [
   'life.capBlocked',
   'life.bereaved',
 ] as const;
+
+/**
+ * Event types emitted by `killPerson` beyond LIFE_EVENT_TYPES (kept separate so that list stays pinned):
+ * a mother dying pregnant loses the unborn child; an orphan is taken in by a guardian household.
+ * A lineage world registers both lists (plus ECONOMY_EVENT_TYPES for `household.dissolved`).
+ */
+export const DEATH_EVENT_TYPES = ['life.pregnancyLost', 'life.fostered'] as const;

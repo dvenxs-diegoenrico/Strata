@@ -1,44 +1,229 @@
-/**
- * Pure estate arithmetic (spec 5.6). The ledger side (`settleEstate` in death.ts) only executes the plan,
- * so conservation is provable here: every split returns parts that sum exactly to the input.
- */
-export type EstateRule = 'equalSplit' | 'primogeniture';
+import type { EntityId } from '../kernel/entity/entityId';
+import type { EventId } from '../kernel/events/event';
+import { ledgerOf } from '../kernel/ledger/ledger';
+import type { SystemContext } from '../kernel/pipeline/system';
+import type { WorldTokens } from '../world/schema';
+import type { LifecycleParams } from './dataSchemas';
+import { placeOrphans } from './guardians';
+import type { Family } from './kinship';
+import type { LifeTokens } from './schema';
 
-export interface EstatePlan {
-  /** Kept by the surviving spouse's household (0 if none). */
-  readonly spouse: number;
-  /** One amount per heir, in heir order (heirs[0] is the eldest and takes any remainder). */
-  readonly heirs: readonly number[];
-  /** Left over when there is neither spouse nor heir: goes to the treasury. */
-  readonly treasury: number;
+export type EstateWorldTokens = Pick<
+  WorldTokens,
+  'person' | 'household' | 'inventory' | 'residence' | 'economy'
+>;
+
+/** Who died, from which household, and the `person.died` event every estate step cites as its cause. */
+export interface Deceased {
+  readonly person: EntityId;
+  readonly lineage: number;
+  readonly household: EntityId;
+  /** The spouse alive at the moment of death, 0 = none. */
+  readonly spouse: EntityId | 0;
+  readonly died: EventId;
 }
 
-export function planEstate(
-  amount: number,
-  heirCount: number,
-  hasSpouse: boolean,
-  rule: EstateRule,
-  spouseSharePermille: number,
-): EstatePlan {
-  const total = Math.max(0, Math.floor(amount));
-  if (heirCount <= 0)
-    return hasSpouse
-      ? { spouse: total, heirs: [], treasury: 0 }
-      : { spouse: 0, heirs: [], treasury: total };
-  const spouse = hasSpouse ? Math.floor((total * spouseSharePermille) / 1000) : 0;
-  return { spouse, heirs: splitAmong(total - spouse, heirCount, rule), treasury: 0 };
+export type HeirClass = 'children' | 'spouse' | 'siblings' | 'treasury';
+
+export interface EstateSettlement {
+  /** Coin in the household wallet when the estate was opened (minor units). */
+  readonly coins: number;
+  readonly heirs: number;
+  readonly heirClass: HeirClass;
 }
 
-/** Split whole units among n heirs: equal shares with the remainder to the eldest, or all to the eldest. */
-export function splitAmong(amount: number, n: number, rule: EstateRule): number[] {
-  if (n <= 0) return [];
-  const out = new Array<number>(n).fill(0);
-  if (rule === 'primogeniture') {
-    out[0] = amount;
-    return out;
-  }
-  const share = Math.floor(amount / n);
-  out.fill(share);
-  out[0] = share + (amount - share * n);
+interface Heir {
+  readonly person: EntityId;
+  /** The household that receives the share (a minor's guardian household). */
+  readonly household: EntityId;
+}
+
+/** floor(amount * permille / 1000) for any safe integer amount, without an intermediate above 2^53. */
+export function permilleOf(amount: number, permille: number): number {
+  return Math.floor(amount / 1000) * permille + Math.floor(((amount % 1000) * permille) / 1000);
+}
+
+/** Equal whole shares of `amount` for `n` heirs; the remainder goes to index `eldest`. */
+export function splitShares(amount: number, n: number, eldest: number): number[] {
+  const base = Math.floor(amount / n);
+  const out = new Array<number>(n).fill(base);
+  out[eldest] = base + (amount - base * n);
   return out;
+}
+
+/** Primogeniture heir: the eldest of the preferred sex (sons under a patrilineal house line), else the eldest. */
+function firstBorn(fam: Family, heirs: readonly Heir[], line: LifecycleParams['houseLine']): Heir {
+  const preferred = line === 'patrilineal' ? 1 : 0;
+  const pool = heirs.filter((h) => fam.sex(fam.lineageOf(h.person)) === preferred);
+  const ids = fam.eldestFirst((pool.length > 0 ? pool : heirs).map((h) => h.person));
+  const chosen = heirs.find((h) => h.person === ids[0]);
+  if (chosen === undefined) throw new RangeError('estate: no heir to choose from');
+  return chosen;
+}
+
+/**
+ * Passes a dissolving household's wallet and goods to the heirs (spec 5.6). Heirs: the deceased's living
+ * children, else the living spouse, else living siblings; with children, a living spouse first keeps
+ * `estate.spouseSharePermille`. `equalSplit` divides whole units with the remainder to the eldest heir;
+ * `primogeniture` gives everything to one heir. A minor's share goes to their guardian household (`guardians`).
+ * No heir: coin is swept to the treasury, goods go to the household's town (escheat).
+ * Coin moves only through the ledger, so the conservation invariant holds.
+ */
+export function settleEstate(
+  ctx: SystemContext,
+  wt: EstateWorldTokens,
+  p: LifecycleParams,
+  fam: Family,
+  dec: Deceased,
+  guardians: ReadonlyMap<EntityId, EntityId>,
+): EstateSettlement {
+  const households = ctx.store(wt.household);
+  const hh = dec.household;
+  const receiver = (person: EntityId): EntityId | 0 => {
+    const h = fam.household(person);
+    if (h === hh) return guardians.get(person) ?? 0;
+    return households.has(h) ? h : 0;
+  };
+  const heirsOf = (lids: readonly number[]): Heir[] => {
+    const out: Heir[] = [];
+    for (const l of lids) {
+      const person = fam.person(l);
+      const h = person === 0 ? 0 : receiver(person);
+      if (person !== 0 && h !== 0) out.push({ person, household: h });
+    }
+    return out.sort((a, b) => a.person - b.person);
+  };
+
+  let heirs = heirsOf(fam.childrenOf(dec.lineage));
+  let heirClass: HeirClass = 'children';
+  const spouseHome = dec.spouse === 0 ? 0 : receiver(dec.spouse);
+  let spouseCutTo: EntityId | 0 = 0;
+  if (heirs.length > 0) spouseCutTo = spouseHome;
+  else if (dec.spouse !== 0 && spouseHome !== 0) {
+    heirs = [{ person: dec.spouse, household: spouseHome }];
+    heirClass = 'spouse';
+  } else {
+    heirs = heirsOf(fam.siblingsOf(dec.lineage));
+    heirClass = heirs.length > 0 ? 'siblings' : 'treasury';
+  }
+  if (p.estate.rule === 'primogeniture' && heirs.length > 1)
+    heirs = [firstBorn(fam, heirs, p.houseLine)];
+  const eldestId = fam.eldestFirst(heirs.map((h) => h.person))[0];
+  const eldest = Math.max(
+    0,
+    heirs.findIndex((h) => h.person === eldestId),
+  );
+  const pm = p.estate.spouseSharePermille;
+
+  // Coin.
+  const ledger = ledgerOf(ctx, (s) => ctx.emit(s));
+  const treasury = ctx.resource(wt.economy).get('treasury') as EntityId;
+  const coins = ledger.has(hh) ? ledger.balance(hh) : 0;
+  if (heirs.length === 0) {
+    if (coins > 0) ledger.sweep(hh, treasury);
+  } else if (coins > 0) {
+    const byHousehold = new Map<EntityId, number>();
+    const add = (h: EntityId | 0, a: number): void => {
+      if (h !== 0 && a > 0) byHousehold.set(h, (byHousehold.get(h) ?? 0) + a);
+    };
+    const cut = spouseCutTo === 0 ? 0 : permilleOf(coins, pm);
+    add(spouseCutTo, cut);
+    splitShares(coins - cut, heirs.length, eldest).forEach((a, i) => {
+      add(heirs[i]?.household ?? 0, a);
+    });
+    for (const h of [...byHousehold.keys()].sort((a, b) => a - b)) {
+      if (!ledger.has(h)) ledger.open(h);
+      ledger.post(hh, h, byHousehold.get(h) ?? 0);
+    }
+  }
+
+  // Goods: whole units split like coin; the fraction of a unit rides with the eldest heir's remainder.
+  const inv = ctx.store(wt.inventory);
+  if (inv.has(hh)) {
+    const residence = ctx.store(wt.residence);
+    const town = residence.has(hh) ? (residence.get(hh, 'town') as EntityId) : 0;
+    const give = (h: EntityId | 0, good: string, amount: number): void => {
+      if (h === 0 || amount <= 0) return;
+      if (!inv.has(h)) inv.add(h);
+      inv.set(h, good, inv.get(h, good) + amount);
+    };
+    for (const good of Object.keys(inv.spec)) {
+      const stock = inv.get(hh, good);
+      if (stock <= 0) continue;
+      inv.set(hh, good, 0);
+      if (heirs.length === 0) {
+        if (town !== 0 && inv.has(town)) give(town, good, stock);
+        continue;
+      }
+      const whole = Math.floor(stock);
+      const cut = spouseCutTo === 0 ? 0 : permilleOf(whole, pm);
+      give(spouseCutTo, good, cut);
+      const shares = splitShares(whole - cut, heirs.length, eldest);
+      shares[eldest] = (shares[eldest] ?? 0) + (stock - whole);
+      shares.forEach((a, i) => {
+        give(heirs[i]?.household ?? 0, good, a);
+      });
+    }
+  }
+  return { coins, heirs: heirs.length, heirClass };
+}
+
+/**
+ * Called by `killPerson` after the dead person left their household's count. When nobody of age (or married)
+ * remains, the household dissolves: the minors are placed with guardians, the estate is settled, the wallet
+ * is swept (it is already empty unless there were no heirs) and the household entity is despawned.
+ * Returns whether the household dissolved. Collect-then-act: never call inside a store iteration.
+ */
+export function settleHousehold(
+  ctx: SystemContext,
+  t: LifeTokens,
+  wt: EstateWorldTokens,
+  p: LifecycleParams,
+  fam: Family,
+  dec: Deceased,
+): boolean {
+  const persons = ctx.store(wt.person);
+  const households = ctx.store(wt.household);
+  const hh = dec.household;
+  const remaining: EntityId[] = [];
+  persons.forEach((id, i) => {
+    if (id !== dec.person && persons.columns.household[i] === hh) remaining.push(id);
+  });
+  if (remaining.some((x) => fam.isAdult(x))) return false;
+  const guardians = placeOrphans(ctx, wt, fam, hh, remaining);
+  if (guardians === null) return false;
+
+  const estate = settleEstate(ctx, wt, p, fam, dec, guardians);
+  const tally = ctx.resource(t.lifeTally);
+  for (const o of remaining) {
+    const g = guardians.get(o);
+    if (g === undefined) throw new RangeError('estate: orphan without a guardian');
+    persons.set(o, 'household', g);
+    households.set(hh, 'members', Math.max(0, households.get(hh, 'members') - 1));
+    households.set(g, 'members', households.get(g, 'members') + 1);
+    ctx.emit({
+      type: 'life.fostered',
+      actors: [o, g],
+      causes: [dec.died],
+      payload: { from: hh, guardian: g },
+    });
+    tally.set('orphaned', tally.get('orphaned') + 1);
+  }
+
+  const ledger = ledgerOf(ctx, (s) => ctx.emit(s));
+  const treasury = ctx.resource(wt.economy).get('treasury') as EntityId;
+  if (ledger.has(hh)) ledger.sweep(hh, treasury);
+  ctx.emit({
+    type: 'household.dissolved',
+    actors: [hh],
+    causes: [dec.died],
+    payload: {
+      estate: estate.coins,
+      heirs: estate.heirs,
+      heirClass: estate.heirClass,
+      rule: p.estate.rule,
+    },
+  });
+  ctx.despawn(hh);
+  return true;
 }

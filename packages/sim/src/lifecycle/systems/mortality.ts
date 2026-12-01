@@ -18,7 +18,7 @@ export const MORTALITY_STREAM = 'life.mortality';
  * Collect-then-kill: deaths run after the scan in ascending person order.
  */
 export function mortalitySystem(t: LineageTokens): System {
-  const death = DEATH_ACCESS(t);
+  const death = DEATH_ACCESS(t, t, t);
   const m = t.life.mortality.modifiers;
   const g = t.life.genes.effects;
   const tb = t.tables;
@@ -87,7 +87,8 @@ export function mortalitySystem(t: LineageTokens): System {
         dying.push({ id, cause: r < old ? cOld : r < old + infant ? cInfant : cAccident });
       });
 
-      for (const d of dying) if (persons.has(d.id)) killPerson(ctx, t, d.id, d.cause, []);
+      for (const d of dying)
+        if (persons.has(d.id)) killPerson(ctx, t, t, t, t.life, d.id, d.cause, []);
     },
   };
 }

@@ -37,9 +37,7 @@ describe('birthsSystem', () => {
   it('a pregnant mother carries until exactly 252 days and the child gets a valid lineage', () => {
     const wives: EntityId[] = [];
     const sim = runDays(t, couples(200, 25, wives), [birthsSystem(t)], gestation + 60);
-    const births = sim.world.events
-      .since(0)
-      .filter((e) => e.type === 'life.birth' && e.payload.lost !== true);
+    const births = sim.world.events.since(0).filter((e) => e.type === 'life.birth');
     expect(births.length).toBeGreaterThan(0);
     const lin = sim.world.store(t.lineage);
     for (const e of births) {
@@ -68,13 +66,12 @@ describe('birthsSystem', () => {
         kin.set(wives[0]!, 'pregnantUntil', 24 * 5);
         kin.set(wives[0]!, 'unbornFather', fatherLin);
       },
-      (ctx) => killPerson(ctx, t, husbands[0]!, t.tables.causeIndex.get('accident')!, []),
+      (ctx) =>
+        killPerson(ctx, t, t, t, t.life, husbands[0]!, t.tables.causeIndex.get('accident')!, []),
       [birthsSystem(t)],
     );
     sim.advanceDays(6);
-    const born = sim.world.events
-      .since(0)
-      .find((e) => e.type === 'life.birth' && e.payload.lost !== true);
+    const born = sim.world.events.since(0).find((e) => e.type === 'life.birth');
     expect(born).toBeDefined();
     expect(sim.world.store(t.lineage).get(born!.payload.lineage as EntityId, 'father')).toBe(
       fatherLin,
@@ -89,13 +86,14 @@ describe('birthsSystem', () => {
         couples(1, 25, wives)(b);
         b.world.store(t.kin).set(wives[0]!, 'pregnantUntil', 24 * 5);
       },
-      (ctx) => killPerson(ctx, t, wives[0]!, t.tables.causeIndex.get('accident')!, []),
+      (ctx) =>
+        killPerson(ctx, t, t, t, t.life, wives[0]!, t.tables.causeIndex.get('accident')!, []),
       [birthsSystem(t)],
     );
     sim.advanceDays(10);
-    const evs = sim.world.events.since(0).filter((e) => e.type === 'life.birth');
-    expect(evs.length).toBe(1);
-    expect(evs[0]!.payload.lost).toBe(true);
+    const evs = sim.world.events.since(0);
+    expect(evs.filter((e) => e.type === 'life.pregnancyLost').length).toBe(1);
+    expect(evs.filter((e) => e.type === 'life.birth').length).toBe(0);
   });
 
   it('the capacity guard stops births without throwing', () => {
@@ -146,7 +144,7 @@ describe('birthsSystem', () => {
         b.world.store(t.vita).set(wives[0]!, 'lastBirthTick', 0);
         before = 0;
       },
-      (ctx) => killPerson(ctx, t, baby, t.tables.causeIndex.get('infant')!, []),
+      (ctx) => killPerson(ctx, t, t, t, t.life, baby, t.tables.causeIndex.get('infant')!, []),
     );
     expect(sim.world.store(t.vita).get(wives[0]!, 'lastBirthTick')).toBe(
       before - t.life.lifecycle.breastfeedingShortenDays * 24,
