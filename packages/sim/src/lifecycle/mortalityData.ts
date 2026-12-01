@@ -151,5 +151,14 @@ export function parseMortalityData(
       throw new RangeError(
         `illness '${il.id}': causeEfficacyKey '${il.causeEfficacyKey}' is not a declared efficacy key`,
       );
+  const illnessIds = new Set(m.illnesses.map((il) => il.id));
+  for (const key of ['childbirth', 'accident', 'infant'])
+    if (!d.efficacyKeys.includes(key))
+      throw new RangeError(`medicine: missing required efficacy key '${key}'`);
+  for (const key of d.efficacyKeys)
+    if (!illnessIds.has(key) && !(REQUIRED_CAUSES as readonly string[]).includes(key))
+      throw new RangeError(
+        `medicine: efficacy key '${key}' is neither an illness id nor a required cause`,
+      );
   return { mortality: m, medicine: d };
 }

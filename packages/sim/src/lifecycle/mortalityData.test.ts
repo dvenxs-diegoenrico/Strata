@@ -74,6 +74,36 @@ describe('mortality + medicine data schemas', () => {
     expect(() => parse(m, clone(medicineFixture))).toThrow(/contiguous/);
   });
 
+  describe('efficacy keys are cross-validated against the mortality data', () => {
+    const rekey = (from: string, to: string | null) => {
+      const d = clone(medicineFixture);
+      d.efficacyKeys = d.efficacyKeys.flatMap((k) => (k !== from ? [k] : to === null ? [] : [to]));
+      for (const t of d.tiers) {
+        const e = Object.entries(t.efficacyPermille).flatMap(([k, v]) =>
+          k !== from ? [[k, v] as const] : to === null ? [] : [[to, v] as const],
+        );
+        t.efficacyPermille = Object.fromEntries(e) as typeof t.efficacyPermille;
+      }
+      return d;
+    };
+    it('rejects a medicine file that drops a required key', () => {
+      expect(() => parse(clone(mortalityFixture), rekey('childbirth', null))).toThrow(
+        /required efficacy key 'childbirth'/,
+      );
+    });
+    it('rejects a misspelled key', () => {
+      expect(() => parse(clone(mortalityFixture), rekey('childbirth', 'chidlbirth'))).toThrow(
+        /childbirth/,
+      );
+    });
+    it('rejects a key that is neither an illness id nor a required cause', () => {
+      const d = clone(medicineFixture);
+      d.efficacyKeys.push('plague');
+      for (const t of d.tiers) Object.assign(t.efficacyPermille, { plague: 0 });
+      expect(() => parse(clone(mortalityFixture), d)).toThrow(/'plague'.*illness id/);
+    });
+  });
+
   it('rejects childbirth age bands with a gap, missing cause bands, and bad season weights', () => {
     const c = clone(mortalityFixture);
     at(c.childbirth.ageBands, 1).fromAge = 19;
