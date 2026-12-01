@@ -84,3 +84,4 @@ export { CAUSE_KINDS, REQUIRED_CAUSES, parseMortalityData } from './lifecycle/mo
 export type { MortalityData } from './lifecycle/mortalityData';
 export { parseLifeData } from './lifecycle/lifeData';
 export type { LifeData } from './lifecycle/lifeData';
+export { PPM, applyEfficacy, hazardPpmPerDay, modify, roll } from './lifecycle/hazard';
