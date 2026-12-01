@@ -1,0 +1,459 @@
+#!/usr/bin/env python3
+"""STRATA procedural + free-tool art pipeline.
+
+    python3 tools/art-pipeline/pipeline.py build    --root .
+    python3 tools/art-pipeline/pipeline.py validate --root .
+    python3 tools/art-pipeline/pipeline.py list     --root .
+
+Rules enforced here (Visual Art Bible §04, §05, §16):
+  * every pixel is either fully transparent or an exact hex from data/art/palettes/strata_core_v1.json
+  * no noisy dithering: zero opaque 2x2 checkerboards, bounded isolated-pixel counts
+  * asset IDs follow [category]_[culture-or-biome]_[era]_[variant]_[state]
+  * assets/hand_refined/<id>.png always wins over the generated version and is NEVER written to
+  * generated PNGs go to assets/raw_generated/, packed sheets + manifest.json to assets/packed/
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from PIL import Image  # noqa: E402
+
+import render_characters as rch  # noqa: E402
+import render_tiles as rt  # noqa: E402
+from canvas import Canvas, checkerboard_count, isolated_count, seeded_rng  # noqa: E402
+
+# ------------------------------------------------------------------ rules
+SEG = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+NAME_RE = re.compile(rf"^({SEG})_({SEG})_({SEG})_({SEG})_({SEG})$")
+CATEGORIES = {"terrain", "water", "vegetation", "prop", "building", "character", "portrait", "profession"}
+ERAS = {"origins", "village", "town", "institutions", "industry", "networks", "contemporary", "future"}
+STATES = {"base", "intact", "construction", "damaged", "idle", "working",
+          "neutral", "content", "curious", "confident", "worried", "tired", "angry", "grieving"}
+SPRITE_PX, PORTRAIT_PX = 24, 48
+SPRITE_COLS, PORTRAIT_COLS = 16, 8
+# Isolated single pixels are allowed only as deliberate features (eyes, catch-lights, windows).
+MAX_ISOLATED = {"sprites": 14, "portraits": 40}
+OUTLINE = "ink"
+
+
+class PipelineError(Exception):
+    pass
+
+
+# ------------------------------------------------------------------ data loading
+@dataclass
+class Palette:
+    id: str
+    colors: dict  # name -> "#RRGGBB"
+    hexes: set = field(default_factory=set)
+
+    @classmethod
+    def load(cls, root: Path):
+        d = json.loads((root / "data/art/palettes/strata_core_v1.json").read_text())
+        for n, h in d["colors"].items():
+            if not re.fullmatch(r"#[0-9A-F]{6}", h):
+                raise PipelineError(f"palette colour {n}={h} is not #RRGGBB uppercase")
+        return cls(d["id"], d["colors"], set(d["colors"].values()))
+
+    def rgb(self, name):
+        h = self.colors[name]  # KeyError == off-palette name -> build fails
+        return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def load_recipes(root: Path):
+    r = root / "data/art/recipes"
+    cast = json.loads((r / "starter_cast.json").read_text())
+    profs = json.loads((r / "professions.json").read_text())["professions"]
+    tiles = json.loads((r / "starter_tiles.json").read_text())
+    layers = json.loads((root / "data/art/layers/character_layers.json").read_text())
+    return cast, profs, tiles, layers
+
+
+# ------------------------------------------------------------------ naming
+def parse_name(asset_id: str):
+    m = NAME_RE.match(asset_id)
+    if not m:
+        raise PipelineError(f"bad asset id (need category_culture-or-biome_era_variant_state): {asset_id!r}")
+    cat, culture, era, variant, state = m.groups()
+    if cat not in CATEGORIES:
+        raise PipelineError(f"{asset_id}: unknown category {cat!r}")
+    if era not in ERAS:
+        raise PipelineError(f"{asset_id}: unknown era {era!r}")
+    if state not in STATES:
+        raise PipelineError(f"{asset_id}: unknown state {state!r}")
+    return dict(category=cat, culture=culture, era=era, variant=variant, state=state)
+
+
+# ------------------------------------------------------------------ recipe validation
+def validate_recipes(cast, profs, tiles, layers):
+    opts = {l["id"]: set(l["options"]) for l in layers["layers"]}
+    if len(layers["layers"]) != 12:
+        raise PipelineError("character_layers.json must define the 12 Art Bible §06 layers")
+    ids = [c["id"] for c in cast["characters"]]
+    if len(ids) != len(set(ids)):
+        raise PipelineError("duplicate character ids")
+    for c in cast["characters"]:
+        checks = [("head_shape", c["head_shape"]), ("eyes_brows", c["eyes"]), ("nose_mouth", c["nose"]), ("hair", c["hair"]), ("facial_hair", c["facial_hair"]),
+                  ("clothing_base", c["cut"]), ("headwear", c["headwear"]), ("accessory", c["accessory"])]
+        for chk in checks:
+            if chk and chk[1] not in opts[chk[0]]:
+                raise PipelineError(f"character {c['id']}: {chk[0]} option {chk[1]!r} not in layers file")
+        if c["brows"] not in {b for l in layers["layers"] if l["id"] == "eyes_brows" for b in l["brow_options"]}:
+            raise PipelineError(f"character {c['id']}: brows option {c['brows']!r} not in layers file")
+        if f"skin_{c['skin']}" not in opts["body_skin"]:
+            raise PipelineError(f"character {c['id']}: unknown skin {c['skin']!r}")
+        if c["era"] not in ERAS:
+            raise PipelineError(f"character {c['id']}: era {c['era']!r}")
+    if set(cast["age_stages"]) != opts["age_and_wear"]:
+        raise PipelineError("age_stages must match the age_and_wear layer")
+    if set(cast["expressions"]) != opts["expression"]:
+        raise PipelineError("expressions must match the expression layer")
+    for cid in cast["age_showcase"]:
+        if cid not in ids:
+            raise PipelineError(f"age_showcase references unknown character {cid}")
+    for p, v in profs.items():
+        if v["showcase"] not in ids:
+            raise PipelineError(f"profession {p}: unknown showcase character")
+
+
+# ------------------------------------------------------------------ asset specs
+@dataclass
+class Spec:
+    id: str
+    sheet: str  # sprites | portraits
+    render: object
+    meta: dict
+
+
+def _meta(asset_id, **extra):
+    m = parse_name(asset_id)
+    m.update(extra)
+    return m
+
+
+def tok(age: str) -> str:
+    """Age stage as an ID token ('middle_aged' -> 'middle-aged'; underscores are segment separators)."""
+    return age.replace("_", "-")
+
+
+def expand_specs(cast, profs, tiles):
+    specs = []
+    chars = {c["id"]: c for c in cast["characters"]}
+
+    def add(asset_id, sheet, fn, **extra):
+        if any(s.id == asset_id for s in specs):
+            return
+        specs.append(Spec(asset_id, sheet, fn, _meta(asset_id, **extra)))
+
+    # --- terrain / water / vegetation
+    for t in tiles["terrain"]:
+        add(t["id"], "sprites", (lambda t=t: rt.render_terrain(t["kind"], t.get("params"), seeded_rng(t["id"]))),
+            kind=t["kind"], footprint=[1, 1], anchor=[12, 12], tile_role="terrain")
+    for t in tiles["transitions"]:
+        add(t["id"], "sprites", (lambda t=t: rt.transition(t["a"], t["b"], t["rim"], seeded_rng(t["id"]))),
+            kind="transition", footprint=[1, 1], anchor=[12, 12], tile_role="transition",
+            transition={"from": t["a"], "to": t["b"], "edge": "north"})
+    for t in tiles["roads"]:
+        add(t["id"], "sprites", (lambda t=t: rt.render_road(t["kind"], seeded_rng(t["id"]))),
+            kind="road", footprint=[1, 1], anchor=[12, 12], tile_role="road")
+    for t in tiles["bridge"]:
+        add(t["id"], "sprites", (lambda t=t: rt.render_bridge(seeded_rng(t["id"]))),
+            kind="bridge", footprint=[1, 1], anchor=[12, 12], tile_role="road")
+    # --- buildings
+    for b in tiles["buildings"]:
+        for st in b["states"]:
+            aid = f"{b['category']}_{b['biome']}_{b['era']}_{b['variant']}_{st}"
+            add(aid, "sprites", (lambda b=b, st=st, aid=aid: rt.render_building(b["style"], st, seeded_rng(aid))),
+                kind=b["style"], footprint=[1, 1], anchor=[12, 23], tile_role="building",
+                sibling_states=b["states"])
+    # --- characters: 12 base characters (adult, idle) + 4 age stages for the showcase trio
+    for c in cast["characters"]:
+        aid = f"character_{c['culture']}_{c['era']}_{c['id']}-adult_idle"
+        add(aid, "sprites", (lambda c=c: rch.render_sprite(c, "adult")), character=c["id"], age="adult",
+            footprint=[1, 1], anchor=[12, 23])
+    for cid in cast["age_showcase"]:
+        c = chars[cid]
+        for age in cast["age_stages"]:
+            aid = f"character_{c['culture']}_{c['era']}_{cid}-{tok(age)}_idle"
+            add(aid, "sprites", (lambda c=c, age=age: rch.render_sprite(c, age)), character=cid, age=age,
+                footprint=[1, 1], anchor=[12, 23], sibling_states=None)
+    # --- 6 professions x (idle, working)
+    for p, v in profs.items():
+        c = chars[v["showcase"]]
+        for st in ("idle", "working"):
+            aid = f"profession_{c['culture']}_{c['era']}_{p}-{c['id']}_{st}"
+            add(aid, "sprites", (lambda c=c, p=p, v=v, st=st: rch.render_sprite(c, "adult", p, v, st)),
+                character=c["id"], profession=p, age="adult", footprint=[1, 1], anchor=[12, 23],
+                sibling_states=["idle", "working"])
+    # --- portraits: 12 characters x 8 expressions, plus age stages for the showcase trio
+    for c in cast["characters"]:
+        for ex in cast["expressions"]:
+            aid = f"portrait_{c['culture']}_{c['era']}_{c['id']}-adult_{ex}"
+            add(aid, "portraits", (lambda c=c, ex=ex: rch.render_portrait(c, "adult", ex)),
+                character=c["id"], age="adult", expression=ex, anchor=[24, 47], sibling_states=cast["expressions"])
+    for cid in cast["age_showcase"]:
+        c = chars[cid]
+        for age in cast["age_stages"]:
+            aid = f"portrait_{c['culture']}_{c['era']}_{cid}-{tok(age)}_neutral"
+            add(aid, "portraits", (lambda c=c, age=age: rch.render_portrait(c, age, "neutral")),
+                character=cid, age=age, expression="neutral", anchor=[24, 47])
+    return specs
+
+
+# ------------------------------------------------------------------ image <-> canvas
+def canvas_to_image(c: Canvas, pal: Palette) -> Image.Image:
+    im = Image.new("RGBA", (c.w, c.h), (0, 0, 0, 0))
+    px = im.load()
+    for y in range(c.h):
+        for x in range(c.w):
+            n = c.g[y][x]
+            if n is not None:
+                px[x, y] = pal.rgb(n) + (255,)
+    return im
+
+
+def image_rows(im: Image.Image):
+    """2D list of '#RRGGBB' (opaque) or None (transparent)."""
+    im = im.convert("RGBA")
+    px = im.load()
+    rows = []
+    for y in range(im.height):
+        row = []
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            row.append(None if a == 0 else "#%02X%02X%02X" % (r, g, b) if a == 255 else f"BADALPHA{a}")
+        rows.append(row)
+    return rows
+
+
+def check_image(im: Image.Image, pal: Palette, sheet: str, label: str, size):
+    """Return list of rule violations for one asset image."""
+    errs = []
+    if im.size != (size, size):
+        errs.append(f"{label}: size {im.size}, expected {(size, size)}")
+        return errs
+    rows = image_rows(im)
+    bad = {v for row in rows for v in row if v is not None and v not in pal.hexes}
+    if bad:
+        errs.append(f"{label}: off-palette/semi-transparent pixels {sorted(bad)[:4]}")
+        return errs
+    if not any(v for row in rows for v in row):
+        errs.append(f"{label}: fully transparent")
+    cb = checkerboard_count(rows)
+    if cb:
+        errs.append(f"{label}: {cb} dithering checkerboard(s)")
+    iso = isolated_count(rows)
+    if iso > MAX_ISOLATED[sheet]:
+        errs.append(f"{label}: {iso} isolated pixels (max {MAX_ISOLATED[sheet]}) - noisy detail")
+    return errs
+
+
+# ------------------------------------------------------------------ build
+def _guard_write(root: Path, path: Path):
+    p = path.resolve()
+    if (root / "assets/hand_refined").resolve() in p.parents or p == (root / "assets/hand_refined").resolve():
+        raise PipelineError(f"refusing to write inside assets/hand_refined: {path}")
+    ok = [(root / "assets/raw_generated").resolve(), (root / "assets/packed").resolve()]
+    if not any(o in p.parents for o in ok):
+        raise PipelineError(f"refusing to write outside raw_generated/packed: {path}")
+
+
+def _save(root, im, path):
+    _guard_write(root, path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    im.save(path, format="PNG", optimize=False)
+
+
+ACCESS = {
+    "terrain": "Terrain type is carried by texture shape (waves, rows, ridges), not hue alone.",
+    "water": "Water is distinguished by wave/flow dashes and bank outlines, not colour alone.",
+    "vegetation": "Canopy clusters have a lit/shaded form so forest reads in grayscale.",
+    "prop": "Structure read by deck planks and railings; passable span is outlined.",
+    "building": "Roof profile and silhouette identify the building type; construction shows scaffold, damage shows breach/rubble - state is never colour alone.",
+    "character": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+    "profession": "Profession read by held tool and headwear silhouette; working state raises the tool.",
+    "portrait": "Emotion carried by brow angle, lids and mouth shape plus tear/sweat marks - not colour alone.",
+}
+LAYER = {"terrain": "ground", "water": "ground", "vegetation": "ground_overlay", "prop": "structure",
+         "building": "structure", "character": "actor", "profession": "actor", "portrait": "ui_portrait"}
+
+
+def build(root: Path, quiet=False):
+    root = Path(root).resolve()
+    pal = Palette.load(root)
+    cast, profs, tiles, layers = load_recipes(root)
+    validate_recipes(cast, profs, tiles, layers)
+    specs = expand_specs(cast, profs, tiles)
+    ids = [s.id for s in specs]
+    if len(ids) != len(set(ids)):
+        raise PipelineError("duplicate asset ids")
+
+    refined_dir = root / "assets/hand_refined"
+    refined = {p.stem: p for p in refined_dir.glob("*.png")} if refined_dir.exists() else {}
+    orphans = sorted(set(refined) - set(ids))
+
+    images, sources, errors = {}, {}, []
+    for s in specs:
+        size = SPRITE_PX if s.sheet == "sprites" else PORTRAIT_PX
+        cv = s.render()
+        if s.meta.get("tile_role") in ("terrain", "transition", "road", "building"):
+            cv.merge_isolated()                              # tiles/buildings: no stray single pixels
+        cv.despeckle()                                       # and no dithering checkerboards, ever
+        gen = canvas_to_image(cv, pal)                       # raises KeyError if off-palette name
+        errors += check_image(gen, pal, s.sheet, f"{s.id} [generated]", size)
+        _save(root, gen, root / "assets/raw_generated" / s.sheet / f"{s.id}.png")
+        if s.id in refined:
+            ref = Image.open(refined[s.id]).convert("RGBA")
+            e = check_image(ref, pal, s.sheet, f"{s.id} [hand_refined]", size)
+            errors += e
+            images[s.id], sources[s.id] = ref, "hand_refined"
+        else:
+            images[s.id], sources[s.id] = gen, "generated"
+    # remove stale generated files (only ever inside raw_generated)
+    keep = {(s.sheet, f"{s.id}.png") for s in specs}
+    for sub in ("sprites", "portraits"):
+        d = root / "assets/raw_generated" / sub
+        if d.exists():
+            for f in d.glob("*.png"):
+                if (sub, f.name) not in keep:
+                    _guard_write(root, f)
+                    f.unlink()
+    if errors:
+        raise PipelineError("art validation failed:\n  " + "\n  ".join(errors))
+
+    # --- pack
+    sheets, entries = {}, []
+    for sheet, cols, px in (("sprites", SPRITE_COLS, SPRITE_PX), ("portraits", PORTRAIT_COLS, PORTRAIT_PX)):
+        group = [s for s in specs if s.sheet == sheet]
+        rows = -(-len(group) // cols)
+        im = Image.new("RGBA", (cols * px, rows * px), (0, 0, 0, 0))
+        for i, s in enumerate(group):
+            col, row = i % cols, i // cols
+            im.paste(images[s.id], (col * px, row * px))
+            m = dict(s.meta)
+            used = sorted({v for r in image_rows(images[s.id]) for v in r if v})
+            entry = {
+                "id": s.id, "sheet": f"{sheet}.png", "x": col * px, "y": row * px, "w": px, "h": px,
+                "col": col, "row": row,
+                "grid": [px // 24, px // 24], "pixels": [px, px],
+                "pivot": m.pop("anchor"), "footprint": m.pop("footprint", None),
+                "animation": {"frames": 1, "fps": 0},
+                "palette": used,
+                "category": m.pop("category"), "culture_biome": m.pop("culture"), "era": m.pop("era"),
+                "variant": m.pop("variant"), "state": m.pop("state"),
+                "era_tags": [s.meta["era"]], "culture_tags": [s.meta["culture"]],
+                "states": m.pop("sibling_states", None) or [s.meta["state"]],
+                "visual_layer": LAYER[s.meta["category"]],
+                "accessibility": ACCESS[s.meta["category"]],
+                "source": sources[s.id], "author": "strata-art-pipeline" if sources[s.id] == "generated" else "hand-refined",
+                "details": {k: v for k, v in m.items()},
+            }
+            entries.append(entry)
+        sheets[sheet] = im
+        _save(root, im, root / "assets/packed" / f"{sheet}.png")
+    manifest = {
+        "version": 1, "palette": pal.id,
+        "sheets": {
+            "sprites": {"file": "sprites.png", "cell": [SPRITE_PX, SPRITE_PX], "columns": SPRITE_COLS,
+                        "size": list(sheets["sprites"].size)},
+            "portraits": {"file": "portraits.png", "cell": [PORTRAIT_PX, PORTRAIT_PX], "columns": PORTRAIT_COLS,
+                          "size": list(sheets["portraits"].size)},
+        },
+        "assets": entries,
+    }
+    mpath = root / "assets/packed/manifest.json"
+    _guard_write(root, mpath)
+    mpath.write_text(json.dumps(manifest, indent=1) + "\n")
+    table = summary_table(manifest)
+    ipath = root / "assets/packed/asset_index.md"
+    _guard_write(root, ipath)
+    ipath.write_text(table + "\n")
+    if not quiet:
+        print(table)
+        if orphans:
+            print(f"\nWARNING: hand_refined files with no matching recipe id (ignored): {orphans}")
+    return manifest
+
+
+def summary_table(manifest) -> str:
+    rows = manifest["assets"]
+    w = max(len(r["id"]) for r in rows)
+    lines = [f"{'ASSET ID':<{w}}  {'SHEET':<9}  {'X':>4}  {'Y':>4}  {'SIZE':<5}  {'SOURCE':<13}",
+             f"{'-' * w}  {'-' * 9}  {'-' * 4}  {'-' * 4}  {'-' * 5}  {'-' * 13}"]
+    for r in rows:
+        lines.append(f"{r['id']:<{w}}  {r['sheet'][:-4]:<9}  {r['x']:>4}  {r['y']:>4}  "
+                     f"{str(r['w']) + 'x' + str(r['h']):<5}  {r['source']:<13}")
+    by = {}
+    for r in rows:
+        by[r["category"]] = by.get(r["category"], 0) + 1
+    lines.append("")
+    lines.append("TOTAL %d assets (%s)" % (len(rows), ", ".join(f"{k}={v}" for k, v in sorted(by.items()))))
+    for k, v in manifest["sheets"].items():
+        lines.append(f"  {v['file']}: {v['size'][0]}x{v['size'][1]} px, {v['cell'][0]}px cells, {v['columns']} columns")
+    return "\n".join(lines)
+
+
+# ------------------------------------------------------------------ validate (existing outputs)
+def validate(root: Path):
+    root = Path(root).resolve()
+    pal = Palette.load(root)
+    man = json.loads((root / "assets/packed/manifest.json").read_text())
+    errs = []
+    for sh, info in man["sheets"].items():
+        im = Image.open(root / "assets/packed" / info["file"]).convert("RGBA")
+        if list(im.size) != info["size"]:
+            errs.append(f"{sh}: sheet size mismatch")
+        bad = {v for r in image_rows(im) for v in r if v is not None and v not in pal.hexes}
+        if bad:
+            errs.append(f"{sh}: off-palette pixels {sorted(bad)[:4]}")
+    for e in man["assets"]:
+        try:
+            parse_name(e["id"])
+        except PipelineError as ex:
+            errs.append(str(ex))
+    for d in ("sprites", "portraits"):
+        for f in sorted((root / "assets/raw_generated" / d).glob("*.png")):
+            errs += check_image(Image.open(f), pal, d, f.stem, SPRITE_PX if d == "sprites" else PORTRAIT_PX)
+    for f in sorted((root / "assets/hand_refined").glob("*.png")):
+        try:
+            p = parse_name(f.stem)
+        except PipelineError as ex:
+            errs.append(str(ex))
+            continue
+        sheet = "portraits" if p["category"] == "portrait" else "sprites"
+        errs += check_image(Image.open(f), pal, sheet, f"{f.stem} [hand_refined]",
+                            PORTRAIT_PX if sheet == "portraits" else SPRITE_PX)
+    if errs:
+        raise PipelineError("validation failed:\n  " + "\n  ".join(errs))
+    print(f"OK: {len(man['assets'])} assets, all palette/naming/noise rules pass")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("command", choices=["build", "validate", "list"])
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--quiet", action="store_true", help="skip the summary table")
+    a = ap.parse_args(argv)
+    try:
+        if a.command == "build":
+            build(Path(a.root), quiet=a.quiet)
+        elif a.command == "validate":
+            validate(Path(a.root))
+        else:
+            print(summary_table(json.loads((Path(a.root) / "assets/packed/manifest.json").read_text())))
+    except PipelineError as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

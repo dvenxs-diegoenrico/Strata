@@ -1,0 +1,501 @@
+"""Procedural 24x24 world tiles, transitions, roads, bridge and settlement buildings.
+
+Oblique 2D view, light from the top-left. Terrain tiles are fully opaque; buildings/props
+have transparent backgrounds with a selective ink silhouette outline.
+Transition tiles carry the edge on the NORTH side (B above, A below); the engine rotates them.
+"""
+from __future__ import annotations
+
+from canvas import Canvas, seeded_rng
+
+T = 24
+
+
+# ----------------------------------------------------------------- textures
+def _dabs(c, rng, color, n, shapes=((2, 1), (1, 2), (2, 2)), occ=None, pad=1):
+    """Place n clustered dabs (never single noisy pixels), keeping 1px spacing."""
+    occ = occ if occ is not None else set()
+    tries = 0
+    placed = 0
+    while placed < n and tries < n * 30:
+        tries += 1
+        w, h = rng.choice(shapes)
+        x, y = rng.randrange(0, T - w + 1), rng.randrange(0, T - h + 1)
+        cells = {(x + i, y + j) for i in range(-pad, w + pad) for j in range(-pad, h + pad)}
+        if cells & occ:
+            continue
+        c.rect(x, y, x + w - 1, y + h - 1, color)
+        occ |= {(x + i, y + j) for i in range(w) for j in range(h)} | cells
+        placed += 1
+    return occ
+
+
+def texture(material, rng):
+    c = Canvas(T, T)
+    if material == "grass":
+        c.fill("grass_mid")
+        occ = _dabs(c, rng, "grass_dark", 6)
+        occ = _dabs(c, rng, "grass_light", 7, occ=occ)
+        _dabs(c, rng, "grass_hi", 2, shapes=((2, 1),), occ=occ)
+    elif material == "sand":
+        c.fill("sand_mid")
+        occ = _dabs(c, rng, "sand_light", 8)
+        _dabs(c, rng, "sand_dark", 5, shapes=((2, 1), (3, 1)), occ=occ)
+    elif material == "deep":
+        c.fill("water_deep")
+        _dabs(c, rng, "water_mid", 8, shapes=((3, 1), (4, 1)))
+    elif material == "shallow":
+        c.fill("water_shallow")
+        occ = _dabs(c, rng, "water_mid", 5, shapes=((3, 1), (4, 1)))
+        _dabs(c, rng, "water_foam", 3, shapes=((2, 1), (3, 1)), occ=occ)
+    elif material == "river":
+        c.fill("water_mid")
+        occ = _dabs(c, rng, "water_shallow", 5, shapes=((1, 3), (1, 2), (2, 1)))
+        _dabs(c, rng, "water_foam", 2, shapes=((1, 2),), occ=occ)
+    elif material == "forest":
+        c.fill("leaf_dark")
+        centres = [(3, 3), (12, 2), (20, 4), (6, 11), (16, 10), (3, 19), (11, 18), (20, 18), (23, 12), (0, 12)]
+        for (cx, cy) in sorted(centres, key=lambda p: p[1]):
+            cx += rng.choice((-1, 0, 1))
+            cy += rng.choice((-1, 0, 1))
+            r = 4.6
+            c.disc(cx, cy, r, "leaf_mid")
+            c.disc(cx - 1.4, cy - 1.4, 2.6, "leaf_light")
+            for y in range(T):
+                for x in range(T):
+                    if (x - cx) ** 2 + (y - cy) ** 2 <= r * r and (x - cx) + (y - cy) >= r * 1.05:
+                        c.px(x, y, "leaf_dark")
+    elif material == "rock":
+        c.fill("rock_mid")
+        occ = _dabs(c, rng, "rock_dark", 6)
+        _dabs(c, rng, "rock_light", 6, occ=occ)
+    elif material == "fertile":
+        c.fill("soil_mid")
+        for y in range(T):
+            if y % 4 == 3:
+                c.hline(0, T - 1, y, "soil_dark")
+            elif y % 4 == 0:
+                c.hline(0, T - 1, y, "soil_light")
+        for y in range(T):
+            if y % 4 == 1:
+                for x in range(rng.randrange(0, 3), T, 5):
+                    c.hline(x, min(T - 1, x + 1), y, "soil_light")
+    elif material == "ash":
+        c.fill("ash_mid")
+        occ = _dabs(c, rng, "ash_dark", 8)
+        _dabs(c, rng, "rock_dark", 3, occ=occ)
+    elif material == "lava":
+        c.fill("lava_dark")
+        occ = _dabs(c, rng, "terracotta", 7, shapes=((2, 1), (3, 1), (2, 2)))
+        _dabs(c, rng, "lava_hot", 3, shapes=((2, 1),), occ=occ)
+    else:
+        raise ValueError(f"unknown material {material}")
+    return c
+
+
+def boundary(rng, base=11, amp=3):
+    """Organic edge profile: y(x) with y(0)==y(T-1) so tiles repeat seamlessly."""
+    ys, y = [], base
+    for x in range(T):
+        ys.append(y)
+        if x % 3 == 2 or rng.random() < 0.15:
+            y += rng.choice((-1, 0, 1))
+        y = max(base - amp, min(base + amp, y))
+    # pull the last 4 columns back to base so left/right edges match
+    for k in range(4):
+        i = T - 1 - k
+        ys[i] = round(ys[i] + (base - ys[i]) * (1 - k / 4)) if k else base
+    ys[0] = base
+    return ys
+
+
+def transition(a, b, rim, rng):
+    """Material A fills the tile; material B takes over above a wavy edge."""
+    ca, cb = texture(a, rng), texture(b, rng)
+    ys = boundary(rng)
+    out = Canvas(T, T)
+    for y in range(T):
+        for x in range(T):
+            out.g[y][x] = cb.g[y][x] if y < ys[x] else ca.g[y][x]
+    if rim:
+        for x in range(T):
+            out.px(x, ys[x], rim)
+    return out
+
+
+# ----------------------------------------------------------------- terrain kinds
+def _band_tile(kind, rng):
+    """Grass tile with a river band (ns / ew / bend) with sand banks."""
+    c = texture("grass", rng)
+    water = set()
+    wig = [0, 0, 0, 1, 1, 0, 0, -1, -1, 0, 0, 0, 1, 1, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0]
+    for y in range(T):
+        for x in range(T):
+            if kind == "ns":
+                if 8 + wig[y] <= x <= 15 + wig[y]:
+                    water.add((x, y))
+            elif kind == "ew":
+                if 8 + wig[x] <= y <= 15 + wig[x]:
+                    water.add((x, y))
+            else:  # bend connecting north and east (pivot = top-right corner)
+                d = ((x - 24) ** 2 + (y + 0) ** 2) ** 0.5
+                if 8 <= d <= 16:
+                    water.add((x, y))
+    riv = texture("river", rng)
+    for (x, y) in water:
+        c.px(x, y, riv.g[y][x])
+    for y in range(T):
+        for x in range(T):
+            if (x, y) in water:
+                continue
+            if any((x + dx, y + dy) in water for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                c.px(x, y, "sand_dark")
+    for (x, y) in water:  # lit bank edge
+        if any((x + dx, y + dy) not in water and c.inside(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            c.px(x, y, "water_shallow")
+    return c, water
+
+
+def _road_tile(kind, rng):
+    c = texture("grass", rng)
+    road = set()
+    for y in range(T):
+        for x in range(T):
+            h = 8 <= y <= 15
+            v = 8 <= x <= 15
+            if kind == "ew" and h:
+                road.add((x, y))
+            elif kind == "ns" and v:
+                road.add((x, y))
+            elif kind == "cross" and (h or v):
+                road.add((x, y))
+            elif kind == "bend-se" and ((v and y >= 8) or (h and x >= 8)):
+                road.add((x, y))
+    if kind == "bend-se":
+        road.discard((8, 8))
+    for (x, y) in road:
+        c.px(x, y, "road_mid")
+    occ = set()
+    for _ in range(5):
+        x, y = rng.choice(sorted(road))
+        if (x + 1, y) in road and all((x + i, y + j) not in occ for i in range(-1, 3) for j in range(-1, 2)):
+            c.hline(x, x + 1, y, "road_light")
+            occ |= {(x + i, y + j) for i in range(-1, 3) for j in range(-1, 2)}
+    for (x, y) in road:
+        if any((x + dx, y + dy) not in road and c.inside(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            c.px(x, y, "road_dark")
+    return c
+
+
+def render_terrain(kind, params, rng):
+    p = params or {}
+    if kind in ("grass", "sand", "deep", "shallow", "ash", "lava"):
+        return texture(kind, rng)
+    if kind == "coast_shore":
+        return transition("sand", "shallow", "water_foam", rng)
+    if kind == "lava_edge":
+        return transition("ash", "lava", "lava_dark", rng)
+    if kind == "forest_dense":
+        return texture("forest", rng)
+    if kind == "forest_sparse":
+        c = texture("grass", rng)
+        for (cx, cy) in ((6, 8), (17, 7), (11, 17)):
+            cx += rng.choice((-1, 0, 1))
+            c.ellipse(cx + 1, cy + 5, 4, 1.3, "grass_dark")
+            c.vline(cx, cy + 3, cy + 5, "wood_dark")
+            c.disc(cx, cy, 4.2, "leaf_mid")
+            c.disc(cx - 1.2, cy - 1.2, 2.3, "leaf_light")
+            for y in range(T):
+                for x in range(T):
+                    if (x - cx) ** 2 + (y - cy) ** 2 <= 4.2 ** 2 and (x - cx) + (y - cy) >= 4.2:
+                        c.px(x, y, "leaf_dark")
+        return c
+    if kind in ("mountain", "mountain_snow"):
+        c = texture("rock", rng)
+        c.rect(0, 20, T - 1, T - 1, "rock_dark")
+        for (px, top, base, snow) in ((9, 2, 21, kind == "mountain_snow"), (18, 9, 21, False)):
+            for y in range(top, base + 1):
+                hw = int((y - top) * 0.62) + 1
+                for x in range(px - hw, px + hw + 1):
+                    if not c.inside(x, y):
+                        continue
+                    col = "rock_light" if x < px else "rock_dark"
+                    if x == px:
+                        col = "rock_mid"
+                    if y - top < 4 and snow:
+                        col = "bone" if x < px else "rock_light"
+                    c.px(x, y, col)
+            # ridge shading stripe
+            for y in range(top + 5, base - 2, 4):
+                c.hline(px + 1, px + min(3, (y - top) // 3), y, "rock_mid")
+        return c
+    if kind in ("fertile_rows", "fertile_sprout"):
+        c = texture("fertile", rng)
+        if kind == "fertile_sprout":
+            for y in range(1, T, 4):
+                off = rng.choice((0, 2))
+                for x in range(1 + off, T - 1, 5):
+                    c.vline(x, y, y + 1, "grass_hi")
+                    c.px(x + 1, y, "grass_mid")
+        return c
+    if kind.startswith("river"):
+        o = p.get("orient", "ns")
+        return _band_tile(o, rng)[0]
+    raise ValueError(f"unknown terrain kind {kind}")
+
+
+def render_road(kind, rng):
+    return _road_tile(kind, rng)
+
+
+def render_bridge(rng):
+    c, water = _band_tile("ns", rng)
+    for x in range(T):
+        c.px(x, 7, "wood_dark")
+        c.px(x, 8, "wood_light")
+        for y in range(9, 15):
+            c.px(x, y, "wood_mid" if x % 4 else "wood_dark")
+        c.px(x, 15, "wood_dark")
+        c.px(x, 16, "wood_dark") if 6 <= x <= 17 and False else None
+    for x in (7, 8, 15, 16):
+        c.vline(x, 16, 18, "wood_dark")
+    c.hline(7, 8, 18, "wood_mid")
+    c.hline(15, 16, 18, "wood_mid")
+    for x in (1, 22):
+        c.vline(x, 5, 8, "wood_dark")
+        c.px(x, 4, "wood_light")
+    return c
+
+
+# ----------------------------------------------------------------- buildings
+def _tri_roof(c, y_top, y_bot, half_full, main, light, dark, cx=12):
+    """Gable roof as widening rows; left slope lit, bottom eave dark."""
+    n = y_bot - y_top + 1
+    for i, y in enumerate(range(y_top, y_bot + 1)):
+        hw = max(1, round((i + 1) / n * half_full))
+        c.hline(cx - hw, cx + hw - 1, y, main)
+        c.hline(cx - hw, cx - hw + 1, y, light)
+        c.px(cx + hw - 1, y, dark)
+    c.hline(cx - half_full, cx + half_full - 1, y_bot, dark)
+
+
+def _wall(c, x0, y0, x1, y1, style):
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if style == "plank":
+                col = ["wood_light", "wood_mid", "wood_mid", "wood_dark"][(x - x0) % 4]
+            elif style == "stone":
+                r = (y - y0) // 3
+                col = "rock_mid"
+                if (y - y0) % 3 == 2:
+                    col = "rock_dark"
+                elif (x - x0) % 6 == (0 if r % 2 else 3):
+                    col = "rock_dark"
+                elif (y - y0) % 3 == 0 and (x - x0) % 6 in ((1, 2) if r % 2 else (4, 5)):
+                    col = "rock_light"          # 2px lit chunk on each block's top edge
+            elif style == "plaster":
+                col = "aged_paper"
+                if x >= x1 - 1 or y >= y1 - 1:
+                    col = "plaster_shadow"
+            elif style == "basalt":
+                col = "ash_mid"
+                if (y - y0) % 4 == 3:
+                    col = "ash_dark"
+                elif (x - x0) % 5 == (0 if ((y - y0) // 4) % 2 else 2) and (y - y0) % 4 < 2:
+                    col = "ash_dark"
+            elif style == "barn":
+                col = ["cloth_madder", "cloth_madder", "cloth_madder_dark"][(x - x0) % 3]
+            else:
+                col = "wood_mid"
+            c.px(x, y, col)
+
+
+def _door(c, x, y0, y1, w=4):
+    c.rect(x, y0, x + w - 1, y1, "wood_dark")
+    c.rect(x + 1, y0 + 1, x + w - 2, y1, "wood_mid")
+    c.vline(x + w - 2, (y0 + y1) // 2, (y0 + y1) // 2 + 1, "pale_gold")
+
+
+def _window(c, x, y, glass="water_shallow"):
+    c.rect(x, y, x + 3, y + 2, "wood_dark")
+    c.hline(x + 1, x + 2, y + 1, glass)
+
+
+def build_intact(style):
+    c = Canvas(T, T)
+    info = {"x0": 3, "x1": 20, "wall_top": 12, "floor": 21, "roof": (4, 11)}
+    if style == "house_plank":
+        _wall(c, 3, 12, 20, 21, "plank")
+        _tri_roof(c, 3, 11, 10, "thatch_mid", "brass", "thatch_dark")
+        _door(c, 10, 15, 21)
+        _window(c, 5, 15)
+        _window(c, 16, 15)
+    elif style == "house_stone":
+        _wall(c, 3, 12, 20, 21, "stone")
+        _tri_roof(c, 4, 11, 10, "rock_dark", "rock_mid", "ash_dark")
+        c.rect(15, 2, 17, 8, "rock_mid")
+        c.hline(15, 17, 2, "rock_dark")
+        c.px(16, 1, "dust")
+        _door(c, 10, 15, 21)
+        _window(c, 5, 15)
+        _window(c, 16, 15)
+    elif style == "house_plaster":
+        _wall(c, 3, 12, 20, 21, "plaster")
+        _tri_roof(c, 3, 11, 10, "terracotta", "roof_light", "roof_dark")
+        _door(c, 10, 15, 21)
+        _window(c, 5, 15, "pale_gold")
+        _window(c, 16, 15, "pale_gold")
+        c.vline(4, 15, 17, "cloth_indigo")
+        c.vline(9, 15, 17, "cloth_indigo")
+    elif style == "house_basalt":
+        _wall(c, 3, 12, 20, 21, "basalt")
+        _tri_roof(c, 4, 11, 10, "ash_dark", "ash_mid", "soft_black")
+        _door(c, 10, 15, 21)
+        _window(c, 5, 15, "lava_hot")
+        _window(c, 16, 15, "lava_hot")
+        c.rect(3, 2, 5, 8, "ash_mid")
+        c.px(4, 1, "dust")
+        c.px(5, 0, "dust")
+    elif style == "market":
+        for x in (2, 21):
+            c.vline(x, 8, 21, "wood_dark")
+        for x in range(2, 22):
+            for y in range(5, 10):
+                stripe = "cloth_madder" if ((x - 2) // 2) % 2 == 0 else "cloth_undyed"
+                c.px(x, y, stripe)
+        c.hline(2, 21, 9, "cloth_madder_dark")
+        for x in range(3, 21, 4):
+            c.hline(x, x + 1, 10, "cloth_madder_dark")
+        c.rect(3, 15, 20, 18, "wood_mid")
+        c.hline(3, 20, 15, "wood_light")
+        c.hline(3, 20, 18, "wood_dark")
+        c.rect(4, 19, 6, 21, "wood_dark")
+        c.rect(17, 19, 19, 21, "wood_dark")
+        for (gx, gc) in ((4, "lava_hot"), (8, "grass_hi"), (12, "brass"), (16, "grass_light")):
+            c.rect(gx, 13, gx + 2, 14, gc)
+        c.rect(9, 19, 15, 21, "wood_light")
+        c.hline(9, 15, 19, "wood_dark")
+        info["wall_top"] = 9
+    elif style == "workshop":
+        _wall(c, 3, 12, 20, 21, "plank")
+        c.rect(3, 12, 10, 21, "rock_mid")
+        c.rect(3, 12, 10, 12, "rock_dark")
+        c.rect(5, 2, 8, 11, "rock_mid")
+        c.vline(8, 2, 11, "rock_dark")
+        c.hline(5, 8, 2, "rock_dark")
+        c.px(6, 1, "dust")
+        c.px(7, 0, "dust")
+        c.rect(5, 16, 8, 19, "lava_dark")
+        c.rect(6, 17, 7, 18, "lava_hot")
+        for y in range(7, 12):
+            c.hline(2, 21, y, "roof_dark" if y > 7 else "roof_light")
+        c.hline(2, 21, 11, "ash_dark")
+        c.rect(13, 14, 19, 21, "wood_dark")
+        c.rect(14, 14, 18, 15, "ash_dark")
+        c.rect(14, 19, 17, 20, "rock_dark")
+        c.hline(14, 17, 19, "rock_light")
+        c.rect(15, 21, 16, 21, "wood_mid")
+        info["roof"] = (7, 11)
+    elif style == "farm":
+        _wall(c, 3, 8, 20, 17, "barn")
+        _tri_roof(c, 1, 7, 10, "roof_dark", "terracotta", "ash_dark")
+        c.rect(9, 10, 14, 17, "wood_dark")
+        c.rect(10, 11, 13, 17, "wood_mid")
+        c.vline(11, 11, 17, "wood_dark")
+        c.vline(12, 11, 17, "wood_dark")
+        c.hline(10, 13, 14, "wood_dark")
+        c.rect(2, 18, 21, 21, "soil_mid")
+        c.hline(2, 21, 19, "soil_dark")
+        c.hline(2, 21, 21, "soil_dark")
+        for x in range(3, 21, 4):
+            c.vline(x, 17, 18, "grass_hi")
+            c.vline(x + 1, 20, 20, "grass_mid")
+        info.update(wall_top=8, roof=(1, 7))
+    elif style == "civic":
+        c.rect(2, 20, 21, 21, "rock_light")
+        c.hline(2, 21, 21, "rock_mid")
+        c.rect(3, 11, 20, 19, "ash_dark")
+        for x in (3, 8, 14, 19):
+            c.rect(x, 11, x + 1, 19, "parchment")
+            c.vline(x + 1, 11, 19, "plaster_shadow")
+        c.hline(2, 21, 10, "brass")
+        _tri_roof(c, 3, 9, 10, "aged_paper", "parchment", "plaster_shadow")
+        c.rect(11, 5, 12, 7, "brass")
+        c.rect(11, 1, 12, 2, "pale_gold")
+        c.rect(10, 16, 13, 19, "wood_dark")
+        c.rect(11, 15, 12, 15, "wood_dark")
+        c.vline(12, 17, 18, "pale_gold")
+        info.update(wall_top=11, roof=(3, 9))
+    else:
+        raise ValueError(style)
+    return c, info
+
+
+def apply_construction(style):
+    """Foundation + timber frame + partial walls + material stack; no finished roof."""
+    c = Canvas(T, T)
+    c.rect(2, 20, 21, 21, "rock_mid")
+    c.hline(2, 21, 20, "rock_light")
+    c.hline(2, 21, 21, "rock_dark")
+    wall = {"house_plank": "plank", "house_stone": "stone", "house_plaster": "plaster",
+            "house_basalt": "basalt", "workshop": "plank", "farm": "barn"}.get(style, "stone")
+    _wall(c, 3, 16, 9, 19, wall)
+    for x in (3, 9, 15, 20):
+        c.vline(x, 8, 19, "wood_light")
+        c.vline(x + 1 if x < 20 else x - 1, 8, 19, "wood_dark") if x != 3 else None
+    c.hline(3, 20, 8, "wood_light")
+    c.hline(3, 20, 9, "wood_dark")
+    c.hline(3, 20, 13, "wood_light")
+    c.hline(3, 20, 14, "wood_dark")
+    # first rafters / ridge started
+    c.vline(11, 3, 8, "wood_light")
+    c.vline(12, 3, 8, "wood_dark")
+    c.hline(8, 15, 3, "wood_light")
+    c.hline(5, 10, 5, "wood_light")
+    # plank stack + ladder
+    for i, y in enumerate((17, 18, 19)):
+        c.hline(16, 21, y, "wood_light" if i % 2 == 0 else "wood_mid")
+    c.hline(16, 21, 20, "wood_dark")
+    c.vline(1, 9, 20, "wood_mid")
+    c.vline(2, 9, 20, "wood_mid")
+    for y in range(10, 20, 3):
+        c.hline(1, 2, y, "wood_dark")
+    return c
+
+
+def apply_damage(c, info, rng):
+    """Roof breach, scorched wall, crack, rubble: state read by shape, not colour alone."""
+    r0, r1 = info["roof"]
+    ry = r0 + max(2, (r1 - r0) // 2)
+    c.rect(11, ry, 14, ry + 2, "ash_dark")
+    c.vline(12, ry, ry + 2, "wood_dark")
+    c.vline(14, ry, ry + 2, "wood_dark")
+    for y in range(r0 - 1, r0 + 3):                     # ragged sky notch at ridge
+        c.hline(13, 15, y, None) if y == ry - 1 else None
+    c.rect(14, ry - 2, 15, ry - 1, None)
+    wt = info["wall_top"]
+    for i in range(0, 5):                               # stepped crack, 2px tall segments
+        c.px(8 + i // 2, wt + 2 + i, "ink")
+        c.px(8 + (i + 1) // 2, wt + 2 + i, "ink")
+    c.rect(17, wt + 1, 19, wt + 2, "ash_mid")           # soot
+    c.rect(2, 20, 3, 21, None)                          # missing corner
+    c.rect(18, 19, 21, 21, "rock_mid")
+    c.hline(18, 21, 19, "rock_light")
+    c.hline(19, 21, 21, "rock_dark")
+    c.hline(16, 19, 18, "wood_dark")
+    return c
+
+
+def render_building(style, state, rng):
+    if state == "intact":
+        c, _ = build_intact(style)
+    elif state == "construction":
+        c = apply_construction(style)
+    elif state == "damaged":
+        c, info = build_intact(style)
+        apply_damage(c, info, rng)
+    else:
+        raise ValueError(state)
+    c.outline("ink")
+    c.despeckle()
+    return c
