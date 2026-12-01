@@ -40,6 +40,23 @@ describe('applyEfficacy', () => {
   it('negative efficacy raises the hazard', () => {
     expect(applyEfficacy(1000, -500, 1000)).toBe(1500);
   });
+  it('applies a single floor at the end (no double rounding)', () => {
+    expect(applyEfficacy(1000, 999, 999)).toBe(1); // floor(1.999), not 2
+    expect(applyEfficacy(1000, -500, 999)).toBe(1499); // floor(1499.5)
+  });
+  it('equals the single-floor formula floor(ppm * (1e6 - e*c) / 1e6)', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 1_000_000 }),
+        fc.integer({ min: -2000, max: 3000 }),
+        fc.integer({ min: 0, max: 1000 }),
+        (p, e, c) => {
+          const exact = Math.max(0, Math.floor((p * (1_000_000 - e * c)) / 1_000_000));
+          expect(applyEfficacy(p, e, c)).toBe(exact);
+        },
+      ),
+    );
+  });
   it('no care or no efficacy leaves the hazard unchanged', () => {
     expect(applyEfficacy(1000, 800, 0)).toBe(1000);
     expect(applyEfficacy(1000, 0, 1000)).toBe(1000);

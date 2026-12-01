@@ -14,15 +14,14 @@ export function modify(ppm: number, factorPermille: number): number {
 }
 
 /**
- * Reduce a hazard by treatment: ppm * (1000 - efficacy*care/1000) / 1000, floored.
+ * Reduce a hazard by treatment: ppm * (1000 - efficacy*care/1000) / 1000 with a single floor at the end.
  * Negative efficacy raises the hazard; the result is never negative.
  */
 export function applyEfficacy(ppm: number, efficacyPermille: number, carePermille: number): number {
-  const reduction = Math.trunc((efficacyPermille * carePermille) / 1000);
-  return Math.max(0, Math.floor((ppm * (1000 - reduction)) / 1000));
+  return Math.max(0, Math.floor((ppm * (1_000_000 - efficacyPermille * carePermille)) / 1_000_000));
 }
 
-/** True with probability ppm / 1_000_000. Always consumes exactly one draw. */
+/** True with probability ppm / 1_000_000. One draw, except on rare rejection resampling inside the Rng. */
 export function roll(rng: Rng, ppm: number): boolean {
   return rng.nextRange(0, PPM - 1) < ppm;
 }
