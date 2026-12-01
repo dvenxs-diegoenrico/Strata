@@ -375,6 +375,10 @@ ui_system_origins_experiment-lab-header_base             ui            0   144  
 ui_system_origins_experiment-lab-corner_base             ui           96   144  16x16   generated    
 narrative_system_origins_divider-ledger_base             ui          112   144  64x8    generated    
 narrative_system_origins_divider-chronicle_base          ui            0   160  64x8    generated    
+effect_volcanic_village_chimney-smoke_loop               effects       0     0  144x24  generated    
+effect_volcanic_village_lantern-flicker_loop             effects       0    24  96x24   generated    
+effect_coastal_village_splash_loop                       effects       0    48  120x24  generated    
+effect_volcanic_village_ashfall_loop                     effects       0    72  144x24  generated    
 
 SCENES (assets/packed/scenes/)
   scene_volcanic_village_island-map_noon               960x720 px  19 buildings
@@ -388,8 +392,9 @@ SCENES (assets/packed/scenes/)
 
 SHADER DATA  palette_lut_3d.png 256x64; palette_lut.png 355x1 (base=89, dawn=89, sunset=89, night=88); sprites_normal.png 384x360; island_layout.json
 
-TOTAL 375 assets (building=24, character=141, effect=3, icon=20, narrative=4, portrait=105, profession=12, prop=6, terrain=20, ui=21, vegetation=12, water=7)
+TOTAL 379 assets (building=24, character=141, effect=7, icon=20, narrative=4, portrait=105, profession=12, prop=6, terrain=20, ui=21, vegetation=12, water=7)
   sprites.png: 384x360 px, 24x24 cells, 16 columns
   portraits.png: 384x672 px, 48x48 cells, 8 columns
   icons.png: 256x32 px, 16x16 cells, 16 columns
   ui.png: 192x168 px, shelf-packed (mixed sizes)
+  effects.png: 144x96 px, shelf-packed (mixed sizes)

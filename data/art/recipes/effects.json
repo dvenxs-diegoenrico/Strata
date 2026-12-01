@@ -1,0 +1,35 @@
+{
+ "version": 1,
+ "frame_px": 24,
+ "note": "T7 flipbooks: one asset per effect = a horizontal strip of N 24x24 frames in the 'effects' sheet. Opaque clusters only.",
+ "effects": [
+  {
+   "id": "effect_volcanic_village_chimney-smoke_loop",
+   "kind": "chimney-smoke",
+   "frames": 6,
+   "fps": 6,
+   "use": "on buildings with chimneys (intact/damaged)"
+  },
+  {
+   "id": "effect_volcanic_village_lantern-flicker_loop",
+   "kind": "lantern-flicker",
+   "frames": 4,
+   "fps": 8,
+   "use": "on lanterns when lit"
+  },
+  {
+   "id": "effect_coastal_village_splash_loop",
+   "kind": "splash",
+   "frames": 5,
+   "fps": 8,
+   "use": "coast, bridge piers, river mouth"
+  },
+  {
+   "id": "effect_volcanic_village_ashfall_loop",
+   "kind": "ashfall",
+   "frames": 6,
+   "fps": 5,
+   "use": "ashfall weather; also drifting over the crater"
+  }
+ ]
+}

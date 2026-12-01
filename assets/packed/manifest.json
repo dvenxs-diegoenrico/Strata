@@ -48,6 +48,14 @@
     192,
     168
    ]
+  },
+  "effects": {
+   "file": "effects.png",
+   "layout": "shelf",
+   "size": [
+    144,
+    96
+   ]
   }
  },
  "assets": [
@@ -28818,8 +28826,578 @@
     0.333333,
     1.0
    ]
+  },
+  {
+   "id": "effect_volcanic_village_chimney-smoke_loop",
+   "sheet": "effects.png",
+   "x": 0,
+   "y": 0,
+   "w": 144,
+   "h": 24,
+   "col": null,
+   "row": null,
+   "raw": "assets/raw_generated/effects/effect_volcanic_village_chimney-smoke_loop.png",
+   "grid": [
+    6,
+    1
+   ],
+   "pixels": [
+    144,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 6,
+    "fps": 6,
+    "frame_size": [
+     24,
+     24
+    ],
+    "layout": "horizontal-strip",
+    "loop": true,
+    "frames_px": [
+     [
+      0,
+      0,
+      24,
+      24
+     ],
+     [
+      24,
+      0,
+      24,
+      24
+     ],
+     [
+      48,
+      0,
+      24,
+      24
+     ],
+     [
+      72,
+      0,
+      24,
+      24
+     ],
+     [
+      96,
+      0,
+      24,
+      24
+     ],
+     [
+      120,
+      0,
+      24,
+      24
+     ]
+    ],
+    "frames_uv": [
+     [
+      0.0,
+      0.0,
+      0.166667,
+      0.25
+     ],
+     [
+      0.166667,
+      0.0,
+      0.333333,
+      0.25
+     ],
+     [
+      0.333333,
+      0.0,
+      0.5,
+      0.25
+     ],
+     [
+      0.5,
+      0.0,
+      0.666667,
+      0.25
+     ],
+     [
+      0.666667,
+      0.0,
+      0.833333,
+      0.25
+     ],
+     [
+      0.833333,
+      0.0,
+      1.0,
+      0.25
+     ]
+    ]
+   },
+   "palette": [
+    "#6F716A",
+    "#A7A28E",
+    "#CFC0A5",
+    "#E7DDC9",
+    "#F2EBDD"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "chimney-smoke",
+   "state": "loop",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "loop"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "chimney-smoke",
+    "frames": 6,
+    "fps": 6,
+    "use": "on buildings with chimneys (intact/damaged)",
+    "tile_role": "flipbook"
+   },
+   "uv": [
+    0.0,
+    0.0,
+    1.0,
+    0.25
+   ]
+  },
+  {
+   "id": "effect_volcanic_village_lantern-flicker_loop",
+   "sheet": "effects.png",
+   "x": 0,
+   "y": 24,
+   "w": 96,
+   "h": 24,
+   "col": null,
+   "row": null,
+   "raw": "assets/raw_generated/effects/effect_volcanic_village_lantern-flicker_loop.png",
+   "grid": [
+    4,
+    1
+   ],
+   "pixels": [
+    96,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 4,
+    "fps": 8,
+    "frame_size": [
+     24,
+     24
+    ],
+    "layout": "horizontal-strip",
+    "loop": true,
+    "frames_px": [
+     [
+      0,
+      24,
+      24,
+      24
+     ],
+     [
+      24,
+      24,
+      24,
+      24
+     ],
+     [
+      48,
+      24,
+      24,
+      24
+     ],
+     [
+      72,
+      24,
+      24,
+      24
+     ]
+    ],
+    "frames_uv": [
+     [
+      0.0,
+      0.25,
+      0.166667,
+      0.5
+     ],
+     [
+      0.166667,
+      0.25,
+      0.333333,
+      0.5
+     ],
+     [
+      0.333333,
+      0.25,
+      0.5,
+      0.5
+     ],
+     [
+      0.5,
+      0.25,
+      0.666667,
+      0.5
+     ]
+    ]
+   },
+   "palette": [
+    "#D0AE71",
+    "#E08A4A",
+    "#E4C98D"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "lantern-flicker",
+   "state": "loop",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "loop"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "lantern-flicker",
+    "frames": 4,
+    "fps": 8,
+    "use": "on lanterns when lit",
+    "tile_role": "flipbook"
+   },
+   "uv": [
+    0.0,
+    0.25,
+    0.666667,
+    0.5
+   ]
+  },
+  {
+   "id": "effect_coastal_village_splash_loop",
+   "sheet": "effects.png",
+   "x": 0,
+   "y": 48,
+   "w": 120,
+   "h": 24,
+   "col": null,
+   "row": null,
+   "raw": "assets/raw_generated/effects/effect_coastal_village_splash_loop.png",
+   "grid": [
+    5,
+    1
+   ],
+   "pixels": [
+    120,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 5,
+    "fps": 8,
+    "frame_size": [
+     24,
+     24
+    ],
+    "layout": "horizontal-strip",
+    "loop": true,
+    "frames_px": [
+     [
+      0,
+      48,
+      24,
+      24
+     ],
+     [
+      24,
+      48,
+      24,
+      24
+     ],
+     [
+      48,
+      48,
+      24,
+      24
+     ],
+     [
+      72,
+      48,
+      24,
+      24
+     ],
+     [
+      96,
+      48,
+      24,
+      24
+     ]
+    ],
+    "frames_uv": [
+     [
+      0.0,
+      0.5,
+      0.166667,
+      0.75
+     ],
+     [
+      0.166667,
+      0.5,
+      0.333333,
+      0.75
+     ],
+     [
+      0.333333,
+      0.5,
+      0.5,
+      0.75
+     ],
+     [
+      0.5,
+      0.5,
+      0.666667,
+      0.75
+     ],
+     [
+      0.666667,
+      0.5,
+      0.833333,
+      0.75
+     ]
+    ]
+   },
+   "palette": [
+    "#C9DAD6",
+    "#F2EBDD"
+   ],
+   "category": "effect",
+   "culture_biome": "coastal",
+   "era": "village",
+   "variant": "splash",
+   "state": "loop",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "coastal"
+   ],
+   "states": [
+    "loop"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "splash",
+    "frames": 5,
+    "fps": 8,
+    "use": "coast, bridge piers, river mouth",
+    "tile_role": "flipbook"
+   },
+   "uv": [
+    0.0,
+    0.5,
+    0.833333,
+    0.75
+   ]
+  },
+  {
+   "id": "effect_volcanic_village_ashfall_loop",
+   "sheet": "effects.png",
+   "x": 0,
+   "y": 72,
+   "w": 144,
+   "h": 24,
+   "col": null,
+   "row": null,
+   "raw": "assets/raw_generated/effects/effect_volcanic_village_ashfall_loop.png",
+   "grid": [
+    6,
+    1
+   ],
+   "pixels": [
+    144,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 6,
+    "fps": 5,
+    "frame_size": [
+     24,
+     24
+    ],
+    "layout": "horizontal-strip",
+    "loop": true,
+    "frames_px": [
+     [
+      0,
+      72,
+      24,
+      24
+     ],
+     [
+      24,
+      72,
+      24,
+      24
+     ],
+     [
+      48,
+      72,
+      24,
+      24
+     ],
+     [
+      72,
+      72,
+      24,
+      24
+     ],
+     [
+      96,
+      72,
+      24,
+      24
+     ],
+     [
+      120,
+      72,
+      24,
+      24
+     ]
+    ],
+    "frames_uv": [
+     [
+      0.0,
+      0.75,
+      0.166667,
+      1.0
+     ],
+     [
+      0.166667,
+      0.75,
+      0.333333,
+      1.0
+     ],
+     [
+      0.333333,
+      0.75,
+      0.5,
+      1.0
+     ],
+     [
+      0.5,
+      0.75,
+      0.666667,
+      1.0
+     ],
+     [
+      0.666667,
+      0.75,
+      0.833333,
+      1.0
+     ],
+     [
+      0.833333,
+      0.75,
+      1.0,
+      1.0
+     ]
+    ]
+   },
+   "palette": [
+    "#2B2A28",
+    "#4A4743",
+    "#6F716A",
+    "#9A9A8E",
+    "#A7A28E",
+    "#E08A4A"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "ashfall",
+   "state": "loop",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "loop"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "ashfall",
+    "frames": 6,
+    "fps": 5,
+    "use": "ashfall weather; also drifting over the crater",
+    "tile_role": "flipbook"
+   },
+   "uv": [
+    0.0,
+    0.75,
+    1.0,
+    1.0
+   ]
   }
  ],
+ "flipbooks": {
+  "chimney-smoke": "effect_volcanic_village_chimney-smoke_loop",
+  "lantern-flicker": "effect_volcanic_village_lantern-flicker_loop",
+  "splash": "effect_coastal_village_splash_loop",
+  "ashfall": "effect_volcanic_village_ashfall_loop"
+ },
  "foliage": {
   "leaf_clumps": [
    "vegetation_woodland_origins_leaf-clump-a_base",

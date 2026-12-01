@@ -28,6 +28,7 @@ from PIL import Image  # noqa: E402
 
 import render_characters as rch  # noqa: E402
 import render_tiles as rt  # noqa: E402
+import render_effects as rfx  # noqa: E402
 import render_foliage as rfo  # noqa: E402
 import render_icons as ric  # noqa: E402
 import render_ui as rui  # noqa: E402
@@ -41,15 +42,16 @@ CATEGORIES = {"terrain", "water", "vegetation", "prop", "building", "character",
               "effect", "scene", "icon", "ui", "narrative"}
 ERAS = {"origins", "village", "town", "institutions", "industry", "networks", "contemporary", "future"}
 STATES = {"base", "intact", "construction", "damaged", "idle", "working", "walking-a", "walking-b",
-          "sleeping", "socializing", "eating", "carrying", "celebrating", "arguing", "grieving", "illness", "overlay", "dawn", "noon", "sunset", "night",
+          "loop", "sleeping", "socializing", "eating", "carrying", "celebrating", "arguing", "grieving", "illness", "overlay", "dawn", "noon", "sunset", "night",
           "neutral", "content", "curious", "confident", "worried", "tired", "angry", "grieving"}
 SPRITE_PX, PORTRAIT_PX = 24, 48
 SPRITE_COLS, PORTRAIT_COLS = 16, 8
 # Isolated single pixels are allowed only as deliberate features (eyes, catch-lights, windows).
-MAX_ISOLATED = {"sprites": 14, "portraits": 40, "icons": 14, "ui": 40}
+MAX_ISOLATED = {"sprites": 14, "portraits": 40, "icons": 14, "ui": 40, "effects": 14}
 SHEET_PX = {"sprites": (24, 24), "portraits": (48, 48), "icons": (16, 16)}   # ui assets carry their own size
 GRID_SHEETS = (("sprites", 16), ("portraits", 8), ("icons", 16))   # name, columns
 UI_SHEET_WIDTH = 192
+SHELF_SHEETS = ((("ui"), 192), (("effects"), 144))   # shelf-packed sheets: name, width
 OUTLINE = "ink"
 
 
@@ -290,6 +292,16 @@ def expand_specs(cast, profs, tiles, icons=None, ui=None, extra=None):
             add(cl["id"], "sprites", (lambda v=cl["variant"]: rfo.render_leaf_clump(v)), raw_dir="vegetation",
                 kind="leaf-clump", variant_key=cl["variant"], footprint=[1, 1], anchor=[12, 12], tile_role="foliage",
                 ramp=fol["ramp"], sibling_states=["base"])
+    # --- T7 flipbooks: ONE asset per effect (a strip of N 24x24 frames) on the shelf-packed 'effects' sheet
+    fx = extra.get("effects")
+    if fx:
+        fp = fx["frame_px"]
+        for e in fx["effects"]:
+            n = e["frames"]
+            add(e["id"], "effects", (lambda e=e: rfx.render_strip(e["kind"], e["frames"])), size=(n * fp, fp), raw_dir="effects",
+                kind=e["kind"], frames=n, fps=e["fps"], use=e["use"], footprint=[1, 1], anchor=[fp // 2, fp - 1],
+                tile_role="flipbook", sibling_states=["loop"],
+                animation={"frames": n, "fps": e["fps"], "frame_size": [fp, fp], "layout": "horizontal-strip", "loop": True})
     return specs
 
 
@@ -434,7 +446,7 @@ def build(root: Path, quiet=False):
             "raw": f"assets/raw_generated/{sp.raw_dir or sheet}/{sp.id}.png",
             "grid": [-(-w // 24), -(-h // 24)], "pixels": [w, h],
             "pivot": m.pop("anchor"), "footprint": m.pop("footprint", None),
-            "animation": {"frames": 1, "fps": 0},
+            "animation": m.pop("animation", None) or {"frames": 1, "fps": 0},
             "palette": used,
             "category": m.pop("category"), "culture_biome": m.pop("culture"), "era": m.pop("era"),
             "variant": m.pop("variant"), "state": m.pop("state"),
@@ -459,28 +471,38 @@ def build(root: Path, quiet=False):
         sheet_info[sheet] = {"file": f"{sheet}.png", "layout": "grid", "cell": [pw, ph], "columns": cols,
                              "size": list(im.size)}
         _save(root, im, root / "assets/packed" / f"{sheet}.png")
-    group = sorted((s for s in specs if s.sheet == "ui"), key=lambda s: -s.size[1])   # tallest first; stable
-    x = y = shelf_h = 0
-    placed = []
-    for s in group:
-        w, h = s.size
-        if x + w > UI_SHEET_WIDTH:
-            x, y, shelf_h = 0, y + shelf_h, 0
-        placed.append((s, x, y))
-        x += w
-        shelf_h = max(shelf_h, h)
-    ui_h = y + shelf_h
-    im = Image.new("RGBA", (UI_SHEET_WIDTH, ui_h), (0, 0, 0, 0))
-    for s, px_, py_ in placed:
-        im.paste(images[s.id], (px_, py_))
-        entries.append(make_entry(s, "ui", px_, py_, None, None))
-    sheets["ui"] = im
-    sheet_info["ui"] = {"file": "ui.png", "layout": "shelf", "size": list(im.size)}
-    _save(root, im, root / "assets/packed/ui.png")
+    for sheet, width in SHELF_SHEETS:                                                 # mixed-size art: shelf packing
+        group = sorted((s for s in specs if s.sheet == sheet), key=lambda s: -s.size[1])   # tallest first; stable
+        if not group:
+            continue
+        x = y = shelf_h = 0
+        placed = []
+        for s in group:
+            w, h = s.size
+            if x + w > width:
+                x, y, shelf_h = 0, y + shelf_h, 0
+            placed.append((s, x, y))
+            x += w
+            shelf_h = max(shelf_h, h)
+        im = Image.new("RGBA", (width, y + shelf_h), (0, 0, 0, 0))
+        for s, px_, py_ in placed:
+            im.paste(images[s.id], (px_, py_))
+            entries.append(make_entry(s, sheet, px_, py_, None, None))
+        sheets[sheet] = im
+        sheet_info[sheet] = {"file": f"{sheet}.png", "layout": "shelf", "size": list(im.size)}
+        _save(root, im, root / "assets/packed" / f"{sheet}.png")
     for e in entries:                       # normalised texel-edge UVs [u0, v0, u1, v1], origin top-left (flipY = false)
         sw, sh = sheet_info[e["sheet"][:-4]]["size"]
         e["uv"] = [round(e["x"] / sw, 6), round(e["y"] / sh, 6), round((e["x"] + e["w"]) / sw, 6), round((e["y"] + e["h"]) / sh, 6)]
+        an = e["animation"]
+        if an["frames"] > 1:                # flipbook: per-frame pixel rects + UVs so the viewer never has to divide strips
+            fw, fh = an["frame_size"]
+            an["frames_px"] = [[e["x"] + i * fw, e["y"], fw, fh] for i in range(an["frames"])]
+            an["frames_uv"] = [[round((e["x"] + i * fw) / sw, 6), round(e["y"] / sh, 6), round((e["x"] + (i + 1) * fw) / sw, 6),
+                                round((e["y"] + fh) / sh, 6)] for i in range(an["frames"])]
     manifest = {"version": 1, "palette": pal.id, "sheets": sheet_info, "assets": entries}
+    if extra.get("effects"):
+        manifest["flipbooks"] = {e["kind"]: e["id"] for e in extra["effects"]["effects"]}
     if extra.get("foliage"):
         manifest["foliage"] = {"leaf_clumps": [c["id"] for c in extra["foliage"]["clumps"]], "ramp": extra["foliage"]["ramp"],
                                "ramp_hex": [pal.colors[n] for n in extra["foliage"]["ramp"]], "glint": pal.colors[extra["foliage"]["glint"]],
@@ -500,7 +522,7 @@ def build(root: Path, quiet=False):
         "columns": GRID_SHEETS[0][1], "size": list(nrm.size),
         "encoding": "rgb = n*0.5+0.5 (+x right, +y up, +z toward viewer); alpha = sprite alpha; solid tiles are flat (128,128,255)",
         "note": "Same UV layout as sprites.png. A data map, not art: intentionally not on the palette."}}
-    layout = sc.build_layout(images, cast["characters"], profs)
+    layout = sc.build_layout(images, cast["characters"], profs, manifest.get("flipbooks"))
     lpath = root / "assets/packed/island_layout.json"
     _guard_write(root, lpath)
     lpath.write_text(json.dumps(layout, separators=(",", ":")) + "\n")
