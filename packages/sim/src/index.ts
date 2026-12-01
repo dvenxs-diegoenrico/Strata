@@ -76,3 +76,5 @@ export { chooseVerb, newAgentView, scoreVerb } from './mind/utility';
 export { gatherCandidates } from './mind/verbIndex';
 export { listOpinions, opinionOf } from './mind/opinions';
 export { OWN_NEED_IDS, TRAIT_IDS, VALUE_IDS } from './mind/dataSchemas';
+export { GENE_IDS, STAGE_IDS, parseLifecycleData, stageOf } from './lifecycle/dataSchemas';
+export type { GeneParams, LifecycleData, LifecycleParams, StageId } from './lifecycle/dataSchemas';
