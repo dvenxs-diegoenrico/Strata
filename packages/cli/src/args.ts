@@ -3,10 +3,19 @@ import { ticksForDays, ticksForYears } from '@strata/sim';
 
 export class CliError extends Error {}
 
+export interface Shock {
+  readonly tick: number;
+  readonly permille: number;
+  readonly days: number;
+}
+
 export interface CliArgs {
   readonly seed: number;
   readonly ticks: number;
   readonly walkers: number;
+  readonly world: 'demo' | 'economy';
+  readonly dataDir: string | undefined;
+  readonly shocks: readonly Shock[];
 }
 
 const uint = (name: string, raw: string): number => {
@@ -30,6 +39,9 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
         days: { type: 'string' },
         years: { type: 'string' },
         walkers: { type: 'string' },
+        world: { type: 'string' },
+        data: { type: 'string' },
+        shock: { type: 'string', multiple: true },
       },
     }));
   } catch (e) {
@@ -44,9 +56,28 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
   if (values.ticks !== undefined) ticks = uint('ticks', values.ticks);
   else if (values.days !== undefined) ticks = ticksForDays(uint('days', values.days));
   else ticks = ticksForYears(uint('years', values.years ?? ''));
+  const world = values.world ?? 'demo';
+  if (world !== 'demo' && world !== 'economy') {
+    throw new CliError(`--world must be 'demo' or 'economy', got '${world}'`);
+  }
+  const shocks = (values.shock ?? []).map(parseShock);
+  if (shocks.length > 0 && world !== 'economy')
+    throw new CliError('--shock requires --world economy');
   return {
     seed: uint('seed', values.seed),
     ticks,
     walkers: values.walkers === undefined ? 64 : uint('walkers', values.walkers),
+    world,
+    dataDir: values.data,
+    shocks,
   };
+}
+
+/** `--shock <startYear>:<harvestPermille>:<days>`, e.g. `3:500:336` = 50% harvest for a year starting in year 3. */
+function parseShock(raw: string): Shock {
+  const m = /^(\d+):(\d+):(\d+)$/.exec(raw);
+  if (m === null) throw new CliError(`--shock expects <startYear>:<permille>:<days>, got '${raw}'`);
+  const permille = Number(m[2]);
+  if (permille > 2000) throw new CliError('--shock permille must be 0..2000');
+  return { tick: ticksForYears(Number(m[1])), permille, days: Number(m[3]) };
 }

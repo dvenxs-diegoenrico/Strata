@@ -1,0 +1,9 @@
+[
+  {
+    "id": "grain",
+    "name": "Grain",
+    "tier": "raw",
+    "nutrition": 1,
+    "spoilPermillePerDay": 2
+  }
+]

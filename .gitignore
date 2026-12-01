@@ -5,3 +5,5 @@ coverage/
 *.snap.bin
 .DS_Store
 cli-out.txt
+econ-out.txt
+long.txt

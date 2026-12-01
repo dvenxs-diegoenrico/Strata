@@ -3,6 +3,28 @@ import { describe, expect, it } from 'vitest';
 import { parseCliArgs } from './args';
 import { runCli } from './run';
 
+const DATA = '/virtual/data';
+const files: Record<string, string> = {
+  [`${DATA}/goods.json`]: JSON.stringify([
+    { id: 'grain', name: 'Grain', tier: 'raw', nutrition: 1, spoilPermillePerDay: 2 },
+  ]),
+  [`${DATA}/economy.json`]: JSON.stringify({
+    staple: 'grain',
+    scenario: { households: 10, householdSize: 4 },
+    production: { maxOutputPerDay: 66, halfSaturationWorkers: 20 },
+    pricing: {
+      minPrice: 5,
+      initialPrice: 10,
+      maxPrice: 1000,
+      stepPercent: 8,
+      lowStockDays: 15,
+      highStockDays: 45,
+    },
+    wages: { firmReserve: 500, payoutDivisor: 3 },
+    hunger: { perDayUnfed: 5, recoverPerDayFed: 10, starveAt: 100 },
+    endowment: { householdCoins: 400, firmCoins: 1000, firmGrain: 1800 },
+  }),
+};
 const capture = () => {
   const out: string[] = [];
   const err: string[] = [];
@@ -14,6 +36,12 @@ const capture = () => {
       out: (s: string) => out.push(s),
       err: (s: string) => err.push(s),
       now: () => (t += 12.5),
+      readText: (path: string): string => {
+        const f = files[path];
+        if (f === undefined) throw new Error(`ENOENT ${path}`);
+        return f;
+      },
+      defaultDataDir: DATA,
     },
   };
 };
@@ -56,5 +84,32 @@ describe('runCli', () => {
     const c = capture();
     expect(runCli(['--seed'], c.io)).toBe(2);
     expect(c.err.join('')).toMatch(/seed/);
+  });
+  it('runs the economy world from data files and reports conservation + hash', () => {
+    const c = capture();
+    expect(runCli(['--seed', '1', '--years', '1', '--world', 'economy'], c.io)).toBe(0);
+    const text = c.out.join('\n');
+    expect(text).toContain('economy (M2)');
+    expect(text).toContain('population: 40 (starved 0)');
+    expect(text).toContain('money: 5000');
+    expect(text).toContain('conserved: yes');
+    expect(text).toMatch(/hash: [0-9a-f]{16}/);
+  });
+  it('applies --shock and reports starvation', () => {
+    const c = capture();
+    expect(
+      runCli(['--seed', '1', '--years', '3', '--world', 'economy', '--shock', '1:0:336'], c.io),
+    ).toBe(0);
+    expect(c.out.join('\n')).not.toContain('starved 0)');
+  });
+  it('rejects --shock without the economy world, bad shocks, and missing data files', () => {
+    const c = capture();
+    expect(runCli(['--seed', '1', '--ticks', '5', '--shock', '1:500:10'], c.io)).toBe(2);
+    expect(
+      runCli(['--seed', '1', '--ticks', '5', '--world', 'economy', '--shock', 'oops'], c.io),
+    ).toBe(2);
+    expect(
+      runCli(['--seed', '1', '--ticks', '5', '--world', 'economy', '--data', '/nope'], c.io),
+    ).toBe(1);
   });
 });

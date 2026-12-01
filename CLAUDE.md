@@ -22,7 +22,8 @@ but say so in the plan and in `docs/PROGRESS.md`.
    state is a pure function of `(seed, name)`; one stream per system/purpose. Never share a stream
    across unrelated systems; adding a stream must not change any other stream's rolls.
 3. Money is integer minor units (safe integers, assert `Number.isSafeInteger`). Every transfer goes
-   through `ledger.post()` (from Milestone 2). No floats in the ledger.
+   through the kernel ledger (`ledgerOf(...).post/mint/burn`); the conservation invariant
+   (`sum(wallets) = created - destroyed`) runs in `World.assertConsistent`. Never despawn a funded account: `sweep` it first.
 4. Component data lives in typed-array structure-of-arrays stores. No per-agent class instances or
    object graphs in hot paths. Entity ids carry a generation; always go through the allocator.
 5. Systems run in a fixed order declared in the pipeline; each declares `reads`/`writes`

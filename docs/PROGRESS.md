@@ -77,3 +77,70 @@ Kernel (`packages/sim/src/kernel`):
 3. Create `data/` with `goods.json` + a Zod schema first (§17.3 item 5), and a loader in `packages/sim/src/data`
    that takes already-parsed JSON (the CLI does the file I/O, sim stays pure).
 4. Add a nightly long determinism run (e.g. 200 simulated years) to the CI workflow.
+
+---
+
+## Milestone 2: Ledger + households + food — DONE
+
+Done-when (DESIGN §17.1): _money invariant holds 500 years; population stable on default seed._ Met.
+
+### What was built
+
+- **Kernel ledger** (`kernel/ledger`): wallet store + `created/destroyed/postings` resource; `post / tryPost / sweep / mint / burn`
+  (integer minor units, atomic, overdraft-safe, `mint/burn` emit events with causes). Conservation invariant
+  `sum(wallets) = created - destroyed` (and every balance a non-negative safe integer) runs inside `World.assertConsistent`
+  via a new generic `WorldSchema.invariants` hook. Despawning a funded account is detected as a violation.
+- **Data + Zod** (`/data/economy/goods.json`, `economy.json`; schemas in `sim/src/economy/dataSchemas.ts`): strict objects, cross-checks
+  (staple edible, price/stock thresholds coherent, starvation slower than 1 day). The sim only parses JSON handed to it; CLI/tests read files.
+- **Economy** (`sim/src/economy`): one farm firm, 50 households x 4 people sharing a budget, one grain market. Daily order:
+  `production -> wages -> market -> hunger`; weekly `prices`. Saturating production (diminishing returns => finite carrying capacity),
+  spoilage, wages = firm cash above a reserve, rotating service order (fair rationing), sticky +/-8% price quotes with a cost floor and
+  trend awareness, gradual starvation with recovery, estates swept to a treasury. `economy.setHarvest` command = famine lever.
+- **CLI**: `--world economy`, `--shock year:permille:days`, `--data dir`. File I/O stays in the CLI.
+
+### Evidence
+
+- `pnpm check`: typecheck + lint clean, **141 tests / 30 files** passing.
+- `pnpm sim --seed 42 --years 500 --world economy`: 4,032,000 ticks in ~7.6 s; population 200 (starved 0), money 24,000 conserved, price 5.
+- Tests: 500-year run asserting after **every month** (`assertConsistent`, population, money); property test (mint/post/burn/sweep) of conservation;
+  verify mode (undeclared writes) over 2 years; determinism + snapshot-mid-famine + JSON replay; bad season (price 5->9, nobody dies, recovers);
+  lost year (price 5->73, 97 starve, money conserved, cause chain `person.hungry -> person.starved`, price returns to 5);
+  golden `m2.golden.json` (seed 42, 100 y, lost year): `314c48c6854318a1`.
+
+### Problems found in my own first model (fixed, and why)
+
+The first version passed its tests but the numbers were wrong, so I inspected trajectories instead of trusting green:
+
+1. Price collapsed to 1 forever (permanent overcapacity, farm never planted less) -> added `minPrice` (cost floor) and the farm
+   now stops planting at `highStockDays` of stock.
+2. A 70% harvest failure killed 95% of people in a month (4 unfed days = death, all-or-nothing rations) -> starvation is gradual
+   (`perDayUnfed 5`, `recoverPerDayFed 10`, die at 100).
+3. The default world itself starved 50 people: the granary started at 3 days of grain, below the "scarce" band, so the price rose
+   until households could not afford it (fixed money supply + wage payout lag). -> start inside the band; `payoutDivisor 3`.
+4. Price stuck at its famine peak forever (stock sat exactly at the target = "hold"), and kept rising while the granary was already refilling.
+   -> glut is `>= target` judged on stock _at market open_; scarce-but-refilling holds (`lastReviewStock`).
+   Shock test magnitudes were chosen from the physics (a 50% harvest year is survivable only for ~65 of 200 people), not tuned to pass.
+
+### Decisions
+
+- Production uses only `+ - * / floor`; no RNG yet in the economy (so the seed currently affects the hash but not macro outcomes).
+- Wallet balances are f64 columns holding integers (asserted safe); a ledger journal is deliberately not kept (postings counter only).
+- `World.despawn` does not move money; callers must `sweep` first (invariant enforces it).
+
+### Known limitations / open questions
+
+- **Treasury hoards**: estates go to a treasury that never spends (no taxes/state until M9; §16 #1 wants state recycling), so a famine
+  permanently removes ~10% of money from circulation. Revisit with taxes (M9) or an earlier inheritance rule (M5).
+- **Money-constrained famine**: the firm accumulates cash and pays out only 1/3 of its excess per day, so above a price of roughly 35
+  households cannot afford food that is physically in stock. Realistic emergent deflation, but a candidate for banks/credit (§7.3-7.4).
+- Only one firm/market/good; no unemployment, children, aging, births (M5) or towns/maps (M3). Population is "stable" because nothing can be born.
+- Production function: at harvest <= ~30% no population is sustainable (marginal output < 1 grain/worker); intended carrying-capacity behaviour.
+- Rationing order rotates daily by household index (fair on average, not random); revisit when agents have needs/priorities (M4).
+
+### Recommended first step for Milestone 3 (map gen + tiles + seasons + one market per town)
+
+Write the tests first for: (1) a seeded map generator that is a pure function of the seed (same seed -> same tile arrays; hash pinned),
+(2) seasons as a calendar function (quarters of the 336-day year) feeding the harvest factor (replace the global `harvestPermille` by tile yields),
+(3) the §15.9 price test: daily moves < +/-15% in normal years while a forced 50% harvest loss still multiplies prices over weeks.
+Use fixed-point/table noise (no `Math.sin`), keep the grain firm as "a farm on tiles", and generalise the single market into a per-town
+market entity (the M2 market system already loops households, so make it loop towns).

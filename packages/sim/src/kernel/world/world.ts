@@ -20,6 +20,8 @@ export interface WorldSchema {
   readonly resources: readonly ResourceToken[];
   readonly eventTypes: readonly string[];
   readonly commands: readonly CommandDef[];
+  /** Extra consistency checks run by assertConsistent() (verify mode, tests). */
+  readonly invariants?: readonly ((world: World) => void)[];
 }
 
 const specSig = (h: Hasher, spec: ColumnSpec): void => {
@@ -120,5 +122,6 @@ export class World {
     let alive = 0;
     this.entities.forEachAlive(() => alive++);
     if (alive !== this.entities.aliveCount) throw new Error('allocator alive count mismatch');
+    for (const inv of this.schema.invariants ?? []) inv(this);
   }
 }

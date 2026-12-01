@@ -36,3 +36,18 @@ export { Simulation } from './kernel/simulation';
 export type { SimDefinition, SimOptions } from './kernel/simulation';
 export { createDemoDefinition } from './demo/demoPipeline';
 export type { DemoTokens } from './demo/demoSchema';
+export {
+  Ledger,
+  LEDGER_EVENT_TYPES,
+  ledgerOf,
+  ledgerOfWorld,
+  ledgerResource,
+  ledgerSchemaPart,
+  walletStore,
+} from './kernel/ledger/ledger';
+export { createEconomyDefinition } from './economy/definition';
+export { parseEconomyData } from './economy/dataSchemas';
+export type { EconomyData, EconomyParams, Good } from './economy/dataSchemas';
+export { summarizeEconomy } from './economy/summary';
+export type { EconomySummary } from './economy/summary';
+export type { EconomyTokens } from './economy/schema';

@@ -1,5 +1,7 @@
 name: CI
 on:
+  schedule:
+    - cron: '17 3 * * *'
   push:
     branches: [main, 'claude/**']
   pull_request:
@@ -19,3 +21,23 @@ jobs:
         run: |
           pnpm -s sim --seed 42 --ticks 10000 | tee cli-out.txt
           grep -q "hash: b255e6b5b79cd58e" cli-out.txt
+      - name: Economy golden smoke (100 y with a lost harvest year)
+        run: |
+          pnpm -s sim --seed 42 --years 100 --world economy --shock 3:500:336 | tee econ-out.txt
+          grep -q "hash: 314c48c6854318a1" econ-out.txt
+  nightly:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: 500-year economy (money conserved, nobody starves)
+        run: |
+          pnpm -s sim --seed 42 --years 500 --world economy | tee long.txt
+          grep -q "conserved: yes" long.txt
+          grep -q "starved 0)" long.txt

@@ -114,7 +114,11 @@ export default tseslint.config(
   { files: ['packages/sim/**/*.ts'], rules: simPurityRules },
   {
     // Typed-array indexing under noUncheckedIndexedAccess requires assertions in the kernel.
-    files: ['packages/sim/src/kernel/**/*.ts', 'packages/sim/src/demo/**/*.ts'],
+    files: [
+      'packages/sim/src/kernel/**/*.ts',
+      'packages/sim/src/demo/**/*.ts',
+      'packages/sim/src/economy/**/*.ts',
+    ],
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },
   {
