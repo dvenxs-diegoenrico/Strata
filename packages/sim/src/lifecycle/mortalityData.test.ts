@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import { genesFixture, lifecycleFixture, surnamesFixture } from './fixtures';
+import { parseLifeData } from './lifeData';
+import { medicineFixture, mortalityFixture } from './mortalityFixtures';
+import { parseMortalityData } from './mortalityData';
+
+const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+const at = <T>(a: readonly T[], i: number): T => {
+  const v = a[i];
+  if (v === undefined) throw new RangeError(`no element ${i}`);
+  return v;
+};
+const parse = (m: unknown, d: unknown) => parseMortalityData(m, d);
+
+describe('mortality + medicine data schemas', () => {
+  it('loads the shipped data (inline fixtures)', () => {
+    const d = parse(clone(mortalityFixture), clone(medicineFixture));
+    expect(d.mortality.causes.map((c) => c.id)).toEqual([
+      'old_age',
+      'famine',
+      'infant',
+      'childbirth',
+      'accident',
+      'sickness',
+    ]);
+    expect(d.medicine.tiers).toHaveLength(7);
+    expect(d.mortality.illnesses.map((i) => i.id)).toEqual([
+      'fever',
+      'flux',
+      'lung',
+      'pox',
+      'wound',
+    ]);
+  });
+
+  it('every illness references a declared cause efficacy key', () => {
+    const m = clone(mortalityFixture);
+    at(m.illnesses, 0).causeEfficacyKey = 'plague';
+    expect(() => parse(m, clone(medicineFixture))).toThrow(/efficacy key/);
+  });
+
+  it('tiers are ordered and thresholds ascend', () => {
+    const d = clone(medicineFixture);
+    const t1 = at(d.tiers, 1);
+    d.tiers[1] = at(d.tiers, 2);
+    d.tiers[2] = t1;
+    expect(() => parse(clone(mortalityFixture), d)).toThrow();
+    const e = clone(medicineFixture);
+    e.knowledge.thresholds[2] = at(e.knowledge.thresholds, 1);
+    expect(() => parse(clone(mortalityFixture), e)).toThrow();
+    const f = clone(medicineFixture);
+    at(f.tiers, 3).unlockKnowledge += 1;
+    expect(() => parse(clone(mortalityFixture), f)).toThrow(/threshold/);
+  });
+
+  it('allows negative efficacy but not below -1000 or above 1000', () => {
+    const ok = clone(medicineFixture);
+    at(ok.tiers, 2).efficacyPermille.childbirth = -1000;
+    expect(parse(clone(mortalityFixture), ok).medicine.tiers[2]?.efficacyPermille.childbirth).toBe(
+      -1000,
+    );
+    const low = clone(medicineFixture);
+    at(low.tiers, 2).efficacyPermille.childbirth = -1001;
+    expect(() => parse(clone(mortalityFixture), low)).toThrow();
+    const high = clone(medicineFixture);
+    at(high.tiers, 5).efficacyPermille.pox = 1001;
+    expect(() => parse(clone(mortalityFixture), high)).toThrow();
+  });
+
+  it('rejects a hazard band that skips an age range', () => {
+    const m = clone(mortalityFixture);
+    const i = m.bands.findIndex((b) => b.cause === 'accident' && b.fromAge === 13);
+    at(m.bands, i).fromAge = 14;
+    expect(() => parse(m, clone(medicineFixture))).toThrow(/contiguous/);
+  });
+
+  it('rejects childbirth age bands with a gap, missing cause bands, and bad season weights', () => {
+    const c = clone(mortalityFixture);
+    at(c.childbirth.ageBands, 1).fromAge = 19;
+    expect(() => parse(c, clone(medicineFixture))).toThrow(/contiguous/);
+    const b = clone(mortalityFixture);
+    b.bands = b.bands.filter((x) => x.cause !== 'infant');
+    expect(() => parse(b, clone(medicineFixture))).toThrow(/infant/);
+    const s = clone(mortalityFixture);
+    at(s.illnesses, 1).seasonWeights = [1000, 1000, 1000, 1001];
+    expect(() => parse(s, clone(medicineFixture))).toThrow(/seasonWeights/);
+  });
+
+  it('pins the historical ladder: pox ~1000 at T5, childbirth high at T4 and T6, T2 downside', () => {
+    const t = parse(clone(mortalityFixture), clone(medicineFixture)).medicine.tiers;
+    expect(t[5]?.efficacyPermille.pox).toBe(1000);
+    expect(t[4]?.efficacyPermille.childbirth).toBeGreaterThanOrEqual(600);
+    expect(t[6]?.efficacyPermille.childbirth).toBeGreaterThanOrEqual(800);
+    expect(t[2]?.efficacyPermille.childbirth).toBeLessThan(0);
+    expect(t[2]?.sanitation).toBeLessThan(0);
+    expect(t[0]?.efficacyPermille.pox).toBe(0);
+  });
+
+  it('composes everything with parseLifeData', () => {
+    const d = parseLifeData({
+      lifecycle: clone(lifecycleFixture),
+      genes: clone(genesFixture),
+      surnames: clone(surnamesFixture),
+      mortality: clone(mortalityFixture),
+      medicine: clone(medicineFixture),
+    });
+    expect(Object.keys(d).sort((a, b) => (a < b ? -1 : 1))).toEqual([
+      'genes',
+      'lifecycle',
+      'medicine',
+      'mortality',
+      'surnames',
+    ]);
+    expect(d.lifecycle.gestationDays).toBe(252);
+    expect(d.medicine.tiers[6]?.id).toBe('T6');
+  });
+});
