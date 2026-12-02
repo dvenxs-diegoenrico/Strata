@@ -5,6 +5,8 @@ dist
 assets
 tools/viewer-3d/vendor
 tools
-assets
 data/art
 ART_PIPELINE_HANDOFF.md
+tools/
+assets/
+data/art/

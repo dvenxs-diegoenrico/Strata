@@ -683,3 +683,30 @@ Golden `m5.golden.json` was re-recorded after this merge and calibration (hash c
 Tests first: data schema for tracks and gates (Trade, Craft, Faith, plus Medicine as a fourth track so the M5 practitioner
 hook becomes a ladder), rank distribution pyramid over 200 seeds, and `life.choose` as a replayable command. Keep the
 census/wage coupling through the existing ledger path.
+
+## Repository consolidation (record)
+
+The work had split across six branches. All of it now lives on `claude/amazing-gates-wh8qjj`:
+
+- Simulation: `claude/charming-faraday-veuh9l` (the parallel M5 build) + the two newer commits of `claude/eager-bell-i2dk8m`.
+  Clean merge.
+- Art: `hd2d-viewer` (superset of `claude/practical-lovelace-hmpmwu`): Python pixel-art pipeline (`tools/art-pipeline`,
+  `data/art`, `assets/`), the Three.js HD-2D viewer (`tools/viewer-3d`), `ART_PIPELINE_HANDOFF.md`, ART_BIBLE §21. Conflicts only
+  in `.gitignore` (union) and `docs/ART_BIBLE.md` (art line's version is the old one plus §21).
+- `main` / `claude/amazing-hypatia-vo2jxx` hold only the original bible, already here as `docs/DESIGN.md`.
+
+Fixes needed to make the merged tree pass its own checks:
+
+- `tests/lineage/stages.test.ts` did not typecheck (raw lineage column value passed where an `EntityId` is expected). Cast added,
+  the same way the sim code does it. Behaviour unchanged.
+- ESLint tried to type-check the viewer's browser JS; `tools/**` and `assets/**` are now ignored (separate toolchain).
+- Prettier: `tools/`, `assets/`, `data/art/` are ignored because the Python pipeline writes those files itself. The handwritten docs
+  and `tests/golden/m3.golden.json` were reformatted (whitespace only; hash value unchanged).
+- CI gains an `art` job (Pillow, `tests/art/test_pipeline.py`, `pipeline.py validate`). The viewer smoke test needs Playwright and
+  the Three.js CDN, so it stays a manual check.
+
+Evidence on the consolidated tree: `pnpm check` green (69 files, 415 tests); `pnpm sim --seed 42 --ticks 10000` prints
+`hash: b255e6b5b79cd58e`; art pipeline 107 tests OK and `validate` OK (420 assets); viewer smoke: all checks passed.
+
+The sim and the art line still do not talk to each other. The bridge is step D of
+`docs/superpowers/specs/2026-12-02-strata-expansion-staging.md` (CLI view-export in the viewer's layout format).
