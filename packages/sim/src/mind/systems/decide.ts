@@ -21,6 +21,8 @@ export const DECIDE_STREAM = 'mind.decide';
  */
 export interface DecideGate {
   readonly reads: readonly AccessToken[];
+  /** Stage bits whose people may work: a person of any other stage is never `employed`, whatever verb they chose. */
+  readonly workStages: number;
   stageBit(ctx: SystemContext, person: EntityId): number;
 }
 
@@ -111,8 +113,10 @@ export function decideSystem(
         a.mood = moodCol[i]!;
 
         let n = gatherCandidates(c, keyUrg, p.scoring.maxCandidates, cands, seen);
+        let mayWork = true;
         if (gate !== undefined) {
           const bit = gate.stageBit(ctx, psyche.idAt(i));
+          mayWork = (gate.workStages & bit) !== 0;
           let kept = 0;
           for (let j = 0; j < n; j++)
             if ((c.stageMask[cands[j]!]! & bit) !== 0) cands[kept++] = cands[j]!;
@@ -125,7 +129,7 @@ export function decideSystem(
         const chose = choseKeys[v]!;
         tally.set(chose, tally.get(chose) + 1);
         lastVerbCol[i] = v + 1;
-        employed[i] = c.works[v]!;
+        employed[i] = mayWork ? c.works[v]! : 0;
 
         const hh = household[i]! as EntityId;
         const kind = c.kind[v]!;

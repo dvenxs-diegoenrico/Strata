@@ -8,8 +8,13 @@ import type { LineageTokens } from './tokens';
 
 /** The decision gate of the lineage world: people choose only among the verbs open to their life stage. */
 export function lifeStageGate(t: LineageTokens): DecideGate {
+  let workStages = 0;
+  t.life.lifecycle.stages.forEach((st, i) => {
+    if (st.works) workStages |= 1 << i;
+  });
   return {
     reads: [t.vita, t.lineage],
+    workStages,
     stageBit(ctx: SystemContext, person: EntityId): number {
       const vita = ctx.store(t.vita);
       if (!vita.has(person)) return ALL_STAGES;

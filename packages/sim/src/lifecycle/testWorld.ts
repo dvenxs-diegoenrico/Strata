@@ -229,8 +229,8 @@ export function genesisTestWorld(seed = 42, patch?: (d: LifecycleData) => Lifecy
       wt.economy,
       wt.climate,
       mt.tally,
-      lt.lifeTally,
       lt.medicine,
+      lt.lifeTally,
     ],
     grids: [wt.tiles],
     eventTypes: [
