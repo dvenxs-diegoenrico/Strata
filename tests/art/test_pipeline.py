@@ -290,7 +290,7 @@ class TestPackingAndManifest(Base):
         self.assertEqual(cats["profession"], 12)
         self.assertEqual(cats["portrait"], 96 + 9)
         self.assertEqual(cats["character"], 12 + 9 + 120 + 36)         # + the 32x48 street-zoom set (12 x idle/walking-a/b)
-        self.assertEqual(cats["effect"], 3 + 4)                    # 3 weather overlays + 4 flipbook strips
+        self.assertEqual(cats["effect"], 3 + 12)                   # 3 weather overlays + 12 flipbook strips (T7 + FX expansion)
         self.assertEqual(self.manifest["scenes"].__len__(), 8)
         self.assertEqual(self.sheets["portraits"].size[0], 8 * 48)
         self.assertEqual(self.sheets["sprites"].size[0], 16 * 24)
@@ -1289,7 +1289,7 @@ class TestFlipbooks(Base):
         return [s.crop((k * 24, 0, k * 24 + 24, 24)) for k in range(n)]
 
     def test_four_effects_with_ids_sheet_uvs_and_animation_metadata(self):
-        self.assertEqual(self.manifest["flipbooks"], {k: v[2] for k, v in self.WANT.items()})
+        self.assertEqual({k: self.manifest["flipbooks"][k] for k in self.WANT}, {k: v[2] for k, v in self.WANT.items()})
         sw, sh = self.manifest["sheets"]["effects"]["size"]
         for kind, (n, fps, i) in self.WANT.items():
             a = self.by_id[i]
@@ -1357,6 +1357,7 @@ class TestFlipbooks(Base):
         self.assertGreaterEqual(len(em["splash"]), 8)
         self.assertGreaterEqual(len(em["ash"]), 4)
         self.assertEqual(em["flipbooks"], self.manifest["flipbooks"])
+        self.assertTrue(set(TestFlipbooks.WANT) <= set(em["flipbooks"]))
         chim = [b for b in lay["buildings"] if b["chimney"]]
         self.assertTrue(chim and all(b["variant"] in ("house-b", "house-d", "workshop-a") and b["state"] != "construction" for b in chim))
         self.assertTrue(all(0 <= x < 40 and 0 <= y < 30 for x, y in em["splash"] + em["ash"]))
@@ -1514,6 +1515,140 @@ class TestNightGrading(Base):
         self.assertGreaterEqual(len({round(lum(ramp[n]) / 12) for n in names}), 6, "night ramp collapsed to few values")
         for n in ("lava_hot", "pale_gold"):
             self.assertEqual(ramp[n], self.pal.colors[n], "emissives must not be graded")
+
+
+class TestExpansionFX(Base):
+    """Water / weather / status flipbooks added after T7, and the layered surface maps."""
+    KINDS = {"water-ripple": (5, "effect_coastal_village_water-ripple_loop"),
+             "caustics": (4, "effect_coastal_village_caustics_loop"),
+             "fog-wisp": (6, "effect_volcanic_village_fog-wisp_loop"),
+             "rain-streak": (4, "effect_volcanic_village_rain-streak_loop"),
+             "status-sleep": (4, "effect_volcanic_village_status-sleep_loop"),
+             "status-sick": (4, "effect_volcanic_village_status-sick_loop"),
+             "status-spark": (4, "effect_volcanic_village_status-spark_loop"),
+             "status-anger": (4, "effect_volcanic_village_status-anger_loop")}
+
+    def frames(self, i):
+        a = self.by_id[i]
+        s = Image.open(self.root / a["raw"]).convert("RGBA")
+        return [s.crop((k * 24, 0, k * 24 + 24, 24)) for k in range(a["animation"]["frames"])]
+
+    def test_registered_with_uvs_and_animation(self):
+        for kind, (n, i) in self.KINDS.items():
+            P.parse_name(i)
+            self.assertEqual(self.manifest["flipbooks"][kind], i)
+            a = self.by_id[i]
+            self.assertEqual((a["sheet"], a["state"], a["animation"]["frames"], len(a["uv"])), ("effects.png", "loop", n, 4))
+            self.assertEqual(len(a["animation"]["frames_uv"]), n)
+
+    def test_opaque_clusters_frames_change_and_loops_close(self):
+        import render_effects as rfx
+        for kind, (n, i) in self.KINDS.items():
+            fr = self.frames(i)
+            for k, f in enumerate(fr):
+                self.assertEqual({p[3] for p in f.getdata()} - {0, 255}, set(), kind)
+                self.assertTrue(any(p[3] for p in f.getdata()), (kind, k))
+                self.assertNotEqual(f.tobytes(), fr[(k + 1) % n].tobytes(), f"{kind}: frame {k} must change")
+                self.assertEqual(checkerboard_count(P.image_rows(f)), 0, (kind, k))
+            a, b = rfx.KINDS[kind](n, n), rfx.KINDS[kind](0, n)
+            a.despeckle(); b.despeckle()
+            self.assertEqual(a.g, b.g, f"{kind}: loop must close")
+
+    def test_water_fx_are_turquoise_and_weather_fx_are_not(self):
+        pc = self.pal.colors
+        for k in ("water-ripple", "caustics"):
+            self.assertTrue({pc["water_foam"], pc["water_shallow"]} <= set(self.by_id[self.KINDS[k][1]]["palette"]), k)
+        self.assertTrue(pc["bone"] in self.by_id[self.KINDS["fog-wisp"][1]]["palette"])
+        self.assertTrue(pc["pale_gold"] in self.by_id[self.KINDS["status-spark"][1]]["palette"])
+        self.assertTrue(pc["lava_hot"] in self.by_id[self.KINDS["status-anger"][1]]["palette"])
+
+    def test_rain_falls_and_fog_drifts_sideways(self):
+        import render_effects as rfx
+        r0, r1 = rfx._rain(0, 4), rfx._rain(1, 4)
+        moved = sum(1 for x in range(24) for y in range(24) if r0.g[y][x] == "bone" and r1.g[(y + 6) % 24][x] == "bone")
+        self.assertGreaterEqual(moved, 6)
+        f0, f1 = rfx._fog(0, 6), rfx._fog(1, 6)
+        moved = sum(1 for x in range(24) for y in range(24) if f0.g[y][x] == "bone" and f1.g[y][(x + 4) % 24] == "bone")
+        self.assertGreaterEqual(moved, 4)
+
+    def test_surface_maps_are_registered_data_maps_with_matching_layout(self):
+        dm = self.manifest["data_maps"]
+        for k, sheet in (("sprites_surface", "sprites"), ("sprites_tall_surface", "sprites_tall")):
+            self.assertEqual(dm[k]["pairs_with"], sheet + ".png")
+            self.assertEqual(dm[k]["size"], self.manifest["sheets"][sheet]["size"])
+            self.assertNotIn(k, self.manifest["sheets"])
+
+    def test_surface_map_channels(self):
+        sp = self.sheets["sprites"]
+        sf = Image.open(self.root / "assets/packed/sprites_surface.png").convert("RGBA")
+        self.assertEqual(sf.size, sp.size)
+        tile = self.by_id[self.ids("terrain_", "")[0]]
+        crop = lambda im: im.crop((tile["x"], tile["y"], tile["x"] + 24, tile["y"] + 24))
+        t, m = crop(sp), crop(sf)
+        self.assertEqual([p[3] for p in t.getdata()], [p[3] for p in m.getdata()], "alpha follows the sprite")
+        rs = [p[0] for p in m.getdata()]
+        self.assertAlmostEqual(sum(rs) / len(rs), 128, delta=10)
+        self.assertGreater(max(rs) - min(rs), 20, "strata/brush detail is present")
+        # a standing character: contact shadow darkens the rows above its base, the head stays open
+        ch = self.by_id[self.ids("character_", "-adult_idle")[0]]
+        cm = sf.crop((ch["x"], ch["y"], ch["x"] + 24, ch["y"] + 24))
+        ys = [y for y in range(24) for x in range(24) if cm.getpixel((x, y))[3]]
+        base = [cm.getpixel((x, max(ys)))[2] for x in range(24) if cm.getpixel((x, max(ys)))[3]]
+        head = [cm.getpixel((x, min(ys) + 2))[2] for x in range(24) if cm.getpixel((x, min(ys) + 2))[3]]
+        self.assertLess(sum(base) / len(base), sum(head) / len(head))
+
+    def test_surface_maps_are_deterministic(self):
+        import render_surface as rsf
+        a = rsf.surface_sheet(self.sheets["sprites"], 24)
+        self.assertEqual(a.tobytes(), rsf.surface_sheet(self.sheets["sprites"], 24).tobytes())
+        self.assertEqual(a.tobytes(), Image.open(self.root / "assets/packed/sprites_surface.png").convert("RGBA").tobytes())
+
+
+class TestHandRefinedNewAssetKinds(unittest.TestCase):
+    """hand_refined/<id>.png also wins for foliage, flipbook strips and tall characters (and is validated)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = make_root(Path(self._tmp.name))
+        P.build(self.root, quiet=True)
+        self.hr = self.root / "assets/hand_refined"
+        self.hr.mkdir(exist_ok=True)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _raw(self, i):
+        f = next((self.root / "assets/raw_generated").rglob(f"{i}.png"))
+        return Image.open(f).convert("RGBA")
+
+    def _override(self, i, sheet_file):
+        im = self._raw(i)
+        brass = (0xD0, 0xAE, 0x71, 255)
+        y = next(y for y in range(im.height) for x in range(im.width) if im.getpixel((x, y))[3])
+        x = next(x for x in range(im.width) if im.getpixel((x, y))[3])
+        im.putpixel((x, y), brass)
+        im.save(self.hr / f"{i}.png")
+        m = P.build(self.root, quiet=True)
+        a = {x["id"]: x for x in m["assets"]}[i]
+        self.assertEqual(a["source"], "hand_refined")
+        sheet = Image.open(self.root / "assets/packed" / sheet_file).convert("RGBA")
+        self.assertEqual(sheet.crop((a["x"], a["y"], a["x"] + a["w"], a["y"] + a["h"])).tobytes(), im.tobytes())
+        self.assertEqual(sorted(p.name for p in self.hr.iterdir()), [f"{i}.png"])
+
+    def test_foliage_override(self):
+        self._override("vegetation_woodland_origins_leaf-clump-a_base", "sprites.png")
+
+    def test_flipbook_override(self):
+        self._override("effect_coastal_village_water-ripple_loop", "effects.png")
+
+    def test_tall_character_override(self):
+        c = json.loads((self.root / "data/art/recipes/starter_cast.json").read_text())["characters"][0]
+        self._override(f"character_{c['culture']}_{c['era']}_{c['id']}-tall_idle", "sprites_tall.png")
+
+    def test_wrong_size_flipbook_override_fails(self):
+        Image.new("RGBA", (24, 24), (0, 0, 0, 0)).save(self.hr / "effect_coastal_village_water-ripple_loop.png")
+        with self.assertRaises(P.PipelineError):
+            P.build(self.root, quiet=True)
 
 
 if __name__ == "__main__":

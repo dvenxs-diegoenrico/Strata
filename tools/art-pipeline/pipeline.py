@@ -31,6 +31,7 @@ import render_characters_tall as rct  # noqa: E402
 import render_tiles as rt  # noqa: E402
 import render_effects as rfx  # noqa: E402
 import render_foliage as rfo  # noqa: E402
+import render_surface as rsf  # noqa: E402
 import render_icons as ric  # noqa: E402
 import render_ui as rui  # noqa: E402
 import scenes as sc  # noqa: E402
@@ -531,6 +532,13 @@ def build(root: Path, quiet=False):
         "columns": GRID_SHEETS[0][1], "size": list(nrm.size),
         "encoding": "rgb = n*0.5+0.5 (+x right, +y up, +z toward viewer); alpha = sprite alpha; solid tiles are flat (128,128,255)",
         "note": "Same UV layout as sprites.png. A data map, not art: intentionally not on the palette."}}
+    srf = rsf.surface_sheet(sheets["sprites"], SHEET_PX["sprites"][0])
+    _save(root, srf, root / "assets/packed/sprites_surface.png")
+    manifest["data_maps"]["sprites_surface"] = {
+        "file": "sprites_surface.png", "pairs_with": "sprites.png", "cell": list(SHEET_PX["sprites"]),
+        "columns": GRID_SHEETS[0][1], "size": list(srf.size),
+        "encoding": "R brush/strata detail (128 neutral); G edge wear (255 on convex highlights + rims); B contact shadow/AO (255 open); A sprite alpha",
+        "note": "Same UV layout as sprites.png. A data map, not art: intentionally not on the palette."}
     if "sprites_tall" in sheets:
         tw, th = SHEET_PX["sprites_tall"]
         nrm_t = rch.normal_sheet(sheets["sprites_tall"], SHEET_PX["sprites_tall"])
@@ -539,6 +547,13 @@ def build(root: Path, quiet=False):
             "file": "sprites_tall_normal.png", "pairs_with": "sprites_tall.png", "cell": [tw, th],
             "columns": dict(GRID_SHEETS)["sprites_tall"], "size": list(nrm_t.size),
             "encoding": manifest["data_maps"]["sprites_normal"]["encoding"],
+            "note": "Same UV layout as sprites_tall.png. A data map, not art."}
+        srf_t = rsf.surface_sheet(sheets["sprites_tall"], SHEET_PX["sprites_tall"])
+        _save(root, srf_t, root / "assets/packed/sprites_tall_surface.png")
+        manifest["data_maps"]["sprites_tall_surface"] = {
+            "file": "sprites_tall_surface.png", "pairs_with": "sprites_tall.png", "cell": [tw, th],
+            "columns": dict(GRID_SHEETS)["sprites_tall"], "size": list(srf_t.size),
+            "encoding": manifest["data_maps"]["sprites_surface"]["encoding"],
             "note": "Same UV layout as sprites_tall.png. A data map, not art."}
     layout = sc.build_layout(images, cast["characters"], profs, manifest.get("flipbooks"))
     lpath = root / "assets/packed/island_layout.json"

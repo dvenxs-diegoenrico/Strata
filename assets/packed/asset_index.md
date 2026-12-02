@@ -415,6 +415,14 @@ effect_volcanic_village_chimney-smoke_loop               effects       0     0  
 effect_volcanic_village_lantern-flicker_loop             effects       0    24  96x24   generated    
 effect_coastal_village_splash_loop                       effects       0    48  120x24  generated    
 effect_volcanic_village_ashfall_loop                     effects       0    72  144x24  generated    
+effect_coastal_village_water-ripple_loop                 effects       0    96  120x24  generated    
+effect_coastal_village_caustics_loop                     effects       0   120  96x24   generated    
+effect_volcanic_village_fog-wisp_loop                    effects       0   144  144x24  generated    
+effect_volcanic_village_rain-streak_loop                 effects       0   168  96x24   generated    
+effect_volcanic_village_status-sleep_loop                effects       0   192  96x24   generated    
+effect_volcanic_village_status-sick_loop                 effects       0   216  96x24   generated    
+effect_volcanic_village_status-spark_loop                effects       0   240  96x24   generated    
+effect_volcanic_village_status-anger_loop                effects       0   264  96x24   generated    
 
 SCENES (assets/packed/scenes/)
   scene_volcanic_village_island-map_noon               960x720 px  19 buildings
@@ -428,10 +436,10 @@ SCENES (assets/packed/scenes/)
 
 SHADER DATA  palette_lut_3d.png 256x64; palette_lut.png 355x1 (base=89, dawn=89, sunset=89, night=88); sprites_normal.png 384x360; island_layout.json
 
-TOTAL 415 assets (building=24, character=177, effect=7, icon=20, narrative=4, portrait=105, profession=12, prop=6, terrain=20, ui=21, vegetation=12, water=7)
+TOTAL 423 assets (building=24, character=177, effect=15, icon=20, narrative=4, portrait=105, profession=12, prop=6, terrain=20, ui=21, vegetation=12, water=7)
   sprites.png: 384x360 px, 24x24 cells, 16 columns
   portraits.png: 384x672 px, 48x48 cells, 8 columns
   icons.png: 256x32 px, 16x16 cells, 16 columns
   sprites_tall.png: 384x144 px, 32x48 cells, 12 columns
   ui.png: 192x168 px, shelf-packed (mixed sizes)
-  effects.png: 144x96 px, shelf-packed (mixed sizes)
+  effects.png: 144x288 px, shelf-packed (mixed sizes)

@@ -94,3 +94,16 @@ Cast cultures: coastal, highland, riverine, ashland, terraced, harbor.
 - **Camera:** opens at 45 deg yaw / 38 deg pitch (also the Village + Island presets). Billboards lean back 20 deg toward the camera, with 1/cos(elev-tilt) vertical compensation. Sun azimuths were re-tuned so the +x/+z faces the camera sees catch light.
 - **Cliffs:** every vertical face samples the scree tile (per-face UV offset). **Props:** 11 new sprites in the pipeline (trees, palm, shrubs, reeds, rocks, crate, barrel, haystack), 172 scattered via `island_layout.json["props"]`, drawn as one instanced mesh.
 - Tests: 99 (the viewer-contract tests were updated because the palette loop / torch uniforms were removed on purpose; the 44 original art tests are untouched).
+
+## 12. HD-2D look upgrade — asset side (T5, T7, T8, T9 + FX expansion; branch `hd2d-pipeline`)
+Every new asset is in `assets/packed/manifest.json` with `id, sheet, x,y,w,h, col,row, uv [u0,v0,u1,v1]` (top-left origin) and `raw`. New sprites are appended last, so existing sprite UVs never moved (tested). The `effects` sheet is a shelf: it grew to 144x288, so read effect UVs from the manifest, never cache them.
+- **T5 foliage** — `render_foliage.py`: `vegetation_woodland_origins_leaf-clump-{a,b,c}_base` (raw in `raw_generated/vegetation/`, packed in `sprites.png`); ramp in `manifest["foliage"]`.
+- **T7 flipbooks** — `render_effects.py`, `effects` sheet. One asset per effect, a horizontal strip with `animation{frames,fps,frames_px,frames_uv}`; `manifest["flipbooks"]` maps kind -> id. Opaque clusters only, seamless loops.
+  - Original 4: `chimney-smoke, lantern-flicker, splash, ashfall`.
+  - FX expansion (8): `water-ripple`, `caustics` (turquoise water); `fog-wisp`, `rain-streak` (weather); `status-sleep`, `status-sick`, `status-spark`, `status-anger` (over-head status FX).
+  - `island_layout.json` has `emitters` (smoke on chimney buildings, flicker on lanterns, splash on coast, ash).
+- **T8 tall characters** — `render_characters_tall.py`: 32x48 (~6 heads), idle + walking-a/b for all 12, sheet `sprites_tall` + `sprites_tall_normal.png`; layout villagers carry a `tall` id map. Pivot [16,45]; world quad 0.667x1.0.
+- **T9 grading** — `make_palette.py`: dawn/sunset/night use luminance-only contrast (`CONTRAST`); `default_time_of_day: "noon"`. Night village: stdev ~97 % of noon, 7 bands, mean ~0.64x noon.
+- **Surface maps (data, not art)** — `render_surface.py` -> `sprites_surface.png`, `sprites_tall_surface.png` (same UV layout as the sheet they pair with). R = painted strata/brush detail (128 neutral), G = edge wear (convex highlights + rims), B = contact shadow/AO (255 open), A = sprite alpha. Viewer use: `lum += (R-128)/128*uBrush`, wear lightens G pixels, AO multiplies by B/255, all BEFORE the 3D-LUT snap so output stays on-palette.
+- **hand_refined** still wins and is never written; tests now also cover foliage, flipbook strips and tall characters (and a wrong-size strip fails the build).
+- Recipes: `data/art/recipes/{foliage,effects,tall}.json`. Tests: 136 passing.

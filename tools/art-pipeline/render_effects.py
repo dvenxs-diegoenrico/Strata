@@ -93,6 +93,148 @@ def _ashfall(f, n):
 KINDS = {"chimney-smoke": _smoke, "lantern-flicker": _flicker, "splash": _splash, "ashfall": _ashfall}
 
 
+# ------------------------------------------------------------------ Strata Expansion FX (water, weather, status)
+def _wrap_px(c, x, y, col):
+    c.px(x % FRAME, y % FRAME, col)
+
+
+def _ripple(f, n):
+    """Two turquoise rings spread and break up. Pure function of f % n, so the loop closes."""
+    f %= n
+    c = Canvas(FRAME, FRAME)
+    for off in (0, 3):
+        age = (f + off) % n
+        rx, ry = 2.5 + 2.1 * age, 1.0 + 0.8 * age
+        gaps = [(0.4, 1.3), (3.3, 4.2)] if age >= n - 2 else []
+        for y in range(FRAME):
+            for x in range(FRAME):
+                v = ((x - 12) / rx) ** 2 + ((y - 15) / ry) ** 2
+                if 0.62 <= v <= 1.15:
+                    a = math.atan2(y - 15, x - 12) % (2 * math.pi)
+                    if any(lo <= a <= hi for lo, hi in gaps):
+                        continue
+                    c.px(x, y, "water_foam" if y <= 15 else "water_shallow")
+    return c
+
+
+CAUSTIC_DASHES = [(1, 3, 3), (9, 2, 2), (15, 5, 3), (5, 8, 2), (12, 10, 3), (19, 9, 2), (2, 14, 3), (9, 16, 3),
+                  (17, 15, 2), (21, 19, 3), (6, 21, 2), (13, 22, 3)]
+
+
+def _caustics(f, n):
+    """Light-net shimmer on shallow water: short dashes slide 6px/frame (24/4 = exact wrap), brightest at the core."""
+    f %= n
+    c = Canvas(FRAME, FRAME)
+    for i, (x0, y0, w) in enumerate(CAUSTIC_DASHES):
+        dx = 6 * f if i % 2 == 0 else -6 * f
+        for k in range(w):
+            _wrap_px(c, x0 + dx + k, y0, "water_foam" if k == w // 2 else "water_shallow")
+        _wrap_px(c, x0 + dx + 1, y0 + 1, "water_shallow")
+    return c
+
+
+FOG_WISPS = [(2, 7, 9), (11, 15, 8)]          # x0, y, length
+
+
+def _fog(f, n):
+    """Low horizontal wisps drift 4px/frame (24/6 = exact wrap). Three rows each: bone crest, parchment, dust belly."""
+    f %= n
+    c = Canvas(FRAME, FRAME)
+    for i, (x0, y, ln) in enumerate(FOG_WISPS):
+        dx = 4 * f * (1 if i == 0 else 1)
+        for row, (inset, col) in enumerate(((3, "bone"), (1, "parchment"), (2, "dust"))):
+            for k in range(inset, ln - inset):
+                _wrap_px(c, x0 + dx + k, y + row, col)
+    return c
+
+
+RAIN = [(2, 1), (6, 12), (10, 5), (14, 17), (18, 9), (21, 20), (4, 19), (16, 2)]   # x, y0
+
+
+def _rain(f, n):
+    """Vertical streaks fall 6px/frame (24/4 = exact wrap). Streak = 3px, bright head."""
+    f %= n
+    c = Canvas(FRAME, FRAME)
+    for x, y0 in RAIN:
+        y = y0 + 6 * f
+        _wrap_px(c, x, y, "bone")
+        _wrap_px(c, x, y - 1, "water_shallow")
+        _wrap_px(c, x, y - 2, "water_shallow")
+    return c
+
+
+Z_GLYPH = ("xxx", "..x", ".x.", "x..", "xxx")
+
+
+def _z(c, x0, y0, col, size):
+    rows = Z_GLYPH if size == 5 else ("xx", ".x", "xx") if size == 3 else ("x",)
+    for dy, row in enumerate(rows):
+        for dx, ch in enumerate(row):
+            if ch == "x":
+                c.px(x0 + dx, y0 + dy, col)
+
+
+def _sleep(f, n):
+    """Status: 'z z' rises above a sleeper, the big z fading to a small one as it climbs."""
+    f %= n
+    c = Canvas(FRAME, FRAME)
+    for k, (size, x0) in enumerate(((3, 9), (5, 13))):
+        age = (f + 2 * k) % n
+        y = 20 - 4 * age
+        sz = (3, 3, 5, 5)[age] if size == 5 else 3
+        _z(c, x0 + (age % 2), y - 4 if sz == 5 else y - 2, "bone" if age < 3 else "water_foam", sz)
+        if sz == 5:                                         # one-pixel shade on the lower-left stroke
+            c.px(x0 + (age % 2), y, "muted_blue")
+    return c
+
+
+def _sick(f, n):
+    """Status: three sour-green droplets orbit the head, the whole cluster bobbing one pixel."""
+    f %= n
+    c = Canvas(FRAME, FRAME)
+    for k in range(3):
+        a = 2 * math.pi * (f / n + k / 3)
+        x, y = 12 + 7 * math.cos(a), 12 + 3 * math.sin(a) + (1 if f % 2 else 0)
+        c.rect(int(round(x)) - 1, int(round(y)) - 1, int(round(x)), int(round(y)), "grass_light")
+        c.px(int(round(x)) - 1, int(round(y)) - 1, "grass_hi")
+        c.px(int(round(x)), int(round(y)), "leaf_mid")
+    return c
+
+
+SPARKS = [(6, 14, 0), (17, 9, 1), (12, 18, 2)]            # x, y, phase
+
+
+def _spark(f, n):
+    """Status: three pale-gold sparkles pulse out of sync (arm length 0-2)."""
+    f %= n
+    c = Canvas(FRAME, FRAME)
+    for x, y, ph in SPARKS:
+        arm = (0, 1, 2, 1)[(f + ph) % 4]
+        c.px(x, y, "pale_gold")
+        for d in range(1, arm + 1):
+            col = "pale_gold" if d == 1 else "brass"
+            c.px(x - d, y, col); c.px(x + d, y, col); c.px(x, y - d, col); c.px(x, y + d, col)
+    return c
+
+
+def _anger(f, n):
+    """Status: the four-armed anger vein pulses (arms 2-4 px) in hot lava over a dark core."""
+    f %= n
+    c = Canvas(FRAME, FRAME)
+    a = (2, 3, 4, 3)[f]
+    cx, cy = 12, 12
+    for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        for d in range(1, a + 1):
+            c.px(cx + sx * d * 2 - (1 if sx < 0 else 0), cy + sy * d, "lava_hot" if d < a else "lava_dark")
+            c.px(cx + sx * d * 2 - (1 if sx < 0 else 0) + sx, cy + sy * d, "lava_hot" if d < a else "lava_dark")
+    c.rect(11, 11, 12, 12, "lava_dark")
+    return c
+
+
+KINDS.update({"water-ripple": _ripple, "caustics": _caustics, "fog-wisp": _fog, "rain-streak": _rain,
+              "status-sleep": _sleep, "status-sick": _sick, "status-spark": _spark, "status-anger": _anger})
+
+
 def render_strip(kind: str, frames: int) -> Canvas:
     """Horizontal strip: `frames` frames of 24x24 side by side."""
     fn = KINDS[kind]
