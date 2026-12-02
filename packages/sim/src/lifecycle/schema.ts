@@ -52,7 +52,13 @@ export function createLifeTokens(causeIds: readonly string[], illnessIds: readon
      * not his person id, so it stays valid if he dies before the birth (posthumous child keeps father/house).
      */
     kin: defineStore('kin', { spouse: 'f64', pregnantUntil: 'f64', unbornFather: 'f64' }),
-    condition: defineStore('condition', { illness: 'u8', severity: 'u8', since: 'f64' }),
+    condition: defineStore('condition', {
+      illness: 'u8',
+      severity: 'u8',
+      since: 'f64',
+      /** The `life.sick` event id: cause of the recovery or death (the shared persons.lastEvent is overwritten). */
+      onset: 'f64',
+    }),
     house: defineStore('house', {
       name: 'u16',
       founder: 'f64',

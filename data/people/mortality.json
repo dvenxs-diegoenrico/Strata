@@ -264,10 +264,20 @@
       "sicknessReductionPermille": 250,
       "infantReductionPermille": 150
     },
+    "stress": {
+      "belowMood": 128,
+      "perMoodPermille": 6,
+      "maxPermille": 600
+    },
     "constitution": {
       "survivalBonusPermille": 250,
       "longevityShiftYears": 6
     }
+  },
+  "conditions": {
+    "severityUnit": 4,
+    "severeAtPermille": 750,
+    "impairmentLevel": 64
   },
   "impairmentChancePermille": {
     "accident": 120,

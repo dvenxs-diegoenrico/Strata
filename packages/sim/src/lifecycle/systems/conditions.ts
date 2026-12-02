@@ -13,17 +13,13 @@ import {
   geneReduction,
   hungerFactor,
   scaleHazard,
+  stressFactor,
   wealthFactor,
 } from '../modifiers';
 import { atAge, efficacyAt } from '../tables';
 import type { LineageTokens } from '../tokens';
 
 export const SICKNESS_STREAM = 'life.sickness';
-/** `condition.severity` is a u8 in units of 4 permille (250 = 1000 permille). */
-export const SEVERITY_UNIT = 4;
-/** One lasting impairment adds this much to the u8 impairment score (four levels to 255). */
-export const IMPAIRMENT_LEVEL = 64;
-const SEVERE_AT = 750;
 
 /**
  * Sickness (spec 5.4/5.10), daily. Healthy people may fall ill (one illness at a time); the sick worsen,
@@ -39,13 +35,15 @@ export function conditionsSystem(t: LineageTokens): System {
   const mm = t.life.mortality;
   const mod = mm.modifiers;
   const ge = t.life.genes.effects;
+  /** `condition.severity` is a u8 in units of `severityUnit` permille; see mortality.json `conditions`. */
+  const { severityUnit, severeAtPermille, impairmentLevel } = t.life.mortality.conditions;
   const nIll = tb.illnessIds.length;
   const nStage = STAGE_IDS.length;
   const cSick = tb.causeIndex.get('sickness')!;
   return {
     name: 'life.conditions',
     cadence: 'day',
-    reads: [...death.reads, t.town, t.townHealth, t.medicine],
+    reads: [...death.reads, t.town, t.townHealth, t.medicine, t.psyche],
     writes: death.writes,
     streams: [SICKNESS_STREAM],
     mayChangeEntities: true,
@@ -55,6 +53,7 @@ export function conditionsSystem(t: LineageTokens): System {
       const vita = ctx.store(t.vita);
       const cond = ctx.store(t.condition);
       const res = ctx.store(t.residence);
+      const psyche = ctx.store(t.psyche);
       const towns = ctx.store(t.town);
       const health = ctx.store(t.townHealth);
       const tally = ctx.resource(t.lifeTally);
@@ -62,7 +61,7 @@ export function conditionsSystem(t: LineageTokens): System {
       const sanitation = tb.sanitation[tier]!;
       const season = seasonAt(ctx.tick);
       const lc = lineageCols(ctx, t);
-      const { household, hunger, lastEvent } = persons.columns;
+      const { household, hunger } = persons.columns;
       const ranks = wealthRanks(ctx, t);
 
       // Per town: onset ppm [stage * nIll + illness] for today, and the town's care.
@@ -108,6 +107,14 @@ export function conditionsSystem(t: LineageTokens): System {
             hungerFactor(hunger[pi]!, mod.hunger.above, mod.hunger.sicknessScalePermille),
             wealthFactor(ranks.get(idIndex(hh)) ?? 500, mod.wealth.sicknessReductionPermille),
             geneReduction(lc.constitution[li]!, ge.constitutionSicknessPermille),
+            psyche.has(id)
+              ? stressFactor(
+                  psyche.get(id, 'mood'),
+                  mod.stress.belowMood,
+                  mod.stress.perMoodPermille,
+                  mod.stress.maxPermille,
+                )
+              : 1000,
           ];
           let total = 0;
           for (let il = 0; il < nIll; il++) total += row[stage * nIll + il]!;
@@ -133,11 +140,15 @@ export function conditionsSystem(t: LineageTokens): System {
           cond.set(id, 'since', ctx.tick);
           const key = `sick_${tb.illnessIds[pick]!}`;
           tally.set(key, tally.get(key) + 1);
-          lastEvent[pi] = ctx.emit({
-            type: 'life.sick',
-            actors: [id],
-            payload: { illness: tb.illnessIds[pick]! },
-          });
+          cond.set(
+            id,
+            'onset',
+            ctx.emit({
+              type: 'life.sick',
+              actors: [id],
+              payload: { illness: tb.illnessIds[pick]! },
+            }),
+          );
           return;
         }
 
@@ -145,11 +156,12 @@ export function conditionsSystem(t: LineageTokens): System {
         const spec = mm.illnesses[il]!;
         const care = townCare.get(town) ?? 0;
         const eff = efficacyAt(tb, tier, tb.illnessEfficacyKey[il]!);
+        const onset = cond.get(id, 'onset') as EventId;
         const sevPermille = Math.min(
           1000,
-          cond.get(id, 'severity') * SEVERITY_UNIT + spec.severityStep,
+          cond.get(id, 'severity') * severityUnit + spec.severityStep,
         );
-        cond.set(id, 'severity', Math.ceil(sevPermille / SEVERITY_UNIT));
+        cond.set(id, 'severity', Math.ceil(sevPermille / severityUnit));
         const kill = applyEfficacy(
           scaleHazard(
             spec.killPermille * sevPermille,
@@ -165,15 +177,15 @@ export function conditionsSystem(t: LineageTokens): System {
         );
         const r = rng.nextRange(0, 999_999);
         if (r < kill) {
-          dying.push({ id, cause: lastEvent[pi]! as EventId });
+          dying.push({ id, cause: onset });
         } else if (r < kill + recover) {
           cond.set(id, 'illness', 0);
           cond.set(id, 'severity', 0);
-          const severe = sevPermille >= SEVERE_AT;
+          const severe = sevPermille >= severeAtPermille;
           const ev = ctx.emit({
             type: 'life.recovered',
             actors: [id],
-            causes: lastEvent[pi]! > 0 ? [lastEvent[pi]! as EventId] : [],
+            causes: onset > 0 ? [onset] : [],
             payload: { illness: spec.id },
           });
           // Injuries (illnesses one can work through) leave marks like accidents; others only when severe.
@@ -184,11 +196,7 @@ export function conditionsSystem(t: LineageTokens): System {
               : 0;
           // A second, conditional draw: only survivors of severe illness or wounds roll for a lasting impairment.
           if (chance > 0 && rng.nextRange(0, 999) < chance) {
-            vita.set(
-              id,
-              'impairment',
-              Math.min(255, vita.get(id, 'impairment') + IMPAIRMENT_LEVEL),
-            );
+            vita.set(id, 'impairment', Math.min(255, vita.get(id, 'impairment') + impairmentLevel));
             ctx.emit({
               type: 'life.impaired',
               actors: [id],

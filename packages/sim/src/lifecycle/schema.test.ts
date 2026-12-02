@@ -38,6 +38,8 @@ describe('life tokens', () => {
     expect(t.house.spec['members']).toBe('u16');
     expect(t.house.spec['peakMembers']).toBe('u16');
     expect(t.townHealth.spec['careCapacity']).toBe('u16');
+    expect(t.condition.spec['onset']).toBe('f64');
+    expect(t.condition.spec['since']).toBe('f64');
   });
   it('event types are exactly the brief list', () => {
     expect([...LIFE_EVENT_TYPES]).toEqual([

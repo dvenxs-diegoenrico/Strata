@@ -21,6 +21,12 @@ export function mortalitySystem(t: LineageTokens): System {
   const m = t.life.mortality.modifiers;
   const g = t.life.genes.effects;
   const tb = t.tables;
+  // First age with an old-age hazard: the constitution shift must never pull anyone into a band before it.
+  const oldAgeStart = Math.min(
+    ...t.life.mortality.bands
+      .filter((b) => b.cause === 'old_age' && b.perYearPermille > 0)
+      .map((b) => b.fromAge),
+  );
   const cOld = tb.causeIndex.get('old_age')!;
   const cInfant = tb.causeIndex.get('infant')!;
   const cAccident = tb.causeIndex.get('accident')!;
@@ -60,7 +66,10 @@ export function mortalitySystem(t: LineageTokens): System {
         const shift = Math.trunc(
           (t.life.mortality.modifiers.constitution.longevityShiftYears * (con - 128)) / 127,
         );
-        const old = atAge(tb.oldAgeDaily, Math.min(MAX_AGE, Math.max(0, age - shift)));
+        const old =
+          age < oldAgeStart
+            ? 0
+            : atAge(tb.oldAgeDaily, Math.min(MAX_AGE, Math.max(0, age - shift)));
         let infant = atAge(tb.infantDaily, age);
         if (infant > 0) {
           infant = scaleHazard(

@@ -6,6 +6,7 @@ import {
   geneReduction,
   hungerFactor,
   scaleHazard,
+  stressFactor,
   wealthFactor,
 } from './modifiers';
 
@@ -26,6 +27,17 @@ describe('modifiers', () => {
     expect(geneBonus(255, 150)).toBe(1150);
     expect(geneBonus(1, 150)).toBe(850);
   });
+  it('gene 0 is clamped to the gene 1 effect (no overshoot past the stated maximum)', () => {
+    expect(geneReduction(0, 300)).toBe(1300);
+    expect(geneBonus(0, 150)).toBe(850);
+  });
+  it('stressFactor is 1000 at or above the mood threshold, ramps per mood point and caps', () => {
+    expect(stressFactor(200, 128, 6, 600)).toBe(1000);
+    expect(stressFactor(128, 128, 6, 600)).toBe(1000);
+    expect(stressFactor(100, 128, 6, 600)).toBe(1168);
+    expect(stressFactor(40, 128, 6, 600)).toBe(1528);
+    expect(stressFactor(0, 128, 6, 600)).toBe(1600);
+  });
   it('crowding is flat below capacity and finite for empty capacity', () => {
     expect(crowdingFactor(50, 100, 1000, 1600)).toBe(1000);
     expect(crowdingFactor(200, 100, 1000, 1600)).toBe(1600);
@@ -45,6 +57,7 @@ describe('modifiers', () => {
           geneBonus(g, p),
           wealthFactor(p, p),
           crowdingFactor(h, g, p, f),
+          stressFactor(h, g, p, f),
         ]) {
           expect(Number.isSafeInteger(v)).toBe(true);
           expect(v).toBeGreaterThanOrEqual(0);

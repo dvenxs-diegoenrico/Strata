@@ -33,12 +33,12 @@ describe('dailyPpmFromYearlyPermille', () => {
     expect(dailyPpmFromYearlyPermille(0)).toBe(0);
     expect(dailyPpmFromYearlyPermille(1000)).toBe(1_000_000);
   });
-  it('compounds back to the yearly rate within 0.1 permille for every permille value', () => {
+  it('compounds back to the yearly rate within 0.35 permille (one ppm step of the daily rate) for every permille value', () => {
     for (let p = 1; p < 1000; p++) {
       const d = dailyPpmFromYearlyPermille(p);
       expect(yearly(d)).toBeLessThanOrEqual(p / 1000 + 1e-9);
       expect(yearly(d + 1)).toBeGreaterThan(p / 1000 - 1e-9);
-      expect(Math.abs(yearly(d) - p / 1000)).toBeLessThan(1e-4 + 336e-6);
+      expect(Math.abs(yearly(d) - p / 1000)).toBeLessThan(3.5e-4);
     }
   });
   it('is monotone', () => {

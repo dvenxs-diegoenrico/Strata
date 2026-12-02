@@ -182,4 +182,34 @@ describe('mortality + medicine data schemas', () => {
     expect(d.lifecycle.gestationDays).toBe(252);
     expect(d.medicine.tiers[6]?.id).toBe('T6');
   });
+
+  it('carries the stress modifier and the condition constants as data', () => {
+    const d = parse(clone(mortalityFixture), clone(medicineFixture));
+    expect(d.mortality.modifiers.stress).toEqual({
+      belowMood: 128,
+      perMoodPermille: 6,
+      maxPermille: 600,
+    });
+    expect(d.mortality.conditions).toEqual({
+      severityUnit: 4,
+      severeAtPermille: 750,
+      impairmentLevel: 64,
+    });
+  });
+  it('rejects missing or out-of-range stress and condition constants', () => {
+    const noStress = clone(mortalityFixture) as unknown as { modifiers: { stress?: object } };
+    delete noStress.modifiers.stress;
+    expect(() => parse(noStress, clone(medicineFixture))).toThrow();
+    const noCond = clone(mortalityFixture) as unknown as { conditions?: object };
+    delete noCond.conditions;
+    expect(() => parse(noCond, clone(medicineFixture))).toThrow();
+    for (const bad of [
+      { severityUnit: 3, severeAtPermille: 750, impairmentLevel: 64 },
+      { severityUnit: 4, severeAtPermille: 1001, impairmentLevel: 64 },
+      { severityUnit: 4, severeAtPermille: 750, impairmentLevel: 0 },
+    ]) {
+      const m = { ...clone(mortalityFixture), conditions: bad };
+      expect(() => parse(m, clone(medicineFixture))).toThrow();
+    }
+  });
 });
