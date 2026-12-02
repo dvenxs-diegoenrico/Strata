@@ -27,6 +27,7 @@ sys.path.insert(0, str(HERE))
 from PIL import Image  # noqa: E402
 
 import render_characters as rch  # noqa: E402
+import render_characters_tall as rct  # noqa: E402
 import render_tiles as rt  # noqa: E402
 import render_effects as rfx  # noqa: E402
 import render_foliage as rfo  # noqa: E402
@@ -47,9 +48,9 @@ STATES = {"base", "intact", "construction", "damaged", "idle", "working", "walki
 SPRITE_PX, PORTRAIT_PX = 24, 48
 SPRITE_COLS, PORTRAIT_COLS = 16, 8
 # Isolated single pixels are allowed only as deliberate features (eyes, catch-lights, windows).
-MAX_ISOLATED = {"sprites": 14, "portraits": 40, "icons": 14, "ui": 40, "effects": 14}
-SHEET_PX = {"sprites": (24, 24), "portraits": (48, 48), "icons": (16, 16)}   # ui assets carry their own size
-GRID_SHEETS = (("sprites", 16), ("portraits", 8), ("icons", 16))   # name, columns
+MAX_ISOLATED = {"sprites": 14, "portraits": 40, "icons": 14, "ui": 40, "effects": 14, "sprites_tall": 26}
+SHEET_PX = {"sprites": (24, 24), "portraits": (48, 48), "icons": (16, 16), "sprites_tall": (32, 48)}   # ui assets carry their own size
+GRID_SHEETS = (("sprites", 16), ("portraits", 8), ("icons", 16), ("sprites_tall", 12))   # name, columns
 UI_SHEET_WIDTH = 192
 SHELF_SHEETS = ((("ui"), 192), (("effects"), 144))   # shelf-packed sheets: name, width
 OUTLINE = "ink"
@@ -292,6 +293,14 @@ def expand_specs(cast, profs, tiles, icons=None, ui=None, extra=None):
             add(cl["id"], "sprites", (lambda v=cl["variant"]: rfo.render_leaf_clump(v)), raw_dir="vegetation",
                 kind="leaf-clump", variant_key=cl["variant"], footprint=[1, 1], anchor=[12, 12], tile_role="foliage",
                 ramp=fol["ramp"], sibling_states=["base"])
+    # --- T8 tall characters: 32x48, idle + walking-a/b for every cast member (column = character, row = state)
+    tl = extra.get("tall")
+    if tl:
+        for st in tl["states"]:
+            for c in cast["characters"]:
+                add(f"character_{c['culture']}_{c['era']}_{c['id']}-tall_{st}", "sprites_tall",
+                    (lambda c=c, st=st: rct.render_tall(c, st)), character=c["id"], age="adult", pose=st,
+                    footprint=[1, 1], anchor=[16, 45], tile_role="character-tall", sibling_states=tl["states"])
     # --- T7 flipbooks: ONE asset per effect (a strip of N 24x24 frames) on the shelf-packed 'effects' sheet
     fx = extra.get("effects")
     if fx:
@@ -522,6 +531,15 @@ def build(root: Path, quiet=False):
         "columns": GRID_SHEETS[0][1], "size": list(nrm.size),
         "encoding": "rgb = n*0.5+0.5 (+x right, +y up, +z toward viewer); alpha = sprite alpha; solid tiles are flat (128,128,255)",
         "note": "Same UV layout as sprites.png. A data map, not art: intentionally not on the palette."}}
+    if "sprites_tall" in sheets:
+        tw, th = SHEET_PX["sprites_tall"]
+        nrm_t = rch.normal_sheet(sheets["sprites_tall"], SHEET_PX["sprites_tall"])
+        _save(root, nrm_t, root / "assets/packed/sprites_tall_normal.png")
+        manifest["data_maps"]["sprites_tall_normal"] = {
+            "file": "sprites_tall_normal.png", "pairs_with": "sprites_tall.png", "cell": [tw, th],
+            "columns": dict(GRID_SHEETS)["sprites_tall"], "size": list(nrm_t.size),
+            "encoding": manifest["data_maps"]["sprites_normal"]["encoding"],
+            "note": "Same UV layout as sprites_tall.png. A data map, not art."}
     layout = sc.build_layout(images, cast["characters"], profs, manifest.get("flipbooks"))
     lpath = root / "assets/packed/island_layout.json"
     _guard_write(root, lpath)

@@ -350,6 +350,42 @@ icon_system_origins_crisis_intact                        icons         0    16  
 icon_system_origins_trade-route_intact                   icons        16    16  16x16   generated    
 icon_system_origins_construction_intact                  icons        32    16  16x16   generated    
 icon_system_origins_ruined_intact                        icons        48    16  16x16   generated    
+character_coastal_village_mara-tall_idle                 sprites_tall     0     0  32x48   generated    
+character_coastal_village_tomas-tall_idle                sprites_tall    32     0  32x48   generated    
+character_highland_origins_iven-tall_idle                sprites_tall    64     0  32x48   generated    
+character_highland_town_sela-tall_idle                   sprites_tall    96     0  32x48   generated    
+character_riverine_town_odo-tall_idle                    sprites_tall   128     0  32x48   generated    
+character_riverine_village_nia-tall_idle                 sprites_tall   160     0  32x48   generated    
+character_ashland_origins_kerr-tall_idle                 sprites_tall   192     0  32x48   generated    
+character_ashland_village_lumi-tall_idle                 sprites_tall   224     0  32x48   generated    
+character_terraced_institutions_brann-tall_idle          sprites_tall   256     0  32x48   generated    
+character_terraced_institutions_yara-tall_idle           sprites_tall   288     0  32x48   generated    
+character_harbor_town_hale-tall_idle                     sprites_tall   320     0  32x48   generated    
+character_harbor_town_zuri-tall_idle                     sprites_tall   352     0  32x48   generated    
+character_coastal_village_mara-tall_walking-a            sprites_tall     0    48  32x48   generated    
+character_coastal_village_tomas-tall_walking-a           sprites_tall    32    48  32x48   generated    
+character_highland_origins_iven-tall_walking-a           sprites_tall    64    48  32x48   generated    
+character_highland_town_sela-tall_walking-a              sprites_tall    96    48  32x48   generated    
+character_riverine_town_odo-tall_walking-a               sprites_tall   128    48  32x48   generated    
+character_riverine_village_nia-tall_walking-a            sprites_tall   160    48  32x48   generated    
+character_ashland_origins_kerr-tall_walking-a            sprites_tall   192    48  32x48   generated    
+character_ashland_village_lumi-tall_walking-a            sprites_tall   224    48  32x48   generated    
+character_terraced_institutions_brann-tall_walking-a     sprites_tall   256    48  32x48   generated    
+character_terraced_institutions_yara-tall_walking-a      sprites_tall   288    48  32x48   generated    
+character_harbor_town_hale-tall_walking-a                sprites_tall   320    48  32x48   generated    
+character_harbor_town_zuri-tall_walking-a                sprites_tall   352    48  32x48   generated    
+character_coastal_village_mara-tall_walking-b            sprites_tall     0    96  32x48   generated    
+character_coastal_village_tomas-tall_walking-b           sprites_tall    32    96  32x48   generated    
+character_highland_origins_iven-tall_walking-b           sprites_tall    64    96  32x48   generated    
+character_highland_town_sela-tall_walking-b              sprites_tall    96    96  32x48   generated    
+character_riverine_town_odo-tall_walking-b               sprites_tall   128    96  32x48   generated    
+character_riverine_village_nia-tall_walking-b            sprites_tall   160    96  32x48   generated    
+character_ashland_origins_kerr-tall_walking-b            sprites_tall   192    96  32x48   generated    
+character_ashland_village_lumi-tall_walking-b            sprites_tall   224    96  32x48   generated    
+character_terraced_institutions_brann-tall_walking-b     sprites_tall   256    96  32x48   generated    
+character_terraced_institutions_yara-tall_walking-b      sprites_tall   288    96  32x48   generated    
+character_harbor_town_hale-tall_walking-b                sprites_tall   320    96  32x48   generated    
+character_harbor_town_zuri-tall_walking-b                sprites_tall   352    96  32x48   generated    
 ui_system_origins_world-overlay-frame_base               ui            0     0  32x32   generated    
 ui_system_origins_life-ledger-frame_base                 ui           32     0  32x32   generated    
 ui_system_origins_career-ladder-frame_base               ui           64     0  32x32   generated    
@@ -392,9 +428,10 @@ SCENES (assets/packed/scenes/)
 
 SHADER DATA  palette_lut_3d.png 256x64; palette_lut.png 355x1 (base=89, dawn=89, sunset=89, night=88); sprites_normal.png 384x360; island_layout.json
 
-TOTAL 379 assets (building=24, character=141, effect=7, icon=20, narrative=4, portrait=105, profession=12, prop=6, terrain=20, ui=21, vegetation=12, water=7)
+TOTAL 415 assets (building=24, character=177, effect=7, icon=20, narrative=4, portrait=105, profession=12, prop=6, terrain=20, ui=21, vegetation=12, water=7)
   sprites.png: 384x360 px, 24x24 cells, 16 columns
   portraits.png: 384x672 px, 48x48 cells, 8 columns
   icons.png: 256x32 px, 16x16 cells, 16 columns
+  sprites_tall.png: 384x144 px, 32x48 cells, 12 columns
   ui.png: 192x168 px, shelf-packed (mixed sizes)
   effects.png: 144x96 px, shelf-packed (mixed sizes)

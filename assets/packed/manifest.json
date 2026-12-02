@@ -41,6 +41,19 @@
     32
    ]
   },
+  "sprites_tall": {
+   "file": "sprites_tall.png",
+   "layout": "grid",
+   "cell": [
+    32,
+    48
+   ],
+   "columns": 12,
+   "size": [
+    384,
+    144
+   ]
+  },
   "ui": {
    "file": "ui.png",
    "layout": "shelf",
@@ -27155,6 +27168,2919 @@
    ]
   },
   {
+   "id": "character_coastal_village_mara-tall_idle",
+   "sheet": "sprites_tall.png",
+   "x": 0,
+   "y": 0,
+   "w": 32,
+   "h": 48,
+   "col": 0,
+   "row": 0,
+   "raw": "assets/raw_generated/sprites_tall/character_coastal_village_mara-tall_idle.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#243A4E",
+    "#343832",
+    "#34506A",
+    "#3D2A1E",
+    "#4A6A88",
+    "#4B3626",
+    "#6B3A24",
+    "#7A5A3C",
+    "#8A3F2A",
+    "#946F2E",
+    "#9E6B45",
+    "#C09A48",
+    "#C58E63",
+    "#D0AE71",
+    "#D6A983",
+    "#E4C98D",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "coastal",
+   "era": "village",
+   "variant": "mara-tall",
+   "state": "idle",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "coastal"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "mara",
+    "age": "adult",
+    "pose": "idle",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.0,
+    0.0,
+    0.083333,
+    0.333333
+   ]
+  },
+  {
+   "id": "character_coastal_village_tomas-tall_idle",
+   "sheet": "sprites_tall.png",
+   "x": 32,
+   "y": 0,
+   "w": 32,
+   "h": 48,
+   "col": 1,
+   "row": 0,
+   "raw": "assets/raw_generated/sprites_tall/character_coastal_village_tomas-tall_idle.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#4C5A44",
+    "#68765B",
+    "#7A5A3C",
+    "#7E8C6E",
+    "#8A3F2A",
+    "#B8AC92",
+    "#BC8660",
+    "#D8CCB0",
+    "#E0B088",
+    "#EDC9A6",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "coastal",
+   "era": "village",
+   "variant": "tomas-tall",
+   "state": "idle",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "coastal"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "tomas",
+    "age": "adult",
+    "pose": "idle",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.083333,
+    0.0,
+    0.166667,
+    0.333333
+   ]
+  },
+  {
+   "id": "character_highland_origins_iven-tall_idle",
+   "sheet": "sprites_tall.png",
+   "x": 64,
+   "y": 0,
+   "w": 32,
+   "h": 48,
+   "col": 2,
+   "row": 0,
+   "raw": "assets/raw_generated/sprites_tall/character_highland_origins_iven-tall_idle.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#6B3A24",
+    "#783428",
+    "#7A5A3C",
+    "#7D5035",
+    "#8A3F2A",
+    "#A04A38",
+    "#A06E48",
+    "#B58662",
+    "#C06A54",
+    "#C97A57",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "highland",
+   "era": "origins",
+   "variant": "iven-tall",
+   "state": "idle",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "highland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "iven",
+    "age": "adult",
+    "pose": "idle",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.166667,
+    0.0,
+    0.25,
+    0.333333
+   ]
+  },
+  {
+   "id": "character_highland_town_sela-tall_idle",
+   "sheet": "sprites_tall.png",
+   "x": 96,
+   "y": 0,
+   "w": 32,
+   "h": 48,
+   "col": 3,
+   "row": 0,
+   "raw": "assets/raw_generated/sprites_tall/character_highland_town_sela-tall_idle.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#5A3624",
+    "#64394A",
+    "#7A4F34",
+    "#7A5A3C",
+    "#8A5362",
+    "#8A7040",
+    "#92664A",
+    "#A66F7C",
+    "#C09A48",
+    "#D0AE71",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "highland",
+   "era": "town",
+   "variant": "sela-tall",
+   "state": "idle",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "highland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "sela",
+    "age": "adult",
+    "pose": "idle",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.25,
+    0.0,
+    0.333333,
+    0.333333
+   ]
+  },
+  {
+   "id": "character_riverine_town_odo-tall_idle",
+   "sheet": "sprites_tall.png",
+   "x": 128,
+   "y": 0,
+   "w": 32,
+   "h": 48,
+   "col": 4,
+   "row": 0,
+   "raw": "assets/raw_generated/sprites_tall/character_riverine_town_odo-tall_idle.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#3E586A",
+    "#4B3626",
+    "#54758A",
+    "#6C8FA4",
+    "#7A5A3C",
+    "#946F2E",
+    "#A47E52",
+    "#B59A5C",
+    "#B8934F",
+    "#C09A48",
+    "#D2A47F",
+    "#F1CFA9",
+    "#F2EBDD",
+    "#F8E2C6"
+   ],
+   "category": "character",
+   "culture_biome": "riverine",
+   "era": "town",
+   "variant": "odo-tall",
+   "state": "idle",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "riverine"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "odo",
+    "age": "adult",
+    "pose": "idle",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.333333,
+    0.0,
+    0.416667,
+    0.333333
+   ]
+  },
+  {
+   "id": "character_riverine_village_nia-tall_idle",
+   "sheet": "sprites_tall.png",
+   "x": 160,
+   "y": 0,
+   "w": 32,
+   "h": 48,
+   "col": 5,
+   "row": 0,
+   "raw": "assets/raw_generated/sprites_tall/character_riverine_village_nia-tall_idle.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#402719",
+    "#4B3626",
+    "#5A3A28",
+    "#783428",
+    "#7A5A3C",
+    "#A04A38",
+    "#C06A54",
+    "#D8CCB0",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "riverine",
+   "era": "village",
+   "variant": "nia-tall",
+   "state": "idle",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "riverine"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "nia",
+    "age": "adult",
+    "pose": "idle",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.416667,
+    0.0,
+    0.5,
+    0.333333
+   ]
+  },
+  {
+   "id": "character_ashland_origins_kerr-tall_idle",
+   "sheet": "sprites_tall.png",
+   "x": 192,
+   "y": 0,
+   "w": 32,
+   "h": 48,
+   "col": 6,
+   "row": 0,
+   "raw": "assets/raw_generated/sprites_tall/character_ashland_origins_kerr-tall_idle.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4A4E48",
+    "#4B3626",
+    "#783428",
+    "#7A5A3C",
+    "#7D5035",
+    "#A04A38",
+    "#A06E48",
+    "#B58662",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "ashland",
+   "era": "origins",
+   "variant": "kerr-tall",
+   "state": "idle",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "ashland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "kerr",
+    "age": "adult",
+    "pose": "idle",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.5,
+    0.0,
+    0.583333,
+    0.333333
+   ]
+  },
+  {
+   "id": "character_ashland_village_lumi-tall_idle",
+   "sheet": "sprites_tall.png",
+   "x": 224,
+   "y": 0,
+   "w": 32,
+   "h": 48,
+   "col": 7,
+   "row": 0,
+   "raw": "assets/raw_generated/sprites_tall/character_ashland_village_lumi-tall_idle.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#6B3A24",
+    "#7A5A3C",
+    "#8A3F2A",
+    "#946F2E",
+    "#BC8660",
+    "#C09A48",
+    "#C97A57",
+    "#D4B060",
+    "#E0B088",
+    "#EDC9A6",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "ashland",
+   "era": "village",
+   "variant": "lumi-tall",
+   "state": "idle",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "ashland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "lumi",
+    "age": "adult",
+    "pose": "idle",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.583333,
+    0.0,
+    0.666667,
+    0.333333
+   ]
+  },
+  {
+   "id": "character_terraced_institutions_brann-tall_idle",
+   "sheet": "sprites_tall.png",
+   "x": 256,
+   "y": 0,
+   "w": 32,
+   "h": 48,
+   "col": 8,
+   "row": 0,
+   "raw": "assets/raw_generated/sprites_tall/character_terraced_institutions_brann-tall_idle.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4A4E48",
+    "#4B3626",
+    "#6B3A24",
+    "#7A5A3C",
+    "#946F2E",
+    "#9E6B45",
+    "#C09A48",
+    "#C58E63",
+    "#D6A983",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "terraced",
+   "era": "institutions",
+   "variant": "brann-tall",
+   "state": "idle",
+   "era_tags": [
+    "institutions"
+   ],
+   "culture_tags": [
+    "terraced"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "brann",
+    "age": "adult",
+    "pose": "idle",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.666667,
+    0.0,
+    0.75,
+    0.333333
+   ]
+  },
+  {
+   "id": "character_terraced_institutions_yara-tall_idle",
+   "sheet": "sprites_tall.png",
+   "x": 288,
+   "y": 0,
+   "w": 32,
+   "h": 48,
+   "col": 9,
+   "row": 0,
+   "raw": "assets/raw_generated/sprites_tall/character_terraced_institutions_yara-tall_idle.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#3D2A1E",
+    "#3E586A",
+    "#4B3626",
+    "#54758A",
+    "#5A3624",
+    "#6B3A24",
+    "#6C8FA4",
+    "#7A4F34",
+    "#7A5A3C",
+    "#92664A",
+    "#B8AC92",
+    "#D0AE71",
+    "#D8CCB0",
+    "#E4C98D",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "terraced",
+   "era": "institutions",
+   "variant": "yara-tall",
+   "state": "idle",
+   "era_tags": [
+    "institutions"
+   ],
+   "culture_tags": [
+    "terraced"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "yara",
+    "age": "adult",
+    "pose": "idle",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.75,
+    0.0,
+    0.833333,
+    0.333333
+   ]
+  },
+  {
+   "id": "character_harbor_town_hale-tall_idle",
+   "sheet": "sprites_tall.png",
+   "x": 320,
+   "y": 0,
+   "w": 32,
+   "h": 48,
+   "col": 10,
+   "row": 0,
+   "raw": "assets/raw_generated/sprites_tall/character_harbor_town_hale-tall_idle.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#243A4E",
+    "#343832",
+    "#34506A",
+    "#4A6A88",
+    "#4B3626",
+    "#7A5A3C",
+    "#8A3F2A",
+    "#B8934F",
+    "#B8AC92",
+    "#D2A47F",
+    "#D8CCB0",
+    "#F1CFA9",
+    "#F2EBDD",
+    "#F8E2C6"
+   ],
+   "category": "character",
+   "culture_biome": "harbor",
+   "era": "town",
+   "variant": "hale-tall",
+   "state": "idle",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "harbor"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "hale",
+    "age": "adult",
+    "pose": "idle",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.833333,
+    0.0,
+    0.916667,
+    0.333333
+   ]
+  },
+  {
+   "id": "character_harbor_town_zuri-tall_idle",
+   "sheet": "sprites_tall.png",
+   "x": 352,
+   "y": 0,
+   "w": 32,
+   "h": 48,
+   "col": 11,
+   "row": 0,
+   "raw": "assets/raw_generated/sprites_tall/character_harbor_town_zuri-tall_idle.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#3D2A1E",
+    "#402719",
+    "#4B3626",
+    "#4C5A44",
+    "#5A3A28",
+    "#64394A",
+    "#68765B",
+    "#70503C",
+    "#7A5A3C",
+    "#7E8C6E",
+    "#8A5362",
+    "#8A7040",
+    "#D0AE71",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "harbor",
+   "era": "town",
+   "variant": "zuri-tall",
+   "state": "idle",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "harbor"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "zuri",
+    "age": "adult",
+    "pose": "idle",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.916667,
+    0.0,
+    1.0,
+    0.333333
+   ]
+  },
+  {
+   "id": "character_coastal_village_mara-tall_walking-a",
+   "sheet": "sprites_tall.png",
+   "x": 0,
+   "y": 48,
+   "w": 32,
+   "h": 48,
+   "col": 0,
+   "row": 1,
+   "raw": "assets/raw_generated/sprites_tall/character_coastal_village_mara-tall_walking-a.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#243A4E",
+    "#343832",
+    "#34506A",
+    "#3D2A1E",
+    "#4A6A88",
+    "#4B3626",
+    "#6B3A24",
+    "#7A5A3C",
+    "#8A3F2A",
+    "#946F2E",
+    "#9E6B45",
+    "#C09A48",
+    "#C58E63",
+    "#D0AE71",
+    "#D6A983",
+    "#E4C98D",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "coastal",
+   "era": "village",
+   "variant": "mara-tall",
+   "state": "walking-a",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "coastal"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "mara",
+    "age": "adult",
+    "pose": "walking-a",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.0,
+    0.333333,
+    0.083333,
+    0.666667
+   ]
+  },
+  {
+   "id": "character_coastal_village_tomas-tall_walking-a",
+   "sheet": "sprites_tall.png",
+   "x": 32,
+   "y": 48,
+   "w": 32,
+   "h": 48,
+   "col": 1,
+   "row": 1,
+   "raw": "assets/raw_generated/sprites_tall/character_coastal_village_tomas-tall_walking-a.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#4C5A44",
+    "#68765B",
+    "#7A5A3C",
+    "#7E8C6E",
+    "#8A3F2A",
+    "#B8AC92",
+    "#BC8660",
+    "#D8CCB0",
+    "#E0B088",
+    "#EDC9A6",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "coastal",
+   "era": "village",
+   "variant": "tomas-tall",
+   "state": "walking-a",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "coastal"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "tomas",
+    "age": "adult",
+    "pose": "walking-a",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.083333,
+    0.333333,
+    0.166667,
+    0.666667
+   ]
+  },
+  {
+   "id": "character_highland_origins_iven-tall_walking-a",
+   "sheet": "sprites_tall.png",
+   "x": 64,
+   "y": 48,
+   "w": 32,
+   "h": 48,
+   "col": 2,
+   "row": 1,
+   "raw": "assets/raw_generated/sprites_tall/character_highland_origins_iven-tall_walking-a.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#6B3A24",
+    "#783428",
+    "#7A5A3C",
+    "#7D5035",
+    "#8A3F2A",
+    "#A04A38",
+    "#A06E48",
+    "#B58662",
+    "#C06A54",
+    "#C97A57",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "highland",
+   "era": "origins",
+   "variant": "iven-tall",
+   "state": "walking-a",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "highland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "iven",
+    "age": "adult",
+    "pose": "walking-a",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.166667,
+    0.333333,
+    0.25,
+    0.666667
+   ]
+  },
+  {
+   "id": "character_highland_town_sela-tall_walking-a",
+   "sheet": "sprites_tall.png",
+   "x": 96,
+   "y": 48,
+   "w": 32,
+   "h": 48,
+   "col": 3,
+   "row": 1,
+   "raw": "assets/raw_generated/sprites_tall/character_highland_town_sela-tall_walking-a.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#5A3624",
+    "#64394A",
+    "#7A4F34",
+    "#7A5A3C",
+    "#8A5362",
+    "#8A7040",
+    "#92664A",
+    "#A66F7C",
+    "#C09A48",
+    "#D0AE71",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "highland",
+   "era": "town",
+   "variant": "sela-tall",
+   "state": "walking-a",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "highland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "sela",
+    "age": "adult",
+    "pose": "walking-a",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.25,
+    0.333333,
+    0.333333,
+    0.666667
+   ]
+  },
+  {
+   "id": "character_riverine_town_odo-tall_walking-a",
+   "sheet": "sprites_tall.png",
+   "x": 128,
+   "y": 48,
+   "w": 32,
+   "h": 48,
+   "col": 4,
+   "row": 1,
+   "raw": "assets/raw_generated/sprites_tall/character_riverine_town_odo-tall_walking-a.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#3E586A",
+    "#4B3626",
+    "#54758A",
+    "#6C8FA4",
+    "#7A5A3C",
+    "#946F2E",
+    "#A47E52",
+    "#B59A5C",
+    "#B8934F",
+    "#C09A48",
+    "#D2A47F",
+    "#F1CFA9",
+    "#F2EBDD",
+    "#F8E2C6"
+   ],
+   "category": "character",
+   "culture_biome": "riverine",
+   "era": "town",
+   "variant": "odo-tall",
+   "state": "walking-a",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "riverine"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "odo",
+    "age": "adult",
+    "pose": "walking-a",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.333333,
+    0.333333,
+    0.416667,
+    0.666667
+   ]
+  },
+  {
+   "id": "character_riverine_village_nia-tall_walking-a",
+   "sheet": "sprites_tall.png",
+   "x": 160,
+   "y": 48,
+   "w": 32,
+   "h": 48,
+   "col": 5,
+   "row": 1,
+   "raw": "assets/raw_generated/sprites_tall/character_riverine_village_nia-tall_walking-a.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#402719",
+    "#4B3626",
+    "#5A3A28",
+    "#783428",
+    "#7A5A3C",
+    "#A04A38",
+    "#C06A54",
+    "#D8CCB0",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "riverine",
+   "era": "village",
+   "variant": "nia-tall",
+   "state": "walking-a",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "riverine"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "nia",
+    "age": "adult",
+    "pose": "walking-a",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.416667,
+    0.333333,
+    0.5,
+    0.666667
+   ]
+  },
+  {
+   "id": "character_ashland_origins_kerr-tall_walking-a",
+   "sheet": "sprites_tall.png",
+   "x": 192,
+   "y": 48,
+   "w": 32,
+   "h": 48,
+   "col": 6,
+   "row": 1,
+   "raw": "assets/raw_generated/sprites_tall/character_ashland_origins_kerr-tall_walking-a.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4A4E48",
+    "#4B3626",
+    "#783428",
+    "#7A5A3C",
+    "#7D5035",
+    "#A04A38",
+    "#A06E48",
+    "#B58662",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "ashland",
+   "era": "origins",
+   "variant": "kerr-tall",
+   "state": "walking-a",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "ashland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "kerr",
+    "age": "adult",
+    "pose": "walking-a",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.5,
+    0.333333,
+    0.583333,
+    0.666667
+   ]
+  },
+  {
+   "id": "character_ashland_village_lumi-tall_walking-a",
+   "sheet": "sprites_tall.png",
+   "x": 224,
+   "y": 48,
+   "w": 32,
+   "h": 48,
+   "col": 7,
+   "row": 1,
+   "raw": "assets/raw_generated/sprites_tall/character_ashland_village_lumi-tall_walking-a.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#6B3A24",
+    "#7A5A3C",
+    "#8A3F2A",
+    "#946F2E",
+    "#BC8660",
+    "#C09A48",
+    "#C97A57",
+    "#D4B060",
+    "#E0B088",
+    "#EDC9A6",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "ashland",
+   "era": "village",
+   "variant": "lumi-tall",
+   "state": "walking-a",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "ashland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "lumi",
+    "age": "adult",
+    "pose": "walking-a",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.583333,
+    0.333333,
+    0.666667,
+    0.666667
+   ]
+  },
+  {
+   "id": "character_terraced_institutions_brann-tall_walking-a",
+   "sheet": "sprites_tall.png",
+   "x": 256,
+   "y": 48,
+   "w": 32,
+   "h": 48,
+   "col": 8,
+   "row": 1,
+   "raw": "assets/raw_generated/sprites_tall/character_terraced_institutions_brann-tall_walking-a.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4A4E48",
+    "#4B3626",
+    "#6B3A24",
+    "#7A5A3C",
+    "#946F2E",
+    "#9E6B45",
+    "#C09A48",
+    "#C58E63",
+    "#D6A983",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "terraced",
+   "era": "institutions",
+   "variant": "brann-tall",
+   "state": "walking-a",
+   "era_tags": [
+    "institutions"
+   ],
+   "culture_tags": [
+    "terraced"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "brann",
+    "age": "adult",
+    "pose": "walking-a",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.666667,
+    0.333333,
+    0.75,
+    0.666667
+   ]
+  },
+  {
+   "id": "character_terraced_institutions_yara-tall_walking-a",
+   "sheet": "sprites_tall.png",
+   "x": 288,
+   "y": 48,
+   "w": 32,
+   "h": 48,
+   "col": 9,
+   "row": 1,
+   "raw": "assets/raw_generated/sprites_tall/character_terraced_institutions_yara-tall_walking-a.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#3D2A1E",
+    "#3E586A",
+    "#4B3626",
+    "#54758A",
+    "#5A3624",
+    "#6B3A24",
+    "#6C8FA4",
+    "#7A4F34",
+    "#7A5A3C",
+    "#92664A",
+    "#B8AC92",
+    "#D0AE71",
+    "#D8CCB0",
+    "#E4C98D",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "terraced",
+   "era": "institutions",
+   "variant": "yara-tall",
+   "state": "walking-a",
+   "era_tags": [
+    "institutions"
+   ],
+   "culture_tags": [
+    "terraced"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "yara",
+    "age": "adult",
+    "pose": "walking-a",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.75,
+    0.333333,
+    0.833333,
+    0.666667
+   ]
+  },
+  {
+   "id": "character_harbor_town_hale-tall_walking-a",
+   "sheet": "sprites_tall.png",
+   "x": 320,
+   "y": 48,
+   "w": 32,
+   "h": 48,
+   "col": 10,
+   "row": 1,
+   "raw": "assets/raw_generated/sprites_tall/character_harbor_town_hale-tall_walking-a.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#243A4E",
+    "#343832",
+    "#34506A",
+    "#4A6A88",
+    "#4B3626",
+    "#7A5A3C",
+    "#8A3F2A",
+    "#B8934F",
+    "#B8AC92",
+    "#D2A47F",
+    "#D8CCB0",
+    "#F1CFA9",
+    "#F2EBDD",
+    "#F8E2C6"
+   ],
+   "category": "character",
+   "culture_biome": "harbor",
+   "era": "town",
+   "variant": "hale-tall",
+   "state": "walking-a",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "harbor"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "hale",
+    "age": "adult",
+    "pose": "walking-a",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.833333,
+    0.333333,
+    0.916667,
+    0.666667
+   ]
+  },
+  {
+   "id": "character_harbor_town_zuri-tall_walking-a",
+   "sheet": "sprites_tall.png",
+   "x": 352,
+   "y": 48,
+   "w": 32,
+   "h": 48,
+   "col": 11,
+   "row": 1,
+   "raw": "assets/raw_generated/sprites_tall/character_harbor_town_zuri-tall_walking-a.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#3D2A1E",
+    "#402719",
+    "#4B3626",
+    "#4C5A44",
+    "#5A3A28",
+    "#64394A",
+    "#68765B",
+    "#70503C",
+    "#7A5A3C",
+    "#7E8C6E",
+    "#8A5362",
+    "#8A7040",
+    "#D0AE71",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "harbor",
+   "era": "town",
+   "variant": "zuri-tall",
+   "state": "walking-a",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "harbor"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "zuri",
+    "age": "adult",
+    "pose": "walking-a",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.916667,
+    0.333333,
+    1.0,
+    0.666667
+   ]
+  },
+  {
+   "id": "character_coastal_village_mara-tall_walking-b",
+   "sheet": "sprites_tall.png",
+   "x": 0,
+   "y": 96,
+   "w": 32,
+   "h": 48,
+   "col": 0,
+   "row": 2,
+   "raw": "assets/raw_generated/sprites_tall/character_coastal_village_mara-tall_walking-b.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#243A4E",
+    "#343832",
+    "#34506A",
+    "#3D2A1E",
+    "#4A6A88",
+    "#4B3626",
+    "#6B3A24",
+    "#7A5A3C",
+    "#8A3F2A",
+    "#946F2E",
+    "#9E6B45",
+    "#C09A48",
+    "#C58E63",
+    "#D0AE71",
+    "#D6A983",
+    "#E4C98D",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "coastal",
+   "era": "village",
+   "variant": "mara-tall",
+   "state": "walking-b",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "coastal"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "mara",
+    "age": "adult",
+    "pose": "walking-b",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.0,
+    0.666667,
+    0.083333,
+    1.0
+   ]
+  },
+  {
+   "id": "character_coastal_village_tomas-tall_walking-b",
+   "sheet": "sprites_tall.png",
+   "x": 32,
+   "y": 96,
+   "w": 32,
+   "h": 48,
+   "col": 1,
+   "row": 2,
+   "raw": "assets/raw_generated/sprites_tall/character_coastal_village_tomas-tall_walking-b.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#4C5A44",
+    "#68765B",
+    "#7A5A3C",
+    "#7E8C6E",
+    "#8A3F2A",
+    "#B8AC92",
+    "#BC8660",
+    "#D8CCB0",
+    "#E0B088",
+    "#EDC9A6",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "coastal",
+   "era": "village",
+   "variant": "tomas-tall",
+   "state": "walking-b",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "coastal"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "tomas",
+    "age": "adult",
+    "pose": "walking-b",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.083333,
+    0.666667,
+    0.166667,
+    1.0
+   ]
+  },
+  {
+   "id": "character_highland_origins_iven-tall_walking-b",
+   "sheet": "sprites_tall.png",
+   "x": 64,
+   "y": 96,
+   "w": 32,
+   "h": 48,
+   "col": 2,
+   "row": 2,
+   "raw": "assets/raw_generated/sprites_tall/character_highland_origins_iven-tall_walking-b.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#6B3A24",
+    "#783428",
+    "#7A5A3C",
+    "#7D5035",
+    "#8A3F2A",
+    "#A04A38",
+    "#A06E48",
+    "#B58662",
+    "#C06A54",
+    "#C97A57",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "highland",
+   "era": "origins",
+   "variant": "iven-tall",
+   "state": "walking-b",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "highland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "iven",
+    "age": "adult",
+    "pose": "walking-b",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.166667,
+    0.666667,
+    0.25,
+    1.0
+   ]
+  },
+  {
+   "id": "character_highland_town_sela-tall_walking-b",
+   "sheet": "sprites_tall.png",
+   "x": 96,
+   "y": 96,
+   "w": 32,
+   "h": 48,
+   "col": 3,
+   "row": 2,
+   "raw": "assets/raw_generated/sprites_tall/character_highland_town_sela-tall_walking-b.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#5A3624",
+    "#64394A",
+    "#7A4F34",
+    "#7A5A3C",
+    "#8A5362",
+    "#8A7040",
+    "#92664A",
+    "#A66F7C",
+    "#C09A48",
+    "#D0AE71",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "highland",
+   "era": "town",
+   "variant": "sela-tall",
+   "state": "walking-b",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "highland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "sela",
+    "age": "adult",
+    "pose": "walking-b",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.25,
+    0.666667,
+    0.333333,
+    1.0
+   ]
+  },
+  {
+   "id": "character_riverine_town_odo-tall_walking-b",
+   "sheet": "sprites_tall.png",
+   "x": 128,
+   "y": 96,
+   "w": 32,
+   "h": 48,
+   "col": 4,
+   "row": 2,
+   "raw": "assets/raw_generated/sprites_tall/character_riverine_town_odo-tall_walking-b.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#3E586A",
+    "#4B3626",
+    "#54758A",
+    "#6C8FA4",
+    "#7A5A3C",
+    "#946F2E",
+    "#A47E52",
+    "#B59A5C",
+    "#B8934F",
+    "#C09A48",
+    "#D2A47F",
+    "#F1CFA9",
+    "#F2EBDD",
+    "#F8E2C6"
+   ],
+   "category": "character",
+   "culture_biome": "riverine",
+   "era": "town",
+   "variant": "odo-tall",
+   "state": "walking-b",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "riverine"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "odo",
+    "age": "adult",
+    "pose": "walking-b",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.333333,
+    0.666667,
+    0.416667,
+    1.0
+   ]
+  },
+  {
+   "id": "character_riverine_village_nia-tall_walking-b",
+   "sheet": "sprites_tall.png",
+   "x": 160,
+   "y": 96,
+   "w": 32,
+   "h": 48,
+   "col": 5,
+   "row": 2,
+   "raw": "assets/raw_generated/sprites_tall/character_riverine_village_nia-tall_walking-b.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#402719",
+    "#4B3626",
+    "#5A3A28",
+    "#783428",
+    "#7A5A3C",
+    "#A04A38",
+    "#C06A54",
+    "#D8CCB0",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "riverine",
+   "era": "village",
+   "variant": "nia-tall",
+   "state": "walking-b",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "riverine"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "nia",
+    "age": "adult",
+    "pose": "walking-b",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.416667,
+    0.666667,
+    0.5,
+    1.0
+   ]
+  },
+  {
+   "id": "character_ashland_origins_kerr-tall_walking-b",
+   "sheet": "sprites_tall.png",
+   "x": 192,
+   "y": 96,
+   "w": 32,
+   "h": 48,
+   "col": 6,
+   "row": 2,
+   "raw": "assets/raw_generated/sprites_tall/character_ashland_origins_kerr-tall_walking-b.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4A4E48",
+    "#4B3626",
+    "#783428",
+    "#7A5A3C",
+    "#7D5035",
+    "#A04A38",
+    "#A06E48",
+    "#B58662",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "ashland",
+   "era": "origins",
+   "variant": "kerr-tall",
+   "state": "walking-b",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "ashland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "kerr",
+    "age": "adult",
+    "pose": "walking-b",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.5,
+    0.666667,
+    0.583333,
+    1.0
+   ]
+  },
+  {
+   "id": "character_ashland_village_lumi-tall_walking-b",
+   "sheet": "sprites_tall.png",
+   "x": 224,
+   "y": 96,
+   "w": 32,
+   "h": 48,
+   "col": 7,
+   "row": 2,
+   "raw": "assets/raw_generated/sprites_tall/character_ashland_village_lumi-tall_walking-b.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4B3626",
+    "#6B3A24",
+    "#7A5A3C",
+    "#8A3F2A",
+    "#946F2E",
+    "#BC8660",
+    "#C09A48",
+    "#C97A57",
+    "#D4B060",
+    "#E0B088",
+    "#EDC9A6",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "ashland",
+   "era": "village",
+   "variant": "lumi-tall",
+   "state": "walking-b",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "ashland"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "lumi",
+    "age": "adult",
+    "pose": "walking-b",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.583333,
+    0.666667,
+    0.666667,
+    1.0
+   ]
+  },
+  {
+   "id": "character_terraced_institutions_brann-tall_walking-b",
+   "sheet": "sprites_tall.png",
+   "x": 256,
+   "y": 96,
+   "w": 32,
+   "h": 48,
+   "col": 8,
+   "row": 2,
+   "raw": "assets/raw_generated/sprites_tall/character_terraced_institutions_brann-tall_walking-b.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#242722",
+    "#343832",
+    "#3D2A1E",
+    "#4A4E48",
+    "#4B3626",
+    "#6B3A24",
+    "#7A5A3C",
+    "#946F2E",
+    "#9E6B45",
+    "#C09A48",
+    "#C58E63",
+    "#D6A983",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "terraced",
+   "era": "institutions",
+   "variant": "brann-tall",
+   "state": "walking-b",
+   "era_tags": [
+    "institutions"
+   ],
+   "culture_tags": [
+    "terraced"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "brann",
+    "age": "adult",
+    "pose": "walking-b",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.666667,
+    0.666667,
+    0.75,
+    1.0
+   ]
+  },
+  {
+   "id": "character_terraced_institutions_yara-tall_walking-b",
+   "sheet": "sprites_tall.png",
+   "x": 288,
+   "y": 96,
+   "w": 32,
+   "h": 48,
+   "col": 9,
+   "row": 2,
+   "raw": "assets/raw_generated/sprites_tall/character_terraced_institutions_yara-tall_walking-b.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#3D2A1E",
+    "#3E586A",
+    "#4B3626",
+    "#54758A",
+    "#5A3624",
+    "#6B3A24",
+    "#6C8FA4",
+    "#7A4F34",
+    "#7A5A3C",
+    "#92664A",
+    "#B8AC92",
+    "#D0AE71",
+    "#D8CCB0",
+    "#E4C98D",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "terraced",
+   "era": "institutions",
+   "variant": "yara-tall",
+   "state": "walking-b",
+   "era_tags": [
+    "institutions"
+   ],
+   "culture_tags": [
+    "terraced"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "yara",
+    "age": "adult",
+    "pose": "walking-b",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.75,
+    0.666667,
+    0.833333,
+    1.0
+   ]
+  },
+  {
+   "id": "character_harbor_town_hale-tall_walking-b",
+   "sheet": "sprites_tall.png",
+   "x": 320,
+   "y": 96,
+   "w": 32,
+   "h": 48,
+   "col": 10,
+   "row": 2,
+   "raw": "assets/raw_generated/sprites_tall/character_harbor_town_hale-tall_walking-b.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#243A4E",
+    "#343832",
+    "#34506A",
+    "#4A6A88",
+    "#4B3626",
+    "#7A5A3C",
+    "#8A3F2A",
+    "#B8934F",
+    "#B8AC92",
+    "#D2A47F",
+    "#D8CCB0",
+    "#F1CFA9",
+    "#F2EBDD",
+    "#F8E2C6"
+   ],
+   "category": "character",
+   "culture_biome": "harbor",
+   "era": "town",
+   "variant": "hale-tall",
+   "state": "walking-b",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "harbor"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "hale",
+    "age": "adult",
+    "pose": "walking-b",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.833333,
+    0.666667,
+    0.916667,
+    1.0
+   ]
+  },
+  {
+   "id": "character_harbor_town_zuri-tall_walking-b",
+   "sheet": "sprites_tall.png",
+   "x": 352,
+   "y": 96,
+   "w": 32,
+   "h": 48,
+   "col": 11,
+   "row": 2,
+   "raw": "assets/raw_generated/sprites_tall/character_harbor_town_zuri-tall_walking-b.png",
+   "grid": [
+    2,
+    2
+   ],
+   "pixels": [
+    32,
+    48
+   ],
+   "pivot": [
+    16,
+    45
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#1B1612",
+    "#343832",
+    "#3D2A1E",
+    "#402719",
+    "#4B3626",
+    "#4C5A44",
+    "#5A3A28",
+    "#64394A",
+    "#68765B",
+    "#70503C",
+    "#7A5A3C",
+    "#7E8C6E",
+    "#8A5362",
+    "#8A7040",
+    "#D0AE71",
+    "#F2EBDD"
+   ],
+   "category": "character",
+   "culture_biome": "harbor",
+   "era": "town",
+   "variant": "zuri-tall",
+   "state": "walking-b",
+   "era_tags": [
+    "town"
+   ],
+   "culture_tags": [
+    "harbor"
+   ],
+   "states": [
+    "idle",
+    "walking-a",
+    "walking-b"
+   ],
+   "visual_layer": "actor",
+   "accessibility": "Identity via hair/headwear shape, body width, posture and props; age shown by proportions and cane.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "character": "zuri",
+    "age": "adult",
+    "pose": "walking-b",
+    "tile_role": "character-tall"
+   },
+   "uv": [
+    0.916667,
+    0.666667,
+    1.0,
+    1.0
+   ]
+  },
+  {
    "id": "ui_system_origins_world-overlay-frame_base",
    "sheet": "ui.png",
    "x": 0,
@@ -29497,6 +32423,21 @@
    ],
    "encoding": "rgb = n*0.5+0.5 (+x right, +y up, +z toward viewer); alpha = sprite alpha; solid tiles are flat (128,128,255)",
    "note": "Same UV layout as sprites.png. A data map, not art: intentionally not on the palette."
+  },
+  "sprites_tall_normal": {
+   "file": "sprites_tall_normal.png",
+   "pairs_with": "sprites_tall.png",
+   "cell": [
+    32,
+    48
+   ],
+   "columns": 12,
+   "size": [
+    384,
+    144
+   ],
+   "encoding": "rgb = n*0.5+0.5 (+x right, +y up, +z toward viewer); alpha = sprite alpha; solid tiles are flat (128,128,255)",
+   "note": "Same UV layout as sprites_tall.png. A data map, not art."
   }
  },
  "island_layout": {

@@ -64,9 +64,13 @@ out={"id":"strata_core_v1","version":1,
 def rgb(h): return tuple(int(h[i:i+2],16) for i in (1,3,5))
 def hexc(c): return "#%02X%02X%02X"%tuple(max(0,min(255,int(round(v)))) for v in c)
 def mix(a,b,k): return tuple(a[i]*(1-k)+b[i]*k for i in range(3))
+# T9: (channel multiply, tint colour, tint strength). Night used to crush everything into one dark blue (value stdev 34 vs
+# noon 50). It now tints more gently and then EXPANDS VALUE: CONTRAST = (pivot luma, gain, floor luma). Contrast is applied to
+# luminance only (rgb scaled by L'/L), so hue and chroma ratio survive: no neon blues, but dark darker and light lighter.
 GRADE={"dawn":((1.0,0.97,1.0),(240,170,165),0.13),
        "sunset":((1.0,0.90,0.80),(232,128,58),0.20),
-       "night":((0.55,0.62,0.78),(40,66,128),0.30)}
+       "night":((0.70,0.76,0.95),(46,72,134),0.14)}
+CONTRAST={"dawn":(120,1.05,18),"sunset":(118,1.14,24),"night":(96,1.55,14)}
 EMIS={"lava_hot","pale_gold","lava_dark"}
 lit={}
 for st,(m,tint,k) in GRADE.items():
@@ -80,7 +84,12 @@ for st,(m,tint,k) in GRADE.items():
         # shadows lean cool, highlights keep warmth: weaker tint on bright colours
         lum=(0.3*c[0]+0.59*c[1]+0.11*c[2])/255
         kk=k*(1.15-0.5*lum) if st!="night" else k*(1.1-0.3*lum)
-        lit[st][n]=hexc(mix(base,tint,kk))
+        col=mix(base,tint,kk)
+        piv,gain,floor=CONTRAST[st]
+        L=0.299*col[0]+0.587*col[1]+0.114*col[2]
+        L2=max(floor,piv+(L-piv)*gain)                    # luminance-only contrast
+        f=L2/max(L,1e-6)
+        lit[st][n]=hexc(tuple(v*f for v in col))
 out["lighting"]=lit
 json.dump(out,open(OUT,"w"),indent=1)
 print(len(colors),"colors")

@@ -493,7 +493,8 @@ def build_layout(images, cast, profs, flipbooks=None):
     for (x, y, cid, act) in village_folk():
         c = chars[cid]
         villagers.append({"x": x, "y": y, "id": cid, "action": act,
-                          "sprite": f"character_{c['culture']}_{c['era']}_{cid}-adult_{act}"})
+                          "sprite": f"character_{c['culture']}_{c['era']}_{cid}-adult_{act}",
+                          "tall": {st: f"character_{c['culture']}_{c['era']}_{cid}-tall_{st}" for st in ("idle", "walking-a", "walking-b")}})
     pros = []
     for (x, y, p) in village_professions():
         cid = profs[p]["showcase"]

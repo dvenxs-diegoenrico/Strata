@@ -133,7 +133,7 @@ class TestCharacters(Base):
         self.assertEqual(len(self.cast["age_showcase"]), 3)
         for cid in self.cast["age_showcase"]:
             for kind in ("character_", "portrait_"):
-                got = [i for i in self.by_id if i.startswith(kind) and f"_{cid}-" in i
+                got = [i for i in self.by_id if i.startswith(kind) and f"_{cid}-" in i and "-tall_" not in i
                        and (kind == "character_" or i.endswith("_neutral"))]
                 stages = {i.split("_")[3].split("-", 1)[1] for i in got}
                 self.assertEqual(stages, {"youth", "adult", "middle-aged", "elder"}, (cid, kind))
@@ -289,7 +289,7 @@ class TestPackingAndManifest(Base):
         self.assertEqual(cats["building"], 24)
         self.assertEqual(cats["profession"], 12)
         self.assertEqual(cats["portrait"], 96 + 9)
-        self.assertEqual(cats["character"], 12 + 9 + 120)
+        self.assertEqual(cats["character"], 12 + 9 + 120 + 36)         # + the 32x48 street-zoom set (12 x idle/walking-a/b)
         self.assertEqual(cats["effect"], 3 + 4)                    # 3 weather overlays + 4 flipbook strips
         self.assertEqual(self.manifest["scenes"].__len__(), 8)
         self.assertEqual(self.sheets["portraits"].size[0], 8 * 48)
@@ -866,7 +866,7 @@ class TestShaderData(Base):
         self.assertNotIn("sprites_normal", self.manifest["sheets"])
         self.assertNotIn("palette_lut", self.manifest["sheets"])
         self.assertNotIn("palette_lut_3d", self.manifest["sheets"])
-        self.assertEqual(set(self.manifest["sheets"]), {"sprites", "portraits", "icons", "ui", "effects"})
+        self.assertEqual(set(self.manifest["sheets"]), {"sprites", "portraits", "icons", "ui", "effects", "sprites_tall"})
 
     def test_sprites_normal_matches_sprites_layout_and_alpha(self):
         d = self.manifest["data_maps"]["sprites_normal"]
@@ -1360,6 +1360,129 @@ class TestFlipbooks(Base):
         chim = [b for b in lay["buildings"] if b["chimney"]]
         self.assertTrue(chim and all(b["variant"] in ("house-b", "house-d", "workshop-a") and b["state"] != "construction" for b in chim))
         self.assertTrue(all(0 <= x < 40 and 0 <= y < 30 for x, y in em["splash"] + em["ash"]))
+
+
+# =============================================================== T8 tall street-zoom characters
+class TestTallCharacters(Base):
+    STATES = ["idle", "walking-a", "walking-b"]
+
+    def tid(self, c, st):
+        return f"character_{c['culture']}_{c['era']}_{c['id']}-tall_{st}"
+
+    def img(self, i):
+        return Image.open(self.root / self.by_id[i]["raw"]).convert("RGBA")
+
+    def hexes(self, names):
+        return {self.pal.colors[n] for n in names}
+
+    def test_36_assets_on_a_grid_sheet_with_uvs(self):
+        info = self.manifest["sheets"]["sprites_tall"]
+        self.assertEqual((info["layout"], info["cell"], info["columns"], info["size"]), ("grid", [32, 48], 12, [384, 144]))
+        for r, st in enumerate(self.STATES):
+            for col, c in enumerate(self.cast["characters"]):
+                a = self.by_id[self.tid(c, st)]
+                P.parse_name(a["id"])
+                self.assertEqual((a["sheet"], a["x"], a["y"], a["w"], a["h"], a["col"], a["row"]), ("sprites_tall.png", col * 32, r * 48, 32, 48, col, r))
+                self.assertEqual(a["uv"], [round(col * 32 / 384, 6), round(r * 48 / 144, 6), round((col + 1) * 32 / 384, 6), round((r + 1) * 48 / 144, 6)])
+                self.assertEqual(a["raw"], f"assets/raw_generated/sprites_tall/{a['id']}.png")
+                self.assertEqual(self.img(a["id"]).size, (32, 48))
+        self.assertEqual(len(self.ids("character_", "-tall_")), 36)
+
+    def test_every_pose_and_character_is_distinct(self):
+        hs = {self.img(self.tid(c, st)).tobytes() for c in self.cast["characters"] for st in self.STATES}
+        self.assertEqual(len(hs), 36)
+
+    def test_adult_proportions_about_six_face_heights(self):
+        FACE_ROWS = 8                                                # the designed face is 10 wide x 8 high (y 4..11)
+        for c in self.cast["characters"]:
+            im = self.img(self.tid(c, "idle"))
+            body = [y for y in range(0, 46) if any(im.getpixel((x, y))[3] for x in range(32))]
+            fig_h = max(body) - min(body) + 1
+            self.assertGreaterEqual(fig_h, 42, "taller than the 24px sprites (about 20px)")
+            self.assertTrue(5.0 <= fig_h / FACE_ROWS <= 6.3, (c["id"], fig_h))
+            box = sum(1 for x in range(11, 21) for y in range(4, 12) if im.getpixel((x, y))[3])
+            self.assertGreaterEqual(box, 74, (c["id"], "the 10x8 face box is covered by face/hair/hat (round heads cut the corners)"))
+            xs = [x for x in range(32) for y in range(46) if im.getpixel((x, y))[3]]
+            self.assertGreaterEqual(max(xs) - min(xs) + 1, 14, "adult shoulder span")
+            ink = sum(1 for x in range(11, 21) for y in range(5, 10) if im.getpixel((x, y))[:3] == (0x17, 0x19, 0x16))
+            self.assertGreaterEqual(ink, 6, (c["id"], "eyes + lashes are drawn: an expressive face"))
+
+    def test_identity_matches_the_24px_sibling_and_the_recipe(self):
+        pc = self.pal.colors
+        for c in self.cast["characters"]:
+            tall = set(self.by_id[self.tid(c, "idle")]["palette"])
+            small = set(self.by_id[f"character_{c['culture']}_{c['era']}_{c['id']}-adult_idle"]["palette"])
+            must = [pc[f"skin_{c['skin']}"], pc[f"cloth_{c['cloth_base']}"]]
+            if c["headwear"] != "hood":
+                must.append(pc[c["hair_color"]])
+            if c["cut"] != "robe" or True:
+                must.append(pc[f"cloth_{c['cloth_accent']}"])
+            for h in must:
+                self.assertIn(h, tall, (c["id"], "tall sprite lost a recipe colour", h))
+                self.assertIn(h, small, (c["id"], "24px sibling lacks it", h))
+            # no other skin tone or cloth hue sneaks in: the tall set uses the SAME palette entries
+            other_skin = self.hexes(f"skin_{k}{t}" for k in "abcdef" if k != c["skin"] for t in ("", "_light", "_shade"))
+            other_cloth = self.hexes(f"cloth_{h}{t}" for h in ("indigo", "madder", "ochre", "moss", "undyed", "berry", "slate", "charcoal")
+                                     if h not in (c["cloth_base"], c["cloth_accent"]) for t in ("", "_light", "_dark"))
+            own = self.hexes([f"skin_{c['skin']}", f"skin_{c['skin']}_light", f"skin_{c['skin']}_shade"])
+            self.assertFalse((tall & other_skin) - own - small, c["id"])
+            self.assertFalse((tall & other_cloth) - small, (c["id"], "foreign cloth hue"))
+
+    def test_walking_contact_frame_sinks_one_pixel_and_legs_differ(self):
+        for c in self.cast["characters"]:
+            skin = tuple(int(self.pal.colors[f"skin_{c['skin']}{t}"][k:k + 2], 16) for t in ("", "_light", "_shade") for k in (1, 3, 5))
+            tones = {skin[i:i + 3] for i in (0, 3, 6)}
+            top = lambda im: min(y for y in range(46) for x in range(32) if im.getpixel((x, y))[:3] in tones and im.getpixel((x, y))[3])
+            idle, a, b = (self.img(self.tid(c, s)) for s in self.STATES)
+            self.assertEqual(top(a), top(b) + 1, c["id"])
+            self.assertEqual(top(idle), top(b))
+            feet = lambda im: [x for x in range(32) if im.getpixel((x, 45))[3]]
+            self.assertNotEqual(feet(a), feet(b))
+
+    def test_baked_stepped_oval_shadow_and_foot_anchor(self):
+        shadow = tuple(int(self.pal.colors["warm_charcoal"][k:k + 2], 16) for k in (1, 3, 5))
+        for c in self.cast["characters"]:
+            im = self.img(self.tid(c, "idle"))
+            row = lambda y: [x for x in range(32) if im.getpixel((x, y))[3]]
+            self.assertEqual(len(row(46)), 14)
+            self.assertEqual(len(row(47)), 10)
+            self.assertTrue(all(im.getpixel((x, y))[:3] == shadow for y in (46, 47) for x in row(y)))
+            self.assertTrue(row(45), "shoes reach the ground row")
+            self.assertEqual(self.by_id[self.tid(c, "idle")]["pivot"], [16, 45])
+
+    def test_no_dithering_and_few_isolated_pixels(self):
+        for i in self.ids("character_", "-tall_"):
+            rows = P.image_rows(self.img(i))
+            self.assertEqual(checkerboard_count(rows), 0, i)
+
+    def test_tall_normal_map_pairs_with_the_sheet(self):
+        d = self.manifest["data_maps"]["sprites_tall_normal"]
+        nm = Image.open(self.root / "assets/packed" / d["file"]).convert("RGBA")
+        sp = self.sheets["sprites_tall"]
+        self.assertEqual((nm.size, d["pairs_with"], d["cell"], d["columns"]), (sp.size, "sprites_tall.png", [32, 48], 12))
+        self.assertEqual(nm.getchannel("A").tobytes(), sp.getchannel("A").tobytes())
+        a = self.by_id[self.tid(self.cast["characters"][0], "idle")]
+        dec = lambda x, y: [v / 255 * 2 - 1 for v in nm.getpixel((a["x"] + x, a["y"] + y))[:3]]
+        im = sp.crop((a["x"], a["y"], a["x"] + 32, a["y"] + 48))
+        xs = [x for x in range(32) if im.getpixel((x, 30))[3]]
+        self.assertLess(dec(xs[0], 30)[0], -0.2)
+        self.assertGreater(dec(xs[-1], 30)[0], 0.2)
+        self.assertGreater(dec((xs[0] + xs[-1]) // 2, 30)[2], 0.6)
+        for y in range(0, 48, 5):
+            for x in range(0, 32, 3):
+                if nm.getpixel((a["x"] + x, a["y"] + y))[3]:
+                    self.assertAlmostEqual(sum(v * v for v in dec(x, y)) ** 0.5, 1.0, delta=0.07)
+
+    def test_layout_gives_villagers_tall_sprite_ids(self):
+        lay = json.loads((self.root / "assets/packed/island_layout.json").read_text())
+        for v in lay["villagers"]:
+            self.assertEqual(set(v["tall"]), set(self.STATES))
+            for sid in v["tall"].values():
+                self.assertIn(sid, self.by_id)
+
+    def test_24px_set_is_untouched(self):
+        self.assertEqual(self.manifest["sheets"]["sprites"]["cell"], [24, 24])
+        self.assertEqual(len(self.ids("character_", "-adult_idle")), 12)
 
 
 if __name__ == "__main__":
