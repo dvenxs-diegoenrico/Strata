@@ -7,11 +7,11 @@ import { SIM_SPEEDS } from '../sim/bridge.js';
 const SEASON_NAMES = ['spring', 'summer', 'autumn', 'winter'];
 const MONTHS = ['Thaw', 'Seedtime', 'Bloom', 'Highsun', 'Longday', 'Haying', 'Harvest', 'Gleaning', 'Leaffall', 'Frost', 'Deepwinter', 'Lastsnow'];
 // a person's weekly verb -> what their villager does on screen (sprite state) and whether they are out walking
-const POSE = { socialize: 'socializing', quarrel: 'arguing', spend: 'eating', help: 'carrying', work: 'carrying' };
-const OUT = new Set(['work', 'spend', 'socialize', 'help', 'quarrel']);
+const POSE = { socialize: 'socializing', quarrel: 'arguing', spend: 'eating', help: 'carrying', work: 'carrying', play: 'celebrating', chore: 'carrying' };
+const OUT = new Set(['work', 'spend', 'socialize', 'help', 'quarrel', 'play', 'chore']);
 const VERB_TEXT = { work: 'working the fields', thrift: 'saving every coin', rest: 'resting at home', loaf: 'idling about',
   socialize: 'out with neighbours', help: 'helping a neighbour', spend: 'spending at the market', pray: 'at prayer',
-  study: 'studying', quarrel: 'picking a quarrel' };
+  study: 'studying', quarrel: 'picking a quarrel', play: 'playing', learn: 'learning a trade', chore: 'doing chores' };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const dateOf = (tick) => {
@@ -36,7 +36,7 @@ export class Demo {
   constructor({ bridge, world, manifest, packed, setSeason, setTime, onSelect }) {
     Object.assign(this, { bridge, world, manifest, packed, setSeason, setTime, onSelect });
     this.slots = [];                       // on-screen villagers -> sim person ids
-    this.focusId = null; this.lastSeason = -1; this.lastYear = -1; this.card = null;
+    this.focusId = null; this.lastSeason = -1; this.lastYear = -1; this.card = null; this.names = new Map();
     this.assets = new Map(manifest.assets.map((a) => [a.id, a]));
     this.cast = [...new Set(manifest.assets.filter((a) => a.category === 'portrait').map((a) => a.id.split('_').slice(0, 4).join('_')))];
   }
@@ -105,6 +105,9 @@ export class Demo {
     if (v.cal.season !== this.lastSeason) { this.lastSeason = v.cal.season; this.setSeason(SEASON_NAMES[v.cal.season]); }
     if (this.bridge.speed === 'live' && skyOf(v.cal.hour) !== this.lastSky) { this.lastSky = skyOf(v.cal.hour); this.setTime(this.lastSky); }
     this.assignSlots(v);
+    if (v.game && this.focusId != null && v.game.followed !== this.focusId && this.toldFollow !== this.focusId) {
+      this.toldFollow = this.focusId; this.bridge.call('follow', { id: this.focusId }).catch(() => {});   // Game's life log
+    }
     this.poseSlots(v);
     this.renderTown(v);
     this.renderChronicle(v);
@@ -151,7 +154,25 @@ export class Demo {
       `grain <b class="${t.price > 30 ? 'warn' : ''}">${t.price}</b> coins ${trend} · granary <b class="${t.granaryDays < 60 ? 'warn' : ''}">${t.granaryDays}</b> days` +
       (t.lever !== 1000 ? ` · <span class="warn">fields ${Math.round(t.lever / 10)}%</span>` : '') +
       `<br><span class="dim">island ${v.world.population} people · ${v.world.starved} starved · mood ${Math.round(v.mind.meanMood / 2.55)}% · ` +
-      `${v.mind.friendships} friendships · ${v.mind.rivalries} rivalries</span>`;
+      `${v.mind.friendships} friendships · ${v.mind.rivalries} rivalries</span>` + this.gameLine(v);
+    if (v.game?.over && !this.ended) this.endCard(v);
+  }
+  /** M5 game (the sim line's own rules): year of the century, providence, the four goals */
+  gameLine(v) {
+    const g = v.game;
+    if (!g) return '';
+    const dots = '●'.repeat(g.providence) + '○'.repeat(Math.max(0, 5 - g.providence));
+    const goals = g.goals.map((x) => `<span class="${x.done ? '' : 'dim'}" title="${esc(x.detail)}">${x.done ? '✔' : '◇'} ${esc(x.label)} ${x.value}/${x.target}</span>`).join(' · ');
+    return `<br>Year <b>${g.year}</b> of ${this.bridge.meta.goalYears} · providence <b title="decrees cost or earn providence">${dots}</b> · ` +
+      `medicine: ${esc(g.medicine)} · score ${g.score}<br><span style="font-size:11px">${goals}</span>`;
+  }
+  endCard(v) {
+    this.ended = true;
+    const g = v.game;
+    this.openCard(g.over === 'won' ? 'A century endures' : 'The island falls silent',
+      `${g.over === 'won' ? `Your people reached year ${this.bridge.meta.goalYears}.` : 'No one is left.'} Final score <b>${g.score}</b>.<br>` +
+      g.goals.map((x) => `${x.done ? '✔' : '✗'} ${esc(x.label)}: ${esc(x.detail)}`).join('<br>'),
+      [{ label: 'Keep watching' }]);
   }
   renderChronicle(v) {
     // everyday kindness is only news when it touches the life you follow (Art Bible §07: restraint)
@@ -160,7 +181,7 @@ export class Demo {
     const key = items.map((e) => e.id).join(',');
     if (key === this.chronKey) return;
     this.chronKey = key;
-    const people = (t) => esc(t).replace(/#(\d+)/g, '<button data-person="$1">#$1</button>');   // click a name to follow that life
+    const people = (t) => esc(t).replace(/#(\d+)/g, (_, id) => `<button data-person="${id}">${esc(this.nameOf(+id))}</button>`);   // click a name to follow that life
     $('demoChronBody').innerHTML = items.map((e) => `<div class="ev ${e.town === v.focus ? '' : 'dim'}"><span class="d">${dateOf(e.tick)}</span> ${people(e.text)}` +
       (e.causes.length ? ` <button class="why" data-why="${e.id}">Why?</button>` : '') + '</div>').join('');
   }
@@ -170,7 +191,11 @@ export class Demo {
     box.innerHTML = chain.map((e, i) => `${i ? '<span class="arrow">↳</span> ' : ''}<span class="d">${dateOf(e.tick)}</span> ${esc(e.text)}`).join('<br>');
     btn.replaceWith(box);
   }
-  follow(id) { this.focusId = id; this.assignSlots(this.v); this.poseSlots(this.v); this.refreshFocus(true); this.onSelect?.(this.slots.indexOf(id)); }
+  nameOf(id) { return this.v?.who?.[id] ?? this.names.get(id) ?? `#${id}`; }
+  follow(id) {
+    this.focusId = id; this.assignSlots(this.v); this.poseSlots(this.v); this.refreshFocus(true); this.onSelect?.(this.slots.indexOf(id));
+    this.bridge.call('follow', { id }).catch(() => {});        // the Game's own life log follows them too
+  }
   async refreshFocus(force) {
     if (this.focusId == null || (!force && this.loadingFocus)) return;
     this.loadingFocus = true;
@@ -182,19 +207,32 @@ export class Demo {
     if (!p.alive) { $('demoLifeBody').innerHTML = `<i>This life has ended.</i>`; return; }
     const bar = (label, val, max = 255) => `<div class="bar"><span>${label}</span><i style="width:${Math.round((val / max) * 100)}%"></i></div>`;
     const traits = Object.entries(p.traits).map(([k, val]) => bar(k.replace(/([A-Z])/g, ' $1').toLowerCase(), val, 100)).join('');
+    if (p.name) this.names.set(p.id, p.name);
+    for (const k of [p.spouse, ...(p.children ?? []), ...(p.parents ?? [])]) if (k) this.names.set(k.id, k.name);
+    for (const [k, n] of Object.entries(p.kinNames ?? {})) this.names.set(+k, n);
+    const link = (id, extra = '', cls = '') => `<button data-person="${id}" class="${cls}">${esc(this.nameOf(id))}${extra}</button>`;
     const friends = p.opinions.filter((o) => o.alive).sort((a, b) => b.value - a.value)
-      .map((o) => `<button data-person="${o.who}" class="${o.value >= 0 ? 'pos' : 'neg'}">#${o.who} ${o.value > 0 ? '+' : ''}${o.value}</button>`).join(' ');
-    const family = p.members.filter((m) => m !== p.id).map((m) => `<button data-person="${m}">#${m}</button>`).join(' ');
+      .map((o) => link(o.who, ` ${o.value > 0 ? '+' : ''}${o.value}`, o.value >= 0 ? 'pos' : 'neg')).join(' ');
+    const family = p.name
+      ? [p.spouse && `spouse ${link(p.spouse.id)}`, p.parents?.length && `parents ${p.parents.map((q) => link(q.id)).join(' ')}`,
+        p.children?.length && `children ${p.children.map((c) => link(c.id, ` (${c.age})`)).join(' ')}`].filter(Boolean).join('<br>')
+      : p.members.filter((m) => m !== p.id).map((m) => link(m)).join(' ');
+    const story = (this.v?.game?.lifeLog ?? []).filter(() => this.v.game.followed === p.id).slice(-6).reverse()
+      .map((e) => `<div class="${e.kind === 'bad' ? 'warn' : ''}"><span class="dim">${dateOf(e.tick)}</span> ${esc(e.text)}</div>`).join('');
     $('demoLifeBody').innerHTML =
       `<div class="who"><img src="${this.portrait(p.id, expressionOf(p))}" alt="portrait"><div>` +
-      `<b>Villager #${p.id}</b><br><span class="dim">${esc(t?.name ?? '')} · household ${p.household} · ${p.coins} coins</span><br>` +
-      `This week: <b>${esc(VERB_TEXT[p.verb] ?? 'not yet decided')}</b>${p.hunger ? ` · <span class="warn">hunger ${p.hunger}</span>` : ''}` +
+      `<b>${esc(p.name ?? `Villager #${p.id}`)}</b>${p.age != null ? `, ${p.age}` : ''}<br>` +
+      `<span class="dim">${p.stage ? `${esc(p.stage)} · ` : ''}${esc(t?.name ?? '')} · ${p.coins} coins</span><br>` +
+      `This week: <b>${esc(p.verbText ?? VERB_TEXT[p.verb] ?? 'not yet decided')}</b>${p.hunger ? ` · <span class="warn">hunger ${p.hunger}</span>` : ''}` +
+      `${p.illness ? `<br><span class="warn">ill: ${esc(p.illness)}</span>` : ''}${p.pregnant ? '<br>expecting a child' : ''}` +
       `${p.quirks.length ? `<br><span class="dim">quirks: ${p.quirks.map(esc).join(', ')}</span>` : ''}</div></div>` +
       `<h3>Needs</h3>${bar('mood', p.mood)}${bar('energy', p.needs.energy)}${bar('social', p.needs.social)}${bar('comfort', p.needs.comfort)}${bar('meaning', p.needs.meaning)}` +
       `<h3>Character</h3>${traits}` +
-      (family ? `<h3>Household</h3>${family}` : '') + (friends ? `<h3>Feelings</h3>${friends}` : '') +
+      (family ? `<h3>${p.name ? 'Family' : 'Household'}</h3>${family}` : '') + (friends ? `<h3>Feelings</h3>${friends}` : '') +
+      (story ? `<h3>Their story</h3>${story}` : '') +
       `<h3>Choices</h3><span class="dim">${this.bridge.has('life.choose') ? 'Their weekly choice is yours: a card appears on their decision day.'
         : 'Personal choices arrive with the sim\'s <code>life.choose</code> command (Milestone 7). Until then you shape the year itself.'}</span>`;
+    if (p.name && this.v) for (const sp of this.v.people) if (sp.id === p.id) sp.name = p.name;
     this.maybeLifeCard(p);
   }
 
@@ -205,9 +243,12 @@ export class Demo {
     $('demoCardTitle').textContent = title; $('demoCardText').innerHTML = text;
     const box = $('demoCardOptions'); box.innerHTML = '';
     for (const o of options) {
-      const b = document.createElement('button'); b.textContent = o.label; b.title = o.hint ?? '';
+      const b = document.createElement('button'); b.textContent = o.label; b.title = o.hint ?? ''; b.disabled = !!o.disabled;
       b.onclick = async () => {
-        try { if (o.command) await this.bridge.submit(o.command.type, o.command.payload); } catch (e) { console.warn(e); }
+        try {
+          if (o.command) await this.bridge.submit(o.command.type, o.command.payload);
+          if (o.run) await o.run();
+        } catch (e) { console.warn(e); }
         $('demoCard').style.display = 'none'; this.card = null; this.speed(this.resume === 'paused' ? 'live' : this.resume);
       };
       box.appendChild(b);
@@ -216,6 +257,7 @@ export class Demo {
   }
   /** Observer agency with a command the sim really has: world.setHarvest for the focus town (lever, per-mille). */
   omenCard(v) {
+    if (v.game) return this.decreeCard(v);
     if (!this.bridge.has('world.setHarvest')) return;
     const t = v.towns[v.focus], cmd = (permille) => ({ type: 'world.setHarvest', payload: { permille, town: t.index } });
     this.openCard(`A new year in ${t.name}`,
@@ -226,13 +268,25 @@ export class Demo {
         { label: 'Let nature decide', command: cmd(1000) },
         { label: 'Send a blight (40%)', command: cmd(400), hint: 'scarcity, rationing, maybe famine' }]);
   }
+  /** M5 game: the sim line's own decree rules (bless +45% costs 1 providence; withholding rain -50% earns 2; one year) */
+  decreeCard(v) {
+    const t = v.towns[v.focus], g = v.game;
+    const decree = (kind) => async () => { const r = await this.bridge.call('decree', { town: t.index, kind }); if (!r.ok) console.warn('not enough providence'); };
+    this.openCard(`Year ${g.year} in ${t.name}`,
+      `The granary holds <b>${t.granaryDays}</b> days of grain and bread costs <b>${t.price}</b> coins. ` +
+      `You hold <b>${g.providence}</b> providence.<br><span class="dim">A decree is a command in the replay log; the harvest, prices, ` +
+      `hunger, births and deaths that follow are the simulation's own.</span>`,
+      [{ label: `Bless the fields: +45% this year (costs 1 providence)`, run: decree('bless'), disabled: g.providence < 1 },
+        { label: 'Leave the year to the weather' },
+        { label: 'Withhold the rains: -50% this year (+2 providence)', run: decree('drought') }]);
+  }
   maybeLifeCard(p) {
     if (!this.bridge.has('life.choose') || this.card || !this.v) return;
     const due = (this.v.cal.dayIndex % 7) === p.dayOffset && this.v.cal.hour < 2;
     if (!due || this.lastLifeCard === this.v.cal.dayIndex) return;
     this.lastLifeCard = this.v.cal.dayIndex;
     const verbs = this.bridge.meta.verbIds;
-    this.openCard(`Villager #${p.id}'s week`, `Mood ${Math.round(p.mood / 2.55)}%, ${p.coins} coins. What will they do?`,
+    this.openCard(`${p.name ?? `Villager #${p.id}`}'s week`, `Mood ${Math.round(p.mood / 2.55)}%, ${p.coins} coins. What will they do?`,
       verbs.map((verb) => ({ label: VERB_TEXT[verb] ?? verb, command: { type: 'life.choose', payload: { person: p.id, verb } } })));
   }
 }

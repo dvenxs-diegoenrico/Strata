@@ -4,6 +4,12 @@
 import * as S from '../../vendor/strata-sim.js';
 
 let sim = null, T = null, names = [], focus = 0, cursor = 0, seed = 42, verbIds = [], quirkIds = [], commands = [];
+// M5+: when the bundle carries the sim line's own player game (apps/demo Game: names, ages, kin, decrees, goals) the
+// worker plays THAT, so the 2D demo and this diorama share one rule set. Otherwise it runs the bare M4 `life` world.
+let game = null;
+const events = new Map();           // our own bounded index of recent events, for "Why?" (Game trims the sim's log)
+const EVENTS_MAX = 80000;
+const bonds = new Map();            // bond pair -> tick it last made the feed
 const feed = [];                    // recent readable events (all towns), newest last, capped
 const FEED_MAX = 1200;
 const byActor = new Map();          // focus-town person/household -> their last events (Life ledger "story")
@@ -17,20 +23,28 @@ const col = (store, name, id) => store.columns[name][S.idIndex(id)];
 function start(opts) {
   seed = opts.seed ?? 42;
   const d = S.SIM_DATA;
-  const data = S.parseWorldData(d.world.goods, d.world.terrain, d.world.world, d.world.names);
-  const mind = S.parseMindData(d.people.mind, d.people.verbs, d.people.quirks);
-  sim = S.Simulation.create(S.createLifeDefinition(data, mind), { seed, maxEntities: 4096, keepEventLog: true });
+  game = null; events.clear(); bonds.clear();
+  if (S.Game && opts.world !== 'life') {
+    game = new S.Game(seed, opts.preset ?? 'gentle');
+    sim = game.sim;
+    names = [...game.townNames];
+  } else {
+    const data = S.parseWorldData(d.world.goods, d.world.terrain, d.world.world, d.world.names);
+    const mind = S.parseMindData(d.people.mind, d.people.verbs, d.people.quirks);
+    sim = S.Simulation.create(S.createLifeDefinition(data, mind), { seed, maxEntities: 4096, keepEventLog: true });
+    names = S.summarizeWorld(sim.world, sim.def.tokens).towns.map((t) => S.townName(seed, t.index, data.names));
+  }
   T = sim.def.tokens;
   verbIds = [...T.compiled.verbIds];
-  quirkIds = mind.quirks.map((q) => q.id);
+  quirkIds = T.compiled.data.quirks.map((q) => q.id);
   commands = sim.def.schema.commands.map((c) => c.type).sort();
   const w = S.summarizeWorld(sim.world, T);
-  names = w.towns.map((t) => S.townName(seed, t.index, data.names));
   // the village on screen is the most populous town (a real town of this seed, not a fixture)
   focus = opts.town ?? [...w.towns].sort((a, b) => b.population - a.population || a.index - b.index)[0].index;
-  cursor = 0; feed.length = 0; byActor.clear(); hungerWeek = -1; hungerTally = new Map();
+  cursor = game ? sim.world.events.nextId - 1 : 0; feed.length = 0; byActor.clear(); hungerWeek = -1; hungerTally = new Map();
   drainEvents();
-  return { seed, names, focus, verbIds, quirkIds, commands, build: S.SIM_BUILD, hash: sim.stateHash() };
+  return { seed, names, focus, verbIds, quirkIds, commands, build: S.SIM_BUILD, hash: sim.stateHash(),
+    mode: game ? 'game' : 'life', goalYears: game ? S.GOAL_YEARS : null };
 }
 
 // ---------------------------------------------------------------- events -> readable feed (with causes for "Why?")
@@ -50,12 +64,21 @@ function describe(e) {
     case 'mind.friendship': return `#${e.actors[0] ?? '?'} and #${e.actors[1] ?? '?'} become friends`;
     case 'mind.rivalry': return `#${e.actors[0] ?? '?'} and #${e.actors[1] ?? '?'} become rivals`;
     case 'command.issued': return `Your order: ${e.payload.type ?? e.label}`;
+    case 'person.died': return `#${e.actors[0] ?? '?'} dies aged ${e.payload.age} (${e.payload.cause})`;
+    case 'life.birth': return `#${e.actors[0] ?? '?'} has a child`;
+    case 'life.marriage': return `#${e.actors[0] ?? '?'} and #${e.actors[1] ?? '?'} marry`;
+    case 'life.sick': return `#${e.actors[0] ?? '?'} falls ill with ${e.payload.illness}`;
+    case 'life.recovered': return `#${e.actors[0] ?? '?'} recovers from ${e.payload.illness}`;
+    case 'life.techTier': return `Medicine ${Number(e.payload.to) > Number(e.payload.from) ? 'advances' : 'slips back'}: ${game?.life.medicine.tiers[Number(e.payload.to)]?.label ?? `tier ${e.payload.to}`}`;
+    case 'life.houseExtinct': return e.label || 'A house dies out';
     default: return e.label || e.type;
   }
 }
 // noisy, per-person events are kept only for the focus town's people (and only the dramatic ones everywhere)
 const ALWAYS = new Set(['weather.year', 'harvest.result', 'market.price_spike', 'market.price_normalised', 'climate.cycle',
-  'person.starved', 'household.dissolved', 'command.issued', 'command.rejected']);
+  'person.starved', 'household.dissolved', 'command.issued', 'command.rejected', 'life.techTier']);
+// the focus town's life events that make the chronicle (births, deaths, marriages, illness); stage changes etc. stay personal
+const LIFE_FEED = new Set(['person.died', 'life.birth', 'life.marriage', 'life.sick', 'mind.friendship', 'mind.rivalry']);
 /** town ordinal of a person (via their household's residence) or of a household; -1 if unknown */
 function townOfActor(id) {
   const P = sim.world.store(T.person), R = sim.world.store(T.residence), towns = sim.world.store(T.town);
@@ -79,9 +102,14 @@ function remember(id, item) {
   if (list.length > ACTOR_MAX) list.shift();
 }
 function drainEvents() {
-  const evs = sim.world.events.since(cursor);
-  cursor += evs.length;
+  // Game trims the log behind its own cursor, so in game mode we read by event id; the M4 world keeps its whole log
+  const evs = game ? sim.world.events.sinceId(cursor + 1) : sim.world.events.since(cursor);
+  cursor = game ? sim.world.events.nextId - 1 : cursor + evs.length;
   for (const e of evs) {
+    if (game) {                                    // keep what "Why?" needs; oldest out first
+      events.set(e.id, { id: e.id, tick: e.tick, type: e.type, causes: [...e.causes], text: describe(e) });
+      if (events.size > EVENTS_MAX) events.delete(events.keys().next().value);
+    }
     let town = townOf(e);
     if (town < 0 && e.actors.length) town = townOfActor(e.actors[0]);
     const week = Math.floor(e.tick / 168);
@@ -94,9 +122,13 @@ function drainEvents() {
       continue;
     }
     if (!ALWAYS.has(e.type) && town !== focus) continue;
-    if (e.type === 'mind.gift') continue;          // ~50 a week: everyday kindness lives in each person's story, not the feed
-    if ((e.type === 'mind.friendship' || e.type === 'mind.rivalry') && feed.some((f) => f.tick === e.tick && f.type === e.type &&
-      f.actors[0] === e.actors[1] && f.actors[1] === e.actors[0])) continue;   // a bond is one story, not two (A->B and B->A)
+    if (!ALWAYS.has(e.type) && !LIFE_FEED.has(e.type)) continue;   // stage changes, gifts, bereavement: personal stories only          // ~50 a week: everyday kindness lives in each person's story, not the feed
+    if (e.type === 'mind.friendship' || e.type === 'mind.rivalry') {   // a bond is one story, not two (A->B and B->A)
+      const key = `${e.type}:${Math.min(e.actors[0], e.actors[1])}:${Math.max(e.actors[0], e.actors[1])}`;
+      if (e.tick - (bonds.get(key) ?? -1e9) < 24 * 28) continue;
+      bonds.set(key, e.tick);
+      if (bonds.size > 5000) bonds.delete(bonds.keys().next().value);
+    }
     feed.push(item);
   }
   if (feed.length > FEED_MAX) feed.splice(0, feed.length - FEED_MAX);
@@ -105,10 +137,11 @@ function drainEvents() {
 function why(id) {
   const out = [], seen = new Set(), stack = [id];
   while (stack.length && out.length < 12) {
-    const e = sim.world.events.get(stack.pop());
+    const k = stack.pop();
+    const e = game ? events.get(k) : sim.world.events.get(k);
     if (!e || seen.has(e.id)) continue;
     seen.add(e.id);
-    out.push({ id: e.id, tick: e.tick, type: e.type, text: describe(e) });
+    out.push({ id: e.id, tick: e.tick, type: e.type, text: e.text ?? describe(e) });
     for (const c of e.causes) stack.push(c);
   }
   return out.reverse();
@@ -130,15 +163,24 @@ function view() {
     if (townOfActor(id) !== focus) return;
     const lv = Y.hasIndex(i) ? yc.lastVerb[i] : 0;
     people.push({ id, household: pc.household[i], hunger: pc.hunger[i], employed: pc.employed[i],
-      mood: Y.hasIndex(i) ? yc.mood[i] : 0, verb: lv ? verbIds[lv - 1] : null, dayOffset: M.hasIndex(i) ? mc.dayOffset[i] : 0 });
+      mood: Y.hasIndex(i) ? yc.mood[i] : 0, verb: lv ? verbIds[lv - 1] : null, dayOffset: M.hasIndex(i) ? mc.dayOffset[i] : 0,
+      age: game ? game.ageOf(id) : null });
   });
+  // display names for everyone the feed mentions (game mode; the M4 world has no names, the UI then shows #id)
+  const who = {};
+  if (game) for (const e of feed.slice(-60)) for (const a of e.actors) if (!(a in who)) who[a] = nameOf(a);
   const mind = S.summarizeMind(sim.world, T);
   return {
     tick: sim.tick, cal: { ...cal, season: seasonOfMonth(cal.month) },
     world: { population: w.population, households: w.households, starved: w.starved, money: w.money },
     mind: { meanMood: mind.meanMood, employedShare: mind.employedShare, friendships: mind.friendships, rivalries: mind.rivalries },
-    focus, towns, people, feed: feed.slice(-60),
+    focus, towns, people, feed: feed.slice(-60), who,
+    game: game ? { providence: game.providence, goals: game.goals(), score: game.score(), over: game.over ?? null,
+      year: game.year, medicine: game.tierLabel, log: game.log.slice(-8), lifeLog: game.life_log.slice(-10), followed: game.followed } : null,
   };
+}
+function nameOf(id) {
+  try { const lin = game.linOf(id); return lin ? game.nameOfLineage(lin) : `#${id}`; } catch { return `#${id}`; }
 }
 function person(id) {
   const P = sim.world.store(T.person);
@@ -159,7 +201,32 @@ function person(id) {
     mood: yc.mood[i], verb: lv ? verbIds[lv - 1] : null, dayOffset: mc.dayOffset[i],
     opinions: S.listOpinions(yc, i).map((o) => ({ ...o, alive: P.has(o.who) })),
     story: [...(byActor.get(id) ?? []), ...(byActor.get(hh) ?? [])].sort((a, b) => a.id - b.id).slice(-ACTOR_MAX),
+    ...(game ? lineageOf(id) : {}),
   };
+}
+/** M5 identity from the sim line's own Game.describe: name, age, life stage, illness, kin */
+function lineageOf(id) {
+  const d = game.describe(id);
+  if (!d) return {};
+  return { name: d.name, surname: d.surname, age: d.age, stage: d.stageLabel, sex: d.sex, illness: d.illness, impairment: d.impairment,
+    practice: d.practice, wealth: d.wealth, verbText: d.verb, pregnant: d.pregnant,
+    spouse: d.spouse ? { id: d.spouse.id, name: d.spouse.name } : null,
+    children: d.children.map((c) => ({ id: c.id, name: c.name, age: c.age })), parents: d.parents.map((q) => ({ id: q.id, name: q.name })),
+    kinNames: Object.fromEntries([...(byActor.get(id) ?? []).flatMap((e) => e.actors), ...opinionIds(id)].map((a) => [a, nameOf(a)])) };
+}
+function opinionIds(id) {
+  const Y = sim.world.store(T.psyche);
+  return Y.has(id) ? S.listOpinions(Y.columns, S.idIndex(id)).map((o) => o.who) : [];
+}
+/** run `n` ticks; in game mode a day at a time so our event index sees every event before Game trims the log */
+function run(n) {
+  if (!game) { sim.advanceTicks(n); drainEvents(); return; }
+  for (let done = 0; done < n && game.over === undefined;) {
+    const k = Math.min(24 - (sim.tick % 24) || 24, n - done);
+    sim.advanceTicks(k); done += k;
+    drainEvents();
+    game.afterTick();      // Game's own bookkeeping (year-end lines, life log); it trims events we have already indexed
+  }
 }
 
 // ---------------------------------------------------------------- messages
@@ -171,8 +238,7 @@ self.onmessage = (ev) => {
     else if (!sim) throw new Error('call start first');
     else if (op === 'advance') {               // run N ticks (the host paces real time), then return a fresh view
       const n = Math.max(0, Math.min(args.ticks | 0, 24 * 336));
-      if (n) sim.advanceTicks(n);
-      drainEvents();
+      run(n);
       result = view();
     } else if (op === 'view') result = view();
     else if (op === 'person') result = person(args.id);
@@ -181,6 +247,12 @@ self.onmessage = (ev) => {
       if (!commands.includes(args.type)) throw new Error(`the simulation has no command "${args.type}" yet`);
       sim.submit(args.type, args.payload, sim.tick + 1);
       result = { queued: true, tick: sim.tick + 1 };
+    } else if (op === 'decree') {             // game mode: the sim line's own decree rules (providence, one year, then back)
+      if (!game) throw new Error('decrees need the sim line Game (M5+)');
+      result = { ok: game.decree(args.town ?? focus, args.kind), providence: game.providence };
+    } else if (op === 'follow') {
+      if (game) game.follow(args.id ?? 0);
+      result = { followed: args.id ?? 0 };
     } else if (op === 'hash') result = { tick: sim.tick, hash: sim.stateHash() };
     else throw new Error(`unknown op ${op}`);
     self.postMessage({ id, ok: true, result });

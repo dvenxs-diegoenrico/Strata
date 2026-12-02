@@ -18,10 +18,23 @@ sim checkout ──build-sim.mjs──> vendor/strata-sim.js (git-ignored) ─�
                                                        src/ui/demo.js (panels, cards) + anim.js / main.js (island) <───┘
 ```
 
+## Game mode (Milestone 5+, default when available)
+
+When the sim checkout has `apps/demo/src/game.ts` (the sim line's own player game, on `claude/charming-faraday-veuh9l`),
+`build-sim.mjs` bundles its `Game` class and the worker plays **that**: the M5 `lineage` world with names, ages, life stages,
+spouses, children, parents, illness and medicine tiers, the "gentle" preset, decrees with providence (bless +45% for a year
+costs 1, withholding rain -50% earns 2), the four century goals and the score. The 2D demo (`apps/demo`) and this diorama
+therefore share one rule set. Because `Game` trims the sim's event log behind its cursor, the worker advances one day at a
+time, indexes every event first (bounded, for *Why?*) and then lets `Game` do its own bookkeeping. The view model gains
+`who` (names for ids in the feed) and `game {providence, goals, score, over, year, medicine, log, lifeLog, followed}`;
+`person` gains `name, surname, age, stage, illness, spouse, children, parents, pregnant, verbText`. Ops `decree {town, kind}`
+and `follow {id}` are added. `start {world: 'life'}` forces the bare M4 world. Smoke check: browser == Node `Game` run,
+seed 42, 1 year = `c2c20e2c187e4617` at sim commit `768e94e`.
+
 ## Running it
 
 ```bash
-git worktree add ../strata-sim origin/claude/eager-bell-i2dk8m      # any checkout of the sim line
+git worktree add ../strata-sim origin/claude/charming-faraday-veuh9l   # the canonical sim line (any checkout works)
 (cd ../strata-sim && pnpm install)
 node tools/viewer-3d/build-sim.mjs ../strata-sim                     # -> tools/viewer-3d/vendor/strata-sim.js
 python3 -m http.server 8000                                          # from the repo root

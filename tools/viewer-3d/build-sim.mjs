@@ -43,19 +43,24 @@ for (const [dir, files] of Object.entries(DATA)) {
 let commit = 'unknown';
 try { commit = execFileSync('git', ['-C', simRoot, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { /* not a git checkout */ }
 
+// The sim line's own player-facing game (M5+: names, ages, kin, decrees, goals). When present the viewer plays THAT game,
+// so the 2D demo (apps/demo) and the HD-2D diorama share one rule set.
+const gameTs = join(simRoot, 'apps/demo/src/game.ts');
+const hasGame = existsSync(gameTs);
 const out = join(HERE, 'vendor/strata-sim.js');
 mkdirSync(dirname(out), { recursive: true });
 const result = await esbuild.build({
   stdin: {
     contents: `export * from ${JSON.stringify(entryTs)};\n` +
+      (hasGame ? `export { Game, GOAL_YEARS } from ${JSON.stringify(gameTs)};\n` : '') +
       `export const SIM_DATA = ${JSON.stringify(data)};\n` +
-      `export const SIM_BUILD = ${JSON.stringify({ commit, builtFrom: simRoot.split('/').slice(-1)[0] })};\n`,
+      `export const SIM_BUILD = ${JSON.stringify({ commit, builtFrom: simRoot.split('/').slice(-1)[0], game: hasGame })};\n`,
     resolveDir: simRoot, loader: 'ts', sourcefile: 'strata-sim-entry.ts',
   },
-  bundle: true, format: 'esm', platform: 'browser', target: 'es2022', outfile: out,
+  bundle: true, format: 'esm', platform: 'browser', target: 'es2022', outfile: out, loader: { '.json': 'json' },
   nodePaths: [join(simRoot, 'packages/sim/node_modules'), join(simRoot, 'node_modules')],
   legalComments: 'none', logLevel: 'warning',
 });
 if (result.errors.length) process.exit(1);
 const kb = (readFileSync(out).length / 1024).toFixed(0);
-console.log(`wrote ${out} (${kb} KiB) from sim commit ${commit}; data: ${Object.entries(data).map(([d, f]) => `${d}/{${Object.keys(f).join(',')}}`).join(' ')}`);
+console.log(`wrote ${out} (${kb} KiB) from sim commit ${commit}${hasGame ? ' with apps/demo Game (M5)' : ''}; data: ${Object.entries(data).map(([d, f]) => `${d}/{${Object.keys(f).join(',')}}`).join(' ')}`);

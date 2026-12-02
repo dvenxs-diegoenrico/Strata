@@ -283,10 +283,16 @@ const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
     // reference: the same bundle in Node, 1 year of seed 42 (the CLI gives the same hash: `pnpm sim --seed 42 --years 1 --world life`)
     const SB = await import(bundle);
     const d = SB.SIM_DATA;
-    const ref = SB.Simulation.create(SB.createLifeDefinition(SB.parseWorldData(d.world.goods, d.world.terrain, d.world.world, d.world.names),
-      SB.parseMindData(d.people.mind, d.people.verbs, d.people.quirks)), { seed: 42, maxEntities: 4096, keepEventLog: false });
-    ref.advanceTicks(24 * 336);
-    const nodeHash = ref.stateHash();
+    let nodeHash, mode;
+    if (SB.Game) {                                   // sim line with its own player game (M5+): the viewer plays that
+      const g = new SB.Game(42, 'gentle'); g.advance(24 * 336, 1e12, () => 0);
+      nodeHash = g.sim.stateHash(); mode = 'game';
+    } else {
+      const ref = SB.Simulation.create(SB.createLifeDefinition(SB.parseWorldData(d.world.goods, d.world.terrain, d.world.world, d.world.names),
+        SB.parseMindData(d.people.mind, d.people.verbs, d.people.quirks)), { seed: 42, maxEntities: 4096, keepEventLog: false });
+      ref.advanceTicks(24 * 336);
+      nodeHash = ref.stateHash(); mode = 'life';
+    }
     const dp = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     dp.on('pageerror', (e) => errors.push(e.message));
     await dp.goto(URL_(''));
@@ -297,7 +303,7 @@ const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
       const fresh = new B.constructor();                      // an independent worker: same seed, same year
       await fresh.start(42); await fresh.advance(24 * 336);
       out.hash = (await fresh.hash()).hash; fresh.worker.terminate();
-      out.commands = B.meta.commands; out.towns = B.meta.names.length;
+      out.commands = B.meta.commands; out.towns = B.meta.names.length; out.mode = B.meta.mode;
       for (let i = 0; i < 14; i++) await B.advance(24);
       const v = B.view, L = S.world.life, byId = new Map(v.people.map((p) => [p.id, p]));
       out.people = v.people.length;
@@ -308,28 +314,35 @@ const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
       out.focusOnScreen = demo.slots.includes(demo.focusId);
       out.posed = L.people.filter((p) => p.override).length;
       await demo.refreshFocus(true);
-      out.ledger = document.getElementById('demoLifeBody').innerText.includes(`Villager #${demo.focusId}`);
+      out.ledger = document.getElementById('demoLifeBody').innerText.includes(demo.lastPerson?.name ?? `Villager #${demo.focusId}`);
       out.town = document.getElementById('demoTownBody').innerText.includes(v.towns[v.focus].name);
       out.chron = document.querySelectorAll('#demoChronBody .ev').length;
       // a year turns -> the omen card pauses time; a blight is a real command that the next view reflects
       for (let d = 0; d < 336 && !demo.card; d++) await B.advance(24);
       out.card = !!demo.card && B.speed === 'paused';
-      [...document.querySelectorAll('#demoCardOptions button')].find((b) => /blight/i.test(b.textContent)).click();
+      [...document.querySelectorAll('#demoCardOptions button')].find((b) => /blight|withhold/i.test(b.textContent)).click();
       await new Promise((r) => setTimeout(r, 100)); B.setSpeed('paused');
       await B.advance(2);
       out.lever = B.view.towns[B.view.focus].lever;
       out.ordered = B.view.feed.some((e) => e.type === 'command.issued');
+      if (B.meta.mode === 'game') {                 // M5: names, ages and kin reach the ledger; goals and providence the HUD
+        await demo.refreshFocus(true);
+        out.named = !!demo.lastPerson.name && typeof demo.lastPerson.age === 'number' && document.getElementById('demoLifeBody').innerText.includes(demo.lastPerson.name);
+        out.goals = document.getElementById('demoTownBody').innerText.includes('providence');
+      }
       const withCause = B.view.feed.find((e) => e.causes.length);
       out.why = withCause ? (await B.why(withCause.id)).length : 0;
       return out;
     });
-    check(D.hash === nodeHash, 'demo: browser worker == Node run of the sim (same seed, 1 year)', `${D.hash}`);
+    check(D.hash === nodeHash && D.mode === mode, `demo: browser worker == Node run of the sim (${mode} mode, same seed, 1 year)`, `${D.hash}`);
     check(D.commands.includes('world.setHarvest') && D.towns >= 3 && D.people > 100, 'demo: the live `life` world runs in a worker', `${D.towns} towns, ${D.people} villagers in the focus town`);
     check(D.season && D.holdOk && D.focusOnScreen && D.posed > 0, 'demo: sim state drives the island (season, who walks, poses, followed life on screen)',
       `season ${D.season}, walkers ${D.holdOk}, followed ${D.focusOnScreen}, ${D.posed} villagers posed`);
     check(errors.length === 0, 'demo: no page errors with the live simulation', errors.slice(0, 2).join(' | '));
     check(D.ledger && D.town && D.chron > 0, 'demo: town intelligence, life ledger and chronicle show sim state', `${D.chron} chronicle lines`);
-    check(D.card && D.lever === 400 && D.ordered && D.why >= 1, 'demo: the new-year card pauses time and issues a real command (blight -> lever 40%)', `lever ${D.lever}, Why? chain ${D.why}`);
+    const wantLever = D.mode === 'game' ? 500 : 400;   // game: the sim line's decree (rains withheld = 50%); life: blight 40%
+    check(D.card && D.lever === wantLever && D.ordered && D.why >= 1, 'demo: the new-year card pauses time and issues a real command', `lever ${D.lever}, Why? chain ${D.why}`);
+    if (D.mode === 'game') check(D.named && D.goals, 'demo (M5): real names, ages and kin in the ledger; goals + providence in the HUD');
   } else console.log('SKIP  demo checks (no vendor/strata-sim.js; build it with tools/viewer-3d/build-sim.mjs)');
 
   // ---- hd2d-viewer t1-t8
