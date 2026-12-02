@@ -71,6 +71,30 @@ describe('Pipeline', () => {
     );
     p.runTick(w, 0, cadenceFlags(0), false);
   });
+  it('reports the live entity count and the fixed capacity to any system (read-only)', () => {
+    const w = world();
+    w.spawn();
+    w.spawn();
+    const seen: { alive: number; capacity: number }[] = [];
+    const p = new Pipeline(
+      [
+        sys('a', { run: (ctx) => seen.push(ctx.entityCount()) }),
+        sys('b', {
+          mayChangeEntities: true,
+          run: (ctx) => {
+            ctx.spawn();
+            seen.push(ctx.entityCount());
+          },
+        }),
+      ],
+      schema,
+    );
+    p.runTick(w, 0, cadenceFlags(0), true);
+    expect(seen).toEqual([
+      { alive: 2, capacity: 16 },
+      { alive: 3, capacity: 16 },
+    ]);
+  });
   it('verifyAccess catches undeclared writes (store, resource, rng, entities)', () => {
     const mkP = (run: System['run'], over: Partial<System> = {}) =>
       new Pipeline([sys('bad', { reads: [Pos], run, ...over })], schema);

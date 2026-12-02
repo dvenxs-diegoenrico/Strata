@@ -52,6 +52,9 @@ class BoundContext implements SystemContext {
     this.assertEntities('despawn');
     return this.world.despawn(id);
   }
+  entityCount(): { alive: number; capacity: number } {
+    return { alive: this.world.entities.aliveCount, capacity: this.world.entities.capacity };
+  }
   private check(name: string, kind: string): void {
     if (!this.allowed.has(name))
       throw new RangeError(
