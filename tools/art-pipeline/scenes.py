@@ -458,7 +458,25 @@ def scatter_props(info, blocked, seed="strata-props"):
     return out
 
 
-def build_layout(images, cast, profs):
+def build_emitters(info, flipbooks):
+    """Where the flipbook effects go that are not tied to a building: splashes and ash. (Smoke comes from the buildings
+    flagged `chimney`, flames from the lanterns.) `flipbooks` maps effect kind -> asset id (manifest.flipbooks)."""
+    river = sorted(info["river"])
+    splashes = [[31.5, 21.1], [30.7, 21.8], [32.2, 20.6]]                    # the bridge piers
+    splashes += [[x + 0.5, y + 0.9] for (x, y) in river[-3:]]                # where the river meets the sea
+    mat = info["materials"]
+    shore = [(x, y) for y in range(H) for x in range(W) if mat[y][x] == "sand" and y + 1 < H and mat[y + 1][x] in ("shallow", "deep")]
+    step = max(1, len(shore) // 5)
+    splashes += [[x + 0.5, y + 1.0] for (x, y) in shore[::step][:5]]         # surf along the south beach
+    vx, vy = VOLCANO
+    ash = [[vx + 0.3, vy + 0.5], [vx + 1.1, vy - 0.2], [vx - 0.4, vy + 0.1], [vx + 0.6, vy - 0.9], [vx - 0.9, vy + 0.9]]
+    return {"splash": splashes, "ash": ash, "flipbooks": flipbooks or {}}
+
+
+CHIMNEY_VARIANTS = {"house-b", "house-d", "workshop-a"}                      # buildings that smoke (intact / damaged only)
+
+
+def build_layout(images, cast, profs, flipbooks=None):
     """JSON-able description of the island for the Three.js HD-2D viewer (same data the 2D scenes use)."""
     ground, info = build_island(images)
     chars = {c["id"]: c for c in cast}
@@ -471,14 +489,15 @@ def build_layout(images, cast, profs):
                 tiles.append(tid)
             cells.append([tindex[tid]] + uv_corners(ops) + [kind])
     states = ("intact", "construction", "damaged")
-    buildings = [{"x": x, "y": y, "variant": v, "state": st,
+    buildings = [{"x": x, "y": y, "variant": v, "state": st, "chimney": v in CHIMNEY_VARIANTS and st != "construction",
                   "sprites": {s_: f"{VARIANT_ID[v]}_{s_}" for s_ in states}}
                  for (x, y, v, st) in village_layout()]
     villagers = []
     for (x, y, cid, act) in village_folk():
         c = chars[cid]
         villagers.append({"x": x, "y": y, "id": cid, "action": act,
-                          "sprite": f"character_{c['culture']}_{c['era']}_{cid}-adult_{act}"})
+                          "sprite": f"character_{c['culture']}_{c['era']}_{cid}-adult_{act}",
+                          "tall": {st: f"character_{c['culture']}_{c['era']}_{cid}-tall_{st}" for st in ("idle", "walking-a", "walking-b")}})
     pros = []
     for (x, y, p) in village_professions():
         cid = profs[p]["showcase"]
@@ -488,7 +507,7 @@ def build_layout(images, cast, profs):
         {(p["x"], p["y"]) for p in pros} | set(LANTERNS)
     props = scatter_props(info, blocked)
     return {
-        "version": 1, "size": [W, H], "tile_px": TS, "volcano": list(VOLCANO), "village": list(VILLAGE), "props": props,
+        "version": 1, "size": [W, H], "tile_px": TS, "volcano": list(VOLCANO), "village": list(VILLAGE), "props": props, "emitters": build_emitters(info, flipbooks),
         "materials": info["materials"], "tiles": tiles,
         "cell_format": "row-major [tile_index, uvTL, uvTR, uvBR, uvBL, kind]; uv* = source corner (TL=0,TR=1,BR=2,BL=3) on that output corner",
         "cells": cells, "river": [list(p) for p in info["river"]], "road": sorted([list(p) for p in info["road"]]),

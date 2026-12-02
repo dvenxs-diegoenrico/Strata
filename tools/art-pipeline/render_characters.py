@@ -716,9 +716,12 @@ def normal_map_cell(cell):
 
 
 def normal_sheet(sheet, cell=24):
-    """Normal map sheet with the exact UV layout of `sheet` (per-cell, so edges never leak between sprites)."""
+    """Normal map sheet with the exact UV layout of `sheet` (per-cell, so edges never leak between sprites).
+
+    `cell` is an int (square cells) or a (w, h) tuple (e.g. the 32x48 tall sheet)."""
+    cw, ch = (cell, cell) if isinstance(cell, int) else tuple(cell)
     out = Image.new("RGBA", sheet.size, NORMAL_FLAT + (0,))
-    for cy in range(0, sheet.height, cell):
-        for cx in range(0, sheet.width, cell):
-            out.paste(normal_map_cell(sheet.crop((cx, cy, cx + cell, cy + cell))), (cx, cy))
+    for cy in range(0, sheet.height, ch):
+        for cx in range(0, sheet.width, cw):
+            out.paste(normal_map_cell(sheet.crop((cx, cy, cx + cw, cy + ch))), (cx, cy))
     return out

@@ -89,3 +89,9 @@ so the "every pixel on the palette" rule applies to `sprites.png` / `portraits.p
 * Every manifest entry's `animation` block now names its `sequence`, `index` and `drive` when it belongs to one;
   `manifest.animations` lists all sequences (time / distance / lifetime driven).
 * `island_layout.json` adds `boats` (deep-water lanes), `gulls` (loops) and `element_sprites`.
+
+## HD-2D asset additions (T5/T7/T8/T9 + FX expansion)
+- `render_foliage.py` leaf clumps, `render_effects.py` 12 flipbook strips (smoke, flicker, splash, ashfall, water-ripple, caustics, fog-wisp, rain-streak, 4 status FX), `render_characters_tall.py` 32x48 characters, `render_surface.py` surface data maps (R brush/strata, G edge wear, B contact AO).
+- Recipes in `data/art/recipes/{foliage,effects,tall}.json`; new sheets `effects` (shelf) and `sprites_tall` (grid 32x48); data maps `sprites_normal`, `sprites_tall_normal`, `sprites_surface`, `sprites_tall_surface` (exempt from the palette).
+- `make_palette.py` generates dawn/sunset/night ramps with luminance-only contrast; `default_time_of_day` = noon.
+- Full contract for viewers: `ART_PIPELINE_HANDOFF.md` section 12. Progress images: `docs/art/progress/assets-*.png`.
