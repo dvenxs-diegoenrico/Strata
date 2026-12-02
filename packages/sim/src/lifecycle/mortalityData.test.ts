@@ -124,6 +124,15 @@ describe('mortality + medicine data schemas', () => {
     });
   });
 
+  it('every tier must define every declared efficacy key, and nothing else', () => {
+    const missing = clone(medicineFixture);
+    delete (at(missing.tiers, 3).efficacyPermille as Record<string, number>)['flux'];
+    expect(() => parse(clone(mortalityFixture), missing)).toThrow(/T3.*efficacy keys/);
+    const extra = clone(medicineFixture);
+    Object.assign(at(extra.tiers, 0).efficacyPermille, { plague: 0 });
+    expect(() => parse(clone(mortalityFixture), extra)).toThrow(/T0.*efficacy keys/);
+  });
+
   it('rejects childbirth age bands with a gap, missing cause bands, and bad season weights', () => {
     const c = clone(mortalityFixture);
     at(c.childbirth.ageBands, 1).fromAge = 19;

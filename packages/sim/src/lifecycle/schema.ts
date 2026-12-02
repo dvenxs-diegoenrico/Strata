@@ -62,7 +62,8 @@ export function createLifeTokens(causeIds: readonly string[], illnessIds: readon
       status: 'u8',
       extinctTick: 'f64',
     }),
-    townHealth: defineStore('town_health', { sanitation: 'u8', careCapacity: 'u16' }),
+    /** sanitation is signed permille (crowded, insanitary towns go negative). */
+    townHealth: defineStore('town_health', { sanitation: 'i16', careCapacity: 'u16' }),
     medicine: defineResource('medicine', { techTier: 'u8', knowledge: 'f64' }),
     lifeTally: defineResource('life_tally', tallySpec),
   };
