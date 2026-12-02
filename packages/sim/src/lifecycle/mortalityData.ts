@@ -69,6 +69,13 @@ export const MortalitySchema = z
         .min(1),
       /** Risk multiplier (1000 = x1) for first birth, second to third, fourth and later. */
       parityFactorPermille: z.tuple([factor, factor, factor]),
+      /**
+       * Risk that a newborn dies at birth (perinatal/early neonatal loss), permille per child, before medicine.
+       * Part of infant mortality: the `infant` hazard band for age 0 covers the rest of the first year.
+       */
+      infantPerBirthPermille: permille,
+      /** The same risk when the mother dies in childbirth (no one to nurse the child), permille. */
+      infantMotherLostPermille: permille,
     }),
     illnesses: z.array(IllnessSchema).min(1),
     modifiers: z.strictObject({

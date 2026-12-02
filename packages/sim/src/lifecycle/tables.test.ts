@@ -94,6 +94,24 @@ describe('compileLifeTables (data fixtures)', () => {
     expect(atAge(t.conceptionDaily, 50)).toBe(0);
     expect(atAge(t.conceptionDaily, 25)).toBeGreaterThan(0);
   });
+  it('reads the fertility curve as a chance per 28-day month (fecundability), compounded daily', () => {
+    const curve = life.lifecycle.fertility.map((p) => ({
+      age: p.age,
+      perYearPermille: p.perMonthPermille,
+    }));
+    for (const a of [18, 22, 25, 33, 41]) {
+      const monthly = interpolate(curve, a);
+      expect(atAge(t.conceptionDaily, a)).toBe(periodPpmFromYearlyPermille(monthly, 28));
+    }
+    // the monthly reading: a 150 permille month compounds to about 6 300 ppm a day, not the ~480 of a year
+    expect(periodPpmFromYearlyPermille(150, 28)).toBeGreaterThan(5000);
+  });
+  it('compiles the per-birth newborn risks (ppm) from the childbirth data', () => {
+    const cb = life.mortality.childbirth;
+    expect(t.infantPerBirth).toBe(cb.infantPerBirthPermille * 1000);
+    expect(t.infantMotherLost).toBe(cb.infantMotherLostPermille * 1000);
+    expect(t.infantMotherLost).toBeGreaterThan(t.infantPerBirth);
+  });
   it('season weights shape onset (flux peaks in summer)', () => {
     const flux = t.illnessIds.indexOf('flux');
     const row = t.onsetDaily[flux]!;

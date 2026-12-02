@@ -78,39 +78,43 @@ export const lifecycleFixture = {
   fertility: [
     {
       age: 15,
-      perYearPermille: 0,
+      perMonthPermille: 0,
     },
     {
       age: 18,
-      perYearPermille: 300,
+      perMonthPermille: 100,
     },
     {
       age: 20,
-      perYearPermille: 450,
+      perMonthPermille: 150,
     },
     {
       age: 25,
-      perYearPermille: 500,
+      perMonthPermille: 150,
     },
     {
       age: 30,
-      perYearPermille: 450,
+      perMonthPermille: 110,
     },
     {
       age: 35,
-      perYearPermille: 340,
+      perMonthPermille: 50,
+    },
+    {
+      age: 38,
+      perMonthPermille: 25,
     },
     {
       age: 40,
-      perYearPermille: 180,
+      perMonthPermille: 10,
+    },
+    {
+      age: 43,
+      perMonthPermille: 2,
     },
     {
       age: 45,
-      perYearPermille: 40,
-    },
-    {
-      age: 50,
-      perYearPermille: 0,
+      perMonthPermille: 0,
     },
   ],
   minBirthSpacingDays: 336,

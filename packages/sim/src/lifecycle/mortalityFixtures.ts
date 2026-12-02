@@ -97,7 +97,7 @@ export const mortalityFixture = {
       cause: 'infant',
       fromAge: 0,
       toAge: 1,
-      perYearPermille: 160,
+      perYearPermille: 125,
     },
     {
       cause: 'infant',
@@ -183,6 +183,8 @@ export const mortalityFixture = {
       },
     ],
     parityFactorPermille: [1200, 900, 1100],
+    infantPerBirthPermille: 40,
+    infantMotherLostPermille: 500,
   },
   illnesses: [
     {

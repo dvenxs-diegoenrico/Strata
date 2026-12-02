@@ -57,12 +57,19 @@ export const LifecycleParamsSchema = z
     twinsPermille: permille,
     /** Sex ratio at birth: boys per 1000 girls (human populations ~1050; plausible 800..1300 for data checks). */
     sexRatioPermille: z.number().int().min(800).max(1300),
-    /** Chance per year (permille) that a fertile, partnered woman conceives, linearly interpolated by age. */
+    /**
+     * Fecundability: chance per 28-day month (permille) that a fertile, partnered woman who is not nursing
+     * conceives a pregnancy that goes to term, linearly interpolated by age (compounded to a daily chance).
+     * Its fall after 30 stands for the rising share of couples who can no longer have children.
+     */
     fertility: z
-      .array(z.strictObject({ age, perYearPermille: permille }))
+      .array(z.strictObject({ age, perMonthPermille: permille }))
       .min(2)
       .max(40),
-    /** Minimum days between a woman's births (breastfeeding amenorrhoea, ~2 years). */
+    /**
+     * Days after a birth before the mother can conceive again (postpartum breastfeeding amenorrhoea; 336 =
+     * 12 months). The birth interval is this pause + the wait to conceive + gestation (~2.5 years at 25).
+     */
     minBirthSpacingDays: days,
     /** Days a dead infant (< 2 years) pulls the mother's last-birth tick earlier, shortening her next interval. */
     breastfeedingShortenDays: days,
