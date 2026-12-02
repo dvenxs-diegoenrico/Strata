@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Simulation, createDemoDefinition } from '@strata/sim';
 import { describe, expect, it } from 'vitest';
 import { parseCliArgs } from './args';
@@ -131,4 +133,68 @@ describe('life world arguments', () => {
     expect(a.map && a.chronicle).toBe(true);
     expect(() => parseCliArgs(['--seed', '1', '--days', '2', '--world', 'nope'])).toThrow(/life/);
   });
+});
+
+describe('lineage world arguments', () => {
+  const base = ['--seed', '1', '--years', '1', '--world', 'lineage'];
+  it('accepts the lineage reports together with --map and --chronicle', () => {
+    const a = parseCliArgs([
+      ...base,
+      '--demography',
+      '--houses',
+      '--tree',
+      'auto',
+      '--map',
+      '--chronicle',
+    ]);
+    expect(a).toMatchObject({ world: 'lineage', demography: true, houses: true, tree: 'auto' });
+    expect(parseCliArgs([...base, '--tree', '1234']).tree).toBe(1234);
+    expect(parseCliArgs(base)).toMatchObject({ demography: false, houses: false, tree: undefined });
+  });
+  it('rejects the lineage reports for other worlds and bad tree ids', () => {
+    for (const w of ['demo', 'economy', 'world', 'life'])
+      for (const f of [['--demography'], ['--houses'], ['--tree', 'auto']])
+        expect(() => parseCliArgs(['--seed', '1', '--years', '1', '--world', w, ...f])).toThrow(
+          /require --world lineage/,
+        );
+    expect(() => parseCliArgs([...base, '--tree', 'abc'])).toThrow(/--tree/);
+    expect(() => parseCliArgs([...base, '--tree'])).toThrow();
+  });
+  it('reports a CliError through runCli with exit code 2', () => {
+    const c = capture();
+    expect(runCli(['--seed', '1', '--years', '1', '--tree', 'auto'], c.io)).toBe(2);
+    expect(c.err.join('\n')).toMatch(/--world lineage/);
+  });
+});
+
+describe('lineage world run (real data, 2 years)', () => {
+  it('prints the demography, houses, tree and chronicle reports and a hash', () => {
+    const out: string[] = [];
+    const err: string[] = [];
+    const root = join(import.meta.dirname, '..', '..', '..', 'data');
+    const io = {
+      out: (l: string) => out.push(l),
+      err: (l: string) => err.push(l),
+      now: () => 0,
+      readText: (p: string) => readFileSync(p, 'utf8'),
+      dataRoot: root,
+    };
+    const argv = ['--seed', '42', '--years', '2', '--world', 'lineage'];
+    expect(runCli([...argv, '--demography', '--houses', '--tree', 'auto', '--chronicle'], io)).toBe(
+      0,
+    );
+    const text = out.join('\n');
+    expect(text).toContain('STRATA lineage (M5)');
+    expect(text).toContain('demography (year 2):');
+    expect(text).toContain('houses:');
+    expect(text).toContain('longest descent:');
+    expect(text).toMatch(/tree of #\d+/);
+    expect(text).toContain('Year 1');
+    const hash = /hash: ([0-9a-f]{16})/.exec(text)?.[1];
+    expect(hash).toBeDefined();
+    const again: string[] = [];
+    runCli(argv, { ...io, out: (l: string) => again.push(l) });
+    expect(again.join('\n')).toContain(`hash: ${hash}`);
+    expect(runCli([...argv, '--tree', '999999999'], io)).toBe(1);
+  }, 120_000);
 });

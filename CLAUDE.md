@@ -77,3 +77,4 @@ Speed-up / time skip = run more ticks per host frame or `advance*` helpers; neve
 - `pnpm sim --seed 42 --years 100 --world economy [--shock 3:500:336]` (M2 economy; shock = year:harvest-permille:days)
 - `pnpm sim --seed 42 --years 200 --world world --map --chronicle [--shock ...]` (M3 world: map, towns, 200-year chronicle)
 - `pnpm sim --seed 42 --years 200 --world life --chronicle` (M4 life: agents with personality, needs, utility AI, opinions; also `--map`)
+- `pnpm sim --seed 42 --years 100 --world lineage --demography --houses --tree auto --chronicle` (M5 lineage: birth, ageing, marriage, sickness, death, inheritance, houses; `--demography` life-table report, `--houses` top houses, `--tree auto|<lineage id>` ASCII descent tree, also `--map`)

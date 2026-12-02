@@ -13,9 +13,13 @@ export interface CliArgs {
   readonly seed: number;
   readonly ticks: number;
   readonly walkers: number;
-  readonly world: 'demo' | 'economy' | 'world' | 'life';
+  readonly world: 'demo' | 'economy' | 'world' | 'life' | 'lineage';
   readonly chronicle: boolean;
   readonly map: boolean;
+  /** Lineage world reports: demography, houses, and a descent tree ('auto' = the longest descent, else a lineage id). */
+  readonly demography: boolean;
+  readonly houses: boolean;
+  readonly tree: 'auto' | number | undefined;
   readonly dataDir: string | undefined;
   readonly shocks: readonly Shock[];
 }
@@ -46,6 +50,9 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
         shock: { type: 'string', multiple: true },
         chronicle: { type: 'boolean' },
         map: { type: 'boolean' },
+        demography: { type: 'boolean' },
+        houses: { type: 'boolean' },
+        tree: { type: 'string' },
       },
     }));
   } catch (e) {
@@ -61,11 +68,33 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
   else if (values.days !== undefined) ticks = ticksForDays(uint('days', values.days));
   else ticks = ticksForYears(uint('years', values.years ?? ''));
   const world = values.world ?? 'demo';
-  if (world !== 'demo' && world !== 'economy' && world !== 'world' && world !== 'life') {
-    throw new CliError(`--world must be 'demo', 'economy', 'world' or 'life', got '${world}'`);
+  if (
+    world !== 'demo' &&
+    world !== 'economy' &&
+    world !== 'world' &&
+    world !== 'life' &&
+    world !== 'lineage'
+  ) {
+    throw new CliError(
+      `--world must be 'demo', 'economy', 'world', 'life' or 'lineage', got '${world}'`,
+    );
   }
-  if ((values.chronicle === true || values.map === true) && world !== 'world' && world !== 'life') {
-    throw new CliError('--chronicle and --map require --world world or life');
+  if (
+    (values.chronicle === true || values.map === true) &&
+    world !== 'world' &&
+    world !== 'life' &&
+    world !== 'lineage'
+  ) {
+    throw new CliError('--chronicle and --map require --world world, life or lineage');
+  }
+  if (
+    (values.demography === true || values.houses === true || values.tree !== undefined) &&
+    world !== 'lineage'
+  ) {
+    throw new CliError('--demography, --houses and --tree require --world lineage');
+  }
+  if (values.tree !== undefined && values.tree !== 'auto' && !/^\d+$/.test(values.tree)) {
+    throw new CliError(`--tree must be 'auto' or a lineage id, got '${values.tree}'`);
   }
   const shocks = (values.shock ?? []).map(parseShock);
   if (shocks.length > 0 && world === 'demo') {
@@ -79,6 +108,14 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
     dataDir: values.data,
     chronicle: values.chronicle === true,
     map: values.map === true,
+    demography: values.demography === true,
+    houses: values.houses === true,
+    tree:
+      values.tree === undefined
+        ? undefined
+        : values.tree === 'auto'
+          ? 'auto'
+          : uint('tree', values.tree),
     shocks,
   };
 }

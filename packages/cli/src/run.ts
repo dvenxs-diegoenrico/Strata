@@ -20,6 +20,7 @@ import {
 } from '@strata/sim';
 import type { SimConfig } from '@strata/sim';
 import { CliError, parseCliArgs } from './args';
+import { runLineage } from './lineage';
 import type { CliArgs } from './args';
 
 export interface CliIo {
@@ -34,7 +35,7 @@ export interface CliIo {
 }
 
 const USAGE =
-  'usage: pnpm sim --seed <n> (--ticks <n> | --days <n> | --years <n>) [--world demo|economy|world|life] [--chronicle] [--map] [--shock <year>:<permille>:<days>]...';
+  'usage: pnpm sim --seed <n> (--ticks <n> | --days <n> | --years <n>) [--world demo|economy|world|life|lineage] [--chronicle] [--map] [--shock <year>:<permille>:<days>]... (lineage only: [--demography] [--houses] [--tree auto|<lineage id>])';
 
 /** Returns the process exit code. */
 export function runCli(argv: readonly string[], io: CliIo): number {
@@ -49,6 +50,7 @@ export function runCli(argv: readonly string[], io: CliIo): number {
   }
   try {
     if (args.world === 'economy') return runEconomy(args, io);
+    if (args.world === 'lineage') return runLineage(args, io);
     if (args.world === 'world' || args.world === 'life') return runWorld(args, io);
     return runDemo(args, io);
   } catch (e) {
