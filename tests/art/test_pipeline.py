@@ -1485,5 +1485,36 @@ class TestTallCharacters(Base):
         self.assertEqual(len(self.ids("character_", "-adult_idle")), 12)
 
 
+class TestNightGrading(Base):
+    """T9: night must stay readable (value range survives) without losing the dark mood or the warm glow."""
+
+    def lums(self, st):
+        im = Image.open(self.root / "assets/packed/scenes" / f"scene_volcanic_village_village-view_{st}.png").convert("RGB")
+        return [0.299 * r + 0.587 * g + 0.114 * b for r, g, b in im.getdata()]
+
+    def test_default_time_of_day_is_noon_and_is_lut_row_zero(self):
+        raw = json.loads((self.root / "data/art/palettes/strata_core_v1.json").read_text())
+        self.assertEqual(raw["default_time_of_day"], "noon")
+        self.assertEqual(self.manifest["palette_lut_3d"]["rows"]["noon"], 0)
+
+    def test_night_keeps_value_range_and_bands(self):
+        import statistics
+        noon, night = self.lums("noon"), self.lums("night")
+        self.assertGreaterEqual(statistics.pstdev(night), 0.70 * statistics.pstdev(noon))
+        self.assertGreaterEqual(len({int(l / 255 / 0.12) for l in night}), 4)
+
+    def test_night_is_still_clearly_darker_than_noon(self):
+        import statistics
+        self.assertLess(statistics.mean(self.lums("night")), 0.70 * statistics.mean(self.lums("noon")))
+
+    def test_night_ramp_is_a_luminance_expansion_not_a_hue_swap(self):
+        ramp = self.pal.lighting["night"]
+        lum = lambda h: 0.299 * int(h[1:3], 16) + 0.587 * int(h[3:5], 16) + 0.114 * int(h[5:7], 16)
+        names = [n for n in ramp if n in self.pal.colors and n not in ("lava_hot", "lava_dark", "pale_gold")]
+        self.assertGreaterEqual(len({round(lum(ramp[n]) / 12) for n in names}), 6, "night ramp collapsed to few values")
+        for n in ("lava_hot", "pale_gold"):
+            self.assertEqual(ramp[n], self.pal.colors[n], "emissives must not be graded")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

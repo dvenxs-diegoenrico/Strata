@@ -70,7 +70,7 @@ def mix(a,b,k): return tuple(a[i]*(1-k)+b[i]*k for i in range(3))
 GRADE={"dawn":((1.0,0.97,1.0),(240,170,165),0.13),
        "sunset":((1.0,0.90,0.80),(232,128,58),0.20),
        "night":((0.70,0.76,0.95),(46,72,134),0.14)}
-CONTRAST={"dawn":(120,1.05,18),"sunset":(118,1.14,24),"night":(96,1.55,14)}
+CONTRAST={"dawn":(120,1.05,18),"sunset":(118,1.14,24),"night":(110,1.5,12)}
 EMIS={"lava_hot","pale_gold","lava_dark"}
 lit={}
 for st,(m,tint,k) in GRADE.items():
@@ -91,5 +91,6 @@ for st,(m,tint,k) in GRADE.items():
         f=L2/max(L,1e-6)
         lit[st][n]=hexc(tuple(v*f for v in col))
 out["lighting"]=lit
+out["default_time_of_day"]="noon"   # T9: viewers must load in Noon (palette_lut_3d row 0)
 json.dump(out,open(OUT,"w"),indent=1)
 print(len(colors),"colors")
