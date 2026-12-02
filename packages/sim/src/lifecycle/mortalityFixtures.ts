@@ -248,13 +248,13 @@ export const mortalityFixture = {
       sicknessScalePermille: 1800,
       above: 64,
       stageScalePermille: {
-        infant: 2500,
-        child: 1750,
+        infant: 1150,
+        child: 1100,
         youth: 1000,
         young: 1000,
         prime: 1000,
-        elder: 1200,
-        twilight: 1800,
+        elder: 1050,
+        twilight: 1150,
       },
     },
     crowding: {
