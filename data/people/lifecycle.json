@@ -6,7 +6,8 @@
       "works": false,
       "marries": false,
       "fertile": false,
-      "verbSet": "infant"
+      "verbSet": "infant",
+      "workPermille": 0
     },
     {
       "id": "child",
@@ -14,7 +15,8 @@
       "works": false,
       "marries": false,
       "fertile": false,
-      "verbSet": "child"
+      "verbSet": "child",
+      "workPermille": 0
     },
     {
       "id": "youth",
@@ -22,7 +24,8 @@
       "works": true,
       "marries": true,
       "fertile": true,
-      "verbSet": "adult"
+      "verbSet": "adult",
+      "workPermille": 600
     },
     {
       "id": "young",
@@ -30,7 +33,8 @@
       "works": true,
       "marries": true,
       "fertile": true,
-      "verbSet": "adult"
+      "verbSet": "adult",
+      "workPermille": 1000
     },
     {
       "id": "prime",
@@ -38,7 +42,8 @@
       "works": true,
       "marries": true,
       "fertile": true,
-      "verbSet": "adult"
+      "verbSet": "adult",
+      "workPermille": 1000
     },
     {
       "id": "elder",
@@ -46,40 +51,83 @@
       "works": true,
       "marries": true,
       "fertile": false,
-      "verbSet": "elder"
+      "verbSet": "elder",
+      "workPermille": 800
     },
     {
       "id": "twilight",
       "startAge": 65,
-      "works": false,
+      "works": true,
       "marries": false,
       "fertile": false,
-      "verbSet": "elder"
+      "verbSet": "elder",
+      "workPermille": 450
     }
   ],
   "gestationDays": 252,
   "twinsPermille": 11,
   "fertility": [
-    { "age": 15, "perYearPermille": 0 },
-    { "age": 20, "perYearPermille": 350 },
-    { "age": 25, "perYearPermille": 380 },
-    { "age": 30, "perYearPermille": 320 },
-    { "age": 35, "perYearPermille": 240 },
-    { "age": 40, "perYearPermille": 110 },
-    { "age": 45, "perYearPermille": 20 },
-    { "age": 50, "perYearPermille": 0 }
+    {
+      "age": 15,
+      "perYearPermille": 0
+    },
+    {
+      "age": 20,
+      "perYearPermille": 350
+    },
+    {
+      "age": 25,
+      "perYearPermille": 380
+    },
+    {
+      "age": 30,
+      "perYearPermille": 320
+    },
+    {
+      "age": 35,
+      "perYearPermille": 240
+    },
+    {
+      "age": 40,
+      "perYearPermille": 110
+    },
+    {
+      "age": 45,
+      "perYearPermille": 20
+    },
+    {
+      "age": 50,
+      "perYearPermille": 0
+    }
   ],
   "minBirthSpacingDays": 672,
   "breastfeedingShortenDays": 336,
-  "marriage": { "minMarryAge": 16, "meanFirstMarriageWomen": 23, "meanFirstMarriageMen": 26 },
+  "marriage": {
+    "minMarryAge": 16,
+    "meanFirstMarriageWomen": 23,
+    "meanFirstMarriageMen": 26
+  },
   "courtship": {
-    "weights": { "personalityFit": 30, "sharedValues": 25, "proximity": 20, "wealth": 25 },
+    "weights": {
+      "personalityFit": 30,
+      "sharedValues": 25,
+      "proximity": 20,
+      "wealth": 25
+    },
     "maxAgeGap": 12,
     "acceptBasePermille": 400
   },
-  "estate": { "rule": "equalSplit", "spouseSharePermille": 333 },
+  "estate": {
+    "rule": "equalSplit",
+    "spouseSharePermille": 333
+  },
   "houseLine": "patrilineal",
   "softCapPerTownPermille": 1000,
-  "bereavement": { "moodHitPerOpinionPermille": 600, "socialHit": 40 },
-  "genesis": { "ageMix": [130, 270, 170, 190, 150, 70, 20] }
+  "bereavement": {
+    "moodHitPerOpinionPermille": 600,
+    "socialHit": 40
+  },
+  "genesis": {
+    "ageMix": [130, 270, 170, 190, 150, 70, 20]
+  }
 }

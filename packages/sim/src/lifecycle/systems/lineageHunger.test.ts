@@ -4,9 +4,8 @@ import { YEAR_TICKS } from '../lineage';
 import { deathScenario } from '../scenario.testkit';
 import { lineageHungerSystem } from './lineageHunger';
 import { runSystem } from './runSystem.testkit';
-import { worldFixture } from '../../world/fixtures';
 import { parseWorldData } from '../../world/dataSchemas';
-import { goodsFixture, namesFixture, terrainFixture } from '../../world/fixtures';
+import { goodsFixture, namesFixture, terrainFixture, worldFixture } from '../../world/fixtures';
 
 const hungerParams = parseWorldData(goodsFixture, terrainFixture, worldFixture, namesFixture).world;
 const T = 10 * YEAR_TICKS; // day number multiple of 336: rank offset 0
@@ -15,6 +14,7 @@ function setup() {
   const s = deathScenario();
   const sys = lineageHungerSystem(s.lt, s.wt, s.mt, s.lifeData, hungerParams);
   const hh = s.household();
+  for (let i = 0; i < 6; i++) s.household(); // spare people for the dump
   const adults = [s.person(hh, 35, 1), s.person(hh, 33, 0)];
   const unfed = (id: EntityId = hh): void => {
     s.HH.set(id, 'fed', 0);
@@ -74,7 +74,6 @@ describe('lineageHungerSystem', () => {
     expect(s.P.has(infant)).toBe(false);
     expect(s.P.has(old)).toBe(false);
     expect(s.P.has(child)).toBe(false);
-    // order of vulnerability: infant gains most per unfed day
   });
 
   it('hunger gain per unfed day is scaled by stage from the mortality hunger data', () => {
@@ -113,5 +112,82 @@ describe('lineageHungerSystem', () => {
     runSystem(s.world, sys, T);
     const first = [s.P.get(a, 'hunger'), s.P.get(b, 'hunger')].sort((x, y) => x - y);
     expect(first).toEqual([45, 55]);
+  });
+
+  it('person.hungry fires only on the first unfed day', () => {
+    const { s, sys, hh, adults } = setup();
+    const [a] = adults as [EntityId, EntityId];
+    s.HH.set(hh, 'fed', 0);
+    s.P.set(a, 'hunger', 0);
+    for (let d = 0; d < 3; d++) runSystem(s.world, sys, T + d * 24);
+    expect(s.eventsOf('person.hungry').filter((e) => e.actors.includes(a))).toHaveLength(1);
+  });
+
+  it('exact hunger gain per stage comes from the stageScalePermille data', () => {
+    const { s, sys, hh } = setup();
+    const base = hungerParams.hunger.perDayUnfed;
+    const scale = s.lifeData.mortality.modifiers.hunger.stageScalePermille;
+    const ages: [keyof typeof scale, number][] = [
+      ['infant', 1],
+      ['child', 8],
+      ['youth', 15],
+      ['young', 25],
+      ['prime', 35],
+      ['elder', 55],
+      ['twilight', 70],
+    ];
+    const ps = ages.map(([, a]) => s.person(hh, a, 0));
+    s.HH.set(hh, 'fed', 0);
+    for (const p of ps) s.P.set(p, 'hunger', 10);
+    runSystem(s.world, sys, T);
+    ages.forEach(([stage], i) => {
+      expect(s.P.get(ps[i]!, 'hunger') - 10).toBe(Math.floor((base * scale[stage]) / 1000));
+    });
+    expect(s.P.get(ps[0]!, 'hunger') - 10).toBe(12);
+    expect(s.P.get(ps[1]!, 'hunger') - 10).toBe(8);
+    expect(s.P.get(ps[5]!, 'hunger') - 10).toBe(6);
+    expect(s.P.get(ps[6]!, 'hunger') - 10).toBe(9);
+  });
+
+  it('a lone starving person: the whole estate goes to the treasury, none to anyone else', () => {
+    const { s, sys } = setup();
+    const lone = s.household();
+    const p = s.person(lone, 40, 0);
+    s.fund(lone, 500);
+    s.HH.set(lone, 'fed', 0);
+    s.P.set(p, 'hunger', 0);
+    runSystem(s.world, sys, T - 24);
+    s.P.set(p, 'hunger', hungerParams.hunger.starveAt - 1);
+    const econ = s.world.resource(s.wt.economy);
+    const treasury = econ.get('treasury') as EntityId;
+    const before = s.ledger.balance(treasury);
+    const total = (): number => {
+      let sum = 0;
+      s.HH.forEach((id) => (sum += s.ledger.balance(id)));
+      return sum;
+    };
+    const hhBefore = total();
+    runSystem(s.world, sys, T);
+    expect(s.ledger.balance(treasury)).toBe(before + 500);
+    expect(total()).toBe(hhBefore - 500);
+    const dissolved = s.eventsOf('household.dissolved');
+    expect(dissolved.some((e) => e.payload.estate === 500)).toBe(true);
+  });
+
+  it('every member of a household starving in the same tick dies; household dissolves, orphans-free', () => {
+    const { s, sys } = setup();
+    const doomed = s.household();
+    const ms = [s.person(doomed, 40, 1), s.person(doomed, 38, 0), s.person(doomed, 10, 0)];
+    s.fund(doomed, 90);
+    s.HH.set(doomed, 'fed', 0);
+    for (const m of ms) s.P.set(m, 'hunger', 0);
+    runSystem(s.world, sys, T - 24);
+    for (const m of ms) s.P.set(m, 'hunger', hungerParams.hunger.starveAt - 1);
+    runSystem(s.world, sys, T);
+    for (const m of ms) expect(s.P.has(m)).toBe(false);
+    expect(s.HH.has(doomed)).toBe(false);
+    expect(s.world.resource(s.lt.lifeTally).get('died_famine')).toBe(3);
+    expect(s.eventsOf('person.starved')).toHaveLength(3);
+    s.world.assertConsistent();
   });
 });

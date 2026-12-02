@@ -74,6 +74,25 @@ describe('lifecycle data schemas', () => {
     Reflect.deleteProperty(h.lifecycle, 'breastfeedingShortenDays');
     expect(() => parse(h)).toThrow();
   });
+  it('every stage has a workPermille; stages that do not work have 0, working stages more than 0', () => {
+    const { lifecycle } = parse(files());
+    expect(lifecycle.stages.map((x) => x.workPermille)).toEqual([0, 0, 600, 1000, 1000, 800, 450]);
+    const a = files();
+    delete (a.lifecycle.stages[2] as { workPermille?: number }).workPermille;
+    expect(() => parse(a)).toThrow();
+    const b = files();
+    b.lifecycle.stages[0]!.workPermille = 100;
+    expect(() => parse(b)).toThrow(/workPermille/);
+    const c = files();
+    c.lifecycle.stages[3]!.workPermille = 0;
+    expect(() => parse(c)).toThrow(/workPermille/);
+  });
+  it('requires impairmentYieldPermille in the gene effects', () => {
+    expect(parse(files()).genes.effects.impairmentYieldPermille).toBe(500);
+    const g = files();
+    delete (g.genes.effects as { impairmentYieldPermille?: number }).impairmentYieldPermille;
+    expect(() => parse(g)).toThrow();
+  });
   it('rejects duplicate surnames', () => {
     const f = files();
     f.surnames.push('Ashby');

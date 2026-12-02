@@ -33,6 +33,26 @@ describe('mortality + medicine data schemas', () => {
     ]);
   });
 
+  it('hunger.stageScalePermille covers every stage id, no more and no less', () => {
+    const d = parse(clone(mortalityFixture), clone(medicineFixture));
+    expect(d.mortality.modifiers.hunger.stageScalePermille).toEqual({
+      infant: 2500,
+      child: 1750,
+      youth: 1000,
+      young: 1000,
+      prime: 1000,
+      elder: 1200,
+      twilight: 1800,
+    });
+    const m = clone(mortalityFixture);
+    delete (m.modifiers.hunger.stageScalePermille as { elder?: number }).elder;
+    expect(() => parse(m, clone(medicineFixture))).toThrow();
+    const x = clone(mortalityFixture) as unknown as {
+      modifiers: { hunger: { stageScalePermille: object } };
+    };
+    Object.assign(x.modifiers.hunger.stageScalePermille, { toddler: 1000 });
+    expect(() => parse(x, clone(medicineFixture))).toThrow();
+  });
   it('every illness references a declared cause efficacy key', () => {
     const m = clone(mortalityFixture);
     at(m.illnesses, 0).causeEfficacyKey = 'plague';

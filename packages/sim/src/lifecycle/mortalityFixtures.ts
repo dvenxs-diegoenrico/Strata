@@ -99,7 +99,20 @@ export const mortalityFixture = {
   ],
   modifiers: {
     workWeekFactorPermille: 1800,
-    hunger: { infantScalePermille: 2500, sicknessScalePermille: 1800, above: 64 },
+    hunger: {
+      infantScalePermille: 2500,
+      sicknessScalePermille: 1800,
+      above: 64,
+      stageScalePermille: {
+        infant: 2500,
+        child: 1750,
+        youth: 1000,
+        young: 1000,
+        prime: 1000,
+        elder: 1200,
+        twilight: 1800,
+      },
+    },
     crowding: { abovePermille: 1000, sicknessScalePermille: 1600 },
     wealth: { sicknessReductionPermille: 250, infantReductionPermille: 150 },
     constitution: { survivalBonusPermille: 250, longevityShiftYears: 6 },

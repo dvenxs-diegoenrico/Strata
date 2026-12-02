@@ -45,7 +45,7 @@ describe('lineageCensusSystem', () => {
     expect(r.workers).toBe(base.workers + 1);
   });
 
-  it('only employed people of working stages count; elders count, twilight does not', () => {
+  it('only employed people of working stages count; children never, youth and elders do', () => {
     const { add, run, s } = setup();
     s.world.store(s.wt.person).forEachIndex((i) => {
       s.world.store(s.wt.person).columns.employed[i] = 0;
@@ -53,7 +53,8 @@ describe('lineageCensusSystem', () => {
     const base = run();
     add(30, 128, 0);
     add(55);
-    add(70);
+    add(55);
+    add(3);
     const r = run();
     expect(r.workers - base.workers).toBe(1);
     expect(r.population).toBe(base.population);
@@ -117,5 +118,36 @@ describe('lineageCensusSystem', () => {
     const { run, s } = setup();
     expect(run().population).toBeGreaterThan(0);
     expect(s.world.store(s.wt.person).count).toBeGreaterThan(0);
+  });
+
+  /** Workers from `n` identical people of `age` at athleticism 128 (weight 1000 before factors). */
+  const workersOf = (age: number, n: number, impairment = 0): number => {
+    const { add, run, s } = setup();
+    s.world.store(s.wt.person).forEachIndex((i) => {
+      s.world.store(s.wt.person).columns.employed[i] = 0;
+    });
+    const base = run().workers;
+    for (let i = 0; i < n; i++) {
+      const p = add(age, 128);
+      s.V.set(p, 'impairment', impairment);
+    }
+    return run().workers - base;
+  };
+
+  it('productivity follows the stage workPermille (exact numbers)', () => {
+    expect(workersOf(15, 20)).toBe(12); // youth 600
+    expect(workersOf(25, 20)).toBe(20); // young 1000
+    expect(workersOf(55, 20)).toBe(16); // elder 800
+    expect(workersOf(70, 20)).toBe(9); // twilight 450
+  });
+
+  it('an impaired worker loses impairmentYieldPermille * impairment / 255 of the weight', () => {
+    expect(workersOf(25, 20, 255)).toBe(10); // 500 permille lost
+    expect(workersOf(25, 20, 51)).toBe(18); // floor(500*51/255)=100 lost -> 900*20/1000
+  });
+
+  it('stage factor and impairment compose per person with floors before summing', () => {
+    // elder 800, impairment 255: floor(1000*800/1000)=800, minus floor(800*500*255/(1000*255))=400 -> 400
+    expect(workersOf(55, 20, 255)).toBe(8);
   });
 });

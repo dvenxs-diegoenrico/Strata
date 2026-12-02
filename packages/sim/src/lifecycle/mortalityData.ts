@@ -81,6 +81,20 @@ export const MortalitySchema = z
         sicknessScalePermille: factor,
         /** Hunger level (0-255) below which there is no penalty. */
         above: u8,
+        /**
+         * Daily hunger gain multiplier (1000 = x1) per life stage when a person goes unfed: the very young and
+         * very old starve first. Keyed by stage id; every stage is required. (The fields above are HAZARD
+         * modifiers used by the infant-mortality and sickness systems, not by the daily hunger system.)
+         */
+        stageScalePermille: z.strictObject({
+          infant: factor,
+          child: factor,
+          youth: factor,
+          young: factor,
+          prime: factor,
+          elder: factor,
+          twilight: factor,
+        }),
       }),
       crowding: z.strictObject({
         /** Town population / capacity (permille) above which sickness rises. */

@@ -18,8 +18,8 @@ import { at, colOf } from './at';
  * `econ.starved` read it) and is the cause of the `person.died` event.
  *
  * Vulnerability (data: `mortality.modifiers.hunger`): hunger gained per unfed day is scaled by life stage.
- * Infants use `infantScalePermille`, children the midpoint between 1000 and that, the last (twilight) stage
- * `sicknessScalePermille` (frailty); everyone else 1000. So the very young and very old starve first.
+ * `stageScalePermille` is keyed by stage id, so reordering stages in data cannot mis-scale it. The very young and
+ * very old gain the most. (`hunger.above` and the infant/sickness scales are hazard modifiers of other systems.)
  */
 export function lineageHungerSystem(
   t: LifeTokens,
@@ -30,16 +30,7 @@ export function lineageHungerSystem(
 ): System {
   const access = DEATH_ACCESS(t, wt, mt);
   const mod = d.mortality.modifiers.hunger;
-  const nStages = d.lifecycle.stages.length;
-  const scale: number[] = d.lifecycle.stages.map((_, i) =>
-    i === 0
-      ? mod.infantScalePermille
-      : i === 1
-        ? 1000 + Math.floor((mod.infantScalePermille - 1000) / 2)
-        : i === nStages - 1
-          ? mod.sicknessScalePermille
-          : 1000,
-  );
+  const scale: number[] = d.lifecycle.stages.map((st) => mod.stageScalePermille[st.id]);
   return {
     name: 'life.hunger',
     cadence: 'day',
@@ -73,7 +64,7 @@ export function lineageHungerSystem(
           (ctx.tick + EPOCH_TICKS - at(birthTick, idIndex(at(link, i)))) / YEAR_TICKS,
         );
         const gain = Math.floor(
-          (p.hunger.perDayUnfed * (scale[stageOf(age, d.lifecycle)] ?? 1000)) / 1000,
+          (p.hunger.perDayUnfed * at(scale, stageOf(age, d.lifecycle))) / 1000,
         );
         const before = at(hunger, i);
         const now = Math.min(255, before + gain);
