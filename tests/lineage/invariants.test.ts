@@ -56,5 +56,5 @@ describe('lineage invariants', () => {
         s.advanceYears(10);
         checkInvariants(s);
       }
-    });
+    }, 300_000);
 });

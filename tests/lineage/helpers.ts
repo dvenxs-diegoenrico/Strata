@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Simulation, createLineageDefinition, parseLifeData } from '@strata/sim';
 import type { LifeData } from '@strata/sim';
-import { loadMindData, loadWorldData } from '../mind/helpers';
+import { parseMindData } from '@strata/sim';
+import { loadWorldData } from '../mind/helpers';
 
 const people = join(import.meta.dirname, '..', '..', 'data', 'people');
 const read = (f: string): unknown => JSON.parse(readFileSync(join(people, f), 'utf8')) as unknown;
@@ -16,8 +17,11 @@ export const loadLifeData = (): LifeData =>
     medicine: read('medicine.json'),
   });
 
+export const loadLineageMindData = () =>
+  parseMindData(read('mind.json'), read('verbs.lineage.json'), read('quirks.json'));
+
 export const lineageDef = () =>
-  createLineageDefinition(loadWorldData(), loadMindData(), loadLifeData());
+  createLineageDefinition(loadWorldData(), loadLineageMindData(), loadLifeData());
 
 export const lineageSim = (
   seed = 42,

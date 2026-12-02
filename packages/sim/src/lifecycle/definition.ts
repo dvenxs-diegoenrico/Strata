@@ -15,6 +15,7 @@ import { productionSystem } from '../world/systems/production';
 import { wagesSystem } from '../world/systems/wages';
 import { weatherSystem } from '../world/systems/weatherSystem';
 import { seedLineage } from './genesis';
+import { lifeStageGate } from './stageGate';
 import type { LifeData } from './lifeData';
 import { agingSystem } from './systems/aging';
 import { birthsSystem } from './systems/births';
@@ -50,7 +51,7 @@ export function createLineageDefinition(
       weatherSystem(t, w),
       agingSystem(t),
       needsSystem(c, t, w),
-      decideSystem(c, t),
+      decideSystem(c, t, lifeStageGate(t)),
       lineageCensusSystem(t),
       productionSystem(t, w, staple),
       wagesSystem(t, w),

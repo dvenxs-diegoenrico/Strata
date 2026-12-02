@@ -1,0 +1,508 @@
+[
+  {
+    "id": "work",
+    "name": "Work the land",
+    "kind": "plain",
+    "works": true,
+    "keys": [
+      "role:villager"
+    ],
+    "utility": {
+      "needs": {
+        "hunger": 8,
+        "comfort": 3,
+        "energy": -3
+      },
+      "values": {
+        "wealth": 6,
+        "order": 2,
+        "status": 2,
+        "freedom": -3,
+        "pleasure": -3
+      },
+      "traits": {
+        "conscientiousness": 6,
+        "neuroticism": 1
+      },
+      "risk": 0,
+      "base": 45,
+      "mood": -1
+    },
+    "effects": {
+      "needs": {
+        "energy": -15,
+        "comfort": 14
+      }
+    },
+    "stages": [
+      "youth",
+      "young",
+      "prime",
+      "elder"
+    ]
+  },
+  {
+    "id": "thrift",
+    "name": "Work and live frugally",
+    "kind": "plain",
+    "works": true,
+    "keys": [
+      "role:villager"
+    ],
+    "utility": {
+      "needs": {
+        "hunger": 5,
+        "comfort": 1
+      },
+      "values": {
+        "wealth": 4,
+        "order": 3,
+        "family": 2
+      },
+      "traits": {
+        "timePreference": 6,
+        "conscientiousness": 2,
+        "neuroticism": 2
+      },
+      "risk": 0,
+      "base": 30,
+      "mood": 0
+    },
+    "effects": {
+      "needs": {
+        "energy": -10,
+        "comfort": 12,
+        "meaning": 3
+      }
+    },
+    "stages": [
+      "young",
+      "prime",
+      "elder",
+      "twilight"
+    ]
+  },
+  {
+    "id": "rest",
+    "name": "Rest at home",
+    "kind": "plain",
+    "works": false,
+    "keys": [
+      "need:energy"
+    ],
+    "utility": {
+      "needs": {
+        "energy": 10,
+        "hunger": -2
+      },
+      "values": {
+        "pleasure": 3,
+        "freedom": 4
+      },
+      "traits": {
+        "conscientiousness": -5,
+        "neuroticism": 2
+      },
+      "risk": 0,
+      "base": 0,
+      "mood": 2
+    },
+    "effects": {
+      "needs": {
+        "energy": 70,
+        "comfort": -3
+      }
+    }
+  },
+  {
+    "id": "loaf",
+    "name": "Loaf about",
+    "kind": "plain",
+    "works": false,
+    "keys": [
+      "role:villager"
+    ],
+    "utility": {
+      "needs": {
+        "energy": 2
+      },
+      "values": {
+        "freedom": 6,
+        "pleasure": 4,
+        "order": -3
+      },
+      "traits": {
+        "conscientiousness": -9,
+        "openness": 3
+      },
+      "risk": 2,
+      "base": 0,
+      "mood": 3
+    },
+    "effects": {
+      "needs": {
+        "energy": 25,
+        "comfort": -5
+      }
+    },
+    "stages": [
+      "child",
+      "youth",
+      "young",
+      "prime",
+      "elder",
+      "twilight"
+    ]
+  },
+  {
+    "id": "socialize",
+    "name": "Spend time with neighbours",
+    "kind": "bond",
+    "works": false,
+    "keys": [
+      "need:social",
+      "place:town"
+    ],
+    "utility": {
+      "needs": {
+        "social": 10
+      },
+      "values": {
+        "family": 2,
+        "pleasure": 3,
+        "loyalty": 1
+      },
+      "traits": {
+        "extraversion": 7,
+        "agreeableness": 2,
+        "neuroticism": -1
+      },
+      "risk": 0,
+      "base": 5,
+      "mood": -1
+    },
+    "effects": {
+      "needs": {
+        "social": 70,
+        "energy": -5
+      },
+      "opinion": 6
+    },
+    "stages": [
+      "child",
+      "youth",
+      "young",
+      "prime",
+      "elder",
+      "twilight"
+    ]
+  },
+  {
+    "id": "help",
+    "name": "Help a neighbour",
+    "kind": "gift",
+    "works": true,
+    "keys": [
+      "need:meaning",
+      "need:social"
+    ],
+    "utility": {
+      "needs": {
+        "social": 3,
+        "meaning": 6
+      },
+      "values": {
+        "fairness": 5,
+        "loyalty": 4,
+        "family": 2,
+        "faith": 2,
+        "wealth": -5
+      },
+      "traits": {
+        "agreeableness": 7,
+        "timePreference": -1
+      },
+      "risk": 1,
+      "base": 0,
+      "mood": 0
+    },
+    "effects": {
+      "needs": {
+        "social": 30,
+        "meaning": 40,
+        "comfort": -3
+      },
+      "opinion": 12,
+      "coinsPercent": 5,
+      "reserve": 100
+    },
+    "stages": [
+      "child",
+      "youth",
+      "young",
+      "prime",
+      "elder",
+      "twilight"
+    ]
+  },
+  {
+    "id": "spend",
+    "name": "Treat oneself at market",
+    "kind": "purchase",
+    "works": true,
+    "keys": [
+      "need:comfort"
+    ],
+    "utility": {
+      "needs": {
+        "comfort": 10
+      },
+      "values": {
+        "pleasure": 6,
+        "status": 4,
+        "wealth": -4
+      },
+      "traits": {
+        "timePreference": -6,
+        "conscientiousness": -2
+      },
+      "risk": 2,
+      "base": 0,
+      "mood": 3
+    },
+    "effects": {
+      "needs": {
+        "comfort": 60,
+        "meaning": 6
+      },
+      "coinsPercent": 8,
+      "reserve": 150
+    },
+    "stages": [
+      "young",
+      "prime",
+      "elder",
+      "twilight"
+    ]
+  },
+  {
+    "id": "pray",
+    "name": "Pray and keep vigil",
+    "kind": "plain",
+    "works": true,
+    "keys": [
+      "need:meaning"
+    ],
+    "utility": {
+      "needs": {
+        "meaning": 10
+      },
+      "values": {
+        "faith": 8,
+        "order": 2
+      },
+      "traits": {
+        "openness": -2,
+        "neuroticism": 2,
+        "agreeableness": 1
+      },
+      "risk": 0,
+      "base": 5,
+      "mood": 0
+    },
+    "effects": {
+      "needs": {
+        "meaning": 70,
+        "energy": -3
+      }
+    },
+    "stages": [
+      "child",
+      "youth",
+      "young",
+      "prime",
+      "elder",
+      "twilight"
+    ]
+  },
+  {
+    "id": "study",
+    "name": "Study and tinker",
+    "kind": "plain",
+    "works": false,
+    "keys": [
+      "need:meaning",
+      "need:comfort"
+    ],
+    "utility": {
+      "needs": {
+        "meaning": 5
+      },
+      "values": {
+        "knowledge": 8,
+        "freedom": 2
+      },
+      "traits": {
+        "openness": 7,
+        "conscientiousness": 2
+      },
+      "risk": 1,
+      "base": 0,
+      "mood": 0
+    },
+    "effects": {
+      "needs": {
+        "meaning": 50,
+        "energy": -8,
+        "comfort": -3
+      }
+    },
+    "stages": [
+      "youth",
+      "young",
+      "prime",
+      "elder"
+    ]
+  },
+  {
+    "id": "quarrel",
+    "name": "Pick a quarrel",
+    "kind": "bond",
+    "works": false,
+    "keys": [
+      "need:social"
+    ],
+    "utility": {
+      "needs": {
+        "social": -2
+      },
+      "values": {
+        "status": 4,
+        "loyalty": -3,
+        "order": -4,
+        "fairness": 3
+      },
+      "traits": {
+        "agreeableness": -10,
+        "neuroticism": 6,
+        "extraversion": 1
+      },
+      "risk": 4,
+      "base": 0,
+      "mood": 8
+    },
+    "effects": {
+      "needs": {
+        "energy": -10,
+        "meaning": 8
+      },
+      "opinion": -14
+    },
+    "stages": [
+      "youth",
+      "young",
+      "prime",
+      "elder",
+      "twilight"
+    ]
+  },
+  {
+    "id": "play",
+    "name": "Play",
+    "kind": "plain",
+    "works": false,
+    "keys": [
+      "place:town",
+      "need:social"
+    ],
+    "utility": {
+      "needs": {
+        "social": 8,
+        "comfort": 4
+      },
+      "values": {},
+      "traits": {
+        "extraversion": 4,
+        "openness": 4
+      },
+      "risk": 0,
+      "base": 40
+    },
+    "effects": {
+      "needs": {
+        "social": 60,
+        "meaning": 25,
+        "energy": -20
+      }
+    },
+    "stages": [
+      "infant",
+      "child"
+    ]
+  },
+  {
+    "id": "learn",
+    "name": "Learn",
+    "kind": "plain",
+    "works": false,
+    "keys": [
+      "place:town",
+      "need:meaning"
+    ],
+    "utility": {
+      "needs": {
+        "meaning": 8
+      },
+      "values": {},
+      "traits": {
+        "openness": 6,
+        "conscientiousness": 4
+      },
+      "risk": 0,
+      "base": 35
+    },
+    "effects": {
+      "needs": {
+        "meaning": 60,
+        "energy": -15
+      }
+    },
+    "stages": [
+      "child",
+      "youth"
+    ]
+  },
+  {
+    "id": "chore",
+    "name": "Help at home",
+    "kind": "plain",
+    "works": false,
+    "keys": [
+      "place:town",
+      "role:villager"
+    ],
+    "utility": {
+      "needs": {
+        "comfort": 4
+      },
+      "values": {},
+      "traits": {
+        "conscientiousness": 6,
+        "agreeableness": 4
+      },
+      "risk": 0,
+      "base": 30
+    },
+    "effects": {
+      "needs": {
+        "comfort": 20,
+        "energy": -15,
+        "meaning": 15
+      }
+    },
+    "stages": [
+      "child",
+      "youth"
+    ]
+  }
+]

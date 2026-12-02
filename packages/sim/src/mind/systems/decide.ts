@@ -3,7 +3,7 @@ import type { EntityId } from '../../kernel/entity/entityId';
 import type { EventId } from '../../kernel/events/event';
 import { isAgentDay } from '../../kernel/clock/calendar';
 import { ledgerOf, ledgerResource, walletStore } from '../../kernel/ledger/ledger';
-import type { System, SystemContext } from '../../kernel/pipeline/system';
+import type { AccessToken, System, SystemContext } from '../../kernel/pipeline/system';
 import type { WorldTokens } from '../../world/schema';
 import { KIND_BOND, KIND_GIFT, KIND_PURCHASE } from '../compiled';
 import type { CompiledMind } from '../compiled';
@@ -16,12 +16,25 @@ import { chooseVerb, newAgentView } from '../utility';
 export const DECIDE_STREAM = 'mind.decide';
 
 /**
+ * Optional life-stage gate (lineage world): `stageBit(ctx, person)` is the bit of the person's stage, and a verb
+ * is a candidate only if its `stageMask` has that bit. Without a gate every verb is open to everyone (M4).
+ */
+export interface DecideGate {
+  readonly reads: readonly AccessToken[];
+  stageBit(ctx: SystemContext, person: EntityId): number;
+}
+
+/**
  * Staggered utility AI (DESIGN §4.6, §15.9): each person owns a dayOffset and decides once a week, when their
  * day comes round. Candidates come from the verb index (never more than `maxCandidates`), are scored on the
  * person's needs, values and traits, and the winner's effects are applied: needs, employment for the week,
  * opinions, and ledger-checked coin transfers. Runs before the census so the week's employment feeds production.
  */
-export function decideSystem(c: CompiledMind, t: WorldTokens & MindTokens): System {
+export function decideSystem(
+  c: CompiledMind,
+  t: WorldTokens & MindTokens,
+  gate?: DecideGate,
+): System {
   const p = c.data.params;
   const ownLevels = OWN_NEED_IDS.length;
   const traitIdx = (id: (typeof TRAIT_IDS)[number]): number => TRAIT_IDS.indexOf(id);
@@ -30,7 +43,7 @@ export function decideSystem(c: CompiledMind, t: WorldTokens & MindTokens): Syst
   return {
     name: 'mind.decide',
     cadence: 'day',
-    reads: [t.mind, t.residence],
+    reads: [t.mind, t.residence, ...(gate?.reads ?? [])],
     writes: [t.psyche, t.person, t.tally, walletStore, ledgerResource],
     streams: [DECIDE_STREAM],
     run(ctx) {
@@ -97,7 +110,15 @@ export function decideSystem(c: CompiledMind, t: WorldTokens & MindTokens): Syst
         a.lastVerb = lastVerbCol[i]! - 1;
         a.mood = moodCol[i]!;
 
-        const n = gatherCandidates(c, keyUrg, p.scoring.maxCandidates, cands, seen);
+        let n = gatherCandidates(c, keyUrg, p.scoring.maxCandidates, cands, seen);
+        if (gate !== undefined) {
+          const bit = gate.stageBit(ctx, psyche.idAt(i));
+          let kept = 0;
+          for (let j = 0; j < n; j++)
+            if ((c.stageMask[cands[j]!]! & bit) !== 0) cands[kept++] = cands[j]!;
+          n = kept;
+          if (n === 0) return;
+        }
         if (n > tally.get('candidatesMax')) tally.set('candidatesMax', n);
         const v = chooseVerb(c, a, cands, n, rng);
         tally.set('decisions', tally.get('decisions') + 1);
