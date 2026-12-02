@@ -305,3 +305,47 @@ Tests first: births/aging/death curves and inheritance (money through the ledger
 as entity ids), heritable genes feeding `drawMind` (traits partly inherited, per ART_BIBLE appearance genes), and the first relationship
 kinds (kin, spouse, friend) layered on the opinion table. Keep the daily systems' declared reads/writes strict so `verify` keeps proving
 purity, and give births their own RNG stream.
+
+## Milestone 5: Lifecycle — IN PROGRESS
+
+Spec: `docs/superpowers/specs/2026-12-01-m5-lifecycle-design.md`. Plan: `docs/superpowers/plans/2026-12-01-m5-lifecycle.md`.
+
+### Status (2026-12-02, after consolidating all branches)
+
+Built (per plan task numbers): data schemas and content (1, 2), hazard math (3), genes (4), lineage tokens/stores/queries (5),
+founder genesis (6), `killPerson` and estates (7), aging, census and lineage hunger (8), medicine tiers, town care and
+practitioners incl. a small-town practitioner minimum (9), conditions (10), mortality (11), courtship and births (12), life-stage
+verbs via `data/people/verbs.lineage.json` (13, stage filters; bereavement is a direct hit inside `killPerson`), yearly houses (14),
+`createLineageDefinition` and exports (15), and the `tests/lineage` acceptance scaffolding (determinism, invariants, stages, vital
+stats; part of 17).
+
+Not built yet: `--world lineage` in the CLI and the demography summary (16), the kin opinion floor from task 13, the rest of the
+calibration in 17, and the chronicle read, performance pass and final write-up (18). The M1–M4 goldens are unchanged
+(`b255e6b5b79cd58e`, `314c48c6854318a1`, `4119cfb4841231d5`, `e53611a2990eacbd`); the lineage world is a separate definition.
+
+### Repository consolidation (2026-12-02)
+
+The work had split across six branches. All of it now lives on `claude/amazing-gates-wh8qjj`:
+
+- Simulation: `claude/charming-faraday-veuh9l` (the parallel M5 build) + the two newer commits of `claude/eager-bell-i2dk8m`.
+  Clean merge.
+- Art: `hd2d-viewer` (superset of `claude/practical-lovelace-hmpmwu`): Python pixel-art pipeline (`tools/art-pipeline`,
+  `data/art`, `assets/`), the Three.js HD-2D viewer (`tools/viewer-3d`), `ART_PIPELINE_HANDOFF.md`, ART_BIBLE §21. Conflicts only
+  in `.gitignore` (union) and `docs/ART_BIBLE.md` (art line's version is the old one plus §21).
+- `main` / `claude/amazing-hypatia-vo2jxx` hold only the original bible, already here as `docs/DESIGN.md`.
+
+Fixes needed to make the merged tree pass its own checks:
+
+- `tests/lineage/stages.test.ts` did not typecheck (raw lineage column value passed where an `EntityId` is expected). Cast added,
+  the same way the sim code does it. Behaviour unchanged.
+- ESLint tried to type-check the viewer's browser JS; `tools/**` and `assets/**` are now ignored (separate toolchain).
+- Prettier: `tools/`, `assets/`, `data/art/` are ignored because the Python pipeline writes those files itself. The handwritten docs
+  and `tests/golden/m3.golden.json` were reformatted (whitespace only; hash value unchanged).
+- CI gains an `art` job (Pillow, `tests/art/test_pipeline.py`, `pipeline.py validate`). The viewer smoke test needs Playwright and
+  the Three.js CDN, so it stays a manual check.
+
+Evidence on the consolidated tree: `pnpm check` green (69 files, 415 tests); `pnpm sim --seed 42 --ticks 10000` prints
+`hash: b255e6b5b79cd58e`; art pipeline 107 tests OK and `validate` OK (420 assets); viewer smoke: all checks passed.
+
+The sim and the art line still do not talk to each other. The bridge is step D of
+`docs/superpowers/specs/2026-12-02-strata-expansion-staging.md` (CLI view-export in the viewer's layout format).

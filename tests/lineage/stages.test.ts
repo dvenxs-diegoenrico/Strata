@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { EntityId } from '@strata/sim';
 import { describe, expect, it } from 'vitest';
 import { YEAR, lineageSim } from './helpers';
 
@@ -33,7 +34,7 @@ describe('life-stage verbs', () => {
     let kids = 0;
     vita.forEach((id, i) => {
       const age = Math.floor(
-        (s.tick + 100 * YEAR - lin.get(vita.columns.lineage[i]!, 'birthTick')) / YEAR,
+        (s.tick + 100 * YEAR - lin.get(vita.columns.lineage[i]! as EntityId, 'birthTick')) / YEAR,
       );
       const v = psyche.get(id, 'lastVerb');
       if (age < 13) {

@@ -87,7 +87,8 @@ export const simPurityRules = {
 };
 
 export default tseslint.config(
-  { ignores: ['node_modules/**', '**/dist/**', 'coverage/**'] },
+  // tools/ holds the Python art pipeline and the zero-build Three.js viewer: separate toolchain, not TS workspace.
+  { ignores: ['node_modules/**', '**/dist/**', 'coverage/**', 'tools/**', 'assets/**'] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {

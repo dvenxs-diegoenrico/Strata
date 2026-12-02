@@ -28,13 +28,13 @@ World (map, climate, ecology), Society (culture, law, economy, politics, knowled
 
 ### Five play modes (DESIGNED; one shared save)
 
-| Mode     | You control                                          | Fail state                    |
-| -------- | ---------------------------------------------------- | ----------------------------- |
-| Life     | one person's choices at decision points              | death, then pick an heir      |
-| Dynasty  | a family line across generations                     | line extinct or disowned      |
-| Patron   | a faction, firm or church                            | institution dissolves         |
-| Observer | camera, time, spotlight, charts                      | none                          |
-| Lab      | world rules, A/B splits, batch runs                  | none, or custom win condition |
+| Mode     | You control                             | Fail state                    |
+| -------- | --------------------------------------- | ----------------------------- |
+| Life     | one person's choices at decision points | death, then pick an heir      |
+| Dynasty  | a family line across generations        | line extinct or disowned      |
+| Patron   | a faction, firm or church               | institution dissolves         |
+| Observer | camera, time, spotlight, charts         | none                          |
+| Lab      | world rules, A/B splits, batch runs     | none, or custom win condition |
 
 Scenario mode wraps any mode with a seed, a goal and a par score. Three loops: moment (decision cards, seconds), season (monthly plan and ledger), life (ambitions, biography, heir). Time: pause, 1 day/s, 1 week/s, 1 month/s, 1 year/s, skip to next decision, auto-pilot with an interrupt threshold.
 
@@ -82,30 +82,30 @@ The logo on the original concept boards was discarded by decision (`docs/art/ref
 
 CONCEPT ART (cropped from the three boards in `docs/art/references/`):
 
-| File | Shows |
-| ---- | ----- |
-| `c01-world-island.png` | island world map with volcano, towns, river, legend |
-| `c02-city.png` | isometric pixel-art city with cathedral, aqueduct, market |
-| `c03-people-generations.png` | one character at ages 6, 18, 32, 48, 72 |
-| `c04-life-ledger.png` | Life Ledger card (health, hunger, happiness, housing, money, goals) |
-| `c05-crisis-card.png` | decision card: failed harvest, three options |
-| `c06-career-ladder.png` | career ladder with ranks, requirements, salary |
-| `c07-cause-effect.png` | cause-and-effect chain from drought to election |
-| `c08-experiment-lab.png` | A/B worlds: free trade versus high tax |
-| `c09-town-hud.png` | town view with side menu |
-| `c10-character-panel.png` | character panel with stats, traits, tabs |
-| `c11-family-tree.png` | family tree browser |
-| `c12-newspaper.png` | in-world newspaper front page |
-| `c13` to `c15` | style options: classical pixel, editorial minimal, painterly retro |
-| `c16-sprite-families.png` | character sprites and landmark buildings |
-| `c17-hero-landscape.png` | hill-town landscape mood |
-| `c18-town-view.png` | town with speed controls overlay |
-| `c19-world-map-overlay.png` | world map colored by peace, tension, conflict, war |
-| `c20-plaza.png` | market plaza scene |
-| `c21-cause-chain.png` | cause chain timeline with charts |
-| `c22` to `c24` | career paths, life stages, simulation controls panels |
-| `c25-era-strip.png` | era strip from ruins to skyline to space |
-| `c26-palette-icons.png` | palette and icon language |
+| File                         | Shows                                                               |
+| ---------------------------- | ------------------------------------------------------------------- |
+| `c01-world-island.png`       | island world map with volcano, towns, river, legend                 |
+| `c02-city.png`               | isometric pixel-art city with cathedral, aqueduct, market           |
+| `c03-people-generations.png` | one character at ages 6, 18, 32, 48, 72                             |
+| `c04-life-ledger.png`        | Life Ledger card (health, hunger, happiness, housing, money, goals) |
+| `c05-crisis-card.png`        | decision card: failed harvest, three options                        |
+| `c06-career-ladder.png`      | career ladder with ranks, requirements, salary                      |
+| `c07-cause-effect.png`       | cause-and-effect chain from drought to election                     |
+| `c08-experiment-lab.png`     | A/B worlds: free trade versus high tax                              |
+| `c09-town-hud.png`           | town view with side menu                                            |
+| `c10-character-panel.png`    | character panel with stats, traits, tabs                            |
+| `c11-family-tree.png`        | family tree browser                                                 |
+| `c12-newspaper.png`          | in-world newspaper front page                                       |
+| `c13` to `c15`               | style options: classical pixel, editorial minimal, painterly retro  |
+| `c16-sprite-families.png`    | character sprites and landmark buildings                            |
+| `c17-hero-landscape.png`     | hill-town landscape mood                                            |
+| `c18-town-view.png`          | town with speed controls overlay                                    |
+| `c19-world-map-overlay.png`  | world map colored by peace, tension, conflict, war                  |
+| `c20-plaza.png`              | market plaza scene                                                  |
+| `c21-cause-chain.png`        | cause chain timeline with charts                                    |
+| `c22` to `c24`               | career paths, life stages, simulation controls panels               |
+| `c25-era-strip.png`          | era strip from ruins to skyline to space                            |
+| `c26-palette-icons.png`      | palette and icon language                                           |
 
 REAL ENGINE OUTPUT: `e01-engine-world-map.png` (world map for seed 42), `e02-engine-chronicle.png` (run summary and chronicle excerpt), and the raw text in `engine-run-seed42-60y.txt` (command: `pnpm sim --seed 42 --years 60 --world life --map --chronicle`). That run: 1,003 people, 262 households, 5 towns, 109 starved, money conserved (524,800 created, 0 destroyed), 3.17 million decisions, 148,832 gifts, 34,501 friendships, 204 rivalries; late frosts and grain price spikes appear in the chronicle.
 
@@ -115,22 +115,22 @@ TypeScript pnpm monorepo: `packages/sim` (pure core, only dependency zod), `pack
 
 ## 8. Roadmap and status
 
-| # | Milestone | Done when | Status |
-| - | --------- | --------- | ------ |
-| 1 | Kernel | same seed gives same hash after 10,000 ticks | BUILT |
-| 2 | Ledger, households, food | money invariant holds 500 years | BUILT |
-| 3 | Map, seasons, town markets | 200-year chronicle, bad harvest spikes prices | BUILT |
-| 4 | Agent mind v1 | 200-seed variance test, at most 20 candidates | BUILT |
-| 5 | Lifecycle | 10-generation trees, sane demography | IN PROGRESS |
-| 6 | Careers v1 (Trade, Craft, Faith) | NPCs climb and fall, pyramid of ranks | DESIGNED |
-| 7 | Playable slice (PixiJS) | new player lives one life in 30 minutes | DESIGNED |
-| 8 | Beliefs, rumors, crime and justice | false rumors change prices; crimes get tried | DESIGNED |
-| 9 | Politics v1 | wars have causes and peace | DESIGNED |
-| 10 | Narrative | players can name a story they followed | DESIGNED |
-| 11 | Lab v1 | no-inheritance versus control gives a readable report | DESIGNED |
-| 12 | LOD and cohorts | 20,000+ agents in budget | DESIGNED |
-| 13 | Dynasty and Patron modes | 5-generation run feels continuous | DESIGNED |
-| 14 | Creator pipeline | 5-minute video in under an hour | DESIGNED |
+| #   | Milestone                          | Done when                                             | Status      |
+| --- | ---------------------------------- | ----------------------------------------------------- | ----------- |
+| 1   | Kernel                             | same seed gives same hash after 10,000 ticks          | BUILT       |
+| 2   | Ledger, households, food           | money invariant holds 500 years                       | BUILT       |
+| 3   | Map, seasons, town markets         | 200-year chronicle, bad harvest spikes prices         | BUILT       |
+| 4   | Agent mind v1                      | 200-seed variance test, at most 20 candidates         | BUILT       |
+| 5   | Lifecycle                          | 10-generation trees, sane demography                  | IN PROGRESS |
+| 6   | Careers v1 (Trade, Craft, Faith)   | NPCs climb and fall, pyramid of ranks                 | DESIGNED    |
+| 7   | Playable slice (PixiJS)            | new player lives one life in 30 minutes               | DESIGNED    |
+| 8   | Beliefs, rumors, crime and justice | false rumors change prices; crimes get tried          | DESIGNED    |
+| 9   | Politics v1                        | wars have causes and peace                            | DESIGNED    |
+| 10  | Narrative                          | players can name a story they followed                | DESIGNED    |
+| 11  | Lab v1                             | no-inheritance versus control gives a readable report | DESIGNED    |
+| 12  | LOD and cohorts                    | 20,000+ agents in budget                              | DESIGNED    |
+| 13  | Dynasty and Patron modes           | 5-generation run feels continuous                     | DESIGNED    |
+| 14  | Creator pipeline                   | 5-minute video in under an hour                       | DESIGNED    |
 
 Milestone 5b (animals, disasters, richer biomes) follows Milestone 5. Known limits today: no graphical client; about half of people work in a given week; a 200-year run takes about 74 seconds; determinism is not yet tested across JavaScript engines. At the end of Milestone 4: 44 test files, 218 tests green.
 

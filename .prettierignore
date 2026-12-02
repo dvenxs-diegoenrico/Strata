@@ -1,3 +1,9 @@
 node_modules
 pnpm-lock.yaml
 docs/DESIGN.md
+
+# Art pipeline: Python writes these files itself (json.dump), and the viewer is a zero-build
+# prototype with its own style. Formatting them would fight the generators.
+tools/
+assets/
+data/art/

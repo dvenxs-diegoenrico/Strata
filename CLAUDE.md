@@ -13,8 +13,17 @@ but say so in the plan and in `docs/PROGRESS.md`.
 - `docs/ART_BIBLE.md` visual direction (pixel x anime/cartoon x editorial). Presentation work (M7+) follows it; the sim must
   never contradict it: every visible state has to come from real simulation state. The logo on the reference boards is
   discarded for now. Concept boards live in `docs/art/references/`.
-- `docs/` `DESIGN.md` (bible), `PROGRESS.md` (per-milestone log).
+- `docs/` `DESIGN.md` (bible), `PROGRESS.md` (per-milestone log), `superpowers/` (milestone specs and plans;
+  `specs/2026-12-02-strata-expansion-staging.md` is the staged plan toward the playable demo).
   Unit tests live next to the code as `*.test.ts`.
+- Art line (separate toolchain, Python 3 + Pillow; excluded from ESLint and Prettier):
+  - `tools/art-pipeline/` procedural pixel-art generator, validator and packer (`ART_PIPELINE_HANDOFF.md`).
+  - `data/art/` palette, character layers and recipes. Validated by the Python pipeline, not Zod; never read by `packages/sim`.
+  - `assets/raw_generated/` and `assets/packed/` are pipeline output (regenerate, do not hand-edit);
+    `assets/hand_refined/<asset-id>.png` overrides generated art and is never written by the pipeline.
+  - `tools/viewer-3d/` zero-build Three.js HD-2D viewer reading `assets/packed/` (contracts: ART_BIBLE §21).
+  - `tests/art/test_pipeline.py` (pipeline rules) and `tools/viewer-3d/check/smoke.cjs` (headless viewer checks).
+    The sim never imports art code. The bridge between them is the planned view-export (staging plan, step D).
 
 ## Architecture: hard rules (do not violate)
 
@@ -56,7 +65,8 @@ Speed-up / time skip = run more ticks per host frame or `advance*` helpers; neve
 - Tests first: invariants + determinism (+ property tests) for every system, then the code.
 - One milestone per branch; do not start the next milestone's work.
 - Before claiming done run: `pnpm check` (typecheck + lint + tests) AND
-  `pnpm sim --seed 42 --ticks 10000`, and report the real output.
+  `pnpm sim --seed 42 --ticks 10000`, and report the real output. If you touched the art line, also run
+  `python3 tests/art/test_pipeline.py` and `python3 tools/art-pipeline/pipeline.py validate --root .`.
 - Never edit a golden test/hash to make it pass without stating why the change in behavior is intended
   (what changed, why, in PROGRESS.md and the commit message).
 - Never skip, loosen or delete a failing test to get green. Fix the cause.
@@ -77,3 +87,7 @@ Speed-up / time skip = run more ticks per host frame or `advance*` helpers; neve
 - `pnpm sim --seed 42 --years 100 --world economy [--shock 3:500:336]` (M2 economy; shock = year:harvest-permille:days)
 - `pnpm sim --seed 42 --years 200 --world world --map --chronicle [--shock ...]` (M3 world: map, towns, 200-year chronicle)
 - `pnpm sim --seed 42 --years 200 --world life --chronicle` (M4 life: agents with personality, needs, utility AI, opinions; also `--map`)
+- M5 lineage world (`createLineageDefinition`) runs in tests only; `--world lineage` is M5 task 16 (not built yet).
+- Art: `python3 tools/art-pipeline/pipeline.py build --root .` (generate + validate + pack), `python3 tests/art/test_pipeline.py`,
+  viewer: `python3 -m http.server 8000` from the repo root, open `/tools/viewer-3d/`;
+  smoke: `NODE_PATH=$(npm root -g) node tools/viewer-3d/check/smoke.cjs` (needs Playwright).
