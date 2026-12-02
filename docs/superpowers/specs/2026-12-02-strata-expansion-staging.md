@@ -70,9 +70,9 @@ definition, as `life` and `lineage` do); goldens untouched; data validated by Zo
 No code changed, no branches merged, no art tools copied. The request's section 6 (hand-refined overrides, texture layers, FX) lives
 on the art branch and is its owner's work stream.
 
-## 6. Decisions needed from the owner
+## 6. Decisions (owner, 2026-12-02)
 
-1. Is `claude/charming-faraday-veuh9l` yours (a deliberate parallel Milestone 5 build)? If yes, which line is canonical for Milestone 5?
-2. 70 careers versus the 42 tracks of the design bible: treat the 70 as the era-specific careers inside the 42-track families (my recommendation), or replace the 42?
-3. 7 eras versus the art bible's 8 visual stages: map stage 8 into "Strata Horizon" (my recommendation).
-4. Is step D (view-export plus merging `hd2d-viewer`) the definition of the playable demo you want?
+1. `claude/charming-faraday-veuh9l` is the owner's own branch (a deliberate parallel build that merges from this line). This line keeps going as planned and never pushes to it. Which line is canonical for Milestone 5 was not stated and does not block anything: the other branch already pulls our commits, so nothing is duplicated on our side. (Open, low priority.)
+2. The 70 careers sit **inside** the 42-track families (10 era-specific careers per era), they do not replace the tracks. Settled.
+3. The art bible's 8th visual stage maps into "Strata Horizon" (era 7). Settled.
+4. The goal is **a playable demo**; step D (view-export plus merging `hd2d-viewer`) is the route to it. Settled. Consequence: after Milestone 5 the demo bridge is prioritised ahead of the long tail of the expansion (politics, discoveries, modifiers), and Milestone 6 stays as small as its design allows (3 tracks, reserved fields).
