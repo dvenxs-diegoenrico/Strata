@@ -27,7 +27,7 @@ describe('lineageHungerSystem', () => {
     const { s, sys, hh, adults } = setup();
     const [a, b] = adults as [EntityId, EntityId];
     s.P.set(a, 'hunger', 20);
-    s.HH.set(hh, 'fed', 2);
+    s.HH.set(hh, 'fed', 2000); // two adult rations (permille)
     runSystem(s.world, sys, T);
     expect(s.P.get(a, 'hunger')).toBe(15);
     s.HH.set(hh, 'fed', 0);
@@ -106,7 +106,7 @@ describe('lineageHungerSystem', () => {
   it('rotates who goes unfed with the day like M3', () => {
     const { s, sys, hh, adults } = setup();
     const [a, b] = adults as [EntityId, EntityId];
-    s.HH.set(hh, 'fed', 1);
+    s.HH.set(hh, 'fed', 1000); // one adult ration
     s.P.set(a, 'hunger', 50);
     s.P.set(b, 'hunger', 50);
     runSystem(s.world, sys, T);
@@ -189,5 +189,38 @@ describe('lineageHungerSystem', () => {
     expect(s.world.resource(s.lt.lifeTally).get('died_famine')).toBe(3);
     expect(s.eventsOf('person.starved')).toHaveLength(3);
     s.world.assertConsistent();
+  });
+
+  it('fed is ration permille: an adult, a child and an infant (1000 + 600 + 300) are all fed by 1900', () => {
+    const { s, sys, hh, adults } = setup();
+    const child = s.person(hh, 8, 0);
+    const infant = s.person(hh, 2, 0);
+    const all = [...adults, child, infant];
+    for (const p of all) s.P.set(p, 'hunger', 10);
+    s.HH.set(hh, 'fed', 2900);
+    runSystem(s.world, sys, T);
+    for (const p of all) expect(s.P.get(p, 'hunger')).toBe(5);
+  });
+
+  it('what is left after the adult rations feeds a small child: 1300 feeds one adult and the infant', () => {
+    for (const day of [0, 1, 2]) {
+      const { s, sys, hh, adults } = setup();
+      const [a, b] = adults as [EntityId, EntityId];
+      const infant = s.person(hh, 2, 0);
+      for (const p of [a, b, infant]) s.P.set(p, 'hunger', 10);
+      s.HH.set(hh, 'fed', 1300);
+      runSystem(s.world, sys, T + day * 24);
+      expect(s.P.get(infant, 'hunger')).toBe(5);
+      const adultsAfter = [s.P.get(a, 'hunger'), s.P.get(b, 'hunger')].sort((x, y) => x - y);
+      expect(adultsAfter).toEqual([5, 15]);
+    }
+  });
+
+  it('a ration short of a whole adult feeds no adult', () => {
+    const { s, sys, hh, adults } = setup();
+    for (const p of adults) s.P.set(p, 'hunger', 10);
+    s.HH.set(hh, 'fed', 999);
+    runSystem(s.world, sys, T);
+    for (const p of adults) expect(s.P.get(p, 'hunger')).toBe(15);
   });
 });

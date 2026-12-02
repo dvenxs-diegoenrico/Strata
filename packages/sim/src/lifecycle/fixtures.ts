@@ -9,6 +9,7 @@ export const lifecycleFixture = {
       fertile: false,
       verbSet: 'infant',
       workPermille: 0,
+      rationPermille: 300,
     },
     {
       id: 'child',
@@ -18,6 +19,7 @@ export const lifecycleFixture = {
       fertile: false,
       verbSet: 'child',
       workPermille: 0,
+      rationPermille: 600,
     },
     {
       id: 'youth',
@@ -27,6 +29,7 @@ export const lifecycleFixture = {
       fertile: true,
       verbSet: 'adult',
       workPermille: 600,
+      rationPermille: 900,
     },
     {
       id: 'young',
@@ -36,6 +39,7 @@ export const lifecycleFixture = {
       fertile: true,
       verbSet: 'adult',
       workPermille: 1000,
+      rationPermille: 1000,
     },
     {
       id: 'prime',
@@ -45,6 +49,7 @@ export const lifecycleFixture = {
       fertile: true,
       verbSet: 'adult',
       workPermille: 1000,
+      rationPermille: 1000,
     },
     {
       id: 'elder',
@@ -54,6 +59,7 @@ export const lifecycleFixture = {
       fertile: false,
       verbSet: 'elder',
       workPermille: 800,
+      rationPermille: 900,
     },
     {
       id: 'twilight',
@@ -63,6 +69,7 @@ export const lifecycleFixture = {
       fertile: false,
       verbSet: 'elder',
       workPermille: 450,
+      rationPermille: 800,
     },
   ],
   gestationDays: 252,
@@ -132,6 +139,7 @@ export const lifecycleFixture = {
     moodHitPerOpinionPermille: 600,
     socialHit: 40,
   },
+  provision: { eaterSharePermille: 600 },
   genesis: {
     ageMix: [130, 270, 170, 190, 150, 70, 20],
   },

@@ -35,6 +35,11 @@ const StageSchema = z.strictObject({
   works: z.boolean(),
   /** Labour productivity of a working person at this stage (permille of an adult); must be 0 exactly when `works` is false. */
   workPermille: permille,
+  /**
+   * Daily food need in adult equivalents (permille of an adult ration, 1..1000). Children and the old eat less;
+   * infants are mostly breastfed and need little bought grain (FAO/WHO adult-equivalent scales).
+   */
+  rationPermille: z.number().int().min(1).max(1000),
   /** May court and marry (still gated by marriage.minMarryAge). */
   marries: z.boolean(),
   /** May conceive (women) or father (men), scaled by the fertility curve. */
@@ -92,6 +97,14 @@ export const LifecycleParamsSchema = z
       moodHitPerOpinionPermille: z.number().int().min(0).max(5000),
       /** Flat hit to the social need (0-255) of the bereaved. */
       socialHit: u8,
+    }),
+    provision: z.strictObject({
+      /**
+       * Share (permille) of each town's daily payout that is split among households by mouths (ration-weighted)
+       * instead of by workers: the family's in-kind share of the harvest (land held per household, gleaning,
+       * food as part of pay). The rest goes to the employed of working stages. 0 = wages only.
+       */
+      eaterSharePermille: permille,
     }),
     genesis: z.strictObject({
       /** Per-stage permille weights (STAGE_IDS order) for household members beyond the first two adults. */
