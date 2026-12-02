@@ -76,9 +76,7 @@ describe('lifecycle data schemas', () => {
   });
   it('every stage has a workPermille; stages that do not work have 0, working stages more than 0', () => {
     const { lifecycle } = parse(files());
-    expect(lifecycle.stages.map((x) => x.workPermille)).toEqual([
-      0, 0, 1000, 1000, 1000, 1000, 1000,
-    ]);
+    expect(lifecycle.stages.map((x) => x.workPermille)).toEqual([0, 0, 600, 1000, 1000, 800, 450]);
     const a = files();
     delete (a.lifecycle.stages[2] as { workPermille?: number }).workPermille;
     expect(() => parse(a)).toThrow();

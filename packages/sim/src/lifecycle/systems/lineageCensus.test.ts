@@ -56,7 +56,7 @@ describe('lineageCensusSystem', () => {
     add(55);
     add(3);
     const r = run();
-    expect(r.workers - base.workers).toBe(2);
+    expect(r.workers - base.workers).toBe(1);
     expect(r.population).toBe(base.population);
   });
 
@@ -135,11 +135,10 @@ describe('lineageCensusSystem', () => {
   };
 
   it('productivity follows the stage workPermille (exact numbers)', () => {
-    expect(workersOf(15, 20)).toBe(20); // youth 1000
+    expect(workersOf(15, 20)).toBe(12); // youth 600
     expect(workersOf(25, 20)).toBe(20); // young 1000
-    expect(workersOf(55, 20)).toBe(20); // elder 1000
-    expect(workersOf(70, 20)).toBe(20); // twilight 1000
-    expect(workersOf(3, 20)).toBe(0); // children never (workPermille 0)
+    expect(workersOf(55, 20)).toBe(16); // elder 800
+    expect(workersOf(70, 20)).toBe(9); // twilight 450
   });
 
   it('an impaired worker loses impairmentYieldPermille * impairment / 255 of the weight', () => {
@@ -148,7 +147,7 @@ describe('lineageCensusSystem', () => {
   });
 
   it('stage factor and impairment compose per person with floors before summing', () => {
-    // elder 1000, impairment 255: floor(1000*1000/1000)=1000, minus floor(1000*500*255/(1000*255))=500 -> 500
-    expect(workersOf(55, 20, 255)).toBe(10);
+    // elder 800, impairment 255: floor(1000*800/1000)=800, minus floor(800*500*255/(1000*255))=400 -> 400
+    expect(workersOf(55, 20, 255)).toBe(8);
   });
 });
