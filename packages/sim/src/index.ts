@@ -119,7 +119,18 @@ export {
   longestDescent,
 } from './lifecycle/lineage';
 export type { LineageInit, LineageStore } from './lifecycle/lineage';
-export { createLineageDefinition } from './lifecycle/definition';
+export { createLineageDefinition, lineageInit, lineageSystems } from './lifecycle/definition';
+export type { LineageHooks } from './lifecycle/definition';
+export {
+  ORDER_SLOTS,
+  PLAYER_EVENT_TYPES,
+  chooseCommand,
+  createPlayableDefinition,
+  createPlayerTokens,
+} from './lifecycle/playable';
+export type { PlayableTokens, PlayerTokens } from './lifecycle/playable';
+export type { DecideOverride } from './mind/systems/decide';
+export type { HarvestCauses } from './world/systems/production';
 export { createLineageTokens, lineageSchema } from './lifecycle/tokens';
 export type { LineageTokens } from './lifecycle/tokens';
 export { compileLifeTables, dailyPpmFromYearlyPermille } from './lifecycle/tables';

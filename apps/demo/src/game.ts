@@ -3,7 +3,7 @@ import {
   Simulation,
   TRAIT_IDS,
   VALUE_IDS,
-  createLineageDefinition,
+  createPlayableDefinition,
   generateMap,
   longestDescent,
   parseLifeData,
@@ -14,7 +14,7 @@ import {
   townName,
   walletStore,
 } from '@strata/sim';
-import type { EntityId, GameEvent, LifeData, LineageTokens, WorldData } from '@strata/sim';
+import type { EntityId, GameEvent, LifeData, PlayableTokens, WorldData } from '@strata/sim';
 import genes from '../../../data/people/genes.json';
 import lifecycle from '../../../data/people/lifecycle.json';
 import medicine from '../../../data/people/medicine.json';
@@ -80,8 +80,8 @@ export interface PersonInfo {
 
 /** Everything the player-facing game needs, on top of one lineage simulation. */
 export class Game {
-  readonly sim: Simulation<LineageTokens>;
-  readonly t: LineageTokens;
+  readonly sim: Simulation<PlayableTokens>;
+  readonly t: PlayableTokens;
   readonly worldData: WorldData;
   readonly life: LifeData;
   readonly townNames: string[];
@@ -119,7 +119,8 @@ export class Game {
         mort.modifiers.hunger.stageScalePermille[stage] = 1000;
     }
     this.life = parseLifeData({ lifecycle: lc, genes, surnames, mortality: mort, medicine });
-    const def = createLineageDefinition(
+    // the playable world = the lineage world + the player's hand (life.choose, harvest orders that "Why?" can cite)
+    const def = createPlayableDefinition(
       this.worldData,
       parseMindData(mind, verbs, quirks),
       this.life,
@@ -514,6 +515,29 @@ export class Game {
   private readonly worldVerbs = new Map<string, string>(
     verbs.map((v) => [v.id, v.name.toLowerCase()]),
   );
+
+  // ---------------------------------------------------------------- Life mode (M7): the followed person's week
+
+  /** Verbs open to this person's life stage right now, with their display names (for a choice card). */
+  choices(person: EntityId): { id: string; name: string }[] {
+    const c = this.t.compiled;
+    const stage = this.stageOf(person);
+    const bit = 1 << stage;
+    return c.verbIds
+      .map((id, v) => ({ id, v }))
+      .filter(({ v }) => (c.stageMask[v]! & bit) !== 0)
+      .map(({ id }) => ({ id, name: this.verbName(id) }));
+  }
+
+  /** The person's next weekly decision is the player's (a command: replayable, and the chronicle can say why). */
+  choose(person: EntityId, verb: string): void {
+    this.sim.submit('life.choose', { person, verb });
+  }
+
+  private stageOf(person: EntityId): number {
+    const d = this.describe(person);
+    return d === undefined ? 0 : d.stage;
+  }
 
   follow(person: EntityId | 0): void {
     this.followed = person;

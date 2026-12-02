@@ -1,5 +1,6 @@
 import { toCalendar } from '../../kernel/clock/calendar';
-import type { System } from '../../kernel/pipeline/system';
+import type { AccessToken, System, SystemContext } from '../../kernel/pipeline/system';
+import type { EventId } from '../../kernel/events/event';
 import type { Good } from '../../economy/dataSchemas';
 import { outputPerDay, spoil } from '../../economy/formulas';
 import { inHarvestWindow, isDayAfterHarvest } from '../climate';
@@ -10,11 +11,22 @@ import type { WorldTokens } from '../schema';
  * Daily: spoilage everywhere; grain is produced only inside the harvest window (saturating in workers,
  * scaled by land capacity and this year's yield); the day after the window closes the harvest is reported.
  */
-export function productionSystem(t: WorldTokens, p: WorldParams, staple: Good): System {
+/** Optional extra causes for a town's harvest report (playable world: the player's harvest orders). */
+export interface HarvestCauses {
+  readonly reads: readonly AccessToken[];
+  causes(ctx: SystemContext, ordinal: number): readonly EventId[];
+}
+
+export function productionSystem(
+  t: WorldTokens,
+  p: WorldParams,
+  staple: Good,
+  extra?: HarvestCauses,
+): System {
   return {
     name: 'world.production',
     cadence: 'day',
-    reads: [t.person],
+    reads: [t.person, ...(extra?.reads ?? [])],
     writes: [t.town, t.inventory],
     streams: [],
     run(ctx) {
@@ -60,7 +72,10 @@ export function productionSystem(t: WorldTokens, p: WorldParams, staple: Good): 
           lastHarvest[i] = ctx.emit({
             type: 'harvest.result',
             actors: [towns.idAt(i)],
-            causes: cause > 0 ? [cause as never] : [],
+            causes: [
+              ...(cause > 0 ? [cause as EventId] : []),
+              ...(extra?.causes(ctx, ordinal[i]!) ?? []),
+            ],
             payload: { town: ordinal[i]!, grain: harvested[i]!, permille: effective },
           });
           harvested[i] = 0;

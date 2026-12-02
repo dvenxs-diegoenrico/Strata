@@ -25,6 +25,21 @@ export interface DecideGate {
 }
 
 /**
+ * Optional player override (playable world, `life.choose`): `take(ctx, person)` returns a verb index the player ordered
+ * for this person's decision today (and the command event that caused it), consuming the order. The AI still rolls its
+ * own choice first, so the order changes later draws only through the ordered verb's own effects (e.g. a gift picks a
+ * recipient), not by skipping the scoring roll.
+ */
+export interface DecideOverride {
+  readonly reads: readonly AccessToken[];
+  readonly writes: readonly AccessToken[];
+  take(
+    ctx: SystemContext,
+    person: EntityId,
+  ): { readonly verb: number; readonly cause: number } | undefined;
+}
+
+/**
  * Staggered utility AI (DESIGN §4.6, §15.9): each person owns a dayOffset and decides once a week, when their
  * day comes round. Candidates come from the verb index (never more than `maxCandidates`), are scored on the
  * person's needs, values and traits, and the winner's effects are applied: needs, employment for the week,
@@ -34,6 +49,7 @@ export function decideSystem(
   c: CompiledMind,
   t: WorldTokens & MindTokens,
   gate?: DecideGate,
+  override?: DecideOverride,
 ): System {
   const p = c.data.params;
   const ownLevels = OWN_NEED_IDS.length;
@@ -43,8 +59,8 @@ export function decideSystem(
   return {
     name: 'mind.decide',
     cadence: 'day',
-    reads: [t.mind, t.residence, ...(gate?.reads ?? [])],
-    writes: [t.psyche, t.person, t.tally, walletStore, ledgerResource],
+    reads: [t.mind, t.residence, ...(gate?.reads ?? []), ...(override?.reads ?? [])],
+    writes: [t.psyche, t.person, t.tally, walletStore, ledgerResource, ...(override?.writes ?? [])],
     streams: [DECIDE_STREAM],
     run(ctx) {
       const minds = ctx.store(t.mind);
@@ -111,16 +127,29 @@ export function decideSystem(
         a.mood = moodCol[i]!;
 
         let n = gatherCandidates(c, keyUrg, p.scoring.maxCandidates, cands, seen);
+        const stage = gate === undefined ? 0 : gate.stageBit(ctx, psyche.idAt(i));
         if (gate !== undefined) {
-          const bit = gate.stageBit(ctx, psyche.idAt(i));
           let kept = 0;
           for (let j = 0; j < n; j++)
-            if ((c.stageMask[cands[j]!]! & bit) !== 0) cands[kept++] = cands[j]!;
+            if ((c.stageMask[cands[j]!]! & stage) !== 0) cands[kept++] = cands[j]!;
           n = kept;
           if (n === 0) return;
         }
         if (n > tally.get('candidatesMax')) tally.set('candidatesMax', n);
-        const v = chooseVerb(c, a, cands, n, rng);
+        let v = chooseVerb(c, a, cands, n, rng);
+        const order = override?.take(ctx, psyche.idAt(i));
+        if (order !== undefined) {
+          // a player's order replaces the AI's pick if this life stage allows the verb; either way it is on record
+          const allowed = gate === undefined || (c.stageMask[order.verb]! & stage) !== 0;
+          if (allowed) v = order.verb;
+          ctx.emit({
+            type: allowed ? 'mind.chosen' : 'mind.choice_refused',
+            actors: [psyche.idAt(i)],
+            causes: order.cause > 0 ? [order.cause as EventId] : [],
+            payload: { verb: c.verbIds[order.verb]! },
+            label: allowed ? 'followed your choice' : 'could not follow your choice at this age',
+          });
+        }
         tally.set('decisions', tally.get('decisions') + 1);
         const chose = choseKeys[v]!;
         tally.set(chose, tally.get(chose) + 1);
