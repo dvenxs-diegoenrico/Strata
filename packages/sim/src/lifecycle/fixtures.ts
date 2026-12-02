@@ -74,6 +74,7 @@ export const lifecycleFixture = {
   ],
   gestationDays: 252,
   twinsPermille: 11,
+  sexRatioPermille: 1050,
   fertility: [
     {
       age: 15,

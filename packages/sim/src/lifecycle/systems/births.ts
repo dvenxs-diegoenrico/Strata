@@ -132,7 +132,8 @@ export function birthsSystem(t: LineageTokens): System {
             mother: mLin,
             father: fLin,
             birthTick: ctx.tick + EPOCH_TICKS,
-            sex: rng.nextInt(2),
+            // one draw per child, as before: a boy (1) with odds sexRatioPermille : 1000
+            sex: rng.nextInt(1000 + lc.sexRatioPermille) < lc.sexRatioPermille ? 1 : 0,
             house,
             genes,
           });

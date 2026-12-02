@@ -55,6 +55,8 @@ export const LifecycleParamsSchema = z
     gestationDays: days,
     /** Chance (per mille of births) that a birth is twins. */
     twinsPermille: permille,
+    /** Sex ratio at birth: boys per 1000 girls (human populations ~1050; plausible 800..1300 for data checks). */
+    sexRatioPermille: z.number().int().min(800).max(1300),
     /** Chance per year (permille) that a fertile, partnered woman conceives, linearly interpolated by age. */
     fertility: z
       .array(z.strictObject({ age, perYearPermille: permille }))

@@ -111,6 +111,18 @@ describe('lifecycle data schemas', () => {
     b.lifecycle.provision.eaterSharePermille = 1001;
     expect(() => parse(b)).toThrow();
   });
+  it('requires sexRatioPermille (boys per 1000 girls at birth) within 800..1300', () => {
+    expect(parse(files()).lifecycle.sexRatioPermille).toBe(1050);
+    const a = files();
+    Reflect.deleteProperty(a.lifecycle, 'sexRatioPermille');
+    expect(() => parse(a)).toThrow();
+    const b = files();
+    b.lifecycle.sexRatioPermille = 1301;
+    expect(() => parse(b)).toThrow();
+    const c = files();
+    c.lifecycle.sexRatioPermille = 799;
+    expect(() => parse(c)).toThrow();
+  });
   it('requires impairmentYieldPermille in the gene effects', () => {
     expect(parse(files()).genes.effects.impairmentYieldPermille).toBe(500);
     const g = files();

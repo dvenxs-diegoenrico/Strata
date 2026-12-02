@@ -131,6 +131,44 @@ describe('birthsSystem', () => {
     expect(births[0]!.payload.lineage).not.toBe(births[1]!.payload.lineage);
   });
 
+  it('sex at birth follows sexRatioPermille (boys per 1000 girls) from the birth stream', () => {
+    const born = (sexRatioPermille: number): { boys: number; girls: number } => {
+      const base = testLifeData();
+      const lc = { ...base.lifecycle, sexRatioPermille, twinsPermille: 0 };
+      const tk = testTokens({ ...base, lifecycle: lc });
+      const wives: EntityId[] = [];
+      const sim = runDays(
+        tk,
+        (b) => {
+          couples(3000, 25, wives)(b);
+          b.world.store(tk.town).set(b.town, 'capacity', 1_000_000); // no soft cap
+          for (const w of wives) b.world.store(tk.kin).set(w, 'pregnantUntil', 24);
+        },
+        [birthsSystem(tk)],
+        2,
+        { maxEntities: 65_536 },
+      );
+      const lin = sim.world.store(tk.lineage);
+      let boys = 0;
+      let girls = 0;
+      for (const e of sim.world.events.since(0)) {
+        if (e.type !== 'life.birth') continue;
+        if (lin.get(e.payload.lineage as EntityId, 'sex') === 1) boys++;
+        else girls++;
+      }
+      return { boys, girls };
+    };
+    const none = born(0);
+    expect(none.boys).toBe(0);
+    expect(none.girls).toBe(3000);
+    const real = born(1050);
+    expect(real.boys + real.girls).toBe(3000);
+    // 3000 births: the ratio's 2-sigma band is about +-75 per 1000 around 1050
+    const ratio = Math.floor((real.boys * 1000) / real.girls);
+    expect(ratio).toBeGreaterThanOrEqual(975);
+    expect(ratio).toBeLessThanOrEqual(1125);
+  });
+
   it('a child death shortens the next birth interval', () => {
     const wives: EntityId[] = [];
     let baby = 0 as EntityId;
