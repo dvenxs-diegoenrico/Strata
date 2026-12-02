@@ -87,7 +87,7 @@ export const simPurityRules = {
 };
 
 export default tseslint.config(
-  { ignores: ['node_modules/**', '**/dist/**', 'coverage/**'] },
+  { ignores: ['node_modules/**', '**/dist/**', 'coverage/**', 'apps/**/*.mjs'] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {
@@ -123,6 +123,16 @@ export default tseslint.config(
       'packages/sim/src/lifecycle/**/*.ts',
     ],
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+  },
+  {
+    // The browser demo is app code: DOM, non-null assertions on lookups and loose typing of data URLs are fine.
+    files: ['apps/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/no-unnecessary-condition': 'off',
+      '@typescript-eslint/restrict-template-expressions': 'off',
+      '@typescript-eslint/no-dynamic-delete': 'off',
+    },
   },
   {
     files: ['**/*.test.ts', 'tests/**/*.ts'],

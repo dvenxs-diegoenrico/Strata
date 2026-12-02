@@ -94,4 +94,24 @@ describe('EventBus', () => {
     expect(nolog.length).toBe(0);
     expect(nolog.nextId).toBe(2);
   });
+
+  it('trimBefore drops old log entries without touching ids, get or the chain hash', () => {
+    const a = mk();
+    const b = mk();
+    for (let k = 0; k < 10; k++) {
+      a.emit({ type: 'a' });
+      b.emit({ type: 'a' });
+    }
+    b.trimBefore(6);
+    expect(b.length).toBe(5);
+    expect(b.get(4)).toBeUndefined();
+    expect(b.get(6)?.id).toBe(6);
+    expect(b.sinceId(8).map((e) => e.id)).toEqual([8, 9, 10]);
+    expect(b.sinceId(1).map((e) => e.id)).toEqual([6, 7, 8, 9, 10]);
+    expect(b.emit({ type: 'a' })).toBe(11);
+    a.emit({ type: 'a' });
+    expect(b.chain).toEqual(a.chain);
+    b.trimBefore(3);
+    expect(b.length).toBe(6);
+  });
 });

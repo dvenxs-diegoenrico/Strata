@@ -14,11 +14,15 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "pnpm typecheck && pnpm lint && pnpm test"
+    "check": "pnpm typecheck && pnpm demo:typecheck && pnpm lint && pnpm test",
+    "demo:build": "node apps/demo/build.mjs",
+    "demo:typecheck": "tsc -p apps/demo --noEmit",
+    "demo": "node apps/demo/build.mjs && node apps/demo/serve.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "26.6.11",
+    "esbuild": "^0.28.2",
     "eslint": "10.16.0",
     "fast-check": "4.11.0",
     "prettier": "3.10.1",

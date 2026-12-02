@@ -108,6 +108,24 @@ export class EventBus {
     return pos === 0 ? this.log : this.log.slice(pos);
   }
 
+  /** Events with id >= `id`, in order (ids are contiguous, so this is a cheap slice even after `trimBefore`). */
+  sinceId(id: number): readonly GameEvent[] {
+    const first = this.log[0];
+    if (first === undefined) return [];
+    return this.log.slice(Math.max(0, id - first.id));
+  }
+
+  /**
+   * Drops logged events with id < `id` (long-running hosts such as the browser demo keep a window, not the whole
+   * history). The log is derived data: state, the chain hash and `get` for retained ids are unaffected, but log
+   * positions shift, so cursor consumers must read with `sinceId` after trimming.
+   */
+  trimBefore(id: number): void {
+    const first = this.log[0];
+    if (first === undefined || id <= first.id) return;
+    this.log = this.log.slice(id - first.id);
+  }
+
   write(w: BinaryWriter): void {
     w.f64(this.next);
     const s = this.chainHasher.getState();
