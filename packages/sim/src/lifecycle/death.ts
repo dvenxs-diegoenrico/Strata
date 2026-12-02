@@ -104,10 +104,11 @@ function grieve(
  * The one death pipeline (spec 5.4): every cause of death calls this. `cause` indexes `d.mortality.causes`;
  * `causes` are the events that led to the death. In order: emits `person.died` (payload: cause label and id,
  * age, household, lineage); writes lineage `deathTick` (real tick + EPOCH_TICKS) and `cause` (index + 1);
- * counts the death; a pregnancy dies with the mother (`life.pregnancyLost`); a nursing infant's death pulls the
- * mother's `lastBirthTick` earlier by `breastfeedingShortenDays` (spec 5.10); the spouse is widowed; spouse,
- * children and parents grieve; household and house lose a member; when no adult remains the household
- * dissolves through the estate rules (estate.ts); finally the person entity is despawned (all its rows go).
+ * counts the death; a pregnancy dies with the mother (`life.pregnancyLost`, also caused by the conception);
+ * a nursing infant's death pulls the mother's `lastBirthTick` earlier by `breastfeedingShortenDays`
+ * (spec 5.10); the spouse is widowed; spouse, children and parents grieve; household and house lose a member
+ * (the house records this death as its latest, the cause of its extinction); when no adult remains the
+ * household dissolves through the estate rules (estate.ts); finally the person entity is despawned.
  * Returns the `person.died` event id. Collect-then-act: never call inside a store iteration.
  */
 export function killPerson(
@@ -156,10 +157,11 @@ export function killPerson(
 
   const due = kin.has(person) ? kin.get(person, 'pregnantUntil') : 0;
   if (due > 0) {
+    const conceived = kin.get(person, 'conceived') as EventId;
     ctx.emit({
       type: 'life.pregnancyLost',
       actors: [person],
-      causes: [died],
+      causes: conceived > 0 ? [died, conceived] : [died],
       payload: { dueTick: due, fatherLineage: kin.get(person, 'unbornFather') },
     });
   }
@@ -189,8 +191,12 @@ export function killPerson(
   if (households.has(hh))
     households.set(hh, 'members', Math.max(0, households.get(hh, 'members') - 1));
   const house = known ? (lineage.get(rec, 'house') as EntityId) : 0;
-  if (house !== 0 && houses.has(house))
+  if (house !== 0 && houses.has(house)) {
     houses.set(house, 'members', Math.max(0, houses.get(house, 'members') - 1));
+    // the latest member death: the yearly houses system cites it when the house ends
+    houses.set(house, 'lastDeath', died);
+    houses.set(house, 'lastMember', lid);
+  }
 
   // Never despawn a funded account: a personal wallet (none today) goes to the household or the treasury.
   const ledger = ledgerOf(ctx, (s) => ctx.emit(s));
