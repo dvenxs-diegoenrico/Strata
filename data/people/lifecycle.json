@@ -128,7 +128,8 @@
       "personalityFit": 30,
       "sharedValues": 25,
       "proximity": 20,
-      "wealth": 25
+      "wealth": 25,
+      "ageGap": 20
     },
     "maxAgeGap": 12,
     "acceptBasePermille": 400

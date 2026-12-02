@@ -81,12 +81,16 @@ export const LifecycleParamsSchema = z
       meanFirstMarriageMen: age,
     }),
     courtship: z.strictObject({
-      /** Attraction weights (0-100 each): personality fit, shared values, proximity, wealth/status. */
+      /**
+       * Attraction weights (0-100 each): personality fit, shared values, proximity, wealth/status, and how
+       * close the man's age lead is to the customary one (meanFirstMarriageMen - meanFirstMarriageWomen).
+       */
       weights: z.strictObject({
         personalityFit: z.number().int().min(0).max(100),
         sharedValues: z.number().int().min(0).max(100),
         proximity: z.number().int().min(0).max(100),
         wealth: z.number().int().min(0).max(100),
+        ageGap: z.number().int().min(0).max(100),
       }),
       /** Largest accepted age difference (years) between partners. */
       maxAgeGap: age,

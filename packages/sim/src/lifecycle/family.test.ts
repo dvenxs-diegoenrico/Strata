@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EntityId } from '../kernel/entity/entityId';
+import type { EventId } from '../kernel/events/event';
+import type { SystemContext } from '../kernel/pipeline/system';
 import { ledgerOfWorld } from '../kernel/ledger/ledger';
 import { settleCouple } from './family';
 import { courtshipSystem } from './systems/courtship';
@@ -12,7 +14,10 @@ interface Cast {
 }
 
 /** Builds households and people with `build`, then settles the couple (woman, man) inside courtship's access. */
-function wed(build: (b: Parameters<Parameters<typeof runOnce>[1]>[0], c: Cast) => void) {
+function wed(
+  build: (b: Parameters<Parameters<typeof runOnce>[1]>[0], c: Cast) => void,
+  cause: (ctx: SystemContext) => EventId = () => 0 as EventId,
+) {
   const c: Cast = {};
   let home = 0 as EntityId;
   const sim = runOnce(
@@ -25,7 +30,7 @@ function wed(build: (b: Parameters<Parameters<typeof runOnce>[1]>[0], c: Cast) =
   );
   // Run with exactly the access courtship declares, in verify mode: undeclared reads or writes throw.
   runInSystem(sim.world, courtshipSystem(t), sim.tick, (ctx) => {
-    home = settleCouple(ctx, t, c.wife!, c.husband!, c.town!);
+    home = settleCouple(ctx, t, c.wife!, c.husband!, c.town!, cause(ctx));
   });
   const P = sim.world.store(t.person);
   const HH = sim.world.store(t.household);
@@ -109,5 +114,57 @@ describe('settleCouple (marriage household move)', () => {
     expect(home).toBe(c.hers);
     expect(hhOf(c.kid!)).toBe(c.hers);
     expect(hhOf(c.husband!)).toBe(c.hers);
+  });
+
+  it('goods are never destroyed: a home without an inventory row gets one', () => {
+    const { c, home, sim } = wed((b, c) => {
+      c.hers = b.household(0, { grain: 7 });
+      c.wife = b.person(c.hers, 25, { sex: 0 });
+      c.his = b.household(0);
+      b.world.store(t.inventory).remove(c.his);
+      c.husband = b.person(c.his, 27, { sex: 1 });
+    });
+    const inv = sim.world.store(t.inventory);
+    expect(home).toBe(c.his); // both lived alone: his home, hers emptied and despawned
+    expect(inv.has(c.his!)).toBe(true);
+    expect(inv.get(c.his!, 'grain')).toBe(7);
+    sim.world.assertConsistent();
+  });
+
+  it('near entity capacity no new household is spawned: the couple moves in with her family', () => {
+    const { c, home, hhOf, sim } = wed((b, c) => {
+      c.hers = b.household(0);
+      c.wife = b.person(c.hers, 25, { sex: 0 });
+      c.mum = b.person(c.hers, 50, { sex: 0 });
+      c.his = b.household(0);
+      c.husband = b.person(c.his, 27, { sex: 1 });
+      c.dad = b.person(c.his, 55, { sex: 1 });
+      while (b.world.entities.aliveCount * 1000 < b.world.entities.capacity * 900) b.world.spawn();
+    });
+    expect(home).toBe(c.hers);
+    expect(hhOf(c.husband!)).toBe(c.hers);
+    expect(sim.world.store(t.household).count).toBe(2);
+  });
+
+  it('a household emptied by the move is dissolved with an event citing the marriage', () => {
+    let married = 0 as EventId;
+    const { c, home, sim } = wed(
+      (b, c) => {
+        c.hers = b.household(30);
+        c.wife = b.person(c.hers, 25, { sex: 0 });
+        c.his = b.household(20);
+        c.husband = b.person(c.his, 27, { sex: 1 });
+      },
+      (ctx) => (married = ctx.emit({ type: 'life.marriage', actors: [] })),
+    );
+    // both alone: his home; hers is emptied, swept into his and dissolved with the marriage as cause
+    expect(home).toBe(c.his);
+    const ev = sim.world.events.since(0).filter((e) => e.type === 'household.dissolved');
+    expect(ev.length).toBe(1);
+    expect(ev[0]!.actors).toEqual([c.hers]);
+    expect(ev[0]!.causes).toEqual([married]);
+    expect(ev[0]!.payload).toMatchObject({ reason: 'marriage', into: c.his });
+    expect(ledgerOfWorld(sim.world).balance(c.his!)).toBe(50);
+    sim.world.assertConsistent();
   });
 });

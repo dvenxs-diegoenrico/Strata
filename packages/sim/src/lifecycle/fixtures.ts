@@ -130,6 +130,7 @@ export const lifecycleFixture = {
       sharedValues: 25,
       proximity: 20,
       wealth: 25,
+      ageGap: 20,
     },
     maxAgeGap: 12,
     acceptBasePermille: 400,
