@@ -332,8 +332,27 @@ const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
       }
       const withCause = B.view.feed.find((e) => e.causes.length);
       out.why = withCause ? (await B.why(withCause.id)).length : 0;
+      // Life mode (M7, when the sim has life.choose): the day before the followed person's decision day, their week is yours
+      if (B.has('life.choose')) {
+        if (demo.card) document.querySelectorAll('#demoCardOptions button')[1]?.click();   // close any open year card
+        await new Promise((r) => setTimeout(r, 50)); B.setSpeed('paused');
+        await demo.refreshFocus(true);
+        const p = demo.lastPerson;
+        for (let d = 0; d < 8 && (B.view.cal.dayIndex + 1) % 7 !== p.dayOffset; d++) await B.advance(24);
+        B.setSpeed('normal'); demo.lastLifeWeek = null;
+        await demo.maybeLifeCard(p);
+        out.lifeCard = !!demo.card && B.speed === 'paused';
+        const pick = [...document.querySelectorAll('#demoCardOptions button')].find((b) => !/let them decide/i.test(b.textContent));
+        out.picked = pick?.textContent;
+        pick?.click();
+        await new Promise((r) => setTimeout(r, 100)); B.setSpeed('paused');
+        await B.advance(24 * 2);
+        out.chosen = B.view.feed.some((e) => e.type === 'mind.chosen' && e.actors[0] === p.id);
+        out.lifeTail = [p.id, p.dayOffset, B.view.cal.dayIndex, ...B.view.feed.slice(-6).map((e) => e.type + '@' + e.tick + ' ' + e.actors.join('/'))];
+      }
       return out;
     });
+    if (D.lifeCard !== undefined) check(D.lifeCard && D.chosen, 'demo (M7): Life mode card chooses the followed person\'s week (life.choose -> mind.chosen)', `picked "${D.picked}"${D.chosen ? '' : ' ' + JSON.stringify(D.lifeTail)}`);
     check(D.hash === nodeHash && D.mode === mode, `demo: browser worker == Node run of the sim (${mode} mode, same seed, 1 year)`, `${D.hash}`);
     check(D.commands.includes('world.setHarvest') && D.towns >= 3 && D.people > 100, 'demo: the live `life` world runs in a worker', `${D.towns} towns, ${D.people} villagers in the focus town`);
     check(D.season && D.holdOk && D.focusOnScreen && D.posed > 0, 'demo: sim state drives the island (season, who walks, poses, followed life on screen)',

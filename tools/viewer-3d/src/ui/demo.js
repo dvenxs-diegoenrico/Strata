@@ -280,14 +280,24 @@ export class Demo {
         { label: 'Leave the year to the weather' },
         { label: 'Withhold the rains: -50% this year (+2 providence)', run: decree('drought') }]);
   }
-  maybeLifeCard(p) {
-    if (!this.bridge.has('life.choose') || this.card || !this.v) return;
-    const due = (this.v.cal.dayIndex % 7) === p.dayOffset && this.v.cal.hour < 2;
-    if (!due || this.lastLifeCard === this.v.cal.dayIndex) return;
-    this.lastLifeCard = this.v.cal.dayIndex;
-    const verbs = this.bridge.meta.verbIds;
-    this.openCard(`${p.name ?? `Villager #${p.id}`}'s week`, `Mood ${Math.round(p.mood / 2.55)}%, ${p.coins} coins. What will they do?`,
-      verbs.map((verb) => ({ label: VERB_TEXT[verb] ?? verb, command: { type: 'life.choose', payload: { person: p.id, verb } } })));
+  /** Life mode (M7): on the day before the followed person's decision day, their week is yours. Only at <= 1 day/s:
+   *  at faster speeds the AI lives the life (a card a second would be unplayable). */
+  async maybeLifeCard(p) {
+    if (!this.bridge.has('life.choose') || this.card || !this.v || !p.alive) return;
+    if (!['live', 'normal'].includes(this.bridge.speed)) return;
+    const day = this.v.cal.dayIndex, week = Math.floor((day + 1 - p.dayOffset) / 7);
+    if ((day + 1) % 7 !== p.dayOffset || this.lastLifeWeek === `${p.id}:${week}`) return;
+    this.lastLifeWeek = `${p.id}:${week}`;
+    let verbs;
+    try { verbs = await this.bridge.call('choices', { id: p.id }); } catch { verbs = this.bridge.meta.verbIds.map((id) => ({ id, name: VERB_TEXT[id] ?? id })); }
+    if (this.card) return;
+    const who = p.name ?? `Villager #${p.id}`;
+    this.openCard(`${who}'s week`,
+      `Mood ${Math.round(p.mood / 2.55)}% · ${p.coins} coins${p.hunger ? ` · <span class="warn">hunger ${p.hunger}</span>` : ''}. ` +
+      `Last week: ${esc(p.verbText ?? VERB_TEXT[p.verb] ?? 'nothing yet')}.<br><span class="dim">Tomorrow ${esc(who)} decides how to spend the week. ` +
+      `Your choice is a command in the replay log; the chronicle will say it was yours.</span>`,
+      [...verbs.map((v) => ({ label: v.name, command: { type: 'life.choose', payload: { person: p.id, verb: v.id } } })),
+        { label: 'Let them decide' }]);
   }
 }
 

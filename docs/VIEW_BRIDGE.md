@@ -90,15 +90,15 @@ went hungry this week", whose "Why?" follows one real sufferer's causes); gifts 
   year a card offers *Bless the fields (125%)*, *Let nature decide* or *Send a blight (40%)* for the focus town. The
   harvest, prices, rationing, hunger and starvation that follow are the simulation's own (e.g. seed 42: blight → harvest
   41% → grain 20 → 37 coins, the whole town on rations).
-- **Life choices** appear automatically once the sim defines `life.choose` (see requests).
+- **Life mode** (with the playable world, PR dvenxs-diegoenrico/Strata#1): on the day before the followed person's weekly
+  decision day, at 1 h/s or 1 d/s, a card offers the verbs open to their life stage (`Game.choices`) plus *Let them decide*.
+  The choice is a `life.choose` command; the chronicle shows `Your order -> You choose X's week -> X does as you chose`.
 
 ## Requests to the sim line (M7 scope; the viewer already codes against these names)
 
-1. **`life.choose { person: EntityId, verb: string }`**: override one person's next weekly verb (a command, so replay
-   holds). The viewer then shows a weekly card on the followed person's decision day (`dayOffset`).
-2. **Cause links for orders**: `world.setHarvest` changes the lever silently, so the resulting `harvest.result` lists
-   only `weather.year` as its cause. Adding the `command.issued` event id to that harvest's causes lets "Why?" show
-   *your order → blighted harvest → price spike → hunger*.
+1. ~~`life.choose`~~ and 2. ~~cause links for orders~~: built by the viewer session as the playable world
+   (`createPlayableDefinition`, PR dvenxs-diegoenrico/Strata#1), with `Game` on top (`choices`, `choose`, `order`, `onEvents`, and decrees
+   whose year-end reset no longer blocks later commands).
 3. Optional **`summarizePerson(world, tokens, id)`**, so the worker stops reading store columns directly
    (`person`, `mind`, `psyche`, `residence`).
 4. From Milestone 5: names, ages and kinship in the view (lineage stores are already exported). The ledger will show them
