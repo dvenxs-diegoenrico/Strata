@@ -6,7 +6,7 @@ import type { System } from '../../kernel/pipeline/system';
 import { TRAIT_IDS, VALUE_IDS } from '../../mind/dataSchemas';
 import { adjustOpinion, opinionOf } from '../../mind/opinions';
 import { lineageCols, wealthRanks } from '../context';
-import { moveTo, newHousehold } from '../family';
+import { settleCouple } from '../family';
 import { ageYears } from '../lineage';
 import { atAge, periodPpmFromYearlyPermille } from '../tables';
 import type { LineageTokens } from '../tokens';
@@ -38,7 +38,8 @@ export function attraction(
  * the age gap who are not close kin (parents, children, siblings), and proposes to the most attractive; acceptance
  * scales the data base rate by attraction. A marriage is symmetric, emits `life.marriage` and moves the couple:
  * into the man's or woman's household if one lives alone, else into a new household in her town with each
- * bringing a per-capita share. A rejection lowers her opinion of him.
+ * bringing a per-capita share; a widowed partner's young children come along (`settleCouple`). A rejection
+ * lowers her opinion of him.
  */
 export function courtshipSystem(t: LineageTokens): System {
   const lc = t.life.lifecycle;
@@ -168,15 +169,7 @@ export function courtshipSystem(t: LineageTokens): System {
         kin.set(woman, 'spouse', man);
         kin.set(man, 'spouse', woman);
         tally.set('marriages', tally.get('marriages') + 1);
-        const hw = persons.get(woman, 'household') as EntityId;
-        const hm = persons.get(man, 'household') as EntityId;
-        const households = ctx.store(t.household);
-        let home: EntityId;
-        if (households.get(hm, 'members') === 1) home = hm;
-        else if (households.get(hw, 'members') === 1) home = hw;
-        else home = newHousehold(ctx, t, town);
-        moveTo(ctx, t, woman, home);
-        moveTo(ctx, t, man, home);
+        const home = settleCouple(ctx, t, woman, man, town);
         const causes = [persons.get(woman, 'lastEvent'), persons.get(man, 'lastEvent')].filter(
           (e) => e > 0,
         ) as EventId[];

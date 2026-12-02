@@ -1,6 +1,8 @@
 import type { EntityId } from '../kernel/entity/entityId';
 import { ledgerOf } from '../kernel/ledger/ledger';
 import type { SystemContext } from '../kernel/pipeline/system';
+import { ageYears } from './lineage';
+import { atAge } from './tables';
 import type { LineageTokens } from './tokens';
 
 /**
@@ -47,4 +49,60 @@ export function newHousehold(ctx: SystemContext, t: LineageTokens, town: number)
   ctx.store(t.residence).add(hh, { town });
   ctx.store(t.inventory).add(hh);
   return hh;
+}
+
+/**
+ * Moves a newly married couple into one home (spec 5.5): the man's household if he lives alone, else the
+ * woman's if she does, else a new household in `town`. Each partner brings their own children who are not yet
+ * of a working stage, and anyone who would be left behind in a household with no one of a working stage
+ * (a foster child of a widow) comes along too, so a remarriage never strands minors without an adult.
+ * Returns the home. Needs read access to vita and lineage on top of `moveTo`'s writes.
+ */
+export function settleCouple(
+  ctx: SystemContext,
+  t: LineageTokens,
+  woman: EntityId,
+  man: EntityId,
+  town: number,
+): EntityId {
+  const persons = ctx.store(t.person);
+  const households = ctx.store(t.household);
+  const hw = persons.get(woman, 'household') as EntityId;
+  const hm = persons.get(man, 'household') as EntityId;
+  let home: EntityId;
+  if (households.get(hm, 'members') === 1) home = hm;
+  else if (households.get(hw, 'members') === 1) home = hw;
+  else home = newHousehold(ctx, t, town);
+  moveWithDependants(ctx, t, woman, home);
+  moveWithDependants(ctx, t, man, home);
+  return home;
+}
+
+function moveWithDependants(
+  ctx: SystemContext,
+  t: LineageTokens,
+  person: EntityId,
+  to: EntityId,
+): void {
+  const persons = ctx.store(t.person);
+  const vita = ctx.store(t.vita);
+  const lineage = ctx.store(t.lineage);
+  const from = persons.get(person, 'household') as EntityId;
+  if (from === to) return;
+  const works = t.life.lifecycle.stages.map((s) => s.works);
+  const own = vita.get(person, 'lineage');
+  const stay: { id: EntityId; works: boolean }[] = [];
+  const follow: EntityId[] = [];
+  persons.forEach((id, i) => {
+    if (id === person || persons.columns.household[i] !== from) return;
+    const lin = vita.get(id, 'lineage') as EntityId;
+    const age = ageYears(lineage.get(lin, 'birthTick'), ctx.tick);
+    const working = works[atAge(t.tables.stageOfAge, age)] === true;
+    const child = lineage.get(lin, 'mother') === own || lineage.get(lin, 'father') === own;
+    if (child && !working) follow.push(id);
+    else stay.push({ id, works: working });
+  });
+  moveTo(ctx, t, person, to);
+  for (const id of follow) moveTo(ctx, t, id, to);
+  if (stay.length > 0 && !stay.some((s) => s.works)) for (const s of stay) moveTo(ctx, t, s.id, to);
 }
