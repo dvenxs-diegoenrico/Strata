@@ -56,6 +56,7 @@ export class Demo {
     this.bridge.on((v) => this.onView(v));
     $('demo').style.display = 'block';
     this.speed('live');
+    if (!new URLSearchParams(location.search).has('nointro')) this.welcome();
   }
 
   // ------------------------------------------------------------ Art Bible §19 frames straight from ui.png (9-slice)
@@ -117,6 +118,12 @@ export class Demo {
   assignSlots(v) {
     const L = this.world.life, n = L.walkers.length + Math.min(8, L.people.length);
     const alive = new Set(v.people.map((p) => p.id));
+    // the life you follow ended: an obituary, then you choose whom to follow (heir, newborn, elder)
+    if (this.focusId != null && !alive.has(this.focusId) && this.lastPerson?.id === this.focusId && this.lastPerson.alive && v.game) {
+      const gone = this.lastPerson;
+      this.lastPerson = { ...gone, alive: false };
+      this.obituary(gone, v);
+    }
     if (this.focusId == null || !alive.has(this.focusId)) this.focusId = v.people[0]?.id ?? null;
     // keep living people in their slots; refill empty/dead slots with the next unseen villagers (deterministic order)
     const used = new Set(this.slots.filter((id) => alive.has(id)));
@@ -267,6 +274,37 @@ export class Demo {
       [{ label: 'Bless the fields (125%)', command: cmd(1250), hint: 'more grain, falling prices' },
         { label: 'Let nature decide', command: cmd(1000) },
         { label: 'Send a blight (40%)', command: cmd(400), hint: 'scarcity, rationing, maybe famine' }]);
+  }
+  /** a followed life ended: their story from what we last knew + the Game's life log, then who to follow next */
+  async obituary(p, v) {
+    const log = (v.game?.lifeLog ?? []).slice(-6);
+    const death = log.find((e) => /^Died /.test(e.text));
+    const kids = p.children?.length ?? 0;
+    const [heir, baby, elder] = await Promise.all([
+      p.lin ? this.bridge.call('heir', { lin: p.lin }).catch(() => null) : null,
+      this.bridge.call('suggest', { kind: 'baby' }).catch(() => null),
+      this.bridge.call('suggest', { kind: 'elder' }).catch(() => null)]);
+    const opt = (label, who) => ({ label, run: async () => { if (who) { this.follow(who.id); } } });
+    this.openCard(`${p.name ?? `Villager #${p.id}`} (${p.age ?? '?'})`,
+      `<b>${esc(death ? death.text : 'Their life has ended.')}</b><br>` +
+      `${esc(p.stage ?? '')}${p.spouse ? ` · married to ${esc(p.spouse.name)}` : ''} · ${kids} ${kids === 1 ? 'child' : 'children'}` +
+      `${p.children?.length ? ` (${p.children.map((c) => esc(c.name)).join(', ')})` : ''}<br>` +
+      (log.length ? `<span class="dim">${log.map((e) => `${dateOf(e.tick)} ${esc(e.text)}`).join('<br>')}</span>` : ''),
+      [...(heir ? [opt(`Continue as their heir: ${heir.name}, ${heir.age}`, heir)] : []),
+        ...(baby ? [opt(`Follow a newborn: ${baby.name}`, baby)] : []),
+        ...(elder ? [opt(`Follow an elder: ${elder.name}, ${elder.age}`, elder)] : []),
+        { label: 'Keep watching the town' }]);
+  }
+  welcome() {
+    const g = this.bridge.view?.game;
+    this.openCard('Strata', `An island, a few towns, and every person in them living a life of their own: they work, love, ` +
+      `quarrel, fall ill and die, and the harvest decides how many go hungry. Nothing on screen is scripted.<br><br>` +
+      `<b>Follow a life.</b> The camera stays with one villager; the ledger on the right is theirs. Click anyone to follow them.<br>` +
+      `<b>Choose their week.</b> At 1 h/s or 1 d/s a card asks what they do with the coming week.<br>` +
+      (g ? `<b>Shape the year.</b> Each new year you may bless the fields (costs providence) or withhold the rain (earns it). ` +
+        `Goal: carry your people through ${this.bridge.meta.goalYears} years.<br>` : `<b>Shape the year.</b> Each new year you may bless or blight the fields.<br>`) +
+      `<b>Ask why.</b> Every line in the chronicle can show the chain of causes behind it.`,
+      [{ label: 'Begin' }]);
   }
   /** M5 game: the sim line's own decree rules (bless +45% costs 1 providence; withholding rain -50% earns 2; one year) */
   decreeCard(v) {

@@ -218,7 +218,7 @@ function person(id) {
 function lineageOf(id) {
   const d = game.describe(id);
   if (!d) return {};
-  return { name: d.name, surname: d.surname, age: d.age, stage: d.stageLabel, sex: d.sex, illness: d.illness, impairment: d.impairment,
+  return { lin: d.lin, name: d.name, surname: d.surname, age: d.age, stage: d.stageLabel, sex: d.sex, illness: d.illness, impairment: d.impairment,
     practice: d.practice, wealth: d.wealth, verbText: d.verb, pregnant: d.pregnant,
     spouse: d.spouse ? { id: d.spouse.id, name: d.spouse.name } : null,
     children: d.children.map((c) => ({ id: c.id, name: c.name, age: c.age })), parents: d.parents.map((q) => ({ id: q.id, name: q.name })),
@@ -263,6 +263,12 @@ self.onmessage = (ev) => {
       result = { ok: game.decree(args.town ?? focus, args.kind), providence: game.providence };
     } else if (op === 'choices') {            // verbs open to this person's life stage (Game, M7 life mode)
       result = game?.choices ? game.choices(args.id) : verbIds.map((v) => ({ id: v, name: v }));
+    } else if (op === 'heir') {               // eldest living child of a (dead) lineage record
+      const id = game?.heirOf ? game.heirOf(args.lin) : 0;
+      result = id ? { id, name: nameOf(id), age: game.ageOf(id) } : null;
+    } else if (op === 'suggest') {            // 'baby' | 'elder' | 'founder' (Game.suggest), restricted to living people
+      const id = game?.suggest ? game.suggest(args.kind) : 0;
+      result = id ? { id, name: nameOf(id), age: game.ageOf(id), town: townOfActor(id) } : null;
     } else if (op === 'follow') {
       if (game) game.follow(args.id ?? 0);
       result = { followed: args.id ?? 0 };

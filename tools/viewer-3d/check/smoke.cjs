@@ -295,7 +295,7 @@ const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
     }
     const dp = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     dp.on('pageerror', (e) => errors.push(e.message));
-    await dp.goto(URL_(''));
+    await dp.goto(URL_('nointro'));
     await dp.waitForFunction(() => window.__strata && window.__strata.world.demoReady === true, null, { timeout: 60000 });
     const D = await dp.evaluate(async () => {
       const S = window.__strata, B = S.bridge, demo = S.demo, out = {};
@@ -350,8 +350,27 @@ const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
         out.chosen = B.view.feed.some((e) => e.type === 'mind.chosen' && e.actors[0] === p.id);
         out.lifeTail = [p.id, p.dayOffset, B.view.cal.dayIndex, ...B.view.feed.slice(-6).map((e) => e.type + '@' + e.tick + ' ' + e.actors.join('/'))];
       }
+      // onboarding card + the end of a followed life (obituary -> continue as heir)
+      demo.welcome(); out.welcome = !!demo.card && /Strata/.test(demo.card.title);
+      document.querySelector('#demoCardOptions button').click(); await new Promise((r) => setTimeout(r, 50)); B.setSpeed('paused');
+      if (B.meta.mode === 'game') {
+        await demo.refreshFocus(true);
+        const real = demo.lastPerson;                    // a real lineage record (with children) attached to a gone id
+        demo.focusId = 99999999; demo.lastPerson = { ...real, id: 99999999, alive: true };
+        demo.assignSlots(B.view);
+        for (let k = 0; k < 40 && !demo.card; k++) await new Promise((r) => setTimeout(r, 25));
+        out.obit = demo.card?.title ?? null;
+        out.obitOptions = [...document.querySelectorAll('#demoCardOptions button')].map((b) => b.textContent);
+        out.hadKids = (real.children?.length ?? 0) > 0;
+        const heirBtn = [...document.querySelectorAll('#demoCardOptions button')].find((b) => /heir/i.test(b.textContent));
+        heirBtn?.click(); await new Promise((r) => setTimeout(r, 100)); B.setSpeed('paused');
+        out.followsHeir = !!heirBtn && demo.focusId !== 99999999 && (real.children ?? []).some((c) => c.id === demo.focusId);
+      }
       return out;
     });
+    check(D.welcome, 'demo: onboarding card explains the goal and controls');
+    if (D.obit !== undefined) check(!!D.obit && D.obitOptions.length >= 2 && (!D.hadKids || D.followsHeir),
+      'demo (M7): a followed life ends -> obituary card -> continue as the heir', `${D.obit} · ${D.obitOptions.join(' | ')}`);
     if (D.lifeCard !== undefined) check(D.lifeCard && D.chosen, 'demo (M7): Life mode card chooses the followed person\'s week (life.choose -> mind.chosen)', `picked "${D.picked}"${D.chosen ? '' : ' ' + JSON.stringify(D.lifeTail)}`);
     check(D.hash === nodeHash && D.mode === mode, `demo: browser worker == Node run of the sim (${mode} mode, same seed, 1 year)`, `${D.hash}`);
     check(D.commands.includes('world.setHarvest') && D.towns >= 3 && D.people > 100, 'demo: the live `life` world runs in a worker', `${D.towns} towns, ${D.people} villagers in the focus town`);
