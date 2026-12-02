@@ -96,6 +96,11 @@ export class Game {
   bestFamineStreak = 0;
   maxDescent = 1;
   private cursor = 1;
+  /** Decrees end after a year. The command log only accepts non-decreasing ticks, so the "back to normal" order is
+   *  submitted when its tick comes round (not a year in advance, which used to block every later command). */
+  private readonly resets: { tick: number; town: number }[] = [];
+  /** Optional observer of every event, called before the log is trimmed (the HD-2D viewer indexes them for "Why?"). */
+  onEvents: ((events: readonly GameEvent[]) => void) | undefined;
   private lastYear = 0;
   private lastStarved = 0;
   private lastDeaths = 0;
@@ -171,7 +176,10 @@ export class Game {
     const start = now();
     let done = 0;
     while (done < ticks && this.over === undefined) {
-      const n = Math.min(DAY, ticks - done);
+      this.flushResets();
+      let n = Math.min(DAY, ticks - done);
+      const due = this.resets.reduce((m, r) => Math.min(m, r.tick), Infinity);
+      if (due < this.sim.tick + n) n = due - this.sim.tick; // land exactly on a decree's end
       this.sim.advanceTicks(n);
       done += n;
       if (now() - start > budgetMs) break;
@@ -242,6 +250,7 @@ export class Game {
 
   private readEvents(): void {
     const events = this.sim.world.events.sinceId(this.cursor);
+    this.onEvents?.(events);
     for (const e of events) this.handle(e);
     this.cursor = this.sim.world.events.nextId;
   }
@@ -332,8 +341,8 @@ export class Game {
     const cost = kind === 'bless' ? 1 : 0;
     if (this.providence < cost) return false;
     const permille = kind === 'bless' ? 1450 : 500;
-    this.sim.submit('world.setHarvest', { permille, town });
-    this.sim.submit('world.setHarvest', { permille: 1000, town }, this.sim.tick + YEAR);
+    this.order('world.setHarvest', { permille, town });
+    this.resets.push({ tick: this.sim.tick + YEAR, town });
     this.providence += kind === 'bless' ? -1 : 2;
     this.providence = Math.min(5, this.providence);
     const where = town < 0 ? 'every town' : (this.townNames[town] ?? 'a town');
@@ -531,7 +540,23 @@ export class Game {
 
   /** The person's next weekly decision is the player's (a command: replayable, and the chronicle can say why). */
   choose(person: EntityId, verb: string): void {
-    this.sim.submit('life.choose', { person, verb });
+    this.order('life.choose', { person, verb });
+  }
+
+  /** Every player order goes through here: at the current tick, or right after the last logged one (never earlier). */
+  order(type: string, payload: unknown): void {
+    const last = this.sim.commandLog().all().at(-1)?.tick ?? 0;
+    this.sim.submit(type, payload, Math.max(this.sim.tick, last));
+  }
+
+  /** Submits the "back to normal" order of every decree whose year is up. */
+  private flushResets(): void {
+    for (let k = this.resets.length - 1; k >= 0; k--) {
+      const r = this.resets[k]!;
+      if (r.tick > this.sim.tick) continue;
+      this.order('world.setHarvest', { permille: 1000, town: r.town });
+      this.resets.splice(k, 1);
+    }
   }
 
   private stageOf(person: EntityId): number {
