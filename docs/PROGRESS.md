@@ -340,13 +340,14 @@ Also: `EventBus.sinceId/trimBefore`, a browser demo (`apps/demo`, docs/DEMO.md) 
 ### Calibration changes (data only, and why)
 
 First full runs emptied the world: illness lethality killed a third to a half of the sick, and a first marriage took ~17
-years. Changes: illness kill chances re-derived from target case fatality, onset x0.45; infant bands x0.63; accident
-bands x0.5; birth spacing 336 days, fertility peaking at 500 per mille; soft cap 550 per mille of the founding density
-(`carryingPeople`, not grain capacity); stage hunger scales infant/twilight 1200, others 1000; workPermille 1000 for all
-working stages. The hunger scale uses `floor(perDayUnfed * scale / 1000)` with perDayUnfed = 5, so scales below 1200 do
-nothing and the first values (infant 2500, child 1750) caused 60-70% famine deaths and extinction within 75 years; tests
-that pinned those numbers were updated together with the data. Single-seed life expectancy is noisy (seed 42: 26.7 at
-100 y; seeds 7 and 99: 30.5 and 32.5), hence the acceptance bound is on the mean of three seeds.
+years. After merging both sessions' work (Sonnet's per-stage rations, sex ratio, monthly fertility, newborn risk and
+mutual courtship are kept as the base) the world was food-limited with 28-50% famine deaths and life expectancy ~22.
+Final data: illness onset x0.45 and lethality x0.7, accident bands x0.5, fertility x0.85, soft cap 550 per mille of the
+founding density (`carryingPeople`, not grain capacity). Reducing disease alone only moves deaths to famine (the world
+is food-limited), so the soft cap on births is what brings life expectancy up. Seed 42, 100 years: 999 alive, mean cohort
+life expectancy 37.6, infant mortality 180 per mille, completed fertility 5.5, deaths old age 42% / infant 23% / famine 21%
+/ sickness 11%. The acceptance bound on life expectancy is on the mean of three seeds (cohorts are small).
+Golden `m5.golden.json` was re-recorded after this merge and calibration (hash changed because the rules and data did).
 
 ### Decisions
 

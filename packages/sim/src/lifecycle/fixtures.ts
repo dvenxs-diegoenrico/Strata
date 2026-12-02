@@ -82,35 +82,35 @@ export const lifecycleFixture = {
     },
     {
       age: 18,
-      perMonthPermille: 100,
+      perMonthPermille: 85,
     },
     {
       age: 20,
-      perMonthPermille: 150,
+      perMonthPermille: 127,
     },
     {
       age: 25,
-      perMonthPermille: 150,
+      perMonthPermille: 127,
     },
     {
       age: 30,
-      perMonthPermille: 110,
+      perMonthPermille: 93,
     },
     {
       age: 35,
-      perMonthPermille: 50,
+      perMonthPermille: 42,
     },
     {
       age: 38,
-      perMonthPermille: 25,
+      perMonthPermille: 21,
     },
     {
       age: 40,
-      perMonthPermille: 10,
+      perMonthPermille: 8,
     },
     {
       age: 43,
-      perMonthPermille: 2,
+      perMonthPermille: 1,
     },
     {
       age: 45,
@@ -140,7 +140,7 @@ export const lifecycleFixture = {
     spouseSharePermille: 333,
   },
   houseLine: 'patrilineal',
-  softCapPerTownPermille: 900,
+  softCapPerTownPermille: 550,
   bereavement: {
     moodHitPerOpinionPermille: 600,
     socialHit: 40,
