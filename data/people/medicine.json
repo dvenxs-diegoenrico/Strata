@@ -126,9 +126,24 @@
     "folkCarePermille": 400,
     "capacityPerPractitioner": 60,
     "roles": [
-      { "practice": 1, "id": "midwife", "weightPermille": 500, "minTier": 0 },
-      { "practice": 2, "id": "healer", "weightPermille": 400, "minTier": 0 },
-      { "practice": 3, "id": "physician", "weightPermille": 100, "minTier": 2 }
+      {
+        "practice": 1,
+        "id": "midwife",
+        "weightPermille": 500,
+        "minTier": 0
+      },
+      {
+        "practice": 2,
+        "id": "healer",
+        "weightPermille": 400,
+        "minTier": 0
+      },
+      {
+        "practice": 3,
+        "id": "physician",
+        "weightPermille": 100,
+        "minTier": 2
+      }
     ]
   }
 }

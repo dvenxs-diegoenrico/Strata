@@ -98,6 +98,16 @@ export { fallbackGuardian, kinGuardian, placeOrphans } from './lifecycle/guardia
 export { LIFE_GENESIS_STREAM, NO_BIRTH_TICK, seedLineage } from './lifecycle/genesis';
 export { addHouse, houseOfChild } from './lifecycle/houses';
 export { drawChildMind } from './lifecycle/childMind';
+export { agingSystem } from './lifecycle/systems/aging';
+export { medicineSystem } from './lifecycle/systems/medicine';
+export {
+  efficacyPermille,
+  staffedPermille,
+  tierForKnowledge,
+  townCarePermille,
+} from './lifecycle/medicine';
+export { lineageCensusSystem } from './lifecycle/systems/lineageCensus';
+export { lineageHungerSystem } from './lifecycle/systems/lineageHunger';
 export type { LifeTokens as LineageLifeTokens } from './lifecycle/schema';
 export {
   EPOCH_TICKS,

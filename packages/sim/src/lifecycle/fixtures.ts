@@ -8,6 +8,7 @@ export const lifecycleFixture = {
       marries: false,
       fertile: false,
       verbSet: 'infant',
+      workPermille: 0,
     },
     {
       id: 'child',
@@ -16,6 +17,7 @@ export const lifecycleFixture = {
       marries: false,
       fertile: false,
       verbSet: 'child',
+      workPermille: 0,
     },
     {
       id: 'youth',
@@ -24,6 +26,7 @@ export const lifecycleFixture = {
       marries: true,
       fertile: true,
       verbSet: 'adult',
+      workPermille: 600,
     },
     {
       id: 'young',
@@ -32,6 +35,7 @@ export const lifecycleFixture = {
       marries: true,
       fertile: true,
       verbSet: 'adult',
+      workPermille: 1000,
     },
     {
       id: 'prime',
@@ -40,6 +44,7 @@ export const lifecycleFixture = {
       marries: true,
       fertile: true,
       verbSet: 'adult',
+      workPermille: 1000,
     },
     {
       id: 'elder',
@@ -48,14 +53,16 @@ export const lifecycleFixture = {
       marries: true,
       fertile: false,
       verbSet: 'elder',
+      workPermille: 800,
     },
     {
       id: 'twilight',
       startAge: 65,
-      works: false,
+      works: true,
       marries: false,
       fertile: false,
       verbSet: 'elder',
+      workPermille: 450,
     },
   ],
   gestationDays: 252,
@@ -131,8 +138,16 @@ export const lifecycleFixture = {
 };
 export const genesFixture = {
   ids: ['intelligence', 'athleticism', 'constitution', 'build', 'complexion', 'hair', 'eyes'],
-  founder: { mean: 128, spread: 30 },
-  heredity: { segregation: 120, regressionPermille: 500, mutationPermille: 5, mutationStep: 25 },
+  founder: {
+    mean: 128,
+    spread: 30,
+  },
+  heredity: {
+    segregation: 120,
+    regressionPermille: 500,
+    mutationPermille: 5,
+    mutationStep: 25,
+  },
   effects: {
     athleticismYieldPermille: 150,
     athleticismAccidentPermille: 300,
@@ -140,9 +155,16 @@ export const genesFixture = {
     intelligenceRecoveryPermille: 200,
     constitutionSicknessPermille: 300,
     constitutionBirthPermille: 250,
+    impairmentYieldPermille: 500,
   },
-  stunting: { hungerAbove: 170, maxPenalty: 40 },
-  childMind: { personalityHeritabilityPermille: 450, valueDriftPermille: 500 },
+  stunting: {
+    hungerAbove: 170,
+    maxPenalty: 40,
+  },
+  childMind: {
+    personalityHeritabilityPermille: 450,
+    valueDriftPermille: 500,
+  },
 };
 export const surnamesFixture = [
   'Ashby',

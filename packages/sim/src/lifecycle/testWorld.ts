@@ -222,8 +222,16 @@ export function genesisTestWorld(seed = 42, patch?: (d: LifecycleData) => Lifecy
       lt.kin,
       lt.condition,
       lt.house,
+      lt.townHealth,
     ],
-    resources: [...ledgerSchemaPart.resources, wt.economy, wt.climate, mt.tally, lt.lifeTally],
+    resources: [
+      ...ledgerSchemaPart.resources,
+      wt.economy,
+      wt.climate,
+      mt.tally,
+      lt.lifeTally,
+      lt.medicine,
+    ],
     grids: [wt.tiles],
     eventTypes: [
       ...ledgerSchemaPart.eventTypes,

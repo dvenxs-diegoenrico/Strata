@@ -33,6 +33,8 @@ const StageSchema = z.strictObject({
   startAge: age,
   /** May hold a job and enter the working census. */
   works: z.boolean(),
+  /** Labour productivity of a working person at this stage (permille of an adult); must be 0 exactly when `works` is false. */
+  workPermille: permille,
   /** May court and marry (still gated by marriage.minMarryAge). */
   marries: z.boolean(),
   /** May conceive (women) or father (men), scaled by the fertility curve. */
@@ -100,6 +102,8 @@ export const LifecycleParamsSchema = z
     const bad = (message: string) => ctx.addIssue({ code: 'custom', message });
     p.stages.forEach((s, i) => {
       if (s.id !== STAGE_IDS[i]) bad(`stages[${i}] must be '${STAGE_IDS[i]}'`);
+      if (s.works === (s.workPermille === 0))
+        bad(`stages[${i}]: workPermille must be 0 exactly when works is false`);
       if (i === 0 && s.startAge !== 0) bad('first stage must start at age 0');
       const prev = p.stages[i - 1];
       if (prev && s.startAge <= prev.startAge) bad('stage start ages must be strictly ascending');
@@ -138,6 +142,8 @@ export const GeneParamsSchema = z.strictObject({
   effects: z.strictObject({
     /** Labour yield bonus (permille) at athleticism 255 relative to 128. */
     athleticismYieldPermille: permille,
+    /** Labour weight lost (permille) by a worker at impairment 255, linear below that. */
+    impairmentYieldPermille: permille,
     /** Accident hazard reduction (permille) at athleticism 255. */
     athleticismAccidentPermille: permille,
     /** Weight (0-20) of intelligence in the study verb score. */

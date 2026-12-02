@@ -247,6 +247,15 @@ export const mortalityFixture = {
       infantScalePermille: 2500,
       sicknessScalePermille: 1800,
       above: 64,
+      stageScalePermille: {
+        infant: 2500,
+        child: 1750,
+        youth: 1000,
+        young: 1000,
+        prime: 1000,
+        elder: 1200,
+        twilight: 1800,
+      },
     },
     crowding: {
       abovePermille: 1000,
@@ -395,9 +404,24 @@ export const medicineFixture = {
     folkCarePermille: 400,
     capacityPerPractitioner: 60,
     roles: [
-      { practice: 1, id: 'midwife', weightPermille: 500, minTier: 0 },
-      { practice: 2, id: 'healer', weightPermille: 400, minTier: 0 },
-      { practice: 3, id: 'physician', weightPermille: 100, minTier: 2 },
+      {
+        practice: 1,
+        id: 'midwife',
+        weightPermille: 500,
+        minTier: 0,
+      },
+      {
+        practice: 2,
+        id: 'healer',
+        weightPermille: 400,
+        minTier: 0,
+      },
+      {
+        practice: 3,
+        id: 'physician',
+        weightPermille: 100,
+        minTier: 2,
+      },
     ],
   },
 };

@@ -21,6 +21,8 @@ import type { LineageTokens } from '../tokens';
 export const SICKNESS_STREAM = 'life.sickness';
 /** `condition.severity` is a u8 in units of 4 permille (250 = 1000 permille). */
 export const SEVERITY_UNIT = 4;
+/** One lasting impairment adds this much to the u8 impairment score (four levels to 255). */
+export const IMPAIRMENT_LEVEL = 64;
 const SEVERE_AT = 750;
 
 /**
@@ -182,7 +184,11 @@ export function conditionsSystem(t: LineageTokens): System {
               : 0;
           // A second, conditional draw: only survivors of severe illness or wounds roll for a lasting impairment.
           if (chance > 0 && rng.nextRange(0, 999) < chance) {
-            vita.set(id, 'impairment', Math.min(255, vita.get(id, 'impairment') + 1));
+            vita.set(
+              id,
+              'impairment',
+              Math.min(255, vita.get(id, 'impairment') + IMPAIRMENT_LEVEL),
+            );
             ctx.emit({
               type: 'life.impaired',
               actors: [id],

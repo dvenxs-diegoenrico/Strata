@@ -1,7 +1,7 @@
 import { CAL } from '../kernel/clock/calendar';
 import { STAGE_IDS, stageOf } from './dataSchemas';
 import type { LifeData } from './lifeData';
-import { PPM } from './hazard';
+import { PPM, applyEfficacy } from './hazard';
 
 /** Ages are whole years 0..MAX_AGE; every per-age table has MAX_AGE + 1 entries (index = age, clamped). */
 export const MAX_AGE = 130;
@@ -198,3 +198,12 @@ export const atAge = (table: Int32Array | Uint8Array, ageYears: number): number 
 /** Efficacy (permille) of care at a tier for an efficacy key index. */
 export const efficacyAt = (t: LifeTables, tier: number, key: number): number =>
   t.efficacy[tier * t.efficacyKeys.length + key]!;
+
+/** A hazard after a town's care at a tier for an efficacy key (negative efficacy raises it). */
+export const treated = (
+  ppm: number,
+  t: LifeTables,
+  tier: number,
+  key: number,
+  carePermille: number,
+): number => applyEfficacy(ppm, efficacyAt(t, tier, key), carePermille);

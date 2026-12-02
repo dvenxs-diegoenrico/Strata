@@ -4,9 +4,7 @@
     "name": "Work the land",
     "kind": "plain",
     "works": true,
-    "keys": [
-      "role:villager"
-    ],
+    "keys": ["role:villager"],
     "utility": {
       "needs": {
         "hunger": 8,
@@ -34,21 +32,14 @@
         "comfort": 14
       }
     },
-    "stages": [
-      "youth",
-      "young",
-      "prime",
-      "elder"
-    ]
+    "stages": ["youth", "young", "prime", "elder"]
   },
   {
     "id": "thrift",
     "name": "Work and live frugally",
     "kind": "plain",
     "works": true,
-    "keys": [
-      "role:villager"
-    ],
+    "keys": ["role:villager"],
     "utility": {
       "needs": {
         "hunger": 5,
@@ -75,21 +66,14 @@
         "meaning": 3
       }
     },
-    "stages": [
-      "young",
-      "prime",
-      "elder",
-      "twilight"
-    ]
+    "stages": ["young", "prime", "elder", "twilight"]
   },
   {
     "id": "rest",
     "name": "Rest at home",
     "kind": "plain",
     "works": false,
-    "keys": [
-      "need:energy"
-    ],
+    "keys": ["need:energy"],
     "utility": {
       "needs": {
         "energy": 10,
@@ -119,9 +103,7 @@
     "name": "Loaf about",
     "kind": "plain",
     "works": false,
-    "keys": [
-      "role:villager"
-    ],
+    "keys": ["role:villager"],
     "utility": {
       "needs": {
         "energy": 2
@@ -145,24 +127,14 @@
         "comfort": -5
       }
     },
-    "stages": [
-      "child",
-      "youth",
-      "young",
-      "prime",
-      "elder",
-      "twilight"
-    ]
+    "stages": ["child", "youth", "young", "prime", "elder", "twilight"]
   },
   {
     "id": "socialize",
     "name": "Spend time with neighbours",
     "kind": "bond",
     "works": false,
-    "keys": [
-      "need:social",
-      "place:town"
-    ],
+    "keys": ["need:social", "place:town"],
     "utility": {
       "needs": {
         "social": 10
@@ -188,24 +160,14 @@
       },
       "opinion": 6
     },
-    "stages": [
-      "child",
-      "youth",
-      "young",
-      "prime",
-      "elder",
-      "twilight"
-    ]
+    "stages": ["child", "youth", "young", "prime", "elder", "twilight"]
   },
   {
     "id": "help",
     "name": "Help a neighbour",
     "kind": "gift",
     "works": true,
-    "keys": [
-      "need:meaning",
-      "need:social"
-    ],
+    "keys": ["need:meaning", "need:social"],
     "utility": {
       "needs": {
         "social": 3,
@@ -236,23 +198,14 @@
       "coinsPercent": 5,
       "reserve": 100
     },
-    "stages": [
-      "child",
-      "youth",
-      "young",
-      "prime",
-      "elder",
-      "twilight"
-    ]
+    "stages": ["child", "youth", "young", "prime", "elder", "twilight"]
   },
   {
     "id": "spend",
     "name": "Treat oneself at market",
     "kind": "purchase",
     "works": true,
-    "keys": [
-      "need:comfort"
-    ],
+    "keys": ["need:comfort"],
     "utility": {
       "needs": {
         "comfort": 10
@@ -278,21 +231,14 @@
       "coinsPercent": 8,
       "reserve": 150
     },
-    "stages": [
-      "young",
-      "prime",
-      "elder",
-      "twilight"
-    ]
+    "stages": ["young", "prime", "elder", "twilight"]
   },
   {
     "id": "pray",
     "name": "Pray and keep vigil",
     "kind": "plain",
     "works": true,
-    "keys": [
-      "need:meaning"
-    ],
+    "keys": ["need:meaning"],
     "utility": {
       "needs": {
         "meaning": 10
@@ -316,24 +262,14 @@
         "energy": -3
       }
     },
-    "stages": [
-      "child",
-      "youth",
-      "young",
-      "prime",
-      "elder",
-      "twilight"
-    ]
+    "stages": ["child", "youth", "young", "prime", "elder", "twilight"]
   },
   {
     "id": "study",
     "name": "Study and tinker",
     "kind": "plain",
     "works": false,
-    "keys": [
-      "need:meaning",
-      "need:comfort"
-    ],
+    "keys": ["need:meaning", "need:comfort"],
     "utility": {
       "needs": {
         "meaning": 5
@@ -357,21 +293,14 @@
         "comfort": -3
       }
     },
-    "stages": [
-      "youth",
-      "young",
-      "prime",
-      "elder"
-    ]
+    "stages": ["youth", "young", "prime", "elder"]
   },
   {
     "id": "quarrel",
     "name": "Pick a quarrel",
     "kind": "bond",
     "works": false,
-    "keys": [
-      "need:social"
-    ],
+    "keys": ["need:social"],
     "utility": {
       "needs": {
         "social": -2
@@ -398,23 +327,14 @@
       },
       "opinion": -14
     },
-    "stages": [
-      "youth",
-      "young",
-      "prime",
-      "elder",
-      "twilight"
-    ]
+    "stages": ["youth", "young", "prime", "elder", "twilight"]
   },
   {
     "id": "play",
     "name": "Play",
     "kind": "plain",
     "works": false,
-    "keys": [
-      "place:town",
-      "need:social"
-    ],
+    "keys": ["place:town", "need:social"],
     "utility": {
       "needs": {
         "social": 8,
@@ -435,20 +355,14 @@
         "energy": -20
       }
     },
-    "stages": [
-      "infant",
-      "child"
-    ]
+    "stages": ["infant", "child"]
   },
   {
     "id": "learn",
     "name": "Learn",
     "kind": "plain",
     "works": false,
-    "keys": [
-      "place:town",
-      "need:meaning"
-    ],
+    "keys": ["place:town", "need:meaning"],
     "utility": {
       "needs": {
         "meaning": 8
@@ -467,20 +381,14 @@
         "energy": -15
       }
     },
-    "stages": [
-      "child",
-      "youth"
-    ]
+    "stages": ["child", "youth"]
   },
   {
     "id": "chore",
     "name": "Help at home",
     "kind": "plain",
     "works": false,
-    "keys": [
-      "place:town",
-      "role:villager"
-    ],
+    "keys": ["place:town", "role:villager"],
     "utility": {
       "needs": {
         "comfort": 4
@@ -500,9 +408,6 @@
         "meaning": 15
       }
     },
-    "stages": [
-      "child",
-      "youth"
-    ]
+    "stages": ["child", "youth"]
   }
 ]

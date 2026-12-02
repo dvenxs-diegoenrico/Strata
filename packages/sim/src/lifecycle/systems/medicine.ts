@@ -1,108 +1,152 @@
-import type { EntityId } from '../../kernel/entity/entityId';
 import { idIndex } from '../../kernel/entity/entityId';
 import type { System } from '../../kernel/pipeline/system';
-import { lineageCols } from '../context';
-import { ageYears } from '../lineage';
-import {
-  advanceKnowledge,
-  practitionerTarget,
-  roleSplit,
-  tierForKnowledge,
-  townCarePermille,
-} from '../medicine';
-import type { LineageTokens } from '../tokens';
+import type { MindTokens } from '../../mind/schema';
+import type { WorldTokens } from '../../world/schema';
+import type { LifecycleData } from '../dataSchemas';
+import { stageOf } from '../dataSchemas';
+import { expressed } from '../genes';
+import { EPOCH_TICKS, YEAR_TICKS } from '../lineage';
+import { tierForKnowledge } from '../medicine';
+import type { MedicineData } from '../medicineData';
+import type { LifeTokens } from '../schema';
+import { at, colOf } from './at';
+
+/** Verbs whose last choice makes a person a scholar (study) or a practitioner candidate (help or study). */
+const STUDY = 'study';
+const CANDIDATE_VERBS = ['help', STUDY] as const;
 
 /**
- * Yearly medicine (spec 5.10, the thin practitioner hook):
- * 1. Knowledge decays, then grows with this year's scholars (people whose current verb is `study`), weighted by
- *    intelligence; the tech tier follows the data thresholds both ways and a change emits `life.techTier`.
- * 2. Per town: practitioners who died are simply gone; the shortfall to the data target is filled by the most
- *    intelligent eligible adults (verb `study` or `help`, intelligence and age gates), ties by id, no RNG; roles
- *    are filled by the tier's role split. Surplus practitioners keep practising (no forced retirement).
- * 3. `careCapacity` = folk care + practitioner coverage (permille); `sanitation` mirrors the tier (0..250, /4).
+ * Yearly medicine (spec 5.10).
+ * (a) World knowledge: k' = k - floor(k * decay / 1000) + floor(perScholarPoints * sum(intelligence) / 128) over
+ *     persons whose last verb is `study`; the tech tier follows the knowledge up AND down (`life.techTier`).
+ * (b) Each town's `sanitation` comes from the tier data.
+ * (c) Practitioners are recomputed from the store each year: dead people are gone with their vita; people in the
+ *     last life stage (twilight) retire. Free slots (floor(population * perTownPermille / 1000) minus the
+ *     current practitioners) go to candidates: last verb help/study, expressed intelligence >= minIntelligence,
+ *     age >= minAge in a working stage that is not the last, no practice yet. Candidates are ranked by one
+ *     `life.practice` draw each; the role is drawn by weight among roles staffed at the current tier.
+ *     Practitioners keep `person.employed = 1`. `careCapacity` = the practitioner count of the town.
  */
-export function medicineSystem(t: LineageTokens): System {
-  const m = t.life.medicine;
-  const verbIds = t.compiled.verbIds;
-  const study = verbIds.indexOf('study') + 1;
-  const help = verbIds.indexOf('help') + 1;
+export function medicineSystem(
+  t: LifeTokens,
+  wt: Pick<WorldTokens, 'person' | 'residence' | 'town'>,
+  mt: Pick<MindTokens, 'psyche'>,
+  d: Pick<LifecycleData, 'lifecycle'> & { readonly medicine: MedicineData },
+  verbIds: readonly string[],
+): System {
+  const m = d.medicine;
+  const studyIdx = verbIds.indexOf(STUDY);
+  if (studyIdx < 0) throw new RangeError(`medicineSystem: verb '${STUDY}' is not in the catalog`);
+  const candidateCodes = CANDIDATE_VERBS.map((v) => {
+    const i = verbIds.indexOf(v);
+    if (i < 0) throw new RangeError(`medicineSystem: verb '${v}' is not in the catalog`);
+    return i + 1;
+  });
+  const stages = d.lifecycle.stages;
+  const lastStage = stages.length - 1;
+  const { perTownPermille, minIntelligence, minAge, roles } = m.practitioners;
+  const perScholar = m.knowledge.perScholarPoints;
+  const decay = m.knowledge.decayPermillePerYear;
   return {
     name: 'life.medicine',
     cadence: 'year',
-    reads: [t.person, t.residence, t.psyche, t.lineage, t.town],
-    writes: [t.vita, t.townHealth, t.medicine],
-    streams: [],
+    reads: [wt.residence, wt.town, t.lineage, mt.psyche],
+    writes: [wt.person, t.vita, t.townHealth, t.medicine],
+    streams: ['life.practice'],
     run(ctx) {
-      const persons = ctx.store(t.person);
-      const vita = ctx.store(t.vita);
-      const psyche = ctx.store(t.psyche);
-      const res = ctx.store(t.residence);
-      const towns = ctx.store(t.town);
+      const persons = ctx.store(wt.person);
+      const towns = ctx.store(wt.town);
       const health = ctx.store(t.townHealth);
-      const med = ctx.resource(t.medicine);
-      const lc = lineageCols(ctx, t);
-      const lastVerb = psyche.columns.lastVerb!;
+      const vita = ctx.store(t.vita);
+      const res = ctx.resource(t.medicine);
+      const lastVerb = colOf(ctx.store(mt.psyche).columns, 'lastVerb');
+      const { household, employed } = persons.columns;
+      const { town: home } = ctx.store(wt.residence).columns;
+      const { lineage: link, stunting, practice } = vita.columns;
+      const lineageCols = ctx.store(t.lineage).columns;
+      const birthTick = colOf(lineageCols, 'birthTick');
+      const intelligence = colOf(lineageCols, 'intelligence');
 
-      interface TownRow {
-        pop: number;
-        practitioners: number;
-        candidates: { id: EntityId; iq: number }[];
-      }
-      const rows = new Map<number, TownRow>();
-      let scholarIq = 0;
-      vita.forEach((id, vi) => {
-        const li = idIndex(vita.columns.lineage[vi]!);
-        const iq = lc.intelligence[li]!;
-        const verb = psyche.has(id) ? lastVerb[idIndex(id)]! : 0;
-        if (verb === study && study > 0) scholarIq += iq;
-        const town = res.get(persons.get(id, 'household') as EntityId, 'town');
-        let row = rows.get(town);
-        if (row === undefined) {
-          row = { pop: 0, practitioners: 0, candidates: [] };
-          rows.set(town, row);
+      // Pass 1: scholars, town populations, current practitioners, candidates.
+      let scholarInt = 0;
+      const population = new Map<number, number>();
+      const practising = new Map<number, number>();
+      const candidates = new Map<number, number[]>();
+      persons.forEachIndex((i) => {
+        const li = idIndex(at(link, i));
+        const ti = idIndex(at(home, idIndex(at(household, i))));
+        population.set(ti, (population.get(ti) ?? 0) + 1);
+        const intel = expressed(at(intelligence, li), at(stunting, i));
+        const verb = at(lastVerb, i);
+        if (verb === studyIdx + 1) scholarInt += intel;
+        const age = Math.floor((ctx.tick + EPOCH_TICKS - at(birthTick, li)) / YEAR_TICKS);
+        const stage = stageOf(age, d.lifecycle);
+        if (at(practice, i) > 0) {
+          if (stage >= lastStage) {
+            practice[i] = 0; // retired
+          } else {
+            practising.set(ti, (practising.get(ti) ?? 0) + 1);
+            employed[i] = 1;
+          }
+          return;
         }
-        row.pop++;
-        if (vita.columns.practice[vi]! > 0) row.practitioners++;
-        else if (
-          (verb === study || verb === help) &&
-          verb > 0 &&
-          iq >= m.practitioners.minIntelligence &&
-          ageYears(lc.birthTick[li]!, ctx.tick) >= m.practitioners.minAge
-        )
-          row.candidates.push({ id, iq });
+        const st = stages[stage];
+        if (st === undefined || !st.works || stage >= lastStage || age < minAge) return;
+        if (intel < minIntelligence || !candidateCodes.includes(verb)) return;
+        const list = candidates.get(ti);
+        if (list === undefined) candidates.set(ti, [i]);
+        else list.push(i);
       });
 
-      const before = med.get('techTier');
-      const knowledge = advanceKnowledge(med.get('knowledge'), scholarIq, m);
-      const tier = tierForKnowledge(knowledge, t.tables);
-      med.set('knowledge', knowledge);
-      if (tier !== before) {
-        med.set('techTier', tier);
+      // (a) knowledge and tier.
+      const old = res.get('knowledge');
+      const knowledge =
+        old - Math.floor((old * decay) / 1000) + Math.floor((perScholar * scholarInt) / 128);
+      res.set('knowledge', knowledge);
+      const oldTier = res.get('techTier');
+      const tier = tierForKnowledge(knowledge, m);
+      if (tier !== oldTier) {
+        res.set('techTier', tier);
         ctx.emit({
           type: 'life.techTier',
-          payload: { tier, from: before, label: m.tiers[tier]!.label },
-          label: `medicine ${tier > before ? 'advances' : 'slips back'} to ${m.tiers[tier]!.label}`,
+          payload: { from: oldTier, to: tier, knowledge },
+          label: tier > oldTier ? 'knowledge-rose' : 'knowledge-fell',
         });
       }
 
-      const sanitation = Math.max(0, Math.min(250, Math.floor(t.tables.sanitation[tier]! / 4)));
-      towns.forEach((town) => {
-        const row = rows.get(town) ?? { pop: 0, practitioners: 0, candidates: [] };
-        const need = practitionerTarget(row.pop, m) - row.practitioners;
-        if (need > 0 && row.candidates.length > 0) {
-          row.candidates.sort((a, b) => b.iq - a.iq || a.id - b.id);
-          const chosen = row.candidates.slice(0, need);
-          const split = roleSplit(chosen.length, tier, m);
-          let k = 0;
-          split.forEach((count, ri) => {
-            for (let c = 0; c < count; c++)
-              vita.set(chosen[k++]!.id, 'practice', m.practitioners.roles[ri]!.practice);
-          });
-          row.practitioners += chosen.length;
+      // (c) apprenticeship, per town in ascending index order.
+      const open = roles.filter((r) => r.minTier <= tier);
+      const openWeight = open.reduce((a, r) => a + r.weightPermille, 0);
+      const rng = ctx.rng('life.practice');
+      towns.forEachIndex((ti) => {
+        const slots =
+          Math.floor(((population.get(ti) ?? 0) * perTownPermille) / 1000) -
+          (practising.get(ti) ?? 0);
+        const list = candidates.get(ti);
+        if (slots <= 0 || list === undefined || openWeight <= 0) return;
+        const ranked = list
+          .map((i) => ({ i, draw: rng.nextU32() }))
+          .sort((a, b) => a.draw - b.draw || a.i - b.i);
+        for (const { i } of ranked.slice(0, slots)) {
+          let pick = rng.nextInt(openWeight);
+          let role = open[0];
+          for (const r of open) {
+            role = r;
+            if (pick < r.weightPermille) break;
+            pick -= r.weightPermille;
+          }
+          practice[i] = role?.practice ?? 0;
+          employed[i] = 1;
+          practising.set(ti, (practising.get(ti) ?? 0) + 1);
         }
-        if (!health.has(town)) health.add(town);
-        health.set(town, 'careCapacity', townCarePermille(row.practitioners, row.pop, m));
-        health.set(town, 'sanitation', sanitation);
+      });
+
+      // (b) per-town sanitation and care capacity.
+      const sanitation = m.tiers[tier]?.sanitation ?? 0;
+      towns.forEach((id, ti) => {
+        if (!health.has(id)) health.add(id);
+        health.columns.sanitation[ti] = sanitation;
+        health.columns.careCapacity[ti] = practising.get(ti) ?? 0;
       });
     },
   };

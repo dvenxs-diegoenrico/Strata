@@ -1,6 +1,9 @@
 {
   "ids": ["intelligence", "athleticism", "constitution", "build", "complexion", "hair", "eyes"],
-  "founder": { "mean": 128, "spread": 30 },
+  "founder": {
+    "mean": 128,
+    "spread": 30
+  },
   "heredity": {
     "segregation": 120,
     "regressionPermille": 500,
@@ -13,8 +16,15 @@
     "intelligenceStudyWeight": 4,
     "intelligenceRecoveryPermille": 200,
     "constitutionSicknessPermille": 300,
-    "constitutionBirthPermille": 250
+    "constitutionBirthPermille": 250,
+    "impairmentYieldPermille": 500
   },
-  "stunting": { "hungerAbove": 170, "maxPenalty": 40 },
-  "childMind": { "personalityHeritabilityPermille": 450, "valueDriftPermille": 500 }
+  "stunting": {
+    "hungerAbove": 170,
+    "maxPenalty": 40
+  },
+  "childMind": {
+    "personalityHeritabilityPermille": 450,
+    "valueDriftPermille": 500
+  }
 }

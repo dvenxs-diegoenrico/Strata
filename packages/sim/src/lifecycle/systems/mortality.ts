@@ -4,9 +4,8 @@ import type { System } from '../../kernel/pipeline/system';
 import { lineageCols, wealthRanks } from '../context';
 import { DEATH_ACCESS, killPerson } from '../death';
 import { ageYears } from '../lineage';
-import { treated } from '../medicine';
 import { geneReduction, hungerFactor, scaleHazard, wealthFactor } from '../modifiers';
-import { MAX_AGE, atAge } from '../tables';
+import { MAX_AGE, atAge, treated } from '../tables';
 import type { LineageTokens } from '../tokens';
 
 export const MORTALITY_STREAM = 'life.mortality';

@@ -1,86 +1,174 @@
 import { describe, expect, it } from 'vitest';
-import type { Builder } from '../testWorld';
-import { runDays, testTokens } from '../testWorld';
+import { idIndex, type EntityId } from '../../kernel/entity/entityId';
+import type { MedicineData } from '../medicineData';
+import { deathScenario, TICK } from '../scenario.testkit';
 import { medicineSystem } from './medicine';
+import { runSystem } from './runSystem.testkit';
 
-const t = testTokens();
-const study = t.compiled.verbIds.indexOf('study') + 1;
+const YEAR = 8064;
+const STUDY = 5; // lastVerb = verb index + 1; study is appended after the 4 fixture verbs
 
-function town(n: number, verb: number, iq = 200) {
-  return (b: Builder) => {
-    let hh = b.household(0);
-    for (let k = 0; k < n; k++) {
-      if (k % 6 === 0) hh = b.household(0);
-      const p = b.person(hh, 30, {
-        genes: {
-          intelligence: iq,
-          athleticism: 128,
-          constitution: 128,
-          build: 128,
-          complexion: 128,
-          hair: 128,
-          eyes: 128,
-        },
-      });
-      b.world.store(t.psyche).set(p, 'lastVerb', verb);
-    }
-  };
-}
-const years = (n: number) => 336 * n + 1;
-
-describe('medicineSystem', () => {
-  it('tier rises when knowledge crosses its threshold and slips back when scholars vanish', () => {
-    const sim = runDays(t, town(300, study), [medicineSystem(t)], years(3));
-    const med = sim.world.resource(t.medicine);
-    expect(med.get('techTier')).toBeGreaterThan(0);
-    const tierEvents = sim.world.events.since(0).filter((e) => e.type === 'life.techTier');
-    expect(tierEvents.length).toBeGreaterThan(0);
-
-    // Same knowledge, no scholars: decay only.
-    const idle = runDays(
-      t,
-      (b) => {
-        town(50, 0)(b);
-        b.world.resource(t.medicine).set('knowledge', t.life.medicine.knowledge.thresholds[0]!);
-        b.world.resource(t.medicine).set('techTier', 1);
-      },
-      [medicineSystem(t)],
-      years(3),
-    );
-    expect(idle.world.resource(t.medicine).get('techTier')).toBe(0);
+function setup(patchMedicine?: (m: MedicineData) => void) {
+  const s = deathScenario();
+  const medicine: MedicineData = JSON.parse(JSON.stringify(s.lifeData.medicine)) as MedicineData;
+  if (patchMedicine) patchMedicine(medicine);
+  const d = { lifecycle: s.life.lifecycle, medicine };
+  const verbIds = [...s.compiled.verbIds, 'study'];
+  const sys = medicineSystem(s.lt, s.wt, s.mt, d, verbIds);
+  const R = s.world.resource(s.lt.medicine);
+  const TH = s.world.store(s.lt.townHealth);
+  const townOf = (p: EntityId): EntityId =>
+    s.world.store(s.wt.residence).get(s.hhOf(p), 'town') as EntityId;
+  const adults = s.persons.slice();
+  adults.forEach((p) => {
+    s.setAge(p, 30);
+    s.L.set(s.lid(p), 'intelligence', 128);
   });
-
-  it('a town without eligible people gets only folk care', () => {
-    const sim = runDays(t, town(100, 0), [medicineSystem(t)], 2);
-    const h = sim.world.store(t.townHealth);
-    let care = -1;
-    h.forEach((id) => (care = h.get(id, 'careCapacity')));
-    expect(care).toBe(t.life.medicine.practitioners.folkCarePermille);
-  });
-
-  it('practitioner count never exceeds the data share (plus one) and improves care', () => {
-    const sim = runDays(t, town(500, study), [medicineSystem(t)], 2);
-    const vita = sim.world.store(t.vita);
-    let n = 0;
-    vita.forEach((_, i) => {
-      if (vita.columns.practice[i]! > 0) n++;
+  const verb = (p: EntityId, v: number) => s.PS.set(p, 'lastVerb', v);
+  const year = (n: number) => runSystem(s.world, sys, TICK + n * YEAR);
+  const practitioners = (): EntityId[] => {
+    const out: EntityId[] = [];
+    s.V.forEach((p, i) => {
+      if ((s.V.columns.practice[i] ?? 0) > 0) out.push(p);
     });
-    expect(n).toBe(
-      Math.max(1, Math.floor((500 * t.life.medicine.practitioners.perTownPermille) / 1000)),
-    );
-    const h = sim.world.store(t.townHealth);
-    h.forEach((id) =>
-      expect(h.get(id, 'careCapacity')).toBeGreaterThan(
-        t.life.medicine.practitioners.folkCarePermille,
-      ),
-    );
+    return out;
+  };
+  return { s, sys, R, TH, townOf, adults, verb, year, practitioners };
+}
+
+describe('medicineSystem knowledge and tier', () => {
+  it('knowledge = old - decay + scholars weighted by intelligence', () => {
+    const { R, adults, verb, year } = setup();
+    adults.slice(0, 10).forEach((p) => verb(p, STUDY));
+    R.set('knowledge', 1000);
+    year(0);
+    expect(R.get('knowledge')).toBe(1000 - 15 + 50);
+  });
+
+  it('intelligence weights the points (255 vs 128)', () => {
+    const { s, R, adults, verb, year } = setup();
+    adults.slice(0, 10).forEach((p) => {
+      verb(p, STUDY);
+      s.L.set(s.lid(p), 'intelligence', 255);
+    });
+    year(0);
+    expect(R.get('knowledge')).toBe(Math.floor((5 * 2550) / 128));
+  });
+
+  it('tier rises only when knowledge crosses its threshold and can slip back when scholars vanish', () => {
+    const { s, R, year } = setup();
+    R.set('knowledge', 199);
+    year(0);
+    expect(R.get('techTier')).toBe(0);
+    expect(s.eventsOf('life.techTier')).toHaveLength(0);
+    R.set('knowledge', 215);
+    year(1);
+    expect(R.get('knowledge')).toBe(215 - 3);
+    expect(R.get('techTier')).toBe(1);
+    const up = s.eventsOf('life.techTier');
+    expect(up).toHaveLength(1);
+    expect(up[0]?.payload).toMatchObject({ from: 0, to: 1, knowledge: 212 });
+    for (let y = 2; y < 8; y++) year(y);
+    expect(R.get('techTier')).toBe(0);
+    const all = s.eventsOf('life.techTier');
+    expect(all).toHaveLength(2);
+    expect(all[1]?.payload).toMatchObject({ from: 1, to: 0 });
+    expect(R.get('knowledge')).toBeLessThan(200);
   });
 
   it('same seed same tier history', () => {
-    const a = runDays(t, town(200, study, 150), [medicineSystem(t)], years(4));
-    const b = runDays(t, town(200, study, 150), [medicineSystem(t)], years(4));
-    expect(a.world.resource(t.medicine).get('knowledge')).toBe(
-      b.world.resource(t.medicine).get('knowledge'),
-    );
+    const run = () => {
+      const { R, adults, verb, year, practitioners } = setup();
+      adults.slice(0, 60).forEach((p, i) => verb(p, i % 2 === 0 ? STUDY : 4));
+      const hist: number[] = [];
+      for (let y = 0; y < 12; y++) {
+        year(y);
+        hist.push(R.get('techTier'), R.get('knowledge'), practitioners().length);
+      }
+      return hist;
+    };
+    expect(run()).toEqual(run());
+  });
+});
+
+describe('medicineSystem practitioners', () => {
+  const rich = (m: MedicineData) => {
+    m.practitioners.perTownPermille = 100;
+  };
+
+  it('practitioner count never exceeds the data share, and each gets a staffed role and a job', () => {
+    const { s, adults, verb, townOf, year, practitioners } = setup(rich);
+    adults.forEach((p) => verb(p, 4)); // help
+    for (let y = 0; y < 3; y++) year(y);
+    const byTown = new Map<number, number>();
+    const pop = new Map<number, number>();
+    adults.forEach((p) => {
+      const t = idIndex(townOf(p));
+      pop.set(t, (pop.get(t) ?? 0) + 1);
+    });
+    for (const p of practitioners()) {
+      const t = idIndex(townOf(p));
+      byTown.set(t, (byTown.get(t) ?? 0) + 1);
+      expect(s.V.get(p, 'practice')).toBeGreaterThanOrEqual(1);
+      expect(s.V.get(p, 'practice')).toBeLessThanOrEqual(2); // physician needs tier 2
+      expect(s.P.get(p, 'employed')).toBe(1);
+    }
+    expect(byTown.size).toBeGreaterThan(0);
+    for (const [t, n] of byTown) expect(n).toBe(Math.floor(((pop.get(t) ?? 0) * 100) / 1000));
+  });
+
+  it('only qualified people become practitioners', () => {
+    const { s, adults, verb, year, practitioners } = setup(rich);
+    const [dull, idle, kid, ok] = adults;
+    if (!dull || !idle || !kid || !ok) throw new Error('need people');
+    s.L.set(s.lid(dull), 'intelligence', 100);
+    verb(dull, 4);
+    verb(idle, 1);
+    verb(kid, 4);
+    s.setAge(kid, 9);
+    // everyone else is idle, so only `ok` can qualify
+    adults.forEach((p) => {
+      if (p !== ok && p !== dull && p !== kid) verb(p, 1);
+    });
+    verb(ok, STUDY);
+    for (let y = 0; y < 3; y++) year(y);
+    expect(practitioners()).toEqual([ok]);
+  });
+
+  it('records careCapacity (practitioner count) and sanitation per town', () => {
+    const { s, R, TH, adults, verb, townOf, year, practitioners } = setup(rich);
+    adults.forEach((p) => verb(p, 4));
+    R.set('knowledge', 900); // tier 2: sanitation -100
+    year(0);
+    expect(R.get('techTier')).toBe(2);
+    const counts = new Map<number, number>();
+    for (const p of practitioners()) {
+      const t = townOf(p);
+      counts.set(t, (counts.get(t) ?? 0) + 1);
+    }
+    expect(counts.size).toBeGreaterThan(0);
+    for (const [t, n] of counts) {
+      expect(TH.get(t as EntityId, 'careCapacity')).toBe(n);
+      expect(TH.get(t as EntityId, 'sanitation')).toBe(-100);
+    }
+    expect(s.world.store(s.wt.town).count).toBeGreaterThan(0);
+  });
+
+  it('a dead practitioner leaves the census and an aged-out one loses the slot', () => {
+    const { s, TH, adults, verb, townOf, year, practitioners } = setup(rich);
+    adults.forEach((p) => verb(p, 4));
+    year(0);
+    const before = practitioners();
+    expect(before.length).toBeGreaterThan(1);
+    const [a, b] = before;
+    if (!a || !b) throw new Error('need two');
+    const ta = townOf(a);
+    const capA = TH.get(ta, 'careCapacity');
+    s.kill(a);
+    s.setAge(b, 90);
+    year(1);
+    expect(practitioners()).not.toContain(a);
+    expect(s.V.get(b, 'practice')).toBe(0);
+    expect(TH.get(ta, 'careCapacity')).toBeLessThanOrEqual(capA);
   });
 });
