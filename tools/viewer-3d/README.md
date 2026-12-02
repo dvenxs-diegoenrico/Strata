@@ -16,12 +16,26 @@ python3 -m http.server 8000                                # from the REPO ROOT
   `npm pack three@0.160.0 && tar xzf three-0.160.0.tgz && mkdir -p tools/viewer-3d/vendor && mv package tools/viewer-3d/vendor/three`
   → open `http://localhost:8000/tools/viewer-3d/?local` (`vendor/` is git-ignored).
 
+## Play the demo (the real simulation)
+The viewer can run the actual `@strata/sim` world (5 towns, ~1,100 people with minds, markets and harvests) in a Web Worker,
+and drive the island, a town panel, a life ledger, a causal chronicle with *Why?*, and decision cards from it:
+```bash
+node tools/viewer-3d/build-sim.mjs <checkout of the sim line, pnpm-installed>   # -> vendor/strata-sim.js (git-ignored)
+```
+Then serve and open the viewer as above. `?seed=N` picks another world; `?nosim` shows the art-only viewer. The protocol,
+the state → picture mapping and the requests to the sim line are in **`docs/VIEW_BRIDGE.md`**. Code: `build-sim.mjs`,
+`src/sim/worker.js` (owns the Simulation), `src/sim/bridge.js` (pacing, RPC), `src/ui/demo.js` (panels, cards).
+
 ## Controls
 | | |
 |---|---|
 | **Time of day** | Dawn / Noon / Sunset / Night buttons, or scrub the slider (`1`–`4`). Rotates the sun/moon, tints light, brings up lantern torchlight and warm `#D0AE71`/`#E4C98D` window glow, and switches the palette-lock ramp. |
 | **Camera** | opens at the isometric diorama angle **45° yaw / 38° pitch** (also the *Village* and *Island* presets); drag = orbit (elevation limited to 28–62° polar), right-drag = pan, wheel / `+` `−` = zoom in locked steps **0.5× · 1× · 2×** (12 / 24 / 48 px per tile), `Q` `E` or the ⟲ ⟳ buttons = 45° turns, *Village* / *Island* presets, *Spin*. |
 | **Animation** | *Pause/Play* (`Space`), *Follow walker* (`F` cycles through the walkers; right-drag to stop following). |
+| **Rotation** | `Q` `E` / ⟲ ⟳ are eased 45° turns; a drag that ends off-angle eases back to 45° yaw / 38° pitch. *Free orbit* turns snapping off. |
+| **Season** | Spring / Summer / Autumn / Winter buttons, or `Y` to cycle. |
+| **Interiors** | *Closed* / *Near (2×)* (buildings near the view centre open at 2× zoom) / *All* (`X`); click a building to open or close it. |
+| **Shadows** | *Cast shadows* checkbox or `H`. |
 | **Shaders** | *Palette-lock* (`P`), *Ink outline* (`O`), *Cel bands* — switch them off to compare raw vs. 8-bit-shaded output. Internal resolution: 480×270 or 640×360. |
 
 ## What it loads
@@ -101,8 +115,21 @@ One clock drives everything (it only advances while playing, so a paused frame i
 * Every moving sprite (≈50) is one `InstancedBufferGeometry` draw with the same 20° lean-back and 1/cos(elev−tilt)
   stretch as the scatter props (an up-vector basis in `spriteVert` instead of per-mesh rotations).
 
+## hd2d-viewer tasks t1–t8
+Task map, asset contracts and placeholders: **`docs/ART_BIBLE.md` §21**. Code:
+* **t1 shadows** `src/shadows.js`: a 2048² sun/moon depth map with a depth variant of every material. Receivers fall into the cel
+  SHADOW band (`shaders.js` `sunVis` / `shadeCard`). Cards turn to the sun to cast, and are shadowed as a whole by the ground at their feet.
+* **t2 water** `shaders.js` `SWELL` + `solidFrag` glints: whole-texel swell on open-sea tiles, reflection-weighted glint clusters.
+* **t3 rotation** `main.js` `turn` / `settle` / `stepTween`: eased turns that settle onto the 45°/38° lattice.
+* **t4 volume** `world.js` `buildVolumes` (canopy masses) and `buildCrops` (furrow ridges, never inked, `uNoInk`).
+* **t5 directions** `anim.js` `pickView` / `viewSequences`: front/back on diagonals, side when screen-horizontal; placeholder = front cycle.
+* **t6 foam** `src/water.js` `buildFoam` + `shaders.js` `foamFrag`: procedural surf on every sea/land edge, or a pipeline foam sequence.
+* **t7 seasons** `shaders.js` `SEASON` + `main.js` `applySeason`: snow drifts, snow caps, autumn foliage swaps, seasonal crops.
+* **t8 cutaway** `world.js` `PART` / `buildInterior` + `shaders.js` cut logic in `solidVert` (`uCut`), `main.js` `updateCut` / `pickBuilding`.
+
 ## Limits (prototype)
-No cast shadows or shadow maps; moving sprites are front-facing (mirrored by direction, no back/side views yet); water is
-flat (animated by texture frames, not geometry); trees and rocks are 2D billboards (not 3D meshes), forest/field tiles are
+Walk side/back views, seasonal art and interior art are placeholders until the pipeline ships them (contracts in
+`docs/ART_BIBLE.md` §21). Water moves only in whole-texel swells (no refraction or depth fade). Shadows are a single map with
+no cascades (about 37 shadow texels per tile); trees and rocks are 2D billboards (not 3D meshes), forest/field tiles are
 textured blocks, and orbiting resamples the terrain tile textures (nearest-sampled, then
 palette-locked, so it stays crisp but terrain texels can shimmer while rotating).

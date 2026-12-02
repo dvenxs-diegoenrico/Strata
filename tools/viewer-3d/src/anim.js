@@ -160,7 +160,8 @@ export class Walker {
       this.pause -= dt; this.v = 0;
     } else {
       const remain = this.stopAtEnd ? this.seg.length - this.s : Infinity;
-      const target = Math.min(this.vmax, Math.sqrt(2 * ACCEL * Math.max(remain, 0)));
+      // `hold` (set from sim state: this person is not out and about this week) eases them to a standstill
+      const target = this.hold ? 0 : Math.min(this.vmax, Math.sqrt(2 * ACCEL * Math.max(remain, 0)));
       const dv = target - this.v;
       this.v += Math.sign(dv) * Math.min(Math.abs(dv), ACCEL * dt);
       step = this.v * dt;
@@ -188,11 +189,12 @@ export class Walker {
     this.h = this.h == null ? hy : this.h + (hy - this.h) * (1 - Math.exp(-dt * 10));
     this.dir = [tx, tz];
   }
-  /** sprite id for the current walk phase (idle when standing) */
+  /** sprite id for the current walk phase (idle when standing), in the current view direction (t5) */
   frame() {
-    if (!this.moving) return this.seq.rest;
-    const f = Math.floor((this.dist / this.stride) * 4) % 4;
-    return this.seq.frames[f];
+    const seq = (this.views && this.views[this.view]) || this.seq;
+    if (!this.moving) return seq.rest || this.seq.rest;
+    const f = Math.floor((this.dist / this.stride) * 4) % seq.frames.length;
+    return seq.frames[f];
   }
 }
 
@@ -200,6 +202,37 @@ export class Walker {
 function mulberry(seed) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// ---------------------------------------------------------------- t5: view-relative walking direction
+// Art Bible §07 asks for walking in 4-8 directions. Directions are relative to the CAMERA: moving toward the viewer
+// shows the front cycle, away shows the back, across shows the side (authored facing screen-right; mirrored for left).
+// Sequence names the viewer looks up in manifest.animations (contract in docs/ART_BIBLE.md):
+//   <char>_walk  (front, exists)   <char>_walk-side   <char>_walk-back
+// A missing view falls back to the front cycle (mirrored by screen direction): that is the PLACEHOLDER until the
+// pipeline draws side/back frames. The choice has hysteresis so a diagonal walker does not flicker between views.
+export const VIEWS = ['front', 'side', 'back'];
+export function viewSequences(seqs, frontName) {
+  const front = seqs.get(frontName);
+  const out = { front };
+  for (const v of ['side', 'back']) {
+    const s_ = seqs.get(`${frontName}-${v}`);
+    out[v] = s_ || null;
+  }
+  return out;
+}
+/** pick the view for heading (hx, hz) given the camera's horizontal right/forward vectors; `prev` adds hysteresis.
+ *  Isometric convention: at the 45° diorama yaw every road runs diagonally on screen, so diagonal motion uses the
+ *  front (toward the viewer) or back (away) cycle, mirrored for screen-left; the side cycle is for motion that is
+ *  nearly screen-horizontal (camera turned onto a 0°/90° lattice angle). Hysteresis avoids flicker at the boundary. */
+export function pickView(hx, hz, right, fwd, prev) {
+  const side = hx * right.x + hz * right.z, away = hx * fwd.x + hz * fwd.z;
+  const len = Math.hypot(side, away) || 1, a = Math.abs(away) / len;
+  const sideLimit = prev === 'side' ? 0.45 : 0.30;             // |away| share under which motion counts as sideways
+  const mirror = Math.abs(side) / len > 0.2 ? Math.sign(side) : 0;   // 0 = keep the current mirror (no jitter flips)
+  if (a < sideLimit) return { view: 'side', mirror };
+  if (Math.abs(away) / len < 0.12 && prev !== 'side') return { view: prev, mirror };
+  return { view: away > 0 ? 'back' : 'front', mirror };
 }
 
 export class Life {
@@ -217,6 +250,7 @@ export class Life {
       const y = cellHeight(layout, v.x, v.y) + 0.01;
       if (v.action.startsWith('walking') && walkSeq && graph.has(v.x, v.y)) {
         const w = new Walker(graph, [v.x, v.y], walkSeq, mulberry(v.x * 131 + v.y * 7 + 1), layout);
+        w.views = viewSequences(this.seqs, walkSeq.name); w.view = 'front';
         w.i = layer.add(w.frame(), w.x, w.h + 0.01, w.z); w.id = v.id;
         this.walkers.push(w);
       } else {
@@ -253,28 +287,49 @@ export class Life {
     this.update(0, new THREE.Vector3(1, 0, 0));
   }
 
-  /** Advance the clock by dt (0 = just re-pose) and write every instance. `right` = camera right (horizontal). */
-  update(dt, right) {
+  /** Sim bridge (docs/VIEW_BRIDGE.md): pose villager slot k (layout.villagers order) with one of its character's
+   *  action sprites, e.g. 'eating'; null restores the layout pose. Unknown sprites fall back to the layout pose. */
+  setVillagerAction(k, action) {
+    const p = this.people[k];
+    if (!p) return false;
+    if (!action) { p.override = p.overrideAction = null; return true; }
+    const id = p.v.sprite.replace(/_[a-z0-9-]+$/, `_${action}`);
+    if (!this.layer.atlas.has(id)) { p.override = p.overrideAction = null; return false; }
+    p.override = id; p.overrideAction = action;
+    return true;
+  }
+  /** Advance the clock by dt (0 = just re-pose) and write every instance. `right`/`fwd` = camera axes (horizontal). */
+  update(dt, right, fwd = new THREE.Vector3(0, 0, -1)) {
     this.clock += dt;
     const t = this.clock, L = this.layer;
-    const face = (dx, dz, prev) => {                         // mirror by on-screen direction, with hysteresis
+    const face = (dx, dz, prev) => {                         // mirror by on-screen direction, with hysteresis (boats, gulls)
       const sx = dx * right.x + dz * right.z;
       return Math.abs(sx) > 0.25 ? Math.sign(sx) : prev;
     };
+    const stats = { front: 0, side: 0, back: 0, placeholder: 0 };
     for (const w of this.walkers) {
       w.update(dt);
-      if (w.v > 0.05) w.facing = face(w.dir[0], w.dir[1], w.facing);
+      if (w.v > 0.05) {
+        const pv = pickView(w.dir[0], w.dir[1], right, fwd, w.view);
+        w.view = pv.view;
+        // real side art faces screen-right, so it mirrors for leftward motion; front/back placeholders mirror too
+        if (pv.mirror) w.facing = pv.mirror;
+      }
+      stats[w.view]++;
+      if (!w.views[w.view]) stats.placeholder++;
       L.set(w.i, w.frame(), w.x, w.h + 0.01, w.z, w.facing);
     }
+    this.viewStats = stats;
     for (const p of this.people) {
       const { v } = p;
-      let id = v.sprite, y = p.y;
-      if (p.seq) {                                            // professions: idle <-> working beat
+      let id = p.override ?? v.sprite, y = p.y;
+      const action = p.overrideAction ?? v.action;
+      if (p.seq && !p.override) {                             // professions: idle <-> working beat
         const f = Math.floor(t * p.seq.fps + p.phase) % p.seq.frames.length;
         id = p.seq.frames[f];
-      } else if (v.action === 'celebrating') {                // hop: 0 / 1 / 2 / 1 texels
+      } else if (action === 'celebrating') {                  // hop: 0 / 1 / 2 / 1 texels
         y += [0, 1, 2, 1, 0, 0][Math.floor(t * 9 + p.phase) % 6] * TEXEL;
-      } else if (v.action === 'arguing' || v.action === 'socializing') {
+      } else if (action === 'arguing' || action === 'socializing') {
         y += (Math.floor(t * 2.5 + p.phase) % 4 === 0 ? 1 : 0) * TEXEL;   // gesturing bob on the beat
       }
       L.set(p.i, id, v.x + 0.5, y, v.y + 0.5, 1);
