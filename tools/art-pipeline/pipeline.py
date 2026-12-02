@@ -41,10 +41,11 @@ from canvas import Canvas, checkerboard_count, isolated_count, seeded_rng  # noq
 SEG = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 NAME_RE = re.compile(rf"^({SEG})_({SEG})_({SEG})_({SEG})_({SEG})$")
 CATEGORIES = {"terrain", "water", "vegetation", "prop", "building", "character", "portrait", "profession",
-              "effect", "scene", "icon", "ui", "narrative"}
+              "effect", "scene", "icon", "ui", "narrative", "fauna"}
 ERAS = {"origins", "village", "town", "institutions", "industry", "networks", "contemporary", "future"}
-STATES = {"base", "intact", "construction", "damaged", "idle", "working", "walking-a", "walking-b",
-          "loop", "sleeping", "socializing", "eating", "carrying", "celebrating", "arguing", "grieving", "illness", "overlay", "dawn", "noon", "sunset", "night",
+STATES = {"base", "intact", "construction", "damaged", "idle", "working", "walking-a", "walking-b", "walking-c", "walking-d",
+          "loop", "flow-1", "flow-2", "flow-3", "flap-a", "flap-b", "puff-a", "puff-b", "puff-c",
+          "sleeping", "socializing", "eating", "carrying", "celebrating", "arguing", "grieving", "illness", "overlay", "dawn", "noon", "sunset", "night",
           "neutral", "content", "curious", "confident", "worried", "tired", "angry", "grieving"}
 SPRITE_PX, PORTRAIT_PX = 24, 48
 SPRITE_COLS, PORTRAIT_COLS = 16, 8
@@ -206,6 +207,23 @@ def expand_specs(cast, profs, tiles, icons=None, ui=None, extra=None):
     for t in tiles["bridge"]:
         add(t["id"], "sprites", (lambda t=t: rt.render_bridge(seeded_rng(t["id"]))),
             kind="bridge", footprint=[1, 1], anchor=[12, 12], tile_role="road")
+    # --- animated tile frames: frame 0 is the base tile itself, frames 1..3 are derived from it (seamless rolls)
+    by_id = {t["id"]: t for t in tiles["terrain"]}
+    for an in tiles.get("animated", []):
+        t = by_id[an["base"]]
+        variant_prefix = an["base"].rsplit("_", 1)[0]
+        for k in (1, 2, 3):
+            def _frame(t=t, an=an, k=k):
+                base = rt.render_terrain(t["kind"], t.get("params"), seeded_rng(t["id"]))
+                base.merge_isolated()
+                base.despeckle()
+                return rt.animate_tile(an["kind"], an.get("params"), base, k, seeded_rng(t["id"]))
+            add(f"{variant_prefix}_flow-{k}", "sprites", _frame, kind=t["kind"], footprint=[1, 1], anchor=[12, 12],
+                tile_role="terrain", frame_of=an["base"], frame_index=k)
+    # --- free-standing world elements (trees, boat, gulls, smoke puffs) for the 3D diorama
+    for e in tiles.get("elements", []):
+        add(e["id"], "sprites", (lambda e=e: rt.render_element(e["kind"], seeded_rng(e["id"]))),
+            kind=e["kind"], footprint=[1, 1], anchor=[12, 23], tile_role="element", element_role=e["role"])
     # --- scatter props: trees, shrubs, rocks, reeds, crates... (transparent 24px sprites, billboarded by the 3D viewer)
     for e in tiles.get("props", []):
         add(e["id"], "sprites", (lambda e=e: rt.render_prop(e["kind"], seeded_rng(e["id"]))),
@@ -392,11 +410,12 @@ ACCESS = {
     "portrait": "Emotion carried by brow angle, lids and mouth shape plus tear/sweat marks - not colour alone.",
     "icon": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
     "ui": "Panel type is distinguishable by edge decoration and header emblem, not colour alone; dark and light variants keep text-safe contrast.",
+    "fauna": "Wildlife reads by silhouette and wing pose (up/down frames), never colour alone.",
     "narrative": "Seals and dividers are shape-coded (scalloped wax, ringed ink stamp, diamond rule, node-and-arrow chain); never colour alone.",
 }
 LAYER = {"effect": "weather_overlay", "terrain": "ground", "water": "ground", "vegetation": "ground_overlay", "prop": "structure",
          "building": "structure", "character": "actor", "profession": "actor", "portrait": "ui_portrait",
-         "icon": "ui_icon", "ui": "ui_frame", "narrative": "ui_document"}
+         "icon": "ui_icon", "ui": "ui_frame", "narrative": "ui_document", "fauna": "actor"}
 
 
 def build(root: Path, quiet=False):
@@ -517,6 +536,7 @@ def build(root: Path, quiet=False):
         manifest["foliage"] = {"leaf_clumps": [c["id"] for c in extra["foliage"]["clumps"]], "ramp": extra["foliage"]["ramp"],
                                "ramp_hex": [pal.colors[n] for n in extra["foliage"]["ramp"]], "glint": pal.colors[extra["foliage"]["glint"]],
                                "card_px": [24, 24], "note": "cutout cards (alpha < 0.5 discarded); light them with the canopy sphere normal"}
+    manifest["animations"] = annotate_animations(entries, tiles, cast, profs)
 
     # --- 3D / shader support data (NOT art sheets: these are data maps and are exempt from palette checks) ---
     lut_im, lut_info = palette_lut(pal)
@@ -589,6 +609,47 @@ def build(root: Path, quiet=False):
         if orphans:
             print(f"\nWARNING: hand_refined files with no matching recipe id (ignored): {orphans}")
     return manifest
+
+
+WALK_CYCLE = ("walking-a", "walking-c", "walking-b", "walking-d")   # contact L -> passing -> contact R -> passing
+WALK_STRIDE_TILES = 0.6        # distance covered by one full 4-frame cycle: frames advance with distance, so feet never slide
+WALK_SPEED_TILES = 1.9         # default stroll speed (tiles / second) -> ~12.7 frames per second
+
+
+def annotate_animations(entries, tiles, cast, profs):
+    """Fill each entry's `animation` block and return the list of named sequences (also in manifest["animations"]).
+
+    `drive` says what advances the frames: "time" (fps), "distance" (walk cycles: one cycle per stride_tiles moved),
+    or "lifetime" (particles: the sequence is spread over the particle's life).
+    """
+    by = {e["id"]: e for e in entries}
+    seqs = []
+
+    def seq(name, ids, fps, drive="time", **extra):
+        ids = [i for i in ids if i in by]
+        if len(ids) < 2:
+            return
+        s_ = {"name": name, "frames": ids, "fps": fps, "drive": drive, **extra}
+        seqs.append(s_)
+        for k, i in enumerate(ids):
+            by[i]["animation"] = {"frames": len(ids), "fps": fps, "sequence": name, "index": k, "drive": drive, **extra}
+
+    for an in tiles.get("animated", []):
+        pre = an["base"].rsplit("_", 1)[0]
+        seq(an["base"], [an["base"]] + [f"{pre}_flow-{k}" for k in (1, 2, 3)], an["fps"])
+    for c in cast["characters"]:
+        pre = f"character_{c['culture']}_{c['era']}_{c['id']}-adult"
+        seq(f"{pre}_walk", [f"{pre}_{st}" for st in WALK_CYCLE], round(4 * WALK_SPEED_TILES / WALK_STRIDE_TILES, 2),
+            drive="distance", stride_tiles=WALK_STRIDE_TILES, speed_tiles=WALK_SPEED_TILES, rest=f"{pre}_idle")
+    chars = {c["id"]: c for c in cast["characters"]}
+    for p, v in profs.items():
+        c = chars[v["showcase"]]
+        pre = f"profession_{c['culture']}_{c['era']}_{p}-{c['id']}"
+        seq(f"{pre}_work", [f"{pre}_idle", f"{pre}_working"], 2)
+    for ea in tiles.get("element_animations", []):
+        seq(ea["frames"][0].rsplit("_", 1)[0] if "frames" in ea else ea["sequence"][0].rsplit("_", 1)[0],
+            ea["sequence"], ea["fps"], drive="lifetime" if ea.get("mode") == "lifetime" else "time")
+    return seqs
 
 
 def palette_lut(pal: Palette):

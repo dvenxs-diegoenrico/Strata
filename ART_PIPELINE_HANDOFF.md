@@ -1,7 +1,7 @@
 # STRATA Art Pipeline — Handoff Brief (for Gemini)
 
 **Repo:** `dvenxs-diegoenrico/strata` · **Branch:** `claude/practical-lovelace-hmpmwu` (pushed, no PR)
-**Status:** Sprint 2 + HD-2D 3D prototype done. 361 packed assets + 8 scenes + shader data (palette LUT, normal sheet, island layout). 99 tests pass. A Three.js viewer lives in `tools/viewer-3d/`.
+**Status:** Sprint 3 + HD-2D pass 2 done (animated textures, 4-frame walk cycle, boats/gulls/smoke, animated viewer; O(1) palette LUT, isometric camera, scatter props). 420 packed assets + 8 scenes + shader data (palette LUTs, normal sheet, island layout). 107 tests pass. A Three.js viewer lives in `tools/viewer-3d/`.
 
 ## 1. Context
 - STRATA = world & life simulator. Art direction: *pixel-art structure × anime/cartoon characters × editorial UI* (Art Bible v1.0).
@@ -95,7 +95,16 @@ Cast cultures: coastal, highland, riverine, ashland, terraced, harbor.
 - **Cliffs:** every vertical face samples the scree tile (per-face UV offset). **Props:** 11 new sprites in the pipeline (trees, palm, shrubs, reeds, rocks, crate, barrel, haystack), 172 scattered via `island_layout.json["props"]`, drawn as one instanced mesh.
 - Tests: 99 (the viewer-contract tests were updated because the palette loop / torch uniforms were removed on purpose; the 44 original art tests are untouched).
 
-## 12. HD-2D look upgrade — asset side (T5, T7, T8, T9 + FX expansion; branch `hd2d-pipeline`)
+## 12. Sprint 3: textures, animation, new elements
+- **Textures:** animated frames for deep sea, shallows, 3 river shapes (flow along the channel / around the bend; banks fixed) and lava (churn + hot-crust pulse). 18 new frames, `<variant>_flow-1..3`.
+- **Characters:** 4-frame walk cycle (`walking-a/c/b/d` = contact/passing/contact/passing) for all 12; contact frames sink 1px. Brann now walks in the village (4 walkers).
+- **New elements:** fishing boat, gull (new `fauna` category), 3-stage smoke puff; `scenes.place_elements` adds 4 boat lanes + 3 gull loops to `island_layout.json`. (Vegetation comes from the §11 scatter props: this sprint's own trees were dropped in the merge to avoid duplicates.)
+- **Manifest:** `animations` list + per-asset `animation.sequence/index/drive`. 420 assets after the merge.
+- **Viewer:** `src/anim.js`. Walkers follow the road graph on C1 Bézier paths at constant arc-length speed with eased accel/braking, distance-driven walk frames, lane keeping, mirrored facing; sprites and camera snap to whole texels; SmoothDamp follow-cam (`F`), play/pause (`Space`). Professions work, boats sail, gulls circle, chimney/crater smoke, lantern flicker, lava glows at night. Moving sprites (villagers, professions, boats, gulls, smoke) are one instanced draw, leaning back 20° like the props; lantern decals flicker.
+- **Tests:** Python suite gains `TestAnimationAndElements` (8 tests, 107 total); smoke test adds animation + per-walker motion checks (full cycle, >30 tiles/30 s, max step < 0.06 tile/frame, peak accel < 45 tiles/s²).
+- **Still open:** side/back walking views (sprites are front-facing and mirrored), shoreline foam animation, seasonal variants, interiors.
+
+## 13. HD-2D look upgrade — asset side (T5, T7, T8, T9 + FX expansion; branch `hd2d-pipeline`)
 Every new asset is in `assets/packed/manifest.json` with `id, sheet, x,y,w,h, col,row, uv [u0,v0,u1,v1]` (top-left origin) and `raw`. New sprites are appended last, so existing sprite UVs never moved (tested). The `effects` sheet is a shelf: it grew to 144x288, so read effect UVs from the manifest, never cache them.
 - **T5 foliage** — `render_foliage.py`: `vegetation_woodland_origins_leaf-clump-{a,b,c}_base` (raw in `raw_generated/vegetation/`, packed in `sprites.png`); ramp in `manifest["foliage"]`.
 - **T7 flipbooks** — `render_effects.py`, `effects` sheet. One asset per effect, a horizontal strip with `animation{frames,fps,frames_px,frames_uv}`; `manifest["flipbooks"]` maps kind -> id. Opaque clusters only, seamless loops.

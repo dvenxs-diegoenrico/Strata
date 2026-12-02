@@ -263,7 +263,7 @@ def village_folk():
         (14, 21, "mara", "walking-a"), (16, 21, "tomas", "carrying"), (18, 21, "sela", "socializing"),
         (19, 21, "odo", "arguing"), (21, 21, "hale", "walking-b"), (23, 21, "nia", "celebrating"),
         (20, 19, "kerr", "eating"), (25, 21, "zuri", "walking-a"), (19, 23, "lumi", "grieving"),
-        (24, 23, "yara", "illness"), (18, 17, "iven", "carrying"), (27, 21, "brann", "socializing"),
+        (24, 23, "yara", "illness"), (18, 17, "iven", "carrying"), (27, 21, "brann", "walking-c"),
     ]
 
 
@@ -273,6 +273,9 @@ def village_professions():
             (21, 19, "healer"), (17, 19, "merchant"), (22, 21, "priest")]
 
 
+# boats ply straight deep-water lanes (the island fills most of the map), turning about at each end
+BOAT_LANES = [((1.5, 3.5), (1.5, 26.5)), ((4.5, 0.5), (36.5, 0.5)), ((2.5, 28.6), (16.5, 28.6)), ((37.5, 22.5), (38.6, 28.6))]
+GULL_LOOPS = [(33.0, 24.0, 2.6, 4.2), (20.0, 20.5, 4.5, 5.0), (8.0, 27.0, 3.0, 4.6)]     # (cx, cy, radius, altitude)
 LANTERNS = [(12, 21), (17, 21), (20, 22), (24, 21), (28, 21), (20, 19)]     # street lanterns (night glow, torchlight)
 
 
@@ -510,4 +513,18 @@ def build_layout(images, cast, profs, flipbooks=None):
         "cells": cells, "river": [list(p) for p in info["river"]], "road": sorted([list(p) for p in info["road"]]),
         "bridge": sorted([list(p) for p in info["bridge"]]), "buildings": buildings, "villagers": villagers,
         "professions": pros, "lanterns": [list(p) for p in LANTERNS],
+        **place_elements(info, villagers, pros),
     }
+
+
+def place_elements(info, villagers, pros):
+    """The moving 3D-only elements (vegetation is `scatter_props`): boats on deep-water lanes, gull loops, and the
+    sprite ids the viewer animates (gull/smoke name animation sequences in manifest["animations"])."""
+    boats = [{"a": list(a), "b": list(b), "speed": round(0.55 + 0.12 * i, 2), "phase": round(0.31 * i, 2)}
+             for i, (a, b) in enumerate(BOAT_LANES)]
+    gulls = [{"cx": cx, "cy": cy, "r": r, "alt": alt, "speed": round(0.55 + 0.1 * i, 2), "dir": 1 if i % 2 == 0 else -1}
+             for i, (cx, cy, r, alt) in enumerate(GULL_LOOPS)]
+    return {"boats": boats, "gulls": gulls,
+            "element_sprites": {"boat": "prop_coastal_village_boat-a_base",
+                                "gull": "fauna_coastal_origins_gull-a",
+                                "smoke": "effect_volcanic_origins_smoke-a"}}

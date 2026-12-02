@@ -289,8 +289,8 @@ class TestPackingAndManifest(Base):
         self.assertEqual(cats["building"], 24)
         self.assertEqual(cats["profession"], 12)
         self.assertEqual(cats["portrait"], 96 + 9)
-        self.assertEqual(cats["character"], 12 + 9 + 120 + 36)         # + the 32x48 street-zoom set (12 x idle/walking-a/b)
-        self.assertEqual(cats["effect"], 3 + 12)                   # 3 weather overlays + 12 flipbook strips (T7 + FX expansion)
+        self.assertEqual(cats["character"], 12 + 9 + 144 + 36)     # 12-state set + the 32x48 street-zoom set (12 x idle/walking-a/b)
+        self.assertEqual(cats["effect"], 3 + 3 + 12)               # 3 weather overlays + 3 smoke-puff stages + 12 flipbook strips
         self.assertEqual(self.manifest["scenes"].__len__(), 8)
         self.assertEqual(self.sheets["portraits"].size[0], 8 * 48)
         self.assertEqual(self.sheets["sprites"].size[0], 16 * 24)
@@ -316,12 +316,12 @@ class TestActionsAndEffects(Base):
                 i = f"character_{c['culture']}_{c['era']}_{c['id']}-adult_{st}"
                 self.assertIn(i, self.by_id)
                 hs.add(sha(self.root / "assets/raw_generated/sprites" / f"{i}.png"))
-            self.assertEqual(len(hs), 11, c["id"])
-        self.assertEqual(set(self.cast["actions"]), {"walking-a", "walking-b", "sleeping", "socializing", "eating",
+            self.assertEqual(len(hs), 13, c["id"])
+        self.assertEqual(set(self.cast["actions"]), {"walking-a", "walking-b", "walking-c", "walking-d", "sleeping", "socializing", "eating",
                                                      "carrying", "celebrating", "arguing", "grieving", "illness"})
 
     def test_three_weather_overlays_are_sparse_and_transparent(self):
-        eff = [i for i in self.ids("effect_") if i.endswith("_overlay")]          # the T7 flipbooks are strips, tested below
+        eff = [i for i in self.ids("effect_") if i.endswith("_overlay")]
         self.assertEqual({i.split("_")[3] for i in eff}, {"rain-light", "ashfall", "fog-low"})
         for i in eff:
             im = Image.open(self.root / "assets/raw_generated/sprites" / f"{i}.png").convert("RGBA")
@@ -505,16 +505,19 @@ class TestActionLoops(Base):
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         return max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
 
-    def test_all_ten_actions_distinct_from_each_other_and_idle(self):
-        self.assertEqual(len(self.cast["actions"]), 10)
+    def test_all_twelve_actions_distinct_from_each_other_and_idle(self):
+        self.assertEqual(len(self.cast["actions"]), 12)
         for c in self.cast["characters"]:
             hs = {a: self.sprite(c, a).tobytes() for a in ["idle"] + self.cast["actions"]}
-            self.assertEqual(len(set(hs.values())), 11, c["id"])
+            self.assertEqual(len(set(hs.values())), 13, c["id"])
 
     def test_walk_has_a_true_one_pixel_bob(self):
+        # 4-frame cycle: contact frames (a, b) sink 1px below the passing frames (c, d)
         for c in self.cast["characters"]:
-            a, b = self.sprite(c, "walking-a"), self.sprite(c, "walking-b")
-            self.assertEqual(self.skin_top(a, c), self.skin_top(b, c) + 1, f"{c['id']}: contact frame sits 1px lower than passing frame")
+            tops = {f: self.skin_top(self.sprite(c, f), c) for f in ("walking-a", "walking-b", "walking-c", "walking-d")}
+            self.assertEqual(tops["walking-a"], tops["walking-b"], c["id"])
+            self.assertEqual(tops["walking-c"], tops["walking-d"], c["id"])
+            self.assertEqual(tops["walking-a"], tops["walking-c"] + 1, f"{c['id']}: contact frame sits 1px lower than passing frame")
 
     def test_walk_stride_alternates_feet_and_arms(self):
         for c in self.cast["characters"]:
@@ -1118,6 +1121,117 @@ class TestShaderDataHandRefined(unittest.TestCase):
 
 
 # =============================================================== HD-2D viewer contract (static)
+class TestAnimationAndElements(Base):
+    """Sprint 3: animated tiles, the 4-frame walk cycle, new world elements and the 3D layout that places them."""
+
+    def seqs(self):
+        return {s_["name"]: s_ for s_ in self.manifest["animations"]}
+
+    def img(self, aid):
+        a = self.by_id[aid]
+        return self.sheets["sprites"].crop((a["x"], a["y"], a["x"] + 24, a["y"] + 24))
+
+    def test_every_sequence_frame_exists_and_is_annotated(self):
+        seqs = self.seqs()
+        self.assertGreaterEqual(len(seqs), 6 + 12 + 6 + 2)
+        for name, s_ in seqs.items():
+            self.assertIn(s_["drive"], ("time", "distance", "lifetime"))
+            self.assertGreater(s_["fps"], 0)
+            for k, fid in enumerate(s_["frames"]):
+                an = self.by_id[fid]["animation"]
+                self.assertEqual((an["sequence"], an["index"], an["frames"]), (name, k, len(s_["frames"])), fid)
+        self.assertEqual(self.by_id["terrain_coastal_origins_beach-a_base"]["animation"], {"frames": 1, "fps": 0})
+
+    def test_animated_tiles_are_seamless_derivatives_of_the_base(self):
+        an = json.loads((self.root / "data/art/recipes/starter_tiles.json").read_text())["animated"]
+        self.assertEqual(len(an), 6)
+        for a in an:
+            s_ = self.seqs()[a["base"]]
+            frames = [self.img(f) for f in s_["frames"]]
+            self.assertEqual(s_["frames"][0], a["base"])
+            self.assertEqual(len({f.tobytes() for f in frames}), 4, f"{a['base']}: 4 distinct frames")
+            for f in frames:                                       # still fully opaque terrain
+                self.assertTrue(all(p[3] == 255 for p in f.getdata()), a["base"])
+            if a["kind"] in ("deep", "shallow", "lava"):           # a roll keeps the same colour population (lava swaps hot/crust)
+                hist = lambda im: sorted(im.getcolors())
+                if a["kind"] != "lava":
+                    self.assertEqual(hist(frames[0]), hist(frames[1]), a["base"])
+
+    def test_river_frames_flow_but_banks_stay_put(self):
+        for o in ("ns", "ew"):
+            base = self.img(f"water_riverine_origins_river-{o}_base")
+            f1 = self.img(f"water_riverine_origins_river-{o}_flow-1")
+            _, water = rt._band_tile(o, seeded_rng("x"))
+            dry = [(x, y) for y in range(24) for x in range(24) if (x, y) not in water]
+            self.assertTrue(all(base.getpixel(p) == f1.getpixel(p) for p in dry), f"{o}: banks/grass must not move")
+            self.assertNotEqual(base.tobytes(), f1.tobytes())
+
+    def test_walk_cycle_is_distance_driven_and_ordered(self):
+        for c in self.cast["characters"]:
+            pre = f"character_{c['culture']}_{c['era']}_{c['id']}-adult"
+            s_ = self.seqs()[f"{pre}_walk"]
+            self.assertEqual(s_["frames"], [f"{pre}_{f}" for f in ("walking-a", "walking-c", "walking-b", "walking-d")])
+            self.assertEqual(s_["drive"], "distance")
+            self.assertEqual(s_["rest"], f"{pre}_idle")
+            # feet never slide: fps == 4 frames per stride at the nominal speed
+            self.assertAlmostEqual(s_["fps"], 4 * s_["speed_tiles"] / s_["stride_tiles"], places=1)
+            self.assertGreaterEqual(s_["speed_tiles"], 1.5, "swift: at least 1.5 tiles/s")
+
+    def test_passing_frames_lift_the_swing_leg(self):
+        wood = tuple(int(self.pal.colors["wood_dark"][i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+        for c in self.cast["characters"]:
+            if c["cut"] == "robe":
+                continue
+            pre = f"character_{c['culture']}_{c['era']}_{c['id']}-adult"
+            shoes = lambda f: {x for x in range(24) if self.img(f"{pre}_{f}").getpixel((x, 22)) == wood}
+            self.assertNotEqual(shoes("walking-c"), shoes("walking-d"), c["id"])
+            self.assertLess(len(shoes("walking-c")), len(shoes("idle")), f"{c['id']}: one shoe is off the ground")
+
+    def test_new_elements_are_free_standing_and_shape_coded(self):
+        el = json.loads((self.root / "data/art/recipes/starter_tiles.json").read_text())["elements"]
+        self.assertEqual(len(el), 6)                               # vegetation lives in "props" (scatter)
+        hashes = set()
+        for e in el:
+            im = self.img(e["id"])
+            a = [p[3] for p in im.getdata()]
+            self.assertTrue(0 < sum(1 for v in a if v) < 24 * 24 * 0.8, e["id"])     # transparent background
+            self.assertEqual(self.by_id[e["id"]]["pivot"], [12, 23])
+            hashes.add(im.tobytes())
+        self.assertEqual(len(hashes), 6)
+        self.assertEqual(self.by_id["fauna_coastal_origins_gull-a_flap-a"]["category"], "fauna")
+        # smoke puffs grow (bigger silhouette per stage) and never carry an ink ring
+        ink = tuple(int(self.pal.colors["ink"][i:i + 2], 16) for i in (1, 3, 5))
+        sizes = []
+        for st in ("a", "b", "c"):
+            im = self.img(f"effect_volcanic_origins_smoke-a_puff-{st}")
+            sizes.append(sum(1 for p in im.getdata() if p[3]))
+            self.assertFalse(any(p[:3] == ink for p in im.getdata() if p[3]))
+        self.assertLess(sizes[0], sizes[1])
+
+    def test_layout_places_moving_elements_on_legal_ground(self):
+        lay = json.loads((self.root / "assets/packed/island_layout.json").read_text())
+        mat = lay["materials"]
+        road = {tuple(p) for p in lay["road"]}
+        self.assertFalse([p for p in lay["props"] if (int(p["x"]), int(p["y"])) in road], "walkers' road stays clear of props")
+        for k in lay["element_sprites"].values():
+            self.assertTrue(k in self.by_id or any(s_["name"] == k for s_ in self.manifest["animations"]), k)
+        for b in lay["boats"]:                                     # the whole lane is open water
+            for i in range(41):
+                t = i / 40
+                x, y = b["a"][0] + (b["b"][0] - b["a"][0]) * t, b["a"][1] + (b["b"][1] - b["a"][1]) * t
+                self.assertIn(mat[int(y)][int(x)], ("deep", "shallow"), (b, x, y))
+        walkers = [v for v in lay["villagers"] if v["action"].startswith("walking")]
+        self.assertGreaterEqual(len(walkers), 4)
+        for v in walkers:
+            self.assertIn((v["x"], v["y"]), road, f"{v['id']} starts on the road graph")
+
+    def test_viewer_animates_from_manifest_data(self):
+        anim = (REPO / "tools/viewer-3d/src/anim.js").read_text()
+        for needle in ("manifest.animations", "stride", "smoothDamp", "ACCEL", "class Segment", "tAt(", "floor(px + 0.5)"):
+            self.assertIn(needle, anim + (REPO / "tools/viewer-3d/src/shaders.js").read_text(), needle)
+        self.assertIn('id="play"', (REPO / "tools/viewer-3d/index.html").read_text())
+
+
 class TestViewerContract(Base):
     VIEW = REPO / "tools" / "viewer-3d"
 
@@ -1171,7 +1285,7 @@ class TestViewerContract(Base):
         self.assertIn("const CAM = { yaw: 45, pitch: 38 }", main)
         self.assertEqual(main.count("90 - CAM.pitch, CAM.yaw"), 3, "initial camera + Village + Island presets")
         self.assertIn("degToRad(20)", main)
-        self.assertIn("rotation.set(-BILLBOARD_TILT, az, 0, 'YXZ')", main)
+        self.assertIn("new THREE.Euler(-BILLBOARD_TILT, az, 0, 'YXZ')", main)        # moving sprites: tilted basis (anim.js layer)
         self.assertNotIn("SIDE_TILE", world)
         self.assertIn("const CLIFF_TILE = 'terrain_highland_origins_scree-a_base'", world)
         self.assertIn("InstancedMesh", world)
@@ -1216,9 +1330,10 @@ class TestUVsAndStability(Base):
             self.assertTrue((self.root / a["raw"]).exists(), a["raw"])
 
     def test_existing_sprite_positions_are_stable(self):
-        """New sprites are appended last: the viewer's cached UVs for old assets must never move."""
-        anchors = {"water_coastal_origins_deep-a_base": (0, 0), "building_coastal_village_house-a_intact": (240, 48),
-                   "character_coastal_village_mara-adult_idle": (48, 96), "prop_harbor_town_crate-a_intact": (168, 48),
+        """New sprites are appended last: the viewer's cached UVs for old assets must never move.
+        Baseline = the merged hd2d-viewer line (Sprint 3 frames included); all 420 of its assets keep their cell."""
+        anchors = {"water_coastal_origins_deep-a_base": (0, 0), "building_coastal_village_house-a_intact": (48, 96),
+                   "character_coastal_village_mara-adult_idle": (240, 120), "prop_harbor_town_crate-a_intact": (360, 72),
                    "terrain_highland_origins_scree-a_base": (216, 0)}
         for i, xy in anchors.items():
             self.assertEqual((self.by_id[i]["x"], self.by_id[i]["y"]), xy, i)

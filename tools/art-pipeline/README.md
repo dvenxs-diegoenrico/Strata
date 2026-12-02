@@ -3,7 +3,7 @@
 ```bash
 python3 tools/art-pipeline/pipeline.py build    --root .   # generate, validate, pack, print asset table
 python3 tools/art-pipeline/pipeline.py validate --root .   # re-check everything on disk
-python3 tests/art/test_pipeline.py                         # 99 tests
+python3 tests/art/test_pipeline.py                         # 107 tests
 python3 tools/art-pipeline/make_palette.py                 # regenerate the palette (incl. lighting ramps)
 ```
 
@@ -75,6 +75,20 @@ so the "every pixel on the palette" rule applies to `sprites.png` / `portraits.p
 * **Scatter props** (`prop_*`/`vegetation_*`, 11 transparent 24×24 sprites: two trees, palm, two shrubs, reeds, two rocks, crate,
   barrel, haystack) are in `sprites.png` like everything else, and `island_layout.json["props"]` lists 172 deterministic
   placements (sprite id, sub-tile x/y, scale) around the village ring, forest, shoreline, volcano and market.
+
+## Sprint 3: textures, animation, new elements
+* **Walk cycle is now 4 frames** for every character: `walking-a` (contact, left leg forward, body 1px down), `walking-c`
+  (passing: legs under the body, swing leg lifted, body high), `walking-b` (contact, right forward), `walking-d` (passing).
+  Sequence in `manifest.animations` (`<char>_walk`, `drive: "distance"`, `stride_tiles` 0.6, `speed_tiles` 1.9, `rest` = idle).
+* **Animated tiles** (`starter_tiles.json` → `animated`): deep sea and shallows sway, the 3 river shapes flow (straight rivers
+  roll 6px/frame along the channel; the bend rotates 22.5°/frame around its pivot; banks never move), lava churns and its
+  hot crust pulses. IDs `<base variant>_flow-1..3`; frame 0 is the base tile. All frames are derived from the validated base
+  so they tile seamlessly and stay on-palette.
+* **New elements** (`elements`): fishing boat, gull (`fauna` category, `flap-a`/`flap-b`), smoke puffs (`puff-a/b/c`, soft
+  rim, no ink). Vegetation is the scatter props above.
+* Every manifest entry's `animation` block now names its `sequence`, `index` and `drive` when it belongs to one;
+  `manifest.animations` lists all sequences (time / distance / lifetime driven).
+* `island_layout.json` adds `boats` (deep-water lanes), `gulls` (loops) and `element_sprites`.
 
 ## HD-2D asset additions (T5/T7/T8/T9 + FX expansion)
 - `render_foliage.py` leaf clumps, `render_effects.py` 12 flipbook strips (smoke, flicker, splash, ashfall, water-ripple, caustics, fog-wisp, rain-streak, 4 status FX), `render_characters_tall.py` 32x48 characters, `render_surface.py` surface data maps (R brush/strata, G edge wear, B contact AO).

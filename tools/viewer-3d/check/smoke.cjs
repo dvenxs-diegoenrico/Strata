@@ -94,6 +94,7 @@ const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
     S.setZoom(0); const z0 = S.camera.right; S.setZoom(2); const z2 = S.camera.right; S.setZoom(1);
     out.zoom = { half: z0, double: z2 };
     out.inkHex = pal.ink; out.counts = S.world.counts;
+    const C2 = () => S.world.counts;
 
     // ---- isometric diorama camera: 45 deg yaw / 38 deg pitch on load and on both presets
     const deg = (r) => r * 180 / Math.PI;
@@ -104,11 +105,11 @@ const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
     document.getElementById('viewVillage').click();
 
     // ---- billboards (characters + props) lean back ~20 deg toward the camera
-    const b0 = S.world.billboards.children[0];
     S.render();
+    const up = S.world.layer.uniforms.uUp.value;                    // moving sprites: one instanced layer, tilted basis
     const mx = new S.THREE.Matrix4(), q = new S.THREE.Quaternion(), e = new S.THREE.Euler(0, 0, 0, 'YXZ');
     S.world.props.getMatrixAt(0, mx); mx.decompose(new S.THREE.Vector3(), q, new S.THREE.Vector3()); e.setFromQuaternion(q, 'YXZ');
-    out.tilt = { billboardX: deg(b0.rotation.x), propX: deg(e.x), want: -deg(S.BILLBOARD_TILT), propsInstanced: S.world.props.isInstancedMesh === true };
+    out.tilt = { billboardX: -deg(Math.acos(Math.min(1, up.y))), propX: deg(e.x), want: -deg(S.BILLBOARD_TILT), propsInstanced: S.world.props.isInstancedMesh === true };
 
     // ---- cliff walls: every vertical face samples the scree tile
     const man = await (await fetch('../../assets/packed/manifest.json')).json();
@@ -144,6 +145,92 @@ const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
     const time = (t) => { S.setTime(t); const gl = S.renderer.getContext(), px = new Uint8Array(4); S.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
       const t0 = performance.now(); for (let i = 0; i < 8; i++) { S.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / 8; };
     out.ms = { noon: time(0.333), night: time(1) }; S.setTime(0.333);
+    // ---- animation: pause the clock and step it by hand so every measurement is deterministic
+    S.state.animate = false; document.getElementById('viewVillage').click(); S.setZoom(1); S.setTime(0.333);
+    const life = S.world.life, U = S.world.tiles.uniform.uAnimXY.value;
+    const f0 = grab(), xy0 = U.map((v) => v.toArray().join());
+    S.step(0.5);
+    const f1 = grab(), xy1 = U.map((v) => v.toArray().join());
+    let moved = 0; for (let i = 0; i < f0.d.length; i += 4) if (f0.d[i] !== f1.d[i] || f0.d[i + 1] !== f1.d[i + 1]) moved++;
+    out.anim = { moved, tileFramesChanged: xy0.filter((v, i) => v !== xy1[i]).length, lockedOff: stats(f1, allowed('noon'), pal.ink).off };
+    // walkers: 30 s at 60 fps -> speed cap, per-frame step, acceleration, full 4-frame cycle, real distance covered
+    const dt = 1 / 60, wk = [];
+    for (const w of life.walkers) wk.push({ id: w.id, vmax: w.vmax, last: [w.x, w.z], v: null, maxV: 0, maxStep: 0, maxAcc: 0, dist: 0, frames: new Set() });
+    for (let f = 0; f < 60 * 30; f++) {
+      S.step(dt);
+      life.walkers.forEach((w, i) => {
+        const k = wk[i], st = Math.hypot(w.x - k.last[0], w.z - k.last[1]), v = [(w.x - k.last[0]) / dt, (w.z - k.last[1]) / dt];
+        if (k.v) k.maxAcc = Math.max(k.maxAcc, Math.hypot(v[0] - k.v[0], v[1] - k.v[1]) / dt);
+        k.maxStep = Math.max(k.maxStep, st); k.maxV = Math.max(k.maxV, st / dt); k.dist += st; k.v = v; k.last = [w.x, w.z];
+        k.frames.add(w.frame().split('_').pop());
+      });
+    }
+    out.walk = wk.map((k) => ({ ...k, frames: [...k.frames].sort(), last: undefined, v: undefined }));
+
+    // ================= hd2d-viewer tasks t1-t8 =================
+    {
+    const village = () => { document.getElementById('viewVillage').click(); S.setZoom(1); };
+    const lumOf = (d, i) => d[i] + d[i + 1] + d[i + 2];
+    const pxDiff = (a, b) => { let n = 0; for (let i = 0; i < a.d.length; i += 4) if (a.d[i] !== b.d[i] || a.d[i + 1] !== b.d[i + 1] || a.d[i + 2] !== b.d[i + 2]) n++; return n; };
+    const setClock = (t) => { life.clock = t; S.step(0); };
+    // t1 shadows: same frame at a low sun with shadows on vs off
+    village(); S.setTime(0.6); S.set({ shadows: true }); const shOn = grab();
+    S.set({ shadows: false }); const shOff = grab(); S.set({ shadows: true });
+    let darker = 0; for (let i = 0; i < shOn.d.length; i += 4) if (lumOf(shOn.d, i) + 30 < lumOf(shOff.d, i)) darker++;
+    out.t1 = { darker, size: S.world.shadow.target.width, lockedOff: stats(shOn, allowed('sunset'), pal.ink).off,
+      tagged: ['terrain', 'bMesh', 'props', 'canopy'].map((k) => (S.world[k] || {}).userData?.shadow) };
+    // t2 water: two clock values inside the SAME tile-animation frame -> only swell + glints can differ on the sea
+    S.placeCamera(9, 1, 26, 52, 45); S.setZoom(1); S.setTime(0.05);
+    setClock(0.05); const w0 = grab(); setClock(0.30); const w1 = grab();
+    out.t2 = { seaChanged: pxDiff(w0, w1), mask: S.world.light && null };
+    out.t2.mask = Array.from(S.world.terrain.material.uniforms.uWaterMask.value).filter((v) => v > 0).length;
+    // t3 camera: a drag that ends off-lattice settles back to 45/38; Q/E turns land on the lattice; free orbit keeps it
+    village();
+    S.placeCamera(20, 1.8, 21.5, 90 - 50, 63); S.settle(); for (let i = 0; i < 40; i++) S.stepTween(1 / 60);
+    const settled = { yaw: deg(S.controls.getAzimuthalAngle()), pitch: 90 - deg(S.controls.getPolarAngle()) };
+    S.turn(45); for (let i = 0; i < 40; i++) S.stepTween(1 / 60);
+    const turned = deg(S.controls.getAzimuthalAngle());
+    S.state.freeOrbit = true; S.placeCamera(20, 1.8, 21.5, 90 - 50, 63); S.settle(); for (let i = 0; i < 40; i++) S.stepTween(1 / 60);
+    const free = deg(S.controls.getAzimuthalAngle()); S.state.freeOrbit = false;
+    out.t3 = { settled, turned, free };
+    // t4 volume
+    out.t4 = { canopies: C2().canopies, ridges: C2().ridges };
+    // t5 directions: placeholders now; a synthetic side/back sequence must be picked up when present
+    village(); setClock(0);
+    const seen = new Set(); for (let f = 0; f < 60 * 12; f++) { S.step(1 / 60); life.walkers.forEach((x) => seen.add(x.view)); }
+    const w = life.walkers[0], name = w.seq.name;
+    const before = { placeholder: life.viewStats.placeholder, n: life.walkers.filter((x) => x.view !== 'front').length };   // side/back with no art yet
+    // a stand-in "side" cycle made only of each walker's idle frame: unmistakable while walking
+    const fakes = life.walkers.map((x) => ({ ...x.seq, name: x.seq.name + '-side', frames: [x.seq.rest, x.seq.rest, x.seq.rest, x.seq.rest] }));
+    life.walkers.forEach((x, i) => { x.views.side = fakes[i]; });
+    S.placeCamera(20, 1.8, 21.5, 52, 0);                          // yaw 0: the main street runs screen-horizontal
+    let usedFake = false;
+    for (let f = 0; f < 60 * 20 && !usedFake; f++) {
+      S.step(1 / 60);
+      life.walkers.forEach((x, i) => { if (x.view === 'side' && x.moving && x.frame() === fakes[i].rest) usedFake = true; });
+    }
+    life.walkers.forEach((x) => { x.views.side = null; });
+    out.t5 = { seen: [...seen].sort(), before, usedFake };
+    // t6 foam: foam strips visible on the coast
+    S.placeCamera(9, 1, 26, 52, 45); S.setZoom(2); S.setTime(0.333); setClock(1.0);
+    const fOn = grab(); S.world.foam.visible = false; const fOff = grab(); S.world.foam.visible = true;
+    out.t6 = { edges: C2().foamEdges, px: pxDiff(fOn, fOff), procedural: S.world.foam.userData.sequence === null };
+    // t7 seasons: layered changes, still 100% on-palette
+    village(); S.setTime(0.333); S.setSeason('summer'); const su = grab();
+    S.setSeason('winter'); const wi = grab(); S.setSeason('autumn'); const au = grab(); S.setSeason('summer');
+    let bone = 0; const boneHex = pal.bone; for (let i = 0; i < wi.d.length; i += 4) if (hex(wi.d[i], wi.d[i + 1], wi.d[i + 2]) === boneHex) bone++;
+    out.t7 = { winterDiff: pxDiff(su, wi), autumnDiff: pxDiff(su, au), bone, offW: stats(wi, allowed('noon'), pal.ink).off,
+      offA: stats(au, allowed('noon'), pal.ink).off, art: S.state.seasonArt };
+    // t8 cutaway: open everything; click-pick the civic hall by projecting its centre
+    village(); S.setZoom(2); S.placeCamera(20, 1.8, 21.5, 52, 45); S.state.cutMode = 'off'; S.updateCut(); const closed = grab();
+    S.state.cutMode = 'all'; S.updateCut(); const open = grab(); S.state.cutMode = 'off'; S.updateCut();
+    const bi = S.world.layout.buildings.findIndex((b) => b.variant === 'civic-a'), B = S.world.layout.buildings[bi];
+    const v = new S.THREE.Vector3(B.x + 0.5, S.cellHeight(B.x, B.y) + 0.35, B.y + 0.5).project(S.camera);
+    const picked = S.pickBuilding(v.x, v.y);
+    out.t8 = { diff: pxDiff(closed, open), picked, want: bi, pieces: C2().interiorPieces, placeholders: C2().interiorPlaceholders,
+      offOpen: stats(open, allowed('noon'), pal.ink).off };
+    village(); S.state.cutMode = 'near';
+    }
     return out;
   });
 
@@ -176,6 +263,34 @@ const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
     'lanterns are emissive ground decals (0 lights), pools fade in at night', `${report.lanterns.decals} decals`);
   check(report.lut3d.w === 256 && report.lut3d.h === 64 && !report.lut3d.loops && report.lut3d.fetches === 1, 'palette lock = ONE texelFetch into the 256x64 3D LUT, no shader loop');
   check(report.ms.night < 1.5 * report.ms.noon, 'night frame cost ~ noon frame cost (no per-lantern / per-palette loops)', `${report.ms.noon.toFixed(1)} ms noon, ${report.ms.night.toFixed(1)} ms night (software GL)`);
+  const C = report.counts;
+  check(C.walkers >= 4 && C.boats === 4 && C.gulls === 3 && C.puffs >= 20 && C.animatedTiles >= 5,
+    'moving elements: walkers, boats, gulls, smoke, animated tiles', JSON.stringify({ w: C.walkers, b: C.boats, g: C.gulls, p: C.puffs, a: C.animatedTiles, sprites: C.sprites }));
+  check(report.anim.moved > 500, 'stepping the clock animates the scene', `${report.anim.moved} px changed in 0.5 s`);
+  check(report.anim.tileFramesChanged >= 3, 'water / river / lava tiles flip frames', `${report.anim.tileFramesChanged} groups changed`);
+  check(report.anim.lockedOff === 0, 'animated frame is still 100% on-palette');
+  for (const w of report.walk) {
+    check(w.frames.join() === 'idle,walking-a,walking-b,walking-c,walking-d', `walker ${w.id}: full 4-frame walk cycle + idle`, w.frames.join(' '));
+    check(w.dist > 30, `walker ${w.id}: swift (covers > 30 tiles in 30 s)`, `${w.dist.toFixed(1)} tiles, peak ${w.maxV.toFixed(2)} t/s`);
+    check(w.maxStep < 0.06 && w.maxV < w.vmax * 1.3, `walker ${w.id}: smooth (no teleport, speed capped)`, `max step ${w.maxStep.toFixed(3)} tiles/frame, vmax ${w.vmax.toFixed(2)}`);
+    check(w.maxAcc < 45, `walker ${w.id}: no velocity jumps (eased starts/stops, rounded corners)`, `peak accel ${w.maxAcc.toFixed(1)} tiles/s^2`);
+  }
+
+  // ---- hd2d-viewer t1-t8
+  const T = report;
+  check(T.t1.darker > 3000 && T.t1.size === 2048 && T.t1.lockedOff === 0 && T.t1.tagged.every((x) => x === 'solid' || x === 'prop'),
+    't1 cast shadows: low sun darkens the ground behind casters, palette-locked', `${T.t1.darker} px darker, map ${T.t1.size}²`);
+  check(T.t2.seaChanged > 40 && T.t2.mask >= 1, 't2 living water: swell + glints move within one tile frame', `${T.t2.seaChanged} px, ${T.t2.mask} sea groups`);
+  check(Math.abs(T.t3.settled.yaw - 45) < 0.05 && Math.abs(T.t3.settled.pitch - 38) < 0.05 && Math.abs(T.t3.turned - 90) < 0.05 && Math.abs(T.t3.free - 63) < 0.05,
+    't3 rotation settles on the 45°/38° lattice (free orbit opts out)', `settled ${T.t3.settled.yaw.toFixed(2)}°/${T.t3.settled.pitch.toFixed(2)}°, Q/E ${T.t3.turned.toFixed(2)}°, free ${T.t3.free.toFixed(1)}°`);
+  check(T.t4.canopies > 30 && T.t4.ridges === 96, 't4 forest canopy masses + field furrow ridges', `${T.t4.canopies} canopies, ${T.t4.ridges} ridges`);
+  check(T.t5.seen.length >= 2 && T.t5.before.placeholder === T.t5.before.n && T.t5.usedFake,
+    't5 walkers choose front/side/back by view (placeholders until art; real sequences picked up)', `views ${T.t5.seen.join(',')} ${JSON.stringify(T.t5.before)} fake=${T.t5.usedFake}`);
+  check(T.t6.edges > 50 && T.t6.px > 150 && T.t6.procedural, 't6 shoreline foam strips (procedural placeholder)', `${T.t6.edges} edges, ${T.t6.px} px`);
+  check(T.t7.winterDiff > 50000 && T.t7.autumnDiff > 2000 && T.t7.bone > 20000 && T.t7.offW === 0 && T.t7.offA === 0,
+    't7 seasons: layered snow drifts + autumn foliage, 0 off-palette', `winter ${T.t7.winterDiff} px (${T.t7.bone} snow), autumn ${T.t7.autumnDiff} px, ${T.t7.art}`);
+  check(T.t8.diff > 2000 && T.t8.picked === T.t8.want && T.t8.pieces > 40 && T.t8.offOpen === 0,
+    't8 cutaway: roofs lift, interiors show, click-pick works', `${T.t8.diff} px, picked #${T.t8.picked}, ${T.t8.pieces} pieces (${T.t8.placeholders} placeholder)`);
 
   await browser.close(); server.close();
   console.log(failed ? `\n${failed} check(s) FAILED` : '\nall viewer checks passed');
