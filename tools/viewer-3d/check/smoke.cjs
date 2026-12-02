@@ -29,7 +29,8 @@ const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' || /THREE\.WebGLProgram|shader/i.test(m.text()) && m.type() !== 'warning') errors.push(m.text()); });
-  await page.goto(`http://127.0.0.1:${port}/tools/viewer-3d/index.html${local ? '?local' : ''}`);
+  const URL_ = (q) => `http://127.0.0.1:${port}/tools/viewer-3d/index.html?${[local ? 'local' : '', q].filter(Boolean).join('&')}`;
+  await page.goto(URL_('nosim'));                   // the rendering/animation checks run without the live simulation
   await page.waitForFunction(() => window.__strata && window.__strata.ready, null, { timeout: 60000 });
   await page.waitForTimeout(500);
   check(errors.length === 0, 'no page errors / shader compile errors', errors.slice(0, 2).join(' | '));
@@ -275,6 +276,61 @@ const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
     check(w.maxStep < 0.06 && w.maxV < w.vmax * 1.3, `walker ${w.id}: smooth (no teleport, speed capped)`, `max step ${w.maxStep.toFixed(3)} tiles/frame, vmax ${w.vmax.toFixed(2)}`);
     check(w.maxAcc < 45, `walker ${w.id}: no velocity jumps (eased starts/stops, rounded corners)`, `peak accel ${w.maxAcc.toFixed(1)} tiles/s^2`);
   }
+
+  // ---- playable demo: the real simulation (only when the sim bundle has been built: node tools/viewer-3d/build-sim.mjs)
+  const bundle = path.join(__dirname, '../vendor/strata-sim.js');
+  if (fs.existsSync(bundle)) {
+    // reference: the same bundle in Node, 1 year of seed 42 (the CLI gives the same hash: `pnpm sim --seed 42 --years 1 --world life`)
+    const SB = await import(bundle);
+    const d = SB.SIM_DATA;
+    const ref = SB.Simulation.create(SB.createLifeDefinition(SB.parseWorldData(d.world.goods, d.world.terrain, d.world.world, d.world.names),
+      SB.parseMindData(d.people.mind, d.people.verbs, d.people.quirks)), { seed: 42, maxEntities: 4096, keepEventLog: false });
+    ref.advanceTicks(24 * 336);
+    const nodeHash = ref.stateHash();
+    const dp = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    dp.on('pageerror', (e) => errors.push(e.message));
+    await dp.goto(URL_(''));
+    await dp.waitForFunction(() => window.__strata && window.__strata.world.demoReady === true, null, { timeout: 60000 });
+    const D = await dp.evaluate(async () => {
+      const S = window.__strata, B = S.bridge, demo = S.demo, out = {};
+      B.setSpeed('paused');
+      const fresh = new B.constructor();                      // an independent worker: same seed, same year
+      await fresh.start(42); await fresh.advance(24 * 336);
+      out.hash = (await fresh.hash()).hash; fresh.worker.terminate();
+      out.commands = B.meta.commands; out.towns = B.meta.names.length;
+      for (let i = 0; i < 14; i++) await B.advance(24);
+      const v = B.view, L = S.world.life, byId = new Map(v.people.map((p) => [p.id, p]));
+      out.people = v.people.length;
+      out.season = S.state.season === ['spring', 'summer', 'autumn', 'winter'][v.cal.season];
+      // walkers stand still exactly when their person's week keeps them home (or hungry)
+      const OUT = new Set(['work', 'spend', 'socialize', 'help', 'quarrel']);
+      out.holdOk = L.walkers.every((w, k) => { const p = byId.get(demo.slots[k]); return w.hold === (!p || !OUT.has(p.verb) || p.hunger >= 50); });
+      out.focusOnScreen = demo.slots.includes(demo.focusId);
+      out.posed = L.people.filter((p) => p.override).length;
+      await demo.refreshFocus(true);
+      out.ledger = document.getElementById('demoLifeBody').innerText.includes(`Villager #${demo.focusId}`);
+      out.town = document.getElementById('demoTownBody').innerText.includes(v.towns[v.focus].name);
+      out.chron = document.querySelectorAll('#demoChronBody .ev').length;
+      // a year turns -> the omen card pauses time; a blight is a real command that the next view reflects
+      for (let d = 0; d < 336 && !demo.card; d++) await B.advance(24);
+      out.card = !!demo.card && B.speed === 'paused';
+      [...document.querySelectorAll('#demoCardOptions button')].find((b) => /blight/i.test(b.textContent)).click();
+      await new Promise((r) => setTimeout(r, 100)); B.setSpeed('paused');
+      await B.advance(2);
+      out.lever = B.view.towns[B.view.focus].lever;
+      out.ordered = B.view.feed.some((e) => e.type === 'command.issued');
+      const withCause = B.view.feed.find((e) => e.causes.length);
+      out.why = withCause ? (await B.why(withCause.id)).length : 0;
+      return out;
+    });
+    check(D.hash === nodeHash, 'demo: browser worker == Node run of the sim (same seed, 1 year)', `${D.hash}`);
+    check(D.commands.includes('world.setHarvest') && D.towns >= 3 && D.people > 100, 'demo: the live `life` world runs in a worker', `${D.towns} towns, ${D.people} villagers in the focus town`);
+    check(D.season && D.holdOk && D.focusOnScreen && D.posed > 0, 'demo: sim state drives the island (season, who walks, poses, followed life on screen)',
+      `season ${D.season}, walkers ${D.holdOk}, followed ${D.focusOnScreen}, ${D.posed} villagers posed`);
+    check(errors.length === 0, 'demo: no page errors with the live simulation', errors.slice(0, 2).join(' | '));
+    check(D.ledger && D.town && D.chron > 0, 'demo: town intelligence, life ledger and chronicle show sim state', `${D.chron} chronicle lines`);
+    check(D.card && D.lever === 400 && D.ordered && D.why >= 1, 'demo: the new-year card pauses time and issues a real command (blight -> lever 40%)', `lever ${D.lever}, Why? chain ${D.why}`);
+  } else console.log('SKIP  demo checks (no vendor/strata-sim.js; build it with tools/viewer-3d/build-sim.mjs)');
 
   // ---- hd2d-viewer t1-t8
   const T = report;

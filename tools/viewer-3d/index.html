@@ -29,6 +29,36 @@
   #msg { position:fixed; inset:auto 12px 12px 12px; background:var(--rust); color:var(--parch); padding:10px 12px; display:none; }
   #help { position:fixed; right:12px; bottom:12px; color:var(--dust); text-align:right; }
   kbd { border:1px solid var(--char); padding:0 4px; color:var(--parch); background:var(--soft); }
+  /* ---- playable demo (real simulation): editorial panels framed with the Art Bible §19 ui.png 9-slices ---- */
+  #demo { display:none; }
+  .dpanel { position:fixed; background:var(--parch); color:#171916; border:16px solid transparent; padding:2px 4px; font:12px/1.4 Georgia, "Times New Roman", serif; }
+  .dpanel h2 { margin:0 0 4px; font:600 11px/1.2 ui-monospace, Menlo, monospace; letter-spacing:.12em; text-transform:uppercase; color:#8A3F2A; border:0; padding:0; }
+  .dpanel h3 { margin:8px 0 3px; font:600 10px/1.2 ui-monospace, Menlo, monospace; letter-spacing:.1em; text-transform:uppercase; color:#54758A; }
+  .dpanel .dim { color:#6B5F4C; } .dpanel .warn { color:#B65A3C; font-weight:700; }
+  .dpanel button { flex:none; min-width:auto; white-space:nowrap; background:#E4D3A8; color:#171916; border:1px solid #B79F78; padding:1px 6px; font:11px ui-monospace, Menlo, monospace; cursor:pointer; }
+  .dpanel button:hover, .dpanel button.on { background:#D0AE71; border-color:#8A7040; }
+  .dpanel button.pos { border-color:#68765B; } .dpanel button.neg { border-color:#B65A3C; }
+  .dpanel.dark { color:var(--parch); } .dpanel.dark .dim { color:var(--dust); } .dpanel.dark h2 { color:var(--brass); }
+  .dpanel.dark .warn { color:#E08A4A; } .dpanel.dark #demoDate { color:var(--brass); }
+  .dpanel.dark #demoChronBody .ev { border-bottom-color:var(--char); } .dpanel.dark .d { color:var(--dust); }
+  .dpanel.dark .chain { background:var(--char); color:var(--parch); }
+  #demoTown { left:50%; transform:translateX(-50%); top:8px; width:min(560px, calc(100vw - 600px)); min-width:300px; }
+  #demoDate { font:600 12px/1.2 ui-monospace, Menlo, monospace; color:#4B3626; margin-bottom:3px; }
+  #demoSpeed { display:flex; gap:3px; margin-top:5px; }
+  #demoLife { right:8px; top:8px; width:300px; max-height:calc(100vh - 16px); overflow:auto; }
+  #demoLife .who { display:flex; gap:8px; align-items:flex-start; }
+  #demoLife .who img { width:96px; height:96px; image-rendering:pixelated; background:#CFC0A5; border:1px solid #B79F78; flex:none; }
+  .bar { display:flex; align-items:center; gap:6px; font:10px ui-monospace, Menlo, monospace; margin:1px 0; }
+  .bar span { width:96px; color:#4B3626; } .bar i { display:block; height:7px; background:#68765B; border-right:2px solid #405443; }
+  /* anchored from the TOP with a fixed height: a bottom-anchored framed panel made headless Chromium mis-composite the canvas */
+  #demoChron { left:296px; top:calc(66vh - 8px); height:34vh; width:min(620px, calc(100vw - 620px)); min-width:300px; overflow:hidden; box-sizing:border-box; }
+  #demoChron .ev { padding:2px 0; border-bottom:1px dotted #B8AC92; } #demoChron .d { font:10px ui-monospace, Menlo, monospace; color:#6B5F4C; }
+  #demoChron .chain { margin:3px 0 2px 12px; padding:3px 6px; background:#E4D3A8; font-size:11px; } #demoChron .arrow { color:#8A3F2A; }
+  #demoCard { display:none; left:50%; top:50%; transform:translate(-50%,-50%); width:380px; z-index:5; }
+  #demoCardTitle { font:600 16px/1.2 Georgia, serif; color:#8A3F2A; margin-bottom:6px; }
+  #demoCardOptions { display:flex; flex-direction:column; gap:4px; margin-top:10px; }
+  #demoCardOptions button { padding:6px 8px; text-align:left; font:12px Georgia, serif; }
+  #demoNote { position:fixed; right:8px; bottom:8px; max-width:300px; background:var(--soft); border:1px solid var(--char); padding:8px 10px; color:var(--dust); display:none; }
 </style>
 <script>
   // three.js from a CDN by default; add ?local to use ./vendor/three/ (see README) when offline.
@@ -101,6 +131,17 @@
   <kbd>Space</kbd> play/pause · <kbd>F</kbd> follow next walker · <kbd>H</kbd> shadows<br>
   <kbd>Y</kbd> season · <kbd>X</kbd> cut all open · <kbd>click</kbd> a building to open it</div>
 <div id="msg"></div>
+
+<div id="demo">
+  <div class="dpanel" id="demoTown"><h2>Town intelligence</h2><div id="demoDate"></div><div id="demoTownBody"></div>
+    <div id="demoSpeed"><button data-v="paused" title="pause">❚❚</button><button data-v="live" title="1 hour per second: the sky follows the sim clock">1 h/s</button>
+      <button data-v="normal" title="1 day per second">1 d/s</button><button data-v="fast" title="1 week per second">1 w/s</button>
+      <button data-v="faster" title="1 month per second">1 m/s</button></div></div>
+  <div class="dpanel" id="demoLife"><h2>Life ledger</h2><div id="demoLifeBody">…</div></div>
+  <div class="dpanel" id="demoChron"><h2>Chronicle</h2><div id="demoChronBody"></div></div>
+  <div class="dpanel" id="demoCard"><div id="demoCardTitle"></div><div id="demoCardText"></div><div id="demoCardOptions"></div></div>
+</div>
+<div id="demoNote">Live simulation not built yet: run <code>node tools/viewer-3d/build-sim.mjs &lt;sim checkout&gt;</code> (see README) to play the real simulation in this view.</div>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

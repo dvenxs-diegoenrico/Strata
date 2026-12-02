@@ -8,6 +8,8 @@ import { Atlas, TILE, buildTerrain, buildBuildings, buildLanterns, buildProps, b
 import { SpriteLayer, Life, terrainAnimation } from './anim.js';
 import { SunShadow } from './shadows.js';
 import { buildFoam, waterMask } from './water.js';
+import { SimBridge, bundleAvailable } from './sim/bridge.js';
+import { Demo } from './ui/demo.js';
 
 THREE.ColorManagement.enabled = false;               // art is authored in sRGB hex; keep every colour raw end-to-end
 
@@ -47,7 +49,8 @@ const BILLBOARD_TILT = THREE.MathUtils.degToRad(20);    // sprites lean back ~20
 
 async function boot() {
   const canvas = document.createElement('canvas');
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+  // preserveDrawingBuffer: DOM panels over the canvas (the playable demo) make the compositor re-read it between frames
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
   if (!gl) throw new Error('WebGL2 is required.');
   renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: false });
   renderer.setPixelRatio(1);
@@ -139,6 +142,8 @@ async function boot() {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) { down = null; return; }
     down = null;
     const r = canvas.getBoundingClientRect();
+    const slot = pickSlot((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    if (slot >= 0 && demo.slots[slot] != null) { demo.follow(demo.slots[slot]); return; }   // a person beats a building
     const b = pickBuilding((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     if (b >= 0) toggleCut(b);
   });
@@ -168,6 +173,42 @@ async function boot() {
   requestAnimationFrame(loop);
   $('status').textContent = 'ready';
   window.__strata = api();
+  startDemo();                                   // playable demo: the real simulation drives the island (docs/VIEW_BRIDGE.md)
+}
+
+// ---------------------------------------------------------------- playable demo (real simulation in a worker)
+let bridge = null, demo = null;
+async function startDemo() {
+  const q = new URLSearchParams(location.search);
+  if (q.has('nosim')) return;
+  if (!(await bundleAvailable())) { $('demoNote').style.display = 'block'; return; }
+  try {
+    bridge = new SimBridge();
+    await bridge.start(Number(q.get('seed') ?? 42));
+    demo = new Demo({ bridge, world, manifest: world.manifest, packed: PACKED, setSeason, setTime,
+      onSelect: (slot) => { if (slot >= 0 && slot < world.life.walkers.length) setFollow(slot); } });
+    await demo.init();
+    $('help').style.display = 'none';
+    setFollow(0);                                                 // slot 0 is the life you follow
+    world.demoReady = true;
+  } catch (e) {
+    console.error(e); msg(`live simulation failed to start: ${e.message}`);
+  }
+}
+/** nearest on-screen villager slot to a click (NDC), within ~14 screen px of their body; -1 if none */
+function pickSlot(nx, ny) {
+  if (!demo) return -1;
+  const L = world.life, P = world.layer.pos.array, [w, h] = state.res;
+  let best = -1, bd = 14 / Math.min(w, h) * 2;
+  demo.slots.forEach((id, k) => {
+    if (id == null) return;
+    const i = k < L.walkers.length ? L.walkers[k].i : L.people[k - L.walkers.length]?.i;
+    if (i == null) return;
+    const v = new THREE.Vector3(P[i * 3], P[i * 3 + 1] + 0.5, P[i * 3 + 2]).project(camera);
+    const d = Math.hypot(v.x - nx, (v.y - ny) * (h / w));
+    if (d < bd) { bd = d; best = k; }
+  });
+  return best;
 }
 
 // ---------------------------------------------------------------- targets / canvas
@@ -289,6 +330,8 @@ function loop(now) {
   fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; refreshHud(); }
   if (state.spin) rotateBy(dt * 12);
   step(state.animate ? dt : 0);
+  if (bridge) bridge.frame((now - (loop.prev ?? now)) / 1000);   // real elapsed time paces the simulation
+  loop.prev = now;
   stepTween(dt);
   followCamera(dt);
   controls.update();
@@ -471,7 +514,7 @@ function onKey(e) {
 // test / debug hook
 function api() {
   return {
-    ready: true, state, THREE, renderer, camera, controls, setTime, setZoom, rotateBy, placeCamera, render, step, setFollow, followCamera, setSeason, toggleCut, updateCut, pickBuilding, turn, settle, stepTween, snapTarget, get tween() { return tween; },
+    ready: true, state, THREE, renderer, camera, controls, setTime, setZoom, rotateBy, placeCamera, render, step, setFollow, followCamera, setSeason, pickSlot, get bridge() { return bridge; }, get demo() { return demo; }, toggleCut, updateCut, pickBuilding, turn, settle, stepTween, snapTarget, get tween() { return tween; },
     set(opts) { Object.assign(state, opts); $('chkShadow').checked = state.shadows; $('chkPalette').checked = state.palette; $('chkOutline').checked = state.outline; $('chkCel').checked = state.cel; applyTime(); },
     cellHeight: (x, y) => cellHeight(world.layout, x, y), world, scene, BILLBOARD_TILT, CAM, mats,
   };

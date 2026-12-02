@@ -16,6 +16,16 @@ python3 -m http.server 8000                                # from the REPO ROOT
   `npm pack three@0.160.0 && tar xzf three-0.160.0.tgz && mkdir -p tools/viewer-3d/vendor && mv package tools/viewer-3d/vendor/three`
   → open `http://localhost:8000/tools/viewer-3d/?local` (`vendor/` is git-ignored).
 
+## Play the demo (the real simulation)
+The viewer can run the actual `@strata/sim` world (5 towns, ~1,100 people with minds, markets and harvests) in a Web Worker,
+and drive the island, a town panel, a life ledger, a causal chronicle with *Why?*, and decision cards from it:
+```bash
+node tools/viewer-3d/build-sim.mjs <checkout of the sim line, pnpm-installed>   # -> vendor/strata-sim.js (git-ignored)
+```
+Then serve and open the viewer as above. `?seed=N` picks another world; `?nosim` shows the art-only viewer. The protocol,
+the state → picture mapping and the requests to the sim line are in **`docs/VIEW_BRIDGE.md`**. Code: `build-sim.mjs`,
+`src/sim/worker.js` (owns the Simulation), `src/sim/bridge.js` (pacing, RPC), `src/ui/demo.js` (panels, cards).
+
 ## Controls
 | | |
 |---|---|

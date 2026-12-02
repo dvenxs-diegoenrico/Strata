@@ -160,7 +160,8 @@ export class Walker {
       this.pause -= dt; this.v = 0;
     } else {
       const remain = this.stopAtEnd ? this.seg.length - this.s : Infinity;
-      const target = Math.min(this.vmax, Math.sqrt(2 * ACCEL * Math.max(remain, 0)));
+      // `hold` (set from sim state: this person is not out and about this week) eases them to a standstill
+      const target = this.hold ? 0 : Math.min(this.vmax, Math.sqrt(2 * ACCEL * Math.max(remain, 0)));
       const dv = target - this.v;
       this.v += Math.sign(dv) * Math.min(Math.abs(dv), ACCEL * dt);
       step = this.v * dt;
@@ -286,6 +287,17 @@ export class Life {
     this.update(0, new THREE.Vector3(1, 0, 0));
   }
 
+  /** Sim bridge (docs/VIEW_BRIDGE.md): pose villager slot k (layout.villagers order) with one of its character's
+   *  action sprites, e.g. 'eating'; null restores the layout pose. Unknown sprites fall back to the layout pose. */
+  setVillagerAction(k, action) {
+    const p = this.people[k];
+    if (!p) return false;
+    if (!action) { p.override = p.overrideAction = null; return true; }
+    const id = p.v.sprite.replace(/_[a-z0-9-]+$/, `_${action}`);
+    if (!this.layer.atlas.has(id)) { p.override = p.overrideAction = null; return false; }
+    p.override = id; p.overrideAction = action;
+    return true;
+  }
   /** Advance the clock by dt (0 = just re-pose) and write every instance. `right`/`fwd` = camera axes (horizontal). */
   update(dt, right, fwd = new THREE.Vector3(0, 0, -1)) {
     this.clock += dt;
@@ -310,13 +322,14 @@ export class Life {
     this.viewStats = stats;
     for (const p of this.people) {
       const { v } = p;
-      let id = v.sprite, y = p.y;
-      if (p.seq) {                                            // professions: idle <-> working beat
+      let id = p.override ?? v.sprite, y = p.y;
+      const action = p.overrideAction ?? v.action;
+      if (p.seq && !p.override) {                             // professions: idle <-> working beat
         const f = Math.floor(t * p.seq.fps + p.phase) % p.seq.frames.length;
         id = p.seq.frames[f];
-      } else if (v.action === 'celebrating') {                // hop: 0 / 1 / 2 / 1 texels
+      } else if (action === 'celebrating') {                  // hop: 0 / 1 / 2 / 1 texels
         y += [0, 1, 2, 1, 0, 0][Math.floor(t * 9 + p.phase) % 6] * TEXEL;
-      } else if (v.action === 'arguing' || v.action === 'socializing') {
+      } else if (action === 'arguing' || action === 'socializing') {
         y += (Math.floor(t * 2.5 + p.phase) % 4 === 0 ? 1 : 0) * TEXEL;   // gesturing bob on the beat
       }
       L.set(p.i, id, v.x + 0.5, y, v.y + 0.5, 1);
