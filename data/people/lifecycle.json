@@ -72,35 +72,39 @@
       "perYearPermille": 0
     },
     {
+      "age": 18,
+      "perYearPermille": 300
+    },
+    {
       "age": 20,
-      "perYearPermille": 350
+      "perYearPermille": 450
     },
     {
       "age": 25,
-      "perYearPermille": 380
+      "perYearPermille": 500
     },
     {
       "age": 30,
-      "perYearPermille": 320
+      "perYearPermille": 450
     },
     {
       "age": 35,
-      "perYearPermille": 240
+      "perYearPermille": 340
     },
     {
       "age": 40,
-      "perYearPermille": 110
+      "perYearPermille": 180
     },
     {
       "age": 45,
-      "perYearPermille": 20
+      "perYearPermille": 40
     },
     {
       "age": 50,
       "perYearPermille": 0
     }
   ],
-  "minBirthSpacingDays": 672,
+  "minBirthSpacingDays": 336,
   "breastfeedingShortenDays": 336,
   "marriage": {
     "minMarryAge": 16,
@@ -122,7 +126,7 @@
     "spouseSharePermille": 333
   },
   "houseLine": "patrilineal",
-  "softCapPerTownPermille": 1000,
+  "softCapPerTownPermille": 900,
   "bereavement": {
     "moodHitPerOpinionPermille": 600,
     "socialHit": 40

@@ -5,6 +5,7 @@ import type { CompiledMind } from './compiled';
 const NN = NEED_IDS.length;
 const NV = VALUE_IDS.length;
 const NT = TRAIT_IDS.length;
+const RISK_APPETITE = TRAIT_IDS.indexOf('riskAppetite');
 
 /** One agent's decision inputs in reusable typed arrays (filled from store columns; no per-agent objects). */
 export interface AgentView {
@@ -42,7 +43,7 @@ export function scoreVerb(c: CompiledMind, v: number, a: AgentView): number {
     s += Math.trunc((c.valueW[v * NV + k]! * a.values[k]!) / p.valueDivisor);
   for (let k = 0; k < NT; k++)
     s += Math.trunc((c.traitW[v * NT + k]! * (a.traits[k]! - 50)) / p.traitDivisor);
-  const riskAppetite = a.traits[TRAIT_IDS.indexOf('riskAppetite')]!;
+  const riskAppetite = a.traits[RISK_APPETITE]!;
   s -= Math.trunc((c.risk[v]! * (100 - riskAppetite)) / p.riskDivisor);
   if (a.lastVerb === v) s += p.habit;
   for (let q = 0; q < 3; q++) {

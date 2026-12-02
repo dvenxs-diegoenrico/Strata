@@ -1,3 +1,4 @@
+import { STAGE_IDS } from '../lifecycle/dataSchemas';
 import { NEED_IDS, OWN_NEED_IDS, TRAIT_IDS, VALUE_IDS } from './dataSchemas';
 import type { MindData } from './dataSchemas';
 
@@ -24,6 +25,8 @@ export interface CompiledMind {
   readonly moodW: Int16Array;
   readonly kind: Uint8Array;
   readonly works: Uint8Array;
+  /** Bit k set = life stage k (STAGE_IDS order) may choose the verb; 127 = all. */
+  readonly stageMask: Uint8Array;
   readonly opinion: Int16Array;
   readonly coinsPercent: Int16Array;
   readonly reserve: Float64Array;
@@ -34,6 +37,10 @@ export interface CompiledMind {
   readonly index: ReadonlyMap<string, Uint16Array>;
 }
 
+/** Every life stage: the stage mask of a verb with no `stages` filter. */
+export const ALL_STAGES = (1 << STAGE_IDS.length) - 1;
+const stageBits = (stages: readonly string[]): number =>
+  stages.reduce((m, id) => m | (1 << STAGE_IDS.indexOf(id as (typeof STAGE_IDS)[number])), 0);
 const KINDS = { plain: KIND_PLAIN, bond: KIND_BOND, gift: KIND_GIFT, purchase: KIND_PURCHASE };
 
 export function compileMind(data: MindData): CompiledMind {
@@ -47,6 +54,7 @@ export function compileMind(data: MindData): CompiledMind {
   const moodW = new Int16Array(n);
   const kind = new Uint8Array(n);
   const works = new Uint8Array(n);
+  const stageMask = new Uint8Array(n);
   const opinion = new Int16Array(n);
   const coinsPercent = new Int16Array(n);
   const reserve = new Float64Array(n);
@@ -65,6 +73,7 @@ export function compileMind(data: MindData): CompiledMind {
     moodW[vi] = v.utility.mood;
     kind[vi] = KINDS[v.kind];
     works[vi] = v.works ? 1 : 0;
+    stageMask[vi] = v.stages === undefined ? ALL_STAGES : stageBits(v.stages);
     opinion[vi] = v.effects.opinion ?? 0;
     coinsPercent[vi] = v.effects.coinsPercent ?? 0;
     reserve[vi] = v.effects.reserve ?? 0;
@@ -97,6 +106,7 @@ export function compileMind(data: MindData): CompiledMind {
     moodW,
     kind,
     works,
+    stageMask,
     opinion,
     coinsPercent,
     reserve,

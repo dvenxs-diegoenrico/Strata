@@ -3,7 +3,7 @@ import type { EntityId } from '../../kernel/entity/entityId';
 import type { EventId } from '../../kernel/events/event';
 import { isAgentDay } from '../../kernel/clock/calendar';
 import { ledgerOf, ledgerResource, walletStore } from '../../kernel/ledger/ledger';
-import type { System, SystemContext } from '../../kernel/pipeline/system';
+import type { AccessToken, System, SystemContext } from '../../kernel/pipeline/system';
 import type { WorldTokens } from '../../world/schema';
 import { KIND_BOND, KIND_GIFT, KIND_PURCHASE } from '../compiled';
 import type { CompiledMind } from '../compiled';
@@ -16,20 +16,34 @@ import { chooseVerb, newAgentView } from '../utility';
 export const DECIDE_STREAM = 'mind.decide';
 
 /**
+ * Optional life-stage gate (lineage world): `stageBit(ctx, person)` is the bit of the person's stage, and a verb
+ * is a candidate only if its `stageMask` has that bit. Without a gate every verb is open to everyone (M4).
+ */
+export interface DecideGate {
+  readonly reads: readonly AccessToken[];
+  stageBit(ctx: SystemContext, person: EntityId): number;
+}
+
+/**
  * Staggered utility AI (DESIGN §4.6, §15.9): each person owns a dayOffset and decides once a week, when their
  * day comes round. Candidates come from the verb index (never more than `maxCandidates`), are scored on the
  * person's needs, values and traits, and the winner's effects are applied: needs, employment for the week,
  * opinions, and ledger-checked coin transfers. Runs before the census so the week's employment feeds production.
  */
-export function decideSystem(c: CompiledMind, t: WorldTokens & MindTokens): System {
+export function decideSystem(
+  c: CompiledMind,
+  t: WorldTokens & MindTokens,
+  gate?: DecideGate,
+): System {
   const p = c.data.params;
   const ownLevels = OWN_NEED_IDS.length;
   const traitIdx = (id: (typeof TRAIT_IDS)[number]): number => TRAIT_IDS.indexOf(id);
   const agreeable = traitIdx('agreeableness');
+  const choseKeys = c.verbIds.map((id) => `chose_${id}`);
   return {
     name: 'mind.decide',
     cadence: 'day',
-    reads: [t.mind, t.residence],
+    reads: [t.mind, t.residence, ...(gate?.reads ?? [])],
     writes: [t.psyche, t.person, t.tally, walletStore, ledgerResource],
     streams: [DECIDE_STREAM],
     run(ctx) {
@@ -44,6 +58,14 @@ export function decideSystem(c: CompiledMind, t: WorldTokens & MindTokens): Syst
       const mc = minds.columns;
       const pc = psyche.columns;
       const a = newAgentView();
+      // Column handles resolved once per run, not per agent (template-string lookups were a hot spot).
+      const needCols = OWN_NEED_IDS.map((id) => pc[id] as Uint8Array);
+      const valueCols = VALUE_IDS.map((id) => mc[`v_${id}`]!);
+      const traitCols = TRAIT_IDS.map((id) => mc[id]!);
+      const quirkCols = [mc.quirk0!, mc.quirk1!, mc.quirk2!];
+      const dayOffset = mc.dayOffset!;
+      const lastVerbCol = pc.lastVerb!;
+      const moodCol = pc.mood!;
       const keyUrg = new Int32Array(1 + ownLevels);
       const cands = new Uint16Array(p.scoring.maxCandidates);
       const seen = new Uint8Array(c.verbCount);
@@ -73,27 +95,36 @@ export function decideSystem(c: CompiledMind, t: WorldTokens & MindTokens): Syst
       };
 
       minds.forEachIndex((i) => {
-        if (!isAgentDay(ctx.tick, mc.dayOffset![i]!)) return;
+        if (!isAgentDay(ctx.tick, dayOffset[i]!)) return;
         // --- build the agent view (reused buffers)
         a.urgency[0] = Math.min(255, hunger[i]! * p.scoring.hungerScale);
         keyUrg[0] = hunger[i]! > 0 ? Math.max(1, a.urgency[0]) : 0;
         for (let k = 0; k < ownLevels; k++) {
-          const level = (pc[OWN_NEED_IDS[k]!] as Uint8Array)[i]!;
+          const level = needCols[k]![i]!;
           a.urgency[k + 1] = 255 - level;
           keyUrg[k + 1] = level < p.urgentBelow ? 255 - level : 0;
         }
-        for (let k = 0; k < VALUE_IDS.length; k++) a.values[k] = mc[`v_${VALUE_IDS[k]!}`]![i]!;
-        for (let k = 0; k < TRAIT_IDS.length; k++) a.traits[k] = mc[TRAIT_IDS[k]!]![i]!;
-        for (let q = 0; q < 3; q++) a.quirks[q] = mc[`quirk${q}`]![i]! - 1;
-        a.lastVerb = pc.lastVerb![i]! - 1;
-        a.mood = pc.mood![i]!;
+        for (let k = 0; k < valueCols.length; k++) a.values[k] = valueCols[k]![i]!;
+        for (let k = 0; k < traitCols.length; k++) a.traits[k] = traitCols[k]![i]!;
+        for (let q = 0; q < 3; q++) a.quirks[q] = quirkCols[q]![i]! - 1;
+        a.lastVerb = lastVerbCol[i]! - 1;
+        a.mood = moodCol[i]!;
 
-        const n = gatherCandidates(c, keyUrg, p.scoring.maxCandidates, cands, seen);
+        let n = gatherCandidates(c, keyUrg, p.scoring.maxCandidates, cands, seen);
+        if (gate !== undefined) {
+          const bit = gate.stageBit(ctx, psyche.idAt(i));
+          let kept = 0;
+          for (let j = 0; j < n; j++)
+            if ((c.stageMask[cands[j]!]! & bit) !== 0) cands[kept++] = cands[j]!;
+          n = kept;
+          if (n === 0) return;
+        }
         if (n > tally.get('candidatesMax')) tally.set('candidatesMax', n);
         const v = chooseVerb(c, a, cands, n, rng);
         tally.set('decisions', tally.get('decisions') + 1);
-        tally.set(`chose_${c.verbIds[v]!}`, tally.get(`chose_${c.verbIds[v]!}`) + 1);
-        pc.lastVerb![i] = v + 1;
+        const chose = choseKeys[v]!;
+        tally.set(chose, tally.get(chose) + 1);
+        lastVerbCol[i] = v + 1;
         employed[i] = c.works[v]!;
 
         const hh = household[i]! as EntityId;
@@ -139,7 +170,7 @@ export function decideSystem(c: CompiledMind, t: WorldTokens & MindTokens): Syst
         }
         if (paid) {
           for (let k = 0; k < ownLevels; k++) {
-            const col = pc[OWN_NEED_IDS[k]!] as Uint8Array;
+            const col = needCols[k]!;
             col[i] = Math.max(0, Math.min(255, col[i]! + c.needDelta[v * ownLevels + k]!));
           }
         }

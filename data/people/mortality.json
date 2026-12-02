@@ -1,41 +1,185 @@
 {
   "causes": [
-    { "id": "old_age", "label": "old age", "kind": "age" },
-    { "id": "famine", "label": "starvation", "kind": "famine" },
-    { "id": "infant", "label": "infant death", "kind": "age" },
-    { "id": "childbirth", "label": "childbirth", "kind": "childbirth" },
-    { "id": "accident", "label": "accident", "kind": "hazard" },
-    { "id": "sickness", "label": "sickness", "kind": "condition" }
+    {
+      "id": "old_age",
+      "label": "old age",
+      "kind": "age"
+    },
+    {
+      "id": "famine",
+      "label": "starvation",
+      "kind": "famine"
+    },
+    {
+      "id": "infant",
+      "label": "infant death",
+      "kind": "age"
+    },
+    {
+      "id": "childbirth",
+      "label": "childbirth",
+      "kind": "childbirth"
+    },
+    {
+      "id": "accident",
+      "label": "accident",
+      "kind": "hazard"
+    },
+    {
+      "id": "sickness",
+      "label": "sickness",
+      "kind": "condition"
+    }
   ],
   "bands": [
-    { "cause": "old_age", "fromAge": 0, "toAge": 50, "perYearPermille": 0 },
-    { "cause": "old_age", "fromAge": 50, "toAge": 55, "perYearPermille": 6 },
-    { "cause": "old_age", "fromAge": 55, "toAge": 60, "perYearPermille": 12 },
-    { "cause": "old_age", "fromAge": 60, "toAge": 65, "perYearPermille": 25 },
-    { "cause": "old_age", "fromAge": 65, "toAge": 70, "perYearPermille": 50 },
-    { "cause": "old_age", "fromAge": 70, "toAge": 75, "perYearPermille": 90 },
-    { "cause": "old_age", "fromAge": 75, "toAge": 80, "perYearPermille": 150 },
-    { "cause": "old_age", "fromAge": 80, "toAge": 85, "perYearPermille": 250 },
-    { "cause": "old_age", "fromAge": 85, "toAge": 90, "perYearPermille": 380 },
-    { "cause": "old_age", "fromAge": 90, "toAge": 131, "perYearPermille": 550 },
-    { "cause": "infant", "fromAge": 0, "toAge": 1, "perYearPermille": 160 },
-    { "cause": "infant", "fromAge": 1, "toAge": 2, "perYearPermille": 50 },
-    { "cause": "infant", "fromAge": 2, "toAge": 5, "perYearPermille": 20 },
-    { "cause": "infant", "fromAge": 5, "toAge": 131, "perYearPermille": 0 },
-    { "cause": "accident", "fromAge": 0, "toAge": 5, "perYearPermille": 4 },
-    { "cause": "accident", "fromAge": 5, "toAge": 13, "perYearPermille": 3 },
-    { "cause": "accident", "fromAge": 13, "toAge": 18, "perYearPermille": 4 },
-    { "cause": "accident", "fromAge": 18, "toAge": 50, "perYearPermille": 6 },
-    { "cause": "accident", "fromAge": 50, "toAge": 65, "perYearPermille": 5 },
-    { "cause": "accident", "fromAge": 65, "toAge": 131, "perYearPermille": 4 }
+    {
+      "cause": "old_age",
+      "fromAge": 0,
+      "toAge": 50,
+      "perYearPermille": 0
+    },
+    {
+      "cause": "old_age",
+      "fromAge": 50,
+      "toAge": 55,
+      "perYearPermille": 6
+    },
+    {
+      "cause": "old_age",
+      "fromAge": 55,
+      "toAge": 60,
+      "perYearPermille": 12
+    },
+    {
+      "cause": "old_age",
+      "fromAge": 60,
+      "toAge": 65,
+      "perYearPermille": 25
+    },
+    {
+      "cause": "old_age",
+      "fromAge": 65,
+      "toAge": 70,
+      "perYearPermille": 50
+    },
+    {
+      "cause": "old_age",
+      "fromAge": 70,
+      "toAge": 75,
+      "perYearPermille": 90
+    },
+    {
+      "cause": "old_age",
+      "fromAge": 75,
+      "toAge": 80,
+      "perYearPermille": 150
+    },
+    {
+      "cause": "old_age",
+      "fromAge": 80,
+      "toAge": 85,
+      "perYearPermille": 250
+    },
+    {
+      "cause": "old_age",
+      "fromAge": 85,
+      "toAge": 90,
+      "perYearPermille": 380
+    },
+    {
+      "cause": "old_age",
+      "fromAge": 90,
+      "toAge": 131,
+      "perYearPermille": 550
+    },
+    {
+      "cause": "infant",
+      "fromAge": 0,
+      "toAge": 1,
+      "perYearPermille": 160
+    },
+    {
+      "cause": "infant",
+      "fromAge": 1,
+      "toAge": 2,
+      "perYearPermille": 50
+    },
+    {
+      "cause": "infant",
+      "fromAge": 2,
+      "toAge": 5,
+      "perYearPermille": 20
+    },
+    {
+      "cause": "infant",
+      "fromAge": 5,
+      "toAge": 131,
+      "perYearPermille": 0
+    },
+    {
+      "cause": "accident",
+      "fromAge": 0,
+      "toAge": 5,
+      "perYearPermille": 2
+    },
+    {
+      "cause": "accident",
+      "fromAge": 5,
+      "toAge": 13,
+      "perYearPermille": 1
+    },
+    {
+      "cause": "accident",
+      "fromAge": 13,
+      "toAge": 18,
+      "perYearPermille": 2
+    },
+    {
+      "cause": "accident",
+      "fromAge": 18,
+      "toAge": 50,
+      "perYearPermille": 3
+    },
+    {
+      "cause": "accident",
+      "fromAge": 50,
+      "toAge": 65,
+      "perYearPermille": 2
+    },
+    {
+      "cause": "accident",
+      "fromAge": 65,
+      "toAge": 131,
+      "perYearPermille": 2
+    }
   ],
   "childbirth": {
     "ageBands": [
-      { "fromAge": 0, "toAge": 18, "perBirthPermille": 15 },
-      { "fromAge": 18, "toAge": 25, "perBirthPermille": 9 },
-      { "fromAge": 25, "toAge": 35, "perBirthPermille": 9 },
-      { "fromAge": 35, "toAge": 40, "perBirthPermille": 14 },
-      { "fromAge": 40, "toAge": 131, "perBirthPermille": 22 }
+      {
+        "fromAge": 0,
+        "toAge": 18,
+        "perBirthPermille": 15
+      },
+      {
+        "fromAge": 18,
+        "toAge": 25,
+        "perBirthPermille": 9
+      },
+      {
+        "fromAge": 25,
+        "toAge": 35,
+        "perBirthPermille": 9
+      },
+      {
+        "fromAge": 35,
+        "toAge": 40,
+        "perBirthPermille": 14
+      },
+      {
+        "fromAge": 40,
+        "toAge": 131,
+        "perBirthPermille": 22
+      }
     ],
     "parityFactorPermille": [1200, 900, 1100]
   },
@@ -44,10 +188,10 @@
       "id": "fever",
       "label": "fever",
       "seasonWeights": [800, 1400, 1300, 500],
-      "onsetPerYearPermille": [250, 200, 150, 150, 120, 120, 150],
+      "onsetPerYearPermille": [105, 84, 90, 90, 72, 78, 105],
       "severityStep": 70,
       "recoverPermille": 80,
-      "killPermille": 90,
+      "killPermille": 3,
       "canWork": false,
       "causeEfficacyKey": "fever"
     },
@@ -55,10 +199,10 @@
       "id": "flux",
       "label": "the flux",
       "seasonWeights": [700, 1800, 1100, 400],
-      "onsetPerYearPermille": [450, 300, 150, 120, 100, 120, 150],
+      "onsetPerYearPermille": [189, 126, 90, 72, 60, 78, 105],
       "severityStep": 90,
       "recoverPermille": 120,
-      "killPermille": 110,
+      "killPermille": 4,
       "canWork": false,
       "causeEfficacyKey": "flux"
     },
@@ -66,10 +210,10 @@
       "id": "lung",
       "label": "lung sickness",
       "seasonWeights": [1000, 300, 800, 1900],
-      "onsetPerYearPermille": [300, 200, 120, 120, 120, 200, 300],
+      "onsetPerYearPermille": [126, 84, 72, 72, 72, 130, 210],
       "severityStep": 60,
       "recoverPermille": 70,
-      "killPermille": 80,
+      "killPermille": 4,
       "canWork": false,
       "causeEfficacyKey": "lung"
     },
@@ -77,10 +221,10 @@
       "id": "pox",
       "label": "the pox",
       "seasonWeights": [1200, 600, 800, 1400],
-      "onsetPerYearPermille": [150, 200, 60, 20, 10, 5, 5],
+      "onsetPerYearPermille": [63, 84, 36, 12, 6, 3, 3],
       "severityStep": 80,
       "recoverPermille": 60,
-      "killPermille": 120,
+      "killPermille": 10,
       "canWork": false,
       "causeEfficacyKey": "pox"
     },
@@ -88,10 +232,10 @@
       "id": "wound",
       "label": "festering wound",
       "seasonWeights": [1000, 1100, 1200, 700],
-      "onsetPerYearPermille": [20, 30, 60, 100, 100, 70, 50],
+      "onsetPerYearPermille": [8, 12, 36, 60, 60, 45, 35],
       "severityStep": 40,
       "recoverPermille": 90,
-      "killPermille": 70,
+      "killPermille": 3,
       "canWork": true,
       "causeEfficacyKey": "wound"
     }
@@ -112,9 +256,21 @@
         "twilight": 1800
       }
     },
-    "crowding": { "abovePermille": 1000, "sicknessScalePermille": 1600 },
-    "wealth": { "sicknessReductionPermille": 250, "infantReductionPermille": 150 },
-    "constitution": { "survivalBonusPermille": 250, "longevityShiftYears": 6 }
+    "crowding": {
+      "abovePermille": 1000,
+      "sicknessScalePermille": 1600
+    },
+    "wealth": {
+      "sicknessReductionPermille": 250,
+      "infantReductionPermille": 150
+    },
+    "constitution": {
+      "survivalBonusPermille": 250,
+      "longevityShiftYears": 6
+    }
   },
-  "impairmentChancePermille": { "accident": 120, "severeIllness": 60 }
+  "impairmentChancePermille": {
+    "accident": 120,
+    "severeIllness": 60
+  }
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { STAGE_IDS } from '../lifecycle/dataSchemas';
 
 /** Fixed vocabularies (DESIGN §4.2). Data files may only weight these; they cannot invent new axes. */
 export const NEED_IDS = ['hunger', 'energy', 'social', 'comfort', 'meaning'] as const;
@@ -81,6 +82,8 @@ export const VerbSchema = z.strictObject({
   kind: z.enum(['plain', 'bond', 'gift', 'purchase']),
   /** Whether the week this verb fills counts as employed (feeds production and wages). */
   works: z.boolean(),
+  /** Life stages that may choose this verb (lineage world only; absent = every stage). */
+  stages: z.array(z.enum(STAGE_IDS)).min(1).optional(),
   /** Index keys: the contexts that make this verb possible (DESIGN §15.9). */
   keys: z.array(z.string().regex(KEY_RE)).min(1),
   utility: z.strictObject({
