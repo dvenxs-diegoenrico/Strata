@@ -172,3 +172,60 @@ describe('medicineSystem practitioners', () => {
     expect(TH.get(ta, 'careCapacity')).toBeLessThanOrEqual(capA);
   });
 });
+
+describe('medicine minimum per town (real data ratio, no patching)', () => {
+  /** Puts `n` adults into one town and everyone else into a different town; returns the first town's people. */
+  function townOf(n: number) {
+    const x = setup();
+    const { s, adults, townOf: tOf } = x;
+    const hhs = s.hs.slice(1);
+    const a = hhs[0];
+    const b = hhs.find(
+      (h) =>
+        s.world.store(s.wt.residence).get(h, 'town') !==
+        s.world.store(s.wt.residence).get(a as EntityId, 'town'),
+    );
+    if (!a || !b) throw new Error('need two towns');
+    adults.forEach((p, i) => s.moveTo(p, i < n ? a : b));
+    const inTown = adults.slice(0, n);
+    return { ...x, inTown, a, tOf };
+  }
+  const real = (pop: number) => Math.floor((pop * 8) / 1000);
+
+  it('a town of 40 gets no practitioner, 60 gets the minimum of 1', () => {
+    for (const [n, want] of [
+      [40, 0],
+      [60, 1],
+    ] as const) {
+      const { adults, verb, year, practitioners, inTown, townOf: tOf } = townOf(n);
+      adults.forEach((p) => verb(p, 4));
+      year(0);
+      const mine = practitioners().filter((p) => inTown.includes(p));
+      expect(mine.length).toBe(want);
+      expect(tOf(inTown[0] as EntityId)).toBeDefined();
+    }
+  });
+
+  it('a town of 200 gets the larger of the two terms', () => {
+    const { adults, verb, year, practitioners, inTown } = townOf(200);
+    adults.forEach((p) => verb(p, 4));
+    year(0);
+    expect(Math.max(real(200), 1)).toBe(1);
+    expect(practitioners().filter((p) => inTown.includes(p))).toHaveLength(1);
+  });
+
+  it('a town of 500 follows the ratio when it exceeds the minimum', () => {
+    const { adults, verb, year, practitioners, inTown } = townOf(500);
+    adults.forEach((p) => verb(p, 4));
+    year(0);
+    expect(real(500)).toBe(4);
+    expect(practitioners().filter((p) => inTown.includes(p))).toHaveLength(4);
+  });
+
+  it('the minimum applies only when a qualified candidate exists', () => {
+    const { adults, verb, year, practitioners } = townOf(60);
+    adults.forEach((p) => verb(p, 1)); // nobody helps or studies
+    year(0);
+    expect(practitioners()).toHaveLength(0);
+  });
+});

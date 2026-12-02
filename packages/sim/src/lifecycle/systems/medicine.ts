@@ -21,8 +21,9 @@ const CANDIDATE_VERBS = ['help', STUDY] as const;
  *     persons whose last verb is `study`; the tech tier follows the knowledge up AND down (`life.techTier`).
  * (b) Each town's `sanitation` comes from the tier data.
  * (c) Practitioners are recomputed from the store each year: dead people are gone with their vita; people in the
- *     last life stage (twilight) retire. Free slots (floor(population * perTownPermille / 1000) minus the
- *     current practitioners) go to candidates: last verb help/study, expressed intelligence >= minIntelligence,
+ *     last life stage (twilight) retire. Free slots (target minus the
+ *     current practitioners; target = max(floor(population * perTownPermille / 1000), minPerTown for towns of
+ *     at least minTownPopulation)) go to candidates: last verb help/study, expressed intelligence >= minIntelligence,
  *     age >= minAge in a working stage that is not the last, no practice yet. Candidates are ranked by one
  *     `life.practice` draw each; the role is drawn by weight among roles staffed at the current tier.
  *     Practitioners keep `person.employed = 1`. `careCapacity` = the practitioner count of the town.
@@ -44,7 +45,8 @@ export function medicineSystem(
   });
   const stages = d.lifecycle.stages;
   const lastStage = stages.length - 1;
-  const { perTownPermille, minIntelligence, minAge, roles } = m.practitioners;
+  const { perTownPermille, minTownPopulation, minPerTown, minIntelligence, minAge, roles } =
+    m.practitioners;
   const perScholar = m.knowledge.perScholarPoints;
   const decay = m.knowledge.decayPermillePerYear;
   return {
@@ -119,9 +121,12 @@ export function medicineSystem(
       const openWeight = open.reduce((a, r) => a + r.weightPermille, 0);
       const rng = ctx.rng('life.practice');
       towns.forEachIndex((ti) => {
-        const slots =
-          Math.floor(((population.get(ti) ?? 0) * perTownPermille) / 1000) -
-          (practising.get(ti) ?? 0);
+        const pop = population.get(ti) ?? 0;
+        const target = Math.max(
+          Math.floor((pop * perTownPermille) / 1000),
+          pop >= minTownPopulation ? minPerTown : 0,
+        );
+        const slots = target - (practising.get(ti) ?? 0);
         const list = candidates.get(ti);
         if (slots <= 0 || list === undefined || openWeight <= 0) return;
         const ranked = list

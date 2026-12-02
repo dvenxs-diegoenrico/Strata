@@ -402,7 +402,8 @@ export const medicineFixture = {
     minIntelligence: 110,
     minAge: 16,
     folkCarePermille: 400,
-    capacityPerPractitioner: 60,
+    minTownPopulation: 50,
+    minPerTown: 1,
     roles: [
       {
         practice: 1,
