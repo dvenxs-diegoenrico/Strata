@@ -69,6 +69,13 @@ export const MortalitySchema = z
         .min(1),
       /** Risk multiplier (1000 = x1) for first birth, second to third, fourth and later. */
       parityFactorPermille: z.tuple([factor, factor, factor]),
+      /**
+       * Risk that a newborn dies at birth (perinatal/early neonatal loss), permille per child, before medicine.
+       * Part of infant mortality: the `infant` hazard band for age 0 covers the rest of the first year.
+       */
+      infantPerBirthPermille: permille,
+      /** The same risk when the mother dies in childbirth (no one to nurse the child), permille. */
+      infantMotherLostPermille: permille,
     }),
     illnesses: z.array(IllnessSchema).min(1),
     modifiers: z.strictObject({
@@ -108,12 +115,30 @@ export const MortalitySchema = z
         /** Infant hazard reduction at the top of the wealth ranking. */
         infantReductionPermille: permille,
       }),
+      /** Stress raises sickness onset: bereavement and misery lower mood (psyche), low mood raises onset. */
+      stress: z.strictObject({
+        /** Mood (0-255) at or above which there is no penalty. */
+        belowMood: u8,
+        /** Onset multiplier gained per mood point below `belowMood`, permille. */
+        perMoodPermille: permille,
+        /** Cap on the extra multiplier, permille (1000 = onset doubles). */
+        maxPermille: factor,
+      }),
       constitution: z.strictObject({
         /** Kill-chance reduction at constitution 255 (symmetrically worse at 0). */
         survivalBonusPermille: permille,
         /** Old-age band shift in years at constitution 255 (earlier at 0). */
         longevityShiftYears: z.number().int().min(0).max(20),
       }),
+    }),
+    /** Illness progression constants. */
+    conditions: z.strictObject({
+      /** Permille per step of the u8 `condition.severity` column; at least 4 so severity 1000 fits in 255. */
+      severityUnit: z.number().int().min(4).max(100),
+      /** Severity (permille) from which a recovery counts as a severe illness (may leave an impairment). */
+      severeAtPermille: permille,
+      /** One lasting impairment adds this much to the u8 `vita.impairment` score. */
+      impairmentLevel: z.number().int().min(1).max(255),
     }),
     /** Chance (permille) a survivor of an accident or severe illness keeps a lasting impairment. */
     impairmentChancePermille: z.strictObject({ accident: permille, severeIllness: permille }),

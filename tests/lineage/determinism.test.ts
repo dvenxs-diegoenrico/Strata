@@ -11,11 +11,15 @@ describe('lineage determinism', () => {
     expect(a.stateHash()).not.toBe(c.stateHash());
   });
 
-  it('verify mode proves every system declares what it touches (60 days)', () => {
-    const s = lineageSim(3, { verify: true, maxEntities: 8192 });
-    s.advanceDays(60);
-    s.world.assertConsistent();
-  });
+  it(
+    'verify mode proves every system declares what it touches (one full year, so the yearly systems run too)',
+    { timeout: 300_000 },
+    () => {
+      const s = lineageSim(3, { verify: true, maxEntities: 8192 });
+      s.advanceYears(1);
+      s.world.assertConsistent();
+    },
+  );
 
   it('snapshot mid-run (mid-pregnancies) equals a straight run', () => {
     const straight = lineageSim(11).advanceYears(6);

@@ -4,6 +4,7 @@ import type { Rng } from '../kernel/rng/rng';
 import type { World } from '../kernel/world/world';
 import type { WorldTokens } from '../world/schema';
 import type { LifecycleData } from './dataSchemas';
+import { stageOf } from './dataSchemas';
 import { drawFounderGenes, inheritGenes } from './genes';
 import type { GeneRow } from './genes';
 import { addHouse } from './houses';
@@ -187,7 +188,11 @@ export function seedLineage(
       } else found(p, 0, 0, drawFounderGenes(rng, d.genes), real);
     }
 
+    const personCols = world.store(wt.person).columns;
     for (const p of plans) {
+      // M3 init employs everyone; people of a non-working stage start out of work (decide keeps it so).
+      if (d.lifecycle.stages[stageOf(p.age, d.lifecycle)]?.works !== true)
+        personCols.employed[idIndex(p.person)] = 0;
       vita.add(p.person, {
         lineage: must(lineageOf.get(p.person)),
         practice: 0,

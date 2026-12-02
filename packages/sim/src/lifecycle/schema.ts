@@ -22,6 +22,8 @@ export function createLifeTokens(causeIds: readonly string[], illnessIds: readon
     house: 'f64',
     /** 0 female, 1 male. */
     sex: 'u8',
+    /** Tick of the first marriage, stored like birthTick (real tick + EPOCH_TICKS); 0 = never married. */
+    firstMarriage: 'f64',
   };
   for (const g of GENE_IDS) lineageSpec[g] = 'u8';
 
@@ -33,6 +35,8 @@ export function createLifeTokens(causeIds: readonly string[], illnessIds: readon
     orphaned: 'f64',
     capBlocked: 'f64',
     extinctHouses: 'f64',
+    /** Tick a capacity block began (births stop near entity capacity), 0 = not blocked: one event per episode. */
+    capBlockedSince: 'f64',
   };
   for (const c of causeIds) tallySpec[`died_${c}`] = 'f64';
   for (const c of illnessIds) tallySpec[`sick_${c}`] = 'f64';
@@ -50,9 +54,24 @@ export function createLifeTokens(causeIds: readonly string[], illnessIds: readon
      * `spouse`: the spouse's person entity id (0 = none). `pregnantUntil`: real tick of the birth (0 = not
      * pregnant). `unbornFather`: the father's LINEAGE id (permanent archive record, written at conception),
      * not his person id, so it stays valid if he dies before the birth (posthumous child keeps father/house).
+     * `marriage`: the current marriage's `life.marriage` event id (0 = unknown, e.g. married at genesis), the
+     * cause of a conception. `conceived`: the running pregnancy's `life.conceived` event id, the birth's cause.
+     * (Own columns: the shared persons.lastEvent is overwritten by other systems.)
      */
-    kin: defineStore('kin', { spouse: 'f64', pregnantUntil: 'f64', unbornFather: 'f64' }),
-    condition: defineStore('condition', { illness: 'u8', severity: 'u8', since: 'f64' }),
+    kin: defineStore('kin', {
+      spouse: 'f64',
+      pregnantUntil: 'f64',
+      unbornFather: 'f64',
+      marriage: 'f64',
+      conceived: 'f64',
+    }),
+    condition: defineStore('condition', {
+      illness: 'u8',
+      severity: 'u8',
+      since: 'f64',
+      /** The `life.sick` event id: cause of the recovery or death (the shared persons.lastEvent is overwritten). */
+      onset: 'f64',
+    }),
     house: defineStore('house', {
       name: 'u16',
       founder: 'f64',
@@ -61,6 +80,9 @@ export function createLifeTokens(causeIds: readonly string[], illnessIds: readon
       wealth: 'f64',
       status: 'u8',
       extinctTick: 'f64',
+      /** The `person.died` event and lineage id of the latest member death: the cause of `life.houseExtinct`. */
+      lastDeath: 'f64',
+      lastMember: 'f64',
     }),
     /** sanitation is signed permille (crowded, insanitary towns go negative). */
     townHealth: defineStore('town_health', { sanitation: 'i16', careCapacity: 'u16' }),
@@ -82,6 +104,8 @@ export const LIFE_EVENT_TYPES = [
   'life.techTier',
   'life.capBlocked',
   'life.bereaved',
+  'life.conceived',
+  'life.rejected',
 ] as const;
 
 /**

@@ -15,14 +15,28 @@ export function hungerFactor(hunger: number, above: number, atMaxPermille: numbe
  * Use for "reduction at gene 255" data (constitution vs sickness, athleticism vs accidents).
  */
 export function geneReduction(gene: number, maxPermille: number): number {
-  const g = Math.max(0, Math.min(255, gene));
+  const g = Math.max(1, Math.min(255, gene)); // 1..255 is symmetric about 128: gene 0 must not overshoot
   return Math.max(0, 1000 - Math.trunc((maxPermille * (g - 128)) / 127));
 }
 
 /** Gene bonus centred on 128: +maxPermille at 255, -maxPermille at 0 (labour yield, recovery). */
 export function geneBonus(gene: number, maxPermille: number): number {
-  const g = Math.max(0, Math.min(255, gene));
+  const g = Math.max(1, Math.min(255, gene));
   return Math.max(0, 1000 + Math.trunc((maxPermille * (g - 128)) / 127));
+}
+
+/**
+ * Stress from low mood: 1000 at or above `belowMood`, then `perMoodPermille` more per mood point below it,
+ * capped at `maxPermille` extra. Raises sickness onset (spec 5.10); bereavement lowers mood.
+ */
+export function stressFactor(
+  mood: number,
+  belowMood: number,
+  perMoodPermille: number,
+  maxPermille: number,
+): number {
+  if (mood >= belowMood) return 1000;
+  return 1000 + Math.min(maxPermille, (belowMood - Math.max(0, mood)) * perMoodPermille);
 }
 
 /**

@@ -24,6 +24,11 @@ export interface SystemContext {
   /** Only if `mayChangeEntities` is set. */
   spawn(): EntityId;
   despawn(id: EntityId): boolean;
+  /**
+   * Live entities and the world's fixed entity capacity (read-only, any system): lets a system that spawns
+   * stop short of the capacity instead of throwing.
+   */
+  entityCount(): { alive: number; capacity: number };
 }
 
 /**

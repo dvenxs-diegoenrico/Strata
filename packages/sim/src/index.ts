@@ -124,12 +124,7 @@ export { createLineageTokens, lineageSchema } from './lifecycle/tokens';
 export type { LineageTokens } from './lifecycle/tokens';
 export { compileLifeTables, dailyPpmFromYearlyPermille } from './lifecycle/tables';
 export type { LifeTables } from './lifecycle/tables';
-export {
-  houseRows,
-  lineageChronicle,
-  renderDemography,
-  renderHouses,
-  renderTree,
-  summarizeLife,
-} from './lifecycle/demography';
-export type { HouseRow, LifeSummary } from './lifecycle/demography';
+export { fx, renderDemography, summarizeLife } from './lifecycle/demography';
+export type { Fx, HouseRow, LifeSummary } from './lifecycle/demography';
+export { renderHouses, renderLongestDescent, renderTree } from './lifecycle/familyTree';
+export { buildLineageChronicle } from './lifecycle/chronicle';

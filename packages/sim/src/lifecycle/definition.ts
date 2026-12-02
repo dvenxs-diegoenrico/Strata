@@ -9,10 +9,8 @@ import { setHarvestCommand } from '../world/commands';
 import type { WorldData } from '../world/dataSchemas';
 import { initWorld } from '../world/definition';
 import { climateSystem } from '../world/systems/climateSystem';
-import { marketSystem } from '../world/systems/market';
 import { pricesSystem } from '../world/systems/prices';
 import { productionSystem } from '../world/systems/production';
-import { wagesSystem } from '../world/systems/wages';
 import { weatherSystem } from '../world/systems/weatherSystem';
 import { seedLineage } from './genesis';
 import { lifeStageGate } from './stageGate';
@@ -24,14 +22,16 @@ import { courtshipSystem } from './systems/courtship';
 import { housesYearlySystem } from './systems/housesYearly';
 import { lineageCensusSystem } from './systems/lineageCensus';
 import { lineageHungerSystem } from './systems/lineageHunger';
+import { lineageMarketSystem } from './systems/lineageMarket';
+import { lineageWagesSystem } from './systems/lineageWages';
 import { medicineSystem } from './systems/medicine';
 import { mortalitySystem } from './systems/mortality';
 import { createLineageTokens, lineageSchema, type LineageTokens } from './tokens';
 
 /**
  * Milestone 5: the M4 life world plus birth, ageing, partnering, sickness, death, inheritance and houses.
- * Pipeline (spec 5.8): climate, weather, aging, needs, decide, census (no children / bedridden), production, wages,
- * market, hunger (through killPerson), medicine (yearly), conditions, mortality, courtship (weekly), births, prices,
+ * Pipeline (spec 5.8): climate, weather, aging, needs, decide, census (no children / bedridden), production, wages
+ * (part by mouths, part by workers), market (rations by stage), hunger (shares rations, kills through killPerson), medicine (yearly), conditions, mortality, courtship (weekly), births, prices,
  * opinions, houses (yearly). The M3/M4 definitions are untouched; this world has its own schema and signature.
  */
 export function createLineageDefinition(
@@ -54,8 +54,8 @@ export function createLineageDefinition(
       decideSystem(c, t, lifeStageGate(t)),
       lineageCensusSystem(t, t, life),
       productionSystem(t, w, staple),
-      wagesSystem(t, w),
-      marketSystem(t, staple, w.season),
+      lineageWagesSystem(t, t, life.lifecycle, w),
+      lineageMarketSystem(t, t, life.lifecycle, staple, w.season),
       lineageHungerSystem(t, t, t, life, w),
       medicineSystem(t, t, t, life, c.verbIds),
       conditionsSystem(t),

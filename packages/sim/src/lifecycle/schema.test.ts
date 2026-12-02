@@ -38,6 +38,26 @@ describe('life tokens', () => {
     expect(t.house.spec['members']).toBe('u16');
     expect(t.house.spec['peakMembers']).toBe('u16');
     expect(t.townHealth.spec['careCapacity']).toBe('u16');
+    expect(t.condition.spec['onset']).toBe('f64');
+    expect(t.condition.spec['since']).toBe('f64');
+  });
+  it('pins the event-id, tick and lineage-id columns as f64 (ids and ticks exceed u32 ranges safely)', () => {
+    // firstMarriage: real tick + EPOCH_TICKS of the first marriage, 0 = never married (demography's marriage age)
+    expect(t.lineage.spec['firstMarriage']).toBe('f64');
+    // kin.marriage / kin.conceived: the life.marriage / life.conceived event ids (conception and birth causes)
+    expect(Object.keys(t.kin.spec)).toEqual([
+      'spouse',
+      'pregnantUntil',
+      'unbornFather',
+      'marriage',
+      'conceived',
+    ]);
+    expect(new Set(Object.values(t.kin.spec))).toEqual(new Set(['f64']));
+    // house.lastDeath: the person.died event of the latest member death (cause of life.houseExtinct)
+    expect(t.house.spec['lastDeath']).toBe('f64');
+    expect(t.house.spec['lastMember']).toBe('f64');
+    // lifeTally.capBlockedSince: tick a capacity block began (0 = not blocked), one life.capBlocked per episode
+    expect(t.lifeTally.spec['capBlockedSince']).toBe('f64');
   });
   it('event types are exactly the brief list', () => {
     expect([...LIFE_EVENT_TYPES]).toEqual([
@@ -52,6 +72,8 @@ describe('life tokens', () => {
       'life.techTier',
       'life.capBlocked',
       'life.bereaved',
+      'life.conceived',
+      'life.rejected',
     ]);
   });
 });

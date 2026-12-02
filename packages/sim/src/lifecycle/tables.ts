@@ -59,8 +59,14 @@ export interface LifeTables {
   readonly childbirthPerBirth: Int32Array;
   /** Parity factor (permille) for first, second-third, fourth+ births. */
   readonly parityFactor: readonly [number, number, number];
-  /** Daily conception chance (ppm) by the woman's age (fertility curve, linear interpolation, compounded). */
+  /**
+   * Daily conception chance (ppm) by the woman's age: the fertility curve is a chance per 28-day month
+   * (linear interpolation by age), compounded to the daily chance that gives it over a month.
+   */
   readonly conceptionDaily: Int32Array;
+  /** Newborn's risk of dying at birth (ppm): normally, and when the mother died in childbirth. */
+  readonly infantPerBirth: number;
+  readonly infantMotherLost: number;
   /** Illness ids in data order; `condition.illness` stores index + 1. */
   readonly illnessIds: readonly string[];
   /** Daily onset (ppm) per illness, stage and season: [illness][stage * 4 + season]. */
@@ -108,14 +114,17 @@ export function compileLifeTables(life: LifeData): LifeTables {
       childbirthPerBirth[a] = b.perBirthPermille * 1000;
 
   const conceptionDaily = new Int32Array(AGES);
-  const curve = lifecycle.fertility;
-  const yearlyMemo = new Map<number, number>();
+  const curve = lifecycle.fertility.map((p) => ({
+    age: p.age,
+    perYearPermille: p.perMonthPermille,
+  }));
+  const monthlyMemo = new Map<number, number>();
   for (let a = 0; a < AGES; a++) {
-    const yearly = interpolate(curve, a);
-    let ppm = yearlyMemo.get(yearly);
+    const monthly = interpolate(curve, a);
+    let ppm = monthlyMemo.get(monthly);
     if (ppm === undefined) {
-      ppm = dailyPpmFromYearlyPermille(yearly);
-      yearlyMemo.set(yearly, ppm);
+      ppm = periodPpmFromYearlyPermille(monthly, CAL.daysPerMonth);
+      monthlyMemo.set(monthly, ppm);
     }
     conceptionDaily[a] = ppm;
   }
@@ -157,6 +166,8 @@ export function compileLifeTables(life: LifeData): LifeTables {
     childbirthPerBirth,
     parityFactor: m.childbirth.parityFactorPermille,
     conceptionDaily,
+    infantPerBirth: m.childbirth.infantPerBirthPermille * 1000,
+    infantMotherLost: m.childbirth.infantMotherLostPermille * 1000,
     illnessIds: m.illnesses.map((il) => il.id),
     onsetDaily,
     illnessEfficacyKey,
@@ -170,7 +181,7 @@ export function compileLifeTables(life: LifeData): LifeTables {
   };
 }
 
-/** Integer linear interpolation of a strictly ascending {age, perYearPermille} curve; flat outside its ends. */
+/** Integer linear interpolation of a strictly ascending {age, permille} curve; flat outside its ends. */
 export function interpolate(
   curve: readonly { age: number; perYearPermille: number }[],
   age: number,

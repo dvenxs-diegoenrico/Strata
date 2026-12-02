@@ -89,6 +89,42 @@ describe('lifecycle data schemas', () => {
     c.lifecycle.stages[3]!.workPermille = 0;
     expect(() => parse(c)).toThrow(/workPermille/);
   });
+  it('every stage has a rationPermille (adult equivalents, 1..1000): the young and old eat less', () => {
+    const { lifecycle } = parse(files());
+    expect(lifecycle.stages.map((x) => x.rationPermille)).toEqual([
+      300, 600, 900, 1000, 1000, 900, 800,
+    ]);
+    const a = files();
+    delete (a.lifecycle.stages[1] as { rationPermille?: number }).rationPermille;
+    expect(() => parse(a)).toThrow();
+    const b = files();
+    b.lifecycle.stages[0]!.rationPermille = 0;
+    expect(() => parse(b)).toThrow();
+    const c = files();
+    c.lifecycle.stages[4]!.rationPermille = 1001;
+    expect(() => parse(c)).toThrow();
+  });
+  it('requires provision.eaterSharePermille (share of the town payout split by mouths)', () => {
+    expect(parse(files()).lifecycle.provision.eaterSharePermille).toBe(600);
+    const a = files();
+    Reflect.deleteProperty(a.lifecycle, 'provision');
+    expect(() => parse(a)).toThrow();
+    const b = files();
+    b.lifecycle.provision.eaterSharePermille = 1001;
+    expect(() => parse(b)).toThrow();
+  });
+  it('requires sexRatioPermille (boys per 1000 girls at birth) within 800..1300', () => {
+    expect(parse(files()).lifecycle.sexRatioPermille).toBe(1050);
+    const a = files();
+    Reflect.deleteProperty(a.lifecycle, 'sexRatioPermille');
+    expect(() => parse(a)).toThrow();
+    const b = files();
+    b.lifecycle.sexRatioPermille = 1301;
+    expect(() => parse(b)).toThrow();
+    const c = files();
+    c.lifecycle.sexRatioPermille = 799;
+    expect(() => parse(c)).toThrow();
+  });
   it('requires impairmentYieldPermille in the gene effects', () => {
     expect(parse(files()).genes.effects.impairmentYieldPermille).toBe(500);
     const g = files();

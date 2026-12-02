@@ -105,6 +105,12 @@ may infect nobody yet (no contagion in M5). Accident: base hazard by stage, rais
 the death event carries the verb as cause label. Childbirth: risk at birth scaled by constitution/age/medicine. Old age: rising hazard in
 elder/twilight bands (table, not exp/Gompertz). Infant/child mortality: high first-year hazard, sensitive to household hunger.
 
+Decisions during build (tasks 10 and 11):
+- Sickness progresses daily, not weekly: onset, severity, recovery and death are one draw per sick person per day; the data was tuned to daily steps.
+- Mortality uses one stacked competing-risk draw per person per day on stream `life.mortality` (old age, then infant, then accident, by where the draw lands) instead of separate `life.accident` and infant streams. Trade-off: the draws are not independent across people, because one person's state change (a death or a different hazard) shifts the stream position for everyone processed after them; determinism is unaffected.
+- Stress raises sickness onset through the psyche mood (bereavement lowers mood): `modifiers.stress` in mortality.json.
+- The constitution longevity shift never pulls anyone into an old-age band before the first band's start age (a constitution-0 person of 44 has no old-age hazard).
+
 ### 5.5 Partnering, births, growth
 - Courtship (weekly, `life.court` stream): adults in the same town, unmarried, within an age gap (data), score attraction from
   personality fit, shared values, proximity, status/wealth (data weights), existing opinion; chance of acceptance; on success a `spouse`

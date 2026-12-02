@@ -9,6 +9,7 @@ export const lifecycleFixture = {
       fertile: false,
       verbSet: 'infant',
       workPermille: 0,
+      rationPermille: 300,
     },
     {
       id: 'child',
@@ -18,6 +19,7 @@ export const lifecycleFixture = {
       fertile: false,
       verbSet: 'child',
       workPermille: 0,
+      rationPermille: 600,
     },
     {
       id: 'youth',
@@ -26,7 +28,8 @@ export const lifecycleFixture = {
       marries: true,
       fertile: true,
       verbSet: 'adult',
-      workPermille: 1000,
+      workPermille: 600,
+      rationPermille: 900,
     },
     {
       id: 'young',
@@ -36,6 +39,7 @@ export const lifecycleFixture = {
       fertile: true,
       verbSet: 'adult',
       workPermille: 1000,
+      rationPermille: 1000,
     },
     {
       id: 'prime',
@@ -45,6 +49,7 @@ export const lifecycleFixture = {
       fertile: true,
       verbSet: 'adult',
       workPermille: 1000,
+      rationPermille: 1000,
     },
     {
       id: 'elder',
@@ -53,7 +58,8 @@ export const lifecycleFixture = {
       marries: true,
       fertile: false,
       verbSet: 'elder',
-      workPermille: 1000,
+      workPermille: 800,
+      rationPermille: 900,
     },
     {
       id: 'twilight',
@@ -62,47 +68,53 @@ export const lifecycleFixture = {
       marries: false,
       fertile: false,
       verbSet: 'elder',
-      workPermille: 1000,
+      workPermille: 450,
+      rationPermille: 800,
     },
   ],
   gestationDays: 252,
   twinsPermille: 11,
+  sexRatioPermille: 1050,
   fertility: [
     {
       age: 15,
-      perYearPermille: 0,
+      perMonthPermille: 0,
     },
     {
       age: 18,
-      perYearPermille: 300,
+      perMonthPermille: 100,
     },
     {
       age: 20,
-      perYearPermille: 450,
+      perMonthPermille: 150,
     },
     {
       age: 25,
-      perYearPermille: 500,
+      perMonthPermille: 150,
     },
     {
       age: 30,
-      perYearPermille: 450,
+      perMonthPermille: 110,
     },
     {
       age: 35,
-      perYearPermille: 340,
+      perMonthPermille: 50,
+    },
+    {
+      age: 38,
+      perMonthPermille: 25,
     },
     {
       age: 40,
-      perYearPermille: 180,
+      perMonthPermille: 10,
+    },
+    {
+      age: 43,
+      perMonthPermille: 2,
     },
     {
       age: 45,
-      perYearPermille: 40,
-    },
-    {
-      age: 50,
-      perYearPermille: 0,
+      perMonthPermille: 0,
     },
   ],
   minBirthSpacingDays: 336,
@@ -118,6 +130,7 @@ export const lifecycleFixture = {
       sharedValues: 25,
       proximity: 20,
       wealth: 25,
+      ageGap: 20,
     },
     maxAgeGap: 12,
     acceptBasePermille: 400,
@@ -127,10 +140,13 @@ export const lifecycleFixture = {
     spouseSharePermille: 333,
   },
   houseLine: 'patrilineal',
-  softCapPerTownPermille: 550,
+  softCapPerTownPermille: 900,
   bereavement: {
     moodHitPerOpinionPermille: 600,
     socialHit: 40,
+  },
+  provision: {
+    eaterSharePermille: 600,
   },
   genesis: {
     ageMix: [130, 270, 170, 190, 150, 70, 20],

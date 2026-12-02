@@ -35,6 +35,11 @@ const StageSchema = z.strictObject({
   works: z.boolean(),
   /** Labour productivity of a working person at this stage (permille of an adult); must be 0 exactly when `works` is false. */
   workPermille: permille,
+  /**
+   * Daily food need in adult equivalents (permille of an adult ration, 1..1000). Children and the old eat less;
+   * infants are mostly breastfed and need little bought grain (FAO/WHO adult-equivalent scales).
+   */
+  rationPermille: z.number().int().min(1).max(1000),
   /** May court and marry (still gated by marriage.minMarryAge). */
   marries: z.boolean(),
   /** May conceive (women) or father (men), scaled by the fertility curve. */
@@ -50,12 +55,21 @@ export const LifecycleParamsSchema = z
     gestationDays: days,
     /** Chance (per mille of births) that a birth is twins. */
     twinsPermille: permille,
-    /** Chance per year (permille) that a fertile, partnered woman conceives, linearly interpolated by age. */
+    /** Sex ratio at birth: boys per 1000 girls (human populations ~1050; plausible 800..1300 for data checks). */
+    sexRatioPermille: z.number().int().min(800).max(1300),
+    /**
+     * Fecundability: chance per 28-day month (permille) that a fertile, partnered woman who is not nursing
+     * conceives a pregnancy that goes to term, linearly interpolated by age (compounded to a daily chance).
+     * Its fall after 30 stands for the rising share of couples who can no longer have children.
+     */
     fertility: z
-      .array(z.strictObject({ age, perYearPermille: permille }))
+      .array(z.strictObject({ age, perMonthPermille: permille }))
       .min(2)
       .max(40),
-    /** Minimum days between a woman's births (breastfeeding amenorrhoea, ~2 years). */
+    /**
+     * Days after a birth before the mother can conceive again (postpartum breastfeeding amenorrhoea; 336 =
+     * 12 months). The birth interval is this pause + the wait to conceive + gestation (~2.5 years at 25).
+     */
     minBirthSpacingDays: days,
     /** Days a dead infant (< 2 years) pulls the mother's last-birth tick earlier, shortening her next interval. */
     breastfeedingShortenDays: days,
@@ -67,12 +81,16 @@ export const LifecycleParamsSchema = z
       meanFirstMarriageMen: age,
     }),
     courtship: z.strictObject({
-      /** Attraction weights (0-100 each): personality fit, shared values, proximity, wealth/status. */
+      /**
+       * Attraction weights (0-100 each): personality fit, shared values, proximity, wealth/status, and how
+       * close the man's age lead is to the customary one (meanFirstMarriageMen - meanFirstMarriageWomen).
+       */
       weights: z.strictObject({
         personalityFit: z.number().int().min(0).max(100),
         sharedValues: z.number().int().min(0).max(100),
         proximity: z.number().int().min(0).max(100),
         wealth: z.number().int().min(0).max(100),
+        ageGap: z.number().int().min(0).max(100),
       }),
       /** Largest accepted age difference (years) between partners. */
       maxAgeGap: age,
@@ -92,6 +110,14 @@ export const LifecycleParamsSchema = z
       moodHitPerOpinionPermille: z.number().int().min(0).max(5000),
       /** Flat hit to the social need (0-255) of the bereaved. */
       socialHit: u8,
+    }),
+    provision: z.strictObject({
+      /**
+       * Share (permille) of each town's daily payout that is split among households by mouths (ration-weighted)
+       * instead of by workers: the family's in-kind share of the harvest (land held per household, gleaning,
+       * food as part of pay). The rest goes to the employed of working stages. 0 = wages only.
+       */
+      eaterSharePermille: permille,
     }),
     genesis: z.strictObject({
       /** Per-stage permille weights (STAGE_IDS order) for household members beyond the first two adults. */

@@ -5,21 +5,13 @@ import {
   createDemoDefinition,
   createEconomyDefinition,
   createLifeDefinition,
-  createLineageDefinition,
   createWorldDefinition,
   generateMap,
-  lineageChronicle,
   parseEconomyData,
-  parseLifeData,
   parseMindData,
   parseWorldData,
-  renderDemography,
-  renderHouses,
   renderMap,
-  renderTree,
-  houseRows,
   summarizeEconomy,
-  summarizeLife,
   summarizeMind,
   summarizeWorld,
   ticksForDays,
@@ -28,6 +20,7 @@ import {
 } from '@strata/sim';
 import type { SimConfig } from '@strata/sim';
 import { CliError, parseCliArgs } from './args';
+import { runLineage } from './lineage';
 import type { CliArgs } from './args';
 
 export interface CliIo {
@@ -42,7 +35,7 @@ export interface CliIo {
 }
 
 const USAGE =
-  'usage: pnpm sim --seed <n> (--ticks <n> | --days <n> | --years <n>) [--world demo|economy|world|life|lineage] [--chronicle] [--map] [--demography] [--houses] [--tree auto|<id>] [--shock <year>:<permille>:<days>]...';
+  'usage: pnpm sim --seed <n> (--ticks <n> | --days <n> | --years <n>) [--world demo|economy|world|life|lineage] [--chronicle] [--map] [--shock <year>:<permille>:<days>]... (lineage only: [--demography] [--houses] [--tree auto|<lineage id>])';
 
 /** Returns the process exit code. */
 export function runCli(argv: readonly string[], io: CliIo): number {
@@ -212,76 +205,6 @@ function runWorld(args: CliArgs, io: CliIo): number {
   if (args.chronicle) {
     io.out('chronicle:');
     for (const line of buildChronicle(sim.world.events.since(0), names)) io.out(line);
-  }
-  io.out(`hash: ${sim.stateHash()}`);
-  return 0;
-}
-
-function runLineage(args: CliArgs, io: CliIo): number {
-  const read = (dir: string, f: string): unknown =>
-    JSON.parse(io.readText(`${args.dataDir ?? io.dataRoot}/${dir}/${f}`)) as unknown;
-  const world = parseWorldData(
-    read('world', 'goods.json'),
-    read('world', 'terrain.json'),
-    read('world', 'world.json'),
-    read('world', 'names.json'),
-  );
-  const life = parseLifeData({
-    lifecycle: read('people', 'lifecycle.json'),
-    genes: read('people', 'genes.json'),
-    surnames: read('people', 'surnames.json'),
-    mortality: read('people', 'mortality.json'),
-    medicine: read('people', 'medicine.json'),
-  });
-  const mind = parseMindData(
-    read('people', 'mind.json'),
-    read('people', 'verbs.lineage.json'),
-    read('people', 'quirks.json'),
-  );
-  const sim = Simulation.create(createLineageDefinition(world, mind, life), {
-    seed: args.seed,
-    maxEntities: 65_536,
-    keepEventLog: args.chronicle,
-  });
-  for (const s of [...args.shocks].sort((a, b) => a.tick - b.tick)) {
-    sim.submit('world.setHarvest', { permille: s.permille, town: -1 }, s.tick);
-    sim.submit('world.setHarvest', { permille: 1000, town: -1 }, s.tick + ticksForDays(s.days));
-  }
-  const t0 = io.now();
-  sim.advanceTicks(args.ticks);
-  const elapsed = io.now() - t0;
-  sim.world.assertConsistent();
-  const t = sim.def.tokens;
-  const m = summarizeWorld(sim.world, t);
-  const names = m.towns.map((x) => townName(args.seed, x.index, world.names));
-  header(
-    io,
-    'lineage (M5)',
-    args,
-    sim.tick,
-    `${m.towns.length} towns on a ${world.world.map.width}x${world.world.map.height} map`,
-  );
-  io.out(`elapsed: ${elapsed.toFixed(1)} ms`);
-  io.out(`population: ${m.population} (starved ${m.starved}) | households: ${m.households}`);
-  io.out(
-    `money: ${m.money} (created ${m.created}, destroyed ${m.destroyed}) | treasury ${m.treasury} | conserved: yes`,
-  );
-  const summary = summarizeLife(sim.world, t);
-  for (const line of renderDemography(summary)) io.out(line);
-  if (args.houses) for (const line of renderHouses(houseRows(sim.world, t), 12)) io.out(line);
-  if (args.tree !== undefined)
-    for (const line of renderTree(sim.world, t, args.tree === 'auto' ? 0 : Number(args.tree), 12))
-      io.out(line);
-  if (args.map) {
-    io.out('map:');
-    for (const row of renderMap(generateMap(args.seed, world), world.terrain)) io.out(row);
-    io.out(`towns: ${names.map((n, i) => `${i + 1}=${n}`).join('  ')}`);
-  }
-  if (args.chronicle) {
-    io.out('chronicle:');
-    for (const line of buildChronicle(sim.world.events.since(0), names)) io.out(line);
-    io.out('life chronicle:');
-    for (const line of lineageChronicle(sim.world.events.since(0))) io.out(line);
   }
   io.out(`hash: ${sim.stateHash()}`);
   return 0;

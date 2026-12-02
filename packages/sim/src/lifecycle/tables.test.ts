@@ -33,12 +33,12 @@ describe('dailyPpmFromYearlyPermille', () => {
     expect(dailyPpmFromYearlyPermille(0)).toBe(0);
     expect(dailyPpmFromYearlyPermille(1000)).toBe(1_000_000);
   });
-  it('compounds back to the yearly rate within 0.1 permille for every permille value', () => {
+  it('compounds back to the yearly rate within 0.35 permille (one ppm step of the daily rate) for every permille value', () => {
     for (let p = 1; p < 1000; p++) {
       const d = dailyPpmFromYearlyPermille(p);
       expect(yearly(d)).toBeLessThanOrEqual(p / 1000 + 1e-9);
       expect(yearly(d + 1)).toBeGreaterThan(p / 1000 - 1e-9);
-      expect(Math.abs(yearly(d) - p / 1000)).toBeLessThan(1e-4 + 336e-6);
+      expect(Math.abs(yearly(d) - p / 1000)).toBeLessThan(3.5e-4);
     }
   });
   it('is monotone', () => {
@@ -93,6 +93,24 @@ describe('compileLifeTables (data fixtures)', () => {
     expect(atAge(t.conceptionDaily, 14)).toBe(0);
     expect(atAge(t.conceptionDaily, 50)).toBe(0);
     expect(atAge(t.conceptionDaily, 25)).toBeGreaterThan(0);
+  });
+  it('reads the fertility curve as a chance per 28-day month (fecundability), compounded daily', () => {
+    const curve = life.lifecycle.fertility.map((p) => ({
+      age: p.age,
+      perYearPermille: p.perMonthPermille,
+    }));
+    for (const a of [18, 22, 25, 33, 41]) {
+      const monthly = interpolate(curve, a);
+      expect(atAge(t.conceptionDaily, a)).toBe(periodPpmFromYearlyPermille(monthly, 28));
+    }
+    // the monthly reading: a 150 permille month compounds to about 6 300 ppm a day, not the ~480 of a year
+    expect(periodPpmFromYearlyPermille(150, 28)).toBeGreaterThan(5000);
+  });
+  it('compiles the per-birth newborn risks (ppm) from the childbirth data', () => {
+    const cb = life.mortality.childbirth;
+    expect(t.infantPerBirth).toBe(cb.infantPerBirthPermille * 1000);
+    expect(t.infantMotherLost).toBe(cb.infantMotherLostPermille * 1000);
+    expect(t.infantMotherLost).toBeGreaterThan(t.infantPerBirth);
   });
   it('season weights shape onset (flux peaks in summer)', () => {
     const flux = t.illnessIds.indexOf('flux');

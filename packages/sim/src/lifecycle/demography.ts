@@ -1,13 +1,19 @@
-import { CAL } from '../kernel/clock/calendar';
 import type { EntityId } from '../kernel/entity/entityId';
-import type { GameEvent } from '../kernel/events/event';
 import type { World } from '../kernel/world/world';
 import { STAGE_IDS } from './dataSchemas';
-import { EPOCH_TICKS, YEAR_TICKS, ageYears, longestDescent } from './lineage';
+import { longestChain } from './familyTree';
+import { EPOCH_TICKS, YEAR_TICKS } from './lineage';
+import { atAge } from './tables';
 import type { LineageTokens } from './tokens';
 
+/** Fixed-point value in hundredths (1234 = 12.34), or null when it cannot be derived from stored data. */
+export type Fx = number | null;
+
 export interface HouseRow {
-  readonly name: string;
+  /** The house entity id. */
+  readonly id: number;
+  /** Index into the surname list. */
+  readonly name: number;
   readonly members: number;
   readonly peak: number;
   readonly wealth: number;
@@ -15,248 +21,335 @@ export interface HouseRow {
 }
 
 export interface LifeSummary {
+  readonly tick: number;
   readonly population: number;
-  /** Living people per life stage (STAGE_IDS order). */
+  /** Living people per life stage, in STAGE_IDS order. */
   readonly byStage: readonly number[];
   readonly births: number;
   readonly deaths: number;
   readonly deathsByCause: Readonly<Record<string, number>>;
-  /** Mean age at death of people born during the run (cohorts old enough to be nearly gone), else of all the dead. */
-  readonly lifeExpectancyAtBirth: number;
-  /** Deaths before the first birthday per 1000 births of cohorts at least a year old. */
-  readonly infantMortalityPermille: number;
-  /** Mean children of women born during the run who reached 50 (or died after 45). */
-  readonly completedFertility: number;
+  /** Share of all deaths per cause, permille, same keys as `deathsByCause`. */
+  readonly deathSharePermille: Readonly<Record<string, number>>;
   readonly marriages: number;
+  readonly capBlocked: number;
   readonly housesAlive: number;
   readonly housesExtinct: number;
+  /** Living houses by members, then wealth, then id. */
   readonly topHouses: readonly HouseRow[];
   readonly longestGenerations: number;
+  /** Lineage id of the founder at the root of the longest descent (0 = none). */
+  readonly longestRoot: number;
   readonly techTier: number;
-  readonly tierLabel: string;
+  readonly knowledge: number;
+  /** Period life expectancy at birth, years x100 (null: too few deaths). */
+  readonly lifeExpectancyAtBirth: Fx;
+  /** True when the run is too short for everybody in the table to have died: the value is a lower bound. */
+  readonly lifeTableTruncated: boolean;
+  /** Per 1,000 births of the run, x100. */
+  readonly infantMortality: Fx;
+  readonly mortalityTo5: Fx;
+  /** Children per woman born in the run who lived to 45+, x100. */
+  readonly completedFertility: Fx;
+  readonly completedFertilityWomen: number;
+  /** Period total fertility rate, x100. */
+  readonly totalFertilityRate: Fx;
+  /** Maternal deaths per 1,000 births, x100. */
+  readonly maternalDeaths: Fx;
+  /** Boys per 1,000 girls at birth (integer), null without births. */
+  readonly sexRatioAtBirth: number | null;
+  /** Twin deliveries per 1,000 deliveries, x100. */
+  readonly twinRate: Fx;
+  /**
+   * Mean age (years x100) at first marriage of people born in the run who married (archive `firstMarriage`);
+   * founders are left out (they may have married before the records began). Null before any such marriage.
+   */
+  readonly meanAgeAtFirstMarriage: Fx;
+  readonly firstMarriages: number;
 }
 
-const real = (stored: number): number => stored - EPOCH_TICKS;
+/** Highest age bin of the life table; anyone older is folded into it (stages end at 79, mortality is ~certain by then). */
+const MAX_BIN = 110;
+const FERTILE_FROM = 15;
+const FERTILE_TO = 49;
 
-/** Demography of a lineage world, read from the permanent archive. Pure and deterministic. */
-export function summarizeLife(world: World, t: LineageTokens): LifeSummary {
+/** a/b in hundredths, rounded half up; null for an empty denominator. */
+function ratioFx(a: number, b: number): Fx {
+  return b <= 0 ? null : Math.floor((a * 200 + b) / (2 * b));
+}
+
+/** Hundredths with `dec` decimals (0..2), rounded half up, as text. */
+export function fx(v: Fx, dec: 0 | 1 | 2 = 2): string {
+  if (v === null) return 'n/a';
+  const div = dec === 2 ? 1 : dec === 1 ? 10 : 100;
+  const r = Math.floor((v + div / 2) / div);
+  if (dec === 0) return String(r);
+  const m = dec === 2 ? 100 : 10;
+  const frac = String(r % m).padStart(dec, '0');
+  return `${Math.floor(r / m)}.${frac}`;
+}
+
+interface Archive {
+  /** Exposure in ticks by single year of age and sex (0 female, 1 male), inside the window [0, now]. */
+  readonly exposure: readonly [Float64Array, Float64Array];
+  readonly deaths: Float64Array;
+}
+
+/**
+ * One pass over the permanent archive.
+ *
+ * Life expectancy at birth is a PERIOD life table (Chiang/Preston): for every single year of age a, exposure E_a
+ * (person-years lived at that age inside the window [tick 0, now]) and deaths D_a give the death probability
+ * q_a = D_a / (E_a + D_a / 2). Survivors l_{a+1} = l_a (1 - q_a), person-years L_a = l_a - d_a / 2, and
+ * e0 = sum(L_a) / l_0. Founders (born before tick 0) count for their exposure, so the table is valid from the
+ * first years, with no cohort needing to be extinct. Exposure is kept in exact integer ticks; only the final
+ * divisions use IEEE `/`. When exposure stops before everybody died (a run shorter than a lifetime and no one
+ * old enough) the table ends there and the result is flagged as a lower bound; with no deaths it is n/a.
+ */
+function scanArchive(world: World, t: LineageTokens, now: number): Archive {
   const lin = world.store(t.lineage);
-  const tally = world.resource(t.lifeTally);
-  const now = world.clock.tick;
-  const horizon = now - 60 * YEAR_TICKS;
-  const kids = new Map<number, number>();
+  const exposure: [Float64Array, Float64Array] = [
+    new Float64Array(MAX_BIN + 1),
+    new Float64Array(MAX_BIN + 1),
+  ];
+  const deaths = new Float64Array(MAX_BIN + 1);
   lin.forEach((id) => {
-    const m = lin.get(id, 'mother');
-    if (m !== 0) kids.set(m, (kids.get(m) ?? 0) + 1);
+    const birth = lin.get(id, 'birthTick') - EPOCH_TICKS;
+    const cause = lin.get(id, 'cause');
+    const end = cause !== 0 ? lin.get(id, 'deathTick') - EPOCH_TICKS : now;
+    const sex = lin.get(id, 'sex') === 0 ? 0 : 1;
+    const lo = Math.max(birth, 0);
+    const hi = Math.min(end, now);
+    if (hi > lo) {
+      const from = Math.min(MAX_BIN, Math.floor((lo - birth) / YEAR_TICKS));
+      const to = Math.min(MAX_BIN, Math.floor((hi - 1 - birth) / YEAR_TICKS));
+      const ex = exposure[sex];
+      for (let a = from; a <= to; a++) {
+        const segLo = Math.max(lo, birth + a * YEAR_TICKS);
+        const segHi = a === MAX_BIN ? hi : Math.min(hi, birth + (a + 1) * YEAR_TICKS);
+        ex[a] = (ex[a] ?? 0) + (segHi - segLo);
+      }
+    }
+    if (cause !== 0 && end >= 0 && end <= now) {
+      const a = Math.min(MAX_BIN, Math.floor((end - birth) / YEAR_TICKS));
+      deaths[a] = (deaths[a] ?? 0) + 1;
+    }
   });
-  let ageSum = 0;
-  let ageN = 0;
-  let allSum = 0;
-  let allN = 0;
-  let cohort = 0;
-  let infant = 0;
+  return { exposure, deaths };
+}
+
+function lifeTable(a: Archive): { e0: Fx; truncated: boolean } {
+  let totalDeaths = 0;
+  for (const d of a.deaths) totalDeaths += d;
+  if (totalDeaths === 0) return { e0: null, truncated: false };
+  let l = 1;
+  let person = 0;
+  let truncated = false;
+  for (let age = 0; age <= MAX_BIN; age++) {
+    const e = ((a.exposure[0][age] ?? 0) + (a.exposure[1][age] ?? 0)) / YEAR_TICKS;
+    const d = a.deaths[age] ?? 0;
+    if (e === 0) {
+      truncated = l > 0.02;
+      break;
+    }
+    const q = Math.min(1, d / (e + d / 2));
+    const dead = l * q;
+    person += l - dead / 2;
+    l -= dead;
+  }
+  return { e0: Math.floor(person * 100 + 0.5), truncated };
+}
+
+/** Birth-cohort figures, children per woman and fertility rates, all from the permanent archive. */
+function cohortStats(world: World, t: LineageTokens, now: number, ar: Archive) {
+  const lin = world.store(t.lineage);
+  let infantBirths = 0;
+  let infantDeaths = 0;
+  let u5Births = 0;
+  let u5Deaths = 0;
+  let boys = 0;
+  let girls = 0;
+  const kids = new Map<number, number>();
+  const deliveries = new Map<string, number>();
+  const asfrBirths = new Float64Array(FERTILE_TO + 1);
+  lin.forEach((id) => {
+    const birth = lin.get(id, 'birthTick') - EPOCH_TICKS;
+    if (birth < 0) return;
+    const cause = lin.get(id, 'cause');
+    const lived = cause !== 0 ? lin.get(id, 'deathTick') - EPOCH_TICKS - birth : now - birth;
+    if (birth <= now - YEAR_TICKS) {
+      infantBirths++;
+      if (cause !== 0 && lived < YEAR_TICKS) infantDeaths++;
+    }
+    if (birth <= now - 5 * YEAR_TICKS) {
+      u5Births++;
+      if (cause !== 0 && lived < 5 * YEAR_TICKS) u5Deaths++;
+    }
+    if (lin.get(id, 'sex') === 0) girls++;
+    else boys++;
+    const m = lin.get(id, 'mother');
+    if (m === 0) return;
+    kids.set(m, (kids.get(m) ?? 0) + 1);
+    const key = `${m}:${birth}`;
+    deliveries.set(key, (deliveries.get(key) ?? 0) + 1);
+    if (lin.has(m)) {
+      const age = Math.floor(
+        (birth - (lin.get(m as EntityId, 'birthTick') - EPOCH_TICKS)) / YEAR_TICKS,
+      );
+      if (age >= FERTILE_FROM && age <= FERTILE_TO) asfrBirths[age] = (asfrBirths[age] ?? 0) + 1;
+    }
+  });
   let women = 0;
   let womenKids = 0;
+  let wed = 0;
+  let wedTicks = 0;
   lin.forEach((id) => {
-    const born = real(lin.get(id, 'birthTick'));
-    const dead = lin.get(id, 'cause') !== 0;
-    const age = Math.floor(((dead ? real(lin.get(id, 'deathTick')) : now) - born) / YEAR_TICKS);
-    if (dead) {
-      allSum += age;
-      allN++;
+    const birth = lin.get(id, 'birthTick') - EPOCH_TICKS;
+    if (birth < 0) return;
+    const first = lin.get(id, 'firstMarriage');
+    if (first !== 0 && first - EPOCH_TICKS <= now) {
+      wed++;
+      wedTicks += first - EPOCH_TICKS - birth;
     }
-    if (born < 0) return;
-    if (born <= now - YEAR_TICKS) {
-      cohort++;
-      if (dead && age < 1) infant++;
-    }
-    if (born <= horizon && dead) {
-      ageSum += age;
-      ageN++;
-    }
-    if (born <= horizon && lin.get(id, 'sex') === 0 && (age >= 50 || (dead && age >= 45))) {
+    if (lin.get(id, 'sex') !== 0) return;
+    const end = lin.get(id, 'cause') !== 0 ? lin.get(id, 'deathTick') - EPOCH_TICKS : now;
+    if (end - birth >= 45 * YEAR_TICKS) {
       women++;
       womenKids += kids.get(id) ?? 0;
     }
   });
-  const byStage = new Array<number>(STAGE_IDS.length).fill(0);
-  const vita = world.store(t.vita);
-  vita.forEach((id) => {
-    const lid = vita.get(id, 'lineage') as EntityId;
-    const age = ageYears(lin.get(lid, 'birthTick'), now);
-    const s = t.tables.stageOfAge[Math.min(130, Math.max(0, age))] ?? 0;
-    byStage[s] = (byStage[s] ?? 0) + 1;
-  });
-  const deathsByCause: Record<string, number> = {};
-  for (const c of t.tables.causeIds) deathsByCause[c] = tally.get(`died_${c}`);
-  const houses = houseRows(world, t);
-  const tier = world.resource(t.medicine).get('techTier');
+  let tfr: Fx = 0;
+  for (let a = FERTILE_FROM; a <= FERTILE_TO && tfr !== null; a++) {
+    const e = ar.exposure[0][a] ?? 0;
+    if (e === 0) tfr = null;
+    else tfr += Math.floor(((asfrBirths[a] ?? 0) * YEAR_TICKS * 100) / e);
+  }
+  let twinSets = 0;
+  for (const n of deliveries.values()) if (n >= 2) twinSets++;
   return {
-    population: world.store(t.person).count,
-    byStage,
-    births: tally.get('births'),
-    deaths: tally.get('deaths'),
-    deathsByCause,
-    lifeExpectancyAtBirth: ageN > 0 ? ageSum / ageN : allN > 0 ? allSum / allN : 0,
-    infantMortalityPermille: cohort > 0 ? Math.round((infant * 1000) / cohort) : 0,
-    completedFertility: women > 0 ? womenKids / women : 0,
-    marriages: tally.get('marriages'),
-    housesAlive: houses.filter((h) => !h.extinct).length,
-    housesExtinct: houses.filter((h) => h.extinct).length,
-    topHouses: houses.slice(0, 8),
-    longestGenerations: longestDescent(lin).generations,
-    techTier: tier,
-    tierLabel: t.life.medicine.tiers[tier]?.label ?? '',
+    infant: ratioFx(infantDeaths * 1000, infantBirths),
+    to5: ratioFx(u5Deaths * 1000, u5Births),
+    women,
+    fertility: ratioFx(womenKids, women),
+    tfr,
+    sexRatio: girls === 0 ? null : Math.floor((boys * 2000 + girls) / (2 * girls)),
+    twins: ratioFx(twinSets * 1000, deliveries.size),
+    marriageAge: ratioFx(wedTicks, wed * YEAR_TICKS),
+    firstMarriages: wed,
   };
 }
 
-/** All houses, living first, then by peak size and name index (deterministic). */
-export function houseRows(world: World, t: LineageTokens): HouseRow[] {
-  const houses = world.store(t.house);
-  const rows: (HouseRow & { key: number })[] = [];
-  houses.forEach((id, i) => {
-    rows.push({
-      name: t.life.surnames[houses.columns.name[i] ?? 0] ?? '?',
-      members: houses.columns.members[i] ?? 0,
-      peak: houses.columns.peakMembers[i] ?? 0,
-      wealth: houses.columns.wealth[i] ?? 0,
-      extinct: houses.columns.status[i] === 1,
-      key: id,
-    });
+/** Everything the demography/house reports print, in one deterministic pass (no state is written). */
+export function summarizeLife(world: World, t: LineageTokens, tick: number): LifeSummary {
+  const tally = world.resource(t.lifeTally);
+  const med = world.resource(t.medicine);
+  const lin = world.store(t.lineage);
+  const vita = world.store(t.vita);
+  const persons = world.store(t.person);
+  const byStage = STAGE_IDS.map(() => 0);
+  persons.forEach((p) => {
+    if (!vita.has(p)) return;
+    const lid = vita.get(p, 'lineage') as EntityId;
+    if (!lin.has(lid)) return;
+    const age = Math.floor((tick + EPOCH_TICKS - lin.get(lid, 'birthTick')) / YEAR_TICKS);
+    const s = atAge(t.tables.stageOfAge, age);
+    byStage[s] = (byStage[s] ?? 0) + 1;
   });
-  rows.sort(
-    (a, b) =>
-      Number(a.extinct) - Number(b.extinct) ||
-      b.peak - a.peak ||
-      b.members - a.members ||
-      a.key - b.key,
-  );
-  return rows;
+  const deaths = tally.get('deaths');
+  const deathsByCause: Record<string, number> = {};
+  const deathSharePermille: Record<string, number> = {};
+  for (const c of t.tables.causeIds) {
+    const n = tally.get(`died_${c}`);
+    deathsByCause[c] = n;
+    deathSharePermille[c] = deaths > 0 ? Math.floor((n * 2000 + deaths) / (2 * deaths)) : 0;
+  }
+  const rows: HouseRow[] = [];
+  let extinct = 0;
+  const houses = world.store(t.house);
+  houses.forEach((id) => {
+    const dead = houses.get(id, 'status') !== 0;
+    if (dead) extinct++;
+    else
+      rows.push({
+        id,
+        name: houses.get(id, 'name'),
+        members: houses.get(id, 'members'),
+        peak: houses.get(id, 'peakMembers'),
+        wealth: houses.get(id, 'wealth'),
+        extinct: false,
+      });
+  });
+  rows.sort((a, b) => b.members - a.members || b.wealth - a.wealth || a.id - b.id);
+  const ar = scanArchive(world, t, tick);
+  const table = lifeTable(ar);
+  const c = cohortStats(world, t, tick, ar);
+  const births = tally.get('births');
+  const chain = longestChain(world, t);
+  return {
+    tick,
+    population: persons.count,
+    byStage,
+    births,
+    deaths,
+    deathsByCause,
+    deathSharePermille,
+    marriages: tally.get('marriages'),
+    capBlocked: tally.get('capBlocked'),
+    housesAlive: rows.length,
+    housesExtinct: extinct,
+    topHouses: rows,
+    longestGenerations: chain.length,
+    longestRoot: chain[0] ?? 0,
+    techTier: med.get('techTier'),
+    knowledge: med.get('knowledge'),
+    lifeExpectancyAtBirth: table.e0,
+    lifeTableTruncated: table.truncated,
+    infantMortality: c.infant,
+    mortalityTo5: c.to5,
+    completedFertility: c.fertility,
+    completedFertilityWomen: c.women,
+    totalFertilityRate: c.tfr,
+    maternalDeaths: ratioFx((deathsByCause.childbirth ?? 0) * 1000, births),
+    sexRatioAtBirth: c.sexRatio,
+    twinRate: c.twins,
+    meanAgeAtFirstMarriage: c.marriageAge,
+    firstMarriages: c.firstMarriages,
+  };
 }
 
 export function renderDemography(s: LifeSummary): string[] {
-  const total = Math.max(1, s.deaths);
-  const causes = Object.entries(s.deathsByCause)
-    .filter(([, n]) => n > 0)
-    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
-    .map(([c, n]) => `${c} ${Math.round((n * 100) / total)}%`)
-    .join(', ');
-  return [
-    `demography: ${s.population} alive | ${s.births} births, ${s.deaths} deaths, ${s.marriages} marriages`,
-    `  by stage: ${STAGE_IDS.map((id, i) => `${id} ${s.byStage[i] ?? 0}`).join(' | ')}`,
-    `  life expectancy at birth ${s.lifeExpectancyAtBirth.toFixed(1)} y | infant mortality ${s.infantMortalityPermille} per mille | completed fertility ${s.completedFertility.toFixed(2)}`,
-    `  deaths by cause: ${causes || 'none'}`,
-    `  houses: ${s.housesAlive} alive, ${s.housesExtinct} extinct | longest family line ${s.longestGenerations} generations | medicine: ${s.tierLabel} (T${s.techTier})`,
-  ];
-}
-
-export function renderHouses(rows: readonly HouseRow[], top: number): string[] {
-  const out = ['houses:'];
-  for (const h of rows.slice(0, top))
-    out.push(
-      `  House ${h.name.padEnd(14)} ${h.extinct ? 'extinct' : `${String(h.members).padStart(3)} living`} | peak ${String(h.peak).padStart(3)} | wealth ${h.wealth}`,
-    );
-  return out;
-}
-
-/**
- * ASCII descendant tree of one lineage record (one line per person, 2-space indent per generation), cut at
- * `maxGenerations` below the root. `root` 0 picks the founder of the longest descent.
- */
-export function renderTree(
-  world: World,
-  t: LineageTokens,
-  root: number,
-  maxGenerations: number,
-): string[] {
-  const lin = world.store(t.lineage);
-  const start = root === 0 ? longestDescent(lin).root : (root as EntityId);
-  if (!lin.has(start)) return [`no lineage record ${root}`];
-  const children = new Map<number, EntityId[]>();
-  lin.forEach((id) => {
-    for (const p of [lin.get(id, 'mother'), lin.get(id, 'father')]) {
-      if (p === 0) continue;
-      const list = children.get(p);
-      if (list === undefined) children.set(p, [id]);
-      else if (!list.includes(id)) list.push(id);
-    }
-  });
-  const houses = world.store(t.house);
-  const line = (id: EntityId, depth: number): string => {
-    const born = Math.floor(real(lin.get(id, 'birthTick')) / YEAR_TICKS);
-    const cause = lin.get(id, 'cause');
-    const died =
-      cause === 0
-        ? 'alive'
-        : `d.${Math.floor(real(lin.get(id, 'deathTick')) / YEAR_TICKS)} ${t.tables.causeIds[cause - 1] ?? '?'}`;
-    const h = lin.get(id, 'house') as EntityId;
-    const surname = houses.has(h) ? (t.life.surnames[houses.get(h, 'name')] ?? '?') : '?';
-    const sex = lin.get(id, 'sex') === 0 ? 'F' : 'M';
-    return `${'  '.repeat(depth)}${surname} #${id} ${sex} b.${born} ${died}`;
-  };
-  const out: string[] = [];
-  const walk = (id: EntityId, depth: number): void => {
-    out.push(line(id, depth));
-    if (depth >= maxGenerations - 1) return;
-    for (const c of (children.get(id) ?? []).sort((a, b) => a - b)) walk(c, depth + 1);
-  };
-  walk(start, 0);
-  out.unshift(
-    `family tree of #${start} (${generationDepthBelow(children, start)} generations below):`,
-  );
-  return out;
-}
-
-function generationDepthBelow(children: Map<number, EntityId[]>, root: number): number {
-  let best = 0;
-  const stack: [number, number][] = [[root, 0]];
-  while (stack.length > 0) {
-    const [id, d] = stack.pop() ?? [0, 0];
-    best = Math.max(best, d);
-    for (const c of children.get(id) ?? []) stack.push([c, d + 1]);
-  }
-  return best;
-}
-
-/** Yearly births/deaths/marriages plus medicine advances and the end of big houses, from the event log. */
-export function lineageChronicle(events: readonly GameEvent[]): string[] {
-  const years = new Map<
-    number,
-    { b: number; d: number; m: number; notes: string[]; causes: Map<string, number> }
-  >();
-  const slot = (tick: number) => {
-    const y = Math.floor(tick / CAL.hoursPerYear) + 1;
-    let s = years.get(y);
-    if (s === undefined) {
-      s = { b: 0, d: 0, m: 0, notes: [], causes: new Map() };
-      years.set(y, s);
-    }
-    return s;
-  };
-  for (const e of events) {
-    if (e.type === 'life.birth') slot(e.tick).b++;
-    else if (e.type === 'life.marriage') slot(e.tick).m++;
-    else if (e.type === 'person.died') {
-      const s = slot(e.tick);
-      s.d++;
-      const c = String(e.payload.causeId ?? e.payload.cause);
-      s.causes.set(c, (s.causes.get(c) ?? 0) + 1);
-    } else if (e.type === 'life.techTier')
-      slot(e.tick).notes.push(
-        `medicine ${Number(e.payload.to) > Number(e.payload.from) ? 'advances' : 'slips back'} to tier T${String(e.payload.to)}`,
-      );
-    else if (e.type === 'life.houseExtinct' && Number(e.payload.peak) >= 6)
-      slot(e.tick).notes.push(`${e.label} (it once counted ${String(e.payload.peak)})`);
-  }
   const lines: string[] = [];
-  for (const y of [...years.keys()].sort((a, b) => a - b)) {
-    const s = years.get(y);
-    if (s === undefined) continue;
-    const top = [...s.causes.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
-    lines.push(
-      `Year ${y}: ${s.b} born, ${s.d} died${top ? ` (mostly ${top[0]})` : ''}, ${s.m} married`,
-    );
-    for (const n of s.notes) lines.push(`  ! ${n}`);
-  }
+  lines.push(`demography (year ${Math.floor(s.tick / YEAR_TICKS)}):`);
+  lines.push(
+    `  population ${s.population} | ${STAGE_IDS.map((id, i) => `${id} ${s.byStage[i] ?? 0}`).join(', ')}`,
+  );
+  lines.push(
+    `  births ${s.births} | deaths ${s.deaths} | marriages ${s.marriages} | births blocked by capacity ${s.capBlocked}`,
+  );
+  const causes = Object.keys(s.deathsByCause)
+    .filter((c) => (s.deathsByCause[c] ?? 0) > 0)
+    .sort((a, b) => (s.deathsByCause[b] ?? 0) - (s.deathsByCause[a] ?? 0) || (a < b ? -1 : 1));
+  lines.push(
+    `  deaths by cause: ${causes.length === 0 ? 'none' : causes.map((c) => `${c} ${s.deathsByCause[c] ?? 0} (${fx((s.deathSharePermille[c] ?? 0) * 10, 1)}%)`).join(', ')}`,
+  );
+  const lb = s.lifeTableTruncated ? ' (lower bound: the run is shorter than a lifetime)' : '';
+  lines.push(
+    `  life expectancy at birth ${fx(s.lifeExpectancyAtBirth)} years (period life table)${s.lifeExpectancyAtBirth === null ? '' : lb}`,
+  );
+  lines.push(
+    `  infant mortality ${fx(s.infantMortality, 1)} per 1000 | mortality to age 5 ${fx(s.mortalityTo5, 1)} per 1000 (births of the run)`,
+  );
+  lines.push(
+    `  completed fertility ${fx(s.completedFertility)} children per woman (${s.completedFertilityWomen} women reaching 45) | period TFR ${fx(s.totalFertilityRate)}`,
+  );
+  lines.push(
+    `  maternal deaths ${fx(s.maternalDeaths, 1)} per 1000 births | sex ratio at birth ${s.sexRatioAtBirth === null ? 'n/a' : `${s.sexRatioAtBirth} boys per 1000 girls`} | twins ${fx(s.twinRate, 1)} per 1000 deliveries`,
+  );
+  lines.push(
+    `  mean age at first marriage ${s.meanAgeAtFirstMarriage === null ? 'n/a (nobody born in the run has married yet)' : `${fx(s.meanAgeAtFirstMarriage)} years (${s.firstMarriages} first marriages of people born in the run)`}`,
+  );
+  lines.push(
+    `  houses ${s.housesAlive} alive, ${s.housesExtinct} extinct | longest descent ${s.longestGenerations} generations (founder #${s.longestRoot})`,
+  );
+  lines.push(`  medicine tier ${s.techTier} (knowledge ${s.knowledge})`);
   return lines;
 }

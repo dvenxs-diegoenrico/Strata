@@ -16,10 +16,10 @@ export interface CliArgs {
   readonly world: 'demo' | 'economy' | 'world' | 'life' | 'lineage';
   readonly chronicle: boolean;
   readonly map: boolean;
+  /** Lineage world reports: demography, houses, and a descent tree ('auto' = the longest descent, else a lineage id). */
   readonly demography: boolean;
   readonly houses: boolean;
-  /** Undefined = no tree; 'auto' = longest descent; else a lineage record id. */
-  readonly tree: string | undefined;
+  readonly tree: 'auto' | number | undefined;
   readonly dataDir: string | undefined;
   readonly shocks: readonly Shock[];
 }
@@ -79,8 +79,12 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
       `--world must be 'demo', 'economy', 'world', 'life' or 'lineage', got '${world}'`,
     );
   }
-  const lived = world === 'world' || world === 'life' || world === 'lineage';
-  if ((values.chronicle === true || values.map === true) && !lived) {
+  if (
+    (values.chronicle === true || values.map === true) &&
+    world !== 'world' &&
+    world !== 'life' &&
+    world !== 'lineage'
+  ) {
     throw new CliError('--chronicle and --map require --world world, life or lineage');
   }
   if (
@@ -90,7 +94,7 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
     throw new CliError('--demography, --houses and --tree require --world lineage');
   }
   if (values.tree !== undefined && values.tree !== 'auto' && !/^\d+$/.test(values.tree)) {
-    throw new CliError(`--tree expects 'auto' or a lineage id, got '${values.tree}'`);
+    throw new CliError(`--tree must be 'auto' or a lineage id, got '${values.tree}'`);
   }
   const shocks = (values.shock ?? []).map(parseShock);
   if (shocks.length > 0 && world === 'demo') {
@@ -106,7 +110,12 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
     map: values.map === true,
     demography: values.demography === true,
     houses: values.houses === true,
-    tree: values.tree,
+    tree:
+      values.tree === undefined
+        ? undefined
+        : values.tree === 'auto'
+          ? 'auto'
+          : uint('tree', values.tree),
     shocks,
   };
 }
