@@ -62,3 +62,11 @@ describe('townCarePermille', () => {
     expect(townCarePermille(big, pop, 0, m)).toBeLessThan(townCarePermille(big, pop, 2, m));
   });
 });
+
+describe('practitioner data fields', () => {
+  it('has the town minimum and no unused capacity field', () => {
+    expect(m.practitioners.minTownPopulation).toBe(50);
+    expect(m.practitioners.minPerTown).toBe(1);
+    expect('capacityPerPractitioner' in m.practitioners).toBe(false);
+  });
+});
