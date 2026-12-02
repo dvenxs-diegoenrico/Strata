@@ -67,7 +67,8 @@ describe('lineageHungerSystem', () => {
     const prime = s.person(hh, 35, 0);
     const old = s.person(hh, 70, 0);
     unfed(hh);
-    const level = hungerParams.hunger.starveAt - 8;
+    // 6 below the line: infant (+7), child (+6) and twilight (+6) cross it in one unfed day, a prime adult (+5) does not.
+    const level = hungerParams.hunger.starveAt - 6;
     for (const p of [infant, child, prime, old]) s.P.set(p, 'hunger', level);
     runSystem(s.world, sys, T);
     expect(s.P.has(prime)).toBe(true);
@@ -143,10 +144,11 @@ describe('lineageHungerSystem', () => {
     ages.forEach(([stage], i) => {
       expect(s.P.get(ps[i]!, 'hunger') - 10).toBe(Math.floor((base * scale[stage]) / 1000));
     });
-    expect(s.P.get(ps[0]!, 'hunger') - 10).toBe(12);
-    expect(s.P.get(ps[1]!, 'hunger') - 10).toBe(8);
-    expect(s.P.get(ps[5]!, 'hunger') - 10).toBe(6);
-    expect(s.P.get(ps[6]!, 'hunger') - 10).toBe(9);
+    // data: infant 1400 -> 7, child 1200 -> 6, elder 1000 -> 5, twilight 1200 -> 6 (perDayUnfed 5, floored)
+    expect(s.P.get(ps[0]!, 'hunger') - 10).toBe(7);
+    expect(s.P.get(ps[1]!, 'hunger') - 10).toBe(6);
+    expect(s.P.get(ps[5]!, 'hunger') - 10).toBe(5);
+    expect(s.P.get(ps[6]!, 'hunger') - 10).toBe(6);
   });
 
   it('a lone starving person: the whole estate goes to the treasury, none to anyone else', () => {

@@ -87,7 +87,7 @@ export const simPurityRules = {
 };
 
 export default tseslint.config(
-  { ignores: ['node_modules/**', '**/dist/**', 'coverage/**', 'apps/**/*.mjs'] },
+  { ignores: ['node_modules/**', '**/dist/**', 'coverage/**', 'apps/**/*.mjs', 'tools/**', 'assets/**', 'dist/**'] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {

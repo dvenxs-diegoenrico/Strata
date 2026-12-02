@@ -3,3 +3,8 @@ pnpm-lock.yaml
 docs/DESIGN.md
 dist
 assets
+tools/viewer-3d/vendor
+tools
+assets
+data/art
+ART_PIPELINE_HANDOFF.md

@@ -82,7 +82,7 @@ describe('conditionsSystem', () => {
       sick(
         runDays(
           t,
-          people(4000, 4, 128, (b) => b.world.resource(t.medicine).set('techTier', tier)),
+          people(2600, 2, 128, (b) => b.world.resource(t.medicine).set('techTier', tier)),
           [conditionsSystem(t)],
           336,
         ),

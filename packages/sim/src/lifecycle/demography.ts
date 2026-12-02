@@ -241,7 +241,10 @@ export function lineageChronicle(events: readonly GameEvent[]): string[] {
       s.d++;
       const c = String(e.payload.causeId ?? e.payload.cause);
       s.causes.set(c, (s.causes.get(c) ?? 0) + 1);
-    } else if (e.type === 'life.techTier') slot(e.tick).notes.push(e.label);
+    } else if (e.type === 'life.techTier')
+      slot(e.tick).notes.push(
+        `medicine ${Number(e.payload.to) > Number(e.payload.from) ? 'advances' : 'slips back'} to tier T${String(e.payload.to)}`,
+      );
     else if (e.type === 'life.houseExtinct' && Number(e.payload.peak) >= 6)
       slot(e.tick).notes.push(`${e.label} (it once counted ${String(e.payload.peak)})`);
   }

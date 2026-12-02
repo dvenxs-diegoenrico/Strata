@@ -109,21 +109,14 @@ export class Game {
   ) {
     this.worldData = parseWorldData(goods, terrain, world, names);
     const mort = structuredClone(mortality);
-    const lc = structuredClone(lifecycle);
+    const lc = lifecycle;
     if (preset === 'gentle') {
-      // Calibration for a world the player can steer: infants and elders starve a bit sooner, not twice as fast.
-      Object.assign(mort.modifiers.hunger.stageScalePermille, {
-        infant: 1100,
-        child: 1050,
-        youth: 1000,
-        young: 1000,
-        prime: 1000,
-        elder: 1000,
-        twilight: 1100,
-      });
-      lc.stages.forEach((s, i) => {
-        s.workPermille = i < 2 ? 0 : 1000;
-      });
+      // The shipped data starves infants and the very old a little faster than adults; Gentle removes that edge so a
+      // hundred-year run is winnable with a few decrees. Historical keeps the data as the simulation tests pin it.
+      for (const stage of Object.keys(
+        mort.modifiers.hunger.stageScalePermille,
+      ) as (keyof typeof mort.modifiers.hunger.stageScalePermille)[])
+        mort.modifiers.hunger.stageScalePermille[stage] = 1000;
     }
     this.life = parseLifeData({ lifecycle: lc, genes, surnames, mortality: mort, medicine });
     const def = createLineageDefinition(
@@ -216,11 +209,11 @@ export class Game {
     const calm = !hard;
     this.calmStreak = calm ? this.calmStreak + 1 : 0;
     this.bestCalm = Math.max(this.bestCalm, this.calmStreak);
-    if ((this.lastYear - 1) % 5 === 0 || hard)
+    if (this.lastYear % 5 === 0 || hard)
       this.push(
         'world',
         hard ? 'bad' : 'world',
-        `Year ${this.lastYear - 1}: ${pop} alive, ${births} born, ${deaths} died${starved > 0 ? `, ${starved} starved` : ''}.`,
+        `Year ${this.lastYear}: ${pop} alive, ${births} born, ${deaths} died${starved > 0 ? `, ${starved} starved` : ''}.`,
       );
     if (this.year % 4 === 1 && this.providence < 5) this.providence++;
     this.maxDescent = Math.max(
@@ -256,9 +249,16 @@ export class Game {
     const p = e.payload;
     const town = (i: unknown): string => this.townNames[Number(i)] ?? 'a town';
     switch (e.type) {
-      case 'life.techTier':
-        this.push('world', Number(p.tier) > Number(p.from) ? 'good' : 'bad', e.label);
+      case 'life.techTier': {
+        const to = Number(p.to);
+        const up = to > Number(p.from);
+        this.push(
+          'world',
+          up ? 'good' : 'bad',
+          `Medicine ${up ? 'advances' : 'slips back'}: ${this.life.medicine.tiers[to]?.label ?? `tier ${to}`}.`,
+        );
         break;
+      }
       case 'life.houseExtinct':
         // Single founders vanish constantly; only a house that grew to a real family is worth a line.
         if (Number(p.peak) >= 6)
