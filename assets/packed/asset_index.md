@@ -270,6 +270,9 @@ profession_riverine_town_merchant-odo_idle               sprites     240   384  
 profession_riverine_town_merchant-odo_working            sprites     264   384  24x24   generated    
 profession_riverine_village_priest-nia_idle              sprites     288   384  24x24   generated    
 profession_riverine_village_priest-nia_working           sprites     312   384  24x24   generated    
+vegetation_woodland_origins_leaf-clump-a_base            sprites     336   384  24x24   generated    
+vegetation_woodland_origins_leaf-clump-b_base            sprites     360   384  24x24   generated    
+vegetation_woodland_origins_leaf-clump-c_base            sprites       0   408  24x24   generated    
 portrait_coastal_village_mara-adult_neutral              portraits     0     0  48x48   generated    
 portrait_coastal_village_mara-adult_content              portraits    48     0  48x48   generated    
 portrait_coastal_village_mara-adult_curious              portraits    96     0  48x48   generated    
@@ -395,6 +398,42 @@ icon_system_origins_crisis_intact                        icons         0    16  
 icon_system_origins_trade-route_intact                   icons        16    16  16x16   generated    
 icon_system_origins_construction_intact                  icons        32    16  16x16   generated    
 icon_system_origins_ruined_intact                        icons        48    16  16x16   generated    
+character_coastal_village_mara-tall_idle                 sprites_tall     0     0  32x48   generated    
+character_coastal_village_tomas-tall_idle                sprites_tall    32     0  32x48   generated    
+character_highland_origins_iven-tall_idle                sprites_tall    64     0  32x48   generated    
+character_highland_town_sela-tall_idle                   sprites_tall    96     0  32x48   generated    
+character_riverine_town_odo-tall_idle                    sprites_tall   128     0  32x48   generated    
+character_riverine_village_nia-tall_idle                 sprites_tall   160     0  32x48   generated    
+character_ashland_origins_kerr-tall_idle                 sprites_tall   192     0  32x48   generated    
+character_ashland_village_lumi-tall_idle                 sprites_tall   224     0  32x48   generated    
+character_terraced_institutions_brann-tall_idle          sprites_tall   256     0  32x48   generated    
+character_terraced_institutions_yara-tall_idle           sprites_tall   288     0  32x48   generated    
+character_harbor_town_hale-tall_idle                     sprites_tall   320     0  32x48   generated    
+character_harbor_town_zuri-tall_idle                     sprites_tall   352     0  32x48   generated    
+character_coastal_village_mara-tall_walking-a            sprites_tall     0    48  32x48   generated    
+character_coastal_village_tomas-tall_walking-a           sprites_tall    32    48  32x48   generated    
+character_highland_origins_iven-tall_walking-a           sprites_tall    64    48  32x48   generated    
+character_highland_town_sela-tall_walking-a              sprites_tall    96    48  32x48   generated    
+character_riverine_town_odo-tall_walking-a               sprites_tall   128    48  32x48   generated    
+character_riverine_village_nia-tall_walking-a            sprites_tall   160    48  32x48   generated    
+character_ashland_origins_kerr-tall_walking-a            sprites_tall   192    48  32x48   generated    
+character_ashland_village_lumi-tall_walking-a            sprites_tall   224    48  32x48   generated    
+character_terraced_institutions_brann-tall_walking-a     sprites_tall   256    48  32x48   generated    
+character_terraced_institutions_yara-tall_walking-a      sprites_tall   288    48  32x48   generated    
+character_harbor_town_hale-tall_walking-a                sprites_tall   320    48  32x48   generated    
+character_harbor_town_zuri-tall_walking-a                sprites_tall   352    48  32x48   generated    
+character_coastal_village_mara-tall_walking-b            sprites_tall     0    96  32x48   generated    
+character_coastal_village_tomas-tall_walking-b           sprites_tall    32    96  32x48   generated    
+character_highland_origins_iven-tall_walking-b           sprites_tall    64    96  32x48   generated    
+character_highland_town_sela-tall_walking-b              sprites_tall    96    96  32x48   generated    
+character_riverine_town_odo-tall_walking-b               sprites_tall   128    96  32x48   generated    
+character_riverine_village_nia-tall_walking-b            sprites_tall   160    96  32x48   generated    
+character_ashland_origins_kerr-tall_walking-b            sprites_tall   192    96  32x48   generated    
+character_ashland_village_lumi-tall_walking-b            sprites_tall   224    96  32x48   generated    
+character_terraced_institutions_brann-tall_walking-b     sprites_tall   256    96  32x48   generated    
+character_terraced_institutions_yara-tall_walking-b      sprites_tall   288    96  32x48   generated    
+character_harbor_town_hale-tall_walking-b                sprites_tall   320    96  32x48   generated    
+character_harbor_town_zuri-tall_walking-b                sprites_tall   352    96  32x48   generated    
 ui_system_origins_world-overlay-frame_base               ui            0     0  32x32   generated    
 ui_system_origins_life-ledger-frame_base                 ui           32     0  32x32   generated    
 ui_system_origins_career-ladder-frame_base               ui           64     0  32x32   generated    
@@ -420,6 +459,18 @@ ui_system_origins_experiment-lab-header_base             ui            0   144  
 ui_system_origins_experiment-lab-corner_base             ui           96   144  16x16   generated    
 narrative_system_origins_divider-ledger_base             ui          112   144  64x8    generated    
 narrative_system_origins_divider-chronicle_base          ui            0   160  64x8    generated    
+effect_volcanic_village_chimney-smoke_loop               effects       0     0  144x24  generated    
+effect_volcanic_village_lantern-flicker_loop             effects       0    24  96x24   generated    
+effect_coastal_village_splash_loop                       effects       0    48  120x24  generated    
+effect_volcanic_village_ashfall_loop                     effects       0    72  144x24  generated    
+effect_coastal_village_water-ripple_loop                 effects       0    96  120x24  generated    
+effect_coastal_village_caustics_loop                     effects       0   120  96x24   generated    
+effect_volcanic_village_fog-wisp_loop                    effects       0   144  144x24  generated    
+effect_volcanic_village_rain-streak_loop                 effects       0   168  96x24   generated    
+effect_volcanic_village_status-sleep_loop                effects       0   192  96x24   generated    
+effect_volcanic_village_status-sick_loop                 effects       0   216  96x24   generated    
+effect_volcanic_village_status-spark_loop                effects       0   240  96x24   generated    
+effect_volcanic_village_status-anger_loop                effects       0   264  96x24   generated    
 
 SCENES (assets/packed/scenes/)
   scene_volcanic_village_island-map_noon               960x720 px  19 buildings
@@ -431,10 +482,12 @@ SCENES (assets/packed/scenes/)
   scene_volcanic_village_village-ashfall_sunset        648x336 px  19 buildings
   scene_volcanic_village_village-fog_dawn              648x336 px  19 buildings
 
-SHADER DATA  palette_lut_3d.png 256x64; palette_lut.png 355x1 (base=89, dawn=89, sunset=89, night=88); sprites_normal.png 384x408; island_layout.json
+SHADER DATA  palette_lut_3d.png 256x64; palette_lut.png 355x1 (base=89, dawn=89, sunset=89, night=88); sprites_normal.png 384x432; island_layout.json
 
-TOTAL 420 assets (building=24, character=165, effect=6, fauna=2, icon=20, narrative=4, portrait=105, profession=12, prop=7, terrain=23, ui=21, vegetation=9, water=22)
-  sprites.png: 384x408 px, 24x24 cells, 16 columns
+TOTAL 471 assets (building=24, character=201, effect=18, fauna=2, icon=20, narrative=4, portrait=105, profession=12, prop=7, terrain=23, ui=21, vegetation=12, water=22)
+  sprites.png: 384x432 px, 24x24 cells, 16 columns
   portraits.png: 384x672 px, 48x48 cells, 8 columns
   icons.png: 256x32 px, 16x16 cells, 16 columns
+  sprites_tall.png: 384x144 px, 32x48 cells, 12 columns
   ui.png: 192x168 px, shelf-packed (mixed sizes)
+  effects.png: 144x288 px, shelf-packed (mixed sizes)

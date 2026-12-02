@@ -1,0 +1,12 @@
+node_modules
+pnpm-lock.yaml
+docs/DESIGN.md
+dist
+assets
+tools/viewer-3d/vendor
+tools
+data/art
+ART_PIPELINE_HANDOFF.md
+tools/
+assets/
+data/art/

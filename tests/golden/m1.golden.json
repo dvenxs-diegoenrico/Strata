@@ -1,0 +1,7 @@
+{
+  "seed": 42,
+  "ticks": 10000,
+  "walkers": 64,
+  "hash": "b255e6b5b79cd58e",
+  "note": "Recorded after M1 implementation was reviewed. See docs/PROGRESS.md."
+}

@@ -1,0 +1,16 @@
+{
+  "staple": "grain",
+  "scenario": { "households": 50, "householdSize": 4 },
+  "production": { "maxOutputPerDay": 330, "halfSaturationWorkers": 100 },
+  "pricing": {
+    "minPrice": 5,
+    "initialPrice": 10,
+    "maxPrice": 100000,
+    "stepPercent": 8,
+    "lowStockDays": 15,
+    "highStockDays": 45
+  },
+  "wages": { "firmReserve": 2000, "payoutDivisor": 3 },
+  "hunger": { "perDayUnfed": 5, "recoverPerDayFed": 10, "starveAt": 100 },
+  "endowment": { "householdCoins": 400, "firmCoins": 4000, "firmGrain": 9000 }
+}

@@ -1,0 +1,150 @@
+{
+  "efficacyKeys": ["fever", "flux", "lung", "pox", "wound", "childbirth", "accident", "infant"],
+  "tiers": [
+    {
+      "id": "T0",
+      "label": "folk remedy and untrained midwives",
+      "unlockKnowledge": 0,
+      "sanitation": 0,
+      "efficacyPermille": {
+        "fever": 0,
+        "flux": 0,
+        "lung": 0,
+        "pox": 0,
+        "wound": 20,
+        "childbirth": 0,
+        "accident": 0,
+        "infant": 0
+      }
+    },
+    {
+      "id": "T1",
+      "label": "herbalists and bonesetters",
+      "unlockKnowledge": 200,
+      "sanitation": 50,
+      "efficacyPermille": {
+        "fever": 40,
+        "flux": 30,
+        "lung": 30,
+        "pox": 0,
+        "wound": 120,
+        "childbirth": 40,
+        "accident": 200,
+        "infant": 20
+      }
+    },
+    {
+      "id": "T2",
+      "label": "learned physic and monastic hospitals",
+      "unlockKnowledge": 800,
+      "sanitation": -100,
+      "efficacyPermille": {
+        "fever": -30,
+        "flux": -20,
+        "lung": 10,
+        "pox": 0,
+        "wound": 60,
+        "childbirth": -120,
+        "accident": 150,
+        "infant": 0
+      }
+    },
+    {
+      "id": "T3",
+      "label": "public health and clean water",
+      "unlockKnowledge": 2500,
+      "sanitation": 600,
+      "efficacyPermille": {
+        "fever": 450,
+        "flux": 600,
+        "lung": 60,
+        "pox": 50,
+        "wound": 100,
+        "childbirth": -60,
+        "accident": 150,
+        "infant": 250
+      }
+    },
+    {
+      "id": "T4",
+      "label": "germ theory and antisepsis",
+      "unlockKnowledge": 6000,
+      "sanitation": 800,
+      "efficacyPermille": {
+        "fever": 600,
+        "flux": 700,
+        "lung": 100,
+        "pox": 100,
+        "wound": 750,
+        "childbirth": 700,
+        "accident": 400,
+        "infant": 350
+      }
+    },
+    {
+      "id": "T5",
+      "label": "vaccination",
+      "unlockKnowledge": 12000,
+      "sanitation": 850,
+      "efficacyPermille": {
+        "fever": 650,
+        "flux": 750,
+        "lung": 150,
+        "pox": 1000,
+        "wound": 780,
+        "childbirth": 720,
+        "accident": 420,
+        "infant": 450
+      }
+    },
+    {
+      "id": "T6",
+      "label": "antibiotics and transfusion",
+      "unlockKnowledge": 24000,
+      "sanitation": 900,
+      "efficacyPermille": {
+        "fever": 900,
+        "flux": 850,
+        "lung": 900,
+        "pox": 1000,
+        "wound": 950,
+        "childbirth": 900,
+        "accident": 650,
+        "infant": 650
+      }
+    }
+  ],
+  "knowledge": {
+    "perScholarPoints": 5,
+    "thresholds": [200, 800, 2500, 6000, 12000, 24000],
+    "decayPermillePerYear": 15
+  },
+  "practitioners": {
+    "perTownPermille": 8,
+    "minIntelligence": 110,
+    "minAge": 16,
+    "folkCarePermille": 400,
+    "minTownPopulation": 50,
+    "minPerTown": 1,
+    "roles": [
+      {
+        "practice": 1,
+        "id": "midwife",
+        "weightPermille": 500,
+        "minTier": 0
+      },
+      {
+        "practice": 2,
+        "id": "healer",
+        "weightPermille": 400,
+        "minTier": 0
+      },
+      {
+        "practice": 3,
+        "id": "physician",
+        "weightPermille": 100,
+        "minTier": 2
+      }
+    ]
+  }
+}

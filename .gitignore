@@ -1,4 +1,14 @@
-__pycache__/
+*.log
 *.pyc
-tools/viewer-3d/vendor/
+*.snap.bin
+.DS_Store
+__pycache__/
+cli-out.txt
+coverage/
+dist/
+econ-out.txt
+long-world.txt
+long.txt
 node_modules/
+tools/viewer-3d/vendor/
+world-out.txt

@@ -1,0 +1,68 @@
+{
+  "staple": "grain",
+  "map": {
+    "width": 48,
+    "height": 48,
+    "seaPercent": 52,
+    "noiseCell": 14,
+    "octaves": 3,
+    "islandFalloff": 90,
+    "temperature": {
+      "equator": 230,
+      "pole": 10,
+      "lapse": 80
+    },
+    "fertilityJitter": 15,
+    "towns": {
+      "count": 5,
+      "minSpacing": 9,
+      "radius": 4,
+      "minLandPoints": 1200
+    }
+  },
+  "population": {
+    "householdsPer1000LandPoints": 20,
+    "householdSize": 4,
+    "minHouseholds": 6
+  },
+  "season": {
+    "harvestStartMonth": 6,
+    "harvestMonths": 3
+  },
+  "weather": {
+    "spreadPermille": 90,
+    "frostChancePermille": 30,
+    "frostFactorPermille": 600
+  },
+  "climate": {
+    "minCycleYears": 3,
+    "maxCycleYears": 7,
+    "amplitudePermille": 100
+  },
+  "production": {
+    "grainPerPointPermille": 500,
+    "halfSaturationWorkers": 30
+  },
+  "pricing": {
+    "minPrice": 20,
+    "initialPrice": 20,
+    "maxPrice": 400000,
+    "stepPercent": 8,
+    "lowSafetyDays": 30,
+    "highSafetyDays": 90,
+    "granaryDays": 350
+  },
+  "wages": {
+    "firmReserve": 8000,
+    "payoutDivisor": 3
+  },
+  "hunger": {
+    "perDayUnfed": 5,
+    "recoverPerDayFed": 5,
+    "starveAt": 100
+  },
+  "endowment": {
+    "householdCoins": 1600,
+    "townCoins": 16000
+  }
+}

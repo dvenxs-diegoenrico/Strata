@@ -1,0 +1,14 @@
+{
+ "version": 1,
+ "size": [
+  32,
+  48
+ ],
+ "states": [
+  "idle",
+  "walking-a",
+  "walking-b"
+ ],
+ "note": "T8 street-zoom characters (adult, ~6 face-heights tall). Same recipes/layers as the 24px set; ids character_<culture>_<era>_<id>-tall_<state>. Grid sheet: column = character (cast order), row = state.",
+ "scale": "the tall sprite is the 24px sprite at 2x resolution: quad 0.667 x 1.0 world units (one person = one tile tall); use at zoom 2x"
+}

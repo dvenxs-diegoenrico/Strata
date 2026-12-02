@@ -1,0 +1,8 @@
+{
+  "seed": 42,
+  "years": 100,
+  "hash": "314c48c6854318a1",
+  "population": 103,
+  "starved": 97,
+  "note": "Recorded after M2 implementation was reviewed (no external reference exists). See docs/PROGRESS.md."
+}
