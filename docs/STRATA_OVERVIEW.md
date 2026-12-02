@@ -123,7 +123,7 @@ TypeScript pnpm monorepo: `packages/sim` (pure core, only dependency zod), `pack
 | 4 | Agent mind v1 | 200-seed variance test, at most 20 candidates | BUILT |
 | 5 | Lifecycle | 10-generation trees, sane demography | IN PROGRESS |
 | 6 | Careers v1 (Trade, Craft, Faith) | NPCs climb and fall, pyramid of ranks | DESIGNED |
-| 7 | Playable slice (PixiJS) | new player lives one life in 45 minutes | DESIGNED |
+| 7 | Playable slice (PixiJS) | new player lives one life in 30 minutes | DESIGNED |
 | 8 | Beliefs, rumors, crime and justice | false rumors change prices; crimes get tried | DESIGNED |
 | 9 | Politics v1 | wars have causes and peace | DESIGNED |
 | 10 | Narrative | players can name a story they followed | DESIGNED |

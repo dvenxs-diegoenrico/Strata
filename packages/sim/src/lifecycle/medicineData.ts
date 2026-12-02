@@ -53,8 +53,9 @@ export const MedicineSchema = z
       minAge: z.number().int().min(0).max(130),
       /** Fraction (permille) of tier efficacy a household gets from folk care with no practitioner. */
       folkCarePermille: permille,
-      /** Inhabitants one practitioner can look after; careCapacity = practitioners x this / population. */
-      capacityPerPractitioner: z.number().int().min(1).max(10_000),
+      /** Towns with at least this many inhabitants get at least `minPerTown` practitioners (a village midwife). */
+      minTownPopulation: z.number().int().min(0).max(100_000),
+      minPerTown: z.number().int().min(0).max(100),
       roles: z.array(RoleSchema).min(1).max(3),
     }),
   })

@@ -133,6 +133,15 @@ describe('mortality + medicine data schemas', () => {
     expect(() => parse(clone(mortalityFixture), extra)).toThrow(/T0.*efficacy keys/);
   });
 
+  it('practitioners require minTownPopulation and minPerTown, and reject capacityPerPractitioner', () => {
+    const a = clone(medicineFixture);
+    delete (a.practitioners as Record<string, unknown>)['minPerTown'];
+    expect(() => parse(clone(mortalityFixture), a)).toThrow();
+    const b = clone(medicineFixture);
+    Object.assign(b.practitioners, { capacityPerPractitioner: 60 });
+    expect(() => parse(clone(mortalityFixture), b)).toThrow();
+  });
+
   it('rejects childbirth age bands with a gap, missing cause bands, and bad season weights', () => {
     const c = clone(mortalityFixture);
     at(c.childbirth.ageBands, 1).fromAge = 19;

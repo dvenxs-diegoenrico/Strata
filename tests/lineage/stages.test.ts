@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { EntityId } from '@strata/sim';
 import { describe, expect, it } from 'vitest';
+import type { EntityId } from '@strata/sim';
 import { YEAR, lineageSim } from './helpers';
 
 const people = join(import.meta.dirname, '..', '..', 'data', 'people');
