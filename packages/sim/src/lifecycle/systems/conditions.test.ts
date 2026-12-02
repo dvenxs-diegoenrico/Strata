@@ -82,7 +82,7 @@ describe('conditionsSystem', () => {
       sick(
         runDays(
           t,
-          people(2000, 8, 128, (b) => b.world.resource(t.medicine).set('techTier', tier)),
+          people(4000, 4, 128, (b) => b.world.resource(t.medicine).set('techTier', tier)),
           [conditionsSystem(t)],
           336,
         ),
@@ -94,7 +94,7 @@ describe('conditionsSystem', () => {
   });
 
   it('deaths from sickness carry the onset event in causes', () => {
-    const sim = runDays(t, people(800, 70), [conditionsSystem(t)], 336);
+    const sim = runDays(t, people(3000, 70), [conditionsSystem(t)], 336);
     const deaths = sim.world.events.since(0).filter((e) => e.type === 'person.died');
     expect(deaths.length).toBeGreaterThan(0);
     for (const d of deaths) {

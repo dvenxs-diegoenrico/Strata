@@ -26,7 +26,7 @@ export const lifecycleFixture = {
       marries: true,
       fertile: true,
       verbSet: 'adult',
-      workPermille: 600,
+      workPermille: 1000,
     },
     {
       id: 'young',
@@ -53,7 +53,7 @@ export const lifecycleFixture = {
       marries: true,
       fertile: false,
       verbSet: 'elder',
-      workPermille: 800,
+      workPermille: 1000,
     },
     {
       id: 'twilight',
@@ -62,7 +62,7 @@ export const lifecycleFixture = {
       marries: false,
       fertile: false,
       verbSet: 'elder',
-      workPermille: 450,
+      workPermille: 1000,
     },
   ],
   gestationDays: 252,
@@ -127,7 +127,7 @@ export const lifecycleFixture = {
     spouseSharePermille: 333,
   },
   houseLine: 'patrilineal',
-  softCapPerTownPermille: 900,
+  softCapPerTownPermille: 600,
   bereavement: {
     moodHitPerOpinionPermille: 600,
     socialHit: 40,
