@@ -28,7 +28,7 @@ interface Rec {
   /** Real death tick and cause id. */
   died?: [number, string] | undefined;
   /** Real tick of the first marriage. */
-  married?: number;
+  married?: number | undefined;
 }
 
 function add(w: World, r: Rec): EntityId {
