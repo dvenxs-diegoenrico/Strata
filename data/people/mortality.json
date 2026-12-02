@@ -96,19 +96,19 @@
       "cause": "infant",
       "fromAge": 0,
       "toAge": 1,
-      "perYearPermille": 160
+      "perYearPermille": 100
     },
     {
       "cause": "infant",
       "fromAge": 1,
       "toAge": 2,
-      "perYearPermille": 50
+      "perYearPermille": 31
     },
     {
       "cause": "infant",
       "fromAge": 2,
       "toAge": 5,
-      "perYearPermille": 20
+      "perYearPermille": 12
     },
     {
       "cause": "infant",
@@ -120,7 +120,7 @@
       "cause": "accident",
       "fromAge": 0,
       "toAge": 5,
-      "perYearPermille": 2
+      "perYearPermille": 1
     },
     {
       "cause": "accident",
@@ -132,25 +132,25 @@
       "cause": "accident",
       "fromAge": 13,
       "toAge": 18,
-      "perYearPermille": 2
+      "perYearPermille": 1
     },
     {
       "cause": "accident",
       "fromAge": 18,
       "toAge": 50,
-      "perYearPermille": 3
+      "perYearPermille": 1
     },
     {
       "cause": "accident",
       "fromAge": 50,
       "toAge": 65,
-      "perYearPermille": 2
+      "perYearPermille": 1
     },
     {
       "cause": "accident",
       "fromAge": 65,
       "toAge": 131,
-      "perYearPermille": 2
+      "perYearPermille": 1
     }
   ],
   "childbirth": {
@@ -247,8 +247,8 @@
       "sicknessScalePermille": 1800,
       "above": 64,
       "stageScalePermille": {
-        "infant": 1400,
-        "child": 1200,
+        "infant": 1200,
+        "child": 1000,
         "youth": 1000,
         "young": 1000,
         "prime": 1000,

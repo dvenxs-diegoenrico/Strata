@@ -305,3 +305,69 @@ Tests first: births/aging/death curves and inheritance (money through the ledger
 as entity ids), heritable genes feeding `drawMind` (traits partly inherited, per ART_BIBLE appearance genes), and the first relationship
 kinds (kin, spouse, friend) layered on the opinion table. Keep the daily systems' declared reads/writes strict so `verify` keeps proving
 purity, and give births their own RNG stream.
+
+## Milestone 5: Lifecycle (births, family lines, ageing, death, inheritance, medicine) — DONE
+
+Done-when (DESIGN §17.1): _10-generation family trees render in CLI; demography curves sane._ Met:
+`pnpm sim --seed 42 --years 300 --world lineage --demography --houses --tree auto` prints a 15-generation tree in 169 s
+(target <= 3 min): 880 alive from 1112, life expectancy at birth 37.7 y, infant mortality 173 per mille, completed
+fertility 3.9, deaths old age 47% / famine 28% / infant 14% / sickness 10% / accident 1% / childbirth 1%, 40 houses alive
+and 238 extinct, medicine reaching tier T2.
+
+### What was built
+
+A separate `lineage` world (`createLineageDefinition`, `packages/sim/src/lifecycle/`) that reuses the M3 world and the M4
+mind and adds: permanent `lineage` archive (one record per person ever born, epoch-shifted birth ticks), genes
+(`genes.ts`, integer heredity with regression and mutation, stunting), founder genesis (couples, age pyramid, houses and
+surnames), `killPerson` (the one death path: lineage, widowhood, grief, lost pregnancies, estate by ledger, orphan
+placement), ageing, a lineage census and hunger (stage-scaled), courtship, births (conception from the fertility curve,
+twins, inherited genes and minds, childbirth risk, capacity guard), sickness and impairment, mortality (old age, infancy,
+accident), medicine tiers with practitioners, yearly houses. Per-age hazards are compiled once into tables
+(`tables.ts`, exact compounding instead of p/336), so per-person cost is table lookups and one RNG draw per system.
+Life-stage verbs: `verbs.lineage.json` adds a `stages` filter and three child verbs (play, learn, chore); the M3/M4 worlds
+and goldens are untouched. Pipeline order is spec 5.8. CLI: `--world lineage --demography --houses --tree [auto|id]`.
+Also: `EventBus.sinceId/trimBefore`, a browser demo (`apps/demo`, docs/DEMO.md) and an M4 decision speed-up (~24%).
+
+### Evidence
+
+- `pnpm check` green: typecheck (sim, cli, tests, demo), lint, 416+ tests.
+- Acceptance: `tests/lineage` — determinism (same seed same hash, verify mode, snapshot mid-pregnancy == straight run,
+  replay with a lost harvest), invariants every 10 years over 3 seeds x 60 years, life-stage verbs, demography over 3 seeds
+  x 100 years (population in [0.5x, 4x], infant mortality 100-300, fertility 3-6, every cause present and none above 60%,
+  more young than old, 5+ generations, mean life expectancy 30-50). Golden `m5.golden.json` (seed 42, 100 y, lost year 3).
+- Unit tests next to every module; M1-M4 goldens unchanged.
+
+### Calibration changes (data only, and why)
+
+First full runs emptied the world: illness lethality killed a third to a half of the sick, and a first marriage took ~17
+years. Changes: illness kill chances re-derived from target case fatality, onset x0.45; infant bands x0.63; accident
+bands x0.5; birth spacing 336 days, fertility peaking at 500 per mille; soft cap 550 per mille of the founding density
+(`carryingPeople`, not grain capacity); stage hunger scales infant/twilight 1200, others 1000; workPermille 1000 for all
+working stages. The hunger scale uses `floor(perDayUnfed * scale / 1000)` with perDayUnfed = 5, so scales below 1200 do
+nothing and the first values (infant 2500, child 1750) caused 60-70% famine deaths and extinction within 75 years; tests
+that pinned those numbers were updated together with the data. Single-seed life expectancy is noisy (seed 42: 26.7 at
+100 y; seeds 7 and 99: 30.5 and 32.5), hence the acceptance bound is on the mean of three seeds.
+
+### Decisions
+
+- The lineage world is a new definition; `life` (M4) stays byte-identical. Its snapshot/pipeline signature is its own.
+- Bereavement is applied inside `killPerson` (systems cannot read events).
+- Courtship seek rate = 1/(mean first-marriage age - minimum) divided by the base acceptance.
+- Both sessions built tasks 7-9 in parallel; the Sonnet versions of death/estate, ageing, census, hunger and medicine were
+  kept, the Opus versions of mortality, conditions, courtship, births, tables and the definition.
+
+### Known limitations / open questions
+
+- Famine is still 28% of deaths: the world is food-limited (more health only moves deaths to hunger). A real fix is
+  economic (food distribution, trade, storage), M6+/M9 territory.
+- Medicine reaches T2 in 300 years; T3 (public health) needs more scholarship. Knowledge-to-tier numbers are placeholders.
+- Cross-engine (WebKit) determinism of the lineage code is untested, like M1-M4.
+- The 3D diorama (`tools/viewer-3d`) still runs the M4 world; `apps/demo` runs the lineage world.
+- Not done by design: contagion, hereditary disease, murder, war (spec 5.10, M5b+). `life.choose` (player verb override)
+  is requested by the viewer session and belongs to M7.
+
+### Recommended first step for Milestone 6 (careers v1)
+
+Tests first: data schema for tracks and gates (Trade, Craft, Faith, plus Medicine as a fourth track so the M5 practitioner
+hook becomes a ladder), rank distribution pyramid over 200 seeds, and `life.choose` as a replayable command. Keep the
+census/wage coupling through the existing ledger path.

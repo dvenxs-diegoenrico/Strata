@@ -36,8 +36,8 @@ describe('mortality + medicine data schemas', () => {
   it('hunger.stageScalePermille covers every stage id, no more and no less', () => {
     const d = parse(clone(mortalityFixture), clone(medicineFixture));
     expect(d.mortality.modifiers.hunger.stageScalePermille).toEqual({
-      infant: 1400,
-      child: 1200,
+      infant: 1200,
+      child: 1000,
       youth: 1000,
       young: 1000,
       prime: 1000,

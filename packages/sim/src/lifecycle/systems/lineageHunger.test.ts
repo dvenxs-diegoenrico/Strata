@@ -67,14 +67,15 @@ describe('lineageHungerSystem', () => {
     const prime = s.person(hh, 35, 0);
     const old = s.person(hh, 70, 0);
     unfed(hh);
-    // 6 below the line: infant (+7), child (+6) and twilight (+6) cross it in one unfed day, a prime adult (+5) does not.
+    // 6 below the line: infant (+6) and twilight (+6) cross it in one unfed day, a prime adult or child (+5) does not.
     const level = hungerParams.hunger.starveAt - 6;
     for (const p of [infant, child, prime, old]) s.P.set(p, 'hunger', level);
     runSystem(s.world, sys, T);
     expect(s.P.has(prime)).toBe(true);
     expect(s.P.has(infant)).toBe(false);
     expect(s.P.has(old)).toBe(false);
-    expect(s.P.has(child)).toBe(false);
+    // a child (scale 1000) gains like a prime adult: calibration showed child starvation emptied the world
+    expect(s.P.has(child)).toBe(true);
   });
 
   it('hunger gain per unfed day is scaled by stage from the mortality hunger data', () => {
@@ -89,7 +90,7 @@ describe('lineageHungerSystem', () => {
     const gain = (p: EntityId) => s.P.get(p, 'hunger') - 10;
     expect(gain(prime)).toBe(base);
     expect(gain(infant)).toBeGreaterThan(gain(child));
-    expect(gain(child)).toBeGreaterThan(gain(prime));
+    expect(gain(child)).toBe(gain(prime));
   });
 
   it('a lone starving person dissolves the household and the estate is swept, conserving money', () => {
@@ -144,9 +145,9 @@ describe('lineageHungerSystem', () => {
     ages.forEach(([stage], i) => {
       expect(s.P.get(ps[i]!, 'hunger') - 10).toBe(Math.floor((base * scale[stage]) / 1000));
     });
-    // data: infant 1400 -> 7, child 1200 -> 6, elder 1000 -> 5, twilight 1200 -> 6 (perDayUnfed 5, floored)
-    expect(s.P.get(ps[0]!, 'hunger') - 10).toBe(7);
-    expect(s.P.get(ps[1]!, 'hunger') - 10).toBe(6);
+    // data: infant 1200 -> 6, child 1000 -> 5, elder 1000 -> 5, twilight 1200 -> 6 (perDayUnfed 5, floored)
+    expect(s.P.get(ps[0]!, 'hunger') - 10).toBe(6);
+    expect(s.P.get(ps[1]!, 'hunger') - 10).toBe(5);
     expect(s.P.get(ps[5]!, 'hunger') - 10).toBe(5);
     expect(s.P.get(ps[6]!, 'hunger') - 10).toBe(6);
   });

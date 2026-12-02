@@ -127,7 +127,7 @@ export const lifecycleFixture = {
     spouseSharePermille: 333,
   },
   houseLine: 'patrilineal',
-  softCapPerTownPermille: 600,
+  softCapPerTownPermille: 550,
   bereavement: {
     moodHitPerOpinionPermille: 600,
     socialHit: 40,
