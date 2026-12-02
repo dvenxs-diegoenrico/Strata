@@ -914,7 +914,7 @@ Build a playable vertical slice first: one island, \~2,000 people, three career 
 | 4 | Agent mind v1: personality, values, needs, utility AI, opinions | 200-seed test shows varied behavior (variance check passes); no decision scores more than 20 candidate actions (§15.9) |
 | 5 | Lifecycle: birth, family tree, aging, death, inheritance | 10-generation family trees render in CLI; demography curves sane |
 | 6 | Careers v1: data loader + 3 tracks (Trade, Craft, Faith) with gates | NPCs climb and fall; rank distribution looks like a pyramid |
-| 7 | **Playable slice**: PixiJS map, person panel, decision cards, Life mode | a new player can live one full life in 45 minutes and understand why things happened |
+| 7 | **Playable slice**: PixiJS map, person panel, decision cards, Life mode | a new player can live one full life in 30 minutes and understand why things happened |
 | 8 | Beliefs + rumors + crime and justice | false rumors measurably change prices and opinions; crimes get tried |
 | 9 | Politics v1: two factions, laws, taxes, unrest, war pipeline | wars have causes, campaigns, peace; no permanent-war seeds in 200 runs |
 | 10 | Narrative: causal graph, 12 story patterns, director, biographies | 80% of playtesters can name a story they followed; decade compaction keeps a 500-year causal graph under 30 MB (§15.9) |
