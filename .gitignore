@@ -9,3 +9,8 @@ econ-out.txt
 long.txt
 world-out.txt
 long-world.txt
+
+# Art pipeline (Python) and 3D viewer
+__pycache__/
+*.pyc
+tools/viewer-3d/vendor/

@@ -1,0 +1,207 @@
+{
+ "version": 1,
+ "source": "Visual Art Bible \u00a706 procedural character assembly",
+ "layers": [
+  {
+   "order": 1,
+   "id": "body_skin",
+   "description": "Skin tone ramp (light/base/shade).",
+   "options": [
+    "skin_a",
+    "skin_b",
+    "skin_c",
+    "skin_d",
+    "skin_e",
+    "skin_f"
+   ],
+   "draw_order": 6,
+   "applies_to": [
+    "sprite",
+    "portrait"
+   ]
+  },
+  {
+   "order": 2,
+   "id": "head_shape",
+   "description": "Face silhouette.",
+   "options": [
+    "oval",
+    "round",
+    "square"
+   ],
+   "draw_order": 2,
+   "applies_to": [
+    "sprite",
+    "portrait"
+   ]
+  },
+  {
+   "order": 3,
+   "id": "eyes_brows",
+   "description": "Eye shape + brow weight; expression moves brows/lids.",
+   "options": [
+    "round",
+    "almond",
+    "small"
+   ],
+   "draw_order": 3,
+   "applies_to": [
+    "sprite",
+    "portrait"
+   ],
+   "brow_options": [
+    "soft",
+    "straight",
+    "thick"
+   ]
+  },
+  {
+   "order": 4,
+   "id": "nose_mouth",
+   "description": "Nose and resting mouth; expression redraws the mouth.",
+   "options": [
+    "small",
+    "long",
+    "broad"
+   ],
+   "draw_order": 4,
+   "applies_to": [
+    "sprite",
+    "portrait"
+   ]
+  },
+  {
+   "order": 5,
+   "id": "hair",
+   "description": "Hair/hairline style (colour from hair ramp, greys with age).",
+   "options": [
+    "short",
+    "cropped",
+    "long",
+    "bun",
+    "covered"
+   ],
+   "draw_order": 5,
+   "applies_to": [
+    "sprite",
+    "portrait"
+   ]
+  },
+  {
+   "order": 6,
+   "id": "facial_hair",
+   "description": "Facial hair.",
+   "options": [
+    "none",
+    "stubble",
+    "mustache",
+    "beard"
+   ],
+   "draw_order": 7,
+   "applies_to": [
+    "sprite",
+    "portrait"
+   ]
+  },
+  {
+   "order": 7,
+   "id": "clothing_base",
+   "description": "Garment cut and base cloth ramp.",
+   "options": [
+    "tunic",
+    "robe",
+    "wrap"
+   ],
+   "draw_order": 8,
+   "applies_to": [
+    "sprite",
+    "portrait"
+   ]
+  },
+  {
+   "order": 8,
+   "id": "clothing_accent",
+   "description": "Accent cloth ramp: trim, sash, collar.",
+   "options": [
+    "trim",
+    "sash",
+    "none"
+   ],
+   "draw_order": 9,
+   "applies_to": [
+    "sprite",
+    "portrait"
+   ]
+  },
+  {
+   "order": 9,
+   "id": "headwear",
+   "description": "Hats/wraps. Profession kits may override.",
+   "options": [
+    "none",
+    "headband",
+    "strawhat",
+    "cap",
+    "hood"
+   ],
+   "draw_order": 10,
+   "applies_to": [
+    "sprite",
+    "portrait"
+   ]
+  },
+  {
+   "order": 10,
+   "id": "accessory",
+   "description": "One defining accessory (profession tool or personal item).",
+   "options": [
+    "none",
+    "necklace",
+    "earring",
+    "satchel",
+    "scarf"
+   ],
+   "draw_order": 11,
+   "applies_to": [
+    "sprite",
+    "portrait"
+   ]
+  },
+  {
+   "order": 11,
+   "id": "expression",
+   "description": "Eight readable emotions for portraits.",
+   "options": [
+    "neutral",
+    "content",
+    "curious",
+    "confident",
+    "worried",
+    "tired",
+    "angry",
+    "grieving"
+   ],
+   "draw_order": 12,
+   "applies_to": [
+    "sprite",
+    "portrait"
+   ]
+  },
+  {
+   "order": 12,
+   "id": "age_and_wear",
+   "description": "Age stage: proportions, grey hair, lines, posture, cane.",
+   "options": [
+    "youth",
+    "adult",
+    "middle_aged",
+    "elder"
+   ],
+   "draw_order": 6,
+   "applies_to": [
+    "sprite",
+    "portrait"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,258 @@
+{
+ "version": 1,
+ "culture": "system",
+ "era": "origins",
+ "state": "base",
+ "frame": {
+  "size": 32,
+  "nine_slice": [
+   8,
+   8,
+   8,
+   8
+  ],
+  "edge_mode": "tile",
+  "note": "corners 8px; TILE the 16px edges/centre (do not stretch: 1px trim would thicken). Each panel declares edge_period (1..16, divides 16) so tiling is seamless."
+ },
+ "header": {
+  "size": [
+   96,
+   16
+  ],
+  "three_slice": [
+   16,
+   16
+  ]
+ },
+ "corner_ornament": {
+  "size": 16,
+  "note": "top-left; mirror for other corners"
+ },
+ "emblems": {
+  "globe": [
+   "..XXXX..",
+   ".X.XX.X.",
+   "XXXXXXXX",
+   "X..XX..X",
+   "X..XX..X",
+   "XXXXXXXX",
+   ".X.XX.X.",
+   "..XXXX.."
+  ],
+  "ledger": [
+   ".XXXXXX.",
+   "X..XX..X",
+   "X.XXXX.X",
+   "X..XX..X",
+   "X.XXXX.X",
+   "X..XX..X",
+   ".XXXXXX.",
+   "........"
+  ],
+  "ladder": [
+   ".X....X.",
+   ".XXXXXX.",
+   ".X....X.",
+   ".XXXXXX.",
+   ".X....X.",
+   ".XXXXXX.",
+   ".X....X.",
+   ".XXXXXX."
+  ],
+  "fork": [
+   "...XX...",
+   "...XX...",
+   "..XXXX..",
+   ".XX..XX.",
+   "XX....XX",
+   "X......X",
+   "X......X",
+   "X......X"
+  ],
+  "nodes": [
+   "XX....XX",
+   "XX....XX",
+   ".X....X.",
+   ".XXXXXX.",
+   "...XX...",
+   "...XX...",
+   "..XXXX..",
+   "..XXXX.."
+  ],
+  "columns": [
+   "XXXXXXXX",
+   "........",
+   "XXX.XXX.",
+   "XXX.XXX.",
+   "........",
+   "XXX.XXX.",
+   "XXX.XXX.",
+   "........"
+  ],
+  "flask": [
+   "..XXXX..",
+   "...XX...",
+   "...XX...",
+   "..XXXX..",
+   ".XXaaXX.",
+   "XXaaaaXX",
+   "XXXXXXXX",
+   ".XXXXXX."
+  ]
+ },
+ "panels": [
+  {
+   "name": "world-overlay",
+   "mode": "dark",
+   "bg": "soft_black",
+   "line": "warm_charcoal",
+   "bevel": "ink",
+   "inner": "brass",
+   "inner_style": "single",
+   "accent": "pale_gold",
+   "deco": "ticks",
+   "deco_color": "dust",
+   "emblem": "globe",
+   "emblem_color": "pale_gold",
+   "corner": "rivet",
+   "header_bg": "warm_charcoal",
+   "edge_period": 4
+  },
+  {
+   "name": "life-ledger",
+   "mode": "light",
+   "bg": "parchment",
+   "line": "ink",
+   "bevel": "aged_paper",
+   "inner": "brass",
+   "inner_style": "single",
+   "accent": "brass",
+   "deco": "margin",
+   "deco_color": "terracotta",
+   "emblem": "ledger",
+   "emblem_color": "ink",
+   "corner": "cap",
+   "header_bg": "aged_paper",
+   "edge_period": 4
+  },
+  {
+   "name": "career-ladder",
+   "mode": "dark",
+   "bg": "soft_black",
+   "line": "ink",
+   "bevel": "warm_charcoal",
+   "inner": "brass",
+   "inner_style": "single",
+   "accent": "pale_gold",
+   "deco": "rungs",
+   "deco_color": "brass",
+   "emblem": "ladder",
+   "emblem_color": "pale_gold",
+   "corner": "bracket",
+   "header_bg": "warm_charcoal",
+   "edge_period": 4
+  },
+  {
+   "name": "decision-card",
+   "mode": "light",
+   "bg": "parchment",
+   "line": "ink",
+   "bevel": "aged_paper",
+   "inner": "brass",
+   "inner_style": "thick",
+   "accent": "pale_gold",
+   "deco": "none",
+   "deco_color": "brass",
+   "emblem": "fork",
+   "emblem_color": "ink",
+   "corner": "fleuron",
+   "header_bg": "aged_paper",
+   "edge_period": 4
+  },
+  {
+   "name": "causal-chronicle",
+   "mode": "dark",
+   "bg": "soft_black",
+   "line": "warm_charcoal",
+   "bevel": "ink",
+   "inner": "muted_blue",
+   "inner_style": "single",
+   "accent": "muted_blue",
+   "deco": "dots",
+   "deco_color": "muted_blue",
+   "emblem": "nodes",
+   "emblem_color": "pale_gold",
+   "corner": "node",
+   "header_bg": "warm_charcoal",
+   "edge_period": 16
+  },
+  {
+   "name": "newspaper",
+   "mode": "light",
+   "bg": "aged_paper",
+   "line": "ink",
+   "bevel": "parchment",
+   "inner": "ink",
+   "inner_style": "double",
+   "accent": "ink",
+   "deco": "rules",
+   "deco_color": "ink",
+   "emblem": "columns",
+   "emblem_color": "ink",
+   "corner": "plain",
+   "header_bg": "parchment",
+   "edge_period": 8
+  },
+  {
+   "name": "experiment-lab",
+   "mode": "dark",
+   "bg": "soft_black",
+   "line": "warm_charcoal",
+   "bevel": "ink",
+   "inner": "muted_blue",
+   "inner_style": "split",
+   "accent": "pale_gold",
+   "deco": "dashes",
+   "deco_color": "dust",
+   "emblem": "flask",
+   "emblem_color": "pale_gold",
+   "corner": "ab",
+   "header_bg": "warm_charcoal",
+   "edge_period": 4
+  }
+ ],
+ "stamps": [
+  {
+   "name": "wax-seal",
+   "kind": "wax",
+   "size": [
+    24,
+    24
+   ]
+  },
+  {
+   "name": "ink-seal",
+   "kind": "ink_stamp",
+   "size": [
+    24,
+    24
+   ]
+  },
+  {
+   "name": "divider-ledger",
+   "kind": "divider_ledger",
+   "size": [
+    64,
+    8
+   ]
+  },
+  {
+   "name": "divider-chronicle",
+   "kind": "divider_chronicle",
+   "size": [
+    64,
+    8
+   ]
+  }
+ ]
+}

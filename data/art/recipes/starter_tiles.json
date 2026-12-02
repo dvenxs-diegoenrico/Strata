@@ -1,0 +1,411 @@
+{
+ "version": 1,
+ "tile_size": 24,
+ "view": "oblique 2D, light top-left; transitions have the edge on the north side (engine rotates)",
+ "terrain": [
+  {
+   "id": "water_coastal_origins_deep-a_base",
+   "kind": "deep"
+  },
+  {
+   "id": "water_coastal_origins_shallow-a_base",
+   "kind": "shallow"
+  },
+  {
+   "id": "terrain_coastal_origins_beach-a_base",
+   "kind": "sand"
+  },
+  {
+   "id": "terrain_coastal_origins_shore-a_base",
+   "kind": "coast_shore"
+  },
+  {
+   "id": "terrain_woodland_origins_meadow-a_base",
+   "kind": "grass"
+  },
+  {
+   "id": "vegetation_woodland_origins_forest-a_base",
+   "kind": "forest_dense"
+  },
+  {
+   "id": "vegetation_woodland_origins_forest-b_base",
+   "kind": "forest_sparse"
+  },
+  {
+   "id": "terrain_highland_origins_mountain-a_base",
+   "kind": "mountain"
+  },
+  {
+   "id": "terrain_highland_origins_mountain-b_base",
+   "kind": "mountain_snow"
+  },
+  {
+   "id": "terrain_highland_origins_scree-a_base",
+   "kind": "rock"
+  },
+  {
+   "id": "terrain_farmland_village_fertile-a_base",
+   "kind": "fertile_rows"
+  },
+  {
+   "id": "terrain_farmland_village_fertile-b_base",
+   "kind": "fertile_sprout"
+  },
+  {
+   "id": "terrain_volcanic_origins_ash-a_base",
+   "kind": "ash"
+  },
+  {
+   "id": "terrain_volcanic_origins_lava-edge_base",
+   "kind": "lava_edge"
+  },
+  {
+   "id": "terrain_volcanic_origins_lava-a_base",
+   "kind": "lava"
+  },
+  {
+   "id": "water_riverine_origins_river-ns_base",
+   "kind": "river",
+   "params": {
+    "orient": "ns"
+   }
+  },
+  {
+   "id": "water_riverine_origins_river-ew_base",
+   "kind": "river",
+   "params": {
+    "orient": "ew"
+   }
+  },
+  {
+   "id": "water_riverine_origins_river-bend-ne_base",
+   "kind": "river",
+   "params": {
+    "orient": "bend"
+   }
+  }
+ ],
+ "transitions": [
+  {
+   "id": "terrain_coastal_origins_grass-sand_base",
+   "a": "grass",
+   "b": "sand",
+   "rim": "sand_dark"
+  },
+  {
+   "id": "terrain_coastal_origins_sand-shallow_base",
+   "a": "sand",
+   "b": "shallow",
+   "rim": "water_foam"
+  },
+  {
+   "id": "water_coastal_origins_shallow-deep_base",
+   "a": "shallow",
+   "b": "deep",
+   "rim": "water_mid"
+  },
+  {
+   "id": "vegetation_woodland_origins_grass-forest_base",
+   "a": "grass",
+   "b": "forest",
+   "rim": "grass_dark"
+  },
+  {
+   "id": "terrain_highland_origins_grass-rock_base",
+   "a": "grass",
+   "b": "rock",
+   "rim": "rock_dark"
+  },
+  {
+   "id": "terrain_farmland_village_grass-fertile_base",
+   "a": "grass",
+   "b": "fertile",
+   "rim": "soil_dark"
+  },
+  {
+   "id": "water_riverine_origins_grass-river_base",
+   "a": "grass",
+   "b": "river",
+   "rim": "sand_dark"
+  },
+  {
+   "id": "terrain_volcanic_origins_ash-grass_base",
+   "a": "ash",
+   "b": "grass",
+   "rim": "ash_dark"
+  }
+ ],
+ "roads": [
+  {
+   "id": "terrain_riverine_village_road-ew_intact",
+   "kind": "ew"
+  },
+  {
+   "id": "terrain_riverine_village_road-ns_intact",
+   "kind": "ns"
+  },
+  {
+   "id": "terrain_riverine_village_road-cross_intact",
+   "kind": "cross"
+  },
+  {
+   "id": "terrain_riverine_village_road-bend-se_intact",
+   "kind": "bend-se"
+  }
+ ],
+ "bridge": [
+  {
+   "id": "prop_riverine_village_bridge-ew_intact"
+  }
+ ],
+ "buildings": [
+  {
+   "category": "building",
+   "biome": "coastal",
+   "era": "village",
+   "variant": "house-a",
+   "style": "house_plank",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "highland",
+   "era": "village",
+   "variant": "house-b",
+   "style": "house_stone",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "riverine",
+   "era": "village",
+   "variant": "house-c",
+   "style": "house_plaster",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "ashland",
+   "era": "village",
+   "variant": "house-d",
+   "style": "house_basalt",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "harbor",
+   "era": "town",
+   "variant": "market-a",
+   "style": "market",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "highland",
+   "era": "town",
+   "variant": "workshop-a",
+   "style": "workshop",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "terraced",
+   "era": "village",
+   "variant": "farm-a",
+   "style": "farm",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "riverine",
+   "era": "institutions",
+   "variant": "civic-a",
+   "style": "civic",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  }
+ ],
+ "effects": [
+  {
+   "id": "effect_volcanic_origins_rain-light_overlay",
+   "kind": "rain"
+  },
+  {
+   "id": "effect_volcanic_origins_ashfall_overlay",
+   "kind": "ashfall"
+  },
+  {
+   "id": "effect_volcanic_origins_fog-low_overlay",
+   "kind": "fog"
+  }
+ ],
+ "animated": [
+  {
+   "base": "water_coastal_origins_deep-a_base",
+   "kind": "deep",
+   "fps": 3
+  },
+  {
+   "base": "water_coastal_origins_shallow-a_base",
+   "kind": "shallow",
+   "fps": 3
+  },
+  {
+   "base": "water_riverine_origins_river-ns_base",
+   "kind": "river",
+   "params": {
+    "orient": "ns"
+   },
+   "fps": 6
+  },
+  {
+   "base": "water_riverine_origins_river-ew_base",
+   "kind": "river",
+   "params": {
+    "orient": "ew"
+   },
+   "fps": 6
+  },
+  {
+   "base": "water_riverine_origins_river-bend-ne_base",
+   "kind": "river",
+   "params": {
+    "orient": "bend"
+   },
+   "fps": 6
+  },
+  {
+   "base": "terrain_volcanic_origins_lava-a_base",
+   "kind": "lava",
+   "fps": 4
+  }
+ ],
+ "elements": [
+  {
+   "id": "prop_coastal_village_boat-a_base",
+   "kind": "boat",
+   "role": "vehicle"
+  },
+  {
+   "id": "fauna_coastal_origins_gull-a_flap-a",
+   "kind": "gull_up",
+   "role": "fauna"
+  },
+  {
+   "id": "fauna_coastal_origins_gull-a_flap-b",
+   "kind": "gull_down",
+   "role": "fauna"
+  },
+  {
+   "id": "effect_volcanic_origins_smoke-a_puff-a",
+   "kind": "smoke_a",
+   "role": "particle"
+  },
+  {
+   "id": "effect_volcanic_origins_smoke-a_puff-b",
+   "kind": "smoke_b",
+   "role": "particle"
+  },
+  {
+   "id": "effect_volcanic_origins_smoke-a_puff-c",
+   "kind": "smoke_c",
+   "role": "particle"
+  }
+ ],
+ "element_animations": [
+  {
+   "sequence": [
+    "fauna_coastal_origins_gull-a_flap-a",
+    "fauna_coastal_origins_gull-a_flap-b"
+   ],
+   "fps": 6,
+   "mode": "loop"
+  },
+  {
+   "sequence": [
+    "effect_volcanic_origins_smoke-a_puff-a",
+    "effect_volcanic_origins_smoke-a_puff-b",
+    "effect_volcanic_origins_smoke-a_puff-c"
+   ],
+   "fps": 1,
+   "mode": "lifetime"
+  }
+ ],
+ "props": [
+  {
+   "id": "vegetation_woodland_origins_tree-a_base",
+   "kind": "tree_round"
+  },
+  {
+   "id": "vegetation_woodland_origins_tree-b_base",
+   "kind": "tree_pine"
+  },
+  {
+   "id": "vegetation_coastal_origins_palm-a_base",
+   "kind": "palm"
+  },
+  {
+   "id": "vegetation_woodland_origins_shrub-a_base",
+   "kind": "shrub"
+  },
+  {
+   "id": "vegetation_woodland_origins_shrub-b_base",
+   "kind": "shrub_berry"
+  },
+  {
+   "id": "vegetation_riverine_origins_reeds-a_base",
+   "kind": "reeds"
+  },
+  {
+   "id": "prop_volcanic_origins_rock-a_intact",
+   "kind": "boulder"
+  },
+  {
+   "id": "prop_volcanic_origins_rock-b_intact",
+   "kind": "rocks_ash"
+  },
+  {
+   "id": "prop_harbor_town_crate-a_intact",
+   "kind": "crate"
+  },
+  {
+   "id": "prop_harbor_town_barrel-a_intact",
+   "kind": "barrel"
+  },
+  {
+   "id": "prop_terraced_village_haystack-a_intact",
+   "kind": "haystack"
+  }
+ ]
+}

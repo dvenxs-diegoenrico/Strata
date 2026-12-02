@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STRATA · HD-2D Shader Prototype</title>
+<style>
+  :root { --ink:#171916; --soft:#242722; --char:#343832; --parch:#E7DDC9; --dust:#A7A28E; --brass:#D0AE71; --rust:#B65A3C; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--ink); color:var(--parch); overflow:hidden;
+    font:12px/1.35 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  #stage { position:fixed; inset:0; display:grid; place-items:center; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display:block; outline:1px solid var(--char); }
+  #hud { position:fixed; left:12px; top:12px; width:272px; background:var(--ink); border:1px solid var(--char);
+    padding:10px 12px 12px; box-shadow: 0 0 0 1px #000 inset; user-select:none; }
+  #hud h1 { margin:0 0 2px; font:600 13px/1.2 Georgia, "Times New Roman", serif; letter-spacing:.06em; color:var(--brass); text-transform:uppercase; }
+  #hud .sub { color:var(--dust); margin-bottom:8px; }
+  #hud h2 { margin:10px 0 4px; font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--dust); border-top:1px solid var(--char); padding-top:8px; }
+  .row { display:flex; gap:4px; flex-wrap:wrap; }
+  button { flex:1; background:var(--soft); color:var(--parch); border:1px solid var(--char); padding:5px 6px; cursor:pointer;
+    font:inherit; min-width:0; }
+  button:hover { border-color:var(--brass); }
+  button.on { background:var(--brass); color:var(--ink); border-color:var(--brass); font-weight:600; }
+  input[type=range] { width:100%; accent-color:var(--brass); margin:6px 0 0; }
+  label.chk { display:flex; align-items:center; gap:8px; padding:3px 0; cursor:pointer; }
+  label.chk input { accent-color:var(--brass); width:14px; height:14px; margin:0; }
+  select { width:100%; background:var(--soft); color:var(--parch); border:1px solid var(--char); padding:4px; font:inherit; }
+  #status { margin-top:10px; color:var(--dust); border-top:1px solid var(--char); padding-top:8px; white-space:pre; }
+  #msg { position:fixed; inset:auto 12px 12px 12px; background:var(--rust); color:var(--parch); padding:10px 12px; display:none; }
+  #help { position:fixed; right:12px; bottom:12px; color:var(--dust); text-align:right; }
+  kbd { border:1px solid var(--char); padding:0 4px; color:var(--parch); background:var(--soft); }
+</style>
+<script>
+  // three.js from a CDN by default; add ?local to use ./vendor/three/ (see README) when offline.
+  (function () {
+    const local = new URLSearchParams(location.search).has('local');
+    const base = local ? './vendor/three/' : 'https://cdn.jsdelivr.net/npm/three@0.160.0/';
+    const s = document.createElement('script');
+    s.type = 'importmap';
+    s.textContent = JSON.stringify({ imports: { 'three': base + 'build/three.module.js', 'three/addons/': base + 'examples/jsm/' } });
+    document.head.appendChild(s);
+  })();
+</script>
+</head>
+<body>
+<div id="stage"></div>
+
+<div id="hud">
+  <h1>STRATA · HD-2D</h1>
+  <div class="sub">volcanic island · isometric 45° / 38° diorama</div>
+
+  <h2>Time of day</h2>
+  <div class="row" id="tod">
+    <button data-t="0">Dawn</button><button data-t="0.333">Noon</button>
+    <button data-t="0.667">Sunset</button><button data-t="1">Night</button>
+  </div>
+  <input id="tslider" type="range" min="0" max="1000" value="333" aria-label="time of day">
+
+  <h2>Camera</h2>
+  <div class="row">
+    <button id="rotL" title="Q">⟲ 45°</button><button id="rotR" title="E">⟳ 45°</button>
+    <button id="zoomOut" title="−">Zoom −</button><button id="zoomIn" title="+">Zoom +</button>
+  </div>
+  <div class="row" style="margin-top:4px">
+    <button id="viewVillage">Village</button><button id="viewIsland">Island</button>
+    <button id="spin">Spin</button>
+  </div>
+
+  <label class="chk"><input type="checkbox" id="chkFree"> Free orbit (no snap to 45°/38°)</label>
+
+  <h2>Animation</h2>
+  <div class="row">
+    <button id="play" title="Space">❚❚ Pause</button><button id="follow" title="F">Follow walker</button>
+  </div>
+
+  <h2>Season</h2>
+  <div class="row" id="season">
+    <button data-s="spring">Spring</button><button data-s="summer">Summer</button>
+    <button data-s="autumn">Autumn</button><button data-s="winter">Winter</button>
+  </div>
+
+  <h2>Interiors</h2>
+  <div class="row" id="cut">
+    <button data-c="off" title="no cutaway">Closed</button><button data-c="near" title="open buildings near the centre at 2x zoom">Near (2×)</button>
+    <button data-c="all" title="X">All</button>
+  </div>
+
+  <h2>Shaders</h2>
+  <label class="chk"><input type="checkbox" id="chkPalette" checked> Palette-lock (LUT snap)</label>
+  <label class="chk"><input type="checkbox" id="chkOutline" checked> Ink outline (#171916)</label>
+  <label class="chk"><input type="checkbox" id="chkCel" checked> Cel bands (3-step)</label>
+  <label class="chk"><input type="checkbox" id="chkShadow" checked> Cast shadows (sun / moon)</label>
+  <select id="selRes" aria-label="internal resolution">
+    <option value="480x270">Internal 480×270</option>
+    <option value="640x360" selected>Internal 640×360</option>
+  </select>
+  <div id="status">loading…</div>
+</div>
+<div id="help"><kbd>drag</kbd> orbit · <kbd>right-drag</kbd> pan · <kbd>wheel</kbd> zoom (0.5× 1× 2×)<br>
+  <kbd>Q</kbd><kbd>E</kbd> rotate · <kbd>1</kbd>–<kbd>4</kbd> time · <kbd>P</kbd> palette · <kbd>O</kbd> outline<br>
+  <kbd>Space</kbd> play/pause · <kbd>F</kbd> follow next walker · <kbd>H</kbd> shadows<br>
+  <kbd>Y</kbd> season · <kbd>X</kbd> cut all open · <kbd>click</kbd> a building to open it</div>
+<div id="msg"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
