@@ -59,8 +59,12 @@ export interface LifeSummary {
   readonly sexRatioAtBirth: number | null;
   /** Twin deliveries per 1,000 deliveries, x100. */
   readonly twinRate: Fx;
-  /** Marriage dates are not archived (only a tally and events), so this is never derivable from the world. */
+  /**
+   * Mean age (years x100) at first marriage of people born in the run who married (archive `firstMarriage`);
+   * founders are left out (they may have married before the records began). Null before any such marriage.
+   */
   readonly meanAgeAtFirstMarriage: Fx;
+  readonly firstMarriages: number;
 }
 
 /** Highest age bin of the life table; anyone older is folded into it (stages end at 79, mortality is ~certain by then). */
@@ -196,9 +200,17 @@ function cohortStats(world: World, t: LineageTokens, now: number, ar: Archive) {
   });
   let women = 0;
   let womenKids = 0;
+  let wed = 0;
+  let wedTicks = 0;
   lin.forEach((id) => {
     const birth = lin.get(id, 'birthTick') - EPOCH_TICKS;
-    if (birth < 0 || lin.get(id, 'sex') !== 0) return;
+    if (birth < 0) return;
+    const first = lin.get(id, 'firstMarriage');
+    if (first !== 0 && first - EPOCH_TICKS <= now) {
+      wed++;
+      wedTicks += first - EPOCH_TICKS - birth;
+    }
+    if (lin.get(id, 'sex') !== 0) return;
     const end = lin.get(id, 'cause') !== 0 ? lin.get(id, 'deathTick') - EPOCH_TICKS : now;
     if (end - birth >= 45 * YEAR_TICKS) {
       women++;
@@ -221,6 +233,8 @@ function cohortStats(world: World, t: LineageTokens, now: number, ar: Archive) {
     tfr,
     sexRatio: girls === 0 ? null : Math.floor((boys * 2000 + girls) / (2 * girls)),
     twins: ratioFx(twinSets * 1000, deliveries.size),
+    marriageAge: ratioFx(wedTicks, wed * YEAR_TICKS),
+    firstMarriages: wed,
   };
 }
 
@@ -297,7 +311,8 @@ export function summarizeLife(world: World, t: LineageTokens, tick: number): Lif
     maternalDeaths: ratioFx((deathsByCause.childbirth ?? 0) * 1000, births),
     sexRatioAtBirth: c.sexRatio,
     twinRate: c.twins,
-    meanAgeAtFirstMarriage: null,
+    meanAgeAtFirstMarriage: c.marriageAge,
+    firstMarriages: c.firstMarriages,
   };
 }
 
@@ -330,7 +345,7 @@ export function renderDemography(s: LifeSummary): string[] {
     `  maternal deaths ${fx(s.maternalDeaths, 1)} per 1000 births | sex ratio at birth ${s.sexRatioAtBirth === null ? 'n/a' : `${s.sexRatioAtBirth} boys per 1000 girls`} | twins ${fx(s.twinRate, 1)} per 1000 deliveries`,
   );
   lines.push(
-    `  mean age at first marriage ${s.meanAgeAtFirstMarriage === null ? 'n/a (marriage dates are not archived)' : fx(s.meanAgeAtFirstMarriage)}`,
+    `  mean age at first marriage ${s.meanAgeAtFirstMarriage === null ? 'n/a (nobody born in the run has married yet)' : `${fx(s.meanAgeAtFirstMarriage)} years (${s.firstMarriages} first marriages of people born in the run)`}`,
   );
   lines.push(
     `  houses ${s.housesAlive} alive, ${s.housesExtinct} extinct | longest descent ${s.longestGenerations} generations (founder #${s.longestRoot})`,

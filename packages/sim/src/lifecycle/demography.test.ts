@@ -27,6 +27,8 @@ interface Rec {
   house?: number;
   /** Real death tick and cause id. */
   died?: [number, string] | undefined;
+  /** Real tick of the first marriage. */
+  married?: number;
 }
 
 function add(w: World, r: Rec): EntityId {
@@ -43,6 +45,7 @@ function add(w: World, r: Rec): EntityId {
     lin.set(id, 'deathTick', r.died[0] + EPOCH_TICKS);
     lin.set(id, 'cause', (t.tables.causeIndex.get(r.died[1]) ?? 0) + 1);
   }
+  if (r.married !== undefined) lin.set(id, 'firstMarriage', r.married + EPOCH_TICKS);
   return id;
 }
 
@@ -58,14 +61,15 @@ describe('summarizeLife on a hand-built three-generation world', () => {
   const NOW = 100 * Y;
   const w = worldWith((world) => {
     const house = addHouse(world, t, 0 as EntityId, 1);
-    const w1 = add(world, { born: -20 * Y, sex: 0, house, died: [30 * Y, 'old_age'] });
+    // a founder married at tick 0: excluded (founders may have married before the records began)
+    const w1 = add(world, { born: -20 * Y, sex: 0, house, died: [30 * Y, 'old_age'], married: 0 });
     const h1 = add(world, { born: -22 * Y, sex: 1, house, died: [28 * Y, 'old_age'] });
-    const kid = (born: number, sex: number, died?: [number, string], mother = w1, father = h1) =>
-      add(world, { mother, father, born, sex, house, died });
+    const kid = (born: number, sex: number, died?: [number, string], married?: number) =>
+      add(world, { mother: w1, father: h1, born, sex, house, died, married });
     kid(1 * Y, 0, [3 * Y, 'infant']);
     kid(2 * Y, 1, [2 * Y + Y / 2, 'infant']);
-    const c3 = kid(4 * Y, 0, [60 * Y, 'old_age']);
-    kid(6 * Y, 1);
+    const c3 = kid(4 * Y, 0, [60 * Y, 'old_age'], 24 * Y); // first married at 20
+    kid(6 * Y, 1, undefined, 6 * Y + 25 * Y + Y / 2); // at 25.5
     kid(6 * Y, 1);
     add(world, { mother: c3, born: 25 * Y, sex: 0, house });
     add(world, { mother: c3, born: 27 * Y, sex: 1, house, died: [27 * Y + Y / 2, 'infant'] });
@@ -97,13 +101,32 @@ describe('summarizeLife on a hand-built three-generation world', () => {
     expect(s.completedFertility).toBe(100); // two women reached 45: 2 children between them
     expect(s.completedFertilityWomen).toBe(2);
     expect(s.totalFertilityRate).toBe(231); // sum of floored age-specific rates, ages 15-49
-    expect(s.meanAgeAtFirstMarriage).toBeNull();
+    // (20 + 25.5) / 2 = 22.75 years, from the archive, only people born in the run
+    expect(s.meanAgeAtFirstMarriage).toBe(2275);
+    expect(s.firstMarriages).toBe(2);
+  });
+  it('has no mean marriage age before anyone born in the run has married', () => {
+    const empty = summarizeLife(
+      worldWith((world) => {
+        add(world, { born: -20 * Y, sex: 0, married: 0 });
+        add(world, { born: 2 * Y, sex: 1 });
+      }),
+      t,
+      10 * Y,
+    );
+    expect(empty.meanAgeAtFirstMarriage).toBeNull();
+    expect(empty.firstMarriages).toBe(0);
+    expect(renderDemography(empty).join('\n')).toContain(
+      'mean age at first marriage n/a (nobody born in the run has married yet)',
+    );
   });
   it('renders fixed-rounding text lines', () => {
     const text = renderDemography(s).join('\n');
     expect(text).toContain('infant mortality 285.7 per 1000');
     expect(text).toContain('sex ratio at birth 1333 boys per 1000 girls');
-    expect(text).toContain('mean age at first marriage n/a (marriage dates are not archived)');
+    expect(text).toContain(
+      'mean age at first marriage 22.75 years (2 first marriages of people born in the run)',
+    );
     expect(fx(31415, 1)).toBe('314.2');
     expect(fx(5, 2)).toBe('0.05');
     expect(fx(null)).toBe('n/a');
