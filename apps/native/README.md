@@ -6,6 +6,10 @@ datos del juego. Puedes jugarlo sin conexión.
 
 ## Jugar
 
+Abre **Guía de juego** en el menú o **Guía** durante la partida. También puedes
+pulsar **G**. La simulación permanece en pausa mientras lees y recupera su
+ritmo anterior al cerrar la guía.
+
 - Inicia una campaña con una semilla y dificultad. Puedes pausar con
   espacio, cambiar la velocidad con **1–3** o avanzar un día o un mes.
 - Selecciona un pueblo para ver su panorama, el abasto y los decretos. En

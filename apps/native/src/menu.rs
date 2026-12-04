@@ -7,6 +7,7 @@ pub const CONTINUE: Rect = Rect::new(64.0, 444.0, 340.0, 52.0);
 pub const BACK_TO_WORLD: Rect = Rect::new(64.0, 509.0, 340.0, 52.0);
 pub const SEED: Rect = Rect::new(64.0, 632.0, 150.0, 40.0);
 pub const DIFFICULTY: Rect = Rect::new(222.0, 632.0, 182.0, 40.0);
+pub const GUIDE: Rect = Rect::new(64.0, 690.0, 340.0, 43.0);
 
 pub fn draw(demo: &Demo, cover: &Texture2D, time: f32, cursor: Vec2) {
     clear_background(BACK);
@@ -81,18 +82,5 @@ pub fn draw(demo: &Demo, cover: &Texture2D, time: f32, cursor: Vec2) {
     label("DIFICULTAD", 222.0, 623.0, 15.0, GOLD);
     button(&demo.seed_text, SEED, cursor, demo.editing_seed);
     button(demo.difficulty.name(), DIFFICULTY, cursor, false);
-    label(
-        "Clic en un habitante para seguirlo",
-        66.0,
-        728.0,
-        18.0,
-        MUTED,
-    );
-    label(
-        "Espacio para pausar · Esc para volver al menú",
-        66.0,
-        754.0,
-        17.0,
-        MUTED,
-    );
+    button("Guía de juego", GUIDE, cursor, false);
 }

@@ -10,6 +10,7 @@ use std::collections::BTreeSet;
 mod blessings;
 mod campaign_ui;
 mod census;
+mod guide;
 mod island;
 mod map_camera;
 mod menu;
@@ -98,6 +99,7 @@ struct Demo {
     seed_text: String,
     editing_seed: bool,
     relief: Option<relief::Relief>,
+    guide: Option<guide::Page>,
 }
 
 impl Demo {
@@ -129,6 +131,7 @@ impl Demo {
             seed_text: "42".into(),
             editing_seed: false,
             relief: None,
+            guide: None,
         }
     }
 
@@ -155,6 +158,7 @@ impl Demo {
             || self.census.is_some()
             || self.choose_blessing
             || self.journal.is_some()
+            || self.guide.is_some()
             || self.speed == 0
         {
             return;
@@ -180,6 +184,10 @@ impl Demo {
     }
 
     fn click(&mut self, cursor: Vec2, walkers: &[Walker]) {
+        if let Some(page) = self.guide {
+            self.guide = page.click(cursor);
+            return;
+        }
         if let Some(journal) = &mut self.journal {
             if !journal.click(self.world.campaign().unwrap(), self.followed, cursor) {
                 self.journal = None;
@@ -211,7 +219,9 @@ impl Demo {
         }
         if self.title {
             self.editing_seed = menu::SEED.contains(cursor);
-            if menu::NEW.contains(cursor) {
+            if menu::GUIDE.contains(cursor) {
+                self.open_guide();
+            } else if menu::NEW.contains(cursor) {
                 if self.started {
                     self.confirm_restart = true;
                 } else {
@@ -227,6 +237,10 @@ impl Demo {
                     Difficulty::Historical => Difficulty::Gentle,
                 };
             }
+            return;
+        }
+        if guide::OPEN.contains(cursor) {
+            self.open_guide();
             return;
         }
         if self.choose_blessing {
@@ -528,7 +542,24 @@ impl Demo {
             || self.explain_market
             || self.choose_blessing
             || self.journal.is_some()
+            || self.guide.is_some()
             || self.census.is_some())
+    }
+
+    fn open_guide(&mut self) {
+        self.editing_seed = false;
+        self.view.cancel();
+        self.guide = Some(if self.choose_life {
+            guide::Page::People
+        } else if self.explain_market {
+            guide::Page::Market
+        } else if self.choose_blessing {
+            guide::Page::Blessings
+        } else if self.journal.is_some() {
+            guide::Page::Chronicle
+        } else {
+            guide::Page::Starting
+        });
     }
 
     fn walkers(&mut self) -> Vec<Walker> {
@@ -583,6 +614,11 @@ async fn main() {
     let campaign_shots = std::env::args_os()
         .nth(1)
         .is_some_and(|arg| arg == "--smoke-campaign");
+    let guide_shots = std::env::args_os()
+        .nth(1)
+        .filter(|arg| arg == "--smoke-guide")
+        .and_then(|_| std::env::args_os().nth(2))
+        .map(std::path::PathBuf::from);
     let zoom_paths: Vec<_> = std::env::args_os().skip(2).take(4).collect();
     let smoke_path = std::env::args_os()
         .nth(1)
@@ -618,7 +654,9 @@ async fn main() {
     let mut demo = Demo::new();
     let mut pinch_distance: Option<f32> = None;
     let mut suppress_touch_click = false;
-    if campaign_shots {
+    if guide_shots.is_some() {
+        guide::exercise(&mut demo);
+    } else if campaign_shots {
         assert_eq!(census_paths.len(), 3);
         demo.start();
         demo.set_speed(0);
@@ -727,7 +765,21 @@ async fn main() {
         if fingers.is_empty() {
             suppress_touch_click = false;
         }
-        if let Some(census) = &mut demo.census {
+        if let Some(page) = demo.guide {
+            if is_key_pressed(KeyCode::Escape) || is_key_pressed(KeyCode::G) {
+                demo.guide = None;
+            } else if is_key_pressed(KeyCode::Left) {
+                demo.guide = page.adjacent(-1).or(Some(page));
+            } else if is_key_pressed(KeyCode::Right) {
+                demo.guide = page.adjacent(1).or(Some(page));
+            }
+        } else if is_key_pressed(KeyCode::G)
+            && demo.census.is_none()
+            && !demo.editing_seed
+            && !demo.confirm_restart
+        {
+            demo.open_guide();
+        } else if let Some(census) = &mut demo.census {
             if is_key_pressed(KeyCode::Escape) {
                 demo.census = None;
             } else {
@@ -846,6 +898,10 @@ async fn main() {
                 cursor,
             );
         }
+        if let Some(page) = demo.guide {
+            let daily = !demo.started || demo.world.campaign().is_some();
+            page.draw(cursor, daily, demo.title);
+        }
         set_default_camera();
         clear_background(BACK);
         draw_texture_ex(
@@ -859,6 +915,17 @@ async fn main() {
                 ..Default::default()
             },
         );
+        if let Some(directory) = &guide_shots {
+            let output = directory.join(format!("guia-{}.png", smoke_stage + 1));
+            get_screen_data().export_png(output.to_str().unwrap());
+            smoke_stage += 1;
+            demo.guide = guide::Page::ALL.get(smoke_stage).copied();
+            if demo.guide.is_none() {
+                return;
+            }
+            next_frame().await;
+            continue;
+        }
         if campaign_shots {
             get_screen_data().export_png(census_paths[smoke_stage].to_str().unwrap());
             match smoke_stage {
@@ -1163,6 +1230,7 @@ fn render(
     };
     label("S T R A T A", 26.0, 54.0, 35.0, TEXT);
     label("CRÓNICA DE LA ISLA", 28.0, 79.0, 15.0, GOLD);
+    button("Guía", guide::OPEN, cursor, false);
     metric("CALENDARIO", &date, 329.0);
     metric("HABITANTES", &world.population().to_string(), 644.0);
     metric("PROVIDENCIA", &world.providence().to_string(), 804.0);

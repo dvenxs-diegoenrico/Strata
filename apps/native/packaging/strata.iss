@@ -1,14 +1,14 @@
 [Setup]
 AppId={{5A7616DF-A94C-479D-A26F-36D88498E108}
 AppName=Strata Demo
-AppVersion=0.7.0
+AppVersion=0.7.1
 DefaultDirName={localappdata}\Programs\Strata Demo
 DefaultGroupName=Strata Demo
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-OutputBaseFilename=Strata-Demo-0.7.0-Setup-Windows-x64
+OutputBaseFilename=Strata-Demo-0.7.1-Setup-Windows-x64
 UninstallDisplayIcon={app}\strata-native.exe
 WizardStyle=modern
 Compression=lzma2

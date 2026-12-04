@@ -37,7 +37,11 @@ pub fn dialog(world: &World, town: usize, cursor: Vec2) {
     let effects = [
         "+45 % de producción de grano",
         "Menor riesgo de muerte natural",
-        "+12 puntos a la probabilidad de nacimiento elegible",
+        if world.campaign().is_some() {
+            "+55 % a la probabilidad de concepción elegible"
+        } else {
+            "+12 puntos a la probabilidad de nacimiento elegible"
+        },
     ];
     for (index, decree) in CHOICES.iter().copied().enumerate() {
         let r = choice(index);
