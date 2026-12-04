@@ -1,4 +1,5 @@
 *.log
+.strata.env
 /target/
 *.pyc
 *.snap.bin
@@ -11,5 +12,6 @@ econ-out.txt
 long-world.txt
 long.txt
 node_modules/
+tools/demo/engine.bundle.js
 tools/viewer-3d/vendor/
 world-out.txt

@@ -1,5 +1,7 @@
 # STRATA
 
+Para trabajar desde la rama unificada, consulta la [guía de desarrollo](docs/DESARROLLO.md). El [índice de ramas](docs/ramas/README.md) conserva sus documentos y comandos.
+
 ## Strata in Rust
 
 The desktop app, WebAssembly build and campaign share the Cargo workspace at the repository root.
