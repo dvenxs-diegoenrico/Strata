@@ -13,10 +13,10 @@ ritmo anterior al cerrar la guía.
 - Inicia una campaña con una semilla y dificultad. Puedes pausar con
   espacio, cambiar la velocidad con **1–3** o avanzar un día o un mes.
 - Selecciona un pueblo para ver su panorama, el abasto y los decretos. En
-  el mapa ilustrado puedes arrastrar y acercar con la rueda, los botones
-  **+ / −** o un gesto de pinza. **Relieve 3D** abre el terreno generado por
-  la semilla. Gira con el botón derecho o con **Girar** y cambia la luz,
-  los territorios o los interiores desde el mapa.
+  ambos mapas puedes arrastrar y acercar con la rueda, los botones **+ / −**
+  o un gesto de pinza. **Relieve 3D** levanta la misma isla ilustrada con sus
+  sprites originales. Gira con el botón derecho o con **Girar**, o cambia la
+  luz, los territorios y los interiores. **Ilustrado** alterna con **Por semilla**.
 - Sigue una figura en el mapa o busca a cualquier habitante en **Padrón**
   (**P**). **Seguidos** (**S**) guarda una lista de personas y **Familia**
   muestra su parentesco directo. Abre **Ver ficha** para conocer su

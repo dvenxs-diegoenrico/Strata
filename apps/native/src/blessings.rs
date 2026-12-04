@@ -103,22 +103,25 @@ pub fn draw_effects(world: &World, time: f32, burst: Option<&Burst>) {
         }
     }
     if let Some(burst) = burst {
-        let progress = ((get_time() - burst.started) / 2.1).clamp(0.0, 1.0) as f32;
-        if progress < 1.0 {
-            let center = town_pin(burst.town).center() + vec2(0.0, 28.0);
-            let alpha = (210.0 * (1.0 - progress)) as u8;
-            let size = 15.0 + progress.sqrt() * 61.0;
-            draw_ellipse_lines(
-                center.x,
-                center.y,
-                size,
-                size * 0.46,
-                2.0,
-                0.0,
-                color(burst.decree, alpha),
-            );
-            particles(center, burst.decree, progress * 5.0, 26, alpha);
-        }
+        draw_at(burst, town_pin(burst.town).center() + vec2(0.0, 28.0));
+    }
+}
+
+pub fn draw_at(burst: &Burst, center: Vec2) {
+    let progress = ((get_time() - burst.started) / 2.1).clamp(0.0, 1.0) as f32;
+    if progress < 1.0 {
+        let alpha = (210.0 * (1.0 - progress)) as u8;
+        let size = 15.0 + progress.sqrt() * 61.0;
+        draw_ellipse_lines(
+            center.x,
+            center.y,
+            size,
+            size * 0.46,
+            2.0,
+            0.0,
+            color(burst.decree, alpha),
+        );
+        particles(center, burst.decree, progress * 5.0, 26, alpha);
     }
 }
 

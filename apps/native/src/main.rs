@@ -295,25 +295,41 @@ impl Demo {
             self.relief = if self.relief.is_some() {
                 None
             } else {
-                Some(relief::Relief::new(
-                    self.world.campaign().unwrap().terrain(),
-                ))
+                Some(relief::Relief::new())
             };
             return;
         }
         if let Some(relief) = &mut self.relief {
             if MAP.contains(cursor) {
-                if let Some(town) = relief.click(cursor) {
-                    self.town = town;
-                    self.followed = self.world.villager(town, None);
-                    self.place = None;
+                match relief.click(cursor) {
+                    relief::Pick::Town(town) => {
+                        self.town = town;
+                        self.followed = self.world.villager(town, None);
+                        self.place = None;
+                    }
+                    relief::Pick::Resident { id, town } => {
+                        self.town = town;
+                        self.followed = Some(id);
+                        self.place = None;
+                    }
+                    relief::Pick::None => {}
                 }
                 return;
             }
-            if ZOOM_MINUS.contains(cursor)
-                || ZOOM_PLUS.contains(cursor)
-                || MAP_RESET.contains(cursor)
-            {
+            if ZOOM_MINUS.contains(cursor) || ZOOM_PLUS.contains(cursor) {
+                relief.zoom_by(if ZOOM_PLUS.contains(cursor) {
+                    1.0
+                } else {
+                    -1.0
+                });
+                return;
+            }
+            if MAP_RESET.contains(cursor) {
+                relief.reset();
+                return;
+            }
+            if self.place.is_none() && places::TOWN_PANORAMA.contains(cursor) {
+                relief.focus_town(self.town);
                 return;
             }
         }
@@ -563,13 +579,17 @@ impl Demo {
     }
 
     fn walkers(&mut self) -> Vec<Walker> {
+        let zoom = self
+            .relief
+            .as_ref()
+            .map_or(self.view.zoom(), relief::Relief::zoom);
         self.cast.walkers_at(
             &self.world,
             MAP,
             TOWN_POINTS,
             self.scene_time,
             self.followed,
-            self.view.zoom(),
+            zoom,
         )
     }
 
@@ -614,6 +634,11 @@ async fn main() {
     let campaign_shots = std::env::args_os()
         .nth(1)
         .is_some_and(|arg| arg == "--smoke-campaign");
+    let relief_shots = std::env::args_os()
+        .nth(1)
+        .filter(|arg| arg == "--smoke-relief")
+        .and_then(|_| std::env::args_os().nth(2))
+        .map(std::path::PathBuf::from);
     let guide_shots = std::env::args_os()
         .nth(1)
         .filter(|arg| arg == "--smoke-guide")
@@ -638,15 +663,17 @@ async fn main() {
     canvas.texture.set_filter(FilterMode::Linear);
     let place_preview = render_target(348, 126);
     place_preview.texture.set_filter(FilterMode::Nearest);
-    let map_canvas = render_target_ex(
-        MAP.w as u32,
-        MAP.h as u32,
+    let map_canvas = render_target(MAP.w as u32, MAP.h as u32);
+    map_canvas.texture.set_filter(FilterMode::Nearest);
+    let relief_canvas = render_target_ex(
+        MAP.w as u32 / 2,
+        MAP.h as u32 / 2,
         RenderTargetParams {
             depth: true,
             ..Default::default()
         },
     );
-    map_canvas.texture.set_filter(FilterMode::Nearest);
+    relief_canvas.texture.set_filter(FilterMode::Nearest);
     let camera = Camera2D {
         render_target: Some(canvas.clone()),
         ..Camera2D::from_display_rect(Rect::new(0.0, 0.0, WIDTH, HEIGHT))
@@ -668,6 +695,10 @@ async fn main() {
     let mut suppress_touch_click = false;
     if guide_shots.is_some() {
         guide::exercise(&mut demo);
+    } else if relief_shots.is_some() {
+        demo.start();
+        demo.set_speed(0);
+        demo.click(relief::TOGGLE.center(), &[]);
     } else if campaign_shots {
         assert_eq!(census_paths.len(), 3);
         demo.start();
@@ -757,9 +788,26 @@ async fn main() {
             }
         }
         if !suppress_touch_click && is_mouse_button_pressed(MouseButton::Left) {
-            if flat_input && MAP.contains(cursor) {
-                demo.view.begin(cursor);
+            let began_drag = if map_input && MAP.contains(cursor) {
+                if let Some(relief) = &mut demo.relief {
+                    relief.begin_drag(cursor)
+                } else {
+                    demo.view.begin(cursor);
+                    true
+                }
             } else {
+                false
+            };
+            if !began_drag {
+                demo.click(cursor, &[]);
+            }
+        }
+        if let Some(relief) = &mut demo.relief {
+            if !map_input || suppress_touch_click {
+                relief.cancel_drag();
+            } else if is_mouse_button_down(MouseButton::Left) {
+                relief.drag_to(cursor);
+            } else if is_mouse_button_released(MouseButton::Left) && relief.finish_drag(cursor) {
                 demo.click(cursor, &[]);
             }
         }
@@ -874,8 +922,19 @@ async fn main() {
             }
         } else {
             let walkers = demo.walkers();
-            if let Some(relief) = &mut demo.relief {
-                relief.draw(&map_canvas, &demo.world, demo.town, demo.scene_time);
+            let map_texture = if let Some(relief) = &mut demo.relief {
+                relief.draw(
+                    &relief_canvas,
+                    &island,
+                    &walkers,
+                    relief::ReliefView {
+                        world: &demo.world,
+                        town: demo.town,
+                        followed: demo.followed,
+                        time: demo.scene_time,
+                    },
+                );
+                &relief_canvas.texture
             } else {
                 set_camera(&Camera2D {
                     render_target: Some(map_canvas.clone()),
@@ -889,7 +948,8 @@ async fn main() {
                     demo.view.world(cursor),
                     demo.followed,
                 );
-            }
+                &map_canvas.texture
+            };
             let focus = demo.place.map_or_else(
                 || places::town_focus(demo.town),
                 |id| places::ALL[id].focus(),
@@ -903,7 +963,7 @@ async fn main() {
             set_camera(&camera);
             render(
                 &demo,
-                &map_canvas.texture,
+                map_texture,
                 &portraits,
                 &place_preview.texture,
                 &walkers,
@@ -935,6 +995,35 @@ async fn main() {
             if demo.guide.is_none() {
                 return;
             }
+            next_frame().await;
+            continue;
+        }
+        if let Some(directory) = &relief_shots {
+            let views = ["isla.png", "puerto.png", "ocaso.png", "semilla.png"];
+            let output = directory.join(views[smoke_stage]);
+            get_screen_data().export_png(output.to_str().unwrap());
+            let state = demo.relief.as_mut().expect("relief is active");
+            match smoke_stage {
+                0 => {
+                    let center = MAP.center();
+                    assert!(state.begin_drag(center));
+                    assert!(!state.finish_drag(center + vec2(64.0, 16.0)));
+                    demo.click(places::TOWN_PANORAMA.center(), &[]);
+                    assert!(demo.relief.as_ref().unwrap().zoom() > 2.0);
+                }
+                1 => {
+                    let (point, person) = state.resident_target().expect("visible resident");
+                    assert!(state.begin_drag(point));
+                    assert!(state.finish_drag(point));
+                    demo.click(point, &[]);
+                    assert_eq!(demo.followed, Some(person));
+                    demo.click(relief::ROTATE.center(), &[]);
+                    demo.click(relief::LIGHT.center(), &[]);
+                }
+                2 => demo.click(relief::TERRAIN.center(), &[]),
+                _ => return,
+            }
+            smoke_stage += 1;
             next_frame().await;
             continue;
         }
@@ -1264,19 +1353,15 @@ fn render(
             false,
         );
     }
-    if demo.relief.is_none() {
-        label("Arrastra para mover", 320.0, 132.0, 16.0, MUTED);
-        button("-", ZOOM_MINUS, cursor, false);
-        button("+", ZOOM_PLUS, cursor, false);
-        label(
-            &format!("{:.0}%", demo.view.zoom() * 100.0),
-            692.0,
-            132.0,
-            16.0,
-            TEXT,
-        );
-        button("Isla", MAP_RESET, cursor, false);
-    }
+    label("Arrastra para mover", 320.0, 132.0, 16.0, MUTED);
+    let zoom = demo
+        .relief
+        .as_ref()
+        .map_or(demo.view.zoom(), relief::Relief::zoom);
+    button("-", ZOOM_MINUS, cursor, false);
+    button("+", ZOOM_PLUS, cursor, false);
+    label(&format!("{:.0}%", zoom * 100.0), 692.0, 132.0, 16.0, TEXT);
+    button("Isla", MAP_RESET, cursor, false);
     label(
         Season::at(world.calendar().month).label(),
         511.0,

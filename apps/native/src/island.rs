@@ -20,37 +20,46 @@ const TIRED: [(u16, u16); 4] = [(240, 168), (144, 192), (336, 216), (240, 240)];
 const PER_TOWN: usize = 32;
 
 #[derive(Deserialize)]
-struct Layout {
-    size: [usize; 2],
-    tiles: Vec<String>,
-    cells: Vec<(usize, usize, usize, usize, usize, String)>,
-    props: Vec<Prop>,
-    buildings: Vec<Building>,
-    boats: Vec<Boat>,
+pub(crate) struct Layout {
+    pub size: [usize; 2],
+    pub tiles: Vec<String>,
+    pub cells: Vec<(usize, usize, usize, usize, usize, String)>,
+    pub props: Vec<Prop>,
+    pub buildings: Vec<Building>,
+    pub boats: Vec<Boat>,
+    pub volcano: [f32; 2],
 }
 
 #[derive(Deserialize)]
-struct Prop {
-    x: f32,
-    y: f32,
-    s: f32,
-    sprite: String,
+pub(crate) struct Prop {
+    pub x: f32,
+    pub y: f32,
+    pub s: f32,
+    pub sprite: String,
 }
 
 #[derive(Deserialize)]
-struct Building {
-    x: f32,
-    y: f32,
-    state: String,
-    sprites: BTreeMap<String, String>,
+pub(crate) struct Building {
+    pub x: f32,
+    pub y: f32,
+    pub state: String,
+    pub sprites: BTreeMap<String, String>,
 }
 
 #[derive(Deserialize)]
-struct Boat {
+pub(crate) struct Boat {
     a: [f32; 2],
     b: [f32; 2],
     speed: f32,
     phase: f32,
+}
+
+impl Boat {
+    pub fn position(&self, time: f32) -> (Vec2, bool) {
+        let phase = (time * self.speed * 0.04 + self.phase).fract();
+        let u = (1.0 - (phase * 2.0 - 1.0).abs()).clamp(0.0, 1.0);
+        (Vec2::from(self.a).lerp(Vec2::from(self.b), u), phase > 0.5)
+    }
 }
 
 #[derive(Deserialize)]
@@ -78,9 +87,11 @@ struct Animation {
 
 pub struct Island {
     atlas: Texture2D,
+    layout: Layout,
+    sources: BTreeMap<String, Rect>,
+    cycles: BTreeMap<String, Vec<String>>,
     water_frames: [Mesh; 4],
     props: Mesh,
-    boats: Vec<Boat>,
     map: Rect,
     tile_size: Vec2,
     fields: Vec<Vec2>,
@@ -201,9 +212,11 @@ impl Island {
             .collect();
         Self {
             atlas,
+            layout,
+            sources,
+            cycles,
             water_frames,
             props,
-            boats: layout.boats,
             map,
             tile_size,
             fields,
@@ -213,13 +226,11 @@ impl Island {
     pub fn draw(&self, time: f32) {
         draw_mesh(&self.water_frames[(time * 3.0) as usize % 4]);
         draw_mesh(&self.props);
-        for boat in &self.boats {
-            let t = (time * boat.speed * 0.04 + boat.phase).fract();
-            let u = (1.0 - (t * 2.0 - 1.0).abs()).clamp(0.0, 1.0);
-            let xy = Vec2::from(boat.a).lerp(Vec2::from(boat.b), u);
+        for boat in &self.layout.boats {
+            let (xy, flip) = boat.position(time);
             let center = vec2(self.map.x, self.map.y) + xy * self.tile_size;
             if self.map.contains(center) {
-                self.sprite(center, (24, 72), 34.0, t > 0.5);
+                self.sprite(center, Rect::new(24.0, 72.0, 24.0, 24.0), 34.0, flip);
             }
         }
     }
@@ -306,32 +317,34 @@ impl Island {
                     super::GOLD,
                 );
             }
-            let phase = ((time * 7.0) as usize + walker.id) % 4;
-            let src = match walker.activity {
-                Activity::Walking | Activity::Social | Activity::Play => WALK[walker.skin][phase],
-                Activity::Harvest => {
-                    if phase % 2 == 0 {
-                        CARRY[walker.skin]
-                    } else {
-                        WALK[walker.skin][phase]
-                    }
-                }
-                Activity::Rest => SLEEP[walker.skin],
-                Activity::Rations => TIRED[walker.skin],
-                Activity::Home | Activity::Study => IDLE[walker.skin],
-            };
-            self.sprite(walker.pos, src, walker.size, walker.west);
+            self.sprite(walker.pos, walker.frame(time), walker.size, walker.west);
         }
     }
 
-    fn sprite(&self, center: Vec2, (u, v): (u16, u16), size: f32, flip_x: bool) {
+    pub fn atlas(&self) -> &Texture2D {
+        &self.atlas
+    }
+
+    pub fn layout(&self) -> &Layout {
+        &self.layout
+    }
+
+    pub fn frame(&self, id: &str, frame: usize) -> Rect {
+        let id = self
+            .cycles
+            .get(id)
+            .map_or(id, |cycle| &cycle[frame % cycle.len()]);
+        self.sources[id]
+    }
+
+    fn sprite(&self, center: Vec2, source: Rect, size: f32, flip_x: bool) {
         draw_texture_ex(
             &self.atlas,
             center.x - size / 2.0,
             center.y - size / 2.0,
             WHITE,
             DrawTextureParams {
-                source: Some(Rect::new(f32::from(u), f32::from(v), 24.0, 24.0)),
+                source: Some(source),
                 dest_size: Some(vec2(size, size)),
                 flip_x,
                 ..Default::default()
@@ -345,9 +358,9 @@ pub struct Walker {
     pub town: usize,
     pub pos: Vec2,
     pub activity: Activity,
-    size: f32,
+    pub size: f32,
     skin: usize,
-    west: bool,
+    pub west: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -406,6 +419,19 @@ impl Activity {
 }
 
 impl Walker {
+    pub fn frame(&self, time: f32) -> Rect {
+        let phase = ((time * 7.0) as usize + self.id) % 4;
+        let (u, v) = match self.activity {
+            Activity::Walking | Activity::Social | Activity::Play => WALK[self.skin][phase],
+            Activity::Harvest if phase % 2 == 0 => CARRY[self.skin],
+            Activity::Harvest => WALK[self.skin][phase],
+            Activity::Rest => SLEEP[self.skin],
+            Activity::Rations => TIRED[self.skin],
+            Activity::Home | Activity::Study => IDLE[self.skin],
+        };
+        Rect::new(f32::from(u), f32::from(v), 24.0, 24.0)
+    }
+
     pub fn hitbox(&self) -> Rect {
         let half = (self.size * 0.43).clamp(6.0, 12.0);
         Rect::new(self.pos.x - half, self.pos.y - half, half * 2.0, half * 2.0)
@@ -587,7 +613,7 @@ fn blank(atlas: &Texture2D) -> Mesh {
     }
 }
 
-fn coast_tile(x: i32, y: i32) -> &'static str {
+pub(crate) fn coast_tile(x: i32, y: i32) -> &'static str {
     let west = ((x + 5) * (x + 5) * 2 + (y - 17) * (y - 17)) as u32;
     let south = ((x - 27) * (x - 27) + (y - 32) * (y - 32) * 2) as u32;
     let bay = ((x - 40) * (x - 40) * 2 + (y - 14) * (y - 14)) as u32;

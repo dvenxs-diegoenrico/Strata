@@ -133,7 +133,7 @@ impl Page {
             Self::Map => Some([
                 ("Mapa ilustrado", "Arrastra para moverte y usa la rueda, + / - o un gesto de pinza para acercarte. Isla vuelve a encuadrar la costa. Pulsa un marcador numerado para abrir su ficha o el panorama de un pueblo para centrarlo."),
                 ("Relieve y población", if daily {
-                    "Relieve 3D muestra el terreno generado por la semilla. Gira la cámara y cambia luz, territorios e interiores. Habitantes cuenta a toda la isla. El mapa ilustrado muestra más figuras al acercarte."
+                    "Relieve 3D conserva la isla ilustrada y sus personajes. Arrastra para moverte y usa Girar o el botón derecho para rotar. Acércate para ver más figuras. Ilustrado alterna con el terreno por semilla."
                 } else {
                     "Habitantes cuenta a toda la isla. El mapa ilustrado muestra más figuras al acercarte y puedes buscar al resto en Padrón."
                 }),
