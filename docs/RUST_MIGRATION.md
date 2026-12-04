@@ -1,5 +1,49 @@
 # Migración nativa de Strata
 
+## 0.7.0 · Campaña diaria
+
+Las partidas nuevas usan el motor diario de Rust. La campaña comparte sus
+reglas y el formato de guardado entre escritorio y WebAssembly.
+
+| Área | Implementación en Rust | Verificación |
+| --- | --- | --- |
+| Mundo | Generador hexagonal con clima, biomas, fertilidad, emplazamientos y territorios. La fertilidad de los emplazamientos modifica el rendimiento de la campaña. | Tres mapas tienen la misma huella que el generador TypeScript. |
+| Pueblos | Cuentas de hogar, graneros, salarios, raciones por edad, hambre por precio y por falta de grano, cotizaciones semanales. | La campaña de cien años comprueba los balances y el grano almacenado. |
+| Modo Vida | Necesidades, personalidad, valores, manías, opiniones y trece actividades con filtros de edad. Las órdenes del jugador se aplican en la jornada semanal del personaje. | El replay conserva el orden de órdenes simultáneas y los eventos que producen. |
+| Linajes | Cortejo, gestación, nacimientos, mortalidad por causa, genes, condiciones de salud, practicantes, conocimiento médico, casas e herencia. | Los censos, las actas de linaje y la población coinciden durante cien años. |
+| Presentación | Mapa ilustrado y relieve 3D interactivo. Ficha de hogar, crónica navegable, selector de dificultad y semilla. | Pruebas de arranque e interacción en el ejecutable de Windows y en Chrome con WebAssembly. |
+
+### Cómo extender la campaña
+
+- Los sistemas de campaña viven en `packages/sim-rust/src/campaign/`.
+  El mercado intercambia grano y monedas en `ledger.rs`. La selección semanal,
+  salud y parentesco viven en `people.rs`. `rules.rs` interpreta las tablas
+  originales de verbos, manías, etapas de vida, mortalidad y medicina.
+- El orden del día es clima y decisiones, producción, salarios, compras,
+  cotizaciones y salud. Al cierre del mes se actualizan hogares, nacimientos
+  y mercados. Medicina progresa al cierre del año. Mantén los flujos de
+  aleatoriedad separados y emite eventos con identificadores estables.
+- `terrain.rs` genera el terreno y la interfaz decide cómo mostrarlo. Para
+  prototipos de balance, ejecuta `strata-report --help` o usa los escenarios
+  de `packages/sim-rust/tests/`. La interfaz obtiene el estado del motor.
+- El replay diario usa la versión 4 y conserva el orden exacto de los
+  comandos. Los guardados de las versiones 1–3 conservan su motor mensual
+  al cargarse. Versiona las reglas antes de cambiar un cálculo que
+  altere una partida guardada.
+
+### Diferencias con la referencia
+
+La paridad comprobada cubre el terreno, el calendario, el hash y los
+generadores aleatorios. Los resultados demográficos y económicos de la
+campaña Rust se calibraron por separado. Los snapshots TypeScript y los
+guardados de escritorio/web Rust usan formatos distintos. Hay dos vistas
+de la isla en Rust. El relieve muestra el mundo generado y el mapa ilustrado
+conserva las posiciones del arte del prototipo. Los materiales, sprites y
+escenografía del visor Three.js tienen una implementación visual distinta
+en Rust. La interfaz web usa los mismos paneles de escritorio y responde al
+tacto. Lifeline sigue siendo la interfaz específica de iPad en su rama
+original.
+
 ## 0.6.0: cámara y bendiciones
 
 - El juego y el motor forman un workspace Cargo en la raíz. La rama
@@ -90,7 +134,7 @@ propuestas que todavía no forman parte de esas variantes.
   y decretos ordenados. El host de escritorio hace el I/O. Es un formato
   Rust independiente del snapshot TypeScript.
 
-## Orden para acercarse a la paridad
+## Orden propuesto en 0.2.0
 
 1. Llevar el motor a pasos diarios y semanales, validar la carga de datos
    originales y migrar hogares, cuentas, salarios y raciones individuales.

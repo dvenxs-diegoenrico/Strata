@@ -16,7 +16,7 @@ fn same_seed_and_decrees_reproduce_a_full_game() {
                     .towns()
                     .iter()
                     .map(|town| town.population as usize)
-                    .sum()
+                    .sum::<usize>()
             );
         }
         assert_eq!(world.month(), END_MONTH);

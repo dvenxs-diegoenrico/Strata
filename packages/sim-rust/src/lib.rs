@@ -2,7 +2,9 @@
 
 pub mod calendar;
 pub mod demo_world;
+pub use demo_world::campaign;
 pub mod hash;
 pub mod market;
 pub mod replay;
 pub mod rng;
+pub mod terrain;

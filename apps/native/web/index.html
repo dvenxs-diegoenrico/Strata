@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Strata · Crónica de la isla</title>
+  <style>
+    html, body { width: 100%; height: 100%; margin: 0; background: #101818; color: #f4ebcf; }
+    body { display: grid; place-items: center; font-family: system-ui, sans-serif; }
+    canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+    #status { position: absolute; pointer-events: none; text-align: center; padding: 1rem; }
+  </style>
+</head>
+<body>
+  <canvas id="glcanvas" tabindex="0" aria-label="Strata, juego de simulación"></canvas>
+  <p id="status" role="status">Cargando Strata…</p>
+  <script src="gl.js"></script>
+  <script type="module" src="host.mjs"></script>
+</body>
+</html>

@@ -1,11 +1,11 @@
 # STRATA
 
-## Rust desktop demo
+## Strata in Rust
 
-The native demo and its simulation form a Cargo workspace at the repository root.
+The desktop app, WebAssembly build and campaign share the Cargo workspace at the repository root.
 Run `cargo run --release --locked` to launch the game or
 `cargo test --workspace --locked` to test it.
-See [desktop setup and packaging](apps/native/README.md) and the
+See [setup and packaging for Windows, macOS and the browser](apps/native/README.md) and the
 [migration notes](docs/RUST_MIGRATION.md).
 
 A deterministic world and individual-life simulator: one seed and one command log always produce the same history.

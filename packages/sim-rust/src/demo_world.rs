@@ -1,10 +1,13 @@
 //! Monthly simulation for the native demo. This is a smaller ruleset than M5.
 
-use crate::calendar::{Calendar, HOURS_PER_MONTH};
+use crate::calendar::{Calendar, HOURS_PER_DAY, HOURS_PER_MONTH};
 use crate::market::{Market, Trade};
 use crate::replay::Order;
 use crate::rng::{Rng, RngStreams};
 use std::collections::VecDeque;
+
+#[path = "campaign/mod.rs"]
+pub mod campaign;
 
 pub const TOWN_COUNT: usize = 5;
 pub const END_MONTH: u32 = 1_200;
@@ -151,6 +154,7 @@ pub struct World {
     deaths: u32,
     orders: Vec<Order>,
     life_orders: Vec<LifeOrder>,
+    campaign: Option<campaign::Campaign>,
 }
 
 impl World {
@@ -187,6 +191,7 @@ impl World {
             deaths: 0,
             orders: Vec::new(),
             life_orders: Vec::new(),
+            campaign: None,
         };
         let rng = world
             .rng
@@ -224,7 +229,11 @@ impl World {
         self.month
     }
     pub fn tick(&self) -> u32 {
-        self.month * HOURS_PER_MONTH
+        self.campaign
+            .as_ref()
+            .map_or(self.month * HOURS_PER_MONTH, |campaign| {
+                campaign.day() * HOURS_PER_DAY
+            })
     }
     pub fn calendar(&self) -> Calendar {
         Calendar::at(self.tick())
@@ -245,6 +254,15 @@ impl World {
             .filter(|order| order.tick == self.tick())
     }
     pub fn choose_life(&mut self, person: usize, action: LifeAction) -> Result<(), &'static str> {
+        if self.campaign.is_some() {
+            return self.decide(
+                person,
+                match action {
+                    LifeAction::Help => campaign::Activity::Work,
+                    LifeAction::Rest => campaign::Activity::Rest,
+                },
+            );
+        }
         if self.finished() {
             return Err("La partida terminó.");
         }
@@ -339,6 +357,13 @@ impl World {
         if self.finished() {
             return Err("La partida terminó.");
         }
+        if self
+            .campaign
+            .as_ref()
+            .is_some_and(|campaign| campaign.inputs.len() >= campaign::MAX_INPUTS)
+        {
+            return Err("Se alcanzó el límite de órdenes de la partida.");
+        }
         let place = self.towns.get_mut(town).ok_or("Pueblo inválido.")?;
         if place.order.is_some() {
             return Err("Ya hay un decreto vigente en este pueblo.");
@@ -356,6 +381,9 @@ impl World {
             town,
             decree,
         });
+        if let Some(campaign) = &mut self.campaign {
+            campaign.decree(town, decree);
+        }
         let act = match decree {
             Decree::Bless => "Cosecha bendecida",
             Decree::Drought => "Lluvias retenidas",
@@ -375,6 +403,13 @@ impl World {
 
     pub fn advance(&mut self) {
         if self.finished() {
+            return;
+        }
+        if self.campaign.is_some() {
+            let month = self.month;
+            while self.month == month && !self.finished() {
+                self.advance_day();
+            }
             return;
         }
         let activity = self.pending_life();

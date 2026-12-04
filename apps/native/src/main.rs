@@ -1,17 +1,20 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 use macroquad::prelude::*;
-use strata_sim::calendar::{Calendar, HOURS_PER_MONTH};
+use strata_sim::calendar::{Calendar, HOURS_PER_DAY, HOURS_PER_MONTH};
+use strata_sim::campaign::Difficulty;
 use strata_sim::demo_world::{Decree, LifeAction, World, END_MONTH, TOWN_NAMES};
 
 use std::collections::BTreeSet;
 
 mod blessings;
+mod campaign_ui;
 mod census;
 mod island;
 mod map_camera;
 mod menu;
 mod places;
+mod relief;
 mod save_slot;
 use island::{Cast, Island, Season, Walker};
 use map_camera::MapCamera;
@@ -52,7 +55,7 @@ thread_local! {
 }
 
 const PAUSE: Rect = Rect::new(43.0, 787.0, 129.0, 37.0);
-const STEP: Rect = Rect::new(683.0, 787.0, 126.0, 37.0);
+const STEP: Rect = Rect::new(743.0, 787.0, 67.0, 37.0);
 const BLESS: Rect = Rect::new(879.0, 355.0, 163.0, 34.0);
 const DROUGHT: Rect = Rect::new(1053.0, 355.0, 174.0, 34.0);
 const NEXT: Rect = Rect::new(879.0, 586.0, 111.0, 34.0);
@@ -90,6 +93,11 @@ struct Demo {
     view: MapCamera,
     choose_blessing: bool,
     burst: Option<blessings::Burst>,
+    journal: Option<campaign_ui::Journal>,
+    difficulty: Difficulty,
+    seed_text: String,
+    editing_seed: bool,
+    relief: Option<relief::Relief>,
 }
 
 impl Demo {
@@ -116,6 +124,11 @@ impl Demo {
             view: MapCamera::new(MAP, island_bounds()),
             choose_blessing: false,
             burst: None,
+            journal: None,
+            difficulty: Difficulty::Gentle,
+            seed_text: "42".into(),
+            editing_seed: false,
+            relief: None,
         }
     }
 
@@ -141,15 +154,24 @@ impl Demo {
             || self.choose_life
             || self.census.is_some()
             || self.choose_blessing
+            || self.journal.is_some()
             || self.speed == 0
         {
             return;
         }
         let dt = get_frame_time().min(0.25);
         self.scene_time += dt;
-        self.remainder += SPEEDS[self.speed] * dt;
-        while self.remainder >= 1.0 && !self.world.finished() {
-            self.world.advance();
+        let rate = if self.world.campaign().is_some() {
+            [0.0, 7.0, 28.0, 112.0][self.speed]
+        } else {
+            SPEEDS[self.speed]
+        };
+        self.remainder += rate * dt;
+        for _ in 0..12 {
+            if self.remainder < 1.0 || self.world.finished() {
+                break;
+            }
+            self.world.advance_day();
             self.remainder -= 1.0;
         }
         if self.world.finished() {
@@ -158,6 +180,12 @@ impl Demo {
     }
 
     fn click(&mut self, cursor: Vec2, walkers: &[Walker]) {
+        if let Some(journal) = &mut self.journal {
+            if !journal.click(self.world.campaign().unwrap(), self.followed, cursor) {
+                self.journal = None;
+            }
+            return;
+        }
         if let Some(census) = &mut self.census {
             match census.click(cursor, &self.world, &mut self.watched) {
                 census::Navigation::Stay => {}
@@ -182,6 +210,7 @@ impl Demo {
             return;
         }
         if self.title {
+            self.editing_seed = menu::SEED.contains(cursor);
             if menu::NEW.contains(cursor) {
                 if self.started {
                     self.confirm_restart = true;
@@ -192,6 +221,11 @@ impl Demo {
                 self.load();
             } else if self.started && menu::BACK_TO_WORLD.contains(cursor) {
                 self.title = false;
+            } else if menu::DIFFICULTY.contains(cursor) {
+                self.difficulty = match self.difficulty {
+                    Difficulty::Gentle => Difficulty::Historical,
+                    Difficulty::Historical => Difficulty::Gentle,
+                };
             }
             return;
         }
@@ -210,6 +244,12 @@ impl Demo {
             return;
         }
         if self.choose_life {
+            if self.world.campaign().is_some() {
+                if let Some(notice) = campaign_ui::life_click(self, cursor) {
+                    self.notify(notice);
+                }
+                return;
+            }
             if CLOSE_WHY.contains(cursor) {
                 self.choose_life = false;
             } else if let Some(id) = self.followed {
@@ -236,6 +276,32 @@ impl Demo {
                 self.explain_market = false;
             }
             return;
+        }
+        if relief::TOGGLE.contains(cursor) && self.world.campaign().is_some() {
+            self.relief = if self.relief.is_some() {
+                None
+            } else {
+                Some(relief::Relief::new(
+                    self.world.campaign().unwrap().terrain(),
+                ))
+            };
+            return;
+        }
+        if let Some(relief) = &mut self.relief {
+            if MAP.contains(cursor) {
+                if let Some(town) = relief.click(cursor) {
+                    self.town = town;
+                    self.followed = self.world.villager(town, None);
+                    self.place = None;
+                }
+                return;
+            }
+            if ZOOM_MINUS.contains(cursor)
+                || ZOOM_PLUS.contains(cursor)
+                || MAP_RESET.contains(cursor)
+            {
+                return;
+            }
         }
         if ZOOM_MINUS.contains(cursor) || ZOOM_PLUS.contains(cursor) {
             self.view.zoom_at(
@@ -317,6 +383,8 @@ impl Demo {
             self.toggle_pause();
         } else if STEP.contains(cursor) {
             self.world.advance();
+        } else if campaign_ui::DAY.contains(cursor) && self.world.campaign().is_some() {
+            self.world.advance_day();
         } else if SAVE.contains(cursor) {
             let text = save_slot::save(&self.world, &self.watched, self.followed)
                 .err()
@@ -328,6 +396,13 @@ impl Demo {
             self.open_census(census::Scope::Town);
         } else if census::FAMILY.contains(cursor) && self.followed.is_some() {
             self.open_census(census::Scope::Family);
+        } else if campaign_ui::JOURNAL.contains(cursor) && self.world.campaign().is_some() {
+            self.journal = Some(campaign_ui::Journal::new(false));
+        } else if campaign_ui::LEDGER.contains(cursor)
+            && self.followed.is_some()
+            && self.world.campaign().is_some()
+        {
+            self.choose_life = true;
         } else if self.place.is_none() && WHY.contains(cursor) {
             self.explain_market = true;
         } else if self.place.is_none() && BLESS.contains(cursor) {
@@ -359,7 +434,21 @@ impl Demo {
     }
 
     fn start(&mut self) {
+        let Ok(seed) = self.seed_text.parse::<u32>() else {
+            self.confirm_restart = false;
+            self.notify("Introduce una semilla entre 0 y 4294967295.");
+            return;
+        };
+        let difficulty = self.difficulty;
         *self = Self::new();
+        self.seed_text = seed.to_string();
+        self.difficulty = difficulty;
+        self.world = World::new_campaign(seed, 1_100, difficulty);
+        self.followed = self
+            .world
+            .residents(0)
+            .find(|&id| (18..65).contains(&self.world.person(id).age(0)))
+            .or_else(|| self.world.villager(0, None));
         self.title = false;
         self.started = true;
         self.set_speed(1);
@@ -375,11 +464,16 @@ impl Demo {
                     self.town = slot.world.person(id).town;
                 }
                 self.world = slot.world;
+                self.seed_text = self.world.seed().to_string();
+                if let Some(campaign) = self.world.campaign() {
+                    self.difficulty = campaign.difficulty();
+                }
                 self.watched = slot.watched;
                 self.cast.invalidate();
                 self.remainder = 0.0;
                 self.place = None;
                 self.burst = None;
+                self.relief = None;
                 self.title = false;
                 self.started = true;
                 self.set_speed(0);
@@ -433,6 +527,7 @@ impl Demo {
             || self.choose_life
             || self.explain_market
             || self.choose_blessing
+            || self.journal.is_some()
             || self.census.is_some())
     }
 
@@ -485,6 +580,9 @@ async fn main() {
     let zoom_shots = std::env::args_os()
         .nth(1)
         .is_some_and(|arg| arg == "--smoke-zoom");
+    let campaign_shots = std::env::args_os()
+        .nth(1)
+        .is_some_and(|arg| arg == "--smoke-campaign");
     let zoom_paths: Vec<_> = std::env::args_os().skip(2).take(4).collect();
     let smoke_path = std::env::args_os()
         .nth(1)
@@ -504,14 +602,29 @@ async fn main() {
     canvas.texture.set_filter(FilterMode::Linear);
     let place_preview = render_target(348, 126);
     place_preview.texture.set_filter(FilterMode::Nearest);
-    let map_canvas = render_target(MAP.w as u32, MAP.h as u32);
+    let map_canvas = render_target_ex(
+        MAP.w as u32,
+        MAP.h as u32,
+        RenderTargetParams {
+            depth: true,
+            ..Default::default()
+        },
+    );
     map_canvas.texture.set_filter(FilterMode::Nearest);
     let camera = Camera2D {
         render_target: Some(canvas.clone()),
         ..Camera2D::from_display_rect(Rect::new(0.0, 0.0, WIDTH, HEIGHT))
     };
     let mut demo = Demo::new();
-    if census_shots {
+    let mut pinch_distance: Option<f32> = None;
+    let mut suppress_touch_click = false;
+    if campaign_shots {
+        assert_eq!(census_paths.len(), 3);
+        demo.start();
+        demo.set_speed(0);
+        demo.click(LIFE.center(), &[]);
+        assert!(demo.choose_life);
+    } else if census_shots {
         assert_eq!(census_paths.len(), 3);
         exercise_demo(&mut demo);
         demo.open_census(census::Scope::Island);
@@ -558,20 +671,49 @@ async fn main() {
         );
         let cursor = (Vec2::from(mouse_position()) - origin) / scale;
         let time = get_time() as f32;
-        if demo.wants_map_input() && MAP.contains(cursor) {
+        let map_input = demo.wants_map_input();
+        let fingers: Vec<_> = touches()
+            .into_iter()
+            .filter(|finger| !matches!(finger.phase, TouchPhase::Ended | TouchPhase::Cancelled))
+            .map(|finger| (finger.position - origin) / scale)
+            .collect();
+        if let [a, b, ..] = fingers.as_slice() {
+            let point = (*a + *b) / 2.0;
+            let distance = a.distance(*b).max(1.0);
+            if map_input && MAP.contains(point) {
+                if let Some(previous) = pinch_distance {
+                    let ratio = distance / previous;
+                    if let Some(relief) = &mut demo.relief {
+                        relief.pinch(ratio);
+                    } else {
+                        demo.view.zoom_at(ratio.ln() / 1.24_f32.ln(), point);
+                    }
+                }
+                pinch_distance = Some(distance);
+                demo.view.cancel();
+                suppress_touch_click = true;
+            }
+        } else {
+            pinch_distance = None;
+        }
+        if let Some(relief) = demo.relief.as_mut().filter(|_| map_input) {
+            relief.input(cursor, scale);
+        }
+        let flat_input = map_input && demo.relief.is_none();
+        if flat_input && MAP.contains(cursor) {
             let wheel = mouse_wheel().1;
             if wheel != 0.0 {
                 demo.view.zoom_at(wheel.signum(), cursor);
             }
         }
-        if is_mouse_button_pressed(MouseButton::Left) {
-            if demo.wants_map_input() && MAP.contains(cursor) {
+        if !suppress_touch_click && is_mouse_button_pressed(MouseButton::Left) {
+            if flat_input && MAP.contains(cursor) {
                 demo.view.begin(cursor);
             } else {
                 demo.click(cursor, &[]);
             }
         }
-        if demo.wants_map_input() {
+        if flat_input && !suppress_touch_click {
             if is_mouse_button_down(MouseButton::Left) {
                 demo.view.update(cursor);
             }
@@ -581,6 +723,9 @@ async fn main() {
             }
         } else {
             demo.view.cancel();
+        }
+        if fingers.is_empty() {
+            suppress_touch_click = false;
         }
         if let Some(census) = &mut demo.census {
             if is_key_pressed(KeyCode::Escape) {
@@ -593,12 +738,28 @@ async fn main() {
                 demo.confirm_restart = false;
             }
         } else if demo.title {
-            if is_key_pressed(KeyCode::Enter) {
+            if demo.editing_seed {
+                while let Some(character) = get_char_pressed() {
+                    if character.is_ascii_digit() && demo.seed_text.len() < 10 {
+                        demo.seed_text.push(character);
+                    }
+                }
+                if is_key_pressed(KeyCode::Backspace) {
+                    demo.seed_text.pop();
+                }
+                if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Escape) {
+                    demo.editing_seed = false;
+                }
+            } else if is_key_pressed(KeyCode::Enter) {
                 if demo.started {
                     demo.title = false;
                 } else {
                     demo.start();
                 }
+            }
+        } else if demo.journal.is_some() {
+            if is_key_pressed(KeyCode::Escape) {
+                demo.journal = None;
             }
         } else if demo.choose_life {
             if is_key_pressed(KeyCode::Escape) {
@@ -628,6 +789,9 @@ async fn main() {
             if is_key_pressed(KeyCode::S) && !demo.title {
                 demo.open_census(census::Scope::Watched);
             }
+            if is_key_pressed(KeyCode::C) && demo.world.campaign().is_some() && !demo.title {
+                demo.journal = Some(campaign_ui::Journal::new(false));
+            }
             for (speed, key) in [KeyCode::Key1, KeyCode::Key2, KeyCode::Key3]
                 .into_iter()
                 .enumerate()
@@ -646,18 +810,22 @@ async fn main() {
             }
         } else {
             let walkers = demo.walkers();
-            set_camera(&Camera2D {
-                render_target: Some(map_canvas.clone()),
-                ..Camera2D::from_display_rect(demo.view.visible())
-            });
-            clear_background(BACK);
-            paint_island(
-                &demo,
-                &island,
-                &walkers,
-                demo.view.world(cursor),
-                demo.followed,
-            );
+            if let Some(relief) = &mut demo.relief {
+                relief.draw(&map_canvas, &demo.world, demo.town, demo.scene_time);
+            } else {
+                set_camera(&Camera2D {
+                    render_target: Some(map_canvas.clone()),
+                    ..Camera2D::from_display_rect(demo.view.visible())
+                });
+                clear_background(BACK);
+                paint_island(
+                    &demo,
+                    &island,
+                    &walkers,
+                    demo.view.world(cursor),
+                    demo.followed,
+                );
+            }
             let focus = demo.place.map_or_else(
                 || places::town_focus(demo.town),
                 |id| places::ALL[id].focus(),
@@ -691,6 +859,33 @@ async fn main() {
                 ..Default::default()
             },
         );
+        if campaign_shots {
+            get_screen_data().export_png(census_paths[smoke_stage].to_str().unwrap());
+            match smoke_stage {
+                0 => {
+                    demo.click(
+                        campaign_ui::activity_rect(strata_sim::campaign::Activity::Rest).center(),
+                        &[],
+                    );
+                    for _ in 0..7 {
+                        demo.click(campaign_ui::DAY.center(), &[]);
+                    }
+                    assert_eq!(demo.world.calendar().day_of_month, 7);
+                    demo.click(campaign_ui::JOURNAL.center(), &[]);
+                    assert!(demo.journal.is_some());
+                    demo.click(vec2(520.0, 330.0), &[]);
+                }
+                1 => {
+                    demo.journal = None;
+                    demo.click(relief::TOGGLE.center(), &[]);
+                    assert!(demo.relief.is_some());
+                }
+                _ => return,
+            }
+            smoke_stage += 1;
+            next_frame().await;
+            continue;
+        }
         if census_shots {
             get_screen_data().export_png(
                 census_paths[smoke_stage]
@@ -817,13 +1012,21 @@ fn exercise_demo(demo: &mut Demo) {
     assert_eq!(demo.followed, Some(resident.id));
     demo.click(click(LIFE), &[]);
     assert!(demo.choose_life);
-    demo.click(click(REST), &[]);
-    assert_eq!(demo.world.pending_life().unwrap().action, LifeAction::Rest);
-    demo.click(click(STEP), &[]);
+    use strata_sim::campaign::Activity;
+    demo.click(campaign_ui::activity_rect(Activity::Rest).center(), &[]);
+    let (_, due) = demo
+        .world
+        .campaign()
+        .unwrap()
+        .activity_due(demo.followed.unwrap())
+        .unwrap();
+    for _ in 0..due {
+        demo.click(campaign_ui::DAY.center(), &[]);
+    }
     assert!(demo
         .world
         .entries()
-        .any(|event| event.text.contains("descanso")));
+        .any(|event| event.text.contains("Descansar")));
     let rest = demo
         .cast
         .walkers(&demo.world, MAP, TOWN_POINTS, 0.0, demo.followed);
@@ -837,6 +1040,7 @@ fn exercise_demo(demo: &mut Demo) {
         resting.pos,
         later.iter().find(|walker| walker.id == id).unwrap().pos
     );
+    demo.click(click(STEP), &[]);
     let original = demo.followed;
     demo.click(click(NEXT), &[]);
     assert_ne!(demo.followed, original);
@@ -938,15 +1142,28 @@ fn render(
 ) {
     clear_background(BACK);
     let world = &demo.world;
-    let calendar = Calendar::at(world.tick().min((END_MONTH - 1) * HOURS_PER_MONTH));
-    let date = format!(
-        "Año {:02} / Mes {:02}",
-        calendar.year + 1,
-        calendar.month + 1
+    let calendar = Calendar::at(
+        world
+            .tick()
+            .min(END_MONTH * HOURS_PER_MONTH - HOURS_PER_DAY),
     );
+    let date = if world.campaign().is_some() {
+        format!(
+            "Año {:02} · Mes {:02} · Día {:02}",
+            calendar.year + 1,
+            calendar.month + 1,
+            calendar.day_of_month + 1
+        )
+    } else {
+        format!(
+            "Año {:02} · Mes {:02}",
+            calendar.year + 1,
+            calendar.month + 1
+        )
+    };
     label("S T R A T A", 26.0, 54.0, 35.0, TEXT);
     label("CRÓNICA DE LA ISLA", 28.0, 79.0, 15.0, GOLD);
-    metric("CALENDARIO", &date, 400.0);
+    metric("CALENDARIO", &date, 329.0);
     metric("HABITANTES", &world.population().to_string(), 644.0);
     metric("PROVIDENCIA", &world.providence().to_string(), 804.0);
     button("Guardar", SAVE, cursor, false);
@@ -955,23 +1172,31 @@ fn render(
     draw_line(26.0, 101.0, 1254.0, 101.0, 1.0, EDGE);
 
     label("Mapa de la isla", 26.0, 132.0, 23.0, TEXT);
-    label(
-        "Rueda para zoom · arrastra para mover",
-        221.0,
-        132.0,
-        16.0,
-        MUTED,
-    );
-    button("-", ZOOM_MINUS, cursor, false);
-    button("+", ZOOM_PLUS, cursor, false);
-    label(
-        &format!("{:.0}%", demo.view.zoom() * 100.0),
-        692.0,
-        132.0,
-        16.0,
-        TEXT,
-    );
-    button("Isla", MAP_RESET, cursor, false);
+    if world.campaign().is_some() {
+        button(
+            if demo.relief.is_some() {
+                "Mapa ilustrado"
+            } else {
+                "Relieve 3D"
+            },
+            relief::TOGGLE,
+            cursor,
+            false,
+        );
+    }
+    if demo.relief.is_none() {
+        label("Arrastra para mover", 320.0, 132.0, 16.0, MUTED);
+        button("-", ZOOM_MINUS, cursor, false);
+        button("+", ZOOM_PLUS, cursor, false);
+        label(
+            &format!("{:.0}%", demo.view.zoom() * 100.0),
+            692.0,
+            132.0,
+            16.0,
+            TEXT,
+        );
+        button("Isla", MAP_RESET, cursor, false);
+    }
     label(
         Season::at(world.calendar().month).label(),
         511.0,
@@ -991,51 +1216,55 @@ fn render(
         },
     );
     draw_rectangle_lines(MAP.x, MAP.y, MAP.w, MAP.h, 2.0, EDGE);
-    for (index, name) in TOWN_NAMES.iter().enumerate() {
-        if let Some(pin) = demo.view.overlay(town_pin(index)) {
-            button(name, pin, cursor, index == demo.town);
+    if let Some(relief) = &demo.relief {
+        relief.overlay(demo, cursor);
+    } else {
+        for (index, name) in TOWN_NAMES.iter().enumerate() {
+            if let Some(pin) = demo.view.overlay(town_pin(index)) {
+                button(name, pin, cursor, index == demo.town);
+            }
         }
+        places::markers(&demo.view, demo.place, cursor);
+        if let Some(walker) = walkers.iter().rev().find(|actor| {
+            MAP.contains(cursor)
+                && actor.hitbox().contains(demo.view.world(cursor))
+                && places::hovered_marker(&demo.view, cursor).is_none()
+        }) {
+            let name = world.person(walker.id).name(walker.id);
+            let point = demo.view.screen(walker.pos);
+            let x = (point.x - 70.0).clamp(MAP.x, MAP.x + MAP.w - 155.0);
+            let y = (point.y + 19.0).clamp(MAP.y, MAP.y + MAP.h - 45.0);
+            draw_rectangle(x, y, 155.0, 45.0, BACK);
+            label(&name, x + 9.0, y + 19.0, 16.0, TEXT);
+            label(walker.activity.label(), x + 9.0, y + 37.0, 15.0, MUTED);
+        }
+        label(
+            &format!("Semilla {}", world.seed()),
+            MAP.x + 14.0,
+            MAP.y + MAP.h - 17.0,
+            16.0,
+            TEXT,
+        );
+        let visible = demo.view.visible();
+        let people_in_view = walkers
+            .iter()
+            .filter(|actor| visible.contains(actor.pos))
+            .count();
+        draw_rectangle(
+            MAP.x + MAP.w - 173.0,
+            MAP.y + MAP.h - 32.0,
+            166.0,
+            26.0,
+            BACK,
+        );
+        label(
+            &format!("{people_in_view} personas a la vista"),
+            MAP.x + MAP.w - 165.0,
+            MAP.y + MAP.h - 14.0,
+            15.0,
+            TEXT,
+        );
     }
-    places::markers(&demo.view, demo.place, cursor);
-    if let Some(walker) = walkers.iter().rev().find(|actor| {
-        MAP.contains(cursor)
-            && actor.hitbox().contains(demo.view.world(cursor))
-            && places::hovered_marker(&demo.view, cursor).is_none()
-    }) {
-        let name = world.person(walker.id).name(walker.id);
-        let point = demo.view.screen(walker.pos);
-        let x = (point.x - 70.0).clamp(MAP.x, MAP.x + MAP.w - 155.0);
-        let y = (point.y + 19.0).clamp(MAP.y, MAP.y + MAP.h - 45.0);
-        draw_rectangle(x, y, 155.0, 45.0, BACK);
-        label(&name, x + 9.0, y + 19.0, 16.0, TEXT);
-        label(walker.activity.label(), x + 9.0, y + 37.0, 15.0, MUTED);
-    }
-    label(
-        &format!("Semilla {}", world.seed()),
-        MAP.x + 14.0,
-        MAP.y + MAP.h - 17.0,
-        16.0,
-        TEXT,
-    );
-    let visible = demo.view.visible();
-    let people_in_view = walkers
-        .iter()
-        .filter(|actor| visible.contains(actor.pos))
-        .count();
-    draw_rectangle(
-        MAP.x + MAP.w - 173.0,
-        MAP.y + MAP.h - 32.0,
-        166.0,
-        26.0,
-        BACK,
-    );
-    label(
-        &format!("{people_in_view} personas a la vista"),
-        MAP.x + MAP.w - 165.0,
-        MAP.y + MAP.h - 14.0,
-        15.0,
-        TEXT,
-    );
 
     draw_rectangle(26.0, 766.0, 800.0, 73.0, PANEL);
     draw_rectangle_lines(26.0, 766.0, 800.0, 73.0, 1.0, EDGE);
@@ -1049,10 +1278,12 @@ fn render(
         cursor,
         demo.speed != 0,
     );
-    for (speed, caption) in ["1 mes/s", "4 meses/s", "12 meses/s"]
-        .into_iter()
-        .enumerate()
-    {
+    let speed_labels = if world.campaign().is_some() {
+        ["1 sem/s", "1 mes/s", "4 meses/s"]
+    } else {
+        ["1 mes/s", "4 meses/s", "12 meses/s"]
+    };
+    for (speed, caption) in speed_labels.into_iter().enumerate() {
         button(
             caption,
             speed_button(speed + 1),
@@ -1061,14 +1292,23 @@ fn render(
         );
     }
     button("+1 mes", STEP, cursor, false);
+    if world.campaign().is_some() {
+        button("+1 día", campaign_ui::DAY, cursor, false);
+    }
     button("Padrón", census::OPEN, cursor, false);
     right_panel(demo, portraits, place_preview, walkers, cursor);
     if demo.confirm_restart {
         restart_dialog(cursor);
     } else if demo.explain_market {
         market_dialog(demo, cursor);
+    } else if let Some(journal) = &demo.journal {
+        journal.draw(demo, cursor);
     } else if demo.choose_life {
-        life_dialog(demo, cursor);
+        if let (Some(campaign), Some(id)) = (world.campaign(), demo.followed) {
+            campaign_ui::life_draw(demo, campaign, id, cursor);
+        } else {
+            life_dialog(demo, cursor);
+        }
     } else if demo.choose_blessing {
         blessings::dialog(world, demo.town, cursor);
     } else if let Some(census) = &demo.census {
@@ -1209,7 +1449,23 @@ fn right_panel(
         } else if let Some(walker) = walkers.iter().find(|walker| walker.id == id) {
             status = walker.activity.label();
         }
-        label(status, 879.0, 562.0, 17.0, MUTED);
+        if let Some(life) = world.campaign().and_then(|campaign| campaign.life(id)) {
+            let status = life
+                .death
+                .map(|cause| format!("Falleció por {}", cause.name()))
+                .or_else(|| life.condition.map(|condition| condition.name().to_owned()))
+                .unwrap_or_else(|| {
+                    format!(
+                        "{} · {} % ánimo",
+                        life.activity.name(),
+                        u32::from(life.mood) * 100 / 255
+                    )
+                });
+            label(&status, 879.0, 568.0, 16.0, MUTED);
+            button("Ver ficha", campaign_ui::LEDGER, cursor, false);
+        } else {
+            label(status, 879.0, 562.0, 17.0, MUTED);
+        }
     } else {
         label("Este pueblo está deshabitado.", 879.0, 476.0, 18.0, MUTED);
     }
@@ -1243,6 +1499,15 @@ fn right_panel(
         18.0,
         TEXT,
     );
+    if world.finished() && world.campaign().is_some() {
+        label(
+            &format!("{} / 4 metas", world.score()),
+            1120.0,
+            664.0,
+            17.0,
+            GOLD,
+        );
+    }
     label(
         &format!("Récord sin hambruna: {} / 25 años", world.famine_best()),
         879.0,
@@ -1250,7 +1515,22 @@ fn right_panel(
         17.0,
         MUTED,
     );
-    label("CRÓNICA", 879.0, 748.0, 15.0, GOLD);
+    if let Some(campaign) = world.campaign() {
+        label(
+            &format!(
+                "Medicina T{} / T3 · {} puntos",
+                campaign.medicine_tier(),
+                campaign.knowledge()
+            ),
+            879.0,
+            744.0,
+            17.0,
+            GOLD,
+        );
+        button("Crónica", campaign_ui::JOURNAL, cursor, false);
+    } else {
+        label("CRÓNICA", 879.0, 748.0, 15.0, GOLD);
+    }
     for (index, entry) in world.entries().take(3).enumerate() {
         label(&entry.text, 879.0, 772.0 + index as f32 * 22.0, 16.0, MUTED);
     }
@@ -1323,16 +1603,24 @@ fn market_dialog(demo: &Demo, cursor: Vec2) {
             Some(Decree::Families) => "bendición de familias",
             None => "sin decreto",
         };
+        let portions = if demo.world.campaign().is_some() {
+            format!(
+                "Grano comprado: {} / {} unidades.",
+                trade.sold, trade.demand
+            )
+        } else {
+            format!(
+                "Se compraron {} / {} raciones a {}.",
+                trade.sold, trade.demand, trade.price
+            )
+        };
         let market_lines = [
             format!("Clima al {} % · {order}", report.weather),
             format!(
                 "{} en reserva + {} de cosecha",
                 trade.opening_stock, trade.produced
             ),
-            format!(
-                "Se compraron {} / {} raciones a {}.",
-                trade.sold, trade.demand, trade.price
-            ),
+            portions,
             format!(
                 "Cotización siguiente: {} · Reserva mínima: {} días",
                 trade.next_price, trade.scarcity_floor_days

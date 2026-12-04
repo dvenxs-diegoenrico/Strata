@@ -72,6 +72,11 @@ impl Market {
         self.balances.iter().sum()
     }
 
+    pub(crate) fn sync(&mut self, household: u64, firm: u64, price: u32) {
+        self.balances = [household, firm];
+        self.price = price;
+    }
+
     pub fn settle(
         &mut self,
         stock: u32,

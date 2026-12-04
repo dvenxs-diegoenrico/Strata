@@ -100,3 +100,35 @@ fn stream_snapshots_are_ordered_and_failed_import_leaves_them_intact() {
         .is_err());
     assert_eq!(streams.export_states(), original);
 }
+
+#[test]
+fn generated_terrain_matches_original_worldgen_vectors() {
+    use strata_sim::terrain::{Terrain, Tile};
+    for (seed, sea, expected) in [
+        (42, 90, 0x2d5ee2bd),
+        (43, 89, 0xc8347856),
+        (4_294_967_299, 99, 0x983db8da),
+    ] {
+        let terrain = Terrain::generate(seed);
+        let mut hash = 0u32;
+        let fields: [fn(&Tile) -> u8; 6] = [
+            |tile| tile.elevation,
+            |tile| tile.temperature,
+            |tile| tile.rainfall,
+            |tile| tile.biome,
+            |tile| tile.fertility,
+            |tile| tile.town,
+        ];
+        for field in fields {
+            for tile in &terrain.tiles {
+                hash = hash.wrapping_mul(31).wrapping_add(u32::from(field(tile)));
+            }
+        }
+        for site in &terrain.towns {
+            hash = hash
+                .wrapping_mul(31)
+                .wrapping_add(site.tile as u32 + site.land_points);
+        }
+        assert_eq!((terrain.sea_level, hash), (sea, expected), "seed {seed}");
+    }
+}

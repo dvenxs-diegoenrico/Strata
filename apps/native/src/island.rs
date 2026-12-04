@@ -308,7 +308,7 @@ impl Island {
             }
             let phase = ((time * 7.0) as usize + walker.id) % 4;
             let src = match walker.activity {
-                Activity::Walking => WALK[walker.skin][phase],
+                Activity::Walking | Activity::Social | Activity::Play => WALK[walker.skin][phase],
                 Activity::Harvest => {
                     if phase % 2 == 0 {
                         CARRY[walker.skin]
@@ -318,7 +318,7 @@ impl Island {
                 }
                 Activity::Rest => SLEEP[walker.skin],
                 Activity::Rations => TIRED[walker.skin],
-                Activity::Home => IDLE[walker.skin],
+                Activity::Home | Activity::Study => IDLE[walker.skin],
             };
             self.sprite(walker.pos, src, walker.size, walker.west);
         }
@@ -385,6 +385,9 @@ pub enum Activity {
     Rest,
     Rations,
     Home,
+    Social,
+    Study,
+    Play,
 }
 
 impl Activity {
@@ -395,6 +398,9 @@ impl Activity {
             Self::Rest => "Descansando",
             Self::Rations => "Con raciones escasas",
             Self::Home => "En el vecindario",
+            Self::Social => "Con otros vecinos",
+            Self::Study => "Estudiando",
+            Self::Play => "Jugando",
         }
     }
 }
@@ -409,12 +415,12 @@ impl Walker {
 #[derive(Default)]
 pub struct Cast {
     residents: [[Option<usize>; PER_TOWN]; TOWN_COUNT],
-    month: Option<u32>,
+    census: Option<(u32, u32)>,
 }
 
 impl Cast {
     pub fn invalidate(&mut self) {
-        self.month = None;
+        self.census = None;
     }
 
     pub fn walkers(
@@ -437,14 +443,15 @@ impl Cast {
         followed: Option<usize>,
         zoom: f32,
     ) -> Vec<Walker> {
-        if self.month != Some(world.month()) {
+        let census = (world.births(), world.deaths());
+        if self.census != Some(census) {
             for (town, cast) in self.residents.iter_mut().enumerate() {
                 *cast = [None; PER_TOWN];
                 for (slot, id) in cast.iter_mut().zip(world.residents(town)) {
                     *slot = Some(id);
                 }
             }
-            self.month = Some(world.month());
+            self.census = Some(census);
         }
         let detail = if zoom >= 4.0 {
             32
@@ -489,17 +496,41 @@ impl Cast {
                 let action = recent
                     .filter(|order| order.person == id)
                     .map(|order| order.action);
-                let activity = match action {
-                    Some(LifeAction::Rest) => Activity::Rest,
-                    Some(LifeAction::Help) => Activity::Harvest,
-                    None if world.towns()[town].shortage >= 15 => Activity::Rations,
-                    None if (16..70).contains(&age) && matches!(world.calendar().month, 6..=8) => {
-                        Activity::Harvest
-                    }
-                    None if (16..70).contains(&age) => Activity::Walking,
-                    None => Activity::Home,
-                };
-                let moving = matches!(activity, Activity::Walking | Activity::Harvest);
+                let activity =
+                    if let Some(life) = world.campaign().and_then(|campaign| campaign.life(id)) {
+                        use strata_sim::campaign::Activity as Act;
+                        if life.hunger >= 40 {
+                            Activity::Rations
+                        } else if life.condition.is_some() || life.activity == Act::Rest {
+                            Activity::Rest
+                        } else {
+                            match life.activity {
+                                Act::Work | Act::Thrift => Activity::Harvest,
+                                Act::Socialize | Act::Help | Act::Quarrel => Activity::Social,
+                                Act::Study | Act::Learn => Activity::Study,
+                                Act::Play => Activity::Play,
+                                Act::Spend | Act::Loaf | Act::Chore => Activity::Walking,
+                                Act::Pray | Act::Rest => Activity::Home,
+                            }
+                        }
+                    } else {
+                        match action {
+                            Some(LifeAction::Rest) => Activity::Rest,
+                            Some(LifeAction::Help) => Activity::Harvest,
+                            None if world.towns()[town].shortage >= 15 => Activity::Rations,
+                            None if (16..70).contains(&age)
+                                && matches!(world.calendar().month, 6..=8) =>
+                            {
+                                Activity::Harvest
+                            }
+                            None if (16..70).contains(&age) => Activity::Walking,
+                            None => Activity::Home,
+                        }
+                    };
+                let moving = matches!(
+                    activity,
+                    Activity::Walking | Activity::Harvest | Activity::Social | Activity::Play
+                );
                 let (swing, bob) = if moving {
                     (
                         phase.sin() * if slot < 2 { 13.0 } else { 5.0 },
@@ -517,10 +548,21 @@ impl Cast {
                         45.0 + (local / 6) as f32 * 15.0,
                     )
                 };
+                let destination = if world.campaign().is_some() {
+                    match activity {
+                        Activity::Harvest => vec2(-9.0, 19.0),
+                        Activity::Social => vec2(11.0, 3.0),
+                        Activity::Study => vec2(18.0, -4.0),
+                        Activity::Rations => vec2(-8.0, 0.0),
+                        _ => Vec2::ZERO,
+                    }
+                } else {
+                    Vec2::ZERO
+                };
                 walkers.push(Walker {
                     id,
                     town,
-                    pos: pin + offset + vec2(swing, bob),
+                    pos: pin + offset + destination + vec2(swing, bob),
                     skin: usize::from(!person.female) + 2 * (id % 2),
                     west: moving && phase.cos() < 0.0,
                     size: (if age < 13 && activity != Activity::Rest {
