@@ -1,0 +1,134 @@
+//! Versioned command log. Restore by replaying inputs against the same rules.
+
+use crate::calendar::HOURS_PER_MONTH;
+use crate::demo_world::{Decree, LifeAction, World, END_MONTH, MAX_LIVING, TOWN_COUNT};
+use crate::hash::Hasher;
+
+const MAGIC: &[u8; 8] = b"STRATAR\0";
+// Bump this when simulation rules change; old commands must never silently produce another world.
+const RULESET: u32 = 3;
+const HEADER_BYTES: usize = 24;
+const LEGACY_ORDER_BYTES: usize = 6;
+const ORDER_BYTES: usize = 9;
+const HASH_BYTES: usize = 8;
+const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
+pub const MAX_SAVE_BYTES: usize = HEADER_BYTES + MAX_ORDERS * ORDER_BYTES + HASH_BYTES;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Order {
+    pub tick: u32,
+    pub town: usize,
+    pub decree: Decree,
+}
+
+pub fn encode(world: &World) -> Vec<u8> {
+    let mut records: Vec<_> = world
+        .orders()
+        .iter()
+        .map(|order| {
+            let tag = match order.decree {
+                Decree::Bless => 0,
+                Decree::Drought => 1,
+                Decree::Shelter => 4,
+                Decree::Families => 5,
+            };
+            (order.tick, tag, order.town as u32)
+        })
+        .collect();
+    records.extend(world.life_orders().iter().map(|order| {
+        let tag = match order.action {
+            LifeAction::Help => 2,
+            LifeAction::Rest => 3,
+        };
+        (order.tick, tag, order.person as u32)
+    }));
+    records.sort_by_key(|record| record.0);
+    let mut bytes = Vec::with_capacity(HEADER_BYTES + records.len() * ORDER_BYTES + HASH_BYTES);
+    bytes.extend_from_slice(MAGIC);
+    for word in [RULESET, world.seed(), world.founders(), world.tick()] {
+        bytes.extend_from_slice(&word.to_le_bytes());
+    }
+    for (tick, tag, target) in records {
+        bytes.extend_from_slice(&tick.to_le_bytes());
+        bytes.push(tag);
+        bytes.extend_from_slice(&target.to_le_bytes());
+    }
+    for word in Hasher::default().bytes(&bytes).digest_parts() {
+        bytes.extend_from_slice(&word.to_le_bytes());
+    }
+    bytes
+}
+
+pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
+    if !(HEADER_BYTES + HASH_BYTES..=MAX_SAVE_BYTES).contains(&bytes.len()) {
+        return Err("Tamaño de partida inválido.");
+    }
+    let (data, checksum) = bytes.split_at(bytes.len() - HASH_BYTES);
+    if !data.starts_with(MAGIC) {
+        return Err("Archivo de partida inválido.");
+    }
+    let version = word(&data[8..]);
+    let record_bytes = match version {
+        1 => LEGACY_ORDER_BYTES, // Rules still match for games with only harvest decrees.
+        2 | RULESET => ORDER_BYTES,
+        _ => return Err("La partida pertenece a otra versión de la simulación."),
+    };
+    if !(data.len() - HEADER_BYTES).is_multiple_of(record_bytes) {
+        return Err("Archivo de partida inválido.");
+    }
+    if Hasher::default().bytes(data).digest_parts() != [word(checksum), word(&checksum[4..])] {
+        return Err("Partida dañada.");
+    }
+    let seed = word(&data[12..]);
+    let founders = word(&data[16..]);
+    let target_tick = word(&data[20..]);
+    if !(TOWN_COUNT as u32..=MAX_LIVING).contains(&founders)
+        || !valid_tick(target_tick, END_MONTH * HOURS_PER_MONTH)
+    {
+        return Err("Población o fecha de partida inválida.");
+    }
+
+    let mut world = World::new(seed, founders);
+    for encoded in data[HEADER_BYTES..].chunks_exact(record_bytes) {
+        let tick = word(encoded);
+        if !valid_tick(tick, target_tick) || tick < world.tick() {
+            return Err("Fecha de orden inválida.");
+        }
+        let (tag, target) = if record_bytes == LEGACY_ORDER_BYTES {
+            (encoded[5], usize::from(encoded[4]))
+        } else {
+            (encoded[4], word(&encoded[5..]) as usize)
+        };
+        advance_to(&mut world, tick)?;
+        match tag {
+            0 => world.decree(target, Decree::Bless)?,
+            1 => world.decree(target, Decree::Drought)?,
+            2 if record_bytes == ORDER_BYTES => world.choose_life(target, LifeAction::Help)?,
+            3 if record_bytes == ORDER_BYTES => world.choose_life(target, LifeAction::Rest)?,
+            4 if version == RULESET => world.decree(target, Decree::Shelter)?,
+            5 if version == RULESET => world.decree(target, Decree::Families)?,
+            _ => return Err("Orden desconocida."),
+        }
+    }
+    advance_to(&mut world, target_tick)?;
+    Ok(world)
+}
+
+fn advance_to(world: &mut World, tick: u32) -> Result<(), &'static str> {
+    while world.tick() < tick && !world.finished() {
+        world.advance();
+    }
+    if world.tick() == tick {
+        Ok(())
+    } else {
+        Err("La partida terminó antes de la fecha guardada.")
+    }
+}
+
+fn valid_tick(tick: u32, max: u32) -> bool {
+    tick <= max && tick.is_multiple_of(HOURS_PER_MONTH)
+}
+
+fn word(bytes: &[u8]) -> u32 {
+    u32::from_le_bytes(bytes[..4].try_into().expect("validated format"))
+}

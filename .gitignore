@@ -1,4 +1,5 @@
 *.log
+/target/
 *.pyc
 *.snap.bin
 .DS_Store

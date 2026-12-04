@@ -1,0 +1,1449 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
+use macroquad::prelude::*;
+use strata_sim::calendar::{Calendar, HOURS_PER_MONTH};
+use strata_sim::demo_world::{Decree, LifeAction, World, END_MONTH, TOWN_NAMES};
+
+use std::collections::BTreeSet;
+
+mod blessings;
+mod census;
+mod island;
+mod map_camera;
+mod menu;
+mod places;
+mod save_slot;
+use island::{Cast, Island, Season, Walker};
+use map_camera::MapCamera;
+
+const WIDTH: f32 = 1280.0;
+const HEIGHT: f32 = 864.0;
+const MAP: Rect = Rect::new(26.0, 149.0, 800.0, 600.0);
+const NORTH_SOUTH_TILES: i32 = 6;
+const EAST_WEST_TILES: i32 = 8;
+const TOWN_POINTS: [(f32, f32); 5] = [
+    (0.29, 0.66),
+    (0.43, 0.80),
+    (0.77, 0.63),
+    (0.59, 0.53),
+    (0.34, 0.49),
+];
+const SPEEDS: [f32; 4] = [0.0, 1.0, 4.0, 12.0];
+const BACK: Color = color_u8!(16, 24, 24, 255);
+const PANEL: Color = color_u8!(24, 36, 35, 255);
+const EDGE: Color = color_u8!(55, 72, 63, 255);
+const TEXT: Color = color_u8!(244, 235, 207, 255);
+const MUTED: Color = color_u8!(180, 194, 176, 255);
+const GOLD: Color = color_u8!(240, 190, 103, 255);
+const GREEN: Color = color_u8!(151, 203, 142, 255);
+const RED: Color = color_u8!(244, 145, 120, 255);
+
+thread_local! {
+    static UI_FONT: Font = {
+        let font = load_ttf_font_from_bytes(include_bytes!("../assets/AtkinsonHyperlegible-Regular.ttf"))
+            .expect("embedded interface font");
+        let mut characters = Font::ascii_character_list();
+        characters.extend("ÁÉÍÓÚáéíóúñç·¿–".chars());
+        for size in [15, 16, 17, 18, 19, 20, 23, 24, 25, 30, 32, 35, 69] {
+            font.populate_font_cache(&characters, size);
+        }
+        font
+    };
+}
+
+const PAUSE: Rect = Rect::new(43.0, 787.0, 129.0, 37.0);
+const STEP: Rect = Rect::new(683.0, 787.0, 126.0, 37.0);
+const BLESS: Rect = Rect::new(879.0, 355.0, 163.0, 34.0);
+const DROUGHT: Rect = Rect::new(1053.0, 355.0, 174.0, 34.0);
+const NEXT: Rect = Rect::new(879.0, 586.0, 111.0, 34.0);
+const HEIR: Rect = Rect::new(997.0, 586.0, 111.0, 34.0);
+const MENU: Rect = Rect::new(1137.0, 29.0, 117.0, 36.0);
+const SAVE: Rect = Rect::new(938.0, 29.0, 90.0, 36.0);
+const LOAD: Rect = Rect::new(1034.0, 29.0, 90.0, 36.0);
+const WHY: Rect = Rect::new(1137.0, 312.0, 90.0, 28.0);
+const CLOSE_WHY: Rect = Rect::new(755.0, 544.0, 123.0, 38.0);
+const LIFE: Rect = Rect::new(1066.0, 409.0, 161.0, 29.0);
+const REST: Rect = Rect::new(400.0, 491.0, 220.0, 40.0);
+const HELP: Rect = Rect::new(634.0, 491.0, 242.0, 40.0);
+const ZOOM_MINUS: Rect = Rect::new(596.0, 113.0, 38.0, 27.0);
+const ZOOM_PLUS: Rect = Rect::new(644.0, 113.0, 38.0, 27.0);
+const MAP_RESET: Rect = Rect::new(754.0, 113.0, 72.0, 27.0);
+
+struct Demo {
+    world: World,
+    town: usize,
+    followed: Option<usize>,
+    speed: usize,
+    resume_speed: usize,
+    remainder: f32,
+    notice: Option<(&'static str, f64)>,
+    confirm_restart: bool,
+    explain_market: bool,
+    choose_life: bool,
+    title: bool,
+    started: bool,
+    cast: Cast,
+    place: Option<usize>,
+    scene_time: f32,
+    census: Option<census::Census>,
+    watched: BTreeSet<usize>,
+    view: MapCamera,
+    choose_blessing: bool,
+    burst: Option<blessings::Burst>,
+}
+
+impl Demo {
+    fn new() -> Self {
+        let world = World::new(42, 1_100);
+        Self {
+            followed: world.villager(0, None),
+            world,
+            town: 0,
+            speed: 0,
+            resume_speed: 1,
+            remainder: 0.0,
+            notice: None,
+            confirm_restart: false,
+            explain_market: false,
+            choose_life: false,
+            title: true,
+            started: false,
+            cast: Cast::default(),
+            place: None,
+            scene_time: 0.0,
+            census: None,
+            watched: BTreeSet::new(),
+            view: MapCamera::new(MAP, island_bounds()),
+            choose_blessing: false,
+            burst: None,
+        }
+    }
+
+    fn set_speed(&mut self, speed: usize) {
+        self.speed = if self.world.finished() { 0 } else { speed };
+        if self.speed > 0 {
+            self.resume_speed = self.speed;
+        }
+    }
+
+    fn toggle_pause(&mut self) {
+        self.set_speed(if self.speed == 0 {
+            self.resume_speed
+        } else {
+            0
+        });
+    }
+
+    fn advance(&mut self) {
+        if self.title
+            || self.confirm_restart
+            || self.explain_market
+            || self.choose_life
+            || self.census.is_some()
+            || self.choose_blessing
+            || self.speed == 0
+        {
+            return;
+        }
+        let dt = get_frame_time().min(0.25);
+        self.scene_time += dt;
+        self.remainder += SPEEDS[self.speed] * dt;
+        while self.remainder >= 1.0 && !self.world.finished() {
+            self.world.advance();
+            self.remainder -= 1.0;
+        }
+        if self.world.finished() {
+            self.set_speed(0);
+        }
+    }
+
+    fn click(&mut self, cursor: Vec2, walkers: &[Walker]) {
+        if let Some(census) = &mut self.census {
+            match census.click(cursor, &self.world, &mut self.watched) {
+                census::Navigation::Stay => {}
+                census::Navigation::Close => {
+                    self.census = None;
+                }
+                census::Navigation::Follow(id) => {
+                    self.census = None;
+                    self.town = self.world.person(id).town;
+                    self.followed = Some(id);
+                    self.place = None;
+                }
+            }
+            return;
+        }
+        if self.confirm_restart {
+            if Rect::new(658.0, 479.0, 172.0, 43.0).contains(cursor) {
+                self.start();
+            } else if Rect::new(449.0, 479.0, 172.0, 43.0).contains(cursor) {
+                self.confirm_restart = false;
+            }
+            return;
+        }
+        if self.title {
+            if menu::NEW.contains(cursor) {
+                if self.started {
+                    self.confirm_restart = true;
+                } else {
+                    self.start();
+                }
+            } else if menu::CONTINUE.contains(cursor) {
+                self.load();
+            } else if self.started && menu::BACK_TO_WORLD.contains(cursor) {
+                self.title = false;
+            }
+            return;
+        }
+        if self.choose_blessing {
+            if blessings::CLOSE.contains(cursor) {
+                self.choose_blessing = false;
+            } else if let Some((_, &decree)) = blessings::CHOICES
+                .iter()
+                .enumerate()
+                .find(|(index, _)| blessings::choice(*index).contains(cursor))
+            {
+                if self.order(decree) {
+                    self.choose_blessing = false;
+                }
+            }
+            return;
+        }
+        if self.choose_life {
+            if CLOSE_WHY.contains(cursor) {
+                self.choose_life = false;
+            } else if let Some(id) = self.followed {
+                let action = if REST.contains(cursor) {
+                    Some(LifeAction::Rest)
+                } else if HELP.contains(cursor) {
+                    Some(LifeAction::Help)
+                } else {
+                    None
+                };
+                if let Some(action) = action {
+                    let notice = match self.world.choose_life(id, action) {
+                        Ok(()) => "Actividad elegida para el próximo mes.",
+                        Err(error) => error,
+                    };
+                    self.notify(notice);
+                    self.choose_life = false;
+                }
+            }
+            return;
+        }
+        if self.explain_market {
+            if CLOSE_WHY.contains(cursor) {
+                self.explain_market = false;
+            }
+            return;
+        }
+        if ZOOM_MINUS.contains(cursor) || ZOOM_PLUS.contains(cursor) {
+            self.view.zoom_at(
+                if ZOOM_PLUS.contains(cursor) {
+                    1.0
+                } else {
+                    -1.0
+                },
+                MAP.center(),
+            );
+            return;
+        }
+        if MAP_RESET.contains(cursor) {
+            self.view.reset();
+            return;
+        }
+        if self.place.is_none() && places::TOWN_PANORAMA.contains(cursor) {
+            self.view
+                .focus(town_pin(self.town).center() + vec2(0.0, 29.0));
+            return;
+        }
+        if let Some(index) = places::hovered_marker(&self.view, cursor) {
+            self.select_place(index);
+            return;
+        }
+        if self.place.is_none() && places::OPEN.contains(cursor) {
+            let index = places::ALL
+                .iter()
+                .position(|place| place.town == self.town)
+                .unwrap_or(0);
+            self.select_place(index);
+            return;
+        }
+        if let Some(index) = self.place {
+            if places::CLOSE.contains(cursor) {
+                self.place = None;
+                return;
+            }
+            if places::PREV.contains(cursor) || places::NEXT.contains(cursor) {
+                let offset = if places::NEXT.contains(cursor) {
+                    1
+                } else {
+                    places::ALL.len() - 1
+                };
+                self.select_place((index + offset) % places::ALL.len());
+                return;
+            }
+            if places::ACTION.contains(cursor) {
+                match places::ALL[index].action {
+                    places::Action::Market => self.explain_market = true,
+                    places::Action::Bless => {
+                        self.order(Decree::Bless);
+                    }
+                    places::Action::Follow => {
+                        self.followed = self.world.villager(self.town, self.followed);
+                        self.place = None;
+                    }
+                    places::Action::Town if index == 2 => self.open_census(census::Scope::Town),
+                    places::Action::Town => self.place = None,
+                }
+                return;
+            }
+        }
+        if let Some(index) = TOWN_POINTS.iter().enumerate().position(|(index, _)| {
+            self.view
+                .overlay(town_pin(index))
+                .is_some_and(|pin| pin.contains(cursor))
+        }) {
+            self.town = index;
+            self.followed = self.world.villager(index, None);
+            self.place = None;
+        } else if let Some(walker) = walkers.iter().rev().find(|walker| {
+            MAP.contains(cursor) && walker.hitbox().contains(self.view.world(cursor))
+        }) {
+            self.town = walker.town;
+            self.followed = Some(walker.id);
+            self.place = None;
+        } else if PAUSE.contains(cursor) {
+            self.toggle_pause();
+        } else if STEP.contains(cursor) {
+            self.world.advance();
+        } else if SAVE.contains(cursor) {
+            let text = save_slot::save(&self.world, &self.watched, self.followed)
+                .err()
+                .unwrap_or("Partida guardada.");
+            self.notify(text);
+        } else if LOAD.contains(cursor) {
+            self.load();
+        } else if census::OPEN.contains(cursor) {
+            self.open_census(census::Scope::Town);
+        } else if census::FAMILY.contains(cursor) && self.followed.is_some() {
+            self.open_census(census::Scope::Family);
+        } else if self.place.is_none() && WHY.contains(cursor) {
+            self.explain_market = true;
+        } else if self.place.is_none() && BLESS.contains(cursor) {
+            self.choose_blessing = true;
+        } else if self.place.is_none() && DROUGHT.contains(cursor) {
+            self.order(Decree::Drought);
+        } else if NEXT.contains(cursor) {
+            self.followed = self.world.villager(self.town, self.followed);
+        } else if HEIR.contains(cursor) {
+            if let Some(heir) = self.followed.and_then(|id| self.world.heir(id)) {
+                self.followed = Some(heir);
+            }
+        } else if LIFE.contains(cursor)
+            && self
+                .followed
+                .is_some_and(|id| self.world.person(id).died.is_none())
+        {
+            self.choose_life = true;
+        } else if MENU.contains(cursor) {
+            self.title = true;
+            self.set_speed(0);
+        } else {
+            for speed in 1..SPEEDS.len() {
+                if speed_button(speed).contains(cursor) {
+                    self.set_speed(speed);
+                }
+            }
+        }
+    }
+
+    fn start(&mut self) {
+        *self = Self::new();
+        self.title = false;
+        self.started = true;
+        self.set_speed(1);
+    }
+
+    fn load(&mut self) {
+        match save_slot::load() {
+            Ok(slot) => {
+                self.followed = slot
+                    .followed
+                    .or_else(|| slot.world.villager(self.town, None));
+                if let Some(id) = self.followed {
+                    self.town = slot.world.person(id).town;
+                }
+                self.world = slot.world;
+                self.watched = slot.watched;
+                self.cast.invalidate();
+                self.remainder = 0.0;
+                self.place = None;
+                self.burst = None;
+                self.title = false;
+                self.started = true;
+                self.set_speed(0);
+                self.notify("Partida recuperada.");
+            }
+            Err(error) => self.notify(error),
+        }
+    }
+
+    fn open_census(&mut self, scope: census::Scope) {
+        self.census = Some(census::Census::new(
+            &self.world,
+            self.town,
+            self.followed,
+            &self.watched,
+            scope,
+        ));
+    }
+
+    fn select_place(&mut self, index: usize) {
+        let town = places::ALL[index].town;
+        if self.town != town {
+            self.town = town;
+            self.followed = self.world.villager(town, None);
+        }
+        self.place = Some(index);
+        self.notice = None;
+    }
+
+    fn order(&mut self, decree: Decree) -> bool {
+        match self.world.decree(self.town, decree) {
+            Ok(()) => {
+                self.burst = Some(blessings::Burst {
+                    town: self.town,
+                    decree,
+                    started: get_time(),
+                });
+                self.notify(decree.name());
+                true
+            }
+            Err(reason) => {
+                self.notify(reason);
+                false
+            }
+        }
+    }
+
+    fn wants_map_input(&self) -> bool {
+        !(self.title
+            || self.confirm_restart
+            || self.choose_life
+            || self.explain_market
+            || self.choose_blessing
+            || self.census.is_some())
+    }
+
+    fn walkers(&mut self) -> Vec<Walker> {
+        self.cast.walkers_at(
+            &self.world,
+            MAP,
+            TOWN_POINTS,
+            self.scene_time,
+            self.followed,
+            self.view.zoom(),
+        )
+    }
+
+    fn notify(&mut self, message: &'static str) {
+        self.notice = Some((message, get_time() + 3.5));
+    }
+}
+
+fn island_bounds() -> Rect {
+    let horizontal = EAST_WEST_TILES as f32 * MAP.w / 40.0;
+    let vertical = NORTH_SOUTH_TILES as f32 * MAP.h / 30.0;
+    Rect::new(
+        MAP.x - horizontal,
+        MAP.y - vertical,
+        MAP.w + 2.0 * horizontal,
+        MAP.h + 2.0 * vertical,
+    )
+}
+
+fn window_conf() -> Conf {
+    Conf {
+        window_title: "STRATA · Demo nativa".to_owned(),
+        window_width: WIDTH as i32,
+        window_height: HEIGHT as i32,
+        high_dpi: false,
+        window_resizable: true,
+        ..Default::default()
+    }
+}
+
+#[macroquad::main(window_conf)]
+async fn main() {
+    let census_shots = std::env::args_os()
+        .nth(1)
+        .is_some_and(|arg| arg == "--smoke-census");
+    let town_shots = std::env::args_os()
+        .nth(1)
+        .is_some_and(|arg| arg == "--smoke-towns");
+    let zoom_shots = std::env::args_os()
+        .nth(1)
+        .is_some_and(|arg| arg == "--smoke-zoom");
+    let zoom_paths: Vec<_> = std::env::args_os().skip(2).take(4).collect();
+    let smoke_path = std::env::args_os()
+        .nth(1)
+        .filter(|arg| arg == "--smoke-test")
+        .and_then(|_| std::env::args_os().nth(2));
+    let title_path = std::env::args_os().nth(3);
+    let place_shots: Vec<_> = std::env::args_os().skip(4).take(2).collect();
+    let census_paths: Vec<_> = std::env::args_os().skip(2).take(3).collect();
+    let mut smoke_stage = 0;
+    gl_set_drawcall_buffer_capacity(12_000, 18_000);
+    let island = Island::new(MAP);
+    let cover = embedded_texture(include_bytes!(
+        "../../../assets/packed/scenes/scene_volcanic_village_village-view_dawn.png"
+    ));
+    let portraits = embedded_texture(include_bytes!("../../../assets/packed/portraits.png"));
+    let canvas = render_target(WIDTH as u32, HEIGHT as u32);
+    canvas.texture.set_filter(FilterMode::Linear);
+    let place_preview = render_target(348, 126);
+    place_preview.texture.set_filter(FilterMode::Nearest);
+    let map_canvas = render_target(MAP.w as u32, MAP.h as u32);
+    map_canvas.texture.set_filter(FilterMode::Nearest);
+    let camera = Camera2D {
+        render_target: Some(canvas.clone()),
+        ..Camera2D::from_display_rect(Rect::new(0.0, 0.0, WIDTH, HEIGHT))
+    };
+    let mut demo = Demo::new();
+    if census_shots {
+        assert_eq!(census_paths.len(), 3);
+        exercise_demo(&mut demo);
+        demo.open_census(census::Scope::Island);
+    } else if zoom_shots {
+        assert_eq!(zoom_paths.len(), 4);
+        demo.click(menu::NEW.center(), &[]);
+        demo.set_speed(0);
+        let wide = demo.walkers().len();
+        demo.click(places::TOWN_PANORAMA.center(), &[]);
+        assert!(demo.view.zoom() >= 3.0);
+        assert!(demo.walkers().len() > wide);
+        let at = MAP.center();
+        let before = demo.view.visible();
+        demo.view.begin(at);
+        assert!(!demo.view.end(at + vec2(80.0, 18.0)));
+        assert!(demo.view.visible().x < before.x);
+        demo.click(MAP_RESET.center(), &[]);
+        assert!(demo.view.visible().w > MAP.w && demo.view.visible().h > MAP.h);
+        demo.view.focus(town_pin(0).center() + vec2(14.0, 42.0));
+        demo.town = 2;
+        let click_town = demo.view.overlay(town_pin(0)).unwrap().center();
+        demo.click(click_town, &[]);
+        assert_eq!(demo.town, 0);
+    } else if town_shots {
+        assert!(census_paths.len() >= 2);
+        demo.click(menu::NEW.center(), &[]);
+        demo.set_speed(0);
+        for _ in 0..6 {
+            demo.click(STEP.center(), &[]);
+        }
+        demo.click(town_pin(4).center(), &[]);
+        assert_eq!((demo.town, demo.place), (4, None));
+    }
+    if smoke_path.is_some() && title_path.is_none() {
+        exercise_demo(&mut demo);
+    }
+    loop {
+        let scale = (screen_width() / WIDTH)
+            .min(screen_height() / HEIGHT)
+            .max(f32::EPSILON);
+        let origin = vec2(
+            (screen_width() - WIDTH * scale) / 2.0,
+            (screen_height() - HEIGHT * scale) / 2.0,
+        );
+        let cursor = (Vec2::from(mouse_position()) - origin) / scale;
+        let time = get_time() as f32;
+        if demo.wants_map_input() && MAP.contains(cursor) {
+            let wheel = mouse_wheel().1;
+            if wheel != 0.0 {
+                demo.view.zoom_at(wheel.signum(), cursor);
+            }
+        }
+        if is_mouse_button_pressed(MouseButton::Left) {
+            if demo.wants_map_input() && MAP.contains(cursor) {
+                demo.view.begin(cursor);
+            } else {
+                demo.click(cursor, &[]);
+            }
+        }
+        if demo.wants_map_input() {
+            if is_mouse_button_down(MouseButton::Left) {
+                demo.view.update(cursor);
+            }
+            if is_mouse_button_released(MouseButton::Left) && demo.view.end(cursor) {
+                let walkers = demo.walkers();
+                demo.click(cursor, &walkers);
+            }
+        } else {
+            demo.view.cancel();
+        }
+        if let Some(census) = &mut demo.census {
+            if is_key_pressed(KeyCode::Escape) {
+                demo.census = None;
+            } else {
+                census.input(&demo.world, &demo.watched);
+            }
+        } else if demo.confirm_restart {
+            if is_key_pressed(KeyCode::Escape) {
+                demo.confirm_restart = false;
+            }
+        } else if demo.title {
+            if is_key_pressed(KeyCode::Enter) {
+                if demo.started {
+                    demo.title = false;
+                } else {
+                    demo.start();
+                }
+            }
+        } else if demo.choose_life {
+            if is_key_pressed(KeyCode::Escape) {
+                demo.choose_life = false;
+            }
+        } else if demo.choose_blessing {
+            if is_key_pressed(KeyCode::Escape) {
+                demo.choose_blessing = false;
+            }
+        } else if demo.explain_market {
+            if is_key_pressed(KeyCode::Escape) {
+                demo.explain_market = false;
+            }
+        } else {
+            if is_key_pressed(KeyCode::Escape) {
+                if demo.place.take().is_none() {
+                    demo.title = true;
+                    demo.set_speed(0);
+                }
+            }
+            if is_key_pressed(KeyCode::Space) {
+                demo.toggle_pause();
+            }
+            if is_key_pressed(KeyCode::P) && !demo.title {
+                demo.open_census(census::Scope::Town);
+            }
+            if is_key_pressed(KeyCode::S) && !demo.title {
+                demo.open_census(census::Scope::Watched);
+            }
+            for (speed, key) in [KeyCode::Key1, KeyCode::Key2, KeyCode::Key3]
+                .into_iter()
+                .enumerate()
+            {
+                if is_key_pressed(key) {
+                    demo.set_speed(speed + 1);
+                }
+            }
+        }
+        demo.advance();
+        if demo.title {
+            set_camera(&camera);
+            menu::draw(&demo, &cover, time, cursor);
+            if demo.confirm_restart {
+                restart_dialog(cursor);
+            }
+        } else {
+            let walkers = demo.walkers();
+            set_camera(&Camera2D {
+                render_target: Some(map_canvas.clone()),
+                ..Camera2D::from_display_rect(demo.view.visible())
+            });
+            clear_background(BACK);
+            paint_island(
+                &demo,
+                &island,
+                &walkers,
+                demo.view.world(cursor),
+                demo.followed,
+            );
+            let focus = demo.place.map_or_else(
+                || places::town_focus(demo.town),
+                |id| places::ALL[id].focus(),
+            );
+            set_camera(&Camera2D {
+                render_target: Some(place_preview.clone()),
+                ..Camera2D::from_display_rect(focus)
+            });
+            clear_background(BACK);
+            paint_island(&demo, &island, &walkers, vec2(-100.0, -100.0), None);
+            set_camera(&camera);
+            render(
+                &demo,
+                &map_canvas.texture,
+                &portraits,
+                &place_preview.texture,
+                &walkers,
+                cursor,
+            );
+        }
+        set_default_camera();
+        clear_background(BACK);
+        draw_texture_ex(
+            &canvas.texture,
+            origin.x,
+            origin.y,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(vec2(WIDTH * scale, HEIGHT * scale)),
+                flip_y: true,
+                ..Default::default()
+            },
+        );
+        if census_shots {
+            get_screen_data().export_png(
+                census_paths[smoke_stage]
+                    .to_str()
+                    .expect("UTF-8 screenshot path"),
+            );
+            match smoke_stage {
+                0 => demo.open_census(census::Scope::Watched),
+                1 => {
+                    let child = demo
+                        .world
+                        .people()
+                        .find_map(|(id, person)| person.parents.map(|_| (id, person.town)))
+                        .unwrap();
+                    demo.followed = Some(child.0);
+                    demo.town = child.1;
+                    demo.open_census(census::Scope::Family);
+                }
+                _ => return,
+            }
+            smoke_stage += 1;
+            next_frame().await;
+            continue;
+        }
+        if town_shots {
+            get_screen_data().export_png(
+                census_paths[smoke_stage]
+                    .to_str()
+                    .expect("UTF-8 screenshot path"),
+            );
+            if smoke_stage == 1 {
+                return;
+            }
+            demo.click(town_pin(0).center(), &[]);
+            assert_eq!((demo.town, demo.place), (0, None));
+            smoke_stage += 1;
+            next_frame().await;
+            continue;
+        }
+        if zoom_shots {
+            get_screen_data().export_png(
+                zoom_paths[smoke_stage]
+                    .to_str()
+                    .expect("UTF-8 screenshot path"),
+            );
+            if smoke_stage == 3 {
+                return;
+            }
+            demo.start();
+            demo.set_speed(0);
+            demo.view.focus(town_pin(0).center() + vec2(14.0, 42.0));
+            demo.click(BLESS.center(), &[]);
+            assert!(demo.choose_blessing);
+            demo.click(blessings::choice(smoke_stage).center(), &[]);
+            let decree = blessings::CHOICES[smoke_stage];
+            assert_eq!(
+                demo.world.towns()[0].order,
+                Some((decree, decree.duration()))
+            );
+            demo.burst.as_mut().unwrap().started -= 0.5;
+            smoke_stage += 1;
+            next_frame().await;
+            continue;
+        }
+        if let Some(path) = &smoke_path {
+            if let Some(title) = title_path.as_ref().filter(|_| demo.title) {
+                get_screen_data().export_png(title.to_str().expect("UTF-8 screenshot path"));
+                exercise_demo(&mut demo);
+                next_frame().await;
+                continue;
+            }
+            let output = if smoke_stage == 0 {
+                path
+            } else {
+                &place_shots[smoke_stage - 1]
+            };
+            get_screen_data().export_png(output.to_str().expect("UTF-8 screenshot path"));
+            if smoke_stage < place_shots.len() {
+                let pin = places::ALL[smoke_stage].marker().center();
+                if smoke_stage == 1 {
+                    for _ in 0..4 {
+                        demo.click(STEP.center(), &[]);
+                    }
+                    assert_eq!(Season::at(demo.world.calendar().month), Season::Harvest);
+                }
+                demo.click(pin, &[]);
+                assert_eq!(demo.place, Some(smoke_stage));
+                smoke_stage += 1;
+                next_frame().await;
+                continue;
+            }
+            return;
+        }
+        next_frame().await;
+    }
+}
+
+fn exercise_demo(demo: &mut Demo) {
+    let click = |r: Rect| vec2(r.x + r.w / 2.0, r.y + r.h / 2.0);
+    assert!(demo.title);
+    demo.click(click(menu::NEW), &[]);
+    assert!(!demo.title && demo.started);
+    demo.set_speed(0);
+    assert_eq!(demo.world.population(), 1_100);
+    let before = demo
+        .cast
+        .walkers(&demo.world, MAP, TOWN_POINTS, 0.0, demo.followed);
+    let walkers = demo
+        .cast
+        .walkers(&demo.world, MAP, TOWN_POINTS, 1.0, demo.followed);
+    assert!(walkers.iter().any(|after| before
+        .iter()
+        .any(|start| start.id == after.id && start.pos != after.pos)));
+    let scene_time = demo.scene_time;
+    demo.advance();
+    assert_eq!(scene_time, demo.scene_time);
+    let resident = walkers
+        .iter()
+        .rev()
+        .find(|walker| walker.town == 2)
+        .unwrap();
+    demo.click(click(resident.hitbox()), &walkers);
+    assert_eq!(demo.town, 2);
+    assert_eq!(demo.followed, Some(resident.id));
+    demo.click(click(LIFE), &[]);
+    assert!(demo.choose_life);
+    demo.click(click(REST), &[]);
+    assert_eq!(demo.world.pending_life().unwrap().action, LifeAction::Rest);
+    demo.click(click(STEP), &[]);
+    assert!(demo
+        .world
+        .entries()
+        .any(|event| event.text.contains("descanso")));
+    let rest = demo
+        .cast
+        .walkers(&demo.world, MAP, TOWN_POINTS, 0.0, demo.followed);
+    let later = demo
+        .cast
+        .walkers(&demo.world, MAP, TOWN_POINTS, 3.0, demo.followed);
+    let id = demo.followed.unwrap();
+    let resting = rest.iter().find(|walker| walker.id == id).unwrap();
+    assert_eq!(resting.activity, island::Activity::Rest);
+    assert_eq!(
+        resting.pos,
+        later.iter().find(|walker| walker.id == id).unwrap().pos
+    );
+    let original = demo.followed;
+    demo.click(click(NEXT), &[]);
+    assert_ne!(demo.followed, original);
+    demo.click(click(DROUGHT), &[]);
+    assert_eq!(demo.world.towns()[2].order, Some((Decree::Drought, 13)));
+    for _ in 0..12 {
+        demo.click(click(STEP), &[]);
+    }
+    assert_eq!(demo.world.month(), 13);
+    assert_eq!(demo.world.towns()[2].order, None);
+    assert!(demo.world.births() > 0 && demo.world.deaths() > 0);
+    demo.click(click(BLESS), &[]);
+    assert!(demo.choose_blessing);
+    demo.click(blessings::choice(0).center(), &[]);
+    assert_eq!(demo.world.towns()[2].order, Some((Decree::Bless, 25)));
+    demo.click(click(SAVE), &[]);
+    assert_eq!(demo.notice.unwrap().0, "Partida guardada.");
+    demo.click(click(STEP), &[]);
+    demo.click(click(SAVE), &[]);
+    assert_eq!(demo.notice.unwrap().0, "Partida guardada.");
+    let expected = demo.world.towns().clone();
+    demo.click(click(STEP), &[]);
+    demo.click(click(LOAD), &[]);
+    assert_eq!(demo.notice.unwrap().0, "Partida recuperada.");
+    assert_eq!(demo.world.month(), 14);
+    assert_eq!(demo.world.towns(), &expected);
+    demo.click(click(PAUSE), &[]);
+    assert_eq!(demo.speed, 1);
+    demo.click(click(PAUSE), &[]);
+    assert_eq!(demo.speed, 0);
+    demo.click(click(MENU), &[]);
+    assert!(demo.title);
+    demo.click(click(menu::NEW), &[]);
+    assert!(demo.confirm_restart);
+    demo.click(vec2(540.0, 500.0), &[]);
+    assert!(!demo.confirm_restart);
+    demo.click(click(menu::BACK_TO_WORLD), &[]);
+    assert!(!demo.title);
+    // Re-select an animated resident so the captured view shows a followed life.
+    let walkers = demo
+        .cast
+        .walkers(&demo.world, MAP, TOWN_POINTS, 1.0, demo.followed);
+    if let Some(resident) = walkers.iter().rev().find(|walker| walker.town == 2) {
+        demo.click(click(resident.hitbox()), &walkers);
+    }
+    demo.click(places::ALL[0].marker().center(), &[]);
+    assert_eq!(demo.place, Some(0));
+    demo.click(places::ACTION.center(), &[]);
+    assert!(demo.explain_market);
+    demo.click(CLOSE_WHY.center(), &[]);
+    demo.click(places::NEXT.center(), &[]);
+    assert_eq!(demo.place, Some(1));
+    demo.click(places::CLOSE.center(), &[]);
+    assert_eq!(demo.place, None);
+    census::exercise(&demo.world);
+    demo.click(census::OPEN.center(), &[]);
+    assert!(demo.census.is_some());
+    demo.click(census::CLOSE.center(), &[]);
+    let selected = census::exercise_watches(&demo.world, &mut demo.watched);
+    demo.followed = Some(selected);
+    demo.town = demo.world.person(selected).town;
+    demo.click(SAVE.center(), &[]);
+    assert_eq!(demo.notice.unwrap().0, "Partida guardada.");
+    demo.watched.clear();
+    demo.followed = None;
+    demo.click(LOAD.center(), &[]);
+    assert_eq!(demo.notice.unwrap().0, "Partida recuperada.");
+    assert_eq!(demo.watched.len(), 10);
+    assert_eq!(demo.followed, Some(selected));
+    assert_eq!(demo.town, demo.world.person(selected).town);
+}
+
+fn embedded_texture(bytes: &[u8]) -> Texture2D {
+    let texture = Texture2D::from_file_with_format(bytes, Some(ImageFormat::Png));
+    texture.set_filter(FilterMode::Nearest);
+    texture
+}
+
+fn paint_island(
+    demo: &Demo,
+    island: &Island,
+    walkers: &[Walker],
+    pointer: Vec2,
+    followed: Option<usize>,
+) {
+    island.draw(demo.scene_time);
+    island.draw_season(&demo.world, demo.scene_time);
+    island.draw_walkers(walkers, demo.scene_time, pointer, followed);
+    blessings::draw_effects(&demo.world, demo.scene_time, demo.burst.as_ref());
+}
+
+fn render(
+    demo: &Demo,
+    map_canvas: &Texture2D,
+    portraits: &Texture2D,
+    place_preview: &Texture2D,
+    walkers: &[Walker],
+    cursor: Vec2,
+) {
+    clear_background(BACK);
+    let world = &demo.world;
+    let calendar = Calendar::at(world.tick().min((END_MONTH - 1) * HOURS_PER_MONTH));
+    let date = format!(
+        "Año {:02} / Mes {:02}",
+        calendar.year + 1,
+        calendar.month + 1
+    );
+    label("S T R A T A", 26.0, 54.0, 35.0, TEXT);
+    label("CRÓNICA DE LA ISLA", 28.0, 79.0, 15.0, GOLD);
+    metric("CALENDARIO", &date, 400.0);
+    metric("HABITANTES", &world.population().to_string(), 644.0);
+    metric("PROVIDENCIA", &world.providence().to_string(), 804.0);
+    button("Guardar", SAVE, cursor, false);
+    button("Cargar", LOAD, cursor, false);
+    button("Menú", MENU, cursor, false);
+    draw_line(26.0, 101.0, 1254.0, 101.0, 1.0, EDGE);
+
+    label("Mapa de la isla", 26.0, 132.0, 23.0, TEXT);
+    label(
+        "Rueda para zoom · arrastra para mover",
+        221.0,
+        132.0,
+        16.0,
+        MUTED,
+    );
+    button("-", ZOOM_MINUS, cursor, false);
+    button("+", ZOOM_PLUS, cursor, false);
+    label(
+        &format!("{:.0}%", demo.view.zoom() * 100.0),
+        692.0,
+        132.0,
+        16.0,
+        TEXT,
+    );
+    button("Isla", MAP_RESET, cursor, false);
+    label(
+        Season::at(world.calendar().month).label(),
+        511.0,
+        132.0,
+        17.0,
+        GOLD,
+    );
+    draw_texture_ex(
+        map_canvas,
+        MAP.x,
+        MAP.y,
+        WHITE,
+        DrawTextureParams {
+            dest_size: Some(MAP.size()),
+            flip_y: true,
+            ..Default::default()
+        },
+    );
+    draw_rectangle_lines(MAP.x, MAP.y, MAP.w, MAP.h, 2.0, EDGE);
+    for (index, name) in TOWN_NAMES.iter().enumerate() {
+        if let Some(pin) = demo.view.overlay(town_pin(index)) {
+            button(name, pin, cursor, index == demo.town);
+        }
+    }
+    places::markers(&demo.view, demo.place, cursor);
+    if let Some(walker) = walkers.iter().rev().find(|actor| {
+        MAP.contains(cursor)
+            && actor.hitbox().contains(demo.view.world(cursor))
+            && places::hovered_marker(&demo.view, cursor).is_none()
+    }) {
+        let name = world.person(walker.id).name(walker.id);
+        let point = demo.view.screen(walker.pos);
+        let x = (point.x - 70.0).clamp(MAP.x, MAP.x + MAP.w - 155.0);
+        let y = (point.y + 19.0).clamp(MAP.y, MAP.y + MAP.h - 45.0);
+        draw_rectangle(x, y, 155.0, 45.0, BACK);
+        label(&name, x + 9.0, y + 19.0, 16.0, TEXT);
+        label(walker.activity.label(), x + 9.0, y + 37.0, 15.0, MUTED);
+    }
+    label(
+        &format!("Semilla {}", world.seed()),
+        MAP.x + 14.0,
+        MAP.y + MAP.h - 17.0,
+        16.0,
+        TEXT,
+    );
+    let visible = demo.view.visible();
+    let people_in_view = walkers
+        .iter()
+        .filter(|actor| visible.contains(actor.pos))
+        .count();
+    draw_rectangle(
+        MAP.x + MAP.w - 173.0,
+        MAP.y + MAP.h - 32.0,
+        166.0,
+        26.0,
+        BACK,
+    );
+    label(
+        &format!("{people_in_view} personas a la vista"),
+        MAP.x + MAP.w - 165.0,
+        MAP.y + MAP.h - 14.0,
+        15.0,
+        TEXT,
+    );
+
+    draw_rectangle(26.0, 766.0, 800.0, 73.0, PANEL);
+    draw_rectangle_lines(26.0, 766.0, 800.0, 73.0, 1.0, EDGE);
+    button(
+        if demo.speed == 0 {
+            "Continuar"
+        } else {
+            "Pausar"
+        },
+        PAUSE,
+        cursor,
+        demo.speed != 0,
+    );
+    for (speed, caption) in ["1 mes/s", "4 meses/s", "12 meses/s"]
+        .into_iter()
+        .enumerate()
+    {
+        button(
+            caption,
+            speed_button(speed + 1),
+            cursor,
+            demo.speed == speed + 1,
+        );
+    }
+    button("+1 mes", STEP, cursor, false);
+    button("Padrón", census::OPEN, cursor, false);
+    right_panel(demo, portraits, place_preview, walkers, cursor);
+    if demo.confirm_restart {
+        restart_dialog(cursor);
+    } else if demo.explain_market {
+        market_dialog(demo, cursor);
+    } else if demo.choose_life {
+        life_dialog(demo, cursor);
+    } else if demo.choose_blessing {
+        blessings::dialog(world, demo.town, cursor);
+    } else if let Some(census) = &demo.census {
+        census.draw(world, &demo.watched, portraits, cursor);
+    }
+}
+
+fn right_panel(
+    demo: &Demo,
+    portraits: &Texture2D,
+    place_preview: &Texture2D,
+    walkers: &[Walker],
+    cursor: Vec2,
+) {
+    let world = &demo.world;
+    let town = &world.towns()[demo.town];
+    draw_rectangle(852.0, 111.0, 402.0, 728.0, PANEL);
+    draw_rectangle_lines(852.0, 111.0, 402.0, 728.0, 1.0, EDGE);
+    if let Some(index) = demo.place {
+        let notice = demo
+            .notice
+            .filter(|(_, until)| get_time() < *until)
+            .map(|(message, _)| message);
+        places::card(index, world, place_preview, notice, cursor);
+    } else {
+        button("Lugares", places::OPEN, cursor, false);
+        label("PUEBLO", 879.0, 138.0, 15.0, places::town_accent(demo.town));
+        label(TOWN_NAMES[demo.town], 879.0, 173.0, 32.0, TEXT);
+        places::town_panorama(demo.town, place_preview);
+        label(
+            &format!("{} habitantes", town.population),
+            879.0,
+            306.0,
+            18.0,
+            TEXT,
+        );
+        label(
+            &format!("Grano: {}", town.grain),
+            1010.0,
+            306.0,
+            17.0,
+            MUTED,
+        );
+        label(
+            &format!("Precio: {}", town.market.price()),
+            1142.0,
+            306.0,
+            17.0,
+            MUTED,
+        );
+        button("¿Por qué?", WHY, cursor, false);
+        let food = if town.shortage == 0 {
+            "Abasto cubierto".into()
+        } else {
+            format!("Falta de alimento: {}%", town.shortage)
+        };
+        label(
+            &food,
+            879.0,
+            328.0,
+            17.0,
+            if town.shortage == 0 { GREEN } else { RED },
+        );
+        let decree = match town.order {
+            Some((order, until)) => {
+                format!("{} · {} meses", order.name(), until - world.month())
+            }
+            None => "Sin decreto activo".into(),
+        };
+        if let Some((notice, _)) = demo.notice.filter(|(_, until)| get_time() < *until) {
+            label(notice, 879.0, 349.0, 16.0, GOLD);
+        } else {
+            label(&decree, 879.0, 349.0, 16.0, MUTED);
+        }
+        button("Bendiciones", BLESS, cursor, false);
+        button("Retener lluvias (+2)", DROUGHT, cursor, false);
+    }
+
+    draw_line(879.0, 400.0, 1227.0, 400.0, 1.0, EDGE);
+    label("SEGUIR UNA VIDA", 879.0, 425.0, 15.0, GOLD);
+    if let Some(id) = demo.followed {
+        let person = world.person(id);
+        if person.died.is_none() {
+            button("Elegir actividad", LIFE, cursor, false);
+        }
+        let face = if person.female { 0.0 } else { 48.0 };
+        let mood = if person.died.is_some() {
+            336.0
+        } else if town.shortage > 0 {
+            192.0
+        } else {
+            0.0
+        };
+        draw_texture_ex(
+            portraits,
+            879.0,
+            440.0,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(vec2(64.0, 64.0)),
+                source: Some(Rect::new(mood, face, 48.0, 48.0)),
+                ..Default::default()
+            },
+        );
+        label(&person.name(id), 960.0, 464.0, 24.0, TEXT);
+        label(
+            &format!(
+                "{} años · Generación {}",
+                person.age(world.month()),
+                person.generation
+            ),
+            960.0,
+            490.0,
+            18.0,
+            MUTED,
+        );
+        let relationship = if let Some(peer) = person.partner {
+            format!(
+                "Pareja: {} · {} hijos",
+                world.person(peer).name(peer),
+                person.children
+            )
+        } else {
+            format!("{} hijos", person.children)
+        };
+        label(&relationship, 879.0, 536.0, 18.0, TEXT);
+        let mut status = match person.died {
+            Some(_) if person.starved => "Falleció por falta de alimento",
+            Some(_) => "Falleció por causas naturales",
+            None if person.parents.is_some() => "Nació en la isla",
+            None => "Habitante de la primera generación",
+        };
+        if let Some(order) = world.pending_life().filter(|order| order.person == id) {
+            status = match order.action {
+                LifeAction::Help => "Próximo mes: ayudar en la cosecha",
+                LifeAction::Rest => "Próximo mes: descansar",
+            };
+        } else if let Some(walker) = walkers.iter().find(|walker| walker.id == id) {
+            status = walker.activity.label();
+        }
+        label(status, 879.0, 562.0, 17.0, MUTED);
+    } else {
+        label("Este pueblo está deshabitado.", 879.0, 476.0, 18.0, MUTED);
+    }
+    button("Otra persona", NEXT, cursor, false);
+    if demo.followed.is_some() {
+        button("Familia", census::FAMILY, cursor, false);
+    }
+    if demo.followed.and_then(|id| world.heir(id)).is_some() {
+        button("Seguir hijo", HEIR, cursor, false);
+    }
+    draw_line(879.0, 638.0, 1227.0, 638.0, 1.0, EDGE);
+    label(
+        if world.finished() {
+            "FIN DE LA PARTIDA"
+        } else {
+            "META · SOBREVIVIR 100 AÑOS"
+        },
+        879.0,
+        664.0,
+        15.0,
+        GOLD,
+    );
+    label(
+        &format!(
+            "{} / 500 vivos   ·   {} / 7 generaciones",
+            world.population(),
+            world.generation()
+        ),
+        879.0,
+        691.0,
+        18.0,
+        TEXT,
+    );
+    label(
+        &format!("Récord sin hambruna: {} / 25 años", world.famine_best()),
+        879.0,
+        716.0,
+        17.0,
+        MUTED,
+    );
+    label("CRÓNICA", 879.0, 748.0, 15.0, GOLD);
+    for (index, entry) in world.entries().take(3).enumerate() {
+        label(&entry.text, 879.0, 772.0 + index as f32 * 22.0, 16.0, MUTED);
+    }
+}
+
+fn life_dialog(demo: &Demo, cursor: Vec2) {
+    let Some(id) = demo.followed else { return };
+    let person = demo.world.person(id);
+    draw_rectangle(0.0, 0.0, WIDTH, HEIGHT, color_u8!(0, 0, 0, 175));
+    draw_rectangle(376.0, 277.0, 528.0, 328.0, PANEL);
+    draw_rectangle_lines(376.0, 277.0, 528.0, 328.0, 2.0, EDGE);
+    label(
+        &format!("El próximo mes de {}", person.name(id)),
+        400.0,
+        320.0,
+        30.0,
+        TEXT,
+    );
+    label(
+        "Descansar reduce su riesgo de morir por causas naturales.",
+        400.0,
+        363.0,
+        17.0,
+        MUTED,
+    );
+    label(
+        "Si sigue en edad de trabajar, aportará menos a la cosecha.",
+        400.0,
+        389.0,
+        17.0,
+        MUTED,
+    );
+    label(
+        "Ayudar en la cosecha aumenta la producción del pueblo.",
+        400.0,
+        425.0,
+        17.0,
+        MUTED,
+    );
+    label(
+        "Disponible para personas de 16 a 69 años.",
+        400.0,
+        451.0,
+        17.0,
+        MUTED,
+    );
+    button("Descansar", REST, cursor, false);
+    button("Ayudar en la cosecha", HELP, cursor, false);
+    button("Cerrar", CLOSE_WHY, cursor, false);
+}
+
+fn market_dialog(demo: &Demo, cursor: Vec2) {
+    let town = &demo.world.towns()[demo.town];
+    draw_rectangle(0.0, 0.0, WIDTH, HEIGHT, color_u8!(0, 0, 0, 175));
+    draw_rectangle(376.0, 277.0, 528.0, 328.0, PANEL);
+    draw_rectangle_lines(376.0, 277.0, 528.0, 328.0, 2.0, EDGE);
+    label(
+        &format!("Mercado de {}", TOWN_NAMES[demo.town]),
+        400.0,
+        320.0,
+        30.0,
+        TEXT,
+    );
+    if let Some(report) = town.last_market {
+        let trade = report.trade;
+        let order = match report.order {
+            Some(Decree::Bless) => "bendición +45 %",
+            Some(Decree::Drought) => "sequía -50 %",
+            Some(Decree::Shelter) => "resguardo",
+            Some(Decree::Families) => "bendición de familias",
+            None => "sin decreto",
+        };
+        let market_lines = [
+            format!("Clima al {} % · {order}", report.weather),
+            format!(
+                "{} en reserva + {} de cosecha",
+                trade.opening_stock, trade.produced
+            ),
+            format!(
+                "Se compraron {} / {} raciones a {}.",
+                trade.sold, trade.demand, trade.price
+            ),
+            format!(
+                "Cotización siguiente: {} · Reserva mínima: {} días",
+                trade.next_price, trade.scarcity_floor_days
+            ),
+            format!("Salarios: {} · Pago por grano: {}", trade.wages, trade.paid),
+            if trade.price_held_by_recovery {
+                "La reserva se recupera y el precio se mantiene.".into()
+            } else {
+                format!("Monedas de los hogares: {}", town.market.household_coins())
+            },
+        ];
+        for (i, line) in market_lines.iter().enumerate() {
+            label(line, 400.0, 356.0 + 29.0 * i as f32, 18.0, MUTED);
+        }
+    } else {
+        label(
+            "Avanza un mes para ver las primeras compras.",
+            400.0,
+            356.0,
+            18.0,
+            MUTED,
+        );
+    }
+    button("Cerrar", CLOSE_WHY, cursor, false);
+}
+
+fn restart_dialog(cursor: Vec2) {
+    draw_rectangle(0.0, 0.0, WIDTH, HEIGHT, color_u8!(0, 0, 0, 175));
+    draw_rectangle(420.0, 359.0, 440.0, 190.0, PANEL);
+    draw_rectangle_lines(420.0, 359.0, 440.0, 190.0, 2.0, EDGE);
+    label("Reiniciar partida", 449.0, 406.0, 30.0, TEXT);
+    label(
+        "Volverás al primer mes con la misma semilla.",
+        449.0,
+        442.0,
+        17.0,
+        MUTED,
+    );
+    button(
+        "Cancelar",
+        Rect::new(449.0, 479.0, 172.0, 43.0),
+        cursor,
+        false,
+    );
+    button(
+        "Reiniciar",
+        Rect::new(658.0, 479.0, 172.0, 43.0),
+        cursor,
+        true,
+    );
+}
+
+fn town_pin(index: usize) -> Rect {
+    let (x, y) = TOWN_POINTS[index];
+    Rect::new(
+        MAP.x + MAP.w * x - 60.0,
+        MAP.y + MAP.h * y - 15.0,
+        120.0,
+        30.0,
+    )
+}
+
+fn speed_button(speed: usize) -> Rect {
+    Rect::new(188.0 + (speed - 1) as f32 * 124.0, 787.0, 114.0, 37.0)
+}
+
+fn metric(title: &str, value: &str, x: f32) {
+    label(title, x, 38.0, 15.0, MUTED);
+    label(value, x, 71.0, 25.0, TEXT);
+}
+
+fn label(text: &str, x: f32, y: f32, size: f32, color: Color) {
+    UI_FONT.with(|font| {
+        draw_text_ex(
+            text,
+            x,
+            y,
+            TextParams {
+                font: Some(font),
+                font_size: size as u16,
+                color,
+                ..Default::default()
+            },
+        );
+    });
+}
+
+fn button(text: &str, rect: Rect, cursor: Vec2, selected: bool) {
+    let hovered = rect.contains(cursor);
+    let bg = if selected {
+        GOLD
+    } else if hovered {
+        EDGE
+    } else {
+        BACK
+    };
+    draw_rectangle(rect.x, rect.y, rect.w, rect.h, bg);
+    draw_rectangle_lines(
+        rect.x,
+        rect.y,
+        rect.w,
+        rect.h,
+        1.5,
+        if hovered || selected { GOLD } else { EDGE },
+    );
+    let dim = UI_FONT.with(|font| measure_text(text, Some(font), 17, 1.0));
+    label(
+        text,
+        rect.x + (rect.w - dim.width) / 2.0,
+        rect.y + rect.h / 2.0 + 5.0,
+        17.0,
+        if selected { BACK } else { TEXT },
+    );
+}

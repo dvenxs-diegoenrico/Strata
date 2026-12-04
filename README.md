@@ -1,5 +1,13 @@
 # STRATA
 
+## Rust desktop demo
+
+The native demo and its simulation form a Cargo workspace at the repository root.
+Run `cargo run --release --locked` to launch the game or
+`cargo test --workspace --locked` to test it.
+See [desktop setup and packaging](apps/native/README.md) and the
+[migration notes](docs/RUST_MIGRATION.md).
+
 A deterministic world and individual-life simulator: one seed and one command log always produce the same history.
 
 | Part                                        | What it is                                                                                   |
