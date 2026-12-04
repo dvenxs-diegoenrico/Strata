@@ -1,4 +1,2 @@
-apps/native/packaging/macos.sh text eol=lf
-tools/demo/*.sh text eol=lf
-strata.cmd text eol=crlf
 docs/ramas/originales/** -text
+tools/strata/vendor/** linguist-vendored

@@ -652,6 +652,18 @@ async fn main() {
         ..Camera2D::from_display_rect(Rect::new(0.0, 0.0, WIDTH, HEIGHT))
     };
     let mut demo = Demo::new();
+    let launch = std::env::args_os().nth(1);
+    if launch
+        .as_deref()
+        .is_some_and(|arg| arg == "--vida" || arg == "--relieve")
+    {
+        demo.start();
+        if launch.as_deref().is_some_and(|arg| arg == "--vida") {
+            demo.choose_life = demo.followed.is_some();
+        } else {
+            demo.click(relief::TOGGLE.center(), &[]);
+        }
+    }
     let mut pinch_distance: Option<f32> = None;
     let mut suppress_touch_click = false;
     if guide_shots.is_some() {

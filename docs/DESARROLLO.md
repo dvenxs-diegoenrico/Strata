@@ -1,45 +1,43 @@
 # Desarrollar Strata
 
-La rama local `strata/desarrollo` reúne el juego Rust, las herramientas originales y el material de diseño. Abre esta carpeta como proyecto y úsala como base para los cambios.
-
-## Arrancar
-
-Con Rust estable, en la raíz:
+Instala Rust estable y abre la raíz del repositorio. El lanzador y las herramientas se ejecutan con Cargo.
 
 ```sh
-cargo run --release --locked
-cargo test --workspace --release --locked
+cargo strata --help
+cargo strata jugar
+cargo strata pruebas
 ```
-
-Con Node 22 o posterior, `strata.cmd --help` en CMD de Windows o `node tools/strata.mjs --help` en macOS y Linux muestra los comandos reunidos. En PowerShell, usa `.\strata.cmd`.
 
 | Comando | Qué hace |
 | --- | --- |
-| `jugar` | Abre la demo nativa. |
-| `pruebas` | Ejecuta las pruebas de Rust. |
-| `simular --seed 42 --years 100 --houses` | Ejecuta una campaña por consola y muestra las casas. |
-| `web` | Genera el sitio estático WebAssembly en `dist/strata-web`. |
-| `windows` | Crea el instalador Windows x64 con Inno Setup. |
-| `mac` | Crea el DMG con las herramientas de macOS. |
-| `demo-original` | Ejecuta la demo 2D de TypeScript. |
-| `simular-original --seed 42 --years 10 --world lineage` | Ejecuta el simulador TypeScript con sus opciones originales. |
-| `visor` | Compila y sirve el visor HD-2D con el simulador de referencia. |
-| `lifeline` | Genera `dist/lifeline/index.html` con la interfaz táctil de la rama Lifeline. |
-| `arte validate --root .` | Valida los recursos empaquetados con la herramienta Python original. |
+| `cargo strata jugar` | Abre la campaña de escritorio. |
+| `cargo strata visor` | Abre la campaña en el relieve 3D de Rust. |
+| `cargo strata vida` | Abre la campaña con la ficha de vida seleccionada. |
+| `cargo strata pruebas` | Ejecuta las pruebas del workspace Rust. |
+| `cargo strata simular --seed 42 --years 100 --houses` | Ejecuta una campaña sin gráficos y muestra sus casas. |
+| `cargo strata web` | Escribe la versión WebAssembly en `dist/strata-web`. |
+| `cargo strata servir` | Sirve esa carpeta en la dirección local del puerto 8080. |
+| `cargo strata windows` | Crea el instalador de Windows con Inno Setup. |
+| `cargo strata mac` | Crea el DMG en una Mac con las herramientas de Apple. |
+| `cargo strata arte list` | Muestra el catálogo de atlas y escenas. |
+| `cargo strata arte validate` | Comprueba dimensiones, paleta, nombres y reglas de ruido. |
+| `cargo strata arte build` | Reconstruye los atlas desde los PNG fuente y las sustituciones manuales en `dist/art`. |
 
-`demo-original`, `simular-original`, `visor` y `lifeline` usan las dependencias TypeScript de `pnpm install --frozen-lockfile`. `visor` y `arte` usan Python 3. Para `web` instala el target `wasm32-unknown-unknown`. Véase la [guía de empaquetado](../apps/native/README.md).
-Los comandos originales de `package.json`, incluido `pnpm check`, siguen disponibles.
-
-Si Rust o Python están fuera del PATH, el lanzador acepta `STRATA_CARGO` y `STRATA_PYTHON`. Puedes guardarlas en `.strata.env` para esta copia local. Git ignora ese archivo.
+Los comandos de empaquetado aceptan una carpeta de salida. Windows acepta además la ruta de `ISCC.exe`, o puedes fijarla con `STRATA_ISCC`. El navegador requiere el target `wasm32-unknown-unknown`. WebAssembly usa los adaptadores JavaScript de Miniquad y quad-storage para arrancar y acceder al guardado del navegador.
 
 ## Dónde hacer cambios
 
-| Si quieres cambiar… | Carpeta o referencia |
+| Área | Carpeta |
 | --- | --- |
 | Población, hogares, mercado, salud y cronología | [Motor Rust](../packages/sim-rust/src/campaign/) |
-| Cámara, interfaz y animaciones | [App nativa](../apps/native/src/) |
-| Valores de balance, terreno y reglas de la población | [Datos](../data/) y [guía de migración](RUST_MIGRATION.md) |
-| Diseño y dirección visual | [Diseño](DESIGN.md) y [biblia de arte](ART_BIBLE.md) |
-| Documentos y comandos de las ramas de referencia | [Índice de las diez ramas](ramas/README.md) |
+| Cámara, interfaz, guía y animaciones | [App](../apps/native/src/) |
+| Valores de balance, terreno y reglas de población | [Datos](../data/) |
+| Empaquetado, servidor web y validación de arte | [Herramientas Rust](../tools/strata/src/) |
 
-Corre las pruebas después de cambiar reglas. Si una regla cambia el resultado de una partida guardada, revisa la versión del replay. Para comparar una variante con su implementación exacta, usa la revisión indicada en el índice, por ejemplo `git show origin/claude/life-choose:docs/VIEW_BRIDGE.md`.
+`assets/packed/manifest.json` indica el rectángulo de cada recurso. `arte build` toma el PNG del catálogo y da prioridad a `assets/hand_refined/<id>.png` si existe. La salida incluye escenas, paletas y mapas auxiliares ya preparados. El comando recompone los atlas. Para regenerar el arte procedural desde recetas, consulta la revisión histórica.
+
+Corre las pruebas después de modificar reglas. Si el cambio altera el resultado de una partida guardada, revisa la versión del replay.
+
+## Referencias históricas
+
+El [índice de ramas](ramas/README.md) conserva los documentos y comandos originales. El [árbol 0.7.1](https://github.com/dvenxs-diegoenrico/Strata/tree/f7d76a43455bd2129d7ad5a14b1621e8f76e35be) incluye TypeScript, Lifeline, el visor Three.js y el programa procedural Python. Los comandos activos `visor` y `vida` abren las vistas del juego Rust.

@@ -94,23 +94,14 @@ mod platform {
 #[cfg(target_arch = "wasm32")]
 mod platform {
     use super::MAX_FILE;
+    use base64::{engine::general_purpose::STANDARD, Engine as _};
 
-    #[link(wasm_import_module = "env")]
-    extern "C" {
-        fn strata_web_save(data: *const u8, size: usize) -> i32;
-        fn strata_web_size() -> i32;
-        fn strata_web_load(data: *mut u8, size: usize) -> i32;
-    }
-
-    #[no_mangle]
-    extern "C" fn strata_crate_version() -> u32 {
-        1
-    }
+    const KEY: &str = "strata.partida.v1";
 
     pub(super) fn write(bytes: &[u8]) -> Result<(), &'static str> {
-        // The host synchronously copies exactly this immutable slice.
-        let result = unsafe { strata_web_save(bytes.as_ptr(), bytes.len()) };
-        if result == 1 {
+        let encoded = STANDARD.encode(bytes);
+        quad_storage_sys::set(KEY, &encoded);
+        if quad_storage_sys::get(KEY).as_deref() == Some(&encoded) {
             Ok(())
         } else {
             Err("El navegador no pudo guardar la partida.")
@@ -118,20 +109,13 @@ mod platform {
     }
 
     pub(super) fn read() -> Result<Vec<u8>, &'static str> {
-        let size = unsafe { strata_web_size() };
-        let size = match size {
-            0 => return Err("Todavía no hay una partida guardada."),
-            n if n > 0 && n as usize <= MAX_FILE => n as usize,
-            _ => return Err("No se pudo abrir la partida del navegador."),
-        };
-        let mut bytes = vec![0; size];
-        // The host copies into this allocated slice only when the recorded size matches.
-        let result = unsafe { strata_web_load(bytes.as_mut_ptr(), size) };
-        if result == 1 {
-            Ok(bytes)
-        } else {
-            Err("No se pudo leer la partida del navegador.")
+        let encoded = quad_storage_sys::get(KEY).ok_or("Todavía no hay una partida guardada.")?;
+        if encoded.len() > MAX_FILE.div_ceil(3) * 4 {
+            return Err("Tamaño de partida inválido.");
         }
+        STANDARD
+            .decode(encoded)
+            .map_err(|_| "No se pudo leer la partida del navegador.")
     }
 }
 

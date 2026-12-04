@@ -50,7 +50,7 @@ cargo test --workspace --release --locked
 Con Inno Setup y el SDK de Windows instalados:
 
 ```powershell
-powershell -File apps/native/packaging/windows.ps1
+cargo strata windows
 ```
 
 ### macOS
@@ -58,27 +58,26 @@ powershell -File apps/native/packaging/windows.ps1
 En una Mac con Xcode Command Line Tools:
 
 ```sh
-bash apps/native/packaging/macos.sh
+cargo strata mac
 ```
 
-Se genera un DMG para la arquitectura de esa Mac. El script utiliza
+Se genera un DMG para la arquitectura de esa Mac. El empaquetador utiliza
 firma ad hoc para pruebas locales y acepta `STRATA_SIGNING_IDENTITY`
 para firmar con Developer ID antes de notarizar.
 
 ### Navegador
 
-Con Node y el target wasm de Rust:
+Con el target wasm de Rust:
 
 ```sh
 rustup target add wasm32-unknown-unknown
-node apps/native/packaging/web.mjs dist/strata-web
-python -m http.server 8080 --directory dist/strata-web
+cargo strata web
+cargo strata servir
 ```
 
-Abre `http://localhost:8080`. Sirve el archivo `.wasm` con el MIME
-`application/wasm`. El empaquetado copia el runtime de la versión fijada
-por Cargo. Node y el servidor se utilizan para preparar y servir los
-archivos, respectivamente.
+Abre `http://127.0.0.1:8080`. Para alojarlo en otro servidor, sirve el
+archivo `.wasm` con el MIME `application/wasm`. El empaquetador de Rust
+copia los adaptadores del navegador junto con el juego.
 
 ## Desarrollo
 

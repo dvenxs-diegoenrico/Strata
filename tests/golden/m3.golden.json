@@ -1,6 +1,0 @@
-{
-  "seed": 42,
-  "years": 100,
-  "hash": "4119cfb4841231d5",
-  "note": "Recorded after M3 implementation was reviewed (no external reference exists). Equals the CLI hash of: pnpm sim --seed 42 --years 100 --world world --shock 3:500:336. See docs/PROGRESS.md."
-}
