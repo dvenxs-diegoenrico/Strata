@@ -5,14 +5,16 @@ use super::{
 };
 use crate::calendar::{DAYS_PER_MONTH, DAYS_PER_WEEK, HOURS_PER_DAY};
 use crate::rng::RngStreams;
-use ledger::{pay_wages, transfer, Totals, TownEconomy};
+use ledger::{pay_wages, transfer, TownEconomy};
 use rules::{life, medicine, verbs};
 use std::collections::BTreeMap;
 
+mod intervention;
 mod ledger;
 mod people;
 mod rules;
-pub use ledger::Household;
+pub use intervention::RATIONS_COST;
+pub use ledger::{FoodReport, Household};
 pub use people::{Condition, DeathCause, Life};
 
 const DAYS_PER_YEAR: u32 = 12 * DAYS_PER_MONTH;
@@ -110,6 +112,12 @@ impl Activity {
     pub fn works(self) -> bool {
         verbs()[self as usize].works
     }
+
+    pub fn coins_spent(self, balance: u64) -> u64 {
+        let verb = &verbs()[self as usize];
+        (u128::from(balance) * u128::from(verb.coins_percent) / 100)
+            .min(u128::from(balance.saturating_sub(verb.reserve))) as u64
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -123,6 +131,8 @@ pub struct Decision {
 pub(crate) enum Input {
     Decree(crate::replay::Order),
     Activity(Decision),
+    Grain { tick: u32, from: usize, to: usize },
+    Rations { tick: u32, town: usize },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -142,6 +152,9 @@ pub enum EventKind {
     Birth,
     Death,
     Medicine,
+    GrainTransfer,
+    Rations,
+    RationsDelivered,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -160,6 +173,13 @@ struct Pending {
     activity: Activity,
     event: usize,
     age_day: u32,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct RationOrder {
+    until: u32,
+    distributed: u32,
+    event: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -186,6 +206,8 @@ pub struct Campaign {
     weather_causes: [Option<usize>; TOWN_COUNT],
     decree_causes: [Option<usize>; TOWN_COUNT],
     shortage_causes: [Option<usize>; TOWN_COUNT],
+    ration_orders: [Option<RationOrder>; TOWN_COUNT],
+    sent_on: [Option<u32>; TOWN_COUNT],
     institution: Option<usize>,
     events: Vec<Event>,
     pub(crate) inputs: Vec<Input>,
@@ -209,6 +231,8 @@ impl Campaign {
             weather_causes: [None; TOWN_COUNT],
             decree_causes: [None; TOWN_COUNT],
             shortage_causes: [None; TOWN_COUNT],
+            ration_orders: [None; TOWN_COUNT],
+            sent_on: [None; TOWN_COUNT],
             institution: None,
             events: Vec::new(),
             inputs: Vec::new(),
@@ -280,8 +304,28 @@ impl Campaign {
     pub fn decisions(&self) -> impl Iterator<Item = Decision> + '_ {
         self.inputs.iter().filter_map(|input| match input {
             Input::Activity(decision) => Some(*decision),
-            Input::Decree(_) => None,
+            _ => None,
         })
+    }
+
+    pub fn food_report(&self, town: usize) -> Option<FoodReport> {
+        self.markets
+            .get(town)
+            .filter(|_| self.day > 0)
+            .map(|market| market.daily)
+    }
+
+    pub fn ration_days(&self, town: usize) -> u32 {
+        self.ration_orders
+            .get(town)
+            .and_then(|order| order.map(|rations| rations.until.saturating_sub(self.day)))
+            .unwrap_or(0)
+    }
+
+    pub fn shipped_today(&self, town: usize) -> bool {
+        self.sent_on
+            .get(town)
+            .is_some_and(|&sent| sent == Some(self.day))
     }
 
     pub fn activity_due(&self, id: usize) -> Option<(Activity, u32)> {
@@ -422,15 +466,6 @@ impl Campaign {
         if self.day % DAYS_PER_YEAR == 1 {
             self.weather(world);
         }
-        if self.day % DAYS_PER_MONTH == 1 {
-            for market in &mut self.markets {
-                market.month = Totals {
-                    opening: market.grain,
-                    price: market.price,
-                    ..Default::default()
-                };
-            }
-        }
         self.make_decisions(world);
         self.feed(world);
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
@@ -444,6 +479,9 @@ impl Campaign {
             self.families(world);
             self.guardians(world);
             self.close_month(world);
+            for market in &mut self.markets {
+                market.start_month();
+            }
         }
         self.refresh_markets(world);
         if self.day.is_multiple_of(DAYS_PER_YEAR) {
@@ -497,7 +535,8 @@ impl Campaign {
             let orders = town.order.map(|(decree, _)| decree);
             let trade = market.month.trade(market.price);
             let old_shortage = town.shortage;
-            town.shortage = 100 * (trade.demand - trade.sold) / trade.demand.max(1);
+            town.shortage =
+                100 * (trade.demand - trade.sold - trade.distributed) / trade.demand.max(1);
             town.last_market = Some(MarketReport {
                 month: world.month,
                 weather: town.weather,
@@ -585,9 +624,8 @@ impl Campaign {
             self.rations[id] = (stage.ration_permille / 100).max(1);
         }
         let mut pays = [0; TOWN_COUNT];
-        let mut fed_today = [0; TOWN_COUNT];
-        let mut demand_today = [0; TOWN_COUNT];
         for (i, market) in self.markets.iter_mut().enumerate() {
+            market.daily = FoodReport::default();
             let town = &world.towns[i];
             // Villages store cereals in tenth-rations so ages can have different portions.
             let season =
@@ -649,20 +687,32 @@ impl Campaign {
             for j in 0..members {
                 let id = home.members[(j + self.day as usize) % members];
                 let need = self.rations[id];
-                let can_buy = market.grain >= need && home.coins >= price;
+                let in_stock = market.grain >= need;
+                let can_buy = in_stock && home.coins >= price;
+                let can_receive = in_stock && self.ration_orders[home.town].is_some();
                 market.month.demand += need;
-                demand_today[home.town] += need;
+                market.daily.demand += need;
                 let resident = &mut self.lives[id];
                 let was_hungry = resident.hunger;
-                if can_buy {
-                    home.coins -= price;
-                    market.firm += price;
+                resident.received_ration = !can_buy && can_receive;
+                if can_buy || can_receive {
+                    if can_buy {
+                        home.coins -= price;
+                        market.firm += price;
+                        market.month.sold += need;
+                        market.month.paid += price;
+                    } else {
+                        market.month.distributed += need;
+                        market.daily.distributed += need;
+                    }
                     market.grain -= need;
-                    market.month.sold += need;
-                    market.month.paid += price;
-                    fed_today[home.town] += need;
                     resident.hunger = resident.hunger.saturating_sub(5);
                 } else {
+                    if in_stock {
+                        market.daily.unaffordable += need;
+                    } else {
+                        market.daily.missing_grain += need;
+                    }
                     let penalty = if self.difficulty == Difficulty::Gentle {
                         3
                     } else {
@@ -675,10 +725,33 @@ impl Campaign {
                 }
             }
         }
+        for (town, ration_order) in self.ration_orders.iter_mut().enumerate() {
+            if let Some(order) = ration_order {
+                order.distributed += self.markets[town].daily.distributed;
+            }
+        }
+        for town in 0..TOWN_COUNT {
+            if let Some(order) = self.ration_orders[town].filter(|order| self.day == order.until) {
+                self.ration_orders[town] = None;
+                let text = format!(
+                    "{} cerró el reparto con {} unidades de grano entregadas.",
+                    TOWN_NAMES[town], order.distributed,
+                );
+                self.event_add(
+                    EventKind::RationsDelivered,
+                    Some(town),
+                    &[],
+                    Some(order.event),
+                    text.clone(),
+                );
+                world.log(text);
+            }
+        }
         if self.day.is_multiple_of(DAYS_PER_WEEK) || !hunger_events.is_empty() {
             for i in 0..TOWN_COUNT {
-                let shortage = demand_today[i] - fed_today[i];
-                if shortage * 10 >= demand_today[i] && shortage > 0 {
+                let daily = self.markets[i].daily;
+                let shortage = daily.demand - daily.covered();
+                if daily.shortage_percent() >= 10 {
                     if self.shortage_causes[i].is_none() {
                         let drought = world.towns[i]
                             .order
@@ -694,8 +767,8 @@ impl Campaign {
                             &[],
                             cause,
                             format!(
-                                "{}: {} de {} décimas de ración quedaron sin comprar.",
-                                TOWN_NAMES[i], shortage, demand_today[i]
+                                "{}: {} de {} décimas de ración quedaron sin cubrir.",
+                                TOWN_NAMES[i], shortage, daily.demand
                             ),
                         );
                         self.shortage_causes[i] = Some(event);

@@ -1,19 +1,29 @@
+use macroquad::miniquad::{
+    BlendFactor, BlendState, BlendValue, Comparison, Equation, PipelineParams, UniformDesc,
+    UniformType,
+};
 use macroquad::prelude::*;
-use strata_sim::{demo_world::World, terrain::Terrain};
 
-use super::{button, label, Demo, GOLD, MAP, MUTED};
+use super::{button, label, Demo, BACK, MAP, TEXT, TOWN_POINTS};
+use crate::island::{Island, Walker};
+use strata_sim::demo_world::World;
 
-pub const TOGGLE: Rect = Rect::new(195.0, 113.0, 112.0, 27.0);
-const LIGHT: Rect = Rect::new(39.0, 699.0, 119.0, 29.0);
-const FIELDS: Rect = Rect::new(167.0, 699.0, 111.0, 29.0);
-const INTERIOR: Rect = Rect::new(287.0, 699.0, 111.0, 29.0);
-const ROTATE: Rect = Rect::new(407.0, 699.0, 95.0, 29.0);
+mod scene;
+use scene::{blank, corners, quad, uv, Scene};
+
+pub const TOGGLE: Rect = Rect::new(195.0, 113.0, 116.0, 27.0);
+pub const LIGHT: Rect = Rect::new(39.0, 699.0, 111.0, 29.0);
+const FIELDS: Rect = Rect::new(159.0, 699.0, 111.0, 29.0);
+const INTERIOR: Rect = Rect::new(279.0, 699.0, 111.0, 29.0);
+pub const ROTATE: Rect = Rect::new(399.0, 699.0, 86.0, 29.0);
+pub const TERRAIN: Rect = Rect::new(494.0, 699.0, 122.0, 29.0);
+const CONTROLS: [Rect; 5] = [LIGHT, FIELDS, INTERIOR, ROTATE, TERRAIN];
 const LIGHT_NAMES: [&str; 4] = ["Amanecer", "Mediodía", "Ocaso", "Noche"];
-const TINT: [Color; 4] = [
-    color_u8!(232, 206, 171, 255),
-    WHITE,
-    color_u8!(228, 160, 114, 255),
-    color_u8!(104, 145, 192, 255),
+const TONE: [Vec4; 4] = [
+    vec4(1.04, 0.91, 0.78, 1.0),
+    Vec4::ONE,
+    vec4(1.01, 0.78, 0.67, 1.0),
+    vec4(0.50, 0.66, 0.83, 1.0),
 ];
 const OWNER: [Color; 5] = [
     color_u8!(196, 167, 90, 255),
@@ -22,53 +32,64 @@ const OWNER: [Color; 5] = [
     color_u8!(193, 151, 119, 255),
     color_u8!(187, 124, 113, 255),
 ];
-const BIOME: [Color; 10] = [
-    color_u8!(65, 101, 119, 255),
-    color_u8!(130, 123, 117, 255),
-    color_u8!(191, 210, 209, 255),
-    color_u8!(155, 163, 141, 255),
-    color_u8!(196, 169, 114, 255),
-    color_u8!(155, 151, 107, 255),
-    color_u8!(82, 113, 70, 255),
-    color_u8!(105, 133, 92, 255),
-    color_u8!(74, 111, 80, 255),
-    color_u8!(126, 151, 101, 255),
-];
+const WATER: Color = color_u8!(47, 74, 92, 255);
+const OPENING_ANGLE: f32 = -0.63;
+const OPENING_SPAN: f32 = 62.0;
+const SEED_SPAN: f32 = 37.0;
+
+pub enum Pick {
+    None,
+    Town(usize),
+    Place(usize),
+    Resident { id: usize, town: usize },
+}
+
+struct ResidentMarker {
+    id: usize,
+    town: usize,
+    rect: Rect,
+}
+
+struct Drag {
+    start: Vec2,
+    focus: Vec3,
+    moved: bool,
+}
 
 pub struct Relief {
-    camera_angle: f32,
-    distance: f32,
+    angle: f32,
+    span: f32,
     focus: Vec3,
     light: usize,
     fields: bool,
     interior: bool,
-    regions: Vec<Mesh>,
-    land: Vec<Mesh>,
-    sites: Vec<Vec3>,
+    generated: bool,
+    illustrated_scene: Option<Scene>,
+    generated_scene: Option<Scene>,
+    pixels: Option<Material>,
     anchors: Vec<Vec2>,
+    places: Vec<Vec2>,
+    residents: Vec<ResidentMarker>,
+    drag: Option<Drag>,
 }
 
 impl Relief {
-    pub fn new(terrain: &Terrain) -> Self {
+    pub fn new() -> Self {
         Self {
-            camera_angle: -0.7,
-            distance: 63.0,
+            angle: OPENING_ANGLE,
+            span: OPENING_SPAN,
             focus: Vec3::ZERO,
             light: 1,
             fields: false,
             interior: false,
-            regions: mesh(terrain, true),
-            land: mesh(terrain, false),
-            sites: terrain
-                .towns
-                .iter()
-                .map(|town| {
-                    let mut p = tile_pos(terrain, town.tile);
-                    p.y += top(terrain, town.tile);
-                    p
-                })
-                .collect(),
+            generated: false,
+            illustrated_scene: None,
+            generated_scene: None,
+            pixels: None,
             anchors: Vec::new(),
+            places: Vec::new(),
+            residents: Vec::new(),
+            drag: None,
         }
     }
 
@@ -84,259 +105,525 @@ impl Relief {
                 self.light = light;
             }
         }
-        let (x, y) = mouse_wheel();
-        self.distance = (self.distance - y * 5.0).clamp(16.0, 115.0);
-        self.camera_angle += x * 0.12;
+        let (horizontal, vertical) = mouse_wheel();
+        if vertical != 0.0 {
+            self.zoom_by(vertical.signum());
+        }
+        self.rotate(horizontal * 0.12);
         let delta = -mouse_delta_position() * vec2(screen_width(), screen_height()) / (2.0 * scale);
         if is_mouse_button_down(MouseButton::Right) {
-            self.camera_angle += delta.x * 0.003;
-        } else if is_mouse_button_down(MouseButton::Middle) {
-            let right = vec3(self.camera_angle.cos(), 0.0, -self.camera_angle.sin());
-            let forward = vec3(self.camera_angle.sin(), 0.0, self.camera_angle.cos());
-            self.focus += right * (delta.x * 0.012) + forward * (delta.y * 0.012);
-            self.focus = self.focus.clamp(Vec3::splat(-28.0), Vec3::splat(28.0));
+            self.rotate(delta.x * 0.006);
         }
+    }
+
+    pub fn begin_drag(&mut self, cursor: Vec2) -> bool {
+        if CONTROLS.iter().any(|rect| rect.contains(cursor)) {
+            return false;
+        }
+        self.drag = Some(Drag {
+            start: cursor,
+            focus: self.focus,
+            moved: false,
+        });
+        true
+    }
+
+    pub fn drag_to(&mut self, cursor: Vec2) {
+        if let Some(drag) = &mut self.drag {
+            let delta = cursor - drag.start;
+            drag.moved |= delta.length_squared() >= 16.0;
+            if drag.moved {
+                let right = vec3(self.angle.cos(), 0.0, -self.angle.sin());
+                let forward = vec3(self.angle.sin(), 0.0, self.angle.cos());
+                let translation = -right * delta.x - forward * delta.y * std::f32::consts::SQRT_2;
+                self.focus = (drag.focus + translation * self.span / MAP.h)
+                    .clamp(vec3(-45.0, -8.0, -34.0), vec3(45.0, 8.0, 34.0));
+            }
+        }
+    }
+
+    pub fn finish_drag(&mut self, cursor: Vec2) -> bool {
+        self.drag_to(cursor);
+        self.drag.take().is_some_and(|drag| !drag.moved) && MAP.contains(cursor)
+    }
+
+    pub fn cancel_drag(&mut self) {
+        self.drag = None;
     }
 
     pub fn pinch(&mut self, ratio: f32) {
-        self.distance = (self.distance / ratio).clamp(16.0, 115.0);
+        self.span = (self.span / ratio).clamp(8.0, self.opening_span() * 1.22);
     }
 
-    pub fn click(&mut self, cursor: Vec2) -> Option<usize> {
+    pub fn zoom_by(&mut self, steps: f32) {
+        self.pinch(1.20_f32.powf(steps));
+    }
+
+    pub fn zoom(&self) -> f32 {
+        self.opening_span() / self.span
+    }
+
+    fn opening_span(&self) -> f32 {
+        if self.generated {
+            SEED_SPAN
+        } else {
+            OPENING_SPAN
+        }
+    }
+
+    pub fn reset(&mut self) {
+        self.span = self.opening_span();
+        self.focus = Vec3::ZERO;
+        self.angle = OPENING_ANGLE;
+    }
+
+    pub fn focus_town(&mut self, town: usize) {
+        if let Some(scene) = if self.generated {
+            self.generated_scene.as_ref()
+        } else {
+            self.illustrated_scene.as_ref()
+        } {
+            self.focus = scene.point(scene.towns[town]) + Vec3::Y * 0.35;
+            self.span = 14.0;
+        }
+    }
+
+    pub fn focus_place(&mut self, index: usize) {
+        let place = &super::places::ALL[index];
+        if self.generated {
+            self.focus_town(place.town);
+        } else if let Some(scene) = &self.illustrated_scene {
+            self.focus = scene.point(place.normalized() * scene.size) + Vec3::Y * 0.40;
+            self.span = 14.0;
+        }
+    }
+
+    fn rotate(&mut self, amount: f32) {
+        self.angle = (self.angle + amount).rem_euclid(std::f32::consts::TAU);
+    }
+
+    pub fn click(&mut self, cursor: Vec2) -> Pick {
         if LIGHT.contains(cursor) {
-            self.light = (self.light + 1) % TINT.len();
-        }
-        if FIELDS.contains(cursor) {
+            self.light = (self.light + 1) % TONE.len();
+        } else if FIELDS.contains(cursor) {
             self.fields = !self.fields;
-        }
-        if INTERIOR.contains(cursor) {
+        } else if INTERIOR.contains(cursor) {
             self.interior = !self.interior;
+        } else if ROTATE.contains(cursor) {
+            self.rotate(std::f32::consts::FRAC_PI_4);
+        } else if TERRAIN.contains(cursor) {
+            self.generated = !self.generated;
+            self.reset();
+        } else if let Some(index) = self.place_at(cursor) {
+            return Pick::Place(index);
+        } else if let Some(town) = self.anchors.iter().enumerate().find_map(|(town, &point)| {
+            visible_pin(point)
+                .filter(|rect| rect.contains(cursor))
+                .map(|_| town)
+        }) {
+            return Pick::Town(town);
+        } else if let Some(walker) = self.resident_at(cursor) {
+            return Pick::Resident {
+                id: walker.id,
+                town: walker.town,
+            };
         }
-        if ROTATE.contains(cursor) {
-            self.camera_angle += std::f32::consts::FRAC_PI_4;
-        }
-        self.anchors
-            .iter()
-            .enumerate()
-            .find_map(|(town, &point)| pin(point).contains(cursor).then_some(town))
+        Pick::None
     }
 
-    pub fn draw(&mut self, target: &RenderTarget, world: &World, selected: usize, time: f32) {
-        let offset = vec3(self.camera_angle.sin(), 0.85, self.camera_angle.cos()).normalize()
-            * self.distance;
+    pub fn draw(
+        &mut self,
+        target: &RenderTarget,
+        island: &Island,
+        walkers: &[Walker],
+        demo: ReliefView<'_>,
+    ) {
+        let scene = if self.generated {
+            self.generated_scene.get_or_insert_with(|| {
+                Scene::seeded(
+                    island,
+                    demo.world
+                        .campaign()
+                        .expect("generated terrain requires a campaign")
+                        .terrain(),
+                    demo.world.seed(),
+                )
+            })
+        } else {
+            self.illustrated_scene
+                .get_or_insert_with(|| Scene::illustrated(island))
+        };
+        let horizontal = vec3(self.angle.sin(), 0.0, self.angle.cos());
+        let right = vec3(self.angle.cos(), 0.0, -self.angle.sin());
+        let upright = (Vec3::Y - horizontal * 0.29).normalize();
         let camera = Camera3D {
-            position: self.focus + offset,
+            position: self.focus + (horizontal + Vec3::Y).normalize() * 80.0,
             target: self.focus,
             up: Vec3::Y,
+            fovy: self.span,
             aspect: Some(MAP.w / MAP.h),
+            projection: Projection::Orthographics,
+            z_far: 180.0,
             render_target: Some(target.clone()),
             ..Default::default()
         };
+        let matrix = camera.matrix();
+        let material = self.pixels.get_or_insert_with(pixel_material);
+        let tone = TONE[self.light];
+        material.set_uniform("SceneTone", tone);
         set_camera(&camera);
-        let tint = TINT[self.light];
-        clear_background(shade(BIOME[0], tint, 0.72));
-        draw_plane(
-            Vec3::ZERO,
-            vec2(150.0, 150.0),
-            None,
-            shade(BIOME[0], tint, 0.78),
-        );
-        for piece in if self.fields {
-            &self.regions
-        } else {
-            &self.land
-        } {
-            draw_mesh(piece);
+        clear_background(Color::new(
+            WATER.r * tone.x,
+            WATER.g * tone.y,
+            WATER.b * tone.z,
+            1.0,
+        ));
+        gl_use_material(material);
+        let animation = (demo.time * 3.0) as usize % 4;
+        for mesh in &scene.frame[animation] {
+            draw_mesh(mesh);
         }
-        self.anchors.clear();
-        for (i, &pos) in self.sites.iter().enumerate() {
-            let roofs = [color_u8!(153, 79, 62, 255), color_u8!(171, 110, 61, 255)];
-            let walls = shade(color_u8!(206, 183, 136, 255), tint, 1.0);
-            let count = (world.towns()[i].population as usize / 48).clamp(1, 8);
-            for j in 0..count {
-                let base = pos
-                    + vec3(
-                        (j % 3) as f32 * 0.52 - 0.52,
-                        0.0,
-                        (j / 3) as f32 * 0.49 - 0.42,
-                    );
-                let open = i == selected && self.interior;
-                let height = if open { 0.09 } else { 0.35 };
-                draw_cube(
-                    base + Vec3::Y * height * 0.5,
-                    vec3(0.42, height, 0.41),
-                    None,
-                    walls,
+        if self.fields {
+            draw_mesh(&scene.territories);
+        }
+
+        let atlas = island.atlas();
+        let mut sprites = blank(Some(atlas));
+        let mut shadows = blank(None);
+        let mut furniture = blank(Some(atlas));
+        let selected_site = scene.towns[demo.town];
+        for prop in &scene.scenery {
+            let p = scene.point(prop.local);
+            if prop.building && self.interior && prop.local.distance(selected_site) < 4.25 {
+                let floor = corners(vec2(p.x - 0.5, p.z - 0.5), p.y + 0.032);
+                quad(
+                    &mut furniture,
+                    floor,
+                    uv(atlas, Scene::floor_sprite(island), [0, 1, 2, 3]),
+                    WHITE,
                 );
-                if open {
-                    draw_cube(
-                        base + vec3(-0.06, 0.14, 0.07),
-                        vec3(0.18, 0.15, 0.22),
-                        None,
-                        shade(roofs[1], tint, 1.0),
-                    );
+                let crate_src = island.frame("prop_harbor_town_crate-a_intact", 0);
+                card(
+                    &mut sprites,
+                    atlas,
+                    crate_src,
+                    p + vec3(-0.23, 0.04, 0.14),
+                    right,
+                    upright,
+                    0.48,
+                    false,
+                );
+                card(
+                    &mut sprites,
+                    atlas,
+                    crate_src,
+                    p + vec3(0.23, 0.04, -0.19),
+                    right,
+                    upright,
+                    0.38,
+                    true,
+                );
+                continue;
+            }
+            shadow(&mut shadows, p, prop.size * 0.4, color_u8!(21, 27, 22, 93));
+            card(
+                &mut sprites,
+                atlas,
+                prop.source,
+                p + Vec3::Y * 0.025,
+                right,
+                upright,
+                prop.size,
+                false,
+            );
+        }
+        if scene.illustrated {
+            let boat_sprite = island.frame("prop_coastal_village_boat-a_base", 0);
+            for boat in &island.layout().boats {
+                let (point, west) = boat.position(demo.time);
+                card(
+                    &mut sprites,
+                    atlas,
+                    boat_sprite,
+                    scene.point(point),
+                    right,
+                    upright,
+                    1.52,
+                    west,
+                );
+            }
+        }
+
+        self.residents.clear();
+        let mut hits = Vec::new();
+        for walker in walkers {
+            let village = vec2(TOWN_POINTS[walker.town].0, TOWN_POINTS[walker.town].1);
+            let [width, depth] = crate::island::settlements::SIZE.map(|n| n as f32);
+            let delta = ((walker.pos - MAP.point()) / MAP.size() - village) * vec2(width, depth);
+            let point = scene.walker_point(walker.town, delta);
+            let base = scene.point(point) + Vec3::Y * 0.034;
+            let size = 1.14 * (walker.size / 24.0).max(0.65);
+            let active = demo.followed == Some(walker.id);
+            shadow(
+                &mut shadows,
+                base,
+                if active { 0.42 } else { 0.26 },
+                if active {
+                    color_u8!(226, 177, 85, 190)
                 } else {
-                    let roof = shade(roofs[j % 2], tint, 1.0);
-                    draw_cube(base + Vec3::Y * 0.38, vec3(0.48, 0.12, 0.47), None, roof);
-                    if self.light == 3 {
-                        draw_cube(
-                            base + vec3(0.0, 0.18, 0.21),
-                            vec3(0.1, 0.10, 0.015),
-                            None,
-                            GOLD,
-                        );
-                    }
-                }
+                    color_u8!(21, 27, 22, 105)
+                },
+            );
+            card(
+                &mut sprites,
+                atlas,
+                walker.frame(demo.time),
+                base,
+                right,
+                upright,
+                size,
+                walker.west,
+            );
+
+            let above = base + upright * size * 0.52;
+            let p = project(matrix, above);
+            let width = (MAP.h / self.span * size * 0.60).max(10.0);
+            if MAP.contains(p) && !scene.hidden_by_ground(above, horizontal) {
+                hits.push((
+                    (camera.position - above).length_squared(),
+                    ResidentMarker {
+                        id: walker.id,
+                        town: walker.town,
+                        rect: Rect::new(p.x - width / 2.0, p.y - width * 0.58, width, width * 1.10),
+                    },
+                ));
             }
-            for (j, id) in world.residents(i).take(8).enumerate() {
-                let phase = time * 1.8 + j as f32 * 1.9;
-                let busy = world
-                    .campaign()
-                    .and_then(|campaign| campaign.life(id))
-                    .is_some_and(|life| life.activity.works());
-                let spread = if busy { 0.95 } else { 0.65 };
-                let position = pos + vec3(phase.cos() * spread, 0.08, phase.sin() * spread);
-                draw_cube(
-                    position,
-                    vec3(0.08, 0.16, 0.08),
-                    None,
-                    shade(OWNER[i], tint, 1.2),
-                );
-            }
-            let clip = camera.matrix() * (pos + Vec3::Y * 0.8).extend(1.0);
-            self.anchors.push(if clip.w > 0.0 {
-                vec2(
-                    MAP.x + (1.0 + clip.x / clip.w) * MAP.w / 2.0,
-                    MAP.y + (1.0 - clip.y / clip.w) * MAP.h / 2.0,
-                )
-            } else {
-                vec2(-500.0, -500.0)
-            });
+        }
+        hits.sort_by(|a, b| a.0.total_cmp(&b.0));
+        self.residents
+            .extend(hits.into_iter().map(|(_, marker)| marker));
+
+        draw_mesh(&furniture);
+        draw_mesh(&shadows);
+        draw_mesh(&sprites);
+        gl_use_default_material();
+        self.anchors = scene
+            .towns
+            .iter()
+            .map(|&pos| project(matrix, scene.point(pos) + Vec3::Y * 1.45))
+            .collect();
+        self.places.clear();
+        if scene.illustrated {
+            self.places.extend(super::places::ALL.iter().map(|place| {
+                let p = scene.point(place.normalized() * scene.size);
+                project(matrix, p + Vec3::Y * 1.40)
+            }));
         }
     }
 
+    fn resident_at(&self, cursor: Vec2) -> Option<&ResidentMarker> {
+        self.residents
+            .iter()
+            .find(|marker| marker.rect.contains(cursor))
+    }
+
+    pub fn resident_target(&self) -> Option<(Vec2, usize)> {
+        self.residents.iter().find_map(|marker| {
+            let point = marker.rect.center();
+            let label = self
+                .anchors
+                .iter()
+                .any(|&p| visible_pin(p).is_some_and(|pin| pin.contains(point)));
+            (!label
+                && self.place_at(point).is_none()
+                && !CONTROLS.iter().any(|rect| rect.contains(point))
+                && self
+                    .resident_at(point)
+                    .is_some_and(|hit| hit.id == marker.id))
+            .then_some((point, marker.id))
+        })
+    }
+
+    pub fn anchor(&self, town: usize) -> Option<Vec2> {
+        self.anchors.get(town).map(|&point| point + vec2(0.0, 15.0))
+    }
+
     pub fn overlay(&self, demo: &Demo, cursor: Vec2) {
-        let tint = TINT[self.light];
-        if self.light != 1 {
-            draw_rectangle(
-                MAP.x,
-                MAP.y,
-                MAP.w,
-                MAP.h,
-                Color::new(
-                    tint.r * 0.19,
-                    tint.g * 0.19,
-                    tint.b * 0.23,
-                    if self.light == 3 { 0.40 } else { 0.17 },
-                ),
-            );
-        }
         for (town, &point) in self.anchors.iter().enumerate() {
-            if MAP.contains(point) {
-                button(
-                    super::TOWN_NAMES[town],
-                    pin(point),
-                    cursor,
-                    demo.town == town,
-                );
+            if let Some(rect) = visible_pin(point) {
+                button(super::TOWN_NAMES[town], rect, cursor, demo.town == town);
+            }
+        }
+        if self.zoom() >= 2.3 {
+            for (index, &point) in self.places.iter().enumerate() {
+                if MAP.contains(point) && !CONTROLS.iter().any(|rect| rect.contains(point)) {
+                    super::places::draw_relief_marker(
+                        index,
+                        point,
+                        demo.place == Some(index),
+                        cursor,
+                    );
+                }
             }
         }
         button(LIGHT_NAMES[self.light], LIGHT, cursor, false);
         button("Territorios", FIELDS, cursor, self.fields);
         button("Interiores", INTERIOR, cursor, self.interior);
         button("Girar", ROTATE, cursor, false);
-        label(
-            "Botón derecho para girar · rueda para acercar",
-            38.0,
-            679.0,
-            16.0,
-            MUTED,
+        button(
+            if self.generated {
+                "Por semilla"
+            } else {
+                "Ilustrado"
+            },
+            TERRAIN,
+            cursor,
+            self.generated,
         );
+        if MAP.contains(cursor)
+            && self.place_at(cursor).is_none()
+            && !CONTROLS.iter().any(|rect| rect.contains(cursor))
+            && !self
+                .anchors
+                .iter()
+                .any(|&point| visible_pin(point).is_some_and(|rect| rect.contains(cursor)))
+        {
+            if let Some(marker) = self.resident_at(cursor) {
+                let x = cursor.x.min(MAP.x + MAP.w - 155.0);
+                let y = (cursor.y - 30.0).max(MAP.y + 4.0);
+                draw_rectangle(x, y, 150.0, 27.0, BACK);
+                label(
+                    &demo.world.person(marker.id).name(marker.id),
+                    x + 7.0,
+                    y + 19.0,
+                    16.0,
+                    TEXT,
+                );
+            }
+        }
+        if let Some(burst) = &demo.burst {
+            if let Some(&anchor) = self.anchors.get(burst.town) {
+                if MAP.contains(anchor) {
+                    super::blessings::draw_at(burst, anchor + vec2(0.0, 21.0));
+                }
+            }
+        }
+    }
+
+    fn place_at(&self, cursor: Vec2) -> Option<usize> {
+        (self.zoom() >= 2.3 && MAP.contains(cursor)).then_some(())?;
+        self.places
+            .iter()
+            .position(|point| MAP.contains(*point) && point.distance(cursor) <= 10.0)
     }
 }
 
-fn pin(point: Vec2) -> Rect {
-    Rect::new(point.x - 50.0, point.y - 25.0, 100.0, 23.0)
+pub struct ReliefView<'a> {
+    pub world: &'a World,
+    pub town: usize,
+    pub followed: Option<usize>,
+    pub time: f32,
 }
 
-fn top(terrain: &Terrain, id: usize) -> f32 {
-    f32::from(
-        terrain.tiles[id]
-            .elevation
-            .saturating_sub(terrain.sea_level),
-    ) / 12.0
-        + 0.04
-}
-
-fn tile_pos(terrain: &Terrain, id: usize) -> Vec3 {
-    let row = id / terrain.width;
-    let col = id % terrain.width;
-    vec3(
-        col as f32 + (row % 2) as f32 * 0.5 - terrain.width as f32 / 2.0,
-        0.0,
-        (row as f32 - terrain.height as f32 / 2.0) * 0.8660254,
+fn pixel_material() -> Material {
+    load_material(
+        ShaderSource::Glsl {
+            vertex: "
+                #version 100
+                attribute vec3 position;
+                attribute vec2 texcoord;
+                attribute vec4 color0;
+                uniform mat4 Model;
+                uniform mat4 Projection;
+                varying lowp vec4 color;
+                varying mediump vec2 uv;
+                void main() {
+                    gl_Position = Projection * Model * vec4(position, 1.0);
+                    uv = texcoord;
+                    color = color0 / 255.0;
+                }
+            ",
+            fragment: "
+                #version 100
+                precision mediump float;
+                varying lowp vec4 color;
+                varying mediump vec2 uv;
+                uniform sampler2D Texture;
+                uniform vec4 SceneTone;
+                void main() {
+                    vec4 texel = texture2D(Texture, uv);
+                    if (texel.a < 0.5) discard;
+                    gl_FragColor = texel * color * SceneTone;
+                }
+            ",
+        },
+        MaterialParams {
+            uniforms: vec![UniformDesc::new("SceneTone", UniformType::Float4)],
+            pipeline_params: PipelineParams {
+                depth_write: true,
+                depth_test: Comparison::LessOrEqual,
+                color_blend: Some(BlendState::new(
+                    Equation::Add,
+                    BlendFactor::Value(BlendValue::SourceAlpha),
+                    BlendFactor::OneMinusValue(BlendValue::SourceAlpha),
+                )),
+                ..Default::default()
+            },
+            ..Default::default()
+        },
     )
+    .expect("Strata pixel material")
 }
 
-fn shade(a: Color, b: Color, multiplier: f32) -> Color {
-    Color::new(
-        (a.r * b.r * multiplier).min(1.0),
-        (a.g * b.g * multiplier).min(1.0),
-        (a.b * b.b * multiplier).min(1.0),
-        1.0,
-    )
+fn project(matrix: Mat4, position: Vec3) -> Vec2 {
+    let clip = matrix * position.extend(1.0);
+    let ndc = clip.truncate() / clip.w;
+    MAP.point() + vec2(0.5 + ndc.x * 0.5, 0.5 - ndc.y * 0.5) * MAP.size()
 }
 
-fn mesh(terrain: &Terrain, territories: bool) -> Vec<Mesh> {
-    let mut output = Vec::new();
-    let mut mesh = blank();
-    for (id, tile) in terrain.tiles.iter().enumerate() {
-        if tile.biome == 0 {
-            continue;
-        }
-        if mesh.vertices.len() > 4_000 {
-            output.push(std::mem::replace(&mut mesh, blank()));
-        }
-        let p = tile_pos(terrain, id);
-        let elevation = top(terrain, id);
-        let color = if territories && tile.town > 0 {
-            OWNER[tile.town as usize - 1]
-        } else {
-            BIOME[tile.biome as usize]
-        };
-        let up = shade(color, WHITE, 0.84 + f32::from(tile.fertility) / 400.0);
-        let corners: [Vec3; 6] = std::array::from_fn(|i| {
-            let angle = (i as f32 + 0.5) * std::f32::consts::TAU / 6.0;
-            p + vec3(angle.cos() * 0.579, elevation, angle.sin() * 0.579)
-        });
-        for i in 0..6 {
-            let a = corners[i];
-            let b = corners[(i + 1) % 6];
-            face(&mut mesh, [p + Vec3::Y * elevation, b, a], up);
-            let edge = shade(color, WHITE, 0.57 + i as f32 * 0.055);
-            let c = vec3(a.x, 0.0, a.z);
-            let d = vec3(b.x, 0.0, b.z);
-            face(&mut mesh, [a, b, c], edge);
-            face(&mut mesh, [c, b, d], edge);
-        }
-    }
-    if !mesh.vertices.is_empty() {
-        output.push(mesh);
-    }
-    output
+fn visible_pin(point: Vec2) -> Option<Rect> {
+    let rect = Rect::new(point.x - 53.0, point.y - 22.0, 106.0, 23.0);
+    (MAP.contains(rect.point()) && MAP.contains(rect.point() + rect.size())).then_some(rect)
 }
 
-fn blank() -> Mesh {
-    Mesh {
-        vertices: Vec::new(),
-        indices: Vec::new(),
-        texture: None,
-    }
-}
-
-fn face(mesh: &mut Mesh, points: [Vec3; 3], color: Color) {
+fn shadow(mesh: &mut Mesh, p: Vec3, radius: f32, color: Color) {
+    let center = p + vec3(0.09, 0.014, 0.09);
     let index = mesh.vertices.len() as u16;
     mesh.vertices
-        .extend(points.map(|p| Vertex::new(p.x, p.y, p.z, 0.0, 0.0, color)));
-    mesh.indices.extend([index, index + 1, index + 2]);
+        .push(Vertex::new(center.x, center.y, center.z, 0.0, 0.0, color));
+    for i in 0..8 {
+        let a = i as f32 * std::f32::consts::FRAC_PI_4;
+        mesh.vertices.push(Vertex::new(
+            center.x + a.cos() * radius,
+            center.y,
+            center.z + a.sin() * radius * 0.77,
+            0.0,
+            0.0,
+            color,
+        ));
+        mesh.indices
+            .extend([index, index + 1 + i, index + 1 + (i + 1) % 8]);
+    }
+}
+
+fn card(
+    mesh: &mut Mesh,
+    atlas: &Texture2D,
+    source: Rect,
+    foot: Vec3,
+    right: Vec3,
+    up: Vec3,
+    size: f32,
+    flip: bool,
+) {
+    let half = right * size * 0.5;
+    let bottom = foot - up * size * 0.06;
+    let top = bottom + up * size;
+    let order = if flip { [1, 0, 3, 2] } else { [0, 1, 2, 3] };
+    quad(
+        mesh,
+        [top - half, top + half, bottom + half, bottom - half],
+        uv(atlas, source, order),
+        WHITE,
+    );
 }

@@ -5,6 +5,8 @@ use super::{button, label, town_pin, BACK, EDGE, GOLD, MUTED, PANEL, TEXT};
 
 pub const CLOSE: Rect = Rect::new(760.0, 628.0, 118.0, 36.0);
 pub const CHOICES: [Decree; 3] = [Decree::Bless, Decree::Shelter, Decree::Families];
+pub const DRY_CANCEL: Rect = Rect::new(454.0, 529.0, 142.0, 40.0);
+pub const DRY_CONFIRM: Rect = Rect::new(617.0, 529.0, 209.0, 40.0);
 
 pub struct Burst {
     pub town: usize,
@@ -95,6 +97,53 @@ pub fn dialog(world: &World, town: usize, cursor: Vec2) {
     button("Cerrar", CLOSE, cursor, false);
 }
 
+pub fn drought_dialog(world: &World, town: usize, cursor: Vec2) {
+    draw_rectangle(0.0, 0.0, 1280.0, 864.0, color_u8!(0, 0, 0, 180));
+    draw_rectangle(429.0, 319.0, 422.0, 278.0, PANEL);
+    draw_rectangle_lines(429.0, 319.0, 422.0, 278.0, 2.0, EDGE);
+    label(
+        &format!("Retener lluvias en {}", TOWN_NAMES[town]),
+        454.0,
+        363.0,
+        26.0,
+        TEXT,
+    );
+    label(
+        "El pueblo producirá la mitad de grano",
+        454.0,
+        410.0,
+        20.0,
+        super::RED,
+    );
+    label(
+        "durante 12 meses. Su abasto puede empeorar.",
+        454.0,
+        438.0,
+        17.0,
+        MUTED,
+    );
+    let gain = 2.min(9 - world.providence());
+    label(
+        &format!("Recibes {gain} puntos de providencia."),
+        454.0,
+        479.0,
+        18.0,
+        GOLD,
+    );
+    if world.towns()[town].order.is_some() || world.finished() {
+        label(
+            "El pueblo no puede aceptar el decreto.",
+            454.0,
+            508.0,
+            16.0,
+            MUTED,
+        );
+    } else {
+        button("Confirmar sequía", DRY_CONFIRM, cursor, true);
+    }
+    button("Volver", DRY_CANCEL, cursor, false);
+}
+
 pub fn draw_effects(world: &World, time: f32, burst: Option<&Burst>) {
     for (town, place) in world.towns().iter().enumerate() {
         if let Some((decree, _)) = place.order {
@@ -103,22 +152,25 @@ pub fn draw_effects(world: &World, time: f32, burst: Option<&Burst>) {
         }
     }
     if let Some(burst) = burst {
-        let progress = ((get_time() - burst.started) / 2.1).clamp(0.0, 1.0) as f32;
-        if progress < 1.0 {
-            let center = town_pin(burst.town).center() + vec2(0.0, 28.0);
-            let alpha = (210.0 * (1.0 - progress)) as u8;
-            let size = 15.0 + progress.sqrt() * 61.0;
-            draw_ellipse_lines(
-                center.x,
-                center.y,
-                size,
-                size * 0.46,
-                2.0,
-                0.0,
-                color(burst.decree, alpha),
-            );
-            particles(center, burst.decree, progress * 5.0, 26, alpha);
-        }
+        draw_at(burst, town_pin(burst.town).center() + vec2(0.0, 28.0));
+    }
+}
+
+pub fn draw_at(burst: &Burst, center: Vec2) {
+    let progress = ((get_time() - burst.started) / 2.1).clamp(0.0, 1.0) as f32;
+    if progress < 1.0 {
+        let alpha = (210.0 * (1.0 - progress)) as u8;
+        let size = 15.0 + progress.sqrt() * 61.0;
+        draw_ellipse_lines(
+            center.x,
+            center.y,
+            size,
+            size * 0.46,
+            2.0,
+            0.0,
+            color(burst.decree, alpha),
+        );
+        particles(center, burst.decree, progress * 5.0, 26, alpha);
     }
 }
 

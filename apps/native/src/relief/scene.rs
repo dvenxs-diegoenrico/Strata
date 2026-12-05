@@ -1,0 +1,406 @@
+use macroquad::prelude::*;
+use strata_sim::{demo_world::TOWN_COUNT, terrain::Terrain};
+
+use super::{OWNER, TOWN_POINTS};
+use crate::island::{coast_tile, texture_uv, Island};
+
+const MARGIN: i32 = 16;
+const WATER: &str = "water_coastal_origins_deep-a_base";
+const SHALLOW: &str = "water_coastal_origins_shallow-a_base";
+const BEACH: &str = "terrain_coastal_origins_beach-a_base";
+const ROCK: &str = "terrain_highland_origins_scree-a_base";
+const MEADOW: &str = "terrain_woodland_origins_meadow-a_base";
+const ROAD: &str = "terrain_riverine_village_road-cross_intact";
+const FIELD: &str = "terrain_farmland_village_fertile-a_base";
+const FOREST: &str = "vegetation_woodland_origins_forest-a_base";
+const TREE: &str = "vegetation_woodland_origins_tree-a_base";
+const TREE_DARK: &str = "vegetation_woodland_origins_tree-b_base";
+const HOUSES: [&str; 4] = [
+    "building_coastal_village_house-a_intact",
+    "building_highland_village_house-b_intact",
+    "building_riverine_village_house-c_intact",
+    "building_ashland_village_house-d_intact",
+];
+
+pub(super) struct Scenery {
+    pub local: Vec2,
+    pub source: Rect,
+    pub size: f32,
+    pub building: bool,
+}
+
+#[derive(Clone, Copy)]
+struct Tile<'a> {
+    sprite: &'a str,
+    height: f32,
+    uv: [usize; 4],
+    crop: Option<[usize; 2]>,
+    owner: Option<usize>,
+}
+
+impl<'a> Tile<'a> {
+    fn new(sprite: &'a str, height: f32, owner: Option<usize>) -> Self {
+        Self {
+            sprite,
+            height,
+            owner,
+            uv: [0, 1, 2, 3],
+            crop: None,
+        }
+    }
+}
+
+pub(super) struct Scene {
+    pub frame: [Vec<Mesh>; 4],
+    pub territories: Mesh,
+    pub scenery: Vec<Scenery>,
+    pub towns: [Vec2; TOWN_COUNT],
+    pub size: Vec2,
+    pub illustrated: bool,
+    height: Vec<f32>,
+}
+
+impl Scene {
+    pub fn illustrated(island: &Island) -> Self {
+        let layout = island.layout();
+        let size = vec2(layout.size[0] as f32, layout.size[1] as f32);
+        let towns = TOWN_POINTS.map(|(x, y)| size * vec2(x, y));
+        let mut scene = Self::compile(island, size, towns, true, |x, y| {
+            let cell = vec2(x as f32 + 0.5, y as f32 + 0.5);
+            let Some(index) = (x >= 0 && y >= 0 && x < size.x as i32 && y < size.y as i32)
+                .then(|| y as usize * layout.size[0] + x as usize)
+            else {
+                let sprite = coast_tile(x, y);
+                return Tile::new(
+                    sprite,
+                    if sprite.starts_with("water") {
+                        0.0
+                    } else {
+                        0.24
+                    },
+                    None,
+                );
+            };
+            let (id, tl, tr, br, bl, _) = layout.cells[index];
+            let sprite = &layout.tiles[id];
+            let height =
+                illustrated_height(sprite, cell.distance(Vec2::from(layout.volcano)) * 0.5);
+            let owner = (height > 0.0 && !sprite.starts_with("water"))
+                .then(|| nearest_town(cell, &towns))
+                .filter(|&town| cell.distance(towns[town]) < 4.8);
+            Tile {
+                sprite,
+                height,
+                owner,
+                uv: [tl, tr, br, bl],
+                crop: layout.crop(index),
+            }
+        });
+        scene
+            .scenery
+            .extend(layout.props.iter().map(|prop| Scenery {
+                local: vec2(prop.x, prop.y),
+                source: island.frame(&prop.sprite, 0),
+                size: prop.s * 1.32,
+                building: false,
+            }));
+        scene
+            .scenery
+            .extend(layout.buildings.iter().map(|house| Scenery {
+                local: vec2(house.x + 0.5, house.y + 0.5),
+                source: island.frame(&house.sprites[&house.state], 0),
+                size: 1.52,
+                building: true,
+            }));
+        scene
+    }
+
+    pub fn seeded(island: &Island, terrain: &Terrain, seed: u32) -> Self {
+        let size = vec2(terrain.width as f32, terrain.height as f32);
+        let offset = |id| {
+            vec2(
+                (id % terrain.width) as f32 + 0.5,
+                (id / terrain.width) as f32 + 0.5,
+            )
+        };
+        let towns = std::array::from_fn(|town| {
+            terrain
+                .towns
+                .get(town)
+                .map(|site| offset(site.tile))
+                .unwrap_or_else(|| {
+                    let (x, y) = TOWN_POINTS[town];
+                    let intended = vec2(x, y) * size;
+                    terrain
+                        .tiles
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, tile)| tile.biome != 0)
+                        .map(|(id, _)| offset(id))
+                        .min_by(|a, b| {
+                            a.distance_squared(intended)
+                                .total_cmp(&b.distance_squared(intended))
+                        })
+                        .unwrap_or(intended)
+                })
+        });
+        let mut scene = Self::compile(island, size, towns, false, |x, y| {
+            let Some(index) = (x >= 0 && y >= 0 && x < size.x as i32 && y < size.y as i32)
+                .then(|| y as usize * terrain.width + x as usize)
+            else {
+                return Tile::new(WATER, 0.0, None);
+            };
+            let tile = &terrain.tiles[index];
+            let relative = tile.elevation.saturating_sub(terrain.sea_level);
+            let height = if tile.biome == 0 {
+                0.0
+            } else {
+                0.17 + (f32::from(relative) / 5.0).floor() * 0.28
+            };
+            let hash = scatter(seed, index);
+            let sprite = match (tile.biome, relative) {
+                (0, _) if terrain.sea_level.saturating_sub(tile.elevation) < 4 => SHALLOW,
+                (0, _) => WATER,
+                (_, 0..=3) => BEACH,
+                (1 | 2 | 3, _) => ROCK,
+                (4, _) => BEACH,
+                (6 | 7 | 8, _) => FOREST,
+                (_, _) if tile.town > 0 && tile.fertility > 58 && hash % 7 < 2 => FIELD,
+                _ => MEADOW,
+            };
+            Tile::new(sprite, height, tile.town.checked_sub(1).map(usize::from))
+        });
+
+        for (index, tile) in terrain.tiles.iter().enumerate() {
+            let chance = scatter(seed, index);
+            let p = offset(index);
+            if matches!(tile.biome, 6 | 7 | 8)
+                && chance % 6 == 0
+                && scene.towns.iter().all(|town| town.distance(p) > 2.35)
+            {
+                scene.scenery.push(Scenery {
+                    local: p,
+                    source: island.frame(if chance % 2 == 0 { TREE } else { TREE_DARK }, 0),
+                    size: 1.25 + (chance % 5) as f32 * 0.09,
+                    building: false,
+                });
+            }
+        }
+        for (town, &site) in scene.towns.iter().enumerate() {
+            for (i, delta) in [
+                vec2(-0.85, -0.55),
+                vec2(0.66, -0.82),
+                vec2(1.18, 0.59),
+                vec2(-0.74, 0.86),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let local = site + delta;
+                if scene.ground(local) > 0.0 {
+                    scene.scenery.push(Scenery {
+                        local,
+                        source: island.frame(HOUSES[(town + i) % HOUSES.len()], 0),
+                        size: 1.52,
+                        building: true,
+                    });
+                }
+            }
+        }
+        scene
+    }
+
+    fn compile<'a>(
+        island: &Island,
+        size: Vec2,
+        towns: [Vec2; TOWN_COUNT],
+        illustrated: bool,
+        tile_at: impl Fn(i32, i32) -> Tile<'a>,
+    ) -> Self {
+        let width = size.x as i32 + MARGIN * 2;
+        let depth = size.y as i32 + MARGIN * 2;
+        let tiles: Vec<_> = (0..depth)
+            .flat_map(|y| (0..width).map(move |x| (x, y)))
+            .map(|(x, y)| tile_at(x - MARGIN, y - MARGIN))
+            .collect();
+        let height = tiles.iter().map(|tile| tile.height).collect();
+        let mut scene = Self {
+            frame: std::array::from_fn(|_| Vec::new()),
+            territories: blank(None),
+            scenery: Vec::new(),
+            towns,
+            size,
+            illustrated,
+            height,
+        };
+        let (atlas, half) = (island.atlas(), size / 2.0);
+        let solid = [Vec2::ZERO; 4];
+
+        for index in 0..4 {
+            let mut chunk = blank(Some(atlas));
+            for y in 0..depth {
+                for x in 0..width {
+                    if chunk.vertices.len() > 4_000 {
+                        scene.frame[index].push(std::mem::replace(&mut chunk, blank(Some(atlas))));
+                    }
+                    let tile = tiles[(y * width + x) as usize];
+                    let local = vec2((x - MARGIN) as f32, (y - MARGIN) as f32);
+                    let pos = local - half;
+                    let p = corners(pos, tile.height);
+                    let source = texture_uv(island.frame(tile.sprite, index), tile.uv, tile.crop)
+                        .map(|point| point / atlas.size());
+                    quad(&mut chunk, p, source, WHITE);
+                    if index == 0 {
+                        if let Some(owner) = tile.owner {
+                            let color = Color {
+                                a: 0.23,
+                                ..OWNER[owner]
+                            };
+                            let deck = p.map(|v| v + Vec3::Y * 0.018);
+                            quad(&mut scene.territories, deck, solid, color);
+                        }
+                    }
+                    let edge_src = uv(
+                        atlas,
+                        island.frame(if tile.height > 0.36 { ROCK } else { BEACH }, 0),
+                        [0, 1, 2, 3],
+                    );
+                    for (edge, (dx, dy)) in
+                        [(0, -1), (1, 0), (0, 1), (-1, 0)].into_iter().enumerate()
+                    {
+                        let neighbor =
+                            if (0..width).contains(&(x + dx)) && (0..depth).contains(&(y + dy)) {
+                                tiles[((y + dy) * width + x + dx) as usize].height
+                            } else {
+                                0.0
+                            };
+                        if tile.height > neighbor {
+                            let a = p[edge];
+                            let b = p[(edge + 1) % 4];
+                            let tone = [0.61, 0.73, 0.86, 0.69][edge];
+                            quad(
+                                &mut chunk,
+                                [a, b, vec3(b.x, neighbor, b.z), vec3(a.x, neighbor, a.z)],
+                                edge_src,
+                                Color::new(tone, tone, tone, 1.0),
+                            );
+                        }
+                    }
+                }
+            }
+            if !chunk.vertices.is_empty() {
+                scene.frame[index].push(chunk);
+            }
+        }
+        scene
+    }
+
+    pub fn ground(&self, local: Vec2) -> f32 {
+        let x = local.x.floor() as i32 + MARGIN;
+        let y = local.y.floor() as i32 + MARGIN;
+        let width = self.size.x as i32 + MARGIN * 2;
+        let depth = self.size.y as i32 + MARGIN * 2;
+        if (0..width).contains(&x) && (0..depth).contains(&y) {
+            self.height[(y * width + x) as usize]
+        } else {
+            0.0
+        }
+    }
+
+    pub fn point(&self, local: Vec2) -> Vec3 {
+        let pos = local - self.size * 0.5;
+        vec3(pos.x, self.ground(local), pos.y)
+    }
+
+    pub fn walker_point(&self, town: usize, delta: Vec2) -> Vec2 {
+        let site = self.towns[town];
+        let point = site + delta;
+        if self.illustrated || self.ground(point) > 0.0 {
+            return point;
+        }
+        // A coastal seed can put part of the walking area beyond the shoreline.
+        (1..8)
+            .rev()
+            .map(|step| site + delta * (step as f32 / 8.0))
+            .find(|&p| self.ground(p) > 0.0)
+            .unwrap_or(site)
+    }
+
+    pub fn hidden_by_ground(&self, position: Vec3, camera_direction: Vec3) -> bool {
+        let step = (camera_direction + Vec3::Y) * 0.24;
+        (1..=36).any(|i| {
+            let sample = position + step * i as f32;
+            self.ground(vec2(sample.x, sample.z) + self.size / 2.0) > sample.y
+        })
+    }
+
+    pub fn floor_sprite(island: &Island) -> Rect {
+        island.frame(ROAD, 0)
+    }
+}
+
+fn illustrated_height(sprite: &str, crater: f32) -> f32 {
+    if sprite.starts_with("water_coastal") || sprite.contains("sand-shallow") {
+        0.0
+    } else if sprite.contains("beach") || sprite.contains("grass-sand") {
+        0.12
+    } else if sprite.contains("lava") {
+        0.86
+    } else if sprite.contains("mountain") {
+        1.0 + (4.3 - crater * 0.36).clamp(0.6, 3.0)
+    } else if sprite.contains("scree") || sprite.contains("grass-rock") || sprite.contains("ash-a")
+    {
+        0.50 + (5.0 - crater * 0.5).clamp(0.0, 2.1) * 0.62
+    } else {
+        0.28
+    }
+}
+
+fn nearest_town(p: Vec2, towns: &[Vec2; TOWN_COUNT]) -> usize {
+    (0..TOWN_COUNT)
+        .min_by(|&a, &b| {
+            towns[a]
+                .distance_squared(p)
+                .total_cmp(&towns[b].distance_squared(p))
+        })
+        .unwrap()
+}
+
+fn scatter(seed: u32, index: usize) -> u32 {
+    let mut x = (index as u32).wrapping_mul(0x9e37_79b1) ^ seed;
+    x = (x ^ (x >> 16)).wrapping_mul(0x7feb_352d);
+    x ^ (x >> 15)
+}
+
+pub(super) fn corners(p: Vec2, y: f32) -> [Vec3; 4] {
+    [
+        vec3(p.x, y, p.y),
+        vec3(p.x + 1.0, y, p.y),
+        vec3(p.x + 1.0, y, p.y + 1.0),
+        vec3(p.x, y, p.y + 1.0),
+    ]
+}
+
+pub(super) fn blank(atlas: Option<&Texture2D>) -> Mesh {
+    Mesh {
+        vertices: Vec::new(),
+        indices: Vec::new(),
+        texture: atlas.cloned(),
+    }
+}
+
+pub(super) fn uv(atlas: &Texture2D, source: Rect, order: [usize; 4]) -> [Vec2; 4] {
+    texture_uv(source, order, None).map(|point| point / atlas.size())
+}
+
+pub(super) fn quad(mesh: &mut Mesh, points: [Vec3; 4], uv: [Vec2; 4], color: Color) {
+    let index = mesh.vertices.len() as u16;
+    mesh.vertices.extend(
+        points
+            .into_iter()
+            .zip(uv)
+            .map(|(p, uv)| Vertex::new(p.x, p.y, p.z, uv.x, uv.y, color)),
+    );
+    mesh.indices
+        .extend([index, index + 1, index + 2, index, index + 2, index + 3]);
+}

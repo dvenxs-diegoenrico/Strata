@@ -1,6 +1,6 @@
 use macroquad::prelude::*;
 use strata_sim::calendar::DAYS_PER_MONTH;
-use strata_sim::campaign::{Activity, Campaign, Event};
+use strata_sim::campaign::{Activity, Campaign, Event, EventKind};
 
 use super::{button, label, Demo, EDGE, GOLD, HEIGHT, MUTED, PANEL, TEXT, WIDTH};
 
@@ -187,26 +187,50 @@ impl Journal {
     }
 }
 
+pub const LIFE_CONFIRM: Rect = Rect::new(647.0, 680.0, 202.0, 35.0);
+pub const LIFE_CLOSE: Rect = Rect::new(859.0, 680.0, 120.0, 35.0);
+const LIFE_HISTORY: Rect = Rect::new(803.0, 190.0, 176.0, 34.0);
+
 pub fn life_click(demo: &mut Demo, cursor: Vec2) -> Option<&'static str> {
-    if CLOSE.contains(cursor) {
+    if LIFE_CLOSE.contains(cursor) {
         demo.choose_life = false;
+        demo.life_draft = None;
         return None;
     }
     let id = demo.followed?;
     let campaign = demo.world.campaign()?;
-    if SCOPE.contains(cursor) {
+    if LIFE_HISTORY.contains(cursor) {
         demo.choose_life = false;
+        demo.life_draft = None;
         demo.journal = Some(Journal::new(true));
         return None;
     }
-    let age = demo.world.person(id).age(demo.world.month());
-    let activity = campaign
-        .options(id, age)
-        .find(|&activity| activity_rect(activity).contains(cursor))?;
-    match demo.world.decide(id, activity) {
+    if demo.world.person(id).died.is_some() || demo.world.finished() {
+        return None;
+    }
+    if campaign.activity_due(id).is_some() {
+        if LIFE_CONFIRM.contains(cursor) {
+            demo.take_life_turn(id);
+        }
+        return None;
+    }
+    if !LIFE_CONFIRM.contains(cursor) {
+        let age = demo.world.person(id).age(demo.world.month());
+        demo.life_draft = campaign
+            .options(id, age)
+            .find(|&action| activity_rect(action).contains(cursor))
+            .or(demo.life_draft);
+        demo.notice = None;
+        return None;
+    }
+    match demo.world.decide(id, demo.life_draft?) {
         Ok(()) => {
-            demo.choose_life = false;
-            Some("Actividad elegida para su próxima jornada.")
+            demo.life_draft = None;
+            demo.activity_result = None;
+            if demo.tutorial == Some(super::tutorial::Stage::Activity) {
+                demo.tutorial = Some(super::tutorial::Stage::Scheduled);
+            }
+            None
         }
         Err(error) => Some(error),
     }
@@ -217,15 +241,15 @@ pub fn life_draw(demo: &Demo, campaign: &Campaign, id: usize, cursor: Vec2) {
     let Some(life) = campaign.life(id) else {
         return;
     };
-    panel();
+    draw_rectangle(0.0, 0.0, WIDTH, HEIGHT, color_u8!(0, 0, 0, 175));
+    draw_rectangle(274.0, 165.0, 732.0, 565.0, PANEL);
+    draw_rectangle_lines(274.0, 165.0, 732.0, 565.0, 2.0, EDGE);
     let age = person.age(demo.world.month());
-    label(&person.name(id), 301.0, 253.0, 30.0, TEXT);
-    button("Historial personal", SCOPE, cursor, false);
     let home = campaign.household(life.household).unwrap();
     let health = life
         .death
         .map(|cause| format!("Falleció por {}", cause.name()))
-        .or_else(|| life.condition.map(|condition| condition.name().to_owned()))
+        .or_else(|| life.condition.map(|condition| condition.name().into()))
         .unwrap_or_else(|| {
             if life.practitioner {
                 "Ejerce la medicina".into()
@@ -233,6 +257,8 @@ pub fn life_draw(demo: &Demo, campaign: &Campaign, id: usize, cursor: Vec2) {
                 "Salud estable".into()
             }
         });
+    label(&person.name(id), 301.0, 217.0, 30.0, TEXT);
+    button("Historial personal", LIFE_HISTORY, cursor, false);
     label(
         &format!(
             "{age} años · Hogar {} · {} monedas · {health}",
@@ -240,7 +266,7 @@ pub fn life_draw(demo: &Demo, campaign: &Campaign, id: usize, cursor: Vec2) {
             home.coins
         ),
         301.0,
-        289.0,
+        247.0,
         17.0,
         TEXT,
     );
@@ -253,42 +279,199 @@ pub fn life_draw(demo: &Demo, campaign: &Campaign, id: usize, cursor: Vec2) {
             u32::from(life.needs[2]) * 100 / 255
         ),
         301.0,
-        321.0,
+        277.0,
         18.0,
         MUTED,
     );
     let quirks: Vec<_> = life.quirk_names().collect();
     if !quirks.is_empty() {
-        label(&quirks.join(" · "), 301.0, 350.0, 17.0, MUTED);
+        label(&quirks.join(" · "), 301.0, 303.0, 17.0, MUTED);
     }
-    let activity = campaign.activity_due(id).map_or_else(
+    let pending = campaign.activity_due(id);
+    let status = pending.map_or_else(
         || format!("Actividad actual · {}", life.activity.name()),
         |(action, day)| format!("Programada · {} · {}", action.name(), date(day)),
     );
-    label(&activity, 301.0, 385.0, 19.0, GOLD);
+    label(&status, 301.0, 330.0, 19.0, GOLD);
     if person.died.is_none() && !demo.world.finished() {
-        for action in campaign.options(id, age) {
-            button(
-                action.name(),
-                activity_rect(action),
-                cursor,
-                life.activity == action,
+        if pending.is_some() {
+            label(
+                "La orden se ejecutará en su próxima jornada semanal.",
+                301.0,
+                382.0,
+                20.0,
+                TEXT,
             );
+            label(
+                "Avanza a ese día o deja correr la partida a tu ritmo.",
+                301.0,
+                413.0,
+                18.0,
+                MUTED,
+            );
+            button("Ir a la decisión", LIFE_CONFIRM, cursor, true);
+        } else {
+            life_choices(demo, campaign, id, age, home.coins, cursor);
         }
     }
-    if life.due().is_some() {
-        label("Embarazo registrado", 301.0, 681.0, 17.0, GOLD);
+    if demo.life_draft.is_none() {
+        if let Some((_, day)) = demo.activity_result.filter(|&(target, _)| target == id) {
+            let result = life
+                .history
+                .iter()
+                .rev()
+                .filter_map(|&id| campaign.event(id))
+                .find(|event| event.kind == EventKind::Decision && event.day == day);
+            let text = result.map_or("La decisión quedó sin realizar.", |event| {
+                event.text.as_str()
+            });
+            for (index, line) in wrap(text, 78).iter().enumerate() {
+                label(line, 301.0, 630.0 + index as f32 * 20.0, 17.0, GOLD);
+            }
+        } else if life.due().is_some() {
+            label("Embarazo registrado", 301.0, 704.0, 17.0, GOLD);
+        }
     }
-    button("Cerrar", CLOSE, cursor, false);
+    button("Cerrar", LIFE_CLOSE, cursor, false);
+}
+
+fn life_choices(demo: &Demo, campaign: &Campaign, id: usize, age: u32, coins: u64, cursor: Vec2) {
+    let mut hovered = None;
+    for action in campaign.options(id, age) {
+        let card = activity_rect(action);
+        let selected = demo.life_draft == Some(action);
+        if card.contains(cursor) {
+            hovered = Some(action);
+        }
+        draw_rectangle(
+            card.x,
+            card.y,
+            card.w,
+            card.h,
+            if selected || card.contains(cursor) {
+                EDGE
+            } else {
+                super::BACK
+            },
+        );
+        draw_rectangle_lines(
+            card.x,
+            card.y,
+            card.w,
+            card.h,
+            1.0,
+            if selected { GOLD } else { EDGE },
+        );
+        label(
+            action.name(),
+            card.x + 10.0,
+            card.y + 19.0,
+            17.0,
+            if selected { GOLD } else { TEXT },
+        );
+        label(
+            activity_text(action).0,
+            card.x + 10.0,
+            card.y + 37.0,
+            15.0,
+            MUTED,
+        );
+    }
+    if let Some(action) = demo
+        .life_draft
+        .or_else(|| demo.activity_result.is_none().then_some(hovered).flatten())
+    {
+        label(activity_text(action).1, 301.0, 629.0, 16.0, TEXT);
+        if matches!(action, Activity::Help | Activity::Spend) {
+            let cost = action.coins_spent(coins);
+            let budget = if cost == 0 {
+                "Con el saldo actual, el hogar no puede pagar esta actividad.".into()
+            } else {
+                format!("Coste estimado con el saldo actual: {cost} monedas.")
+            };
+            label(&budget, 301.0, 652.0, 16.0, GOLD);
+        }
+    } else if demo.activity_result.is_none() {
+        label(
+            "Selecciona una actividad para ver su efecto antes de confirmarla.",
+            301.0,
+            630.0,
+            17.0,
+            MUTED,
+        );
+    }
+    if demo.life_draft.is_some() {
+        button("Confirmar actividad", LIFE_CONFIRM, cursor, true);
+        if let Some((notice, _)) = demo.notice.filter(|(_, expires)| get_time() < *expires) {
+            label(notice, 301.0, 704.0, 16.0, super::RED);
+        }
+    }
+}
+
+fn activity_text(action: Activity) -> (&'static str, &'static str) {
+    match action {
+        Activity::Work => (
+            "Cosecha y salario",
+            "Produce grano y cobra salario en el pueblo. Consume energía.",
+        ),
+        Activity::Thrift => (
+            "Trabajo con menos desgaste",
+            "Trabaja y cobra salario con menos desgaste que Trabajar la tierra.",
+        ),
+        Activity::Rest => (
+            "Recupera energía",
+            "Recupera energía a cambio de dedicar la jornada al descanso.",
+        ),
+        Activity::Loaf => (
+            "Recupera algo de energía",
+            "Recupera menos energía que Descansar y reduce un poco la comodidad.",
+        ),
+        Activity::Socialize => (
+            "Mejora la convivencia",
+            "Dedica la jornada a convivir y mejora la relación si encuentra a un vecino.",
+        ),
+        Activity::Help => (
+            "Comparte monedas",
+            "Da parte del dinero del hogar a otro hogar si encuentra a un vecino.",
+        ),
+        Activity::Spend => (
+            "Gasta para ganar comodidad",
+            "Usa monedas del hogar en el mercado para aumentar la comodidad.",
+        ),
+        Activity::Pray => (
+            "Aporta sentido personal",
+            "Mejora el sentido personal y consume un poco de energía.",
+        ),
+        Activity::Study => (
+            "Aporta a la medicina",
+            "Si estudia al cerrar el año, aporta al conocimiento médico de la isla.",
+        ),
+        Activity::Quarrel => (
+            "Deteriora una relación",
+            "Consume energía y empeora la relación con el vecino si lo encuentra.",
+        ),
+        Activity::Play => (
+            "Juego y convivencia",
+            "Aumenta la convivencia y el sentido personal a cambio de energía.",
+        ),
+        Activity::Learn => (
+            "Aprendizaje infantil",
+            "Aumenta el sentido personal y consume parte de la energía.",
+        ),
+        Activity::Chore => (
+            "Ayuda en casa",
+            "Mejora la comodidad y el sentido personal del menor a cambio de energía.",
+        ),
+    }
 }
 
 pub fn activity_rect(activity: Activity) -> Rect {
     let i = activity as usize;
     Rect::new(
         301.0 + (i % 3) as f32 * 227.0,
-        402.0 + (i / 3) as f32 * 42.0,
+        347.0 + (i / 3) as f32 * 54.0,
         216.0,
-        35.0,
+        47.0,
     )
 }
 
@@ -302,7 +485,7 @@ fn event_row(index: usize) -> Rect {
     Rect::new(301.0, 310.0 + index as f32 * 45.0, 678.0, 39.0)
 }
 
-fn date(day: u32) -> String {
+pub fn date(day: u32) -> String {
     let month = day / DAYS_PER_MONTH;
     format!(
         "A{} · M{} · D{}",
@@ -312,7 +495,7 @@ fn date(day: u32) -> String {
     )
 }
 
-fn shorten(text: &str, max: usize) -> String {
+pub fn shorten(text: &str, max: usize) -> String {
     if text.chars().count() <= max {
         return text.into();
     }

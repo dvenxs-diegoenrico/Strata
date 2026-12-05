@@ -14,11 +14,32 @@ pub struct Household {
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct FoodReport {
+    pub demand: u32,
+    pub distributed: u32,
+    pub missing_grain: u32,
+    pub unaffordable: u32,
+}
+
+impl FoodReport {
+    pub fn covered(self) -> u32 {
+        self.demand - self.missing_grain - self.unaffordable
+    }
+
+    pub fn shortage_percent(self) -> u32 {
+        100 * (self.demand - self.covered()) / self.demand.max(1)
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(super) struct Totals {
     pub opening: u32,
     pub produced: u32,
     pub demand: u32,
     pub sold: u32,
+    pub received: u32,
+    pub sent: u32,
+    pub distributed: u32,
     pub wages: u64,
     pub paid: u64,
     pub price: u32,
@@ -33,6 +54,9 @@ impl Totals {
             produced: self.produced,
             demand: self.demand,
             sold: self.sold,
+            received: self.received,
+            sent: self.sent,
+            distributed: self.distributed,
             price: self.price,
             next_price: price,
             scarcity_floor_days: self.scarcity_floor_days,
@@ -50,17 +74,29 @@ pub(super) struct TownEconomy {
     pub price: u32,
     pub previous_stock: u32,
     pub month: Totals,
+    pub daily: FoodReport,
 }
 
 impl TownEconomy {
     pub fn new(population: u32) -> Self {
-        Self {
+        let mut market = Self {
             firm: u64::from(population) * 300,
             grain: population * 85,
             price: 20,
             previous_stock: population * 85,
             month: Totals::default(),
-        }
+            daily: FoodReport::default(),
+        };
+        market.start_month();
+        market
+    }
+
+    pub fn start_month(&mut self) {
+        self.month = Totals {
+            opening: self.grain,
+            price: self.price,
+            ..Default::default()
+        };
     }
 
     pub fn quote(&mut self, pop: u32, month: u32, difficulty: Difficulty) {

@@ -64,13 +64,13 @@ impl MapCamera {
 
     pub fn zoom_at(&mut self, notch: f32, point: Vec2) {
         let anchor = self.world(point);
-        self.zoom = (self.zoom * 1.24_f32.powf(notch.clamp(-4.0, 4.0))).clamp(self.fit_zoom(), 5.0);
+        self.zoom = (self.zoom * 1.24_f32.powf(notch.clamp(-4.0, 4.0))).clamp(self.fit_zoom(), 8.0);
         self.center = anchor - (point - self.bounds.center()) / self.zoom;
         self.clamp();
     }
 
     pub fn focus(&mut self, center: Vec2) {
-        self.zoom = self.zoom.max(3.0);
+        self.zoom = self.zoom.max(4.1);
         self.center = center;
         self.clamp();
     }

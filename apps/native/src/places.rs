@@ -11,17 +11,16 @@ pub const ACTION: Rect = Rect::new(879.0, 355.0, 174.0, 32.0);
 pub const TOWN_PANORAMA: Rect = Rect::new(879.0, 182.0, 348.0, 104.0);
 
 pub fn town_focus(town: usize) -> Rect {
-    let (x, y) = [
-        (10.1, 23.0),
-        (16.0, 24.8),
-        (29.3, 21.5),
-        (28.4, 10.0),
-        (15.3, 10.1),
-    ][town];
-    let width = 211.0;
+    let (x, y) = super::TOWN_POINTS[town];
+    let center = MAP.point() + MAP.size() * vec2(x, y + 0.018);
+    let width = 131.0;
     let height = width * TOWN_PANORAMA.h / TOWN_PANORAMA.w;
-    let (x, y) = (MAP.x + x * MAP.w / 40.0, MAP.y + y * MAP.h / 30.0);
-    Rect::new(x - width / 2.0, y - height / 2.0, width, height)
+    Rect::new(
+        center.x - width / 2.0,
+        center.y - height / 2.0,
+        width,
+        height,
+    )
 }
 
 pub fn town_accent(town: usize) -> Color {
@@ -70,144 +69,231 @@ pub enum Action {
     Market,
     Bless,
     Follow,
-    Town,
+    Census,
+    Focus,
 }
 
 pub struct Place {
+    id: usize,
     pub name: &'static str,
     category: &'static str,
-    location: (f32, f32),
-    badge: (f32, f32),
     pub town: usize,
-    accent: Color,
+    description: &'static str,
     pub action: Action,
 }
 
-pub const ALL: [Place; 6] = [
+const fn place(
+    id: usize,
+    town: usize,
+    name: &'static str,
+    category: &'static str,
+    description: &'static str,
+    action: Action,
+) -> Place {
     Place {
-        name: "Mercado",
-        category: "COMERCIO",
-        location: (17.5, 20.5),
-        badge: (0.0, -21.0),
-        town: 0,
-        accent: color_u8!(235, 182, 99, 255),
-        action: Action::Market,
-    },
-    Place {
-        name: "Campos de cultivo",
-        category: "COSECHA",
-        location: (14.4, 24.7),
-        badge: (-31.0, 3.0),
-        town: 1,
-        accent: color_u8!(174, 204, 122, 255),
-        action: Action::Bless,
-    },
-    Place {
-        name: "Casa del consejo",
-        category: "VIDA CÍVICA",
-        location: (22.5, 22.5),
-        badge: (0.0, -21.0),
-        town: 2,
-        accent: color_u8!(185, 189, 230, 255),
-        action: Action::Town,
-    },
-    Place {
-        name: "Puente del río",
-        category: "RIBERA",
-        location: (31.5, 21.5),
-        badge: (30.0, 27.0),
-        town: 2,
-        accent: color_u8!(133, 205, 217, 255),
-        action: Action::Town,
-    },
-    Place {
-        name: "Taller",
-        category: "OFICIOS",
-        location: (14.5, 20.5),
-        badge: (16.0, 15.0),
-        town: 0,
-        accent: color_u8!(240, 161, 126, 255),
-        action: Action::Town,
-    },
-    Place {
-        name: "Barrio de las casas",
-        category: "VECINDARIO",
-        location: (23.5, 20.5),
-        badge: (0.0, -21.0),
-        town: 3,
-        accent: color_u8!(212, 174, 209, 255),
-        action: Action::Follow,
-    },
+        id,
+        name,
+        category,
+        town,
+        description,
+        action,
+    }
+}
+
+pub const ALL: [Place; 15] = [
+    place(
+        0,
+        0,
+        "Mercado",
+        "COMERCIO",
+        "Los hogares compran el grano aquí.",
+        Action::Market,
+    ),
+    place(
+        1,
+        1,
+        "Campos de cultivo",
+        "COSECHA",
+        "Los cultivos alimentan la reserva del pueblo.",
+        Action::Bless,
+    ),
+    place(
+        2,
+        2,
+        "Casa del consejo",
+        "VIDA CÍVICA",
+        "Desde aquí puedes consultar el padrón.",
+        Action::Census,
+    ),
+    place(
+        3,
+        2,
+        "Puente del río",
+        "CAMINO",
+        "El camino cruza el río hacia los huertos.",
+        Action::Focus,
+    ),
+    place(
+        4,
+        0,
+        "Taller del puerto",
+        "OFICIOS",
+        "El taller da al camino del muelle.",
+        Action::Focus,
+    ),
+    place(
+        5,
+        3,
+        "Barrio de las casas",
+        "VECINDARIO",
+        "Las casas se levantan junto al monte.",
+        Action::Follow,
+    ),
+    place(
+        6,
+        0,
+        "Muelle",
+        "COSTA",
+        "Las cajas marcan el embarcadero.",
+        Action::Focus,
+    ),
+    place(
+        7,
+        1,
+        "Granja de piedra",
+        "COSECHA",
+        "La granja está al borde de los campos.",
+        Action::Focus,
+    ),
+    place(
+        8,
+        1,
+        "Granero",
+        "ABASTO",
+        "Mira el precio del grano y cuánto se compra.",
+        Action::Market,
+    ),
+    place(
+        9,
+        2,
+        "Huertos de la ribera",
+        "COSECHA",
+        "Las parcelas se extienden al sur del río.",
+        Action::Focus,
+    ),
+    place(
+        10,
+        3,
+        "Taller de canteros",
+        "OFICIOS",
+        "El taller está junto a la ladera de piedra.",
+        Action::Focus,
+    ),
+    place(
+        11,
+        3,
+        "Mirador de la cumbre",
+        "CAMINO ALTO",
+        "Desde aquí se ve el bosque de la isla.",
+        Action::Focus,
+    ),
+    place(
+        12,
+        4,
+        "Plaza de Cenizal",
+        "VIDA CÍVICA",
+        "Las casas rodean el camino de ceniza.",
+        Action::Census,
+    ),
+    place(
+        13,
+        4,
+        "Hornos de ceniza",
+        "OFICIOS",
+        "El taller queda al pie del volcán.",
+        Action::Focus,
+    ),
+    place(
+        14,
+        4,
+        "Sendero del cráter",
+        "VOLCÁN",
+        "El sendero bordea las laderas del cráter.",
+        Action::Focus,
+    ),
 ];
 
+pub fn indices(town: usize) -> impl DoubleEndedIterator<Item = usize> {
+    ALL.iter()
+        .enumerate()
+        .filter(move |(_, place)| place.town == town)
+        .map(|(id, _)| id)
+}
+
+pub fn adjacent(index: usize, forward: bool) -> usize {
+    let town = ALL[index].town;
+    if forward {
+        indices(town)
+            .find(|&id| id > index)
+            .or_else(|| indices(town).next())
+    } else {
+        indices(town)
+            .rfind(|&id| id < index)
+            .or_else(|| indices(town).next_back())
+    }
+    .expect("every village has places")
+}
+
 impl Place {
-    fn point(&self) -> Vec2 {
+    pub fn normalized(&self) -> Vec2 {
+        let [x, y] = super::island::settlements::LANDMARKS[self.id].point;
+        let [width, depth] = super::island::settlements::SIZE;
         vec2(
-            MAP.x + self.location.0 * MAP.w / 40.0,
-            MAP.y + self.location.1 * MAP.h / 30.0,
+            (x as f32 + 0.5) / width as f32,
+            (y as f32 + 0.5) / depth as f32,
         )
     }
 
+    fn point(&self) -> Vec2 {
+        MAP.point() + MAP.size() * self.normalized()
+    }
+
     pub fn marker(&self) -> Rect {
-        let point = self.point() + Vec2::from(self.badge);
+        let point = self.point() + vec2(0.0, -7.0);
         Rect::new(point.x - 10.0, point.y - 10.0, 20.0, 20.0)
     }
 
     pub fn focus(&self) -> Rect {
         let center = self.point();
-        Rect::new(center.x - 89.5, center.y - 39.0, 179.0, 65.0)
+        Rect::new(center.x - 49.0, center.y - 20.0, 98.0, 36.0)
     }
 
-    fn detail(&self, world: &World) -> (String, String, &'static str) {
+    fn detail(&self, world: &World) -> (String, &'static str) {
         let town = &world.towns()[self.town];
-        match self.name {
-            "Mercado" => (
+        match self.action {
+            Action::Market => (
                 format!("{} monedas por ración", town.market.price()),
-                town.last_market
-                    .map_or("El mercado abre el próximo mes.".into(), |report| {
-                        format!(
-                            "Última venta: {} de {} raciones",
-                            report.trade.sold, report.trade.demand
-                        )
-                    }),
                 "Ver compras",
             ),
-            "Campos de cultivo" => (
-                town.last_market
-                    .map_or("La primera cosecha está por llegar.".into(), |report| {
-                        format!("Última cosecha: {} raciones", report.trade.produced)
-                    }),
-                format!("Reserva de {} raciones en el pueblo", town.grain),
-                "Bendecir cosecha",
-            ),
-            "Casa del consejo" => (
+            Action::Bless => (format!("{} de grano en almacén", town.grain), "Bendiciones"),
+            Action::Census => (
                 format!(
                     "{} habitantes en {}",
                     town.population, TOWN_NAMES[self.town]
                 ),
-                format!("La isla suma {} habitantes", world.population()),
                 "Abrir padrón",
             ),
-            "Puente del río" => (
-                "El camino cruza hacia la costa".into(),
-                "El agua corre bajo el paso de madera.".into(),
-                "Ver Ribera",
-            ),
-            "Taller" => (
-                "Techo de piedra y chimenea".into(),
-                "El taller da al camino del mercado.".into(),
-                "Ver Puerto",
-            ),
-            _ => (
+            Action::Follow => (
                 format!("{} vecinos en {}", town.population, TOWN_NAMES[self.town]),
-                "Elige a alguien para conocer su historia.".into(),
                 "Seguir a un vecino",
             ),
+            Action::Focus => (TOWN_NAMES[self.town].into(), "Acercar mapa"),
         }
     }
 }
 
 pub fn hovered_marker(camera: &MapCamera, cursor: Vec2) -> Option<usize> {
+    (camera.zoom() >= 2.3).then_some(())?;
     ALL.iter().position(|place| {
         camera
             .overlay(place.marker())
@@ -216,6 +302,9 @@ pub fn hovered_marker(camera: &MapCamera, cursor: Vec2) -> Option<usize> {
 }
 
 pub fn markers(camera: &MapCamera, selected: Option<usize>, cursor: Vec2) {
+    if camera.zoom() < 2.3 {
+        return;
+    }
     let hovered = hovered_marker(camera, cursor);
     for (index, place) in ALL.iter().enumerate() {
         let Some(r) = camera.overlay(place.marker()) else {
@@ -226,14 +315,21 @@ pub fn markers(camera: &MapCamera, selected: Option<usize>, cursor: Vec2) {
         if active {
             let point = camera.screen(place.point());
             if MAP.contains(point) {
-                draw_line(center.x, center.y, point.x, point.y, 2.0, place.accent);
+                draw_line(
+                    center.x,
+                    center.y,
+                    point.x,
+                    point.y,
+                    2.0,
+                    town_accent(place.town),
+                );
                 draw_rectangle_lines(
                     point.x - 13.0,
                     point.y - 13.0,
                     26.0,
                     26.0,
                     2.0,
-                    place.accent,
+                    town_accent(place.town),
                 );
             }
         }
@@ -241,15 +337,23 @@ pub fn markers(camera: &MapCamera, selected: Option<usize>, cursor: Vec2) {
             center.x,
             center.y,
             10.0,
-            if active { place.accent } else { BACK },
+            if active {
+                town_accent(place.town)
+            } else {
+                BACK
+            },
         );
-        draw_circle_lines(center.x, center.y, 10.0, 1.5, place.accent);
+        draw_circle_lines(center.x, center.y, 10.0, 1.5, town_accent(place.town));
         label(
             &(index + 1).to_string(),
             center.x - 3.8,
             center.y + 4.5,
             15.0,
-            if active { BACK } else { place.accent },
+            if active {
+                BACK
+            } else {
+                town_accent(place.town)
+            },
         );
     }
     if let Some(index) = hovered {
@@ -264,12 +368,38 @@ pub fn markers(camera: &MapCamera, selected: Option<usize>, cursor: Vec2) {
     }
 }
 
+pub fn draw_relief_marker(index: usize, point: Vec2, selected: bool, cursor: Vec2) {
+    let place = &ALL[index];
+    let accent = town_accent(place.town);
+    let hovered = point.distance(cursor) <= 10.0;
+    draw_circle(
+        point.x,
+        point.y,
+        10.0,
+        if selected || hovered { accent } else { BACK },
+    );
+    draw_circle_lines(point.x, point.y, 10.0, 1.5, accent);
+    draw_rectangle(
+        point.x - 2.0,
+        point.y - 2.0,
+        4.0,
+        4.0,
+        if selected || hovered { BACK } else { accent },
+    );
+    if hovered {
+        let x = (point.x - 76.0).clamp(MAP.x, MAP.x + MAP.w - 152.0);
+        let y = (point.y - 34.0).max(MAP.y);
+        draw_rectangle(x, y, 152.0, 22.0, BACK);
+        label(place.name, x + 7.0, y + 16.0, 15.0, TEXT);
+    }
+}
+
 pub fn card(index: usize, world: &World, preview: &Texture2D, notice: Option<&str>, cursor: Vec2) {
     let place = &ALL[index];
-    let (detail, footnote, caption) = place.detail(world);
-    label(place.category, 879.0, 142.0, 15.0, place.accent);
+    let (detail, caption) = place.detail(world);
+    label(place.category, 879.0, 142.0, 15.0, town_accent(place.town));
     button("Cerrar", CLOSE, cursor, false);
-    label(place.name, 879.0, 176.0, 30.0, TEXT);
+    label(place.name, 879.0, 176.0, 27.0, TEXT);
     draw_texture_ex(
         preview,
         879.0,
@@ -282,22 +412,26 @@ pub fn card(index: usize, world: &World, preview: &Texture2D, notice: Option<&st
         },
     );
     draw_rectangle_lines(879.0, 185.0, 348.0, 126.0, 1.0, EDGE);
-    draw_rectangle(879.0, 185.0, 3.0, 126.0, place.accent);
+    draw_rectangle(879.0, 185.0, 3.0, 126.0, town_accent(place.town));
     label(&detail, 879.0, 330.0, 17.0, TEXT);
     label(
-        notice.unwrap_or(&footnote),
+        notice.unwrap_or(place.description),
         879.0,
         349.0,
         16.0,
         if notice.is_some() {
-            place.accent
+            town_accent(place.town)
         } else {
             MUTED
         },
     );
     button(caption, ACTION, cursor, false);
     label(
-        &format!("{} / {}", index + 1, ALL.len()),
+        &format!(
+            "{} / {}",
+            indices(place.town).take_while(|&id| id != index).count() + 1,
+            indices(place.town).count()
+        ),
         1083.0,
         377.0,
         15.0,

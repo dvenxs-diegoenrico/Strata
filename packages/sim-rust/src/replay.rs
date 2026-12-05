@@ -9,6 +9,7 @@ const MAGIC: &[u8; 8] = b"STRATAR\0";
 // Bump this when simulation rules change; old commands must never silently produce another world.
 const MONTHLY_RULESET: u32 = 3;
 const DAILY_RULESET: u32 = 4;
+const SUPPLY_RULESET: u32 = 5;
 const HISTORICAL_FLAG: u32 = 1 << 31;
 const HEADER_BYTES: usize = 24;
 const LEGACY_ORDER_BYTES: usize = 6;
@@ -32,6 +33,7 @@ pub fn encode(world: &World) -> Vec<u8> {
             } else {
                 0
             };
+        let mut version = DAILY_RULESET;
         let records = campaign
             .inputs
             .iter()
@@ -40,9 +42,17 @@ pub fn encode(world: &World) -> Vec<u8> {
                 Input::Activity(order) => {
                     (order.tick, 16 + order.activity as u8, order.person as u32)
                 }
+                Input::Grain { tick, from, to } => {
+                    version = SUPPLY_RULESET;
+                    (*tick, 6, (from * TOWN_COUNT + to) as u32)
+                }
+                Input::Rations { tick, town } => {
+                    version = SUPPLY_RULESET;
+                    (*tick, 7, *town as u32)
+                }
             })
             .collect();
-        (DAILY_RULESET, founders, records)
+        (version, founders, records)
     } else {
         (MONTHLY_RULESET, world.founders(), legacy_records(world))
     };
@@ -96,7 +106,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let version = word(&data[8..]);
     let record_bytes = match version {
         1 => LEGACY_ORDER_BYTES, // Rules still match for games with only harvest decrees.
-        2 | MONTHLY_RULESET | DAILY_RULESET => ORDER_BYTES,
+        2 | MONTHLY_RULESET | DAILY_RULESET | SUPPLY_RULESET => ORDER_BYTES,
         _ => return Err("La partida pertenece a otra versión de la simulación."),
     };
     if !(data.len() - HEADER_BYTES).is_multiple_of(record_bytes) {
@@ -107,7 +117,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     }
     let seed = word(&data[12..]);
     let raw_founders = word(&data[16..]);
-    let daily = version == DAILY_RULESET;
+    let daily = version >= DAILY_RULESET;
     let founders = if daily {
         raw_founders & !HISTORICAL_FLAG
     } else {
@@ -159,6 +169,10 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             }
             4 if version >= MONTHLY_RULESET => world.decree(target, Decree::Shelter)?,
             5 if version >= MONTHLY_RULESET => world.decree(target, Decree::Families)?,
+            6 if version == SUPPLY_RULESET => {
+                world.send_grain(target / TOWN_COUNT, target % TOWN_COUNT)?;
+            }
+            7 if version == SUPPLY_RULESET => world.open_rations(target)?,
             16.. if daily => world.decide(
                 target,
                 *Activity::ALL
