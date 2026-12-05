@@ -1,6 +1,6 @@
 use macroquad::prelude::*;
 use strata_sim::calendar::DAYS_PER_MONTH;
-use strata_sim::campaign::{Activity, Campaign, Event};
+use strata_sim::campaign::{Activity, Campaign, Event, EventKind};
 
 use super::{button, label, Demo, EDGE, GOLD, HEIGHT, MUTED, PANEL, TEXT, WIDTH};
 
@@ -266,7 +266,7 @@ pub fn life_draw(demo: &Demo, campaign: &Campaign, id: usize, cursor: Vec2) {
         |(action, day)| format!("Programada · {} · {}", action.name(), date(day)),
     );
     label(&activity, 301.0, 385.0, 19.0, GOLD);
-    if person.died.is_none() && !demo.world.finished() {
+    if person.died.is_none() && !demo.world.finished() && campaign.activity_due(id).is_none() {
         for action in campaign.options(id, age) {
             button(
                 action.name(),
@@ -276,7 +276,20 @@ pub fn life_draw(demo: &Demo, campaign: &Campaign, id: usize, cursor: Vec2) {
             );
         }
     }
-    if life.due().is_some() {
+    if let Some((_, day)) = demo.activity_result.filter(|&(target, _)| target == id) {
+        let result = life
+            .history
+            .iter()
+            .rev()
+            .filter_map(|&event| campaign.event(event))
+            .find(|event| event.kind == EventKind::Decision && event.day == day);
+        let text = result.map_or("La decisión quedó sin realizar.", |event| {
+            event.text.as_str()
+        });
+        for (index, line) in wrap(text, 78).iter().enumerate() {
+            label(line, 301.0, 620.0 + index as f32 * 22.0, 17.0, GOLD);
+        }
+    } else if life.due().is_some() {
         label("Embarazo registrado", 301.0, 681.0, 17.0, GOLD);
     }
     button("Cerrar", CLOSE, cursor, false);
@@ -302,7 +315,7 @@ fn event_row(index: usize) -> Rect {
     Rect::new(301.0, 310.0 + index as f32 * 45.0, 678.0, 39.0)
 }
 
-fn date(day: u32) -> String {
+pub fn date(day: u32) -> String {
     let month = day / DAYS_PER_MONTH;
     format!(
         "A{} · M{} · D{}",
@@ -312,7 +325,7 @@ fn date(day: u32) -> String {
     )
 }
 
-fn shorten(text: &str, max: usize) -> String {
+pub fn shorten(text: &str, max: usize) -> String {
     if text.chars().count() <= max {
         return text.into();
     }

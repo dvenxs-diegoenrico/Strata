@@ -1,9 +1,9 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 use macroquad::prelude::*;
-use strata_sim::calendar::{Calendar, HOURS_PER_DAY, HOURS_PER_MONTH};
+use strata_sim::calendar::{Calendar, DAYS_PER_MONTH, HOURS_PER_DAY, HOURS_PER_MONTH};
 use strata_sim::campaign::Difficulty;
-use strata_sim::demo_world::{Decree, LifeAction, World, END_MONTH, TOWN_NAMES};
+use strata_sim::demo_world::{Decree, LifeAction, World, END_MONTH, TOWN_COUNT, TOWN_NAMES};
 
 use std::collections::BTreeSet;
 
@@ -17,6 +17,7 @@ mod menu;
 mod places;
 mod relief;
 mod save_slot;
+mod supply;
 use island::{Cast, Island, Season, Walker};
 use map_camera::MapCamera;
 
@@ -33,6 +34,7 @@ const TOWN_POINTS: [(f32, f32); 5] = [
     (0.34, 0.49),
 ];
 const SPEEDS: [f32; 4] = [0.0, 1.0, 4.0, 12.0];
+const CAMPAIGN_SPEEDS: [f32; 5] = [0.0, 1.0, 7.0, 28.0, 112.0];
 const BACK: Color = color_u8!(16, 24, 24, 255);
 const PANEL: Color = color_u8!(24, 36, 35, 255);
 const EDGE: Color = color_u8!(55, 72, 63, 255);
@@ -47,7 +49,7 @@ thread_local! {
         let font = load_ttf_font_from_bytes(include_bytes!("../assets/AtkinsonHyperlegible-Regular.ttf"))
             .expect("embedded interface font");
         let mut characters = Font::ascii_character_list();
-        characters.extend("ÁÉÍÓÚáéíóúñç·¿–".chars());
+        characters.extend("ÁÉÍÓÚáéíóúñç·¿–−".chars());
         for size in [15, 16, 17, 18, 19, 20, 23, 24, 25, 30, 32, 35, 69] {
             font.populate_font_cache(&characters, size);
         }
@@ -57,8 +59,8 @@ thread_local! {
 
 const PAUSE: Rect = Rect::new(43.0, 787.0, 129.0, 37.0);
 const STEP: Rect = Rect::new(743.0, 787.0, 67.0, 37.0);
-const BLESS: Rect = Rect::new(879.0, 355.0, 163.0, 34.0);
-const DROUGHT: Rect = Rect::new(1053.0, 355.0, 174.0, 34.0);
+const BLESS: Rect = Rect::new(879.0, 355.0, 110.0, 34.0);
+const DROUGHT: Rect = Rect::new(1105.0, 355.0, 122.0, 34.0);
 const NEXT: Rect = Rect::new(879.0, 586.0, 111.0, 34.0);
 const HEIR: Rect = Rect::new(997.0, 586.0, 111.0, 34.0);
 const MENU: Rect = Rect::new(1137.0, 29.0, 117.0, 36.0);
@@ -100,6 +102,10 @@ struct Demo {
     editing_seed: bool,
     relief: Option<relief::Relief>,
     guide: Option<guide::Page>,
+    supply: Option<supply::Supply>,
+    shipment: Option<supply::Shipment>,
+    last_food_alert: [Option<u32>; TOWN_COUNT],
+    activity_result: Option<(usize, u32)>,
 }
 
 impl Demo {
@@ -132,13 +138,29 @@ impl Demo {
             editing_seed: false,
             relief: None,
             guide: None,
+            supply: None,
+            shipment: None,
+            last_food_alert: [None; TOWN_COUNT],
+            activity_result: None,
         }
     }
 
     fn set_speed(&mut self, speed: usize) {
-        self.speed = if self.world.finished() { 0 } else { speed };
+        self.speed = if self.world.finished() {
+            0
+        } else {
+            speed.min(self.speeds().len() - 1)
+        };
         if self.speed > 0 {
             self.resume_speed = self.speed;
+        }
+    }
+
+    fn speeds(&self) -> &'static [f32] {
+        if self.world.campaign().is_some() {
+            &CAMPAIGN_SPEEDS
+        } else {
+            &SPEEDS
         }
     }
 
@@ -151,36 +173,107 @@ impl Demo {
     }
 
     fn advance(&mut self) {
-        if self.title
-            || self.confirm_restart
-            || self.explain_market
-            || self.choose_life
-            || self.census.is_some()
-            || self.choose_blessing
-            || self.journal.is_some()
-            || self.guide.is_some()
-            || self.speed == 0
+        let dt = get_frame_time().min(0.25);
+        if self.wants_map_input()
+            && self
+                .shipment
+                .as_mut()
+                .is_some_and(|shipment| shipment.advance(dt))
         {
+            self.shipment = None;
+        }
+        if !self.wants_map_input() || self.speed == 0 {
             return;
         }
-        let dt = get_frame_time().min(0.25);
         self.scene_time += dt;
-        let rate = if self.world.campaign().is_some() {
-            [0.0, 7.0, 28.0, 112.0][self.speed]
-        } else {
-            SPEEDS[self.speed]
-        };
-        self.remainder += rate * dt;
+        self.remainder += self.speeds()[self.speed] * dt;
         for _ in 0..12 {
             if self.remainder < 1.0 || self.world.finished() {
                 break;
             }
-            self.world.advance_day();
             self.remainder -= 1.0;
+            if self.advance_automatic_day() {
+                break;
+            }
         }
         if self.world.finished() {
             self.set_speed(0);
         }
+    }
+
+    fn advance_automatic_day(&mut self) -> bool {
+        let shortage = |world: &World, town| {
+            world
+                .campaign()
+                .and_then(|campaign| campaign.food_report(town))
+                .map_or(0, |report| report.shortage_percent())
+        };
+        let before: [u32; TOWN_COUNT] = std::array::from_fn(|town| shortage(&self.world, town));
+        self.world.advance_day();
+        let Some(campaign) = self.world.campaign().filter(|_| !self.world.finished()) else {
+            return false;
+        };
+        let day = campaign.day();
+        let crisis = (0..TOWN_COUNT)
+            .filter_map(|town| {
+                let after = shortage(&self.world, town);
+                (before[town] < supply::ALERT_THRESHOLD
+                    && after >= supply::ALERT_THRESHOLD
+                    && self.last_food_alert[town].is_none_or(|last| day - last >= DAYS_PER_MONTH))
+                .then_some((after, town))
+            })
+            .max();
+        if let Some((_, town)) = crisis {
+            self.last_food_alert[town] = Some(day);
+            self.set_speed(0);
+            self.remainder = 0.0;
+            self.select_town(town);
+            self.supply = Some(supply::Supply::new(true));
+            true
+        } else {
+            false
+        }
+    }
+
+    fn step_day(&mut self) {
+        self.set_speed(0);
+        if !self.world.finished() {
+            self.world.advance_day();
+            self.scene_time += 0.35;
+            self.remainder = 0.0;
+        }
+    }
+
+    fn select_town(&mut self, town: usize) {
+        if town != self.town {
+            self.town = town;
+            self.followed = self.world.villager(town, None);
+        }
+        self.place = None;
+    }
+
+    fn take_life_turn(&mut self, id: usize) {
+        if let Some((_, day)) = self
+            .world
+            .campaign()
+            .and_then(|campaign| campaign.activity_due(id))
+        {
+            self.set_speed(0);
+            while !self.world.finished()
+                && self.world.person(id).died.is_none()
+                && self
+                    .world
+                    .campaign()
+                    .is_some_and(|campaign| campaign.day() < day)
+            {
+                self.step_day();
+            }
+            self.activity_result = Some((id, day));
+            self.notice = None;
+        } else {
+            self.activity_result = None;
+        }
+        self.choose_life = true;
     }
 
     fn click(&mut self, cursor: Vec2, walkers: &[Walker]) {
@@ -241,6 +334,19 @@ impl Demo {
         }
         if guide::OPEN.contains(cursor) {
             self.open_guide();
+            return;
+        }
+        if let Some(supply) = &mut self.supply {
+            match supply.click(&mut self.world, self.town, cursor) {
+                supply::Action::Close => self.supply = None,
+                supply::Action::NextDay => self.step_day(),
+                supply::Action::Blessings => {
+                    self.supply = None;
+                    self.choose_blessing = true;
+                }
+                supply::Action::Shipped(shipment) => self.shipment = Some(shipment),
+                supply::Action::Stay => {}
+            }
             return;
         }
         if self.choose_blessing {
@@ -412,9 +518,11 @@ impl Demo {
         } else if PAUSE.contains(cursor) {
             self.toggle_pause();
         } else if STEP.contains(cursor) {
+            self.set_speed(0);
+            self.remainder = 0.0;
             self.world.advance();
         } else if campaign_ui::DAY.contains(cursor) && self.world.campaign().is_some() {
-            self.world.advance_day();
+            self.step_day();
         } else if SAVE.contains(cursor) {
             let text = save_slot::save(&self.world, &self.watched, self.followed)
                 .err()
@@ -432,11 +540,17 @@ impl Demo {
             && self.followed.is_some()
             && self.world.campaign().is_some()
         {
+            self.activity_result = None;
             self.choose_life = true;
         } else if self.place.is_none() && WHY.contains(cursor) {
             self.explain_market = true;
         } else if self.place.is_none() && BLESS.contains(cursor) {
             self.choose_blessing = true;
+        } else if self.place.is_none()
+            && supply::OPEN.contains(cursor)
+            && self.world.campaign().is_some()
+        {
+            self.supply = Some(supply::Supply::new(false));
         } else if self.place.is_none() && DROUGHT.contains(cursor) {
             self.order(Decree::Drought);
         } else if NEXT.contains(cursor) {
@@ -445,17 +559,18 @@ impl Demo {
             if let Some(heir) = self.followed.and_then(|id| self.world.heir(id)) {
                 self.followed = Some(heir);
             }
-        } else if LIFE.contains(cursor)
-            && self
+        } else if LIFE.contains(cursor) {
+            if let Some(id) = self
                 .followed
-                .is_some_and(|id| self.world.person(id).died.is_none())
-        {
-            self.choose_life = true;
+                .filter(|&id| self.world.person(id).died.is_none())
+            {
+                self.take_life_turn(id);
+            }
         } else if MENU.contains(cursor) {
             self.title = true;
             self.set_speed(0);
         } else {
-            for speed in 1..SPEEDS.len() {
+            for speed in 1..self.speeds().len() {
                 if speed_button(speed).contains(cursor) {
                     self.set_speed(speed);
                 }
@@ -481,7 +596,6 @@ impl Demo {
             .or_else(|| self.world.villager(0, None));
         self.title = false;
         self.started = true;
-        self.set_speed(1);
     }
 
     fn load(&mut self) {
@@ -503,6 +617,9 @@ impl Demo {
                 self.remainder = 0.0;
                 self.place = None;
                 self.burst = None;
+                self.shipment = None;
+                self.last_food_alert = [None; TOWN_COUNT];
+                self.activity_result = None;
                 self.relief = None;
                 self.title = false;
                 self.started = true;
@@ -558,6 +675,7 @@ impl Demo {
             || self.explain_market
             || self.choose_blessing
             || self.journal.is_some()
+            || self.supply.is_some()
             || self.guide.is_some()
             || self.census.is_some())
     }
@@ -567,7 +685,7 @@ impl Demo {
         self.view.cancel();
         self.guide = Some(if self.choose_life {
             guide::Page::People
-        } else if self.explain_market {
+        } else if self.explain_market || self.supply.is_some() {
             guide::Page::Market
         } else if self.choose_blessing {
             guide::Page::Blessings
@@ -639,6 +757,11 @@ async fn main() {
         .filter(|arg| arg == "--smoke-relief")
         .and_then(|_| std::env::args_os().nth(2))
         .map(std::path::PathBuf::from);
+    let supply_shots = std::env::args_os()
+        .nth(1)
+        .filter(|arg| arg == "--smoke-supply")
+        .and_then(|_| std::env::args_os().nth(2))
+        .map(std::path::PathBuf::from);
     let guide_shots = std::env::args_os()
         .nth(1)
         .filter(|arg| arg == "--smoke-guide")
@@ -695,6 +818,12 @@ async fn main() {
     let mut suppress_touch_click = false;
     if guide_shots.is_some() {
         guide::exercise(&mut demo);
+    } else if supply_shots.is_some() {
+        demo.start();
+        assert_eq!(demo.speed, 0);
+        assert_eq!(demo.speeds()[demo.resume_speed], 1.0);
+        demo.click(supply::OPEN.center(), &[]);
+        assert!(demo.supply.is_some());
     } else if relief_shots.is_some() {
         demo.start();
         demo.set_speed(0);
@@ -873,6 +1002,10 @@ async fn main() {
             if is_key_pressed(KeyCode::Escape) {
                 demo.journal = None;
             }
+        } else if demo.supply.is_some() {
+            if is_key_pressed(KeyCode::Escape) {
+                demo.supply = None;
+            }
         } else if demo.choose_life {
             if is_key_pressed(KeyCode::Escape) {
                 demo.choose_life = false;
@@ -904,8 +1037,9 @@ async fn main() {
             if is_key_pressed(KeyCode::C) && demo.world.campaign().is_some() && !demo.title {
                 demo.journal = Some(campaign_ui::Journal::new(false));
             }
-            for (speed, key) in [KeyCode::Key1, KeyCode::Key2, KeyCode::Key3]
+            for (speed, key) in [KeyCode::Key1, KeyCode::Key2, KeyCode::Key3, KeyCode::Key4]
                 .into_iter()
+                .take(demo.speeds().len() - 1)
                 .enumerate()
             {
                 if is_key_pressed(key) {
@@ -1021,6 +1155,100 @@ async fn main() {
                     demo.click(relief::LIGHT.center(), &[]);
                 }
                 2 => demo.click(relief::TERRAIN.center(), &[]),
+                _ => return,
+            }
+            smoke_stage += 1;
+            next_frame().await;
+            continue;
+        }
+        if let Some(directory) = &supply_shots {
+            let views = [
+                "abasto.png",
+                "envio.png",
+                "reparto.png",
+                "ruta.png",
+                "decision.png",
+                "escasez.png",
+                "recuperacion.png",
+            ];
+            let output = directory.join(views[smoke_stage]);
+            get_screen_data().export_png(output.to_str().unwrap());
+            match smoke_stage {
+                0 => {
+                    let before = demo.world.towns()[0].grain;
+                    let amount = demo.world.grain_offer(1, 0);
+                    assert!(amount > 0);
+                    demo.click(supply::donor_rect(0).center(), &[]);
+                    assert_eq!(demo.world.towns()[0].grain, before + amount);
+                    assert_eq!(demo.shipment.as_ref().unwrap().amount, amount);
+                    assert_eq!(demo.world.tick(), 0);
+                }
+                1 => {
+                    demo.click(supply::RATIONS.center(), &[]);
+                    assert_eq!(demo.world.providence(), 2);
+                    demo.click(supply::DAY.center(), &[]);
+                    assert_eq!(demo.world.tick(), HOURS_PER_DAY);
+                    assert!(
+                        demo.world
+                            .campaign()
+                            .unwrap()
+                            .food_report(0)
+                            .unwrap()
+                            .demand
+                            > 0
+                    );
+                }
+                2 => {
+                    demo.click(supply::CLOSE.center(), &[]);
+                    assert!(demo.supply.is_none());
+                    demo.shipment.as_mut().unwrap().advance(1.5);
+                }
+                3 => {
+                    let id = demo.followed.unwrap();
+                    demo.click(LIFE.center(), &[]);
+                    demo.click(
+                        campaign_ui::activity_rect(strata_sim::campaign::Activity::Rest).center(),
+                        &[],
+                    );
+                    let (_, due) = demo.world.campaign().unwrap().activity_due(id).unwrap();
+                    demo.click(LIFE.center(), &[]);
+                    assert_eq!(demo.world.campaign().unwrap().day(), due);
+                    assert_eq!(demo.activity_result, Some((id, due)));
+                    assert_eq!(
+                        demo.world.campaign().unwrap().life(id).unwrap().activity,
+                        strata_sim::campaign::Activity::Rest
+                    );
+                }
+                4 => {
+                    demo.difficulty = Difficulty::Historical;
+                    demo.start();
+                    demo.set_speed(4);
+                    assert!((0..336).any(|_| demo.advance_automatic_day()));
+                    assert_eq!(demo.speed, 0);
+                    assert!(demo.supply.is_some());
+                    assert!(
+                        demo.world
+                            .campaign()
+                            .unwrap()
+                            .food_report(demo.town)
+                            .unwrap()
+                            .shortage_percent()
+                            >= supply::ALERT_THRESHOLD
+                    );
+                }
+                5 => {
+                    let town = demo.town;
+                    let before = demo.world.campaign().unwrap().food_report(town).unwrap();
+                    let (index, _) = supply::donors(town)
+                        .enumerate()
+                        .max_by_key(|&(_, from)| demo.world.grain_offer(from, town))
+                        .unwrap();
+                    demo.click(supply::donor_rect(index).center(), &[]);
+                    assert!(demo.shipment.is_some());
+                    demo.click(supply::DAY.center(), &[]);
+                    let after = demo.world.campaign().unwrap().food_report(town).unwrap();
+                    assert!(after.shortage_percent() < before.shortage_percent());
+                }
                 _ => return,
             }
             smoke_stage += 1;
@@ -1430,6 +1658,20 @@ fn render(
             TEXT,
         );
     }
+    if demo.supply.is_none() {
+        if let Some(shipment) = &demo.shipment {
+            let anchor = |town| {
+                if let Some(relief) = &demo.relief {
+                    relief.anchor(town)
+                } else {
+                    Some(demo.view.screen(town_pin(town).center() + vec2(0.0, 28.0)))
+                }
+            };
+            if let (Some(from), Some(to)) = (anchor(shipment.from), anchor(shipment.to)) {
+                shipment.draw(from, to);
+            }
+        }
+    }
 
     draw_rectangle(26.0, 766.0, 800.0, 73.0, PANEL);
     draw_rectangle_lines(26.0, 766.0, 800.0, 73.0, 1.0, EDGE);
@@ -1443,12 +1685,12 @@ fn render(
         cursor,
         demo.speed != 0,
     );
-    let speed_labels = if world.campaign().is_some() {
-        ["1 sem/s", "1 mes/s", "4 meses/s"]
+    let speed_labels: &[&str] = if world.campaign().is_some() {
+        &["1 día/s", "1 sem/s", "1 mes/s", "4 meses/s"]
     } else {
-        ["1 mes/s", "4 meses/s", "12 meses/s"]
+        &["1 mes/s", "4 meses/s", "12 meses/s"]
     };
-    for (speed, caption) in speed_labels.into_iter().enumerate() {
+    for (speed, caption) in speed_labels.iter().enumerate() {
         button(
             caption,
             speed_button(speed + 1),
@@ -1464,6 +1706,8 @@ fn render(
     right_panel(demo, portraits, place_preview, walkers, cursor);
     if demo.confirm_restart {
         restart_dialog(cursor);
+    } else if let Some(supply) = &demo.supply {
+        supply.draw(world, demo.town, cursor);
     } else if demo.explain_market {
         market_dialog(demo, cursor);
     } else if let Some(journal) = &demo.journal {
@@ -1525,17 +1769,29 @@ fn right_panel(
             MUTED,
         );
         button("¿Por qué?", WHY, cursor, false);
-        let food = if town.shortage == 0 {
+        let daily = world
+            .campaign()
+            .and_then(|campaign| campaign.food_report(demo.town));
+        let shortage = daily.map_or(town.shortage, |report| report.shortage_percent());
+        let food = if world.campaign().is_some() && daily.is_none() {
+            "Abasto pendiente".into()
+        } else if shortage == 0 {
             "Abasto cubierto".into()
         } else {
-            format!("Falta de alimento: {}%", town.shortage)
+            format!("Falta de alimento: {shortage} %")
         };
         label(
             &food,
             879.0,
             328.0,
             17.0,
-            if town.shortage == 0 { GREEN } else { RED },
+            if daily.is_none() && world.campaign().is_some() {
+                MUTED
+            } else if shortage == 0 {
+                GREEN
+            } else {
+                RED
+            },
         );
         let decree = match town.order {
             Some((order, until)) => {
@@ -1549,15 +1805,39 @@ fn right_panel(
             label(&decree, 879.0, 349.0, 16.0, MUTED);
         }
         button("Bendiciones", BLESS, cursor, false);
-        button("Retener lluvias (+2)", DROUGHT, cursor, false);
+        if let Some(campaign) = world.campaign() {
+            button(
+                if campaign.ration_days(demo.town) > 0 {
+                    "Reparto"
+                } else {
+                    "Abasto"
+                },
+                supply::OPEN,
+                cursor,
+                daily.is_none() || shortage >= supply::ALERT_THRESHOLD,
+            );
+        }
+        button("Sequía (+2)", DROUGHT, cursor, false);
     }
 
     draw_line(879.0, 400.0, 1227.0, 400.0, 1.0, EDGE);
     label("SEGUIR UNA VIDA", 879.0, 425.0, 15.0, GOLD);
     if let Some(id) = demo.followed {
         let person = world.person(id);
-        if person.died.is_none() {
-            button("Elegir actividad", LIFE, cursor, false);
+        let pending = world
+            .campaign()
+            .and_then(|campaign| campaign.activity_due(id));
+        if person.died.is_none() && !world.finished() {
+            button(
+                if pending.is_some() {
+                    "Ir a la decisión"
+                } else {
+                    "Elegir actividad"
+                },
+                LIFE,
+                cursor,
+                pending.is_some(),
+            );
         }
         let face = if person.female { 0.0 } else { 48.0 };
         let mood = if person.died.is_some() {
@@ -1620,11 +1900,17 @@ fn right_panel(
                 .map(|cause| format!("Falleció por {}", cause.name()))
                 .or_else(|| life.condition.map(|condition| condition.name().to_owned()))
                 .unwrap_or_else(|| {
-                    format!(
-                        "{} · {} % ánimo",
-                        life.activity.name(),
-                        u32::from(life.mood) * 100 / 255
-                    )
+                    if let Some((_, day)) = pending {
+                        format!("Decisión · {}", campaign_ui::date(day))
+                    } else if life.received_ration {
+                        format!("Recibió grano · {} % hambre", life.hunger)
+                    } else {
+                        format!(
+                            "{} · {} % ánimo",
+                            life.activity.name(),
+                            u32::from(life.mood) * 100 / 255
+                        )
+                    }
                 });
             label(&status, 879.0, 568.0, 16.0, MUTED);
             button("Ver ficha", campaign_ui::LEDGER, cursor, false);
@@ -1697,7 +1983,13 @@ fn right_panel(
         label("CRÓNICA", 879.0, 748.0, 15.0, GOLD);
     }
     for (index, entry) in world.entries().take(3).enumerate() {
-        label(&entry.text, 879.0, 772.0 + index as f32 * 22.0, 16.0, MUTED);
+        label(
+            &campaign_ui::shorten(&entry.text, 47),
+            879.0,
+            772.0 + index as f32 * 22.0,
+            16.0,
+            MUTED,
+        );
     }
 }
 
@@ -1770,8 +2062,9 @@ fn market_dialog(demo: &Demo, cursor: Vec2) {
         };
         let portions = if demo.world.campaign().is_some() {
             format!(
-                "Grano comprado: {} / {} unidades.",
-                trade.sold, trade.demand
+                "Grano cubierto: {} / {} unidades.",
+                trade.sold + trade.distributed,
+                trade.demand
             )
         } else {
             format!(
@@ -1799,6 +2092,18 @@ fn market_dialog(demo: &Demo, cursor: Vec2) {
         ];
         for (i, line) in market_lines.iter().enumerate() {
             label(line, 400.0, 356.0 + 29.0 * i as f32, 18.0, MUTED);
+        }
+        if trade.received > 0 || trade.sent > 0 || trade.distributed > 0 {
+            label(
+                &format!(
+                    "Recibido {} · Enviado {} · Repartido {}",
+                    trade.received, trade.sent, trade.distributed
+                ),
+                400.0,
+                530.0,
+                17.0,
+                GOLD,
+            );
         }
     } else {
         label(
@@ -1849,7 +2154,7 @@ fn town_pin(index: usize) -> Rect {
 }
 
 fn speed_button(speed: usize) -> Rect {
-    Rect::new(188.0 + (speed - 1) as f32 * 124.0, 787.0, 114.0, 37.0)
+    Rect::new(188.0 + (speed - 1) as f32 * 94.0, 787.0, 87.0, 37.0)
 }
 
 fn metric(title: &str, value: &str, x: f32) {

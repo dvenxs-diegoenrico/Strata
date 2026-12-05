@@ -127,7 +127,7 @@ impl Page {
         match self {
             Self::Starting => Some([
                 ("1. Inicia una campaña", "La semilla identifica la isla. La dificultad Benigna da más margen cuando falta alimento. Tu objetivo es guiar a cinco pueblos durante cien años."),
-                ("2. Lee la ficha del pueblo", "Pulsa el nombre de un pueblo en el mapa. A la derecha verás su panorama, habitantes, grano, precio y decreto activo. Abre Lugares para explorar puntos de interés."),
+                ("2. Empieza con el abasto", "La campaña empieza en pausa. Pulsa un pueblo y abre Abasto para ver su reserva. Envía grano de otro pueblo o abre un reparto. Avanza un día y compara cuánto alimento se cubrió."),
                 ("3. Elige a quién seguir", "Pulsa una figura o abre Padrón y busca a alguien. Usa Pausar y +1 mes para observar cambios a tu ritmo. Guarda tu partida desde la barra superior."),
             ]),
             Self::Map => Some([
@@ -138,7 +138,7 @@ impl Page {
                     "Habitantes cuenta a toda la isla. El mapa ilustrado muestra más figuras al acercarte y puedes buscar al resto en Padrón."
                 }),
                 ("Avanza a tu ritmo", if daily {
-                    "Abajo están los controles del tiempo. Espacio pausa o continúa, 1-3 cambian la velocidad y +1 día o +1 mes avanzan manualmente. La temporada se muestra encima del mapa."
+                    "Espacio pausa o continúa a 1 día/s al inicio. Las teclas 1–4 cambian el ritmo. También puedes avanzar un día o un mes. Si un pueblo entra en escasez durante el avance automático, el juego se pausa."
                 } else {
                     "Abajo están los controles del tiempo. Espacio pausa o continúa, 1-3 cambian la velocidad y +1 mes avanza manualmente."
                 }),
@@ -151,7 +151,7 @@ impl Page {
                     "El panel muestra su edad, generación, pareja y descendientes. Familia abre sus vínculos. Si tiene un hijo vivo, puedes pasar a seguirlo con Seguir hijo."
                 }),
                 ("Elige su próxima actividad", if daily {
-                    "Las opciones dependen de su edad. La orden se ejecuta el próximo día de decisión semanal de esa persona. Ver ficha indica cuándo y su historial registra el resultado."
+                    "Elige una actividad según la edad. Pulsa Ir a la decisión para avanzar a su próxima jornada y ver el resultado. También puedes dejar que llegue por el avance normal."
                 } else {
                     "Esta partida usa reglas mensuales. Puedes dejar preparada una actividad para el próximo mes. Trabajar está disponible según la edad."
                 }),
@@ -162,8 +162,8 @@ impl Page {
                 } else {
                     "Esta partida liquida el mercado por mes y agrupa las cuentas por pueblo. La cosecha, el precio y las compras determinan cuántas raciones se sirven."
                 }),
-                ("¿Por qué falta alimento?", "Puede faltar grano en el almacén o dinero para comprarlo. Al cerrar el mes, ¿Por qué? muestra cosecha, compras, salarios y cotización. Consulta la ficha de un habitante para ver cómo le afecta el hambre."),
-                ("Lee los cambios de cada pueblo", "Compara el abasto entre pueblos antes de gastar providencia. La temporada, el clima y los decretos de cosecha o sequía afectan la producción."),
+                ("¿Por qué falta alimento?", "Abasto distingue la falta de grano de la falta de monedas. ¿Por qué? resume la cosecha, los salarios y el precio del último mes. Consulta la ficha de un habitante para ver cómo le afecta el hambre."),
+                ("Elige cómo responder", "Trae grano de un pueblo que tenga excedente. Si los hogares no pueden pagar, abre un reparto por 1 punto de providencia. Usa el grano del almacén durante siete días para cubrir esas raciones."),
             ]),
             Self::Chronicle => Some([
                 ("Abre la crónica", if daily {
@@ -284,7 +284,9 @@ pub fn exercise(demo: &mut super::Demo) {
     assert!(demo.guide.is_none());
 
     demo.click(super::menu::NEW.center(), &[]);
-    assert!(!demo.title && demo.started && demo.speed > 0);
+    assert!(!demo.title && demo.started && demo.speed == 0);
+    demo.click(super::PAUSE.center(), &[]);
+    assert_eq!(demo.speed, 1);
     let speed = demo.speed;
     let tick = demo.world.tick();
     demo.click(OPEN.center(), &[]);

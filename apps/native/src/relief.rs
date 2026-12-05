@@ -411,6 +411,10 @@ impl Relief {
         })
     }
 
+    pub fn anchor(&self, town: usize) -> Option<Vec2> {
+        self.anchors.get(town).map(|&point| point + vec2(0.0, 15.0))
+    }
+
     pub fn overlay(&self, demo: &Demo, cursor: Vec2) {
         for (town, &point) in self.anchors.iter().enumerate() {
             if let Some(rect) = visible_pin(point) {

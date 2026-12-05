@@ -10,8 +10,9 @@ Abre **Guía de juego** en el menú o **Guía** durante la partida. También pue
 pulsar **G**. La simulación permanece en pausa mientras lees y recupera su
 ritmo anterior al cerrar la guía.
 
-- Inicia una campaña con una semilla y dificultad. Puedes pausar con
-  espacio, cambiar la velocidad con **1–3** o avanzar un día o un mes.
+- Una campaña nueva empieza en pausa. Pulsa espacio para avanzar a **1 día/s**,
+  cambia el ritmo con **1–4** o avanza un día o un mes manualmente. El avance
+  automático se pausa cuando un pueblo alcanza el 15 % de raciones sin cubrir.
 - Selecciona un pueblo para ver su panorama, el abasto y los decretos. En
   ambos mapas puedes arrastrar y acercar con la rueda, los botones **+ / −**
   o un gesto de pinza. **Relieve 3D** levanta la misma isla ilustrada con sus
@@ -22,11 +23,16 @@ ritmo anterior al cerrar la guía.
   muestra su parentesco directo. Abre **Ver ficha** para conocer su
   hogar, monedas, salud, ánimo, necesidades y actividad.
 - **Elegir actividad** programa una decisión en la próxima jornada semanal
-  de esa persona. Las opciones dependen de su edad. **Crónica** (**C**)
+  de esa persona. **Ir a la decisión** avanza a esa jornada y muestra el
+  resultado. Las opciones dependen de su edad. **Crónica** (**C**)
   muestra sucesos de la isla y de la vida seguida. En cada ficha de la
   crónica puedes abrir su causa cuando está registrada.
-- **Bendiciones** ofrece cosecha, resguardo y familias. **Retener lluvias**
-  reduce la producción. Cada pueblo admite un decreto activo.
+- **Abasto** distingue la falta de grano de la de monedas. Puedes traer grano
+  de otro pueblo. Por 1 punto de providencia, puedes repartir grano del
+  almacén durante siete días a hogares que no pueden pagar. Avanza un día
+  desde el panel para comparar la cobertura.
+- **Bendiciones** ofrece cosecha, resguardo y familias. **Sequía** reduce
+  la producción. Cada pueblo admite un decreto activo.
 - La campaña puntúa cuatro metas al final de cien años. Al menos 500
   habitantes, siete generaciones, un récord de 25 años sin hambruna y
   alcanzar el nivel T3 de salud pública.

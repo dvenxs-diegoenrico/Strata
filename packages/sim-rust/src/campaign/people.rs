@@ -63,6 +63,7 @@ pub struct Life {
     pub genes: [u8; 7],
     pub quirks: [Option<u8>; 3],
     pub hunger: u8,
+    pub received_ration: bool,
     pub mood: u8,
     pub condition: Option<Condition>,
     pub death: Option<DeathCause>,
@@ -107,6 +108,7 @@ impl Life {
             genes: std::array::from_fn(|_| 98 + roll(rng, 61) as u8),
             quirks: next_quirks,
             hunger: 0,
+            received_ration: false,
             mood: 128,
             condition: None,
             death: None,
@@ -251,6 +253,7 @@ impl Campaign {
                 _ => true,
             };
             let resident = &mut self.lives[id];
+            let before = resident.needs;
             if effect_applied {
                 for (need, effect) in resident.needs.iter_mut().zip(verb.effect) {
                     *need = (i32::from(*need) + effect).clamp(0, 255) as u8;
@@ -270,7 +273,27 @@ impl Campaign {
                     (true, Some(peer)) => format!(" · con {peer}"),
                     (true, None) => String::new(),
                 };
-                let text = format!("{} eligió «{}»{detail}.", person.name(id), activity.name());
+                let mut changes = Vec::new();
+                for (index, resource) in [(1, "energía"), (2, "convivencia")] {
+                    let percent = |value| i32::from(value) * 100 / 255;
+                    let delta = percent(resident.needs[index]) - percent(before[index]);
+                    if delta != 0 {
+                        changes.push(format!("{resource} {delta:+} pts"));
+                    }
+                }
+                if effect_applied && matches!(activity, Activity::Help | Activity::Spend) {
+                    changes.push(format!("{cost} monedas del hogar"));
+                }
+                let effect = if changes.is_empty() {
+                    String::new()
+                } else {
+                    format!(" · {}", changes.join(", "))
+                };
+                let text = format!(
+                    "{} eligió «{}»{detail}{effect}.",
+                    person.name(id),
+                    activity.name()
+                );
                 let event = self.event_add(
                     EventKind::Decision,
                     Some(town),

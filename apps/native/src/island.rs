@@ -397,6 +397,7 @@ pub enum Activity {
     Harvest,
     Rest,
     Rations,
+    CarryRations,
     Home,
     Social,
     Study,
@@ -410,6 +411,7 @@ impl Activity {
             Self::Harvest => "En la cosecha",
             Self::Rest => "Descansando",
             Self::Rations => "Con raciones escasas",
+            Self::CarryRations => "Recogió grano del reparto",
             Self::Home => "En el vecindario",
             Self::Social => "Con otros vecinos",
             Self::Study => "Estudiando",
@@ -427,6 +429,7 @@ impl Walker {
             Activity::Harvest => WALK[self.skin][phase],
             Activity::Rest => SLEEP[self.skin],
             Activity::Rations => TIRED[self.skin],
+            Activity::CarryRations => CARRY[self.skin],
             Activity::Home | Activity::Study => IDLE[self.skin],
         };
         Rect::new(f32::from(u), f32::from(v), 24.0, 24.0)
@@ -525,7 +528,9 @@ impl Cast {
                 let activity =
                     if let Some(life) = world.campaign().and_then(|campaign| campaign.life(id)) {
                         use strata_sim::campaign::Activity as Act;
-                        if life.hunger >= 40 {
+                        if life.received_ration {
+                            Activity::CarryRations
+                        } else if life.hunger >= 40 {
                             Activity::Rations
                         } else if life.condition.is_some() || life.activity == Act::Rest {
                             Activity::Rest
@@ -555,7 +560,11 @@ impl Cast {
                     };
                 let moving = matches!(
                     activity,
-                    Activity::Walking | Activity::Harvest | Activity::Social | Activity::Play
+                    Activity::Walking
+                        | Activity::Harvest
+                        | Activity::Social
+                        | Activity::Play
+                        | Activity::CarryRations
                 );
                 let (swing, bob) = if moving {
                     (
@@ -580,6 +589,7 @@ impl Cast {
                         Activity::Social => vec2(11.0, 3.0),
                         Activity::Study => vec2(18.0, -4.0),
                         Activity::Rations => vec2(-8.0, 0.0),
+                        Activity::CarryRations => vec2(-14.0, 9.0),
                         _ => Vec2::ZERO,
                     }
                 } else {
