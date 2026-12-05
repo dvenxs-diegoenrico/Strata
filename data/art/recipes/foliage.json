@@ -1,0 +1,28 @@
+{
+ "version": 1,
+ "note": "T5: leaf-clump cutouts for the viewer's leaf-card canopies. Seven stepped greens (dark->light) + brass glints.",
+ "ramp": [
+  "leaf_dark",
+  "leaf_mid",
+  "grass_dark",
+  "leaf_light",
+  "forest",
+  "grass_light",
+  "grass_hi"
+ ],
+ "glint": "brass",
+ "clumps": [
+  {
+   "id": "vegetation_woodland_origins_leaf-clump-a_base",
+   "variant": "a"
+  },
+  {
+   "id": "vegetation_woodland_origins_leaf-clump-b_base",
+   "variant": "b"
+  },
+  {
+   "id": "vegetation_woodland_origins_leaf-clump-c_base",
+   "variant": "c"
+  }
+ ]
+}

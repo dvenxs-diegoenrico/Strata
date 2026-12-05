@@ -1,0 +1,284 @@
+use std::{env, fs, path::Path, process::ExitCode};
+use strata_sim::campaign::{Difficulty, EventKind};
+use strata_sim::demo_world::{World, TOWN_NAMES};
+use strata_sim::replay::{self, MAX_SAVE_BYTES};
+use strata_sim::reports;
+
+const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
+              [--map] [--houses] [--family ID]
+              [--demography] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+
+struct Options {
+    seed: u32,
+    years: u32,
+    founders: u32,
+    difficulty: Difficulty,
+    map: bool,
+    houses: bool,
+    family: Option<usize>,
+    demography: bool,
+    stats: bool,
+    tree: Option<Option<usize>>,
+    load: Option<String>,
+    record: Option<String>,
+}
+
+fn options() -> Result<Option<Options>, String> {
+    let mut args = env::args().skip(1);
+    let mut options = Options {
+        seed: 42,
+        years: 100,
+        founders: 1_100,
+        difficulty: Difficulty::Gentle,
+        map: false,
+        houses: false,
+        family: None,
+        demography: false,
+        stats: false,
+        tree: None,
+        load: None,
+        record: None,
+    };
+    while let Some(arg) = args.next() {
+        let mut value = || {
+            args.next()
+                .ok_or_else(|| format!("Falta el valor de {arg}."))
+        };
+        match arg.as_str() {
+            "--help" | "-h" => return Ok(None),
+            "--seed" => options.seed = value()?.parse().map_err(|_| "Semilla inválida.")?,
+            "--years" => options.years = value()?.parse().map_err(|_| "Años inválidos.")?,
+            "--founders" => {
+                options.founders = value()?.parse().map_err(|_| "Población inválida.")?
+            }
+            "--historical" => options.difficulty = Difficulty::Historical,
+            "--map" => options.map = true,
+            "--houses" => options.houses = true,
+            "--family" => {
+                options.family = Some(
+                    value()?
+                        .parse::<usize>()
+                        .ok()
+                        .and_then(|n| n.checked_sub(1))
+                        .ok_or("Usa el número de linaje, comenzando en 1.")?,
+                )
+            }
+            "--demography" => options.demography = true,
+            "--stats" => options.stats = true,
+            "--tree" => {
+                let arg = value()?;
+                options.tree = Some(if arg == "auto" {
+                    None
+                } else {
+                    Some(
+                        arg.parse::<usize>()
+                            .ok()
+                            .and_then(|n| n.checked_sub(1))
+                            .ok_or("Usa auto o el número de linaje, comenzando en 1.")?,
+                    )
+                })
+            }
+            "--load" => options.load = Some(value()?),
+            "--record" => options.record = Some(value()?),
+            _ => return Err(format!("Argumento desconocido: {arg}.")),
+        }
+    }
+    if !(5..=65_536).contains(&options.founders) || options.years > 100 {
+        return Err("Usa 5 a 65 536 fundadores y 0 a 100 años.".into());
+    }
+    Ok(Some(options))
+}
+
+fn print_demography(d: &reports::Demography) {
+    println!(
+        "Tabla de vida · esperanza al nacer {:.1} años",
+        d.life_expectancy
+    );
+    println!("  edad  muertes  exposición  q(5a)  sobrevivientes/1000");
+    for band in d.bands.iter().filter(|band| band.exposure_years > 0.0) {
+        println!(
+            "  {:>2}-{:<2} {:>7} {:>11.0} {:>6.3} {:>8.0}",
+            band.from,
+            band.from + 4,
+            band.deaths,
+            band.exposure_years,
+            band.q,
+            band.survivors
+        );
+    }
+    for (cause, count) in reports::CAUSES.iter().zip(d.deaths_by_cause) {
+        println!("  {:>20}: {count}", cause.name());
+    }
+    for (who, mean) in [
+        ("hombres", d.first_marriage_men),
+        ("mujeres", d.first_marriage_women),
+    ] {
+        if let Some((n, age)) = mean {
+            println!("Edad media al primer matrimonio ({who}): {age:.1} años (n={n})");
+        }
+    }
+}
+
+fn print_stats(s: &reports::Stats) {
+    println!("Población por década:");
+    for (year, population) in &s.history {
+        println!("  año {year:>3}: {population}");
+    }
+    for (i, count) in s.towns.iter().enumerate() {
+        println!("  {:>14}: {count} vivos", TOWN_NAMES[i]);
+    }
+    println!("Persona viva de más edad: {} años", s.oldest_living);
+}
+
+fn run() -> Result<(), Box<dyn std::error::Error>> {
+    let Some(options) = options()? else {
+        println!("{USAGE}");
+        return Ok(());
+    };
+    let mut world = if let Some(path) = options.load {
+        if fs::metadata(&path)?.len() > MAX_SAVE_BYTES as u64 {
+            return Err("El archivo excede el tamaño de un replay.".into());
+        }
+        replay::restore(&fs::read(&path)?)?
+    } else {
+        World::new_campaign(options.seed, options.founders, options.difficulty)
+    };
+    let starting_coins: u64 = world
+        .towns()
+        .iter()
+        .map(|town| town.market.total_coins())
+        .sum();
+    let end = (world.month() + options.years * 12).min(1_200);
+    while world.month() < end && !world.finished() {
+        world.advance();
+    }
+    println!(
+        "Semilla {} · mes {} · {} habitantes · {} nacimientos · {} muertes · {} generaciones",
+        world.seed(),
+        world.month(),
+        world.population(),
+        world.births(),
+        world.deaths(),
+        world.generation()
+    );
+    for (i, town) in world.towns().iter().enumerate() {
+        println!(
+            "{:>14} {:5} habitantes · {:7} de grano · {} monedas por ración",
+            TOWN_NAMES[i],
+            town.population,
+            town.grain,
+            town.market.price()
+        );
+    }
+    if let Some(campaign) = world.campaign() {
+        let coins = campaign.total_coins();
+        println!(
+            "Moneda: {coins} · conservación: {}",
+            coins == starting_coins
+        );
+        println!(
+            "Medicina T{} · {} puntos · {} / 4 metas",
+            campaign.medicine_tier(),
+            campaign.knowledge(),
+            world.score()
+        );
+        if options.map {
+            let terrain = campaign.terrain();
+            for row in terrain.tiles.chunks(terrain.width) {
+                let line: String = row
+                    .iter()
+                    .map(|tile| {
+                        if tile.town > 0 {
+                            char::from(b'0' + tile.town)
+                        } else {
+                            b"~MGtdsJmf."[tile.biome as usize] as char
+                        }
+                    })
+                    .collect();
+                println!("{line}");
+            }
+        }
+        if options.houses {
+            let mut houses = campaign.houses(&world);
+            let extinct = houses.iter().filter(|house| house.living == 0).count();
+            println!("{} casas registradas · {extinct} extintas", houses.len());
+            houses.sort_by_key(|house| std::cmp::Reverse(house.living));
+            for house in houses.iter().take(10) {
+                println!(
+                    "Casa {} · {} vivos / {} registrados · {} monedas",
+                    house.founder_home + 1,
+                    house.living,
+                    house.recorded,
+                    house.wealth
+                );
+            }
+        }
+        if options.demography {
+            print_demography(&reports::demography(&world));
+        }
+        if options.stats {
+            print_stats(&reports::stats(&world, 10));
+        }
+        if let Some(choice) = options.tree {
+            let root = choice
+                .or_else(|| reports::largest_lineage(&world))
+                .filter(|&id| world.try_person(id).is_some())
+                .ok_or("Linaje desconocido.")?;
+            println!(
+                "Árbol de descendencia · {} descendientes",
+                reports::descendants(&world, root)
+            );
+            for line in reports::descent_tree(&world, root, 12) {
+                println!("{line}");
+            }
+        }
+        if let Some(id) = options.family {
+            let person = world.try_person(id).ok_or("Linaje desconocido.")?;
+            let life = campaign.life(id).ok_or("Linaje desconocido.")?;
+            println!(
+                "{} · generación {} · casa {}",
+                person.name(id),
+                person.generation,
+                life.house + 1
+            );
+            for parent in person.parents.into_iter().flatten() {
+                println!("  Progenitor: {}", world.person(parent).name(parent));
+            }
+            for &child in &life.children {
+                println!("  Descendiente: {}", world.person(child).name(child));
+            }
+            for event in life
+                .history
+                .iter()
+                .filter_map(|id| campaign.event(*id))
+                .filter(|event| {
+                    matches!(
+                        event.kind,
+                        EventKind::Marriage | EventKind::Birth | EventKind::Death
+                    )
+                })
+            {
+                println!("  Día {:5}: {}", event.day, event.text);
+            }
+        }
+    }
+    if let Some(path) = options.record {
+        use std::io::Write;
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(Path::new(&path))?;
+        file.write_all(&replay::encode(&world))?;
+    }
+    Ok(())
+}
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}\n{USAGE}");
+            ExitCode::FAILURE
+        }
+    }
+}

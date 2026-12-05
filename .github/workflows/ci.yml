@@ -1,51 +1,30 @@
 name: CI
+
 on:
-  schedule:
-    - cron: '17 3 * * *'
   push:
-    branches: [main, 'claude/**']
+    branches: [main, 'strata/**', 'rust/**']
   pull_request:
+
 jobs:
-  check:
-    runs-on: ubuntu-latest
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-      - name: CLI smoke (must print the golden hash)
+      - name: Install Linux graphics libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev libx11-dev libxi-dev
+      - run: rustup toolchain install stable --profile minimal --component rustfmt
+      - run: cargo +stable fmt --all --check
+      - run: cargo +stable test --workspace --locked --release
+      - name: Validate game art
+        if: runner.os == 'Linux'
+        run: cargo +stable strata arte validate
+      - name: Package WebAssembly
+        if: runner.os == 'Linux'
         run: |
-          pnpm -s sim --seed 42 --ticks 10000 | tee cli-out.txt
-          grep -q "hash: b255e6b5b79cd58e" cli-out.txt
-      - name: Economy golden smoke (100 y with a lost harvest year)
-        run: |
-          pnpm -s sim --seed 42 --years 100 --world economy --shock 3:500:336 | tee econ-out.txt
-          grep -q "hash: 314c48c6854318a1" econ-out.txt
-      - name: World golden smoke (100 y with a lost harvest year)
-        run: |
-          pnpm -s sim --seed 42 --years 100 --world world --shock 3:500:336 | tee world-out.txt
-          grep -q "hash: 4119cfb4841231d5" world-out.txt
-  nightly:
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: 500-year economy (money conserved, nobody starves)
-        run: |
-          pnpm -s sim --seed 42 --years 500 --world economy | tee long.txt
-          grep -q "conserved: yes" long.txt
-          grep -q "starved 0)" long.txt
-      - name: 500-year world (money conserved)
-        run: |
-          pnpm -s sim --seed 42 --years 500 --world world | tee long-world.txt
-          grep -q "conserved: yes" long-world.txt
+          rustup target add wasm32-unknown-unknown --toolchain stable
+          cargo +stable strata web

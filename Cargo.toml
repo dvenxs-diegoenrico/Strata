@@ -1,0 +1,4 @@
+[workspace]
+members = ["apps/native", "packages/sim-rust", "tools/strata"]
+default-members = ["apps/native"]
+resolver = "2"

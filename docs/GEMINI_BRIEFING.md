@@ -1,6 +1,6 @@
 # STRATA: briefing for Gemini (status after Milestone 4)
 
-Repo: `dvenxs-diegoenrico/Strata`, branch `claude/eager-bell-i2dk8m`. Source of truth: `docs/DESIGN.md` (bible, §15 architecture, §17 roadmap). Rules for the coding agent: `CLAUDE.md`. Per-milestone log: `docs/PROGRESS.md`.
+Repo: `dvenxs-diegoenrico/Strata`, branch `claude/eager-bell-i2dk8m` at the time of writing (all lines are now consolidated on `claude/amazing-gates-wh8qjj`, see `docs/PROGRESS.md`). Source of truth: `docs/DESIGN.md` (bible, §15 architecture, §17 roadmap). Rules for the coding agent: `CLAUDE.md`. Per-milestone log: `docs/PROGRESS.md`.
 
 ## What it is
 
@@ -24,12 +24,12 @@ A deterministic world and individual-life simulation (TypeScript, pnpm monorepo)
 
 ## Done so far (4 of 14 milestones)
 
-| # | Milestone | State |
-|---|---|---|
-| 1 | Kernel: stores, RNG streams, clock cadences, event bus, snapshots, command log | done |
-| 2 | Ledger + households + food: people eat, work, buy, starve | done |
-| 3 | Map generation (hex, biomes, towns), seasons, weather, rain cycle, one grain market per town, 200-year chronicle | done |
-| 4 | Agent mind v1: personality, values, needs, utility AI, opinions | done (this session) |
+| #   | Milestone                                                                                                        | State               |
+| --- | ---------------------------------------------------------------------------------------------------------------- | ------------------- |
+| 1   | Kernel: stores, RNG streams, clock cadences, event bus, snapshots, command log                                   | done                |
+| 2   | Ledger + households + food: people eat, work, buy, starve                                                        | done                |
+| 3   | Map generation (hex, biomes, towns), seasons, weather, rain cycle, one grain market per town, 200-year chronicle | done                |
+| 4   | Agent mind v1: personality, values, needs, utility AI, opinions                                                  | done (this session) |
 
 Latest: `pnpm check` is green (44 test files, 218 tests). Last commit on the branch: "Add agent minds: personality, needs, utility AI, opinions (Milestone 4)".
 
@@ -38,27 +38,32 @@ Latest: `pnpm check` is green (44 test files, 218 tests). Last commit on the bra
 **New `life` world** (`pnpm sim --seed 42 --years 200 --world life --chronicle`). It composes the M3 world with a mind for every person. The M3 world and its golden hash `4119cfb4841231d5` are untouched. M4 golden: `e53611a2990eacbd` (seed 42, 100 years, harvest lost in year 3).
 
 **Stores per person**
+
 - `mind` (who they are): day offset 0-6, Big Five, risk appetite, time preference, 10 values (wealth, status, family, faith, freedom, order, fairness, loyalty, knowledge, pleasure), up to 3 quirks.
 - `psyche` (how they are now): needs (energy, social, comfort, meaning), mood, last verb, 8 opinion slots (other person's id + value from -100 to +100). Hunger stays on the original `person` store.
 
 **Decisions (utility AI, integer maths only)**
+
 1. Each person decides once a week on their own day, so about 1/7 of people decide per day.
 2. Verbs are indexed by context key (`need:*`, `place:town`, `role:villager`). A decision gathers candidates from the person's active keys, most urgent need first, capped at 20 (DESIGN §15.9). In practice the max seen is 10.
 3. Score = base duty + mood pull + need relief x urgency + values + trait fit + quirk bias + habit - risk x (1 - risk appetite) + small seeded noise (so twins differ). The blind-spot quirk picks the runner-up.
 4. The winning verb applies its effects: need changes, employment for the week (feeds production and wages), opinion changes, and ledger-checked coin transfers (gifts, purchases).
 
 **Content (`data/people/`)**
+
 - `mind.json`: need decay, scoring constants, genesis rules, opinion rules.
 - `verbs.json`: 10 verbs (work, thrift, rest, loaf, socialize, help, spend, pray, study, quarrel). Four generic kinds in code: `plain | bond | gift | purchase`.
 - `quirks.json`: 11 quirks (greedy, pious, coward, gambler, generous, hoarder, vengeful, charismatic, scholar, night_owl, blind_spot).
 
 **Opinions**
+
 - Flat 8-slot table per person. A full table evicts the weakest feeling (lowest slot on ties).
 - Weekly fade toward zero, and the dead are forgotten.
 - Targets favour people already known, so friendships can build.
 - Crossing +50 or -50 emits `mind.friendship` / `mind.rivalry`. Gifts emit `mind.gift`.
 
 **Evidence**
+
 - 200 seeds x 40 people: choice entropy above 1.8 bits, at least 8 of 10 verbs used, no verb above 45%, nearly every seed gets a different mix.
 - Traits really matter: diligent people work more, agreeable people help more, extraverts socialise more.
 - Never more than 20 candidates. Same seed gives the same hash. Snapshot and replay match a straight run. Money is conserved for 30 years.

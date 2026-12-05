@@ -1,0 +1,5 @@
+[alias]
+strata = ["run", "--quiet", "--locked", "-p", "strata-tools", "--"]
+
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "link-arg=--allow-undefined-file=tools/strata/vendor/wasm-imports.txt"]

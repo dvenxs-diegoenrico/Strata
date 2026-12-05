@@ -1,0 +1,636 @@
+use macroquad::prelude::*;
+use serde::Deserialize;
+use std::collections::BTreeMap;
+use strata_sim::calendar::HOURS_PER_MONTH;
+use strata_sim::demo_world::{Decree, LifeAction, World, TOWN_COUNT};
+
+const ATLAS: &[u8] = include_bytes!("../../../assets/packed/sprites.png");
+const LAYOUT: &str = include_str!("../../../assets/packed/island_layout.json");
+const MANIFEST: &str = include_str!("../../../assets/packed/manifest.json");
+const WALK: [[(u16, u16); 4]; 4] = [
+    [(360, 144), (24, 168), (0, 168), (48, 168)],
+    [(264, 168), (312, 168), (288, 168), (336, 168)],
+    [(72, 216), (120, 216), (96, 216), (144, 216)],
+    [(360, 216), (24, 240), (0, 240), (48, 240)],
+];
+const IDLE: [(u16, u16); 4] = [(240, 120), (264, 120), (312, 120), (336, 120)];
+const SLEEP: [(u16, u16); 4] = [(72, 168), (360, 168), (168, 216), (72, 240)];
+const CARRY: [(u16, u16); 4] = [(144, 168), (48, 192), (240, 216), (144, 240)];
+const TIRED: [(u16, u16); 4] = [(240, 168), (144, 192), (336, 216), (240, 240)];
+const PER_TOWN: usize = 32;
+
+#[derive(Deserialize)]
+struct Layout {
+    size: [usize; 2],
+    tiles: Vec<String>,
+    cells: Vec<(usize, usize, usize, usize, usize, String)>,
+    props: Vec<Prop>,
+    buildings: Vec<Building>,
+    boats: Vec<Boat>,
+}
+
+#[derive(Deserialize)]
+struct Prop {
+    x: f32,
+    y: f32,
+    s: f32,
+    sprite: String,
+}
+
+#[derive(Deserialize)]
+struct Building {
+    x: f32,
+    y: f32,
+    state: String,
+    sprites: BTreeMap<String, String>,
+}
+
+#[derive(Deserialize)]
+struct Boat {
+    a: [f32; 2],
+    b: [f32; 2],
+    speed: f32,
+    phase: f32,
+}
+
+#[derive(Deserialize)]
+struct Manifest {
+    assets: Vec<Asset>,
+    animations: Vec<Animation>,
+}
+
+#[derive(Deserialize)]
+struct Asset {
+    id: String,
+    sheet: String,
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+}
+
+#[derive(Deserialize)]
+struct Animation {
+    name: String,
+    frames: Vec<String>,
+    drive: String,
+}
+
+pub struct Island {
+    atlas: Texture2D,
+    water_frames: [Mesh; 4],
+    props: Mesh,
+    boats: Vec<Boat>,
+    map: Rect,
+    tile_size: Vec2,
+    fields: Vec<Vec2>,
+}
+
+impl Island {
+    pub fn new(map: Rect) -> Self {
+        let layout: Layout = serde_json::from_str(LAYOUT).expect("valid Strata island layout");
+        let manifest: Manifest = serde_json::from_str(MANIFEST).expect("valid Strata art manifest");
+        let atlas = super::embedded_texture(ATLAS);
+        let sources: BTreeMap<_, _> = manifest
+            .assets
+            .into_iter()
+            .filter(|asset| asset.sheet == "sprites.png")
+            .map(|asset| (asset.id, Rect::new(asset.x, asset.y, asset.w, asset.h)))
+            .collect();
+        let cycles: BTreeMap<_, _> = manifest
+            .animations
+            .into_iter()
+            .filter(|cycle| cycle.drive == "time" && !cycle.frames.is_empty())
+            .map(|cycle| (cycle.name, cycle.frames))
+            .collect();
+        let origin = vec2(map.x, map.y);
+        let tile_size = vec2(map.w / layout.size[0] as f32, map.h / layout.size[1] as f32);
+        let water_frames = std::array::from_fn(|frame| {
+            let mut mesh = blank(&atlas);
+            let east_west = super::EAST_WEST_TILES;
+            let north_south = super::NORTH_SOUTH_TILES;
+            let width = layout.size[0] as i32;
+            let height = layout.size[1] as i32;
+            for y in -north_south..height + north_south {
+                for x in -east_west..width + east_west {
+                    if (0..width).contains(&x) && (0..height).contains(&y) {
+                        continue;
+                    }
+                    let id = coast_tile(x, y);
+                    let frame_id = cycles
+                        .get(id)
+                        .map_or(id, |cycle| &cycle[frame % cycle.len()]);
+                    let pos = origin + vec2(x as f32, y as f32) * tile_size;
+                    quad(
+                        &mut mesh,
+                        &atlas,
+                        Rect::new(pos.x, pos.y, tile_size.x, tile_size.y),
+                        sources[frame_id],
+                        [0, 1, 2, 3],
+                    );
+                }
+            }
+            for (index, &(tile, tl, tr, br, bl, _)) in layout.cells.iter().enumerate() {
+                let id = &layout.tiles[tile];
+                let frame_id = cycles
+                    .get(id)
+                    .map_or(id, |cycle| &cycle[frame % cycle.len()]);
+                let source = sources[frame_id];
+                let grid = vec2(
+                    (index % layout.size[0]) as f32,
+                    (index / layout.size[0]) as f32,
+                );
+                let pos = origin + grid * tile_size;
+                quad(
+                    &mut mesh,
+                    &atlas,
+                    Rect::new(pos.x, pos.y, tile_size.x, tile_size.y),
+                    source,
+                    [tl, tr, br, bl],
+                );
+            }
+            mesh
+        });
+
+        let mut props = blank(&atlas);
+        let mut objects: Vec<_> = layout
+            .props
+            .iter()
+            .map(|prop| (prop.x, prop.y, prop.s, prop.sprite.as_str()))
+            .collect();
+        objects.extend(layout.buildings.iter().map(|house| {
+            (
+                house.x + 0.5,
+                house.y + 0.5,
+                1.0,
+                house.sprites[&house.state].as_str(),
+            )
+        }));
+        objects.sort_by(|left, right| left.1.total_cmp(&right.1));
+        for (x, y, scale, id) in objects {
+            if let Some(&source) = sources.get(id) {
+                let center = origin + vec2(x, y) * tile_size;
+                let size = tile_size * scale;
+                quad(
+                    &mut props,
+                    &atlas,
+                    Rect::new(
+                        center.x - size.x / 2.0,
+                        center.y - size.y / 2.0,
+                        size.x,
+                        size.y,
+                    ),
+                    source,
+                    [0, 1, 2, 3],
+                );
+            }
+        }
+        let fields = layout
+            .cells
+            .iter()
+            .enumerate()
+            .filter_map(|(index, cell)| {
+                layout.tiles[cell.0].contains("village_fertile").then(|| {
+                    origin
+                        + vec2(
+                            (index % layout.size[0]) as f32,
+                            (index / layout.size[0]) as f32,
+                        ) * tile_size
+                })
+            })
+            .collect();
+        Self {
+            atlas,
+            water_frames,
+            props,
+            boats: layout.boats,
+            map,
+            tile_size,
+            fields,
+        }
+    }
+
+    pub fn draw(&self, time: f32) {
+        draw_mesh(&self.water_frames[(time * 3.0) as usize % 4]);
+        draw_mesh(&self.props);
+        for boat in &self.boats {
+            let t = (time * boat.speed * 0.04 + boat.phase).fract();
+            let u = (1.0 - (t * 2.0 - 1.0).abs()).clamp(0.0, 1.0);
+            let xy = Vec2::from(boat.a).lerp(Vec2::from(boat.b), u);
+            let center = vec2(self.map.x, self.map.y) + xy * self.tile_size;
+            if self.map.contains(center) {
+                self.sprite(center, (24, 72), 34.0, t > 0.5);
+            }
+        }
+    }
+
+    pub fn draw_season(&self, world: &World, time: f32) {
+        let season = Season::at(world.calendar().month);
+        let field_town = &world.towns()[1];
+        let field_color = if matches!(field_town.order, Some((Decree::Drought, _))) {
+            color_u8!(162, 100, 56, 120)
+        } else {
+            match season {
+                Season::Spring => color_u8!(126, 172, 78, 77),
+                Season::Summer => color_u8!(153, 179, 88, 90),
+                Season::Harvest => color_u8!(246, 174, 80, 104),
+                Season::Winter => color_u8!(125, 133, 139, 93),
+            }
+        };
+        let overlay = match season {
+            Season::Spring => color_u8!(117, 157, 119, 10),
+            Season::Summer => color_u8!(241, 192, 101, 22),
+            Season::Harvest => color_u8!(196, 132, 73, 34),
+            Season::Winter => color_u8!(91, 128, 160, 47),
+        };
+        draw_rectangle(self.map.x, self.map.y, self.map.w, self.map.h, overlay);
+        for field in &self.fields {
+            draw_rectangle(
+                field.x,
+                field.y,
+                self.tile_size.x,
+                self.tile_size.y,
+                field_color,
+            );
+        }
+        // Dry years and active droughts use a warmer patch. Wet years get local rain streaks.
+        for (index, town) in world.towns().iter().enumerate() {
+            let (x, y) = super::TOWN_POINTS[index];
+            let center = vec2(
+                self.map.x + x * self.map.w,
+                self.map.y + y * self.map.h + 23.0,
+            );
+            if matches!(town.order, Some((Decree::Drought, _))) || town.weather < 82 {
+                draw_ellipse(
+                    center.x,
+                    center.y,
+                    59.0,
+                    25.0,
+                    0.0,
+                    color_u8!(184, 118, 66, 38),
+                );
+            } else if town.weather >= 117 {
+                for n in 0..11 {
+                    let dx = (n as f32 * 31.0 + time * 31.0).rem_euclid(105.0) - 52.0;
+                    let dy = (n as f32 * 19.0 + time * 41.0).rem_euclid(46.0) - 23.0;
+                    draw_line(
+                        center.x + dx,
+                        center.y + dy,
+                        center.x + dx - 2.0,
+                        center.y + dy + 6.0,
+                        1.0,
+                        color_u8!(166, 211, 225, 135),
+                    );
+                }
+            }
+        }
+    }
+
+    pub fn draw_walkers(
+        &self,
+        walkers: &[Walker],
+        time: f32,
+        cursor: Vec2,
+        selected: Option<usize>,
+    ) {
+        for walker in walkers {
+            let active = selected == Some(walker.id);
+            if active || walker.hitbox().contains(cursor) {
+                draw_ellipse_lines(
+                    walker.pos.x,
+                    walker.pos.y + 7.0,
+                    10.0,
+                    4.0,
+                    2.0,
+                    0.0,
+                    super::GOLD,
+                );
+            }
+            let phase = ((time * 7.0) as usize + walker.id) % 4;
+            let src = match walker.activity {
+                Activity::Walking | Activity::Social | Activity::Play => WALK[walker.skin][phase],
+                Activity::Harvest => {
+                    if phase % 2 == 0 {
+                        CARRY[walker.skin]
+                    } else {
+                        WALK[walker.skin][phase]
+                    }
+                }
+                Activity::Rest => SLEEP[walker.skin],
+                Activity::Rations => TIRED[walker.skin],
+                Activity::Home | Activity::Study => IDLE[walker.skin],
+            };
+            self.sprite(walker.pos, src, walker.size, walker.west);
+        }
+    }
+
+    fn sprite(&self, center: Vec2, (u, v): (u16, u16), size: f32, flip_x: bool) {
+        draw_texture_ex(
+            &self.atlas,
+            center.x - size / 2.0,
+            center.y - size / 2.0,
+            WHITE,
+            DrawTextureParams {
+                source: Some(Rect::new(f32::from(u), f32::from(v), 24.0, 24.0)),
+                dest_size: Some(vec2(size, size)),
+                flip_x,
+                ..Default::default()
+            },
+        );
+    }
+}
+
+pub struct Walker {
+    pub id: usize,
+    pub town: usize,
+    pub pos: Vec2,
+    pub activity: Activity,
+    size: f32,
+    skin: usize,
+    west: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Season {
+    Spring,
+    Summer,
+    Harvest,
+    Winter,
+}
+
+impl Season {
+    pub fn at(month: u32) -> Self {
+        match month {
+            0..=2 => Self::Spring,
+            3..=5 => Self::Summer,
+            6..=8 => Self::Harvest,
+            _ => Self::Winter,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Spring => "Primavera",
+            Self::Summer => "Verano",
+            Self::Harvest => "Cosecha",
+            Self::Winter => "Invierno",
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Activity {
+    Walking,
+    Harvest,
+    Rest,
+    Rations,
+    Home,
+    Social,
+    Study,
+    Play,
+}
+
+impl Activity {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Walking => "Jornada de trabajo",
+            Self::Harvest => "En la cosecha",
+            Self::Rest => "Descansando",
+            Self::Rations => "Con raciones escasas",
+            Self::Home => "En el vecindario",
+            Self::Social => "Con otros vecinos",
+            Self::Study => "Estudiando",
+            Self::Play => "Jugando",
+        }
+    }
+}
+
+impl Walker {
+    pub fn hitbox(&self) -> Rect {
+        let half = (self.size * 0.43).clamp(6.0, 12.0);
+        Rect::new(self.pos.x - half, self.pos.y - half, half * 2.0, half * 2.0)
+    }
+}
+
+#[derive(Default)]
+pub struct Cast {
+    residents: [[Option<usize>; PER_TOWN]; TOWN_COUNT],
+    census: Option<(u32, u32)>,
+}
+
+impl Cast {
+    pub fn invalidate(&mut self) {
+        self.census = None;
+    }
+
+    pub fn walkers(
+        &mut self,
+        world: &World,
+        map: Rect,
+        pins: [(f32, f32); TOWN_COUNT],
+        time: f32,
+        followed: Option<usize>,
+    ) -> Vec<Walker> {
+        self.walkers_at(world, map, pins, time, followed, 1.0)
+    }
+
+    pub fn walkers_at(
+        &mut self,
+        world: &World,
+        map: Rect,
+        pins: [(f32, f32); TOWN_COUNT],
+        time: f32,
+        followed: Option<usize>,
+        zoom: f32,
+    ) -> Vec<Walker> {
+        let census = (world.births(), world.deaths());
+        if self.census != Some(census) {
+            for (town, cast) in self.residents.iter_mut().enumerate() {
+                *cast = [None; PER_TOWN];
+                for (slot, id) in cast.iter_mut().zip(world.residents(town)) {
+                    *slot = Some(id);
+                }
+            }
+            self.census = Some(census);
+        }
+        let detail = if zoom >= 4.0 {
+            32
+        } else if zoom >= 2.7 {
+            20
+        } else if zoom >= 1.7 {
+            10
+        } else {
+            2
+        };
+        let mut walkers = Vec::with_capacity(detail * TOWN_COUNT);
+        let recent = world
+            .life_orders()
+            .iter()
+            .rev()
+            .take_while(|order| order.tick + HOURS_PER_MONTH >= world.tick())
+            .find(|order| order.tick + HOURS_PER_MONTH == world.tick());
+        for (town, residents) in self.residents.iter().enumerate() {
+            let (x, y) = pins[town];
+            let pin = vec2(map.x + map.w * x, map.y + map.h * y);
+            let population = world.towns()[town].population as usize;
+            let allowance = if detail > 2 {
+                detail.min((population / 8).max(2))
+            } else {
+                detail
+            };
+            let mut visible = *residents;
+            let visible = &mut visible[..allowance];
+            if let Some(id) = followed.filter(|&id| {
+                !visible.contains(&Some(id))
+                    && world.person(id).town == town
+                    && world.person(id).died.is_none()
+            }) {
+                visible[allowance - 1] = Some(id);
+            }
+            for (slot, &id) in visible.iter().enumerate() {
+                let Some(id) = id else { continue };
+                let phase =
+                    time * (0.8 + 0.1 * (slot % 5) as f32) + town as f32 * 1.67 + slot as f32 * 1.1;
+                let person = world.person(id);
+                let age = person.age(world.month());
+                let action = recent
+                    .filter(|order| order.person == id)
+                    .map(|order| order.action);
+                let activity =
+                    if let Some(life) = world.campaign().and_then(|campaign| campaign.life(id)) {
+                        use strata_sim::campaign::Activity as Act;
+                        if life.hunger >= 40 {
+                            Activity::Rations
+                        } else if life.condition.is_some() || life.activity == Act::Rest {
+                            Activity::Rest
+                        } else {
+                            match life.activity {
+                                Act::Work | Act::Thrift => Activity::Harvest,
+                                Act::Socialize | Act::Help | Act::Quarrel => Activity::Social,
+                                Act::Study | Act::Learn => Activity::Study,
+                                Act::Play => Activity::Play,
+                                Act::Spend | Act::Loaf | Act::Chore => Activity::Walking,
+                                Act::Pray | Act::Rest => Activity::Home,
+                            }
+                        }
+                    } else {
+                        match action {
+                            Some(LifeAction::Rest) => Activity::Rest,
+                            Some(LifeAction::Help) => Activity::Harvest,
+                            None if world.towns()[town].shortage >= 15 => Activity::Rations,
+                            None if (16..70).contains(&age)
+                                && matches!(world.calendar().month, 6..=8) =>
+                            {
+                                Activity::Harvest
+                            }
+                            None if (16..70).contains(&age) => Activity::Walking,
+                            None => Activity::Home,
+                        }
+                    };
+                let moving = matches!(
+                    activity,
+                    Activity::Walking | Activity::Harvest | Activity::Social | Activity::Play
+                );
+                let (swing, bob) = if moving {
+                    (
+                        phase.sin() * if slot < 2 { 13.0 } else { 5.0 },
+                        phase.cos() * 4.0,
+                    )
+                } else {
+                    (0.0, 0.0)
+                };
+                let offset = if slot < 2 {
+                    vec2((slot as f32 - 0.5) * 41.0, 29.0)
+                } else {
+                    let local = slot - 2;
+                    vec2(
+                        ((local % 6) as f32 - 2.5) * 19.0,
+                        45.0 + (local / 6) as f32 * 15.0,
+                    )
+                };
+                let destination = if world.campaign().is_some() {
+                    match activity {
+                        Activity::Harvest => vec2(-9.0, 19.0),
+                        Activity::Social => vec2(11.0, 3.0),
+                        Activity::Study => vec2(18.0, -4.0),
+                        Activity::Rations => vec2(-8.0, 0.0),
+                        _ => Vec2::ZERO,
+                    }
+                } else {
+                    Vec2::ZERO
+                };
+                walkers.push(Walker {
+                    id,
+                    town,
+                    pos: pin + offset + destination + vec2(swing, bob),
+                    skin: usize::from(!person.female) + 2 * (id % 2),
+                    west: moving && phase.cos() < 0.0,
+                    size: (if age < 13 && activity != Activity::Rest {
+                        22.0
+                    } else {
+                        28.0
+                    }) * (2.35 / zoom).min(1.0),
+                    activity,
+                });
+            }
+        }
+        walkers.sort_by(|a, b| a.pos.y.total_cmp(&b.pos.y));
+        walkers
+    }
+}
+
+fn blank(atlas: &Texture2D) -> Mesh {
+    Mesh {
+        vertices: Vec::new(),
+        indices: Vec::new(),
+        texture: Some(atlas.clone()),
+    }
+}
+
+fn coast_tile(x: i32, y: i32) -> &'static str {
+    let west = ((x + 5) * (x + 5) * 2 + (y - 17) * (y - 17)) as u32;
+    let south = ((x - 27) * (x - 27) + (y - 32) * (y - 32) * 2) as u32;
+    let bay = ((x - 40) * (x - 40) * 2 + (y - 14) * (y - 14)) as u32;
+    match west.min(south).min(bay) {
+        0..=2 => "vegetation_woodland_origins_forest-a_base",
+        3..=5 => "terrain_woodland_origins_meadow-a_base",
+        6..=10 => "terrain_coastal_origins_beach-a_base",
+        11..=18 => "water_coastal_origins_shallow-a_base",
+        19..=28 => "water_coastal_origins_shallow-deep_base",
+        _ => "water_coastal_origins_deep-a_base",
+    }
+}
+
+fn quad(mesh: &mut Mesh, atlas: &Texture2D, dest: Rect, source: Rect, transform: [usize; 4]) {
+    let base = mesh.vertices.len() as u16;
+    let dst = corners(dest);
+    // Inset half a texel to avoid sampling the next tile at the atlas boundary.
+    let uv = corners(Rect::new(
+        source.x + 0.5,
+        source.y + 0.5,
+        source.w - 1.0,
+        source.h - 1.0,
+    ));
+    for (position, corner) in dst.into_iter().zip(transform) {
+        let (u, v) = uv[corner];
+        mesh.vertices.push(Vertex::new(
+            position.0,
+            position.1,
+            0.0,
+            u / atlas.width(),
+            v / atlas.height(),
+            WHITE,
+        ));
+    }
+    mesh.indices
+        .extend([base, base + 1, base + 2, base, base + 2, base + 3]);
+}
+
+fn corners(r: Rect) -> [(f32, f32); 4] {
+    [
+        (r.x, r.y),
+        (r.x + r.w, r.y),
+        (r.x + r.w, r.y + r.h),
+        (r.x, r.y + r.h),
+    ]
+}

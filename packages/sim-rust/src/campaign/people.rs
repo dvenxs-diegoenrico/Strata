@@ -1,0 +1,764 @@
+use super::{
+    rules::{hazards, life, medicine, verbs, QUIRKS},
+    *,
+};
+use crate::rng::Rng;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Condition {
+    Fever,
+    Flux,
+    Lung,
+    Pox,
+    Wound,
+}
+
+impl Condition {
+    const ALL: [Self; 5] = [Self::Fever, Self::Flux, Self::Lung, Self::Pox, Self::Wound];
+    fn key(self) -> &'static str {
+        ["fever", "flux", "lung", "pox", "wound"][self as usize]
+    }
+    pub fn name(self) -> &'static str {
+        [
+            "Fiebre",
+            "Disentería",
+            "Afección pulmonar",
+            "Viruela",
+            "Herida",
+        ][self as usize]
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeathCause {
+    OldAge,
+    Infant,
+    Accident,
+    Hunger,
+    Illness,
+    Childbirth,
+}
+
+impl DeathCause {
+    pub fn name(self) -> &'static str {
+        [
+            "vejez",
+            "mortalidad infantil",
+            "accidente",
+            "hambre",
+            "enfermedad",
+            "parto",
+        ][self as usize]
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Life {
+    pub household: usize,
+    pub house: usize,
+    pub activity: Activity,
+    pub needs: [u8; 5],
+    pub traits: [u8; 7],
+    pub values: [u8; 10],
+    pub genes: [u8; 7],
+    pub quirks: [Option<u8>; 3],
+    pub hunger: u8,
+    pub mood: u8,
+    pub condition: Option<Condition>,
+    pub death: Option<DeathCause>,
+    pub practitioner: bool,
+    pub history: Vec<usize>,
+    pub children: Vec<usize>,
+    pub opinions: Vec<(usize, i8)>,
+    pub born_day: i32,
+    pub died_day: Option<u32>,
+    pub(crate) offset: u32,
+    pub(super) hunger_cause: Option<usize>,
+    illness_event: Option<usize>,
+    illness_until: u32,
+    pregnant: Option<(u32, usize)>,
+    next_conception: u32,
+}
+
+impl Life {
+    pub(super) fn founder(home: usize, id: usize, age: u32, rng: &mut Rng) -> Self {
+        let quirks = roll(rng, 1_000);
+        let count = [600, 900, 980].partition_point(|&threshold| threshold <= quirks);
+        let mut next_quirks = [None; 3];
+        for i in 0..count {
+            let mut quirk = roll(rng, QUIRKS.len() as u64) as u8;
+            while next_quirks[..i].contains(&Some(quirk)) {
+                quirk = (quirk + 1) % QUIRKS.len() as u8;
+            }
+            next_quirks[i] = Some(quirk);
+        }
+        Self {
+            household: home,
+            house: home,
+            activity: match age {
+                0..=4 => Activity::Play,
+                5..=12 => Activity::Learn,
+                13..=64 => Activity::Work,
+                _ => Activity::Thrift,
+            },
+            needs: [255, 200, 180, 180, 170],
+            traits: std::array::from_fn(|_| 15 + roll(rng, 71) as u8),
+            values: std::array::from_fn(|_| 20 + roll(rng, 61) as u8),
+            genes: std::array::from_fn(|_| 98 + roll(rng, 61) as u8),
+            quirks: next_quirks,
+            hunger: 0,
+            mood: 128,
+            condition: None,
+            death: None,
+            practitioner: false,
+            history: Vec::new(),
+            children: Vec::new(),
+            opinions: Vec::new(),
+            born_day: -(age as i32 * DAYS_PER_YEAR as i32),
+            died_day: None,
+            offset: (id % DAYS_PER_WEEK as usize) as u32,
+            hunger_cause: None,
+            illness_event: None,
+            illness_until: 0,
+            pregnant: None,
+            next_conception: roll(rng, u64::from(DAYS_PER_YEAR) * 2),
+        }
+    }
+
+    pub(super) fn in_house(
+        home: usize,
+        id: usize,
+        day: u32,
+        a: &Self,
+        b: &Self,
+        rng: &mut Rng,
+    ) -> Self {
+        let mut child = Self::founder(home, id, 0, rng);
+        child.house = b.house;
+        child.born_day = day as i32;
+        for i in 0..child.genes.len() {
+            let midpoint = (i32::from(a.genes[i]) + i32::from(b.genes[i])) / 2;
+            let mutation = if roll(rng, 1_000) < 5 {
+                roll(rng, 51) as i32 - 25
+            } else {
+                0
+            };
+            child.genes[i] =
+                (((midpoint + 128) / 2) + roll(rng, 33) as i32 - 16 + mutation).clamp(0, 255) as u8;
+        }
+        for i in 0..child.traits.len() {
+            child.traits[i] =
+                ((u16::from(child.traits[i]) * 2 + u16::from(a.traits[i]) + u16::from(b.traits[i]))
+                    / 4) as u8;
+        }
+        for i in 0..child.values.len() {
+            child.values[i] =
+                ((u16::from(child.values[i]) * 2 + u16::from(a.values[i]) + u16::from(b.values[i]))
+                    / 4) as u8;
+        }
+        child
+    }
+
+    pub fn due(&self) -> Option<u32> {
+        self.pregnant.map(|(due, _)| due)
+    }
+
+    pub fn quirk_names(&self) -> impl Iterator<Item = &'static str> + '_ {
+        self.quirks
+            .iter()
+            .filter_map(|quirk| quirk.map(|i| QUIRKS[i as usize]))
+    }
+}
+
+impl Campaign {
+    pub(super) fn make_decisions(&mut self, world: &mut World) {
+        let mut by_town: [Vec<usize>; TOWN_COUNT] = Default::default();
+        for &id in &world.living {
+            by_town[world.people[id].town].push(id);
+        }
+        let decision_rng = world
+            .rng
+            .stream("campaign.decisions")
+            .expect("decision stream");
+        let mut news = Vec::new();
+        for &id in &world.living {
+            let person = &world.people[id];
+            let resident = &mut self.lives[id];
+            if self.day % DAYS_PER_WEEK != resident.offset {
+                continue;
+            }
+            let age = person.age(self.day / DAYS_PER_MONTH);
+            let stage = life().stage(age);
+            for (need, decay) in resident.needs.iter_mut().zip([0, 21, 14, 14, 7]) {
+                *need = need.saturating_sub(decay);
+            }
+            resident.needs[0] = 255 - resident.hunger * 2;
+            for (_, opinion) in &mut resident.opinions {
+                *opinion -= opinion.signum();
+            }
+            let pending = self.pending.remove(&id);
+            let activity = pending.map_or_else(
+                || {
+                    choose(
+                        resident,
+                        stage,
+                        self.homes[resident.household].coins,
+                        decision_rng,
+                    )
+                },
+                |order| order.activity,
+            );
+            let verb = &verbs()[activity as usize];
+            resident.activity = activity;
+            let town = person.town;
+            let home = resident.household;
+            let enough = self.homes[home].coins.saturating_sub(verb.reserve);
+            let cost = (self.homes[home].coins * verb.coins_percent / 100).min(enough);
+            let target = if verb.opinion == 0 {
+                None
+            } else {
+                let options = &by_town[town];
+                let familiar = self.lives[id].opinions.iter().find(|(peer, _)| {
+                    world.people[*peer].died.is_none() && self.lives[*peer].household != home
+                });
+                if familiar.is_some() && roll(decision_rng, 100) < 70 {
+                    familiar.map(|(peer, _)| *peer)
+                } else if options.len() > 1 {
+                    let start = roll(decision_rng, options.len() as u64) as usize;
+                    options
+                        .iter()
+                        .cycle()
+                        .skip(start)
+                        .take(options.len().min(8))
+                        .copied()
+                        .find(|&peer| peer != id && self.lives[peer].household != home)
+                } else {
+                    None
+                }
+            };
+            let effect_applied = match (activity, target) {
+                (Activity::Help, Some(peer)) if cost > 0 => {
+                    let peer_home = self.lives[peer].household;
+                    transfer(&mut self.homes, home, peer_home, cost);
+                    true
+                }
+                (Activity::Spend, _) if cost > 0 => {
+                    self.homes[home].coins -= cost;
+                    self.markets[town].firm += cost;
+                    true
+                }
+                (Activity::Help | Activity::Spend, _) => false,
+                _ => true,
+            };
+            let resident = &mut self.lives[id];
+            if effect_applied {
+                for (need, effect) in resident.needs.iter_mut().zip(verb.effect) {
+                    *need = (i32::from(*need) + effect).clamp(0, 255) as u8;
+                }
+            }
+            resident.mood = (resident
+                .needs
+                .iter()
+                .map(|&need| u32::from(need))
+                .sum::<u32>()
+                / 5) as u8;
+            let peer_name = target.map(|peer| world.people[peer].name(peer));
+            let mut decision_cause = None;
+            if let Some(order) = pending {
+                let detail = match (effect_applied, peer_name) {
+                    (false, _) => " · no contaba con recursos o un vecino disponible".to_owned(),
+                    (true, Some(peer)) => format!(" · con {peer}"),
+                    (true, None) => String::new(),
+                };
+                let text = format!("{} eligió «{}»{detail}.", person.name(id), activity.name());
+                let event = self.event_add(
+                    EventKind::Decision,
+                    Some(town),
+                    &[id],
+                    Some(order.event),
+                    text.clone(),
+                );
+                decision_cause = Some(event);
+                news.push(text);
+            }
+            if let Some(peer) = target.filter(|_| effect_applied) {
+                let (old, now) = change_opinion(&mut self.lives[peer].opinions, id, verb.opinion);
+                change_opinion(&mut self.lives[id].opinions, peer, verb.opinion / 2);
+                let bond = if old < 50 && now >= 50 {
+                    Some("hicieron amistad")
+                } else if old > -50 && now <= -50 {
+                    Some("se volvieron rivales")
+                } else {
+                    None
+                };
+                if let Some(bond) = bond {
+                    self.event_add(
+                        EventKind::Bond,
+                        Some(town),
+                        &[id, peer],
+                        decision_cause,
+                        format!(
+                            "{} y {} {bond}.",
+                            person.name(id),
+                            world.people[peer].name(peer)
+                        ),
+                    );
+                }
+            }
+        }
+        for text in news {
+            world.log(text);
+        }
+    }
+
+    pub(super) fn health(&mut self, world: &mut World) {
+        let monthly = self.day.is_multiple_of(DAYS_PER_MONTH);
+        let rng = world.rng.stream("campaign.health").expect("health stream");
+        let mut events = Vec::new();
+        let mut dead = Vec::new();
+        for &id in &world.living {
+            let person = &world.people[id];
+            let resident = &mut self.lives[id];
+            let constitution = u32::from(resident.genes[2]);
+            let health_tier = &medicine().tiers[self.medicine_tier];
+            let town = person.town;
+            if let Some(condition) = resident.condition {
+                if self.day == resident.illness_until {
+                    let base = [23, 37, 65, 170, 27][condition as usize];
+                    let efficacy = health_tier.efficacy_permille[condition.key()];
+                    let care = if self.practitioners[town] > 0 {
+                        800
+                    } else {
+                        1_000
+                    };
+                    let risk = ((base * (1_000 - efficacy) * care) / 1_000_000).max(0) as u32;
+                    if roll(rng, 1_000) < risk {
+                        dead.push((id, DeathCause::Illness, resident.illness_event));
+                        continue;
+                    }
+                    resident.condition = None;
+                    events.push((
+                        id,
+                        EventKind::Recovery,
+                        resident.illness_event,
+                        format!("se recuperó de {}.", condition.name().to_lowercase()),
+                    ));
+                }
+            }
+            if resident.hunger >= 100 {
+                dead.push((id, DeathCause::Hunger, resident.hunger_cause));
+                continue;
+            }
+            if !monthly {
+                continue;
+            }
+            let age = person.age(self.day / DAYS_PER_MONTH).min(130);
+            let risk = hazards()[age as usize];
+            let shelter = world.towns[town]
+                .order
+                .is_some_and(|(order, _)| order == Decree::Shelter);
+            let protection = if shelter { 75 } else { 100 };
+            let draw = roll(rng, 1_000_000);
+            let mut floor = 0;
+            let cause = risk
+                .into_iter()
+                .zip([DeathCause::OldAge, DeathCause::Infant, DeathCause::Accident])
+                .find_map(|(risk, cause)| {
+                    let reduction = match cause {
+                        DeathCause::Infant => health_tier.efficacy_permille["infant"],
+                        DeathCause::Accident => health_tier.efficacy_permille["accident"],
+                        _ => 0,
+                    };
+                    floor += risk * protection / 100 * (1_000 - reduction) as u32 / 1_000;
+                    (draw < floor).then_some(cause)
+                });
+            if let Some(cause) = cause {
+                dead.push((id, cause, None));
+                continue;
+            }
+            let infection = (20 + u32::from(resident.hunger) / 2) * 128 / constitution.max(50);
+            let infection = infection * (1_000 - health_tier.sanitation) as u32 / 1_000;
+            if resident.condition.is_none() && roll(rng, 1_000) < infection {
+                let condition = Condition::ALL[roll(rng, Condition::ALL.len() as u64) as usize];
+                resident.condition = Some(condition);
+                resident.illness_until = self.day + 5 + roll(rng, 35);
+                events.push((
+                    id,
+                    EventKind::Illness,
+                    None,
+                    format!("enfermó de {}.", condition.name().to_lowercase()),
+                ));
+            }
+        }
+        for (id, kind, cause, detail) in events {
+            let person = &world.people[id];
+            let event = self.event_add(
+                kind,
+                Some(person.town),
+                &[id],
+                cause,
+                format!("{} {detail}", person.name(id)),
+            );
+            if kind == EventKind::Illness {
+                self.lives[id].illness_event = Some(event);
+            }
+        }
+        for (id, cause, event) in dead {
+            self.die(world, id, cause, event);
+        }
+    }
+
+    fn die(&mut self, world: &mut World, id: usize, cause: DeathCause, event: Option<usize>) {
+        let town = world.people[id].town;
+        let household = self.lives[id].household;
+        let partner = world.people[id]
+            .partner
+            .filter(|&peer| world.people[peer].died.is_none());
+        let heirs: Vec<_> = self.lives[id]
+            .children
+            .iter()
+            .copied()
+            .filter(|&child| world.people[child].died.is_none())
+            .collect();
+        let home = &mut self.homes[household];
+        let estate = home.coins / home.members.len() as u64;
+        home.members.retain(|&member| member != id);
+        let mut distributed = 0;
+        if let Some(peer) = partner {
+            let share = if heirs.is_empty() {
+                estate
+            } else {
+                estate * 333 / 1_000
+            };
+            transfer(
+                &mut self.homes,
+                household,
+                self.lives[peer].household,
+                share,
+            );
+            distributed += share;
+        }
+        if !heirs.is_empty() {
+            let count = heirs.len() as u64;
+            for (index, heir) in heirs.into_iter().enumerate() {
+                let share = (estate - distributed) / count
+                    + u64::from((index as u64) < (estate - distributed) % count);
+                transfer(
+                    &mut self.homes,
+                    household,
+                    self.lives[heir].household,
+                    share,
+                );
+            }
+        }
+        if self.homes[household].members.is_empty() {
+            self.markets[town].firm += std::mem::take(&mut self.homes[household].coins);
+            self.active_homes.retain(|&home| home != household);
+        }
+        let person = &mut world.people[id];
+        person.died = Some(self.day / DAYS_PER_MONTH);
+        person.starved = cause == DeathCause::Hunger;
+        world.deaths += 1;
+        world.towns[town].population -= 1;
+        world.living.retain(|&living| living != id);
+        let life = &mut self.lives[id];
+        life.death = Some(cause);
+        life.died_day = Some(self.day);
+        life.pregnant = None;
+        life.condition = None;
+        self.pending.remove(&id);
+        self.event_add(
+            EventKind::Death,
+            Some(town),
+            &[id],
+            event,
+            format!("{} falleció por {}.", person.name(id), cause.name()),
+        );
+    }
+
+    pub(super) fn families(&mut self, world: &mut World) {
+        let mut eligible: [[Vec<usize>; 2]; TOWN_COUNT] = Default::default();
+        let rng = world
+            .rng
+            .stream("campaign.families")
+            .expect("family stream");
+        let mut couples = Vec::new();
+        let mut deliveries = Vec::new();
+        for &id in &world.living {
+            let person = &world.people[id];
+            let age = person.age(world.month);
+            let resident = &mut self.lives[id];
+            let partner = person
+                .partner
+                .filter(|&peer| world.people[peer].died.is_none());
+            if let Some((due, parent)) = resident.pregnant {
+                if self.day >= due {
+                    resident.pregnant = None;
+                    resident.next_conception = self.day + life().min_birth_spacing_days;
+                    let twins = roll(rng, 1_000) < life().twins_permille;
+                    let childbirth_risk = (10
+                        * (1_000
+                            - medicine().tiers[self.medicine_tier].efficacy_permille
+                                ["childbirth"]))
+                        / 1_000;
+                    deliveries.push((
+                        id,
+                        parent,
+                        1 + u32::from(twins),
+                        roll(rng, 1_000) < childbirth_risk as u32,
+                    ));
+                }
+                continue;
+            }
+            if let Some(peer) =
+                partner.filter(|_| person.female && self.day >= resident.next_conception)
+            {
+                let town = &world.towns[person.town];
+                let chance = life().fertility(age);
+                let boon = if town
+                    .order
+                    .is_some_and(|(order, _)| order == Decree::Families)
+                {
+                    155
+                } else {
+                    100
+                };
+                if resident.hunger < 25
+                    && town.population < town.capacity
+                    && roll(rng, 1_000) < chance * boon / 100
+                {
+                    resident.pregnant = Some((self.day + life().gestation_days, peer));
+                }
+            } else if partner.is_none() && (18..=53).contains(&age) && roll(rng, 100) < 21 {
+                eligible[person.town][usize::from(person.female)].push(id);
+            }
+        }
+        for [men, mut women] in eligible {
+            for groom in men {
+                let age = world.people[groom].age(world.month);
+                let found = women
+                    .iter()
+                    .take(24)
+                    .enumerate()
+                    .filter(|(_, bride)| {
+                        let bride = **bride;
+                        age.abs_diff(world.people[bride].age(world.month)) <= 12
+                            && !related(groom, bride, &world.people)
+                    })
+                    .min_by_key(|(_, bride)| {
+                        let a = &self.lives[groom];
+                        let b = &self.lives[**bride];
+                        a.values
+                            .iter()
+                            .zip(b.values)
+                            .map(|(a, b)| u32::from(a.abs_diff(b)))
+                            .sum::<u32>()
+                    })
+                    .map(|(i, _)| i);
+                if let Some(i) = found.filter(|_| roll(rng, 1_000) < 660) {
+                    couples.push((groom, women.swap_remove(i)));
+                }
+            }
+        }
+        for (groom, bride) in couples {
+            world.people[groom].partner = Some(bride);
+            world.people[bride].partner = Some(groom);
+            let town = world.people[groom].town;
+            let home = self.new_home(town);
+            self.move_home(groom, home);
+            self.move_home(bride, home);
+            self.event_add(
+                EventKind::Marriage,
+                Some(town),
+                &[groom, bride],
+                None,
+                format!(
+                    "{} y {} formaron un hogar.",
+                    world.people[groom].name(groom),
+                    world.people[bride].name(bride)
+                ),
+            );
+        }
+        for (mother, father, count, fatal) in deliveries {
+            let mut cause = None;
+            for _ in 0..count {
+                if world.living.len() as u32 >= MAX_LIVING {
+                    break;
+                }
+                let rng = world.rng.stream("campaign.genes").expect("genes stream");
+                let town = world.people[mother].town;
+                let id = world.people.len();
+                let generation = 1 + world.people[mother]
+                    .generation
+                    .max(world.people[father].generation);
+                self.lives.push(Life::in_house(
+                    self.lives[mother].household,
+                    id,
+                    self.day,
+                    &self.lives[mother],
+                    &self.lives[father],
+                    rng,
+                ));
+                self.homes[self.lives[id].household].members.push(id);
+                world.people.push(Person {
+                    town,
+                    born: world.month as i32,
+                    died: None,
+                    parents: Some([mother, father]),
+                    partner: None,
+                    latest_child: None,
+                    children: 0,
+                    generation,
+                    female: roll(rng, 2_050) < 1_000,
+                    starved: false,
+                    next_birth: 0,
+                });
+                for parent in [mother, father] {
+                    world.people[parent].children += 1;
+                    world.people[parent].latest_child = Some(id);
+                    self.lives[parent].children.push(id);
+                }
+                world.living.push(id);
+                world.towns[town].population += 1;
+                world.generation = world.generation.max(generation);
+                world.births += 1;
+                cause = Some(self.event_add(
+                    EventKind::Birth,
+                    Some(town),
+                    &[mother, father, id],
+                    None,
+                    format!("Nació {}.", world.people[id].name(id)),
+                ));
+            }
+            if fatal {
+                self.die(world, mother, DeathCause::Childbirth, cause);
+            }
+        }
+    }
+
+    fn move_home(&mut self, id: usize, destination: usize) {
+        let home = self.lives[id].household;
+        if home == destination {
+            return;
+        }
+        let share = self.homes[home].coins / self.homes[home].members.len() as u64;
+        transfer(&mut self.homes, home, destination, share);
+        self.homes[home].members.retain(|&member| member != id);
+        if self.homes[home].members.is_empty() {
+            self.active_homes.retain(|index| *index != home);
+        }
+        self.homes[destination].members.push(id);
+        self.lives[id].household = destination;
+    }
+
+    pub(super) fn guardians(&mut self, world: &World) {
+        let mut available: [Vec<usize>; TOWN_COUNT] = Default::default();
+        let mut dependents = Vec::new();
+        for &id in &self.active_homes {
+            let home = &self.homes[id];
+            if home.members.iter().any(|&member| {
+                let person = &world.people[member];
+                let age = person.age(world.month);
+                (13..=72).contains(&age)
+            }) {
+                available[home.town].push(id);
+            } else {
+                dependents.extend(home.members.iter().copied());
+            }
+        }
+        let mut placements = [0; TOWN_COUNT];
+        for id in dependents {
+            let town = world.people[id].town;
+            let homes = &available[town];
+            if homes.is_empty() {
+                continue;
+            }
+            let parents = world.people[id].parents.into_iter().flatten();
+            let family_home = parents
+                .filter(|&parent| world.people[parent].died.is_none())
+                .map(|parent| self.lives[parent].household)
+                .find(|home| homes.contains(home));
+            let destination = family_home.unwrap_or(homes[placements[town] % homes.len()]);
+            self.move_home(id, destination);
+            placements[town] += 1;
+        }
+    }
+}
+
+fn choose(resident: &Life, stage: usize, coins: u64, rng: &mut Rng) -> Activity {
+    let mut first = (i32::MIN, Activity::Rest);
+    let mut second = first;
+    for action in Activity::ALL {
+        let verb = &verbs()[action as usize];
+        if !verb.allows(stage) || (verb.reserve > 0 && coins <= verb.reserve) {
+            continue;
+        }
+        let urgency = verb
+            .needs
+            .iter()
+            .zip(resident.needs)
+            .map(|(weight, need)| weight * (255 - i32::from(need)) / 32)
+            .sum::<i32>();
+        let values = verb
+            .values
+            .iter()
+            .zip(resident.values)
+            .map(|(weight, value)| weight * i32::from(value) / 10)
+            .sum::<i32>();
+        let traits = verb
+            .traits
+            .iter()
+            .zip(resident.traits)
+            .map(|(weight, value)| weight * (i32::from(value) - 50) / 10)
+            .sum::<i32>();
+        let quirks = resident
+            .quirks
+            .iter()
+            .flatten()
+            .map(|&index| verb.quirks[index as usize])
+            .sum::<i32>();
+        let score = verb.base
+            + urgency
+            + values
+            + traits
+            + quirks
+            + verb.mood * (255 - i32::from(resident.mood)) / 32
+            - verb.risk * (100 - i32::from(resident.traits[5])) / 10
+            + i32::from(resident.activity == action) * 6
+            + if action == Activity::Study {
+                i32::from(resident.genes[0]) / 15
+            } else {
+                0
+            }
+            + roll(rng, 29) as i32
+            - 14;
+        if score > first.0 {
+            second = first;
+            first = (score, action);
+        } else if score > second.0 {
+            second = (score, action);
+        }
+    }
+    if resident.quirks.contains(&Some(10)) && second.0 != i32::MIN {
+        second.1
+    } else {
+        first.1
+    }
+}
+
+fn change_opinion(opinions: &mut Vec<(usize, i8)>, peer: usize, change: i8) -> (i8, i8) {
+    if let Some((_, value)) = opinions.iter_mut().find(|(id, _)| *id == peer) {
+        let old = *value;
+        *value = value.saturating_add(change).clamp(-100, 100);
+        return (old, *value);
+    }
+    if opinions.len() < 8 {
+        opinions.push((peer, change));
+    } else if let Some(slot) = opinions
+        .iter_mut()
+        .min_by_key(|(_, value)| value.unsigned_abs())
+    {
+        *slot = (peer, change);
+    }
+    (0, change)
+}

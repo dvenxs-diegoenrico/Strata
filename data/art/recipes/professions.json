@@ -1,0 +1,65 @@
+{
+ "version": 1,
+ "professions": {
+  "fisher": {
+   "headwear": "cap",
+   "tool": "net",
+   "apron": false,
+   "civilians": [
+    "mara",
+    "lumi"
+   ],
+   "showcase": "mara"
+  },
+  "farmer": {
+   "headwear": "strawhat",
+   "tool": "hoe",
+   "apron": false,
+   "civilians": [
+    "tomas",
+    "kerr"
+   ],
+   "showcase": "tomas"
+  },
+  "smith": {
+   "headwear": "none",
+   "tool": "hammer",
+   "apron": true,
+   "civilians": [
+    "iven",
+    "brann"
+   ],
+   "showcase": "iven"
+  },
+  "healer": {
+   "headwear": "headband",
+   "tool": "herbs",
+   "apron": false,
+   "civilians": [
+    "sela",
+    "zuri"
+   ],
+   "showcase": "sela"
+  },
+  "merchant": {
+   "headwear": "cap",
+   "tool": "satchel",
+   "apron": false,
+   "civilians": [
+    "odo",
+    "hale"
+   ],
+   "showcase": "odo"
+  },
+  "priest": {
+   "headwear": "hood",
+   "tool": "staff",
+   "apron": false,
+   "civilians": [
+    "nia",
+    "yara"
+   ],
+   "showcase": "nia"
+  }
+ }
+}

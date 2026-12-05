@@ -1,0 +1,91 @@
+{
+ "version": 1,
+ "frame_px": 24,
+ "note": "T7 flipbooks: one asset per effect = a horizontal strip of N 24x24 frames in the 'effects' sheet. Opaque clusters only.",
+ "effects": [
+  {
+   "id": "effect_volcanic_village_chimney-smoke_loop",
+   "kind": "chimney-smoke",
+   "frames": 6,
+   "fps": 6,
+   "use": "on buildings with chimneys (intact/damaged)"
+  },
+  {
+   "id": "effect_volcanic_village_lantern-flicker_loop",
+   "kind": "lantern-flicker",
+   "frames": 4,
+   "fps": 8,
+   "use": "on lanterns when lit"
+  },
+  {
+   "id": "effect_coastal_village_splash_loop",
+   "kind": "splash",
+   "frames": 5,
+   "fps": 8,
+   "use": "coast, bridge piers, river mouth"
+  },
+  {
+   "id": "effect_volcanic_village_ashfall_loop",
+   "kind": "ashfall",
+   "frames": 6,
+   "fps": 5,
+   "use": "ashfall weather; also drifting over the crater"
+  },
+  {
+   "id": "effect_coastal_village_water-ripple_loop",
+   "kind": "water-ripple",
+   "frames": 5,
+   "fps": 6,
+   "use": "turquoise ripples on water: coast, piers, wet footsteps"
+  },
+  {
+   "id": "effect_coastal_village_caustics_loop",
+   "kind": "caustics",
+   "frames": 4,
+   "fps": 6,
+   "use": "light-net shimmer on shallow water"
+  },
+  {
+   "id": "effect_volcanic_village_fog-wisp_loop",
+   "kind": "fog-wisp",
+   "frames": 6,
+   "fps": 4,
+   "use": "fog weather; river mist; crater steam"
+  },
+  {
+   "id": "effect_volcanic_village_rain-streak_loop",
+   "kind": "rain-streak",
+   "frames": 4,
+   "fps": 10,
+   "use": "rain weather screen/world streaks"
+  },
+  {
+   "id": "effect_volcanic_village_status-sleep_loop",
+   "kind": "status-sleep",
+   "frames": 4,
+   "fps": 4,
+   "use": "over a sleeping villager"
+  },
+  {
+   "id": "effect_volcanic_village_status-sick_loop",
+   "kind": "status-sick",
+   "frames": 4,
+   "fps": 6,
+   "use": "over an ill villager"
+  },
+  {
+   "id": "effect_volcanic_village_status-spark_loop",
+   "kind": "status-spark",
+   "frames": 4,
+   "fps": 6,
+   "use": "over an inspired / breakthrough villager"
+  },
+  {
+   "id": "effect_volcanic_village_status-anger_loop",
+   "kind": "status-anger",
+   "frames": 4,
+   "fps": 8,
+   "use": "over an angry / arguing villager"
+  }
+ ]
+}

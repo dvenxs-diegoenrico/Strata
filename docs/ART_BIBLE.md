@@ -414,3 +414,72 @@ STRATA is a living illustrated history. Pixel art gives the structure and intima
 gives personality, emotion and memorable people; editorial interface design gives clarity, credibility and discovery. Optimize
 not for decoration but for legibility, personality, causal storytelling, and the feeling that every pixel belongs to a world that
 is actually alive.
+
+## 21. HD-2D viewer: implementation notes and asset contracts
+
+_Maintained by the viewer (`tools/viewer-3d/`). The art pipeline (`tools/art-pipeline/`, `data/art/`, `assets/`) is owned
+separately; this section is the hand-off between the two. Whenever a contract below is met, the viewer picks the new art up
+automatically: there is no viewer change to make, and its placeholder steps aside._
+
+### 21.1 Task map
+
+| Task                           | What the viewer does                                                                                                                                                                                                                                                                                                                                                                                           | Status                        | Art Bible anchor                                                       |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------- |
+| **t1** Cast shadows            | One sun/moon depth map (2048², fixed per time of day, so it never swims with the view). A shadowed fragment drops to the cel SHADOW band: hard, texel-crisp edges, the same 3-step ramp as form shading. Cards cast their sprite silhouette (turned toward the sun) and are lit or shadowed as a whole by the ground under their feet, so they never shadow themselves. Lantern pools never cast. `H` toggles. | done (viewer only)            | §05 "consistent cast shadows across terrain, buildings, people, props" |
+| **t2** Living water            | Open-sea tiles roll in whole-texel steps (−1/0/+1 of 1/24 tile), with long diagonal rollers plus a cross-swell. Sun/moon glints appear as 2×1-texel clusters that re-roll at 4 Hz, weighted by the mirror reflection toward the camera, so the sun path lights at dawn/sunset and the moon path at night. No glints inside cast shadow. Rivers and lava never move.                                            | done (viewer only)            | §07 "subtle water flow, coast-specific waves"                          |
+| **t3** Shimmer-free rotation   | Terrain texels map 1:1 only at the diorama angles. Q/E turns are 0.35 s smoothstep tweens that land on the 45° lattice, and a drag that ends off-lattice eases back to 45° yaw / 38° pitch. _Free orbit_ opts out. The camera also moves by whole render texels only.                                                                                                                                          | done (viewer only)            | §05 "consistent perspective for every asset"                           |
+| **t4** Forest and field volume | Forest cells grow 1–3 canopy masses (1/8-tile height steps, built from the forest tiles' own texels, kept clear of scatter-prop feet). Fertile cells get 6 furrow ridges on the fertile tile's 4-px row rhythm, which are never inked, so they read as relief rather than objects.                                                                                                                             | done (viewer only)            | §08 "texture explains material, light and form"                        |
+| **t5** Walking directions      | Directions are view-relative and follow the isometric convention: diagonal motion shows the front (toward viewer) or back (away) cycle, mirrored for screen-left. Nearly screen-horizontal motion shows the side cycle. Hysteresis prevents flicker.                                                                                                                                                           | viewer done; **art pending**  | §07 "walking in 4–8 directions"                                        |
+| **t6** Shoreline foam          | Strips lie on the water along all 126 sea/land edges. A breaking line laps in and out on whole texels with a per-coast beat, trailed by lace that thins toward the shore and breaks now and then.                                                                                                                                                                                                              | viewer done; **art optional** | §07 "coast-specific waves"                                             |
+| **t7** Seasons                 | Spring / Summer / Autumn / Winter (`Y`). Effects are layered, never tinted: snow lies in drifts (smooth noise thresholded on the texel grid, with a lo-tone edge band and more cover at altitude), sprites get snow caps, about 2/3 of plants turn ochre or madder in autumn (palette-entry swaps), and furrows carry sprouts → green crop → straw → bare soil.                                                | viewer done; **art pending**  | §07 "layered (not tinted) seasonal effects", §08 "seasonal states"     |
+| **t8** Interiors / cutaway     | "Close zoom reveals interiors". In _Near_ mode, buildings within 2.6 tiles of the view centre open up at 2× zoom. A cut building loses its roof and chimney, its walls drop to a 0.14-tile stub, and its interior (floor plus per-type furniture) appears. Hearths glow at night. Click a building to toggle it; _All_ / `X` opens every building.                                                             | viewer done; **art pending**  | §05 "close zoom reveals people, interiors"                             |
+
+Every task has a measured check in `tools/viewer-3d/check/smoke.cjs`, and every one stays 100 % on-palette under palette-lock.
+
+### 21.2 Asset contracts (pipeline → viewer)
+
+IDs follow §16 / the pipeline rule: five `_`-separated segments, hyphens inside a segment. New _state_ tokens must be added to
+the pipeline's `STATES`.
+
+**t5 directional walk cycles** (24×24, pivot `[12, 23]`, same 4-beat timing as the front cycle: contact, passing, contact,
+passing):
+
+| View           | Frame IDs (per character, adult)                                                            | Sequence in `manifest.animations` |
+| -------------- | ------------------------------------------------------------------------------------------- | --------------------------------- |
+| front (exists) | `character_<culture>_<era>_<id>-adult_walking-a/c/b/d`                                      | `<prefix>_walk`                   |
+| back           | `…_<id>-adult_walking-back-a` … `-d`                                                        | `<prefix>_walk-back`              |
+| side           | `…_<id>-adult_walking-side-a` … `-d`, **facing screen-right** (the viewer mirrors for left) | `<prefix>_walk-side`              |
+
+Each sequence entry carries the same fields as `<prefix>_walk` (`frames`, `fps`, `drive: "distance"`, `stride_tiles`,
+`speed_tiles`, `rest`). For `rest`, the back view should name a back-facing idle (`…-adult_idle-back`), falling back to the front
+idle. **Placeholder now:** the front cycle, mirrored by screen direction (a walker heading away still shows its face). With the
+45° camera, the back cycle is the one that matters most: about half of all walking is "away".
+
+**t6 shoreline foam** (optional): a time-driven sequence named `effect_<biome>_<era>_foam-<variant>` (e.g.
+`effect_coastal_origins_foam-a`), whose frames are 24-wide strips with the shore on the top edge. The viewer maps one frame per
+tile of coastline, across 0.45 tiles out to sea. **Placeholder now:** a procedural lapping line plus lace in `water_foam` /
+`water_shallow`.
+
+**t7 seasonal variants:** any asset whose state is `spring`, `summer`, `autumn` or `winter`, named by replacing the state segment
+of the base asset, e.g. `vegetation_woodland_origins_tree-a_winter` or `terrain_farmland_village_fertile-a_autumn`. Once at
+least one seasonal asset exists, the viewer turns the procedural layers off (`uSeasonFx = 0`) and swaps sprites per season
+(scatter props now; furrow crops use `terrain_farmland_village_fertile-a_<season>`). Seasonal art must stay on-palette:
+lighting is still applied as palette ramps. **Placeholder now:** the layered shader effects described in t7.
+
+**t8 interior pieces:** `prop_<culture>_<era>_<piece>-a_intact`, where `<piece>` is one of `floor`, `bed`, `table`, `bench`,
+`counter`, `crate`, `hearth`, and culture/era are the owning building's (e.g. `prop_coastal_village_bed-a_intact`). Pieces
+are drawn as small boxes textured with the sprite, so a top-down-readable texture is ideal. A hearth that contains `lava_hot`
+texels glows at night. Per-building layouts are in `tools/viewer-3d/src/world.js` `INTERIOR`. **Placeholder now:** packed-earth
+floor (road tile), crate planks (tables, benches, counters), haystack straw (beds) and lava embers (hearths). The harbor-town
+crate already satisfies the contract, so it is used as-is.
+
+### 21.3 Rules the viewer keeps (so pipeline art survives the trip to 3D)
+
+- Palette-lock: the final image is snapped to the official palette plus the active time-of-day ramp. Off-palette texels in new art
+  are not "fixed" by the viewer; they are snapped, possibly to a surprising neighbour.
+- One texel stays one screen pixel: zoom is locked to 0.5×/1×/2×, sprites and the camera snap to whole render texels, and
+  rotation settles on the 45°/38° lattice.
+- Upright cards lean back 20° and stretch 1/cos(elevation − tilt), so a 24-px-tall sprite stays 24 px tall on screen.
+- Transparent texels are cut out everywhere, including in the shadow pass. Silhouettes are what cast shadows.
+- `lava_hot` is the only self-lit colour (lava, hearth embers); window glass (`window_glass`, `window_glass_lo`) turns into the
+  night window glow.

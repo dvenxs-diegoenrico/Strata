@@ -8,13 +8,13 @@ prepared here and built later.
 
 Branches on `origin`:
 
-| Branch | What it holds |
-| ------ | ------------- |
-| `claude/eager-bell-i2dk8m` | simulation line: `packages/sim`, `packages/cli`, `tests/`, `data/economy|world|people`, docs. Milestones 1 to 4 done, Milestone 5 in progress. **No art tools.** |
-| `hd2d-viewer` | art line (latest): `tools/art-pipeline/*.py`, `tools/viewer-3d/` (three.js HD-2D viewer, tasks t1 to t8), `data/art/` (palette, recipes, layers), `assets/` (420 raw, 18 packed, empty `assets/hand_refined/.gitkeep`), `tests/art/test_pipeline.py`, `tools/viewer-3d/check/smoke.cjs`, `docs/ART_BIBLE.md` with a new section 21 (viewer contracts). |
-| `claude/practical-lovelace-hmpmwu` | the same art line one step behind `hd2d-viewer`. |
-| `claude/charming-faraday-veuh9l` | a **parallel Milestone 5 build**: it has merged our commits (tasks 1 to 7) and added `tests/lineage` acceptance scaffolding. Not touched here; ownership unclear (see section 6). |
-| `claude/amazing-hypatia-vo2jxx`, `main` | only the original design document. |
+| Branch                                  | What it holds                                                                                                                                                                                                                                                                                                                                          |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `claude/eager-bell-i2dk8m`              | simulation line: `packages/sim`, `packages/cli`, `tests/`, `data/{economy,world,people}`, docs. Milestones 1 to 4 done, Milestone 5 in progress. **No art tools.**                                                                                                                                                                                     |
+| `hd2d-viewer`                           | art line (latest): `tools/art-pipeline/*.py`, `tools/viewer-3d/` (three.js HD-2D viewer, tasks t1 to t8), `data/art/` (palette, recipes, layers), `assets/` (420 raw, 18 packed, empty `assets/hand_refined/.gitkeep`), `tests/art/test_pipeline.py`, `tools/viewer-3d/check/smoke.cjs`, `docs/ART_BIBLE.md` with a new section 21 (viewer contracts). |
+| `claude/practical-lovelace-hmpmwu`      | the same art line one step behind `hd2d-viewer`.                                                                                                                                                                                                                                                                                                       |
+| `claude/charming-faraday-veuh9l`        | a **parallel Milestone 5 build**: it has merged our commits (tasks 1 to 7) and added `tests/lineage` acceptance scaffolding. Not touched here; ownership unclear (see section 6).                                                                                                                                                                      |
+| `claude/amazing-hypatia-vo2jxx`, `main` | only the original design document.                                                                                                                                                                                                                                                                                                                     |
 
 Discrepancies and risks found:
 
@@ -27,14 +27,14 @@ Discrepancies and risks found:
 
 ## 2. Where each part of the request goes
 
-| Request item | Home | Prepared now (docs only) | Built when |
-| ------------ | ---- | ------------------------ | ---------- |
-| 1 Repo consolidation and guardrails | this audit | section 1 above | merge `hd2d-viewer` into the main line when the demo bridge starts (section 3, step D) |
-| 2 Seven eras, advancement-driven | new `era` resource in sim, fed by economy, lifecycle, mind, world metrics; transitions emit events | rules below | after Milestone 6 (needs careers and technology tiers); the Milestone 5 `techTier` is the seed |
-| 3 70 careers | Milestone 6 data schema (`data/careers/*.json`, Zod first) | schema fields listed below so 70 careers are data-only | 3 tracks in Milestone 6; the rest as data without code |
-| 4 Political layer | Milestone 9 (household and lineage already exist from Milestone 5) | kinship, estates and opinions are the base tier | Milestone 9 |
-| 5 Discoveries, breakthroughs, achievements, modifiers, endings | Milestone 10 (event graph) and Milestone 11 (modifiers = mutators) | naming and data shape below | Milestones 10 and 11 |
-| 6 Art pipeline and viewer upgrades | `hd2d-viewer` line (separately owned) | contracts already in bible section 21 | continues on its own branch; merged at step D |
+| Request item                                                   | Home                                                                                               | Prepared now (docs only)                               | Built when                                                                                     |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| 1 Repo consolidation and guardrails                            | this audit                                                                                         | section 1 above                                        | merge `hd2d-viewer` into the main line when the demo bridge starts (section 3, step D)         |
+| 2 Seven eras, advancement-driven                               | new `era` resource in sim, fed by economy, lifecycle, mind, world metrics; transitions emit events | rules below                                            | after Milestone 6 (needs careers and technology tiers); the Milestone 5 `techTier` is the seed |
+| 3 70 careers                                                   | Milestone 6 data schema (`data/careers/*.json`, Zod first)                                         | schema fields listed below so 70 careers are data-only | 3 tracks in Milestone 6; the rest as data without code                                         |
+| 4 Political layer                                              | Milestone 9 (household and lineage already exist from Milestone 5)                                 | kinship, estates and opinions are the base tier        | Milestone 9                                                                                    |
+| 5 Discoveries, breakthroughs, achievements, modifiers, endings | Milestone 10 (event graph) and Milestone 11 (modifiers = mutators)                                 | naming and data shape below                            | Milestones 10 and 11                                                                           |
+| 6 Art pipeline and viewer upgrades                             | `hd2d-viewer` line (separately owned)                                                              | contracts already in bible section 21                  | continues on its own branch; merged at step D                                                  |
 
 ### Schema fields to reserve (so later work is data, not rework)
 
@@ -53,9 +53,9 @@ A. **Finish Milestone 5** exactly as planned (tasks 9 to 18). No change.
 B. **Milestone 6, Careers v1** (3 tracks). Its design doc includes the reserved fields above and the first six professions.
 C. **Era v1** (small): a computed `era` state with the transition events, using Milestone 5's `techTier`, careers and economy metrics.
 D. **Demo bridge** (the shortest path to something playable): `packages/cli` gains a view-export (map, towns, people, selected
-   person's ledger, chronicle) in the format `tools/viewer-3d` already reads (`assets/packed/island_layout.json` style); merge
-   `hd2d-viewer` at this point; the viewer shows real simulation state with a minimal decision card. This replaces the idea of
-   building a separate client from scratch for the demo.
+person's ledger, chronicle) in the format `tools/viewer-3d` already reads (`assets/packed/island_layout.json` style); merge
+`hd2d-viewer` at this point; the viewer shows real simulation state with a minimal decision card. This replaces the idea of
+building a separate client from scratch for the demo.
 E. **Milestone 7, Playable slice** hardens D (person panel, decision cards, one full life).
 F. Politics, discoveries and achievements, modifiers and endings follow Milestones 9 to 11; art upgrades continue in parallel on the art line.
 
@@ -76,3 +76,18 @@ on the art branch and is its owner's work stream.
 2. The 70 careers sit **inside** the 42-track families (10 era-specific careers per era), they do not replace the tracks. Settled.
 3. The art bible's 8th visual stage maps into "Strata Horizon" (era 7). Settled.
 4. The goal is **a playable demo**; step D (view-export plus merging `hd2d-viewer`) is the route to it. Settled. Consequence: after Milestone 5 the demo bridge is prioritised ahead of the long tail of the expansion (politics, discoveries, modifiers), and Milestone 6 stays as small as its design allows (3 tracks, reserved fields).
+
+## 7. Consolidation done early (2026-12-02, at the owner's request)
+
+All branches were merged into one line, `claude/amazing-gates-wh8qjj`, ahead of step D:
+
+- `claude/charming-faraday-veuh9l` (Milestone 5 tasks 1 to 15 and 17, `tests/lineage`) plus the two later commits of
+  `claude/eager-bell-i2dk8m` (small-town practitioner minimum, 30-minute playable-slice target). The two lines had
+  already converged; the merge was clean.
+- `hd2d-viewer` (which contains `claude/practical-lovelace-hmpmwu`). Only `docs/ART_BIBLE.md` (art line is a superset:
+  section 21) and `.gitignore` (union) conflicted. `main` and `claude/amazing-hypatia-vo2jxx` hold only the original
+  design document, already present as `docs/DESIGN.md`.
+
+Section 1's statement that `ART_PIPELINE_HANDOFF.md` exists on neither line was wrong: it is at the root of the art line
+and is now at the root of the consolidated branch. Step D is still the next art/sim integration step: the code is in one
+place, but the sim and the viewer are not wired together yet.
