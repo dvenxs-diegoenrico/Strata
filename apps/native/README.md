@@ -25,6 +25,8 @@ ritmo anterior al cerrar la guía.
   (**P**). **Seguidos** (**S**) guarda una lista de personas y **Familia**
   muestra su parentesco directo. Abre **Ver ficha** para conocer su
   hogar, monedas, salud, ánimo, necesidades y actividad.
+- En **Crónica**, pulsa **Linaje y estadísticas** o la tecla **F** para ver
+  la descendencia, la población por década y las causas de muerte.
 - **Elegir actividad** muestra el efecto y el coste estimado antes de confirmar.
   La confirmación programa una decisión en la próxima jornada semanal
   de esa persona. **Ir a la decisión** avanza a esa jornada y muestra el

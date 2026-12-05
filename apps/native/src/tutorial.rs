@@ -49,6 +49,7 @@ impl Stage {
             }
             Self::Activity | Self::Scheduled if !demo.choose_life => {
                 demo.journal = None;
+                demo.lineage = None;
                 demo.open_life();
             }
             Self::Result => demo.close_tutorial(),

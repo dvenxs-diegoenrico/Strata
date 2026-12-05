@@ -7,6 +7,7 @@ use super::{button, label, Demo, EDGE, GOLD, HEIGHT, MUTED, PANEL, TEXT, WIDTH};
 pub const JOURNAL: Rect = Rect::new(1117.0, 728.0, 110.0, 27.0);
 pub const LEDGER: Rect = Rect::new(1117.0, 550.0, 110.0, 28.0);
 pub const DAY: Rect = Rect::new(674.0, 787.0, 63.0, 37.0);
+pub const LINEAGE: Rect = Rect::new(600.0, 658.0, 235.0, 35.0);
 const CLOSE: Rect = Rect::new(859.0, 658.0, 120.0, 35.0);
 const BACK: Rect = Rect::new(301.0, 658.0, 135.0, 35.0);
 const NEXT: Rect = Rect::new(445.0, 658.0, 135.0, 35.0);
@@ -183,6 +184,7 @@ impl Journal {
                 button("Siguiente", NEXT, cursor, false);
             }
         }
+        button("Linaje y estadísticas (F)", LINEAGE, cursor, false);
         button("Cerrar", CLOSE, cursor, false);
     }
 }

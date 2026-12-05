@@ -12,6 +12,7 @@ mod campaign_ui;
 mod census;
 mod guide;
 mod island;
+mod lineage_ui;
 mod map_camera;
 mod menu;
 mod places;
@@ -93,6 +94,7 @@ struct Demo {
     confirm_drought: bool,
     burst: Option<blessings::Burst>,
     journal: Option<campaign_ui::Journal>,
+    lineage: Option<lineage_ui::Lineage>,
     difficulty: Difficulty,
     seed_text: String,
     editing_seed: bool,
@@ -132,6 +134,7 @@ impl Demo {
             confirm_drought: false,
             burst: None,
             journal: None,
+            lineage: None,
             difficulty: Difficulty::Gentle,
             seed_text: "42".into(),
             editing_seed: false,
@@ -294,6 +297,7 @@ impl Demo {
         self.choose_blessing = false;
         self.confirm_drought = false;
         self.journal = None;
+        self.lineage = None;
         self.life_draft = None;
     }
 
@@ -306,6 +310,16 @@ impl Demo {
             if stage.click(self, cursor) {
                 return;
             }
+        }
+        if let Some(mut panel) = self.lineage.take() {
+            if panel.click(self, cursor) {
+                self.lineage = Some(panel);
+            }
+            return;
+        }
+        if self.journal.is_some() && campaign_ui::LINEAGE.contains(cursor) {
+            self.open_lineage();
+            return;
         }
         if let Some(journal) = &mut self.journal {
             if !journal.click(self.world.campaign().unwrap(), self.followed, cursor) {
@@ -725,6 +739,7 @@ impl Demo {
             || self.confirm_drought
             || self.journal.is_some()
             || self.supply.is_some()
+            || self.lineage.is_some()
             || self.guide.is_some()
             || self.tutorial.is_some()
             || self.census.is_some())
@@ -733,7 +748,7 @@ impl Demo {
     fn open_guide(&mut self) {
         self.editing_seed = false;
         self.view.cancel();
-        self.guide = Some(if self.choose_life {
+        self.guide = Some(if self.choose_life || self.lineage.is_some() {
             guide::Page::People
         } else if self.explain_market || self.supply.is_some() {
             guide::Page::Market
@@ -744,6 +759,12 @@ impl Demo {
         } else {
             guide::Page::Starting
         });
+    }
+
+    fn open_lineage(&mut self) {
+        if self.world.campaign().is_some() {
+            self.lineage = Some(lineage_ui::Lineage::new(self));
+        }
     }
 
     fn walkers(&mut self) -> Vec<Walker> {
@@ -1065,9 +1086,15 @@ async fn main() {
             if is_key_pressed(KeyCode::Enter) {
                 demo.click(tutorial::START.center(), &[]);
             }
+        } else if demo.lineage.is_some() {
+            if is_key_pressed(KeyCode::Escape) {
+                demo.lineage = None;
+            }
         } else if demo.journal.is_some() {
             if is_key_pressed(KeyCode::Escape) {
                 demo.journal = None;
+            } else if is_key_pressed(KeyCode::F) {
+                demo.open_lineage();
             }
         } else if demo.supply.is_some() {
             if is_key_pressed(KeyCode::Escape) {
@@ -1106,6 +1133,9 @@ async fn main() {
             }
             if is_key_pressed(KeyCode::S) && !demo.title {
                 demo.open_census(census::Scope::Watched);
+            }
+            if is_key_pressed(KeyCode::F) && demo.wants_map_input() {
+                demo.open_lineage();
             }
             if is_key_pressed(KeyCode::C) && demo.world.campaign().is_some() && !demo.title {
                 demo.journal = Some(campaign_ui::Journal::new(false));
@@ -1415,6 +1445,11 @@ async fn main() {
                     demo.click(campaign_ui::JOURNAL.center(), &[]);
                     assert!(demo.journal.is_some());
                     demo.click(vec2(520.0, 330.0), &[]);
+                    demo.click(campaign_ui::LINEAGE.center(), &[]);
+                    assert!(demo.lineage.is_some());
+                    assert!(!demo.wants_map_input());
+                    demo.click(lineage_ui::CLOSE.center(), &[]);
+                    assert!(demo.lineage.is_none() && demo.journal.is_some());
                 }
                 1 => {
                     demo.journal = None;
@@ -1867,6 +1902,8 @@ fn render(
         supply.draw(world, demo.town, cursor);
     } else if demo.explain_market {
         market_dialog(demo, cursor);
+    } else if let Some(panel) = &demo.lineage {
+        panel.draw(demo, cursor);
     } else if let Some(journal) = &demo.journal {
         journal.draw(demo, cursor);
     } else if demo.choose_life {
