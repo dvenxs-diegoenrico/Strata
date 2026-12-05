@@ -13,6 +13,17 @@ reglas y el formato de guardado entre escritorio y WebAssembly.
 | Linajes | Cortejo, gestación, nacimientos, mortalidad por causa, genes, condiciones de salud, practicantes, conocimiento médico, casas e herencia. | Los censos, las actas de linaje y la población coinciden durante cien años. |
 | Presentación | Mapa ilustrado y relieve 3D interactivo. Ficha de hogar, crónica navegable, selector de dificultad y semilla. | Pruebas de arranque e interacción en el ejecutable de Windows y en Chrome con WebAssembly. |
 
+### Informes de linaje y demografía
+
+`strata_sim::reports` ofrece vistas de solo lectura sobre una campaña:
+tabla de vida por quinquenios (esperanza al nacer, mortalidad por causa,
+edad media al primer matrimonio), árbol de descendencia y estadísticas de
+población. `strata-report` las expone con `--demography`, `--tree auto|ID`
+y `--stats`. La interfaz de escritorio y web abre el panel **Linaje** con la
+tecla F (o desde la Crónica): árbol de la vida seguida o del linaje mayor, y
+población por década, vivos por pueblo y causas de muerte. Un test fija que
+un decreto no bloquea las órdenes posteriores, dentro del año ni después.
+
 ### Cómo extender la campaña
 
 - Los sistemas de campaña viven en `packages/sim-rust/src/campaign/`.

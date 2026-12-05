@@ -183,6 +183,7 @@ impl Journal {
                 button("Siguiente", NEXT, cursor, false);
             }
         }
+        label("F · Linaje y estadísticas", 600.0, 681.0, 16.0, MUTED);
         button("Cerrar", CLOSE, cursor, false);
     }
 }

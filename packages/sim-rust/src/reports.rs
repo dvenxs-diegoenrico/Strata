@@ -125,14 +125,33 @@ pub fn demography(world: &World) -> Demography {
     }
 }
 
+/// Children of every person, in id order. One pass over the archive.
+pub fn children_index(world: &World) -> Vec<Vec<usize>> {
+    let mut index = vec![Vec::new(); world.people().len()];
+    for (id, person) in world.people() {
+        if let Some(parents) = person.parents {
+            // A child appears once under each distinct parent.
+            index[parents[0]].push(id);
+            if parents[1] != parents[0] {
+                index[parents[1]].push(id);
+            }
+        }
+    }
+    index
+}
+
 /// Living plus dead descendants of `root` (not counting `root`).
 pub fn descendants(world: &World, root: usize) -> usize {
+    let index = children_index(world);
+    let mut seen = vec![false; index.len()];
     let mut count = 0;
     let mut stack = vec![root];
     while let Some(id) = stack.pop() {
-        for child in world.children_of(id) {
-            count += 1;
-            stack.push(child);
+        for &child in index.get(id).map_or(&[][..], |kids| kids) {
+            if !std::mem::replace(&mut seen[child], true) {
+                count += 1;
+                stack.push(child);
+            }
         }
     }
     count
@@ -140,19 +159,33 @@ pub fn descendants(world: &World, root: usize) -> usize {
 
 /// The founder with the most descendants; ties go to the lowest id.
 pub fn largest_lineage(world: &World) -> Option<usize> {
-    world
-        .people()
-        .filter(|(_, person)| person.parents.is_none())
-        .map(|(id, _)| (descendants(world, id), id))
-        .max_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)))
-        .map(|(_, id)| id)
+    let index = children_index(world);
+    let mut reach: Vec<Vec<usize>> = vec![Vec::new(); index.len()];
+    let mut best: Option<(usize, usize)> = None;
+    for (id, person) in world.people().collect::<Vec<_>>().into_iter().rev() {
+        let mut set: Vec<usize> = index[id].clone();
+        for &child in &index[id] {
+            set.extend_from_slice(&reach[child]);
+        }
+        set.sort_unstable();
+        set.dedup();
+        if person.parents.is_none() {
+            let count = set.len();
+            if best.is_none_or(|(n, _)| count >= n) {
+                best = Some((count, id));
+            }
+        }
+        reach[id] = set;
+    }
+    best.map(|(_, id)| id)
 }
 
 /// ASCII descent tree, children in id order, cut at `depth` generations.
 pub fn descent_tree(world: &World, root: usize, depth: u32) -> Vec<String> {
     let mut lines = Vec::new();
     if world.try_person(root).is_some() {
-        walk(world, root, depth, "", true, true, &mut lines);
+        let index = children_index(world);
+        walk(world, &index, root, depth, "", true, true, &mut lines);
     }
     lines
 }
@@ -166,17 +199,13 @@ fn label(world: &World, id: usize) -> String {
         .campaign()
         .and_then(|campaign| campaign.life(id))
         .map_or(String::new(), |life| format!(" · casa {}", life.house + 1));
-    format!(
-        "{} {}{} años{}",
-        person.name(id),
-        mark,
-        years,
-        house
-    )
+    format!("{} {}{} años{}", person.name(id), mark, years, house)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn walk(
     world: &World,
+    index: &[Vec<usize>],
     id: usize,
     depth: u32,
     prefix: &str,
@@ -195,14 +224,23 @@ fn walk(
     if depth == 0 {
         return;
     }
-    let kids: Vec<usize> = world.children_of(id).collect();
+    let kids = &index[id];
     let next = if root {
         String::new()
     } else {
         format!("{prefix}{}", if last { "   " } else { "│  " })
     };
     for (i, &kid) in kids.iter().enumerate() {
-        walk(world, kid, depth - 1, &next, i + 1 == kids.len(), false, out);
+        walk(
+            world,
+            index,
+            kid,
+            depth - 1,
+            &next,
+            i + 1 == kids.len(),
+            false,
+            out,
+        );
     }
 }
 

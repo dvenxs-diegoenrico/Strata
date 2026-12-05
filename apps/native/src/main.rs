@@ -12,6 +12,7 @@ mod campaign_ui;
 mod census;
 mod guide;
 mod island;
+mod lineage_ui;
 mod map_camera;
 mod menu;
 mod places;
@@ -95,6 +96,7 @@ struct Demo {
     choose_blessing: bool,
     burst: Option<blessings::Burst>,
     journal: Option<campaign_ui::Journal>,
+    lineage: Option<lineage_ui::Lineage>,
     difficulty: Difficulty,
     seed_text: String,
     editing_seed: bool,
@@ -127,6 +129,7 @@ impl Demo {
             choose_blessing: false,
             burst: None,
             journal: None,
+            lineage: None,
             difficulty: Difficulty::Gentle,
             seed_text: "42".into(),
             editing_seed: false,
@@ -158,6 +161,7 @@ impl Demo {
             || self.census.is_some()
             || self.choose_blessing
             || self.journal.is_some()
+            || self.lineage.is_some()
             || self.guide.is_some()
             || self.speed == 0
         {
@@ -186,6 +190,12 @@ impl Demo {
     fn click(&mut self, cursor: Vec2, walkers: &[Walker]) {
         if let Some(page) = self.guide {
             self.guide = page.click(cursor);
+            return;
+        }
+        if let Some(mut panel) = self.lineage.take() {
+            if panel.click(self, cursor) {
+                self.lineage = Some(panel);
+            }
             return;
         }
         if let Some(journal) = &mut self.journal {
@@ -542,6 +552,7 @@ impl Demo {
             || self.explain_market
             || self.choose_blessing
             || self.journal.is_some()
+            || self.lineage.is_some()
             || self.guide.is_some()
             || self.census.is_some())
     }
@@ -821,6 +832,10 @@ async fn main() {
                     demo.start();
                 }
             }
+        } else if demo.lineage.is_some() {
+            if is_key_pressed(KeyCode::Escape) {
+                demo.lineage = None;
+            }
         } else if demo.journal.is_some() {
             if is_key_pressed(KeyCode::Escape) {
                 demo.journal = None;
@@ -852,6 +867,9 @@ async fn main() {
             }
             if is_key_pressed(KeyCode::S) && !demo.title {
                 demo.open_census(census::Scope::Watched);
+            }
+            if is_key_pressed(KeyCode::F) && demo.world.campaign().is_some() && !demo.title {
+                demo.lineage = Some(lineage_ui::Lineage::new(&demo));
             }
             if is_key_pressed(KeyCode::C) && demo.world.campaign().is_some() && !demo.title {
                 demo.journal = Some(campaign_ui::Journal::new(false));
@@ -1381,6 +1399,8 @@ fn render(
         restart_dialog(cursor);
     } else if demo.explain_market {
         market_dialog(demo, cursor);
+    } else if let Some(panel) = &demo.lineage {
+        panel.draw(demo, cursor);
     } else if let Some(journal) = &demo.journal {
         journal.draw(demo, cursor);
     } else if demo.choose_life {
