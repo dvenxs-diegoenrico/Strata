@@ -12,11 +12,13 @@ use std::collections::BTreeMap;
 mod intervention;
 mod ledger;
 mod people;
+mod relocation;
 mod rules;
 mod weather;
 pub use intervention::RATIONS_COST;
 pub use ledger::{FoodReport, Household, TownDeaths};
 pub use people::{Condition, DeathCause, Life};
+pub use relocation::Relocation;
 pub use weather::{DroughtWatch, WellStatus, IRRIGATION_COST};
 
 const DAYS_PER_YEAR: u32 = 12 * DAYS_PER_MONTH;
@@ -133,9 +135,24 @@ pub struct Decision {
 pub(crate) enum Input {
     Decree(crate::replay::Order),
     Activity(Decision),
-    Grain { tick: u32, from: usize, to: usize },
-    Rations { tick: u32, town: usize },
-    Irrigate { tick: u32, town: usize },
+    Grain {
+        tick: u32,
+        from: usize,
+        to: usize,
+    },
+    Rations {
+        tick: u32,
+        town: usize,
+    },
+    Irrigate {
+        tick: u32,
+        town: usize,
+    },
+    Relocate {
+        tick: u32,
+        resident: usize,
+        destination: usize,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -160,6 +177,7 @@ pub enum EventKind {
     RationsDelivered,
     WeatherWarning,
     Irrigation,
+    Relocation,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -215,6 +233,8 @@ pub struct Campaign {
     ration_orders: [Option<RationOrder>; TOWN_COUNT],
     sent_on: [Option<u32>; TOWN_COUNT],
     deaths_by_town: [TownDeaths; TOWN_COUNT],
+    last_relocation: [Option<u32>; TOWN_COUNT],
+    relocations: u32,
     institution: Option<usize>,
     events: Vec<Event>,
     pub(crate) inputs: Vec<Input>,
@@ -242,6 +262,8 @@ impl Campaign {
             ration_orders: [None; TOWN_COUNT],
             sent_on: [None; TOWN_COUNT],
             deaths_by_town: [TownDeaths::default(); TOWN_COUNT],
+            last_relocation: [None; TOWN_COUNT],
+            relocations: 0,
             institution: None,
             events: Vec::new(),
             inputs: Vec::new(),
@@ -326,6 +348,10 @@ impl Campaign {
 
     pub fn town_deaths(&self, town: usize) -> TownDeaths {
         self.deaths_by_town.get(town).copied().unwrap_or_default()
+    }
+
+    pub fn relocations(&self) -> u32 {
+        self.relocations
     }
 
     pub fn ration_days(&self, town: usize) -> u32 {

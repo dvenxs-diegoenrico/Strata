@@ -163,7 +163,11 @@ impl Page {
                     "Esta partida liquida el mercado por mes y agrupa las cuentas por pueblo. La cosecha, el precio y las compras determinan cuántas raciones se sirven."
                 }),
                 ("¿Por qué falta alimento?", "Abasto distingue la falta de grano de la falta de monedas. ¿Por qué? resume la cosecha, los salarios y el precio del último mes. Consulta la ficha de un habitante para ver cómo le afecta el hambre."),
-                ("Elige cómo responder", "Trae grano de un pueblo con excedente o abre un reparto si faltan monedas. Clima avisa de sequías naturales y te deja gastar agua del pozo para regar durante siete días."),
+                ("Elige cómo responder", if daily {
+                    "Trae grano o abre un reparto desde Abasto. Clima avisa de sequías y permite regar. Durante una sequía, sigue a un habitante y usa Trasladar hogar para mudarlo con su familia."
+                } else {
+                    "Consulta la cosecha, los salarios y el precio antes de intervenir con un decreto."
+                }),
             ]),
             Self::Chronicle => Some([
                 ("Abre la crónica", if daily {

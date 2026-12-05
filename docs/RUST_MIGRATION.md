@@ -1,5 +1,13 @@
 # Migración nativa de Strata
 
+## 0.13.0 · Traslado asistido por sequía
+
+Desde Clima, el jugador puede trasladar un hogar a un pueblo con agua,
+abasto y espacio. El hogar conserva sus monedas, relaciones y personas.
+El traslado cambia la población, la mano de obra y la ubicación en el mapa.
+Crónica enlaza la mudanza con la sequía. El replay v7 registra el destino y la
+persona que identifica al hogar. La migración autónoma sigue en el [to-do](TODO.md).
+
 ## 0.12.0 · Clima, pozos y continuación del linaje
 
 El pronóstico avisa hasta dos estaciones antes de una sequía natural

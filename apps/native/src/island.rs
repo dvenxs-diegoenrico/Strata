@@ -495,7 +495,7 @@ impl Walker {
 #[derive(Default)]
 pub struct Cast {
     residents: [[Option<usize>; PER_TOWN]; TOWN_COUNT],
-    census: Option<(u32, u32)>,
+    census: Option<(u32, u32, u32)>,
 }
 
 impl Cast {
@@ -523,7 +523,13 @@ impl Cast {
         followed: Option<usize>,
         zoom: f32,
     ) -> Vec<Walker> {
-        let census = (world.births(), world.deaths());
+        let census = (
+            world.births(),
+            world.deaths(),
+            world
+                .campaign()
+                .map_or(0, |campaign| campaign.relocations()),
+        );
         if self.census != Some(census) {
             for (town, cast) in self.residents.iter_mut().enumerate() {
                 *cast = [None; PER_TOWN];

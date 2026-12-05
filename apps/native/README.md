@@ -47,6 +47,10 @@ ritmo anterior al cerrar la guía.
   pueblo tiene un pozo que pierde agua durante la sequía y se recarga con
   las lluvias. Regar consume 20 unidades de agua y mejora la cosecha durante
   siete días.
+- Durante una sequía, sigue a un habitante del pueblo y abre **Clima →
+  Trasladar hogar**. Compara destinos con agua, alimento y espacio antes de
+  confirmar. El hogar entero se muda con sus monedas. Hay un traslado
+  asistido por pueblo de origen cada siete días.
 - **Bendiciones** ofrece cosecha, resguardo y familias. **Sequía** reduce
   la producción. Cada pueblo admite un decreto activo.
 - La campaña puntúa cuatro metas al final de cien años. Al menos 500

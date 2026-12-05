@@ -20,6 +20,7 @@ mod map_camera;
 mod menu;
 mod places;
 mod relief;
+mod relocation_ui;
 mod save_slot;
 mod supply;
 mod tutorial;
@@ -109,6 +110,7 @@ struct Demo {
     shipment: Option<supply::Shipment>,
     alerts: alerts::Alerts,
     show_weather: bool,
+    relocation: Option<relocation_ui::Relocation>,
     legacy: Option<legacy::Legacy>,
     activity_result: Option<(usize, u32)>,
     life_draft: Option<Activity>,
@@ -151,6 +153,7 @@ impl Demo {
             shipment: None,
             alerts: alerts::Alerts::default(),
             show_weather: false,
+            relocation: None,
             legacy: None,
             activity_result: None,
             life_draft: None,
@@ -294,6 +297,7 @@ impl Demo {
         self.choose_life = false;
         self.supply = None;
         self.show_weather = false;
+        self.relocation = None;
         self.activity_result = None;
         self.life_draft = None;
         if self.tutorial.is_some() {
@@ -446,8 +450,40 @@ impl Demo {
             return;
         }
         if self.show_weather {
-            if climate_ui::CLOSE.contains(cursor) {
+            if let Some(panel) = &mut self.relocation {
+                match panel.click(&mut self.world, cursor) {
+                    relocation_ui::Action::Stay => {}
+                    relocation_ui::Action::Close => self.relocation = None,
+                    relocation_ui::Action::Moved(town) => {
+                        self.followed = Some(panel.resident);
+                        self.town = town;
+                        self.place = None;
+                        self.relocation = None;
+                        self.show_weather = false;
+                        self.set_speed(0);
+                        self.remainder = 0.0;
+                        if let Some(relief) = &mut self.relief {
+                            relief.focus_town(town);
+                        } else {
+                            self.view.focus(places::town_focus(town).center());
+                        }
+                        self.notify("Hogar trasladado al pueblo seleccionado.");
+                    }
+                }
+            } else if climate_ui::CLOSE.contains(cursor) {
                 self.show_weather = false;
+            } else if relocation_ui::OPEN.contains(cursor)
+                && self.world.towns()[self.town].drought()
+                && !self.world.finished()
+            {
+                let resident = self
+                    .followed
+                    .filter(|&id| {
+                        let person = self.world.person(id);
+                        person.town == self.town && person.died.is_none()
+                    })
+                    .or_else(|| self.world.villager(self.town, None));
+                self.relocation = resident.map(relocation_ui::Relocation::new);
             } else if climate_ui::STEP.contains(cursor) {
                 self.step_day();
             } else if climate_ui::IRRIGATE.contains(cursor)
@@ -776,6 +812,7 @@ impl Demo {
                 self.shipment = None;
                 self.alerts.reset(self.shortages());
                 self.show_weather = false;
+                self.relocation = None;
                 self.legacy = None;
                 self.activity_result = None;
                 self.life_draft = None;
@@ -954,6 +991,11 @@ async fn main() {
         .filter(|arg| arg == "--smoke-weather-legacy")
         .and_then(|_| std::env::args_os().nth(2))
         .map(std::path::PathBuf::from);
+    let relocation_shots = std::env::args_os()
+        .nth(1)
+        .filter(|arg| arg == "--smoke-relocation")
+        .and_then(|_| std::env::args_os().nth(2))
+        .map(std::path::PathBuf::from);
     let guide_shots = std::env::args_os()
         .nth(1)
         .filter(|arg| arg == "--smoke-guide")
@@ -1026,6 +1068,20 @@ async fn main() {
         assert!(demo.supply.is_some());
     } else if drought_shots.is_some() {
         demo.start();
+    } else if relocation_shots.is_some() {
+        demo.start();
+        assert_eq!(demo.town, 0);
+        assert!(demo.order(Decree::Drought));
+        demo.world.decree(2, Decree::Drought).unwrap();
+        demo.click(climate_ui::OPEN.center(), &[]);
+        demo.click(relocation_ui::OPEN.center(), &[]);
+        let resident = demo.relocation.as_ref().unwrap().resident;
+        assert_eq!(demo.world.person(resident).town, 0);
+        demo.click(relocation_ui::destination_row(1).center(), &[]);
+        demo.click(relocation_ui::CONFIRM.center(), &[]);
+        assert_eq!(demo.world.person(resident).town, 0);
+        demo.click(relocation_ui::destination_row(0).center(), &[]);
+        assert_eq!(demo.world.person(resident).town, 0);
     } else if legacy_shots.is_some() {
         demo.start();
         demo.followed = None;
@@ -1243,7 +1299,9 @@ async fn main() {
             }
         } else if demo.show_weather {
             if is_key_pressed(KeyCode::Escape) {
-                demo.show_weather = false;
+                if demo.relocation.take().is_none() {
+                    demo.show_weather = false;
+                }
             }
         } else if demo.supply.is_some() {
             if is_key_pressed(KeyCode::Escape) {
@@ -1478,6 +1536,31 @@ async fn main() {
                 2 => demo.click(relief::TERRAIN.center(), &[]),
                 _ => return,
             }
+            smoke_stage += 1;
+            next_frame().await;
+            continue;
+        }
+        if let Some(directory) = &relocation_shots {
+            let filename = if smoke_stage == 0 {
+                "destinos.png"
+            } else {
+                "llegada.png"
+            };
+            get_screen_data().export_png(directory.join(filename).to_str().unwrap());
+            if smoke_stage != 0 {
+                return;
+            }
+            let resident = demo.relocation.as_ref().unwrap().resident;
+            let population = demo.world.towns()[1].population;
+            demo.click(relocation_ui::CONFIRM.center(), &[]);
+            assert_eq!(demo.town, 1);
+            assert_eq!(demo.followed, Some(resident));
+            assert!(demo.world.towns()[1].population > population);
+            assert!(demo.relocation.is_none() && !demo.show_weather);
+            assert!(demo
+                .walkers()
+                .iter()
+                .any(|walker| walker.id == resident && walker.town == 1));
             smoke_stage += 1;
             next_frame().await;
             continue;
@@ -2194,6 +2277,8 @@ fn render(
     } else if let Some(journal) = &demo.journal {
         journal.draw(demo, cursor);
     } else if let Some(panel) = &demo.legacy {
+        panel.draw(world, cursor);
+    } else if let Some(panel) = &demo.relocation {
         panel.draw(world, cursor);
     } else if demo.show_weather {
         let notice = demo
