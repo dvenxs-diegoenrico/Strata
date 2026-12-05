@@ -9,6 +9,7 @@ cargo strata --help
 
 - [Guía para jugar y empaquetar](apps/native/README.md)
 - [Guía para desarrollar el juego](docs/DESARROLLO.md)
+- [To-do y estado de los avances](docs/TODO.md)
 - [Diseño de Strata](docs/DESIGN.md) y [dirección visual](docs/ART_BIBLE.md)
 - [Documentos y comandos de las ramas originales](docs/ramas/README.md)
 
