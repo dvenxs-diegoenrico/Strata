@@ -53,6 +53,7 @@ impl<'a> Tile<'a> {
 pub(super) struct Scene {
     pub frame: [Vec<Mesh>; 4],
     pub territories: Mesh,
+    pub dry_ground: [Mesh; TOWN_COUNT],
     pub scenery: Vec<Scenery>,
     pub towns: [Vec2; TOWN_COUNT],
     pub size: Vec2,
@@ -227,6 +228,7 @@ impl Scene {
         let mut scene = Self {
             frame: std::array::from_fn(|_| Vec::new()),
             territories: blank(None),
+            dry_ground: std::array::from_fn(|_| blank(None)),
             scenery: Vec::new(),
             towns,
             size,
@@ -258,6 +260,14 @@ impl Scene {
                             };
                             let deck = p.map(|v| v + Vec3::Y * 0.018);
                             quad(&mut scene.territories, deck, solid, color);
+                        }
+                        if let Some((town, color)) = crate::weather_fx::dry_ground(
+                            tile.sprite,
+                            local + Vec2::splat(0.5),
+                            &scene.towns,
+                        ) {
+                            let deck = p.map(|v| v + Vec3::Y * 0.024);
+                            quad(&mut scene.dry_ground[town], deck, solid, color);
                         }
                     }
                     let edge_src = uv(

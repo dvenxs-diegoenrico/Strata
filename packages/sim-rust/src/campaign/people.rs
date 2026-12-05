@@ -432,6 +432,14 @@ impl Campaign {
 
     fn die(&mut self, world: &mut World, id: usize, cause: DeathCause, event: Option<usize>) {
         let town = world.people[id].town;
+        let deaths = &mut self.deaths_by_town[town];
+        deaths.total += 1;
+        deaths.hunger += u32::from(cause == DeathCause::Hunger);
+        deaths.last_day = Some(self.day);
+        let daily = &mut self.markets[town].daily;
+        daily.severe_hunger = daily
+            .severe_hunger
+            .saturating_sub(u32::from(self.lives[id].hunger >= 70));
         let household = self.lives[id].household;
         let partner = world.people[id]
             .partner

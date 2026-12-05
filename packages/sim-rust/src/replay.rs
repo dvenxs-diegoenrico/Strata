@@ -10,6 +10,7 @@ const MAGIC: &[u8; 8] = b"STRATAR\0";
 const MONTHLY_RULESET: u32 = 3;
 const DAILY_RULESET: u32 = 4;
 const SUPPLY_RULESET: u32 = 5;
+const WELL_RULESET: u32 = 6;
 const HISTORICAL_FLAG: u32 = 1 << 31;
 const HEADER_BYTES: usize = 24;
 const LEGACY_ORDER_BYTES: usize = 6;
@@ -43,12 +44,16 @@ pub fn encode(world: &World) -> Vec<u8> {
                     (order.tick, 16 + order.activity as u8, order.person as u32)
                 }
                 Input::Grain { tick, from, to } => {
-                    version = SUPPLY_RULESET;
+                    version = version.max(SUPPLY_RULESET);
                     (*tick, 6, (from * TOWN_COUNT + to) as u32)
                 }
                 Input::Rations { tick, town } => {
-                    version = SUPPLY_RULESET;
+                    version = version.max(SUPPLY_RULESET);
                     (*tick, 7, *town as u32)
+                }
+                Input::Irrigate { tick, town } => {
+                    version = WELL_RULESET;
+                    (*tick, 8, *town as u32)
                 }
             })
             .collect();
@@ -106,7 +111,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let version = word(&data[8..]);
     let record_bytes = match version {
         1 => LEGACY_ORDER_BYTES, // Rules still match for games with only harvest decrees.
-        2 | MONTHLY_RULESET | DAILY_RULESET | SUPPLY_RULESET => ORDER_BYTES,
+        2 | MONTHLY_RULESET | DAILY_RULESET | SUPPLY_RULESET | WELL_RULESET => ORDER_BYTES,
         _ => return Err("La partida pertenece a otra versión de la simulación."),
     };
     if !(data.len() - HEADER_BYTES).is_multiple_of(record_bytes) {
@@ -169,10 +174,11 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             }
             4 if version >= MONTHLY_RULESET => world.decree(target, Decree::Shelter)?,
             5 if version >= MONTHLY_RULESET => world.decree(target, Decree::Families)?,
-            6 if version == SUPPLY_RULESET => {
+            6 if version >= SUPPLY_RULESET => {
                 world.send_grain(target / TOWN_COUNT, target % TOWN_COUNT)?;
             }
-            7 if version == SUPPLY_RULESET => world.open_rations(target)?,
+            7 if version >= SUPPLY_RULESET => world.open_rations(target)?,
+            8 if version >= WELL_RULESET => world.irrigate(target)?,
             16.. if daily => world.decide(
                 target,
                 *Activity::ALL

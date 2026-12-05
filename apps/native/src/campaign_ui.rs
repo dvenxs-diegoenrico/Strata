@@ -30,6 +30,13 @@ impl Journal {
         }
     }
 
+    pub fn at(event: usize) -> Self {
+        Self {
+            selected: Some(event),
+            ..Self::new(true)
+        }
+    }
+
     fn records<'a>(&self, campaign: &'a Campaign, followed: Option<usize>) -> Vec<&'a Event> {
         if self.personal {
             let Some(life) = followed.and_then(|id| campaign.life(id)) else {
