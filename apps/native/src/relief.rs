@@ -286,6 +286,11 @@ impl Relief {
         if self.fields {
             draw_mesh(&scene.territories);
         }
+        for (town, patch) in demo.world.towns().iter().zip(&scene.dry_ground) {
+            if town.drought() {
+                draw_mesh(patch);
+            }
+        }
 
         let atlas = island.atlas();
         let mut sprites = blank(Some(atlas));
@@ -452,6 +457,7 @@ impl Relief {
         for (town, &point) in self.anchors.iter().enumerate() {
             if let Some(rect) = visible_pin(point) {
                 button(super::TOWN_NAMES[town], rect, cursor, demo.town == town);
+                super::weather_fx::town_badge(demo, town, rect, cursor);
             }
         }
         if self.zoom() >= 2.3 {

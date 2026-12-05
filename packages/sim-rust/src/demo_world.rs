@@ -122,6 +122,15 @@ pub struct Town {
     capacity: u32,
 }
 
+impl Town {
+    pub fn drought(&self) -> bool {
+        self.weather < 82
+            || self
+                .order
+                .is_some_and(|(decree, _)| decree == Decree::Drought)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MarketReport {
     pub month: u32,

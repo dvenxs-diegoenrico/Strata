@@ -13,8 +13,10 @@ ritmo anterior al cerrar la guía.
 - **Nueva partida** ofrece una primera jugada guiada por Abasto y las
   actividades de un habitante. Puedes elegir **Jugar libre**.
 - Una campaña nueva empieza en pausa. Pulsa espacio para avanzar a **1 día/s**,
-  cambia el ritmo con **1–4** o avanza un día o un mes manualmente. El avance
-  automático se pausa cuando un pueblo alcanza el 15 % de raciones sin cubrir.
+  cambia el ritmo con **1–4** o avanza un día o un mes manualmente. En avance
+  lento, una escasez de tres días puede abrir Abasto una vez por episodio
+  en toda la isla, con al menos 28 días entre pausas. En avance rápido, el aviso queda en el mapa. En **Abasto**
+  puedes cambiar de pausas a solo avisos.
 - Selecciona un pueblo para ver su panorama, el abasto y los decretos. Pulsa
   el panorama para acercar el mapa o **Lugares** para recorrer sus tres paradas. En
   ambos mapas puedes arrastrar y acercar con la rueda, los botones **+ / −**
@@ -36,7 +38,8 @@ ritmo anterior al cerrar la guía.
 - **Abasto** distingue la falta de grano de la de monedas. Puedes traer grano
   de otro pueblo. Por 1 punto de providencia, puedes repartir grano del
   almacén durante siete días a hogares que no pueden pagar. Avanza un día
-  desde el panel para comparar la cobertura.
+  desde el panel para comparar la cobertura. También muestra la cosecha
+  perdida por sequía, las personas con hambre grave y las muertes por hambre.
 - **Bendiciones** ofrece cosecha, resguardo y familias. **Sequía** reduce
   la producción. Cada pueblo admite un decreto activo.
 - La campaña puntúa cuatro metas al final de cien años. Al menos 500

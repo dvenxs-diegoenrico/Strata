@@ -2,7 +2,7 @@ use macroquad::prelude::*;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use strata_sim::calendar::HOURS_PER_MONTH;
-use strata_sim::demo_world::{Decree, LifeAction, World, TOWN_COUNT};
+use strata_sim::demo_world::{LifeAction, World, TOWN_COUNT};
 
 const ATLAS: &[u8] = include_bytes!("../../../assets/packed/sprites.png");
 const LAYOUT: &str = include_str!("../../../assets/packed/island_layout.json");
@@ -120,7 +120,8 @@ pub struct Island {
     props: Mesh,
     map: Rect,
     tile_size: Vec2,
-    fields: Vec<Vec2>,
+    fields: Vec<(Vec2, usize)>,
+    dry_ground: Vec<(Vec2, usize, Color)>,
 }
 
 impl Island {
@@ -230,20 +231,25 @@ impl Island {
                 );
             }
         }
-        let fields = layout
-            .cells
-            .iter()
-            .enumerate()
-            .filter_map(|(index, cell)| {
-                layout.tiles[cell.0].contains("village_fertile").then(|| {
-                    origin
-                        + vec2(
-                            (index % layout.size[0]) as f32,
-                            (index / layout.size[0]) as f32,
-                        ) * tile_size
-                })
-            })
-            .collect();
+        let towns = super::TOWN_POINTS
+            .map(|(x, y)| vec2(x * layout.size[0] as f32, y * layout.size[1] as f32));
+        let mut fields = Vec::new();
+        let mut dry_ground = Vec::new();
+        for (index, cell) in layout.cells.iter().enumerate() {
+            let local = vec2(
+                (index % layout.size[0]) as f32,
+                (index / layout.size[0]) as f32,
+            );
+            let sprite = &layout.tiles[cell.0];
+            let pos = origin + local * tile_size;
+            let center = local + Vec2::splat(0.5);
+            if sprite.contains("village_fertile") {
+                fields.push((pos, super::weather_fx::nearest(center, &towns).0));
+            }
+            if let Some((town, color)) = super::weather_fx::dry_ground(sprite, center, &towns) {
+                dry_ground.push((pos, town, color));
+            }
+        }
         Self {
             atlas,
             layout,
@@ -254,6 +260,7 @@ impl Island {
             map,
             tile_size,
             fields,
+            dry_ground,
         }
     }
 
@@ -273,16 +280,11 @@ impl Island {
 
     pub fn draw_season(&self, world: &World, time: f32) {
         let season = Season::at(world.calendar().month);
-        let field_town = &world.towns()[1];
-        let field_color = if matches!(field_town.order, Some((Decree::Drought, _))) {
-            color_u8!(162, 100, 56, 120)
-        } else {
-            match season {
-                Season::Spring => color_u8!(126, 172, 78, 77),
-                Season::Summer => color_u8!(153, 179, 88, 90),
-                Season::Harvest => color_u8!(246, 174, 80, 104),
-                Season::Winter => color_u8!(125, 133, 139, 93),
-            }
+        let field_color = match season {
+            Season::Spring => color_u8!(126, 172, 78, 77),
+            Season::Summer => color_u8!(153, 179, 88, 90),
+            Season::Harvest => color_u8!(246, 174, 80, 104),
+            Season::Winter => color_u8!(125, 133, 139, 93),
         };
         let overlay = match season {
             Season::Spring => color_u8!(117, 157, 119, 10),
@@ -291,32 +293,45 @@ impl Island {
             Season::Winter => color_u8!(91, 128, 160, 47),
         };
         draw_rectangle(self.map.x, self.map.y, self.map.w, self.map.h, overlay);
-        for field in &self.fields {
+        for &(field, town) in &self.fields {
             draw_rectangle(
                 field.x,
                 field.y,
                 self.tile_size.x,
                 self.tile_size.y,
-                field_color,
+                if world.towns()[town].drought() {
+                    color_u8!(191, 105, 52, 143)
+                } else {
+                    field_color
+                },
             );
         }
-        // Dry years and active droughts use a warmer patch. Wet years get local rain streaks.
+        for &(pos, town, color) in &self.dry_ground {
+            if world.towns()[town].drought() {
+                draw_rectangle(pos.x, pos.y, self.tile_size.x, self.tile_size.y, color);
+                if (pos.x + pos.y * 3.7).rem_euclid(7.0) < 2.0 {
+                    let crack = color_u8!(96, 59, 35, 135);
+                    let step = self.tile_size * 0.18;
+                    for (x, y) in [(1.0, 1.0), (2.0, 2.0), (2.0, 3.0), (3.0, 4.0), (4.0, 3.0)] {
+                        draw_rectangle(
+                            pos.x + x * step.x,
+                            pos.y + y * step.y,
+                            step.x,
+                            step.y,
+                            crack,
+                        );
+                    }
+                }
+            }
+        }
+        // Wet years show local rain streaks.
         for (index, town) in world.towns().iter().enumerate() {
             let (x, y) = super::TOWN_POINTS[index];
             let center = vec2(
                 self.map.x + x * self.map.w,
                 self.map.y + y * self.map.h + 23.0,
             );
-            if matches!(town.order, Some((Decree::Drought, _))) || town.weather < 82 {
-                draw_ellipse(
-                    center.x,
-                    center.y,
-                    59.0,
-                    25.0,
-                    0.0,
-                    color_u8!(184, 118, 66, 38),
-                );
-            } else if town.weather >= 117 {
+            if !town.drought() && town.weather >= 117 {
                 for n in 0..11 {
                     let dx = (n as f32 * 31.0 + time * 31.0).rem_euclid(105.0) - 52.0;
                     let dy = (n as f32 * 19.0 + time * 41.0).rem_euclid(46.0) - 23.0;

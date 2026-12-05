@@ -138,7 +138,7 @@ impl Page {
                     "Habitantes cuenta a toda la isla. El mapa ilustrado muestra más figuras al acercarte y puedes buscar al resto en Padrón."
                 }),
                 ("Avanza a tu ritmo", if daily {
-                    "Espacio pausa o continúa a 1 día/s al inicio. Las teclas 1–4 cambian el ritmo. También puedes avanzar un día o un mes. Si un pueblo entra en escasez durante el avance automático, el juego se pausa."
+                    "Espacio pausa o continúa. Las teclas 1–4 cambian el ritmo. Una crisis sostenida puede pausar el avance lento una vez por episodio. En avance rápido aparece un aviso. Configúralo en Abasto."
                 } else {
                     "Abajo están los controles del tiempo. Espacio pausa o continúa, 1-3 cambian la velocidad y +1 mes avanza manualmente."
                 }),

@@ -14,7 +14,7 @@ mod ledger;
 mod people;
 mod rules;
 pub use intervention::RATIONS_COST;
-pub use ledger::{FoodReport, Household};
+pub use ledger::{FoodReport, Household, TownDeaths};
 pub use people::{Condition, DeathCause, Life};
 
 const DAYS_PER_YEAR: u32 = 12 * DAYS_PER_MONTH;
@@ -208,6 +208,7 @@ pub struct Campaign {
     shortage_causes: [Option<usize>; TOWN_COUNT],
     ration_orders: [Option<RationOrder>; TOWN_COUNT],
     sent_on: [Option<u32>; TOWN_COUNT],
+    deaths_by_town: [TownDeaths; TOWN_COUNT],
     institution: Option<usize>,
     events: Vec<Event>,
     pub(crate) inputs: Vec<Input>,
@@ -233,6 +234,7 @@ impl Campaign {
             shortage_causes: [None; TOWN_COUNT],
             ration_orders: [None; TOWN_COUNT],
             sent_on: [None; TOWN_COUNT],
+            deaths_by_town: [TownDeaths::default(); TOWN_COUNT],
             institution: None,
             events: Vec::new(),
             inputs: Vec::new(),
@@ -313,6 +315,10 @@ impl Campaign {
             .get(town)
             .filter(|_| self.day > 0)
             .map(|market| market.daily)
+    }
+
+    pub fn town_deaths(&self, town: usize) -> TownDeaths {
+        self.deaths_by_town.get(town).copied().unwrap_or_default()
     }
 
     pub fn ration_days(&self, town: usize) -> u32 {
@@ -645,14 +651,19 @@ impl Campaign {
                 .towns
                 .get(i)
                 .map_or(100, |site| (80 + site.land_points / 125).clamp(90, 115));
-            let produced = (u64::from(workers[i])
-                * multiplier
-                * season
-                * decree
-                * u64::from(town.weather)
-                * u64::from(fertility)
-                / 100_000_000_000) as u32;
-            let stored = produced.min((town.capacity * 2_800).saturating_sub(market.grain));
+            let potential = u64::from(workers[i]) * multiplier * season * u64::from(fertility);
+            let room = (town.capacity * 2_800).saturating_sub(market.grain);
+            let store = |weather, decree| {
+                ((potential * u64::from(weather) * decree / 100_000_000_000) as u32).min(room)
+            };
+            let stored = store(town.weather, decree);
+            market.daily.harvest = stored;
+            if town.drought() {
+                let reference_climate = if town.weather < 82 { 100 } else { town.weather };
+                let reference_decree = if decree == 50 { 100 } else { decree };
+                market.daily.drought_loss =
+                    store(reference_climate, reference_decree).saturating_sub(stored);
+            }
             market.month.produced += stored;
             market.grain += stored;
             if workers[i] > 0 {
@@ -723,6 +734,7 @@ impl Campaign {
                         hunger_events.push((id, home.town, market.grain < need));
                     }
                 }
+                market.daily.severe_hunger += u32::from(resident.hunger >= 70);
             }
         }
         for (town, ration_order) in self.ration_orders.iter_mut().enumerate() {

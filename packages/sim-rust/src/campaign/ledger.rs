@@ -19,6 +19,16 @@ pub struct FoodReport {
     pub distributed: u32,
     pub missing_grain: u32,
     pub unaffordable: u32,
+    pub harvest: u32,
+    pub drought_loss: u32,
+    pub severe_hunger: u32,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TownDeaths {
+    pub total: u32,
+    pub hunger: u32,
+    pub last_day: Option<u32>,
 }
 
 impl FoodReport {

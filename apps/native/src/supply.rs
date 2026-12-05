@@ -4,14 +4,17 @@ use strata_sim::{
     demo_world::{World, TOWN_NAMES},
 };
 
-use super::{button, label, BACK, EDGE, GOLD, GREEN, HEIGHT, MAP, MUTED, PANEL, RED, TEXT, WIDTH};
+use super::{
+    alerts::SHORTAGE, button, label, BACK, EDGE, GOLD, GREEN, HEIGHT, MAP, MUTED, PANEL, RED, TEXT,
+    WIDTH,
+};
 
 pub const OPEN: Rect = Rect::new(996.0, 355.0, 102.0, 34.0);
-pub const ALERT_THRESHOLD: u32 = 15;
 pub const DAY: Rect = Rect::new(663.0, 669.0, 160.0, 36.0);
 pub const CLOSE: Rect = Rect::new(834.0, 669.0, 134.0, 36.0);
 pub const RATIONS: Rect = Rect::new(739.0, 532.0, 229.0, 39.0);
 const BLESSINGS: Rect = Rect::new(311.0, 669.0, 145.0, 36.0);
+const ALERTS: Rect = Rect::new(469.0, 669.0, 181.0, 36.0);
 const SHIPMENT_DURATION: f32 = 4.5;
 
 pub enum Action {
@@ -19,6 +22,7 @@ pub enum Action {
     Close,
     NextDay,
     Blessings,
+    ToggleAlerts,
     Shipped(Shipment),
 }
 
@@ -57,6 +61,9 @@ impl Supply {
         if BLESSINGS.contains(cursor) && !world.finished() {
             return Action::Blessings;
         }
+        if ALERTS.contains(cursor) {
+            return Action::ToggleAlerts;
+        }
         if RATIONS.contains(cursor) && !world.finished() {
             self.message = Some(match world.open_rations(town) {
                 Ok(()) => (
@@ -91,19 +98,18 @@ impl Supply {
         Action::Stay
     }
 
-    pub fn draw(&self, world: &World, town: usize, cursor: Vec2) {
+    pub fn draw(&self, world: &World, town: usize, auto_pause: bool, cursor: Vec2) {
         let campaign = world.campaign().expect("daily supply");
         let report = campaign.food_report(town);
         draw_rectangle(0.0, 0.0, WIDTH, HEIGHT, color_u8!(0, 0, 0, 164));
-        draw_rectangle(282.0, 155.0, 716.0, 574.0, PANEL);
-        draw_rectangle_lines(282.0, 155.0, 716.0, 574.0, 2.0, EDGE);
-        let urgent =
-            self.alert && report.is_some_and(|data| data.shortage_percent() >= ALERT_THRESHOLD);
+        draw_rectangle(282.0, 126.0, 716.0, 603.0, PANEL);
+        draw_rectangle_lines(282.0, 126.0, 716.0, 603.0, 2.0, EDGE);
+        let urgent = self.alert && report.is_some_and(|data| data.shortage_percent() >= SHORTAGE);
         let title = if urgent { "Escasez en" } else { "Abasto de" };
         label(
             &format!("{title} {}", TOWN_NAMES[town]),
             311.0,
-            207.0,
+            180.0,
             31.0,
             if urgent { RED } else { TEXT },
         );
@@ -114,12 +120,33 @@ impl Supply {
                 world.towns()[town].market.price()
             ),
             311.0,
-            239.0,
+            213.0,
             19.0,
             TEXT,
         );
         if let Some(data) = report {
             let shortage = data.shortage_percent();
+            let harvest = if world.towns()[town].drought() && data.drought_loss == 0 {
+                format!("Cosecha de ayer: {} · Sequía activa", data.harvest)
+            } else if data.drought_loss > 0 {
+                format!(
+                    "Cosecha de ayer: {} · {} menos por sequía",
+                    data.harvest, data.drought_loss
+                )
+            } else {
+                format!("Cosecha de ayer: {} de grano", data.harvest)
+            };
+            label(
+                &harvest,
+                311.0,
+                241.0,
+                17.0,
+                if world.towns()[town].drought() {
+                    GOLD
+                } else {
+                    MUTED
+                },
+            );
             label(
                 &format!(
                     "Último día · {}/{} de grano cubierto · {shortage} % sin cubrir",
@@ -129,11 +156,7 @@ impl Supply {
                 311.0,
                 274.0,
                 18.0,
-                if shortage >= ALERT_THRESHOLD {
-                    RED
-                } else {
-                    GREEN
-                },
+                if shortage >= SHORTAGE { RED } else { GREEN },
             );
             label(
                 &format!(
@@ -246,13 +269,35 @@ impl Supply {
             16.0,
             MUTED,
         );
+        let deaths = campaign.town_deaths(town);
+        let hungry = report.map_or(0, |data| data.severe_hunger);
+        label(
+            &format!(
+                "Hambre grave: {hungry} personas · Fallecidos: {} en total, {} por hambre",
+                deaths.total, deaths.hunger
+            ),
+            311.0,
+            625.0,
+            16.0,
+            if hungry > 0 { RED } else { MUTED },
+        );
         if let Some((message, color)) = &self.message {
-            label(message, 311.0, 637.0, 17.0, *color);
+            label(message, 311.0, 650.0, 16.0, *color);
         }
         if !world.finished() {
             button("Bendiciones", BLESSINGS, cursor, false);
             button("Avanzar 1 día", DAY, cursor, false);
         }
+        button(
+            if auto_pause {
+                "Alertas: pausas"
+            } else {
+                "Alertas: solo avisos"
+            },
+            ALERTS,
+            cursor,
+            false,
+        );
         button("Volver al mapa", CLOSE, cursor, false);
     }
 }
