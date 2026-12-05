@@ -1,5 +1,14 @@
 # Migración nativa de Strata
 
+## 0.14.0 · Archipiélago, navegación y seguimiento
+
+Cinco pueblos en tres islas ilustradas en 2D y relieve. Cada isla tiene un
+muelle y las rutas marítimas unen sus almacenes. Abasto inicia el envío de
+grano. El origen entrega la carga al zarpar y el destino puede usarla tras dos
+o tres días, según la ruta. La partida guarda el viaje en el replay v8 y
+Crónica enlaza la llegada con la salida. Ubicar centra a la persona seguida y
+resalta su marcador. Los traslados de hogares todavía se ejecutan al confirmar.
+
 ## 0.13.0 · Traslado asistido por sequía
 
 Desde Clima, el jugador puede trasladar un hogar a un pueblo con agua,

@@ -39,7 +39,9 @@ ritmo anterior al cerrar la guía.
   muestra sucesos de la isla y de la vida seguida. En cada ficha de la
   crónica puedes abrir su causa cuando está registrada.
 - **Abasto** distingue la falta de grano de la de monedas. Puedes traer grano
-  de otro pueblo. Por 1 punto de providencia, puedes repartir grano del
+  de otro pueblo. Entre islas zarpa un barco con el grano y lo entrega en dos
+  o tres días. **Rutas marítimas** muestra los corredores y el número de
+  barcos en viaje. Por 1 punto de providencia, puedes repartir grano del
   almacén durante siete días a hogares que no pueden pagar. Avanza un día
   desde el panel para comparar la cobertura. También muestra la cosecha
   perdida por sequía, las personas con hambre grave y las muertes por hambre.
@@ -51,6 +53,8 @@ ritmo anterior al cerrar la guía.
   Trasladar hogar**. Compara destinos con agua, alimento y espacio antes de
   confirmar. El hogar entero se muda con sus monedas. Hay un traslado
   asistido por pueblo de origen cada siete días.
+- **Ubicar** centra el mapa sobre la vida seguida. La flecha dorada distingue
+  a esa persona. **Islas** vuelve a encuadrar los cinco pueblos del archipiélago.
 - **Bendiciones** ofrece cosecha, resguardo y familias. **Sequía** reduce
   la producción. Cada pueblo admite un decreto activo.
 - La campaña puntúa cuatro metas al final de cien años. Al menos 500
