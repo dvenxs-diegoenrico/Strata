@@ -6,5 +6,6 @@ pub use demo_world::campaign;
 pub mod hash;
 pub mod market;
 pub mod replay;
+pub mod reports;
 pub mod rng;
 pub mod terrain;

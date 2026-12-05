@@ -95,3 +95,40 @@ fn century_campaign_conserves_grain_currency_and_lineages() {
         world.population() as u32
     );
 }
+
+/// Regression for the TypeScript command-log bug: a decree must not block the
+/// orders that follow it, neither inside its year nor once it has lapsed.
+#[test]
+fn decrees_never_block_later_orders_and_the_replay_matches() {
+    let mut world = World::new_campaign(42, 1_100, Difficulty::Gentle);
+    world.advance_day();
+    world.decree(0, Decree::Bless).unwrap();
+    world.decide(7, Activity::Rest).unwrap();
+    world.decree(1, Decree::Bless).unwrap();
+    for _ in 0..10 {
+        world.advance_day();
+    }
+    world.decide(8, Activity::Rest).unwrap();
+    // A full year later the decrees have lapsed and orders still go through.
+    for _ in 0..(12 * 28) {
+        world.advance_day();
+    }
+    world.decree(0, Decree::Bless).unwrap();
+    world.decide(9, Activity::Rest).unwrap();
+    for _ in 0..10 {
+        world.advance_day();
+    }
+    let campaign = world.campaign().unwrap();
+    let decisions = campaign
+        .events()
+        .filter(|event| event.kind == EventKind::Decision)
+        .count();
+    assert_eq!(decisions, 3);
+    let restored = replay::restore(&replay::encode(&world)).unwrap();
+    assert_eq!(restored.tick(), world.tick());
+    assert_eq!(restored.towns(), world.towns());
+    assert_eq!(
+        restored.campaign().unwrap().events().collect::<Vec<_>>(),
+        campaign.events().collect::<Vec<_>>()
+    );
+}

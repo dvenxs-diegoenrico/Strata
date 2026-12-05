@@ -2,9 +2,11 @@ use std::{env, fs, path::Path, process::ExitCode};
 use strata_sim::campaign::{Difficulty, EventKind};
 use strata_sim::demo_world::{World, TOWN_NAMES};
 use strata_sim::replay::{self, MAX_SAVE_BYTES};
+use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
-              [--map] [--houses] [--family ID] [--load FILE] [--record FILE]";
+              [--map] [--houses] [--family ID]
+              [--demography] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -14,6 +16,9 @@ struct Options {
     map: bool,
     houses: bool,
     family: Option<usize>,
+    demography: bool,
+    stats: bool,
+    tree: Option<Option<usize>>,
     load: Option<String>,
     record: Option<String>,
 }
@@ -28,6 +33,9 @@ fn options() -> Result<Option<Options>, String> {
         map: false,
         houses: false,
         family: None,
+        demography: false,
+        stats: false,
+        tree: None,
         load: None,
         record: None,
     };
@@ -55,6 +63,21 @@ fn options() -> Result<Option<Options>, String> {
                         .ok_or("Usa el número de linaje, comenzando en 1.")?,
                 )
             }
+            "--demography" => options.demography = true,
+            "--stats" => options.stats = true,
+            "--tree" => {
+                let arg = value()?;
+                options.tree = Some(if arg == "auto" {
+                    None
+                } else {
+                    Some(
+                        arg.parse::<usize>()
+                            .ok()
+                            .and_then(|n| n.checked_sub(1))
+                            .ok_or("Usa auto o el número de linaje, comenzando en 1.")?,
+                    )
+                })
+            }
             "--load" => options.load = Some(value()?),
             "--record" => options.record = Some(value()?),
             _ => return Err(format!("Argumento desconocido: {arg}.")),
@@ -64,6 +87,47 @@ fn options() -> Result<Option<Options>, String> {
         return Err("Usa 5 a 65 536 fundadores y 0 a 100 años.".into());
     }
     Ok(Some(options))
+}
+
+fn print_demography(d: &reports::Demography) {
+    println!(
+        "Tabla de vida · esperanza al nacer {:.1} años",
+        d.life_expectancy
+    );
+    println!("  edad  muertes  exposición  q(5a)  sobrevivientes/1000");
+    for band in d.bands.iter().filter(|band| band.exposure_years > 0.0) {
+        println!(
+            "  {:>2}-{:<2} {:>7} {:>11.0} {:>6.3} {:>8.0}",
+            band.from,
+            band.from + 4,
+            band.deaths,
+            band.exposure_years,
+            band.q,
+            band.survivors
+        );
+    }
+    for (cause, count) in reports::CAUSES.iter().zip(d.deaths_by_cause) {
+        println!("  {:>20}: {count}", cause.name());
+    }
+    for (who, mean) in [
+        ("hombres", d.first_marriage_men),
+        ("mujeres", d.first_marriage_women),
+    ] {
+        if let Some((n, age)) = mean {
+            println!("Edad media al primer matrimonio ({who}): {age:.1} años (n={n})");
+        }
+    }
+}
+
+fn print_stats(s: &reports::Stats) {
+    println!("Población por década:");
+    for (year, population) in &s.history {
+        println!("  año {year:>3}: {population}");
+    }
+    for (i, count) in s.towns.iter().enumerate() {
+        println!("  {:>14}: {count} vivos", TOWN_NAMES[i]);
+    }
+    println!("Persona viva de más edad: {} años", s.oldest_living);
 }
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
@@ -147,6 +211,25 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     house.recorded,
                     house.wealth
                 );
+            }
+        }
+        if options.demography {
+            print_demography(&reports::demography(&world));
+        }
+        if options.stats {
+            print_stats(&reports::stats(&world, 10));
+        }
+        if let Some(choice) = options.tree {
+            let root = choice
+                .or_else(|| reports::largest_lineage(&world))
+                .filter(|&id| world.try_person(id).is_some())
+                .ok_or("Linaje desconocido.")?;
+            println!(
+                "Árbol de descendencia · {} descendientes",
+                reports::descendants(&world, root)
+            );
+            for line in reports::descent_tree(&world, root, 12) {
+                println!("{line}");
             }
         }
         if let Some(id) = options.family {
