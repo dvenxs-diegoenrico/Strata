@@ -146,7 +146,7 @@ impl Page {
             Self::People => Some([
                 ("Busca, sigue y guarda varios nombres", "Abre Padrón (P) y elige Toda la isla. Busca por nombre o número. Añadir a seguidos guarda a esa persona en la pestaña Seguidos (S). Seguir en el mapa abre su ficha en el panel lateral."),
                 ("Conoce su hogar y su familia", if daily {
-                    "Ver ficha muestra su hogar, monedas, salud, ánimo, necesidades y actividad. Familia abre sus vínculos. Si tiene un hijo vivo, puedes pasar a seguirlo con Seguir hijo."
+                    "Familia muestra sus vínculos y Ver ficha sus necesidades. Si fallece la persona que sigues, la Despedida te permite leer su historia en Crónica y elegir a un descendiente vivo."
                 } else {
                     "El panel muestra su edad, generación, pareja y descendientes. Familia abre sus vínculos. Si tiene un hijo vivo, puedes pasar a seguirlo con Seguir hijo."
                 }),
@@ -163,7 +163,7 @@ impl Page {
                     "Esta partida liquida el mercado por mes y agrupa las cuentas por pueblo. La cosecha, el precio y las compras determinan cuántas raciones se sirven."
                 }),
                 ("¿Por qué falta alimento?", "Abasto distingue la falta de grano de la falta de monedas. ¿Por qué? resume la cosecha, los salarios y el precio del último mes. Consulta la ficha de un habitante para ver cómo le afecta el hambre."),
-                ("Elige cómo responder", "Trae grano de un pueblo que tenga excedente. Si los hogares no pueden pagar, abre un reparto por 1 punto de providencia. Usa el grano del almacén durante siete días para cubrir esas raciones."),
+                ("Elige cómo responder", "Trae grano de un pueblo con excedente o abre un reparto si faltan monedas. Clima avisa de sequías naturales y te deja gastar agua del pozo para regar durante siete días."),
             ]),
             Self::Chronicle => Some([
                 ("Abre la crónica", if daily {

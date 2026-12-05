@@ -1,7 +1,7 @@
 //! The daily campaign keeps its own rules while sharing the native world's public view.
 use super::{
-    related, roll, Decree, MarketReport, Person, World, END_MONTH, MAX_LIVING, TOWN_COUNT,
-    TOWN_NAMES,
+    related, roll, Decree, MarketReport, Person, World, DRY_CLIMATE, END_MONTH, MAX_LIVING,
+    TOWN_COUNT, TOWN_NAMES,
 };
 use crate::calendar::{DAYS_PER_MONTH, DAYS_PER_WEEK, HOURS_PER_DAY};
 use crate::rng::RngStreams;
@@ -13,9 +13,11 @@ mod intervention;
 mod ledger;
 mod people;
 mod rules;
+mod weather;
 pub use intervention::RATIONS_COST;
 pub use ledger::{FoodReport, Household, TownDeaths};
 pub use people::{Condition, DeathCause, Life};
+pub use weather::{DroughtWatch, WellStatus, IRRIGATION_COST};
 
 const DAYS_PER_YEAR: u32 = 12 * DAYS_PER_MONTH;
 const END_DAY: u32 = END_MONTH * DAYS_PER_MONTH;
@@ -133,6 +135,7 @@ pub(crate) enum Input {
     Activity(Decision),
     Grain { tick: u32, from: usize, to: usize },
     Rations { tick: u32, town: usize },
+    Irrigate { tick: u32, town: usize },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -155,6 +158,8 @@ pub enum EventKind {
     GrainTransfer,
     Rations,
     RationsDelivered,
+    WeatherWarning,
+    Irrigation,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -204,6 +209,7 @@ pub struct Campaign {
     knowledge: u32,
     medicine_tier: usize,
     weather_causes: [Option<usize>; TOWN_COUNT],
+    weather: weather::Weather,
     decree_causes: [Option<usize>; TOWN_COUNT],
     shortage_causes: [Option<usize>; TOWN_COUNT],
     ration_orders: [Option<RationOrder>; TOWN_COUNT],
@@ -230,6 +236,7 @@ impl Campaign {
             knowledge: 0,
             medicine_tier: 0,
             weather_causes: [None; TOWN_COUNT],
+            weather: weather::Weather::new(world.seed),
             decree_causes: [None; TOWN_COUNT],
             shortage_causes: [None; TOWN_COUNT],
             ration_orders: [None; TOWN_COUNT],
@@ -469,9 +476,7 @@ impl Campaign {
 
     pub(super) fn advance(&mut self, world: &mut World) {
         self.day += 1;
-        if self.day % DAYS_PER_YEAR == 1 {
-            self.weather(world);
-        }
+        self.update_weather(world);
         self.make_decisions(world);
         self.feed(world);
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
@@ -505,31 +510,6 @@ impl Campaign {
             let market = &self.markets[i];
             town.grain = market.grain;
             town.market.sync(balances[i], market.firm, market.price);
-        }
-    }
-
-    fn weather(&mut self, world: &mut World) {
-        let weather = world
-            .rng
-            .stream("campaign.weather")
-            .expect("weather stream");
-        let phase = (self.day / DAYS_PER_YEAR) % (4 + world.seed % 4);
-        for (i, town) in world.towns.iter_mut().enumerate() {
-            let rain = 95 + phase * 2;
-            town.weather = rain + roll(weather, 17) - 8;
-            if roll(weather, 1_000) < 30 {
-                town.weather = town.weather * 6 / 10;
-            }
-            self.weather_causes[i] = Some(self.event_add(
-                EventKind::Weather,
-                Some(i),
-                &[],
-                None,
-                format!(
-                    "{} empezó el año con un rendimiento climático del {} %.",
-                    TOWN_NAMES[i], town.weather
-                ),
-            ));
         }
     }
 
@@ -630,6 +610,7 @@ impl Campaign {
             self.rations[id] = (stage.ration_permille / 100).max(1);
         }
         let mut pays = [0; TOWN_COUNT];
+        let irrigation: [bool; TOWN_COUNT] = std::array::from_fn(|town| self.irrigated_today(town));
         for (i, market) in self.markets.iter_mut().enumerate() {
             market.daily = FoodReport::default();
             let town = &world.towns[i];
@@ -656,14 +637,27 @@ impl Campaign {
             let store = |weather, decree| {
                 ((potential * u64::from(weather) * decree / 100_000_000_000) as u32).min(room)
             };
-            let stored = store(town.weather, decree);
-            market.daily.harvest = stored;
+            let normal = store(town.weather, decree);
+            let mut stored = normal;
             if town.drought() {
-                let reference_climate = if town.weather < 82 { 100 } else { town.weather };
+                if irrigation[i] {
+                    stored = if decree == 50 {
+                        store(town.weather, 70)
+                    } else {
+                        store((town.weather + 20).min(100), decree)
+                    };
+                    market.daily.irrigation_gain = stored.saturating_sub(normal);
+                }
+                let reference_climate = if town.weather < DRY_CLIMATE {
+                    100
+                } else {
+                    town.weather
+                };
                 let reference_decree = if decree == 50 { 100 } else { decree };
                 market.daily.drought_loss =
                     store(reference_climate, reference_decree).saturating_sub(stored);
             }
+            market.daily.harvest = stored;
             market.month.produced += stored;
             market.grain += stored;
             if workers[i] > 0 {

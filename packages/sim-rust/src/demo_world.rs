@@ -122,9 +122,11 @@ pub struct Town {
     capacity: u32,
 }
 
+pub(crate) const DRY_CLIMATE: u32 = 82;
+
 impl Town {
     pub fn drought(&self) -> bool {
-        self.weather < 82
+        self.weather < DRY_CLIMATE
             || self
                 .order
                 .is_some_and(|(decree, _)| decree == Decree::Drought)

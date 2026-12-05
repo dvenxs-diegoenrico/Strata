@@ -11,8 +11,10 @@ mod alerts;
 mod blessings;
 mod campaign_ui;
 mod census;
+mod climate_ui;
 mod guide;
 mod island;
+mod legacy;
 mod lineage_ui;
 mod map_camera;
 mod menu;
@@ -106,6 +108,8 @@ struct Demo {
     supply: Option<supply::Supply>,
     shipment: Option<supply::Shipment>,
     alerts: alerts::Alerts,
+    show_weather: bool,
+    legacy: Option<legacy::Legacy>,
     activity_result: Option<(usize, u32)>,
     life_draft: Option<Activity>,
     tutorial: Option<tutorial::Stage>,
@@ -146,6 +150,8 @@ impl Demo {
             supply: None,
             shipment: None,
             alerts: alerts::Alerts::default(),
+            show_weather: false,
+            legacy: None,
             activity_result: None,
             life_draft: None,
             tutorial: None,
@@ -209,17 +215,28 @@ impl Demo {
     }
 
     fn advance_world_day(&mut self, allow_alert: bool) -> bool {
+        let living = self
+            .followed
+            .filter(|&id| self.world.person(id).died.is_none());
         self.world.advance_day();
-        let Some(campaign) = self.world.campaign().filter(|_| !self.world.finished()) else {
+        let Some(campaign) = self.world.campaign() else {
             return false;
         };
-        if let Some(town) = self
-            .alerts
-            .update(campaign.day(), self.shortages(), allow_alert)
-        {
+        let dead = living.filter(|&id| self.world.person(id).died.is_some());
+        let crisis = self.alerts.update(
+            campaign.day(),
+            self.shortages(),
+            allow_alert && dead.is_none() && !self.world.finished(),
+        );
+        if let Some(id) = dead {
+            self.open_legacy(id);
+            return self.legacy.is_some();
+        }
+        if let Some(town) = crisis {
             self.set_speed(0);
             self.remainder = 0.0;
-            self.select_town(town);
+            self.town = town;
+            self.place = None;
             self.supply = Some(supply::Supply::new(true));
             true
         } else {
@@ -251,10 +268,41 @@ impl Demo {
         if self.world.campaign().is_some() {
             let month = self.world.month();
             while self.world.month() == month && !self.world.finished() {
-                self.advance_world_day(false);
+                if self.advance_world_day(false) {
+                    break;
+                }
             }
         } else {
             self.world.advance();
+        }
+    }
+
+    fn open_legacy(&mut self, id: usize) {
+        self.legacy = legacy::Legacy::new(&self.world, id);
+        if self.legacy.is_some() {
+            self.set_speed(0);
+            self.remainder = 0.0;
+        }
+    }
+
+    fn follow_heir(&mut self, id: usize) {
+        self.followed = Some(id);
+        self.town = self.world.person(id).town;
+        self.place = None;
+        self.legacy = None;
+        self.journal = None;
+        self.choose_life = false;
+        self.supply = None;
+        self.show_weather = false;
+        self.activity_result = None;
+        self.life_draft = None;
+        if self.tutorial.is_some() {
+            self.close_tutorial();
+        }
+        if let Some(relief) = &mut self.relief {
+            relief.focus_town(self.town);
+        } else {
+            self.view.focus(places::town_focus(self.town).center());
         }
     }
 
@@ -316,7 +364,7 @@ impl Demo {
             self.guide = page.click(cursor);
             return;
         }
-        if let Some(stage) = self.tutorial {
+        if let Some(stage) = self.tutorial.filter(|_| self.legacy.is_none()) {
             if stage.click(self, cursor) {
                 return;
             }
@@ -334,6 +382,17 @@ impl Demo {
         if let Some(journal) = &mut self.journal {
             if !journal.click(self.world.campaign().unwrap(), self.followed, cursor) {
                 self.journal = None;
+            }
+            return;
+        }
+        if let Some(panel) = &mut self.legacy {
+            match panel.click(cursor) {
+                legacy::Action::Stay => {}
+                legacy::Action::Close => self.legacy = None,
+                legacy::Action::Follow(id) => self.follow_heir(id),
+                legacy::Action::Chronicle(event) => {
+                    self.journal = Some(campaign_ui::Journal::at(event))
+                }
             }
             return;
         }
@@ -384,6 +443,23 @@ impl Demo {
         }
         if guide::OPEN.contains(cursor) {
             self.open_guide();
+            return;
+        }
+        if self.show_weather {
+            if climate_ui::CLOSE.contains(cursor) {
+                self.show_weather = false;
+            } else if climate_ui::STEP.contains(cursor) {
+                self.step_day();
+            } else if climate_ui::IRRIGATE.contains(cursor)
+                && self.world.can_irrigate(self.town).is_ok()
+            {
+                let text = self
+                    .world
+                    .irrigate(self.town)
+                    .err()
+                    .unwrap_or("Riego autorizado durante siete días.");
+                self.notify(text);
+            }
             return;
         }
         if let Some(supply) = &mut self.supply {
@@ -605,6 +681,12 @@ impl Demo {
             self.open_life();
         } else if self.place.is_none() && WHY.contains(cursor) {
             self.explain_market = true;
+        } else if self.place.is_none()
+            && climate_ui::OPEN.contains(cursor)
+            && self.world.campaign().is_some()
+        {
+            self.notice = None;
+            self.show_weather = true;
         } else if self.place.is_none() && BLESS.contains(cursor) {
             self.choose_blessing = true;
         } else if self.place.is_none()
@@ -617,7 +699,11 @@ impl Demo {
         } else if NEXT.contains(cursor) {
             self.followed = self.world.villager(self.town, self.followed);
         } else if HEIR.contains(cursor) {
-            if let Some(heir) = self.followed.and_then(|id| self.world.heir(id)) {
+            if let Some(id) = self.followed.filter(|&id| {
+                self.world.campaign().is_some() && self.world.person(id).died.is_some()
+            }) {
+                self.open_legacy(id);
+            } else if let Some(heir) = self.followed.and_then(|id| self.world.heir(id)) {
                 self.followed = Some(heir);
             }
         } else if LIFE.contains(cursor) {
@@ -689,6 +775,8 @@ impl Demo {
                 self.burst = None;
                 self.shipment = None;
                 self.alerts.reset(self.shortages());
+                self.show_weather = false;
+                self.legacy = None;
                 self.activity_result = None;
                 self.life_draft = None;
                 self.tutorial = None;
@@ -757,6 +845,8 @@ impl Demo {
             || self.confirm_drought
             || self.journal.is_some()
             || self.supply.is_some()
+            || self.show_weather
+            || self.legacy.is_some()
             || self.lineage.is_some()
             || self.guide.is_some()
             || self.tutorial.is_some()
@@ -766,17 +856,19 @@ impl Demo {
     fn open_guide(&mut self) {
         self.editing_seed = false;
         self.view.cancel();
-        self.guide = Some(if self.choose_life || self.lineage.is_some() {
-            guide::Page::People
-        } else if self.explain_market || self.supply.is_some() {
-            guide::Page::Market
-        } else if self.choose_blessing || self.confirm_drought {
-            guide::Page::Blessings
-        } else if self.journal.is_some() {
-            guide::Page::Chronicle
-        } else {
-            guide::Page::Starting
-        });
+        self.guide = Some(
+            if self.choose_life || self.lineage.is_some() || self.legacy.is_some() {
+                guide::Page::People
+            } else if self.explain_market || self.supply.is_some() || self.show_weather {
+                guide::Page::Market
+            } else if self.choose_blessing || self.confirm_drought {
+                guide::Page::Blessings
+            } else if self.journal.is_some() {
+                guide::Page::Chronicle
+            } else {
+                guide::Page::Starting
+            },
+        );
     }
 
     fn open_lineage(&mut self) {
@@ -857,6 +949,11 @@ async fn main() {
         .filter(|arg| arg == "--smoke-drought")
         .and_then(|_| std::env::args_os().nth(2))
         .map(std::path::PathBuf::from);
+    let legacy_shots = std::env::args_os()
+        .nth(1)
+        .filter(|arg| arg == "--smoke-weather-legacy")
+        .and_then(|_| std::env::args_os().nth(2))
+        .map(std::path::PathBuf::from);
     let guide_shots = std::env::args_os()
         .nth(1)
         .filter(|arg| arg == "--smoke-guide")
@@ -929,6 +1026,22 @@ async fn main() {
         assert!(demo.supply.is_some());
     } else if drought_shots.is_some() {
         demo.start();
+    } else if legacy_shots.is_some() {
+        demo.start();
+        demo.followed = None;
+        let town = (0..336 * 12)
+            .find_map(|_| {
+                let campaign = demo.world.campaign().unwrap();
+                let watch = (0..TOWN_COUNT).find(|&town| campaign.drought_watch(town).is_some());
+                if watch.is_none() {
+                    demo.advance_world_day(false);
+                }
+                watch
+            })
+            .expect("a natural drought is forecast");
+        demo.town = town;
+        demo.click(climate_ui::OPEN.center(), &[]);
+        assert!(demo.show_weather);
     } else if relief_shots.is_some() {
         demo.start();
         demo.set_speed(0);
@@ -1105,7 +1218,10 @@ async fn main() {
                     demo.start_guided();
                 }
             }
-        } else if demo.tutorial.is_some() && is_key_pressed(KeyCode::Escape) {
+        } else if demo.tutorial.is_some()
+            && demo.legacy.is_none()
+            && is_key_pressed(KeyCode::Escape)
+        {
             demo.close_tutorial();
         } else if demo.tutorial == Some(tutorial::Stage::Welcome) {
             if is_key_pressed(KeyCode::Enter) {
@@ -1120,6 +1236,14 @@ async fn main() {
                 demo.journal = None;
             } else if is_key_pressed(KeyCode::F) {
                 demo.open_lineage();
+            }
+        } else if demo.legacy.is_some() {
+            if is_key_pressed(KeyCode::Escape) {
+                demo.legacy = None;
+            }
+        } else if demo.show_weather {
+            if is_key_pressed(KeyCode::Escape) {
+                demo.show_weather = false;
             }
         } else if demo.supply.is_some() {
             if is_key_pressed(KeyCode::Escape) {
@@ -1358,6 +1482,51 @@ async fn main() {
             next_frame().await;
             continue;
         }
+        if let Some(directory) = &legacy_shots {
+            let views = [
+                "aviso.png",
+                "riego.png",
+                "legado.png",
+                "causa.png",
+                "heredero.png",
+            ];
+            let output = directory.join(views[smoke_stage]);
+            get_screen_data().export_png(output.to_str().unwrap());
+            match smoke_stage {
+                0 => {
+                    demo.start();
+                    assert!(demo.order(Decree::Drought));
+                    demo.click(climate_ui::OPEN.center(), &[]);
+                    demo.click(climate_ui::IRRIGATE.center(), &[]);
+                    demo.click(climate_ui::STEP.center(), &[]);
+                    let campaign = demo.world.campaign().unwrap();
+                    assert!(campaign.food_report(0).unwrap().irrigation_gain > 0);
+                    assert_eq!(campaign.well(0).unwrap().water, 80);
+                }
+                1 => exercise_legacy(&mut demo),
+                2 => {
+                    demo.click(legacy::CHRONICLE.center(), &[]);
+                    assert!(demo.journal.is_some());
+                }
+                3 => {
+                    demo.click(vec2(920.0, 675.0), &[]);
+                    assert!(demo.journal.is_none());
+                    let deceased = demo.legacy.as_ref().unwrap().deceased;
+                    demo.click(legacy::heir_row(0).center(), &[]);
+                    let heir = demo.followed.unwrap();
+                    assert!(
+                        demo.legacy.is_none()
+                            && heir != deceased
+                            && demo.world.person(heir).died.is_none()
+                    );
+                    assert!(demo.world.person(heir).parents.unwrap().contains(&deceased));
+                }
+                _ => return,
+            }
+            smoke_stage += 1;
+            next_frame().await;
+            continue;
+        }
         if let Some(directory) = &drought_shots {
             let views = [
                 "antes.png",
@@ -1388,6 +1557,7 @@ async fn main() {
                     demo.click(relief::TOGGLE.center(), &[]);
                 }
                 2 => {
+                    demo.followed = None;
                     for _ in 0..11 {
                         demo.step_month();
                     }
@@ -1464,6 +1634,7 @@ async fn main() {
                 4 => {
                     demo.difficulty = Difficulty::Historical;
                     demo.start();
+                    demo.followed = None;
                     demo.set_speed(1);
                     assert!((0..336).any(|_| demo.advance_world_day(true)));
                     assert_eq!(demo.speed, 0);
@@ -1631,6 +1802,36 @@ async fn main() {
         }
         next_frame().await;
     }
+}
+
+fn exercise_legacy(demo: &mut Demo) {
+    demo.start();
+    let mut reference = World::new_campaign(demo.world.seed(), 1_100, demo.difficulty);
+    let (person, last_day) = (0..336 * 8)
+        .find_map(|_| {
+            reference.advance_day();
+            let campaign = reference.campaign().unwrap();
+            campaign
+                .events()
+                .rev()
+                .take_while(|event| event.day == campaign.day())
+                .filter(|event| event.kind == strata_sim::campaign::EventKind::Death)
+                .filter_map(|event| event.actors.first().copied())
+                .find(|&id| reference.heir(id).is_some())
+                .map(|id| (id, campaign.day()))
+        })
+        .expect("fixture has a death with a living child");
+    demo.followed = None;
+    while demo.world.campaign().unwrap().day() + 1 < last_day {
+        demo.advance_world_day(false);
+    }
+    demo.followed = Some(person);
+    demo.town = demo.world.person(person).town;
+    demo.set_speed(4);
+    assert!(demo.advance_world_day(false));
+    assert!(!demo.wants_map_input());
+    assert_eq!(demo.speed, 0);
+    assert_eq!(demo.legacy.as_ref().unwrap().deceased, person);
 }
 
 fn exercise_demo(demo: &mut Demo) {
@@ -1988,14 +2189,22 @@ fn render(
     right_panel(demo, portraits, place_preview, walkers, cursor);
     if demo.confirm_restart {
         restart_dialog(cursor);
-    } else if let Some(supply) = &demo.supply {
-        supply.draw(world, demo.town, demo.alerts.auto_pause, cursor);
-    } else if demo.explain_market {
-        market_dialog(demo, cursor);
     } else if let Some(panel) = &demo.lineage {
         panel.draw(demo, cursor);
     } else if let Some(journal) = &demo.journal {
         journal.draw(demo, cursor);
+    } else if let Some(panel) = &demo.legacy {
+        panel.draw(world, cursor);
+    } else if demo.show_weather {
+        let notice = demo
+            .notice
+            .filter(|(_, until)| get_time() < *until)
+            .map(|(message, _)| message);
+        climate_ui::draw(world, demo.town, notice, cursor);
+    } else if let Some(supply) = &demo.supply {
+        supply.draw(world, demo.town, demo.alerts.auto_pause, cursor);
+    } else if demo.explain_market {
+        market_dialog(demo, cursor);
     } else if demo.choose_life {
         if let (Some(campaign), Some(id)) = (world.campaign(), demo.followed) {
             campaign_ui::life_draw(demo, campaign, id, cursor);
@@ -2009,7 +2218,7 @@ fn render(
     } else if let Some(census) = &demo.census {
         census.draw(world, &demo.watched, portraits, cursor);
     }
-    if let Some(stage) = demo.tutorial {
+    if let Some(stage) = demo.tutorial.filter(|_| demo.legacy.is_none()) {
         stage.draw(demo, cursor);
     }
 }
@@ -2033,6 +2242,15 @@ fn right_panel(
         places::card(index, world, place_preview, notice, cursor);
     } else {
         button("Lugares", places::OPEN, cursor, false);
+        if let Some(campaign) = world.campaign() {
+            let watch = campaign.drought_watch(demo.town).is_some();
+            button(
+                if watch { "Aviso de clima" } else { "Clima" },
+                climate_ui::OPEN,
+                cursor,
+                watch || town.drought(),
+            );
+        }
         label("PUEBLO", 879.0, 138.0, 15.0, places::town_accent(demo.town));
         label(TOWN_NAMES[demo.town], 879.0, 173.0, 32.0, TEXT);
         places::town_panorama(demo.town, place_preview);
@@ -2227,13 +2445,24 @@ fn right_panel(
             label(status, 879.0, 562.0, 17.0, MUTED);
         }
     } else {
-        label("Este pueblo está deshabitado.", 879.0, 476.0, 18.0, MUTED);
+        let hint = if world.towns()[demo.town].population == 0 {
+            "Este pueblo está deshabitado."
+        } else {
+            "Selecciona a un habitante."
+        };
+        label(hint, 879.0, 476.0, 18.0, MUTED);
     }
     button("Otra persona", NEXT, cursor, false);
     if demo.followed.is_some() {
         button("Familia", census::FAMILY, cursor, false);
     }
-    if demo.followed.and_then(|id| world.heir(id)).is_some() {
+    if world.campaign().is_some()
+        && demo
+            .followed
+            .is_some_and(|id| world.person(id).died.is_some())
+    {
+        button("Ver legado", HEIR, cursor, false);
+    } else if demo.followed.and_then(|id| world.heir(id)).is_some() {
         button("Seguir hijo", HEIR, cursor, false);
     }
     draw_line(879.0, 638.0, 1227.0, 638.0, 1.0, EDGE);

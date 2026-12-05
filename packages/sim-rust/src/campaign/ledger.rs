@@ -21,6 +21,7 @@ pub struct FoodReport {
     pub unaffordable: u32,
     pub harvest: u32,
     pub drought_loss: u32,
+    pub irrigation_gain: u32,
     pub severe_hunger: u32,
 }
 

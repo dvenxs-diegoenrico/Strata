@@ -1,5 +1,17 @@
 # Migración nativa de Strata
 
+## 0.12.0 · Clima, pozos y continuación del linaje
+
+El pronóstico avisa hasta dos estaciones antes de una sequía natural
+y enlaza el aviso con el cambio de clima en Crónica. El riego gasta
+agua del pozo, recupera parte de la cosecha por siete días y se registra
+en el replay v6. Los comandos anteriores mantienen sus formatos.
+
+La muerte de la vida seguida detiene el reloj. Despedida muestra sus
+datos, su acta y los descendientes vivos de la generación más próxima
+para continuar la partida. Siguen pendientes la migración por sequía,
+los funerales como eventos sociales y la reputación que hereda el linaje.
+
 ## 0.11.0 · Escasez, sequía y mortalidad
 
 Según [el diseño](DESIGN.md), una alerta se reserva para una decisión que
@@ -8,7 +20,7 @@ sin pausar durante el avance rápido. Las sequías ya reducen la cosecha en el
 motor y se distinguen en ambos mapas. Abasto muestra la pérdida de producción,
 el hambre grave y las muertes por pueblo.
 
-Siguen pendientes las señales previas por estación, el agua de pozos y la
+En esta revisión quedaban pendientes las señales previas por estación, el agua de pozos y la
 migración por sequía (§3.5). En el ciclo de vida faltan funerales, biografías
 y una transición guiada al heredero (§5.4 y §12.4). Las tarjetas con costes,
 riesgo y alternativas sugeridas por personajes quedan como trabajo de modo

@@ -35,20 +35,24 @@ pub fn dry_ground(sprite: &str, cell: Vec2, towns: &[Vec2; TOWN_COUNT]) -> Optio
 pub fn town_badge(demo: &Demo, town: usize, pin: Rect, cursor: Vec2) {
     let drought = demo.world.towns()[town].drought();
     let severe = demo.alerts.active(town);
+    let watched = demo
+        .world
+        .campaign()
+        .is_some_and(|campaign| campaign.drought_watch(town).is_some());
     let recent_death = demo.world.campaign().is_some_and(|campaign| {
         campaign
             .town_deaths(town)
             .last_day
             .is_some_and(|day| campaign.day() - day < DAYS_PER_WEEK)
     });
-    let text = match (drought, severe) {
-        (true, true) => "Sequía y escasez",
-        (true, false) => "Sequía",
-        (false, true) => "Escasez",
-        (false, false) => "",
+    let (text, width) = match (drought, severe, watched) {
+        (true, true, _) => ("Sequía y escasez", 114.0),
+        (true, false, _) => ("Sequía", 64.0),
+        (false, true, _) => ("Escasez", 64.0),
+        (false, false, true) => ("Lluvias bajas", 100.0),
+        _ => ("", 0.0),
     };
     if !text.is_empty() {
-        let width = if drought && severe { 114.0 } else { 64.0 };
         let x = (pin.center().x - width / 2.0).clamp(MAP.x + 3.0, MAP.x + MAP.w - width - 3.0);
         let y = (pin.y - 23.0).max(MAP.y + 3.0);
         draw_rectangle(x, y, width, 20.0, BACK);

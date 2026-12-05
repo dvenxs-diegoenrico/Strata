@@ -29,6 +29,9 @@ ritmo anterior al cerrar la guía.
   hogar, monedas, salud, ánimo, necesidades y actividad.
 - En **Crónica**, pulsa **Linaje y estadísticas** o la tecla **F** para ver
   la descendencia, la población por década y las causas de muerte.
+- Si fallece la persona que sigues, el reloj se detiene en **Despedida**.
+  Desde ahí puedes abrir su acta en **Crónica** o pasar a seguir a uno
+  de sus descendientes vivos.
 - **Elegir actividad** muestra el efecto y el coste estimado antes de confirmar.
   La confirmación programa una decisión en la próxima jornada semanal
   de esa persona. **Ir a la decisión** avanza a esa jornada y muestra el
@@ -40,6 +43,10 @@ ritmo anterior al cerrar la guía.
   almacén durante siete días a hogares que no pueden pagar. Avanza un día
   desde el panel para comparar la cobertura. También muestra la cosecha
   perdida por sequía, las personas con hambre grave y las muertes por hambre.
+- **Clima** avisa de sequías naturales hasta dos estaciones antes. Cada
+  pueblo tiene un pozo que pierde agua durante la sequía y se recarga con
+  las lluvias. Regar consume 20 unidades de agua y mejora la cosecha durante
+  siete días.
 - **Bendiciones** ofrece cosecha, resguardo y familias. **Sequía** reduce
   la producción. Cada pueblo admite un decreto activo.
 - La campaña puntúa cuatro metas al final de cien años. Al menos 500
