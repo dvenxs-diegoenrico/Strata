@@ -18,6 +18,7 @@ const SLEEP: [(u16, u16); 4] = [(72, 168), (360, 168), (168, 216), (72, 240)];
 const CARRY: [(u16, u16); 4] = [(144, 168), (48, 192), (240, 216), (144, 240)];
 const TIRED: [(u16, u16); 4] = [(240, 168), (144, 192), (336, 216), (240, 240)];
 const PER_TOWN: usize = 32;
+pub mod settlements;
 
 #[derive(Deserialize)]
 pub(crate) struct Layout {
@@ -28,6 +29,31 @@ pub(crate) struct Layout {
     pub buildings: Vec<Building>,
     pub boats: Vec<Boat>,
     pub volcano: [f32; 2],
+}
+
+impl Layout {
+    pub fn crop(&self, index: usize) -> Option<[usize; 2]> {
+        let cell = &self.cells[index];
+        let tile = &self.tiles[cell.0];
+        // Keep the authored joins continuous across the four smaller tiles.
+        if !cell.5.is_empty()
+            && [
+                "shallow",
+                "beach",
+                "grass-sand",
+                "grass-forest",
+                "grass-rock",
+                "lava-edge",
+                "river-",
+            ]
+            .iter()
+            .any(|part| tile.contains(part))
+        {
+            Some([index % self.size[0] % 2, index / self.size[0] % 2])
+        } else {
+            None
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -90,7 +116,7 @@ pub struct Island {
     layout: Layout,
     sources: BTreeMap<String, Rect>,
     cycles: BTreeMap<String, Vec<String>>,
-    water_frames: [Mesh; 4],
+    water_frames: [Vec<Mesh>; 4],
     props: Mesh,
     map: Rect,
     tile_size: Vec2,
@@ -99,7 +125,8 @@ pub struct Island {
 
 impl Island {
     pub fn new(map: Rect) -> Self {
-        let layout: Layout = serde_json::from_str(LAYOUT).expect("valid Strata island layout");
+        let layout =
+            settlements::expand(serde_json::from_str(LAYOUT).expect("valid Strata island layout"));
         let manifest: Manifest = serde_json::from_str(MANIFEST).expect("valid Strata art manifest");
         let atlas = super::embedded_texture(ATLAS);
         let sources: BTreeMap<_, _> = manifest
@@ -118,6 +145,7 @@ impl Island {
         let tile_size = vec2(map.w / layout.size[0] as f32, map.h / layout.size[1] as f32);
         let water_frames = std::array::from_fn(|frame| {
             let mut mesh = blank(&atlas);
+            let mut chunks = Vec::new();
             let east_west = super::EAST_WEST_TILES;
             let north_south = super::NORTH_SOUTH_TILES;
             let width = layout.size[0] as i32;
@@ -126,6 +154,9 @@ impl Island {
                 for x in -east_west..width + east_west {
                     if (0..width).contains(&x) && (0..height).contains(&y) {
                         continue;
+                    }
+                    if mesh.vertices.len() >= 4_000 {
+                        chunks.push(std::mem::replace(&mut mesh, blank(&atlas)));
                     }
                     let id = coast_tile(x, y);
                     let frame_id = cycles
@@ -142,6 +173,9 @@ impl Island {
                 }
             }
             for (index, &(tile, tl, tr, br, bl, _)) in layout.cells.iter().enumerate() {
+                if mesh.vertices.len() >= 4_000 {
+                    chunks.push(std::mem::replace(&mut mesh, blank(&atlas)));
+                }
                 let id = &layout.tiles[tile];
                 let frame_id = cycles
                     .get(id)
@@ -152,15 +186,15 @@ impl Island {
                     (index / layout.size[0]) as f32,
                 );
                 let pos = origin + grid * tile_size;
-                quad(
+                quad_uv(
                     &mut mesh,
                     &atlas,
                     Rect::new(pos.x, pos.y, tile_size.x, tile_size.y),
-                    source,
-                    [tl, tr, br, bl],
+                    texture_uv(source, [tl, tr, br, bl], layout.crop(index)),
                 );
             }
-            mesh
+            chunks.push(mesh);
+            chunks
         });
 
         let mut props = blank(&atlas);
@@ -224,13 +258,15 @@ impl Island {
     }
 
     pub fn draw(&self, time: f32) {
-        draw_mesh(&self.water_frames[(time * 3.0) as usize % 4]);
+        for mesh in &self.water_frames[(time * 3.0) as usize % 4] {
+            draw_mesh(mesh);
+        }
         draw_mesh(&self.props);
         for boat in &self.layout.boats {
             let (xy, flip) = boat.position(time);
             let center = vec2(self.map.x, self.map.y) + xy * self.tile_size;
             if self.map.contains(center) {
-                self.sprite(center, Rect::new(24.0, 72.0, 24.0, 24.0), 34.0, flip);
+                self.sprite(center, Rect::new(24.0, 72.0, 24.0, 24.0), 24.0, flip);
             }
         }
     }
@@ -575,12 +611,12 @@ impl Cast {
                     (0.0, 0.0)
                 };
                 let offset = if slot < 2 {
-                    vec2((slot as f32 - 0.5) * 41.0, 29.0)
+                    vec2((slot as f32 - 0.5) * 41.0, 24.0)
                 } else {
                     let local = slot - 2;
                     vec2(
                         ((local % 6) as f32 - 2.5) * 19.0,
-                        45.0 + (local / 6) as f32 * 15.0,
+                        (local / 6) as f32 * 17.0 - 23.0,
                     )
                 };
                 let destination = if world.campaign().is_some() {
@@ -598,14 +634,15 @@ impl Cast {
                 walkers.push(Walker {
                     id,
                     town,
-                    pos: pin + offset + destination + vec2(swing, bob),
+                    pos: pin + (offset + destination + vec2(swing, bob)) * 0.62,
                     skin: usize::from(!person.female) + 2 * (id % 2),
                     west: moving && phase.cos() < 0.0,
                     size: (if age < 13 && activity != Activity::Rest {
                         22.0
                     } else {
                         28.0
-                    }) * (2.35 / zoom).min(1.0),
+                    }) * 0.52
+                        * (2.7 / zoom).min(1.0),
                     activity,
                 });
             }
@@ -624,6 +661,7 @@ fn blank(atlas: &Texture2D) -> Mesh {
 }
 
 pub(crate) fn coast_tile(x: i32, y: i32) -> &'static str {
+    let (x, y) = (x.div_euclid(2), y.div_euclid(2));
     let west = ((x + 5) * (x + 5) * 2 + (y - 17) * (y - 17)) as u32;
     let south = ((x - 27) * (x - 27) + (y - 32) * (y - 32) * 2) as u32;
     let bay = ((x - 40) * (x - 40) * 2 + (y - 14) * (y - 14)) as u32;
@@ -638,28 +676,44 @@ pub(crate) fn coast_tile(x: i32, y: i32) -> &'static str {
 }
 
 fn quad(mesh: &mut Mesh, atlas: &Texture2D, dest: Rect, source: Rect, transform: [usize; 4]) {
+    quad_uv(mesh, atlas, dest, texture_uv(source, transform, None));
+}
+
+fn quad_uv(mesh: &mut Mesh, atlas: &Texture2D, dest: Rect, source: [Vec2; 4]) {
     let base = mesh.vertices.len() as u16;
     let dst = corners(dest);
-    // Inset half a texel to avoid sampling the next tile at the atlas boundary.
-    let uv = corners(Rect::new(
-        source.x + 0.5,
-        source.y + 0.5,
-        source.w - 1.0,
-        source.h - 1.0,
-    ));
-    for (position, corner) in dst.into_iter().zip(transform) {
-        let (u, v) = uv[corner];
+    for (position, sample) in dst.into_iter().zip(source) {
         mesh.vertices.push(Vertex::new(
             position.0,
             position.1,
             0.0,
-            u / atlas.width(),
-            v / atlas.height(),
+            sample.x / atlas.width(),
+            sample.y / atlas.height(),
             WHITE,
         ));
     }
     mesh.indices
         .extend([base, base + 1, base + 2, base, base + 2, base + 3]);
+}
+
+pub(crate) fn texture_uv(source: Rect, order: [usize; 4], crop: Option<[usize; 2]>) -> [Vec2; 4] {
+    // Inset half a texel to avoid sampling the next tile at the atlas boundary.
+    let full = corners(Rect::new(
+        source.x + 0.5,
+        source.y + 0.5,
+        source.w - 1.0,
+        source.h - 1.0,
+    ));
+    let [tl, tr, br, bl] = order.map(|index| Vec2::from(full[index]));
+    if let Some([x, y]) = crop {
+        let sub = |u: f32, v: f32| {
+            let (u, v) = ((x as f32 + u) * 0.5, (y as f32 + v) * 0.5);
+            tl.lerp(tr, u).lerp(bl.lerp(br, u), v)
+        };
+        [sub(0.0, 0.0), sub(1.0, 0.0), sub(1.0, 1.0), sub(0.0, 1.0)]
+    } else {
+        [tl, tr, br, bl]
+    }
 }
 
 fn corners(r: Rect) -> [(f32, f32); 4] {

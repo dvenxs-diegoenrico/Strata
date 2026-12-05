@@ -2,9 +2,9 @@ use macroquad::prelude::*;
 use strata_sim::{demo_world::TOWN_COUNT, terrain::Terrain};
 
 use super::{OWNER, TOWN_POINTS};
-use crate::island::{coast_tile, Island};
+use crate::island::{coast_tile, texture_uv, Island};
 
-const MARGIN: i32 = 10;
+const MARGIN: i32 = 16;
 const WATER: &str = "water_coastal_origins_deep-a_base";
 const SHALLOW: &str = "water_coastal_origins_shallow-a_base";
 const BEACH: &str = "terrain_coastal_origins_beach-a_base";
@@ -34,6 +34,7 @@ struct Tile<'a> {
     sprite: &'a str,
     height: f32,
     uv: [usize; 4],
+    crop: Option<[usize; 2]>,
     owner: Option<usize>,
 }
 
@@ -44,6 +45,7 @@ impl<'a> Tile<'a> {
             height,
             owner,
             uv: [0, 1, 2, 3],
+            crop: None,
         }
     }
 }
@@ -65,9 +67,8 @@ impl Scene {
         let towns = TOWN_POINTS.map(|(x, y)| size * vec2(x, y));
         let mut scene = Self::compile(island, size, towns, true, |x, y| {
             let cell = vec2(x as f32 + 0.5, y as f32 + 0.5);
-            let Some(&(id, tl, tr, br, bl, _)) =
-                (x >= 0 && y >= 0 && x < size.x as i32 && y < size.y as i32)
-                    .then(|| &layout.cells[y as usize * layout.size[0] + x as usize])
+            let Some(index) = (x >= 0 && y >= 0 && x < size.x as i32 && y < size.y as i32)
+                .then(|| y as usize * layout.size[0] + x as usize)
             else {
                 let sprite = coast_tile(x, y);
                 return Tile::new(
@@ -80,8 +81,10 @@ impl Scene {
                     None,
                 );
             };
+            let (id, tl, tr, br, bl, _) = layout.cells[index];
             let sprite = &layout.tiles[id];
-            let height = illustrated_height(sprite, cell.distance(Vec2::from(layout.volcano)));
+            let height =
+                illustrated_height(sprite, cell.distance(Vec2::from(layout.volcano)) * 0.5);
             let owner = (height > 0.0 && !sprite.starts_with("water"))
                 .then(|| nearest_town(cell, &towns))
                 .filter(|&town| cell.distance(towns[town]) < 4.8);
@@ -90,6 +93,7 @@ impl Scene {
                 height,
                 owner,
                 uv: [tl, tr, br, bl],
+                crop: layout.crop(index),
             }
         });
         scene
@@ -243,7 +247,8 @@ impl Scene {
                     let local = vec2((x - MARGIN) as f32, (y - MARGIN) as f32);
                     let pos = local - half;
                     let p = corners(pos, tile.height);
-                    let source = uv(atlas, island.frame(tile.sprite, index), tile.uv);
+                    let source = texture_uv(island.frame(tile.sprite, index), tile.uv, tile.crop)
+                        .map(|point| point / atlas.size());
                     quad(&mut chunk, p, source, WHITE);
                     if index == 0 {
                         if let Some(owner) = tile.owner {
@@ -385,11 +390,7 @@ pub(super) fn blank(atlas: Option<&Texture2D>) -> Mesh {
 }
 
 pub(super) fn uv(atlas: &Texture2D, source: Rect, order: [usize; 4]) -> [Vec2; 4] {
-    let low = vec2(source.x + 0.5, source.y + 0.5);
-    let high = vec2(source.x + source.w - 0.5, source.y + source.h - 0.5);
-    let corners = [low, vec2(high.x, low.y), high, vec2(low.x, high.y)];
-    let size = atlas.size();
-    order.map(|i| corners[i] / size)
+    texture_uv(source, order, None).map(|point| point / atlas.size())
 }
 
 pub(super) fn quad(mesh: &mut Mesh, points: [Vec3; 4], uv: [Vec2; 4], color: Color) {

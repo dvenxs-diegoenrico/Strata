@@ -112,6 +112,12 @@ impl Activity {
     pub fn works(self) -> bool {
         verbs()[self as usize].works
     }
+
+    pub fn coins_spent(self, balance: u64) -> u64 {
+        let verb = &verbs()[self as usize];
+        (u128::from(balance) * u128::from(verb.coins_percent) / 100)
+            .min(u128::from(balance.saturating_sub(verb.reserve))) as u64
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

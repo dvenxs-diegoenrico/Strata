@@ -34,11 +34,13 @@ const OWNER: [Color; 5] = [
 ];
 const WATER: Color = color_u8!(47, 74, 92, 255);
 const OPENING_ANGLE: f32 = -0.63;
-const OPENING_SPAN: f32 = 32.0;
+const OPENING_SPAN: f32 = 62.0;
+const SEED_SPAN: f32 = 37.0;
 
 pub enum Pick {
     None,
     Town(usize),
+    Place(usize),
     Resident { id: usize, town: usize },
 }
 
@@ -66,6 +68,7 @@ pub struct Relief {
     generated_scene: Option<Scene>,
     pixels: Option<Material>,
     anchors: Vec<Vec2>,
+    places: Vec<Vec2>,
     residents: Vec<ResidentMarker>,
     drag: Option<Drag>,
 }
@@ -84,6 +87,7 @@ impl Relief {
             generated_scene: None,
             pixels: None,
             anchors: Vec::new(),
+            places: Vec::new(),
             residents: Vec::new(),
             drag: None,
         }
@@ -133,7 +137,7 @@ impl Relief {
                 let forward = vec3(self.angle.sin(), 0.0, self.angle.cos());
                 let translation = -right * delta.x - forward * delta.y * std::f32::consts::SQRT_2;
                 self.focus = (drag.focus + translation * self.span / MAP.h)
-                    .clamp(Vec3::splat(-24.0), Vec3::splat(24.0));
+                    .clamp(vec3(-45.0, -8.0, -34.0), vec3(45.0, 8.0, 34.0));
             }
         }
     }
@@ -148,7 +152,7 @@ impl Relief {
     }
 
     pub fn pinch(&mut self, ratio: f32) {
-        self.span = (self.span / ratio).clamp(6.4, 43.0);
+        self.span = (self.span / ratio).clamp(8.0, self.opening_span() * 1.22);
     }
 
     pub fn zoom_by(&mut self, steps: f32) {
@@ -156,11 +160,19 @@ impl Relief {
     }
 
     pub fn zoom(&self) -> f32 {
-        OPENING_SPAN / self.span
+        self.opening_span() / self.span
+    }
+
+    fn opening_span(&self) -> f32 {
+        if self.generated {
+            SEED_SPAN
+        } else {
+            OPENING_SPAN
+        }
     }
 
     pub fn reset(&mut self) {
-        self.span = OPENING_SPAN;
+        self.span = self.opening_span();
         self.focus = Vec3::ZERO;
         self.angle = OPENING_ANGLE;
     }
@@ -172,7 +184,17 @@ impl Relief {
             self.illustrated_scene.as_ref()
         } {
             self.focus = scene.point(scene.towns[town]) + Vec3::Y * 0.35;
-            self.span = 11.0;
+            self.span = 14.0;
+        }
+    }
+
+    pub fn focus_place(&mut self, index: usize) {
+        let place = &super::places::ALL[index];
+        if self.generated {
+            self.focus_town(place.town);
+        } else if let Some(scene) = &self.illustrated_scene {
+            self.focus = scene.point(place.normalized() * scene.size) + Vec3::Y * 0.40;
+            self.span = 14.0;
         }
     }
 
@@ -192,6 +214,8 @@ impl Relief {
         } else if TERRAIN.contains(cursor) {
             self.generated = !self.generated;
             self.reset();
+        } else if let Some(index) = self.place_at(cursor) {
+            return Pick::Place(index);
         } else if let Some(town) = self.anchors.iter().enumerate().find_map(|(town, &point)| {
             visible_pin(point)
                 .filter(|rect| rect.contains(cursor))
@@ -233,13 +257,13 @@ impl Relief {
         let right = vec3(self.angle.cos(), 0.0, -self.angle.sin());
         let upright = (Vec3::Y - horizontal * 0.29).normalize();
         let camera = Camera3D {
-            position: self.focus + (horizontal + Vec3::Y).normalize() * 56.0,
+            position: self.focus + (horizontal + Vec3::Y).normalize() * 80.0,
             target: self.focus,
             up: Vec3::Y,
             fovy: self.span,
             aspect: Some(MAP.w / MAP.h),
             projection: Projection::Orthographics,
-            z_far: 140.0,
+            z_far: 180.0,
             render_target: Some(target.clone()),
             ..Default::default()
         };
@@ -334,7 +358,8 @@ impl Relief {
         let mut hits = Vec::new();
         for walker in walkers {
             let village = vec2(TOWN_POINTS[walker.town].0, TOWN_POINTS[walker.town].1);
-            let delta = ((walker.pos - MAP.point()) / MAP.size() - village) * vec2(40.0, 30.0);
+            let [width, depth] = crate::island::settlements::SIZE.map(|n| n as f32);
+            let delta = ((walker.pos - MAP.point()) / MAP.size() - village) * vec2(width, depth);
             let point = scene.walker_point(walker.town, delta);
             let base = scene.point(point) + Vec3::Y * 0.034;
             let size = 1.14 * (walker.size / 24.0).max(0.65);
@@ -387,6 +412,13 @@ impl Relief {
             .iter()
             .map(|&pos| project(matrix, scene.point(pos) + Vec3::Y * 1.45))
             .collect();
+        self.places.clear();
+        if scene.illustrated {
+            self.places.extend(super::places::ALL.iter().map(|place| {
+                let p = scene.point(place.normalized() * scene.size);
+                project(matrix, p + Vec3::Y * 1.40)
+            }));
+        }
     }
 
     fn resident_at(&self, cursor: Vec2) -> Option<&ResidentMarker> {
@@ -403,6 +435,7 @@ impl Relief {
                 .iter()
                 .any(|&p| visible_pin(p).is_some_and(|pin| pin.contains(point)));
             (!label
+                && self.place_at(point).is_none()
                 && !CONTROLS.iter().any(|rect| rect.contains(point))
                 && self
                     .resident_at(point)
@@ -421,6 +454,18 @@ impl Relief {
                 button(super::TOWN_NAMES[town], rect, cursor, demo.town == town);
             }
         }
+        if self.zoom() >= 2.3 {
+            for (index, &point) in self.places.iter().enumerate() {
+                if MAP.contains(point) && !CONTROLS.iter().any(|rect| rect.contains(point)) {
+                    super::places::draw_relief_marker(
+                        index,
+                        point,
+                        demo.place == Some(index),
+                        cursor,
+                    );
+                }
+            }
+        }
         button(LIGHT_NAMES[self.light], LIGHT, cursor, false);
         button("Territorios", FIELDS, cursor, self.fields);
         button("Interiores", INTERIOR, cursor, self.interior);
@@ -436,6 +481,7 @@ impl Relief {
             self.generated,
         );
         if MAP.contains(cursor)
+            && self.place_at(cursor).is_none()
             && !CONTROLS.iter().any(|rect| rect.contains(cursor))
             && !self
                 .anchors
@@ -462,6 +508,13 @@ impl Relief {
                 }
             }
         }
+    }
+
+    fn place_at(&self, cursor: Vec2) -> Option<usize> {
+        (self.zoom() >= 2.3 && MAP.contains(cursor)).then_some(())?;
+        self.places
+            .iter()
+            .position(|point| MAP.contains(*point) && point.distance(cursor) <= 10.0)
     }
 }
 

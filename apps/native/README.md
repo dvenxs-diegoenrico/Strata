@@ -10,10 +10,13 @@ Abre **Guía de juego** en el menú o **Guía** durante la partida. También pue
 pulsar **G**. La simulación permanece en pausa mientras lees y recupera su
 ritmo anterior al cerrar la guía.
 
+- **Nueva partida** ofrece una primera jugada guiada por Abasto y las
+  actividades de un habitante. Puedes elegir **Jugar libre**.
 - Una campaña nueva empieza en pausa. Pulsa espacio para avanzar a **1 día/s**,
   cambia el ritmo con **1–4** o avanza un día o un mes manualmente. El avance
   automático se pausa cuando un pueblo alcanza el 15 % de raciones sin cubrir.
-- Selecciona un pueblo para ver su panorama, el abasto y los decretos. En
+- Selecciona un pueblo para ver su panorama, el abasto y los decretos. Pulsa
+  el panorama para acercar el mapa o **Lugares** para recorrer sus tres paradas. En
   ambos mapas puedes arrastrar y acercar con la rueda, los botones **+ / −**
   o un gesto de pinza. **Relieve 3D** levanta la misma isla ilustrada con sus
   sprites originales. Gira con el botón derecho o con **Girar**, o cambia la
@@ -22,7 +25,8 @@ ritmo anterior al cerrar la guía.
   (**P**). **Seguidos** (**S**) guarda una lista de personas y **Familia**
   muestra su parentesco directo. Abre **Ver ficha** para conocer su
   hogar, monedas, salud, ánimo, necesidades y actividad.
-- **Elegir actividad** programa una decisión en la próxima jornada semanal
+- **Elegir actividad** muestra el efecto y el coste estimado antes de confirmar.
+  La confirmación programa una decisión en la próxima jornada semanal
   de esa persona. **Ir a la decisión** avanza a esa jornada y muestra el
   resultado. Las opciones dependen de su edad. **Crónica** (**C**)
   muestra sucesos de la isla y de la vida seguida. En cada ficha de la

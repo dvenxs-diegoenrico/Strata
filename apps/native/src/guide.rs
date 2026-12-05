@@ -126,12 +126,12 @@ impl Page {
     fn sections(self, daily: bool) -> Option<[(&'static str, &'static str); 3]> {
         match self {
             Self::Starting => Some([
-                ("1. Inicia una campaña", "La semilla identifica la isla. La dificultad Benigna da más margen cuando falta alimento. Tu objetivo es guiar a cinco pueblos durante cien años."),
+                ("1. Haz tu primera jugada", "Nueva partida abre una guía práctica. Lee el abasto, avanza un día y prueba una actividad personal. Puedes pulsar Jugar libre si prefieres explorar por tu cuenta."),
                 ("2. Empieza con el abasto", "La campaña empieza en pausa. Pulsa un pueblo y abre Abasto para ver su reserva. Envía grano de otro pueblo o abre un reparto. Avanza un día y compara cuánto alimento se cubrió."),
                 ("3. Elige a quién seguir", "Pulsa una figura o abre Padrón y busca a alguien. Usa Pausar y +1 mes para observar cambios a tu ritmo. Guarda tu partida desde la barra superior."),
             ]),
             Self::Map => Some([
-                ("Mapa ilustrado", "Arrastra para moverte y usa la rueda, + / - o un gesto de pinza para acercarte. Isla vuelve a encuadrar la costa. Pulsa un marcador numerado para abrir su ficha o el panorama de un pueblo para centrarlo."),
+                ("Mapa ilustrado", "Pulsa el panorama de un pueblo para acercarte o Lugares para recorrer sus tres puntos de interés. Arrastra para moverte. Isla encuadra la costa. Los marcadores de edificios aparecen al acercarte."),
                 ("Relieve y población", if daily {
                     "Relieve 3D conserva la isla ilustrada y sus personajes. Arrastra para moverte y usa Girar o el botón derecho para rotar. Acércate para ver más figuras. Ilustrado alterna con el terreno por semilla."
                 } else {
@@ -151,7 +151,7 @@ impl Page {
                     "El panel muestra su edad, generación, pareja y descendientes. Familia abre sus vínculos. Si tiene un hijo vivo, puedes pasar a seguirlo con Seguir hijo."
                 }),
                 ("Elige su próxima actividad", if daily {
-                    "Elige una actividad según la edad. Pulsa Ir a la decisión para avanzar a su próxima jornada y ver el resultado. También puedes dejar que llegue por el avance normal."
+                    "Selecciona una actividad para leer qué hace y cuánto cuesta, si aplica. Confírmala cuando estés listo. Ir a la decisión avanza a la próxima jornada y muestra el resultado."
                 } else {
                     "Esta partida usa reglas mensuales. Puedes dejar preparada una actividad para el próximo mes. Trabajar está disponible según la edad."
                 }),
@@ -285,6 +285,7 @@ pub fn exercise(demo: &mut super::Demo) {
 
     demo.click(super::menu::NEW.center(), &[]);
     assert!(!demo.title && demo.started && demo.speed == 0);
+    demo.click(super::tutorial::FREE.center(), &[]);
     demo.click(super::PAUSE.center(), &[]);
     assert_eq!(demo.speed, 1);
     let speed = demo.speed;

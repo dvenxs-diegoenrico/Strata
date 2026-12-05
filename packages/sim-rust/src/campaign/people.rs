@@ -214,8 +214,7 @@ impl Campaign {
             resident.activity = activity;
             let town = person.town;
             let home = resident.household;
-            let enough = self.homes[home].coins.saturating_sub(verb.reserve);
-            let cost = (self.homes[home].coins * verb.coins_percent / 100).min(enough);
+            let cost = activity.coins_spent(self.homes[home].coins);
             let target = if verb.opinion == 0 {
                 None
             } else {
