@@ -28,7 +28,7 @@ fn a_ship_reserves_stock_and_replays_departure_and_arrival() {
     for world in [&mut world, &mut baseline] {
         world.decree(0, Decree::Drought).unwrap();
         let resident = world.villager(0, None).unwrap();
-        world.relocate_household(resident, 2).unwrap();
+        world.relocate_household(resident, 1).unwrap();
     }
     let restored_at_sea = replay::restore(&replay::encode(&world)).unwrap();
     assert_eq!(restored_at_sea.campaign().unwrap().sea_cargo(), &[cargo]);
@@ -60,4 +60,29 @@ fn a_ship_reserves_stock_and_replays_departure_and_arrival() {
     let replayed = replay::restore(&replay::encode(&world)).unwrap();
     assert_eq!(replayed.towns(), world.towns());
     assert!(replayed.campaign().unwrap().events().eq(campaign.events()));
+}
+
+#[test]
+fn land_routes_never_cross_the_sea() {
+    use strata_sim::campaign::island_of;
+    let mut world = World::new_campaign(42, 1_100, Difficulty::Gentle);
+    let (home, across) = (0, 3);
+    assert_ne!(island_of(home), island_of(across));
+    let before = world.towns().clone();
+    assert!(world.grain_offer(home, across) > 0, "stock is available");
+    assert!(world.send_grain(home, across).is_err());
+    world.decree(home, Decree::Drought).unwrap();
+    let resident = world.villager(home, None).unwrap();
+    assert!(world.relocate_household(resident, across).is_err());
+    assert!(world.relocation_plan(resident, across).is_err());
+    // Nothing moved, and nothing was recorded for a replay to repeat.
+    assert_eq!(world.towns()[across], before[across]);
+    assert_eq!(world.towns()[home].population, before[home].population);
+    let restored = replay::restore(&replay::encode(&world)).unwrap();
+    assert_eq!(restored.towns(), world.towns());
+    // The same pair still works by sea, and same-island pairs by land. Each
+    // control gets a fresh world: a shipment spends the origin's spare stock.
+    let fresh = || World::new_campaign(42, 1_100, Difficulty::Gentle);
+    assert!(fresh().send_sea_grain(home, across).is_ok());
+    assert!(fresh().send_grain(home, 1).is_ok());
 }
