@@ -55,6 +55,7 @@ La auditoría completa está en [PENDIENTE.md](PENDIENTE.md). Siguientes avances
 - [x] **Volcán** (§3.5, hito 24, `--volcano`, versión 25): señales 120 días antes (40 % falsas alarmas), ceniza que baja el rendimiento y suelo fértil 20 años después, orden de evacuación.
 - [x] **Incendios** (§3.5, hito 25, `--fire`, versión 26): riesgo triple en año seco, aviso a 14 días, orden de cortafuegos, pueblo a salvo 5 años después.
 - [x] **Daños físicos** (§3.5, hito 26, `--damage`, versión 27): campos arrasados, casas destruidas y reconstruidas con jornales, enfermos y cuarentena restan cosecha; diques y cortafuegos protegen casas y campos.
+- [x] **Secuelas** (hito 27, `--aftermath`, versión 28): resentimiento → descontento, legitimidad, hurtos y huida; socorro aliado; contagio por mar. Mapa en `docs/REPERCUSIONES.md`.
 - [ ] **Más desastres** (§3.5): terremoto, langosta, tormenta, meteoro; mostrar los daños en el mapa y el panel.
 - [ ] **Segundo bien y cadenas de producción** (§7.1), bancos y préstamos (§7.3-7.4).
 - [ ] **Cultura y religión** (§6.1-6.2) y **tecnología viva** (§9).

@@ -108,6 +108,7 @@ impl Campaign {
             let market = &mut self.markets[cargo.to];
             market.grain += cargo.grain;
             market.month.received += cargo.grain;
+            self.ship_contagion(world, cargo.from, cargo.to, cargo.cause);
             if let Some(trip) = cargo.merchant {
                 let text = self.settle_merchant(world, &cargo, trip);
                 self.event_add(

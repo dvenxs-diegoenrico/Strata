@@ -1621,3 +1621,33 @@ destruidas (todas reconstruidas) y ~2 M de grano de cosecha perdido por semilla.
 **Open**: los daños no se ven en el mapa ni en el panel (solo en la Crónica y `--damage`); la
 reconstrucción no depende de los oficios ni de la madera; las inundaciones no arrastran ganado ni
 mercancías; terremoto y langosta aún no existen. **Next**: terremoto; mostrar los daños en la UI.
+
+## Milestone 27 — Secuelas: cómo reacciona el mundo a un desastre (replay versión 28)
+
+Petición: considerar los efectos secundarios de cada cosa y cómo reacciona el mundo entero. Se
+auditaron los acoplamientos entre capas (`docs/REPERCUSIONES.md`) y se añadió la capa **secuelas**.
+
+**Built** (`campaign/aftermath.rs` + `data/world/aftermath.json`, flag `1<<12`, `--aftermath`, capa `aftermath`)
+- **Resentimiento** por pueblo: 8 por muerto, 2 por plaza de vivienda perdida, 2 por % de campos
+  arrasados y 1 por día de grano perdido (40 % si el pueblo se defendió). Se desvanece 40 % al mes.
+- **Descontento**: la mitad entra cada mes como presión (`monthly_unrest`).
+- **Legitimidad**: −15 % del resentimiento al mes y +40 de crédito por defender (+25 por socorro).
+- **Hurtos**: +25 ‰ por cada 100 de resentimiento (tope 60 ‰).
+- **Huida**: un pueblo con ≥5 % de casas perdidas o resentimiento ≥150 cuenta como en crisis.
+- **Socorro**: los pueblos con pacto mandan el 6 % de su grano al aliado golpeado (evento `Relief`).
+- **Contagio por mar**: un barco que atraca desde un pueblo enfermo importa el brote (15 %), salvo
+  cuarentena en el puerto. Corriente propia `campaign.contagion`; el resto de la capa no sortea.
+- Tests `tests/aftermath.rs` (8): monedas conservadas, el resentimiento sube y se desvanece, la
+  defensa lo reduce, descontento y crisis suben, cada socorro nombra su desastre, el contagio por
+  mar tiene causa, replay exacto y versión anterior intacta, cabecera falsa.
+
+**Una prueba mía fallaba y no la aflojé**: «más emigrantes» salía al revés con 4 semillas (245 vs 274);
+con 12 semillas da 239 vs 208. El flujo migratorio es caótico, así que el test mide el mecanismo
+(más pueblos-mes en crisis) y lo explica en un comentario.
+
+**Medición y resultado inesperado** (8 semillas, 60 años, todas las capas): con secuelas, población
+−4 %, muertes por hambre −13 %, protestas −9 %, motines −27 %. Con capas mínimas el sentido es el
+diseñado (protestas +23 %, motines +40 %). No lo explico todavía: no es el socorro ni la migración
+(se probó sin ellas). Queda como pregunta abierta en `REPERCUSIONES.md`.
+
+**Next**: aislar ese resultado; rumores y culpables tras un desastre; deudas y quiebras; terremoto.

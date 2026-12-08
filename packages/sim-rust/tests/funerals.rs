@@ -22,6 +22,7 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     volcano: false,
     fire: false,
     damage: false,
+    aftermath: false,
 };
 const FUNERALS: CampaignOptions = CampaignOptions {
     funerals: true,
@@ -31,6 +32,7 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     volcano: false,
     fire: false,
     damage: false,
+    aftermath: false,
     ..MIGRATION
 };
 

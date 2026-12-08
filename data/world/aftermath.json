@@ -1,0 +1,20 @@
+{
+  "perDeath": 8,
+  "perHomeLost": 2,
+  "perFieldPercent": 2,
+  "perGrainDay": 1,
+  "protectedPercent": 40,
+  "pressurePercent": 50,
+  "fadePercent": 60,
+  "legitimacyPercent": 15,
+  "creditDefended": 40,
+  "creditRelief": 25,
+  "creditFadePercent": 50,
+  "crimePermillePer100": 25,
+  "crimeCapPermille": 60,
+  "flightHomesPercent": 5,
+  "flightGrievance": 150,
+  "reliefAt": 80,
+  "reliefPercent": 6,
+  "contagionPermille": 150
+}

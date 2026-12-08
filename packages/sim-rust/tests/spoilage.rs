@@ -22,6 +22,7 @@ const FLOODS: CampaignOptions = CampaignOptions {
     volcano: false,
     fire: false,
     damage: false,
+    aftermath: false,
 };
 const SPOILAGE: CampaignOptions = CampaignOptions {
     spoilage: true,
@@ -29,6 +30,7 @@ const SPOILAGE: CampaignOptions = CampaignOptions {
     volcano: false,
     fire: false,
     damage: false,
+    aftermath: false,
     ..FLOODS
 };
 

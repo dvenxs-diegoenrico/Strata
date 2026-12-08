@@ -60,7 +60,9 @@ impl Campaign {
         let shortage = self
             .food_report(town)
             .map_or(0, |report| report.shortage_percent());
-        world.towns[town].drought() || shortage >= rules().push_shortage_percent
+        world.towns[town].drought()
+            || shortage >= rules().push_shortage_percent
+            || self.displaced(world, town)
     }
 
     /// How attractive a town is for a household, or None when it cannot take them.

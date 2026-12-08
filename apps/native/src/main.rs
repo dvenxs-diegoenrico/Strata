@@ -105,6 +105,7 @@ const GAME_RULES: strata_sim::campaign::CampaignOptions = strata_sim::campaign::
     volcano: true,
     fire: true,
     damage: true,
+    aftermath: true,
 };
 
 struct Demo {
