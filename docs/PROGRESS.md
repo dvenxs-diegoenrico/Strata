@@ -721,7 +721,7 @@ The sim and the art line still do not talk to each other. The bridge is step D o
   carries the character's gut feeling (from their own temperament, it can be wrong) and a spouse's advice (from the
   spouse's own values; the spouse never recommends enduring).
 - `World::card(person)` is a pure view of the state. `World::choose_card(person, option)` is the only write and is one
-  replay command, `Input::Choice`, tag 9, replay version 7. Saves without a choice keep version 4-6 and old saves load.
+  replay command, `Input::Choice`, tag 11, replay version 9 (7 and 8 belong to the relocation and shipping branch). Saves without a choice keep version 4-6 and old saves load.
 - Loans move coins through `transfer` between household accounts, so `total_coins` never changes. A debt is stored
   in `Campaign::obligations`; it falls due 28 days later at a fixed point of the daily order (after feeding, before
   health) and uses no RNG. The only new stream is `campaign.cards`, one roll per loan request.
@@ -766,7 +766,7 @@ conservation).
   relative costs family standing only; paying back moves each audience differently from a default.
 - Harsher loans: a neighbour charges 10 percent, the family nothing. An unpaid debt is renegotiated once with a 20
   percent late fee and 14 more days, then written off. Each step is a chronicle event with the original cause. Replay
-  version 7 was never released, so these rules did not need a new version.
+  version 9 was never released, so these rules did not need a new version.
 - The ficha shows the debt and both standings; the right panel status line shows the debt when nothing more urgent does.
 - Still open: opinions remain one number per pair (standing is the aggregate per audience); no mentor or lawyer
   advisors until careers exist.

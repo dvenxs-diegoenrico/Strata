@@ -57,7 +57,7 @@ fn a_drought_offers_cards_and_answers_replay_exactly() {
     let bytes = replay::encode(&world);
     assert_eq!(
         u32::from_le_bytes(bytes[8..12].try_into().unwrap()),
-        7,
+        9,
         "answering a card needs the card ruleset"
     );
     let restored = replay::restore(&bytes).unwrap();

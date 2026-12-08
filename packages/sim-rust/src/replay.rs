@@ -11,7 +11,8 @@ const MONTHLY_RULESET: u32 = 3;
 const DAILY_RULESET: u32 = 4;
 const SUPPLY_RULESET: u32 = 5;
 const WELL_RULESET: u32 = 6;
-const CARD_RULESET: u32 = 7;
+// 7 and 8 belong to the relocation and shipping branch; cards take the next free numbers.
+const CARD_RULESET: u32 = 9;
 const HISTORICAL_FLAG: u32 = 1 << 31;
 const HEADER_BYTES: usize = 24;
 const LEGACY_ORDER_BYTES: usize = 6;
@@ -62,7 +63,7 @@ pub fn encode(world: &World) -> Vec<u8> {
                     option,
                 } => {
                     version = version.max(CARD_RULESET);
-                    (*tick, 9, (*person as u32) << 3 | u32::from(*option))
+                    (*tick, 11, (*person as u32) << 3 | u32::from(*option))
                 }
             })
             .collect();
@@ -190,7 +191,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             }
             7 if version >= SUPPLY_RULESET => world.open_rations(target)?,
             8 if version >= WELL_RULESET => world.irrigate(target)?,
-            9 if version >= CARD_RULESET => world.choose_card(target >> 3, target & 7)?,
+            11 if version >= CARD_RULESET => world.choose_card(target >> 3, target & 7)?,
             16.. if daily => world.decide(
                 target,
                 *Activity::ALL
