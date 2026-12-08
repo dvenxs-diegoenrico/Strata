@@ -121,6 +121,20 @@
    "frames": 4,
    "fps": 6,
    "use": "when a new ruler takes office (Politics event)"
+  },
+  {
+   "id": "effect_system_institutions_ballot-fall_loop",
+   "kind": "ballot-fall",
+   "frames": 4,
+   "fps": 4,
+   "use": "a vote on a statute (vote and referendum paths)"
+  },
+  {
+   "id": "effect_system_institutions_decree-seal_loop",
+   "kind": "decree-seal",
+   "frames": 4,
+   "fps": 5,
+   "use": "a ruler's decree is sealed"
   }
  ]
 }

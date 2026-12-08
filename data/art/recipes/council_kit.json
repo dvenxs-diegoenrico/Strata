@@ -1,0 +1,156 @@
+{
+ "version": 1,
+ "note": "Interest groups, statutes and the paths of law (replay version 17). Appended after the seat kit.",
+ "buildings": [
+  {
+   "category": "building",
+   "biome": "highland",
+   "era": "institutions",
+   "variant": "parish-chapel-a",
+   "style": "parish-chapel",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "harbor",
+   "era": "institutions",
+   "variant": "guildhall-a",
+   "style": "guildhall",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "riverine",
+   "era": "institutions",
+   "variant": "assembly-hall-a",
+   "style": "assembly-hall",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "harbor",
+   "era": "town",
+   "variant": "customs-house-a",
+   "style": "customs-house",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  }
+ ],
+ "props": [
+  {
+   "id": "prop_riverine_institutions_ballot-urn-a_base",
+   "kind": "ballot-urn"
+  },
+  {
+   "id": "prop_harbor_institutions_decree-stand-a_base",
+   "kind": "decree-stand"
+  },
+  {
+   "id": "prop_highland_institutions_pulpit-a_base",
+   "kind": "pulpit"
+  },
+  {
+   "id": "prop_harbor_town_toll-barrier-a_base",
+   "kind": "toll-barrier"
+  }
+ ],
+ "terrain": [
+  {
+   "id": "terrain_riverine_institutions_agora-a_base",
+   "kind": "agora"
+  }
+ ],
+ "crowd": [
+  {
+   "facial_hair": "none",
+   "headwear": "hood",
+   "accessory": "necklace",
+   "id": "aldous",
+   "name": "Aldous Pryce",
+   "culture": "highland",
+   "era": "institutions",
+   "skin": "c",
+   "head_shape": "oval",
+   "eyes": "small",
+   "brows": "soft",
+   "nose": "small",
+   "hair": "short",
+   "hair_color": "hair_gray",
+   "cut": "robe",
+   "cloth_base": "undyed",
+   "cloth_accent": "indigo"
+  },
+  {
+   "facial_hair": "stubble",
+   "headwear": "none",
+   "accessory": "necklace",
+   "id": "brannoc",
+   "name": "Brannoc Hale",
+   "culture": "harbor",
+   "era": "institutions",
+   "skin": "b",
+   "head_shape": "square",
+   "eyes": "round",
+   "brows": "thick",
+   "nose": "broad",
+   "hair": "short",
+   "hair_color": "hair_brown",
+   "cut": "tunic",
+   "cloth_base": "ochre",
+   "cloth_accent": "madder"
+  },
+  {
+   "facial_hair": "none",
+   "headwear": "none",
+   "accessory": "scarf",
+   "id": "liesel",
+   "name": "Liesel Orne",
+   "culture": "riverine",
+   "era": "institutions",
+   "skin": "d",
+   "head_shape": "round",
+   "eyes": "almond",
+   "brows": "straight",
+   "nose": "small",
+   "hair": "bun",
+   "hair_color": "hair_black",
+   "cut": "tunic",
+   "cloth_base": "moss",
+   "cloth_accent": "undyed"
+  },
+  {
+   "facial_hair": "mustache",
+   "headwear": "cap",
+   "accessory": "satchel",
+   "id": "tolloway",
+   "name": "Wat Tolloway",
+   "culture": "harbor",
+   "era": "town",
+   "skin": "a",
+   "head_shape": "oval",
+   "eyes": "small",
+   "brows": "thick",
+   "nose": "long",
+   "hair": "cropped",
+   "hair_color": "hair_black",
+   "cut": "tunic",
+   "cloth_base": "slate",
+   "cloth_accent": "ochre"
+  }
+ ]
+}

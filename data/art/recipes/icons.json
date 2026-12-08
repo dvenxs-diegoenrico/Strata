@@ -628,11 +628,11 @@
    "glyph": [
     "..Y.YY.Y..",
     ".YBYBBYBY.",
-    ".YBBBBBBY.",
     ".KBBBBBBK.",
-    "..KBYYBK..",
-    "...KBBK...",
+    ".KBBBBBBK.",
     "..KKKKKK..",
+    "...KUUK...",
+    "..KKUUKK..",
     "..KUUUUK..",
     "..KKKKKK..",
     ".........."
@@ -726,11 +726,155 @@
     ".YBY..YBY.",
     ".YBBYYBBY.",
     ".KBBBBBBK.",
-    "..KBKKBK..",
-    "...KB.BK..",
-    "..KKK.KKK.",
-    "..RR...RR.",
+    "..KKBBKK..",
+    "...KBBK...",
+    "..KKKKKK..",
+    "..RRRRRR..",
     "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "owners",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..BBBBBB..",
+    ".BYYYYYYB.",
+    ".BYBBBBYB.",
+    ".BYYYYYYB.",
+    "..BBBBBB..",
+    "..KDDDDK..",
+    "..KDDDDK..",
+    "..KKKKKK..",
+    ".........."
+   ]
+  },
+  {
+   "name": "people",
+   "group": "overlay",
+   "glyph": [
+    "..KK..KK..",
+    ".KRRK.KUUK",
+    ".KRRK.KUUK",
+    "..KK..KK..",
+    ".KRRRKUUUK",
+    ".KRRRKUUUK",
+    ".KRRRKUUUK",
+    ".KKKKKKKKK",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "faithful",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "....WW....",
+    "..KKWWKK..",
+    "..WWWWWW..",
+    "....WW....",
+    "....WW....",
+    "....WW....",
+    "..KKKKKK..",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "decree",
+   "group": "overlay",
+   "glyph": [
+    "..KKKKKK..",
+    ".KWWWWWWK.",
+    ".KWKKKKWK.",
+    ".KWWWWWWK.",
+    ".KWKKKWWK.",
+    ".KWWWWWWK.",
+    ".KWWWRRWK.",
+    "..KKKRRK..",
+    "......KK..",
+    ".........."
+   ]
+  },
+  {
+   "name": "vote",
+   "group": "overlay",
+   "glyph": [
+    "....WW....",
+    "...KWWK...",
+    "..KKKKKK..",
+    ".KSSSSSSK.",
+    ".KSSKKSSK.",
+    ".KSSSSSSK.",
+    ".KSSSSSSK.",
+    ".KKKKKKKK.",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "referendum",
+   "group": "overlay",
+   "glyph": [
+    "..KKKKKK..",
+    ".KWWWWWWK.",
+    ".KWUUWRWK.",
+    ".KWUUWRWK.",
+    ".KWUUWRWK.",
+    ".KWWWWWWK.",
+    "..KKKKKK..",
+    "..........",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "revolution",
+   "group": "overlay",
+   "glyph": [
+    "....K.....",
+    "...KRK....",
+    "...KRRK...",
+    "..KRRRRK..",
+    "..KRYYRK..",
+    ".KRYYYYRK.",
+    ".KRRYYRRK.",
+    "..KRRRRK..",
+    "...KKKK...",
+    ".........."
+   ]
+  },
+  {
+   "name": "tariff",
+   "group": "need",
+   "glyph": [
+    "..........",
+    "..KKKKKK..",
+    ".KYYYYYYK.",
+    ".KYKYYKYK.",
+    ".KYYKKYYK.",
+    ".KYKYYKYK.",
+    ".KYYYYYYK.",
+    "..KKKKKK..",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "works",
+   "group": "need",
+   "glyph": [
+    "..........",
+    "......KK..",
+    "....KKBK..",
+    "..KKBBBK..",
+    ".KBBBBKK..",
+    ".KDDKK....",
+    ".KDDK.....",
+    ".KDDK.....",
+    ".KKKK.....",
     ".........."
    ]
   }

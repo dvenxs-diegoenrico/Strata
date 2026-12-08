@@ -428,6 +428,45 @@ fn accession_burst(f: i32, n: i32) -> Canvas {
     c
 }
 
+fn ballot_fall(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    c.rect(6, 15, 17, 21, "wood_mid");
+    c.hline(6, 17, 15, "wood_light");
+    c.rect(10, 14, 13, 14, "ink");
+    let y = 3 + f * 3;
+    c.rect(10, y, 13, y + 3, "parchment");
+    c.hline(10, 13, y + 3, "aged_paper");
+    c.hline(11, 12, y + 1, "ink");
+    c
+}
+
+fn decree_seal(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    c.rect(4, 5, 19, 17, "parchment");
+    c.hline(4, 19, 17, "aged_paper");
+    c.hline(7, 16, 8, "ink");
+    c.hline(7, 13, 10, "ink");
+    c.hline(7, 15, 12, "ink");
+    let r = [0, 1, 2, 2][f as usize % 4];
+    c.rect(
+        14 - r,
+        14 - r,
+        17 + r,
+        17 + r,
+        if f < 3 {
+            "cloth_madder"
+        } else {
+            "cloth_madder_dark"
+        },
+    );
+    if f >= 1 {
+        c.px(15, 15, "pale_gold");
+    }
+    c
+}
+
 /// Kinds by recipe name (`data/art/recipes/effects.json`).
 pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
     Some(match kind {
@@ -447,6 +486,8 @@ pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
         "coin-glint" => coin_glint,
         "alarm-pulse" => alarm_pulse,
         "banner-wave" => banner_wave,
+        "ballot-fall" => ballot_fall,
+        "decree-seal" => decree_seal,
         "accession-burst" => accession_burst,
         _ => return None,
     })
