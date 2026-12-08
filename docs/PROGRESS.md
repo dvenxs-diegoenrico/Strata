@@ -1464,3 +1464,25 @@ Gaps the Lab itself will need to close (they are Lab work, not defects):
 3. Layers are on/off only. The §13.1 mutators that change a number (tax, fertility, lifespan) need data-file overrides
    threaded through the `OnceLock` rule tables, which today are global and immutable. That is the main design risk.
 4. A/B split worlds inside one map (§13.2) are out of reach for now; twin worlds, batches and sweeps are not.
+
+## Milestone 22 — Laboratorio v1 (DESIGN §13, hito 11)
+
+**Built**
+- `strata-sim::lab` (puro, solo lectura): registro de capas (`LAYERS`, cada regla es un *mutator*
+  activable con sus prerrequisitos), `CampaignOptions::NONE/ALL`, gramática de reglas
+  (`all,-floods`, `+nombre`), código compartible `STRATA-<semilla hex>-<REGLAS>`, registro entero
+  `Metrics` (población, muertes por hambre/guerra, Gini, tesorerías, hurtos, motines, guerras,
+  emigrantes, crecidas, grano podrido…), `run_metrics`, `summarize` (media/mín/máx), `twin`
+  (mismo seed, dos reglas, serie anual y año de primera divergencia) y `headline` (cambios ≥ umbral).
+- Binario `strata-lab`: `--seeds N --first-seed S --years Y --a REGLAS [--b REGLAS] [--code C] [--list]`.
+- Tests: `tests/lab.rs` (determinismo, gemelos iguales no divergen, capa apagada cambia contadores,
+  titulares coherentes) y unitarios de la gramática/códigos.
+
+**Decisions**
+- No toca la simulación ni ningún replay: el Laboratorio solo construye mundos y los lee.
+- Mutators v1 = encender/apagar capas. Los numéricos (tablas `OnceLock` globales) quedan fuera:
+  exigirían pasar las reglas por mundo; se difiere (ver PENDIENTE).
+- Aritmética entera; los porcentajes del titular usan división entera.
+
+**Open**: mutators numéricos y barridos, mapas A/B, divulgación en la UI nativa.
+**Next**: más desastres, segundo bien, cultura/religión, tecnología viva, LOD.
