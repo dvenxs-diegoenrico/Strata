@@ -1446,3 +1446,21 @@ Hunger deaths over 50 years, careers + trade + funerals + spoilage, historical:
 ### Open
 - About 30 more patterns (rags to riches needs wealth history, revenge and betrayal need kin-harm links, forbidden love
   needs feuds), following a story like a series, the spotlight director, importance filtering and decade compaction of the graph.
+
+## Pre-Lab review (before Lab v1)
+
+Checked before starting `docs/DESIGN.md` §13:
+- Launcher: `cargo strata simular` forwards every flag to `strata-report`, so batch and twin runs can be driven from it.
+- Docs: `CLAUDE.md` listed neither the rule layers nor the new panels; fixed.
+- Determinism rules: no `HashMap`, floats, `std::time` or transcendental functions in the layers written since milestone 9.
+- Clippy: no new warning classes beyond the existing `needless_range_loop` over town indices (left, not mass-fixed).
+- Verified at the head of main: fmt, workspace tests (release), wasm check, century report.
+
+Gaps the Lab itself will need to close (they are Lab work, not defects):
+1. No single registry of rule layers: the same 14-field `CampaignOptions` literal is repeated in about twenty test and
+   binary files. Lab v1 adds `CampaignOptions::NONE/ALL` and a name-to-layer table so a mutator is a name, not a copy.
+2. No shared metrics record (population, deaths by cause, Gini, riots, wars, migration, spoiled grain). Each print function
+   computes its own; a `Metrics` snapshot is needed for comparing worlds.
+3. Layers are on/off only. The §13.1 mutators that change a number (tax, fertility, lifespan) need data-file overrides
+   threaded through the `OnceLock` rule tables, which today are global and immutable. That is the main design risk.
+4. A/B split worlds inside one map (§13.2) are out of reach for now; twin worlds, batches and sweeps are not.
