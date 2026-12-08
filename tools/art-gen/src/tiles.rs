@@ -440,7 +440,6 @@ pub fn render_terrain(
                     cx as f64,
                     cy as f64,
                     4.2,
-                    4.2,
                     1.2,
                     2.3,
                     ("leaf_mid", "leaf_light", "leaf_dark"),
