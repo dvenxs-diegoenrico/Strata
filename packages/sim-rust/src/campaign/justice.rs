@@ -157,9 +157,10 @@ impl Campaign {
     }
 
     /// Each adult acts on their weekly day: the poor and unscrupulous may steal.
-    pub(super) fn weekly_crime(&mut self, world: &mut World) {
+    pub(super) fn weekly_crime(&mut self, world: &mut World) -> Vec<rumors::Offence> {
+        let mut offences = Vec::new();
         if !self.justice {
-            return;
+            return offences;
         }
         let rule = rules();
         let month = self.day / DAYS_PER_MONTH;
@@ -233,6 +234,13 @@ impl Campaign {
                     None,
                     format!("{name} intentó llevarse {take} monedas de un hogar vecino."),
                 );
+                offences.push(rumors::Offence {
+                    thief: id,
+                    victim: owner,
+                    crime,
+                    town,
+                    noticed: true,
+                });
                 self.event_add(
                     EventKind::Justice,
                     Some(town),
@@ -248,14 +256,22 @@ impl Campaign {
             let theft = take;
             transfer(&mut self.homes, victim, home, theft);
             self.justice_totals.stolen += theft;
-            self.event_add(
+            let crime = self.event_add(
                 EventKind::Crime,
                 Some(town),
                 &[id, owner],
                 None,
                 format!("{name} se llevó {theft} monedas de un hogar vecino y nadie lo vio."),
             );
+            offences.push(rumors::Offence {
+                thief: id,
+                victim: owner,
+                crime,
+                town,
+                noticed: false,
+            });
         }
+        offences
     }
 }
 
@@ -283,6 +299,7 @@ impl World {
                 trade: true,
                 state: true,
                 justice: true,
+                rumors: false,
             },
         )
     }
@@ -299,6 +316,7 @@ mod tests {
             trade: false,
             state: true,
             justice: true,
+            rumors: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         let mut campaign = world.campaign.take().unwrap();

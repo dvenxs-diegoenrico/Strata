@@ -59,6 +59,7 @@ pub struct CampaignOptions {
     pub trade: bool,
     pub state: bool,
     pub justice: bool,
+    pub rumors: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -173,9 +174,10 @@ impl World {
         if let Some(campaign) = world.campaign.as_mut() {
             campaign.careers = options.careers || options.trade;
             campaign.trade = options.trade;
-            campaign.state = options.state || options.justice;
-            campaign.justice = options.justice;
-            if options.justice {
+            campaign.state = options.state || options.justice || options.rumors;
+            campaign.justice = options.justice || options.rumors;
+            campaign.rumors = options.rumors;
+            if campaign.justice {
                 campaign.watch = Campaign::base_watch();
             }
         }
@@ -193,6 +195,7 @@ mod tests {
             trade: false,
             state: true,
             justice: false,
+            rumors: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 3 {

@@ -977,3 +977,38 @@ About 60-80 thefts a year over ~1700 people, around 45 % of them noticed; roughl
 ### Open
 - Jail and its work cost, witnesses and rumours (§4.4, §6.6), laws that change by regime, violent crime and feuds,
   smuggling against the tariff, a player lever over the watch budget (decree), and showing crime and the watch in the UI.
+
+## Milestone 10: rumors (branch `strata/rumores`)
+
+First slice of DESIGN §4.4 and §6.6 and the "beliefs + rumors" half of roadmap milestone 8. Additive: replay version 14,
+header flag `1 << 26`, needs the law rule set; every earlier save is unchanged.
+
+### Built
+- `campaign/rumors.rs`, `data/world/rumors.json`. A crime leaves a belief. When the watch saw the thief the victim holds a
+  true tale at strength 100. When it did not, half the time the victim suspects someone, and 40 % of those suspicions name
+  the wrong neighbour: a **false rumor**. A tale is a registry entry (`Tale`: subject, real culprit, originating crime,
+  believers) plus per-person strength (`Hearsay`, 0-100), at most four per person.
+- Each week, on their day, a holder retells their strongest tale to someone they hold an opinion of in the same town. The
+  listener believes it with probability equal to the teller's strength, holds it at 70 % of that, thinks worse of the named
+  person (`change_opinion`, -strength/10) and the named person's town standing drops by 1. Tales fade 3 points a week and
+  vanish below 20, so a rumor dies unless it keeps being retold.
+- `EventKind::Rumor` (appended): one event when a suspicion starts (cause = the crime) and one when a tale reaches ten
+  believers. Own RNG stream `campaign.rumor`. `strata-report --rumors`. The native game starts with it on.
+- Tests: unit (a false tale spreads and darkens a name, listeners hold it less firmly and it fades, a noticed crime starts a
+  true tale) and `tests/rumors.rs` (money conserved, false rumors start and are believed, every rumor answers a crime,
+  replay exact at 14 with 13 unchanged, forged header refused, the rumor game leaves more people with bad standing).
+
+### Measured (seed 1, 50 years): 2 513 tales (392 false, 16 %), 321 707 retellings, 59 731 beliefs (3 126 false)
+8 seeds, 50 years, gentle: population 1723 to 1704 and hunger deaths 275 to 255 against law alone, within seed noise
+(rumors move no money and only reach behaviour through opinions).
+
+### Decisions and deviations
+- DESIGN's "false rumors measurably change prices" is NOT met: this slice changes opinions and standing only. Price rumors
+  need a belief about grain scarcity that merchants and households act on; that is the next slice and is listed as open.
+- Opinion slots are capped at eight per person, so gossip travels only along existing acquaintances; a rumor cannot
+  reach strangers (newspapers, §6.6, would).
+- Believing is not yet tied to the listener's opinion of the teller.
+
+### Open
+- Price and scarcity rumors, propaganda and deliberate lies, rumors that change what people do (shunning, refusing loans),
+  newspapers, and showing tales and who believes them in the UI.

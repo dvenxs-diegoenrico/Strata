@@ -8,9 +8,11 @@ const LAW: CampaignOptions = CampaignOptions {
     trade: true,
     state: true,
     justice: true,
+    rumors: false,
 };
 const STATE: CampaignOptions = CampaignOptions {
     justice: false,
+    rumors: false,
     ..LAW
 };
 

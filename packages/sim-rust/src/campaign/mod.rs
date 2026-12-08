@@ -17,6 +17,7 @@ mod ledger;
 mod people;
 mod relocation;
 mod rules;
+mod rumors;
 mod shipping;
 mod state;
 mod trade;
@@ -28,6 +29,7 @@ pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
 pub use people::{Condition, DeathCause, Life};
 pub use relocation::Relocation;
+pub use rumors::{RumorTotals, Tale};
 pub use shipping::{island_of, sea_travel_days, MerchantTrip, SeaCargo, ISLAND_NAMES};
 pub use state::{CampaignOptions, StateTotals};
 pub use trade::{MerchantRecord, TradeTotals};
@@ -212,6 +214,7 @@ pub enum EventKind {
     Levy,
     Crime,
     Justice,
+    Rumor,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -290,6 +293,10 @@ pub struct Campaign {
     justice: bool,
     watch: [u64; TOWN_COUNT],
     justice_totals: JusticeTotals,
+    rumors: bool,
+    tales: Vec<Tale>,
+    hearsay: BTreeMap<usize, Vec<rumors::Hearsay>>,
+    rumor_totals: RumorTotals,
 }
 
 impl Campaign {
@@ -336,6 +343,10 @@ impl Campaign {
             justice: false,
             watch: [0; TOWN_COUNT],
             justice_totals: JusticeTotals::default(),
+            rumors: false,
+            tales: Vec::new(),
+            hearsay: BTreeMap::new(),
+            rumor_totals: RumorTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -577,7 +588,8 @@ impl Campaign {
         self.make_decisions(world);
         self.feed(world);
         self.settle_debts(world);
-        self.weekly_crime(world);
+        let offences = self.weekly_crime(world);
+        self.weekly_rumors(world, offences);
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
             for (i, market) in self.markets.iter_mut().enumerate() {
                 market.quote(world.towns[i].population, world.month, self.difficulty);

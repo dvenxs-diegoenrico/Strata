@@ -1,0 +1,13 @@
+{
+  "suspectPermille": 500,
+  "mistakePermille": 400,
+  "noticedStrength": 100,
+  "unseenStrength": 70,
+  "retainPercent": 70,
+  "minStrength": 20,
+  "weeklyFade": 3,
+  "opinionDivisor": 10,
+  "maxHeld": 4,
+  "townStanding": -1,
+  "townTalkBelievers": 10
+}

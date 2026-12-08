@@ -206,6 +206,8 @@ Each agent holds a small **belief store**: a list of facts with confidence and s
 
 People decide from beliefs. Beliefs come from seeing, being told, reading and the news. They go stale and can be false. Lies, propaganda, rumors and fake news are simply false beliefs spread on purpose. This makes information a resource: spies, newspapers and gossip all matter mechanically.
 
+**Implementation note (v1).** Beliefs are only suspicions about who committed a theft, with a strength and a registry of tales; they spread by weekly retelling along opinion links and change opinions and standing. Price beliefs and lies on purpose do not exist yet. See `docs/PROGRESS.md`, milestone 10.
+
 ### 4.5 Memory and emotion
 
 - **Episodic memories**: up to \~40 salient events per person ("was beaten by Marco", "saved by a stranger in the flood"), each with emotional weight that fades unless reinforced.
