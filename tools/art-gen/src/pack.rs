@@ -363,6 +363,12 @@ pub fn pack(repo: &Path, rc: &Recipes, specs: &[Spec], pal: &Palette) -> Result<
             ("note".into(), J::s("appended after all existing sprites; place them from the layout or era data as needed")),
         ]));
     }
+    if let Some(eras) = &rc.eras {
+        manifest.set(
+            "era_signifiers",
+            crate::era::era_signifiers(eras, pal, &entries, manifest.get("flipbooks"))?,
+        );
+    }
     manifest.set("animations", annotate_animations(&mut entries, rc)?);
     manifest.set("assets", J::Arr(entries));
 

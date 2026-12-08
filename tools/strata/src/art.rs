@@ -484,6 +484,20 @@ pub fn pack(repo: &Path, output: &Path) -> Result {
     Ok(())
 }
 
+/// `arte palette [salida]`: regenerate `strata_core_v1.json` (UI tokens, ramps and the three lighting grades).
+/// Never writes inside `data/art/palettes`, so the committed palette is only replaced on purpose.
+pub fn palette(repo: &Path, output: &Path) -> Result {
+    fs::create_dir_all(output)?;
+    let output = output.canonicalize()?;
+    if output.starts_with(repo.join("data/art/palettes").canonicalize()?) {
+        return Err("Elige una salida fuera de data/art/palettes para preservar la paleta.".into());
+    }
+    let path = output.join("strata_core_v1.json");
+    fs::write(&path, strata_art::palette_gen::palette_json())?;
+    println!("Paleta generada en {}", path.display());
+    Ok(())
+}
+
 /// `arte verify`: the generator must reproduce every committed PNG in `assets/raw_generated` pixel for pixel.
 /// Generated assets without a committed PNG are only counted (new art awaiting its first commit).
 pub fn verify(repo: &Path) -> Result {
@@ -538,6 +552,13 @@ pub fn verify(repo: &Path) -> Result {
         .into());
     }
     println!("{same} PNG reproducidos píxel a píxel · {fresh} nuevos sin PNG guardado");
+    let committed = fs::read_to_string(repo.join("data/art/palettes/strata_core_v1.json"))?;
+    if committed != strata_art::palette_gen::palette_json() {
+        return Err(
+            "La paleta generada no coincide con data/art/palettes/strata_core_v1.json.".into(),
+        );
+    }
+    println!("Paleta idéntica a data/art/palettes/strata_core_v1.json");
     // The committed sheets contain no world kit, so compare them with a packing run that leaves it out.
     let rc = strata_art::recipes::Recipes::load(repo, false)?;
     let specs = strata_art::specs::expand_specs(&rc)?;

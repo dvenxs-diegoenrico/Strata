@@ -833,8 +833,9 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
 
 ### Open
 
-- Still Python: `make_palette` and the Python tests of the generator stages (the Rust parity tests replace them).
+- `make_palette` is Rust (`palette_gen`, `cargo strata arte palette [salida]`), byte-identical to the committed palette.
+- Era emblems are in: 7 banner icons (`icons.json`), `era_signifiers.json` validated into the manifest (`era`), 478 PNGs
+  reproduced. The Python tests of the generator stages are replaced by the Rust parity tests.
 - `arte pack` writes outside `assets`; replacing the committed `assets/packed` with it is a deliberate step, not done here.
 - Hand-refined PNGs are picked up by `pack` but their palette is not re-checked there (`arte validate` does it).
-- The Python-line additions not on `main` (era emblem icons, `era_signifiers`, flipbook recipe changes) still need porting;
-  the kit's `world_kit` manifest block is already produced.
+- The world kit is generated and checked against Python fixtures, but its PNGs and packed output are not committed yet.

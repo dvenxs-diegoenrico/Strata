@@ -24,7 +24,8 @@
  "shade_of_fill": {
   "pale_gold": "brass",
   "bone": "aged_paper",
-  "aged_paper": "plaster_shadow"
+  "aged_paper": "plaster_shadow",
+  "parchment": "aged_paper"
  },
  "groups": {
   "profession": {
@@ -38,6 +39,10 @@
   "overlay": {
    "shape": "octagon",
    "fill": "aged_paper"
+  },
+  "era": {
+   "shape": "banner",
+   "fill": "parchment"
   }
  },
  "icons": [
@@ -359,6 +364,118 @@
     "KKKKKKKKKK",
     ".DD.DD.DD.",
     ".........."
+   ]
+  },
+  {
+   "name": "era-origins",
+   "group": "era",
+   "glyph": [
+    "....Y.....",
+    "...YRY....",
+    "..YRRRY...",
+    "..YRBRY...",
+    ".YRRBRRY..",
+    ".YRBBBRY..",
+    ".YRBBBRY..",
+    "..YRRRY...",
+    "SDSDSDSDSD",
+    ".SDSDSDSD."
+   ]
+  },
+  {
+   "name": "era-agrarian",
+   "group": "era",
+   "glyph": [
+    "....B..B..",
+    "...BB.BB..",
+    "..BB.BB.B.",
+    "...B.BB.B.",
+    "...N.B.N..",
+    "..BN.N.B..",
+    "...NN.N...",
+    "....NN....",
+    "....NN....",
+    "..DDNNDD.."
+   ]
+  },
+  {
+   "name": "era-industrial",
+   "group": "era",
+   "glyph": [
+    "...K..K...",
+    "..KDKKDK..",
+    ".KDDDDDDK.",
+    "KDDKKKKDDK",
+    "KDKKYYKKDK",
+    "KDKKYYKKDK",
+    "KDDKKKKDDK",
+    ".KDDDDDDK.",
+    "..KDKKDK..",
+    "...K..K..."
+   ]
+  },
+  {
+   "name": "era-grid",
+   "group": "era",
+   "glyph": [
+    "....YY....",
+    "....KK....",
+    "...KKKK...",
+    "...K..K...",
+    "..KK..KK..",
+    "..KKKKKK..",
+    "...K..K...",
+    "..KK..KK..",
+    ".KK....KK.",
+    "KK......KK"
+   ]
+  },
+  {
+   "name": "era-network",
+   "group": "era",
+   "glyph": [
+    "UU......UU",
+    "UUK....KUU",
+    "..KK..KK..",
+    "...KKKK...",
+    "....UU....",
+    "....UU....",
+    "....KK....",
+    "....KK....",
+    "...UUUU...",
+    "...UUUU..."
+   ]
+  },
+  {
+   "name": "era-bio",
+   "group": "era",
+   "glyph": [
+    "....NN....",
+    "...NNNN...",
+    "..NNYYNN..",
+    ".NNYNNYNN.",
+    ".NNNNNNNN.",
+    "..NNYYNN..",
+    "...NNNN...",
+    "....NK....",
+    "....K.....",
+    "...KK....."
+   ]
+  },
+  {
+   "name": "era-horizon",
+   "group": "era",
+   "glyph": [
+    "..........",
+    "...Y..Y...",
+    "....YY....",
+    "..........",
+    "BBBBBBBBBB",
+    "KKKKKKKKKK",
+    "SSSSSSSSSS",
+    "KKKKKKKKKK",
+    "DDDDDDDDDD",
+    "KKKKKKKKKK"
    ]
   }
  ]

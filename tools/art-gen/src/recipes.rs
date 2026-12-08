@@ -4,6 +4,7 @@ use crate::character::Cast;
 use crate::chargen::Professions;
 use crate::icons::IconSpec;
 use crate::kitgen::KitRecipe;
+use crate::pyjson::Ordered;
 use crate::tilegen::TileRecipe;
 use crate::ui::UiSpec;
 use serde::Deserialize;
@@ -108,6 +109,10 @@ pub fn parse_name(id: &str) -> Result<[String; 5], String> {
 }
 
 #[derive(Deserialize)]
+struct EraFile {
+    eras: Vec<Ordered<serde_json::Value>>,
+}
+#[derive(Deserialize)]
 pub struct FxFile {
     pub frame_px: i32,
     pub effects: Vec<FxRec>,
@@ -159,6 +164,7 @@ pub struct Recipes {
     pub fol: Option<FolFile>,
     pub tall: Option<TallFile>,
     pub kit: Option<KitRecipe>,
+    pub eras: Option<Vec<Ordered<serde_json::Value>>>,
 }
 
 impl Recipes {
@@ -174,6 +180,7 @@ impl Recipes {
             fx: read_opt(repo, &format!("{r}/effects.json"))?,
             fol: read_opt(repo, &format!("{r}/foliage.json"))?,
             tall: read_opt(repo, &format!("{r}/tall.json"))?,
+            eras: read_opt::<EraFile>(repo, &format!("{r}/era_signifiers.json"))?.map(|f| f.eras),
             kit: if kit {
                 read_opt(repo, &format!("{r}/world_kit.json"))?
             } else {
