@@ -23,6 +23,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - `assets/` packed art (`raw_generated/` and `packed/` are pipeline output; `hand_refined/<id>.png`
   overrides generated art). `docs/ART_BIBLE.md` is the visual direction: every visible state must
   come from real simulation state.
+- `docs/REPERCUSIONES.md` map of cross-layer effects: read it before adding a feature.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
 

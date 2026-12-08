@@ -252,7 +252,19 @@ impl Campaign {
         );
         let event = self.event_add(EventKind::Volcano, Some(town), &[], cause, text.clone());
         world.log(text);
-        self.apply_damage(world, town, damage::Blow::Eruption, false, Some(event));
+        let (homes, fields) =
+            self.apply_damage(world, town, damage::Blow::Eruption, false, Some(event));
+        self.register_disaster(
+            town,
+            aftermath::Harm {
+                deaths: victims.len() as u32,
+                homes,
+                fields_percent: fields,
+                grain_days: 0,
+            },
+            eruption.evacuated,
+            Some(event),
+        );
         for id in victims {
             if world.people[id].died.is_none() {
                 self.die(world, id, DeathCause::Accident, Some(event));

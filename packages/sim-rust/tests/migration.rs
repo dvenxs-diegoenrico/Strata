@@ -22,6 +22,7 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     volcano: false,
     fire: false,
     damage: false,
+    aftermath: false,
 };
 const MIGRATION: CampaignOptions = CampaignOptions {
     migration: true,
@@ -32,6 +33,7 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     volcano: false,
     fire: false,
     damage: false,
+    aftermath: false,
     ..DIPLOMACY
 };
 

@@ -36,7 +36,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 18] = [
+pub const LAYERS: [Layer; 19] = [
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -135,6 +135,12 @@ pub const LAYERS: [Layer; 18] = [
         "Campos y casas destruidos, reconstrucción y brazos enfermos",
         []
     ),
+    layer!(
+        "aftermath",
+        aftermath,
+        "Resentimiento, socorro aliado, huida y contagio por mar tras los desastres",
+        []
+    ),
 ];
 
 impl CampaignOptions {
@@ -157,6 +163,7 @@ impl CampaignOptions {
         volcano: false,
         fire: false,
         damage: false,
+        aftermath: false,
     };
     pub const ALL: Self = Self {
         careers: true,
@@ -177,6 +184,7 @@ impl CampaignOptions {
         volcano: true,
         fire: true,
         damage: true,
+        aftermath: true,
     };
 
     pub fn has(&self, name: &str) -> bool {
@@ -289,6 +297,8 @@ pub struct Metrics {
     pub fire_dead: u64,
     pub homes_destroyed: u64,
     pub harvest_lost: u64,
+    pub relief_grain: u64,
+    pub imported_outbreaks: u64,
     pub events: u64,
 }
 
@@ -338,6 +348,8 @@ impl Metrics {
         m.fire_dead = u64::from(c.fire_totals().dead);
         m.homes_destroyed = u64::from(c.damage_totals().homes_destroyed);
         m.harvest_lost = c.damage_totals().harvest_lost;
+        m.relief_grain = c.aftermath_totals().relief_grain;
+        m.imported_outbreaks = u64::from(c.aftermath_totals().imported_outbreaks);
         m.events = c.events().count() as u64;
         m
     }
@@ -375,6 +387,8 @@ impl Metrics {
             ("muertos por incendio", self.fire_dead),
             ("casas destruidas", self.homes_destroyed),
             ("cosecha perdida", self.harvest_lost),
+            ("grano de socorro", self.relief_grain),
+            ("brotes por mar", self.imported_outbreaks),
             ("eventos", self.events),
         ]
     }

@@ -9,6 +9,7 @@ use ledger::{pay_wages, transfer, TownEconomy};
 use rules::{life, medicine, verbs};
 use std::collections::BTreeMap;
 
+mod aftermath;
 mod cards;
 mod careers;
 mod council;
@@ -35,6 +36,7 @@ mod trade;
 mod unrest;
 mod volcano;
 mod weather;
+pub use aftermath::AftermathTotals;
 pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
@@ -267,6 +269,7 @@ pub enum EventKind {
     Volcano,
     Fire,
     Rebuild,
+    Relief,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -404,6 +407,12 @@ pub struct Campaign {
     damage_on: bool,
     damage: [TownDamage; TOWN_COUNT],
     damage_totals: DamageTotals,
+    aftermath_on: bool,
+    grievance: [u32; TOWN_COUNT],
+    credit: [i64; TOWN_COUNT],
+    disaster_cause: [Option<usize>; TOWN_COUNT],
+    fresh_disaster: [bool; TOWN_COUNT],
+    aftermath_totals: AftermathTotals,
 }
 
 impl Campaign {
@@ -509,6 +518,12 @@ impl Campaign {
             damage_on: false,
             damage: [TownDamage::default(); TOWN_COUNT],
             damage_totals: DamageTotals::default(),
+            aftermath_on: false,
+            grievance: [0; TOWN_COUNT],
+            credit: [0; TOWN_COUNT],
+            disaster_cause: [None; TOWN_COUNT],
+            fresh_disaster: [false; TOWN_COUNT],
+            aftermath_totals: AftermathTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -775,6 +790,7 @@ impl Campaign {
             self.monthly_rebellion(world);
             self.monthly_diplomacy(world);
             self.monthly_migration(world);
+            self.monthly_aftermath(world);
             self.monthly_spoilage();
             self.families(world);
             self.guardians(world);

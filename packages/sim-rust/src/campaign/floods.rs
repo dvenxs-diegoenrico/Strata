@@ -212,11 +212,22 @@ impl Campaign {
                 flood.warning.or(flood.forecast),
                 text.clone(),
             );
-            self.apply_damage(
+            let (homes, fields) = self.apply_damage(
                 world,
                 town,
                 damage::Blow::Flood {
                     severity: flood.severity,
+                },
+                flood.dikes,
+                Some(event),
+            );
+            self.register_disaster(
+                town,
+                aftermath::Harm {
+                    deaths: 0,
+                    homes,
+                    fields_percent: fields,
+                    grain_days: (lost / daily_need) as u32,
                 },
                 flood.dikes,
                 Some(event),

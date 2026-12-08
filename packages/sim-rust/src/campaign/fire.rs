@@ -239,11 +239,22 @@ impl Campaign {
             text.clone(),
         );
         world.log(text);
-        self.apply_damage(
+        let (homes, fields) = self.apply_damage(
             world,
             town,
             damage::Blow::Fire {
                 severity: blaze.severity,
+            },
+            blaze.firebreak,
+            Some(event),
+        );
+        self.register_disaster(
+            town,
+            aftermath::Harm {
+                deaths: victims.len() as u32,
+                homes,
+                fields_percent: fields,
+                grain_days: 0,
             },
             blaze.firebreak,
             Some(event),

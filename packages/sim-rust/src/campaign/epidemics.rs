@@ -68,6 +68,7 @@ pub(super) struct Outbreak {
     first: Option<usize>,
     /// Sick people and the day their illness ends.
     cases: BTreeMap<usize, u32>,
+    dead: u32,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -82,6 +83,21 @@ pub struct EpidemicTotals {
 }
 
 impl Outbreak {
+    /// An outbreak that arrived by sea and begins today.
+    pub(super) fn imported(town: usize, day: u32, cause: usize) -> Self {
+        Self {
+            town,
+            day,
+            hits: true,
+            started: false,
+            quarantine: false,
+            warning: Some(cause),
+            first: None,
+            cases: BTreeMap::new(),
+            dead: 0,
+        }
+    }
+
     pub(super) fn sick_count(&self) -> u32 {
         self.cases.len() as u32
     }
@@ -96,6 +112,22 @@ impl Outbreak {
 }
 
 impl Campaign {
+    /// Cases are spreading in the town right now.
+    pub(super) fn outbreak_raging(&self, town: usize) -> bool {
+        self.outbreaks.iter().any(|o| o.strikes(town))
+    }
+
+    /// An outbreak is already due to begin in the town.
+    pub(super) fn outbreak_pending(&self, town: usize) -> bool {
+        self.outbreaks.iter().any(|o| o.town == town && !o.started)
+    }
+
+    pub(super) fn quarantined(&self, town: usize) -> bool {
+        self.outbreaks
+            .iter()
+            .any(|o| o.strikes(town) && o.is_quarantined())
+    }
+
     pub fn epidemics_enabled(&self) -> bool {
         self.epidemics_on
     }
@@ -149,6 +181,7 @@ impl Campaign {
                     warning: None,
                     first: None,
                     cases: BTreeMap::new(),
+                    dead: 0,
                 });
             }
         }
@@ -242,6 +275,15 @@ impl Campaign {
             }
             self.spread(world, &mut outbreak);
             if outbreak.cases.is_empty() {
+                self.register_disaster(
+                    town,
+                    aftermath::Harm {
+                        deaths: outbreak.dead,
+                        ..Default::default()
+                    },
+                    outbreak.quarantine,
+                    outbreak.first,
+                );
                 self.event_add(
                     EventKind::Epidemic,
                     Some(town),
@@ -340,6 +382,7 @@ impl Campaign {
             }
             if dies {
                 self.epidemic_totals.dead += 1;
+                outbreak.dead += 1;
                 self.die(world, id, DeathCause::Illness, outbreak.first);
             } else {
                 self.epidemic_totals.recovered += 1;

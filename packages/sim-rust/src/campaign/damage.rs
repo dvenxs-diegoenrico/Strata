@@ -127,9 +127,9 @@ impl Campaign {
         blow: Blow,
         protected: bool,
         cause: Option<usize>,
-    ) {
+    ) -> (u32, u32) {
         if !self.damage_on {
-            return;
+            return (0, 0);
         }
         let rule = rules();
         let (fields, days, homes, kind, what) = match blow {
@@ -185,6 +185,7 @@ impl Campaign {
                 days
             ),
         );
+        (destroyed, fields)
     }
 
     /// Every week the town firm pays to rebuild what was destroyed, as long as it can afford it.

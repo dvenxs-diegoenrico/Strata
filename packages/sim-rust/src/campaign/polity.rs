@@ -197,7 +197,8 @@ impl Campaign {
             let riots = std::mem::take(&mut self.riots_month[town]);
             let delta = rule.recover
                 - i64::from(self.unrest[town]) / rule.unrest_divisor
-                - i64::from(riots) * rule.riot_penalty;
+                - i64::from(riots) * rule.riot_penalty
+                + self.aftermath_legitimacy(town);
             let legitimacy = (i64::from(seat.legitimacy) + delta).clamp(0, 1_000);
             if let Some(seat) = self.seats[town].as_mut() {
                 seat.legitimacy = legitimacy as u32;
@@ -258,6 +259,7 @@ mod tests {
             volcano: false,
             fire: false,
             damage: false,
+            aftermath: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 2 {
