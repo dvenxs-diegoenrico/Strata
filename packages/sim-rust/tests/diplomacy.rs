@@ -23,6 +23,7 @@ const REBELLION: CampaignOptions = CampaignOptions {
     fire: false,
     damage: false,
     aftermath: false,
+    economy: false,
 };
 const DIPLOMACY: CampaignOptions = CampaignOptions {
     diplomacy: true,
@@ -35,6 +36,7 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     fire: false,
     damage: false,
     aftermath: false,
+    economy: false,
     ..REBELLION
 };
 

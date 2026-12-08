@@ -23,12 +23,14 @@ const BASE: CampaignOptions = CampaignOptions {
     fire: false,
     damage: false,
     aftermath: false,
+    economy: false,
 };
 const VOLCANO: CampaignOptions = CampaignOptions {
     volcano: true,
     fire: false,
     damage: false,
     aftermath: false,
+    economy: false,
     ..BASE
 };
 

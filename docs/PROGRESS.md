@@ -1516,6 +1516,66 @@ Gaps the Lab itself will need to close (they are Lab work, not defects):
 **Open**: mutators numéricos y barridos, mapas A/B, divulgación en la UI nativa.
 **Next**: más desastres, segundo bien, cultura/religión, tecnología viva, LOD.
 
+## Milestone M0 (programa "primeros 30 minutos"): arreglo del atlas de fuentes de macroquad — DONE
+
+### Built
+- `vendor/macroquad` = macroquad 0.4.16 con un único cambio de comportamiento en `src/text/atlas.rs`,
+  enlazado con `[patch.crates-io]` en el `Cargo.toml` raíz (`exclude = ["vendor"]` para que no sea miembro).
+- Bug: `cache_sprite` comprobaba `cursor_x + width < image.width` pero coloca el glifo en `cursor_x + GAP`;
+  un glifo que acababa 1..=2 px antes del borde provocaba duplicar el atlas sin necesidad. Fix:
+  `cursor_x + GAP + width <= image.width` (en `usize`).
+- La aritmética del cursor se extrajo a `Cursor::place` (misma lógica) para probarla sin contexto GL.
+  4 tests en `text::atlas::tests`; 3 fallaban antes del fix (p. ej. glifos de ancho 43 duplicaban el atlas).
+- CI: paso nuevo `cargo test --locked --release -p macroquad --lib text::atlas` (el vendor no entra en `--workspace`).
+- `vendor/macroquad/STRATA_PATCH.md` documenta el parche y cuándo retirarlo.
+
+### Decisions
+- Se quitaron `examples/`, `tests/` y `Cargo.lock` del vendor (y sus entradas en `Cargo.toml`); no afectan al build.
+- `Cargo.lock`: macroquad deja de tener `source`/`checksum` (ahora es ruta local). Es el único cambio.
+- Sin cambios en `strata-sim`: ningún hash ni vector fijado se tocó.
+
+### Open questions
+- No pude medir aquí la memoria (1.720 MB -> 39-45 MB) ni el contexto WebGL en iPad: falta verificarlo en
+  dispositivo. El test cubre el empaquetado, no la causa exacta del crecimiento hasta el máximo de textura.
+- Resuelto: la rama se fusionó con `origin/main` (9865322, que contiene 070da3c). Sobre esa base el informe
+  acepta las opciones del juego y reproduce `hambre: 412` a 100 años (semilla 42), igual que la evidencia del prompt.
+
+### Next
+- Retirar el vendor cuando upstream publique el fix. M1 (economía con tensión), tras revisar el informe.
+
+## Milestone: continuar el linaje con un clic (M3 adelantado del programa "primeros 30 minutos") — DONE
+
+### Built
+- `campaign/lineage.rs` + `data/people/lineage.json`: al morir la vida seguida, `World::lineage_candidates` devuelve hasta 3
+  vivos por parentesco (hijos, descendientes, cónyuge, familia política, hermanos, sobrinos, misma Casa, vínculos fuertes) y
+  rellena con vecinos del pueblo elegidos por hash de (semilla, día, difunto): sin stream aleatorio nuevo. El orden, edades,
+  umbrales y etiquetas en español salen del JSON.
+- `World::lineage_risk` (solo lectura): >= 50 años y ningún descendiente vivo -> "X tiene N años y no tiene hijos" (o "ya no
+  tiene descendientes vivos"), mostrado en la ficha de la persona seguida.
+- `World::follow` + `Input::Follow` (tag 201; 14 es la cuarentena de epidemias): seguir a alguien es ahora un comando del replay y `Campaign::followed()` es
+  estado de la simulación. Seguir a un sucesor de un difunto emite `EventKind::Succession` con causa en el evento de muerte.
+- Despedida (`apps/native/src/legacy.rs`): 3 tarjetas con la relación y siempre un botón "Elegir en el Padrón". Sin paginación.
+  `main.rs` sincroniza el seguimiento con el comando (`sync_follow`) al avanzar, guardar y elegir heredero.
+
+### Decisions
+- **Replay v29 (`LINEAGE_RULESET`)**: solo se escribe si el log contiene un `Follow`; las partidas sin él conservan su versión
+  y cargan igual. Se renumeró de 24 a 29 al traer `main` (que usó 24–28 para epidemias…secuelas). La capa `economy` de M1 es **v30**, flag `1<<11`.
+- Revisión visual (Xvfb + `--smoke-weather-legacy`): la primera versión ofrecía de primero a un bebé de 0 años (injugable
+  durante 16). Ahora los adultos van primero y los menores al final, y los vecinos al azar prefieren adultos. El smoke ya no
+  asume que la primera fila es un hijo: comprueba que el elegido es candidato y que `followed()` lo recoge.
+- Ahijados y aprendices no existen en el motor; se cubren con vínculos fuertes (`opinions >= 30`). Los ahijados reales, a M4.
+- "Siempre 3 candidatos": los parientes ocupan los primeros huecos y el resto son vidas al azar rotuladas "Vida al azar".
+- Solo hay evento `Succession` cuando el seguido anterior ha muerto; cambiar de persona seguida a mano no inunda la crónica.
+- Ningún hash ni vector fijado cambió. El informe de 100 años (semilla 42, todas las capas) es idéntico byte a byte al previo.
+- El vendor de macroquad silencia sus avisos de lint (`[lints.rust]`) porque, como dependencia de ruta, ya no los limita cargo.
+
+### Open questions
+- Revisadas las capturas de la Despedida y del aviso en 1280x864; falta probar pantallas pequeñas y táctil (M6).
+- `main.rs` sigue en ~3.200 líneas; la separación por paneles queda para M6.
+
+### Next
+- M1 (economía con tensión) en replay v30, empezando por la instrumentación de cosecha/consumo y causa del hambre.
+
 ## Milestone 23 — Epidemias (DESIGN §3.5, replay versión 24)
 
 **Built**
@@ -1668,3 +1728,18 @@ la capa de secuelas *bajaba* el descontento en el mundo completo.
   capa. No son el socorro, ni la huida, ni los hurtos; crece con la presión de descontento añadida,
   pero ningún código ata descontento y nacimientos. No se ha tocado nada para que cuadre.
 **Next**: rumores y culpables tras un desastre; deudas y quiebras; terremoto.
+
+## Milestone M1 — Economía con tensión (replay v30)
+
+**Construido.** Capa `economy` (`campaign/economy.rs`, `data/world/economy.json`, flag `1<<11`, replay **v30**, `--economy`,
+capa del Laboratorio): cosecha ajustada al consumo (`harvestPermille`), granero con tope en *días de consumo del pueblo*
+(`granaryDays`, también para comercio e intervención), suelo de precio relativo al dinero por **fundador** (`floorPermille`,
+techo `gentleCapPercent` en Gentle) y **plagas**: mala cosecha prolongada por pueblo (`blightPermille` por pueblo y año,
+`blightDays`, `blightCutPercent`), función pura de semilla+pueblo+año (no se guarda nada) con evento `Blight` en la crónica.
+**Decisiones.** (1) El suelo divide por fundadores, no por habitantes: con habitantes subía al morir la gente y la isla se
+extinguía (espiral). (2) Sin escasez real no había muertes "sin grano" (0 de ~2.000): graneros con ~220 días absorbían todo; las plagas
+la crean. (3) Calibración: 935/240/8/70/220/65; zona estrecha (casi toda variación vecina rompe una prueba o extingue a una semilla).
+(4) Prueba nueva `scarcity_does_not_empty_the_island` (≥400 supervivientes) porque las 6 de aceptación se podían pasar con una isla muerta.
+(5) Tras traer `main`: lineage pasó a v29, `Follow` a la etiqueta 201 (la 14 es la cuarentena), economy v30.
+**Abierto.** Población final 670–1.370 frente a ~1.700 sin la capa: la capa es dura; semilla 1 queda justa. Falta panel de UI
+que nombre la causa dominante del hambre. **Siguiente.** Revisar la dureza (¿graneros comunales?), luego M2.

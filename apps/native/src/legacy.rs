@@ -1,7 +1,6 @@
 use macroquad::prelude::*;
-use std::collections::BTreeSet;
 use strata_sim::{
-    campaign::EventKind,
+    campaign::{Candidate, EventKind, Relation},
     demo_world::{World, TOWN_NAMES},
 };
 
@@ -9,22 +8,20 @@ use super::{button, campaign_ui, label, BACK, EDGE, GOLD, HEIGHT, MUTED, PANEL, 
 
 pub const CLOSE: Rect = Rect::new(799.0, 665.0, 180.0, 38.0);
 pub const CHRONICLE: Rect = Rect::new(301.0, 350.0, 167.0, 34.0);
-const BACK_PAGE: Rect = Rect::new(301.0, 665.0, 125.0, 38.0);
-const NEXT_PAGE: Rect = Rect::new(438.0, 665.0, 125.0, 38.0);
-const ROWS: usize = 4;
+pub const CENSUS: Rect = Rect::new(301.0, 665.0, 250.0, 38.0);
 
 pub enum Action {
     Stay,
     Close,
     Chronicle(usize),
     Follow(usize),
+    Census,
 }
 
 pub struct Legacy {
     pub deceased: usize,
     death_event: Option<usize>,
-    heirs: Vec<usize>,
-    page: usize,
+    candidates: Vec<Candidate>,
 }
 
 impl Legacy {
@@ -38,30 +35,11 @@ impl Legacy {
                 .is_some_and(|event| event.kind == EventKind::Death)
         });
 
-        let mut seen = BTreeSet::from([deceased]);
-        let mut generation = vec![deceased];
-        let heirs = loop {
-            let children: Vec<_> = generation
-                .iter()
-                .filter_map(|&id| campaign.life(id))
-                .flat_map(|life| life.children.iter().copied())
-                .filter(|id| seen.insert(*id))
-                .collect();
-            let living: Vec<_> = children
-                .iter()
-                .copied()
-                .filter(|&id| world.person(id).died.is_none())
-                .collect();
-            if children.is_empty() || !living.is_empty() {
-                break living;
-            }
-            generation = children;
-        };
+        let candidates = world.lineage_candidates(deceased);
         Some(Self {
             deceased,
             death_event,
-            heirs,
-            page: 0,
+            candidates,
         })
     }
 
@@ -72,21 +50,18 @@ impl Legacy {
         if CHRONICLE.contains(cursor) {
             return self.death_event.map_or(Action::Stay, Action::Chronicle);
         }
-        if BACK_PAGE.contains(cursor) {
-            self.page = self.page.saturating_sub(1);
-        } else if NEXT_PAGE.contains(cursor) && (self.page + 1) * ROWS < self.heirs.len() {
-            self.page += 1;
-        } else if let Some((_, &id)) = self
-            .heirs
+        if CENSUS.contains(cursor) {
+            return Action::Census;
+        }
+        match self
+            .candidates
             .iter()
-            .skip(self.page * ROWS)
-            .take(ROWS)
             .enumerate()
             .find(|(i, _)| heir_row(*i).contains(cursor))
         {
-            return Action::Follow(id);
+            Some((_, candidate)) => Action::Follow(candidate.id),
+            None => Action::Stay,
         }
-        Action::Stay
     }
 
     pub fn draw(&self, world: &World, cursor: Vec2) {
@@ -138,40 +113,21 @@ impl Legacy {
         }
         draw_line(301.0, 404.0, 979.0, 404.0, 1.0, EDGE);
         label("Continuar el linaje", 301.0, 437.0, 23.0, TEXT);
-        if self.heirs.is_empty() {
-            label(
-                "No quedan descendientes vivos en este linaje.",
-                301.0,
-                474.0,
-                18.0,
-                MUTED,
-            );
-            label(
-                "Puedes volver al mapa y elegir otra vida desde el Padrón.",
-                301.0,
-                502.0,
-                17.0,
-                MUTED,
-            );
+        if self.candidates.is_empty() {
+            label("No queda nadie vivo en la isla.", 301.0, 474.0, 18.0, MUTED);
         } else {
-            for (i, &id) in self
-                .heirs
-                .iter()
-                .skip(self.page * ROWS)
-                .take(ROWS)
-                .enumerate()
-            {
+            if self.candidates[0].relation == Relation::Stranger {
+                label(
+                    "No quedan parientes vivos: toma una vida al azar del pueblo o elige en el Padrón.",
+                    301.0,
+                    430.0 + 22.0,
+                    15.0,
+                    MUTED,
+                );
+            }
+            for (i, candidate) in self.candidates.iter().enumerate() {
                 let row = heir_row(i);
-                let heir = world.person(id);
-                let relation = if life.children.contains(&id) {
-                    if heir.female {
-                        "Hija"
-                    } else {
-                        "Hijo"
-                    }
-                } else {
-                    "Descendiente"
-                };
+                let heir = world.person(candidate.id);
                 draw_rectangle(
                     row.x,
                     row.y,
@@ -181,7 +137,11 @@ impl Legacy {
                 );
                 draw_rectangle_lines(row.x, row.y, row.w, row.h, 1.0, EDGE);
                 label(
-                    &format!("{} · {}", heir.name(id), relation),
+                    &format!(
+                        "{} · {}",
+                        heir.name(candidate.id),
+                        candidate.relation.label(heir.female)
+                    ),
                     314.0,
                     row.y + 24.0,
                     18.0,
@@ -202,16 +162,42 @@ impl Legacy {
                 label("Seguir", 914.0, row.y + 24.0, 16.0, GOLD);
             }
         }
-        if self.page > 0 {
-            button("Anterior", BACK_PAGE, cursor, false);
-        }
-        if (self.page + 1) * ROWS < self.heirs.len() {
-            button("Siguiente", NEXT_PAGE, cursor, false);
-        }
+        button("Elegir en el Padrón", CENSUS, cursor, false);
         button("Volver al mapa", CLOSE, cursor, false);
     }
 }
 
 pub fn heir_row(index: usize) -> Rect {
     Rect::new(301.0, 455.0 + index as f32 * 47.0, 678.0, 39.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use strata_sim::campaign::Difficulty;
+
+    fn farewell() -> (World, Legacy) {
+        let mut world = World::new_campaign(42, 1_100, Difficulty::Gentle);
+        let dead = loop {
+            world.advance_day();
+            if let Some((id, _)) = world.people().find(|(_, person)| person.died.is_some()) {
+                break id;
+            }
+        };
+        let legacy = Legacy::new(&world, dead).expect("a farewell for the dead");
+        (world, legacy)
+    }
+
+    #[test]
+    fn the_farewell_always_offers_three_lives_and_the_census() {
+        let (_, mut legacy) = farewell();
+        assert_eq!(legacy.candidates.len(), 3);
+        let first = legacy.candidates[0].id;
+        assert!(matches!(legacy.click(CENSUS.center()), Action::Census));
+        assert!(matches!(
+            legacy.click(heir_row(0).center()),
+            Action::Follow(id) if id == first
+        ));
+        assert!(matches!(legacy.click(heir_row(3).center()), Action::Stay));
+    }
 }

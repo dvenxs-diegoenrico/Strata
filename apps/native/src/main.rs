@@ -106,6 +106,7 @@ const GAME_RULES: strata_sim::campaign::CampaignOptions = strata_sim::campaign::
     fire: true,
     damage: true,
     aftermath: true,
+    economy: true,
 };
 
 struct Demo {
@@ -261,6 +262,7 @@ impl Demo {
     }
 
     fn advance_world_day(&mut self, allow_alert: bool) -> bool {
+        self.sync_follow();
         let living = self
             .followed
             .filter(|&id| self.world.person(id).died.is_none());
@@ -366,8 +368,24 @@ impl Demo {
         }
     }
 
+    /// Records who the player follows as a replay command, once the person is alive.
+    fn sync_follow(&mut self) {
+        let Some(id) = self.followed else {
+            return;
+        };
+        if self
+            .world
+            .campaign()
+            .is_some_and(|campaign| campaign.followed() != Some(id))
+            && self.world.person(id).died.is_none()
+        {
+            let _ = self.world.follow(id);
+        }
+    }
+
     fn follow_heir(&mut self, id: usize) {
         self.followed = Some(id);
+        self.sync_follow();
         self.card = None;
         self.town = self.world.person(id).town;
         self.place = None;
@@ -506,6 +524,10 @@ impl Demo {
                 legacy::Action::Stay => {}
                 legacy::Action::Close => self.legacy = None,
                 legacy::Action::Follow(id) => self.follow_heir(id),
+                legacy::Action::Census => {
+                    self.legacy = None;
+                    self.open_census(census::Scope::Town);
+                }
                 legacy::Action::Chronicle(event) => {
                     self.journal = Some(campaign_ui::Journal::at(event))
                 }
@@ -846,6 +868,7 @@ impl Demo {
         } else if campaign_ui::DAY.contains(cursor) && self.world.campaign().is_some() {
             self.step_day();
         } else if SAVE.contains(cursor) {
+            self.sync_follow();
             let text = save_slot::save(&self.world, &self.watched, self.followed)
                 .err()
                 .unwrap_or("Partida guardada.");
@@ -949,6 +972,7 @@ impl Demo {
             Ok(slot) => {
                 self.followed = slot
                     .followed
+                    .or_else(|| slot.world.campaign().and_then(|c| c.followed()))
                     .or_else(|| slot.world.villager(self.town, None));
                 if let Some(id) = self.followed {
                     self.town = slot.world.person(id).town;
@@ -1882,7 +1906,12 @@ async fn main() {
                             && heir != deceased
                             && demo.world.person(heir).died.is_none()
                     );
-                    assert!(demo.world.person(heir).parents.unwrap().contains(&deceased));
+                    assert!(demo
+                        .world
+                        .lineage_candidates(deceased)
+                        .iter()
+                        .any(|candidate| candidate.id == heir));
+                    assert_eq!(demo.world.campaign().unwrap().followed(), Some(heir));
                 }
                 _ => return,
             }
@@ -2921,6 +2950,27 @@ fn right_panel(
         button("Ver legado", HEIR, cursor, false);
     } else if demo.followed.and_then(|id| world.heir(id)).is_some() {
         button("Seguir hijo", HEIR, cursor, false);
+    }
+    if let Some((id, risk)) = demo
+        .followed
+        .and_then(|id| world.lineage_risk(id).map(|risk| (id, risk)))
+    {
+        let heirs = if risk.had_children {
+            "ya no tiene descendientes vivos"
+        } else {
+            "no tiene hijos"
+        };
+        label(
+            &format!(
+                "{} tiene {} años y {heirs}.",
+                world.person(id).name(id),
+                risk.age
+            ),
+            879.0,
+            633.0,
+            14.0,
+            GOLD,
+        );
     }
     draw_line(879.0, 638.0, 1227.0, 638.0, 1.0, EDGE);
     label(

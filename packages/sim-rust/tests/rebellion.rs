@@ -23,6 +23,7 @@ const WAR: CampaignOptions = CampaignOptions {
     fire: false,
     damage: false,
     aftermath: false,
+    economy: false,
 };
 const REPUBLIC: CampaignOptions = CampaignOptions {
     rebellion: false,
@@ -36,6 +37,7 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     fire: false,
     damage: false,
     aftermath: false,
+    economy: false,
     ..WAR
 };
 

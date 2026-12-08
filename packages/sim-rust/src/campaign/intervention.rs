@@ -25,7 +25,8 @@ impl World {
             .grain
             .saturating_sub(origin.population * GRAIN_PER_DAY * DAYS_PER_WEEK);
         available.min(target.population * GRAIN_PER_DAY * 4).min(
-            (target.capacity * 2_800)
+            campaign
+                .granary_cap(target)
                 .saturating_sub(target.grain + campaign.grain_in_transit()[to]),
         )
     }

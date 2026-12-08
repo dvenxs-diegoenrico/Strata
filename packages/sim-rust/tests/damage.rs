@@ -23,10 +23,12 @@ const BASE: CampaignOptions = CampaignOptions {
     fire: true,
     damage: false,
     aftermath: false,
+    economy: false,
 };
 const DAMAGE: CampaignOptions = CampaignOptions {
     damage: true,
     aftermath: false,
+    economy: false,
     ..BASE
 };
 const FIRE_ONLY: CampaignOptions = CampaignOptions {
@@ -47,6 +49,7 @@ const FIRE_ONLY: CampaignOptions = CampaignOptions {
     volcano: false,
     damage: true,
     aftermath: false,
+    economy: false,
     ..BASE
 };
 const EPIDEMIC_ONLY: CampaignOptions = CampaignOptions {

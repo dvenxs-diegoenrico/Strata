@@ -23,6 +23,7 @@ const FLOODS: CampaignOptions = CampaignOptions {
     fire: false,
     damage: false,
     aftermath: false,
+    economy: false,
 };
 const SPOILAGE: CampaignOptions = CampaignOptions {
     spoilage: true,
@@ -31,6 +32,7 @@ const SPOILAGE: CampaignOptions = CampaignOptions {
     fire: false,
     damage: false,
     aftermath: false,
+    economy: false,
     ..FLOODS
 };
 

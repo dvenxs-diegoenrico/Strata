@@ -141,8 +141,9 @@ impl Campaign {
                 continue;
             }
             let target = &world.towns[to];
-            let room =
-                (target.capacity * 2_800).saturating_sub(self.markets[to].grain + reserved[to]);
+            let room = self
+                .granary_cap(target)
+                .saturating_sub(self.markets[to].grain + reserved[to]);
             // What already sails there counts against the town's four days of demand and
             // against the cash its firm will spend, so merchants do not flood one port.
             let demand = (target.population * GRAIN_PER_DAY * 4).saturating_sub(reserved[to]);

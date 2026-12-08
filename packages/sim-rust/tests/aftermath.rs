@@ -23,6 +23,7 @@ const BASE: CampaignOptions = CampaignOptions {
     fire: true,
     damage: true,
     aftermath: false,
+    economy: false,
 };
 const AFTER: CampaignOptions = CampaignOptions {
     aftermath: true,

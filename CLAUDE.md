@@ -62,7 +62,9 @@ change tick semantics.
 - One milestone per branch; do not start the next milestone's work.
 - Before claiming done run, and report the real output of:
   `cargo fmt --all --check`, `cargo test --workspace --locked --release`, and
-  `cargo run --release -p strata-sim --bin strata-report -- --years 100 --houses --demography`.
+  `cargo run --release -p strata-sim --bin strata-report -- --years 100 --houses --demography --careers
+  --trade --state --justice --rumors --unrest --polity --council --rebellion --diplomacy --migration
+  --funerals --floods --spoilage --economy --series` (the systems the game enables, `apps/native/src/main.rs`).
   If you touched the art line also run `cargo strata arte validate`. For wasm:
   `rustup target add wasm32-unknown-unknown` then
   `cargo check -p strata-sim --target wasm32-unknown-unknown`.
@@ -90,5 +92,5 @@ change tick semantics.
   [--founders 1100] [--historical] [--map] [--houses] [--family ID] [--demography]
   [--tree auto|ID] [--stats] [--stories] [--load FILE] [--record FILE]` plus the rule layers, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
-  --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage`.
+  --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table).
 - In the game: `F` linage panel (descent tree, stats), `C` chronicle, `P` census, `S` followed, `G` guide, `O` government, `H` stories.

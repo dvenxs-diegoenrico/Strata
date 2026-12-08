@@ -23,6 +23,7 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     fire: false,
     damage: false,
     aftermath: false,
+    economy: false,
 };
 const FLOODS: CampaignOptions = CampaignOptions {
     floods: true,
@@ -32,6 +33,7 @@ const FLOODS: CampaignOptions = CampaignOptions {
     fire: false,
     damage: false,
     aftermath: false,
+    economy: false,
     ..FUNERALS
 };
 

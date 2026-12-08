@@ -110,7 +110,7 @@ impl TownEconomy {
         };
     }
 
-    pub fn quote(&mut self, pop: u32, month: u32, difficulty: Difficulty) {
+    pub fn quote(&mut self, pop: u32, month: u32, difficulty: Difficulty, band: (u32, u32)) {
         let season = month % 12;
         let wait = match season {
             0..=5 => 6 - season,
@@ -118,9 +118,9 @@ impl TownEconomy {
             _ => 18 - season,
         } * DAYS_PER_MONTH;
         let rules = PriceRules {
-            min: 20,
+            min: band.0,
             max: if difficulty == Difficulty::Gentle {
-                68
+                band.1
             } else {
                 400_000
             },

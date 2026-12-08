@@ -6,7 +6,7 @@ use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--stories] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -36,8 +36,10 @@ struct Options {
     fire: bool,
     damage: bool,
     aftermath: bool,
+    economy: bool,
     stats: bool,
     stories: bool,
+    series: bool,
     tree: Option<Option<usize>>,
     load: Option<String>,
     record: Option<String>,
@@ -73,8 +75,10 @@ fn options() -> Result<Option<Options>, String> {
         fire: false,
         damage: false,
         aftermath: false,
+        economy: false,
         stats: false,
         stories: false,
+        series: false,
         tree: None,
         load: None,
         record: None,
@@ -123,7 +127,9 @@ fn options() -> Result<Option<Options>, String> {
             "--fire" => options.fire = true,
             "--damage" => options.damage = true,
             "--aftermath" => options.aftermath = true,
+            "--series" => options.series = true,
             "--stats" => options.stats = true,
+            "--economy" => options.economy = true,
             "--stories" => options.stories = true,
             "--tree" => {
                 let arg = value()?;
@@ -417,6 +423,37 @@ fn print_spoilage(campaign: &strata_sim::campaign::Campaign) {
     println!("Grano podrido por pueblo: {}", rotten.join(" / "));
 }
 
+/// Decade table of the monthly economic series: harvest against consumption, price range and
+/// reserve days across the five towns, then the hunger deaths by cause.
+fn print_economy(campaign: &strata_sim::campaign::Campaign) {
+    println!("Economía por década · cosecha/consumo · precio (mín-media-máx) · reserva (días, media y máx)");
+    for (decade, rows) in campaign.economy_series().chunks(120).enumerate() {
+        let produced: u64 = rows.iter().flat_map(|r| r.produced).sum();
+        let demand: u64 = rows.iter().flat_map(|r| r.demand).sum();
+        let prices: Vec<u32> = rows.iter().flat_map(|r| r.price).collect();
+        let days: Vec<u64> = rows
+            .iter()
+            .flat_map(|r| (0..5).map(|t| r.reserve_days(t)))
+            .collect();
+        println!(
+            "  años {:>3}-{:<3} cosecha {:>4} % del consumo · precio {}-{}-{} · reserva {}-{}",
+            decade * 10 + 1,
+            decade * 10 + rows.len() / 12,
+            100 * produced / demand.max(1),
+            prices.iter().min().unwrap_or(&0),
+            prices.iter().map(|&p| u64::from(p)).sum::<u64>() / prices.len().max(1) as u64,
+            prices.iter().max().unwrap_or(&0),
+            days.iter().sum::<u64>() / days.len().max(1) as u64,
+            days.iter().max().unwrap_or(&0),
+        );
+    }
+    let hunger = campaign.hunger_deaths();
+    println!(
+        "Muertes por hambre: {} sin grano en el pueblo · {} con grano que el hogar no pudo pagar",
+        hunger.no_grain, hunger.unaffordable
+    );
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let Some(options) = options()? else {
         println!("{USAGE}");
@@ -452,6 +489,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 fire: options.fire,
                 damage: options.damage,
                 aftermath: options.aftermath,
+                economy: options.economy,
             },
         )
     };
@@ -548,6 +586,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if campaign.aftermath_enabled() {
             print_aftermath(campaign);
+        }
+        if options.series {
+            print_economy(campaign);
         }
         if options.map {
             let terrain = campaign.terrain();

@@ -23,6 +23,7 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     fire: false,
     damage: false,
     aftermath: false,
+    economy: false,
 };
 const LAW: CampaignOptions = CampaignOptions {
     rumors: false,
@@ -40,6 +41,7 @@ const LAW: CampaignOptions = CampaignOptions {
     fire: false,
     damage: false,
     aftermath: false,
+    economy: false,
     ..GOSSIP
 };
 

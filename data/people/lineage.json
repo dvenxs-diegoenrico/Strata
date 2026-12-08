@@ -1,0 +1,18 @@
+{
+  "slots": 3,
+  "adultAge": 16,
+  "riskAge": 50,
+  "bondOpinion": 30,
+  "order": ["child", "descendant", "partner", "partnerKin", "sibling", "nieceNephew", "house", "bond", "stranger"],
+  "labels": {
+    "child": ["Hijo", "Hija"],
+    "descendant": ["Descendiente", "Descendiente"],
+    "partner": ["Cónyuge", "Cónyuge"],
+    "partnerKin": ["Familia política", "Familia política"],
+    "sibling": ["Hermano", "Hermana"],
+    "nieceNephew": ["Sobrino", "Sobrina"],
+    "house": ["De la misma Casa", "De la misma Casa"],
+    "bond": ["Vínculo cercano", "Vínculo cercano"],
+    "stranger": ["Vida al azar", "Vida al azar"]
+  }
+}

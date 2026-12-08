@@ -33,6 +33,8 @@ const VOLCANO_RULESET: u32 = 25;
 const FIRE_RULESET: u32 = 26;
 const DAMAGE_RULESET: u32 = 27;
 const AFTERMATH_RULESET: u32 = 28;
+const LINEAGE_RULESET: u32 = 29;
+const ECONOMY_RULESET: u32 = 30;
 const HISTORICAL_FLAG: u32 = 1 << 31;
 const CAREER_FLAG: u32 = 1 << 30;
 const TRADE_FLAG: u32 = 1 << 29;
@@ -53,6 +55,7 @@ const VOLCANO_FLAG: u32 = 1 << 15;
 const FIRE_FLAG: u32 = 1 << 14;
 const DAMAGE_FLAG: u32 = 1 << 13;
 const AFTERMATH_FLAG: u32 = 1 << 12;
+const ECONOMY_FLAG: u32 = 1 << 11;
 const HEADER_BYTES: usize = 24;
 const LEGACY_ORDER_BYTES: usize = 6;
 const ORDER_BYTES: usize = 9;
@@ -169,8 +172,15 @@ pub fn encode(world: &World) -> Vec<u8> {
                 AFTERMATH_FLAG
             } else {
                 0
+            }
+            | if campaign.economy_enabled() {
+                ECONOMY_FLAG
+            } else {
+                0
             };
-        let mut version = if campaign.aftermath_enabled() {
+        let mut version = if campaign.economy_enabled() {
+            ECONOMY_RULESET
+        } else if campaign.aftermath_enabled() {
             AFTERMATH_RULESET
         } else if campaign.damage_enabled() {
             DAMAGE_RULESET
@@ -271,6 +281,10 @@ pub fn encode(world: &World) -> Vec<u8> {
                     version = version.max(RELOCATION_RULESET);
                     (*tick, 9, (resident * TOWN_COUNT + destination) as u32)
                 }
+                Input::Follow { tick, person } => {
+                    version = version.max(LINEAGE_RULESET);
+                    (*tick, 201, *person as u32)
+                }
                 Input::Sail { tick, from, to } => {
                     version = version.max(SHIPPING_RULESET);
                     (*tick, 10, (from * TOWN_COUNT + to) as u32)
@@ -336,7 +350,8 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         | STATE_RULESET | JUSTICE_RULESET | RUMOR_RULESET | UNREST_RULESET | POLITY_RULESET
         | COUNCIL_RULESET | REBELLION_RULESET | DIPLOMACY_RULESET | MIGRATION_RULESET
         | FUNERAL_RULESET | FLOOD_RULESET | SPOILAGE_RULESET | EPIDEMIC_RULESET
-        | VOLCANO_RULESET | FIRE_RULESET | DAMAGE_RULESET | AFTERMATH_RULESET => ORDER_BYTES,
+        | VOLCANO_RULESET | FIRE_RULESET | DAMAGE_RULESET | AFTERMATH_RULESET | LINEAGE_RULESET
+        | ECONOMY_RULESET => ORDER_BYTES,
         _ => return Err("La partida pertenece a otra versión de la simulación."),
     };
     if !(data.len() - HEADER_BYTES).is_multiple_of(record_bytes) {
@@ -367,6 +382,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let fire = daily && raw_founders & FIRE_FLAG != 0;
     let damage = daily && raw_founders & DAMAGE_FLAG != 0;
     let aftermath = daily && raw_founders & AFTERMATH_FLAG != 0;
+    let economy = daily && raw_founders & ECONOMY_FLAG != 0;
     if careers && version < CAREER_RULESET
         || trade && (!careers || version < TRADE_RULESET)
         || state && version < STATE_RULESET
@@ -386,6 +402,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         || fire && version < FIRE_RULESET
         || damage && version < DAMAGE_RULESET
         || aftermath && version < AFTERMATH_RULESET
+        || economy && version < ECONOMY_RULESET
     {
         return Err("Archivo de partida inválido.");
     }
@@ -410,7 +427,8 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
                 | VOLCANO_FLAG
                 | FIRE_FLAG
                 | DAMAGE_FLAG
-                | AFTERMATH_FLAG)
+                | AFTERMATH_FLAG
+                | ECONOMY_FLAG)
     } else {
         raw_founders
     };
@@ -454,6 +472,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             fire,
             damage,
             aftermath,
+            economy,
         };
         World::new_campaign_with_options(seed, founders, difficulty, options)
     } else {
@@ -498,6 +517,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             10 if version >= SHIPPING_RULESET => {
                 world.send_sea_grain(target / TOWN_COUNT, target % TOWN_COUNT)?;
             }
+            201 if daily && version >= LINEAGE_RULESET => world.follow(target)?,
             16.. if daily => world.decide(
                 target,
                 *Activity::ALL
