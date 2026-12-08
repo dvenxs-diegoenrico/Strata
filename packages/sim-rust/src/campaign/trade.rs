@@ -25,6 +25,10 @@ struct Rules {
     max_cargo: u32,
     reserve_days: u32,
     keep_coins: u64,
+    /// Cash per resident the destination firm keeps for wages; merchants are paid only above it.
+    wage_reserve_per_person: u64,
+    /// A cargo may take at most `1 / spend_divisor` of the cash above the cushion.
+    spend_divisor: u64,
     units_per_price: u64,
     crew_max: usize,
     crew_max_rank: u8,
@@ -80,6 +84,13 @@ impl Campaign {
         self.trade_book.get(&person).copied()
     }
 
+    /// Cash a town's firm can hand to merchants: what it holds above the wage cushion.
+    /// The firm is also the town's employer, so draining it starves the wage pool.
+    fn spendable(&self, world: &World, town: usize) -> u64 {
+        let cushion = u64::from(world.towns[town].population) * rules().wage_reserve_per_person;
+        self.markets[town].firm.saturating_sub(cushion)
+    }
+
     /// Households of the town's junior trade hands who crew the next ship, in turns.
     fn crew_homes(&self, world: &World, town: usize) -> Vec<usize> {
         let (rules, track) = (rules(), track_by_id(&rules().track).unwrap() as u8);
@@ -132,7 +143,7 @@ impl Campaign {
             // What already sails there counts against the town's four days of demand and
             // against the cash its firm will spend, so merchants do not flood one port.
             let demand = (target.population * GRAIN_PER_DAY * 4).saturating_sub(reserved[to]);
-            let cash = (self.markets[to].firm / 4 * units
+            let cash = (self.spendable(world, to) / rules.spend_divisor * units
                 / u64::from(self.markets[to].price).min(ceiling))
             .saturating_sub(u64::from(reserved[to]))
             .min(u64::from(u32::MAX)) as u32;
@@ -149,7 +160,9 @@ impl Campaign {
             let freight = cost * rules.freight_permille / 1_000;
             let revenue = u64::from(grain) * price_to / units;
             // The destination firm pays at most a quarter of its cash for one cargo.
-            if revenue > self.markets[to].firm / 4 || revenue <= cost + freight {
+            if revenue > self.spendable(world, to) / rules.spend_divisor
+                || revenue <= cost + freight
+            {
                 continue;
             }
             let profit = revenue - cost - freight;
@@ -261,12 +274,13 @@ impl Campaign {
         cargo: &SeaCargo,
         trip: MerchantTrip,
     ) -> String {
+        let spendable = self.spendable(world, cargo.to);
         let market = &mut self.markets[cargo.to];
         let owed = u64::from(cargo.grain) * u64::from(market.price.min(trip.ceiling))
             / rules().units_per_price;
         let household_lives = !self.homes[trip.home].members.is_empty();
         let paid = if household_lives {
-            owed.min(market.firm / 4)
+            owed.min(spendable / rules().spend_divisor)
         } else {
             0
         };
@@ -335,6 +349,9 @@ mod tests {
             market.month.price = price;
             if cheap {
                 market.grain = world.towns[town].population * GRAIN_PER_DAY * 60;
+            } else {
+                // A healthy firm: well above the wage cushion merchants must leave.
+                market.firm = u64::from(world.towns[town].population) * 600;
             }
         }
     }
@@ -400,5 +417,41 @@ mod tests {
         assert!(campaign.trade_totals.losses > 0);
         assert!(campaign.homes[trip.home].coins < home + trip.cost + trip.freight);
         assert_eq!(campaign.total_coins(), coins);
+    }
+
+    #[test]
+    fn merchants_never_drain_a_firm_below_its_wage_cushion() {
+        let mut world = settled();
+        let mut campaign = world.campaign.take().unwrap();
+        open_gap(&mut campaign, &world);
+        // The dear towns are broke: their firms hold less than the cushion.
+        for (town, market) in campaign.markets.iter_mut().enumerate() {
+            if shipping::island_of(town) != 0 {
+                market.firm = 1_000;
+            }
+        }
+        let ships = campaign.sea_cargo.len();
+        week_of_voyages(&mut campaign, &mut world);
+        assert_eq!(
+            campaign.sea_cargo.len(),
+            ships,
+            "nobody sells into a broke port"
+        );
+    }
+
+    #[test]
+    fn a_sale_leaves_the_firm_its_cushion() {
+        let mut world = settled();
+        let mut campaign = world.campaign.take().unwrap();
+        open_gap(&mut campaign, &world);
+        let ships = campaign.sea_cargo.len();
+        week_of_voyages(&mut campaign, &mut world);
+        let cargo = *campaign.sea_cargo.get(ships).expect("a merchant sailed");
+        let cushion = u64::from(world.towns[cargo.to].population) * rules().wage_reserve_per_person;
+        // Cash falls to just above the cushion before the ship docks.
+        campaign.markets[cargo.to].firm = cushion + 500;
+        campaign.day = cargo.arrival;
+        campaign.unload_ships(&mut world);
+        assert!(campaign.markets[cargo.to].firm >= cushion);
     }
 }

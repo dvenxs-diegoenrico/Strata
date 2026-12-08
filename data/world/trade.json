@@ -8,6 +8,8 @@
   "maxCargo": 1500,
   "reserveDays": 30,
   "keepCoins": 400,
+  "wageReservePerPerson": 100,
+  "spendDivisor": 8,
   "unitsPerPrice": 10,
   "crewMax": 4,
   "crewMaxRank": 2

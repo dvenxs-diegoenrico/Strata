@@ -833,22 +833,38 @@ conservation).
   The month-opening price and the in-transit accounting fix those.
 - Control: with the flag on and nobody eligible the result is identical to a careers game (606 / 1083 over 12 seeds).
 
-### Measured (12 seeds, 100 years, careers on)
+### Measured (12 seeds, 100 years, careers on, final parameters)
 
 | Mode | Population (mean) | Hunger deaths (mean) |
 | --- | --- | --- |
 | Gentle, no trade | 1769 | 415 |
-| Gentle, trade | 1737 (-1.8 %) | 413 |
+| Gentle, trade | 1746 (-1.3 %) | 414 |
 | Historical, no trade | 606 | 1083 |
-| Historical, trade | 511 (-16 %) | 1041 |
+| Historical, trade | 627 (+3 %) | 1109 |
 
-Per seed, historical population is lower with trade in 10 of 12. Merchants win in roughly 65-95 % of voyages, depending on the seed. The cause
-of the lower historical population is NOT understood. Tested and ruled out as the cause: a larger origin reserve
-(30, 60, 150 days), smaller cargo (300), a higher margin (40 %), a markup cap of 1.3 with a quarter of the gains.
-Hunger deaths do not rise, births fall.
+Merchants win in roughly 65-95 % of voyages, depending on the seed. Seed-to-seed noise in the historical mean is about
++-40 (neighbouring parameter sets gave 582, 592, 612, 627), so read the historical row as "no longer lower", not "better".
+
+### Why historical population fell (found, fixed)
+
+First version: -16 % historical population (606 to 511), with hunger deaths not rising. Parameters that did NOT matter:
+origin grain reserve (30, 60, 150 days), cargo size, margin, markup cap, gains per voyage. A per-town trace of seed 9
+(Las Terrazas) showed the cause: the importing town had more grain (244k vs 154k) at a lower price (45 vs 164) and
+still more deaths. Household cash fell from about 475k to 130k and the town firm from about 62k to 17k, against flat
+cash without trade. The destination firm paid every arriving cargo out of its own cash, and that cash is also the wage
+pool (a third of it is paid out each day). A famine town paying for imports ran its firm dry, the poor had no wages,
+and they starved next to cheap grain. Seed 3 also lost a town to a 30-day reserve in a nine-month lean season (a
+second, smaller effect).
+
+Fix: merchants are paid only from the firm's cash above a wage cushion (`wageReservePerPerson` = 100 coins per resident)
+and one cargo takes at most 1/8 of that surplus (`spendDivisor`). Planning uses the same limit, so merchants do not
+sail to a port that cannot pay. A first cushion of 150 fixed the population but left 7 of 12 gentle seeds with no
+voyage in a century, which is why the final value is lower and the share is split in eight.
 
 ### Open
 
-- Explain the historical population drop before trade is on by default in the native game. It is on only through
-  `World::new_campaign_with_trade` and `strata-report --trade`; the native game still starts careers without trade.
+- Trade is on only through `World::new_campaign_with_trade` and `strata-report --trade`; the native game still starts
+  careers without trade. The population drop is explained and fixed, so turning it on by default is now a product
+  decision, not a rules problem. Merchants still end rich (gains of millions of coins over a century in some seeds);
+  nothing makes them spend it.
 - Player levers (embargo, tariff), an order book, goods other than grain and merchant ships as assets remain.
