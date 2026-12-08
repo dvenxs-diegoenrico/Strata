@@ -416,6 +416,8 @@ A law change needs a proposer, a path (decree, vote, referendum, revolution) and
 
 **Implementation note (v1).** One ruler per town (heir or richest head), legitimacy that unrest and riots wear down, deposition below a floor, and a single law, the wealth-levy rate, set by the ruler's values. No interest groups, vote or referendum yet. See `docs/PROGRESS.md`, milestone 12.
 
+**Implementation note (v2).** Three interest groups (owners, people, faithful) with clout, four statutes, and the three paths decree, council vote and referendum chosen by the ruler's legitimacy. See `docs/PROGRESS.md`, milestone 13.
+
 ### 8.3 Stability, unrest, revolution
 
 **Unrest** per region rises with hunger, unemployment, tax burden, religious and ethnic tension, injustice memories, and rumors. It falls with welfare, bread and circuses, repression (short term) and legitimacy. Above thresholds: protests → strikes → riots → rebellion → civil war. Each step needs **organizers**, real agents with grievances and charisma. Remove or co-opt them and it can fizzle.

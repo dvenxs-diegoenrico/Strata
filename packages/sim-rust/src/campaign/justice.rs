@@ -147,7 +147,10 @@ impl Campaign {
     /// Month's end: pay a town's watch from its treasury; what it gets sets how much it notices.
     pub(super) fn monthly_watch_town(&mut self, world: &World, town: usize) {
         let rule = &rules().watch;
-        let cost = u64::from(world.towns[town].population) * rule.cost_per_person_monthly;
+        let per_person = self
+            .statute(town, council::WATCH)
+            .unwrap_or(rule.cost_per_person_monthly);
+        let cost = u64::from(world.towns[town].population) * per_person;
         let paid = self.treasury[town].min(cost);
         self.treasury[town] -= paid;
         self.markets[town].firm += paid;
@@ -302,6 +305,7 @@ impl World {
                 rumors: false,
                 unrest: false,
                 polity: false,
+                council: false,
             },
         )
     }
@@ -321,6 +325,7 @@ mod tests {
             rumors: false,
             unrest: false,
             polity: false,
+            council: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         let mut campaign = world.campaign.take().unwrap();

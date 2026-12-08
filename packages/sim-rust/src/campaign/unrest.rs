@@ -135,13 +135,14 @@ impl Campaign {
             .copied()
             .filter(|&id| self.homes[id].town == town)
             .collect();
+        let mut levies = Vec::new();
         for id in homes {
             let coins = self.homes[id].coins;
             if coins < rule.poor_below {
                 poor.push(id);
             } else if coins > rule.exempt {
                 let loot = (coins - rule.exempt) * rule.from_permille / 1_000;
-                self.homes[id].coins -= loot;
+                levies.push((id, loot));
                 taken += loot;
             }
         }
@@ -149,6 +150,9 @@ impl Campaign {
             // Nobody to give it to or nothing to take: it ends in shouting.
             self.unrest[town] = rules().after_riot as u32;
             return;
+        }
+        for (id, loot) in levies {
+            self.homes[id].coins -= loot;
         }
         let share = taken / poor.len() as u64;
         let mut left = taken;
@@ -190,6 +194,7 @@ mod tests {
             rumors: false,
             unrest: true,
             polity: false,
+            council: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 2 {
@@ -244,6 +249,19 @@ mod tests {
         let faded = 300 * rules().fade_percent as u32 / 100;
         assert!(calmed < faded);
         assert!(campaign.unrest(0) > faded, "{}", campaign.unrest(0));
+    }
+
+    #[test]
+    fn a_riot_with_nobody_poor_takes_nothing_from_the_rich() {
+        let (world, mut campaign) = settled();
+        for &id in &campaign.active_homes.clone() {
+            campaign.homes[id].coins = 50_000; // plenty to take, nobody to give it to
+        }
+        let coins = campaign.total_coins();
+        campaign.unrest[0] = 1_000;
+        campaign.monthly_unrest(&world);
+        assert_eq!(campaign.total_coins(), coins);
+        assert_eq!(campaign.unrest_totals().looted, 0);
     }
 
     #[test]
