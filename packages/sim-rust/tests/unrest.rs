@@ -15,6 +15,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     rebellion: false,
     diplomacy: false,
     migration: false,
+    funerals: false,
 };
 const GOSSIP: CampaignOptions = CampaignOptions {
     unrest: false,
@@ -23,6 +24,7 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     rebellion: false,
     diplomacy: false,
     migration: false,
+    funerals: false,
     ..REVOLT
 };
 

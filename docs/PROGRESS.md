@@ -1318,3 +1318,25 @@ a window; not available in this environment), so it has only been compiled, not 
 ### Open
 - Jobs and housing at the destination, ship passage between islands, return migration, remittances, migrants' reception by
   rulers and unrest.
+
+## Milestone 18: funerals and family reputation (branch `strata/funerales`)
+
+### Built
+- `campaign/funerals.rs`, `data/world/funerals.json`, replay version 21 (flag `1<<19`), option `funerals`,
+  `strata-report --funerals`, native starts with it on, `EventKind::Funeral`. RNG-free.
+- Each death schedules a funeral 3 days later. Host: surviving partner, else eldest living child, else a living parent.
+  Mourners (max 12, same town): partner, children, parents, and people who are friends (opinion >= 20) of the deceased
+  in either direction. The host pays up to 30 coins to the town firm (conserved). Every pair of mourners gains +4
+  opinion of each other, each guest +3 of the host. The host's household earns renown (1 per mourner, +5 for paying in full).
+  With no willing host the burial is still recorded as unattended. The event text carries a biography built from the
+  person's recorded events (years, town, marriage, children, illnesses) and its cause is the death event.
+- Tests: `tests/funerals.rs` (conservation, causes and totals, renown earned, off means none, replay exact at 21 with 20
+  unchanged, forged header refused).
+
+### Measured
+30 years: about 600 funerals held and 460 unattended per run, ~3 000-4 000 bonds reinforced, ~16 000 coins in fees.
+8 seeds, 50 years, hunger deaths: 1889 without, 1850 with (noise level; the fee is small).
+
+### Open
+- Renown does not yet affect anything beyond the counter (no marriage or credit effect); disputed wills, epitaphs,
+  condolences from other towns, and a native view of a family's renown.

@@ -13,6 +13,7 @@ mod cards;
 mod careers;
 mod council;
 mod diplomacy;
+mod funerals;
 mod intervention;
 mod justice;
 mod ledger;
@@ -32,6 +33,7 @@ pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use diplomacy::{DiplomacyTotals, War};
+pub use funerals::FuneralTotals;
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
@@ -232,6 +234,7 @@ pub enum EventKind {
     Law,
     War,
     Diplomacy,
+    Funeral,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -343,6 +346,10 @@ pub struct Campaign {
     crisis: [u32; TOWN_COUNT],
     moved: std::collections::BTreeMap<usize, u32>,
     migration_totals: MigrationTotals,
+    funerals_on: bool,
+    funerals: Vec<(u32, usize, usize)>,
+    repute: std::collections::BTreeMap<usize, i32>,
+    funeral_totals: FuneralTotals,
 }
 
 impl Campaign {
@@ -422,6 +429,10 @@ impl Campaign {
             crisis: [0; TOWN_COUNT],
             moved: std::collections::BTreeMap::new(),
             migration_totals: MigrationTotals::default(),
+            funerals_on: false,
+            funerals: Vec::new(),
+            repute: std::collections::BTreeMap::new(),
+            funeral_totals: FuneralTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -663,6 +674,7 @@ impl Campaign {
         self.make_decisions(world);
         self.feed(world);
         self.settle_debts(world);
+        self.daily_funerals(world);
         let offences = self.weekly_crime(world);
         self.weekly_rumors(world, offences);
         if self.day.is_multiple_of(DAYS_PER_WEEK) {

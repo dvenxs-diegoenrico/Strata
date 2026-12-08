@@ -516,13 +516,14 @@ impl Campaign {
         self.pending.remove(&id);
         self.strained.remove(&id);
         self.drop_job_on_death(id);
-        self.event_add(
+        let death = self.event_add(
             EventKind::Death,
             Some(town),
             &[id],
             event,
             format!("{} falleció por {}.", person.name(id), cause.name()),
         );
+        self.schedule_funeral(id, death);
     }
 
     pub(super) fn families(&mut self, world: &mut World) {

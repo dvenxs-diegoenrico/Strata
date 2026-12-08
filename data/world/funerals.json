@@ -1,0 +1,10 @@
+{
+  "delayDays": 3,
+  "cost": 30,
+  "maxMourners": 12,
+  "friendOpinion": 20,
+  "bondChange": 4,
+  "hostChange": 3,
+  "reputationPerMourner": 1,
+  "reputationPaid": 5
+}

@@ -15,11 +15,13 @@ const WAR: CampaignOptions = CampaignOptions {
     rebellion: true,
     diplomacy: false,
     migration: false,
+    funerals: false,
 };
 const REPUBLIC: CampaignOptions = CampaignOptions {
     rebellion: false,
     diplomacy: false,
     migration: false,
+    funerals: false,
     ..WAR
 };
 

@@ -96,6 +96,7 @@ const GAME_RULES: strata_sim::campaign::CampaignOptions = strata_sim::campaign::
     rebellion: true,
     diplomacy: true,
     migration: true,
+    funerals: true,
 };
 
 struct Demo {
