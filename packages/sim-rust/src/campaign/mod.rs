@@ -14,6 +14,7 @@ mod careers;
 mod council;
 mod diplomacy;
 mod epidemics;
+mod fire;
 mod floods;
 mod funerals;
 mod intervention;
@@ -38,6 +39,7 @@ pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use diplomacy::{DiplomacyTotals, War};
 pub use epidemics::{EpidemicTotals, EpidemicWatch};
+pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
 pub use intervention::RATIONS_COST;
@@ -205,6 +207,10 @@ pub(crate) enum Input {
         tick: u32,
         town: usize,
     },
+    Firebreak {
+        tick: u32,
+        town: usize,
+    },
     Relocate {
         tick: u32,
         resident: usize,
@@ -257,6 +263,7 @@ pub enum EventKind {
     Flood,
     Epidemic,
     Volcano,
+    Fire,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -387,6 +394,10 @@ pub struct Campaign {
     soil: [i32; TOWN_COUNT],
     fertile_day: [u32; TOWN_COUNT],
     volcano_totals: VolcanoTotals,
+    fire_on: bool,
+    blazes: Vec<fire::Blaze>,
+    safe_until: [u32; TOWN_COUNT],
+    fire_totals: FireTotals,
 }
 
 impl Campaign {
@@ -485,6 +496,10 @@ impl Campaign {
             soil: [0; TOWN_COUNT],
             fertile_day: [0; TOWN_COUNT],
             volcano_totals: VolcanoTotals::default(),
+            fire_on: false,
+            blazes: Vec::new(),
+            safe_until: [0; TOWN_COUNT],
+            fire_totals: FireTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -724,6 +739,7 @@ impl Campaign {
         self.daily_floods(world);
         self.daily_epidemics(world);
         self.daily_volcano(world);
+        self.daily_fire(world);
         self.unload_ships(world);
         self.merchant_voyages(world);
         self.make_decisions(world);

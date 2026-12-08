@@ -20,6 +20,7 @@ const WAR: CampaignOptions = CampaignOptions {
     spoilage: false,
     epidemics: false,
     volcano: false,
+    fire: false,
 };
 const REPUBLIC: CampaignOptions = CampaignOptions {
     rebellion: false,
@@ -30,6 +31,7 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     spoilage: false,
     epidemics: false,
     volcano: false,
+    fire: false,
     ..WAR
 };
 

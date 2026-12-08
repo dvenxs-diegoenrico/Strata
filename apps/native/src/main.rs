@@ -103,6 +103,7 @@ const GAME_RULES: strata_sim::campaign::CampaignOptions = strata_sim::campaign::
     spoilage: true,
     epidemics: true,
     volcano: true,
+    fire: true,
 };
 
 struct Demo {
