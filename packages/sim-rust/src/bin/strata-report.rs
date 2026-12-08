@@ -6,7 +6,7 @@ use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -25,6 +25,7 @@ struct Options {
     unrest: bool,
     polity: bool,
     council: bool,
+    rebellion: bool,
     stats: bool,
     tree: Option<Option<usize>>,
     load: Option<String>,
@@ -50,6 +51,7 @@ fn options() -> Result<Option<Options>, String> {
         unrest: false,
         polity: false,
         council: false,
+        rebellion: false,
         stats: false,
         tree: None,
         load: None,
@@ -88,6 +90,7 @@ fn options() -> Result<Option<Options>, String> {
             "--unrest" => options.unrest = true,
             "--polity" => options.polity = true,
             "--council" => options.council = true,
+            "--rebellion" => options.rebellion = true,
             "--stats" => options.stats = true,
             "--tree" => {
                 let arg = value()?;
@@ -277,6 +280,18 @@ fn print_council(campaign: &strata_sim::campaign::Campaign) {
     }
 }
 
+fn print_rebellion(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.rebellion_totals();
+    println!(
+        "Rebelión · {} alzamientos · {} victorias rebeldes · {} del gobierno · {} sin vencedor · {} muertos",
+        totals.risings,
+        totals.rebel_wins,
+        totals.government_wins,
+        totals.stalemates,
+        totals.dead
+    );
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let Some(options) = options()? else {
         println!("{USAGE}");
@@ -301,6 +316,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 unrest: options.unrest,
                 polity: options.polity,
                 council: options.council,
+                rebellion: options.rebellion,
             },
         )
     };
@@ -364,6 +380,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if campaign.council_enabled() {
             print_council(campaign);
+        }
+        if campaign.rebellion_enabled() {
+            print_rebellion(campaign);
         }
         if options.map {
             let terrain = campaign.terrain();

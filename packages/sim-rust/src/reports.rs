@@ -9,13 +9,14 @@ const BAND_YEARS: u32 = 5;
 const BANDS: usize = 20;
 const MONTHS_PER_YEAR: i32 = 12;
 const DAYS_PER_YEAR: u32 = 336;
-pub const CAUSES: [DeathCause; 6] = [
+pub const CAUSES: [DeathCause; 7] = [
     DeathCause::OldAge,
     DeathCause::Infant,
     DeathCause::Accident,
     DeathCause::Hunger,
     DeathCause::Illness,
     DeathCause::Childbirth,
+    DeathCause::War,
 ];
 
 #[derive(Debug, Clone, PartialEq)]
@@ -33,7 +34,7 @@ pub struct Band {
 pub struct Demography {
     pub bands: Vec<Band>,
     pub life_expectancy: f64,
-    pub deaths_by_cause: [u32; 6],
+    pub deaths_by_cause: [u32; 7],
     pub first_marriage_men: Option<(u32, f64)>,
     pub first_marriage_women: Option<(u32, f64)>,
 }
@@ -86,7 +87,7 @@ pub fn demography(world: &World) -> Demography {
         person_years += width * (alive + next) / 2.0;
         alive = next;
     }
-    let mut by_cause = [0u32; 6];
+    let mut by_cause = [0u32; 7];
     let mut men = (0u32, 0f64);
     let mut women = (0u32, 0f64);
     if let Some(campaign) = world.campaign() {
@@ -249,7 +250,7 @@ pub struct Stats {
     /// `(year, population)` sampled every `step` years from month 0.
     pub history: Vec<(u32, u32)>,
     pub towns: [u32; TOWN_COUNT],
-    pub deaths_by_cause: [u32; 6],
+    pub deaths_by_cause: [u32; 7],
     pub oldest_living: u32,
 }
 

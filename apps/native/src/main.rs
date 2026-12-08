@@ -92,6 +92,7 @@ const GAME_RULES: strata_sim::campaign::CampaignOptions = strata_sim::campaign::
     unrest: true,
     polity: true,
     council: true,
+    rebellion: true,
 };
 
 struct Demo {

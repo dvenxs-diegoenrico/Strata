@@ -37,6 +37,7 @@ pub enum DeathCause {
     Hunger,
     Illness,
     Childbirth,
+    War,
 }
 
 impl DeathCause {
@@ -48,6 +49,7 @@ impl DeathCause {
             "hambre",
             "enfermedad",
             "parto",
+            "guerra",
         ][self as usize]
     }
 }
@@ -438,7 +440,13 @@ impl Campaign {
         }
     }
 
-    fn die(&mut self, world: &mut World, id: usize, cause: DeathCause, event: Option<usize>) {
+    pub(super) fn die(
+        &mut self,
+        world: &mut World,
+        id: usize,
+        cause: DeathCause,
+        event: Option<usize>,
+    ) {
         let town = world.people[id].town;
         let deaths = &mut self.deaths_by_town[town];
         deaths.total += 1;

@@ -1188,3 +1188,45 @@ Historical, seeds 1-4: 4-9 decrees and 2-6 council votes per run; one rejected v
 ### Open
 - Groups that propose and lobby, more statutes (property, speech, religion, labour, borders), a law catalogue of ~120,
   revolution as a path, and showing laws and clout in the UI.
+
+## Milestone 14: rebellion and civil war (branch `strata/guerra-civil`)
+
+The last stages of DESIGN §8.3 (rebellion, civil war). Additive: replay version 18, header flag `1 << 22`, needs the
+council; earlier saves are unchanged.
+
+### Built
+- `campaign/rebellion.rs`, `data/world/rebellion.json`. A town whose unrest stays at 500 or more for three months under
+  a ruler with legitimacy under 400 gets an **organizer**, a real adult of the people chosen by freedom + fairness +
+  extraversion (ties to the lowest id). `EventKind::War` opens the war, caused by the town's last unrest event.
+- Each month is a round: rebel power = the people's clout + unrest/4 + half the ruler's legitimacy deficit; government
+  power = owners + faithful clout + half the legitimacy. The gap/2 moves a momentum counter. Every round both sides lose
+  `1 + population/300` adults (victims picked by day and index, never the organizer), through the ordinary `die()`
+  (`DeathCause::War`, so inheritance, kinship and the chronicle all work).
+- Endings: momentum +300 means the **rebels win** (the organizer becomes ruler with the people's preferred statutes);
+  -300 or the organizer's death means the **government wins** (the organizer is executed, legitimacy +100, unrest 100);
+  twelve rounds mean a **stalemate** and a concession (works up one step, unrest 200).
+- `strata-report --rebellion`; native starts with it on. Tests: unit (organizer is a real adult of the people, a
+  legitimate ruler is not rebelled against, rebel win seats the organizer, government win kills them, fighting kills and
+  spares the organizer and the money, stalemate concedes) and `tests/rebellion.rs` (conservation, event chains, every
+  rising ends in exactly one outcome, the dead are in the life tables, replay exact at 18 with 17 unchanged, forged
+  header refused, demography report).
+
+### A crash found on the way
+Adding `DeathCause::War` made `strata-report --demography` panic (the report's cause table had six slots). Found while
+measuring, fixed (seven slots, native lineage panel included) and covered by a regression test.
+
+### Measured (8 seeds, 50 years, gentle, law + rumors + unrest + council)
+| Rules | Population | Hunger deaths | Riots | Risings | War dead |
+| --- | --- | --- | --- | --- | --- |
+| council | 1762 | 231 | 78 | 0 | 0 |
+| council + rebellion | 1723 | 220 | 73 | 1.75 | 26 |
+
+### Decisions and deviations
+- The first power balance never let rebels win (14 of 14 wars ended in government victory within two or three rounds)
+  because owners plus faithful hold more clout than the people in most towns. A legitimacy-deficit term was added to the
+  rebels' power so a hated ruler can fall; all three endings now occur. Rebel victories are still a minority.
+- War does not yet touch the economy (no mobilisation, no wage shock): only deaths, unrest and the ruler change.
+
+### Open
+- Mobilisation and its labour/price shock, rebel factions beyond one organizer, foreign intervention, and showing wars
+  on the map (see milestones 15-16).

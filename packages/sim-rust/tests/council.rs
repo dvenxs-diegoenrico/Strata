@@ -12,9 +12,11 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     unrest: true,
     polity: true,
     council: true,
+    rebellion: false,
 };
 const REALM: CampaignOptions = CampaignOptions {
     council: false,
+    rebellion: false,
     ..REPUBLIC
 };
 

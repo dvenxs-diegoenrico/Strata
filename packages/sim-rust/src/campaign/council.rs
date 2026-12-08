@@ -119,7 +119,8 @@ impl Campaign {
         format!("{} a {} {}", s.name, s.options[usize::from(option)], s.unit)
     }
 
-    fn measure(&self, world: &World, town: usize) -> Clout {
+    /// The adults of a town by interest group, each list in ascending id.
+    pub(super) fn grouping(&self, world: &World, town: usize) -> [Vec<usize>; 3] {
         let rule = rules();
         let mut coins: Vec<u64> = self
             .active_homes
@@ -138,7 +139,7 @@ impl Campaign {
             .unwrap_or(0)
             .max(rule.poor_below_coins);
         let month = self.day / DAYS_PER_MONTH;
-        let (mut people, mut money) = ([0u64; 3], [0u64; 3]);
+        let mut groups: [Vec<usize>; 3] = Default::default();
         for &id in &world.living {
             if world.people[id].town != town || world.people[id].age(month) < 16 {
                 continue;
@@ -151,8 +152,20 @@ impl Campaign {
             } else {
                 1
             };
-            people[group] += 1;
-            money[group] += home.coins / home.members.len().max(1) as u64;
+            groups[group].push(id);
+        }
+        groups
+    }
+
+    pub(super) fn measure(&self, world: &World, town: usize) -> Clout {
+        let groups = self.grouping(world, town);
+        let (mut people, mut money) = ([0u64; 3], [0u64; 3]);
+        for (group, members) in groups.iter().enumerate() {
+            for &id in members {
+                let home = &self.homes[self.lives[id].household];
+                people[group] += 1;
+                money[group] += home.coins / home.members.len().max(1) as u64;
+            }
         }
         let share = |part: [u64; 3]| -> [u32; 3] {
             let all: u64 = part.iter().sum::<u64>().max(1);
@@ -162,6 +175,27 @@ impl Campaign {
         Clout {
             clout: [0, 1, 2].map(|g| (n[g] + c[g]) / 2),
             adults: n,
+        }
+    }
+
+    /// The option each statute takes when the people write the laws.
+    pub(super) fn people_laws() -> [u8; STATUTE_COUNT] {
+        std::array::from_fn(|which| {
+            let prefs = &rules().statutes[which].prefs["people"];
+            (0..3u8)
+                .max_by_key(|&o| (prefs[usize::from(o)], std::cmp::Reverse(o)))
+                .unwrap_or(1)
+        })
+    }
+
+    pub(super) fn levy_option(laws: [u8; STATUTE_COUNT]) -> u64 {
+        rules().statutes[LEVY].options[usize::from(laws[LEVY])]
+    }
+
+    /// A concession after a stalemate: spend more on works.
+    pub(super) fn concede_works(&mut self, town: usize) {
+        if let Some(seat) = self.seats[town].as_mut() {
+            seat.laws[WORKS] = (seat.laws[WORKS] + 1).min(2);
         }
     }
 
@@ -289,6 +323,7 @@ mod tests {
             unrest: true,
             polity: true,
             council: true,
+            rebellion: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 2 {
