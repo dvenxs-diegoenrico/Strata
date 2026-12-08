@@ -1899,7 +1899,12 @@ async fn main() {
                             && heir != deceased
                             && demo.world.person(heir).died.is_none()
                     );
-                    assert!(demo.world.person(heir).parents.unwrap().contains(&deceased));
+                    assert!(demo
+                        .world
+                        .lineage_candidates(deceased)
+                        .iter()
+                        .any(|candidate| candidate.id == heir));
+                    assert_eq!(demo.world.campaign().unwrap().followed(), Some(heir));
                 }
                 _ => return,
             }

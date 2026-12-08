@@ -62,11 +62,24 @@ fn candidates_are_living_unique_capped_and_tiered() {
         for candidate in &candidates {
             assert!(world.person(candidate.id).died.is_none());
         }
-        let ranks: Vec<_> = candidates
-            .iter()
-            .map(|c| order.iter().position(|&r| r == c.relation).unwrap())
-            .collect();
-        assert!(ranks.windows(2).all(|w| w[0] <= w[1]), "tiers out of order");
+        // Adults come first; inside each group the kinship tiers keep their order.
+        let month = world.month();
+        let minor = |id: usize| world.person(id).age(month) < 16;
+        let groups = [false, true].map(|minors| {
+            candidates
+                .iter()
+                .filter(|c| minor(c.id) == minors)
+                .map(|c| order.iter().position(|&r| r == c.relation).unwrap())
+                .collect::<Vec<_>>()
+        });
+        for ranks in &groups {
+            assert!(ranks.windows(2).all(|w| w[0] <= w[1]), "tiers out of order");
+        }
+        let kinds: Vec<_> = candidates.iter().map(|c| minor(c.id)).collect();
+        assert!(
+            kinds.windows(2).all(|w| w[0] <= w[1]),
+            "a minor before an adult"
+        );
         assert_eq!(
             candidates,
             world.lineage_candidates(id),
@@ -82,15 +95,19 @@ fn descendants_come_first() {
         .into_iter()
         .find(|&id| has_living_child(&world, id))
         .expect("someone died leaving a living child");
-    let first = world.lineage_candidates(parent)[0];
-    assert_eq!(first.relation, Relation::Child);
-    assert!(world
-        .campaign()
-        .unwrap()
-        .life(parent)
-        .unwrap()
-        .children
-        .contains(&first.id));
+    let children = &world.campaign().unwrap().life(parent).unwrap().children;
+    let candidates = world.lineage_candidates(parent);
+    let child = candidates
+        .iter()
+        .find(|c| c.relation == Relation::Child)
+        .expect("a living child is always offered");
+    assert!(children.contains(&child.id));
+    // Only adults can rank above the child, and only when the child is a minor.
+    let month = world.month();
+    for other in candidates.iter().take_while(|c| c.id != child.id) {
+        assert!(world.person(other.id).age(month) >= 16);
+        assert!(world.person(child.id).age(month) < 16);
+    }
 }
 
 #[test]

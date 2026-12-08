@@ -145,13 +145,17 @@ impl World {
             };
             for id in pool {
                 if chosen.len() >= rule.slots {
-                    return chosen;
+                    break;
                 }
                 if self.alive(id) && seen.insert(id) {
                     chosen.push(Candidate { id, relation });
                 }
             }
         }
+        // A baby cannot decide anything for years: adults are offered first, kinship order
+        // kept inside each group.
+        let month = self.month();
+        chosen.sort_by_key(|c| self.people[c.id].age(month) < rule.adult_age);
         chosen
     }
 
@@ -258,6 +262,15 @@ impl World {
             .copied()
             .filter(|id| !seen.contains(id) && self.people[*id].town == town)
             .collect();
+        let month = self.month();
+        let adults: Vec<usize> = pool
+            .iter()
+            .copied()
+            .filter(|&id| self.people[id].age(month) >= rules().adult_age)
+            .collect();
+        if !adults.is_empty() {
+            pool = adults;
+        }
         if pool.is_empty() {
             pool = self
                 .living

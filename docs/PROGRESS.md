@@ -1538,6 +1538,9 @@ Gaps the Lab itself will need to close (they are Lab work, not defects):
 ### Decisions
 - **Replay v24 (`LINEAGE_RULESET`)**: solo se escribe si el log contiene un `Follow`; las partidas sin él siguen siendo v<=23
   y cargan igual. Consecuencia: la capa `economy` de M1 pasa a ser **v25**.
+- Revisión visual (Xvfb + `--smoke-weather-legacy`): la primera versión ofrecía de primero a un bebé de 0 años (injugable
+  durante 16). Ahora los adultos van primero y los menores al final, y los vecinos al azar prefieren adultos. El smoke ya no
+  asume que la primera fila es un hijo: comprueba que el elegido es candidato y que `followed()` lo recoge.
 - Ahijados y aprendices no existen en el motor; se cubren con vínculos fuertes (`opinions >= 30`). Los ahijados reales, a M4.
 - "Siempre 3 candidatos": los parientes ocupan los primeros huecos y el resto son vidas al azar rotuladas "Vida al azar".
 - Solo hay evento `Succession` cuando el seguido anterior ha muerto; cambiar de persona seguida a mano no inunda la crónica.
@@ -1545,8 +1548,7 @@ Gaps the Lab itself will need to close (they are Lab work, not defects):
 - El vendor de macroquad silencia sus avisos de lint (`[lints.rust]`) porque, como dependencia de ruta, ya no los limita cargo.
 
 ### Open questions
-- La Despedida y el aviso solo se probaron como modelo y compilando (no hay ventana aquí): falta revisión visual en el juego.
-- El aviso usa la ficha de la persona seguida (y=633). Si se solapa en pantallas pequeñas, pasa a M6 (UI).
+- Revisadas las capturas de la Despedida y del aviso en 1280x864; falta probar pantallas pequeñas y táctil (M6).
 - `main.rs` sigue en ~3.200 líneas; la separación por paneles queda para M6.
 
 ### Next
