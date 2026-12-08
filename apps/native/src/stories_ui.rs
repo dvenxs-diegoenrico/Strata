@@ -4,6 +4,7 @@ use macroquad::prelude::*;
 use strata_sim::stories::{self, Story};
 
 use super::campaign_ui::{date, shorten, wrap};
+use super::icons::Icons;
 use super::{button, label, Demo, EDGE, GOLD, HEIGHT, MUTED, PANEL, TEXT, WIDTH};
 
 pub const OPEN: Rect = Rect::new(932.0, 787.0, 100.0, 37.0);
@@ -12,7 +13,25 @@ const BACK: Rect = Rect::new(301.0, 658.0, 135.0, 35.0);
 const NEXT: Rect = Rect::new(445.0, 658.0, 135.0, 35.0);
 const ROWS: usize = 5;
 
+/// Badge icon of a story pattern (`strata_sim::stories::PATTERNS`).
+pub fn icon_for(pattern: &str) -> &'static str {
+    match pattern {
+        "Dinastía" => "dynasty",
+        "Del pueblo al trono" => "rise",
+        "Caída del gobernante" => "fall",
+        "Huérfano en el trono" => "orphan",
+        "Rivalidad" => "rivalry",
+        "Magnate del mar" => "magnate",
+        "Ruina en el mar" => "shipwreck",
+        "Funeral multitudinario" => "crowd",
+        "Guerra decisiva" => "decisive",
+        "Diques salvadores" => "saved",
+        _ => "renown",
+    }
+}
+
 pub struct Stories {
+    icons: Icons,
     items: Vec<Story>,
     page: usize,
 }
@@ -20,6 +39,7 @@ pub struct Stories {
 impl Stories {
     pub fn new(demo: &Demo) -> Self {
         Self {
+            icons: Icons::new(),
             items: stories::sift(&demo.world, 40),
             page: 0,
         }
@@ -60,7 +80,9 @@ impl Stories {
             .enumerate()
         {
             let y = 280.0 + slot as f32 * 70.0;
-            label(&shorten(&story.title, 62), 301.0, y, 18.0, TEXT);
+            self.icons
+                .draw(icon_for(story.pattern), vec2(301.0, y - 14.0), 3.0);
+            label(&shorten(&story.title, 62), 357.0, y, 18.0, TEXT);
             label(
                 &format!(
                     "{} · {} · drama {}",
@@ -68,17 +90,35 @@ impl Stories {
                     date(story.day),
                     story.drama
                 ),
-                301.0,
+                357.0,
                 y + 20.0,
                 14.0,
                 GOLD,
             );
-            for (line, text) in wrap(&story.summary, 96).into_iter().take(2).enumerate() {
-                label(&text, 301.0, y + 38.0 + line as f32 * 16.0, 14.0, MUTED);
+            for (line, text) in wrap(&story.summary, 86).into_iter().take(2).enumerate() {
+                label(&text, 357.0, y + 38.0 + line as f32 * 16.0, 14.0, MUTED);
             }
         }
         button("Anterior", BACK, cursor, false);
         button("Siguiente", NEXT, cursor, false);
         button("Cerrar", CLOSE, cursor, false);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_story_pattern_has_its_own_packed_icon() {
+        let rects = crate::icons::rects();
+        let mut seen = std::collections::BTreeSet::new();
+        for pattern in stories::PATTERNS {
+            let name = icon_for(pattern);
+            assert!(rects.contains_key(name), "{pattern}: no icon {name}");
+            assert_ne!(name, "renown", "{pattern} falls back to the default");
+            assert!(seen.insert(name), "{name} used twice");
+        }
+        assert!(rects.contains_key("renown"));
     }
 }

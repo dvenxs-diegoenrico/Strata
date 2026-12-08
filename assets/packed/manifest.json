@@ -38,7 +38,7 @@
    "columns": 16,
    "size": [
     256,
-    80
+    96
    ]
   },
   "sprites_tall": {
@@ -51347,7 +51347,7 @@
     0.0,
     0.0,
     0.0625,
-    0.2
+    0.166667
    ]
   },
   {
@@ -51411,7 +51411,7 @@
     0.0625,
     0.0,
     0.125,
-    0.2
+    0.166667
    ]
   },
   {
@@ -51475,7 +51475,7 @@
     0.125,
     0.0,
     0.1875,
-    0.2
+    0.166667
    ]
   },
   {
@@ -51539,7 +51539,7 @@
     0.1875,
     0.0,
     0.25,
-    0.2
+    0.166667
    ]
   },
   {
@@ -51602,7 +51602,7 @@
     0.25,
     0.0,
     0.3125,
-    0.2
+    0.166667
    ]
   },
   {
@@ -51666,7 +51666,7 @@
     0.3125,
     0.0,
     0.375,
-    0.2
+    0.166667
    ]
   },
   {
@@ -51730,7 +51730,7 @@
     0.375,
     0.0,
     0.4375,
-    0.2
+    0.166667
    ]
   },
   {
@@ -51794,7 +51794,7 @@
     0.4375,
     0.0,
     0.5,
-    0.2
+    0.166667
    ]
   },
   {
@@ -51858,7 +51858,7 @@
     0.5,
     0.0,
     0.5625,
-    0.2
+    0.166667
    ]
   },
   {
@@ -51922,7 +51922,7 @@
     0.5625,
     0.0,
     0.625,
-    0.2
+    0.166667
    ]
   },
   {
@@ -51986,7 +51986,7 @@
     0.625,
     0.0,
     0.6875,
-    0.2
+    0.166667
    ]
   },
   {
@@ -52050,7 +52050,7 @@
     0.6875,
     0.0,
     0.75,
-    0.2
+    0.166667
    ]
   },
   {
@@ -52115,7 +52115,7 @@
     0.75,
     0.0,
     0.8125,
-    0.2
+    0.166667
    ]
   },
   {
@@ -52178,7 +52178,7 @@
     0.8125,
     0.0,
     0.875,
-    0.2
+    0.166667
    ]
   },
   {
@@ -52242,7 +52242,7 @@
     0.875,
     0.0,
     0.9375,
-    0.2
+    0.166667
    ]
   },
   {
@@ -52306,7 +52306,7 @@
     0.9375,
     0.0,
     1.0,
-    0.2
+    0.166667
    ]
   },
   {
@@ -52368,9 +52368,9 @@
    },
    "uv": [
     0.0,
-    0.2,
+    0.166667,
     0.0625,
-    0.4
+    0.333333
    ]
   },
   {
@@ -52432,9 +52432,9 @@
    },
    "uv": [
     0.0625,
-    0.2,
+    0.166667,
     0.125,
-    0.4
+    0.333333
    ]
   },
   {
@@ -52496,9 +52496,9 @@
    },
    "uv": [
     0.125,
-    0.2,
+    0.166667,
     0.1875,
-    0.4
+    0.333333
    ]
   },
   {
@@ -52560,9 +52560,9 @@
    },
    "uv": [
     0.1875,
-    0.2,
+    0.166667,
     0.25,
-    0.4
+    0.333333
    ]
   },
   {
@@ -52628,9 +52628,9 @@
    },
    "uv": [
     0.25,
-    0.2,
+    0.166667,
     0.3125,
-    0.4
+    0.333333
    ]
   },
   {
@@ -52694,9 +52694,9 @@
    },
    "uv": [
     0.3125,
-    0.2,
+    0.166667,
     0.375,
-    0.4
+    0.333333
    ]
   },
   {
@@ -52759,9 +52759,9 @@
    },
    "uv": [
     0.375,
-    0.2,
+    0.166667,
     0.4375,
-    0.4
+    0.333333
    ]
   },
   {
@@ -52823,9 +52823,9 @@
    },
    "uv": [
     0.4375,
-    0.2,
+    0.166667,
     0.5,
-    0.4
+    0.333333
    ]
   },
   {
@@ -52887,9 +52887,9 @@
    },
    "uv": [
     0.5,
-    0.2,
+    0.166667,
     0.5625,
-    0.4
+    0.333333
    ]
   },
   {
@@ -52952,9 +52952,9 @@
    },
    "uv": [
     0.5625,
-    0.2,
+    0.166667,
     0.625,
-    0.4
+    0.333333
    ]
   },
   {
@@ -53019,9 +53019,9 @@
    },
    "uv": [
     0.625,
-    0.2,
+    0.166667,
     0.6875,
-    0.4
+    0.333333
    ]
   },
   {
@@ -53085,9 +53085,9 @@
    },
    "uv": [
     0.6875,
-    0.2,
+    0.166667,
     0.75,
-    0.4
+    0.333333
    ]
   },
   {
@@ -53150,9 +53150,9 @@
    },
    "uv": [
     0.75,
-    0.2,
+    0.166667,
     0.8125,
-    0.4
+    0.333333
    ]
   },
   {
@@ -53216,9 +53216,9 @@
    },
    "uv": [
     0.8125,
-    0.2,
+    0.166667,
     0.875,
-    0.4
+    0.333333
    ]
   },
   {
@@ -53280,9 +53280,9 @@
    },
    "uv": [
     0.875,
-    0.2,
+    0.166667,
     0.9375,
-    0.4
+    0.333333
    ]
   },
   {
@@ -53345,9 +53345,9 @@
    },
    "uv": [
     0.9375,
-    0.2,
+    0.166667,
     1.0,
-    0.4
+    0.333333
    ]
   },
   {
@@ -53410,9 +53410,9 @@
    },
    "uv": [
     0.0,
-    0.4,
+    0.333333,
     0.0625,
-    0.6
+    0.5
    ]
   },
   {
@@ -53474,9 +53474,9 @@
    },
    "uv": [
     0.0625,
-    0.4,
+    0.333333,
     0.125,
-    0.6
+    0.5
    ]
   },
   {
@@ -53541,9 +53541,9 @@
    },
    "uv": [
     0.125,
-    0.4,
+    0.333333,
     0.1875,
-    0.6
+    0.5
    ]
   },
   {
@@ -53606,9 +53606,9 @@
    },
    "uv": [
     0.1875,
-    0.4,
+    0.333333,
     0.25,
-    0.6
+    0.5
    ]
   },
   {
@@ -53672,9 +53672,9 @@
    },
    "uv": [
     0.25,
-    0.4,
+    0.333333,
     0.3125,
-    0.6
+    0.5
    ]
   },
   {
@@ -53737,9 +53737,9 @@
    },
    "uv": [
     0.3125,
-    0.4,
+    0.333333,
     0.375,
-    0.6
+    0.5
    ]
   },
   {
@@ -53802,9 +53802,9 @@
    },
    "uv": [
     0.375,
-    0.4,
+    0.333333,
     0.4375,
-    0.6
+    0.5
    ]
   },
   {
@@ -53867,9 +53867,9 @@
    },
    "uv": [
     0.4375,
-    0.4,
+    0.333333,
     0.5,
-    0.6
+    0.5
    ]
   },
   {
@@ -53932,9 +53932,9 @@
    },
    "uv": [
     0.5,
-    0.4,
+    0.333333,
     0.5625,
-    0.6
+    0.5
    ]
   },
   {
@@ -53998,9 +53998,9 @@
    },
    "uv": [
     0.5625,
-    0.4,
+    0.333333,
     0.625,
-    0.6
+    0.5
    ]
   },
   {
@@ -54064,9 +54064,9 @@
    },
    "uv": [
     0.625,
-    0.4,
+    0.333333,
     0.6875,
-    0.6
+    0.5
    ]
   },
   {
@@ -54130,9 +54130,9 @@
    },
    "uv": [
     0.6875,
-    0.4,
+    0.333333,
     0.75,
-    0.6
+    0.5
    ]
   },
   {
@@ -54195,9 +54195,9 @@
    },
    "uv": [
     0.75,
-    0.4,
+    0.333333,
     0.8125,
-    0.6
+    0.5
    ]
   },
   {
@@ -54259,9 +54259,9 @@
    },
    "uv": [
     0.8125,
-    0.4,
+    0.333333,
     0.875,
-    0.6
+    0.5
    ]
   },
   {
@@ -54324,9 +54324,9 @@
    },
    "uv": [
     0.875,
-    0.4,
+    0.333333,
     0.9375,
-    0.6
+    0.5
    ]
   },
   {
@@ -54389,9 +54389,9 @@
    },
    "uv": [
     0.9375,
-    0.4,
+    0.333333,
     1.0,
-    0.6
+    0.5
    ]
   },
   {
@@ -54455,9 +54455,9 @@
    },
    "uv": [
     0.0,
-    0.6,
+    0.5,
     0.0625,
-    0.8
+    0.666667
    ]
   },
   {
@@ -54520,9 +54520,9 @@
    },
    "uv": [
     0.0625,
-    0.6,
+    0.5,
     0.125,
-    0.8
+    0.666667
    ]
   },
   {
@@ -54584,9 +54584,9 @@
    },
    "uv": [
     0.125,
-    0.6,
+    0.5,
     0.1875,
-    0.8
+    0.666667
    ]
   },
   {
@@ -54649,9 +54649,9 @@
    },
    "uv": [
     0.1875,
-    0.6,
+    0.5,
     0.25,
-    0.8
+    0.666667
    ]
   },
   {
@@ -54714,9 +54714,9 @@
    },
    "uv": [
     0.25,
-    0.6,
+    0.5,
     0.3125,
-    0.8
+    0.666667
    ]
   },
   {
@@ -54780,9 +54780,9 @@
    },
    "uv": [
     0.3125,
-    0.6,
+    0.5,
     0.375,
-    0.8
+    0.666667
    ]
   },
   {
@@ -54844,9 +54844,9 @@
    },
    "uv": [
     0.375,
-    0.6,
+    0.5,
     0.4375,
-    0.8
+    0.666667
    ]
   },
   {
@@ -54909,9 +54909,9 @@
    },
    "uv": [
     0.4375,
-    0.6,
     0.5,
-    0.8
+    0.5,
+    0.666667
    ]
   },
   {
@@ -54974,9 +54974,9 @@
    },
    "uv": [
     0.5,
-    0.6,
+    0.5,
     0.5625,
-    0.8
+    0.666667
    ]
   },
   {
@@ -55038,9 +55038,9 @@
    },
    "uv": [
     0.5625,
-    0.6,
+    0.5,
     0.625,
-    0.8
+    0.666667
    ]
   },
   {
@@ -55101,9 +55101,9 @@
    },
    "uv": [
     0.625,
-    0.6,
+    0.5,
     0.6875,
-    0.8
+    0.666667
    ]
   },
   {
@@ -55166,9 +55166,9 @@
    },
    "uv": [
     0.6875,
-    0.6,
+    0.5,
     0.75,
-    0.8
+    0.666667
    ]
   },
   {
@@ -55231,9 +55231,9 @@
    },
    "uv": [
     0.75,
-    0.6,
+    0.5,
     0.8125,
-    0.8
+    0.666667
    ]
   },
   {
@@ -55296,9 +55296,9 @@
    },
    "uv": [
     0.8125,
-    0.6,
+    0.5,
     0.875,
-    0.8
+    0.666667
    ]
   },
   {
@@ -55361,9 +55361,9 @@
    },
    "uv": [
     0.875,
-    0.6,
+    0.5,
     0.9375,
-    0.8
+    0.666667
    ]
   },
   {
@@ -55426,9 +55426,9 @@
    },
    "uv": [
     0.9375,
-    0.6,
+    0.5,
     1.0,
-    0.8
+    0.666667
    ]
   },
   {
@@ -55491,9 +55491,9 @@
    },
    "uv": [
     0.0,
-    0.8,
+    0.666667,
     0.0625,
-    1.0
+    0.833333
    ]
   },
   {
@@ -55555,9 +55555,9 @@
    },
    "uv": [
     0.0625,
-    0.8,
+    0.666667,
     0.125,
-    1.0
+    0.833333
    ]
   },
   {
@@ -55619,9 +55619,9 @@
    },
    "uv": [
     0.125,
-    0.8,
+    0.666667,
     0.1875,
-    1.0
+    0.833333
    ]
   },
   {
@@ -55684,9 +55684,9 @@
    },
    "uv": [
     0.1875,
-    0.8,
+    0.666667,
     0.25,
-    1.0
+    0.833333
    ]
   },
   {
@@ -55748,9 +55748,9 @@
    },
    "uv": [
     0.25,
-    0.8,
+    0.666667,
     0.3125,
-    1.0
+    0.833333
    ]
   },
   {
@@ -55813,9 +55813,9 @@
    },
    "uv": [
     0.3125,
-    0.8,
+    0.666667,
     0.375,
-    1.0
+    0.833333
    ]
   },
   {
@@ -55877,9 +55877,9 @@
    },
    "uv": [
     0.375,
-    0.8,
+    0.666667,
     0.4375,
-    1.0
+    0.833333
    ]
   },
   {
@@ -55942,9 +55942,9 @@
    },
    "uv": [
     0.4375,
-    0.8,
+    0.666667,
     0.5,
-    1.0
+    0.833333
    ]
   },
   {
@@ -56006,9 +56006,9 @@
    },
    "uv": [
     0.5,
-    0.8,
+    0.666667,
     0.5625,
-    1.0
+    0.833333
    ]
   },
   {
@@ -56070,9 +56070,9 @@
    },
    "uv": [
     0.5625,
-    0.8,
+    0.666667,
     0.625,
-    1.0
+    0.833333
    ]
   },
   {
@@ -56135,9 +56135,9 @@
    },
    "uv": [
     0.625,
-    0.8,
+    0.666667,
     0.6875,
-    1.0
+    0.833333
    ]
   },
   {
@@ -56200,9 +56200,9 @@
    },
    "uv": [
     0.6875,
-    0.8,
+    0.666667,
     0.75,
-    1.0
+    0.833333
    ]
   },
   {
@@ -56266,9 +56266,9 @@
    },
    "uv": [
     0.75,
-    0.8,
+    0.666667,
     0.8125,
-    1.0
+    0.833333
    ]
   },
   {
@@ -56331,9 +56331,9 @@
    },
    "uv": [
     0.8125,
-    0.8,
+    0.666667,
     0.875,
-    1.0
+    0.833333
    ]
   },
   {
@@ -56395,8 +56395,660 @@
    },
    "uv": [
     0.875,
-    0.8,
+    0.666667,
     0.9375,
+    0.833333
+   ]
+  },
+  {
+   "id": "icon_system_origins_dynasty_intact",
+   "sheet": "icons.png",
+   "x": 240,
+   "y": 64,
+   "w": 16,
+   "h": 16,
+   "col": 15,
+   "row": 4,
+   "raw": "assets/raw_generated/icons/icon_system_origins_dynasty_intact.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "footprint": null,
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#B65A3C",
+    "#B8AC92",
+    "#CFC0A5",
+    "#D0AE71",
+    "#E4C98D"
+   ],
+   "category": "icon",
+   "culture_biome": "system",
+   "era": "origins",
+   "variant": "dynasty",
+   "state": "intact",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "system"
+   ],
+   "states": [
+    "intact"
+   ],
+   "visual_layer": "ui_icon",
+   "accessibility": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "group": "overlay",
+    "shape": "octagon",
+    "tile_role": "icon"
+   },
+   "uv": [
+    0.9375,
+    0.666667,
+    1.0,
+    0.833333
+   ]
+  },
+  {
+   "id": "icon_system_origins_rise_intact",
+   "sheet": "icons.png",
+   "x": 0,
+   "y": 80,
+   "w": 16,
+   "h": 16,
+   "col": 0,
+   "row": 5,
+   "raw": "assets/raw_generated/icons/icon_system_origins_rise_intact.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "footprint": null,
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#7A5A3C",
+    "#B8AC92",
+    "#CFC0A5"
+   ],
+   "category": "icon",
+   "culture_biome": "system",
+   "era": "origins",
+   "variant": "rise",
+   "state": "intact",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "system"
+   ],
+   "states": [
+    "intact"
+   ],
+   "visual_layer": "ui_icon",
+   "accessibility": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "group": "overlay",
+    "shape": "octagon",
+    "tile_role": "icon"
+   },
+   "uv": [
+    0.0,
+    0.833333,
+    0.0625,
+    1.0
+   ]
+  },
+  {
+   "id": "icon_system_origins_fall_intact",
+   "sheet": "icons.png",
+   "x": 16,
+   "y": 80,
+   "w": 16,
+   "h": 16,
+   "col": 1,
+   "row": 5,
+   "raw": "assets/raw_generated/icons/icon_system_origins_fall_intact.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "footprint": null,
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#B65A3C",
+    "#B8AC92",
+    "#CFC0A5",
+    "#E4C98D"
+   ],
+   "category": "icon",
+   "culture_biome": "system",
+   "era": "origins",
+   "variant": "fall",
+   "state": "intact",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "system"
+   ],
+   "states": [
+    "intact"
+   ],
+   "visual_layer": "ui_icon",
+   "accessibility": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "group": "overlay",
+    "shape": "octagon",
+    "tile_role": "icon"
+   },
+   "uv": [
+    0.0625,
+    0.833333,
+    0.125,
+    1.0
+   ]
+  },
+  {
+   "id": "icon_system_origins_orphan_intact",
+   "sheet": "icons.png",
+   "x": 32,
+   "y": 80,
+   "w": 16,
+   "h": 16,
+   "col": 2,
+   "row": 5,
+   "raw": "assets/raw_generated/icons/icon_system_origins_orphan_intact.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "footprint": null,
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#7A5A3C",
+    "#B8AC92",
+    "#CFC0A5",
+    "#E4C98D",
+    "#F2EBDD"
+   ],
+   "category": "icon",
+   "culture_biome": "system",
+   "era": "origins",
+   "variant": "orphan",
+   "state": "intact",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "system"
+   ],
+   "states": [
+    "intact"
+   ],
+   "visual_layer": "ui_icon",
+   "accessibility": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "group": "overlay",
+    "shape": "octagon",
+    "tile_role": "icon"
+   },
+   "uv": [
+    0.125,
+    0.833333,
+    0.1875,
+    1.0
+   ]
+  },
+  {
+   "id": "icon_system_origins_rivalry_intact",
+   "sheet": "icons.png",
+   "x": 48,
+   "y": 80,
+   "w": 16,
+   "h": 16,
+   "col": 3,
+   "row": 5,
+   "raw": "assets/raw_generated/icons/icon_system_origins_rivalry_intact.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "footprint": null,
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#54758A",
+    "#B65A3C",
+    "#B8AC92",
+    "#CFC0A5"
+   ],
+   "category": "icon",
+   "culture_biome": "system",
+   "era": "origins",
+   "variant": "rivalry",
+   "state": "intact",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "system"
+   ],
+   "states": [
+    "intact"
+   ],
+   "visual_layer": "ui_icon",
+   "accessibility": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "group": "overlay",
+    "shape": "octagon",
+    "tile_role": "icon"
+   },
+   "uv": [
+    0.1875,
+    0.833333,
+    0.25,
+    1.0
+   ]
+  },
+  {
+   "id": "icon_system_origins_magnate_intact",
+   "sheet": "icons.png",
+   "x": 64,
+   "y": 80,
+   "w": 16,
+   "h": 16,
+   "col": 4,
+   "row": 5,
+   "raw": "assets/raw_generated/icons/icon_system_origins_magnate_intact.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "footprint": null,
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#7A5A3C",
+    "#B8AC92",
+    "#CFC0A5",
+    "#E4C98D",
+    "#F2EBDD"
+   ],
+   "category": "icon",
+   "culture_biome": "system",
+   "era": "origins",
+   "variant": "magnate",
+   "state": "intact",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "system"
+   ],
+   "states": [
+    "intact"
+   ],
+   "visual_layer": "ui_icon",
+   "accessibility": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "group": "overlay",
+    "shape": "octagon",
+    "tile_role": "icon"
+   },
+   "uv": [
+    0.25,
+    0.833333,
+    0.3125,
+    1.0
+   ]
+  },
+  {
+   "id": "icon_system_origins_shipwreck_intact",
+   "sheet": "icons.png",
+   "x": 80,
+   "y": 80,
+   "w": 16,
+   "h": 16,
+   "col": 5,
+   "row": 5,
+   "raw": "assets/raw_generated/icons/icon_system_origins_shipwreck_intact.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "footprint": null,
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#54758A",
+    "#7A5A3C",
+    "#B8AC92",
+    "#CFC0A5"
+   ],
+   "category": "icon",
+   "culture_biome": "system",
+   "era": "origins",
+   "variant": "shipwreck",
+   "state": "intact",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "system"
+   ],
+   "states": [
+    "intact"
+   ],
+   "visual_layer": "ui_icon",
+   "accessibility": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "group": "overlay",
+    "shape": "octagon",
+    "tile_role": "icon"
+   },
+   "uv": [
+    0.3125,
+    0.833333,
+    0.375,
+    1.0
+   ]
+  },
+  {
+   "id": "icon_system_origins_crowd_intact",
+   "sheet": "icons.png",
+   "x": 96,
+   "y": 80,
+   "w": 16,
+   "h": 16,
+   "col": 6,
+   "row": 5,
+   "raw": "assets/raw_generated/icons/icon_system_origins_crowd_intact.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "footprint": null,
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#B65A3C",
+    "#B8AC92",
+    "#CFC0A5",
+    "#E4C98D"
+   ],
+   "category": "icon",
+   "culture_biome": "system",
+   "era": "origins",
+   "variant": "crowd",
+   "state": "intact",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "system"
+   ],
+   "states": [
+    "intact"
+   ],
+   "visual_layer": "ui_icon",
+   "accessibility": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "group": "overlay",
+    "shape": "octagon",
+    "tile_role": "icon"
+   },
+   "uv": [
+    0.375,
+    0.833333,
+    0.4375,
+    1.0
+   ]
+  },
+  {
+   "id": "icon_system_origins_decisive_intact",
+   "sheet": "icons.png",
+   "x": 112,
+   "y": 80,
+   "w": 16,
+   "h": 16,
+   "col": 7,
+   "row": 5,
+   "raw": "assets/raw_generated/icons/icon_system_origins_decisive_intact.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "footprint": null,
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#B65A3C",
+    "#B8AC92",
+    "#CFC0A5",
+    "#D0AE71"
+   ],
+   "category": "icon",
+   "culture_biome": "system",
+   "era": "origins",
+   "variant": "decisive",
+   "state": "intact",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "system"
+   ],
+   "states": [
+    "intact"
+   ],
+   "visual_layer": "ui_icon",
+   "accessibility": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "group": "overlay",
+    "shape": "octagon",
+    "tile_role": "icon"
+   },
+   "uv": [
+    0.4375,
+    0.833333,
+    0.5,
+    1.0
+   ]
+  },
+  {
+   "id": "icon_system_origins_saved_intact",
+   "sheet": "icons.png",
+   "x": 128,
+   "y": 80,
+   "w": 16,
+   "h": 16,
+   "col": 8,
+   "row": 5,
+   "raw": "assets/raw_generated/icons/icon_system_origins_saved_intact.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "footprint": null,
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#54758A",
+    "#7A5A3C",
+    "#B8AC92",
+    "#CFC0A5"
+   ],
+   "category": "icon",
+   "culture_biome": "system",
+   "era": "origins",
+   "variant": "saved",
+   "state": "intact",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "system"
+   ],
+   "states": [
+    "intact"
+   ],
+   "visual_layer": "ui_icon",
+   "accessibility": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "group": "overlay",
+    "shape": "octagon",
+    "tile_role": "icon"
+   },
+   "uv": [
+    0.5,
+    0.833333,
+    0.5625,
     1.0
    ]
   },
@@ -68209,9 +68861,9 @@
    ],
    "icon_uv": [
     0.25,
-    0.2,
+    0.166667,
     0.3125,
-    0.4
+    0.333333
    ],
    "accent_hex": [
     "#E08A4A",
@@ -68239,9 +68891,9 @@
    ],
    "icon_uv": [
     0.3125,
-    0.2,
+    0.166667,
     0.375,
-    0.4
+    0.333333
    ],
    "accent_hex": [
     "#D0AE71",
@@ -68270,9 +68922,9 @@
    ],
    "icon_uv": [
     0.375,
-    0.2,
+    0.166667,
     0.4375,
-    0.4
+    0.333333
    ],
    "accent_hex": [
     "#D0AE71",
@@ -68302,9 +68954,9 @@
    ],
    "icon_uv": [
     0.4375,
-    0.2,
+    0.166667,
     0.5,
-    0.4
+    0.333333
    ],
    "accent_hex": [
     "#E4C98D",
@@ -68334,9 +68986,9 @@
    ],
    "icon_uv": [
     0.5,
-    0.2,
+    0.166667,
     0.5625,
-    0.4
+    0.333333
    ],
    "accent_hex": [
     "#54758A",
@@ -68366,9 +69018,9 @@
    ],
    "icon_uv": [
     0.5625,
-    0.2,
+    0.166667,
     0.625,
-    0.4
+    0.333333
    ],
    "accent_hex": [
     "#5A7350",
@@ -68398,9 +69050,9 @@
    ],
    "icon_uv": [
     0.625,
-    0.2,
+    0.166667,
     0.6875,
-    0.4
+    0.333333
    ],
    "accent_hex": [
     "#E4C98D",

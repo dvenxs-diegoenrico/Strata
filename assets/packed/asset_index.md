@@ -747,6 +747,16 @@ icon_system_origins_stores_intact                             icons       176   
 icon_system_origins_granary_intact                            icons       192    64  16x16   generated    
 icon_system_origins_shelf-life_intact                         icons       208    64  16x16   generated    
 icon_system_origins_surplus_intact                            icons       224    64  16x16   generated    
+icon_system_origins_dynasty_intact                            icons       240    64  16x16   generated    
+icon_system_origins_rise_intact                               icons         0    80  16x16   generated    
+icon_system_origins_fall_intact                               icons        16    80  16x16   generated    
+icon_system_origins_orphan_intact                             icons        32    80  16x16   generated    
+icon_system_origins_rivalry_intact                            icons        48    80  16x16   generated    
+icon_system_origins_magnate_intact                            icons        64    80  16x16   generated    
+icon_system_origins_shipwreck_intact                          icons        80    80  16x16   generated    
+icon_system_origins_crowd_intact                              icons        96    80  16x16   generated    
+icon_system_origins_decisive_intact                           icons       112    80  16x16   generated    
+icon_system_origins_saved_intact                              icons       128    80  16x16   generated    
 character_coastal_village_mara-tall_idle                      sprites_tall     0     0  32x48   generated    
 character_coastal_village_tomas-tall_idle                     sprites_tall    32     0  32x48   generated    
 character_highland_origins_iven-tall_idle                     sprites_tall    64     0  32x48   generated    
@@ -888,10 +898,10 @@ SCENES (assets/packed/scenes/)
 
 SHADER DATA  palette_lut_3d.png 256x64; palette_lut.png 355x1 (base=89, dawn=89, sunset=89, night=88); sprites_normal.png 384x792; island_layout.json
 
-TOTAL 875 assets (building=105, character=357, effect=34, fauna=2, icon=79, narrative=4, portrait=144, profession=12, prop=48, terrain=35, ui=21, vegetation=12, water=22)
+TOTAL 885 assets (building=105, character=357, effect=34, fauna=2, icon=89, narrative=4, portrait=144, profession=12, prop=48, terrain=35, ui=21, vegetation=12, water=22)
   sprites.png: 384x792 px, 24x24 cells, 16 columns
   portraits.png: 384x864 px, 48x48 cells, 8 columns
-  icons.png: 256x80 px, 16x16 cells, 16 columns
+  icons.png: 256x96 px, 16x16 cells, 16 columns
   sprites_tall.png: 384x336 px, 32x48 cells, 12 columns
   ui.png: 192x168 px, shelf-packed (mixed sizes)
   effects.png: 144x672 px, shelf-packed (mixed sizes)

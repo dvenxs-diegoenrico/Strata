@@ -882,6 +882,11 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   relief view places the buildings and props around every town and shows rot spores at a town whose store is above the
   180-day keep limit (`data/world/spoilage.json`, checked by a test). `grain-pour` is generated but not placed yet.
   `arte verify` reproduces 875 PNGs.
+- Stories wave (new art, Rust-only; follows the story sifter, milestone 21): ten overlay icons, one per pattern
+  (dynasty, rise, fall, orphan, rivalry, magnate, shipwreck, crowd, decisive, saved). 10 new assets. The native
+  «Historias» panel now draws each story's badge through a new `icons` module (packed `icons.png` looked up by name);
+  a test checks every pattern in `strata_sim::stories::PATTERNS` has its own packed icon. `arte verify` reproduces 885 PNGs.
+  Lab v1 (milestone 22) is a tooling milestone and needs no art.
 
 ### Decisions and deviations
 
