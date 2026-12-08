@@ -1515,8 +1515,8 @@ Gaps the Lab itself will need to close (they are Lab work, not defects):
 ### Open questions
 - No pude medir aquí la memoria (1.720 MB -> 39-45 MB) ni el contexto WebGL en iPad: falta verificarlo en
   dispositivo. El test cubre el empaquetado, no la causa exacta del crecimiento hasta el máximo de textura.
-- `070da3c` (usado en el prompt) no es ancestro de esta rama, y `strata-report` aquí no tiene `--careers`,
-  `--trade`, `--state`... Por eso `CLAUDE.md` no se actualiza todavía con las opciones completas del juego.
+- Resuelto: la rama se fusionó con `origin/main` (9865322, que contiene 070da3c). Sobre esa base el informe
+  acepta las opciones del juego y reproduce `hambre: 412` a 100 años (semilla 42), igual que la evidencia del prompt.
 
 ### Next
 - Retirar el vendor cuando upstream publique el fix. M1 (economía con tensión), tras revisar el informe.
