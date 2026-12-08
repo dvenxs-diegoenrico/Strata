@@ -36,7 +36,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 14] = [
+pub const LAYERS: [Layer; 15] = [
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -111,6 +111,12 @@ pub const LAYERS: [Layer; 14] = [
         "Deterioro mensual del grano almacenado",
         []
     ),
+    layer!(
+        "economy",
+        economy,
+        "Cosecha ajustada al consumo, suelo de precio relativo y graneros con tope",
+        []
+    ),
 ];
 
 impl CampaignOptions {
@@ -129,6 +135,7 @@ impl CampaignOptions {
         funerals: false,
         floods: false,
         spoilage: false,
+        economy: false,
     };
     pub const ALL: Self = Self {
         careers: true,
@@ -145,6 +152,7 @@ impl CampaignOptions {
         funerals: true,
         floods: true,
         spoilage: true,
+        economy: true,
     };
 
     pub fn has(&self, name: &str) -> bool {

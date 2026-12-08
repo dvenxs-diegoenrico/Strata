@@ -373,6 +373,7 @@ pub struct Campaign {
     silt: [u32; TOWN_COUNT],
     flood_totals: FloodTotals,
     spoilage_on: bool,
+    economy_on: bool,
     followed: Option<usize>,
     economy: Vec<EconomyMonth>,
     hunger_split: HungerDeaths,
@@ -465,6 +466,7 @@ impl Campaign {
             silt: [0; TOWN_COUNT],
             flood_totals: FloodTotals::default(),
             spoilage_on: false,
+            economy_on: false,
             followed: None,
             economy: Vec::new(),
             hunger_split: HungerDeaths::default(),
@@ -715,8 +717,14 @@ impl Campaign {
         let offences = self.weekly_crime(world);
         self.weekly_rumors(world, offences);
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
+            let band = self.price_band(world.population() as u32);
             for (i, market) in self.markets.iter_mut().enumerate() {
-                market.quote(world.towns[i].population, world.month, self.difficulty);
+                market.quote(
+                    world.towns[i].population,
+                    world.month,
+                    self.difficulty,
+                    band,
+                );
             }
         }
         self.health(world);
@@ -861,6 +869,7 @@ impl Campaign {
         let mut pays = [0; TOWN_COUNT];
         let irrigation: [bool; TOWN_COUNT] = std::array::from_fn(|town| self.irrigated_today(town));
         let reserved = self.grain_in_transit();
+        let caps: [u32; TOWN_COUNT] = std::array::from_fn(|i| self.granary_cap(&world.towns[i]));
         for (i, market) in self.markets.iter_mut().enumerate() {
             market.daily = FoodReport::default();
             let town = &world.towns[i];
@@ -882,8 +891,11 @@ impl Campaign {
                 .towns
                 .get(i)
                 .map_or(100, |site| (80 + site.land_points / 125).clamp(90, 115));
-            let potential = u64::from(workers[i]) * multiplier * season * u64::from(fertility);
-            let room = (town.capacity * 2_800).saturating_sub(market.grain + reserved[i]);
+            let mut potential = u64::from(workers[i]) * multiplier * season * u64::from(fertility);
+            if self.economy_on {
+                potential = potential * economy::rules().harvest_permille / 1_000;
+            }
+            let room = caps[i].saturating_sub(market.grain + reserved[i]);
             let store = |weather, decree| {
                 ((potential * u64::from(weather) * decree / 100_000_000_000) as u32).min(room)
             };

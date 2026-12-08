@@ -6,7 +6,7 @@ use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--stories] [--economy] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--economy] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -31,9 +31,10 @@ struct Options {
     funerals: bool,
     floods: bool,
     spoilage: bool,
+    economy: bool,
     stats: bool,
     stories: bool,
-    economy: bool,
+    series: bool,
     tree: Option<Option<usize>>,
     load: Option<String>,
     record: Option<String>,
@@ -64,9 +65,10 @@ fn options() -> Result<Option<Options>, String> {
         funerals: false,
         floods: false,
         spoilage: false,
+        economy: false,
         stats: false,
         stories: false,
-        economy: false,
+        series: false,
         tree: None,
         load: None,
         record: None,
@@ -110,6 +112,7 @@ fn options() -> Result<Option<Options>, String> {
             "--funerals" => options.funerals = true,
             "--floods" => options.floods = true,
             "--spoilage" => options.spoilage = true,
+            "--series" => options.series = true,
             "--stats" => options.stats = true,
             "--economy" => options.economy = true,
             "--stories" => options.stories = true,
@@ -426,6 +429,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 funerals: options.funerals,
                 floods: options.floods,
                 spoilage: options.spoilage,
+                economy: options.economy,
             },
         )
     };
@@ -508,7 +512,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         if campaign.spoilage_enabled() {
             print_spoilage(campaign);
         }
-        if options.economy {
+        if options.series {
             print_economy(campaign);
         }
         if options.map {

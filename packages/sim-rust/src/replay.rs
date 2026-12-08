@@ -29,6 +29,7 @@ const FUNERAL_RULESET: u32 = 21;
 const FLOOD_RULESET: u32 = 22;
 const SPOILAGE_RULESET: u32 = 23;
 const LINEAGE_RULESET: u32 = 24;
+const ECONOMY_RULESET: u32 = 25;
 const HISTORICAL_FLAG: u32 = 1 << 31;
 const CAREER_FLAG: u32 = 1 << 30;
 const TRADE_FLAG: u32 = 1 << 29;
@@ -44,6 +45,7 @@ const MIGRATION_FLAG: u32 = 1 << 20;
 const FUNERAL_FLAG: u32 = 1 << 19;
 const FLOOD_FLAG: u32 = 1 << 18;
 const SPOILAGE_FLAG: u32 = 1 << 17;
+const ECONOMY_FLAG: u32 = 1 << 16;
 const HEADER_BYTES: usize = 24;
 const LEGACY_ORDER_BYTES: usize = 6;
 const ORDER_BYTES: usize = 9;
@@ -135,8 +137,15 @@ pub fn encode(world: &World) -> Vec<u8> {
                 SPOILAGE_FLAG
             } else {
                 0
+            }
+            | if campaign.economy_enabled() {
+                ECONOMY_FLAG
+            } else {
+                0
             };
-        let mut version = if campaign.spoilage_enabled() {
+        let mut version = if campaign.economy_enabled() {
+            ECONOMY_RULESET
+        } else if campaign.spoilage_enabled() {
             SPOILAGE_RULESET
         } else if campaign.floods_enabled() {
             FLOOD_RULESET
@@ -283,7 +292,8 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         | RELOCATION_RULESET | SHIPPING_RULESET | CARD_RULESET | CAREER_RULESET | TRADE_RULESET
         | STATE_RULESET | JUSTICE_RULESET | RUMOR_RULESET | UNREST_RULESET | POLITY_RULESET
         | COUNCIL_RULESET | REBELLION_RULESET | DIPLOMACY_RULESET | MIGRATION_RULESET
-        | FUNERAL_RULESET | FLOOD_RULESET | SPOILAGE_RULESET | LINEAGE_RULESET => ORDER_BYTES,
+        | FUNERAL_RULESET | FLOOD_RULESET | SPOILAGE_RULESET | LINEAGE_RULESET
+        | ECONOMY_RULESET => ORDER_BYTES,
         _ => return Err("La partida pertenece a otra versión de la simulación."),
     };
     if !(data.len() - HEADER_BYTES).is_multiple_of(record_bytes) {
@@ -309,6 +319,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let funerals = daily && raw_founders & FUNERAL_FLAG != 0;
     let floods = daily && raw_founders & FLOOD_FLAG != 0;
     let spoilage = daily && raw_founders & SPOILAGE_FLAG != 0;
+    let economy = daily && raw_founders & ECONOMY_FLAG != 0;
     if careers && version < CAREER_RULESET
         || trade && (!careers || version < TRADE_RULESET)
         || state && version < STATE_RULESET
@@ -323,6 +334,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         || funerals && version < FUNERAL_RULESET
         || floods && version < FLOOD_RULESET
         || spoilage && version < SPOILAGE_RULESET
+        || economy && version < ECONOMY_RULESET
     {
         return Err("Archivo de partida inválido.");
     }
@@ -342,7 +354,8 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
                 | MIGRATION_FLAG
                 | FUNERAL_FLAG
                 | FLOOD_FLAG
-                | SPOILAGE_FLAG)
+                | SPOILAGE_FLAG
+                | ECONOMY_FLAG)
     } else {
         raw_founders
     };
@@ -381,6 +394,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             funerals,
             floods,
             spoilage,
+            economy,
         };
         World::new_campaign_with_options(seed, founders, difficulty, options)
     } else {

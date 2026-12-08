@@ -69,6 +69,7 @@ pub struct CampaignOptions {
     pub funerals: bool,
     pub floods: bool,
     pub spoilage: bool,
+    pub economy: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -213,6 +214,7 @@ impl World {
             campaign.funerals_on = options.funerals;
             campaign.floods_on = options.floods;
             campaign.spoilage_on = options.spoilage;
+            campaign.economy_on = options.economy;
             campaign.council = options.council || options.rebellion;
             campaign.rebellion_on = options.rebellion;
             campaign.justice = options.justice || options.rumors;
@@ -245,6 +247,7 @@ mod tests {
             funerals: false,
             floods: false,
             spoilage: false,
+            economy: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 3 {
