@@ -23,4 +23,5 @@ pub mod surface;
 pub mod tall;
 pub mod tilegen;
 pub mod tiles;
+pub mod ui;
 pub mod worldkit;
