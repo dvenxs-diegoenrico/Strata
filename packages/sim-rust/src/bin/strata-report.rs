@@ -6,7 +6,7 @@ use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -23,6 +23,7 @@ struct Options {
     justice: bool,
     rumors: bool,
     unrest: bool,
+    polity: bool,
     stats: bool,
     tree: Option<Option<usize>>,
     load: Option<String>,
@@ -46,6 +47,7 @@ fn options() -> Result<Option<Options>, String> {
         justice: false,
         rumors: false,
         unrest: false,
+        polity: false,
         stats: false,
         tree: None,
         load: None,
@@ -82,6 +84,7 @@ fn options() -> Result<Option<Options>, String> {
             "--justice" => options.justice = true,
             "--rumors" => options.rumors = true,
             "--unrest" => options.unrest = true,
+            "--polity" => options.polity = true,
             "--stats" => options.stats = true,
             "--tree" => {
                 let arg = value()?;
@@ -233,6 +236,22 @@ fn print_unrest(campaign: &strata_sim::campaign::Campaign) {
     );
 }
 
+fn print_polity(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.polity_totals();
+    println!(
+        "Gobierno · {} herencias · {} designaciones · {} destituciones · {} cambios de gravamen",
+        totals.heirs, totals.appointed, totals.depositions, totals.law_changes
+    );
+    for town in 0..strata_sim::demo_world::TOWN_COUNT {
+        if let Some(seat) = campaign.seat(town) {
+            println!(
+                "{:>14} gobernante {} · legitimidad {} · gravamen {} ‰ · desde el día {}",
+                TOWN_NAMES[town], seat.ruler, seat.legitimacy, seat.levy_permille, seat.since_day
+            );
+        }
+    }
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let Some(options) = options()? else {
         println!("{USAGE}");
@@ -255,6 +274,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 justice: options.justice,
                 rumors: options.rumors,
                 unrest: options.unrest,
+                polity: options.polity,
             },
         )
     };
@@ -312,6 +332,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if campaign.unrest_enabled() {
             print_unrest(campaign);
+        }
+        if campaign.polity_enabled() {
+            print_polity(campaign);
         }
         if options.map {
             let terrain = campaign.terrain();

@@ -158,6 +158,7 @@ impl Campaign {
         }
         self.homes[poor[0]].coins += left;
         self.unrest_totals.riots += 1;
+        self.riots_month[town] += 1;
         self.unrest_totals.looted += taken;
         self.unrest[town] = rules().after_riot as u32;
         let event = self.event_add(
@@ -188,6 +189,7 @@ mod tests {
             justice: false,
             rumors: false,
             unrest: true,
+            polity: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 2 {

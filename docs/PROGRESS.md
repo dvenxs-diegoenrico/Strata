@@ -1087,3 +1087,43 @@ rumors, gentle: population 1704 to 1663 (-2 %), hunger deaths 255 to 258, about 
 ### Open
 - Polities with rulers, offices and succession, interest groups, laws and how they change (§8.1-8.2), legitimacy,
   strikes, rebellion and civil war, diplomacy and war (§8.4-8.5), and showing unrest on the island map.
+
+## Milestone 12: rulers, legitimacy and the levy law (branch `strata/gobierno`)
+
+First slice of DESIGN §8.1 (polities, offices, succession) and §8.2 (how laws change). Additive: replay version 16, header
+flag `1 << 24`, needs unrest (and so the state); earlier saves are unchanged.
+
+### Built
+- `campaign/polity.rs`, `data/world/polity.json`. Each town has one **seat**: a ruler, the day they took office, a
+  legitimacy 0-1000 and a **levy law** (permille of the base wealth-levy rate).
+- **Succession**: when the ruler dies the eldest adult child inherits (`herencia`); with no heir the richest adult head of
+  household is appointed and starts 150 points lower. At month 1 each town constitutes its government the same way.
+- **Legitimacy** moves monthly: +20, minus unrest/20, minus 60 per riot that month. Under 200 the ruler is **deposed**:
+  the richest other head takes the seat at 600, and the event's `cause` is the town's last unrest event, so "Why?" walks
+  from the new ruler back to the riot.
+- **Law**: the ruler's values choose the levy: fairness above wealth by more than 30 gives 1500 ‰ of the base rate, the
+  reverse gives 500 ‰, otherwise 1000 ‰. A new ruler with another law emits a `Politics` event caused by their accession.
+  `monthly_state` multiplies the levy by the law, the only place money is affected (it still moves between accounts).
+- `EventKind::Politics`; `strata-report --polity`; `Campaign::{polity_enabled, seat, polity_totals}`; native starts with it
+  on. `unrest` now also implies riot counts per month (`riots_month`).
+- Tests: unit (every town gets a living adult ruler, values choose the law, the law changes what the levy collects, a ruler
+  without legitimacy is deposed with the riot as cause, the eldest adult child inherits) and `tests/polity.rs`
+  (conservation, rulers alive, famine deposes more than plenty with every deposition caused by an unrest event, replay exact
+  at 16 with 15 unchanged, forged header refused).
+
+### Measured (8 seeds, 50 years, gentle, law + rumors + unrest)
+Population 1663 to 1720, hunger deaths 258 to 251, Gini 651 to 642, riots unchanged (~95): rulers moving the tax between
+500 and 1500 ‰ does not change the system much, because the exemption (15 000) dominates who pays.
+Depositions over 3 seeds and 30 years: 1 in gentle, 6 in historical.
+
+### Decisions and deviations
+- The first legitimacy numbers (riot -100, recover 15, reset 500) deposed a ruler every ~4 town-years in both modes, so
+  famine made no difference and the test failed (106 vs 115). Retuned (riot -60, recover 20, reset 600); the test was
+  not changed.
+- Heirs are rare in 30 years because founders have no grown children yet; they appear in longer runs.
+- Rulers get no salary, powers or ministers; offices are not tied to career ranks 7-10, which do not exist yet.
+- Interest groups, parties, laws other than the levy and the paths (decree, vote, referendum, revolution) are not built.
+
+### Open
+- Interest groups with clout (§8.1), laws catalog and the decree/vote/revolution paths (§8.2), legitimacy that reacts to
+  broken promises, civil war, diplomacy and war (§8.4-8.5), and showing rulers on the map and in the chronicle UI.

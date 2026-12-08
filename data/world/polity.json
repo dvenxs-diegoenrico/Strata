@@ -1,0 +1,12 @@
+{
+  "adultAge": 16,
+  "startLegitimacy": 700,
+  "recover": 20,
+  "unrestDivisor": 20,
+  "riotPenalty": 60,
+  "depositionBelow": 200,
+  "afterDeposition": 600,
+  "strangerPenalty": 150,
+  "valueGap": 30,
+  "laws": { "low": 500, "mid": 1000, "high": 1500 }
+}

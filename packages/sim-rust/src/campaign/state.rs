@@ -61,6 +61,7 @@ pub struct CampaignOptions {
     pub justice: bool,
     pub rumors: bool,
     pub unrest: bool,
+    pub polity: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -120,8 +121,10 @@ impl Campaign {
         let homes = self.active_homes.clone();
         for id in homes {
             let home = &self.homes[id];
-            let due = home.coins.saturating_sub(levy.exempt_per_home) * levy.monthly_basis_points
-                / 10_000;
+            let due = home.coins.saturating_sub(levy.exempt_per_home)
+                * levy.monthly_basis_points
+                * self.levy_law(home.town)
+                / 10_000_000;
             let (town, filing) = (
                 home.town,
                 if self.justice && due > 0 {
@@ -177,8 +180,13 @@ impl World {
         if let Some(campaign) = world.campaign.as_mut() {
             campaign.careers = options.careers || options.trade;
             campaign.trade = options.trade;
-            campaign.state = options.state || options.justice || options.rumors || options.unrest;
-            campaign.unrest_on = options.unrest;
+            campaign.state = options.state
+                || options.justice
+                || options.rumors
+                || options.unrest
+                || options.polity;
+            campaign.unrest_on = options.unrest || options.polity;
+            campaign.polity = options.polity;
             campaign.justice = options.justice || options.rumors;
             campaign.rumors = options.rumors;
             if campaign.justice {
@@ -201,6 +209,7 @@ mod tests {
             justice: false,
             rumors: false,
             unrest: false,
+            polity: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 3 {
