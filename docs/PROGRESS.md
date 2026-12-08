@@ -802,7 +802,7 @@ conservation).
 
 ## Art generator in Rust (`tools/art-gen`, crate `strata-art`)
 
-The procedural art generator is now Rust, pixel-exact against the PNGs that were drawn by the original Python pipeline (the oracle). Everything is drawn with palette names, so output is palette-locked by construction.
+The procedural art generator is now Rust, pixel-exact against the PNGs that were drawn by the original Python pipeline (revision 0.7.1, the oracle). Everything is drawn with palette names, so output is palette-locked by construction.
 
 - `rng` reproduces CPython's Mersenne Twister, `seeded_rng` (SHA-256 seeding), `random()`, `randrange`, `choice`, `shuffle`.
 - Ported: effects flipbooks, leaf clumps, simulation icons, surface maps, terrain + transitions + roads + bridge + animated
@@ -816,7 +816,7 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
 
 ### Decisions and deviations
 
-- The Python literals `6.283`, `6.28` and `6.2832` are kept (with `allow(clippy::approx_constant)`): they are part of the output.
+- The Python 0.7.1 literals `6.283`, `6.28` and `6.2832` are kept (with `allow(clippy::approx_constant)`): they are part of the output.
 - The kit's `meadow` terrain entry collides with a starter tile id and is skipped, exactly like the original `add()` did.
 - The seals use `sin/atan2/hypot`; parity relies on the platform libm agreeing with Python's, which it does here (Linux).
 
