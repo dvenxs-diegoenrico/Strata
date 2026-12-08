@@ -64,6 +64,7 @@ pub struct CampaignOptions {
     pub polity: bool,
     pub council: bool,
     pub rebellion: bool,
+    pub diplomacy: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -194,10 +195,16 @@ impl World {
                 || options.unrest
                 || options.polity
                 || options.council
-                || options.rebellion;
-            campaign.unrest_on =
-                options.unrest || options.polity || options.council || options.rebellion;
-            campaign.polity = options.polity || options.council || options.rebellion;
+                || options.rebellion
+                || options.diplomacy;
+            campaign.unrest_on = options.unrest
+                || options.polity
+                || options.council
+                || options.rebellion
+                || options.diplomacy;
+            campaign.polity =
+                options.polity || options.council || options.rebellion || options.diplomacy;
+            campaign.diplomacy_on = options.diplomacy;
             campaign.council = options.council || options.rebellion;
             campaign.rebellion_on = options.rebellion;
             campaign.justice = options.justice || options.rumors;
@@ -225,6 +232,7 @@ mod tests {
             polity: false,
             council: false,
             rebellion: false,
+            diplomacy: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 3 {

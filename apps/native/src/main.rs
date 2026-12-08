@@ -93,6 +93,7 @@ const GAME_RULES: strata_sim::campaign::CampaignOptions = strata_sim::campaign::
     polity: true,
     council: true,
     rebellion: true,
+    diplomacy: true,
 };
 
 struct Demo {

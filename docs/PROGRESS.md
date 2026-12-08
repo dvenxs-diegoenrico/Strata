@@ -1230,3 +1230,32 @@ measuring, fixed (seven slots, native lineage panel included) and covered by a r
 ### Open
 - Mobilisation and its labour/price shock, rebel factions beyond one organizer, foreign intervention, and showing wars
   on the map (see milestones 15-16).
+
+## Milestone 15: diplomacy and war between towns (branch `strata/diplomacia`)
+
+### Built
+- `campaign/diplomacy.rs`, data in `data/world/diplomacy.json`, replay version 19 (flag `1<<21`, implies polity), option
+  `CampaignOptions::diplomacy`, `strata-report --diplomacy` (with a relation matrix), native starts with it on.
+- Relations (-1000..1000) per ordered pair: +60 per merchant sailing, minus covetousness (grain dearer at home than
+  there) and a scapegoat term (home unrest when there is no trade), fading 10% a month. Warm pairs (both >= 60) sign a
+  **pact** that waives the merchant tariff on that route; pacts lapse below -20 and never exist between enemies.
+- **War**: a restless town (unrest >= 250) whose ruler is hawkish (risk appetite minus agreeableness >= 10) declares it on
+  the coldest non-pact town (<= -300), with a stated reason (cheaper grain, or grievances), cooldown 72 months. Each month
+  a share of adults is mobilised and paid from the treasury (coins move to the town firm, conserved), power = pay-roll
+  strength x legitimacy + treasury, momentum moves, both sides lose adults through `die(..., DeathCause::War)`. Ends in a
+  decisive victory (loser's treasury pays 60% reparations to the winner, conserved) or exhaustion (white peace). Enemy ports are
+  blockaded: `plan_voyage` skips them.
+- Tests: `tests/diplomacy.rs` (conservation, causes and exactly-one-ending, no pact with an enemy and symmetry, deaths in
+  life tables, replay exact at 19 with 18 unchanged, forged header refused).
+
+### Measured (8 seeds, 50 years, historical, trade on)
+About 7 wars per run (2-12), 150 war dead, 0-6 pacts, reparations about 1 600 coins; verified with the full workspace tests,
+fmt, wasm check and the century report (`guerra: 0` there since diplomacy is off by default in the report).
+
+### Decisions and deviations
+- Without `--trade` there are no sailings, so relations only fall and wars still happen; pacts need trade.
+- Pacts break about as often as they form: the tariff waiver makes trade warmer, but wars and price gaps cool it.
+- The first weights produced no relation movement at all; retuned (see JSON) until pacts and wars both occurred.
+
+### Open
+- Alliances, marriages, tribute, espionage, armies on the map, mobilisation's labour and price shock, war aftermath.

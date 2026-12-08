@@ -430,6 +430,8 @@ A law change needs a proposer, a path (decree, vote, referendum, revolution) and
 
 Relations between polities: trade deals, alliances, marriages between ruling families, tribute, vassalage, embassies, spies, hostages. Opinion is built from shared history, trade dependence, ideology and the personal opinions of the leaders. Treaties are contracts with terms and break costs.
 
+**Implementation note (v1).** Each pair of towns has a relation (-1000..1000) warmed by sea trade and cooled by covetousness and scapegoating; warm pairs sign a trade pact that waives the merchant tariff. See `docs/PROGRESS.md`, milestone 15.
+
 ### 8.5 War (replacing the single WarScore formula)
 
 1. **Grievance builds:** resource pressure, border incidents, insults, religious duty, a claimant's rights.
@@ -440,6 +442,8 @@ Relations between polities: trade deals, alliances, marriages between ruling fam
 6. **Battles:** resolved by a fast auto-battle with a visible breakdown (numbers, morale, terrain, tactics, luck). Optional watchable mode.
 7. **Peace:** war exhaustion on both sides leads to negotiation: land, reparations, hostages, religious terms. Or collapse.
 8. **Aftermath:** veterans with trauma and skills, widows, debt, borders that become new grievances, heroes and war songs.
+
+**Implementation note (v1).** Steps 1, 2, 3 (as a stated reason), 4 (paid mobilisation only), 5 (monthly rounds, no map) and 7 exist; battles are one momentum counter, no aftermath yet. See `docs/PROGRESS.md`, milestone 15.
 
 ### 8.6 Espionage and intrigue
 

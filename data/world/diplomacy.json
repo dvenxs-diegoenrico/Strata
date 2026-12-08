@@ -1,0 +1,22 @@
+{
+  "fadePercent": 10,
+  "perSailing": 60,
+  "covetDivisor": 1,
+  "scapegoatDivisor": 8,
+  "pact": { "relationAtLeast": 60, "breakBelow": -20 },
+  "war": {
+    "relationAtMost": -300,
+    "hawkAtLeast": 10,
+    "unrestAtLeast": 250,
+    "cooldownMonths": 72,
+    "mobilizePermille": 40,
+    "costPerSoldier": 3,
+    "treasuryPerPower": 60,
+    "momentumToWin": 250,
+    "momentumDivisor": 5,
+    "casualtyDivisor": 10,
+    "exhaustionLimit": 120,
+    "reparationsPermille": 600,
+    "resentment": -200
+  }
+}
