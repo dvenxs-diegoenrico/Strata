@@ -283,7 +283,7 @@ pub fn encode(world: &World) -> Vec<u8> {
                 }
                 Input::Follow { tick, person } => {
                     version = version.max(LINEAGE_RULESET);
-                    (*tick, 14, *person as u32)
+                    (*tick, 201, *person as u32)
                 }
                 Input::Sail { tick, from, to } => {
                     version = version.max(SHIPPING_RULESET);
@@ -517,7 +517,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             10 if version >= SHIPPING_RULESET => {
                 world.send_sea_grain(target / TOWN_COUNT, target % TOWN_COUNT)?;
             }
-            14 if daily && version >= LINEAGE_RULESET => world.follow(target)?,
+            201 if daily && version >= LINEAGE_RULESET => world.follow(target)?,
             16.. if daily => world.decide(
                 target,
                 *Activity::ALL

@@ -1552,14 +1552,14 @@ Gaps the Lab itself will need to close (they are Lab work, not defects):
   umbrales y etiquetas en español salen del JSON.
 - `World::lineage_risk` (solo lectura): >= 50 años y ningún descendiente vivo -> "X tiene N años y no tiene hijos" (o "ya no
   tiene descendientes vivos"), mostrado en la ficha de la persona seguida.
-- `World::follow` + `Input::Follow` (tag 14): seguir a alguien es ahora un comando del replay y `Campaign::followed()` es
+- `World::follow` + `Input::Follow` (tag 201; 14 es la cuarentena de epidemias): seguir a alguien es ahora un comando del replay y `Campaign::followed()` es
   estado de la simulación. Seguir a un sucesor de un difunto emite `EventKind::Succession` con causa en el evento de muerte.
 - Despedida (`apps/native/src/legacy.rs`): 3 tarjetas con la relación y siempre un botón "Elegir en el Padrón". Sin paginación.
   `main.rs` sincroniza el seguimiento con el comando (`sync_follow`) al avanzar, guardar y elegir heredero.
 
 ### Decisions
-- **Replay v24 (`LINEAGE_RULESET`)**: solo se escribe si el log contiene un `Follow`; las partidas sin él siguen siendo v<=23
-  y cargan igual. Consecuencia: la capa `economy` de M1 pasa a ser **v25**.
+- **Replay v29 (`LINEAGE_RULESET`)**: solo se escribe si el log contiene un `Follow`; las partidas sin él conservan su versión
+  y cargan igual. Se renumeró de 24 a 29 al traer `main` (que usó 24–28 para epidemias…secuelas). La capa `economy` de M1 es **v30**, flag `1<<11`.
 - Revisión visual (Xvfb + `--smoke-weather-legacy`): la primera versión ofrecía de primero a un bebé de 0 años (injugable
   durante 16). Ahora los adultos van primero y los menores al final, y los vecinos al azar prefieren adultos. El smoke ya no
   asume que la primera fila es un hijo: comprueba que el elegido es candidato y que `followed()` lo recoge.
@@ -1574,7 +1574,7 @@ Gaps the Lab itself will need to close (they are Lab work, not defects):
 - `main.rs` sigue en ~3.200 líneas; la separación por paneles queda para M6.
 
 ### Next
-- M1 (economía con tensión) en replay v25, empezando por la instrumentación de cosecha/consumo y causa del hambre.
+- M1 (economía con tensión) en replay v30, empezando por la instrumentación de cosecha/consumo y causa del hambre.
 
 ## Milestone 23 — Epidemias (DESIGN §3.5, replay versión 24)
 
