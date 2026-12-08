@@ -4,7 +4,8 @@
 //!
 //! Cards are a pure function of the state. A choice is one replay command; it moves money
 //! only through the ledger helpers, so `total_coins` never changes except for wages the
-//! firm pays out of its own account.
+//! firm pays out of its own account. Reputation is kept per audience (family, town):
+//! what helps with one can hurt with the other.
 use super::{
     people::change_opinion,
     rules::{life, VALUES},
@@ -17,6 +18,7 @@ const VALUE_NAMES: [&str; 10] = [
     "riqueza", "estatus", "familia", "fe", "libertad", "orden", "justicia", "lealtad", "saber",
     "placer",
 ];
+pub const AUDIENCES: [&str; 2] = ["familia", "pueblo"];
 const MAX_CARD_OPTIONS: usize = 8;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,16 +38,33 @@ impl Risk {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct RawCards {
-    hunger: RawCard,
+    cooldown_days: u32,
+    min_age: u32,
+    cards: Vec<RawCard>,
 }
 
 #[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
 struct RawCard {
-    min_hunger: u8,
-    min_age: u32,
-    cooldown_days: u32,
+    trigger: Trigger,
+    situation: String,
     options: Vec<RawOption>,
+}
+
+#[derive(Deserialize, Clone, Copy)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+enum Trigger {
+    #[serde(rename_all = "camelCase")]
+    Hunger {
+        min_hunger: u8,
+    },
+    Illness,
+}
+
+#[derive(Deserialize)]
+struct RawGut {
+    #[serde(rename = "trait")]
+    index: usize,
+    text: String,
 }
 
 #[derive(Deserialize)]
@@ -53,7 +72,16 @@ struct RawOption {
     label: String,
     value: String,
     risk: String,
+    #[serde(default)]
+    standing: [i8; 2],
+    #[serde(default = "yes")]
+    advisable: bool,
+    gut: RawGut,
     effect: Effect,
+}
+
+fn yes() -> bool {
+    true
 }
 
 #[derive(Deserialize, Clone, Copy)]
@@ -70,15 +98,30 @@ enum Effect {
         source: Source,
         days: u64,
         due_days: u32,
+        interest_percent: u64,
         accept_base: u32,
         refused: i8,
         owed: i8,
         repaid: i8,
         defaulted: i8,
+        repaid_standing: [i8; 2],
+        defaulted_standing: [i8; 2],
         relief: u8,
     },
     Endure {
         mood: u8,
+    },
+    Heal {
+        days: u64,
+        shorten: u32,
+    },
+    Rest {
+        shorten: u32,
+        mood: u8,
+    },
+    Push {
+        extend: u32,
+        days: u64,
     },
 }
 
@@ -93,14 +136,28 @@ struct Rule {
     label: &'static str,
     value: usize,
     risk: Risk,
+    standing: [i8; 2],
+    advisable: bool,
+    gut_trait: usize,
+    gut: &'static str,
     effect: Effect,
 }
 
-struct Cards {
-    min_hunger: u8,
-    min_age: u32,
-    cooldown_days: u32,
+struct CardRule {
+    trigger: Trigger,
+    situation: String,
     options: Vec<Rule>,
+}
+
+struct Cards {
+    cooldown_days: u32,
+    min_age: u32,
+    cards: Vec<CardRule>,
+}
+
+fn leak(text: String) -> &'static str {
+    // Rules tables live for the whole run, like every other data table.
+    Box::leak(text.into_boxed_str())
 }
 
 fn cards() -> &'static Cards {
@@ -109,36 +166,48 @@ fn cards() -> &'static Cards {
         let raw: RawCards =
             serde_json::from_str(include_str!("../../../../data/people/cards.json"))
                 .expect("Strata card data");
-        let hunger = raw.hunger;
-        assert!(
-            (2..=MAX_CARD_OPTIONS).contains(&hunger.options.len()),
-            "a card has 2 to {MAX_CARD_OPTIONS} options"
-        );
-        let options = hunger
-            .options
+        let cards = raw
+            .cards
             .into_iter()
-            .map(|option| Rule {
-                // Labels live for the whole run, like every other rules table.
-                label: Box::leak(option.label.into_boxed_str()),
-                value: VALUES
-                    .iter()
-                    .position(|name| *name == option.value)
-                    .expect("card value is one of the ten values"),
-                risk: match option.risk.as_str() {
-                    "low" => Risk::Low,
-                    "medium" => Risk::Medium,
-                    "high" => Risk::High,
-                    "unknown" => Risk::Unknown,
-                    _ => panic!("card risk band"),
-                },
-                effect: option.effect,
+            .map(|card| {
+                assert!(
+                    (2..=MAX_CARD_OPTIONS).contains(&card.options.len()),
+                    "a card has 2 to {MAX_CARD_OPTIONS} options"
+                );
+                let options = card
+                    .options
+                    .into_iter()
+                    .map(|option| Rule {
+                        label: leak(option.label),
+                        value: VALUES
+                            .iter()
+                            .position(|name| *name == option.value)
+                            .expect("card value is one of the ten values"),
+                        risk: match option.risk.as_str() {
+                            "low" => Risk::Low,
+                            "medium" => Risk::Medium,
+                            "high" => Risk::High,
+                            "unknown" => Risk::Unknown,
+                            _ => panic!("card risk band"),
+                        },
+                        standing: option.standing,
+                        advisable: option.advisable,
+                        gut_trait: option.gut.index.min(6),
+                        gut: leak(option.gut.text),
+                        effect: option.effect,
+                    })
+                    .collect();
+                CardRule {
+                    trigger: card.trigger,
+                    situation: card.situation,
+                    options,
+                }
             })
             .collect();
         Cards {
-            min_hunger: hunger.min_hunger,
-            min_age: hunger.min_age,
-            cooldown_days: hunger.cooldown_days,
-            options,
+            cooldown_days: raw.cooldown_days,
+            min_age: raw.min_age,
+            cards,
         }
     })
 }
@@ -168,16 +237,50 @@ pub struct Card {
 pub struct Obligation {
     pub creditor: usize,
     pub(super) creditor_home: usize,
+    /// What is owed now, interest and late fees included.
     pub amount: u64,
     pub due: u32,
     pub(super) event: usize,
-    pub(super) repaid: i8,
-    pub(super) defaulted: i8,
+    pub(super) opinion_repaid: i8,
+    pub(super) opinion_defaulted: i8,
+    pub(super) standing_repaid: [i8; 2],
+    pub(super) standing_defaulted: [i8; 2],
+    pub(super) extended: bool,
+}
+
+/// A debt that cannot be paid is renegotiated once, with a late fee, then written off.
+const LATE_FEE_PERCENT: u64 = 20;
+const EXTENSION_DAYS: u32 = 14;
+
+fn standing_text(change: [i8; 2]) -> String {
+    let parts: Vec<_> = change
+        .iter()
+        .zip(AUDIENCES)
+        .filter(|(change, _)| **change != 0)
+        .map(|(change, name)| format!("{name} {change:+}").replace('-', "−"))
+        .collect();
+    if parts.is_empty() {
+        String::new()
+    } else {
+        format!(", reputación {}", parts.join(" y "))
+    }
 }
 
 impl Campaign {
     pub fn obligation(&self, person: usize) -> Option<Obligation> {
         self.obligations.get(&person).copied()
+    }
+
+    /// Standing with each audience: family and town, from -100 to 100.
+    pub fn standing(&self, person: usize) -> [i8; 2] {
+        self.standing.get(&person).copied().unwrap_or_default()
+    }
+
+    fn shift_standing(&mut self, person: usize, change: [i8; 2]) {
+        let entry = self.standing.entry(person).or_default();
+        for (value, change) in entry.iter_mut().zip(change) {
+            *value = value.saturating_add(change).clamp(-100, 100);
+        }
     }
 
     fn day_cost(&self, home: usize, world: &World) -> u64 {
@@ -215,111 +318,121 @@ impl Campaign {
         best.map(|(_, id)| id)
     }
 
-    fn card_ready(&self, world: &World, person: usize) -> bool {
+    /// The first card whose trigger holds for this person, if they may be asked now.
+    fn active_card(&self, world: &World, person: usize) -> Option<&'static CardRule> {
         let rules = cards();
-        world
-            .people
-            .get(person)
-            .is_some_and(|resident| resident.died.is_none())
-            && self.lives.get(person).is_some_and(|life| {
-                life.hunger >= rules.min_hunger
-                    && world.people[person].age(world.month) >= rules.min_age
-            })
-            && !self.obligations.contains_key(&person)
-            && self
+        let resident = world.people.get(person)?;
+        let life = self.lives.get(person)?;
+        if resident.died.is_some()
+            || resident.age(world.month) < rules.min_age
+            || self
                 .card_cooldown
                 .get(&person)
-                .is_none_or(|&until| self.day >= until)
+                .is_some_and(|&until| self.day < until)
+        {
+            return None;
+        }
+        rules.cards.iter().find(|card| match card.trigger {
+            Trigger::Hunger { min_hunger } => life.hunger >= min_hunger,
+            Trigger::Illness => life.condition.is_some(),
+        })
     }
 
     fn option_amount(&self, world: &World, person: usize, rule: &Rule) -> (u64, Option<usize>) {
         let home = self.lives[person].household;
+        let day_cost = self.day_cost(home, world);
         match rule.effect {
-            Effect::Wage { days, .. } => {
+            Effect::Wage { days, .. } | Effect::Push { days, .. } => {
                 let firm = self.markets[world.people[person].town].firm / 10;
-                ((self.day_cost(home, world) * days).min(firm), None)
+                ((day_cost * days).min(firm), None)
             }
             Effect::Loan { source, days, .. } => {
-                let amount = self.day_cost(home, world) * days;
+                let amount = day_cost * days;
                 (amount, self.lender(world, person, source, amount))
             }
-            Effect::Endure { .. } => (0, None),
+            Effect::Heal { days, .. } => (day_cost * days, None),
+            Effect::Endure { .. } | Effect::Rest { .. } => (0, None),
         }
     }
 
     fn blocked(&self, world: &World, person: usize, rule: &Rule) -> Option<&'static str> {
         let (amount, lender) = self.option_amount(world, person, rule);
+        let home = self.lives[person].household;
         match rule.effect {
-            Effect::Wage { .. } if amount == 0 => Some("El mercado no puede pagar más horas."),
+            Effect::Wage { .. } | Effect::Push { .. } if amount == 0 => {
+                Some("El mercado no puede pagar más horas.")
+            }
+            Effect::Loan { .. } if self.obligations.contains_key(&person) => {
+                Some("Ya debe un favor y no puede pedir otro.")
+            }
             Effect::Loan { source, .. } if lender.is_none() => Some(match source {
                 Source::Kin => "Ningún pariente del pueblo puede prestar.",
                 Source::Neighbour => "Ningún vecino puede prestar.",
             }),
+            Effect::Heal { .. } if self.practitioners[world.people[person].town] == 0 => {
+                Some("No hay curandero en el pueblo.")
+            }
+            Effect::Heal { .. } if self.homes[home].coins < amount => {
+                Some("En casa no alcanza el dinero.")
+            }
             _ => None,
         }
     }
 
     pub fn card(&self, world: &World, person: usize) -> Option<Card> {
-        if !self.card_ready(world, person) {
-            return None;
-        }
-        let rules = cards();
+        let card = self.active_card(world, person)?;
         let life = &self.lives[person];
-        let options: Vec<_> = rules
+        let options: Vec<_> = card
             .options
             .iter()
             .map(|rule| {
                 let (amount, _) = self.option_amount(world, person, rule);
-                let cost = match rule.effect {
-                    Effect::Wage { mood, .. } => {
-                        format!("+{amount} monedas, ánimo −{mood}")
-                    }
-                    Effect::Loan { due_days, .. } => {
-                        format!("+{amount} monedas, se devuelven en {due_days} días")
-                    }
+                let effect = match rule.effect {
+                    Effect::Wage { mood, .. } => format!("+{amount} monedas, ánimo −{mood}"),
+                    Effect::Loan {
+                        due_days,
+                        interest_percent,
+                        ..
+                    } => format!(
+                        "+{amount} monedas, devuelves {} en {due_days} días",
+                        amount + amount * interest_percent / 100
+                    ),
                     Effect::Endure { .. } => "Sin coste, el hambre sigue".to_owned(),
+                    Effect::Heal { shorten, .. } => {
+                        format!("−{amount} monedas, la enfermedad dura {shorten} días menos")
+                    }
+                    Effect::Rest { shorten, .. } => {
+                        format!("Sin coste, dura {shorten} días menos, sin jornal")
+                    }
+                    Effect::Push { extend, .. } => {
+                        format!("+{amount} monedas, la enfermedad dura {extend} días más")
+                    }
                 };
                 CardOption {
                     label: rule.label,
-                    cost,
+                    cost: format!("{effect}{}", standing_text(rule.standing)),
                     risk: rule.risk,
                     value: VALUE_NAMES[rule.value],
                     blocked: self.blocked(world, person, rule),
                 }
             })
             .collect();
-        // Gut feeling: the stronger temperament points at its own kind of option.
-        let traits = life.traits;
-        let hunches = [
-            (
-                traits[1],
-                0usize,
-                "Siempre has salido adelante a fuerza de trabajo.",
-            ),
-            (traits[3], 1, "Los tuyos no te dejarían pasar hambre."),
-            (
-                traits[2],
-                2,
-                "Un vecino siempre sabe cuándo hace falta una mano.",
-            ),
-            (traits[5], 3, "Seguro que esto se arregla solo."),
-        ];
-        let gut = hunches
+        // Gut feeling: the strongest temperament points at its own kind of option.
+        let gut = card
+            .options
             .iter()
-            .max_by_key(|(strength, index, _)| (*strength, std::cmp::Reverse(*index)))
-            .map_or_else(String::new, |(_, _, text)| (*text).to_owned());
+            .enumerate()
+            .max_by_key(|(index, rule)| (life.traits[rule.gut_trait], std::cmp::Reverse(*index)))
+            .map_or_else(String::new, |(_, rule)| rule.gut.to_owned());
         let advice = world.people[person]
             .partner
             .filter(|&peer| world.people[peer].died.is_none())
             .and_then(|peer| {
-                let best = rules
+                let (_, best) = card
                     .options
                     .iter()
                     .enumerate()
-                    .filter(|(index, rule)| {
-                        !matches!(rule.effect, Effect::Endure { .. })
-                            && options[*index].blocked.is_none()
-                    })
+                    .filter(|(index, rule)| rule.advisable && options[*index].blocked.is_none())
                     .max_by_key(|(index, rule)| {
                         (
                             self.lives[peer].values[rule.value],
@@ -329,21 +442,22 @@ impl Campaign {
                 Some(format!(
                     "{} aconseja «{}»: para {} importa mucho {}.",
                     world.people[peer].name(peer),
-                    best.1.label.to_lowercase(),
+                    best.label.to_lowercase(),
                     if world.people[peer].female {
                         "ella"
                     } else {
                         "él"
                     },
-                    VALUE_NAMES[best.1.value],
+                    VALUE_NAMES[best.value],
                 ))
             });
+        let condition = life.condition.map_or("", |condition| condition.name());
         Some(Card {
             person,
-            situation: format!(
-                "{} pasa hambre y en casa no alcanza para comer. ¿Qué hace?",
-                world.people[person].name(person)
-            ),
+            situation: card
+                .situation
+                .replace("{name}", &world.people[person].name(person))
+                .replace("{condition}", &condition.to_lowercase()),
             options,
             gut,
             advice,
@@ -359,11 +473,10 @@ impl Campaign {
         if self.inputs.len() >= MAX_INPUTS {
             return Err("Se alcanzó el límite de órdenes de la partida.");
         }
-        if !self.card_ready(world, person) {
-            return Err("Esta persona no tiene una decisión pendiente.");
-        }
-        let rules = cards();
-        let rule = rules.options.get(option).ok_or("Opción desconocida.")?;
+        let card = self
+            .active_card(world, person)
+            .ok_or("Esta persona no tiene una decisión pendiente.")?;
+        let rule = card.options.get(option).ok_or("Opción desconocida.")?;
         if let Some(reason) = self.blocked(world, person, rule) {
             return Err(reason);
         }
@@ -384,7 +497,8 @@ impl Campaign {
             option: option as u8,
         });
         self.card_cooldown
-            .insert(person, self.day + rules.cooldown_days);
+            .insert(person, self.day + cards().cooldown_days);
+        self.shift_standing(person, rule.standing);
         match rule.effect {
             Effect::Wage { mood, relief, .. } => {
                 pay_wages(home, town, amount, &mut self.homes, &mut self.markets);
@@ -397,13 +511,31 @@ impl Campaign {
                 life.mood = life.mood.saturating_sub(mood);
                 life.hunger_cause = Some(choice);
             }
+            Effect::Heal { shorten, .. } => {
+                self.homes[home].coins -= amount;
+                self.markets[town].firm += amount;
+                self.shorten_illness(person, shorten);
+            }
+            Effect::Rest { shorten, mood } => {
+                self.shorten_illness(person, shorten);
+                let life = &mut self.lives[person];
+                life.mood = life.mood.saturating_sub(mood);
+            }
+            Effect::Push { extend, .. } => {
+                pay_wages(home, town, amount, &mut self.homes, &mut self.markets);
+                self.lives[person].illness_until += extend;
+                self.strained.insert(person);
+            }
             Effect::Loan {
                 due_days,
+                interest_percent,
                 accept_base,
                 refused,
                 owed,
                 repaid,
                 defaulted,
+                repaid_standing,
+                defaulted_standing,
                 relief,
                 ..
             } => {
@@ -427,16 +559,20 @@ impl Campaign {
                     change_opinion(&mut self.lives[lender].opinions, person, -owed);
                     self.lives[person].hunger = self.lives[person].hunger.saturating_sub(relief);
                     let due = self.day + due_days;
+                    let back = amount + amount * interest_percent / 100;
                     self.obligations.insert(
                         person,
                         Obligation {
                             creditor: lender,
                             creditor_home: self.lives[lender].household,
-                            amount,
+                            amount: back,
                             due,
                             event: choice,
-                            repaid,
-                            defaulted,
+                            opinion_repaid: repaid,
+                            opinion_defaulted: defaulted,
+                            standing_repaid: repaid_standing,
+                            standing_defaulted: defaulted_standing,
+                            extended: false,
                         },
                     );
                     self.event_add(
@@ -445,7 +581,7 @@ impl Campaign {
                         &[person, lender],
                         Some(choice),
                         format!(
-                            "{lender_name} prestó {amount} monedas a {name}, a devolver el día {due}."
+                            "{lender_name} prestó {amount} monedas a {name}; debe devolver {back} el día {due}."
                         ),
                     );
                 } else {
@@ -463,7 +599,13 @@ impl Campaign {
         Ok(())
     }
 
+    fn shorten_illness(&mut self, person: usize, days: u32) {
+        let life = &mut self.lives[person];
+        life.illness_until = life.illness_until.saturating_sub(days).max(self.day + 1);
+    }
+
     /// Debts come due at a fixed point of the daily order, after wages and purchases.
+    /// An unpaid debt is renegotiated once with a late fee; the second default writes it off.
     pub(super) fn settle_debts(&mut self, world: &World) {
         let due: Vec<_> = self
             .obligations
@@ -472,34 +614,50 @@ impl Campaign {
             .map(|(&person, &debt)| (person, debt))
             .collect();
         for (person, debt) in due {
-            self.obligations.remove(&person);
             let town = world.people[person].town;
             let name = world.people[person].name(person);
             let creditor = world.people[debt.creditor].name(debt.creditor);
             let origin = self.events[debt.event].day;
             let home = self.lives[person].household;
             let creditor_lives = !self.homes[debt.creditor_home].members.is_empty();
-            let (change, text) = if world.people[person].died.is_some() {
-                (
-                    0,
-                    format!("La deuda de {name} con {creditor} se perdió con su muerte."),
-                )
+            let mut outcome = None;
+            let text = if world.people[person].died.is_some() {
+                self.obligations.remove(&person);
+                format!("La deuda de {name} con {creditor} se perdió con su muerte.")
             } else if !creditor_lives {
-                (0, format!("{name} ya no tiene a quién devolver el favor."))
+                self.obligations.remove(&person);
+                format!("{name} ya no tiene a quién devolver el favor.")
             } else if self.homes[home].coins >= debt.amount {
+                self.obligations.remove(&person);
                 transfer(&mut self.homes, home, debt.creditor_home, debt.amount);
-                (
-                    debt.repaid,
-                    format!("{name} devolvió {} monedas a {creditor}.", debt.amount),
+                outcome = Some((debt.opinion_repaid, debt.standing_repaid));
+                format!("{name} devolvió {} monedas a {creditor}.", debt.amount)
+            } else if !debt.extended {
+                let late = debt.amount + debt.amount * LATE_FEE_PERCENT / 100;
+                if let Some(entry) = self.obligations.get_mut(&person) {
+                    entry.amount = late;
+                    entry.due = self.day + EXTENSION_DAYS;
+                    entry.extended = true;
+                }
+                let half = |change: i8| change / 2;
+                outcome = Some((
+                    -half(debt.opinion_defaulted),
+                    debt.standing_defaulted.map(half),
+                ));
+                format!(
+                    "{name} no pudo pagar a {creditor}: la deuda sube a {late} monedas y vence el día {}.",
+                    self.day + EXTENSION_DAYS
                 )
             } else {
-                (
-                    -debt.defaulted,
-                    format!("{name} no pudo devolver el favor a {creditor}."),
-                )
+                self.obligations.remove(&person);
+                outcome = Some((-debt.opinion_defaulted, debt.standing_defaulted));
+                format!("{name} nunca pagó a {creditor}: la deuda se dio por perdida.")
             };
-            if change != 0 && world.people[debt.creditor].died.is_none() {
-                change_opinion(&mut self.lives[debt.creditor].opinions, person, change);
+            if let Some((opinion, standing)) = outcome {
+                if world.people[debt.creditor].died.is_none() {
+                    change_opinion(&mut self.lives[debt.creditor].opinions, person, opinion);
+                }
+                self.shift_standing(person, standing);
             }
             self.event_add(
                 EventKind::Choice,
@@ -718,28 +876,49 @@ mod tests {
         assert!(goodwill(&world) > owed, "repaying earns the goodwill back");
     }
 
+    /// Empties the borrower's home into the firm and stops wages so the next due day defaults.
+    fn bankrupt(world: &mut World, person: usize) {
+        let campaign = world.campaign.as_mut().unwrap();
+        let home = campaign.lives[person].household;
+        let town = campaign.homes[home].town;
+        let all = std::mem::take(&mut campaign.homes[home].coins);
+        campaign.markets[town].firm += all;
+        campaign.markets[town].firm = 0;
+    }
+
     #[test]
-    fn an_unpaid_loan_costs_the_borrower_standing() {
+    fn an_unpaid_loan_is_renegotiated_once_then_written_off() {
         let (mut world, person, creditor, _) = accepted_loan();
         let debt = world.campaign().unwrap().obligation(person).unwrap();
-        let home = world.campaign().unwrap().life(person).unwrap().household;
+        let standing = world.campaign().unwrap().standing(person);
         while world.campaign().unwrap().day() + 1 < debt.due {
             world.advance_day();
         }
-        {
-            let campaign = world.campaign.as_mut().unwrap();
-            let town = campaign.homes[home].town;
-            let all = std::mem::take(&mut campaign.homes[home].coins);
-            campaign.markets[town].firm += all;
-            // No wages arrive on the due day either.
-            campaign.markets[town].firm = 0;
+        bankrupt(&mut world, person);
+        world.advance_day();
+        let campaign = world.campaign().unwrap();
+        let again = campaign
+            .obligation(person)
+            .expect("the debt is extended once");
+        assert!(again.amount > debt.amount, "a late fee is added");
+        assert_eq!(again.due, debt.due + 14);
+        assert!(
+            campaign.standing(person)[0] < standing[0],
+            "family standing falls"
+        );
+        assert!(campaign
+            .events()
+            .any(|event| event.text.contains("la deuda sube")));
+        while world.campaign().unwrap().day() + 1 < again.due {
+            world.advance_day();
         }
+        bankrupt(&mut world, person);
         world.advance_day();
         let campaign = world.campaign().unwrap();
         assert!(campaign.obligation(person).is_none());
         assert!(campaign
             .events()
-            .any(|event| event.text.contains("no pudo devolver")));
+            .any(|event| event.text.contains("se dio por perdida")));
         let opinion = campaign
             .life(creditor)
             .unwrap()
@@ -751,6 +930,137 @@ mod tests {
             opinion <= -20,
             "a broken promise is remembered, got {opinion}"
         );
+    }
+
+    #[test]
+    fn standing_is_kept_per_audience() {
+        // Asking a neighbour shames the family a little and builds ties in town;
+        // asking a relative does the opposite.
+        let (mut world, person) = scenario(42);
+        make_kin(&mut world, person);
+        let neighbour = option(&world, person, "neighbour");
+        world.choose_card(person, neighbour).unwrap();
+        let [family, town] = world.campaign().unwrap().standing(person);
+        assert!(family < 0 && town > 0, "got {family}, {town}");
+        let (mut world, person) = scenario(42);
+        make_kin(&mut world, person);
+        let kin = option(&world, person, "kin");
+        world.choose_card(person, kin).unwrap();
+        let [family, town] = world.campaign().unwrap().standing(person);
+        assert!(family < 0 && town == 0, "got {family}, {town}");
+    }
+
+    #[test]
+    fn interest_applies_to_neighbours_but_not_to_family() {
+        let owed = |id: &str| {
+            for seed in 1..80 {
+                let (mut world, person) = scenario(seed);
+                make_kin(&mut world, person);
+                let index = option(&world, person, id);
+                let before = world
+                    .campaign()
+                    .unwrap()
+                    .household(world.campaign().unwrap().life(person).unwrap().household)
+                    .unwrap()
+                    .coins;
+                if world.choose_card(person, index).is_ok() {
+                    if let Some(debt) = world.campaign().unwrap().obligation(person) {
+                        let home = world.campaign().unwrap().life(person).unwrap().household;
+                        let lent =
+                            world.campaign().unwrap().household(home).unwrap().coins - before;
+                        return (lent, debt.amount);
+                    }
+                }
+            }
+            panic!("no loan accepted");
+        };
+        let (lent, back) = owed("kin");
+        assert_eq!(back, lent, "the family charges nothing");
+        let (lent, back) = owed("neighbour");
+        assert_eq!(back, lent + lent / 10, "a neighbour charges ten percent");
+    }
+
+    fn sick_scenario(healer: bool) -> (World, usize) {
+        sick_with_seed(42, healer)
+    }
+
+    fn sick_with_seed(seed: u32, healer: bool) -> (World, usize) {
+        let (mut world, person) = scenario(seed);
+        let campaign = world.campaign.as_mut().unwrap();
+        campaign.lives[person].hunger = 0;
+        campaign.lives[person].condition = Some(Condition::Fever);
+        campaign.lives[person].illness_until = campaign.day + 20;
+        let town = world.people[person].town;
+        campaign.practitioners[town] = u32::from(healer);
+        (world, person)
+    }
+
+    #[test]
+    fn an_illness_card_trades_money_time_and_danger() {
+        let labels = [
+            "Buscar al curandero",
+            "Guardar cama en casa",
+            "Seguir trabajando",
+        ];
+        let until = |world: &World, person: usize| {
+            world
+                .campaign()
+                .unwrap()
+                .life(person)
+                .unwrap()
+                .illness_until
+        };
+        for (index, label) in labels.iter().enumerate() {
+            let (mut world, person) = sick_scenario(true);
+            let card = world.card(person).expect("the sick are asked");
+            assert_eq!(card.options[index].label, *label);
+            assert!(card.situation.contains("fiebre"));
+            let total = world.campaign().unwrap().total_coins();
+            let before = until(&world, person);
+            world.choose_card(person, index).unwrap();
+            assert_eq!(world.campaign().unwrap().total_coins(), total);
+            match index {
+                0 => assert_eq!(until(&world, person), before - 7),
+                1 => assert_eq!(until(&world, person), before - 3),
+                _ => {
+                    assert_eq!(until(&world, person), before + 5);
+                    assert!(world.campaign().unwrap().strained.contains(&person));
+                }
+            }
+        }
+        let (world, person) = sick_scenario(false);
+        let card = world.card(person).unwrap();
+        assert_eq!(
+            card.options[0].blocked,
+            Some("No hay curandero en el pueblo.")
+        );
+    }
+
+    #[test]
+    fn working_through_an_illness_raises_the_final_risk() {
+        let deaths = |push: bool| {
+            let mut dead = 0;
+            for seed in 1..400 {
+                let (mut world, person) = sick_with_seed(seed, false);
+                {
+                    // Pox with no medicine has a clearly visible base risk.
+                    let campaign = world.campaign.as_mut().unwrap();
+                    campaign.lives[person].condition = Some(Condition::Pox);
+                    campaign.lives[person].illness_until = campaign.day + 1;
+                }
+                if push {
+                    let last = world.card(person).unwrap().options.len() - 1;
+                    world.choose_card(person, last).unwrap();
+                    let campaign = world.campaign.as_mut().unwrap();
+                    campaign.lives[person].illness_until = campaign.day + 1;
+                }
+                world.advance_day();
+                dead += u32::from(world.person(person).died.is_some());
+            }
+            dead
+        };
+        let (resting, pushing) = (deaths(false), deaths(true));
+        assert!(pushing > resting, "{pushing} should exceed {resting}");
     }
 
     #[test]

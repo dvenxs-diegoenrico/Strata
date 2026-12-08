@@ -76,7 +76,7 @@ pub struct Life {
     pub(crate) offset: u32,
     pub(super) hunger_cause: Option<usize>,
     illness_event: Option<usize>,
-    illness_until: u32,
+    pub(super) illness_until: u32,
     pregnant: Option<(u32, usize)>,
     next_conception: u32,
 }
@@ -354,6 +354,12 @@ impl Campaign {
                         1_000
                     };
                     let risk = ((base * (1_000 - efficacy) * care) / 1_000_000).max(0) as u32;
+                    // Working through the illness makes the end of it more dangerous.
+                    let risk = if self.strained.remove(&id) {
+                        risk * 3 / 2
+                    } else {
+                        risk
+                    };
                     if roll(rng, 1_000) < risk {
                         dead.push((id, DeathCause::Illness, resident.illness_event));
                         continue;
@@ -497,6 +503,7 @@ impl Campaign {
         life.pregnant = None;
         life.condition = None;
         self.pending.remove(&id);
+        self.strained.remove(&id);
         self.event_add(
             EventKind::Death,
             Some(town),

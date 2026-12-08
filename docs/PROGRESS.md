@@ -715,7 +715,7 @@ The sim and the art line still do not talk to each other. The bridge is step D o
 
 ### Built
 
-- `data/people/cards.json` and `campaign/cards.rs`: one card, hunger. It is raised for an adult (16+) of the followed
+- `data/people/cards.json` and `campaign/cards.rs`: two cards, hunger and illness (see "Follow-up" below). Hunger: It is raised for an adult (16+) of the followed
   life who is hungry (>= 40), and shows four options: extra work (wage paid by the town firm), help from a relative,
   a favour from a neighbour, or endure. Each shows a known cost, a risk band, and the value it serves. The card also
   carries the character's gut feeling (from their own temperament, it can be wrong) and a spouse's advice (from the
@@ -754,3 +754,19 @@ conservation).
 - The ficha does not yet list an outstanding debt; it appears in the Crónica and the card cooldown only.
 - A loan has no interest and a default cancels the debt. A harsher rule needs its own replay version.
 - Next milestone item: careers (milestone 6) or funerals and family reputation, as chosen from `docs/TODO.md`.
+
+### Follow-up: the open items closed
+
+- More cards: `cards.json` is now a list of cards with a trigger (`hunger`, `illness`), a situation template and options
+  with their own gut text. The illness card offers a healer (costs coins, shortens the illness by 7 days, needs a
+  practitioner in town), bed rest (free, 3 days, no wage) or working through it (wage, +5 days, and the final recovery
+  roll is 50 percent more lethal, tracked in `Campaign::strained`). A new card is data plus a trigger.
+- Reputation per audience (§11.6 rule 4): `Campaign::standing(person)` is `[familia, pueblo]`, -100 to 100. Every
+  option lists its effect on each audience. Asking a neighbour shames the family and builds ties in town; asking a
+  relative costs family standing only; paying back moves each audience differently from a default.
+- Harsher loans: a neighbour charges 10 percent, the family nothing. An unpaid debt is renegotiated once with a 20
+  percent late fee and 14 more days, then written off. Each step is a chronicle event with the original cause. Replay
+  version 7 was never released, so these rules did not need a new version.
+- The ficha shows the debt and both standings; the right panel status line shows the debt when nothing more urgent does.
+- Still open: opinions remain one number per pair (standing is the aggregate per audience); no mentor or lawyer
+  advisors until careers exist.

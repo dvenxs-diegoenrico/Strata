@@ -1,59 +1,106 @@
 {
-  "hunger": {
-    "minHunger": 40,
-    "minAge": 16,
-    "cooldownDays": 14,
-    "options": [
-      {
-        "id": "extra",
-        "label": "Trabajar horas extra",
-        "value": "wealth",
-        "risk": "low",
-        "effect": { "kind": "wage", "days": 2, "mood": 15, "relief": 10 }
-      },
-      {
-        "id": "kin",
-        "label": "Pedir ayuda a un pariente",
-        "value": "family",
-        "risk": "low",
-        "effect": {
-          "kind": "loan",
-          "source": "kin",
-          "days": 3,
-          "dueDays": 28,
-          "acceptBase": 70,
-          "refused": 5,
-          "owed": 5,
-          "repaid": 15,
-          "defaulted": 25,
-          "relief": 10
+  "cooldownDays": 14,
+  "minAge": 16,
+  "cards": [
+    {
+      "id": "hunger",
+      "trigger": { "kind": "hunger", "minHunger": 40 },
+      "situation": "{name} pasa hambre y en casa no alcanza para comer. ¿Qué hace?",
+      "options": [
+        {
+          "label": "Trabajar horas extra",
+          "value": "wealth",
+          "risk": "low",
+          "standing": [0, 2],
+          "gut": { "trait": 1, "text": "Siempre has salido adelante a fuerza de trabajo." },
+          "effect": { "kind": "wage", "days": 2, "mood": 15, "relief": 10 }
+        },
+        {
+          "label": "Pedir ayuda a un pariente",
+          "value": "family",
+          "risk": "low",
+          "standing": [-2, 0],
+          "gut": { "trait": 3, "text": "Los tuyos no te dejarían pasar hambre." },
+          "effect": {
+            "kind": "loan",
+            "source": "kin",
+            "days": 3,
+            "dueDays": 28,
+            "interestPercent": 0,
+            "acceptBase": 70,
+            "refused": 5,
+            "owed": 5,
+            "repaid": 15,
+            "defaulted": 25,
+            "repaidStanding": [4, 1],
+            "defaultedStanding": [-8, -2],
+            "relief": 10
+          }
+        },
+        {
+          "label": "Pedir un favor a un vecino",
+          "value": "loyalty",
+          "risk": "medium",
+          "standing": [-3, 1],
+          "gut": { "trait": 2, "text": "Un vecino siempre sabe cuándo hace falta una mano." },
+          "effect": {
+            "kind": "loan",
+            "source": "neighbour",
+            "days": 3,
+            "dueDays": 28,
+            "interestPercent": 10,
+            "acceptBase": 40,
+            "refused": 10,
+            "owed": 10,
+            "repaid": 15,
+            "defaulted": 40,
+            "repaidStanding": [1, 4],
+            "defaultedStanding": [-3, -8],
+            "relief": 10
+          }
+        },
+        {
+          "label": "Aguantar y esperar un reparto",
+          "value": "freedom",
+          "risk": "high",
+          "standing": [1, -1],
+          "advisable": false,
+          "gut": { "trait": 5, "text": "Seguro que esto se arregla solo." },
+          "effect": { "kind": "endure", "mood": 5 }
         }
-      },
-      {
-        "id": "neighbour",
-        "label": "Pedir un favor a un vecino",
-        "value": "loyalty",
-        "risk": "medium",
-        "effect": {
-          "kind": "loan",
-          "source": "neighbour",
-          "days": 3,
-          "dueDays": 28,
-          "acceptBase": 40,
-          "refused": 10,
-          "owed": 10,
-          "repaid": 15,
-          "defaulted": 40,
-          "relief": 10
+      ]
+    },
+    {
+      "id": "illness",
+      "trigger": { "kind": "illness" },
+      "situation": "{name} padece {condition} y el trabajo no espera. ¿Qué hace?",
+      "options": [
+        {
+          "label": "Buscar al curandero",
+          "value": "knowledge",
+          "risk": "low",
+          "standing": [0, 0],
+          "gut": { "trait": 0, "text": "Quien sabe de hierbas sabrá qué hacer." },
+          "effect": { "kind": "heal", "days": 2, "shorten": 7 }
+        },
+        {
+          "label": "Guardar cama en casa",
+          "value": "family",
+          "risk": "low",
+          "standing": [0, -1],
+          "gut": { "trait": 3, "text": "Los tuyos te cuidarán si descansas." },
+          "effect": { "kind": "rest", "shorten": 3, "mood": 5 }
+        },
+        {
+          "label": "Seguir trabajando",
+          "value": "wealth",
+          "risk": "high",
+          "standing": [0, 2],
+          "advisable": false,
+          "gut": { "trait": 1, "text": "El campo no se cuida solo." },
+          "effect": { "kind": "push", "extend": 5, "days": 1 }
         }
-      },
-      {
-        "id": "endure",
-        "label": "Aguantar y esperar un reparto",
-        "value": "freedom",
-        "risk": "high",
-        "effect": { "kind": "endure", "mood": 5 }
-      }
-    ]
-  }
+      ]
+    }
+  ]
 }

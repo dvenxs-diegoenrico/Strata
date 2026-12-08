@@ -302,6 +302,24 @@ pub fn life_draw(demo: &Demo, campaign: &Campaign, id: usize, cursor: Vec2) {
         |(action, day)| format!("Programada · {} · {}", action.name(), date(day)),
     );
     label(&status, 301.0, 330.0, 19.0, GOLD);
+    let [family, town] = campaign.standing(id);
+    label(
+        &format!("Reputación · familia {family:+} · pueblo {town:+}").replace('-', "−"),
+        640.0,
+        303.0,
+        15.0,
+        MUTED,
+    );
+    if let Some(debt) = campaign.obligation(id) {
+        let creditor = demo.world.person(debt.creditor).name(debt.creditor);
+        label(
+            &format!("Debe {} a {creditor} · {}", debt.amount, date(debt.due)),
+            700.0,
+            247.0,
+            15.0,
+            GOLD,
+        );
+    }
     if person.died.is_none() && !demo.world.finished() {
         if pending.is_some() {
             label(

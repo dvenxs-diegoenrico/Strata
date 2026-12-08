@@ -1095,9 +1095,17 @@ async fn main() {
         demo.world
             .decree(town, strata_sim::demo_world::Decree::Drought)
             .unwrap();
-        for _ in 0..400 {
-            if demo.card.is_some() {
-                break;
+        let followed = demo.followed.unwrap();
+        for _ in 0..600 {
+            if let Some(card) = demo.world.card(followed) {
+                if card.situation.contains("hambre") && demo.card.is_some() {
+                    break;
+                }
+                // Answer any illness card on the way so the hunger card gets its turn.
+                if let Some(pick) = card.options.iter().position(|o| o.blocked.is_none()) {
+                    demo.world.choose_card(followed, pick).unwrap();
+                    demo.card = None;
+                }
             }
             demo.step_day();
         }
@@ -1612,7 +1620,7 @@ async fn main() {
             continue;
         }
         if let Some(directory) = &card_shots {
-            let views = ["decision.png", "decidido.png"];
+            let views = ["decision.png", "ficha.png", "decidido.png"];
             let output = directory.join(views[smoke_stage]);
             get_screen_data().export_png(output.to_str().unwrap());
             match smoke_stage {
@@ -1634,6 +1642,11 @@ async fn main() {
                     assert!(campaign
                         .events()
                         .any(|event| event.kind == strata_sim::campaign::EventKind::Choice));
+                    demo.click(campaign_ui::LEDGER.center(), &[]);
+                    assert!(demo.choose_life);
+                }
+                1 => {
+                    demo.click(campaign_ui::LIFE_CLOSE.center(), &[]);
                     demo.click(campaign_ui::JOURNAL.center(), &[]);
                 }
                 _ => return,
@@ -2534,6 +2547,15 @@ fn right_panel(
                 .unwrap_or_else(|| {
                     if life.hunger >= 70 {
                         format!("Hambre grave · {} %", life.hunger)
+                    } else if let Some(debt) = world
+                        .campaign()
+                        .and_then(|campaign| campaign.obligation(id))
+                    {
+                        format!(
+                            "Debe {} monedas · {}",
+                            debt.amount,
+                            campaign_ui::date(debt.due)
+                        )
                     } else if let Some((_, day)) = pending {
                         format!("Decisión · {}", campaign_ui::date(day))
                     } else if life.received_ration {

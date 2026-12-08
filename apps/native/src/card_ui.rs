@@ -10,8 +10,8 @@ use super::{button, campaign_ui::wrap, label, EDGE, GOLD, HEIGHT, MUTED, PANEL, 
 
 const FRAME: Rect = Rect::new(274.0, 202.0, 732.0, 518.0);
 pub const LATER: Rect = Rect::new(829.0, 676.0, 150.0, 35.0);
-const OPTION_TOP: f32 = 322.0;
-const OPTION_HEIGHT: f32 = 62.0;
+const OPTION_TOP: f32 = 316.0;
+const OPTION_HEIGHT: f32 = 70.0;
 const OPTION_GAP: f32 = 6.0;
 
 pub fn option_rect(index: usize) -> Rect {
@@ -88,13 +88,11 @@ impl CardPanel {
                 TEXT
             };
             label(option.label, rect.x + 14.0, rect.y + 25.0, 20.0, ink);
-            let detail = match option.blocked {
-                Some(reason) => reason.to_owned(),
-                None => format!(
-                    "{} · Riesgo {} · Sirve a: {}",
-                    option.cost,
-                    option.risk.name(),
-                    option.value
+            let (cost, terms) = match option.blocked {
+                Some(reason) => (reason.to_owned(), String::new()),
+                None => (
+                    option.cost.clone(),
+                    format!("Riesgo {} · Sirve a: {}", option.risk.name(), option.value),
                 ),
             };
             let tone = match (option.blocked, option.risk) {
@@ -102,9 +100,10 @@ impl CardPanel {
                 (None, Risk::High) => color_u8!(226, 120, 96, 255),
                 (None, _) => GOLD,
             };
-            label(&detail, rect.x + 14.0, rect.y + 49.0, 15.0, tone);
+            label(&cost, rect.x + 14.0, rect.y + 46.0, 15.0, TEXT);
+            label(&terms, rect.x + 14.0, rect.y + 63.0, 15.0, tone);
         }
-        let bottom = option_rect(self.card.options.len()).y + 14.0;
+        let bottom = option_rect(self.card.options.len()).y + 12.0;
         label(
             &format!("Intuición: «{}»", self.card.gut),
             301.0,

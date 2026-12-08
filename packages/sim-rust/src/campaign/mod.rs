@@ -15,7 +15,7 @@ mod ledger;
 mod people;
 mod rules;
 mod weather;
-pub use cards::{Card, CardOption, Obligation, Risk};
+pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use intervention::RATIONS_COST;
 pub use ledger::{FoodReport, Household, TownDeaths};
 pub use people::{Condition, DeathCause, Life};
@@ -239,6 +239,8 @@ pub struct Campaign {
     pending: BTreeMap<usize, Pending>,
     obligations: BTreeMap<usize, Obligation>,
     card_cooldown: BTreeMap<usize, u32>,
+    standing: BTreeMap<usize, [i8; 2]>,
+    strained: std::collections::BTreeSet<usize>,
 }
 
 impl Campaign {
@@ -268,6 +270,8 @@ impl Campaign {
             pending: BTreeMap::new(),
             obligations: BTreeMap::new(),
             card_cooldown: BTreeMap::new(),
+            standing: BTreeMap::new(),
+            strained: Default::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
