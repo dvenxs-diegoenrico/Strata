@@ -60,6 +60,7 @@ pub struct CampaignOptions {
     pub state: bool,
     pub justice: bool,
     pub rumors: bool,
+    pub unrest: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -142,6 +143,7 @@ impl Campaign {
         for town in 0..TOWN_COUNT {
             self.treasury[town] += collected[town] + fined[town];
             self.state_totals.wealth_levy += collected[town];
+            self.levied[town] = collected[town];
             if self.justice {
                 self.monthly_watch_town(&*world, town);
             }
@@ -151,6 +153,7 @@ impl Campaign {
             self.treasury[town] -= spent;
             self.markets[town].firm += spent;
             self.state_totals.works += spent;
+            self.relief[town] += spent;
             if collected[town] > 0 || spent > 0 {
                 let text = format!(
                     "{} recaudó {} monedas de gravámenes y destinó {} a obras que pagan jornales.",
@@ -174,7 +177,8 @@ impl World {
         if let Some(campaign) = world.campaign.as_mut() {
             campaign.careers = options.careers || options.trade;
             campaign.trade = options.trade;
-            campaign.state = options.state || options.justice || options.rumors;
+            campaign.state = options.state || options.justice || options.rumors || options.unrest;
+            campaign.unrest_on = options.unrest;
             campaign.justice = options.justice || options.rumors;
             campaign.rumors = options.rumors;
             if campaign.justice {
@@ -196,6 +200,7 @@ mod tests {
             state: true,
             justice: false,
             rumors: false,
+            unrest: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 3 {

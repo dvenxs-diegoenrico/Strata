@@ -9,9 +9,11 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     state: true,
     justice: true,
     rumors: true,
+    unrest: false,
 };
 const LAW: CampaignOptions = CampaignOptions {
     rumors: false,
+    unrest: false,
     ..GOSSIP
 };
 

@@ -418,6 +418,8 @@ A law change needs a proposer, a path (decree, vote, referendum, revolution) and
 
 **Unrest** per region rises with hunger, unemployment, tax burden, religious and ethnic tension, injustice memories, and rumors. It falls with welfare, bread and circuses, repression (short term) and legitimacy. Above thresholds: protests → strikes → riots → rebellion → civil war. Each step needs **organizers**, real agents with grievances and charisma. Remove or co-opt them and it can fizzle.
 
+**Implementation note (v1).** Unrest is a per-town number driven by hunger, levies, inequality and relief, with protests and riots that redistribute coins. No organizers, factions, rulers or legitimacy yet. See `docs/PROGRESS.md`, milestone 11.
+
 ### 8.4 Diplomacy
 
 Relations between polities: trade deals, alliances, marriages between ruling families, tribute, vassalage, embassies, spies, hostages. Opinion is built from shared history, trade dependence, ideology and the personal opinions of the leaders. Treaties are contracts with terms and break costs.

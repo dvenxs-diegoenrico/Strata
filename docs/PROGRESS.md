@@ -1012,3 +1012,38 @@ header flag `1 << 26`, needs the law rule set; every earlier save is unchanged.
 ### Open
 - Price and scarcity rumors, propaganda and deliberate lies, rumors that change what people do (shunning, refusing loans),
   newspapers, and showing tales and who believes them in the UI.
+
+## Milestone 11: unrest, protests and riots (branch `strata/politica`)
+
+First slice of DESIGN §8.3 (stability and unrest). Additive: replay version 15, header flag `1 << 25`, needs the state
+rule set; earlier saves are unchanged. No ruler, factions or war yet; those are the rest of §8 and stay open.
+
+### Built
+- `campaign/unrest.rs`, `data/world/unrest.json`. Each town has an unrest level 0-1000. Monthly it fades by 20 % and rises
+  with (a) the share of residents with hunger of 40 or more (x3), (b) coins levied per resident this month (x40), (c) how
+  far the richest 10 % of homes hold above half the town's coins (x0.1); it falls with the relief the treasury paid out
+  that month (alms and works, x40 per resident). Nothing is random.
+- At 350 a **protest** is recorded (once per episode); at 650 a **riot**: the poor (homes under 1000 coins) split 3 % of
+  what the better-off hold above 10 000. Coins move between homes only, so `total_coins` is constant; a riot with nobody to
+  give to or take from only resets the level (to 150). Unrest events chain: each links to the town's previous one.
+- `EventKind::Unrest` appended; `strata-report --unrest`; `Campaign::{unrest_enabled, unrest, unrest_totals}`;
+  the native game starts with it on. Small guarded additions: `levied` and `relief` per-town counters in `monthly_state`
+  and the alms branch of `feed()`.
+- Tests: unit (a riot moves coins and mints none, relief calms and hunger inflames, a riot with nothing to share changes no
+  balance) and `tests/unrest.rs` (conservation in both difficulties, famine gives more riots than plenty, event chains,
+  replay exact at 15 with 14 unchanged, forged header refused).
+
+### Measured
+Seeds 1-4, 50 years, state on: gentle 12-46 riots per run, historical 130-160 (famine drives it). 8 seeds with law and
+rumors, gentle: population 1704 to 1663 (-2 %), hunger deaths 255 to 258, about 95 riots per 50 years across five towns.
+
+### Decisions and deviations
+- First calibration rioted in ~45 % of town-months: the pressure counted any hunger above zero and the relief and tax terms
+  used integer division that rounded to zero. Fixed (threshold 40, multiply before dividing) and the weights re-tuned.
+- Law raises riots because the watch takes treasury money that relief would have used; reported, not tuned away.
+- Protests and riots have no effect on the ruler, laws or legitimacy because there are none yet. Strikes (§8.3 step 2)
+  would need a wage-pool effect and are not built.
+
+### Open
+- Polities with rulers, offices and succession, interest groups, laws and how they change (§8.1-8.2), legitimacy,
+  strikes, rebellion and civil war, diplomacy and war (§8.4-8.5), and showing unrest on the island map.

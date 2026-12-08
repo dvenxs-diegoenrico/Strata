@@ -1,0 +1,12 @@
+{
+  "hungerWeight": 3,
+  "taxWeight": 40,
+  "gapWeight": 1,
+  "gapFloor": 500,
+  "reliefWeight": 40,
+  "fadePercent": 80,
+  "protestAt": 350,
+  "riotAt": 650,
+  "afterRiot": 150,
+  "loot": { "fromPermille": 30, "exempt": 10000, "poorBelow": 1000 }
+}
