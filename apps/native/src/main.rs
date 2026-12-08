@@ -90,6 +90,7 @@ const GAME_RULES: strata_sim::campaign::CampaignOptions = strata_sim::campaign::
     justice: true,
     rumors: true,
     unrest: true,
+    polity: true,
 };
 
 struct Demo {

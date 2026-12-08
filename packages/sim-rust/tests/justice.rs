@@ -10,11 +10,13 @@ const LAW: CampaignOptions = CampaignOptions {
     justice: true,
     rumors: false,
     unrest: false,
+    polity: false,
 };
 const STATE: CampaignOptions = CampaignOptions {
     justice: false,
     rumors: false,
     unrest: false,
+    polity: false,
     ..LAW
 };
 

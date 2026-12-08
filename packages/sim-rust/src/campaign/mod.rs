@@ -15,6 +15,7 @@ mod intervention;
 mod justice;
 mod ledger;
 mod people;
+mod polity;
 mod relocation;
 mod rules;
 mod rumors;
@@ -29,6 +30,7 @@ pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
 pub use people::{Condition, DeathCause, Life};
+pub use polity::{PolityTotals, Seat};
 pub use relocation::Relocation;
 pub use rumors::{RumorTotals, Tale};
 pub use shipping::{island_of, sea_travel_days, MerchantTrip, SeaCargo, ISLAND_NAMES};
@@ -218,6 +220,7 @@ pub enum EventKind {
     Justice,
     Rumor,
     Unrest,
+    Politics,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -307,6 +310,10 @@ pub struct Campaign {
     levied: [u64; TOWN_COUNT],
     relief: [u64; TOWN_COUNT],
     unrest_totals: UnrestTotals,
+    riots_month: [u32; TOWN_COUNT],
+    polity: bool,
+    seats: [Option<Seat>; TOWN_COUNT],
+    polity_totals: PolityTotals,
 }
 
 impl Campaign {
@@ -364,6 +371,10 @@ impl Campaign {
             levied: [0; TOWN_COUNT],
             relief: [0; TOWN_COUNT],
             unrest_totals: UnrestTotals::default(),
+            riots_month: [0; TOWN_COUNT],
+            polity: false,
+            seats: [None; TOWN_COUNT],
+            polity_totals: PolityTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -617,6 +628,7 @@ impl Campaign {
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
             self.monthly_state(world);
             self.monthly_unrest(world);
+            self.monthly_polity(world);
             self.families(world);
             self.guardians(world);
             self.monthly_careers(world);

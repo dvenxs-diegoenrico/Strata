@@ -10,9 +10,11 @@ const REVOLT: CampaignOptions = CampaignOptions {
     justice: true,
     rumors: true,
     unrest: true,
+    polity: false,
 };
 const GOSSIP: CampaignOptions = CampaignOptions {
     unrest: false,
+    polity: false,
     ..REVOLT
 };
 
