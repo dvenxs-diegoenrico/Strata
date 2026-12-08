@@ -32,19 +32,17 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 - Reconstrucción → oficios (carpinteros) y materiales; hoy es solo dinero.
 - Muerte masiva → herencias en cadena y funerales que arruinan al hogar.
 
-## Resultado explicado a medias (aislado con ablaciones, 8 semillas, 60 años, todas las capas)
+## Resultado explicado a medias (ablaciones, 8 semillas, 60 años, todas las capas)
 
-Sin la capa: protestas 2 464, motines 742, muertes por hambre 2 323, población 11 302.
+Sin la capa: protestas 2 464, motines 742, muertes por hambre 2 323, población 11 302. Con ella:
+protestas 2 236, motines 545, hambre 2 031, población 10 829.
 
-1. **Los hurtos nivelan.** Con resentimiento pero sin que el robo enfade a nadie, el efecto neto era
-   *menos* descontento (protestas 2 236, motines 545): un hurto pasa monedas del rico al pobre. Quitar
-   solo el bonus de hurtos devolvía todo a la línea base (2 589 / 804). Eslabón que faltaba: **el robo
-   asusta al pueblo**. Ahora cada hurto del mes suma presión de descontento (`theftWeight`), y con ello
-   protestas 2 390 y motines 715, a −3 % y −4 % de la línea base. Test aislado sin desastres.
-2. **Socorro y huida no son la causa**: sin diplomacia o sin migración el efecto sigue; apagar la
-   huida deja nacimientos 18 223 y población 10 038.
-3. **Queda sin explicar**: con la capa, población −11 % (10 030), nacimientos −8 %, muertes por hambre
-   −17 %, muertes por epidemia +8 %, emigrantes +21 %. La población baja según la presión de
-   descontento añadida (sin ella 11 438, solo resentimiento 10 829, con miedo al robo 10 030), pero
-   el código no ata el descontento a los nacimientos; el camino es indirecto y no se ha encontrado.
-   Se deja anotado, no se retoca para que cuadre.
+1. **Los hurtos nivelan.** Quitar solo el bonus de hurtos tras un desastre devuelve todo a la línea
+   base (protestas 2 589, motines 804): un hurto pasa monedas del rico al pobre y nadie se enfada.
+2. **Socorro y huida no son la causa**: sin diplomacia o sin migración el efecto sigue.
+3. **El eslabón que faltaba (el robo asusta) rompe el siglo.** Presión de descontento por hurto:
+   en 60 años lo corrige (−3 %/−4 %), pero en 100 años con `ALL` la población media cae de 1 112 a 843 y
+   una semilla acaba con 83 supervivientes (pesos 1 y 2: mínimos 223 y 93). Revertido.
+4. **Pregunta abierta**: la población baja con la presión de descontento añadida (sin presión 11 438,
+   solo resentimiento 10 829) sin que el código ate descontento y nacimientos. Hasta explicarlo,
+   cualquier retoque de presión es una apuesta.

@@ -97,7 +97,7 @@ impl Campaign {
             let pressure = hungry[town] * 1_000 / people * rule.hunger_weight
                 + self.levied[town] as i64 * rule.tax_weight / people
                 + (share - rule.gap_floor).max(0) * rule.gap_weight / 10
-                + self.grievance_pressure(town, people);
+                + self.grievance_pressure(town);
             let relief = self.relief[town] as i64 * rule.relief_weight / people;
             self.levied[town] = 0;
             self.relief[town] = 0;

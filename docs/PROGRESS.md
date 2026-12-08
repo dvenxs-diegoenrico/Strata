@@ -1712,22 +1712,24 @@ diseñado (protestas +23 %, motines +40 %). No lo explico todavía: no es el soc
 
 **Next**: aislar ese resultado; rumores y culpables tras un desastre; deudas y quiebras; terremoto.
 
-## Milestone 27b — Aislar el resultado de las secuelas (sigue en versión 28)
+## Milestone 27b — Aislar el resultado de las secuelas (versión 28, sin cambios de reglas)
 
 Se hicieron ablaciones de cada reacción (8 semillas, 60 años, todas las capas) para explicar por qué
 la capa de secuelas *bajaba* el descontento en el mundo completo.
 
 - **Causa hallada**: los hurtos extra son un nivelador (pasan monedas del rico al pobre) y el robo no
-  enfadaba a nadie. Se añadió el eslabón que faltaba: los hurtos del mes asustan al pueblo y suman
-  presión de descontento (`theftWeight` 3 por cada 1 000 habitantes). Protestas y motines quedan a
-  −3 %/−4 % de la línea base (antes −9 %/−27 %). `tests/aftermath.rs` gana un test sin desastres que
-  aísla solo ese vínculo (9 tests).
-- **Versión**: el cambio se hizo dentro de la versión 28 porque aún no existe ninguna partida
-  guardada con esa versión (se añadió hace una sesión); desde aquí las reglas de la 28 quedan fijas.
-- **No explicado** (anotado en `docs/REPERCUSIONES.md`): población −11 % y nacimientos −8 % con la
-  capa. No son el socorro, ni la huida, ni los hurtos; crece con la presión de descontento añadida,
-  pero ningún código ata descontento y nacimientos. No se ha tocado nada para que cuadre.
-**Next**: rumores y culpables tras un desastre; deudas y quiebras; terremoto.
+  enfadaba a nadie. Quitar solo el bonus de hurtos devolvía protestas y motines a la línea base.
+- **Arreglo probado y retirado**: se añadió «el robo asusta al pueblo» (presión de descontento por
+  hurto). En 60 años dejaba protestas y motines a −3 %/−4 % de la línea base, pero en un siglo con
+  `CampaignOptions::ALL` desestabiliza la isla: con peso 3 la media de población pasa de 1 112 a 843
+  y la semilla 2 acaba con **83 supervivientes** (peso 1: mínimo 223; peso 2: mínimo 93). Los tests de
+  la capa de economía (`tests/economy.rs`, ≥ 400 supervivientes) lo detectaron al fusionar con `main`.
+  No se aflojó ningún test: se revirtió el cambio (la versión 28 queda como se fusionó antes).
+- **Sin resolver** (anotado en `docs/REPERCUSIONES.md`): con todas las capas las secuelas bajan
+  descontento y hambre porque el robo nivela, y el eslabón que lo corrige rompe el siglo. Hace falta
+  entender primero por qué un poco más de presión de descontento arrastra la población (sin camino
+  directo a los nacimientos en el código) antes de volver a intentarlo.
+**Next**: aislar por qué el descontento arrastra la población; rumores y culpables; deudas; terremoto.
 
 ## Milestone M1 — Economía con tensión (replay v30)
 
