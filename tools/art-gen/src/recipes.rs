@@ -174,6 +174,8 @@ pub struct Recipes {
     pub war: Option<KitRecipe>,
     /// Diplomacy between towns, appended after the war kit.
     pub diplomacy: Option<KitRecipe>,
+    /// Migration, funerals and floods, appended after the diplomacy kit.
+    pub life: Option<KitRecipe>,
     pub eras: Option<Vec<Ordered<serde_json::Value>>>,
 }
 
@@ -191,6 +193,11 @@ impl Recipes {
             fol: read_opt(repo, &format!("{r}/foliage.json"))?,
             tall: read_opt(repo, &format!("{r}/tall.json"))?,
             eras: read_opt::<EraFile>(repo, &format!("{r}/era_signifiers.json"))?.map(|f| f.eras),
+            life: if kit {
+                read_opt(repo, &format!("{r}/life_kit.json"))?
+            } else {
+                None
+            },
             diplomacy: if kit {
                 read_opt(repo, &format!("{r}/diplomacy_kit.json"))?
             } else {

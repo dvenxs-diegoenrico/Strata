@@ -363,6 +363,46 @@ pub fn kit_intact(style: &str) -> Result<(Canvas, Info), String> {
             door(&mut c, 10, 14, 21);
             (wall_top, roof) = (9, (6, 8));
         }
+        "funeral-chapel" => {
+            wall(&mut c, 4, 11, 19, 21, "plaster_shadow");
+            c.hline(4, 19, 11, "rock_light");
+            tri_roof(&mut c, 5, 7, 11, "roof_dark", "rock_mid", "ash_dark");
+            c.rect(11, 1, 12, 6, "bone");
+            c.hline(9, 14, 3, "bone");
+            door(&mut c, 10, 15, 21);
+            c.rect(9, 12, 14, 13, "ink");
+            window(&mut c, 5, 15);
+            window(&mut c, 16, 15);
+            c.rect(2, 19, 3, 21, "deep_forest");
+            c.rect(20, 19, 21, 21, "deep_forest");
+            (wall_top, roof) = (11, (5, 7));
+        }
+        "dike-lodge" => {
+            wall(&mut c, 3, 12, 20, 21, "wood_mid");
+            c.hline(3, 20, 12, "wood_dark");
+            tri_roof(&mut c, 4, 9, 12, "thatch_mid", "thatch_dark", "wood_dark");
+            door(&mut c, 9, 14, 21);
+            window(&mut c, 4, 15);
+            c.rect(15, 14, 20, 16, "soil_mid");
+            c.hline(15, 20, 14, "soil_light");
+            c.rect(16, 17, 20, 21, "soil_dark");
+            c.rect(2, 9, 2, 21, "wood_dark");
+            c.rect(1, 9, 3, 9, "brass");
+            (wall_top, roof) = (12, (4, 9));
+        }
+        "waystation" => {
+            wall(&mut c, 3, 11, 20, 21, "stone");
+            c.hline(3, 20, 11, "rock_light");
+            tri_roof(&mut c, 3, 8, 11, "roof_dark", "roof_light", "ash_dark");
+            door(&mut c, 9, 15, 21);
+            c.rect(16, 14, 18, 17, "brass");
+            c.hline(16, 18, 14, "pale_gold");
+            c.vline(17, 12, 14, "wood_dark");
+            c.rect(4, 14, 7, 21, "wood_mid");
+            c.hline(4, 7, 14, "wood_light");
+            c.rect(5, 17, 6, 19, "parchment");
+            (wall_top, roof) = (11, (3, 8));
+        }
         _ => return Err(format!("unknown kit building {style}")),
     }
     Ok((c, Info { wall_top, roof }))
@@ -746,6 +786,86 @@ pub fn kit_prop(kind: &str) -> Result<Canvas, String> {
             c.rect(2, 21, 5, 21, "rock_mid");
             c.rect(18, 21, 21, 21, "rock_mid");
         }
+        "headstone" => {
+            c.rect(9, 8, 14, 20, "rock_mid");
+            c.rect(10, 6, 13, 8, "rock_mid");
+            c.hline(10, 13, 6, "rock_light");
+            c.vline(9, 8, 20, "rock_light");
+            c.vline(14, 8, 20, "rock_dark");
+            c.rect(11, 10, 12, 14, "rock_dark");
+            c.rect(10, 12, 13, 12, "rock_dark");
+            c.rect(6, 21, 17, 21, "soil_dark");
+        }
+        "obelisk" => {
+            c.rect(10, 3, 13, 18, "bone");
+            c.rect(11, 1, 12, 3, "bone");
+            c.vline(10, 3, 18, "plaster_shadow");
+            c.vline(13, 3, 18, "rock_mid");
+            c.rect(7, 18, 16, 19, "rock_light");
+            c.rect(5, 20, 18, 21, "rock_mid");
+            c.rect(11, 6, 12, 7, "brass");
+        }
+        "bier" => {
+            c.rect(3, 12, 20, 13, "wood_mid");
+            c.hline(3, 20, 12, "wood_light");
+            c.rect(4, 14, 5, 21, "wood_dark");
+            c.rect(18, 14, 19, 21, "wood_dark");
+            c.rect(6, 8, 17, 11, "cloth_charcoal");
+            c.hline(6, 17, 8, "cloth_madder_dark");
+            c.rect(10, 5, 13, 7, "bone");
+            c.px(11, 4, "pale_gold");
+        }
+        "handcart" => {
+            c.rect(3, 12, 17, 15, "wood_mid");
+            c.hline(3, 17, 12, "wood_light");
+            c.rect(5, 6, 14, 11, "cloth_undyed");
+            c.hline(5, 14, 6, "plaster_shadow");
+            c.rect(8, 4, 11, 6, "cloth_ochre");
+            c.rect(17, 13, 20, 13, "wood_dark");
+            c.rect(6, 16, 9, 20, "wood_dark");
+            c.rect(7, 17, 8, 19, "wood_light");
+            c.rect(12, 16, 15, 20, "wood_dark");
+            c.rect(13, 17, 14, 19, "wood_light");
+        }
+        "bundle-pile" => {
+            c.rect(4, 13, 11, 20, "cloth_ochre");
+            c.hline(4, 11, 13, "pale_gold");
+            c.rect(12, 10, 19, 20, "cloth_moss");
+            c.hline(12, 19, 10, "cloth_undyed");
+            c.vline(8, 13, 20, "wood_dark");
+            c.hline(12, 19, 15, "wood_dark");
+            c.rect(3, 21, 20, 21, "soil_dark");
+        }
+        "sandbag-wall" => {
+            for (row, y) in (11..21).step_by(3).enumerate() {
+                let off = if row % 2 == 0 { 0 } else { 3 };
+                for x in (2 + off..21).step_by(6) {
+                    c.rect(
+                        x,
+                        y,
+                        (x + 5).min(21),
+                        y + 2,
+                        if row % 2 == 0 {
+                            "soil_light"
+                        } else {
+                            "cloth_undyed"
+                        },
+                    );
+                    c.hline(x, (x + 5).min(21), y + 2, "soil_dark");
+                }
+            }
+        }
+        "flood-gauge" => {
+            c.rect(10, 3, 13, 21, "wood_mid");
+            c.vline(10, 3, 21, "wood_light");
+            c.vline(13, 3, 21, "wood_dark");
+            for y in (5..20).step_by(3) {
+                c.hline(7, 9, y, "ink");
+            }
+            c.rect(10, 15, 13, 21, "water_mid");
+            c.hline(10, 13, 15, "water_foam");
+            c.rect(6, 21, 17, 21, "rock_mid");
+        }
         _ => return Err(format!("unknown kit prop {kind}")),
     }
     c.outline_sel(dark_partner);
@@ -892,6 +1012,22 @@ pub fn kit_terrain(kind: &str, rng: &mut PyRandom) -> Result<Canvas, String> {
                     "brass",
                 );
             }
+            Ok(c)
+        }
+        "flooded" => {
+            let mut c = Canvas::new(T, T);
+            c.fill("water_mid");
+            let mut occ = Cells::new();
+            dabs(&mut c, rng, "soil_mid", 6, SHAPES, &mut occ);
+            dabs(&mut c, rng, "water_foam", 3, &[(3, 1), (2, 1)], &mut occ);
+            Ok(c)
+        }
+        "silt" => {
+            let mut c = Canvas::new(T, T);
+            c.fill("soil_mid");
+            let mut occ = Cells::new();
+            dabs(&mut c, rng, "soil_light", 8, SHAPES, &mut occ);
+            dabs(&mut c, rng, "soil_dark", 4, &[(3, 2), (2, 2)], &mut occ);
             Ok(c)
         }
         _ => Err(format!("unknown kit terrain {kind}")),

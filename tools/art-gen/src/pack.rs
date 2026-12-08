@@ -353,6 +353,7 @@ pub fn pack(repo: &Path, rc: &Recipes, specs: &[Spec], pal: &Palette) -> Result<
         (&rc.council, "council_kit"),
         (&rc.war, "war_kit"),
         (&rc.diplomacy, "diplomacy_kit"),
+        (&rc.life, "life_kit"),
     ] {
         let Some(wk) = recipe else { continue };
         let b: Vec<String> = wk

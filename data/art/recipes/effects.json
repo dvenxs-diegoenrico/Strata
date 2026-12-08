@@ -163,6 +163,27 @@
    "frames": 4,
    "fps": 6,
    "use": "a blockaded port raises its beacon"
+  },
+  {
+   "id": "effect_system_village_flood-water_loop",
+   "kind": "flood-water",
+   "frames": 4,
+   "fps": 4,
+   "use": "an urgent flood warning: water rising at the edge of a town"
+  },
+  {
+   "id": "effect_system_institutions_mourning-candle_loop",
+   "kind": "mourning-candle",
+   "frames": 4,
+   "fps": 4,
+   "use": "a funeral is held (Funeral event)"
+  },
+  {
+   "id": "effect_system_town_dust-trail_loop",
+   "kind": "dust-trail",
+   "frames": 4,
+   "fps": 5,
+   "use": "a household leaves a town in crisis (migration)"
   }
  ]
 }

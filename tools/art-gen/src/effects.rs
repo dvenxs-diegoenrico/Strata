@@ -556,6 +556,55 @@ fn signal_fire(f: i32, n: i32) -> Canvas {
     c
 }
 
+fn flood_water(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    for row in 0..5 {
+        let y = 22 - row * 3;
+        for x in 0..FRAME {
+            let crest = (x + f * 2 + row * 3) % 8 < 3;
+            c.px(x, y, if crest { "water_foam" } else { "water_mid" });
+            if row < 3 {
+                c.px(x, y + 1, "water_deep");
+            }
+        }
+    }
+    c
+}
+
+fn mourning_candle(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    c.rect(10, 12, 13, 20, "bone");
+    c.vline(10, 12, 20, "plaster_shadow");
+    c.rect(9, 21, 14, 21, "wood_dark");
+    c.px(11, 11, "ink");
+    let sway = [0, 1, 0, -1][f as usize % 4];
+    c.rect(11 + sway, 8, 12 + sway, 10, "lava_hot");
+    c.px(11 + sway, 9, "pale_gold");
+    c.px(11 + sway, 7, "lava_dark");
+    c
+}
+
+fn dust_trail(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    for k in 0..4 {
+        let x = 4 + k * 4 - f % 2;
+        let y = 19 - k - (f + k) % 2;
+        c.rect(
+            x,
+            y,
+            x + 2,
+            y + 1,
+            if k < 2 { "soil_light" } else { "soil_mid" },
+        );
+        c.px(x + 1, y - 1, "dust");
+    }
+    c.rect(18, 17, 19, 20, "wood_dark");
+    c
+}
+
 /// Kinds by recipe name (`data/art/recipes/effects.json`).
 pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
     Some(match kind {
@@ -575,6 +624,9 @@ pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
         "coin-glint" => coin_glint,
         "alarm-pulse" => alarm_pulse,
         "banner-wave" => banner_wave,
+        "flood-water" => flood_water,
+        "mourning-candle" => mourning_candle,
+        "dust-trail" => dust_trail,
         "pact-seal" => pact_seal,
         "signal-fire" => signal_fire,
         "clash-spark" => clash_spark,

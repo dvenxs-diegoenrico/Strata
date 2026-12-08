@@ -112,6 +112,31 @@ pub fn town_effects(mood: Mood) -> Vec<Placement> {
     }
 }
 
+/// Water at the edge of a town while an urgent flood warning stands.
+pub fn flood_effects(urgent: bool, dikes: bool) -> Vec<Placement> {
+    match (urgent, dikes) {
+        (false, _) => vec![],
+        (true, true) => vec![("flood-water", vec2(2.4, 1.8), 0.0, 1.5)],
+        (true, false) => vec![
+            ("flood-water", vec2(2.4, 1.8), 0.0, 1.8),
+            ("flood-water", vec2(-2.6, 1.2), 0.0, 1.8),
+            ("flood-water", vec2(0.2, 2.8), 0.0, 1.8),
+        ],
+    }
+}
+
+/// Months of crisis after which households start to leave (`data/world/migration.json`).
+pub const MIGRATION_AFTER: u32 = 3;
+
+/// A dust trail on the road out of a town in prolonged crisis.
+pub fn crisis_effects(crisis_months: u32) -> Vec<Placement> {
+    if crisis_months >= MIGRATION_AFTER {
+        vec![("dust-trail", vec2(-3.0, 0.5), 0.0, 1.4)]
+    } else {
+        vec![]
+    }
+}
+
 #[derive(Deserialize)]
 struct Manifest {
     assets: Vec<Asset>,
@@ -242,6 +267,16 @@ impl Atmosphere {
         if let Some(campaign) = demo.world.campaign() {
             for (town, site) in scene.towns.iter().enumerate() {
                 for (name, offset, lift, size) in town_effects(town_mood(campaign, town)) {
+                    put(name, *site + offset, lift, size);
+                }
+                let watch = campaign.flood_watch(town);
+                for (name, offset, lift, size) in flood_effects(
+                    watch.is_some_and(|w| w.urgent),
+                    watch.is_some_and(|w| w.dikes),
+                ) {
+                    put(name, *site + offset, lift, size);
+                }
+                for (name, offset, lift, size) in crisis_effects(campaign.crisis_months(town)) {
                     put(name, *site + offset, lift, size);
                 }
                 if any_pact(town, scene.towns.len(), |a, b| campaign.has_pact(a, b)) {
@@ -383,6 +418,31 @@ mod tests {
         assert!(town_effects(Mood::Calm).is_empty());
         assert!(town_effects(Mood::Riot).iter().any(|e| e.0 == "riot-fire"));
         assert!(town_effects(Mood::War).iter().any(|e| e.0 == "clash-spark"));
+    }
+
+    #[test]
+    fn floods_and_crises_place_known_flipbooks() {
+        assert!(flood_effects(false, false).is_empty());
+        assert!(
+            flood_effects(true, true).len() < flood_effects(true, false).len(),
+            "dikes hold the water back"
+        );
+        assert!(crisis_effects(MIGRATION_AFTER - 1).is_empty());
+        assert_eq!(crisis_effects(MIGRATION_AFTER).len(), 1);
+        let books = load_books();
+        for (name, ..) in flood_effects(true, false)
+            .into_iter()
+            .chain(crisis_effects(MIGRATION_AFTER))
+        {
+            assert!(books.contains_key(name), "missing flipbook {name}");
+        }
+    }
+
+    #[test]
+    fn migration_threshold_matches_the_rules() {
+        let rules: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../data/world/migration.json")).unwrap();
+        assert_eq!(rules["crisisMonths"].as_u64(), Some(MIGRATION_AFTER as u64));
     }
 
     #[test]

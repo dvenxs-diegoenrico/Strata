@@ -1101,6 +1101,134 @@
     "..KKKKKK..",
     ".........."
    ]
+  },
+  {
+   "name": "migration",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..KKKKKK..",
+    ".KRRRRRRK.",
+    ".KRKKKKRK.",
+    ".KRRRRRRK.",
+    "..KKRRKK..",
+    "...KRRK...",
+    "...KRRK...",
+    "....KK....",
+    ".........."
+   ]
+  },
+  {
+   "name": "household",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "...KRRK...",
+    "..KRRRRK..",
+    ".KRRRRRRK.",
+    ".KWWKKWWK.",
+    ".KWWKKWWK.",
+    ".KWWKKWWK.",
+    ".KKKKKKKK.",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "funeral",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "....WW....",
+    "..KKWWKK..",
+    "..WWWWWW..",
+    "....WW....",
+    "....WW....",
+    "....WW....",
+    "..KKKKKK..",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "renown",
+   "group": "need",
+   "glyph": [
+    "....YY....",
+    "...KYYK...",
+    "..KYBBYK..",
+    ".KYBBBBYK.",
+    ".KYYYYYYK.",
+    "..KBYYBK..",
+    "..KBBBBK..",
+    "...KKKK...",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "flood",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..........",
+    "KUUKUUKUUK",
+    "UUUUUUUUUU",
+    "KKUUKKUUKK",
+    "UUUUUUUUUU",
+    "UUKKUUKKUU",
+    "UUUUUUUUUU",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "dikes",
+   "group": "need",
+   "glyph": [
+    "..........",
+    "....KK....",
+    "...KSSK...",
+    "..KSSSSK..",
+    ".KSSDDSSK.",
+    ".KSDDDDSK.",
+    "KSSDDDDSSK",
+    "KKKKKKKKKK",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "forecast",
+   "group": "overlay",
+   "glyph": [
+    "..KKKK....",
+    ".KUUUUK...",
+    "KUUUUUUK..",
+    "KUUUUUUUK.",
+    ".KKKKKKK..",
+    "...U.U....",
+    "..U.U.U...",
+    "....U.....",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "all-clear",
+   "group": "overlay",
+   "glyph": [
+    "....YY....",
+    "..Y.YY.Y..",
+    "...YYYY...",
+    "YYYYYYYYYY",
+    "...YYYY...",
+    "..Y.YY.Y..",
+    "....YY....",
+    "..........",
+    "..........",
+    ".........."
+   ]
   }
  ]
 }

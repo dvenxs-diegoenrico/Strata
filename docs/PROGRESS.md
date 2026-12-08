@@ -822,7 +822,7 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   byte for byte); the kit is
   compared with fixtures copied from the Python line (`tests/fixtures/world_kit`).
 - New commands: `cargo strata arte generate [salida]` renders all procedural art (refuses to write inside `assets`) and
-  `cargo strata arte verify` checks the generator against every committed PNG (802 reproduced, none missing, no orphans) and the packed
+  `cargo strata arte verify` checks the generator against every committed PNG (851 reproduced, none missing, no orphans) and the packed
   output against `assets/packed` (23 files identical). `cargo strata arte pack [salida]` writes the whole packed set.
 
 - Civic order & unrest wave (new art, Rust-only, no Python original; follows the treasury/levy, law/crime/justice/watch,
@@ -862,6 +862,13 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   `diplomacy_kit` manifest block, `diplomacy-kit` tag. The relief view places the embassies, forts and props around
   the towns, raises a signal fire in a town at war and a pact seal in a town holding a pact. `arte verify`
   reproduces 802 PNGs.
+- Life wave (new art, Rust-only; follows migration, funerals and floods, replay versions 20-22):
+  `data/art/recipes/life_kit.json` (funeral chapel, dike lodge and waystation x3 states; headstone, obelisk, bier,
+  handcart, bundle-pile, sandbag-wall, flood-gauge; flooded and silt terrain; mourner, gravedigger, migrant and dike
+  warden), eight icons (migration, household, funeral, renown, flood, dikes, forecast, all-clear) and three flipbooks
+  (`flood-water`, `mourning-candle`, `dust-trail`). 49 new assets, `life_kit` manifest block, `life-kit` tag. The relief
+  view places the buildings and props, shows rising water at a town under an urgent flood warning (less with dikes)
+  and a dust trail while a town is in migration crisis. `arte verify` reproduces 851 PNGs.
 
 ### Decisions and deviations
 
