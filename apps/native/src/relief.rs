@@ -6,7 +6,7 @@ use macroquad::prelude::*;
 
 use super::daylight::{self, Light, Phase};
 use super::{button, draw_followed_marker, label, sea_routes, Demo, BACK, MAP, TEXT, TOWN_POINTS};
-use crate::island::{Island, Walker};
+use crate::island::{Island, Season, Walker};
 use strata_sim::demo_world::World;
 
 mod atmosphere;
@@ -322,7 +322,12 @@ impl Relief {
             }
         }
 
+        if Season::at(demo.world.calendar().month) == Season::Winter {
+            draw_mesh(&scene.snow);
+        }
+
         let atlas = island.atlas();
+        let sun = atmosphere::sun(self.light.phase);
         let mut sprites = blank(Some(atlas));
         let mut shadows = blank(None);
         let mut furniture = blank(Some(atlas));
@@ -360,7 +365,13 @@ impl Relief {
                 );
                 continue;
             }
-            shadow(&mut shadows, p, prop.size * 0.4, color_u8!(21, 27, 22, 93));
+            sun_shadow(
+                &mut shadows,
+                p,
+                prop.size * 0.4,
+                color_u8!(21, 27, 22, 93),
+                sun,
+            );
             card(
                 &mut sprites,
                 atlas,
@@ -453,16 +464,11 @@ impl Relief {
             let base = scene.point(point) + Vec3::Y * 0.034;
             let size = 1.14 * (walker.size / 24.0).max(0.65);
             let active = demo.followed == Some(walker.id);
-            shadow(
-                &mut shadows,
-                base,
-                if active { 0.42 } else { 0.26 },
-                if active {
-                    color_u8!(226, 177, 85, 190)
-                } else {
-                    color_u8!(21, 27, 22, 105)
-                },
-            );
+            if active {
+                shadow(&mut shadows, base, 0.42, color_u8!(226, 177, 85, 190));
+            } else {
+                sun_shadow(&mut shadows, base, 0.26, color_u8!(21, 27, 22, 105), sun);
+            }
             card(
                 &mut sprites,
                 atlas,
@@ -695,6 +701,36 @@ fn project(matrix: Mat4, position: Vec3) -> Vec2 {
 fn visible_pin(point: Vec2) -> Option<Rect> {
     let rect = Rect::new(point.x - 53.0, point.y - 22.0, 106.0, 23.0);
     (MAP.contains(rect.point()) && MAP.contains(rect.point() + rect.size())).then_some(rect)
+}
+
+/// A shadow stretched away from the sun: the ellipse is lengthened along the sun's direction
+/// and pushed out with it, and its strength follows the light of the hour.
+fn sun_shadow(mesh: &mut Mesh, p: Vec3, radius: f32, color: Color, sun: atmosphere::Sun) {
+    let along = sun.direction;
+    let center = p + vec3(along.x, 0.0, along.y) * radius * 0.45 * sun.length + Vec3::Y * 0.014;
+    let color = Color {
+        a: color.a * sun.strength,
+        ..color
+    };
+    let index = mesh.vertices.len() as u16;
+    mesh.vertices
+        .push(Vertex::new(center.x, center.y, center.z, 0.0, 0.0, color));
+    let across = vec2(-along.y, along.x);
+    for i in 0..8 {
+        let a = i as f32 * std::f32::consts::FRAC_PI_4;
+        let offset =
+            along * (a.cos() * radius * sun.length.max(0.7)) + across * (a.sin() * radius * 0.77);
+        mesh.vertices.push(Vertex::new(
+            center.x + offset.x,
+            center.y,
+            center.z + offset.y,
+            0.0,
+            0.0,
+            color,
+        ));
+        mesh.indices
+            .extend([index, index + 1 + i, index + 1 + (i + 1) % 8]);
+    }
 }
 
 fn shadow(mesh: &mut Mesh, p: Vec3, radius: f32, color: Color) {

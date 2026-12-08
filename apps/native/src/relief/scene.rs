@@ -53,6 +53,8 @@ impl<'a> Tile<'a> {
 pub(super) struct Scene {
     pub frame: [Vec<Mesh>; 4],
     pub territories: Mesh,
+    /// White winter cover over dry land; drawn only in the cold season.
+    pub snow: Mesh,
     pub dry_ground: [Mesh; TOWN_COUNT],
     pub scenery: Vec<Scenery>,
     pub towns: [Vec2; TOWN_COUNT],
@@ -219,6 +221,7 @@ impl Scene {
         let mut scene = Self {
             frame: std::array::from_fn(|_| Vec::new()),
             territories: blank(None),
+            snow: blank(None),
             dry_ground: std::array::from_fn(|_| blank(None)),
             scenery: Vec::new(),
             towns,
@@ -251,6 +254,15 @@ impl Scene {
                             };
                             let deck = p.map(|v| v + Vec3::Y * 0.018);
                             quad(&mut scene.territories, deck, solid, color);
+                        }
+                        if let Some(cover) = super::atmosphere::snow_cover(tile.sprite) {
+                            let deck = p.map(|v| v + Vec3::Y * 0.03);
+                            quad(
+                                &mut scene.snow,
+                                deck,
+                                solid,
+                                Color::new(0.90, 0.94, 1.0, cover),
+                            );
                         }
                         if let Some((town, color)) = crate::weather_fx::dry_ground(
                             tile.sprite,

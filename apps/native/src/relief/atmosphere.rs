@@ -201,6 +201,63 @@ pub fn load_books() -> BTreeMap<String, Book> {
         .collect()
 }
 
+/// Days a funeral candle keeps burning at the town after a burial.
+pub const MOURNING_DAYS: u32 = 3;
+
+/// Snow lying on a ground sprite, as the alpha of the white overlay. Water, shore, lava,
+/// streets and ploughed fields stay bare; rock and mountains hold the most.
+pub fn snow_cover(sprite: &str) -> Option<f32> {
+    let bare = [
+        "water", "shallow", "beach", "lava", "road", "bridge", "cobble", "fertile",
+    ];
+    if bare.iter().any(|word| sprite.contains(word)) {
+        None
+    } else if sprite.contains("mountain") || sprite.contains("scree") {
+        Some(0.7)
+    } else {
+        Some(0.36)
+    }
+}
+
+/// Where the sun throws shadows: ground offset direction (x, z), length factor and strength.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Sun {
+    pub direction: Vec2,
+    pub length: f32,
+    pub strength: f32,
+}
+
+/// Low sun casts long shadows, noon ones are short and the moon only leaves faint ones.
+/// Dawn shadows fall west, sunset ones east, so they swing over the day.
+pub fn sun(phase: crate::daylight::Phase) -> Sun {
+    use crate::daylight::Phase;
+    let (direction, length, strength) = match phase {
+        Phase::Dawn => (vec2(-1.0, 0.35), 2.2, 0.85),
+        Phase::Noon => (vec2(0.15, 0.55), 0.8, 1.0),
+        Phase::Sunset => (vec2(1.0, 0.35), 2.4, 0.9),
+        Phase::Night => (vec2(0.4, 0.7), 1.3, 0.35),
+    };
+    Sun {
+        direction: direction.normalize(),
+        length,
+        strength,
+    }
+}
+
+/// True when `town` buried someone within the last [`MOURNING_DAYS`] days of `today`.
+pub fn recent_funeral<'a>(
+    events: impl Iterator<Item = &'a strata_sim::campaign::Event>,
+    town: usize,
+    today: u32,
+) -> bool {
+    events.into_iter().any(|e| {
+        e.kind == strata_sim::campaign::EventKind::Funeral
+            && e.town == Some(town)
+            && e.day <= today
+            && today - e.day < MOURNING_DAYS
+    })
+}
+
 pub struct Atmosphere {
     sheet: Texture2D,
     books: BTreeMap<String, Book>,
@@ -281,6 +338,9 @@ impl Atmosphere {
                 }
                 if any_pact(town, scene.towns.len(), |a, b| campaign.has_pact(a, b)) {
                     put("pact-seal", *site + vec2(-1.8, 1.4), 0.6, 1.2);
+                }
+                if recent_funeral(campaign.events().rev(), town, campaign.day()) {
+                    put("mourning-candle", *site + vec2(-1.2, -1.6), 0.0, 0.9);
                 }
                 if campaign.seat(town).is_some() {
                     put("banner-wave", *site + vec2(1.7, -1.3), 0.0, 1.6);
@@ -489,5 +549,52 @@ mod tests {
         assert_eq!(book.frame(0.0), book.frames[0]);
         assert_eq!(book.frame(6.0 / book.fps), book.frames[0]);
         assert_eq!(book.frame(1.5 / book.fps), book.frames[1]);
+    }
+
+    #[test]
+    fn snow_skips_water_streets_and_fields_and_piles_on_rock() {
+        for bare in [
+            "water_coastal_origins_deep-a_base",
+            "terrain_coastal_origins_beach-a_base",
+            "terrain_riverine_village_road-cross_intact",
+            "terrain_farmland_village_fertile-a_base",
+        ] {
+            assert_eq!(snow_cover(bare), None, "{bare}");
+        }
+        let meadow = snow_cover("terrain_woodland_origins_meadow-a_base").unwrap();
+        let rock = snow_cover("terrain_highland_origins_scree-a_base").unwrap();
+        assert!(rock > meadow && meadow > 0.0);
+    }
+
+    #[test]
+    fn shadows_are_long_at_the_ends_of_the_day_and_faint_at_night() {
+        use crate::daylight::Phase;
+        let [dawn, noon, sunset, night] = Phase::ALL.map(sun);
+        assert!(dawn.length > noon.length && sunset.length > noon.length);
+        assert!(night.strength < noon.strength);
+        assert!(dawn.direction.x < 0.0 && sunset.direction.x > 0.0);
+        for s in [dawn, noon, sunset, night] {
+            assert!((s.direction.length() - 1.0).abs() < 1e-4);
+        }
+    }
+
+    #[test]
+    fn a_candle_burns_for_three_days_after_a_funeral_in_that_town() {
+        use strata_sim::campaign::{Event, EventKind};
+        let funeral = |day, town| Event {
+            id: 0,
+            day,
+            kind: EventKind::Funeral,
+            town: Some(town),
+            actors: vec![],
+            cause: None,
+            text: String::new(),
+        };
+        let events = [funeral(10, 2)];
+        assert!(recent_funeral(events.iter(), 2, 10));
+        assert!(recent_funeral(events.iter(), 2, 12));
+        assert!(!recent_funeral(events.iter(), 2, 13));
+        assert!(!recent_funeral(events.iter(), 1, 10));
+        assert!(!recent_funeral(events.iter(), 2, 9));
     }
 }

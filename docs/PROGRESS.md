@@ -869,6 +869,12 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   (`flood-water`, `mourning-candle`, `dust-trail`). 49 new assets, `life_kit` manifest block, `life-kit` tag. The relief
   view places the buildings and props, shows rising water at a town under an urgent flood warning (less with dikes)
   and a dust trail while a town is in migration crisis. `arte verify` reproduces 851 PNGs.
+- Relief view polish (native only, no new assets): winter snow overlay over dry land (water, shore, lava, streets and
+  fields stay bare; rock holds more), drawn only in the winter months; sun-projected shadows that lengthen and swing
+  with the time of day (long at dawn and sunset, short at noon, faint at night). These are stretched blob shadows
+  tied to the daylight phase, not depth-map shadow maps like the old JS viewer. The `mourning-candle` flipbook burns
+  at a town for three days after a `Funeral` campaign event, derived from `Campaign::events()` without touching the
+  sim. Unit-tested (snow cover, sun phases, funeral window); snow and shadows checked in headless renders.
 
 ### Decisions and deviations
 
