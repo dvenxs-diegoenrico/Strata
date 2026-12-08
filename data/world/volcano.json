@@ -1,0 +1,18 @@
+{
+  "chancePermille": 50,
+  "earliestDay": 60,
+  "latestDay": 280,
+  "warningDays": 120,
+  "urgentDays": 3,
+  "hitPermille": 600,
+  "deathPermille": 40,
+  "grainBuriedPercent": 30,
+  "ashPercent": 40,
+  "neighbourPercent": 50,
+  "ashRecoveryPerYear": 10,
+  "fertileAfterYears": 20,
+  "fertileBonus": 10,
+  "fertileDecayPerYear": 1,
+  "evacuationCostPerResident": 25,
+  "evacuationCutPercent": 90
+}

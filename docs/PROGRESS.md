@@ -1524,3 +1524,27 @@ inmune "se recuperaba" dos veces). Ahora `is_sick`/`immune` se comprueban en sem
 
 **Open**: la enfermedad no frena el trabajo (solo muerte/inmunidad); contagio por barco desde puertos
 reales; la inmunidad no se hereda ni caduca. **Next**: volcán, incendio.
+
+## Milestone 24 — Volcán (DESIGN §3.5, replay versión 25)
+
+**Built**
+- `campaign/volcano.rs` + `data/world/volcano.json`: un volcán que, con un 5 % anual, avisa con
+  **señales** (temblores, humo, pozos tibios) 120 días antes; el 60 % de las señales acaba en
+  erupción y el resto es falsa alarma; solo una erupción real lanza la **urgencia** a 3 días.
+- La erupción entierra el 30 % del grano del pueblo, mata al 4 % de sus vecinos (accidente, con
+  cadena de causas) y cubre los campos de ceniza: −40 % de rendimiento que se recupera 10 puntos
+  al año; los pueblos vecinos (en el anillo de 5) reciben media ceniza. Veinte años después la
+  ceniza es suelo fértil: +10 % de rendimiento que decae 1 punto al año (cola larga del §3.5).
+- Orden **Evacuar** (comando etiqueta 15, jornales y carretas pagados por la hacienda del pueblo,
+  las monedas pasan a los hogares): recorta un 90 % las muertes.
+- Flag `1<<15`, versión 25, `--volcano`, capa `volcano` del Laboratorio, aviso/botón en Gobierno (`O`).
+- Tests `tests/volcano.rs` (7): conservación de monedas, señales ≠ certeza, ceniza y fertilidad,
+  la evacuación salva vidas con la misma semilla, replay exacto, versión anterior intacta, cabecera falsa.
+
+**Medición** (6 semillas, 100 años, `--floods --spoilage`): población final 10 645 con volcán frente
+a 10 547 sin él (+1 %, dentro del ruido). Cada semilla vive 1-8 erupciones y 14-90 muertos por siglo:
+el volcán es dramático en la Crónica pero casi neutro en la demografía, como pide un desastre raro.
+
+**Open**: la erupción no destruye casas ni cambia el mapa; el radio es el anillo de pueblos, no la
+distancia real; el rumor previo a la erupción (§3.5) aún no pasa por la red de opiniones.
+**Next**: incendio, terremoto.
