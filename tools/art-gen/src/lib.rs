@@ -1,6 +1,6 @@
 //! Procedural art for STRATA. Everything is drawn with palette *names*, so output is palette-locked by construction.
 //!
-//! This crate is a pixel-exact port of the original Python generator (kept at revision 0.7.1): the same seeded random
+//! This crate is a pixel-exact port of the original Python generator: the same seeded random
 //! streams (`rng`), the same canvas operations (`canvas`) and the same recipes (`data/art/recipes`). Parity tests compare
 //! the output against the PNGs committed in `assets/raw_generated`.
 
