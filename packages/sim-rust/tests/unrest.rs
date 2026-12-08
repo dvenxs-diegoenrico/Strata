@@ -20,6 +20,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     spoilage: false,
     epidemics: false,
     volcano: false,
+    fire: false,
 };
 const GOSSIP: CampaignOptions = CampaignOptions {
     unrest: false,
@@ -33,6 +34,7 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     spoilage: false,
     epidemics: false,
     volcano: false,
+    fire: false,
     ..REVOLT
 };
 

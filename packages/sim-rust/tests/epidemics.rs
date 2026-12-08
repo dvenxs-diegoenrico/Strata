@@ -20,10 +20,12 @@ const BASE: CampaignOptions = CampaignOptions {
     spoilage: true,
     epidemics: false,
     volcano: false,
+    fire: false,
 };
 const EPIDEMICS: CampaignOptions = CampaignOptions {
     epidemics: true,
     volcano: false,
+    fire: false,
     ..BASE
 };
 

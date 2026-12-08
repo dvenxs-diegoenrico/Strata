@@ -1547,3 +1547,27 @@ el volcán es dramático en la Crónica pero casi neutro en la demografía, como
 **Open**: la erupción no destruye casas ni cambia el mapa; el radio es el anillo de pueblos, no la
 distancia real; el rumor previo a la erupción (§3.5) aún no pasa por la red de opiniones.
 **Next**: incendio, terremoto.
+
+## Milestone 25 — Incendios (DESIGN §3.5, replay versión 26)
+
+**Built**
+- `campaign/fire.rs` + `data/world/fire.json`: cada año y pueblo, un 9 % de riesgo de incendio entre
+  los días 150-300; **triplicado en año seco** (cosecha pobre, rendimiento < 90). Aviso 14 días antes
+  (viento seco y humo; el 65 % llega a ser incendio, el resto falsa alarma) y urgencia a 2 días solo
+  si es real. Gravedad 1-3: quema el 20 % del grano por punto y mata 4 ‰ de vecinos por punto.
+  El fuego consume el monte: el mismo pueblo queda a salvo 5 años (`safe_until`).
+- Orden **Cortafuegos** (comando etiqueta 200, porque 0-15 ya están ocupadas y 16+ son actividades;
+  jornales pagados por la hacienda, las monedas pasan a los hogares): −70 % grano quemado, −80 % muertes.
+- Flag `1<<14`, versión 26, `--fire`, capa `fire` del Laboratorio. Panel Gobierno: las tres órdenes de
+  desastre (cuarentena, evacuar, cortafuegos) pasan a una fila de botones al pie del panel y sus
+  avisos a líneas de estado (antes se salían del marco, que acaba en y=720).
+- Tests `tests/fire.rs` (7): conservación de monedas, aviso ≠ certeza, años a salvo tras quemarse,
+  el cortafuegos salva grano y vidas con la misma semilla, replay exacto, versión anterior intacta,
+  cabecera falsa.
+
+**Medición** (6 semillas, 100 años): ~25 incendios y ~50-70 muertos por siglo y semilla; población
+final 10 632 con incendios frente a 10 547 sin ellos (+0,8 %, ruido). Quema ~9 M de grano por siglo,
+pero con las reservas ya acotadas por la podredumbre no cambia el hambre.
+
+**Open**: el incendio no destruye casas ni cultivos en pie; la sequía solo cambia la probabilidad.
+**Next**: terremoto; rumor previo a cada desastre por la red de opiniones; segundo bien.

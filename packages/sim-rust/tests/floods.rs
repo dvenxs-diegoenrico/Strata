@@ -20,12 +20,14 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     spoilage: false,
     epidemics: false,
     volcano: false,
+    fire: false,
 };
 const FLOODS: CampaignOptions = CampaignOptions {
     floods: true,
     spoilage: false,
     epidemics: false,
     volcano: false,
+    fire: false,
     ..FUNERALS
 };
 
