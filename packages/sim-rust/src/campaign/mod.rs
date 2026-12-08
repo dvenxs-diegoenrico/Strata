@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 
 mod cards;
 mod careers;
+mod council;
 mod intervention;
 mod justice;
 mod ledger;
@@ -26,6 +27,7 @@ mod unrest;
 mod weather;
 pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
+pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
@@ -221,6 +223,7 @@ pub enum EventKind {
     Rumor,
     Unrest,
     Politics,
+    Law,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -314,6 +317,9 @@ pub struct Campaign {
     polity: bool,
     seats: [Option<Seat>; TOWN_COUNT],
     polity_totals: PolityTotals,
+    council: bool,
+    clouts: [Clout; TOWN_COUNT],
+    council_totals: CouncilTotals,
 }
 
 impl Campaign {
@@ -373,8 +379,11 @@ impl Campaign {
             unrest_totals: UnrestTotals::default(),
             riots_month: [0; TOWN_COUNT],
             polity: false,
+            council: false,
             seats: [None; TOWN_COUNT],
             polity_totals: PolityTotals::default(),
+            clouts: [Clout::default(); TOWN_COUNT],
+            council_totals: CouncilTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -629,6 +638,7 @@ impl Campaign {
             self.monthly_state(world);
             self.monthly_unrest(world);
             self.monthly_polity(world);
+            self.monthly_council(world);
             self.families(world);
             self.guardians(world);
             self.monthly_careers(world);

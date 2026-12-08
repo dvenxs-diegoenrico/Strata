@@ -11,9 +11,11 @@ const REALM: CampaignOptions = CampaignOptions {
     rumors: true,
     unrest: true,
     polity: true,
+    council: false,
 };
 const REVOLT: CampaignOptions = CampaignOptions {
     polity: false,
+    council: false,
     ..REALM
 };
 

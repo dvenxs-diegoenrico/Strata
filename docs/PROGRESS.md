@@ -1141,3 +1141,55 @@ Depositions over 3 seeds and 30 years: 1 in gentle, 6 in historical.
 ### Open
 - Interest groups with clout (§8.1), laws catalog and the decree/vote/revolution paths (§8.2), legitimacy that reacts to
   broken promises, civil war, diplomacy and war (§8.4-8.5), and showing rulers on the map and in the chronicle UI.
+
+## Milestone 13: interest groups, statutes and the paths of law (branch `strata/leyes`)
+
+DESIGN §8.1 (interest groups, law catalogue) and §8.2 (how laws change: proposer, path, clout, losers remember).
+Additive: replay version 17, header flag `1 << 23`, needs the polity; earlier saves are unchanged.
+
+### Built
+- `campaign/council.rs`, `data/world/statutes.json`.
+- **Interest groups** per town, computed monthly: *propietarios* (home among the richest fifth), *devotos* (faith value
+  65 or more, the top fifth of a distribution that tops out at 80) and *pueblo*. Clout = half the group's share of adults
+  plus half its share of their coins (coins split per household member).
+- **Catalogue of four statutes**, each low / middle / high, the middle equal to the earlier fixed rules: wealth levy
+  (500/1000/1500 ‰ of base), merchant tariff (0/50/150 ‰), works spending (100/300/600 ‰ of the treasury above reserve),
+  watch budget (1/3/6 coins per resident per month). Each group has a preference per option in the data file. The statutes
+  are read inside `monthly_state` (levy, works), `tariff()` and `monthly_watch_town`, so they change rates only.
+- **Proposals**: once a year per town the ruler brings the change a problem points to: unrest at 300 asks for more works,
+  a treasury under 20 per resident asks for a higher levy, over 120 asks for a lower one.
+- **Paths by legitimacy**: above 750 a **decree** (no vote; if groups holding over half the clout oppose it legitimacy
+  falls 30, otherwise by their clout/20), above 400 a **council vote** (needs over half the clout), otherwise a
+  **referendum** (a majority of adults, so numbers beat wealth). A rejected proposal costs 20 legitimacy.
+- `EventKind::Law`: a proposal event (cause: the town's last unrest event) and a verdict event caused by it.
+  `strata-report --council`; native starts with it on.
+- Tests: unit (groups partition adults, preferences, the three paths and their legitimacy costs, a passed law changes
+  the rate the state uses) and `tests/council.rs` (conservation in famine, every verdict answers a proposal, laws show
+  in the seat and in state totals, replay exact at 17 with 16 unchanged, forged header refused).
+
+### A bug found on the way (fixed in this branch)
+Riots (milestone 11) took coins from the well-off *before* checking that anyone poor existed; with nobody poor the coins
+vanished. It showed as `conservación: false` in historical runs (up to 3.7 % of all money after 50 years) and the earlier
+30-year test did not reach it. Fixed (loot is computed first and applied only when it can be given) with a unit test for
+the case and a 50-year historical conservation test over three seeds. This changes version 15-17 behaviour, which existed
+for hours on this branch line and in no saved game.
+
+### Measured (8 seeds, 50 years, gentle, law + rumors + unrest + polity)
+| Rules | Population | Hunger deaths | Riots | Gini |
+| --- | --- | --- | --- | --- |
+| polity | 1720 | 251 | 96 | 642 |
+| polity + council | 1762 | 231 | 78 | 632 |
+
+Historical, seeds 1-4: 4-9 decrees and 2-6 council votes per run; one rejected vote, no referendum in these four.
+
+### Decisions and deviations
+- `devoutFaith` first guessed at 170 left the faithful with no members: the initial faith values are 20-80. Calibrated
+  from the distribution instead of assumed.
+- Legitimacy is above 750 most of the time, so most changes are decrees; the thresholds were raised from 600/300 to
+  750/400 to get votes. Referendums appear only when a ruler is weak (unit-tested, rare in runs).
+- Laws drift up (levy and works end high in most towns) because proposals only react to unrest and an empty treasury, and
+  the treasury never reaches 120 per resident. No group proposes; only rulers do.
+
+### Open
+- Groups that propose and lobby, more statutes (property, speech, religion, labour, borders), a law catalogue of ~120,
+  revolution as a path, and showing laws and clout in the UI.

@@ -21,6 +21,7 @@ const JUSTICE_RULESET: u32 = 13;
 const RUMOR_RULESET: u32 = 14;
 const UNREST_RULESET: u32 = 15;
 const POLITY_RULESET: u32 = 16;
+const COUNCIL_RULESET: u32 = 17;
 const HISTORICAL_FLAG: u32 = 1 << 31;
 const CAREER_FLAG: u32 = 1 << 30;
 const TRADE_FLAG: u32 = 1 << 29;
@@ -29,6 +30,7 @@ const JUSTICE_FLAG: u32 = 1 << 27;
 const RUMOR_FLAG: u32 = 1 << 26;
 const UNREST_FLAG: u32 = 1 << 25;
 const POLITY_FLAG: u32 = 1 << 24;
+const COUNCIL_FLAG: u32 = 1 << 23;
 const HEADER_BYTES: usize = 24;
 const LEGACY_ORDER_BYTES: usize = 6;
 const ORDER_BYTES: usize = 9;
@@ -85,8 +87,15 @@ pub fn encode(world: &World) -> Vec<u8> {
                 POLITY_FLAG
             } else {
                 0
+            }
+            | if campaign.council_enabled() {
+                COUNCIL_FLAG
+            } else {
+                0
             };
-        let mut version = if campaign.polity_enabled() {
+        let mut version = if campaign.council_enabled() {
+            COUNCIL_RULESET
+        } else if campaign.polity_enabled() {
             POLITY_RULESET
         } else if campaign.unrest_enabled() {
             UNREST_RULESET
@@ -209,9 +218,8 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         1 => LEGACY_ORDER_BYTES, // Rules still match for games with only harvest decrees.
         2 | MONTHLY_RULESET | DAILY_RULESET | SUPPLY_RULESET | WELL_RULESET
         | RELOCATION_RULESET | SHIPPING_RULESET | CARD_RULESET | CAREER_RULESET | TRADE_RULESET
-        | STATE_RULESET | JUSTICE_RULESET | RUMOR_RULESET | UNREST_RULESET | POLITY_RULESET => {
-            ORDER_BYTES
-        }
+        | STATE_RULESET | JUSTICE_RULESET | RUMOR_RULESET | UNREST_RULESET | POLITY_RULESET
+        | COUNCIL_RULESET => ORDER_BYTES,
         _ => return Err("La partida pertenece a otra versión de la simulación."),
     };
     if !(data.len() - HEADER_BYTES).is_multiple_of(record_bytes) {
@@ -230,6 +238,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let rumors = daily && raw_founders & RUMOR_FLAG != 0;
     let unrest = daily && raw_founders & UNREST_FLAG != 0;
     let polity = daily && raw_founders & POLITY_FLAG != 0;
+    let council = daily && raw_founders & COUNCIL_FLAG != 0;
     if careers && version < CAREER_RULESET
         || trade && (!careers || version < TRADE_RULESET)
         || state && version < STATE_RULESET
@@ -237,6 +246,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         || rumors && (!justice || version < RUMOR_RULESET)
         || unrest && (!state || version < UNREST_RULESET)
         || polity && (!unrest || version < POLITY_RULESET)
+        || council && (!polity || version < COUNCIL_RULESET)
     {
         return Err("Archivo de partida inválido.");
     }
@@ -249,7 +259,8 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
                 | JUSTICE_FLAG
                 | RUMOR_FLAG
                 | UNREST_FLAG
-                | POLITY_FLAG)
+                | POLITY_FLAG
+                | COUNCIL_FLAG)
     } else {
         raw_founders
     };
@@ -281,6 +292,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             rumors,
             unrest,
             polity,
+            council,
         };
         World::new_campaign_with_options(seed, founders, difficulty, options)
     } else {

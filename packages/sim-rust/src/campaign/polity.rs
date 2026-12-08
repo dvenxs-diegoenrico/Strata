@@ -63,6 +63,8 @@ pub struct Seat {
     pub legitimacy: u32,
     /// The wealth-levy law, in permille of the base rate.
     pub levy_permille: u64,
+    /// The option chosen for each statute (see `council`).
+    pub laws: [u8; council::STATUTE_COUNT],
 }
 
 impl Campaign {
@@ -136,7 +138,11 @@ impl Campaign {
         cause: Option<usize>,
     ) {
         let (rule, old) = (rules(), self.seat(town));
-        let law = self.law_of(ruler);
+        let law = match old {
+            Some(seat) if self.council => seat.levy_permille,
+            _ if self.council => self.statute_default(council::LEVY),
+            _ => self.law_of(ruler),
+        };
         let name = world.people[ruler].name(ruler);
         let event = self.event_add(
             EventKind::Politics,
@@ -163,6 +169,7 @@ impl Campaign {
             since_day: self.day,
             legitimacy: legitimacy.clamp(0, rule.start_legitimacy.max(1_000)) as u32,
             levy_permille: law,
+            laws: old.map_or(council::DEFAULT_LAWS, |seat| seat.laws),
         });
     }
 
@@ -240,6 +247,7 @@ mod tests {
             rumors: false,
             unrest: true,
             polity: true,
+            council: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 2 {

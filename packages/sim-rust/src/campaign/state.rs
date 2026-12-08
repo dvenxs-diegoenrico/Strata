@@ -62,6 +62,7 @@ pub struct CampaignOptions {
     pub rumors: bool,
     pub unrest: bool,
     pub polity: bool,
+    pub council: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -91,7 +92,10 @@ impl Campaign {
         if !self.state {
             return 0;
         }
-        let tariff = paid * rules().tariff_permille / 1_000;
+        let rate = self
+            .statute(town, council::TARIFF)
+            .unwrap_or(rules().tariff_permille);
+        let tariff = paid * rate / 1_000;
         self.treasury[town] += tariff;
         self.state_totals.tariff += tariff;
         tariff
@@ -151,8 +155,11 @@ impl Campaign {
                 self.monthly_watch_town(&*world, town);
             }
             let reserve = u64::from(world.towns[town].population) * works.reserve_per_person;
-            let spent =
-                self.treasury[town].saturating_sub(reserve) * works.monthly_permille / 1_000;
+            let spent = self.treasury[town].saturating_sub(reserve)
+                * self
+                    .statute(town, council::WORKS)
+                    .unwrap_or(works.monthly_permille)
+                / 1_000;
             self.treasury[town] -= spent;
             self.markets[town].firm += spent;
             self.state_totals.works += spent;
@@ -184,9 +191,11 @@ impl World {
                 || options.justice
                 || options.rumors
                 || options.unrest
-                || options.polity;
-            campaign.unrest_on = options.unrest || options.polity;
-            campaign.polity = options.polity;
+                || options.polity
+                || options.council;
+            campaign.unrest_on = options.unrest || options.polity || options.council;
+            campaign.polity = options.polity || options.council;
+            campaign.council = options.council;
             campaign.justice = options.justice || options.rumors;
             campaign.rumors = options.rumors;
             if campaign.justice {
@@ -210,6 +219,7 @@ mod tests {
             rumors: false,
             unrest: false,
             polity: false,
+            council: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 3 {

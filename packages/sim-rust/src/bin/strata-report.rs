@@ -6,7 +6,7 @@ use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -24,6 +24,7 @@ struct Options {
     rumors: bool,
     unrest: bool,
     polity: bool,
+    council: bool,
     stats: bool,
     tree: Option<Option<usize>>,
     load: Option<String>,
@@ -48,6 +49,7 @@ fn options() -> Result<Option<Options>, String> {
         rumors: false,
         unrest: false,
         polity: false,
+        council: false,
         stats: false,
         tree: None,
         load: None,
@@ -85,6 +87,7 @@ fn options() -> Result<Option<Options>, String> {
             "--rumors" => options.rumors = true,
             "--unrest" => options.unrest = true,
             "--polity" => options.polity = true,
+            "--council" => options.council = true,
             "--stats" => options.stats = true,
             "--tree" => {
                 let arg = value()?;
@@ -252,6 +255,28 @@ fn print_polity(campaign: &strata_sim::campaign::Campaign) {
     }
 }
 
+fn print_council(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.council_totals();
+    println!(
+        "Consejo · {} decretos · {} votaciones aprobadas ({} rechazadas) · {} referendos ({} rechazados)",
+        totals.decrees,
+        totals.votes_passed,
+        totals.votes_failed,
+        totals.referendums,
+        totals.referendums_failed
+    );
+    for town in 0..strata_sim::demo_world::TOWN_COUNT {
+        let (clout, seat) = (campaign.clout(town), campaign.seat(town));
+        println!(
+            "{:>14} peso {:?} ‰ de {:?} · leyes {:?}",
+            TOWN_NAMES[town],
+            clout.clout,
+            strata_sim::campaign::GROUPS,
+            seat.map(|seat| seat.laws)
+        );
+    }
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let Some(options) = options()? else {
         println!("{USAGE}");
@@ -275,6 +300,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 rumors: options.rumors,
                 unrest: options.unrest,
                 polity: options.polity,
+                council: options.council,
             },
         )
     };
@@ -335,6 +361,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if campaign.polity_enabled() {
             print_polity(campaign);
+        }
+        if campaign.council_enabled() {
+            print_council(campaign);
         }
         if options.map {
             let terrain = campaign.terrain();
