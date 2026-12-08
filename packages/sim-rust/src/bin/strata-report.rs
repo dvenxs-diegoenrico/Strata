@@ -6,7 +6,7 @@ use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--stories] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--stories] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -32,6 +32,7 @@ struct Options {
     floods: bool,
     spoilage: bool,
     epidemics: bool,
+    volcano: bool,
     stats: bool,
     stories: bool,
     tree: Option<Option<usize>>,
@@ -65,6 +66,7 @@ fn options() -> Result<Option<Options>, String> {
         floods: false,
         spoilage: false,
         epidemics: false,
+        volcano: false,
         stats: false,
         stories: false,
         tree: None,
@@ -111,6 +113,7 @@ fn options() -> Result<Option<Options>, String> {
             "--floods" => options.floods = true,
             "--spoilage" => options.spoilage = true,
             "--epidemics" => options.epidemics = true,
+            "--volcano" => options.volcano = true,
             "--stats" => options.stats = true,
             "--stories" => options.stories = true,
             "--tree" => {
@@ -358,6 +361,14 @@ fn print_floods(campaign: &strata_sim::campaign::Campaign) {
     );
 }
 
+fn print_volcano(campaign: &strata_sim::campaign::Campaign) {
+    let t = campaign.volcano_totals();
+    println!(
+        "Volcán: señales {}, falsas alarmas {}, erupciones {}, evacuaciones {}, muertos {}, salvados {}, grano sepultado {}",
+        t.signs, t.false_alarms, t.eruptions, t.evacuations, t.dead, t.saved, t.grain_buried
+    );
+}
+
 fn print_epidemics(campaign: &strata_sim::campaign::Campaign) {
     let t = campaign.epidemic_totals();
     println!(
@@ -404,6 +415,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 floods: options.floods,
                 spoilage: options.spoilage,
                 epidemics: options.epidemics,
+                volcano: options.volcano,
             },
         )
     };
@@ -488,6 +500,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if campaign.epidemics_enabled() {
             print_epidemics(campaign);
+        }
+        if campaign.volcano_enabled() {
+            print_volcano(campaign);
         }
         if options.map {
             let terrain = campaign.terrain();

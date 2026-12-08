@@ -19,6 +19,7 @@ const REALM: CampaignOptions = CampaignOptions {
     floods: false,
     spoilage: false,
     epidemics: false,
+    volcano: false,
 };
 const REVOLT: CampaignOptions = CampaignOptions {
     polity: false,
@@ -30,6 +31,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     floods: false,
     spoilage: false,
     epidemics: false,
+    volcano: false,
     ..REALM
 };
 

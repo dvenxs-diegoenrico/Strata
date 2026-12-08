@@ -29,6 +29,7 @@ const FUNERAL_RULESET: u32 = 21;
 const FLOOD_RULESET: u32 = 22;
 const SPOILAGE_RULESET: u32 = 23;
 const EPIDEMIC_RULESET: u32 = 24;
+const VOLCANO_RULESET: u32 = 25;
 const HISTORICAL_FLAG: u32 = 1 << 31;
 const CAREER_FLAG: u32 = 1 << 30;
 const TRADE_FLAG: u32 = 1 << 29;
@@ -45,6 +46,7 @@ const FUNERAL_FLAG: u32 = 1 << 19;
 const FLOOD_FLAG: u32 = 1 << 18;
 const SPOILAGE_FLAG: u32 = 1 << 17;
 const EPIDEMIC_FLAG: u32 = 1 << 16;
+const VOLCANO_FLAG: u32 = 1 << 15;
 const HEADER_BYTES: usize = 24;
 const LEGACY_ORDER_BYTES: usize = 6;
 const ORDER_BYTES: usize = 9;
@@ -141,8 +143,15 @@ pub fn encode(world: &World) -> Vec<u8> {
                 EPIDEMIC_FLAG
             } else {
                 0
+            }
+            | if campaign.volcano_enabled() {
+                VOLCANO_FLAG
+            } else {
+                0
             };
-        let mut version = if campaign.epidemics_enabled() {
+        let mut version = if campaign.volcano_enabled() {
+            VOLCANO_RULESET
+        } else if campaign.epidemics_enabled() {
             EPIDEMIC_RULESET
         } else if campaign.spoilage_enabled() {
             SPOILAGE_RULESET
@@ -198,6 +207,10 @@ pub fn encode(world: &World) -> Vec<u8> {
                 Input::Quarantine { tick, town } => {
                     version = version.max(EPIDEMIC_RULESET);
                     (*tick, 14, *town as u32)
+                }
+                Input::Evacuate { tick, town } => {
+                    version = version.max(VOLCANO_RULESET);
+                    (*tick, 15, *town as u32)
                 }
                 Input::Irrigate { tick, town } => {
                     version = version.max(WELL_RULESET);
@@ -291,7 +304,8 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         | RELOCATION_RULESET | SHIPPING_RULESET | CARD_RULESET | CAREER_RULESET | TRADE_RULESET
         | STATE_RULESET | JUSTICE_RULESET | RUMOR_RULESET | UNREST_RULESET | POLITY_RULESET
         | COUNCIL_RULESET | REBELLION_RULESET | DIPLOMACY_RULESET | MIGRATION_RULESET
-        | FUNERAL_RULESET | FLOOD_RULESET | SPOILAGE_RULESET | EPIDEMIC_RULESET => ORDER_BYTES,
+        | FUNERAL_RULESET | FLOOD_RULESET | SPOILAGE_RULESET | EPIDEMIC_RULESET
+        | VOLCANO_RULESET => ORDER_BYTES,
         _ => return Err("La partida pertenece a otra versión de la simulación."),
     };
     if !(data.len() - HEADER_BYTES).is_multiple_of(record_bytes) {
@@ -318,6 +332,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let floods = daily && raw_founders & FLOOD_FLAG != 0;
     let spoilage = daily && raw_founders & SPOILAGE_FLAG != 0;
     let epidemics = daily && raw_founders & EPIDEMIC_FLAG != 0;
+    let volcano = daily && raw_founders & VOLCANO_FLAG != 0;
     if careers && version < CAREER_RULESET
         || trade && (!careers || version < TRADE_RULESET)
         || state && version < STATE_RULESET
@@ -333,6 +348,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         || floods && version < FLOOD_RULESET
         || spoilage && version < SPOILAGE_RULESET
         || epidemics && version < EPIDEMIC_RULESET
+        || volcano && version < VOLCANO_RULESET
     {
         return Err("Archivo de partida inválido.");
     }
@@ -353,7 +369,8 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
                 | FUNERAL_FLAG
                 | FLOOD_FLAG
                 | SPOILAGE_FLAG
-                | EPIDEMIC_FLAG)
+                | EPIDEMIC_FLAG
+                | VOLCANO_FLAG)
     } else {
         raw_founders
     };
@@ -393,6 +410,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             floods,
             spoilage,
             epidemics,
+            volcano,
         };
         World::new_campaign_with_options(seed, founders, difficulty, options)
     } else {
@@ -427,6 +445,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             8 if version >= WELL_RULESET => world.irrigate(target)?,
             13 if version >= FLOOD_RULESET => world.build_dikes(target)?,
             14 if version >= EPIDEMIC_RULESET => world.quarantine(target)?,
+            15 if version >= VOLCANO_RULESET => world.evacuate(target)?,
             12 if version >= CAREER_RULESET => world.choose_track(target >> 3, target & 7)?,
             11 if version >= CARD_RULESET => world.choose_card(target >> 3, target & 7)?,
             9 if version >= RELOCATION_RULESET => {
