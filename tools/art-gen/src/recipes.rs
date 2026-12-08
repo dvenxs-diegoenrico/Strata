@@ -178,6 +178,8 @@ pub struct Recipes {
     pub life: Option<KitRecipe>,
     /// Grain spoilage, appended after the life kit.
     pub spoilage: Option<KitRecipe>,
+    /// Epidemics and the volcano, appended after the spoilage kit.
+    pub disaster: Option<KitRecipe>,
     pub eras: Option<Vec<Ordered<serde_json::Value>>>,
 }
 
@@ -195,6 +197,11 @@ impl Recipes {
             fol: read_opt(repo, &format!("{r}/foliage.json"))?,
             tall: read_opt(repo, &format!("{r}/tall.json"))?,
             eras: read_opt::<EraFile>(repo, &format!("{r}/era_signifiers.json"))?.map(|f| f.eras),
+            disaster: if kit {
+                read_opt(repo, &format!("{r}/disaster_kit.json"))?
+            } else {
+                None
+            },
             spoilage: if kit {
                 read_opt(repo, &format!("{r}/spoilage_kit.json"))?
             } else {

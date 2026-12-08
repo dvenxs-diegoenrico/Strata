@@ -214,6 +214,34 @@ pub fn spoiling(days: u32) -> bool {
     days > KEEP_DAYS
 }
 
+/// Flipbooks for an outbreak: fever haze once people are sick, a pennant under quarantine.
+pub fn epidemic_effects(started: bool, sick: u32, quarantine: bool) -> Vec<Placement> {
+    let mut placed = Vec::new();
+    if started && sick > 0 {
+        placed.push(("fever-haze", vec2(1.2, 2.6), 0.0, 1.2));
+    }
+    if quarantine {
+        placed.push(("banner-wave", vec2(-2.6, -0.4), 0.0, 1.4));
+    }
+    placed
+}
+
+/// Flipbooks for the volcano: steam from the signs, then plume and tremors when the eruption is
+/// certain, and a dust trail of carts once the town is told to evacuate.
+pub fn volcano_effects(urgent: bool, evacuated: bool) -> Vec<Placement> {
+    if !urgent {
+        return vec![("warm-steam", vec2(2.4, 0.6), 0.0, 1.1)];
+    }
+    let mut placed = vec![
+        ("eruption-plume", vec2(2.8, -2.2), 0.4, 2.6),
+        ("tremor-dust", vec2(-2.2, 2.4), 0.0, 1.2),
+    ];
+    if evacuated {
+        placed.push(("dust-trail", vec2(-3.4, 0.2), 0.0, 1.4));
+    }
+    placed
+}
+
 /// Grain being poured into the stores while the harvest is brought in.
 pub fn harvest_effects(season: Season) -> Vec<Placement> {
     if season == Season::Harvest {
@@ -366,6 +394,22 @@ impl Atmosphere {
                 }
                 if any_pact(town, scene.towns.len(), |a, b| campaign.has_pact(a, b)) {
                     put("pact-seal", *site + vec2(-1.8, 1.4), 0.6, 1.2);
+                }
+                if let Some(watch) = campaign.epidemic_watch(town) {
+                    for (name, offset, lift, size) in
+                        epidemic_effects(watch.started, watch.sick, watch.quarantine)
+                    {
+                        put(name, *site + offset, lift, size);
+                    }
+                }
+                if let Some(watch) = campaign.volcano_watch(town) {
+                    for (name, offset, lift, size) in volcano_effects(watch.urgent, watch.evacuated)
+                    {
+                        put(name, *site + offset, lift, size);
+                    }
+                }
+                if campaign.soil(town) < 0 {
+                    put("ashfall", *site + vec2(0.0, -1.0), 0.6, 1.8);
                 }
                 if let Some(report) = campaign.food_report(town) {
                     let days =
@@ -660,5 +704,23 @@ mod tests {
         let placed = harvest_effects(Season::Harvest);
         assert_eq!(placed.len(), 1);
         assert!(books.contains_key(placed[0].0));
+    }
+
+    #[test]
+    fn outbreaks_and_eruptions_place_known_flipbooks() {
+        assert!(epidemic_effects(false, 0, false).is_empty());
+        assert!(epidemic_effects(true, 0, false).is_empty());
+        assert_eq!(epidemic_effects(true, 3, false).len(), 1);
+        assert_eq!(epidemic_effects(true, 3, true).len(), 2);
+        assert_eq!(volcano_effects(false, false).len(), 1);
+        assert!(volcano_effects(true, true).len() > volcano_effects(true, false).len());
+        let books = load_books();
+        for (name, ..) in epidemic_effects(true, 3, true)
+            .into_iter()
+            .chain(volcano_effects(false, false))
+            .chain(volcano_effects(true, true))
+        {
+            assert!(books.contains_key(name), "missing flipbook {name}");
+        }
     }
 }

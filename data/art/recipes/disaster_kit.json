@@ -1,0 +1,122 @@
+{
+ "version": 1,
+ "note": "Epidemics and the volcano (replay versions 24-25). Appended after the spoilage kit.",
+ "buildings": [
+  {
+   "category": "building",
+   "biome": "woodland",
+   "era": "town",
+   "variant": "infirmary-a",
+   "style": "infirmary",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "ashland",
+   "era": "village",
+   "variant": "vent-lookout-a",
+   "style": "vent-lookout",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "highland",
+   "era": "village",
+   "variant": "evacuation-camp-a",
+   "style": "evacuation-camp",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  }
+ ],
+ "props": [
+  {
+   "id": "prop_woodland_town_quarantine-flag-a_base",
+   "kind": "quarantine-flag"
+  },
+  {
+   "id": "prop_woodland_village_sickbed-a_base",
+   "kind": "sickbed"
+  },
+  {
+   "id": "prop_woodland_village_herb-rack-a_base",
+   "kind": "herb-rack"
+  },
+  {
+   "id": "prop_woodland_town_quarantine-rope-a_base",
+   "kind": "quarantine-rope"
+  },
+  {
+   "id": "prop_ashland_village_warm-spring-a_base",
+   "kind": "warm-spring"
+  },
+  {
+   "id": "prop_ashland_village_ash-pile-a_base",
+   "kind": "ash-pile"
+  },
+  {
+   "id": "prop_ashland_town_crack-marker-a_base",
+   "kind": "crack-marker"
+  }
+ ],
+ "terrain": [
+  {
+   "id": "terrain_ashland_village_ash-field-a_base",
+   "kind": "ash-field"
+  },
+  {
+   "id": "terrain_ashland_village_rich-ash-a_base",
+   "kind": "rich-ash"
+  }
+ ],
+ "crowd": [
+  {
+   "facial_hair": "none",
+   "headwear": "hood",
+   "accessory": "scarf",
+   "id": "physician",
+   "name": "Isolde Pike",
+   "culture": "woodland",
+   "era": "town",
+   "skin": "b",
+   "head_shape": "oval",
+   "eyes": "round",
+   "brows": "soft",
+   "nose": "small",
+   "hair": "bun",
+   "hair_color": "hair_brown",
+   "cut": "robe",
+   "cloth_base": "undyed",
+   "cloth_accent": "moss"
+  },
+  {
+   "facial_hair": "beard",
+   "headwear": "cap",
+   "accessory": "none",
+   "id": "ventwatcher",
+   "name": "Garrick Soot",
+   "culture": "ashland",
+   "era": "village",
+   "skin": "e",
+   "head_shape": "square",
+   "eyes": "small",
+   "brows": "thick",
+   "nose": "broad",
+   "hair": "short",
+   "hair_color": "hair_black",
+   "cut": "tunic",
+   "cloth_base": "charcoal",
+   "cloth_accent": "ochre"
+  }
+ ]
+}

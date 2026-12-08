@@ -888,6 +888,15 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   «Historias» panel now draws each story's badge through a new `icons` module (packed `icons.png` looked up by name);
   a test checks every pattern in `strata_sim::stories::PATTERNS` has its own packed icon. `arte verify` reproduces 885 PNGs.
   Lab v1 (milestone 22) is a tooling milestone and needs no art.
+- Disaster wave (new art, Rust-only; follows epidemics and the volcano, replay versions 24-25):
+  `data/art/recipes/disaster_kit.json` (infirmary, vent lookout and evacuation camp x3 states; quarantine flag, sickbed,
+  herb rack, quarantine rope, warm spring, ash pile, crack marker; ash-field and rich-ash terrain; physician and vent
+  watcher), eight icons (outbreak, quarantine, immunity, tremor, volcano, evacuate, ash, rich-soil) and four flipbooks
+  (`fever-haze`, `warm-steam`, `eruption-plume`, `tremor-dust`). 40 new assets, `disaster_kit` manifest block,
+  `disaster-kit` tag. The relief view places the buildings and props around the towns, shows fever haze while people are
+  sick and a pennant under quarantine, steam on volcano signs, plume plus tremors on the urgent warning (and a dust trail
+  once evacuated), and ashfall while a town's soil is below zero. Placement is unit-tested; the live effects are not
+  rendered. `arte verify` reproduces 925 PNGs.
 
 ### Decisions and deviations
 
