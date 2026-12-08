@@ -1259,3 +1259,18 @@ fmt, wasm check and the century report (`guerra: 0` there since diplomacy is off
 
 ### Open
 - Alliances, marriages, tribute, espionage, armies on the map, mobilisation's labour and price shock, war aftermath.
+
+## Milestone 16: government panel in the native game (branch `strata/diplomacia`)
+
+### Built
+- `apps/native/src/government_ui.rs`: panel opened with `O` or the «Gobierno» button (bottom bar, shown when the rules
+  include a polity). One tab per town: ruler and tenure, legitimacy and unrest meters, treasury, the four statutes in
+  force, clout of each interest group, a rising in progress, relation / pact / war with each other town. Read-only.
+- Wired like the lineage panel (click, Escape, modal state, guide page).
+
+### Verified
+Release build, `cargo fmt --check`, native tests (15). The panel itself is not covered by the screenshot smoke run (needs
+a window; not available in this environment), so it has only been compiled, not seen.
+
+### Open
+- A visual check on a desktop, putting rulers and wars on the map, and a player decree lever from the panel.
