@@ -116,3 +116,8 @@ Every new asset is in `assets/packed/manifest.json` with `id, sheet, x,y,w,h, co
 - **Surface maps (data, not art)** — `render_surface.py` -> `sprites_surface.png`, `sprites_tall_surface.png` (same UV layout as the sheet they pair with). R = painted strata/brush detail (128 neutral), G = edge wear (convex highlights + rims), B = contact shadow/AO (255 open), A = sprite alpha. Viewer use: `lum += (R-128)/128*uBrush`, wear lightens G pixels, AO multiplies by B/255, all BEFORE the 3D-LUT snap so output stays on-palette.
 - **hand_refined** still wins and is never written; tests now also cover foliage, flipbook strips and tall characters (and a wrong-size strip fails the build).
 - Recipes: `data/art/recipes/{foliage,effects,tall}.json`. Tests: 136 passing.
+
+## 14. Era signifiers (Strata Expansion, 7 eras)
+- 7 era emblem icons (banner-shaped badges, category by shape): `icon_system_origins_era-{origins,agrarian,industrial,grid,network,bio,horizon}_intact` in `icons.png` (appended after the 20 existing icons, so those UVs did not move).
+- `data/art/recipes/era_signifiers.json` -> `manifest["era_signifiers"]`: per era index 1..7 `key, label, icon, icon_uv, accent/accent_hex, world_fx/world_fx_ids (flipbook kinds), building_tint`. The sim only needs to emit the era index; viewers look the rest up here. The build fails if an icon, palette colour or flipbook reference is unknown.
+- Tests: 148 passing (`TestEraSignifiers`).

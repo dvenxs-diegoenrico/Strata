@@ -536,6 +536,24 @@ def build(root: Path, quiet=False):
         manifest["foliage"] = {"leaf_clumps": [c["id"] for c in extra["foliage"]["clumps"]], "ramp": extra["foliage"]["ramp"],
                                "ramp_hex": [pal.colors[n] for n in extra["foliage"]["ramp"]], "glint": pal.colors[extra["foliage"]["glint"]],
                                "card_px": [24, 24], "note": "cutout cards (alpha < 0.5 discarded); light them with the canopy sphere normal"}
+    era_file = root / "data/art/recipes/era_signifiers.json"
+    if era_file.exists():
+        ids = {a["id"] for a in manifest["assets"]}
+        eras = json.loads(era_file.read_text())["eras"]
+        fb = manifest.get("flipbooks", {})
+        errs = []
+        for e in eras:
+            if e["icon"] not in ids:
+                errs.append(f"era {e['index']}: unknown icon {e['icon']}")
+            errs += [f"era {e['index']}: unknown colour {n}" for n in e["accent"] + e["building_tint"] if n not in pal.colors]
+            errs += [f"era {e['index']}: unknown flipbook {k}" for k in e["world_fx"] if k not in fb]
+        if [e["index"] for e in eras] != list(range(1, len(eras) + 1)):
+            errs.append("era indices must be 1..N in order")
+        if errs:
+            raise PipelineError("era_signifiers.json: " + "; ".join(errs))
+        manifest["era_signifiers"] = [{**e, "icon_uv": next(a["uv"] for a in manifest["assets"] if a["id"] == e["icon"]),
+                                       "accent_hex": [pal.colors[n] for n in e["accent"]],
+                                       "world_fx_ids": [fb[k] for k in e["world_fx"]]} for e in eras]
     manifest["animations"] = annotate_animations(entries, tiles, cast, profs)
 
     # --- 3D / shader support data (NOT art sheets: these are data maps and are exempt from palette checks) ---

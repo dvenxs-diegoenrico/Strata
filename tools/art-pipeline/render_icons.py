@@ -17,6 +17,8 @@ def _in_shape(shape, x, y):
         return (x - 7.5) ** 2 + (y - 7.5) ** 2 <= 6.5 ** 2
     if not (1 <= x <= 14 and 1 <= y <= 14):
         return False
+    if shape == "banner":                                   # era emblems (a pennant with a notched foot): category by shape
+        return not (y >= 13 and abs(x - 7.5) <= (y - 12) * 1.5 + 0.5 - (0 if y == 14 else 1))
     cut = {"square": 1, "octagon": 3}[shape]
     return min(x - 1, 14 - x) + min(y - 1, 14 - y) >= cut
 

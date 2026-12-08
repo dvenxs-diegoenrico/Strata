@@ -653,7 +653,7 @@ class TestIcons(Base):
 
     def test_inventory_6_professions_8_needs_6_overlays(self):
         icons = self.ids("icon_")
-        self.assertEqual(len(icons), 20)
+        self.assertEqual(len(icons), 20 + 7)                       # + 7 era emblems (TestEraSignifiers)
         for grp, names in (("profession", self.PROF), ("need", self.NEEDS), ("overlay", self.OVER)):
             for n in names:
                 a, _ = self.icon(n)
@@ -1764,6 +1764,49 @@ class TestHandRefinedNewAssetKinds(unittest.TestCase):
         Image.new("RGBA", (24, 24), (0, 0, 0, 0)).save(self.hr / "effect_coastal_village_water-ripple_loop.png")
         with self.assertRaises(P.PipelineError):
             P.build(self.root, quiet=True)
+
+
+class TestEraSignifiers(Base):
+    ERAS = ["origins", "agrarian", "industrial", "grid", "network", "bio", "horizon"]
+
+    def test_seven_era_icons_on_the_icons_sheet_with_uvs(self):
+        for n in self.ERAS:
+            a = self.by_id[f"icon_system_origins_era-{n}_intact"]
+            P.parse_name(a["id"])
+            self.assertEqual((a["sheet"], a["w"], a["h"]), ("icons.png", 16, 16))
+            self.assertEqual(len(a["uv"]), 4)
+
+    def test_era_icons_are_banners_not_circles_squares_or_octagons(self):
+        im = Image.open(self.root / self.by_id["icon_system_origins_era-origins_intact"]["raw"]).convert("RGBA")
+        self.assertEqual(im.getpixel((8, 15))[3], 0, "banner has a notched foot")
+        prof = Image.open(self.root / self.by_id["icon_system_origins_fisher_intact"]["raw"]).convert("RGBA")
+        self.assertNotEqual(im.tobytes(), prof.tobytes())
+
+    def test_manifest_era_signifiers_resolve_to_real_assets_colours_and_flipbooks(self):
+        es = self.manifest["era_signifiers"]
+        self.assertEqual([e["index"] for e in es], list(range(1, 8)))
+        fb_ids = set(self.manifest["flipbooks"].values())
+        for e in es:
+            self.assertIn(e["icon"], self.by_id)
+            self.assertEqual(e["icon_uv"], self.by_id[e["icon"]]["uv"])
+            self.assertTrue(set(e["world_fx_ids"]) <= fb_ids)
+            self.assertTrue(all(h in self.pal.hexes for h in e["accent_hex"]))
+        self.assertEqual(es[0]["label"], "Origins & Frontier")
+        self.assertEqual(es[6]["label"], "Strata Horizon (+500 Years)")
+
+    def test_unknown_reference_fails_the_build(self):
+        import shutil
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            root = make_root(tmp)
+            f = root / "data/art/recipes/era_signifiers.json"
+            d = json.loads(f.read_text())
+            d["eras"][0]["world_fx"] = ["no-such-fx"]
+            f.write_text(json.dumps(d))
+            with self.assertRaises(P.PipelineError):
+                P.build(root, quiet=True)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 
 if __name__ == "__main__":

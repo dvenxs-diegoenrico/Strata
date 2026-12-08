@@ -31461,6 +31461,465 @@
    ]
   },
   {
+   "id": "icon_system_origins_era-origins_intact",
+   "sheet": "icons.png",
+   "x": 64,
+   "y": 16,
+   "w": 16,
+   "h": 16,
+   "col": 4,
+   "row": 1,
+   "raw": "assets/raw_generated/icons/icon_system_origins_era-origins_intact.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "footprint": null,
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#4B3626",
+    "#7A5A3C",
+    "#B65A3C",
+    "#CFC0A5",
+    "#D0AE71",
+    "#E4C98D",
+    "#E7DDC9"
+   ],
+   "category": "icon",
+   "culture_biome": "system",
+   "era": "origins",
+   "variant": "era-origins",
+   "state": "intact",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "system"
+   ],
+   "states": [
+    "intact"
+   ],
+   "visual_layer": "ui_icon",
+   "accessibility": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "group": "era",
+    "shape": "banner",
+    "tile_role": "icon"
+   },
+   "uv": [
+    0.25,
+    0.5,
+    0.3125,
+    1.0
+   ]
+  },
+  {
+   "id": "icon_system_origins_era-agrarian_intact",
+   "sheet": "icons.png",
+   "x": 80,
+   "y": 16,
+   "w": 16,
+   "h": 16,
+   "col": 5,
+   "row": 1,
+   "raw": "assets/raw_generated/icons/icon_system_origins_era-agrarian_intact.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "footprint": null,
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#405443",
+    "#4B3626",
+    "#CFC0A5",
+    "#D0AE71",
+    "#E7DDC9"
+   ],
+   "category": "icon",
+   "culture_biome": "system",
+   "era": "origins",
+   "variant": "era-agrarian",
+   "state": "intact",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "system"
+   ],
+   "states": [
+    "intact"
+   ],
+   "visual_layer": "ui_icon",
+   "accessibility": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "group": "era",
+    "shape": "banner",
+    "tile_role": "icon"
+   },
+   "uv": [
+    0.3125,
+    0.5,
+    0.375,
+    1.0
+   ]
+  },
+  {
+   "id": "icon_system_origins_era-industrial_intact",
+   "sheet": "icons.png",
+   "x": 96,
+   "y": 16,
+   "w": 16,
+   "h": 16,
+   "col": 6,
+   "row": 1,
+   "raw": "assets/raw_generated/icons/icon_system_origins_era-industrial_intact.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "footprint": null,
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#4B3626",
+    "#CFC0A5",
+    "#E4C98D",
+    "#E7DDC9"
+   ],
+   "category": "icon",
+   "culture_biome": "system",
+   "era": "origins",
+   "variant": "era-industrial",
+   "state": "intact",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "system"
+   ],
+   "states": [
+    "intact"
+   ],
+   "visual_layer": "ui_icon",
+   "accessibility": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "group": "era",
+    "shape": "banner",
+    "tile_role": "icon"
+   },
+   "uv": [
+    0.375,
+    0.5,
+    0.4375,
+    1.0
+   ]
+  },
+  {
+   "id": "icon_system_origins_era-grid_intact",
+   "sheet": "icons.png",
+   "x": 112,
+   "y": 16,
+   "w": 16,
+   "h": 16,
+   "col": 7,
+   "row": 1,
+   "raw": "assets/raw_generated/icons/icon_system_origins_era-grid_intact.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "footprint": null,
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#CFC0A5",
+    "#E4C98D",
+    "#E7DDC9"
+   ],
+   "category": "icon",
+   "culture_biome": "system",
+   "era": "origins",
+   "variant": "era-grid",
+   "state": "intact",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "system"
+   ],
+   "states": [
+    "intact"
+   ],
+   "visual_layer": "ui_icon",
+   "accessibility": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "group": "era",
+    "shape": "banner",
+    "tile_role": "icon"
+   },
+   "uv": [
+    0.4375,
+    0.5,
+    0.5,
+    1.0
+   ]
+  },
+  {
+   "id": "icon_system_origins_era-network_intact",
+   "sheet": "icons.png",
+   "x": 128,
+   "y": 16,
+   "w": 16,
+   "h": 16,
+   "col": 8,
+   "row": 1,
+   "raw": "assets/raw_generated/icons/icon_system_origins_era-network_intact.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "footprint": null,
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#54758A",
+    "#CFC0A5",
+    "#E7DDC9"
+   ],
+   "category": "icon",
+   "culture_biome": "system",
+   "era": "origins",
+   "variant": "era-network",
+   "state": "intact",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "system"
+   ],
+   "states": [
+    "intact"
+   ],
+   "visual_layer": "ui_icon",
+   "accessibility": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "group": "era",
+    "shape": "banner",
+    "tile_role": "icon"
+   },
+   "uv": [
+    0.5,
+    0.5,
+    0.5625,
+    1.0
+   ]
+  },
+  {
+   "id": "icon_system_origins_era-bio_intact",
+   "sheet": "icons.png",
+   "x": 144,
+   "y": 16,
+   "w": 16,
+   "h": 16,
+   "col": 9,
+   "row": 1,
+   "raw": "assets/raw_generated/icons/icon_system_origins_era-bio_intact.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "footprint": null,
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#405443",
+    "#CFC0A5",
+    "#E4C98D",
+    "#E7DDC9"
+   ],
+   "category": "icon",
+   "culture_biome": "system",
+   "era": "origins",
+   "variant": "era-bio",
+   "state": "intact",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "system"
+   ],
+   "states": [
+    "intact"
+   ],
+   "visual_layer": "ui_icon",
+   "accessibility": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "group": "era",
+    "shape": "banner",
+    "tile_role": "icon"
+   },
+   "uv": [
+    0.5625,
+    0.5,
+    0.625,
+    1.0
+   ]
+  },
+  {
+   "id": "icon_system_origins_era-horizon_intact",
+   "sheet": "icons.png",
+   "x": 160,
+   "y": 16,
+   "w": 16,
+   "h": 16,
+   "col": 10,
+   "row": 1,
+   "raw": "assets/raw_generated/icons/icon_system_origins_era-horizon_intact.png",
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    16,
+    16
+   ],
+   "pivot": [
+    8,
+    8
+   ],
+   "footprint": null,
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#171916",
+    "#343832",
+    "#4B3626",
+    "#7A5A3C",
+    "#CFC0A5",
+    "#D0AE71",
+    "#E4C98D",
+    "#E7DDC9"
+   ],
+   "category": "icon",
+   "culture_biome": "system",
+   "era": "origins",
+   "variant": "era-horizon",
+   "state": "intact",
+   "era_tags": [
+    "origins"
+   ],
+   "culture_tags": [
+    "system"
+   ],
+   "states": [
+    "intact"
+   ],
+   "visual_layer": "ui_icon",
+   "accessibility": "Category is carried by badge SHAPE (circle/square/octagon) and glyph silhouette; light fill + dark outline give strong grayscale contrast on both PARCHMENT and INK panels.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "group": "era",
+    "shape": "banner",
+    "tile_role": "icon"
+   },
+   "uv": [
+    0.625,
+    0.5,
+    0.6875,
+    1.0
+   ]
+  },
+  {
    "id": "character_coastal_village_mara-tall_idle",
    "sheet": "sprites_tall.png",
    "x": 0,
@@ -37687,6 +38146,228 @@
   ],
   "note": "cutout cards (alpha < 0.5 discarded); light them with the canopy sphere normal"
  },
+ "era_signifiers": [
+  {
+   "index": 1,
+   "key": "origins-frontier",
+   "label": "Origins & Frontier",
+   "icon": "icon_system_origins_era-origins_intact",
+   "accent": [
+    "lava_hot",
+    "pale_gold"
+   ],
+   "world_fx": [
+    "lantern-flicker"
+   ],
+   "building_tint": [
+    "thatch_mid",
+    "wood_mid"
+   ],
+   "icon_uv": [
+    0.25,
+    0.5,
+    0.3125,
+    1.0
+   ],
+   "accent_hex": [
+    "#E08A4A",
+    "#E4C98D"
+   ],
+   "world_fx_ids": [
+    "effect_volcanic_village_lantern-flicker_loop"
+   ]
+  },
+  {
+   "index": 2,
+   "key": "agrarian-civic",
+   "label": "Agrarian & Civic Rise",
+   "icon": "icon_system_origins_era-agrarian_intact",
+   "accent": [
+    "brass",
+    "leaf_mid"
+   ],
+   "world_fx": [
+    "chimney-smoke"
+   ],
+   "building_tint": [
+    "thatch_mid",
+    "roof_light"
+   ],
+   "icon_uv": [
+    0.3125,
+    0.5,
+    0.375,
+    1.0
+   ],
+   "accent_hex": [
+    "#D0AE71",
+    "#405443"
+   ],
+   "world_fx_ids": [
+    "effect_volcanic_village_chimney-smoke_loop"
+   ]
+  },
+  {
+   "index": 3,
+   "key": "mercantile-industrial",
+   "label": "Mercantile & Industrial Shift",
+   "icon": "icon_system_origins_era-industrial_intact",
+   "accent": [
+    "brass",
+    "wood_dark"
+   ],
+   "world_fx": [
+    "chimney-smoke",
+    "splash"
+   ],
+   "building_tint": [
+    "roof_dark",
+    "rock_mid"
+   ],
+   "icon_uv": [
+    0.375,
+    0.5,
+    0.4375,
+    1.0
+   ],
+   "accent_hex": [
+    "#D0AE71",
+    "#4B3626"
+   ],
+   "world_fx_ids": [
+    "effect_volcanic_village_chimney-smoke_loop",
+    "effect_coastal_village_splash_loop"
+   ]
+  },
+  {
+   "index": 4,
+   "key": "grid-broadcast",
+   "label": "Grid, Broadcast & Mass Society",
+   "icon": "icon_system_origins_era-grid_intact",
+   "accent": [
+    "pale_gold",
+    "muted_blue"
+   ],
+   "world_fx": [
+    "lantern-flicker",
+    "fog-wisp"
+   ],
+   "building_tint": [
+    "plaster_shadow",
+    "road_mid"
+   ],
+   "icon_uv": [
+    0.4375,
+    0.5,
+    0.5,
+    1.0
+   ],
+   "accent_hex": [
+    "#E4C98D",
+    "#54758A"
+   ],
+   "world_fx_ids": [
+    "effect_volcanic_village_lantern-flicker_loop",
+    "effect_volcanic_village_fog-wisp_loop"
+   ]
+  },
+  {
+   "index": 5,
+   "key": "internet-network",
+   "label": "Internet & Network Era",
+   "icon": "icon_system_origins_era-network_intact",
+   "accent": [
+    "muted_blue",
+    "water_shallow"
+   ],
+   "world_fx": [
+    "status-spark",
+    "rain-streak"
+   ],
+   "building_tint": [
+    "road_light",
+    "rock_light"
+   ],
+   "icon_uv": [
+    0.5,
+    0.5,
+    0.5625,
+    1.0
+   ],
+   "accent_hex": [
+    "#54758A",
+    "#6C93A3"
+   ],
+   "world_fx_ids": [
+    "effect_volcanic_village_status-spark_loop",
+    "effect_volcanic_village_rain-streak_loop"
+   ]
+  },
+  {
+   "index": 6,
+   "key": "automated-bio",
+   "label": "Automated & Bio-Transition",
+   "icon": "icon_system_origins_era-bio_intact",
+   "accent": [
+    "leaf_light",
+    "pale_gold"
+   ],
+   "world_fx": [
+    "status-spark",
+    "caustics"
+   ],
+   "building_tint": [
+    "grass_light",
+    "rock_light"
+   ],
+   "icon_uv": [
+    0.5625,
+    0.5,
+    0.625,
+    1.0
+   ],
+   "accent_hex": [
+    "#5A7350",
+    "#E4C98D"
+   ],
+   "world_fx_ids": [
+    "effect_volcanic_village_status-spark_loop",
+    "effect_coastal_village_caustics_loop"
+   ]
+  },
+  {
+   "index": 7,
+   "key": "strata-horizon",
+   "label": "Strata Horizon (+500 Years)",
+   "icon": "icon_system_origins_era-horizon_intact",
+   "accent": [
+    "pale_gold",
+    "brass"
+   ],
+   "world_fx": [
+    "caustics",
+    "status-spark"
+   ],
+   "building_tint": [
+    "sand_light",
+    "bone"
+   ],
+   "icon_uv": [
+    0.625,
+    0.5,
+    0.6875,
+    1.0
+   ],
+   "accent_hex": [
+    "#E4C98D",
+    "#D0AE71"
+   ],
+   "world_fx_ids": [
+    "effect_coastal_village_caustics_loop",
+    "effect_volcanic_village_status-spark_loop"
+   ]
+  }
+ ],
  "animations": [
   {
    "name": "water_coastal_origins_deep-a_base",
