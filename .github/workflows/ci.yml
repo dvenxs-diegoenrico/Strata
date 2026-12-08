@@ -20,6 +20,8 @@ jobs:
       - run: rustup toolchain install stable --profile minimal --component rustfmt
       - run: cargo +stable fmt --all --check
       - run: cargo +stable test --workspace --locked --release
+      - name: Test vendored macroquad patch
+        run: cargo +stable test --locked --release -p macroquad --lib text::atlas
       - name: Validate game art
         if: runner.os == 'Linux'
         run: cargo +stable strata arte validate

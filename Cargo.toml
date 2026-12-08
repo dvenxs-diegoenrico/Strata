@@ -2,3 +2,8 @@
 members = ["apps/native", "packages/sim-rust", "tools/strata"]
 default-members = ["apps/native"]
 resolver = "2"
+exclude = ["vendor"]
+
+# Parche local de macroquad 0.4.16 (atlas de fuentes). Ver vendor/macroquad/STRATA_PATCH.md.
+[patch.crates-io]
+macroquad = { path = "vendor/macroquad" }

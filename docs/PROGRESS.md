@@ -710,3 +710,30 @@ Evidence on the consolidated tree: `pnpm check` green (69 files, 415 tests); `pn
 
 The sim and the art line still do not talk to each other. The bridge is step D of
 `docs/superpowers/specs/2026-12-02-strata-expansion-staging.md` (CLI view-export in the viewer's layout format).
+
+## Milestone M0 (programa "primeros 30 minutos"): arreglo del atlas de fuentes de macroquad — DONE
+
+### Built
+- `vendor/macroquad` = macroquad 0.4.16 con un único cambio de comportamiento en `src/text/atlas.rs`,
+  enlazado con `[patch.crates-io]` en el `Cargo.toml` raíz (`exclude = ["vendor"]` para que no sea miembro).
+- Bug: `cache_sprite` comprobaba `cursor_x + width < image.width` pero coloca el glifo en `cursor_x + GAP`;
+  un glifo que acababa 1..=2 px antes del borde provocaba duplicar el atlas sin necesidad. Fix:
+  `cursor_x + GAP + width <= image.width` (en `usize`).
+- La aritmética del cursor se extrajo a `Cursor::place` (misma lógica) para probarla sin contexto GL.
+  4 tests en `text::atlas::tests`; 3 fallaban antes del fix (p. ej. glifos de ancho 43 duplicaban el atlas).
+- CI: paso nuevo `cargo test --locked --release -p macroquad --lib text::atlas` (el vendor no entra en `--workspace`).
+- `vendor/macroquad/STRATA_PATCH.md` documenta el parche y cuándo retirarlo.
+
+### Decisions
+- Se quitaron `examples/`, `tests/` y `Cargo.lock` del vendor (y sus entradas en `Cargo.toml`); no afectan al build.
+- `Cargo.lock`: macroquad deja de tener `source`/`checksum` (ahora es ruta local). Es el único cambio.
+- Sin cambios en `strata-sim`: ningún hash ni vector fijado se tocó.
+
+### Open questions
+- No pude medir aquí la memoria (1.720 MB -> 39-45 MB) ni el contexto WebGL en iPad: falta verificarlo en
+  dispositivo. El test cubre el empaquetado, no la causa exacta del crecimiento hasta el máximo de textura.
+- `070da3c` (usado en el prompt) no es ancestro de esta rama, y `strata-report` aquí no tiene `--careers`,
+  `--trade`, `--state`... Por eso `CLAUDE.md` no se actualiza todavía con las opciones completas del juego.
+
+### Next
+- Retirar el vendor cuando upstream publique el fix. M1 (economía con tensión), tras revisar el informe.
