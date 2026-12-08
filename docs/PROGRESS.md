@@ -822,7 +822,7 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   byte for byte); the kit is
   compared with fixtures copied from the Python line (`tests/fixtures/world_kit`).
 - New commands: `cargo strata arte generate [salida]` renders all procedural art (refuses to write inside `assets`) and
-  `cargo strata arte verify` checks the generator against every committed PNG (722 reproduced, none missing, no orphans) and the packed
+  `cargo strata arte verify` checks the generator against every committed PNG (762 reproduced, none missing, no orphans) and the packed
   output against `assets/packed` (23 files identical). `cargo strata arte pack [salida]` writes the whole packed set.
 
 - Civic order & unrest wave (new art, Rust-only, no Python original; follows the treasury/levy, law/crime/justice/watch,
@@ -843,6 +843,11 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   vote, referendum, revolution; tariff, works) and two flipbooks (`ballot-fall`, `decree-seal`). 48 new assets,
   `council_kit` manifest block, `council-kit` tag. The ruler and deposition icons of the previous wave were redrawn
   to pass the isolated-pixel limit. `arte verify` reproduces 722 PNGs.
+- War wave (new art, Rust-only; follows rebellion and civil war, replay version 18): `data/art/recipes/war_kit.json`
+  (barracks and war tent x3 states; gallows, war-banner, spear-rack, grave-mound; trampled terrain; organizer, captain,
+  fighter and medic), seven icons (war, rebels, organizer, victory, stalemate, concession, casualties) and two
+  flipbooks (`clash-spark`, `battle-smoke`). 40 new assets, `war_kit` manifest block, `war-kit` tag.
+  `arte verify` reproduces 762 PNGs.
 
 ### Decisions and deviations
 

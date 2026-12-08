@@ -877,6 +877,118 @@
     ".KKKK.....",
     ".........."
    ]
+  },
+  {
+   "name": "war",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "...KWWK...",
+    "...KWWK...",
+    "..KKWWKK..",
+    ".KRRWWRRK.",
+    ".KRRKKRRK.",
+    "..KRRRRK..",
+    "...KRRK...",
+    "....KK....",
+    ".........."
+   ]
+  },
+  {
+   "name": "rebels",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "...KRRK...",
+    "..KRRRRK..",
+    "..KRYYRK..",
+    "..KRYYRK..",
+    "...KRRK...",
+    "....KK....",
+    "..KKDDKK..",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "organizer",
+   "group": "overlay",
+   "glyph": [
+    "...KKKK...",
+    "..KRRRRK..",
+    "..KRKKRK..",
+    "..KRRRRK..",
+    "...KKKK...",
+    "..KRRRRK..",
+    ".KRRRRRRK.",
+    ".KRRKKRRK.",
+    ".KKK..KKK.",
+    ".........."
+   ]
+  },
+  {
+   "name": "victory",
+   "group": "overlay",
+   "glyph": [
+    "..KKKKKK..",
+    ".KYYYYYYK.",
+    ".KYBBBBYK.",
+    "..KYYYYK..",
+    "...KYYK...",
+    "....KK....",
+    "...KBBK...",
+    "..KKKKKK..",
+    "..KBBBBK..",
+    "..KKKKKK.."
+   ]
+  },
+  {
+   "name": "stalemate",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..KKKKKK..",
+    ".KUUUUUUK.",
+    "..KKKKKK..",
+    ".KRRRRRRK.",
+    "..KKKKKK..",
+    "..........",
+    "..........",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "concession",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "...KKKK...",
+    "..KYYYYK..",
+    ".KYYKKYYK.",
+    ".KYYKKYYK.",
+    "..KYYYYK..",
+    "...KKKK...",
+    "....KK....",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "casualties",
+   "group": "need",
+   "glyph": [
+    "..KKKKKK..",
+    ".KWWWWWWK.",
+    ".KWKWWKWK.",
+    ".KWWWWWWK.",
+    "..KWWWWK..",
+    "..KWKKWK..",
+    "..KKKKKK..",
+    "...KWWK...",
+    "..........",
+    ".........."
+   ]
   }
  ]
 }

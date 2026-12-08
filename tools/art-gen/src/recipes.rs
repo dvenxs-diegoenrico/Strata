@@ -170,6 +170,8 @@ pub struct Recipes {
     pub seat: Option<KitRecipe>,
     /// Interest groups, statutes and the paths of law, appended after the seat kit.
     pub council: Option<KitRecipe>,
+    /// Rebellion and civil war, appended after the council kit.
+    pub war: Option<KitRecipe>,
     pub eras: Option<Vec<Ordered<serde_json::Value>>>,
 }
 
@@ -187,6 +189,11 @@ impl Recipes {
             fol: read_opt(repo, &format!("{r}/foliage.json"))?,
             tall: read_opt(repo, &format!("{r}/tall.json"))?,
             eras: read_opt::<EraFile>(repo, &format!("{r}/era_signifiers.json"))?.map(|f| f.eras),
+            war: if kit {
+                read_opt(repo, &format!("{r}/war_kit.json"))?
+            } else {
+                None
+            },
             council: if kit {
                 read_opt(repo, &format!("{r}/council_kit.json"))?
             } else {

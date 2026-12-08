@@ -135,6 +135,20 @@
    "frames": 4,
    "fps": 5,
    "use": "a ruler's decree is sealed"
+  },
+  {
+   "id": "effect_system_town_clash-spark_loop",
+   "kind": "clash-spark",
+   "frames": 4,
+   "fps": 8,
+   "use": "a round of a civil war: blades meeting"
+  },
+  {
+   "id": "effect_system_town_battle-smoke_loop",
+   "kind": "battle-smoke",
+   "frames": 4,
+   "fps": 4,
+   "use": "over a town at war"
   }
  ]
 }

@@ -301,6 +301,39 @@ pub fn kit_intact(style: &str) -> Result<(Canvas, Info), String> {
             c.rect(18, 16, 19, 21, "wood_dark");
             (wall_top, roof) = (11, (4, 8));
         }
+        "barracks" => {
+            wall(&mut c, 2, 11, 21, 21, "basalt");
+            c.hline(2, 21, 11, "rock_light");
+            tri_roof(&mut c, 3, 8, 11, "roof_dark", "roof_light", "ash_dark");
+            c.rect(3, 4, 3, 11, "wood_dark");
+            c.rect(4, 4, 8, 6, "cloth_madder");
+            door(&mut c, 9, 15, 21);
+            for x in [4, 17] {
+                c.rect(x, 14, x + 1, 17, "ink");
+                c.hline(x, x + 1, 15, "dust");
+            }
+            c.rect(18, 12, 19, 13, "brass");
+            (wall_top, roof) = (11, (3, 8));
+        }
+        "war-tent" => {
+            for r in 0..11 {
+                let half = r + 1;
+                let col = if r % 4 < 2 {
+                    "cloth_undyed"
+                } else {
+                    "cloth_madder"
+                };
+                c.hline(12 - half, 11 + half, 8 + r, col);
+            }
+            c.hline(11, 12, 7, "wood_dark");
+            c.px(11, 6, "wood_dark");
+            c.px(12, 5, "cloth_madder");
+            c.px(13, 5, "cloth_madder");
+            c.rect(10, 14, 13, 19, "ink");
+            c.hline(10, 13, 14, "wood_dark");
+            c.hline(2, 21, 20, "wood_dark");
+            (wall_top, roof) = (12, (2, 8));
+        }
         _ => return Err(format!("unknown kit building {style}")),
     }
     Ok((c, Info { wall_top, roof }))
@@ -596,6 +629,47 @@ pub fn kit_prop(kind: &str) -> Result<Canvas, String> {
             c.rect(18, 21, 21, 21, "rock_mid");
             c.rect(8, 16, 11, 19, "brass");
         }
+        "gallows" => {
+            c.rect(4, 3, 5, 21, "wood_dark");
+            c.vline(4, 3, 21, "wood_mid");
+            c.rect(4, 3, 17, 4, "wood_mid");
+            c.hline(4, 17, 3, "wood_light");
+            c.px(6, 5, "wood_dark");
+            c.px(7, 6, "wood_dark");
+            c.vline(15, 5, 9, "bone");
+            c.rect(14, 10, 16, 11, "bone");
+            c.rect(3, 21, 18, 21, "rock_mid");
+        }
+        "war-banner" => {
+            c.rect(6, 3, 7, 21, "wood_dark");
+            c.vline(6, 3, 21, "wood_mid");
+            c.rect(8, 4, 17, 6, "cloth_charcoal");
+            c.rect(8, 7, 14, 10, "cloth_charcoal");
+            c.rect(9, 5, 10, 8, "cloth_madder");
+            c.hline(12, 14, 11, "cloth_charcoal");
+            c.px(15, 8, "cloth_madder_dark");
+            c.rect(4, 21, 9, 21, "rock_mid");
+        }
+        "spear-rack" => {
+            c.rect(3, 15, 20, 16, "wood_mid");
+            c.hline(3, 20, 15, "wood_light");
+            c.rect(4, 17, 5, 21, "wood_dark");
+            c.rect(18, 17, 19, 21, "wood_dark");
+            for x in [7, 10, 13, 16] {
+                c.vline(x, 4, 14, "wood_mid");
+                c.rect(x - 1, 2, x + 1, 3, "rock_light");
+                c.px(x, 1, "rock_light");
+            }
+        }
+        "grave-mound" => {
+            c.rect(5, 15, 18, 20, "soil_mid");
+            c.hline(7, 16, 14, "soil_mid");
+            c.hline(5, 18, 15, "soil_light");
+            c.rect(11, 6, 12, 15, "wood_mid");
+            c.rect(8, 8, 15, 9, "wood_mid");
+            c.hline(8, 15, 8, "wood_light");
+            c.rect(4, 21, 19, 21, "soil_dark");
+        }
         _ => return Err(format!("unknown kit prop {kind}")),
     }
     c.outline_sel(dark_partner);
@@ -713,6 +787,17 @@ pub fn kit_terrain(kind: &str, rng: &mut PyRandom) -> Result<Canvas, String> {
             }
             c.rect(10, 10, 13, 13, "brass");
             c.rect(11, 11, 12, 12, "pale_gold");
+            Ok(c)
+        }
+        "trampled" => {
+            let mut c = Canvas::new(T, T);
+            c.fill("soil_mid");
+            let mut occ = Cells::new();
+            dabs(&mut c, rng, "soil_dark", 9, SHAPES, &mut occ);
+            dabs(&mut c, rng, "soil_light", 5, &[(3, 1), (2, 1)], &mut occ);
+            for y in [4, 11, 18] {
+                c.hline(2, 21, y, "soil_dark");
+            }
             Ok(c)
         }
         _ => Err(format!("unknown kit terrain {kind}")),
