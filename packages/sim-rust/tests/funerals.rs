@@ -19,12 +19,14 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     floods: false,
     spoilage: false,
     epidemics: false,
+    volcano: false,
 };
 const FUNERALS: CampaignOptions = CampaignOptions {
     funerals: true,
     floods: false,
     spoilage: false,
     epidemics: false,
+    volcano: false,
     ..MIGRATION
 };
 

@@ -19,10 +19,12 @@ const FLOODS: CampaignOptions = CampaignOptions {
     floods: true,
     spoilage: false,
     epidemics: false,
+    volcano: false,
 };
 const SPOILAGE: CampaignOptions = CampaignOptions {
     spoilage: true,
     epidemics: false,
+    volcano: false,
     ..FLOODS
 };
 

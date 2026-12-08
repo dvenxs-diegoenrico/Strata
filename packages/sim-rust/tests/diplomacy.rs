@@ -19,6 +19,7 @@ const REBELLION: CampaignOptions = CampaignOptions {
     floods: false,
     spoilage: false,
     epidemics: false,
+    volcano: false,
 };
 const DIPLOMACY: CampaignOptions = CampaignOptions {
     diplomacy: true,
@@ -27,6 +28,7 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     floods: false,
     spoilage: false,
     epidemics: false,
+    volcano: false,
     ..REBELLION
 };
 

@@ -31,6 +31,7 @@ mod spoilage;
 mod state;
 mod trade;
 mod unrest;
+mod volcano;
 mod weather;
 pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
@@ -52,6 +53,7 @@ pub use shipping::{island_of, sea_travel_days, MerchantTrip, SeaCargo, ISLAND_NA
 pub use state::{CampaignOptions, StateTotals};
 pub use trade::{MerchantRecord, TradeTotals};
 pub use unrest::UnrestTotals;
+pub use volcano::{VolcanoTotals, VolcanoWatch};
 pub use weather::{DroughtWatch, WellStatus, IRRIGATION_COST};
 
 const DAYS_PER_YEAR: u32 = 12 * DAYS_PER_MONTH;
@@ -199,6 +201,10 @@ pub(crate) enum Input {
         tick: u32,
         town: usize,
     },
+    Evacuate {
+        tick: u32,
+        town: usize,
+    },
     Relocate {
         tick: u32,
         resident: usize,
@@ -250,6 +256,7 @@ pub enum EventKind {
     Funeral,
     Flood,
     Epidemic,
+    Volcano,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -375,6 +382,11 @@ pub struct Campaign {
     outbreaks: Vec<epidemics::Outbreak>,
     immune: std::collections::BTreeSet<usize>,
     epidemic_totals: EpidemicTotals,
+    volcano_on: bool,
+    eruptions: Vec<volcano::Eruption>,
+    soil: [i32; TOWN_COUNT],
+    fertile_day: [u32; TOWN_COUNT],
+    volcano_totals: VolcanoTotals,
 }
 
 impl Campaign {
@@ -468,6 +480,11 @@ impl Campaign {
             outbreaks: Vec::new(),
             immune: std::collections::BTreeSet::new(),
             epidemic_totals: EpidemicTotals::default(),
+            volcano_on: false,
+            eruptions: Vec::new(),
+            soil: [0; TOWN_COUNT],
+            fertile_day: [0; TOWN_COUNT],
+            volcano_totals: VolcanoTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -706,6 +723,7 @@ impl Campaign {
         self.update_weather(world);
         self.daily_floods(world);
         self.daily_epidemics(world);
+        self.daily_volcano(world);
         self.unload_ships(world);
         self.merchant_voyages(world);
         self.make_decisions(world);

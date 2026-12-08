@@ -13,6 +13,7 @@ pub const OPEN: Rect = Rect::new(816.0, 787.0, 110.0, 37.0);
 pub const CLOSE: Rect = Rect::new(859.0, 658.0, 120.0, 35.0);
 const DIKES: Rect = Rect::new(620.0, 600.0, 200.0, 34.0);
 const QUARANTINE: Rect = Rect::new(620.0, 668.0, 200.0, 30.0);
+const EVACUATE: Rect = Rect::new(620.0, 704.0, 200.0, 30.0);
 const TAB_W: f32 = 132.0;
 
 fn tab(town: usize) -> Rect {
@@ -36,6 +37,14 @@ impl Government {
         if DIKES.contains(cursor) {
             let text = match demo.world.build_dikes(self.town) {
                 Ok(()) => "Diques en obra: la crecida golpeará menos.",
+                Err(reason) => reason,
+            };
+            demo.notify(text);
+            return true;
+        }
+        if EVACUATE.contains(cursor) {
+            let text = match demo.world.evacuate(self.town) {
+                Ok(()) => "Evacuación en marcha: se salvarán muchas vidas.",
                 Err(reason) => reason,
             };
             demo.notify(text);
@@ -112,6 +121,7 @@ impl Government {
         }
         self.flood(campaign, demo, cursor);
         self.epidemic(campaign, demo, cursor);
+        self.volcano(campaign, demo, cursor);
         self.groups(campaign);
         self.foreign(campaign, demo);
     }
@@ -159,6 +169,29 @@ impl Government {
             label("En cuarentena.", 620.0, 688.0, 15.0, MUTED);
         } else if demo.world.can_quarantine(self.town).is_ok() {
             button("Declarar cuarentena", QUARANTINE, cursor, false);
+        }
+    }
+
+    fn volcano(&self, campaign: &Campaign, demo: &Demo, cursor: Vec2) {
+        let Some(watch) = campaign.volcano_watch(self.town) else {
+            return;
+        };
+        let (text, color) = if watch.urgent {
+            (
+                format!("URGENTE: erupción segura el día {}", watch.day % 336 + 1),
+                color_u8!(220, 90, 70, 255),
+            )
+        } else {
+            (
+                format!("Señales: posible erupción el día {}", watch.day % 336 + 1),
+                GOLD,
+            )
+        };
+        label(&text, 620.0, 746.0, 15.0, color);
+        if watch.evacuated {
+            label("Evacuación en marcha.", 620.0, 770.0, 15.0, MUTED);
+        } else if demo.world.can_evacuate(self.town).is_ok() {
+            button("Evacuar el pueblo", EVACUATE, cursor, false);
         }
     }
 
