@@ -1,6 +1,7 @@
 //! Palette loading (`data/art/palettes/strata_core_v1.json`) and canvas -> RGBA conversion.
 
 use crate::canvas::Canvas;
+use crate::pyjson::Ordered;
 use image::{Rgba, RgbaImage};
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -8,12 +9,20 @@ use std::path::Path;
 
 #[derive(Deserialize)]
 struct Raw {
-    colors: BTreeMap<String, String>,
+    id: String,
+    colors: Ordered<String>,
     #[serde(default)]
-    lighting: BTreeMap<String, BTreeMap<String, String>>,
+    lighting: Option<Ordered<Ordered<String>>>,
 }
 
+/// Colour names with their RGB, in file order.
+pub type Ramp = Vec<(String, [u8; 3])>;
+
 pub struct Palette {
+    pub id: String,
+    /// File order (the LUT textures depend on it).
+    pub order: Vec<(String, [u8; 3])>,
+    pub lighting_order: Vec<(String, Ramp)>,
     pub colors: BTreeMap<String, [u8; 3]>,
     pub lighting: BTreeMap<String, BTreeMap<String, [u8; 3]>>,
 }
@@ -33,18 +42,39 @@ impl Palette {
             .map_err(|e| e.to_string())?;
         let raw: Raw = serde_json::from_slice(&text).map_err(|e| e.to_string())?;
         let mut colors = BTreeMap::new();
-        for (k, v) in &raw.colors {
+        let mut order = vec![];
+        for (k, v) in &raw.colors.0 {
             colors.insert(k.clone(), hex(v)?);
+            order.push((k.clone(), hex(v)?));
         }
         let mut lighting = BTreeMap::new();
-        for (st, m) in &raw.lighting {
+        let mut lighting_order = vec![];
+        for (st, m) in raw.lighting.iter().flat_map(|l| l.0.iter()) {
             let mut mm = BTreeMap::new();
-            for (k, v) in m {
+            let mut ord = vec![];
+            for (k, v) in &m.0 {
                 mm.insert(k.clone(), hex(v)?);
+                ord.push((k.clone(), hex(v)?));
             }
             lighting.insert(st.clone(), mm);
+            lighting_order.push((st.clone(), ord));
         }
-        Ok(Palette { colors, lighting })
+        Ok(Palette {
+            id: raw.id,
+            order,
+            lighting_order,
+            colors,
+            lighting,
+        })
+    }
+
+    /// `#RRGGBB` (uppercase) of a palette colour.
+    pub fn hex_of(&self, name: &str) -> Result<String, String> {
+        let [r, g, b] = self
+            .colors
+            .get(name)
+            .ok_or_else(|| format!("colour {name} is not in the palette"))?;
+        Ok(hex_str([*r, *g, *b]))
     }
 
     /// Resolve every pixel; an unknown colour name is an error (art cannot leave the palette).
@@ -67,4 +97,8 @@ impl Palette {
         }
         Ok(im)
     }
+}
+
+pub fn hex_str(c: [u8; 3]) -> String {
+    format!("#{:02X}{:02X}{:02X}", c[0], c[1], c[2])
 }

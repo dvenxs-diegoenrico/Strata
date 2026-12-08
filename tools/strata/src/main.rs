@@ -22,6 +22,7 @@ const HELP: &str = "cargo strata <comando>
   arte list|validate            Lista o valida el contenido gráfico.
   arte build [salida]           Reconstruye los atlas a partir de sus PNG.
   arte generate [salida]        Genera todo el arte procedural desde las recetas.
+  arte pack [salida]            Empaqueta hojas, mapas de datos, LUT y manifest.json.
   arte verify                   Comprueba que el generador reproduce los PNG guardados.";
 
 fn main() -> ExitCode {
@@ -96,9 +97,13 @@ fn run() -> Result {
                     &destination(&repo, output.first(), "dist/art-generated")?,
                 )?;
             }
+            [action, output @ ..] if action == "pack" && output.len() <= 1 => {
+                art::pack(&repo, &destination(&repo, output.first(), "dist/art-packed")?)?;
+            }
             _ => {
                 return Err(
-                    "Usa arte list, validate, verify, build [salida] o generate [salida].".into(),
+                    "Usa arte list, validate, verify, build [salida], generate [salida] o pack [salida]."
+                        .into(),
                 )
             }
         },

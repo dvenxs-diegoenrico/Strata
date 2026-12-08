@@ -6,6 +6,8 @@ use serde::Deserialize;
 #[derive(Deserialize, Clone, Debug)]
 pub struct Character {
     pub id: String,
+    #[serde(default)]
+    pub name: String,
     pub culture: String,
     pub era: String,
     pub skin: String,

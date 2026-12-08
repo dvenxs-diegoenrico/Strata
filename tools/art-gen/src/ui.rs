@@ -23,6 +23,8 @@ pub struct Panel {
     pub emblem_color: String,
     pub corner: String,
     pub header_bg: String,
+    #[serde(default)]
+    pub edge_period: i64,
 }
 
 #[derive(Deserialize)]
@@ -35,10 +37,14 @@ pub struct Stamp {
 #[derive(Deserialize)]
 pub struct Sized1 {
     pub size: i32,
+    #[serde(default)]
+    pub nine_slice: Vec<i64>,
 }
 #[derive(Deserialize)]
 pub struct Sized2 {
     pub size: [i32; 2],
+    #[serde(default)]
+    pub three_slice: Vec<i64>,
 }
 
 #[derive(Deserialize)]
@@ -411,25 +417,4 @@ pub fn render_stamp(st: &Stamp) -> Result<Canvas, String> {
         }
         k => Err(format!("unknown stamp {k}")),
     }
-}
-
-/// Every UI asset of the recipe, by id (frames, headers, corners, stamps and dividers).
-pub fn ui_canvases(s: &UiSpec) -> Result<Vec<(String, Canvas)>, String> {
-    let mut out = vec![];
-    for p in &s.panels {
-        let pre = format!("ui_{}_{}_{}", s.culture, s.era, p.name);
-        out.push((format!("{pre}-frame_{}", s.state), render_frame(p)));
-        out.push((
-            format!("{pre}-header_{}", s.state),
-            render_header(p, &s.emblems)?,
-        ));
-        out.push((format!("{pre}-corner_{}", s.state), render_corner(p)?));
-    }
-    for st in &s.stamps {
-        out.push((
-            format!("narrative_{}_{}_{}_{}", s.culture, s.era, st.name, s.state),
-            render_stamp(st)?,
-        ));
-    }
-    Ok(out)
 }

@@ -451,6 +451,33 @@ pub fn generate(repo: &Path, output: &Path) -> Result {
     Ok(())
 }
 
+/// `arte pack [salida]`: pack the generated art into sheets, data maps, palette LUTs and manifest.json under `salida`.
+/// The island layout and scenes are still produced by the Python pipeline, so the manifest stops before them.
+pub fn pack(repo: &Path, output: &Path) -> Result {
+    fs::create_dir_all(output)?;
+    let output = output.canonicalize()?;
+    if output.starts_with(repo.join("assets").canonicalize()?) {
+        return Err(
+            "Elige una salida fuera de assets para preservar los archivos empaquetados.".into(),
+        );
+    }
+    let pal = strata_art::palette::Palette::load(repo)?;
+    let rc = strata_art::specs::Recipes::load(repo, true)?;
+    let specs = strata_art::specs::expand_specs(&rc)?;
+    let packed = strata_art::pack::pack(repo, &rc, &specs, &pal)?;
+    for (name, im) in &packed.images {
+        im.save_with_format(output.join(name), image::ImageFormat::Png)?;
+    }
+    let text = strata_art::pyjson::dumps(&packed.manifest, Some(1));
+    fs::write(output.join("manifest.json"), text + "\n")?;
+    println!(
+        "{} hojas y mapas + manifest.json en {}",
+        packed.images.len(),
+        output.display()
+    );
+    Ok(())
+}
+
 /// `arte verify`: the generator must reproduce every committed PNG in `assets/raw_generated` pixel for pixel.
 /// Generated assets without a committed PNG are only counted (new art awaiting its first commit).
 pub fn verify(repo: &Path) -> Result {
@@ -505,5 +532,13 @@ pub fn verify(repo: &Path) -> Result {
         .into());
     }
     println!("{same} PNG reproducidos píxel a píxel · {fresh} nuevos sin PNG guardado");
+    // The committed sheets contain no world kit, so compare them with a packing run that leaves it out.
+    let rc = strata_art::specs::Recipes::load(repo, false)?;
+    let specs = strata_art::specs::expand_specs(&rc)?;
+    let packed = strata_art::pack::pack(repo, &rc, &specs, &pal)?;
+    let files = strata_art::pack::check_committed(repo, &packed)?;
+    println!(
+        "{files} archivos empaquetados (hojas, mapas, LUT, manifest) idénticos a assets/packed"
+    );
     Ok(())
 }

@@ -809,10 +809,17 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   tiles, props, elements, weather overlays, buildings, characters (24px, professions, 12 poses), portraits (8 expressions,
   4 ages), tall 32x48 street-zoom sprites, editorial UI frames/headers/corners/seals/dividers, and the world kit
   (8 building styles x3 states, props, terrain, 12 crowd villagers).
-- Parity tests (`tools/art-gen/tests/*_parity.rs`) compare each family with `assets/raw_generated`; the kit is compared with
-  fixtures copied from the Python line (`tests/fixtures/world_kit`).
+- `specs` is the port of `expand_specs`: every asset in the order that fixes its sheet cell, with its ordered metadata.
+  Order matters (professions and palette colours keep file order via `pyjson::Ordered`, not sorted maps).
+- Packing stage: `pack` (grid sheets sprites/portraits/icons/sprites_tall, shelf sheets ui/effects, manifest entries with
+  6-decimal UVs, flipbook frame rects, animation sequences), `normal` (normal maps), `lut` (1-D and 16^3 palette LUTs),
+  `pyjson` (ordered JSON printed exactly like Python's `json.dumps`, including float `repr`).
+- Parity tests (`tools/art-gen/tests/generate_parity.rs`, `pack_parity.rs`) compare every asset with `assets/raw_generated`
+  and the packed sheets, data maps, LUTs and the manifest text (byte-exact prefix) with `assets/packed`; the kit is
+  compared with fixtures copied from the Python line (`tests/fixtures/world_kit`).
 - New commands: `cargo strata arte generate [salida]` renders all procedural art (refuses to write inside `assets`) and
-  `cargo strata arte verify` checks the generator against every committed PNG: 471 reproduced, no orphans.
+  `cargo strata arte verify` checks the generator against every committed PNG (471 reproduced, no orphans) and the packed
+  output against `assets/packed` (13 files identical). `cargo strata arte pack [salida]` writes sheets, maps, LUTs and manifest.
 
 ### Decisions and deviations
 
@@ -822,7 +829,8 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
 
 ### Open
 
-- Still Python: packing into atlases, manifest, palette LUTs, normal maps and island layout (`arte build` repacks from the
-  raw PNGs but does not yet derive them), scenes, `make_palette`, and the Python tests of those stages.
-- The Python-line additions not on `main` (era emblem icons, `era_signifiers`, flipbook recipe changes, kit manifest
-  entries) need the packing stage ported before they can be merged here.
+- Still Python: the island layout (`island_layout.json`), scenes, `asset_index.md`, `make_palette`, and the Python tests of
+  those stages. `arte pack` stops the manifest before `island_layout`/`scenes` until they are ported.
+- Hand-refined PNGs are picked up by `pack` but their palette is not re-checked there (`arte validate` does it).
+- The Python-line additions not on `main` (era emblem icons, `era_signifiers`, flipbook recipe changes) still need porting;
+  the kit's `world_kit` manifest block is already produced.
