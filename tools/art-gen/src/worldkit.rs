@@ -430,6 +430,66 @@ pub fn kit_intact(style: &str) -> Result<(Canvas, Info), String> {
             c.hline(3, 7, 19, "sand_light");
             (wall_top, roof) = (11, (2, 8));
         }
+        "infirmary" => {
+            wall(&mut c, 3, 11, 20, 21, "plaster_shadow");
+            c.hline(3, 20, 11, "bone");
+            tri_roof(&mut c, 3, 8, 11, "roof_light", "roof_dark", "ash_dark");
+            door(&mut c, 9, 15, 21);
+            c.rect(10, 4, 13, 8, "bone");
+            c.rect(11, 3, 12, 9, "cloth_madder");
+            c.rect(10, 5, 13, 6, "cloth_madder");
+            window(&mut c, 4, 14);
+            window(&mut c, 16, 14);
+            (wall_top, roof) = (11, (3, 8));
+        }
+        "vent-lookout" => {
+            c.rect(9, 8, 14, 21, "wood_dark");
+            c.rect(10, 9, 13, 21, "wood_mid");
+            c.vline(10, 9, 21, "wood_light");
+            c.rect(6, 5, 17, 8, "wood_mid");
+            c.hline(6, 17, 5, "wood_light");
+            c.rect(7, 6, 16, 7, "ink");
+            tri_roof(&mut c, 6, 3, 5, "roof_dark", "rock_mid", "ash_dark");
+            c.rect(4, 20, 19, 21, "rock_dark");
+            door(&mut c, 10, 17, 21);
+            (wall_top, roof) = (8, (6, 3));
+        }
+        "evacuation-camp" => {
+            c.rect(2, 12, 11, 21, "cloth_undyed");
+            c.hline(2, 11, 12, "cloth_undyed_light");
+            c.rect(6, 17, 7, 21, "ink");
+            c.rect(12, 14, 21, 21, "cloth_ochre");
+            c.hline(12, 21, 14, "cloth_ochre_light");
+            c.rect(16, 18, 17, 21, "ink");
+            c.rect(1, 21, 22, 21, "soil_dark");
+            c.rect(6, 8, 7, 12, "wood_dark");
+            c.rect(14, 10, 15, 14, "wood_dark");
+            (wall_top, roof) = (12, (2, 11));
+        }
+        "fire-station" => {
+            wall(&mut c, 3, 11, 20, 21, "wood_mid");
+            c.hline(3, 20, 11, "wood_dark");
+            tri_roof(&mut c, 3, 8, 11, "roof_dark", "roof_light", "ash_dark");
+            c.rect(6, 13, 17, 21, "ink");
+            c.rect(7, 14, 16, 21, "wood_light");
+            c.vline(11, 14, 21, "wood_dark");
+            c.vline(12, 14, 21, "wood_dark");
+            c.rect(9, 5, 14, 7, "lava_dark");
+            c.rect(11, 4, 12, 6, "lava_hot");
+            (wall_top, roof) = (11, (3, 8));
+        }
+        "cistern" => {
+            c.rect(4, 10, 19, 21, "rock_mid");
+            c.hline(4, 19, 10, "rock_light");
+            c.vline(4, 10, 21, "rock_light");
+            c.vline(19, 10, 21, "rock_dark");
+            c.rect(6, 7, 17, 9, "rock_dark");
+            c.rect(7, 8, 16, 8, "water_mid");
+            c.rect(9, 14, 14, 21, "water_deep");
+            c.rect(9, 14, 14, 15, "water_mid");
+            c.rect(10, 17, 13, 18, "water_foam");
+            (wall_top, roof) = (10, (4, 7));
+        }
         _ => return Err(format!("unknown kit building {style}")),
     }
     Ok((c, Info { wall_top, roof }))
@@ -938,6 +998,129 @@ pub fn kit_prop(kind: &str) -> Result<Canvas, String> {
             c.px(13, 9, "sand_light");
             c.px(16, 10, "pale_gold");
         }
+        "quarantine-flag" => {
+            c.rect(6, 2, 7, 21, "wood_dark");
+            c.rect(8, 3, 17, 10, "pale_gold");
+            c.hline(8, 17, 3, "brass");
+            c.rect(11, 5, 14, 8, "ink");
+            c.rect(4, 21, 9, 21, "rock_mid");
+        }
+        "sickbed" => {
+            c.rect(3, 13, 20, 16, "cloth_undyed");
+            c.hline(3, 20, 13, "cloth_undyed_light");
+            c.rect(3, 9, 7, 12, "cloth_undyed_light");
+            c.rect(9, 12, 18, 13, "cloth_moss");
+            c.rect(3, 17, 4, 21, "wood_dark");
+            c.rect(19, 17, 20, 21, "wood_dark");
+        }
+        "herb-rack" => {
+            c.rect(3, 6, 4, 21, "wood_dark");
+            c.rect(19, 6, 20, 21, "wood_dark");
+            c.rect(3, 6, 20, 7, "wood_mid");
+            for x in (6..19).step_by(4) {
+                c.rect(x, 8, x + 2, 14, "leaf_mid");
+                c.rect(x, 8, x, 14, "leaf_light");
+                c.px(x + 1, 15, "wood_dark");
+            }
+            c.rect(2, 21, 21, 21, "soil_dark");
+        }
+        "quarantine-rope" => {
+            c.rect(3, 8, 4, 21, "wood_dark");
+            c.rect(19, 8, 20, 21, "wood_dark");
+            c.hline(4, 19, 11, "cloth_undyed");
+            c.hline(4, 19, 12, "cloth_madder");
+            c.hline(4, 19, 15, "cloth_undyed");
+            c.hline(4, 19, 16, "cloth_madder");
+            c.rect(2, 21, 5, 21, "rock_mid");
+            c.rect(18, 21, 21, 21, "rock_mid");
+        }
+        "warm-spring" => {
+            c.rect(4, 15, 19, 20, "rock_mid");
+            c.rect(6, 16, 17, 19, "water_shallow");
+            c.hline(6, 17, 16, "water_foam");
+            c.hline(4, 19, 15, "rock_light");
+            c.rect(8, 10, 9, 13, "dust");
+            c.rect(13, 8, 14, 12, "dust");
+            c.px(10, 12, "dust");
+        }
+        "ash-pile" => {
+            c.rect(3, 17, 20, 20, "ash_mid");
+            c.rect(5, 13, 18, 16, "ash_dark");
+            c.rect(8, 10, 15, 12, "ash_mid");
+            c.rect(10, 8, 13, 9, "ash_dark");
+            c.rect(6, 15, 7, 16, "rock_light");
+            c.rect(2, 21, 21, 21, "soft_black");
+        }
+        "crack-marker" => {
+            c.rect(10, 5, 13, 21, "wood_mid");
+            c.vline(10, 5, 21, "wood_light");
+            c.rect(8, 5, 15, 8, "lava_dark");
+            c.hline(8, 15, 5, "lava_hot");
+            c.rect(11, 6, 12, 7, "pale_gold");
+            c.rect(5, 21, 18, 21, "ash_dark");
+        }
+        "water-barrel" => {
+            c.rect(6, 8, 17, 20, "wood_mid");
+            c.rect(7, 6, 16, 8, "wood_mid");
+            c.hline(7, 16, 6, "wood_light");
+            c.rect(8, 7, 15, 7, "water_mid");
+            c.hline(6, 17, 11, "wood_dark");
+            c.hline(6, 17, 16, "wood_dark");
+            c.vline(6, 8, 20, "wood_light");
+            c.vline(17, 8, 20, "wood_dark");
+            c.rect(5, 21, 18, 21, "soil_dark");
+        }
+        "bucket-rack" => {
+            c.rect(3, 8, 4, 21, "wood_dark");
+            c.rect(19, 8, 20, 21, "wood_dark");
+            c.rect(3, 8, 20, 9, "wood_mid");
+            for x in (6..19).step_by(5) {
+                c.rect(x, 10, x + 2, 15, "wood_mid");
+                c.hline(x, x + 2, 10, "wood_light");
+                c.hline(x, x + 2, 15, "wood_dark");
+                c.px(x + 1, 9, "ink");
+            }
+            c.rect(2, 21, 21, 21, "soil_dark");
+        }
+        "firebreak-stakes" => {
+            for x in (3..21).step_by(5) {
+                c.rect(x, 9, x + 1, 21, "wood_mid");
+                c.rect(x, 7, x + 1, 8, "lava_dark");
+            }
+            c.hline(3, 20, 12, "cloth_undyed");
+            c.hline(3, 20, 13, "cloth_madder");
+            c.rect(2, 21, 21, 21, "soil_dark");
+        }
+        "fire-bell" => {
+            c.rect(5, 3, 6, 21, "wood_dark");
+            c.rect(17, 3, 18, 21, "wood_dark");
+            c.rect(5, 3, 18, 4, "wood_mid");
+            c.rect(9, 6, 14, 12, "brass");
+            c.rect(8, 12, 15, 13, "brass");
+            c.hline(9, 14, 6, "pale_gold");
+            c.rect(11, 14, 12, 15, "ink");
+            c.rect(4, 21, 19, 21, "rock_mid");
+        }
+        "charred-stump" => {
+            c.rect(7, 12, 16, 20, "soft_black");
+            c.rect(9, 8, 11, 11, "soft_black");
+            c.rect(13, 9, 15, 11, "soft_black");
+            c.rect(8, 13, 9, 19, "ash_dark");
+            c.rect(14, 14, 15, 20, "wood_dark");
+            c.px(12, 12, "lava_dark");
+            c.rect(5, 21, 18, 21, "ash_dark");
+        }
+        "water-cart" => {
+            c.rect(3, 10, 15, 16, "wood_mid");
+            c.rect(4, 8, 14, 10, "water_mid");
+            c.hline(4, 14, 8, "water_foam");
+            c.hline(3, 15, 10, "wood_light");
+            c.rect(15, 14, 20, 14, "wood_dark");
+            c.rect(5, 17, 8, 21, "wood_dark");
+            c.rect(6, 18, 7, 20, "wood_light");
+            c.rect(11, 17, 14, 21, "wood_dark");
+            c.rect(12, 18, 13, 20, "wood_light");
+        }
         _ => return Err(format!("unknown kit prop {kind}")),
     }
     c.outline_sel(dark_partner);
@@ -1108,6 +1291,38 @@ pub fn kit_terrain(kind: &str, rng: &mut PyRandom) -> Result<Canvas, String> {
             let mut occ = Cells::new();
             dabs(&mut c, rng, "pale_gold", 9, SHAPES, &mut occ);
             dabs(&mut c, rng, "sand_dark", 4, &[(3, 1), (2, 1)], &mut occ);
+            Ok(c)
+        }
+        "ash-field" => {
+            let mut c = Canvas::new(T, T);
+            c.fill("ash_mid");
+            let mut occ = Cells::new();
+            dabs(&mut c, rng, "ash_dark", 9, SHAPES, &mut occ);
+            dabs(&mut c, rng, "rock_light", 3, &[(2, 1), (1, 1)], &mut occ);
+            Ok(c)
+        }
+        "rich-ash" => {
+            let mut c = Canvas::new(T, T);
+            c.fill("soil_dark");
+            let mut occ = Cells::new();
+            dabs(&mut c, rng, "ash_dark", 6, SHAPES, &mut occ);
+            dabs(&mut c, rng, "grass_dark", 5, &[(3, 2), (2, 2)], &mut occ);
+            Ok(c)
+        }
+        "char-field" => {
+            let mut c = Canvas::new(T, T);
+            c.fill("soft_black");
+            let mut occ = Cells::new();
+            dabs(&mut c, rng, "ash_dark", 9, SHAPES, &mut occ);
+            dabs(&mut c, rng, "lava_dark", 2, &[(2, 1), (1, 1)], &mut occ);
+            Ok(c)
+        }
+        "firebreak-strip" => {
+            let mut c = Canvas::new(T, T);
+            c.fill("soil_mid");
+            let mut occ = Cells::new();
+            dabs(&mut c, rng, "soil_light", 8, SHAPES, &mut occ);
+            dabs(&mut c, rng, "soil_dark", 4, &[(3, 1), (2, 1)], &mut occ);
             Ok(c)
         }
         _ => Err(format!("unknown kit terrain {kind}")),

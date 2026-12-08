@@ -9,11 +9,15 @@ use ledger::{pay_wages, transfer, TownEconomy};
 use rules::{life, medicine, verbs};
 use std::collections::BTreeMap;
 
+mod aftermath;
 mod cards;
 mod careers;
 mod council;
+mod damage;
 mod diplomacy;
 mod economy;
+mod epidemics;
+mod fire;
 mod floods;
 mod funerals;
 mod intervention;
@@ -32,13 +36,17 @@ mod spoilage;
 mod state;
 mod trade;
 mod unrest;
+mod volcano;
 mod weather;
-
+pub use aftermath::AftermathTotals;
 pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
+pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
 pub use economy::{EconomyMonth, HungerDeaths};
+pub use epidemics::{EpidemicTotals, EpidemicWatch};
+pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
 pub use intervention::RATIONS_COST;
@@ -55,6 +63,7 @@ pub use shipping::{island_of, sea_travel_days, MerchantTrip, SeaCargo, ISLAND_NA
 pub use state::{CampaignOptions, StateTotals};
 pub use trade::{MerchantRecord, TradeTotals};
 pub use unrest::UnrestTotals;
+pub use volcano::{VolcanoTotals, VolcanoWatch};
 pub use weather::{DroughtWatch, WellStatus, IRRIGATION_COST};
 
 const DAYS_PER_YEAR: u32 = 12 * DAYS_PER_MONTH;
@@ -198,6 +207,18 @@ pub(crate) enum Input {
         tick: u32,
         town: usize,
     },
+    Quarantine {
+        tick: u32,
+        town: usize,
+    },
+    Evacuate {
+        tick: u32,
+        town: usize,
+    },
+    Firebreak {
+        tick: u32,
+        town: usize,
+    },
     Relocate {
         tick: u32,
         resident: usize,
@@ -252,6 +273,11 @@ pub enum EventKind {
     Diplomacy,
     Funeral,
     Flood,
+    Epidemic,
+    Volcano,
+    Fire,
+    Rebuild,
+    Relief,
     Succession,
 }
 
@@ -378,6 +404,28 @@ pub struct Campaign {
     economy: Vec<EconomyMonth>,
     hunger_split: HungerDeaths,
     spoiled: [u64; TOWN_COUNT],
+    epidemics_on: bool,
+    outbreaks: Vec<epidemics::Outbreak>,
+    immune: std::collections::BTreeSet<usize>,
+    epidemic_totals: EpidemicTotals,
+    volcano_on: bool,
+    eruptions: Vec<volcano::Eruption>,
+    soil: [i32; TOWN_COUNT],
+    fertile_day: [u32; TOWN_COUNT],
+    volcano_totals: VolcanoTotals,
+    fire_on: bool,
+    blazes: Vec<fire::Blaze>,
+    safe_until: [u32; TOWN_COUNT],
+    fire_totals: FireTotals,
+    damage_on: bool,
+    damage: [TownDamage; TOWN_COUNT],
+    damage_totals: DamageTotals,
+    aftermath_on: bool,
+    grievance: [u32; TOWN_COUNT],
+    credit: [i64; TOWN_COUNT],
+    disaster_cause: [Option<usize>; TOWN_COUNT],
+    fresh_disaster: [bool; TOWN_COUNT],
+    aftermath_totals: AftermathTotals,
 }
 
 impl Campaign {
@@ -471,6 +519,28 @@ impl Campaign {
             economy: Vec::new(),
             hunger_split: HungerDeaths::default(),
             spoiled: [0; TOWN_COUNT],
+            epidemics_on: false,
+            outbreaks: Vec::new(),
+            immune: std::collections::BTreeSet::new(),
+            epidemic_totals: EpidemicTotals::default(),
+            volcano_on: false,
+            eruptions: Vec::new(),
+            soil: [0; TOWN_COUNT],
+            fertile_day: [0; TOWN_COUNT],
+            volcano_totals: VolcanoTotals::default(),
+            fire_on: false,
+            blazes: Vec::new(),
+            safe_until: [0; TOWN_COUNT],
+            fire_totals: FireTotals::default(),
+            damage_on: false,
+            damage: [TownDamage::default(); TOWN_COUNT],
+            damage_totals: DamageTotals::default(),
+            aftermath_on: false,
+            grievance: [0; TOWN_COUNT],
+            credit: [0; TOWN_COUNT],
+            disaster_cause: [None; TOWN_COUNT],
+            fresh_disaster: [false; TOWN_COUNT],
+            aftermath_totals: AftermathTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -708,6 +778,9 @@ impl Campaign {
         self.day += 1;
         self.update_weather(world);
         self.daily_floods(world);
+        self.daily_epidemics(world);
+        self.daily_volcano(world);
+        self.daily_fire(world);
         self.unload_ships(world);
         self.merchant_voyages(world);
         self.make_decisions(world);
@@ -727,6 +800,9 @@ impl Campaign {
                 );
             }
         }
+        if self.day.is_multiple_of(DAYS_PER_WEEK) {
+            self.weekly_rebuild(world);
+        }
         self.health(world);
         world.month = self.day / DAYS_PER_MONTH;
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
@@ -737,6 +813,7 @@ impl Campaign {
             self.monthly_rebellion(world);
             self.monthly_diplomacy(world);
             self.monthly_migration(world);
+            self.monthly_aftermath(world);
             self.monthly_spoilage();
             self.families(world);
             self.guardians(world);
@@ -869,6 +946,10 @@ impl Campaign {
         let mut pays = [0; TOWN_COUNT];
         let irrigation: [bool; TOWN_COUNT] = std::array::from_fn(|town| self.irrigated_today(town));
         let reserved = self.grain_in_transit();
+        let cuts: Vec<u32> = (0..TOWN_COUNT)
+            .map(|i| self.harvest_cut(i, world.towns[i].population))
+            .collect();
+        let mut lost_harvest = 0u64;
         let caps: [u32; TOWN_COUNT] = std::array::from_fn(|i| self.granary_cap(&world.towns[i]));
         for (i, market) in self.markets.iter_mut().enumerate() {
             market.daily = FoodReport::default();
@@ -891,10 +972,14 @@ impl Campaign {
                 .towns
                 .get(i)
                 .map_or(100, |site| (80 + site.land_points / 125).clamp(90, 115));
-            let mut potential = u64::from(workers[i]) * multiplier * season * u64::from(fertility);
-            if self.economy_on {
-                potential = potential * economy::rules().harvest_permille / 1_000;
-            }
+            let potential = u64::from(workers[i]) * multiplier * season * u64::from(fertility);
+            let potential = if self.economy_on {
+                potential * economy::rules().harvest_permille / 1_000
+            } else {
+                potential
+            };
+            let cut = cuts[i];
+            let potential = potential * u64::from(100 - cut) / 100;
             let room = caps[i].saturating_sub(market.grain + reserved[i]);
             let store = |weather, decree| {
                 ((potential * u64::from(weather) * decree / 100_000_000_000) as u32).min(room)
@@ -919,6 +1004,9 @@ impl Campaign {
                 market.daily.drought_loss =
                     store(reference_climate, reference_decree).saturating_sub(stored);
             }
+            if cut > 0 {
+                lost_harvest += u64::from(stored) * u64::from(cut) / u64::from(100 - cut);
+            }
             market.daily.harvest = stored;
             market.month.produced += stored;
             market.grain += stored;
@@ -926,6 +1014,7 @@ impl Campaign {
                 pays[i] = (market.firm / 3).saturating_sub(1_000);
             }
         }
+        self.note_harvest_lost(lost_harvest);
         let mut paid = [0; TOWN_COUNT];
         let mut paid_weight = [0; TOWN_COUNT];
         for (&id, weight) in world.living.iter().zip(pay) {

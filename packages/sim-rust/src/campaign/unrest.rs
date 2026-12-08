@@ -96,7 +96,8 @@ impl Campaign {
             };
             let pressure = hungry[town] * 1_000 / people * rule.hunger_weight
                 + self.levied[town] as i64 * rule.tax_weight / people
-                + (share - rule.gap_floor).max(0) * rule.gap_weight / 10;
+                + (share - rule.gap_floor).max(0) * rule.gap_weight / 10
+                + self.grievance_pressure(town);
             let relief = self.relief[town] as i64 * rule.relief_weight / people;
             self.levied[town] = 0;
             self.relief[town] = 0;
@@ -201,6 +202,11 @@ mod tests {
             funerals: false,
             floods: false,
             spoilage: false,
+            epidemics: false,
+            volcano: false,
+            fire: false,
+            damage: false,
+            aftermath: false,
             economy: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

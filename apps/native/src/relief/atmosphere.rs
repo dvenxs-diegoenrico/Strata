@@ -214,6 +214,61 @@ pub fn spoiling(days: u32) -> bool {
     days > KEEP_DAYS
 }
 
+/// Flipbooks for an outbreak: fever haze once people are sick, a pennant under quarantine.
+pub fn epidemic_effects(started: bool, sick: u32, quarantine: bool) -> Vec<Placement> {
+    let mut placed = Vec::new();
+    if started && sick > 0 {
+        placed.push(("fever-haze", vec2(1.2, 2.6), 0.0, 1.2));
+    }
+    if quarantine {
+        placed.push(("banner-wave", vec2(-2.6, -0.4), 0.0, 1.4));
+    }
+    placed
+}
+
+/// Flipbooks for the volcano: steam from the signs, then plume and tremors when the eruption is
+/// certain, and a dust trail of carts once the town is told to evacuate.
+pub fn volcano_effects(urgent: bool, evacuated: bool) -> Vec<Placement> {
+    if !urgent {
+        return vec![("warm-steam", vec2(2.4, 0.6), 0.0, 1.1)];
+    }
+    let mut placed = vec![
+        ("eruption-plume", vec2(2.8, -2.2), 0.4, 2.6),
+        ("tremor-dust", vec2(-2.2, 2.4), 0.0, 1.2),
+    ];
+    if evacuated {
+        placed.push(("dust-trail", vec2(-3.4, 0.2), 0.0, 1.4));
+    }
+    placed
+}
+
+/// Flipbooks for a fire: smoke on the signs, flames and embers when the blaze is certain
+/// (smaller if a firebreak was cut).
+pub fn fire_effects(urgent: bool, firebreak: bool) -> Vec<Placement> {
+    if !urgent {
+        return vec![("smoke-column", vec2(-2.8, -2.0), 0.0, 1.6)];
+    }
+    vec![
+        ("smoke-column", vec2(-2.8, -2.0), 0.0, 2.2),
+        (
+            "wildfire",
+            vec2(-2.6, -1.6),
+            0.0,
+            if firebreak { 1.2 } else { 2.0 },
+        ),
+        ("ember-drift", vec2(-1.8, -2.4), 0.8, 1.6),
+    ]
+}
+
+/// Grain being poured into the stores while the harvest is brought in.
+pub fn harvest_effects(season: Season) -> Vec<Placement> {
+    if season == Season::Harvest {
+        vec![("grain-pour", vec2(-0.6, 3.2), 0.0, 1.7)]
+    } else {
+        Vec::new()
+    }
+}
+
 /// Days a funeral candle keeps burning at the town after a burial.
 pub const MOURNING_DAYS: u32 = 3;
 
@@ -334,6 +389,12 @@ impl Atmosphere {
         for point in &island.layout().emitters.ash {
             put("ashfall", Vec2::from(*point), 0.6, 1.8);
         }
+        let season = Season::at(demo.world.calendar().month);
+        for site in &scene.towns {
+            for (name, offset, lift, size) in harvest_effects(season) {
+                put(name, *site + offset, lift, size);
+            }
+        }
         if let Some(campaign) = demo.world.campaign() {
             for (town, site) in scene.towns.iter().enumerate() {
                 for (name, offset, lift, size) in town_effects(town_mood(campaign, town)) {
@@ -351,6 +412,27 @@ impl Atmosphere {
                 }
                 if any_pact(town, scene.towns.len(), |a, b| campaign.has_pact(a, b)) {
                     put("pact-seal", *site + vec2(-1.8, 1.4), 0.6, 1.2);
+                }
+                if let Some(watch) = campaign.epidemic_watch(town) {
+                    for (name, offset, lift, size) in
+                        epidemic_effects(watch.started, watch.sick, watch.quarantine)
+                    {
+                        put(name, *site + offset, lift, size);
+                    }
+                }
+                if let Some(watch) = campaign.volcano_watch(town) {
+                    for (name, offset, lift, size) in volcano_effects(watch.urgent, watch.evacuated)
+                    {
+                        put(name, *site + offset, lift, size);
+                    }
+                }
+                if let Some(watch) = campaign.fire_watch(town) {
+                    for (name, offset, lift, size) in fire_effects(watch.urgent, watch.firebreak) {
+                        put(name, *site + offset, lift, size);
+                    }
+                }
+                if campaign.soil(town) < 0 {
+                    put("ashfall", *site + vec2(0.0, -1.0), 0.6, 1.8);
                 }
                 if let Some(report) = campaign.food_report(town) {
                     let days =
@@ -632,6 +714,48 @@ mod tests {
     fn spoilage_and_funeral_flipbooks_exist() {
         let books = load_books();
         for name in ["rot-spores", "grain-pour", "mourning-candle"] {
+            assert!(books.contains_key(name), "missing flipbook {name}");
+        }
+    }
+
+    #[test]
+    fn grain_is_poured_only_at_harvest_and_the_flipbook_exists() {
+        for season in [Season::Spring, Season::Summer, Season::Winter] {
+            assert!(harvest_effects(season).is_empty());
+        }
+        let books = load_books();
+        let placed = harvest_effects(Season::Harvest);
+        assert_eq!(placed.len(), 1);
+        assert!(books.contains_key(placed[0].0));
+    }
+
+    #[test]
+    fn outbreaks_and_eruptions_place_known_flipbooks() {
+        assert!(epidemic_effects(false, 0, false).is_empty());
+        assert!(epidemic_effects(true, 0, false).is_empty());
+        assert_eq!(epidemic_effects(true, 3, false).len(), 1);
+        assert_eq!(epidemic_effects(true, 3, true).len(), 2);
+        assert_eq!(volcano_effects(false, false).len(), 1);
+        assert!(volcano_effects(true, true).len() > volcano_effects(true, false).len());
+        let books = load_books();
+        for (name, ..) in epidemic_effects(true, 3, true)
+            .into_iter()
+            .chain(volcano_effects(false, false))
+            .chain(volcano_effects(true, true))
+        {
+            assert!(books.contains_key(name), "missing flipbook {name}");
+        }
+    }
+
+    #[test]
+    fn fires_place_known_flipbooks_and_a_firebreak_shrinks_the_blaze() {
+        assert_eq!(fire_effects(false, false).len(), 1);
+        let (open, cut) = (fire_effects(true, false), fire_effects(true, true));
+        assert_eq!(open.len(), cut.len());
+        let size = |placed: &[Placement]| placed.iter().find(|p| p.0 == "wildfire").unwrap().3;
+        assert!(size(&cut) < size(&open));
+        let books = load_books();
+        for (name, ..) in open.into_iter().chain(fire_effects(false, false)) {
             assert!(books.contains_key(name), "missing flipbook {name}");
         }
     }

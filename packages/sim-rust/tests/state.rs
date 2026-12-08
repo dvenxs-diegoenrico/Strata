@@ -18,6 +18,11 @@ const FULL: CampaignOptions = CampaignOptions {
     funerals: false,
     floods: false,
     spoilage: false,
+    epidemics: false,
+    volcano: false,
+    fire: false,
+    damage: false,
+    aftermath: false,
     economy: false,
 };
 const NO_STATE: CampaignOptions = CampaignOptions {
@@ -35,6 +40,11 @@ const NO_STATE: CampaignOptions = CampaignOptions {
     funerals: false,
     floods: false,
     spoilage: false,
+    epidemics: false,
+    volcano: false,
+    fire: false,
+    damage: false,
+    aftermath: false,
     economy: false,
 };
 
@@ -113,6 +123,11 @@ fn state_games_replay_exactly_and_old_versions_do_not_change() {
             funerals: false,
             floods: false,
             spoilage: false,
+            epidemics: false,
+            volcano: false,
+            fire: false,
+            damage: false,
+            aftermath: false,
             economy: false,
         },
     );
@@ -137,6 +152,11 @@ fn the_state_alone_is_a_valid_game() {
         funerals: false,
         floods: false,
         spoilage: false,
+        epidemics: false,
+        volcano: false,
+        fire: false,
+        damage: false,
+        aftermath: false,
         economy: false,
     };
     let world = run(7, 6, Difficulty::Gentle, only);

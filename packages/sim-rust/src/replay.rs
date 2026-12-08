@@ -28,8 +28,13 @@ const MIGRATION_RULESET: u32 = 20;
 const FUNERAL_RULESET: u32 = 21;
 const FLOOD_RULESET: u32 = 22;
 const SPOILAGE_RULESET: u32 = 23;
-const LINEAGE_RULESET: u32 = 24;
-const ECONOMY_RULESET: u32 = 25;
+const EPIDEMIC_RULESET: u32 = 24;
+const VOLCANO_RULESET: u32 = 25;
+const FIRE_RULESET: u32 = 26;
+const DAMAGE_RULESET: u32 = 27;
+const AFTERMATH_RULESET: u32 = 28;
+const LINEAGE_RULESET: u32 = 29;
+const ECONOMY_RULESET: u32 = 30;
 const HISTORICAL_FLAG: u32 = 1 << 31;
 const CAREER_FLAG: u32 = 1 << 30;
 const TRADE_FLAG: u32 = 1 << 29;
@@ -45,7 +50,12 @@ const MIGRATION_FLAG: u32 = 1 << 20;
 const FUNERAL_FLAG: u32 = 1 << 19;
 const FLOOD_FLAG: u32 = 1 << 18;
 const SPOILAGE_FLAG: u32 = 1 << 17;
-const ECONOMY_FLAG: u32 = 1 << 16;
+const EPIDEMIC_FLAG: u32 = 1 << 16;
+const VOLCANO_FLAG: u32 = 1 << 15;
+const FIRE_FLAG: u32 = 1 << 14;
+const DAMAGE_FLAG: u32 = 1 << 13;
+const AFTERMATH_FLAG: u32 = 1 << 12;
+const ECONOMY_FLAG: u32 = 1 << 11;
 const HEADER_BYTES: usize = 24;
 const LEGACY_ORDER_BYTES: usize = 6;
 const ORDER_BYTES: usize = 9;
@@ -138,6 +148,31 @@ pub fn encode(world: &World) -> Vec<u8> {
             } else {
                 0
             }
+            | if campaign.epidemics_enabled() {
+                EPIDEMIC_FLAG
+            } else {
+                0
+            }
+            | if campaign.volcano_enabled() {
+                VOLCANO_FLAG
+            } else {
+                0
+            }
+            | if campaign.fire_enabled() {
+                FIRE_FLAG
+            } else {
+                0
+            }
+            | if campaign.damage_enabled() {
+                DAMAGE_FLAG
+            } else {
+                0
+            }
+            | if campaign.aftermath_enabled() {
+                AFTERMATH_FLAG
+            } else {
+                0
+            }
             | if campaign.economy_enabled() {
                 ECONOMY_FLAG
             } else {
@@ -145,6 +180,16 @@ pub fn encode(world: &World) -> Vec<u8> {
             };
         let mut version = if campaign.economy_enabled() {
             ECONOMY_RULESET
+        } else if campaign.aftermath_enabled() {
+            AFTERMATH_RULESET
+        } else if campaign.damage_enabled() {
+            DAMAGE_RULESET
+        } else if campaign.fire_enabled() {
+            FIRE_RULESET
+        } else if campaign.volcano_enabled() {
+            VOLCANO_RULESET
+        } else if campaign.epidemics_enabled() {
+            EPIDEMIC_RULESET
         } else if campaign.spoilage_enabled() {
             SPOILAGE_RULESET
         } else if campaign.floods_enabled() {
@@ -195,6 +240,18 @@ pub fn encode(world: &World) -> Vec<u8> {
                 Input::Dikes { tick, town } => {
                     version = version.max(FLOOD_RULESET);
                     (*tick, 13, *town as u32)
+                }
+                Input::Quarantine { tick, town } => {
+                    version = version.max(EPIDEMIC_RULESET);
+                    (*tick, 14, *town as u32)
+                }
+                Input::Evacuate { tick, town } => {
+                    version = version.max(VOLCANO_RULESET);
+                    (*tick, 15, *town as u32)
+                }
+                Input::Firebreak { tick, town } => {
+                    version = version.max(FIRE_RULESET);
+                    (*tick, 200, *town as u32)
                 }
                 Input::Irrigate { tick, town } => {
                     version = version.max(WELL_RULESET);
@@ -292,7 +349,8 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         | RELOCATION_RULESET | SHIPPING_RULESET | CARD_RULESET | CAREER_RULESET | TRADE_RULESET
         | STATE_RULESET | JUSTICE_RULESET | RUMOR_RULESET | UNREST_RULESET | POLITY_RULESET
         | COUNCIL_RULESET | REBELLION_RULESET | DIPLOMACY_RULESET | MIGRATION_RULESET
-        | FUNERAL_RULESET | FLOOD_RULESET | SPOILAGE_RULESET | LINEAGE_RULESET
+        | FUNERAL_RULESET | FLOOD_RULESET | SPOILAGE_RULESET | EPIDEMIC_RULESET
+        | VOLCANO_RULESET | FIRE_RULESET | DAMAGE_RULESET | AFTERMATH_RULESET | LINEAGE_RULESET
         | ECONOMY_RULESET => ORDER_BYTES,
         _ => return Err("La partida pertenece a otra versión de la simulación."),
     };
@@ -319,6 +377,11 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let funerals = daily && raw_founders & FUNERAL_FLAG != 0;
     let floods = daily && raw_founders & FLOOD_FLAG != 0;
     let spoilage = daily && raw_founders & SPOILAGE_FLAG != 0;
+    let epidemics = daily && raw_founders & EPIDEMIC_FLAG != 0;
+    let volcano = daily && raw_founders & VOLCANO_FLAG != 0;
+    let fire = daily && raw_founders & FIRE_FLAG != 0;
+    let damage = daily && raw_founders & DAMAGE_FLAG != 0;
+    let aftermath = daily && raw_founders & AFTERMATH_FLAG != 0;
     let economy = daily && raw_founders & ECONOMY_FLAG != 0;
     if careers && version < CAREER_RULESET
         || trade && (!careers || version < TRADE_RULESET)
@@ -334,6 +397,11 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         || funerals && version < FUNERAL_RULESET
         || floods && version < FLOOD_RULESET
         || spoilage && version < SPOILAGE_RULESET
+        || epidemics && version < EPIDEMIC_RULESET
+        || volcano && version < VOLCANO_RULESET
+        || fire && version < FIRE_RULESET
+        || damage && version < DAMAGE_RULESET
+        || aftermath && version < AFTERMATH_RULESET
         || economy && version < ECONOMY_RULESET
     {
         return Err("Archivo de partida inválido.");
@@ -355,6 +423,11 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
                 | FUNERAL_FLAG
                 | FLOOD_FLAG
                 | SPOILAGE_FLAG
+                | EPIDEMIC_FLAG
+                | VOLCANO_FLAG
+                | FIRE_FLAG
+                | DAMAGE_FLAG
+                | AFTERMATH_FLAG
                 | ECONOMY_FLAG)
     } else {
         raw_founders
@@ -394,6 +467,11 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             funerals,
             floods,
             spoilage,
+            epidemics,
+            volcano,
+            fire,
+            damage,
+            aftermath,
             economy,
         };
         World::new_campaign_with_options(seed, founders, difficulty, options)
@@ -428,6 +506,9 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             7 if version >= SUPPLY_RULESET => world.open_rations(target)?,
             8 if version >= WELL_RULESET => world.irrigate(target)?,
             13 if version >= FLOOD_RULESET => world.build_dikes(target)?,
+            14 if version >= EPIDEMIC_RULESET => world.quarantine(target)?,
+            15 if version >= VOLCANO_RULESET => world.evacuate(target)?,
+            200 if version >= FIRE_RULESET => world.cut_firebreak(target)?,
             12 if version >= CAREER_RULESET => world.choose_track(target >> 3, target & 7)?,
             11 if version >= CARD_RULESET => world.choose_card(target >> 3, target & 7)?,
             9 if version >= RELOCATION_RULESET => {

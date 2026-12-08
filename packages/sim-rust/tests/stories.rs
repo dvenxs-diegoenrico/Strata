@@ -18,6 +18,11 @@ const ALL: CampaignOptions = CampaignOptions {
     funerals: true,
     floods: true,
     spoilage: true,
+    epidemics: false,
+    volcano: false,
+    fire: false,
+    damage: false,
+    aftermath: false,
     economy: false,
 };
 

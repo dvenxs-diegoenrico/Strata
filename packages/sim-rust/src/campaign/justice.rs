@@ -191,6 +191,7 @@ impl Campaign {
                 } else {
                     0
                 };
+            let urge = urge + self.crime_bonus(town);
             let chance = urge * (255 - morals(life)) / 255;
             if u64::from(roll(rng, 1_000)) >= chance {
                 continue;
@@ -312,6 +313,11 @@ impl World {
                 funerals: false,
                 floods: false,
                 spoilage: false,
+                epidemics: false,
+                volcano: false,
+                fire: false,
+                damage: false,
+                aftermath: false,
                 economy: false,
             },
         )
@@ -339,6 +345,11 @@ mod tests {
             funerals: false,
             floods: false,
             spoilage: false,
+            epidemics: false,
+            volcano: false,
+            fire: false,
+            damage: false,
+            aftermath: false,
             economy: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

@@ -1,0 +1,87 @@
+{
+ "version": 1,
+ "note": "Fires (replay version 26). Appended after the disaster kit.",
+ "buildings": [
+  {
+   "category": "building",
+   "biome": "riverine",
+   "era": "town",
+   "variant": "fire-station-a",
+   "style": "fire-station",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "farmland",
+   "era": "village",
+   "variant": "cistern-a",
+   "style": "cistern",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  }
+ ],
+ "props": [
+  {
+   "id": "prop_riverine_town_water-barrel-a_base",
+   "kind": "water-barrel"
+  },
+  {
+   "id": "prop_riverine_village_bucket-rack-a_base",
+   "kind": "bucket-rack"
+  },
+  {
+   "id": "prop_woodland_village_firebreak-stakes-a_base",
+   "kind": "firebreak-stakes"
+  },
+  {
+   "id": "prop_woodland_town_fire-bell-a_base",
+   "kind": "fire-bell"
+  },
+  {
+   "id": "prop_woodland_village_charred-stump-a_base",
+   "kind": "charred-stump"
+  },
+  {
+   "id": "prop_riverine_town_water-cart-a_base",
+   "kind": "water-cart"
+  }
+ ],
+ "terrain": [
+  {
+   "id": "terrain_woodland_village_char-field-a_base",
+   "kind": "char-field"
+  },
+  {
+   "id": "terrain_woodland_village_firebreak-strip-a_base",
+   "kind": "firebreak-strip"
+  }
+ ],
+ "crowd": [
+  {
+   "facial_hair": "stubble",
+   "headwear": "cap",
+   "accessory": "none",
+   "id": "firewarden",
+   "name": "Brand Ashby",
+   "culture": "riverine",
+   "era": "town",
+   "skin": "d",
+   "head_shape": "square",
+   "eyes": "small",
+   "brows": "thick",
+   "nose": "broad",
+   "hair": "short",
+   "hair_color": "hair_auburn",
+   "cut": "tunic",
+   "cloth_base": "madder",
+   "cloth_accent": "undyed"
+  }
+ ]
+}

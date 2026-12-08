@@ -641,6 +641,108 @@ fn grain_pour(f: i32, n: i32) -> Canvas {
     c
 }
 
+fn fever_haze(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    for k in 0..4 {
+        let x = 4 + k * 4 + (f + k) % 2;
+        let y = 16 - ((f * 2 + k * 3) % 9);
+        c.rect(
+            x,
+            y,
+            x + 3,
+            y + 1,
+            if k % 2 == 0 { "leaf_mid" } else { "leaf_dark" },
+        );
+        c.rect(x + 1, y + 2, x + 2, y + 2, "leaf_light");
+    }
+    c.rect(8, 19, 15, 20, "plaster_shadow");
+    c
+}
+
+fn warm_steam(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    c.rect(6, 19, 17, 21, "rock_mid");
+    for k in 0..3 {
+        let x = 7 + k * 4 + (f + k) % 2;
+        let y = 17 - ((f * 2 + k * 4) % 10);
+        c.rect(x, y, x + 1, y + 2, "dust");
+        c.px(x, y - 1, "plaster_shadow");
+    }
+    c
+}
+
+fn eruption_plume(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    c.rect(8, 16, 15, 21, "ash_dark");
+    c.rect(10, 12, 13, 15, "lava_dark");
+    c.rect(10 + f % 2, 13, 12 + f % 2, 15, "lava_hot");
+    c.rect(9, 8, 14, 11, "ash_mid");
+    c.rect(6 - f % 2, 4, 17 + f % 2, 7, "ash_dark");
+    c.rect(8, 2, 15, 3, "ash_mid");
+    c.px(4 + f * 4 % 16, 10, "lava_hot");
+    c
+}
+
+fn tremor_dust(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    let shake = [0, 1, 0, -1][f as usize % 4];
+    c.rect(5 + shake, 17, 18 + shake, 20, "rock_mid");
+    c.rect(7 + shake, 14, 11 + shake, 16, "rock_dark");
+    c.rect(13 - shake, 15, 16 - shake, 16, "rock_light");
+    c.px(4 - shake, 21, "dust");
+    c.px(19 + shake, 21, "dust");
+    c.px(10, 12 - f % 2, "dust");
+    c
+}
+
+fn wildfire(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    c.rect(3, 19, 20, 21, "soft_black");
+    for k in 0..4 {
+        let x = 4 + k * 4;
+        let h = 6 + (f + k * 2) % 4 * 2;
+        c.rect(x, 20 - h, x + 2, 20, "lava_dark");
+        c.rect(x, 20 - h + 2, x + 2, 20, "lava_hot");
+        c.rect(x + 1, 20 - h + 3, x + 1, 20 - h / 2, "pale_gold");
+    }
+    c
+}
+
+fn smoke_column(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    c.rect(9, 18, 14, 21, "ash_dark");
+    for k in 0..4 {
+        let y = 16 - k * 4;
+        let x = 9 + (f + k) % 2 - k / 2;
+        c.rect(
+            x,
+            y,
+            x + 4 + k / 2,
+            y + 2,
+            if k % 2 == 0 { "ash_mid" } else { "ash_dark" },
+        );
+    }
+    c
+}
+
+fn ember_drift(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    for k in 0..5 {
+        let x = 3 + k * 4 + (f * 2 + k) % 3;
+        let y = 18 - (f * 3 + k * 5) % 14;
+        c.px(x, y, if k % 2 == 0 { "lava_hot" } else { "pale_gold" });
+        c.px(x + 1, y + 1, "lava_dark");
+    }
+    c
+}
+
 /// Kinds by recipe name (`data/art/recipes/effects.json`).
 pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
     Some(match kind {
@@ -665,6 +767,13 @@ pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
         "dust-trail" => dust_trail,
         "rot-spores" => rot_spores,
         "grain-pour" => grain_pour,
+        "fever-haze" => fever_haze,
+        "warm-steam" => warm_steam,
+        "eruption-plume" => eruption_plume,
+        "tremor-dust" => tremor_dust,
+        "wildfire" => wildfire,
+        "smoke-column" => smoke_column,
+        "ember-drift" => ember_drift,
         "pact-seal" => pact_seal,
         "signal-fire" => signal_fire,
         "clash-spark" => clash_spark,

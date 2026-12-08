@@ -69,6 +69,11 @@ pub struct CampaignOptions {
     pub funerals: bool,
     pub floods: bool,
     pub spoilage: bool,
+    pub epidemics: bool,
+    pub volcano: bool,
+    pub fire: bool,
+    pub damage: bool,
+    pub aftermath: bool,
     pub economy: bool,
 }
 
@@ -214,6 +219,11 @@ impl World {
             campaign.funerals_on = options.funerals;
             campaign.floods_on = options.floods;
             campaign.spoilage_on = options.spoilage;
+            campaign.epidemics_on = options.epidemics;
+            campaign.volcano_on = options.volcano;
+            campaign.fire_on = options.fire;
+            campaign.damage_on = options.damage;
+            campaign.aftermath_on = options.aftermath;
             campaign.economy_on = options.economy;
             campaign.council = options.council || options.rebellion;
             campaign.rebellion_on = options.rebellion;
@@ -247,6 +257,11 @@ mod tests {
             funerals: false,
             floods: false,
             spoilage: false,
+            epidemics: false,
+            volcano: false,
+            fire: false,
+            damage: false,
+            aftermath: false,
             economy: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

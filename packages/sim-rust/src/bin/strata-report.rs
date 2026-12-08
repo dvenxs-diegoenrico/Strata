@@ -6,7 +6,7 @@ use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--economy] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -31,6 +31,11 @@ struct Options {
     funerals: bool,
     floods: bool,
     spoilage: bool,
+    epidemics: bool,
+    volcano: bool,
+    fire: bool,
+    damage: bool,
+    aftermath: bool,
     economy: bool,
     stats: bool,
     stories: bool,
@@ -65,6 +70,11 @@ fn options() -> Result<Option<Options>, String> {
         funerals: false,
         floods: false,
         spoilage: false,
+        epidemics: false,
+        volcano: false,
+        fire: false,
+        damage: false,
+        aftermath: false,
         economy: false,
         stats: false,
         stories: false,
@@ -112,6 +122,11 @@ fn options() -> Result<Option<Options>, String> {
             "--funerals" => options.funerals = true,
             "--floods" => options.floods = true,
             "--spoilage" => options.spoilage = true,
+            "--epidemics" => options.epidemics = true,
+            "--volcano" => options.volcano = true,
+            "--fire" => options.fire = true,
+            "--damage" => options.damage = true,
+            "--aftermath" => options.aftermath = true,
             "--series" => options.series = true,
             "--stats" => options.stats = true,
             "--economy" => options.economy = true,
@@ -361,6 +376,46 @@ fn print_floods(campaign: &strata_sim::campaign::Campaign) {
     );
 }
 
+fn print_aftermath(campaign: &strata_sim::campaign::Campaign) {
+    let t = campaign.aftermath_totals();
+    println!(
+        "Secuelas: desastres {}, resentimiento acumulado {}, socorros {} ({} de grano), brotes llegados por mar {}",
+        t.disasters, t.grievance, t.relief_sent, t.relief_grain, t.imported_outbreaks
+    );
+}
+
+fn print_damage(campaign: &strata_sim::campaign::Campaign) {
+    let t = campaign.damage_totals();
+    println!(
+        "Daños: campos arrasados {} veces, casas destruidas {}, reconstruidas {} ({} monedas en jornales), cosecha perdida {}",
+        t.fields_hit, t.homes_destroyed, t.homes_rebuilt, t.rebuild_coins, t.harvest_lost
+    );
+}
+
+fn print_fire(campaign: &strata_sim::campaign::Campaign) {
+    let t = campaign.fire_totals();
+    println!(
+        "Incendios: avisos {}, falsas alarmas {}, incendios {}, cortafuegos {}, muertos {}, grano quemado {}, grano salvado {}",
+        t.warnings, t.false_alarms, t.fires, t.firebreaks, t.dead, t.grain_lost, t.grain_saved
+    );
+}
+
+fn print_volcano(campaign: &strata_sim::campaign::Campaign) {
+    let t = campaign.volcano_totals();
+    println!(
+        "Volcán: señales {}, falsas alarmas {}, erupciones {}, evacuaciones {}, muertos {}, salvados {}, grano sepultado {}",
+        t.signs, t.false_alarms, t.eruptions, t.evacuations, t.dead, t.saved, t.grain_buried
+    );
+}
+
+fn print_epidemics(campaign: &strata_sim::campaign::Campaign) {
+    let t = campaign.epidemic_totals();
+    println!(
+        "Epidemias: avisos {}, brotes {}, evitados {}, contagiados {}, recuperados {} (inmunes {}), muertos {}, cuarentenas {}",
+        t.warnings, t.outbreaks, t.averted, t.infected, t.recovered, campaign.immune_count(), t.dead, t.quarantines
+    );
+}
+
 fn print_spoilage(campaign: &strata_sim::campaign::Campaign) {
     let rotten: Vec<String> = (0..5)
         .map(|t| campaign.grain_spoiled(t).to_string())
@@ -429,6 +484,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 funerals: options.funerals,
                 floods: options.floods,
                 spoilage: options.spoilage,
+                epidemics: options.epidemics,
+                volcano: options.volcano,
+                fire: options.fire,
+                damage: options.damage,
+                aftermath: options.aftermath,
                 economy: options.economy,
             },
         )
@@ -511,6 +571,21 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if campaign.spoilage_enabled() {
             print_spoilage(campaign);
+        }
+        if campaign.epidemics_enabled() {
+            print_epidemics(campaign);
+        }
+        if campaign.volcano_enabled() {
+            print_volcano(campaign);
+        }
+        if campaign.fire_enabled() {
+            print_fire(campaign);
+        }
+        if campaign.damage_enabled() {
+            print_damage(campaign);
+        }
+        if campaign.aftermath_enabled() {
+            print_aftermath(campaign);
         }
         if options.series {
             print_economy(campaign);

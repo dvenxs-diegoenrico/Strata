@@ -880,8 +880,30 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   bin, winnowing fan; straw terrain; granary keeper), five icons (spoilage, stores, granary, shelf-life, surplus) and
   two flipbooks (`rot-spores`, `grain-pour`). 24 new assets, `spoilage_kit` manifest block, `spoilage-kit` tag. The
   relief view places the buildings and props around every town and shows rot spores at a town whose store is above the
-  180-day keep limit (`data/world/spoilage.json`, checked by a test). `grain-pour` is generated but not placed yet.
+  180-day keep limit (`data/world/spoilage.json`, checked by a test). `grain-pour` is shown at every town during the
+  harvest season months (it needs no campaign).
   `arte verify` reproduces 875 PNGs.
+- Stories wave (new art, Rust-only; follows the story sifter, milestone 21): ten overlay icons, one per pattern
+  (dynasty, rise, fall, orphan, rivalry, magnate, shipwreck, crowd, decisive, saved). 10 new assets. The native
+  «Historias» panel now draws each story's badge through a new `icons` module (packed `icons.png` looked up by name);
+  a test checks every pattern in `strata_sim::stories::PATTERNS` has its own packed icon. `arte verify` reproduces 885 PNGs.
+  Lab v1 (milestone 22) is a tooling milestone and needs no art.
+- Disaster wave (new art, Rust-only; follows epidemics and the volcano, replay versions 24-25):
+  `data/art/recipes/disaster_kit.json` (infirmary, vent lookout and evacuation camp x3 states; quarantine flag, sickbed,
+  herb rack, quarantine rope, warm spring, ash pile, crack marker; ash-field and rich-ash terrain; physician and vent
+  watcher), eight icons (outbreak, quarantine, immunity, tremor, volcano, evacuate, ash, rich-soil) and four flipbooks
+  (`fever-haze`, `warm-steam`, `eruption-plume`, `tremor-dust`). 40 new assets, `disaster_kit` manifest block,
+  `disaster-kit` tag. The relief view places the buildings and props around the towns, shows fever haze while people are
+  sick and a pennant under quarantine, steam on volcano signs, plume plus tremors on the urgent warning (and a dust trail
+  once evacuated), and ashfall while a town's soil is below zero. Placement is unit-tested; the live effects are not
+  rendered. `arte verify` reproduces 925 PNGs.
+- Fire wave (new art, Rust-only; follows fires, replay version 26):
+  `data/art/recipes/fire_kit.json` (fire station and cistern x3 states; water barrel, bucket rack, firebreak stakes,
+  fire bell, charred stump, water cart; char-field and firebreak-strip terrain; fire warden), five icons (fire,
+  firebreak, dry-wind, embers, burnt) and three flipbooks (`wildfire`, `smoke-column`, `ember-drift`). 27 new assets,
+  `fire_kit` manifest block, `fire-kit` tag. The relief view places the buildings and props around the towns and shows
+  a smoke column on the fire signs and flames plus embers on the urgent warning (smaller flames once a firebreak is cut).
+  Placement is unit-tested; the live effects are not rendered. `arte verify` reproduces 952 PNGs.
 
 ### Decisions and deviations
 
@@ -1553,3 +1575,139 @@ Gaps the Lab itself will need to close (they are Lab work, not defects):
 
 ### Next
 - M1 (economía con tensión) en replay v25, empezando por la instrumentación de cosecha/consumo y causa del hambre.
+
+## Milestone 23 — Epidemias (DESIGN §3.5, replay versión 24)
+
+**Built**
+- `campaign/epidemics.rs` + `data/world/epidemics.json`: brote SIR por pueblo. Cada año, un 10 % por
+  pueblo de recibir un **aviso** 21 días antes (noticias de un puerto lejano); el 70 % de los avisos
+  llega a ser brote, el resto es falsa alarma. Al llegar, 3 primeros enfermos; cada enfermo contacta
+  a un familiar y a un vecino al día (9 % de contagio); a los 8-17 días muere (base 9 %, +0,3 % por
+  punto de hambre, +12 % si es menor de 5 o mayor de 55) o se recupera y queda **inmune** (R).
+- Orden **Cuarentena** (comando con sello de tiempo, etiqueta 14): jornales pagados por la hacienda
+  del pueblo (las monedas pasan a los hogares) y el contagio baja un 65 %.
+- Flag `1<<16`, versión 24, `--epidemics` en `strata-report`, capa `epidemics` en el Laboratorio,
+  aviso/estado/botón en el panel Gobierno (`O`), `EventKind::Epidemic` con cadena de causas
+  (aviso → primer enfermo → muertes/recuperaciones).
+- Tests `tests/epidemics.rs`: conservación de monedas, coherencia SIR (inmunes = recuperados, sin
+  doble contagio), aviso ≠ certeza, cuarentena reduce contagios, replay exacto, cabecera falsificada.
+
+**Medición** (6 semillas, 60 años, `--floods --spoilage`): población final 1692 con epidemias frente
+a 1846 sin ellas (−8 %); ~15 brotes y ~200 muertos por semilla en 40 años.
+
+**Bug encontrado por el test**: los casos semilla ignoraban inmunes y enfermos de otro brote (un
+inmune "se recuperaba" dos veces). Ahora `is_sick`/`immune` se comprueban en semilla y contacto.
+
+**Open**: la enfermedad no frena el trabajo (solo muerte/inmunidad); contagio por barco desde puertos
+reales; la inmunidad no se hereda ni caduca. **Next**: volcán, incendio.
+
+## Milestone 24 — Volcán (DESIGN §3.5, replay versión 25)
+
+**Built**
+- `campaign/volcano.rs` + `data/world/volcano.json`: un volcán que, con un 5 % anual, avisa con
+  **señales** (temblores, humo, pozos tibios) 120 días antes; el 60 % de las señales acaba en
+  erupción y el resto es falsa alarma; solo una erupción real lanza la **urgencia** a 3 días.
+- La erupción entierra el 30 % del grano del pueblo, mata al 4 % de sus vecinos (accidente, con
+  cadena de causas) y cubre los campos de ceniza: −40 % de rendimiento que se recupera 10 puntos
+  al año; los pueblos vecinos (en el anillo de 5) reciben media ceniza. Veinte años después la
+  ceniza es suelo fértil: +10 % de rendimiento que decae 1 punto al año (cola larga del §3.5).
+- Orden **Evacuar** (comando etiqueta 15, jornales y carretas pagados por la hacienda del pueblo,
+  las monedas pasan a los hogares): recorta un 90 % las muertes.
+- Flag `1<<15`, versión 25, `--volcano`, capa `volcano` del Laboratorio, aviso/botón en Gobierno (`O`).
+- Tests `tests/volcano.rs` (7): conservación de monedas, señales ≠ certeza, ceniza y fertilidad,
+  la evacuación salva vidas con la misma semilla, replay exacto, versión anterior intacta, cabecera falsa.
+
+**Medición** (6 semillas, 100 años, `--floods --spoilage`): población final 10 645 con volcán frente
+a 10 547 sin él (+1 %, dentro del ruido). Cada semilla vive 1-8 erupciones y 14-90 muertos por siglo:
+el volcán es dramático en la Crónica pero casi neutro en la demografía, como pide un desastre raro.
+
+**Open**: la erupción no destruye casas ni cambia el mapa; el radio es el anillo de pueblos, no la
+distancia real; el rumor previo a la erupción (§3.5) aún no pasa por la red de opiniones.
+**Next**: incendio, terremoto.
+
+## Milestone 25 — Incendios (DESIGN §3.5, replay versión 26)
+
+**Built**
+- `campaign/fire.rs` + `data/world/fire.json`: cada año y pueblo, un 9 % de riesgo de incendio entre
+  los días 150-300; **triplicado en año seco** (cosecha pobre, rendimiento < 90). Aviso 14 días antes
+  (viento seco y humo; el 65 % llega a ser incendio, el resto falsa alarma) y urgencia a 2 días solo
+  si es real. Gravedad 1-3: quema el 20 % del grano por punto y mata 4 ‰ de vecinos por punto.
+  El fuego consume el monte: el mismo pueblo queda a salvo 5 años (`safe_until`).
+- Orden **Cortafuegos** (comando etiqueta 200, porque 0-15 ya están ocupadas y 16+ son actividades;
+  jornales pagados por la hacienda, las monedas pasan a los hogares): −70 % grano quemado, −80 % muertes.
+- Flag `1<<14`, versión 26, `--fire`, capa `fire` del Laboratorio. Panel Gobierno: las tres órdenes de
+  desastre (cuarentena, evacuar, cortafuegos) pasan a una fila de botones al pie del panel y sus
+  avisos a líneas de estado (antes se salían del marco, que acaba en y=720).
+- Tests `tests/fire.rs` (7): conservación de monedas, aviso ≠ certeza, años a salvo tras quemarse,
+  el cortafuegos salva grano y vidas con la misma semilla, replay exacto, versión anterior intacta,
+  cabecera falsa.
+
+**Medición** (6 semillas, 100 años): ~25 incendios y ~50-70 muertos por siglo y semilla; población
+final 10 632 con incendios frente a 10 547 sin ellos (+0,8 %, ruido). Quema ~9 M de grano por siglo,
+pero con las reservas ya acotadas por la podredumbre no cambia el hambre.
+
+**Open**: el incendio no destruye casas ni cultivos en pie; la sequía solo cambia la probabilidad.
+**Next**: terremoto; rumor previo a cada desastre por la red de opiniones; segundo bien.
+
+## Milestone 26 — Daños físicos de los desastres (DESIGN §3.5, replay versión 27)
+
+Hasta aquí los desastres solo mataban gente y estropeaban el grano almacenado. El mundo no se
+resentía: no había campos quemados ni casas caídas. La simulación no tiene parcelas ni edificios
+individuales (producción de grano por pueblo y `capacity` = plazas de vivienda), así que los daños
+se modelan sobre esas dos cantidades reales.
+
+**Built** (`campaign/damage.rs` + `data/world/damage.json`, flag `1<<13`, `--damage`, capa `damage`)
+- **Campos**: un incendio (15 % por punto de gravedad, 60 días), una crecida (12 % por punto, 45 días)
+  o una erupción (35 %, 90 días) arrasan parte de la cosecha en pie: la producción diaria del pueblo
+  baja ese porcentaje hasta que se resiembra.
+- **Casas**: los mismos golpes destruyen plazas de vivienda (2 % por punto en fuego y crecida, 10 %
+  la erupción). Con menos `capacity` hay menos nacimientos, no caben recién llegados y cabe menos
+  grano. Cada semana la hacienda del pueblo paga 40 monedas por plaza reconstruida (8 por semana) a
+  los hogares: las monedas se conservan; si la hacienda no alcanza, la obra se detiene.
+- **Brazos**: los enfermos no trabajan (cosecha −% de enfermos) y la cuarentena resta otro 15 %: ahora
+  tiene un precio real en grano. Diques y cortafuegos protegen también casas y campos (−70 %); la
+  evacuación salva vidas, no edificios.
+- No tira números aleatorios (solo lee lo que los desastres ya sorteaban), así que los conjuntos de
+  reglas anteriores se repiten igual. `EventKind::Rebuild` nuevo, con cadena de causa.
+- Tests `tests/damage.rs` (8): conservación de monedas, el fuego tira casas y el pueblo las rehace,
+  el cortafuegos protege casas, enfermos y cuarentena cuestan cosecha pero no casas, sin la capa nada
+  se daña, mundo más pobre con las mismas semillas, replay exacto, cabecera falsificada.
+
+**Medición** (6 semillas, 60 años, todos los desastres): ~50 campos arrasados, ~600-900 plazas
+destruidas (todas reconstruidas) y ~2 M de grano de cosecha perdido por semilla. Población final
+9 832 con daños frente a 9 750 sin ellos (+0,8 %, ruido), pero muertes por hambre 1 752 frente a
+1 570 (**+12 %**): el daño se nota en el hambre, no en el censo.
+
+**Open**: los daños no se ven en el mapa ni en el panel (solo en la Crónica y `--damage`); la
+reconstrucción no depende de los oficios ni de la madera; las inundaciones no arrastran ganado ni
+mercancías; terremoto y langosta aún no existen. **Next**: terremoto; mostrar los daños en la UI.
+
+## Milestone 27 — Secuelas: cómo reacciona el mundo a un desastre (replay versión 28)
+
+Petición: considerar los efectos secundarios de cada cosa y cómo reacciona el mundo entero. Se
+auditaron los acoplamientos entre capas (`docs/REPERCUSIONES.md`) y se añadió la capa **secuelas**.
+
+**Built** (`campaign/aftermath.rs` + `data/world/aftermath.json`, flag `1<<12`, `--aftermath`, capa `aftermath`)
+- **Resentimiento** por pueblo: 8 por muerto, 2 por plaza de vivienda perdida, 2 por % de campos
+  arrasados y 1 por día de grano perdido (40 % si el pueblo se defendió). Se desvanece 40 % al mes.
+- **Descontento**: la mitad entra cada mes como presión (`monthly_unrest`).
+- **Legitimidad**: −15 % del resentimiento al mes y +40 de crédito por defender (+25 por socorro).
+- **Hurtos**: +25 ‰ por cada 100 de resentimiento (tope 60 ‰).
+- **Huida**: un pueblo con ≥5 % de casas perdidas o resentimiento ≥150 cuenta como en crisis.
+- **Socorro**: los pueblos con pacto mandan el 6 % de su grano al aliado golpeado (evento `Relief`).
+- **Contagio por mar**: un barco que atraca desde un pueblo enfermo importa el brote (15 %), salvo
+  cuarentena en el puerto. Corriente propia `campaign.contagion`; el resto de la capa no sortea.
+- Tests `tests/aftermath.rs` (8): monedas conservadas, el resentimiento sube y se desvanece, la
+  defensa lo reduce, descontento y crisis suben, cada socorro nombra su desastre, el contagio por
+  mar tiene causa, replay exacto y versión anterior intacta, cabecera falsa.
+
+**Una prueba mía fallaba y no la aflojé**: «más emigrantes» salía al revés con 4 semillas (245 vs 274);
+con 12 semillas da 239 vs 208. El flujo migratorio es caótico, así que el test mide el mecanismo
+(más pueblos-mes en crisis) y lo explica en un comentario.
+
+**Medición y resultado inesperado** (8 semillas, 60 años, todas las capas): con secuelas, población
+−4 %, muertes por hambre −13 %, protestas −9 %, motines −27 %. Con capas mínimas el sentido es el
+diseñado (protestas +23 %, motines +40 %). No lo explico todavía: no es el socorro ni la migración
+(se probó sin ellas). Queda como pregunta abierta en `REPERCUSIONES.md`.
+
+**Next**: aislar ese resultado; rumores y culpables tras un desastre; deudas y quiebras; terremoto.

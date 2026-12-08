@@ -25,6 +25,11 @@ const DIKE_LODGE: &str = "building_riverine_village_dike-lodge-a_intact";
 const WAYSTATION: &str = "building_woodland_town_waystation-a_intact";
 const GRAIN_STORE: &str = "building_woodland_village_grain-store-a_intact";
 const DRYING_BARN: &str = "building_farmland_town_drying-barn-a_intact";
+const INFIRMARY: &str = "building_woodland_town_infirmary-a_intact";
+const VENT_LOOKOUT: &str = "building_ashland_village_vent-lookout-a_intact";
+const EVACUATION_CAMP: &str = "building_highland_village_evacuation-camp-a_intact";
+const FIRE_STATION: &str = "building_riverine_town_fire-station-a_intact";
+const CISTERN: &str = "building_farmland_village_cistern-a_intact";
 const BARRACKS: &str = "building_ashland_town_barracks-a_intact";
 const WAR_TENT: &str = "building_woodland_village_war-tent-a_intact";
 
@@ -57,6 +62,18 @@ const GRAIN_HEAP: &str = "prop_farmland_town_grain-heap-a_base";
 const ROTTEN_HEAP: &str = "prop_farmland_village_rotten-heap-a_base";
 const EMPTY_BIN: &str = "prop_woodland_village_empty-bin-a_base";
 const WINNOWING_FAN: &str = "prop_farmland_village_winnowing-fan-a_base";
+const QUARANTINE_FLAG: &str = "prop_woodland_town_quarantine-flag-a_base";
+const SICKBED: &str = "prop_woodland_village_sickbed-a_base";
+const HERB_RACK: &str = "prop_woodland_village_herb-rack-a_base";
+const WARM_SPRING: &str = "prop_ashland_village_warm-spring-a_base";
+const ASH_PILE: &str = "prop_ashland_village_ash-pile-a_base";
+const CRACK_MARKER: &str = "prop_ashland_town_crack-marker-a_base";
+const WATER_BARREL: &str = "prop_riverine_town_water-barrel-a_base";
+const BUCKET_RACK: &str = "prop_riverine_village_bucket-rack-a_base";
+const FIREBREAK_STAKES: &str = "prop_woodland_village_firebreak-stakes-a_base";
+const FIRE_BELL: &str = "prop_woodland_town_fire-bell-a_base";
+const CHARRED_STUMP: &str = "prop_woodland_village_charred-stump-a_base";
+const WATER_CART: &str = "prop_riverine_town_water-cart-a_base";
 const GRAVE_MOUND: &str = "prop_woodland_village_grave-mound-a_base";
 
 /// One plan per town, indexed by town number.
@@ -69,6 +86,8 @@ pub const PLANS: [Plan; 5] = [
             HARBOR_FORT,
             FUNERAL_CHAPEL,
             GRAIN_STORE,
+            INFIRMARY,
+            FIRE_STATION,
         ],
         props: &[
             NOTICE_BOARD,
@@ -79,6 +98,8 @@ pub const PLANS: [Plan; 5] = [
             HEADSTONE,
             BIER,
             GRAIN_SACK,
+            QUARANTINE_FLAG,
+            WATER_BARREL,
         ],
     },
     Plan {
@@ -89,6 +110,8 @@ pub const PLANS: [Plan; 5] = [
             EMBASSY,
             DIKE_LODGE,
             DRYING_BARN,
+            EVACUATION_CAMP,
+            CISTERN,
         ],
         props: &[
             BALLOT_URN,
@@ -98,10 +121,20 @@ pub const PLANS: [Plan; 5] = [
             SANDBAG_WALL,
             FLOOD_GAUGE,
             GRAIN_HEAP,
+            HERB_RACK,
+            WATER_CART,
         ],
     },
     Plan {
-        buildings: &[WATCHHOUSE, COUNCIL_HALL, BARRACKS, HARBOR_FORT, GRAIN_STORE],
+        buildings: &[
+            WATCHHOUSE,
+            COUNCIL_HALL,
+            BARRACKS,
+            HARBOR_FORT,
+            GRAIN_STORE,
+            VENT_LOOKOUT,
+            FIRE_STATION,
+        ],
         props: &[
             BANNER_POLE,
             SPEAR_RACK,
@@ -109,10 +142,22 @@ pub const PLANS: [Plan; 5] = [
             SIGNAL_BEACON,
             BORDER_STONE,
             EMPTY_BIN,
+            WARM_SPRING,
+            CRACK_MARKER,
+            FIRE_BELL,
         ],
     },
     Plan {
-        buildings: &[TREASURY, MANOR, ASSEMBLY, WAR_TENT, EMBASSY, DRYING_BARN],
+        buildings: &[
+            TREASURY,
+            MANOR,
+            ASSEMBLY,
+            WAR_TENT,
+            EMBASSY,
+            DRYING_BARN,
+            INFIRMARY,
+            CISTERN,
+        ],
         props: &[
             DECREE_STAND,
             LEDGER_DESK,
@@ -120,10 +165,21 @@ pub const PLANS: [Plan; 5] = [
             GRAVE_MOUND,
             TREATY_TABLE,
             ROTTEN_HEAP,
+            SICKBED,
+            ASH_PILE,
+            BUCKET_RACK,
         ],
     },
     Plan {
-        buildings: &[COURTHOUSE, JAIL, CHAPEL, WAYSTATION, GRAIN_STORE],
+        buildings: &[
+            COURTHOUSE,
+            JAIL,
+            CHAPEL,
+            WAYSTATION,
+            GRAIN_STORE,
+            VENT_LOOKOUT,
+            FIRE_STATION,
+        ],
         props: &[
             STRONGBOX,
             GALLOWS,
@@ -132,6 +188,9 @@ pub const PLANS: [Plan; 5] = [
             BUNDLE_PILE,
             HEADSTONE,
             WINNOWING_FAN,
+            WARM_SPRING,
+            FIREBREAK_STAKES,
+            CHARRED_STUMP,
         ],
     },
 ];

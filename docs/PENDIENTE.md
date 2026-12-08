@@ -14,7 +14,7 @@ replay; «parcial» que existe una primera versión descrita en `PROGRESS.md`; �
 | 3.1-3.2 | Generación de mapa, estado por casilla | Parcial: isla de relieve y 5 pueblos (`terrain.rs`). Faltan placas, ríos, 14 biomas, recursos geológicos, fertilidad por casilla, bosque, contaminación, propiedad, presets de mapa. |
 | 3.3 | Clima | Parcial: rendimiento anual y sequía con pronóstico. Faltan estaciones con ventanas de siembra, ciclo tipo El Niño, deriva climática. |
 | 3.4 | Ecología (pesca, caza, bosque) | Falta. |
-| 3.5 | Desastres | Hecho: sequía, **crecida**. Faltan volcán, terremoto, incendio, epidemia (SIR), langosta/plaga, tormenta/tsunami, meteoro; fase de rumor previa a cada uno. |
+| 3.5 | Desastres | Hecho: sequía, **crecida**. **Epidemia (SIR)**, **volcán** e **incendio**: hechos. Faltan terremoto, incendio, langosta/plaga, tormenta/tsunami, meteoro; fase de rumor previa a cada uno. |
 | 3.6 | Edificios como objetos, ruinas, caminos | Falta (hay casas decorativas y lugares por pueblo). |
 | 4.1-4.2 | Cuerpo, personalidad, valores, rarezas | Hecho en gran parte (rasgos, 10 valores, rarezas, genes, hambre, condiciones). Faltan energía/sueño/estrés/dolor y afinidad de sexo/fertilidad por curva completa. |
 | 4.3 | ~45 habilidades en 7 familias | Parcial: habilidad dentro de oficios (`careers.rs`); sin catálogo ni decaimiento. |
@@ -69,7 +69,7 @@ replay; «parcial» que existe una primera versión descrita en `PROGRESS.md`; �
 
 1. Deterioro del grano y hallazgo 1 (rápido, arregla la señal de varias capas).
 2. Cribador de historias y diario (hito 10): usa el grafo ya existente, no cambia la simulación.
-4. Más desastres (volcán, epidemia SIR, incendio) siguiendo el patrón de crecidas.
+4. Más desastres (terremoto, langosta) siguiendo el patrón de crecidas.
 5. Segundo bien y cadenas de producción, bancos y préstamos.
 6. Cultura y religión; tecnología viva.
 7. LOD y cohortes (hito 12) cuando haya más de ~5 000 habitantes.

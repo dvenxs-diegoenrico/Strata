@@ -36,7 +36,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 15] = [
+pub const LAYERS: [Layer; 20] = [
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -112,6 +112,36 @@ pub const LAYERS: [Layer; 15] = [
         []
     ),
     layer!(
+        "epidemics",
+        epidemics,
+        "Brotes SIR con aviso y cuarentena",
+        []
+    ),
+    layer!(
+        "volcano",
+        volcano,
+        "Volcán con señales, evacuación y ceniza fértil",
+        []
+    ),
+    layer!(
+        "fire",
+        fire,
+        "Incendios con aviso, cortafuegos y años secos",
+        []
+    ),
+    layer!(
+        "damage",
+        damage,
+        "Campos y casas destruidos, reconstrucción y brazos enfermos",
+        []
+    ),
+    layer!(
+        "aftermath",
+        aftermath,
+        "Resentimiento, socorro aliado, huida y contagio por mar tras los desastres",
+        []
+    ),
+    layer!(
         "economy",
         economy,
         "Cosecha ajustada al consumo, suelo de precio relativo y graneros con tope",
@@ -135,6 +165,11 @@ impl CampaignOptions {
         funerals: false,
         floods: false,
         spoilage: false,
+        epidemics: false,
+        volcano: false,
+        fire: false,
+        damage: false,
+        aftermath: false,
         economy: false,
     };
     pub const ALL: Self = Self {
@@ -152,6 +187,11 @@ impl CampaignOptions {
         funerals: true,
         floods: true,
         spoilage: true,
+        epidemics: true,
+        volcano: true,
+        fire: true,
+        damage: true,
+        aftermath: true,
         economy: true,
     };
 
@@ -257,6 +297,16 @@ pub struct Metrics {
     pub funerals: u64,
     pub floods: u64,
     pub grain_spoiled: u64,
+    pub epidemic_dead: u64,
+    pub epidemic_infected: u64,
+    pub eruptions: u64,
+    pub eruption_dead: u64,
+    pub fires: u64,
+    pub fire_dead: u64,
+    pub homes_destroyed: u64,
+    pub harvest_lost: u64,
+    pub relief_grain: u64,
+    pub imported_outbreaks: u64,
     pub events: u64,
 }
 
@@ -298,6 +348,16 @@ impl Metrics {
         m.grain_spoiled = (0..crate::demo_world::TOWN_COUNT)
             .map(|t| c.grain_spoiled(t))
             .sum();
+        m.epidemic_dead = u64::from(c.epidemic_totals().dead);
+        m.epidemic_infected = u64::from(c.epidemic_totals().infected);
+        m.eruptions = u64::from(c.volcano_totals().eruptions);
+        m.eruption_dead = u64::from(c.volcano_totals().dead);
+        m.fires = u64::from(c.fire_totals().fires);
+        m.fire_dead = u64::from(c.fire_totals().dead);
+        m.homes_destroyed = u64::from(c.damage_totals().homes_destroyed);
+        m.harvest_lost = c.damage_totals().harvest_lost;
+        m.relief_grain = c.aftermath_totals().relief_grain;
+        m.imported_outbreaks = u64::from(c.aftermath_totals().imported_outbreaks);
         m.events = c.events().count() as u64;
         m
     }
@@ -327,6 +387,16 @@ impl Metrics {
             ("funerales", self.funerals),
             ("crecidas", self.floods),
             ("grano podrido", self.grain_spoiled),
+            ("contagiados", self.epidemic_infected),
+            ("muertos por epidemia", self.epidemic_dead),
+            ("erupciones", self.eruptions),
+            ("muertos por erupción", self.eruption_dead),
+            ("incendios", self.fires),
+            ("muertos por incendio", self.fire_dead),
+            ("casas destruidas", self.homes_destroyed),
+            ("cosecha perdida", self.harvest_lost),
+            ("grano de socorro", self.relief_grain),
+            ("brotes por mar", self.imported_outbreaks),
             ("eventos", self.events),
         ]
     }

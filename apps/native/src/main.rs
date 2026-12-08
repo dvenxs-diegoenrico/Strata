@@ -16,6 +16,7 @@ mod climate_ui;
 mod daylight;
 mod government_ui;
 mod guide;
+mod icons;
 mod island;
 mod legacy;
 mod lineage_ui;
@@ -100,6 +101,11 @@ const GAME_RULES: strata_sim::campaign::CampaignOptions = strata_sim::campaign::
     funerals: true,
     floods: true,
     spoilage: true,
+    epidemics: true,
+    volcano: true,
+    fire: true,
+    damage: true,
+    aftermath: true,
     economy: true,
 };
 

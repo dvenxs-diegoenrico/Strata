@@ -260,6 +260,11 @@ mod tests {
             funerals: false,
             floods: false,
             spoilage: false,
+            epidemics: false,
+            volcano: false,
+            fire: false,
+            damage: false,
+            aftermath: false,
             economy: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
