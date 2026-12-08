@@ -1229,6 +1229,246 @@
     "..........",
     ".........."
    ]
+  },
+  {
+   "name": "spoilage",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "...KKKK...",
+    "..KYYYYK..",
+    ".KYYSSYYK.",
+    ".KYSSYYYK.",
+    ".KYYYSSYK.",
+    ".KYYYYYYK.",
+    "..KKKKKK..",
+    "...KYYK...",
+    ".........."
+   ]
+  },
+  {
+   "name": "stores",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "....KK....",
+    "...KYYK...",
+    "..KYYYYK..",
+    ".KYYYYYYK.",
+    ".KYYYYYYK.",
+    ".KKKKKKKK.",
+    ".KSSKKSSK.",
+    ".KKKKKKKK.",
+    ".........."
+   ]
+  },
+  {
+   "name": "granary",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..KKKKKK..",
+    ".KDDDDDDK.",
+    ".KSSSSSSK.",
+    ".KSKKKKSK.",
+    ".KSKYYKSK.",
+    ".KSSSSSSK.",
+    "..K.KK.K..",
+    "..K.KK.K..",
+    ".........."
+   ]
+  },
+  {
+   "name": "shelf-life",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    ".KKKKKKKK.",
+    ".KWWWWWWK.",
+    "..KYYYYK..",
+    "...KYYK...",
+    "...KYYK...",
+    "..KKYYKK..",
+    ".KYYYYYYK.",
+    ".KKKKKKKK.",
+    ".........."
+   ]
+  },
+  {
+   "name": "surplus",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..........",
+    "...KKKK...",
+    "..KYYYYK..",
+    "..KKKKKK..",
+    ".KYYKKYYK.",
+    ".KYYKKYYK.",
+    ".KKKKKKKK.",
+    ".KYYYYYYK.",
+    ".KKKKKKKK."
+   ]
+  },
+  {
+   "name": "dynasty",
+   "group": "overlay",
+   "glyph": [
+    ".K..KK..K.",
+    ".KY.KK.YK.",
+    ".KYKYYKYK.",
+    ".KYYYYYYK.",
+    ".KBBBBBBK.",
+    ".KKKKKKKK.",
+    "..........",
+    ".KKK..KKK.",
+    ".KRK..KRK.",
+    ".KKK..KKK."
+   ]
+  },
+  {
+   "name": "rise",
+   "group": "overlay",
+   "glyph": [
+    ".K......K.",
+    ".KSSSSSSK.",
+    ".K......K.",
+    ".KSSSSSSK.",
+    ".K......K.",
+    ".KSSSSSSK.",
+    ".K......K.",
+    ".KSSSSSSK.",
+    ".K......K.",
+    ".........."
+   ]
+  },
+  {
+   "name": "fall",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    ".KY.KK.YK.",
+    ".KY.KK.YK.",
+    ".KYYKKYYK.",
+    ".KYYYYYYK.",
+    "..........",
+    ".KRRR.....",
+    ".KKKKRRRK.",
+    "......KKK.",
+    ".........."
+   ]
+  },
+  {
+   "name": "orphan",
+   "group": "overlay",
+   "glyph": [
+    "...KKKK...",
+    "...KWWK...",
+    "...KKKK...",
+    "..KKYYKK..",
+    "..KYYYYK..",
+    "..KKKKKK..",
+    "KKKKKKKKKK",
+    "KSSSSSSSSK",
+    "KSSSSSSSSK",
+    "KKKKKKKKKK"
+   ]
+  },
+  {
+   "name": "rivalry",
+   "group": "overlay",
+   "glyph": [
+    ".KKK..KKK.",
+    ".KRK..KUK.",
+    ".KKK..KKK.",
+    "KKKKK.KKKK",
+    "KRRRK.KUUK",
+    "KRRRK.KUUK",
+    "KKKKK.KKKK",
+    "..........",
+    ".KKKKKKKK.",
+    ".........."
+   ]
+  },
+  {
+   "name": "magnate",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "....KKKK..",
+    "..KKWWWK..",
+    "..KWWWWK..",
+    "..KKWWWK..",
+    "KKKKKKKKKK",
+    "KSSSSSSSSK",
+    ".KKKKKKKK.",
+    "..YY..YY..",
+    ".........."
+   ]
+  },
+  {
+   "name": "shipwreck",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "....KUK...",
+    "..KKUUK...",
+    "..KUUUKK..",
+    "..KKKKKK..",
+    "KUUKSSSKUK",
+    "KUKKKKKKUK",
+    "KUUUKKUUUK",
+    ".KKKKKKKK.",
+    ".........."
+   ]
+  },
+  {
+   "name": "crowd",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    ".KK.KK.KK.",
+    ".KY.KY.KY.",
+    ".KKKKKKKK.",
+    "KKYKKYKKYK",
+    "KYYKKYKKYK",
+    "KKKKKKKKKK",
+    "KRRKKRKKRK",
+    "KRRKKRKKRK",
+    "KKKKKKKKKK"
+   ]
+  },
+  {
+   "name": "decisive",
+   "group": "overlay",
+   "glyph": [
+    "KKKKKKKKKK",
+    "KRRRKKRRRK",
+    "KRRRKKRRRK",
+    "KRRRKKRRRK",
+    "KKKKBBKKKK",
+    ".KRRBBRRK.",
+    ".KRRBBRRK.",
+    "..KRBBRK..",
+    "...KKKK...",
+    ".........."
+   ]
+  },
+  {
+   "name": "saved",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..........",
+    "KKKKKKKKKK",
+    "KSSSSSSSSK",
+    "KSSKKKKSSK",
+    "KSSSSSSSSK",
+    "KKKKKKKKKK",
+    "KUUKUUKUUK",
+    "KUUUUUUUUK",
+    "KKKKKKKKKK"
+   ]
   }
  ]
 }

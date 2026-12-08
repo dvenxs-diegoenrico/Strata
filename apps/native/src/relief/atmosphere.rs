@@ -21,6 +21,9 @@ const MANIFEST: &str = include_str!("../../../../assets/packed/manifest.json");
 pub const PROTEST_AT: u32 = 350;
 pub const RIOT_AT: u32 = 650;
 
+/// Days of consumption a store may hold before the extra rots faster (`data/world/spoilage.json`).
+pub const KEEP_DAYS: u32 = 180;
+
 /// Width of the surf reaching out from the shore, in tiles.
 const FOAM_WIDTH: f32 = 0.42;
 const FOAM_LIFT: f32 = 0.028;
@@ -201,6 +204,16 @@ pub fn load_books() -> BTreeMap<String, Book> {
         .collect()
 }
 
+/// Days of food in a store, given the grain held and the town's daily demand.
+pub fn store_days(grain: u64, demand: u64) -> u32 {
+    (grain / demand.max(1)).min(u32::MAX as u64) as u32
+}
+
+/// True when a store is past what it can keep, so its grain is rotting visibly.
+pub fn spoiling(days: u32) -> bool {
+    days > KEEP_DAYS
+}
+
 /// Days a funeral candle keeps burning at the town after a burial.
 pub const MOURNING_DAYS: u32 = 3;
 
@@ -338,6 +351,13 @@ impl Atmosphere {
                 }
                 if any_pact(town, scene.towns.len(), |a, b| campaign.has_pact(a, b)) {
                     put("pact-seal", *site + vec2(-1.8, 1.4), 0.6, 1.2);
+                }
+                if let Some(report) = campaign.food_report(town) {
+                    let days =
+                        store_days(demo.world.towns()[town].grain as u64, report.demand as u64);
+                    if spoiling(days) {
+                        put("rot-spores", *site + vec2(1.4, 1.9), 0.0, 0.9);
+                    }
                 }
                 if recent_funeral(campaign.events().rev(), town, campaign.day()) {
                     put("mourning-candle", *site + vec2(-1.2, -1.6), 0.0, 0.9);
@@ -596,5 +616,23 @@ mod tests {
         assert!(!recent_funeral(events.iter(), 2, 13));
         assert!(!recent_funeral(events.iter(), 1, 10));
         assert!(!recent_funeral(events.iter(), 2, 9));
+    }
+
+    #[test]
+    fn stores_rot_only_past_the_keep_limit_and_it_matches_the_rules() {
+        let rules: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../data/world/spoilage.json")).unwrap();
+        assert_eq!(rules["keepDays"].as_u64(), Some(KEEP_DAYS as u64));
+        assert!(!spoiling(store_days(180 * 50, 50)));
+        assert!(spoiling(store_days(181 * 50, 50)));
+        assert_eq!(store_days(1000, 0), 1000);
+    }
+
+    #[test]
+    fn spoilage_and_funeral_flipbooks_exist() {
+        let books = load_books();
+        for name in ["rot-spores", "grain-pour", "mourning-candle"] {
+            assert!(books.contains_key(name), "missing flipbook {name}");
+        }
     }
 }

@@ -509,6 +509,21 @@ character_woodland_town_migrant-adult_walking-b               sprites     216   
 character_riverine_village_dikewarden-adult_idle              sprites     240   744  24x24   generated    
 character_riverine_village_dikewarden-adult_walking-a         sprites     264   744  24x24   generated    
 character_riverine_village_dikewarden-adult_walking-b         sprites     288   744  24x24   generated    
+building_woodland_village_grain-store-a_intact                sprites     312   744  24x24   generated    
+building_woodland_village_grain-store-a_construction          sprites     336   744  24x24   generated    
+building_woodland_village_grain-store-a_damaged               sprites     360   744  24x24   generated    
+building_farmland_town_drying-barn-a_intact                   sprites       0   768  24x24   generated    
+building_farmland_town_drying-barn-a_construction             sprites      24   768  24x24   generated    
+building_farmland_town_drying-barn-a_damaged                  sprites      48   768  24x24   generated    
+prop_farmland_village_grain-sack-a_base                       sprites      72   768  24x24   generated    
+prop_farmland_town_grain-heap-a_base                          sprites      96   768  24x24   generated    
+prop_farmland_village_rotten-heap-a_base                      sprites     120   768  24x24   generated    
+prop_woodland_village_empty-bin-a_base                        sprites     144   768  24x24   generated    
+prop_farmland_village_winnowing-fan-a_base                    sprites     168   768  24x24   generated    
+terrain_farmland_village_straw-a_base                         sprites     192   768  24x24   generated    
+character_woodland_town_granarykeeper-adult_idle              sprites     216   768  24x24   generated    
+character_woodland_town_granarykeeper-adult_walking-a         sprites     240   768  24x24   generated    
+character_woodland_town_granarykeeper-adult_walking-b         sprites     264   768  24x24   generated    
 portrait_coastal_village_mara-adult_neutral                   portraits     0     0  48x48   generated    
 portrait_coastal_village_mara-adult_content                   portraits    48     0  48x48   generated    
 portrait_coastal_village_mara-adult_curious                   portraits    96     0  48x48   generated    
@@ -652,6 +667,7 @@ portrait_highland_institutions_mourner-adult_neutral          portraits   144   
 portrait_riverine_village_gravedigger-adult_neutral           portraits   192   816  48x48   generated    
 portrait_woodland_town_migrant-adult_neutral                  portraits   240   816  48x48   generated    
 portrait_riverine_village_dikewarden-adult_neutral            portraits   288   816  48x48   generated    
+portrait_woodland_town_granarykeeper-adult_neutral            portraits   336   816  48x48   generated    
 icon_system_origins_fisher_intact                             icons         0     0  16x16   generated    
 icon_system_origins_farmer_intact                             icons        16     0  16x16   generated    
 icon_system_origins_smith_intact                              icons        32     0  16x16   generated    
@@ -726,6 +742,21 @@ icon_system_origins_flood_intact                              icons        96   
 icon_system_origins_dikes_intact                              icons       112    64  16x16   generated    
 icon_system_origins_forecast_intact                           icons       128    64  16x16   generated    
 icon_system_origins_all-clear_intact                          icons       144    64  16x16   generated    
+icon_system_origins_spoilage_intact                           icons       160    64  16x16   generated    
+icon_system_origins_stores_intact                             icons       176    64  16x16   generated    
+icon_system_origins_granary_intact                            icons       192    64  16x16   generated    
+icon_system_origins_shelf-life_intact                         icons       208    64  16x16   generated    
+icon_system_origins_surplus_intact                            icons       224    64  16x16   generated    
+icon_system_origins_dynasty_intact                            icons       240    64  16x16   generated    
+icon_system_origins_rise_intact                               icons         0    80  16x16   generated    
+icon_system_origins_fall_intact                               icons        16    80  16x16   generated    
+icon_system_origins_orphan_intact                             icons        32    80  16x16   generated    
+icon_system_origins_rivalry_intact                            icons        48    80  16x16   generated    
+icon_system_origins_magnate_intact                            icons        64    80  16x16   generated    
+icon_system_origins_shipwreck_intact                          icons        80    80  16x16   generated    
+icon_system_origins_crowd_intact                              icons        96    80  16x16   generated    
+icon_system_origins_decisive_intact                           icons       112    80  16x16   generated    
+icon_system_origins_saved_intact                              icons       128    80  16x16   generated    
 character_coastal_village_mara-tall_idle                      sprites_tall     0     0  32x48   generated    
 character_coastal_village_tomas-tall_idle                     sprites_tall    32     0  32x48   generated    
 character_highland_origins_iven-tall_idle                     sprites_tall    64     0  32x48   generated    
@@ -800,6 +831,7 @@ character_highland_institutions_mourner-tall_idle             sprites_tall   320
 character_riverine_village_gravedigger-tall_idle              sprites_tall   352   240  32x48   generated    
 character_woodland_town_migrant-tall_idle                     sprites_tall     0   288  32x48   generated    
 character_riverine_village_dikewarden-tall_idle               sprites_tall    32   288  32x48   generated    
+character_woodland_town_granarykeeper-tall_idle               sprites_tall    64   288  32x48   generated    
 ui_system_origins_world-overlay-frame_base                    ui            0     0  32x32   generated    
 ui_system_origins_life-ledger-frame_base                      ui           32     0  32x32   generated    
 ui_system_origins_career-ladder-frame_base                    ui           64     0  32x32   generated    
@@ -851,6 +883,8 @@ effect_system_town_signal-fire_loop                           effects       0   
 effect_system_village_flood-water_loop                        effects       0   552  96x24   generated    
 effect_system_institutions_mourning-candle_loop               effects       0   576  96x24   generated    
 effect_system_town_dust-trail_loop                            effects       0   600  96x24   generated    
+effect_system_village_rot-spores_loop                         effects       0   624  96x24   generated    
+effect_system_village_grain-pour_loop                         effects       0   648  96x24   generated    
 
 SCENES (assets/packed/scenes/)
   scene_volcanic_village_island-map_noon               960x720 px  19 buildings
@@ -862,12 +896,12 @@ SCENES (assets/packed/scenes/)
   scene_volcanic_village_village-ashfall_sunset        648x336 px  19 buildings
   scene_volcanic_village_village-fog_dawn              648x336 px  19 buildings
 
-SHADER DATA  palette_lut_3d.png 256x64; palette_lut.png 355x1 (base=89, dawn=89, sunset=89, night=88); sprites_normal.png 384x768; island_layout.json
+SHADER DATA  palette_lut_3d.png 256x64; palette_lut.png 355x1 (base=89, dawn=89, sunset=89, night=88); sprites_normal.png 384x792; island_layout.json
 
-TOTAL 851 assets (building=99, character=353, effect=32, fauna=2, icon=74, narrative=4, portrait=143, profession=12, prop=43, terrain=34, ui=21, vegetation=12, water=22)
-  sprites.png: 384x768 px, 24x24 cells, 16 columns
+TOTAL 885 assets (building=105, character=357, effect=34, fauna=2, icon=89, narrative=4, portrait=144, profession=12, prop=48, terrain=35, ui=21, vegetation=12, water=22)
+  sprites.png: 384x792 px, 24x24 cells, 16 columns
   portraits.png: 384x864 px, 48x48 cells, 8 columns
-  icons.png: 256x80 px, 16x16 cells, 16 columns
+  icons.png: 256x96 px, 16x16 cells, 16 columns
   sprites_tall.png: 384x336 px, 32x48 cells, 12 columns
   ui.png: 192x168 px, shelf-packed (mixed sizes)
-  effects.png: 144x624 px, shelf-packed (mixed sizes)
+  effects.png: 144x672 px, shelf-packed (mixed sizes)

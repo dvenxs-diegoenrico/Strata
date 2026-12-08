@@ -604,6 +604,7 @@ pub fn expand_specs(rc: &Recipes) -> Result<Vec<Spec>, String> {
         (&rc.war, "war-kit"),
         (&rc.diplomacy, "diplomacy-kit"),
         (&rc.life, "life-kit"),
+        (&rc.spoilage, "spoilage-kit"),
     ] {
         let Some(wk) = recipe else { continue };
         let kit = |v: Vec<(&'static str, J)>| {

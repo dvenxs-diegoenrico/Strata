@@ -16,6 +16,7 @@ mod climate_ui;
 mod daylight;
 mod government_ui;
 mod guide;
+mod icons;
 mod island;
 mod legacy;
 mod lineage_ui;
