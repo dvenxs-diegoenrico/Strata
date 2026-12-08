@@ -300,6 +300,7 @@ impl World {
                 state: true,
                 justice: true,
                 rumors: false,
+                unrest: false,
             },
         )
     }
@@ -317,6 +318,7 @@ mod tests {
             state: true,
             justice: true,
             rumors: false,
+            unrest: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         let mut campaign = world.campaign.take().unwrap();

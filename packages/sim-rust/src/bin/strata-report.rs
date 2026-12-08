@@ -6,7 +6,7 @@ use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -22,6 +22,7 @@ struct Options {
     state: bool,
     justice: bool,
     rumors: bool,
+    unrest: bool,
     stats: bool,
     tree: Option<Option<usize>>,
     load: Option<String>,
@@ -44,6 +45,7 @@ fn options() -> Result<Option<Options>, String> {
         state: false,
         justice: false,
         rumors: false,
+        unrest: false,
         stats: false,
         tree: None,
         load: None,
@@ -79,6 +81,7 @@ fn options() -> Result<Option<Options>, String> {
             "--state" => options.state = true,
             "--justice" => options.justice = true,
             "--rumors" => options.rumors = true,
+            "--unrest" => options.unrest = true,
             "--stats" => options.stats = true,
             "--tree" => {
                 let arg = value()?;
@@ -217,6 +220,19 @@ fn print_rumors(campaign: &strata_sim::campaign::Campaign) {
     );
 }
 
+fn print_unrest(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.unrest_totals();
+    println!(
+        "Descontento · {} protestas · {} motines ({} monedas repartidas) · nivel {:?}",
+        totals.protests,
+        totals.riots,
+        totals.looted,
+        (0..strata_sim::demo_world::TOWN_COUNT)
+            .map(|town| campaign.unrest(town))
+            .collect::<Vec<_>>()
+    );
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let Some(options) = options()? else {
         println!("{USAGE}");
@@ -238,6 +254,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 state: options.state,
                 justice: options.justice,
                 rumors: options.rumors,
+                unrest: options.unrest,
             },
         )
     };
@@ -292,6 +309,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if campaign.rumors_enabled() {
             print_rumors(campaign);
+        }
+        if campaign.unrest_enabled() {
+            print_unrest(campaign);
         }
         if options.map {
             let terrain = campaign.terrain();

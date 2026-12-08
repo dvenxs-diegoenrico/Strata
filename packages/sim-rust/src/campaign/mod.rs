@@ -21,6 +21,7 @@ mod rumors;
 mod shipping;
 mod state;
 mod trade;
+mod unrest;
 mod weather;
 pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
@@ -33,6 +34,7 @@ pub use rumors::{RumorTotals, Tale};
 pub use shipping::{island_of, sea_travel_days, MerchantTrip, SeaCargo, ISLAND_NAMES};
 pub use state::{CampaignOptions, StateTotals};
 pub use trade::{MerchantRecord, TradeTotals};
+pub use unrest::UnrestTotals;
 pub use weather::{DroughtWatch, WellStatus, IRRIGATION_COST};
 
 const DAYS_PER_YEAR: u32 = 12 * DAYS_PER_MONTH;
@@ -215,6 +217,7 @@ pub enum EventKind {
     Crime,
     Justice,
     Rumor,
+    Unrest,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -297,6 +300,13 @@ pub struct Campaign {
     tales: Vec<Tale>,
     hearsay: BTreeMap<usize, Vec<rumors::Hearsay>>,
     rumor_totals: RumorTotals,
+    unrest_on: bool,
+    unrest: [u32; TOWN_COUNT],
+    protesting: [bool; TOWN_COUNT],
+    last_unrest: [Option<usize>; TOWN_COUNT],
+    levied: [u64; TOWN_COUNT],
+    relief: [u64; TOWN_COUNT],
+    unrest_totals: UnrestTotals,
 }
 
 impl Campaign {
@@ -347,6 +357,13 @@ impl Campaign {
             tales: Vec::new(),
             hearsay: BTreeMap::new(),
             rumor_totals: RumorTotals::default(),
+            unrest_on: false,
+            unrest: [0; TOWN_COUNT],
+            protesting: [false; TOWN_COUNT],
+            last_unrest: [None; TOWN_COUNT],
+            levied: [0; TOWN_COUNT],
+            relief: [0; TOWN_COUNT],
+            unrest_totals: UnrestTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -599,6 +616,7 @@ impl Campaign {
         world.month = self.day / DAYS_PER_MONTH;
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
             self.monthly_state(world);
+            self.monthly_unrest(world);
             self.families(world);
             self.guardians(world);
             self.monthly_careers(world);
@@ -833,6 +851,7 @@ impl Campaign {
                     } else if alms {
                         self.treasury[home.town] -= price;
                         self.state_totals.alms += price;
+                        self.relief[home.town] += price;
                         market.firm += price;
                         market.month.sold += need;
                         market.month.paid += price;
