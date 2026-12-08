@@ -29,6 +29,7 @@ struct Rules {
     per_grain_day: u32,
     protected_percent: u32,
     pressure_percent: i64,
+    theft_weight: i64,
     fade_percent: u32,
     legitimacy_percent: i64,
     credit_defended: i64,
@@ -88,12 +89,23 @@ impl Campaign {
         self.grievance[town]
     }
 
-    /// Unrest pressure the town's grievance adds this month.
-    pub(super) fn grievance_pressure(&self, town: usize) -> i64 {
+    /// Unrest pressure the town's grievance adds this month, plus the fear and anger that the
+    /// month's thefts leave in a town of `people` (a theft moves coins to the poor, but the town
+    /// notices it).
+    pub(super) fn grievance_pressure(&self, town: usize, people: i64) -> i64 {
         if !self.aftermath_on {
             return 0;
         }
-        i64::from(self.grievance[town]) * rules().pressure_percent / 100
+        let rule = rules();
+        i64::from(self.grievance[town]) * rule.pressure_percent / 100
+            + i64::from(self.insecurity[town]) * 1_000 / people.max(1) * rule.theft_weight
+    }
+
+    /// A theft has just happened in `town`.
+    pub(super) fn note_theft(&mut self, town: usize) {
+        if self.aftermath_on {
+            self.insecurity[town] += 1;
+        }
     }
 
     /// Change to a ruler's legitimacy this month because of disasters and how they were met.
@@ -170,6 +182,7 @@ impl Campaign {
         for town in 0..TOWN_COUNT {
             self.grievance[town] = self.grievance[town] * rule.fade_percent / 100;
             self.credit[town] = self.credit[town] * rule.credit_fade_percent / 100;
+            self.insecurity[town] = 0;
         }
     }
 

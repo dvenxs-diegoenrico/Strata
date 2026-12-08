@@ -412,6 +412,7 @@ pub struct Campaign {
     credit: [i64; TOWN_COUNT],
     disaster_cause: [Option<usize>; TOWN_COUNT],
     fresh_disaster: [bool; TOWN_COUNT],
+    insecurity: [u32; TOWN_COUNT],
     aftermath_totals: AftermathTotals,
 }
 
@@ -523,6 +524,7 @@ impl Campaign {
             credit: [0; TOWN_COUNT],
             disaster_cause: [None; TOWN_COUNT],
             fresh_disaster: [false; TOWN_COUNT],
+            insecurity: [0; TOWN_COUNT],
             aftermath_totals: AftermathTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");

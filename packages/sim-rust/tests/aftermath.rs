@@ -208,3 +208,49 @@ fn a_forged_aftermath_header_is_refused() {
     data[16..20].copy_from_slice(&flags.to_le_bytes());
     assert!(replay::restore(&data).is_err());
 }
+
+/// Theft used to calm a town (coins flow to the poor, and nobody minded). With the layer on, the
+/// month's thefts also raise unrest. No disaster layer is on, so only that link can differ.
+#[test]
+fn thefts_make_a_town_uneasy_even_without_disasters() {
+    let quiet = CampaignOptions {
+        careers: false,
+        trade: false,
+        rumors: false,
+        polity: false,
+        council: false,
+        rebellion: false,
+        diplomacy: false,
+        migration: false,
+        funerals: false,
+        floods: false,
+        spoilage: false,
+        epidemics: false,
+        volcano: false,
+        fire: false,
+        damage: false,
+        ..BASE
+    };
+    let (mut calm, mut uneasy) = (0, 0);
+    for seed in 1..=4 {
+        let a = run(seed, 30, quiet, false)
+            .campaign()
+            .unwrap()
+            .unrest_totals();
+        let b = run(
+            seed,
+            30,
+            CampaignOptions {
+                aftermath: true,
+                ..quiet
+            },
+            false,
+        )
+        .campaign()
+        .unwrap()
+        .unrest_totals();
+        calm += a.protests + a.riots;
+        uneasy += b.protests + b.riots;
+    }
+    assert!(uneasy > calm, "{uneasy} vs {calm}");
+}
