@@ -1711,3 +1711,18 @@ diseñado (protestas +23 %, motines +40 %). No lo explico todavía: no es el soc
 (se probó sin ellas). Queda como pregunta abierta en `REPERCUSIONES.md`.
 
 **Next**: aislar ese resultado; rumores y culpables tras un desastre; deudas y quiebras; terremoto.
+
+## Milestone M1 — Economía con tensión (replay v30)
+
+**Construido.** Capa `economy` (`campaign/economy.rs`, `data/world/economy.json`, flag `1<<11`, replay **v30**, `--economy`,
+capa del Laboratorio): cosecha ajustada al consumo (`harvestPermille`), granero con tope en *días de consumo del pueblo*
+(`granaryDays`, también para comercio e intervención), suelo de precio relativo al dinero por **fundador** (`floorPermille`,
+techo `gentleCapPercent` en Gentle) y **plagas**: mala cosecha prolongada por pueblo (`blightPermille` por pueblo y año,
+`blightDays`, `blightCutPercent`), función pura de semilla+pueblo+año (no se guarda nada) con evento `Blight` en la crónica.
+**Decisiones.** (1) El suelo divide por fundadores, no por habitantes: con habitantes subía al morir la gente y la isla se
+extinguía (espiral). (2) Sin escasez real no había muertes "sin grano" (0 de ~2.000): graneros con ~220 días absorbían todo; las plagas
+la crean. (3) Calibración: 935/240/8/70/220/65; zona estrecha (casi toda variación vecina rompe una prueba o extingue a una semilla).
+(4) Prueba nueva `scarcity_does_not_empty_the_island` (≥400 supervivientes) porque las 6 de aceptación se podían pasar con una isla muerta.
+(5) Tras traer `main`: lineage pasó a v29, `Follow` a la etiqueta 201 (la 14 es la cuarentena), economy v30.
+**Abierto.** Población final 670–1.370 frente a ~1.700 sin la capa: la capa es dura; semilla 1 queda justa. Falta panel de UI
+que nombre la causa dominante del hambre. **Siguiente.** Revisar la dureza (¿graneros comunales?), luego M2.

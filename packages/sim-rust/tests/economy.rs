@@ -20,6 +20,7 @@ struct Century {
     unaffordable: u32,
     rows_with_spread: usize,
     coins: (u64, u64),
+    survivors: u32,
 }
 
 fn simulate(seed: u32) -> Century {
@@ -63,6 +64,7 @@ fn simulate(seed: u32) -> Century {
         unaffordable: hunger.unaffordable,
         rows_with_spread,
         coins: (start, campaign.total_coins()),
+        survivors: world.towns().iter().map(|t| t.population).sum(),
     }
 }
 
@@ -150,5 +152,18 @@ fn towns_do_not_all_feel_the_same_about_each_other() {
 fn money_is_conserved_over_the_century() {
     for run in centuries() {
         assert_eq!(run.coins.0, run.coins.1, "seed {}", run.seed);
+    }
+}
+
+/// Scarcity must hurt, not end the island: the layer is a tension, not an extinction.
+#[test]
+fn scarcity_does_not_empty_the_island() {
+    for run in centuries() {
+        assert!(
+            run.survivors >= 400,
+            "seed {}: only {} people left after a century",
+            run.seed,
+            run.survivors
+        );
     }
 }
