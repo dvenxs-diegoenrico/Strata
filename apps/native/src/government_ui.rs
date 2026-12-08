@@ -12,8 +12,9 @@ use super::{button, label, Demo, EDGE, GOLD, HEIGHT, MUTED, PANEL, TEXT, WIDTH};
 pub const OPEN: Rect = Rect::new(816.0, 787.0, 110.0, 37.0);
 pub const CLOSE: Rect = Rect::new(859.0, 658.0, 120.0, 35.0);
 const DIKES: Rect = Rect::new(620.0, 600.0, 200.0, 34.0);
-const QUARANTINE: Rect = Rect::new(620.0, 668.0, 200.0, 30.0);
-const EVACUATE: Rect = Rect::new(620.0, 704.0, 200.0, 30.0);
+const QUARANTINE: Rect = Rect::new(301.0, 684.0, 130.0, 28.0);
+const EVACUATE: Rect = Rect::new(441.0, 684.0, 130.0, 28.0);
+const FIREBREAK: Rect = Rect::new(581.0, 684.0, 130.0, 28.0);
 const TAB_W: f32 = 132.0;
 
 fn tab(town: usize) -> Rect {
@@ -37,6 +38,14 @@ impl Government {
         if DIKES.contains(cursor) {
             let text = match demo.world.build_dikes(self.town) {
                 Ok(()) => "Diques en obra: la crecida golpeará menos.",
+                Err(reason) => reason,
+            };
+            demo.notify(text);
+            return true;
+        }
+        if FIREBREAK.contains(cursor) {
+            let text = match demo.world.cut_firebreak(self.town) {
+                Ok(()) => "Cortafuegos abierto: el incendio golpeará menos.",
                 Err(reason) => reason,
             };
             demo.notify(text);
@@ -122,6 +131,7 @@ impl Government {
         self.flood(campaign, demo, cursor);
         self.epidemic(campaign, demo, cursor);
         self.volcano(campaign, demo, cursor);
+        self.fire(campaign, demo, cursor);
         self.groups(campaign);
         self.foreign(campaign, demo);
     }
@@ -164,11 +174,14 @@ impl Government {
                 GOLD,
             )
         };
-        label(&text, 620.0, 654.0, 15.0, color);
-        if watch.quarantine {
-            label("En cuarentena.", 620.0, 688.0, 15.0, MUTED);
-        } else if demo.world.can_quarantine(self.town).is_ok() {
-            button("Declarar cuarentena", QUARANTINE, cursor, false);
+        let text = if watch.quarantine {
+            format!("{text} (en cuarentena)")
+        } else {
+            text
+        };
+        label(&text, 620.0, 646.0, 14.0, color);
+        if !watch.quarantine && demo.world.can_quarantine(self.town).is_ok() {
+            button("Cuarentena", QUARANTINE, cursor, false);
         }
     }
 
@@ -187,11 +200,40 @@ impl Government {
                 GOLD,
             )
         };
-        label(&text, 620.0, 746.0, 15.0, color);
-        if watch.evacuated {
-            label("Evacuación en marcha.", 620.0, 770.0, 15.0, MUTED);
-        } else if demo.world.can_evacuate(self.town).is_ok() {
-            button("Evacuar el pueblo", EVACUATE, cursor, false);
+        let text = if watch.evacuated {
+            format!("{text} (evacuando)")
+        } else {
+            text
+        };
+        label(&text, 620.0, 662.0, 14.0, color);
+        if !watch.evacuated && demo.world.can_evacuate(self.town).is_ok() {
+            button("Evacuar", EVACUATE, cursor, false);
+        }
+    }
+
+    fn fire(&self, campaign: &Campaign, demo: &Demo, cursor: Vec2) {
+        let Some(watch) = campaign.fire_watch(self.town) else {
+            return;
+        };
+        let (text, color) = if watch.urgent {
+            (
+                format!("URGENTE: incendio seguro el día {}", watch.day % 336 + 1),
+                color_u8!(220, 90, 70, 255),
+            )
+        } else {
+            (
+                format!("Aviso: posible incendio el día {}", watch.day % 336 + 1),
+                GOLD,
+            )
+        };
+        let text = if watch.firebreak {
+            format!("{text} (cortafuegos)")
+        } else {
+            text
+        };
+        label(&text, 620.0, 678.0, 14.0, color);
+        if !watch.firebreak && demo.world.can_cut_firebreak(self.town).is_ok() {
+            button("Cortafuegos", FIREBREAK, cursor, false);
         }
     }
 

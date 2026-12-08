@@ -20,6 +20,7 @@ const LAW: CampaignOptions = CampaignOptions {
     spoilage: false,
     epidemics: false,
     volcano: false,
+    fire: false,
 };
 const STATE: CampaignOptions = CampaignOptions {
     justice: false,
@@ -35,6 +36,7 @@ const STATE: CampaignOptions = CampaignOptions {
     spoilage: false,
     epidemics: false,
     volcano: false,
+    fire: false,
     ..LAW
 };
 

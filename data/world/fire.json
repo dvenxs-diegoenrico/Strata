@@ -1,0 +1,17 @@
+{
+  "chancePermille": 90,
+  "dryChanceFactor": 3,
+  "dryBelow": 90,
+  "earliestDay": 150,
+  "latestDay": 300,
+  "warningDays": 14,
+  "urgentDays": 2,
+  "hitPermille": 650,
+  "severityMax": 3,
+  "grainLossPercentPerSeverity": 20,
+  "deathPermillePerSeverity": 4,
+  "fuelYears": 5,
+  "firebreakCostPerResident": 12,
+  "firebreakGrainCutPercent": 70,
+  "firebreakDeathCutPercent": 80
+}

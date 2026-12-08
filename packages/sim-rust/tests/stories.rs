@@ -20,6 +20,7 @@ const ALL: CampaignOptions = CampaignOptions {
     spoilage: true,
     epidemics: false,
     volcano: false,
+    fire: false,
 };
 
 fn run(seed: u32, years: u32) -> World {
