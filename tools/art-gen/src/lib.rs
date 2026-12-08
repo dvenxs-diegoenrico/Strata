@@ -6,14 +6,19 @@
 
 pub mod buildings;
 pub mod canvas;
+pub mod character;
+pub mod chargen;
 pub mod draw;
 pub mod effects;
 pub mod foliage;
 pub mod icons;
 pub mod palette;
+pub mod portrait;
 pub mod props;
 pub mod rng;
 pub mod shading;
+pub mod sprite;
 pub mod surface;
+pub mod tall;
 pub mod tilegen;
 pub mod tiles;
