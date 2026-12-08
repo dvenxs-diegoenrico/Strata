@@ -8,7 +8,7 @@ replay; «parcial» que existe una primera versión descrita en `PROGRESS.md`; �
 
 | § | Tema | Estado |
 | --- | --- | --- |
-| 2.1 | Modos de juego | **Vida**: hecho. **Observador**: de hecho (cámara y tiempo), sin modo propio. **Dinastía**: parcial (elegir heredero al morir, panel de linaje). **Patrón**: falta. **Laboratorio**: falta. Escenarios con par: falta. |
+| 2.1 | Modos de juego | **Vida**: hecho. **Observador**: de hecho (cámara y tiempo), sin modo propio. **Dinastía**: parcial (elegir heredero al morir, panel de linaje). **Patrón**: falta. **Laboratorio**: v1 por CLI. Escenarios con par: falta. |
 | 2.3 | Control del tiempo | Parcial: pausa y 4 velocidades. Faltan «saltar a la próxima decisión/hito», piloto automático con umbral, bifurcar una semilla. |
 | 2.4 | Metas (necesidades, ambiciones, oportunidades, amenazas) | Falta el panel de 3 metas y 3 pistas. Existen alertas y tarjetas. |
 | 3.1-3.2 | Generación de mapa, estado por casilla | Parcial: isla de relieve y 5 pueblos (`terrain.rs`). Faltan placas, ríos, 14 biomas, recursos geológicos, fertilidad por casilla, bosque, contaminación, propiedad, presets de mapa. |
@@ -48,14 +48,14 @@ replay; «parcial» que existe una primera versión descrita en `PROGRESS.md`; �
 | 12.2-12.3 | Cribador de historias (~40 patrones) y director | Parcial: 10 patrones y panel `H`; faltan ~30 patrones, seguimiento de historias y director. |
 | 12.4 | Generación de texto | Parcial: crónica y biografías en funerales. Faltan obituarios, epitafios, ladridos, leyendas, narrador LLM. |
 | 12.5 | Herramientas de historia | Parcial (crónica, linaje, ficha de persona). Faltan línea de tiempo, diario de historias. |
-| 13 | Laboratorio (mutadores, gemelos, lotes, barridos, informes, vídeo) | Falta. Existen el replay y `strata-report` como base (semilla + órdenes) y la comparación manual con/sin regla. |
+| 13 | Laboratorio (mutadores, gemelos, lotes, barridos, informes, vídeo) | **v1 hecho** (`strata-lab`: capas como mutadores, gemelos, lotes, titulares, código compartible). Faltan mutadores numéricos, barridos, informes en la UI y vídeo. Existen el replay y `strata-report` como base (semilla + órdenes) y la comparación manual con/sin regla. |
 | 14.1 | Siete niveles de zoom | Parcial: mapa de isla y relieve 3D, persona. Faltan planeta, calle, interior y «mente». |
 | 14.4 | Audio | Falta. |
 | 14.5 | Accesibilidad | Parcial; sin revisión formal (paletas, texto escalable). |
 | 15 | Arquitectura | Se cumple (Rust puro, flujos RNG, orden fijo, replays versionados). Falta el DSL de reglas y el lenguaje de datos general; las capas políticas usan JSON por sistema. |
 | 15.7 | Presupuesto de rendimiento / 20 000+ agentes | Falta medir; hoy ~1 100. |
 | 16 | Modos de fallo | Detectores parciales (conservación de dinero, tests de hambre). Falta el panel de métricas y la ejecución nocturna de 200 semillas. |
-| 17.1 | Hitos 8-14 del diseño | 8 (creencias/crimen) y 9 (política) en primera versión; **10 (narrativa), 11 (Lab), 12 (LOD), 13 (Dinastía/Patrón/Códice), 14 (creador de vídeo) sin empezar**. |
+| 17.1 | Hitos 8-14 del diseño | 8 (creencias/crimen) y 9 (política) en primera versión; **10 (narrativa), 12 (LOD), 13 (Dinastía/Patrón/Códice), 14 (creador de vídeo) sin empezar**. |
 
 ## Hallazgos que conviene investigar antes de seguir
 
@@ -69,7 +69,6 @@ replay; «parcial» que existe una primera versión descrita en `PROGRESS.md`; �
 
 1. Deterioro del grano y hallazgo 1 (rápido, arregla la señal de varias capas).
 2. Cribador de historias y diario (hito 10): usa el grafo ya existente, no cambia la simulación.
-3. Laboratorio v1: mutadores sobre las opciones existentes, gemelos y lotes en `strata-report` (hito 11).
 4. Más desastres (volcán, epidemia SIR, incendio) siguiendo el patrón de crecidas.
 5. Segundo bien y cadenas de producción, bancos y préstamos.
 6. Cultura y religión; tecnología viva.
