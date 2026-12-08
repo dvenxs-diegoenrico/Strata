@@ -77,6 +77,9 @@ pub struct Life {
     pub died_day: Option<u32>,
     pub(crate) offset: u32,
     pub(super) hunger_cause: Option<usize>,
+    /// Days unfed in the current spell because the town had no grain / the household could not pay.
+    pub(super) unfed_no_grain: u16,
+    pub(super) unfed_unaffordable: u16,
     illness_event: Option<usize>,
     pub(super) illness_until: u32,
     pregnant: Option<(u32, usize)>,
@@ -122,6 +125,8 @@ impl Life {
             died_day: None,
             offset: (id % DAYS_PER_WEEK as usize) as u32,
             hunger_cause: None,
+            unfed_no_grain: 0,
+            unfed_unaffordable: 0,
             illness_event: None,
             illness_until: 0,
             pregnant: None,
@@ -451,6 +456,14 @@ impl Campaign {
         let deaths = &mut self.deaths_by_town[town];
         deaths.total += 1;
         deaths.hunger += u32::from(cause == DeathCause::Hunger);
+        if cause == DeathCause::Hunger {
+            let life = &self.lives[id];
+            if life.unfed_no_grain >= life.unfed_unaffordable {
+                self.hunger_split.no_grain += 1;
+            } else {
+                self.hunger_split.unaffordable += 1;
+            }
+        }
         deaths.last_day = Some(self.day);
         let daily = &mut self.markets[town].daily;
         daily.severe_hunger = daily

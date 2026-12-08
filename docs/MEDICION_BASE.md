@@ -27,14 +27,17 @@ Informe: `strata-report --seed S --years 100 --houses --demography --careers --t
   Es fuerte en la 42 y la 5; la 3 sí diferencia pueblos.
 - **El spoilage empeora el hambre** (A/B `all` vs `all,-spoilage`, 4 semillas, 100 años): muertes por hambre 375 vs 251 (+49 %),
   pactos 103 vs 10, tesorerías 971 vs 207, grano podrido 120,8 M vs 0. Hoy la capa de spoilage destruye grano sin crear escasez real del mercado.
-- Cosecha estimada >= ~145 % del consumo (stock casi constante con ~0,26 M/año podridos y ~0,16 M/año perdidos en crecidas por pueblo,
-  frente a ~0,94 M/año consumidos). No es una medición directa de la cosecha: falta instrumentarla.
+- **Corrección (medido con `--economy`, semillas 42 y 3):** la cosecha no es ~145 % del consumo como estimé al principio. Va del
+  104 % al 137 % por década (media del siglo ~120 %), con más sobreproducción al principio (130-137 % en los primeros 10 años) y al
+  final (123-135 % desde el año 51). La reserva media es de 200-260 días por pueblo y el precio llega al tope de Gentle (68) en
+  las décadas centrales. El hambre es sobre todo pobreza: semilla 42, 87 muertes sin grano (21 %) y 325 con grano que el hogar no
+  pudo pagar (79 %); semilla 3, 0 y 471.
 
 ## Código
 - `data/world/world.json` tiene `pricing` y `production` que **ningún `.rs` lee**; `campaign/ledger.rs::quote` fija `min: 20`, `step 8`,
   `max 68` (Gentle) en el código. Contradice "no hard-codear contenido" y es el sitio natural del suelo de precio relativo.
 - Inicio: `grain = población * 85` días-ración, pero a los 5 años ya hay unos 360 días de reserva (tope `granaryDays` 350).
 
-## Sin medir todavía
-- Series anuales (precio, reserva, hambre por causa pobreza/escasez): `strata-report` solo da el estado final y el acumulado.
-- Muertes por hambre con grano disponible vs sin él: hace falta instrumentar el motor (propuesto para M1).
+## Instrumentación (commit 1 de M1)
+`strata-report --economy` imprime la serie por década y la clasificación de las muertes por hambre (contadores por vida: días sin
+comer por falta de grano en el pueblo o por no poder pagar; gana el mayor durante el episodio fatal).

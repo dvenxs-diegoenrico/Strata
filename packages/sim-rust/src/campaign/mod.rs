@@ -13,6 +13,7 @@ mod cards;
 mod careers;
 mod council;
 mod diplomacy;
+mod economy;
 mod floods;
 mod funerals;
 mod intervention;
@@ -37,6 +38,7 @@ pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use diplomacy::{DiplomacyTotals, War};
+pub use economy::{EconomyMonth, HungerDeaths};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
 pub use intervention::RATIONS_COST;
@@ -372,6 +374,8 @@ pub struct Campaign {
     flood_totals: FloodTotals,
     spoilage_on: bool,
     followed: Option<usize>,
+    economy: Vec<EconomyMonth>,
+    hunger_split: HungerDeaths,
     spoiled: [u64; TOWN_COUNT],
 }
 
@@ -462,6 +466,8 @@ impl Campaign {
             flood_totals: FloodTotals::default(),
             spoilage_on: false,
             followed: None,
+            economy: Vec::new(),
+            hunger_split: HungerDeaths::default(),
             spoiled: [0; TOWN_COUNT],
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
@@ -728,6 +734,7 @@ impl Campaign {
             self.guardians(world);
             self.monthly_careers(world);
             self.close_month(world);
+            self.record_economy();
             for market in &mut self.markets {
                 market.start_month();
             }
@@ -968,11 +975,17 @@ impl Campaign {
                     }
                     market.grain -= need;
                     resident.hunger = resident.hunger.saturating_sub(5);
+                    if resident.hunger == 0 {
+                        resident.unfed_no_grain = 0;
+                        resident.unfed_unaffordable = 0;
+                    }
                 } else {
                     if in_stock {
                         market.daily.unaffordable += need;
+                        resident.unfed_unaffordable = resident.unfed_unaffordable.saturating_add(1);
                     } else {
                         market.daily.missing_grain += need;
+                        resident.unfed_no_grain = resident.unfed_no_grain.saturating_add(1);
                     }
                     let penalty = if self.difficulty == Difficulty::Gentle {
                         3
