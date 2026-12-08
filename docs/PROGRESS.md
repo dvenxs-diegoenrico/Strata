@@ -839,3 +839,216 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
 - `arte pack` writes outside `assets`; replacing the committed `assets/packed` with it is a deliberate step, not done here.
 - Hand-refined PNGs are picked up by `pack` but their palette is not re-checked there (`arte validate` does it).
 - The world kit is generated and checked against Python fixtures, but its PNGs and packed output are not committed yet.
+
+## Milestone 7: merchants at sea (branch `strata/comercio-maritimo`)
+
+### Built
+
+- `campaign/trade.rs` and `data/world/trade.json`: a Comercio merchant of rank 3 or more looks at the sea once a week
+  (their own day offset). They buy grain in their own town, ship it to another island and are paid on arrival.
+  Choice is the most profitable route that clears a margin; every number (rank, margin, freight, cargo, reserve,
+  markup ceiling, crew) is data. No random stream is used: a voyage is a pure function of the state, so a replay
+  regenerates it and no existing stream changes.
+- Money: the merchant pays the origin firm for the grain, pays the freight to the town's rank 1-2 trade hands (real
+  households, up to four in turns) and is paid by the destination firm at the price of the arrival day. Everything
+  moves between household and firm accounts, so `total_coins` is constant (asserted).
+- News travels with traders (DESIGN §7.2): the merchant plans with the destination price the port opened the month
+  with (`month.price`), the sale uses the real price on arrival. That is what makes a voyage able to lose money.
+- Cargo is capped by spare stock over a 30-day reserve, four days of destination demand, free storage, the cash the
+  destination firm will spend (a quarter) and the merchant's purse, all net of grain already sailing there, so merchants
+  do not flood one port. The sale price is capped at 2x the purchase price (a merchant does not gouge a famine).
+- `SeaCargo.merchant` carries who sails, whose household is paid and what it cost. Departure and arrival reuse
+  `SeaDeparture`/`SeaArrival` with the merchant as actor and the arrival caused by the departure; no new event kind,
+  so event ids stay as they were.
+- Replay version 11, header flag `1<<29` (`TRADE_FLAG`), `World::new_campaign_with_trade`. The flag requires careers.
+  Games without it replay byte for byte as before (asserted: careers games still save as version 10).
+- `strata-report --trade` prints sailings, grain moved, gains and losses.
+
+### Decisions and deviations
+
+- DESIGN §7.2 asks for an order book. There is one grain price per town, so v1 is bilateral arbitrage on that price.
+  Only grain exists as a good, so "conservation of goods" means grain.
+- Two first drafts were wrong and the tests said so: with perfect price information merchants never lost a coin
+  (167 voyages, 0 losses), and with several merchants planning alone the last ones sold into an emptied firm and lost.
+  The month-opening price and the in-transit accounting fix those.
+- Control: with the flag on and nobody eligible the result is identical to a careers game (606 / 1083 over 12 seeds).
+
+### Measured (12 seeds, 100 years, careers on, final parameters)
+
+| Mode | Population (mean) | Hunger deaths (mean) |
+| --- | --- | --- |
+| Gentle, no trade | 1769 | 415 |
+| Gentle, trade | 1746 (-1.3 %) | 414 |
+| Historical, no trade | 606 | 1083 |
+| Historical, trade | 627 (+3 %) | 1109 |
+
+Merchants win in roughly 65-95 % of voyages, depending on the seed. Seed-to-seed noise in the historical mean is about
++-40 (neighbouring parameter sets gave 582, 592, 612, 627), so read the historical row as "no longer lower", not "better".
+
+### Why historical population fell (found, fixed)
+
+First version: -16 % historical population (606 to 511), with hunger deaths not rising. Parameters that did NOT matter:
+origin grain reserve (30, 60, 150 days), cargo size, margin, markup cap, gains per voyage. A per-town trace of seed 9
+(Las Terrazas) showed the cause: the importing town had more grain (244k vs 154k) at a lower price (45 vs 164) and
+still more deaths. Household cash fell from about 475k to 130k and the town firm from about 62k to 17k, against flat
+cash without trade. The destination firm paid every arriving cargo out of its own cash, and that cash is also the wage
+pool (a third of it is paid out each day). A famine town paying for imports ran its firm dry, the poor had no wages,
+and they starved next to cheap grain. Seed 3 also lost a town to a 30-day reserve in a nine-month lean season (a
+second, smaller effect).
+
+Fix: merchants are paid only from the firm's cash above a wage cushion (`wageReservePerPerson` = 100 coins per resident)
+and one cargo takes at most 1/8 of that surplus (`spendDivisor`). Planning uses the same limit, so merchants do not
+sail to a port that cannot pay. A first cushion of 150 fixed the population but left 7 of 12 gentle seeds with no
+voyage in a century, which is why the final value is lower and the share is split in eight.
+
+### Open
+
+- Trade is on only through `World::new_campaign_with_trade` and `strata-report --trade`; the native game still starts
+  careers without trade. The population drop is explained and fixed, so turning it on by default is now a product
+  decision, not a rules problem. Merchants still end rich (gains of millions of coins over a century in some seeds);
+  nothing makes them spend it.
+- Player levers (embargo, tariff), an order book, goods other than grain and merchant ships as assets remain.
+
+## Milestone 8: town treasuries and levies (branch `strata/riqueza`)
+
+First slice of DESIGN §7.7 (taxes and budget) and §6.3 (institutions with a treasury), the start of roadmap milestone 9.
+
+### Investigation first
+
+The worry after milestone 7 was that merchants end rich. Measured (wealth view `wealth.rs`, seeds 3 and 11, gentle and
+historical, years 10/30/60/100): trade does NOT concentrate wealth more than the no-trade baseline. The richest 10 % of
+households hold 41-75 % of the coins either way, and households with a rank 3+ merchant hold about 45-50 % either way
+(170 of 700 households are such homes). The "millions of coins of gains" are cumulative flows, not a stock.
+The real finding is older and independent of trade: with no tax, treasury or institution anywhere in the model, one
+household can hold 100k-400k coins (up to 16 % of all money) and nothing moves it except inheritance.
+
+### Built
+
+- `campaign/state.rs`, `data/world/state.json`, `wealth.rs`. Each town has a treasury (one more ledger account;
+  `total_coins` includes it). Three levies fill it: a monthly levy on a household's coins above 15,000 (0.4 % of the
+  excess, about 4.7 % a year), a 15 % levy on the part of a dead person's share above 8,000, and a 5 % tariff on what a
+  merchant is paid. Two uses empty it: alms (a household that cannot afford its ration gets it paid from the treasury,
+  inside the daily purchase loop) and public works (each month 30 % of the treasury above 40 coins per resident goes to
+  the town firm, which pays the wages). No random stream.
+- `EventKind::Levy` (appended, ids unchanged): one chronicle line per town per month with what was levied and spent.
+- `CampaignOptions { careers, trade, state }` and `World::new_campaign_with_options`; the old constructors stay.
+- Replay version 12, header flag `1<<28`. Games without it replay exactly as before (asserted for versions 10 and 11).
+  `restore` now builds every daily game through the options constructor.
+- `wealth::wealth(&World)`: households, median, richest, top 1 %, top 10 %, Gini (integers only). `strata-report
+  --state` prints the levy totals and this view.
+- The native game starts new games with careers, trade and the state (`GAME_RULES`). Saved games load as before.
+
+### Measured (12 seeds, 100 years, careers and trade on)
+
+| Mode | Rules | Population | Hunger deaths | Gini (permille) | Top 10 % share |
+| --- | --- | --- | --- | --- | --- |
+| Gentle | trade | 1746 | 414 | 662 | 48 % |
+| Gentle | trade + state | 1759 | 306 (-26 %) | 654 | 46 % |
+| Historical | trade | 627 | 1109 | 661 | 48 % |
+| Historical | trade + state | 813 (+30 %) | 1106 | 607 | 41 % |
+
+Sensitivity of the levy (exemption, monthly basis points), trade + state:
+
+| Exemption | Rate | Gentle hunger | Hist. population | Hist. Gini | Hist. top 10 % |
+| --- | --- | --- | --- | --- | --- |
+| 25000 | 40 | 337 | 784 | 636 | 47 % |
+| 15000 | 40 (chosen) | 306 | 813 | 607 | 41 % |
+| 15000 | 20 | 347 | 704 | 622 | 45 % |
+| 10000 | 80 | 229 | 1004 | 608 | 43 % |
+
+### Decisions and deviations
+
+- The effect is monotone in the rate, so the stronger settings look better. They are not used on purpose: DESIGN §7.7
+  says evasion rises with the rate and falls with enforcement, and there is no evasion, enforcement or unrest model
+  yet. Pushing the rate before that exists would be free redistribution. The chosen values are the conservative ones.
+- Inequality falls modestly in gentle (Gini 662 to 654); the large gains are in hunger (gentle) and population
+  (historical), because alms and works put treasury money into the hands of the poor.
+- The treasury does not become the new hoard: a test asserts that treasuries hold under 15 % of all money after 60 years.
+- Alms sit inside `feed()` (the purchase loop) and the estate levy inside `die()`, two small guarded insertions in
+  existing systems; everything else is new files.
+
+### Open
+
+- Evasion and enforcement (DESIGN §7.7), other tax types (head, land, sales, tithe), a ruler and a budget with debt,
+  player levers over rates (decrees), and a chart of class mobility per generation (§6.5).
+- Merchants still end rich in relative terms (the tariff and the wealth levy trim them but nothing makes them spend).
+
+## Milestone 9: law, crime and justice (branch `strata/justicia`)
+
+First slice of DESIGN §6.4, and the "evasion and enforcement" item that milestone 8 left open. Additive: a new rule set
+behind replay version 13 (header flag `1 << 27`, needs the state rule set), so every earlier save loads and replays as before.
+
+### Built
+- `campaign/justice.rs` and `data/world/laws.json`. Two crimes:
+  - **Theft**: on their weekly day an adult may steal from a better-off household of their town. The urge is a base
+    chance plus a bonus when the person is hungry or their home has fewer than 600 coins, scaled down by their morals
+    (conscientiousness, agreeableness and the values order and fairness). A theft takes 10 % of the victim's coins, up to 300.
+  - **Tax evasion**: a household taxed by the monthly wealth levy may hide its wealth, with a chance scaled by the head's morals.
+- **The watch**: each town pays 3 coins per resident per month from its treasury to its firm (wages). What it receives sets
+  the chance, from 4 % up to 60 %, that a crime is noticed. A town with an empty treasury has only the base watch, so
+  the state's money now buys safety.
+- A noticed thief takes nothing and pays twice the take as a fine; a noticed evader pays the levy plus three times it. Fines
+  go to the treasury; caught thieves lose standing (`shift_standing`). Evasion that goes unseen keeps the money.
+- Events `Crime` and `Justice` appended to `EventKind`; every sentence links to its crime as `cause`.
+- Own RNG stream `campaign.crime`, drawn only when the rule set is on. `monthly_state` now takes `&mut World` for it; with
+  the flag off nothing changes (the earlier versions' tests and hashes pass untouched).
+- `strata-report --justice`, `Campaign::{justice_enabled, justice_totals, watch_level}`, native game starts with it on.
+- Tests: unit (a town that sees everything stops every theft, one that sees nothing loses coins but not money, morals
+  gate crime, the watch is as good as the treasury) and `tests/justice.rs` (conservation in both difficulties, sentence
+  chain, replay exactness at version 13, version 12 unchanged and crime-free, forged header refused, funded watch beats base).
+
+### Measured (8 seeds, 50 years, gentle, careers + trade + state)
+| Rules | Population | Gini (permille) | Hunger deaths |
+| --- | --- | --- | --- |
+| state | 1692 | 687 | 253 |
+| state + justice | 1723 | 662 | 275 |
+
+About 60-80 thefts a year over ~1700 people, around 45 % of them noticed; roughly 4 000 evasion attempts in 50 years.
+
+### Decisions and deviations
+- The first theft urge (60 permille) produced ~400 thefts a year and 3 M coins stolen, more than all the money in the
+  world: inequality fell mostly because the rich were being robbed. Cut to 10 permille; the reported numbers use that.
+- Honest reading of the result: inequality falls a little and population rises a little, but hunger deaths are 8 % higher
+  than state alone. The watch costs 1.4 M coins over 50 years that works would otherwise have spent on wages. Not tuned
+  away; the cost of policing is part of the model.
+- Crime resolves in the same moment as the action (noticed or not). Reports, witnesses, arrest and trial as separate
+  steps are not modelled.
+
+### Open
+- Jail and its work cost, witnesses and rumours (§4.4, §6.6), laws that change by regime, violent crime and feuds,
+  smuggling against the tariff, a player lever over the watch budget (decree), and showing crime and the watch in the UI.
+
+## Milestone 10: rumors (branch `strata/rumores`)
+
+First slice of DESIGN §4.4 and §6.6 and the "beliefs + rumors" half of roadmap milestone 8. Additive: replay version 14,
+header flag `1 << 26`, needs the law rule set; every earlier save is unchanged.
+
+### Built
+- `campaign/rumors.rs`, `data/world/rumors.json`. A crime leaves a belief. When the watch saw the thief the victim holds a
+  true tale at strength 100. When it did not, half the time the victim suspects someone, and 40 % of those suspicions name
+  the wrong neighbour: a **false rumor**. A tale is a registry entry (`Tale`: subject, real culprit, originating crime,
+  believers) plus per-person strength (`Hearsay`, 0-100), at most four per person.
+- Each week, on their day, a holder retells their strongest tale to someone they hold an opinion of in the same town. The
+  listener believes it with probability equal to the teller's strength, holds it at 70 % of that, thinks worse of the named
+  person (`change_opinion`, -strength/10) and the named person's town standing drops by 1. Tales fade 3 points a week and
+  vanish below 20, so a rumor dies unless it keeps being retold.
+- `EventKind::Rumor` (appended): one event when a suspicion starts (cause = the crime) and one when a tale reaches ten
+  believers. Own RNG stream `campaign.rumor`. `strata-report --rumors`. The native game starts with it on.
+- Tests: unit (a false tale spreads and darkens a name, listeners hold it less firmly and it fades, a noticed crime starts a
+  true tale) and `tests/rumors.rs` (money conserved, false rumors start and are believed, every rumor answers a crime,
+  replay exact at 14 with 13 unchanged, forged header refused, the rumor game leaves more people with bad standing).
+
+### Measured (seed 1, 50 years): 2 513 tales (392 false, 16 %), 321 707 retellings, 59 731 beliefs (3 126 false)
+8 seeds, 50 years, gentle: population 1723 to 1704 and hunger deaths 275 to 255 against law alone, within seed noise
+(rumors move no money and only reach behaviour through opinions).
+
+### Decisions and deviations
+- DESIGN's "false rumors measurably change prices" is NOT met: this slice changes opinions and standing only. Price rumors
+  need a belief about grain scarcity that merchants and households act on; that is the next slice and is listed as open.
+- Opinion slots are capped at eight per person, so gossip travels only along existing acquaintances; a rumor cannot
+  reach strangers (newspapers, §6.6, would).
+- Believing is not yet tied to the listener's opinion of the teller.
+
+### Open
+- Price and scarcity rumors, propaganda and deliberate lies, rumors that change what people do (shunning, refusing loans),
+  newspapers, and showing tales and who believes them in the UI.

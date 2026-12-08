@@ -1,0 +1,285 @@
+//! Town treasuries and levies (DESIGN §7.7 and §6.3), first slice. Each town keeps a treasury,
+//! one more account in the ledger. Three levies fill it (a monthly levy on a household's wealth
+//! above an exemption, a levy on large estates, a tariff on merchants' sales) and two uses
+//! empty it (alms that buy a ration for a household with no coins, and public works that top up
+//! the town firm that pays the wages). Every transfer is between accounts, so `total_coins`
+//! never changes, and nothing here is random.
+//!
+//! Switched on per game (`Campaign::state_enabled`) and recorded in the save header, so games
+//! created before it replay exactly as they did.
+use super::*;
+use serde::Deserialize;
+use std::sync::OnceLock;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Rules {
+    wealth_levy: WealthLevy,
+    estate_levy: EstateLevy,
+    tariff_permille: u64,
+    works: Works,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct WealthLevy {
+    exempt_per_home: u64,
+    monthly_basis_points: u64,
+}
+
+#[derive(Deserialize)]
+struct EstateLevy {
+    exempt: u64,
+    permille: u64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Works {
+    reserve_per_person: u64,
+    monthly_permille: u64,
+}
+
+fn rules() -> &'static Rules {
+    static RULES: OnceLock<Rules> = OnceLock::new();
+    RULES.get_or_init(|| {
+        let rules: Rules = serde_json::from_str(include_str!("../../../../data/world/state.json"))
+            .expect("Strata state data");
+        assert!(rules.wealth_levy.monthly_basis_points <= 10_000);
+        assert!(rules.estate_levy.permille <= 1_000 && rules.tariff_permille <= 1_000);
+        assert!(rules.works.monthly_permille <= 1_000);
+        rules
+    })
+}
+
+/// Which optional rule sets a game starts with. Trade needs careers (merchants are a track).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct CampaignOptions {
+    pub careers: bool,
+    pub trade: bool,
+    pub state: bool,
+    pub justice: bool,
+    pub rumors: bool,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct StateTotals {
+    pub wealth_levy: u64,
+    pub estate_levy: u64,
+    pub tariff: u64,
+    pub alms: u64,
+    pub works: u64,
+}
+
+impl Campaign {
+    pub fn state_enabled(&self) -> bool {
+        self.state
+    }
+
+    pub fn treasury(&self, town: usize) -> u64 {
+        self.treasury.get(town).copied().unwrap_or(0)
+    }
+
+    pub fn state_totals(&self) -> StateTotals {
+        self.state_totals
+    }
+
+    /// Tax on what a merchant is paid; the rest is the merchant's.
+    pub(super) fn tariff(&mut self, town: usize, paid: u64) -> u64 {
+        if !self.state {
+            return 0;
+        }
+        let tariff = paid * rules().tariff_permille / 1_000;
+        self.treasury[town] += tariff;
+        self.state_totals.tariff += tariff;
+        tariff
+    }
+
+    /// Levy on a dead person's share of the household, taken before it is divided.
+    pub(super) fn levy_estate(&mut self, household: usize, town: usize, estate: u64) -> u64 {
+        if !self.state {
+            return 0;
+        }
+        let rule = &rules().estate_levy;
+        let levy = estate.saturating_sub(rule.exempt) * rule.permille / 1_000;
+        self.homes[household].coins -= levy;
+        self.treasury[town] += levy;
+        self.state_totals.estate_levy += levy;
+        levy
+    }
+
+    /// Month's end: levy the hoards, then spend the treasury on works.
+    pub(super) fn monthly_state(&mut self, world: &mut World) {
+        if !self.state {
+            return;
+        }
+        let (levy, works) = (&rules().wealth_levy, &rules().works);
+        let mut collected = [0u64; TOWN_COUNT];
+        let mut fined = [0u64; TOWN_COUNT];
+        let homes = self.active_homes.clone();
+        for id in homes {
+            let home = &self.homes[id];
+            let due = home.coins.saturating_sub(levy.exempt_per_home) * levy.monthly_basis_points
+                / 10_000;
+            let (town, filing) = (
+                home.town,
+                if self.justice && due > 0 {
+                    let rng = world.rng.stream("campaign.crime").expect("crime stream");
+                    self.file_levy(rng, id, due)
+                } else {
+                    justice::Filing::Honest
+                },
+            );
+            let (paid, fine) = match filing {
+                justice::Filing::Honest => (due, 0),
+                justice::Filing::Hidden => (0, 0),
+                justice::Filing::Caught { fine } => (due, fine),
+            };
+            self.homes[id].coins -= paid + fine;
+            collected[town] += paid;
+            fined[town] += fine;
+        }
+        for town in 0..TOWN_COUNT {
+            self.treasury[town] += collected[town] + fined[town];
+            self.state_totals.wealth_levy += collected[town];
+            if self.justice {
+                self.monthly_watch_town(&*world, town);
+            }
+            let reserve = u64::from(world.towns[town].population) * works.reserve_per_person;
+            let spent =
+                self.treasury[town].saturating_sub(reserve) * works.monthly_permille / 1_000;
+            self.treasury[town] -= spent;
+            self.markets[town].firm += spent;
+            self.state_totals.works += spent;
+            if collected[town] > 0 || spent > 0 {
+                let text = format!(
+                    "{} recaudó {} monedas de gravámenes y destinó {} a obras que pagan jornales.",
+                    TOWN_NAMES[town], collected[town], spent
+                );
+                self.event_add(EventKind::Levy, Some(town), &[], None, text);
+            }
+        }
+    }
+}
+
+impl World {
+    /// A campaign with the chosen optional rule sets. Trade implies careers.
+    pub fn new_campaign_with_options(
+        seed: u32,
+        founders: u32,
+        difficulty: Difficulty,
+        options: CampaignOptions,
+    ) -> Self {
+        let mut world = Self::new_campaign(seed, founders, difficulty);
+        if let Some(campaign) = world.campaign.as_mut() {
+            campaign.careers = options.careers || options.trade;
+            campaign.trade = options.trade;
+            campaign.state = options.state || options.justice || options.rumors;
+            campaign.justice = options.justice || options.rumors;
+            campaign.rumors = options.rumors;
+            if campaign.justice {
+                campaign.watch = Campaign::base_watch();
+            }
+        }
+        world
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn settled() -> World {
+        let options = CampaignOptions {
+            careers: false,
+            trade: false,
+            state: true,
+            justice: false,
+            rumors: false,
+        };
+        let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
+        for _ in 0..DAYS_PER_MONTH * 3 {
+            world.advance_day();
+        }
+        world
+    }
+
+    #[test]
+    fn small_estates_pay_nothing_and_large_ones_pay_the_excess() {
+        let mut world = settled();
+        let mut campaign = world.campaign.take().unwrap();
+        let home = campaign.lives[0].household;
+        campaign.homes[home].coins = 1_000_000;
+        let (coins, held) = (campaign.total_coins(), campaign.treasury(0));
+        let exempt = rules().estate_levy.exempt;
+        assert_eq!(campaign.levy_estate(home, 0, exempt), 0);
+        let levy = campaign.levy_estate(home, 0, exempt + 10_000);
+        assert_eq!(levy, 10_000 * rules().estate_levy.permille / 1_000);
+        assert_eq!(campaign.treasury(0), held + levy);
+        assert_eq!(campaign.homes[home].coins, 1_000_000 - levy);
+        assert_eq!(campaign.total_coins(), coins);
+    }
+
+    #[test]
+    fn a_tariff_is_a_share_of_the_sale_and_stays_in_the_town() {
+        let mut world = settled();
+        let mut campaign = world.campaign.take().unwrap();
+        let before = campaign.treasury(2);
+        let tariff = campaign.tariff(2, 10_000);
+        assert_eq!(tariff, 10_000 * rules().tariff_permille / 1_000);
+        assert_eq!(campaign.treasury(2), before + tariff);
+        campaign.state = false;
+        assert_eq!(campaign.tariff(2, 10_000), 0);
+    }
+
+    #[test]
+    fn the_monthly_levy_taxes_only_the_excess_and_keeps_a_works_reserve() {
+        let mut world = settled();
+        let mut campaign = world.campaign.take().unwrap();
+        let home = campaign.lives[0].household;
+        let town = campaign.homes[home].town;
+        let exempt = rules().wealth_levy.exempt_per_home;
+        // A hoard and a poor home; money is moved, not made, so the total is the check.
+        campaign.homes[home].coins = exempt * 10;
+        let coins = campaign.total_coins();
+        let before = campaign.homes[home].coins;
+        campaign.monthly_state(&mut world);
+        let due = (before - exempt) * rules().wealth_levy.monthly_basis_points / 10_000;
+        assert_eq!(campaign.homes[home].coins, before - due);
+        assert!(campaign.state_totals.wealth_levy >= due);
+        assert_eq!(campaign.total_coins(), coins);
+        // Works spend only what is above the reserve, and only a share of that.
+        let reserve = u64::from(world.towns[town].population) * rules().works.reserve_per_person;
+        campaign.treasury[town] = reserve * 10;
+        let (firm, levied) = (
+            campaign.markets[town].firm,
+            campaign.state_totals.wealth_levy,
+        );
+        campaign.monthly_state(&mut world);
+        let spent = campaign.markets[town].firm - firm;
+        let collected = campaign.state_totals.wealth_levy - levied;
+        assert!(spent > 0);
+        assert!(spent <= (reserve * 9 + collected) * rules().works.monthly_permille / 1_000);
+        assert!(campaign.treasury(town) >= reserve);
+    }
+
+    #[test]
+    fn alms_feed_a_household_with_no_coins_from_the_treasury() {
+        let mut world = settled();
+        let mut campaign = world.campaign.take().unwrap();
+        // Town 0's households are broke; their coins go to its firm, so nothing is destroyed.
+        for home in &mut campaign.homes {
+            if home.town == 0 {
+                campaign.markets[0].firm += std::mem::take(&mut home.coins);
+            }
+        }
+        campaign.treasury[0] = 5_000;
+        let (coins, alms) = (campaign.total_coins(), campaign.state_totals.alms);
+        world.campaign = Some(campaign);
+        world.advance_day();
+        let campaign = world.campaign().unwrap();
+        assert!(campaign.state_totals().alms > alms, "no one was fed");
+        assert!(campaign.treasury(0) < 5_000);
+        assert_eq!(campaign.total_coins(), coins);
+    }
+}

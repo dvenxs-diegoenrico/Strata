@@ -206,6 +206,8 @@ Each agent holds a small **belief store**: a list of facts with confidence and s
 
 People decide from beliefs. Beliefs come from seeing, being told, reading and the news. They go stale and can be false. Lies, propaganda, rumors and fake news are simply false beliefs spread on purpose. This makes information a resource: spies, newspapers and gossip all matter mechanically.
 
+**Implementation note (v1).** Beliefs are only suspicions about who committed a theft, with a strength and a registry of tales; they spread by weekly retelling along opinion links and change opinions and standing. Price beliefs and lies on purpose do not exist yet. See `docs/PROGRESS.md`, milestone 10.
+
 ### 4.5 Memory and emotion
 
 - **Episodic memories**: up to \~40 salient events per person ("was beaten by Marco", "saved by a stranger in the flood"), each with emotional weight that fades unless reinforced.
@@ -319,6 +321,8 @@ Institutions can be founded, captured, corrupted, reformed, merged or dissolved 
 - **Justice pipeline:** report → investigation (police skill vs your concealment) → arrest → trial (judge bias, lawyer skill, evidence, bribes) → sentence → prison (with its own social life and career track) → release with a record.
 - **Organized crime** grows where the state is weak or prohibits something people want. Prohibition mutators (alcohol, gambling, a drug) reliably spawn black markets and gangs.
 
+**Implementation note (v1).** Two crimes exist, theft and tax evasion, chosen weekly or monthly from need and morals; a watch paid from the town treasury sets the chance a crime is noticed, and fines refill the treasury. No witnesses, trial stages, prison or organized crime yet. See `docs/PROGRESS.md`, milestone 9.
+
 ### 6.5 Class and mobility
 
 Class is calculated, not assigned: wealth, occupation, education, family name and culture's view of birth vs merit. A caste mutator can lock it. Mobility statistics are charted per generation so the Lab can answer "does this rule set let the poor rise?"
@@ -350,6 +354,7 @@ Goods spoil (fish in days, grain in years), wear out (tools) and can be stored, 
 
 - Each town has a market with a simple **order book**: buyers post max prices, sellers post min prices, trades clear daily. Named agents trade individually; cohorts trade as aggregated orders.
 - Price signals travel only as fast as traders and news (§4.4). Arbitrage between towns is real gameplay for merchant tracks.
+- **Implementation note (v1).** The campaign keeps one grain price per town, not an order book. Merchants of rank 3 or more arbitrage that price across islands with the price the port opened the month with, so a voyage can lose money. See `docs/PROGRESS.md`, milestone 7.
 - Price controls, monopolies, cartels, hoarding and speculation are all agent actions with clear effects.
 
 ### 7.3 Money and banking
@@ -383,6 +388,8 @@ Jobs are slots with requirements (skill, license, guild membership, class). Agen
 ### 7.7 Taxes and the state budget
 
 Tax types: head, land, income, sales, trade tariff, wealth, inheritance, tithe. Evasion rises with rate and falls with enforcement. Spending: army, police, courts, roads, schools, welfare, debt service, the ruler's palace. When the treasury runs dry, the state prints, borrows, defaults or raises taxes, each with known consequences.
+
+**Implementation note (v1).** Each town has a treasury, filled by a wealth levy, an estate levy and a merchant tariff, and spent on alms and on works that pay wages. No ruler or debt yet; evasion and enforcement arrive with milestone 9. See `docs/PROGRESS.md`, milestone 8.
 
 ### 7.8 Shadow economy
 

@@ -2,7 +2,7 @@ use super::{island_of, EventKind, Input, RationOrder, World, MAX_INPUTS, TOWN_CO
 use crate::calendar::DAYS_PER_WEEK;
 
 pub const RATIONS_COST: u8 = 1;
-const GRAIN_PER_DAY: u32 = 8;
+pub(super) const GRAIN_PER_DAY: u32 = 8;
 
 impl World {
     /// Every shipment leaves a week's reserve in the origin and supplies at

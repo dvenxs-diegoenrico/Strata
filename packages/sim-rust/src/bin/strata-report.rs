@@ -1,12 +1,12 @@
 use std::{env, fs, path::Path, process::ExitCode};
-use strata_sim::campaign::{Difficulty, EventKind};
+use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind};
 use strata_sim::demo_world::{World, TOWN_NAMES};
 use strata_sim::replay::{self, MAX_SAVE_BYTES};
 use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -18,6 +18,10 @@ struct Options {
     family: Option<usize>,
     demography: bool,
     careers: bool,
+    trade: bool,
+    state: bool,
+    justice: bool,
+    rumors: bool,
     stats: bool,
     tree: Option<Option<usize>>,
     load: Option<String>,
@@ -36,6 +40,10 @@ fn options() -> Result<Option<Options>, String> {
         family: None,
         demography: false,
         careers: false,
+        trade: false,
+        state: false,
+        justice: false,
+        rumors: false,
         stats: false,
         tree: None,
         load: None,
@@ -67,6 +75,10 @@ fn options() -> Result<Option<Options>, String> {
             }
             "--demography" => options.demography = true,
             "--careers" => options.careers = true,
+            "--trade" => options.trade = true,
+            "--state" => options.state = true,
+            "--justice" => options.justice = true,
+            "--rumors" => options.rumors = true,
             "--stats" => options.stats = true,
             "--tree" => {
                 let arg = value()?;
@@ -148,6 +160,63 @@ fn print_careers(campaign: &strata_sim::campaign::Campaign) {
     }
 }
 
+fn print_trade(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.trade_totals();
+    println!(
+        "Comercio marítimo · {} viajes · {} de grano · ganancias {} · pérdidas {} monedas",
+        totals.sailings, totals.grain, totals.gains, totals.losses
+    );
+}
+
+fn print_state(world: &World) {
+    let campaign = world.campaign().expect("campaign");
+    let totals = campaign.state_totals();
+    let stats = strata_sim::wealth::wealth(world);
+    println!(
+        "Estado · gravamen de riqueza {} · herencias {} · arancel {} · limosnas {} · obras {} monedas",
+        totals.wealth_levy, totals.estate_levy, totals.tariff, totals.alms, totals.works
+    );
+    println!(
+        "Riqueza · {} hogares · mediana {} · mayor {} · 1 % superior {} % · 10 % superior {} % · Gini {} · tesorerías {}",
+        stats.households,
+        stats.median,
+        stats.richest,
+        stats.top1_percent,
+        stats.top10_percent,
+        stats.gini_permille,
+        stats.treasury_coins
+    );
+}
+
+fn print_justice(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.justice_totals();
+    println!(
+        "Justicia · {} hurtos ({} monedas, {} atrapados) · {} evasiones ({} monedas, {} atrapadas) · multas {} · guardia {} monedas · vigilancia {:?} ‰",
+        totals.thefts,
+        totals.stolen,
+        totals.thieves_caught,
+        totals.evasions,
+        totals.evaded,
+        totals.evaders_caught,
+        totals.fines,
+        totals.watch_paid,
+        (0..strata_sim::demo_world::TOWN_COUNT).map(|town| campaign.watch_level(town)).collect::<Vec<_>>()
+    );
+}
+
+fn print_rumors(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.rumor_totals();
+    println!(
+        "Rumores · {} nacidos ({} falsos) · {} contados · {} creídos ({} falsos) · {} sospechas registradas",
+        totals.started,
+        totals.false_started,
+        totals.retold,
+        totals.believed,
+        totals.false_believed,
+        campaign.tales().len()
+    );
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let Some(options) = options()? else {
         println!("{USAGE}");
@@ -158,10 +227,19 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             return Err("El archivo excede el tamaño de un replay.".into());
         }
         replay::restore(&fs::read(&path)?)?
-    } else if options.careers {
-        World::new_campaign_with_careers(options.seed, options.founders, options.difficulty)
     } else {
-        World::new_campaign(options.seed, options.founders, options.difficulty)
+        World::new_campaign_with_options(
+            options.seed,
+            options.founders,
+            options.difficulty,
+            CampaignOptions {
+                careers: options.careers,
+                trade: options.trade,
+                state: options.state,
+                justice: options.justice,
+                rumors: options.rumors,
+            },
+        )
     };
     let starting_coins: u64 = world
         .towns()
@@ -204,6 +282,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         );
         if options.careers || campaign.careers_enabled() {
             print_careers(campaign);
+        }
+        if campaign.trade_enabled() {
+            print_trade(campaign);
+        }
+        print_state(&world);
+        if campaign.justice_enabled() {
+            print_justice(campaign);
+        }
+        if campaign.rumors_enabled() {
+            print_rumors(campaign);
         }
         if options.map {
             let terrain = campaign.terrain();

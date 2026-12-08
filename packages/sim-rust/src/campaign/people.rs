@@ -461,6 +461,7 @@ impl Campaign {
         let home = &mut self.homes[household];
         let estate = home.coins / home.members.len() as u64;
         home.members.retain(|&member| member != id);
+        let estate = estate - self.levy_estate(household, town, estate);
         let mut distributed = 0;
         if let Some(peer) = partner {
             let share = if heirs.is_empty() {

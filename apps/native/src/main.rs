@@ -13,12 +13,14 @@ mod campaign_ui;
 mod card_ui;
 mod census;
 mod climate_ui;
+mod daylight;
 mod guide;
 mod island;
 mod legacy;
 mod lineage_ui;
 mod map_camera;
 mod menu;
+mod palette;
 mod places;
 mod relief;
 mod relocation_ui;
@@ -79,6 +81,15 @@ const ZOOM_PLUS: Rect = Rect::new(644.0, 113.0, 38.0, 27.0);
 const MAP_RESET: Rect = Rect::new(754.0, 113.0, 72.0, 27.0);
 const ISLAND_ALERTS: Rect = Rect::new(320.0, 113.0, 178.0, 27.0);
 const LOCATE: Rect = Rect::new(1132.0, 498.0, 95.0, 26.0);
+
+/// The rule sets every new game starts with: careers, merchants at sea and town treasuries.
+const GAME_RULES: strata_sim::campaign::CampaignOptions = strata_sim::campaign::CampaignOptions {
+    careers: true,
+    trade: true,
+    state: true,
+    justice: true,
+    rumors: true,
+};
 
 struct Demo {
     world: World,
@@ -875,7 +886,7 @@ impl Demo {
         self.alerts.auto_pause = auto_pause;
         self.seed_text = seed.to_string();
         self.difficulty = difficulty;
-        self.world = World::new_campaign_with_careers(seed, 1_100, difficulty);
+        self.world = World::new_campaign_with_options(seed, 1_100, difficulty, GAME_RULES);
         self.card = None;
         self.card_snooze = None;
         self.followed = self
@@ -1154,6 +1165,7 @@ async fn main() {
         },
     );
     relief_canvas.texture.set_filter(FilterMode::Nearest);
+    let palette = palette::PaletteLock::new();
     let camera = Camera2D {
         render_target: Some(canvas.clone()),
         ..Camera2D::from_display_rect(Rect::new(0.0, 0.0, WIDTH, HEIGHT))
@@ -1562,6 +1574,7 @@ async fn main() {
             render(
                 &demo,
                 map_texture,
+                &palette,
                 &portraits,
                 &place_preview.texture,
                 &walkers,
@@ -2140,7 +2153,8 @@ async fn main() {
 
 fn exercise_legacy(demo: &mut Demo) {
     demo.start();
-    let mut reference = World::new_campaign(demo.world.seed(), 1_100, demo.difficulty);
+    let mut reference =
+        World::new_campaign_with_options(demo.world.seed(), 1_100, demo.difficulty, GAME_RULES);
     let (person, last_day) = (0..336 * 8)
         .find_map(|_| {
             reference.advance_day();
@@ -2327,6 +2341,7 @@ fn paint_island(
 fn render(
     demo: &Demo,
     map_canvas: &Texture2D,
+    palette: &palette::PaletteLock,
     portraits: &Texture2D,
     place_preview: &Texture2D,
     walkers: &[Walker],
@@ -2413,17 +2428,21 @@ fn render(
         17.0,
         GOLD,
     );
-    draw_texture_ex(
-        map_canvas,
-        MAP.x,
-        MAP.y,
-        WHITE,
-        DrawTextureParams {
-            dest_size: Some(MAP.size()),
-            flip_y: true,
-            ..Default::default()
-        },
-    );
+    if let Some(relief) = &demo.relief {
+        palette.draw(map_canvas, relief.lut_row(), MAP);
+    } else {
+        draw_texture_ex(
+            map_canvas,
+            MAP.x,
+            MAP.y,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(MAP.size()),
+                flip_y: true,
+                ..Default::default()
+            },
+        );
+    }
     draw_rectangle_lines(MAP.x, MAP.y, MAP.w, MAP.h, 2.0, EDGE);
     if let Some(relief) = &demo.relief {
         relief.overlay(demo, cursor);

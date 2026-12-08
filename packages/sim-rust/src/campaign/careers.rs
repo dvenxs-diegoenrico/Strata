@@ -29,6 +29,7 @@ struct RawCareers {
 
 #[derive(Deserialize)]
 struct RawTrack {
+    id: String,
     name: String,
     values: BTreeMap<String, u32>,
     traits: BTreeMap<String, u32>,
@@ -58,6 +59,7 @@ pub(super) struct Rung {
 }
 
 struct Track {
+    id: &'static str,
     name: &'static str,
     values: [u32; 10],
     traits: [u32; 7],
@@ -109,6 +111,7 @@ fn careers() -> &'static Careers {
                     traits[TRAITS.iter().position(|t| t == name).expect("career trait")] = *weight;
                 }
                 Track {
+                    id: leak(track.id),
                     name: leak(track.name),
                     values,
                     traits,
@@ -128,6 +131,10 @@ fn careers() -> &'static Careers {
             ladder: raw.ladder,
         }
     })
+}
+
+pub(super) fn track_by_id(id: &str) -> Option<usize> {
+    careers().tracks.iter().position(|track| track.id == id)
 }
 
 pub fn track_count() -> usize {

@@ -18,6 +18,17 @@ pub fn sea_travel_days(from: usize, to: usize) -> Option<u32> {
     (days > 0).then_some(days)
 }
 
+/// A merchant's stake in a cargo: who sails, whose household is paid and what it cost.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MerchantTrip {
+    pub person: usize,
+    pub home: usize,
+    pub cost: u64,
+    pub freight: u64,
+    /// Highest price per ration the merchant will sell at.
+    pub ceiling: u32,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SeaCargo {
     pub from: usize,
@@ -25,7 +36,9 @@ pub struct SeaCargo {
     pub grain: u32,
     pub departure: u32,
     pub arrival: u32,
-    cause: usize,
+    pub(super) cause: usize,
+    /// `None` for the player's own shipments.
+    pub merchant: Option<MerchantTrip>,
 }
 
 impl World {
@@ -63,6 +76,7 @@ impl World {
             departure,
             arrival,
             cause,
+            merchant: None,
         };
         campaign.sea_cargo.push(cargo);
         self.log(text);
@@ -94,6 +108,17 @@ impl Campaign {
             let market = &mut self.markets[cargo.to];
             market.grain += cargo.grain;
             market.month.received += cargo.grain;
+            if let Some(trip) = cargo.merchant {
+                let text = self.settle_merchant(world, &cargo, trip);
+                self.event_add(
+                    EventKind::SeaArrival,
+                    Some(cargo.to),
+                    &[trip.person],
+                    Some(cargo.cause),
+                    text,
+                );
+                continue;
+            }
             let text = format!(
                 "{} recibió {} de grano por mar desde {}.",
                 TOWN_NAMES[cargo.to], cargo.grain, TOWN_NAMES[cargo.from]
