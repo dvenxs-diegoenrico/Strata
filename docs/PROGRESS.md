@@ -822,7 +822,7 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   byte for byte); the kit is
   compared with fixtures copied from the Python line (`tests/fixtures/world_kit`).
 - New commands: `cargo strata arte generate [salida]` renders all procedural art (refuses to write inside `assets`) and
-  `cargo strata arte verify` checks the generator against every committed PNG (471 reproduced, no orphans) and the packed
+  `cargo strata arte verify` checks the generator against every committed PNG (574 reproduced, none missing, no orphans) and the packed
   output against `assets/packed` (23 files identical). `cargo strata arte pack [salida]` writes the whole packed set.
 
 ### Decisions and deviations
@@ -838,7 +838,8 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   reproduced. The Python tests of the generator stages are replaced by the Rust parity tests.
 - `arte pack` writes outside `assets`; replacing the committed `assets/packed` with it is a deliberate step, not done here.
 - Hand-refined PNGs are picked up by `pack` but their palette is not re-checked there (`arte validate` does it).
-- The world kit is generated and checked against Python fixtures, but its PNGs and packed output are not committed yet.
+- The world kit PNGs (96) and the repacked sheets/manifest are committed; packed PNGs whose pixels did not change were left
+  untouched (the image crate encodes differently from Pillow, which would only add binary noise).
 
 ## Milestone 7: merchants at sea (branch `strata/comercio-maritimo`)
 

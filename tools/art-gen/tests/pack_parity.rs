@@ -7,7 +7,7 @@ use strata_art::{assemble, pack, palette::Palette, recipes::Recipes, specs};
 fn packed_output_matches_committed_files() {
     let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let pal = Palette::load(&repo).unwrap();
-    let rc = Recipes::load(&repo, false).unwrap();
+    let rc = Recipes::load(&repo, true).unwrap();
     let list = specs::expand_specs(&rc).unwrap();
     let packed = pack::pack(&repo, &rc, &list, &pal).unwrap();
     let built = assemble::assemble(&rc, &pal, packed).unwrap();

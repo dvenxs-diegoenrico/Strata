@@ -559,8 +559,7 @@ pub fn verify(repo: &Path) -> Result {
         );
     }
     println!("Paleta idéntica a data/art/palettes/strata_core_v1.json");
-    // The committed sheets contain no world kit, so compare them with a packing run that leaves it out.
-    let rc = strata_art::recipes::Recipes::load(repo, false)?;
+    let rc = strata_art::recipes::Recipes::load(repo, true)?;
     let specs = strata_art::specs::expand_specs(&rc)?;
     let built = strata_art::assemble::assemble(
         &rc,
