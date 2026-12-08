@@ -87,6 +87,7 @@ const GAME_RULES: strata_sim::campaign::CampaignOptions = strata_sim::campaign::
     careers: true,
     trade: true,
     state: true,
+    justice: true,
 };
 
 struct Demo {

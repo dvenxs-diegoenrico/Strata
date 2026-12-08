@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 mod cards;
 mod careers;
 mod intervention;
+mod justice;
 mod ledger;
 mod people;
 mod relocation;
@@ -23,6 +24,7 @@ mod weather;
 pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
 pub use intervention::RATIONS_COST;
+pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
 pub use people::{Condition, DeathCause, Life};
 pub use relocation::Relocation;
@@ -208,6 +210,8 @@ pub enum EventKind {
     SeaDeparture,
     SeaArrival,
     Levy,
+    Crime,
+    Justice,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -283,6 +287,9 @@ pub struct Campaign {
     state: bool,
     treasury: [u64; TOWN_COUNT],
     state_totals: StateTotals,
+    justice: bool,
+    watch: [u64; TOWN_COUNT],
+    justice_totals: JusticeTotals,
 }
 
 impl Campaign {
@@ -326,6 +333,9 @@ impl Campaign {
             state: false,
             treasury: [0; TOWN_COUNT],
             state_totals: StateTotals::default(),
+            justice: false,
+            watch: [0; TOWN_COUNT],
+            justice_totals: JusticeTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -567,6 +577,7 @@ impl Campaign {
         self.make_decisions(world);
         self.feed(world);
         self.settle_debts(world);
+        self.weekly_crime(world);
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
             for (i, market) in self.markets.iter_mut().enumerate() {
                 market.quote(world.towns[i].population, world.month, self.difficulty);

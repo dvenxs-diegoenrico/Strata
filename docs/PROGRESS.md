@@ -932,3 +932,48 @@ Sensitivity of the levy (exemption, monthly basis points), trade + state:
 - Evasion and enforcement (DESIGN §7.7), other tax types (head, land, sales, tithe), a ruler and a budget with debt,
   player levers over rates (decrees), and a chart of class mobility per generation (§6.5).
 - Merchants still end rich in relative terms (the tariff and the wealth levy trim them but nothing makes them spend).
+
+## Milestone 9: law, crime and justice (branch `strata/justicia`)
+
+First slice of DESIGN §6.4, and the "evasion and enforcement" item that milestone 8 left open. Additive: a new rule set
+behind replay version 13 (header flag `1 << 27`, needs the state rule set), so every earlier save loads and replays as before.
+
+### Built
+- `campaign/justice.rs` and `data/world/laws.json`. Two crimes:
+  - **Theft**: on their weekly day an adult may steal from a better-off household of their town. The urge is a base
+    chance plus a bonus when the person is hungry or their home has fewer than 600 coins, scaled down by their morals
+    (conscientiousness, agreeableness and the values order and fairness). A theft takes 10 % of the victim's coins, up to 300.
+  - **Tax evasion**: a household taxed by the monthly wealth levy may hide its wealth, with a chance scaled by the head's morals.
+- **The watch**: each town pays 3 coins per resident per month from its treasury to its firm (wages). What it receives sets
+  the chance, from 4 % up to 60 %, that a crime is noticed. A town with an empty treasury has only the base watch, so
+  the state's money now buys safety.
+- A noticed thief takes nothing and pays twice the take as a fine; a noticed evader pays the levy plus three times it. Fines
+  go to the treasury; caught thieves lose standing (`shift_standing`). Evasion that goes unseen keeps the money.
+- Events `Crime` and `Justice` appended to `EventKind`; every sentence links to its crime as `cause`.
+- Own RNG stream `campaign.crime`, drawn only when the rule set is on. `monthly_state` now takes `&mut World` for it; with
+  the flag off nothing changes (the earlier versions' tests and hashes pass untouched).
+- `strata-report --justice`, `Campaign::{justice_enabled, justice_totals, watch_level}`, native game starts with it on.
+- Tests: unit (a town that sees everything stops every theft, one that sees nothing loses coins but not money, morals
+  gate crime, the watch is as good as the treasury) and `tests/justice.rs` (conservation in both difficulties, sentence
+  chain, replay exactness at version 13, version 12 unchanged and crime-free, forged header refused, funded watch beats base).
+
+### Measured (8 seeds, 50 years, gentle, careers + trade + state)
+| Rules | Population | Gini (permille) | Hunger deaths |
+| --- | --- | --- | --- |
+| state | 1692 | 687 | 253 |
+| state + justice | 1723 | 662 | 275 |
+
+About 60-80 thefts a year over ~1700 people, around 45 % of them noticed; roughly 4 000 evasion attempts in 50 years.
+
+### Decisions and deviations
+- The first theft urge (60 permille) produced ~400 thefts a year and 3 M coins stolen, more than all the money in the
+  world: inequality fell mostly because the rich were being robbed. Cut to 10 permille; the reported numbers use that.
+- Honest reading of the result: inequality falls a little and population rises a little, but hunger deaths are 8 % higher
+  than state alone. The watch costs 1.4 M coins over 50 years that works would otherwise have spent on wages. Not tuned
+  away; the cost of policing is part of the model.
+- Crime resolves in the same moment as the action (noticed or not). Reports, witnesses, arrest and trial as separate
+  steps are not modelled.
+
+### Open
+- Jail and its work cost, witnesses and rumours (§4.4, §6.6), laws that change by regime, violent crime and feuds,
+  smuggling against the tariff, a player lever over the watch budget (decree), and showing crime and the watch in the UI.

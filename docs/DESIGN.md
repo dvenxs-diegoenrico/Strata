@@ -319,6 +319,8 @@ Institutions can be founded, captured, corrupted, reformed, merged or dissolved 
 - **Justice pipeline:** report → investigation (police skill vs your concealment) → arrest → trial (judge bias, lawyer skill, evidence, bribes) → sentence → prison (with its own social life and career track) → release with a record.
 - **Organized crime** grows where the state is weak or prohibits something people want. Prohibition mutators (alcohol, gambling, a drug) reliably spawn black markets and gangs.
 
+**Implementation note (v1).** Two crimes exist, theft and tax evasion, chosen weekly or monthly from need and morals; a watch paid from the town treasury sets the chance a crime is noticed, and fines refill the treasury. No witnesses, trial stages, prison or organized crime yet. See `docs/PROGRESS.md`, milestone 9.
+
 ### 6.5 Class and mobility
 
 Class is calculated, not assigned: wealth, occupation, education, family name and culture's view of birth vs merit. A caste mutator can lock it. Mobility statistics are charted per generation so the Lab can answer "does this rule set let the poor rise?"
@@ -385,7 +387,7 @@ Jobs are slots with requirements (skill, license, guild membership, class). Agen
 
 Tax types: head, land, income, sales, trade tariff, wealth, inheritance, tithe. Evasion rises with rate and falls with enforcement. Spending: army, police, courts, roads, schools, welfare, debt service, the ruler's palace. When the treasury runs dry, the state prints, borrows, defaults or raises taxes, each with known consequences.
 
-**Implementation note (v1).** Each town has a treasury, filled by a wealth levy, an estate levy and a merchant tariff, and spent on alms and on works that pay wages. No ruler, debt, evasion or enforcement yet. See `docs/PROGRESS.md`, milestone 8.
+**Implementation note (v1).** Each town has a treasury, filled by a wealth levy, an estate levy and a merchant tariff, and spent on alms and on works that pay wages. No ruler or debt yet; evasion and enforcement arrive with milestone 9. See `docs/PROGRESS.md`, milestone 8.
 
 ### 7.8 Shadow economy
 

@@ -58,6 +58,7 @@ pub struct CampaignOptions {
     pub careers: bool,
     pub trade: bool,
     pub state: bool,
+    pub justice: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -107,22 +108,42 @@ impl Campaign {
     }
 
     /// Month's end: levy the hoards, then spend the treasury on works.
-    pub(super) fn monthly_state(&mut self, world: &World) {
+    pub(super) fn monthly_state(&mut self, world: &mut World) {
         if !self.state {
             return;
         }
         let (levy, works) = (&rules().wealth_levy, &rules().works);
         let mut collected = [0u64; TOWN_COUNT];
-        for &id in &self.active_homes {
-            let home = &mut self.homes[id];
+        let mut fined = [0u64; TOWN_COUNT];
+        let homes = self.active_homes.clone();
+        for id in homes {
+            let home = &self.homes[id];
             let due = home.coins.saturating_sub(levy.exempt_per_home) * levy.monthly_basis_points
                 / 10_000;
-            home.coins -= due;
-            collected[home.town] += due;
+            let (town, filing) = (
+                home.town,
+                if self.justice && due > 0 {
+                    let rng = world.rng.stream("campaign.crime").expect("crime stream");
+                    self.file_levy(rng, id, due)
+                } else {
+                    justice::Filing::Honest
+                },
+            );
+            let (paid, fine) = match filing {
+                justice::Filing::Honest => (due, 0),
+                justice::Filing::Hidden => (0, 0),
+                justice::Filing::Caught { fine } => (due, fine),
+            };
+            self.homes[id].coins -= paid + fine;
+            collected[town] += paid;
+            fined[town] += fine;
         }
         for town in 0..TOWN_COUNT {
-            self.treasury[town] += collected[town];
+            self.treasury[town] += collected[town] + fined[town];
             self.state_totals.wealth_levy += collected[town];
+            if self.justice {
+                self.monthly_watch_town(&*world, town);
+            }
             let reserve = u64::from(world.towns[town].population) * works.reserve_per_person;
             let spent =
                 self.treasury[town].saturating_sub(reserve) * works.monthly_permille / 1_000;
@@ -152,7 +173,11 @@ impl World {
         if let Some(campaign) = world.campaign.as_mut() {
             campaign.careers = options.careers || options.trade;
             campaign.trade = options.trade;
-            campaign.state = options.state;
+            campaign.state = options.state || options.justice;
+            campaign.justice = options.justice;
+            if options.justice {
+                campaign.watch = Campaign::base_watch();
+            }
         }
         world
     }
@@ -167,6 +192,7 @@ mod tests {
             careers: false,
             trade: false,
             state: true,
+            justice: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 3 {
@@ -214,7 +240,7 @@ mod tests {
         campaign.homes[home].coins = exempt * 10;
         let coins = campaign.total_coins();
         let before = campaign.homes[home].coins;
-        campaign.monthly_state(&world);
+        campaign.monthly_state(&mut world);
         let due = (before - exempt) * rules().wealth_levy.monthly_basis_points / 10_000;
         assert_eq!(campaign.homes[home].coins, before - due);
         assert!(campaign.state_totals.wealth_levy >= due);
@@ -226,7 +252,7 @@ mod tests {
             campaign.markets[town].firm,
             campaign.state_totals.wealth_levy,
         );
-        campaign.monthly_state(&world);
+        campaign.monthly_state(&mut world);
         let spent = campaign.markets[town].firm - firm;
         let collected = campaign.state_totals.wealth_levy - levied;
         assert!(spent > 0);

@@ -6,7 +6,7 @@ use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -20,6 +20,7 @@ struct Options {
     careers: bool,
     trade: bool,
     state: bool,
+    justice: bool,
     stats: bool,
     tree: Option<Option<usize>>,
     load: Option<String>,
@@ -40,6 +41,7 @@ fn options() -> Result<Option<Options>, String> {
         careers: false,
         trade: false,
         state: false,
+        justice: false,
         stats: false,
         tree: None,
         load: None,
@@ -73,6 +75,7 @@ fn options() -> Result<Option<Options>, String> {
             "--careers" => options.careers = true,
             "--trade" => options.trade = true,
             "--state" => options.state = true,
+            "--justice" => options.justice = true,
             "--stats" => options.stats = true,
             "--tree" => {
                 let arg = value()?;
@@ -182,6 +185,22 @@ fn print_state(world: &World) {
     );
 }
 
+fn print_justice(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.justice_totals();
+    println!(
+        "Justicia · {} hurtos ({} monedas, {} atrapados) · {} evasiones ({} monedas, {} atrapadas) · multas {} · guardia {} monedas · vigilancia {:?} ‰",
+        totals.thefts,
+        totals.stolen,
+        totals.thieves_caught,
+        totals.evasions,
+        totals.evaded,
+        totals.evaders_caught,
+        totals.fines,
+        totals.watch_paid,
+        (0..strata_sim::demo_world::TOWN_COUNT).map(|town| campaign.watch_level(town)).collect::<Vec<_>>()
+    );
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let Some(options) = options()? else {
         println!("{USAGE}");
@@ -201,6 +220,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 careers: options.careers,
                 trade: options.trade,
                 state: options.state,
+                justice: options.justice,
             },
         )
     };
@@ -250,6 +270,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             print_trade(campaign);
         }
         print_state(&world);
+        if campaign.justice_enabled() {
+            print_justice(campaign);
+        }
         if options.map {
             let terrain = campaign.terrain();
             for row in terrain.tiles.chunks(terrain.width) {
