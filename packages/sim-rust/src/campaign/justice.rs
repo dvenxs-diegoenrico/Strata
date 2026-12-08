@@ -221,6 +221,7 @@ impl Campaign {
             let noticed = u64::from(roll(rng, 1_000)) < self.watch[town];
             let owner = self.homes[victim].members[0];
             self.justice_totals.thefts += 1;
+            self.note_theft(town);
             let name = world.people[id].name(id);
             if noticed {
                 self.justice_totals.thieves_caught += 1;

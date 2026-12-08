@@ -1651,3 +1651,20 @@ diseñado (protestas +23 %, motines +40 %). No lo explico todavía: no es el soc
 (se probó sin ellas). Queda como pregunta abierta en `REPERCUSIONES.md`.
 
 **Next**: aislar ese resultado; rumores y culpables tras un desastre; deudas y quiebras; terremoto.
+
+## Milestone 27b — Aislar el resultado de las secuelas (sigue en versión 28)
+
+Se hicieron ablaciones de cada reacción (8 semillas, 60 años, todas las capas) para explicar por qué
+la capa de secuelas *bajaba* el descontento en el mundo completo.
+
+- **Causa hallada**: los hurtos extra son un nivelador (pasan monedas del rico al pobre) y el robo no
+  enfadaba a nadie. Se añadió el eslabón que faltaba: los hurtos del mes asustan al pueblo y suman
+  presión de descontento (`theftWeight` 3 por cada 1 000 habitantes). Protestas y motines quedan a
+  −3 %/−4 % de la línea base (antes −9 %/−27 %). `tests/aftermath.rs` gana un test sin desastres que
+  aísla solo ese vínculo (9 tests).
+- **Versión**: el cambio se hizo dentro de la versión 28 porque aún no existe ninguna partida
+  guardada con esa versión (se añadió hace una sesión); desde aquí las reglas de la 28 quedan fijas.
+- **No explicado** (anotado en `docs/REPERCUSIONES.md`): población −11 % y nacimientos −8 % con la
+  capa. No son el socorro, ni la huida, ni los hurtos; crece con la presión de descontento añadida,
+  pero ningún código ata descontento y nacimientos. No se ha tocado nada para que cuadre.
+**Next**: rumores y culpables tras un desastre; deudas y quiebras; terremoto.

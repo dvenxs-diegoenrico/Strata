@@ -5,6 +5,7 @@
   "perGrainDay": 1,
   "protectedPercent": 40,
   "pressurePercent": 50,
+  "theftWeight": 3,
   "fadePercent": 60,
   "legitimacyPercent": 15,
   "creditDefended": 40,
