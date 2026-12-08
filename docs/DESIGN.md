@@ -385,6 +385,8 @@ Jobs are slots with requirements (skill, license, guild membership, class). Agen
 
 Tax types: head, land, income, sales, trade tariff, wealth, inheritance, tithe. Evasion rises with rate and falls with enforcement. Spending: army, police, courts, roads, schools, welfare, debt service, the ruler's palace. When the treasury runs dry, the state prints, borrows, defaults or raises taxes, each with known consequences.
 
+**Implementation note (v1).** Each town has a treasury, filled by a wealth levy, an estate levy and a merchant tariff, and spent on alms and on works that pay wages. No ruler, debt, evasion or enforcement yet. See `docs/PROGRESS.md`, milestone 8.
+
 ### 7.8 Shadow economy
 
 Smuggling, counterfeit, loan sharks, protection rackets, fencing stolen goods and black markets for banned goods. They grow with prohibition, high tariffs and weak enforcement, and they have their own careers (§10).

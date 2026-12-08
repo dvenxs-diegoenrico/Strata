@@ -9,3 +9,4 @@ pub mod replay;
 pub mod reports;
 pub mod rng;
 pub mod terrain;
+pub mod wealth;

@@ -868,3 +868,67 @@ voyage in a century, which is why the final value is lower and the share is spli
   decision, not a rules problem. Merchants still end rich (gains of millions of coins over a century in some seeds);
   nothing makes them spend it.
 - Player levers (embargo, tariff), an order book, goods other than grain and merchant ships as assets remain.
+
+## Milestone 8: town treasuries and levies (branch `strata/riqueza`)
+
+First slice of DESIGN §7.7 (taxes and budget) and §6.3 (institutions with a treasury), the start of roadmap milestone 9.
+
+### Investigation first
+
+The worry after milestone 7 was that merchants end rich. Measured (wealth view `wealth.rs`, seeds 3 and 11, gentle and
+historical, years 10/30/60/100): trade does NOT concentrate wealth more than the no-trade baseline. The richest 10 % of
+households hold 41-75 % of the coins either way, and households with a rank 3+ merchant hold about 45-50 % either way
+(170 of 700 households are such homes). The "millions of coins of gains" are cumulative flows, not a stock.
+The real finding is older and independent of trade: with no tax, treasury or institution anywhere in the model, one
+household can hold 100k-400k coins (up to 16 % of all money) and nothing moves it except inheritance.
+
+### Built
+
+- `campaign/state.rs`, `data/world/state.json`, `wealth.rs`. Each town has a treasury (one more ledger account;
+  `total_coins` includes it). Three levies fill it: a monthly levy on a household's coins above 15,000 (0.4 % of the
+  excess, about 4.7 % a year), a 15 % levy on the part of a dead person's share above 8,000, and a 5 % tariff on what a
+  merchant is paid. Two uses empty it: alms (a household that cannot afford its ration gets it paid from the treasury,
+  inside the daily purchase loop) and public works (each month 30 % of the treasury above 40 coins per resident goes to
+  the town firm, which pays the wages). No random stream.
+- `EventKind::Levy` (appended, ids unchanged): one chronicle line per town per month with what was levied and spent.
+- `CampaignOptions { careers, trade, state }` and `World::new_campaign_with_options`; the old constructors stay.
+- Replay version 12, header flag `1<<28`. Games without it replay exactly as before (asserted for versions 10 and 11).
+  `restore` now builds every daily game through the options constructor.
+- `wealth::wealth(&World)`: households, median, richest, top 1 %, top 10 %, Gini (integers only). `strata-report
+  --state` prints the levy totals and this view.
+- The native game starts new games with careers, trade and the state (`GAME_RULES`). Saved games load as before.
+
+### Measured (12 seeds, 100 years, careers and trade on)
+
+| Mode | Rules | Population | Hunger deaths | Gini (permille) | Top 10 % share |
+| --- | --- | --- | --- | --- | --- |
+| Gentle | trade | 1746 | 414 | 662 | 48 % |
+| Gentle | trade + state | 1759 | 306 (-26 %) | 654 | 46 % |
+| Historical | trade | 627 | 1109 | 661 | 48 % |
+| Historical | trade + state | 813 (+30 %) | 1106 | 607 | 41 % |
+
+Sensitivity of the levy (exemption, monthly basis points), trade + state:
+
+| Exemption | Rate | Gentle hunger | Hist. population | Hist. Gini | Hist. top 10 % |
+| --- | --- | --- | --- | --- | --- |
+| 25000 | 40 | 337 | 784 | 636 | 47 % |
+| 15000 | 40 (chosen) | 306 | 813 | 607 | 41 % |
+| 15000 | 20 | 347 | 704 | 622 | 45 % |
+| 10000 | 80 | 229 | 1004 | 608 | 43 % |
+
+### Decisions and deviations
+
+- The effect is monotone in the rate, so the stronger settings look better. They are not used on purpose: DESIGN §7.7
+  says evasion rises with the rate and falls with enforcement, and there is no evasion, enforcement or unrest model
+  yet. Pushing the rate before that exists would be free redistribution. The chosen values are the conservative ones.
+- Inequality falls modestly in gentle (Gini 662 to 654); the large gains are in hunger (gentle) and population
+  (historical), because alms and works put treasury money into the hands of the poor.
+- The treasury does not become the new hoard: a test asserts that treasuries hold under 15 % of all money after 60 years.
+- Alms sit inside `feed()` (the purchase loop) and the estate levy inside `die()`, two small guarded insertions in
+  existing systems; everything else is new files.
+
+### Open
+
+- Evasion and enforcement (DESIGN §7.7), other tax types (head, land, sales, tithe), a ruler and a budget with debt,
+  player levers over rates (decrees), and a chart of class mobility per generation (§6.5).
+- Merchants still end rich in relative terms (the tariff and the wealth levy trim them but nothing makes them spend).

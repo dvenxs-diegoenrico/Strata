@@ -17,6 +17,7 @@ mod people;
 mod relocation;
 mod rules;
 mod shipping;
+mod state;
 mod trade;
 mod weather;
 pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
@@ -26,6 +27,7 @@ pub use ledger::{FoodReport, Household, TownDeaths};
 pub use people::{Condition, DeathCause, Life};
 pub use relocation::Relocation;
 pub use shipping::{island_of, sea_travel_days, MerchantTrip, SeaCargo, ISLAND_NAMES};
+pub use state::{CampaignOptions, StateTotals};
 pub use trade::{MerchantRecord, TradeTotals};
 pub use weather::{DroughtWatch, WellStatus, IRRIGATION_COST};
 
@@ -205,6 +207,7 @@ pub enum EventKind {
     Relocation,
     SeaDeparture,
     SeaArrival,
+    Levy,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -277,6 +280,9 @@ pub struct Campaign {
     trade: bool,
     trade_book: BTreeMap<usize, MerchantRecord>,
     trade_totals: TradeTotals,
+    state: bool,
+    treasury: [u64; TOWN_COUNT],
+    state_totals: StateTotals,
 }
 
 impl Campaign {
@@ -317,6 +323,9 @@ impl Campaign {
             trade: false,
             trade_book: BTreeMap::new(),
             trade_totals: TradeTotals::default(),
+            state: false,
+            treasury: [0; TOWN_COUNT],
+            state_totals: StateTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -425,6 +434,7 @@ impl Campaign {
     pub fn total_coins(&self) -> u64 {
         self.homes.iter().map(|home| home.coins).sum::<u64>()
             + self.markets.iter().map(|market| market.firm).sum::<u64>()
+            + self.treasury.iter().sum::<u64>()
     }
 
     pub fn houses(&self, world: &World) -> Vec<House> {
@@ -565,6 +575,7 @@ impl Campaign {
         self.health(world);
         world.month = self.day / DAYS_PER_MONTH;
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
+            self.monthly_state(world);
             self.families(world);
             self.guardians(world);
             self.monthly_careers(world);
@@ -779,14 +790,26 @@ impl Campaign {
                 let in_stock = market.grain >= need;
                 let can_buy = in_stock && home.coins >= price;
                 let can_receive = in_stock && self.ration_orders[home.town].is_some();
+                // Alms: a town with funds pays the ration of a household with no coins.
+                let alms = self.state
+                    && in_stock
+                    && !can_buy
+                    && !can_receive
+                    && self.treasury[home.town] >= price;
                 market.month.demand += need;
                 market.daily.demand += need;
                 let resident = &mut self.lives[id];
                 let was_hungry = resident.hunger;
                 resident.received_ration = !can_buy && can_receive;
-                if can_buy || can_receive {
+                if can_buy || can_receive || alms {
                     if can_buy {
                         home.coins -= price;
+                        market.firm += price;
+                        market.month.sold += need;
+                        market.month.paid += price;
+                    } else if alms {
+                        self.treasury[home.town] -= price;
+                        self.state_totals.alms += price;
                         market.firm += price;
                         market.month.sold += need;
                         market.month.paid += price;

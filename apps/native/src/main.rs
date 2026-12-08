@@ -82,6 +82,13 @@ const MAP_RESET: Rect = Rect::new(754.0, 113.0, 72.0, 27.0);
 const ISLAND_ALERTS: Rect = Rect::new(320.0, 113.0, 178.0, 27.0);
 const LOCATE: Rect = Rect::new(1132.0, 498.0, 95.0, 26.0);
 
+/// The rule sets every new game starts with: careers, merchants at sea and town treasuries.
+const GAME_RULES: strata_sim::campaign::CampaignOptions = strata_sim::campaign::CampaignOptions {
+    careers: true,
+    trade: true,
+    state: true,
+};
+
 struct Demo {
     world: World,
     town: usize,
@@ -877,7 +884,7 @@ impl Demo {
         self.alerts.auto_pause = auto_pause;
         self.seed_text = seed.to_string();
         self.difficulty = difficulty;
-        self.world = World::new_campaign_with_careers(seed, 1_100, difficulty);
+        self.world = World::new_campaign_with_options(seed, 1_100, difficulty, GAME_RULES);
         self.card = None;
         self.card_snooze = None;
         self.followed = self
@@ -2144,7 +2151,8 @@ async fn main() {
 
 fn exercise_legacy(demo: &mut Demo) {
     demo.start();
-    let mut reference = World::new_campaign(demo.world.seed(), 1_100, demo.difficulty);
+    let mut reference =
+        World::new_campaign_with_options(demo.world.seed(), 1_100, demo.difficulty, GAME_RULES);
     let (person, last_day) = (0..336 * 8)
         .find_map(|_| {
             reference.advance_day();

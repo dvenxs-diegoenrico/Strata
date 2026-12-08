@@ -285,6 +285,8 @@ impl Campaign {
             0
         };
         market.firm -= paid;
+        let tariff = self.tariff(cargo.to, paid);
+        let paid = paid - tariff;
         self.homes[trip.home].coins += paid;
         let profit = paid as i64 - (trip.cost + trip.freight) as i64;
         self.trade_book.entry(trip.person).or_default().profit += profit;

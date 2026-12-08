@@ -1,12 +1,12 @@
 use std::{env, fs, path::Path, process::ExitCode};
-use strata_sim::campaign::{Difficulty, EventKind};
+use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind};
 use strata_sim::demo_world::{World, TOWN_NAMES};
 use strata_sim::replay::{self, MAX_SAVE_BYTES};
 use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -19,6 +19,7 @@ struct Options {
     demography: bool,
     careers: bool,
     trade: bool,
+    state: bool,
     stats: bool,
     tree: Option<Option<usize>>,
     load: Option<String>,
@@ -38,6 +39,7 @@ fn options() -> Result<Option<Options>, String> {
         demography: false,
         careers: false,
         trade: false,
+        state: false,
         stats: false,
         tree: None,
         load: None,
@@ -70,6 +72,7 @@ fn options() -> Result<Option<Options>, String> {
             "--demography" => options.demography = true,
             "--careers" => options.careers = true,
             "--trade" => options.trade = true,
+            "--state" => options.state = true,
             "--stats" => options.stats = true,
             "--tree" => {
                 let arg = value()?;
@@ -159,6 +162,26 @@ fn print_trade(campaign: &strata_sim::campaign::Campaign) {
     );
 }
 
+fn print_state(world: &World) {
+    let campaign = world.campaign().expect("campaign");
+    let totals = campaign.state_totals();
+    let stats = strata_sim::wealth::wealth(world);
+    println!(
+        "Estado · gravamen de riqueza {} · herencias {} · arancel {} · limosnas {} · obras {} monedas",
+        totals.wealth_levy, totals.estate_levy, totals.tariff, totals.alms, totals.works
+    );
+    println!(
+        "Riqueza · {} hogares · mediana {} · mayor {} · 1 % superior {} % · 10 % superior {} % · Gini {} · tesorerías {}",
+        stats.households,
+        stats.median,
+        stats.richest,
+        stats.top1_percent,
+        stats.top10_percent,
+        stats.gini_permille,
+        stats.treasury_coins
+    );
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let Some(options) = options()? else {
         println!("{USAGE}");
@@ -169,12 +192,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             return Err("El archivo excede el tamaño de un replay.".into());
         }
         replay::restore(&fs::read(&path)?)?
-    } else if options.trade {
-        World::new_campaign_with_trade(options.seed, options.founders, options.difficulty)
-    } else if options.careers {
-        World::new_campaign_with_careers(options.seed, options.founders, options.difficulty)
     } else {
-        World::new_campaign(options.seed, options.founders, options.difficulty)
+        World::new_campaign_with_options(
+            options.seed,
+            options.founders,
+            options.difficulty,
+            CampaignOptions {
+                careers: options.careers,
+                trade: options.trade,
+                state: options.state,
+            },
+        )
     };
     let starting_coins: u64 = world
         .towns()
@@ -221,6 +249,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         if campaign.trade_enabled() {
             print_trade(campaign);
         }
+        print_state(&world);
         if options.map {
             let terrain = campaign.terrain();
             for row in terrain.tiles.chunks(terrain.width) {
