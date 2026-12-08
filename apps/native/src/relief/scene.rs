@@ -308,6 +308,11 @@ impl Scene {
         }
     }
 
+    /// True when the tile at `(x, y)` stands above the sea.
+    pub fn is_land(&self, x: i32, y: i32) -> bool {
+        self.ground(vec2(x as f32 + 0.5, y as f32 + 0.5)) > 0.0
+    }
+
     pub fn point(&self, local: Vec2) -> Vec3 {
         let pos = local - self.size * 0.5;
         vec3(pos.x, self.ground(local), pos.y)

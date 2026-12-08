@@ -18,6 +18,7 @@ const SLEEP: [(u16, u16); 4] = [(72, 168), (360, 168), (168, 216), (72, 240)];
 const CARRY: [(u16, u16); 4] = [(144, 168), (48, 192), (240, 216), (144, 240)];
 const TIRED: [(u16, u16); 4] = [(240, 168), (144, 192), (336, 216), (240, 240)];
 const PER_TOWN: usize = 32;
+mod civic;
 pub mod settlements;
 
 #[derive(Deserialize)]
@@ -29,6 +30,17 @@ pub(crate) struct Layout {
     pub buildings: Vec<Building>,
     pub boats: Vec<Boat>,
     pub volcano: [f32; 2],
+    #[serde(default)]
+    pub emitters: Emitters,
+}
+
+/// Where the layout asks for splash and ash flipbooks (tile coordinates).
+#[derive(Deserialize, Default)]
+pub(crate) struct Emitters {
+    #[serde(default)]
+    pub splash: Vec<[f32; 2]>,
+    #[serde(default)]
+    pub ash: Vec<[f32; 2]>,
 }
 
 impl Layout {
@@ -70,6 +82,8 @@ pub(crate) struct Building {
     pub y: f32,
     pub state: String,
     pub sprites: BTreeMap<String, String>,
+    #[serde(default)]
+    pub chimney: bool,
 }
 
 #[derive(Deserialize)]

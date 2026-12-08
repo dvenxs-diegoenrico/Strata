@@ -1,0 +1,132 @@
+{
+ "version": 1,
+ "note": "Diplomacy and war between towns (replay version 19). Appended after the war kit.",
+ "buildings": [
+  {
+   "category": "building",
+   "biome": "harbor",
+   "era": "institutions",
+   "variant": "embassy-a",
+   "style": "embassy",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "coastal",
+   "era": "town",
+   "variant": "harbor-fort-a",
+   "style": "harbor-fort",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  }
+ ],
+ "props": [
+  {
+   "id": "prop_harbor_institutions_treaty-table-a_base",
+   "kind": "treaty-table"
+  },
+  {
+   "id": "prop_highland_town_border-stone-a_base",
+   "kind": "border-stone"
+  },
+  {
+   "id": "prop_coastal_town_signal-beacon-a_base",
+   "kind": "signal-beacon"
+  },
+  {
+   "id": "prop_coastal_town_harbor-chain-a_base",
+   "kind": "harbor-chain"
+  }
+ ],
+ "terrain": [
+  {
+   "id": "terrain_harbor_town_quay-a_base",
+   "kind": "quay"
+  }
+ ],
+ "crowd": [
+  {
+   "facial_hair": "beard",
+   "headwear": "none",
+   "accessory": "necklace",
+   "id": "ambassador",
+   "name": "Cyril Vane",
+   "culture": "harbor",
+   "era": "institutions",
+   "skin": "b",
+   "head_shape": "oval",
+   "eyes": "almond",
+   "brows": "soft",
+   "nose": "small",
+   "hair": "short",
+   "hair_color": "hair_gray",
+   "cut": "robe",
+   "cloth_base": "indigo",
+   "cloth_accent": "ochre"
+  },
+  {
+   "facial_hair": "none",
+   "headwear": "cap",
+   "accessory": "satchel",
+   "id": "envoy",
+   "name": "Nessa Pike",
+   "culture": "coastal",
+   "era": "town",
+   "skin": "c",
+   "head_shape": "round",
+   "eyes": "round",
+   "brows": "straight",
+   "nose": "small",
+   "hair": "cropped",
+   "hair_color": "hair_brown",
+   "cut": "tunic",
+   "cloth_base": "moss",
+   "cloth_accent": "madder"
+  },
+  {
+   "facial_hair": "stubble",
+   "headwear": "cap",
+   "accessory": "none",
+   "id": "sentry",
+   "name": "Hob Garrow",
+   "culture": "coastal",
+   "era": "town",
+   "skin": "d",
+   "head_shape": "square",
+   "eyes": "small",
+   "brows": "thick",
+   "nose": "broad",
+   "hair": "short",
+   "hair_color": "hair_black",
+   "cut": "tunic",
+   "cloth_base": "slate",
+   "cloth_accent": "madder"
+  },
+  {
+   "facial_hair": "none",
+   "headwear": "none",
+   "accessory": "scarf",
+   "id": "paymaster",
+   "name": "Odile Marsh",
+   "culture": "riverine",
+   "era": "institutions",
+   "skin": "a",
+   "head_shape": "oval",
+   "eyes": "almond",
+   "brows": "soft",
+   "nose": "long",
+   "hair": "bun",
+   "hair_color": "hair_black",
+   "cut": "robe",
+   "cloth_base": "charcoal",
+   "cloth_accent": "ochre"
+  }
+ ]
+}

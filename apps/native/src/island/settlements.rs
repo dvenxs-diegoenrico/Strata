@@ -1,4 +1,4 @@
-use super::{Building, Layout, Prop};
+use super::{civic, Building, Layout, Prop};
 use std::collections::BTreeMap;
 use strata_sim::demo_world::TOWN_COUNT;
 
@@ -241,6 +241,7 @@ pub(super) fn expand(mut layout: Layout) -> Layout {
         y: y as f32,
         state: "intact".into(),
         sprites: BTreeMap::from([("intact".into(), sprite.into())]),
+        chimney: false,
     };
     let mut buildings: Vec<_> = LANDMARKS
         .iter()
@@ -289,6 +290,24 @@ pub(super) fn expand(mut layout: Layout) -> Layout {
         }
     }
 
+    let mut civic_props = Vec::new();
+    for (town, &centre) in TOWNS.iter().enumerate() {
+        let (placed, extras) = civic::place(centre, &civic::PLANS[town], |p| {
+            terrain.land(p)
+                && !terrain.road[Terrain::index(p)]
+                && !LANDMARKS.iter().any(|landmark| landmark.point == p)
+                && !buildings
+                    .iter()
+                    .any(|b| b.x as i32 == p[0] && b.y as i32 == p[1])
+        });
+        buildings.extend(
+            placed
+                .into_iter()
+                .map(|(point, sprite)| building(point, sprite)),
+        );
+        civic_props.extend(extras);
+    }
+
     layout.props.retain_mut(|prop| {
         prop.x *= 2.0;
         prop.y *= 2.0;
@@ -329,6 +348,14 @@ pub(super) fn expand(mut layout: Layout) -> Layout {
             y,
             s,
             sprite: "prop_harbor_town_crate-a_intact".into(),
+        });
+    }
+    for ([x, y], sprite) in civic_props {
+        layout.props.push(Prop {
+            x: x as f32 + 0.5,
+            y: y as f32 + 0.5,
+            s: 0.95,
+            sprite: sprite.into(),
         });
     }
     let offset = |x: &mut f32, y: &mut f32| {
@@ -372,6 +399,16 @@ pub(super) fn expand(mut layout: Layout) -> Layout {
     for boat in &mut layout.boats {
         boat.a = [boat.a[0] * 2.0, boat.a[1] * 2.0 + 8.0];
         boat.b = [boat.b[0] * 2.0, boat.b[1] * 2.0 + 8.0];
+    }
+    for point in layout
+        .emitters
+        .splash
+        .iter_mut()
+        .chain(layout.emitters.ash.iter_mut())
+    {
+        let (mut x, mut y) = (point[0] * 2.0, point[1] * 2.0);
+        offset(&mut x, &mut y);
+        *point = [x, y];
     }
     layout.boats.truncate(1);
     layout.size = SIZE;
@@ -417,6 +454,55 @@ mod tests {
                 assert!(sea_routes::dashes(from, to)
                     .all(|point| salt_water(point.x as usize, point.y as usize)));
             }
+        }
+    }
+
+    #[test]
+    fn every_town_gets_its_civic_buildings_on_dry_land() {
+        let layout = expand(serde_json::from_str(super::super::LAYOUT).unwrap());
+        let dry = |x: f32, y: f32| {
+            let tile = &layout.tiles[layout.cells[y as usize * SIZE[0] + x as usize].0];
+            !tile.starts_with("water_coastal")
+        };
+        for (town, plan) in civic::PLANS.iter().enumerate() {
+            for sprite in plan.buildings {
+                let found: Vec<_> = layout
+                    .buildings
+                    .iter()
+                    .filter(|b| b.sprites.values().any(|s| s == sprite))
+                    .collect();
+                assert!(!found.is_empty(), "town {town}: {sprite} was not placed");
+                assert!(
+                    found.iter().all(|b| dry(b.x, b.y)),
+                    "{sprite} stands in the sea"
+                );
+            }
+        }
+        let mut cells: Vec<_> = layout
+            .buildings
+            .iter()
+            .map(|b| (b.x as i32, b.y as i32))
+            .collect();
+        let before = cells.len();
+        cells.sort();
+        cells.dedup();
+        assert_eq!(cells.len(), before, "two buildings share a tile");
+    }
+
+    #[test]
+    fn emitters_follow_the_island_when_it_is_expanded() {
+        let layout = expand(serde_json::from_str(super::super::LAYOUT).unwrap());
+        assert!(!layout.emitters.splash.is_empty() && !layout.emitters.ash.is_empty());
+        let inside = |p: &[f32; 2]| {
+            p[0] >= 0.0 && p[1] >= 0.0 && p[0] < SIZE[0] as f32 && p[1] < SIZE[1] as f32
+        };
+        assert!(layout.emitters.splash.iter().all(inside));
+        assert!(layout.emitters.ash.iter().all(inside));
+        // The ash falls around the volcano, wherever the expansion moved it.
+        for p in &layout.emitters.ash {
+            assert!(
+                (p[0] - layout.volcano[0]).abs() < 6.0 && (p[1] - layout.volcano[1]).abs() < 6.0
+            );
         }
     }
 }

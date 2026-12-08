@@ -149,6 +149,20 @@
    "frames": 4,
    "fps": 4,
    "use": "over a town at war"
+  },
+  {
+   "id": "effect_system_institutions_pact-seal_loop",
+   "kind": "pact-seal",
+   "frames": 4,
+   "fps": 4,
+   "use": "a pact is signed between two towns"
+  },
+  {
+   "id": "effect_system_town_signal-fire_loop",
+   "kind": "signal-fire",
+   "frames": 4,
+   "fps": 6,
+   "use": "a blockaded port raises its beacon"
   }
  ]
 }
