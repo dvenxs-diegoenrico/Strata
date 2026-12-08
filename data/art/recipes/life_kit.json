@@ -1,0 +1,160 @@
+{
+ "version": 1,
+ "note": "Migration, funerals and floods (replay versions 20-22). Appended after the diplomacy kit.",
+ "buildings": [
+  {
+   "category": "building",
+   "biome": "highland",
+   "era": "institutions",
+   "variant": "funeral-chapel-a",
+   "style": "funeral-chapel",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "riverine",
+   "era": "village",
+   "variant": "dike-lodge-a",
+   "style": "dike-lodge",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "woodland",
+   "era": "town",
+   "variant": "waystation-a",
+   "style": "waystation",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  }
+ ],
+ "props": [
+  {
+   "id": "prop_highland_institutions_headstone-a_base",
+   "kind": "headstone"
+  },
+  {
+   "id": "prop_riverine_institutions_obelisk-a_base",
+   "kind": "obelisk"
+  },
+  {
+   "id": "prop_highland_village_bier-a_base",
+   "kind": "bier"
+  },
+  {
+   "id": "prop_woodland_town_handcart-a_base",
+   "kind": "handcart"
+  },
+  {
+   "id": "prop_woodland_town_bundle-pile-a_base",
+   "kind": "bundle-pile"
+  },
+  {
+   "id": "prop_riverine_village_sandbag-wall-a_base",
+   "kind": "sandbag-wall"
+  },
+  {
+   "id": "prop_riverine_village_flood-gauge-a_base",
+   "kind": "flood-gauge"
+  }
+ ],
+ "terrain": [
+  {
+   "id": "terrain_riverine_village_flooded-a_base",
+   "kind": "flooded"
+  },
+  {
+   "id": "terrain_riverine_village_silt-a_base",
+   "kind": "silt"
+  }
+ ],
+ "crowd": [
+  {
+   "facial_hair": "none",
+   "headwear": "hood",
+   "accessory": "scarf",
+   "id": "mourner",
+   "name": "Wilma Dray",
+   "culture": "highland",
+   "era": "institutions",
+   "skin": "b",
+   "head_shape": "round",
+   "eyes": "round",
+   "brows": "soft",
+   "nose": "small",
+   "hair": "bun",
+   "hair_color": "hair_gray",
+   "cut": "robe",
+   "cloth_base": "charcoal",
+   "cloth_accent": "undyed"
+  },
+  {
+   "facial_hair": "stubble",
+   "headwear": "cap",
+   "accessory": "none",
+   "id": "gravedigger",
+   "name": "Tobin Cask",
+   "culture": "riverine",
+   "era": "village",
+   "skin": "d",
+   "head_shape": "square",
+   "eyes": "small",
+   "brows": "thick",
+   "nose": "broad",
+   "hair": "short",
+   "hair_color": "hair_black",
+   "cut": "tunic",
+   "cloth_base": "slate",
+   "cloth_accent": "ochre"
+  },
+  {
+   "facial_hair": "none",
+   "headwear": "hood",
+   "accessory": "satchel",
+   "id": "migrant",
+   "name": "Rhea Tarn",
+   "culture": "woodland",
+   "era": "town",
+   "skin": "c",
+   "head_shape": "oval",
+   "eyes": "almond",
+   "brows": "straight",
+   "nose": "small",
+   "hair": "cropped",
+   "hair_color": "hair_brown",
+   "cut": "tunic",
+   "cloth_base": "moss",
+   "cloth_accent": "ochre"
+  },
+  {
+   "facial_hair": "beard",
+   "headwear": "cap",
+   "accessory": "necklace",
+   "id": "dikewarden",
+   "name": "Edmund Lowe",
+   "culture": "riverine",
+   "era": "village",
+   "skin": "a",
+   "head_shape": "oval",
+   "eyes": "small",
+   "brows": "thick",
+   "nose": "long",
+   "hair": "short",
+   "hair_color": "hair_gray",
+   "cut": "tunic",
+   "cloth_base": "indigo",
+   "cloth_accent": "madder"
+  }
+ ]
+}

@@ -18,6 +18,7 @@ const SLEEP: [(u16, u16); 4] = [(72, 168), (360, 168), (168, 216), (72, 240)];
 const CARRY: [(u16, u16); 4] = [(144, 168), (48, 192), (240, 216), (144, 240)];
 const TIRED: [(u16, u16); 4] = [(240, 168), (144, 192), (336, 216), (240, 240)];
 const PER_TOWN: usize = 32;
+mod civic;
 pub mod settlements;
 
 #[derive(Deserialize)]
@@ -29,6 +30,17 @@ pub(crate) struct Layout {
     pub buildings: Vec<Building>,
     pub boats: Vec<Boat>,
     pub volcano: [f32; 2],
+    #[serde(default)]
+    pub emitters: Emitters,
+}
+
+/// Where the layout asks for splash and ash flipbooks (tile coordinates).
+#[derive(Deserialize, Default)]
+pub(crate) struct Emitters {
+    #[serde(default)]
+    pub splash: Vec<[f32; 2]>,
+    #[serde(default)]
+    pub ash: Vec<[f32; 2]>,
 }
 
 impl Layout {
@@ -70,6 +82,8 @@ pub(crate) struct Building {
     pub y: f32,
     pub state: String,
     pub sprites: BTreeMap<String, String>,
+    #[serde(default)]
+    pub chimney: bool,
 }
 
 #[derive(Deserialize)]
@@ -159,7 +173,7 @@ impl Island {
                     if mesh.vertices.len() >= 4_000 {
                         chunks.push(std::mem::replace(&mut mesh, blank(&atlas)));
                     }
-                    let id = coast_tile(x, y);
+                    let id = OPEN_SEA;
                     let frame_id = cycles
                         .get(id)
                         .map_or(id, |cycle| &cycle[frame % cycle.len()]);
@@ -376,6 +390,15 @@ impl Island {
         &self.atlas
     }
 
+    pub fn draw_cargo_boat(&self, center: Vec2, size: f32, flip: bool) {
+        self.sprite(
+            center,
+            self.frame("prop_coastal_village_boat-a_base", 0),
+            size,
+            flip,
+        );
+    }
+
     pub fn layout(&self) -> &Layout {
         &self.layout
     }
@@ -495,7 +518,7 @@ impl Walker {
 #[derive(Default)]
 pub struct Cast {
     residents: [[Option<usize>; PER_TOWN]; TOWN_COUNT],
-    census: Option<(u32, u32)>,
+    census: Option<(u32, u32, u32)>,
 }
 
 impl Cast {
@@ -523,7 +546,13 @@ impl Cast {
         followed: Option<usize>,
         zoom: f32,
     ) -> Vec<Walker> {
-        let census = (world.births(), world.deaths());
+        let census = (
+            world.births(),
+            world.deaths(),
+            world
+                .campaign()
+                .map_or(0, |campaign| campaign.relocations()),
+        );
         if self.census != Some(census) {
             for (town, cast) in self.residents.iter_mut().enumerate() {
                 *cast = [None; PER_TOWN];
@@ -649,7 +678,7 @@ impl Cast {
                 walkers.push(Walker {
                     id,
                     town,
-                    pos: pin + (offset + destination + vec2(swing, bob)) * 0.62,
+                    pos: pin + (offset + destination + vec2(swing, bob)) * 0.48,
                     skin: usize::from(!person.female) + 2 * (id % 2),
                     west: moving && phase.cos() < 0.0,
                     size: (if age < 13 && activity != Activity::Rest {
@@ -675,20 +704,7 @@ fn blank(atlas: &Texture2D) -> Mesh {
     }
 }
 
-pub(crate) fn coast_tile(x: i32, y: i32) -> &'static str {
-    let (x, y) = (x.div_euclid(2), y.div_euclid(2));
-    let west = ((x + 5) * (x + 5) * 2 + (y - 17) * (y - 17)) as u32;
-    let south = ((x - 27) * (x - 27) + (y - 32) * (y - 32) * 2) as u32;
-    let bay = ((x - 40) * (x - 40) * 2 + (y - 14) * (y - 14)) as u32;
-    match west.min(south).min(bay) {
-        0..=2 => "vegetation_woodland_origins_forest-a_base",
-        3..=5 => "terrain_woodland_origins_meadow-a_base",
-        6..=10 => "terrain_coastal_origins_beach-a_base",
-        11..=18 => "water_coastal_origins_shallow-a_base",
-        19..=28 => "water_coastal_origins_shallow-deep_base",
-        _ => "water_coastal_origins_deep-a_base",
-    }
-}
+pub(crate) const OPEN_SEA: &str = "water_coastal_origins_deep-a_base";
 
 fn quad(mesh: &mut Mesh, atlas: &Texture2D, dest: Rect, source: Rect, transform: [usize; 4]) {
     quad_uv(mesh, atlas, dest, texture_uv(source, transform, None));

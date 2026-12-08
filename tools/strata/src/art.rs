@@ -430,3 +430,143 @@ fn check_sprite(asset: &Asset, image: &RgbaImage, palette: &BTreeSet<[u8; 3]>) -
     }
     Ok(())
 }
+
+/// `arte generate [salida]`: render every procedural asset from `data/art/recipes` into `salida/<carpeta>/<id>.png`
+/// (same layout as `assets/raw_generated`). Refuses to write inside `assets`, so committed art is never overwritten.
+pub fn generate(repo: &Path, output: &Path) -> Result {
+    fs::create_dir_all(output)?;
+    let output = output.canonicalize()?;
+    if output.starts_with(repo.join("assets").canonicalize()?) {
+        return Err("Elige una salida fuera de assets para preservar los PNG fuente.".into());
+    }
+    let pal = strata_art::palette::Palette::load(repo)?;
+    let all = strata_art::generate::generate_all(repo)?;
+    for g in &all {
+        let dir = output.join(g.dir);
+        fs::create_dir_all(&dir)?;
+        strata_art::generate::to_image(&pal, g)?
+            .save_with_format(dir.join(format!("{}.png", g.id)), image::ImageFormat::Png)?;
+    }
+    println!("{} recursos generados en {}", all.len(), output.display());
+    Ok(())
+}
+
+/// `arte pack [salida]`: pack the generated art into sheets, data maps, palette LUTs, scenes, island layout, manifest and index under `salida`.
+pub fn pack(repo: &Path, output: &Path) -> Result {
+    fs::create_dir_all(output)?;
+    let output = output.canonicalize()?;
+    if output.starts_with(repo.join("assets").canonicalize()?) {
+        return Err(
+            "Elige una salida fuera de assets para preservar los archivos empaquetados.".into(),
+        );
+    }
+    let pal = strata_art::palette::Palette::load(repo)?;
+    let rc = strata_art::recipes::Recipes::load(repo, true)?;
+    let specs = strata_art::specs::expand_specs(&rc)?;
+    let built = strata_art::assemble::assemble(
+        &rc,
+        &pal,
+        strata_art::pack::pack(repo, &rc, &specs, &pal)?,
+    )?;
+    fs::create_dir_all(output.join("scenes"))?;
+    for (name, im) in &built.images {
+        im.save_with_format(output.join(name), image::ImageFormat::Png)?;
+    }
+    for (name, text) in &built.texts {
+        fs::write(output.join(name), text)?;
+    }
+    println!(
+        "{} imágenes y {} textos (manifest, layout, índice) en {}",
+        built.images.len(),
+        built.texts.len(),
+        output.display()
+    );
+    Ok(())
+}
+
+/// `arte palette [salida]`: regenerate `strata_core_v1.json` (UI tokens, ramps and the three lighting grades).
+/// Never writes inside `data/art/palettes`, so the committed palette is only replaced on purpose.
+pub fn palette(repo: &Path, output: &Path) -> Result {
+    fs::create_dir_all(output)?;
+    let output = output.canonicalize()?;
+    if output.starts_with(repo.join("data/art/palettes").canonicalize()?) {
+        return Err("Elige una salida fuera de data/art/palettes para preservar la paleta.".into());
+    }
+    let path = output.join("strata_core_v1.json");
+    fs::write(&path, strata_art::palette_gen::palette_json())?;
+    println!("Paleta generada en {}", path.display());
+    Ok(())
+}
+
+/// `arte verify`: the generator must reproduce every committed PNG in `assets/raw_generated` pixel for pixel.
+/// Generated assets without a committed PNG are only counted (new art awaiting its first commit).
+pub fn verify(repo: &Path) -> Result {
+    let pal = strata_art::palette::Palette::load(repo)?;
+    let all = strata_art::generate::generate_all(repo)?;
+    let (mut same, mut fresh, mut bad) = (0, 0, vec![]);
+    let mut seen = BTreeSet::new();
+    for g in &all {
+        let path = repo.join(format!("assets/raw_generated/{}/{}.png", g.dir, g.id));
+        seen.insert(path.clone());
+        if !path.exists() {
+            fresh += 1;
+            continue;
+        }
+        let mine = strata_art::generate::to_image(&pal, g)?;
+        let want = image::open(&path)?.to_rgba8();
+        let diff = mine
+            .pixels()
+            .zip(want.pixels())
+            .filter(|(a, b)| a != b)
+            .count();
+        if mine.dimensions() != want.dimensions() || diff > 0 {
+            bad.push(format!("{}/{}: {diff} píxeles distintos", g.dir, g.id));
+        } else {
+            same += 1;
+        }
+    }
+    let mut orphans = vec![];
+    for entry in fs::read_dir(repo.join("assets/raw_generated"))? {
+        let dir = entry?.path();
+        if !dir.is_dir() {
+            continue;
+        }
+        for file in fs::read_dir(&dir)? {
+            let file = file?.path();
+            if file.extension().is_some_and(|e| e == "png") && !seen.contains(&file) {
+                orphans.push(
+                    file.strip_prefix(repo)
+                        .unwrap_or(&file)
+                        .display()
+                        .to_string(),
+                );
+            }
+        }
+    }
+    if !bad.is_empty() || !orphans.is_empty() {
+        return Err(format!(
+            "El generador no reproduce el arte guardado.\n{}\nSin receta: {}",
+            bad.join("\n"),
+            orphans.join(", ")
+        )
+        .into());
+    }
+    println!("{same} PNG reproducidos píxel a píxel · {fresh} nuevos sin PNG guardado");
+    let committed = fs::read_to_string(repo.join("data/art/palettes/strata_core_v1.json"))?;
+    if committed != strata_art::palette_gen::palette_json() {
+        return Err(
+            "La paleta generada no coincide con data/art/palettes/strata_core_v1.json.".into(),
+        );
+    }
+    println!("Paleta idéntica a data/art/palettes/strata_core_v1.json");
+    let rc = strata_art::recipes::Recipes::load(repo, true)?;
+    let specs = strata_art::specs::expand_specs(&rc)?;
+    let built = strata_art::assemble::assemble(
+        &rc,
+        &pal,
+        strata_art::pack::pack(repo, &rc, &specs, &pal)?,
+    )?;
+    let files = strata_art::assemble::check_committed(repo, &built)?;
+    println!("{files} archivos empaquetados (hojas, mapas, LUT, escenas, layout, manifest, índice) idénticos a assets/packed");
+    Ok(())
+}

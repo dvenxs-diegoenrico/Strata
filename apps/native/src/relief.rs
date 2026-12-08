@@ -4,11 +4,14 @@ use macroquad::miniquad::{
 };
 use macroquad::prelude::*;
 
-use super::{button, label, Demo, BACK, MAP, TEXT, TOWN_POINTS};
-use crate::island::{Island, Walker};
+use super::daylight::{self, Light, Phase};
+use super::{button, draw_followed_marker, label, sea_routes, Demo, BACK, MAP, TEXT, TOWN_POINTS};
+use crate::island::{Island, Season, Walker};
 use strata_sim::demo_world::World;
 
+mod atmosphere;
 mod scene;
+use atmosphere::Atmosphere;
 use scene::{blank, corners, quad, uv, Scene};
 
 pub const TOGGLE: Rect = Rect::new(195.0, 113.0, 116.0, 27.0);
@@ -18,13 +21,6 @@ const INTERIOR: Rect = Rect::new(279.0, 699.0, 111.0, 29.0);
 pub const ROTATE: Rect = Rect::new(399.0, 699.0, 86.0, 29.0);
 pub const TERRAIN: Rect = Rect::new(494.0, 699.0, 122.0, 29.0);
 const CONTROLS: [Rect; 5] = [LIGHT, FIELDS, INTERIOR, ROTATE, TERRAIN];
-const LIGHT_NAMES: [&str; 4] = ["Amanecer", "Mediodía", "Ocaso", "Noche"];
-const TONE: [Vec4; 4] = [
-    vec4(1.04, 0.91, 0.78, 1.0),
-    Vec4::ONE,
-    vec4(1.01, 0.78, 0.67, 1.0),
-    vec4(0.50, 0.66, 0.83, 1.0),
-];
 const OWNER: [Color; 5] = [
     color_u8!(196, 167, 90, 255),
     color_u8!(175, 183, 102, 255),
@@ -34,7 +30,7 @@ const OWNER: [Color; 5] = [
 ];
 const WATER: Color = color_u8!(47, 74, 92, 255);
 const OPENING_ANGLE: f32 = -0.63;
-const OPENING_SPAN: f32 = 62.0;
+const OPENING_SPAN: f32 = 88.0;
 const SEED_SPAN: f32 = 37.0;
 
 pub enum Pick {
@@ -60,13 +56,16 @@ pub struct Relief {
     angle: f32,
     span: f32,
     focus: Vec3,
-    light: usize,
+    /// `None` follows the day cycle; `Some` pins one phase.
+    pinned: Option<Phase>,
+    light: Light,
     fields: bool,
     interior: bool,
     generated: bool,
     illustrated_scene: Option<Scene>,
     generated_scene: Option<Scene>,
     pixels: Option<Material>,
+    atmosphere: Option<Atmosphere>,
     anchors: Vec<Vec2>,
     places: Vec<Vec2>,
     residents: Vec<ResidentMarker>,
@@ -79,13 +78,15 @@ impl Relief {
             angle: OPENING_ANGLE,
             span: OPENING_SPAN,
             focus: Vec3::ZERO,
-            light: 1,
+            pinned: None,
+            light: daylight::at(daylight::clock(0.0)),
             fields: false,
             interior: false,
             generated: false,
             illustrated_scene: None,
             generated_scene: None,
             pixels: None,
+            atmosphere: None,
             anchors: Vec::new(),
             places: Vec::new(),
             residents: Vec::new(),
@@ -97,13 +98,17 @@ impl Relief {
         if !MAP.contains(cursor) {
             return;
         }
-        for (light, key) in [KeyCode::F1, KeyCode::F2, KeyCode::F3, KeyCode::F4]
-            .into_iter()
-            .enumerate()
+        for (phase, key) in
+            Phase::ALL
+                .into_iter()
+                .zip([KeyCode::F1, KeyCode::F2, KeyCode::F3, KeyCode::F4])
         {
             if is_key_pressed(key) {
-                self.light = light;
+                self.pinned = Some(phase);
             }
+        }
+        if is_key_pressed(KeyCode::F5) {
+            self.pinned = None;
         }
         let (horizontal, vertical) = mouse_wheel();
         if vertical != 0.0 {
@@ -137,7 +142,7 @@ impl Relief {
                 let forward = vec3(self.angle.sin(), 0.0, self.angle.cos());
                 let translation = -right * delta.x - forward * delta.y * std::f32::consts::SQRT_2;
                 self.focus = (drag.focus + translation * self.span / MAP.h)
-                    .clamp(vec3(-45.0, -8.0, -34.0), vec3(45.0, 8.0, 34.0));
+                    .clamp(vec3(-58.0, -8.0, -43.0), vec3(58.0, 8.0, 43.0));
             }
         }
     }
@@ -145,6 +150,11 @@ impl Relief {
     pub fn finish_drag(&mut self, cursor: Vec2) -> bool {
         self.drag_to(cursor);
         self.drag.take().is_some_and(|drag| !drag.moved) && MAP.contains(cursor)
+    }
+
+    /// Row of the palette LUT for the light of the last drawn frame.
+    pub fn lut_row(&self) -> u32 {
+        self.light.phase.lut_row()
     }
 
     pub fn cancel_drag(&mut self) {
@@ -161,6 +171,10 @@ impl Relief {
 
     pub fn zoom(&self) -> f32 {
         self.opening_span() / self.span
+    }
+
+    pub fn illustrated(&self) -> bool {
+        !self.generated
     }
 
     fn opening_span(&self) -> f32 {
@@ -204,7 +218,13 @@ impl Relief {
 
     pub fn click(&mut self, cursor: Vec2) -> Pick {
         if LIGHT.contains(cursor) {
-            self.light = (self.light + 1) % TONE.len();
+            self.pinned = match self.pinned {
+                None => Some(Phase::Dawn),
+                Some(Phase::Dawn) => Some(Phase::Noon),
+                Some(Phase::Noon) => Some(Phase::Sunset),
+                Some(Phase::Sunset) => Some(Phase::Night),
+                Some(Phase::Night) => None,
+            };
         } else if FIELDS.contains(cursor) {
             self.fields = !self.fields;
         } else if INTERIOR.contains(cursor) {
@@ -269,7 +289,17 @@ impl Relief {
         };
         let matrix = camera.matrix();
         let material = self.pixels.get_or_insert_with(pixel_material);
-        let tone = TONE[self.light];
+        self.light = self
+            .pinned
+            .map_or_else(|| daylight::at(daylight::clock(demo.time)), Light::fixed);
+        let atmosphere = self.atmosphere.get_or_insert_with(Atmosphere::new);
+        let season = atmosphere.tone(&demo);
+        let tone = vec4(
+            self.light.tone[0] * season[0],
+            self.light.tone[1] * season[1],
+            self.light.tone[2] * season[2],
+            1.0,
+        );
         material.set_uniform("SceneTone", tone);
         set_camera(&camera);
         clear_background(Color::new(
@@ -292,7 +322,12 @@ impl Relief {
             }
         }
 
+        if Season::at(demo.world.calendar().month) == Season::Winter {
+            draw_mesh(&scene.snow);
+        }
+
         let atlas = island.atlas();
+        let sun = atmosphere::sun(self.light.phase);
         let mut sprites = blank(Some(atlas));
         let mut shadows = blank(None);
         let mut furniture = blank(Some(atlas));
@@ -330,7 +365,13 @@ impl Relief {
                 );
                 continue;
             }
-            shadow(&mut shadows, p, prop.size * 0.4, color_u8!(21, 27, 22, 93));
+            sun_shadow(
+                &mut shadows,
+                p,
+                prop.size * 0.4,
+                color_u8!(21, 27, 22, 93),
+                sun,
+            );
             card(
                 &mut sprites,
                 atlas,
@@ -344,6 +385,43 @@ impl Relief {
         }
         if scene.illustrated {
             let boat_sprite = island.frame("prop_coastal_village_boat-a_base", 0);
+            let mut lanes = blank(None);
+            if demo.show_routes {
+                for from in 0..sea_routes::PORTS.len() {
+                    for to in from + 1..sea_routes::PORTS.len() {
+                        for point in sea_routes::dashes(from, to) {
+                            let p = scene.point(point);
+                            let square = corners(vec2(p.x, p.z) - Vec2::splat(0.5), 0.09);
+                            let points = square.map(|corner| {
+                                vec3(
+                                    p.x + (corner.x - p.x) * 0.48,
+                                    corner.y,
+                                    p.z + (corner.z - p.z) * 0.48,
+                                )
+                            });
+                            quad(&mut lanes, points, [Vec2::ZERO; 4], sea_routes::INK);
+                        }
+                    }
+                }
+            }
+            for (start, end) in sea_routes::docks() {
+                let a = scene.point(start);
+                let b = scene.point(end);
+                let z = a.z;
+                let y = 0.34;
+                quad(
+                    &mut lanes,
+                    [
+                        vec3(a.x.min(b.x), y, z - 0.30),
+                        vec3(a.x.max(b.x), y, z - 0.30),
+                        vec3(a.x.max(b.x), y, z + 0.30),
+                        vec3(a.x.min(b.x), y, z + 0.30),
+                    ],
+                    [Vec2::ZERO; 4],
+                    color_u8!(160, 108, 61, 255),
+                );
+            }
+            draw_mesh(&lanes);
             for boat in &island.layout().boats {
                 let (point, west) = boat.position(demo.time);
                 card(
@@ -357,6 +435,23 @@ impl Relief {
                     west,
                 );
             }
+            if let Some(campaign) = demo.world.campaign() {
+                for cargo in campaign.sea_cargo() {
+                    let (point, west) =
+                        sea_routes::boat_position(cargo, campaign.day(), demo.partial_day);
+                    let bob = (get_time() as f32 * 5.0).sin() * 0.055;
+                    card(
+                        &mut sprites,
+                        atlas,
+                        boat_sprite,
+                        scene.point(point) + Vec3::Y * bob,
+                        right,
+                        upright,
+                        2.2,
+                        west,
+                    );
+                }
+            }
         }
 
         self.residents.clear();
@@ -369,16 +464,11 @@ impl Relief {
             let base = scene.point(point) + Vec3::Y * 0.034;
             let size = 1.14 * (walker.size / 24.0).max(0.65);
             let active = demo.followed == Some(walker.id);
-            shadow(
-                &mut shadows,
-                base,
-                if active { 0.42 } else { 0.26 },
-                if active {
-                    color_u8!(226, 177, 85, 190)
-                } else {
-                    color_u8!(21, 27, 22, 105)
-                },
-            );
+            if active {
+                shadow(&mut shadows, base, 0.42, color_u8!(226, 177, 85, 190));
+            } else {
+                sun_shadow(&mut shadows, base, 0.26, color_u8!(21, 27, 22, 105), sun);
+            }
             card(
                 &mut sprites,
                 atlas,
@@ -408,9 +498,15 @@ impl Relief {
         self.residents
             .extend(hits.into_iter().map(|(_, marker)| marker));
 
+        if self.light.glow > 0.02 {
+            for &site in &scene.towns {
+                lanterns(&mut shadows, scene.point(site), self.light.glow);
+            }
+        }
         draw_mesh(&furniture);
         draw_mesh(&shadows);
         draw_mesh(&sprites);
+        atmosphere.draw(scene, island, &demo, right, upright);
         gl_use_default_material();
         self.anchors = scene
             .towns
@@ -454,6 +550,14 @@ impl Relief {
     }
 
     pub fn overlay(&self, demo: &Demo, cursor: Vec2) {
+        if let Some(marker) = self
+            .residents
+            .iter()
+            .find(|resident| self.zoom() >= 1.5 && Some(resident.id) == demo.followed)
+        {
+            let p = vec2(marker.rect.center().x, marker.rect.y - 7.0);
+            draw_followed_marker(demo, marker.id, p);
+        }
         for (town, &point) in self.anchors.iter().enumerate() {
             if let Some(rect) = visible_pin(point) {
                 button(super::TOWN_NAMES[town], rect, cursor, demo.town == town);
@@ -472,7 +576,12 @@ impl Relief {
                 }
             }
         }
-        button(LIGHT_NAMES[self.light], LIGHT, cursor, false);
+        button(
+            self.pinned.map_or("Ciclo", Phase::name),
+            LIGHT,
+            cursor,
+            false,
+        );
         button("Territorios", FIELDS, cursor, self.fields);
         button("Interiores", INTERIOR, cursor, self.interior);
         button("Girar", ROTATE, cursor, false);
@@ -529,6 +638,8 @@ pub struct ReliefView<'a> {
     pub town: usize,
     pub followed: Option<usize>,
     pub time: f32,
+    pub partial_day: f32,
+    pub show_routes: bool,
 }
 
 fn pixel_material() -> Material {
@@ -592,6 +703,36 @@ fn visible_pin(point: Vec2) -> Option<Rect> {
     (MAP.contains(rect.point()) && MAP.contains(rect.point() + rect.size())).then_some(rect)
 }
 
+/// A shadow stretched away from the sun: the ellipse is lengthened along the sun's direction
+/// and pushed out with it, and its strength follows the light of the hour.
+fn sun_shadow(mesh: &mut Mesh, p: Vec3, radius: f32, color: Color, sun: atmosphere::Sun) {
+    let along = sun.direction;
+    let center = p + vec3(along.x, 0.0, along.y) * radius * 0.45 * sun.length + Vec3::Y * 0.014;
+    let color = Color {
+        a: color.a * sun.strength,
+        ..color
+    };
+    let index = mesh.vertices.len() as u16;
+    mesh.vertices
+        .push(Vertex::new(center.x, center.y, center.z, 0.0, 0.0, color));
+    let across = vec2(-along.y, along.x);
+    for i in 0..8 {
+        let a = i as f32 * std::f32::consts::FRAC_PI_4;
+        let offset =
+            along * (a.cos() * radius * sun.length.max(0.7)) + across * (a.sin() * radius * 0.77);
+        mesh.vertices.push(Vertex::new(
+            center.x + offset.x,
+            center.y,
+            center.z + offset.y,
+            0.0,
+            0.0,
+            color,
+        ));
+        mesh.indices
+            .extend([index, index + 1 + i, index + 1 + (i + 1) % 8]);
+    }
+}
+
 fn shadow(mesh: &mut Mesh, p: Vec3, radius: f32, color: Color) {
     let center = p + vec3(0.09, 0.014, 0.09);
     let index = mesh.vertices.len() as u16;
@@ -632,4 +773,55 @@ fn card(
         uv(atlas, source, order),
         WHITE,
     );
+}
+
+/// Three lanterns around a town. Each is a warm pool of light on the ground and
+/// a bright lamp head above it; both fade in with `glow` (0 by day, 1 at night).
+fn lanterns(mesh: &mut Mesh, centre: Vec3, glow: f32) {
+    for post in lantern_posts(centre) {
+        shadow(mesh, post, 0.62, Color::new(0.96, 0.78, 0.40, 0.30 * glow));
+        shadow(
+            mesh,
+            post + Vec3::Y * 0.42,
+            0.07,
+            Color::new(1.0, 0.90, 0.55, glow),
+        );
+    }
+}
+
+fn lantern_posts(centre: Vec3) -> [Vec3; 3] {
+    std::array::from_fn(|k| {
+        let angle = k as f32 * 2.094 + 0.5;
+        centre + vec3(angle.cos() * 1.4, 0.0, angle.sin() * 1.4)
+    })
+}
+
+#[cfg(test)]
+mod lantern_tests {
+    use super::*;
+
+    #[test]
+    fn three_distinct_posts_surround_the_town_at_equal_distance() {
+        let centre = vec3(4.0, 0.5, -2.0);
+        let posts = lantern_posts(centre);
+        for (i, a) in posts.iter().enumerate() {
+            assert!(((*a - centre).length() - 1.4).abs() < 1e-4);
+            for b in &posts[i + 1..] {
+                assert!((*a - *b).length() > 1.0);
+            }
+        }
+    }
+
+    #[test]
+    fn lanterns_add_nothing_to_the_buffer_limits() {
+        let mut mesh = blank(None);
+        lanterns(&mut mesh, Vec3::ZERO, 1.0);
+        // 3 posts x 2 discs x (1 centre + 8 rim) vertices, 8 triangles each.
+        assert_eq!(mesh.vertices.len(), 54);
+        assert_eq!(mesh.indices.len(), 144);
+        assert!(mesh
+            .indices
+            .iter()
+            .all(|&i| usize::from(i) < mesh.vertices.len()));
+    }
 }

@@ -246,7 +246,8 @@ pub fn adjacent(index: usize, forward: bool) -> usize {
 
 impl Place {
     pub fn normalized(&self) -> Vec2 {
-        let [x, y] = super::island::settlements::LANDMARKS[self.id].point;
+        use super::island::settlements::{archipelago_point, LANDMARKS};
+        let [x, y] = archipelago_point(LANDMARKS[self.id].point);
         let [width, depth] = super::island::settlements::SIZE;
         vec2(
             (x as f32 + 0.5) / width as f32,

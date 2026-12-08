@@ -2,7 +2,7 @@ use macroquad::prelude::*;
 use strata_sim::{demo_world::TOWN_COUNT, terrain::Terrain};
 
 use super::{OWNER, TOWN_POINTS};
-use crate::island::{coast_tile, texture_uv, Island};
+use crate::island::{texture_uv, Island, OPEN_SEA};
 
 const MARGIN: i32 = 16;
 const WATER: &str = "water_coastal_origins_deep-a_base";
@@ -53,6 +53,8 @@ impl<'a> Tile<'a> {
 pub(super) struct Scene {
     pub frame: [Vec<Mesh>; 4],
     pub territories: Mesh,
+    /// White winter cover over dry land; drawn only in the cold season.
+    pub snow: Mesh,
     pub dry_ground: [Mesh; TOWN_COUNT],
     pub scenery: Vec<Scenery>,
     pub towns: [Vec2; TOWN_COUNT],
@@ -71,16 +73,7 @@ impl Scene {
             let Some(index) = (x >= 0 && y >= 0 && x < size.x as i32 && y < size.y as i32)
                 .then(|| y as usize * layout.size[0] + x as usize)
             else {
-                let sprite = coast_tile(x, y);
-                return Tile::new(
-                    sprite,
-                    if sprite.starts_with("water") {
-                        0.0
-                    } else {
-                        0.24
-                    },
-                    None,
-                );
+                return Tile::new(OPEN_SEA, 0.0, None);
             };
             let (id, tl, tr, br, bl, _) = layout.cells[index];
             let sprite = &layout.tiles[id];
@@ -228,6 +221,7 @@ impl Scene {
         let mut scene = Self {
             frame: std::array::from_fn(|_| Vec::new()),
             territories: blank(None),
+            snow: blank(None),
             dry_ground: std::array::from_fn(|_| blank(None)),
             scenery: Vec::new(),
             towns,
@@ -260,6 +254,15 @@ impl Scene {
                             };
                             let deck = p.map(|v| v + Vec3::Y * 0.018);
                             quad(&mut scene.territories, deck, solid, color);
+                        }
+                        if let Some(cover) = super::atmosphere::snow_cover(tile.sprite) {
+                            let deck = p.map(|v| v + Vec3::Y * 0.03);
+                            quad(
+                                &mut scene.snow,
+                                deck,
+                                solid,
+                                Color::new(0.90, 0.94, 1.0, cover),
+                            );
                         }
                         if let Some((town, color)) = crate::weather_fx::dry_ground(
                             tile.sprite,
@@ -315,6 +318,11 @@ impl Scene {
         } else {
             0.0
         }
+    }
+
+    /// True when the tile at `(x, y)` stands above the sea.
+    pub fn is_land(&self, x: i32, y: i32) -> bool {
+        self.ground(vec2(x as f32 + 0.5, y as f32 + 0.5)) > 0.0
     }
 
     pub fn point(&self, local: Vec2) -> Vec3 {

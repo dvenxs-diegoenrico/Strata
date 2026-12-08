@@ -711,6 +711,789 @@ Evidence on the consolidated tree: `pnpm check` green (69 files, 415 tests); `pn
 The sim and the art line still do not talk to each other. The bridge is step D of
 `docs/superpowers/specs/2026-12-02-strata-expansion-staging.md` (CLI view-export in the viewer's layout format).
 
+## Decision cards (DESIGN §11.2 and §11.6) — Rust line, branch `strata/decisiones-vida`
+
+### Built
+
+- `data/people/cards.json` and `campaign/cards.rs`: two cards, hunger and illness (see "Follow-up" below). Hunger: It is raised for an adult (16+) of the followed
+  life who is hungry (>= 40), and shows four options: extra work (wage paid by the town firm), help from a relative,
+  a favour from a neighbour, or endure. Each shows a known cost, a risk band, and the value it serves. The card also
+  carries the character's gut feeling (from their own temperament, it can be wrong) and a spouse's advice (from the
+  spouse's own values; the spouse never recommends enduring).
+- `World::card(person)` is a pure view of the state. `World::choose_card(person, option)` is the only write and is one
+  replay command, `Input::Choice`, tag 11, replay version 9 (7 and 8 belong to the relocation and shipping branch). Saves without a choice keep version 4-6 and old saves load.
+- Loans move coins through `transfer` between household accounts, so `total_coins` never changes. A debt is stored
+  in `Campaign::obligations`; it falls due 28 days later at a fixed point of the daily order (after feeding, before
+  health) and uses no RNG. The only new stream is `campaign.cards`, one roll per loan request.
+- Delayed consequences: repaying, defaulting, or losing the lender or borrower each emit an `EventKind::Choice` whose
+  `cause` is the original choice and whose text ends "Esto viene de la decisión del día N", so "¿Por qué?" and the
+  chronicle walk back to it. Choosing to endure sets the person's `hunger_cause`, so a later starvation death chains
+  to the decision.
+- Native: `card_ui.rs`. The game pauses when the followed person has a card, "Decidir luego" snoozes it for 7 days.
+  `strata-native --smoke-card <dir>` raises a card in a drought, answers it, and opens the Crónica (screenshots).
+
+### Decisions
+
+- Only the spouse advises (DESIGN lists mentor and lawyer too; those need careers, milestone 6). Four options, inside
+  the 2-6 the design allows.
+- `Irrigate` now raises the replay version with `.max` like the other inputs. Before, a save that irrigated after a
+  card or shipment would have been written as a lower version. No old save changes.
+- Reputation per audience (§11.6 rule 4) is not modelled yet: opinions are a single number per pair.
+
+### Evidence
+
+`cargo fmt --all --check`, `cargo test --workspace --locked --release` and the wasm check pass. The 100-year
+`strata-report` is unchanged by this work, since nothing in it answers a card. Tests: 6 unit tests in `cards.rs`
+(conservation for every option, refusal, repayment with cause link, default, starvation chain, children excluded) and
+3 in `tests/cards.rs` (replay equality after a drought year of answered cards, old save version kept, strict money
+conservation).
+
+### Open questions / next
+
+- Only one card exists. More cards (illness, a rival, an inheritance dispute) are data plus a trigger each.
+- The ficha does not yet list an outstanding debt; it appears in the Crónica and the card cooldown only.
+- A loan has no interest and a default cancels the debt. A harsher rule needs its own replay version.
+- Next milestone item: careers (milestone 6) or funerals and family reputation, as chosen from `docs/TODO.md`.
+
+### Follow-up: the open items closed
+
+- More cards: `cards.json` is now a list of cards with a trigger (`hunger`, `illness`), a situation template and options
+  with their own gut text. The illness card offers a healer (costs coins, shortens the illness by 7 days, needs a
+  practitioner in town), bed rest (free, 3 days, no wage) or working through it (wage, +5 days, and the final recovery
+  roll is 50 percent more lethal, tracked in `Campaign::strained`). A new card is data plus a trigger.
+- Reputation per audience (§11.6 rule 4): `Campaign::standing(person)` is `[familia, pueblo]`, -100 to 100. Every
+  option lists its effect on each audience. Asking a neighbour shames the family and builds ties in town; asking a
+  relative costs family standing only; paying back moves each audience differently from a default.
+- Harsher loans: a neighbour charges 10 percent, the family nothing. An unpaid debt is renegotiated once with a 20
+  percent late fee and 14 more days, then written off. Each step is a chronicle event with the original cause. Replay
+  version 9 was never released, so these rules did not need a new version.
+- The ficha shows the debt and both standings; the right panel status line shows the debt when nothing more urgent does.
+- Still open: opinions remain one number per pair (standing is the aggregate per audience); no mentor or lawyer
+  advisors until careers exist.
+
+## Milestone 6: careers v1 (branch `strata/oficios`)
+
+### Built
+
+- `data/world/careers.json`: four tracks (Comercio, Artesania, Fe, Medicina) with ten titled ranks each; the ladder
+  (wage share, slot share, minimum age, skill, capital, sponsor, town standing) is data. `campaign/careers.rs` runs it.
+- Enrollment at 16, skill growth, retirement at 65, and a monthly pass that promotes best skill first into free slots.
+  Slots are the nearest rounding of a share of the guild, so small guilds still form a pyramid.
+- A higher rank earns a larger wage share; the town wage pool is unchanged, so money conservation holds.
+- Fall: hunger of 70 or more, or town standing below -10 at rank 3 or above, drops a rank and raises a Fall card with
+  three ways out: humble work (skill), switch track (half the skill, new ladder) or appeal (needs guild sponsor).
+- Sponsorship: the senior holder of the target rank must hold the candidate at opinion -10 or better; waived when the
+  rank has no holder.
+- Ficha: Oficio line (track, title, rank, skill), the first-rung track buttons (`World::choose_track`) and what still
+  blocks the next rank. `strata-report --careers` prints the rank pyramid. New games start with careers on.
+- Replay version 10 (tag 12, header flag `1<<30`). Careers-off games save and replay exactly as before.
+
+### Decisions and deviations
+
+- Ranks 7 to 10 exist as titles only (`locked`); no rule reaches them. Faith seldom reaches rank 6 in a guild this small.
+- Promotions give +2 town standing and falls -3, otherwise the town-standing gate for rank 6 was never met.
+- The pyramid test runs 8 seeds for 20 years instead of 200 seeds; it asserts a strict base and a decreasing whole.
+- Merge note: `strata/archipielago` uses replay versions 7 and 8 (tags 9, 10); cards use 9 (tag 11); careers 10 (tag 12).
+  The `restore` match arms must be combined when they meet.
+
+### Open
+
+- Codex cards, bridges between tracks, ranks 7 to 10, and contracts remain.
+
+## Art generator in Rust (`tools/art-gen`, crate `strata-art`)
+
+The procedural art generator is now Rust, pixel-exact against the PNGs that were drawn by the original Python pipeline (revision 0.7.1, the oracle). Everything is drawn with palette names, so output is palette-locked by construction.
+
+- `rng` reproduces CPython's Mersenne Twister, `seeded_rng` (SHA-256 seeding), `random()`, `randrange`, `choice`, `shuffle`.
+- Ported: effects flipbooks, leaf clumps, simulation icons, surface maps, terrain + transitions + roads + bridge + animated
+  tiles, props, elements, weather overlays, buildings, characters (24px, professions, 12 poses), portraits (8 expressions,
+  4 ages), tall 32x48 street-zoom sprites, editorial UI frames/headers/corners/seals/dividers, and the world kit
+  (8 building styles x3 states, props, terrain, 12 crowd villagers).
+- `specs` is the port of `expand_specs`: every asset in the order that fixes its sheet cell, with its ordered metadata.
+  Order matters (professions and palette colours keep file order via `pyjson::Ordered`, not sorted maps).
+- Packing stage: `pack` (grid sheets sprites/portraits/icons/sprites_tall, shelf sheets ui/effects, manifest entries with
+  6-decimal UVs, flipbook frame rects, animation sequences), `normal` (normal maps), `lut` (1-D and 16^3 palette LUTs),
+  `pyjson` (ordered JSON printed exactly like Python's `json.dumps`, including float `repr`), `island` (the 40x30 island,
+  river, roads and the flip/rotation of every cell), `layout` (`island_layout.json`: props scatter, emitters, villagers),
+  `scenes` (island map, village view at four times of day, three weather views, palette grading), `assemble` (manifest
+  tail, scenes entries, `asset_index.md`).
+- Parity tests (`tools/art-gen/tests/generate_parity.rs`, `pack_parity.rs`) compare every asset with `assets/raw_generated`
+  and all of `assets/packed` (sheets, data maps, LUTs, 8 scenes pixel for pixel; island layout, manifest and asset index
+  byte for byte); the kit is
+  compared with fixtures copied from the Python line (`tests/fixtures/world_kit`).
+- New commands: `cargo strata arte generate [salida]` renders all procedural art (refuses to write inside `assets`) and
+  `cargo strata arte verify` checks the generator against every committed PNG (851 reproduced, none missing, no orphans) and the packed
+  output against `assets/packed` (23 files identical). `cargo strata arte pack [salida]` writes the whole packed set.
+
+- Civic order & unrest wave (new art, Rust-only, no Python original; follows the treasury/levy, law/crime/justice/watch,
+  rumor and unrest/riot mechanics on main): `data/art/recipes/civic_kit.json` (watchhouse, treasury, courthouse, jail x3
+  states; stocks, notice-board, barricade, strongbox, bell-post; scorched and cobble terrain; six civic villagers),
+  nine need/overlay icons (treasury, tax, relief, watch, theft, justice, rumor, protest, riot) and three flipbooks
+  (`riot-fire`, `coin-glint`, `alarm-pulse`). All 61 new assets are in `assets/raw_generated`, packed into
+  `assets/packed` and listed in `manifest.json` (`civic_kit` block, `civic` kit tag). The Python fixtures only cover the
+  world kit; civic art is checked against the committed PNGs. `arte verify` now reproduces 635 PNGs.
+- Seats of power wave (new art, Rust-only; follows rulers, legitimacy, succession and the levy law, replay version 16):
+  `data/art/recipes/seat_kit.json` (council hall and manor x3 states; throne, banner-pole, ledger-desk; carpet terrain;
+  four officials), seven icons (ruler, legitimacy, heir, law-low/mid/high, deposition) and two flipbooks (`banner-wave`,
+  `accession-burst`, for the accession `Politics` event). 39 new assets, `seat_kit` manifest block, `seat-kit` tag.
+  `arte verify` reproduces 674 PNGs.
+- Council wave (new art, Rust-only; follows interest groups, statutes and the paths of law, replay version 17):
+  `data/art/recipes/council_kit.json` (parish chapel, guildhall, assembly hall, customs house x3 states; ballot-urn,
+  decree-stand, pulpit, toll-barrier; agora terrain; four group figures), nine icons (owners, people, faithful; decree,
+  vote, referendum, revolution; tariff, works) and two flipbooks (`ballot-fall`, `decree-seal`). 48 new assets,
+  `council_kit` manifest block, `council-kit` tag. The ruler and deposition icons of the previous wave were redrawn
+  to pass the isolated-pixel limit. `arte verify` reproduces 722 PNGs.
+- War wave (new art, Rust-only; follows rebellion and civil war, replay version 18): `data/art/recipes/war_kit.json`
+  (barracks and war tent x3 states; gallows, war-banner, spear-rack, grave-mound; trampled terrain; organizer, captain,
+  fighter and medic), seven icons (war, rebels, organizer, victory, stalemate, concession, casualties) and two
+  flipbooks (`clash-spark`, `battle-smoke`). 40 new assets, `war_kit` manifest block, `war-kit` tag.
+  `arte verify` reproduces 762 PNGs.
+- Relief atmosphere and civic placement (native app): `relief/atmosphere.rs` adds season tone, animated surf foam along
+  every shore and the flipbook effects (chimney smoke, splash and ash emitters, banner over each seat, alarm pulse on
+  protest, riot fire on riot, clash sparks and battle smoke at war) to the 3D relief, read from the packed
+  `effects.png` and manifest. `island/civic.rs` places each town's civic buildings and props (watchhouse, treasury,
+  courthouse, jail, council hall, manor, chapel, guildhall, assembly hall, customs house, barracks, war tent and the
+  matching props) around the expanded island; the layout emitters now follow the expansion. Unit tests cover the
+  tones, shore edges, moods, thresholds (against `unrest.json`), flipbook lookup, placement and the expanded emitters.
+- Diplomacy wave (new art, Rust-only; follows diplomacy and war between towns, replay version 19):
+  `data/art/recipes/diplomacy_kit.json` (embassy and harbor fort x3 states; treaty-table, border-stone, signal-beacon,
+  harbor-chain; quay terrain; ambassador, envoy, sentry and paymaster), seven icons (relations, pact, blockade,
+  reparations, white-peace, hawk, mobilised) and two flipbooks (`pact-seal`, `signal-fire`). 40 new assets,
+  `diplomacy_kit` manifest block, `diplomacy-kit` tag. The relief view places the embassies, forts and props around
+  the towns, raises a signal fire in a town at war and a pact seal in a town holding a pact. `arte verify`
+  reproduces 802 PNGs.
+- Life wave (new art, Rust-only; follows migration, funerals and floods, replay versions 20-22):
+  `data/art/recipes/life_kit.json` (funeral chapel, dike lodge and waystation x3 states; headstone, obelisk, bier,
+  handcart, bundle-pile, sandbag-wall, flood-gauge; flooded and silt terrain; mourner, gravedigger, migrant and dike
+  warden), eight icons (migration, household, funeral, renown, flood, dikes, forecast, all-clear) and three flipbooks
+  (`flood-water`, `mourning-candle`, `dust-trail`). 49 new assets, `life_kit` manifest block, `life-kit` tag. The relief
+  view places the buildings and props, shows rising water at a town under an urgent flood warning (less with dikes)
+  and a dust trail while a town is in migration crisis. `arte verify` reproduces 851 PNGs.
+- Relief view polish (native only, no new assets): winter snow overlay over dry land (water, shore, lava, streets and
+  fields stay bare; rock holds more), drawn only in the winter months; sun-projected shadows that lengthen and swing
+  with the time of day (long at dawn and sunset, short at noon, faint at night). These are stretched blob shadows
+  tied to the daylight phase, not depth-map shadow maps like the old JS viewer. The `mourning-candle` flipbook burns
+  at a town for three days after a `Funeral` campaign event, derived from `Campaign::events()` without touching the
+  sim. Unit-tested (snow cover, sun phases, funeral window); snow and shadows checked in headless renders.
+- Spoilage wave (new art, Rust-only; follows grain spoilage, replay version 23):
+  `data/art/recipes/spoilage_kit.json` (grain store and drying barn x3 states; grain sack, grain heap, rotten heap, empty
+  bin, winnowing fan; straw terrain; granary keeper), five icons (spoilage, stores, granary, shelf-life, surplus) and
+  two flipbooks (`rot-spores`, `grain-pour`). 24 new assets, `spoilage_kit` manifest block, `spoilage-kit` tag. The
+  relief view places the buildings and props around every town and shows rot spores at a town whose store is above the
+  180-day keep limit (`data/world/spoilage.json`, checked by a test). `grain-pour` is generated but not placed yet.
+  `arte verify` reproduces 875 PNGs.
+
+### Decisions and deviations
+
+- The Python 0.7.1 literals `6.283`, `6.28` and `6.2832` are kept (with `allow(clippy::approx_constant)`): they are part of the output.
+- The kit's `meadow` terrain entry collides with a starter tile id and is skipped, exactly like the original `add()` did.
+- The seals use `sin/atan2/hypot`; parity relies on the platform libm agreeing with Python's, which it does here (Linux).
+
+### Open
+
+- `make_palette` is Rust (`palette_gen`, `cargo strata arte palette [salida]`), byte-identical to the committed palette.
+- Era emblems are in: 7 banner icons (`icons.json`), `era_signifiers.json` validated into the manifest (`era`), 478 PNGs
+  reproduced. The Python tests of the generator stages are replaced by the Rust parity tests.
+- `arte pack` writes outside `assets`; replacing the committed `assets/packed` with it is a deliberate step, not done here.
+- Hand-refined PNGs are picked up by `pack` but their palette is not re-checked there (`arte validate` does it).
+- The world kit PNGs (96) and the repacked sheets/manifest are committed; packed PNGs whose pixels did not change were left
+  untouched (the image crate encodes differently from Pillow, which would only add binary noise).
+
+## Milestone 7: merchants at sea (branch `strata/comercio-maritimo`)
+
+### Built
+
+- `campaign/trade.rs` and `data/world/trade.json`: a Comercio merchant of rank 3 or more looks at the sea once a week
+  (their own day offset). They buy grain in their own town, ship it to another island and are paid on arrival.
+  Choice is the most profitable route that clears a margin; every number (rank, margin, freight, cargo, reserve,
+  markup ceiling, crew) is data. No random stream is used: a voyage is a pure function of the state, so a replay
+  regenerates it and no existing stream changes.
+- Money: the merchant pays the origin firm for the grain, pays the freight to the town's rank 1-2 trade hands (real
+  households, up to four in turns) and is paid by the destination firm at the price of the arrival day. Everything
+  moves between household and firm accounts, so `total_coins` is constant (asserted).
+- News travels with traders (DESIGN §7.2): the merchant plans with the destination price the port opened the month
+  with (`month.price`), the sale uses the real price on arrival. That is what makes a voyage able to lose money.
+- Cargo is capped by spare stock over a 30-day reserve, four days of destination demand, free storage, the cash the
+  destination firm will spend (a quarter) and the merchant's purse, all net of grain already sailing there, so merchants
+  do not flood one port. The sale price is capped at 2x the purchase price (a merchant does not gouge a famine).
+- `SeaCargo.merchant` carries who sails, whose household is paid and what it cost. Departure and arrival reuse
+  `SeaDeparture`/`SeaArrival` with the merchant as actor and the arrival caused by the departure; no new event kind,
+  so event ids stay as they were.
+- Replay version 11, header flag `1<<29` (`TRADE_FLAG`), `World::new_campaign_with_trade`. The flag requires careers.
+  Games without it replay byte for byte as before (asserted: careers games still save as version 10).
+- `strata-report --trade` prints sailings, grain moved, gains and losses.
+
+### Decisions and deviations
+
+- DESIGN §7.2 asks for an order book. There is one grain price per town, so v1 is bilateral arbitrage on that price.
+  Only grain exists as a good, so "conservation of goods" means grain.
+- Two first drafts were wrong and the tests said so: with perfect price information merchants never lost a coin
+  (167 voyages, 0 losses), and with several merchants planning alone the last ones sold into an emptied firm and lost.
+  The month-opening price and the in-transit accounting fix those.
+- Control: with the flag on and nobody eligible the result is identical to a careers game (606 / 1083 over 12 seeds).
+
+### Measured (12 seeds, 100 years, careers on, final parameters)
+
+| Mode | Population (mean) | Hunger deaths (mean) |
+| --- | --- | --- |
+| Gentle, no trade | 1769 | 415 |
+| Gentle, trade | 1746 (-1.3 %) | 414 |
+| Historical, no trade | 606 | 1083 |
+| Historical, trade | 627 (+3 %) | 1109 |
+
+Merchants win in roughly 65-95 % of voyages, depending on the seed. Seed-to-seed noise in the historical mean is about
++-40 (neighbouring parameter sets gave 582, 592, 612, 627), so read the historical row as "no longer lower", not "better".
+
+### Why historical population fell (found, fixed)
+
+First version: -16 % historical population (606 to 511), with hunger deaths not rising. Parameters that did NOT matter:
+origin grain reserve (30, 60, 150 days), cargo size, margin, markup cap, gains per voyage. A per-town trace of seed 9
+(Las Terrazas) showed the cause: the importing town had more grain (244k vs 154k) at a lower price (45 vs 164) and
+still more deaths. Household cash fell from about 475k to 130k and the town firm from about 62k to 17k, against flat
+cash without trade. The destination firm paid every arriving cargo out of its own cash, and that cash is also the wage
+pool (a third of it is paid out each day). A famine town paying for imports ran its firm dry, the poor had no wages,
+and they starved next to cheap grain. Seed 3 also lost a town to a 30-day reserve in a nine-month lean season (a
+second, smaller effect).
+
+Fix: merchants are paid only from the firm's cash above a wage cushion (`wageReservePerPerson` = 100 coins per resident)
+and one cargo takes at most 1/8 of that surplus (`spendDivisor`). Planning uses the same limit, so merchants do not
+sail to a port that cannot pay. A first cushion of 150 fixed the population but left 7 of 12 gentle seeds with no
+voyage in a century, which is why the final value is lower and the share is split in eight.
+
+### Open
+
+- Trade is on only through `World::new_campaign_with_trade` and `strata-report --trade`; the native game still starts
+  careers without trade. The population drop is explained and fixed, so turning it on by default is now a product
+  decision, not a rules problem. Merchants still end rich (gains of millions of coins over a century in some seeds);
+  nothing makes them spend it.
+- Player levers (embargo, tariff), an order book, goods other than grain and merchant ships as assets remain.
+
+## Milestone 8: town treasuries and levies (branch `strata/riqueza`)
+
+First slice of DESIGN §7.7 (taxes and budget) and §6.3 (institutions with a treasury), the start of roadmap milestone 9.
+
+### Investigation first
+
+The worry after milestone 7 was that merchants end rich. Measured (wealth view `wealth.rs`, seeds 3 and 11, gentle and
+historical, years 10/30/60/100): trade does NOT concentrate wealth more than the no-trade baseline. The richest 10 % of
+households hold 41-75 % of the coins either way, and households with a rank 3+ merchant hold about 45-50 % either way
+(170 of 700 households are such homes). The "millions of coins of gains" are cumulative flows, not a stock.
+The real finding is older and independent of trade: with no tax, treasury or institution anywhere in the model, one
+household can hold 100k-400k coins (up to 16 % of all money) and nothing moves it except inheritance.
+
+### Built
+
+- `campaign/state.rs`, `data/world/state.json`, `wealth.rs`. Each town has a treasury (one more ledger account;
+  `total_coins` includes it). Three levies fill it: a monthly levy on a household's coins above 15,000 (0.4 % of the
+  excess, about 4.7 % a year), a 15 % levy on the part of a dead person's share above 8,000, and a 5 % tariff on what a
+  merchant is paid. Two uses empty it: alms (a household that cannot afford its ration gets it paid from the treasury,
+  inside the daily purchase loop) and public works (each month 30 % of the treasury above 40 coins per resident goes to
+  the town firm, which pays the wages). No random stream.
+- `EventKind::Levy` (appended, ids unchanged): one chronicle line per town per month with what was levied and spent.
+- `CampaignOptions { careers, trade, state }` and `World::new_campaign_with_options`; the old constructors stay.
+- Replay version 12, header flag `1<<28`. Games without it replay exactly as before (asserted for versions 10 and 11).
+  `restore` now builds every daily game through the options constructor.
+- `wealth::wealth(&World)`: households, median, richest, top 1 %, top 10 %, Gini (integers only). `strata-report
+  --state` prints the levy totals and this view.
+- The native game starts new games with careers, trade and the state (`GAME_RULES`). Saved games load as before.
+
+### Measured (12 seeds, 100 years, careers and trade on)
+
+| Mode | Rules | Population | Hunger deaths | Gini (permille) | Top 10 % share |
+| --- | --- | --- | --- | --- | --- |
+| Gentle | trade | 1746 | 414 | 662 | 48 % |
+| Gentle | trade + state | 1759 | 306 (-26 %) | 654 | 46 % |
+| Historical | trade | 627 | 1109 | 661 | 48 % |
+| Historical | trade + state | 813 (+30 %) | 1106 | 607 | 41 % |
+
+Sensitivity of the levy (exemption, monthly basis points), trade + state:
+
+| Exemption | Rate | Gentle hunger | Hist. population | Hist. Gini | Hist. top 10 % |
+| --- | --- | --- | --- | --- | --- |
+| 25000 | 40 | 337 | 784 | 636 | 47 % |
+| 15000 | 40 (chosen) | 306 | 813 | 607 | 41 % |
+| 15000 | 20 | 347 | 704 | 622 | 45 % |
+| 10000 | 80 | 229 | 1004 | 608 | 43 % |
+
+### Decisions and deviations
+
+- The effect is monotone in the rate, so the stronger settings look better. They are not used on purpose: DESIGN §7.7
+  says evasion rises with the rate and falls with enforcement, and there is no evasion, enforcement or unrest model
+  yet. Pushing the rate before that exists would be free redistribution. The chosen values are the conservative ones.
+- Inequality falls modestly in gentle (Gini 662 to 654); the large gains are in hunger (gentle) and population
+  (historical), because alms and works put treasury money into the hands of the poor.
+- The treasury does not become the new hoard: a test asserts that treasuries hold under 15 % of all money after 60 years.
+- Alms sit inside `feed()` (the purchase loop) and the estate levy inside `die()`, two small guarded insertions in
+  existing systems; everything else is new files.
+
+### Open
+
+- Evasion and enforcement (DESIGN §7.7), other tax types (head, land, sales, tithe), a ruler and a budget with debt,
+  player levers over rates (decrees), and a chart of class mobility per generation (§6.5).
+- Merchants still end rich in relative terms (the tariff and the wealth levy trim them but nothing makes them spend).
+
+## Milestone 9: law, crime and justice (branch `strata/justicia`)
+
+First slice of DESIGN §6.4, and the "evasion and enforcement" item that milestone 8 left open. Additive: a new rule set
+behind replay version 13 (header flag `1 << 27`, needs the state rule set), so every earlier save loads and replays as before.
+
+### Built
+- `campaign/justice.rs` and `data/world/laws.json`. Two crimes:
+  - **Theft**: on their weekly day an adult may steal from a better-off household of their town. The urge is a base
+    chance plus a bonus when the person is hungry or their home has fewer than 600 coins, scaled down by their morals
+    (conscientiousness, agreeableness and the values order and fairness). A theft takes 10 % of the victim's coins, up to 300.
+  - **Tax evasion**: a household taxed by the monthly wealth levy may hide its wealth, with a chance scaled by the head's morals.
+- **The watch**: each town pays 3 coins per resident per month from its treasury to its firm (wages). What it receives sets
+  the chance, from 4 % up to 60 %, that a crime is noticed. A town with an empty treasury has only the base watch, so
+  the state's money now buys safety.
+- A noticed thief takes nothing and pays twice the take as a fine; a noticed evader pays the levy plus three times it. Fines
+  go to the treasury; caught thieves lose standing (`shift_standing`). Evasion that goes unseen keeps the money.
+- Events `Crime` and `Justice` appended to `EventKind`; every sentence links to its crime as `cause`.
+- Own RNG stream `campaign.crime`, drawn only when the rule set is on. `monthly_state` now takes `&mut World` for it; with
+  the flag off nothing changes (the earlier versions' tests and hashes pass untouched).
+- `strata-report --justice`, `Campaign::{justice_enabled, justice_totals, watch_level}`, native game starts with it on.
+- Tests: unit (a town that sees everything stops every theft, one that sees nothing loses coins but not money, morals
+  gate crime, the watch is as good as the treasury) and `tests/justice.rs` (conservation in both difficulties, sentence
+  chain, replay exactness at version 13, version 12 unchanged and crime-free, forged header refused, funded watch beats base).
+
+### Measured (8 seeds, 50 years, gentle, careers + trade + state)
+| Rules | Population | Gini (permille) | Hunger deaths |
+| --- | --- | --- | --- |
+| state | 1692 | 687 | 253 |
+| state + justice | 1723 | 662 | 275 |
+
+About 60-80 thefts a year over ~1700 people, around 45 % of them noticed; roughly 4 000 evasion attempts in 50 years.
+
+### Decisions and deviations
+- The first theft urge (60 permille) produced ~400 thefts a year and 3 M coins stolen, more than all the money in the
+  world: inequality fell mostly because the rich were being robbed. Cut to 10 permille; the reported numbers use that.
+- Honest reading of the result: inequality falls a little and population rises a little, but hunger deaths are 8 % higher
+  than state alone. The watch costs 1.4 M coins over 50 years that works would otherwise have spent on wages. Not tuned
+  away; the cost of policing is part of the model.
+- Crime resolves in the same moment as the action (noticed or not). Reports, witnesses, arrest and trial as separate
+  steps are not modelled.
+
+### Open
+- Jail and its work cost, witnesses and rumours (§4.4, §6.6), laws that change by regime, violent crime and feuds,
+  smuggling against the tariff, a player lever over the watch budget (decree), and showing crime and the watch in the UI.
+
+## Milestone 10: rumors (branch `strata/rumores`)
+
+First slice of DESIGN §4.4 and §6.6 and the "beliefs + rumors" half of roadmap milestone 8. Additive: replay version 14,
+header flag `1 << 26`, needs the law rule set; every earlier save is unchanged.
+
+### Built
+- `campaign/rumors.rs`, `data/world/rumors.json`. A crime leaves a belief. When the watch saw the thief the victim holds a
+  true tale at strength 100. When it did not, half the time the victim suspects someone, and 40 % of those suspicions name
+  the wrong neighbour: a **false rumor**. A tale is a registry entry (`Tale`: subject, real culprit, originating crime,
+  believers) plus per-person strength (`Hearsay`, 0-100), at most four per person.
+- Each week, on their day, a holder retells their strongest tale to someone they hold an opinion of in the same town. The
+  listener believes it with probability equal to the teller's strength, holds it at 70 % of that, thinks worse of the named
+  person (`change_opinion`, -strength/10) and the named person's town standing drops by 1. Tales fade 3 points a week and
+  vanish below 20, so a rumor dies unless it keeps being retold.
+- `EventKind::Rumor` (appended): one event when a suspicion starts (cause = the crime) and one when a tale reaches ten
+  believers. Own RNG stream `campaign.rumor`. `strata-report --rumors`. The native game starts with it on.
+- Tests: unit (a false tale spreads and darkens a name, listeners hold it less firmly and it fades, a noticed crime starts a
+  true tale) and `tests/rumors.rs` (money conserved, false rumors start and are believed, every rumor answers a crime,
+  replay exact at 14 with 13 unchanged, forged header refused, the rumor game leaves more people with bad standing).
+
+### Measured (seed 1, 50 years): 2 513 tales (392 false, 16 %), 321 707 retellings, 59 731 beliefs (3 126 false)
+8 seeds, 50 years, gentle: population 1723 to 1704 and hunger deaths 275 to 255 against law alone, within seed noise
+(rumors move no money and only reach behaviour through opinions).
+
+### Decisions and deviations
+- DESIGN's "false rumors measurably change prices" is NOT met: this slice changes opinions and standing only. Price rumors
+  need a belief about grain scarcity that merchants and households act on; that is the next slice and is listed as open.
+- Opinion slots are capped at eight per person, so gossip travels only along existing acquaintances; a rumor cannot
+  reach strangers (newspapers, §6.6, would).
+- Believing is not yet tied to the listener's opinion of the teller.
+
+### Open
+- Price and scarcity rumors, propaganda and deliberate lies, rumors that change what people do (shunning, refusing loans),
+  newspapers, and showing tales and who believes them in the UI.
+
+## Milestone 11: unrest, protests and riots (branch `strata/politica`)
+
+First slice of DESIGN §8.3 (stability and unrest). Additive: replay version 15, header flag `1 << 25`, needs the state
+rule set; earlier saves are unchanged. No ruler, factions or war yet; those are the rest of §8 and stay open.
+
+### Built
+- `campaign/unrest.rs`, `data/world/unrest.json`. Each town has an unrest level 0-1000. Monthly it fades by 20 % and rises
+  with (a) the share of residents with hunger of 40 or more (x3), (b) coins levied per resident this month (x40), (c) how
+  far the richest 10 % of homes hold above half the town's coins (x0.1); it falls with the relief the treasury paid out
+  that month (alms and works, x40 per resident). Nothing is random.
+- At 350 a **protest** is recorded (once per episode); at 650 a **riot**: the poor (homes under 1000 coins) split 3 % of
+  what the better-off hold above 10 000. Coins move between homes only, so `total_coins` is constant; a riot with nobody to
+  give to or take from only resets the level (to 150). Unrest events chain: each links to the town's previous one.
+- `EventKind::Unrest` appended; `strata-report --unrest`; `Campaign::{unrest_enabled, unrest, unrest_totals}`;
+  the native game starts with it on. Small guarded additions: `levied` and `relief` per-town counters in `monthly_state`
+  and the alms branch of `feed()`.
+- Tests: unit (a riot moves coins and mints none, relief calms and hunger inflames, a riot with nothing to share changes no
+  balance) and `tests/unrest.rs` (conservation in both difficulties, famine gives more riots than plenty, event chains,
+  replay exact at 15 with 14 unchanged, forged header refused).
+
+### Measured
+Seeds 1-4, 50 years, state on: gentle 12-46 riots per run, historical 130-160 (famine drives it). 8 seeds with law and
+rumors, gentle: population 1704 to 1663 (-2 %), hunger deaths 255 to 258, about 95 riots per 50 years across five towns.
+
+### Decisions and deviations
+- First calibration rioted in ~45 % of town-months: the pressure counted any hunger above zero and the relief and tax terms
+  used integer division that rounded to zero. Fixed (threshold 40, multiply before dividing) and the weights re-tuned.
+- Law raises riots because the watch takes treasury money that relief would have used; reported, not tuned away.
+- Protests and riots have no effect on the ruler, laws or legitimacy because there are none yet. Strikes (§8.3 step 2)
+  would need a wage-pool effect and are not built.
+
+### Open
+- Polities with rulers, offices and succession, interest groups, laws and how they change (§8.1-8.2), legitimacy,
+  strikes, rebellion and civil war, diplomacy and war (§8.4-8.5), and showing unrest on the island map.
+
+## Milestone 12: rulers, legitimacy and the levy law (branch `strata/gobierno`)
+
+First slice of DESIGN §8.1 (polities, offices, succession) and §8.2 (how laws change). Additive: replay version 16, header
+flag `1 << 24`, needs unrest (and so the state); earlier saves are unchanged.
+
+### Built
+- `campaign/polity.rs`, `data/world/polity.json`. Each town has one **seat**: a ruler, the day they took office, a
+  legitimacy 0-1000 and a **levy law** (permille of the base wealth-levy rate).
+- **Succession**: when the ruler dies the eldest adult child inherits (`herencia`); with no heir the richest adult head of
+  household is appointed and starts 150 points lower. At month 1 each town constitutes its government the same way.
+- **Legitimacy** moves monthly: +20, minus unrest/20, minus 60 per riot that month. Under 200 the ruler is **deposed**:
+  the richest other head takes the seat at 600, and the event's `cause` is the town's last unrest event, so "Why?" walks
+  from the new ruler back to the riot.
+- **Law**: the ruler's values choose the levy: fairness above wealth by more than 30 gives 1500 ‰ of the base rate, the
+  reverse gives 500 ‰, otherwise 1000 ‰. A new ruler with another law emits a `Politics` event caused by their accession.
+  `monthly_state` multiplies the levy by the law, the only place money is affected (it still moves between accounts).
+- `EventKind::Politics`; `strata-report --polity`; `Campaign::{polity_enabled, seat, polity_totals}`; native starts with it
+  on. `unrest` now also implies riot counts per month (`riots_month`).
+- Tests: unit (every town gets a living adult ruler, values choose the law, the law changes what the levy collects, a ruler
+  without legitimacy is deposed with the riot as cause, the eldest adult child inherits) and `tests/polity.rs`
+  (conservation, rulers alive, famine deposes more than plenty with every deposition caused by an unrest event, replay exact
+  at 16 with 15 unchanged, forged header refused).
+
+### Measured (8 seeds, 50 years, gentle, law + rumors + unrest)
+Population 1663 to 1720, hunger deaths 258 to 251, Gini 651 to 642, riots unchanged (~95): rulers moving the tax between
+500 and 1500 ‰ does not change the system much, because the exemption (15 000) dominates who pays.
+Depositions over 3 seeds and 30 years: 1 in gentle, 6 in historical.
+
+### Decisions and deviations
+- The first legitimacy numbers (riot -100, recover 15, reset 500) deposed a ruler every ~4 town-years in both modes, so
+  famine made no difference and the test failed (106 vs 115). Retuned (riot -60, recover 20, reset 600); the test was
+  not changed.
+- Heirs are rare in 30 years because founders have no grown children yet; they appear in longer runs.
+- Rulers get no salary, powers or ministers; offices are not tied to career ranks 7-10, which do not exist yet.
+- Interest groups, parties, laws other than the levy and the paths (decree, vote, referendum, revolution) are not built.
+
+### Open
+- Interest groups with clout (§8.1), laws catalog and the decree/vote/revolution paths (§8.2), legitimacy that reacts to
+  broken promises, civil war, diplomacy and war (§8.4-8.5), and showing rulers on the map and in the chronicle UI.
+
+## Milestone 13: interest groups, statutes and the paths of law (branch `strata/leyes`)
+
+DESIGN §8.1 (interest groups, law catalogue) and §8.2 (how laws change: proposer, path, clout, losers remember).
+Additive: replay version 17, header flag `1 << 23`, needs the polity; earlier saves are unchanged.
+
+### Built
+- `campaign/council.rs`, `data/world/statutes.json`.
+- **Interest groups** per town, computed monthly: *propietarios* (home among the richest fifth), *devotos* (faith value
+  65 or more, the top fifth of a distribution that tops out at 80) and *pueblo*. Clout = half the group's share of adults
+  plus half its share of their coins (coins split per household member).
+- **Catalogue of four statutes**, each low / middle / high, the middle equal to the earlier fixed rules: wealth levy
+  (500/1000/1500 ‰ of base), merchant tariff (0/50/150 ‰), works spending (100/300/600 ‰ of the treasury above reserve),
+  watch budget (1/3/6 coins per resident per month). Each group has a preference per option in the data file. The statutes
+  are read inside `monthly_state` (levy, works), `tariff()` and `monthly_watch_town`, so they change rates only.
+- **Proposals**: once a year per town the ruler brings the change a problem points to: unrest at 300 asks for more works,
+  a treasury under 20 per resident asks for a higher levy, over 120 asks for a lower one.
+- **Paths by legitimacy**: above 750 a **decree** (no vote; if groups holding over half the clout oppose it legitimacy
+  falls 30, otherwise by their clout/20), above 400 a **council vote** (needs over half the clout), otherwise a
+  **referendum** (a majority of adults, so numbers beat wealth). A rejected proposal costs 20 legitimacy.
+- `EventKind::Law`: a proposal event (cause: the town's last unrest event) and a verdict event caused by it.
+  `strata-report --council`; native starts with it on.
+- Tests: unit (groups partition adults, preferences, the three paths and their legitimacy costs, a passed law changes
+  the rate the state uses) and `tests/council.rs` (conservation in famine, every verdict answers a proposal, laws show
+  in the seat and in state totals, replay exact at 17 with 16 unchanged, forged header refused).
+
+### A bug found on the way (fixed in this branch)
+Riots (milestone 11) took coins from the well-off *before* checking that anyone poor existed; with nobody poor the coins
+vanished. It showed as `conservación: false` in historical runs (up to 3.7 % of all money after 50 years) and the earlier
+30-year test did not reach it. Fixed (loot is computed first and applied only when it can be given) with a unit test for
+the case and a 50-year historical conservation test over three seeds. This changes version 15-17 behaviour, which existed
+for hours on this branch line and in no saved game.
+
+### Measured (8 seeds, 50 years, gentle, law + rumors + unrest + polity)
+| Rules | Population | Hunger deaths | Riots | Gini |
+| --- | --- | --- | --- | --- |
+| polity | 1720 | 251 | 96 | 642 |
+| polity + council | 1762 | 231 | 78 | 632 |
+
+Historical, seeds 1-4: 4-9 decrees and 2-6 council votes per run; one rejected vote, no referendum in these four.
+
+### Decisions and deviations
+- `devoutFaith` first guessed at 170 left the faithful with no members: the initial faith values are 20-80. Calibrated
+  from the distribution instead of assumed.
+- Legitimacy is above 750 most of the time, so most changes are decrees; the thresholds were raised from 600/300 to
+  750/400 to get votes. Referendums appear only when a ruler is weak (unit-tested, rare in runs).
+- Laws drift up (levy and works end high in most towns) because proposals only react to unrest and an empty treasury, and
+  the treasury never reaches 120 per resident. No group proposes; only rulers do.
+
+### Open
+- Groups that propose and lobby, more statutes (property, speech, religion, labour, borders), a law catalogue of ~120,
+  revolution as a path, and showing laws and clout in the UI.
+
+## Milestone 14: rebellion and civil war (branch `strata/guerra-civil`)
+
+The last stages of DESIGN §8.3 (rebellion, civil war). Additive: replay version 18, header flag `1 << 22`, needs the
+council; earlier saves are unchanged.
+
+### Built
+- `campaign/rebellion.rs`, `data/world/rebellion.json`. A town whose unrest stays at 500 or more for three months under
+  a ruler with legitimacy under 400 gets an **organizer**, a real adult of the people chosen by freedom + fairness +
+  extraversion (ties to the lowest id). `EventKind::War` opens the war, caused by the town's last unrest event.
+- Each month is a round: rebel power = the people's clout + unrest/4 + half the ruler's legitimacy deficit; government
+  power = owners + faithful clout + half the legitimacy. The gap/2 moves a momentum counter. Every round both sides lose
+  `1 + population/300` adults (victims picked by day and index, never the organizer), through the ordinary `die()`
+  (`DeathCause::War`, so inheritance, kinship and the chronicle all work).
+- Endings: momentum +300 means the **rebels win** (the organizer becomes ruler with the people's preferred statutes);
+  -300 or the organizer's death means the **government wins** (the organizer is executed, legitimacy +100, unrest 100);
+  twelve rounds mean a **stalemate** and a concession (works up one step, unrest 200).
+- `strata-report --rebellion`; native starts with it on. Tests: unit (organizer is a real adult of the people, a
+  legitimate ruler is not rebelled against, rebel win seats the organizer, government win kills them, fighting kills and
+  spares the organizer and the money, stalemate concedes) and `tests/rebellion.rs` (conservation, event chains, every
+  rising ends in exactly one outcome, the dead are in the life tables, replay exact at 18 with 17 unchanged, forged
+  header refused, demography report).
+
+### A crash found on the way
+Adding `DeathCause::War` made `strata-report --demography` panic (the report's cause table had six slots). Found while
+measuring, fixed (seven slots, native lineage panel included) and covered by a regression test.
+
+### Measured (8 seeds, 50 years, gentle, law + rumors + unrest + council)
+| Rules | Population | Hunger deaths | Riots | Risings | War dead |
+| --- | --- | --- | --- | --- | --- |
+| council | 1762 | 231 | 78 | 0 | 0 |
+| council + rebellion | 1723 | 220 | 73 | 1.75 | 26 |
+
+### Decisions and deviations
+- The first power balance never let rebels win (14 of 14 wars ended in government victory within two or three rounds)
+  because owners plus faithful hold more clout than the people in most towns. A legitimacy-deficit term was added to the
+  rebels' power so a hated ruler can fall; all three endings now occur. Rebel victories are still a minority.
+- War does not yet touch the economy (no mobilisation, no wage shock): only deaths, unrest and the ruler change.
+
+### Open
+- Mobilisation and its labour/price shock, rebel factions beyond one organizer, foreign intervention, and showing wars
+  on the map (see milestones 15-16).
+
+## Milestone 15: diplomacy and war between towns (branch `strata/diplomacia`)
+
+### Built
+- `campaign/diplomacy.rs`, data in `data/world/diplomacy.json`, replay version 19 (flag `1<<21`, implies polity), option
+  `CampaignOptions::diplomacy`, `strata-report --diplomacy` (with a relation matrix), native starts with it on.
+- Relations (-1000..1000) per ordered pair: +60 per merchant sailing, minus covetousness (grain dearer at home than
+  there) and a scapegoat term (home unrest when there is no trade), fading 10% a month. Warm pairs (both >= 60) sign a
+  **pact** that waives the merchant tariff on that route; pacts lapse below -20 and never exist between enemies.
+- **War**: a restless town (unrest >= 250) whose ruler is hawkish (risk appetite minus agreeableness >= 10) declares it on
+  the coldest non-pact town (<= -300), with a stated reason (cheaper grain, or grievances), cooldown 72 months. Each month
+  a share of adults is mobilised and paid from the treasury (coins move to the town firm, conserved), power = pay-roll
+  strength x legitimacy + treasury, momentum moves, both sides lose adults through `die(..., DeathCause::War)`. Ends in a
+  decisive victory (loser's treasury pays 60% reparations to the winner, conserved) or exhaustion (white peace). Enemy ports are
+  blockaded: `plan_voyage` skips them.
+- Tests: `tests/diplomacy.rs` (conservation, causes and exactly-one-ending, no pact with an enemy and symmetry, deaths in
+  life tables, replay exact at 19 with 18 unchanged, forged header refused).
+
+### Measured (8 seeds, 50 years, historical, trade on)
+About 7 wars per run (2-12), 150 war dead, 0-6 pacts, reparations about 1 600 coins; verified with the full workspace tests,
+fmt, wasm check and the century report (`guerra: 0` there since diplomacy is off by default in the report).
+
+### Decisions and deviations
+- Without `--trade` there are no sailings, so relations only fall and wars still happen; pacts need trade.
+- Pacts break about as often as they form: the tariff waiver makes trade warmer, but wars and price gaps cool it.
+- The first weights produced no relation movement at all; retuned (see JSON) until pacts and wars both occurred.
+
+### Open
+- Alliances, marriages, tribute, espionage, armies on the map, mobilisation's labour and price shock, war aftermath.
+
+## Milestone 16: government panel in the native game (branch `strata/diplomacia`)
+
+### Built
+- `apps/native/src/government_ui.rs`: panel opened with `O` or the «Gobierno» button (bottom bar, shown when the rules
+  include a polity). One tab per town: ruler and tenure, legitimacy and unrest meters, treasury, the four statutes in
+  force, clout of each interest group, a rising in progress, relation / pact / war with each other town. Read-only.
+- Wired like the lineage panel (click, Escape, modal state, guide page).
+
+### Verified
+Release build, `cargo fmt --check`, native tests (15). The panel itself is not covered by the screenshot smoke run (needs
+a window; not available in this environment), so it has only been compiled, not seen.
+
+### Open
+- A visual check on a desktop, putting rulers and wars on the map, and a player decree lever from the panel.
+
+## Milestone 17: autonomous migration (branch `strata/migracion`)
+
+### Built
+- `campaign/migration.rs`, `data/world/migration.json`, replay version 20 (flag `1<<20`), option `migration`,
+  `strata-report --migration`, native starts with it on. RNG-free.
+- A town in crisis (drought, or hunger shortage >= 30%) for 3 months running sends up to `1 + population/400` whole
+  households a month, poorest first, to the same-island town that scores best on food (must be < 2% short), water,
+  free space and ties (positive opinions toward people living there). Moves are chronicle events; households rest 24 months.
+- Tests: `tests/migration.rs` (conservation, town populations equal living people, chronicle matches totals, off means
+  none, replay exact at 20 with 19 unchanged, forged header refused).
+
+### Measured (12 seeds, 50 years, historical, trade + diplomacy, hunger deaths)
+| Rule | Hunger deaths |
+| --- | --- |
+| off | 2799 |
+| on (push 15%, pull < 8%) | 2911 |
+| on (push 30%, pull < 2%) | 2885 |
+
+### Decisions and deviations
+- Migration did **not** reduce hunger: within noise, slightly worse (+3%). Moving the poorest into a town that is not yet
+  short adds mouths without adding grain or jobs, and crises are mostly island-wide. Kept off the design claim that it
+  relieves famine; it is a visible behaviour, not yet a remedy.
+- Households do not cross islands (no ships for them).
+
+### Open
+- Jobs and housing at the destination, ship passage between islands, return migration, remittances, migrants' reception by
+  rulers and unrest.
+
+## Milestone 18: funerals and family reputation (branch `strata/funerales`)
+
+### Built
+- `campaign/funerals.rs`, `data/world/funerals.json`, replay version 21 (flag `1<<19`), option `funerals`,
+  `strata-report --funerals`, native starts with it on, `EventKind::Funeral`. RNG-free.
+- Each death schedules a funeral 3 days later. Host: surviving partner, else eldest living child, else a living parent.
+  Mourners (max 12, same town): partner, children, parents, and people who are friends (opinion >= 20) of the deceased
+  in either direction. The host pays up to 30 coins to the town firm (conserved). Every pair of mourners gains +4
+  opinion of each other, each guest +3 of the host. The host's household earns renown (1 per mourner, +5 for paying in full).
+  With no willing host the burial is still recorded as unattended. The event text carries a biography built from the
+  person's recorded events (years, town, marriage, children, illnesses) and its cause is the death event.
+- Tests: `tests/funerals.rs` (conservation, causes and totals, renown earned, off means none, replay exact at 21 with 20
+  unchanged, forged header refused).
+
+### Measured
+30 years: about 600 funerals held and 460 unattended per run, ~3 000-4 000 bonds reinforced, ~16 000 coins in fees.
+8 seeds, 50 years, hunger deaths: 1889 without, 1850 with (noise level; the fee is small).
+
+### Open
+- Renown does not yet affect anything beyond the counter (no marriage or credit effect); disputed wills, epitaphs,
+  condolences from other towns, and a native view of a family's renown.
+
+## Milestone 19: floods, the second disaster (branch `strata/desastres`)
+
+### Built
+- `campaign/floods.rs`, `data/world/floods.json`, replay version 22 (flag `1<<18`, new command tag 13 = dikes), option
+  `floods`, `strata-report --floods`, native starts with it on, `EventKind::Flood`. Own stream `campaign.flood`, drawn
+  only when on.
+- Each new year each town has a 15% chance of a flood on a day between 60 and 300, severity 1-3. About 28 days ahead a
+  **forecast** goes out ("puede haber una crecida", not certain: 30% are false alarms and the chronicle records the
+  all-clear). Only a real flood also raises an **URGENT** warning 3 days ahead (cause = the forecast). The flood destroys
+  `60 x severity` days of the town's grain consumption (capped at stock) and leaves silt: +3% x severity yield next year.
+- Decision: **dikes** (`World::build_dikes`, `can_build_dikes`) from the forecast until the flood. The firm pays
+  20 coins per resident as wages to the town's households (conserved) and the damage falls 70%. Logged as a timestamped
+  command, so replays reproduce it. The Gobierno panel shows the warning (forecast vs urgent) and a «Levantar diques» button.
+- Tests: `tests/floods.rs` (conservation with dikes, forecast vs urgency chain and false alarms, same flood with and
+  without dikes, dikes need a forecast, replay exact with orders at 22 with 21 unchanged, forged header refused).
+
+### Measured
+~0.75 floods a year over five towns, 25% of forecasts false. 8 seeds, 50 years, hunger deaths: 2717 without, 2732 with.
+Floods remove months of stored grain, yet hunger barely moves: stocks grow to 300-800 days of consumption in the first
+years, and starvation here is a question of price and wealth more than of stock. That is a property of the existing
+grain economy and a candidate for its own investigation.
+
+### Open
+- The other disasters in the table (volcano, earthquake, wildfire, epidemic, locusts, storm, meteor), disease after floods,
+  insurance, a visual effect on the map, and the flood warning in the alert strip.
+
+## Milestone 20: grain spoilage (branch `strata/conservacion`)
+
+### Why
+The audit (`docs/PENDIENTE.md`) found town grain stores growing to 600-1300 days of consumption within a few years (the
+store even saturated near 975 000), so floods, migration and shortages hardly moved hunger.
+
+### Built
+- `campaign/spoilage.rs`, `data/world/spoilage.json`, replay version 23 (flag `1<<17`), option `spoilage`,
+  `strata-report --spoilage`, native on by default. Integer, RNG-free, no coins.
+- Monthly, before the month closes: 1.5% of the store rots, plus 8% of whatever exceeds 180 days of consumption.
+- Tests: `tests/spoilage.rs` (money untouched, stores stay under 500 days and below the control, replay exact at 23 with
+  22 unchanged, forged header refused).
+
+### Measured
+One seed, 30 years, no other layers: stores 160-270 days with spoilage versus 600-1300 without. Over 8 seeds and 50 years
+hunger deaths rise from 2842 to 3023 (+6%): the buffer that hid every shortage is gone, which is the point.
+
+### Open
+- Hunger is still modest in absolute terms and the historical-mode population decline (investigated earlier) remains.
+- Stores with quality, silos, pests, theft from granaries, and re-measuring floods and migration with spoilage on.
+
+### Re-measurement with spoilage on (milestones 17 and 19 revisited)
+Hunger deaths over 50 years, careers + trade + funerals + spoilage, historical:
+
+| Rules | Seeds 1-12 | Seeds 13-28 | All 28 seeds |
+| --- | --- | --- | --- |
+| base | 4471 | 6577 | 11048 |
+| + floods | 4489 | 7238 | 11727 (+6.1%) |
+| + migration | 4295 | 6626 | 10921 (-1.1%) |
+| + floods + migration (seeds 1-12) | 4474 | - | - |
+
+- Floods now cost lives: about +6% hunger deaths once the grain buffer no longer hides them (before spoilage: +0.5%).
+- Migration is within noise (-4% on one batch, +1% on the other). It still does not demonstrably relieve famine.
+- Batches disagree by several percent, so differences under ~5% should not be read as effects.
+
+## Milestone 21: story sifter (branch `strata/historias`)
+
+### Built
+- `strata_sim::stories::sift(&World, limit) -> Vec<Story>`: read-only queries over the causal event graph and the people it
+  names. No replay change, no simulation change, so nothing to re-version. Ordered by drama, day, title; no pattern may hold
+  more than a fifth of the list (at least two).
+- Ten patterns: Dinastía (3+ generations of one bloodline in a seat), Del pueblo al trono (rebel organizer becomes ruler),
+  Caída del gobernante (deposed, with how long they ruled), Huérfano en el trono, Rivalidad (mutual opinion <= -60),
+  Magnate del mar and Ruina en el mar (merchant records), Funeral multitudinario (12 mourners), Guerra decisiva, Diques salvadores.
+  Each story carries title, cast, event ids (oldest first, with their cause chain) and a summary.
+- `strata-report --stories` prints the top 15; native «Historias» panel (button or `H`), paged, read-only.
+- Tests: `tests/stories.rs` (deterministic, ordered, every cited event exists and is in order, patterns do not crowd each
+  other out, at least four distinct patterns across seeds, no campaign means no stories).
+
+### Open
+- About 30 more patterns (rags to riches needs wealth history, revenge and betrayal need kin-harm links, forbidden love
+  needs feuds), following a story like a series, the spotlight director, importance filtering and decade compaction of the graph.
+
+## Pre-Lab review (before Lab v1)
+
+Checked before starting `docs/DESIGN.md` §13:
+- Launcher: `cargo strata simular` forwards every flag to `strata-report`, so batch and twin runs can be driven from it.
+- Docs: `CLAUDE.md` listed neither the rule layers nor the new panels; fixed.
+- Determinism rules: no `HashMap`, floats, `std::time` or transcendental functions in the layers written since milestone 9.
+- Clippy: no new warning classes beyond the existing `needless_range_loop` over town indices (left, not mass-fixed).
+- Verified at the head of main: fmt, workspace tests (release), wasm check, century report.
+
+Gaps the Lab itself will need to close (they are Lab work, not defects):
+1. No single registry of rule layers: the same 14-field `CampaignOptions` literal is repeated in about twenty test and
+   binary files. Lab v1 adds `CampaignOptions::NONE/ALL` and a name-to-layer table so a mutator is a name, not a copy.
+2. No shared metrics record (population, deaths by cause, Gini, riots, wars, migration, spoiled grain). Each print function
+   computes its own; a `Metrics` snapshot is needed for comparing worlds.
+3. Layers are on/off only. The §13.1 mutators that change a number (tax, fertility, lifespan) need data-file overrides
+   threaded through the `OnceLock` rule tables, which today are global and immutable. That is the main design risk.
+4. A/B split worlds inside one map (§13.2) are out of reach for now; twin worlds, batches and sweeps are not.
+
+## Milestone 22 — Laboratorio v1 (DESIGN §13, hito 11)
+
+**Built**
+- `strata-sim::lab` (puro, solo lectura): registro de capas (`LAYERS`, cada regla es un *mutator*
+  activable con sus prerrequisitos), `CampaignOptions::NONE/ALL`, gramática de reglas
+  (`all,-floods`, `+nombre`), código compartible `STRATA-<semilla hex>-<REGLAS>`, registro entero
+  `Metrics` (población, muertes por hambre/guerra, Gini, tesorerías, hurtos, motines, guerras,
+  emigrantes, crecidas, grano podrido…), `run_metrics`, `summarize` (media/mín/máx), `twin`
+  (mismo seed, dos reglas, serie anual y año de primera divergencia) y `headline` (cambios ≥ umbral).
+- Binario `strata-lab`: `--seeds N --first-seed S --years Y --a REGLAS [--b REGLAS] [--code C] [--list]`.
+- Tests: `tests/lab.rs` (determinismo, gemelos iguales no divergen, capa apagada cambia contadores,
+  titulares coherentes) y unitarios de la gramática/códigos.
+
+**Decisions**
+- No toca la simulación ni ningún replay: el Laboratorio solo construye mundos y los lee.
+- Mutators v1 = encender/apagar capas. Los numéricos (tablas `OnceLock` globales) quedan fuera:
+  exigirían pasar las reglas por mundo; se difiere (ver PENDIENTE).
+- Aritmética entera; los porcentajes del titular usan división entera.
+
+**Open**: mutators numéricos y barridos, mapas A/B, divulgación en la UI nativa.
+**Next**: más desastres, segundo bien, cultura/religión, tecnología viva, LOD.
+
 ## Milestone M0 (programa "primeros 30 minutos"): arreglo del atlas de fuentes de macroquad — DONE
 
 ### Built

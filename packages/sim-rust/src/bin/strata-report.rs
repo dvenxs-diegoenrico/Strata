@@ -1,12 +1,12 @@
 use std::{env, fs, path::Path, process::ExitCode};
-use strata_sim::campaign::{Difficulty, EventKind};
+use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind};
 use strata_sim::demo_world::{World, TOWN_NAMES};
 use strata_sim::replay::{self, MAX_SAVE_BYTES};
 use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--stories] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -17,7 +17,22 @@ struct Options {
     houses: bool,
     family: Option<usize>,
     demography: bool,
+    careers: bool,
+    trade: bool,
+    state: bool,
+    justice: bool,
+    rumors: bool,
+    unrest: bool,
+    polity: bool,
+    council: bool,
+    rebellion: bool,
+    diplomacy: bool,
+    migration: bool,
+    funerals: bool,
+    floods: bool,
+    spoilage: bool,
     stats: bool,
+    stories: bool,
     tree: Option<Option<usize>>,
     load: Option<String>,
     record: Option<String>,
@@ -34,7 +49,22 @@ fn options() -> Result<Option<Options>, String> {
         houses: false,
         family: None,
         demography: false,
+        careers: false,
+        trade: false,
+        state: false,
+        justice: false,
+        rumors: false,
+        unrest: false,
+        polity: false,
+        council: false,
+        rebellion: false,
+        diplomacy: false,
+        migration: false,
+        funerals: false,
+        floods: false,
+        spoilage: false,
         stats: false,
+        stories: false,
         tree: None,
         load: None,
         record: None,
@@ -64,7 +94,22 @@ fn options() -> Result<Option<Options>, String> {
                 )
             }
             "--demography" => options.demography = true,
+            "--careers" => options.careers = true,
+            "--trade" => options.trade = true,
+            "--state" => options.state = true,
+            "--justice" => options.justice = true,
+            "--rumors" => options.rumors = true,
+            "--unrest" => options.unrest = true,
+            "--polity" => options.polity = true,
+            "--council" => options.council = true,
+            "--rebellion" => options.rebellion = true,
+            "--diplomacy" => options.diplomacy = true,
+            "--migration" => options.migration = true,
+            "--funerals" => options.funerals = true,
+            "--floods" => options.floods = true,
+            "--spoilage" => options.spoilage = true,
             "--stats" => options.stats = true,
+            "--stories" => options.stories = true,
             "--tree" => {
                 let arg = value()?;
                 options.tree = Some(if arg == "auto" {
@@ -130,6 +175,193 @@ fn print_stats(s: &reports::Stats) {
     println!("Persona viva de más edad: {} años", s.oldest_living);
 }
 
+fn print_careers(campaign: &strata_sim::campaign::Campaign) {
+    println!(
+        "Oficios · pirámide de rangos (rango 1 a {})",
+        strata_sim::campaign::RANKS
+    );
+    for (track, row) in campaign.rank_histogram().iter().enumerate() {
+        let cells: Vec<String> = row.iter().map(u32::to_string).collect();
+        println!(
+            "{:>12} {}",
+            strata_sim::campaign::track_name(track),
+            cells.join(" ")
+        );
+    }
+}
+
+fn print_trade(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.trade_totals();
+    println!(
+        "Comercio marítimo · {} viajes · {} de grano · ganancias {} · pérdidas {} monedas",
+        totals.sailings, totals.grain, totals.gains, totals.losses
+    );
+}
+
+fn print_state(world: &World) {
+    let campaign = world.campaign().expect("campaign");
+    let totals = campaign.state_totals();
+    let stats = strata_sim::wealth::wealth(world);
+    println!(
+        "Estado · gravamen de riqueza {} · herencias {} · arancel {} · limosnas {} · obras {} monedas",
+        totals.wealth_levy, totals.estate_levy, totals.tariff, totals.alms, totals.works
+    );
+    println!(
+        "Riqueza · {} hogares · mediana {} · mayor {} · 1 % superior {} % · 10 % superior {} % · Gini {} · tesorerías {}",
+        stats.households,
+        stats.median,
+        stats.richest,
+        stats.top1_percent,
+        stats.top10_percent,
+        stats.gini_permille,
+        stats.treasury_coins
+    );
+}
+
+fn print_justice(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.justice_totals();
+    println!(
+        "Justicia · {} hurtos ({} monedas, {} atrapados) · {} evasiones ({} monedas, {} atrapadas) · multas {} · guardia {} monedas · vigilancia {:?} ‰",
+        totals.thefts,
+        totals.stolen,
+        totals.thieves_caught,
+        totals.evasions,
+        totals.evaded,
+        totals.evaders_caught,
+        totals.fines,
+        totals.watch_paid,
+        (0..strata_sim::demo_world::TOWN_COUNT).map(|town| campaign.watch_level(town)).collect::<Vec<_>>()
+    );
+}
+
+fn print_rumors(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.rumor_totals();
+    println!(
+        "Rumores · {} nacidos ({} falsos) · {} contados · {} creídos ({} falsos) · {} sospechas registradas",
+        totals.started,
+        totals.false_started,
+        totals.retold,
+        totals.believed,
+        totals.false_believed,
+        campaign.tales().len()
+    );
+}
+
+fn print_unrest(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.unrest_totals();
+    println!(
+        "Descontento · {} protestas · {} motines ({} monedas repartidas) · nivel {:?}",
+        totals.protests,
+        totals.riots,
+        totals.looted,
+        (0..strata_sim::demo_world::TOWN_COUNT)
+            .map(|town| campaign.unrest(town))
+            .collect::<Vec<_>>()
+    );
+}
+
+fn print_polity(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.polity_totals();
+    println!(
+        "Gobierno · {} herencias · {} designaciones · {} destituciones · {} cambios de gravamen",
+        totals.heirs, totals.appointed, totals.depositions, totals.law_changes
+    );
+    for town in 0..strata_sim::demo_world::TOWN_COUNT {
+        if let Some(seat) = campaign.seat(town) {
+            println!(
+                "{:>14} gobernante {} · legitimidad {} · gravamen {} ‰ · desde el día {}",
+                TOWN_NAMES[town], seat.ruler, seat.legitimacy, seat.levy_permille, seat.since_day
+            );
+        }
+    }
+}
+
+fn print_council(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.council_totals();
+    println!(
+        "Consejo · {} decretos · {} votaciones aprobadas ({} rechazadas) · {} referendos ({} rechazados)",
+        totals.decrees,
+        totals.votes_passed,
+        totals.votes_failed,
+        totals.referendums,
+        totals.referendums_failed
+    );
+    for town in 0..strata_sim::demo_world::TOWN_COUNT {
+        let (clout, seat) = (campaign.clout(town), campaign.seat(town));
+        println!(
+            "{:>14} peso {:?} ‰ de {:?} · leyes {:?}",
+            TOWN_NAMES[town],
+            clout.clout,
+            strata_sim::campaign::GROUPS,
+            seat.map(|seat| seat.laws)
+        );
+    }
+}
+
+fn print_rebellion(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.rebellion_totals();
+    println!(
+        "Rebelión · {} alzamientos · {} victorias rebeldes · {} del gobierno · {} sin vencedor · {} muertos",
+        totals.risings,
+        totals.rebel_wins,
+        totals.government_wins,
+        totals.stalemates,
+        totals.dead
+    );
+}
+
+fn print_diplomacy(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.diplomacy_totals();
+    println!(
+        "Diplomacia · {} pactos firmados ({} rotos) · {} guerras ({} del agresor, {} del defensor, {} sin vencedor) · {} muertos · reparaciones {}",
+        totals.pacts_signed,
+        totals.pacts_broken,
+        totals.wars,
+        totals.attacker_wins,
+        totals.defender_wins,
+        totals.white_peaces,
+        totals.dead,
+        totals.reparations
+    );
+    for a in 0..5 {
+        let row: Vec<String> = (0..5)
+            .map(|b| format!("{:>6}", campaign.relation(a, b)))
+            .collect();
+        println!("  relaciones {a}: {}", row.join(""));
+    }
+}
+
+fn print_migration(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.migration_totals();
+    println!(
+        "Migración · {} hogares ({} personas) emigraron de pueblos en crisis",
+        totals.households, totals.people
+    );
+}
+
+fn print_funerals(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.funeral_totals();
+    println!(
+        "Funerales · {} celebrados, {} sin familia · {} deudos · {} lazos reforzados · {} monedas en honorarios",
+        totals.held, totals.unattended, totals.mourners, totals.bonds, totals.fees
+    );
+}
+
+fn print_floods(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.flood_totals();
+    println!(
+        "Crecidas · {} pronósticos ({} falsas alarmas) · {} crecidas · {} diques · grano perdido {} (salvado {})",
+        totals.forecasts, totals.false_alarms, totals.floods, totals.dikes_built, totals.grain_lost, totals.grain_saved
+    );
+}
+
+fn print_spoilage(campaign: &strata_sim::campaign::Campaign) {
+    let rotten: Vec<String> = (0..5)
+        .map(|t| campaign.grain_spoiled(t).to_string())
+        .collect();
+    println!("Grano podrido por pueblo: {}", rotten.join(" / "));
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let Some(options) = options()? else {
         println!("{USAGE}");
@@ -141,7 +373,27 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         replay::restore(&fs::read(&path)?)?
     } else {
-        World::new_campaign(options.seed, options.founders, options.difficulty)
+        World::new_campaign_with_options(
+            options.seed,
+            options.founders,
+            options.difficulty,
+            CampaignOptions {
+                careers: options.careers,
+                trade: options.trade,
+                state: options.state,
+                justice: options.justice,
+                rumors: options.rumors,
+                unrest: options.unrest,
+                polity: options.polity,
+                council: options.council,
+                rebellion: options.rebellion,
+                diplomacy: options.diplomacy,
+                migration: options.migration,
+                funerals: options.funerals,
+                floods: options.floods,
+                spoilage: options.spoilage,
+            },
+        )
     };
     let starting_coins: u64 = world
         .towns()
@@ -182,6 +434,46 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             campaign.knowledge(),
             world.score()
         );
+        if options.careers || campaign.careers_enabled() {
+            print_careers(campaign);
+        }
+        if campaign.trade_enabled() {
+            print_trade(campaign);
+        }
+        print_state(&world);
+        if campaign.justice_enabled() {
+            print_justice(campaign);
+        }
+        if campaign.rumors_enabled() {
+            print_rumors(campaign);
+        }
+        if campaign.unrest_enabled() {
+            print_unrest(campaign);
+        }
+        if campaign.polity_enabled() {
+            print_polity(campaign);
+        }
+        if campaign.council_enabled() {
+            print_council(campaign);
+        }
+        if campaign.rebellion_enabled() {
+            print_rebellion(campaign);
+        }
+        if campaign.diplomacy_enabled() {
+            print_diplomacy(campaign);
+        }
+        if campaign.migration_enabled() {
+            print_migration(campaign);
+        }
+        if campaign.funerals_enabled() {
+            print_funerals(campaign);
+        }
+        if campaign.floods_enabled() {
+            print_floods(campaign);
+        }
+        if campaign.spoilage_enabled() {
+            print_spoilage(campaign);
+        }
         if options.map {
             let terrain = campaign.terrain();
             for row in terrain.tiles.chunks(terrain.width) {
@@ -218,6 +510,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if options.stats {
             print_stats(&reports::stats(&world, 10));
+        }
+        if options.stories {
+            println!("Historias · las 15 de mayor drama");
+            for story in strata_sim::stories::sift(&world, 15) {
+                println!(
+                    "  [{:>3}] {} · {} · día {}\n        {}",
+                    story.drama, story.pattern, story.title, story.day, story.summary
+                );
+            }
         }
         if let Some(choice) = options.tree {
             let root = choice

@@ -1,0 +1,25 @@
+{
+  "adultAge": 16,
+  "theft": {
+    "basePermille": 1,
+    "desperatePermille": 10,
+    "poorBelowCoins": 600,
+    "takePermille": 100,
+    "takeCap": 300,
+    "victimMinCoins": 3000
+  },
+  "evasion": {
+    "attemptPermille": 250,
+    "penaltyMultiple": 3
+  },
+  "watch": {
+    "costPerPersonMonthly": 3,
+    "basePermille": 40,
+    "maxPermille": 600
+  },
+  "penalty": {
+    "fineMultiple": 2,
+    "familyStanding": -5,
+    "townStanding": -20
+  }
+}

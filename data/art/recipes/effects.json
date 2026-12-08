@@ -86,6 +86,118 @@
    "frames": 4,
    "fps": 8,
    "use": "over an angry / arguing villager"
+  },
+  {
+   "id": "effect_system_town_riot-fire_loop",
+   "kind": "riot-fire",
+   "frames": 6,
+   "fps": 8,
+   "use": "on buildings and barricades during a riot (unrest event)"
+  },
+  {
+   "id": "effect_system_town_coin-glint_loop",
+   "kind": "coin-glint",
+   "frames": 4,
+   "fps": 4,
+   "use": "over a town treasury when a levy is collected"
+  },
+  {
+   "id": "effect_system_town_alarm-pulse_loop",
+   "kind": "alarm-pulse",
+   "frames": 4,
+   "fps": 6,
+   "use": "over the watch house or bell post when a crime or protest is raised"
+  },
+  {
+   "id": "effect_system_institutions_banner-wave_loop",
+   "kind": "banner-wave",
+   "frames": 4,
+   "fps": 4,
+   "use": "over a seat of power: the ruler's standard"
+  },
+  {
+   "id": "effect_system_institutions_accession-burst_loop",
+   "kind": "accession-burst",
+   "frames": 4,
+   "fps": 6,
+   "use": "when a new ruler takes office (Politics event)"
+  },
+  {
+   "id": "effect_system_institutions_ballot-fall_loop",
+   "kind": "ballot-fall",
+   "frames": 4,
+   "fps": 4,
+   "use": "a vote on a statute (vote and referendum paths)"
+  },
+  {
+   "id": "effect_system_institutions_decree-seal_loop",
+   "kind": "decree-seal",
+   "frames": 4,
+   "fps": 5,
+   "use": "a ruler's decree is sealed"
+  },
+  {
+   "id": "effect_system_town_clash-spark_loop",
+   "kind": "clash-spark",
+   "frames": 4,
+   "fps": 8,
+   "use": "a round of a civil war: blades meeting"
+  },
+  {
+   "id": "effect_system_town_battle-smoke_loop",
+   "kind": "battle-smoke",
+   "frames": 4,
+   "fps": 4,
+   "use": "over a town at war"
+  },
+  {
+   "id": "effect_system_institutions_pact-seal_loop",
+   "kind": "pact-seal",
+   "frames": 4,
+   "fps": 4,
+   "use": "a pact is signed between two towns"
+  },
+  {
+   "id": "effect_system_town_signal-fire_loop",
+   "kind": "signal-fire",
+   "frames": 4,
+   "fps": 6,
+   "use": "a blockaded port raises its beacon"
+  },
+  {
+   "id": "effect_system_village_flood-water_loop",
+   "kind": "flood-water",
+   "frames": 4,
+   "fps": 4,
+   "use": "an urgent flood warning: water rising at the edge of a town"
+  },
+  {
+   "id": "effect_system_institutions_mourning-candle_loop",
+   "kind": "mourning-candle",
+   "frames": 4,
+   "fps": 4,
+   "use": "a funeral is held (Funeral event)"
+  },
+  {
+   "id": "effect_system_town_dust-trail_loop",
+   "kind": "dust-trail",
+   "frames": 4,
+   "fps": 5,
+   "use": "a household leaves a town in crisis (migration)"
+  },
+  {
+   "id": "effect_system_village_rot-spores_loop",
+   "kind": "rot-spores",
+   "frames": 4,
+   "fps": 4,
+   "use": "a granary store is spoiling (stores over 180 days)"
+  },
+  {
+   "id": "effect_system_village_grain-pour_loop",
+   "kind": "grain-pour",
+   "frames": 4,
+   "fps": 5,
+   "use": "grain is poured into a granary (harvest delivery)"
   }
  ]
 }

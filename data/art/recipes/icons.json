@@ -24,7 +24,8 @@
  "shade_of_fill": {
   "pale_gold": "brass",
   "bone": "aged_paper",
-  "aged_paper": "plaster_shadow"
+  "aged_paper": "plaster_shadow",
+  "parchment": "aged_paper"
  },
  "groups": {
   "profession": {
@@ -38,6 +39,10 @@
   "overlay": {
    "shape": "octagon",
    "fill": "aged_paper"
+  },
+  "era": {
+   "shape": "banner",
+   "fill": "parchment"
   }
  },
  "icons": [
@@ -359,6 +364,950 @@
     "KKKKKKKKKK",
     ".DD.DD.DD.",
     ".........."
+   ]
+  },
+  {
+   "name": "era-origins",
+   "group": "era",
+   "glyph": [
+    "....Y.....",
+    "...YRY....",
+    "..YRRRY...",
+    "..YRBRY...",
+    ".YRRBRRY..",
+    ".YRBBBRY..",
+    ".YRBBBRY..",
+    "..YRRRY...",
+    "SDSDSDSDSD",
+    ".SDSDSDSD."
+   ]
+  },
+  {
+   "name": "era-agrarian",
+   "group": "era",
+   "glyph": [
+    "....B..B..",
+    "...BB.BB..",
+    "..BB.BB.B.",
+    "...B.BB.B.",
+    "...N.B.N..",
+    "..BN.N.B..",
+    "...NN.N...",
+    "....NN....",
+    "....NN....",
+    "..DDNNDD.."
+   ]
+  },
+  {
+   "name": "era-industrial",
+   "group": "era",
+   "glyph": [
+    "...K..K...",
+    "..KDKKDK..",
+    ".KDDDDDDK.",
+    "KDDKKKKDDK",
+    "KDKKYYKKDK",
+    "KDKKYYKKDK",
+    "KDDKKKKDDK",
+    ".KDDDDDDK.",
+    "..KDKKDK..",
+    "...K..K..."
+   ]
+  },
+  {
+   "name": "era-grid",
+   "group": "era",
+   "glyph": [
+    "....YY....",
+    "....KK....",
+    "...KKKK...",
+    "...K..K...",
+    "..KK..KK..",
+    "..KKKKKK..",
+    "...K..K...",
+    "..KK..KK..",
+    ".KK....KK.",
+    "KK......KK"
+   ]
+  },
+  {
+   "name": "era-network",
+   "group": "era",
+   "glyph": [
+    "UU......UU",
+    "UUK....KUU",
+    "..KK..KK..",
+    "...KKKK...",
+    "....UU....",
+    "....UU....",
+    "....KK....",
+    "....KK....",
+    "...UUUU...",
+    "...UUUU..."
+   ]
+  },
+  {
+   "name": "era-bio",
+   "group": "era",
+   "glyph": [
+    "....NN....",
+    "...NNNN...",
+    "..NNYYNN..",
+    ".NNYNNYNN.",
+    ".NNNNNNNN.",
+    "..NNYYNN..",
+    "...NNNN...",
+    "....NK....",
+    "....K.....",
+    "...KK....."
+   ]
+  },
+  {
+   "name": "era-horizon",
+   "group": "era",
+   "glyph": [
+    "..........",
+    "...Y..Y...",
+    "....YY....",
+    "..........",
+    "BBBBBBBBBB",
+    "KKKKKKKKKK",
+    "SSSSSSSSSS",
+    "KKKKKKKKKK",
+    "DDDDDDDDDD",
+    "KKKKKKKKKK"
+   ]
+  },
+  {
+   "name": "treasury",
+   "group": "need",
+   "glyph": [
+    "..........",
+    "..KKKKKK..",
+    ".KYYYYYYK.",
+    ".KBBBBBBK.",
+    "KKKKYYKKKK",
+    "KDDDYYDDDK",
+    "KDDDDDDDDK",
+    "KDDDDDDDDK",
+    "KKKKKKKKKK",
+    ".........."
+   ]
+  },
+  {
+   "name": "tax",
+   "group": "need",
+   "glyph": [
+    "...KKKK...",
+    "..KYYYYK..",
+    ".KYYKKYYK.",
+    ".KYKYYKYK.",
+    ".KYYKKYYK.",
+    "..KYYYYK..",
+    "...KKKKKK.",
+    ".....KRRRK",
+    "......KRK.",
+    "......KK.."
+   ]
+  },
+  {
+   "name": "relief",
+   "group": "need",
+   "glyph": [
+    "..........",
+    "..KKKKKK..",
+    ".KSSSSSSK.",
+    "KSYSSYSSSK",
+    "KSSSSSSYSK",
+    "KSSDDDDSSK",
+    ".KKKKKKKK.",
+    "..........",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "watch",
+   "group": "overlay",
+   "glyph": [
+    ".KKKKKKKK.",
+    "KUUUKKUUUK",
+    "KUUUKKUUUK",
+    "KKKKKKKKKK",
+    "KUUUKKUUUK",
+    ".KUUKKUUK.",
+    "..KUKKUK..",
+    "...KKKK...",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "theft",
+   "group": "overlay",
+   "glyph": [
+    "...KKKK...",
+    "....KK....",
+    "...KSSK...",
+    "..KSSSSK..",
+    ".KSSYYSSK.",
+    ".KSSYYSSK.",
+    ".KSSSSSSK.",
+    "..KKKKKK..",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "justice",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "....BK....",
+    "KKKKKKKKKK",
+    ".K..KK..K.",
+    ".K..KK..K.",
+    "KKK.KK.KKK",
+    "KYK.KK.KYK",
+    "KKK.KK.KKK",
+    "..KKKKKK..",
+    ".........."
+   ]
+  },
+  {
+   "name": "rumor",
+   "group": "overlay",
+   "glyph": [
+    ".KKKKKKKK.",
+    "KWWWWWWWWK",
+    "KWKKKKKKWK",
+    "KWWWWWWWWK",
+    "KWKKKKWWWK",
+    "KWWWWWWWWK",
+    ".KKKWKKKK.",
+    "...KWK....",
+    "....K.....",
+    ".........."
+   ]
+  },
+  {
+   "name": "protest",
+   "group": "overlay",
+   "glyph": [
+    ".KKKKKKKK.",
+    "KWWWWWWWWK",
+    "KWRRWRRWWK",
+    "KWWWWWWWWK",
+    "KWRRRRRWWK",
+    ".KKKKKKKK.",
+    "....KS....",
+    "....KS....",
+    "....KS....",
+    "....KD...."
+   ]
+  },
+  {
+   "name": "riot",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "...KRRK...",
+    "...KRRRK..",
+    "..KRRYRRK.",
+    "..KRYYYRK.",
+    "..KRYYYRK.",
+    "..KRRYRRK.",
+    "..KRRRRRK.",
+    "...KKKKK..",
+    ".........."
+   ]
+  },
+  {
+   "name": "ruler",
+   "group": "overlay",
+   "glyph": [
+    "..Y.YY.Y..",
+    ".YBYBBYBY.",
+    ".KBBBBBBK.",
+    ".KBBBBBBK.",
+    "..KKKKKK..",
+    "...KUUK...",
+    "..KKUUKK..",
+    "..KUUUUK..",
+    "..KKKKKK..",
+    ".........."
+   ]
+  },
+  {
+   "name": "legitimacy",
+   "group": "need",
+   "glyph": [
+    "..KKKKKK..",
+    ".KYYYYYYK.",
+    ".KYBBBBYK.",
+    ".KYBYYBYK.",
+    ".KYBYYBYK.",
+    ".KYBBBBYK.",
+    "..KYBBYK..",
+    "...KYYK...",
+    "....KK....",
+    ".........."
+   ]
+  },
+  {
+   "name": "heir",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "...KYYK...",
+    "....KK....",
+    "..KKRRKK..",
+    ".KRRRRRRK.",
+    ".KRRRRRRK.",
+    "..KRRRRK..",
+    "..KRKKRK..",
+    "..KKK.KKK.",
+    ".........."
+   ]
+  },
+  {
+   "name": "law-low",
+   "group": "need",
+   "glyph": [
+    "..........",
+    "....KK....",
+    "...KYYK...",
+    "...KYYK...",
+    "....KK....",
+    "..........",
+    "..KKKKKK..",
+    "..KDDDDK..",
+    "..KKKKKK..",
+    ".........."
+   ]
+  },
+  {
+   "name": "law-mid",
+   "group": "need",
+   "glyph": [
+    "....KK....",
+    "...KYYK...",
+    "...KYYK...",
+    "....KK....",
+    "..KKKKKK..",
+    "..KDDDDK..",
+    "..KKKKKK..",
+    "..KDDDDK..",
+    "..KKKKKK..",
+    ".........."
+   ]
+  },
+  {
+   "name": "law-high",
+   "group": "need",
+   "glyph": [
+    "..KKKKKK..",
+    "..KYYYYK..",
+    "..KYBBYK..",
+    "..KKKKKK..",
+    "..KDDDDK..",
+    "..KKKKKK..",
+    "..KDDDDK..",
+    "..KKKKKK..",
+    "..KDDDDK..",
+    "..KKKKKK.."
+   ]
+  },
+  {
+   "name": "deposition",
+   "group": "overlay",
+   "glyph": [
+    "..Y....Y..",
+    ".YBY..YBY.",
+    ".YBBYYBBY.",
+    ".KBBBBBBK.",
+    "..KKBBKK..",
+    "...KBBK...",
+    "..KKKKKK..",
+    "..RRRRRR..",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "owners",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..BBBBBB..",
+    ".BYYYYYYB.",
+    ".BYBBBBYB.",
+    ".BYYYYYYB.",
+    "..BBBBBB..",
+    "..KDDDDK..",
+    "..KDDDDK..",
+    "..KKKKKK..",
+    ".........."
+   ]
+  },
+  {
+   "name": "people",
+   "group": "overlay",
+   "glyph": [
+    "..KK..KK..",
+    ".KRRK.KUUK",
+    ".KRRK.KUUK",
+    "..KK..KK..",
+    ".KRRRKUUUK",
+    ".KRRRKUUUK",
+    ".KRRRKUUUK",
+    ".KKKKKKKKK",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "faithful",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "....WW....",
+    "..KKWWKK..",
+    "..WWWWWW..",
+    "....WW....",
+    "....WW....",
+    "....WW....",
+    "..KKKKKK..",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "decree",
+   "group": "overlay",
+   "glyph": [
+    "..KKKKKK..",
+    ".KWWWWWWK.",
+    ".KWKKKKWK.",
+    ".KWWWWWWK.",
+    ".KWKKKWWK.",
+    ".KWWWWWWK.",
+    ".KWWWRRWK.",
+    "..KKKRRK..",
+    "......KK..",
+    ".........."
+   ]
+  },
+  {
+   "name": "vote",
+   "group": "overlay",
+   "glyph": [
+    "....WW....",
+    "...KWWK...",
+    "..KKKKKK..",
+    ".KSSSSSSK.",
+    ".KSSKKSSK.",
+    ".KSSSSSSK.",
+    ".KSSSSSSK.",
+    ".KKKKKKKK.",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "referendum",
+   "group": "overlay",
+   "glyph": [
+    "..KKKKKK..",
+    ".KWWWWWWK.",
+    ".KWUUWRWK.",
+    ".KWUUWRWK.",
+    ".KWUUWRWK.",
+    ".KWWWWWWK.",
+    "..KKKKKK..",
+    "..........",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "revolution",
+   "group": "overlay",
+   "glyph": [
+    "....K.....",
+    "...KRK....",
+    "...KRRK...",
+    "..KRRRRK..",
+    "..KRYYRK..",
+    ".KRYYYYRK.",
+    ".KRRYYRRK.",
+    "..KRRRRK..",
+    "...KKKK...",
+    ".........."
+   ]
+  },
+  {
+   "name": "tariff",
+   "group": "need",
+   "glyph": [
+    "..........",
+    "..KKKKKK..",
+    ".KYYYYYYK.",
+    ".KYKYYKYK.",
+    ".KYYKKYYK.",
+    ".KYKYYKYK.",
+    ".KYYYYYYK.",
+    "..KKKKKK..",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "works",
+   "group": "need",
+   "glyph": [
+    "..........",
+    "......KK..",
+    "....KKBK..",
+    "..KKBBBK..",
+    ".KBBBBKK..",
+    ".KDDKK....",
+    ".KDDK.....",
+    ".KDDK.....",
+    ".KKKK.....",
+    ".........."
+   ]
+  },
+  {
+   "name": "war",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "...KWWK...",
+    "...KWWK...",
+    "..KKWWKK..",
+    ".KRRWWRRK.",
+    ".KRRKKRRK.",
+    "..KRRRRK..",
+    "...KRRK...",
+    "....KK....",
+    ".........."
+   ]
+  },
+  {
+   "name": "rebels",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "...KRRK...",
+    "..KRRRRK..",
+    "..KRYYRK..",
+    "..KRYYRK..",
+    "...KRRK...",
+    "....KK....",
+    "..KKDDKK..",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "organizer",
+   "group": "overlay",
+   "glyph": [
+    "...KKKK...",
+    "..KRRRRK..",
+    "..KRKKRK..",
+    "..KRRRRK..",
+    "...KKKK...",
+    "..KRRRRK..",
+    ".KRRRRRRK.",
+    ".KRRKKRRK.",
+    ".KKK..KKK.",
+    ".........."
+   ]
+  },
+  {
+   "name": "victory",
+   "group": "overlay",
+   "glyph": [
+    "..KKKKKK..",
+    ".KYYYYYYK.",
+    ".KYBBBBYK.",
+    "..KYYYYK..",
+    "...KYYK...",
+    "....KK....",
+    "...KBBK...",
+    "..KKKKKK..",
+    "..KBBBBK..",
+    "..KKKKKK.."
+   ]
+  },
+  {
+   "name": "stalemate",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..KKKKKK..",
+    ".KUUUUUUK.",
+    "..KKKKKK..",
+    ".KRRRRRRK.",
+    "..KKKKKK..",
+    "..........",
+    "..........",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "concession",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "...KKKK...",
+    "..KYYYYK..",
+    ".KYYKKYYK.",
+    ".KYYKKYYK.",
+    "..KYYYYK..",
+    "...KKKK...",
+    "....KK....",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "casualties",
+   "group": "need",
+   "glyph": [
+    "..KKKKKK..",
+    ".KWWWWWWK.",
+    ".KWKWWKWK.",
+    ".KWWWWWWK.",
+    "..KWWWWK..",
+    "..KWKKWK..",
+    "..KKKKKK..",
+    "...KWWK...",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "relations",
+   "group": "overlay",
+   "glyph": [
+    "..KK..KK..",
+    ".KUUK.KRRK",
+    ".KUUK.KRRK",
+    "..KK..KK..",
+    ".KUUUKRRRK",
+    ".KUUUKRRRK",
+    ".KKKKKKKKK",
+    "....KK....",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "pact",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..KKKKKK..",
+    ".KWWWWWWK.",
+    ".KWKKKKWK.",
+    ".KWWWWWWK.",
+    ".KWKKKWWK.",
+    ".KWWYYWWK.",
+    "..KKYYKK..",
+    "...KKKK...",
+    ".........."
+   ]
+  },
+  {
+   "name": "blockade",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "....DD....",
+    "..KKDDKK..",
+    ".KUUDDUUK.",
+    "KUUUDDUUUK",
+    "KKKKDDKKKK",
+    "..DDDDDD..",
+    "...KKKK...",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "reparations",
+   "group": "need",
+   "glyph": [
+    "..KKKKKK..",
+    ".KYYYYYYK.",
+    ".KYBBBBYK.",
+    ".KYBYYBYK.",
+    ".KYBYYBYK.",
+    ".KYBBBBYK.",
+    ".KYYYYYYK.",
+    "..KKKKKK..",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "white-peace",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "....KK....",
+    "...KWWK...",
+    "..KWWWWK..",
+    "..KWWWWK..",
+    "...KWWK...",
+    "....DD....",
+    "....DD....",
+    "...KDDK...",
+    ".........."
+   ]
+  },
+  {
+   "name": "hawk",
+   "group": "overlay",
+   "glyph": [
+    "..KKKK....",
+    ".KRRRRK...",
+    ".KRWRRRK..",
+    ".KRRRRRRK.",
+    ".KRRRRRK..",
+    "..KRRRK...",
+    "...KRRK...",
+    "...KKKRK..",
+    ".....KK...",
+    ".........."
+   ]
+  },
+  {
+   "name": "mobilised",
+   "group": "need",
+   "glyph": [
+    "..KKKKKK..",
+    ".KRRRRRRK.",
+    ".KRKKKKRK.",
+    ".KRRRRRRK.",
+    "..KKRRKK..",
+    ".KRRRRRRK.",
+    ".KRKKKKRK.",
+    ".KRRRRRRK.",
+    "..KKKKKK..",
+    ".........."
+   ]
+  },
+  {
+   "name": "migration",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..KKKKKK..",
+    ".KRRRRRRK.",
+    ".KRKKKKRK.",
+    ".KRRRRRRK.",
+    "..KKRRKK..",
+    "...KRRK...",
+    "...KRRK...",
+    "....KK....",
+    ".........."
+   ]
+  },
+  {
+   "name": "household",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "...KRRK...",
+    "..KRRRRK..",
+    ".KRRRRRRK.",
+    ".KWWKKWWK.",
+    ".KWWKKWWK.",
+    ".KWWKKWWK.",
+    ".KKKKKKKK.",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "funeral",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "....WW....",
+    "..KKWWKK..",
+    "..WWWWWW..",
+    "....WW....",
+    "....WW....",
+    "....WW....",
+    "..KKKKKK..",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "renown",
+   "group": "need",
+   "glyph": [
+    "....YY....",
+    "...KYYK...",
+    "..KYBBYK..",
+    ".KYBBBBYK.",
+    ".KYYYYYYK.",
+    "..KBYYBK..",
+    "..KBBBBK..",
+    "...KKKK...",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "flood",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..........",
+    "KUUKUUKUUK",
+    "UUUUUUUUUU",
+    "KKUUKKUUKK",
+    "UUUUUUUUUU",
+    "UUKKUUKKUU",
+    "UUUUUUUUUU",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "dikes",
+   "group": "need",
+   "glyph": [
+    "..........",
+    "....KK....",
+    "...KSSK...",
+    "..KSSSSK..",
+    ".KSSDDSSK.",
+    ".KSDDDDSK.",
+    "KSSDDDDSSK",
+    "KKKKKKKKKK",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "forecast",
+   "group": "overlay",
+   "glyph": [
+    "..KKKK....",
+    ".KUUUUK...",
+    "KUUUUUUK..",
+    "KUUUUUUUK.",
+    ".KKKKKKK..",
+    "...U.U....",
+    "..U.U.U...",
+    "....U.....",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "all-clear",
+   "group": "overlay",
+   "glyph": [
+    "....YY....",
+    "..Y.YY.Y..",
+    "...YYYY...",
+    "YYYYYYYYYY",
+    "...YYYY...",
+    "..Y.YY.Y..",
+    "....YY....",
+    "..........",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "spoilage",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "...KKKK...",
+    "..KYYYYK..",
+    ".KYYSSYYK.",
+    ".KYSSYYYK.",
+    ".KYYYSSYK.",
+    ".KYYYYYYK.",
+    "..KKKKKK..",
+    "...KYYK...",
+    ".........."
+   ]
+  },
+  {
+   "name": "stores",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "....KK....",
+    "...KYYK...",
+    "..KYYYYK..",
+    ".KYYYYYYK.",
+    ".KYYYYYYK.",
+    ".KKKKKKKK.",
+    ".KSSKKSSK.",
+    ".KKKKKKKK.",
+    ".........."
+   ]
+  },
+  {
+   "name": "granary",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..KKKKKK..",
+    ".KDDDDDDK.",
+    ".KSSSSSSK.",
+    ".KSKKKKSK.",
+    ".KSKYYKSK.",
+    ".KSSSSSSK.",
+    "..K.KK.K..",
+    "..K.KK.K..",
+    ".........."
+   ]
+  },
+  {
+   "name": "shelf-life",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    ".KKKKKKKK.",
+    ".KWWWWWWK.",
+    "..KYYYYK..",
+    "...KYYK...",
+    "...KYYK...",
+    "..KKYYKK..",
+    ".KYYYYYYK.",
+    ".KKKKKKKK.",
+    ".........."
+   ]
+  },
+  {
+   "name": "surplus",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..........",
+    "...KKKK...",
+    "..KYYYYK..",
+    "..KKKKKK..",
+    ".KYYKKYYK.",
+    ".KYYKKYYK.",
+    ".KKKKKKKK.",
+    ".KYYYYYYK.",
+    ".KKKKKKKK."
    ]
   }
  ]

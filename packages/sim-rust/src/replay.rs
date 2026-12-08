@@ -1,7 +1,7 @@
 //! Versioned command log. Restore by replaying inputs against the same rules.
 
 use crate::calendar::{HOURS_PER_DAY, HOURS_PER_MONTH};
-use crate::campaign::{Activity, Difficulty, Input, MAX_INPUTS};
+use crate::campaign::{Activity, CampaignOptions, Difficulty, Input, MAX_INPUTS};
 use crate::demo_world::{Decree, LifeAction, World, END_MONTH, MAX_LIVING, TOWN_COUNT};
 use crate::hash::Hasher;
 
@@ -11,7 +11,38 @@ const MONTHLY_RULESET: u32 = 3;
 const DAILY_RULESET: u32 = 4;
 const SUPPLY_RULESET: u32 = 5;
 const WELL_RULESET: u32 = 6;
+const RELOCATION_RULESET: u32 = 7;
+const SHIPPING_RULESET: u32 = 8;
+const CARD_RULESET: u32 = 9;
+const CAREER_RULESET: u32 = 10;
+const TRADE_RULESET: u32 = 11;
+const STATE_RULESET: u32 = 12;
+const JUSTICE_RULESET: u32 = 13;
+const RUMOR_RULESET: u32 = 14;
+const UNREST_RULESET: u32 = 15;
+const POLITY_RULESET: u32 = 16;
+const COUNCIL_RULESET: u32 = 17;
+const REBELLION_RULESET: u32 = 18;
+const DIPLOMACY_RULESET: u32 = 19;
+const MIGRATION_RULESET: u32 = 20;
+const FUNERAL_RULESET: u32 = 21;
+const FLOOD_RULESET: u32 = 22;
+const SPOILAGE_RULESET: u32 = 23;
 const HISTORICAL_FLAG: u32 = 1 << 31;
+const CAREER_FLAG: u32 = 1 << 30;
+const TRADE_FLAG: u32 = 1 << 29;
+const STATE_FLAG: u32 = 1 << 28;
+const JUSTICE_FLAG: u32 = 1 << 27;
+const RUMOR_FLAG: u32 = 1 << 26;
+const UNREST_FLAG: u32 = 1 << 25;
+const POLITY_FLAG: u32 = 1 << 24;
+const COUNCIL_FLAG: u32 = 1 << 23;
+const REBELLION_FLAG: u32 = 1 << 22;
+const DIPLOMACY_FLAG: u32 = 1 << 21;
+const MIGRATION_FLAG: u32 = 1 << 20;
+const FUNERAL_FLAG: u32 = 1 << 19;
+const FLOOD_FLAG: u32 = 1 << 18;
+const SPOILAGE_FLAG: u32 = 1 << 17;
 const HEADER_BYTES: usize = 24;
 const LEGACY_ORDER_BYTES: usize = 6;
 const ORDER_BYTES: usize = 9;
@@ -33,8 +64,108 @@ pub fn encode(world: &World) -> Vec<u8> {
                 HISTORICAL_FLAG
             } else {
                 0
+            }
+            | if campaign.careers_enabled() {
+                CAREER_FLAG
+            } else {
+                0
+            }
+            | if campaign.trade_enabled() {
+                TRADE_FLAG
+            } else {
+                0
+            }
+            | if campaign.state_enabled() {
+                STATE_FLAG
+            } else {
+                0
+            }
+            | if campaign.justice_enabled() {
+                JUSTICE_FLAG
+            } else {
+                0
+            }
+            | if campaign.rumors_enabled() {
+                RUMOR_FLAG
+            } else {
+                0
+            }
+            | if campaign.unrest_enabled() {
+                UNREST_FLAG
+            } else {
+                0
+            }
+            | if campaign.polity_enabled() {
+                POLITY_FLAG
+            } else {
+                0
+            }
+            | if campaign.council_enabled() {
+                COUNCIL_FLAG
+            } else {
+                0
+            }
+            | if campaign.rebellion_enabled() {
+                REBELLION_FLAG
+            } else {
+                0
+            }
+            | if campaign.diplomacy_enabled() {
+                DIPLOMACY_FLAG
+            } else {
+                0
+            }
+            | if campaign.migration_enabled() {
+                MIGRATION_FLAG
+            } else {
+                0
+            }
+            | if campaign.funerals_enabled() {
+                FUNERAL_FLAG
+            } else {
+                0
+            }
+            | if campaign.floods_enabled() {
+                FLOOD_FLAG
+            } else {
+                0
+            }
+            | if campaign.spoilage_enabled() {
+                SPOILAGE_FLAG
+            } else {
+                0
             };
-        let mut version = DAILY_RULESET;
+        let mut version = if campaign.spoilage_enabled() {
+            SPOILAGE_RULESET
+        } else if campaign.floods_enabled() {
+            FLOOD_RULESET
+        } else if campaign.funerals_enabled() {
+            FUNERAL_RULESET
+        } else if campaign.migration_enabled() {
+            MIGRATION_RULESET
+        } else if campaign.diplomacy_enabled() {
+            DIPLOMACY_RULESET
+        } else if campaign.rebellion_enabled() {
+            REBELLION_RULESET
+        } else if campaign.council_enabled() {
+            COUNCIL_RULESET
+        } else if campaign.polity_enabled() {
+            POLITY_RULESET
+        } else if campaign.unrest_enabled() {
+            UNREST_RULESET
+        } else if campaign.rumors_enabled() {
+            RUMOR_RULESET
+        } else if campaign.justice_enabled() {
+            JUSTICE_RULESET
+        } else if campaign.state_enabled() {
+            STATE_RULESET
+        } else if campaign.trade_enabled() {
+            TRADE_RULESET
+        } else if campaign.careers_enabled() {
+            CAREER_RULESET
+        } else {
+            DAILY_RULESET
+        };
         let records = campaign
             .inputs
             .iter()
@@ -51,9 +182,41 @@ pub fn encode(world: &World) -> Vec<u8> {
                     version = version.max(SUPPLY_RULESET);
                     (*tick, 7, *town as u32)
                 }
+                Input::Dikes { tick, town } => {
+                    version = version.max(FLOOD_RULESET);
+                    (*tick, 13, *town as u32)
+                }
                 Input::Irrigate { tick, town } => {
-                    version = WELL_RULESET;
+                    version = version.max(WELL_RULESET);
                     (*tick, 8, *town as u32)
+                }
+                Input::Career {
+                    tick,
+                    person,
+                    track,
+                } => {
+                    version = version.max(CAREER_RULESET);
+                    (*tick, 12, (*person as u32) << 3 | u32::from(*track))
+                }
+                Input::Choice {
+                    tick,
+                    person,
+                    option,
+                } => {
+                    version = version.max(CARD_RULESET);
+                    (*tick, 11, (*person as u32) << 3 | u32::from(*option))
+                }
+                Input::Relocate {
+                    tick,
+                    resident,
+                    destination,
+                } => {
+                    version = version.max(RELOCATION_RULESET);
+                    (*tick, 9, (resident * TOWN_COUNT + destination) as u32)
+                }
+                Input::Sail { tick, from, to } => {
+                    version = version.max(SHIPPING_RULESET);
+                    (*tick, 10, (from * TOWN_COUNT + to) as u32)
                 }
             })
             .collect();
@@ -111,7 +274,11 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let version = word(&data[8..]);
     let record_bytes = match version {
         1 => LEGACY_ORDER_BYTES, // Rules still match for games with only harvest decrees.
-        2 | MONTHLY_RULESET | DAILY_RULESET | SUPPLY_RULESET | WELL_RULESET => ORDER_BYTES,
+        2 | MONTHLY_RULESET | DAILY_RULESET | SUPPLY_RULESET | WELL_RULESET
+        | RELOCATION_RULESET | SHIPPING_RULESET | CARD_RULESET | CAREER_RULESET | TRADE_RULESET
+        | STATE_RULESET | JUSTICE_RULESET | RUMOR_RULESET | UNREST_RULESET | POLITY_RULESET
+        | COUNCIL_RULESET | REBELLION_RULESET | DIPLOMACY_RULESET | MIGRATION_RULESET
+        | FUNERAL_RULESET | FLOOD_RULESET | SPOILAGE_RULESET => ORDER_BYTES,
         _ => return Err("La partida pertenece a otra versión de la simulación."),
     };
     if !(data.len() - HEADER_BYTES).is_multiple_of(record_bytes) {
@@ -123,8 +290,54 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let seed = word(&data[12..]);
     let raw_founders = word(&data[16..]);
     let daily = version >= DAILY_RULESET;
+    let careers = daily && raw_founders & CAREER_FLAG != 0;
+    let trade = daily && raw_founders & TRADE_FLAG != 0;
+    let state = daily && raw_founders & STATE_FLAG != 0;
+    let justice = daily && raw_founders & JUSTICE_FLAG != 0;
+    let rumors = daily && raw_founders & RUMOR_FLAG != 0;
+    let unrest = daily && raw_founders & UNREST_FLAG != 0;
+    let polity = daily && raw_founders & POLITY_FLAG != 0;
+    let council = daily && raw_founders & COUNCIL_FLAG != 0;
+    let rebellion = daily && raw_founders & REBELLION_FLAG != 0;
+    let diplomacy = daily && raw_founders & DIPLOMACY_FLAG != 0;
+    let migration = daily && raw_founders & MIGRATION_FLAG != 0;
+    let funerals = daily && raw_founders & FUNERAL_FLAG != 0;
+    let floods = daily && raw_founders & FLOOD_FLAG != 0;
+    let spoilage = daily && raw_founders & SPOILAGE_FLAG != 0;
+    if careers && version < CAREER_RULESET
+        || trade && (!careers || version < TRADE_RULESET)
+        || state && version < STATE_RULESET
+        || justice && (!state || version < JUSTICE_RULESET)
+        || rumors && (!justice || version < RUMOR_RULESET)
+        || unrest && (!state || version < UNREST_RULESET)
+        || polity && (!unrest || version < POLITY_RULESET)
+        || council && (!polity || version < COUNCIL_RULESET)
+        || rebellion && (!council || version < REBELLION_RULESET)
+        || diplomacy && (!polity || version < DIPLOMACY_RULESET)
+        || migration && version < MIGRATION_RULESET
+        || funerals && version < FUNERAL_RULESET
+        || floods && version < FLOOD_RULESET
+        || spoilage && version < SPOILAGE_RULESET
+    {
+        return Err("Archivo de partida inválido.");
+    }
     let founders = if daily {
-        raw_founders & !HISTORICAL_FLAG
+        raw_founders
+            & !(HISTORICAL_FLAG
+                | CAREER_FLAG
+                | TRADE_FLAG
+                | STATE_FLAG
+                | JUSTICE_FLAG
+                | RUMOR_FLAG
+                | UNREST_FLAG
+                | POLITY_FLAG
+                | COUNCIL_FLAG
+                | REBELLION_FLAG
+                | DIPLOMACY_FLAG
+                | MIGRATION_FLAG
+                | FUNERAL_FLAG
+                | FLOOD_FLAG
+                | SPOILAGE_FLAG)
     } else {
         raw_founders
     };
@@ -148,7 +361,23 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     }
 
     let mut world = if daily {
-        World::new_campaign(seed, founders, difficulty)
+        let options = CampaignOptions {
+            careers,
+            trade,
+            state,
+            justice,
+            rumors,
+            unrest,
+            polity,
+            council,
+            rebellion,
+            diplomacy,
+            migration,
+            funerals,
+            floods,
+            spoilage,
+        };
+        World::new_campaign_with_options(seed, founders, difficulty, options)
     } else {
         World::new(seed, founders)
     };
@@ -179,6 +408,15 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             }
             7 if version >= SUPPLY_RULESET => world.open_rations(target)?,
             8 if version >= WELL_RULESET => world.irrigate(target)?,
+            13 if version >= FLOOD_RULESET => world.build_dikes(target)?,
+            12 if version >= CAREER_RULESET => world.choose_track(target >> 3, target & 7)?,
+            11 if version >= CARD_RULESET => world.choose_card(target >> 3, target & 7)?,
+            9 if version >= RELOCATION_RULESET => {
+                world.relocate_household(target / TOWN_COUNT, target % TOWN_COUNT)?;
+            }
+            10 if version >= SHIPPING_RULESET => {
+                world.send_sea_grain(target / TOWN_COUNT, target % TOWN_COUNT)?;
+            }
             16.. if daily => world.decide(
                 target,
                 *Activity::ALL

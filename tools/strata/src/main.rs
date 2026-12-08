@@ -20,7 +20,11 @@ const HELP: &str = "cargo strata <comando>
   windows [salida] [ISCC.exe]   Crea el instalador con Inno Setup.
   mac [salida]                  Crea un DMG en macOS.
   arte list|validate            Lista o valida el contenido gráfico.
-  arte build [salida]           Reconstruye los atlas a partir de sus PNG.";
+  arte build [salida]           Reconstruye los atlas a partir de sus PNG.
+  arte generate [salida]        Genera todo el arte procedural desde las recetas.
+  arte pack [salida]            Empaqueta hojas, mapas, LUT, escenas, layout, manifest e índice.
+  arte palette [salida]         Regenera la paleta strata_core_v1.json.
+  arte verify                   Comprueba que el generador reproduce los PNG guardados.";
 
 fn main() -> ExitCode {
     if let Err(error) = run() {
@@ -87,7 +91,25 @@ fn run() -> Result {
             [action, output @ ..] if action == "build" && output.len() <= 1 => {
                 art::rebuild(&repo, &destination(&repo, output.first(), "dist/art")?)?;
             }
-            _ => return Err("Usa arte list, validate o build [salida].".into()),
+            [action] if action == "verify" => art::verify(&repo)?,
+            [action, output @ ..] if action == "generate" && output.len() <= 1 => {
+                art::generate(
+                    &repo,
+                    &destination(&repo, output.first(), "dist/art-generated")?,
+                )?;
+            }
+            [action, output @ ..] if action == "pack" && output.len() <= 1 => {
+                art::pack(&repo, &destination(&repo, output.first(), "dist/art-packed")?)?;
+            }
+            [action, output @ ..] if action == "palette" && output.len() <= 1 => {
+                art::palette(&repo, &destination(&repo, output.first(), "dist/art-palette")?)?;
+            }
+            _ => {
+                return Err(
+                    "Usa arte list, validate, verify, build [salida], generate [salida], pack [salida] o palette [salida]."
+                        .into(),
+                )
+            }
         },
         _ => return Err(format!("Comando u opciones desconocidos.\n{HELP}").into()),
     }

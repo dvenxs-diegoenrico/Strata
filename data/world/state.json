@@ -1,0 +1,6 @@
+{
+  "wealthLevy": { "exemptPerHome": 15000, "monthlyBasisPoints": 40 },
+  "estateLevy": { "exempt": 8000, "permille": 150 },
+  "tariffPermille": 50,
+  "works": { "reservePerPerson": 40, "monthlyPermille": 300 }
+}

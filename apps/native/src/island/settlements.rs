@@ -1,17 +1,37 @@
-use super::{Building, Layout, Prop};
+use super::{civic, Building, Layout, Prop};
 use std::collections::BTreeMap;
 use strata_sim::demo_world::TOWN_COUNT;
 
-pub const SIZE: [usize; 2] = [80, 60];
-pub const TOWNS: [[i32; 2]; TOWN_COUNT] = [[22, 42], [34, 49], [60, 39], [59, 20], [34, 31]];
+const SOURCE_SIZE: [usize; 2] = [80, 60];
+pub const SIZE: [usize; 2] = [108, 78];
+const TOWNS: [[i32; 2]; TOWN_COUNT] = [[22, 42], [34, 49], [60, 39], [59, 20], [34, 31]];
+const EAST: i32 = 48;
+const SOUTH: i32 = 30;
+const SHIFT: [[i32; 2]; 3] = [[0, 8], [24, 2], [24, 16]];
+
+const fn region(x: i32, y: i32) -> usize {
+    if x < EAST {
+        0
+    } else if y < SOUTH {
+        1
+    } else {
+        2
+    }
+}
+
+pub const fn archipelago_point([x, y]: [i32; 2]) -> [i32; 2] {
+    let [dx, dy] = SHIFT[region(x, y)];
+    [x + dx, y + dy]
+}
 
 pub const fn town_points() -> [(f32, f32); TOWN_COUNT] {
     let mut points = [(0.0, 0.0); TOWN_COUNT];
     let mut index = 0;
     while index < TOWN_COUNT {
+        let [x, y] = archipelago_point(TOWNS[index]);
         points[index] = (
-            (TOWNS[index][0] as f32 + 0.5) / SIZE[0] as f32,
-            (TOWNS[index][1] as f32 + 0.5) / SIZE[1] as f32,
+            (x as f32 + 0.5) / SIZE[0] as f32,
+            (y as f32 + 0.5) / SIZE[1] as f32,
         );
         index += 1;
     }
@@ -69,7 +89,7 @@ struct Terrain<'a> {
 
 impl Terrain<'_> {
     fn index([x, y]: [i32; 2]) -> usize {
-        y as usize * SIZE[0] + x as usize
+        y as usize * SOURCE_SIZE[0] + x as usize
     }
 
     fn id(&self, point: [i32; 2]) -> &str {
@@ -113,8 +133,8 @@ impl Terrain<'_> {
         let vertical = self.tile("terrain_riverine_village_road-ns_intact");
         let cross = self.tile("terrain_riverine_village_road-cross_intact");
         let bridge = self.tile("prop_riverine_village_bridge-ew_intact");
-        for y in 1..SIZE[1] as i32 - 1 {
-            for x in 1..SIZE[0] as i32 - 1 {
+        for y in 1..SOURCE_SIZE[1] as i32 - 1 {
+            for x in 1..SOURCE_SIZE[0] as i32 - 1 {
                 let point = [x, y];
                 if !self.road[Self::index(point)] {
                     continue;
@@ -144,16 +164,16 @@ impl Terrain<'_> {
 
 pub(super) fn expand(mut layout: Layout) -> Layout {
     let [width, depth] = layout.size;
-    assert_eq!([width * 2, depth * 2], SIZE);
+    assert_eq!([width * 2, depth * 2], SOURCE_SIZE);
     let mut terrain = Terrain {
         ids: &layout.tiles,
-        cells: (0..SIZE[1])
+        cells: (0..SOURCE_SIZE[1])
             .flat_map(|y| {
                 let old = &layout.cells;
-                (0..SIZE[0]).map(move |x| old[(y / 2) * width + x / 2].clone())
+                (0..SOURCE_SIZE[0]).map(move |x| old[(y / 2) * width + x / 2].clone())
             })
             .collect(),
-        road: vec![false; SIZE[0] * SIZE[1]],
+        road: vec![false; SOURCE_SIZE[0] * SOURCE_SIZE[1]],
     };
     let meadow = terrain.tile("terrain_woodland_origins_meadow-a_base");
     let ash = terrain.tile("terrain_volcanic_origins_ash-a_base");
@@ -161,8 +181,8 @@ pub(super) fn expand(mut layout: Layout) -> Layout {
     let river = terrain.tile("water_riverine_origins_river-ns_base");
     let field = terrain.tile("terrain_farmland_village_fertile-a_base");
     let field_b = terrain.tile("terrain_farmland_village_fertile-b_base");
-    for y in 0..SIZE[1] as i32 {
-        for x in 0..SIZE[0] as i32 {
+    for y in 0..SOURCE_SIZE[1] as i32 {
+        for x in 0..SOURCE_SIZE[0] as i32 {
             let point = [x, y];
             let id = terrain.id(point);
             if id.contains("bridge") {
@@ -209,7 +229,8 @@ pub(super) fn expand(mut layout: Layout) -> Layout {
     terrain.path(&[[22, 42], [22, 47], [34, 47], [34, 49]]);
     terrain.path(&[[34, 49], [34, 31]]);
     terrain.path(&[[34, 31], [44, 31], [44, 27], [55, 27], [55, 22], [59, 22]]);
-    terrain.path(&[[59, 20], [59, 35], [60, 35], [60, 39]]);
+    terrain.path(&[[59, 20], [59, 25], [53, 25]]);
+    terrain.path(&[[60, 39], [51, 39]]);
     terrain.path(&[[55, 42], [66, 42], [66, 46]]);
     terrain.path(&[[19, 46], [22, 46]]);
     terrain.path(&[[57, 16], [59, 16]]);
@@ -220,6 +241,7 @@ pub(super) fn expand(mut layout: Layout) -> Layout {
         y: y as f32,
         state: "intact".into(),
         sprites: BTreeMap::from([("intact".into(), sprite.into())]),
+        chimney: false,
     };
     let mut buildings: Vec<_> = LANDMARKS
         .iter()
@@ -268,6 +290,24 @@ pub(super) fn expand(mut layout: Layout) -> Layout {
         }
     }
 
+    let mut civic_props = Vec::new();
+    for (town, &centre) in TOWNS.iter().enumerate() {
+        let (placed, extras) = civic::place(centre, &civic::PLANS[town], |p| {
+            terrain.land(p)
+                && !terrain.road[Terrain::index(p)]
+                && !LANDMARKS.iter().any(|landmark| landmark.point == p)
+                && !buildings
+                    .iter()
+                    .any(|b| b.x as i32 == p[0] && b.y as i32 == p[1])
+        });
+        buildings.extend(
+            placed
+                .into_iter()
+                .map(|(point, sprite)| building(point, sprite)),
+        );
+        civic_props.extend(extras);
+    }
+
     layout.props.retain_mut(|prop| {
         prop.x *= 2.0;
         prop.y *= 2.0;
@@ -310,13 +350,159 @@ pub(super) fn expand(mut layout: Layout) -> Layout {
             sprite: "prop_harbor_town_crate-a_intact".into(),
         });
     }
-    layout.volcano = layout.volcano.map(|n| n * 2.0);
-    for boat in &mut layout.boats {
-        boat.a = boat.a.map(|n| n * 2.0);
-        boat.b = boat.b.map(|n| n * 2.0);
+    for ([x, y], sprite) in civic_props {
+        layout.props.push(Prop {
+            x: x as f32 + 0.5,
+            y: y as f32 + 0.5,
+            s: 0.95,
+            sprite: sprite.into(),
+        });
     }
+    let offset = |x: &mut f32, y: &mut f32| {
+        let [dx, dy] = SHIFT[region(*x as i32, *y as i32)];
+        *x += dx as f32;
+        *y += dy as f32;
+    };
+    let deep = terrain.tile("water_coastal_origins_deep-a_base");
+    let shallows = terrain.tile("water_coastal_origins_shallow-a_base");
+    let beach = terrain.tile("terrain_coastal_origins_beach-a_base");
+    let mut cells = vec![(deep, 0, 1, 2, 3, String::new()); SIZE[0] * SIZE[1]];
+    for y in 0..SOURCE_SIZE[1] as i32 {
+        for x in 0..SOURCE_SIZE[0] as i32 {
+            let [nx, ny] = archipelago_point([x, y]);
+            let target = ny as usize * SIZE[0] + nx as usize;
+            let distance = cut_distance(x, y);
+            let id = terrain.id([x, y]);
+            cells[target] = if id.starts_with("water_coastal") || distance >= 3 {
+                terrain.cells[Terrain::index([x, y])].clone()
+            } else {
+                let tile = match distance {
+                    ..=-1 => deep,
+                    0 => shallows,
+                    _ => beach,
+                };
+                (tile, 0, 1, 2, 3, String::new())
+            };
+        }
+    }
+    layout.props.retain_mut(|prop| {
+        if cut_distance(prop.x as i32, prop.y as i32) < 3 {
+            return false;
+        }
+        offset(&mut prop.x, &mut prop.y);
+        true
+    });
+    for house in &mut buildings {
+        offset(&mut house.x, &mut house.y);
+    }
+    layout.volcano = [layout.volcano[0] * 2.0, layout.volcano[1] * 2.0 + 8.0];
+    for boat in &mut layout.boats {
+        boat.a = [boat.a[0] * 2.0, boat.a[1] * 2.0 + 8.0];
+        boat.b = [boat.b[0] * 2.0, boat.b[1] * 2.0 + 8.0];
+    }
+    for point in layout
+        .emitters
+        .splash
+        .iter_mut()
+        .chain(layout.emitters.ash.iter_mut())
+    {
+        let (mut x, mut y) = (point[0] * 2.0, point[1] * 2.0);
+        offset(&mut x, &mut y);
+        *point = [x, y];
+    }
+    layout.boats.truncate(1);
     layout.size = SIZE;
-    layout.cells = terrain.cells;
+    layout.cells = cells;
     layout.buildings = buildings;
     layout
+}
+
+fn cut_distance(x: i32, y: i32) -> i32 {
+    let erosion = [1, 1, 2, 2, 3, 2, 1, 0, 0, 1][(y / 2) as usize % 10];
+    if x < EAST {
+        EAST - x - 1 - erosion
+    } else {
+        let vertical = if y < SOUTH { SOUTH - y - 1 } else { y - SOUTH };
+        (x - EAST - erosion).min(vertical - (x / 4).rem_euclid(3))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sea_routes;
+    use strata_sim::campaign::island_of;
+
+    #[test]
+    fn towns_keep_their_landmarks_and_routes_stay_on_water() {
+        let layout = expand(serde_json::from_str(super::super::LAYOUT).unwrap());
+        let salt_water = |x: usize, y: usize| {
+            layout.tiles[layout.cells[y * SIZE[0] + x].0].starts_with("water_coastal")
+        };
+        for (town, point) in TOWNS.iter().enumerate() {
+            assert_eq!(region(point[0], point[1]), island_of(town));
+        }
+        for point in TOWNS
+            .into_iter()
+            .chain(LANDMARKS.iter().map(|landmark| landmark.point))
+        {
+            let [x, y] = archipelago_point(point);
+            assert!(!salt_water(x as usize, y as usize));
+        }
+        for from in 0..sea_routes::PORTS.len() {
+            for to in from + 1..sea_routes::PORTS.len() {
+                assert!(sea_routes::dashes(from, to)
+                    .all(|point| salt_water(point.x as usize, point.y as usize)));
+            }
+        }
+    }
+
+    #[test]
+    fn every_town_gets_its_civic_buildings_on_dry_land() {
+        let layout = expand(serde_json::from_str(super::super::LAYOUT).unwrap());
+        let dry = |x: f32, y: f32| {
+            let tile = &layout.tiles[layout.cells[y as usize * SIZE[0] + x as usize].0];
+            !tile.starts_with("water_coastal")
+        };
+        for (town, plan) in civic::PLANS.iter().enumerate() {
+            for sprite in plan.buildings {
+                let found: Vec<_> = layout
+                    .buildings
+                    .iter()
+                    .filter(|b| b.sprites.values().any(|s| s == sprite))
+                    .collect();
+                assert!(!found.is_empty(), "town {town}: {sprite} was not placed");
+                assert!(
+                    found.iter().all(|b| dry(b.x, b.y)),
+                    "{sprite} stands in the sea"
+                );
+            }
+        }
+        let mut cells: Vec<_> = layout
+            .buildings
+            .iter()
+            .map(|b| (b.x as i32, b.y as i32))
+            .collect();
+        let before = cells.len();
+        cells.sort();
+        cells.dedup();
+        assert_eq!(cells.len(), before, "two buildings share a tile");
+    }
+
+    #[test]
+    fn emitters_follow_the_island_when_it_is_expanded() {
+        let layout = expand(serde_json::from_str(super::super::LAYOUT).unwrap());
+        assert!(!layout.emitters.splash.is_empty() && !layout.emitters.ash.is_empty());
+        let inside = |p: &[f32; 2]| {
+            p[0] >= 0.0 && p[1] >= 0.0 && p[0] < SIZE[0] as f32 && p[1] < SIZE[1] as f32
+        };
+        assert!(layout.emitters.splash.iter().all(inside));
+        assert!(layout.emitters.ash.iter().all(inside));
+        // The ash falls around the volcano, wherever the expansion moved it.
+        for p in &layout.emitters.ash {
+            assert!(
+                (p[0] - layout.volcano[0]).abs() < 6.0 && (p[1] - layout.volcano[1]).abs() < 6.0
+            );
+        }
+    }
 }

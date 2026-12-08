@@ -1,0 +1,5 @@
+{
+  "keepDays": 180,
+  "basePermille": 15,
+  "excessPermille": 80
+}

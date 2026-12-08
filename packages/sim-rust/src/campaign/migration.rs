@@ -1,0 +1,182 @@
+//! Autonomous migration (DESIGN §3.5 and §5.2). A town that stays in crisis for several months
+//! (hunger above a threshold, or drought) sends households away gradually, poorest first. Each
+//! picks the neighbouring town on the same island that is best on food, water, space and
+//! ties (positive opinions toward people already living there). Nobody moves between islands
+//! (no ships for households yet), nobody moves into a crisis, and a household that has just
+//! moved stays put for two years. No coins change: a household takes its purse with it.
+//!
+//! Switched on per game and recorded in the save header, so earlier saves replay as they did.
+use super::*;
+use serde::Deserialize;
+use std::sync::OnceLock;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Rules {
+    crisis_months: u32,
+    push_shortage_percent: u32,
+    pull_shortage_percent: u32,
+    min_water: u32,
+    per_month: usize,
+    residents_per_extra: u32,
+    cooldown_months: u32,
+    shortage_weight: i64,
+    space_divisor: i64,
+    kin_weight: i64,
+}
+
+fn rules() -> &'static Rules {
+    static RULES: OnceLock<Rules> = OnceLock::new();
+    RULES.get_or_init(|| {
+        let rules: Rules =
+            serde_json::from_str(include_str!("../../../../data/world/migration.json"))
+                .expect("Strata migration data");
+        assert!(rules.space_divisor > 0 && rules.residents_per_extra > 0);
+        rules
+    })
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct MigrationTotals {
+    pub households: u32,
+    pub people: u32,
+}
+
+impl Campaign {
+    pub fn migration_enabled(&self) -> bool {
+        self.migration_on
+    }
+
+    pub fn migration_totals(&self) -> MigrationTotals {
+        self.migration_totals
+    }
+
+    /// Months in a row this town has been in crisis.
+    pub fn crisis_months(&self, town: usize) -> u32 {
+        self.crisis[town]
+    }
+
+    fn in_crisis(&self, world: &World, town: usize) -> bool {
+        let shortage = self
+            .food_report(town)
+            .map_or(0, |report| report.shortage_percent());
+        world.towns[town].drought() || shortage >= rules().push_shortage_percent
+    }
+
+    /// How attractive a town is for a household, or None when it cannot take them.
+    fn pull(&self, world: &World, town: usize, home: usize) -> Option<i64> {
+        let rule = rules();
+        let members = self.homes[home].members.len() as u32;
+        let target = &world.towns[town];
+        let shortage = self
+            .food_report(town)
+            .map_or(0, |report| report.shortage_percent());
+        if target.drought()
+            || shortage >= rule.pull_shortage_percent
+            || self
+                .well(town)
+                .is_some_and(|well| u32::from(well.water) < rule.min_water)
+            || members > target.available_capacity()
+        {
+            return None;
+        }
+        let kin = self.homes[home]
+            .members
+            .iter()
+            .flat_map(|&id| self.lives[id].opinions.iter())
+            .filter(|&&(other, opinion)| {
+                opinion > 0
+                    && world.people[other].died.is_none()
+                    && world.people[other].town == town
+            })
+            .count() as i64;
+        Some(
+            -(shortage as i64) * rule.shortage_weight
+                + i64::from(target.available_capacity()) / rule.space_divisor
+                + kin * rule.kin_weight,
+        )
+    }
+
+    pub(super) fn monthly_migration(&mut self, world: &mut World) {
+        if !self.migration_on {
+            return;
+        }
+        let rule = rules();
+        let month = self.day / DAYS_PER_MONTH;
+        for town in 0..TOWN_COUNT {
+            if self.in_crisis(world, town) {
+                self.crisis[town] += 1;
+            } else {
+                self.crisis[town] = 0;
+            }
+        }
+        for town in 0..TOWN_COUNT {
+            if self.crisis[town] < rule.crisis_months {
+                continue;
+            }
+            let quota = 1.max(rule.per_month)
+                + (world.towns[town].population / rule.residents_per_extra) as usize;
+            let mut homes: Vec<usize> = (0..self.homes.len())
+                .filter(|&h| {
+                    self.homes[h].town == town
+                        && !self.homes[h].members.is_empty()
+                        && self
+                            .moved
+                            .get(&h)
+                            .is_none_or(|m| month >= m + rule.cooldown_months)
+                })
+                .collect();
+            homes.sort_by_key(|&h| (self.homes[h].coins, h));
+            let mut sent = 0;
+            for home in homes {
+                if sent == quota {
+                    break;
+                }
+                let best = (0..TOWN_COUNT)
+                    .filter(|&t| t != town && island_of(t) == island_of(town))
+                    .filter_map(|t| self.pull(world, t, home).map(|score| (score, t)))
+                    .max_by_key(|&(score, t)| (score, std::cmp::Reverse(t)));
+                let Some((_, destination)) = best else {
+                    continue;
+                };
+                self.migrate(world, home, destination, month);
+                sent += 1;
+            }
+        }
+    }
+
+    fn migrate(&mut self, world: &mut World, home: usize, destination: usize, month: u32) {
+        let origin = self.homes[home].town;
+        let members = self.homes[home].members.clone();
+        self.homes[home].town = destination;
+        world.towns[origin].population -= members.len() as u32;
+        world.towns[destination].population += members.len() as u32;
+        for &id in &members {
+            world.people[id].town = destination;
+            if self.lives[id].practitioner {
+                self.practitioners[origin] -= 1;
+                self.practitioners[destination] += 1;
+            }
+        }
+        self.moved.insert(home, month);
+        self.migration_totals.households += 1;
+        self.migration_totals.people += members.len() as u32;
+        let head = members[0];
+        let text = format!(
+            "El hogar de {} ({} personas) emigra de {} a {}: la crisis lleva {} meses.",
+            world.people[head].name(head),
+            members.len(),
+            TOWN_NAMES[origin],
+            TOWN_NAMES[destination],
+            self.crisis[origin]
+        );
+        let cause = self.weather_causes[origin];
+        self.event_add(
+            EventKind::Relocation,
+            Some(destination),
+            &members,
+            cause,
+            text,
+        );
+    }
+}

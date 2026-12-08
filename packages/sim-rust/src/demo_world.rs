@@ -125,6 +125,10 @@ pub struct Town {
 pub(crate) const DRY_CLIMATE: u32 = 82;
 
 impl Town {
+    pub fn available_capacity(&self) -> u32 {
+        self.capacity.saturating_sub(self.population)
+    }
+
     pub fn drought(&self) -> bool {
         self.weather < DRY_CLIMATE
             || self

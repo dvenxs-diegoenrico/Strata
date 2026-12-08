@@ -9,14 +9,47 @@ use ledger::{pay_wages, transfer, TownEconomy};
 use rules::{life, medicine, verbs};
 use std::collections::BTreeMap;
 
+mod cards;
+mod careers;
+mod council;
+mod diplomacy;
+mod floods;
+mod funerals;
 mod intervention;
+mod justice;
 mod ledger;
+mod migration;
 mod people;
+mod polity;
+mod rebellion;
+mod relocation;
 mod rules;
+mod rumors;
+mod shipping;
+mod spoilage;
+mod state;
+mod trade;
+mod unrest;
 mod weather;
+pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
+pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
+pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
+pub use diplomacy::{DiplomacyTotals, War};
+pub use floods::{FloodTotals, FloodWatch};
+pub use funerals::FuneralTotals;
 pub use intervention::RATIONS_COST;
+pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
+pub use migration::MigrationTotals;
 pub use people::{Condition, DeathCause, Life};
+pub use polity::{PolityTotals, Seat};
+pub use rebellion::{Rebellion, RebellionTotals};
+pub use relocation::Relocation;
+pub use rumors::{RumorTotals, Tale};
+pub use shipping::{island_of, sea_travel_days, MerchantTrip, SeaCargo, ISLAND_NAMES};
+pub use state::{CampaignOptions, StateTotals};
+pub use trade::{MerchantRecord, TradeTotals};
+pub use unrest::UnrestTotals;
 pub use weather::{DroughtWatch, WellStatus, IRRIGATION_COST};
 
 const DAYS_PER_YEAR: u32 = 12 * DAYS_PER_MONTH;
@@ -133,9 +166,43 @@ pub struct Decision {
 pub(crate) enum Input {
     Decree(crate::replay::Order),
     Activity(Decision),
-    Grain { tick: u32, from: usize, to: usize },
-    Rations { tick: u32, town: usize },
-    Irrigate { tick: u32, town: usize },
+    Grain {
+        tick: u32,
+        from: usize,
+        to: usize,
+    },
+    Rations {
+        tick: u32,
+        town: usize,
+    },
+    Irrigate {
+        tick: u32,
+        town: usize,
+    },
+    Choice {
+        tick: u32,
+        person: usize,
+        option: u8,
+    },
+    Career {
+        tick: u32,
+        person: usize,
+        track: u8,
+    },
+    Dikes {
+        tick: u32,
+        town: usize,
+    },
+    Relocate {
+        tick: u32,
+        resident: usize,
+        destination: usize,
+    },
+    Sail {
+        tick: u32,
+        from: usize,
+        to: usize,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -160,6 +227,22 @@ pub enum EventKind {
     RationsDelivered,
     WeatherWarning,
     Irrigation,
+    Choice,
+    Career,
+    Relocation,
+    SeaDeparture,
+    SeaArrival,
+    Levy,
+    Crime,
+    Justice,
+    Rumor,
+    Unrest,
+    Politics,
+    Law,
+    War,
+    Diplomacy,
+    Funeral,
+    Flood,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -215,10 +298,72 @@ pub struct Campaign {
     ration_orders: [Option<RationOrder>; TOWN_COUNT],
     sent_on: [Option<u32>; TOWN_COUNT],
     deaths_by_town: [TownDeaths; TOWN_COUNT],
+    last_relocation: [Option<u32>; TOWN_COUNT],
+    relocations: u32,
+    sea_cargo: Vec<SeaCargo>,
     institution: Option<usize>,
     events: Vec<Event>,
     pub(crate) inputs: Vec<Input>,
     pending: BTreeMap<usize, Pending>,
+    obligations: BTreeMap<usize, Obligation>,
+    card_cooldown: BTreeMap<usize, u32>,
+    standing: BTreeMap<usize, [i8; 2]>,
+    strained: std::collections::BTreeSet<usize>,
+    careers: bool,
+    jobs: BTreeMap<usize, Job>,
+    falls: BTreeMap<usize, careers::Fall>,
+    trade: bool,
+    trade_book: BTreeMap<usize, MerchantRecord>,
+    trade_totals: TradeTotals,
+    state: bool,
+    treasury: [u64; TOWN_COUNT],
+    state_totals: StateTotals,
+    justice: bool,
+    watch: [u64; TOWN_COUNT],
+    justice_totals: JusticeTotals,
+    rumors: bool,
+    tales: Vec<Tale>,
+    hearsay: BTreeMap<usize, Vec<rumors::Hearsay>>,
+    rumor_totals: RumorTotals,
+    unrest_on: bool,
+    unrest: [u32; TOWN_COUNT],
+    protesting: [bool; TOWN_COUNT],
+    last_unrest: [Option<usize>; TOWN_COUNT],
+    levied: [u64; TOWN_COUNT],
+    relief: [u64; TOWN_COUNT],
+    unrest_totals: UnrestTotals,
+    riots_month: [u32; TOWN_COUNT],
+    polity: bool,
+    seats: [Option<Seat>; TOWN_COUNT],
+    polity_totals: PolityTotals,
+    council: bool,
+    clouts: [Clout; TOWN_COUNT],
+    council_totals: CouncilTotals,
+    rebellion_on: bool,
+    rebellions: [Option<Rebellion>; TOWN_COUNT],
+    seething: [u32; TOWN_COUNT],
+    rebellion_totals: RebellionTotals,
+    diplomacy_on: bool,
+    relations: [[i32; TOWN_COUNT]; TOWN_COUNT],
+    pacts: [[bool; TOWN_COUNT]; TOWN_COUNT],
+    traffic: [[u32; TOWN_COUNT]; TOWN_COUNT],
+    wars: Vec<War>,
+    war_ended: [Option<u32>; TOWN_COUNT],
+    diplomacy_totals: DiplomacyTotals,
+    migration_on: bool,
+    crisis: [u32; TOWN_COUNT],
+    moved: std::collections::BTreeMap<usize, u32>,
+    migration_totals: MigrationTotals,
+    funerals_on: bool,
+    funerals: Vec<(u32, usize, usize)>,
+    repute: std::collections::BTreeMap<usize, i32>,
+    funeral_totals: FuneralTotals,
+    floods_on: bool,
+    floods: Vec<floods::Flood>,
+    silt: [u32; TOWN_COUNT],
+    flood_totals: FloodTotals,
+    spoilage_on: bool,
+    spoiled: [u64; TOWN_COUNT],
 }
 
 impl Campaign {
@@ -242,10 +387,72 @@ impl Campaign {
             ration_orders: [None; TOWN_COUNT],
             sent_on: [None; TOWN_COUNT],
             deaths_by_town: [TownDeaths::default(); TOWN_COUNT],
+            last_relocation: [None; TOWN_COUNT],
+            relocations: 0,
+            sea_cargo: Vec::new(),
             institution: None,
             events: Vec::new(),
             inputs: Vec::new(),
             pending: BTreeMap::new(),
+            obligations: BTreeMap::new(),
+            card_cooldown: BTreeMap::new(),
+            standing: BTreeMap::new(),
+            strained: Default::default(),
+            careers: false,
+            jobs: BTreeMap::new(),
+            falls: BTreeMap::new(),
+            trade: false,
+            trade_book: BTreeMap::new(),
+            trade_totals: TradeTotals::default(),
+            state: false,
+            treasury: [0; TOWN_COUNT],
+            state_totals: StateTotals::default(),
+            justice: false,
+            watch: [0; TOWN_COUNT],
+            justice_totals: JusticeTotals::default(),
+            rumors: false,
+            tales: Vec::new(),
+            hearsay: BTreeMap::new(),
+            rumor_totals: RumorTotals::default(),
+            unrest_on: false,
+            unrest: [0; TOWN_COUNT],
+            protesting: [false; TOWN_COUNT],
+            last_unrest: [None; TOWN_COUNT],
+            levied: [0; TOWN_COUNT],
+            relief: [0; TOWN_COUNT],
+            unrest_totals: UnrestTotals::default(),
+            riots_month: [0; TOWN_COUNT],
+            polity: false,
+            council: false,
+            seats: [None; TOWN_COUNT],
+            polity_totals: PolityTotals::default(),
+            clouts: [Clout::default(); TOWN_COUNT],
+            council_totals: CouncilTotals::default(),
+            rebellion_on: false,
+            rebellions: [None; TOWN_COUNT],
+            seething: [0; TOWN_COUNT],
+            rebellion_totals: RebellionTotals::default(),
+            diplomacy_on: false,
+            relations: [[0; TOWN_COUNT]; TOWN_COUNT],
+            pacts: [[false; TOWN_COUNT]; TOWN_COUNT],
+            traffic: [[0; TOWN_COUNT]; TOWN_COUNT],
+            wars: Vec::new(),
+            war_ended: [None; TOWN_COUNT],
+            diplomacy_totals: DiplomacyTotals::default(),
+            migration_on: false,
+            crisis: [0; TOWN_COUNT],
+            moved: std::collections::BTreeMap::new(),
+            migration_totals: MigrationTotals::default(),
+            funerals_on: false,
+            funerals: Vec::new(),
+            repute: std::collections::BTreeMap::new(),
+            funeral_totals: FuneralTotals::default(),
+            floods_on: false,
+            floods: Vec::new(),
+            silt: [0; TOWN_COUNT],
+            flood_totals: FloodTotals::default(),
+            spoilage_on: false,
+            spoiled: [0; TOWN_COUNT],
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -328,6 +535,10 @@ impl Campaign {
         self.deaths_by_town.get(town).copied().unwrap_or_default()
     }
 
+    pub fn relocations(&self) -> u32 {
+        self.relocations
+    }
+
     pub fn ration_days(&self, town: usize) -> u32 {
         self.ration_orders
             .get(town)
@@ -350,6 +561,7 @@ impl Campaign {
     pub fn total_coins(&self) -> u64 {
         self.homes.iter().map(|home| home.coins).sum::<u64>()
             + self.markets.iter().map(|market| market.firm).sum::<u64>()
+            + self.treasury.iter().sum::<u64>()
     }
 
     pub fn houses(&self, world: &World) -> Vec<House> {
@@ -477,8 +689,15 @@ impl Campaign {
     pub(super) fn advance(&mut self, world: &mut World) {
         self.day += 1;
         self.update_weather(world);
+        self.daily_floods(world);
+        self.unload_ships(world);
+        self.merchant_voyages(world);
         self.make_decisions(world);
         self.feed(world);
+        self.settle_debts(world);
+        self.daily_funerals(world);
+        let offences = self.weekly_crime(world);
+        self.weekly_rumors(world, offences);
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
             for (i, market) in self.markets.iter_mut().enumerate() {
                 market.quote(world.towns[i].population, world.month, self.difficulty);
@@ -487,8 +706,17 @@ impl Campaign {
         self.health(world);
         world.month = self.day / DAYS_PER_MONTH;
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
+            self.monthly_state(world);
+            self.monthly_unrest(world);
+            self.monthly_polity(world);
+            self.monthly_council(world);
+            self.monthly_rebellion(world);
+            self.monthly_diplomacy(world);
+            self.monthly_migration(world);
+            self.monthly_spoilage();
             self.families(world);
             self.guardians(world);
+            self.monthly_careers(world);
             self.close_month(world);
             for market in &mut self.markets {
                 market.start_month();
@@ -593,7 +821,8 @@ impl Campaign {
 
     fn feed(&mut self, world: &mut World) {
         let mut workers = [0; TOWN_COUNT];
-        let mut work = Vec::with_capacity(world.living.len());
+        let mut pay_workers = [0; TOWN_COUNT];
+        let mut pay = Vec::with_capacity(world.living.len());
         self.rations.resize(self.lives.len(), 0);
         for &id in &world.living {
             let person = &world.people[id];
@@ -606,11 +835,15 @@ impl Campaign {
                 0
             };
             workers[person.town] += weight;
-            work.push(weight);
+            // Rank moves a worker's share of the wage pool, never the pool or the harvest.
+            let share = weight * self.wage_permille(id) / 1_000;
+            pay_workers[person.town] += share;
+            pay.push(share);
             self.rations[id] = (stage.ration_permille / 100).max(1);
         }
         let mut pays = [0; TOWN_COUNT];
         let irrigation: [bool; TOWN_COUNT] = std::array::from_fn(|town| self.irrigated_today(town));
+        let reserved = self.grain_in_transit();
         for (i, market) in self.markets.iter_mut().enumerate() {
             market.daily = FoodReport::default();
             let town = &world.towns[i];
@@ -633,7 +866,7 @@ impl Campaign {
                 .get(i)
                 .map_or(100, |site| (80 + site.land_points / 125).clamp(90, 115));
             let potential = u64::from(workers[i]) * multiplier * season * u64::from(fertility);
-            let room = (town.capacity * 2_800).saturating_sub(market.grain);
+            let room = (town.capacity * 2_800).saturating_sub(market.grain + reserved[i]);
             let store = |weather, decree| {
                 ((potential * u64::from(weather) * decree / 100_000_000_000) as u32).min(room)
             };
@@ -666,11 +899,11 @@ impl Campaign {
         }
         let mut paid = [0; TOWN_COUNT];
         let mut paid_weight = [0; TOWN_COUNT];
-        for (&id, weight) in world.living.iter().zip(work) {
+        for (&id, weight) in world.living.iter().zip(pay) {
             let j = world.people[id].town;
             if weight > 0 {
                 paid_weight[j] += weight;
-                let total = pays[j] * u64::from(paid_weight[j]) / u64::from(workers[j]);
+                let total = pays[j] * u64::from(paid_weight[j]) / u64::from(pay_workers[j]);
                 pay_wages(
                     self.lives[id].household,
                     j,
@@ -695,14 +928,27 @@ impl Campaign {
                 let in_stock = market.grain >= need;
                 let can_buy = in_stock && home.coins >= price;
                 let can_receive = in_stock && self.ration_orders[home.town].is_some();
+                // Alms: a town with funds pays the ration of a household with no coins.
+                let alms = self.state
+                    && in_stock
+                    && !can_buy
+                    && !can_receive
+                    && self.treasury[home.town] >= price;
                 market.month.demand += need;
                 market.daily.demand += need;
                 let resident = &mut self.lives[id];
                 let was_hungry = resident.hunger;
                 resident.received_ration = !can_buy && can_receive;
-                if can_buy || can_receive {
+                if can_buy || can_receive || alms {
                     if can_buy {
                         home.coins -= price;
+                        market.firm += price;
+                        market.month.sold += need;
+                        market.month.paid += price;
+                    } else if alms {
+                        self.treasury[home.town] -= price;
+                        self.state_totals.alms += price;
+                        self.relief[home.town] += price;
                         market.firm += price;
                         market.month.sold += need;
                         market.month.paid += price;

@@ -1,0 +1,20 @@
+{
+ "version": 1,
+ "note": "Visual signifiers per era (Strata Expansion 7-era timeline). Data only: the sim names eras by index 1..7, viewers look the index up here. Every icon / flipbook / palette name is validated by the pipeline build.",
+ "eras": [
+  {"index": 1, "key": "origins-frontier", "label": "Origins & Frontier", "icon": "icon_system_origins_era-origins_intact",
+   "accent": ["lava_hot", "pale_gold"], "world_fx": ["lantern-flicker"], "building_tint": ["thatch_mid", "wood_mid"]},
+  {"index": 2, "key": "agrarian-civic", "label": "Agrarian & Civic Rise", "icon": "icon_system_origins_era-agrarian_intact",
+   "accent": ["brass", "leaf_mid"], "world_fx": ["chimney-smoke"], "building_tint": ["thatch_mid", "roof_light"]},
+  {"index": 3, "key": "mercantile-industrial", "label": "Mercantile & Industrial Shift", "icon": "icon_system_origins_era-industrial_intact",
+   "accent": ["brass", "wood_dark"], "world_fx": ["chimney-smoke", "splash"], "building_tint": ["roof_dark", "rock_mid"]},
+  {"index": 4, "key": "grid-broadcast", "label": "Grid, Broadcast & Mass Society", "icon": "icon_system_origins_era-grid_intact",
+   "accent": ["pale_gold", "muted_blue"], "world_fx": ["lantern-flicker", "fog-wisp"], "building_tint": ["plaster_shadow", "road_mid"]},
+  {"index": 5, "key": "internet-network", "label": "Internet & Network Era", "icon": "icon_system_origins_era-network_intact",
+   "accent": ["muted_blue", "water_shallow"], "world_fx": ["status-spark", "rain-streak"], "building_tint": ["road_light", "rock_light"]},
+  {"index": 6, "key": "automated-bio", "label": "Automated & Bio-Transition", "icon": "icon_system_origins_era-bio_intact",
+   "accent": ["leaf_light", "pale_gold"], "world_fx": ["status-spark", "caustics"], "building_tint": ["grass_light", "rock_light"]},
+  {"index": 7, "key": "strata-horizon", "label": "Strata Horizon (+500 Years)", "icon": "icon_system_origins_era-horizon_intact",
+   "accent": ["pale_gold", "brass"], "world_fx": ["caustics", "status-spark"], "building_tint": ["sand_light", "bone"]}
+ ]
+}
