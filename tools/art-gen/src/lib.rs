@@ -12,3 +12,4 @@ pub mod icons;
 pub mod palette;
 pub mod rng;
 pub mod shading;
+pub mod surface;
