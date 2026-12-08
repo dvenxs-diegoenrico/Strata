@@ -5,8 +5,8 @@ use crate::draw::T;
 use crate::rng::PyRandom;
 use std::collections::HashSet;
 
-type Cells = HashSet<(i32, i32)>;
-const SHAPES: &[(i32, i32)] = &[(2, 1), (1, 2), (2, 2)];
+pub type Cells = HashSet<(i32, i32)>;
+pub const SHAPES: &[(i32, i32)] = &[(2, 1), (1, 2), (2, 2)];
 
 /// Place n clustered dabs (never single noisy pixels), keeping 1px spacing.
 pub fn dabs(
@@ -17,13 +17,26 @@ pub fn dabs(
     shapes: &[(i32, i32)],
     occ: &mut Cells,
 ) {
+    dabs_pad(c, rng, color, n, shapes, occ, 1);
+}
+
+/// `_dabs(.., pad=pad)`: the keep-out ring around each dab.
+pub fn dabs_pad(
+    c: &mut Canvas,
+    rng: &mut PyRandom,
+    color: Name,
+    n: i32,
+    shapes: &[(i32, i32)],
+    occ: &mut Cells,
+    pad: i32,
+) {
     let (mut tries, mut placed) = (0, 0);
     while placed < n && tries < n * 30 {
         tries += 1;
         let (w, h) = rng.choice(shapes);
         let (x, y) = (rng.randrange(0, T - w + 1), rng.randrange(0, T - h + 1));
-        let cells: Cells = (-1..w + 1)
-            .flat_map(|i| (-1..h + 1).map(move |j| (x + i, y + j)))
+        let cells: Cells = (-pad..w + pad)
+            .flat_map(|i| (-pad..h + pad).map(move |j| (x + i, y + j)))
             .collect();
         if cells.iter().any(|p| occ.contains(p)) {
             continue;
