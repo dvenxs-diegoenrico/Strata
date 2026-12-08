@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "note": "Grain spoilage (replay version 23): granaries, sacks, rot. Appended after the life kit.",
+ "buildings": [
+  {
+   "category": "building",
+   "biome": "woodland",
+   "era": "village",
+   "variant": "grain-store-a",
+   "style": "grain-store",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "farmland",
+   "era": "town",
+   "variant": "drying-barn-a",
+   "style": "drying-barn",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  }
+ ],
+ "props": [
+  {
+   "id": "prop_farmland_village_grain-sack-a_base",
+   "kind": "grain-sack"
+  },
+  {
+   "id": "prop_farmland_town_grain-heap-a_base",
+   "kind": "grain-heap"
+  },
+  {
+   "id": "prop_farmland_village_rotten-heap-a_base",
+   "kind": "rotten-heap"
+  },
+  {
+   "id": "prop_woodland_village_empty-bin-a_base",
+   "kind": "empty-bin"
+  },
+  {
+   "id": "prop_farmland_village_winnowing-fan-a_base",
+   "kind": "winnowing-fan"
+  }
+ ],
+ "terrain": [
+  {
+   "id": "terrain_farmland_village_straw-a_base",
+   "kind": "straw"
+  }
+ ],
+ "crowd": [
+  {
+   "facial_hair": "stubble",
+   "headwear": "cap",
+   "accessory": "none",
+   "id": "granarykeeper",
+   "name": "Hobb Marl",
+   "culture": "woodland",
+   "era": "town",
+   "skin": "c",
+   "head_shape": "round",
+   "eyes": "round",
+   "brows": "thick",
+   "nose": "broad",
+   "hair": "short",
+   "hair_color": "hair_brown",
+   "cut": "tunic",
+   "cloth_base": "moss",
+   "cloth_accent": "undyed"
+  }
+ ]
+}

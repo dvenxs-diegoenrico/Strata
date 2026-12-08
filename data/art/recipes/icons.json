@@ -1229,6 +1229,86 @@
     "..........",
     ".........."
    ]
+  },
+  {
+   "name": "spoilage",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "...KKKK...",
+    "..KYYYYK..",
+    ".KYYSSYYK.",
+    ".KYSSYYYK.",
+    ".KYYYSSYK.",
+    ".KYYYYYYK.",
+    "..KKKKKK..",
+    "...KYYK...",
+    ".........."
+   ]
+  },
+  {
+   "name": "stores",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "....KK....",
+    "...KYYK...",
+    "..KYYYYK..",
+    ".KYYYYYYK.",
+    ".KYYYYYYK.",
+    ".KKKKKKKK.",
+    ".KSSKKSSK.",
+    ".KKKKKKKK.",
+    ".........."
+   ]
+  },
+  {
+   "name": "granary",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..KKKKKK..",
+    ".KDDDDDDK.",
+    ".KSSSSSSK.",
+    ".KSKKKKSK.",
+    ".KSKYYKSK.",
+    ".KSSSSSSK.",
+    "..K.KK.K..",
+    "..K.KK.K..",
+    ".........."
+   ]
+  },
+  {
+   "name": "shelf-life",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    ".KKKKKKKK.",
+    ".KWWWWWWK.",
+    "..KYYYYK..",
+    "...KYYK...",
+    "...KYYK...",
+    "..KKYYKK..",
+    ".KYYYYYYK.",
+    ".KKKKKKKK.",
+    ".........."
+   ]
+  },
+  {
+   "name": "surplus",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..........",
+    "...KKKK...",
+    "..KYYYYK..",
+    "..KKKKKK..",
+    ".KYYKKYYK.",
+    ".KYYKKYYK.",
+    ".KKKKKKKK.",
+    ".KYYYYYYK.",
+    ".KKKKKKKK."
+   ]
   }
  ]
 }

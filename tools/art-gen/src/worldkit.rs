@@ -403,6 +403,33 @@ pub fn kit_intact(style: &str) -> Result<(Canvas, Info), String> {
             c.rect(5, 17, 6, 19, "parchment");
             (wall_top, roof) = (11, (3, 8));
         }
+        "grain-store" => {
+            c.rect(4, 19, 5, 21, "wood_dark");
+            c.rect(18, 19, 19, 21, "wood_dark");
+            wall(&mut c, 3, 11, 20, 18, "wood_mid");
+            c.hline(3, 20, 11, "wood_dark");
+            for x in (5..20).step_by(3) {
+                c.vline(x, 12, 17, "wood_dark");
+            }
+            tri_roof(&mut c, 3, 7, 11, "thatch_mid", "thatch_dark", "wood_dark");
+            c.rect(9, 13, 14, 18, "ink");
+            c.rect(10, 14, 13, 18, "wood_light");
+            c.rect(8, 19, 15, 19, "wood_dark");
+            (wall_top, roof) = (11, (3, 7));
+        }
+        "drying-barn" => {
+            wall(&mut c, 2, 11, 21, 21, "wood_light");
+            c.hline(2, 21, 11, "wood_mid");
+            tri_roof(&mut c, 2, 8, 11, "thatch_mid", "thatch_mid", "wood_dark");
+            for x in (4..21).step_by(3) {
+                c.rect(x, 13, x + 1, 17, "ink");
+            }
+            c.rect(9, 18, 14, 21, "ink");
+            door(&mut c, 9, 18, 21);
+            c.rect(3, 19, 7, 21, "pale_gold");
+            c.hline(3, 7, 19, "sand_light");
+            (wall_top, roof) = (11, (2, 8));
+        }
         _ => return Err(format!("unknown kit building {style}")),
     }
     Ok((c, Info { wall_top, roof }))
@@ -866,6 +893,51 @@ pub fn kit_prop(kind: &str) -> Result<Canvas, String> {
             c.hline(10, 13, 15, "water_foam");
             c.rect(6, 21, 17, 21, "rock_mid");
         }
+        "grain-sack" => {
+            c.rect(7, 10, 16, 20, "cloth_undyed");
+            c.rect(9, 8, 14, 10, "cloth_undyed");
+            c.hline(9, 14, 8, "cloth_undyed_light");
+            c.vline(7, 10, 20, "cloth_undyed_light");
+            c.vline(16, 10, 20, "cloth_undyed_dark");
+            c.hline(9, 14, 10, "wood_dark");
+            c.rect(10, 13, 13, 15, "pale_gold");
+        }
+        "grain-heap" => {
+            c.rect(3, 17, 20, 20, "pale_gold");
+            c.rect(5, 13, 18, 16, "pale_gold");
+            c.rect(8, 10, 15, 12, "sand_light");
+            c.hline(8, 15, 10, "pale_gold");
+            c.rect(3, 19, 20, 20, "sand_mid");
+            c.rect(2, 21, 21, 21, "wood_dark");
+        }
+        "rotten-heap" => {
+            c.rect(3, 17, 20, 20, "soil_mid");
+            c.rect(5, 13, 18, 16, "soil_dark");
+            c.rect(8, 10, 15, 12, "soil_mid");
+            c.rect(6, 14, 8, 15, "leaf_dark");
+            c.rect(13, 16, 16, 17, "leaf_mid");
+            c.rect(10, 11, 11, 11, "leaf_light");
+            c.rect(2, 21, 21, 21, "soil_dark");
+        }
+        "empty-bin" => {
+            c.rect(4, 10, 19, 20, "wood_mid");
+            c.rect(6, 12, 17, 18, "ink");
+            c.hline(4, 19, 10, "wood_light");
+            c.rect(4, 10, 5, 20, "wood_dark");
+            c.rect(18, 10, 19, 20, "wood_dark");
+            c.rect(8, 17, 15, 18, "sand_dark");
+            c.rect(3, 21, 20, 21, "soil_dark");
+        }
+        "winnowing-fan" => {
+            c.rect(5, 12, 18, 17, "wood_light");
+            c.hline(5, 18, 12, "wood_mid");
+            c.rect(6, 13, 17, 16, "pale_gold");
+            c.rect(10, 18, 13, 20, "wood_dark");
+            c.rect(8, 21, 15, 21, "wood_dark");
+            c.px(8, 10, "pale_gold");
+            c.px(13, 9, "sand_light");
+            c.px(16, 10, "pale_gold");
+        }
         _ => return Err(format!("unknown kit prop {kind}")),
     }
     c.outline_sel(dark_partner);
@@ -1028,6 +1100,14 @@ pub fn kit_terrain(kind: &str, rng: &mut PyRandom) -> Result<Canvas, String> {
             let mut occ = Cells::new();
             dabs(&mut c, rng, "soil_light", 8, SHAPES, &mut occ);
             dabs(&mut c, rng, "soil_dark", 4, &[(3, 2), (2, 2)], &mut occ);
+            Ok(c)
+        }
+        "straw" => {
+            let mut c = Canvas::new(T, T);
+            c.fill("sand_mid");
+            let mut occ = Cells::new();
+            dabs(&mut c, rng, "pale_gold", 9, SHAPES, &mut occ);
+            dabs(&mut c, rng, "sand_dark", 4, &[(3, 1), (2, 1)], &mut occ);
             Ok(c)
         }
         _ => Err(format!("unknown kit terrain {kind}")),

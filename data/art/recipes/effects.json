@@ -184,6 +184,20 @@
    "frames": 4,
    "fps": 5,
    "use": "a household leaves a town in crisis (migration)"
+  },
+  {
+   "id": "effect_system_village_rot-spores_loop",
+   "kind": "rot-spores",
+   "frames": 4,
+   "fps": 4,
+   "use": "a granary store is spoiling (stores over 180 days)"
+  },
+  {
+   "id": "effect_system_village_grain-pour_loop",
+   "kind": "grain-pour",
+   "frames": 4,
+   "fps": 5,
+   "use": "grain is poured into a granary (harvest delivery)"
   }
  ]
 }

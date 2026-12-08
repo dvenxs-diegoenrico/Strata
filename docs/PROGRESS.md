@@ -875,6 +875,13 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   tied to the daylight phase, not depth-map shadow maps like the old JS viewer. The `mourning-candle` flipbook burns
   at a town for three days after a `Funeral` campaign event, derived from `Campaign::events()` without touching the
   sim. Unit-tested (snow cover, sun phases, funeral window); snow and shadows checked in headless renders.
+- Spoilage wave (new art, Rust-only; follows grain spoilage, replay version 23):
+  `data/art/recipes/spoilage_kit.json` (grain store and drying barn x3 states; grain sack, grain heap, rotten heap, empty
+  bin, winnowing fan; straw terrain; granary keeper), five icons (spoilage, stores, granary, shelf-life, surplus) and
+  two flipbooks (`rot-spores`, `grain-pour`). 24 new assets, `spoilage_kit` manifest block, `spoilage-kit` tag. The
+  relief view places the buildings and props around every town and shows rot spores at a town whose store is above the
+  180-day keep limit (`data/world/spoilage.json`, checked by a test). `grain-pour` is generated but not placed yet.
+  `arte verify` reproduces 875 PNGs.
 
 ### Decisions and deviations
 

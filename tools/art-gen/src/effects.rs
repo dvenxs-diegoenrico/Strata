@@ -605,6 +605,42 @@ fn dust_trail(f: i32, n: i32) -> Canvas {
     c
 }
 
+fn rot_spores(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    c.rect(6, 17, 17, 20, "soil_dark");
+    c.rect(8, 15, 15, 16, "soil_mid");
+    for k in 0..4 {
+        let x = 6 + k * 4 + (f + k) % 2;
+        let y = 14 - ((f * 2 + k * 3) % 8);
+        c.rect(
+            x,
+            y,
+            x + 1,
+            y + 1,
+            if k % 2 == 0 { "leaf_mid" } else { "leaf_light" },
+        );
+    }
+    c.px(11, 16, "leaf_dark");
+    c
+}
+
+fn grain_pour(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    c.rect(9, 4, 14, 6, "cloth_undyed");
+    c.rect(11, 7, 12, 15, "pale_gold");
+    for k in 0..3 {
+        let y = 7 + (f * 3 + k * 4) % 9;
+        c.px(10, y, "sand_light");
+        c.px(13, y + 1, "pale_gold");
+    }
+    c.rect(6, 17, 17, 20, "pale_gold");
+    c.rect(8, 15 + f % 2, 15, 16, "sand_light");
+    c.rect(5, 21, 18, 21, "wood_dark");
+    c
+}
+
 /// Kinds by recipe name (`data/art/recipes/effects.json`).
 pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
     Some(match kind {
@@ -627,6 +663,8 @@ pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
         "flood-water" => flood_water,
         "mourning-candle" => mourning_candle,
         "dust-trail" => dust_trail,
+        "rot-spores" => rot_spores,
+        "grain-pour" => grain_pour,
         "pact-seal" => pact_seal,
         "signal-fire" => signal_fire,
         "clash-spark" => clash_spark,

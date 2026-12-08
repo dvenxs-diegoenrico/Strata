@@ -23,6 +23,8 @@ const HARBOR_FORT: &str = "building_coastal_town_harbor-fort-a_intact";
 const FUNERAL_CHAPEL: &str = "building_highland_institutions_funeral-chapel-a_intact";
 const DIKE_LODGE: &str = "building_riverine_village_dike-lodge-a_intact";
 const WAYSTATION: &str = "building_woodland_town_waystation-a_intact";
+const GRAIN_STORE: &str = "building_woodland_village_grain-store-a_intact";
+const DRYING_BARN: &str = "building_farmland_town_drying-barn-a_intact";
 const BARRACKS: &str = "building_ashland_town_barracks-a_intact";
 const WAR_TENT: &str = "building_woodland_village_war-tent-a_intact";
 
@@ -50,12 +52,24 @@ const HANDCART: &str = "prop_woodland_town_handcart-a_base";
 const BUNDLE_PILE: &str = "prop_woodland_town_bundle-pile-a_base";
 const SANDBAG_WALL: &str = "prop_riverine_village_sandbag-wall-a_base";
 const FLOOD_GAUGE: &str = "prop_riverine_village_flood-gauge-a_base";
+const GRAIN_SACK: &str = "prop_farmland_village_grain-sack-a_base";
+const GRAIN_HEAP: &str = "prop_farmland_town_grain-heap-a_base";
+const ROTTEN_HEAP: &str = "prop_farmland_village_rotten-heap-a_base";
+const EMPTY_BIN: &str = "prop_woodland_village_empty-bin-a_base";
+const WINNOWING_FAN: &str = "prop_farmland_village_winnowing-fan-a_base";
 const GRAVE_MOUND: &str = "prop_woodland_village_grave-mound-a_base";
 
 /// One plan per town, indexed by town number.
 pub const PLANS: [Plan; 5] = [
     Plan {
-        buildings: &[WATCHHOUSE, CUSTOMS, CHAPEL, HARBOR_FORT, FUNERAL_CHAPEL],
+        buildings: &[
+            WATCHHOUSE,
+            CUSTOMS,
+            CHAPEL,
+            HARBOR_FORT,
+            FUNERAL_CHAPEL,
+            GRAIN_STORE,
+        ],
         props: &[
             NOTICE_BOARD,
             BELL_POST,
@@ -64,10 +78,18 @@ pub const PLANS: [Plan; 5] = [
             HARBOR_CHAIN,
             HEADSTONE,
             BIER,
+            GRAIN_SACK,
         ],
     },
     Plan {
-        buildings: &[TREASURY, COURTHOUSE, GUILDHALL, EMBASSY, DIKE_LODGE],
+        buildings: &[
+            TREASURY,
+            COURTHOUSE,
+            GUILDHALL,
+            EMBASSY,
+            DIKE_LODGE,
+            DRYING_BARN,
+        ],
         props: &[
             BALLOT_URN,
             STOCKS,
@@ -75,30 +97,33 @@ pub const PLANS: [Plan; 5] = [
             TREATY_TABLE,
             SANDBAG_WALL,
             FLOOD_GAUGE,
+            GRAIN_HEAP,
         ],
     },
     Plan {
-        buildings: &[WATCHHOUSE, COUNCIL_HALL, BARRACKS, HARBOR_FORT],
+        buildings: &[WATCHHOUSE, COUNCIL_HALL, BARRACKS, HARBOR_FORT, GRAIN_STORE],
         props: &[
             BANNER_POLE,
             SPEAR_RACK,
             WAR_BANNER,
             SIGNAL_BEACON,
             BORDER_STONE,
+            EMPTY_BIN,
         ],
     },
     Plan {
-        buildings: &[TREASURY, MANOR, ASSEMBLY, WAR_TENT, EMBASSY],
+        buildings: &[TREASURY, MANOR, ASSEMBLY, WAR_TENT, EMBASSY, DRYING_BARN],
         props: &[
             DECREE_STAND,
             LEDGER_DESK,
             STRONGBOX,
             GRAVE_MOUND,
             TREATY_TABLE,
+            ROTTEN_HEAP,
         ],
     },
     Plan {
-        buildings: &[COURTHOUSE, JAIL, CHAPEL, WAYSTATION],
+        buildings: &[COURTHOUSE, JAIL, CHAPEL, WAYSTATION, GRAIN_STORE],
         props: &[
             STRONGBOX,
             GALLOWS,
@@ -106,6 +131,7 @@ pub const PLANS: [Plan; 5] = [
             BORDER_STONE,
             BUNDLE_PILE,
             HEADSTONE,
+            WINNOWING_FAN,
         ],
     },
 ];
