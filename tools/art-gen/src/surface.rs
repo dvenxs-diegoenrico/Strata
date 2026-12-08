@@ -13,6 +13,8 @@ fn lum(p: &Rgba<u8>) -> f64 {
 pub fn surface_cell(cell: &RgbaImage, key: &str) -> RgbaImage {
     let (w, h) = (cell.width() as i32, cell.height() as i32);
     let mut rng = seeded_rng(&["surface", key]);
+    #[allow(clippy::approx_constant)]
+    // the Python generator used the literal 6.283; parity needs the same bits
     let phase = rng.random() * 6.283;
     let tilt = rng.uniform(-0.25, 0.25);
     let mut stroke = vec![0i32; (w * h) as usize];

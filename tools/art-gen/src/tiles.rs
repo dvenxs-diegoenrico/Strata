@@ -44,7 +44,6 @@ fn shaded_disc(
     cx: f64,
     cy: f64,
     r: f64,
-    thresh: f64,
     hi_off: f64,
     hi_r: f64,
     cols: (Name, Name, Name),
@@ -54,7 +53,7 @@ fn shaded_disc(
     for y in 0..T {
         for x in 0..T {
             let (dx, dy) = (x as f64 - cx, y as f64 - cy);
-            if dx * dx + dy * dy <= r * r && dx + dy >= thresh {
+            if dx * dx + dy * dy <= r * r && dx + dy >= r {
                 c.px(x, y, cols.2);
             }
         }
