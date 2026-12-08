@@ -26,6 +26,7 @@ const REBELLION_RULESET: u32 = 18;
 const DIPLOMACY_RULESET: u32 = 19;
 const MIGRATION_RULESET: u32 = 20;
 const FUNERAL_RULESET: u32 = 21;
+const FLOOD_RULESET: u32 = 22;
 const HISTORICAL_FLAG: u32 = 1 << 31;
 const CAREER_FLAG: u32 = 1 << 30;
 const TRADE_FLAG: u32 = 1 << 29;
@@ -39,6 +40,7 @@ const REBELLION_FLAG: u32 = 1 << 22;
 const DIPLOMACY_FLAG: u32 = 1 << 21;
 const MIGRATION_FLAG: u32 = 1 << 20;
 const FUNERAL_FLAG: u32 = 1 << 19;
+const FLOOD_FLAG: u32 = 1 << 18;
 const HEADER_BYTES: usize = 24;
 const LEGACY_ORDER_BYTES: usize = 6;
 const ORDER_BYTES: usize = 9;
@@ -120,8 +122,15 @@ pub fn encode(world: &World) -> Vec<u8> {
                 FUNERAL_FLAG
             } else {
                 0
+            }
+            | if campaign.floods_enabled() {
+                FLOOD_FLAG
+            } else {
+                0
             };
-        let mut version = if campaign.funerals_enabled() {
+        let mut version = if campaign.floods_enabled() {
+            FLOOD_RULESET
+        } else if campaign.funerals_enabled() {
             FUNERAL_RULESET
         } else if campaign.migration_enabled() {
             MIGRATION_RULESET
@@ -163,6 +172,10 @@ pub fn encode(world: &World) -> Vec<u8> {
                 Input::Rations { tick, town } => {
                     version = version.max(SUPPLY_RULESET);
                     (*tick, 7, *town as u32)
+                }
+                Input::Dikes { tick, town } => {
+                    version = version.max(FLOOD_RULESET);
+                    (*tick, 13, *town as u32)
                 }
                 Input::Irrigate { tick, town } => {
                     version = version.max(WELL_RULESET);
@@ -256,7 +269,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         | RELOCATION_RULESET | SHIPPING_RULESET | CARD_RULESET | CAREER_RULESET | TRADE_RULESET
         | STATE_RULESET | JUSTICE_RULESET | RUMOR_RULESET | UNREST_RULESET | POLITY_RULESET
         | COUNCIL_RULESET | REBELLION_RULESET | DIPLOMACY_RULESET | MIGRATION_RULESET
-        | FUNERAL_RULESET => ORDER_BYTES,
+        | FUNERAL_RULESET | FLOOD_RULESET => ORDER_BYTES,
         _ => return Err("La partida pertenece a otra versión de la simulación."),
     };
     if !(data.len() - HEADER_BYTES).is_multiple_of(record_bytes) {
@@ -280,6 +293,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let diplomacy = daily && raw_founders & DIPLOMACY_FLAG != 0;
     let migration = daily && raw_founders & MIGRATION_FLAG != 0;
     let funerals = daily && raw_founders & FUNERAL_FLAG != 0;
+    let floods = daily && raw_founders & FLOOD_FLAG != 0;
     if careers && version < CAREER_RULESET
         || trade && (!careers || version < TRADE_RULESET)
         || state && version < STATE_RULESET
@@ -292,6 +306,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         || diplomacy && (!polity || version < DIPLOMACY_RULESET)
         || migration && version < MIGRATION_RULESET
         || funerals && version < FUNERAL_RULESET
+        || floods && version < FLOOD_RULESET
     {
         return Err("Archivo de partida inválido.");
     }
@@ -309,7 +324,8 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
                 | REBELLION_FLAG
                 | DIPLOMACY_FLAG
                 | MIGRATION_FLAG
-                | FUNERAL_FLAG)
+                | FUNERAL_FLAG
+                | FLOOD_FLAG)
     } else {
         raw_founders
     };
@@ -346,6 +362,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             diplomacy,
             migration,
             funerals,
+            floods,
         };
         World::new_campaign_with_options(seed, founders, difficulty, options)
     } else {
@@ -378,6 +395,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             }
             7 if version >= SUPPLY_RULESET => world.open_rations(target)?,
             8 if version >= WELL_RULESET => world.irrigate(target)?,
+            13 if version >= FLOOD_RULESET => world.build_dikes(target)?,
             12 if version >= CAREER_RULESET => world.choose_track(target >> 3, target & 7)?,
             11 if version >= CARD_RULESET => world.choose_card(target >> 3, target & 7)?,
             9 if version >= RELOCATION_RULESET => {

@@ -67,6 +67,7 @@ pub struct CampaignOptions {
     pub diplomacy: bool,
     pub migration: bool,
     pub funerals: bool,
+    pub floods: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -209,6 +210,7 @@ impl World {
             campaign.diplomacy_on = options.diplomacy;
             campaign.migration_on = options.migration;
             campaign.funerals_on = options.funerals;
+            campaign.floods_on = options.floods;
             campaign.council = options.council || options.rebellion;
             campaign.rebellion_on = options.rebellion;
             campaign.justice = options.justice || options.rumors;
@@ -239,6 +241,7 @@ mod tests {
             diplomacy: false,
             migration: false,
             funerals: false,
+            floods: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 3 {

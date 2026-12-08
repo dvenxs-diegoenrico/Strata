@@ -6,7 +6,7 @@ use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -29,6 +29,7 @@ struct Options {
     diplomacy: bool,
     migration: bool,
     funerals: bool,
+    floods: bool,
     stats: bool,
     tree: Option<Option<usize>>,
     load: Option<String>,
@@ -58,6 +59,7 @@ fn options() -> Result<Option<Options>, String> {
         diplomacy: false,
         migration: false,
         funerals: false,
+        floods: false,
         stats: false,
         tree: None,
         load: None,
@@ -100,6 +102,7 @@ fn options() -> Result<Option<Options>, String> {
             "--diplomacy" => options.diplomacy = true,
             "--migration" => options.migration = true,
             "--funerals" => options.funerals = true,
+            "--floods" => options.floods = true,
             "--stats" => options.stats = true,
             "--tree" => {
                 let arg = value()?;
@@ -338,6 +341,14 @@ fn print_funerals(campaign: &strata_sim::campaign::Campaign) {
     );
 }
 
+fn print_floods(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.flood_totals();
+    println!(
+        "Crecidas · {} pronósticos ({} falsas alarmas) · {} crecidas · {} diques · grano perdido {} (salvado {})",
+        totals.forecasts, totals.false_alarms, totals.floods, totals.dikes_built, totals.grain_lost, totals.grain_saved
+    );
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let Some(options) = options()? else {
         println!("{USAGE}");
@@ -366,6 +377,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 diplomacy: options.diplomacy,
                 migration: options.migration,
                 funerals: options.funerals,
+                floods: options.floods,
             },
         )
     };
@@ -441,6 +453,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if campaign.funerals_enabled() {
             print_funerals(campaign);
+        }
+        if campaign.floods_enabled() {
+            print_floods(campaign);
         }
         if options.map {
             let terrain = campaign.terrain();

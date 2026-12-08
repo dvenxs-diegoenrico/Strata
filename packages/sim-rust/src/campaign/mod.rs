@@ -13,6 +13,7 @@ mod cards;
 mod careers;
 mod council;
 mod diplomacy;
+mod floods;
 mod funerals;
 mod intervention;
 mod justice;
@@ -33,6 +34,7 @@ pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use diplomacy::{DiplomacyTotals, War};
+pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
@@ -186,6 +188,10 @@ pub(crate) enum Input {
         person: usize,
         track: u8,
     },
+    Dikes {
+        tick: u32,
+        town: usize,
+    },
     Relocate {
         tick: u32,
         resident: usize,
@@ -235,6 +241,7 @@ pub enum EventKind {
     War,
     Diplomacy,
     Funeral,
+    Flood,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -350,6 +357,10 @@ pub struct Campaign {
     funerals: Vec<(u32, usize, usize)>,
     repute: std::collections::BTreeMap<usize, i32>,
     funeral_totals: FuneralTotals,
+    floods_on: bool,
+    floods: Vec<floods::Flood>,
+    silt: [u32; TOWN_COUNT],
+    flood_totals: FloodTotals,
 }
 
 impl Campaign {
@@ -433,6 +444,10 @@ impl Campaign {
             funerals: Vec::new(),
             repute: std::collections::BTreeMap::new(),
             funeral_totals: FuneralTotals::default(),
+            floods_on: false,
+            floods: Vec::new(),
+            silt: [0; TOWN_COUNT],
+            flood_totals: FloodTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -669,6 +684,7 @@ impl Campaign {
     pub(super) fn advance(&mut self, world: &mut World) {
         self.day += 1;
         self.update_weather(world);
+        self.daily_floods(world);
         self.unload_ships(world);
         self.merchant_voyages(world);
         self.make_decisions(world);

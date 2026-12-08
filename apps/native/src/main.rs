@@ -97,6 +97,7 @@ const GAME_RULES: strata_sim::campaign::CampaignOptions = strata_sim::campaign::
     diplomacy: true,
     migration: true,
     funerals: true,
+    floods: true,
 };
 
 struct Demo {
@@ -462,7 +463,7 @@ impl Demo {
             return;
         }
         if let Some(mut panel) = self.government.take() {
-            if panel.click(cursor) {
+            if panel.click(self, cursor) {
                 self.government = Some(panel);
             }
             return;

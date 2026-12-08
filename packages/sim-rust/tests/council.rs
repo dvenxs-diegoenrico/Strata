@@ -16,6 +16,7 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     diplomacy: false,
     migration: false,
     funerals: false,
+    floods: false,
 };
 const REALM: CampaignOptions = CampaignOptions {
     council: false,
@@ -23,6 +24,7 @@ const REALM: CampaignOptions = CampaignOptions {
     diplomacy: false,
     migration: false,
     funerals: false,
+    floods: false,
     ..REPUBLIC
 };
 

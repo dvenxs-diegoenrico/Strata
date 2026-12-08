@@ -16,6 +16,7 @@ const REALM: CampaignOptions = CampaignOptions {
     diplomacy: false,
     migration: false,
     funerals: false,
+    floods: false,
 };
 const REVOLT: CampaignOptions = CampaignOptions {
     polity: false,
@@ -24,6 +25,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     diplomacy: false,
     migration: false,
     funerals: false,
+    floods: false,
     ..REALM
 };
 

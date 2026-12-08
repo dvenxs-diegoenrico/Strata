@@ -1,0 +1,13 @@
+{
+  "chancePermille": 150,
+  "earliestDay": 60,
+  "latestDay": 300,
+  "forecastDays": 28,
+  "urgentDays": 3,
+  "hitPermille": 700,
+  "severityMax": 3,
+  "lossDaysPerSeverity": 60,
+  "dikeCostPerResident": 20,
+  "dikeCutPercent": 70,
+  "siltPercentPerSeverity": 3
+}

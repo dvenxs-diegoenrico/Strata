@@ -11,6 +11,7 @@ use super::{button, label, Demo, EDGE, GOLD, HEIGHT, MUTED, PANEL, TEXT, WIDTH};
 
 pub const OPEN: Rect = Rect::new(816.0, 787.0, 110.0, 37.0);
 pub const CLOSE: Rect = Rect::new(859.0, 658.0, 120.0, 35.0);
+const DIKES: Rect = Rect::new(620.0, 600.0, 200.0, 34.0);
 const TAB_W: f32 = 132.0;
 
 fn tab(town: usize) -> Rect {
@@ -27,9 +28,17 @@ impl Government {
     }
 
     /// Returns false when the panel should close.
-    pub fn click(&mut self, cursor: Vec2) -> bool {
+    pub fn click(&mut self, demo: &mut Demo, cursor: Vec2) -> bool {
         if CLOSE.contains(cursor) {
             return false;
+        }
+        if DIKES.contains(cursor) {
+            let text = match demo.world.build_dikes(self.town) {
+                Ok(()) => "Diques en obra: la crecida golpeará menos.",
+                Err(reason) => reason,
+            };
+            demo.notify(text);
+            return true;
         }
         if let Some(town) = (0..TOWN_COUNT).find(|&t| tab(t).contains(cursor)) {
             self.town = town;
@@ -92,8 +101,32 @@ impl Government {
                 TEXT,
             );
         }
+        self.flood(campaign, demo, cursor);
         self.groups(campaign);
         self.foreign(campaign, demo);
+    }
+
+    fn flood(&self, campaign: &Campaign, demo: &Demo, cursor: Vec2) {
+        let Some(watch) = campaign.flood_watch(self.town) else {
+            return;
+        };
+        let (text, color) = if watch.urgent {
+            (
+                format!("URGENTE: crecida segura el día {}", watch.day % 336 + 1),
+                color_u8!(220, 90, 70, 255),
+            )
+        } else {
+            (
+                format!("Pronóstico: posible crecida el día {}", watch.day % 336 + 1),
+                GOLD,
+            )
+        };
+        label(&text, 620.0, 584.0, 15.0, color);
+        if watch.dikes {
+            label("Diques en obra.", 620.0, 624.0, 15.0, MUTED);
+        } else if demo.world.can_build_dikes(self.town).is_ok() {
+            button("Levantar diques", DIKES, cursor, false);
+        }
     }
 
     fn groups(&self, campaign: &Campaign) {

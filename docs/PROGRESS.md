@@ -1340,3 +1340,29 @@ a window; not available in this environment), so it has only been compiled, not 
 ### Open
 - Renown does not yet affect anything beyond the counter (no marriage or credit effect); disputed wills, epitaphs,
   condolences from other towns, and a native view of a family's renown.
+
+## Milestone 19: floods, the second disaster (branch `strata/desastres`)
+
+### Built
+- `campaign/floods.rs`, `data/world/floods.json`, replay version 22 (flag `1<<18`, new command tag 13 = dikes), option
+  `floods`, `strata-report --floods`, native starts with it on, `EventKind::Flood`. Own stream `campaign.flood`, drawn
+  only when on.
+- Each new year each town has a 15% chance of a flood on a day between 60 and 300, severity 1-3. About 28 days ahead a
+  **forecast** goes out ("puede haber una crecida", not certain: 30% are false alarms and the chronicle records the
+  all-clear). Only a real flood also raises an **URGENT** warning 3 days ahead (cause = the forecast). The flood destroys
+  `60 x severity` days of the town's grain consumption (capped at stock) and leaves silt: +3% x severity yield next year.
+- Decision: **dikes** (`World::build_dikes`, `can_build_dikes`) from the forecast until the flood. The firm pays
+  20 coins per resident as wages to the town's households (conserved) and the damage falls 70%. Logged as a timestamped
+  command, so replays reproduce it. The Gobierno panel shows the warning (forecast vs urgent) and a «Levantar diques» button.
+- Tests: `tests/floods.rs` (conservation with dikes, forecast vs urgency chain and false alarms, same flood with and
+  without dikes, dikes need a forecast, replay exact with orders at 22 with 21 unchanged, forged header refused).
+
+### Measured
+~0.75 floods a year over five towns, 25% of forecasts false. 8 seeds, 50 years, hunger deaths: 2717 without, 2732 with.
+Floods remove months of stored grain, yet hunger barely moves: stocks grow to 300-800 days of consumption in the first
+years, and starvation here is a question of price and wealth more than of stock. That is a property of the existing
+grain economy and a candidate for its own investigation.
+
+### Open
+- The other disasters in the table (volcano, earthquake, wildfire, epidemic, locusts, storm, meteor), disease after floods,
+  insurance, a visual effect on the map, and the flood warning in the alert strip.

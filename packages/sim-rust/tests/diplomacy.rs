@@ -16,11 +16,13 @@ const REBELLION: CampaignOptions = CampaignOptions {
     diplomacy: false,
     migration: false,
     funerals: false,
+    floods: false,
 };
 const DIPLOMACY: CampaignOptions = CampaignOptions {
     diplomacy: true,
     migration: false,
     funerals: false,
+    floods: false,
     ..REBELLION
 };
 
