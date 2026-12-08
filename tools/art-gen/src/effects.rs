@@ -1,0 +1,351 @@
+//! Flipbook effects (port of `render_effects.py`): palette-locked, opaque-cluster loops, 24x24 per frame.
+
+use crate::canvas::{pyround, Canvas};
+use crate::draw::lit_disc;
+use std::f64::consts::PI;
+
+pub const FRAME: i32 = 24;
+
+fn wrap_px(c: &mut Canvas, x: i32, y: i32, col: &'static str) {
+    c.px(x.rem_euclid(FRAME), y.rem_euclid(FRAME), col);
+}
+
+fn smoke(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let mut ages: Vec<(i32, i32)> = (0..3).map(|k| ((f + 2 * k) % n, k)).collect();
+    ages.sort_by(|a, b| b.cmp(a)); // oldest (highest) first
+    for (age, k) in ages {
+        let y = 20.0 - 3.2 * age as f64;
+        let x = 12.0 + (if k % 2 == 1 { 1.6 } else { -1.2 }) * (age as f64 / (n - 1) as f64) * 2.0;
+        let r = 1.9 + 0.5 * age as f64;
+        let (mid, lo, hi) = [
+            ("dust", "rock_mid", "aged_paper"),
+            ("aged_paper", "dust", "parchment"),
+            ("parchment", "aged_paper", "bone"),
+        ][(age / 2).min(2) as usize];
+        lit_disc(&mut c, x, y, r, mid, lo, hi);
+        if age == n - 1 {
+            // the oldest puff thins out: hollow, never transparent-blended
+            let rr = (r - 1.9) * (r - 1.9);
+            for yy in 0..FRAME {
+                for xx in 0..FRAME {
+                    let (dx, dy) = (xx as f64 - x, yy as f64 - y);
+                    if dx * dx + dy * dy <= rr {
+                        c.set(xx, yy, None);
+                    }
+                }
+            }
+        }
+    }
+    c
+}
+
+fn flicker(f: i32, _n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let (w, h, lean) = [(3, 6, 0), (3, 5, 1), (4, 5, 0), (2, 7, -1)][(f % 4) as usize];
+    let (x0, base) = (12 - w / 2 + lean, 21);
+    c.rect(x0, base - h + 1, x0 + w - 1, base, "lava_hot");
+    c.rect(x0 + 1, base - h + 2, x0 + w - 2, base, "pale_gold");
+    c.rect(x0 + w / 2, base - h, x0 + w / 2, base - h, "lava_hot");
+    c.hline(x0 - 1, x0 + w, base, "lava_hot");
+    c.hline(x0 - 2, x0 + w + 1, base + 1, "brass");
+    c
+}
+
+fn splash(f: i32, _n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let (rx, ry) = [(2.0, 1.0), (4.0, 2.0), (6.0, 3.0), (8.0, 3.4), (9.0, 3.6)][(f % 5) as usize];
+    let up = [0, 2, 4, 3, 1][(f % 5) as usize];
+    let cy = 19;
+    let gaps: &[(f64, f64)] = match f {
+        3 => &[(0.5, 1.0), (3.6, 4.2)],
+        4 => &[(0.2, 1.2), (2.0, 2.6), (3.4, 4.4), (5.3, 5.9)],
+        _ => &[],
+    };
+    for y in 0..FRAME {
+        for x in 0..FRAME {
+            let v = ((x - 12) as f64 / rx).powi(2) + ((y - cy) as f64 / ry).powi(2);
+            if (0.55..=1.2).contains(&v) {
+                let a = ((y - cy) as f64)
+                    .atan2((x - 12) as f64)
+                    .rem_euclid(2.0 * PI);
+                if gaps.iter().any(|(lo, hi)| *lo <= a && a <= *hi) {
+                    continue;
+                }
+                c.px(x, y, if y <= cy { "bone" } else { "water_foam" });
+            }
+        }
+    }
+    if (1..=3).contains(&f) {
+        for dx in [-1, 1] {
+            let xx = 12 + dx * 1.max(rx as i32 - 1);
+            c.vline(xx, cy - up - 1, cy - up, "bone");
+        }
+    }
+    c
+}
+
+const FLECKS: [(i32, i32, i32, i32, &str); 9] = [
+    (2, 1, 2, 2, "ash_mid"),
+    (7, 9, 3, 2, "dust"),
+    (11, 4, 2, 2, "ash_dark"),
+    (15, 14, 2, 2, "ash_mid"),
+    (19, 7, 3, 2, "rock_mid"),
+    (4, 17, 2, 2, "ash_dark"),
+    (9, 21, 2, 2, "dust"),
+    (17, 20, 3, 2, "ash_mid"),
+    (21, 12, 2, 2, "ash_dark"),
+];
+
+fn ashfall(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    for (i, (x0, y0, w, h, col)) in FLECKS.iter().enumerate() {
+        let y = (y0 + 4 * f).rem_euclid(FRAME);
+        let x = x0 + pyround(1.5 * (2.0 * PI * (f as f64 / n as f64 + i as f64 * 0.37)).sin());
+        c.rect(x, y, x + w - 1, y + h - 1, col);
+        if *w == 3 {
+            c.px(x, y, "rock_light");
+        }
+    }
+    let ey = (6 + 4 * f).rem_euclid(FRAME);
+    c.rect(13, ey, 14, ey, "lava_hot");
+    c
+}
+
+fn ripple(f: i32, n: i32) -> Canvas {
+    let f = f % n;
+    let mut c = Canvas::new(FRAME, FRAME);
+    for off in [0, 3] {
+        let age = (f + off) % n;
+        let (rx, ry) = (2.5 + 2.1 * age as f64, 1.0 + 0.8 * age as f64);
+        let gaps: &[(f64, f64)] = if age >= n - 2 {
+            &[(0.4, 1.3), (3.3, 4.2)]
+        } else {
+            &[]
+        };
+        for y in 0..FRAME {
+            for x in 0..FRAME {
+                let v = ((x - 12) as f64 / rx).powi(2) + ((y - 15) as f64 / ry).powi(2);
+                if (0.62..=1.15).contains(&v) {
+                    let a = ((y - 15) as f64)
+                        .atan2((x - 12) as f64)
+                        .rem_euclid(2.0 * PI);
+                    if gaps.iter().any(|(lo, hi)| *lo <= a && a <= *hi) {
+                        continue;
+                    }
+                    c.px(
+                        x,
+                        y,
+                        if y <= 15 {
+                            "water_foam"
+                        } else {
+                            "water_shallow"
+                        },
+                    );
+                }
+            }
+        }
+    }
+    c
+}
+
+const CAUSTIC_DASHES: [(i32, i32, i32); 12] = [
+    (1, 3, 3),
+    (9, 2, 2),
+    (15, 5, 3),
+    (5, 8, 2),
+    (12, 10, 3),
+    (19, 9, 2),
+    (2, 14, 3),
+    (9, 16, 3),
+    (17, 15, 2),
+    (21, 19, 3),
+    (6, 21, 2),
+    (13, 22, 3),
+];
+
+fn caustics(f: i32, n: i32) -> Canvas {
+    let f = f % n;
+    let mut c = Canvas::new(FRAME, FRAME);
+    for (i, (x0, y0, w)) in CAUSTIC_DASHES.iter().enumerate() {
+        let dx = if i % 2 == 0 { 6 * f } else { -6 * f };
+        for k in 0..*w {
+            wrap_px(
+                &mut c,
+                x0 + dx + k,
+                *y0,
+                if k == w / 2 {
+                    "water_foam"
+                } else {
+                    "water_shallow"
+                },
+            );
+        }
+        wrap_px(&mut c, x0 + dx + 1, y0 + 1, "water_shallow");
+    }
+    c
+}
+
+const FOG_WISPS: [(i32, i32, i32); 2] = [(2, 7, 9), (11, 15, 8)];
+
+fn fog(f: i32, n: i32) -> Canvas {
+    let f = f % n;
+    let mut c = Canvas::new(FRAME, FRAME);
+    for (x0, y, ln) in FOG_WISPS {
+        let dx = 4 * f;
+        for (row, (inset, col)) in [(3, "bone"), (1, "parchment"), (2, "dust")]
+            .into_iter()
+            .enumerate()
+        {
+            for k in inset..ln - inset {
+                wrap_px(&mut c, x0 + dx + k, y + row as i32, col);
+            }
+        }
+    }
+    c
+}
+
+const RAIN: [(i32, i32); 8] = [
+    (2, 1),
+    (6, 12),
+    (10, 5),
+    (14, 17),
+    (18, 9),
+    (21, 20),
+    (4, 19),
+    (16, 2),
+];
+
+fn rain(f: i32, n: i32) -> Canvas {
+    let f = f % n;
+    let mut c = Canvas::new(FRAME, FRAME);
+    for (x, y0) in RAIN {
+        let y = y0 + 6 * f;
+        wrap_px(&mut c, x, y, "bone");
+        wrap_px(&mut c, x, y - 1, "water_shallow");
+        wrap_px(&mut c, x, y - 2, "water_shallow");
+    }
+    c
+}
+
+fn z_glyph(c: &mut Canvas, x0: i32, y0: i32, col: &'static str, size: i32) {
+    let rows: &[&str] = match size {
+        5 => &["xxx", "..x", ".x.", "x..", "xxx"],
+        3 => &["xx", ".x", "xx"],
+        _ => &["x"],
+    };
+    for (dy, row) in rows.iter().enumerate() {
+        for (dx, ch) in row.chars().enumerate() {
+            if ch == 'x' {
+                c.px(x0 + dx as i32, y0 + dy as i32, col);
+            }
+        }
+    }
+}
+
+fn sleep(f: i32, n: i32) -> Canvas {
+    let f = f % n;
+    let mut c = Canvas::new(FRAME, FRAME);
+    for (k, (size, x0)) in [(3, 9), (5, 13)].into_iter().enumerate() {
+        let age = (f + 2 * k as i32) % n;
+        let y = 20 - 4 * age;
+        let sz = if size == 5 {
+            [3, 3, 5, 5][age as usize]
+        } else {
+            3
+        };
+        z_glyph(
+            &mut c,
+            x0 + age % 2,
+            if sz == 5 { y - 4 } else { y - 2 },
+            if age < 3 { "bone" } else { "water_foam" },
+            sz,
+        );
+        if sz == 5 {
+            c.px(x0 + age % 2, y, "muted_blue");
+        }
+    }
+    c
+}
+
+fn sick(f: i32, n: i32) -> Canvas {
+    let f = f % n;
+    let mut c = Canvas::new(FRAME, FRAME);
+    for k in 0..3 {
+        let a = 2.0 * PI * (f as f64 / n as f64 + k as f64 / 3.0);
+        let x = 12.0 + 7.0 * a.cos();
+        let y = 12.0 + 3.0 * a.sin() + if f % 2 == 1 { 1.0 } else { 0.0 };
+        let (rx, ry) = (pyround(x), pyround(y));
+        c.rect(rx - 1, ry - 1, rx, ry, "grass_light");
+        c.px(rx - 1, ry - 1, "grass_hi");
+        c.px(rx, ry, "leaf_mid");
+    }
+    c
+}
+
+const SPARKS: [(i32, i32, i32); 3] = [(6, 14, 0), (17, 9, 1), (12, 18, 2)];
+
+fn spark(f: i32, n: i32) -> Canvas {
+    let f = f % n;
+    let mut c = Canvas::new(FRAME, FRAME);
+    for (x, y, ph) in SPARKS {
+        let arm = [0, 1, 2, 1][((f + ph) % 4) as usize];
+        c.px(x, y, "pale_gold");
+        for d in 1..=arm {
+            let col = if d == 1 { "pale_gold" } else { "brass" };
+            c.px(x - d, y, col);
+            c.px(x + d, y, col);
+            c.px(x, y - d, col);
+            c.px(x, y + d, col);
+        }
+    }
+    c
+}
+
+fn anger(f: i32, n: i32) -> Canvas {
+    let f = f % n;
+    let mut c = Canvas::new(FRAME, FRAME);
+    let a = [2, 3, 4, 3][f as usize];
+    let (cx, cy) = (12, 12);
+    for (sx, sy) in [(-1, -1), (1, -1), (-1, 1), (1, 1)] {
+        for d in 1..=a {
+            let col = if d < a { "lava_hot" } else { "lava_dark" };
+            let x = cx + sx * d * 2 - if sx < 0 { 1 } else { 0 };
+            c.px(x, cy + sy * d, col);
+            c.px(x + sx, cy + sy * d, col);
+        }
+    }
+    c.rect(11, 11, 12, 12, "lava_dark");
+    c
+}
+
+/// Kinds by recipe name (`data/art/recipes/effects.json`).
+pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
+    Some(match kind {
+        "chimney-smoke" => smoke,
+        "lantern-flicker" => flicker,
+        "splash" => splash,
+        "ashfall" => ashfall,
+        "water-ripple" => ripple,
+        "caustics" => caustics,
+        "fog-wisp" => fog,
+        "rain-streak" => rain,
+        "status-sleep" => sleep,
+        "status-sick" => sick,
+        "status-spark" => spark,
+        "status-anger" => anger,
+        _ => return None,
+    })
+}
+
+/// Horizontal strip: `frames` frames of 24x24 side by side.
+pub fn render_strip(kind: &str, frames: i32) -> Result<Canvas, String> {
+    let f = frame_fn(kind).ok_or_else(|| format!("unknown effect kind {kind}"))?;
+    let mut strip = Canvas::new(FRAME * frames, FRAME);
+    for i in 0..frames {
+        let mut c = f(i, frames);
+        c.despeckle();
+        strip.stamp(&c, i * FRAME, 0);
+    }
+    Ok(strip)
+}
