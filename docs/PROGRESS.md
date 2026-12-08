@@ -799,3 +799,56 @@ conservation).
 ### Open
 
 - Codex cards, bridges between tracks, ranks 7 to 10, and contracts remain.
+
+## Milestone 7: merchants at sea (branch `strata/comercio-maritimo`)
+
+### Built
+
+- `campaign/trade.rs` and `data/world/trade.json`: a Comercio merchant of rank 3 or more looks at the sea once a week
+  (their own day offset). They buy grain in their own town, ship it to another island and are paid on arrival.
+  Choice is the most profitable route that clears a margin; every number (rank, margin, freight, cargo, reserve,
+  markup ceiling, crew) is data. No random stream is used: a voyage is a pure function of the state, so a replay
+  regenerates it and no existing stream changes.
+- Money: the merchant pays the origin firm for the grain, pays the freight to the town's rank 1-2 trade hands (real
+  households, up to four in turns) and is paid by the destination firm at the price of the arrival day. Everything
+  moves between household and firm accounts, so `total_coins` is constant (asserted).
+- News travels with traders (DESIGN §7.2): the merchant plans with the destination price the port opened the month
+  with (`month.price`), the sale uses the real price on arrival. That is what makes a voyage able to lose money.
+- Cargo is capped by spare stock over a 30-day reserve, four days of destination demand, free storage, the cash the
+  destination firm will spend (a quarter) and the merchant's purse, all net of grain already sailing there, so merchants
+  do not flood one port. The sale price is capped at 2x the purchase price (a merchant does not gouge a famine).
+- `SeaCargo.merchant` carries who sails, whose household is paid and what it cost. Departure and arrival reuse
+  `SeaDeparture`/`SeaArrival` with the merchant as actor and the arrival caused by the departure; no new event kind,
+  so event ids stay as they were.
+- Replay version 11, header flag `1<<29` (`TRADE_FLAG`), `World::new_campaign_with_trade`. The flag requires careers.
+  Games without it replay byte for byte as before (asserted: careers games still save as version 10).
+- `strata-report --trade` prints sailings, grain moved, gains and losses.
+
+### Decisions and deviations
+
+- DESIGN §7.2 asks for an order book. There is one grain price per town, so v1 is bilateral arbitrage on that price.
+  Only grain exists as a good, so "conservation of goods" means grain.
+- Two first drafts were wrong and the tests said so: with perfect price information merchants never lost a coin
+  (167 voyages, 0 losses), and with several merchants planning alone the last ones sold into an emptied firm and lost.
+  The month-opening price and the in-transit accounting fix those.
+- Control: with the flag on and nobody eligible the result is identical to a careers game (606 / 1083 over 12 seeds).
+
+### Measured (12 seeds, 100 years, careers on)
+
+| Mode | Population (mean) | Hunger deaths (mean) |
+| --- | --- | --- |
+| Gentle, no trade | 1769 | 415 |
+| Gentle, trade | 1737 (-1.8 %) | 413 |
+| Historical, no trade | 606 | 1083 |
+| Historical, trade | 511 (-16 %) | 1041 |
+
+Per seed, historical population is lower with trade in 10 of 12. Merchants win in roughly 65-95 % of voyages, depending on the seed. The cause
+of the lower historical population is NOT understood. Tested and ruled out as the cause: a larger origin reserve
+(30, 60, 150 days), smaller cargo (300), a higher margin (40 %), a markup cap of 1.3 with a quarter of the gains.
+Hunger deaths do not rise, births fall.
+
+### Open
+
+- Explain the historical population drop before trade is on by default in the native game. It is on only through
+  `World::new_campaign_with_trade` and `strata-report --trade`; the native game still starts careers without trade.
+- Player levers (embargo, tariff), an order book, goods other than grain and merchant ships as assets remain.

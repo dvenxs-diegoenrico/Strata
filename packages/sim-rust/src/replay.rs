@@ -15,8 +15,10 @@ const RELOCATION_RULESET: u32 = 7;
 const SHIPPING_RULESET: u32 = 8;
 const CARD_RULESET: u32 = 9;
 const CAREER_RULESET: u32 = 10;
+const TRADE_RULESET: u32 = 11;
 const HISTORICAL_FLAG: u32 = 1 << 31;
 const CAREER_FLAG: u32 = 1 << 30;
+const TRADE_FLAG: u32 = 1 << 29;
 const HEADER_BYTES: usize = 24;
 const LEGACY_ORDER_BYTES: usize = 6;
 const ORDER_BYTES: usize = 9;
@@ -43,8 +45,15 @@ pub fn encode(world: &World) -> Vec<u8> {
                 CAREER_FLAG
             } else {
                 0
+            }
+            | if campaign.trade_enabled() {
+                TRADE_FLAG
+            } else {
+                0
             };
-        let mut version = if campaign.careers_enabled() {
+        let mut version = if campaign.trade_enabled() {
+            TRADE_RULESET
+        } else if campaign.careers_enabled() {
             CAREER_RULESET
         } else {
             DAILY_RULESET
@@ -154,7 +163,9 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let record_bytes = match version {
         1 => LEGACY_ORDER_BYTES, // Rules still match for games with only harvest decrees.
         2 | MONTHLY_RULESET | DAILY_RULESET | SUPPLY_RULESET | WELL_RULESET
-        | RELOCATION_RULESET | SHIPPING_RULESET | CARD_RULESET | CAREER_RULESET => ORDER_BYTES,
+        | RELOCATION_RULESET | SHIPPING_RULESET | CARD_RULESET | CAREER_RULESET | TRADE_RULESET => {
+            ORDER_BYTES
+        }
         _ => return Err("La partida pertenece a otra versión de la simulación."),
     };
     if !(data.len() - HEADER_BYTES).is_multiple_of(record_bytes) {
@@ -167,11 +178,12 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let raw_founders = word(&data[16..]);
     let daily = version >= DAILY_RULESET;
     let careers = daily && raw_founders & CAREER_FLAG != 0;
-    if careers && version < CAREER_RULESET {
+    let trade = daily && raw_founders & TRADE_FLAG != 0;
+    if careers && version < CAREER_RULESET || trade && (!careers || version < TRADE_RULESET) {
         return Err("Archivo de partida inválido.");
     }
     let founders = if daily {
-        raw_founders & !(HISTORICAL_FLAG | CAREER_FLAG)
+        raw_founders & !(HISTORICAL_FLAG | CAREER_FLAG | TRADE_FLAG)
     } else {
         raw_founders
     };
@@ -194,7 +206,9 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         return Err("Población o fecha de partida inválida.");
     }
 
-    let mut world = if careers {
+    let mut world = if trade {
+        World::new_campaign_with_trade(seed, founders, difficulty)
+    } else if careers {
         World::new_campaign_with_careers(seed, founders, difficulty)
     } else if daily {
         World::new_campaign(seed, founders, difficulty)

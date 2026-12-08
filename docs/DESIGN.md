@@ -350,6 +350,7 @@ Goods spoil (fish in days, grain in years), wear out (tools) and can be stored, 
 
 - Each town has a market with a simple **order book**: buyers post max prices, sellers post min prices, trades clear daily. Named agents trade individually; cohorts trade as aggregated orders.
 - Price signals travel only as fast as traders and news (§4.4). Arbitrage between towns is real gameplay for merchant tracks.
+- **Implementation note (v1).** The campaign keeps one grain price per town, not an order book. Merchants of rank 3 or more arbitrage that price across islands with the price the port opened the month with, so a voyage can lose money. See `docs/PROGRESS.md`, milestone 7.
 - Price controls, monopolies, cartels, hoarding and speculation are all agent actions with clear effects.
 
 ### 7.3 Money and banking

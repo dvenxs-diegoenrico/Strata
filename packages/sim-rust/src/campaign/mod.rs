@@ -17,6 +17,7 @@ mod people;
 mod relocation;
 mod rules;
 mod shipping;
+mod trade;
 mod weather;
 pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
@@ -24,7 +25,8 @@ pub use intervention::RATIONS_COST;
 pub use ledger::{FoodReport, Household, TownDeaths};
 pub use people::{Condition, DeathCause, Life};
 pub use relocation::Relocation;
-pub use shipping::{island_of, sea_travel_days, SeaCargo, ISLAND_NAMES};
+pub use shipping::{island_of, sea_travel_days, MerchantTrip, SeaCargo, ISLAND_NAMES};
+pub use trade::{MerchantRecord, TradeTotals};
 pub use weather::{DroughtWatch, WellStatus, IRRIGATION_COST};
 
 const DAYS_PER_YEAR: u32 = 12 * DAYS_PER_MONTH;
@@ -272,6 +274,9 @@ pub struct Campaign {
     careers: bool,
     jobs: BTreeMap<usize, Job>,
     falls: BTreeMap<usize, careers::Fall>,
+    trade: bool,
+    trade_book: BTreeMap<usize, MerchantRecord>,
+    trade_totals: TradeTotals,
 }
 
 impl Campaign {
@@ -309,6 +314,9 @@ impl Campaign {
             careers: false,
             jobs: BTreeMap::new(),
             falls: BTreeMap::new(),
+            trade: false,
+            trade_book: BTreeMap::new(),
+            trade_totals: TradeTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -545,6 +553,7 @@ impl Campaign {
         self.day += 1;
         self.update_weather(world);
         self.unload_ships(world);
+        self.merchant_voyages(world);
         self.make_decisions(world);
         self.feed(world);
         self.settle_debts(world);

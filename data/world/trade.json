@@ -1,0 +1,14 @@
+{
+  "track": "trade",
+  "minRank": 3,
+  "minMarginPermille": 100,
+  "maxMarkupPermille": 2000,
+  "freightPermille": 100,
+  "minCargo": 40,
+  "maxCargo": 1500,
+  "reserveDays": 30,
+  "keepCoins": 400,
+  "unitsPerPrice": 10,
+  "crewMax": 4,
+  "crewMaxRank": 2
+}
