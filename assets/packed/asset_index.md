@@ -524,6 +524,47 @@ terrain_farmland_village_straw-a_base                         sprites     192   
 character_woodland_town_granarykeeper-adult_idle              sprites     216   768  24x24   generated    
 character_woodland_town_granarykeeper-adult_walking-a         sprites     240   768  24x24   generated    
 character_woodland_town_granarykeeper-adult_walking-b         sprites     264   768  24x24   generated    
+building_woodland_town_infirmary-a_intact                     sprites     288   768  24x24   generated    
+building_woodland_town_infirmary-a_construction               sprites     312   768  24x24   generated    
+building_woodland_town_infirmary-a_damaged                    sprites     336   768  24x24   generated    
+building_ashland_village_vent-lookout-a_intact                sprites     360   768  24x24   generated    
+building_ashland_village_vent-lookout-a_construction          sprites       0   792  24x24   generated    
+building_ashland_village_vent-lookout-a_damaged               sprites      24   792  24x24   generated    
+building_highland_village_evacuation-camp-a_intact            sprites      48   792  24x24   generated    
+building_highland_village_evacuation-camp-a_construction      sprites      72   792  24x24   generated    
+building_highland_village_evacuation-camp-a_damaged           sprites      96   792  24x24   generated    
+prop_woodland_town_quarantine-flag-a_base                     sprites     120   792  24x24   generated    
+prop_woodland_village_sickbed-a_base                          sprites     144   792  24x24   generated    
+prop_woodland_village_herb-rack-a_base                        sprites     168   792  24x24   generated    
+prop_woodland_town_quarantine-rope-a_base                     sprites     192   792  24x24   generated    
+prop_ashland_village_warm-spring-a_base                       sprites     216   792  24x24   generated    
+prop_ashland_village_ash-pile-a_base                          sprites     240   792  24x24   generated    
+prop_ashland_town_crack-marker-a_base                         sprites     264   792  24x24   generated    
+terrain_ashland_village_ash-field-a_base                      sprites     288   792  24x24   generated    
+terrain_ashland_village_rich-ash-a_base                       sprites     312   792  24x24   generated    
+character_woodland_town_physician-adult_idle                  sprites     336   792  24x24   generated    
+character_woodland_town_physician-adult_walking-a             sprites     360   792  24x24   generated    
+character_woodland_town_physician-adult_walking-b             sprites       0   816  24x24   generated    
+character_ashland_village_ventwatcher-adult_idle              sprites      24   816  24x24   generated    
+character_ashland_village_ventwatcher-adult_walking-a         sprites      48   816  24x24   generated    
+character_ashland_village_ventwatcher-adult_walking-b         sprites      72   816  24x24   generated    
+building_riverine_town_fire-station-a_intact                  sprites      96   816  24x24   generated    
+building_riverine_town_fire-station-a_construction            sprites     120   816  24x24   generated    
+building_riverine_town_fire-station-a_damaged                 sprites     144   816  24x24   generated    
+building_farmland_village_cistern-a_intact                    sprites     168   816  24x24   generated    
+building_farmland_village_cistern-a_construction              sprites     192   816  24x24   generated    
+building_farmland_village_cistern-a_damaged                   sprites     216   816  24x24   generated    
+prop_riverine_town_water-barrel-a_base                        sprites     240   816  24x24   generated    
+prop_riverine_village_bucket-rack-a_base                      sprites     264   816  24x24   generated    
+prop_woodland_village_firebreak-stakes-a_base                 sprites     288   816  24x24   generated    
+prop_woodland_town_fire-bell-a_base                           sprites     312   816  24x24   generated    
+prop_woodland_village_charred-stump-a_base                    sprites     336   816  24x24   generated    
+prop_riverine_town_water-cart-a_base                          sprites     360   816  24x24   generated    
+terrain_woodland_village_char-field-a_base                    sprites       0   840  24x24   generated    
+terrain_woodland_village_firebreak-strip-a_base               sprites      24   840  24x24   generated    
+character_riverine_town_firewarden-adult_idle                 sprites      48   840  24x24   generated    
+character_riverine_town_firewarden-adult_walking-a            sprites      72   840  24x24   generated    
+character_riverine_town_firewarden-adult_walking-b            sprites      96   840  24x24   generated    
 portrait_coastal_village_mara-adult_neutral                   portraits     0     0  48x48   generated    
 portrait_coastal_village_mara-adult_content                   portraits    48     0  48x48   generated    
 portrait_coastal_village_mara-adult_curious                   portraits    96     0  48x48   generated    
@@ -668,6 +709,9 @@ portrait_riverine_village_gravedigger-adult_neutral           portraits   192   
 portrait_woodland_town_migrant-adult_neutral                  portraits   240   816  48x48   generated    
 portrait_riverine_village_dikewarden-adult_neutral            portraits   288   816  48x48   generated    
 portrait_woodland_town_granarykeeper-adult_neutral            portraits   336   816  48x48   generated    
+portrait_woodland_town_physician-adult_neutral                portraits     0   864  48x48   generated    
+portrait_ashland_village_ventwatcher-adult_neutral            portraits    48   864  48x48   generated    
+portrait_riverine_town_firewarden-adult_neutral               portraits    96   864  48x48   generated    
 icon_system_origins_fisher_intact                             icons         0     0  16x16   generated    
 icon_system_origins_farmer_intact                             icons        16     0  16x16   generated    
 icon_system_origins_smith_intact                              icons        32     0  16x16   generated    
@@ -757,6 +801,19 @@ icon_system_origins_shipwreck_intact                          icons        80   
 icon_system_origins_crowd_intact                              icons        96    80  16x16   generated    
 icon_system_origins_decisive_intact                           icons       112    80  16x16   generated    
 icon_system_origins_saved_intact                              icons       128    80  16x16   generated    
+icon_system_origins_outbreak_intact                           icons       144    80  16x16   generated    
+icon_system_origins_quarantine_intact                         icons       160    80  16x16   generated    
+icon_system_origins_immunity_intact                           icons       176    80  16x16   generated    
+icon_system_origins_tremor_intact                             icons       192    80  16x16   generated    
+icon_system_origins_volcano_intact                            icons       208    80  16x16   generated    
+icon_system_origins_evacuate_intact                           icons       224    80  16x16   generated    
+icon_system_origins_ash_intact                                icons       240    80  16x16   generated    
+icon_system_origins_rich-soil_intact                          icons         0    96  16x16   generated    
+icon_system_origins_fire_intact                               icons        16    96  16x16   generated    
+icon_system_origins_firebreak_intact                          icons        32    96  16x16   generated    
+icon_system_origins_dry-wind_intact                           icons        48    96  16x16   generated    
+icon_system_origins_embers_intact                             icons        64    96  16x16   generated    
+icon_system_origins_burnt_intact                              icons        80    96  16x16   generated    
 character_coastal_village_mara-tall_idle                      sprites_tall     0     0  32x48   generated    
 character_coastal_village_tomas-tall_idle                     sprites_tall    32     0  32x48   generated    
 character_highland_origins_iven-tall_idle                     sprites_tall    64     0  32x48   generated    
@@ -832,6 +889,9 @@ character_riverine_village_gravedigger-tall_idle              sprites_tall   352
 character_woodland_town_migrant-tall_idle                     sprites_tall     0   288  32x48   generated    
 character_riverine_village_dikewarden-tall_idle               sprites_tall    32   288  32x48   generated    
 character_woodland_town_granarykeeper-tall_idle               sprites_tall    64   288  32x48   generated    
+character_woodland_town_physician-tall_idle                   sprites_tall    96   288  32x48   generated    
+character_ashland_village_ventwatcher-tall_idle               sprites_tall   128   288  32x48   generated    
+character_riverine_town_firewarden-tall_idle                  sprites_tall   160   288  32x48   generated    
 ui_system_origins_world-overlay-frame_base                    ui            0     0  32x32   generated    
 ui_system_origins_life-ledger-frame_base                      ui           32     0  32x32   generated    
 ui_system_origins_career-ladder-frame_base                    ui           64     0  32x32   generated    
@@ -885,6 +945,13 @@ effect_system_institutions_mourning-candle_loop               effects       0   
 effect_system_town_dust-trail_loop                            effects       0   600  96x24   generated    
 effect_system_village_rot-spores_loop                         effects       0   624  96x24   generated    
 effect_system_village_grain-pour_loop                         effects       0   648  96x24   generated    
+effect_system_village_fever-haze_loop                         effects       0   672  96x24   generated    
+effect_system_village_warm-steam_loop                         effects       0   696  96x24   generated    
+effect_system_village_eruption-plume_loop                     effects       0   720  96x24   generated    
+effect_system_village_tremor-dust_loop                        effects       0   744  96x24   generated    
+effect_system_village_wildfire_loop                           effects       0   768  96x24   generated    
+effect_system_village_smoke-column_loop                       effects       0   792  96x24   generated    
+effect_system_village_ember-drift_loop                        effects       0   816  96x24   generated    
 
 SCENES (assets/packed/scenes/)
   scene_volcanic_village_island-map_noon               960x720 px  19 buildings
@@ -896,12 +963,12 @@ SCENES (assets/packed/scenes/)
   scene_volcanic_village_village-ashfall_sunset        648x336 px  19 buildings
   scene_volcanic_village_village-fog_dawn              648x336 px  19 buildings
 
-SHADER DATA  palette_lut_3d.png 256x64; palette_lut.png 355x1 (base=89, dawn=89, sunset=89, night=88); sprites_normal.png 384x792; island_layout.json
+SHADER DATA  palette_lut_3d.png 256x64; palette_lut.png 355x1 (base=89, dawn=89, sunset=89, night=88); sprites_normal.png 384x864; island_layout.json
 
-TOTAL 885 assets (building=105, character=357, effect=34, fauna=2, icon=89, narrative=4, portrait=144, profession=12, prop=48, terrain=35, ui=21, vegetation=12, water=22)
-  sprites.png: 384x792 px, 24x24 cells, 16 columns
-  portraits.png: 384x864 px, 48x48 cells, 8 columns
-  icons.png: 256x96 px, 16x16 cells, 16 columns
+TOTAL 952 assets (building=120, character=369, effect=41, fauna=2, icon=102, narrative=4, portrait=147, profession=12, prop=61, terrain=39, ui=21, vegetation=12, water=22)
+  sprites.png: 384x864 px, 24x24 cells, 16 columns
+  portraits.png: 384x912 px, 48x48 cells, 8 columns
+  icons.png: 256x112 px, 16x16 cells, 16 columns
   sprites_tall.png: 384x336 px, 32x48 cells, 12 columns
   ui.png: 192x168 px, shelf-packed (mixed sizes)
-  effects.png: 144x672 px, shelf-packed (mixed sizes)
+  effects.png: 144x840 px, shelf-packed (mixed sizes)

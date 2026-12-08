@@ -198,6 +198,55 @@
    "frames": 4,
    "fps": 5,
    "use": "grain is poured into a granary (harvest delivery)"
+  },
+  {
+   "id": "effect_system_village_fever-haze_loop",
+   "kind": "fever-haze",
+   "frames": 4,
+   "fps": 5,
+   "use": "an outbreak is under way in a town (sick > 0)"
+  },
+  {
+   "id": "effect_system_village_warm-steam_loop",
+   "kind": "warm-steam",
+   "frames": 4,
+   "fps": 5,
+   "use": "volcano signs: warm wells and rising steam"
+  },
+  {
+   "id": "effect_system_village_eruption-plume_loop",
+   "kind": "eruption-plume",
+   "frames": 4,
+   "fps": 5,
+   "use": "an urgent volcano warning: the eruption is certain"
+  },
+  {
+   "id": "effect_system_village_tremor-dust_loop",
+   "kind": "tremor-dust",
+   "frames": 4,
+   "fps": 5,
+   "use": "an urgent volcano warning: the ground shakes"
+  },
+  {
+   "id": "effect_system_village_wildfire_loop",
+   "kind": "wildfire",
+   "frames": 4,
+   "fps": 6,
+   "use": "an urgent fire warning: the blaze reaches the town"
+  },
+  {
+   "id": "effect_system_village_smoke-column_loop",
+   "kind": "smoke-column",
+   "frames": 4,
+   "fps": 6,
+   "use": "fire signs: dry wind and smoke on the horizon"
+  },
+  {
+   "id": "effect_system_village_ember-drift_loop",
+   "kind": "ember-drift",
+   "frames": 4,
+   "fps": 6,
+   "use": "an urgent fire warning: embers carried on the wind"
   }
  ]
 }

@@ -1469,6 +1469,214 @@
     "KUUUUUUUUK",
     "KKKKKKKKKK"
    ]
+  },
+  {
+   "name": "outbreak",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    ".KK..KK...",
+    "KUUKKUUK..",
+    "KUUUUUUK..",
+    ".KUUUUK...",
+    "..KKKK....",
+    "..........",
+    ".KRRRRRRK.",
+    ".KKKKKKKK.",
+    ".........."
+   ]
+  },
+  {
+   "name": "quarantine",
+   "group": "overlay",
+   "glyph": [
+    "..KKKKKK..",
+    "..KYYYYK..",
+    "..KYYYYK..",
+    "..KKKKKK..",
+    "..KS..SK..",
+    "..KS..SK..",
+    "KKKKKKKKKK",
+    "KRRRKKRRRK",
+    "KRRRKKRRRK",
+    "KKKKKKKKKK"
+   ]
+  },
+  {
+   "name": "immunity",
+   "group": "overlay",
+   "glyph": [
+    "...KKKK...",
+    "..KWWWWK..",
+    ".KWWKKWWK.",
+    ".KWKUUKWK.",
+    ".KWKUUKWK.",
+    ".KWWKKWWK.",
+    "..KWWWWK..",
+    "...KWWK...",
+    "....KK....",
+    ".........."
+   ]
+  },
+  {
+   "name": "tremor",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "KK..KK..KK",
+    "KRK.KRK.KR",
+    "KRK.KRK.KR",
+    "KK..KK..KK",
+    "..........",
+    "KKKKKKKKKK",
+    "KSSSSSSSSK",
+    "KKKKKKKKKK",
+    ".........."
+   ]
+  },
+  {
+   "name": "volcano",
+   "group": "overlay",
+   "glyph": [
+    "...KRRK...",
+    "..KYRRYK..",
+    "...KRRK...",
+    "...KKKK...",
+    "..KDDDDK..",
+    "..KDDDDK..",
+    ".KDDDDDDK.",
+    ".KDDDDDDK.",
+    "KKKKKKKKKK",
+    ".........."
+   ]
+  },
+  {
+   "name": "evacuate",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    ".KKKKKK...",
+    ".KSSSSK.K.",
+    ".KSSSSKKK.",
+    ".KKKKKKKKK",
+    ".KUUKKKUUK",
+    ".KUUKKKUUK",
+    ".KKKKKKKKK",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "ash",
+   "group": "overlay",
+   "glyph": [
+    "..KK..KK..",
+    ".KDDKKDDK.",
+    "KDDDDDDDDK",
+    "KKDDKKDDKK",
+    "KDDDDDDDDK",
+    ".KKKKKKKK.",
+    "..........",
+    ".KDDDDDDK.",
+    ".KKKKKKKK.",
+    ".........."
+   ]
+  },
+  {
+   "name": "rich-soil",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "....KK....",
+    "...KNNK...",
+    "..KNNNNK..",
+    "....KK....",
+    "KKKKKKKKKK",
+    "KSSSSSSSSK",
+    "KSDSSDSSDK",
+    "KSSSSSSSSK",
+    "KKKKKKKKKK"
+   ]
+  },
+  {
+   "name": "fire",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "...KRRK...",
+    "..KRYRRK..",
+    "..KRYYRK..",
+    ".KRRYYRRK.",
+    ".KRYYYYRK.",
+    ".KRRYYRRK.",
+    "..KRRRRK..",
+    "...KKKK...",
+    ".........."
+   ]
+  },
+  {
+   "name": "firebreak",
+   "group": "overlay",
+   "glyph": [
+    "KKKKKKKKKK",
+    "KNNNKKNNNK",
+    "KNNNKYKNNK",
+    "KNNNKYKNNK",
+    "KNNNKKKNNK",
+    "KNNNKYKNNK",
+    "KNNNKYKNNK",
+    "KNNNKKKNNK",
+    "KKKKKKKKKK",
+    ".........."
+   ]
+  },
+  {
+   "name": "dry-wind",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "KKKKKKK...",
+    "KYYYYYYK..",
+    "KKKKKKKKK.",
+    "...KYYYYYK",
+    "....KKKKKK",
+    "KKKKKKK...",
+    "KYYYYYYK..",
+    "KKKKKKKK..",
+    ".........."
+   ]
+  },
+  {
+   "name": "embers",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..KK......",
+    "..KRK..KK.",
+    "..KKK..KRK",
+    "......KRK.",
+    "KK....KKK.",
+    "KRK.......",
+    "KKK..KK...",
+    "....KRRK..",
+    "....KKKK.."
+   ]
+  },
+  {
+   "name": "burnt",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..KKKKKK..",
+    ".KDDDDDDK.",
+    ".KDKDDKDK.",
+    ".KDDDDDDK.",
+    ".KDKDDKDK.",
+    ".KDDDDDDK.",
+    "..KKKKKK..",
+    "..........",
+    ".........."
+   ]
   }
  ]
 }
