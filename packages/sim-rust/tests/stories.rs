@@ -18,6 +18,7 @@ const ALL: CampaignOptions = CampaignOptions {
     funerals: true,
     floods: true,
     spoilage: true,
+    epidemics: false,
 };
 
 fn run(seed: u32, years: u32) -> World {

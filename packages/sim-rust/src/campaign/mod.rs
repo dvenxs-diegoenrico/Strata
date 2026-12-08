@@ -13,6 +13,7 @@ mod cards;
 mod careers;
 mod council;
 mod diplomacy;
+mod epidemics;
 mod floods;
 mod funerals;
 mod intervention;
@@ -35,6 +36,7 @@ pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use diplomacy::{DiplomacyTotals, War};
+pub use epidemics::{EpidemicTotals, EpidemicWatch};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
 pub use intervention::RATIONS_COST;
@@ -193,6 +195,10 @@ pub(crate) enum Input {
         tick: u32,
         town: usize,
     },
+    Quarantine {
+        tick: u32,
+        town: usize,
+    },
     Relocate {
         tick: u32,
         resident: usize,
@@ -243,6 +249,7 @@ pub enum EventKind {
     Diplomacy,
     Funeral,
     Flood,
+    Epidemic,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -364,6 +371,10 @@ pub struct Campaign {
     flood_totals: FloodTotals,
     spoilage_on: bool,
     spoiled: [u64; TOWN_COUNT],
+    epidemics_on: bool,
+    outbreaks: Vec<epidemics::Outbreak>,
+    immune: std::collections::BTreeSet<usize>,
+    epidemic_totals: EpidemicTotals,
 }
 
 impl Campaign {
@@ -453,6 +464,10 @@ impl Campaign {
             flood_totals: FloodTotals::default(),
             spoilage_on: false,
             spoiled: [0; TOWN_COUNT],
+            epidemics_on: false,
+            outbreaks: Vec::new(),
+            immune: std::collections::BTreeSet::new(),
+            epidemic_totals: EpidemicTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -690,6 +705,7 @@ impl Campaign {
         self.day += 1;
         self.update_weather(world);
         self.daily_floods(world);
+        self.daily_epidemics(world);
         self.unload_ships(world);
         self.merchant_voyages(world);
         self.make_decisions(world);

@@ -36,7 +36,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 14] = [
+pub const LAYERS: [Layer; 15] = [
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -111,6 +111,12 @@ pub const LAYERS: [Layer; 14] = [
         "Deterioro mensual del grano almacenado",
         []
     ),
+    layer!(
+        "epidemics",
+        epidemics,
+        "Brotes SIR con aviso y cuarentena",
+        []
+    ),
 ];
 
 impl CampaignOptions {
@@ -129,6 +135,7 @@ impl CampaignOptions {
         funerals: false,
         floods: false,
         spoilage: false,
+        epidemics: false,
     };
     pub const ALL: Self = Self {
         careers: true,
@@ -145,6 +152,7 @@ impl CampaignOptions {
         funerals: true,
         floods: true,
         spoilage: true,
+        epidemics: true,
     };
 
     pub fn has(&self, name: &str) -> bool {
@@ -249,6 +257,8 @@ pub struct Metrics {
     pub funerals: u64,
     pub floods: u64,
     pub grain_spoiled: u64,
+    pub epidemic_dead: u64,
+    pub epidemic_infected: u64,
     pub events: u64,
 }
 
@@ -290,6 +300,8 @@ impl Metrics {
         m.grain_spoiled = (0..crate::demo_world::TOWN_COUNT)
             .map(|t| c.grain_spoiled(t))
             .sum();
+        m.epidemic_dead = u64::from(c.epidemic_totals().dead);
+        m.epidemic_infected = u64::from(c.epidemic_totals().infected);
         m.events = c.events().count() as u64;
         m
     }
@@ -319,6 +331,8 @@ impl Metrics {
             ("funerales", self.funerals),
             ("crecidas", self.floods),
             ("grano podrido", self.grain_spoiled),
+            ("contagiados", self.epidemic_infected),
+            ("muertos por epidemia", self.epidemic_dead),
             ("eventos", self.events),
         ]
     }
