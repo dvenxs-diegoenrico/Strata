@@ -319,6 +319,66 @@ fn anger(f: i32, n: i32) -> Canvas {
     c
 }
 
+fn riot_fire(f: i32, _n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    for (i, (x, h)) in [(8, 7), (12, 11), (16, 8)].into_iter().enumerate() {
+        let i = i as i32;
+        let h = h + (f + i * 2) % 3;
+        let sway = [0, 1, 0, -1][((f + i) % 4) as usize];
+        for y in 0..h {
+            let hw = 2 - y * 2 / h;
+            let cx = x + sway * y / (h / 2 + 1);
+            let row = 22 - y;
+            c.hline(cx - hw, cx + hw, row, "lava_hot");
+            c.px(cx - hw, row, "lava_dark");
+            c.px(cx + hw, row, "lava_dark");
+            if hw >= 1 && y < h / 2 + 1 {
+                c.px(cx, row, "pale_gold");
+            }
+        }
+    }
+    c.hline(5, 19, 23, "ash_dark");
+    c
+}
+
+fn coin_glint(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    c.rect(9, 10, 14, 15, "brass");
+    c.rect(10, 9, 13, 16, "brass");
+    c.rect(10, 10, 13, 15, "pale_gold");
+    c.rect(11, 11, 12, 14, "brass");
+    c.hline(9, 14, 16, "wood_dark");
+    let f = f % n;
+    let (sx, sy) = [(9, 9), (14, 10), (13, 14), (10, 13)][f as usize % 4];
+    c.px(sx, sy, "bone");
+    c.px(sx - 1, sy, "pale_gold");
+    c.px(sx + 1, sy, "pale_gold");
+    c.px(sx, sy - 1, "pale_gold");
+    c.px(sx, sy + 1, "pale_gold");
+    c
+}
+
+fn alarm_pulse(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let r = 3.0 + (f % n) as f64 * 2.6;
+    let col = if f % n < n - 1 {
+        "lava_hot"
+    } else {
+        "lava_dark"
+    };
+    for y in 0..FRAME {
+        for x in 0..FRAME {
+            let d = ((x as f64 - 11.5).powi(2) + (y as f64 - 11.5).powi(2)).sqrt();
+            if (d - r).abs() <= 0.8 && (x + y + f) % 4 != 0 {
+                c.px(x, y, col);
+            }
+        }
+    }
+    c.rect(10, 10, 13, 13, "brass");
+    c.rect(11, 11, 12, 12, "pale_gold");
+    c
+}
+
 /// Kinds by recipe name (`data/art/recipes/effects.json`).
 pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
     Some(match kind {
@@ -334,6 +394,9 @@ pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
         "status-sick" => sick,
         "status-spark" => spark,
         "status-anger" => anger,
+        "riot-fire" => riot_fire,
+        "coin-glint" => coin_glint,
+        "alarm-pulse" => alarm_pulse,
         _ => return None,
     })
 }

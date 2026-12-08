@@ -477,6 +477,150 @@
     "DDDDDDDDDD",
     "KKKKKKKKKK"
    ]
+  },
+  {
+   "name": "treasury",
+   "group": "need",
+   "glyph": [
+    "..........",
+    "..KKKKKK..",
+    ".KYYYYYYK.",
+    ".KBBBBBBK.",
+    "KKKKYYKKKK",
+    "KDDDYYDDDK",
+    "KDDDDDDDDK",
+    "KDDDDDDDDK",
+    "KKKKKKKKKK",
+    ".........."
+   ]
+  },
+  {
+   "name": "tax",
+   "group": "need",
+   "glyph": [
+    "...KKKK...",
+    "..KYYYYK..",
+    ".KYYKKYYK.",
+    ".KYKYYKYK.",
+    ".KYYKKYYK.",
+    "..KYYYYK..",
+    "...KKKKKK.",
+    ".....KRRRK",
+    "......KRK.",
+    "......KK.."
+   ]
+  },
+  {
+   "name": "relief",
+   "group": "need",
+   "glyph": [
+    "..........",
+    "..KKKKKK..",
+    ".KSSSSSSK.",
+    "KSYSSYSSSK",
+    "KSSSSSSYSK",
+    "KSSDDDDSSK",
+    ".KKKKKKKK.",
+    "..........",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "watch",
+   "group": "overlay",
+   "glyph": [
+    ".KKKKKKKK.",
+    "KUUUKKUUUK",
+    "KUUUKKUUUK",
+    "KKKKKKKKKK",
+    "KUUUKKUUUK",
+    ".KUUKKUUK.",
+    "..KUKKUK..",
+    "...KKKK...",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "theft",
+   "group": "overlay",
+   "glyph": [
+    "...KKKK...",
+    "....KK....",
+    "...KSSK...",
+    "..KSSSSK..",
+    ".KSSYYSSK.",
+    ".KSSYYSSK.",
+    ".KSSSSSSK.",
+    "..KKKKKK..",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "justice",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "....BK....",
+    "KKKKKKKKKK",
+    ".K..KK..K.",
+    ".K..KK..K.",
+    "KKK.KK.KKK",
+    "KYK.KK.KYK",
+    "KKK.KK.KKK",
+    "..KKKKKK..",
+    ".........."
+   ]
+  },
+  {
+   "name": "rumor",
+   "group": "overlay",
+   "glyph": [
+    ".KKKKKKKK.",
+    "KWWWWWWWWK",
+    "KWKKKKKKWK",
+    "KWWWWWWWWK",
+    "KWKKKKWWWK",
+    "KWWWWWWWWK",
+    ".KKKWKKKK.",
+    "...KWK....",
+    "....K.....",
+    ".........."
+   ]
+  },
+  {
+   "name": "protest",
+   "group": "overlay",
+   "glyph": [
+    ".KKKKKKKK.",
+    "KWWWWWWWWK",
+    "KWRRWRRWWK",
+    "KWWWWWWWWK",
+    "KWRRRRRWWK",
+    ".KKKKKKKK.",
+    "....KS....",
+    "....KS....",
+    "....KS....",
+    "....KD...."
+   ]
+  },
+  {
+   "name": "riot",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "...KRRK...",
+    "...KRRRK..",
+    "..KRRYRRK.",
+    "..KRYYYRK.",
+    "..KRYYYRK.",
+    "..KRRYRRK.",
+    "..KRRRRRK.",
+    "...KKKKK..",
+    ".........."
+   ]
   }
  ]
 }
