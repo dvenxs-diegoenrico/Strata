@@ -27,6 +27,7 @@ mod relief;
 mod relocation_ui;
 mod save_slot;
 mod sea_routes;
+mod stories_ui;
 mod supply;
 mod tutorial;
 mod weather_fx;
@@ -126,6 +127,7 @@ struct Demo {
     journal: Option<campaign_ui::Journal>,
     lineage: Option<lineage_ui::Lineage>,
     government: Option<government_ui::Government>,
+    stories: Option<stories_ui::Stories>,
     card: Option<card_ui::CardPanel>,
     card_snooze: Option<(usize, u32)>,
     difficulty: Difficulty,
@@ -174,6 +176,7 @@ impl Demo {
             journal: None,
             lineage: None,
             government: None,
+            stories: None,
             card: None,
             card_snooze: None,
             difficulty: Difficulty::Gentle,
@@ -431,6 +434,7 @@ impl Demo {
         self.journal = None;
         self.lineage = None;
         self.government = None;
+        self.stories = None;
         self.life_draft = None;
     }
 
@@ -460,6 +464,12 @@ impl Demo {
                     self.snooze_card();
                 }
                 card_ui::Answer::None => self.card = Some(panel),
+            }
+            return;
+        }
+        if let Some(mut panel) = self.stories.take() {
+            if panel.click(cursor) {
+                self.stories = Some(panel);
             }
             return;
         }
@@ -836,6 +846,8 @@ impl Demo {
             self.notify(text);
         } else if LOAD.contains(cursor) {
             self.load();
+        } else if stories_ui::OPEN.contains(cursor) && self.world.campaign().is_some() {
+            self.stories = Some(stories_ui::Stories::new(self));
         } else if government_ui::OPEN.contains(cursor) && self.has_government() {
             self.government = Some(government_ui::Government::new(self));
         } else if census::OPEN.contains(cursor) {
@@ -1025,6 +1037,7 @@ impl Demo {
             || self.legacy.is_some()
             || self.lineage.is_some()
             || self.government.is_some()
+            || self.stories.is_some()
             || self.card.is_some()
             || self.guide.is_some()
             || self.tutorial.is_some()
@@ -1474,6 +1487,10 @@ async fn main() {
             if is_key_pressed(KeyCode::Escape) {
                 demo.snooze_card();
             }
+        } else if demo.stories.is_some() {
+            if is_key_pressed(KeyCode::Escape) {
+                demo.stories = None;
+            }
         } else if demo.government.is_some() {
             if is_key_pressed(KeyCode::Escape) {
                 demo.government = None;
@@ -1538,6 +1555,9 @@ async fn main() {
             }
             if is_key_pressed(KeyCode::F) && demo.wants_map_input() {
                 demo.open_lineage();
+            }
+            if is_key_pressed(KeyCode::H) && demo.world.campaign().is_some() && !demo.title {
+                demo.stories = Some(stories_ui::Stories::new(&demo));
             }
             if is_key_pressed(KeyCode::O) && demo.has_government() && !demo.title {
                 demo.government = Some(government_ui::Government::new(&demo));
@@ -2587,10 +2607,15 @@ fn render(
     if demo.has_government() {
         button("Gobierno", government_ui::OPEN, cursor, false);
     }
+    if world.campaign().is_some() {
+        button("Historias", stories_ui::OPEN, cursor, false);
+    }
     right_panel(demo, portraits, place_preview, walkers, cursor);
     if demo.confirm_restart {
         restart_dialog(cursor);
     } else if let Some(panel) = &demo.card {
+        panel.draw(cursor);
+    } else if let Some(panel) = &demo.stories {
         panel.draw(cursor);
     } else if let Some(panel) = &demo.government {
         panel.draw(demo, cursor);

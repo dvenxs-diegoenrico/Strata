@@ -1428,3 +1428,21 @@ Hunger deaths over 50 years, careers + trade + funerals + spoilage, historical:
 - Floods now cost lives: about +6% hunger deaths once the grain buffer no longer hides them (before spoilage: +0.5%).
 - Migration is within noise (-4% on one batch, +1% on the other). It still does not demonstrably relieve famine.
 - Batches disagree by several percent, so differences under ~5% should not be read as effects.
+
+## Milestone 21: story sifter (branch `strata/historias`)
+
+### Built
+- `strata_sim::stories::sift(&World, limit) -> Vec<Story>`: read-only queries over the causal event graph and the people it
+  names. No replay change, no simulation change, so nothing to re-version. Ordered by drama, day, title; no pattern may hold
+  more than a fifth of the list (at least two).
+- Ten patterns: Dinastía (3+ generations of one bloodline in a seat), Del pueblo al trono (rebel organizer becomes ruler),
+  Caída del gobernante (deposed, with how long they ruled), Huérfano en el trono, Rivalidad (mutual opinion <= -60),
+  Magnate del mar and Ruina en el mar (merchant records), Funeral multitudinario (12 mourners), Guerra decisiva, Diques salvadores.
+  Each story carries title, cast, event ids (oldest first, with their cause chain) and a summary.
+- `strata-report --stories` prints the top 15; native «Historias» panel (button or `H`), paged, read-only.
+- Tests: `tests/stories.rs` (deterministic, ordered, every cited event exists and is in order, patterns do not crowd each
+  other out, at least four distinct patterns across seeds, no campaign means no stories).
+
+### Open
+- About 30 more patterns (rags to riches needs wealth history, revenge and betrayal need kin-harm links, forbidden love
+  needs feuds), following a story like a series, the spotlight director, importance filtering and decade compaction of the graph.

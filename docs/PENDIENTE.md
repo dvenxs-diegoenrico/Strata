@@ -45,7 +45,7 @@ replay; «parcial» que existe una primera versión descrita en `PROGRESS.md`; �
 | 11.1 | Rueda de ~120 verbos | Parcial: 5 actividades y verbos de opinión. |
 | 11.2-11.6 | Tarjetas, esquemas, negociación, contratos | Tarjetas: una (hambre). Faltan esquemas, negociación, contratos con cláusulas; reputación por audiencia. |
 | 12.1 | Grafo causal | Hecho (eventos con `cause`, botón «¿Por qué?»). Falta el filtro por importancia y la compactación por décadas. |
-| 12.2-12.3 | Cribador de historias (~40 patrones) y director | Falta. |
+| 12.2-12.3 | Cribador de historias (~40 patrones) y director | Parcial: 10 patrones y panel `H`; faltan ~30 patrones, seguimiento de historias y director. |
 | 12.4 | Generación de texto | Parcial: crónica y biografías en funerales. Faltan obituarios, epitafios, ladridos, leyendas, narrador LLM. |
 | 12.5 | Herramientas de historia | Parcial (crónica, linaje, ficha de persona). Faltan línea de tiempo, diario de historias. |
 | 13 | Laboratorio (mutadores, gemelos, lotes, barridos, informes, vídeo) | Falta. Existen el replay y `strata-report` como base (semilla + órdenes) y la comparación manual con/sin regla. |

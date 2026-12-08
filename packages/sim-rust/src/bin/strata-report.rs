@@ -6,7 +6,7 @@ use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--stories] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -32,6 +32,7 @@ struct Options {
     floods: bool,
     spoilage: bool,
     stats: bool,
+    stories: bool,
     tree: Option<Option<usize>>,
     load: Option<String>,
     record: Option<String>,
@@ -63,6 +64,7 @@ fn options() -> Result<Option<Options>, String> {
         floods: false,
         spoilage: false,
         stats: false,
+        stories: false,
         tree: None,
         load: None,
         record: None,
@@ -107,6 +109,7 @@ fn options() -> Result<Option<Options>, String> {
             "--floods" => options.floods = true,
             "--spoilage" => options.spoilage = true,
             "--stats" => options.stats = true,
+            "--stories" => options.stories = true,
             "--tree" => {
                 let arg = value()?;
                 options.tree = Some(if arg == "auto" {
@@ -507,6 +510,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if options.stats {
             print_stats(&reports::stats(&world, 10));
+        }
+        if options.stories {
+            println!("Historias · las 15 de mayor drama");
+            for story in strata_sim::stories::sift(&world, 15) {
+                println!(
+                    "  [{:>3}] {} · {} · día {}\n        {}",
+                    story.drama, story.pattern, story.title, story.day, story.summary
+                );
+            }
         }
         if let Some(choice) = options.tree {
             let root = choice

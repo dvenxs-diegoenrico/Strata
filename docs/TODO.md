@@ -49,7 +49,7 @@ Este tablero sigue el alcance jugable de [DESIGN.md](DESIGN.md). La [guía de de
 La auditoría completa está en [PENDIENTE.md](PENDIENTE.md). Siguientes avances propuestos:
 
 - [x] **Deterioro del grano almacenado** (§7.1), primera versión (replay versión 23, `--spoilage`): cada mes se pudre el 1,5 % de la reserva y el 8 % de lo que pase de 180 días de consumo. Las reservas pasan de 600-1300 días (techo de ~975 000) a 160-270 días. Pendiente: grano con calidad, silos, robo y plagas de almacén.
-- [ ] **Cribador de historias y diario** (§12.2-12.5, hito 10 del diseño).
+- [x] **Cribador de historias** (§12.2, hito 10 del diseño), primera versión (solo lectura, sin cambio de replay): diez patrones sobre el grafo de eventos y las vidas (dinastía, del pueblo al trono, caída del gobernante, huérfano en el trono, rivalidad, magnate y ruina en el mar, funeral multitudinario, guerra decisiva, diques salvadores) con título, reparto, línea de eventos, resumen y puntuación de drama; ningún patrón ocupa más de un quinto de la lista. `strata-report --stories` y panel «Historias» (tecla `H`). Pendiente: los ~30 patrones restantes, seguir una historia como serie, director de foco, compactación del grafo.
 - [ ] **Laboratorio v1** (§13, hito 11): mutadores, mundos gemelos y lotes desde `strata-report`.
 - [ ] **Más desastres** (§3.5): volcán, epidemia, incendio.
 - [ ] **Segundo bien y cadenas de producción** (§7.1), bancos y préstamos (§7.3-7.4).

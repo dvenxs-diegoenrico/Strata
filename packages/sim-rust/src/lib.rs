@@ -8,5 +8,6 @@ pub mod market;
 pub mod replay;
 pub mod reports;
 pub mod rng;
+pub mod stories;
 pub mod terrain;
 pub mod wealth;
