@@ -346,13 +346,14 @@ pub fn pack(repo: &Path, rc: &Recipes, specs: &[Spec], pal: &Palette) -> Result<
             ("note".into(), J::s("cutout cards (alpha < 0.5 discarded); light them with the canopy sphere normal")),
         ]));
     }
-    if let Some(wk) = &rc.kit {
+    for (recipe, key) in [(&rc.kit, "world_kit"), (&rc.civic, "civic_kit")] {
+        let Some(wk) = recipe else { continue };
         let b: Vec<String> = wk
             .buildings
             .iter()
             .map(|b| format!("{}_{}_{}_{}", b.category, b.biome, b.era, b.variant))
             .collect();
-        manifest.set("world_kit", J::Obj(vec![
+        manifest.set(key, J::Obj(vec![
             ("buildings".into(), J::strs(&b)),
             ("props".into(), J::strs(&wk.props.iter().map(|e| e.id.clone()).collect::<Vec<_>>())),
             ("terrain".into(), J::strs(&wk.terrain.iter().map(|e| e.id.clone()).collect::<Vec<_>>())),

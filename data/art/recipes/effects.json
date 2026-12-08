@@ -86,6 +86,27 @@
    "frames": 4,
    "fps": 8,
    "use": "over an angry / arguing villager"
+  },
+  {
+   "id": "effect_system_town_riot-fire_loop",
+   "kind": "riot-fire",
+   "frames": 6,
+   "fps": 8,
+   "use": "on buildings and barricades during a riot (unrest event)"
+  },
+  {
+   "id": "effect_system_town_coin-glint_loop",
+   "kind": "coin-glint",
+   "frames": 4,
+   "fps": 4,
+   "use": "over a town treasury when a levy is collected"
+  },
+  {
+   "id": "effect_system_town_alarm-pulse_loop",
+   "kind": "alarm-pulse",
+   "frames": 4,
+   "fps": 6,
+   "use": "over the watch house or bell post when a crime or protest is raised"
   }
  ]
 }

@@ -1,0 +1,202 @@
+{
+ "version": 1,
+ "note": "Civic order and unrest kit: the places and people of milestones 8-11 (treasury and levies, law and the watch, rumors, unrest). Appended after the world kit.",
+ "buildings": [
+  {
+   "category": "building",
+   "biome": "highland",
+   "era": "town",
+   "variant": "watchhouse-a",
+   "style": "watchhouse",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "riverine",
+   "era": "town",
+   "variant": "treasury-a",
+   "style": "treasury",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "harbor",
+   "era": "institutions",
+   "variant": "courthouse-a",
+   "style": "courthouse",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "ashland",
+   "era": "town",
+   "variant": "jail-a",
+   "style": "jail",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  }
+ ],
+ "props": [
+  {
+   "id": "prop_highland_town_stocks-a_base",
+   "kind": "stocks"
+  },
+  {
+   "id": "prop_riverine_town_notice-board-a_base",
+   "kind": "notice-board"
+  },
+  {
+   "id": "prop_harbor_village_barricade-a_base",
+   "kind": "barricade"
+  },
+  {
+   "id": "prop_riverine_institutions_strongbox-a_base",
+   "kind": "strongbox"
+  },
+  {
+   "id": "prop_highland_village_bell-post-a_base",
+   "kind": "bell-post"
+  }
+ ],
+ "terrain": [
+  {
+   "id": "terrain_ashland_town_scorched-a_base",
+   "kind": "scorched"
+  },
+  {
+   "id": "terrain_harbor_institutions_cobble-a_base",
+   "kind": "cobble"
+  }
+ ],
+ "crowd": [
+  {
+   "facial_hair": "stubble",
+   "headwear": "cap",
+   "accessory": "none",
+   "id": "bors",
+   "name": "Bors Keld",
+   "culture": "highland",
+   "era": "town",
+   "skin": "d",
+   "head_shape": "square",
+   "eyes": "small",
+   "brows": "thick",
+   "nose": "broad",
+   "hair": "short",
+   "hair_color": "hair_black",
+   "cut": "tunic",
+   "cloth_base": "slate",
+   "cloth_accent": "madder"
+  },
+  {
+   "facial_hair": "none",
+   "headwear": "cap",
+   "accessory": "satchel",
+   "id": "tarn",
+   "name": "Tarn Veyl",
+   "culture": "riverine",
+   "era": "town",
+   "skin": "c",
+   "head_shape": "oval",
+   "eyes": "almond",
+   "brows": "straight",
+   "nose": "small",
+   "hair": "cropped",
+   "hair_color": "hair_brown",
+   "cut": "tunic",
+   "cloth_base": "charcoal",
+   "cloth_accent": "ochre"
+  },
+  {
+   "facial_hair": "none",
+   "headwear": "none",
+   "accessory": "necklace",
+   "id": "edda",
+   "name": "Edda Marsh",
+   "culture": "harbor",
+   "era": "institutions",
+   "skin": "b",
+   "head_shape": "round",
+   "eyes": "round",
+   "brows": "soft",
+   "nose": "small",
+   "hair": "bun",
+   "hair_color": "hair_gray",
+   "cut": "robe",
+   "cloth_base": "indigo",
+   "cloth_accent": "undyed"
+  },
+  {
+   "facial_hair": "mustache",
+   "headwear": "none",
+   "accessory": "scarf",
+   "id": "quill",
+   "name": "Quill Ostrand",
+   "culture": "riverine",
+   "era": "institutions",
+   "skin": "a",
+   "head_shape": "oval",
+   "eyes": "almond",
+   "brows": "straight",
+   "nose": "long",
+   "hair": "short",
+   "hair_color": "hair_brown",
+   "cut": "robe",
+   "cloth_base": "charcoal",
+   "cloth_accent": "berry"
+  },
+  {
+   "facial_hair": "beard",
+   "headwear": "hood",
+   "accessory": "none",
+   "id": "rook",
+   "name": "Rook Daly",
+   "culture": "ashland",
+   "era": "town",
+   "skin": "e",
+   "head_shape": "square",
+   "eyes": "small",
+   "brows": "thick",
+   "nose": "broad",
+   "hair": "cropped",
+   "hair_color": "hair_black",
+   "cut": "tunic",
+   "cloth_base": "madder",
+   "cloth_accent": "undyed"
+  },
+  {
+   "facial_hair": "none",
+   "headwear": "headband",
+   "accessory": "earring",
+   "id": "senna",
+   "name": "Senna Pike",
+   "culture": "harbor",
+   "era": "town",
+   "skin": "f",
+   "head_shape": "round",
+   "eyes": "round",
+   "brows": "soft",
+   "nose": "small",
+   "hair": "long",
+   "hair_color": "hair_black",
+   "cut": "wrap",
+   "cloth_base": "moss",
+   "cloth_accent": "ochre"
+  }
+ ]
+}

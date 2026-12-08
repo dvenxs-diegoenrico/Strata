@@ -822,8 +822,16 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   byte for byte); the kit is
   compared with fixtures copied from the Python line (`tests/fixtures/world_kit`).
 - New commands: `cargo strata arte generate [salida]` renders all procedural art (refuses to write inside `assets`) and
-  `cargo strata arte verify` checks the generator against every committed PNG (574 reproduced, none missing, no orphans) and the packed
+  `cargo strata arte verify` checks the generator against every committed PNG (635 reproduced, none missing, no orphans) and the packed
   output against `assets/packed` (23 files identical). `cargo strata arte pack [salida]` writes the whole packed set.
+
+- Civic order & unrest wave (new art, Rust-only, no Python original; follows the treasury/levy, law/crime/justice/watch,
+  rumor and unrest/riot mechanics on main): `data/art/recipes/civic_kit.json` (watchhouse, treasury, courthouse, jail x3
+  states; stocks, notice-board, barricade, strongbox, bell-post; scorched and cobble terrain; six civic villagers),
+  nine need/overlay icons (treasury, tax, relief, watch, theft, justice, rumor, protest, riot) and three flipbooks
+  (`riot-fire`, `coin-glint`, `alarm-pulse`). All 61 new assets are in `assets/raw_generated`, packed into
+  `assets/packed` and listed in `manifest.json` (`civic_kit` block, `civic` kit tag). The Python fixtures only cover the
+  world kit; civic art is checked against the committed PNGs. `arte verify` now reproduces 635 PNGs.
 
 ### Decisions and deviations
 

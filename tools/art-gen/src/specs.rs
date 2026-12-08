@@ -596,10 +596,11 @@ pub fn expand_specs(rc: &Recipes) -> Result<Vec<Spec>, String> {
             )?;
         }
     }
-    if let Some(wk) = &rc.kit {
+    for (recipe, tag) in [(&rc.kit, "world-kit"), (&rc.civic, "civic-kit")] {
+        let Some(wk) = recipe else { continue };
         let kit = |v: Vec<(&'static str, J)>| {
             let mut v = v;
-            v.push(("kit", J::s("world-kit")));
+            v.push(("kit", J::s(tag)));
             v
         };
         for bl in &wk.buildings {
