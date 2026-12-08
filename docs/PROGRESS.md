@@ -1421,3 +1421,75 @@ hunger deaths rise from 2842 to 3023 (+6%): the buffer that hid every shortage i
 ### Open
 - Hunger is still modest in absolute terms and the historical-mode population decline (investigated earlier) remains.
 - Stores with quality, silos, pests, theft from granaries, and re-measuring floods and migration with spoilage on.
+
+### Re-measurement with spoilage on (milestones 17 and 19 revisited)
+Hunger deaths over 50 years, careers + trade + funerals + spoilage, historical:
+
+| Rules | Seeds 1-12 | Seeds 13-28 | All 28 seeds |
+| --- | --- | --- | --- |
+| base | 4471 | 6577 | 11048 |
+| + floods | 4489 | 7238 | 11727 (+6.1%) |
+| + migration | 4295 | 6626 | 10921 (-1.1%) |
+| + floods + migration (seeds 1-12) | 4474 | - | - |
+
+- Floods now cost lives: about +6% hunger deaths once the grain buffer no longer hides them (before spoilage: +0.5%).
+- Migration is within noise (-4% on one batch, +1% on the other). It still does not demonstrably relieve famine.
+- Batches disagree by several percent, so differences under ~5% should not be read as effects.
+
+## Milestone 21: story sifter (branch `strata/historias`)
+
+### Built
+- `strata_sim::stories::sift(&World, limit) -> Vec<Story>`: read-only queries over the causal event graph and the people it
+  names. No replay change, no simulation change, so nothing to re-version. Ordered by drama, day, title; no pattern may hold
+  more than a fifth of the list (at least two).
+- Ten patterns: Dinastía (3+ generations of one bloodline in a seat), Del pueblo al trono (rebel organizer becomes ruler),
+  Caída del gobernante (deposed, with how long they ruled), Huérfano en el trono, Rivalidad (mutual opinion <= -60),
+  Magnate del mar and Ruina en el mar (merchant records), Funeral multitudinario (12 mourners), Guerra decisiva, Diques salvadores.
+  Each story carries title, cast, event ids (oldest first, with their cause chain) and a summary.
+- `strata-report --stories` prints the top 15; native «Historias» panel (button or `H`), paged, read-only.
+- Tests: `tests/stories.rs` (deterministic, ordered, every cited event exists and is in order, patterns do not crowd each
+  other out, at least four distinct patterns across seeds, no campaign means no stories).
+
+### Open
+- About 30 more patterns (rags to riches needs wealth history, revenge and betrayal need kin-harm links, forbidden love
+  needs feuds), following a story like a series, the spotlight director, importance filtering and decade compaction of the graph.
+
+## Pre-Lab review (before Lab v1)
+
+Checked before starting `docs/DESIGN.md` §13:
+- Launcher: `cargo strata simular` forwards every flag to `strata-report`, so batch and twin runs can be driven from it.
+- Docs: `CLAUDE.md` listed neither the rule layers nor the new panels; fixed.
+- Determinism rules: no `HashMap`, floats, `std::time` or transcendental functions in the layers written since milestone 9.
+- Clippy: no new warning classes beyond the existing `needless_range_loop` over town indices (left, not mass-fixed).
+- Verified at the head of main: fmt, workspace tests (release), wasm check, century report.
+
+Gaps the Lab itself will need to close (they are Lab work, not defects):
+1. No single registry of rule layers: the same 14-field `CampaignOptions` literal is repeated in about twenty test and
+   binary files. Lab v1 adds `CampaignOptions::NONE/ALL` and a name-to-layer table so a mutator is a name, not a copy.
+2. No shared metrics record (population, deaths by cause, Gini, riots, wars, migration, spoiled grain). Each print function
+   computes its own; a `Metrics` snapshot is needed for comparing worlds.
+3. Layers are on/off only. The §13.1 mutators that change a number (tax, fertility, lifespan) need data-file overrides
+   threaded through the `OnceLock` rule tables, which today are global and immutable. That is the main design risk.
+4. A/B split worlds inside one map (§13.2) are out of reach for now; twin worlds, batches and sweeps are not.
+
+## Milestone 22 — Laboratorio v1 (DESIGN §13, hito 11)
+
+**Built**
+- `strata-sim::lab` (puro, solo lectura): registro de capas (`LAYERS`, cada regla es un *mutator*
+  activable con sus prerrequisitos), `CampaignOptions::NONE/ALL`, gramática de reglas
+  (`all,-floods`, `+nombre`), código compartible `STRATA-<semilla hex>-<REGLAS>`, registro entero
+  `Metrics` (población, muertes por hambre/guerra, Gini, tesorerías, hurtos, motines, guerras,
+  emigrantes, crecidas, grano podrido…), `run_metrics`, `summarize` (media/mín/máx), `twin`
+  (mismo seed, dos reglas, serie anual y año de primera divergencia) y `headline` (cambios ≥ umbral).
+- Binario `strata-lab`: `--seeds N --first-seed S --years Y --a REGLAS [--b REGLAS] [--code C] [--list]`.
+- Tests: `tests/lab.rs` (determinismo, gemelos iguales no divergen, capa apagada cambia contadores,
+  titulares coherentes) y unitarios de la gramática/códigos.
+
+**Decisions**
+- No toca la simulación ni ningún replay: el Laboratorio solo construye mundos y los lee.
+- Mutators v1 = encender/apagar capas. Los numéricos (tablas `OnceLock` globales) quedan fuera:
+  exigirían pasar las reglas por mundo; se difiere (ver PENDIENTE).
+- Aritmética entera; los porcentajes del titular usan división entera.
+
+**Open**: mutators numéricos y barridos, mapas A/B, divulgación en la UI nativa.
+**Next**: más desastres, segundo bien, cultura/religión, tecnología viva, LOD.

@@ -13,7 +13,10 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   - `demo_world.rs` world + monthly engine kept to replay old saves; `terrain.rs` map generator.
   - `calendar.rs`, `hash.rs`, `rng.rs` primitives pinned to the TypeScript reference (`27271b3`).
   - `replay.rs` binary save (seed + ordered commands, versioned); `reports.rs` read-only views
-    (life table, descent tree, stats); `bin/strata-report.rs` headless runner.
+    (life table, descent tree, stats); `stories.rs` read-only story sifter; `bin/strata-report.rs`
+    headless runner. Each rule layer (justice, rumors, unrest, polity, council, rebellion, diplomacy,
+    migration, funerals, floods, spoilage) is its own file in `campaign/` with its data in
+    `data/world/<layer>.json`, a header flag and a replay version (see `replay.rs`, versions 7-23).
 - `apps/native` the game (macroquad): desktop and WebAssembly share the same panels.
 - `tools/strata` the `cargo strata` launcher: play, test, simulate, package, art pipeline.
 - `data/` game content as JSON (`world/`, `people/`, `art/`). Never hard-code content in Rust.
@@ -84,5 +87,7 @@ change tick semantics.
 - `cargo test --workspace --locked` (the century campaign test takes about a minute; use `--release`)
 - `strata-report`: `cargo run --release -p strata-sim --bin strata-report -- [--seed 42] [--years 100]
   [--founders 1100] [--historical] [--map] [--houses] [--family ID] [--demography]
-  [--tree auto|ID] [--stats] [--load FILE] [--record FILE]`
-- In the game: `F` linage panel (descent tree, stats), `C` chronicle, `P` census, `S` followed, `G` guide.
+  [--tree auto|ID] [--stats] [--stories] [--load FILE] [--record FILE]` plus the rule layers, each
+  implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
+  --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage`.
+- In the game: `F` linage panel (descent tree, stats), `C` chronicle, `P` census, `S` followed, `G` guide, `O` government, `H` stories.
