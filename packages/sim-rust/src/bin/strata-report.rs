@@ -6,7 +6,7 @@ use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--stories] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--stories] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -31,6 +31,7 @@ struct Options {
     funerals: bool,
     floods: bool,
     spoilage: bool,
+    epidemics: bool,
     stats: bool,
     stories: bool,
     tree: Option<Option<usize>>,
@@ -63,6 +64,7 @@ fn options() -> Result<Option<Options>, String> {
         funerals: false,
         floods: false,
         spoilage: false,
+        epidemics: false,
         stats: false,
         stories: false,
         tree: None,
@@ -108,6 +110,7 @@ fn options() -> Result<Option<Options>, String> {
             "--funerals" => options.funerals = true,
             "--floods" => options.floods = true,
             "--spoilage" => options.spoilage = true,
+            "--epidemics" => options.epidemics = true,
             "--stats" => options.stats = true,
             "--stories" => options.stories = true,
             "--tree" => {
@@ -355,6 +358,14 @@ fn print_floods(campaign: &strata_sim::campaign::Campaign) {
     );
 }
 
+fn print_epidemics(campaign: &strata_sim::campaign::Campaign) {
+    let t = campaign.epidemic_totals();
+    println!(
+        "Epidemias: avisos {}, brotes {}, evitados {}, contagiados {}, recuperados {} (inmunes {}), muertos {}, cuarentenas {}",
+        t.warnings, t.outbreaks, t.averted, t.infected, t.recovered, campaign.immune_count(), t.dead, t.quarantines
+    );
+}
+
 fn print_spoilage(campaign: &strata_sim::campaign::Campaign) {
     let rotten: Vec<String> = (0..5)
         .map(|t| campaign.grain_spoiled(t).to_string())
@@ -392,6 +403,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 funerals: options.funerals,
                 floods: options.floods,
                 spoilage: options.spoilage,
+                epidemics: options.epidemics,
             },
         )
     };
@@ -473,6 +485,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if campaign.spoilage_enabled() {
             print_spoilage(campaign);
+        }
+        if campaign.epidemics_enabled() {
+            print_epidemics(campaign);
         }
         if options.map {
             let terrain = campaign.terrain();

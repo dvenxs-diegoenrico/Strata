@@ -101,6 +101,7 @@ const GAME_RULES: strata_sim::campaign::CampaignOptions = strata_sim::campaign::
     funerals: true,
     floods: true,
     spoilage: true,
+    epidemics: true,
 };
 
 struct Demo {

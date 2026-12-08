@@ -1499,3 +1499,28 @@ Gaps the Lab itself will need to close (they are Lab work, not defects):
 
 **Open**: mutators numéricos y barridos, mapas A/B, divulgación en la UI nativa.
 **Next**: más desastres, segundo bien, cultura/religión, tecnología viva, LOD.
+
+## Milestone 23 — Epidemias (DESIGN §3.5, replay versión 24)
+
+**Built**
+- `campaign/epidemics.rs` + `data/world/epidemics.json`: brote SIR por pueblo. Cada año, un 10 % por
+  pueblo de recibir un **aviso** 21 días antes (noticias de un puerto lejano); el 70 % de los avisos
+  llega a ser brote, el resto es falsa alarma. Al llegar, 3 primeros enfermos; cada enfermo contacta
+  a un familiar y a un vecino al día (9 % de contagio); a los 8-17 días muere (base 9 %, +0,3 % por
+  punto de hambre, +12 % si es menor de 5 o mayor de 55) o se recupera y queda **inmune** (R).
+- Orden **Cuarentena** (comando con sello de tiempo, etiqueta 14): jornales pagados por la hacienda
+  del pueblo (las monedas pasan a los hogares) y el contagio baja un 65 %.
+- Flag `1<<16`, versión 24, `--epidemics` en `strata-report`, capa `epidemics` en el Laboratorio,
+  aviso/estado/botón en el panel Gobierno (`O`), `EventKind::Epidemic` con cadena de causas
+  (aviso → primer enfermo → muertes/recuperaciones).
+- Tests `tests/epidemics.rs`: conservación de monedas, coherencia SIR (inmunes = recuperados, sin
+  doble contagio), aviso ≠ certeza, cuarentena reduce contagios, replay exacto, cabecera falsificada.
+
+**Medición** (6 semillas, 60 años, `--floods --spoilage`): población final 1692 con epidemias frente
+a 1846 sin ellas (−8 %); ~15 brotes y ~200 muertos por semilla en 40 años.
+
+**Bug encontrado por el test**: los casos semilla ignoraban inmunes y enfermos de otro brote (un
+inmune "se recuperaba" dos veces). Ahora `is_sick`/`immune` se comprueban en semilla y contacto.
+
+**Open**: la enfermedad no frena el trabajo (solo muerte/inmunidad); contagio por barco desde puertos
+reales; la inmunidad no se hereda ni caduca. **Next**: volcán, incendio.

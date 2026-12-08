@@ -1,0 +1,18 @@
+{
+  "chancePermille": 100,
+  "earliestDay": 30,
+  "latestDay": 300,
+  "warningDays": 21,
+  "hitPermille": 700,
+  "seedCases": 3,
+  "contactsPerDay": 2,
+  "contactPermille": 90,
+  "minDays": 8,
+  "spanDays": 10,
+  "deathBasePermille": 90,
+  "deathHungerPermille": 3,
+  "vulnerableAge": 55,
+  "vulnerableExtraPermille": 120,
+  "quarantineCostPerResident": 15,
+  "quarantineCutPercent": 65
+}
