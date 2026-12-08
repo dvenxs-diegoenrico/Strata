@@ -214,6 +214,15 @@ pub fn spoiling(days: u32) -> bool {
     days > KEEP_DAYS
 }
 
+/// Grain being poured into the stores while the harvest is brought in.
+pub fn harvest_effects(season: Season) -> Vec<Placement> {
+    if season == Season::Harvest {
+        vec![("grain-pour", vec2(-0.6, 3.2), 0.0, 1.7)]
+    } else {
+        Vec::new()
+    }
+}
+
 /// Days a funeral candle keeps burning at the town after a burial.
 pub const MOURNING_DAYS: u32 = 3;
 
@@ -333,6 +342,12 @@ impl Atmosphere {
         }
         for point in &island.layout().emitters.ash {
             put("ashfall", Vec2::from(*point), 0.6, 1.8);
+        }
+        let season = Season::at(demo.world.calendar().month);
+        for site in &scene.towns {
+            for (name, offset, lift, size) in harvest_effects(season) {
+                put(name, *site + offset, lift, size);
+            }
         }
         if let Some(campaign) = demo.world.campaign() {
             for (town, site) in scene.towns.iter().enumerate() {
@@ -634,5 +649,16 @@ mod tests {
         for name in ["rot-spores", "grain-pour", "mourning-candle"] {
             assert!(books.contains_key(name), "missing flipbook {name}");
         }
+    }
+
+    #[test]
+    fn grain_is_poured_only_at_harvest_and_the_flipbook_exists() {
+        for season in [Season::Spring, Season::Summer, Season::Winter] {
+            assert!(harvest_effects(season).is_empty());
+        }
+        let books = load_books();
+        let placed = harvest_effects(Season::Harvest);
+        assert_eq!(placed.len(), 1);
+        assert!(books.contains_key(placed[0].0));
     }
 }

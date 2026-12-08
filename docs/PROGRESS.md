@@ -880,7 +880,8 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   bin, winnowing fan; straw terrain; granary keeper), five icons (spoilage, stores, granary, shelf-life, surplus) and
   two flipbooks (`rot-spores`, `grain-pour`). 24 new assets, `spoilage_kit` manifest block, `spoilage-kit` tag. The
   relief view places the buildings and props around every town and shows rot spores at a town whose store is above the
-  180-day keep limit (`data/world/spoilage.json`, checked by a test). `grain-pour` is generated but not placed yet.
+  180-day keep limit (`data/world/spoilage.json`, checked by a test). `grain-pour` is shown at every town during the
+  harvest season months (it needs no campaign).
   `arte verify` reproduces 875 PNGs.
 - Stories wave (new art, Rust-only; follows the story sifter, milestone 21): ten overlay icons, one per pattern
   (dynasty, rise, fall, orphan, rivalry, magnate, shipwreck, crowd, decisive, saved). 10 new assets. The native
