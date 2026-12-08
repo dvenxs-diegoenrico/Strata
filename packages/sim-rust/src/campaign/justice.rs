@@ -308,6 +308,8 @@ impl World {
                 council: false,
                 rebellion: false,
                 diplomacy: false,
+                migration: false,
+                funerals: false,
             },
         )
     }
@@ -330,6 +332,8 @@ mod tests {
             council: false,
             rebellion: false,
             diplomacy: false,
+            migration: false,
+            funerals: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         let mut campaign = world.campaign.take().unwrap();

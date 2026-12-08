@@ -14,11 +14,15 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     council: true,
     rebellion: false,
     diplomacy: false,
+    migration: false,
+    funerals: false,
 };
 const REALM: CampaignOptions = CampaignOptions {
     council: false,
     rebellion: false,
     diplomacy: false,
+    migration: false,
+    funerals: false,
     ..REPUBLIC
 };
 

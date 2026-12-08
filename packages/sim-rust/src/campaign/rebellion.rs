@@ -284,6 +284,8 @@ mod tests {
             council: true,
             rebellion: true,
             diplomacy: false,
+            migration: false,
+            funerals: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 2 {

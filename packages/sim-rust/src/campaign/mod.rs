@@ -13,9 +13,11 @@ mod cards;
 mod careers;
 mod council;
 mod diplomacy;
+mod funerals;
 mod intervention;
 mod justice;
 mod ledger;
+mod migration;
 mod people;
 mod polity;
 mod rebellion;
@@ -31,9 +33,11 @@ pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use diplomacy::{DiplomacyTotals, War};
+pub use funerals::FuneralTotals;
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
+pub use migration::MigrationTotals;
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
 pub use rebellion::{Rebellion, RebellionTotals};
@@ -230,6 +234,7 @@ pub enum EventKind {
     Law,
     War,
     Diplomacy,
+    Funeral,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -337,6 +342,14 @@ pub struct Campaign {
     wars: Vec<War>,
     war_ended: [Option<u32>; TOWN_COUNT],
     diplomacy_totals: DiplomacyTotals,
+    migration_on: bool,
+    crisis: [u32; TOWN_COUNT],
+    moved: std::collections::BTreeMap<usize, u32>,
+    migration_totals: MigrationTotals,
+    funerals_on: bool,
+    funerals: Vec<(u32, usize, usize)>,
+    repute: std::collections::BTreeMap<usize, i32>,
+    funeral_totals: FuneralTotals,
 }
 
 impl Campaign {
@@ -412,6 +425,14 @@ impl Campaign {
             wars: Vec::new(),
             war_ended: [None; TOWN_COUNT],
             diplomacy_totals: DiplomacyTotals::default(),
+            migration_on: false,
+            crisis: [0; TOWN_COUNT],
+            moved: std::collections::BTreeMap::new(),
+            migration_totals: MigrationTotals::default(),
+            funerals_on: false,
+            funerals: Vec::new(),
+            repute: std::collections::BTreeMap::new(),
+            funeral_totals: FuneralTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -653,6 +674,7 @@ impl Campaign {
         self.make_decisions(world);
         self.feed(world);
         self.settle_debts(world);
+        self.daily_funerals(world);
         let offences = self.weekly_crime(world);
         self.weekly_rumors(world, offences);
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
@@ -669,6 +691,7 @@ impl Campaign {
             self.monthly_council(world);
             self.monthly_rebellion(world);
             self.monthly_diplomacy(world);
+            self.monthly_migration(world);
             self.families(world);
             self.guardians(world);
             self.monthly_careers(world);
