@@ -7,6 +7,8 @@
 pub mod canvas;
 pub mod draw;
 pub mod effects;
+pub mod foliage;
+pub mod icons;
 pub mod palette;
 pub mod rng;
 pub mod shading;
