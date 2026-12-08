@@ -1,0 +1,500 @@
+//! Experiment Lab v1 (DESIGN §13). Pure, read-only helpers for "what if?" questions: a registry of
+//! the rule layers (each one is a **mutator** that can be switched on or off), a spec grammar to
+//! name a rule set, a `Metrics` snapshot of a world, helpers to run a seed, summarise a batch of
+//! seeds, compare two batches under a headline, and a shareable code for a seed plus rule set.
+//!
+//! Nothing here changes the simulation: it only builds worlds through the public constructor and
+//! reads them back. Everything is integer arithmetic, so results are identical on every platform.
+use crate::campaign::{CampaignOptions, DeathCause, Difficulty};
+use crate::demo_world::World;
+use crate::reports::CAUSES;
+use crate::wealth::wealth;
+
+pub const DAYS_PER_YEAR: u32 = 336;
+pub const FOUNDERS: u32 = 1_100;
+
+/// One switchable rule layer.
+pub struct Layer {
+    pub name: &'static str,
+    pub summary: &'static str,
+    /// Layers that must be on for this one to work.
+    pub requires: &'static [&'static str],
+    get: fn(&CampaignOptions) -> bool,
+    set: fn(&mut CampaignOptions, bool),
+}
+
+macro_rules! layer {
+    ($name:literal, $field:ident, $summary:literal, [$($req:literal),*]) => {
+        Layer {
+            name: $name,
+            summary: $summary,
+            requires: &[$($req),*],
+            get: |o| o.$field,
+            set: |o, v| o.$field = v,
+        }
+    };
+}
+
+/// Every layer, in the order they were built (each only depends on earlier ones).
+pub const LAYERS: [Layer; 14] = [
+    layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
+    layer!(
+        "trade",
+        trade,
+        "Mercaderes y comercio marítimo de grano",
+        ["careers"]
+    ),
+    layer!("state", state, "Tesorerías, gravámenes y obras", []),
+    layer!(
+        "justice",
+        justice,
+        "Hurto, evasión, guardia y multas",
+        ["state"]
+    ),
+    layer!(
+        "rumors",
+        rumors,
+        "Sospechas y rumores por la red de opiniones",
+        ["justice"]
+    ),
+    layer!(
+        "unrest",
+        unrest,
+        "Descontento, protestas y motines",
+        ["state"]
+    ),
+    layer!(
+        "polity",
+        polity,
+        "Gobernantes, legitimidad y ley del gravamen",
+        ["unrest"]
+    ),
+    layer!(
+        "council",
+        council,
+        "Grupos de interés, estatutos y vías de ley",
+        ["polity"]
+    ),
+    layer!(
+        "rebellion",
+        rebellion,
+        "Rebelión y guerra civil",
+        ["council"]
+    ),
+    layer!(
+        "diplomacy",
+        diplomacy,
+        "Relaciones, pactos y guerra entre pueblos",
+        ["polity"]
+    ),
+    layer!(
+        "migration",
+        migration,
+        "Emigración de hogares en crisis",
+        []
+    ),
+    layer!(
+        "funerals",
+        funerals,
+        "Funerales, biografías y renombre familiar",
+        []
+    ),
+    layer!(
+        "floods",
+        floods,
+        "Crecidas con pronóstico, urgencia y diques",
+        []
+    ),
+    layer!(
+        "spoilage",
+        spoilage,
+        "Deterioro mensual del grano almacenado",
+        []
+    ),
+];
+
+impl CampaignOptions {
+    pub const NONE: Self = Self {
+        careers: false,
+        trade: false,
+        state: false,
+        justice: false,
+        rumors: false,
+        unrest: false,
+        polity: false,
+        council: false,
+        rebellion: false,
+        diplomacy: false,
+        migration: false,
+        funerals: false,
+        floods: false,
+        spoilage: false,
+    };
+    pub const ALL: Self = Self {
+        careers: true,
+        trade: true,
+        state: true,
+        justice: true,
+        rumors: true,
+        unrest: true,
+        polity: true,
+        council: true,
+        rebellion: true,
+        diplomacy: true,
+        migration: true,
+        funerals: true,
+        floods: true,
+        spoilage: true,
+    };
+
+    pub fn has(&self, name: &str) -> bool {
+        LAYERS
+            .iter()
+            .find(|l| l.name == name)
+            .is_some_and(|l| (l.get)(self))
+    }
+
+    /// Names of the layers that are on, in build order.
+    pub fn names(&self) -> Vec<&'static str> {
+        LAYERS
+            .iter()
+            .filter(|l| (l.get)(self))
+            .map(|l| l.name)
+            .collect()
+    }
+
+    /// Switch a layer on (pulling in what it requires) or off (switching off what requires it).
+    pub fn with(mut self, name: &str, on: bool) -> Result<Self, String> {
+        let layer = LAYERS
+            .iter()
+            .find(|l| l.name == name)
+            .ok_or_else(|| format!("Regla desconocida: {name}"))?;
+        (layer.set)(&mut self, on);
+        if on {
+            for req in layer.requires {
+                self = self.with(req, true)?;
+            }
+        } else {
+            for other in LAYERS.iter().filter(|l| l.requires.contains(&name)) {
+                self = self.with(other.name, false)?;
+            }
+        }
+        Ok(self)
+    }
+}
+
+/// Parse a rule set: `all`, `none`, or comma-separated layers; `-name` removes one (and whatever
+/// needs it), `+name` or a bare name adds one (and whatever it needs). Items apply left to right.
+pub fn parse_rules(spec: &str) -> Result<CampaignOptions, String> {
+    let mut options = CampaignOptions::NONE;
+    for item in spec.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+        options = match item {
+            "all" => CampaignOptions::ALL,
+            "none" => CampaignOptions::NONE,
+            _ => match item.strip_prefix('-') {
+                Some(name) => options.with(name, false)?,
+                None => options.with(item.trim_start_matches('+'), true)?,
+            },
+        };
+    }
+    Ok(options)
+}
+
+/// A short code for a seed and rule set (DESIGN §13.5): `STRATA-<seed hex>-<LAYERS>`.
+pub fn share_code(seed: u32, options: &CampaignOptions) -> String {
+    let rules = match options.names().len() {
+        0 => "NONE".to_string(),
+        n if n == LAYERS.len() => "ALL".to_string(),
+        _ => options.names().join("+").to_uppercase(),
+    };
+    format!("STRATA-{seed:X}-{rules}")
+}
+
+pub fn parse_share_code(code: &str) -> Result<(u32, CampaignOptions), String> {
+    let mut parts = code.splitn(3, '-');
+    if parts.next() != Some("STRATA") {
+        return Err("Código inválido: debe empezar por STRATA.".into());
+    }
+    let seed = parts
+        .next()
+        .and_then(|s| u32::from_str_radix(s, 16).ok())
+        .ok_or("Código inválido: semilla.")?;
+    let rules = parts.next().ok_or("Código inválido: reglas.")?;
+    let spec = match rules {
+        "ALL" => "all".to_string(),
+        "NONE" => "none".to_string(),
+        other => other.to_lowercase().replace('+', ","),
+    };
+    Ok((seed, parse_rules(&spec)?))
+}
+
+/// Everything the Lab compares between worlds, as integers.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Metrics {
+    pub population: u64,
+    pub births: u64,
+    pub deaths: u64,
+    pub deaths_by_cause: [u64; 7],
+    pub gini_permille: u64,
+    pub top10_percent: u64,
+    pub median_wealth: u64,
+    pub treasuries: u64,
+    pub thefts: u64,
+    pub riots: u64,
+    pub risings: u64,
+    pub war_dead: u64,
+    pub wars: u64,
+    pub pacts: u64,
+    pub migrants: u64,
+    pub funerals: u64,
+    pub floods: u64,
+    pub grain_spoiled: u64,
+    pub events: u64,
+}
+
+impl Metrics {
+    pub fn of(world: &World) -> Self {
+        let mut m = Self {
+            population: world.population() as u64,
+            births: u64::from(world.births()),
+            deaths: u64::from(world.deaths()),
+            ..Self::default()
+        };
+        let Some(c) = world.campaign() else {
+            return m;
+        };
+        for (id, person) in world.people() {
+            if person.died.is_some() {
+                if let Some(cause) = c.life(id).and_then(|l| l.death) {
+                    if let Some(slot) = CAUSES.iter().position(|&k| k == cause) {
+                        m.deaths_by_cause[slot] += 1;
+                    }
+                }
+            }
+        }
+        let w = wealth(world);
+        m.gini_permille = u64::from(w.gini_permille);
+        m.top10_percent = u64::from(w.top10_percent);
+        m.median_wealth = w.median;
+        m.treasuries = w.treasury_coins;
+        m.thefts = u64::from(c.justice_totals().thefts);
+        m.riots = u64::from(c.unrest_totals().riots);
+        m.risings = u64::from(c.rebellion_totals().risings);
+        let foreign = c.diplomacy_totals();
+        m.war_dead = u64::from(c.rebellion_totals().dead + foreign.dead);
+        m.wars = u64::from(foreign.wars);
+        m.pacts = u64::from(foreign.pacts_signed);
+        m.migrants = u64::from(c.migration_totals().people);
+        m.funerals = u64::from(c.funeral_totals().held);
+        m.floods = u64::from(c.flood_totals().floods);
+        m.grain_spoiled = (0..crate::demo_world::TOWN_COUNT)
+            .map(|t| c.grain_spoiled(t))
+            .sum();
+        m.events = c.events().count() as u64;
+        m
+    }
+
+    /// Named values, in a fixed order, for tables and statistics.
+    pub fn fields(&self) -> Vec<(&'static str, u64)> {
+        let hunger = CAUSES
+            .iter()
+            .position(|&k| k == DeathCause::Hunger)
+            .unwrap_or(3);
+        vec![
+            ("población", self.population),
+            ("nacimientos", self.births),
+            ("muertes", self.deaths),
+            ("muertes por hambre", self.deaths_by_cause[hunger]),
+            ("muertes de guerra", self.war_dead),
+            ("Gini (‰)", self.gini_permille),
+            ("10 % superior (%)", self.top10_percent),
+            ("riqueza mediana", self.median_wealth),
+            ("tesorerías", self.treasuries),
+            ("hurtos", self.thefts),
+            ("motines", self.riots),
+            ("rebeliones", self.risings),
+            ("guerras", self.wars),
+            ("pactos", self.pacts),
+            ("emigrantes", self.migrants),
+            ("funerales", self.funerals),
+            ("crecidas", self.floods),
+            ("grano podrido", self.grain_spoiled),
+            ("eventos", self.events),
+        ]
+    }
+}
+
+pub fn build(seed: u32, difficulty: Difficulty, options: CampaignOptions) -> World {
+    World::new_campaign_with_options(seed, FOUNDERS, difficulty, options)
+}
+
+pub fn run_world(seed: u32, years: u32, difficulty: Difficulty, options: CampaignOptions) -> World {
+    let mut world = build(seed, difficulty, options);
+    for _ in 0..years * DAYS_PER_YEAR {
+        world.advance_day();
+    }
+    world
+}
+
+pub fn run_metrics(
+    seed: u32,
+    years: u32,
+    difficulty: Difficulty,
+    options: CampaignOptions,
+) -> Metrics {
+    Metrics::of(&run_world(seed, years, difficulty, options))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Stat {
+    pub name: &'static str,
+    pub mean: u64,
+    pub min: u64,
+    pub max: u64,
+}
+
+/// Mean (rounded down), minimum and maximum of every metric over a batch.
+pub fn summarize(batch: &[Metrics]) -> Vec<Stat> {
+    let n = batch.len().max(1) as u64;
+    let columns: Vec<Vec<(&'static str, u64)>> = batch.iter().map(Metrics::fields).collect();
+    let Some(first) = columns.first() else {
+        return Vec::new();
+    };
+    (0..first.len())
+        .map(|i| {
+            let values = columns.iter().map(|c| c[i].1);
+            Stat {
+                name: first[i].0,
+                mean: values.clone().sum::<u64>() / n,
+                min: values.clone().min().unwrap_or(0),
+                max: values.max().unwrap_or(0),
+            }
+        })
+        .collect()
+}
+
+/// A twin run: the same seed under two rule sets, sampled each year.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Twin {
+    pub a: Vec<Metrics>,
+    pub b: Vec<Metrics>,
+    /// First year (1-based) in which the two worlds differ in population or deaths.
+    pub diverged: Option<u32>,
+}
+
+pub fn twin(
+    seed: u32,
+    years: u32,
+    difficulty: Difficulty,
+    a: CampaignOptions,
+    b: CampaignOptions,
+) -> Twin {
+    let (mut wa, mut wb) = (build(seed, difficulty, a), build(seed, difficulty, b));
+    let (mut series_a, mut series_b) = (Vec::new(), Vec::new());
+    let mut diverged = None;
+    for year in 1..=years {
+        for _ in 0..DAYS_PER_YEAR {
+            wa.advance_day();
+            wb.advance_day();
+        }
+        let (ma, mb) = (Metrics::of(&wa), Metrics::of(&wb));
+        if diverged.is_none() && (ma.population != mb.population || ma.deaths != mb.deaths) {
+            diverged = Some(year);
+        }
+        series_a.push(ma);
+        series_b.push(mb);
+    }
+    Twin {
+        a: series_a,
+        b: series_b,
+        diverged,
+    }
+}
+
+/// Headline sentences comparing two batches: the metrics that moved most (by relative change in
+/// the means, at least `threshold_percent`), biggest first, at most `limit`.
+pub fn headline(
+    control: &[Metrics],
+    variant: &[Metrics],
+    threshold_percent: u64,
+    limit: usize,
+) -> Vec<String> {
+    let (a, b) = (summarize(control), summarize(variant));
+    let mut moves: Vec<(u64, String)> = a
+        .iter()
+        .zip(&b)
+        .filter_map(|(x, y)| {
+            let base = x.mean.max(1);
+            let change = y.mean.abs_diff(x.mean) * 100 / base;
+            (change >= threshold_percent && x.mean.max(y.mean) >= 5).then(|| {
+                let sign = if y.mean >= x.mean { '+' } else { '-' };
+                (
+                    change,
+                    format!("{}: {} → {} ({sign}{change} %)", x.name, x.mean, y.mean),
+                )
+            })
+        })
+        .collect();
+    moves.sort_by(|p, q| q.0.cmp(&p.0).then_with(|| p.1.cmp(&q.1)));
+    moves
+        .into_iter()
+        .take(limit)
+        .map(|(_, text)| text)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rule_sets_parse_and_pull_in_what_they_need() {
+        let o = parse_rules("rebellion").unwrap();
+        for need in ["state", "unrest", "polity", "council", "rebellion"] {
+            assert!(o.has(need), "{need}");
+        }
+        assert!(!o.has("trade"));
+        assert_eq!(parse_rules("all").unwrap(), CampaignOptions::ALL);
+        assert_eq!(parse_rules("").unwrap(), CampaignOptions::NONE);
+        let o = parse_rules("all,-justice").unwrap();
+        assert!(!o.has("justice") && !o.has("rumors") && o.has("state") && o.has("floods"));
+        assert!(parse_rules("nope").is_err());
+    }
+
+    #[test]
+    fn share_codes_round_trip() {
+        for spec in ["none", "all", "careers,trade,floods", "all,-diplomacy"] {
+            let options = parse_rules(spec).unwrap();
+            let code = share_code(0xBEEF, &options);
+            assert_eq!(
+                parse_share_code(&code).unwrap(),
+                (0xBEEF, options),
+                "{code}"
+            );
+        }
+        assert!(parse_share_code("NOPE-1-ALL").is_err());
+    }
+
+    #[test]
+    fn every_layer_requirement_is_an_earlier_layer() {
+        for (i, layer) in LAYERS.iter().enumerate() {
+            for req in layer.requires {
+                assert!(
+                    LAYERS[..i].iter().any(|l| l.name == *req),
+                    "{} needs {req}",
+                    layer.name
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn summaries_use_integer_means() {
+        let mut a = Metrics::default();
+        let mut b = Metrics::default();
+        a.population = 10;
+        b.population = 15;
+        let stats = summarize(&[a, b]);
+        assert_eq!((stats[0].mean, stats[0].min, stats[0].max), (12, 10, 15));
+    }
+}
