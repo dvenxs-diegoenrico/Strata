@@ -12,6 +12,7 @@ use super::{button, label, Demo, EDGE, GOLD, HEIGHT, MUTED, PANEL, TEXT, WIDTH};
 pub const OPEN: Rect = Rect::new(816.0, 787.0, 110.0, 37.0);
 pub const CLOSE: Rect = Rect::new(859.0, 658.0, 120.0, 35.0);
 const DIKES: Rect = Rect::new(620.0, 600.0, 200.0, 34.0);
+const QUARANTINE: Rect = Rect::new(620.0, 668.0, 200.0, 30.0);
 const TAB_W: f32 = 132.0;
 
 fn tab(town: usize) -> Rect {
@@ -35,6 +36,14 @@ impl Government {
         if DIKES.contains(cursor) {
             let text = match demo.world.build_dikes(self.town) {
                 Ok(()) => "Diques en obra: la crecida golpeará menos.",
+                Err(reason) => reason,
+            };
+            demo.notify(text);
+            return true;
+        }
+        if QUARANTINE.contains(cursor) {
+            let text = match demo.world.quarantine(self.town) {
+                Ok(()) => "Cuarentena declarada: el contagio se frena.",
                 Err(reason) => reason,
             };
             demo.notify(text);
@@ -102,6 +111,7 @@ impl Government {
             );
         }
         self.flood(campaign, demo, cursor);
+        self.epidemic(campaign, demo, cursor);
         self.groups(campaign);
         self.foreign(campaign, demo);
     }
@@ -126,6 +136,29 @@ impl Government {
             label("Diques en obra.", 620.0, 624.0, 15.0, MUTED);
         } else if demo.world.can_build_dikes(self.town).is_ok() {
             button("Levantar diques", DIKES, cursor, false);
+        }
+    }
+
+    fn epidemic(&self, campaign: &Campaign, demo: &Demo, cursor: Vec2) {
+        let Some(watch) = campaign.epidemic_watch(self.town) else {
+            return;
+        };
+        let (text, color) = if watch.started {
+            (
+                format!("BROTE: {} enfermos", watch.sick),
+                color_u8!(220, 90, 70, 255),
+            )
+        } else {
+            (
+                format!("Aviso: posible brote hacia el día {}", watch.day % 336 + 1),
+                GOLD,
+            )
+        };
+        label(&text, 620.0, 654.0, 15.0, color);
+        if watch.quarantine {
+            label("En cuarentena.", 620.0, 688.0, 15.0, MUTED);
+        } else if demo.world.can_quarantine(self.town).is_ok() {
+            button("Declarar cuarentena", QUARANTINE, cursor, false);
         }
     }
 
