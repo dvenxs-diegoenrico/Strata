@@ -1,6 +1,7 @@
 use macroquad::prelude::*;
 use strata_sim::calendar::DAYS_PER_MONTH;
 use strata_sim::campaign::{Activity, Campaign, Event, EventKind};
+use strata_sim::demo_world::World;
 
 use super::{button, label, Demo, EDGE, GOLD, HEIGHT, MUTED, PANEL, TEXT, WIDTH};
 
@@ -198,6 +199,15 @@ impl Journal {
 
 pub const LIFE_CONFIRM: Rect = Rect::new(647.0, 680.0, 202.0, 35.0);
 pub const LIFE_CLOSE: Rect = Rect::new(859.0, 680.0, 120.0, 35.0);
+/// One small button per track, shown while a person is still at the first rungs.
+fn track_button(track: usize) -> Rect {
+    Rect::new(301.0 + track as f32 * 94.0, 586.0, 88.0, 22.0)
+}
+
+fn can_switch(campaign: &Campaign, id: usize) -> bool {
+    campaign.job(id).is_some_and(|job| job.rank <= 2)
+}
+
 const LIFE_HISTORY: Rect = Rect::new(803.0, 190.0, 176.0, 34.0);
 
 pub fn life_click(demo: &mut Demo, cursor: Vec2) -> Option<&'static str> {
@@ -216,6 +226,13 @@ pub fn life_click(demo: &mut Demo, cursor: Vec2) -> Option<&'static str> {
     }
     if demo.world.person(id).died.is_some() || demo.world.finished() {
         return None;
+    }
+    if can_switch(campaign, id) {
+        if let Some(track) =
+            (0..strata_sim::campaign::track_count()).find(|&t| track_button(t).contains(cursor))
+        {
+            return demo.world.choose_track(id, track).err();
+        }
     }
     if campaign.activity_due(id).is_some() {
         if LIFE_CONFIRM.contains(cursor) {
@@ -302,6 +319,24 @@ pub fn life_draw(demo: &Demo, campaign: &Campaign, id: usize, cursor: Vec2) {
         |(action, day)| format!("Programada · {} · {}", action.name(), date(day)),
     );
     label(&status, 301.0, 330.0, 19.0, GOLD);
+    let [family, town] = campaign.standing(id);
+    label(
+        &format!("Reputación · familia {family:+} · pueblo {town:+}").replace('-', "−"),
+        640.0,
+        303.0,
+        15.0,
+        MUTED,
+    );
+    if let Some(debt) = campaign.obligation(id) {
+        let creditor = demo.world.person(debt.creditor).name(debt.creditor);
+        label(
+            &format!("Debe {} a {creditor} · {}", debt.amount, date(debt.due)),
+            700.0,
+            247.0,
+            15.0,
+            GOLD,
+        );
+    }
     if person.died.is_none() && !demo.world.finished() {
         if pending.is_some() {
             label(
@@ -323,6 +358,7 @@ pub fn life_draw(demo: &Demo, campaign: &Campaign, id: usize, cursor: Vec2) {
             life_choices(demo, campaign, id, age, home.coins, cursor);
         }
     }
+    career_block(campaign, &demo.world, id, cursor);
     if demo.life_draft.is_none() {
         if let Some((_, day)) = demo.activity_result.filter(|&(target, _)| target == id) {
             let result = life
@@ -335,13 +371,73 @@ pub fn life_draw(demo: &Demo, campaign: &Campaign, id: usize, cursor: Vec2) {
                 event.text.as_str()
             });
             for (index, line) in wrap(text, 78).iter().enumerate() {
-                label(line, 301.0, 630.0 + index as f32 * 20.0, 17.0, GOLD);
+                label(line, 301.0, 646.0 + index as f32 * 18.0, 17.0, GOLD);
             }
         } else if life.due().is_some() {
             label("Embarazo registrado", 301.0, 704.0, 17.0, GOLD);
         }
     }
     button("Cerrar", LIFE_CLOSE, cursor, false);
+}
+
+fn career_block(campaign: &Campaign, world: &World, id: usize, cursor: Vec2) {
+    use strata_sim::campaign::{rank_title, track_name};
+    let Some(job) = campaign.job(id) else {
+        return;
+    };
+    let track = usize::from(job.track);
+    label(
+        &format!(
+            "Oficio · {} · {} (rango {}) · habilidad {}",
+            track_name(track),
+            rank_title(track, usize::from(job.rank)),
+            job.rank,
+            job.skill
+        ),
+        301.0,
+        577.0,
+        16.0,
+        GOLD,
+    );
+    if can_switch(campaign, id) {
+        for t in 0..strata_sim::campaign::track_count() {
+            let rect = track_button(t);
+            let active = t == track;
+            draw_rectangle(
+                rect.x,
+                rect.y,
+                rect.w,
+                rect.h,
+                if active || rect.contains(cursor) {
+                    EDGE
+                } else {
+                    super::BACK
+                },
+            );
+            draw_rectangle_lines(
+                rect.x,
+                rect.y,
+                rect.w,
+                rect.h,
+                1.0,
+                if active { GOLD } else { EDGE },
+            );
+            label(
+                track_name(t),
+                rect.x + 6.0,
+                rect.y + 16.0,
+                14.0,
+                if active { GOLD } else { TEXT },
+            );
+        }
+    }
+    let gates = campaign.next_gate(world, id).unwrap_or_default();
+    let text = if gates.is_empty() {
+        "Cumple lo necesario para el siguiente rango cuando haya plaza.".to_string()
+    } else {
+        format!("Para ascender: {}", gates.join("; "))
+    };
+    label(&text, 301.0, 625.0, 14.0, MUTED);
 }
 
 fn life_choices(demo: &Demo, campaign: &Campaign, id: usize, age: u32, coins: u64, cursor: Vec2) {
@@ -390,7 +486,7 @@ fn life_choices(demo: &Demo, campaign: &Campaign, id: usize, age: u32, coins: u6
         .life_draft
         .or_else(|| demo.activity_result.is_none().then_some(hovered).flatten())
     {
-        label(activity_text(action).1, 301.0, 629.0, 16.0, TEXT);
+        label(activity_text(action).1, 301.0, 646.0, 16.0, TEXT);
         if matches!(action, Activity::Help | Activity::Spend) {
             let cost = action.coins_spent(coins);
             let budget = if cost == 0 {
@@ -398,13 +494,13 @@ fn life_choices(demo: &Demo, campaign: &Campaign, id: usize, age: u32, coins: u6
             } else {
                 format!("Coste estimado con el saldo actual: {cost} monedas.")
             };
-            label(&budget, 301.0, 652.0, 16.0, GOLD);
+            label(&budget, 301.0, 667.0, 16.0, GOLD);
         }
     } else if demo.activity_result.is_none() {
         label(
             "Selecciona una actividad para ver su efecto antes de confirmarla.",
             301.0,
-            630.0,
+            647.0,
             17.0,
             MUTED,
         );
@@ -511,7 +607,7 @@ pub fn shorten(text: &str, max: usize) -> String {
     text.chars().take(max - 3).collect::<String>() + "..."
 }
 
-fn wrap(text: &str, width: usize) -> Vec<String> {
+pub fn wrap(text: &str, width: usize) -> Vec<String> {
     let mut lines = Vec::new();
     let mut line = String::new();
     for word in text.split_whitespace() {

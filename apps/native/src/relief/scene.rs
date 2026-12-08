@@ -2,7 +2,7 @@ use macroquad::prelude::*;
 use strata_sim::{demo_world::TOWN_COUNT, terrain::Terrain};
 
 use super::{OWNER, TOWN_POINTS};
-use crate::island::{coast_tile, texture_uv, Island};
+use crate::island::{texture_uv, Island, OPEN_SEA};
 
 const MARGIN: i32 = 16;
 const WATER: &str = "water_coastal_origins_deep-a_base";
@@ -71,16 +71,7 @@ impl Scene {
             let Some(index) = (x >= 0 && y >= 0 && x < size.x as i32 && y < size.y as i32)
                 .then(|| y as usize * layout.size[0] + x as usize)
             else {
-                let sprite = coast_tile(x, y);
-                return Tile::new(
-                    sprite,
-                    if sprite.starts_with("water") {
-                        0.0
-                    } else {
-                        0.24
-                    },
-                    None,
-                );
+                return Tile::new(OPEN_SEA, 0.0, None);
             };
             let (id, tl, tr, br, bl, _) = layout.cells[index];
             let sprite = &layout.tiles[id];

@@ -5,7 +5,7 @@ use macroquad::miniquad::{
 use macroquad::prelude::*;
 
 use super::daylight::{self, Light, Phase};
-use super::{button, label, Demo, BACK, MAP, TEXT, TOWN_POINTS};
+use super::{button, draw_followed_marker, label, sea_routes, Demo, BACK, MAP, TEXT, TOWN_POINTS};
 use crate::island::{Island, Walker};
 use strata_sim::demo_world::World;
 
@@ -28,7 +28,7 @@ const OWNER: [Color; 5] = [
 ];
 const WATER: Color = color_u8!(47, 74, 92, 255);
 const OPENING_ANGLE: f32 = -0.63;
-const OPENING_SPAN: f32 = 62.0;
+const OPENING_SPAN: f32 = 88.0;
 const SEED_SPAN: f32 = 37.0;
 
 pub enum Pick {
@@ -138,7 +138,7 @@ impl Relief {
                 let forward = vec3(self.angle.sin(), 0.0, self.angle.cos());
                 let translation = -right * delta.x - forward * delta.y * std::f32::consts::SQRT_2;
                 self.focus = (drag.focus + translation * self.span / MAP.h)
-                    .clamp(vec3(-45.0, -8.0, -34.0), vec3(45.0, 8.0, 34.0));
+                    .clamp(vec3(-58.0, -8.0, -43.0), vec3(58.0, 8.0, 43.0));
             }
         }
     }
@@ -167,6 +167,10 @@ impl Relief {
 
     pub fn zoom(&self) -> f32 {
         self.opening_span() / self.span
+    }
+
+    pub fn illustrated(&self) -> bool {
+        !self.generated
     }
 
     fn opening_span(&self) -> f32 {
@@ -364,6 +368,43 @@ impl Relief {
         }
         if scene.illustrated {
             let boat_sprite = island.frame("prop_coastal_village_boat-a_base", 0);
+            let mut lanes = blank(None);
+            if demo.show_routes {
+                for from in 0..sea_routes::PORTS.len() {
+                    for to in from + 1..sea_routes::PORTS.len() {
+                        for point in sea_routes::dashes(from, to) {
+                            let p = scene.point(point);
+                            let square = corners(vec2(p.x, p.z) - Vec2::splat(0.5), 0.09);
+                            let points = square.map(|corner| {
+                                vec3(
+                                    p.x + (corner.x - p.x) * 0.48,
+                                    corner.y,
+                                    p.z + (corner.z - p.z) * 0.48,
+                                )
+                            });
+                            quad(&mut lanes, points, [Vec2::ZERO; 4], sea_routes::INK);
+                        }
+                    }
+                }
+            }
+            for (start, end) in sea_routes::docks() {
+                let a = scene.point(start);
+                let b = scene.point(end);
+                let z = a.z;
+                let y = 0.34;
+                quad(
+                    &mut lanes,
+                    [
+                        vec3(a.x.min(b.x), y, z - 0.30),
+                        vec3(a.x.max(b.x), y, z - 0.30),
+                        vec3(a.x.max(b.x), y, z + 0.30),
+                        vec3(a.x.min(b.x), y, z + 0.30),
+                    ],
+                    [Vec2::ZERO; 4],
+                    color_u8!(160, 108, 61, 255),
+                );
+            }
+            draw_mesh(&lanes);
             for boat in &island.layout().boats {
                 let (point, west) = boat.position(demo.time);
                 card(
@@ -376,6 +417,23 @@ impl Relief {
                     1.52,
                     west,
                 );
+            }
+            if let Some(campaign) = demo.world.campaign() {
+                for cargo in campaign.sea_cargo() {
+                    let (point, west) =
+                        sea_routes::boat_position(cargo, campaign.day(), demo.partial_day);
+                    let bob = (get_time() as f32 * 5.0).sin() * 0.055;
+                    card(
+                        &mut sprites,
+                        atlas,
+                        boat_sprite,
+                        scene.point(point) + Vec3::Y * bob,
+                        right,
+                        upright,
+                        2.2,
+                        west,
+                    );
+                }
             }
         }
 
@@ -479,6 +537,14 @@ impl Relief {
     }
 
     pub fn overlay(&self, demo: &Demo, cursor: Vec2) {
+        if let Some(marker) = self
+            .residents
+            .iter()
+            .find(|resident| self.zoom() >= 1.5 && Some(resident.id) == demo.followed)
+        {
+            let p = vec2(marker.rect.center().x, marker.rect.y - 7.0);
+            draw_followed_marker(demo, marker.id, p);
+        }
         for (town, &point) in self.anchors.iter().enumerate() {
             if let Some(rect) = visible_pin(point) {
                 button(super::TOWN_NAMES[town], rect, cursor, demo.town == town);
@@ -559,6 +625,8 @@ pub struct ReliefView<'a> {
     pub town: usize,
     pub followed: Option<usize>,
     pub time: f32,
+    pub partial_day: f32,
+    pub show_routes: bool,
 }
 
 fn pixel_material() -> Material {

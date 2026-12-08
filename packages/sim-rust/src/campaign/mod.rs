@@ -9,14 +9,24 @@ use ledger::{pay_wages, transfer, TownEconomy};
 use rules::{life, medicine, verbs};
 use std::collections::BTreeMap;
 
+mod cards;
+mod careers;
 mod intervention;
 mod ledger;
 mod people;
+mod relocation;
 mod rules;
+mod shipping;
+mod trade;
 mod weather;
+pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
+pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
 pub use intervention::RATIONS_COST;
 pub use ledger::{FoodReport, Household, TownDeaths};
 pub use people::{Condition, DeathCause, Life};
+pub use relocation::Relocation;
+pub use shipping::{island_of, sea_travel_days, MerchantTrip, SeaCargo, ISLAND_NAMES};
+pub use trade::{MerchantRecord, TradeTotals};
 pub use weather::{DroughtWatch, WellStatus, IRRIGATION_COST};
 
 const DAYS_PER_YEAR: u32 = 12 * DAYS_PER_MONTH;
@@ -133,9 +143,39 @@ pub struct Decision {
 pub(crate) enum Input {
     Decree(crate::replay::Order),
     Activity(Decision),
-    Grain { tick: u32, from: usize, to: usize },
-    Rations { tick: u32, town: usize },
-    Irrigate { tick: u32, town: usize },
+    Grain {
+        tick: u32,
+        from: usize,
+        to: usize,
+    },
+    Rations {
+        tick: u32,
+        town: usize,
+    },
+    Irrigate {
+        tick: u32,
+        town: usize,
+    },
+    Choice {
+        tick: u32,
+        person: usize,
+        option: u8,
+    },
+    Career {
+        tick: u32,
+        person: usize,
+        track: u8,
+    },
+    Relocate {
+        tick: u32,
+        resident: usize,
+        destination: usize,
+    },
+    Sail {
+        tick: u32,
+        from: usize,
+        to: usize,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -160,6 +200,11 @@ pub enum EventKind {
     RationsDelivered,
     WeatherWarning,
     Irrigation,
+    Choice,
+    Career,
+    Relocation,
+    SeaDeparture,
+    SeaArrival,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -215,10 +260,23 @@ pub struct Campaign {
     ration_orders: [Option<RationOrder>; TOWN_COUNT],
     sent_on: [Option<u32>; TOWN_COUNT],
     deaths_by_town: [TownDeaths; TOWN_COUNT],
+    last_relocation: [Option<u32>; TOWN_COUNT],
+    relocations: u32,
+    sea_cargo: Vec<SeaCargo>,
     institution: Option<usize>,
     events: Vec<Event>,
     pub(crate) inputs: Vec<Input>,
     pending: BTreeMap<usize, Pending>,
+    obligations: BTreeMap<usize, Obligation>,
+    card_cooldown: BTreeMap<usize, u32>,
+    standing: BTreeMap<usize, [i8; 2]>,
+    strained: std::collections::BTreeSet<usize>,
+    careers: bool,
+    jobs: BTreeMap<usize, Job>,
+    falls: BTreeMap<usize, careers::Fall>,
+    trade: bool,
+    trade_book: BTreeMap<usize, MerchantRecord>,
+    trade_totals: TradeTotals,
 }
 
 impl Campaign {
@@ -242,10 +300,23 @@ impl Campaign {
             ration_orders: [None; TOWN_COUNT],
             sent_on: [None; TOWN_COUNT],
             deaths_by_town: [TownDeaths::default(); TOWN_COUNT],
+            last_relocation: [None; TOWN_COUNT],
+            relocations: 0,
+            sea_cargo: Vec::new(),
             institution: None,
             events: Vec::new(),
             inputs: Vec::new(),
             pending: BTreeMap::new(),
+            obligations: BTreeMap::new(),
+            card_cooldown: BTreeMap::new(),
+            standing: BTreeMap::new(),
+            strained: Default::default(),
+            careers: false,
+            jobs: BTreeMap::new(),
+            falls: BTreeMap::new(),
+            trade: false,
+            trade_book: BTreeMap::new(),
+            trade_totals: TradeTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -326,6 +397,10 @@ impl Campaign {
 
     pub fn town_deaths(&self, town: usize) -> TownDeaths {
         self.deaths_by_town.get(town).copied().unwrap_or_default()
+    }
+
+    pub fn relocations(&self) -> u32 {
+        self.relocations
     }
 
     pub fn ration_days(&self, town: usize) -> u32 {
@@ -477,8 +552,11 @@ impl Campaign {
     pub(super) fn advance(&mut self, world: &mut World) {
         self.day += 1;
         self.update_weather(world);
+        self.unload_ships(world);
+        self.merchant_voyages(world);
         self.make_decisions(world);
         self.feed(world);
+        self.settle_debts(world);
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
             for (i, market) in self.markets.iter_mut().enumerate() {
                 market.quote(world.towns[i].population, world.month, self.difficulty);
@@ -489,6 +567,7 @@ impl Campaign {
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
             self.families(world);
             self.guardians(world);
+            self.monthly_careers(world);
             self.close_month(world);
             for market in &mut self.markets {
                 market.start_month();
@@ -593,7 +672,8 @@ impl Campaign {
 
     fn feed(&mut self, world: &mut World) {
         let mut workers = [0; TOWN_COUNT];
-        let mut work = Vec::with_capacity(world.living.len());
+        let mut pay_workers = [0; TOWN_COUNT];
+        let mut pay = Vec::with_capacity(world.living.len());
         self.rations.resize(self.lives.len(), 0);
         for &id in &world.living {
             let person = &world.people[id];
@@ -606,11 +686,15 @@ impl Campaign {
                 0
             };
             workers[person.town] += weight;
-            work.push(weight);
+            // Rank moves a worker's share of the wage pool, never the pool or the harvest.
+            let share = weight * self.wage_permille(id) / 1_000;
+            pay_workers[person.town] += share;
+            pay.push(share);
             self.rations[id] = (stage.ration_permille / 100).max(1);
         }
         let mut pays = [0; TOWN_COUNT];
         let irrigation: [bool; TOWN_COUNT] = std::array::from_fn(|town| self.irrigated_today(town));
+        let reserved = self.grain_in_transit();
         for (i, market) in self.markets.iter_mut().enumerate() {
             market.daily = FoodReport::default();
             let town = &world.towns[i];
@@ -633,7 +717,7 @@ impl Campaign {
                 .get(i)
                 .map_or(100, |site| (80 + site.land_points / 125).clamp(90, 115));
             let potential = u64::from(workers[i]) * multiplier * season * u64::from(fertility);
-            let room = (town.capacity * 2_800).saturating_sub(market.grain);
+            let room = (town.capacity * 2_800).saturating_sub(market.grain + reserved[i]);
             let store = |weather, decree| {
                 ((potential * u64::from(weather) * decree / 100_000_000_000) as u32).min(room)
             };
@@ -666,11 +750,11 @@ impl Campaign {
         }
         let mut paid = [0; TOWN_COUNT];
         let mut paid_weight = [0; TOWN_COUNT];
-        for (&id, weight) in world.living.iter().zip(work) {
+        for (&id, weight) in world.living.iter().zip(pay) {
             let j = world.people[id].town;
             if weight > 0 {
                 paid_weight[j] += weight;
-                let total = pays[j] * u64::from(paid_weight[j]) / u64::from(workers[j]);
+                let total = pays[j] * u64::from(paid_weight[j]) / u64::from(pay_workers[j]);
                 pay_wages(
                     self.lives[id].household,
                     j,

@@ -6,7 +6,7 @@ use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -17,6 +17,8 @@ struct Options {
     houses: bool,
     family: Option<usize>,
     demography: bool,
+    careers: bool,
+    trade: bool,
     stats: bool,
     tree: Option<Option<usize>>,
     load: Option<String>,
@@ -34,6 +36,8 @@ fn options() -> Result<Option<Options>, String> {
         houses: false,
         family: None,
         demography: false,
+        careers: false,
+        trade: false,
         stats: false,
         tree: None,
         load: None,
@@ -64,6 +68,8 @@ fn options() -> Result<Option<Options>, String> {
                 )
             }
             "--demography" => options.demography = true,
+            "--careers" => options.careers = true,
+            "--trade" => options.trade = true,
             "--stats" => options.stats = true,
             "--tree" => {
                 let arg = value()?;
@@ -130,6 +136,29 @@ fn print_stats(s: &reports::Stats) {
     println!("Persona viva de más edad: {} años", s.oldest_living);
 }
 
+fn print_careers(campaign: &strata_sim::campaign::Campaign) {
+    println!(
+        "Oficios · pirámide de rangos (rango 1 a {})",
+        strata_sim::campaign::RANKS
+    );
+    for (track, row) in campaign.rank_histogram().iter().enumerate() {
+        let cells: Vec<String> = row.iter().map(u32::to_string).collect();
+        println!(
+            "{:>12} {}",
+            strata_sim::campaign::track_name(track),
+            cells.join(" ")
+        );
+    }
+}
+
+fn print_trade(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.trade_totals();
+    println!(
+        "Comercio marítimo · {} viajes · {} de grano · ganancias {} · pérdidas {} monedas",
+        totals.sailings, totals.grain, totals.gains, totals.losses
+    );
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let Some(options) = options()? else {
         println!("{USAGE}");
@@ -140,6 +169,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             return Err("El archivo excede el tamaño de un replay.".into());
         }
         replay::restore(&fs::read(&path)?)?
+    } else if options.trade {
+        World::new_campaign_with_trade(options.seed, options.founders, options.difficulty)
+    } else if options.careers {
+        World::new_campaign_with_careers(options.seed, options.founders, options.difficulty)
     } else {
         World::new_campaign(options.seed, options.founders, options.difficulty)
     };
@@ -182,6 +215,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             campaign.knowledge(),
             world.score()
         );
+        if options.careers || campaign.careers_enabled() {
+            print_careers(campaign);
+        }
+        if campaign.trade_enabled() {
+            print_trade(campaign);
+        }
         if options.map {
             let terrain = campaign.terrain();
             for row in terrain.tiles.chunks(terrain.width) {

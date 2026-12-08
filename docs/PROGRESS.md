@@ -710,3 +710,145 @@ Evidence on the consolidated tree: `pnpm check` green (69 files, 415 tests); `pn
 
 The sim and the art line still do not talk to each other. The bridge is step D of
 `docs/superpowers/specs/2026-12-02-strata-expansion-staging.md` (CLI view-export in the viewer's layout format).
+
+## Decision cards (DESIGN §11.2 and §11.6) — Rust line, branch `strata/decisiones-vida`
+
+### Built
+
+- `data/people/cards.json` and `campaign/cards.rs`: two cards, hunger and illness (see "Follow-up" below). Hunger: It is raised for an adult (16+) of the followed
+  life who is hungry (>= 40), and shows four options: extra work (wage paid by the town firm), help from a relative,
+  a favour from a neighbour, or endure. Each shows a known cost, a risk band, and the value it serves. The card also
+  carries the character's gut feeling (from their own temperament, it can be wrong) and a spouse's advice (from the
+  spouse's own values; the spouse never recommends enduring).
+- `World::card(person)` is a pure view of the state. `World::choose_card(person, option)` is the only write and is one
+  replay command, `Input::Choice`, tag 11, replay version 9 (7 and 8 belong to the relocation and shipping branch). Saves without a choice keep version 4-6 and old saves load.
+- Loans move coins through `transfer` between household accounts, so `total_coins` never changes. A debt is stored
+  in `Campaign::obligations`; it falls due 28 days later at a fixed point of the daily order (after feeding, before
+  health) and uses no RNG. The only new stream is `campaign.cards`, one roll per loan request.
+- Delayed consequences: repaying, defaulting, or losing the lender or borrower each emit an `EventKind::Choice` whose
+  `cause` is the original choice and whose text ends "Esto viene de la decisión del día N", so "¿Por qué?" and the
+  chronicle walk back to it. Choosing to endure sets the person's `hunger_cause`, so a later starvation death chains
+  to the decision.
+- Native: `card_ui.rs`. The game pauses when the followed person has a card, "Decidir luego" snoozes it for 7 days.
+  `strata-native --smoke-card <dir>` raises a card in a drought, answers it, and opens the Crónica (screenshots).
+
+### Decisions
+
+- Only the spouse advises (DESIGN lists mentor and lawyer too; those need careers, milestone 6). Four options, inside
+  the 2-6 the design allows.
+- `Irrigate` now raises the replay version with `.max` like the other inputs. Before, a save that irrigated after a
+  card or shipment would have been written as a lower version. No old save changes.
+- Reputation per audience (§11.6 rule 4) is not modelled yet: opinions are a single number per pair.
+
+### Evidence
+
+`cargo fmt --all --check`, `cargo test --workspace --locked --release` and the wasm check pass. The 100-year
+`strata-report` is unchanged by this work, since nothing in it answers a card. Tests: 6 unit tests in `cards.rs`
+(conservation for every option, refusal, repayment with cause link, default, starvation chain, children excluded) and
+3 in `tests/cards.rs` (replay equality after a drought year of answered cards, old save version kept, strict money
+conservation).
+
+### Open questions / next
+
+- Only one card exists. More cards (illness, a rival, an inheritance dispute) are data plus a trigger each.
+- The ficha does not yet list an outstanding debt; it appears in the Crónica and the card cooldown only.
+- A loan has no interest and a default cancels the debt. A harsher rule needs its own replay version.
+- Next milestone item: careers (milestone 6) or funerals and family reputation, as chosen from `docs/TODO.md`.
+
+### Follow-up: the open items closed
+
+- More cards: `cards.json` is now a list of cards with a trigger (`hunger`, `illness`), a situation template and options
+  with their own gut text. The illness card offers a healer (costs coins, shortens the illness by 7 days, needs a
+  practitioner in town), bed rest (free, 3 days, no wage) or working through it (wage, +5 days, and the final recovery
+  roll is 50 percent more lethal, tracked in `Campaign::strained`). A new card is data plus a trigger.
+- Reputation per audience (§11.6 rule 4): `Campaign::standing(person)` is `[familia, pueblo]`, -100 to 100. Every
+  option lists its effect on each audience. Asking a neighbour shames the family and builds ties in town; asking a
+  relative costs family standing only; paying back moves each audience differently from a default.
+- Harsher loans: a neighbour charges 10 percent, the family nothing. An unpaid debt is renegotiated once with a 20
+  percent late fee and 14 more days, then written off. Each step is a chronicle event with the original cause. Replay
+  version 9 was never released, so these rules did not need a new version.
+- The ficha shows the debt and both standings; the right panel status line shows the debt when nothing more urgent does.
+- Still open: opinions remain one number per pair (standing is the aggregate per audience); no mentor or lawyer
+  advisors until careers exist.
+
+## Milestone 6: careers v1 (branch `strata/oficios`)
+
+### Built
+
+- `data/world/careers.json`: four tracks (Comercio, Artesania, Fe, Medicina) with ten titled ranks each; the ladder
+  (wage share, slot share, minimum age, skill, capital, sponsor, town standing) is data. `campaign/careers.rs` runs it.
+- Enrollment at 16, skill growth, retirement at 65, and a monthly pass that promotes best skill first into free slots.
+  Slots are the nearest rounding of a share of the guild, so small guilds still form a pyramid.
+- A higher rank earns a larger wage share; the town wage pool is unchanged, so money conservation holds.
+- Fall: hunger of 70 or more, or town standing below -10 at rank 3 or above, drops a rank and raises a Fall card with
+  three ways out: humble work (skill), switch track (half the skill, new ladder) or appeal (needs guild sponsor).
+- Sponsorship: the senior holder of the target rank must hold the candidate at opinion -10 or better; waived when the
+  rank has no holder.
+- Ficha: Oficio line (track, title, rank, skill), the first-rung track buttons (`World::choose_track`) and what still
+  blocks the next rank. `strata-report --careers` prints the rank pyramid. New games start with careers on.
+- Replay version 10 (tag 12, header flag `1<<30`). Careers-off games save and replay exactly as before.
+
+### Decisions and deviations
+
+- Ranks 7 to 10 exist as titles only (`locked`); no rule reaches them. Faith seldom reaches rank 6 in a guild this small.
+- Promotions give +2 town standing and falls -3, otherwise the town-standing gate for rank 6 was never met.
+- The pyramid test runs 8 seeds for 20 years instead of 200 seeds; it asserts a strict base and a decreasing whole.
+- Merge note: `strata/archipielago` uses replay versions 7 and 8 (tags 9, 10); cards use 9 (tag 11); careers 10 (tag 12).
+  The `restore` match arms must be combined when they meet.
+
+### Open
+
+- Codex cards, bridges between tracks, ranks 7 to 10, and contracts remain.
+
+## Milestone 7: merchants at sea (branch `strata/comercio-maritimo`)
+
+### Built
+
+- `campaign/trade.rs` and `data/world/trade.json`: a Comercio merchant of rank 3 or more looks at the sea once a week
+  (their own day offset). They buy grain in their own town, ship it to another island and are paid on arrival.
+  Choice is the most profitable route that clears a margin; every number (rank, margin, freight, cargo, reserve,
+  markup ceiling, crew) is data. No random stream is used: a voyage is a pure function of the state, so a replay
+  regenerates it and no existing stream changes.
+- Money: the merchant pays the origin firm for the grain, pays the freight to the town's rank 1-2 trade hands (real
+  households, up to four in turns) and is paid by the destination firm at the price of the arrival day. Everything
+  moves between household and firm accounts, so `total_coins` is constant (asserted).
+- News travels with traders (DESIGN §7.2): the merchant plans with the destination price the port opened the month
+  with (`month.price`), the sale uses the real price on arrival. That is what makes a voyage able to lose money.
+- Cargo is capped by spare stock over a 30-day reserve, four days of destination demand, free storage, the cash the
+  destination firm will spend (a quarter) and the merchant's purse, all net of grain already sailing there, so merchants
+  do not flood one port. The sale price is capped at 2x the purchase price (a merchant does not gouge a famine).
+- `SeaCargo.merchant` carries who sails, whose household is paid and what it cost. Departure and arrival reuse
+  `SeaDeparture`/`SeaArrival` with the merchant as actor and the arrival caused by the departure; no new event kind,
+  so event ids stay as they were.
+- Replay version 11, header flag `1<<29` (`TRADE_FLAG`), `World::new_campaign_with_trade`. The flag requires careers.
+  Games without it replay byte for byte as before (asserted: careers games still save as version 10).
+- `strata-report --trade` prints sailings, grain moved, gains and losses.
+
+### Decisions and deviations
+
+- DESIGN §7.2 asks for an order book. There is one grain price per town, so v1 is bilateral arbitrage on that price.
+  Only grain exists as a good, so "conservation of goods" means grain.
+- Two first drafts were wrong and the tests said so: with perfect price information merchants never lost a coin
+  (167 voyages, 0 losses), and with several merchants planning alone the last ones sold into an emptied firm and lost.
+  The month-opening price and the in-transit accounting fix those.
+- Control: with the flag on and nobody eligible the result is identical to a careers game (606 / 1083 over 12 seeds).
+
+### Measured (12 seeds, 100 years, careers on)
+
+| Mode | Population (mean) | Hunger deaths (mean) |
+| --- | --- | --- |
+| Gentle, no trade | 1769 | 415 |
+| Gentle, trade | 1737 (-1.8 %) | 413 |
+| Historical, no trade | 606 | 1083 |
+| Historical, trade | 511 (-16 %) | 1041 |
+
+Per seed, historical population is lower with trade in 10 of 12. Merchants win in roughly 65-95 % of voyages, depending on the seed. The cause
+of the lower historical population is NOT understood. Tested and ruled out as the cause: a larger origin reserve
+(30, 60, 150 days), smaller cargo (300), a higher margin (40 %), a markup cap of 1.3 with a quarter of the gains.
+Hunger deaths do not rise, births fall.
+
+### Open
+
+- Explain the historical population drop before trade is on by default in the native game. It is on only through
+  `World::new_campaign_with_trade` and `strata-report --trade`; the native game still starts careers without trade.
+- Player levers (embargo, tariff), an order book, goods other than grain and merchant ships as assets remain.

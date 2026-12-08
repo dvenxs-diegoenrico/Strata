@@ -1,5 +1,22 @@
 # Migración nativa de Strata
 
+## 0.14.0 · Archipiélago, navegación y seguimiento
+
+Cinco pueblos en tres islas ilustradas en 2D y relieve. Cada isla tiene un
+muelle y las rutas marítimas unen sus almacenes. Abasto inicia el envío de
+grano. El origen entrega la carga al zarpar y el destino puede usarla tras dos
+o tres días, según la ruta. La partida guarda el viaje en el replay v8 y
+Crónica enlaza la llegada con la salida. Ubicar centra a la persona seguida y
+resalta su marcador. Los traslados de hogares todavía se ejecutan al confirmar.
+
+## 0.13.0 · Traslado asistido por sequía
+
+Desde Clima, el jugador puede trasladar un hogar a un pueblo con agua,
+abasto y espacio. El hogar conserva sus monedas, relaciones y personas.
+El traslado cambia la población, la mano de obra y la ubicación en el mapa.
+Crónica enlaza la mudanza con la sequía. El replay v7 registra el destino y la
+persona que identifica al hogar. La migración autónoma sigue en el [to-do](TODO.md).
+
 ## 0.12.0 · Clima, pozos y continuación del linaje
 
 El pronóstico avisa hasta dos estaciones antes de una sequía natural

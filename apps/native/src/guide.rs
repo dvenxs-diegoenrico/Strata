@@ -131,7 +131,7 @@ impl Page {
                 ("3. Elige a quién seguir", "Pulsa una figura o abre Padrón y busca a alguien. Usa Pausar y +1 mes para observar cambios a tu ritmo. Guarda tu partida desde la barra superior."),
             ]),
             Self::Map => Some([
-                ("Mapa ilustrado", "Pulsa el panorama de un pueblo para acercarte o Lugares para recorrer sus tres puntos de interés. Arrastra para moverte. Isla encuadra la costa. Los marcadores de edificios aparecen al acercarte."),
+                ("Mapa ilustrado", "Pulsa el panorama de un pueblo para acercarte o Lugares para ver sus edificios. Arrastra para moverte. Islas encuadra el archipiélago. En la ficha de una persona, Ubicar centra su marcador dorado."),
                 ("Relieve y población", if daily {
                     "Relieve 3D conserva la isla ilustrada y sus personajes. Arrastra para moverte y usa Girar o el botón derecho para rotar. Acércate para ver más figuras. Ilustrado alterna con el terreno por semilla."
                 } else {
@@ -163,7 +163,11 @@ impl Page {
                     "Esta partida liquida el mercado por mes y agrupa las cuentas por pueblo. La cosecha, el precio y las compras determinan cuántas raciones se sirven."
                 }),
                 ("¿Por qué falta alimento?", "Abasto distingue la falta de grano de la falta de monedas. ¿Por qué? resume la cosecha, los salarios y el precio del último mes. Consulta la ficha de un habitante para ver cómo le afecta el hambre."),
-                ("Elige cómo responder", "Trae grano de un pueblo con excedente o abre un reparto si faltan monedas. Clima avisa de sequías naturales y te deja gastar agua del pozo para regar durante siete días."),
+                ("Elige cómo responder", if daily {
+                    "Desde Abasto puedes repartir raciones o traer grano. Si zarpa de otra isla, avanza los días indicados para recibirlo. En Clima puedes regar o trasladar el hogar durante una sequía."
+                } else {
+                    "Consulta la cosecha, los salarios y el precio antes de intervenir con un decreto."
+                }),
             ]),
             Self::Chronicle => Some([
                 ("Abre la crónica", if daily {
