@@ -14,9 +14,11 @@ const REBELLION: CampaignOptions = CampaignOptions {
     council: true,
     rebellion: true,
     diplomacy: false,
+    migration: false,
 };
 const DIPLOMACY: CampaignOptions = CampaignOptions {
     diplomacy: true,
+    migration: false,
     ..REBELLION
 };
 

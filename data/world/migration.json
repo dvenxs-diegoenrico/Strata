@@ -1,0 +1,12 @@
+{
+  "crisisMonths": 3,
+  "pushShortagePercent": 30,
+  "pullShortagePercent": 2,
+  "minWater": 20,
+  "perMonth": 1,
+  "residentsPerExtra": 400,
+  "cooldownMonths": 24,
+  "shortageWeight": 10,
+  "spaceDivisor": 10,
+  "kinWeight": 3
+}

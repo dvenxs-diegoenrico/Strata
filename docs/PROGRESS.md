@@ -1274,3 +1274,31 @@ a window; not available in this environment), so it has only been compiled, not 
 
 ### Open
 - A visual check on a desktop, putting rulers and wars on the map, and a player decree lever from the panel.
+
+## Milestone 17: autonomous migration (branch `strata/migracion`)
+
+### Built
+- `campaign/migration.rs`, `data/world/migration.json`, replay version 20 (flag `1<<20`), option `migration`,
+  `strata-report --migration`, native starts with it on. RNG-free.
+- A town in crisis (drought, or hunger shortage >= 30%) for 3 months running sends up to `1 + population/400` whole
+  households a month, poorest first, to the same-island town that scores best on food (must be < 2% short), water,
+  free space and ties (positive opinions toward people living there). Moves are chronicle events; households rest 24 months.
+- Tests: `tests/migration.rs` (conservation, town populations equal living people, chronicle matches totals, off means
+  none, replay exact at 20 with 19 unchanged, forged header refused).
+
+### Measured (12 seeds, 50 years, historical, trade + diplomacy, hunger deaths)
+| Rule | Hunger deaths |
+| --- | --- |
+| off | 2799 |
+| on (push 15%, pull < 8%) | 2911 |
+| on (push 30%, pull < 2%) | 2885 |
+
+### Decisions and deviations
+- Migration did **not** reduce hunger: within noise, slightly worse (+3%). Moving the poorest into a town that is not yet
+  short adds mouths without adding grain or jobs, and crises are mostly island-wide. Kept off the design claim that it
+  relieves famine; it is a visible behaviour, not yet a remedy.
+- Households do not cross islands (no ships for them).
+
+### Open
+- Jobs and housing at the destination, ship passage between islands, return migration, remittances, migrants' reception by
+  rulers and unrest.

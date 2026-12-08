@@ -16,6 +16,7 @@ mod diplomacy;
 mod intervention;
 mod justice;
 mod ledger;
+mod migration;
 mod people;
 mod polity;
 mod rebellion;
@@ -34,6 +35,7 @@ pub use diplomacy::{DiplomacyTotals, War};
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
+pub use migration::MigrationTotals;
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
 pub use rebellion::{Rebellion, RebellionTotals};
@@ -337,6 +339,10 @@ pub struct Campaign {
     wars: Vec<War>,
     war_ended: [Option<u32>; TOWN_COUNT],
     diplomacy_totals: DiplomacyTotals,
+    migration_on: bool,
+    crisis: [u32; TOWN_COUNT],
+    moved: std::collections::BTreeMap<usize, u32>,
+    migration_totals: MigrationTotals,
 }
 
 impl Campaign {
@@ -412,6 +418,10 @@ impl Campaign {
             wars: Vec::new(),
             war_ended: [None; TOWN_COUNT],
             diplomacy_totals: DiplomacyTotals::default(),
+            migration_on: false,
+            crisis: [0; TOWN_COUNT],
+            moved: std::collections::BTreeMap::new(),
+            migration_totals: MigrationTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -669,6 +679,7 @@ impl Campaign {
             self.monthly_council(world);
             self.monthly_rebellion(world);
             self.monthly_diplomacy(world);
+            self.monthly_migration(world);
             self.families(world);
             self.guardians(world);
             self.monthly_careers(world);

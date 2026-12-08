@@ -14,6 +14,7 @@ const LAW: CampaignOptions = CampaignOptions {
     council: false,
     rebellion: false,
     diplomacy: false,
+    migration: false,
 };
 const STATE: CampaignOptions = CampaignOptions {
     justice: false,
@@ -23,6 +24,7 @@ const STATE: CampaignOptions = CampaignOptions {
     council: false,
     rebellion: false,
     diplomacy: false,
+    migration: false,
     ..LAW
 };
 
