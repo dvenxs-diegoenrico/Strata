@@ -44,6 +44,18 @@ Este tablero sigue el alcance jugable de [DESIGN.md](DESIGN.md). La [guía de de
 - [x] **Oficios, contratos y progresión** (§7 y §17.2), primera versión. Cuatro escalas (Comercio, Artesanía, Fe, Medicina), rangos 1 a 6 con plazas, edad, habilidad, capital, patrocinio y reputación del pueblo; el sueldo sube con el rango sin cambiar la masa salarial. Caída por hambre o mala fama con tarjeta de tres salidas. Quedan los rangos 7 a 10 (solo títulos), las tarjetas de Códice y los puentes entre escalas.
 - [x] **Crecidas** (§3.5), primera versión (replay versión 22, `--floods`): lluvias aguas arriba dan un pronóstico (posibilidad, un 30% son falsas alarmas) un mes antes y una urgencia a tres días solo si la crecida es real; la crecida arruina entre 2 y 6 meses de consumo de grano; la orden «Levantar diques» (comando con sello de tiempo, jornales pagados por la hacienda del pueblo) reduce el daño un 70%; el limo mejora el rendimiento del año siguiente. Pendiente: volcán, terremoto, incendio, epidemia (SIR), langosta, tormenta y meteoro. Original: Añadir un desastre con señales previas, recursos afectados y una decisión jugable. El protocolo de aviso debe distinguir un pronóstico de una urgencia.
 
+## Pendiente según DESIGN.md
+
+La auditoría completa está en [PENDIENTE.md](PENDIENTE.md). Siguientes avances propuestos:
+
+- [ ] **Deterioro del grano almacenado** (§7.1) y revisión de por qué las existencias crecen sin límite.
+- [ ] **Cribador de historias y diario** (§12.2-12.5, hito 10 del diseño).
+- [ ] **Laboratorio v1** (§13, hito 11): mutadores, mundos gemelos y lotes desde `strata-report`.
+- [ ] **Más desastres** (§3.5): volcán, epidemia, incendio.
+- [ ] **Segundo bien y cadenas de producción** (§7.1), bancos y préstamos (§7.3-7.4).
+- [ ] **Cultura y religión** (§6.1-6.2) y **tecnología viva** (§9).
+- [ ] **Niveles de detalle y cohortes** (§4.7, hito 12).
+
 ## Cómo retomar un avance
 
 1. Lee la tarea y su sección de diseño. Actualiza aquí el estado, la rama y el criterio de aceptación.
