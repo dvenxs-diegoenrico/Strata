@@ -18,6 +18,8 @@ const CHAPEL: &str = "building_highland_institutions_parish-chapel-a_intact";
 const GUILDHALL: &str = "building_harbor_institutions_guildhall-a_intact";
 const ASSEMBLY: &str = "building_riverine_institutions_assembly-hall-a_intact";
 const CUSTOMS: &str = "building_harbor_town_customs-house-a_intact";
+const EMBASSY: &str = "building_harbor_institutions_embassy-a_intact";
+const HARBOR_FORT: &str = "building_coastal_town_harbor-fort-a_intact";
 const BARRACKS: &str = "building_ashland_town_barracks-a_intact";
 const WAR_TENT: &str = "building_woodland_village_war-tent-a_intact";
 
@@ -34,29 +36,45 @@ const PULPIT: &str = "prop_highland_institutions_pulpit-a_base";
 const TOLL_BARRIER: &str = "prop_harbor_town_toll-barrier-a_base";
 const GALLOWS: &str = "prop_ashland_town_gallows-a_base";
 const WAR_BANNER: &str = "prop_woodland_village_war-banner-a_base";
+const TREATY_TABLE: &str = "prop_harbor_institutions_treaty-table-a_base";
+const BORDER_STONE: &str = "prop_highland_town_border-stone-a_base";
+const SIGNAL_BEACON: &str = "prop_coastal_town_signal-beacon-a_base";
+const HARBOR_CHAIN: &str = "prop_coastal_town_harbor-chain-a_base";
 const GRAVE_MOUND: &str = "prop_woodland_village_grave-mound-a_base";
 
 /// One plan per town, indexed by town number.
 pub const PLANS: [Plan; 5] = [
     Plan {
-        buildings: &[WATCHHOUSE, CUSTOMS, CHAPEL],
-        props: &[NOTICE_BOARD, BELL_POST, TOLL_BARRIER, PULPIT],
+        buildings: &[WATCHHOUSE, CUSTOMS, CHAPEL, HARBOR_FORT],
+        props: &[NOTICE_BOARD, BELL_POST, TOLL_BARRIER, PULPIT, HARBOR_CHAIN],
     },
     Plan {
-        buildings: &[TREASURY, COURTHOUSE, GUILDHALL],
-        props: &[BALLOT_URN, STOCKS, LEDGER_DESK],
+        buildings: &[TREASURY, COURTHOUSE, GUILDHALL, EMBASSY],
+        props: &[BALLOT_URN, STOCKS, LEDGER_DESK, TREATY_TABLE],
     },
     Plan {
-        buildings: &[WATCHHOUSE, COUNCIL_HALL, BARRACKS],
-        props: &[BANNER_POLE, SPEAR_RACK, WAR_BANNER],
+        buildings: &[WATCHHOUSE, COUNCIL_HALL, BARRACKS, HARBOR_FORT],
+        props: &[
+            BANNER_POLE,
+            SPEAR_RACK,
+            WAR_BANNER,
+            SIGNAL_BEACON,
+            BORDER_STONE,
+        ],
     },
     Plan {
-        buildings: &[TREASURY, MANOR, ASSEMBLY, WAR_TENT],
-        props: &[DECREE_STAND, LEDGER_DESK, STRONGBOX, GRAVE_MOUND],
+        buildings: &[TREASURY, MANOR, ASSEMBLY, WAR_TENT, EMBASSY],
+        props: &[
+            DECREE_STAND,
+            LEDGER_DESK,
+            STRONGBOX,
+            GRAVE_MOUND,
+            TREATY_TABLE,
+        ],
     },
     Plan {
         buildings: &[COURTHOUSE, JAIL, CHAPEL],
-        props: &[STRONGBOX, GALLOWS, BELL_POST],
+        props: &[STRONGBOX, GALLOWS, BELL_POST, BORDER_STONE],
     },
 ];
 

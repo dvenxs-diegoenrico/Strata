@@ -107,6 +107,7 @@ pub fn town_effects(mood: Mood) -> Vec<Placement> {
             ("clash-spark", vec2(-0.5, 0.2), 0.3, 1.6),
             ("battle-smoke", vec2(0.9, -0.5), 0.2, 2.0),
             ("riot-fire", vec2(-1.2, -0.8), 0.0, 1.2),
+            ("signal-fire", vec2(1.6, 1.2), 0.0, 1.4),
         ],
     }
 }
@@ -243,6 +244,9 @@ impl Atmosphere {
                 for (name, offset, lift, size) in town_effects(town_mood(campaign, town)) {
                     put(name, *site + offset, lift, size);
                 }
+                if any_pact(town, scene.towns.len(), |a, b| campaign.has_pact(a, b)) {
+                    put("pact-seal", *site + vec2(-1.8, 1.4), 0.6, 1.2);
+                }
                 if campaign.seat(town).is_some() {
                     put("banner-wave", *site + vec2(1.7, -1.3), 0.0, 1.6);
                 }
@@ -289,6 +293,11 @@ impl Atmosphere {
         }
         draw_mesh(&foam);
     }
+}
+
+/// True when `town` holds a pact with any other of the `count` towns.
+fn any_pact(town: usize, count: usize, has_pact: impl Fn(usize, usize) -> bool) -> bool {
+    (0..count).any(|other| other != town && has_pact(town, other))
 }
 
 fn town_mood(campaign: &Campaign, town: usize) -> Mood {
@@ -377,6 +386,16 @@ mod tests {
     }
 
     #[test]
+    fn a_pact_with_any_other_town_counts() {
+        assert!(any_pact(1, 5, |a, b| (a, b) == (1, 3)));
+        assert!(!any_pact(1, 5, |_, _| false));
+        assert!(
+            !any_pact(2, 5, |a, b| a == b),
+            "a town has no pact with itself"
+        );
+    }
+
+    #[test]
     fn thresholds_match_the_unrest_rules() {
         let rules: serde_json::Value =
             serde_json::from_str(include_str!("../../../../data/world/unrest.json")).unwrap();
@@ -392,7 +411,13 @@ mod tests {
                 assert!(books.contains_key(name), "missing flipbook {name}");
             }
         }
-        for name in ["chimney-smoke", "splash", "ashfall", "banner-wave"] {
+        for name in [
+            "chimney-smoke",
+            "splash",
+            "ashfall",
+            "banner-wave",
+            "pact-seal",
+        ] {
             assert!(books.contains_key(name), "missing flipbook {name}");
         }
     }

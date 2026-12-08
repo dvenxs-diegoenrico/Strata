@@ -822,7 +822,7 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   byte for byte); the kit is
   compared with fixtures copied from the Python line (`tests/fixtures/world_kit`).
 - New commands: `cargo strata arte generate [salida]` renders all procedural art (refuses to write inside `assets`) and
-  `cargo strata arte verify` checks the generator against every committed PNG (762 reproduced, none missing, no orphans) and the packed
+  `cargo strata arte verify` checks the generator against every committed PNG (802 reproduced, none missing, no orphans) and the packed
   output against `assets/packed` (23 files identical). `cargo strata arte pack [salida]` writes the whole packed set.
 
 - Civic order & unrest wave (new art, Rust-only, no Python original; follows the treasury/levy, law/crime/justice/watch,
@@ -855,6 +855,13 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   courthouse, jail, council hall, manor, chapel, guildhall, assembly hall, customs house, barracks, war tent and the
   matching props) around the expanded island; the layout emitters now follow the expansion. Unit tests cover the
   tones, shore edges, moods, thresholds (against `unrest.json`), flipbook lookup, placement and the expanded emitters.
+- Diplomacy wave (new art, Rust-only; follows diplomacy and war between towns, replay version 19):
+  `data/art/recipes/diplomacy_kit.json` (embassy and harbor fort x3 states; treaty-table, border-stone, signal-beacon,
+  harbor-chain; quay terrain; ambassador, envoy, sentry and paymaster), seven icons (relations, pact, blockade,
+  reparations, white-peace, hawk, mobilised) and two flipbooks (`pact-seal`, `signal-fire`). 40 new assets,
+  `diplomacy_kit` manifest block, `diplomacy-kit` tag. The relief view places the embassies, forts and props around
+  the towns, raises a signal fire in a town at war and a pact seal in a town holding a pact. `arte verify`
+  reproduces 802 PNGs.
 
 ### Decisions and deviations
 

@@ -456,6 +456,29 @@ character_woodland_village_fighter-adult_walking-b           sprites      96   6
 character_highland_town_medic-adult_idle                     sprites     120   672  24x24   generated    
 character_highland_town_medic-adult_walking-a                sprites     144   672  24x24   generated    
 character_highland_town_medic-adult_walking-b                sprites     168   672  24x24   generated    
+building_harbor_institutions_embassy-a_intact                sprites     192   672  24x24   generated    
+building_harbor_institutions_embassy-a_construction          sprites     216   672  24x24   generated    
+building_harbor_institutions_embassy-a_damaged               sprites     240   672  24x24   generated    
+building_coastal_town_harbor-fort-a_intact                   sprites     264   672  24x24   generated    
+building_coastal_town_harbor-fort-a_construction             sprites     288   672  24x24   generated    
+building_coastal_town_harbor-fort-a_damaged                  sprites     312   672  24x24   generated    
+prop_harbor_institutions_treaty-table-a_base                 sprites     336   672  24x24   generated    
+prop_highland_town_border-stone-a_base                       sprites     360   672  24x24   generated    
+prop_coastal_town_signal-beacon-a_base                       sprites       0   696  24x24   generated    
+prop_coastal_town_harbor-chain-a_base                        sprites      24   696  24x24   generated    
+terrain_harbor_town_quay-a_base                              sprites      48   696  24x24   generated    
+character_harbor_institutions_ambassador-adult_idle          sprites      72   696  24x24   generated    
+character_harbor_institutions_ambassador-adult_walking-a     sprites      96   696  24x24   generated    
+character_harbor_institutions_ambassador-adult_walking-b     sprites     120   696  24x24   generated    
+character_coastal_town_envoy-adult_idle                      sprites     144   696  24x24   generated    
+character_coastal_town_envoy-adult_walking-a                 sprites     168   696  24x24   generated    
+character_coastal_town_envoy-adult_walking-b                 sprites     192   696  24x24   generated    
+character_coastal_town_sentry-adult_idle                     sprites     216   696  24x24   generated    
+character_coastal_town_sentry-adult_walking-a                sprites     240   696  24x24   generated    
+character_coastal_town_sentry-adult_walking-b                sprites     264   696  24x24   generated    
+character_riverine_institutions_paymaster-adult_idle         sprites     288   696  24x24   generated    
+character_riverine_institutions_paymaster-adult_walking-a    sprites     312   696  24x24   generated    
+character_riverine_institutions_paymaster-adult_walking-b    sprites     336   696  24x24   generated    
 portrait_coastal_village_mara-adult_neutral                  portraits     0     0  48x48   generated    
 portrait_coastal_village_mara-adult_content                  portraits    48     0  48x48   generated    
 portrait_coastal_village_mara-adult_curious                  portraits    96     0  48x48   generated    
@@ -591,6 +614,10 @@ portrait_woodland_village_vesna-adult_neutral                portraits   144   7
 portrait_ashland_town_captain-adult_neutral                  portraits   192   768  48x48   generated    
 portrait_woodland_village_fighter-adult_neutral              portraits   240   768  48x48   generated    
 portrait_highland_town_medic-adult_neutral                   portraits   288   768  48x48   generated    
+portrait_harbor_institutions_ambassador-adult_neutral        portraits   336   768  48x48   generated    
+portrait_coastal_town_envoy-adult_neutral                    portraits     0   816  48x48   generated    
+portrait_coastal_town_sentry-adult_neutral                   portraits    48   816  48x48   generated    
+portrait_riverine_institutions_paymaster-adult_neutral       portraits    96   816  48x48   generated    
 icon_system_origins_fisher_intact                            icons         0     0  16x16   generated    
 icon_system_origins_farmer_intact                            icons        16     0  16x16   generated    
 icon_system_origins_smith_intact                             icons        32     0  16x16   generated    
@@ -650,6 +677,13 @@ icon_system_origins_victory_intact                           icons       112    
 icon_system_origins_stalemate_intact                         icons       128    48  16x16   generated    
 icon_system_origins_concession_intact                        icons       144    48  16x16   generated    
 icon_system_origins_casualties_intact                        icons       160    48  16x16   generated    
+icon_system_origins_relations_intact                         icons       176    48  16x16   generated    
+icon_system_origins_pact_intact                              icons       192    48  16x16   generated    
+icon_system_origins_blockade_intact                          icons       208    48  16x16   generated    
+icon_system_origins_reparations_intact                       icons       224    48  16x16   generated    
+icon_system_origins_white-peace_intact                       icons       240    48  16x16   generated    
+icon_system_origins_hawk_intact                              icons         0    64  16x16   generated    
+icon_system_origins_mobilised_intact                         icons        16    64  16x16   generated    
 character_coastal_village_mara-tall_idle                     sprites_tall     0     0  32x48   generated    
 character_coastal_village_tomas-tall_idle                    sprites_tall    32     0  32x48   generated    
 character_highland_origins_iven-tall_idle                    sprites_tall    64     0  32x48   generated    
@@ -716,6 +750,10 @@ character_woodland_village_vesna-tall_idle                   sprites_tall    64 
 character_ashland_town_captain-tall_idle                     sprites_tall    96   240  32x48   generated    
 character_woodland_village_fighter-tall_idle                 sprites_tall   128   240  32x48   generated    
 character_highland_town_medic-tall_idle                      sprites_tall   160   240  32x48   generated    
+character_harbor_institutions_ambassador-tall_idle           sprites_tall   192   240  32x48   generated    
+character_coastal_town_envoy-tall_idle                       sprites_tall   224   240  32x48   generated    
+character_coastal_town_sentry-tall_idle                      sprites_tall   256   240  32x48   generated    
+character_riverine_institutions_paymaster-tall_idle          sprites_tall   288   240  32x48   generated    
 ui_system_origins_world-overlay-frame_base                   ui            0     0  32x32   generated    
 ui_system_origins_life-ledger-frame_base                     ui           32     0  32x32   generated    
 ui_system_origins_career-ladder-frame_base                   ui           64     0  32x32   generated    
@@ -762,6 +800,8 @@ effect_system_institutions_ballot-fall_loop                  effects       0   4
 effect_system_institutions_decree-seal_loop                  effects       0   432  96x24   generated    
 effect_system_town_clash-spark_loop                          effects       0   456  96x24   generated    
 effect_system_town_battle-smoke_loop                         effects       0   480  96x24   generated    
+effect_system_institutions_pact-seal_loop                    effects       0   504  96x24   generated    
+effect_system_town_signal-fire_loop                          effects       0   528  96x24   generated    
 
 SCENES (assets/packed/scenes/)
   scene_volcanic_village_island-map_noon               960x720 px  19 buildings
@@ -773,12 +813,12 @@ SCENES (assets/packed/scenes/)
   scene_volcanic_village_village-ashfall_sunset        648x336 px  19 buildings
   scene_volcanic_village_village-fog_dawn              648x336 px  19 buildings
 
-SHADER DATA  palette_lut_3d.png 256x64; palette_lut.png 355x1 (base=89, dawn=89, sunset=89, night=88); sprites_normal.png 384x696; island_layout.json
+SHADER DATA  palette_lut_3d.png 256x64; palette_lut.png 355x1 (base=89, dawn=89, sunset=89, night=88); sprites_normal.png 384x720; island_layout.json
 
-TOTAL 762 assets (building=84, character=321, effect=27, fauna=2, icon=59, narrative=4, portrait=135, profession=12, prop=32, terrain=31, ui=21, vegetation=12, water=22)
-  sprites.png: 384x696 px, 24x24 cells, 16 columns
-  portraits.png: 384x816 px, 48x48 cells, 8 columns
-  icons.png: 256x64 px, 16x16 cells, 16 columns
+TOTAL 802 assets (building=90, character=337, effect=29, fauna=2, icon=66, narrative=4, portrait=139, profession=12, prop=36, terrain=32, ui=21, vegetation=12, water=22)
+  sprites.png: 384x720 px, 24x24 cells, 16 columns
+  portraits.png: 384x864 px, 48x48 cells, 8 columns
+  icons.png: 256x80 px, 16x16 cells, 16 columns
   sprites_tall.png: 384x288 px, 32x48 cells, 12 columns
   ui.png: 192x168 px, shelf-packed (mixed sizes)
-  effects.png: 144x504 px, shelf-packed (mixed sizes)
+  effects.png: 144x552 px, shelf-packed (mixed sizes)

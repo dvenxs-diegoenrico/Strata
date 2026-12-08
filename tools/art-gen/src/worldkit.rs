@@ -334,6 +334,35 @@ pub fn kit_intact(style: &str) -> Result<(Canvas, Info), String> {
             c.hline(2, 21, 20, "wood_dark");
             (wall_top, roof) = (12, (2, 8));
         }
+        "embassy" => {
+            wall(&mut c, 3, 10, 20, 21, "plaster");
+            c.hline(3, 20, 10, "rock_light");
+            tri_roof(&mut c, 4, 7, 10, "roof_light", "bone", "plaster_shadow");
+            c.rect(4, 2, 4, 8, "wood_dark");
+            c.rect(5, 2, 8, 4, "muted_blue");
+            c.rect(19, 2, 19, 8, "wood_dark");
+            c.rect(15, 2, 18, 4, "cloth_madder");
+            door(&mut c, 10, 14, 21);
+            c.rect(9, 11, 14, 12, "pale_gold");
+            window(&mut c, 5, 14);
+            window(&mut c, 16, 14);
+            (wall_top, roof) = (10, (4, 7));
+        }
+        "harbor-fort" => {
+            wall(&mut c, 2, 9, 21, 21, "basalt");
+            c.hline(2, 21, 9, "rock_light");
+            for x in (2..=20).step_by(4) {
+                c.rect(x, 6, x + 1, 8, "rock_mid");
+                c.hline(x, x + 1, 6, "rock_light");
+            }
+            c.rect(10, 3, 13, 8, "rock_dark");
+            c.rect(11, 1, 12, 3, "wood_dark");
+            c.rect(12, 1, 15, 2, "cloth_madder");
+            c.rect(5, 13, 6, 15, "ink");
+            c.rect(17, 13, 18, 15, "ink");
+            door(&mut c, 10, 14, 21);
+            (wall_top, roof) = (9, (6, 8));
+        }
         _ => return Err(format!("unknown kit building {style}")),
     }
     Ok((c, Info { wall_top, roof }))
@@ -670,6 +699,53 @@ pub fn kit_prop(kind: &str) -> Result<Canvas, String> {
             c.hline(8, 15, 8, "wood_light");
             c.rect(4, 21, 19, 21, "soil_dark");
         }
+        "treaty-table" => {
+            c.rect(3, 11, 20, 13, "wood_mid");
+            c.hline(3, 20, 11, "wood_light");
+            c.rect(4, 14, 5, 21, "wood_dark");
+            c.rect(18, 14, 19, 21, "wood_dark");
+            c.rect(7, 8, 16, 10, "parchment");
+            c.hline(9, 14, 9, "ink");
+            c.rect(11, 6, 12, 7, "cloth_madder");
+            c.px(5, 9, "ink");
+            c.px(5, 8, "bone");
+            c.px(18, 9, "ink");
+            c.px(18, 8, "bone");
+        }
+        "border-stone" => {
+            c.rect(8, 7, 15, 20, "rock_mid");
+            c.rect(9, 5, 14, 7, "rock_mid");
+            c.hline(9, 14, 5, "rock_light");
+            c.vline(8, 7, 20, "rock_light");
+            c.vline(15, 7, 20, "rock_dark");
+            c.rect(10, 9, 13, 10, "rock_dark");
+            c.rect(10, 12, 13, 13, "rock_dark");
+            c.rect(10, 15, 13, 16, "rock_dark");
+            c.rect(6, 21, 17, 21, "soil_dark");
+        }
+        "signal-beacon" => {
+            c.rect(9, 8, 14, 9, "wood_mid");
+            c.rect(10, 10, 11, 21, "wood_dark");
+            c.rect(12, 10, 13, 21, "wood_mid");
+            c.rect(8, 6, 15, 7, "ink");
+            c.rect(10, 3, 13, 5, "lava_dark");
+            c.rect(11, 2, 12, 4, "lava_hot");
+            c.px(11, 3, "pale_gold");
+            c.rect(7, 21, 16, 21, "rock_mid");
+        }
+        "harbor-chain" => {
+            c.rect(3, 6, 4, 21, "wood_dark");
+            c.rect(19, 6, 20, 21, "wood_dark");
+            c.rect(3, 5, 4, 5, "brass");
+            c.rect(19, 5, 20, 5, "brass");
+            for x in (5..19).step_by(2) {
+                let y = 9 + [0, 1, 1, 2, 2, 2, 1, 1, 0][((x - 5) / 2) as usize % 9];
+                c.px(x, y, "rock_mid");
+                c.px(x + 1, y, "rock_dark");
+            }
+            c.rect(2, 21, 5, 21, "rock_mid");
+            c.rect(18, 21, 21, 21, "rock_mid");
+        }
         _ => return Err(format!("unknown kit prop {kind}")),
     }
     c.outline_sel(dark_partner);
@@ -797,6 +873,24 @@ pub fn kit_terrain(kind: &str, rng: &mut PyRandom) -> Result<Canvas, String> {
             dabs(&mut c, rng, "soil_light", 5, &[(3, 1), (2, 1)], &mut occ);
             for y in [4, 11, 18] {
                 c.hline(2, 21, y, "soil_dark");
+            }
+            Ok(c)
+        }
+        "quay" => {
+            let mut c = Canvas::new(T, T);
+            c.fill("rock_mid");
+            for y in (0..T).step_by(6) {
+                c.hline(0, T - 1, y + 5, "rock_dark");
+                c.hline(0, T - 1, y, "rock_light");
+            }
+            for (i, x) in (3..T).step_by(8).enumerate() {
+                c.rect(
+                    x,
+                    2 + (i as i32 % 2) * 6,
+                    x + 1,
+                    3 + (i as i32 % 2) * 6,
+                    "brass",
+                );
             }
             Ok(c)
         }

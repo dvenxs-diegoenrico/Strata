@@ -515,6 +515,47 @@ fn battle_smoke(f: i32, n: i32) -> Canvas {
     c
 }
 
+fn pact_seal(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    c.rect(4, 8, 19, 18, "parchment");
+    c.hline(4, 19, 18, "aged_paper");
+    c.hline(7, 16, 11, "ink");
+    c.hline(7, 14, 13, "ink");
+    c.rect(10, 14, 13, 17, "cloth_madder");
+    c.hline(10, 13, 14, "cloth_madder_dark");
+    let (sx, sy) = [(5, 6), (18, 7), (19, 17), (4, 18)][f as usize % 4];
+    c.px(sx, sy, "pale_gold");
+    c.px(sx - 1, sy, "brass");
+    c.px(sx + 1, sy, "brass");
+    c.px(sx, sy - 1, "brass");
+    c.px(sx, sy + 1, "brass");
+    c
+}
+
+fn signal_fire(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    c.rect(8, 18, 15, 20, "wood_dark");
+    c.hline(8, 15, 18, "wood_mid");
+    for y in 0..9 {
+        let hw = [1, 2, 3, 3, 3, 3, 2, 2, 1][y as usize];
+        let sway = [0, 1, 0, -1][((f + y / 3) % 4) as usize];
+        let row = 17 - y;
+        c.hline(
+            11 - hw + sway,
+            12 + hw + sway,
+            row,
+            if y < 5 { "lava_hot" } else { "lava_dark" },
+        );
+        if y < 4 {
+            c.hline(11 - hw / 2 + sway, 12 + hw / 2 + sway, row, "pale_gold");
+        }
+    }
+    c.px(6 + f * 3 % 11, 3 + f % 3, "lava_hot");
+    c
+}
+
 /// Kinds by recipe name (`data/art/recipes/effects.json`).
 pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
     Some(match kind {
@@ -534,6 +575,8 @@ pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
         "coin-glint" => coin_glint,
         "alarm-pulse" => alarm_pulse,
         "banner-wave" => banner_wave,
+        "pact-seal" => pact_seal,
+        "signal-fire" => signal_fire,
         "clash-spark" => clash_spark,
         "battle-smoke" => battle_smoke,
         "ballot-fall" => ballot_fall,

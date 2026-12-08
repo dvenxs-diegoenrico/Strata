@@ -989,6 +989,118 @@
     "..........",
     ".........."
    ]
+  },
+  {
+   "name": "relations",
+   "group": "overlay",
+   "glyph": [
+    "..KK..KK..",
+    ".KUUK.KRRK",
+    ".KUUK.KRRK",
+    "..KK..KK..",
+    ".KUUUKRRRK",
+    ".KUUUKRRRK",
+    ".KKKKKKKKK",
+    "....KK....",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "pact",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..KKKKKK..",
+    ".KWWWWWWK.",
+    ".KWKKKKWK.",
+    ".KWWWWWWK.",
+    ".KWKKKWWK.",
+    ".KWWYYWWK.",
+    "..KKYYKK..",
+    "...KKKK...",
+    ".........."
+   ]
+  },
+  {
+   "name": "blockade",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "....DD....",
+    "..KKDDKK..",
+    ".KUUDDUUK.",
+    "KUUUDDUUUK",
+    "KKKKDDKKKK",
+    "..DDDDDD..",
+    "...KKKK...",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "reparations",
+   "group": "need",
+   "glyph": [
+    "..KKKKKK..",
+    ".KYYYYYYK.",
+    ".KYBBBBYK.",
+    ".KYBYYBYK.",
+    ".KYBYYBYK.",
+    ".KYBBBBYK.",
+    ".KYYYYYYK.",
+    "..KKKKKK..",
+    "..........",
+    ".........."
+   ]
+  },
+  {
+   "name": "white-peace",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "....KK....",
+    "...KWWK...",
+    "..KWWWWK..",
+    "..KWWWWK..",
+    "...KWWK...",
+    "....DD....",
+    "....DD....",
+    "...KDDK...",
+    ".........."
+   ]
+  },
+  {
+   "name": "hawk",
+   "group": "overlay",
+   "glyph": [
+    "..KKKK....",
+    ".KRRRRK...",
+    ".KRWRRRK..",
+    ".KRRRRRRK.",
+    ".KRRRRRK..",
+    "..KRRRK...",
+    "...KRRK...",
+    "...KKKRK..",
+    ".....KK...",
+    ".........."
+   ]
+  },
+  {
+   "name": "mobilised",
+   "group": "need",
+   "glyph": [
+    "..KKKKKK..",
+    ".KRRRRRRK.",
+    ".KRKKKKRK.",
+    ".KRRRRRRK.",
+    "..KKRRKK..",
+    ".KRRRRRRK.",
+    ".KRKKKKRK.",
+    ".KRRRRRRK.",
+    "..KKKKKK..",
+    ".........."
+   ]
   }
  ]
 }
