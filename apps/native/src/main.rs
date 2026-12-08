@@ -98,6 +98,7 @@ const GAME_RULES: strata_sim::campaign::CampaignOptions = strata_sim::campaign::
     migration: true,
     funerals: true,
     floods: true,
+    spoilage: true,
 };
 
 struct Demo {

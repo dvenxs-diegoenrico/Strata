@@ -17,6 +17,7 @@ const FULL: CampaignOptions = CampaignOptions {
     migration: false,
     funerals: false,
     floods: false,
+    spoilage: false,
 };
 const NO_STATE: CampaignOptions = CampaignOptions {
     careers: true,
@@ -32,6 +33,7 @@ const NO_STATE: CampaignOptions = CampaignOptions {
     migration: false,
     funerals: false,
     floods: false,
+    spoilage: false,
 };
 
 fn run(seed: u32, years: u32, difficulty: Difficulty, options: CampaignOptions) -> World {
@@ -108,6 +110,7 @@ fn state_games_replay_exactly_and_old_versions_do_not_change() {
             migration: false,
             funerals: false,
             floods: false,
+            spoilage: false,
         },
     );
     assert_eq!(version_of(&careers), 10);
@@ -130,6 +133,7 @@ fn the_state_alone_is_a_valid_game() {
         migration: false,
         funerals: false,
         floods: false,
+        spoilage: false,
     };
     let world = run(7, 6, Difficulty::Gentle, only);
     assert_eq!(version_of(&world), 12);

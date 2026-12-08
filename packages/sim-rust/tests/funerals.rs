@@ -17,10 +17,12 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     migration: true,
     funerals: false,
     floods: false,
+    spoilage: false,
 };
 const FUNERALS: CampaignOptions = CampaignOptions {
     funerals: true,
     floods: false,
+    spoilage: false,
     ..MIGRATION
 };
 

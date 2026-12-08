@@ -17,11 +17,13 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     migration: false,
     funerals: false,
     floods: false,
+    spoilage: false,
 };
 const MIGRATION: CampaignOptions = CampaignOptions {
     migration: true,
     funerals: false,
     floods: false,
+    spoilage: false,
     ..DIPLOMACY
 };
 

@@ -26,6 +26,7 @@ mod relocation;
 mod rules;
 mod rumors;
 mod shipping;
+mod spoilage;
 mod state;
 mod trade;
 mod unrest;
@@ -361,6 +362,8 @@ pub struct Campaign {
     floods: Vec<floods::Flood>,
     silt: [u32; TOWN_COUNT],
     flood_totals: FloodTotals,
+    spoilage_on: bool,
+    spoiled: [u64; TOWN_COUNT],
 }
 
 impl Campaign {
@@ -448,6 +451,8 @@ impl Campaign {
             floods: Vec::new(),
             silt: [0; TOWN_COUNT],
             flood_totals: FloodTotals::default(),
+            spoilage_on: false,
+            spoiled: [0; TOWN_COUNT],
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -708,6 +713,7 @@ impl Campaign {
             self.monthly_rebellion(world);
             self.monthly_diplomacy(world);
             self.monthly_migration(world);
+            self.monthly_spoilage();
             self.families(world);
             self.guardians(world);
             self.monthly_careers(world);

@@ -17,6 +17,7 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     migration: false,
     funerals: false,
     floods: false,
+    spoilage: false,
 };
 const LAW: CampaignOptions = CampaignOptions {
     rumors: false,
@@ -28,6 +29,7 @@ const LAW: CampaignOptions = CampaignOptions {
     migration: false,
     funerals: false,
     floods: false,
+    spoilage: false,
     ..GOSSIP
 };
 
