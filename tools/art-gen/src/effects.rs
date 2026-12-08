@@ -379,6 +379,55 @@ fn alarm_pulse(f: i32, n: i32) -> Canvas {
     c
 }
 
+fn banner_wave(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    c.rect(5, 3, 6, 22, "wood_dark");
+    c.vline(5, 3, 22, "wood_mid");
+    c.rect(5, 2, 6, 2, "pale_gold");
+    for x in 0..12 {
+        let dy = [0, 1, 0, -1][((x / 3 + f) % 4) as usize];
+        for y in 4..13 {
+            let col = if y == 4 || y == 12 {
+                "cloth_madder_dark"
+            } else {
+                "cloth_madder"
+            };
+            c.px(7 + x, y + dy, col);
+        }
+        c.px(7 + x, 8 + dy, "pale_gold");
+    }
+    c
+}
+
+fn accession_burst(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    let r = 2 + f * 3;
+    for (dx, dy) in [
+        (0, -1),
+        (1, -1),
+        (1, 0),
+        (1, 1),
+        (0, 1),
+        (-1, 1),
+        (-1, 0),
+        (-1, -1),
+    ] {
+        let (x, y) = (12 + dx * r, 12 + dy * r);
+        c.px(x, y, if f % 2 == 0 { "pale_gold" } else { "brass" });
+        if f < n - 1 {
+            c.px(x + dx, y + dy, "bone");
+        }
+    }
+    c.rect(10, 11, 13, 13, "brass");
+    c.hline(10, 13, 11, "pale_gold");
+    c.px(10, 10, "pale_gold");
+    c.px(12, 10, "pale_gold");
+    c.px(13, 10, "pale_gold");
+    c
+}
+
 /// Kinds by recipe name (`data/art/recipes/effects.json`).
 pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
     Some(match kind {
@@ -397,6 +446,8 @@ pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
         "riot-fire" => riot_fire,
         "coin-glint" => coin_glint,
         "alarm-pulse" => alarm_pulse,
+        "banner-wave" => banner_wave,
+        "accession-burst" => accession_burst,
         _ => return None,
     })
 }

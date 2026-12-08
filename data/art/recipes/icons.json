@@ -621,6 +621,118 @@
     "...KKKKK..",
     ".........."
    ]
+  },
+  {
+   "name": "ruler",
+   "group": "overlay",
+   "glyph": [
+    "..Y.YY.Y..",
+    ".YBYBBYBY.",
+    ".YBBBBBBY.",
+    ".KBBBBBBK.",
+    "..KBYYBK..",
+    "...KBBK...",
+    "..KKKKKK..",
+    "..KUUUUK..",
+    "..KKKKKK..",
+    ".........."
+   ]
+  },
+  {
+   "name": "legitimacy",
+   "group": "need",
+   "glyph": [
+    "..KKKKKK..",
+    ".KYYYYYYK.",
+    ".KYBBBBYK.",
+    ".KYBYYBYK.",
+    ".KYBYYBYK.",
+    ".KYBBBBYK.",
+    "..KYBBYK..",
+    "...KYYK...",
+    "....KK....",
+    ".........."
+   ]
+  },
+  {
+   "name": "heir",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "...KYYK...",
+    "....KK....",
+    "..KKRRKK..",
+    ".KRRRRRRK.",
+    ".KRRRRRRK.",
+    "..KRRRRK..",
+    "..KRKKRK..",
+    "..KKK.KKK.",
+    ".........."
+   ]
+  },
+  {
+   "name": "law-low",
+   "group": "need",
+   "glyph": [
+    "..........",
+    "....KK....",
+    "...KYYK...",
+    "...KYYK...",
+    "....KK....",
+    "..........",
+    "..KKKKKK..",
+    "..KDDDDK..",
+    "..KKKKKK..",
+    ".........."
+   ]
+  },
+  {
+   "name": "law-mid",
+   "group": "need",
+   "glyph": [
+    "....KK....",
+    "...KYYK...",
+    "...KYYK...",
+    "....KK....",
+    "..KKKKKK..",
+    "..KDDDDK..",
+    "..KKKKKK..",
+    "..KDDDDK..",
+    "..KKKKKK..",
+    ".........."
+   ]
+  },
+  {
+   "name": "law-high",
+   "group": "need",
+   "glyph": [
+    "..KKKKKK..",
+    "..KYYYYK..",
+    "..KYBBYK..",
+    "..KKKKKK..",
+    "..KDDDDK..",
+    "..KKKKKK..",
+    "..KDDDDK..",
+    "..KKKKKK..",
+    "..KDDDDK..",
+    "..KKKKKK.."
+   ]
+  },
+  {
+   "name": "deposition",
+   "group": "overlay",
+   "glyph": [
+    "..Y....Y..",
+    ".YBY..YBY.",
+    ".YBBYYBBY.",
+    ".KBBBBBBK.",
+    "..KBKKBK..",
+    "...KB.BK..",
+    "..KKK.KKK.",
+    "..RR...RR.",
+    "..........",
+    ".........."
+   ]
   }
  ]
 }

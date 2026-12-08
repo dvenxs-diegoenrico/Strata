@@ -107,6 +107,20 @@
    "frames": 4,
    "fps": 6,
    "use": "over the watch house or bell post when a crime or protest is raised"
+  },
+  {
+   "id": "effect_system_institutions_banner-wave_loop",
+   "kind": "banner-wave",
+   "frames": 4,
+   "fps": 4,
+   "use": "over a seat of power: the ruler's standard"
+  },
+  {
+   "id": "effect_system_institutions_accession-burst_loop",
+   "kind": "accession-burst",
+   "frames": 4,
+   "fps": 6,
+   "use": "when a new ruler takes office (Politics event)"
   }
  ]
 }

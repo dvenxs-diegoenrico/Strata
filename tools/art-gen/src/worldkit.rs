@@ -217,6 +217,35 @@ pub fn kit_intact(style: &str) -> Result<(Canvas, Info), String> {
             c.px(13, 18, "brass");
             (wall_top, roof) = (8, (5, 7));
         }
+        "council-hall" => {
+            wall(&mut c, 2, 10, 21, 21, "stone");
+            c.hline(2, 21, 10, "rock_light");
+            tri_roof(&mut c, 3, 6, 10, "roof_dark", "roof_light", "ash_dark");
+            c.rect(11, 1, 12, 5, "wood_dark");
+            c.rect(13, 1, 17, 3, "cloth_madder");
+            c.hline(13, 17, 3, "cloth_madder_dark");
+            c.px(11, 0, "pale_gold");
+            door(&mut c, 10, 15, 21);
+            c.rect(9, 12, 14, 14, "brass");
+            window(&mut c, 4, 14);
+            window(&mut c, 17, 14);
+            c.hline(7, 16, 21, "rock_light");
+            (wall_top, roof) = (10, (3, 6));
+        }
+        "manor" => {
+            wall(&mut c, 3, 11, 20, 21, "plaster");
+            c.rect(3, 11, 20, 12, "wood_dark");
+            tri_roof(&mut c, 4, 9, 11, "thatch_mid", "thatch_dark", "wood_dark");
+            c.rect(16, 3, 18, 8, "rock_mid");
+            c.hline(16, 18, 3, "rock_dark");
+            door(&mut c, 9, 14, 21);
+            c.rect(8, 13, 15, 13, "pale_gold");
+            window(&mut c, 4, 15);
+            window(&mut c, 17, 15);
+            c.rect(2, 19, 3, 21, "deep_forest");
+            c.rect(20, 19, 21, 21, "deep_forest");
+            (wall_top, roof) = (11, (4, 9));
+        }
         _ => return Err(format!("unknown kit building {style}")),
     }
     Ok((c, Info { wall_top, roof }))
@@ -435,6 +464,43 @@ pub fn kit_prop(kind: &str) -> Result<Canvas, String> {
             c.px(11, 13, "ink");
             c.rect(8, 21, 15, 21, "rock_mid");
         }
+        "throne" => {
+            c.rect(8, 4, 15, 14, "wood_dark");
+            c.rect(9, 5, 14, 13, "cloth_madder");
+            c.hline(8, 15, 3, "pale_gold");
+            c.px(8, 4, "pale_gold");
+            c.px(15, 4, "pale_gold");
+            c.rect(6, 12, 17, 14, "wood_mid");
+            c.rect(7, 15, 8, 21, "wood_dark");
+            c.rect(15, 15, 16, 21, "wood_dark");
+            c.rect(10, 14, 13, 15, "cloth_madder_dark");
+            c.rect(5, 21, 18, 21, "rock_mid");
+        }
+        "banner-pole" => {
+            c.rect(6, 3, 7, 21, "wood_dark");
+            c.vline(6, 3, 21, "wood_mid");
+            c.px(6, 2, "pale_gold");
+            c.px(7, 2, "pale_gold");
+            c.rect(8, 4, 17, 11, "cloth_madder");
+            c.hline(8, 17, 4, "cloth_madder_dark");
+            c.hline(8, 17, 11, "cloth_madder_dark");
+            c.rect(12, 6, 13, 9, "pale_gold");
+            c.px(11, 7, "brass");
+            c.px(14, 7, "brass");
+            c.rect(4, 21, 9, 21, "rock_mid");
+        }
+        "ledger-desk" => {
+            c.rect(3, 9, 20, 11, "wood_mid");
+            c.hline(3, 20, 9, "wood_light");
+            c.rect(4, 12, 5, 21, "wood_dark");
+            c.rect(18, 12, 19, 21, "wood_dark");
+            c.rect(6, 6, 13, 8, "parchment");
+            c.hline(6, 13, 8, "aged_paper");
+            c.hline(8, 11, 7, "ink");
+            c.rect(16, 6, 17, 8, "ink");
+            c.px(17, 5, "bone");
+            c.rect(7, 13, 16, 14, "wood_dark");
+        }
         _ => return Err(format!("unknown kit prop {kind}")),
     }
     c.outline_sel(dark_partner);
@@ -525,6 +591,19 @@ pub fn kit_terrain(kind: &str, rng: &mut PyRandom) -> Result<Canvas, String> {
                     c.vline(x % T, y, y + 4, "rock_dark");
                     c.hline((x + 1) % T, (x + 3) % T, y, "rock_light");
                 }
+            }
+            Ok(c)
+        }
+        "carpet" => {
+            let mut c = Canvas::new(T, T);
+            c.fill("rock_mid");
+            c.rect(6, 0, 17, T - 1, "cloth_madder");
+            c.vline(6, 0, T - 1, "pale_gold");
+            c.vline(17, 0, T - 1, "pale_gold");
+            c.vline(7, 0, T - 1, "cloth_madder_dark");
+            c.vline(16, 0, T - 1, "cloth_madder_dark");
+            for y in (2..T).step_by(6) {
+                c.rect(11, y, 12, y + 1, "pale_gold");
             }
             Ok(c)
         }
