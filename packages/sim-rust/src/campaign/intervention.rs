@@ -1,4 +1,4 @@
-use super::{EventKind, Input, RationOrder, World, MAX_INPUTS, TOWN_COUNT, TOWN_NAMES};
+use super::{island_of, EventKind, Input, RationOrder, World, MAX_INPUTS, TOWN_COUNT, TOWN_NAMES};
 use crate::calendar::DAYS_PER_WEEK;
 
 pub const RATIONS_COST: u8 = 1;
@@ -24,12 +24,16 @@ impl World {
         let available = origin
             .grain
             .saturating_sub(origin.population * GRAIN_PER_DAY * DAYS_PER_WEEK);
-        available
-            .min(target.population * GRAIN_PER_DAY * 4)
-            .min((target.capacity * 2_800).saturating_sub(target.grain))
+        available.min(target.population * GRAIN_PER_DAY * 4).min(
+            (target.capacity * 2_800)
+                .saturating_sub(target.grain + campaign.grain_in_transit()[to]),
+        )
     }
 
     pub fn send_grain(&mut self, from: usize, to: usize) -> Result<u32, &'static str> {
+        if from < TOWN_COUNT && to < TOWN_COUNT && island_of(from) != island_of(to) {
+            return Err("Entre islas el grano viaja por mar.");
+        }
         let amount = self.grain_offer(from, to);
         if amount == 0 {
             return Err("No hay grano disponible para ese envío.");

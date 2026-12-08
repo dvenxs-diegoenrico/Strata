@@ -21,7 +21,9 @@ mod map_camera;
 mod menu;
 mod places;
 mod relief;
+mod relocation_ui;
 mod save_slot;
+mod sea_routes;
 mod supply;
 mod tutorial;
 mod weather_fx;
@@ -76,6 +78,7 @@ const ZOOM_MINUS: Rect = Rect::new(596.0, 113.0, 38.0, 27.0);
 const ZOOM_PLUS: Rect = Rect::new(644.0, 113.0, 38.0, 27.0);
 const MAP_RESET: Rect = Rect::new(754.0, 113.0, 72.0, 27.0);
 const ISLAND_ALERTS: Rect = Rect::new(320.0, 113.0, 178.0, 27.0);
+const LOCATE: Rect = Rect::new(1132.0, 498.0, 95.0, 26.0);
 
 struct Demo {
     world: World,
@@ -112,6 +115,9 @@ struct Demo {
     shipment: Option<supply::Shipment>,
     alerts: alerts::Alerts,
     show_weather: bool,
+    relocation: Option<relocation_ui::Relocation>,
+    arrival_mark: Option<(usize, f64)>,
+    show_routes: bool,
     legacy: Option<legacy::Legacy>,
     activity_result: Option<(usize, u32)>,
     life_draft: Option<Activity>,
@@ -156,6 +162,9 @@ impl Demo {
             shipment: None,
             alerts: alerts::Alerts::default(),
             show_weather: false,
+            relocation: None,
+            arrival_mark: None,
+            show_routes: true,
             legacy: None,
             activity_result: None,
             life_draft: None,
@@ -223,6 +232,10 @@ impl Demo {
         let living = self
             .followed
             .filter(|&id| self.world.person(id).died.is_none());
+        let ships = self
+            .world
+            .campaign()
+            .map_or(0, |campaign| campaign.sea_cargo().len());
         self.world.advance_day();
         let Some(campaign) = self.world.campaign() else {
             return false;
@@ -233,6 +246,9 @@ impl Demo {
             self.shortages(),
             allow_alert && dead.is_none() && !self.world.finished(),
         );
+        if campaign.sea_cargo().len() < ships {
+            self.notify("Llegó grano por mar. Consulta el envío en Crónica.");
+        }
         if let Some(id) = dead {
             self.open_legacy(id);
             return self.legacy.is_some();
@@ -328,6 +344,7 @@ impl Demo {
         self.choose_life = false;
         self.supply = None;
         self.show_weather = false;
+        self.relocation = None;
         self.activity_result = None;
         self.life_draft = None;
         if self.tutorial.is_some() {
@@ -499,8 +516,41 @@ impl Demo {
             return;
         }
         if self.show_weather {
-            if climate_ui::CLOSE.contains(cursor) {
+            if let Some(panel) = &mut self.relocation {
+                match panel.click(&mut self.world, cursor) {
+                    relocation_ui::Action::Stay => {}
+                    relocation_ui::Action::Close => self.relocation = None,
+                    relocation_ui::Action::Moved(town) => {
+                        self.followed = Some(panel.resident);
+                        self.arrival_mark = Some((panel.resident, get_time()));
+                        self.town = town;
+                        self.place = None;
+                        self.relocation = None;
+                        self.show_weather = false;
+                        self.set_speed(0);
+                        self.remainder = 0.0;
+                        if let Some(relief) = &mut self.relief {
+                            relief.focus_town(town);
+                        } else {
+                            self.view.focus(places::town_focus(town).center());
+                        }
+                        self.notify("Hogar trasladado al pueblo seleccionado.");
+                    }
+                }
+            } else if climate_ui::CLOSE.contains(cursor) {
                 self.show_weather = false;
+            } else if relocation_ui::OPEN.contains(cursor)
+                && self.world.towns()[self.town].drought()
+                && !self.world.finished()
+            {
+                let resident = self
+                    .followed
+                    .filter(|&id| {
+                        let person = self.world.person(id);
+                        person.town == self.town && person.died.is_none()
+                    })
+                    .or_else(|| self.world.villager(self.town, None));
+                self.relocation = resident.map(relocation_ui::Relocation::new);
             } else if climate_ui::STEP.contains(cursor) {
                 self.step_day();
             } else if climate_ui::IRRIGATE.contains(cursor)
@@ -529,6 +579,16 @@ impl Demo {
                     self.choose_blessing = true;
                 }
                 supply::Action::Shipped(shipment) => self.shipment = Some(shipment),
+                supply::Action::Sailed => {
+                    self.supply = None;
+                    self.shipment = None;
+                    self.show_routes = true;
+                    self.view.reset();
+                    self.relief = None;
+                    self.set_speed(0);
+                    self.remainder = 0.0;
+                    self.notify("Barco en camino. Avanza días para recibir el grano.");
+                }
                 supply::Action::ToggleAlerts => self.alerts.auto_pause = !self.alerts.auto_pause,
                 supply::Action::Stay => {}
             }
@@ -597,6 +657,31 @@ impl Demo {
                 Some(relief::Relief::new())
             };
             return;
+        }
+        if sea_routes::TOGGLE.contains(cursor)
+            && self.world.campaign().is_some()
+            && self.relief.as_ref().is_none_or(relief::Relief::illustrated)
+        {
+            self.show_routes = !self.show_routes;
+            return;
+        }
+        if LOCATE.contains(cursor) {
+            if let Some(id) = self
+                .followed
+                .filter(|&id| self.world.person(id).died.is_none())
+            {
+                self.town = self.world.person(id).town;
+                self.place = None;
+                if let Some(relief) = &mut self.relief {
+                    relief.focus_town(self.town);
+                } else if let Some(walker) =
+                    self.walkers().into_iter().find(|walker| walker.id == id)
+                {
+                    self.view.focus(walker.pos);
+                }
+                self.arrival_mark = Some((id, get_time()));
+                return;
+            }
         }
         if let Some(relief) = &mut self.relief {
             if MAP.contains(cursor) {
@@ -831,8 +916,10 @@ impl Demo {
                 self.place = None;
                 self.burst = None;
                 self.shipment = None;
+                self.arrival_mark = None;
                 self.alerts.reset(self.shortages());
                 self.show_weather = false;
+                self.relocation = None;
                 self.legacy = None;
                 self.activity_result = None;
                 self.life_draft = None;
@@ -1017,6 +1104,16 @@ async fn main() {
         .filter(|arg| arg == "--smoke-weather-legacy")
         .and_then(|_| std::env::args_os().nth(2))
         .map(std::path::PathBuf::from);
+    let relocation_shots = std::env::args_os()
+        .nth(1)
+        .filter(|arg| arg == "--smoke-relocation")
+        .and_then(|_| std::env::args_os().nth(2))
+        .map(std::path::PathBuf::from);
+    let archipelago_shots = std::env::args_os()
+        .nth(1)
+        .filter(|arg| arg == "--smoke-archipelago")
+        .and_then(|_| std::env::args_os().nth(2))
+        .map(std::path::PathBuf::from);
     let guide_shots = std::env::args_os()
         .nth(1)
         .filter(|arg| arg == "--smoke-guide")
@@ -1114,6 +1211,24 @@ async fn main() {
             "the drought should raise a hunger card"
         );
         assert_eq!(demo.speed, 0);
+    } else if archipelago_shots.is_some() {
+        demo.start();
+        assert!(demo.show_routes);
+        assert_eq!(demo.town, 0);
+    } else if relocation_shots.is_some() {
+        demo.start();
+        assert_eq!(demo.town, 0);
+        assert!(demo.order(Decree::Drought));
+        demo.world.decree(2, Decree::Drought).unwrap();
+        demo.click(climate_ui::OPEN.center(), &[]);
+        demo.click(relocation_ui::OPEN.center(), &[]);
+        let resident = demo.relocation.as_ref().unwrap().resident;
+        assert_eq!(demo.world.person(resident).town, 0);
+        demo.click(relocation_ui::destination_row(1).center(), &[]);
+        demo.click(relocation_ui::CONFIRM.center(), &[]);
+        assert_eq!(demo.world.person(resident).town, 0);
+        demo.click(relocation_ui::destination_row(0).center(), &[]);
+        assert_eq!(demo.world.person(resident).town, 0);
     } else if legacy_shots.is_some() {
         demo.start();
         demo.followed = None;
@@ -1335,7 +1450,9 @@ async fn main() {
             }
         } else if demo.show_weather {
             if is_key_pressed(KeyCode::Escape) {
-                demo.show_weather = false;
+                if demo.relocation.take().is_none() {
+                    demo.show_weather = false;
+                }
             }
         } else if demo.supply.is_some() {
             if is_key_pressed(KeyCode::Escape) {
@@ -1410,6 +1527,8 @@ async fn main() {
                         town: demo.town,
                         followed: demo.followed,
                         time: demo.scene_time,
+                        partial_day: demo.remainder,
+                        show_routes: demo.show_routes,
                     },
                 );
                 &relief_canvas.texture
@@ -1426,6 +1545,7 @@ async fn main() {
                     demo.view.world(cursor),
                     demo.followed,
                 );
+                sea_routes::draw(&demo, &island);
                 &map_canvas.texture
             };
             let focus = demo.place.map_or_else(
@@ -1570,6 +1690,83 @@ async fn main() {
                 2 => demo.click(relief::TERRAIN.center(), &[]),
                 _ => return,
             }
+            smoke_stage += 1;
+            next_frame().await;
+            continue;
+        }
+        if let Some(directory) = &archipelago_shots {
+            let filename = [
+                "islas.png",
+                "abasto-mar.png",
+                "zarpada.png",
+                "en-ruta.png",
+                "en-ruta-relieve.png",
+                "llegada.png",
+            ][smoke_stage];
+            get_screen_data().export_png(directory.join(filename).to_str().unwrap());
+            match smoke_stage {
+                0 => {
+                    demo.click(sea_routes::TOGGLE.center(), &[]);
+                    assert!(!demo.show_routes);
+                    demo.click(supply::OPEN.center(), &[]);
+                    assert!(demo.supply.is_some());
+                }
+                1 => {
+                    demo.click(supply::donor_rect(2).center(), &[]);
+                    let ships = demo.world.campaign().unwrap().sea_cargo();
+                    assert!(demo.supply.is_none() && demo.show_routes);
+                    assert_eq!((ships[0].from, ships[0].to), (3, 0));
+                }
+                2 => {
+                    demo.click(campaign_ui::DAY.center(), &[]);
+                    let campaign = demo.world.campaign().unwrap();
+                    assert_eq!(campaign.day(), 1);
+                    let cargo = &campaign.sea_cargo()[0];
+                    assert_ne!(
+                        sea_routes::boat_position(cargo, 1, 0.0).0,
+                        sea_routes::boat_position(cargo, 0, 0.0).0
+                    );
+                }
+                3 => {
+                    demo.click(relief::TOGGLE.center(), &[]);
+                    demo.click(campaign_ui::DAY.center(), &[]);
+                    assert!(demo.relief.is_some());
+                    assert_eq!(demo.world.campaign().unwrap().day(), 2);
+                }
+                4 => {
+                    demo.click(relief::TOGGLE.center(), &[]);
+                    demo.click(campaign_ui::DAY.center(), &[]);
+                    assert!(demo.world.campaign().unwrap().sea_cargo().is_empty());
+                    demo.click(LOCATE.center(), &[]);
+                    assert!(demo.view.zoom() >= 4.1 && demo.arrival_mark.is_some());
+                }
+                _ => return,
+            }
+            smoke_stage += 1;
+            next_frame().await;
+            continue;
+        }
+        if let Some(directory) = &relocation_shots {
+            let filename = if smoke_stage == 0 {
+                "destinos.png"
+            } else {
+                "llegada.png"
+            };
+            get_screen_data().export_png(directory.join(filename).to_str().unwrap());
+            if smoke_stage != 0 {
+                return;
+            }
+            let resident = demo.relocation.as_ref().unwrap().resident;
+            let population = demo.world.towns()[1].population;
+            demo.click(relocation_ui::CONFIRM.center(), &[]);
+            assert_eq!(demo.town, 1);
+            assert_eq!(demo.followed, Some(resident));
+            assert!(demo.world.towns()[1].population > population);
+            assert!(demo.relocation.is_none() && !demo.show_weather);
+            assert!(demo
+                .walkers()
+                .iter()
+                .any(|walker| walker.id == resident && walker.town == 1));
             smoke_stage += 1;
             next_frame().await;
             continue;
@@ -1780,15 +1977,24 @@ async fn main() {
                 5 => {
                     let town = demo.town;
                     let before = demo.world.campaign().unwrap().food_report(town).unwrap();
-                    let (index, _) = supply::donors(town)
+                    let (index, from) = supply::donors(town)
                         .enumerate()
                         .max_by_key(|&(_, from)| demo.world.grain_offer(from, town))
                         .unwrap();
                     demo.click(supply::donor_rect(index).center(), &[]);
-                    assert!(demo.shipment.is_some());
-                    demo.click(supply::DAY.center(), &[]);
-                    let after = demo.world.campaign().unwrap().food_report(town).unwrap();
-                    assert!(after.shortage_percent() < before.shortage_percent());
+                    if let Some(days) = strata_sim::campaign::sea_travel_days(from, town) {
+                        assert!(demo.supply.is_none());
+                        assert_eq!(demo.world.campaign().unwrap().sea_cargo().len(), 1);
+                        for _ in 0..days {
+                            demo.step_day();
+                        }
+                        assert!(demo.world.campaign().unwrap().sea_cargo().is_empty());
+                    } else {
+                        assert!(demo.shipment.is_some());
+                        demo.click(supply::DAY.center(), &[]);
+                        let after = demo.world.campaign().unwrap().food_report(town).unwrap();
+                        assert!(after.shortage_percent() < before.shortage_percent());
+                    }
                 }
                 _ => return,
             }
@@ -2148,7 +2354,7 @@ fn render(
         )
     };
     label("S T R A T A", 26.0, 54.0, 35.0, TEXT);
-    label("CRÓNICA DE LA ISLA", 28.0, 79.0, 15.0, GOLD);
+    label("CRÓNICA DEL ARCHIPIÉLAGO", 28.0, 79.0, 15.0, GOLD);
     button("Guía", guide::OPEN, cursor, false);
     metric("CALENDARIO", &date, 329.0);
     metric("HABITANTES", &world.population().to_string(), 644.0);
@@ -2165,7 +2371,7 @@ fn render(
     button("Menú", MENU, cursor, false);
     draw_line(26.0, 101.0, 1254.0, 101.0, 1.0, EDGE);
 
-    label("Mapa de la isla", 26.0, 132.0, 23.0, TEXT);
+    label("Archipiélago", 26.0, 132.0, 23.0, TEXT);
     if world.campaign().is_some() {
         button(
             if demo.relief.is_some() {
@@ -2199,7 +2405,7 @@ fn render(
     button("-", ZOOM_MINUS, cursor, false);
     button("+", ZOOM_PLUS, cursor, false);
     label(&format!("{:.0}%", zoom * 100.0), 692.0, 132.0, 16.0, TEXT);
-    button("Isla", MAP_RESET, cursor, false);
+    button("Islas", MAP_RESET, cursor, false);
     label(
         Season::at(world.calendar().month).label(),
         511.0,
@@ -2229,6 +2435,13 @@ fn render(
             }
         }
         places::markers(&demo.view, demo.place, cursor);
+        if let Some(walker) = walkers
+            .iter()
+            .find(|actor| zoom >= 1.5 && Some(actor.id) == demo.followed)
+        {
+            let p = demo.view.screen(walker.pos) - Vec2::Y * (walker.size * zoom * 0.53 + 6.0);
+            draw_followed_marker(demo, walker.id, p);
+        }
         if let Some(walker) = walkers.iter().rev().find(|actor| {
             MAP.contains(cursor)
                 && actor.hitbox().contains(demo.view.world(cursor))
@@ -2268,6 +2481,9 @@ fn render(
             15.0,
             TEXT,
         );
+    }
+    if demo.relief.as_ref().is_none_or(relief::Relief::illustrated) {
+        sea_routes::overlay(demo, cursor);
     }
     if demo.supply.is_none() {
         if let Some(shipment) = &demo.shipment {
@@ -2324,6 +2540,8 @@ fn render(
     } else if let Some(journal) = &demo.journal {
         journal.draw(demo, cursor);
     } else if let Some(panel) = &demo.legacy {
+        panel.draw(world, cursor);
+    } else if let Some(panel) = &demo.relocation {
         panel.draw(world, cursor);
     } else if demo.show_weather {
         let notice = demo
@@ -2383,6 +2601,13 @@ fn right_panel(
         }
         label("PUEBLO", 879.0, 138.0, 15.0, places::town_accent(demo.town));
         label(TOWN_NAMES[demo.town], 879.0, 173.0, 32.0, TEXT);
+        label(
+            strata_sim::campaign::ISLAND_NAMES[strata_sim::campaign::island_of(demo.town)],
+            1063.0,
+            177.0,
+            15.0,
+            MUTED,
+        );
         places::town_panorama(demo.town, place_preview);
         label(
             &format!("{} habitantes", town.population),
@@ -2525,6 +2750,9 @@ fn right_panel(
             format!("{} hijos", person.children)
         };
         label(&relationship, 879.0, 536.0, 18.0, TEXT);
+        if person.died.is_none() {
+            button("Ubicar", LOCATE, cursor, false);
+        }
         let mut status = match person.died {
             Some(_) if person.starved => "Falleció por falta de alimento",
             Some(_) => "Falleció por causas naturales",
@@ -2828,6 +3056,29 @@ fn town_pin(index: usize) -> Rect {
         120.0,
         30.0,
     )
+}
+
+fn draw_followed_marker(demo: &Demo, id: usize, p: Vec2) {
+    if !MAP.contains(p - vec2(10.0, 20.0)) || !MAP.contains(p + vec2(10.0, 12.0)) {
+        return;
+    }
+    let pulse = demo.arrival_mark.and_then(|(resident, start)| {
+        let elapsed = (get_time() - start) as f32;
+        (resident == id && elapsed < 1.6).then_some(elapsed)
+    });
+    let p = p - Vec2::Y * pulse.map_or(0.0, |time| (time * 9.0).sin().abs() * 3.5);
+    draw_triangle(
+        p - vec2(8.0, 6.0),
+        p + vec2(8.0, -6.0),
+        p + vec2(0.0, 5.0),
+        BACK,
+    );
+    draw_triangle(
+        p - vec2(5.0, 4.0),
+        p + vec2(5.0, -4.0),
+        p + vec2(0.0, 3.0),
+        GOLD,
+    );
 }
 
 fn speed_button(speed: usize) -> Rect {

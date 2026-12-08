@@ -220,7 +220,9 @@ impl Campaign {
             } else {
                 let options = &by_town[town];
                 let familiar = self.lives[id].opinions.iter().find(|(peer, _)| {
-                    world.people[*peer].died.is_none() && self.lives[*peer].household != home
+                    world.people[*peer].died.is_none()
+                        && world.people[*peer].town == town
+                        && self.lives[*peer].household != home
                 });
                 if familiar.is_some() && roll(decision_rng, 100) < 70 {
                     familiar.map(|(peer, _)| *peer)

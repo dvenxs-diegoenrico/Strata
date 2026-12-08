@@ -1,6 +1,6 @@
 use macroquad::prelude::*;
 use strata_sim::{
-    campaign::{FoodReport, RATIONS_COST},
+    campaign::{sea_travel_days, FoodReport, RATIONS_COST},
     demo_world::{World, TOWN_NAMES},
 };
 
@@ -24,6 +24,7 @@ pub enum Action {
     Blessings,
     ToggleAlerts,
     Shipped(Shipment),
+    Sailed,
 }
 
 pub struct Supply {
@@ -75,6 +76,13 @@ impl Supply {
         }
         for (index, from) in donors(town).enumerate() {
             if donor_rect(index).contains(cursor) && world.grain_offer(from, town) > 0 {
+                if sea_travel_days(from, town).is_some() {
+                    match world.send_sea_grain(from, town) {
+                        Ok(_) => return Action::Sailed,
+                        Err(error) => self.message = Some((error.into(), RED)),
+                    }
+                    return Action::Stay;
+                }
                 match world.send_grain(from, town) {
                     Ok(amount) => {
                         self.message = Some((
@@ -201,7 +209,7 @@ impl Supply {
         draw_line(311.0, 343.0, 968.0, 343.0, 1.0, EDGE);
         label("Traer grano de otro pueblo", 311.0, 373.0, 23.0, TEXT);
         label(
-            "Cada origen puede enviar una vez por día y guarda una semana de reserva.",
+            "Cada origen guarda una semana de reserva. El grano por mar tarda los días indicados.",
             311.0,
             397.0,
             16.0,
@@ -217,6 +225,8 @@ impl Supply {
                     "Sin excedente"
                 }
                 .into()
+            } else if let Some(days) = sea_travel_days(from, town) {
+                format!("Barco {amount} · {days} d")
             } else {
                 format!("Enviar {amount}")
             };
@@ -283,6 +293,24 @@ impl Supply {
         );
         if let Some((message, color)) = &self.message {
             label(message, 311.0, 650.0, 16.0, *color);
+        } else if let Some(cargo) = campaign
+            .sea_cargo()
+            .iter()
+            .filter(|cargo| cargo.to == town)
+            .min_by_key(|cargo| cargo.arrival)
+        {
+            label(
+                &format!(
+                    "Próximo barco · {} de grano desde {} · llega en {} d",
+                    cargo.grain,
+                    TOWN_NAMES[cargo.from],
+                    cargo.arrival - campaign.day()
+                ),
+                311.0,
+                650.0,
+                16.0,
+                GOLD,
+            );
         }
         if !world.finished() {
             button("Bendiciones", BLESSINGS, cursor, false);

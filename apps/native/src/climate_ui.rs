@@ -132,6 +132,9 @@ pub fn draw(world: &World, town: usize, notice: Option<&str>, cursor: Vec2) {
         label(notice, 311.0, 593.0, 16.0, GOLD);
     }
     if !world.finished() {
+        if drought && place.population > 0 {
+            button("Trasladar hogar", super::relocation_ui::OPEN, cursor, false);
+        }
         button("Avanzar 1 día", STEP, cursor, false);
     }
     button("Cerrar", CLOSE, cursor, false);

@@ -11,7 +11,8 @@ const MONTHLY_RULESET: u32 = 3;
 const DAILY_RULESET: u32 = 4;
 const SUPPLY_RULESET: u32 = 5;
 const WELL_RULESET: u32 = 6;
-// 7 and 8 belong to the relocation and shipping branch; cards take the next free numbers.
+const RELOCATION_RULESET: u32 = 7;
+const SHIPPING_RULESET: u32 = 8;
 const CARD_RULESET: u32 = 9;
 const CAREER_RULESET: u32 = 10;
 const HISTORICAL_FLAG: u32 = 1 << 31;
@@ -84,6 +85,18 @@ pub fn encode(world: &World) -> Vec<u8> {
                     version = version.max(CARD_RULESET);
                     (*tick, 11, (*person as u32) << 3 | u32::from(*option))
                 }
+                Input::Relocate {
+                    tick,
+                    resident,
+                    destination,
+                } => {
+                    version = version.max(RELOCATION_RULESET);
+                    (*tick, 9, (resident * TOWN_COUNT + destination) as u32)
+                }
+                Input::Sail { tick, from, to } => {
+                    version = version.max(SHIPPING_RULESET);
+                    (*tick, 10, (from * TOWN_COUNT + to) as u32)
+                }
             })
             .collect();
         (version, founders, records)
@@ -140,8 +153,8 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let version = word(&data[8..]);
     let record_bytes = match version {
         1 => LEGACY_ORDER_BYTES, // Rules still match for games with only harvest decrees.
-        2 | MONTHLY_RULESET | DAILY_RULESET | SUPPLY_RULESET | WELL_RULESET | CARD_RULESET
-        | CAREER_RULESET => ORDER_BYTES,
+        2 | MONTHLY_RULESET | DAILY_RULESET | SUPPLY_RULESET | WELL_RULESET
+        | RELOCATION_RULESET | SHIPPING_RULESET | CARD_RULESET | CAREER_RULESET => ORDER_BYTES,
         _ => return Err("La partida pertenece a otra versión de la simulación."),
     };
     if !(data.len() - HEADER_BYTES).is_multiple_of(record_bytes) {
@@ -217,6 +230,12 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             8 if version >= WELL_RULESET => world.irrigate(target)?,
             12 if version >= CAREER_RULESET => world.choose_track(target >> 3, target & 7)?,
             11 if version >= CARD_RULESET => world.choose_card(target >> 3, target & 7)?,
+            9 if version >= RELOCATION_RULESET => {
+                world.relocate_household(target / TOWN_COUNT, target % TOWN_COUNT)?;
+            }
+            10 if version >= SHIPPING_RULESET => {
+                world.send_sea_grain(target / TOWN_COUNT, target % TOWN_COUNT)?;
+            }
             16.. if daily => world.decide(
                 target,
                 *Activity::ALL
