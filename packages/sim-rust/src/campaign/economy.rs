@@ -19,6 +19,12 @@ pub(super) struct Rules {
     pub floor_permille: u64,
     /// Price ceiling in `Gentle`, as a percentage of the floor.
     pub gentle_cap_percent: u32,
+    /// Chance per town and year, in thousandths, that a blight begins.
+    pub blight_permille: u32,
+    /// How long a blight lasts, in days (never more than two years).
+    pub blight_days: u32,
+    /// Share of the harvest a blight destroys while it lasts.
+    pub blight_cut_percent: u32,
 }
 
 pub(super) fn rules() -> &'static Rules {
@@ -28,6 +34,8 @@ pub(super) fn rules() -> &'static Rules {
             serde_json::from_str(include_str!("../../../../data/world/economy.json"))
                 .expect("Strata economy data");
         assert!((100..=2_000).contains(&rules.harvest_permille));
+        assert!(rules.blight_permille <= 1_000 && rules.blight_cut_percent <= 95);
+        assert!((1..=2 * DAYS_PER_YEAR).contains(&rules.blight_days));
         assert!((30..=365).contains(&rules.granary_days));
         assert!(rules.floor_permille <= 200 && rules.gentle_cap_percent >= 200);
         rules
@@ -86,6 +94,59 @@ impl Campaign {
         let per_resident = self.total_coins() / u64::from(residents.max(1));
         let floor = (per_resident * rule.floor_permille / 1_000).clamp(20, 100_000) as u32;
         (floor, floor * rule.gentle_cap_percent / 100)
+    }
+
+    /// Day a blight begins in `town` during `year`, if one does. A pure function of the seed, the
+    /// town and the year, so nothing about it is saved and a replay finds the same blights.
+    fn blight_start(seed: u32, town: usize, year: u32) -> Option<u32> {
+        let rule = rules();
+        let [roll, offset] = crate::hash::Hasher::default()
+            .u32(seed)
+            .str("economy.blight")
+            .u32(town as u32)
+            .u32(year)
+            .digest_parts();
+        (roll % 1_000 < rule.blight_permille).then(|| year * DAYS_PER_YEAR + offset % DAYS_PER_YEAR)
+    }
+
+    /// Percent of the harvest a blight destroys in `town` today, 0 with the layer off.
+    pub(super) fn blight_cut(&self, seed: u32, town: usize) -> u32 {
+        if !self.economy_on {
+            return 0;
+        }
+        let rule = rules();
+        let year = self.day / DAYS_PER_YEAR;
+        let active = (year.saturating_sub(2)..=year).any(|y| {
+            Self::blight_start(seed, town, y)
+                .is_some_and(|start| self.day >= start && self.day < start + rule.blight_days)
+        });
+        if active {
+            rule.blight_cut_percent
+        } else {
+            0
+        }
+    }
+
+    /// Writes the chronicle line the day a blight starts.
+    pub(super) fn daily_blight(&mut self, world: &mut World) {
+        if !self.economy_on {
+            return;
+        }
+        let year = self.day / DAYS_PER_YEAR;
+        for town in 0..TOWN_COUNT {
+            if Self::blight_start(world.seed(), town, year) == Some(self.day) {
+                self.event_add(
+                    EventKind::Blight,
+                    Some(town),
+                    &[],
+                    None,
+                    format!(
+                        "Mala cosecha prolongada en {}: la plaga arruina parte de los campos.",
+                        TOWN_NAMES[town]
+                    ),
+                );
+            }
+        }
     }
 
     /// One row per closed month, oldest first.

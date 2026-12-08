@@ -279,6 +279,7 @@ pub enum EventKind {
     Rebuild,
     Relief,
     Succession,
+    Blight,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -781,6 +782,7 @@ impl Campaign {
         self.daily_epidemics(world);
         self.daily_volcano(world);
         self.daily_fire(world);
+        self.daily_blight(world);
         self.unload_ships(world);
         self.merchant_voyages(world);
         self.make_decisions(world);
@@ -790,7 +792,7 @@ impl Campaign {
         let offences = self.weekly_crime(world);
         self.weekly_rumors(world, offences);
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
-            let band = self.price_band(world.population() as u32);
+            let band = self.price_band(world.founders());
             for (i, market) in self.markets.iter_mut().enumerate() {
                 market.quote(
                     world.towns[i].population,
@@ -947,7 +949,11 @@ impl Campaign {
         let irrigation: [bool; TOWN_COUNT] = std::array::from_fn(|town| self.irrigated_today(town));
         let reserved = self.grain_in_transit();
         let cuts: Vec<u32> = (0..TOWN_COUNT)
-            .map(|i| self.harvest_cut(i, world.towns[i].population))
+            .map(|i| {
+                let damage = self.harvest_cut(i, world.towns[i].population);
+                let blight = self.blight_cut(world.seed(), i);
+                (100 - (100 - damage) * (100 - blight) / 100).min(95)
+            })
             .collect();
         let mut lost_harvest = 0u64;
         let caps: [u32; TOWN_COUNT] = std::array::from_fn(|i| self.granary_cap(&world.towns[i]));
