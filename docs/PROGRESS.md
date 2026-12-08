@@ -800,6 +800,46 @@ conservation).
 
 - Codex cards, bridges between tracks, ranks 7 to 10, and contracts remain.
 
+## Art generator in Rust (`tools/art-gen`, crate `strata-art`)
+
+The procedural art generator is now Rust, pixel-exact against the PNGs that were drawn by the original Python pipeline (revision 0.7.1, the oracle). Everything is drawn with palette names, so output is palette-locked by construction.
+
+- `rng` reproduces CPython's Mersenne Twister, `seeded_rng` (SHA-256 seeding), `random()`, `randrange`, `choice`, `shuffle`.
+- Ported: effects flipbooks, leaf clumps, simulation icons, surface maps, terrain + transitions + roads + bridge + animated
+  tiles, props, elements, weather overlays, buildings, characters (24px, professions, 12 poses), portraits (8 expressions,
+  4 ages), tall 32x48 street-zoom sprites, editorial UI frames/headers/corners/seals/dividers, and the world kit
+  (8 building styles x3 states, props, terrain, 12 crowd villagers).
+- `specs` is the port of `expand_specs`: every asset in the order that fixes its sheet cell, with its ordered metadata.
+  Order matters (professions and palette colours keep file order via `pyjson::Ordered`, not sorted maps).
+- Packing stage: `pack` (grid sheets sprites/portraits/icons/sprites_tall, shelf sheets ui/effects, manifest entries with
+  6-decimal UVs, flipbook frame rects, animation sequences), `normal` (normal maps), `lut` (1-D and 16^3 palette LUTs),
+  `pyjson` (ordered JSON printed exactly like Python's `json.dumps`, including float `repr`), `island` (the 40x30 island,
+  river, roads and the flip/rotation of every cell), `layout` (`island_layout.json`: props scatter, emitters, villagers),
+  `scenes` (island map, village view at four times of day, three weather views, palette grading), `assemble` (manifest
+  tail, scenes entries, `asset_index.md`).
+- Parity tests (`tools/art-gen/tests/generate_parity.rs`, `pack_parity.rs`) compare every asset with `assets/raw_generated`
+  and all of `assets/packed` (sheets, data maps, LUTs, 8 scenes pixel for pixel; island layout, manifest and asset index
+  byte for byte); the kit is
+  compared with fixtures copied from the Python line (`tests/fixtures/world_kit`).
+- New commands: `cargo strata arte generate [salida]` renders all procedural art (refuses to write inside `assets`) and
+  `cargo strata arte verify` checks the generator against every committed PNG (471 reproduced, no orphans) and the packed
+  output against `assets/packed` (23 files identical). `cargo strata arte pack [salida]` writes the whole packed set.
+
+### Decisions and deviations
+
+- The Python 0.7.1 literals `6.283`, `6.28` and `6.2832` are kept (with `allow(clippy::approx_constant)`): they are part of the output.
+- The kit's `meadow` terrain entry collides with a starter tile id and is skipped, exactly like the original `add()` did.
+- The seals use `sin/atan2/hypot`; parity relies on the platform libm agreeing with Python's, which it does here (Linux).
+
+### Open
+
+- `make_palette` is Rust (`palette_gen`, `cargo strata arte palette [salida]`), byte-identical to the committed palette.
+- Era emblems are in: 7 banner icons (`icons.json`), `era_signifiers.json` validated into the manifest (`era`), 478 PNGs
+  reproduced. The Python tests of the generator stages are replaced by the Rust parity tests.
+- `arte pack` writes outside `assets`; replacing the committed `assets/packed` with it is a deliberate step, not done here.
+- Hand-refined PNGs are picked up by `pack` but their palette is not re-checked there (`arte validate` does it).
+- The world kit is generated and checked against Python fixtures, but its PNGs and packed output are not committed yet.
+
 ## Milestone 7: merchants at sea (branch `strata/comercio-maritimo`)
 
 ### Built

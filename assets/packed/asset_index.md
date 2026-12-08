@@ -398,6 +398,13 @@ icon_system_origins_crisis_intact                        icons         0    16  
 icon_system_origins_trade-route_intact                   icons        16    16  16x16   generated    
 icon_system_origins_construction_intact                  icons        32    16  16x16   generated    
 icon_system_origins_ruined_intact                        icons        48    16  16x16   generated    
+icon_system_origins_era-origins_intact                   icons        64    16  16x16   generated    
+icon_system_origins_era-agrarian_intact                  icons        80    16  16x16   generated    
+icon_system_origins_era-industrial_intact                icons        96    16  16x16   generated    
+icon_system_origins_era-grid_intact                      icons       112    16  16x16   generated    
+icon_system_origins_era-network_intact                   icons       128    16  16x16   generated    
+icon_system_origins_era-bio_intact                       icons       144    16  16x16   generated    
+icon_system_origins_era-horizon_intact                   icons       160    16  16x16   generated    
 character_coastal_village_mara-tall_idle                 sprites_tall     0     0  32x48   generated    
 character_coastal_village_tomas-tall_idle                sprites_tall    32     0  32x48   generated    
 character_highland_origins_iven-tall_idle                sprites_tall    64     0  32x48   generated    
@@ -484,7 +491,7 @@ SCENES (assets/packed/scenes/)
 
 SHADER DATA  palette_lut_3d.png 256x64; palette_lut.png 355x1 (base=89, dawn=89, sunset=89, night=88); sprites_normal.png 384x432; island_layout.json
 
-TOTAL 471 assets (building=24, character=201, effect=18, fauna=2, icon=20, narrative=4, portrait=105, profession=12, prop=7, terrain=23, ui=21, vegetation=12, water=22)
+TOTAL 478 assets (building=24, character=201, effect=18, fauna=2, icon=27, narrative=4, portrait=105, profession=12, prop=7, terrain=23, ui=21, vegetation=12, water=22)
   sprites.png: 384x432 px, 24x24 cells, 16 columns
   portraits.png: 384x672 px, 48x48 cells, 8 columns
   icons.png: 256x32 px, 16x16 cells, 16 columns
