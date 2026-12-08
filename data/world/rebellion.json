@@ -1,0 +1,14 @@
+{
+  "seethingAt": 500,
+  "seethingMonths": 3,
+  "legitimacyBelow": 400,
+  "momentumToWin": 300,
+  "momentumDivisor": 2,
+  "maxRounds": 12,
+  "unrestShare": 4,
+  "deficitShare": 2,
+  "residentsPerCasualty": 300,
+  "afterRebelWin": { "legitimacy": 600, "unrest": 150 },
+  "afterGovernmentWin": { "legitimacyGain": 100, "unrest": 100 },
+  "stalemateUnrest": 200
+}

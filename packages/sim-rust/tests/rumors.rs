@@ -12,12 +12,14 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     unrest: false,
     polity: false,
     council: false,
+    rebellion: false,
 };
 const LAW: CampaignOptions = CampaignOptions {
     rumors: false,
     unrest: false,
     polity: false,
     council: false,
+    rebellion: false,
     ..GOSSIP
 };
 

@@ -128,7 +128,7 @@ impl Campaign {
         }
     }
 
-    fn install(
+    pub(super) fn install(
         &mut self,
         world: &World,
         town: usize,
@@ -248,6 +248,7 @@ mod tests {
             unrest: true,
             polity: true,
             council: false,
+            rebellion: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 2 {

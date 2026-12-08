@@ -424,6 +424,8 @@ A law change needs a proposer, a path (decree, vote, referendum, revolution) and
 
 **Implementation note (v1).** Unrest is a per-town number driven by hunger, levies, inequality and relief, with protests and riots that redistribute coins. No organizers, factions, rulers or legitimacy yet. See `docs/PROGRESS.md`, milestone 11.
 
+**Implementation note (v2).** A seething town under an illegitimate ruler gets a real organizer; monthly rounds with casualties end in rebel victory, government victory or a stalemate with concessions. See `docs/PROGRESS.md`, milestone 14.
+
 ### 8.4 Diplomacy
 
 Relations between polities: trade deals, alliances, marriages between ruling families, tribute, vassalage, embassies, spies, hostages. Opinion is built from shared history, trade dependence, ideology and the personal opinions of the leaders. Treaties are contracts with terms and break costs.

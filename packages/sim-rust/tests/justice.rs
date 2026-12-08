@@ -12,6 +12,7 @@ const LAW: CampaignOptions = CampaignOptions {
     unrest: false,
     polity: false,
     council: false,
+    rebellion: false,
 };
 const STATE: CampaignOptions = CampaignOptions {
     justice: false,
@@ -19,6 +20,7 @@ const STATE: CampaignOptions = CampaignOptions {
     unrest: false,
     polity: false,
     council: false,
+    rebellion: false,
     ..LAW
 };
 
