@@ -21,6 +21,7 @@ const WAR: CampaignOptions = CampaignOptions {
     epidemics: false,
     volcano: false,
     fire: false,
+    damage: false,
 };
 const REPUBLIC: CampaignOptions = CampaignOptions {
     rebellion: false,
@@ -32,6 +33,7 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     epidemics: false,
     volcano: false,
     fire: false,
+    damage: false,
     ..WAR
 };
 

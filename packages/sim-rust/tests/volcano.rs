@@ -21,10 +21,12 @@ const BASE: CampaignOptions = CampaignOptions {
     epidemics: true,
     volcano: false,
     fire: false,
+    damage: false,
 };
 const VOLCANO: CampaignOptions = CampaignOptions {
     volcano: true,
     fire: false,
+    damage: false,
     ..BASE
 };
 

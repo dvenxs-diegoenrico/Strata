@@ -36,7 +36,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 17] = [
+pub const LAYERS: [Layer; 18] = [
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -129,6 +129,12 @@ pub const LAYERS: [Layer; 17] = [
         "Incendios con aviso, cortafuegos y años secos",
         []
     ),
+    layer!(
+        "damage",
+        damage,
+        "Campos y casas destruidos, reconstrucción y brazos enfermos",
+        []
+    ),
 ];
 
 impl CampaignOptions {
@@ -150,6 +156,7 @@ impl CampaignOptions {
         epidemics: false,
         volcano: false,
         fire: false,
+        damage: false,
     };
     pub const ALL: Self = Self {
         careers: true,
@@ -169,6 +176,7 @@ impl CampaignOptions {
         epidemics: true,
         volcano: true,
         fire: true,
+        damage: true,
     };
 
     pub fn has(&self, name: &str) -> bool {
@@ -279,6 +287,8 @@ pub struct Metrics {
     pub eruption_dead: u64,
     pub fires: u64,
     pub fire_dead: u64,
+    pub homes_destroyed: u64,
+    pub harvest_lost: u64,
     pub events: u64,
 }
 
@@ -326,6 +336,8 @@ impl Metrics {
         m.eruption_dead = u64::from(c.volcano_totals().dead);
         m.fires = u64::from(c.fire_totals().fires);
         m.fire_dead = u64::from(c.fire_totals().dead);
+        m.homes_destroyed = u64::from(c.damage_totals().homes_destroyed);
+        m.harvest_lost = c.damage_totals().harvest_lost;
         m.events = c.events().count() as u64;
         m
     }
@@ -361,6 +373,8 @@ impl Metrics {
             ("muertos por erupción", self.eruption_dead),
             ("incendios", self.fires),
             ("muertos por incendio", self.fire_dead),
+            ("casas destruidas", self.homes_destroyed),
+            ("cosecha perdida", self.harvest_lost),
             ("eventos", self.events),
         ]
     }
