@@ -14,6 +14,7 @@ mod card_ui;
 mod census;
 mod climate_ui;
 mod daylight;
+mod government_ui;
 mod guide;
 mod island;
 mod legacy;
@@ -93,6 +94,7 @@ const GAME_RULES: strata_sim::campaign::CampaignOptions = strata_sim::campaign::
     polity: true,
     council: true,
     rebellion: true,
+    diplomacy: true,
 };
 
 struct Demo {
@@ -119,6 +121,7 @@ struct Demo {
     burst: Option<blessings::Burst>,
     journal: Option<campaign_ui::Journal>,
     lineage: Option<lineage_ui::Lineage>,
+    government: Option<government_ui::Government>,
     card: Option<card_ui::CardPanel>,
     card_snooze: Option<(usize, u32)>,
     difficulty: Difficulty,
@@ -166,6 +169,7 @@ impl Demo {
             burst: None,
             journal: None,
             lineage: None,
+            government: None,
             card: None,
             card_snooze: None,
             difficulty: Difficulty::Gentle,
@@ -422,6 +426,7 @@ impl Demo {
         self.confirm_drought = false;
         self.journal = None;
         self.lineage = None;
+        self.government = None;
         self.life_draft = None;
     }
 
@@ -451,6 +456,12 @@ impl Demo {
                     self.snooze_card();
                 }
                 card_ui::Answer::None => self.card = Some(panel),
+            }
+            return;
+        }
+        if let Some(mut panel) = self.government.take() {
+            if panel.click(cursor) {
+                self.government = Some(panel);
             }
             return;
         }
@@ -821,6 +832,8 @@ impl Demo {
             self.notify(text);
         } else if LOAD.contains(cursor) {
             self.load();
+        } else if government_ui::OPEN.contains(cursor) && self.has_government() {
+            self.government = Some(government_ui::Government::new(self));
         } else if census::OPEN.contains(cursor) {
             self.open_census(census::Scope::Town);
         } else if census::FAMILY.contains(cursor) && self.followed.is_some() {
@@ -1007,6 +1020,7 @@ impl Demo {
             || self.show_weather
             || self.legacy.is_some()
             || self.lineage.is_some()
+            || self.government.is_some()
             || self.card.is_some()
             || self.guide.is_some()
             || self.tutorial.is_some()
@@ -1029,6 +1043,12 @@ impl Demo {
                 guide::Page::Starting
             },
         );
+    }
+
+    fn has_government(&self) -> bool {
+        self.world
+            .campaign()
+            .is_some_and(|campaign| campaign.polity_enabled())
     }
 
     fn open_lineage(&mut self) {
@@ -1450,6 +1470,10 @@ async fn main() {
             if is_key_pressed(KeyCode::Escape) {
                 demo.snooze_card();
             }
+        } else if demo.government.is_some() {
+            if is_key_pressed(KeyCode::Escape) {
+                demo.government = None;
+            }
         } else if demo.lineage.is_some() {
             if is_key_pressed(KeyCode::Escape) {
                 demo.lineage = None;
@@ -1510,6 +1534,9 @@ async fn main() {
             }
             if is_key_pressed(KeyCode::F) && demo.wants_map_input() {
                 demo.open_lineage();
+            }
+            if is_key_pressed(KeyCode::O) && demo.has_government() && !demo.title {
+                demo.government = Some(government_ui::Government::new(&demo));
             }
             if is_key_pressed(KeyCode::C) && demo.world.campaign().is_some() && !demo.title {
                 demo.journal = Some(campaign_ui::Journal::new(false));
@@ -2553,11 +2580,16 @@ fn render(
         button("+1 día", campaign_ui::DAY, cursor, false);
     }
     button("Padrón", census::OPEN, cursor, false);
+    if demo.has_government() {
+        button("Gobierno", government_ui::OPEN, cursor, false);
+    }
     right_panel(demo, portraits, place_preview, walkers, cursor);
     if demo.confirm_restart {
         restart_dialog(cursor);
     } else if let Some(panel) = &demo.card {
         panel.draw(cursor);
+    } else if let Some(panel) = &demo.government {
+        panel.draw(demo, cursor);
     } else if let Some(panel) = &demo.lineage {
         panel.draw(demo, cursor);
     } else if let Some(journal) = &demo.journal {

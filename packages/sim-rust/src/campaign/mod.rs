@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 mod cards;
 mod careers;
 mod council;
+mod diplomacy;
 mod intervention;
 mod justice;
 mod ledger;
@@ -29,6 +30,7 @@ mod weather;
 pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
+pub use diplomacy::{DiplomacyTotals, War};
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
@@ -227,6 +229,7 @@ pub enum EventKind {
     Politics,
     Law,
     War,
+    Diplomacy,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -327,6 +330,13 @@ pub struct Campaign {
     rebellions: [Option<Rebellion>; TOWN_COUNT],
     seething: [u32; TOWN_COUNT],
     rebellion_totals: RebellionTotals,
+    diplomacy_on: bool,
+    relations: [[i32; TOWN_COUNT]; TOWN_COUNT],
+    pacts: [[bool; TOWN_COUNT]; TOWN_COUNT],
+    traffic: [[u32; TOWN_COUNT]; TOWN_COUNT],
+    wars: Vec<War>,
+    war_ended: [Option<u32>; TOWN_COUNT],
+    diplomacy_totals: DiplomacyTotals,
 }
 
 impl Campaign {
@@ -395,6 +405,13 @@ impl Campaign {
             rebellions: [None; TOWN_COUNT],
             seething: [0; TOWN_COUNT],
             rebellion_totals: RebellionTotals::default(),
+            diplomacy_on: false,
+            relations: [[0; TOWN_COUNT]; TOWN_COUNT],
+            pacts: [[false; TOWN_COUNT]; TOWN_COUNT],
+            traffic: [[0; TOWN_COUNT]; TOWN_COUNT],
+            wars: Vec::new(),
+            war_ended: [None; TOWN_COUNT],
+            diplomacy_totals: DiplomacyTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -651,6 +668,7 @@ impl Campaign {
             self.monthly_polity(world);
             self.monthly_council(world);
             self.monthly_rebellion(world);
+            self.monthly_diplomacy(world);
             self.families(world);
             self.guardians(world);
             self.monthly_careers(world);

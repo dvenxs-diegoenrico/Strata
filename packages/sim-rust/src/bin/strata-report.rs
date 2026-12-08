@@ -6,7 +6,7 @@ use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -26,6 +26,7 @@ struct Options {
     polity: bool,
     council: bool,
     rebellion: bool,
+    diplomacy: bool,
     stats: bool,
     tree: Option<Option<usize>>,
     load: Option<String>,
@@ -52,6 +53,7 @@ fn options() -> Result<Option<Options>, String> {
         polity: false,
         council: false,
         rebellion: false,
+        diplomacy: false,
         stats: false,
         tree: None,
         load: None,
@@ -91,6 +93,7 @@ fn options() -> Result<Option<Options>, String> {
             "--polity" => options.polity = true,
             "--council" => options.council = true,
             "--rebellion" => options.rebellion = true,
+            "--diplomacy" => options.diplomacy = true,
             "--stats" => options.stats = true,
             "--tree" => {
                 let arg = value()?;
@@ -292,6 +295,27 @@ fn print_rebellion(campaign: &strata_sim::campaign::Campaign) {
     );
 }
 
+fn print_diplomacy(campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.diplomacy_totals();
+    println!(
+        "Diplomacia · {} pactos firmados ({} rotos) · {} guerras ({} del agresor, {} del defensor, {} sin vencedor) · {} muertos · reparaciones {}",
+        totals.pacts_signed,
+        totals.pacts_broken,
+        totals.wars,
+        totals.attacker_wins,
+        totals.defender_wins,
+        totals.white_peaces,
+        totals.dead,
+        totals.reparations
+    );
+    for a in 0..5 {
+        let row: Vec<String> = (0..5)
+            .map(|b| format!("{:>6}", campaign.relation(a, b)))
+            .collect();
+        println!("  relaciones {a}: {}", row.join(""));
+    }
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let Some(options) = options()? else {
         println!("{USAGE}");
@@ -317,6 +341,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 polity: options.polity,
                 council: options.council,
                 rebellion: options.rebellion,
+                diplomacy: options.diplomacy,
             },
         )
     };
@@ -383,6 +408,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if campaign.rebellion_enabled() {
             print_rebellion(campaign);
+        }
+        if campaign.diplomacy_enabled() {
+            print_diplomacy(campaign);
         }
         if options.map {
             let terrain = campaign.terrain();

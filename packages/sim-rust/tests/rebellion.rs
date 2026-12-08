@@ -13,9 +13,11 @@ const WAR: CampaignOptions = CampaignOptions {
     polity: true,
     council: true,
     rebellion: true,
+    diplomacy: false,
 };
 const REPUBLIC: CampaignOptions = CampaignOptions {
     rebellion: false,
+    diplomacy: false,
     ..WAR
 };
 

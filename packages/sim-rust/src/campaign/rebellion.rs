@@ -99,7 +99,7 @@ impl Campaign {
     }
 
     /// Kill `count` living adults of a side, picked by day and index.
-    fn fall(
+    pub(super) fn fall(
         &mut self,
         world: &mut World,
         side: &[usize],
@@ -283,6 +283,7 @@ mod tests {
             polity: true,
             council: true,
             rebellion: true,
+            diplomacy: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 2 {

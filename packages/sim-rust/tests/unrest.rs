@@ -13,12 +13,14 @@ const REVOLT: CampaignOptions = CampaignOptions {
     polity: false,
     council: false,
     rebellion: false,
+    diplomacy: false,
 };
 const GOSSIP: CampaignOptions = CampaignOptions {
     unrest: false,
     polity: false,
     council: false,
     rebellion: false,
+    diplomacy: false,
     ..REVOLT
 };
 

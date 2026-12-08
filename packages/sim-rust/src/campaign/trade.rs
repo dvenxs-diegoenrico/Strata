@@ -131,6 +131,9 @@ impl Campaign {
             let Some(days) = shipping::sea_travel_days(from, to) else {
                 continue;
             };
+            if self.at_war(from, to) {
+                continue; // a blockade: no merchant sails to an enemy port
+            }
             // News travels with the traders: the merchant knows the price the port opened
             // the month with, not today's. The sale is made at the real price on arrival.
             let price_to = u64::from(self.markets[to].month.price).min(ceiling);
@@ -227,6 +230,7 @@ impl Campaign {
             ceiling,
             crew,
         } = plan;
+        self.note_sailing(from, to);
         self.homes[home].coins -= cost;
         self.markets[from].firm += cost;
         let (share, extra) = (freight / crew.len() as u64, freight % crew.len() as u64);
@@ -285,7 +289,7 @@ impl Campaign {
             0
         };
         market.firm -= paid;
-        let tariff = self.tariff(cargo.to, paid);
+        let tariff = self.route_tariff(cargo.from, cargo.to, paid);
         let paid = paid - tariff;
         self.homes[trip.home].coins += paid;
         let profit = paid as i64 - (trip.cost + trip.freight) as i64;
