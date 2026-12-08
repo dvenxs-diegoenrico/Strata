@@ -12,12 +12,14 @@ mod blessings;
 mod campaign_ui;
 mod census;
 mod climate_ui;
+mod daylight;
 mod guide;
 mod island;
 mod legacy;
 mod lineage_ui;
 mod map_camera;
 mod menu;
+mod palette;
 mod places;
 mod relief;
 mod save_slot;
@@ -994,6 +996,7 @@ async fn main() {
         },
     );
     relief_canvas.texture.set_filter(FilterMode::Nearest);
+    let palette = palette::PaletteLock::new();
     let camera = Camera2D {
         render_target: Some(canvas.clone()),
         ..Camera2D::from_display_rect(Rect::new(0.0, 0.0, WIDTH, HEIGHT))
@@ -1350,6 +1353,7 @@ async fn main() {
             render(
                 &demo,
                 map_texture,
+                &palette,
                 &portraits,
                 &place_preview.texture,
                 &walkers,
@@ -1993,6 +1997,7 @@ fn paint_island(
 fn render(
     demo: &Demo,
     map_canvas: &Texture2D,
+    palette: &palette::PaletteLock,
     portraits: &Texture2D,
     place_preview: &Texture2D,
     walkers: &[Walker],
@@ -2079,17 +2084,21 @@ fn render(
         17.0,
         GOLD,
     );
-    draw_texture_ex(
-        map_canvas,
-        MAP.x,
-        MAP.y,
-        WHITE,
-        DrawTextureParams {
-            dest_size: Some(MAP.size()),
-            flip_y: true,
-            ..Default::default()
-        },
-    );
+    if let Some(relief) = &demo.relief {
+        palette.draw(map_canvas, relief.lut_row(), MAP);
+    } else {
+        draw_texture_ex(
+            map_canvas,
+            MAP.x,
+            MAP.y,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(MAP.size()),
+                flip_y: true,
+                ..Default::default()
+            },
+        );
+    }
     draw_rectangle_lines(MAP.x, MAP.y, MAP.w, MAP.h, 2.0, EDGE);
     if let Some(relief) = &demo.relief {
         relief.overlay(demo, cursor);
