@@ -1,0 +1,59 @@
+{
+  "hunger": {
+    "minHunger": 40,
+    "minAge": 16,
+    "cooldownDays": 14,
+    "options": [
+      {
+        "id": "extra",
+        "label": "Trabajar horas extra",
+        "value": "wealth",
+        "risk": "low",
+        "effect": { "kind": "wage", "days": 2, "mood": 15, "relief": 10 }
+      },
+      {
+        "id": "kin",
+        "label": "Pedir ayuda a un pariente",
+        "value": "family",
+        "risk": "low",
+        "effect": {
+          "kind": "loan",
+          "source": "kin",
+          "days": 3,
+          "dueDays": 28,
+          "acceptBase": 70,
+          "refused": 5,
+          "owed": 5,
+          "repaid": 15,
+          "defaulted": 25,
+          "relief": 10
+        }
+      },
+      {
+        "id": "neighbour",
+        "label": "Pedir un favor a un vecino",
+        "value": "loyalty",
+        "risk": "medium",
+        "effect": {
+          "kind": "loan",
+          "source": "neighbour",
+          "days": 3,
+          "dueDays": 28,
+          "acceptBase": 40,
+          "refused": 10,
+          "owed": 10,
+          "repaid": 15,
+          "defaulted": 40,
+          "relief": 10
+        }
+      },
+      {
+        "id": "endure",
+        "label": "Aguantar y esperar un reparto",
+        "value": "freedom",
+        "risk": "high",
+        "effect": { "kind": "endure", "mood": 5 }
+      }
+    ]
+  }
+}

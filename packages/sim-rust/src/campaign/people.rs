@@ -776,7 +776,7 @@ fn choose(resident: &Life, stage: usize, coins: u64, rng: &mut Rng) -> Activity 
     }
 }
 
-fn change_opinion(opinions: &mut Vec<(usize, i8)>, peer: usize, change: i8) -> (i8, i8) {
+pub(super) fn change_opinion(opinions: &mut Vec<(usize, i8)>, peer: usize, change: i8) -> (i8, i8) {
     if let Some((_, value)) = opinions.iter_mut().find(|(id, _)| *id == peer) {
         let old = *value;
         *value = value.saturating_add(change).clamp(-100, 100);

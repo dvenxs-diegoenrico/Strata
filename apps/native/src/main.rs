@@ -10,6 +10,7 @@ use std::collections::BTreeSet;
 mod alerts;
 mod blessings;
 mod campaign_ui;
+mod card_ui;
 mod census;
 mod climate_ui;
 mod guide;
@@ -100,6 +101,8 @@ struct Demo {
     burst: Option<blessings::Burst>,
     journal: Option<campaign_ui::Journal>,
     lineage: Option<lineage_ui::Lineage>,
+    card: Option<card_ui::CardPanel>,
+    card_snooze: Option<(usize, u32)>,
     difficulty: Difficulty,
     seed_text: String,
     editing_seed: bool,
@@ -142,6 +145,8 @@ impl Demo {
             burst: None,
             journal: None,
             lineage: None,
+            card: None,
+            card_snooze: None,
             difficulty: Difficulty::Gentle,
             seed_text: "42".into(),
             editing_seed: false,
@@ -240,7 +245,35 @@ impl Demo {
             self.supply = Some(supply::Supply::new(true));
             true
         } else {
-            false
+            self.offer_card()
+        }
+    }
+
+    /// Pauses on a decision card when the followed person has one waiting.
+    fn offer_card(&mut self) -> bool {
+        let Some(id) = self.followed else {
+            return false;
+        };
+        let day = self.world.campaign().map_or(0, |campaign| campaign.day());
+        if self
+            .card_snooze
+            .is_some_and(|(who, until)| who == id && day < until)
+        {
+            return false;
+        }
+        let Some(card) = self.world.card(id) else {
+            return false;
+        };
+        self.card = Some(card_ui::CardPanel::new(card));
+        self.set_speed(0);
+        self.remainder = 0.0;
+        true
+    }
+
+    fn snooze_card(&mut self) {
+        if let Some(panel) = self.card.take() {
+            let day = self.world.campaign().map_or(0, |campaign| campaign.day());
+            self.card_snooze = Some((panel.person(), day + 7));
         }
     }
 
@@ -287,6 +320,7 @@ impl Demo {
 
     fn follow_heir(&mut self, id: usize) {
         self.followed = Some(id);
+        self.card = None;
         self.town = self.world.person(id).town;
         self.place = None;
         self.legacy = None;
@@ -368,6 +402,25 @@ impl Demo {
             if stage.click(self, cursor) {
                 return;
             }
+        }
+        if let Some(panel) = self.card.take() {
+            match panel.click(cursor) {
+                card_ui::Answer::Pick(option) => {
+                    match self.world.choose_card(panel.person(), option) {
+                        Ok(()) => self.notify("Decisión tomada. Mira la Crónica."),
+                        Err(reason) => {
+                            self.notify(reason);
+                            self.card = Some(panel);
+                        }
+                    }
+                }
+                card_ui::Answer::Later => {
+                    self.card = Some(panel);
+                    self.snooze_card();
+                }
+                card_ui::Answer::None => self.card = Some(panel),
+            }
+            return;
         }
         if let Some(mut panel) = self.lineage.take() {
             if panel.click(self, cursor) {
@@ -738,6 +791,8 @@ impl Demo {
         self.seed_text = seed.to_string();
         self.difficulty = difficulty;
         self.world = World::new_campaign(seed, 1_100, difficulty);
+        self.card = None;
+        self.card_snooze = None;
         self.followed = self
             .world
             .residents(0)
@@ -764,6 +819,8 @@ impl Demo {
                     self.town = slot.world.person(id).town;
                 }
                 self.world = slot.world;
+                self.card = None;
+                self.card_snooze = None;
                 self.seed_text = self.world.seed().to_string();
                 if let Some(campaign) = self.world.campaign() {
                     self.difficulty = campaign.difficulty();
@@ -848,6 +905,7 @@ impl Demo {
             || self.show_weather
             || self.legacy.is_some()
             || self.lineage.is_some()
+            || self.card.is_some()
             || self.guide.is_some()
             || self.tutorial.is_some()
             || self.census.is_some())
@@ -949,6 +1007,11 @@ async fn main() {
         .filter(|arg| arg == "--smoke-drought")
         .and_then(|_| std::env::args_os().nth(2))
         .map(std::path::PathBuf::from);
+    let card_shots = std::env::args_os()
+        .nth(1)
+        .filter(|arg| arg == "--smoke-card")
+        .and_then(|_| std::env::args_os().nth(2))
+        .map(std::path::PathBuf::from);
     let legacy_shots = std::env::args_os()
         .nth(1)
         .filter(|arg| arg == "--smoke-weather-legacy")
@@ -1026,6 +1089,23 @@ async fn main() {
         assert!(demo.supply.is_some());
     } else if drought_shots.is_some() {
         demo.start();
+    } else if card_shots.is_some() {
+        demo.start();
+        let town = demo.world.person(demo.followed.unwrap()).town;
+        demo.world
+            .decree(town, strata_sim::demo_world::Decree::Drought)
+            .unwrap();
+        for _ in 0..400 {
+            if demo.card.is_some() {
+                break;
+            }
+            demo.step_day();
+        }
+        assert!(
+            demo.card.is_some(),
+            "the drought should raise a hunger card"
+        );
+        assert_eq!(demo.speed, 0);
     } else if legacy_shots.is_some() {
         demo.start();
         demo.followed = None;
@@ -1226,6 +1306,10 @@ async fn main() {
         } else if demo.tutorial == Some(tutorial::Stage::Welcome) {
             if is_key_pressed(KeyCode::Enter) {
                 demo.click(tutorial::START.center(), &[]);
+            }
+        } else if demo.card.is_some() {
+            if is_key_pressed(KeyCode::Escape) {
+                demo.snooze_card();
             }
         } else if demo.lineage.is_some() {
             if is_key_pressed(KeyCode::Escape) {
@@ -1520,6 +1604,37 @@ async fn main() {
                             && demo.world.person(heir).died.is_none()
                     );
                     assert!(demo.world.person(heir).parents.unwrap().contains(&deceased));
+                }
+                _ => return,
+            }
+            smoke_stage += 1;
+            next_frame().await;
+            continue;
+        }
+        if let Some(directory) = &card_shots {
+            let views = ["decision.png", "decidido.png"];
+            let output = directory.join(views[smoke_stage]);
+            get_screen_data().export_png(output.to_str().unwrap());
+            match smoke_stage {
+                0 => {
+                    let person = demo.followed.unwrap();
+                    let card = demo.world.card(person).unwrap();
+                    let pick = card
+                        .options
+                        .iter()
+                        .position(|option| {
+                            option.blocked.is_none() && option.label.starts_with("Pedir")
+                        })
+                        .or_else(|| card.options.iter().position(|o| o.blocked.is_none()))
+                        .unwrap();
+                    demo.click(card_ui::option_rect(pick).center(), &[]);
+                    assert!(demo.card.is_none());
+                    assert!(demo.world.card(person).is_none());
+                    let campaign = demo.world.campaign().unwrap();
+                    assert!(campaign
+                        .events()
+                        .any(|event| event.kind == strata_sim::campaign::EventKind::Choice));
+                    demo.click(campaign_ui::JOURNAL.center(), &[]);
                 }
                 _ => return,
             }
@@ -2189,6 +2304,8 @@ fn render(
     right_panel(demo, portraits, place_preview, walkers, cursor);
     if demo.confirm_restart {
         restart_dialog(cursor);
+    } else if let Some(panel) = &demo.card {
+        panel.draw(cursor);
     } else if let Some(panel) = &demo.lineage {
         panel.draw(demo, cursor);
     } else if let Some(journal) = &demo.journal {

@@ -511,7 +511,7 @@ pub fn shorten(text: &str, max: usize) -> String {
     text.chars().take(max - 3).collect::<String>() + "..."
 }
 
-fn wrap(text: &str, width: usize) -> Vec<String> {
+pub fn wrap(text: &str, width: usize) -> Vec<String> {
     let mut lines = Vec::new();
     let mut line = String::new();
     for word in text.split_whitespace() {

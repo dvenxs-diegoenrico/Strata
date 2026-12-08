@@ -9,11 +9,13 @@ use ledger::{pay_wages, transfer, TownEconomy};
 use rules::{life, medicine, verbs};
 use std::collections::BTreeMap;
 
+mod cards;
 mod intervention;
 mod ledger;
 mod people;
 mod rules;
 mod weather;
+pub use cards::{Card, CardOption, Obligation, Risk};
 pub use intervention::RATIONS_COST;
 pub use ledger::{FoodReport, Household, TownDeaths};
 pub use people::{Condition, DeathCause, Life};
@@ -133,9 +135,24 @@ pub struct Decision {
 pub(crate) enum Input {
     Decree(crate::replay::Order),
     Activity(Decision),
-    Grain { tick: u32, from: usize, to: usize },
-    Rations { tick: u32, town: usize },
-    Irrigate { tick: u32, town: usize },
+    Grain {
+        tick: u32,
+        from: usize,
+        to: usize,
+    },
+    Rations {
+        tick: u32,
+        town: usize,
+    },
+    Irrigate {
+        tick: u32,
+        town: usize,
+    },
+    Choice {
+        tick: u32,
+        person: usize,
+        option: u8,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -160,6 +177,7 @@ pub enum EventKind {
     RationsDelivered,
     WeatherWarning,
     Irrigation,
+    Choice,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -219,6 +237,8 @@ pub struct Campaign {
     events: Vec<Event>,
     pub(crate) inputs: Vec<Input>,
     pending: BTreeMap<usize, Pending>,
+    obligations: BTreeMap<usize, Obligation>,
+    card_cooldown: BTreeMap<usize, u32>,
 }
 
 impl Campaign {
@@ -246,6 +266,8 @@ impl Campaign {
             events: Vec::new(),
             inputs: Vec::new(),
             pending: BTreeMap::new(),
+            obligations: BTreeMap::new(),
+            card_cooldown: BTreeMap::new(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -479,6 +501,7 @@ impl Campaign {
         self.update_weather(world);
         self.make_decisions(world);
         self.feed(world);
+        self.settle_debts(world);
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
             for (i, market) in self.markets.iter_mut().enumerate() {
                 market.quote(world.towns[i].population, world.month, self.difficulty);

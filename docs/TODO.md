@@ -10,6 +10,7 @@ Este tablero sigue el alcance jugable de [DESIGN.md](DESIGN.md). La [guía de de
 | Panel de linaje y reportes de Eager Bell en Rust | Integrado en main | `ea1d830`. |
 | Alertas agrupadas, sequía visible y mortalidad en Abasto | Integrado en main | `ef8f5ae`, merge `5f826b3`. |
 | Pronóstico, pozos, riego y elección de sucesor | Integrado en main | `f1d45e2`, merge `5f826b3`. |
+| Decisiones de Modo Vida: tarjeta de hambre con costes, riesgos y consecuencias en la Crónica | Probado, pendiente de aprobación | Rama `strata/decisiones-vida`. |
 | 0.13.0 · Traslado asistido de un hogar durante una sequía | Probado, pendiente de aprobación | [Rama de revisión](https://github.com/dvenxs-diegoenrico/Strata/tree/strata/migracion). |
 
 ## Próximos avances
@@ -17,7 +18,7 @@ Este tablero sigue el alcance jugable de [DESIGN.md](DESIGN.md). La [guía de de
 - [x] **Traslado asistido por sequía** (§3.5). Comparar destinos y trasladar un hogar entero. Se comprobaron el cambio de población, las monedas, el parentesco, la causa en Crónica y la restauración del replay. La prueba de escritorio verifica el bloqueo de un destino seco y el seguimiento tras llegar. La confirmación admite un traslado por pueblo de origen cada siete días.
 - [ ] **Migración autónoma** (§3.5 y §5.2). Los hogares evalúan agua, abasto, espacio y vínculos. Una crisis prolongada puede impulsar salidas graduales. Comparar una misma semilla con la regla activada y desactivada, medir población y mercados, y probar la carga de partidas anteriores.
 - [ ] **Funerales y reputación familiar** (§5.4 y §12.4). Añadir un acto social con participantes reales, una biografía breve basada en eventos y un efecto trazable sobre sus vínculos. La sucesión jugable ya tiene su propia pantalla.
-- [ ] **Decisiones de Modo Vida** (§11.2 y §11.6). Implementar una decisión contextual completa con alternativas, coste, riesgo y consecuencias que aparezcan en la ficha y en la Crónica.
+- [x] **Decisiones de Modo Vida** (§11.2 y §11.6). Primera tarjeta, la del hambre: cuatro alternativas con coste, banda de riesgo y valor al que sirven, intuición del personaje y consejo de su pareja. Las consecuencias llegan a la ficha y a la Crónica con su causa; el replay pasa a la versión 7. Pendientes: más tarjetas, deuda visible en la ficha y reputación por audiencia. Para reproducir la prueba, ejecuta `strata-native --smoke-card <directorio-existente>`.
 - [ ] **Oficios, contratos y progresión** (§7 y §17.2). Definir primero una trayectoria jugable completa y comprobar cómo cambia el ingreso, las opciones y el prestigio.
 - [ ] **Otros desastres** (§3.5). Añadir un desastre con señales previas, recursos afectados y una decisión jugable. El protocolo de aviso debe distinguir un pronóstico de una urgencia.
 

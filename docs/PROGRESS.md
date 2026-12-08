@@ -710,3 +710,47 @@ Evidence on the consolidated tree: `pnpm check` green (69 files, 415 tests); `pn
 
 The sim and the art line still do not talk to each other. The bridge is step D of
 `docs/superpowers/specs/2026-12-02-strata-expansion-staging.md` (CLI view-export in the viewer's layout format).
+
+## Decision cards (DESIGN §11.2 and §11.6) — Rust line, branch `strata/decisiones-vida`
+
+### Built
+
+- `data/people/cards.json` and `campaign/cards.rs`: one card, hunger. It is raised for an adult (16+) of the followed
+  life who is hungry (>= 40), and shows four options: extra work (wage paid by the town firm), help from a relative,
+  a favour from a neighbour, or endure. Each shows a known cost, a risk band, and the value it serves. The card also
+  carries the character's gut feeling (from their own temperament, it can be wrong) and a spouse's advice (from the
+  spouse's own values; the spouse never recommends enduring).
+- `World::card(person)` is a pure view of the state. `World::choose_card(person, option)` is the only write and is one
+  replay command, `Input::Choice`, tag 9, replay version 7. Saves without a choice keep version 4-6 and old saves load.
+- Loans move coins through `transfer` between household accounts, so `total_coins` never changes. A debt is stored
+  in `Campaign::obligations`; it falls due 28 days later at a fixed point of the daily order (after feeding, before
+  health) and uses no RNG. The only new stream is `campaign.cards`, one roll per loan request.
+- Delayed consequences: repaying, defaulting, or losing the lender or borrower each emit an `EventKind::Choice` whose
+  `cause` is the original choice and whose text ends "Esto viene de la decisión del día N", so "¿Por qué?" and the
+  chronicle walk back to it. Choosing to endure sets the person's `hunger_cause`, so a later starvation death chains
+  to the decision.
+- Native: `card_ui.rs`. The game pauses when the followed person has a card, "Decidir luego" snoozes it for 7 days.
+  `strata-native --smoke-card <dir>` raises a card in a drought, answers it, and opens the Crónica (screenshots).
+
+### Decisions
+
+- Only the spouse advises (DESIGN lists mentor and lawyer too; those need careers, milestone 6). Four options, inside
+  the 2-6 the design allows.
+- `Irrigate` now raises the replay version with `.max` like the other inputs. Before, a save that irrigated after a
+  card or shipment would have been written as a lower version. No old save changes.
+- Reputation per audience (§11.6 rule 4) is not modelled yet: opinions are a single number per pair.
+
+### Evidence
+
+`cargo fmt --all --check`, `cargo test --workspace --locked --release` and the wasm check pass. The 100-year
+`strata-report` is unchanged by this work, since nothing in it answers a card. Tests: 6 unit tests in `cards.rs`
+(conservation for every option, refusal, repayment with cause link, default, starvation chain, children excluded) and
+3 in `tests/cards.rs` (replay equality after a drought year of answered cards, old save version kept, strict money
+conservation).
+
+### Open questions / next
+
+- Only one card exists. More cards (illness, a rival, an inheritance dispute) are data plus a trigger each.
+- The ficha does not yet list an outstanding debt; it appears in the Crónica and the card cooldown only.
+- A loan has no interest and a default cancels the debt. A harsher rule needs its own replay version.
+- Next milestone item: careers (milestone 6) or funerals and family reputation, as chosen from `docs/TODO.md`.
