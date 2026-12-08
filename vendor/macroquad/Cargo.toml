@@ -86,3 +86,10 @@ optional = true
 
 [profile.dev.package."*"]
 opt-level = 3
+
+# STRATA: as a path dependency the crate no longer gets cargo's registry lint cap, so keep the
+# upstream warnings (newer rustc lints on unchanged upstream code) out of every build.
+[lints.rust]
+unexpected_cfgs = "allow"
+static_mut_refs = "allow"
+mismatched_lifetime_syntaxes = "allow"

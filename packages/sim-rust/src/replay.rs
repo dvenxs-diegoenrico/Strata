@@ -28,6 +28,7 @@ const MIGRATION_RULESET: u32 = 20;
 const FUNERAL_RULESET: u32 = 21;
 const FLOOD_RULESET: u32 = 22;
 const SPOILAGE_RULESET: u32 = 23;
+const LINEAGE_RULESET: u32 = 24;
 const HISTORICAL_FLAG: u32 = 1 << 31;
 const CAREER_FLAG: u32 = 1 << 30;
 const TRADE_FLAG: u32 = 1 << 29;
@@ -214,6 +215,10 @@ pub fn encode(world: &World) -> Vec<u8> {
                     version = version.max(RELOCATION_RULESET);
                     (*tick, 9, (resident * TOWN_COUNT + destination) as u32)
                 }
+                Input::Follow { tick, person } => {
+                    version = version.max(LINEAGE_RULESET);
+                    (*tick, 14, *person as u32)
+                }
                 Input::Sail { tick, from, to } => {
                     version = version.max(SHIPPING_RULESET);
                     (*tick, 10, (from * TOWN_COUNT + to) as u32)
@@ -278,7 +283,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         | RELOCATION_RULESET | SHIPPING_RULESET | CARD_RULESET | CAREER_RULESET | TRADE_RULESET
         | STATE_RULESET | JUSTICE_RULESET | RUMOR_RULESET | UNREST_RULESET | POLITY_RULESET
         | COUNCIL_RULESET | REBELLION_RULESET | DIPLOMACY_RULESET | MIGRATION_RULESET
-        | FUNERAL_RULESET | FLOOD_RULESET | SPOILAGE_RULESET => ORDER_BYTES,
+        | FUNERAL_RULESET | FLOOD_RULESET | SPOILAGE_RULESET | LINEAGE_RULESET => ORDER_BYTES,
         _ => return Err("La partida pertenece a otra versión de la simulación."),
     };
     if !(data.len() - HEADER_BYTES).is_multiple_of(record_bytes) {
@@ -417,6 +422,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             10 if version >= SHIPPING_RULESET => {
                 world.send_sea_grain(target / TOWN_COUNT, target % TOWN_COUNT)?;
             }
+            14 if daily && version >= LINEAGE_RULESET => world.follow(target)?,
             16.. if daily => world.decide(
                 target,
                 *Activity::ALL

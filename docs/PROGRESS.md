@@ -1520,3 +1520,34 @@ Gaps the Lab itself will need to close (they are Lab work, not defects):
 
 ### Next
 - Retirar el vendor cuando upstream publique el fix. M1 (economía con tensión), tras revisar el informe.
+
+## Milestone: continuar el linaje con un clic (M3 adelantado del programa "primeros 30 minutos") — DONE
+
+### Built
+- `campaign/lineage.rs` + `data/people/lineage.json`: al morir la vida seguida, `World::lineage_candidates` devuelve hasta 3
+  vivos por parentesco (hijos, descendientes, cónyuge, familia política, hermanos, sobrinos, misma Casa, vínculos fuertes) y
+  rellena con vecinos del pueblo elegidos por hash de (semilla, día, difunto): sin stream aleatorio nuevo. El orden, edades,
+  umbrales y etiquetas en español salen del JSON.
+- `World::lineage_risk` (solo lectura): >= 50 años y ningún descendiente vivo -> "X tiene N años y no tiene hijos" (o "ya no
+  tiene descendientes vivos"), mostrado en la ficha de la persona seguida.
+- `World::follow` + `Input::Follow` (tag 14): seguir a alguien es ahora un comando del replay y `Campaign::followed()` es
+  estado de la simulación. Seguir a un sucesor de un difunto emite `EventKind::Succession` con causa en el evento de muerte.
+- Despedida (`apps/native/src/legacy.rs`): 3 tarjetas con la relación y siempre un botón "Elegir en el Padrón". Sin paginación.
+  `main.rs` sincroniza el seguimiento con el comando (`sync_follow`) al avanzar, guardar y elegir heredero.
+
+### Decisions
+- **Replay v24 (`LINEAGE_RULESET`)**: solo se escribe si el log contiene un `Follow`; las partidas sin él siguen siendo v<=23
+  y cargan igual. Consecuencia: la capa `economy` de M1 pasa a ser **v25**.
+- Ahijados y aprendices no existen en el motor; se cubren con vínculos fuertes (`opinions >= 30`). Los ahijados reales, a M4.
+- "Siempre 3 candidatos": los parientes ocupan los primeros huecos y el resto son vidas al azar rotuladas "Vida al azar".
+- Solo hay evento `Succession` cuando el seguido anterior ha muerto; cambiar de persona seguida a mano no inunda la crónica.
+- Ningún hash ni vector fijado cambió. El informe de 100 años (semilla 42, todas las capas) es idéntico byte a byte al previo.
+- El vendor de macroquad silencia sus avisos de lint (`[lints.rust]`) porque, como dependencia de ruta, ya no los limita cargo.
+
+### Open questions
+- La Despedida y el aviso solo se probaron como modelo y compilando (no hay ventana aquí): falta revisión visual en el juego.
+- El aviso usa la ficha de la persona seguida (y=633). Si se solapa en pantallas pequeñas, pasa a M6 (UI).
+- `main.rs` sigue en ~3.200 líneas; la separación por paneles queda para M6.
+
+### Next
+- M1 (economía con tensión) en replay v25, empezando por la instrumentación de cosecha/consumo y causa del hambre.

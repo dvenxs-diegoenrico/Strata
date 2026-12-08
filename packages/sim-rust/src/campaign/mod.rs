@@ -18,6 +18,7 @@ mod funerals;
 mod intervention;
 mod justice;
 mod ledger;
+mod lineage;
 mod migration;
 mod people;
 mod polity;
@@ -31,6 +32,7 @@ mod state;
 mod trade;
 mod unrest;
 mod weather;
+
 pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
@@ -40,6 +42,7 @@ pub use funerals::FuneralTotals;
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
+pub use lineage::{Candidate, LineageRisk, Relation};
 pub use migration::MigrationTotals;
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
@@ -198,6 +201,10 @@ pub(crate) enum Input {
         resident: usize,
         destination: usize,
     },
+    Follow {
+        tick: u32,
+        person: usize,
+    },
     Sail {
         tick: u32,
         from: usize,
@@ -243,6 +250,7 @@ pub enum EventKind {
     Diplomacy,
     Funeral,
     Flood,
+    Succession,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -363,6 +371,7 @@ pub struct Campaign {
     silt: [u32; TOWN_COUNT],
     flood_totals: FloodTotals,
     spoilage_on: bool,
+    followed: Option<usize>,
     spoiled: [u64; TOWN_COUNT],
 }
 
@@ -452,6 +461,7 @@ impl Campaign {
             silt: [0; TOWN_COUNT],
             flood_totals: FloodTotals::default(),
             spoilage_on: false,
+            followed: None,
             spoiled: [0; TOWN_COUNT],
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
