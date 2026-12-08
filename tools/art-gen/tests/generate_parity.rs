@@ -1,7 +1,7 @@
 //! Every procedurally generated asset must equal its committed PNG pixel for pixel. World-kit art has no committed
 //! PNG yet; it is checked against the Python reference renders in `tests/fixtures/world_kit`.
 use std::path::PathBuf;
-use strata_art::{palette::Palette, pyjson::J, specs};
+use strata_art::{palette::Palette, pyjson::J, recipes::Recipes, specs};
 
 fn repo() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -11,7 +11,7 @@ fn repo() -> PathBuf {
 fn every_generated_asset_matches_its_reference_png() {
     let repo = repo();
     let pal = Palette::load(&repo).unwrap();
-    let rc = specs::Recipes::load(&repo, true).unwrap();
+    let rc = Recipes::load(&repo, true).unwrap();
     let all = specs::expand_specs(&rc).unwrap();
     assert!(all.len() >= 540, "only {} assets generated", all.len());
     let (mut failures, mut kit_seen) = (vec![], 0);

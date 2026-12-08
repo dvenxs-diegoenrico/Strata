@@ -451,8 +451,7 @@ pub fn generate(repo: &Path, output: &Path) -> Result {
     Ok(())
 }
 
-/// `arte pack [salida]`: pack the generated art into sheets, data maps, palette LUTs and manifest.json under `salida`.
-/// The island layout and scenes are still produced by the Python pipeline, so the manifest stops before them.
+/// `arte pack [salida]`: pack the generated art into sheets, data maps, palette LUTs, scenes, island layout, manifest and index under `salida`.
 pub fn pack(repo: &Path, output: &Path) -> Result {
     fs::create_dir_all(output)?;
     let output = output.canonicalize()?;
@@ -462,17 +461,24 @@ pub fn pack(repo: &Path, output: &Path) -> Result {
         );
     }
     let pal = strata_art::palette::Palette::load(repo)?;
-    let rc = strata_art::specs::Recipes::load(repo, true)?;
+    let rc = strata_art::recipes::Recipes::load(repo, true)?;
     let specs = strata_art::specs::expand_specs(&rc)?;
-    let packed = strata_art::pack::pack(repo, &rc, &specs, &pal)?;
-    for (name, im) in &packed.images {
+    let built = strata_art::assemble::assemble(
+        &rc,
+        &pal,
+        strata_art::pack::pack(repo, &rc, &specs, &pal)?,
+    )?;
+    fs::create_dir_all(output.join("scenes"))?;
+    for (name, im) in &built.images {
         im.save_with_format(output.join(name), image::ImageFormat::Png)?;
     }
-    let text = strata_art::pyjson::dumps(&packed.manifest, Some(1));
-    fs::write(output.join("manifest.json"), text + "\n")?;
+    for (name, text) in &built.texts {
+        fs::write(output.join(name), text)?;
+    }
     println!(
-        "{} hojas y mapas + manifest.json en {}",
-        packed.images.len(),
+        "{} imágenes y {} textos (manifest, layout, índice) en {}",
+        built.images.len(),
+        built.texts.len(),
         output.display()
     );
     Ok(())
@@ -533,12 +539,14 @@ pub fn verify(repo: &Path) -> Result {
     }
     println!("{same} PNG reproducidos píxel a píxel · {fresh} nuevos sin PNG guardado");
     // The committed sheets contain no world kit, so compare them with a packing run that leaves it out.
-    let rc = strata_art::specs::Recipes::load(repo, false)?;
+    let rc = strata_art::recipes::Recipes::load(repo, false)?;
     let specs = strata_art::specs::expand_specs(&rc)?;
-    let packed = strata_art::pack::pack(repo, &rc, &specs, &pal)?;
-    let files = strata_art::pack::check_committed(repo, &packed)?;
-    println!(
-        "{files} archivos empaquetados (hojas, mapas, LUT, manifest) idénticos a assets/packed"
-    );
+    let built = strata_art::assemble::assemble(
+        &rc,
+        &pal,
+        strata_art::pack::pack(repo, &rc, &specs, &pal)?,
+    )?;
+    let files = strata_art::assemble::check_committed(repo, &built)?;
+    println!("{files} archivos empaquetados (hojas, mapas, LUT, escenas, layout, manifest, índice) idénticos a assets/packed");
     Ok(())
 }

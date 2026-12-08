@@ -4,6 +4,8 @@
 //! streams (`rng`), the same canvas operations (`canvas`) and the same recipes (`data/art/recipes`). Parity tests compare
 //! the output against the PNGs committed in `assets/raw_generated`.
 
+pub mod animations;
+pub mod assemble;
 pub mod buildings;
 pub mod canvas;
 pub mod character;
@@ -13,7 +15,9 @@ pub mod effects;
 pub mod foliage;
 pub mod generate;
 pub mod icons;
+pub mod island;
 pub mod kitgen;
+pub mod layout;
 pub mod lut;
 pub mod normal;
 pub mod pack;
@@ -21,7 +25,9 @@ pub mod palette;
 pub mod portrait;
 pub mod props;
 pub mod pyjson;
+pub mod recipes;
 pub mod rng;
+pub mod scenes;
 pub mod shading;
 pub mod specs;
 pub mod sprite;

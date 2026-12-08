@@ -68,6 +68,15 @@ impl Palette {
         })
     }
 
+    /// Every legal pixel colour: the base colours and all lighting ramps.
+    pub fn all_hexes(&self) -> std::collections::HashSet<[u8; 3]> {
+        let ramps = self
+            .lighting_order
+            .iter()
+            .flat_map(|(_, r)| r.iter().map(|(_, c)| *c));
+        self.order.iter().map(|(_, c)| *c).chain(ramps).collect()
+    }
+
     /// `#RRGGBB` (uppercase) of a palette colour.
     pub fn hex_of(&self, name: &str) -> Result<String, String> {
         let [r, g, b] = self

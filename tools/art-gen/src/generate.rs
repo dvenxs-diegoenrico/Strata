@@ -2,7 +2,8 @@
 
 use crate::canvas::Canvas;
 use crate::palette::Palette;
-use crate::specs::{expand_specs, Recipes};
+use crate::recipes::Recipes;
+use crate::specs::expand_specs;
 use std::path::Path;
 
 pub struct Generated {

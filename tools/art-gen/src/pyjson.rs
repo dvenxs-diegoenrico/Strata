@@ -68,6 +68,30 @@ impl J {
             _ => None,
         }
     }
+    pub fn str(&self) -> &str {
+        match self {
+            J::Str(s) => s,
+            _ => "",
+        }
+    }
+    pub fn int(&self) -> i64 {
+        match self {
+            J::Int(i) => *i,
+            _ => 0,
+        }
+    }
+    pub fn items(&self) -> &[J] {
+        match self {
+            J::Arr(a) => a,
+            _ => &[],
+        }
+    }
+    pub fn entries(&self) -> &[(String, J)] {
+        match self {
+            J::Obj(o) => o,
+            _ => &[],
+        }
+    }
     pub fn get_mut(&mut self, key: &str) -> Option<&mut J> {
         match self {
             J::Obj(v) => v.iter_mut().find(|(k, _)| k == key).map(|(_, x)| x),

@@ -1,19 +1,20 @@
-//! The packing stage must reproduce the committed `assets/packed` sheets, data maps and manifest.
-
+//! The whole build (sheets, data maps, LUTs, scenes, island layout, manifest, asset index) must reproduce the
+//! committed `assets/packed` byte for byte.
 use std::path::PathBuf;
-use strata_art::{pack, palette::Palette, specs};
-
-fn repo() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
+use strata_art::{assemble, pack, palette::Palette, recipes::Recipes, specs};
 
 #[test]
-fn packed_sheets_and_manifest_match_committed_files() {
-    let repo = repo();
+fn packed_output_matches_committed_files() {
+    let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let pal = Palette::load(&repo).unwrap();
-    let rc = specs::Recipes::load(&repo, false).unwrap();
+    let rc = Recipes::load(&repo, false).unwrap();
     let list = specs::expand_specs(&rc).unwrap();
     let packed = pack::pack(&repo, &rc, &list, &pal).unwrap();
-    assert_eq!(packed.images.len(), 12, "6 sheets, 2 LUTs, 4 data maps");
-    pack::check_committed(&repo, &packed).unwrap();
+    let built = assemble::assemble(&rc, &pal, packed).unwrap();
+    assert_eq!(
+        built.images.len(),
+        20,
+        "6 sheets, 2 LUTs, 4 data maps, 8 scenes"
+    );
+    assemble::check_committed(&repo, &built).unwrap();
 }
