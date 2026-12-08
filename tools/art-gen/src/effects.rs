@@ -699,6 +699,50 @@ fn tremor_dust(f: i32, n: i32) -> Canvas {
     c
 }
 
+fn wildfire(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    c.rect(3, 19, 20, 21, "soft_black");
+    for k in 0..4 {
+        let x = 4 + k * 4;
+        let h = 6 + (f + k * 2) % 4 * 2;
+        c.rect(x, 20 - h, x + 2, 20, "lava_dark");
+        c.rect(x, 20 - h + 2, x + 2, 20, "lava_hot");
+        c.rect(x + 1, 20 - h + 3, x + 1, 20 - h / 2, "pale_gold");
+    }
+    c
+}
+
+fn smoke_column(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    c.rect(9, 18, 14, 21, "ash_dark");
+    for k in 0..4 {
+        let y = 16 - k * 4;
+        let x = 9 + (f + k) % 2 - k / 2;
+        c.rect(
+            x,
+            y,
+            x + 4 + k / 2,
+            y + 2,
+            if k % 2 == 0 { "ash_mid" } else { "ash_dark" },
+        );
+    }
+    c
+}
+
+fn ember_drift(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    for k in 0..5 {
+        let x = 3 + k * 4 + (f * 2 + k) % 3;
+        let y = 18 - (f * 3 + k * 5) % 14;
+        c.px(x, y, if k % 2 == 0 { "lava_hot" } else { "pale_gold" });
+        c.px(x + 1, y + 1, "lava_dark");
+    }
+    c
+}
+
 /// Kinds by recipe name (`data/art/recipes/effects.json`).
 pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
     Some(match kind {
@@ -727,6 +771,9 @@ pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
         "warm-steam" => warm_steam,
         "eruption-plume" => eruption_plume,
         "tremor-dust" => tremor_dust,
+        "wildfire" => wildfire,
+        "smoke-column" => smoke_column,
+        "ember-drift" => ember_drift,
         "pact-seal" => pact_seal,
         "signal-fire" => signal_fire,
         "clash-spark" => clash_spark,

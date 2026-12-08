@@ -1597,6 +1597,86 @@
     "KSSSSSSSSK",
     "KKKKKKKKKK"
    ]
+  },
+  {
+   "name": "fire",
+   "group": "overlay",
+   "glyph": [
+    "....KK....",
+    "...KRRK...",
+    "..KRYRRK..",
+    "..KRYYRK..",
+    ".KRRYYRRK.",
+    ".KRYYYYRK.",
+    ".KRRYYRRK.",
+    "..KRRRRK..",
+    "...KKKK...",
+    ".........."
+   ]
+  },
+  {
+   "name": "firebreak",
+   "group": "overlay",
+   "glyph": [
+    "KKKKKKKKKK",
+    "KNNNKKNNNK",
+    "KNNNKYKNNK",
+    "KNNNKYKNNK",
+    "KNNNKKKNNK",
+    "KNNNKYKNNK",
+    "KNNNKYKNNK",
+    "KNNNKKKNNK",
+    "KKKKKKKKKK",
+    ".........."
+   ]
+  },
+  {
+   "name": "dry-wind",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "KKKKKKK...",
+    "KYYYYYYK..",
+    "KKKKKKKKK.",
+    "...KYYYYYK",
+    "....KKKKKK",
+    "KKKKKKK...",
+    "KYYYYYYK..",
+    "KKKKKKKK..",
+    ".........."
+   ]
+  },
+  {
+   "name": "embers",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..KK......",
+    "..KRK..KK.",
+    "..KKK..KRK",
+    "......KRK.",
+    "KK....KKK.",
+    "KRK.......",
+    "KKK..KK...",
+    "....KRRK..",
+    "....KKKK.."
+   ]
+  },
+  {
+   "name": "burnt",
+   "group": "overlay",
+   "glyph": [
+    "..........",
+    "..KKKKKK..",
+    ".KDDDDDDK.",
+    ".KDKDDKDK.",
+    ".KDDDDDDK.",
+    ".KDKDDKDK.",
+    ".KDDDDDDK.",
+    "..KKKKKK..",
+    "..........",
+    ".........."
+   ]
   }
  ]
 }

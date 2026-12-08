@@ -226,6 +226,27 @@
    "frames": 4,
    "fps": 5,
    "use": "an urgent volcano warning: the ground shakes"
+  },
+  {
+   "id": "effect_system_village_wildfire_loop",
+   "kind": "wildfire",
+   "frames": 4,
+   "fps": 6,
+   "use": "an urgent fire warning: the blaze reaches the town"
+  },
+  {
+   "id": "effect_system_village_smoke-column_loop",
+   "kind": "smoke-column",
+   "frames": 4,
+   "fps": 6,
+   "use": "fire signs: dry wind and smoke on the horizon"
+  },
+  {
+   "id": "effect_system_village_ember-drift_loop",
+   "kind": "ember-drift",
+   "frames": 4,
+   "fps": 6,
+   "use": "an urgent fire warning: embers carried on the wind"
   }
  ]
 }

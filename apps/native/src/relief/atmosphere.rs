@@ -242,6 +242,24 @@ pub fn volcano_effects(urgent: bool, evacuated: bool) -> Vec<Placement> {
     placed
 }
 
+/// Flipbooks for a fire: smoke on the signs, flames and embers when the blaze is certain
+/// (smaller if a firebreak was cut).
+pub fn fire_effects(urgent: bool, firebreak: bool) -> Vec<Placement> {
+    if !urgent {
+        return vec![("smoke-column", vec2(-2.8, -2.0), 0.0, 1.6)];
+    }
+    vec![
+        ("smoke-column", vec2(-2.8, -2.0), 0.0, 2.2),
+        (
+            "wildfire",
+            vec2(-2.6, -1.6),
+            0.0,
+            if firebreak { 1.2 } else { 2.0 },
+        ),
+        ("ember-drift", vec2(-1.8, -2.4), 0.8, 1.6),
+    ]
+}
+
 /// Grain being poured into the stores while the harvest is brought in.
 pub fn harvest_effects(season: Season) -> Vec<Placement> {
     if season == Season::Harvest {
@@ -405,6 +423,11 @@ impl Atmosphere {
                 if let Some(watch) = campaign.volcano_watch(town) {
                     for (name, offset, lift, size) in volcano_effects(watch.urgent, watch.evacuated)
                     {
+                        put(name, *site + offset, lift, size);
+                    }
+                }
+                if let Some(watch) = campaign.fire_watch(town) {
+                    for (name, offset, lift, size) in fire_effects(watch.urgent, watch.firebreak) {
                         put(name, *site + offset, lift, size);
                     }
                 }
@@ -720,6 +743,19 @@ mod tests {
             .chain(volcano_effects(false, false))
             .chain(volcano_effects(true, true))
         {
+            assert!(books.contains_key(name), "missing flipbook {name}");
+        }
+    }
+
+    #[test]
+    fn fires_place_known_flipbooks_and_a_firebreak_shrinks_the_blaze() {
+        assert_eq!(fire_effects(false, false).len(), 1);
+        let (open, cut) = (fire_effects(true, false), fire_effects(true, true));
+        assert_eq!(open.len(), cut.len());
+        let size = |placed: &[Placement]| placed.iter().find(|p| p.0 == "wildfire").unwrap().3;
+        assert!(size(&cut) < size(&open));
+        let books = load_books();
+        for (name, ..) in open.into_iter().chain(fire_effects(false, false)) {
             assert!(books.contains_key(name), "missing flipbook {name}");
         }
     }

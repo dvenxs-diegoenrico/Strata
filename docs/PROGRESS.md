@@ -897,6 +897,13 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   sick and a pennant under quarantine, steam on volcano signs, plume plus tremors on the urgent warning (and a dust trail
   once evacuated), and ashfall while a town's soil is below zero. Placement is unit-tested; the live effects are not
   rendered. `arte verify` reproduces 925 PNGs.
+- Fire wave (new art, Rust-only; follows fires, replay version 26):
+  `data/art/recipes/fire_kit.json` (fire station and cistern x3 states; water barrel, bucket rack, firebreak stakes,
+  fire bell, charred stump, water cart; char-field and firebreak-strip terrain; fire warden), five icons (fire,
+  firebreak, dry-wind, embers, burnt) and three flipbooks (`wildfire`, `smoke-column`, `ember-drift`). 27 new assets,
+  `fire_kit` manifest block, `fire-kit` tag. The relief view places the buildings and props around the towns and shows
+  a smoke column on the fire signs and flames plus embers on the urgent warning (smaller flames once a firebreak is cut).
+  Placement is unit-tested; the live effects are not rendered. `arte verify` reproduces 952 PNGs.
 
 ### Decisions and deviations
 
