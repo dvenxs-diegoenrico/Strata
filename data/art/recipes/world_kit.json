@@ -1,0 +1,388 @@
+{
+ "version": 1,
+ "note": "World kit (appended after every existing sprite so UVs never move). buildings: 3 states each; props: transparent scatter sprites; terrain: opaque seamless tiles; crowd: extra villagers (24px idle + walking-a/b, 32x48 tall idle, neutral portrait).",
+ "buildings": [
+  {
+   "category": "building",
+   "biome": "harbor",
+   "era": "town",
+   "variant": "inn-a",
+   "style": "inn",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "riverine",
+   "era": "village",
+   "variant": "mill-a",
+   "style": "mill",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "highland",
+   "era": "village",
+   "variant": "chapel-a",
+   "style": "chapel",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "terraced",
+   "era": "village",
+   "variant": "granary-a",
+   "style": "granary",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "ashland",
+   "era": "village",
+   "variant": "watchtower-a",
+   "style": "watchtower",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "coastal",
+   "era": "town",
+   "variant": "lighthouse-a",
+   "style": "lighthouse",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "riverine",
+   "era": "town",
+   "variant": "bakery-a",
+   "style": "bakery",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "highland",
+   "era": "institutions",
+   "variant": "school-a",
+   "style": "school",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  }
+ ],
+ "props": [
+  {
+   "id": "prop_riverine_village_well-a_base",
+   "kind": "well"
+  },
+  {
+   "id": "prop_harbor_village_signpost-a_base",
+   "kind": "signpost"
+  },
+  {
+   "id": "prop_harbor_town_stall-a_base",
+   "kind": "stall"
+  },
+  {
+   "id": "prop_terraced_village_cart-a_base",
+   "kind": "cart"
+  },
+  {
+   "id": "prop_ashland_origins_campfire-a_base",
+   "kind": "campfire"
+  },
+  {
+   "id": "prop_highland_origins_menhir-a_base",
+   "kind": "menhir"
+  },
+  {
+   "id": "prop_woodland_origins_flowers-a_base",
+   "kind": "flowers"
+  },
+  {
+   "id": "prop_woodland_village_logpile-a_base",
+   "kind": "logpile"
+  },
+  {
+   "id": "prop_terraced_village_fence-a_base",
+   "kind": "fence"
+  }
+ ],
+ "terrain": [
+  {
+   "id": "terrain_terraced_village_field-a_base",
+   "kind": "field"
+  },
+  {
+   "id": "terrain_woodland_origins_meadow-a_base",
+   "kind": "meadow"
+  },
+  {
+   "id": "terrain_riverine_origins_marsh-a_base",
+   "kind": "marsh"
+  },
+  {
+   "id": "terrain_harbor_town_plaza-a_base",
+   "kind": "plaza"
+  }
+ ],
+ "crowd": [
+  {
+   "facial_hair": "none",
+   "headwear": "headband",
+   "accessory": "none",
+   "id": "wren",
+   "name": "Wren Alder",
+   "culture": "woodland",
+   "era": "origins",
+   "skin": "b",
+   "head_shape": "oval",
+   "eyes": "almond",
+   "brows": "soft",
+   "nose": "small",
+   "hair": "long",
+   "hair_color": "hair_black",
+   "cut": "wrap",
+   "cloth_base": "moss",
+   "cloth_accent": "undyed"
+  },
+  {
+   "facial_hair": "beard",
+   "headwear": "none",
+   "accessory": "satchel",
+   "id": "dag",
+   "name": "Dag Holloway",
+   "culture": "highland",
+   "era": "village",
+   "skin": "a",
+   "head_shape": "square",
+   "eyes": "small",
+   "brows": "thick",
+   "nose": "broad",
+   "hair": "short",
+   "hair_color": "hair_blond",
+   "cut": "tunic",
+   "cloth_base": "slate",
+   "cloth_accent": "madder"
+  },
+  {
+   "facial_hair": "none",
+   "headwear": "none",
+   "accessory": "none",
+   "id": "pia",
+   "name": "Pia Marsh",
+   "culture": "riverine",
+   "era": "village",
+   "skin": "d",
+   "head_shape": "round",
+   "eyes": "round",
+   "brows": "soft",
+   "nose": "small",
+   "hair": "bun",
+   "hair_color": "hair_brown",
+   "cut": "tunic",
+   "cloth_base": "ochre",
+   "cloth_accent": "charcoal"
+  },
+  {
+   "facial_hair": "stubble",
+   "headwear": "cap",
+   "accessory": "none",
+   "id": "fenn",
+   "name": "Fenn Ostrel",
+   "culture": "harbor",
+   "era": "town",
+   "skin": "c",
+   "head_shape": "oval",
+   "eyes": "round",
+   "brows": "straight",
+   "nose": "long",
+   "hair": "cropped",
+   "hair_color": "hair_auburn",
+   "cut": "tunic",
+   "cloth_base": "indigo",
+   "cloth_accent": "ochre"
+  },
+  {
+   "facial_hair": "none",
+   "headwear": "none",
+   "accessory": "necklace",
+   "id": "sabe",
+   "name": "Sabe Quill",
+   "culture": "harbor",
+   "era": "town",
+   "skin": "e",
+   "head_shape": "round",
+   "eyes": "almond",
+   "brows": "straight",
+   "nose": "small",
+   "hair": "short",
+   "hair_color": "hair_black",
+   "cut": "robe",
+   "cloth_base": "berry",
+   "cloth_accent": "undyed"
+  },
+  {
+   "facial_hair": "mustache",
+   "headwear": "hood",
+   "accessory": "none",
+   "id": "roan",
+   "name": "Roan Pike",
+   "culture": "coastal",
+   "era": "village",
+   "skin": "a",
+   "head_shape": "square",
+   "eyes": "small",
+   "brows": "thick",
+   "nose": "broad",
+   "hair": "covered",
+   "hair_color": "hair_brown",
+   "cut": "tunic",
+   "cloth_base": "charcoal",
+   "cloth_accent": "madder"
+  },
+  {
+   "facial_hair": "none",
+   "headwear": "none",
+   "accessory": "scarf",
+   "id": "ilse",
+   "name": "Ilse Verrin",
+   "culture": "terraced",
+   "era": "institutions",
+   "skin": "f",
+   "head_shape": "oval",
+   "eyes": "almond",
+   "brows": "soft",
+   "nose": "small",
+   "hair": "long",
+   "hair_color": "hair_black",
+   "cut": "robe",
+   "cloth_base": "indigo",
+   "cloth_accent": "ochre"
+  },
+  {
+   "facial_hair": "beard",
+   "headwear": "none",
+   "accessory": "none",
+   "id": "tove",
+   "name": "Tove Brandt",
+   "culture": "ashland",
+   "era": "origins",
+   "skin": "d",
+   "head_shape": "square",
+   "eyes": "small",
+   "brows": "thick",
+   "nose": "long",
+   "hair": "cropped",
+   "hair_color": "hair_black",
+   "cut": "wrap",
+   "cloth_base": "charcoal",
+   "cloth_accent": "berry"
+  },
+  {
+   "facial_hair": "none",
+   "headwear": "none",
+   "accessory": "earring",
+   "id": "maru",
+   "name": "Maru Selk",
+   "culture": "riverine",
+   "era": "town",
+   "skin": "b",
+   "head_shape": "round",
+   "eyes": "round",
+   "brows": "soft",
+   "nose": "broad",
+   "hair": "bun",
+   "hair_color": "hair_auburn",
+   "cut": "robe",
+   "cloth_base": "moss",
+   "cloth_accent": "ochre"
+  },
+  {
+   "facial_hair": "mustache",
+   "headwear": "cap",
+   "accessory": "none",
+   "id": "ossi",
+   "name": "Ossi Crane",
+   "culture": "highland",
+   "era": "industry",
+   "skin": "c",
+   "head_shape": "oval",
+   "eyes": "round",
+   "brows": "straight",
+   "nose": "long",
+   "hair": "short",
+   "hair_color": "hair_brown",
+   "cut": "tunic",
+   "cloth_base": "slate",
+   "cloth_accent": "undyed"
+  },
+  {
+   "facial_hair": "none",
+   "headwear": "none",
+   "accessory": "scarf",
+   "id": "jun",
+   "name": "Jun Ardel",
+   "culture": "coastal",
+   "era": "networks",
+   "skin": "e",
+   "head_shape": "oval",
+   "eyes": "almond",
+   "brows": "straight",
+   "nose": "small",
+   "hair": "short",
+   "hair_color": "hair_black",
+   "cut": "tunic",
+   "cloth_base": "indigo",
+   "cloth_accent": "berry"
+  },
+  {
+   "facial_hair": "none",
+   "headwear": "headband",
+   "accessory": "none",
+   "id": "kale",
+   "name": "Kale Rowe",
+   "culture": "terraced",
+   "era": "contemporary",
+   "skin": "a",
+   "head_shape": "round",
+   "eyes": "small",
+   "brows": "soft",
+   "nose": "small",
+   "hair": "long",
+   "hair_color": "hair_blond",
+   "cut": "wrap",
+   "cloth_base": "ochre",
+   "cloth_accent": "charcoal"
+  }
+ ]
+}

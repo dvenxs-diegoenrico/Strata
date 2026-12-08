@@ -52,6 +52,10 @@ class Base(unittest.TestCase):
     def ids(self, prefix="", contains=""):
         return [i for i in self.by_id if i.startswith(prefix) and contains in i]
 
+    def core_ids(self, prefix="", contains=""):
+        """ids() without the world-kit crowd, which is tested in TestWorldKit."""
+        return [i for i in self.ids(prefix, contains) if self.by_id[i]["details"].get("kit") != "world-kit"]
+
 
 class TestPaletteAndNaming(Base):
     def test_art_bible_ui_tokens_exact(self):
@@ -118,12 +122,12 @@ class TestPaletteAndNaming(Base):
 
 class TestCharacters(Base):
     def test_twelve_distinct_base_characters(self):
-        base = self.ids("character_", "-adult_idle")
+        base = self.core_ids("character_", "-adult_idle")
         self.assertEqual(len(base), 12)
         hashes = {sha(self.root / "assets/raw_generated/sprites" / f"{i}.png") for i in base}
         self.assertEqual(len(hashes), 12)
         ph = {sha(self.root / "assets/raw_generated/portraits" / f"{i}.png")
-              for i in self.ids("portrait_", "-adult_neutral")}
+              for i in self.core_ids("portrait_", "-adult_neutral")}
         self.assertEqual(len(ph), 12)
         self.assertGreaterEqual(len({c["culture"] for c in self.cast["characters"]}), 5)
         self.assertGreaterEqual(len({c["era"] for c in self.cast["characters"]}), 3)
@@ -226,14 +230,14 @@ class TestTiles(Base):
         self.assertEqual(len(self.ids("prop_", "bridge")), 1)
 
     def test_four_house_variants_plus_four_civic_buildings(self):
-        houses = {i.split("_")[3] for i in self.ids("building_", "house-")}
+        houses = {i.split("_")[3] for i in self.ids("building_") if i.split("_")[3].startswith("house-")}
         self.assertEqual(houses, {"house-a", "house-b", "house-c", "house-d"})
         for kind in ("market", "workshop", "farm", "civic"):
             self.assertTrue(self.ids("building_", f"{kind}-"), kind)
 
     def test_every_building_has_intact_construction_damaged_and_they_differ(self):
         variants = {tuple(i.split("_")[:4]) for i in self.ids("building_")}
-        self.assertEqual(len(variants), 8)
+        self.assertEqual(len(variants), 8 + 8)                    # the original eight + the world kit's eight
         for v in variants:
             hs = []
             for st in ("intact", "construction", "damaged"):
@@ -243,7 +247,7 @@ class TestTiles(Base):
             self.assertEqual(len(set(hs)), 3, v)
 
     def test_house_variants_have_distinct_silhouette_or_palette(self):
-        hs = {sha(self.root / "assets/raw_generated/sprites" / f"{i}.png") for i in self.ids("building_", "house-") if i.endswith("intact")}
+        hs = {sha(self.root / "assets/raw_generated/sprites" / f"{i}.png") for i in self.ids("building_") if i.split("_")[3].startswith("house-") and i.endswith("intact")}
         self.assertEqual(len(hs), 4)
 
     def test_buildings_have_transparent_background_and_ink_outline(self):
@@ -286,10 +290,10 @@ class TestPackingAndManifest(Base):
         cats = {}
         for a in self.manifest["assets"]:
             cats[a["category"]] = cats.get(a["category"], 0) + 1
-        self.assertEqual(cats["building"], 24)
+        self.assertEqual(cats["building"], 24 + 24)                # + 8 world-kit styles x 3 states
         self.assertEqual(cats["profession"], 12)
-        self.assertEqual(cats["portrait"], 96 + 9)
-        self.assertEqual(cats["character"], 12 + 9 + 144 + 36)     # 12-state set + the 32x48 street-zoom set (12 x idle/walking-a/b)
+        self.assertEqual(cats["portrait"], 96 + 9 + 12)         # + 12 world-kit crowd portraits
+        self.assertEqual(cats["character"], 12 + 9 + 144 + 36 + 48)     # 12-state set + the 32x48 street-zoom set (12 x idle/walking-a/b)
         self.assertEqual(cats["effect"], 3 + 3 + 12)               # 3 weather overlays + 3 smoke-puff stages + 12 flipbook strips
         self.assertEqual(self.manifest["scenes"].__len__(), 8)
         self.assertEqual(self.sheets["portraits"].size[0], 8 * 48)
@@ -1035,7 +1039,7 @@ class TestLut3DAndProps(Base):
 
     def test_prop_sprites_exist_and_are_transparent_billboards(self):
         want = {"tree-a", "tree-b", "palm-a", "shrub-a", "shrub-b", "reeds-a", "rock-a", "rock-b", "crate-a", "barrel-a", "haystack-a"}
-        props = [a for a in self.manifest["assets"] if a["details"].get("tile_role") == "prop"]
+        props = [a for a in self.manifest["assets"] if a["details"].get("tile_role") == "prop" and a["details"].get("kit") != "world-kit"]
         self.assertEqual({a["variant"] for a in props}, want)
         for a in props:
             im = self.sheets["sprites"].crop((a["x"], a["y"], a["x"] + 24, a["y"] + 24))
@@ -1493,16 +1497,16 @@ class TestTallCharacters(Base):
 
     def test_36_assets_on_a_grid_sheet_with_uvs(self):
         info = self.manifest["sheets"]["sprites_tall"]
-        self.assertEqual((info["layout"], info["cell"], info["columns"], info["size"]), ("grid", [32, 48], 12, [384, 144]))
+        self.assertEqual((info["layout"], info["cell"], info["columns"], info["size"]), ("grid", [32, 48], 12, [384, 192]))
         for r, st in enumerate(self.STATES):
             for col, c in enumerate(self.cast["characters"]):
                 a = self.by_id[self.tid(c, st)]
                 P.parse_name(a["id"])
                 self.assertEqual((a["sheet"], a["x"], a["y"], a["w"], a["h"], a["col"], a["row"]), ("sprites_tall.png", col * 32, r * 48, 32, 48, col, r))
-                self.assertEqual(a["uv"], [round(col * 32 / 384, 6), round(r * 48 / 144, 6), round((col + 1) * 32 / 384, 6), round((r + 1) * 48 / 144, 6)])
+                self.assertEqual(a["uv"], [round(col * 32 / 384, 6), round(r * 48 / 192, 6), round((col + 1) * 32 / 384, 6), round((r + 1) * 48 / 192, 6)])
                 self.assertEqual(a["raw"], f"assets/raw_generated/sprites_tall/{a['id']}.png")
                 self.assertEqual(self.img(a["id"]).size, (32, 48))
-        self.assertEqual(len(self.ids("character_", "-tall_")), 36)
+        self.assertEqual(len(self.core_ids("character_", "-tall_")), 36)
 
     def test_every_pose_and_character_is_distinct(self):
         hs = {self.img(self.tid(c, st)).tobytes() for c in self.cast["characters"] for st in self.STATES}
@@ -1598,7 +1602,7 @@ class TestTallCharacters(Base):
 
     def test_24px_set_is_untouched(self):
         self.assertEqual(self.manifest["sheets"]["sprites"]["cell"], [24, 24])
-        self.assertEqual(len(self.ids("character_", "-adult_idle")), 12)
+        self.assertEqual(len(self.core_ids("character_", "-adult_idle")), 12)
 
 
 class TestNightGrading(Base):
@@ -1807,6 +1811,65 @@ class TestEraSignifiers(Base):
                 P.build(root, quiet=True)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+
+class TestWorldKit(Base):
+    BUILDINGS = {"inn-a": "harbor_town", "mill-a": "riverine_village", "chapel-a": "highland_village",
+                 "granary-a": "terraced_village", "watchtower-a": "ashland_village", "lighthouse-a": "coastal_town",
+                 "bakery-a": "riverine_town", "school-a": "highland_institutions"}
+    PROPS = ["well", "signpost", "stall", "cart", "campfire", "menhir", "flowers", "logpile", "fence"]
+
+    def test_eight_new_buildings_with_three_states_each(self):
+        for v, be in self.BUILDINGS.items():
+            for st in ("intact", "construction", "damaged"):
+                i = f"building_{be.split('_')[0]}_{be.split('_')[1]}_{v}_{st}"
+                self.assertIn(i, self.by_id, i)
+                P.parse_name(i)
+                self.assertEqual(self.by_id[i]["sheet"], "sprites.png")
+            imgs = {st: Image.open(self.root / self.by_id[f"building_{be.split('_')[0]}_{be.split('_')[1]}_{v}_{st}"]["raw"]).convert("RGBA").tobytes()
+                    for st in ("intact", "construction", "damaged")}
+            self.assertEqual(len(set(imgs.values())), 3, f"{v}: states must differ")
+
+    def test_new_buildings_are_distinct_from_the_original_eight(self):
+        old = {Image.open(self.root / a["raw"]).convert("RGBA").tobytes() for i, a in self.by_id.items()
+               if i.startswith("building_") and "_intact" in i and a["details"].get("kit") != "world-kit"}
+        for v, be in self.BUILDINGS.items():
+            i = f"building_{be.split('_')[0]}_{be.split('_')[1]}_{v}_intact"
+            self.assertNotIn(Image.open(self.root / self.by_id[i]["raw"]).convert("RGBA").tobytes(), old, v)
+
+    def test_props_and_terrain_registered_and_terrain_is_opaque(self):
+        wk = self.manifest["world_kit"]
+        self.assertEqual(len(wk["props"]), len(self.PROPS))
+        for i in wk["props"] + wk["terrain"]:
+            self.assertIn(i, self.by_id, i)
+        for i in wk["terrain"]:
+            im = Image.open(self.root / self.by_id[i]["raw"]).convert("RGBA")
+            self.assertEqual({p[3] for p in im.getdata()}, {255}, i)
+        for i in wk["props"]:
+            im = Image.open(self.root / self.by_id[i]["raw"]).convert("RGBA")
+            self.assertTrue(any(im.getpixel((x, 21))[3] for x in range(24)), f"{i}: feet on row 21")
+
+    def test_crowd_of_twelve_has_idle_walk_tall_and_portrait_and_is_distinct(self):
+        crowd = self.manifest["world_kit"]["crowd"]
+        self.assertEqual(len(crowd), 12)
+        self.assertTrue({"networks", "contemporary", "industry"} <= {c["era"] for c in crowd}, "spans later eras")
+        seen = set()
+        for c in crowd:
+            pre = f"character_{c['culture']}_{c['era']}_{c['id']}"
+            for i in (f"{pre}-adult_idle", f"{pre}-adult_walking-a", f"{pre}-adult_walking-b", f"{pre}-tall_idle",
+                      f"portrait_{c['culture']}_{c['era']}_{c['id']}-adult_neutral"):
+                self.assertIn(i, self.by_id, i)
+            seen.add(Image.open(self.root / self.by_id[f"{pre}-adult_idle"]["raw"]).convert("RGBA").tobytes())
+        self.assertEqual(len(seen), 12)
+        cast_ids = {c["id"] for c in self.cast["characters"]}
+        self.assertFalse(cast_ids & {c["id"] for c in crowd}, "crowd ids must not collide with the starter cast")
+
+    def test_kit_is_appended_after_the_original_sprites(self):
+        last_old = max(a["row"] * 16 + a["col"] for i, a in self.by_id.items()
+                       if a["sheet"] == "sprites.png" and a["details"].get("kit") != "world-kit")
+        first_kit = min(a["row"] * 16 + a["col"] for a in self.by_id.values()
+                        if a["sheet"] == "sprites.png" and a["details"].get("kit") == "world-kit")
+        self.assertGreater(first_kit, last_old)
 
 
 if __name__ == "__main__":

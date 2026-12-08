@@ -32,6 +32,7 @@ import render_tiles as rt  # noqa: E402
 import render_effects as rfx  # noqa: E402
 import render_foliage as rfo  # noqa: E402
 import render_surface as rsf  # noqa: E402
+import render_world_kit as rwk  # noqa: E402
 import render_icons as ric  # noqa: E402
 import render_ui as rui  # noqa: E402
 import scenes as sc  # noqa: E402
@@ -102,7 +103,7 @@ def load_asset_recipes(root: Path):
     """Recipes added for the HD-2D look upgrade (foliage, effects, tall characters). Missing files are fine."""
     r = root / "data/art/recipes"
     out = {}
-    for k in ("foliage", "effects", "tall"):
+    for k in ("foliage", "effects", "tall", "world_kit"):
         f = r / f"{k}.json"
         out[k] = json.loads(f.read_text()) if f.exists() else None
     return out
@@ -330,6 +331,33 @@ def expand_specs(cast, profs, tiles, icons=None, ui=None, extra=None):
                 kind=e["kind"], frames=n, fps=e["fps"], use=e["use"], footprint=[1, 1], anchor=[fp // 2, fp - 1],
                 tile_role="flipbook", sibling_states=["loop"],
                 animation={"frames": n, "fps": e["fps"], "frame_size": [fp, fp], "layout": "horizontal-strip", "loop": True})
+    # --- world kit (appended after everything else): extra buildings, props, terrain and a crowd of extra villagers
+    wk = extra.get("world_kit")
+    if wk:
+        for b in wk["buildings"]:
+            for st in b["states"]:
+                aid = f"{b['category']}_{b['biome']}_{b['era']}_{b['variant']}_{st}"
+                add(aid, "sprites", (lambda b=b, st=st, aid=aid: rwk.render_kit_building(b["style"], st, seeded_rng(aid))),
+                    kind=b["style"], footprint=[1, 1], anchor=[12, 23], tile_role="building", sibling_states=b["states"],
+                    kit="world-kit")
+        for e in wk["props"]:
+            add(e["id"], "sprites", (lambda e=e: rwk.kit_prop(e["kind"], seeded_rng(e["id"]))),
+                kind=e["kind"], footprint=[1, 1], anchor=[12, 23], tile_role="prop", kit="world-kit")
+        for t in wk["terrain"]:
+            add(t["id"], "sprites", (lambda t=t: rwk.kit_terrain(t["kind"], seeded_rng(t["id"]))),
+                kind=t["kind"], footprint=[1, 1], anchor=[12, 12], tile_role="terrain", kit="world-kit")
+        for c in wk["crowd"]:
+            pre = f"character_{c['culture']}_{c['era']}_{c['id']}"
+            add(f"{pre}-adult_idle", "sprites", (lambda c=c: rch.render_sprite(c, "adult")), character=c["id"], age="adult",
+                footprint=[1, 1], anchor=[12, 23], kit="world-kit")
+            for st in ("walking-a", "walking-b"):
+                add(f"{pre}-adult_{st}", "sprites", (lambda c=c, st=st: rch.render_sprite(c, "adult", state=st)),
+                    character=c["id"], age="adult", footprint=[1, 1], anchor=[12, 23], kit="world-kit")
+            add(f"{pre}-tall_idle", "sprites_tall", (lambda c=c: rct.render_tall(c, "idle")), character=c["id"], age="adult",
+                pose="idle", footprint=[1, 1], anchor=[16, 45], tile_role="character-tall", kit="world-kit")
+            add(f"portrait_{c['culture']}_{c['era']}_{c['id']}-adult_neutral", "portraits",
+                (lambda c=c: rch.render_portrait(c, "adult", "neutral")), character=c["id"], age="adult",
+                expression="neutral", anchor=[24, 47], kit="world-kit")
     return specs
 
 
@@ -536,6 +564,13 @@ def build(root: Path, quiet=False):
         manifest["foliage"] = {"leaf_clumps": [c["id"] for c in extra["foliage"]["clumps"]], "ramp": extra["foliage"]["ramp"],
                                "ramp_hex": [pal.colors[n] for n in extra["foliage"]["ramp"]], "glint": pal.colors[extra["foliage"]["glint"]],
                                "card_px": [24, 24], "note": "cutout cards (alpha < 0.5 discarded); light them with the canopy sphere normal"}
+    if extra.get("world_kit"):
+        wk = extra["world_kit"]
+        manifest["world_kit"] = {
+            "buildings": [f"{b['category']}_{b['biome']}_{b['era']}_{b['variant']}" for b in wk["buildings"]],
+            "props": [e["id"] for e in wk["props"]], "terrain": [t["id"] for t in wk["terrain"]],
+            "crowd": [{"id": c["id"], "name": c["name"], "culture": c["culture"], "era": c["era"]} for c in wk["crowd"]],
+            "note": "appended after all existing sprites; place them from the layout or era data as needed"}
     era_file = root / "data/art/recipes/era_signifiers.json"
     if era_file.exists():
         ids = {a["id"] for a in manifest["assets"]}

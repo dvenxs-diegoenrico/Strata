@@ -121,3 +121,9 @@ Every new asset is in `assets/packed/manifest.json` with `id, sheet, x,y,w,h, co
 - 7 era emblem icons (banner-shaped badges, category by shape): `icon_system_origins_era-{origins,agrarian,industrial,grid,network,bio,horizon}_intact` in `icons.png` (appended after the 20 existing icons, so those UVs did not move).
 - `data/art/recipes/era_signifiers.json` -> `manifest["era_signifiers"]`: per era index 1..7 `key, label, icon, icon_uv, accent/accent_hex, world_fx/world_fx_ids (flipbook kinds), building_tint`. The sim only needs to emit the era index; viewers look the rest up here. The build fails if an icon, palette colour or flipbook reference is unknown.
 - Tests: 148 passing (`TestEraSignifiers`).
+
+## 15. World kit (buildings, props, terrain, crowd)
+- `data/art/recipes/world_kit.json` + `tools/art-pipeline/render_world_kit.py`: 8 building styles x 3 states (intact/construction/damaged, 24 assets, e.g. `building_harbor_town_inn-a_intact`), 9 props (`prop_<biome>_<era>_<name>-a_base`), 3 terrain tiles and 12 crowd characters. Each crowd member gets `-adult_idle`, `-adult_walking-a/b` (24px sheet), a `-tall_idle` on `sprites_tall` (sheet now 384x192, row 3) and an `-adult_neutral` portrait.
+- All kit assets carry `details.kit == "world-kit"`; `manifest["world_kit"]` summarises them. New sprites are appended last, so no existing UV moved.
+- Totals after the kit: 574 assets (building 48, character 249, portrait 117, prop 16, terrain 26).
+- Tests: `TestWorldKit`; older tests that assume the original 12-character cast use `core_ids()` (kit excluded).
