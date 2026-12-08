@@ -54,7 +54,8 @@ La auditoría completa está en [PENDIENTE.md](PENDIENTE.md). Siguientes avances
 - [x] **Epidemias** (§3.5, hito 23, `--epidemics`, versión 24): aviso 21 días antes (30 % falsas alarmas), brote SIR con inmunidad y orden de cuarentena.
 - [x] **Volcán** (§3.5, hito 24, `--volcano`, versión 25): señales 120 días antes (40 % falsas alarmas), ceniza que baja el rendimiento y suelo fértil 20 años después, orden de evacuación.
 - [x] **Incendios** (§3.5, hito 25, `--fire`, versión 26): riesgo triple en año seco, aviso a 14 días, orden de cortafuegos, pueblo a salvo 5 años después.
-- [ ] **Más desastres** (§3.5): terremoto, langosta, tormenta, meteoro.
+- [x] **Daños físicos** (§3.5, hito 26, `--damage`, versión 27): campos arrasados, casas destruidas y reconstruidas con jornales, enfermos y cuarentena restan cosecha; diques y cortafuegos protegen casas y campos.
+- [ ] **Más desastres** (§3.5): terremoto, langosta, tormenta, meteoro; mostrar los daños en el mapa y el panel.
 - [ ] **Segundo bien y cadenas de producción** (§7.1), bancos y préstamos (§7.3-7.4).
 - [ ] **Cultura y religión** (§6.1-6.2) y **tecnología viva** (§9).
 - [ ] **Niveles de detalle y cohortes** (§4.7, hito 12).

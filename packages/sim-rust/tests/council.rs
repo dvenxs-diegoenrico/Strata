@@ -21,6 +21,7 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     epidemics: false,
     volcano: false,
     fire: false,
+    damage: false,
 };
 const REALM: CampaignOptions = CampaignOptions {
     council: false,
@@ -33,6 +34,7 @@ const REALM: CampaignOptions = CampaignOptions {
     epidemics: false,
     volcano: false,
     fire: false,
+    damage: false,
     ..REPUBLIC
 };
 

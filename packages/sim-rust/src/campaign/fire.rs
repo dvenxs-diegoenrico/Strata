@@ -239,6 +239,15 @@ impl Campaign {
             text.clone(),
         );
         world.log(text);
+        self.apply_damage(
+            world,
+            town,
+            damage::Blow::Fire {
+                severity: blaze.severity,
+            },
+            blaze.firebreak,
+            Some(event),
+        );
         for id in victims {
             if world.people[id].died.is_none() {
                 self.die(world, id, DeathCause::Accident, Some(event));

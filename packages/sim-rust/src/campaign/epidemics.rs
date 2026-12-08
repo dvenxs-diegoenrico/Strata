@@ -81,6 +81,20 @@ pub struct EpidemicTotals {
     pub quarantines: u32,
 }
 
+impl Outbreak {
+    pub(super) fn sick_count(&self) -> u32 {
+        self.cases.len() as u32
+    }
+
+    pub(super) fn strikes(&self, town: usize) -> bool {
+        self.town == town && self.started
+    }
+
+    pub(super) fn is_quarantined(&self) -> bool {
+        self.quarantine
+    }
+}
+
 impl Campaign {
     pub fn epidemics_enabled(&self) -> bool {
         self.epidemics_on

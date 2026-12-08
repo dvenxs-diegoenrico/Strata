@@ -205,12 +205,21 @@ impl Campaign {
                 lost / daily_need,
                 if flood.dikes { "; los diques frenaron el golpe" } else { "" }
             );
-            self.event_add(
+            let event = self.event_add(
                 EventKind::Flood,
                 Some(town),
                 &[],
                 flood.warning.or(flood.forecast),
                 text.clone(),
+            );
+            self.apply_damage(
+                world,
+                town,
+                damage::Blow::Flood {
+                    severity: flood.severity,
+                },
+                flood.dikes,
+                Some(event),
             );
             world.log(text);
         }

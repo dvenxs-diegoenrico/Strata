@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 mod cards;
 mod careers;
 mod council;
+mod damage;
 mod diplomacy;
 mod epidemics;
 mod fire;
@@ -37,6 +38,7 @@ mod weather;
 pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
+pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
 pub use epidemics::{EpidemicTotals, EpidemicWatch};
 pub use fire::{FireTotals, FireWatch};
@@ -264,6 +266,7 @@ pub enum EventKind {
     Epidemic,
     Volcano,
     Fire,
+    Rebuild,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -398,6 +401,9 @@ pub struct Campaign {
     blazes: Vec<fire::Blaze>,
     safe_until: [u32; TOWN_COUNT],
     fire_totals: FireTotals,
+    damage_on: bool,
+    damage: [TownDamage; TOWN_COUNT],
+    damage_totals: DamageTotals,
 }
 
 impl Campaign {
@@ -500,6 +506,9 @@ impl Campaign {
             blazes: Vec::new(),
             safe_until: [0; TOWN_COUNT],
             fire_totals: FireTotals::default(),
+            damage_on: false,
+            damage: [TownDamage::default(); TOWN_COUNT],
+            damage_totals: DamageTotals::default(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -753,6 +762,9 @@ impl Campaign {
                 market.quote(world.towns[i].population, world.month, self.difficulty);
             }
         }
+        if self.day.is_multiple_of(DAYS_PER_WEEK) {
+            self.weekly_rebuild(world);
+        }
         self.health(world);
         world.month = self.day / DAYS_PER_MONTH;
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
@@ -894,6 +906,10 @@ impl Campaign {
         let mut pays = [0; TOWN_COUNT];
         let irrigation: [bool; TOWN_COUNT] = std::array::from_fn(|town| self.irrigated_today(town));
         let reserved = self.grain_in_transit();
+        let cuts: Vec<u32> = (0..TOWN_COUNT)
+            .map(|i| self.harvest_cut(i, world.towns[i].population))
+            .collect();
+        let mut lost_harvest = 0u64;
         for (i, market) in self.markets.iter_mut().enumerate() {
             market.daily = FoodReport::default();
             let town = &world.towns[i];
@@ -916,6 +932,8 @@ impl Campaign {
                 .get(i)
                 .map_or(100, |site| (80 + site.land_points / 125).clamp(90, 115));
             let potential = u64::from(workers[i]) * multiplier * season * u64::from(fertility);
+            let cut = cuts[i];
+            let potential = potential * u64::from(100 - cut) / 100;
             let room = (town.capacity * 2_800).saturating_sub(market.grain + reserved[i]);
             let store = |weather, decree| {
                 ((potential * u64::from(weather) * decree / 100_000_000_000) as u32).min(room)
@@ -940,6 +958,9 @@ impl Campaign {
                 market.daily.drought_loss =
                     store(reference_climate, reference_decree).saturating_sub(stored);
             }
+            if cut > 0 {
+                lost_harvest += u64::from(stored) * u64::from(cut) / u64::from(100 - cut);
+            }
             market.daily.harvest = stored;
             market.month.produced += stored;
             market.grain += stored;
@@ -947,6 +968,7 @@ impl Campaign {
                 pays[i] = (market.firm / 3).saturating_sub(1_000);
             }
         }
+        self.note_harvest_lost(lost_harvest);
         let mut paid = [0; TOWN_COUNT];
         let mut paid_weight = [0; TOWN_COUNT];
         for (&id, weight) in world.living.iter().zip(pay) {

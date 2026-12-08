@@ -21,12 +21,14 @@ const FLOODS: CampaignOptions = CampaignOptions {
     epidemics: false,
     volcano: false,
     fire: false,
+    damage: false,
 };
 const SPOILAGE: CampaignOptions = CampaignOptions {
     spoilage: true,
     epidemics: false,
     volcano: false,
     fire: false,
+    damage: false,
     ..FLOODS
 };
 

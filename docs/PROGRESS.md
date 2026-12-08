@@ -1572,3 +1572,36 @@ pero con las reservas ya acotadas por la podredumbre no cambia el hambre.
 
 **Open**: el incendio no destruye casas ni cultivos en pie; la sequía solo cambia la probabilidad.
 **Next**: terremoto; rumor previo a cada desastre por la red de opiniones; segundo bien.
+
+## Milestone 26 — Daños físicos de los desastres (DESIGN §3.5, replay versión 27)
+
+Hasta aquí los desastres solo mataban gente y estropeaban el grano almacenado. El mundo no se
+resentía: no había campos quemados ni casas caídas. La simulación no tiene parcelas ni edificios
+individuales (producción de grano por pueblo y `capacity` = plazas de vivienda), así que los daños
+se modelan sobre esas dos cantidades reales.
+
+**Built** (`campaign/damage.rs` + `data/world/damage.json`, flag `1<<13`, `--damage`, capa `damage`)
+- **Campos**: un incendio (15 % por punto de gravedad, 60 días), una crecida (12 % por punto, 45 días)
+  o una erupción (35 %, 90 días) arrasan parte de la cosecha en pie: la producción diaria del pueblo
+  baja ese porcentaje hasta que se resiembra.
+- **Casas**: los mismos golpes destruyen plazas de vivienda (2 % por punto en fuego y crecida, 10 %
+  la erupción). Con menos `capacity` hay menos nacimientos, no caben recién llegados y cabe menos
+  grano. Cada semana la hacienda del pueblo paga 40 monedas por plaza reconstruida (8 por semana) a
+  los hogares: las monedas se conservan; si la hacienda no alcanza, la obra se detiene.
+- **Brazos**: los enfermos no trabajan (cosecha −% de enfermos) y la cuarentena resta otro 15 %: ahora
+  tiene un precio real en grano. Diques y cortafuegos protegen también casas y campos (−70 %); la
+  evacuación salva vidas, no edificios.
+- No tira números aleatorios (solo lee lo que los desastres ya sorteaban), así que los conjuntos de
+  reglas anteriores se repiten igual. `EventKind::Rebuild` nuevo, con cadena de causa.
+- Tests `tests/damage.rs` (8): conservación de monedas, el fuego tira casas y el pueblo las rehace,
+  el cortafuegos protege casas, enfermos y cuarentena cuestan cosecha pero no casas, sin la capa nada
+  se daña, mundo más pobre con las mismas semillas, replay exacto, cabecera falsificada.
+
+**Medición** (6 semillas, 60 años, todos los desastres): ~50 campos arrasados, ~600-900 plazas
+destruidas (todas reconstruidas) y ~2 M de grano de cosecha perdido por semilla. Población final
+9 832 con daños frente a 9 750 sin ellos (+0,8 %, ruido), pero muertes por hambre 1 752 frente a
+1 570 (**+12 %**): el daño se nota en el hambre, no en el censo.
+
+**Open**: los daños no se ven en el mapa ni en el panel (solo en la Crónica y `--damage`); la
+reconstrucción no depende de los oficios ni de la madera; las inundaciones no arrastran ganado ni
+mercancías; terremoto y langosta aún no existen. **Next**: terremoto; mostrar los daños en la UI.

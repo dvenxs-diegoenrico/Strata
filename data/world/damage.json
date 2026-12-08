@@ -1,0 +1,16 @@
+{
+  "fireFieldsPercentPerSeverity": 15,
+  "fireFieldDays": 60,
+  "fireHomesPercentPerSeverity": 2,
+  "floodFieldsPercentPerSeverity": 12,
+  "floodFieldDays": 45,
+  "floodHomesPercentPerSeverity": 2,
+  "volcanoFieldsPercent": 35,
+  "volcanoFieldDays": 90,
+  "volcanoHomesPercent": 10,
+  "protectionCutPercent": 70,
+  "sickLabourPercent": 100,
+  "quarantineLabourPercent": 15,
+  "rebuildSlotsPerWeek": 8,
+  "rebuildCostPerSlot": 40
+}

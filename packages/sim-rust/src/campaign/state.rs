@@ -72,6 +72,7 @@ pub struct CampaignOptions {
     pub epidemics: bool,
     pub volcano: bool,
     pub fire: bool,
+    pub damage: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -219,6 +220,7 @@ impl World {
             campaign.epidemics_on = options.epidemics;
             campaign.volcano_on = options.volcano;
             campaign.fire_on = options.fire;
+            campaign.damage_on = options.damage;
             campaign.council = options.council || options.rebellion;
             campaign.rebellion_on = options.rebellion;
             campaign.justice = options.justice || options.rumors;
@@ -254,6 +256,7 @@ mod tests {
             epidemics: false,
             volcano: false,
             fire: false,
+            damage: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 3 {
