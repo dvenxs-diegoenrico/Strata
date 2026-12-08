@@ -799,3 +799,31 @@ conservation).
 ### Open
 
 - Codex cards, bridges between tracks, ranks 7 to 10, and contracts remain.
+
+## Art generator in Rust (`tools/art-gen`, crate `strata-art`)
+
+The procedural art generator is now Rust, pixel-exact against the PNGs that were drawn by the Python pipeline (kept at
+revision 0.7.1, the oracle). Everything is drawn with palette names, so output is palette-locked by construction.
+
+- `rng` reproduces CPython's Mersenne Twister, `seeded_rng` (SHA-256 seeding), `random()`, `randrange`, `choice`, `shuffle`.
+- Ported: effects flipbooks, leaf clumps, simulation icons, surface maps, terrain + transitions + roads + bridge + animated
+  tiles, props, elements, weather overlays, buildings, characters (24px, professions, 12 poses), portraits (8 expressions,
+  4 ages), tall 32x48 street-zoom sprites, editorial UI frames/headers/corners/seals/dividers, and the world kit
+  (8 building styles x3 states, props, terrain, 12 crowd villagers).
+- Parity tests (`tools/art-gen/tests/*_parity.rs`) compare each family with `assets/raw_generated`; the kit is compared with
+  fixtures copied from the Python line (`tests/fixtures/world_kit`).
+- New commands: `cargo strata arte generate [salida]` renders all procedural art (refuses to write inside `assets`) and
+  `cargo strata arte verify` checks the generator against every committed PNG: 471 reproduced, no orphans.
+
+### Decisions and deviations
+
+- Python's `0.7.1` literals `6.283`, `6.28` and `6.2832` are kept (with `allow(clippy::approx_constant)`): they are part of the output.
+- The kit's `meadow` terrain entry collides with a starter tile id and is skipped, exactly like the original `add()` did.
+- `0.0` UI parity relies on libm `sin/atan2/hypot` agreeing with Python's; it does on this platform.
+
+### Open
+
+- Still Python: packing into atlases, manifest, palette LUTs, normal maps and island layout (`arte build` repacks from the
+  raw PNGs but does not yet derive them), scenes, `make_palette`, and the Python tests of those stages.
+- The Python-line additions not on `main` (era emblem icons, `era_signifiers`, flipbook recipe changes, kit manifest
+  entries) need the packing stage ported before they can be merged here.

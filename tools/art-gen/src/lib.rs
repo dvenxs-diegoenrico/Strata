@@ -11,6 +11,7 @@ pub mod chargen;
 pub mod draw;
 pub mod effects;
 pub mod foliage;
+pub mod generate;
 pub mod icons;
 pub mod kitgen;
 pub mod palette;

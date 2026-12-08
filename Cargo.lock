@@ -392,6 +392,7 @@ dependencies = [
  "image",
  "serde",
  "serde_json",
+ "strata-art",
 ]
 
 [[package]]

@@ -329,7 +329,7 @@ pub fn render_stamp(st: &Stamp) -> Result<Canvas, String> {
                 c.px(
                     11 + dx,
                     11 + dy,
-                    if (dx as i32).abs() + (dy as i32).abs() < 3 {
+                    if dx.abs() + dy.abs() < 3 {
                         "roof_dark"
                     } else {
                         "roof_light"
