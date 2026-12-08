@@ -14,7 +14,7 @@ pub(super) const TRAITS: [&str; 7] = [
     "riskAppetite",
     "timePreference",
 ];
-const VALUES: [&str; 10] = [
+pub(super) const VALUES: [&str; 10] = [
     "wealth",
     "status",
     "family",

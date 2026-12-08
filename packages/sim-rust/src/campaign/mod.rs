@@ -9,11 +9,15 @@ use ledger::{pay_wages, transfer, TownEconomy};
 use rules::{life, medicine, verbs};
 use std::collections::BTreeMap;
 
+mod cards;
+mod careers;
 mod intervention;
 mod ledger;
 mod people;
 mod rules;
 mod weather;
+pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
+pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
 pub use intervention::RATIONS_COST;
 pub use ledger::{FoodReport, Household, TownDeaths};
 pub use people::{Condition, DeathCause, Life};
@@ -133,9 +137,29 @@ pub struct Decision {
 pub(crate) enum Input {
     Decree(crate::replay::Order),
     Activity(Decision),
-    Grain { tick: u32, from: usize, to: usize },
-    Rations { tick: u32, town: usize },
-    Irrigate { tick: u32, town: usize },
+    Grain {
+        tick: u32,
+        from: usize,
+        to: usize,
+    },
+    Rations {
+        tick: u32,
+        town: usize,
+    },
+    Irrigate {
+        tick: u32,
+        town: usize,
+    },
+    Choice {
+        tick: u32,
+        person: usize,
+        option: u8,
+    },
+    Career {
+        tick: u32,
+        person: usize,
+        track: u8,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -160,6 +184,8 @@ pub enum EventKind {
     RationsDelivered,
     WeatherWarning,
     Irrigation,
+    Choice,
+    Career,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -219,6 +245,13 @@ pub struct Campaign {
     events: Vec<Event>,
     pub(crate) inputs: Vec<Input>,
     pending: BTreeMap<usize, Pending>,
+    obligations: BTreeMap<usize, Obligation>,
+    card_cooldown: BTreeMap<usize, u32>,
+    standing: BTreeMap<usize, [i8; 2]>,
+    strained: std::collections::BTreeSet<usize>,
+    careers: bool,
+    jobs: BTreeMap<usize, Job>,
+    falls: BTreeMap<usize, careers::Fall>,
 }
 
 impl Campaign {
@@ -246,6 +279,13 @@ impl Campaign {
             events: Vec::new(),
             inputs: Vec::new(),
             pending: BTreeMap::new(),
+            obligations: BTreeMap::new(),
+            card_cooldown: BTreeMap::new(),
+            standing: BTreeMap::new(),
+            strained: Default::default(),
+            careers: false,
+            jobs: BTreeMap::new(),
+            falls: BTreeMap::new(),
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -479,6 +519,7 @@ impl Campaign {
         self.update_weather(world);
         self.make_decisions(world);
         self.feed(world);
+        self.settle_debts(world);
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
             for (i, market) in self.markets.iter_mut().enumerate() {
                 market.quote(world.towns[i].population, world.month, self.difficulty);
@@ -489,6 +530,7 @@ impl Campaign {
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
             self.families(world);
             self.guardians(world);
+            self.monthly_careers(world);
             self.close_month(world);
             for market in &mut self.markets {
                 market.start_month();
@@ -593,7 +635,8 @@ impl Campaign {
 
     fn feed(&mut self, world: &mut World) {
         let mut workers = [0; TOWN_COUNT];
-        let mut work = Vec::with_capacity(world.living.len());
+        let mut pay_workers = [0; TOWN_COUNT];
+        let mut pay = Vec::with_capacity(world.living.len());
         self.rations.resize(self.lives.len(), 0);
         for &id in &world.living {
             let person = &world.people[id];
@@ -606,7 +649,10 @@ impl Campaign {
                 0
             };
             workers[person.town] += weight;
-            work.push(weight);
+            // Rank moves a worker's share of the wage pool, never the pool or the harvest.
+            let share = weight * self.wage_permille(id) / 1_000;
+            pay_workers[person.town] += share;
+            pay.push(share);
             self.rations[id] = (stage.ration_permille / 100).max(1);
         }
         let mut pays = [0; TOWN_COUNT];
@@ -666,11 +712,11 @@ impl Campaign {
         }
         let mut paid = [0; TOWN_COUNT];
         let mut paid_weight = [0; TOWN_COUNT];
-        for (&id, weight) in world.living.iter().zip(work) {
+        for (&id, weight) in world.living.iter().zip(pay) {
             let j = world.people[id].town;
             if weight > 0 {
                 paid_weight[j] += weight;
-                let total = pays[j] * u64::from(paid_weight[j]) / u64::from(workers[j]);
+                let total = pays[j] * u64::from(paid_weight[j]) / u64::from(pay_workers[j]);
                 pay_wages(
                     self.lives[id].household,
                     j,
