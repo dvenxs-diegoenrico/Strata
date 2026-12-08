@@ -217,6 +217,123 @@ pub fn kit_intact(style: &str) -> Result<(Canvas, Info), String> {
             c.px(13, 18, "brass");
             (wall_top, roof) = (8, (5, 7));
         }
+        "council-hall" => {
+            wall(&mut c, 2, 10, 21, 21, "stone");
+            c.hline(2, 21, 10, "rock_light");
+            tri_roof(&mut c, 3, 6, 10, "roof_dark", "roof_light", "ash_dark");
+            c.rect(11, 1, 12, 5, "wood_dark");
+            c.rect(13, 1, 17, 3, "cloth_madder");
+            c.hline(13, 17, 3, "cloth_madder_dark");
+            c.px(11, 0, "pale_gold");
+            door(&mut c, 10, 15, 21);
+            c.rect(9, 12, 14, 14, "brass");
+            window(&mut c, 4, 14);
+            window(&mut c, 17, 14);
+            c.hline(7, 16, 21, "rock_light");
+            (wall_top, roof) = (10, (3, 6));
+        }
+        "manor" => {
+            wall(&mut c, 3, 11, 20, 21, "plaster");
+            c.rect(3, 11, 20, 12, "wood_dark");
+            tri_roof(&mut c, 4, 9, 11, "thatch_mid", "thatch_dark", "wood_dark");
+            c.rect(16, 3, 18, 8, "rock_mid");
+            c.hline(16, 18, 3, "rock_dark");
+            door(&mut c, 9, 14, 21);
+            c.rect(8, 13, 15, 13, "pale_gold");
+            window(&mut c, 4, 15);
+            window(&mut c, 17, 15);
+            c.rect(2, 19, 3, 21, "deep_forest");
+            c.rect(20, 19, 21, 21, "deep_forest");
+            (wall_top, roof) = (11, (4, 9));
+        }
+        "parish-chapel" => {
+            wall(&mut c, 5, 11, 18, 21, "plaster");
+            tri_roof(&mut c, 4, 8, 11, "roof_dark", "roof_light", "ash_dark");
+            c.rect(11, 2, 12, 6, "bone");
+            c.hline(10, 13, 4, "bone");
+            c.px(11, 1, "pale_gold");
+            c.rect(9, 12, 14, 14, "muted_blue");
+            c.hline(9, 14, 12, "bone");
+            door(&mut c, 10, 15, 21);
+            window(&mut c, 6, 15);
+            window(&mut c, 15, 15);
+            (wall_top, roof) = (11, (4, 8));
+        }
+        "guildhall" => {
+            wall(&mut c, 2, 10, 21, 21, "plaster");
+            c.rect(2, 10, 21, 11, "wood_dark");
+            tri_roof(&mut c, 3, 7, 10, "roof_light", "thatch_mid", "wood_dark");
+            c.rect(10, 12, 13, 14, "pale_gold");
+            c.hline(10, 13, 14, "brass");
+            door(&mut c, 9, 15, 21);
+            for x in [3, 6, 15, 18] {
+                c.rect(x, 14, x + 1, 17, "ink");
+                c.hline(x, x + 1, 15, "dust");
+            }
+            c.rect(1, 19, 2, 21, "brass");
+            (wall_top, roof) = (10, (3, 7));
+        }
+        "assembly-hall" => {
+            c.rect(3, 9, 20, 10, "wood_mid");
+            c.hline(3, 20, 9, "wood_light");
+            for x in [4, 9, 14, 19] {
+                c.rect(x, 11, x + 1, 21, "wood_dark");
+                c.vline(x, 11, 21, "wood_mid");
+            }
+            tri_roof(&mut c, 2, 5, 9, "roof_dark", "roof_light", "ash_dark");
+            c.rect(6, 17, 17, 21, "rock_mid");
+            c.hline(6, 17, 17, "rock_light");
+            c.rect(10, 13, 13, 16, "cloth_madder");
+            c.hline(10, 13, 16, "wood_dark");
+            (wall_top, roof) = (9, (2, 5));
+        }
+        "customs-house" => {
+            wall(&mut c, 3, 11, 20, 21, "stone");
+            c.hline(3, 20, 11, "rock_light");
+            tri_roof(&mut c, 4, 8, 11, "roof_dark", "roof_light", "ash_dark");
+            c.rect(14, 3, 14, 11, "wood_dark");
+            c.rect(10, 3, 18, 3, "wood_mid");
+            c.rect(9, 4, 11, 5, "brass");
+            c.rect(17, 4, 19, 5, "brass");
+            door(&mut c, 5, 15, 21);
+            c.rect(12, 14, 19, 15, "wood_mid");
+            c.rect(13, 16, 14, 21, "wood_dark");
+            c.rect(18, 16, 19, 21, "wood_dark");
+            (wall_top, roof) = (11, (4, 8));
+        }
+        "barracks" => {
+            wall(&mut c, 2, 11, 21, 21, "basalt");
+            c.hline(2, 21, 11, "rock_light");
+            tri_roof(&mut c, 3, 8, 11, "roof_dark", "roof_light", "ash_dark");
+            c.rect(3, 4, 3, 11, "wood_dark");
+            c.rect(4, 4, 8, 6, "cloth_madder");
+            door(&mut c, 9, 15, 21);
+            for x in [4, 17] {
+                c.rect(x, 14, x + 1, 17, "ink");
+                c.hline(x, x + 1, 15, "dust");
+            }
+            c.rect(18, 12, 19, 13, "brass");
+            (wall_top, roof) = (11, (3, 8));
+        }
+        "war-tent" => {
+            for r in 0..11 {
+                let half = r + 1;
+                let col = if r % 4 < 2 {
+                    "cloth_undyed"
+                } else {
+                    "cloth_madder"
+                };
+                c.hline(12 - half, 11 + half, 8 + r, col);
+            }
+            c.hline(11, 12, 7, "wood_dark");
+            c.px(11, 6, "wood_dark");
+            c.px(12, 5, "cloth_madder");
+            c.px(13, 5, "cloth_madder");
+            c.rect(10, 14, 13, 19, "ink");
+            c.hline(10, 13, 14, "wood_dark");
+            c.hline(2, 21, 20, "wood_dark");
+            (wall_top, roof) = (12, (2, 8));
+        }
         _ => return Err(format!("unknown kit building {style}")),
     }
     Ok((c, Info { wall_top, roof }))
@@ -435,6 +552,124 @@ pub fn kit_prop(kind: &str) -> Result<Canvas, String> {
             c.px(11, 13, "ink");
             c.rect(8, 21, 15, 21, "rock_mid");
         }
+        "throne" => {
+            c.rect(8, 4, 15, 14, "wood_dark");
+            c.rect(9, 5, 14, 13, "cloth_madder");
+            c.hline(8, 15, 3, "pale_gold");
+            c.px(8, 4, "pale_gold");
+            c.px(15, 4, "pale_gold");
+            c.rect(6, 12, 17, 14, "wood_mid");
+            c.rect(7, 15, 8, 21, "wood_dark");
+            c.rect(15, 15, 16, 21, "wood_dark");
+            c.rect(10, 14, 13, 15, "cloth_madder_dark");
+            c.rect(5, 21, 18, 21, "rock_mid");
+        }
+        "banner-pole" => {
+            c.rect(6, 3, 7, 21, "wood_dark");
+            c.vline(6, 3, 21, "wood_mid");
+            c.px(6, 2, "pale_gold");
+            c.px(7, 2, "pale_gold");
+            c.rect(8, 4, 17, 11, "cloth_madder");
+            c.hline(8, 17, 4, "cloth_madder_dark");
+            c.hline(8, 17, 11, "cloth_madder_dark");
+            c.rect(12, 6, 13, 9, "pale_gold");
+            c.px(11, 7, "brass");
+            c.px(14, 7, "brass");
+            c.rect(4, 21, 9, 21, "rock_mid");
+        }
+        "ledger-desk" => {
+            c.rect(3, 9, 20, 11, "wood_mid");
+            c.hline(3, 20, 9, "wood_light");
+            c.rect(4, 12, 5, 21, "wood_dark");
+            c.rect(18, 12, 19, 21, "wood_dark");
+            c.rect(6, 6, 13, 8, "parchment");
+            c.hline(6, 13, 8, "aged_paper");
+            c.hline(8, 11, 7, "ink");
+            c.rect(16, 6, 17, 8, "ink");
+            c.px(17, 5, "bone");
+            c.rect(7, 13, 16, 14, "wood_dark");
+        }
+        "ballot-urn" => {
+            c.rect(7, 11, 16, 20, "wood_mid");
+            c.hline(7, 16, 11, "wood_light");
+            c.rect(7, 19, 16, 20, "wood_dark");
+            c.rect(10, 9, 13, 10, "ink");
+            c.rect(10, 5, 13, 8, "parchment");
+            c.hline(10, 13, 8, "aged_paper");
+            c.rect(10, 14, 13, 16, "brass");
+            c.rect(6, 21, 17, 21, "rock_mid");
+        }
+        "decree-stand" => {
+            c.rect(11, 8, 12, 21, "wood_dark");
+            c.rect(4, 3, 19, 10, "wood_mid");
+            c.hline(4, 19, 3, "wood_light");
+            c.rect(6, 4, 17, 9, "parchment");
+            c.hline(8, 15, 5, "ink");
+            c.hline(8, 13, 7, "ink");
+            c.rect(14, 7, 16, 8, "cloth_madder");
+            c.rect(8, 21, 15, 21, "rock_mid");
+        }
+        "pulpit" => {
+            c.rect(7, 8, 16, 17, "wood_mid");
+            c.hline(7, 16, 8, "wood_light");
+            c.rect(8, 9, 15, 11, "bone");
+            c.hline(8, 15, 11, "aged_paper");
+            c.rect(10, 12, 13, 15, "pale_gold");
+            c.rect(9, 18, 14, 21, "wood_dark");
+            c.rect(6, 21, 17, 21, "rock_mid");
+        }
+        "toll-barrier" => {
+            c.rect(3, 8, 4, 21, "wood_dark");
+            c.rect(19, 8, 20, 21, "wood_dark");
+            c.rect(4, 12, 19, 13, "bone");
+            for x in (6..19).step_by(4) {
+                c.rect(x, 12, x + 1, 13, "cloth_madder");
+            }
+            c.rect(2, 21, 5, 21, "rock_mid");
+            c.rect(18, 21, 21, 21, "rock_mid");
+            c.rect(8, 16, 11, 19, "brass");
+        }
+        "gallows" => {
+            c.rect(4, 3, 5, 21, "wood_dark");
+            c.vline(4, 3, 21, "wood_mid");
+            c.rect(4, 3, 17, 4, "wood_mid");
+            c.hline(4, 17, 3, "wood_light");
+            c.px(6, 5, "wood_dark");
+            c.px(7, 6, "wood_dark");
+            c.vline(15, 5, 9, "bone");
+            c.rect(14, 10, 16, 11, "bone");
+            c.rect(3, 21, 18, 21, "rock_mid");
+        }
+        "war-banner" => {
+            c.rect(6, 3, 7, 21, "wood_dark");
+            c.vline(6, 3, 21, "wood_mid");
+            c.rect(8, 4, 17, 6, "cloth_charcoal");
+            c.rect(8, 7, 14, 10, "cloth_charcoal");
+            c.rect(9, 5, 10, 8, "cloth_madder");
+            c.hline(12, 14, 11, "cloth_charcoal");
+            c.px(15, 8, "cloth_madder_dark");
+            c.rect(4, 21, 9, 21, "rock_mid");
+        }
+        "spear-rack" => {
+            c.rect(3, 15, 20, 16, "wood_mid");
+            c.hline(3, 20, 15, "wood_light");
+            c.rect(4, 17, 5, 21, "wood_dark");
+            c.rect(18, 17, 19, 21, "wood_dark");
+            for x in [7, 10, 13, 16] {
+                c.vline(x, 4, 14, "wood_mid");
+                c.rect(x - 1, 2, x + 1, 3, "rock_light");
+                c.px(x, 1, "rock_light");
+            }
+        }
+        "grave-mound" => {
+            c.rect(5, 15, 18, 20, "soil_mid");
+            c.hline(7, 16, 14, "soil_mid");
+            c.hline(5, 18, 15, "soil_light");
+            c.rect(11, 6, 12, 15, "wood_mid");
+            c.rect(8, 8, 15, 9, "wood_mid");
+            c.hline(8, 15, 8, "wood_light");
+            c.rect(4, 21, 19, 21, "soil_dark");
+        }
         _ => return Err(format!("unknown kit prop {kind}")),
     }
     c.outline_sel(dark_partner);
@@ -525,6 +760,43 @@ pub fn kit_terrain(kind: &str, rng: &mut PyRandom) -> Result<Canvas, String> {
                     c.vline(x % T, y, y + 4, "rock_dark");
                     c.hline((x + 1) % T, (x + 3) % T, y, "rock_light");
                 }
+            }
+            Ok(c)
+        }
+        "carpet" => {
+            let mut c = Canvas::new(T, T);
+            c.fill("rock_mid");
+            c.rect(6, 0, 17, T - 1, "cloth_madder");
+            c.vline(6, 0, T - 1, "pale_gold");
+            c.vline(17, 0, T - 1, "pale_gold");
+            c.vline(7, 0, T - 1, "cloth_madder_dark");
+            c.vline(16, 0, T - 1, "cloth_madder_dark");
+            for y in (2..T).step_by(6) {
+                c.rect(11, y, 12, y + 1, "pale_gold");
+            }
+            Ok(c)
+        }
+        "agora" => {
+            let mut c = Canvas::new(T, T);
+            c.fill("rock_light");
+            for y in (0..T).step_by(8) {
+                c.hline(0, T - 1, y + 7, "rock_mid");
+            }
+            for x in (0..T).step_by(8) {
+                c.vline(x + 7, 0, T - 1, "rock_mid");
+            }
+            c.rect(10, 10, 13, 13, "brass");
+            c.rect(11, 11, 12, 12, "pale_gold");
+            Ok(c)
+        }
+        "trampled" => {
+            let mut c = Canvas::new(T, T);
+            c.fill("soil_mid");
+            let mut occ = Cells::new();
+            dabs(&mut c, rng, "soil_dark", 9, SHAPES, &mut occ);
+            dabs(&mut c, rng, "soil_light", 5, &[(3, 1), (2, 1)], &mut occ);
+            for y in [4, 11, 18] {
+                c.hline(2, 21, y, "soil_dark");
             }
             Ok(c)
         }

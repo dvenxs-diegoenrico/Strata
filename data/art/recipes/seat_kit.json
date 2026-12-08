@@ -1,0 +1,128 @@
+{
+ "version": 1,
+ "note": "Seats of power: rulers, legitimacy, succession and the levy law (replay version 16). Appended after the civic kit.",
+ "buildings": [
+  {
+   "category": "building",
+   "biome": "riverine",
+   "era": "institutions",
+   "variant": "council-hall-a",
+   "style": "council-hall",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "highland",
+   "era": "institutions",
+   "variant": "manor-a",
+   "style": "manor",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  }
+ ],
+ "props": [
+  {
+   "id": "prop_riverine_institutions_throne-a_base",
+   "kind": "throne"
+  },
+  {
+   "id": "prop_highland_institutions_banner-pole-a_base",
+   "kind": "banner-pole"
+  },
+  {
+   "id": "prop_harbor_institutions_ledger-desk-a_base",
+   "kind": "ledger-desk"
+  }
+ ],
+ "terrain": [
+  {
+   "id": "terrain_riverine_institutions_carpet-a_base",
+   "kind": "carpet"
+  }
+ ],
+ "crowd": [
+  {
+   "facial_hair": "beard",
+   "headwear": "none",
+   "accessory": "necklace",
+   "id": "osric",
+   "name": "Osric Vane",
+   "culture": "riverine",
+   "era": "institutions",
+   "skin": "c",
+   "head_shape": "square",
+   "eyes": "small",
+   "brows": "thick",
+   "nose": "broad",
+   "hair": "short",
+   "hair_color": "hair_gray",
+   "cut": "robe",
+   "cloth_base": "madder",
+   "cloth_accent": "ochre"
+  },
+  {
+   "facial_hair": "none",
+   "headwear": "none",
+   "accessory": "necklace",
+   "id": "ysolde",
+   "name": "Ysolde Rane",
+   "culture": "highland",
+   "era": "institutions",
+   "skin": "b",
+   "head_shape": "oval",
+   "eyes": "almond",
+   "brows": "soft",
+   "nose": "small",
+   "hair": "bun",
+   "hair_color": "hair_brown",
+   "cut": "robe",
+   "cloth_base": "indigo",
+   "cloth_accent": "ochre"
+  },
+  {
+   "facial_hair": "none",
+   "headwear": "cap",
+   "accessory": "scarf",
+   "id": "herald",
+   "name": "Pell Harrow",
+   "culture": "harbor",
+   "era": "institutions",
+   "skin": "d",
+   "head_shape": "round",
+   "eyes": "round",
+   "brows": "straight",
+   "nose": "small",
+   "hair": "cropped",
+   "hair_color": "hair_black",
+   "cut": "tunic",
+   "cloth_base": "madder",
+   "cloth_accent": "undyed"
+  },
+  {
+   "facial_hair": "none",
+   "headwear": "none",
+   "accessory": "satchel",
+   "id": "chancel",
+   "name": "Marta Quire",
+   "culture": "ashland",
+   "era": "institutions",
+   "skin": "a",
+   "head_shape": "oval",
+   "eyes": "almond",
+   "brows": "soft",
+   "nose": "small",
+   "hair": "bun",
+   "hair_color": "hair_black",
+   "cut": "robe",
+   "cloth_base": "charcoal",
+   "cloth_accent": "ochre"
+  }
+ ]
+}

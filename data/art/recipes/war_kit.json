@@ -1,0 +1,132 @@
+{
+ "version": 1,
+ "note": "Rebellion and civil war (replay version 18). Appended after the council kit.",
+ "buildings": [
+  {
+   "category": "building",
+   "biome": "ashland",
+   "era": "town",
+   "variant": "barracks-a",
+   "style": "barracks",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  },
+  {
+   "category": "building",
+   "biome": "woodland",
+   "era": "village",
+   "variant": "war-tent-a",
+   "style": "war-tent",
+   "states": [
+    "intact",
+    "construction",
+    "damaged"
+   ]
+  }
+ ],
+ "props": [
+  {
+   "id": "prop_ashland_town_gallows-a_base",
+   "kind": "gallows"
+  },
+  {
+   "id": "prop_woodland_village_war-banner-a_base",
+   "kind": "war-banner"
+  },
+  {
+   "id": "prop_ashland_town_spear-rack-a_base",
+   "kind": "spear-rack"
+  },
+  {
+   "id": "prop_woodland_village_grave-mound-a_base",
+   "kind": "grave-mound"
+  }
+ ],
+ "terrain": [
+  {
+   "id": "terrain_woodland_village_trampled-a_base",
+   "kind": "trampled"
+  }
+ ],
+ "crowd": [
+  {
+   "facial_hair": "none",
+   "headwear": "hood",
+   "accessory": "scarf",
+   "id": "vesna",
+   "name": "Vesna Crake",
+   "culture": "woodland",
+   "era": "village",
+   "skin": "b",
+   "head_shape": "oval",
+   "eyes": "almond",
+   "brows": "thick",
+   "nose": "small",
+   "hair": "cropped",
+   "hair_color": "hair_black",
+   "cut": "tunic",
+   "cloth_base": "charcoal",
+   "cloth_accent": "madder"
+  },
+  {
+   "facial_hair": "beard",
+   "headwear": "cap",
+   "accessory": "necklace",
+   "id": "captain",
+   "name": "Dorn Hask",
+   "culture": "ashland",
+   "era": "town",
+   "skin": "c",
+   "head_shape": "square",
+   "eyes": "small",
+   "brows": "thick",
+   "nose": "broad",
+   "hair": "short",
+   "hair_color": "hair_brown",
+   "cut": "tunic",
+   "cloth_base": "slate",
+   "cloth_accent": "madder"
+  },
+  {
+   "facial_hair": "stubble",
+   "headwear": "none",
+   "accessory": "none",
+   "id": "fighter",
+   "name": "Jory Fenn",
+   "culture": "woodland",
+   "era": "village",
+   "skin": "d",
+   "head_shape": "round",
+   "eyes": "round",
+   "brows": "straight",
+   "nose": "broad",
+   "hair": "short",
+   "hair_color": "hair_black",
+   "cut": "tunic",
+   "cloth_base": "moss",
+   "cloth_accent": "ochre"
+  },
+  {
+   "facial_hair": "none",
+   "headwear": "hood",
+   "accessory": "satchel",
+   "id": "medic",
+   "name": "Ila Wren",
+   "culture": "highland",
+   "era": "town",
+   "skin": "a",
+   "head_shape": "oval",
+   "eyes": "almond",
+   "brows": "soft",
+   "nose": "small",
+   "hair": "bun",
+   "hair_color": "hair_brown",
+   "cut": "robe",
+   "cloth_base": "undyed",
+   "cloth_accent": "madder"
+  }
+ ]
+}

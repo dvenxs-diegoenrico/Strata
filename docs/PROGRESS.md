@@ -822,7 +822,7 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   byte for byte); the kit is
   compared with fixtures copied from the Python line (`tests/fixtures/world_kit`).
 - New commands: `cargo strata arte generate [salida]` renders all procedural art (refuses to write inside `assets`) and
-  `cargo strata arte verify` checks the generator against every committed PNG (635 reproduced, none missing, no orphans) and the packed
+  `cargo strata arte verify` checks the generator against every committed PNG (762 reproduced, none missing, no orphans) and the packed
   output against `assets/packed` (23 files identical). `cargo strata arte pack [salida]` writes the whole packed set.
 
 - Civic order & unrest wave (new art, Rust-only, no Python original; follows the treasury/levy, law/crime/justice/watch,
@@ -832,6 +832,22 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   (`riot-fire`, `coin-glint`, `alarm-pulse`). All 61 new assets are in `assets/raw_generated`, packed into
   `assets/packed` and listed in `manifest.json` (`civic_kit` block, `civic` kit tag). The Python fixtures only cover the
   world kit; civic art is checked against the committed PNGs. `arte verify` now reproduces 635 PNGs.
+- Seats of power wave (new art, Rust-only; follows rulers, legitimacy, succession and the levy law, replay version 16):
+  `data/art/recipes/seat_kit.json` (council hall and manor x3 states; throne, banner-pole, ledger-desk; carpet terrain;
+  four officials), seven icons (ruler, legitimacy, heir, law-low/mid/high, deposition) and two flipbooks (`banner-wave`,
+  `accession-burst`, for the accession `Politics` event). 39 new assets, `seat_kit` manifest block, `seat-kit` tag.
+  `arte verify` reproduces 674 PNGs.
+- Council wave (new art, Rust-only; follows interest groups, statutes and the paths of law, replay version 17):
+  `data/art/recipes/council_kit.json` (parish chapel, guildhall, assembly hall, customs house x3 states; ballot-urn,
+  decree-stand, pulpit, toll-barrier; agora terrain; four group figures), nine icons (owners, people, faithful; decree,
+  vote, referendum, revolution; tariff, works) and two flipbooks (`ballot-fall`, `decree-seal`). 48 new assets,
+  `council_kit` manifest block, `council-kit` tag. The ruler and deposition icons of the previous wave were redrawn
+  to pass the isolated-pixel limit. `arte verify` reproduces 722 PNGs.
+- War wave (new art, Rust-only; follows rebellion and civil war, replay version 18): `data/art/recipes/war_kit.json`
+  (barracks and war tent x3 states; gallows, war-banner, spear-rack, grave-mound; trampled terrain; organizer, captain,
+  fighter and medic), seven icons (war, rebels, organizer, victory, stalemate, concession, casualties) and two
+  flipbooks (`clash-spark`, `battle-smoke`). 40 new assets, `war_kit` manifest block, `war-kit` tag.
+  `arte verify` reproduces 762 PNGs.
 
 ### Decisions and deviations
 

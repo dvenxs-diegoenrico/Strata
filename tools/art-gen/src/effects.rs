@@ -379,6 +379,142 @@ fn alarm_pulse(f: i32, n: i32) -> Canvas {
     c
 }
 
+fn banner_wave(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    c.rect(5, 3, 6, 22, "wood_dark");
+    c.vline(5, 3, 22, "wood_mid");
+    c.rect(5, 2, 6, 2, "pale_gold");
+    for x in 0..12 {
+        let dy = [0, 1, 0, -1][((x / 3 + f) % 4) as usize];
+        for y in 4..13 {
+            let col = if y == 4 || y == 12 {
+                "cloth_madder_dark"
+            } else {
+                "cloth_madder"
+            };
+            c.px(7 + x, y + dy, col);
+        }
+        c.px(7 + x, 8 + dy, "pale_gold");
+    }
+    c
+}
+
+fn accession_burst(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    let r = 2 + f * 3;
+    for (dx, dy) in [
+        (0, -1),
+        (1, -1),
+        (1, 0),
+        (1, 1),
+        (0, 1),
+        (-1, 1),
+        (-1, 0),
+        (-1, -1),
+    ] {
+        let (x, y) = (12 + dx * r, 12 + dy * r);
+        c.px(x, y, if f % 2 == 0 { "pale_gold" } else { "brass" });
+        if f < n - 1 {
+            c.px(x + dx, y + dy, "bone");
+        }
+    }
+    c.rect(10, 11, 13, 13, "brass");
+    c.hline(10, 13, 11, "pale_gold");
+    c.px(10, 10, "pale_gold");
+    c.px(12, 10, "pale_gold");
+    c.px(13, 10, "pale_gold");
+    c
+}
+
+fn ballot_fall(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    c.rect(6, 15, 17, 21, "wood_mid");
+    c.hline(6, 17, 15, "wood_light");
+    c.rect(10, 14, 13, 14, "ink");
+    let y = 3 + f * 3;
+    c.rect(10, y, 13, y + 3, "parchment");
+    c.hline(10, 13, y + 3, "aged_paper");
+    c.hline(11, 12, y + 1, "ink");
+    c
+}
+
+fn decree_seal(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    c.rect(4, 5, 19, 17, "parchment");
+    c.hline(4, 19, 17, "aged_paper");
+    c.hline(7, 16, 8, "ink");
+    c.hline(7, 13, 10, "ink");
+    c.hline(7, 15, 12, "ink");
+    let r = [0, 1, 2, 2][f as usize % 4];
+    c.rect(
+        14 - r,
+        14 - r,
+        17 + r,
+        17 + r,
+        if f < 3 {
+            "cloth_madder"
+        } else {
+            "cloth_madder_dark"
+        },
+    );
+    if f >= 1 {
+        c.px(15, 15, "pale_gold");
+    }
+    c
+}
+
+fn clash_spark(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    for i in 0..9 {
+        c.px(5 + i, 17 - i, "rock_light");
+        c.px(18 - i, 17 - i, "bone");
+    }
+    let r = 1 + f;
+    for (dx, dy) in [
+        (0, -1),
+        (1, 0),
+        (0, 1),
+        (-1, 0),
+        (1, -1),
+        (-1, -1),
+        (1, 1),
+        (-1, 1),
+    ] {
+        c.px(
+            12 + dx * r,
+            9 + dy * r,
+            if f % 2 == 0 { "pale_gold" } else { "lava_hot" },
+        );
+    }
+    c.px(12, 9, "bone");
+    c
+}
+
+fn battle_smoke(f: i32, n: i32) -> Canvas {
+    let mut c = Canvas::new(FRAME, FRAME);
+    let f = f % n;
+    for k in 0..3 {
+        let y = 18 - k * 5 - f * 2;
+        let x = 6 + k * 5 + (f + k) % 3;
+        c.rect(
+            x,
+            y,
+            x + 5,
+            y + 3,
+            if k == 0 { "ash_dark" } else { "ash_mid" },
+        );
+        c.rect(x + 1, y - 1, x + 4, y - 1, "ash_mid");
+    }
+    c.px(8, 21, "lava_dark");
+    c.px(15, 20, "lava_hot");
+    c
+}
+
 /// Kinds by recipe name (`data/art/recipes/effects.json`).
 pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
     Some(match kind {
@@ -397,6 +533,12 @@ pub fn frame_fn(kind: &str) -> Option<fn(i32, i32) -> Canvas> {
         "riot-fire" => riot_fire,
         "coin-glint" => coin_glint,
         "alarm-pulse" => alarm_pulse,
+        "banner-wave" => banner_wave,
+        "clash-spark" => clash_spark,
+        "battle-smoke" => battle_smoke,
+        "ballot-fall" => ballot_fall,
+        "decree-seal" => decree_seal,
+        "accession-burst" => accession_burst,
         _ => return None,
     })
 }
