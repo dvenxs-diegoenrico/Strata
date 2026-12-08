@@ -4,12 +4,16 @@
 //! streams (`rng`), the same canvas operations (`canvas`) and the same recipes (`data/art/recipes`). Parity tests compare
 //! the output against the PNGs committed in `assets/raw_generated`.
 
+pub mod buildings;
 pub mod canvas;
 pub mod draw;
 pub mod effects;
 pub mod foliage;
 pub mod icons;
 pub mod palette;
+pub mod props;
 pub mod rng;
 pub mod shading;
 pub mod surface;
+pub mod tilegen;
+pub mod tiles;

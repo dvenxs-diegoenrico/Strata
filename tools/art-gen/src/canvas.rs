@@ -106,6 +106,19 @@ impl Canvas {
         }
     }
 
+    /// `disc(.., None)`: punch a transparent hole.
+    pub fn disc_clear(&mut self, cx: f64, cy: f64, r: f64) {
+        for y in 0..self.h {
+            for x in 0..self.w {
+                let (dx, dy) = (x as f64 - cx, y as f64 - cy);
+                if dx * dx + dy * dy <= r * r {
+                    let i = self.i(x, y);
+                    self.g[i] = None;
+                }
+            }
+        }
+    }
+
     pub fn ellipse(&mut self, cx: f64, cy: f64, rx: f64, ry: f64, c: Name) {
         for y in 0..self.h {
             for x in 0..self.w {
