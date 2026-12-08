@@ -848,6 +848,13 @@ The procedural art generator is now Rust, pixel-exact against the PNGs that were
   fighter and medic), seven icons (war, rebels, organizer, victory, stalemate, concession, casualties) and two
   flipbooks (`clash-spark`, `battle-smoke`). 40 new assets, `war_kit` manifest block, `war-kit` tag.
   `arte verify` reproduces 762 PNGs.
+- Relief atmosphere and civic placement (native app): `relief/atmosphere.rs` adds season tone, animated surf foam along
+  every shore and the flipbook effects (chimney smoke, splash and ash emitters, banner over each seat, alarm pulse on
+  protest, riot fire on riot, clash sparks and battle smoke at war) to the 3D relief, read from the packed
+  `effects.png` and manifest. `island/civic.rs` places each town's civic buildings and props (watchhouse, treasury,
+  courthouse, jail, council hall, manor, chapel, guildhall, assembly hall, customs house, barracks, war tent and the
+  matching props) around the expanded island; the layout emitters now follow the expansion. Unit tests cover the
+  tones, shore edges, moods, thresholds (against `unrest.json`), flipbook lookup, placement and the expanded emitters.
 
 ### Decisions and deviations
 

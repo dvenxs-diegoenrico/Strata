@@ -9,7 +9,9 @@ use super::{button, draw_followed_marker, label, sea_routes, Demo, BACK, MAP, TE
 use crate::island::{Island, Walker};
 use strata_sim::demo_world::World;
 
+mod atmosphere;
 mod scene;
+use atmosphere::Atmosphere;
 use scene::{blank, corners, quad, uv, Scene};
 
 pub const TOGGLE: Rect = Rect::new(195.0, 113.0, 116.0, 27.0);
@@ -63,6 +65,7 @@ pub struct Relief {
     illustrated_scene: Option<Scene>,
     generated_scene: Option<Scene>,
     pixels: Option<Material>,
+    atmosphere: Option<Atmosphere>,
     anchors: Vec<Vec2>,
     places: Vec<Vec2>,
     residents: Vec<ResidentMarker>,
@@ -83,6 +86,7 @@ impl Relief {
             illustrated_scene: None,
             generated_scene: None,
             pixels: None,
+            atmosphere: None,
             anchors: Vec::new(),
             places: Vec::new(),
             residents: Vec::new(),
@@ -288,10 +292,12 @@ impl Relief {
         self.light = self
             .pinned
             .map_or_else(|| daylight::at(daylight::clock(demo.time)), Light::fixed);
+        let atmosphere = self.atmosphere.get_or_insert_with(Atmosphere::new);
+        let season = atmosphere.tone(&demo);
         let tone = vec4(
-            self.light.tone[0],
-            self.light.tone[1],
-            self.light.tone[2],
+            self.light.tone[0] * season[0],
+            self.light.tone[1] * season[1],
+            self.light.tone[2] * season[2],
             1.0,
         );
         material.set_uniform("SceneTone", tone);
@@ -494,6 +500,7 @@ impl Relief {
         draw_mesh(&furniture);
         draw_mesh(&shadows);
         draw_mesh(&sprites);
+        atmosphere.draw(scene, island, &demo, right, upright);
         gl_use_default_material();
         self.anchors = scene
             .towns
