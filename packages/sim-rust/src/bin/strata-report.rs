@@ -6,7 +6,7 @@ use strata_sim::reports;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -30,6 +30,7 @@ struct Options {
     migration: bool,
     funerals: bool,
     floods: bool,
+    spoilage: bool,
     stats: bool,
     tree: Option<Option<usize>>,
     load: Option<String>,
@@ -60,6 +61,7 @@ fn options() -> Result<Option<Options>, String> {
         migration: false,
         funerals: false,
         floods: false,
+        spoilage: false,
         stats: false,
         tree: None,
         load: None,
@@ -103,6 +105,7 @@ fn options() -> Result<Option<Options>, String> {
             "--migration" => options.migration = true,
             "--funerals" => options.funerals = true,
             "--floods" => options.floods = true,
+            "--spoilage" => options.spoilage = true,
             "--stats" => options.stats = true,
             "--tree" => {
                 let arg = value()?;
@@ -349,6 +352,13 @@ fn print_floods(campaign: &strata_sim::campaign::Campaign) {
     );
 }
 
+fn print_spoilage(campaign: &strata_sim::campaign::Campaign) {
+    let rotten: Vec<String> = (0..5)
+        .map(|t| campaign.grain_spoiled(t).to_string())
+        .collect();
+    println!("Grano podrido por pueblo: {}", rotten.join(" / "));
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let Some(options) = options()? else {
         println!("{USAGE}");
@@ -378,6 +388,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 migration: options.migration,
                 funerals: options.funerals,
                 floods: options.floods,
+                spoilage: options.spoilage,
             },
         )
     };
@@ -456,6 +467,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if campaign.floods_enabled() {
             print_floods(campaign);
+        }
+        if campaign.spoilage_enabled() {
+            print_spoilage(campaign);
         }
         if options.map {
             let terrain = campaign.terrain();

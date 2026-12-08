@@ -17,6 +17,7 @@ const WAR: CampaignOptions = CampaignOptions {
     migration: false,
     funerals: false,
     floods: false,
+    spoilage: false,
 };
 const REPUBLIC: CampaignOptions = CampaignOptions {
     rebellion: false,
@@ -24,6 +25,7 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     migration: false,
     funerals: false,
     floods: false,
+    spoilage: false,
     ..WAR
 };
 

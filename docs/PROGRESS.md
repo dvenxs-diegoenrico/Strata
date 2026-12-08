@@ -1393,3 +1393,24 @@ grain economy and a candidate for its own investigation.
 ### Open
 - The other disasters in the table (volcano, earthquake, wildfire, epidemic, locusts, storm, meteor), disease after floods,
   insurance, a visual effect on the map, and the flood warning in the alert strip.
+
+## Milestone 20: grain spoilage (branch `strata/conservacion`)
+
+### Why
+The audit (`docs/PENDIENTE.md`) found town grain stores growing to 600-1300 days of consumption within a few years (the
+store even saturated near 975 000), so floods, migration and shortages hardly moved hunger.
+
+### Built
+- `campaign/spoilage.rs`, `data/world/spoilage.json`, replay version 23 (flag `1<<17`), option `spoilage`,
+  `strata-report --spoilage`, native on by default. Integer, RNG-free, no coins.
+- Monthly, before the month closes: 1.5% of the store rots, plus 8% of whatever exceeds 180 days of consumption.
+- Tests: `tests/spoilage.rs` (money untouched, stores stay under 500 days and below the control, replay exact at 23 with
+  22 unchanged, forged header refused).
+
+### Measured
+One seed, 30 years, no other layers: stores 160-270 days with spoilage versus 600-1300 without. Over 8 seeds and 50 years
+hunger deaths rise from 2842 to 3023 (+6%): the buffer that hid every shortage is gone, which is the point.
+
+### Open
+- Hunger is still modest in absolute terms and the historical-mode population decline (investigated earlier) remains.
+- Stores with quality, silos, pests, theft from granaries, and re-measuring floods and migration with spoilage on.
