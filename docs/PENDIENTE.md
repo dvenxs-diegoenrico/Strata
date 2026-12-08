@@ -61,7 +61,7 @@ replay; «parcial» que existe una primera versión descrita en `PROGRESS.md`; �
 
 1. **(Resuelto en el hito 20, activando `--spoilage`)** **El grano se acumulaba sin límite** (300-800 días de consumo a los pocos años). Por eso las crecidas casi no cambian el hambre y la
    migración tampoco. Falta deterioro del grano almacenado (§7.1 «los bienes se estropean») y/o consumo más elástico.
-2. **Las capas recientes no tienen efecto económico fuerte**: la guerra no moviliza trabajo, la migración no ayuda al hambre, la
+2. **(Medido de nuevo con la conservación activa: crecidas +6 % muertes por hambre; migración -1 %, ruido.)** **Las capas recientes no tienen efecto económico fuerte**: la guerra no moviliza trabajo, la migración no ayuda al hambre, la
    reputación familiar es solo un contador.
 3. **Solo un bien (grano)**: las cadenas del §7.1 son la mayor distancia entre el diseño y el código.
 

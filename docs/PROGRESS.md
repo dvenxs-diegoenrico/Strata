@@ -1414,3 +1414,17 @@ hunger deaths rise from 2842 to 3023 (+6%): the buffer that hid every shortage i
 ### Open
 - Hunger is still modest in absolute terms and the historical-mode population decline (investigated earlier) remains.
 - Stores with quality, silos, pests, theft from granaries, and re-measuring floods and migration with spoilage on.
+
+### Re-measurement with spoilage on (milestones 17 and 19 revisited)
+Hunger deaths over 50 years, careers + trade + funerals + spoilage, historical:
+
+| Rules | Seeds 1-12 | Seeds 13-28 | All 28 seeds |
+| --- | --- | --- | --- |
+| base | 4471 | 6577 | 11048 |
+| + floods | 4489 | 7238 | 11727 (+6.1%) |
+| + migration | 4295 | 6626 | 10921 (-1.1%) |
+| + floods + migration (seeds 1-12) | 4474 | - | - |
+
+- Floods now cost lives: about +6% hunger deaths once the grain buffer no longer hides them (before spoilage: +0.5%).
+- Migration is within noise (-4% on one batch, +1% on the other). It still does not demonstrably relieve famine.
+- Batches disagree by several percent, so differences under ~5% should not be read as effects.
