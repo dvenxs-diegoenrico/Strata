@@ -273,6 +273,78 @@ profession_riverine_village_priest-nia_working           sprites     312   384  
 vegetation_woodland_origins_leaf-clump-a_base            sprites     336   384  24x24   generated    
 vegetation_woodland_origins_leaf-clump-b_base            sprites     360   384  24x24   generated    
 vegetation_woodland_origins_leaf-clump-c_base            sprites       0   408  24x24   generated    
+building_harbor_town_inn-a_intact                        sprites      24   408  24x24   generated    
+building_harbor_town_inn-a_construction                  sprites      48   408  24x24   generated    
+building_harbor_town_inn-a_damaged                       sprites      72   408  24x24   generated    
+building_riverine_village_mill-a_intact                  sprites      96   408  24x24   generated    
+building_riverine_village_mill-a_construction            sprites     120   408  24x24   generated    
+building_riverine_village_mill-a_damaged                 sprites     144   408  24x24   generated    
+building_highland_village_chapel-a_intact                sprites     168   408  24x24   generated    
+building_highland_village_chapel-a_construction          sprites     192   408  24x24   generated    
+building_highland_village_chapel-a_damaged               sprites     216   408  24x24   generated    
+building_terraced_village_granary-a_intact               sprites     240   408  24x24   generated    
+building_terraced_village_granary-a_construction         sprites     264   408  24x24   generated    
+building_terraced_village_granary-a_damaged              sprites     288   408  24x24   generated    
+building_ashland_village_watchtower-a_intact             sprites     312   408  24x24   generated    
+building_ashland_village_watchtower-a_construction       sprites     336   408  24x24   generated    
+building_ashland_village_watchtower-a_damaged            sprites     360   408  24x24   generated    
+building_coastal_town_lighthouse-a_intact                sprites       0   432  24x24   generated    
+building_coastal_town_lighthouse-a_construction          sprites      24   432  24x24   generated    
+building_coastal_town_lighthouse-a_damaged               sprites      48   432  24x24   generated    
+building_riverine_town_bakery-a_intact                   sprites      72   432  24x24   generated    
+building_riverine_town_bakery-a_construction             sprites      96   432  24x24   generated    
+building_riverine_town_bakery-a_damaged                  sprites     120   432  24x24   generated    
+building_highland_institutions_school-a_intact           sprites     144   432  24x24   generated    
+building_highland_institutions_school-a_construction     sprites     168   432  24x24   generated    
+building_highland_institutions_school-a_damaged          sprites     192   432  24x24   generated    
+prop_riverine_village_well-a_base                        sprites     216   432  24x24   generated    
+prop_harbor_village_signpost-a_base                      sprites     240   432  24x24   generated    
+prop_harbor_town_stall-a_base                            sprites     264   432  24x24   generated    
+prop_terraced_village_cart-a_base                        sprites     288   432  24x24   generated    
+prop_ashland_origins_campfire-a_base                     sprites     312   432  24x24   generated    
+prop_highland_origins_menhir-a_base                      sprites     336   432  24x24   generated    
+prop_woodland_origins_flowers-a_base                     sprites     360   432  24x24   generated    
+prop_woodland_village_logpile-a_base                     sprites       0   456  24x24   generated    
+prop_terraced_village_fence-a_base                       sprites      24   456  24x24   generated    
+terrain_terraced_village_field-a_base                    sprites      48   456  24x24   generated    
+terrain_riverine_origins_marsh-a_base                    sprites      72   456  24x24   generated    
+terrain_harbor_town_plaza-a_base                         sprites      96   456  24x24   generated    
+character_woodland_origins_wren-adult_idle               sprites     120   456  24x24   generated    
+character_woodland_origins_wren-adult_walking-a          sprites     144   456  24x24   generated    
+character_woodland_origins_wren-adult_walking-b          sprites     168   456  24x24   generated    
+character_highland_village_dag-adult_idle                sprites     192   456  24x24   generated    
+character_highland_village_dag-adult_walking-a           sprites     216   456  24x24   generated    
+character_highland_village_dag-adult_walking-b           sprites     240   456  24x24   generated    
+character_riverine_village_pia-adult_idle                sprites     264   456  24x24   generated    
+character_riverine_village_pia-adult_walking-a           sprites     288   456  24x24   generated    
+character_riverine_village_pia-adult_walking-b           sprites     312   456  24x24   generated    
+character_harbor_town_fenn-adult_idle                    sprites     336   456  24x24   generated    
+character_harbor_town_fenn-adult_walking-a               sprites     360   456  24x24   generated    
+character_harbor_town_fenn-adult_walking-b               sprites       0   480  24x24   generated    
+character_harbor_town_sabe-adult_idle                    sprites      24   480  24x24   generated    
+character_harbor_town_sabe-adult_walking-a               sprites      48   480  24x24   generated    
+character_harbor_town_sabe-adult_walking-b               sprites      72   480  24x24   generated    
+character_coastal_village_roan-adult_idle                sprites      96   480  24x24   generated    
+character_coastal_village_roan-adult_walking-a           sprites     120   480  24x24   generated    
+character_coastal_village_roan-adult_walking-b           sprites     144   480  24x24   generated    
+character_terraced_institutions_ilse-adult_idle          sprites     168   480  24x24   generated    
+character_terraced_institutions_ilse-adult_walking-a     sprites     192   480  24x24   generated    
+character_terraced_institutions_ilse-adult_walking-b     sprites     216   480  24x24   generated    
+character_ashland_origins_tove-adult_idle                sprites     240   480  24x24   generated    
+character_ashland_origins_tove-adult_walking-a           sprites     264   480  24x24   generated    
+character_ashland_origins_tove-adult_walking-b           sprites     288   480  24x24   generated    
+character_riverine_town_maru-adult_idle                  sprites     312   480  24x24   generated    
+character_riverine_town_maru-adult_walking-a             sprites     336   480  24x24   generated    
+character_riverine_town_maru-adult_walking-b             sprites     360   480  24x24   generated    
+character_highland_industry_ossi-adult_idle              sprites       0   504  24x24   generated    
+character_highland_industry_ossi-adult_walking-a         sprites      24   504  24x24   generated    
+character_highland_industry_ossi-adult_walking-b         sprites      48   504  24x24   generated    
+character_coastal_networks_jun-adult_idle                sprites      72   504  24x24   generated    
+character_coastal_networks_jun-adult_walking-a           sprites      96   504  24x24   generated    
+character_coastal_networks_jun-adult_walking-b           sprites     120   504  24x24   generated    
+character_terraced_contemporary_kale-adult_idle          sprites     144   504  24x24   generated    
+character_terraced_contemporary_kale-adult_walking-a     sprites     168   504  24x24   generated    
+character_terraced_contemporary_kale-adult_walking-b     sprites     192   504  24x24   generated    
 portrait_coastal_village_mara-adult_neutral              portraits     0     0  48x48   generated    
 portrait_coastal_village_mara-adult_content              portraits    48     0  48x48   generated    
 portrait_coastal_village_mara-adult_curious              portraits    96     0  48x48   generated    
@@ -378,6 +450,18 @@ portrait_coastal_village_tomas-elder_neutral             portraits   240   576  
 portrait_highland_origins_iven-youth_neutral             portraits   288   576  48x48   generated    
 portrait_highland_origins_iven-middle-aged_neutral       portraits   336   576  48x48   generated    
 portrait_highland_origins_iven-elder_neutral             portraits     0   624  48x48   generated    
+portrait_woodland_origins_wren-adult_neutral             portraits    48   624  48x48   generated    
+portrait_highland_village_dag-adult_neutral              portraits    96   624  48x48   generated    
+portrait_riverine_village_pia-adult_neutral              portraits   144   624  48x48   generated    
+portrait_harbor_town_fenn-adult_neutral                  portraits   192   624  48x48   generated    
+portrait_harbor_town_sabe-adult_neutral                  portraits   240   624  48x48   generated    
+portrait_coastal_village_roan-adult_neutral              portraits   288   624  48x48   generated    
+portrait_terraced_institutions_ilse-adult_neutral        portraits   336   624  48x48   generated    
+portrait_ashland_origins_tove-adult_neutral              portraits     0   672  48x48   generated    
+portrait_riverine_town_maru-adult_neutral                portraits    48   672  48x48   generated    
+portrait_highland_industry_ossi-adult_neutral            portraits    96   672  48x48   generated    
+portrait_coastal_networks_jun-adult_neutral              portraits   144   672  48x48   generated    
+portrait_terraced_contemporary_kale-adult_neutral        portraits   192   672  48x48   generated    
 icon_system_origins_fisher_intact                        icons         0     0  16x16   generated    
 icon_system_origins_farmer_intact                        icons        16     0  16x16   generated    
 icon_system_origins_smith_intact                         icons        32     0  16x16   generated    
@@ -441,6 +525,18 @@ character_terraced_institutions_brann-tall_walking-b     sprites_tall   256    9
 character_terraced_institutions_yara-tall_walking-b      sprites_tall   288    96  32x48   generated    
 character_harbor_town_hale-tall_walking-b                sprites_tall   320    96  32x48   generated    
 character_harbor_town_zuri-tall_walking-b                sprites_tall   352    96  32x48   generated    
+character_woodland_origins_wren-tall_idle                sprites_tall     0   144  32x48   generated    
+character_highland_village_dag-tall_idle                 sprites_tall    32   144  32x48   generated    
+character_riverine_village_pia-tall_idle                 sprites_tall    64   144  32x48   generated    
+character_harbor_town_fenn-tall_idle                     sprites_tall    96   144  32x48   generated    
+character_harbor_town_sabe-tall_idle                     sprites_tall   128   144  32x48   generated    
+character_coastal_village_roan-tall_idle                 sprites_tall   160   144  32x48   generated    
+character_terraced_institutions_ilse-tall_idle           sprites_tall   192   144  32x48   generated    
+character_ashland_origins_tove-tall_idle                 sprites_tall   224   144  32x48   generated    
+character_riverine_town_maru-tall_idle                   sprites_tall   256   144  32x48   generated    
+character_highland_industry_ossi-tall_idle               sprites_tall   288   144  32x48   generated    
+character_coastal_networks_jun-tall_idle                 sprites_tall   320   144  32x48   generated    
+character_terraced_contemporary_kale-tall_idle           sprites_tall   352   144  32x48   generated    
 ui_system_origins_world-overlay-frame_base               ui            0     0  32x32   generated    
 ui_system_origins_life-ledger-frame_base                 ui           32     0  32x32   generated    
 ui_system_origins_career-ladder-frame_base               ui           64     0  32x32   generated    
@@ -489,12 +585,12 @@ SCENES (assets/packed/scenes/)
   scene_volcanic_village_village-ashfall_sunset        648x336 px  19 buildings
   scene_volcanic_village_village-fog_dawn              648x336 px  19 buildings
 
-SHADER DATA  palette_lut_3d.png 256x64; palette_lut.png 355x1 (base=89, dawn=89, sunset=89, night=88); sprites_normal.png 384x432; island_layout.json
+SHADER DATA  palette_lut_3d.png 256x64; palette_lut.png 355x1 (base=89, dawn=89, sunset=89, night=88); sprites_normal.png 384x528; island_layout.json
 
-TOTAL 478 assets (building=24, character=201, effect=18, fauna=2, icon=27, narrative=4, portrait=105, profession=12, prop=7, terrain=23, ui=21, vegetation=12, water=22)
-  sprites.png: 384x432 px, 24x24 cells, 16 columns
-  portraits.png: 384x672 px, 48x48 cells, 8 columns
+TOTAL 574 assets (building=48, character=249, effect=18, fauna=2, icon=27, narrative=4, portrait=117, profession=12, prop=16, terrain=26, ui=21, vegetation=12, water=22)
+  sprites.png: 384x528 px, 24x24 cells, 16 columns
+  portraits.png: 384x720 px, 48x48 cells, 8 columns
   icons.png: 256x32 px, 16x16 cells, 16 columns
-  sprites_tall.png: 384x144 px, 32x48 cells, 12 columns
+  sprites_tall.png: 384x192 px, 32x48 cells, 12 columns
   ui.png: 192x168 px, shelf-packed (mixed sizes)
   effects.png: 144x288 px, shelf-packed (mixed sizes)

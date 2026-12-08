@@ -1,5 +1,5 @@
-//! Every procedurally generated asset must equal its committed PNG pixel for pixel. World-kit art has no committed
-//! PNG yet; it is checked against the Python reference renders in `tests/fixtures/world_kit`.
+//! Every procedurally generated asset must equal its committed PNG pixel for pixel. World-kit art is also checked
+//! against the Python reference renders in `tests/fixtures/world_kit`.
 use std::path::PathBuf;
 use strata_art::{palette::Palette, pyjson::J, recipes::Recipes, specs};
 
@@ -15,31 +15,38 @@ fn every_generated_asset_matches_its_reference_png() {
     let all = specs::expand_specs(&rc).unwrap();
     assert!(all.len() >= 540, "only {} assets generated", all.len());
     let (mut failures, mut kit_seen) = (vec![], 0);
+    let differs = |mine: &image::RgbaImage, path: &PathBuf| {
+        let want = image::open(path)
+            .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+            .to_rgba8();
+        mine.dimensions() != want.dimensions()
+            || mine.pixels().zip(want.pixels()).any(|(a, b)| a != b)
+    };
     for s in &all {
+        let mine = pal.to_image(&s.canvas).unwrap();
         let committed = repo.join(format!("assets/raw_generated/{}/{}.png", s.dir(), s.id));
-        let kit = matches!(s.meta.get("kit"), Some(J::Str(_)));
-        let path = if committed.exists() {
-            committed
-        } else {
-            assert!(kit, "{}: no committed PNG and not a world-kit asset", s.id);
+        if differs(&mine, &committed) {
+            failures.push(format!(
+                "{}/{}: differs from the committed PNG",
+                s.dir(),
+                s.id
+            ));
+        }
+        // World-kit art is also checked against the Python reference renders.
+        if matches!(s.meta.get("kit"), Some(J::Str(_))) {
             kit_seen += 1;
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!(
+            let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!(
                 "tests/fixtures/world_kit/{}/{}.png",
                 s.dir(),
                 s.id
-            ))
-        };
-        let mine = pal.to_image(&s.canvas).unwrap();
-        let want = image::open(&path)
-            .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
-            .to_rgba8();
-        let bad = mine
-            .pixels()
-            .zip(want.pixels())
-            .filter(|(a, b)| a != b)
-            .count();
-        if mine.dimensions() != want.dimensions() || bad > 0 {
-            failures.push(format!("{}/{}: {bad} pixels differ", s.dir(), s.id));
+            ));
+            if differs(&mine, &fixture) {
+                failures.push(format!(
+                    "{}/{}: differs from the Python reference",
+                    s.dir(),
+                    s.id
+                ));
+            }
         }
     }
     assert_eq!(kit_seen, 96, "world-kit assets checked against fixtures");
