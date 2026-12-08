@@ -2759,7 +2759,10 @@ fn right_panel(
         } else if shortage == 0 {
             "Abasto cubierto".into()
         } else {
-            format!("Falta de alimento: {shortage} %")
+            match daily.and_then(supply::hunger_cause) {
+                Some(cause) => format!("Falta de alimento: {shortage} % · {cause}"),
+                None => format!("Falta de alimento: {shortage} %"),
+            }
         };
         label(
             &food,
