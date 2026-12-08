@@ -1,0 +1,87 @@
+{
+  "entryAge": 16,
+  "retireAge": 65,
+  "ranksImplemented": 6,
+  "tracks": [
+    {
+      "id": "trade",
+      "name": "Comercio",
+      "values": { "wealth": 3, "status": 2, "freedom": 1 },
+      "traits": { "extraversion": 2, "riskAppetite": 2 },
+      "ranks": [
+        { "title": "Porteador" },
+        { "title": "Ayudante de puesto" },
+        { "title": "Buhonero" },
+        { "title": "Tendero" },
+        { "title": "Mayorista" },
+        { "title": "Casa mercantil" },
+        { "title": "Compañía comercial", "locked": true },
+        { "title": "Magnate", "locked": true },
+        { "title": "Banquero-patrón", "locked": true },
+        { "title": "Arquitecto en la sombra", "locked": true }
+      ]
+    },
+    {
+      "id": "craft",
+      "name": "Artesanía",
+      "values": { "knowledge": 2, "order": 2, "wealth": 1 },
+      "traits": { "conscientiousness": 3, "openness": 1 },
+      "ranks": [
+        { "title": "Aprendiz" },
+        { "title": "Oficial" },
+        { "title": "Artesano" },
+        { "title": "Maestro de taller" },
+        { "title": "Jefe de gremio" },
+        { "title": "Maestro mayor" },
+        { "title": "Dueño de manufactura", "locked": true },
+        { "title": "Señor de la manufactura", "locked": true },
+        { "title": "Mecenas del gremio", "locked": true },
+        { "title": "Arquitecto del gremio", "locked": true }
+      ]
+    },
+    {
+      "id": "faith",
+      "name": "Fe",
+      "values": { "faith": 4, "fairness": 1, "family": 1 },
+      "traits": { "agreeableness": 2 },
+      "ranks": [
+        { "title": "Acólito" },
+        { "title": "Sacristán" },
+        { "title": "Diácono" },
+        { "title": "Sacerdote" },
+        { "title": "Prior" },
+        { "title": "Vicario" },
+        { "title": "Obispo", "locked": true },
+        { "title": "Arzobispo", "locked": true },
+        { "title": "Primado", "locked": true },
+        { "title": "Voz de la fe", "locked": true }
+      ]
+    },
+    {
+      "id": "medicine",
+      "name": "Medicina",
+      "values": { "knowledge": 3, "fairness": 1, "family": 1 },
+      "traits": { "openness": 2, "agreeableness": 2 },
+      "ranks": [
+        { "title": "Recolector de hierbas" },
+        { "title": "Ayudante de curandero" },
+        { "title": "Curandero" },
+        { "title": "Boticario" },
+        { "title": "Médico" },
+        { "title": "Médico de la corte" },
+        { "title": "Fundador de hospital", "locked": true },
+        { "title": "Maestro de la facultad", "locked": true },
+        { "title": "Protomédico", "locked": true },
+        { "title": "Padre de la salud pública", "locked": true }
+      ]
+    }
+  ],
+  "ladder": [
+    { "wagePermille": 1000, "slotsPermille": 1000, "minAge": 16, "minSkill": 0 },
+    { "wagePermille": 1150, "slotsPermille": 500, "minAge": 16, "minSkill": 60 },
+    { "wagePermille": 1350, "slotsPermille": 250, "minAge": 20, "minSkill": 180 },
+    { "wagePermille": 1650, "slotsPermille": 150, "minAge": 24, "minSkill": 320, "sponsor": true },
+    { "wagePermille": 2100, "slotsPermille": 70, "minAge": 30, "minSkill": 500, "minCapital": 6000, "sponsor": true, "minTownStanding": 0 },
+    { "wagePermille": 2800, "slotsPermille": 20, "minAge": 36, "minSkill": 700, "minCapital": 15000, "sponsor": true, "minTownStanding": 5 }
+  ]
+}

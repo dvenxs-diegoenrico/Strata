@@ -504,6 +504,7 @@ impl Campaign {
         life.condition = None;
         self.pending.remove(&id);
         self.strained.remove(&id);
+        self.drop_job_on_death(id);
         self.event_add(
             EventKind::Death,
             Some(town),

@@ -11,6 +11,7 @@ Este tablero sigue el alcance jugable de [DESIGN.md](DESIGN.md). La [guía de de
 | Alertas agrupadas, sequía visible y mortalidad en Abasto | Integrado en main | `ef8f5ae`, merge `5f826b3`. |
 | Pronóstico, pozos, riego y elección de sucesor | Integrado en main | `f1d45e2`, merge `5f826b3`. |
 | Decisiones de Modo Vida: tarjeta de hambre con costes, riesgos y consecuencias en la Crónica | Probado, pendiente de aprobación | Rama `strata/decisiones-vida`. |
+| Oficios v1: cuatro escalas con seis rangos, plazas, requisitos, caída y apelación | Probado, pendiente de aprobación | Rama `strata/oficios`. |
 | 0.13.0 · Traslado asistido de un hogar durante una sequía | Probado, pendiente de aprobación | [Rama de revisión](https://github.com/dvenxs-diegoenrico/Strata/tree/strata/migracion). |
 
 ## Próximos avances
@@ -19,7 +20,7 @@ Este tablero sigue el alcance jugable de [DESIGN.md](DESIGN.md). La [guía de de
 - [ ] **Migración autónoma** (§3.5 y §5.2). Los hogares evalúan agua, abasto, espacio y vínculos. Una crisis prolongada puede impulsar salidas graduales. Comparar una misma semilla con la regla activada y desactivada, medir población y mercados, y probar la carga de partidas anteriores.
 - [ ] **Funerales y reputación familiar** (§5.4 y §12.4). Añadir un acto social con participantes reales, una biografía breve basada en eventos y un efecto trazable sobre sus vínculos. La sucesión jugable ya tiene su propia pantalla.
 - [x] **Decisiones de Modo Vida** (§11.2 y §11.6). Primera tarjeta, la del hambre: cuatro alternativas con coste, banda de riesgo y valor al que sirven, intuición del personaje y consejo de su pareja. Las consecuencias llegan a la ficha y a la Crónica con su causa; el replay pasa a la versión 9. Dos tarjetas (hambre y enfermedad), deuda y reputación por audiencia (familia, pueblo) visibles en la ficha, préstamos con interés y un solo aplazamiento. Pendientes: más tarjetas como datos nuevos y consejeros que dependen de los oficios. Para reproducir la prueba, ejecuta `strata-native --smoke-card <directorio-existente>`.
-- [ ] **Oficios, contratos y progresión** (§7 y §17.2). Definir primero una trayectoria jugable completa y comprobar cómo cambia el ingreso, las opciones y el prestigio.
+- [x] **Oficios, contratos y progresión** (§7 y §17.2), primera versión. Cuatro escalas (Comercio, Artesanía, Fe, Medicina), rangos 1 a 6 con plazas, edad, habilidad, capital, patrocinio y reputación del pueblo; el sueldo sube con el rango sin cambiar la masa salarial. Caída por hambre o mala fama con tarjeta de tres salidas. Quedan los rangos 7 a 10 (solo títulos), las tarjetas de Códice y los puentes entre escalas.
 - [ ] **Otros desastres** (§3.5). Añadir un desastre con señales previas, recursos afectados y una decisión jugable. El protocolo de aviso debe distinguir un pronóstico de una urgencia.
 
 ## Cómo retomar un avance

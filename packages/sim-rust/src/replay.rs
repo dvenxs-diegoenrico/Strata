@@ -13,7 +13,9 @@ const SUPPLY_RULESET: u32 = 5;
 const WELL_RULESET: u32 = 6;
 // 7 and 8 belong to the relocation and shipping branch; cards take the next free numbers.
 const CARD_RULESET: u32 = 9;
+const CAREER_RULESET: u32 = 10;
 const HISTORICAL_FLAG: u32 = 1 << 31;
+const CAREER_FLAG: u32 = 1 << 30;
 const HEADER_BYTES: usize = 24;
 const LEGACY_ORDER_BYTES: usize = 6;
 const ORDER_BYTES: usize = 9;
@@ -35,8 +37,17 @@ pub fn encode(world: &World) -> Vec<u8> {
                 HISTORICAL_FLAG
             } else {
                 0
+            }
+            | if campaign.careers_enabled() {
+                CAREER_FLAG
+            } else {
+                0
             };
-        let mut version = DAILY_RULESET;
+        let mut version = if campaign.careers_enabled() {
+            CAREER_RULESET
+        } else {
+            DAILY_RULESET
+        };
         let records = campaign
             .inputs
             .iter()
@@ -56,6 +67,14 @@ pub fn encode(world: &World) -> Vec<u8> {
                 Input::Irrigate { tick, town } => {
                     version = version.max(WELL_RULESET);
                     (*tick, 8, *town as u32)
+                }
+                Input::Career {
+                    tick,
+                    person,
+                    track,
+                } => {
+                    version = version.max(CAREER_RULESET);
+                    (*tick, 12, (*person as u32) << 3 | u32::from(*track))
                 }
                 Input::Choice {
                     tick,
@@ -121,9 +140,8 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let version = word(&data[8..]);
     let record_bytes = match version {
         1 => LEGACY_ORDER_BYTES, // Rules still match for games with only harvest decrees.
-        2 | MONTHLY_RULESET | DAILY_RULESET | SUPPLY_RULESET | WELL_RULESET | CARD_RULESET => {
-            ORDER_BYTES
-        }
+        2 | MONTHLY_RULESET | DAILY_RULESET | SUPPLY_RULESET | WELL_RULESET | CARD_RULESET
+        | CAREER_RULESET => ORDER_BYTES,
         _ => return Err("La partida pertenece a otra versión de la simulación."),
     };
     if !(data.len() - HEADER_BYTES).is_multiple_of(record_bytes) {
@@ -135,8 +153,12 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let seed = word(&data[12..]);
     let raw_founders = word(&data[16..]);
     let daily = version >= DAILY_RULESET;
+    let careers = daily && raw_founders & CAREER_FLAG != 0;
+    if careers && version < CAREER_RULESET {
+        return Err("Archivo de partida inválido.");
+    }
     let founders = if daily {
-        raw_founders & !HISTORICAL_FLAG
+        raw_founders & !(HISTORICAL_FLAG | CAREER_FLAG)
     } else {
         raw_founders
     };
@@ -159,7 +181,9 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         return Err("Población o fecha de partida inválida.");
     }
 
-    let mut world = if daily {
+    let mut world = if careers {
+        World::new_campaign_with_careers(seed, founders, difficulty)
+    } else if daily {
         World::new_campaign(seed, founders, difficulty)
     } else {
         World::new(seed, founders)
@@ -191,6 +215,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             }
             7 if version >= SUPPLY_RULESET => world.open_rations(target)?,
             8 if version >= WELL_RULESET => world.irrigate(target)?,
+            12 if version >= CAREER_RULESET => world.choose_track(target >> 3, target & 7)?,
             11 if version >= CARD_RULESET => world.choose_card(target >> 3, target & 7)?,
             16.. if daily => world.decide(
                 target,

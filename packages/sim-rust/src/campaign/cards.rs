@@ -58,6 +58,7 @@ enum Trigger {
         min_hunger: u8,
     },
     Illness,
+    Fall,
 }
 
 #[derive(Deserialize)]
@@ -122,6 +123,15 @@ enum Effect {
     Push {
         extend: u32,
         days: u64,
+    },
+    Humble {
+        skill: u16,
+        mood: u8,
+    },
+    Switch,
+    Appeal {
+        base: u32,
+        failed: i8,
     },
 }
 
@@ -276,7 +286,7 @@ impl Campaign {
         self.standing.get(&person).copied().unwrap_or_default()
     }
 
-    fn shift_standing(&mut self, person: usize, change: [i8; 2]) {
+    pub(super) fn shift_standing(&mut self, person: usize, change: [i8; 2]) {
         let entry = self.standing.entry(person).or_default();
         for (value, change) in entry.iter_mut().zip(change) {
             *value = value.saturating_add(change).clamp(-100, 100);
@@ -335,6 +345,7 @@ impl Campaign {
         rules.cards.iter().find(|card| match card.trigger {
             Trigger::Hunger { min_hunger } => life.hunger >= min_hunger,
             Trigger::Illness => life.condition.is_some(),
+            Trigger::Fall => self.fall_of(person).is_some(),
         })
     }
 
@@ -351,7 +362,11 @@ impl Campaign {
                 (amount, self.lender(world, person, source, amount))
             }
             Effect::Heal { days, .. } => (day_cost * days, None),
-            Effect::Endure { .. } | Effect::Rest { .. } => (0, None),
+            Effect::Endure { .. }
+            | Effect::Rest { .. }
+            | Effect::Humble { .. }
+            | Effect::Switch
+            | Effect::Appeal { .. } => (0, None),
         }
     }
 
@@ -369,6 +384,13 @@ impl Campaign {
                 Source::Kin => "Ningún pariente del pueblo puede prestar.",
                 Source::Neighbour => "Ningún vecino puede prestar.",
             }),
+            Effect::Appeal { .. }
+                if self
+                    .fall_of(person)
+                    .is_none_or(|fall| !self.has_sponsor(world, person, fall.rank)) =>
+            {
+                Some("Nadie de su gremio puede avalarlo.")
+            }
             Effect::Heal { .. } if self.practitioners[world.people[person].town] == 0 => {
                 Some("No hay curandero en el pueblo.")
             }
@@ -406,6 +428,15 @@ impl Campaign {
                     }
                     Effect::Push { extend, .. } => {
                         format!("+{amount} monedas, la enfermedad dura {extend} días más")
+                    }
+                    Effect::Humble { skill, mood } => {
+                        format!("Habilidad +{skill}, ánimo −{mood}, conserva el oficio")
+                    }
+                    Effect::Switch => {
+                        "Empieza de cero en otro oficio con la mitad de su habilidad".to_owned()
+                    }
+                    Effect::Appeal { base, .. } => {
+                        format!("Si el aval llega recupera el rango ({base} % base)")
                     }
                 };
                 CardOption {
@@ -452,12 +483,20 @@ impl Campaign {
                 ))
             });
         let condition = life.condition.map_or("", |condition| condition.name());
+        let (title, track) = self.fall_of(person).map_or(("", ""), |fall| {
+            (
+                super::rank_title(usize::from(fall.track), usize::from(fall.rank)),
+                super::track_name(usize::from(fall.track)),
+            )
+        });
         Some(Card {
             person,
             situation: card
                 .situation
                 .replace("{name}", &world.people[person].name(person))
-                .replace("{condition}", &condition.to_lowercase()),
+                .replace("{condition}", &condition.to_lowercase())
+                .replace("{title}", &title.to_lowercase())
+                .replace("{track}", &track.to_lowercase()),
             options,
             gut,
             advice,
@@ -525,6 +564,36 @@ impl Campaign {
                 pay_wages(home, town, amount, &mut self.homes, &mut self.markets);
                 self.lives[person].illness_until += extend;
                 self.strained.insert(person);
+            }
+            Effect::Humble { skill, mood } => {
+                self.boost_skill(person, skill);
+                let life = &mut self.lives[person];
+                life.mood = life.mood.saturating_sub(mood);
+            }
+            Effect::Switch => {
+                let track = self.best_other_track(person);
+                self.switch_track(world, person, track);
+            }
+            Effect::Appeal { base, failed } => {
+                let chance =
+                    (base as i32 + i32::from(self.standing(person)[1]) / 2).clamp(10, 90) as u64;
+                let draw = {
+                    let rng = world.rng.stream("campaign.cards").expect("card stream");
+                    roll(rng, 100)
+                };
+                if u64::from(draw) < chance {
+                    self.restore_rank(world, person);
+                } else {
+                    self.falls.remove(&person);
+                    self.shift_standing(person, [0, -failed]);
+                    self.event_add(
+                        EventKind::Choice,
+                        Some(town),
+                        &[person],
+                        Some(choice),
+                        format!("Nadie quiso avalar a {name}."),
+                    );
+                }
             }
             Effect::Loan {
                 due_days,

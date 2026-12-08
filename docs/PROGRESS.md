@@ -770,3 +770,32 @@ conservation).
 - The ficha shows the debt and both standings; the right panel status line shows the debt when nothing more urgent does.
 - Still open: opinions remain one number per pair (standing is the aggregate per audience); no mentor or lawyer
   advisors until careers exist.
+
+## Milestone 6: careers v1 (branch `strata/oficios`)
+
+### Built
+
+- `data/world/careers.json`: four tracks (Comercio, Artesania, Fe, Medicina) with ten titled ranks each; the ladder
+  (wage share, slot share, minimum age, skill, capital, sponsor, town standing) is data. `campaign/careers.rs` runs it.
+- Enrollment at 16, skill growth, retirement at 65, and a monthly pass that promotes best skill first into free slots.
+  Slots are the nearest rounding of a share of the guild, so small guilds still form a pyramid.
+- A higher rank earns a larger wage share; the town wage pool is unchanged, so money conservation holds.
+- Fall: hunger of 70 or more, or town standing below -10 at rank 3 or above, drops a rank and raises a Fall card with
+  three ways out: humble work (skill), switch track (half the skill, new ladder) or appeal (needs guild sponsor).
+- Sponsorship: the senior holder of the target rank must hold the candidate at opinion -10 or better; waived when the
+  rank has no holder.
+- Ficha: Oficio line (track, title, rank, skill), the first-rung track buttons (`World::choose_track`) and what still
+  blocks the next rank. `strata-report --careers` prints the rank pyramid. New games start with careers on.
+- Replay version 10 (tag 12, header flag `1<<30`). Careers-off games save and replay exactly as before.
+
+### Decisions and deviations
+
+- Ranks 7 to 10 exist as titles only (`locked`); no rule reaches them. Faith seldom reaches rank 6 in a guild this small.
+- Promotions give +2 town standing and falls -3, otherwise the town-standing gate for rank 6 was never met.
+- The pyramid test runs 8 seeds for 20 years instead of 200 seeds; it asserts a strict base and a decreasing whole.
+- Merge note: `strata/archipielago` uses replay versions 7 and 8 (tags 9, 10); cards use 9 (tag 11); careers 10 (tag 12).
+  The `restore` match arms must be combined when they meet.
+
+### Open
+
+- Codex cards, bridges between tracks, ranks 7 to 10, and contracts remain.

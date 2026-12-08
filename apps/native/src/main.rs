@@ -790,7 +790,7 @@ impl Demo {
         self.alerts.auto_pause = auto_pause;
         self.seed_text = seed.to_string();
         self.difficulty = difficulty;
-        self.world = World::new_campaign(seed, 1_100, difficulty);
+        self.world = World::new_campaign_with_careers(seed, 1_100, difficulty);
         self.card = None;
         self.card_snooze = None;
         self.followed = self
