@@ -63,6 +63,7 @@ pub use rumors::{RumorTotals, Tale};
 pub use shipping::{island_of, sea_travel_days, MerchantTrip, SeaCargo, ISLAND_NAMES};
 pub use state::{CampaignOptions, StateTotals};
 pub use trade::{MerchantRecord, TradeTotals};
+pub use traits::Trait;
 pub use unrest::UnrestTotals;
 pub use volcano::{VolcanoTotals, VolcanoWatch};
 pub use weather::{DroughtWatch, WellStatus, IRRIGATION_COST};
@@ -403,6 +404,8 @@ pub struct Campaign {
     spoilage_on: bool,
     economy_on: bool,
     traits_on: bool,
+    lessons: [[u32; 4]; TOWN_COUNT],
+    flood_seen: [usize; TOWN_COUNT],
     trait_ids: [usize; TOWN_COUNT],
     war_lost: [u32; TOWN_COUNT],
     flood_hits: [Vec<u32>; TOWN_COUNT],
@@ -523,6 +526,8 @@ impl Campaign {
             spoilage_on: false,
             economy_on: false,
             traits_on: false,
+            lessons: [[0; 4]; TOWN_COUNT],
+            flood_seen: [0; TOWN_COUNT],
             trait_ids: [0; TOWN_COUNT],
             war_lost: [0; TOWN_COUNT],
             flood_hits: Default::default(),

@@ -42,8 +42,18 @@ pub(super) struct DikeAi {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Learning {
+    pub threshold: u32,
+    pub flood_points: u32,
+    pub famine_death_points: u32,
+    pub war_lost_points: u32,
+}
+
+#[derive(Deserialize)]
 pub(super) struct Rules {
     pub traits: Vec<Trait>,
+    pub learning: Learning,
     pub legitimacy: Legitimacy,
     pub dikes: DikeAi,
 }
@@ -62,7 +72,7 @@ pub(super) fn rules() -> &'static Rules {
             assert!(t.max_levy <= 2 && t.start_laws.iter().all(|&l| l <= 2));
             assert!(t.start_laws[council::LEVY] <= t.max_levy);
         }
-        assert!(rules.legitimacy.levy_divisor > 0);
+        assert!(rules.legitimacy.levy_divisor > 0 && rules.learning.threshold > 0);
         assert!(rules.dikes.repeated_floods >= 1 && rules.dikes.window_years >= 1);
         rules
     })
@@ -146,6 +156,12 @@ impl Campaign {
         let fresh = i64::from(starved.saturating_sub(self.hunger_seen[town]));
         self.hunger_seen[town] = starved;
         let war = i64::from(std::mem::take(&mut self.war_lost[town]));
+        let floods = self.flood_hits[town].len() - self.flood_seen[town];
+        self.flood_seen[town] = self.flood_hits[town].len();
+        let learn = &rules().learning;
+        self.lessons[town][council::WORKS] += floods as u32 * learn.flood_points;
+        self.lessons[town][council::LEVY] += fresh as u32 * learn.famine_death_points;
+        self.lessons[town][council::WATCH] += war as u32 * learn.war_lost_points;
         let levy = self
             .seat(town)
             .map_or(0, |seat| seat.levy_permille.saturating_sub(rule.levy_above));
@@ -153,6 +169,35 @@ impl Campaign {
             - fresh * rule.hunger_per_death
             - war * rule.war_lost
             - (levy / rule.levy_divisor) as i64
+    }
+
+    /// The statute a town has learned enough about to tighten, with the reason. Laws only grow
+    /// by learning: a town raises works after floods, the levy after famine, the guard after a
+    /// lost war, one step at a time and never past what its trait allows.
+    pub(super) fn lesson_ready(
+        &self,
+        town: usize,
+        laws: [u8; council::STATUTE_COUNT],
+    ) -> Option<(usize, &'static str)> {
+        if !self.traits_on {
+            return None;
+        }
+        let threshold = rules().learning.threshold;
+        [
+            (council::WORKS, "la gente aprendió de las crecidas"),
+            (council::LEVY, "la gente aprendió lo que cuesta el hambre"),
+            (council::WATCH, "la gente aprendió de las guerras perdidas"),
+        ]
+        .into_iter()
+        .filter(|&(which, _)| {
+            let cap = if which == council::LEVY {
+                self.trait_max_levy(town)
+            } else {
+                2
+            };
+            self.lessons[town][which] >= threshold && laws[which] < cap
+        })
+        .max_by_key(|&(which, _)| (self.lessons[town][which], std::cmp::Reverse(which)))
     }
 
     /// A town flooded `repeated_floods` times within the window orders dikes by itself when a
@@ -251,5 +296,34 @@ mod tests {
         assert!(!campaign.ai_wants_dikes(0), "the old flood is forgotten");
         campaign.flood_hits[0] = vec![20 * year, 29 * year];
         assert!(campaign.ai_wants_dikes(0));
+    }
+
+    #[test]
+    fn laws_grow_only_by_what_the_town_has_lived_through() {
+        let mut world = world(3, true);
+        let campaign = world.campaign.as_mut().unwrap();
+        let laws = [0, 0, 0, 0];
+        assert_eq!(campaign.lesson_ready(0, laws), None, "nothing learnt yet");
+        campaign.flood_hits[0] = vec![1, 2];
+        campaign.traits_legitimacy(0);
+        assert_eq!(
+            campaign.lesson_ready(0, laws).map(|(which, _)| which),
+            Some(council::WORKS),
+            "two floods teach the town to spend on works"
+        );
+        assert_eq!(
+            campaign.lesson_ready(0, [0, 0, 2, 0]),
+            None,
+            "already at the top"
+        );
+        campaign.war_lost[0] += 2;
+        campaign.traits_legitimacy(0);
+        assert_eq!(
+            campaign.lesson_ready(0, laws).map(|(which, _)| which),
+            Some(council::WATCH),
+            "the sharper lesson is learnt first"
+        );
+        let calm = campaign.lesson_ready(1, laws);
+        assert_eq!(calm, None, "another town learnt nothing");
     }
 }

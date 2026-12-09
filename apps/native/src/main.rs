@@ -2719,7 +2719,14 @@ fn right_panel(
                 watch || town.drought(),
             );
         }
-        label("PUEBLO", 879.0, 138.0, 15.0, places::town_accent(demo.town));
+        let kind = world
+            .campaign()
+            .and_then(|campaign| campaign.town_trait(demo.town))
+            .map_or_else(
+                || "PUEBLO".to_string(),
+                |t| format!("PUEBLO · {}", t.name.to_uppercase()),
+            );
+        label(&kind, 879.0, 138.0, 15.0, places::town_accent(demo.town));
         label(TOWN_NAMES[demo.town], 879.0, 173.0, 32.0, TEXT);
         label(
             strata_sim::campaign::ISLAND_NAMES[strata_sim::campaign::island_of(demo.town)],

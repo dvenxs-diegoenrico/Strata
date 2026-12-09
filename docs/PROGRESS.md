@@ -1726,3 +1726,21 @@ la crean. (3) Calibración: 935/240/8/70/220/65; zona estrecha (casi toda variac
 (5) Tras traer `main`: lineage pasó a v29, `Follow` a la etiqueta 201 (la 14 es la cuarentena), economy v30.
 **Abierto.** Población final 670–1.370 frente a ~1.700 sin la capa: la capa es dura; semilla 1 queda justa. Falta panel de UI
 que nombre la causa dominante del hambre. **Siguiente.** Revisar la dureza (¿graneros comunales?), luego M2.
+
+## Milestone M2 — Divergencia entre pueblos (replay v31)
+
+**Construido.** Capa `traits` (`campaign/traits.rs`, `data/world/traits.json`, `--traits`, capa del Laboratorio, replay **v31**):
+un rasgo distinto por pueblo (hash de la semilla, sin repetir): `fertile`, `fishing`, `mineral`, `port`, `highland`. Cada uno fija
+cosecha, riesgo de crecida, reparto del consejo (ricos/devotos), leyes iniciales, tope del gravamen y vivienda. La legitimidad
+cae por hambre, guerra perdida y gravamen alto; las leyes **suben por aprendizaje** (crecida → obras, hambre → gravamen, guerra →
+guardia) por la vía normal de propuesta/voto, un escalón al año por pueblo; los pueblos con dos crecidas en 20 años **levantan
+diques por su cuenta** (misma paga que el jugador). El panel de pueblo muestra el rasgo.
+**Decisiones.** (1) Un rasgo por pueblo sin repetir; la IA de diques gasta la hacienda igual que el jugador (aprobado). (2) Las leyes
+convergían porque una revuelta las reescribe a las del pueblo; en vez de bajar el umbral de la prueba (pedido del usuario: que se
+incrementen conforme los personajes "aprenden") se añadió el aprendizaje y el umbral de 3 conjuntos de leyes se mantuvo.
+(3) La bandera `traits` va en el bit 16 de la **palabra de versión**, no en la de fundadores: el bit 10 colisionaba con el número de
+fundadores (1.100 ocupa 11 bits); detectado por una prueba de ida y vuelta. Los guardados antiguos tienen esos bits a cero.
+(4) Calibración (cosecha 1,00–1,08 y vivienda 100–130 % según rasgo, umbral de aprendizaje 6): zona estrecha, igual que M1.
+**Abierto.** La isla base ya pierde pueblos enteros hacia el año 60 por las capas de desastres, con o sin rasgos; la divergencia
+mide pueblos habitados. Hay que revisar esa dureza antes de M3. Una revuelta sigue reescribiendo las leyes. **Siguiente.** M3 ya
+se adelantó (linaje); toca M4 (metas).

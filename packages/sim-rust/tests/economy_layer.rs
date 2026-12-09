@@ -7,6 +7,7 @@ const YEARS: u32 = 12 * 336;
 fn run(economy: bool) -> World {
     let options = CampaignOptions {
         economy,
+        traits: false,
         ..CampaignOptions::ALL
     };
     let mut world = World::new_campaign_with_options(7, 1_100, Difficulty::Gentle, options);

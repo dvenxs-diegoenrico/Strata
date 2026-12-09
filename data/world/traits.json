@@ -7,5 +7,6 @@
     {"id": "highland", "name": "Pueblo de altura", "harvestPermille": 1000, "floodPercent": 60, "topHomesPercent": 20, "devoutFaith": 50, "recover": 4, "startLaws": [1, 1, 2, 0], "maxLevy": 1, "capacityPercent": 100}
   ],
   "legitimacy": {"hungerPerDeath": 12, "warLost": 80, "levyAbove": 1000, "levyDivisor": 50},
-  "dikes": {"repeatedFloods": 2, "windowYears": 20}
+  "dikes": {"repeatedFloods": 2, "windowYears": 20},
+  "learning": {"threshold": 6, "floodPoints": 4, "famineDeathPoints": 1, "warLostPoints": 6}
 }

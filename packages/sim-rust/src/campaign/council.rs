@@ -234,7 +234,12 @@ impl Campaign {
             } else {
                 None
             };
+            let proposal = proposal.or_else(|| {
+                self.lesson_ready(town, current)
+                    .map(|(which, why)| (which, current[which] + 1, why))
+            });
             if let Some((which, to, why)) = proposal {
+                self.lessons[town][which] = 0;
                 self.propose(world, town, which, to, why);
             }
         }

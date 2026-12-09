@@ -57,7 +57,10 @@ const FIRE_FLAG: u32 = 1 << 14;
 const DAMAGE_FLAG: u32 = 1 << 13;
 const AFTERMATH_FLAG: u32 = 1 << 12;
 const ECONOMY_FLAG: u32 = 1 << 11;
-const TRAITS_FLAG: u32 = 1 << 10;
+/// Bit 16 of the version word, not of the founders word: every free bit of the founders word
+/// below ECONOMY_FLAG is taken by the founder count itself (1.100 needs 11 bits).
+const TRAITS_FLAG: u32 = 1 << 16;
+const VERSION_MASK: u32 = 0xFFFF;
 const HEADER_BYTES: usize = 24;
 const LEGACY_ORDER_BYTES: usize = 6;
 const ORDER_BYTES: usize = 9;
@@ -177,11 +180,6 @@ pub fn encode(world: &World) -> Vec<u8> {
             }
             | if campaign.economy_enabled() {
                 ECONOMY_FLAG
-            } else {
-                0
-            }
-            | if campaign.traits_enabled() {
-                TRAITS_FLAG
             } else {
                 0
             };
@@ -306,6 +304,8 @@ pub fn encode(world: &World) -> Vec<u8> {
     };
     let mut bytes = Vec::with_capacity(HEADER_BYTES + records.len() * ORDER_BYTES + HASH_BYTES);
     bytes.extend_from_slice(MAGIC);
+    let flags_traits = world.campaign().is_some_and(|c| c.traits_enabled());
+    let version = version | if flags_traits { TRAITS_FLAG } else { 0 };
     for word in [version, world.seed(), founders, world.tick()] {
         bytes.extend_from_slice(&word.to_le_bytes());
     }
@@ -351,7 +351,11 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     if !data.starts_with(MAGIC) {
         return Err("Archivo de partida inválido.");
     }
-    let version = word(&data[8..]);
+    let raw_version = word(&data[8..]);
+    if raw_version & !(VERSION_MASK | TRAITS_FLAG) != 0 {
+        return Err("La partida pertenece a otra versión de la simulación.");
+    }
+    let version = raw_version & VERSION_MASK;
     let record_bytes = match version {
         1 => LEGACY_ORDER_BYTES, // Rules still match for games with only harvest decrees.
         2 | MONTHLY_RULESET | DAILY_RULESET | SUPPLY_RULESET | WELL_RULESET
@@ -392,7 +396,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let damage = daily && raw_founders & DAMAGE_FLAG != 0;
     let aftermath = daily && raw_founders & AFTERMATH_FLAG != 0;
     let economy = daily && raw_founders & ECONOMY_FLAG != 0;
-    let traits = daily && raw_founders & TRAITS_FLAG != 0;
+    let traits = daily && raw_version & TRAITS_FLAG != 0;
     if careers && version < CAREER_RULESET
         || trade && (!careers || version < TRADE_RULESET)
         || state && version < STATE_RULESET
@@ -439,8 +443,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
                 | FIRE_FLAG
                 | DAMAGE_FLAG
                 | AFTERMATH_FLAG
-                | ECONOMY_FLAG
-                | TRAITS_FLAG)
+                | ECONOMY_FLAG)
     } else {
         raw_founders
     };

@@ -19,6 +19,9 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Pacto entre pueblos | **socorro de grano** al aliado golpeado, embargo/guerra cortan barcos |
 | Barco que llega de un pueblo enfermo | puede **importar el brote** salvo cuarentena en el puerto |
 | Reconstrucción | la hacienda paga jornales a los hogares: **dinero circula**, se detiene si no alcanza |
+| Rasgo del pueblo (`traits`) | **cosecha**, probabilidad de **crecida**, reparto del **consejo** (ricos/devotos), **leyes iniciales**, tope del gravamen, **vivienda** |
+| Hambre, guerra perdida, gravamen alto (`traits`) | **legitimidad** del gobernante; además **aprendizaje**: las crecidas suben las obras, el hambre el gravamen, la guerra la guardia, un escalón por propuesta anual |
+| Dos crecidas en 20 años (`traits`) | el pueblo **levanta diques por su cuenta** con la hacienda del taller |
 
 ## Huecos conocidos (aún sin conectar)
 
