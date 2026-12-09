@@ -9,7 +9,7 @@ use crate::{
     island::{
         blank, quad, rain_at,
         settlements::{archipelago_point, LANDMARKS},
-        texture_uv, Island, Layout, Season, OPEN_SEA,
+        texture_uv, Island, Layout, Season, OPEN_SEA, SCREE,
     },
     places, TOWN_POINTS,
 };
@@ -35,7 +35,7 @@ struct TownArt<'a> {
 }
 
 impl<'a> TownArt<'a> {
-    fn place(terrain: &Terrain, grid: &HexView, layout: &'a Layout) -> Self {
+    fn place(terrain: &Terrain, grid: &HexView, layout: &'a Layout, show_puerto: bool) -> Self {
         let mut plan = Self {
             landmarks: [None; LANDMARKS.len()],
             roads: vec![None; terrain.tiles.len()],
@@ -44,6 +44,9 @@ impl<'a> TownArt<'a> {
         let size = Vec2::new(layout.size[0] as f32, layout.size[1] as f32);
         let source = TOWN_POINTS.map(|pos| Vec2::from(pos) * size);
         for (town, &old) in source.iter().enumerate() {
+            if town == 0 && !show_puerto {
+                continue;
+            }
             let center = grid.center(terrain.towns[town].tile);
             let project = |point: Vec2| center + (point - old) * (grid.radius * 1.6);
             let land = |index: usize| {
@@ -148,6 +151,7 @@ impl<'a> TownArt<'a> {
 
 pub struct MapArt {
     ground: Vec<Mesh>,
+    relief: crate::mountain_relief::MountainRelief,
     water: [Vec<Mesh>; 4],
     objects: Vec<Mesh>,
     fields: Vec<(Vec2, usize)>,
@@ -155,10 +159,16 @@ pub struct MapArt {
 }
 
 impl MapArt {
-    pub fn new(island: &Island, terrain: &Terrain, grid: &HexView, seed: u32) -> Self {
+    pub fn new(
+        island: &Island,
+        terrain: &Terrain,
+        grid: &HexView,
+        seed: u32,
+        show_puerto: bool,
+    ) -> Self {
         let atlas = island.atlas();
         let layout = island.layout();
-        let mut plan = TownArt::place(terrain, grid, layout);
+        let mut plan = TownArt::place(terrain, grid, layout, show_puerto);
         let axial_size = vec2(layout.size[0] as f32, layout.size[1] as f32);
         let tile_size = grid.bounds.size() / axial_size;
         let mut ground = Vec::new();
@@ -181,16 +191,17 @@ impl MapArt {
                 continue;
             }
             let variant = scatter(seed, index);
-            let field = tile.town > 0 && tile.fertility >= 51 && variant % 5 < 2;
+            let owned = tile.town > 0 && (show_puerto || tile.town != 1);
+            let field = owned && tile.fertility >= 51 && variant % 5 < 2;
             let sprite = plan.roads[index].unwrap_or_else(|| match tile.biome {
                 1 => {
                     if variant % 4 == 0 {
                         "terrain_highland_origins_mountain-a_base"
                     } else {
-                        "terrain_highland_origins_scree-a_base"
+                        SCREE
                     }
                 }
-                2 | 3 => "terrain_highland_origins_scree-a_base",
+                2 | 3 => SCREE,
                 4 => BEACH,
                 5 if variant % 3 == 0 => "terrain_coastal_origins_grass-sand_base",
                 6 | 8 => {
@@ -293,6 +304,7 @@ impl MapArt {
         }
         Self {
             ground,
+            relief: crate::mountain_relief::MountainRelief::new(terrain, grid, island.scree()),
             water,
             objects,
             fields,
@@ -304,7 +316,11 @@ impl MapArt {
 
     pub fn draw(&self, grid: &HexView, world: &World, time: f32, towns: &[Vec2; TOWN_COUNT]) {
         let water = &self.water[(time * 3.0) as usize % self.water.len()];
-        for mesh in water.iter().chain(&self.ground).chain(&self.objects) {
+        for mesh in water.iter().chain(&self.ground) {
+            draw_mesh(mesh);
+        }
+        self.relief.draw();
+        for mesh in &self.objects {
             draw_mesh(mesh);
         }
         let (overlay, field) = Season::at(world.calendar().month).colors();
@@ -379,7 +395,7 @@ mod tests {
         for seed in [1, 3, 42] {
             let terrain = Terrain::watersheds(seed);
             let grid = HexView::fit(&terrain, MAP);
-            let plan = TownArt::place(&terrain, &grid, &layout);
+            let plan = TownArt::place(&terrain, &grid, &layout, true);
             for (town, _) in terrain.towns.iter().enumerate() {
                 assert!(places::indices(town).any(|place| plan.landmarks[place].is_some()));
                 for index in places::indices(town).filter_map(|place| plan.landmarks[place]) {

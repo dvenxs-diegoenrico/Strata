@@ -45,9 +45,9 @@ impl SeededMap {
         }
     }
 
-    pub fn prepare(&mut self, island: &Island, terrain: &Terrain, seed: u32) {
+    pub fn prepare(&mut self, island: &Island, terrain: &Terrain, seed: u32, show_puerto: bool) {
         self.art
-            .get_or_insert_with(|| MapArt::new(island, terrain, &self.grid, seed));
+            .get_or_insert_with(|| MapArt::new(island, terrain, &self.grid, seed, show_puerto));
     }
 
     pub fn landmark(&self, place: usize) -> Option<Vec2> {

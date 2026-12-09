@@ -25,6 +25,7 @@ mod legacy;
 mod lineage_ui;
 mod map_camera;
 mod menu;
+mod mountain_relief;
 mod palette;
 mod places;
 mod relief;
@@ -32,6 +33,7 @@ mod relocation_ui;
 mod save_slot;
 mod sea_routes;
 mod seeded_map;
+mod settlement_ui;
 mod stories_ui;
 mod supply;
 mod tutorial;
@@ -148,6 +150,8 @@ struct Demo {
     used_seeds: BTreeSet<u32>,
     next_seed_pending: bool,
     prefer_seeded: bool,
+    manual_settlement: bool,
+    planner: Option<settlement_ui::Planner>,
     seeded_map: Option<seeded_map::SeededMap>,
     inspector: Option<dev_ui::Inspector>,
     relief: Option<relief::Relief>,
@@ -203,6 +207,8 @@ impl Demo {
             used_seeds: BTreeSet::new(),
             next_seed_pending: false,
             prefer_seeded: false,
+            manual_settlement: false,
+            planner: None,
             seeded_map: None,
             inspector: None,
             relief: None,
@@ -258,7 +264,7 @@ impl Demo {
         {
             self.shipment = None;
         }
-        if !self.wants_map_input() || self.speed == 0 {
+        if !self.wants_map_input() || self.speed == 0 || self.planner.is_some() {
             return;
         }
         self.scene_time += dt;
@@ -594,6 +600,18 @@ impl Demo {
             }
             return;
         }
+        if let Some(planner) = self.planner.take() {
+            self.planner = planner.click(self, cursor);
+            return;
+        }
+        if settlement_ui::OPEN.contains(cursor) && self.wants_map_input() {
+            if let Some(campaign) = self.world.campaign().filter(|game| game.has_puerto_works()) {
+                self.planner = Some(settlement_ui::Planner::new(campaign));
+                self.inspector = None;
+                settlement_ui::focus_on_puerto(self);
+                return;
+            }
+        }
         if guide::OPEN.contains(cursor) {
             self.open_guide();
             return;
@@ -750,14 +768,8 @@ impl Demo {
             }
         }
         if relief::TOGGLE.contains(cursor) {
-            if let Some(campaign) = self.world.campaign() {
-                self.relief = self.relief.is_none().then(|| {
-                    if self.seeded_map.is_some() {
-                        relief::Relief::seeded(campaign.terrain())
-                    } else {
-                        relief::Relief::new(campaign.terrain(), false)
-                    }
-                });
+            if self.world.campaign().is_some() {
+                self.toggle_relief();
                 return;
             }
         }
@@ -1006,10 +1018,12 @@ impl Demo {
         let difficulty = self.difficulty;
         let auto_pause = self.alerts.auto_pause;
         let prefer_seeded = self.prefer_seeded;
+        let manual_settlement = self.manual_settlement;
         let used_seeds = std::mem::take(&mut self.used_seeds);
         *self = Self::new();
         self.alerts.auto_pause = auto_pause;
         self.prefer_seeded = prefer_seeded;
+        self.manual_settlement = manual_settlement;
         self.used_seeds = used_seeds;
         self.used_seeds.insert(seed);
         self.seed_text = seed.to_string();
@@ -1034,7 +1048,9 @@ impl Demo {
 
     fn start_guided(&mut self) {
         self.start();
-        if !self.title {
+        if !self.title && self.manual_settlement && self.seeded_map.is_some() {
+            self.planner = self.world.campaign().map(settlement_ui::Planner::new);
+        } else if !self.title {
             self.tutorial = Some(tutorial::Stage::Welcome);
         }
     }
@@ -1072,6 +1088,11 @@ impl Demo {
                 self.activity_result = None;
                 self.life_draft = None;
                 self.tutorial = None;
+                self.planner = self
+                    .world
+                    .campaign()
+                    .filter(|game| self.manual_settlement && game.can_found_puerto())
+                    .map(settlement_ui::Planner::new);
                 self.configure_map(open_relief);
                 self.title = false;
                 self.started = true;
@@ -1103,6 +1124,20 @@ impl Demo {
 
     fn toggle_inspector(&mut self) {
         self.inspector = self.inspector.is_none().then(dev_ui::Inspector::default);
+    }
+
+    fn toggle_relief(&mut self) {
+        self.relief = if self.relief.is_some() {
+            None
+        } else {
+            self.world.campaign().map(|campaign| {
+                if self.seeded_map.is_some() {
+                    relief::Relief::seeded(campaign.terrain())
+                } else {
+                    relief::Relief::new(campaign.terrain(), false)
+                }
+            })
+        };
     }
 
     fn river_protects_town(&self) -> bool {
@@ -1433,13 +1468,32 @@ async fn main() {
         .filter(|arg| *arg == "--smoke-inspector")
         .and_then(|_| std::env::args_os().nth(2))
         .map(std::path::PathBuf::from);
+    let founding_shots = launch
+        .as_deref()
+        .filter(|arg| *arg == "--smoke-fundacion")
+        .and_then(|_| std::env::args_os().nth(2))
+        .map(std::path::PathBuf::from);
     let mut world_preview = None::<menu::WorldPreview>;
     if seeded_map_shots.is_some() {
         demo.prefer_seeded = true;
     }
+    if founding_shots.is_some() {
+        demo.prefer_seeded = true;
+        demo.manual_settlement = true;
+        let mountain_seed = (0..64).find(|&seed| {
+            let terrain = strata_sim::terrain::Terrain::watersheds(seed);
+            terrain.tiles.iter().filter(|tile| tile.biome == 1).count() > 120
+                && terrain
+                    .tiles
+                    .iter()
+                    .any(|tile| tile.freshwater == strata_sim::terrain::Freshwater::River)
+        });
+        demo.seed_text = mountain_seed.expect("mountain seed").to_string();
+    }
     if launch.is_none() {
         rand::srand(macroquad::miniquad::date::now().to_bits());
         demo.prefer_seeded = true;
+        demo.manual_settlement = true;
         demo.randomize_seed();
     }
     if inspector_shots.is_some() {
@@ -1474,6 +1528,7 @@ async fn main() {
         demo.click(supply::OPEN.center(), &[]);
         assert!(demo.supply.is_some());
     } else if drought_shots.is_some() {
+        select_dry_smoke_seed(&mut demo, &[0]);
         demo.start();
     } else if card_shots.is_some() {
         demo.start();
@@ -1505,6 +1560,7 @@ async fn main() {
         assert!(demo.show_routes);
         assert_eq!(demo.town, 0);
     } else if relocation_shots.is_some() {
+        select_dry_smoke_seed(&mut demo, &[0, 2]);
         demo.start();
         assert_eq!(demo.town, 0);
         assert!(demo.order(Decree::Drought));
@@ -1674,6 +1730,12 @@ async fn main() {
             } else if is_key_pressed(KeyCode::Right) {
                 demo.guide = page.adjacent(1).or(Some(page));
             }
+        } else if !demo.title && demo.planner.is_some() {
+            if is_key_pressed(KeyCode::Enter) {
+                demo.click(settlement_ui::CONFIRM.center(), &[]);
+            } else if is_key_pressed(KeyCode::Escape) {
+                demo.click(MENU.center(), &[]);
+            }
         } else if demo.world.campaign().is_some()
             && demo.wants_map_input()
             && is_key_pressed(KeyCode::F8)
@@ -1834,7 +1896,8 @@ async fn main() {
         if demo.title {
             let preview_seed = demo.seed_text.parse::<u32>().ok();
             if world_preview.as_ref().map(|preview| preview.seed) != preview_seed {
-                world_preview = preview_seed.map(menu::WorldPreview::new);
+                world_preview =
+                    preview_seed.map(|seed| menu::WorldPreview::new(seed, island.scree()));
             }
             set_camera(&camera);
             menu::draw(&demo, &cover, world_preview.as_ref(), time, cursor);
@@ -1842,9 +1905,16 @@ async fn main() {
                 restart_dialog(&demo.seed_text, cursor);
             }
         } else {
-            let walkers = demo.walkers();
+            let mut walkers = demo.walkers();
+            let founding = demo
+                .planner
+                .as_ref()
+                .is_some_and(settlement_ui::Planner::is_founding);
+            if founding {
+                walkers.retain(|walker| walker.town != 0);
+            }
             if let (Some(map), Some(campaign)) = (&mut demo.seeded_map, demo.world.campaign()) {
-                map.prepare(&island, campaign.terrain(), demo.world.seed());
+                map.prepare(&island, campaign.terrain(), demo.world.seed(), !founding);
             }
             let map_texture = if let Some(relief) = &mut demo.relief {
                 relief.draw(
@@ -1857,8 +1927,9 @@ async fn main() {
                         followed: demo.followed,
                         time: demo.scene_time,
                         partial_day: demo.remainder,
-                        show_routes: demo.show_routes,
+                        show_routes: demo.show_routes && !founding,
                         seeded_map: demo.seeded_map.as_ref(),
+                        planner: demo.planner.as_ref(),
                     },
                 );
                 &relief_canvas.texture
@@ -1875,10 +1946,15 @@ async fn main() {
                     demo.view.world(cursor),
                     demo.followed,
                 );
-                if let Some(map) = &demo.seeded_map {
-                    map.draw_routes(&demo, &island);
-                } else {
-                    sea_routes::draw(&demo, &island);
+                if !founding {
+                    if let Some(map) = &demo.seeded_map {
+                        map.draw_routes(&demo, &island);
+                    } else {
+                        sea_routes::draw(&demo, &island);
+                    }
+                }
+                if let Some(planner) = &demo.planner {
+                    planner.paint(&demo);
                 }
                 &map_canvas.texture
             };
@@ -1946,6 +2022,132 @@ async fn main() {
                 Some(river)
             );
             assert_eq!(demo.world.tick(), 0);
+            smoke_stage += 1;
+            next_frame().await;
+            continue;
+        }
+        if let Some(directory) = &founding_shots {
+            let names = [
+                "vista-previa.png",
+                "fundacion.png",
+                "sierra-2d.png",
+                "fundacion-3d.png",
+                "casilla-3d.png",
+                "puerto-3d.png",
+                "obra-2d.png",
+                "obra-3d.png",
+                "sierra-3d.png",
+            ];
+            get_screen_data().export_png(directory.join(names[smoke_stage]).to_str().unwrap());
+            match smoke_stage {
+                0 => {
+                    demo.click(menu::NEW.center(), &[]);
+                    let game = demo.world.campaign().unwrap();
+                    let tile = game
+                        .founding_sites()
+                        .iter()
+                        .enumerate()
+                        .find(|&(tile, &allowed)| {
+                            allowed
+                                && tile != game.terrain().towns[0].tile
+                                && game.terrain().water_access(tile).unwrap().river == Some(1)
+                        })
+                        .unwrap()
+                        .0;
+                    let point = demo.seeded_map.as_ref().unwrap().grid.center(tile);
+                    demo.click(demo.view.screen(point), &[]);
+                    demo.click(STEP.center(), &[]);
+                    assert_eq!(demo.world.tick(), 0);
+                }
+                1 => {
+                    let terrain = demo.world.campaign().unwrap().terrain();
+                    let (labels, _) = terrain.land_components();
+                    let main = labels[terrain.towns[0].tile];
+                    let mountain = terrain
+                        .tiles
+                        .iter()
+                        .enumerate()
+                        .filter(|&(index, tile)| tile.biome == 1 && labels[index] == main)
+                        .max_by_key(|(_, tile)| tile.elevation)
+                        .unwrap()
+                        .0;
+                    let point = demo.seeded_map.as_ref().unwrap().grid.center(mountain);
+                    demo.view.focus(point);
+                }
+                2 => {
+                    demo.click(relief::TOGGLE.center(), &[]);
+                    assert!(demo.relief.is_some());
+                }
+                3 => {
+                    let game = demo.world.campaign().unwrap();
+                    let relief = demo.relief.as_ref().unwrap();
+                    let (tile, cursor) = game
+                        .founding_sites()
+                        .into_iter()
+                        .enumerate()
+                        .filter(|&(tile, allowed)| {
+                            allowed
+                                && tile != game.terrain().towns[0].tile
+                                && game.terrain().water_access(tile).unwrap().river == Some(1)
+                        })
+                        .find_map(|(tile, _)| {
+                            let cursor = relief.cell_cursor(tile)?;
+                            (relief.pick_cell(cursor) == Some(tile)).then_some((tile, cursor))
+                        })
+                        .unwrap();
+                    demo.click(cursor, &[]);
+                    demo.click(relief::ROTATE.center(), &[]);
+                    let game = demo.world.campaign().unwrap();
+                    assert_eq!(
+                        demo.planner.as_ref().unwrap().selection(game).unwrap().0,
+                        tile
+                    );
+                    assert_eq!(demo.world.tick(), 0);
+                }
+                4 => {
+                    demo.click(settlement_ui::CONFIRM.center(), &[]);
+                    assert!(demo.river_protects_town());
+                    assert!(demo.relief.is_some(), "founding preserves the 3D view");
+                }
+                5 => {
+                    let game = demo.world.campaign().unwrap();
+                    let relief = demo.relief.as_ref().unwrap();
+                    let kind = strata_sim::campaign::WorkKind::Farm;
+                    let (tile, cursor) = (0..game.terrain().tiles.len())
+                        .filter(|&tile| game.work_bonus(tile, kind).is_ok())
+                        .find_map(|tile| {
+                            let cursor = relief.cell_cursor(tile)?;
+                            (relief.pick_cell(cursor) == Some(tile)).then_some((tile, cursor))
+                        })
+                        .unwrap();
+                    demo.click(cursor, &[]);
+                    demo.click(relief::TOGGLE.center(), &[]);
+                    let game = demo.world.campaign().unwrap();
+                    assert_eq!(
+                        demo.planner.as_ref().unwrap().selection(game).unwrap().0,
+                        tile
+                    );
+                }
+                6 => {
+                    demo.click(relief::TOGGLE.center(), &[]);
+                    demo.click(settlement_ui::CONFIRM.center(), &[]);
+                    let days = demo.world.campaign().unwrap().works()[0].ready_day;
+                    demo.click(settlement_ui::LEAVE.center(), &[]);
+                    assert!(demo.planner.is_none());
+                    demo.set_speed(0);
+                    for _ in 0..days {
+                        demo.advance_world_day(false);
+                    }
+                    demo.click(settlement_ui::OPEN.center(), &[]);
+                    assert!(demo.planner.is_some() && demo.relief.is_some());
+                }
+                7 => {
+                    let relief = demo.relief.as_mut().unwrap();
+                    relief.focus_town(1);
+                    relief.zoom_by(-5.0);
+                }
+                _ => return,
+            }
             smoke_stage += 1;
             next_frame().await;
             continue;
@@ -2192,6 +2394,7 @@ async fn main() {
             get_screen_data().export_png(output.to_str().unwrap());
             match smoke_stage {
                 0 => {
+                    select_dry_smoke_seed(&mut demo, &[0]);
                     demo.start();
                     assert!(demo.order(Decree::Drought));
                     demo.click(climate_ui::OPEN.center(), &[]);
@@ -2586,6 +2789,7 @@ fn exercise_legacy(demo: &mut Demo) {
 fn exercise_demo(demo: &mut Demo) {
     let click = |r: Rect| vec2(r.x + r.w / 2.0, r.y + r.h / 2.0);
     assert!(demo.title);
+    select_dry_smoke_seed(demo, &[2]);
     demo.click(click(menu::NEW), &[]);
     demo.click(tutorial::FREE.center(), &[]);
     assert!(!demo.title && demo.started);
@@ -2720,6 +2924,22 @@ fn exercise_demo(demo: &mut Demo) {
     assert_eq!(demo.town, demo.world.person(selected).town);
 }
 
+fn select_dry_smoke_seed(demo: &mut Demo, towns: &[usize]) {
+    use strata_sim::campaign::DroughtProtection;
+    let current = demo.seed_text.parse::<u32>().unwrap_or(42);
+    let seed = std::iter::once(current)
+        .chain(0..128)
+        .find(|&seed| {
+            let world = World::new_campaign(seed, TOWN_COUNT as u32, demo.difficulty);
+            let campaign = world.campaign().unwrap();
+            towns
+                .iter()
+                .all(|&town| campaign.drought_protection(town) == DroughtProtection::None)
+        })
+        .expect("unprotected towns for drought smoke test");
+    demo.seed_text = seed.to_string();
+}
+
 fn embedded_texture(bytes: &[u8]) -> Texture2D {
     let texture = Texture2D::from_file_with_format(bytes, Some(ImageFormat::Png));
     texture.set_filter(FilterMode::Nearest);
@@ -2735,6 +2955,7 @@ fn paint_island(
 ) {
     if let Some(map) = &demo.seeded_map {
         map.paint(&demo.world, demo.scene_time);
+        settlement_ui::paint_works(demo, island);
     } else {
         island.draw(demo.scene_time);
         island.draw_season(&demo.world, demo.scene_time);
@@ -2777,7 +2998,9 @@ fn render(
     };
     label("S T R A T A", 26.0, 54.0, 35.0, TEXT);
     label("CRÓNICA DEL ARCHIPIÉLAGO", 28.0, 79.0, 15.0, GOLD);
-    button("Guía", guide::OPEN, cursor, false);
+    if demo.planner.is_none() {
+        button("Guía", guide::OPEN, cursor, false);
+    }
     metric("CALENDARIO", &date, 329.0);
     metric("HABITANTES", &world.population().to_string(), 644.0);
     label(
@@ -2788,11 +3011,16 @@ fn render(
         MUTED,
     );
     metric("PROVIDENCIA", &world.providence().to_string(), 804.0);
-    button("Guardar", SAVE, cursor, false);
-    button("Cargar", LOAD, cursor, false);
     button("Menú", MENU, cursor, false);
-    if world.campaign().is_some() {
-        button("Debug · F8", dev_ui::OPEN, cursor, demo.inspector.is_some());
+    if demo.planner.is_none() {
+        button("Guardar", SAVE, cursor, false);
+        button("Cargar", LOAD, cursor, false);
+        if let Some(game) = world.campaign() {
+            button("Debug · F8", dev_ui::OPEN, cursor, demo.inspector.is_some());
+            if game.has_puerto_works() {
+                button("Obras", settlement_ui::OPEN, cursor, false);
+            }
+        }
     }
     draw_line(26.0, 101.0, 1254.0, 101.0, 1.0, EDGE);
 
@@ -2864,6 +3092,25 @@ fn render(
         );
     }
     draw_rectangle_lines(MAP.x, MAP.y, MAP.w, MAP.h, 2.0, EDGE);
+    if let Some(planner) = &demo.planner {
+        if let Some(relief) = &demo.relief {
+            relief.overlay(demo, cursor);
+        } else {
+            for (index, name) in TOWN_NAMES.iter().enumerate() {
+                if index == 0 && planner.is_founding() {
+                    continue;
+                }
+                if let Some(pin) = demo.view.overlay(demo.map_pin(index)) {
+                    button(name, pin, cursor, index == 0);
+                }
+            }
+        }
+        settlement_ui::markers(demo);
+        planner.draw(demo, cursor);
+        draw_rectangle(26.0, 766.0, 800.0, 73.0, PANEL);
+        label("Tiempo en pausa mientras eliges", 46.0, 810.0, 20.0, MUTED);
+        return;
+    }
     if let Some(relief) = &demo.relief {
         relief.overlay(demo, cursor);
     } else {
@@ -2910,13 +3157,16 @@ fn render(
                 .flatten()
             {
                 let tile = &campaign.terrain().tiles[index];
-                label(
-                    hex_view::tile_name(tile),
-                    MAP.x + 153.0,
-                    MAP.y + MAP.h - 17.0,
-                    16.0,
-                    TEXT,
-                );
+                let name = hex_view::tile_name(tile);
+                let caption = if tile.biome > 0 {
+                    format!(
+                        "{name} · Alt. {}",
+                        tile.elevation.saturating_sub(campaign.terrain().sea_level)
+                    )
+                } else {
+                    name.to_string()
+                };
+                label(&caption, MAP.x + 153.0, MAP.y + MAP.h - 17.0, 16.0, TEXT);
             }
         }
         let visible = demo.view.visible();
@@ -2939,6 +3189,7 @@ fn render(
             TEXT,
         );
     }
+    settlement_ui::markers(demo);
     if demo.relief.is_none() {
         if let Some(inspector) = &demo.inspector {
             inspector.highlight(demo);

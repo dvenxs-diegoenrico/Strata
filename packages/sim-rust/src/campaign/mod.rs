@@ -32,6 +32,7 @@ mod rebellion;
 mod relocation;
 mod rules;
 mod rumors;
+mod settlement;
 mod shipping;
 mod spoilage;
 mod state;
@@ -60,6 +61,7 @@ pub use polity::{PolityTotals, Seat};
 pub use rebellion::{Rebellion, RebellionTotals};
 pub use relocation::Relocation;
 pub use rumors::{RumorTotals, Tale};
+pub use settlement::{Work, WorkKind};
 pub use shipping::{island_of, sea_travel_days, MerchantTrip, SeaCargo, ISLAND_NAMES};
 pub use state::{CampaignOptions, StateTotals};
 pub use trade::{MerchantRecord, TradeTotals};
@@ -234,6 +236,14 @@ pub(crate) enum Input {
         from: usize,
         to: usize,
     },
+    Found {
+        tile: usize,
+    },
+    Build {
+        tick: u32,
+        tile: usize,
+        kind: WorkKind,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -281,6 +291,9 @@ pub enum EventKind {
     Relief,
     Succession,
     Blight,
+    Founding,
+    WorkStarted,
+    WorkFinished,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -340,6 +353,7 @@ pub struct Campaign {
     last_relocation: [Option<u32>; TOWN_COUNT],
     relocations: u32,
     sea_cargo: Vec<SeaCargo>,
+    settlement: settlement::Settlement,
     institution: Option<usize>,
     events: Vec<Event>,
     pub(crate) inputs: Vec<Input>,
@@ -437,7 +451,9 @@ impl Campaign {
             MapRules::Original => Terrain::generate(world.seed.into()),
             MapRules::Archipelago => Terrain::archipelago(world.seed),
             MapRules::Varied => Terrain::world(world.seed),
-            MapRules::Watersheds | MapRules::RiverClimate => Terrain::watersheds(world.seed),
+            MapRules::Watersheds | MapRules::RiverClimate | MapRules::Settlement => {
+                Terrain::watersheds(world.seed)
+            }
         };
         let weather = weather::Weather::new(world.seed, &terrain);
         let mut campaign = Self {
@@ -463,6 +479,7 @@ impl Campaign {
             last_relocation: [None; TOWN_COUNT],
             relocations: 0,
             sea_cargo: Vec::new(),
+            settlement: settlement::Settlement::default(),
             institution: None,
             events: Vec::new(),
             inputs: Vec::new(),
@@ -602,16 +619,23 @@ impl Campaign {
         self.map_rules
     }
     pub fn grain_percent(&self, town: usize) -> u32 {
-        self.terrain
+        let terrain = self
+            .terrain
             .towns
             .get(town)
             .map_or(100, |site| match self.map_rules {
-                MapRules::Watersheds | MapRules::RiverClimate => {
+                MapRules::Watersheds | MapRules::RiverClimate | MapRules::Settlement => {
                     (88 + site.yields.food / 145).min(112) + self.freshwater_bonus(town)
                 }
                 MapRules::Original => (80 + site.land_points / 125).clamp(90, 115),
                 _ => (96 + site.yields.food / 200).min(115),
-            })
+            });
+        terrain
+            + if town == 0 {
+                self.finished_work_bonus(WorkKind::Farm)
+            } else {
+                0
+            }
     }
     pub fn freshwater_bonus(&self, town: usize) -> u32 {
         self.terrain.towns.get(town).map_or(0, |site| {
@@ -819,6 +843,7 @@ impl Campaign {
         self.unload_ships(world);
         self.merchant_voyages(world);
         self.make_decisions(world);
+        self.finish_works();
         self.feed(world);
         self.settle_debts(world);
         self.daily_funerals(world);
@@ -993,6 +1018,12 @@ impl Campaign {
             .collect();
         let mut lost_harvest = 0u64;
         let caps: [u32; TOWN_COUNT] = std::array::from_fn(|i| self.granary_cap(&world.towns[i]));
+        let crew = if self.crew_busy() {
+            self.crew_percent()
+        } else {
+            0
+        };
+        let fishery = self.finished_work_bonus(WorkKind::Fishery);
         for (i, market) in self.markets.iter_mut().enumerate() {
             market.daily = FoodReport::default();
             let town = &world.towns[i];
@@ -1010,11 +1041,17 @@ impl Campaign {
             } else {
                 25
             };
-            let fishing_grounds = self.terrain.towns.get(i).map_or(0, |site| site.yields.fish);
-            let fishing_workers = workers[i] * (fishing_grounds / 45).min(15) / 100;
-            fish_left[i] = (fishing_workers / 32).min(fishing_grounds / 2);
+            let mut fishing_grounds = self.terrain.towns.get(i).map_or(0, |site| site.yields.fish);
+            let (available, catch_percent) = if i == 0 {
+                fishing_grounds += fishery;
+                (workers[i] - workers[i] * crew / 100, 100 + fishery)
+            } else {
+                (workers[i], 100)
+            };
+            let fishing_workers = available * (fishing_grounds / 45).min(15) / 100;
+            fish_left[i] = (fishing_workers / 32).min(fishing_grounds / 2) * catch_percent / 100;
             market.daily.fish_caught = fish_left[i];
-            let potential = u64::from(workers[i] - fishing_workers)
+            let potential = u64::from(available - fishing_workers)
                 * multiplier
                 * season
                 * u64::from(fertility[i]);

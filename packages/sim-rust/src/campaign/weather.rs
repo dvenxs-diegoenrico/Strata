@@ -115,7 +115,10 @@ fn annual_yield(rng: &mut Rng, seed: u32, year: u32) -> [u32; TOWN_COUNT] {
 
 impl Campaign {
     pub fn drought_protection(&self, town: usize) -> DroughtProtection {
-        if self.map_rules != MapRules::RiverClimate {
+        if !matches!(
+            self.map_rules,
+            MapRules::RiverClimate | MapRules::Settlement
+        ) {
             return DroughtProtection::None;
         }
         let water = self

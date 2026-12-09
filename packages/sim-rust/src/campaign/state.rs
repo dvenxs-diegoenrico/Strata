@@ -209,7 +209,7 @@ impl World {
             seed,
             founders,
             difficulty,
-            MapRules::RiverClimate,
+            MapRules::Settlement,
             options,
         )
     }

@@ -98,7 +98,8 @@ impl HexView {
         nearest
     }
 
-    pub fn raster(&self, terrain: &Terrain, scale: f32) -> RenderTarget {
+    pub fn raster(&self, terrain: &Terrain, scale: f32, scree: &Image) -> RenderTarget {
+        let relief = crate::mountain_relief::MountainRelief::new(terrain, self, scree);
         let target = render_target(
             (self.bounds.w * scale) as u32,
             (self.bounds.h * scale) as u32,
@@ -123,6 +124,7 @@ impl HexView {
             let color = Color::new(base.r * shade, base.g * shade, base.b * shade, 1.0);
             draw_poly(p.x, p.y, 6, self.radius, 30.0, color);
         }
+        relief.draw();
         set_default_camera();
         target
     }

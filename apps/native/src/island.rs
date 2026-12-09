@@ -5,6 +5,7 @@ use strata_sim::calendar::HOURS_PER_MONTH;
 use strata_sim::demo_world::{LifeAction, World, TOWN_COUNT};
 
 const ATLAS: &[u8] = include_bytes!("../../../assets/packed/sprites.png");
+pub(crate) const SCREE: &str = "terrain_highland_origins_scree-a_base";
 const LAYOUT: &str = include_str!("../../../assets/packed/island_layout.json");
 const MANIFEST: &str = include_str!("../../../assets/packed/manifest.json");
 const WALK: [[(u16, u16); 4]; 4] = [
@@ -127,6 +128,7 @@ struct Animation {
 
 pub struct Island {
     atlas: Texture2D,
+    scree: Image,
     layout: Layout,
     sources: BTreeMap<String, Rect>,
     cycles: BTreeMap<String, Vec<String>>,
@@ -142,13 +144,17 @@ impl Island {
     pub fn new(map: Rect) -> Self {
         let layout = Self::authored_layout();
         let manifest: Manifest = serde_json::from_str(MANIFEST).expect("valid Strata art manifest");
-        let atlas = super::embedded_texture(ATLAS);
+        let pixels = Image::from_file_with_format(ATLAS, Some(ImageFormat::Png))
+            .expect("valid Strata sprite atlas");
+        let atlas = Texture2D::from_image(&pixels);
+        atlas.set_filter(FilterMode::Nearest);
         let sources: BTreeMap<_, _> = manifest
             .assets
             .into_iter()
             .filter(|asset| asset.sheet == "sprites.png")
             .map(|asset| (asset.id, Rect::new(asset.x, asset.y, asset.w, asset.h)))
             .collect();
+        let scree = pixels.sub_image(sources[SCREE]);
         let cycles: BTreeMap<_, _> = manifest
             .animations
             .into_iter()
@@ -265,6 +271,7 @@ impl Island {
         }
         Self {
             atlas,
+            scree,
             layout,
             sources,
             cycles,
@@ -366,6 +373,10 @@ impl Island {
         &self.atlas
     }
 
+    pub fn scree(&self) -> &Image {
+        &self.scree
+    }
+
     pub fn draw_cargo_boat(&self, center: Vec2, size: f32, flip: bool) {
         self.sprite(
             center,
@@ -391,7 +402,7 @@ impl Island {
         self.sources[id]
     }
 
-    fn sprite(&self, center: Vec2, source: Rect, size: f32, flip_x: bool) {
+    pub(crate) fn sprite(&self, center: Vec2, source: Rect, size: f32, flip_x: bool) {
         draw_texture_ex(
             &self.atlas,
             center.x - size / 2.0,

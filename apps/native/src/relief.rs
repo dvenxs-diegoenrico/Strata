@@ -72,6 +72,8 @@ pub struct Relief {
     places: Vec<Vec2>,
     residents: Vec<ResidentMarker>,
     drag: Option<Drag>,
+    projection: Option<Mat4>,
+    focus_pending: Option<usize>,
 }
 
 impl Relief {
@@ -100,6 +102,8 @@ impl Relief {
             places: Vec::new(),
             residents: Vec::new(),
             drag: None,
+            projection: None,
+            focus_pending: None,
         }
     }
 
@@ -218,6 +222,7 @@ impl Relief {
         self.span = self.opening_span();
         self.focus = Vec3::ZERO;
         self.angle = OPENING_ANGLE;
+        self.focus_pending = None;
     }
 
     pub fn focus_town(&mut self, town: usize) {
@@ -228,7 +233,30 @@ impl Relief {
         } {
             self.focus = scene.point(scene.towns[town]) + Vec3::Y * 0.35;
             self.span = 14.0;
+        } else {
+            self.focus_pending = Some(town);
         }
+    }
+
+    pub fn refresh_terrain(&mut self) {
+        self.generated_scene = None;
+        self.projection = None;
+    }
+
+    pub fn pick_cell(&self, cursor: Vec2) -> Option<usize> {
+        let scene = self.generated_scene.as_ref()?;
+        let inverse = self.projection?.inverse();
+        let unit = (cursor - MAP.point()) / MAP.size();
+        let x = unit.x * 2.0 - 1.0;
+        let y = 1.0 - unit.y * 2.0;
+        let unproject = |z| inverse.project_point3(vec3(x, y, z));
+        scene.pick_cell(unproject(-1.0), unproject(1.0))
+    }
+
+    pub fn cell_cursor(&self, tile: usize) -> Option<Vec2> {
+        let scene = self.generated_scene.as_ref()?;
+        let point = project(self.projection?, scene.point(scene.cell_center(tile)));
+        (MAP.contains(point) && !self.over_control(point)).then_some(point)
     }
 
     pub fn focus_place(&mut self, index: usize) {
@@ -245,7 +273,7 @@ impl Relief {
         self.angle = (self.angle + amount).rem_euclid(std::f32::consts::TAU);
     }
 
-    pub fn click(&mut self, cursor: Vec2) -> Pick {
+    pub fn click_control(&mut self, cursor: Vec2) -> bool {
         if LIGHT.contains(cursor) {
             self.pinned = match self.pinned {
                 None => Some(Phase::Dawn),
@@ -263,7 +291,17 @@ impl Relief {
         } else if !self.terrain_locked && TERRAIN.contains(cursor) {
             self.generated = !self.generated;
             self.reset();
-        } else if let Some(index) = self.place_at(cursor) {
+        } else {
+            return false;
+        }
+        true
+    }
+
+    pub fn click(&mut self, cursor: Vec2) -> Pick {
+        if self.click_control(cursor) {
+            return Pick::None;
+        }
+        if let Some(index) = self.place_at(cursor) {
             return Pick::Place(index);
         } else if let Some(town) = self.anchors.iter().enumerate().find_map(|(town, &point)| {
             visible_pin(point)
@@ -298,12 +336,19 @@ impl Relief {
                     campaign.terrain(),
                     demo.world.seed(),
                     campaign.uses_archipelago(),
+                    !demo
+                        .planner
+                        .is_some_and(super::settlement_ui::Planner::is_founding),
                 )
             })
         } else {
             self.illustrated_scene
                 .get_or_insert_with(|| Scene::illustrated(island))
         };
+        if let Some(town) = self.focus_pending.take() {
+            self.focus = scene.point(scene.towns[town]) + Vec3::Y * 0.35;
+            self.span = 14.0;
+        }
         let horizontal = vec3(self.angle.sin(), 0.0, self.angle.cos());
         let right = vec3(self.angle.cos(), 0.0, -self.angle.sin());
         let upright = (Vec3::Y - horizontal * 0.29).normalize();
@@ -324,6 +369,7 @@ impl Relief {
             ..Default::default()
         };
         let matrix = camera.matrix();
+        self.projection = self.generated.then_some(matrix);
         let material = self.pixels.get_or_insert_with(pixel_material);
         self.light = self
             .pinned
@@ -355,6 +401,11 @@ impl Relief {
         for (town, patch) in demo.world.towns().iter().zip(&scene.dry_ground) {
             if town.drought() {
                 draw_mesh(patch);
+            }
+        }
+        if let (Some(planner), Some(game)) = (demo.planner, demo.world.campaign()) {
+            if self.generated {
+                draw_planner(scene, planner, game);
             }
         }
 
@@ -418,6 +469,23 @@ impl Relief {
                 prop.size,
                 false,
             );
+        }
+        if let Some(game) = demo.world.campaign().filter(|_| self.generated) {
+            for work in game.works() {
+                let local = scene.cell_center(work.tile);
+                let sprite =
+                    super::settlement_ui::work_sprite(work.kind, game.day() >= work.ready_day);
+                card(
+                    &mut sprites,
+                    atlas,
+                    island.frame(sprite, 0),
+                    scene.point(local) + Vec3::Y * 0.03,
+                    right,
+                    upright,
+                    1.48,
+                    false,
+                );
+            }
         }
         if scene.illustrated {
             let boat_sprite = island.frame("prop_coastal_village_boat-a_base", 0);
@@ -630,6 +698,25 @@ impl Relief {
     }
 
     pub fn overlay(&self, demo: &Demo, cursor: Vec2) {
+        let found = !demo
+            .planner
+            .as_ref()
+            .is_some_and(super::settlement_ui::Planner::is_founding);
+        for (town, &point) in self.anchors.iter().enumerate() {
+            if town == 0 && !found {
+                continue;
+            }
+            if let Some(rect) = visible_pin(point) {
+                button(super::TOWN_NAMES[town], rect, cursor, demo.town == town);
+                if demo.planner.is_none() {
+                    super::weather_fx::town_badge(demo, town, rect, cursor);
+                }
+            }
+        }
+        self.draw_controls(demo.world.seed(), cursor);
+        if demo.planner.is_some() {
+            return;
+        }
         if let Some(marker) = self
             .residents
             .iter()
@@ -637,12 +724,6 @@ impl Relief {
         {
             let p = vec2(marker.rect.center().x, marker.rect.y - 7.0);
             draw_followed_marker(demo, marker.id, p);
-        }
-        for (town, &point) in self.anchors.iter().enumerate() {
-            if let Some(rect) = visible_pin(point) {
-                button(super::TOWN_NAMES[town], rect, cursor, demo.town == town);
-                super::weather_fx::town_badge(demo, town, rect, cursor);
-            }
         }
         if self.zoom() >= 2.3 {
             for (index, &point) in self.places.iter().enumerate() {
@@ -656,34 +737,6 @@ impl Relief {
                 }
             }
         }
-        button(
-            self.pinned.map_or("Ciclo", Phase::name),
-            LIGHT,
-            cursor,
-            false,
-        );
-        button("Territorios", FIELDS, cursor, self.fields);
-        button("Interiores", INTERIOR, cursor, self.interior);
-        button("Girar", ROTATE, cursor, false);
-        if !self.terrain_locked {
-            button(
-                if self.generated {
-                    "Por semilla"
-                } else {
-                    "Ilustrado"
-                },
-                TERRAIN,
-                cursor,
-                self.generated,
-            );
-        }
-        label(
-            &format!("Semilla {}", demo.world.seed()),
-            MAP.x + 15.0,
-            MAP.y + MAP.h - 72.0,
-            16.0,
-            TEXT,
-        );
         if MAP.contains(cursor)
             && self.place_at(cursor).is_none()
             && !self.over_control(cursor)
@@ -714,6 +767,37 @@ impl Relief {
         }
     }
 
+    fn draw_controls(&self, seed: u32, cursor: Vec2) {
+        button(
+            self.pinned.map_or("Ciclo", Phase::name),
+            LIGHT,
+            cursor,
+            false,
+        );
+        button("Territorios", FIELDS, cursor, self.fields);
+        button("Interiores", INTERIOR, cursor, self.interior);
+        button("Girar", ROTATE, cursor, false);
+        if !self.terrain_locked {
+            button(
+                if self.generated {
+                    "Por semilla"
+                } else {
+                    "Ilustrado"
+                },
+                TERRAIN,
+                cursor,
+                self.generated,
+            );
+        }
+        label(
+            &format!("Semilla {seed}"),
+            MAP.x + 15.0,
+            MAP.y + MAP.h - 72.0,
+            16.0,
+            TEXT,
+        );
+    }
+
     fn place_at(&self, cursor: Vec2) -> Option<usize> {
         (self.zoom() >= 2.3 && MAP.contains(cursor)).then_some(())?;
         self.places
@@ -730,6 +814,47 @@ pub struct ReliefView<'a> {
     pub partial_day: f32,
     pub show_routes: bool,
     pub seeded_map: Option<&'a super::seeded_map::SeededMap>,
+    pub planner: Option<&'a super::settlement_ui::Planner>,
+}
+
+fn draw_planner(
+    scene: &Scene,
+    planner: &super::settlement_ui::Planner,
+    game: &strata_sim::campaign::Campaign,
+) {
+    let mut mesh = blank(None);
+    let inset = |tile, amount: f32, lift| {
+        let p = scene.point(scene.cell_center(tile));
+        corners(vec2(p.x, p.z) - Vec2::splat(0.5), p.y + lift)
+            .map(|corner| vec3(p.x, corner.y, p.z).lerp(corner, amount))
+    };
+    for tile in planner.available_tiles(game) {
+        quad(
+            &mut mesh,
+            inset(tile, 0.92, 0.032),
+            [Vec2::ZERO; 4],
+            color_u8!(193, 232, 154, 126),
+        );
+        if mesh.vertices.len() >= 3_800 {
+            draw_mesh(&mesh);
+            mesh.vertices.clear();
+            mesh.indices.clear();
+        }
+    }
+    if let Some((tile, color)) = planner.selection(game) {
+        let outer = inset(tile, 0.98, 0.048);
+        let inner = inset(tile, 0.79, 0.048);
+        for i in 0..4 {
+            let next = (i + 1) % 4;
+            quad(
+                &mut mesh,
+                [outer[i], outer[next], inner[next], inner[i]],
+                [Vec2::ZERO; 4],
+                color,
+            );
+        }
+    }
+    draw_mesh(&mesh);
 }
 
 fn pixel_material() -> Material {

@@ -10,8 +10,12 @@ Abre **Guía de juego** en el menú o **Guía** durante la partida. También pue
 pulsar **G**. La simulación permanece en pausa mientras lees y recupera su
 ritmo anterior al cerrar la guía.
 
-- **Nueva partida** ofrece una primera jugada guiada por Abasto y las
-  actividades de un habitante. Puedes elegir **Jugar libre**.
+- En **Nueva partida**, elige una casilla resaltada y pulsa **Fundar aquí**.
+  Los otros pueblos se establecen automáticamente. En Puerto puedes colocar
+  un huerto cerca de agua dulce o una pesquería junto a agua con peces. La
+  cuadrilla hace una obra a la vez. Puedes volver con **Obras**.
+  Alterna entre **Mapa 2D** y **Relieve 3D** durante la planificación para
+  revisar la misma casilla antes de confirmar.
 - El menú prepara una semilla al azar para la próxima partida. Pulsa **Semilla
   al azar** para obtener otra, o escribe un número (también sirve `0`) para
   reconstruir un mapa. El mundo tiene 128 × 128 hexágonos y puede tener una
@@ -22,12 +26,14 @@ ritmo anterior al cerrar la guía.
   cultivo hasta a cuatro casillas de distancia. En ríos, lagos y costas se
   puede pescar. **Abasto** indica el bono de agua dulce y el pescado servido
   a los hogares.
-- Una campaña nueva empieza en pausa. Pulsa espacio para avanzar a **1 día/s**,
+- El tiempo queda en pausa mientras eliges dónde fundar y construir.
+  **Empezar partida** pone el reloj a **1 día/s**. Pulsa espacio para pausar,
   cambia el ritmo con **1–4** o avanza un día o un mes manualmente. En avance
   lento, una escasez de tres días puede abrir Abasto una vez por episodio
   en toda la isla, con al menos 28 días entre pausas. En avance rápido, el aviso queda en el mapa. En **Abasto**
   puedes cambiar de pausas a solo avisos.
-- Las partidas nuevas abren en el **Mapa 2D**. Las costas, ríos y biomas
+- Las partidas nuevas abren en el **Mapa 2D**. Las caras iluminadas y las
+  cimas indican el relieve calculado con la misma semilla. Las costas, ríos y biomas
   coinciden con el esquema del menú, y el juego los dibuja con las texturas,
   edificios y vegetación originales. Pulsa un pueblo para consultar su panorama, abasto y
   decretos. Puedes acercarte con la rueda, los botones **+ / −** o un gesto

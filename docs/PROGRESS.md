@@ -1,5 +1,23 @@
 # STRATA — progress log
 
+## Fundación de Puerto, primeras obras y relieve 2D
+
+- Antes del primer día se elige dónde fundar Puerto en la isla principal.
+  El territorio y la protección contra la sequía se calculan desde la
+  ubicación elegida. Los otros cuatro pueblos conservan su fundación automática.
+- Las campañas con Puerto fundado permiten colocar un huerto cerca de
+  agua dulce y una pesquería junto a agua con peces. La casilla determina
+  el bono de producción. Una cuadrilla ocupa el 25 % del trabajo productivo
+  durante los 7 días del huerto o los 5 de la pesquería.
+- La vista previa y el mapa 2D dibujan crestas continuas a partir de la
+  elevación de los hexágonos. El sombreado usa seis tonos de luz sobre la
+  roca del atlas y se dibuja en una cuadrícula de píxeles fija al mapa. El
+  relieve 3D permite fundar y colocar obras en las mismas casillas.
+- El formato de repetición 35 registra fundación y obras con las capas
+  de simulación de main. Las partidas de desarrollo con formato 13
+  recuperan las obras y se actualizan al guardar. Cada finalización
+  apunta a su orden de inicio en la crónica.
+
 ## Protección del agua e inspector de desarrollo
 
 - Un pueblo sobre un río o en un hexágono contiguo queda protegido contra

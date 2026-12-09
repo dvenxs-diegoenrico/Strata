@@ -18,6 +18,7 @@ const FIELD: &str = "terrain_farmland_village_fertile-a_base";
 const FOREST: &str = "vegetation_woodland_origins_forest-a_base";
 const TREE: &str = "vegetation_woodland_origins_tree-a_base";
 const TREE_DARK: &str = "vegetation_woodland_origins_tree-b_base";
+const EDGES: [(i32, i32); 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];
 const HOUSES: [&str; 4] = [
     "building_coastal_village_house-a_intact",
     "building_highland_village_house-b_intact",
@@ -65,6 +66,7 @@ pub(super) struct Scene {
     pub illustrated: bool,
     pub sea_lanes: Option<crate::sea_routes::SeaLanes>,
     height: Vec<f32>,
+    highest: f32,
 }
 
 impl Scene {
@@ -113,7 +115,13 @@ impl Scene {
         scene
     }
 
-    pub fn seeded(island: &Island, terrain: &Terrain, seed: u32, has_sea_lanes: bool) -> Self {
+    pub fn seeded(
+        island: &Island,
+        terrain: &Terrain,
+        seed: u32,
+        has_sea_lanes: bool,
+        show_puerto: bool,
+    ) -> Self {
         let size = vec2(terrain.width as f32, terrain.height as f32);
         let offset = |id| {
             vec2(
@@ -153,7 +161,9 @@ impl Scene {
             let height = if tile.is_sea() {
                 0.0
             } else {
-                0.17 + (f32::from(relative) / 5.0).floor() * 0.28
+                let relief = f32::from(relative);
+                let elevation = relief * 0.026 + (relief - 78.0).max(0.0) * 0.092;
+                0.17 + (elevation / 0.16).floor() * 0.16
             };
             let hash = scatter(seed, index);
             let sprite = match (tile.biome, relative) {
@@ -164,10 +174,22 @@ impl Scene {
                 (1 | 2 | 3, _) => ROCK,
                 (4, _) => BEACH,
                 (6 | 7 | 8, _) => FOREST,
-                (_, _) if tile.town > 0 && tile.fertility > 58 && hash % 7 < 2 => FIELD,
+                (_, _)
+                    if tile.town > 0
+                        && (show_puerto || tile.town != 1)
+                        && tile.fertility > 58
+                        && hash % 7 < 2 =>
+                {
+                    FIELD
+                }
                 _ => MEADOW,
             };
-            Tile::new(sprite, height, tile.town.checked_sub(1).map(usize::from))
+            let owner = tile
+                .town
+                .checked_sub(1)
+                .map(usize::from)
+                .filter(|&town| show_puerto || town != 0);
+            Tile::new(sprite, height, owner)
         });
         if has_sea_lanes {
             scene.sea_lanes = Some(crate::sea_routes::generated_paths(terrain));
@@ -190,6 +212,9 @@ impl Scene {
             }
         }
         for (town, &site) in scene.towns.iter().enumerate() {
+            if town == 0 && !show_puerto {
+                continue;
+            }
             for (i, delta) in [
                 vec2(-0.85, -0.55),
                 vec2(0.66, -0.82),
@@ -227,6 +252,7 @@ impl Scene {
             .map(|(x, y)| tile_at(x - MARGIN, y - MARGIN))
             .collect();
         let height = tiles.iter().map(|tile| tile.height).collect();
+        let highest = tiles.iter().map(|tile| tile.height).fold(0.0, f32::max);
         let mut scene = Self {
             frame: std::array::from_fn(|_| Vec::new()),
             territories: blank(None),
@@ -238,6 +264,7 @@ impl Scene {
             illustrated,
             sea_lanes: None,
             height,
+            highest,
         };
         let (atlas, half) = (island.atlas(), size / 2.0);
         let solid = [Vec2::ZERO; 4];
@@ -255,7 +282,22 @@ impl Scene {
                     let p = corners(pos, tile.height);
                     let source = texture_uv(island.frame(tile.sprite, index), tile.uv, tile.crop)
                         .map(|point| point / atlas.size());
-                    quad(&mut chunk, p, source, WHITE);
+                    let neighbors = EDGES.map(|(dx, dy)| {
+                        if (0..width).contains(&(x + dx)) && (0..depth).contains(&(y + dy)) {
+                            tiles[((y + dy) * width + x + dx) as usize].height
+                        } else {
+                            0.0
+                        }
+                    });
+                    let sun = if !illustrated && tile.height > 0.0 && tile.sprite != SHALLOW {
+                        let slope = (neighbors[2] - neighbors[0]) * 0.32
+                            + (neighbors[1] - neighbors[3]) * 0.23;
+                        let luma = (0.91 + slope).clamp(0.59, 1.0);
+                        Color::new(luma, luma, luma, 1.0)
+                    } else {
+                        WHITE
+                    };
+                    quad(&mut chunk, p, source, sun);
                     if index == 0 {
                         if let Some(owner) = tile.owner {
                             let color = Color {
@@ -288,23 +330,25 @@ impl Scene {
                         island.frame(if tile.height > 0.36 { ROCK } else { BEACH }, 0),
                         [0, 1, 2, 3],
                     );
-                    for (edge, (dx, dy)) in
-                        [(0, -1), (1, 0), (0, 1), (-1, 0)].into_iter().enumerate()
-                    {
-                        let neighbor =
-                            if (0..width).contains(&(x + dx)) && (0..depth).contains(&(y + dy)) {
-                                tiles[((y + dy) * width + x + dx) as usize].height
-                            } else {
-                                0.0
-                            };
+                    for (edge, neighbor) in neighbors.into_iter().enumerate() {
                         if tile.height > neighbor {
                             let a = p[edge];
                             let b = p[(edge + 1) % 4];
-                            let tone = [0.61, 0.73, 0.86, 0.69][edge];
+                            let gentle = !illustrated
+                                && neighbor > 0.0
+                                && tile.height - neighbor < 0.30
+                                && tile.sprite != SHALLOW;
+                            let tone = if illustrated {
+                                [0.61, 0.73, 0.86, 0.69][edge]
+                            } else if gentle {
+                                0.78 * sun.r
+                            } else {
+                                [0.86, 0.69, 0.54, 0.73][edge]
+                            };
                             quad(
                                 &mut chunk,
                                 [a, b, vec3(b.x, neighbor, b.z), vec3(a.x, neighbor, a.z)],
-                                edge_src,
+                                if gentle { source } else { edge_src },
                                 Color::new(tone, tone, tone, 1.0),
                             );
                         }
@@ -340,6 +384,39 @@ impl Scene {
         vec3(pos.x, self.ground(local), pos.y)
     }
 
+    pub fn cell_center(&self, index: usize) -> Vec2 {
+        let width = self.size.x as usize;
+        vec2((index % width) as f32 + 0.5, (index / width) as f32 + 0.5)
+    }
+
+    pub fn pick_cell(&self, near: Vec3, far: Vec3) -> Option<usize> {
+        let direction = far - near;
+        let at_height = |y| near + direction * ((y - near.y) / direction.y);
+        let top = at_height(self.highest);
+        let bottom = at_height(0.0);
+        let half = self.size * 0.5;
+        let start = vec3(top.x + half.x, top.y, top.z + half.y);
+        let end = vec3(bottom.x + half.x, 0.0, bottom.z + half.y);
+        let extent = |a: f32, b: f32, size: f32| {
+            (a.min(b).floor().max(0.0) as usize)..=(a.max(b).floor().min(size - 1.0) as usize)
+        };
+        let mut nearest = None;
+        let mut closest = f32::INFINITY;
+        for z in extent(start.z, end.z, self.size.y) {
+            for x in extent(start.x, end.x, self.size.x) {
+                let p = vec2(x as f32, z as f32);
+                let height = self.ground(p);
+                let min = vec3(p.x, 0.0, p.y);
+                let max = vec3(p.x + 1.0, height, p.y + 1.0);
+                if let Some(t) = segment_entry(start, end, min, max).filter(|&t| t < closest) {
+                    nearest = Some(z * self.size.x as usize + x);
+                    closest = t;
+                }
+            }
+        }
+        nearest
+    }
+
     pub fn walker_point(&self, town: usize, delta: Vec2) -> Vec2 {
         let site = self.towns[town];
         let point = site + delta;
@@ -365,6 +442,25 @@ impl Scene {
     pub fn floor_sprite(island: &Island) -> Rect {
         island.frame(ROAD, 0)
     }
+}
+
+fn segment_entry(start: Vec3, end: Vec3, min: Vec3, max: Vec3) -> Option<f32> {
+    let mut entry: f32 = 0.0;
+    let mut exit: f32 = 1.0;
+    for axis in 0..3 {
+        let delta = end[axis] - start[axis];
+        if delta.abs() <= f32::EPSILON {
+            if !(min[axis]..=max[axis]).contains(&start[axis]) {
+                return None;
+            }
+            continue;
+        }
+        let a = (min[axis] - start[axis]) / delta;
+        let b = (max[axis] - start[axis]) / delta;
+        entry = entry.max(a.min(b));
+        exit = exit.min(a.max(b));
+    }
+    (entry <= exit).then_some(entry)
 }
 
 fn illustrated_height(sprite: &str, crater: f32) -> f32 {
@@ -431,4 +527,20 @@ pub(super) fn quad(mesh: &mut Mesh, points: [Vec3; 4], uv: [Vec2; 4], color: Col
     );
     mesh.indices
         .extend([index, index + 1, index + 2, index, index + 2, index + 3]);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn picking_prefers_the_visible_mountain_wall_over_the_land_behind_it() {
+        let start = vec3(0.5, 3.5, 0.5);
+        let end = vec3(3.0, 0.0, 0.5);
+        let cliff = segment_entry(start, end, vec3(1.0, 0.0, 0.0), vec3(2.0, 3.0, 1.0));
+        let plain = segment_entry(start, end, vec3(2.0, 0.0, 0.0), vec3(3.0, 0.5, 1.0));
+        assert!((cliff.unwrap() - 0.2).abs() < 0.0001);
+        assert!(cliff.unwrap() < plain.unwrap());
+        assert!(segment_entry(start, end, vec3(1.0, 0.0, 1.0), vec3(2.0, 3.0, 2.0)).is_none());
+    }
 }
