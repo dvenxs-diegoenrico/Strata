@@ -4,9 +4,11 @@ use strata_sim::{
     replay,
 };
 
+mod common;
 #[test]
 fn a_ship_reserves_stock_and_replays_departure_and_arrival() {
-    let scenario = || World::new_campaign(42, 1_100, Difficulty::Gentle);
+    let seed = common::dry_seed(&[0]);
+    let scenario = || World::new_campaign(seed, 1_100, Difficulty::Gentle);
     let mut world = scenario();
     let mut baseline = scenario();
     assert!(world.send_sea_grain(0, 1).is_err());
@@ -65,8 +67,9 @@ fn a_ship_reserves_stock_and_replays_departure_and_arrival() {
 #[test]
 fn land_routes_never_cross_the_sea() {
     use strata_sim::campaign::island_of;
-    let mut world = World::new_campaign(42, 1_100, Difficulty::Gentle);
     let (home, across) = (0, 3);
+    let seed = common::dry_seed(&[home]);
+    let mut world = World::new_campaign(seed, 1_100, Difficulty::Gentle);
     assert_ne!(island_of(home), island_of(across));
     let before = world.towns().clone();
     assert!(world.grain_offer(home, across) > 0, "stock is available");
@@ -82,7 +85,7 @@ fn land_routes_never_cross_the_sea() {
     assert_eq!(restored.towns(), world.towns());
     // The same pair still works by sea, and same-island pairs by land. Each
     // control gets a fresh world: a shipment spends the origin's spare stock.
-    let fresh = || World::new_campaign(42, 1_100, Difficulty::Gentle);
+    let fresh = || World::new_campaign(seed, 1_100, Difficulty::Gentle);
     assert!(fresh().send_sea_grain(home, across).is_ok());
     assert!(fresh().send_grain(home, 1).is_ok());
 }

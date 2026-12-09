@@ -1,6 +1,23 @@
-//! Integer port of the original seeded hex map.
+//! Seeded hex maps. The original generator is retained for older replays.
 use serde::Deserialize;
 use std::sync::OnceLock;
+
+mod archipelago;
+mod geography;
+mod hydrology;
+
+pub use geography::{Climate, Geography};
+pub use hydrology::{Freshwater, WaterAccess};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum MapRules {
+    Original,
+    Archipelago,
+    Varied,
+    Watersheds,
+    RiverClimate,
+    Settlement,
+}
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Tile {
@@ -10,6 +27,66 @@ pub struct Tile {
     pub biome: u8,
     pub fertility: u8,
     pub town: u8,
+    pub freshwater: Freshwater,
+    pub freshwater_distance: Option<u8>,
+    pub fish: u8,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Yields {
+    pub food: u32,
+    pub freshwater_food: u32,
+    pub fish: u32,
+    pub wood: u32,
+    pub stone: u32,
+    pub metal: u32,
+    pub salt: u32,
+}
+
+impl Yields {
+    fn add(&mut self, other: Self) {
+        self.food += other.food;
+        self.freshwater_food += other.freshwater_food;
+        self.fish += other.fish;
+        self.wood += other.wood;
+        self.stone += other.stone;
+        self.metal += other.metal;
+        self.salt += other.salt;
+    }
+}
+
+impl Tile {
+    pub fn is_sea(&self) -> bool {
+        self.biome == 0 && self.freshwater == Freshwater::None
+    }
+
+    /// Potential in points. Water contributes separately from soil and minerals.
+    pub fn yields(&self) -> Yields {
+        let fish = u32::from(self.fish);
+        let Some(index) = self.biome.checked_sub(1) else {
+            return Yields {
+                fish,
+                ..Yields::default()
+            };
+        };
+        let biome = &data().1.biomes[usize::from(index)];
+        let [wood, stone, metal] = biome.resources;
+        let food = u32::from(self.fertility) * biome.grain_permille / 1_000;
+        let water_pct = self
+            .freshwater_distance
+            .and_then(|steps| [30, 26, 20, 14, 8].get(usize::from(steps)).copied())
+            .unwrap_or(0);
+        let arable = food + biome.irrigable_grain;
+        Yields {
+            food,
+            freshwater_food: (arable * water_pct).div_ceil(100),
+            fish,
+            wood,
+            stone,
+            metal,
+            salt: biome.salt,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,6 +94,7 @@ pub struct TownSite {
     pub tile: usize,
     pub land_points: u32,
     pub coastal: bool,
+    pub yields: Yields,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,6 +102,8 @@ pub struct Terrain {
     pub width: usize,
     pub height: usize,
     pub sea_level: u8,
+    pub geography: Option<Geography>,
+    pub climate: Option<Climate>,
     pub tiles: Vec<Tile>,
     pub towns: Vec<TownSite>,
 }
@@ -76,6 +156,38 @@ struct Biome {
     rainfall: [i32; 2],
     fertility: i32,
     grain_permille: u32,
+    resources: [u32; 3],
+    #[serde(default)]
+    salt: u32,
+    #[serde(default)]
+    irrigable_grain: u32,
+}
+
+fn data() -> &'static (WorldData, Biomes) {
+    static SETTINGS: OnceLock<(WorldData, Biomes)> = OnceLock::new();
+    SETTINGS.get_or_init(|| {
+        (
+            serde_json::from_str(include_str!("../../../data/world/world.json"))
+                .expect("Strata world data"),
+            serde_json::from_str(include_str!("../../../data/world/terrain.json"))
+                .expect("Strata terrain data"),
+        )
+    })
+}
+
+fn apply_biome(tile: &mut Tile, height: i32, jitter: i32) {
+    let fits = |range: [i32; 2], value: i32| (range[0]..=range[1]).contains(&value);
+    let biomes = &data().1.biomes;
+    let index = biomes
+        .iter()
+        .position(|biome| {
+            fits(biome.height, height)
+                && fits(biome.temperature, i32::from(tile.temperature))
+                && fits(biome.rainfall, i32::from(tile.rainfall))
+        })
+        .unwrap_or(biomes.len() - 1);
+    tile.biome = index as u8 + 1;
+    tile.fertility = (biomes[index].fertility + jitter).clamp(0, 100) as u8;
 }
 
 fn hash2(seed: u32, x: u32, y: u32, salt: u32) -> u32 {
@@ -124,15 +236,7 @@ pub fn hex_distance(a: usize, b: usize, width: usize) -> i32 {
 
 impl Terrain {
     pub fn generate(seed: u64) -> Self {
-        static SETTINGS: OnceLock<(WorldData, Biomes)> = OnceLock::new();
-        let (world, terrain) = SETTINGS.get_or_init(|| {
-            (
-                serde_json::from_str(include_str!("../../../data/world/world.json"))
-                    .expect("Strata world data"),
-                serde_json::from_str(include_str!("../../../data/world/terrain.json"))
-                    .expect("Strata terrain data"),
-            )
-        });
+        let (world, _) = data();
         let settings = &world.map;
         let (width, height) = (settings.width, settings.height);
         let n = width * height;
@@ -140,6 +244,8 @@ impl Terrain {
             width,
             height,
             sea_level: 0,
+            geography: None,
+            climate: None,
             tiles: vec![Tile::default(); n],
             towns: Vec::new(),
         };
@@ -183,21 +289,11 @@ impl Terrain {
             if tile.elevation <= map.sea_level {
                 continue;
             }
-            let fits = |range: [i32; 2], value| (range[0]..=range[1]).contains(&value);
-            let index = terrain
-                .biomes
-                .iter()
-                .position(|b| {
-                    fits(b.height, h) && fits(b.temperature, temperature) && fits(b.rainfall, rain)
-                })
-                .unwrap_or(terrain.biomes.len() - 1);
-            let biome = &terrain.biomes[index];
-            tile.biome = index as u8 + 1;
             let jitter = ((fbm(fert_seed, x, y, (settings.noise_cell >> 1).max(2), 2) - 128)
                 * settings.fertility_jitter)
                 .div_euclid(128);
-            tile.fertility = (biome.fertility + jitter).clamp(0, 100) as u8;
-            points[i] = u32::from(tile.fertility) * biome.grain_permille / 1_000;
+            apply_biome(tile, h, jitter);
+            points[i] = tile.yields().food;
         }
         let params = &settings.towns;
         let within = |i: usize, radius: i32| {
@@ -233,6 +329,7 @@ impl Terrain {
                 tile,
                 land_points: 0,
                 coastal: within(tile, 1).any(|i| map.tiles[i].biome == 0),
+                yields: Yields::default(),
             });
         }
         let mut nearest = vec![i32::MAX; n];
@@ -245,11 +342,76 @@ impl Terrain {
                 }
             }
         }
-        for (tile, points) in map.tiles.iter().zip(points) {
-            if tile.town > 0 {
-                map.towns[tile.town as usize - 1].land_points += points;
+        map.total_yields();
+        map
+    }
+
+    pub(crate) fn puerto_candidates(&self, labels: &[Option<usize>]) -> Vec<bool> {
+        let island = labels[self.towns[0].tile];
+        let spacing = data().0.map.towns.radius * 2 + 1;
+        self.tiles
+            .iter()
+            .zip(labels)
+            .enumerate()
+            .map(|(index, (tile, &component))| {
+                tile.biome > 2
+                    && tile.freshwater == Freshwater::None
+                    && component == island
+                    && self.towns[1..].iter().all(|site| {
+                        labels[site.tile] != island
+                            || hex_distance(index, site.tile, self.width) >= spacing
+                    })
+            })
+            .collect()
+    }
+
+    pub(crate) fn move_puerto(&mut self, index: usize) -> Result<(), &'static str> {
+        let (labels, _) = self.land_components();
+        if !self
+            .puerto_candidates(&labels)
+            .get(index)
+            .copied()
+            .unwrap_or(false)
+        {
+            return Err("Busca tierra habitable en la isla principal, lejos de otros pueblos.");
+        }
+        let radius = data().0.map.towns.radius;
+        let coastal = self.neighbors(index).any(|i| self.tiles[i].is_sea());
+        self.towns[0].tile = index;
+        self.towns[0].coastal = coastal;
+        for (i, tile) in self.tiles.iter_mut().enumerate() {
+            if tile.town == 1 {
+                tile.town = 0;
+            }
+            if tile.town == 0
+                && labels[i] == labels[index]
+                && hex_distance(index, i, self.width) <= radius
+            {
+                tile.town = 1;
             }
         }
-        map
+        for town in &mut self.towns {
+            town.yields = Yields::default();
+        }
+        self.total_yields();
+        self.add_town_fisheries();
+        Ok(())
+    }
+
+    pub(crate) fn adjacent_fish(&self, index: usize) -> Option<u32> {
+        self.neighbors(index)
+            .map(|tile| u32::from(self.tiles[tile].fish))
+            .max()
+    }
+
+    fn total_yields(&mut self) {
+        for tile in &self.tiles {
+            if let Some(owner) = tile.town.checked_sub(1) {
+                self.towns[usize::from(owner)].yields.add(tile.yields());
+            }
+        }
+        for town in &mut self.towns {
+            town.land_points = town.yields.food;
+        }
     }
 }

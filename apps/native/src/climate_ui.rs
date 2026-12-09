@@ -1,6 +1,6 @@
 use macroquad::prelude::*;
 use strata_sim::{
-    campaign::IRRIGATION_COST,
+    campaign::{DroughtProtection, IRRIGATION_COST},
     demo_world::{World, TOWN_NAMES},
 };
 
@@ -15,6 +15,7 @@ pub fn draw(world: &World, town: usize, notice: Option<&str>, cursor: Vec2) {
     let campaign = world.campaign().expect("daily weather");
     let place = &world.towns()[town];
     let well = campaign.well(town).expect("town well");
+    let weather = campaign.weather_status(town).expect("town weather");
     let drought = place.drought();
     draw_rectangle(0.0, 0.0, WIDTH, HEIGHT, color_u8!(0, 0, 0, 175));
     draw_rectangle(282.0, 195.0, 716.0, 480.0, PANEL);
@@ -27,7 +28,9 @@ pub fn draw(world: &World, town: usize, notice: Option<&str>, cursor: Vec2) {
         TEXT,
     );
     label(
-        if drought {
+        if weather.protection == DroughtProtection::River {
+            "Protección del río activa"
+        } else if drought {
             "Sequía activa"
         } else {
             "Lluvias regulares"
@@ -37,7 +40,19 @@ pub fn draw(world: &World, town: usize, notice: Option<&str>, cursor: Vec2) {
         21.0,
         if drought { RED } else { TEXT },
     );
-    if let Some(watch) = campaign.drought_watch(town) {
+    if weather.protection == DroughtProtection::River {
+        label(
+            if weather.rainfall_yield < place.weather {
+                "Las lluvias son bajas y el río sostiene la cosecha."
+            } else {
+                "El río abastece al pueblo incluso si dejan de llegar las lluvias."
+            },
+            311.0,
+            310.0,
+            16.0,
+            MUTED,
+        );
+    } else if let Some(watch) = campaign.drought_watch(town) {
         let days = watch.starts_on - campaign.day();
         label(
             &format!(
@@ -58,7 +73,11 @@ pub fn draw(world: &World, town: usize, notice: Option<&str>, cursor: Vec2) {
         );
     } else {
         label(
-            "El pronóstico emite avisos hasta dos estaciones antes de una sequía natural.",
+            if weather.protection == DroughtProtection::Lake {
+                "El lago reduce la pérdida de cosecha y ralentiza el vaciado del pozo."
+            } else {
+                "El pronóstico emite avisos hasta dos estaciones antes de una sequía natural."
+            },
             311.0,
             310.0,
             16.0,

@@ -380,6 +380,13 @@ impl World {
             return Err("Se alcanzó el límite de órdenes de la partida.");
         }
         let place = self.towns.get_mut(town).ok_or("Pueblo inválido.")?;
+        if decree == Decree::Drought
+            && self.campaign.as_ref().is_some_and(|campaign| {
+                campaign.drought_protection(town) == campaign::DroughtProtection::River
+            })
+        {
+            return Err("El río protege a este pueblo de la sequía.");
+        }
         if place.order.is_some() {
             return Err("Ya hay un decreto vigente en este pueblo.");
         }

@@ -20,6 +20,8 @@ pub struct FoodReport {
     pub missing_grain: u32,
     pub unaffordable: u32,
     pub harvest: u32,
+    pub fish_caught: u32,
+    pub fish_served: u32,
     pub drought_loss: u32,
     pub irrigation_gain: u32,
     pub severe_hunger: u32,
@@ -51,6 +53,7 @@ pub(super) struct Totals {
     pub received: u32,
     pub sent: u32,
     pub distributed: u32,
+    pub fish_served: u32,
     pub wages: u64,
     pub paid: u64,
     pub price: u32,
@@ -128,7 +131,7 @@ impl TownEconomy {
             low_stock_days: wait + 30,
             high_stock_days: wait + 90,
         };
-        let ration_demand = pop * 8;
+        let ration_demand = (pop * 8).saturating_sub(self.daily.fish_served);
         self.month.scarcity_floor_days = rules.low_stock_days;
         self.month.price_held = ration_demand > 0
             && u64::from(self.grain) < u64::from(ration_demand) * u64::from(rules.low_stock_days)

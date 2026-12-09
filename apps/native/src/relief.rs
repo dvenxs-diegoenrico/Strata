@@ -7,6 +7,7 @@ use macroquad::prelude::*;
 use super::{button, draw_followed_marker, label, sea_routes, Demo, BACK, MAP, TEXT, TOWN_POINTS};
 use crate::island::{Island, Walker};
 use strata_sim::demo_world::World;
+use strata_sim::terrain::Terrain;
 
 mod scene;
 use scene::{blank, corners, quad, uv, Scene};
@@ -17,7 +18,7 @@ const FIELDS: Rect = Rect::new(159.0, 699.0, 111.0, 29.0);
 const INTERIOR: Rect = Rect::new(279.0, 699.0, 111.0, 29.0);
 pub const ROTATE: Rect = Rect::new(399.0, 699.0, 86.0, 29.0);
 pub const TERRAIN: Rect = Rect::new(494.0, 699.0, 122.0, 29.0);
-const CONTROLS: [Rect; 5] = [LIGHT, FIELDS, INTERIOR, ROTATE, TERRAIN];
+const CONTROLS: [Rect; 4] = [LIGHT, FIELDS, INTERIOR, ROTATE];
 const LIGHT_NAMES: [&str; 4] = ["Amanecer", "Mediodía", "Ocaso", "Noche"];
 const TONE: [Vec4; 4] = [
     vec4(1.04, 0.91, 0.78, 1.0),
@@ -35,7 +36,6 @@ const OWNER: [Color; 5] = [
 const WATER: Color = color_u8!(47, 74, 92, 255);
 const OPENING_ANGLE: f32 = -0.63;
 const OPENING_SPAN: f32 = 88.0;
-const SEED_SPAN: f32 = 37.0;
 
 pub enum Pick {
     None,
@@ -64,6 +64,8 @@ pub struct Relief {
     fields: bool,
     interior: bool,
     generated: bool,
+    terrain_locked: bool,
+    seed_size: Vec2,
     illustrated_scene: Option<Scene>,
     generated_scene: Option<Scene>,
     pixels: Option<Material>,
@@ -71,18 +73,27 @@ pub struct Relief {
     places: Vec<Vec2>,
     residents: Vec<ResidentMarker>,
     drag: Option<Drag>,
+    projection: Option<Mat4>,
+    focus_pending: Option<usize>,
 }
 
 impl Relief {
-    pub fn new() -> Self {
+    pub fn new(terrain: &Terrain, generated: bool) -> Self {
+        let seed_size = vec2(terrain.width as f32, terrain.height as f32);
         Self {
             angle: OPENING_ANGLE,
-            span: OPENING_SPAN,
+            span: if generated {
+                Self::world_span(seed_size)
+            } else {
+                OPENING_SPAN
+            },
             focus: Vec3::ZERO,
             light: 1,
             fields: false,
             interior: false,
-            generated: false,
+            generated,
+            terrain_locked: false,
+            seed_size,
             illustrated_scene: None,
             generated_scene: None,
             pixels: None,
@@ -90,7 +101,25 @@ impl Relief {
             places: Vec::new(),
             residents: Vec::new(),
             drag: None,
+            projection: None,
+            focus_pending: None,
         }
+    }
+
+    pub fn seeded(terrain: &Terrain) -> Self {
+        Self {
+            terrain_locked: true,
+            ..Self::new(terrain, true)
+        }
+    }
+
+    fn over_control(&self, point: Vec2) -> bool {
+        CONTROLS.iter().any(|rect| rect.contains(point))
+            || (!self.terrain_locked && TERRAIN.contains(point))
+    }
+
+    fn world_span(size: Vec2) -> f32 {
+        size.max_element() * 1.10
     }
 
     pub fn input(&mut self, cursor: Vec2, scale: f32) {
@@ -117,7 +146,7 @@ impl Relief {
     }
 
     pub fn begin_drag(&mut self, cursor: Vec2) -> bool {
-        if CONTROLS.iter().any(|rect| rect.contains(cursor)) {
+        if self.over_control(cursor) {
             return false;
         }
         self.drag = Some(Drag {
@@ -136,8 +165,12 @@ impl Relief {
                 let right = vec3(self.angle.cos(), 0.0, -self.angle.sin());
                 let forward = vec3(self.angle.sin(), 0.0, self.angle.cos());
                 let translation = -right * delta.x - forward * delta.y * std::f32::consts::SQRT_2;
-                self.focus = (drag.focus + translation * self.span / MAP.h)
-                    .clamp(vec3(-58.0, -8.0, -43.0), vec3(58.0, 8.0, 43.0));
+                let limits = if self.generated {
+                    vec3(self.seed_size.x * 0.5, 8.0, self.seed_size.y * 0.5)
+                } else {
+                    vec3(58.0, 8.0, 43.0)
+                };
+                self.focus = (drag.focus + translation * self.span / MAP.h).clamp(-limits, limits);
             }
         }
     }
@@ -169,7 +202,7 @@ impl Relief {
 
     fn opening_span(&self) -> f32 {
         if self.generated {
-            SEED_SPAN
+            Self::world_span(self.seed_size)
         } else {
             OPENING_SPAN
         }
@@ -179,6 +212,7 @@ impl Relief {
         self.span = self.opening_span();
         self.focus = Vec3::ZERO;
         self.angle = OPENING_ANGLE;
+        self.focus_pending = None;
     }
 
     pub fn focus_town(&mut self, town: usize) {
@@ -189,7 +223,30 @@ impl Relief {
         } {
             self.focus = scene.point(scene.towns[town]) + Vec3::Y * 0.35;
             self.span = 14.0;
+        } else {
+            self.focus_pending = Some(town);
         }
+    }
+
+    pub fn refresh_terrain(&mut self) {
+        self.generated_scene = None;
+        self.projection = None;
+    }
+
+    pub fn pick_cell(&self, cursor: Vec2) -> Option<usize> {
+        let scene = self.generated_scene.as_ref()?;
+        let inverse = self.projection?.inverse();
+        let unit = (cursor - MAP.point()) / MAP.size();
+        let x = unit.x * 2.0 - 1.0;
+        let y = 1.0 - unit.y * 2.0;
+        let unproject = |z| inverse.project_point3(vec3(x, y, z));
+        scene.pick_cell(unproject(-1.0), unproject(1.0))
+    }
+
+    pub fn cell_cursor(&self, tile: usize) -> Option<Vec2> {
+        let scene = self.generated_scene.as_ref()?;
+        let point = project(self.projection?, scene.point(scene.cell_center(tile)));
+        (MAP.contains(point) && !self.over_control(point)).then_some(point)
     }
 
     pub fn focus_place(&mut self, index: usize) {
@@ -206,7 +263,7 @@ impl Relief {
         self.angle = (self.angle + amount).rem_euclid(std::f32::consts::TAU);
     }
 
-    pub fn click(&mut self, cursor: Vec2) -> Pick {
+    pub fn click_control(&mut self, cursor: Vec2) -> bool {
         if LIGHT.contains(cursor) {
             self.light = (self.light + 1) % TONE.len();
         } else if FIELDS.contains(cursor) {
@@ -215,10 +272,20 @@ impl Relief {
             self.interior = !self.interior;
         } else if ROTATE.contains(cursor) {
             self.rotate(std::f32::consts::FRAC_PI_4);
-        } else if TERRAIN.contains(cursor) {
+        } else if !self.terrain_locked && TERRAIN.contains(cursor) {
             self.generated = !self.generated;
             self.reset();
-        } else if let Some(index) = self.place_at(cursor) {
+        } else {
+            return false;
+        }
+        true
+    }
+
+    pub fn click(&mut self, cursor: Vec2) -> Pick {
+        if self.click_control(cursor) {
+            return Pick::None;
+        }
+        if let Some(index) = self.place_at(cursor) {
             return Pick::Place(index);
         } else if let Some(town) = self.anchors.iter().enumerate().find_map(|(town, &point)| {
             visible_pin(point)
@@ -244,34 +311,49 @@ impl Relief {
     ) {
         let scene = if self.generated {
             self.generated_scene.get_or_insert_with(|| {
+                let campaign = demo
+                    .world
+                    .campaign()
+                    .expect("generated terrain requires a campaign");
                 Scene::seeded(
                     island,
-                    demo.world
-                        .campaign()
-                        .expect("generated terrain requires a campaign")
-                        .terrain(),
+                    campaign.terrain(),
                     demo.world.seed(),
+                    campaign.uses_archipelago(),
+                    !demo
+                        .planner
+                        .is_some_and(super::settlement_ui::Planner::is_founding),
                 )
             })
         } else {
             self.illustrated_scene
                 .get_or_insert_with(|| Scene::illustrated(island))
         };
+        if let Some(town) = self.focus_pending.take() {
+            self.focus = scene.point(scene.towns[town]) + Vec3::Y * 0.35;
+            self.span = 14.0;
+        }
         let horizontal = vec3(self.angle.sin(), 0.0, self.angle.cos());
         let right = vec3(self.angle.cos(), 0.0, -self.angle.sin());
         let upright = (Vec3::Y - horizontal * 0.29).normalize();
+        let distance = if self.generated {
+            self.seed_size.max_element().max(80.0)
+        } else {
+            80.0
+        };
         let camera = Camera3D {
-            position: self.focus + (horizontal + Vec3::Y).normalize() * 80.0,
+            position: self.focus + (horizontal + Vec3::Y).normalize() * distance,
             target: self.focus,
             up: Vec3::Y,
             fovy: self.span,
             aspect: Some(MAP.w / MAP.h),
             projection: Projection::Orthographics,
-            z_far: 180.0,
+            z_far: distance + self.seed_size.max_element().max(100.0),
             render_target: Some(target.clone()),
             ..Default::default()
         };
         let matrix = camera.matrix();
+        self.projection = self.generated.then_some(matrix);
         let material = self.pixels.get_or_insert_with(pixel_material);
         let tone = TONE[self.light];
         material.set_uniform("SceneTone", tone);
@@ -293,6 +375,11 @@ impl Relief {
         for (town, patch) in demo.world.towns().iter().zip(&scene.dry_ground) {
             if town.drought() {
                 draw_mesh(patch);
+            }
+        }
+        if let (Some(planner), Some(game)) = (demo.planner, demo.world.campaign()) {
+            if self.generated {
+                draw_planner(scene, planner, game);
             }
         }
 
@@ -345,6 +432,23 @@ impl Relief {
                 prop.size,
                 false,
             );
+        }
+        if let Some(game) = demo.world.campaign().filter(|_| self.generated) {
+            for work in game.works() {
+                let local = scene.cell_center(work.tile);
+                let sprite =
+                    super::settlement_ui::work_sprite(work.kind, game.day() >= work.ready_day);
+                card(
+                    &mut sprites,
+                    atlas,
+                    island.frame(sprite, 0),
+                    scene.point(local) + Vec3::Y * 0.03,
+                    right,
+                    upright,
+                    1.48,
+                    false,
+                );
+            }
         }
         if scene.illustrated {
             let boat_sprite = island.frame("prop_coastal_village_boat-a_base", 0);
@@ -415,14 +519,58 @@ impl Relief {
                     );
                 }
             }
+        } else if let (Some(lanes), Some(campaign)) = (&scene.sea_lanes, demo.world.campaign()) {
+            if demo.show_routes {
+                let mut mesh = blank(None);
+                for (from, row) in lanes.iter().enumerate() {
+                    for lane in row.iter().skip(from + 1) {
+                        for &point in lane {
+                            let p = scene.point(point);
+                            let points =
+                                corners(vec2(p.x, p.z) - Vec2::splat(0.5), 0.09).map(|corner| {
+                                    vec3(
+                                        p.x + (corner.x - p.x) * 0.42,
+                                        corner.y,
+                                        p.z + (corner.z - p.z) * 0.42,
+                                    )
+                                });
+                            quad(&mut mesh, points, [Vec2::ZERO; 4], sea_routes::INK);
+                        }
+                    }
+                }
+                draw_mesh(&mesh);
+            }
+            let boat = island.frame("prop_coastal_village_boat-a_base", 0);
+            for cargo in campaign.sea_cargo() {
+                use strata_sim::campaign::island_of;
+                let lane = &lanes[island_of(cargo.from)][island_of(cargo.to)];
+                if let Some((point, west)) =
+                    sea_routes::voyage_position(lane, cargo, campaign.day(), demo.partial_day)
+                {
+                    card(
+                        &mut sprites,
+                        atlas,
+                        boat,
+                        scene.point(point) + Vec3::Y * 0.055,
+                        right,
+                        upright,
+                        2.2,
+                        west,
+                    );
+                }
+            }
         }
 
         self.residents.clear();
         let mut hits = Vec::new();
         for walker in walkers {
-            let village = vec2(TOWN_POINTS[walker.town].0, TOWN_POINTS[walker.town].1);
-            let [width, depth] = crate::island::settlements::SIZE.map(|n| n as f32);
-            let delta = ((walker.pos - MAP.point()) / MAP.size() - village) * vec2(width, depth);
+            let delta = if let Some(map) = demo.seeded_map {
+                (walker.pos - map.towns[walker.town]) / (map.grid.radius * 1.6)
+            } else {
+                let village = Vec2::from(TOWN_POINTS[walker.town]);
+                let [width, depth] = crate::island::settlements::SIZE.map(|n| n as f32);
+                ((walker.pos - MAP.point()) / MAP.size() - village) * vec2(width, depth)
+            };
             let point = scene.walker_point(walker.town, delta);
             let base = scene.point(point) + Vec3::Y * 0.034;
             let size = 1.14 * (walker.size / 24.0).max(0.65);
@@ -499,7 +647,7 @@ impl Relief {
                 .any(|&p| visible_pin(p).is_some_and(|pin| pin.contains(point)));
             (!label
                 && self.place_at(point).is_none()
-                && !CONTROLS.iter().any(|rect| rect.contains(point))
+                && !self.over_control(point)
                 && self
                     .resident_at(point)
                     .is_some_and(|hit| hit.id == marker.id))
@@ -512,6 +660,25 @@ impl Relief {
     }
 
     pub fn overlay(&self, demo: &Demo, cursor: Vec2) {
+        let found = !demo
+            .planner
+            .as_ref()
+            .is_some_and(super::settlement_ui::Planner::is_founding);
+        for (town, &point) in self.anchors.iter().enumerate() {
+            if town == 0 && !found {
+                continue;
+            }
+            if let Some(rect) = visible_pin(point) {
+                button(super::TOWN_NAMES[town], rect, cursor, demo.town == town);
+                if demo.planner.is_none() {
+                    super::weather_fx::town_badge(demo, town, rect, cursor);
+                }
+            }
+        }
+        self.draw_controls(demo.world.seed(), cursor);
+        if demo.planner.is_some() {
+            return;
+        }
         if let Some(marker) = self
             .residents
             .iter()
@@ -520,15 +687,9 @@ impl Relief {
             let p = vec2(marker.rect.center().x, marker.rect.y - 7.0);
             draw_followed_marker(demo, marker.id, p);
         }
-        for (town, &point) in self.anchors.iter().enumerate() {
-            if let Some(rect) = visible_pin(point) {
-                button(super::TOWN_NAMES[town], rect, cursor, demo.town == town);
-                super::weather_fx::town_badge(demo, town, rect, cursor);
-            }
-        }
         if self.zoom() >= 2.3 {
             for (index, &point) in self.places.iter().enumerate() {
-                if MAP.contains(point) && !CONTROLS.iter().any(|rect| rect.contains(point)) {
+                if MAP.contains(point) && !self.over_control(point) {
                     super::places::draw_relief_marker(
                         index,
                         point,
@@ -538,23 +699,9 @@ impl Relief {
                 }
             }
         }
-        button(LIGHT_NAMES[self.light], LIGHT, cursor, false);
-        button("Territorios", FIELDS, cursor, self.fields);
-        button("Interiores", INTERIOR, cursor, self.interior);
-        button("Girar", ROTATE, cursor, false);
-        button(
-            if self.generated {
-                "Por semilla"
-            } else {
-                "Ilustrado"
-            },
-            TERRAIN,
-            cursor,
-            self.generated,
-        );
         if MAP.contains(cursor)
             && self.place_at(cursor).is_none()
-            && !CONTROLS.iter().any(|rect| rect.contains(cursor))
+            && !self.over_control(cursor)
             && !self
                 .anchors
                 .iter()
@@ -582,6 +729,32 @@ impl Relief {
         }
     }
 
+    fn draw_controls(&self, seed: u32, cursor: Vec2) {
+        button(LIGHT_NAMES[self.light], LIGHT, cursor, false);
+        button("Territorios", FIELDS, cursor, self.fields);
+        button("Interiores", INTERIOR, cursor, self.interior);
+        button("Girar", ROTATE, cursor, false);
+        if !self.terrain_locked {
+            button(
+                if self.generated {
+                    "Por semilla"
+                } else {
+                    "Ilustrado"
+                },
+                TERRAIN,
+                cursor,
+                self.generated,
+            );
+        }
+        label(
+            &format!("Semilla {seed}"),
+            MAP.x + 15.0,
+            MAP.y + MAP.h - 72.0,
+            16.0,
+            TEXT,
+        );
+    }
+
     fn place_at(&self, cursor: Vec2) -> Option<usize> {
         (self.zoom() >= 2.3 && MAP.contains(cursor)).then_some(())?;
         self.places
@@ -597,6 +770,48 @@ pub struct ReliefView<'a> {
     pub time: f32,
     pub partial_day: f32,
     pub show_routes: bool,
+    pub seeded_map: Option<&'a super::seeded_map::SeededMap>,
+    pub planner: Option<&'a super::settlement_ui::Planner>,
+}
+
+fn draw_planner(
+    scene: &Scene,
+    planner: &super::settlement_ui::Planner,
+    game: &strata_sim::campaign::Campaign,
+) {
+    let mut mesh = blank(None);
+    let inset = |tile, amount: f32, lift| {
+        let p = scene.point(scene.cell_center(tile));
+        corners(vec2(p.x, p.z) - Vec2::splat(0.5), p.y + lift)
+            .map(|corner| vec3(p.x, corner.y, p.z).lerp(corner, amount))
+    };
+    for tile in planner.available_tiles(game) {
+        quad(
+            &mut mesh,
+            inset(tile, 0.92, 0.032),
+            [Vec2::ZERO; 4],
+            color_u8!(193, 232, 154, 126),
+        );
+        if mesh.vertices.len() >= 3_800 {
+            draw_mesh(&mesh);
+            mesh.vertices.clear();
+            mesh.indices.clear();
+        }
+    }
+    if let Some((tile, color)) = planner.selection(game) {
+        let outer = inset(tile, 0.98, 0.048);
+        let inner = inset(tile, 0.79, 0.048);
+        for i in 0..4 {
+            let next = (i + 1) % 4;
+            quad(
+                &mut mesh,
+                [outer[i], outer[next], inner[next], inner[i]],
+                [Vec2::ZERO; 4],
+                color,
+            );
+        }
+    }
+    draw_mesh(&mesh);
 }
 
 fn pixel_material() -> Material {

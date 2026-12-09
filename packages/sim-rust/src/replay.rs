@@ -1,9 +1,10 @@
 //! Versioned command log. Restore by replaying inputs against the same rules.
 
 use crate::calendar::{HOURS_PER_DAY, HOURS_PER_MONTH};
-use crate::campaign::{Activity, Difficulty, Input, MAX_INPUTS};
+use crate::campaign::{Activity, Difficulty, Input, WorkKind, MAX_INPUTS};
 use crate::demo_world::{Decree, LifeAction, World, END_MONTH, MAX_LIVING, TOWN_COUNT};
 use crate::hash::Hasher;
+use crate::terrain::MapRules;
 
 const MAGIC: &[u8; 8] = b"STRATAR\0";
 // Bump this when simulation rules change; old commands must never silently produce another world.
@@ -13,6 +14,11 @@ const SUPPLY_RULESET: u32 = 5;
 const WELL_RULESET: u32 = 6;
 const RELOCATION_RULESET: u32 = 7;
 const SHIPPING_RULESET: u32 = 8;
+const ARCHIPELAGO_RULESET: u32 = 9;
+const VARIED_MAP_RULESET: u32 = 10;
+const WATERSHEDS_RULESET: u32 = 11;
+const RIVER_CLIMATE_RULESET: u32 = 12;
+const SETTLEMENT_RULESET: u32 = 13;
 const HISTORICAL_FLAG: u32 = 1 << 31;
 const HEADER_BYTES: usize = 24;
 const LEGACY_ORDER_BYTES: usize = 6;
@@ -36,7 +42,14 @@ pub fn encode(world: &World) -> Vec<u8> {
             } else {
                 0
             };
-        let mut version = DAILY_RULESET;
+        let mut version = match campaign.map_rules() {
+            MapRules::Original => DAILY_RULESET,
+            MapRules::Archipelago => ARCHIPELAGO_RULESET,
+            MapRules::Varied => VARIED_MAP_RULESET,
+            MapRules::Watersheds => WATERSHEDS_RULESET,
+            MapRules::RiverClimate => RIVER_CLIMATE_RULESET,
+            MapRules::Settlement => SETTLEMENT_RULESET,
+        };
         let records = campaign
             .inputs
             .iter()
@@ -66,8 +79,12 @@ pub fn encode(world: &World) -> Vec<u8> {
                     (*tick, 9, (resident * TOWN_COUNT + destination) as u32)
                 }
                 Input::Sail { tick, from, to } => {
-                    version = SHIPPING_RULESET;
+                    version = version.max(SHIPPING_RULESET);
                     (*tick, 10, (from * TOWN_COUNT + to) as u32)
+                }
+                Input::Found { tile } => (0, 11, *tile as u32),
+                Input::Build { tick, tile, kind } => {
+                    (*tick, 12, (tile * 2 + *kind as usize) as u32)
                 }
             })
             .collect();
@@ -125,8 +142,18 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let version = word(&data[8..]);
     let record_bytes = match version {
         1 => LEGACY_ORDER_BYTES, // Rules still match for games with only harvest decrees.
-        2 | MONTHLY_RULESET | DAILY_RULESET | SUPPLY_RULESET | WELL_RULESET
-        | RELOCATION_RULESET | SHIPPING_RULESET => ORDER_BYTES,
+        2
+        | MONTHLY_RULESET
+        | DAILY_RULESET
+        | SUPPLY_RULESET
+        | WELL_RULESET
+        | RELOCATION_RULESET
+        | SHIPPING_RULESET
+        | ARCHIPELAGO_RULESET
+        | VARIED_MAP_RULESET
+        | WATERSHEDS_RULESET
+        | RIVER_CLIMATE_RULESET
+        | SETTLEMENT_RULESET => ORDER_BYTES,
         _ => return Err("La partida pertenece a otra versión de la simulación."),
     };
     if !(data.len() - HEADER_BYTES).is_multiple_of(record_bytes) {
@@ -163,7 +190,15 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     }
 
     let mut world = if daily {
-        World::new_campaign(seed, founders, difficulty)
+        let map_rules = match version {
+            SETTLEMENT_RULESET => MapRules::Settlement,
+            RIVER_CLIMATE_RULESET => MapRules::RiverClimate,
+            WATERSHEDS_RULESET => MapRules::Watersheds,
+            VARIED_MAP_RULESET => MapRules::Varied,
+            ARCHIPELAGO_RULESET => MapRules::Archipelago,
+            _ => MapRules::Original,
+        };
+        World::campaign_with_map(seed, founders, difficulty, map_rules)
     } else {
         World::new(seed, founders)
     };
@@ -200,6 +235,10 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             10 if version >= SHIPPING_RULESET => {
                 world.send_sea_grain(target / TOWN_COUNT, target % TOWN_COUNT)?;
             }
+            11 if version >= SETTLEMENT_RULESET => world.found_puerto(target)?,
+            12 if version >= SETTLEMENT_RULESET => {
+                world.build_puerto(target / 2, WorkKind::ALL[target % 2])?;
+            }
             16.. if daily => world.decide(
                 target,
                 *Activity::ALL
@@ -230,4 +269,58 @@ fn valid_tick(tick: u32, max: u32, cadence: u32) -> bool {
 
 fn word(bytes: &[u8]) -> u32 {
     u32::from_le_bytes(bytes[..4].try_into().expect("validated format"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::terrain::Terrain;
+
+    #[test]
+    fn an_old_campaign_keeps_its_terrain_and_save_ruleset() {
+        for (map_rules, version, terrain) in [
+            (MapRules::Original, SHIPPING_RULESET, Terrain::generate(42)),
+            (
+                MapRules::Archipelago,
+                ARCHIPELAGO_RULESET,
+                Terrain::archipelago(42),
+            ),
+            (MapRules::Varied, VARIED_MAP_RULESET, Terrain::world(42)),
+            (
+                MapRules::Watersheds,
+                WATERSHEDS_RULESET,
+                Terrain::watersheds(42),
+            ),
+        ] {
+            let mut old = World::campaign_with_map(42, 1_100, Difficulty::Gentle, map_rules);
+            old.send_sea_grain(0, 3).unwrap();
+            for _ in 0..30 {
+                old.advance_day();
+            }
+            let bytes = encode(&old);
+            assert_eq!(word(&bytes[8..]), version);
+            let restored = restore(&bytes).unwrap();
+            assert_eq!(restored.campaign().unwrap().terrain(), &terrain);
+            assert_eq!(restored.towns(), old.towns());
+            assert_eq!(encode(&restored), bytes);
+        }
+    }
+
+    #[test]
+    fn old_river_towns_still_replay_their_drought_orders() {
+        let mut old = World::campaign_with_map(42, 100, Difficulty::Gentle, MapRules::Watersheds);
+        let mut current = World::new_campaign(42, 100, Difficulty::Gentle);
+        assert_eq!(
+            old.campaign().unwrap().terrain(),
+            current.campaign().unwrap().terrain()
+        );
+        assert!(current.decree(0, Decree::Drought).is_err());
+        old.decree(0, Decree::Drought).unwrap();
+        old.advance_day();
+        let bytes = encode(&old);
+        assert_eq!(word(&bytes[8..]), WATERSHEDS_RULESET);
+        let restored = restore(&bytes).unwrap();
+        assert!(restored.towns()[0].drought());
+        assert_eq!(restored.towns(), old.towns());
+    }
 }

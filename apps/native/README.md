@@ -10,19 +10,35 @@ Abre **Guía de juego** en el menú o **Guía** durante la partida. También pue
 pulsar **G**. La simulación permanece en pausa mientras lees y recupera su
 ritmo anterior al cerrar la guía.
 
-- **Nueva partida** ofrece una primera jugada guiada por Abasto y las
-  actividades de un habitante. Puedes elegir **Jugar libre**.
-- Una campaña nueva empieza en pausa. Pulsa espacio para avanzar a **1 día/s**,
+- En **Nueva partida**, elige una casilla resaltada y pulsa **Fundar aquí**.
+  Los otros pueblos se establecen automáticamente. En Puerto puedes colocar
+  un huerto cerca de agua dulce o una pesquería junto a agua con peces. La
+  cuadrilla hace una obra a la vez. Puedes volver con **Obras**.
+  Alterna entre **Mapa 2D** y **Relieve 3D** durante la planificación para
+  revisar la misma casilla antes de confirmar.
+- El menú prepara una semilla al azar para la próxima partida. Pulsa **Semilla
+  al azar** para obtener otra, o escribe un número (también sirve `0`) para
+  reconstruir un mapa. El mundo tiene 128 × 128 hexágonos y puede tener una
+  isla dominante, dos islas grandes, una cadena de islas o un archipiélago
+  disperso. La vista previa muestra la distribución y el potencial de cada
+  casilla al señalarla.
+- El clima determina qué biomas predominan. Los ríos y los lagos favorecen el
+  cultivo hasta a cuatro casillas de distancia. En ríos, lagos y costas se
+  puede pescar. **Abasto** indica el bono de agua dulce y el pescado servido
+  a los hogares.
+- El tiempo queda en pausa mientras eliges dónde fundar y construir.
+  **Empezar partida** pone el reloj a **1 día/s**. Pulsa espacio para pausar,
   cambia el ritmo con **1–4** o avanza un día o un mes manualmente. En avance
   lento, una escasez de tres días puede abrir Abasto una vez por episodio
   en toda la isla, con al menos 28 días entre pausas. En avance rápido, el aviso queda en el mapa. En **Abasto**
   puedes cambiar de pausas a solo avisos.
-- Selecciona un pueblo para ver su panorama, el abasto y los decretos. Pulsa
-  el panorama para acercar el mapa o **Lugares** para recorrer sus tres paradas. En
-  ambos mapas puedes arrastrar y acercar con la rueda, los botones **+ / −**
-  o un gesto de pinza. **Relieve 3D** levanta la misma isla ilustrada con sus
-  sprites originales. Gira con el botón derecho o con **Girar**, o cambia la
-  luz, los territorios y los interiores. **Ilustrado** alterna con **Por semilla**.
+- Las partidas nuevas abren en el **Mapa 2D**. Las caras iluminadas y las
+  cimas indican el relieve calculado con la misma semilla. Las costas, ríos y biomas
+  coinciden con el esquema del menú, y el juego los dibuja con las texturas,
+  edificios y vegetación originales. Pulsa un pueblo para consultar su panorama, abasto y
+  decretos. Puedes acercarte con la rueda, los botones **+ / −** o un gesto
+  de pinza. El botón **Relieve 3D** abre otro ángulo del mismo terreno. En
+  relieve puedes usar **Girar** y **Territorios**.
 - Sigue una figura en el mapa o busca a cualquier habitante en **Padrón**
   (**P**). **Seguidos** (**S**) guarda una lista de personas y **Familia**
   muestra su parentesco directo. Abre **Ver ficha** para conocer su
@@ -45,10 +61,19 @@ ritmo anterior al cerrar la guía.
   almacén durante siete días a hogares que no pueden pagar. Avanza un día
   desde el panel para comparar la cobertura. También muestra la cosecha
   perdida por sequía, las personas con hambre grave y las muertes por hambre.
+  El panel indica el efecto del terreno sobre la cosecha y el potencial de
+  madera, piedra y metal del pueblo.
 - **Clima** avisa de sequías naturales hasta dos estaciones antes. Cada
   pueblo tiene un pozo que pierde agua durante la sequía y se recarga con
   las lluvias. Regar consume 20 unidades de agua y mejora la cosecha durante
   siete días.
+- En las campañas nuevas, un río en la casilla del pueblo o en un hexágono
+  vecino mantiene el riego aunque falten lluvias. Un lago vecino reduce la
+  pérdida de cosecha y el consumo de agua del pozo durante la sequía.
+- **Debug · F8** abre un inspector de solo lectura. **Pueblo** muestra la
+  protección, el clima bruto y efectivo, el pozo y la cosecha. En **Casilla**,
+  pulsa un hexágono del mapa 2D para ver sus coordenadas, bioma y recursos.
+  En escritorio puedes copiar los datos de la selección como JSON.
 - Durante una sequía, sigue a un habitante del pueblo y abre **Clima →
   Trasladar hogar**. Compara destinos con agua, alimento y espacio antes de
   confirmar. El hogar entero se muda con sus monedas. Hay un traslado

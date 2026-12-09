@@ -2,10 +2,13 @@ use strata_sim::campaign::{DeathCause, Difficulty, EventKind};
 use strata_sim::demo_world::{Decree, World};
 use strata_sim::replay;
 
+mod common;
+
 #[test]
 fn sustained_drought_reduces_harvest_and_can_cause_starvation() {
+    let seed = common::dry_seed(&[0]);
     let simulate = |difficulty, drought| {
-        let mut world = World::new_campaign(42, 1_100, difficulty);
+        let mut world = World::new_campaign(seed, 1_100, difficulty);
         if drought {
             world.decree(0, Decree::Drought).unwrap();
         }
