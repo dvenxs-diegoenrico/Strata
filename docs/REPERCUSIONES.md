@@ -43,6 +43,14 @@ protestas 2 236, motines 545, hambre 2 031, población 10 829.
 3. **El eslabón que faltaba (el robo asusta) rompe el siglo.** Presión de descontento por hurto:
    en 60 años lo corrige (−3 %/−4 %), pero en 100 años con `ALL` la población media cae de 1 112 a 843 y
    una semilla acaba con 83 supervivientes (pesos 1 y 2: mínimos 223 y 93). Revertido.
-4. **Pregunta abierta**: la población baja con la presión de descontento añadida (sin presión 11 438,
-   solo resentimiento 10 829) sin que el código ate descontento y nacimientos. Hasta explicarlo,
-   cualquier retoque de presión es una apuesta.
+4. **Cerrado, y con otra respuesta** (tras fusionar la capa de economía, 8 semillas, 60 años, todas
+   las capas): el efecto de población que veía antes (−11 %) **ya no se reproduce**; dependía de la
+   economía fácil de entonces. Hoy las secuelas *suben* la población (7 839 frente a 6 320, +24 %), y la
+   presión de descontento no importa (presión 0: 7 762). Lo que sostiene la ganancia, por ablación:
+   - **Socorro de aliados**: sin él, 5 717 (por debajo de la línea base). Con escasez real, el grano
+     aliado salva vidas.
+   - **Hurtos como nivelador**: sin el bonus de hurtos, 6 337 (la línea base): las monedas pasan a los
+     pobres y compran pan.
+   - Huida y contagio por mar no cambian nada (7 839 y 7 694).
+   Lección: **un resultado de ablación vale para el modelo en que se midió**. Hay que repetir las
+   mediciones tras fusionar una capa que cambia la economía.

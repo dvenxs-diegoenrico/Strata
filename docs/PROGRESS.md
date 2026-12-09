@@ -1745,3 +1745,13 @@ la crean. (3) Calibración: 935/240/8/70/220/65; zona estrecha (casi toda variac
 (5) Tras traer `main`: lineage pasó a v29, `Follow` a la etiqueta 201 (la 14 es la cuarentena), economy v30.
 **Abierto.** Población final 670–1.370 frente a ~1.700 sin la capa: la capa es dura; semilla 1 queda justa. Falta panel de UI
 que nombre la causa dominante del hambre. **Siguiente.** Revisar la dureza (¿graneros comunales?), luego M2.
+
+## Milestone 27c — Trazar el efecto de las secuelas en el mundo con economía (sin cambios de reglas)
+
+Con la capa de economía fusionada se repitió la medición (8 semillas, 60 años, todas las capas).
+El resultado de 27b (población −11 %) no se reproduce: las secuelas dan ahora **+24 % de población**
+(7 839 frente a 6 320), 7 alzamientos frente a 16 y menos hambre (3 548 frente a 3 844). Ablaciones:
+sin socorro 5 717; sin bonus de hurtos 6 337; sin presión de descontento 7 762; sin huida 7 839; sin
+contagio por mar 7 694. La ganancia es el socorro aliado (grano que sí importa con escasez) y el
+hurto como nivelador. No se tocó ninguna regla; se cierra la pregunta abierta de 27b en
+`docs/REPERCUSIONES.md`. **Next**: rumores y culpables tras un desastre; deudas y quiebras; terremoto.
