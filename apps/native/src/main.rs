@@ -14,9 +14,12 @@ mod card_ui;
 mod census;
 mod climate_ui;
 mod daylight;
+mod dev_ui;
 mod government_ui;
 mod guide;
+mod hex_view;
 mod icons;
+mod illustrated_map;
 mod island;
 mod legacy;
 mod lineage_ui;
@@ -28,6 +31,7 @@ mod relief;
 mod relocation_ui;
 mod save_slot;
 mod sea_routes;
+mod seeded_map;
 mod stories_ui;
 mod supply;
 mod tutorial;
@@ -140,6 +144,12 @@ struct Demo {
     difficulty: Difficulty,
     seed_text: String,
     editing_seed: bool,
+    replace_seed_text: bool,
+    used_seeds: BTreeSet<u32>,
+    next_seed_pending: bool,
+    prefer_seeded: bool,
+    seeded_map: Option<seeded_map::SeededMap>,
+    inspector: Option<dev_ui::Inspector>,
     relief: Option<relief::Relief>,
     guide: Option<guide::Page>,
     supply: Option<supply::Supply>,
@@ -189,6 +199,12 @@ impl Demo {
             difficulty: Difficulty::Gentle,
             seed_text: "42".into(),
             editing_seed: false,
+            replace_seed_text: false,
+            used_seeds: BTreeSet::new(),
+            next_seed_pending: false,
+            prefer_seeded: false,
+            seeded_map: None,
+            inspector: None,
             relief: None,
             guide: None,
             supply: None,
@@ -559,14 +575,13 @@ impl Demo {
         }
         if self.title {
             self.editing_seed = menu::SEED.contains(cursor);
+            self.replace_seed_text = self.editing_seed;
             if menu::GUIDE.contains(cursor) {
                 self.open_guide();
             } else if menu::NEW.contains(cursor) {
-                if self.started {
-                    self.confirm_restart = true;
-                } else {
-                    self.start_guided();
-                }
+                self.new_from_menu();
+            } else if menu::RANDOM_SEED.contains(cursor) {
+                self.randomize_seed();
             } else if menu::CONTINUE.contains(cursor) {
                 self.load();
             } else if self.started && menu::BACK_TO_WORLD.contains(cursor) {
@@ -600,7 +615,7 @@ impl Demo {
                         if let Some(relief) = &mut self.relief {
                             relief.focus_town(town);
                         } else {
-                            self.view.focus(places::town_focus(town).center());
+                            self.view.focus(self.panorama_focus().center());
                         }
                         self.notify("Hogar trasladado al pueblo seleccionado.");
                     }
@@ -718,20 +733,43 @@ impl Demo {
             }
             return;
         }
-        if relief::TOGGLE.contains(cursor) && self.world.campaign().is_some() {
-            self.relief = if self.relief.is_some() {
-                None
-            } else {
-                Some(relief::Relief::new())
-            };
+        if dev_ui::OPEN.contains(cursor)
+            && self.wants_map_input()
+            && self.world.campaign().is_some()
+        {
+            self.toggle_inspector();
             return;
         }
-        if sea_routes::TOGGLE.contains(cursor)
-            && self.world.campaign().is_some()
-            && self.relief.as_ref().is_none_or(relief::Relief::illustrated)
-        {
+        if let Some(inspector) = &mut self.inspector {
+            if inspector.closed_by(cursor) {
+                self.inspector = None;
+                return;
+            }
+            if inspector.click(cursor, &self.world, self.town) {
+                return;
+            }
+        }
+        if relief::TOGGLE.contains(cursor) {
+            if let Some(campaign) = self.world.campaign() {
+                self.relief = self.relief.is_none().then(|| {
+                    if self.seeded_map.is_some() {
+                        relief::Relief::seeded(campaign.terrain())
+                    } else {
+                        relief::Relief::new(campaign.terrain(), false)
+                    }
+                });
+                return;
+            }
+        }
+        if sea_routes::TOGGLE.contains(cursor) && self.has_sea_routes() {
             self.show_routes = !self.show_routes;
             return;
+        }
+        if let (Some(inspector), Some(map)) = (&mut self.inspector, &self.seeded_map) {
+            if self.relief.is_none() && MAP.contains(cursor) && inspector.wants_tile() {
+                inspector.set_tile(map.grid.at(self.view.world(cursor)));
+                return;
+            }
         }
         if LOCATE.contains(cursor) {
             if let Some(id) = self
@@ -809,10 +847,10 @@ impl Demo {
             }
         }
         if self.place.is_none() && places::TOWN_PANORAMA.contains(cursor) {
-            self.view.focus(places::town_focus(self.town).center());
+            self.view.focus(self.panorama_focus().center());
             return;
         }
-        if let Some(index) = places::hovered_marker(&self.view, cursor) {
+        if let Some(index) = self.hovered_place(cursor) {
             self.select_place(index);
             return;
         }
@@ -847,11 +885,7 @@ impl Demo {
                 return;
             }
         }
-        if let Some(index) = TOWN_POINTS.iter().enumerate().position(|(index, _)| {
-            self.view
-                .overlay(town_pin(index))
-                .is_some_and(|pin| pin.contains(cursor))
-        }) {
+        if let Some(index) = self.map_town_at(cursor) {
             self.town = index;
             self.followed = self.world.villager(index, None);
             self.place = None;
@@ -906,7 +940,11 @@ impl Demo {
         {
             self.supply = Some(supply::Supply::new(false));
         } else if self.place.is_none() && DROUGHT.contains(cursor) {
-            self.confirm_drought = true;
+            if self.river_protects_town() {
+                self.notify("El río protege a este pueblo de la sequía.");
+            } else {
+                self.confirm_drought = true;
+            }
         } else if NEXT.contains(cursor) {
             self.followed = self.world.villager(self.town, self.followed);
         } else if HEIR.contains(cursor) {
@@ -925,6 +963,9 @@ impl Demo {
                 self.take_life_turn(id);
             }
         } else if MENU.contains(cursor) {
+            if self.next_seed_pending {
+                self.randomize_seed();
+            }
             self.title = true;
             self.set_speed(0);
         } else {
@@ -936,6 +977,26 @@ impl Demo {
         }
     }
 
+    fn randomize_seed(&mut self) {
+        let current = self.seed_text.parse::<u32>().ok();
+        let seed = std::iter::repeat_with(rand::rand)
+            .find(|&seed| Some(seed) != current && !self.used_seeds.contains(&seed))
+            .expect("available world seed");
+        self.seed_text = seed.to_string();
+        self.editing_seed = false;
+        self.next_seed_pending = false;
+    }
+
+    fn new_from_menu(&mut self) {
+        if self.seed_text.parse::<u32>().is_err() {
+            self.notify("Introduce una semilla entre 0 y 4294967295.");
+        } else if self.started {
+            self.confirm_restart = true;
+        } else {
+            self.start_guided();
+        }
+    }
+
     fn start(&mut self) {
         let Ok(seed) = self.seed_text.parse::<u32>() else {
             self.confirm_restart = false;
@@ -944,13 +1005,24 @@ impl Demo {
         };
         let difficulty = self.difficulty;
         let auto_pause = self.alerts.auto_pause;
+        let prefer_seeded = self.prefer_seeded;
+        let used_seeds = std::mem::take(&mut self.used_seeds);
         *self = Self::new();
         self.alerts.auto_pause = auto_pause;
+        self.prefer_seeded = prefer_seeded;
+        self.used_seeds = used_seeds;
+        self.used_seeds.insert(seed);
         self.seed_text = seed.to_string();
+        self.next_seed_pending = true;
         self.difficulty = difficulty;
-        self.world = World::new_campaign_with_options(seed, 1_100, difficulty, GAME_RULES);
+        self.world = if self.prefer_seeded {
+            World::new_seeded_campaign(seed, 1_100, difficulty, GAME_RULES)
+        } else {
+            World::new_campaign_with_options(seed, 1_100, difficulty, GAME_RULES)
+        };
         self.card = None;
         self.card_snooze = None;
+        self.configure_map(false);
         self.followed = self
             .world
             .residents(0)
@@ -970,6 +1042,7 @@ impl Demo {
     fn load(&mut self) {
         match save_slot::load() {
             Ok(slot) => {
+                let open_relief = self.relief.is_some();
                 self.followed = slot
                     .followed
                     .or_else(|| slot.world.campaign().and_then(|c| c.followed()))
@@ -980,7 +1053,8 @@ impl Demo {
                 self.world = slot.world;
                 self.card = None;
                 self.card_snooze = None;
-                self.seed_text = self.world.seed().to_string();
+                self.used_seeds.insert(self.world.seed());
+                self.next_seed_pending = true;
                 if let Some(campaign) = self.world.campaign() {
                     self.difficulty = campaign.difficulty();
                 }
@@ -998,13 +1072,104 @@ impl Demo {
                 self.activity_result = None;
                 self.life_draft = None;
                 self.tutorial = None;
-                self.relief = None;
+                self.configure_map(open_relief);
                 self.title = false;
                 self.started = true;
                 self.set_speed(0);
                 self.notify("Partida recuperada.");
             }
             Err(error) => self.notify(error),
+        }
+    }
+
+    fn configure_map(&mut self, open_relief: bool) {
+        self.inspector = None;
+        let terrain = self
+            .world
+            .campaign()
+            .filter(|campaign| self.prefer_seeded && campaign.uses_archipelago())
+            .map(|campaign| campaign.terrain());
+        self.seeded_map = terrain.map(seeded_map::SeededMap::new);
+        self.view = MapCamera::new(
+            MAP,
+            if terrain.is_some() {
+                MAP
+            } else {
+                island_bounds()
+            },
+        );
+        self.relief = terrain.filter(|_| open_relief).map(relief::Relief::seeded);
+    }
+
+    fn toggle_inspector(&mut self) {
+        self.inspector = self.inspector.is_none().then(dev_ui::Inspector::default);
+    }
+
+    fn river_protects_town(&self) -> bool {
+        self.world.campaign().is_some_and(|campaign| {
+            campaign.drought_protection(self.town) == strata_sim::campaign::DroughtProtection::River
+        })
+    }
+
+    fn map_pin(&self, town: usize) -> Rect {
+        self.seeded_map.as_ref().map_or_else(
+            || town_pin(town),
+            |map| {
+                let p = map.towns[town];
+                Rect::new(p.x - 52.0, p.y - 34.0, 104.0, 25.0)
+            },
+        )
+    }
+
+    fn map_town_at(&self, cursor: Vec2) -> Option<usize> {
+        if !MAP.contains(cursor) {
+            return None;
+        }
+        (0..TOWN_COUNT)
+            .find(|&town| {
+                self.view
+                    .overlay(self.map_pin(town))
+                    .is_some_and(|pin| pin.contains(cursor))
+            })
+            .or_else(|| {
+                let map = self.seeded_map.as_ref()?;
+                map.towns.iter().position(|&town| {
+                    self.view.screen(town).distance(cursor)
+                        <= (1.5 * self.view.zoom() + 3.0).max(7.0)
+                })
+            })
+    }
+
+    fn town_anchor(&self, town: usize) -> Vec2 {
+        self.seeded_map.as_ref().map_or_else(
+            || town_pin(town).center() + vec2(0.0, 28.0),
+            |map| map.towns[town],
+        )
+    }
+
+    fn panorama_focus(&self) -> Rect {
+        if let Some(map) = &self.seeded_map {
+            let center = self
+                .place
+                .and_then(|place| map.landmark(place))
+                .unwrap_or(map.towns[self.town]);
+            Rect::new(center.x - 65.5, center.y - 23.7, 131.0, 47.4)
+        } else {
+            self.place.map_or_else(
+                || places::town_focus(self.town),
+                |id| places::ALL[id].focus(),
+            )
+        }
+    }
+
+    fn hovered_place(&self, cursor: Vec2) -> Option<usize> {
+        places::hovered_marker(&self.view, cursor, |place| self.place_point(place))
+    }
+
+    fn place_point(&self, place: usize) -> Option<Vec2> {
+        match &self.seeded_map {
+            Some(map) => map.landmark(place),
+            None => Some(places::ALL[place].point()),
         }
     }
 
@@ -1031,6 +1196,11 @@ impl Demo {
     fn focus_place(&mut self, index: usize) {
         if let Some(relief) = &mut self.relief {
             relief.focus_place(index);
+        } else if let Some(map) = &self.seeded_map {
+            self.view.focus(
+                map.landmark(index)
+                    .unwrap_or(map.towns[places::ALL[index].town]),
+            );
         } else {
             self.view.focus(places::ALL[index].focus().center());
         }
@@ -1052,6 +1222,13 @@ impl Demo {
                 false
             }
         }
+    }
+
+    fn has_sea_routes(&self) -> bool {
+        self.world.campaign().is_some_and(|campaign| {
+            campaign.uses_archipelago()
+                || self.relief.as_ref().is_none_or(relief::Relief::illustrated)
+        })
     }
 
     fn wants_map_input(&self) -> bool {
@@ -1109,14 +1286,17 @@ impl Demo {
             .relief
             .as_ref()
             .map_or(self.view.zoom(), relief::Relief::zoom);
-        self.cast.walkers_at(
-            &self.world,
-            MAP,
-            TOWN_POINTS,
-            self.scene_time,
-            self.followed,
-            zoom,
-        )
+        let pins = self
+            .seeded_map
+            .as_ref()
+            .map_or(TOWN_POINTS, seeded_map::SeededMap::resident_pins);
+        let mut walkers =
+            self.cast
+                .walkers_at(&self.world, MAP, pins, self.scene_time, self.followed, zoom);
+        if let (Some(map), Some(campaign)) = (&self.seeded_map, self.world.campaign()) {
+            map.position_walkers(&mut walkers, campaign.terrain(), self.followed);
+        }
+        walkers
     }
 
     fn notify(&mut self, message: &'static str) {
@@ -1243,10 +1423,36 @@ async fn main() {
     };
     let mut demo = Demo::new();
     let launch = std::env::args_os().nth(1);
+    let seeded_map_shots = launch
+        .as_deref()
+        .filter(|arg| *arg == "--smoke-seeded-map")
+        .and_then(|_| std::env::args_os().nth(2))
+        .map(std::path::PathBuf::from);
+    let inspector_shots = launch
+        .as_deref()
+        .filter(|arg| *arg == "--smoke-inspector")
+        .and_then(|_| std::env::args_os().nth(2))
+        .map(std::path::PathBuf::from);
+    let mut world_preview = None::<menu::WorldPreview>;
+    if seeded_map_shots.is_some() {
+        demo.prefer_seeded = true;
+    }
+    if launch.is_none() {
+        rand::srand(macroquad::miniquad::date::now().to_bits());
+        demo.prefer_seeded = true;
+        demo.randomize_seed();
+    }
+    if inspector_shots.is_some() {
+        demo.prefer_seeded = true;
+        demo.start();
+        assert!(demo.river_protects_town());
+        demo.click(dev_ui::OPEN.center(), &[]);
+    }
     if launch
         .as_deref()
         .is_some_and(|arg| arg == "--vida" || arg == "--relieve")
     {
+        demo.prefer_seeded = true;
         demo.start();
         if launch.as_deref().is_some_and(|arg| arg == "--vida") {
             demo.choose_life = demo.followed.is_some();
@@ -1468,6 +1674,16 @@ async fn main() {
             } else if is_key_pressed(KeyCode::Right) {
                 demo.guide = page.adjacent(1).or(Some(page));
             }
+        } else if demo.world.campaign().is_some()
+            && demo.wants_map_input()
+            && is_key_pressed(KeyCode::F8)
+        {
+            demo.toggle_inspector();
+        } else if demo.inspector.is_some()
+            && demo.wants_map_input()
+            && is_key_pressed(KeyCode::Escape)
+        {
+            demo.inspector = None;
         } else if is_key_pressed(KeyCode::G)
             && demo.census.is_none()
             && !demo.editing_seed
@@ -1487,12 +1703,21 @@ async fn main() {
         } else if demo.title {
             if demo.editing_seed {
                 while let Some(character) = get_char_pressed() {
+                    if character.is_ascii_digit() && demo.replace_seed_text {
+                        demo.seed_text.clear();
+                        demo.replace_seed_text = false;
+                    }
                     if character.is_ascii_digit() && demo.seed_text.len() < 10 {
                         demo.seed_text.push(character);
                     }
                 }
                 if is_key_pressed(KeyCode::Backspace) {
-                    demo.seed_text.pop();
+                    if demo.replace_seed_text {
+                        demo.seed_text.clear();
+                        demo.replace_seed_text = false;
+                    } else {
+                        demo.seed_text.pop();
+                    }
                 }
                 if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Escape) {
                     demo.editing_seed = false;
@@ -1607,13 +1832,20 @@ async fn main() {
         }
         demo.advance();
         if demo.title {
+            let preview_seed = demo.seed_text.parse::<u32>().ok();
+            if world_preview.as_ref().map(|preview| preview.seed) != preview_seed {
+                world_preview = preview_seed.map(menu::WorldPreview::new);
+            }
             set_camera(&camera);
-            menu::draw(&demo, &cover, time, cursor);
+            menu::draw(&demo, &cover, world_preview.as_ref(), time, cursor);
             if demo.confirm_restart {
-                restart_dialog(cursor);
+                restart_dialog(&demo.seed_text, cursor);
             }
         } else {
             let walkers = demo.walkers();
+            if let (Some(map), Some(campaign)) = (&mut demo.seeded_map, demo.world.campaign()) {
+                map.prepare(&island, campaign.terrain(), demo.world.seed());
+            }
             let map_texture = if let Some(relief) = &mut demo.relief {
                 relief.draw(
                     &relief_canvas,
@@ -1626,6 +1858,7 @@ async fn main() {
                         time: demo.scene_time,
                         partial_day: demo.remainder,
                         show_routes: demo.show_routes,
+                        seeded_map: demo.seeded_map.as_ref(),
                     },
                 );
                 &relief_canvas.texture
@@ -1642,13 +1875,14 @@ async fn main() {
                     demo.view.world(cursor),
                     demo.followed,
                 );
-                sea_routes::draw(&demo, &island);
+                if let Some(map) = &demo.seeded_map {
+                    map.draw_routes(&demo, &island);
+                } else {
+                    sea_routes::draw(&demo, &island);
+                }
                 &map_canvas.texture
             };
-            let focus = demo.place.map_or_else(
-                || places::town_focus(demo.town),
-                |id| places::ALL[id].focus(),
-            );
+            let focus = demo.panorama_focus();
             set_camera(&Camera2D {
                 render_target: Some(place_preview.clone()),
                 ..Camera2D::from_display_rect(focus)
@@ -1683,6 +1917,83 @@ async fn main() {
                 ..Default::default()
             },
         );
+        if let Some(directory) = &inspector_shots {
+            let filename = if smoke_stage == 0 {
+                "pueblo-debug.png"
+            } else {
+                "casilla-debug.png"
+            };
+            get_screen_data().export_png(directory.join(filename).to_str().unwrap());
+            if smoke_stage == 1 {
+                return;
+            }
+            demo.click(dev_ui::TILE.center(), &[]);
+            let terrain = demo.world.campaign().unwrap().terrain();
+            let grid = demo.seeded_map.as_ref().unwrap().grid;
+            let river = terrain
+                .tiles
+                .iter()
+                .enumerate()
+                .find(|(index, tile)| {
+                    tile.freshwater == strata_sim::terrain::Freshwater::River
+                        && !sea_routes::TOGGLE.contains(grid.center(*index))
+                })
+                .unwrap()
+                .0;
+            demo.click(grid.center(river), &[]);
+            assert_eq!(
+                demo.inspector.as_ref().unwrap().selected_tile(),
+                Some(river)
+            );
+            assert_eq!(demo.world.tick(), 0);
+            smoke_stage += 1;
+            next_frame().await;
+            continue;
+        }
+        if let Some(directory) = &seeded_map_shots {
+            let names = [
+                "vista-previa-42.png",
+                "mapa-2d-42.png",
+                "relieve-42.png",
+                "vista-previa-1.png",
+                "mapa-2d-1.png",
+                "pueblo-1.png",
+            ];
+            get_screen_data().export_png(directory.join(names[smoke_stage]).to_str().unwrap());
+            match smoke_stage {
+                0 => {
+                    demo.click(menu::NEW.center(), &[]);
+                    demo.click(tutorial::FREE.center(), &[]);
+                    assert!(demo.seeded_map.is_some() && demo.relief.is_none());
+                }
+                1 => {
+                    demo.click(relief::TOGGLE.center(), &[]);
+                    assert!(!demo.relief.as_ref().unwrap().illustrated());
+                }
+                2 => {
+                    demo.click(relief::TOGGLE.center(), &[]);
+                    demo.click(MENU.center(), &[]);
+                    demo.seed_text = "1".into();
+                }
+                3 => {
+                    demo.click(menu::NEW.center(), &[]);
+                    demo.click(vec2(744.0, 500.0), &[]);
+                    demo.click(tutorial::FREE.center(), &[]);
+                    assert_eq!(demo.world.seed(), 1);
+                }
+                4 => {
+                    let marker = demo.seeded_map.as_ref().unwrap().towns[3];
+                    demo.click(demo.view.screen(marker), &[]);
+                    assert_eq!(demo.town, 3);
+                    demo.click(places::TOWN_PANORAMA.center(), &[]);
+                    assert!(demo.view.zoom() >= 4.1);
+                }
+                _ => return,
+            }
+            smoke_stage += 1;
+            next_frame().await;
+            continue;
+        }
         if let Some(directory) = &guide_shots {
             let output = directory.join(format!("guia-{}.png", smoke_stage + 1));
             get_screen_data().export_png(output.to_str().unwrap());
@@ -2422,10 +2733,16 @@ fn paint_island(
     pointer: Vec2,
     followed: Option<usize>,
 ) {
-    island.draw(demo.scene_time);
-    island.draw_season(&demo.world, demo.scene_time);
+    if let Some(map) = &demo.seeded_map {
+        map.paint(&demo.world, demo.scene_time);
+    } else {
+        island.draw(demo.scene_time);
+        island.draw_season(&demo.world, demo.scene_time);
+    }
     island.draw_walkers(walkers, demo.scene_time, pointer, followed);
-    blessings::draw_effects(&demo.world, demo.scene_time, demo.burst.as_ref());
+    blessings::draw_effects(&demo.world, demo.scene_time, demo.burst.as_ref(), |town| {
+        demo.town_anchor(town)
+    });
 }
 
 fn render(
@@ -2474,13 +2791,20 @@ fn render(
     button("Guardar", SAVE, cursor, false);
     button("Cargar", LOAD, cursor, false);
     button("Menú", MENU, cursor, false);
+    if world.campaign().is_some() {
+        button("Debug · F8", dev_ui::OPEN, cursor, demo.inspector.is_some());
+    }
     draw_line(26.0, 101.0, 1254.0, 101.0, 1.0, EDGE);
 
     label("Archipiélago", 26.0, 132.0, 23.0, TEXT);
     if world.campaign().is_some() {
         button(
             if demo.relief.is_some() {
-                "Mapa ilustrado"
+                if demo.seeded_map.is_some() {
+                    "Mapa 2D"
+                } else {
+                    "Mapa ilustrado"
+                }
             } else {
                 "Relieve 3D"
             },
@@ -2491,7 +2815,13 @@ fn render(
     }
     let incidents = demo.alerts.count();
     if incidents == 0 {
-        label("Arrastra para mover", 320.0, 132.0, 16.0, MUTED);
+        let hint = if demo.seeded_map.is_some() && demo.relief.is_none() && demo.view.zoom() <= 1.0
+        {
+            "Rueda para acercarte"
+        } else {
+            "Arrastra para mover"
+        };
+        label(hint, 320.0, 132.0, 16.0, MUTED);
     } else {
         button(
             &format!(
@@ -2538,12 +2868,14 @@ fn render(
         relief.overlay(demo, cursor);
     } else {
         for (index, name) in TOWN_NAMES.iter().enumerate() {
-            if let Some(pin) = demo.view.overlay(town_pin(index)) {
+            if let Some(pin) = demo.view.overlay(demo.map_pin(index)) {
                 button(name, pin, cursor, index == demo.town);
                 weather_fx::town_badge(demo, index, pin, cursor);
             }
         }
-        places::markers(&demo.view, demo.place, cursor);
+        places::markers(&demo.view, demo.place, cursor, |place| {
+            demo.place_point(place)
+        });
         if let Some(walker) = walkers
             .iter()
             .find(|actor| zoom >= 1.5 && Some(actor.id) == demo.followed)
@@ -2554,7 +2886,7 @@ fn render(
         if let Some(walker) = walkers.iter().rev().find(|actor| {
             MAP.contains(cursor)
                 && actor.hitbox().contains(demo.view.world(cursor))
-                && places::hovered_marker(&demo.view, cursor).is_none()
+                && demo.hovered_place(cursor).is_none()
         }) {
             let name = world.person(walker.id).name(walker.id);
             let point = demo.view.screen(walker.pos);
@@ -2571,6 +2903,22 @@ fn render(
             16.0,
             TEXT,
         );
+        if let (Some(map), Some(campaign)) = (&demo.seeded_map, world.campaign()) {
+            if let Some(index) = MAP
+                .contains(cursor)
+                .then(|| map.grid.at(demo.view.world(cursor)))
+                .flatten()
+            {
+                let tile = &campaign.terrain().tiles[index];
+                label(
+                    hex_view::tile_name(tile),
+                    MAP.x + 153.0,
+                    MAP.y + MAP.h - 17.0,
+                    16.0,
+                    TEXT,
+                );
+            }
+        }
         let visible = demo.view.visible();
         let people_in_view = walkers
             .iter()
@@ -2591,7 +2939,12 @@ fn render(
             TEXT,
         );
     }
-    if demo.relief.as_ref().is_none_or(relief::Relief::illustrated) {
+    if demo.relief.is_none() {
+        if let Some(inspector) = &demo.inspector {
+            inspector.highlight(demo);
+        }
+    }
+    if demo.has_sea_routes() {
         sea_routes::overlay(demo, cursor);
     }
     if demo.supply.is_none() {
@@ -2600,7 +2953,7 @@ fn render(
                 if let Some(relief) = &demo.relief {
                     relief.anchor(town)
                 } else {
-                    Some(demo.view.screen(town_pin(town).center() + vec2(0.0, 28.0)))
+                    Some(demo.view.screen(demo.town_anchor(town)))
                 }
             };
             if let (Some(from), Some(to)) = (anchor(shipment.from), anchor(shipment.to)) {
@@ -2645,9 +2998,13 @@ fn render(
     if world.campaign().is_some() {
         button("Historias", stories_ui::OPEN, cursor, false);
     }
-    right_panel(demo, portraits, place_preview, walkers, cursor);
+    if let Some(inspector) = &demo.inspector {
+        inspector.draw(demo, cursor);
+    } else {
+        right_panel(demo, portraits, place_preview, walkers, cursor);
+    }
     if demo.confirm_restart {
-        restart_dialog(cursor);
+        restart_dialog(&demo.seed_text, cursor);
     } else if let Some(panel) = &demo.card {
         panel.draw(cursor);
     } else if let Some(panel) = &demo.stories {
@@ -2706,7 +3063,14 @@ fn right_panel(
             .notice
             .filter(|(_, until)| get_time() < *until)
             .map(|(message, _)| message);
-        places::card(index, world, place_preview, notice, cursor);
+        places::card(
+            index,
+            world,
+            place_preview,
+            notice,
+            cursor,
+            demo.seeded_map.is_some(),
+        );
     } else {
         button("Lugares", places::OPEN, cursor, false);
         if let Some(campaign) = world.campaign() {
@@ -2805,7 +3169,16 @@ fn right_panel(
                 daily.is_none() || shortage >= alerts::SHORTAGE,
             );
         }
-        button("Sequía (+2)", DROUGHT, cursor, false);
+        button(
+            if demo.river_protects_town() {
+                "Río protege"
+            } else {
+                "Sequía (+2)"
+            },
+            DROUGHT,
+            cursor,
+            false,
+        );
     }
 
     draw_line(879.0, 400.0, 1227.0, 400.0, 1.0, EDGE);
@@ -3099,11 +3472,17 @@ fn market_dialog(demo: &Demo, cursor: Vec2) {
     if let Some(report) = town.last_market {
         let trade = report.trade;
         let order = match report.order {
-            Some(Decree::Bless) => "bendición +45 %",
-            Some(Decree::Drought) => "sequía -50 %",
-            Some(Decree::Shelter) => "resguardo",
-            Some(Decree::Families) => "bendición de familias",
-            None => "sin decreto",
+            Some(Decree::Bless) => "bendición +45 %".into(),
+            Some(Decree::Drought) => {
+                let yield_percent = demo
+                    .world
+                    .campaign()
+                    .map_or(50, |campaign| campaign.drought_decree_yield(demo.town));
+                format!("sequía −{} %", 100 - yield_percent)
+            }
+            Some(Decree::Shelter) => "resguardo".into(),
+            Some(Decree::Families) => "bendición de familias".into(),
+            None => "sin decreto".into(),
         };
         let portions = if demo.world.campaign().is_some() {
             format!(
@@ -3162,13 +3541,13 @@ fn market_dialog(demo: &Demo, cursor: Vec2) {
     button("Cerrar", CLOSE_WHY, cursor, false);
 }
 
-fn restart_dialog(cursor: Vec2) {
+fn restart_dialog(seed: &str, cursor: Vec2) {
     draw_rectangle(0.0, 0.0, WIDTH, HEIGHT, color_u8!(0, 0, 0, 175));
     draw_rectangle(420.0, 359.0, 440.0, 190.0, PANEL);
     draw_rectangle_lines(420.0, 359.0, 440.0, 190.0, 2.0, EDGE);
-    label("Reiniciar partida", 449.0, 406.0, 30.0, TEXT);
+    label("Empezar otra partida", 449.0, 406.0, 30.0, TEXT);
     label(
-        "Volverás al primer mes con la misma semilla.",
+        &format!("Semilla {seed} · El mundo abierto se cerrará."),
         449.0,
         442.0,
         17.0,
@@ -3181,7 +3560,7 @@ fn restart_dialog(cursor: Vec2) {
         false,
     );
     button(
-        "Reiniciar",
+        "Empezar",
         Rect::new(658.0, 479.0, 172.0, 43.0),
         cursor,
         true,

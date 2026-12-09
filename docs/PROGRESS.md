@@ -1,5 +1,75 @@
 # STRATA — progress log
 
+## Protección del agua e inspector de desarrollo
+
+- Un pueblo sobre un río o en un hexágono contiguo queda protegido contra
+  la sequía natural y el decreto de retener lluvias. Los lagos vecinos
+  amortiguan la pérdida de cosecha y ralentizan el vaciado del pozo.
+- El inspector **Debug · F8** expone la lluvia bruta, el rendimiento
+  efectivo, la distancia al agua y los recursos y producción de pueblos y
+  casillas. La versión de escritorio copia el estado inspeccionado como JSON.
+- En main, las partidas con terreno generado se guardan en las versiones
+  31–34. La versión 34 activa la protección y mantiene la compatibilidad
+  con las capas de simulación de main. Las partidas de desarrollo 9–12
+  recuperan su generador y se actualizan al volver a guardar.
+
+## Terreno por semilla con el arte original
+
+- La vista previa resume los biomas por color. El juego 2D usa la misma
+  geometría de hexágonos y dibuja el relieve, los campos y el agua animada
+  con el atlas original. Las texturas y sprites fuente se reutilizan.
+- Los edificios y caminos de los pueblos se colocan en terrenos de su
+  territorio. Las fichas de Lugares abren el panorama de su posición
+  cuando tiene una ubicación válida. Los habitantes, envíos y rutas se
+  mantienen sobre el terreno generado, tanto en 2D como en relieve.
+
+## Climas, agua dulce y pesca
+
+- La semilla combina la geografía con cinco climas. Las planicies tienen
+  grandes extensiones de cultivo y los mundos áridos están dominados por
+  desierto. El desierto aporta potencial de sal y aprovecha el agua para
+  cultivar cerca de ríos y lagos.
+- Las cuencas siguen el relieve hasta la costa. Las casillas de tierra a
+  cuatro hexágonos o menos de un río o lago tienen un bono de rendimiento
+  decreciente. El agua salada crea zonas de pesca sin regar los cultivos.
+- Los pueblos dedican parte de su trabajo a pescar si su territorio alcanza
+  zonas de agua. Los hogares reciben la pesca del día como alimento local.
+  La pesca queda separada del comercio y la reserva de grano.
+- La vista previa muestra las cuencas y el potencial de cada casilla.
+  Abasto muestra el bono de agua dulce y cuánto pescado se capturó y sirvió.
+  Los materiales siguen representados como potencial territorial.
+- El formato de repetición 33 activa las nuevas cuencas y la pesca. Las
+  partidas con un generador anterior conservan su terreno al cargar.
+
+## Mapas grandes y variantes geográficas
+
+- Las campañas nuevas usan 128 × 128 hexágonos. La semilla elige entre una
+  isla dominante con penínsulas, islas gemelas, una cadena insular y un
+  archipiélago disperso. El relieve, la orientación, los islotes y el clima
+  varían dentro de cada distribución.
+- Las plantillas geográficas están en `data/world/geography.json`. Los cinco
+  pueblos conservan sus conexiones de comercio y se sitúan más separados en
+  el terreno ampliado.
+- El menú muestra el tipo de mapa y una vista previa más grande. La cámara
+  del relieve adapta el encuadre y los límites de desplazamiento a la partida.
+- La versión 32 de repetición fijó el primer mapa de 128 × 128. Las
+  partidas de la versión 31 recuperan su archipiélago de 64 × 64.
+
+## Generador de archipiélagos
+
+- La versión 9 genera un mundo de 64 × 64 hexágonos, con una isla
+  principal y entre cinco y ocho islas pequeñas. La semilla determina el
+  relieve, el clima, los biomas y la ubicación de los cinco pueblos.
+- El menú propone una semilla al azar para cada partida y deja editarla o
+  volver a sortearla. La vista previa muestra las casillas. La campaña abre
+  el mismo terreno en relieve, con rutas marítimas trazadas sobre el agua.
+- Cada bioma define su potencial de madera, piedra y metal en los datos del
+  terreno. La fertilidad y el rendimiento alimentario de las casillas de un
+  pueblo ajustan sus cosechas. **Abasto** indica ese ajuste y el potencial
+  territorial. Queda pendiente la extracción y el comercio de esos recursos.
+- El formato de repetición 31 fija el generador y la cosecha del primer
+  archipiélago por semilla. Las partidas originales conservan su terreno.
+
 ## Milestone 1: Kernel — DONE
 
 Done-when (DESIGN §17.1): _same seed -> same state hash after 10,000 ticks._ Met.

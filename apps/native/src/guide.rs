@@ -131,9 +131,9 @@ impl Page {
                 ("3. Elige a quién seguir", "Pulsa una figura o abre Padrón y busca a alguien. Usa Pausar y +1 mes para observar cambios a tu ritmo. Guarda tu partida desde la barra superior."),
             ]),
             Self::Map => Some([
-                ("Mapa ilustrado", "Pulsa el panorama de un pueblo para acercarte o Lugares para ver sus edificios. Arrastra para moverte. Islas encuadra el archipiélago. En la ficha de una persona, Ubicar centra su marcador dorado."),
+                ("Mapa 2D", "Pulsa el panorama de un pueblo para acercarte o Lugares para abrir sus fichas. Acerca y arrastra el mapa para explorar. Islas vuelve a encuadrar el archipiélago. Ubicar centra la vida que sigues."),
                 ("Relieve y población", if daily {
-                    "Relieve 3D conserva la isla ilustrada y sus personajes. Arrastra para moverte y usa Girar o el botón derecho para rotar. Acércate para ver más figuras. Ilustrado alterna con el terreno por semilla."
+                    "Las partidas nuevas abren el mapa 2D de la vista previa. Relieve 3D muestra el mismo terreno. Usa Girar o el botón derecho para rotar. Abasto muestra cuánto cambia la cosecha según el terreno."
                 } else {
                     "Habitantes cuenta a toda la isla. El mapa ilustrado muestra más figuras al acercarte y puedes buscar al resto en Padrón."
                 }),
@@ -215,7 +215,11 @@ fn blessings_page(daily: bool) -> f32 {
         (
             Decree::Drought,
             "Retener lluvias",
-            "Reduce a la mitad la producción de grano del pueblo.",
+            if daily {
+                "Reduce la cosecha. El río protege al pueblo y un lago atenúa el impacto."
+            } else {
+                "Reduce a la mitad la producción de grano del pueblo."
+            },
         ),
     ];
     let mut y = 286.0;

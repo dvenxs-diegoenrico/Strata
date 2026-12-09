@@ -4,9 +4,12 @@ use strata_sim::{
     replay,
 };
 
+mod common;
 #[test]
 fn a_ship_reserves_stock_and_replays_departure_and_arrival() {
-    let scenario = || World::new_campaign(42, 1_100, Difficulty::Gentle);
+    let seed = common::dry_seed(&[0]);
+    let scenario =
+        || World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, Default::default());
     let mut world = scenario();
     let mut baseline = scenario();
     assert!(world.send_sea_grain(0, 1).is_err());

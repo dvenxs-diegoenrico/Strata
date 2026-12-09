@@ -1,0 +1,43 @@
+{
+  "profiles": [
+    {
+      "kind": "dominant",
+      "islets": [8, 14],
+      "landforms": [
+        { "center": [-3, 1], "radius": [28, 28], "relief": 145 },
+        { "center": [-18, 13], "radius": [21, 13], "relief": 105 },
+        { "center": [16, -10], "radius": [17, 19], "relief": 124 },
+        { "center": [42, -31], "radius": [10, 8], "relief": 86 },
+        { "center": [-41, 40], "radius": [9, 8], "relief": 111 }
+      ]
+    },
+    {
+      "kind": "twins",
+      "islets": [5, 10],
+      "landforms": [
+        { "center": [-28, -8], "radius": [21, 30], "relief": 147 },
+        { "center": [26, 10], "radius": [22, 25], "relief": 117 },
+        { "center": [-11, 44], "radius": [9, 8], "relief": 99 }
+      ]
+    },
+    {
+      "kind": "chain",
+      "islets": [4, 9],
+      "landforms": [
+        { "center": [-14, -41], "radius": [18, 13], "relief": 134 },
+        { "center": [0, -4], "radius": [25, 18], "relief": 151 },
+        { "center": [16, 37], "radius": [18, 14], "relief": 127 }
+      ]
+    },
+    {
+      "kind": "scattered",
+      "islets": [5, 11],
+      "landforms": [
+        { "center": [-27, -26], "radius": [20, 19], "relief": 149 },
+        { "center": [25, -24], "radius": [17, 18], "relief": 116 },
+        { "center": [-26, 23], "radius": [18, 16], "relief": 117 },
+        { "center": [24, 25], "radius": [18, 18], "relief": 135 }
+      ]
+    }
+  ]
+}

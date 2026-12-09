@@ -1,7 +1,7 @@
 use macroquad::prelude::*;
 use strata_sim::demo_world::{Decree, World, TOWN_NAMES};
 
-use super::{button, label, town_pin, BACK, EDGE, GOLD, MUTED, PANEL, TEXT};
+use super::{button, label, BACK, EDGE, GOLD, MUTED, PANEL, TEXT};
 
 pub const CLOSE: Rect = Rect::new(760.0, 628.0, 118.0, 36.0);
 pub const CHOICES: [Decree; 3] = [Decree::Bless, Decree::Shelter, Decree::Families];
@@ -108,8 +108,11 @@ pub fn drought_dialog(world: &World, town: usize, cursor: Vec2) {
         26.0,
         TEXT,
     );
+    let yield_percent = world
+        .campaign()
+        .map_or(50, |campaign| campaign.drought_decree_yield(town));
     label(
-        "El pueblo producirá la mitad de grano",
+        &format!("El pueblo conservará el {yield_percent} % de su cosecha"),
         454.0,
         410.0,
         20.0,
@@ -144,15 +147,20 @@ pub fn drought_dialog(world: &World, town: usize, cursor: Vec2) {
     button("Volver", DRY_CANCEL, cursor, false);
 }
 
-pub fn draw_effects(world: &World, time: f32, burst: Option<&Burst>) {
+pub fn draw_effects(
+    world: &World,
+    time: f32,
+    burst: Option<&Burst>,
+    town_anchor: impl Fn(usize) -> Vec2,
+) {
     for (town, place) in world.towns().iter().enumerate() {
         if let Some((decree, _)) = place.order {
-            let center = town_pin(town).center() + vec2(0.0, 28.0);
+            let center = town_anchor(town);
             particles(center, decree, time + town as f32 * 1.39, 13, 76);
         }
     }
     if let Some(burst) = burst {
-        draw_at(burst, town_pin(burst.town).center() + vec2(0.0, 28.0));
+        draw_at(burst, town_anchor(burst.town));
     }
 }
 

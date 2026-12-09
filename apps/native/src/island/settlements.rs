@@ -40,7 +40,7 @@ pub const fn town_points() -> [(f32, f32); TOWN_COUNT] {
 
 pub struct Landmark {
     pub point: [i32; 2],
-    sprite: Option<&'static str>,
+    pub(crate) sprite: Option<&'static str>,
 }
 
 const MARKET: &str = "building_harbor_town_market-a_intact";

@@ -195,7 +195,33 @@ impl World {
         difficulty: Difficulty,
         options: CampaignOptions,
     ) -> Self {
-        let mut world = Self::new_campaign(seed, founders, difficulty);
+        Self::campaign_with_map_and_options(seed, founders, difficulty, MapRules::Original, options)
+    }
+
+    /// A campaign using the generated world and the chosen optional rule sets.
+    pub fn new_seeded_campaign(
+        seed: u32,
+        founders: u32,
+        difficulty: Difficulty,
+        options: CampaignOptions,
+    ) -> Self {
+        Self::campaign_with_map_and_options(
+            seed,
+            founders,
+            difficulty,
+            MapRules::RiverClimate,
+            options,
+        )
+    }
+
+    pub(crate) fn campaign_with_map_and_options(
+        seed: u32,
+        founders: u32,
+        difficulty: Difficulty,
+        map_rules: MapRules,
+        options: CampaignOptions,
+    ) -> Self {
+        let mut world = Self::campaign_with_map(seed, founders, difficulty, map_rules);
         if let Some(campaign) = world.campaign.as_mut() {
             campaign.careers = options.careers || options.trade;
             campaign.trade = options.trade;
