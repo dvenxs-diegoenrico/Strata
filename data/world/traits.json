@@ -8,5 +8,5 @@
   ],
   "legitimacy": {"hungerPerDeath": 12, "warLost": 80, "levyAbove": 1000, "levyDivisor": 50},
   "dikes": {"repeatedFloods": 2, "windowYears": 20},
-  "learning": {"threshold": 6, "floodPoints": 4, "famineDeathPoints": 1, "warLostPoints": 6}
+  "learning": {"threshold": 5, "floodPoints": 4, "famineDeathPoints": 1, "warLostPoints": 6}
 }

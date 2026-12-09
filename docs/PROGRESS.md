@@ -1740,7 +1740,7 @@ convergían porque una revuelta las reescribe a las del pueblo; en vez de bajar 
 incrementen conforme los personajes "aprenden") se añadió el aprendizaje y el umbral de 3 conjuntos de leyes se mantuvo.
 (3) La bandera `traits` va en el bit 16 de la **palabra de versión**, no en la de fundadores: el bit 10 colisionaba con el número de
 fundadores (1.100 ocupa 11 bits); detectado por una prueba de ida y vuelta. Los guardados antiguos tienen esos bits a cero.
-(4) Calibración (cosecha 1,00–1,08 y vivienda 100–130 % según rasgo, umbral de aprendizaje 6): zona estrecha, igual que M1.
+(4) Calibración (cosecha 1,00–1,08 y vivienda 100–130 % según rasgo, umbral de aprendizaje 5). Con los rasgos activos la economía de M1 dejó de cumplir sus pruebas (cosecha 112 %, 8,8 % de muertes sin grano): se recalibró `economy.json` (cosecha 935→915 ‰, graneros 240→225 días, plagas 7→8 %) sin tocar las pruebas. Zona estrecha, igual que M1; la semilla 1 queda en ~405 habitantes, justo sobre la guardia de 400.
 **Abierto.** La isla base ya pierde pueblos enteros hacia el año 60 por las capas de desastres, con o sin rasgos; la divergencia
 mide pueblos habitados. Hay que revisar esa dureza antes de M3. Una revuelta sigue reescribiendo las leyes. **Siguiente.** M3 ya
 se adelantó (linaje); toca M4 (metas).

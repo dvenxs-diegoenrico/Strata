@@ -1,9 +1,9 @@
 {
-  "harvestPermille": 935,
-  "granaryDays": 240,
+  "harvestPermille": 915,
+  "granaryDays": 225,
   "floorPermille": 8,
   "gentleCapPercent": 340,
-  "blightPermille": 70,
+  "blightPermille": 80,
   "blightDays": 220,
   "blightCutPercent": 65
 }
