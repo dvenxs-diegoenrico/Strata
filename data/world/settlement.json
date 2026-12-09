@@ -1,0 +1,5 @@
+{
+  "crewPercent": 25,
+  "farm": { "days": 7, "baseBonus": 3, "yieldDivisor": 10 },
+  "fishery": { "days": 5, "baseBonus": 20, "yieldDivisor": 1 }
+}

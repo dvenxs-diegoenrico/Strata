@@ -3,6 +3,7 @@ use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind};
 use strata_sim::demo_world::{World, TOWN_NAMES};
 use strata_sim::replay::{self, MAX_SAVE_BYTES};
 use strata_sim::reports;
+use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
@@ -468,7 +469,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         replay::restore(&fs::read(&path)?)?
     } else {
-        World::new_campaign_with_options(
+        World::new_seeded_campaign(
             options.seed,
             options.founders,
             options.difficulty,
@@ -596,11 +597,26 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if options.map {
             let terrain = campaign.terrain();
+            if let Some(geography) = terrain.geography {
+                let climate = terrain
+                    .climate
+                    .map_or(String::new(), |kind| format!(" · {}", kind.name()));
+                println!(
+                    "{}{climate} · {} × {} casillas",
+                    geography.name(),
+                    terrain.width,
+                    terrain.height
+                );
+            }
             for row in terrain.tiles.chunks(terrain.width) {
                 let line: String = row
                     .iter()
                     .map(|tile| {
-                        if tile.town > 0 {
+                        if tile.freshwater == Freshwater::Lake {
+                            'o'
+                        } else if tile.freshwater == Freshwater::River {
+                            '='
+                        } else if tile.town > 0 {
                             char::from(b'0' + tile.town)
                         } else {
                             b"~MGtdsJmf."[tile.biome as usize] as char

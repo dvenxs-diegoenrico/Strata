@@ -1,9 +1,10 @@
 //! Versioned command log. Restore by replaying inputs against the same rules.
 
 use crate::calendar::{HOURS_PER_DAY, HOURS_PER_MONTH};
-use crate::campaign::{Activity, CampaignOptions, Difficulty, Input, MAX_INPUTS};
+use crate::campaign::{Activity, CampaignOptions, Difficulty, Input, WorkKind, MAX_INPUTS};
 use crate::demo_world::{Decree, LifeAction, World, END_MONTH, MAX_LIVING, TOWN_COUNT};
 use crate::hash::Hasher;
+use crate::terrain::MapRules;
 
 const MAGIC: &[u8; 8] = b"STRATAR\0";
 // Bump this when simulation rules change; old commands must never silently produce another world.
@@ -35,7 +36,11 @@ const DAMAGE_RULESET: u32 = 27;
 const AFTERMATH_RULESET: u32 = 28;
 const LINEAGE_RULESET: u32 = 29;
 const ECONOMY_RULESET: u32 = 30;
-const TRAITS_RULESET: u32 = 31;
+const ARCHIPELAGO_RULESET: u32 = 31;
+const VARIED_MAP_RULESET: u32 = 32;
+const WATERSHEDS_RULESET: u32 = 33;
+const RIVER_CLIMATE_RULESET: u32 = 34;
+const SETTLEMENT_RULESET: u32 = 35;
 const HISTORICAL_FLAG: u32 = 1 << 31;
 const CAREER_FLAG: u32 = 1 << 30;
 const TRADE_FLAG: u32 = 1 << 29;
@@ -57,16 +62,42 @@ const FIRE_FLAG: u32 = 1 << 14;
 const DAMAGE_FLAG: u32 = 1 << 13;
 const AFTERMATH_FLAG: u32 = 1 << 12;
 const ECONOMY_FLAG: u32 = 1 << 11;
-/// Bit 16 of the version word, not of the founders word: every free bit of the founders word
-/// below ECONOMY_FLAG is taken by the founder count itself (1.100 needs 11 bits).
+/// The traits layer lives in bit 16 of the version word: the founders word below ECONOMY_FLAG is
+/// the founder count itself (1.100 needs 11 bits) and the flags word of the map header would force
+/// a map ruleset. Saves without it have those bits at zero.
 const TRAITS_FLAG: u32 = 1 << 16;
 const VERSION_MASK: u32 = 0xFFFF;
+const FLAGS: u32 = HISTORICAL_FLAG
+    | CAREER_FLAG
+    | TRADE_FLAG
+    | STATE_FLAG
+    | JUSTICE_FLAG
+    | RUMOR_FLAG
+    | UNREST_FLAG
+    | POLITY_FLAG
+    | COUNCIL_FLAG
+    | REBELLION_FLAG
+    | DIPLOMACY_FLAG
+    | MIGRATION_FLAG
+    | FUNERAL_FLAG
+    | FLOOD_FLAG
+    | SPOILAGE_FLAG
+    | EPIDEMIC_FLAG
+    | VOLCANO_FLAG
+    | FIRE_FLAG
+    | DAMAGE_FLAG
+    | AFTERMATH_FLAG
+    | ECONOMY_FLAG;
 const HEADER_BYTES: usize = 24;
+const MAP_HEADER_BYTES: usize = HEADER_BYTES + 4;
 const LEGACY_ORDER_BYTES: usize = 6;
 const ORDER_BYTES: usize = 9;
 const HASH_BYTES: usize = 8;
+const CHOICE_TAG: u8 = 11;
+const FOUNDING_TAG: u8 = 202;
+const BUILD_TAG: u8 = 203;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
-pub const MAX_SAVE_BYTES: usize = HEADER_BYTES + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
+pub const MAX_SAVE_BYTES: usize = MAP_HEADER_BYTES + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Order {
@@ -76,116 +107,93 @@ pub struct Order {
 }
 
 pub fn encode(world: &World) -> Vec<u8> {
-    let (version, founders, records) = if let Some(campaign) = world.campaign() {
-        let founders = world.founders()
-            | if campaign.difficulty() == Difficulty::Historical {
-                HISTORICAL_FLAG
-            } else {
-                0
-            }
-            | if campaign.careers_enabled() {
-                CAREER_FLAG
-            } else {
-                0
-            }
-            | if campaign.trade_enabled() {
-                TRADE_FLAG
-            } else {
-                0
-            }
-            | if campaign.state_enabled() {
-                STATE_FLAG
-            } else {
-                0
-            }
-            | if campaign.justice_enabled() {
-                JUSTICE_FLAG
-            } else {
-                0
-            }
-            | if campaign.rumors_enabled() {
-                RUMOR_FLAG
-            } else {
-                0
-            }
-            | if campaign.unrest_enabled() {
-                UNREST_FLAG
-            } else {
-                0
-            }
-            | if campaign.polity_enabled() {
-                POLITY_FLAG
-            } else {
-                0
-            }
-            | if campaign.council_enabled() {
-                COUNCIL_FLAG
-            } else {
-                0
-            }
-            | if campaign.rebellion_enabled() {
-                REBELLION_FLAG
-            } else {
-                0
-            }
-            | if campaign.diplomacy_enabled() {
-                DIPLOMACY_FLAG
-            } else {
-                0
-            }
-            | if campaign.migration_enabled() {
-                MIGRATION_FLAG
-            } else {
-                0
-            }
-            | if campaign.funerals_enabled() {
-                FUNERAL_FLAG
-            } else {
-                0
-            }
-            | if campaign.floods_enabled() {
-                FLOOD_FLAG
-            } else {
-                0
-            }
-            | if campaign.spoilage_enabled() {
-                SPOILAGE_FLAG
-            } else {
-                0
-            }
-            | if campaign.epidemics_enabled() {
-                EPIDEMIC_FLAG
-            } else {
-                0
-            }
-            | if campaign.volcano_enabled() {
-                VOLCANO_FLAG
-            } else {
-                0
-            }
-            | if campaign.fire_enabled() {
-                FIRE_FLAG
-            } else {
-                0
-            }
-            | if campaign.damage_enabled() {
-                DAMAGE_FLAG
-            } else {
-                0
-            }
-            | if campaign.aftermath_enabled() {
-                AFTERMATH_FLAG
-            } else {
-                0
-            }
-            | if campaign.economy_enabled() {
-                ECONOMY_FLAG
-            } else {
-                0
-            };
-        let mut version = if campaign.traits_enabled() {
-            TRAITS_RULESET
-        } else if campaign.economy_enabled() {
+    let (version, flags, records) = if let Some(campaign) = world.campaign() {
+        let flags = if campaign.difficulty() == Difficulty::Historical {
+            HISTORICAL_FLAG
+        } else {
+            0
+        } | if campaign.careers_enabled() {
+            CAREER_FLAG
+        } else {
+            0
+        } | if campaign.trade_enabled() {
+            TRADE_FLAG
+        } else {
+            0
+        } | if campaign.state_enabled() {
+            STATE_FLAG
+        } else {
+            0
+        } | if campaign.justice_enabled() {
+            JUSTICE_FLAG
+        } else {
+            0
+        } | if campaign.rumors_enabled() {
+            RUMOR_FLAG
+        } else {
+            0
+        } | if campaign.unrest_enabled() {
+            UNREST_FLAG
+        } else {
+            0
+        } | if campaign.polity_enabled() {
+            POLITY_FLAG
+        } else {
+            0
+        } | if campaign.council_enabled() {
+            COUNCIL_FLAG
+        } else {
+            0
+        } | if campaign.rebellion_enabled() {
+            REBELLION_FLAG
+        } else {
+            0
+        } | if campaign.diplomacy_enabled() {
+            DIPLOMACY_FLAG
+        } else {
+            0
+        } | if campaign.migration_enabled() {
+            MIGRATION_FLAG
+        } else {
+            0
+        } | if campaign.funerals_enabled() {
+            FUNERAL_FLAG
+        } else {
+            0
+        } | if campaign.floods_enabled() {
+            FLOOD_FLAG
+        } else {
+            0
+        } | if campaign.spoilage_enabled() {
+            SPOILAGE_FLAG
+        } else {
+            0
+        } | if campaign.epidemics_enabled() {
+            EPIDEMIC_FLAG
+        } else {
+            0
+        } | if campaign.volcano_enabled() {
+            VOLCANO_FLAG
+        } else {
+            0
+        } | if campaign.fire_enabled() {
+            FIRE_FLAG
+        } else {
+            0
+        } | if campaign.damage_enabled() {
+            DAMAGE_FLAG
+        } else {
+            0
+        } | if campaign.aftermath_enabled() {
+            AFTERMATH_FLAG
+        } else {
+            0
+        } | if campaign.economy_enabled() {
+            ECONOMY_FLAG
+        } else {
+            0
+        };
+        let mut version = if campaign.economy_enabled() {
             ECONOMY_RULESET
         } else if campaign.aftermath_enabled() {
             AFTERMATH_RULESET
@@ -228,6 +236,14 @@ pub fn encode(world: &World) -> Vec<u8> {
         } else {
             DAILY_RULESET
         };
+        version = version.max(match campaign.map_rules() {
+            MapRules::Original => DAILY_RULESET,
+            MapRules::Archipelago => ARCHIPELAGO_RULESET,
+            MapRules::Varied => VARIED_MAP_RULESET,
+            MapRules::Watersheds => WATERSHEDS_RULESET,
+            MapRules::RiverClimate => RIVER_CLIMATE_RULESET,
+            MapRules::Settlement => SETTLEMENT_RULESET,
+        });
         let records = campaign
             .inputs
             .iter()
@@ -278,7 +294,11 @@ pub fn encode(world: &World) -> Vec<u8> {
                     option,
                 } => {
                     version = version.max(CARD_RULESET);
-                    (*tick, 11, (*person as u32) << 3 | u32::from(*option))
+                    (
+                        *tick,
+                        CHOICE_TAG,
+                        (*person as u32) << 3 | u32::from(*option),
+                    )
                 }
                 Input::Relocate {
                     tick,
@@ -296,18 +316,39 @@ pub fn encode(world: &World) -> Vec<u8> {
                     version = version.max(SHIPPING_RULESET);
                     (*tick, 10, (from * TOWN_COUNT + to) as u32)
                 }
+                Input::Found { tile } => (0, FOUNDING_TAG, *tile as u32),
+                Input::Build { tick, tile, kind } => {
+                    (*tick, BUILD_TAG, (tile * 2 + *kind as usize) as u32)
+                }
             })
             .collect();
-        (version, founders, records)
+        (version, flags, records)
     } else {
-        (MONTHLY_RULESET, world.founders(), legacy_records(world))
+        (MONTHLY_RULESET, 0, legacy_records(world))
     };
-    let mut bytes = Vec::with_capacity(HEADER_BYTES + records.len() * ORDER_BYTES + HASH_BYTES);
+    let map_header = version >= ARCHIPELAGO_RULESET;
+    let header_bytes = if map_header {
+        MAP_HEADER_BYTES
+    } else {
+        HEADER_BYTES
+    };
+    let founders = if map_header {
+        world.founders()
+    } else {
+        world.founders() | flags
+    };
+    let mut bytes = Vec::with_capacity(header_bytes + records.len() * ORDER_BYTES + HASH_BYTES);
     bytes.extend_from_slice(MAGIC);
-    let flags_traits = world.campaign().is_some_and(|c| c.traits_enabled());
-    let version = version | if flags_traits { TRAITS_FLAG } else { 0 };
-    for word in [version, world.seed(), founders, world.tick()] {
+    let traits_flag = if world.campaign().is_some_and(|c| c.traits_enabled()) {
+        TRAITS_FLAG
+    } else {
+        0
+    };
+    for word in [version | traits_flag, world.seed(), founders, world.tick()] {
         bytes.extend_from_slice(&word.to_le_bytes());
+    }
+    if map_header {
+        bytes.extend_from_slice(&flags.to_le_bytes());
     }
     for (tick, tag, target) in records {
         bytes.extend_from_slice(&tick.to_le_bytes());
@@ -358,16 +399,52 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let version = raw_version & VERSION_MASK;
     let record_bytes = match version {
         1 => LEGACY_ORDER_BYTES, // Rules still match for games with only harvest decrees.
-        2 | MONTHLY_RULESET | DAILY_RULESET | SUPPLY_RULESET | WELL_RULESET
-        | RELOCATION_RULESET | SHIPPING_RULESET | CARD_RULESET | CAREER_RULESET | TRADE_RULESET
-        | STATE_RULESET | JUSTICE_RULESET | RUMOR_RULESET | UNREST_RULESET | POLITY_RULESET
-        | COUNCIL_RULESET | REBELLION_RULESET | DIPLOMACY_RULESET | MIGRATION_RULESET
-        | FUNERAL_RULESET | FLOOD_RULESET | SPOILAGE_RULESET | EPIDEMIC_RULESET
-        | VOLCANO_RULESET | FIRE_RULESET | DAMAGE_RULESET | AFTERMATH_RULESET | LINEAGE_RULESET
-        | ECONOMY_RULESET | TRAITS_RULESET => ORDER_BYTES,
+        2
+        | MONTHLY_RULESET
+        | DAILY_RULESET
+        | SUPPLY_RULESET
+        | WELL_RULESET
+        | RELOCATION_RULESET
+        | SHIPPING_RULESET
+        | CARD_RULESET
+        | CAREER_RULESET
+        | TRADE_RULESET
+        | STATE_RULESET
+        | JUSTICE_RULESET
+        | RUMOR_RULESET
+        | UNREST_RULESET
+        | POLITY_RULESET
+        | COUNCIL_RULESET
+        | REBELLION_RULESET
+        | DIPLOMACY_RULESET
+        | MIGRATION_RULESET
+        | FUNERAL_RULESET
+        | FLOOD_RULESET
+        | SPOILAGE_RULESET
+        | EPIDEMIC_RULESET
+        | VOLCANO_RULESET
+        | FIRE_RULESET
+        | DAMAGE_RULESET
+        | AFTERMATH_RULESET
+        | LINEAGE_RULESET
+        | ECONOMY_RULESET
+        | ARCHIPELAGO_RULESET
+        | VARIED_MAP_RULESET
+        | WATERSHEDS_RULESET
+        | RIVER_CLIMATE_RULESET
+        | SETTLEMENT_RULESET => ORDER_BYTES,
         _ => return Err("La partida pertenece a otra versión de la simulación."),
     };
-    if !(data.len() - HEADER_BYTES).is_multiple_of(record_bytes) {
+    let map_header = version >= ARCHIPELAGO_RULESET;
+    let header_bytes = if map_header {
+        MAP_HEADER_BYTES
+    } else {
+        HEADER_BYTES
+    };
+    let records = data
+        .get(header_bytes..)
+        .ok_or("Archivo de partida inválido.")?;
+    if !records.len().is_multiple_of(record_bytes) {
         return Err("Archivo de partida inválido.");
     }
     if Hasher::default().bytes(data).digest_parts() != [word(checksum), word(&checksum[4..])] {
@@ -376,27 +453,62 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let seed = word(&data[12..]);
     let raw_founders = word(&data[16..]);
     let daily = version >= DAILY_RULESET;
-    let careers = daily && raw_founders & CAREER_FLAG != 0;
-    let trade = daily && raw_founders & TRADE_FLAG != 0;
-    let state = daily && raw_founders & STATE_FLAG != 0;
-    let justice = daily && raw_founders & JUSTICE_FLAG != 0;
-    let rumors = daily && raw_founders & RUMOR_FLAG != 0;
-    let unrest = daily && raw_founders & UNREST_FLAG != 0;
-    let polity = daily && raw_founders & POLITY_FLAG != 0;
-    let council = daily && raw_founders & COUNCIL_FLAG != 0;
-    let rebellion = daily && raw_founders & REBELLION_FLAG != 0;
-    let diplomacy = daily && raw_founders & DIPLOMACY_FLAG != 0;
-    let migration = daily && raw_founders & MIGRATION_FLAG != 0;
-    let funerals = daily && raw_founders & FUNERAL_FLAG != 0;
-    let floods = daily && raw_founders & FLOOD_FLAG != 0;
-    let spoilage = daily && raw_founders & SPOILAGE_FLAG != 0;
-    let epidemics = daily && raw_founders & EPIDEMIC_FLAG != 0;
-    let volcano = daily && raw_founders & VOLCANO_FLAG != 0;
-    let fire = daily && raw_founders & FIRE_FLAG != 0;
-    let damage = daily && raw_founders & DAMAGE_FLAG != 0;
-    let aftermath = daily && raw_founders & AFTERMATH_FLAG != 0;
-    let economy = daily && raw_founders & ECONOMY_FLAG != 0;
-    let traits = daily && raw_version & TRAITS_FLAG != 0;
+    // The development branch also used versions 9–13 without optional layers.
+    // Main used v13 for justice, which requires the state and justice flags.
+    let version = if (TOWN_COUNT as u32..=MAX_LIVING).contains(&(raw_founders & !HISTORICAL_FLAG)) {
+        match version {
+            CARD_RULESET
+                if !records
+                    .chunks_exact(ORDER_BYTES)
+                    .any(|r| r[4] == CHOICE_TAG) =>
+            {
+                ARCHIPELAGO_RULESET
+            }
+            CAREER_RULESET => VARIED_MAP_RULESET,
+            TRADE_RULESET => WATERSHEDS_RULESET,
+            STATE_RULESET => RIVER_CLIMATE_RULESET,
+            JUSTICE_RULESET => SETTLEMENT_RULESET,
+            _ => version,
+        }
+    } else {
+        version
+    };
+    let (founders, flags) = if map_header {
+        (raw_founders, word(&data[HEADER_BYTES..]))
+    } else if version >= ARCHIPELAGO_RULESET {
+        (
+            raw_founders & !HISTORICAL_FLAG,
+            raw_founders & HISTORICAL_FLAG,
+        )
+    } else if daily {
+        (raw_founders & !FLAGS, raw_founders & FLAGS)
+    } else {
+        (raw_founders, 0)
+    };
+    if flags & !FLAGS != 0 {
+        return Err("Archivo de partida inválido.");
+    }
+    let careers = flags & CAREER_FLAG != 0;
+    let trade = flags & TRADE_FLAG != 0;
+    let state = flags & STATE_FLAG != 0;
+    let justice = flags & JUSTICE_FLAG != 0;
+    let rumors = flags & RUMOR_FLAG != 0;
+    let unrest = flags & UNREST_FLAG != 0;
+    let polity = flags & POLITY_FLAG != 0;
+    let council = flags & COUNCIL_FLAG != 0;
+    let rebellion = flags & REBELLION_FLAG != 0;
+    let diplomacy = flags & DIPLOMACY_FLAG != 0;
+    let migration = flags & MIGRATION_FLAG != 0;
+    let funerals = flags & FUNERAL_FLAG != 0;
+    let floods = flags & FLOOD_FLAG != 0;
+    let spoilage = flags & SPOILAGE_FLAG != 0;
+    let epidemics = flags & EPIDEMIC_FLAG != 0;
+    let volcano = flags & VOLCANO_FLAG != 0;
+    let fire = flags & FIRE_FLAG != 0;
+    let damage = flags & DAMAGE_FLAG != 0;
+    let aftermath = flags & AFTERMATH_FLAG != 0;
+    let economy = flags & ECONOMY_FLAG != 0;
+    let traits = raw_version & TRAITS_FLAG != 0;
     if careers && version < CAREER_RULESET
         || trade && (!careers || version < TRADE_RULESET)
         || state && version < STATE_RULESET
@@ -417,37 +529,11 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         || damage && version < DAMAGE_RULESET
         || aftermath && version < AFTERMATH_RULESET
         || economy && version < ECONOMY_RULESET
-        || traits && version < TRAITS_RULESET
+        || traits && version < ECONOMY_RULESET
     {
         return Err("Archivo de partida inválido.");
     }
-    let founders = if daily {
-        raw_founders
-            & !(HISTORICAL_FLAG
-                | CAREER_FLAG
-                | TRADE_FLAG
-                | STATE_FLAG
-                | JUSTICE_FLAG
-                | RUMOR_FLAG
-                | UNREST_FLAG
-                | POLITY_FLAG
-                | COUNCIL_FLAG
-                | REBELLION_FLAG
-                | DIPLOMACY_FLAG
-                | MIGRATION_FLAG
-                | FUNERAL_FLAG
-                | FLOOD_FLAG
-                | SPOILAGE_FLAG
-                | EPIDEMIC_FLAG
-                | VOLCANO_FLAG
-                | FIRE_FLAG
-                | DAMAGE_FLAG
-                | AFTERMATH_FLAG
-                | ECONOMY_FLAG)
-    } else {
-        raw_founders
-    };
-    let difficulty = if raw_founders & HISTORICAL_FLAG == 0 {
+    let difficulty = if flags & HISTORICAL_FLAG == 0 {
         Difficulty::Gentle
     } else {
         Difficulty::Historical
@@ -461,7 +547,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let max_orders = if daily { MAX_INPUTS } else { MAX_ORDERS };
     if !(TOWN_COUNT as u32..=MAX_LIVING).contains(&founders)
         || !valid_tick(target_tick, END_MONTH * HOURS_PER_MONTH, cadence)
-        || (data.len() - HEADER_BYTES) / record_bytes > max_orders
+        || records.len() / record_bytes > max_orders
     {
         return Err("Población o fecha de partida inválida.");
     }
@@ -490,11 +576,19 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             economy,
             traits,
         };
-        World::new_campaign_with_options(seed, founders, difficulty, options)
+        let map_rules = match version {
+            SETTLEMENT_RULESET => MapRules::Settlement,
+            RIVER_CLIMATE_RULESET => MapRules::RiverClimate,
+            WATERSHEDS_RULESET => MapRules::Watersheds,
+            VARIED_MAP_RULESET => MapRules::Varied,
+            ARCHIPELAGO_RULESET => MapRules::Archipelago,
+            _ => MapRules::Original,
+        };
+        World::campaign_with_map_and_options(seed, founders, difficulty, map_rules, options)
     } else {
         World::new(seed, founders)
     };
-    for encoded in data[HEADER_BYTES..].chunks_exact(record_bytes) {
+    for encoded in records.chunks_exact(record_bytes) {
         let tick = word(encoded);
         if !valid_tick(tick, target_tick, cadence) || tick < world.tick() {
             return Err("Fecha de orden inválida.");
@@ -505,6 +599,15 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             (encoded[4], word(&encoded[5..]) as usize)
         };
         advance_to(&mut world, tick)?;
+        let tag = if !map_header && version == SETTLEMENT_RULESET {
+            match tag {
+                11 => FOUNDING_TAG,
+                12 => BUILD_TAG,
+                _ => tag,
+            }
+        } else {
+            tag
+        };
         match tag {
             0 => world.decree(target, Decree::Bless)?,
             1 => world.decree(target, Decree::Drought)?,
@@ -526,7 +629,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             15 if version >= VOLCANO_RULESET => world.evacuate(target)?,
             200 if version >= FIRE_RULESET => world.cut_firebreak(target)?,
             12 if version >= CAREER_RULESET => world.choose_track(target >> 3, target & 7)?,
-            11 if version >= CARD_RULESET => world.choose_card(target >> 3, target & 7)?,
+            CHOICE_TAG if version >= CARD_RULESET => world.choose_card(target >> 3, target & 7)?,
             9 if version >= RELOCATION_RULESET => {
                 world.relocate_household(target / TOWN_COUNT, target % TOWN_COUNT)?;
             }
@@ -534,6 +637,12 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
                 world.send_sea_grain(target / TOWN_COUNT, target % TOWN_COUNT)?;
             }
             201 if daily && version >= LINEAGE_RULESET => world.follow(target)?,
+            FOUNDING_TAG if version >= SETTLEMENT_RULESET && tick == 0 => {
+                world.found_puerto(target)?
+            }
+            BUILD_TAG if version >= SETTLEMENT_RULESET => {
+                world.build_puerto(target / 2, WorkKind::ALL[target % 2])?;
+            }
             16.. if daily => world.decide(
                 target,
                 *Activity::ALL
@@ -564,4 +673,142 @@ fn valid_tick(tick: u32, max: u32, cadence: u32) -> bool {
 
 fn word(bytes: &[u8]) -> u32 {
     u32::from_le_bytes(bytes[..4].try_into().expect("validated format"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::terrain::Terrain;
+
+    #[test]
+    fn an_old_campaign_keeps_its_terrain_and_save_ruleset() {
+        for (map_rules, version, terrain) in [
+            (MapRules::Original, SHIPPING_RULESET, Terrain::generate(42)),
+            (
+                MapRules::Archipelago,
+                ARCHIPELAGO_RULESET,
+                Terrain::archipelago(42),
+            ),
+            (MapRules::Varied, VARIED_MAP_RULESET, Terrain::world(42)),
+            (
+                MapRules::Watersheds,
+                WATERSHEDS_RULESET,
+                Terrain::watersheds(42),
+            ),
+        ] {
+            let mut old = World::campaign_with_map(42, 1_100, Difficulty::Gentle, map_rules);
+            old.send_sea_grain(0, 3).unwrap();
+            for _ in 0..30 {
+                old.advance_day();
+            }
+            let bytes = encode(&old);
+            assert_eq!(word(&bytes[8..]), version);
+            let restored = restore(&bytes).unwrap();
+            assert_eq!(restored.campaign().unwrap().terrain(), &terrain);
+            assert_eq!(restored.towns(), old.towns());
+            assert_eq!(encode(&restored), bytes);
+        }
+    }
+
+    #[test]
+    fn old_river_towns_still_replay_their_drought_orders() {
+        let mut old = World::campaign_with_map(42, 100, Difficulty::Gentle, MapRules::Watersheds);
+        let mut current =
+            World::new_seeded_campaign(42, 100, Difficulty::Gentle, CampaignOptions::default());
+        assert_eq!(
+            old.campaign().unwrap().terrain(),
+            current.campaign().unwrap().terrain()
+        );
+        assert!(current.decree(0, Decree::Drought).is_err());
+        old.decree(0, Decree::Drought).unwrap();
+        old.advance_day();
+        let bytes = encode(&old);
+        assert_eq!(word(&bytes[8..]), WATERSHEDS_RULESET);
+        let restored = restore(&bytes).unwrap();
+        assert!(restored.towns()[0].drought());
+        assert_eq!(restored.towns(), old.towns());
+    }
+
+    #[test]
+    fn restores_seeded_development_saves_with_their_original_map_rules() {
+        for (map_rules, branch_version) in [
+            (MapRules::Archipelago, 9_u32),
+            (MapRules::Varied, 10),
+            (MapRules::Watersheds, 11),
+            (MapRules::RiverClimate, 12),
+            (MapRules::Settlement, 13),
+        ] {
+            let mut original =
+                World::campaign_with_map(42, 1_100, Difficulty::Historical, map_rules);
+            if map_rules == MapRules::Settlement {
+                let campaign = original.campaign().unwrap();
+                let center = campaign
+                    .founding_sites()
+                    .iter()
+                    .enumerate()
+                    .find(|&(tile, &valid)| {
+                        valid && campaign.terrain().water_access(tile).unwrap().river == Some(1)
+                    })
+                    .unwrap()
+                    .0;
+                original.found_puerto(center).unwrap();
+                let campaign = original.campaign().unwrap();
+                let cell = (0..campaign.terrain().tiles.len())
+                    .find(|&tile| campaign.work_bonus(tile, WorkKind::Farm).is_ok())
+                    .unwrap();
+                original.build_puerto(cell, WorkKind::Farm).unwrap();
+            }
+            original.send_sea_grain(0, 3).unwrap();
+            original.advance_day();
+            let mut branch_save = encode(&original);
+            branch_save.truncate(branch_save.len() - HASH_BYTES);
+            branch_save.drain(HEADER_BYTES..MAP_HEADER_BYTES);
+            branch_save[8..12].copy_from_slice(&branch_version.to_le_bytes());
+            branch_save[16..20].copy_from_slice(&(1_100 | HISTORICAL_FLAG).to_le_bytes());
+            for record in branch_save[HEADER_BYTES..].chunks_exact_mut(ORDER_BYTES) {
+                record[4] = match record[4] {
+                    FOUNDING_TAG => 11,
+                    BUILD_TAG => 12,
+                    tag => tag,
+                };
+            }
+            let checksum = Hasher::default().bytes(&branch_save).digest_parts();
+            for part in checksum {
+                branch_save.extend_from_slice(&part.to_le_bytes());
+            }
+            let restored = restore(&branch_save).unwrap();
+            assert_eq!(restored.campaign().unwrap().map_rules(), map_rules);
+            assert_eq!(restored.towns(), original.towns());
+            assert_eq!(
+                restored.campaign().unwrap().works(),
+                original.campaign().unwrap().works()
+            );
+            assert_eq!(encode(&restored), encode(&original));
+        }
+    }
+
+    #[test]
+    fn seeded_saves_round_trip_with_large_populations_and_main_layers() {
+        let options = CampaignOptions {
+            careers: true,
+            trade: true,
+            state: true,
+            economy: true,
+            ..CampaignOptions::default()
+        };
+        let mut world = World::new_seeded_campaign(42, 2_300, Difficulty::Historical, options);
+        world.send_sea_grain(0, 3).unwrap();
+        for _ in 0..30 {
+            world.advance_day();
+        }
+        let save = encode(&world);
+        let restored = restore(&save).unwrap();
+        let campaign = restored.campaign().unwrap();
+        assert_eq!(restored.founders(), 2_300);
+        assert_eq!(campaign.map_rules(), MapRules::Settlement);
+        assert!(campaign.trade_enabled() && campaign.state_enabled() && campaign.economy_enabled());
+        assert_eq!(restored.towns(), world.towns());
+        assert!(campaign.events().eq(world.campaign().unwrap().events()));
+        assert_eq!(encode(&restored), save);
+    }
 }

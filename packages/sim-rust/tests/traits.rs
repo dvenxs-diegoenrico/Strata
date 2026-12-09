@@ -14,14 +14,14 @@ fn run(traits: bool, years: u32) -> World {
     world
 }
 
-fn version(world: &World) -> u32 {
-    u32::from_le_bytes(replay::encode(world)[8..12].try_into().unwrap()) & 0xFFFF
+fn version_word(world: &World) -> u32 {
+    u32::from_le_bytes(replay::encode(world)[8..12].try_into().unwrap())
 }
 
 #[test]
-fn the_layer_is_replay_version_31_and_round_trips() {
+fn the_layer_is_flagged_in_the_version_word_and_round_trips() {
     let world = run(true, 15);
-    assert_eq!(version(&world), 31);
+    assert_eq!(version_word(&world) >> 16, 1, "the traits bit");
     let restored = replay::restore(&replay::encode(&world)).unwrap();
     let campaign = restored.campaign().unwrap();
     assert!(campaign.traits_enabled());
@@ -37,7 +37,7 @@ fn the_layer_is_replay_version_31_and_round_trips() {
 #[test]
 fn without_the_layer_saves_keep_their_older_version() {
     let world = run(false, 3);
-    assert!(version(&world) <= 30);
+    assert_eq!(version_word(&world) >> 16, 0, "no traits bit");
     assert!(!replay::restore(&replay::encode(&world))
         .unwrap()
         .campaign()

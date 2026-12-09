@@ -5,6 +5,7 @@ use strata_sim::{
     replay,
 };
 
+mod common;
 #[test]
 fn a_forecast_arrives_before_the_actual_drought_and_is_its_cause() {
     let mut world = World::new_campaign(42, 1_100, Difficulty::Gentle);
@@ -41,8 +42,10 @@ fn a_forecast_arrives_before_the_actual_drought_and_is_its_cause() {
 
 #[test]
 fn a_well_saves_some_harvest_spends_real_water_and_replays_after_rations() {
+    let seed = common::dry_seed(&[0]);
     let scenario = || {
-        let mut world = World::new_campaign(42, 1_100, Difficulty::Gentle);
+        let mut world =
+            World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, Default::default());
         world.decree(0, Decree::Drought).unwrap();
         world
     };

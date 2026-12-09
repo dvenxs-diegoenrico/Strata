@@ -1,5 +1,93 @@
 # STRATA — progress log
 
+## Fundación de Puerto, primeras obras y relieve 2D
+
+- Antes del primer día se elige dónde fundar Puerto en la isla principal.
+  El territorio y la protección contra la sequía se calculan desde la
+  ubicación elegida. Los otros cuatro pueblos conservan su fundación automática.
+- Las campañas con Puerto fundado permiten colocar un huerto cerca de
+  agua dulce y una pesquería junto a agua con peces. La casilla determina
+  el bono de producción. Una cuadrilla ocupa el 25 % del trabajo productivo
+  durante los 7 días del huerto o los 5 de la pesquería.
+- La vista previa y el mapa 2D dibujan crestas continuas a partir de la
+  elevación de los hexágonos. El sombreado usa seis tonos de luz sobre la
+  roca del atlas y se dibuja en una cuadrícula de píxeles fija al mapa. El
+  relieve 3D permite fundar y colocar obras en las mismas casillas.
+- El formato de repetición 35 registra fundación y obras con las capas
+  de simulación de main. Las partidas de desarrollo con formato 13
+  recuperan las obras y se actualizan al guardar. Cada finalización
+  apunta a su orden de inicio en la crónica.
+
+## Protección del agua e inspector de desarrollo
+
+- Un pueblo sobre un río o en un hexágono contiguo queda protegido contra
+  la sequía natural y el decreto de retener lluvias. Los lagos vecinos
+  amortiguan la pérdida de cosecha y ralentizan el vaciado del pozo.
+- El inspector **Debug · F8** expone la lluvia bruta, el rendimiento
+  efectivo, la distancia al agua y los recursos y producción de pueblos y
+  casillas. La versión de escritorio copia el estado inspeccionado como JSON.
+- En main, las partidas con terreno generado se guardan en las versiones
+  31–34. La versión 34 activa la protección y mantiene la compatibilidad
+  con las capas de simulación de main. Las partidas de desarrollo 9–12
+  recuperan su generador y se actualizan al volver a guardar.
+
+## Terreno por semilla con el arte original
+
+- La vista previa resume los biomas por color. El juego 2D usa la misma
+  geometría de hexágonos y dibuja el relieve, los campos y el agua animada
+  con el atlas original. Las texturas y sprites fuente se reutilizan.
+- Los edificios y caminos de los pueblos se colocan en terrenos de su
+  territorio. Las fichas de Lugares abren el panorama de su posición
+  cuando tiene una ubicación válida. Los habitantes, envíos y rutas se
+  mantienen sobre el terreno generado, tanto en 2D como en relieve.
+
+## Climas, agua dulce y pesca
+
+- La semilla combina la geografía con cinco climas. Las planicies tienen
+  grandes extensiones de cultivo y los mundos áridos están dominados por
+  desierto. El desierto aporta potencial de sal y aprovecha el agua para
+  cultivar cerca de ríos y lagos.
+- Las cuencas siguen el relieve hasta la costa. Las casillas de tierra a
+  cuatro hexágonos o menos de un río o lago tienen un bono de rendimiento
+  decreciente. El agua salada crea zonas de pesca sin regar los cultivos.
+- Los pueblos dedican parte de su trabajo a pescar si su territorio alcanza
+  zonas de agua. Los hogares reciben la pesca del día como alimento local.
+  La pesca queda separada del comercio y la reserva de grano.
+- La vista previa muestra las cuencas y el potencial de cada casilla.
+  Abasto muestra el bono de agua dulce y cuánto pescado se capturó y sirvió.
+  Los materiales siguen representados como potencial territorial.
+- El formato de repetición 33 activa las nuevas cuencas y la pesca. Las
+  partidas con un generador anterior conservan su terreno al cargar.
+
+## Mapas grandes y variantes geográficas
+
+- Las campañas nuevas usan 128 × 128 hexágonos. La semilla elige entre una
+  isla dominante con penínsulas, islas gemelas, una cadena insular y un
+  archipiélago disperso. El relieve, la orientación, los islotes y el clima
+  varían dentro de cada distribución.
+- Las plantillas geográficas están en `data/world/geography.json`. Los cinco
+  pueblos conservan sus conexiones de comercio y se sitúan más separados en
+  el terreno ampliado.
+- El menú muestra el tipo de mapa y una vista previa más grande. La cámara
+  del relieve adapta el encuadre y los límites de desplazamiento a la partida.
+- La versión 32 de repetición fijó el primer mapa de 128 × 128. Las
+  partidas de la versión 31 recuperan su archipiélago de 64 × 64.
+
+## Generador de archipiélagos
+
+- La versión 9 genera un mundo de 64 × 64 hexágonos, con una isla
+  principal y entre cinco y ocho islas pequeñas. La semilla determina el
+  relieve, el clima, los biomas y la ubicación de los cinco pueblos.
+- El menú propone una semilla al azar para cada partida y deja editarla o
+  volver a sortearla. La vista previa muestra las casillas. La campaña abre
+  el mismo terreno en relieve, con rutas marítimas trazadas sobre el agua.
+- Cada bioma define su potencial de madera, piedra y metal en los datos del
+  terreno. La fertilidad y el rendimiento alimentario de las casillas de un
+  pueblo ajustan sus cosechas. **Abasto** indica ese ajuste y el potencial
+  territorial. Queda pendiente la extracción y el comercio de esos recursos.
+- El formato de repetición 31 fija el generador y la cosecha del primer
+  archipiélago por semilla. Las partidas originales conservan su terreno.
+
 ## Milestone 1: Kernel — DONE
 
 Done-when (DESIGN §17.1): _same seed -> same state hash after 10,000 ticks._ Met.
@@ -1712,6 +1800,25 @@ diseñado (protestas +23 %, motines +40 %). No lo explico todavía: no es el soc
 
 **Next**: aislar ese resultado; rumores y culpables tras un desastre; deudas y quiebras; terremoto.
 
+## Milestone 27b — Aislar el resultado de las secuelas (versión 28, sin cambios de reglas)
+
+Se hicieron ablaciones de cada reacción (8 semillas, 60 años, todas las capas) para explicar por qué
+la capa de secuelas *bajaba* el descontento en el mundo completo.
+
+- **Causa hallada**: los hurtos extra son un nivelador (pasan monedas del rico al pobre) y el robo no
+  enfadaba a nadie. Quitar solo el bonus de hurtos devolvía protestas y motines a la línea base.
+- **Arreglo probado y retirado**: se añadió «el robo asusta al pueblo» (presión de descontento por
+  hurto). En 60 años dejaba protestas y motines a −3 %/−4 % de la línea base, pero en un siglo con
+  `CampaignOptions::ALL` desestabiliza la isla: con peso 3 la media de población pasa de 1 112 a 843
+  y la semilla 2 acaba con **83 supervivientes** (peso 1: mínimo 223; peso 2: mínimo 93). Los tests de
+  la capa de economía (`tests/economy.rs`, ≥ 400 supervivientes) lo detectaron al fusionar con `main`.
+  No se aflojó ningún test: se revirtió el cambio (la versión 28 queda como se fusionó antes).
+- **Sin resolver** (anotado en `docs/REPERCUSIONES.md`): con todas las capas las secuelas bajan
+  descontento y hambre porque el robo nivela, y el eslabón que lo corrige rompe el siglo. Hace falta
+  entender primero por qué un poco más de presión de descontento arrastra la población (sin camino
+  directo a los nacimientos en el código) antes de volver a intentarlo.
+**Next**: aislar por qué el descontento arrastra la población; rumores y culpables; deudas; terremoto.
+
 ## Milestone M1 — Economía con tensión (replay v30)
 
 **Construido.** Capa `economy` (`campaign/economy.rs`, `data/world/economy.json`, flag `1<<11`, replay **v30**, `--economy`,
@@ -1744,3 +1851,12 @@ fundadores (1.100 ocupa 11 bits); detectado por una prueba de ida y vuelta. Los 
 **Abierto.** La isla base ya pierde pueblos enteros hacia el año 60 por las capas de desastres, con o sin rasgos; la divergencia
 mide pueblos habitados. Hay que revisar esa dureza antes de M3. Una revuelta sigue reescribiendo las leyes. **Siguiente.** M3 ya
 se adelantó (linaje); toca M4 (metas).
+## Milestone 27c — Trazar el efecto de las secuelas en el mundo con economía (sin cambios de reglas)
+
+Con la capa de economía fusionada se repitió la medición (8 semillas, 60 años, todas las capas).
+El resultado de 27b (población −11 %) no se reproduce: las secuelas dan ahora **+24 % de población**
+(7 839 frente a 6 320), 7 alzamientos frente a 16 y menos hambre (3 548 frente a 3 844). Ablaciones:
+sin socorro 5 717; sin bonus de hurtos 6 337; sin presión de descontento 7 762; sin huida 7 839; sin
+contagio por mar 7 694. La ganancia es el socorro aliado (grano que sí importa con escasez) y el
+hurto como nivelador. No se tocó ninguna regla; se cierra la pregunta abierta de 27b en
+`docs/REPERCUSIONES.md`. **Next**: rumores y culpables tras un desastre; deudas y quiebras; terremoto.

@@ -35,11 +35,25 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 - Reconstrucción → oficios (carpinteros) y materiales; hoy es solo dinero.
 - Muerte masiva → herencias en cadena y funerales que arruinan al hogar.
 
-## Resultado sin explicar
+## Resultado explicado a medias (ablaciones, 8 semillas, 60 años, todas las capas)
 
-Con las capas mínimas (estado, descontento, incendio, daños, crecidas) el resentimiento sube
-protestas +23 % y motines +40 % (12 semillas, 60 años), como se diseñó. Con **todas** las capas el
-efecto neto cambia de signo (protestas −9 %, motines −27 %, muertes por hambre −13 %, población −4 %,
-8 semillas). Se descartó el socorro de aliados y la migración (el efecto persiste sin ellas).
-Sospechosos que quedan: el bonus de hurtos (los hurtos redistribuyen monedas hacia los pobres),
-la legitimidad y las reacciones de impuestos del gobernante. Pendiente de aislar.
+Sin la capa: protestas 2 464, motines 742, muertes por hambre 2 323, población 11 302. Con ella:
+protestas 2 236, motines 545, hambre 2 031, población 10 829.
+
+1. **Los hurtos nivelan.** Quitar solo el bonus de hurtos tras un desastre devuelve todo a la línea
+   base (protestas 2 589, motines 804): un hurto pasa monedas del rico al pobre y nadie se enfada.
+2. **Socorro y huida no son la causa**: sin diplomacia o sin migración el efecto sigue.
+3. **El eslabón que faltaba (el robo asusta) rompe el siglo.** Presión de descontento por hurto:
+   en 60 años lo corrige (−3 %/−4 %), pero en 100 años con `ALL` la población media cae de 1 112 a 843 y
+   una semilla acaba con 83 supervivientes (pesos 1 y 2: mínimos 223 y 93). Revertido.
+4. **Cerrado, y con otra respuesta** (tras fusionar la capa de economía, 8 semillas, 60 años, todas
+   las capas): el efecto de población que veía antes (−11 %) **ya no se reproduce**; dependía de la
+   economía fácil de entonces. Hoy las secuelas *suben* la población (7 839 frente a 6 320, +24 %), y la
+   presión de descontento no importa (presión 0: 7 762). Lo que sostiene la ganancia, por ablación:
+   - **Socorro de aliados**: sin él, 5 717 (por debajo de la línea base). Con escasez real, el grano
+     aliado salva vidas.
+   - **Hurtos como nivelador**: sin el bonus de hurtos, 6 337 (la línea base): las monedas pasan a los
+     pobres y compran pan.
+   - Huida y contagio por mar no cambian nada (7 839 y 7 694).
+   Lección: **un resultado de ablación vale para el modelo en que se midió**. Hay que repetir las
+   mediciones tras fusionar una capa que cambia la economía.
