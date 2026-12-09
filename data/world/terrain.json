@@ -8,6 +8,7 @@
       "rainfall": [0, 255],
       "fertility": 10,
       "grainPermille": 50,
+      "resources": [0, 90, 70],
       "glyph": "M"
     },
     {
@@ -18,6 +19,7 @@
       "rainfall": [0, 255],
       "fertility": 0,
       "grainPermille": 0,
+      "resources": [0, 10, 0],
       "glyph": "G"
     },
     {
@@ -28,6 +30,7 @@
       "rainfall": [0, 255],
       "fertility": 20,
       "grainPermille": 100,
+      "resources": [8, 25, 10],
       "glyph": "t"
     },
     {
@@ -38,6 +41,9 @@
       "rainfall": [0, 69],
       "fertility": 15,
       "grainPermille": 80,
+      "resources": [0, 35, 30],
+      "salt": 55,
+      "irrigableGrain": 12,
       "glyph": "d"
     },
     {
@@ -48,6 +54,7 @@
       "rainfall": [70, 109],
       "fertility": 45,
       "grainPermille": 600,
+      "resources": [12, 18, 10],
       "glyph": "s"
     },
     {
@@ -58,6 +65,7 @@
       "rainfall": [170, 255],
       "fertility": 50,
       "grainPermille": 500,
+      "resources": [95, 8, 2],
       "glyph": "J"
     },
     {
@@ -68,6 +76,7 @@
       "rainfall": [200, 255],
       "fertility": 35,
       "grainPermille": 300,
+      "resources": [22, 5, 0],
       "glyph": "m"
     },
     {
@@ -78,6 +87,7 @@
       "rainfall": [150, 255],
       "fertility": 55,
       "grainPermille": 400,
+      "resources": [100, 12, 4],
       "glyph": "f"
     },
     {
@@ -88,6 +98,7 @@
       "rainfall": [0, 255],
       "fertility": 70,
       "grainPermille": 1000,
+      "resources": [18, 10, 3],
       "glyph": "."
     }
   ]

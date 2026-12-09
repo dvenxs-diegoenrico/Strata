@@ -1,5 +1,8 @@
 use macroquad::prelude::*;
-use strata_sim::{demo_world::TOWN_COUNT, terrain::Terrain};
+use strata_sim::{
+    demo_world::TOWN_COUNT,
+    terrain::{Freshwater, Terrain},
+};
 
 use super::{OWNER, TOWN_POINTS};
 use crate::island::{texture_uv, Island, OPEN_SEA};
@@ -60,6 +63,7 @@ pub(super) struct Scene {
     pub towns: [Vec2; TOWN_COUNT],
     pub size: Vec2,
     pub illustrated: bool,
+    pub sea_lanes: Option<crate::sea_routes::SeaLanes>,
     height: Vec<f32>,
 }
 
@@ -109,7 +113,7 @@ impl Scene {
         scene
     }
 
-    pub fn seeded(island: &Island, terrain: &Terrain, seed: u32) -> Self {
+    pub fn seeded(island: &Island, terrain: &Terrain, seed: u32, has_sea_lanes: bool) -> Self {
         let size = vec2(terrain.width as f32, terrain.height as f32);
         let offset = |id| {
             vec2(
@@ -146,13 +150,14 @@ impl Scene {
             };
             let tile = &terrain.tiles[index];
             let relative = tile.elevation.saturating_sub(terrain.sea_level);
-            let height = if tile.biome == 0 {
+            let height = if tile.is_sea() {
                 0.0
             } else {
                 0.17 + (f32::from(relative) / 5.0).floor() * 0.28
             };
             let hash = scatter(seed, index);
             let sprite = match (tile.biome, relative) {
+                _ if tile.freshwater != Freshwater::None => SHALLOW,
                 (0, _) if terrain.sea_level.saturating_sub(tile.elevation) < 4 => SHALLOW,
                 (0, _) => WATER,
                 (_, 0..=3) => BEACH,
@@ -164,11 +169,15 @@ impl Scene {
             };
             Tile::new(sprite, height, tile.town.checked_sub(1).map(usize::from))
         });
+        if has_sea_lanes {
+            scene.sea_lanes = Some(crate::sea_routes::generated_paths(terrain));
+        }
 
         for (index, tile) in terrain.tiles.iter().enumerate() {
             let chance = scatter(seed, index);
             let p = offset(index);
             if matches!(tile.biome, 6 | 7 | 8)
+                && tile.freshwater == Freshwater::None
                 && chance % 6 == 0
                 && scene.towns.iter().all(|town| town.distance(p) > 2.35)
             {
@@ -227,6 +236,7 @@ impl Scene {
             towns,
             size,
             illustrated,
+            sea_lanes: None,
             height,
         };
         let (atlas, half) = (island.atlas(), size / 2.0);

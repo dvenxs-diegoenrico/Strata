@@ -1,0 +1,7 @@
+[
+  { "kind": "plains",    "rainfall": 132, "warmth": 227, "latitude": 2, "wind": 1,  "variation": 2,  "reliefPercent": 58 },
+  { "kind": "arid",      "rainfall": 46,  "warmth": 242, "latitude": 2, "wind": 2,  "variation": 6,  "reliefPercent": 99 },
+  { "kind": "temperate", "rainfall": 137, "warmth": 222, "latitude": 3, "wind": 10, "variation": 10, "reliefPercent": 100 },
+  { "kind": "humid",     "rainfall": 187, "warmth": 241, "latitude": 2, "wind": 5,  "variation": 10, "reliefPercent": 100 },
+  { "kind": "cold",      "rainfall": 128, "warmth": 174, "latitude": 3, "wind": 7,  "variation": 8,  "reliefPercent": 100 }
+]

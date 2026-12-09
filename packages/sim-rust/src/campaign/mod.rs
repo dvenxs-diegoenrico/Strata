@@ -5,6 +5,7 @@ use super::{
 };
 use crate::calendar::{DAYS_PER_MONTH, DAYS_PER_WEEK, HOURS_PER_DAY};
 use crate::rng::RngStreams;
+use crate::terrain::{MapRules, Terrain};
 use ledger::{pay_wages, transfer, TownEconomy};
 use rules::{life, medicine, verbs};
 use std::collections::BTreeMap;
@@ -64,7 +65,7 @@ pub use state::{CampaignOptions, StateTotals};
 pub use trade::{MerchantRecord, TradeTotals};
 pub use unrest::UnrestTotals;
 pub use volcano::{VolcanoTotals, VolcanoWatch};
-pub use weather::{DroughtWatch, WellStatus, IRRIGATION_COST};
+pub use weather::{DroughtProtection, DroughtWatch, WeatherStatus, WellStatus, IRRIGATION_COST};
 
 const DAYS_PER_YEAR: u32 = 12 * DAYS_PER_MONTH;
 const END_DAY: u32 = END_MONTH * DAYS_PER_MONTH;
@@ -319,7 +320,8 @@ pub struct House {
 pub struct Campaign {
     day: u32,
     difficulty: Difficulty,
-    terrain: crate::terrain::Terrain,
+    map_rules: MapRules,
+    terrain: Terrain,
     pub(super) lives: Vec<Life>,
     homes: Vec<Household>,
     rations: Vec<u32>,
@@ -430,11 +432,19 @@ pub struct Campaign {
 }
 
 impl Campaign {
-    pub(super) fn new(world: &World, difficulty: Difficulty) -> Self {
+    fn new(world: &World, difficulty: Difficulty, map_rules: MapRules) -> Self {
+        let terrain = match map_rules {
+            MapRules::Original => Terrain::generate(world.seed.into()),
+            MapRules::Archipelago => Terrain::archipelago(world.seed),
+            MapRules::Varied => Terrain::world(world.seed),
+            MapRules::Watersheds | MapRules::RiverClimate => Terrain::watersheds(world.seed),
+        };
+        let weather = weather::Weather::new(world.seed, &terrain);
         let mut campaign = Self {
             day: 0,
             difficulty,
-            terrain: crate::terrain::Terrain::generate(world.seed.into()),
+            map_rules,
+            terrain,
             lives: Vec::with_capacity(world.people.len()),
             homes: Vec::new(),
             rations: Vec::with_capacity(world.people.len()),
@@ -444,7 +454,7 @@ impl Campaign {
             knowledge: 0,
             medicine_tier: 0,
             weather_causes: [None; TOWN_COUNT],
-            weather: weather::Weather::new(world.seed),
+            weather,
             decree_causes: [None; TOWN_COUNT],
             shortage_causes: [None; TOWN_COUNT],
             ration_orders: [None; TOWN_COUNT],
@@ -582,8 +592,31 @@ impl Campaign {
     pub fn difficulty(&self) -> Difficulty {
         self.difficulty
     }
-    pub fn terrain(&self) -> &crate::terrain::Terrain {
+    pub fn terrain(&self) -> &Terrain {
         &self.terrain
+    }
+    pub fn uses_archipelago(&self) -> bool {
+        self.map_rules != MapRules::Original
+    }
+    pub(crate) fn map_rules(&self) -> MapRules {
+        self.map_rules
+    }
+    pub fn grain_percent(&self, town: usize) -> u32 {
+        self.terrain
+            .towns
+            .get(town)
+            .map_or(100, |site| match self.map_rules {
+                MapRules::Watersheds | MapRules::RiverClimate => {
+                    (88 + site.yields.food / 145).min(112) + self.freshwater_bonus(town)
+                }
+                MapRules::Original => (80 + site.land_points / 125).clamp(90, 115),
+                _ => (96 + site.yields.food / 200).min(115),
+            })
+    }
+    pub fn freshwater_bonus(&self, town: usize) -> u32 {
+        self.terrain.towns.get(town).map_or(0, |site| {
+            (100 * site.yields.freshwater_food / site.yields.food.max(500)).min(24)
+        })
     }
     pub fn medicine_tier(&self) -> usize {
         self.medicine_tier
@@ -853,8 +886,9 @@ impl Campaign {
             let orders = town.order.map(|(decree, _)| decree);
             let trade = market.month.trade(market.price);
             let old_shortage = town.shortage;
-            town.shortage =
-                100 * (trade.demand - trade.sold - trade.distributed) / trade.demand.max(1);
+            let fish = market.month.fish_served;
+            town.shortage = 100 * (trade.demand - trade.sold - trade.distributed)
+                / (trade.demand + fish).max(1);
             town.last_market = Some(MarketReport {
                 month: world.month,
                 weather: town.weather,
@@ -866,16 +900,14 @@ impl Campaign {
             } else {
                 self.weather_causes[i]
             };
-            let harvest = self.event_add(
-                EventKind::Harvest,
-                Some(i),
-                &[],
-                effect,
-                format!(
-                    "{} almacenó {} unidades de grano con clima al {} %.",
-                    TOWN_NAMES[i], trade.produced, town.weather
-                ),
+            let mut harvest_text = format!(
+                "{} almacenó {} unidades de grano con clima al {} %.",
+                TOWN_NAMES[i], trade.produced, town.weather
             );
+            if fish > 0 {
+                harvest_text.push_str(&format!(" La pesca aportó {fish} unidades de alimento."));
+            }
+            let harvest = self.event_add(EventKind::Harvest, Some(i), &[], effect, harvest_text);
             if trade.price != trade.next_price {
                 self.event_add(
                     EventKind::Price,
@@ -946,7 +978,11 @@ impl Campaign {
             self.rations[id] = (stage.ration_permille / 100).max(1);
         }
         let mut pays = [0; TOWN_COUNT];
+        let mut fish_left = [0; TOWN_COUNT];
         let irrigation: [bool; TOWN_COUNT] = std::array::from_fn(|town| self.irrigated_today(town));
+        let fertility: [u32; TOWN_COUNT] = std::array::from_fn(|town| self.grain_percent(town));
+        let drought_yield: [u32; TOWN_COUNT] =
+            std::array::from_fn(|town| self.drought_decree_yield(town));
         let reserved = self.grain_in_transit();
         let cuts: Vec<u32> = (0..TOWN_COUNT)
             .map(|i| {
@@ -963,9 +999,10 @@ impl Campaign {
             // Villages store cereals in tenth-rations so ages can have different portions.
             let season =
                 [81, 82, 89, 103, 119, 131, 150, 157, 123, 88, 74, 70][(world.month % 12) as usize];
-            let decree = match town.order.map(|(decree, _)| decree) {
+            let order = town.order.map(|(decree, _)| decree);
+            let decree = match order {
                 Some(Decree::Bless) => 145,
-                Some(Decree::Drought) => 50,
+                Some(Decree::Drought) => drought_yield[i],
                 _ => 100,
             };
             let multiplier = if self.difficulty == Difficulty::Gentle {
@@ -973,12 +1010,14 @@ impl Campaign {
             } else {
                 25
             };
-            let fertility = self
-                .terrain
-                .towns
-                .get(i)
-                .map_or(100, |site| (80 + site.land_points / 125).clamp(90, 115));
-            let potential = u64::from(workers[i]) * multiplier * season * u64::from(fertility);
+            let fishing_grounds = self.terrain.towns.get(i).map_or(0, |site| site.yields.fish);
+            let fishing_workers = workers[i] * (fishing_grounds / 45).min(15) / 100;
+            fish_left[i] = (fishing_workers / 32).min(fishing_grounds / 2);
+            market.daily.fish_caught = fish_left[i];
+            let potential = u64::from(workers[i] - fishing_workers)
+                * multiplier
+                * season
+                * u64::from(fertility[i]);
             let potential = if self.economy_on {
                 potential * economy::rules().harvest_permille / 1_000
             } else {
@@ -988,14 +1027,15 @@ impl Campaign {
             let potential = potential * u64::from(100 - cut) / 100;
             let room = caps[i].saturating_sub(market.grain + reserved[i]);
             let store = |weather, decree| {
-                ((potential * u64::from(weather) * decree / 100_000_000_000) as u32).min(room)
+                ((potential * u64::from(weather) * u64::from(decree) / 100_000_000_000) as u32)
+                    .min(room)
             };
             let normal = store(town.weather, decree);
             let mut stored = normal;
             if town.drought() {
                 if irrigation[i] {
-                    stored = if decree == 50 {
-                        store(town.weather, 70)
+                    stored = if order == Some(Decree::Drought) {
+                        store(town.weather, (decree + 20).min(100))
                     } else {
                         store((town.weather + 20).min(100), decree)
                     };
@@ -1006,7 +1046,11 @@ impl Campaign {
                 } else {
                     town.weather
                 };
-                let reference_decree = if decree == 50 { 100 } else { decree };
+                let reference_decree = if order == Some(Decree::Drought) {
+                    100
+                } else {
+                    decree
+                };
                 market.daily.drought_loss =
                     store(reference_climate, reference_decree).saturating_sub(stored);
             }
@@ -1049,6 +1093,21 @@ impl Campaign {
             for j in 0..members {
                 let id = home.members[(j + self.day as usize) % members];
                 let need = self.rations[id];
+                market.daily.demand += need;
+                let resident = &mut self.lives[id];
+                if fish_left[home.town] >= need {
+                    fish_left[home.town] -= need;
+                    market.daily.fish_served += need;
+                    market.month.fish_served += need;
+                    resident.received_ration = false;
+                    resident.hunger = resident.hunger.saturating_sub(5);
+                    if resident.hunger == 0 {
+                        resident.unfed_no_grain = 0;
+                        resident.unfed_unaffordable = 0;
+                    }
+                    market.daily.severe_hunger += u32::from(resident.hunger >= 70);
+                    continue;
+                }
                 let in_stock = market.grain >= need;
                 let can_buy = in_stock && home.coins >= price;
                 let can_receive = in_stock && self.ration_orders[home.town].is_some();
@@ -1059,8 +1118,6 @@ impl Campaign {
                     && !can_receive
                     && self.treasury[home.town] >= price;
                 market.month.demand += need;
-                market.daily.demand += need;
-                let resident = &mut self.lives[id];
                 let was_hungry = resident.hunger;
                 resident.received_ration = !can_buy && can_receive;
                 if can_buy || can_receive || alms {
@@ -1235,8 +1292,17 @@ impl Campaign {
 
 impl World {
     pub fn new_campaign(seed: u32, founders: u32, difficulty: Difficulty) -> Self {
+        Self::campaign_with_map(seed, founders, difficulty, MapRules::Original)
+    }
+
+    pub(crate) fn campaign_with_map(
+        seed: u32,
+        founders: u32,
+        difficulty: Difficulty,
+        map_rules: MapRules,
+    ) -> Self {
         let mut world = Self::new(seed, founders);
-        let campaign = Campaign::new(&world, difficulty);
+        let campaign = Campaign::new(&world, difficulty, map_rules);
         campaign.refresh_markets(&mut world);
         world.campaign = Some(campaign);
         world

@@ -1,5 +1,9 @@
 use macroquad::prelude::*;
-use strata_sim::campaign::{island_of, SeaCargo, ISLAND_NAMES};
+use std::collections::VecDeque;
+use strata_sim::{
+    campaign::{island_of, SeaCargo, ISLAND_NAMES},
+    terrain::Terrain,
+};
 
 use super::{button, Demo, Island, MAP};
 
@@ -26,6 +30,15 @@ pub fn dashes(from: usize, to: usize) -> impl Iterator<Item = Vec2> {
 
 pub fn boat_position(cargo: &SeaCargo, day: u32, partial_day: f32) -> (Vec2, bool) {
     let points = path(island_of(cargo.from), island_of(cargo.to));
+    voyage_position(&points, cargo, day, partial_day).expect("illustrated sea lane")
+}
+
+pub fn voyage_position(
+    points: &[Vec2],
+    cargo: &SeaCargo,
+    day: u32,
+    partial_day: f32,
+) -> Option<(Vec2, bool)> {
     let travel = cargo.arrival - cargo.departure;
     let elapsed = day.saturating_sub(cargo.departure) as f32 + partial_day;
     let progress = (elapsed / travel as f32).clamp(0.0, 1.0);
@@ -36,15 +49,120 @@ pub fn boat_position(cargo: &SeaCargo, day: u32, partial_day: f32) -> (Vec2, boo
         * progress;
     for pair in points.windows(2) {
         let length = pair[0].distance(pair[1]);
-        if distance <= length {
-            return (
+        if length > 0.0 && distance <= length {
+            return Some((
                 pair[0].lerp(pair[1], distance / length),
                 pair[1].x < pair[0].x,
-            );
+            ));
         }
         distance -= length;
     }
-    (points[3], points[3].x < points[2].x)
+    let end = *points.last()?;
+    let west = points.iter().rev().nth(1).is_some_and(|p| end.x < p.x);
+    Some((end, west))
+}
+
+pub type SeaLanes = [[Vec<Vec2>; ISLAND_NAMES.len()]; ISLAND_NAMES.len()];
+
+pub fn generated_paths(terrain: &Terrain) -> SeaLanes {
+    let (labels, _) = terrain.land_components();
+    let mut islands = [None; ISLAND_NAMES.len()];
+    for (town, site) in terrain.towns.iter().enumerate() {
+        islands[island_of(town)] = labels[site.tile];
+    }
+    let neighbors = |index: usize| {
+        let (x, y) = (index % terrain.width, index / terrain.width);
+        [
+            x.checked_sub(1).map(|_| index - 1),
+            (x + 1 < terrain.width).then_some(index + 1),
+            y.checked_sub(1).map(|_| index - terrain.width),
+            (y + 1 < terrain.height).then_some(index + terrain.width),
+        ]
+        .into_iter()
+        .flatten()
+    };
+    // Each voyage starts and ends in open water next to the settlement's island.
+    let mut ports = [const { Vec::new() }; ISLAND_NAMES.len()];
+    for (index, _) in terrain
+        .tiles
+        .iter()
+        .enumerate()
+        .filter(|(_, tile)| tile.is_sea())
+    {
+        for (island, component) in islands.iter().enumerate() {
+            if component.is_some() && neighbors(index).any(|tile| &labels[tile] == component) {
+                ports[island].push(index);
+            }
+        }
+    }
+    let mut lanes = SeaLanes::default();
+    for (from, origins) in ports.iter().enumerate() {
+        let mut previous = vec![None; labels.len()];
+        let mut pending = VecDeque::from_iter(origins.iter().copied());
+        for &origin in origins {
+            previous[origin] = Some(origin);
+        }
+        while let Some(current) = pending.pop_front() {
+            for next in neighbors(current) {
+                if terrain.tiles[next].is_sea() && previous[next].is_none() {
+                    previous[next] = Some(current);
+                    pending.push_back(next);
+                }
+            }
+        }
+        for (to, destinations) in ports.iter().enumerate().skip(from + 1) {
+            // Walk back from each shore candidate and keep the shortest water lane.
+            let best = destinations
+                .iter()
+                .filter_map(|&destination| {
+                    let mut current = destination;
+                    let mut path = Vec::new();
+                    loop {
+                        path.push(vec2(
+                            (current % terrain.width) as f32 + 0.5,
+                            (current / terrain.width) as f32 + 0.5,
+                        ));
+                        let parent = previous[current]?;
+                        if parent == current {
+                            return Some(path);
+                        }
+                        current = parent;
+                    }
+                })
+                .min_by_key(Vec::len);
+            if let Some(path) = best {
+                lanes[from][to] = path.iter().copied().rev().collect();
+                lanes[to][from] = path;
+            }
+        }
+    }
+    lanes
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn generated_routes_cross_water_and_work_in_both_directions() {
+        let terrains = std::iter::once(Terrain::archipelago(42))
+            .chain((0..32).chain([42, u32::MAX]).map(Terrain::watersheds));
+        for terrain in terrains {
+            let lanes = generated_paths(&terrain);
+            for (from, row) in lanes.iter().enumerate() {
+                for (to, lane) in row.iter().enumerate().skip(from + 1) {
+                    assert!(!lane.is_empty());
+                    assert!(lane.iter().eq(lanes[to][from].iter().rev()));
+                    for point in lane {
+                        assert!(
+                            terrain.tiles[point.y as usize * terrain.width + point.x as usize]
+                                .is_sea()
+                        );
+                    }
+                }
+            }
+        }
+    }
 }
 
 pub fn docks() -> impl Iterator<Item = (Vec2, Vec2)> {

@@ -5,9 +5,15 @@ use strata_sim::{
     replay,
 };
 
+mod common;
 #[test]
 fn a_relocated_home_keeps_its_members_relationships_and_coins() {
-    let mut world = World::new_campaign(42, 1_100, Difficulty::Gentle);
+    let mut world = World::new_seeded_campaign(
+        common::dry_seed(&[0, 2]),
+        1_100,
+        Difficulty::Gentle,
+        Default::default(),
+    );
     let (origin, destination) = (0, 1);
     let resident = world.villager(origin, None).unwrap();
     assert!(world.relocate_household(resident, destination).is_err());

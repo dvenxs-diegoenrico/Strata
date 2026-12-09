@@ -121,6 +121,25 @@ impl Supply {
             31.0,
             if urgent { RED } else { TEXT },
         );
+        if let Some(site) = campaign.terrain().towns.get(town) {
+            let adjustment = campaign.grain_percent(town) as i32 - 100;
+            let potential = site.yields;
+            let water = campaign.freshwater_bonus(town);
+            let terrain = if campaign.terrain().climate.is_some() {
+                format!("Cosecha {adjustment:+}% · Agua dulce +{water} pts")
+            } else {
+                format!("Terreno · {adjustment:+}% a la cosecha")
+            };
+            label(&terrain, 666.0, 174.0, 17.0, GOLD);
+            let mut resources = format!(
+                "Potencial · Madera {} · Piedra {} · Metal {}",
+                potential.wood, potential.stone, potential.metal
+            );
+            if campaign.terrain().climate.is_some() && potential.salt > 0 {
+                resources.push_str(&format!(" · Sal {}", potential.salt));
+            }
+            label(&resources, 564.0, 193.0, 15.0, MUTED);
+        }
         label(
             &format!(
                 "{} de grano en almacén · Precio {} monedas",
@@ -134,7 +153,7 @@ impl Supply {
         );
         if let Some(data) = report {
             let shortage = data.shortage_percent();
-            let harvest = if world.towns()[town].drought() && data.drought_loss == 0 {
+            let mut harvest = if world.towns()[town].drought() && data.drought_loss == 0 {
                 format!("Cosecha de ayer: {} · Sequía activa", data.harvest)
             } else if data.drought_loss > 0 {
                 format!(
@@ -144,6 +163,12 @@ impl Supply {
             } else {
                 format!("Cosecha de ayer: {} de grano", data.harvest)
             };
+            if campaign.terrain().climate.is_some() {
+                harvest.push_str(&format!(
+                    " · Pesca servida: {}/{}",
+                    data.fish_served, data.fish_caught
+                ));
+            }
             label(
                 &harvest,
                 311.0,
@@ -157,7 +182,7 @@ impl Supply {
             );
             label(
                 &format!(
-                    "Último día · {}/{} de grano cubierto · {shortage} % sin cubrir",
+                    "Último día · {}/{} de alimento cubierto · {shortage} % sin cubrir",
                     data.covered(),
                     data.demand
                 ),

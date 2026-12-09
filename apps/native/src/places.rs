@@ -255,13 +255,12 @@ impl Place {
         )
     }
 
-    fn point(&self) -> Vec2 {
+    pub(crate) fn point(&self) -> Vec2 {
         MAP.point() + MAP.size() * self.normalized()
     }
 
     pub fn marker(&self) -> Rect {
-        let point = self.point() + vec2(0.0, -7.0);
-        Rect::new(point.x - 10.0, point.y - 10.0, 20.0, 20.0)
+        marker_at(self.point())
     }
 
     pub fn focus(&self) -> Rect {
@@ -293,28 +292,44 @@ impl Place {
     }
 }
 
-pub fn hovered_marker(camera: &MapCamera, cursor: Vec2) -> Option<usize> {
+fn marker_at(point: Vec2) -> Rect {
+    Rect::new(point.x - 10.0, point.y - 17.0, 20.0, 20.0)
+}
+
+pub fn hovered_marker(
+    camera: &MapCamera,
+    cursor: Vec2,
+    point: impl Fn(usize) -> Option<Vec2>,
+) -> Option<usize> {
     (camera.zoom() >= 2.3).then_some(())?;
-    ALL.iter().position(|place| {
-        camera
-            .overlay(place.marker())
+    (0..ALL.len()).find(|&index| {
+        point(index)
+            .and_then(|point| camera.overlay(marker_at(point)))
             .is_some_and(|r| r.contains(cursor))
     })
 }
 
-pub fn markers(camera: &MapCamera, selected: Option<usize>, cursor: Vec2) {
+pub fn markers(
+    camera: &MapCamera,
+    selected: Option<usize>,
+    cursor: Vec2,
+    coordinates: impl Fn(usize) -> Option<Vec2>,
+) {
     if camera.zoom() < 2.3 {
         return;
     }
-    let hovered = hovered_marker(camera, cursor);
+    let hovered = hovered_marker(camera, cursor, &coordinates);
     for (index, place) in ALL.iter().enumerate() {
-        let Some(r) = camera.overlay(place.marker()) else {
+        let Some(point) = coordinates(index) else {
+            continue;
+        };
+        let Some(r) = camera.overlay(marker_at(point)) else {
             continue;
         };
         let center = r.center();
         let active = selected == Some(index) || hovered == Some(index);
         if active {
-            let point = camera.screen(place.point());
+            let point = camera.screen(point);
             if MAP.contains(point) {
                 draw_line(
                     center.x,
@@ -359,8 +374,8 @@ pub fn markers(camera: &MapCamera, selected: Option<usize>, cursor: Vec2) {
     }
     if let Some(index) = hovered {
         let place = &ALL[index];
-        let pin = camera
-            .overlay(place.marker())
+        let pin = coordinates(index)
+            .and_then(|point| camera.overlay(marker_at(point)))
             .expect("a hovered marker is visible");
         let x = (pin.center().x - 74.0).clamp(MAP.x, MAP.x + MAP.w - 148.0);
         let y = (pin.y - 27.0).max(MAP.y);
@@ -395,7 +410,14 @@ pub fn draw_relief_marker(index: usize, point: Vec2, selected: bool, cursor: Vec
     }
 }
 
-pub fn card(index: usize, world: &World, preview: &Texture2D, notice: Option<&str>, cursor: Vec2) {
+pub fn card(
+    index: usize,
+    world: &World,
+    preview: &Texture2D,
+    notice: Option<&str>,
+    cursor: Vec2,
+    seeded: bool,
+) {
     let place = &ALL[index];
     let (detail, caption) = place.detail(world);
     label(place.category, 879.0, 142.0, 15.0, town_accent(place.town));
@@ -415,17 +437,21 @@ pub fn card(index: usize, world: &World, preview: &Texture2D, notice: Option<&st
     draw_rectangle_lines(879.0, 185.0, 348.0, 126.0, 1.0, EDGE);
     draw_rectangle(879.0, 185.0, 3.0, 126.0, town_accent(place.town));
     label(&detail, 879.0, 330.0, 17.0, TEXT);
-    label(
-        notice.unwrap_or(place.description),
-        879.0,
-        349.0,
-        16.0,
-        if notice.is_some() {
-            town_accent(place.town)
-        } else {
-            MUTED
-        },
-    );
+    if let Some(text) =
+        notice.or_else(|| (!seeded || place.action != Action::Focus).then_some(place.description))
+    {
+        label(
+            text,
+            879.0,
+            349.0,
+            16.0,
+            if notice.is_some() {
+                town_accent(place.town)
+            } else {
+                MUTED
+            },
+        );
+    }
     button(caption, ACTION, cursor, false);
     label(
         &format!(

@@ -5,6 +5,7 @@ use crate::{
     calendar::DAYS_PER_WEEK,
     demo_world::DRY_CLIMATE,
     rng::{Rng, RngStreams},
+    terrain::{MapRules, Terrain, WaterAccess},
 };
 
 pub const IRRIGATION_COST: u8 = 20;
@@ -14,6 +15,44 @@ const WARNING_DAYS: u32 = DAYS_PER_YEAR / 2;
 pub struct DroughtWatch {
     pub starts_on: u32,
     pub yield_percent: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DroughtProtection {
+    None,
+    Lake,
+    River,
+}
+
+impl DroughtProtection {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::None => "Sin protección",
+            Self::Lake => "Lago cercano",
+            Self::River => "Río adyacente",
+        }
+    }
+
+    fn effective_yield(self, rain: u32) -> u32 {
+        if rain >= DRY_CLIMATE {
+            return rain;
+        }
+        match self {
+            Self::River => 100,
+            Self::Lake => (rain + 12).min(DRY_CLIMATE - 1),
+            Self::None => rain,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WeatherStatus {
+    pub water: WaterAccess,
+    pub protection: DroughtProtection,
+    pub rainfall_yield: u32,
+    pub next_day: u32,
+    pub next_rainfall_yield: u32,
+    pub next_effective_yield: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,17 +71,27 @@ struct Well {
 pub(super) struct Weather {
     next_day: u32,
     next_yield: [u32; TOWN_COUNT],
+    rainfall_yield: [u32; TOWN_COUNT],
+    waterways: [WaterAccess; TOWN_COUNT],
     warnings: [Option<usize>; TOWN_COUNT],
     wells: [Well; TOWN_COUNT],
 }
 
 impl Weather {
-    pub fn new(seed: u32) -> Self {
+    pub fn new(seed: u32, terrain: &Terrain) -> Self {
         let mut streams = RngStreams::new(seed.into()).expect("campaign seed");
         let rng = streams.stream("campaign.weather").expect("weather stream");
         Self {
             next_day: 1,
             next_yield: annual_yield(rng, seed, 0),
+            rainfall_yield: [100; TOWN_COUNT],
+            waterways: std::array::from_fn(|town| {
+                terrain
+                    .towns
+                    .get(town)
+                    .and_then(|site| terrain.water_access(site.tile))
+                    .unwrap_or_default()
+            }),
             warnings: [None; TOWN_COUNT],
             wells: [Well {
                 water: 100,
@@ -65,8 +114,49 @@ fn annual_yield(rng: &mut Rng, seed: u32, year: u32) -> [u32; TOWN_COUNT] {
 }
 
 impl Campaign {
+    pub fn drought_protection(&self, town: usize) -> DroughtProtection {
+        if self.map_rules != MapRules::RiverClimate {
+            return DroughtProtection::None;
+        }
+        let water = self
+            .weather
+            .waterways
+            .get(town)
+            .copied()
+            .unwrap_or_default();
+        if water.river.is_some_and(|distance| distance <= 1) {
+            DroughtProtection::River
+        } else if water.lake.is_some_and(|distance| distance <= 1) {
+            DroughtProtection::Lake
+        } else {
+            DroughtProtection::None
+        }
+    }
+
+    pub fn drought_decree_yield(&self, town: usize) -> u32 {
+        match self.drought_protection(town) {
+            DroughtProtection::None => 50,
+            DroughtProtection::Lake => 65,
+            DroughtProtection::River => 100,
+        }
+    }
+
+    pub fn weather_status(&self, town: usize) -> Option<WeatherStatus> {
+        let &water = self.weather.waterways.get(town)?;
+        let protection = self.drought_protection(town);
+        let next_rainfall_yield = self.weather.next_yield[town];
+        Some(WeatherStatus {
+            water,
+            protection,
+            rainfall_yield: self.weather.rainfall_yield[town],
+            next_day: self.weather.next_day,
+            next_rainfall_yield,
+            next_effective_yield: protection.effective_yield(next_rainfall_yield),
+        })
+    }
+
     pub fn drought_watch(&self, town: usize) -> Option<DroughtWatch> {
-        let &yield_percent = self.weather.next_yield.get(town)?;
+        let yield_percent = self.weather_status(town)?.next_effective_yield;
         (yield_percent < DRY_CLIMATE
             && self.weather.next_day <= END_DAY
             && self.weather.next_day.saturating_sub(self.day) <= WARNING_DAYS)
@@ -99,19 +189,27 @@ impl Campaign {
             debug_assert_eq!(yields, self.weather.next_yield);
             self.weather.next_day += DAYS_PER_YEAR;
             self.weather.next_yield = annual_yield(&mut rng.clone(), world.seed, year + 1);
+            self.weather.rainfall_yield = yields;
             for (i, town) in world.towns.iter_mut().enumerate() {
-                town.weather = yields[i];
+                let protection = self.drought_protection(i);
+                town.weather = protection.effective_yield(yields[i]);
                 let warning = self.weather.warnings[i].take();
-                self.weather_causes[i] = Some(self.event_add(
-                    EventKind::Weather,
-                    Some(i),
-                    &[],
-                    warning,
+                let text = if town.weather != yields[i] {
+                    let source = if protection == DroughtProtection::River {
+                        "El río"
+                    } else {
+                        "El lago"
+                    };
+                    format!("{source} sostuvo el rendimiento climático de {} al {} % pese a las lluvias bajas ({} %).",
+                        TOWN_NAMES[i], town.weather, yields[i])
+                } else {
                     format!(
                         "{} empezó el año con un rendimiento climático del {} %.",
                         TOWN_NAMES[i], town.weather
-                    ),
-                ));
+                    )
+                };
+                self.weather_causes[i] =
+                    Some(self.event_add(EventKind::Weather, Some(i), &[], warning, text));
             }
         }
         if self.weather.next_day == self.day + WARNING_DAYS {
@@ -133,9 +231,17 @@ impl Campaign {
             }
         }
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
-            for (town, well) in world.towns.iter().zip(&mut self.weather.wells) {
+            let drains: [u8; TOWN_COUNT] = std::array::from_fn(|town| {
+                if self.drought_protection(town) == DroughtProtection::Lake {
+                    2
+                } else {
+                    5
+                }
+            });
+            for ((town, well), drain) in world.towns.iter().zip(&mut self.weather.wells).zip(drains)
+            {
                 well.water = if town.drought() {
-                    well.water.saturating_sub(5)
+                    well.water.saturating_sub(drain)
                 } else {
                     (well.water + 7).min(100)
                 };

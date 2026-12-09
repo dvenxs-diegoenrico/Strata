@@ -140,8 +140,7 @@ pub struct Island {
 
 impl Island {
     pub fn new(map: Rect) -> Self {
-        let layout =
-            settlements::expand(serde_json::from_str(LAYOUT).expect("valid Strata island layout"));
+        let layout = Self::authored_layout();
         let manifest: Manifest = serde_json::from_str(MANIFEST).expect("valid Strata art manifest");
         let atlas = super::embedded_texture(ATLAS);
         let sources: BTreeMap<_, _> = manifest
@@ -293,19 +292,7 @@ impl Island {
     }
 
     pub fn draw_season(&self, world: &World, time: f32) {
-        let season = Season::at(world.calendar().month);
-        let field_color = match season {
-            Season::Spring => color_u8!(126, 172, 78, 77),
-            Season::Summer => color_u8!(153, 179, 88, 90),
-            Season::Harvest => color_u8!(246, 174, 80, 104),
-            Season::Winter => color_u8!(125, 133, 139, 93),
-        };
-        let overlay = match season {
-            Season::Spring => color_u8!(117, 157, 119, 10),
-            Season::Summer => color_u8!(241, 192, 101, 22),
-            Season::Harvest => color_u8!(196, 132, 73, 34),
-            Season::Winter => color_u8!(91, 128, 160, 47),
-        };
+        let (overlay, field_color) = Season::at(world.calendar().month).colors();
         draw_rectangle(self.map.x, self.map.y, self.map.w, self.map.h, overlay);
         for &(field, town) in &self.fields {
             draw_rectangle(
@@ -346,18 +333,7 @@ impl Island {
                 self.map.y + y * self.map.h + 23.0,
             );
             if !town.drought() && town.weather >= 117 {
-                for n in 0..11 {
-                    let dx = (n as f32 * 31.0 + time * 31.0).rem_euclid(105.0) - 52.0;
-                    let dy = (n as f32 * 19.0 + time * 41.0).rem_euclid(46.0) - 23.0;
-                    draw_line(
-                        center.x + dx,
-                        center.y + dy,
-                        center.x + dx - 2.0,
-                        center.y + dy + 6.0,
-                        1.0,
-                        color_u8!(166, 211, 225, 135),
-                    );
-                }
+                rain_at(center, time);
             }
         }
     }
@@ -403,6 +379,10 @@ impl Island {
         &self.layout
     }
 
+    pub(crate) fn authored_layout() -> Layout {
+        settlements::expand(serde_json::from_str(LAYOUT).expect("valid Strata island layout"))
+    }
+
     pub fn frame(&self, id: &str, frame: usize) -> Rect {
         let id = self
             .cycles
@@ -446,6 +426,15 @@ pub enum Season {
 }
 
 impl Season {
+    pub(crate) fn colors(self) -> (Color, Color) {
+        match self {
+            Self::Spring => (color_u8!(117, 157, 119, 10), color_u8!(126, 172, 78, 77)),
+            Self::Summer => (color_u8!(241, 192, 101, 22), color_u8!(153, 179, 88, 90)),
+            Self::Harvest => (color_u8!(196, 132, 73, 34), color_u8!(246, 174, 80, 104)),
+            Self::Winter => (color_u8!(91, 128, 160, 47), color_u8!(125, 133, 139, 93)),
+        }
+    }
+
     pub fn at(month: u32) -> Self {
         match month {
             0..=2 => Self::Spring,
@@ -462,6 +451,21 @@ impl Season {
             Self::Harvest => "Cosecha",
             Self::Winter => "Invierno",
         }
+    }
+}
+
+pub(crate) fn rain_at(center: Vec2, time: f32) {
+    for n in 0..11 {
+        let dx = (n as f32 * 31.0 + time * 31.0).rem_euclid(105.0) - 52.0;
+        let dy = (n as f32 * 19.0 + time * 41.0).rem_euclid(46.0) - 23.0;
+        draw_line(
+            center.x + dx,
+            center.y + dy,
+            center.x + dx - 2.0,
+            center.y + dy + 6.0,
+            1.0,
+            color_u8!(166, 211, 225, 135),
+        );
     }
 }
 
@@ -696,7 +700,7 @@ impl Cast {
     }
 }
 
-fn blank(atlas: &Texture2D) -> Mesh {
+pub(crate) fn blank(atlas: &Texture2D) -> Mesh {
     Mesh {
         vertices: Vec::new(),
         indices: Vec::new(),
@@ -706,7 +710,13 @@ fn blank(atlas: &Texture2D) -> Mesh {
 
 pub(crate) const OPEN_SEA: &str = "water_coastal_origins_deep-a_base";
 
-fn quad(mesh: &mut Mesh, atlas: &Texture2D, dest: Rect, source: Rect, transform: [usize; 4]) {
+pub(crate) fn quad(
+    mesh: &mut Mesh,
+    atlas: &Texture2D,
+    dest: Rect,
+    source: Rect,
+    transform: [usize; 4],
+) {
     quad_uv(mesh, atlas, dest, texture_uv(source, transform, None));
 }
 
