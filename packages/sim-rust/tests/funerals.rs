@@ -24,6 +24,7 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     damage: false,
     aftermath: false,
     economy: false,
+    traits: false,
 };
 const FUNERALS: CampaignOptions = CampaignOptions {
     funerals: true,
@@ -35,6 +36,7 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     damage: false,
     aftermath: false,
     economy: false,
+    traits: false,
     ..MIGRATION
 };
 

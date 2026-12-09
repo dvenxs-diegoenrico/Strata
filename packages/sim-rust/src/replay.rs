@@ -35,6 +35,7 @@ const DAMAGE_RULESET: u32 = 27;
 const AFTERMATH_RULESET: u32 = 28;
 const LINEAGE_RULESET: u32 = 29;
 const ECONOMY_RULESET: u32 = 30;
+const TRAITS_RULESET: u32 = 31;
 const HISTORICAL_FLAG: u32 = 1 << 31;
 const CAREER_FLAG: u32 = 1 << 30;
 const TRADE_FLAG: u32 = 1 << 29;
@@ -56,6 +57,7 @@ const FIRE_FLAG: u32 = 1 << 14;
 const DAMAGE_FLAG: u32 = 1 << 13;
 const AFTERMATH_FLAG: u32 = 1 << 12;
 const ECONOMY_FLAG: u32 = 1 << 11;
+const TRAITS_FLAG: u32 = 1 << 10;
 const HEADER_BYTES: usize = 24;
 const LEGACY_ORDER_BYTES: usize = 6;
 const ORDER_BYTES: usize = 9;
@@ -177,8 +179,15 @@ pub fn encode(world: &World) -> Vec<u8> {
                 ECONOMY_FLAG
             } else {
                 0
+            }
+            | if campaign.traits_enabled() {
+                TRAITS_FLAG
+            } else {
+                0
             };
-        let mut version = if campaign.economy_enabled() {
+        let mut version = if campaign.traits_enabled() {
+            TRAITS_RULESET
+        } else if campaign.economy_enabled() {
             ECONOMY_RULESET
         } else if campaign.aftermath_enabled() {
             AFTERMATH_RULESET
@@ -351,7 +360,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         | COUNCIL_RULESET | REBELLION_RULESET | DIPLOMACY_RULESET | MIGRATION_RULESET
         | FUNERAL_RULESET | FLOOD_RULESET | SPOILAGE_RULESET | EPIDEMIC_RULESET
         | VOLCANO_RULESET | FIRE_RULESET | DAMAGE_RULESET | AFTERMATH_RULESET | LINEAGE_RULESET
-        | ECONOMY_RULESET => ORDER_BYTES,
+        | ECONOMY_RULESET | TRAITS_RULESET => ORDER_BYTES,
         _ => return Err("La partida pertenece a otra versión de la simulación."),
     };
     if !(data.len() - HEADER_BYTES).is_multiple_of(record_bytes) {
@@ -383,6 +392,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let damage = daily && raw_founders & DAMAGE_FLAG != 0;
     let aftermath = daily && raw_founders & AFTERMATH_FLAG != 0;
     let economy = daily && raw_founders & ECONOMY_FLAG != 0;
+    let traits = daily && raw_founders & TRAITS_FLAG != 0;
     if careers && version < CAREER_RULESET
         || trade && (!careers || version < TRADE_RULESET)
         || state && version < STATE_RULESET
@@ -403,6 +413,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         || damage && version < DAMAGE_RULESET
         || aftermath && version < AFTERMATH_RULESET
         || economy && version < ECONOMY_RULESET
+        || traits && version < TRAITS_RULESET
     {
         return Err("Archivo de partida inválido.");
     }
@@ -428,7 +439,8 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
                 | FIRE_FLAG
                 | DAMAGE_FLAG
                 | AFTERMATH_FLAG
-                | ECONOMY_FLAG)
+                | ECONOMY_FLAG
+                | TRAITS_FLAG)
     } else {
         raw_founders
     };
@@ -473,6 +485,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             damage,
             aftermath,
             economy,
+            traits,
         };
         World::new_campaign_with_options(seed, founders, difficulty, options)
     } else {

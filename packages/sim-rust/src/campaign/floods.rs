@@ -114,7 +114,9 @@ impl Campaign {
             }
             let rng = world.rng.stream("campaign.flood").expect("flood stream");
             for town in 0..TOWN_COUNT {
-                if u64::from(roll(rng, 1_000)) >= rule.chance_permille {
+                if u64::from(roll(rng, 1_000))
+                    >= self.trait_flood_chance(town, rule.chance_permille)
+                {
                     continue;
                 }
                 let span = rule.latest_day - rule.earliest_day;
@@ -150,6 +152,27 @@ impl Campaign {
                     ),
                 ));
                 self.flood_totals.forecasts += 1;
+            }
+            if !flood.dikes
+                && flood.forecast.is_some()
+                && world.towns[town].population > 0
+                && self.ai_wants_dikes(town)
+            {
+                let cost = dike_cost(world.towns[town].population);
+                if self.markets[town].firm >= cost {
+                    flood.dikes = true;
+                    self.fund_dikes(town, cost);
+                    self.event_add(
+                        EventKind::Flood,
+                        Some(town),
+                        &[],
+                        flood.forecast,
+                        format!(
+                            "{} recuerda las crecidas anteriores y levanta diques por su cuenta: {cost} monedas en jornales.",
+                            TOWN_NAMES[town]
+                        ),
+                    );
+                }
             }
             if flood.hits && !flood.urgent && self.day + rule.urgent_days >= flood.day {
                 flood.urgent = true;
@@ -196,6 +219,7 @@ impl Campaign {
             self.markets[town].grain -= lost as u32;
             self.silt[town] += rule.silt_percent_per_severity * flood.severity;
             self.flood_totals.floods += 1;
+            self.flood_hits[town].push(self.day);
             self.flood_totals.grain_lost += lost;
             self.flood_totals.grain_saved += full - lost;
             let text = format!(
@@ -234,6 +258,28 @@ impl Campaign {
             );
             world.log(text);
         }
+    }
+}
+
+impl Campaign {
+    /// Pays the dike labourers from the town firm into the homes of the town.
+    pub(super) fn fund_dikes(&mut self, town: usize, cost: u64) {
+        self.markets[town].firm -= cost;
+        let homes: Vec<usize> = self
+            .active_homes
+            .iter()
+            .copied()
+            .filter(|&h| self.homes[h].town == town)
+            .collect();
+        let each = cost / homes.len().max(1) as u64;
+        let mut paid = 0;
+        for &home in &homes {
+            self.homes[home].coins += each;
+            paid += each;
+        }
+        // The remainder (or the whole fee in a town without homes) returns to the firm.
+        self.markets[town].firm += cost - paid;
+        self.flood_totals.dikes_built += 1;
     }
 }
 
@@ -276,22 +322,7 @@ impl World {
             .expect("watched flood");
         flood.dikes = true;
         let cause = flood.warning.or(flood.forecast);
-        campaign.markets[town].firm -= cost;
-        let homes: Vec<usize> = campaign
-            .active_homes
-            .iter()
-            .copied()
-            .filter(|&h| campaign.homes[h].town == town)
-            .collect();
-        let each = cost / homes.len().max(1) as u64;
-        let mut paid = 0;
-        for &home in &homes {
-            campaign.homes[home].coins += each;
-            paid += each;
-        }
-        // The remainder (or the whole fee in a town without homes) returns to the firm.
-        campaign.markets[town].firm += cost - paid;
-        campaign.flood_totals.dikes_built += 1;
+        campaign.fund_dikes(town, cost);
         campaign.inputs.push(Input::Dikes { tick, town });
         let text = format!(
             "{} levanta diques ante la crecida: {cost} monedas en jornales para sus vecinos.",

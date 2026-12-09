@@ -35,6 +35,7 @@ mod shipping;
 mod spoilage;
 mod state;
 mod trade;
+mod traits;
 mod unrest;
 mod volcano;
 mod weather;
@@ -401,6 +402,11 @@ pub struct Campaign {
     flood_totals: FloodTotals,
     spoilage_on: bool,
     economy_on: bool,
+    traits_on: bool,
+    trait_ids: [usize; TOWN_COUNT],
+    war_lost: [u32; TOWN_COUNT],
+    flood_hits: [Vec<u32>; TOWN_COUNT],
+    hunger_seen: [u32; TOWN_COUNT],
     followed: Option<usize>,
     economy: Vec<EconomyMonth>,
     hunger_split: HungerDeaths,
@@ -516,6 +522,11 @@ impl Campaign {
             flood_totals: FloodTotals::default(),
             spoilage_on: false,
             economy_on: false,
+            traits_on: false,
+            trait_ids: [0; TOWN_COUNT],
+            war_lost: [0; TOWN_COUNT],
+            flood_hits: Default::default(),
+            hunger_seen: [0; TOWN_COUNT],
             followed: None,
             economy: Vec::new(),
             hunger_split: HungerDeaths::default(),
@@ -956,6 +967,7 @@ impl Campaign {
             })
             .collect();
         let mut lost_harvest = 0u64;
+        let trait_mult: [u64; TOWN_COUNT] = std::array::from_fn(|i| self.trait_harvest(i, 1_000));
         let caps: [u32; TOWN_COUNT] = std::array::from_fn(|i| self.granary_cap(&world.towns[i]));
         for (i, market) in self.markets.iter_mut().enumerate() {
             market.daily = FoodReport::default();
@@ -984,6 +996,7 @@ impl Campaign {
             } else {
                 potential
             };
+            let potential = potential * trait_mult[i] / 1_000;
             let cut = cuts[i];
             let potential = potential * u64::from(100 - cut) / 100;
             let room = caps[i].saturating_sub(market.grain + reserved[i]);

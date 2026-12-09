@@ -24,6 +24,7 @@ const BASE: CampaignOptions = CampaignOptions {
     damage: false,
     aftermath: false,
     economy: false,
+    traits: false,
 };
 const VOLCANO: CampaignOptions = CampaignOptions {
     volcano: true,
@@ -31,6 +32,7 @@ const VOLCANO: CampaignOptions = CampaignOptions {
     damage: false,
     aftermath: false,
     economy: false,
+    traits: false,
     ..BASE
 };
 

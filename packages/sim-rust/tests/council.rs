@@ -24,6 +24,7 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     damage: false,
     aftermath: false,
     economy: false,
+    traits: false,
 };
 const REALM: CampaignOptions = CampaignOptions {
     council: false,
@@ -39,6 +40,7 @@ const REALM: CampaignOptions = CampaignOptions {
     damage: false,
     aftermath: false,
     economy: false,
+    traits: false,
     ..REPUBLIC
 };
 

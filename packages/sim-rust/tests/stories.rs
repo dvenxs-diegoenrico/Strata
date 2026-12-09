@@ -24,6 +24,7 @@ const ALL: CampaignOptions = CampaignOptions {
     damage: false,
     aftermath: false,
     economy: false,
+    traits: false,
 };
 
 fn run(seed: u32, years: u32) -> World {

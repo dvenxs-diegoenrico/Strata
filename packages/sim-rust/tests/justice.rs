@@ -24,6 +24,7 @@ const LAW: CampaignOptions = CampaignOptions {
     damage: false,
     aftermath: false,
     economy: false,
+    traits: false,
 };
 const STATE: CampaignOptions = CampaignOptions {
     justice: false,
@@ -43,6 +44,7 @@ const STATE: CampaignOptions = CampaignOptions {
     damage: false,
     aftermath: false,
     economy: false,
+    traits: false,
     ..LAW
 };
 

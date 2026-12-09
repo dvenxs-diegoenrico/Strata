@@ -140,7 +140,7 @@ impl Campaign {
         let (rule, old) = (rules(), self.seat(town));
         let law = match old {
             Some(seat) if self.council => seat.levy_permille,
-            _ if self.council => self.statute_default(council::LEVY),
+            _ if self.council => Self::levy_option(self.trait_start_laws(town)),
             _ => self.law_of(ruler),
         };
         let name = world.people[ruler].name(ruler);
@@ -169,7 +169,7 @@ impl Campaign {
             since_day: self.day,
             legitimacy: legitimacy.clamp(0, rule.start_legitimacy.max(1_000)) as u32,
             levy_permille: law,
-            laws: old.map_or(council::DEFAULT_LAWS, |seat| seat.laws),
+            laws: old.map_or(self.trait_start_laws(town), |seat| seat.laws),
         });
     }
 
@@ -195,7 +195,8 @@ impl Campaign {
                 continue;
             };
             let riots = std::mem::take(&mut self.riots_month[town]);
-            let delta = rule.recover
+            let traits_delta = self.traits_legitimacy(town);
+            let delta = rule.recover + traits_delta
                 - i64::from(self.unrest[town]) / rule.unrest_divisor
                 - i64::from(riots) * rule.riot_penalty
                 + self.aftermath_legitimacy(town);
@@ -261,6 +262,7 @@ mod tests {
             damage: false,
             aftermath: false,
             economy: false,
+            traits: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 2 {

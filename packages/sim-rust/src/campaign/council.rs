@@ -131,7 +131,7 @@ impl Campaign {
         coins.sort_unstable();
         let cut = coins
             .len()
-            .saturating_sub(coins.len() * rule.top_homes_percent / 100)
+            .saturating_sub(coins.len() * self.trait_top_homes(town, rule.top_homes_percent) / 100)
             .min(coins.len().saturating_sub(1));
         let rich_line = coins
             .get(cut)
@@ -145,7 +145,7 @@ impl Campaign {
                 continue;
             }
             let home = &self.homes[self.lives[id].household];
-            let group = if self.lives[id].values[3] >= rule.devout_faith {
+            let group = if self.lives[id].values[3] >= self.trait_devout(town, rule.devout_faith) {
                 2
             } else if home.coins >= rich_line {
                 0
@@ -225,7 +225,9 @@ impl Campaign {
             let current = seat.laws;
             let proposal = if self.unrest[town] >= rule.unrest_to_act && current[WORKS] < 2 {
                 Some((WORKS, current[WORKS] + 1, "el descontento exige obras"))
-            } else if per_person < rule.treasury_low_per_person && current[LEVY] < 2 {
+            } else if per_person < rule.treasury_low_per_person
+                && current[LEVY] < self.trait_max_levy(town)
+            {
                 Some((LEVY, current[LEVY] + 1, "la tesorería está vacía"))
             } else if per_person > rule.treasury_high_per_person && current[LEVY] > 0 {
                 Some((LEVY, current[LEVY] - 1, "la tesorería rebosa"))
@@ -335,6 +337,7 @@ mod tests {
             damage: false,
             aftermath: false,
             economy: false,
+            traits: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 2 {

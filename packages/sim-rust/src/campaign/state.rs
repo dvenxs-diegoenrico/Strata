@@ -75,6 +75,7 @@ pub struct CampaignOptions {
     pub damage: bool,
     pub aftermath: bool,
     pub economy: bool,
+    pub traits: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -196,6 +197,7 @@ impl World {
         options: CampaignOptions,
     ) -> Self {
         let mut world = Self::new_campaign(seed, founders, difficulty);
+        let seed = world.seed();
         if let Some(campaign) = world.campaign.as_mut() {
             campaign.careers = options.careers || options.trade;
             campaign.trade = options.trade;
@@ -225,6 +227,14 @@ impl World {
             campaign.damage_on = options.damage;
             campaign.aftermath_on = options.aftermath;
             campaign.economy_on = options.economy;
+            campaign.traits_on = options.traits;
+            campaign.trait_ids = traits::assign(seed);
+            if options.traits {
+                for (town, place) in world.towns.iter_mut().enumerate() {
+                    let percent = traits::rules().traits[campaign.trait_ids[town]].capacity_percent;
+                    place.capacity = place.capacity * percent / 100;
+                }
+            }
             campaign.council = options.council || options.rebellion;
             campaign.rebellion_on = options.rebellion;
             campaign.justice = options.justice || options.rumors;
@@ -263,6 +273,7 @@ mod tests {
             damage: false,
             aftermath: false,
             economy: false,
+            traits: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 3 {
