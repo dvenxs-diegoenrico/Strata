@@ -8,11 +8,13 @@ use bevy::prelude::*;
 
 pub mod camera;
 pub mod hud;
+pub mod look;
 pub mod palette;
 pub mod relief;
 pub mod sim;
 
 use camera::Orbit;
+use look::ToonMaterial;
 use palette::Palette;
 use sim::{Sim, SimClock};
 
@@ -63,6 +65,10 @@ pub fn color(swatch: palette::Swatch) -> Color {
     Color::srgb_u8(r, g, b)
 }
 
+pub fn linear(swatch: palette::Swatch) -> Vec4 {
+    Vec4::from_array(swatch.linear())
+}
+
 pub fn relief_mesh(data: relief::ReliefMesh) -> Mesh {
     Mesh::new(
         PrimitiveTopology::TriangleList,
@@ -74,12 +80,12 @@ pub fn relief_mesh(data: relief::ReliefMesh) -> Mesh {
     .with_inserted_indices(Indices::U32(data.indices))
 }
 
-fn spawn_world(
+pub(crate) fn spawn_world(
     mut commands: Commands,
     sim: Res<Sim>,
     paints: Res<Paints>,
     mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
+    mut materials: ResMut<Assets<ToonMaterial>>,
 ) {
     let palette = &paints.0;
     let campaign = sim
@@ -87,13 +93,9 @@ fn spawn_world(
         .campaign()
         .expect("the Bevy view always starts a campaign");
     let terrain = campaign.terrain();
-    // Vertex colors carry the palette; the material only adds matte light.
-    let matte = materials.add(StandardMaterial {
-        base_color: Color::WHITE,
-        perceptual_roughness: 1.0,
-        reflectance: 0.05,
-        ..default()
-    });
+    // Vertex colors carry the palette; the toon material adds the light bands and the ink.
+    let cool = palette.get("muted_blue").unwrap_or(palette.ink);
+    let matte = materials.add(ToonMaterial::new(Vec4::ONE, palette.ink, cool));
     commands.spawn((
         Relief,
         Mesh3d(meshes.add(relief_mesh(relief::build(terrain, palette)))),
@@ -107,12 +109,11 @@ fn spawn_world(
     );
     commands.spawn((
         Mesh3d(meshes.add(Plane3d::default().mesh().size(size.x * 8.0, size.y * 8.0))),
-        MeshMaterial3d(materials.add(StandardMaterial {
-            base_color: color(palette.deep_water),
-            perceptual_roughness: 1.0,
-            reflectance: 0.05,
-            ..default()
-        })),
+        MeshMaterial3d(materials.add(ToonMaterial::new(
+            linear(palette.deep_water),
+            palette.ink,
+            cool,
+        ))),
         Transform::from_xyz(0.0, -0.01, 0.0),
     ));
     // One dominant light for the whole world, from the top left (palette notes, Biblia v2 §6).
@@ -122,13 +123,14 @@ fn spawn_world(
             shadow_maps_enabled: true,
             ..default()
         },
+        bevy::light::CascadeShadowConfigBuilder {
+            maximum_distance: 320.0,
+            first_cascade_far_bound: 24.0,
+            ..default()
+        }
+        .build(),
         Transform::from_xyz(-30.0, 40.0, -18.0).looking_at(Vec3::ZERO, Vec3::Y),
     ));
-    commands.insert_resource(GlobalAmbientLight {
-        color: color(palette.get("parchment").unwrap_or(palette.ink)),
-        brightness: 350.0,
-        ..default()
-    });
     let orbit = Orbit::new(size / 2.0);
     commands.spawn((
         Camera3d::default(),

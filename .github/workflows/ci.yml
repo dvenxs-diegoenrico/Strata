@@ -46,3 +46,16 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libwayland-dev libxkbcommon-dev
       - run: rustup toolchain install stable --profile minimal
       - run: cargo +stable test --locked -p strata-bevy
+      # Draws one frame on a software GPU, so a shader that fails to compile fails the job.
+      - name: Render one frame (Linux, software GPU)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y xvfb mesa-vulkan-drivers libvulkan1 libxkbcommon-x11-0 libxcursor1 libxrandr2 libxi6
+          xvfb-run -a -s "-screen 0 1280x1024x24" cargo +stable run --locked -p strata-bevy -- --captura vista-bevy.png
+      - name: Keep the frame
+        if: runner.os == 'Linux' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vista-bevy
+          path: vista-bevy.png
+          if-no-files-found: ignore

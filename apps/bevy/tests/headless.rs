@@ -15,7 +15,7 @@ fn app(seed: u32) -> App {
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, AssetPlugin::default(), InputPlugin))
         .init_asset::<Mesh>()
-        .init_asset::<StandardMaterial>()
+        .init_asset::<strata_bevy::look::ToonMaterial>()
         .init_asset::<Font>()
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
             250,

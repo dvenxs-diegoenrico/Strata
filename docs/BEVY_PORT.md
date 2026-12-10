@@ -30,15 +30,22 @@ lectura) y únicamente el reloj (`advance_sim`) y los comandos del jugador lo pi
 
 ## Partes, en orden
 
-1. **Base de Bevy** (esta rama). Crate `apps/bevy` (`strata-bevy`) en el workspace, sin ser el miembro por defecto.
+1. **Base de Bevy** (hecha). Crate `apps/bevy` (`strata-bevy`) en el workspace, sin ser el miembro por defecto.
    Campaña con las mismas reglas que el juego (`CampaignOptions::GAME`, movido a `strata-sim` para no duplicarlo),
    reloj de simulación con las velocidades del juego, relieve 3D del terreno generado por la simulación (columnas
    hexagonales con la paleta oficial), mar, una luz dominante, una cámara única de órbita y zoom continuo con la
    escalera de escalas, y una línea de estado con fecha, escala y velocidad. Pruebas: malla del relieve, reloj,
    escalera de zoom y una app sin ventana que avanza la simulación igual que la simulación sola.
-2. **Render con el estilo v2.** Imagen de baja resolución escalada sin filtro (píxel nítido) y cámara ajustada a la
-   rejilla; luz en tres bandas; contorno de tinta por profundidad y normales; tramas solo en sombras. Prueba de
-   estabilidad: el mismo cuadro al mover la cámara una fracción de texel.
+2. **Render con el estilo v2** (hecha). La cámara 3D dibuja en una imagen chica (un píxel de arte = 3 píxeles de
+   pantalla, `look::PIXEL`) que se muestra sin filtro. La cámara se coloca en la rejilla de píxeles de su propio
+   plano y la fracción sobrante desliza la imagen, así el paneo es suave y la costa no parpadea. `ToonMaterial`
+   (`shaders/toon.wesl`) ilumina en tres bandas (luz, media, sombra) con sombras proyectadas, pone trama diagonal
+   solo en la sombra, con un azul de la paleta, y dibuja tinta de un píxel donde la profundidad salta (siluetas) o
+   la superficie dobla (bordes de terraza, del lado que mira arriba). Pruebas: el paneo lateral mueve el plano del
+   foco en píxeles enteros y el deslizamiento devuelve la imagen a donde la ve la cámara real. La CI dibuja un
+   cuadro en Linux con GPU por software y falla si sale casi liso (shader roto).
+   Pendiente para cuando haya edificios y personas: el giro libre y el zoom todavía mueven píxeles (la rejilla
+   solo arregla el paneo); se decide si el giro va en pasos al ver escenas con detalle.
 3. **Isla con su arte.** Texturas de pixel art del atlas en el relieve, edificios 3D de los pueblos, accesorios,
    estaciones y clima leídos de la simulación. Aquí se decide si la isla autorada (`island_layout.json`) se vuelve 3D
    o si todo sale del terreno generado.
@@ -59,7 +66,8 @@ lectura) y únicamente el reloj (`advance_sim`) y los comandos del jugador lo pi
   la simulación sigan igual de rápidas, con solo las funciones de Bevy que se usan (sin audio ni mandos por ahora).
 - **La interfaz es la parte más grande.** `apps/native/src/main.rs` y sus paneles son interfaz inmediata; en Bevy es
   interfaz retenida. Es reescritura, no traducción.
-- **Web.** El post-proceso propio (tinta, tramas) debe funcionar en WebGL2 o habrá que pedir WebGPU.
+- **Web.** La tinta lee la profundidad y las normales del prepase dentro del material; WebGL2 no lo permite, así
+  que la web necesitará WebGPU o un contorno distinto para WebGL2 (parte 7).
 - **Modelos dibujados a mano.** El generador de arte hace sprites 2D. Los modelos de cerca necesitan producción en
   Blender (u otra herramienta); se planean en la parte 4.
 - **Estabilidad del píxel al girar.** El HD-2D con giro libre parpadea. Posible solución: giros en pasos o
@@ -72,8 +80,8 @@ cargo strata bevy                    # o: cargo run --release -p strata-bevy
 cargo test -p strata-bevy --locked   # pruebas de la vista nueva
 ```
 
-Controles de la parte 1: arrastrar con el botón izquierdo o Q y E giran, la rueda acerca y aleja, WASD o flechas
+Controles: arrastrar con el botón izquierdo o Q y E giran, la rueda acerca y aleja, WASD o flechas
 mueven el foco, espacio pausa, 1 a 4 cambian la velocidad. `cargo strata bevy -- --captura vista.png` guarda una
-imagen y cierra (opciones: `--cuadros N`, `--distancia D`).
+imagen y cierra (opciones: `--cuadros N`, `--distancia D`); sale con código 3 si el cuadro sale casi liso.
 
 En Linux, Bevy necesita `libwayland-dev` y `libxkbcommon-dev` para compilar (los mismos que instala la CI).

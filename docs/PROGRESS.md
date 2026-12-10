@@ -1,5 +1,14 @@
 # STRATA — progress log
 
+## Bevy, parte 2: el estilo v2 en el render
+
+- La vista 3D se dibuja en píxeles de arte de 3×3 sin filtro. La cámara se ajusta a la rejilla de píxeles y desliza
+  la imagen por la fracción sobrante, así el paneo es suave sin que la costa parpadee.
+- Material toon propio: luz en tres bandas con sombras proyectadas, trama diagonal solo en la sombra y tinta de
+  un píxel en siluetas y bordes de terraza.
+- La CI dibuja un cuadro en Linux con GPU por software y falla si sale casi liso.
+- Siguiente: parte 3, la isla con su arte (texturas del atlas, edificios, estaciones).
+
 ## Bevy, parte 1: la base
 
 - Nueva aplicación `apps/bevy` (Bevy 0.20.1) que abre la isla de la semilla 42 en 3D: relieve de hexágonos en
@@ -9,7 +18,6 @@
   compara la partida de Bevy con `strata-sim` día por día.
 - Cámara orbital con la escala de zoom (Persona a Planeta) y una línea de estado en español.
 - `cargo strata bevy` la abre. La CI tiene un trabajo aparte para Bevy en Windows, macOS y Linux.
-- Siguiente: parte 2, el render con el estilo de la Biblia de arte v2 (`docs/BEVY_PORT.md`).
 
 ## Fundación de Puerto, primeras obras y relieve 2D
 
