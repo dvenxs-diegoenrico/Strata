@@ -66,6 +66,8 @@ const ECONOMY_FLAG: u32 = 1 << 11;
 /// the founder count itself (1.100 needs 11 bits) and the flags word of the map header would force
 /// a map ruleset. Saves without it have those bits at zero.
 const TRAITS_FLAG: u32 = 1 << 16;
+/// The codes layer (works statute changes fire risk and rebuilding) also lives in the version word.
+const CODES_FLAG: u32 = 1 << 17;
 const VERSION_MASK: u32 = 0xFFFF;
 const FLAGS: u32 = HISTORICAL_FLAG
     | CAREER_FLAG
@@ -344,7 +346,17 @@ pub fn encode(world: &World) -> Vec<u8> {
     } else {
         0
     };
-    for word in [version | traits_flag, world.seed(), founders, world.tick()] {
+    let codes_flag = if world.campaign().is_some_and(|c| c.codes_enabled()) {
+        CODES_FLAG
+    } else {
+        0
+    };
+    for word in [
+        version | traits_flag | codes_flag,
+        world.seed(),
+        founders,
+        world.tick(),
+    ] {
         bytes.extend_from_slice(&word.to_le_bytes());
     }
     if map_header {
@@ -393,7 +405,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         return Err("Archivo de partida inválido.");
     }
     let raw_version = word(&data[8..]);
-    if raw_version & !(VERSION_MASK | TRAITS_FLAG) != 0 {
+    if raw_version & !(VERSION_MASK | TRAITS_FLAG | CODES_FLAG) != 0 {
         return Err("La partida pertenece a otra versión de la simulación.");
     }
     let version = raw_version & VERSION_MASK;
@@ -509,6 +521,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let aftermath = flags & AFTERMATH_FLAG != 0;
     let economy = flags & ECONOMY_FLAG != 0;
     let traits = raw_version & TRAITS_FLAG != 0;
+    let codes = raw_version & CODES_FLAG != 0;
     if careers && version < CAREER_RULESET
         || trade && (!careers || version < TRADE_RULESET)
         || state && version < STATE_RULESET
@@ -530,6 +543,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         || aftermath && version < AFTERMATH_RULESET
         || economy && version < ECONOMY_RULESET
         || traits && version < ECONOMY_RULESET
+        || codes && !council
     {
         return Err("Archivo de partida inválido.");
     }
@@ -575,6 +589,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             aftermath,
             economy,
             traits,
+            codes,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

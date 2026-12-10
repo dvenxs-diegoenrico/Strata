@@ -25,6 +25,7 @@ const BASE: CampaignOptions = CampaignOptions {
     aftermath: false,
     economy: false,
     traits: false,
+    codes: false,
 };
 const AFTER: CampaignOptions = CampaignOptions {
     aftermath: true,

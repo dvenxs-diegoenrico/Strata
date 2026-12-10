@@ -7,7 +7,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -39,6 +39,7 @@ struct Options {
     aftermath: bool,
     economy: bool,
     traits: bool,
+    codes: bool,
     stats: bool,
     stories: bool,
     series: bool,
@@ -79,6 +80,7 @@ fn options() -> Result<Option<Options>, String> {
         aftermath: false,
         economy: false,
         traits: false,
+        codes: false,
         stats: false,
         stories: false,
         series: false,
@@ -134,6 +136,7 @@ fn options() -> Result<Option<Options>, String> {
             "--stats" => options.stats = true,
             "--economy" => options.economy = true,
             "--traits" => options.traits = true,
+            "--codes" => options.codes = true,
             "--stories" => options.stories = true,
             "--tree" => {
                 let arg = value()?;
@@ -495,6 +498,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 aftermath: options.aftermath,
                 economy: options.economy,
                 traits: options.traits,
+                codes: options.codes,
             },
         )
     };
