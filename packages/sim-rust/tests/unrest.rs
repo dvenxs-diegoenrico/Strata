@@ -25,6 +25,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     aftermath: false,
     economy: false,
     traits: false,
+    era_rules: false,
 };
 const GOSSIP: CampaignOptions = CampaignOptions {
     unrest: false,
@@ -43,6 +44,7 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     aftermath: false,
     economy: false,
     traits: false,
+    era_rules: false,
     ..REVOLT
 };
 

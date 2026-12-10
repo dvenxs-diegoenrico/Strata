@@ -1877,4 +1877,47 @@ simulación. (2) No existe tabla de finales: los ids de final son los desenlaces
 guerra civil, hambruna, ciclo de motines, continuidad) más los fallos de modo diseñados (linaje extinto, institución
 disuelta). (3) La simulación **no lee** estos paquetes; el ensayo en seco es un modelo mensual abstracto en JS con los
 umbrales de los datos, no `strata-report`. Cargarlos de verdad pide una capa nueva en `campaign/` con su versión de replay.
-**Siguiente.** Decidir (1) y, si se aprueba, una capa `era_rules` en Rust que lea los paquetes validados.
+**Siguiente.** Decidir (1) y, si se aprueba, una capa `era_rules` en Rust que lea los paquetes validados (hecho abajo,
+fuera del juego hasta decidir (1)).
+
+## Capa `era_rules` — los paquetes de era entran en la simulación (bit 17 de la cabecera, sin versión nueva)
+
+**Construido.** `campaign/era_rules.rs` analiza y compila un paquete (mismo formato que el esquema; rechaza
+exclusiones de un solo lado, deltas fuera de rango, ids desconocidos de medicina, carrera, estatuto o grupo) y embebe
+`data/era_rules/origins-frontier.json`. `campaign/era_layer.rs` lo aplica una vez al mes, después de las secuelas:
+modificadores, una propuesta de ley al año por pueblo (un mes después de la revisión de estatutos; el gobernante lleva la
+ley que su consejo prefiere por postura × peso × favor, y se vota por el camino del estatuto: decreto, consejo o
+referéndum según legitimidad) y sucesos de facción (flujo `campaign.era_rules`, enfriamiento por pueblo). Ganchos en
+cosecha, guardia, hurtos, saneamiento, descontento y ascensos: devuelven el valor tal cual sin la capa. Crónica:
+`EventKind::Law` para las votaciones y `EventKind::EraRule` (nuevo, al final del enum) para sucesos y modificadores.
+Cabecera: bit 17 (`ERA_RULES_FLAG`) y 13 bits de huella del paquete (18..=30); el número de versión no cambia porque
+también codifica las reglas del mapa. Una partida guardada con otra huella no carga («La partida usa otras reglas de
+era.»). `strata-report --era-rules | --era-bundle FILE | --era-json`; Lab: capa `era_rules` (arrastra consejo), fuera de
+`all`; el juego no la activa. Pruebas: `tests/era_rules.rs` (conservación, determinismo y replay, cabecera, huella
+ajena, paquete candidato, paquete roto, exclusiones, crónica, un paquete que nunca actúa deja la historia idéntica, Lab).
+**Puerta 4 sobre la simulación real.** `scripts/lib/rust_sim.mjs` ejecuta `strata-report` con el paquete candidato y sin
+la capa en las mismas semillas (capas del juego) y compara: S007 moneda no conservada, S008 población < 60 % de la base,
+S010 la simulación rechaza el paquete, S005 suceso > 2 por pueblo y año (errores); S003/S004/S006 avisos. Sin binario
+usa el modelo JS (`--model js|rust|auto`).
+**Decisiones tras leer `strata-report`.** (1) El primer cableado repetía cada año la misma ley rechazada: 210 rechazos
+en 100 años y el doble de destituciones (47 contra 21, semilla 42) por el coste de legitimidad. Ahora un rechazo bloquea
+esa ley 6 años en ese pueblo. (2) `town.treasury_per_person` como flujo anual (15 monedas por habitante y año contra una
+base de ~60) vaciaba las haciendas y dejaba sin socorro el descontento; ahora es un paso único del fondo al aprobarse la
+ley o empezar el modificador. (3) `town.harvest_permille` era solo el multiplicador (siempre ~1000) y «cosecha < 950»
+no podía cumplirse; ahora es multiplicador × tiempo de la estación. (4) La puerta real encontró dos fallos del paquete de
+ejemplo que el modelo JS no veía: «Ronda nocturna» pedía hurtos ≥ 2 ‰ (solo posible con secuelas) → ahora descontento
+≥ 250; y su estatuto `watch: high` casi duplicaba los motines (387 contra 206 en 3×25 años) → `mid`. Con esto, 6
+semillas × 40 años: motines 599 contra 485, destituciones+alzamientos 29 contra 19, población 6361 contra 6076.
+(5) Los ganchos devuelven su entrada intacta sin la capa: un `clamp(0, 1000)` del saneamiento convertía el −100 de un
+nivel de medicina en 0 y cambiaba todas las partidas aunque la capa estuviera apagada. Comprobado contra `63f28a4`:
+`strata-report` sin capas, con todas las de desastre y con las del juego da la misma salida byte a byte.
+Semilla 42, 100 años, capas del juego: sin la capa 91 motines, 0 destituciones, 1 alzamiento; con `--era-rules` 171
+motines, 4 destituciones, 3 alzamientos (15 leyes aprobadas, 5 rechazadas, 334 sucesos). El paquete de ejemplo agita;
+es una de las razones para dejarlo fuera de `all` y del juego.
+**Preguntas abiertas.** DESIGN §9.4 (eras como etiquetas, no puertas) sigue sin decidir: la capa aplica el paquete
+embebido desde el día 0, no cuando la crónica nombra la era. `Almacenes privados` nunca se aprueba: el Granero común gana
+siempre la primera propuesta y las excluye. Los pesos de final solo se cuentan (no hay finales en la simulación). Todas
+las leyes salvo una acaban aprobadas en todos los pueblos: falta derogación y que el favor cambie el voto.
+**Siguiente.** Calibrar con varios paquetes, derogación de leyes, elegir el paquete por era cuando exista el nombre de
+era en la crónica; luego decidir si entra en `all` y en el juego (con versión de replay propia).
+

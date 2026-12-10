@@ -66,6 +66,13 @@ const ECONOMY_FLAG: u32 = 1 << 11;
 /// the founder count itself (1.100 needs 11 bits) and the flags word of the map header would force
 /// a map ruleset. Saves without it have those bits at zero.
 const TRAITS_FLAG: u32 = 1 << 16;
+/// The era-rules layer lives in bit 17 of the version word, and bits 18..=30 hold the fingerprint
+/// of the era bundle the game used: a save made with another bundle refuses to load instead of
+/// replaying into another world.
+const ERA_RULES_FLAG: u32 = 1 << 17;
+const ERA_FINGERPRINT_SHIFT: u32 = 18;
+const ERA_FINGERPRINT_MASK: u32 =
+    ((1 << crate::campaign::ERA_FINGERPRINT_BITS) - 1) << ERA_FINGERPRINT_SHIFT;
 const VERSION_MASK: u32 = 0xFFFF;
 const FLAGS: u32 = HISTORICAL_FLAG
     | CAREER_FLAG
@@ -343,7 +350,12 @@ pub fn encode(world: &World) -> Vec<u8> {
         TRAITS_FLAG
     } else {
         0
-    };
+    } | world
+        .campaign()
+        .and_then(|c| c.era_bundle())
+        .map_or(0, |(_, fingerprint)| {
+            ERA_RULES_FLAG | fingerprint << ERA_FINGERPRINT_SHIFT
+        });
     for word in [version | traits_flag, world.seed(), founders, world.tick()] {
         bytes.extend_from_slice(&word.to_le_bytes());
     }
@@ -393,7 +405,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         return Err("Archivo de partida inválido.");
     }
     let raw_version = word(&data[8..]);
-    if raw_version & !(VERSION_MASK | TRAITS_FLAG) != 0 {
+    if raw_version & !(VERSION_MASK | TRAITS_FLAG | ERA_RULES_FLAG | ERA_FINGERPRINT_MASK) != 0 {
         return Err("La partida pertenece a otra versión de la simulación.");
     }
     let version = raw_version & VERSION_MASK;
@@ -509,6 +521,13 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let aftermath = flags & AFTERMATH_FLAG != 0;
     let economy = flags & ECONOMY_FLAG != 0;
     let traits = raw_version & TRAITS_FLAG != 0;
+    let era_rules = raw_version & ERA_RULES_FLAG != 0;
+    let fingerprint = (raw_version & ERA_FINGERPRINT_MASK) >> ERA_FINGERPRINT_SHIFT;
+    if era_rules && fingerprint != crate::campaign::era_fingerprint()
+        || !era_rules && fingerprint != 0
+    {
+        return Err("La partida usa otras reglas de era.");
+    }
     if careers && version < CAREER_RULESET
         || trade && (!careers || version < TRADE_RULESET)
         || state && version < STATE_RULESET
@@ -530,6 +549,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         || aftermath && version < AFTERMATH_RULESET
         || economy && version < ECONOMY_RULESET
         || traits && version < ECONOMY_RULESET
+        || era_rules && !council
     {
         return Err("Archivo de partida inválido.");
     }
@@ -575,6 +595,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             aftermath,
             economy,
             traits,
+            era_rules,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

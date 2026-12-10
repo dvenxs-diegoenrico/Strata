@@ -33,12 +33,12 @@
       "id": "law_night_watch",
       "name": "Ronda nocturna",
       "summary": "Vecinos armados vigilan de noche, pagados con un gravamen por habitante.",
-      "enact_conditions": [{ "kind": "metric", "metric": "town.theft_permille", "op": "gte", "value": 2 }],
+      "enact_conditions": [{ "kind": "metric", "metric": "town.unrest", "op": "gte", "value": 250 }],
       "effects": [
         { "kind": "metric", "target": "town.watch_permille", "delta": 30 },
         { "kind": "metric", "target": "town.theft_permille", "delta": -10 },
         { "kind": "metric", "target": "town.treasury_per_person", "delta": -10 },
-        { "kind": "statute", "target": "watch", "level": "high" }
+        { "kind": "statute", "target": "watch", "level": "mid" }
       ],
       "faction_stance": { "owners": 2, "people": -1, "faithful": 0 },
       "mutually_exclusive_with": []

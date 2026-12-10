@@ -36,7 +36,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 21] = [
+pub const LAYERS: [Layer; 22] = [
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -153,6 +153,12 @@ pub const LAYERS: [Layer; 21] = [
         "Un rasgo fijo por pueblo, legitimidad que cae por hambre, guerra y recaudación, diques por IA",
         []
     ),
+    layer!(
+        "era_rules",
+        era_rules,
+        "Leyes, sucesos de facción y modificadores de la era (data/era_rules); fuera de «all» hasta calibrarla",
+        ["council"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -178,7 +184,9 @@ impl CampaignOptions {
         aftermath: false,
         economy: false,
         traits: false,
+        era_rules: false,
     };
+    /// Every calibrated layer. `era_rules` stays out until it is calibrated (see PROGRESS.md).
     pub const ALL: Self = Self {
         careers: true,
         trade: true,
@@ -201,6 +209,7 @@ impl CampaignOptions {
         aftermath: true,
         economy: true,
         traits: true,
+        era_rules: false,
     };
 
     pub fn has(&self, name: &str) -> bool {
@@ -258,10 +267,12 @@ pub fn parse_rules(spec: &str) -> Result<CampaignOptions, String> {
 
 /// A short code for a seed and rule set (DESIGN §13.5): `STRATA-<seed hex>-<LAYERS>`.
 pub fn share_code(seed: u32, options: &CampaignOptions) -> String {
-    let rules = match options.names().len() {
-        0 => "NONE".to_string(),
-        n if n == LAYERS.len() => "ALL".to_string(),
-        _ => options.names().join("+").to_uppercase(),
+    let rules = if *options == CampaignOptions::NONE {
+        "NONE".to_string()
+    } else if *options == CampaignOptions::ALL {
+        "ALL".to_string()
+    } else {
+        options.names().join("+").to_uppercase()
     };
     format!("STRATA-{seed:X}-{rules}")
 }

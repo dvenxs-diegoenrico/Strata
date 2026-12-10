@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Validates era rule bundles through four gates; exits 0 only when every file passes.
 //   node scripts/validate_rules.mjs [FILE|DIR ...] [--json] [--strict] [--no-sim]
-//                                   [--runs N] [--years N] [--seed N] [--builtin]
-// No arguments: every *.json under data/era_rules/. Exit codes: 0 pass, 1 gate errors
-// (or warnings with --strict), 2 usage or I/O error.
+//                                   [--model auto|rust|js] [--seeds N] [--runs N]
+//                                   [--years N] [--seed N] [--builtin]
+// No arguments: every *.json under data/era_rules/. Gate 4 runs the Rust sim
+// (target/release/strata-report, or $STRATA_REPORT) when it is built, else the JS model;
+// --model forces one. Exit codes: 0 pass, 1 gate errors (or warnings with --strict), 2 usage or I/O error.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { dirname, join, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,12 +13,13 @@ import { buildRegistries, REGISTRY_PATH } from './lib/registries.mjs';
 import { validateSchema } from './lib/schema_check.mjs';
 import { gateReferences, gateBalance } from './lib/gates.mjs';
 import { dryRun, gateSimulation } from './lib/evaluator.mjs';
+import { findReport, rustDryRun, gateRustSimulation, rustMetrics } from './lib/rust_sim.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SCHEMA_PATH = 'schemas/world_rules.schema.json';
 
 function parseArgs(argv) {
-  const opts = { files: [], json: false, strict: false, sim: true, builtin: false, runs: 200, years: 25, seed: 42 };
+  const opts = { files: [], json: false, strict: false, sim: true, builtin: false, model: 'auto', seeds: 3, runs: 200, years: 25, seed: 42 };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const num = () => {
@@ -29,6 +32,11 @@ function parseArgs(argv) {
     else if (a === '--no-sim') opts.sim = false;
     else if (a === '--builtin') opts.builtin = true;
     else if (a === '--runs') opts.runs = num();
+    else if (a === '--seeds') opts.seeds = num();
+    else if (a === '--model') {
+      opts.model = argv[++i];
+      if (!['auto', 'rust', 'js'].includes(opts.model)) throw new Error('--model takes auto, rust or js');
+    }
     else if (a === '--years') opts.years = num();
     else if (a === '--seed') opts.seed = num();
     else if (a === '-h' || a === '--help') opts.help = true;
@@ -75,6 +83,12 @@ async function validateFile(file, schema, reg, opts) {
     report.gates[4] = 'skipped';
     return report;
   }
+  if (opts.report) {
+    const result = rustDryRun(opts.report, file, opts);
+    add(4, gateRustSimulation(bundle, result));
+    if (!result.refused) report.metrics = rustMetrics(bundle, result);
+    return report;
+  }
   const result = dryRun(bundle, reg, opts);
   add(4, gateSimulation(bundle, reg, result));
   const pct = (t) => Object.fromEntries(Object.entries(t.endings).sort().map(([k, n]) => [k, Math.round((n / result.runs) * 100)]));
@@ -95,7 +109,14 @@ function printText(report) {
   for (const f of report.findings) {
     console.log(`  ${f.severity === 'error' ? 'ERROR' : 'warn '} G${f.gate} ${f.code} ${f.path}: ${f.message}`);
   }
-  if (report.metrics) {
+  if (report.metrics?.history) {
+    const m = report.metrics;
+    console.log(`  dry run (${m.runs} seeds x ${m.years} y from seed ${m.seed}; ${m.model})`);
+    console.log(`    history  ${JSON.stringify(m.history)}`);
+    console.log(`    baseline ${JSON.stringify(m.baseline_history)}`);
+    console.log(`    law towns ${JSON.stringify(m.law_towns)}`);
+    console.log(`    events/town/y ${JSON.stringify(m.event_fires_per_town_year)}`);
+  } else if (report.metrics) {
     const m = report.metrics;
     console.log(`  dry run (${m.runs} runs x ${m.years} y, seed ${m.seed}; ${m.model})`);
     console.log(`    endings  ${JSON.stringify(m.endings_pct)}  baseline ${JSON.stringify(m.baseline_endings_pct)}`);
@@ -114,7 +135,7 @@ async function main() {
     return 2;
   }
   if (opts.help) {
-    console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 6).join('\n'));
+    console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 9).join('\n'));
     return 0;
   }
   let files, schema, reg;
@@ -125,6 +146,13 @@ async function main() {
   } catch (e) {
     console.error(`error: ${e.message}`);
     return 2;
+  }
+  if (opts.sim && opts.model !== 'js') {
+    opts.report = findReport(root);
+    if (!opts.report && opts.model === 'rust') {
+      console.error('error: no strata-report build; run cargo build --release -p strata-sim');
+      return 2;
+    }
   }
   const stale = [];
   const onDisk = existsSync(join(root, REGISTRY_PATH)) ? readFileSync(join(root, REGISTRY_PATH), 'utf8') : '';

@@ -25,6 +25,7 @@ const REALM: CampaignOptions = CampaignOptions {
     aftermath: false,
     economy: false,
     traits: false,
+    era_rules: false,
 };
 const REVOLT: CampaignOptions = CampaignOptions {
     polity: false,
@@ -42,6 +43,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     aftermath: false,
     economy: false,
     traits: false,
+    era_rules: false,
     ..REALM
 };
 

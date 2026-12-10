@@ -22,6 +22,10 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Rasgo del pueblo (`traits`) | **cosecha**, probabilidad de **crecida**, reparto del **consejo** (ricos/devotos), **leyes iniciales**, tope del gravamen, **vivienda** |
 | Hambre, guerra perdida, gravamen alto (`traits`) | **legitimidad** del gobernante; además **aprendizaje**: las crecidas suben las obras, el hambre el gravamen, la guerra la guardia, un escalón por propuesta anual |
 | Dos crecidas en 20 años (`traits`) | el pueblo **levanta diques por su cuenta** con la hacienda del taller |
+| Ley de era aprobada (`era_rules`) | según el paquete: **nivel de descontento** al que tiende el pueblo, **cosecha**, **guardia**, **hurtos**, **saneamiento (contagio)**, **estatutos del consejo** (gravamen, guardia…), un paso en la **hacienda** (de los hogares por riqueza o al jornal de obras), **legitimidad**, favor de los **grupos del consejo**, **ascensos cerrados o abiertos** |
+| Propuesta de ley de era rechazada | cuesta **legitimidad** como cualquier estatuto fallido; el pueblo no la vuelve a ver en 6 años |
+| Grupo del consejo agraviado (favor < 400, `era_rules`) | **presión de descontento** según su peso en el consejo |
+| Suceso de facción (`era_rules`) | **descontento** de una vez, hacienda, o 12 meses de cosecha/guardia/hurtos/saneamiento; crónica con causa en el descontento del pueblo |
 
 ## Huecos conocidos (aún sin conectar)
 

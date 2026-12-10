@@ -25,6 +25,7 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     aftermath: false,
     economy: false,
     traits: false,
+    era_rules: false,
 };
 const FLOODS: CampaignOptions = CampaignOptions {
     floods: true,
@@ -36,6 +37,7 @@ const FLOODS: CampaignOptions = CampaignOptions {
     aftermath: false,
     economy: false,
     traits: false,
+    era_rules: false,
     ..FUNERALS
 };
 

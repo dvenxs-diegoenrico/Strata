@@ -8,6 +8,7 @@ import { buildRegistries, REGISTRY_PATH } from './lib/registries.mjs';
 import { validateSchema } from './lib/schema_check.mjs';
 import { gateReferences, gateBalance } from './lib/gates.mjs';
 import { dryRun, gateSimulation } from './lib/evaluator.mjs';
+import { findReport, rustDryRun, gateRustSimulation } from './lib/rust_sim.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const reg = buildRegistries(root);
@@ -65,4 +66,38 @@ test('gate 4 is deterministic and fails a ruinous bundle', () => {
   const a = dryRun(doom, reg, { runs: 40 });
   assert.deepEqual(a.candidate.endings, dryRun(doom, reg, { runs: 40 }).candidate.endings);
   assert.ok(codes(gateSimulation(doom, reg, a)).includes('S001'));
+});
+
+// A run as strata-report --era-json prints it, trimmed to what gate 4 reads.
+const run = (over = {}) => ({
+  months: 120, population: 1000, depositions: 1, risings: 1, conserved: true,
+  event_fires: Object.fromEntries(sample.faction_events.map((e) => [e.id, 5])),
+  towns: Array.from({ length: 5 }, () => ({ laws: sample.laws.map((l) => l.id) })),
+  ...over,
+});
+
+test('gate 4 on the Rust sim reads refusals, ledger leaks, collapse and spam', () => {
+  const ok = { seeds: 1, years: 10, seed: 1, candidate: [run()], baseline: [run()] };
+  assert.deepEqual(codes(gateRustSimulation(sample, ok)), []);
+  assert.deepEqual(codes(gateRustSimulation(sample, { refused: 'era bundle: bad' })), ['S010']);
+  assert.deepEqual(codes(gateRustSimulation(sample, { ...ok, candidate: [run({ conserved: false })] })), ['S007']);
+  assert.deepEqual(codes(gateRustSimulation(sample, { ...ok, candidate: [run({ population: 400 })] })), ['S008']);
+  const spam = run({ event_fires: { [sample.faction_events[0].id]: 200 } });
+  const found = gateRustSimulation(sample, { ...ok, candidate: [spam] });
+  assert.deepEqual(codes(found), ['S005']);
+  assert.ok(found.some((f) => f.code === 'S004'), 'events that never fired are warned');
+  const idle = run({ towns: [{ laws: [] }] });
+  assert.ok(gateRustSimulation(sample, { ...ok, candidate: [idle] }).some((f) => f.code === 'S003'));
+});
+
+// Needs a release build of strata-report (cargo build --release -p strata-sim).
+const bin = findReport(root);
+test('gate 4 runs the sample bundle on the real sim', { skip: !bin && 'strata-report is not built' }, () => {
+  const file = join(root, 'data/era_rules/origins-frontier.json');
+  const result = rustDryRun(bin, file, { seeds: 1, years: 10, seed: 3 });
+  assert.equal(result.candidate[0].era, 'origins-frontier');
+  assert.equal(result.baseline[0].era, null);
+  assert.ok(result.candidate.every((r) => r.conserved));
+  assert.deepEqual(codes(gateRustSimulation(sample, result)), []);
+  assert.deepEqual(rustDryRun(bin, file, { seeds: 1, years: 10, seed: 3 }), result, 'deterministic');
 });

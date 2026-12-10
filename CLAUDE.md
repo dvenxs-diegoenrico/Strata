@@ -26,7 +26,10 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - `docs/REPERCUSIONES.md` map of cross-layer effects: read it before adding a feature.
 - `schemas/world_rules.schema.json` era rule bundles (`data/era_rules/<era_id>.json`: laws, faction events, world
   modifiers). `scripts/` (Node, no deps): `extract_registries.mjs` derives `data/registries/registries.json` from real
-  data; `validate_rules.mjs` (4 gates); `generate_era_rules.mjs` (LLM draft + validate). The sim does not load bundles yet.
+  data; `validate_rules.mjs` (4 gates; gate 4 runs `strata-report` when it is built, else a JS model);
+  `generate_era_rules.mjs` (LLM draft + validate). The sim embeds `origins-frontier.json` in the `era_rules` layer
+  (`campaign/era_rules.rs` parses, `era_layer.rs` applies; replay flag bit 17 + bundle fingerprint, no version bump).
+  It is off in the game and out of the Lab's `all` until calibrated.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
 
@@ -76,7 +79,9 @@ change tick semantics.
 - Never skip, loosen or delete a failing test to get green. Fix the cause.
 - Whenever you create or modify an era rule bundle (`data/era_rules/*.json`) or the schema, run
   `node scripts/validate_rules.mjs <file>` and fix every gate error until it exits `0`; never loosen a gate to pass. If you
-  changed the data the registries come from, run `node scripts/extract_registries.mjs` first.
+  changed the data the registries come from, run `node scripts/extract_registries.mjs` first. Build
+  `cargo build --release -p strata-sim` first so gate 4 runs the real sim. Changing the embedded bundle changes its
+  fingerprint: saves made with the old one stop loading (on purpose); say so in `docs/PROGRESS.md`.
 - Read the `strata-report` output after each milestone; if the history is boring, fix rules before UI.
 - Update `docs/PROGRESS.md` at the end of each milestone (built, decisions, open questions, next).
 
@@ -98,5 +103,7 @@ change tick semantics.
   [--founders 1100] [--historical] [--map] [--houses] [--family ID] [--demography]
   [--tree auto|ID] [--stats] [--stories] [--load FILE] [--record FILE]` plus the rule layers, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
-  --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table).
+  --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
+  `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  (one machine-readable line, also without the layer as a baseline).
 - In the game: `F` linage panel (descent tree, stats), `C` chronicle, `P` census, `S` followed, `G` guide, `O` government, `H` stories.

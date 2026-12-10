@@ -18,6 +18,8 @@ mod damage;
 mod diplomacy;
 mod economy;
 mod epidemics;
+mod era_layer;
+mod era_rules;
 mod fire;
 mod floods;
 mod funerals;
@@ -48,6 +50,13 @@ pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
 pub use economy::{EconomyMonth, HungerDeaths};
+pub use era_layer::EraTotals;
+pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
+
+/// Fingerprint of the embedded era bundle, as saves record it.
+pub fn era_fingerprint() -> u32 {
+    era_rules::embedded().fingerprint
+}
 pub use epidemics::{EpidemicTotals, EpidemicWatch};
 pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
@@ -296,6 +305,8 @@ pub enum EventKind {
     Founding,
     WorkStarted,
     WorkFinished,
+    /// A faction event or world modifier from the era rule bundle.
+    EraRule,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -452,6 +463,8 @@ pub struct Campaign {
     disaster_cause: [Option<usize>; TOWN_COUNT],
     fresh_disaster: [bool; TOWN_COUNT],
     aftermath_totals: AftermathTotals,
+    /// The era-rules layer, `None` when it is off.
+    era: Option<Box<era_layer::EraState>>,
 }
 
 impl Campaign {
@@ -585,6 +598,7 @@ impl Campaign {
             disaster_cause: [None; TOWN_COUNT],
             fresh_disaster: [false; TOWN_COUNT],
             aftermath_totals: AftermathTotals::default(),
+            era: None,
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -890,6 +904,7 @@ impl Campaign {
             self.monthly_diplomacy(world);
             self.monthly_migration(world);
             self.monthly_aftermath(world);
+            self.monthly_era_rules(world);
             self.monthly_spoilage();
             self.families(world);
             self.guardians(world);
@@ -1033,7 +1048,8 @@ impl Campaign {
             })
             .collect();
         let mut lost_harvest = 0u64;
-        let trait_mult: [u64; TOWN_COUNT] = std::array::from_fn(|i| self.trait_harvest(i, 1_000));
+        let trait_mult: [u64; TOWN_COUNT] =
+            std::array::from_fn(|i| self.era_harvest(i, self.trait_harvest(i, 1_000)));
         let caps: [u32; TOWN_COUNT] = std::array::from_fn(|i| self.granary_cap(&world.towns[i]));
         let crew = if self.crew_busy() {
             self.crew_percent()
@@ -1346,6 +1362,15 @@ impl Campaign {
 }
 
 impl World {
+    /// Run this game with another era bundle (a candidate under test). Only before the first
+    /// day of a game with the era-rules layer; saves of such a game will not load.
+    pub fn use_era_bundle(&mut self, json: &str) -> Result<(), String> {
+        self.campaign
+            .as_mut()
+            .ok_or_else(|| "era bundle: not a campaign".to_string())?
+            .use_era_bundle(json)
+    }
+
     pub fn new_campaign(seed: u32, founders: u32, difficulty: Difficulty) -> Self {
         Self::campaign_with_map(seed, founders, difficulty, MapRules::Original)
     }
