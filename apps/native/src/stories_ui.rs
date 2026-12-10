@@ -26,6 +26,7 @@ pub fn icon_for(pattern: &str) -> &'static str {
         "Funeral multitudinario" => "crowd",
         "Guerra decisiva" => "decisive",
         "Diques salvadores" => "saved",
+        "Cadena del desastre" => "casualties",
         _ => "renown",
     }
 }
