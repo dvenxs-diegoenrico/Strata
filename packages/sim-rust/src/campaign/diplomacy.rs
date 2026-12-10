@@ -332,6 +332,7 @@ impl Campaign {
                 self.diplomacy_totals.defender_wins += 1;
             }
             self.relations[loser][winner] = rule.resentment;
+            self.war_lost[loser] += 1;
             format!(
                 "{} vence a {} y cobra {tribute} monedas de reparaciones.",
                 TOWN_NAMES[winner], TOWN_NAMES[loser]

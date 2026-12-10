@@ -24,11 +24,13 @@ const BASE: CampaignOptions = CampaignOptions {
     damage: false,
     aftermath: false,
     economy: false,
+    traits: false,
 };
 const DAMAGE: CampaignOptions = CampaignOptions {
     damage: true,
     aftermath: false,
     economy: false,
+    traits: false,
     ..BASE
 };
 const FIRE_ONLY: CampaignOptions = CampaignOptions {
@@ -50,6 +52,7 @@ const FIRE_ONLY: CampaignOptions = CampaignOptions {
     damage: true,
     aftermath: false,
     economy: false,
+    traits: false,
     ..BASE
 };
 const EPIDEMIC_ONLY: CampaignOptions = CampaignOptions {

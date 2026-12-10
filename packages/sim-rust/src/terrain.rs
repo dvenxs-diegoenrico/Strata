@@ -16,6 +16,7 @@ pub(crate) enum MapRules {
     Varied,
     Watersheds,
     RiverClimate,
+    Settlement,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -343,6 +344,64 @@ impl Terrain {
         }
         map.total_yields();
         map
+    }
+
+    pub(crate) fn puerto_candidates(&self, labels: &[Option<usize>]) -> Vec<bool> {
+        let island = labels[self.towns[0].tile];
+        let spacing = data().0.map.towns.radius * 2 + 1;
+        self.tiles
+            .iter()
+            .zip(labels)
+            .enumerate()
+            .map(|(index, (tile, &component))| {
+                tile.biome > 2
+                    && tile.freshwater == Freshwater::None
+                    && component == island
+                    && self.towns[1..].iter().all(|site| {
+                        labels[site.tile] != island
+                            || hex_distance(index, site.tile, self.width) >= spacing
+                    })
+            })
+            .collect()
+    }
+
+    pub(crate) fn move_puerto(&mut self, index: usize) -> Result<(), &'static str> {
+        let (labels, _) = self.land_components();
+        if !self
+            .puerto_candidates(&labels)
+            .get(index)
+            .copied()
+            .unwrap_or(false)
+        {
+            return Err("Busca tierra habitable en la isla principal, lejos de otros pueblos.");
+        }
+        let radius = data().0.map.towns.radius;
+        let coastal = self.neighbors(index).any(|i| self.tiles[i].is_sea());
+        self.towns[0].tile = index;
+        self.towns[0].coastal = coastal;
+        for (i, tile) in self.tiles.iter_mut().enumerate() {
+            if tile.town == 1 {
+                tile.town = 0;
+            }
+            if tile.town == 0
+                && labels[i] == labels[index]
+                && hex_distance(index, i, self.width) <= radius
+            {
+                tile.town = 1;
+            }
+        }
+        for town in &mut self.towns {
+            town.yields = Yields::default();
+        }
+        self.total_yields();
+        self.add_town_fisheries();
+        Ok(())
+    }
+
+    pub(crate) fn adjacent_fish(&self, index: usize) -> Option<u32> {
+        self.neighbors(index)
+            .map(|tile| u32::from(self.tiles[tile].fish))
+            .max()
     }
 
     fn total_yields(&mut self) {

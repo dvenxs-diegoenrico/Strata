@@ -24,6 +24,7 @@ const FULL: CampaignOptions = CampaignOptions {
     damage: false,
     aftermath: false,
     economy: false,
+    traits: false,
 };
 const NO_STATE: CampaignOptions = CampaignOptions {
     careers: true,
@@ -46,6 +47,7 @@ const NO_STATE: CampaignOptions = CampaignOptions {
     damage: false,
     aftermath: false,
     economy: false,
+    traits: false,
 };
 
 fn run(seed: u32, years: u32, difficulty: Difficulty, options: CampaignOptions) -> World {
@@ -129,6 +131,7 @@ fn state_games_replay_exactly_and_old_versions_do_not_change() {
             damage: false,
             aftermath: false,
             economy: false,
+            traits: false,
         },
     );
     assert_eq!(version_of(&careers), 10);
@@ -158,6 +161,7 @@ fn the_state_alone_is_a_valid_game() {
         damage: false,
         aftermath: false,
         economy: false,
+        traits: false,
     };
     let world = run(7, 6, Difficulty::Gentle, only);
     assert_eq!(version_of(&world), 12);

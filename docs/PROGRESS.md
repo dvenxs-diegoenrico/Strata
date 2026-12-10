@@ -1,5 +1,23 @@
 # STRATA — progress log
 
+## Fundación de Puerto, primeras obras y relieve 2D
+
+- Antes del primer día se elige dónde fundar Puerto en la isla principal.
+  El territorio y la protección contra la sequía se calculan desde la
+  ubicación elegida. Los otros cuatro pueblos conservan su fundación automática.
+- Las campañas con Puerto fundado permiten colocar un huerto cerca de
+  agua dulce y una pesquería junto a agua con peces. La casilla determina
+  el bono de producción. Una cuadrilla ocupa el 25 % del trabajo productivo
+  durante los 7 días del huerto o los 5 de la pesquería.
+- La vista previa y el mapa 2D dibujan crestas continuas a partir de la
+  elevación de los hexágonos. El sombreado usa seis tonos de luz sobre la
+  roca del atlas y se dibuja en una cuadrícula de píxeles fija al mapa. El
+  relieve 3D permite fundar y colocar obras en las mismas casillas.
+- El formato de repetición 35 registra fundación y obras con las capas
+  de simulación de main. Las partidas de desarrollo con formato 13
+  recuperan las obras y se actualizan al guardar. Cada finalización
+  apunta a su orden de inicio en la crónica.
+
 ## Protección del agua e inspector de desarrollo
 
 - Un pueblo sobre un río o en un hexágono contiguo queda protegido contra
@@ -1816,6 +1834,23 @@ la crean. (3) Calibración: 935/240/8/70/220/65; zona estrecha (casi toda variac
 **Abierto.** Población final 670–1.370 frente a ~1.700 sin la capa: la capa es dura; semilla 1 queda justa. Falta panel de UI
 que nombre la causa dominante del hambre. **Siguiente.** Revisar la dureza (¿graneros comunales?), luego M2.
 
+## Milestone M2 — Divergencia entre pueblos (replay v31)
+
+**Construido.** Capa `traits` (`campaign/traits.rs`, `data/world/traits.json`, `--traits`, capa del Laboratorio, replay **v31**):
+un rasgo distinto por pueblo (hash de la semilla, sin repetir): `fertile`, `fishing`, `mineral`, `port`, `highland`. Cada uno fija
+cosecha, riesgo de crecida, reparto del consejo (ricos/devotos), leyes iniciales, tope del gravamen y vivienda. La legitimidad
+cae por hambre, guerra perdida y gravamen alto; las leyes **suben por aprendizaje** (crecida → obras, hambre → gravamen, guerra →
+guardia) por la vía normal de propuesta/voto, un escalón al año por pueblo; los pueblos con dos crecidas en 20 años **levantan
+diques por su cuenta** (misma paga que el jugador). El panel de pueblo muestra el rasgo.
+**Decisiones.** (1) Un rasgo por pueblo sin repetir; la IA de diques gasta la hacienda igual que el jugador (aprobado). (2) Las leyes
+convergían porque una revuelta las reescribe a las del pueblo; en vez de bajar el umbral de la prueba (pedido del usuario: que se
+incrementen conforme los personajes "aprenden") se añadió el aprendizaje y el umbral de 3 conjuntos de leyes se mantuvo.
+(3) La bandera `traits` va en el bit 16 de la **palabra de versión**, no en la de fundadores: el bit 10 colisionaba con el número de
+fundadores (1.100 ocupa 11 bits); detectado por una prueba de ida y vuelta. Los guardados antiguos tienen esos bits a cero.
+(4) Calibración (cosecha 1,00–1,08 y vivienda 100–130 % según rasgo, umbral de aprendizaje 5). Con los rasgos activos la economía de M1 dejó de cumplir sus pruebas (cosecha 112 %, 8,8 % de muertes sin grano): se recalibró `economy.json` (cosecha 935→915 ‰, graneros 240→225 días, plagas 7→8 %) sin tocar las pruebas. Zona estrecha, igual que M1; la semilla 1 queda en ~405 habitantes, justo sobre la guardia de 400.
+**Abierto.** La isla base ya pierde pueblos enteros hacia el año 60 por las capas de desastres, con o sin rasgos; la divergencia
+mide pueblos habitados. Hay que revisar esa dureza antes de M3. Una revuelta sigue reescribiendo las leyes. **Siguiente.** M3 ya
+se adelantó (linaje); toca M4 (metas).
 ## Milestone 27c — Trazar el efecto de las secuelas en el mundo con economía (sin cambios de reglas)
 
 Con la capa de economía fusionada se repitió la medición (8 semillas, 60 años, todas las capas).

@@ -93,7 +93,7 @@ pub fn draw(
     button("Semilla al azar", RANDOM_SEED, cursor, false);
     button(demo.difficulty.name(), DIFFICULTY, cursor, false);
     button("Guía de juego", GUIDE, cursor, false);
-    WorldPreview::draw(preview, cursor);
+    WorldPreview::draw(preview, cursor, !demo.manual_settlement);
 }
 
 const PREVIEW: Rect = Rect::new(606.0, 72.0, 598.0, 720.0);
@@ -107,11 +107,11 @@ pub struct WorldPreview {
 }
 
 impl WorldPreview {
-    pub fn new(seed: u32) -> Self {
+    pub fn new(seed: u32, scree: &Image) -> Self {
         let terrain = Terrain::watersheds(seed);
         let islands = terrain.land_components().1.len();
         let grid = HexView::fit(&terrain, GRID);
-        let target = grid.raster(&terrain, 1.0);
+        let target = grid.raster(&terrain, 1.0, scree);
         Self {
             seed,
             terrain,
@@ -121,7 +121,7 @@ impl WorldPreview {
         }
     }
 
-    fn draw(preview: Option<&Self>, cursor: Vec2) {
+    fn draw(preview: Option<&Self>, cursor: Vec2, show_puerto: bool) {
         draw_rectangle(PREVIEW.x, PREVIEW.y, PREVIEW.w, PREVIEW.h, BACK);
         draw_rectangle_lines(PREVIEW.x, PREVIEW.y, PREVIEW.w, PREVIEW.h, 1.5, EDGE);
         label("Vista previa del mundo", GRID.x, 112.0, 28.0, TEXT);
@@ -146,7 +146,7 @@ impl WorldPreview {
             MUTED,
         );
         preview.grid.draw(&preview.target);
-        for town in &preview.terrain.towns {
+        for town in preview.terrain.towns.iter().skip(usize::from(!show_puerto)) {
             let p = preview.grid.center(town.tile);
             draw_circle(p.x, p.y, 3.1, BACK);
             draw_circle(p.x, p.y, 2.0, GOLD);
@@ -184,7 +184,11 @@ impl WorldPreview {
             };
             label(&caption, GRID.x, 744.0, 19.0, GOLD);
             let mut potential = if tile.biome > 0 {
-                format!("Grano {}", yields.food)
+                format!(
+                    "Alt. {} · Grano {}",
+                    tile.elevation.saturating_sub(preview.terrain.sea_level),
+                    yields.food
+                )
             } else {
                 String::new()
             };
