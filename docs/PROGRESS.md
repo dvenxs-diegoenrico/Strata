@@ -1921,3 +1921,22 @@ las leyes salvo una acaban aprobadas en todos los pueblos: falta derogación y q
 **Siguiente.** Calibrar con varios paquetes, derogación de leyes, elegir el paquete por era cuando exista el nombre de
 era en la crónica; luego decidir si entra en `all` y en el juego (con versión de replay propia).
 
+## Herramienta — `strata-audit`: auditoría de equilibrio sin pantalla (sin cambios en la simulación)
+
+**Construido.** `src/audit/mod.rs` corre una semilla mes a mes y mide lo que la simulación tiene: población (mínimo,
+extinción), muertes por hambre (sin grano / sin dinero), año de cada nivel de medicina, rangos de carrera, riqueza
+(mediana, 10 % superior, Gini), motines, destituciones, alzamientos, guerras, migración, desastres, estatutos finales por
+pueblo, precio del grano, leyes de era, eventos por tipo y un hash del estado final. Los finales se clasifican después con
+los umbrales del registro (por pueblo: guerra civil > destitución > hambruna > ciclo de motines > continuidad; la semilla
+toma su peor pueblo). `src/audit/flags.rs` resume y marca DEAD (< 2 %), DOMINANT (> 65 %), NOT_BUILT, EARLY, PRICE_SWING,
+EXTINCT y NOT_SCARCE (rango 6 > 5 % de los trabajadores). `bin/strata-audit.rs`: hilos solo en el binario, cada semilla con
+su mundo y resultados por índice, así que `--parallel` da los mismos bytes que en serie (comprobado);
+`--verify-determinism` corre todo dos veces y sale con 1 y un informe campo a campo si algo difiere. Pruebas en
+`tests/audit.rs`.
+**Desacuerdo con el pedido.** La simulación termina en el año 100 (`END_MONTH`), no hay eras, recursos estratégicos,
+ideologías ni finales como reglas, y hay 4 oficios × 6 rangos (no 70 carreras). `--years 500` se recorta a 100 con aviso.
+**Línea base** (`docs/audit/baseline_2026-12-10.*`, 50 semillas × 100 años, todas las capas, Gentle): determinismo idéntico
+en dos pasadas; mediana 5,9 s por partida (p95 8,5 s). Avisos: guerra civil 100 % de las semillas (76 % de los pueblos);
+gravamen 1500 72 %, arancel 150 76 %, obras 600 100 % de los pueblos; medicina T5 y T6 nunca, T4 2 %. Sin extinciones;
+rango 6 = 1,3 % de los trabajadores.
+**Siguiente.** Plan de ajuste por causa raíz (pendiente de aprobación; los cambios de reglas piden versión de replay).

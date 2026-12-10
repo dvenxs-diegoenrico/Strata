@@ -19,3 +19,4 @@ world-out.txt
 # era rule generator by-products
 data/era_rules/*.candidate.json
 data/era_rules/*.request.json
+/audit_report.json
