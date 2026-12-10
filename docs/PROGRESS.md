@@ -1,5 +1,45 @@
 # STRATA — progress log
 
+## Auditoría reproducible e hilos causales (solo lectura)
+
+- `strata-audit` ejecuta varias semillas y escribe una línea JSON por semilla. Después imprime una
+  tabla con media, mínimo y máximo, los ms por año simulado, una comprobación de determinismo
+  (repite la primera semilla) y los hilos de crisis mayores. Cada hilo indica el pueblo y las
+  personas para saltar a ellos.
+  `cargo run --release -p strata-sim --bin strata-audit -- --seeds 4 --years 100`.
+- `audit.rs` mide movilidad de oficios (rango máximo, ascensos y descensos, hijos frente al mejor
+  rango de sus padres), política (decretos, votos, referendos, destituciones, conjuntos de leyes
+  distintos, legitimidad media), desastres y reparación, y la profundidad de las causas.
+  `chains.rs` sube de un suceso a su raíz (`causes`), baja a sus consecuencias (`consequences`) y
+  ordena los hilos de crisis (`threads`). Ninguno escribe estado; no cambia partidas ni hashes.
+- Coordinación: la sesión «era rules» (rama `claude/trusting-thompson-k0l9aw`) construye la capa de
+  eras, leyes de era, facciones y modificadores con su propia versión de repetición. Esta rama no
+  toca esas piezas. Las palancas nuevas del jugador (petición de ley, reconstrucción prioritaria,
+  carta de encrucijada de oficio) necesitan otra versión de repetición. Quedan para después de
+  fusionar esa capa.
+
+### Lo que dice la auditoría (4 semillas, 100 años, `all`)
+
+- Rendimiento: unos 61 ms por año simulado con las 21 capas (500 años, unos 31 s por semilla).
+  Las partidas terminan en el mes 1 200 (`END_MONTH`). Un arco de 500 años necesita otra versión.
+- Las leyes se estancan: de 5 a 16 decretos y de 3 a 9 votos aprobados en un siglo. Al final quedan
+  entre 2 y 4 conjuntos de leyes distintos en cinco pueblos. Las leyes no tocan los oficios.
+- Movilidad: los hijos quedan por debajo del mejor rango de sus padres unas 2,7 veces más que por
+  encima (967 frente a 359 de media). Las plazas son escasas y no hay palanca para cambiarlo.
+- Reparación: se reconstruye el 100 % de las casas por unas 31 500 monedas por siglo. Reparar no
+  tiene un coste que obligue a elegir.
+- Huida tras desastres: 0 en las cuatro semillas.
+- Cadenas: profundidad media 2,2; máxima de 95 a 162. El descontento de cada pueblo forma una sola
+  cadena de un siglo, porque cada mes cita el anterior. Los desastres terminan en 3 o 4 eslabones:
+  ninguno llega a oficios ni a disturbios. El resentimiento empuja el descontento sin enlace causal.
+
+### Próximo
+
+1. Tras fusionar «era rules»: palancas del jugador en una versión nueva de repetición.
+2. Enlazar el resentimiento por desastre con el suceso de descontento que provoca.
+3. Cortar la cadena de descontento cuando el pueblo se calma, para que cada crisis sea un hilo.
+4. Panel nativo de hilos (Historias → «¿Por qué?»), que use `chains::threads`.
+
 ## Fundación de Puerto, primeras obras y relieve 2D
 
 - Antes del primer día se elige dónde fundar Puerto en la isla principal.
