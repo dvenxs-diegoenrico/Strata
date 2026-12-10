@@ -78,6 +78,34 @@ pub struct CampaignOptions {
     pub traits: bool,
 }
 
+impl CampaignOptions {
+    /// Every rule set a new game starts with. Both front ends (macroquad and Bevy) use it, so the
+    /// two games simulate the same world.
+    pub const GAME: Self = Self {
+        careers: true,
+        trade: true,
+        state: true,
+        justice: true,
+        rumors: true,
+        unrest: true,
+        polity: true,
+        council: true,
+        rebellion: true,
+        diplomacy: true,
+        migration: true,
+        funerals: true,
+        floods: true,
+        spoilage: true,
+        epidemics: true,
+        volcano: true,
+        fire: true,
+        damage: true,
+        aftermath: true,
+        economy: true,
+        traits: true,
+    };
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct StateTotals {
     pub wealth_levy: u64,

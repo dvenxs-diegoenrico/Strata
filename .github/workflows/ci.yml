@@ -19,7 +19,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev libx11-dev libxi-dev
       - run: rustup toolchain install stable --profile minimal --component rustfmt
       - run: cargo +stable fmt --all --check
-      - run: cargo +stable test --workspace --locked --release
+      - run: cargo +stable test --workspace --locked --release --exclude strata-bevy
       - name: Test vendored macroquad patch
         run: cargo +stable test --locked --release -p macroquad --lib text::atlas
       - name: Validate game art
@@ -30,3 +30,19 @@ jobs:
         run: |
           rustup target add wasm32-unknown-unknown --toolchain stable
           cargo +stable strata web
+
+  # La vista en Bevy (docs/BEVY_PORT.md) va aparte: tarda más en compilar y así no frena las
+  # pruebas de la simulación. Sus pruebas corren sin ventana.
+  bevy:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux libraries for Bevy
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwayland-dev libxkbcommon-dev
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable test --locked -p strata-bevy

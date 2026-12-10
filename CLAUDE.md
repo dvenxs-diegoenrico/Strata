@@ -18,6 +18,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
     migration, funerals, floods, spoilage) is its own file in `campaign/` with its data in
     `data/world/<layer>.json`, a header flag and a replay version (see `replay.rs`, versions 7-23).
 - `apps/native` the game (macroquad): desktop and WebAssembly share the same panels.
+- `apps/bevy` the Bevy front end being ported in parts (`docs/BEVY_PORT.md`); it runs the same sim through
+  `CampaignOptions::GAME`. Its CI job is separate; the rust job excludes it.
 - `tools/strata` the `cargo strata` launcher: play, test, simulate, package, art pipeline.
 - `data/` game content as JSON (`world/`, `people/`, `art/`). Never hard-code content in Rust.
 - `assets/` packed art (`raw_generated/` and `packed/` are pipeline output; `hand_refined/<id>.png`
@@ -64,7 +66,7 @@ change tick semantics.
   `cargo fmt --all --check`, `cargo test --workspace --locked --release`, and
   `cargo run --release -p strata-sim --bin strata-report -- --years 100 --houses --demography --careers
   --trade --state --justice --rumors --unrest --polity --council --rebellion --diplomacy --migration
-  --funerals --floods --spoilage --economy --series` (the systems the game enables, `apps/native/src/main.rs`).
+  --funerals --floods --spoilage --economy --series` (the systems the game enables, `CampaignOptions::GAME`).
   If you touched the art line also run `cargo strata arte validate`. For wasm:
   `rustup target add wasm32-unknown-unknown` then
   `cargo check -p strata-sim --target wasm32-unknown-unknown`.

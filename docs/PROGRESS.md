@@ -1,5 +1,16 @@
 # STRATA — progress log
 
+## Bevy, parte 1: la base
+
+- Nueva aplicación `apps/bevy` (Bevy 0.20.1) que abre la isla de la semilla 42 en 3D: relieve de hexágonos en
+  terrazas pintado con las rampas de la paleta `strata_core_v1`, playas, agua somera y profunda, casillas de pueblo.
+- La simulación es la misma: `CampaignOptions::GAME` reúne las reglas de una partida nueva y lo usan los dos
+  juegos. El reloj avanza días según la velocidad (pausa y 1 a 4) con un tope por cuadro; una prueba sin ventana
+  compara la partida de Bevy con `strata-sim` día por día.
+- Cámara orbital con la escala de zoom (Persona a Planeta) y una línea de estado en español.
+- `cargo strata bevy` la abre. La CI tiene un trabajo aparte para Bevy en Windows, macOS y Linux.
+- Siguiente: parte 2, el render con el estilo de la Biblia de arte v2 (`docs/BEVY_PORT.md`).
+
 ## Fundación de Puerto, primeras obras y relieve 2D
 
 - Antes del primer día se elige dónde fundar Puerto en la isla principal.
