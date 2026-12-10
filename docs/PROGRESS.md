@@ -1869,3 +1869,18 @@ lee el grafo causal: no toca replays ni hashes. Test: `tests/stories.rs`
 (`disaster_chains_link_trigger_relief_and_aftermath`, 4 semillas). Auditoría previa: las cinco
 ramas incendio/volcán/daños/aislar/remedición ya estaban fusionadas en `main`.
 **Next**: leyes que modifiquen los riesgos (códigos de obra, conscripción, subsidios).
+
+## Milestone 29 — Ordenanzas: las leyes cambian los riesgos (capa `codes`)
+
+El estatuto de **obras** del concejo (`data/world/codes.json`, `campaign/codes.rs`) ahora cambia
+cómo juegan los peligros en su pueblo: con obras bajas/medias/altas la probabilidad anual de
+incendio es 120/100/70 % y la reconstrucción semanal 60/100/170 % de la base. Sin concejo, neutro.
+No tira dados ni cambia el orden de los sorteos (solo mueve el umbral del incendio), no mueve ni
+una moneda por sí misma. **Replay**: sin versión nueva; el bit 17 de la palabra de versión
+(`CODES_FLAG`, como `traits`) y exige `council`; un encabezado falsificado se rechaza.
+Test nuevo `tests/codes.rs` (5). **Cambio de un test existente, a propósito**: `tests/traits.rs`
+comparaba `version >> 16` con 1/0; ahora que `ALL` también activa el bit 17, aísla el bit de
+rasgos (`(v >> 16) & 1`). Medición (8 semillas, 60 años, todas las capas): población 7 215 →
+6 991 (−3 %, ruido), muertos por incendio en la semilla 3: 36 → 15.
+**Open**: quién paga la reconstrucción (estado frente a privado) y la tasa de obras por ley de era.
+**Next**: consecuencias individuales (heridas, deudas) y oficios de respuesta.

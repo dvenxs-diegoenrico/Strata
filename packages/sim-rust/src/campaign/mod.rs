@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 mod aftermath;
 mod cards;
 mod careers;
+mod codes;
 mod council;
 mod damage;
 mod diplomacy;
@@ -420,6 +421,7 @@ pub struct Campaign {
     spoilage_on: bool,
     economy_on: bool,
     traits_on: bool,
+    codes_on: bool,
     lessons: [[u32; 4]; TOWN_COUNT],
     flood_seen: [usize; TOWN_COUNT],
     trait_ids: [usize; TOWN_COUNT],
@@ -553,6 +555,7 @@ impl Campaign {
             spoilage_on: false,
             economy_on: false,
             traits_on: false,
+            codes_on: false,
             lessons: [[0; 4]; TOWN_COUNT],
             flood_seen: [0; TOWN_COUNT],
             trait_ids: [0; TOWN_COUNT],

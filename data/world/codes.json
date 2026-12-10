@@ -1,0 +1,5 @@
+{
+  "worksStatute": 2,
+  "fireChancePercent": [120, 100, 70],
+  "rebuildPercent": [60, 100, 170]
+}

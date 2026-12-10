@@ -114,6 +114,7 @@ const GAME_RULES: strata_sim::campaign::CampaignOptions = strata_sim::campaign::
     aftermath: true,
     economy: true,
     traits: true,
+    codes: true,
 };
 
 struct Demo {

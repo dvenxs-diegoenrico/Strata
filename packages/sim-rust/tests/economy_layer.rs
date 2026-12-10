@@ -8,6 +8,7 @@ fn run(economy: bool) -> World {
     let options = CampaignOptions {
         economy,
         traits: false,
+        codes: false,
         ..CampaignOptions::ALL
     };
     let mut world = World::new_campaign_with_options(7, 1_100, Difficulty::Gentle, options);

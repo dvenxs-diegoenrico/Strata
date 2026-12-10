@@ -76,6 +76,7 @@ pub struct CampaignOptions {
     pub aftermath: bool,
     pub economy: bool,
     pub traits: bool,
+    pub codes: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -254,6 +255,7 @@ impl World {
             campaign.aftermath_on = options.aftermath;
             campaign.economy_on = options.economy;
             campaign.traits_on = options.traits;
+            campaign.codes_on = options.codes;
             campaign.trait_ids = traits::assign(seed);
             if options.traits {
                 for (town, place) in world.towns.iter_mut().enumerate() {
@@ -300,6 +302,7 @@ mod tests {
             aftermath: false,
             economy: false,
             traits: false,
+            codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 3 {
