@@ -17,7 +17,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 strata-sim = { path = "../../packages/sim-rust" }
 
-# Solo lo que la vista usa: 3D, interfaz de texto y ventana. Sin audio ni mandos por ahora,
+# Solo lo que la vista usa: 3D, interfaz de texto, ventana y PNG para el atlas de pixel art. Sin audio ni mandos por ahora,
 # para no sumar dependencias del sistema en Linux. Ver docs/BEVY_PORT.md.
 [dependencies.bevy]
 version = "0.20.1"
@@ -39,4 +39,5 @@ features = [
     "ui_bevy_render",
     "keyboard",
     "mouse",
+    "png",
 ]

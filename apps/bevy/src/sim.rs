@@ -44,6 +44,21 @@ impl Sim {
     fn advance_day(&mut self) {
         self.world.advance_day();
     }
+
+    /// Lets the world live `days` days at once, as the clock would. For previews and captures.
+    pub fn skip_days(&mut self, days: u32) {
+        for _ in 0..days {
+            self.advance_day();
+        }
+    }
+
+    /// Where a town's hall stands in the 3D world, on top of its tile.
+    pub fn town_point(&self, town: usize) -> Option<Vec3> {
+        let terrain = self.world.campaign()?.terrain();
+        let tile = terrain.towns.get(town)?.tile;
+        let [x, z] = crate::relief::center(terrain, tile % terrain.width, tile / terrain.width);
+        Some(Vec3::new(x, crate::relief::height(terrain, tile), z))
+    }
 }
 
 /// How fast the host feeds days to the world.

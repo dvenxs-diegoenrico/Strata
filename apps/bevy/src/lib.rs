@@ -6,16 +6,22 @@ use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
+pub mod atlas;
 pub mod camera;
 pub mod hud;
 pub mod look;
 pub mod palette;
 pub mod relief;
+pub mod scenery;
+pub mod seasons;
 pub mod sim;
 
+use atlas::Atlas;
 use camera::Orbit;
 use look::ToonMaterial;
 use palette::Palette;
+use scenery::Houses;
+use seasons::Climate;
 use sim::{Sim, SimClock};
 
 /// Seed of the first world, as in the macroquad game.
@@ -35,7 +41,12 @@ impl Default for StrataPlugin {
 impl Plugin for StrataPlugin {
     fn build(&self, app: &mut App) {
         let palette = Palette::load().expect("the palette in data/art is valid");
+        let atlas = Atlas::load().expect("the packed pixel art in assets/packed is valid");
         app.insert_resource(ClearColor(color(palette.ink)))
+            .insert_resource(GroundArt {
+                atlas,
+                image: Handle::default(),
+            })
             .insert_resource(Sim::new(self.seed))
             .insert_resource(SimClock::default())
             .insert_resource(Paints(palette))
@@ -45,6 +56,7 @@ impl Plugin for StrataPlugin {
                 (
                     hud::speed_keys,
                     sim::advance_sim,
+                    refresh_world,
                     camera::control_orbit,
                     hud::update_status,
                 )
@@ -56,9 +68,32 @@ impl Plugin for StrataPlugin {
 #[derive(Resource)]
 pub struct Paints(pub Palette);
 
+/// The packed pixel art and its image once it is in the asset store.
+#[derive(Resource)]
+pub struct GroundArt {
+    pub atlas: Atlas,
+    pub image: Handle<Image>,
+}
+
 /// Marks the island relief so tests and later parts can find it.
 #[derive(Component)]
 pub struct Relief;
+
+/// The houses and halls of every town.
+#[derive(Component)]
+pub struct Towns;
+
+/// The trees of the island.
+#[derive(Component)]
+pub struct Woods;
+
+/// What the island shows right now, read from the simulation. When the world moves on and this
+/// changes, the meshes that depend on it are rebuilt.
+#[derive(Resource, Clone, Copy, Debug, PartialEq)]
+pub struct Shown {
+    pub climate: Climate,
+    pub houses: Houses,
+}
 
 pub fn color(swatch: palette::Swatch) -> Color {
     let [r, g, b] = swatch.0;
@@ -70,38 +105,146 @@ pub fn linear(swatch: palette::Swatch) -> Vec4 {
 }
 
 pub fn relief_mesh(data: relief::ReliefMesh) -> Mesh {
-    Mesh::new(
+    let mut mesh = Mesh::new(
         PrimitiveTopology::TriangleList,
         RenderAssetUsages::RENDER_WORLD | RenderAssetUsages::MAIN_WORLD,
     )
     .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, data.positions)
     .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, data.normals)
     .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, data.colors)
-    .with_inserted_indices(Indices::U32(data.indices))
+    .with_inserted_indices(Indices::U32(data.indices));
+    // Ground detail only where the builder wrote it (the relief, not houses or trees).
+    if !data.uvs.is_empty() {
+        mesh.insert_attribute(Mesh::ATTRIBUTE_UV_0, data.uvs);
+        mesh.insert_attribute(Mesh::ATTRIBUTE_UV_1, data.ground);
+    }
+    mesh
 }
 
+/// Reads the climate and the towns from the simulation and rebuilds what changed: the relief and
+/// the trees with the season and the droughts, the towns with their people and ruins. The season
+/// also reaches every material, for the color of the light and the snow.
+#[allow(clippy::too_many_arguments)]
+pub fn refresh_world(
+    sim: Res<Sim>,
+    paints: Res<Paints>,
+    art: Res<GroundArt>,
+    mut shown: ResMut<Shown>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ToonMaterial>>,
+    relief: Query<&Mesh3d, With<Relief>>,
+    towns: Query<&Mesh3d, With<Towns>>,
+    woods: Query<&Mesh3d, With<Woods>>,
+) {
+    let world = sim.world();
+    let Some(campaign) = world.campaign() else {
+        return;
+    };
+    let terrain = campaign.terrain();
+    let now = Shown {
+        climate: Climate::of(world),
+        houses: Houses::of(world),
+    };
+    if now == *shown {
+        return;
+    }
+    let palette = &paints.0;
+    let mut replace = |target: &Mesh3d, data: relief::ReliefMesh| {
+        if let Some(mut mesh) = meshes.get_mut(&target.0) {
+            *mesh = relief_mesh(data);
+        }
+    };
+    if now.climate != shown.climate {
+        for mesh in &relief {
+            replace(
+                mesh,
+                relief::build(terrain, palette, &art.atlas, &now.climate),
+            );
+        }
+        for mesh in &woods {
+            replace(mesh, scenery::trees(terrain, palette, &now.climate));
+        }
+        if now.climate.season != shown.climate.season {
+            for (_, material) in materials.iter_mut() {
+                material.set_season(now.climate.season);
+            }
+        }
+    }
+    if now.houses != shown.houses || now.climate.settled != shown.climate.settled {
+        for mesh in &towns {
+            replace(
+                mesh,
+                scenery::towns(terrain, palette, &now.climate, &now.houses),
+            );
+        }
+    }
+    *shown = now;
+}
+
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn spawn_world(
     mut commands: Commands,
     sim: Res<Sim>,
     paints: Res<Paints>,
+    mut art: ResMut<GroundArt>,
     mut meshes: ResMut<Assets<Mesh>>,
+    mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
 ) {
     let palette = &paints.0;
-    let campaign = sim
-        .world()
+    let world = sim.world();
+    let campaign = world
         .campaign()
         .expect("the Bevy view always starts a campaign");
     let terrain = campaign.terrain();
+    let shown = Shown {
+        climate: Climate::of(world),
+        houses: Houses::of(world),
+    };
+    art.image = images.add(art.atlas.image());
     // Vertex colors carry the palette; the toon material adds the light bands and the ink.
     let cool = palette.get("muted_blue").unwrap_or(palette.ink);
-    let matte = materials.add(ToonMaterial::new(Vec4::ONE, palette.ink, cool));
+    let snow = palette.get("water_foam").unwrap_or(palette.ink);
+    let toon = |base: Vec4| {
+        let mut material = ToonMaterial::new(base, palette.ink, cool).with_snow(snow);
+        material.set_season(shown.climate.season);
+        material
+    };
+    let ground = materials.add(toon(Vec4::ONE).with_atlas(art.image.clone(), art.atlas.cell, 1.0));
+    let matte = materials.add(toon(Vec4::ONE));
     commands.spawn((
         Relief,
-        Mesh3d(meshes.add(relief_mesh(relief::build(terrain, palette)))),
+        Mesh3d(meshes.add(relief_mesh(relief::build(
+            terrain,
+            palette,
+            &art.atlas,
+            &shown.climate,
+        )))),
+        MeshMaterial3d(ground),
+        Transform::default(),
+    ));
+    commands.spawn((
+        Towns,
+        Mesh3d(meshes.add(relief_mesh(scenery::towns(
+            terrain,
+            palette,
+            &shown.climate,
+            &shown.houses,
+        )))),
+        MeshMaterial3d(matte.clone()),
+        Transform::default(),
+    ));
+    commands.spawn((
+        Woods,
+        Mesh3d(meshes.add(relief_mesh(scenery::trees(
+            terrain,
+            palette,
+            &shown.climate,
+        )))),
         MeshMaterial3d(matte),
         Transform::default(),
     ));
+    commands.insert_resource(shown);
     // Open sea beyond the map, just under the sea tiles.
     let size = Vec2::new(
         terrain.width as f32 * relief::SPACING,
@@ -109,11 +252,7 @@ pub(crate) fn spawn_world(
     );
     commands.spawn((
         Mesh3d(meshes.add(Plane3d::default().mesh().size(size.x * 8.0, size.y * 8.0))),
-        MeshMaterial3d(materials.add(ToonMaterial::new(
-            linear(palette.deep_water),
-            palette.ink,
-            cool,
-        ))),
+        MeshMaterial3d(materials.add(toon(linear(palette.deep_water)).without_snow())),
         Transform::from_xyz(0.0, -0.01, 0.0),
     ));
     // One dominant light for the whole world, from the top left (palette notes, Biblia v2 §6).

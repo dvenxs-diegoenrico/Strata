@@ -1,7 +1,9 @@
 //! `cargo strata bevy`: the Bevy view of Strata (in progress, see docs/BEVY_PORT.md).
 //!
-//! `-- --captura archivo.png [--cuadros N] [--distancia D]` saves one frame and closes, so the
-//! look can be checked without sitting at the game (also on a machine with no screen, via Xvfb).
+//! `-- --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N]` saves one
+//! frame and closes, so the look can be checked without sitting at the game (also on a machine
+//! with no screen, via Xvfb). `--pueblo` centres the camera on a town (1 to 5) and `--dias` lets
+//! the world live that many days first, to see another season.
 //! It exits with code 3 when the frame comes out nearly blank, which is how a shader that failed
 //! to compile shows up (the CI runs it on Linux with a software GPU).
 use std::path::PathBuf;
@@ -10,6 +12,7 @@ use bevy::prelude::*;
 use bevy::render::view::screenshot::{save_to_disk, Screenshot, ScreenshotCaptured};
 use strata_bevy::camera::Orbit;
 use strata_bevy::look::LookPlugin;
+use strata_bevy::sim::Sim;
 use strata_bevy::StrataPlugin;
 
 /// A frame where the 3D view failed is one flat color. The toon look uses few colors on purpose, so
@@ -22,6 +25,8 @@ struct Capture {
     path: PathBuf,
     frames: u32,
     distance: Option<f32>,
+    town: Option<usize>,
+    days: u32,
     /// Distinct colors in the saved frame, once it arrives.
     colors: Option<usize>,
 }
@@ -62,19 +67,32 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     path: value.into(),
                     frames: 90,
                     distance: None,
+                    town: None,
+                    days: 0,
                     colors: None,
                 })
             }
-            "--cuadros" | "--distancia" => {
+            "--cuadros" | "--distancia" | "--pueblo" | "--dias" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
-                if arg == "--cuadros" {
-                    target.frames = value.parse().map_err(|_| "--cuadros espera un número")?;
-                } else {
-                    target.distance =
-                        Some(value.parse().map_err(|_| "--distancia espera un número")?);
+                let number = |message| value.parse::<u32>().map_err(|_| message);
+                match arg.as_str() {
+                    "--cuadros" => target.frames = number("--cuadros espera un número")?,
+                    "--pueblo" => {
+                        let town = number("--pueblo espera un número del 1 al 5")?;
+                        target.town = Some(town.checked_sub(1).ok_or("--pueblo empieza en 1")? as usize);
+                    }
+                    "--dias" => target.days = number("--dias espera un número")?,
+                    _ => {
+                        target.distance =
+                            Some(value.parse().map_err(|_| "--distancia espera un número")?)
+                    }
                 }
             }
-            _ => return Err("opciones: --captura archivo.png [--cuadros N] [--distancia D]"),
+            _ => {
+                return Err(
+                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N]",
+                )
+            }
         }
     }
     Ok(capture)
@@ -83,14 +101,25 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
 fn capture_frame(
     mut commands: Commands,
     mut capture: ResMut<Capture>,
+    mut sim: ResMut<Sim>,
     mut cameras: Query<&mut Orbit>,
     mut exit: MessageWriter<AppExit>,
     mut frame: Local<u32>,
 ) {
     *frame += 1;
+    if capture.days > 0 {
+        sim.skip_days(std::mem::take(&mut capture.days));
+    }
     if let Some(distance) = capture.distance.take() {
         for mut orbit in &mut cameras {
             orbit.distance = distance;
+        }
+    }
+    if let Some(town) = capture.town.take() {
+        if let Some(focus) = sim.town_point(town) {
+            for mut orbit in &mut cameras {
+                orbit.focus = focus;
+            }
         }
     }
     if *frame == capture.frames {

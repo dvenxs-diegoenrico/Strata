@@ -1,6 +1,6 @@
 # Paso de macroquad a Bevy
 
-Estado: **parte 1 en curso** en la rama `strata/bevy`. Decisión del 10 de diciembre de 2026: el juego pasa a Bevy
+Estado: **partes 1 a 3 hechas** en la rama `strata/bevy`. Decisión del 10 de diciembre de 2026: el juego pasa a Bevy
 para llegar a la calidad de la Biblia de arte v2 (borrador vivo, fuera del repo; cuando se cierre, reemplaza a
 `docs/ART_BIBLE.md`). Las reglas de la v2 que guían este plan:
 
@@ -46,9 +46,20 @@ lectura) y únicamente el reloj (`advance_sim`) y los comandos del jugador lo pi
    cuadro en Linux con GPU por software y falla si sale casi liso (shader roto).
    Pendiente para cuando haya edificios y personas: el giro libre y el zoom todavía mueven píxeles (la rejilla
    solo arregla el paneo); se decide si el giro va en pasos al ver escenas con detalle.
-3. **Isla con su arte.** Texturas de pixel art del atlas en el relieve, edificios 3D de los pueblos, accesorios,
-   estaciones y clima leídos de la simulación. Aquí se decide si la isla autorada (`island_layout.json`) se vuelve 3D
-   o si todo sale del terreno generado.
+3. **Isla con su arte** (hecha). Decisión del 10 de diciembre de 2026: **terreno por semilla**; la isla autorada
+   (`island_layout.json`) no pasa a 3D y todo sale del terreno generado. El atlas de pixel art (`assets/packed`,
+   `atlas.rs`) da el dibujo del suelo: cada cara de arriba lleva la celda de su sprite y el shader multiplica el color
+   de la paleta por la luz del texel dividida por la luz media del sprite, con el atlas repetido en el mundo a 24
+   texels por unidad; de lejos, cuando un texel cubre más de un par de píxeles, el dibujo se apaga a color liso.
+   Ríos y lagos se ven como agua somera. `seasons.rs` lee la estación del mes y la sequía de cada pueblo: los campos
+   de cultivo (tierra fértil de pueblos habitados) cambian de color por estación y se secan en sequía, y en invierno
+   cae nieve en tramado sobre las caras abiertas, más en lo alto. `scenery.rs` construye en 3D, con caras planas y
+   tinta: el ayuntamiento con torre en la plaza de cada pueblo habitado, casas según la población (una por cada 10
+   personas, hasta 48) con estilo propio por pueblo, ruinas bajas por las casas que faltan tras un daño, y árboles
+   (pinos en bosque, copas en selva, pantano y llanura) que cambian de color con la estación. Todo se reconstruye
+   solo cuando cambia lo que lo decide (estación, sequía, casas). Opciones nuevas de captura: `--pueblo P` y
+   `--dias N`. Pendiente: animación del agua, lluvia y nubes, obras de Puerto (llegan con los comandos de
+   fundación en la parte 6) y medir en una GPU real.
 4. **Personas.** Tres formas por distancia con el mismo kit de capas, animación en dos, todo movido por el estado
    real (quién trabaja, quién está enfermo, quién viaja).
 5. **Interfaz.** Paneles del juego (crónica, censo, linaje, gobierno, historias, cartas, guía) en Bevy UI, en
@@ -82,6 +93,7 @@ cargo test -p strata-bevy --locked   # pruebas de la vista nueva
 
 Controles: arrastrar con el botón izquierdo o Q y E giran, la rueda acerca y aleja, WASD o flechas
 mueven el foco, espacio pausa, 1 a 4 cambian la velocidad. `cargo strata bevy -- --captura vista.png` guarda una
-imagen y cierra (opciones: `--cuadros N`, `--distancia D`); sale con código 3 si el cuadro sale casi liso.
+imagen y cierra (opciones: `--cuadros N`, `--distancia D`, `--pueblo P` para mirar el pueblo 1 a 5,
+`--dias N` para avanzar la partida antes); sale con código 3 si el cuadro sale casi liso.
 
 En Linux, Bevy necesita `libwayland-dev` y `libxkbcommon-dev` para compilar (los mismos que instala la CI).

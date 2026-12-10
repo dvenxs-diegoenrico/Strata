@@ -59,12 +59,23 @@ pub struct ToonLook {
     /// x: light above this, y: shadow below this, z: screentone period in art pixels,
     /// w: strength of crease lines (0 none, 1 full ink).
     pub bands: Vec4,
+    /// Season over everything: rgb multiplies the color, w is how much snow lies (0 to 1).
+    pub season: Vec4,
+    /// Snow color; w is 1 where this material can hold snow at all (not on the open sea).
+    pub snow: Vec4,
+    /// Ground detail: xy one atlas cell in sheet coordinates, z texels per world unit,
+    /// w how strongly the pattern shows (0 flat palette color, 1 full).
+    pub detail: Vec4,
 }
 
 #[derive(Asset, TypePath, AsBindGroup, Clone, Debug)]
 pub struct ToonMaterial {
     #[uniform(0)]
     pub look: ToonLook,
+    /// The packed pixel art, read by meshes whose vertices name a ground sprite (`relief`).
+    #[texture(1)]
+    #[sampler(2)]
+    pub atlas: Option<Handle<Image>>,
 }
 
 impl Material for ToonMaterial {
@@ -87,8 +98,36 @@ impl ToonMaterial {
                 half: Vec4::new(0.74, 0.73, 0.78, 1.0),
                 shadow: shadow.extend(1.0),
                 bands: Vec4::new(0.5, 0.16, 4.0, 0.85),
+                season: Vec3::ONE.extend(0.0),
+                snow: Vec4::new(0.86, 0.9, 0.93, 1.0),
+                detail: Vec4::new(0.0, 0.0, crate::atlas::TEXELS_PER_UNIT, 0.0),
             },
+            atlas: None,
         }
+    }
+
+    /// Ground detail from the packed pixel art. `cell` is one sprite cell in sheet coordinates.
+    pub fn with_atlas(mut self, atlas: Handle<Image>, cell: [f32; 2], strength: f32) -> Self {
+        self.atlas = Some(atlas);
+        self.look.detail = Vec4::new(cell[0], cell[1], crate::atlas::TEXELS_PER_UNIT, strength);
+        self
+    }
+
+    /// Snow color from the palette (linear).
+    pub fn with_snow(mut self, snow: Swatch) -> Self {
+        let [r, g, b, _] = snow.linear();
+        self.look.snow = Vec4::new(r, g, b, self.look.snow.w);
+        self
+    }
+
+    /// This material never holds snow (the open sea).
+    pub fn without_snow(mut self) -> Self {
+        self.look.snow.w = 0.0;
+        self
+    }
+
+    pub fn set_season(&mut self, season: crate::seasons::Season) {
+        self.look.season = season.tone().extend(season.snow());
     }
 }
 

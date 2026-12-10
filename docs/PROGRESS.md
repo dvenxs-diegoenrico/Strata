@@ -1,5 +1,16 @@
 # STRATA — progress log
 
+## Bevy, parte 3: la isla con su arte
+
+- Terreno por semilla (decisión del 10 de diciembre de 2026); la isla autorada no pasa a 3D.
+- El suelo lleva el dibujo del atlas de pixel art sobre los colores de la paleta, y se vuelve liso de lejos.
+  Ríos y lagos se ven como agua.
+- Pueblos en 3D: ayuntamiento con torre, casas según la población con estilo por pueblo y ruinas tras un daño.
+  Árboles en bosques, selvas y llanuras.
+- Estaciones y clima de la simulación: campos que cambian por estación y se secan en sequía, árboles con color de
+  estación y nieve en invierno.
+- Siguiente: parte 4, las personas.
+
 ## Bevy, parte 2: el estilo v2 en el render
 
 - La vista 3D se dibuja en píxeles de arte de 3×3 sin filtro. La cámara se ajusta a la rejilla de píxeles y desliza
