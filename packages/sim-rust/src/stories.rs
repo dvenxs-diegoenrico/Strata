@@ -20,7 +20,7 @@ pub struct Story {
     pub summary: String,
 }
 
-pub const PATTERNS: [&str; 10] = [
+pub const PATTERNS: [&str; 11] = [
     "Dinastía",
     "Del pueblo al trono",
     "Caída del gobernante",
@@ -31,6 +31,7 @@ pub const PATTERNS: [&str; 10] = [
     "Funeral multitudinario",
     "Guerra decisiva",
     "Diques salvadores",
+    "Cadena del desastre",
 ];
 
 /// All stories in the world, best first, at most `limit`.
@@ -44,6 +45,7 @@ pub fn sift(world: &World, limit: usize) -> Vec<Story> {
     rivalries(world, campaign, &mut stories);
     merchants(world, campaign, &mut stories);
     by_event(world, &events, &mut stories);
+    disaster_chains(&events, &mut stories);
     stories.sort_by(|a, b| {
         b.drama
             .cmp(&a.drama)
@@ -321,4 +323,74 @@ fn by_event(world: &World, events: &[&crate::campaign::Event], out: &mut Vec<Sto
         }
     }
     let _ = world;
+}
+
+/// Days after a disaster in which its consequences in the same town still count as its chain.
+const CHAIN_WINDOW: u32 = 336;
+
+/// Trigger -> relief -> what followed. Roots are the disasters that drew allied relief (the event
+/// the relief names as its cause); the tail is the town's own unrest, politics, flight, crime and
+/// rebuilding in the following year. Read-only, like the rest of the sifter.
+fn disaster_chains(events: &[&crate::campaign::Event], out: &mut Vec<Story>) {
+    for relief in events.iter().filter(|e| e.kind == EventKind::Relief) {
+        let (Some(root_id), Some(town)) = (relief.cause, relief.town) else {
+            continue;
+        };
+        let Some(root) = events.iter().find(|e| e.id == root_id) else {
+            continue;
+        };
+        let mut ids = chain(events, root_id, 1);
+        ids.push(relief.id);
+        let mut unrest = 0u32;
+        let mut politics = 0u32;
+        let mut flight = 0u32;
+        let mut rebuilt = false;
+        for e in events.iter().filter(|e| {
+            e.town == Some(town) && e.day >= root.day && e.day <= root.day + CHAIN_WINDOW
+        }) {
+            let hit = match e.kind {
+                EventKind::Unrest => {
+                    unrest += 1;
+                    true
+                }
+                EventKind::Politics => {
+                    politics += 1;
+                    true
+                }
+                EventKind::Relocation => {
+                    flight += 1;
+                    true
+                }
+                EventKind::Rebuild => {
+                    rebuilt = true;
+                    true
+                }
+                _ => false,
+            };
+            if hit && ids.len() < 12 && !ids.contains(&e.id) {
+                ids.push(e.id);
+            }
+        }
+        ids.sort_unstable();
+        ids.dedup();
+        let town_name = root.town.map_or("la isla", |t| TOWN_NAMES[t]);
+        let outcome = if rebuilt {
+            "se reconstruyó"
+        } else {
+            "siguió en ruinas"
+        };
+        out.push(Story {
+            pattern: "Cadena del desastre",
+            title: format!("Tras la catástrofe de {town_name}"),
+            cast: Vec::new(),
+            events: ids,
+            day: relief.day,
+            drama: 35 + unrest.min(10) * 3 + politics.min(5) * 6 + flight.min(5) * 2
+                + if rebuilt { 0 } else { 10 },
+            summary: format!(
+                "{} -> {} Al cabo del año: {unrest} sucesos de descontento, {politics} cambios de poder, {flight} huidas; {town_name} {outcome}.",
+                root.text, relief.text
+            ),
+        });
+    }
 }

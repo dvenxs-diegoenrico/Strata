@@ -1825,3 +1825,12 @@ sin socorro 5 717; sin bonus de hurtos 6 337; sin presión de descontento 7 762;
 contagio por mar 7 694. La ganancia es el socorro aliado (grano que sí importa con escasez) y el
 hurto como nivelador. No se tocó ninguna regla; se cierra la pregunta abierta de 27b en
 `docs/REPERCUSIONES.md`. **Next**: rumores y culpables tras un desastre; deudas y quiebras; terremoto.
+
+## Milestone 28 — Cadenas del desastre en las historias (solo lectura)
+
+`stories.rs` gana el patrón «Cadena del desastre»: desastre -> socorro aliado -> lo que siguió en
+el mismo pueblo durante un año (descontento, cambios de poder, huidas, reconstrucción). Solo
+lee el grafo causal: no toca replays ni hashes. Test: `tests/stories.rs`
+(`disaster_chains_link_trigger_relief_and_aftermath`, 4 semillas). Auditoría previa: las cinco
+ramas incendio/volcán/daños/aislar/remedición ya estaban fusionadas en `main`.
+**Next**: leyes que modifiquen los riesgos (códigos de obra, conscripción, subsidios).
