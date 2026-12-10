@@ -384,6 +384,9 @@ pub struct Campaign {
     unrest: [u32; TOWN_COUNT],
     protesting: [bool; TOWN_COUNT],
     last_unrest: [Option<usize>; TOWN_COUNT],
+    /// The protest or riot that opened the current unrest episode's chain (chronicle only);
+    /// `last_unrest` keeps the latest unrest event for depositions, risings and wars.
+    unrest_episode: [Option<usize>; TOWN_COUNT],
     levied: [u64; TOWN_COUNT],
     relief: [u64; TOWN_COUNT],
     unrest_totals: UnrestTotals,
@@ -517,6 +520,7 @@ impl Campaign {
             unrest: [0; TOWN_COUNT],
             protesting: [false; TOWN_COUNT],
             last_unrest: [None; TOWN_COUNT],
+            unrest_episode: [None; TOWN_COUNT],
             levied: [0; TOWN_COUNT],
             relief: [0; TOWN_COUNT],
             unrest_totals: UnrestTotals::default(),

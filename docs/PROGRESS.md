@@ -39,13 +39,29 @@
   cadena de un siglo, porque cada mes cita el anterior. Los desastres terminan en 3 o 4 eslabones:
   ninguno llega a oficios ni a disturbios. El resentimiento empuja el descontento sin enlace causal.
 
+### Crónica: episodios de descontento y enlace con desastres
+
+- Cada pueblo guarda dos cosas distintas. `last_unrest` sigue siendo el último suceso de
+  descontento, y las destituciones, alzamientos y guerras lo citan como causa, igual que antes.
+  `unrest_episode` solo encadena protestas y motines. Se vacía cuando el descontento baja de donde
+  lo deja un motín (150). La siguiente protesta abre un hilo propio.
+- Si un episodio empieza cuando el resentimiento por desastre es al menos la mitad de la presión,
+  la protesta cita ese desastre como causa.
+- Solo cambia el campo `cause` de sucesos de descontento; ninguna regla lee causas. Prueba: con 4
+  semillas y 100 años, todas las métricas de la auditoría salvo las de cadenas son idénticas, y el
+  informe de 100 años no cambia ni un byte. No hace falta versión de repetición; una partida vieja
+  vuelve a producir el mismo mundo, con la crónica mejor enlazada.
+- Profundidad máxima de cadena: de 95–162 a 15–27; media de 2,1–2,4 a 1,5–1,8 eslabones.
+- **Hallazgo de calibración:** el enlace con desastres casi nunca se activa, y con razón. En un siglo
+  (semilla 2), solo 22 de 148 episodios empiezan con resentimiento por desastre, y aporta de 1 a
+  9 puntos de una presión de 107 a 790 (1–8 %). Los desastres de este modelo casi no causan
+  disturbios. Para que lo hagan hay que recalibrar `data/world/aftermath.json` (`pressurePercent`,
+  puntos por muerte), y eso cambia resultados: necesita versión y una decisión de diseño.
+
 ### Próximo
 
 1. Tras fusionar «era rules»: palancas del jugador en una versión nueva de repetición.
-2. Enlazar el resentimiento por desastre con el suceso de descontento que provoca.
-3. Cortar la cadena de descontento cuando el pueblo se calma, para que cada crisis sea un hilo.
-4. Mientras el descontento sea una sola cadena por pueblo, la pestaña Crisis lo muestra como un
-   hilo de un siglo. Se corrige con el punto 3.
+2. Decidir si los desastres deben pesar más en el descontento (calibración de aftermath, con versión).
 
 ## Fundación de Puerto, primeras obras y relieve 2D
 

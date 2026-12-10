@@ -105,7 +105,17 @@ impl Campaign {
                 - relief)
                 .clamp(0, 1_000);
             self.unrest[town] = level as u32;
+            // Chronicle only (no rule reads a cause): an episode that starts while disaster
+            // resentment is at least half the pressure names that disaster as its cause.
+            let grief = self.grievance_pressure(town);
+            let opener =
+                if self.unrest_episode[town].is_none() && grief > 0 && grief * 2 >= pressure {
+                    self.disaster_cause[town]
+                } else {
+                    None
+                };
             if level >= rule.riot_at {
+                self.unrest_episode[town] = self.unrest_episode[town].or(opener);
                 self.riot(world, town);
             } else if level >= rule.protest_at && !self.protesting[town] {
                 self.unrest_totals.protests += 1;
@@ -113,15 +123,21 @@ impl Campaign {
                     EventKind::Unrest,
                     Some(town),
                     &[],
-                    self.last_unrest[town],
+                    self.unrest_episode[town].or(opener),
                     format!(
                         "Protestas en {}: el descontento llega a {level}.",
                         TOWN_NAMES[town]
                     ),
                 );
                 self.last_unrest[town] = Some(event);
+                self.unrest_episode[town] = Some(event);
             }
             self.protesting[town] = level >= rule.protest_at;
+            // Once unrest falls below where a riot leaves it, the episode is over: the next
+            // protest starts a thread of its own instead of extending a century-long chain.
+            if level < rule.after_riot {
+                self.unrest_episode[town] = None;
+            }
         }
     }
 
@@ -170,7 +186,7 @@ impl Campaign {
             EventKind::Unrest,
             Some(town),
             &[],
-            self.last_unrest[town],
+            self.unrest_episode[town],
             format!(
                 "Motín en {}: {} hogares pobres se reparten {taken} monedas de los acomodados.",
                 TOWN_NAMES[town],
@@ -178,6 +194,7 @@ impl Campaign {
             ),
         );
         self.last_unrest[town] = Some(event);
+        self.unrest_episode[town] = Some(event);
         let _ = world;
     }
 }
@@ -276,6 +293,67 @@ mod tests {
         campaign.monthly_unrest(&world);
         assert_eq!(campaign.total_coins(), coins);
         assert_eq!(campaign.unrest_totals().looted, 0);
+    }
+
+    fn last_unrest_event(campaign: &Campaign) -> &Event {
+        campaign
+            .events()
+            .filter(|e| e.kind == EventKind::Unrest)
+            .next_back()
+            .expect("an unrest event")
+    }
+
+    #[test]
+    fn a_calm_month_ends_the_episode_so_the_next_protest_starts_a_new_thread() {
+        let (world, mut campaign) = settled();
+        let old = campaign.event_add(EventKind::Unrest, Some(0), &[], None, "motín".into());
+        campaign.last_unrest[0] = Some(old);
+        campaign.unrest_episode[0] = Some(old);
+        campaign.unrest[0] = 0;
+        campaign.relief[0] = 40 * u64::from(world.towns[0].population);
+        campaign.monthly_unrest(&world);
+        assert!(campaign.unrest(0) < rules().after_riot as u32);
+        assert_eq!(campaign.unrest_episode[0], None, "calm closes the episode");
+        assert_eq!(
+            campaign.last_unrest[0],
+            Some(old),
+            "depositions still see the last unrest"
+        );
+        campaign.unrest[0] = 500;
+        campaign.protesting[0] = false;
+        campaign.monthly_unrest(&world);
+        assert!(campaign.unrest_totals().protests >= 1);
+        assert_eq!(last_unrest_event(&campaign).cause, None);
+    }
+
+    #[test]
+    fn a_protest_driven_by_disaster_resentment_names_the_disaster() {
+        let (world, mut campaign) = settled();
+        campaign.aftermath_on = true;
+        let flood = campaign.event_add(EventKind::Flood, Some(0), &[], None, "crecida".into());
+        campaign.disaster_cause[0] = Some(flood);
+        campaign.grievance[0] = 900;
+        campaign.unrest[0] = 0;
+        campaign.monthly_unrest(&world);
+        assert!(campaign.unrest(0) >= rules().protest_at as u32);
+        let protest = last_unrest_event(&campaign);
+        assert_eq!(protest.cause, Some(flood));
+        assert_eq!(campaign.unrest_episode[0], Some(protest.id));
+        assert_eq!(campaign.last_unrest[0], Some(protest.id));
+    }
+
+    #[test]
+    fn an_ongoing_episode_keeps_its_own_chain_even_after_a_disaster() {
+        let (world, mut campaign) = settled();
+        campaign.aftermath_on = true;
+        let riot = campaign.event_add(EventKind::Unrest, Some(0), &[], None, "motín".into());
+        let flood = campaign.event_add(EventKind::Flood, Some(0), &[], None, "crecida".into());
+        campaign.unrest_episode[0] = Some(riot);
+        campaign.disaster_cause[0] = Some(flood);
+        campaign.grievance[0] = 900;
+        campaign.unrest[0] = 0;
+        campaign.monthly_unrest(&world);
+        assert_eq!(last_unrest_event(&campaign).cause, Some(riot));
     }
 
     #[test]
