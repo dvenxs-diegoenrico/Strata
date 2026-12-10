@@ -12,6 +12,12 @@
   distintos, legitimidad media), desastres y reparación, y la profundidad de las causas.
   `chains.rs` sube de un suceso a su raíz (`causes`), baja a sus consecuencias (`consequences`) y
   ordena los hilos de crisis (`threads`). Ninguno escribe estado; no cambia partidas ni hashes.
+- **Historias → Crisis** (juego, tecla H): lista los hilos de crisis más largos. Cada uno
+  muestra pueblo, año, consecuencias, eslabones, muertes, oficios, disturbios y leyes. También
+  muestra la frase de la raíz y la de la última consecuencia («raíz » final»). **Ir** centra la vista
+  en el pueblo, como al pulsarlo en el mapa. **Vigilar** añade hasta 8 implicados vivos a Vigilados
+  (Padrón · S). Ninguno de los dos botones escribe una orden de repetición. Para capturarlo:
+  `strata-native --smoke-crisis DIR`, que guarda `crisis.png` y `crisis-ir.png`.
 - Coordinación: la sesión «era rules» (rama `claude/trusting-thompson-k0l9aw`) construye la capa de
   eras, leyes de era, facciones y modificadores con su propia versión de repetición. Esta rama no
   toca esas piezas. Las palancas nuevas del jugador (petición de ley, reconstrucción prioritaria,
@@ -38,7 +44,8 @@
 1. Tras fusionar «era rules»: palancas del jugador en una versión nueva de repetición.
 2. Enlazar el resentimiento por desastre con el suceso de descontento que provoca.
 3. Cortar la cadena de descontento cuando el pueblo se calma, para que cada crisis sea un hilo.
-4. Panel nativo de hilos (Historias → «¿Por qué?»), que use `chains::threads`.
+4. Mientras el descontento sea una sola cadena por pueblo, la pestaña Crisis lo muestra como un
+   hilo de un siglo. Se corrige con el punto 3.
 
 ## Fundación de Puerto, primeras obras y relieve 2D
 

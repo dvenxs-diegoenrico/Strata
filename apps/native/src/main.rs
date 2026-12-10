@@ -515,8 +515,24 @@ impl Demo {
             return;
         }
         if let Some(mut panel) = self.stories.take() {
-            if panel.click(cursor) {
-                self.stories = Some(panel);
+            match panel.click(cursor) {
+                stories_ui::Action::Close => {}
+                stories_ui::Action::Stay => self.stories = Some(panel),
+                stories_ui::Action::GoTo(town) => {
+                    // Only the view moves: the same as clicking the town on the map.
+                    self.select_town(town);
+                    if let Some(relief) = &mut self.relief {
+                        relief.focus_town(town);
+                    } else {
+                        self.view.focus(self.panorama_focus().center());
+                    }
+                    self.notify("Vista en el pueblo de la crisis.");
+                }
+                stories_ui::Action::Watch(people) => {
+                    self.watched.extend(people);
+                    self.stories = Some(panel);
+                    self.notify("Implicados añadidos a Vigilados (Padrón · S).");
+                }
             }
             return;
         }
@@ -1412,6 +1428,11 @@ async fn main() {
         .filter(|arg| arg == "--smoke-archipelago")
         .and_then(|_| std::env::args_os().nth(2))
         .map(std::path::PathBuf::from);
+    let crisis_shots = std::env::args_os()
+        .nth(1)
+        .filter(|arg| arg == "--smoke-crisis")
+        .and_then(|_| std::env::args_os().nth(2))
+        .map(std::path::PathBuf::from);
     let guide_shots = std::env::args_os()
         .nth(1)
         .filter(|arg| arg == "--smoke-guide")
@@ -1517,7 +1538,19 @@ async fn main() {
     }
     let mut pinch_distance: Option<f32> = None;
     let mut suppress_touch_click = false;
-    if guide_shots.is_some() {
+    if crisis_shots.is_some() {
+        demo.start();
+        // Twelve years: enough for epidemics and unrest to leave threads behind.
+        for _ in 0..12 * 336 {
+            demo.step_day();
+            demo.card = None;
+        }
+        // The followed person may have died on the way; the farewell is not what this shows.
+        demo.legacy = None;
+        demo.stories = Some(stories_ui::Stories::new(&demo));
+        demo.click(stories_ui::CRISIS_TAB.center(), &[]);
+        assert!(demo.stories.is_some());
+    } else if guide_shots.is_some() {
         guide::exercise(&mut demo);
     } else if tutorial_shots.is_some() {
         demo.click(menu::NEW.center(), &[]);
@@ -2192,6 +2225,20 @@ async fn main() {
                     assert!(demo.view.zoom() >= 4.1);
                 }
                 _ => return,
+            }
+            smoke_stage += 1;
+            next_frame().await;
+            continue;
+        }
+        if let Some(directory) = &crisis_shots {
+            let views = ["crisis.png", "crisis-ir.png"];
+            let output = directory.join(views[smoke_stage]);
+            get_screen_data().export_png(output.to_str().unwrap());
+            if smoke_stage == 0 {
+                demo.click(stories_ui::row_buttons(0).0.center(), &[]);
+                assert!(demo.stories.is_none(), "going to a town closes the panel");
+            } else {
+                return;
             }
             smoke_stage += 1;
             next_frame().await;
