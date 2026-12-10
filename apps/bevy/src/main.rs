@@ -12,9 +12,10 @@ use strata_bevy::camera::Orbit;
 use strata_bevy::look::LookPlugin;
 use strata_bevy::StrataPlugin;
 
-/// A picture of the island has hundreds of colors; a blank or failed frame has a handful. Only
-/// the lower half counts, away from the status line, whose smooth text has colors of its own.
-const MIN_COLORS: usize = 24;
+/// A frame where the 3D view failed is one flat color. The toon look uses few colors on purpose, so
+/// the bar is low. Only the lower half counts, away from the status line, whose smooth text has
+/// colors of its own.
+const MIN_COLORS: usize = 4;
 
 #[derive(Resource)]
 struct Capture {
