@@ -1,3 +1,4 @@
 docs/ramas/originales/** -text
 tools/strata/vendor/** linguist-vendored
 assets/packed/** -text
+data/art/palettes/** -text
