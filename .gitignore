@@ -15,3 +15,7 @@ node_modules/
 tools/demo/engine.bundle.js
 tools/viewer-3d/vendor/
 world-out.txt
+
+# era rule generator by-products
+data/era_rules/*.candidate.json
+data/era_rules/*.request.json

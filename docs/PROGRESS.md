@@ -1860,3 +1860,21 @@ sin socorro 5 717; sin bonus de hurtos 6 337; sin presión de descontento 7 762;
 contagio por mar 7 694. La ganancia es el socorro aliado (grano que sí importa con escasez) y el
 hurto como nivelador. No se tocó ninguna regla; se cierra la pregunta abierta de 27b en
 `docs/REPERCUSIONES.md`. **Next**: rumores y culpables tras un desastre; deudas y quiebras; terremoto.
+
+## Herramienta — Reglas por era: esquema, registros, validador y generador (sin cambios en la simulación)
+
+**Construido.** `schemas/world_rules.schema.json` (Draft 2020-12): un paquete por era con `laws`, `faction_events` y
+`world_modifiers`; deltas enteros −50..50, ids `law_*`/`evt_*`/`mod_*`, condiciones y efectos con discriminador `kind`.
+`scripts/extract_registries.mjs` deriva `data/registries/registries.json` de los datos reales: 7 eras
+(`era_signifiers.json`), 3 grupos del consejo (`GROUP_KEYS` de `council.rs`), 40 escalones de carrera (`careers.json`),
+7 niveles de medicina como descubrimientos (`medicine.json`) y las métricas con escalas y umbrales de `unrest`, `polity`,
+`statutes`, `laws`, `traits`. `scripts/validate_rules.mjs` aplica 4 puertas (esquema, referencias, equilibrio, ensayo
+en seco) y `scripts/generate_era_rules.mjs` pide un paquete a Claude y lo corrige con los errores del validador.
+Pruebas: `node --test scripts/validate_rules.test.mjs`. Ejemplo: `data/era_rules/origins-frontier.json`.
+**Desacuerdos con el diseño.** (1) DESIGN §9.4 dice que las eras son etiquetas emergentes, no puertas; un paquete por era
+supone reglas que se activan cuando la crónica nombra la era. Hay que decidir si eso es aceptable antes de cargarlos en la
+simulación. (2) No existe tabla de finales: los ids de final son los desenlaces que las capas ya producen (deposición,
+guerra civil, hambruna, ciclo de motines, continuidad) más los fallos de modo diseñados (linaje extinto, institución
+disuelta). (3) La simulación **no lee** estos paquetes; el ensayo en seco es un modelo mensual abstracto en JS con los
+umbrales de los datos, no `strata-report`. Cargarlos de verdad pide una capa nueva en `campaign/` con su versión de replay.
+**Siguiente.** Decidir (1) y, si se aprueba, una capa `era_rules` en Rust que lea los paquetes validados.

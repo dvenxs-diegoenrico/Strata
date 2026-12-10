@@ -24,6 +24,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   overrides generated art). `docs/ART_BIBLE.md` is the visual direction: every visible state must
   come from real simulation state.
 - `docs/REPERCUSIONES.md` map of cross-layer effects: read it before adding a feature.
+- `schemas/world_rules.schema.json` era rule bundles (`data/era_rules/<era_id>.json`: laws, faction events, world
+  modifiers). `scripts/` (Node, no deps): `extract_registries.mjs` derives `data/registries/registries.json` from real
+  data; `validate_rules.mjs` (4 gates); `generate_era_rules.mjs` (LLM draft + validate). The sim does not load bundles yet.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
 
@@ -71,6 +74,9 @@ change tick semantics.
 - Never edit a pinned hash/vector (TypeScript parity tests, replay fixtures) to make it pass without
   stating why the behavior change is intended: what changed, why, in `docs/PROGRESS.md` and the commit.
 - Never skip, loosen or delete a failing test to get green. Fix the cause.
+- Whenever you create or modify an era rule bundle (`data/era_rules/*.json`) or the schema, run
+  `node scripts/validate_rules.mjs <file>` and fix every gate error until it exits `0`; never loosen a gate to pass. If you
+  changed the data the registries come from, run `node scripts/extract_registries.mjs` first.
 - Read the `strata-report` output after each milestone; if the history is boring, fix rules before UI.
 - Update `docs/PROGRESS.md` at the end of each milestone (built, decisions, open questions, next).
 
