@@ -1,0 +1,182 @@
+//! Discovery layer: techniques held by each town's practitioners, lost without them, and eras
+//! named after what the island holds (DESIGN §9).
+use strata_sim::campaign::{self, CampaignOptions, Difficulty, EventKind};
+use strata_sim::demo_world::{World, TOWN_COUNT};
+use strata_sim::hash::Hasher;
+use strata_sim::{lab, replay};
+
+const DAYS: u32 = 336;
+const ON: CampaignOptions = CampaignOptions {
+    discoveries: true,
+    ..CampaignOptions::ALL
+};
+
+fn run(seed: u32, years: u32, options: CampaignOptions) -> World {
+    let mut world = World::new_campaign_with_options(seed, 1_100, Difficulty::Gentle, options);
+    for _ in 0..years * DAYS {
+        world.advance_day();
+    }
+    world
+}
+
+fn version_word(bytes: &[u8]) -> u32 {
+    u32::from_le_bytes(bytes[8..12].try_into().unwrap())
+}
+
+fn reseal(bytes: &[u8], word: u32) -> Vec<u8> {
+    let mut data = bytes[..bytes.len() - 8].to_vec();
+    data[8..12].copy_from_slice(&word.to_le_bytes());
+    for part in Hasher::default().bytes(&data).digest_parts() {
+        data.extend_from_slice(&part.to_le_bytes());
+    }
+    data
+}
+
+#[test]
+fn discoveries_never_mint_or_burn_money() {
+    let start = World::new_campaign_with_options(4, 1_100, Difficulty::Gentle, ON)
+        .campaign()
+        .unwrap()
+        .total_coins();
+    let world = run(4, 40, ON);
+    assert_eq!(world.campaign().unwrap().total_coins(), start);
+}
+
+#[test]
+fn the_layer_replays_exactly_and_is_flagged_in_bit_19() {
+    let world = run(5, 30, ON);
+    let bytes = replay::encode(&world);
+    assert_eq!(version_word(&bytes) >> 19 & 1, 1);
+    let restored = replay::restore(&bytes).unwrap();
+    let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());
+    assert!(b.discoveries_enabled());
+    for town in 0..TOWN_COUNT {
+        assert_eq!(a.techniques(town), b.techniques(town));
+        assert_eq!(a.field_knowledge(town), b.field_knowledge(town));
+    }
+    assert_eq!(a.current_era(), b.current_era());
+    assert!(a.events().eq(b.events()));
+    assert_eq!(replay::encode(&restored), bytes);
+    assert_eq!(
+        replay::encode(&run(5, 30, ON)),
+        bytes,
+        "same seed, same history"
+    );
+}
+
+#[test]
+fn without_the_layer_nothing_changes_in_the_header_or_the_chronicle() {
+    let world = run(5, 20, CampaignOptions::ALL);
+    let campaign = world.campaign().unwrap();
+    assert!(!campaign.discoveries_enabled() && campaign.current_era().is_none());
+    assert!(campaign.techniques(0).is_empty());
+    assert!(!campaign
+        .events()
+        .any(|e| matches!(e.kind, EventKind::Discovery | EventKind::Era)));
+    assert_eq!(version_word(&replay::encode(&world)) >> 19 & 1, 0);
+}
+
+#[test]
+fn a_forged_header_without_careers_is_refused() {
+    let world = run(3, 1, CampaignOptions::NONE);
+    let bytes = replay::encode(&world);
+    let word = version_word(&bytes);
+    assert!(replay::restore(&reseal(&bytes, word)).is_ok());
+    assert!(replay::restore(&reseal(&bytes, word | 1 << 19)).is_err());
+}
+
+#[test]
+fn a_town_only_holds_a_technique_with_its_prerequisites() {
+    for seed in [1, 2, 3] {
+        let mut world = World::new_campaign_with_options(seed, 1_100, Difficulty::Gentle, ON);
+        for _ in 0..60 {
+            for _ in 0..DAYS {
+                world.advance_day();
+            }
+            let campaign = world.campaign().unwrap();
+            for town in 0..TOWN_COUNT {
+                let held = campaign.techniques(town);
+                for id in &held {
+                    for need in campaign::technique_needs(id).unwrap() {
+                        let ok = match need.strip_prefix("medicine.t") {
+                            Some(tier) => campaign.medicine_tier() >= tier.parse().unwrap(),
+                            None => held.contains(&need.as_str()),
+                        };
+                        assert!(ok, "seed {seed}: town {town} holds {id} without {need}");
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn every_discovery_loss_and_era_has_a_cause_in_the_chronicle() {
+    let world = run(1, 80, ON);
+    let campaign = world.campaign().unwrap();
+    let events: Vec<_> = campaign.events().collect();
+    let by_id = |id: usize| events.iter().find(|e| e.id == id).copied();
+    let mut losses = 0;
+    for e in &events {
+        match e.kind {
+            EventKind::Discovery if e.text.contains(" pierde ") => {
+                losses += 1;
+                let cause = by_id(e.cause.expect("a loss names what was lost")).unwrap();
+                assert!(cause.kind == EventKind::Discovery && cause.town == e.town);
+            }
+            EventKind::Era => {
+                let cause = by_id(e.cause.expect("an era names what tipped it")).unwrap();
+                assert!(matches!(
+                    cause.kind,
+                    EventKind::Discovery | EventKind::Medicine | EventKind::Era
+                ));
+                assert!(cause.id < e.id);
+            }
+            _ => {}
+        }
+    }
+    let totals = campaign.discovery_totals().unwrap();
+    assert_eq!(losses, totals.lost);
+    assert!(totals.gained > 0 && totals.era_changes > 0);
+}
+
+#[test]
+fn top_ranks_wait_for_the_technique_that_opens_them() {
+    // (track, technique label in the chronicle) from data/world/discoveries.json.
+    let gates = [(0, "contabilidad"), (1, "albañilería"), (2, "escritura")];
+    let mut checked = 0;
+    for seed in [1, 4] {
+        let world = run(seed, 60, ON);
+        let events: Vec<_> = world.campaign().unwrap().events().collect();
+        for (track, label) in gates {
+            let top = format!(" a {} (", campaign::rank_title(track, 6));
+            for (i, e) in events.iter().enumerate() {
+                if e.kind != EventKind::Career
+                    || !e.text.contains(" ascendió ")
+                    || !e.text.contains(&top)
+                {
+                    continue;
+                }
+                checked += 1;
+                let last = events[..i].iter().rev().find(|d| {
+                    d.kind == EventKind::Discovery && d.town == e.town && d.text.contains(label)
+                });
+                assert!(
+                    last.is_some_and(|d| d.text.contains(" domina ")),
+                    "seed {seed}: {} without {label}",
+                    e.text
+                );
+            }
+        }
+    }
+    assert!(checked > 0, "some top rank must open in 60 years");
+}
+
+#[test]
+fn the_lab_pulls_in_careers_and_keeps_discoveries_out_of_all() {
+    let options = lab::parse_rules("discoveries").unwrap();
+    assert!(options.discoveries && options.careers);
+    assert!(!CampaignOptions::ALL.discoveries && !CampaignOptions::GAME.discoveries);
+    let code = lab::share_code(7, &options);
+    assert_eq!(lab::parse_share_code(&code).unwrap(), (7, options));
+}

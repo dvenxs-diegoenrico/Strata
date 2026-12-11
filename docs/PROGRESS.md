@@ -1962,3 +1962,208 @@ rasgos (`(v >> 16) & 1`). Medición (8 semillas, 60 años, todas las capas): pob
 6 991 (−3 %, ruido), muertos por incendio en la semilla 3: 36 → 15.
 **Open**: quién paga la reconstrucción (estado frente a privado) y la tasa de obras por ley de era.
 **Next**: consecuencias individuales (heridas, deudas) y oficios de respuesta.
+
+## Herramienta — Reglas por era: esquema, registros, validador y generador (sin cambios en la simulación)
+
+**Construido.** `schemas/world_rules.schema.json` (Draft 2020-12): un paquete por era con `laws`, `faction_events` y
+`world_modifiers`; deltas enteros −50..50, ids `law_*`/`evt_*`/`mod_*`, condiciones y efectos con discriminador `kind`.
+`scripts/extract_registries.mjs` deriva `data/registries/registries.json` de los datos reales: 7 eras
+(`era_signifiers.json`), 3 grupos del consejo (`GROUP_KEYS` de `council.rs`), 40 escalones de carrera (`careers.json`),
+7 niveles de medicina como descubrimientos (`medicine.json`) y las métricas con escalas y umbrales de `unrest`, `polity`,
+`statutes`, `laws`, `traits`. `scripts/validate_rules.mjs` aplica 4 puertas (esquema, referencias, equilibrio, ensayo
+en seco) y `scripts/generate_era_rules.mjs` pide un paquete a Claude y lo corrige con los errores del validador.
+Pruebas: `node --test scripts/validate_rules.test.mjs`. Ejemplo: `data/era_rules/origins-frontier.json`.
+**Desacuerdos con el diseño.** (1) DESIGN §9.4 dice que las eras son etiquetas emergentes, no puertas; un paquete por era
+supone reglas que se activan cuando la crónica nombra la era. Hay que decidir si eso es aceptable antes de cargarlos en la
+simulación. (2) No existe tabla de finales: los ids de final son los desenlaces que las capas ya producen (deposición,
+guerra civil, hambruna, ciclo de motines, continuidad) más los fallos de modo diseñados (linaje extinto, institución
+disuelta). (3) La simulación **no lee** estos paquetes; el ensayo en seco es un modelo mensual abstracto en JS con los
+umbrales de los datos, no `strata-report`. Cargarlos de verdad pide una capa nueva en `campaign/` con su versión de replay.
+**Siguiente.** Decidir (1) y, si se aprueba, una capa `era_rules` en Rust que lea los paquetes validados (hecho abajo,
+fuera del juego hasta decidir (1)).
+
+## Capa `era_rules` — los paquetes de era entran en la simulación (bit 17 de la cabecera, sin versión nueva)
+
+**Construido.** `campaign/era_rules.rs` analiza y compila un paquete (mismo formato que el esquema; rechaza
+exclusiones de un solo lado, deltas fuera de rango, ids desconocidos de medicina, carrera, estatuto o grupo) y embebe
+`data/era_rules/origins-frontier.json`. `campaign/era_layer.rs` lo aplica una vez al mes, después de las secuelas:
+modificadores, una propuesta de ley al año por pueblo (un mes después de la revisión de estatutos; el gobernante lleva la
+ley que su consejo prefiere por postura × peso × favor, y se vota por el camino del estatuto: decreto, consejo o
+referéndum según legitimidad) y sucesos de facción (flujo `campaign.era_rules`, enfriamiento por pueblo). Ganchos en
+cosecha, guardia, hurtos, saneamiento, descontento y ascensos: devuelven el valor tal cual sin la capa. Crónica:
+`EventKind::Law` para las votaciones y `EventKind::EraRule` (nuevo, al final del enum) para sucesos y modificadores.
+Cabecera: bit 17 (`ERA_RULES_FLAG`) y 13 bits de huella del paquete (18..=30); el número de versión no cambia porque
+también codifica las reglas del mapa. Una partida guardada con otra huella no carga («La partida usa otras reglas de
+era.»). `strata-report --era-rules | --era-bundle FILE | --era-json`; Lab: capa `era_rules` (arrastra consejo), fuera de
+`all`; el juego no la activa. Pruebas: `tests/era_rules.rs` (conservación, determinismo y replay, cabecera, huella
+ajena, paquete candidato, paquete roto, exclusiones, crónica, un paquete que nunca actúa deja la historia idéntica, Lab).
+**Puerta 4 sobre la simulación real.** `scripts/lib/rust_sim.mjs` ejecuta `strata-report` con el paquete candidato y sin
+la capa en las mismas semillas (capas del juego) y compara: S007 moneda no conservada, S008 población < 60 % de la base,
+S010 la simulación rechaza el paquete, S005 suceso > 2 por pueblo y año (errores); S003/S004/S006 avisos. Sin binario
+usa el modelo JS (`--model js|rust|auto`).
+**Decisiones tras leer `strata-report`.** (1) El primer cableado repetía cada año la misma ley rechazada: 210 rechazos
+en 100 años y el doble de destituciones (47 contra 21, semilla 42) por el coste de legitimidad. Ahora un rechazo bloquea
+esa ley 6 años en ese pueblo. (2) `town.treasury_per_person` como flujo anual (15 monedas por habitante y año contra una
+base de ~60) vaciaba las haciendas y dejaba sin socorro el descontento; ahora es un paso único del fondo al aprobarse la
+ley o empezar el modificador. (3) `town.harvest_permille` era solo el multiplicador (siempre ~1000) y «cosecha < 950»
+no podía cumplirse; ahora es multiplicador × tiempo de la estación. (4) La puerta real encontró dos fallos del paquete de
+ejemplo que el modelo JS no veía: «Ronda nocturna» pedía hurtos ≥ 2 ‰ (solo posible con secuelas) → ahora descontento
+≥ 250; y su estatuto `watch: high` casi duplicaba los motines (387 contra 206 en 3×25 años) → `mid`. Con esto, 6
+semillas × 40 años: motines 599 contra 485, destituciones+alzamientos 29 contra 19, población 6361 contra 6076.
+(5) Los ganchos devuelven su entrada intacta sin la capa: un `clamp(0, 1000)` del saneamiento convertía el −100 de un
+nivel de medicina en 0 y cambiaba todas las partidas aunque la capa estuviera apagada. Comprobado contra `63f28a4`:
+`strata-report` sin capas, con todas las de desastre y con las del juego da la misma salida byte a byte.
+Semilla 42, 100 años, capas del juego: sin la capa 91 motines, 0 destituciones, 1 alzamiento; con `--era-rules` 171
+motines, 4 destituciones, 3 alzamientos (15 leyes aprobadas, 5 rechazadas, 334 sucesos). El paquete de ejemplo agita;
+es una de las razones para dejarlo fuera de `all` y del juego.
+**Preguntas abiertas.** DESIGN §9.4 (eras como etiquetas, no puertas) sigue sin decidir: la capa aplica el paquete
+embebido desde el día 0, no cuando la crónica nombra la era. `Almacenes privados` nunca se aprueba: el Granero común gana
+siempre la primera propuesta y las excluye. Los pesos de final solo se cuentan (no hay finales en la simulación). Todas
+las leyes salvo una acaban aprobadas en todos los pueblos: falta derogación y que el favor cambie el voto.
+**Siguiente.** Calibrar con varios paquetes, derogación de leyes, elegir el paquete por era cuando exista el nombre de
+era en la crónica; luego decidir si entra en `all` y en el juego (con versión de replay propia).
+
+## Herramienta — `strata-audit`: auditoría de equilibrio sin pantalla (sin cambios en la simulación)
+
+**Construido.** `src/audit/mod.rs` corre una semilla mes a mes y mide lo que la simulación tiene: población (mínimo,
+extinción), muertes por hambre (sin grano / sin dinero), año de cada nivel de medicina, rangos de carrera, riqueza
+(mediana, 10 % superior, Gini), motines, destituciones, alzamientos, guerras, migración, desastres, estatutos finales por
+pueblo, precio del grano, leyes de era, eventos por tipo y un hash del estado final. Los finales se clasifican después con
+los umbrales del registro (por pueblo: guerra civil > destitución > hambruna > ciclo de motines > continuidad; la semilla
+toma su peor pueblo). `src/audit/flags.rs` resume y marca DEAD (< 2 %), DOMINANT (> 65 %), NOT_BUILT, EARLY, PRICE_SWING,
+EXTINCT y NOT_SCARCE (rango 6 > 5 % de los trabajadores). `bin/strata-audit.rs`: hilos solo en el binario, cada semilla con
+su mundo y resultados por índice, así que `--parallel` da los mismos bytes que en serie (comprobado);
+`--verify-determinism` corre todo dos veces y sale con 1 y un informe campo a campo si algo difiere. Pruebas en
+`tests/audit.rs`.
+**Desacuerdo con el pedido.** La simulación termina en el año 100 (`END_MONTH`), no hay eras, recursos estratégicos,
+ideologías ni finales como reglas, y hay 4 oficios × 6 rangos (no 70 carreras). `--years 500` se recorta a 100 con aviso.
+**Línea base** (`docs/audit/baseline_2026-12-10.*`, 50 semillas × 100 años, todas las capas, Gentle): determinismo idéntico
+en dos pasadas; mediana 5,9 s por partida (p95 8,5 s). Avisos: guerra civil 100 % de las semillas (76 % de los pueblos);
+gravamen 1500 72 %, arancel 150 76 %, obras 600 100 % de los pueblos; medicina T5 y T6 nunca, T4 2 %. Sin extinciones;
+rango 6 = 1,3 % de los trabajadores.
+**Siguiente.** Plan de ajuste por causa raíz: ver la sección siguiente.
+
+## Revisiones de equilibrio y revisión 1 candidata (cabecera bits 30-31, sin versión nueva; revisión 0 por defecto)
+
+**Construido.** `campaign/balance.rs` + `data/world/balance.json`. Una partida guarda la revisión de reglas con la que se
+jugó en los bits 30-31 de la palabra de versión y se reproduce con ella; las partidas anteriores leen 0 (reglas
+originales). `BALANCE_REVISION` (0) es la de las partidas nuevas; `LATEST_REVISION` (1) la más nueva que el programa
+conoce: `World::use_balance_revision` (solo en el día 0) y `strata-audit --revision N` la eligen; una partida con
+revisión mayor se rechaza. La huella del paquete de era baja de 13 a 12 bits (18-29) para dejar sitio: **las partidas
+guardadas con la capa `era_rules` antes de este cambio dejan de cargar** (la capa está apagada en el juego).
+`medicine.json` ya tenía el bloque `knowledge`; ahora la simulación lo lee en vez de las constantes 5 y 15 de `mod.rs`
+(mismos valores, sin cambio en la revisión 0). Pruebas: `tests/balance_revision.rs` (7).
+
+**Revisión 1 (candidata).** Decaimiento anual del saber médico 15 → 10 ‰, y plazas de rango 4 150 → 140 ‰ del gremio.
+Las plazas son acumulativas: el rango 3 exacto tenía 10 % y el 4 8 %, y con gremios pequeños el redondeo los igualaba
+(oficio de medicina 80/80 en las semillas 9-16 con la revisión 0); ahora 11 % y 7 %, pirámide en las tres ventanas de 8
+semillas (prueba nueva).
+
+**Hipótesis descartadas (medidas, no aplicadas).** (A) Una revisión de estatutos en años tranquilos para que las leyes
+también bajen: motines 140 → 260, destituciones 28 → 42, y los estatutos dominantes subieron (arancel 150 al 92 %). La
+mayoría del consejo (el pueblo, 40-70 % de la influencia) prefiere las opciones altas según `statutes.json`, y cada
+propuesta extra cuesta legitimidad. (B) Bajar `hungerPerDeath` 12 → 6 / 3: pueblos en guerra civil 189 → 176 / 169 de
+250 con el clasificador viejo, efecto débil. Ninguna de las dos entra.
+
+**Clasificador de finales corregido (herramienta).** Con los umbrales del registro sobre los 100 años, casi todos los
+pueblos daban guerra civil (93 de 189 en los años 0-9, la hambruna de fundación), y el ciclo de motines nunca se veía
+porque un motín devuelve el malestar a 150 antes de la muestra mensual. Ahora los finales se juzgan en los últimos 10
+años (`ENDING_WINDOW_YEARS`) y los motines se cuentan con `Campaign::town_riots`; `ending_years` guarda el primer año de
+cada umbral en toda la partida. La línea base anterior (`baseline_2026-12-10.*`, 100 % guerra civil) usaba el viejo.
+
+**Antes y después** (`docs/audit/revision{0,1}_2026-12-10.*`: 50 semillas × 100 años, todas las capas, Gentle,
+`--verify-determinism`: idénticas en dos pasadas las dos).
+
+| Métrica | Revisión 0 | Revisión 1 |
+|---|---|---|
+| Finales por semilla (guerra civil / destitución / hambruna / motines / continuidad, ‰) | 400 / 100 / 360 / 100 / 40 | 560 / 40 / 300 / 60 / 40 |
+| Finales por pueblo (continuidad / hambruna / motines / guerra civil / destitución, de 250) | 151 / 43 / 26 / 24 / 6 | 147 / 41 / 23 / 36 / 3 |
+| Medicina T3 (semillas, año mediano) | 88 %, año 44 | 96 %, año 33 |
+| Medicina T4 | 2 %, año 100 | 26 %, año 94 (primera en el 84) |
+| Medicina T5 / T6 | 0 / 0 | 0 / 0 |
+| Trabajadores por rango 1-6 (‰) | 492 / 273 / 94 / 88 / 38 / 13 | 493 / 266 / 105 / 81 / 39 / 13 |
+| Gravamen 1500 / arancel 150 / obras 600 (pueblos) | 72 % / 76 % / 100 % | 72 % / 78 % / 100 % |
+| Población final (mediana, mínimo) | 1362, 161 | 1547, 453 |
+| Población mínima en la partida (mediana, peor) | 623, 136 | 634, 351 |
+| Muertes por hambre (mediana) | 622 | 659 |
+| Motines / destituciones / alzamientos / guerras (mediana) | 140 / 28 / 10 / 18 | 135 / 29 / 10 / 18 |
+| Extinciones | 0 | 0 |
+| ms por partida (mediana / p95), días simulados/s | 5217 / 7381, 6440 | 6116 / 9143, 5493 |
+
+Lectura: la revisión 1 cumple lo que buscaba (T4 en el rango 10-30 %, más gente viva, pirámide de rangos robusta) y es
+más lenta porque hay más gente. Sube la guerra civil como final (24 → 36 pueblos): con más población, más motines por
+pueblo y más alzamientos que ganan. No es un ajuste de los finales.
+
+**Por qué no es la revisión por defecto.** Con la revisión 1 en todas las partidas fallan `tests/divergence.rs` (semilla
+1: 2 pueblos habitados en el año 100) y, solo con el cambio de medicina, `tests/careers.rs` (fe 39/40). Las dos pruebas
+miden 3 y 8 semillas y ya estaban en su margen con la revisión 0: semilla 1 con 405 habitantes (mínimo 400) y un pueblo
+de 1 persona contado como habitado; el oficio de medicina empata 80/80 en las semillas 9-16. En 12 semillas la revisión
+1 deja 53 pueblos habitados (igual que la 0) con más población (1338 vs 1172 de media). No se aflojan ni se buscan
+valores que pasen esas semillas: igual que la capa `era_rules`, la revisión queda como candidata.
+
+**Preguntas abiertas.** (1) Ampliar las semillas de `divergence.rs` y `careers.rs` (con umbrales medidos de nuevo) para
+que dejen de depender de una semilla, y entonces hacer la revisión 1 la de por defecto. (2) Estatutos dominantes: la
+causa son las preferencias de `statutes.json` (el pueblo prefiere gravamen, arancel y obras altos) más su mayoría de
+influencia, y la victoria rebelde que escribe las leyes del pueblo; es una decisión de diseño. (3) T5/T6 de medicina
+siguen sin alcanzarse en 100 años (umbrales 12000 y 24000).
+
+## Capa `discoveries` — árbol de descubrimientos y eras que lo siguen (DESIGN §9, bit 19 de la cabecera, sin versión nueva)
+
+**Antes, la fusión con `main`.** `main` trajo la capa `codes` en el bit 17, el mismo que usaba `era_rules`. Cabecera
+nueva: bit 17 `codes`, bit 18 `era_rules`, bit 19 `discoveries`, bits 20-29 huella del paquete de era (10 bits, antes 12
+en 18-29), bits 30-31 revisión de equilibrio. **Las partidas guardadas con la capa `era_rules` antes de la fusión dejan
+de cargar** (la capa está apagada en el juego; las partidas del juego no cambian). Las pruebas de `tests/era_rules.rs`
+se actualizaron a las posiciones nuevas a propósito.
+
+**Construido.** `data/world/discoveries.json` + `campaign/discoveries.rs`. El saber vive en cada pueblo, por campo
+(agricultura, oficios, comercio, letras): cada año, justo después de la medicina, `saber += puntos + (mejor pueblo −
+saber) × difusión − saber × decaimiento`. Los puntos salen de quien practica: adultos (agricultura), la pericia del
+gremio (oficios, comercio, fe) y los eruditos (gen 0); el hambre del año empuja la agricultura (§9.2: el problema empuja
+su campo) y la técnica `letters.schools` sube todo el aprendizaje. Una técnica se tiene mientras el saber del campo
+llegue al umbral, el pueblo esté habitado y tenga sus requisitos (los niveles de medicina cuentan en toda la isla); si
+no, se pierde (§9.1: el saber decae sin mantenimiento). Once técnicas en tres escalones (umbrales 2000 / 3000 / 5000),
+con efectos en cosecha, incendios, reconstrucción, hurtos, guardia y difusión, y tres que abren el rango 6 de su gremio
+(fe con escritura, oficios con cantería, comercio con contabilidad). La **era** es la última cuyos requisitos se tienen
+en algún pueblo; puede retroceder (§9.4). Eras 4-7 tienen `requires: null`: ninguna regla las alcanza todavía.
+Crónica: `EventKind::Discovery` (ganar con causa en el requisito más reciente, perder con causa en la ganancia) y
+`EventKind::Era` (causa en el requisito más reciente), al final del enum. Sin flujo de azar y sin dinero.
+Ganchos: `era_harvest/watch/theft`, `fire_chance_percent`, `rebuild_percent` y el ascenso (`rank_closed`) devuelven su
+entrada intacta sin la capa. `era_rules` acepta condiciones `discovery` con id de técnica. Cabecera: bit 19; la capa
+exige `careers` (una partida con el bit y sin carreras se rechaza). Lab: capa `discoveries` (arrastra carreras), fuera de
+`all` y del juego. `strata-report --discoveries`; `strata-audit` mide año de cada era y técnica, era final, ganadas,
+perdidas y conjuntos distintos de técnicas por pueblo. Registros: `scripts/lib/registries.mjs` lee las eras (etiqueta y
+requisitos) y las técnicas; el esquema acepta ids `campo.técnica`. El modelo JS de la puerta 4 solo avanza medicina.
+Pruebas: `tests/discoveries.rs` (8): conservación, replay exacto con el bit, capa apagada sin eventos ni bit, bit sin
+carreras rechazado, requisitos siempre tenidos, causas en pérdidas y eras, rangos 6 cerrados hasta la técnica, Lab.
+
+**Decisiones.** (1) Acumulación determinista en vez de tiradas de «inspiración»: §9.2 habla de agentes que descubren; el
+resultado medio es el mismo y no añade un flujo nuevo, y el saber ya se reparte por pericia real. (2) La huella del
+paquete de era no cubre `discoveries.json`: la capa es de laboratorio; cuando entre en el juego necesitará versión de
+replay propia. (3) Umbrales: con 1500 en el primer escalón la era 2 llegaba en el año 13 de mediana, demasiado pronto
+para una fundación con hambre; con 2000, año 19.
+
+**Medido** (`strata-audit --seeds 50 --rules all,discoveries --parallel`, 100 años, Gentle; contra `--rules all`):
+
+| Métrica | `all` | `all,discoveries` |
+|---|---|---|
+| Era 2 «Auge agrario y cívico» (semillas, año mediano) | — | 100 %, año 19 |
+| Era 3 «Era mercantil e industrial» | — | 78 %, año 77 |
+| Era al final: orígenes / agraria / mercantil (‰) | — | 20 / 200 / 780 |
+| Técnicas ganadas / perdidas por partida (mediana) | — | 45 / 8 (perdidas de 2 a 21) |
+| Conjuntos distintos de técnicas entre los 5 pueblos al final (mediana, mín-máx) | — | 3 (2-5) |
+| `letters.schools` (la más escasa) | — | 12 %, año 93 |
+| Muertes por hambre (mediana) | 609 | 504 |
+| Finales por semilla: guerra civil / destitución / hambruna / motines / continuidad (‰) | 520 / 20 / 340 / 40 / 80 | 360 / 80 / 420 / 20 / 120 |
+| Medicina T3 / T4 | 90 % / 0 % | 96 % / 4 % |
+
+Lectura: el saber se estanca en 2000-3000 a mitad de siglo y crece cuando la población y la pericia crecen; los
+pueblos pequeños pierden técnicas y la isla puede volver atrás. El arado y el molino bajan el hambre una sexta parte.
+
+**Preguntas abiertas.** (1) Eras 4-7 inalcanzables en 100 años (`END_MONTH`): hace falta más árbol y más tiempo, o
+aceptar que una partida vive tres eras. (2) La interfaz no muestra eras ni técnicas todavía. (3) El paquete de era no
+cambia con la era actual (`era_rules` sigue con `origins-frontier` todo el tiempo). (4) La otra sesión reescribe las
+carreras (70 carreras en 5 escalones abiertas por descubrimientos): los ids disponibles son `medicine.t0`-`t6` y las
+once técnicas de `discoveries.json`; el gancho `rank_closed` es el punto de unión. (5) La era 3 llega en el 78 % de las
+semillas: es progreso, no una opción que compita, así que no se marca como dominante; revisar cuando haya más eras.
+**Siguiente.** Mostrar era y técnicas en el juego (panel de gobierno y crónica), elegir el paquete de era por la era
+actual, y decidir con una versión de replay si la capa entra en el juego.

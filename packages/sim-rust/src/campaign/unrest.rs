@@ -52,6 +52,11 @@ pub struct UnrestTotals {
     pub looted: u64,
 }
 
+/// Percent of last month's unrest that carries over.
+pub(super) fn fade_percent() -> i64 {
+    rules().fade_percent
+}
+
 impl Campaign {
     pub fn unrest_enabled(&self) -> bool {
         self.unrest_on
@@ -59,6 +64,11 @@ impl Campaign {
 
     pub fn unrest(&self, town: usize) -> u32 {
         self.unrest.get(town).copied().unwrap_or(0)
+    }
+
+    /// Riots in a town since the start of the game.
+    pub fn town_riots(&self, town: usize) -> u32 {
+        self.riots_by_town[town]
     }
 
     pub fn unrest_totals(&self) -> UnrestTotals {
@@ -97,7 +107,8 @@ impl Campaign {
             let pressure = hungry[town] * 1_000 / people * rule.hunger_weight
                 + self.levied[town] as i64 * rule.tax_weight / people
                 + (share - rule.gap_floor).max(0) * rule.gap_weight / 10
-                + self.grievance_pressure(town);
+                + self.grievance_pressure(town)
+                + self.era_unrest_pressure(town);
             let relief = self.relief[town] as i64 * rule.relief_weight / people;
             self.levied[town] = 0;
             self.relief[town] = 0;
@@ -164,6 +175,7 @@ impl Campaign {
         self.homes[poor[0]].coins += left;
         self.unrest_totals.riots += 1;
         self.riots_month[town] += 1;
+        self.riots_by_town[town] += 1;
         self.unrest_totals.looted += taken;
         self.unrest[town] = rules().after_riot as u32;
         let event = self.event_add(
@@ -209,6 +221,8 @@ mod tests {
             aftermath: false,
             economy: false,
             traits: false,
+            era_rules: false,
+            discoveries: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

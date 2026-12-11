@@ -25,6 +25,8 @@ const REBELLION: CampaignOptions = CampaignOptions {
     aftermath: false,
     economy: false,
     traits: false,
+    era_rules: false,
+    discoveries: false,
     codes: false,
 };
 const DIPLOMACY: CampaignOptions = CampaignOptions {
@@ -40,6 +42,8 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     aftermath: false,
     economy: false,
     traits: false,
+    era_rules: false,
+    discoveries: false,
     codes: false,
     ..REBELLION
 };

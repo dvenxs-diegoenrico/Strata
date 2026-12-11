@@ -1,0 +1,212 @@
+use strata_sim::campaign::{self, CampaignOptions, Difficulty, EventKind};
+use strata_sim::demo_world::World;
+use strata_sim::hash::Hasher;
+use strata_sim::{lab, replay};
+
+const DAYS: u32 = 336;
+const BASE: CampaignOptions = CampaignOptions {
+    careers: true,
+    trade: true,
+    state: true,
+    justice: true,
+    rumors: true,
+    unrest: true,
+    polity: true,
+    council: true,
+    rebellion: true,
+    diplomacy: true,
+    migration: true,
+    funerals: true,
+    floods: true,
+    spoilage: true,
+    epidemics: false,
+    volcano: false,
+    fire: false,
+    damage: false,
+    aftermath: false,
+    economy: true,
+    traits: false,
+    codes: false,
+    era_rules: false,
+    discoveries: false,
+};
+const ERA: CampaignOptions = CampaignOptions {
+    era_rules: true,
+    discoveries: false,
+    ..BASE
+};
+const BUNDLE: &str = include_str!("../../../data/era_rules/origins-frontier.json");
+
+fn world(seed: u32, options: CampaignOptions) -> World {
+    World::new_campaign_with_options(seed, 1_100, Difficulty::Historical, options)
+}
+
+fn run(mut world: World, years: u32) -> World {
+    for _ in 0..years * DAYS {
+        world.advance_day();
+    }
+    world
+}
+
+fn version_word(world: &World) -> u32 {
+    u32::from_le_bytes(replay::encode(world)[8..12].try_into().unwrap())
+}
+
+#[test]
+fn era_rules_never_mint_or_burn_money() {
+    let start = world(4, ERA).campaign().unwrap().total_coins();
+    let world = run(world(4, ERA), 40);
+    let campaign = world.campaign().unwrap();
+    let totals = campaign.era_totals().unwrap();
+    assert!(
+        totals.laws_enacted > 0 && totals.events_fired > 0,
+        "{totals:?}"
+    );
+    assert!(
+        totals.coins_from_treasury + totals.coins_to_treasury > 0,
+        "{totals:?}"
+    );
+    assert_eq!(campaign.total_coins(), start);
+}
+
+#[test]
+fn era_games_are_deterministic_and_replay_exactly() {
+    let a = run(world(6, ERA), 25);
+    let b = run(world(6, ERA), 25);
+    assert_eq!(replay::encode(&a), replay::encode(&b));
+    let restored = replay::restore(&replay::encode(&a)).unwrap();
+    let (x, y) = (a.campaign().unwrap(), restored.campaign().unwrap());
+    assert!(y.era_rules_enabled());
+    assert_eq!(x.era_totals(), y.era_totals());
+    assert_eq!(restored.towns(), a.towns());
+    assert!(x.events().eq(y.events()));
+}
+
+#[test]
+fn the_header_records_the_flag_and_the_bundle_fingerprint() {
+    let on = version_word(&run(world(6, ERA), 1));
+    let off = version_word(&run(world(6, BASE), 1));
+    assert_eq!(off >> 18, 0, "no era bits without the layer");
+    assert_eq!(
+        on & 0xFFFF,
+        off & 0xFFFF,
+        "the layer does not change the version"
+    );
+    // Bit 17 is the codes layer (main); era rules moved to bit 18 and the fingerprint to 20..=29.
+    assert_eq!(on >> 18 & 1, 1);
+    assert_eq!(
+        on >> 20 & ((1 << campaign::ERA_FINGERPRINT_BITS) - 1),
+        campaign::era_fingerprint()
+    );
+}
+
+/// The save with another version word, sealed again so only the header check can refuse it.
+fn with_word(bytes: &[u8], word: u32) -> Vec<u8> {
+    let mut data = bytes[..bytes.len() - 8].to_vec();
+    data[8..12].copy_from_slice(&word.to_le_bytes());
+    for part in Hasher::default().bytes(&data).digest_parts() {
+        data.extend_from_slice(&part.to_le_bytes());
+    }
+    data
+}
+
+#[test]
+fn a_save_from_other_era_rules_is_refused() {
+    let world = run(world(6, ERA), 1);
+    let bytes = replay::encode(&world);
+    let word = version_word(&world);
+    assert!(replay::restore(&with_word(&bytes, word)).is_ok());
+    let other = word ^ 1 << 20;
+    assert_eq!(
+        replay::restore(&with_word(&bytes, other)).err(),
+        Some("La partida usa otras reglas de era.")
+    );
+    // Fingerprint bits without the flag are a forged header.
+    assert!(replay::restore(&with_word(&bytes, word & !(1 << 18))).is_err());
+}
+
+#[test]
+fn a_game_on_a_candidate_bundle_cannot_pass_as_the_embedded_one() {
+    let mut candidate = world(6, ERA);
+    candidate
+        .use_era_bundle(&BUNDLE.replace("Tierra virgen", "Tierra nueva"))
+        .unwrap();
+    let candidate = run(candidate, 1);
+    assert_ne!(
+        candidate.campaign().unwrap().era_bundle().unwrap().1,
+        campaign::era_fingerprint()
+    );
+    assert!(replay::restore(&replay::encode(&candidate)).is_err());
+}
+
+#[test]
+fn a_broken_bundle_is_refused_and_late_swaps_too() {
+    let mut fresh = world(6, ERA);
+    assert!(fresh.use_era_bundle("{}").is_err());
+    assert!(fresh
+        .use_era_bundle(&BUNDLE.replace("\"delta\": -20", "\"delta\": -90"))
+        .is_err());
+    let mut started = run(world(6, ERA), 1);
+    assert!(started.use_era_bundle(BUNDLE).is_err());
+    assert!(world(6, BASE).use_era_bundle(BUNDLE).is_err());
+}
+
+#[test]
+fn exclusive_laws_never_stand_together() {
+    for seed in 1..=4 {
+        let world = run(world(seed, ERA), 40);
+        let campaign = world.campaign().unwrap();
+        for town in 0..5 {
+            let laws = campaign.era_laws(town);
+            assert!(
+                !(laws.contains(&"Granero común") && laws.contains(&"Almacenes privados")),
+                "seed {seed} town {town}: {laws:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn every_vote_and_era_event_is_in_the_chronicle() {
+    let world = run(world(4, ERA), 40);
+    let campaign = world.campaign().unwrap();
+    let totals = campaign.era_totals().unwrap();
+    let votes = campaign
+        .events()
+        .filter(|e| e.kind == EventKind::Law && e.text.contains("la ley «"))
+        .count() as u32;
+    assert_eq!(votes, totals.laws_enacted + totals.laws_rejected);
+    let era = campaign
+        .events()
+        .filter(|e| e.kind == EventKind::EraRule)
+        .count() as u32;
+    assert!(era >= totals.events_fired, "{era} vs {totals:?}");
+}
+
+#[test]
+fn a_bundle_that_never_fires_leaves_history_untouched() {
+    let quiet = r#"{"era_id":"origins-frontier","version":1,"laws":[{"id":"law_never","name":"Nunca","summary":"x",
+        "enact_conditions":[{"kind":"metric","metric":"town.unrest","op":"gt","value":1500}],
+        "effects":[{"kind":"metric","target":"town.unrest","delta":-10},{"kind":"metric","target":"town.harvest_permille","delta":-10}],
+        "faction_stance":{"owners":1,"people":1,"faithful":1},"mutually_exclusive_with":[]}],
+        "faction_events":[],"world_modifiers":[]}"#;
+    let mut candidate = world(9, ERA);
+    candidate.use_era_bundle(quiet).unwrap();
+    let candidate = run(candidate, 30);
+    let plain = run(world(9, BASE), 30);
+    assert_eq!(candidate.towns(), plain.towns());
+    assert_eq!(
+        candidate.campaign().unwrap().unrest_totals(),
+        plain.campaign().unwrap().unrest_totals()
+    );
+}
+
+#[test]
+fn the_lab_pulls_in_the_council_and_keeps_era_rules_out_of_all() {
+    let options = lab::parse_rules("era_rules").unwrap();
+    assert!(options.era_rules && options.council && options.polity && options.state);
+    assert!(!CampaignOptions::ALL.era_rules);
+    let code = lab::share_code(7, &options);
+    assert_eq!(lab::parse_share_code(&code).unwrap(), (7, options));
+    assert!(!lab::parse_rules("era_rules,-council").unwrap().era_rules);
+}

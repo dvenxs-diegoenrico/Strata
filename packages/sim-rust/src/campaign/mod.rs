@@ -11,14 +11,18 @@ use rules::{life, medicine, verbs};
 use std::collections::BTreeMap;
 
 mod aftermath;
+mod balance;
 mod cards;
 mod careers;
 mod codes;
 mod council;
 mod damage;
 mod diplomacy;
+mod discoveries;
 mod economy;
 mod epidemics;
+mod era_layer;
+mod era_rules;
 mod fire;
 mod floods;
 mod funerals;
@@ -43,12 +47,24 @@ mod unrest;
 mod volcano;
 mod weather;
 pub use aftermath::AftermathTotals;
+pub use balance::{BALANCE_REVISION, LATEST_REVISION};
 pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
+pub use discoveries::{
+    era_ids, era_reachable, technique_ids, technique_needs, DiscoveryTotals,
+    Effects as DiscoveryEffects,
+};
 pub use economy::{EconomyMonth, HungerDeaths};
+pub use era_layer::EraTotals;
+pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
+
+/// Fingerprint of the embedded era bundle, as saves record it.
+pub fn era_fingerprint() -> u32 {
+    era_rules::embedded().fingerprint
+}
 pub use epidemics::{EpidemicTotals, EpidemicWatch};
 pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
@@ -297,6 +313,12 @@ pub enum EventKind {
     Founding,
     WorkStarted,
     WorkFinished,
+    /// A faction event or world modifier from the era rule bundle.
+    EraRule,
+    /// A town gains or loses a technique (discovery layer).
+    Discovery,
+    /// The island enters another era (discovery layer).
+    Era,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -389,6 +411,8 @@ pub struct Campaign {
     relief: [u64; TOWN_COUNT],
     unrest_totals: UnrestTotals,
     riots_month: [u32; TOWN_COUNT],
+    /// Riots per town since the start (read-only view for reports).
+    riots_by_town: [u32; TOWN_COUNT],
     polity: bool,
     seats: [Option<Seat>; TOWN_COUNT],
     polity_totals: PolityTotals,
@@ -454,6 +478,12 @@ pub struct Campaign {
     disaster_cause: [Option<usize>; TOWN_COUNT],
     fresh_disaster: [bool; TOWN_COUNT],
     aftermath_totals: AftermathTotals,
+    /// The era-rules layer, `None` when it is off.
+    era: Option<Box<era_layer::EraState>>,
+    /// The discovery layer, `None` when it is off.
+    discovery: Option<Box<discoveries::DiscoveryState>>,
+    /// Balance revision the game is played under (`balance.rs`).
+    revision: u8,
 }
 
 impl Campaign {
@@ -523,6 +553,7 @@ impl Campaign {
             relief: [0; TOWN_COUNT],
             unrest_totals: UnrestTotals::default(),
             riots_month: [0; TOWN_COUNT],
+            riots_by_town: [0; TOWN_COUNT],
             polity: false,
             council: false,
             seats: [None; TOWN_COUNT],
@@ -588,6 +619,9 @@ impl Campaign {
             disaster_cause: [None; TOWN_COUNT],
             fresh_disaster: [false; TOWN_COUNT],
             aftermath_totals: AftermathTotals::default(),
+            era: None,
+            discovery: None,
+            revision: BALANCE_REVISION,
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -893,6 +927,7 @@ impl Campaign {
             self.monthly_diplomacy(world);
             self.monthly_migration(world);
             self.monthly_aftermath(world);
+            self.monthly_era_rules(world);
             self.monthly_spoilage();
             self.families(world);
             self.guardians(world);
@@ -906,6 +941,7 @@ impl Campaign {
         self.refresh_markets(world);
         if self.day.is_multiple_of(DAYS_PER_YEAR) {
             self.medicine(world);
+            self.yearly_discoveries(world);
         }
     }
 
@@ -1036,7 +1072,8 @@ impl Campaign {
             })
             .collect();
         let mut lost_harvest = 0u64;
-        let trait_mult: [u64; TOWN_COUNT] = std::array::from_fn(|i| self.trait_harvest(i, 1_000));
+        let trait_mult: [u64; TOWN_COUNT] =
+            std::array::from_fn(|i| self.era_harvest(i, self.trait_harvest(i, 1_000)));
         let caps: [u32; TOWN_COUNT] = std::array::from_fn(|i| self.granary_cap(&world.towns[i]));
         let crew = if self.crew_busy() {
             self.crew_percent()
@@ -1275,6 +1312,9 @@ impl Campaign {
                 }
             }
         }
+        for &(_, town, _) in &hunger_events {
+            self.note_hunger(town);
+        }
         for (id, town, lack) in hunger_events {
             let reason = if lack {
                 "se agotó el grano"
@@ -1313,8 +1353,10 @@ impl Campaign {
                 candidates[person.town].push(id);
             }
         }
-        self.knowledge += scholar_int * 5 / 128;
-        self.knowledge -= self.knowledge * 15 / 1_000;
+        let k = &medicine().knowledge;
+        self.knowledge += scholar_int * k.per_scholar_points / 128;
+        self.knowledge -=
+            self.knowledge * self.knowledge_decay_permille(k.decay_permille_per_year) / 1_000;
         let tier = medicine()
             .tiers
             .partition_point(|tier| tier.unlock_knowledge <= self.knowledge)
@@ -1349,6 +1391,15 @@ impl Campaign {
 }
 
 impl World {
+    /// Run this game with another era bundle (a candidate under test). Only before the first
+    /// day of a game with the era-rules layer; saves of such a game will not load.
+    pub fn use_era_bundle(&mut self, json: &str) -> Result<(), String> {
+        self.campaign
+            .as_mut()
+            .ok_or_else(|| "era bundle: not a campaign".to_string())?
+            .use_era_bundle(json)
+    }
+
     pub fn new_campaign(seed: u32, founders: u32, difficulty: Difficulty) -> Self {
         Self::campaign_with_map(seed, founders, difficulty, MapRules::Original)
     }
@@ -1364,6 +1415,20 @@ impl World {
         campaign.refresh_markets(&mut world);
         world.campaign = Some(campaign);
         world
+    }
+
+    /// Play this game under an earlier balance revision (to compare rules). Only before the first
+    /// day; saves record it and replay with it.
+    pub fn use_balance_revision(&mut self, revision: u8) -> Result<(), &'static str> {
+        self.campaign
+            .as_mut()
+            .ok_or("No es una campaña.")?
+            .set_balance_revision(revision)
+    }
+
+    /// For `replay::restore` only: set what the save header says before the first day.
+    pub(crate) fn campaign_mut_for_replay(&mut self) -> Option<&mut Campaign> {
+        self.campaign.as_mut()
     }
 
     pub fn campaign(&self) -> Option<&Campaign> {

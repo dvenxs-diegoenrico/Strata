@@ -24,7 +24,7 @@ pub const TARIFF: usize = 1;
 pub const WORKS: usize = 2;
 pub const WATCH: usize = 3;
 pub const GROUPS: [&str; 3] = ["propietarios", "pueblo", "devotos"];
-const GROUP_KEYS: [&str; 3] = ["owners", "people", "faithful"];
+pub(super) const GROUP_KEYS: [&str; 3] = ["owners", "people", "faithful"];
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -99,6 +99,19 @@ impl Campaign {
 
     pub fn clout(&self, town: usize) -> Clout {
         self.clouts.get(town).copied().unwrap_or_default()
+    }
+
+    /// Index of a statute by its data id (`levy`, `tariff`, `works`, `watch`).
+    pub(super) fn statute_index(id: &str) -> Option<usize> {
+        rules().statutes.iter().position(|s| s.id == id)
+    }
+
+    /// Set a statute in a town by an era law, keeping the seat's levy rate in step.
+    pub(super) fn set_statute(&mut self, town: usize, which: usize, level: u8) {
+        if let Some(seat) = self.seats[town].as_mut() {
+            seat.laws[which] = level;
+            seat.levy_permille = rules().statutes[LEVY].options[usize::from(seat.laws[LEVY])];
+        }
     }
 
     pub(super) fn statute_default(&self, which: usize) -> u64 {
@@ -316,6 +329,28 @@ impl Campaign {
     }
 }
 
+/// How a proposal is decided and what it costs the ruler, as for statutes: decree above
+/// `decreeAbove` legitimacy, council vote (clout) above `voteAbove`, referendum (adults) below.
+/// Returns (path, passed, legitimacy change).
+pub(super) fn ballot(legitimacy: u32, yes: u32, no: u32, adults_yes: u32) -> (usize, bool, i64) {
+    let rule = rules();
+    let (path, passed) = if legitimacy > rule.decree_above {
+        (0, true)
+    } else if legitimacy > rule.vote_above {
+        (1, yes > 500)
+    } else {
+        (2, adults_yes > 500)
+    };
+    let change = if !passed {
+        -rule.failed_cost
+    } else if path == 0 && no > 500 {
+        -rule.opposed_cost
+    } else {
+        -i64::from(no) / rule.grievance_divisor
+    };
+    (path, passed, change)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -343,6 +378,8 @@ mod tests {
             aftermath: false,
             economy: false,
             traits: false,
+            era_rules: false,
+            discoveries: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

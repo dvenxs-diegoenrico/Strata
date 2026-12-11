@@ -3,6 +3,7 @@
 pub mod calendar;
 pub mod demo_world;
 pub use demo_world::campaign;
+pub mod audit;
 pub mod hash;
 pub mod lab;
 pub mod market;

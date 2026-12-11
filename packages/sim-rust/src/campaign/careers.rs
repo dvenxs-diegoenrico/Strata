@@ -137,6 +137,11 @@ pub(super) fn track_by_id(id: &str) -> Option<usize> {
     careers().tracks.iter().position(|track| track.id == id)
 }
 
+/// Index of a career track by its data id (`trade`, `craft`, ...).
+pub(super) fn track_index(id: &str) -> Option<usize> {
+    careers().tracks.iter().position(|t| t.id == id)
+}
+
 pub fn track_count() -> usize {
     careers().tracks.len()
 }
@@ -302,7 +307,10 @@ impl Campaign {
                 }
             }
         }
-        let slots = ceil_share(group.len(), rung.slots_permille);
+        let slots = ceil_share(
+            group.len(),
+            self.slots_permille(target, rung.slots_permille),
+        );
         if holders >= slots {
             missing.push("No hay plaza libre en el pueblo".to_owned());
         }
@@ -457,8 +465,14 @@ impl Campaign {
         for town in 0..TOWN_COUNT {
             for track in 0..rules.tracks.len() {
                 for target in (2..=RANKS).rev() {
+                    if self.rank_closed(town, track, target) {
+                        continue;
+                    }
                     let group = self.group(world, town, track as u8);
-                    let slots = ceil_share(group.len(), rules.ladder[target - 1].slots_permille);
+                    let slots = ceil_share(
+                        group.len(),
+                        self.slots_permille(target, rules.ladder[target - 1].slots_permille),
+                    );
                     let holders = group
                         .iter()
                         .filter(|(_, job)| usize::from(job.rank) >= target)

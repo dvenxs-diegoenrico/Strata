@@ -206,6 +206,15 @@ pub(super) fn life() -> &'static LifeRules {
 #[derive(Deserialize)]
 pub(super) struct MedicineRules {
     pub tiers: Vec<MedicineTier>,
+    pub knowledge: Knowledge,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Knowledge {
+    /// Knowledge a year per 128 points of intelligence among those who study.
+    pub per_scholar_points: u32,
+    pub decay_permille_per_year: u32,
 }
 
 #[derive(Deserialize)]

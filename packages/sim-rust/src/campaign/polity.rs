@@ -263,6 +263,8 @@ mod tests {
             aftermath: false,
             economy: false,
             traits: false,
+            era_rules: false,
+            discoveries: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

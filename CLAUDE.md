@@ -28,6 +28,22 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   overrides generated art). `docs/ART_BIBLE.md` is the visual direction: every visible state must
   come from real simulation state.
 - `docs/REPERCUSIONES.md` map of cross-layer effects: read it before adding a feature.
+- `schemas/world_rules.schema.json` era rule bundles (`data/era_rules/<era_id>.json`: laws, faction events, world
+  modifiers). `scripts/` (Node, no deps): `extract_registries.mjs` derives `data/registries/registries.json` from real
+  data; `validate_rules.mjs` (4 gates; gate 4 runs `strata-report` when it is built, else a JS model);
+  `generate_era_rules.mjs` (LLM draft + validate). The sim embeds `origins-frontier.json` in the `era_rules` layer
+  (`campaign/era_rules.rs` parses, `era_layer.rs` applies; replay version-word bit 18 + 10-bit bundle fingerprint in bits 20-29, no version bump; bit 17 is `codes`).
+  It is off in the game and out of the Lab's `all` until calibrated.
+- Discovery layer (`campaign/discoveries.rs`, `data/world/discoveries.json`, DESIGN §9): per-town knowledge per field,
+  techniques with prerequisites (held while knowledge stays over the threshold), eras as labels that follow what is held
+  (can fall back; eras 4-7 have `requires: null`). Version-word bit 19, needs `careers`; off in the game and out of `all`.
+  Its hooks (harvest, watch, theft, fire, rebuild, `rank_closed`) return their input unchanged when the layer is off.
+- `src/audit/` + `bin/strata-audit.rs` headless balance audit: multi-seed runs (`--parallel` gives the same bytes as
+  sequential), `--verify-determinism`, endings classified from registry thresholds, dead/dominant flags (<2 % / >65 %),
+  `audit_report.json`. Runs stop at year 100 (`END_MONTH`). Baseline reports live in `docs/audit/`.
+- Balance revisions (`campaign/balance.rs`, `data/world/balance.json`): a save stores the rule revision it was played
+  under in version-word bits 30-31 and replays with it (old saves read 0). New games use `BALANCE_REVISION` (0);
+  `LATEST_REVISION` (1) is a candidate chosen with `World::use_balance_revision` / `strata-audit --revision 1`.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
 
@@ -75,6 +91,11 @@ change tick semantics.
 - Never edit a pinned hash/vector (TypeScript parity tests, replay fixtures) to make it pass without
   stating why the behavior change is intended: what changed, why, in `docs/PROGRESS.md` and the commit.
 - Never skip, loosen or delete a failing test to get green. Fix the cause.
+- Whenever you create or modify an era rule bundle (`data/era_rules/*.json`) or the schema, run
+  `node scripts/validate_rules.mjs <file>` and fix every gate error until it exits `0`; never loosen a gate to pass. If you
+  changed the data the registries come from, run `node scripts/extract_registries.mjs` first. Build
+  `cargo build --release -p strata-sim` first so gate 4 runs the real sim. Changing the embedded bundle changes its
+  fingerprint: saves made with the old one stop loading (on purpose); say so in `docs/PROGRESS.md`.
 - Read the `strata-report` output after each milestone; if the history is boring, fix rules before UI.
 - Update `docs/PROGRESS.md` at the end of each milestone (built, decisions, open questions, next).
 
@@ -97,5 +118,9 @@ change tick semantics.
   [--founders 1100] [--historical] [--map] [--houses] [--family ID] [--demography]
   [--tree auto|ID] [--stats] [--stories] [--load FILE] [--record FILE]` plus the rule layers, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
-  --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table).
+  --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
+  `--discoveries` (knowledge, techniques and eras per town), `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  (one machine-readable line, also without the layer as a baseline).
+- `strata-audit`: `cargo run --release -p strata-sim --bin strata-audit -- [--seeds 50] [--seed-start 1] [--years 100]
+  [--rules all] [--revision N] [--parallel] [--verify-determinism] [--json audit_report.json]` (exit 1 if determinism breaks).
 - In the game: `F` linage panel (descent tree, stats), `C` chronicle, `P` census, `S` followed, `G` guide, `O` government, `H` stories.

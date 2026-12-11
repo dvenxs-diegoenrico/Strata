@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://strata.local/schemas/world_rules.schema.json",
+  "title": "Strata era rule bundle",
+  "description": "Laws, faction events and world modifiers for one era. Enums for eras, factions, statutes and metrics mirror data/registries/registries.json (validate_rules.mjs gate 2 fails if they drift). Career, discovery and ending ids are checked against the registry, not here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["era_id", "version", "laws", "faction_events", "world_modifiers"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "era_id": { "$ref": "#/$defs/EraId" },
+    "version": { "const": 1 },
+    "laws": { "type": "array", "minItems": 1, "maxItems": 12, "items": { "$ref": "#/$defs/Law" } },
+    "faction_events": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/FactionEvent" } },
+    "world_modifiers": { "type": "array", "maxItems": 12, "items": { "$ref": "#/$defs/WorldModifier" } }
+  },
+  "$defs": {
+    "EraId": {
+      "enum": ["origins-frontier", "agrarian-civic", "mercantile-industrial", "grid-broadcast", "internet-network", "automated-bio", "strata-horizon"]
+    },
+    "FactionId": { "enum": ["owners", "people", "faithful"] },
+    "StatuteId": { "enum": ["levy", "tariff", "works", "watch"] },
+    "MetricId": {
+      "enum": ["town.unrest", "seat.legitimacy", "town.treasury_per_person", "town.harvest_permille", "town.watch_permille", "town.theft_permille", "town.sanitation"]
+    },
+    "LawId": { "type": "string", "pattern": "^law_[a-z0-9]+(_[a-z0-9]+)*$", "maxLength": 40 },
+    "EventId": { "type": "string", "pattern": "^evt_[a-z0-9]+(_[a-z0-9]+)*$", "maxLength": 40 },
+    "ModifierId": { "type": "string", "pattern": "^mod_[a-z0-9]+(_[a-z0-9]+)*$", "maxLength": 40 },
+    "CareerTierId": { "type": "string", "pattern": "^[a-z]+\\.r([1-9]|10)$" },
+    "DiscoveryId": { "type": "string", "pattern": "^[a-z]+\\.(t[0-9]+|[a-z]+(_[a-z]+)*)$", "description": "A medicine tier (medicine.tN) or a technique of data/world/discoveries.json; gate 2 checks it exists." },
+    "EndingId": { "type": "string", "pattern": "^[a-z]+(_[a-z]+)*$", "maxLength": 32 },
+    "Name": { "type": "string", "minLength": 3, "maxLength": 48 },
+    "Summary": { "type": "string", "minLength": 3, "maxLength": 160 },
+    "Delta": { "type": "integer", "minimum": -50, "maximum": 50, "not": { "const": 0 } },
+    "Stance": { "type": "integer", "minimum": -3, "maximum": 3 },
+    "Condition": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "metric", "op", "value"],
+          "properties": {
+            "kind": { "const": "metric" },
+            "metric": { "$ref": "#/$defs/MetricId" },
+            "op": { "enum": ["lt", "lte", "eq", "gte", "gt"] },
+            "value": { "type": "integer", "minimum": 0, "maximum": 1500 }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "discovery", "op"],
+          "properties": {
+            "kind": { "const": "discovery" },
+            "discovery": { "$ref": "#/$defs/DiscoveryId" },
+            "op": { "enum": ["known", "unknown"] }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "law", "op"],
+          "properties": {
+            "kind": { "const": "law" },
+            "law": { "$ref": "#/$defs/LawId" },
+            "op": { "enum": ["enacted", "repealed"] }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "faction", "op", "value"],
+          "properties": {
+            "kind": { "const": "faction" },
+            "faction": { "$ref": "#/$defs/FactionId" },
+            "op": { "enum": ["lt", "lte", "gte", "gt"] },
+            "value": { "type": "integer", "minimum": 0, "maximum": 1000 }
+          }
+        }
+      ]
+    },
+    "Effect": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "target", "delta"],
+          "properties": {
+            "kind": { "const": "metric" },
+            "target": { "$ref": "#/$defs/MetricId" },
+            "delta": { "$ref": "#/$defs/Delta" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "target", "delta"],
+          "properties": {
+            "kind": { "const": "faction" },
+            "target": { "$ref": "#/$defs/FactionId" },
+            "delta": { "$ref": "#/$defs/Delta" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "target", "op"],
+          "properties": {
+            "kind": { "const": "career_gate" },
+            "target": { "$ref": "#/$defs/CareerTierId" },
+            "op": { "enum": ["open", "close"] }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "target", "delta"],
+          "properties": {
+            "kind": { "const": "ending_weight" },
+            "target": { "$ref": "#/$defs/EndingId" },
+            "delta": { "$ref": "#/$defs/Delta" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "target", "level"],
+          "properties": {
+            "kind": { "const": "statute" },
+            "target": { "$ref": "#/$defs/StatuteId" },
+            "level": { "enum": ["low", "mid", "high"] }
+          }
+        }
+      ]
+    },
+    "Law": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "summary", "effects", "faction_stance", "mutually_exclusive_with"],
+      "properties": {
+        "id": { "$ref": "#/$defs/LawId" },
+        "name": { "$ref": "#/$defs/Name" },
+        "summary": { "$ref": "#/$defs/Summary" },
+        "enact_conditions": { "type": "array", "maxItems": 4, "items": { "$ref": "#/$defs/Condition" } },
+        "effects": { "type": "array", "minItems": 2, "maxItems": 8, "items": { "$ref": "#/$defs/Effect" } },
+        "faction_stance": {
+          "type": "object", "additionalProperties": false, "required": ["owners", "people", "faithful"],
+          "properties": {
+            "owners": { "$ref": "#/$defs/Stance" },
+            "people": { "$ref": "#/$defs/Stance" },
+            "faithful": { "$ref": "#/$defs/Stance" }
+          }
+        },
+        "mutually_exclusive_with": { "type": "array", "maxItems": 6, "uniqueItems": true, "items": { "$ref": "#/$defs/LawId" } }
+      }
+    },
+    "Choice": {
+      "type": "object", "additionalProperties": false, "required": ["label", "effects"],
+      "properties": {
+        "label": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "effects": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "$ref": "#/$defs/Effect" } }
+      }
+    },
+    "FactionEvent": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "faction", "trigger", "chance_permille", "cooldown_months", "choices"],
+      "properties": {
+        "id": { "$ref": "#/$defs/EventId" },
+        "name": { "$ref": "#/$defs/Name" },
+        "summary": { "$ref": "#/$defs/Summary" },
+        "faction": { "$ref": "#/$defs/FactionId" },
+        "trigger": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "$ref": "#/$defs/Condition" } },
+        "chance_permille": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "cooldown_months": { "type": "integer", "minimum": 1, "maximum": 240 },
+        "choices": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "$ref": "#/$defs/Choice" } }
+      }
+    },
+    "WorldModifier": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "scope", "stacking", "duration_months", "effects"],
+      "properties": {
+        "id": { "$ref": "#/$defs/ModifierId" },
+        "name": { "$ref": "#/$defs/Name" },
+        "summary": { "$ref": "#/$defs/Summary" },
+        "scope": { "enum": ["world", "town", "faction"] },
+        "faction": { "$ref": "#/$defs/FactionId" },
+        "stacking": { "enum": ["unique", "refresh", "additive", "highest"] },
+        "duration_months": { "type": "integer", "minimum": 0, "maximum": 1200, "description": "0 = permanent for the era" },
+        "requires": { "type": "array", "maxItems": 3, "items": { "$ref": "#/$defs/Condition" } },
+        "effects": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "$ref": "#/$defs/Effect" } }
+      }
+    }
+  }
+}

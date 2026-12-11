@@ -7,7 +7,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -39,7 +39,11 @@ struct Options {
     aftermath: bool,
     economy: bool,
     traits: bool,
+    era_rules: bool,
+    era_bundle: Option<String>,
+    era_json: bool,
     codes: bool,
+    discoveries: bool,
     stats: bool,
     stories: bool,
     series: bool,
@@ -80,7 +84,11 @@ fn options() -> Result<Option<Options>, String> {
         aftermath: false,
         economy: false,
         traits: false,
+        era_rules: false,
+        era_bundle: None,
+        era_json: false,
         codes: false,
+        discoveries: false,
         stats: false,
         stories: false,
         series: false,
@@ -136,7 +144,15 @@ fn options() -> Result<Option<Options>, String> {
             "--stats" => options.stats = true,
             "--economy" => options.economy = true,
             "--traits" => options.traits = true,
+            "--era-rules" => options.era_rules = true,
+            "--era-bundle" => {
+                options.era_bundle = Some(value()?);
+                options.era_rules = true;
+            }
+            // Without the layer it prints the same history figures, as a baseline.
+            "--era-json" => options.era_json = true,
             "--codes" => options.codes = true,
+            "--discoveries" => options.discoveries = true,
             "--stories" => options.stories = true,
             "--tree" => {
                 let arg = value()?;
@@ -466,6 +482,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         println!("{USAGE}");
         return Ok(());
     };
+    let loaded = options.load.is_some();
     let mut world = if let Some(path) = options.load {
         if fs::metadata(&path)?.len() > MAX_SAVE_BYTES as u64 {
             return Err("El archivo excede el tamaño de un replay.".into());
@@ -498,10 +515,18 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 aftermath: options.aftermath,
                 economy: options.economy,
                 traits: options.traits,
+                era_rules: options.era_rules,
                 codes: options.codes,
+                discoveries: options.discoveries,
             },
         )
     };
+    if let Some(path) = &options.era_bundle {
+        if loaded || options.record.is_some() {
+            return Err("--era-bundle no se combina con --load ni --record.".into());
+        }
+        world.use_era_bundle(&fs::read_to_string(path)?)?;
+    }
     let starting_coins: u64 = world
         .towns()
         .iter()
@@ -595,6 +620,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if campaign.aftermath_enabled() {
             print_aftermath(campaign);
+        }
+        if campaign.era_rules_enabled() || options.era_json {
+            print_era(campaign, &world, options.era_json, coins == starting_coins);
+        }
+        if campaign.discoveries_enabled() {
+            print_discoveries(campaign, &world);
         }
         if options.series {
             print_economy(campaign);
@@ -721,5 +752,107 @@ fn main() -> ExitCode {
             eprintln!("{error}\n{USAGE}");
             ExitCode::FAILURE
         }
+    }
+}
+
+fn print_era(
+    campaign: &strata_sim::campaign::Campaign,
+    world: &World,
+    json: bool,
+    conserved: bool,
+) {
+    let era = campaign.era_totals().zip(campaign.era_bundle());
+    if let Some((t, (id, fingerprint))) = era {
+        println!(
+            "Reglas de era {id} ({fingerprint:04x}): {} leyes aprobadas, {} rechazadas · {} sucesos · {} modificadores · rangos cerrados {} / reabiertos {} · {} monedas a tesorerías, {} desde ellas · peso de finales {}",
+            t.laws_enacted, t.laws_rejected, t.events_fired, t.modifiers_started, t.gates_closed,
+            t.gates_opened, t.coins_to_treasury, t.coins_from_treasury, t.ending_weight
+        );
+        for (town, name) in TOWN_NAMES.iter().enumerate() {
+            let favor = campaign.era_favor(town).unwrap_or_default();
+            println!(
+                "{name:>14} leyes: {} · favor propietarios {} pueblo {} devotos {}",
+                campaign.era_laws(town).join(", "),
+                favor[0],
+                favor[1],
+                favor[2]
+            );
+        }
+    }
+    if !json {
+        return;
+    }
+    // One line for scripts/validate_rules.mjs (gate 4). Ids are [a-z0-9_.-], so no escaping.
+    let towns: Vec<String> = (0..TOWN_NAMES.len())
+        .map(|town| {
+            let laws: Vec<String> = campaign
+                .era_law_ids(town)
+                .iter()
+                .map(|l| format!("\"{l}\""))
+                .collect();
+            let favor = campaign.era_favor(town).unwrap_or_default();
+            format!(
+                "{{\"laws\":[{}],\"favor\":[{},{},{}],\"unrest\":{},\"legitimacy\":{}}}",
+                laws.join(","),
+                favor[0],
+                favor[1],
+                favor[2],
+                campaign.unrest(town),
+                campaign.seat(town).map_or(0, |s| s.legitimacy)
+            )
+        })
+        .collect();
+    let fires: Vec<String> = campaign
+        .era_event_fires()
+        .iter()
+        .map(|(id, n)| format!("\"{id}\":{n}"))
+        .collect();
+    let t = era.map(|(t, _)| t).unwrap_or_default();
+    let (id, fingerprint) = era.map_or(("", 0), |(_, b)| b);
+    let unrest = campaign.unrest_totals();
+    let polity = campaign.polity_totals();
+    let rebellion = campaign.rebellion_totals();
+    let hunger = campaign.hunger_deaths();
+    println!(
+        "era-json {{\"era\":{},\"fingerprint\":{fingerprint},\"months\":{},\"population\":{},\"deaths\":{},\"laws_enacted\":{},\"laws_rejected\":{},\"events_fired\":{},\"event_fires\":{{{}}},\"modifiers_started\":{},\"gates_closed\":{},\"riots\":{},\"protests\":{},\"depositions\":{},\"risings\":{},\"rebel_wins\":{},\"hunger_deaths\":{},\"conserved\":{},\"towns\":[{}]}}",
+        if era.is_some() { format!("\"{id}\"") } else { "null".into() },
+        world.month(), world.population(), world.deaths(), t.laws_enacted, t.laws_rejected,
+        t.events_fired, fires.join(","), t.modifiers_started, t.gates_closed, unrest.riots,
+        unrest.protests, polity.depositions, rebellion.risings, rebellion.rebel_wins,
+        hunger.no_grain + hunger.unaffordable,
+        conserved,
+        towns.join(",")
+    );
+}
+
+fn print_discoveries(campaign: &strata_sim::campaign::Campaign, world: &World) {
+    let totals = campaign.discovery_totals().unwrap_or_default();
+    let (_, era) = campaign.current_era().unwrap_or(("", "-"));
+    println!(
+        "Saber · era: {era} · {} técnicas ganadas, {} perdidas, {} cambios de era",
+        totals.gained, totals.lost, totals.era_changes
+    );
+    for (town, name) in TOWN_NAMES.iter().enumerate() {
+        let _ = world;
+        let fields: Vec<String> = campaign
+            .field_knowledge(town)
+            .iter()
+            .map(|(label, points)| format!("{label} {points}"))
+            .collect();
+        println!(
+            "  {:>14} · {} · {}",
+            name,
+            fields.join(" · "),
+            campaign.techniques(town).join(", ")
+        );
+    }
+    let mut eras: Vec<String> = Vec::new();
+    for event in campaign.events() {
+        if event.kind == EventKind::Era {
+            eras.push(format!("año {}: {}", event.day / 336, event.text));
+        }
+    }
+    for line in eras {
+        println!("  {line}");
     }
 }

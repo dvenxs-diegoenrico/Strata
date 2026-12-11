@@ -27,6 +27,8 @@ const BASE: CampaignOptions = CampaignOptions {
     economy: false,
     traits: false,
     codes: false,
+    era_rules: false,
+    discoveries: false,
 };
 const CODED: CampaignOptions = CampaignOptions {
     codes: true,

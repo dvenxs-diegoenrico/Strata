@@ -1,0 +1,131 @@
+{
+  "$schema": "../../schemas/world_rules.schema.json",
+  "era_id": "origins-frontier",
+  "version": 1,
+  "laws": [
+    {
+      "id": "law_common_granary",
+      "name": "Granero común",
+      "summary": "Cada casa entrega parte de la cosecha a un granero del pueblo; se reparte en años malos.",
+      "effects": [
+        { "kind": "metric", "target": "town.unrest", "delta": -20 },
+        { "kind": "metric", "target": "town.treasury_per_person", "delta": -15 },
+        { "kind": "faction", "target": "owners", "delta": -10 },
+        { "kind": "faction", "target": "people", "delta": 15 }
+      ],
+      "faction_stance": { "owners": -2, "people": 2, "faithful": 1 },
+      "mutually_exclusive_with": ["law_private_stores"]
+    },
+    {
+      "id": "law_private_stores",
+      "name": "Despensas privadas",
+      "summary": "Cada casa guarda y vende su grano; el pueblo cobra un gravamen bajo.",
+      "effects": [
+        { "kind": "metric", "target": "town.treasury_per_person", "delta": 20 },
+        { "kind": "metric", "target": "town.unrest", "delta": 15 },
+        { "kind": "faction", "target": "owners", "delta": 15 },
+        { "kind": "statute", "target": "levy", "level": "low" }
+      ],
+      "faction_stance": { "owners": 2, "people": -2, "faithful": 0 },
+      "mutually_exclusive_with": ["law_common_granary"]
+    },
+    {
+      "id": "law_night_watch",
+      "name": "Ronda nocturna",
+      "summary": "Vecinos armados vigilan de noche, pagados con un gravamen por habitante.",
+      "enact_conditions": [{ "kind": "metric", "metric": "town.unrest", "op": "gte", "value": 250 }],
+      "effects": [
+        { "kind": "metric", "target": "town.watch_permille", "delta": 30 },
+        { "kind": "metric", "target": "town.theft_permille", "delta": -10 },
+        { "kind": "metric", "target": "town.treasury_per_person", "delta": -10 },
+        { "kind": "statute", "target": "watch", "level": "mid" }
+      ],
+      "faction_stance": { "owners": 2, "people": -1, "faithful": 0 },
+      "mutually_exclusive_with": []
+    },
+    {
+      "id": "law_holy_days",
+      "name": "Días santos",
+      "summary": "Se guardan días de descanso y ofrenda; menos jornal, más cohesión.",
+      "effects": [
+        { "kind": "metric", "target": "town.harvest_permille", "delta": -10 },
+        { "kind": "metric", "target": "seat.legitimacy", "delta": 20 },
+        { "kind": "faction", "target": "faithful", "delta": 20 },
+        { "kind": "faction", "target": "owners", "delta": -5 }
+      ],
+      "faction_stance": { "owners": -1, "people": 0, "faithful": 3 },
+      "mutually_exclusive_with": []
+    }
+  ],
+  "faction_events": [
+    {
+      "id": "evt_hoarding_accused",
+      "name": "Acusan de acaparar grano",
+      "summary": "El pueblo señala a los propietarios cuando el grano escasea.",
+      "faction": "people",
+      "trigger": [{ "kind": "metric", "metric": "town.harvest_permille", "op": "lt", "value": 950 }],
+      "chance_permille": 150,
+      "cooldown_months": 18,
+      "choices": [
+        { "label": "Abrir los graneros", "effects": [
+          { "kind": "metric", "target": "town.unrest", "delta": -25 },
+          { "kind": "faction", "target": "owners", "delta": -15 } ] },
+        { "label": "Defender la propiedad", "effects": [
+          { "kind": "metric", "target": "town.unrest", "delta": 20 },
+          { "kind": "faction", "target": "owners", "delta": 10 } ] }
+      ]
+    },
+    {
+      "id": "evt_shrine_vow",
+      "name": "Voto en el santuario",
+      "faction": "faithful",
+      "trigger": [{ "kind": "metric", "metric": "town.unrest", "op": "gte", "value": 250 }],
+      "chance_permille": 100,
+      "cooldown_months": 24,
+      "choices": [
+        { "label": "Pagar la ofrenda", "effects": [
+          { "kind": "metric", "target": "town.treasury_per_person", "delta": -10 },
+          { "kind": "metric", "target": "seat.legitimacy", "delta": 15 } ] },
+        { "label": "Negarla", "effects": [
+          { "kind": "faction", "target": "faithful", "delta": -20 } ] }
+      ]
+    },
+    {
+      "id": "evt_healer_arrives",
+      "name": "Llega una curandera",
+      "faction": "people",
+      "trigger": [{ "kind": "discovery", "discovery": "medicine.t1", "op": "known" }],
+      "chance_permille": 80,
+      "cooldown_months": 36,
+      "choices": [
+        { "label": "Darle casa", "effects": [
+          { "kind": "metric", "target": "town.sanitation", "delta": 20 },
+          { "kind": "career_gate", "target": "medicine.r2", "op": "open" },
+          { "kind": "metric", "target": "town.treasury_per_person", "delta": -5 } ] }
+      ]
+    }
+  ],
+  "world_modifiers": [
+    {
+      "id": "mod_frontier_soil",
+      "name": "Tierra virgen",
+      "summary": "Los primeros años rinden más hasta que el suelo se cansa.",
+      "scope": "world",
+      "stacking": "unique",
+      "duration_months": 120,
+      "effects": [{ "kind": "metric", "target": "town.harvest_permille", "delta": 30 }]
+    },
+    {
+      "id": "mod_elders_council",
+      "name": "Consejo de ancianos",
+      "scope": "faction",
+      "faction": "faithful",
+      "stacking": "refresh",
+      "duration_months": 0,
+      "effects": [
+        { "kind": "faction", "target": "faithful", "delta": 10 },
+        { "kind": "ending_weight", "target": "continuity", "delta": 10 }
+      ]
+    }
+  ]
+}

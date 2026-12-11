@@ -36,7 +36,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 22] = [
+pub const LAYERS: [Layer; 24] = [
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -154,10 +154,22 @@ pub const LAYERS: [Layer; 22] = [
         []
     ),
     layer!(
+        "era_rules",
+        era_rules,
+        "Leyes, sucesos de facción y modificadores de la era (data/era_rules); fuera de «all» hasta calibrarla",
+        ["council"]
+    ),
+    layer!(
         "codes",
         codes,
         "El estatuto de obras del concejo cambia el riesgo de incendio y el ritmo de la reconstrucción",
         []
+    ),
+    layer!(
+        "discoveries",
+        discoveries,
+        "Técnicas que cada pueblo domina o pierde según quién las practica, y eras con su nombre; fuera de «all» hasta calibrarla",
+        ["careers"]
     ),
 ];
 
@@ -184,8 +196,11 @@ impl CampaignOptions {
         aftermath: false,
         economy: false,
         traits: false,
+        era_rules: false,
+        discoveries: false,
         codes: false,
     };
+    /// Every calibrated layer. `era_rules` and `discoveries` stay out until calibrated (PROGRESS.md).
     pub const ALL: Self = Self {
         careers: true,
         trade: true,
@@ -208,6 +223,8 @@ impl CampaignOptions {
         aftermath: true,
         economy: true,
         traits: true,
+        era_rules: false,
+        discoveries: false,
         codes: true,
     };
 
@@ -266,10 +283,12 @@ pub fn parse_rules(spec: &str) -> Result<CampaignOptions, String> {
 
 /// A short code for a seed and rule set (DESIGN §13.5): `STRATA-<seed hex>-<LAYERS>`.
 pub fn share_code(seed: u32, options: &CampaignOptions) -> String {
-    let rules = match options.names().len() {
-        0 => "NONE".to_string(),
-        n if n == LAYERS.len() => "ALL".to_string(),
-        _ => options.names().join("+").to_uppercase(),
+    let rules = if *options == CampaignOptions::NONE {
+        "NONE".to_string()
+    } else if *options == CampaignOptions::ALL {
+        "ALL".to_string()
+    } else {
+        options.names().join("+").to_uppercase()
     };
     format!("STRATA-{seed:X}-{rules}")
 }

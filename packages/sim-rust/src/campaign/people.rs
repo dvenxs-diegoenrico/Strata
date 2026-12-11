@@ -347,6 +347,9 @@ impl Campaign {
         let rng = world.rng.stream("campaign.health").expect("health stream");
         let mut events = Vec::new();
         let mut dead = Vec::new();
+        let sanitation: [i32; TOWN_COUNT] = std::array::from_fn(|town| {
+            self.era_sanitation(town, medicine().tiers[self.medicine_tier].sanitation)
+        });
         for &id in &world.living {
             let person = &world.people[id];
             let resident = &mut self.lives[id];
@@ -414,7 +417,7 @@ impl Campaign {
                 continue;
             }
             let infection = (20 + u32::from(resident.hunger) / 2) * 128 / constitution.max(50);
-            let infection = infection * (1_000 - health_tier.sanitation) as u32 / 1_000;
+            let infection = infection * (1_000 - sanitation[town]) as u32 / 1_000;
             if resident.condition.is_none() && roll(rng, 1_000) < infection {
                 let condition = Condition::ALL[roll(rng, Condition::ALL.len() as u64) as usize];
                 resident.condition = Some(condition);

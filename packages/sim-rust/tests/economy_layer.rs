@@ -8,6 +8,8 @@ fn run(economy: bool) -> World {
     let options = CampaignOptions {
         economy,
         traits: false,
+        era_rules: false,
+        discoveries: false,
         codes: false,
         ..CampaignOptions::ALL
     };

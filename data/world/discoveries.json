@@ -1,0 +1,242 @@
+{
+  "note": "Discovery layer (DESIGN §9): knowledge lives in each town, raised every year by its practitioners and lost without them. A technique is held in a town while its field's knowledge is at or above the threshold and its prerequisites are held there. Eras are labels: the latest one whose techniques are all held somewhere on the island. Medicine keeps its own tiers (data/people/medicine.json); medicine.tN ids count as discoveries.",
+  "decayPermille": 50,
+  "diffusionPermille": 30,
+  "fields": [
+    {
+      "id": "agriculture",
+      "label": "agricultura",
+      "sources": [
+        {
+          "kind": "adults",
+          "permille": 1000
+        }
+      ],
+      "hungerBoostPermille": 20,
+      "maxHungerBoostPermille": 1000
+    },
+    {
+      "id": "craft",
+      "label": "oficios",
+      "sources": [
+        {
+          "kind": "track",
+          "track": "craft",
+          "permille": 15
+        }
+      ]
+    },
+    {
+      "id": "trade",
+      "label": "comercio",
+      "sources": [
+        {
+          "kind": "track",
+          "track": "trade",
+          "permille": 7
+        }
+      ]
+    },
+    {
+      "id": "letters",
+      "label": "letras",
+      "sources": [
+        {
+          "kind": "track",
+          "track": "faith",
+          "permille": 25
+        },
+        {
+          "kind": "scholars",
+          "permille": 120
+        }
+      ]
+    }
+  ],
+  "techniques": [
+    {
+      "id": "craft.iron_tools",
+      "field": "craft",
+      "label": "herramientas de hierro",
+      "threshold": 2000,
+      "requires": [],
+      "effects": {
+        "rebuildPercent": 20
+      }
+    },
+    {
+      "id": "agriculture.rotation",
+      "field": "agriculture",
+      "label": "rotación de cultivos",
+      "threshold": 2000,
+      "requires": [],
+      "effects": {
+        "harvestPermille": 40
+      }
+    },
+    {
+      "id": "trade.weights",
+      "field": "trade",
+      "label": "pesas y medidas",
+      "threshold": 2000,
+      "requires": [],
+      "effects": {
+        "theftPercent": -10
+      }
+    },
+    {
+      "id": "letters.writing",
+      "field": "letters",
+      "label": "escritura",
+      "threshold": 2000,
+      "requires": [],
+      "effects": {
+        "theftPercent": -10
+      },
+      "opensRank": {
+        "track": "faith",
+        "rank": 6
+      }
+    },
+    {
+      "id": "craft.masonry",
+      "field": "craft",
+      "label": "albañilería",
+      "threshold": 3000,
+      "requires": [
+        "craft.iron_tools"
+      ],
+      "effects": {
+        "firePercent": -15,
+        "rebuildPercent": 20
+      },
+      "opensRank": {
+        "track": "craft",
+        "rank": 6
+      }
+    },
+    {
+      "id": "agriculture.heavy_plough",
+      "field": "agriculture",
+      "label": "arado pesado",
+      "threshold": 3000,
+      "requires": [
+        "agriculture.rotation",
+        "craft.iron_tools"
+      ],
+      "effects": {
+        "harvestPermille": 60
+      }
+    },
+    {
+      "id": "letters.written_law",
+      "field": "letters",
+      "label": "leyes escritas",
+      "threshold": 3000,
+      "requires": [
+        "letters.writing"
+      ],
+      "effects": {
+        "watchPermille": 100
+      }
+    },
+    {
+      "id": "trade.bookkeeping",
+      "field": "trade",
+      "label": "contabilidad",
+      "threshold": 3000,
+      "requires": [
+        "trade.weights",
+        "letters.writing"
+      ],
+      "effects": {},
+      "opensRank": {
+        "track": "trade",
+        "rank": 6
+      }
+    },
+    {
+      "id": "agriculture.watermill",
+      "field": "agriculture",
+      "label": "molino de agua",
+      "threshold": 5000,
+      "requires": [
+        "agriculture.heavy_plough",
+        "craft.masonry"
+      ],
+      "effects": {
+        "harvestPermille": 40
+      }
+    },
+    {
+      "id": "trade.charts",
+      "field": "trade",
+      "label": "cartas de navegación",
+      "threshold": 5000,
+      "requires": [
+        "trade.bookkeeping"
+      ],
+      "effects": {
+        "diffusionPermille": 30
+      }
+    },
+    {
+      "id": "letters.schools",
+      "field": "letters",
+      "label": "escuelas",
+      "threshold": 5000,
+      "requires": [
+        "letters.written_law"
+      ],
+      "effects": {
+        "learningPermille": 100
+      }
+    }
+  ],
+  "eras": [
+    {
+      "id": "origins-frontier",
+      "label": "Orígenes y frontera",
+      "requires": []
+    },
+    {
+      "id": "agrarian-civic",
+      "label": "Auge agrario y cívico",
+      "requires": [
+        "agriculture.rotation",
+        "craft.iron_tools",
+        "letters.writing"
+      ]
+    },
+    {
+      "id": "mercantile-industrial",
+      "label": "Era mercantil e industrial",
+      "requires": [
+        "agriculture.watermill",
+        "trade.bookkeeping",
+        "letters.written_law",
+        "medicine.t3"
+      ]
+    },
+    {
+      "id": "grid-broadcast",
+      "label": "Red eléctrica y radiodifusión",
+      "requires": null
+    },
+    {
+      "id": "internet-network",
+      "label": "Internet y redes",
+      "requires": null
+    },
+    {
+      "id": "automated-bio",
+      "label": "Automatización y biotecnología",
+      "requires": null
+    },
+    {
+      "id": "strata-horizon",
+      "label": "Horizonte Strata",
+      "requires": null
+    }
+  ]
+}

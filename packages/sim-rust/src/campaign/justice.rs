@@ -103,6 +103,11 @@ fn morals(life: &Life) -> u64 {
         / 4
 }
 
+/// The base monthly theft urge (per mille) of someone who is not desperate.
+pub(super) fn base_theft() -> u64 {
+    rules().theft.base_permille
+}
+
 impl Campaign {
     pub fn justice_enabled(&self) -> bool {
         self.justice
@@ -156,7 +161,7 @@ impl Campaign {
         self.markets[town].firm += paid;
         self.justice_totals.watch_paid += paid;
         let extra = (rule.max_permille - rule.base_permille) * paid / cost.max(1);
-        self.watch[town] = rule.base_permille + extra;
+        self.watch[town] = self.era_watch(town, rule.base_permille + extra);
     }
 
     /// Each adult acts on their weekly day: the poor and unscrupulous may steal.
@@ -191,7 +196,7 @@ impl Campaign {
                 } else {
                     0
                 };
-            let urge = urge + self.crime_bonus(town);
+            let urge = self.era_theft(town, urge + self.crime_bonus(town));
             let chance = urge * (255 - morals(life)) / 255;
             if u64::from(roll(rng, 1_000)) >= chance {
                 continue;
@@ -320,6 +325,8 @@ impl World {
                 aftermath: false,
                 economy: false,
                 traits: false,
+                era_rules: false,
+                discoveries: false,
                 codes: false,
             },
         )
@@ -354,6 +361,8 @@ mod tests {
             aftermath: false,
             economy: false,
             traits: false,
+            era_rules: false,
+            discoveries: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

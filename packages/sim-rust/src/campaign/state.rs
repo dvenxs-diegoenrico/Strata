@@ -76,6 +76,11 @@ pub struct CampaignOptions {
     pub aftermath: bool,
     pub economy: bool,
     pub traits: bool,
+    /// Era rule bundle: laws, faction events and world modifiers (`data/era_rules`). Needs the council.
+    pub era_rules: bool,
+    /// Discovery layer: techniques held by each town and eras named after them
+    /// (`data/world/discoveries.json`). Needs careers.
+    pub discoveries: bool,
     pub codes: bool,
 }
 
@@ -105,6 +110,8 @@ impl CampaignOptions {
         economy: true,
         traits: true,
         codes: true,
+        era_rules: false,
+        discoveries: false,
     };
 }
 
@@ -255,9 +262,10 @@ impl World {
         let mut world = Self::campaign_with_map(seed, founders, difficulty, map_rules);
         let seed = world.seed();
         if let Some(campaign) = world.campaign.as_mut() {
-            campaign.careers = options.careers || options.trade;
+            campaign.careers = options.careers || options.trade || options.discoveries;
             campaign.trade = options.trade;
             campaign.state = options.state
+                || options.era_rules
                 || options.justice
                 || options.rumors
                 || options.unrest
@@ -266,12 +274,16 @@ impl World {
                 || options.rebellion
                 || options.diplomacy;
             campaign.unrest_on = options.unrest
+                || options.era_rules
                 || options.polity
                 || options.council
                 || options.rebellion
                 || options.diplomacy;
-            campaign.polity =
-                options.polity || options.council || options.rebellion || options.diplomacy;
+            campaign.polity = options.polity
+                || options.council
+                || options.rebellion
+                || options.diplomacy
+                || options.era_rules;
             campaign.diplomacy_on = options.diplomacy;
             campaign.migration_on = options.migration;
             campaign.funerals_on = options.funerals;
@@ -292,7 +304,13 @@ impl World {
                     place.capacity = place.capacity * percent / 100;
                 }
             }
-            campaign.council = options.council || options.rebellion;
+            campaign.council = options.council || options.rebellion || options.era_rules;
+            if options.era_rules {
+                campaign.era = Some(Box::new(era_layer::EraState::new(era_rules::embedded())));
+            }
+            if options.discoveries {
+                campaign.discovery = Some(Box::new(discoveries::DiscoveryState::new()));
+            }
             campaign.rebellion_on = options.rebellion;
             campaign.justice = options.justice || options.rumors;
             campaign.rumors = options.rumors;
@@ -331,6 +349,8 @@ mod tests {
             aftermath: false,
             economy: false,
             traits: false,
+            era_rules: false,
+            discoveries: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
