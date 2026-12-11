@@ -1,17 +1,22 @@
-//! The game's panels (crónica, historias, linaje, censo, gobierno, guía) drawn with Bevy UI in the
-//! editorial look of the macroquad game: dark green paper, a thin edge, gold headings, and the
-//! same font. Their words come from `strata-panels`, shared with the macroquad game; this module
-//! only lays them out and turns keys and clicks into the shared [`View`]'s actions.
+//! The game's panels (vida, decretos, crónica, historias, linaje, censo, gobierno, guía) drawn with
+//! Bevy UI in the editorial look of the macroquad game: dark green paper, a thin edge, gold
+//! headings, and the same font. Their words come from `strata-panels`, shared with the macroquad
+//! game; this module lays them out and turns keys and clicks into the shared [`View`]'s actions.
+//! The player's orders on a panel (a decree, a town's works, the followed life's choices) are the
+//! only place outside the clock where the world changes.
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
 use bevy::window::PrimaryWindow;
+use strata_panels::menu::Order;
+use strata_panels::tutorial::{self, Step};
 use strata_panels::{Action, Item, Kind, Sheet, Tone, View};
 use strata_sim::demo_world::TOWN_COUNT;
 
 use crate::camera::Orbit;
+use crate::game::Game;
 use crate::hud::UiFont;
 use crate::people::Folk;
-use crate::sim::Sim;
+use crate::sim::{Sim, SimClock};
 
 const PANEL: Color = Color::srgb_u8(24, 36, 35);
 const EDGE: Color = Color::srgb_u8(55, 72, 63);
@@ -24,11 +29,14 @@ const BAR_BACK: Color = Color::srgb_u8(30, 26, 22);
 const HOVER: Color = Color::srgba_u8(82, 112, 87, 110);
 const SHADE: Color = Color::srgba(0.0, 0.0, 0.0, 0.68);
 
+/// What a drawn panel was drawn for: the view (or the guide's welcome), the day and the world.
+type Drawn = (Option<View>, bool, u32, u32);
+
 /// The panel being read, if any, and what it was last drawn for.
 #[derive(Resource, Default)]
 pub struct Panels {
     pub view: Option<View>,
-    drawn: Option<(View, u32)>,
+    drawn: Option<Drawn>,
 }
 
 impl Panels {
@@ -45,21 +53,30 @@ impl Panels {
         }
     }
 
-    /// Follow a button or a key. The game follows no life yet, so nothing is personal.
-    pub fn press(&mut self, action: Action, sim: &Sim) {
+    /// Follow a button or a key. An order runs on the world; an answer to the guide moves it on.
+    pub fn press(&mut self, action: Action, sim: &mut Sim, game: &mut Game) {
+        if let Action::Tour(step) = action {
+            game.step_tour(step, self);
+            return;
+        }
         let Some(view) = self.view.as_mut() else {
+            // The guide's welcome is the only sheet without a view; closing it is playing free.
+            if action == Action::Close && game.welcoming() {
+                game.step_tour(Step::Free, self);
+            }
             return;
         };
-        let sheet = view.sheet(sim.world(), None);
+        if let Action::Run(command) = action {
+            if view.run(sim.world_mut(), command) {
+                game.tour = game.tour.map(|stage| stage.after(command));
+            }
+            return;
+        }
+        let sheet = view.sheet(sim.world());
         if !view.press(action, &sheet) {
             self.view = None;
         }
     }
-}
-
-/// Run condition: the camera keys work only while no panel is open.
-pub fn closed(panels: Res<Panels>) -> bool {
-    !panels.is_open()
 }
 
 /// The root of the drawn panel.
@@ -71,7 +88,9 @@ pub struct PanelRoot;
 pub struct Press(pub Action);
 
 /// Which key opens which panel.
-pub const KEYS: [(KeyCode, Kind); 6] = [
+pub const KEYS: [(KeyCode, Kind); 8] = [
+    (KeyCode::KeyV, Kind::Life),
+    (KeyCode::KeyB, Kind::Decrees),
     (KeyCode::KeyC, Kind::Chronicle),
     (KeyCode::KeyH, Kind::Stories),
     (KeyCode::KeyF, Kind::Lineage),
@@ -95,28 +114,53 @@ pub fn town_in_view(folk: &Folk, focus: Vec3) -> usize {
         .map_or(0, |(town, _)| town.min(TOWN_COUNT - 1))
 }
 
+/// The panel keys, the save keys, and Escape: it closes the panel open, or else goes to the menu.
+#[allow(clippy::too_many_arguments)]
 pub fn panel_keys(
-    keys: Res<ButtonInput<KeyCode>>,
-    sim: Res<Sim>,
+    mut keys: ResMut<ButtonInput<KeyCode>>,
+    time: Res<Time<Real>>,
     folk: Res<Folk>,
     cameras: Query<&Orbit>,
+    mut sim: ResMut<Sim>,
+    mut game: ResMut<Game>,
+    mut clock: ResMut<SimClock>,
     mut panels: ResMut<Panels>,
 ) {
-    let focus = cameras
-        .iter()
-        .next()
-        .map_or(Vec3::ZERO, |orbit| orbit.focus);
-    for (key, kind) in KEYS {
-        if keys.just_pressed(key) {
-            panels.toggle(kind, town_in_view(&folk, focus));
+    if game.title.open && !panels.is_open() {
+        return;
+    }
+    if !game.title.open {
+        let focus = cameras
+            .iter()
+            .next()
+            .map_or(Vec3::ZERO, |orbit| orbit.focus);
+        for (key, kind) in KEYS {
+            if keys.just_pressed(key) {
+                panels.toggle(kind, town_in_view(&folk, focus));
+            }
+        }
+        for (key, order) in [(KeyCode::F5, Order::Save), (KeyCode::F9, Order::Load)] {
+            if keys.just_pressed(key) {
+                game.carry_out(order, &mut sim, &mut panels, time.elapsed_secs_f64());
+                clock.remainder = 0.0;
+            }
         }
     }
-    if !panels.is_open() {
+    if !panels.is_open() && !game.welcoming() {
+        if keys.just_pressed(KeyCode::Escape) && !game.title.open {
+            keys.clear_just_pressed(KeyCode::Escape);
+            game.title.open = true;
+            game.title.notice = None;
+        }
         return;
     }
     let mut actions = Vec::new();
     if keys.just_pressed(KeyCode::Escape) {
+        keys.clear_just_pressed(KeyCode::Escape);
         actions.push(Action::Close);
+    }
+    if keys.just_pressed(KeyCode::Enter) && game.welcoming() && !panels.is_open() {
+        actions.push(Action::Tour(Step::Start));
     }
     if keys.just_pressed(KeyCode::ArrowLeft) {
         actions.push(Action::Previous);
@@ -128,25 +172,26 @@ pub fn panel_keys(
         actions.push(Action::Back);
     }
     for action in actions {
-        panels.press(action, &sim);
+        panels.press(action, &mut sim, &mut game);
     }
     if keys.just_pressed(KeyCode::Tab) {
         if let Some(view) = panels.view.as_mut() {
-            let sheet = view.sheet(sim.world(), None);
+            let sheet = view.sheet(sim.world());
             view.next_tab(&sheet);
         }
     }
 }
 
-/// Clicks on the panel's buttons, tested against the laid-out nodes.
+/// Clicks on the panel's buttons and the guide's, tested against the laid-out nodes.
 pub fn panel_clicks(
     buttons: Res<ButtonInput<MouseButton>>,
     windows: Query<&Window, With<PrimaryWindow>>,
     pressable: Query<(&Press, &ComputedNode, &UiGlobalTransform)>,
-    sim: Res<Sim>,
+    mut sim: ResMut<Sim>,
+    mut game: ResMut<Game>,
     mut panels: ResMut<Panels>,
 ) {
-    if !buttons.just_pressed(MouseButton::Left) || !panels.is_open() {
+    if !buttons.just_pressed(MouseButton::Left) || (game.title.open && !panels.is_open()) {
         return;
     }
     let Some(cursor) = windows
@@ -161,7 +206,7 @@ pub fn panel_clicks(
         .find(|(_, node, transform)| node.contains_point(**transform, cursor))
         .map(|(press, ..)| press.0);
     if let Some(action) = hit {
-        panels.press(action, &sim);
+        panels.press(action, &mut sim, &mut game);
     }
 }
 
@@ -192,16 +237,25 @@ pub fn panel_hover(
 #[derive(Component, Clone, Copy)]
 pub struct Base(pub Color);
 
-/// Draw the open panel again when the view changes or the world moves on a day.
+/// Draw the open panel again when the view changes or the world moves on a day. With no panel
+/// open, the guide's welcome is drawn as a sheet of its own.
 pub fn draw_panels(
     mut commands: Commands,
     sim: Res<Sim>,
+    game: Res<Game>,
     font: Option<Res<UiFont>>,
     mut panels: ResMut<Panels>,
     roots: Query<Entity, With<PanelRoot>>,
 ) {
-    let day = sim.calendar().day_index;
-    let want = panels.view.clone().map(|view| (view, day));
+    let welcome = panels.view.is_none() && game.welcoming();
+    let want = (panels.view.is_some() || welcome).then(|| {
+        (
+            panels.view.clone(),
+            welcome,
+            sim.calendar().day_index,
+            sim.generation(),
+        )
+    });
     if want == panels.drawn {
         return;
     }
@@ -209,12 +263,15 @@ pub fn draw_panels(
         commands.entity(root).despawn();
     }
     panels.drawn = want.clone();
-    let Some((view, _)) = want else {
+    let Some((view, ..)) = want else {
         return;
     };
-    let sheet = view.sheet(sim.world(), None);
+    let sheet = match view {
+        Some(view) => view.sheet(sim.world()),
+        None => tutorial::welcome(),
+    };
     let font = font.map(|f| f.0.clone()).unwrap_or_default();
-    spawn_sheet(&mut commands, &sheet, &font);
+    spawn_sheet(&mut commands, &sheet, &font, !welcome);
 }
 
 fn tone(tone: Tone) -> Color {
@@ -239,7 +296,12 @@ fn words(font: &Handle<Font>, text: impl Into<String>, size: f32, color: Color) 
     )
 }
 
-fn button(font: &Handle<Font>, label: &str, action: Action, chosen: bool) -> impl Bundle + use<> {
+pub fn button(
+    font: &Handle<Font>,
+    label: &str,
+    action: Action,
+    chosen: bool,
+) -> impl Bundle + use<> {
     let base = if chosen { EDGE } else { Color::NONE };
     (
         Press(action),
@@ -261,7 +323,8 @@ fn button(font: &Handle<Font>, label: &str, action: Action, chosen: bool) -> imp
     )
 }
 
-pub fn spawn_sheet(commands: &mut Commands, sheet: &Sheet, font: &Handle<Font>) {
+/// Lay a sheet out over a shade. `close` adds the Cerrar button at the foot.
+pub fn spawn_sheet(commands: &mut Commands, sheet: &Sheet, font: &Handle<Font>, close: bool) {
     let shade = commands
         .spawn((
             PanelRoot,
@@ -405,20 +468,24 @@ pub fn spawn_sheet(commands: &mut Commands, sheet: &Sheet, font: &Handle<Font>) 
             ));
         }
     }
-    for (label, action) in &sheet.buttons {
-        commands.spawn((button(font, label, *action, false), ChildOf(foot)));
+    for (index, (label, action)) in sheet.buttons.iter().enumerate() {
+        // An order or the guide's first answer is the main button: gold, like the macroquad game.
+        let main = matches!(action, Action::Run(_)) || (!close && index == 0);
+        commands.spawn((button(font, label, *action, main), ChildOf(foot)));
     }
-    commands.spawn((
-        Node {
-            flex_grow: 1.0,
-            ..default()
-        },
-        ChildOf(foot),
-    ));
-    commands.spawn((
-        button(font, "Cerrar (Esc)", Action::Close, false),
-        ChildOf(foot),
-    ));
+    if close {
+        commands.spawn((
+            Node {
+                flex_grow: 1.0,
+                ..default()
+            },
+            ChildOf(foot),
+        ));
+        commands.spawn((
+            button(font, "Cerrar (Esc)", Action::Close, false),
+            ChildOf(foot),
+        ));
+    }
 }
 
 fn spawn_item(commands: &mut Commands, parent: Entity, item: &Item, font: &Handle<Font>) {
@@ -604,6 +671,8 @@ mod tests {
             KeyCode::KeyQ,
             KeyCode::KeyE,
             KeyCode::Space,
+            KeyCode::F5,
+            KeyCode::F9,
         ] {
             assert!(
                 !keys.contains(&taken),

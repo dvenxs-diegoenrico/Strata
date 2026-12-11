@@ -1,13 +1,14 @@
 //! Strata in Bevy: the 3D view of the Biblia de arte v2, built in parts (docs/BEVY_PORT.md).
 //!
 //! The simulation stays in `strata-sim`, untouched and pure. This crate only reads it and feeds it
-//! time; nothing here writes world state except the clock and, later, player commands.
+//! time; nothing here writes world state except the clock and the player's orders on the panels.
 use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
 pub mod atlas;
 pub mod camera;
+pub mod game;
 pub mod hud;
 pub mod look;
 pub mod palette;
@@ -32,11 +33,16 @@ pub const SEED: u32 = 42;
 /// Everything the game adds on top of Bevy's own plugins.
 pub struct StrataPlugin {
     pub seed: u32,
+    /// Open on the start menu, as the game does. Tests and captures start on the island.
+    pub title: bool,
 }
 
 impl Default for StrataPlugin {
     fn default() -> Self {
-        Self { seed: SEED }
+        Self {
+            seed: SEED,
+            title: false,
+        }
     }
 }
 
@@ -54,21 +60,27 @@ impl Plugin for StrataPlugin {
             .insert_resource(SimClock::default())
             .insert_resource(folk)
             .insert_resource(panels::Panels::default())
+            .insert_resource(game::Game::new(self.seed, self.title))
             .insert_resource(Paints(palette))
             .add_systems(Startup, (spawn_world, hud::spawn_status))
             .add_systems(
                 Update,
                 (
-                    hud::speed_keys,
+                    hud::speed_keys.run_if(game::title_closed),
                     panels::panel_keys,
+                    game::title_keys,
                     panels::panel_clicks,
-                    sim::advance_sim,
+                    game::title_clicks,
+                    sim::advance_sim.run_if(game::running),
+                    rebuild_world,
                     refresh_world,
-                    camera::control_orbit.run_if(panels::closed),
+                    camera::control_orbit.run_if(game::free_view),
                     keep_focus_on_ground,
                     people::show_people,
                     hud::update_status,
                     panels::draw_panels,
+                    game::draw_title,
+                    game::draw_tour,
                     panels::panel_hover,
                 )
                     .chain(),
@@ -192,7 +204,14 @@ pub fn refresh_world(
     *shown = now;
 }
 
-#[allow(clippy::too_many_arguments)]
+/// Marks everything built for one world, so a new game or a loaded one can take it all away.
+#[derive(Component)]
+pub struct WorldPart;
+
+/// The world the island was built for, by the simulation's generation count.
+#[derive(Resource, Clone, Copy, PartialEq, Eq)]
+pub struct Built(pub u32);
+
 pub(crate) fn spawn_world(
     mut commands: Commands,
     sim: Res<Sim>,
@@ -202,7 +221,55 @@ pub(crate) fn spawn_world(
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
 ) {
-    let palette = &paints.0;
+    art.image = images.add(art.atlas.image());
+    build_world(
+        &mut commands,
+        &sim,
+        &paints.0,
+        &art,
+        &mut meshes,
+        &mut materials,
+    );
+}
+
+/// After a new game or a load, take the old island away and build the new one, camera included.
+#[allow(clippy::too_many_arguments)]
+pub fn rebuild_world(
+    mut commands: Commands,
+    sim: Res<Sim>,
+    built: Res<Built>,
+    paints: Res<Paints>,
+    art: Res<GroundArt>,
+    mut folk: ResMut<people::Folk>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ToonMaterial>>,
+    parts: Query<Entity, With<WorldPart>>,
+) {
+    if built.0 == sim.generation() {
+        return;
+    }
+    for part in &parts {
+        commands.entity(part).despawn();
+    }
+    folk.forget();
+    build_world(
+        &mut commands,
+        &sim,
+        &paints.0,
+        &art,
+        &mut meshes,
+        &mut materials,
+    );
+}
+
+fn build_world(
+    commands: &mut Commands,
+    sim: &Sim,
+    palette: &Palette,
+    art: &GroundArt,
+    meshes: &mut Assets<Mesh>,
+    materials: &mut Assets<ToonMaterial>,
+) {
     let world = sim.world();
     let campaign = world
         .campaign()
@@ -212,7 +279,6 @@ pub(crate) fn spawn_world(
         climate: Climate::of(world),
         houses: Houses::of(world),
     };
-    art.image = images.add(art.atlas.image());
     // Vertex colors carry the palette; the toon material adds the light bands and the ink.
     let cool = palette.get("muted_blue").unwrap_or(palette.ink);
     let snow = palette.get("water_foam").unwrap_or(palette.ink);
@@ -224,6 +290,7 @@ pub(crate) fn spawn_world(
     let ground = materials.add(toon(Vec4::ONE).with_atlas(art.image.clone(), art.atlas.cell, 1.0));
     let matte = materials.add(toon(Vec4::ONE));
     commands.spawn((
+        WorldPart,
         Relief,
         Mesh3d(meshes.add(relief_mesh(relief::build(
             terrain,
@@ -235,6 +302,7 @@ pub(crate) fn spawn_world(
         Transform::default(),
     ));
     commands.spawn((
+        WorldPart,
         Towns,
         Mesh3d(meshes.add(relief_mesh(scenery::towns(
             terrain,
@@ -246,6 +314,7 @@ pub(crate) fn spawn_world(
         Transform::default(),
     ));
     commands.spawn((
+        WorldPart,
         Woods,
         Mesh3d(meshes.add(relief_mesh(scenery::trees(
             terrain,
@@ -255,20 +324,23 @@ pub(crate) fn spawn_world(
         MeshMaterial3d(matte.clone()),
         Transform::default(),
     ));
-    people::spawn_crowd(&mut commands, &mut meshes, MeshMaterial3d(matte), palette);
+    people::spawn_crowd(commands, meshes, MeshMaterial3d(matte), palette);
     commands.insert_resource(shown);
+    commands.insert_resource(Built(sim.generation()));
     // Open sea beyond the map, just under the sea tiles.
     let size = Vec2::new(
         terrain.width as f32 * relief::SPACING,
         terrain.height as f32 * relief::ROW,
     );
     commands.spawn((
+        WorldPart,
         Mesh3d(meshes.add(Plane3d::default().mesh().size(size.x * 8.0, size.y * 8.0))),
         MeshMaterial3d(materials.add(toon(linear(palette.deep_water)).without_snow())),
         Transform::from_xyz(0.0, -0.01, 0.0),
     ));
     // One dominant light for the whole world, from the top left (palette notes, Biblia v2 §6).
     commands.spawn((
+        WorldPart,
         DirectionalLight {
             illuminance: 9_000.0,
             shadow_maps_enabled: true,
@@ -284,6 +356,7 @@ pub(crate) fn spawn_world(
     ));
     let orbit = Orbit::new(size / 2.0);
     commands.spawn((
+        WorldPart,
         Camera3d::default(),
         Projection::from(PerspectiveProjection {
             fov: camera::FIELD_OF_VIEW,

@@ -4,7 +4,10 @@
 //! frame and closes, so the look can be checked without sitting at the game (also on a machine
 //! with no screen, via Xvfb). `--pueblo` centres the camera on a town (1 to 5) and `--dias` lets
 //! the world live that many days first, to see another season. `--panel` opens a panel
-//! (cronica, historias, linaje, censo, gobierno or guia) over the view before the frame is saved.
+//! (cronica, historias, linaje, censo, gobierno, guia, vida or decretos) over the view before the
+//! frame is saved; for `vida` the capture first follows the island's first adult. `--menu si`
+//! shows the start menu and `--inicio si` the guide's welcome. Without `--captura` the game opens
+//! on the start menu.
 //! It exits with code 3 when the frame comes out nearly blank, which is how a shader that failed
 //! to compile shows up (the CI runs it on Linux with a software GPU).
 use std::path::PathBuf;
@@ -12,11 +15,13 @@ use std::path::PathBuf;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{save_to_disk, Screenshot, ScreenshotCaptured};
 use strata_bevy::camera::Orbit;
+use strata_bevy::game::Game;
 use strata_bevy::look::LookPlugin;
 use strata_bevy::panels::Panels;
-use strata_bevy::sim::Sim;
+use strata_bevy::sim::{first_adult, Sim};
 use strata_bevy::StrataPlugin;
-use strata_panels::Kind;
+use strata_panels::tutorial::Stage;
+use strata_panels::{Command, Kind};
 
 /// A frame where the 3D view failed is one flat color. The toon look uses few colors on purpose, so
 /// the bar is low. Only the lower half counts, away from the status line, whose smooth text has
@@ -31,11 +36,21 @@ struct Capture {
     town: Option<usize>,
     days: u32,
     panel: Option<Kind>,
+    /// Show the start menu, or the guide's welcome, in the frame.
+    menu: bool,
+    welcome: bool,
     /// Distinct colors in the saved frame, once it arrives.
     colors: Option<usize>,
 }
 
 fn main() -> AppExit {
+    let capture = match capture_from_args(std::env::args().skip(1).collect()) {
+        Ok(capture) => capture,
+        Err(message) => {
+            eprintln!("Strata: {message}");
+            std::process::exit(2);
+        }
+    };
     let mut app = App::new();
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
         primary_window: Some(Window {
@@ -45,17 +60,16 @@ fn main() -> AppExit {
         }),
         ..default()
     }))
-    .add_plugins((StrataPlugin::default(), LookPlugin));
-    match capture_from_args(std::env::args().skip(1).collect()) {
-        Ok(Some(capture)) => {
-            app.insert_resource(capture)
-                .add_systems(Update, capture_frame);
-        }
-        Ok(None) => {}
-        Err(message) => {
-            eprintln!("Strata: {message}");
-            std::process::exit(2);
-        }
+    .add_plugins((
+        StrataPlugin {
+            title: capture.is_none(),
+            ..default()
+        },
+        LookPlugin,
+    ));
+    if let Some(capture) = capture {
+        app.insert_resource(capture)
+            .add_systems(Update, capture_frame);
     }
     app.run()
 }
@@ -74,6 +88,8 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     town: None,
                     days: 0,
                     panel: None,
+                    menu: false,
+                    welcome: false,
                     colors: None,
                 })
             }
@@ -86,8 +102,27 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "censo" => Kind::Census,
                     "gobierno" => Kind::Government,
                     "guia" => Kind::Guide,
-                    _ => return Err("--panel: cronica, historias, linaje, censo, gobierno o guia"),
+                    "vida" => Kind::Life,
+                    "decretos" => Kind::Decrees,
+                    _ => {
+                        return Err(
+                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida o decretos",
+                        )
+                    }
                 });
+            }
+            "--menu" | "--inicio" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                let on = match value.as_str() {
+                    "si" => true,
+                    "no" => false,
+                    _ => return Err("--menu y --inicio esperan si o no"),
+                };
+                if arg == "--menu" {
+                    target.menu = on;
+                } else {
+                    target.welcome = on;
+                }
             }
             "--cuadros" | "--distancia" | "--pueblo" | "--dias" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
@@ -107,7 +142,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P]",
+                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si]",
                 )
             }
         }
@@ -115,11 +150,13 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
     Ok(capture)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn capture_frame(
     mut commands: Commands,
     mut capture: ResMut<Capture>,
     mut sim: ResMut<Sim>,
     mut panels: ResMut<Panels>,
+    mut game: ResMut<Game>,
     mut cameras: Query<&mut Orbit>,
     mut exit: MessageWriter<AppExit>,
     mut frame: Local<u32>,
@@ -133,7 +170,19 @@ fn capture_frame(
             orbit.distance = distance;
         }
     }
+    if std::mem::take(&mut capture.menu) {
+        game.title.open = true;
+    }
+    if std::mem::take(&mut capture.welcome) {
+        game.tour = Some(Stage::Welcome);
+    }
     if let Some(kind) = capture.panel.take() {
+        if kind == Kind::Life {
+            if let Some(person) = first_adult(sim.world()) {
+                // A capture only shows the panel; a person who can't be followed shows it empty.
+                let _ = Command::Follow(person).run(sim.world_mut());
+            }
+        }
         panels.toggle(kind, capture.town.unwrap_or(0));
     }
     if let Some(town) = capture.town.take() {

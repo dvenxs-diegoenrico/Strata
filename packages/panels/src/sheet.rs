@@ -12,8 +12,9 @@ pub enum Tone {
     Good,
 }
 
-/// What a button or a row does when pressed. Panels only read the world; none of these change it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+/// What a button or a row does when pressed. Most only move the reader around the panels; `Run`
+/// is the one that changes the world, and the front end carries it out with [`crate::View::run`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Close,
     Tab(usize),
@@ -25,6 +26,14 @@ pub enum Action {
     Back,
     /// Switch between the whole island and the followed life.
     Scope,
+    /// Go to another panel, on the followed life when it has one.
+    Show(crate::Kind),
+    /// Pick an activity for the followed life, to read its effect before confirming it.
+    Draft(strata_sim::campaign::Activity),
+    /// A player order: the only action that changes the world.
+    Run(crate::Command),
+    /// An answer to the first-game guide.
+    Tour(crate::tutorial::Step),
 }
 
 #[derive(Clone, Debug, PartialEq)]

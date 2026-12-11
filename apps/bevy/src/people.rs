@@ -1073,6 +1073,14 @@ impl Folk {
             drawn_at: None,
         }
     }
+
+    /// Drop the places and plans of the last world, so a new one is read from scratch.
+    pub fn forget(&mut self) {
+        self.places = Places::default();
+        self.plans.clear();
+        self.made_for = None;
+        self.drawn_at = None;
+    }
 }
 
 /// The eye of a camera, for a window of `height` screen pixels.
@@ -1149,6 +1157,7 @@ pub fn spawn_crowd(
 ) {
     let empty = crowd_mesh(&[], 0.0, &Eye::default(), &Drawings::empty(), palette);
     commands.spawn((
+        crate::WorldPart,
         Crowd,
         Mesh3d(meshes.add(crate::relief_mesh(empty))),
         material,

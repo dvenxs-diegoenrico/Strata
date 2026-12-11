@@ -1,5 +1,16 @@
 # STRATA — progress log
 
+## Bevy, parte 6: el juego completo
+
+- Menú de inicio con semilla y dificultad; guardar (F5) y cargar (F9) con el mismo archivo que el juego de macroquad.
+- Modo Vida (V): seguir a una persona, elegir su actividad viendo el efecto antes y avanzar hasta su decisión.
+- Decretos (B): bendiciones por pueblo y sequía con confirmación. El gobierno da órdenes de diques, cuarentena,
+  evacuación y cortafuegos cuando el mundo las permite.
+- Guía de primera jugada en dos pasos.
+- Pendiente para igualar a macroquad: abasto, mudanza, legado, cartas, planificador, inspector, vigilados y la vista
+  previa del mundo en el menú.
+- Siguiente: parte 7, cambiar el juego por defecto a Bevy.
+
 ## Bevy, parte 5: la interfaz
 
 - Librería nueva `strata-panels`: el texto de los paneles sale de funciones puras que usan los dos juegos.

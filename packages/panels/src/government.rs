@@ -1,10 +1,12 @@
 //! Gobierno: who rules a town, how legitimate they are, its laws, its groups and its neighbours.
-//! Read-only here; the orders (dikes, quarantine, evacuation, firebreaks) come with the full game.
+//! The town's orders against a coming disaster (dikes, quarantine, evacuation, firebreaks) show
+//! as buttons while the simulation allows them.
 use strata_sim::calendar::{DAYS_PER_MONTH, MONTHS_PER_YEAR};
 use strata_sim::campaign::{Campaign, GROUPS, STATUTE_COUNT};
 use strata_sim::demo_world::{World, TOWN_COUNT, TOWN_NAMES};
 
-use crate::sheet::{Item, Sheet, Tone};
+use crate::command::Command;
+use crate::sheet::{Action, Item, Sheet, Tone};
 
 /// The warnings a town is under (floods, outbreaks, eruptions, fires), each with whether it is
 /// urgent. Days are shown within the year, as the native panel does.
@@ -175,6 +177,28 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
     }
     if peace {
         right.push(Item::Line("En paz.".into(), Tone::Muted));
+    }
+    for (label, allowed, command) in [
+        (
+            "Levantar diques",
+            world.can_build_dikes(town),
+            Command::Dikes(town),
+        ),
+        (
+            "Cuarentena",
+            world.can_quarantine(town),
+            Command::Quarantine(town),
+        ),
+        ("Evacuar", world.can_evacuate(town), Command::Evacuate(town)),
+        (
+            "Cortafuegos",
+            world.can_cut_firebreak(town),
+            Command::Firebreak(town),
+        ),
+    ] {
+        if allowed.is_ok() {
+            sheet.buttons.push((label.into(), Action::Run(command)));
+        }
     }
     sheet
 }

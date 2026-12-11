@@ -1,0 +1,503 @@
+//! The game around the island: the start menu, the saved game and the first-game guide. Their
+//! state and words come from `strata-panels`, shared with the macroquad game; this module draws
+//! them with Bevy UI and carries out what they ask (a new island, a load, a save).
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+
+use bevy::input::keyboard::{Key, KeyboardInput};
+use bevy::prelude::*;
+use bevy::ui::{ComputedNode, UiGlobalTransform};
+use bevy::window::PrimaryWindow;
+use strata_panels::menu::{self, Choice, Order, Title};
+use strata_panels::save;
+use strata_panels::tutorial::{Stage, Step};
+use strata_panels::{Action, Kind, View};
+
+use crate::hud::UiFont;
+use crate::panels::{self, Base, Panels};
+use crate::sim::{Sim, SimClock};
+
+/// Everything the game keeps besides the world: the menu, the guide, the residents the player
+/// watches (kept so a save from the macroquad game round-trips), where the save lives and the last
+/// short message for the status line.
+#[derive(Resource)]
+pub struct Game {
+    pub title: Title,
+    pub tour: Option<Stage>,
+    pub watched: BTreeSet<usize>,
+    /// The save file. `None` is the one both games share (see `strata_panels::save`).
+    pub slot: Option<PathBuf>,
+    /// A short message and the time it stops showing.
+    pub notice: Option<(String, f64)>,
+    title_drawn: Option<Title>,
+    tour_drawn: Option<(Stage, bool)>,
+}
+
+impl Game {
+    /// `title` says whether the game opens on the menu (the window does; tests and captures don't).
+    pub fn new(seed: u32, title: bool) -> Self {
+        let mut menu = Title::new(seed);
+        menu.open = title;
+        menu.started = !title;
+        Self {
+            title: menu,
+            tour: None,
+            watched: BTreeSet::new(),
+            slot: None,
+            notice: None,
+            title_drawn: None,
+            tour_drawn: None,
+        }
+    }
+
+    /// The welcome sheet of the guide is on screen.
+    pub fn welcoming(&self) -> bool {
+        self.tour == Some(Stage::Welcome) && !self.title.open
+    }
+
+    fn slot(&self) -> Result<PathBuf, &'static str> {
+        match &self.slot {
+            Some(path) => Ok(path.clone()),
+            None => save::file::default_path(),
+        }
+    }
+
+    fn tell(&mut self, text: impl Into<String>, now: f64) {
+        let text = text.into();
+        if self.title.open {
+            self.title.notice = Some(text.clone());
+        }
+        self.notice = Some((text, now + 4.0));
+    }
+
+    /// Carry out what the menu or a key asked for.
+    pub fn carry_out(&mut self, order: Order, sim: &mut Sim, panels: &mut Panels, now: f64) {
+        match order {
+            Order::Start { seed, difficulty } => {
+                sim.start(seed, difficulty);
+                self.watched.clear();
+                self.tour = Some(Stage::Welcome);
+                self.title.open = false;
+                self.title.started = true;
+                panels.view = None;
+            }
+            Order::Load => {
+                let loaded = self
+                    .slot()
+                    .and_then(|path| save::file::read(&path))
+                    .and_then(|bytes| save::decode(&bytes));
+                match loaded {
+                    Ok(slot) => {
+                        sim.replace(slot.world);
+                        self.watched = slot.watched;
+                        self.tour = None;
+                        self.title.open = false;
+                        self.title.started = true;
+                        panels.view = None;
+                        self.tell("Partida cargada.", now);
+                    }
+                    Err(reason) => self.tell(reason, now),
+                }
+            }
+            Order::Save => {
+                let world = sim.world();
+                let followed = world.campaign().and_then(|campaign| campaign.followed());
+                let bytes = save::encode(world, &self.watched, followed);
+                let written = self
+                    .slot()
+                    .and_then(|path| save::file::write(&path, &bytes));
+                self.tell(
+                    match written {
+                        Ok(()) => "Partida guardada.",
+                        Err(reason) => reason,
+                    },
+                    now,
+                );
+            }
+            Order::Resume => self.title.open = false,
+            Order::Guide => panels.view = Some(View::new(Kind::Guide, 0)),
+        }
+    }
+
+    /// An answer to the guide: where it goes next, and the life panel when the step needs it.
+    pub fn step_tour(&mut self, step: Step, panels: &mut Panels) {
+        let Some(stage) = self.tour else {
+            return;
+        };
+        let life_open = panels
+            .view
+            .as_ref()
+            .is_some_and(|view| view.kind == Kind::Life);
+        let (next, open_life) = stage.step(step, life_open);
+        self.tour = next;
+        if open_life {
+            panels.view = Some(View::new(Kind::Life, 0));
+        } else if next.is_none() && step == Step::Skip {
+            panels.view = None;
+        }
+    }
+}
+
+/// Run condition: the island lives while neither the menu nor the guide's welcome is on screen.
+pub fn running(game: Res<Game>) -> bool {
+    !game.title.open && !game.welcoming()
+}
+
+/// Run condition: the camera moves only when nothing covers the island.
+pub fn free_view(game: Res<Game>, panels: Res<Panels>) -> bool {
+    !game.title.open && !game.welcoming() && !panels.is_open()
+}
+
+/// Run condition: the time keys work outside the menu.
+pub fn title_closed(game: Res<Game>) -> bool {
+    !game.title.open
+}
+
+/// A button of the menu.
+#[derive(Component, Clone, Copy)]
+pub struct Pick(pub Choice);
+
+#[derive(Component)]
+pub struct TitleRoot;
+
+#[derive(Component)]
+pub struct TourRoot;
+
+/// A seed for "Semilla al azar". The clock is only a source of variety here; the world it starts
+/// is still fully decided by the seed.
+fn entropy(time: &Time<Real>) -> u32 {
+    let nanos = time.elapsed().as_nanos() as u64 ^ 0x9E37_79B9_7F4A_7C15;
+    let mixed = nanos.wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    (mixed >> 32) as u32
+}
+
+/// Keys of the menu: digits into the seed, Enter, Escape and Backspace.
+#[allow(clippy::too_many_arguments)]
+pub fn title_keys(
+    mut keys: ResMut<ButtonInput<KeyCode>>,
+    mut typed: MessageReader<KeyboardInput>,
+    time: Res<Time<Real>>,
+    mut game: ResMut<Game>,
+    mut sim: ResMut<Sim>,
+    mut panels: ResMut<Panels>,
+    mut clock: ResMut<SimClock>,
+) {
+    if !game.title.open || panels.is_open() {
+        typed.clear();
+        return;
+    }
+    for input in typed.read() {
+        if !input.state.is_pressed() {
+            continue;
+        }
+        if let Key::Character(text) = &input.logical_key {
+            for character in text.chars() {
+                game.title.type_char(character);
+            }
+        }
+    }
+    if keys.just_pressed(KeyCode::Backspace) {
+        game.title.backspace();
+    }
+    let order = if keys.just_pressed(KeyCode::Enter) {
+        keys.clear_just_pressed(KeyCode::Enter);
+        game.title.enter()
+    } else if keys.just_pressed(KeyCode::Escape) {
+        keys.clear_just_pressed(KeyCode::Escape);
+        game.title.escape()
+    } else {
+        None
+    };
+    if let Some(order) = order {
+        let now = time.elapsed_secs_f64();
+        game.carry_out(order, &mut sim, &mut panels, now);
+        clock.remainder = 0.0;
+    }
+}
+
+/// Clicks on the menu's buttons.
+#[allow(clippy::too_many_arguments)]
+pub fn title_clicks(
+    buttons: Res<ButtonInput<MouseButton>>,
+    windows: Query<&Window, With<PrimaryWindow>>,
+    picks: Query<(&Pick, &ComputedNode, &UiGlobalTransform)>,
+    time: Res<Time<Real>>,
+    mut game: ResMut<Game>,
+    mut sim: ResMut<Sim>,
+    mut panels: ResMut<Panels>,
+    mut clock: ResMut<SimClock>,
+) {
+    if !buttons.just_pressed(MouseButton::Left) || !game.title.open || panels.is_open() {
+        return;
+    }
+    let Some(cursor) = windows
+        .iter()
+        .next()
+        .and_then(Window::physical_cursor_position)
+    else {
+        return;
+    };
+    let Some(choice) = picks
+        .iter()
+        .find(|(_, node, transform)| node.contains_point(**transform, cursor))
+        .map(|(pick, ..)| pick.0)
+    else {
+        game.title.editing = false;
+        return;
+    };
+    if let Some(order) = game.title.press(choice, entropy(&time)) {
+        game.carry_out(order, &mut sim, &mut panels, time.elapsed_secs_f64());
+        clock.remainder = 0.0;
+    }
+}
+
+const BACK: Color = Color::srgba_u8(16, 24, 24, 242);
+const EDGE: Color = Color::srgb_u8(55, 72, 63);
+const PANEL: Color = Color::srgb_u8(24, 36, 35);
+const TEXT: Color = Color::srgb_u8(244, 235, 207);
+const MUTED: Color = Color::srgb_u8(180, 194, 176);
+const GOLD: Color = Color::srgb_u8(240, 190, 103);
+
+fn words(font: &Handle<Font>, text: impl Into<String>, size: f32, color: Color) -> impl Bundle {
+    (
+        Text::new(text),
+        TextFont {
+            font: font.clone().into(),
+            font_size: FontSize::Px(size),
+            ..default()
+        },
+        TextColor(color),
+    )
+}
+
+fn pick(font: &Handle<Font>, label: String, choice: Choice, main: bool, width: f32) -> impl Bundle {
+    let base = if main { EDGE } else { Color::NONE };
+    (
+        Pick(choice),
+        Base(base),
+        Node {
+            width: px(width),
+            padding: UiRect::axes(px(16), px(11)),
+            border: UiRect::all(px(1)),
+            ..default()
+        },
+        BackgroundColor(base),
+        BorderColor::all(if main { GOLD } else { EDGE }),
+        children![words(font, label, 19.0, if main { GOLD } else { TEXT })],
+    )
+}
+
+/// Draw the menu again whenever it changes, and take it away when it closes or a panel covers it.
+pub fn draw_title(
+    mut commands: Commands,
+    font: Option<Res<UiFont>>,
+    panels: Res<Panels>,
+    mut game: ResMut<Game>,
+    roots: Query<Entity, With<TitleRoot>>,
+) {
+    let want = (game.title.open && !panels.is_open()).then(|| game.title.clone());
+    if want == game.title_drawn {
+        return;
+    }
+    for root in &roots {
+        commands.entity(root).despawn();
+    }
+    game.title_drawn = want.clone();
+    let Some(title) = want else {
+        return;
+    };
+    let font = font.map(|f| f.0.clone()).unwrap_or_default();
+    let column = commands
+        .spawn((
+            TitleRoot,
+            Node {
+                position_type: PositionType::Absolute,
+                width: px(440),
+                height: percent(100),
+                flex_direction: FlexDirection::Column,
+                padding: UiRect::axes(px(64), px(80)),
+                row_gap: px(12),
+                border: UiRect::right(px(1)),
+                ..default()
+            },
+            BackgroundColor(BACK),
+            BorderColor::all(GOLD),
+            GlobalZIndex(20),
+        ))
+        .id();
+    commands.spawn((words(&font, menu::HEADING, 16.0, GOLD), ChildOf(column)));
+    commands.spawn((words(&font, "STRATA", 66.0, TEXT), ChildOf(column)));
+    commands.spawn((
+        Node {
+            width: px(312),
+            height: px(1),
+            margin: UiRect::bottom(px(10)),
+            ..default()
+        },
+        BackgroundColor(GOLD),
+        ChildOf(column),
+    ));
+    commands.spawn((words(&font, menu::LINES[0], 21.0, TEXT), ChildOf(column)));
+    commands.spawn((
+        words(&font, menu::LINES[1], 18.0, MUTED),
+        Node {
+            margin: UiRect::bottom(px(22)),
+            ..default()
+        },
+        ChildOf(column),
+    ));
+    for (label, choice, main) in title.buttons() {
+        commands.spawn((
+            pick(&font, label.into(), choice, main, 312.0),
+            ChildOf(column),
+        ));
+    }
+    if let Some(notice) = &title.notice {
+        commands.spawn((words(&font, notice.clone(), 17.0, GOLD), ChildOf(column)));
+    }
+    commands.spawn((
+        words(&font, "SEMILLA DEL MUNDO", 14.0, GOLD),
+        Node {
+            margin: UiRect::top(px(24)),
+            ..default()
+        },
+        ChildOf(column),
+    ));
+    let seed_text = if title.editing {
+        format!("{}|", title.seed_text)
+    } else {
+        title.seed_text.clone()
+    };
+    commands.spawn((
+        Node {
+            column_gap: px(10),
+            ..default()
+        },
+        ChildOf(column),
+        children![
+            pick(&font, seed_text, Choice::Seed, title.editing, 140.0),
+            pick(
+                &font,
+                "Semilla al azar".into(),
+                Choice::RandomSeed,
+                false,
+                162.0
+            ),
+        ],
+    ));
+    commands.spawn((words(&font, "DIFICULTAD", 14.0, GOLD), ChildOf(column)));
+    commands.spawn((
+        Node {
+            column_gap: px(10),
+            ..default()
+        },
+        ChildOf(column),
+        children![
+            pick(
+                &font,
+                title.difficulty.name().into(),
+                Choice::Difficulty,
+                false,
+                140.0
+            ),
+            pick(&font, "Guía de juego".into(), Choice::Guide, false, 162.0),
+        ],
+    ));
+    let hint = if title.started {
+        "Intro o Esc: volver a la isla"
+    } else {
+        "Intro: empezar una partida nueva"
+    };
+    commands.spawn((
+        words(&font, hint, 15.0, MUTED),
+        Node {
+            margin: UiRect::top(px(18)),
+            ..default()
+        },
+        ChildOf(column),
+    ));
+}
+
+/// The guide's strip at the foot of the screen, during its steps.
+pub fn draw_tour(
+    mut commands: Commands,
+    font: Option<Res<UiFont>>,
+    panels: Res<Panels>,
+    mut game: ResMut<Game>,
+    roots: Query<Entity, With<TourRoot>>,
+) {
+    let life_open = panels
+        .view
+        .as_ref()
+        .is_some_and(|view| view.kind == Kind::Life);
+    let want = game
+        .tour
+        .filter(|_| !game.title.open)
+        .map(|stage| (stage, life_open));
+    if want == game.tour_drawn {
+        return;
+    }
+    for root in &roots {
+        commands.entity(root).despawn();
+    }
+    game.tour_drawn = want;
+    let Some(strip) = want.and_then(|(stage, open)| stage.strip(open)) else {
+        return;
+    };
+    let font = font.map(|f| f.0.clone()).unwrap_or_default();
+    let root = commands
+        .spawn((
+            TourRoot,
+            Node {
+                position_type: PositionType::Absolute,
+                width: percent(100),
+                bottom: px(18),
+                justify_content: JustifyContent::Center,
+                ..default()
+            },
+            GlobalZIndex(15),
+        ))
+        .id();
+    let plate = commands
+        .spawn((
+            Node {
+                width: px(1100),
+                max_width: percent(94),
+                padding: UiRect::axes(px(20), px(14)),
+                border: UiRect::all(px(2)),
+                align_items: AlignItems::Center,
+                column_gap: px(14),
+                ..default()
+            },
+            BackgroundColor(PANEL),
+            BorderColor::all(EDGE),
+            ChildOf(root),
+        ))
+        .id();
+    commands.spawn((
+        Node {
+            flex_direction: FlexDirection::Column,
+            flex_grow: 1.0,
+            row_gap: px(4),
+            ..default()
+        },
+        ChildOf(plate),
+        children![
+            words(&font, strip.heading, 14.0, GOLD),
+            words(&font, strip.first, 18.0, TEXT),
+            words(&font, strip.second, 16.0, MUTED),
+        ],
+    ));
+    if let Some(next) = strip.next {
+        commands.spawn((
+            panels::button(&font, next, Action::Tour(Step::Next), true),
+            ChildOf(plate),
+        ));
+    }
+    if strip.skip {
+        commands.spawn((
+            panels::button(&font, "Saltar guía", Action::Tour(Step::Skip), false),
+            ChildOf(plate),
+        ));
+    }
+}

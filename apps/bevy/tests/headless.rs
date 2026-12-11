@@ -6,8 +6,13 @@ use bevy::input::InputPlugin;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use strata_bevy::camera::Orbit;
+use strata_bevy::game::Game;
+use strata_bevy::panels::Panels;
 use strata_bevy::sim::{Sim, SimClock};
 use strata_bevy::{Relief, StrataPlugin};
+use strata_panels::menu::Order;
+use strata_panels::tutorial::Stage;
+use strata_panels::{Action, Command, Kind};
 use strata_sim::campaign::{CampaignOptions, Difficulty};
 use strata_sim::demo_world::World;
 
@@ -21,8 +26,39 @@ fn app(seed: u32) -> App {
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
             250,
         )))
-        .add_plugins(StrataPlugin { seed });
+        .add_plugins(StrataPlugin { seed, ..default() });
     app
+}
+
+/// The app as the window opens it: on the start menu.
+fn app_on_menu(seed: u32) -> App {
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, AssetPlugin::default(), InputPlugin))
+        .init_asset::<Mesh>()
+        .init_asset::<Image>()
+        .init_asset::<strata_bevy::look::ToonMaterial>()
+        .init_asset::<Font>()
+        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+            250,
+        )))
+        .add_plugins(StrataPlugin { seed, title: true });
+    app
+}
+
+fn count_of<T: Component>(app: &mut App) -> usize {
+    let world = app.world_mut();
+    world.query_filtered::<(), With<T>>().iter(world).count()
+}
+
+fn carry_out(app: &mut App, order: Order) {
+    app.world_mut()
+        .resource_scope(|world, mut game: Mut<Game>| {
+            world.resource_scope(|world, mut sim: Mut<Sim>| {
+                let mut panels = world.resource_mut::<Panels>();
+                game.carry_out(order, &mut sim, &mut panels, 0.0);
+            })
+        });
+    app.update();
 }
 
 fn snapshot(world: &World) -> (u32, usize, u32, u32, Vec<String>) {
@@ -191,4 +227,135 @@ fn a_key_opens_a_panel_and_escape_closes_it_while_the_camera_waits() {
     assert!(panel_words(&mut app).iter().any(|w| w == "Gobierno"));
     tap(&mut app, KeyCode::Escape);
     assert!(panel_words(&mut app).is_empty());
+}
+
+#[test]
+fn the_menu_holds_the_world_until_a_new_game_builds_a_fresh_island() {
+    let mut app = app_on_menu(42);
+    app.update();
+    let tick = app.world().resource::<Sim>().world().tick();
+    for _ in 0..40 {
+        app.update();
+    }
+    assert_eq!(
+        app.world().resource::<Sim>().world().tick(),
+        tick,
+        "nothing lives under the menu"
+    );
+    assert!(app.world().resource::<Game>().title.open);
+
+    carry_out(
+        &mut app,
+        Order::Start {
+            seed: 7,
+            difficulty: Difficulty::Historical,
+        },
+    );
+    app.update();
+    let sim = app.world().resource::<Sim>();
+    let followed = sim.world().campaign().unwrap().followed();
+    assert!(followed.is_some(), "a new game follows a life");
+    assert_eq!(sim.generation(), 1);
+    let game = app.world().resource::<Game>();
+    assert!(!game.title.open);
+    assert_eq!(
+        game.tour,
+        Some(Stage::Welcome),
+        "the guide greets a new game"
+    );
+    assert_eq!(
+        count_of::<Camera3d>(&mut app),
+        1,
+        "the old island went away"
+    );
+    assert_eq!(count_of::<Relief>(&mut app), 1);
+    let fresh = World::new_seeded_campaign(7, 1_100, Difficulty::Historical, CampaignOptions::GAME);
+    assert_eq!(
+        app.world().resource::<Sim>().world().population(),
+        fresh.population(),
+        "the island is the one the seed makes"
+    );
+}
+
+#[test]
+fn a_saved_game_loads_back_the_same_world() {
+    let mut app = app(42);
+    app.update();
+    let path = std::env::temp_dir().join(format!("strata-bevy-test-{}.bin", std::process::id()));
+    app.world_mut().resource_mut::<Game>().slot = Some(path.clone());
+    app.world_mut().resource_mut::<Sim>().skip_days(3);
+    let saved = snapshot(app.world().resource::<Sim>().world());
+    carry_out(&mut app, Order::Save);
+    assert!(path.exists(), "the save is on disk");
+
+    app.world_mut().resource_mut::<Sim>().skip_days(5);
+    assert_ne!(snapshot(app.world().resource::<Sim>().world()), saved);
+    carry_out(&mut app, Order::Load);
+    app.update();
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(snapshot(app.world().resource::<Sim>().world()), saved);
+    assert_eq!(app.world().resource::<Sim>().generation(), 1);
+    assert_eq!(count_of::<Camera3d>(&mut app), 1);
+    let notice = app.world().resource::<Game>().notice.clone();
+    assert_eq!(
+        notice.map(|(text, _)| text).as_deref(),
+        Some("Partida cargada.")
+    );
+}
+
+#[test]
+fn the_life_panel_follows_a_person_and_takes_their_turn() {
+    let mut app = app(42);
+    app.update();
+    let person = strata_bevy::sim::first_adult(app.world().resource::<Sim>().world())
+        .expect("the island has adults");
+    tap(&mut app, KeyCode::KeyV);
+    assert!(panel_words(&mut app)
+        .iter()
+        .any(|w| w.contains("Todavía no sigues")));
+    press(&mut app, Action::Run(Command::Follow(person)));
+    let name = {
+        let world = app.world().resource::<Sim>().world();
+        world.person(person).name(person)
+    };
+    assert!(
+        panel_words(&mut app).contains(&name),
+        "the life panel shows the person followed"
+    );
+    let day = app
+        .world()
+        .resource::<Sim>()
+        .world()
+        .campaign()
+        .unwrap()
+        .day();
+    press(&mut app, Action::Run(Command::Turn(person)));
+    let after = app
+        .world()
+        .resource::<Sim>()
+        .world()
+        .campaign()
+        .unwrap()
+        .day();
+    assert!(after >= day, "the turn never goes back in time");
+    assert_eq!(
+        app.world()
+            .resource::<Panels>()
+            .view
+            .as_ref()
+            .map(|view| view.kind),
+        Some(Kind::Life)
+    );
+}
+
+fn press(app: &mut App, action: Action) {
+    app.world_mut()
+        .resource_scope(|world, mut game: Mut<Game>| {
+            world.resource_scope(|world, mut sim: Mut<Sim>| {
+                world
+                    .resource_mut::<Panels>()
+                    .press(action, &mut sim, &mut game);
+            })
+        });
+    app.update();
 }

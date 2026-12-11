@@ -18,6 +18,9 @@ pub const FOUNDERS: u32 = 1_100;
 #[derive(Resource)]
 pub struct Sim {
     world: World,
+    /// Counts the worlds this game has had: a new game or a loaded one is a new world, and the 3D
+    /// island is rebuilt for it.
+    generation: u32,
 }
 
 impl Sim {
@@ -30,11 +33,38 @@ impl Sim {
                 Difficulty::Gentle,
                 CampaignOptions::GAME,
             ),
+            generation: 0,
         }
     }
 
     pub fn world(&self) -> &World {
         &self.world
+    }
+
+    /// The world for a player's order. Only orders and the clock change it (CLAUDE.md, rule 9).
+    pub fn world_mut(&mut self) -> &mut World {
+        &mut self.world
+    }
+
+    pub fn generation(&self) -> u32 {
+        self.generation
+    }
+
+    /// A new game from the menu: a new island on `seed`, following one of its first adults, as
+    /// the macroquad game does.
+    pub fn start(&mut self, seed: u32, difficulty: Difficulty) {
+        let mut world =
+            World::new_seeded_campaign(seed, FOUNDERS, difficulty, CampaignOptions::GAME);
+        if let Some(id) = first_adult(&world) {
+            let _ = world.follow(id);
+        }
+        self.replace(world);
+    }
+
+    /// Play on `world` from now on: a loaded game or a new one.
+    pub fn replace(&mut self, world: World) {
+        self.world = world;
+        self.generation += 1;
     }
 
     pub fn calendar(&self) -> Calendar {
@@ -59,6 +89,14 @@ impl Sim {
         let [x, z] = crate::relief::center(terrain, tile % terrain.width, tile / terrain.width);
         Some(Vec3::new(x, crate::relief::height(terrain, tile), z))
     }
+}
+
+/// The first grown-up of the first town, the life a new game follows.
+pub fn first_adult(world: &World) -> Option<usize> {
+    world
+        .residents(0)
+        .find(|&id| (18..65).contains(&world.person(id).age(world.month())))
+        .or_else(|| world.villager(0, None))
 }
 
 /// How fast the host feeds days to the world.

@@ -1,6 +1,6 @@
 # Paso de macroquad a Bevy
 
-Estado: **partes 1 a 5 hechas** en la rama `strata/bevy`. Decisión del 10 de diciembre de 2026: el juego pasa a Bevy
+Estado: **partes 1 a 6 hechas** en la rama `strata/bevy`. Decisión del 10 de diciembre de 2026: el juego pasa a Bevy
 para llegar a la calidad de la Biblia de arte v2 (borrador vivo, fuera del repo; cuando se cierre, reemplaza a
 `docs/ART_BIBLE.md`). Las reglas de la v2 que guían este plan:
 
@@ -100,8 +100,36 @@ lectura) y únicamente el reloj (`advance_sim`) y los comandos del jugador lo pi
    Pendiente para la parte 6: las cartas y la ficha de la vida seguida (llegan con el modo Vida), las órdenes del
    gobierno (diques, cuarentena, evacuación, cortafuegos), la búsqueda y los filtros del censo, los iconos de las
    historias y medir la interfaz en pantallas chicas.
-6. **Juego completo.** Menú, partidas guardadas y repeticiones, tutorial, modo Vida, decretos y comandos. Lista de
-   paridad contra macroquad.
+6. **Juego completo** (hecho). `strata-panels` gana lo que faltaba para jugar, también sin motor: las órdenes del
+   jugador (`Command`: diques, cuarentena, evacuar, cortafuegos, decreto, oficio, actividad, avanzar hasta la decisión
+   y seguir una vida), que se aplican a la simulación como comandos registrados, así una partida guardada los repite
+   igual; el panel Vida (la persona seguida: necesidades, rasgos, reputación, deuda, actividad programada con vista
+   previa antes de confirmar, oficio y su camino, próximas puertas y el resultado de la jornada); el panel Decretos
+   (bendiciones por pueblo con su costo en providencia y la sequía, que pide confirmación); los botones de órdenes
+   en el gobierno, solo las que el mundo permite en ese momento; "Seguir esta vida" en la ficha del censo; el menú
+   de inicio (`menu::Title`: nueva partida con semilla escrita o al azar y dificultad, cargar, volver, guardar,
+   guía); la guía de primera jugada (`tutorial`); y la partida guardada (`save`), que pasó de `apps/native` a la
+   librería, así los dos juegos leen y escriben el mismo archivo. En Bevy, `game.rs` dibuja el menú en una columna
+   sobre la isla y la franja de la guía abajo; la isla se detiene mientras el menú o la bienvenida están en
+   pantalla; una partida nueva o cargada quita la isla vieja y construye la nueva. Teclas nuevas: V vida, B
+   decretos, F5 guarda, F9 carga, Esc sin panel abre el menú, Intro en la bienvenida empieza la guía. Opciones de
+   captura nuevas: `--panel vida|decretos`, `--menu si` e `--inicio si`. Pruebas nuevas: el censo sigue una vida y el
+   panel Vida avanza su turno, una bendición gasta providencia y la sequía pregunta antes, el gobierno ofrece solo
+   las órdenes posibles, la guía va de la bienvenida al resultado, el menú (semilla, dificultad, teclado), la
+   partida guardada en disco ida y vuelta, y en la app sin ventana: el menú detiene la isla y una partida nueva la
+   reconstruye, guardar y cargar devuelven el mismo mundo, y el panel Vida sigue a una persona y toma su turno.
+
+   Paridad con macroquad:
+
+   | Hecho en Bevy | Pendiente |
+   | --- | --- |
+   | Menú de inicio, semilla y dificultad | Vista previa del mundo en el menú |
+   | Guardar y cargar (archivo compartido) | Abasto (comercio y reservas entre pueblos) |
+   | Modo Vida y actividades | Mudanza de pueblo y legado al morir |
+   | Decretos y sequía | Cartas |
+   | Órdenes del gobierno | Planificador de asentamientos e inspector |
+   | Guía de primera jugada (sin el paso de abasto) | Lista de vigilados (S) y búsqueda y filtros del censo |
+   | Crónica, historias, linaje, censo, guía | Iconos de las historias y medir la interfaz en pantallas chicas |
 7. **Cambio de juego por defecto.** WebAssembly (WebGL2/WebGPU), empaquetado en `cargo strata`, `strata-bevy` pasa a
    ser el miembro por defecto y se retiran `apps/native` y `vendor/macroquad`. Mezclar a `main` y borrar solo con tu sí.
 
@@ -128,8 +156,9 @@ cargo test -p strata-bevy --locked   # pruebas de la vista nueva
 
 Controles: arrastrar con el botón izquierdo o Q y E giran, la rueda acerca y aleja, WASD o flechas
 mueven el foco, espacio pausa, 1 a 4 cambian la velocidad. C crónica, H historias, F linaje, P censo, O gobierno y
-G guía; Esc cierra el panel. `cargo strata bevy -- --captura vista.png` guarda una
+G guía, V vida y B decretos; Esc cierra el panel o, sin panel, abre el menú. F5 guarda y F9 carga. `cargo strata bevy -- --captura vista.png` guarda una
 imagen y cierra (opciones: `--cuadros N`, `--distancia D`, `--pueblo P` para mirar el pueblo 1 a 5,
-`--dias N` para avanzar la partida antes, `--panel P` para abrir un panel); sale con código 3 si el cuadro sale casi liso.
+`--dias N` para avanzar la partida antes, `--panel P` para abrir un panel, `--menu si` y `--inicio si` para el
+menú y la bienvenida); sale con código 3 si el cuadro sale casi liso.
 
 En Linux, Bevy necesita `libwayland-dev` y `libxkbcommon-dev` para compilar (los mismos que instala la CI).

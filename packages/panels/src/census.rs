@@ -151,6 +151,21 @@ pub fn sheet(
         for fact in facts(world, id) {
             sheet.right.push(Item::Line(fact, Tone::Muted));
         }
+        let followed = world.campaign().and_then(|campaign| campaign.followed());
+        if followed == Some(id) {
+            sheet
+                .right
+                .push(Item::Line("Sigues esta vida.".into(), Tone::Accent));
+        } else if person.died.is_none()
+            && world
+                .campaign()
+                .is_some_and(|campaign| campaign.life(id).is_some())
+        {
+            sheet.buttons.push((
+                "Seguir esta vida".into(),
+                Action::Run(crate::Command::Follow(id)),
+            ));
+        }
         let marks = milestones(world, id);
         if !marks.is_empty() {
             sheet.right.push(Item::Gap);
