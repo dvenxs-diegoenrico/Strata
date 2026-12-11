@@ -12,7 +12,8 @@ use std::sync::{Arc, OnceLock};
 /// The bundle every era-rules game uses until eras change during play.
 const EMBEDDED: &str = include_str!("../../../../data/era_rules/origins-frontier.json");
 /// Bits of the save's version word that hold the bundle's fingerprint (see `replay.rs`).
-pub const FINGERPRINT_BITS: u32 = 13;
+/// 12 bits: version-word bits 18..=29 (30..=31 hold the balance revision).
+pub const FINGERPRINT_BITS: u32 = 12;
 pub(super) const MAX_LAWS: usize = 16;
 
 #[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]

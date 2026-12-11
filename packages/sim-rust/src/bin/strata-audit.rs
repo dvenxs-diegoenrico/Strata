@@ -10,7 +10,7 @@ use strata_sim::lab;
 
 const USAGE: &str = "strata-audit [--seeds 50] [--seed-start 1] [--years 100] [--rules all]
              [--modifiers REGLAS] [--historical] [--parallel] [--threads N]
-             [--verify-determinism] [--json audit_report.json] [--quiet]
+             [--revision N] [--verify-determinism] [--json audit_report.json] [--quiet]
 REGLAS como en strata-lab (all | none | capas; -capa quita una). La simulación termina en el
 año 100: --years mayor se recorta a 100 y el informe lo dice.";
 
@@ -25,6 +25,7 @@ struct Options {
     verify: bool,
     json: String,
     quiet: bool,
+    revision: u8,
 }
 
 #[derive(Serialize)]
@@ -43,6 +44,7 @@ struct Report<'a> {
     years_requested: u32,
     years_run: u32,
     rules: Vec<&'static str>,
+    revision: u8,
     difficulty: &'static str,
     parallel: bool,
     determinism: Option<Vec<(u32, Vec<String>)>>,
@@ -63,6 +65,7 @@ fn parse() -> Result<Options, String> {
         verify: false,
         json: "audit_report.json".into(),
         quiet: false,
+        revision: strata_sim::campaign::BALANCE_REVISION,
     };
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -89,6 +92,7 @@ fn parse() -> Result<Options, String> {
             "--parallel" => o.parallel = true,
             "--verify-determinism" => o.verify = true,
             "--quiet" => o.quiet = true,
+            "--revision" => o.revision = number(255)? as u8,
             other => return Err(format!("Opción desconocida: {other}")),
         }
     }
@@ -136,9 +140,16 @@ fn run() -> Result<bool, String> {
     let seeds: Vec<u32> = (0..o.seeds).map(|i| o.start + i).collect();
     let threads = if o.parallel { o.threads } else { 1 };
     let difficulty = o.difficulty;
+    let revision = o.revision;
+    if revision > strata_sim::campaign::LATEST_REVISION {
+        return Err(format!(
+            "--revision: la última es {}.",
+            strata_sim::campaign::LATEST_REVISION
+        ));
+    }
     let timed = |seed: u32| {
         let t = Instant::now();
-        let a = audit::run_seed(seed, years, difficulty, options);
+        let a = audit::run_seed_at(seed, years, difficulty, options, revision);
         (a, t.elapsed().as_millis() as u64)
     };
     let wall = Instant::now();
@@ -172,6 +183,7 @@ fn run() -> Result<bool, String> {
         years_requested: o.years,
         years_run: years,
         rules: options.names(),
+        revision,
         difficulty: if difficulty == Difficulty::Gentle {
             "gentle"
         } else {

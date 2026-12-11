@@ -73,6 +73,10 @@ const ERA_RULES_FLAG: u32 = 1 << 17;
 const ERA_FINGERPRINT_SHIFT: u32 = 18;
 const ERA_FINGERPRINT_MASK: u32 =
     ((1 << crate::campaign::ERA_FINGERPRINT_BITS) - 1) << ERA_FINGERPRINT_SHIFT;
+/// Bits 30..=31 of the version word: the balance revision the game was played under
+/// (`campaign::LATEST_REVISION` at most). Saves from before revisions existed read as revision 0.
+const REVISION_SHIFT: u32 = 30;
+const REVISION_MASK: u32 = 0b11 << REVISION_SHIFT;
 const VERSION_MASK: u32 = 0xFFFF;
 const FLAGS: u32 = HISTORICAL_FLAG
     | CAREER_FLAG
@@ -355,7 +359,10 @@ pub fn encode(world: &World) -> Vec<u8> {
         .and_then(|c| c.era_bundle())
         .map_or(0, |(_, fingerprint)| {
             ERA_RULES_FLAG | fingerprint << ERA_FINGERPRINT_SHIFT
-        });
+        })
+        | world
+            .campaign()
+            .map_or(0, |c| u32::from(c.balance_revision()) << REVISION_SHIFT);
     for word in [version | traits_flag, world.seed(), founders, world.tick()] {
         bytes.extend_from_slice(&word.to_le_bytes());
     }
@@ -405,7 +412,10 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         return Err("Archivo de partida inválido.");
     }
     let raw_version = word(&data[8..]);
-    if raw_version & !(VERSION_MASK | TRAITS_FLAG | ERA_RULES_FLAG | ERA_FINGERPRINT_MASK) != 0 {
+    if raw_version
+        & !(VERSION_MASK | TRAITS_FLAG | ERA_RULES_FLAG | ERA_FINGERPRINT_MASK | REVISION_MASK)
+        != 0
+    {
         return Err("La partida pertenece a otra versión de la simulación.");
     }
     let version = raw_version & VERSION_MASK;
@@ -605,7 +615,14 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             ARCHIPELAGO_RULESET => MapRules::Archipelago,
             _ => MapRules::Original,
         };
-        World::campaign_with_map_and_options(seed, founders, difficulty, map_rules, options)
+        let mut world =
+            World::campaign_with_map_and_options(seed, founders, difficulty, map_rules, options);
+        let revision = ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8;
+        world
+            .campaign_mut_for_replay()
+            .ok_or("Archivo de partida inválido.")?
+            .set_balance_revision(revision)?;
+        world
     } else {
         World::new(seed, founders)
     };

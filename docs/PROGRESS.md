@@ -1939,4 +1939,68 @@ ideologías ni finales como reglas, y hay 4 oficios × 6 rangos (no 70 carreras)
 en dos pasadas; mediana 5,9 s por partida (p95 8,5 s). Avisos: guerra civil 100 % de las semillas (76 % de los pueblos);
 gravamen 1500 72 %, arancel 150 76 %, obras 600 100 % de los pueblos; medicina T5 y T6 nunca, T4 2 %. Sin extinciones;
 rango 6 = 1,3 % de los trabajadores.
-**Siguiente.** Plan de ajuste por causa raíz (pendiente de aprobación; los cambios de reglas piden versión de replay).
+**Siguiente.** Plan de ajuste por causa raíz: ver la sección siguiente.
+
+## Revisiones de equilibrio y revisión 1 candidata (cabecera bits 30-31, sin versión nueva; revisión 0 por defecto)
+
+**Construido.** `campaign/balance.rs` + `data/world/balance.json`. Una partida guarda la revisión de reglas con la que se
+jugó en los bits 30-31 de la palabra de versión y se reproduce con ella; las partidas anteriores leen 0 (reglas
+originales). `BALANCE_REVISION` (0) es la de las partidas nuevas; `LATEST_REVISION` (1) la más nueva que el programa
+conoce: `World::use_balance_revision` (solo en el día 0) y `strata-audit --revision N` la eligen; una partida con
+revisión mayor se rechaza. La huella del paquete de era baja de 13 a 12 bits (18-29) para dejar sitio: **las partidas
+guardadas con la capa `era_rules` antes de este cambio dejan de cargar** (la capa está apagada en el juego).
+`medicine.json` ya tenía el bloque `knowledge`; ahora la simulación lo lee en vez de las constantes 5 y 15 de `mod.rs`
+(mismos valores, sin cambio en la revisión 0). Pruebas: `tests/balance_revision.rs` (7).
+
+**Revisión 1 (candidata).** Decaimiento anual del saber médico 15 → 10 ‰, y plazas de rango 4 150 → 140 ‰ del gremio.
+Las plazas son acumulativas: el rango 3 exacto tenía 10 % y el 4 8 %, y con gremios pequeños el redondeo los igualaba
+(oficio de medicina 80/80 en las semillas 9-16 con la revisión 0); ahora 11 % y 7 %, pirámide en las tres ventanas de 8
+semillas (prueba nueva).
+
+**Hipótesis descartadas (medidas, no aplicadas).** (A) Una revisión de estatutos en años tranquilos para que las leyes
+también bajen: motines 140 → 260, destituciones 28 → 42, y los estatutos dominantes subieron (arancel 150 al 92 %). La
+mayoría del consejo (el pueblo, 40-70 % de la influencia) prefiere las opciones altas según `statutes.json`, y cada
+propuesta extra cuesta legitimidad. (B) Bajar `hungerPerDeath` 12 → 6 / 3: pueblos en guerra civil 189 → 176 / 169 de
+250 con el clasificador viejo, efecto débil. Ninguna de las dos entra.
+
+**Clasificador de finales corregido (herramienta).** Con los umbrales del registro sobre los 100 años, casi todos los
+pueblos daban guerra civil (93 de 189 en los años 0-9, la hambruna de fundación), y el ciclo de motines nunca se veía
+porque un motín devuelve el malestar a 150 antes de la muestra mensual. Ahora los finales se juzgan en los últimos 10
+años (`ENDING_WINDOW_YEARS`) y los motines se cuentan con `Campaign::town_riots`; `ending_years` guarda el primer año de
+cada umbral en toda la partida. La línea base anterior (`baseline_2026-12-10.*`, 100 % guerra civil) usaba el viejo.
+
+**Antes y después** (`docs/audit/revision{0,1}_2026-12-10.*`: 50 semillas × 100 años, todas las capas, Gentle,
+`--verify-determinism`: idénticas en dos pasadas las dos).
+
+| Métrica | Revisión 0 | Revisión 1 |
+|---|---|---|
+| Finales por semilla (guerra civil / destitución / hambruna / motines / continuidad, ‰) | 400 / 100 / 360 / 100 / 40 | 560 / 40 / 300 / 60 / 40 |
+| Finales por pueblo (continuidad / hambruna / motines / guerra civil / destitución, de 250) | 151 / 43 / 26 / 24 / 6 | 147 / 41 / 23 / 36 / 3 |
+| Medicina T3 (semillas, año mediano) | 88 %, año 44 | 96 %, año 33 |
+| Medicina T4 | 2 %, año 100 | 26 %, año 94 (primera en el 84) |
+| Medicina T5 / T6 | 0 / 0 | 0 / 0 |
+| Trabajadores por rango 1-6 (‰) | 492 / 273 / 94 / 88 / 38 / 13 | 493 / 266 / 105 / 81 / 39 / 13 |
+| Gravamen 1500 / arancel 150 / obras 600 (pueblos) | 72 % / 76 % / 100 % | 72 % / 78 % / 100 % |
+| Población final (mediana, mínimo) | 1362, 161 | 1547, 453 |
+| Población mínima en la partida (mediana, peor) | 623, 136 | 634, 351 |
+| Muertes por hambre (mediana) | 622 | 659 |
+| Motines / destituciones / alzamientos / guerras (mediana) | 140 / 28 / 10 / 18 | 135 / 29 / 10 / 18 |
+| Extinciones | 0 | 0 |
+| ms por partida (mediana / p95), días simulados/s | 5217 / 7381, 6440 | 6116 / 9143, 5493 |
+
+Lectura: la revisión 1 cumple lo que buscaba (T4 en el rango 10-30 %, más gente viva, pirámide de rangos robusta) y es
+más lenta porque hay más gente. Sube la guerra civil como final (24 → 36 pueblos): con más población, más motines por
+pueblo y más alzamientos que ganan. No es un ajuste de los finales.
+
+**Por qué no es la revisión por defecto.** Con la revisión 1 en todas las partidas fallan `tests/divergence.rs` (semilla
+1: 2 pueblos habitados en el año 100) y, solo con el cambio de medicina, `tests/careers.rs` (fe 39/40). Las dos pruebas
+miden 3 y 8 semillas y ya estaban en su margen con la revisión 0: semilla 1 con 405 habitantes (mínimo 400) y un pueblo
+de 1 persona contado como habitado; el oficio de medicina empata 80/80 en las semillas 9-16. En 12 semillas la revisión
+1 deja 53 pueblos habitados (igual que la 0) con más población (1338 vs 1172 de media). No se aflojan ni se buscan
+valores que pasen esas semillas: igual que la capa `era_rules`, la revisión queda como candidata.
+
+**Preguntas abiertas.** (1) Ampliar las semillas de `divergence.rs` y `careers.rs` (con umbrales medidos de nuevo) para
+que dejen de depender de una semilla, y entonces hacer la revisión 1 la de por defecto. (2) Estatutos dominantes: la
+causa son las preferencias de `statutes.json` (el pueblo prefiere gravamen, arancel y obras altos) más su mayoría de
+influencia, y la victoria rebelde que escribe las leyes del pueblo; es una decisión de diseño. (3) T5/T6 de medicina
+siguen sin alcanzarse en 100 años (umbrales 12000 y 24000).

@@ -11,6 +11,7 @@ use rules::{life, medicine, verbs};
 use std::collections::BTreeMap;
 
 mod aftermath;
+mod balance;
 mod cards;
 mod careers;
 mod council;
@@ -44,6 +45,7 @@ mod unrest;
 mod volcano;
 mod weather;
 pub use aftermath::AftermathTotals;
+pub use balance::{BALANCE_REVISION, LATEST_REVISION};
 pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
@@ -399,6 +401,8 @@ pub struct Campaign {
     relief: [u64; TOWN_COUNT],
     unrest_totals: UnrestTotals,
     riots_month: [u32; TOWN_COUNT],
+    /// Riots per town since the start (read-only view for reports).
+    riots_by_town: [u32; TOWN_COUNT],
     polity: bool,
     seats: [Option<Seat>; TOWN_COUNT],
     polity_totals: PolityTotals,
@@ -465,6 +469,8 @@ pub struct Campaign {
     aftermath_totals: AftermathTotals,
     /// The era-rules layer, `None` when it is off.
     era: Option<Box<era_layer::EraState>>,
+    /// Balance revision the game is played under (`balance.rs`).
+    revision: u8,
 }
 
 impl Campaign {
@@ -534,6 +540,7 @@ impl Campaign {
             relief: [0; TOWN_COUNT],
             unrest_totals: UnrestTotals::default(),
             riots_month: [0; TOWN_COUNT],
+            riots_by_town: [0; TOWN_COUNT],
             polity: false,
             council: false,
             seats: [None; TOWN_COUNT],
@@ -599,6 +606,7 @@ impl Campaign {
             fresh_disaster: [false; TOWN_COUNT],
             aftermath_totals: AftermathTotals::default(),
             era: None,
+            revision: BALANCE_REVISION,
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
@@ -1326,8 +1334,10 @@ impl Campaign {
                 candidates[person.town].push(id);
             }
         }
-        self.knowledge += scholar_int * 5 / 128;
-        self.knowledge -= self.knowledge * 15 / 1_000;
+        let k = &medicine().knowledge;
+        self.knowledge += scholar_int * k.per_scholar_points / 128;
+        self.knowledge -=
+            self.knowledge * self.knowledge_decay_permille(k.decay_permille_per_year) / 1_000;
         let tier = medicine()
             .tiers
             .partition_point(|tier| tier.unlock_knowledge <= self.knowledge)
@@ -1386,6 +1396,20 @@ impl World {
         campaign.refresh_markets(&mut world);
         world.campaign = Some(campaign);
         world
+    }
+
+    /// Play this game under an earlier balance revision (to compare rules). Only before the first
+    /// day; saves record it and replay with it.
+    pub fn use_balance_revision(&mut self, revision: u8) -> Result<(), &'static str> {
+        self.campaign
+            .as_mut()
+            .ok_or("No es una campaña.")?
+            .set_balance_revision(revision)
+    }
+
+    /// For `replay::restore` only: set what the save header says before the first day.
+    pub(crate) fn campaign_mut_for_replay(&mut self) -> Option<&mut Campaign> {
+        self.campaign.as_mut()
     }
 
     pub fn campaign(&self) -> Option<&Campaign> {

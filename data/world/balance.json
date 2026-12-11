@@ -1,0 +1,6 @@
+{
+  "revision": 1,
+  "note": "Balance revision 1 (strata-audit, docs/audit). Games saved with revision 0 replay the original rules: medicine decay 15 per mille, rank slots from careers.json.",
+  "knowledgeDecayPermillePerYear": 10,
+  "rankSlotsPermille": [1000, 500, 250, 140, 70, 20]
+}

@@ -66,6 +66,11 @@ impl Campaign {
         self.unrest.get(town).copied().unwrap_or(0)
     }
 
+    /// Riots in a town since the start of the game.
+    pub fn town_riots(&self, town: usize) -> u32 {
+        self.riots_by_town[town]
+    }
+
     pub fn unrest_totals(&self) -> UnrestTotals {
         self.unrest_totals
     }
@@ -170,6 +175,7 @@ impl Campaign {
         self.homes[poor[0]].coins += left;
         self.unrest_totals.riots += 1;
         self.riots_month[town] += 1;
+        self.riots_by_town[town] += 1;
         self.unrest_totals.looted += taken;
         self.unrest[town] = rules().after_riot as u32;
         let event = self.event_add(

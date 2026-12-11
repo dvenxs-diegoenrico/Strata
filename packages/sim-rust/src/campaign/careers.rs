@@ -307,7 +307,10 @@ impl Campaign {
                 }
             }
         }
-        let slots = ceil_share(group.len(), rung.slots_permille);
+        let slots = ceil_share(
+            group.len(),
+            self.slots_permille(target, rung.slots_permille),
+        );
         if holders >= slots {
             missing.push("No hay plaza libre en el pueblo".to_owned());
         }
@@ -466,7 +469,10 @@ impl Campaign {
                         continue;
                     }
                     let group = self.group(world, town, track as u8);
-                    let slots = ceil_share(group.len(), rules.ladder[target - 1].slots_permille);
+                    let slots = ceil_share(
+                        group.len(),
+                        self.slots_permille(target, rules.ladder[target - 1].slots_permille),
+                    );
                     let holders = group
                         .iter()
                         .filter(|(_, job)| usize::from(job.rank) >= target)

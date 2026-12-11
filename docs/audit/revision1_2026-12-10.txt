@@ -1,0 +1,35 @@
+aviso: la simulación termina en el año 100; se auditan 100 años, no 500.
+50 semillas desde 1 · 100 años · reglas careers,trade,state,justice,rumors,unrest,polity,council,rebellion,diplomacy,migration,funerals,floods,spoilage,epidemics,volcano,fire,damage,aftermath,economy,traits · gentle · mediana 6116 ms/partida, p95 9143 ms, 5493 días/s · pared 152369 ms
+finales    civil_war 560‰ · deposition 40‰ · famine 300‰ · riot_cycle 60‰ · continuity 40‰
+medicina   medicine.t0 1000‰ (año 0) · medicine.t1 1000‰ (año 2) · medicine.t2 1000‰ (año 6) · medicine.t3 960‰ (año 33) · medicine.t4 260‰ (año 94) · medicine.t5 0‰ (año -) · medicine.t6 0‰ (año -)
+rangos     rank 1 1000‰ · rank 2 1000‰ · rank 3 1000‰ · rank 4 1000‰ · rank 5 1000‰ · rank 6 1000‰
+en rango   rank 1 493‰ · rank 2 266‰ · rank 3 105‰ · rank 4 81‰ · rank 5 39‰ · rank 6 13‰
+estatutos  gravamen de riqueza a 500 ‰ del tipo base 8‰ · gravamen de riqueza a 1000 ‰ del tipo base 268‰ · gravamen de riqueza a 1500 ‰ del tipo base 724‰ · arancel a mercaderes a 0 ‰ de la venta 16‰ · arancel a mercaderes a 50 ‰ de la venta 208‰ · arancel a mercaderes a 150 ‰ de la venta 776‰ · gasto en obras a 100 ‰ de lo que excede la reserva 0‰ · gasto en obras a 300 ‰ de lo que excede la reserva 0‰ · gasto en obras a 600 ‰ de lo que excede la reserva 1000‰ · presupuesto de la guardia a 1 monedas por habitante y mes 628‰ · presupuesto de la guardia a 3 monedas por habitante y mes 148‰ · presupuesto de la guardia a 6 monedas por habitante y mes 224‰
+                   mediana       p90       mín       máx
+population            1547      1879       453      1952
+deaths                3348      3793      2594      4239
+hunger_deaths          659       826       418       985
+riots                  135       236        76       370
+depositions             29        48        16        69
+risings                 10        16         4        21
+wars                    18        26         9        34
+migrants               124       262         8       446
+median_wealth         2538      8013      1074     11784
+gini_permille          637       693       395       716
+top10_percent           43        51        28        52
+price_max               68        68        68        68
+medicine_tier            3         4         2         4
+11 avisos:
+  NOT_BUILT   ending line_extinct — designed, no rule in the sim can produce it
+  NOT_BUILT   ending institution_dissolves — designed, no rule in the sim can produce it
+  DEAD        discovery medicine.t5 — 0/50 (0‰)
+  DEAD        discovery medicine.t6 — 0/50 (0‰)
+  DEAD        statute gravamen de riqueza a 500 ‰ del tipo base — 2/250 (8‰)
+  DOMINANT    statute gravamen de riqueza a 1500 ‰ del tipo base — 181/250 (724‰)
+  DEAD        statute arancel a mercaderes a 0 ‰ de la venta — 4/250 (16‰)
+  DOMINANT    statute arancel a mercaderes a 150 ‰ de la venta — 194/250 (776‰)
+  DEAD        statute gasto en obras a 100 ‰ de lo que excede la reserva — 0/250 (0‰)
+  DEAD        statute gasto en obras a 300 ‰ de lo que excede la reserva — 0/250 (0‰)
+  DOMINANT    statute gasto en obras a 600 ‰ de lo que excede la reserva — 250/250 (1000‰)
+informe: /tmp/claude-0/s/991179059902/scratchpad/final_r1.json
+determinismo: 50 semillas idénticas en dos pasadas

@@ -1,0 +1,8853 @@
+{
+  "seeds": 50,
+  "seed_start": 1,
+  "years_requested": 500,
+  "years_run": 100,
+  "rules": [
+    "careers",
+    "trade",
+    "state",
+    "justice",
+    "rumors",
+    "unrest",
+    "polity",
+    "council",
+    "rebellion",
+    "diplomacy",
+    "migration",
+    "funerals",
+    "floods",
+    "spoilage",
+    "epidemics",
+    "volcano",
+    "fire",
+    "damage",
+    "aftermath",
+    "economy",
+    "traits"
+  ],
+  "revision": 1,
+  "difficulty": "gentle",
+  "parallel": true,
+  "determinism": [],
+  "throughput": {
+    "runs": 100,
+    "ms_median": 6116,
+    "ms_p95": 9143,
+    "sim_days_per_sec_median": 5493,
+    "wall_ms": 152369
+  },
+  "summary": {
+    "seeds": 50,
+    "endings": [
+      {
+        "name": "civil_war",
+        "count": 28,
+        "of": 50,
+        "permille": 560
+      },
+      {
+        "name": "deposition",
+        "count": 2,
+        "of": 50,
+        "permille": 40
+      },
+      {
+        "name": "famine",
+        "count": 15,
+        "of": 50,
+        "permille": 300
+      },
+      {
+        "name": "riot_cycle",
+        "count": 3,
+        "of": 50,
+        "permille": 60
+      },
+      {
+        "name": "continuity",
+        "count": 2,
+        "of": 50,
+        "permille": 40
+      }
+    ],
+    "medicine": [
+      [
+        {
+          "name": "medicine.t0",
+          "count": 50,
+          "of": 50,
+          "permille": 1000
+        },
+        0
+      ],
+      [
+        {
+          "name": "medicine.t1",
+          "count": 50,
+          "of": 50,
+          "permille": 1000
+        },
+        2
+      ],
+      [
+        {
+          "name": "medicine.t2",
+          "count": 50,
+          "of": 50,
+          "permille": 1000
+        },
+        6
+      ],
+      [
+        {
+          "name": "medicine.t3",
+          "count": 48,
+          "of": 50,
+          "permille": 960
+        },
+        33
+      ],
+      [
+        {
+          "name": "medicine.t4",
+          "count": 13,
+          "of": 50,
+          "permille": 260
+        },
+        94
+      ],
+      [
+        {
+          "name": "medicine.t5",
+          "count": 0,
+          "of": 50,
+          "permille": 0
+        },
+        null
+      ],
+      [
+        {
+          "name": "medicine.t6",
+          "count": 0,
+          "of": 50,
+          "permille": 0
+        },
+        null
+      ]
+    ],
+    "ranks": [
+      {
+        "name": "rank 1",
+        "count": 50,
+        "of": 50,
+        "permille": 1000
+      },
+      {
+        "name": "rank 2",
+        "count": 50,
+        "of": 50,
+        "permille": 1000
+      },
+      {
+        "name": "rank 3",
+        "count": 50,
+        "of": 50,
+        "permille": 1000
+      },
+      {
+        "name": "rank 4",
+        "count": 50,
+        "of": 50,
+        "permille": 1000
+      },
+      {
+        "name": "rank 5",
+        "count": 50,
+        "of": 50,
+        "permille": 1000
+      },
+      {
+        "name": "rank 6",
+        "count": 50,
+        "of": 50,
+        "permille": 1000
+      }
+    ],
+    "rank_workers": [
+      {
+        "name": "rank 1",
+        "count": 22088,
+        "of": 44764,
+        "permille": 493
+      },
+      {
+        "name": "rank 2",
+        "count": 11927,
+        "of": 44764,
+        "permille": 266
+      },
+      {
+        "name": "rank 3",
+        "count": 4723,
+        "of": 44764,
+        "permille": 105
+      },
+      {
+        "name": "rank 4",
+        "count": 3650,
+        "of": 44764,
+        "permille": 81
+      },
+      {
+        "name": "rank 5",
+        "count": 1768,
+        "of": 44764,
+        "permille": 39
+      },
+      {
+        "name": "rank 6",
+        "count": 608,
+        "of": 44764,
+        "permille": 13
+      }
+    ],
+    "statutes": [
+      {
+        "name": "gravamen de riqueza a 500 ‰ del tipo base",
+        "count": 2,
+        "of": 250,
+        "permille": 8
+      },
+      {
+        "name": "gravamen de riqueza a 1000 ‰ del tipo base",
+        "count": 67,
+        "of": 250,
+        "permille": 268
+      },
+      {
+        "name": "gravamen de riqueza a 1500 ‰ del tipo base",
+        "count": 181,
+        "of": 250,
+        "permille": 724
+      },
+      {
+        "name": "arancel a mercaderes a 0 ‰ de la venta",
+        "count": 4,
+        "of": 250,
+        "permille": 16
+      },
+      {
+        "name": "arancel a mercaderes a 50 ‰ de la venta",
+        "count": 52,
+        "of": 250,
+        "permille": 208
+      },
+      {
+        "name": "arancel a mercaderes a 150 ‰ de la venta",
+        "count": 194,
+        "of": 250,
+        "permille": 776
+      },
+      {
+        "name": "gasto en obras a 100 ‰ de lo que excede la reserva",
+        "count": 0,
+        "of": 250,
+        "permille": 0
+      },
+      {
+        "name": "gasto en obras a 300 ‰ de lo que excede la reserva",
+        "count": 0,
+        "of": 250,
+        "permille": 0
+      },
+      {
+        "name": "gasto en obras a 600 ‰ de lo que excede la reserva",
+        "count": 250,
+        "of": 250,
+        "permille": 1000
+      },
+      {
+        "name": "presupuesto de la guardia a 1 monedas por habitante y mes",
+        "count": 157,
+        "of": 250,
+        "permille": 628
+      },
+      {
+        "name": "presupuesto de la guardia a 3 monedas por habitante y mes",
+        "count": 37,
+        "of": 250,
+        "permille": 148
+      },
+      {
+        "name": "presupuesto de la guardia a 6 monedas por habitante y mes",
+        "count": 56,
+        "of": 250,
+        "permille": 224
+      }
+    ],
+    "era_laws": [],
+    "history": [
+      {
+        "name": "population",
+        "median": 1547,
+        "p90": 1879,
+        "min": 453,
+        "max": 1952
+      },
+      {
+        "name": "deaths",
+        "median": 3348,
+        "p90": 3793,
+        "min": 2594,
+        "max": 4239
+      },
+      {
+        "name": "hunger_deaths",
+        "median": 659,
+        "p90": 826,
+        "min": 418,
+        "max": 985
+      },
+      {
+        "name": "riots",
+        "median": 135,
+        "p90": 236,
+        "min": 76,
+        "max": 370
+      },
+      {
+        "name": "depositions",
+        "median": 29,
+        "p90": 48,
+        "min": 16,
+        "max": 69
+      },
+      {
+        "name": "risings",
+        "median": 10,
+        "p90": 16,
+        "min": 4,
+        "max": 21
+      },
+      {
+        "name": "wars",
+        "median": 18,
+        "p90": 26,
+        "min": 9,
+        "max": 34
+      },
+      {
+        "name": "migrants",
+        "median": 124,
+        "p90": 262,
+        "min": 8,
+        "max": 446
+      },
+      {
+        "name": "median_wealth",
+        "median": 2538,
+        "p90": 8013,
+        "min": 1074,
+        "max": 11784
+      },
+      {
+        "name": "gini_permille",
+        "median": 637,
+        "p90": 693,
+        "min": 395,
+        "max": 716
+      },
+      {
+        "name": "top10_percent",
+        "median": 43,
+        "p90": 51,
+        "min": 28,
+        "max": 52
+      },
+      {
+        "name": "price_max",
+        "median": 68,
+        "p90": 68,
+        "min": 68,
+        "max": 68
+      },
+      {
+        "name": "medicine_tier",
+        "median": 3,
+        "p90": 4,
+        "min": 2,
+        "max": 4
+      }
+    ],
+    "flags": [
+      {
+        "code": "NOT_BUILT",
+        "subject": "ending line_extinct",
+        "message": "designed, no rule in the sim can produce it",
+        "seeds": []
+      },
+      {
+        "code": "NOT_BUILT",
+        "subject": "ending institution_dissolves",
+        "message": "designed, no rule in the sim can produce it",
+        "seeds": []
+      },
+      {
+        "code": "DEAD",
+        "subject": "discovery medicine.t5",
+        "message": "0/50 (0‰)",
+        "seeds": []
+      },
+      {
+        "code": "DEAD",
+        "subject": "discovery medicine.t6",
+        "message": "0/50 (0‰)",
+        "seeds": []
+      },
+      {
+        "code": "DEAD",
+        "subject": "statute gravamen de riqueza a 500 ‰ del tipo base",
+        "message": "2/250 (8‰)",
+        "seeds": []
+      },
+      {
+        "code": "DOMINANT",
+        "subject": "statute gravamen de riqueza a 1500 ‰ del tipo base",
+        "message": "181/250 (724‰)",
+        "seeds": []
+      },
+      {
+        "code": "DEAD",
+        "subject": "statute arancel a mercaderes a 0 ‰ de la venta",
+        "message": "4/250 (16‰)",
+        "seeds": []
+      },
+      {
+        "code": "DOMINANT",
+        "subject": "statute arancel a mercaderes a 150 ‰ de la venta",
+        "message": "194/250 (776‰)",
+        "seeds": []
+      },
+      {
+        "code": "DEAD",
+        "subject": "statute gasto en obras a 100 ‰ de lo que excede la reserva",
+        "message": "0/250 (0‰)",
+        "seeds": []
+      },
+      {
+        "code": "DEAD",
+        "subject": "statute gasto en obras a 300 ‰ de lo que excede la reserva",
+        "message": "0/250 (0‰)",
+        "seeds": []
+      },
+      {
+        "code": "DOMINANT",
+        "subject": "statute gasto en obras a 600 ‰ de lo que excede la reserva",
+        "message": "250/250 (1000‰)",
+        "seeds": []
+      }
+    ]
+  },
+  "per_seed": [
+    {
+      "seed": 1,
+      "revision": 1,
+      "months": 1200,
+      "population": 521,
+      "population_min": 383,
+      "extinct_year": null,
+      "births": 2015,
+      "deaths": 2594,
+      "hunger_no_grain": 352,
+      "hunger_unaffordable": 518,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        1,
+        5,
+        29,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        180,
+        94,
+        43,
+        27,
+        19,
+        7
+      ],
+      "top_rank": 6,
+      "median_wealth": 10161,
+      "top10_percent": 28,
+      "gini_permille": 395,
+      "treasuries": 18971,
+      "riots": 108,
+      "protests": 300,
+      "depositions": 29,
+      "risings": 6,
+      "rebel_wins": 4,
+      "wars": 14,
+      "pacts": 122,
+      "migrants": 211,
+      "floods": 67,
+      "fires": 23,
+      "eruptions": 6,
+      "epidemic_dead": 226,
+      "homes_destroyed": 1067,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          1,
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 3,
+      "votes_failed": 10,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "famine",
+        "riot_cycle",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          17,
+          5
+        ],
+        [
+          null,
+          null,
+          54,
+          11
+        ],
+        [
+          5,
+          null,
+          23,
+          2
+        ],
+        [
+          6,
+          null,
+          69,
+          4
+        ],
+        [
+          13,
+          null,
+          55,
+          2
+        ]
+      ],
+      "ending": "famine",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 2015,
+        "Blight": 42,
+        "Bond": 5067,
+        "Career": 3347,
+        "Crime": 3740,
+        "Death": 2594,
+        "Diplomacy": 328,
+        "Epidemic": 138,
+        "Fire": 124,
+        "Flood": 209,
+        "Funeral": 2593,
+        "Harvest": 6000,
+        "Hunger": 29041,
+        "Illness": 9135,
+        "Justice": 1970,
+        "Law": 48,
+        "Levy": 5064,
+        "Marriage": 859,
+        "Medicine": 3,
+        "Politics": 68,
+        "Price": 2697,
+        "Rebuild": 82,
+        "Recovery": 9534,
+        "Relief": 57,
+        "Relocation": 39,
+        "Rumor": 4998,
+        "SeaArrival": 12790,
+        "SeaDeparture": 12790,
+        "Shortage": 3396,
+        "Unrest": 408,
+        "Volcano": 28,
+        "War": 41,
+        "Weather": 500,
+        "WeatherWarning": 169
+      },
+      "state_hash": "837fa4bbf08009ff"
+    },
+    {
+      "seed": 2,
+      "revision": 1,
+      "months": 1200,
+      "population": 1545,
+      "population_min": 675,
+      "extinct_year": null,
+      "births": 4073,
+      "deaths": 3628,
+      "hunger_no_grain": 14,
+      "hunger_unaffordable": 675,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        33,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        473,
+        255,
+        101,
+        71,
+        40,
+        15
+      ],
+      "top_rank": 6,
+      "median_wealth": 2375,
+      "top10_percent": 41,
+      "gini_permille": 639,
+      "treasuries": 1010,
+      "riots": 178,
+      "protests": 254,
+      "depositions": 48,
+      "risings": 8,
+      "rebel_wins": 6,
+      "wars": 15,
+      "pacts": 134,
+      "migrants": 250,
+      "floods": 68,
+      "fires": 23,
+      "eruptions": 3,
+      "epidemic_dead": 446,
+      "homes_destroyed": 886,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 6,
+      "votes_failed": 6,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "continuity",
+        "civil_war",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          10,
+          9,
+          13,
+          9
+        ],
+        [
+          51,
+          34,
+          19,
+          4
+        ],
+        [
+          null,
+          null,
+          44,
+          39
+        ],
+        [
+          6,
+          null,
+          13,
+          4
+        ],
+        [
+          10,
+          10,
+          26,
+          2
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 4073,
+        "Blight": 32,
+        "Bond": 8965,
+        "Career": 5310,
+        "Crime": 7364,
+        "Death": 3628,
+        "Diplomacy": 389,
+        "Epidemic": 162,
+        "Fire": 126,
+        "Flood": 220,
+        "Funeral": 3627,
+        "Harvest": 6000,
+        "Hunger": 57907,
+        "Illness": 14904,
+        "Justice": 3241,
+        "Law": 36,
+        "Levy": 5197,
+        "Marriage": 1446,
+        "Medicine": 3,
+        "Politics": 96,
+        "Price": 2971,
+        "Rebuild": 82,
+        "Recovery": 15657,
+        "Relief": 64,
+        "Relocation": 57,
+        "Rumor": 9202,
+        "SeaArrival": 16244,
+        "SeaDeparture": 16244,
+        "Shortage": 4313,
+        "Unrest": 432,
+        "Volcano": 20,
+        "War": 51,
+        "Weather": 500,
+        "WeatherWarning": 178
+      },
+      "state_hash": "6472b9a32269729c"
+    },
+    {
+      "seed": 3,
+      "revision": 1,
+      "months": 1200,
+      "population": 726,
+      "population_min": 599,
+      "extinct_year": null,
+      "births": 2615,
+      "deaths": 2989,
+      "hunger_no_grain": 265,
+      "hunger_unaffordable": 556,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        29,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        235,
+        116,
+        40,
+        35,
+        18,
+        5
+      ],
+      "top_rank": 6,
+      "median_wealth": 4040,
+      "top10_percent": 40,
+      "gini_permille": 662,
+      "treasuries": 5636,
+      "riots": 308,
+      "protests": 418,
+      "depositions": 66,
+      "risings": 16,
+      "rebel_wins": 10,
+      "wars": 23,
+      "pacts": 163,
+      "migrants": 77,
+      "floods": 51,
+      "fires": 19,
+      "eruptions": 1,
+      "epidemic_dead": 305,
+      "homes_destroyed": 648,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          1
+        ]
+      ],
+      "votes_passed": 10,
+      "votes_failed": 9,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "civil_war",
+        "famine",
+        "riot_cycle",
+        "civil_war"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          7,
+          4
+        ],
+        [
+          6,
+          14,
+          2,
+          3
+        ],
+        [
+          9,
+          38,
+          29,
+          2
+        ],
+        [
+          null,
+          null,
+          14,
+          12
+        ],
+        [
+          11,
+          51,
+          23,
+          11
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 2615,
+        "Blight": 42,
+        "Bond": 6298,
+        "Career": 4044,
+        "Crime": 4707,
+        "Death": 2989,
+        "Diplomacy": 463,
+        "Epidemic": 152,
+        "Fire": 102,
+        "Flood": 155,
+        "Funeral": 2988,
+        "Harvest": 6000,
+        "Hunger": 52133,
+        "Illness": 10762,
+        "Justice": 2215,
+        "Law": 54,
+        "Levy": 5373,
+        "Marriage": 1045,
+        "Medicine": 3,
+        "Politics": 102,
+        "Price": 3331,
+        "Rebuild": 60,
+        "Recovery": 11226,
+        "Relief": 56,
+        "Relocation": 18,
+        "Rumor": 5984,
+        "SeaArrival": 17224,
+        "SeaDeparture": 17224,
+        "Shortage": 4449,
+        "Unrest": 726,
+        "Volcano": 10,
+        "War": 91,
+        "Weather": 500,
+        "WeatherWarning": 139
+      },
+      "state_hash": "0cfc47972d267ae8"
+    },
+    {
+      "seed": 4,
+      "revision": 1,
+      "months": 1200,
+      "population": 1896,
+      "population_min": 769,
+      "extinct_year": null,
+      "births": 4431,
+      "deaths": 3635,
+      "hunger_no_grain": 57,
+      "hunger_unaffordable": 510,
+      "medicine_tier": 4,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        26,
+        84,
+        null,
+        null
+      ],
+      "ranks": [
+        622,
+        329,
+        144,
+        103,
+        57,
+        22
+      ],
+      "top_rank": 6,
+      "median_wealth": 1091,
+      "top10_percent": 52,
+      "gini_permille": 713,
+      "treasuries": 1625,
+      "riots": 91,
+      "protests": 256,
+      "depositions": 30,
+      "risings": 10,
+      "rebel_wins": 8,
+      "wars": 14,
+      "pacts": 173,
+      "migrants": 64,
+      "floods": 54,
+      "fires": 22,
+      "eruptions": 2,
+      "epidemic_dead": 452,
+      "homes_destroyed": 835,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ]
+      ],
+      "votes_passed": 6,
+      "votes_failed": 4,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "civil_war",
+        "continuity",
+        "continuity",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          2,
+          16,
+          35,
+          null
+        ],
+        [
+          5,
+          null,
+          42,
+          4
+        ],
+        [
+          5,
+          25,
+          34,
+          7
+        ],
+        [
+          31,
+          null,
+          20,
+          14
+        ],
+        [
+          null,
+          null,
+          25,
+          25
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 4431,
+        "Blight": 37,
+        "Bond": 10757,
+        "Career": 6111,
+        "Crime": 10018,
+        "Death": 3635,
+        "Diplomacy": 429,
+        "Epidemic": 187,
+        "Fire": 98,
+        "Flood": 182,
+        "Funeral": 3632,
+        "Harvest": 6000,
+        "Hunger": 78680,
+        "Illness": 15021,
+        "Justice": 4925,
+        "Law": 30,
+        "Levy": 5553,
+        "Marriage": 1628,
+        "Medicine": 4,
+        "Politics": 62,
+        "Price": 3365,
+        "Rebuild": 68,
+        "Recovery": 15913,
+        "Relief": 86,
+        "Relocation": 11,
+        "Rumor": 13102,
+        "SeaArrival": 17243,
+        "SeaDeparture": 17243,
+        "Shortage": 5747,
+        "Unrest": 347,
+        "Volcano": 10,
+        "War": 45,
+        "Weather": 500,
+        "WeatherWarning": 151
+      },
+      "state_hash": "877a28686c2832e3"
+    },
+    {
+      "seed": 5,
+      "revision": 1,
+      "months": 1200,
+      "population": 1952,
+      "population_min": 658,
+      "extinct_year": null,
+      "births": 4359,
+      "deaths": 3507,
+      "hunger_no_grain": 25,
+      "hunger_unaffordable": 490,
+      "medicine_tier": 4,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        27,
+        94,
+        null,
+        null
+      ],
+      "ranks": [
+        604,
+        330,
+        120,
+        94,
+        51,
+        22
+      ],
+      "top_rank": 6,
+      "median_wealth": 1701,
+      "top10_percent": 47,
+      "gini_permille": 665,
+      "treasuries": 0,
+      "riots": 163,
+      "protests": 339,
+      "depositions": 26,
+      "risings": 9,
+      "rebel_wins": 8,
+      "wars": 10,
+      "pacts": 173,
+      "migrants": 70,
+      "floods": 41,
+      "fires": 27,
+      "eruptions": 3,
+      "epidemic_dead": 473,
+      "homes_destroyed": 877,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          1
+        ]
+      ],
+      "votes_passed": 7,
+      "votes_failed": 1,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "continuity",
+        "continuity",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          30,
+          38,
+          47,
+          4
+        ],
+        [
+          34,
+          null,
+          76,
+          14
+        ],
+        [
+          5,
+          null,
+          22,
+          5
+        ],
+        [
+          7,
+          10,
+          12,
+          3
+        ],
+        [
+          null,
+          null,
+          44,
+          4
+        ]
+      ],
+      "ending": "continuity",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 4359,
+        "Blight": 36,
+        "Bond": 9438,
+        "Career": 5753,
+        "Crime": 8528,
+        "Death": 3507,
+        "Diplomacy": 398,
+        "Epidemic": 141,
+        "Fire": 144,
+        "Flood": 135,
+        "Funeral": 3505,
+        "Harvest": 6000,
+        "Hunger": 72780,
+        "Illness": 14441,
+        "Justice": 4131,
+        "Law": 30,
+        "Levy": 5941,
+        "Marriage": 1471,
+        "Medicine": 4,
+        "Politics": 56,
+        "Price": 3474,
+        "Rebuild": 68,
+        "Recovery": 15363,
+        "Relief": 86,
+        "Relocation": 13,
+        "Rumor": 11113,
+        "SeaArrival": 17182,
+        "SeaDeparture": 17182,
+        "Shortage": 6360,
+        "Unrest": 502,
+        "Volcano": 20,
+        "War": 49,
+        "Weather": 500,
+        "WeatherWarning": 123
+      },
+      "state_hash": "657df8f17d6913dd"
+    },
+    {
+      "seed": 6,
+      "revision": 1,
+      "months": 1200,
+      "population": 1344,
+      "population_min": 560,
+      "extinct_year": null,
+      "births": 3462,
+      "deaths": 3218,
+      "hunger_no_grain": 198,
+      "hunger_unaffordable": 482,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        8,
+        39,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        393,
+        216,
+        84,
+        68,
+        27,
+        10
+      ],
+      "top_rank": 6,
+      "median_wealth": 3467,
+      "top10_percent": 42,
+      "gini_permille": 621,
+      "treasuries": 4998,
+      "riots": 245,
+      "protests": 430,
+      "depositions": 64,
+      "risings": 14,
+      "rebel_wins": 9,
+      "wars": 20,
+      "pacts": 214,
+      "migrants": 40,
+      "floods": 68,
+      "fires": 27,
+      "eruptions": 5,
+      "epidemic_dead": 316,
+      "homes_destroyed": 1053,
+      "statutes": [
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 5,
+      "votes_failed": 4,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "famine",
+        "continuity",
+        "continuity",
+        "continuity",
+        "civil_war"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          24,
+          3
+        ],
+        [
+          54,
+          null,
+          60,
+          3
+        ],
+        [
+          77,
+          1,
+          3,
+          2
+        ],
+        [
+          null,
+          1,
+          65,
+          3
+        ],
+        [
+          4,
+          85,
+          10,
+          3
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3462,
+        "Blight": 39,
+        "Bond": 7094,
+        "Career": 4435,
+        "Crime": 5989,
+        "Death": 3218,
+        "Diplomacy": 591,
+        "Epidemic": 159,
+        "Fire": 142,
+        "Flood": 217,
+        "Funeral": 3217,
+        "Harvest": 6000,
+        "Hunger": 57366,
+        "Illness": 12927,
+        "Justice": 2718,
+        "Law": 32,
+        "Levy": 5863,
+        "Marriage": 1237,
+        "Medicine": 3,
+        "Politics": 99,
+        "Price": 3738,
+        "Rebuild": 89,
+        "Recovery": 13494,
+        "Relief": 115,
+        "Relocation": 8,
+        "Rumor": 7601,
+        "SeaArrival": 22523,
+        "SeaDeparture": 22523,
+        "Shortage": 4638,
+        "Unrest": 675,
+        "Volcano": 22,
+        "War": 85,
+        "Weather": 500,
+        "WeatherWarning": 171
+      },
+      "state_hash": "879dc0ef1f1d50d8"
+    },
+    {
+      "seed": 7,
+      "revision": 1,
+      "months": 1200,
+      "population": 1634,
+      "population_min": 681,
+      "extinct_year": null,
+      "births": 4362,
+      "deaths": 3828,
+      "hunger_no_grain": 0,
+      "hunger_unaffordable": 733,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        29,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        471,
+        262,
+        86,
+        83,
+        31,
+        10
+      ],
+      "top_rank": 6,
+      "median_wealth": 1931,
+      "top10_percent": 44,
+      "gini_permille": 669,
+      "treasuries": 0,
+      "riots": 167,
+      "protests": 344,
+      "depositions": 27,
+      "risings": 15,
+      "rebel_wins": 11,
+      "wars": 26,
+      "pacts": 198,
+      "migrants": 72,
+      "floods": 58,
+      "fires": 29,
+      "eruptions": 3,
+      "epidemic_dead": 480,
+      "homes_destroyed": 952,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          1
+        ]
+      ],
+      "votes_passed": 9,
+      "votes_failed": 7,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "civil_war",
+        "civil_war",
+        "riot_cycle",
+        "continuity",
+        "riot_cycle"
+      ],
+      "ending_years": [
+        [
+          96,
+          null,
+          59,
+          4
+        ],
+        [
+          5,
+          null,
+          8,
+          5
+        ],
+        [
+          3,
+          null,
+          17,
+          39
+        ],
+        [
+          52,
+          null,
+          5,
+          6
+        ],
+        [
+          75,
+          80,
+          5,
+          3
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 4362,
+        "Blight": 52,
+        "Bond": 9209,
+        "Career": 5231,
+        "Crime": 7834,
+        "Death": 3828,
+        "Diplomacy": 623,
+        "Epidemic": 237,
+        "Fire": 144,
+        "Flood": 189,
+        "Funeral": 3826,
+        "Harvest": 6000,
+        "Hunger": 69041,
+        "Illness": 14496,
+        "Justice": 3446,
+        "Law": 50,
+        "Levy": 5910,
+        "Marriage": 1563,
+        "Medicine": 3,
+        "Politics": 63,
+        "Price": 3582,
+        "Rebuild": 83,
+        "Recovery": 15450,
+        "Relief": 89,
+        "Relocation": 14,
+        "Rumor": 9880,
+        "SeaArrival": 22721,
+        "SeaDeparture": 22721,
+        "Shortage": 5677,
+        "Unrest": 511,
+        "Volcano": 20,
+        "War": 98,
+        "Weather": 500,
+        "WeatherWarning": 152
+      },
+      "state_hash": "73e7b292a5639103"
+    },
+    {
+      "seed": 8,
+      "revision": 1,
+      "months": 1200,
+      "population": 741,
+      "population_min": 359,
+      "extinct_year": null,
+      "births": 2683,
+      "deaths": 3042,
+      "hunger_no_grain": 576,
+      "hunger_unaffordable": 409,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        7,
+        41,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        196,
+        106,
+        43,
+        29,
+        19,
+        6
+      ],
+      "top_rank": 6,
+      "median_wealth": 9153,
+      "top10_percent": 30,
+      "gini_permille": 498,
+      "treasuries": 18741,
+      "riots": 197,
+      "protests": 340,
+      "depositions": 48,
+      "risings": 7,
+      "rebel_wins": 5,
+      "wars": 20,
+      "pacts": 152,
+      "migrants": 107,
+      "floods": 47,
+      "fires": 31,
+      "eruptions": 3,
+      "epidemic_dead": 226,
+      "homes_destroyed": 1024,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          1
+        ]
+      ],
+      "votes_passed": 8,
+      "votes_failed": 7,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "continuity",
+        "continuity",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          26,
+          2,
+          57,
+          8
+        ],
+        [
+          6,
+          3,
+          2,
+          3
+        ],
+        [
+          null,
+          46,
+          46,
+          13
+        ],
+        [
+          84,
+          null,
+          33,
+          10
+        ],
+        [
+          6,
+          22,
+          2,
+          3
+        ]
+      ],
+      "ending": "continuity",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 2683,
+        "Blight": 50,
+        "Bond": 5409,
+        "Career": 3421,
+        "Crime": 3898,
+        "Death": 3042,
+        "Diplomacy": 440,
+        "Epidemic": 138,
+        "Fire": 158,
+        "Flood": 132,
+        "Funeral": 3042,
+        "Harvest": 6000,
+        "Hunger": 34435,
+        "Illness": 11161,
+        "Justice": 1819,
+        "Law": 58,
+        "Levy": 5377,
+        "Marriage": 911,
+        "Medicine": 3,
+        "Politics": 87,
+        "Price": 3314,
+        "Rebuild": 74,
+        "Recovery": 11472,
+        "Relief": 78,
+        "Relocation": 24,
+        "Rumor": 4959,
+        "SeaArrival": 18256,
+        "SeaDeparture": 18256,
+        "Shortage": 4017,
+        "Unrest": 537,
+        "Volcano": 12,
+        "War": 46,
+        "Weather": 500,
+        "WeatherWarning": 119
+      },
+      "state_hash": "3cca7957e366c483"
+    },
+    {
+      "seed": 9,
+      "revision": 1,
+      "months": 1200,
+      "population": 1435,
+      "population_min": 576,
+      "extinct_year": null,
+      "births": 3565,
+      "deaths": 3230,
+      "hunger_no_grain": 153,
+      "hunger_unaffordable": 529,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        5,
+        23,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        463,
+        240,
+        104,
+        67,
+        41,
+        16
+      ],
+      "top_rank": 6,
+      "median_wealth": 2557,
+      "top10_percent": 43,
+      "gini_permille": 637,
+      "treasuries": 1815,
+      "riots": 115,
+      "protests": 338,
+      "depositions": 21,
+      "risings": 10,
+      "rebel_wins": 9,
+      "wars": 22,
+      "pacts": 172,
+      "migrants": 221,
+      "floods": 47,
+      "fires": 20,
+      "eruptions": 2,
+      "epidemic_dead": 335,
+      "homes_destroyed": 790,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          1
+        ],
+        [
+          1,
+          2,
+          2,
+          2
+        ]
+      ],
+      "votes_passed": 7,
+      "votes_failed": 6,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "riot_cycle",
+        "continuity",
+        "continuity",
+        "famine",
+        "famine"
+      ],
+      "ending_years": [
+        [
+          50,
+          null,
+          18,
+          7
+        ],
+        [
+          45,
+          null,
+          23,
+          5
+        ],
+        [
+          2,
+          null,
+          14,
+          21
+        ],
+        [
+          null,
+          null,
+          43,
+          29
+        ],
+        [
+          24,
+          25,
+          12,
+          10
+        ]
+      ],
+      "ending": "famine",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3565,
+        "Blight": 39,
+        "Bond": 8082,
+        "Career": 4975,
+        "Crime": 6227,
+        "Death": 3230,
+        "Diplomacy": 520,
+        "Epidemic": 178,
+        "Fire": 114,
+        "Flood": 143,
+        "Funeral": 3230,
+        "Harvest": 6000,
+        "Hunger": 54070,
+        "Illness": 12009,
+        "Justice": 3146,
+        "Law": 46,
+        "Levy": 5373,
+        "Marriage": 1291,
+        "Medicine": 3,
+        "Politics": 53,
+        "Price": 3440,
+        "Rebuild": 61,
+        "Recovery": 12719,
+        "Relief": 91,
+        "Relocation": 50,
+        "Rumor": 8224,
+        "SeaArrival": 19658,
+        "SeaDeparture": 19658,
+        "Shortage": 4918,
+        "Unrest": 453,
+        "Volcano": 12,
+        "War": 64,
+        "Weather": 500,
+        "WeatherWarning": 127
+      },
+      "state_hash": "ae80388396f363c0"
+    },
+    {
+      "seed": 10,
+      "revision": 1,
+      "months": 1200,
+      "population": 1491,
+      "population_min": 547,
+      "extinct_year": null,
+      "births": 3651,
+      "deaths": 3260,
+      "hunger_no_grain": 112,
+      "hunger_unaffordable": 606,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        8,
+        50,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        420,
+        249,
+        78,
+        66,
+        34,
+        12
+      ],
+      "top_rank": 6,
+      "median_wealth": 2540,
+      "top10_percent": 51,
+      "gini_permille": 692,
+      "treasuries": 1754,
+      "riots": 119,
+      "protests": 240,
+      "depositions": 23,
+      "risings": 11,
+      "rebel_wins": 8,
+      "wars": 16,
+      "pacts": 146,
+      "migrants": 345,
+      "floods": 71,
+      "fires": 25,
+      "eruptions": 1,
+      "epidemic_dead": 369,
+      "homes_destroyed": 921,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          2,
+          2,
+          2
+        ]
+      ],
+      "votes_passed": 5,
+      "votes_failed": 6,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "continuity",
+        "civil_war",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          10,
+          13
+        ],
+        [
+          66,
+          null,
+          47,
+          44
+        ],
+        [
+          null,
+          null,
+          45,
+          56
+        ],
+        [
+          4,
+          null,
+          24,
+          2
+        ],
+        [
+          6,
+          24,
+          24,
+          7
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3651,
+        "Blight": 45,
+        "Bond": 7404,
+        "Career": 4533,
+        "Crime": 5863,
+        "Death": 3260,
+        "Diplomacy": 411,
+        "Epidemic": 152,
+        "Fire": 128,
+        "Flood": 226,
+        "Funeral": 3259,
+        "Harvest": 6000,
+        "Hunger": 51081,
+        "Illness": 13989,
+        "Justice": 3118,
+        "Law": 40,
+        "Levy": 5234,
+        "Marriage": 1220,
+        "Medicine": 3,
+        "Politics": 62,
+        "Price": 3288,
+        "Rebuild": 79,
+        "Recovery": 14739,
+        "Relief": 71,
+        "Relocation": 75,
+        "Rumor": 7974,
+        "SeaArrival": 18470,
+        "SeaDeparture": 18470,
+        "Shortage": 4755,
+        "Unrest": 359,
+        "Volcano": 6,
+        "War": 65,
+        "Weather": 500,
+        "WeatherWarning": 185
+      },
+      "state_hash": "09a3dfe90051b7f8"
+    },
+    {
+      "seed": 11,
+      "revision": 1,
+      "months": 1200,
+      "population": 1760,
+      "population_min": 636,
+      "extinct_year": null,
+      "births": 4252,
+      "deaths": 3592,
+      "hunger_no_grain": 77,
+      "hunger_unaffordable": 607,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        24,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        569,
+        304,
+        126,
+        91,
+        41,
+        18
+      ],
+      "top_rank": 6,
+      "median_wealth": 2195,
+      "top10_percent": 41,
+      "gini_permille": 633,
+      "treasuries": 258,
+      "riots": 232,
+      "protests": 398,
+      "depositions": 51,
+      "risings": 11,
+      "rebel_wins": 6,
+      "wars": 28,
+      "pacts": 188,
+      "migrants": 124,
+      "floods": 51,
+      "fires": 19,
+      "eruptions": 1,
+      "epidemic_dead": 436,
+      "homes_destroyed": 715,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ]
+      ],
+      "votes_passed": 8,
+      "votes_failed": 14,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "riot_cycle",
+        "continuity",
+        "famine",
+        "continuity",
+        "riot_cycle"
+      ],
+      "ending_years": [
+        [
+          5,
+          null,
+          3,
+          2
+        ],
+        [
+          26,
+          null,
+          22,
+          2
+        ],
+        [
+          null,
+          1,
+          1,
+          2
+        ],
+        [
+          12,
+          null,
+          28,
+          5
+        ],
+        [
+          80,
+          null,
+          45,
+          23
+        ]
+      ],
+      "ending": "famine",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 4252,
+        "Blight": 46,
+        "Bond": 9189,
+        "Career": 5365,
+        "Crime": 7761,
+        "Death": 3592,
+        "Diplomacy": 573,
+        "Epidemic": 180,
+        "Fire": 104,
+        "Flood": 164,
+        "Funeral": 3592,
+        "Harvest": 6000,
+        "Hunger": 64087,
+        "Illness": 13611,
+        "Justice": 3365,
+        "Law": 58,
+        "Levy": 5875,
+        "Marriage": 1486,
+        "Medicine": 3,
+        "Politics": 83,
+        "Price": 3481,
+        "Rebuild": 62,
+        "Recovery": 14435,
+        "Relief": 58,
+        "Relocation": 23,
+        "Rumor": 9713,
+        "SeaArrival": 19039,
+        "SeaDeparture": 19039,
+        "Shortage": 5770,
+        "Unrest": 630,
+        "Volcano": 6,
+        "War": 62,
+        "Weather": 500,
+        "WeatherWarning": 134
+      },
+      "state_hash": "a4303be66652803a"
+    },
+    {
+      "seed": 12,
+      "revision": 1,
+      "months": 1200,
+      "population": 1013,
+      "population_min": 534,
+      "extinct_year": null,
+      "births": 2965,
+      "deaths": 3052,
+      "hunger_no_grain": 41,
+      "hunger_unaffordable": 547,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        57,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        258,
+        147,
+        52,
+        41,
+        25,
+        8
+      ],
+      "top_rank": 6,
+      "median_wealth": 5088,
+      "top10_percent": 41,
+      "gini_permille": 615,
+      "treasuries": 11220,
+      "riots": 135,
+      "protests": 303,
+      "depositions": 26,
+      "risings": 10,
+      "rebel_wins": 8,
+      "wars": 23,
+      "pacts": 177,
+      "migrants": 446,
+      "floods": 64,
+      "fires": 32,
+      "eruptions": 3,
+      "epidemic_dead": 271,
+      "homes_destroyed": 1099,
+      "statutes": [
+        [
+          2,
+          1,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          1,
+          1,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 8,
+      "votes_failed": 10,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "riot_cycle",
+        "famine",
+        "riot_cycle",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          14,
+          4
+        ],
+        [
+          23,
+          null,
+          25,
+          2
+        ],
+        [
+          null,
+          null,
+          1,
+          3
+        ],
+        [
+          35,
+          43,
+          3,
+          13
+        ],
+        [
+          73,
+          85,
+          20,
+          3
+        ]
+      ],
+      "ending": "famine",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 2965,
+        "Blight": 36,
+        "Bond": 6677,
+        "Career": 3959,
+        "Crime": 4910,
+        "Death": 3052,
+        "Diplomacy": 508,
+        "Epidemic": 131,
+        "Fire": 150,
+        "Flood": 203,
+        "Funeral": 3052,
+        "Harvest": 6000,
+        "Hunger": 36999,
+        "Illness": 13468,
+        "Justice": 2429,
+        "Law": 68,
+        "Levy": 5384,
+        "Marriage": 1125,
+        "Medicine": 3,
+        "Politics": 76,
+        "Price": 3504,
+        "Rebuild": 85,
+        "Recovery": 13779,
+        "Relief": 99,
+        "Relocation": 92,
+        "Rumor": 6438,
+        "SeaArrival": 17627,
+        "SeaDeparture": 17627,
+        "Shortage": 4321,
+        "Unrest": 438,
+        "Volcano": 16,
+        "War": 63,
+        "Weather": 500,
+        "WeatherWarning": 170
+      },
+      "state_hash": "d6b14dca622181cd"
+    },
+    {
+      "seed": 13,
+      "revision": 1,
+      "months": 1200,
+      "population": 1685,
+      "population_min": 696,
+      "extinct_year": null,
+      "births": 4229,
+      "deaths": 3644,
+      "hunger_no_grain": 4,
+      "hunger_unaffordable": 702,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        28,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        569,
+        315,
+        123,
+        95,
+        40,
+        11
+      ],
+      "top_rank": 6,
+      "median_wealth": 2343,
+      "top10_percent": 37,
+      "gini_permille": 597,
+      "treasuries": 132,
+      "riots": 161,
+      "protests": 279,
+      "depositions": 29,
+      "risings": 9,
+      "rebel_wins": 8,
+      "wars": 18,
+      "pacts": 195,
+      "migrants": 104,
+      "floods": 54,
+      "fires": 29,
+      "eruptions": 5,
+      "epidemic_dead": 457,
+      "homes_destroyed": 1059,
+      "statutes": [
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 7,
+      "votes_failed": 5,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "riot_cycle",
+        "continuity",
+        "continuity",
+        "continuity",
+        "deposition"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          25,
+          3
+        ],
+        [
+          11,
+          null,
+          2,
+          2
+        ],
+        [
+          null,
+          null,
+          81,
+          9
+        ],
+        [
+          5,
+          null,
+          26,
+          12
+        ],
+        [
+          3,
+          24,
+          20,
+          6
+        ]
+      ],
+      "ending": "deposition",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 4229,
+        "Blight": 40,
+        "Bond": 9614,
+        "Career": 5738,
+        "Crime": 9890,
+        "Death": 3644,
+        "Diplomacy": 484,
+        "Epidemic": 205,
+        "Fire": 144,
+        "Flood": 193,
+        "Funeral": 3640,
+        "Harvest": 6000,
+        "Hunger": 78040,
+        "Illness": 14953,
+        "Justice": 3935,
+        "Law": 34,
+        "Levy": 5720,
+        "Marriage": 1522,
+        "Medicine": 3,
+        "Politics": 64,
+        "Price": 3770,
+        "Rebuild": 79,
+        "Recovery": 15848,
+        "Relief": 103,
+        "Relocation": 24,
+        "Rumor": 11881,
+        "SeaArrival": 23862,
+        "SeaDeparture": 23862,
+        "Shortage": 5361,
+        "Unrest": 440,
+        "Volcano": 26,
+        "War": 35,
+        "Weather": 500,
+        "WeatherWarning": 157
+      },
+      "state_hash": "3b077831e4984b29"
+    },
+    {
+      "seed": 14,
+      "revision": 1,
+      "months": 1200,
+      "population": 1783,
+      "population_min": 567,
+      "extinct_year": null,
+      "births": 3875,
+      "deaths": 3192,
+      "hunger_no_grain": 119,
+      "hunger_unaffordable": 369,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        32,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        573,
+        295,
+        126,
+        96,
+        43,
+        13
+      ],
+      "top_rank": 6,
+      "median_wealth": 1266,
+      "top10_percent": 50,
+      "gini_permille": 704,
+      "treasuries": 5604,
+      "riots": 123,
+      "protests": 334,
+      "depositions": 18,
+      "risings": 7,
+      "rebel_wins": 6,
+      "wars": 11,
+      "pacts": 187,
+      "migrants": 72,
+      "floods": 54,
+      "fires": 20,
+      "eruptions": 1,
+      "epidemic_dead": 402,
+      "homes_destroyed": 771,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 4,
+      "votes_failed": 5,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "continuity",
+        "continuity",
+        "civil_war"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          11,
+          3
+        ],
+        [
+          null,
+          null,
+          32,
+          19
+        ],
+        [
+          6,
+          3,
+          28,
+          3
+        ],
+        [
+          null,
+          null,
+          null,
+          10
+        ],
+        [
+          3,
+          27,
+          19,
+          3
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3875,
+        "Blight": 32,
+        "Bond": 8887,
+        "Career": 5360,
+        "Crime": 8071,
+        "Death": 3192,
+        "Diplomacy": 469,
+        "Epidemic": 167,
+        "Fire": 108,
+        "Flood": 172,
+        "Funeral": 3186,
+        "Harvest": 6000,
+        "Hunger": 53482,
+        "Illness": 14391,
+        "Justice": 3631,
+        "Law": 30,
+        "Levy": 5825,
+        "Marriage": 1407,
+        "Medicine": 3,
+        "Politics": 50,
+        "Price": 3477,
+        "Rebuild": 68,
+        "Recovery": 15124,
+        "Relief": 87,
+        "Relocation": 14,
+        "Rumor": 10234,
+        "SeaArrival": 18025,
+        "SeaDeparture": 18025,
+        "Shortage": 5653,
+        "Unrest": 457,
+        "Volcano": 6,
+        "War": 34,
+        "Weather": 500,
+        "WeatherWarning": 144
+      },
+      "state_hash": "1a8391f7554eb7ec"
+    },
+    {
+      "seed": 15,
+      "revision": 1,
+      "months": 1200,
+      "population": 1115,
+      "population_min": 503,
+      "extinct_year": null,
+      "births": 2994,
+      "deaths": 2979,
+      "hunger_no_grain": 282,
+      "hunger_unaffordable": 441,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        34,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        358,
+        194,
+        78,
+        57,
+        29,
+        12
+      ],
+      "top_rank": 6,
+      "median_wealth": 4984,
+      "top10_percent": 35,
+      "gini_permille": 546,
+      "treasuries": 4782,
+      "riots": 132,
+      "protests": 241,
+      "depositions": 23,
+      "risings": 8,
+      "rebel_wins": 7,
+      "wars": 18,
+      "pacts": 137,
+      "migrants": 81,
+      "floods": 61,
+      "fires": 29,
+      "eruptions": 5,
+      "epidemic_dead": 277,
+      "homes_destroyed": 1191,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ]
+      ],
+      "votes_passed": 7,
+      "votes_failed": 2,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "continuity",
+        "civil_war",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          13,
+          null,
+          1,
+          3
+        ],
+        [
+          null,
+          45,
+          89,
+          2
+        ],
+        [
+          3,
+          null,
+          47,
+          68
+        ],
+        [
+          96,
+          95,
+          11,
+          9
+        ],
+        [
+          null,
+          1,
+          1,
+          2
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 2994,
+        "Blight": 40,
+        "Bond": 6739,
+        "Career": 4145,
+        "Crime": 6110,
+        "Death": 2979,
+        "Diplomacy": 403,
+        "Epidemic": 149,
+        "Fire": 130,
+        "Flood": 186,
+        "Funeral": 2978,
+        "Harvest": 6000,
+        "Hunger": 47169,
+        "Illness": 11945,
+        "Justice": 3155,
+        "Law": 38,
+        "Levy": 5116,
+        "Marriage": 1063,
+        "Medicine": 3,
+        "Politics": 66,
+        "Price": 3166,
+        "Rebuild": 85,
+        "Recovery": 12314,
+        "Relief": 84,
+        "Relocation": 22,
+        "Rumor": 8046,
+        "SeaArrival": 21598,
+        "SeaDeparture": 21598,
+        "Shortage": 4067,
+        "Unrest": 373,
+        "Volcano": 24,
+        "War": 41,
+        "Weather": 500,
+        "WeatherWarning": 146
+      },
+      "state_hash": "bbbc2182dda619a9"
+    },
+    {
+      "seed": 16,
+      "revision": 1,
+      "months": 1200,
+      "population": 529,
+      "population_min": 425,
+      "extinct_year": null,
+      "births": 2469,
+      "deaths": 3040,
+      "hunger_no_grain": 579,
+      "hunger_unaffordable": 397,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        7,
+        36,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        131,
+        78,
+        37,
+        27,
+        5,
+        2
+      ],
+      "top_rank": 6,
+      "median_wealth": 6896,
+      "top10_percent": 49,
+      "gini_permille": 671,
+      "treasuries": 8355,
+      "riots": 143,
+      "protests": 312,
+      "depositions": 21,
+      "risings": 5,
+      "rebel_wins": 5,
+      "wars": 17,
+      "pacts": 152,
+      "migrants": 182,
+      "floods": 64,
+      "fires": 25,
+      "eruptions": 4,
+      "epidemic_dead": 280,
+      "homes_destroyed": 1005,
+      "statutes": [
+        [
+          1,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          2
+        ]
+      ],
+      "votes_passed": 6,
+      "votes_failed": 3,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "famine",
+        "continuity",
+        "continuity",
+        "riot_cycle"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          11,
+          3
+        ],
+        [
+          12,
+          60,
+          38,
+          7
+        ],
+        [
+          null,
+          null,
+          17,
+          22
+        ],
+        [
+          null,
+          null,
+          21,
+          23
+        ],
+        [
+          null,
+          74,
+          null,
+          5
+        ]
+      ],
+      "ending": "famine",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 2469,
+        "Blight": 39,
+        "Bond": 5861,
+        "Career": 3694,
+        "Crime": 4237,
+        "Death": 3040,
+        "Diplomacy": 409,
+        "Epidemic": 159,
+        "Fire": 120,
+        "Flood": 221,
+        "Funeral": 3039,
+        "Harvest": 6000,
+        "Hunger": 36920,
+        "Illness": 10497,
+        "Justice": 2342,
+        "Law": 38,
+        "Levy": 5818,
+        "Marriage": 901,
+        "Medicine": 3,
+        "Politics": 60,
+        "Price": 3762,
+        "Rebuild": 85,
+        "Recovery": 10888,
+        "Relief": 75,
+        "Relocation": 43,
+        "Rumor": 5850,
+        "SeaArrival": 21340,
+        "SeaDeparture": 21340,
+        "Shortage": 4302,
+        "Unrest": 455,
+        "Volcano": 20,
+        "War": 29,
+        "Weather": 500,
+        "WeatherWarning": 172
+      },
+      "state_hash": "3f67dde2aaf4a1fe"
+    },
+    {
+      "seed": 17,
+      "revision": 1,
+      "months": 1200,
+      "population": 1891,
+      "population_min": 812,
+      "extinct_year": null,
+      "births": 4772,
+      "deaths": 3981,
+      "hunger_no_grain": 0,
+      "hunger_unaffordable": 659,
+      "medicine_tier": 4,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        27,
+        86,
+        null,
+        null
+      ],
+      "ranks": [
+        677,
+        360,
+        147,
+        118,
+        59,
+        14
+      ],
+      "top_rank": 6,
+      "median_wealth": 1074,
+      "top10_percent": 49,
+      "gini_permille": 693,
+      "treasuries": 1920,
+      "riots": 76,
+      "protests": 217,
+      "depositions": 35,
+      "risings": 13,
+      "rebel_wins": 12,
+      "wars": 10,
+      "pacts": 159,
+      "migrants": 21,
+      "floods": 60,
+      "fires": 28,
+      "eruptions": 4,
+      "epidemic_dead": 476,
+      "homes_destroyed": 1008,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 4,
+      "votes_failed": 6,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "famine",
+        "continuity",
+        "continuity",
+        "civil_war"
+      ],
+      "ending_years": [
+        [
+          3,
+          null,
+          37,
+          83
+        ],
+        [
+          72,
+          null,
+          82,
+          8
+        ],
+        [
+          2,
+          null,
+          8,
+          5
+        ],
+        [
+          null,
+          null,
+          null,
+          null
+        ],
+        [
+          15,
+          12,
+          16,
+          6
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 4772,
+        "Blight": 34,
+        "Bond": 11295,
+        "Career": 6460,
+        "Crime": 11627,
+        "Death": 3981,
+        "Diplomacy": 404,
+        "Epidemic": 149,
+        "Fire": 150,
+        "Flood": 195,
+        "Funeral": 3980,
+        "Harvest": 6000,
+        "Hunger": 83551,
+        "Illness": 16172,
+        "Justice": 4921,
+        "Law": 26,
+        "Levy": 5643,
+        "Marriage": 1788,
+        "Medicine": 4,
+        "Politics": 77,
+        "Price": 3389,
+        "Rebuild": 75,
+        "Recovery": 17015,
+        "Relief": 99,
+        "Relocation": 4,
+        "Rumor": 14246,
+        "SeaArrival": 16528,
+        "SeaDeparture": 16528,
+        "Shortage": 5899,
+        "Unrest": 293,
+        "Volcano": 24,
+        "War": 81,
+        "Weather": 500,
+        "WeatherWarning": 154
+      },
+      "state_hash": "065ac14d9c5b85bd"
+    },
+    {
+      "seed": 18,
+      "revision": 1,
+      "months": 1200,
+      "population": 1618,
+      "population_min": 678,
+      "extinct_year": null,
+      "births": 3863,
+      "deaths": 3345,
+      "hunger_no_grain": 0,
+      "hunger_unaffordable": 497,
+      "medicine_tier": 4,
+      "medicine_year": [
+        0,
+        2,
+        5,
+        25,
+        93,
+        null,
+        null
+      ],
+      "ranks": [
+        557,
+        300,
+        127,
+        91,
+        52,
+        17
+      ],
+      "top_rank": 6,
+      "median_wealth": 2655,
+      "top10_percent": 39,
+      "gini_permille": 593,
+      "treasuries": 0,
+      "riots": 119,
+      "protests": 306,
+      "depositions": 24,
+      "risings": 7,
+      "rebel_wins": 6,
+      "wars": 23,
+      "pacts": 187,
+      "migrants": 166,
+      "floods": 45,
+      "fires": 24,
+      "eruptions": 1,
+      "epidemic_dead": 405,
+      "homes_destroyed": 842,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          1,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          2
+        ]
+      ],
+      "votes_passed": 5,
+      "votes_failed": 4,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "famine",
+        "continuity",
+        "famine",
+        "famine"
+      ],
+      "ending_years": [
+        [
+          3,
+          null,
+          null,
+          4
+        ],
+        [
+          null,
+          null,
+          96,
+          21
+        ],
+        [
+          null,
+          null,
+          52,
+          5
+        ],
+        [
+          51,
+          null,
+          7,
+          24
+        ],
+        [
+          2,
+          null,
+          3,
+          2
+        ]
+      ],
+      "ending": "famine",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3863,
+        "Blight": 40,
+        "Bond": 9680,
+        "Career": 5469,
+        "Crime": 8541,
+        "Death": 3345,
+        "Diplomacy": 561,
+        "Epidemic": 141,
+        "Fire": 118,
+        "Flood": 134,
+        "Funeral": 3343,
+        "Harvest": 6000,
+        "Hunger": 59571,
+        "Illness": 13852,
+        "Justice": 3041,
+        "Law": 34,
+        "Levy": 5410,
+        "Marriage": 1534,
+        "Medicine": 4,
+        "Politics": 62,
+        "Price": 3216,
+        "Rebuild": 61,
+        "Recovery": 14684,
+        "Relief": 92,
+        "Relocation": 37,
+        "Rumor": 9960,
+        "SeaArrival": 17949,
+        "SeaDeparture": 17949,
+        "Shortage": 4715,
+        "Unrest": 425,
+        "Volcano": 6,
+        "War": 46,
+        "Weather": 500,
+        "WeatherWarning": 123
+      },
+      "state_hash": "98bb16f2f361d653"
+    },
+    {
+      "seed": 19,
+      "revision": 1,
+      "months": 1200,
+      "population": 453,
+      "population_min": 351,
+      "extinct_year": null,
+      "births": 2192,
+      "deaths": 2839,
+      "hunger_no_grain": 349,
+      "hunger_unaffordable": 314,
+      "medicine_tier": 2,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        null,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        106,
+        74,
+        18,
+        14,
+        7,
+        3
+      ],
+      "top_rank": 6,
+      "median_wealth": 11784,
+      "top10_percent": 46,
+      "gini_permille": 628,
+      "treasuries": 6448,
+      "riots": 185,
+      "protests": 335,
+      "depositions": 28,
+      "risings": 10,
+      "rebel_wins": 7,
+      "wars": 21,
+      "pacts": 125,
+      "migrants": 330,
+      "floods": 47,
+      "fires": 23,
+      "eruptions": 7,
+      "epidemic_dead": 222,
+      "homes_destroyed": 1138,
+      "statutes": [
+        [
+          0,
+          2,
+          2,
+          1
+        ],
+        [
+          0,
+          2,
+          2,
+          2
+        ],
+        [
+          1,
+          1,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 12,
+      "votes_failed": 21,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "riot_cycle",
+        "continuity",
+        "continuity",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          6,
+          23,
+          12,
+          5
+        ],
+        [
+          40,
+          null,
+          47,
+          8
+        ],
+        [
+          3,
+          52,
+          15,
+          2
+        ],
+        [
+          4,
+          null,
+          27,
+          24
+        ],
+        [
+          3,
+          49,
+          50,
+          2
+        ]
+      ],
+      "ending": "riot_cycle",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 2192,
+        "Blight": 33,
+        "Bond": 4755,
+        "Career": 3334,
+        "Crime": 3887,
+        "Death": 2839,
+        "Diplomacy": 388,
+        "Epidemic": 113,
+        "Fire": 116,
+        "Flood": 149,
+        "Funeral": 2839,
+        "Harvest": 6000,
+        "Hunger": 29830,
+        "Illness": 14202,
+        "Justice": 2186,
+        "Law": 86,
+        "Levy": 5239,
+        "Marriage": 858,
+        "Medicine": 2,
+        "Politics": 64,
+        "Price": 3044,
+        "Rebuild": 71,
+        "Recovery": 14288,
+        "Relief": 68,
+        "Relocation": 88,
+        "Rumor": 5315,
+        "SeaArrival": 15381,
+        "SeaDeparture": 15381,
+        "Shortage": 4132,
+        "Unrest": 520,
+        "Volcano": 32,
+        "War": 75,
+        "Weather": 500,
+        "WeatherWarning": 138
+      },
+      "state_hash": "93f34a086a5fe9a1"
+    },
+    {
+      "seed": 20,
+      "revision": 1,
+      "months": 1200,
+      "population": 1189,
+      "population_min": 672,
+      "extinct_year": null,
+      "births": 3256,
+      "deaths": 3167,
+      "hunger_no_grain": 251,
+      "hunger_unaffordable": 408,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        28,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        447,
+        232,
+        101,
+        71,
+        42,
+        15
+      ],
+      "top_rank": 6,
+      "median_wealth": 3219,
+      "top10_percent": 40,
+      "gini_permille": 588,
+      "treasuries": 1144,
+      "riots": 173,
+      "protests": 321,
+      "depositions": 18,
+      "risings": 6,
+      "rebel_wins": 5,
+      "wars": 17,
+      "pacts": 172,
+      "migrants": 167,
+      "floods": 52,
+      "fires": 27,
+      "eruptions": 5,
+      "epidemic_dead": 412,
+      "homes_destroyed": 1112,
+      "statutes": [
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 7,
+      "votes_failed": 4,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "continuity",
+        "civil_war",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          16,
+          6
+        ],
+        [
+          4,
+          null,
+          38,
+          3
+        ],
+        [
+          5,
+          null,
+          3,
+          50
+        ],
+        [
+          20,
+          null,
+          24,
+          6
+        ],
+        [
+          66,
+          null,
+          43,
+          47
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3256,
+        "Blight": 42,
+        "Bond": 7868,
+        "Career": 4884,
+        "Crime": 6507,
+        "Death": 3167,
+        "Diplomacy": 446,
+        "Epidemic": 203,
+        "Fire": 136,
+        "Flood": 171,
+        "Funeral": 3165,
+        "Harvest": 6000,
+        "Hunger": 45746,
+        "Illness": 12604,
+        "Justice": 2918,
+        "Law": 32,
+        "Levy": 5630,
+        "Marriage": 1290,
+        "Medicine": 3,
+        "Politics": 55,
+        "Price": 3561,
+        "Rebuild": 75,
+        "Recovery": 13444,
+        "Relief": 106,
+        "Relocation": 32,
+        "Rumor": 8299,
+        "SeaArrival": 19861,
+        "SeaDeparture": 19861,
+        "Shortage": 4939,
+        "Unrest": 494,
+        "Volcano": 22,
+        "War": 21,
+        "Weather": 500,
+        "WeatherWarning": 139
+      },
+      "state_hash": "9a46d6f3406b9e4e"
+    },
+    {
+      "seed": 21,
+      "revision": 1,
+      "months": 1200,
+      "population": 1916,
+      "population_min": 652,
+      "extinct_year": null,
+      "births": 4452,
+      "deaths": 3636,
+      "hunger_no_grain": 2,
+      "hunger_unaffordable": 540,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        34,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        540,
+        290,
+        121,
+        97,
+        32,
+        13
+      ],
+      "top_rank": 6,
+      "median_wealth": 1588,
+      "top10_percent": 52,
+      "gini_permille": 707,
+      "treasuries": 1886,
+      "riots": 109,
+      "protests": 323,
+      "depositions": 33,
+      "risings": 11,
+      "rebel_wins": 7,
+      "wars": 16,
+      "pacts": 195,
+      "migrants": 79,
+      "floods": 64,
+      "fires": 28,
+      "eruptions": 7,
+      "epidemic_dead": 479,
+      "homes_destroyed": 966,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          1
+        ]
+      ],
+      "votes_passed": 8,
+      "votes_failed": 8,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "famine",
+        "continuity",
+        "continuity",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          2,
+          null,
+          12,
+          11
+        ],
+        [
+          2,
+          null,
+          23,
+          67
+        ],
+        [
+          4,
+          7,
+          null,
+          4
+        ],
+        [
+          5,
+          null,
+          null,
+          6
+        ],
+        [
+          null,
+          null,
+          53,
+          9
+        ]
+      ],
+      "ending": "famine",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 4452,
+        "Blight": 33,
+        "Bond": 8706,
+        "Career": 5363,
+        "Crime": 7695,
+        "Death": 3636,
+        "Diplomacy": 506,
+        "Epidemic": 103,
+        "Fire": 152,
+        "Flood": 196,
+        "Funeral": 3634,
+        "Harvest": 6000,
+        "Hunger": 69853,
+        "Illness": 15208,
+        "Justice": 3824,
+        "Law": 42,
+        "Levy": 5779,
+        "Marriage": 1459,
+        "Medicine": 3,
+        "Politics": 70,
+        "Price": 3555,
+        "Rebuild": 84,
+        "Recovery": 15950,
+        "Relief": 85,
+        "Relocation": 15,
+        "Rumor": 10035,
+        "SeaArrival": 17820,
+        "SeaDeparture": 17820,
+        "Shortage": 5685,
+        "Unrest": 432,
+        "Volcano": 30,
+        "War": 73,
+        "Weather": 500,
+        "WeatherWarning": 154
+      },
+      "state_hash": "1c8a39fa06783c03"
+    },
+    {
+      "seed": 22,
+      "revision": 1,
+      "months": 1200,
+      "population": 772,
+      "population_min": 412,
+      "extinct_year": null,
+      "births": 2474,
+      "deaths": 2802,
+      "hunger_no_grain": 184,
+      "hunger_unaffordable": 434,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        79,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        178,
+        94,
+        43,
+        26,
+        19,
+        5
+      ],
+      "top_rank": 6,
+      "median_wealth": 9043,
+      "top10_percent": 34,
+      "gini_permille": 560,
+      "treasuries": 5959,
+      "riots": 270,
+      "protests": 403,
+      "depositions": 62,
+      "risings": 9,
+      "rebel_wins": 7,
+      "wars": 26,
+      "pacts": 140,
+      "migrants": 258,
+      "floods": 47,
+      "fires": 18,
+      "eruptions": 2,
+      "epidemic_dead": 292,
+      "homes_destroyed": 812,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          2
+        ]
+      ],
+      "votes_passed": 4,
+      "votes_failed": 8,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "civil_war",
+        "riot_cycle",
+        "continuity",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          null,
+          22,
+          38,
+          2
+        ],
+        [
+          92,
+          null,
+          11,
+          11
+        ],
+        [
+          6,
+          null,
+          3,
+          2
+        ],
+        [
+          8,
+          8,
+          90,
+          2
+        ],
+        [
+          5,
+          24,
+          null,
+          2
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 2474,
+        "Blight": 42,
+        "Bond": 5233,
+        "Career": 3183,
+        "Crime": 3099,
+        "Death": 2802,
+        "Diplomacy": 453,
+        "Epidemic": 217,
+        "Fire": 106,
+        "Flood": 153,
+        "Funeral": 2802,
+        "Harvest": 6000,
+        "Hunger": 29085,
+        "Illness": 12779,
+        "Justice": 1705,
+        "Law": 36,
+        "Levy": 5315,
+        "Marriage": 878,
+        "Medicine": 3,
+        "Politics": 93,
+        "Price": 3174,
+        "Rebuild": 59,
+        "Recovery": 13220,
+        "Relief": 81,
+        "Relocation": 57,
+        "Rumor": 4310,
+        "SeaArrival": 19668,
+        "SeaDeparture": 19668,
+        "Shortage": 3616,
+        "Unrest": 673,
+        "Volcano": 18,
+        "War": 55,
+        "Weather": 500,
+        "WeatherWarning": 132
+      },
+      "state_hash": "627ecd62df659bd2"
+    },
+    {
+      "seed": 23,
+      "revision": 1,
+      "months": 1200,
+      "population": 1235,
+      "population_min": 621,
+      "extinct_year": null,
+      "births": 3390,
+      "deaths": 3255,
+      "hunger_no_grain": 26,
+      "hunger_unaffordable": 511,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        7,
+        36,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        398,
+        203,
+        94,
+        62,
+        35,
+        14
+      ],
+      "top_rank": 6,
+      "median_wealth": 3086,
+      "top10_percent": 41,
+      "gini_permille": 614,
+      "treasuries": 995,
+      "riots": 150,
+      "protests": 297,
+      "depositions": 35,
+      "risings": 7,
+      "rebel_wins": 7,
+      "wars": 19,
+      "pacts": 149,
+      "migrants": 40,
+      "floods": 61,
+      "fires": 31,
+      "eruptions": 5,
+      "epidemic_dead": 395,
+      "homes_destroyed": 1029,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 6,
+      "votes_failed": 8,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "riot_cycle",
+        "continuity",
+        "civil_war"
+      ],
+      "ending_years": [
+        [
+          34,
+          null,
+          6,
+          25
+        ],
+        [
+          2,
+          null,
+          8,
+          36
+        ],
+        [
+          null,
+          2,
+          80,
+          2
+        ],
+        [
+          null,
+          null,
+          14,
+          11
+        ],
+        [
+          2,
+          13,
+          null,
+          36
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3390,
+        "Blight": 40,
+        "Bond": 7906,
+        "Career": 4529,
+        "Crime": 6668,
+        "Death": 3255,
+        "Diplomacy": 479,
+        "Epidemic": 174,
+        "Fire": 154,
+        "Flood": 198,
+        "Funeral": 3255,
+        "Harvest": 6000,
+        "Hunger": 49817,
+        "Illness": 13137,
+        "Justice": 3177,
+        "Law": 38,
+        "Levy": 5543,
+        "Marriage": 1317,
+        "Medicine": 3,
+        "Politics": 72,
+        "Price": 3480,
+        "Rebuild": 79,
+        "Recovery": 13829,
+        "Relief": 87,
+        "Relocation": 9,
+        "Rumor": 8677,
+        "SeaArrival": 16391,
+        "SeaDeparture": 16391,
+        "Shortage": 5231,
+        "Unrest": 447,
+        "Volcano": 22,
+        "War": 28,
+        "Weather": 500,
+        "WeatherWarning": 154
+      },
+      "state_hash": "713e43505da90f39"
+    },
+    {
+      "seed": 24,
+      "revision": 1,
+      "months": 1200,
+      "population": 1612,
+      "population_min": 675,
+      "extinct_year": null,
+      "births": 3906,
+      "deaths": 3394,
+      "hunger_no_grain": 0,
+      "hunger_unaffordable": 510,
+      "medicine_tier": 4,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        27,
+        96,
+        null,
+        null
+      ],
+      "ranks": [
+        546,
+        290,
+        116,
+        102,
+        47,
+        7
+      ],
+      "top_rank": 6,
+      "median_wealth": 1807,
+      "top10_percent": 43,
+      "gini_permille": 658,
+      "treasuries": 508,
+      "riots": 96,
+      "protests": 226,
+      "depositions": 22,
+      "risings": 20,
+      "rebel_wins": 18,
+      "wars": 18,
+      "pacts": 148,
+      "migrants": 262,
+      "floods": 62,
+      "fires": 29,
+      "eruptions": 1,
+      "epidemic_dead": 423,
+      "homes_destroyed": 976,
+      "statutes": [
+        [
+          1,
+          1,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 5,
+      "votes_failed": 12,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "civil_war",
+        "famine",
+        "continuity",
+        "civil_war"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          22,
+          null
+        ],
+        [
+          9,
+          null,
+          35,
+          7
+        ],
+        [
+          4,
+          null,
+          10,
+          82
+        ],
+        [
+          7,
+          null,
+          33,
+          4
+        ],
+        [
+          93,
+          null,
+          24,
+          12
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3906,
+        "Blight": 23,
+        "Bond": 9382,
+        "Career": 5682,
+        "Crime": 8728,
+        "Death": 3394,
+        "Diplomacy": 392,
+        "Epidemic": 169,
+        "Fire": 156,
+        "Flood": 213,
+        "Funeral": 3392,
+        "Harvest": 6000,
+        "Hunger": 71797,
+        "Illness": 14164,
+        "Justice": 3876,
+        "Law": 42,
+        "Levy": 5190,
+        "Marriage": 1479,
+        "Medicine": 4,
+        "Politics": 70,
+        "Price": 3501,
+        "Rebuild": 80,
+        "Recovery": 14815,
+        "Relief": 93,
+        "Relocation": 69,
+        "Rumor": 10926,
+        "SeaArrival": 17332,
+        "SeaDeparture": 17332,
+        "Shortage": 5064,
+        "Unrest": 322,
+        "Volcano": 8,
+        "War": 94,
+        "Weather": 500,
+        "WeatherWarning": 173
+      },
+      "state_hash": "47f39e6cc5ce91fe"
+    },
+    {
+      "seed": 25,
+      "revision": 1,
+      "months": 1200,
+      "population": 1566,
+      "population_min": 649,
+      "extinct_year": null,
+      "births": 3856,
+      "deaths": 3390,
+      "hunger_no_grain": 4,
+      "hunger_unaffordable": 568,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        7,
+        37,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        469,
+        254,
+        93,
+        73,
+        44,
+        14
+      ],
+      "top_rank": 6,
+      "median_wealth": 2242,
+      "top10_percent": 46,
+      "gini_permille": 658,
+      "treasuries": 3129,
+      "riots": 130,
+      "protests": 311,
+      "depositions": 31,
+      "risings": 12,
+      "rebel_wins": 10,
+      "wars": 25,
+      "pacts": 167,
+      "migrants": 95,
+      "floods": 65,
+      "fires": 29,
+      "eruptions": 1,
+      "epidemic_dead": 372,
+      "homes_destroyed": 852,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 4,
+      "votes_failed": 14,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "famine",
+        "famine",
+        "continuity",
+        "civil_war",
+        "riot_cycle"
+      ],
+      "ending_years": [
+        [
+          73,
+          10,
+          91,
+          25
+        ],
+        [
+          3,
+          2,
+          29,
+          2
+        ],
+        [
+          null,
+          null,
+          64,
+          64
+        ],
+        [
+          35,
+          null,
+          3,
+          3
+        ],
+        [
+          2,
+          4,
+          27,
+          16
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3856,
+        "Blight": 43,
+        "Bond": 8503,
+        "Career": 5213,
+        "Crime": 7237,
+        "Death": 3390,
+        "Diplomacy": 506,
+        "Epidemic": 193,
+        "Fire": 150,
+        "Flood": 218,
+        "Funeral": 3389,
+        "Harvest": 6000,
+        "Hunger": 58357,
+        "Illness": 14629,
+        "Justice": 3846,
+        "Law": 54,
+        "Levy": 5215,
+        "Marriage": 1404,
+        "Medicine": 3,
+        "Politics": 69,
+        "Price": 3533,
+        "Rebuild": 78,
+        "Recovery": 15250,
+        "Relief": 88,
+        "Relocation": 21,
+        "Rumor": 9792,
+        "SeaArrival": 21693,
+        "SeaDeparture": 21693,
+        "Shortage": 5520,
+        "Unrest": 441,
+        "Volcano": 14,
+        "War": 72,
+        "Weather": 500,
+        "WeatherWarning": 170
+      },
+      "state_hash": "0946c86f1556d5f8"
+    },
+    {
+      "seed": 26,
+      "revision": 1,
+      "months": 1200,
+      "population": 1629,
+      "population_min": 686,
+      "extinct_year": null,
+      "births": 3629,
+      "deaths": 3100,
+      "hunger_no_grain": 115,
+      "hunger_unaffordable": 389,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        31,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        523,
+        276,
+        112,
+        86,
+        49,
+        15
+      ],
+      "top_rank": 6,
+      "median_wealth": 2476,
+      "top10_percent": 42,
+      "gini_permille": 622,
+      "treasuries": 1306,
+      "riots": 115,
+      "protests": 220,
+      "depositions": 34,
+      "risings": 5,
+      "rebel_wins": 4,
+      "wars": 9,
+      "pacts": 152,
+      "migrants": 82,
+      "floods": 79,
+      "fires": 20,
+      "eruptions": 3,
+      "epidemic_dead": 398,
+      "homes_destroyed": 919,
+      "statutes": [
+        [
+          1,
+          1,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          2
+        ]
+      ],
+      "votes_passed": 7,
+      "votes_failed": 9,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "continuity",
+        "famine",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          23,
+          4
+        ],
+        [
+          null,
+          null,
+          31,
+          6
+        ],
+        [
+          3,
+          null,
+          62,
+          63
+        ],
+        [
+          9,
+          9,
+          10,
+          3
+        ],
+        [
+          9,
+          2,
+          30,
+          3
+        ]
+      ],
+      "ending": "famine",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3629,
+        "Blight": 42,
+        "Bond": 8841,
+        "Career": 5382,
+        "Crime": 7749,
+        "Death": 3100,
+        "Diplomacy": 342,
+        "Epidemic": 155,
+        "Fire": 116,
+        "Flood": 264,
+        "Funeral": 3098,
+        "Harvest": 6000,
+        "Hunger": 46952,
+        "Illness": 13905,
+        "Justice": 4350,
+        "Law": 40,
+        "Levy": 5347,
+        "Marriage": 1330,
+        "Medicine": 3,
+        "Politics": 66,
+        "Price": 3159,
+        "Rebuild": 88,
+        "Recovery": 14624,
+        "Relief": 63,
+        "Relocation": 25,
+        "Rumor": 10750,
+        "SeaArrival": 15690,
+        "SeaDeparture": 15690,
+        "Shortage": 4479,
+        "Unrest": 335,
+        "Volcano": 16,
+        "War": 19,
+        "Weather": 500,
+        "WeatherWarning": 205
+      },
+      "state_hash": "02d0e837a575a480"
+    },
+    {
+      "seed": 27,
+      "revision": 1,
+      "months": 1200,
+      "population": 666,
+      "population_min": 422,
+      "extinct_year": null,
+      "births": 2334,
+      "deaths": 2768,
+      "hunger_no_grain": 232,
+      "hunger_unaffordable": 313,
+      "medicine_tier": 2,
+      "medicine_year": [
+        0,
+        2,
+        9,
+        null,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        153,
+        83,
+        37,
+        25,
+        15,
+        4
+      ],
+      "top_rank": 6,
+      "median_wealth": 8013,
+      "top10_percent": 34,
+      "gini_permille": 590,
+      "treasuries": 9060,
+      "riots": 105,
+      "protests": 246,
+      "depositions": 19,
+      "risings": 7,
+      "rebel_wins": 5,
+      "wars": 19,
+      "pacts": 187,
+      "migrants": 307,
+      "floods": 64,
+      "fires": 24,
+      "eruptions": 5,
+      "epidemic_dead": 264,
+      "homes_destroyed": 952,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          2,
+          2,
+          2
+        ],
+        [
+          1,
+          1,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          2
+        ]
+      ],
+      "votes_passed": 6,
+      "votes_failed": 8,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "continuity",
+        "continuity",
+        "riot_cycle"
+      ],
+      "ending_years": [
+        [
+          7,
+          null,
+          61,
+          4
+        ],
+        [
+          9,
+          null,
+          15,
+          15
+        ],
+        [
+          null,
+          null,
+          16,
+          45
+        ],
+        [
+          null,
+          2,
+          16,
+          3
+        ],
+        [
+          5,
+          68,
+          31,
+          2
+        ]
+      ],
+      "ending": "riot_cycle",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 2334,
+        "Blight": 42,
+        "Bond": 5242,
+        "Career": 3119,
+        "Crime": 3186,
+        "Death": 2768,
+        "Diplomacy": 507,
+        "Epidemic": 230,
+        "Fire": 126,
+        "Flood": 210,
+        "Funeral": 2765,
+        "Harvest": 6000,
+        "Hunger": 24593,
+        "Illness": 14454,
+        "Justice": 1698,
+        "Law": 60,
+        "Levy": 5724,
+        "Marriage": 886,
+        "Medicine": 2,
+        "Politics": 57,
+        "Price": 3864,
+        "Rebuild": 76,
+        "Recovery": 14762,
+        "Relief": 82,
+        "Relocation": 67,
+        "Rumor": 4378,
+        "SeaArrival": 19566,
+        "SeaDeparture": 19566,
+        "Shortage": 3767,
+        "Unrest": 351,
+        "Volcano": 22,
+        "War": 40,
+        "Weather": 500,
+        "WeatherWarning": 161
+      },
+      "state_hash": "bb4056accee44dd7"
+    },
+    {
+      "seed": 28,
+      "revision": 1,
+      "months": 1200,
+      "population": 1257,
+      "population_min": 557,
+      "extinct_year": null,
+      "births": 3385,
+      "deaths": 3228,
+      "hunger_no_grain": 190,
+      "hunger_unaffordable": 492,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        52,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        331,
+        184,
+        71,
+        57,
+        19,
+        9
+      ],
+      "top_rank": 6,
+      "median_wealth": 4851,
+      "top10_percent": 37,
+      "gini_permille": 574,
+      "treasuries": 1137,
+      "riots": 119,
+      "protests": 309,
+      "depositions": 27,
+      "risings": 8,
+      "rebel_wins": 7,
+      "wars": 34,
+      "pacts": 162,
+      "migrants": 231,
+      "floods": 59,
+      "fires": 26,
+      "eruptions": 4,
+      "epidemic_dead": 406,
+      "homes_destroyed": 1126,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 4,
+      "votes_failed": 5,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "civil_war",
+        "continuity",
+        "famine"
+      ],
+      "ending_years": [
+        [
+          44,
+          14,
+          15,
+          3
+        ],
+        [
+          null,
+          71,
+          1,
+          2
+        ],
+        [
+          84,
+          7,
+          13,
+          5
+        ],
+        [
+          3,
+          null,
+          8,
+          14
+        ],
+        [
+          9,
+          null,
+          71,
+          5
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3385,
+        "Blight": 39,
+        "Bond": 6425,
+        "Career": 4398,
+        "Crime": 5081,
+        "Death": 3228,
+        "Diplomacy": 516,
+        "Epidemic": 202,
+        "Fire": 128,
+        "Flood": 183,
+        "Funeral": 3225,
+        "Harvest": 6000,
+        "Hunger": 37017,
+        "Illness": 13038,
+        "Justice": 2782,
+        "Law": 34,
+        "Levy": 5145,
+        "Marriage": 1091,
+        "Medicine": 3,
+        "Politics": 71,
+        "Price": 3225,
+        "Rebuild": 76,
+        "Recovery": 13789,
+        "Relief": 84,
+        "Relocation": 49,
+        "Rumor": 6864,
+        "SeaArrival": 20014,
+        "SeaDeparture": 20014,
+        "Shortage": 4221,
+        "Unrest": 428,
+        "Volcano": 20,
+        "War": 37,
+        "Weather": 500,
+        "WeatherWarning": 163
+      },
+      "state_hash": "4853e64597f5d8e5"
+    },
+    {
+      "seed": 29,
+      "revision": 1,
+      "months": 1200,
+      "population": 1384,
+      "population_min": 637,
+      "extinct_year": null,
+      "births": 3468,
+      "deaths": 3184,
+      "hunger_no_grain": 4,
+      "hunger_unaffordable": 462,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        5,
+        31,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        481,
+        267,
+        101,
+        71,
+        45,
+        17
+      ],
+      "top_rank": 6,
+      "median_wealth": 2138,
+      "top10_percent": 43,
+      "gini_permille": 652,
+      "treasuries": 1178,
+      "riots": 120,
+      "protests": 282,
+      "depositions": 26,
+      "risings": 11,
+      "rebel_wins": 9,
+      "wars": 18,
+      "pacts": 162,
+      "migrants": 75,
+      "floods": 48,
+      "fires": 23,
+      "eruptions": 4,
+      "epidemic_dead": 378,
+      "homes_destroyed": 930,
+      "statutes": [
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          2
+        ]
+      ],
+      "votes_passed": 7,
+      "votes_failed": 1,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "continuity",
+        "civil_war",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          2,
+          3
+        ],
+        [
+          null,
+          null,
+          null,
+          5
+        ],
+        [
+          52,
+          null,
+          24,
+          22
+        ],
+        [
+          6,
+          null,
+          5,
+          6
+        ],
+        [
+          14,
+          null,
+          40,
+          2
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3468,
+        "Blight": 39,
+        "Bond": 8552,
+        "Career": 5243,
+        "Crime": 7588,
+        "Death": 3184,
+        "Diplomacy": 464,
+        "Epidemic": 192,
+        "Fire": 118,
+        "Flood": 150,
+        "Funeral": 3183,
+        "Harvest": 6000,
+        "Hunger": 57127,
+        "Illness": 13779,
+        "Justice": 3649,
+        "Law": 28,
+        "Levy": 5222,
+        "Marriage": 1395,
+        "Medicine": 3,
+        "Politics": 63,
+        "Price": 3156,
+        "Rebuild": 67,
+        "Recovery": 14439,
+        "Relief": 96,
+        "Relocation": 19,
+        "Rumor": 9725,
+        "SeaArrival": 18248,
+        "SeaDeparture": 18248,
+        "Shortage": 4293,
+        "Unrest": 402,
+        "Volcano": 20,
+        "War": 66,
+        "Weather": 500,
+        "WeatherWarning": 122
+      },
+      "state_hash": "bfc5d3d3a6c705b3"
+    },
+    {
+      "seed": 30,
+      "revision": 1,
+      "months": 1200,
+      "population": 1603,
+      "population_min": 676,
+      "extinct_year": null,
+      "births": 3939,
+      "deaths": 3436,
+      "hunger_no_grain": 177,
+      "hunger_unaffordable": 456,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        7,
+        43,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        494,
+        270,
+        96,
+        83,
+        42,
+        12
+      ],
+      "top_rank": 6,
+      "median_wealth": 2243,
+      "top10_percent": 41,
+      "gini_permille": 630,
+      "treasuries": 246,
+      "riots": 85,
+      "protests": 250,
+      "depositions": 29,
+      "risings": 9,
+      "rebel_wins": 9,
+      "wars": 17,
+      "pacts": 190,
+      "migrants": 157,
+      "floods": 48,
+      "fires": 26,
+      "eruptions": 2,
+      "epidemic_dead": 416,
+      "homes_destroyed": 820,
+      "statutes": [
+        [
+          1,
+          1,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 5,
+      "votes_failed": 12,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "civil_war",
+        "famine",
+        "continuity",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          30,
+          64
+        ],
+        [
+          4,
+          33,
+          20,
+          7
+        ],
+        [
+          62,
+          null,
+          97,
+          13
+        ],
+        [
+          14,
+          null,
+          42,
+          9
+        ],
+        [
+          4,
+          13,
+          20,
+          3
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3939,
+        "Blight": 40,
+        "Bond": 8371,
+        "Career": 5364,
+        "Crime": 6986,
+        "Death": 3436,
+        "Diplomacy": 487,
+        "Epidemic": 170,
+        "Fire": 122,
+        "Flood": 161,
+        "Funeral": 3435,
+        "Harvest": 6000,
+        "Hunger": 56317,
+        "Illness": 15471,
+        "Justice": 3793,
+        "Law": 48,
+        "Levy": 5815,
+        "Marriage": 1410,
+        "Medicine": 3,
+        "Politics": 62,
+        "Price": 3745,
+        "Rebuild": 59,
+        "Recovery": 16168,
+        "Relief": 112,
+        "Relocation": 32,
+        "Rumor": 9676,
+        "SeaArrival": 23339,
+        "SeaDeparture": 23339,
+        "Shortage": 5536,
+        "Unrest": 335,
+        "Volcano": 12,
+        "War": 46,
+        "Weather": 500,
+        "WeatherWarning": 136
+      },
+      "state_hash": "47e53b135edadec6"
+    },
+    {
+      "seed": 31,
+      "revision": 1,
+      "months": 1200,
+      "population": 1404,
+      "population_min": 686,
+      "extinct_year": null,
+      "births": 4049,
+      "deaths": 3745,
+      "hunger_no_grain": 183,
+      "hunger_unaffordable": 681,
+      "medicine_tier": 4,
+      "medicine_year": [
+        0,
+        2,
+        5,
+        24,
+        87,
+        null,
+        null
+      ],
+      "ranks": [
+        490,
+        244,
+        107,
+        88,
+        39,
+        13
+      ],
+      "top_rank": 6,
+      "median_wealth": 2818,
+      "top10_percent": 43,
+      "gini_permille": 626,
+      "treasuries": 3344,
+      "riots": 169,
+      "protests": 365,
+      "depositions": 45,
+      "risings": 12,
+      "rebel_wins": 9,
+      "wars": 28,
+      "pacts": 164,
+      "migrants": 289,
+      "floods": 63,
+      "fires": 25,
+      "eruptions": 2,
+      "epidemic_dead": 416,
+      "homes_destroyed": 939,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          1
+        ]
+      ],
+      "votes_passed": 10,
+      "votes_failed": 5,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "civil_war",
+        "famine",
+        "famine",
+        "continuity",
+        "deposition"
+      ],
+      "ending_years": [
+        [
+          8,
+          10,
+          4,
+          4
+        ],
+        [
+          9,
+          6,
+          99,
+          26
+        ],
+        [
+          null,
+          null,
+          17,
+          31
+        ],
+        [
+          72,
+          null,
+          null,
+          10
+        ],
+        [
+          null,
+          87,
+          50,
+          9
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 4049,
+        "Blight": 50,
+        "Bond": 9122,
+        "Career": 5346,
+        "Crime": 7496,
+        "Death": 3745,
+        "Diplomacy": 538,
+        "Epidemic": 158,
+        "Fire": 130,
+        "Flood": 206,
+        "Funeral": 3741,
+        "Harvest": 6000,
+        "Hunger": 72373,
+        "Illness": 12903,
+        "Justice": 3251,
+        "Law": 42,
+        "Levy": 5372,
+        "Marriage": 1470,
+        "Medicine": 4,
+        "Politics": 101,
+        "Price": 3360,
+        "Rebuild": 82,
+        "Recovery": 13741,
+        "Relief": 87,
+        "Relocation": 66,
+        "Rumor": 9212,
+        "SeaArrival": 20001,
+        "SeaDeparture": 20001,
+        "Shortage": 4934,
+        "Unrest": 534,
+        "Volcano": 12,
+        "War": 68,
+        "Weather": 500,
+        "WeatherWarning": 165
+      },
+      "state_hash": "aa8be2265087b058"
+    },
+    {
+      "seed": 32,
+      "revision": 1,
+      "months": 1200,
+      "population": 1736,
+      "population_min": 767,
+      "extinct_year": null,
+      "births": 4429,
+      "deaths": 3793,
+      "hunger_no_grain": 148,
+      "hunger_unaffordable": 518,
+      "medicine_tier": 4,
+      "medicine_year": [
+        0,
+        2,
+        8,
+        35,
+        97,
+        null,
+        null
+      ],
+      "ranks": [
+        503,
+        284,
+        99,
+        87,
+        33,
+        13
+      ],
+      "top_rank": 6,
+      "median_wealth": 2622,
+      "top10_percent": 43,
+      "gini_permille": 636,
+      "treasuries": 214,
+      "riots": 236,
+      "protests": 320,
+      "depositions": 31,
+      "risings": 21,
+      "rebel_wins": 11,
+      "wars": 14,
+      "pacts": 181,
+      "migrants": 130,
+      "floods": 56,
+      "fires": 31,
+      "eruptions": 1,
+      "epidemic_dead": 418,
+      "homes_destroyed": 963,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ]
+      ],
+      "votes_passed": 7,
+      "votes_failed": 2,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "famine",
+        "continuity",
+        "continuity",
+        "riot_cycle",
+        "riot_cycle"
+      ],
+      "ending_years": [
+        [
+          5,
+          null,
+          3,
+          4
+        ],
+        [
+          null,
+          null,
+          8,
+          62
+        ],
+        [
+          5,
+          null,
+          12,
+          4
+        ],
+        [
+          2,
+          18,
+          41,
+          13
+        ],
+        [
+          21,
+          null,
+          26,
+          15
+        ]
+      ],
+      "ending": "famine",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 4429,
+        "Blight": 36,
+        "Bond": 9354,
+        "Career": 5458,
+        "Crime": 8782,
+        "Death": 3793,
+        "Diplomacy": 461,
+        "Epidemic": 158,
+        "Fire": 148,
+        "Flood": 171,
+        "Funeral": 3788,
+        "Harvest": 6000,
+        "Hunger": 77247,
+        "Illness": 16148,
+        "Justice": 3663,
+        "Law": 24,
+        "Levy": 5668,
+        "Marriage": 1504,
+        "Medicine": 4,
+        "Politics": 71,
+        "Price": 3671,
+        "Rebuild": 78,
+        "Recovery": 16912,
+        "Relief": 92,
+        "Relocation": 27,
+        "Rumor": 10844,
+        "SeaArrival": 19661,
+        "SeaDeparture": 19661,
+        "Shortage": 5421,
+        "Unrest": 556,
+        "Volcano": 6,
+        "War": 91,
+        "Weather": 500,
+        "WeatherWarning": 147
+      },
+      "state_hash": "e8a0bf6b70ddcaa6"
+    },
+    {
+      "seed": 33,
+      "revision": 1,
+      "months": 1200,
+      "population": 1621,
+      "population_min": 522,
+      "extinct_year": null,
+      "births": 3540,
+      "deaths": 3019,
+      "hunger_no_grain": 0,
+      "hunger_unaffordable": 418,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        41,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        471,
+        255,
+        109,
+        67,
+        37,
+        12
+      ],
+      "top_rank": 6,
+      "median_wealth": 3494,
+      "top10_percent": 40,
+      "gini_permille": 598,
+      "treasuries": 3114,
+      "riots": 284,
+      "protests": 446,
+      "depositions": 42,
+      "risings": 10,
+      "rebel_wins": 7,
+      "wars": 23,
+      "pacts": 215,
+      "migrants": 169,
+      "floods": 51,
+      "fires": 28,
+      "eruptions": 7,
+      "epidemic_dead": 441,
+      "homes_destroyed": 1008,
+      "statutes": [
+        [
+          2,
+          0,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 4,
+      "votes_failed": 6,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "famine",
+        "famine",
+        "continuity",
+        "continuity",
+        "civil_war"
+      ],
+      "ending_years": [
+        [
+          2,
+          null,
+          37,
+          2
+        ],
+        [
+          6,
+          71,
+          8,
+          3
+        ],
+        [
+          null,
+          null,
+          27,
+          3
+        ],
+        [
+          7,
+          7,
+          2,
+          3
+        ],
+        [
+          43,
+          null,
+          11,
+          2
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3540,
+        "Blight": 32,
+        "Bond": 7809,
+        "Career": 4512,
+        "Crime": 5943,
+        "Death": 3019,
+        "Diplomacy": 582,
+        "Epidemic": 244,
+        "Fire": 144,
+        "Flood": 167,
+        "Funeral": 3019,
+        "Harvest": 6000,
+        "Hunger": 53445,
+        "Illness": 12892,
+        "Justice": 2941,
+        "Law": 38,
+        "Levy": 5899,
+        "Marriage": 1246,
+        "Medicine": 3,
+        "Politics": 74,
+        "Price": 3962,
+        "Rebuild": 76,
+        "Recovery": 13762,
+        "Relief": 97,
+        "Relocation": 40,
+        "Rumor": 7819,
+        "SeaArrival": 20735,
+        "SeaDeparture": 20735,
+        "Shortage": 4990,
+        "Unrest": 730,
+        "Volcano": 30,
+        "War": 72,
+        "Weather": 500,
+        "WeatherWarning": 140
+      },
+      "state_hash": "f35edee3e760b212"
+    },
+    {
+      "seed": 34,
+      "revision": 1,
+      "months": 1200,
+      "population": 1526,
+      "population_min": 599,
+      "extinct_year": null,
+      "births": 3774,
+      "deaths": 3348,
+      "hunger_no_grain": 113,
+      "hunger_unaffordable": 493,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        38,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        426,
+        229,
+        89,
+        85,
+        24,
+        11
+      ],
+      "top_rank": 6,
+      "median_wealth": 2809,
+      "top10_percent": 46,
+      "gini_permille": 659,
+      "treasuries": 884,
+      "riots": 159,
+      "protests": 387,
+      "depositions": 27,
+      "risings": 8,
+      "rebel_wins": 6,
+      "wars": 26,
+      "pacts": 218,
+      "migrants": 190,
+      "floods": 48,
+      "fires": 29,
+      "eruptions": 0,
+      "epidemic_dead": 388,
+      "homes_destroyed": 796,
+      "statutes": [
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 8,
+      "votes_failed": 6,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "famine",
+        "continuity",
+        "continuity",
+        "famine",
+        "civil_war"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          22,
+          21
+        ],
+        [
+          2,
+          null,
+          7,
+          3
+        ],
+        [
+          3,
+          11,
+          11,
+          3
+        ],
+        [
+          null,
+          53,
+          83,
+          9
+        ],
+        [
+          6,
+          17,
+          36,
+          3
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3774,
+        "Blight": 31,
+        "Bond": 8019,
+        "Career": 4701,
+        "Crime": 6314,
+        "Death": 3348,
+        "Diplomacy": 629,
+        "Epidemic": 175,
+        "Fire": 136,
+        "Flood": 163,
+        "Funeral": 3346,
+        "Harvest": 6000,
+        "Hunger": 61388,
+        "Illness": 13810,
+        "Justice": 2735,
+        "Law": 42,
+        "Levy": 5676,
+        "Marriage": 1263,
+        "Medicine": 3,
+        "Politics": 64,
+        "Price": 3607,
+        "Rebuild": 70,
+        "Recovery": 14478,
+        "Relief": 94,
+        "Relocation": 39,
+        "Rumor": 7819,
+        "SeaArrival": 20938,
+        "SeaDeparture": 20938,
+        "Shortage": 5372,
+        "Unrest": 546,
+        "War": 41,
+        "Weather": 500,
+        "WeatherWarning": 142
+      },
+      "state_hash": "31724fa7232b2153"
+    },
+    {
+      "seed": 35,
+      "revision": 1,
+      "months": 1200,
+      "population": 1712,
+      "population_min": 586,
+      "extinct_year": null,
+      "births": 4043,
+      "deaths": 3431,
+      "hunger_no_grain": 127,
+      "hunger_unaffordable": 564,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        37,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        458,
+        240,
+        99,
+        79,
+        37,
+        15
+      ],
+      "top_rank": 6,
+      "median_wealth": 1911,
+      "top10_percent": 49,
+      "gini_permille": 688,
+      "treasuries": 223,
+      "riots": 162,
+      "protests": 359,
+      "depositions": 29,
+      "risings": 11,
+      "rebel_wins": 8,
+      "wars": 10,
+      "pacts": 178,
+      "migrants": 27,
+      "floods": 55,
+      "fires": 27,
+      "eruptions": 2,
+      "epidemic_dead": 403,
+      "homes_destroyed": 876,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 5,
+      "votes_failed": 4,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "riot_cycle",
+        "continuity",
+        "continuity",
+        "civil_war"
+      ],
+      "ending_years": [
+        [
+          21,
+          null,
+          89,
+          6
+        ],
+        [
+          80,
+          null,
+          8,
+          14
+        ],
+        [
+          52,
+          null,
+          45,
+          39
+        ],
+        [
+          null,
+          null,
+          44,
+          2
+        ],
+        [
+          3,
+          25,
+          null,
+          2
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 4043,
+        "Blight": 42,
+        "Bond": 8101,
+        "Career": 4927,
+        "Crime": 6675,
+        "Death": 3431,
+        "Diplomacy": 438,
+        "Epidemic": 143,
+        "Fire": 138,
+        "Flood": 172,
+        "Funeral": 3430,
+        "Harvest": 6000,
+        "Hunger": 66180,
+        "Illness": 14346,
+        "Justice": 3350,
+        "Law": 28,
+        "Levy": 5838,
+        "Marriage": 1361,
+        "Medicine": 3,
+        "Politics": 60,
+        "Price": 3764,
+        "Rebuild": 70,
+        "Recovery": 14980,
+        "Relief": 99,
+        "Relocation": 8,
+        "Rumor": 8897,
+        "SeaArrival": 22600,
+        "SeaDeparture": 22600,
+        "Shortage": 5319,
+        "Unrest": 521,
+        "Volcano": 12,
+        "War": 70,
+        "Weather": 500,
+        "WeatherWarning": 137
+      },
+      "state_hash": "9c8f385c12a3a8f0"
+    },
+    {
+      "seed": 36,
+      "revision": 1,
+      "months": 1200,
+      "population": 1817,
+      "population_min": 712,
+      "extinct_year": null,
+      "births": 4416,
+      "deaths": 3699,
+      "hunger_no_grain": 62,
+      "hunger_unaffordable": 603,
+      "medicine_tier": 4,
+      "medicine_year": [
+        0,
+        2,
+        5,
+        25,
+        94,
+        null,
+        null
+      ],
+      "ranks": [
+        649,
+        346,
+        143,
+        100,
+        53,
+        13
+      ],
+      "top_rank": 6,
+      "median_wealth": 1935,
+      "top10_percent": 47,
+      "gini_permille": 653,
+      "treasuries": 91,
+      "riots": 128,
+      "protests": 305,
+      "depositions": 31,
+      "risings": 17,
+      "rebel_wins": 16,
+      "wars": 20,
+      "pacts": 163,
+      "migrants": 154,
+      "floods": 54,
+      "fires": 19,
+      "eruptions": 1,
+      "epidemic_dead": 384,
+      "homes_destroyed": 792,
+      "statutes": [
+        [
+          2,
+          0,
+          2,
+          1
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 7,
+      "votes_failed": 4,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "continuity",
+        "continuity",
+        "civil_war"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          13,
+          4
+        ],
+        [
+          null,
+          null,
+          34,
+          13
+        ],
+        [
+          null,
+          null,
+          15,
+          7
+        ],
+        [
+          78,
+          6,
+          10,
+          55
+        ],
+        [
+          6,
+          93,
+          28,
+          4
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 4416,
+        "Blight": 45,
+        "Bond": 10554,
+        "Career": 5982,
+        "Crime": 9481,
+        "Death": 3699,
+        "Diplomacy": 453,
+        "Epidemic": 158,
+        "Fire": 96,
+        "Flood": 166,
+        "Funeral": 3698,
+        "Harvest": 6000,
+        "Hunger": 84290,
+        "Illness": 15321,
+        "Justice": 4226,
+        "Law": 38,
+        "Levy": 5903,
+        "Marriage": 1643,
+        "Medicine": 4,
+        "Politics": 76,
+        "Price": 3507,
+        "Rebuild": 64,
+        "Recovery": 15973,
+        "Relief": 83,
+        "Relocation": 31,
+        "Rumor": 11962,
+        "SeaArrival": 21544,
+        "SeaDeparture": 21544,
+        "Shortage": 5273,
+        "Unrest": 433,
+        "Volcano": 8,
+        "War": 89,
+        "Weather": 500,
+        "WeatherWarning": 145
+      },
+      "state_hash": "5b32189339fdec04"
+    },
+    {
+      "seed": 37,
+      "revision": 1,
+      "months": 1200,
+      "population": 1941,
+      "population_min": 670,
+      "extinct_year": null,
+      "births": 4373,
+      "deaths": 3532,
+      "hunger_no_grain": 20,
+      "hunger_unaffordable": 446,
+      "medicine_tier": 4,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        28,
+        96,
+        null,
+        null
+      ],
+      "ranks": [
+        636,
+        343,
+        134,
+        100,
+        52,
+        17
+      ],
+      "top_rank": 6,
+      "median_wealth": 1626,
+      "top10_percent": 44,
+      "gini_permille": 650,
+      "treasuries": 1212,
+      "riots": 87,
+      "protests": 290,
+      "depositions": 16,
+      "risings": 7,
+      "rebel_wins": 7,
+      "wars": 17,
+      "pacts": 207,
+      "migrants": 96,
+      "floods": 56,
+      "fires": 25,
+      "eruptions": 6,
+      "epidemic_dead": 471,
+      "homes_destroyed": 1075,
+      "statutes": [
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 6,
+      "votes_failed": 9,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "riot_cycle",
+        "continuity",
+        "continuity",
+        "continuity",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          17,
+          49
+        ],
+        [
+          11,
+          null,
+          null,
+          25
+        ],
+        [
+          null,
+          null,
+          null,
+          13
+        ],
+        [
+          4,
+          3,
+          67,
+          68
+        ],
+        [
+          null,
+          null,
+          46,
+          7
+        ]
+      ],
+      "ending": "riot_cycle",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 4373,
+        "Blight": 34,
+        "Bond": 9772,
+        "Career": 5586,
+        "Crime": 9224,
+        "Death": 3532,
+        "Diplomacy": 540,
+        "Epidemic": 189,
+        "Fire": 130,
+        "Flood": 170,
+        "Funeral": 3529,
+        "Harvest": 6000,
+        "Hunger": 69956,
+        "Illness": 14785,
+        "Justice": 4185,
+        "Law": 40,
+        "Levy": 5921,
+        "Marriage": 1540,
+        "Medicine": 4,
+        "Politics": 51,
+        "Price": 3566,
+        "Rebuild": 76,
+        "Recovery": 15787,
+        "Relief": 110,
+        "Relocation": 19,
+        "Rumor": 11616,
+        "SeaArrival": 16626,
+        "SeaDeparture": 16626,
+        "Shortage": 6133,
+        "Unrest": 377,
+        "Volcano": 25,
+        "War": 39,
+        "Weather": 500,
+        "WeatherWarning": 137
+      },
+      "state_hash": "a5b19dffe0588eda"
+    },
+    {
+      "seed": 38,
+      "revision": 1,
+      "months": 1200,
+      "population": 1623,
+      "population_min": 706,
+      "extinct_year": null,
+      "births": 3996,
+      "deaths": 3473,
+      "hunger_no_grain": 132,
+      "hunger_unaffordable": 506,
+      "medicine_tier": 4,
+      "medicine_year": [
+        0,
+        1,
+        5,
+        26,
+        94,
+        null,
+        null
+      ],
+      "ranks": [
+        554,
+        301,
+        117,
+        86,
+        49,
+        15
+      ],
+      "top_rank": 6,
+      "median_wealth": 1665,
+      "top10_percent": 46,
+      "gini_permille": 667,
+      "treasuries": 783,
+      "riots": 102,
+      "protests": 253,
+      "depositions": 21,
+      "risings": 11,
+      "rebel_wins": 11,
+      "wars": 14,
+      "pacts": 141,
+      "migrants": 12,
+      "floods": 74,
+      "fires": 26,
+      "eruptions": 2,
+      "epidemic_dead": 331,
+      "homes_destroyed": 936,
+      "statutes": [
+        [
+          2,
+          0,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ]
+      ],
+      "votes_passed": 7,
+      "votes_failed": 6,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "continuity",
+        "famine",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          26,
+          2
+        ],
+        [
+          15,
+          null,
+          null,
+          3
+        ],
+        [
+          26,
+          15,
+          8,
+          3
+        ],
+        [
+          3,
+          null,
+          99,
+          38
+        ],
+        [
+          null,
+          37,
+          11,
+          9
+        ]
+      ],
+      "ending": "famine",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3996,
+        "Blight": 28,
+        "Bond": 9568,
+        "Career": 5776,
+        "Crime": 9142,
+        "Death": 3473,
+        "Diplomacy": 365,
+        "Epidemic": 168,
+        "Fire": 120,
+        "Flood": 230,
+        "Funeral": 3469,
+        "Harvest": 6000,
+        "Hunger": 68214,
+        "Illness": 14774,
+        "Justice": 4340,
+        "Law": 38,
+        "Levy": 5213,
+        "Marriage": 1548,
+        "Medicine": 4,
+        "Politics": 70,
+        "Price": 3306,
+        "Rebuild": 84,
+        "Recovery": 15316,
+        "Relief": 91,
+        "Relocation": 4,
+        "Rumor": 11777,
+        "SeaArrival": 17192,
+        "SeaDeparture": 17192,
+        "Shortage": 5380,
+        "Unrest": 355,
+        "Volcano": 10,
+        "War": 59,
+        "Weather": 500,
+        "WeatherWarning": 175
+      },
+      "state_hash": "94970dcf097e4b28"
+    },
+    {
+      "seed": 39,
+      "revision": 1,
+      "months": 1200,
+      "population": 1619,
+      "population_min": 639,
+      "extinct_year": null,
+      "births": 4343,
+      "deaths": 3824,
+      "hunger_no_grain": 216,
+      "hunger_unaffordable": 610,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        7,
+        37,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        483,
+        260,
+        101,
+        84,
+        35,
+        16
+      ],
+      "top_rank": 6,
+      "median_wealth": 2613,
+      "top10_percent": 45,
+      "gini_permille": 640,
+      "treasuries": 685,
+      "riots": 106,
+      "protests": 264,
+      "depositions": 29,
+      "risings": 11,
+      "rebel_wins": 9,
+      "wars": 17,
+      "pacts": 190,
+      "migrants": 160,
+      "floods": 57,
+      "fires": 25,
+      "eruptions": 3,
+      "epidemic_dead": 517,
+      "homes_destroyed": 962,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          1
+        ]
+      ],
+      "votes_passed": 8,
+      "votes_failed": 7,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "civil_war",
+        "famine",
+        "continuity",
+        "continuity",
+        "famine"
+      ],
+      "ending_years": [
+        [
+          18,
+          null,
+          16,
+          15
+        ],
+        [
+          7,
+          1,
+          35,
+          2
+        ],
+        [
+          null,
+          null,
+          24,
+          28
+        ],
+        [
+          15,
+          37,
+          null,
+          8
+        ],
+        [
+          null,
+          null,
+          69,
+          12
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 4343,
+        "Blight": 48,
+        "Bond": 8989,
+        "Career": 5408,
+        "Crime": 8196,
+        "Death": 3824,
+        "Diplomacy": 486,
+        "Epidemic": 218,
+        "Fire": 134,
+        "Flood": 181,
+        "Funeral": 3822,
+        "Harvest": 6000,
+        "Hunger": 70351,
+        "Illness": 15184,
+        "Justice": 3830,
+        "Law": 52,
+        "Levy": 5824,
+        "Marriage": 1459,
+        "Medicine": 3,
+        "Politics": 66,
+        "Price": 3420,
+        "Rebuild": 69,
+        "Recovery": 16179,
+        "Relief": 97,
+        "Relocation": 30,
+        "Rumor": 10412,
+        "SeaArrival": 18749,
+        "SeaDeparture": 18749,
+        "Shortage": 5744,
+        "Unrest": 370,
+        "Volcano": 16,
+        "War": 81,
+        "Weather": 500,
+        "WeatherWarning": 144
+      },
+      "state_hash": "3fdbd7bd3e647887"
+    },
+    {
+      "seed": 40,
+      "revision": 1,
+      "months": 1200,
+      "population": 1879,
+      "population_min": 753,
+      "extinct_year": null,
+      "births": 5018,
+      "deaths": 4239,
+      "hunger_no_grain": 3,
+      "hunger_unaffordable": 914,
+      "medicine_tier": 4,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        26,
+        100,
+        null,
+        null
+      ],
+      "ranks": [
+        558,
+        292,
+        119,
+        107,
+        39,
+        10
+      ],
+      "top_rank": 6,
+      "median_wealth": 2538,
+      "top10_percent": 40,
+      "gini_permille": 611,
+      "treasuries": 913,
+      "riots": 173,
+      "protests": 321,
+      "depositions": 43,
+      "risings": 20,
+      "rebel_wins": 15,
+      "wars": 16,
+      "pacts": 208,
+      "migrants": 55,
+      "floods": 49,
+      "fires": 30,
+      "eruptions": 2,
+      "epidemic_dead": 519,
+      "homes_destroyed": 921,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ]
+      ],
+      "votes_passed": 6,
+      "votes_failed": 7,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "civil_war",
+        "civil_war",
+        "continuity",
+        "civil_war"
+      ],
+      "ending_years": [
+        [
+          4,
+          null,
+          21,
+          5
+        ],
+        [
+          78,
+          null,
+          39,
+          3
+        ],
+        [
+          4,
+          94,
+          4,
+          3
+        ],
+        [
+          7,
+          null,
+          32,
+          4
+        ],
+        [
+          74,
+          null,
+          26,
+          15
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 5018,
+        "Blight": 42,
+        "Bond": 10240,
+        "Career": 5986,
+        "Crime": 9976,
+        "Death": 4239,
+        "Diplomacy": 524,
+        "Epidemic": 222,
+        "Fire": 152,
+        "Flood": 174,
+        "Funeral": 4238,
+        "Harvest": 6000,
+        "Hunger": 105344,
+        "Illness": 16197,
+        "Justice": 4289,
+        "Law": 42,
+        "Levy": 5806,
+        "Marriage": 1678,
+        "Medicine": 4,
+        "Politics": 78,
+        "Price": 3735,
+        "Rebuild": 75,
+        "Recovery": 17383,
+        "Relief": 108,
+        "Relocation": 20,
+        "Rumor": 12312,
+        "SeaArrival": 21634,
+        "SeaDeparture": 21634,
+        "Shortage": 5128,
+        "Unrest": 494,
+        "Volcano": 12,
+        "War": 101,
+        "Weather": 500,
+        "WeatherWarning": 149
+      },
+      "state_hash": "e7b97e1ab4133ba0"
+    },
+    {
+      "seed": 41,
+      "revision": 1,
+      "months": 1200,
+      "population": 1795,
+      "population_min": 649,
+      "extinct_year": null,
+      "births": 4118,
+      "deaths": 3423,
+      "hunger_no_grain": 49,
+      "hunger_unaffordable": 515,
+      "medicine_tier": 4,
+      "medicine_year": [
+        0,
+        2,
+        5,
+        24,
+        86,
+        null,
+        null
+      ],
+      "ranks": [
+        564,
+        327,
+        103,
+        93,
+        46,
+        17
+      ],
+      "top_rank": 6,
+      "median_wealth": 1503,
+      "top10_percent": 51,
+      "gini_permille": 690,
+      "treasuries": 963,
+      "riots": 85,
+      "protests": 281,
+      "depositions": 26,
+      "risings": 10,
+      "rebel_wins": 8,
+      "wars": 15,
+      "pacts": 185,
+      "migrants": 81,
+      "floods": 52,
+      "fires": 19,
+      "eruptions": 5,
+      "epidemic_dead": 435,
+      "homes_destroyed": 874,
+      "statutes": [
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 1,
+      "votes_failed": 6,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "continuity",
+        "continuity",
+        "civil_war"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          15,
+          13
+        ],
+        [
+          4,
+          4,
+          20,
+          16
+        ],
+        [
+          null,
+          null,
+          11,
+          20
+        ],
+        [
+          3,
+          null,
+          18,
+          2
+        ],
+        [
+          6,
+          2,
+          4,
+          2
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 4118,
+        "Blight": 43,
+        "Bond": 9540,
+        "Career": 5895,
+        "Crime": 9692,
+        "Death": 3423,
+        "Diplomacy": 467,
+        "Epidemic": 225,
+        "Fire": 122,
+        "Flood": 199,
+        "Funeral": 3421,
+        "Harvest": 6000,
+        "Hunger": 67871,
+        "Illness": 13859,
+        "Justice": 4017,
+        "Law": 32,
+        "Levy": 5857,
+        "Marriage": 1537,
+        "Medicine": 4,
+        "Politics": 61,
+        "Price": 3500,
+        "Rebuild": 63,
+        "Recovery": 14918,
+        "Relief": 86,
+        "Relocation": 19,
+        "Rumor": 11816,
+        "SeaArrival": 19013,
+        "SeaDeparture": 19013,
+        "Shortage": 5510,
+        "Unrest": 366,
+        "Volcano": 22,
+        "War": 67,
+        "Weather": 500,
+        "WeatherWarning": 161
+      },
+      "state_hash": "a109751923aacda2"
+    },
+    {
+      "seed": 42,
+      "revision": 1,
+      "months": 1200,
+      "population": 1327,
+      "population_min": 633,
+      "extinct_year": null,
+      "births": 3650,
+      "deaths": 3423,
+      "hunger_no_grain": 242,
+      "hunger_unaffordable": 563,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        8,
+        36,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        415,
+        212,
+        96,
+        70,
+        34,
+        13
+      ],
+      "top_rank": 6,
+      "median_wealth": 4010,
+      "top10_percent": 37,
+      "gini_permille": 578,
+      "treasuries": 532,
+      "riots": 175,
+      "protests": 338,
+      "depositions": 40,
+      "risings": 8,
+      "rebel_wins": 6,
+      "wars": 20,
+      "pacts": 184,
+      "migrants": 121,
+      "floods": 63,
+      "fires": 23,
+      "eruptions": 3,
+      "epidemic_dead": 395,
+      "homes_destroyed": 954,
+      "statutes": [
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 7,
+      "votes_failed": 12,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "riot_cycle",
+        "continuity",
+        "famine",
+        "riot_cycle",
+        "famine"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          14,
+          14
+        ],
+        [
+          57,
+          null,
+          36,
+          14
+        ],
+        [
+          null,
+          null,
+          2,
+          2
+        ],
+        [
+          6,
+          1,
+          23,
+          2
+        ],
+        [
+          4,
+          null,
+          34,
+          17
+        ]
+      ],
+      "ending": "famine",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3650,
+        "Blight": 60,
+        "Bond": 7645,
+        "Career": 4656,
+        "Crime": 6324,
+        "Death": 3423,
+        "Diplomacy": 490,
+        "Epidemic": 184,
+        "Fire": 120,
+        "Flood": 193,
+        "Funeral": 3422,
+        "Harvest": 6000,
+        "Hunger": 60102,
+        "Illness": 13225,
+        "Justice": 2921,
+        "Law": 48,
+        "Levy": 5797,
+        "Marriage": 1246,
+        "Medicine": 3,
+        "Politics": 78,
+        "Price": 3788,
+        "Rebuild": 74,
+        "Recovery": 13915,
+        "Relief": 98,
+        "Relocation": 26,
+        "Rumor": 8039,
+        "SeaArrival": 24218,
+        "SeaDeparture": 24218,
+        "Shortage": 4700,
+        "Unrest": 513,
+        "Volcano": 14,
+        "War": 44,
+        "Weather": 500,
+        "WeatherWarning": 160
+      },
+      "state_hash": "30aa30661d7321e6"
+    },
+    {
+      "seed": 43,
+      "revision": 1,
+      "months": 1200,
+      "population": 1449,
+      "population_min": 563,
+      "extinct_year": null,
+      "births": 3226,
+      "deaths": 2877,
+      "hunger_no_grain": 139,
+      "hunger_unaffordable": 400,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        7,
+        32,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        429,
+        225,
+        98,
+        69,
+        36,
+        13
+      ],
+      "top_rank": 6,
+      "median_wealth": 3073,
+      "top10_percent": 41,
+      "gini_permille": 609,
+      "treasuries": 2169,
+      "riots": 167,
+      "protests": 311,
+      "depositions": 18,
+      "risings": 4,
+      "rebel_wins": 4,
+      "wars": 17,
+      "pacts": 151,
+      "migrants": 185,
+      "floods": 57,
+      "fires": 19,
+      "eruptions": 2,
+      "epidemic_dead": 324,
+      "homes_destroyed": 849,
+      "statutes": [
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          2
+        ]
+      ],
+      "votes_passed": 4,
+      "votes_failed": 0,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "famine",
+        "continuity",
+        "famine"
+      ],
+      "ending_years": [
+        [
+          null,
+          1,
+          16,
+          1
+        ],
+        [
+          null,
+          null,
+          54,
+          4
+        ],
+        [
+          21,
+          null,
+          100,
+          8
+        ],
+        [
+          22,
+          3,
+          8,
+          2
+        ],
+        [
+          6,
+          null,
+          37,
+          3
+        ]
+      ],
+      "ending": "famine",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3226,
+        "Blight": 34,
+        "Bond": 7334,
+        "Career": 4643,
+        "Crime": 5845,
+        "Death": 2877,
+        "Diplomacy": 417,
+        "Epidemic": 141,
+        "Fire": 112,
+        "Flood": 190,
+        "Funeral": 2874,
+        "Harvest": 6000,
+        "Hunger": 41963,
+        "Illness": 11877,
+        "Justice": 2915,
+        "Law": 26,
+        "Levy": 5320,
+        "Marriage": 1217,
+        "Medicine": 3,
+        "Politics": 50,
+        "Price": 3382,
+        "Rebuild": 68,
+        "Recovery": 12463,
+        "Relief": 91,
+        "Relocation": 41,
+        "Rumor": 7670,
+        "SeaArrival": 20016,
+        "SeaDeparture": 20016,
+        "Shortage": 4842,
+        "Unrest": 478,
+        "Volcano": 14,
+        "War": 19,
+        "Weather": 500,
+        "WeatherWarning": 155
+      },
+      "state_hash": "8e77e452667790c3"
+    },
+    {
+      "seed": 44,
+      "revision": 1,
+      "months": 1200,
+      "population": 1465,
+      "population_min": 583,
+      "extinct_year": null,
+      "births": 3512,
+      "deaths": 3147,
+      "hunger_no_grain": 62,
+      "hunger_unaffordable": 549,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        8,
+        51,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        452,
+        233,
+        102,
+        77,
+        41,
+        13
+      ],
+      "top_rank": 6,
+      "median_wealth": 2644,
+      "top10_percent": 42,
+      "gini_permille": 616,
+      "treasuries": 0,
+      "riots": 106,
+      "protests": 291,
+      "depositions": 23,
+      "risings": 11,
+      "rebel_wins": 10,
+      "wars": 11,
+      "pacts": 190,
+      "migrants": 145,
+      "floods": 51,
+      "fires": 25,
+      "eruptions": 3,
+      "epidemic_dead": 280,
+      "homes_destroyed": 930,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 5,
+      "votes_failed": 4,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "civil_war",
+        "continuity",
+        "civil_war",
+        "civil_war"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          4,
+          3
+        ],
+        [
+          6,
+          null,
+          35,
+          2
+        ],
+        [
+          62,
+          null,
+          25,
+          29
+        ],
+        [
+          17,
+          12,
+          1,
+          2
+        ],
+        [
+          96,
+          2,
+          30,
+          2
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3512,
+        "Blight": 32,
+        "Bond": 7809,
+        "Career": 4664,
+        "Crime": 6610,
+        "Death": 3147,
+        "Diplomacy": 454,
+        "Epidemic": 153,
+        "Fire": 144,
+        "Flood": 169,
+        "Funeral": 3144,
+        "Harvest": 6000,
+        "Hunger": 54674,
+        "Illness": 15000,
+        "Justice": 3178,
+        "Law": 40,
+        "Levy": 5772,
+        "Marriage": 1242,
+        "Medicine": 3,
+        "Politics": 61,
+        "Price": 3934,
+        "Rebuild": 73,
+        "Recovery": 15260,
+        "Relief": 107,
+        "Relocation": 31,
+        "Rumor": 8626,
+        "SeaArrival": 21981,
+        "SeaDeparture": 21981,
+        "Shortage": 5135,
+        "Unrest": 397,
+        "Volcano": 14,
+        "War": 39,
+        "Weather": 500,
+        "WeatherWarning": 134
+      },
+      "state_hash": "786a584a4acf8111"
+    },
+    {
+      "seed": 45,
+      "revision": 1,
+      "months": 1200,
+      "population": 1636,
+      "population_min": 739,
+      "extinct_year": null,
+      "births": 4067,
+      "deaths": 3531,
+      "hunger_no_grain": 3,
+      "hunger_unaffordable": 561,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        7,
+        39,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        460,
+        247,
+        109,
+        80,
+        29,
+        10
+      ],
+      "top_rank": 6,
+      "median_wealth": 1767,
+      "top10_percent": 51,
+      "gini_permille": 711,
+      "treasuries": 1710,
+      "riots": 166,
+      "protests": 431,
+      "depositions": 32,
+      "risings": 13,
+      "rebel_wins": 11,
+      "wars": 17,
+      "pacts": 187,
+      "migrants": 60,
+      "floods": 46,
+      "fires": 26,
+      "eruptions": 5,
+      "epidemic_dead": 405,
+      "homes_destroyed": 970,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          0,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ]
+      ],
+      "votes_passed": 4,
+      "votes_failed": 5,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "continuity",
+        "famine",
+        "riot_cycle"
+      ],
+      "ending_years": [
+        [
+          5,
+          null,
+          28,
+          9
+        ],
+        [
+          33,
+          21,
+          null,
+          11
+        ],
+        [
+          null,
+          null,
+          null,
+          5
+        ],
+        [
+          3,
+          47,
+          46,
+          2
+        ],
+        [
+          42,
+          42,
+          69,
+          2
+        ]
+      ],
+      "ending": "famine",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 4067,
+        "Blight": 41,
+        "Bond": 8312,
+        "Career": 4968,
+        "Crime": 7644,
+        "Death": 3531,
+        "Diplomacy": 503,
+        "Epidemic": 231,
+        "Fire": 126,
+        "Flood": 157,
+        "Funeral": 3530,
+        "Harvest": 6000,
+        "Hunger": 67573,
+        "Illness": 15594,
+        "Justice": 3603,
+        "Law": 32,
+        "Levy": 5457,
+        "Marriage": 1364,
+        "Medicine": 3,
+        "Politics": 63,
+        "Price": 3646,
+        "Rebuild": 69,
+        "Recovery": 16246,
+        "Relief": 98,
+        "Relocation": 13,
+        "Rumor": 9882,
+        "SeaArrival": 19476,
+        "SeaDeparture": 19476,
+        "Shortage": 5442,
+        "Unrest": 597,
+        "Volcano": 22,
+        "War": 63,
+        "Weather": 500,
+        "WeatherWarning": 129
+      },
+      "state_hash": "d9fb947b816fafea"
+    },
+    {
+      "seed": 46,
+      "revision": 1,
+      "months": 1200,
+      "population": 1480,
+      "population_min": 593,
+      "extinct_year": null,
+      "births": 3708,
+      "deaths": 3328,
+      "hunger_no_grain": 0,
+      "hunger_unaffordable": 566,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        7,
+        33,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        463,
+        247,
+        99,
+        87,
+        35,
+        10
+      ],
+      "top_rank": 6,
+      "median_wealth": 1427,
+      "top10_percent": 52,
+      "gini_permille": 716,
+      "treasuries": 13254,
+      "riots": 370,
+      "protests": 495,
+      "depositions": 69,
+      "risings": 16,
+      "rebel_wins": 13,
+      "wars": 20,
+      "pacts": 193,
+      "migrants": 124,
+      "floods": 69,
+      "fires": 21,
+      "eruptions": 3,
+      "epidemic_dead": 375,
+      "homes_destroyed": 851,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          1
+        ]
+      ],
+      "votes_passed": 10,
+      "votes_failed": 9,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "civil_war",
+        "continuity",
+        "famine",
+        "civil_war",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          43,
+          null,
+          76,
+          2
+        ],
+        [
+          7,
+          null,
+          40,
+          9
+        ],
+        [
+          null,
+          null,
+          22,
+          39
+        ],
+        [
+          21,
+          null,
+          21,
+          11
+        ],
+        [
+          6,
+          19,
+          66,
+          4
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3708,
+        "Blight": 43,
+        "Bond": 8313,
+        "Career": 4806,
+        "Crime": 7128,
+        "Death": 3328,
+        "Diplomacy": 517,
+        "Epidemic": 158,
+        "Fire": 128,
+        "Flood": 227,
+        "Funeral": 3327,
+        "Harvest": 6000,
+        "Hunger": 72962,
+        "Illness": 13865,
+        "Justice": 3187,
+        "Law": 44,
+        "Levy": 5341,
+        "Marriage": 1346,
+        "Medicine": 3,
+        "Politics": 116,
+        "Price": 3628,
+        "Rebuild": 78,
+        "Recovery": 14500,
+        "Relief": 69,
+        "Relocation": 29,
+        "Rumor": 8969,
+        "SeaArrival": 18911,
+        "SeaDeparture": 18911,
+        "Shortage": 5195,
+        "Unrest": 865,
+        "Volcano": 14,
+        "War": 90,
+        "Weather": 500,
+        "WeatherWarning": 176
+      },
+      "state_hash": "9047bca27dac607f"
+    },
+    {
+      "seed": 47,
+      "revision": 1,
+      "months": 1200,
+      "population": 1547,
+      "population_min": 589,
+      "extinct_year": null,
+      "births": 3820,
+      "deaths": 3373,
+      "hunger_no_grain": 158,
+      "hunger_unaffordable": 541,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        26,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        500,
+        294,
+        82,
+        77,
+        39,
+        15
+      ],
+      "top_rank": 6,
+      "median_wealth": 2211,
+      "top10_percent": 48,
+      "gini_permille": 662,
+      "treasuries": 1121,
+      "riots": 118,
+      "protests": 233,
+      "depositions": 31,
+      "risings": 10,
+      "rebel_wins": 8,
+      "wars": 13,
+      "pacts": 164,
+      "migrants": 151,
+      "floods": 62,
+      "fires": 26,
+      "eruptions": 2,
+      "epidemic_dead": 353,
+      "homes_destroyed": 1026,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 9,
+      "votes_failed": 4,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "famine",
+        "famine",
+        "continuity",
+        "continuity",
+        "deposition"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          11,
+          11
+        ],
+        [
+          4,
+          null,
+          99,
+          3
+        ],
+        [
+          null,
+          null,
+          72,
+          46
+        ],
+        [
+          null,
+          5,
+          6,
+          5
+        ],
+        [
+          12,
+          74,
+          19,
+          4
+        ]
+      ],
+      "ending": "deposition",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 3820,
+        "Blight": 56,
+        "Bond": 8457,
+        "Career": 5597,
+        "Crime": 8135,
+        "Death": 3373,
+        "Diplomacy": 433,
+        "Epidemic": 120,
+        "Fire": 124,
+        "Flood": 194,
+        "Funeral": 3372,
+        "Harvest": 6000,
+        "Hunger": 56026,
+        "Illness": 13289,
+        "Justice": 4069,
+        "Law": 34,
+        "Levy": 5528,
+        "Marriage": 1393,
+        "Medicine": 3,
+        "Politics": 74,
+        "Price": 3184,
+        "Rebuild": 74,
+        "Recovery": 13843,
+        "Relief": 104,
+        "Relocation": 33,
+        "Rumor": 10703,
+        "SeaArrival": 18191,
+        "SeaDeparture": 18191,
+        "Shortage": 5937,
+        "Unrest": 351,
+        "Volcano": 14,
+        "War": 52,
+        "Weather": 500,
+        "WeatherWarning": 155
+      },
+      "state_hash": "7fe747d78a3d9d95"
+    },
+    {
+      "seed": 48,
+      "revision": 1,
+      "months": 1200,
+      "population": 745,
+      "population_min": 538,
+      "extinct_year": null,
+      "births": 2742,
+      "deaths": 3097,
+      "hunger_no_grain": 306,
+      "hunger_unaffordable": 372,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        8,
+        85,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        228,
+        132,
+        42,
+        32,
+        20,
+        7
+      ],
+      "top_rank": 6,
+      "median_wealth": 8857,
+      "top10_percent": 31,
+      "gini_permille": 483,
+      "treasuries": 12306,
+      "riots": 198,
+      "protests": 331,
+      "depositions": 20,
+      "risings": 6,
+      "rebel_wins": 4,
+      "wars": 15,
+      "pacts": 183,
+      "migrants": 129,
+      "floods": 54,
+      "fires": 22,
+      "eruptions": 4,
+      "epidemic_dead": 311,
+      "homes_destroyed": 1006,
+      "statutes": [
+        [
+          2,
+          1,
+          2,
+          1
+        ],
+        [
+          1,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ]
+      ],
+      "votes_passed": 3,
+      "votes_failed": 3,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "famine",
+        "continuity",
+        "continuity",
+        "famine"
+      ],
+      "ending_years": [
+        [
+          null,
+          56,
+          null,
+          24
+        ],
+        [
+          1,
+          null,
+          24,
+          18
+        ],
+        [
+          null,
+          7,
+          6,
+          6
+        ],
+        [
+          null,
+          null,
+          25,
+          7
+        ],
+        [
+          2,
+          null,
+          96,
+          11
+        ]
+      ],
+      "ending": "famine",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 2742,
+        "Blight": 42,
+        "Bond": 6236,
+        "Career": 3775,
+        "Crime": 4133,
+        "Death": 3097,
+        "Diplomacy": 470,
+        "Epidemic": 201,
+        "Fire": 116,
+        "Flood": 187,
+        "Funeral": 3097,
+        "Harvest": 6000,
+        "Hunger": 28410,
+        "Illness": 15682,
+        "Justice": 2160,
+        "Law": 30,
+        "Levy": 5552,
+        "Marriage": 1033,
+        "Medicine": 3,
+        "Politics": 52,
+        "Price": 3745,
+        "Rebuild": 75,
+        "Recovery": 16012,
+        "Relief": 89,
+        "Relocation": 30,
+        "Rumor": 5515,
+        "SeaArrival": 20368,
+        "SeaDeparture": 20368,
+        "Shortage": 4401,
+        "Unrest": 529,
+        "Volcano": 16,
+        "War": 27,
+        "Weather": 500,
+        "WeatherWarning": 149
+      },
+      "state_hash": "94d9c477ad09bead"
+    },
+    {
+      "seed": 49,
+      "revision": 1,
+      "months": 1200,
+      "population": 1644,
+      "population_min": 619,
+      "extinct_year": null,
+      "births": 4209,
+      "deaths": 3665,
+      "hunger_no_grain": 82,
+      "hunger_unaffordable": 609,
+      "medicine_tier": 3,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        38,
+        null,
+        null,
+        null
+      ],
+      "ranks": [
+        476,
+        256,
+        109,
+        79,
+        31,
+        14
+      ],
+      "top_rank": 6,
+      "median_wealth": 2463,
+      "top10_percent": 44,
+      "gini_permille": 653,
+      "treasuries": 16979,
+      "riots": 135,
+      "protests": 379,
+      "depositions": 28,
+      "risings": 17,
+      "rebel_wins": 14,
+      "wars": 18,
+      "pacts": 188,
+      "migrants": 8,
+      "floods": 61,
+      "fires": 27,
+      "eruptions": 1,
+      "epidemic_dead": 513,
+      "homes_destroyed": 833,
+      "statutes": [
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 10,
+      "votes_failed": 6,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "continuity",
+        "famine",
+        "continuity"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          20,
+          3
+        ],
+        [
+          68,
+          null,
+          3,
+          2
+        ],
+        [
+          11,
+          21,
+          15,
+          7
+        ],
+        [
+          null,
+          null,
+          18,
+          9
+        ],
+        [
+          6,
+          null,
+          74,
+          40
+        ]
+      ],
+      "ending": "famine",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 4209,
+        "Blight": 40,
+        "Bond": 8044,
+        "Career": 4954,
+        "Crime": 7308,
+        "Death": 3665,
+        "Diplomacy": 521,
+        "Epidemic": 241,
+        "Fire": 148,
+        "Flood": 198,
+        "Funeral": 3665,
+        "Harvest": 6000,
+        "Hunger": 72804,
+        "Illness": 14710,
+        "Justice": 3398,
+        "Law": 40,
+        "Levy": 5666,
+        "Marriage": 1409,
+        "Medicine": 3,
+        "Politics": 65,
+        "Price": 3755,
+        "Rebuild": 77,
+        "Recovery": 15745,
+        "Relief": 87,
+        "Relocation": 2,
+        "Rumor": 9329,
+        "SeaArrival": 20580,
+        "SeaDeparture": 20580,
+        "Shortage": 5101,
+        "Unrest": 514,
+        "Volcano": 6,
+        "War": 96,
+        "Weather": 500,
+        "WeatherWarning": 159
+      },
+      "state_hash": "14f9a9ce30937e37"
+    },
+    {
+      "seed": 50,
+      "revision": 1,
+      "months": 1200,
+      "population": 1689,
+      "population_min": 678,
+      "extinct_year": null,
+      "births": 4401,
+      "deaths": 3812,
+      "hunger_no_grain": 14,
+      "hunger_unaffordable": 730,
+      "medicine_tier": 4,
+      "medicine_year": [
+        0,
+        2,
+        6,
+        27,
+        99,
+        null,
+        null
+      ],
+      "ranks": [
+        458,
+        253,
+        104,
+        77,
+        32,
+        13
+      ],
+      "top_rank": 6,
+      "median_wealth": 2041,
+      "top10_percent": 44,
+      "gini_permille": 651,
+      "treasuries": 1017,
+      "riots": 165,
+      "protests": 328,
+      "depositions": 28,
+      "risings": 10,
+      "rebel_wins": 7,
+      "wars": 21,
+      "pacts": 193,
+      "migrants": 39,
+      "floods": 51,
+      "fires": 27,
+      "eruptions": 1,
+      "epidemic_dead": 417,
+      "homes_destroyed": 829,
+      "statutes": [
+        [
+          1,
+          2,
+          2,
+          2
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "votes_passed": 6,
+      "votes_failed": 3,
+      "price_min": 20,
+      "price_max": 68,
+      "town_endings": [
+        "continuity",
+        "continuity",
+        "famine",
+        "continuity",
+        "civil_war"
+      ],
+      "ending_years": [
+        [
+          null,
+          null,
+          15,
+          11
+        ],
+        [
+          null,
+          null,
+          31,
+          2
+        ],
+        [
+          38,
+          null,
+          25,
+          37
+        ],
+        [
+          12,
+          21,
+          26,
+          3
+        ],
+        [
+          6,
+          null,
+          29,
+          7
+        ]
+      ],
+      "ending": "civil_war",
+      "era_laws": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": {
+        "Birth": 4401,
+        "Blight": 45,
+        "Bond": 9439,
+        "Career": 5498,
+        "Crime": 8561,
+        "Death": 3812,
+        "Diplomacy": 570,
+        "Epidemic": 152,
+        "Fire": 134,
+        "Flood": 170,
+        "Funeral": 3806,
+        "Harvest": 6000,
+        "Hunger": 82519,
+        "Illness": 14833,
+        "Justice": 3921,
+        "Law": 28,
+        "Levy": 5855,
+        "Marriage": 1508,
+        "Medicine": 4,
+        "Politics": 66,
+        "Price": 3615,
+        "Rebuild": 70,
+        "Recovery": 15641,
+        "Relief": 66,
+        "Relocation": 8,
+        "Rumor": 10894,
+        "SeaArrival": 22850,
+        "SeaDeparture": 22850,
+        "Shortage": 6009,
+        "Unrest": 493,
+        "Volcano": 4,
+        "War": 64,
+        "Weather": 500,
+        "WeatherWarning": 147
+      },
+      "state_hash": "e8e4624738fe7afa"
+    }
+  ]
+}

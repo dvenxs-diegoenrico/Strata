@@ -3,8 +3,11 @@
 //! like the rest of the sim; `bin/strata-audit.rs` adds threads and wall-clock timing.
 //!
 //! Endings are classified after the run from the thresholds in `data/registries/registries.json`
-//! (the sim has no ending trigger yet): per town, the worst of civil war, deposition, famine,
-//! riot cycle, else continuity; a seed takes its worst town.
+//! (the sim has no ending trigger yet), over the **last `ENDING_WINDOW_YEARS`** of the run: an
+//! ending is how a town stands at the end. Over a whole century nearly every town passes a bad
+//! quarter (half of them in the founding famine), so a whole-run test called every seed a civil
+//! war. Per town the worst of civil war, deposition, famine, riot cycle, else continuity; a seed
+//! takes its worst town. `ending_years` still records when each condition first held in the run.
 use crate::campaign::{CampaignOptions, Difficulty, RANKS, STATUTE_COUNT};
 use crate::demo_world::{World, END_MONTH, TOWN_COUNT};
 use crate::hash::Hasher;
@@ -33,14 +36,14 @@ const SEETHING_MONTHS: u32 = 3;
 const SEETHING_LEGITIMACY: u32 = 400;
 const FAMINE_YIELD_BELOW: u32 = 70;
 const FAMINE_MONTHS: u32 = 12;
-const RIOT_AT: u32 = 650;
 const RIOT_CYCLES: u32 = 3;
-const RIOT_RESET_BELOW: u32 = 150;
+pub const ENDING_WINDOW_YEARS: u32 = 10;
 
 /// Everything measured for one seed. Equal seeds and rules give equal values.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SeedAudit {
     pub seed: u32,
+    pub revision: u8,
     pub months: u32,
     pub population: u32,
     pub population_min: u32,
@@ -81,6 +84,8 @@ pub struct SeedAudit {
     pub price_min: u32,
     pub price_max: u32,
     pub town_endings: [&'static str; TOWN_COUNT],
+    /// Per town, the year each ending's condition first held: civil war, deposition, famine, riots.
+    pub ending_years: [[Option<u32>; 4]; TOWN_COUNT],
     pub ending: &'static str,
     /// Era laws in force per town (era-rules layer only).
     pub era_laws: Vec<Vec<String>>,
@@ -91,17 +96,26 @@ pub struct SeedAudit {
 
 #[derive(Default, Clone, Copy)]
 struct TownWatch {
+    /// Year of the first month each ending's condition held: civil war, deposition, famine, riots.
+    first: [Option<u32>; 4],
     deposed: bool,
     seething: u32,
     civil_war: bool,
     lean: u32,
     famine: bool,
-    rioting: bool,
+    /// Riots counted by the sim since this watch began.
     riot_cycles: u32,
 }
 
 impl TownWatch {
-    fn sample(&mut self, unrest: u32, legitimacy: Option<u32>, weather: u32) {
+    fn sample(
+        &mut self,
+        year: u32,
+        unrest: u32,
+        legitimacy: Option<u32>,
+        weather: u32,
+        riots: u32,
+    ) {
         if let Some(l) = legitimacy {
             self.deposed |= l < DEPOSED_BELOW;
             self.seething = if unrest >= SEETHING_AT && l < SEETHING_LEGITIMACY {
@@ -117,11 +131,17 @@ impl TownWatch {
             0
         };
         self.famine |= self.lean >= FAMINE_MONTHS;
-        if unrest >= RIOT_AT && !self.rioting {
-            self.rioting = true;
-            self.riot_cycles += 1;
-        } else if unrest < RIOT_RESET_BELOW {
-            self.rioting = false;
+        self.riot_cycles += riots;
+        let held = [
+            self.civil_war,
+            self.deposed,
+            self.famine,
+            self.riot_cycles >= RIOT_CYCLES,
+        ];
+        for (first, held) in self.first.iter_mut().zip(held) {
+            if held {
+                first.get_or_insert(year);
+            }
         }
     }
 
@@ -147,9 +167,32 @@ pub fn run_seed(
     difficulty: Difficulty,
     options: CampaignOptions,
 ) -> SeedAudit {
+    run_seed_at(
+        seed,
+        years,
+        difficulty,
+        options,
+        crate::campaign::BALANCE_REVISION,
+    )
+}
+
+/// As `run_seed`, under a given balance revision (0 = the rules before any revision).
+pub fn run_seed_at(
+    seed: u32,
+    years: u32,
+    difficulty: Difficulty,
+    options: CampaignOptions,
+    revision: u8,
+) -> SeedAudit {
     let mut world =
         World::new_campaign_with_options(seed, crate::lab::FOUNDERS, difficulty, options);
+    world
+        .use_balance_revision(revision)
+        .expect("a known revision at day 0");
+    let mut ever = [TownWatch::default(); TOWN_COUNT];
     let mut watch = [TownWatch::default(); TOWN_COUNT];
+    let mut riots_seen = [0u32; TOWN_COUNT];
+    let window_start = (years.min(MAX_YEARS) * 12).saturating_sub(ENDING_WINDOW_YEARS * 12) + 1;
     let mut medicine_year = [None; MEDICINE_TIERS];
     medicine_year[0] = Some(0);
     let (mut population_min, mut top_rank, mut extinct_year) = (world.population() as u32, 0, None);
@@ -169,12 +212,19 @@ pub fn run_seed(
                 .max()
                 .unwrap_or(0),
         );
-        for (t, w) in watch.iter_mut().enumerate() {
-            w.sample(
+        if month == window_start {
+            watch = [TownWatch::default(); TOWN_COUNT];
+        }
+        for t in 0..TOWN_COUNT {
+            let riots = c.town_riots(t) - riots_seen[t];
+            riots_seen[t] = c.town_riots(t);
+            let (u, l, w) = (
                 c.unrest(t),
                 c.seat(t).map(|s| s.legitimacy),
                 world.towns()[t].weather,
             );
+            ever[t].sample(year, u, l, w, riots);
+            watch[t].sample(year, u, l, w, riots);
         }
         population_min = population_min.min(world.population() as u32);
         if world.population() == 0 {
@@ -193,6 +243,7 @@ pub fn run_seed(
         medicine_year,
         top_rank,
         &watch,
+        &ever,
     )
 }
 
@@ -204,6 +255,7 @@ fn measure(
     medicine_year: [Option<u32>; MEDICINE_TIERS],
     top_rank: usize,
     watch: &[TownWatch; TOWN_COUNT],
+    ever: &[TownWatch; TOWN_COUNT],
 ) -> SeedAudit {
     let c = world.campaign().expect("audit runs campaigns");
     let mut ranks = [0; RANKS];
@@ -247,6 +299,7 @@ fn measure(
     let (council, hunger, damage) = (c.council_totals(), c.hunger_deaths(), c.damage_totals());
     SeedAudit {
         seed,
+        revision: c.balance_revision(),
         months: world.month(),
         population: world.population() as u32,
         population_min,
@@ -282,6 +335,7 @@ fn measure(
         price_min: if price_max == 0 { 0 } else { price_min },
         price_max,
         town_endings,
+        ending_years: std::array::from_fn(|t| ever[t].first),
         ending,
         era_laws: (0..TOWN_COUNT)
             .map(|t| c.era_law_ids(t).iter().map(|s| s.to_string()).collect())
