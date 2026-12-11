@@ -8,7 +8,7 @@ use super::Result;
 
 pub fn run(root: &Path, port: u16) -> Result {
     let root = root.canonicalize()?;
-    if !root.join("strata-native.wasm").is_file() || !root.join("index.html").is_file() {
+    if !root.join("strata_bg.wasm").is_file() || !root.join("index.html").is_file() {
         return Err("Compila la versión web antes de servirla con cargo strata web.".into());
     }
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port))?;
@@ -44,13 +44,8 @@ fn respond(root: &Path, stream: &mut TcpStream) -> io::Result<()> {
     if !matches!(method, "GET" | "HEAD") {
         return write!(stream, "HTTP/1.1 405 Method Not Allowed\r\nConnection: close\r\nContent-Length: 0\r\nAllow: GET, HEAD\r\n\r\n");
     }
-    let (path, mime) = match route {
-        "/" | "/index.html" => ("index.html", "text/html; charset=utf-8"),
-        "/strata-native.wasm" => ("strata-native.wasm", "application/wasm"),
-        "/gl.js" => ("gl.js", "text/javascript; charset=utf-8"),
-        "/sapp_jsutils.js" => ("sapp_jsutils.js", "text/javascript; charset=utf-8"),
-        "/quad-storage.js" => ("quad-storage.js", "text/javascript; charset=utf-8"),
-        _ => return not_found(stream),
+    let Some((path, mime)) = file_for(route) else {
+        return not_found(stream);
     };
     let mut data = match File::open(root.join(path)) {
         Ok(data) => data,
@@ -64,6 +59,59 @@ fn respond(root: &Path, stream: &mut TcpStream) -> io::Result<()> {
     Ok(())
 }
 
+/// The files of the web build: the page, its scripts and the game's module, all in one folder. Any
+/// other route, a hidden file or a path into a folder is not served.
+fn file_for(route: &str) -> Option<(&str, &'static str)> {
+    let name = match route {
+        "/" => "index.html",
+        _ => route.strip_prefix('/')?,
+    };
+    let plain = name
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'));
+    if !plain || name.starts_with('.') {
+        return None;
+    }
+    let mime = match name.rsplit_once('.')?.1 {
+        "html" => "text/html; charset=utf-8",
+        "js" => "text/javascript; charset=utf-8",
+        "wasm" => "application/wasm",
+        _ => return None,
+    };
+    Some((name, mime))
+}
+
 fn not_found(stream: &mut TcpStream) -> io::Result<()> {
     stream.write_all(b"HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n\r\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::file_for;
+
+    #[test]
+    fn only_the_page_its_scripts_and_the_module_are_served() {
+        assert_eq!(
+            file_for("/"),
+            Some(("index.html", "text/html; charset=utf-8"))
+        );
+        assert_eq!(
+            file_for("/strata.js"),
+            Some(("strata.js", "text/javascript; charset=utf-8"))
+        );
+        assert_eq!(
+            file_for("/strata_bg.wasm"),
+            Some(("strata_bg.wasm", "application/wasm"))
+        );
+        for route in [
+            "/../Cargo.toml",
+            "/Licenses/x.js",
+            "/.env.js",
+            "/a.txt",
+            "x.js",
+            "/%2e.js",
+        ] {
+            assert_eq!(file_for(route), None, "{route}");
+        }
+    }
 }

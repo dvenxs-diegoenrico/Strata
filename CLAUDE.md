@@ -17,9 +17,11 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
     headless runner. Each rule layer (justice, rumors, unrest, polity, council, rebellion, diplomacy,
     migration, funerals, floods, spoilage) is its own file in `campaign/` with its data in
     `data/world/<layer>.json`, a header flag and a replay version (see `replay.rs`, versions 7-23).
-- `apps/native` the game (macroquad): desktop and WebAssembly share the same panels.
-- `apps/bevy` the Bevy front end being ported in parts (`docs/BEVY_PORT.md`); it runs the same sim through
-  `CampaignOptions::GAME`. Its CI job is separate; the rust job excludes it.
+- `apps/bevy` the game (Bevy, default member since part 7 of `docs/BEVY_PORT.md`); it runs the same sim
+  through `CampaignOptions::GAME`, its panels come from `packages/panels`. Its CI job is separate (tests,
+  one software-GPU frame and the browser build); the rust job excludes it.
+- `apps/native` the previous game (macroquad), kept until its retirement is approved; it shares the saved
+  game and panel texts with Bevy through `packages/panels`.
 - `tools/strata` the `cargo strata` launcher: play, test, simulate, package, art pipeline.
 - `data/` game content as JSON (`world/`, `people/`, `art/`). Never hard-code content in Rust.
 - `assets/` packed art (`raw_generated/` and `packed/` are pipeline output; `hand_refined/<id>.png`
@@ -87,8 +89,9 @@ change tick semantics.
 
 ## Commands
 
-- `cargo strata --help`; `cargo strata jugar` (desktop), `visor` (3D relief), `pruebas`, `web`,
-  `servir`, `windows`, `mac`, `arte list|validate|build`
+- `cargo strata --help`; `cargo strata jugar` (the Bevy game), `clasico`/`visor`/`vida` (the macroquad
+  game, until it is retired), `pruebas`, `web` (Bevy, WebGPU, needs `wasm-bindgen`), `servir`, `windows`,
+  `mac`, `arte list|validate|build`
 - `cargo test --workspace --locked` (the century campaign test takes about a minute; use `--release`)
 - `strata-report`: `cargo run --release -p strata-sim --bin strata-report -- [--seed 42] [--years 100]
   [--founders 1100] [--historical] [--map] [--houses] [--family ID] [--demography]

@@ -7,7 +7,10 @@ use std::process::Command;
 
 use super::{cargo, checked, Result};
 
-const APP: &str = "apps/native";
+/// The game every package carries: the Bevy one since part 7 (docs/BEVY_PORT.md).
+const APP: &str = "apps/bevy";
+const GAME: &str = "strata-bevy";
+const FONT_LICENSE: &str = "assets/fonts/OFL.txt";
 const WASM: &str = "wasm32-unknown-unknown";
 
 #[derive(Deserialize)]
@@ -51,44 +54,62 @@ impl Metadata {
     }
 }
 
-fn build(repo: &Path, target: Option<&str>) -> Result {
-    let mut command = cargo(repo);
-    command.args(["build", "--release", "--locked", "-p", "strata-native"]);
-    if let Some(target) = target {
-        command.args(["--target", target]);
-    }
-    checked(&mut command)
+fn build(repo: &Path) -> Result {
+    checked(cargo(repo).args(["build", "--release", "--locked", "-p", GAME]))
 }
 
+/// The web build: the game for WebAssembly with the small `web` profile, then `wasm-bindgen` makes
+/// the module the page loads (`strata.js` and `strata_bg.wasm`), next to `apps/bevy/web/index.html`.
 pub fn web(repo: &Path, output: &Path) -> Result {
     let metadata = Metadata::read(repo)?;
-    build(repo, Some(WASM))?;
+    let bindgen = &metadata.package("wasm-bindgen")?.version;
+    let installed = Command::new("wasm-bindgen")
+        .arg("--version")
+        .output()
+        .ok()
+        .filter(|found| found.status.success())
+        .map(|found| String::from_utf8_lossy(&found.stdout).into_owned());
+    match installed {
+        Some(found) if found.split_whitespace().nth(1) == Some(bindgen.as_str()) => {}
+        Some(found) => {
+            return Err(format!(
+                "Strata usa wasm-bindgen {bindgen} y encontré {}. Instala esa versión con: cargo install wasm-bindgen-cli --version {bindgen} --locked",
+                found.trim()
+            )
+            .into())
+        }
+        None => {
+            return Err(format!(
+                "Falta wasm-bindgen. Instálalo con: cargo install wasm-bindgen-cli --version {bindgen} --locked"
+            )
+            .into())
+        }
+    }
+    // The workspace's WebAssembly link flags are the macroquad game's; the Bevy build needs none.
+    checked(
+        cargo(repo)
+            .env("RUSTFLAGS", "")
+            .args(["build", "--profile", "web", "--locked", "-p", GAME])
+            .args(["--target", WASM]),
+    )?;
     fs::create_dir_all(output)?;
+    checked(
+        Command::new("wasm-bindgen")
+            .args(["--target", "web", "--no-typescript", "--out-name", "strata"])
+            .args(["--remove-name-section", "--remove-producers-section"])
+            .arg("--out-dir")
+            .arg(output)
+            .arg(
+                metadata
+                    .target_directory
+                    .join(WASM)
+                    .join("web")
+                    .join(format!("{GAME}.wasm")),
+            ),
+    )?;
     fs::copy(
         repo.join(APP).join("web/index.html"),
         output.join("index.html"),
-    )?;
-    fs::copy(
-        metadata
-            .target_directory
-            .join(WASM)
-            .join("release/strata-native.wasm"),
-        output.join("strata-native.wasm"),
-    )?;
-    fs::copy(
-        metadata.package("miniquad")?.root().join("js/gl.js"),
-        output.join("gl.js"),
-    )?;
-    fs::copy(
-        metadata
-            .package("sapp-jsutils")?
-            .root()
-            .join("js/sapp_jsutils.js"),
-        output.join("sapp_jsutils.js"),
-    )?;
-    fs::copy(
-        repo.join("tools/strata/vendor/quad-storage.js"),
-        output.join("quad-storage.js"),
     )?;
     let licenses = output.join("Licenses");
     for dependency in metadata
@@ -98,14 +119,9 @@ pub fn web(repo: &Path, output: &Path) -> Result {
     {
         copy_licenses(dependency, &licenses)?;
     }
-    for name in ["LICENSE-MIT", "LICENSE-APACHE", "ORIGEN.md"] {
-        fs::copy(
-            repo.join("tools/strata/vendor").join(name),
-            licenses.join(format!("quad-storage-{name}")),
-        )?;
-    }
+    fs::create_dir_all(&licenses)?;
     fs::copy(
-        repo.join(APP).join("assets/OFL.txt"),
+        repo.join(FONT_LICENSE),
         licenses.join("Atkinson-Hyperlegible-OFL.txt"),
     )?;
     println!("{}", output.canonicalize()?.display());
@@ -117,7 +133,7 @@ pub fn windows(repo: &Path, output: &Path, explicit_iscc: Option<&OsStr>) -> Res
         return Err("El empaquetado con Inno Setup requiere Windows.".into());
     }
     let metadata = Metadata::read(repo)?;
-    build(repo, None)?;
+    build(repo)?;
     fs::create_dir_all(output)?;
     let notices = metadata.target_directory.join("strata-notices");
     for dependency in metadata
@@ -131,7 +147,7 @@ pub fn windows(repo: &Path, output: &Path, explicit_iscc: Option<&OsStr>) -> Res
         .map(OsStr::to_os_string)
         .or_else(|| std::env::var_os("STRATA_ISCC"))
         .unwrap_or_else(|| OsString::from("ISCC.exe"));
-    let version = &metadata.package("strata-native")?.version;
+    let version = &metadata.package(GAME)?.version;
     checked(
         Command::new(iscc)
             .arg(format!("/O{}", installer_path(&output.canonicalize()?)))
@@ -162,9 +178,9 @@ pub fn mac(_: &Path, _: &Path) -> Result {
 pub fn mac(repo: &Path, output: &Path) -> Result {
     use std::os::unix::fs::PermissionsExt;
     let metadata = Metadata::read(repo)?;
-    build(repo, None)?;
+    build(repo)?;
     fs::create_dir_all(output)?;
-    let version = &metadata.package("strata-native")?.version;
+    let version = &metadata.package(GAME)?.version;
     let nonce = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)?
         .as_nanos();
@@ -182,9 +198,9 @@ pub fn mac(repo: &Path, output: &Path) -> Result {
     fs::create_dir_all(contents.join("MacOS"))?;
     let licenses = contents.join("Resources/Licenses");
     fs::create_dir_all(&licenses)?;
-    let executable = contents.join("MacOS/strata-native");
+    let executable = contents.join(format!("MacOS/{GAME}"));
     fs::copy(
-        metadata.target_directory.join("release/strata-native"),
+        metadata.target_directory.join("release").join(GAME),
         &executable,
     )?;
     fs::set_permissions(&executable, fs::Permissions::from_mode(0o755))?;
@@ -193,7 +209,7 @@ pub fn mac(repo: &Path, output: &Path) -> Result {
         contents.join("Info.plist"),
     )?;
     fs::copy(
-        repo.join(APP).join("assets/OFL.txt"),
+        repo.join(FONT_LICENSE),
         licenses.join("Atkinson-Hyperlegible-OFL.txt"),
     )?;
     for dependency in metadata

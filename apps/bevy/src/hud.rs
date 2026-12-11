@@ -32,7 +32,7 @@ pub fn status(sim: &Sim, clock: &SimClock, scale: Scale) -> String {
 
 /// The interface font of the macroquad game (Atkinson Hyperlegible, OFL), so both games read alike
 /// and Spanish accents render. It moves next to this crate when `apps/native` retires.
-const FONT: &[u8] = include_bytes!("../../native/assets/AtkinsonHyperlegible-Regular.ttf");
+const FONT: &[u8] = include_bytes!("../../../assets/fonts/AtkinsonHyperlegible-Regular.ttf");
 
 pub fn spawn_status(mut commands: Commands, mut fonts: ResMut<Assets<Font>>) {
     let font = fonts.add(Font::from_bytes(FONT.to_vec()));

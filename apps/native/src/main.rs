@@ -60,7 +60,7 @@ const RED: Color = color_u8!(244, 145, 120, 255);
 
 thread_local! {
     static UI_FONT: Font = {
-        let font = load_ttf_font_from_bytes(include_bytes!("../assets/AtkinsonHyperlegible-Regular.ttf"))
+        let font = load_ttf_font_from_bytes(include_bytes!("../../../assets/fonts/AtkinsonHyperlegible-Regular.ttf"))
             .expect("embedded interface font");
         let mut characters = Font::ascii_character_list();
         characters.extend("ÁÉÍÓÚáéíóúñç·¿–−".chars());

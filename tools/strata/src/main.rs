@@ -10,13 +10,13 @@ mod serve;
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 const HELP: &str = "cargo strata <comando>
-  jugar [opciones de Cargo]     Abre el juego de escritorio.
-  visor [opciones de Cargo]     Abre la campaña con el relieve 3D.
-  vida [opciones de Cargo]      Abre directamente el modo Vida.
-  bevy [opciones de Cargo]      Abre la vista nueva en Bevy (en construcción).
+  jugar [opciones de Cargo]     Abre el juego (Bevy).
+  clasico [opciones de Cargo]   Abre el juego anterior en macroquad, mientras exista.
+  visor [opciones de Cargo]     Abre el juego anterior con el relieve 3D.
+  vida [opciones de Cargo]      Abre el juego anterior directamente en el modo Vida.
   pruebas [opciones de Cargo]   Ejecuta las pruebas del workspace.
   simular [opciones]            Ejecuta la campaña sin interfaz.
-  web [carpeta]                 Compila el juego WebAssembly.
+  web [carpeta]                 Compila el juego para el navegador (WebGPU; necesita wasm-bindgen).
   servir [carpeta] [puerto]     Sirve la compilación web localmente.
   windows [salida] [ISCC.exe]   Crea el instalador con Inno Setup.
   mac [salida]                  Crea un DMG en macOS.
@@ -47,8 +47,9 @@ fn run() -> Result {
         .canonicalize()?;
     match command {
         "ayuda" | "--help" | "-h" => println!("{HELP}"),
-        "jugar" | "visor" | "vida" => play(&repo, command, args)?,
-        "bevy" => checked(
+        "clasico" | "visor" | "vida" => play(&repo, command, args)?,
+        // `bevy` stays as another name for `jugar`, for whoever learned it during the port.
+        "jugar" | "bevy" => checked(
             cargo(&repo)
                 .args(["run", "--release", "--locked", "-p", "strata-bevy"])
                 .args(args),

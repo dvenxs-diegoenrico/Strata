@@ -1,9 +1,15 @@
 [workspace]
 members = ["apps/native", "apps/bevy", "packages/sim-rust", "packages/panels", "tools/strata", "tools/art-gen"]
-default-members = ["apps/native"]
+default-members = ["apps/bevy"]
 resolver = "2"
 exclude = ["vendor"]
 
 # Parche local de macroquad 0.4.16 (atlas de fuentes). Ver vendor/macroquad/STRATA_PATCH.md.
 [patch.crates-io]
 macroquad = { path = "vendor/macroquad" }
+
+# La versión web de Bevy, optimizada por tamaño para que el navegador la baje rápido. Los nombres de las
+# funciones los quita wasm-bindgen (`cargo strata web`), que necesita el resto de las secciones.
+[profile.web]
+inherits = "release"
+opt-level = "s"

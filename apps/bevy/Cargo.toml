@@ -1,9 +1,9 @@
 [package]
 name = "strata-bevy"
-version = "0.1.0"
+version = "0.15.0"
 edition = "2021"
 publish = false
-description = "Strata en Bevy: la vista 3D de la Biblia de arte v2 (en construcción)."
+description = "Strata en Bevy: el juego en 3D con el estilo de la Biblia de arte v2."
 
 [lib]
 name = "strata_bevy"
@@ -26,10 +26,7 @@ default-features = false
 features = [
     "std",
     "default_app",
-    "multi_threaded",
     "bevy_winit",
-    "x11",
-    "wayland",
     "3d_api",
     "bevy_render",
     "bevy_core_pipeline",
@@ -42,3 +39,19 @@ features = [
     "mouse",
     "png",
 ]
+
+# Escritorio: hilos y ventanas de Linux.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies.bevy]
+version = "0.20.1"
+default-features = false
+features = ["multi_threaded", "x11", "wayland"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+base64 = "0.22.1"
+web-sys = { version = "0.3.107", features = ["Window", "Storage"] }
+
+# Web: WebGPU, porque la tinta lee la profundidad y las normales del prepase, que WebGL2 no permite.
+[target.'cfg(target_arch = "wasm32")'.dependencies.bevy]
+version = "0.20.1"
+default-features = false
+features = ["web", "webgpu"]

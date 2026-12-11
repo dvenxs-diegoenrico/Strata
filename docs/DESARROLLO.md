@@ -10,12 +10,13 @@ cargo strata pruebas
 
 | Comando | Qué hace |
 | --- | --- |
-| `cargo strata jugar` | Abre la campaña de escritorio. |
-| `cargo strata visor` | Abre la campaña en el relieve 3D de Rust. |
-| `cargo strata vida` | Abre la campaña con la ficha de vida seleccionada. |
+| `cargo strata jugar` | Abre el juego en Bevy (3D, estilo de la Biblia de arte v2). |
+| `cargo strata clasico` | Abre el juego anterior en macroquad, mientras exista. |
+| `cargo strata visor` | Abre el juego anterior en su relieve 3D. |
+| `cargo strata vida` | Abre el juego anterior con la ficha de vida seleccionada. |
 | `cargo strata pruebas` | Ejecuta las pruebas del workspace Rust. |
 | `cargo strata simular --seed 42 --years 100 --houses` | Ejecuta una campaña sin gráficos y muestra sus casas. |
-| `cargo strata web` | Escribe la versión WebAssembly en `dist/strata-web`. |
+| `cargo strata web` | Escribe la versión para navegador (WebGPU) en `dist/strata-web`. |
 | `cargo strata servir` | Sirve esa carpeta en la dirección local del puerto 8080. |
 | `cargo strata windows` | Crea el instalador de Windows con Inno Setup. |
 | `cargo strata mac` | Crea el DMG en una Mac con las herramientas de Apple. |
@@ -23,7 +24,7 @@ cargo strata pruebas
 | `cargo strata arte validate` | Comprueba dimensiones, paleta, nombres y reglas de ruido. |
 | `cargo strata arte build` | Reconstruye los atlas desde los PNG fuente y las sustituciones manuales en `dist/art`. |
 
-Los comandos de empaquetado aceptan una carpeta de salida. Windows acepta además la ruta de `ISCC.exe`, o puedes fijarla con `STRATA_ISCC`. El navegador requiere el target `wasm32-unknown-unknown`. WebAssembly usa los adaptadores JavaScript de Miniquad y quad-storage para arrancar y acceder al guardado del navegador.
+Los comandos de empaquetado aceptan una carpeta de salida. Windows acepta además la ruta de `ISCC.exe`, o puedes fijarla con `STRATA_ISCC`. El navegador requiere el target `wasm32-unknown-unknown` y `wasm-bindgen` en la misma versión que fija `Cargo.lock` (el comando dice cuál instalar si falta). La versión web usa WebGPU, que tienen Chrome, Edge y Safari recientes, porque la tinta del estilo lee la profundidad de la escena; guarda la partida en el almacenamiento del navegador.
 
 ## Dónde hacer cambios
 

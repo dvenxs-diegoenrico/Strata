@@ -1,5 +1,12 @@
 # STRATA — progress log
 
+## Bevy, parte 7: Bevy pasa a ser el juego (en curso)
+
+- `cargo strata jugar` y `cargo run` abren el juego de Bevy. El de macroquad sigue en `cargo strata clasico`.
+- Versión para navegador con WebGPU (`cargo strata web`, necesita `wasm-bindgen`); guarda en el navegador.
+- Los instaladores de Windows y Mac empaquetan Bevy, versión 0.15.0.
+- Pendiente: retirar macroquad (con el sí de Diego) y probar la web en un navegador real.
+
 ## Bevy, parte 6: el juego completo
 
 - Menú de inicio con semilla y dificultad; guardar (F5) y cargar (F9) con el mismo archivo que el juego de macroquad.

@@ -1,3 +1,5 @@
+// En Windows, el juego empaquetado abre sin consola.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 //! `cargo strata bevy`: the Bevy view of Strata (in progress, see docs/BEVY_PORT.md).
 //!
 //! `-- --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N]` saves one
@@ -56,6 +58,10 @@ fn main() -> AppExit {
         primary_window: Some(Window {
             title: "Strata".into(),
             resolution: (1280, 864).into(),
+            // On the web the game draws into the page's canvas and fills it (apps/bevy/web/index.html).
+            canvas: cfg!(target_arch = "wasm32").then(|| "#strata".into()),
+            fit_canvas_to_parent: true,
+            prevent_default_event_handling: true,
             ..default()
         }),
         ..default()
