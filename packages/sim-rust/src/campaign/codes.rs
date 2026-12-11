@@ -49,13 +49,17 @@ impl Campaign {
 
     /// Percent of the base yearly fire chance this town's codes allow.
     pub(super) fn fire_chance_percent(&self, town: usize) -> u64 {
-        self.works_option(town)
-            .map_or(100, |o| rules().fire_chance_percent[o])
+        let percent = self
+            .works_option(town)
+            .map_or(100, |o| rules().fire_chance_percent[o]);
+        self.discovery_fire(town, percent)
     }
 
     /// Percent of the base weekly rebuilding this town's codes allow.
     pub(super) fn rebuild_percent(&self, town: usize) -> u32 {
-        self.works_option(town)
-            .map_or(100, |o| rules().rebuild_percent[o])
+        let percent = self
+            .works_option(town)
+            .map_or(100, |o| rules().rebuild_percent[o]);
+        self.discovery_rebuild(town, percent)
     }
 }

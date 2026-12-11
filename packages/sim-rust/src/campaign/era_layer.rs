@@ -175,24 +175,31 @@ impl Campaign {
     // keep every roll (a clamp here once moved the -100 sanitation of a medicine tier to 0).
 
     pub(super) fn era_harvest(&self, town: usize, permille: u64) -> u64 {
-        if self.era.is_none() {
-            return permille;
-        }
-        (permille as i64 * (1_000 + self.era_shift(town, Metric::Harvest)) / 1_000).max(0) as u64
+        let permille = if self.era.is_none() {
+            permille
+        } else {
+            (permille as i64 * (1_000 + self.era_shift(town, Metric::Harvest)) / 1_000).max(0)
+                as u64
+        };
+        self.discovery_harvest(town, permille)
     }
 
     pub(super) fn era_watch(&self, town: usize, permille: u64) -> u64 {
-        if self.era.is_none() {
-            return permille;
-        }
-        (permille as i64 + self.era_shift(town, Metric::Watch)).clamp(0, 1_000) as u64
+        let permille = if self.era.is_none() {
+            permille
+        } else {
+            (permille as i64 + self.era_shift(town, Metric::Watch)).clamp(0, 1_000) as u64
+        };
+        self.discovery_watch(town, permille)
     }
 
     pub(super) fn era_theft(&self, town: usize, permille: u64) -> u64 {
-        if self.era.is_none() {
-            return permille;
-        }
-        (permille as i64 + self.era_shift(town, Metric::Theft)).max(0) as u64
+        let permille = if self.era.is_none() {
+            permille
+        } else {
+            (permille as i64 + self.era_shift(town, Metric::Theft)).max(0) as u64
+        };
+        self.discovery_theft(town, permille)
     }
 
     /// Sanitation may be negative (a tier that spreads disease): only the upper end is capped.
@@ -202,6 +209,11 @@ impl Campaign {
         }
         (i64::from(sanitation) + self.era_shift(town, Metric::Sanitation)).clamp(-1_000, 1_000)
             as i32
+    }
+
+    /// Closed by the era bundle (island-wide) or by a technique the town does not hold yet.
+    pub(super) fn rank_closed(&self, town: usize, track: usize, rank: usize) -> bool {
+        self.era_rank_closed(track, rank) || self.discovery_rank_closed(town, track, rank)
     }
 
     pub(super) fn era_rank_closed(&self, track: usize, rank: usize) -> bool {
@@ -235,7 +247,7 @@ impl Campaign {
     fn era_holds(&self, era: &EraState, world: &World, town: usize, c: &Condition) -> bool {
         match *c {
             Condition::Metric(m, op, v) => op.holds(self.metric_value(world, town, m), v),
-            Condition::Discovery(tier, known) => (self.medicine_tier >= tier) == known,
+            Condition::Discovery(need, known) => self.holds(town, need) == known,
             Condition::Law(law, enacted) => (era.enacted[town] & 1 << law != 0) == enacted,
             Condition::Favor(g, op, v) => op.holds(era.favor[town][g], v),
         }

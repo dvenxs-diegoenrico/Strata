@@ -81,6 +81,11 @@ pub struct Summary {
     /// Town-seeds ending on each statute option.
     pub statutes: Vec<Share>,
     pub era_laws: Vec<Share>,
+    /// Discovery layer: seeds that reached each era and each technique (anywhere), with the
+    /// median first year; and seeds that ended in each era. Empty when the layer is off.
+    pub eras: Vec<(Share, Option<u32>)>,
+    pub techniques: Vec<(Share, Option<u32>)>,
+    pub final_eras: Vec<Share>,
     pub history: Vec<Spread>,
     pub flags: Vec<Flag>,
 }
@@ -132,6 +137,36 @@ pub fn summarize(audits: &[SeedAudit]) -> Summary {
         *laws.entry(law).or_default() += 1;
     }
     let era_laws = laws.into_iter().map(|(k, v)| share(k, v, towns)).collect();
+    let reached = |names: Vec<&str>, pick: fn(&SeedAudit) -> &Vec<Option<u32>>| {
+        if audits.iter().all(|a| pick(a).is_empty()) {
+            return Vec::new();
+        }
+        names
+            .iter()
+            .enumerate()
+            .map(|(i, name)| {
+                let mut years: Vec<u32> = audits
+                    .iter()
+                    .filter_map(|a| pick(a).get(i).copied().flatten())
+                    .collect();
+                years.sort_unstable();
+                (
+                    share(*name, years.len() as u32, n),
+                    years.get(years.len() / 2).copied(),
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    let eras = reached(crate::campaign::era_ids(), |a| &a.era_year);
+    let techniques = reached(crate::campaign::technique_ids(), |a| &a.technique_year);
+    let final_eras = if eras.is_empty() {
+        Vec::new()
+    } else {
+        crate::campaign::era_ids()
+            .into_iter()
+            .map(|e| share(e, count(&|a| a.era_final == Some(e)), n))
+            .collect()
+    };
     let col = |f: fn(&SeedAudit) -> u64| audits.iter().map(f).collect::<Vec<_>>();
     let history = vec![
         spread("population", col(|a| u64::from(a.population))),
@@ -150,6 +185,20 @@ pub fn summarize(audits: &[SeedAudit]) -> Summary {
         spread("top10_percent", col(|a| u64::from(a.top10_percent))),
         spread("price_max", col(|a| u64::from(a.price_max))),
         spread("medicine_tier", col(|a| a.medicine_tier as u64)),
+        spread(
+            "discoveries_gained",
+            col(|a| u64::from(a.discoveries_gained)),
+        ),
+        spread("discoveries_lost", col(|a| u64::from(a.discoveries_lost))),
+        spread(
+            "distinct_town_sets",
+            col(|a| {
+                let mut sets = a.town_techniques.clone();
+                sets.sort();
+                sets.dedup();
+                sets.len() as u64
+            }),
+        ),
     ];
     let mut summary = Summary {
         seeds: n,
@@ -159,6 +208,9 @@ pub fn summarize(audits: &[SeedAudit]) -> Summary {
         rank_workers,
         statutes,
         era_laws,
+        eras,
+        techniques,
+        final_eras,
         history,
         flags: Vec::new(),
     };
@@ -199,6 +251,16 @@ pub fn flags(audits: &[SeedAudit], s: &Summary) -> Vec<Flag> {
     }
     let tiers: Vec<Share> = s.medicine.iter().map(|(sh, _)| sh.clone()).collect();
     dead_or_dominant(&mut out, "discovery", &tiers, false);
+    let techniques: Vec<Share> = s.techniques.iter().map(|(sh, _)| sh.clone()).collect();
+    dead_or_dominant(&mut out, "technique", &techniques, false);
+    // Eras past the reachable tree are expected dead; only flag the ones the data can reach.
+    let eras: Vec<Share> = s
+        .eras
+        .iter()
+        .map(|(sh, _)| sh.clone())
+        .filter(|sh| crate::campaign::era_reachable(&sh.name))
+        .collect();
+    dead_or_dominant(&mut out, "era", &eras, false);
     // A rank nobody reaches is dead; the apex should stay scarce among workers.
     dead_or_dominant(&mut out, "career", &s.ranks, false);
     if let Some(apex) = s.rank_workers.last().filter(|a| a.permille > APEX_PERMILLE) {

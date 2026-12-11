@@ -224,6 +224,7 @@ mod tests {
         let options = CampaignOptions {
             traits: on,
             era_rules: false,
+            discoveries: false,
             ..CampaignOptions::ALL
         };
         World::new_campaign_with_options(seed, 300, Difficulty::Gentle, options)

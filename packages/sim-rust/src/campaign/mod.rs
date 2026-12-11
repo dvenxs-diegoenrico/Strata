@@ -18,6 +18,7 @@ mod codes;
 mod council;
 mod damage;
 mod diplomacy;
+mod discoveries;
 mod economy;
 mod epidemics;
 mod era_layer;
@@ -52,6 +53,10 @@ pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
+pub use discoveries::{
+    era_ids, era_reachable, technique_ids, technique_needs, DiscoveryTotals,
+    Effects as DiscoveryEffects,
+};
 pub use economy::{EconomyMonth, HungerDeaths};
 pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
@@ -310,6 +315,10 @@ pub enum EventKind {
     WorkFinished,
     /// A faction event or world modifier from the era rule bundle.
     EraRule,
+    /// A town gains or loses a technique (discovery layer).
+    Discovery,
+    /// The island enters another era (discovery layer).
+    Era,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -471,6 +480,8 @@ pub struct Campaign {
     aftermath_totals: AftermathTotals,
     /// The era-rules layer, `None` when it is off.
     era: Option<Box<era_layer::EraState>>,
+    /// The discovery layer, `None` when it is off.
+    discovery: Option<Box<discoveries::DiscoveryState>>,
     /// Balance revision the game is played under (`balance.rs`).
     revision: u8,
 }
@@ -609,6 +620,7 @@ impl Campaign {
             fresh_disaster: [false; TOWN_COUNT],
             aftermath_totals: AftermathTotals::default(),
             era: None,
+            discovery: None,
             revision: BALANCE_REVISION,
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
@@ -929,6 +941,7 @@ impl Campaign {
         self.refresh_markets(world);
         if self.day.is_multiple_of(DAYS_PER_YEAR) {
             self.medicine(world);
+            self.yearly_discoveries(world);
         }
     }
 
@@ -1298,6 +1311,9 @@ impl Campaign {
                     self.shortage_causes[i] = None;
                 }
             }
+        }
+        for &(_, town, _) in &hunger_events {
+            self.note_hunger(town);
         }
         for (id, town, lack) in hunger_events {
             let reason = if lack {

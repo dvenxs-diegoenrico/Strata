@@ -32,6 +32,10 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `generate_era_rules.mjs` (LLM draft + validate). The sim embeds `origins-frontier.json` in the `era_rules` layer
   (`campaign/era_rules.rs` parses, `era_layer.rs` applies; replay version-word bit 18 + 10-bit bundle fingerprint in bits 20-29, no version bump; bit 17 is `codes`).
   It is off in the game and out of the Lab's `all` until calibrated.
+- Discovery layer (`campaign/discoveries.rs`, `data/world/discoveries.json`, DESIGN §9): per-town knowledge per field,
+  techniques with prerequisites (held while knowledge stays over the threshold), eras as labels that follow what is held
+  (can fall back; eras 4-7 have `requires: null`). Version-word bit 19, needs `careers`; off in the game and out of `all`.
+  Its hooks (harvest, watch, theft, fire, rebuild, `rank_closed`) return their input unchanged when the layer is off.
 - `src/audit/` + `bin/strata-audit.rs` headless balance audit: multi-seed runs (`--parallel` gives the same bytes as
   sequential), `--verify-determinism`, endings classified from registry thresholds, dead/dominant flags (<2 % / >65 %),
   `audit_report.json`. Runs stop at year 100 (`END_MONTH`). Baseline reports live in `docs/audit/`.
@@ -112,7 +116,7 @@ change tick semantics.
   [--tree auto|ID] [--stats] [--stories] [--load FILE] [--record FILE]` plus the rule layers, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques and eras per town), `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-audit`: `cargo run --release -p strata-sim --bin strata-audit -- [--seeds 50] [--seed-start 1] [--years 100]
   [--rules all] [--revision N] [--parallel] [--verify-determinism] [--json audit_report.json]` (exit 1 if determinism breaks).

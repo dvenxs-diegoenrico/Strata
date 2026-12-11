@@ -2088,3 +2088,64 @@ que dejen de depender de una semilla, y entonces hacer la revisión 1 la de por 
 causa son las preferencias de `statutes.json` (el pueblo prefiere gravamen, arancel y obras altos) más su mayoría de
 influencia, y la victoria rebelde que escribe las leyes del pueblo; es una decisión de diseño. (3) T5/T6 de medicina
 siguen sin alcanzarse en 100 años (umbrales 12000 y 24000).
+
+## Capa `discoveries` — árbol de descubrimientos y eras que lo siguen (DESIGN §9, bit 19 de la cabecera, sin versión nueva)
+
+**Antes, la fusión con `main`.** `main` trajo la capa `codes` en el bit 17, el mismo que usaba `era_rules`. Cabecera
+nueva: bit 17 `codes`, bit 18 `era_rules`, bit 19 `discoveries`, bits 20-29 huella del paquete de era (10 bits, antes 12
+en 18-29), bits 30-31 revisión de equilibrio. **Las partidas guardadas con la capa `era_rules` antes de la fusión dejan
+de cargar** (la capa está apagada en el juego; las partidas del juego no cambian). Las pruebas de `tests/era_rules.rs`
+se actualizaron a las posiciones nuevas a propósito.
+
+**Construido.** `data/world/discoveries.json` + `campaign/discoveries.rs`. El saber vive en cada pueblo, por campo
+(agricultura, oficios, comercio, letras): cada año, justo después de la medicina, `saber += puntos + (mejor pueblo −
+saber) × difusión − saber × decaimiento`. Los puntos salen de quien practica: adultos (agricultura), la pericia del
+gremio (oficios, comercio, fe) y los eruditos (gen 0); el hambre del año empuja la agricultura (§9.2: el problema empuja
+su campo) y la técnica `letters.schools` sube todo el aprendizaje. Una técnica se tiene mientras el saber del campo
+llegue al umbral, el pueblo esté habitado y tenga sus requisitos (los niveles de medicina cuentan en toda la isla); si
+no, se pierde (§9.1: el saber decae sin mantenimiento). Once técnicas en tres escalones (umbrales 2000 / 3000 / 5000),
+con efectos en cosecha, incendios, reconstrucción, hurtos, guardia y difusión, y tres que abren el rango 6 de su gremio
+(fe con escritura, oficios con cantería, comercio con contabilidad). La **era** es la última cuyos requisitos se tienen
+en algún pueblo; puede retroceder (§9.4). Eras 4-7 tienen `requires: null`: ninguna regla las alcanza todavía.
+Crónica: `EventKind::Discovery` (ganar con causa en el requisito más reciente, perder con causa en la ganancia) y
+`EventKind::Era` (causa en el requisito más reciente), al final del enum. Sin flujo de azar y sin dinero.
+Ganchos: `era_harvest/watch/theft`, `fire_chance_percent`, `rebuild_percent` y el ascenso (`rank_closed`) devuelven su
+entrada intacta sin la capa. `era_rules` acepta condiciones `discovery` con id de técnica. Cabecera: bit 19; la capa
+exige `careers` (una partida con el bit y sin carreras se rechaza). Lab: capa `discoveries` (arrastra carreras), fuera de
+`all` y del juego. `strata-report --discoveries`; `strata-audit` mide año de cada era y técnica, era final, ganadas,
+perdidas y conjuntos distintos de técnicas por pueblo. Registros: `scripts/lib/registries.mjs` lee las eras (etiqueta y
+requisitos) y las técnicas; el esquema acepta ids `campo.técnica`. El modelo JS de la puerta 4 solo avanza medicina.
+Pruebas: `tests/discoveries.rs` (8): conservación, replay exacto con el bit, capa apagada sin eventos ni bit, bit sin
+carreras rechazado, requisitos siempre tenidos, causas en pérdidas y eras, rangos 6 cerrados hasta la técnica, Lab.
+
+**Decisiones.** (1) Acumulación determinista en vez de tiradas de «inspiración»: §9.2 habla de agentes que descubren; el
+resultado medio es el mismo y no añade un flujo nuevo, y el saber ya se reparte por pericia real. (2) La huella del
+paquete de era no cubre `discoveries.json`: la capa es de laboratorio; cuando entre en el juego necesitará versión de
+replay propia. (3) Umbrales: con 1500 en el primer escalón la era 2 llegaba en el año 13 de mediana, demasiado pronto
+para una fundación con hambre; con 2000, año 19.
+
+**Medido** (`strata-audit --seeds 50 --rules all,discoveries --parallel`, 100 años, Gentle; contra `--rules all`):
+
+| Métrica | `all` | `all,discoveries` |
+|---|---|---|
+| Era 2 «Auge agrario y cívico» (semillas, año mediano) | — | 100 %, año 19 |
+| Era 3 «Era mercantil e industrial» | — | 78 %, año 77 |
+| Era al final: orígenes / agraria / mercantil (‰) | — | 20 / 200 / 780 |
+| Técnicas ganadas / perdidas por partida (mediana) | — | 45 / 8 (perdidas de 2 a 21) |
+| Conjuntos distintos de técnicas entre los 5 pueblos al final (mediana, mín-máx) | — | 3 (2-5) |
+| `letters.schools` (la más escasa) | — | 12 %, año 93 |
+| Muertes por hambre (mediana) | 609 | 504 |
+| Finales por semilla: guerra civil / destitución / hambruna / motines / continuidad (‰) | 520 / 20 / 340 / 40 / 80 | 360 / 80 / 420 / 20 / 120 |
+| Medicina T3 / T4 | 90 % / 0 % | 96 % / 4 % |
+
+Lectura: el saber se estanca en 2000-3000 a mitad de siglo y crece cuando la población y la pericia crecen; los
+pueblos pequeños pierden técnicas y la isla puede volver atrás. El arado y el molino bajan el hambre una sexta parte.
+
+**Preguntas abiertas.** (1) Eras 4-7 inalcanzables en 100 años (`END_MONTH`): hace falta más árbol y más tiempo, o
+aceptar que una partida vive tres eras. (2) La interfaz no muestra eras ni técnicas todavía. (3) El paquete de era no
+cambia con la era actual (`era_rules` sigue con `origins-frontier` todo el tiempo). (4) La otra sesión reescribe las
+carreras (70 carreras en 5 escalones abiertas por descubrimientos): los ids disponibles son `medicine.t0`-`t6` y las
+once técnicas de `discoveries.json`; el gancho `rank_closed` es el punto de unión. (5) La era 3 llega en el 78 % de las
+semillas: es progreso, no una opción que compita, así que no se marca como dominante; revisar cuando haya más eras.
+**Siguiente.** Mostrar era y técnicas en el juego (panel de gobierno y crónica), elegir el paquete de era por la era
+actual, y decidir con una versión de replay si la capa entra en el juego.

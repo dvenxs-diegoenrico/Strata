@@ -70,8 +70,10 @@ const TRAITS_FLAG: u32 = 1 << 16;
 const CODES_FLAG: u32 = 1 << 17;
 /// The era-rules layer lives in bit 18 of the version word, and bits 20..=29 hold the fingerprint
 /// of the era bundle the game used: a save made with another bundle refuses to load instead of
-/// replaying into another world. Bit 19 is kept for the discovery layer.
+/// replaying into another world.
 const ERA_RULES_FLAG: u32 = 1 << 18;
+/// The discovery layer (techniques per town, eras) lives in bit 19 of the version word.
+const DISCOVERY_FLAG: u32 = 1 << 19;
 const ERA_FINGERPRINT_SHIFT: u32 = 20;
 const ERA_FINGERPRINT_MASK: u32 =
     ((1 << crate::campaign::ERA_FINGERPRINT_BITS) - 1) << ERA_FINGERPRINT_SHIFT;
@@ -368,11 +370,16 @@ pub fn encode(world: &World) -> Vec<u8> {
         .map_or(0, |(_, fingerprint)| {
             ERA_RULES_FLAG | fingerprint << ERA_FINGERPRINT_SHIFT
         });
+    let discovery_flag = if world.campaign().is_some_and(|c| c.discoveries_enabled()) {
+        DISCOVERY_FLAG
+    } else {
+        0
+    };
     let revision_word = world
         .campaign()
         .map_or(0, |c| u32::from(c.balance_revision()) << REVISION_SHIFT);
     for word in [
-        version | traits_flag | codes_flag | era_word | revision_word,
+        version | traits_flag | codes_flag | era_word | discovery_flag | revision_word,
         world.seed(),
         founders,
         world.tick(),
@@ -430,6 +437,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             | TRAITS_FLAG
             | CODES_FLAG
             | ERA_RULES_FLAG
+            | DISCOVERY_FLAG
             | ERA_FINGERPRINT_MASK
             | REVISION_MASK)
         != 0
@@ -557,6 +565,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         return Err("La partida usa otras reglas de era.");
     }
     let codes = raw_version & CODES_FLAG != 0;
+    let discoveries = raw_version & DISCOVERY_FLAG != 0;
     if careers && version < CAREER_RULESET
         || trade && (!careers || version < TRADE_RULESET)
         || state && version < STATE_RULESET
@@ -580,6 +589,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         || traits && version < ECONOMY_RULESET
         || era_rules && !council
         || codes && !council
+        || discoveries && !careers
     {
         return Err("Archivo de partida inválido.");
     }
@@ -627,6 +637,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             traits,
             era_rules,
             codes,
+            discoveries,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

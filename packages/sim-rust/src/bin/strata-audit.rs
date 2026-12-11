@@ -235,19 +235,26 @@ fn print_table(r: &Report) {
         println!("{title:<10} {}", cells.join(" · "));
     };
     shares("finales", &s.endings);
-    let med: Vec<String> = s
-        .medicine
-        .iter()
-        .map(|(x, y)| {
-            format!(
-                "{} {}‰ (año {})",
-                x.name,
-                x.permille,
-                y.map_or("-".into(), |y| y.to_string())
-            )
-        })
-        .collect();
-    println!("{:<10} {}", "medicina", med.join(" · "));
+    let reached = |title: &str, list: &[(flags::Share, Option<u32>)]| {
+        let cells: Vec<String> = list
+            .iter()
+            .map(|(x, y)| {
+                format!(
+                    "{} {}‰ (año {})",
+                    x.name,
+                    x.permille,
+                    y.map_or("-".into(), |y| y.to_string())
+                )
+            })
+            .collect();
+        println!("{title:<10} {}", cells.join(" · "));
+    };
+    reached("medicina", &s.medicine);
+    if !s.eras.is_empty() {
+        reached("eras", &s.eras);
+        shares("era final", &s.final_eras);
+        reached("técnicas", &s.techniques);
+    }
     shares("rangos", &s.ranks);
     shares("en rango", &s.rank_workers);
     shares("estatutos", &s.statutes);

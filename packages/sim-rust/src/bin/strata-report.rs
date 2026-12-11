@@ -7,7 +7,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -43,6 +43,7 @@ struct Options {
     era_bundle: Option<String>,
     era_json: bool,
     codes: bool,
+    discoveries: bool,
     stats: bool,
     stories: bool,
     series: bool,
@@ -87,6 +88,7 @@ fn options() -> Result<Option<Options>, String> {
         era_bundle: None,
         era_json: false,
         codes: false,
+        discoveries: false,
         stats: false,
         stories: false,
         series: false,
@@ -150,6 +152,7 @@ fn options() -> Result<Option<Options>, String> {
             // Without the layer it prints the same history figures, as a baseline.
             "--era-json" => options.era_json = true,
             "--codes" => options.codes = true,
+            "--discoveries" => options.discoveries = true,
             "--stories" => options.stories = true,
             "--tree" => {
                 let arg = value()?;
@@ -514,6 +517,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 traits: options.traits,
                 era_rules: options.era_rules,
                 codes: options.codes,
+                discoveries: options.discoveries,
             },
         )
     };
@@ -619,6 +623,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if campaign.era_rules_enabled() || options.era_json {
             print_era(campaign, &world, options.era_json, coins == starting_coins);
+        }
+        if campaign.discoveries_enabled() {
+            print_discoveries(campaign, &world);
         }
         if options.series {
             print_economy(campaign);
@@ -816,4 +823,36 @@ fn print_era(
         conserved,
         towns.join(",")
     );
+}
+
+fn print_discoveries(campaign: &strata_sim::campaign::Campaign, world: &World) {
+    let totals = campaign.discovery_totals().unwrap_or_default();
+    let (_, era) = campaign.current_era().unwrap_or(("", "-"));
+    println!(
+        "Saber · era: {era} · {} técnicas ganadas, {} perdidas, {} cambios de era",
+        totals.gained, totals.lost, totals.era_changes
+    );
+    for (town, name) in TOWN_NAMES.iter().enumerate() {
+        let _ = world;
+        let fields: Vec<String> = campaign
+            .field_knowledge(town)
+            .iter()
+            .map(|(label, points)| format!("{label} {points}"))
+            .collect();
+        println!(
+            "  {:>14} · {} · {}",
+            name,
+            fields.join(" · "),
+            campaign.techniques(town).join(", ")
+        );
+    }
+    let mut eras: Vec<String> = Vec::new();
+    for event in campaign.events() {
+        if event.kind == EventKind::Era {
+            eras.push(format!("año {}: {}", event.day / 336, event.text));
+        }
+    }
+    for line in eras {
+        println!("  {line}");
+    }
 }

@@ -26,6 +26,7 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     economy: false,
     traits: false,
     era_rules: false,
+    discoveries: false,
     codes: false,
 };
 const MIGRATION: CampaignOptions = CampaignOptions {
@@ -41,6 +42,7 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     economy: false,
     traits: false,
     era_rules: false,
+    discoveries: false,
     codes: false,
     ..DIPLOMACY
 };

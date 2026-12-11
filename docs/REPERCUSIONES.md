@@ -26,6 +26,9 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Propuesta de ley de era rechazada | cuesta **legitimidad** como cualquier estatuto fallido; el pueblo no la vuelve a ver en 6 años |
 | Grupo del consejo agraviado (favor < 400, `era_rules`) | **presión de descontento** según su peso en el consejo |
 | Suceso de facción (`era_rules`) | **descontento** de una vez, hacienda, o 12 meses de cosecha/guardia/hurtos/saneamiento; crónica con causa en el descontento del pueblo |
+| Técnica ganada (`discoveries`) | **cosecha** (rotación, arado, molino), **incendios** y **reconstrucción** (herramientas, cantería), **hurtos** (pesos, escritura), **guardia** (ley escrita), **difusión del saber** (cartas), **aprendizaje** (escuelas), **rango 6** del gremio (escritura → fe, cantería → oficios, contabilidad → comercio); la **era** de la isla |
+| Hambre del año (`discoveries`) | empuja el saber **agrícola** del pueblo |
+| Pueblo que se vacía o pierde a sus maestros (`discoveries`) | el saber **decae**, las técnicas se **pierden** y la era puede **retroceder**; condiciones `discovery` de las leyes de era |
 
 ## Huecos conocidos (aún sin conectar)
 

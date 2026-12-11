@@ -78,6 +78,9 @@ pub struct CampaignOptions {
     pub traits: bool,
     /// Era rule bundle: laws, faction events and world modifiers (`data/era_rules`). Needs the council.
     pub era_rules: bool,
+    /// Discovery layer: techniques held by each town and eras named after them
+    /// (`data/world/discoveries.json`). Needs careers.
+    pub discoveries: bool,
     pub codes: bool,
 }
 
@@ -108,6 +111,7 @@ impl CampaignOptions {
         traits: true,
         codes: true,
         era_rules: false,
+        discoveries: false,
     };
 }
 
@@ -258,7 +262,7 @@ impl World {
         let mut world = Self::campaign_with_map(seed, founders, difficulty, map_rules);
         let seed = world.seed();
         if let Some(campaign) = world.campaign.as_mut() {
-            campaign.careers = options.careers || options.trade;
+            campaign.careers = options.careers || options.trade || options.discoveries;
             campaign.trade = options.trade;
             campaign.state = options.state
                 || options.era_rules
@@ -304,6 +308,9 @@ impl World {
             if options.era_rules {
                 campaign.era = Some(Box::new(era_layer::EraState::new(era_rules::embedded())));
             }
+            if options.discoveries {
+                campaign.discovery = Some(Box::new(discoveries::DiscoveryState::new()));
+            }
             campaign.rebellion_on = options.rebellion;
             campaign.justice = options.justice || options.rumors;
             campaign.rumors = options.rumors;
@@ -343,6 +350,7 @@ mod tests {
             economy: false,
             traits: false,
             era_rules: false,
+            discoveries: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

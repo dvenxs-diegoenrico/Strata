@@ -89,6 +89,16 @@ pub struct SeedAudit {
     pub ending: &'static str,
     /// Era laws in force per town (era-rules layer only).
     pub era_laws: Vec<Vec<String>>,
+    /// Discovery layer only (empty otherwise): year each era was first reached, in
+    /// `campaign::era_ids()` order, and the era at the end.
+    pub era_year: Vec<Option<u32>>,
+    pub era_final: Option<&'static str>,
+    /// Year each technique was first held anywhere, in `campaign::technique_ids()` order.
+    pub technique_year: Vec<Option<u32>>,
+    pub discoveries_gained: u32,
+    pub discoveries_lost: u32,
+    /// Techniques each town holds at the end.
+    pub town_techniques: Vec<Vec<&'static str>>,
     pub events: BTreeMap<String, u32>,
     /// Hash of the final state: people, households, treasuries and every chronicle line.
     pub state_hash: String,
@@ -196,6 +206,7 @@ pub fn run_seed_at(
     let mut medicine_year = [None; MEDICINE_TIERS];
     medicine_year[0] = Some(0);
     let (mut population_min, mut top_rank, mut extinct_year) = (world.population() as u32, 0, None);
+    let mut found = Found::new(world.campaign().is_some_and(|c| c.discoveries_enabled()));
     for month in 1..=years.min(MAX_YEARS) * 12 {
         for _ in 0..DAYS_PER_MONTH {
             world.advance_day();
@@ -205,6 +216,7 @@ pub fn run_seed_at(
         for slot in medicine_year.iter_mut().take(c.medicine_tier() + 1) {
             slot.get_or_insert(year);
         }
+        found.sample(c, year);
         top_rank = top_rank.max(
             c.rank_histogram()
                 .iter()
@@ -244,7 +256,52 @@ pub fn run_seed_at(
         top_rank,
         &watch,
         &ever,
+        found,
     )
+}
+
+/// First years of eras and techniques (discovery layer only).
+struct Found {
+    era: Vec<Option<u32>>,
+    technique: Vec<Option<u32>>,
+}
+
+impl Found {
+    fn new(enabled: bool) -> Self {
+        let (eras, techniques) = if enabled {
+            (crate::campaign::era_ids(), crate::campaign::technique_ids())
+        } else {
+            (Vec::new(), Vec::new())
+        };
+        let mut era = vec![None; eras.len()];
+        if let Some(first) = era.first_mut() {
+            *first = Some(0);
+        }
+        Self {
+            era,
+            technique: vec![None; techniques.len()],
+        }
+    }
+
+    fn sample(&mut self, c: &crate::campaign::Campaign, year: u32) {
+        if self.era.is_empty() {
+            return;
+        }
+        if let Some((now, _)) = c.current_era() {
+            let index = crate::campaign::era_ids().iter().position(|&e| e == now);
+            if let Some(slot) = index.and_then(|i| self.era.get_mut(i)) {
+                slot.get_or_insert(year);
+            }
+        }
+        let ids = crate::campaign::technique_ids();
+        for t in 0..TOWN_COUNT {
+            for held in c.techniques(t) {
+                if let Some(i) = ids.iter().position(|&id| id == held) {
+                    self.technique[i].get_or_insert(year);
+                }
+            }
+        }
+    }
 }
 
 fn measure(
@@ -256,6 +313,7 @@ fn measure(
     top_rank: usize,
     watch: &[TownWatch; TOWN_COUNT],
     ever: &[TownWatch; TOWN_COUNT],
+    found: Found,
 ) -> SeedAudit {
     let c = world.campaign().expect("audit runs campaigns");
     let mut ranks = [0; RANKS];
@@ -340,6 +398,16 @@ fn measure(
         era_laws: (0..TOWN_COUNT)
             .map(|t| c.era_law_ids(t).iter().map(|s| s.to_string()).collect())
             .collect(),
+        era_final: c.current_era().map(|(id, _)| id),
+        discoveries_gained: c.discovery_totals().map_or(0, |t| t.gained),
+        discoveries_lost: c.discovery_totals().map_or(0, |t| t.lost),
+        town_techniques: if c.discoveries_enabled() {
+            (0..TOWN_COUNT).map(|t| c.techniques(t)).collect()
+        } else {
+            Vec::new()
+        },
+        era_year: found.era,
+        technique_year: found.technique,
         events,
         state_hash: hash.digest(),
     }

@@ -26,6 +26,7 @@ const REALM: CampaignOptions = CampaignOptions {
     economy: false,
     traits: false,
     era_rules: false,
+    discoveries: false,
     codes: false,
 };
 const REVOLT: CampaignOptions = CampaignOptions {
@@ -45,6 +46,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     economy: false,
     traits: false,
     era_rules: false,
+    discoveries: false,
     codes: false,
     ..REALM
 };

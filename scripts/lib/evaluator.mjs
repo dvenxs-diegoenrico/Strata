@@ -80,9 +80,10 @@ function runOnce(bundle, reg, seed, months) {
     s['seat.legitimacy'] += 2;
     for (const m of reg.metrics) s[m.id] = clamp(s[m.id], m.min, m.max);
 
-    // Medicine discoveries arrive on a slow schedule (one tier per ~6 years).
+    // Medicine discoveries arrive on a slow schedule (one tier per ~6 years). Techniques of the
+    // discovery layer are never held in this model (the layer is off unless the real sim runs).
     if (month % 72 === 71) {
-      const next = reg.discoveries.find((d) => !known.has(d.id));
+      const next = reg.discoveries.find((d) => d.kind === 'medicine' && !known.has(d.id));
       if (next) known.add(next.id);
     }
     // Modifiers: apply when their requirements hold; additive permanent ones reapply yearly.

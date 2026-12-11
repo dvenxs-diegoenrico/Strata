@@ -26,12 +26,17 @@ function factions(root) {
   return ids.map((id, i) => ({ id, name: names[i] }));
 }
 
-// Eras: the 7-era timeline the sim names by index (data/art/recipes/era_signifiers.json).
+// Eras: the 7-era timeline the sim names by index (data/art/recipes/era_signifiers.json), with
+// the Spanish label and the techniques each needs from data/world/discoveries.json (`requires`
+// null: no rule in the sim reaches that era yet).
 function eras(root) {
+  const byId = new Map(readJson(root, 'data/world/discoveries.json').eras.map((e) => [e.id, e]));
   return readJson(root, 'data/art/recipes/era_signifiers.json').eras.map((e) => ({
     id: e.key,
     index: e.index,
     label: e.label,
+    labelEs: byId.get(e.key)?.label ?? null,
+    requires: byId.get(e.key)?.requires ?? null,
   }));
 }
 
@@ -54,14 +59,25 @@ function careers(root) {
   return { tracks: c.tracks.map((t) => t.id), tiers };
 }
 
-// Discoveries: the only knowledge the sim tracks today is the medicine ladder
-// (data/people/medicine.json tiers, unlocked yearly by accumulated knowledge).
+// Discoveries: the medicine ladder (data/people/medicine.json, island-wide knowledge) and the
+// techniques of the discovery layer (data/world/discoveries.json, held town by town).
 function discoveries(root) {
-  return readJson(root, 'data/people/medicine.json').tiers.map((t) => ({
+  const medicine = readJson(root, 'data/people/medicine.json').tiers.map((t) => ({
     id: `medicine.${t.id.toLowerCase()}`,
+    kind: 'medicine',
     label: t.label,
     unlockKnowledge: t.unlockKnowledge,
   }));
+  const techniques = readJson(root, 'data/world/discoveries.json').techniques.map((t) => ({
+    id: t.id,
+    kind: 'technique',
+    label: t.label,
+    field: t.field,
+    threshold: t.threshold,
+    requires: t.requires,
+    opensRank: t.opensRank ?? null,
+  }));
+  return [...medicine, ...techniques];
 }
 
 // Endings: the sim has no ending table. These are the run-ending outcomes the built layers can

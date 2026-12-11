@@ -4,6 +4,7 @@
 //! index (factions to council groups, statutes to council statutes, career tiers to tracks
 //! and ranks, discoveries to medicine tiers) and rejects anything the sim cannot apply.
 //! The engine that applies a bundle is `era_layer.rs`.
+use super::discoveries::Need;
 use super::*;
 use crate::hash::Hasher;
 use serde::Deserialize;
@@ -170,8 +171,9 @@ struct RawBundle {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Condition {
     Metric(Metric, Op, i64),
-    /// Medicine tier index, and whether it must be known (true) or not yet (false).
-    Discovery(usize, bool),
+    /// A medicine tier (island-wide) or a technique of the discovery layer (held in the town;
+    /// never held while that layer is off), and whether it must be held (true) or not (false).
+    Discovery(Need, bool),
     Law(usize, bool),
     /// Council group index (owners, people, faithful) and its favor, 0..1000.
     Favor(usize, Op, i64),
@@ -263,14 +265,22 @@ fn condition(raw: &RawCondition, laws: &[RawLaw]) -> Result<Condition, String> {
     Ok(match raw {
         RawCondition::Metric { metric, op, value } => Condition::Metric(*metric, *op, *value),
         RawCondition::Discovery { discovery, op } => {
-            let tier = discovery
-                .strip_prefix("medicine.t")
-                .and_then(|t| t.parse::<usize>().ok())
-                .filter(|&t| t < medicine().tiers.len())
-                .ok_or_else(|| format!("unknown discovery {discovery}"))?;
+            let need = match discovery.strip_prefix("medicine.t") {
+                Some(tier) => tier
+                    .parse::<usize>()
+                    .ok()
+                    .filter(|&t| t < medicine().tiers.len())
+                    .map(Need::Medicine),
+                None => super::discoveries::rules()
+                    .techniques
+                    .iter()
+                    .position(|t| t.id == *discovery)
+                    .map(Need::Technique),
+            }
+            .ok_or_else(|| format!("unknown discovery {discovery}"))?;
             match op.as_str() {
-                "known" => Condition::Discovery(tier, true),
-                "unknown" => Condition::Discovery(tier, false),
+                "known" => Condition::Discovery(need, true),
+                "unknown" => Condition::Discovery(need, false),
                 _ => return Err(format!("bad discovery op {op}")),
             }
         }

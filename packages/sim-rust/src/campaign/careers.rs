@@ -465,7 +465,7 @@ impl Campaign {
         for town in 0..TOWN_COUNT {
             for track in 0..rules.tracks.len() {
                 for target in (2..=RANKS).rev() {
-                    if self.era_rank_closed(track, target) {
+                    if self.rank_closed(town, track, target) {
                         continue;
                     }
                     let group = self.group(world, town, track as u8);

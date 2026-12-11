@@ -5,37 +5,60 @@
   {
    "id": "origins-frontier",
    "index": 1,
-   "label": "Origins & Frontier"
+   "label": "Origins & Frontier",
+   "labelEs": "Orígenes y frontera",
+   "requires": []
   },
   {
    "id": "agrarian-civic",
    "index": 2,
-   "label": "Agrarian & Civic Rise"
+   "label": "Agrarian & Civic Rise",
+   "labelEs": "Auge agrario y cívico",
+   "requires": [
+    "agriculture.rotation",
+    "craft.iron_tools",
+    "letters.writing"
+   ]
   },
   {
    "id": "mercantile-industrial",
    "index": 3,
-   "label": "Mercantile & Industrial Shift"
+   "label": "Mercantile & Industrial Shift",
+   "labelEs": "Era mercantil e industrial",
+   "requires": [
+    "agriculture.watermill",
+    "trade.bookkeeping",
+    "letters.written_law",
+    "medicine.t3"
+   ]
   },
   {
    "id": "grid-broadcast",
    "index": 4,
-   "label": "Grid, Broadcast & Mass Society"
+   "label": "Grid, Broadcast & Mass Society",
+   "labelEs": "Red eléctrica y radiodifusión",
+   "requires": null
   },
   {
    "id": "internet-network",
    "index": 5,
-   "label": "Internet & Network Era"
+   "label": "Internet & Network Era",
+   "labelEs": "Internet y redes",
+   "requires": null
   },
   {
    "id": "automated-bio",
    "index": 6,
-   "label": "Automated & Bio-Transition"
+   "label": "Automated & Bio-Transition",
+   "labelEs": "Automatización y biotecnología",
+   "requires": null
   },
   {
    "id": "strata-horizon",
    "index": 7,
-   "label": "Strata Horizon (+500 Years)"
+   "label": "Strata Horizon (+500 Years)",
+   "labelEs": "Horizonte Strata",
+   "requires": null
   }
  ],
  "factions": [
@@ -383,38 +406,170 @@
  "discoveries": [
   {
    "id": "medicine.t0",
+   "kind": "medicine",
    "label": "folk remedy and untrained midwives",
    "unlockKnowledge": 0
   },
   {
    "id": "medicine.t1",
+   "kind": "medicine",
    "label": "herbalists and bonesetters",
    "unlockKnowledge": 200
   },
   {
    "id": "medicine.t2",
+   "kind": "medicine",
    "label": "learned physic and monastic hospitals",
    "unlockKnowledge": 800
   },
   {
    "id": "medicine.t3",
+   "kind": "medicine",
    "label": "public health and clean water",
    "unlockKnowledge": 2500
   },
   {
    "id": "medicine.t4",
+   "kind": "medicine",
    "label": "germ theory and antisepsis",
    "unlockKnowledge": 6000
   },
   {
    "id": "medicine.t5",
+   "kind": "medicine",
    "label": "vaccination",
    "unlockKnowledge": 12000
   },
   {
    "id": "medicine.t6",
+   "kind": "medicine",
    "label": "antibiotics and transfusion",
    "unlockKnowledge": 24000
+  },
+  {
+   "id": "craft.iron_tools",
+   "kind": "technique",
+   "label": "herramientas de hierro",
+   "field": "craft",
+   "threshold": 2000,
+   "requires": [],
+   "opensRank": null
+  },
+  {
+   "id": "agriculture.rotation",
+   "kind": "technique",
+   "label": "rotación de cultivos",
+   "field": "agriculture",
+   "threshold": 2000,
+   "requires": [],
+   "opensRank": null
+  },
+  {
+   "id": "trade.weights",
+   "kind": "technique",
+   "label": "pesas y medidas",
+   "field": "trade",
+   "threshold": 2000,
+   "requires": [],
+   "opensRank": null
+  },
+  {
+   "id": "letters.writing",
+   "kind": "technique",
+   "label": "escritura",
+   "field": "letters",
+   "threshold": 2000,
+   "requires": [],
+   "opensRank": {
+    "track": "faith",
+    "rank": 6
+   }
+  },
+  {
+   "id": "craft.masonry",
+   "kind": "technique",
+   "label": "albañilería",
+   "field": "craft",
+   "threshold": 3000,
+   "requires": [
+    "craft.iron_tools"
+   ],
+   "opensRank": {
+    "track": "craft",
+    "rank": 6
+   }
+  },
+  {
+   "id": "agriculture.heavy_plough",
+   "kind": "technique",
+   "label": "arado pesado",
+   "field": "agriculture",
+   "threshold": 3000,
+   "requires": [
+    "agriculture.rotation",
+    "craft.iron_tools"
+   ],
+   "opensRank": null
+  },
+  {
+   "id": "letters.written_law",
+   "kind": "technique",
+   "label": "leyes escritas",
+   "field": "letters",
+   "threshold": 3000,
+   "requires": [
+    "letters.writing"
+   ],
+   "opensRank": null
+  },
+  {
+   "id": "trade.bookkeeping",
+   "kind": "technique",
+   "label": "contabilidad",
+   "field": "trade",
+   "threshold": 3000,
+   "requires": [
+    "trade.weights",
+    "letters.writing"
+   ],
+   "opensRank": {
+    "track": "trade",
+    "rank": 6
+   }
+  },
+  {
+   "id": "agriculture.watermill",
+   "kind": "technique",
+   "label": "molino de agua",
+   "field": "agriculture",
+   "threshold": 5000,
+   "requires": [
+    "agriculture.heavy_plough",
+    "craft.masonry"
+   ],
+   "opensRank": null
+  },
+  {
+   "id": "trade.charts",
+   "kind": "technique",
+   "label": "cartas de navegación",
+   "field": "trade",
+   "threshold": 5000,
+   "requires": [
+    "trade.bookkeeping"
+   ],
+   "opensRank": null
+  },
+  {
+   "id": "letters.schools",
+   "kind": "technique",
+   "label": "escuelas",
+   "field": "letters",
+   "threshold": 5000,
+   "requires": [
+    "letters.written_law"
+   ],
+   "opensRank": null
   }
  ],
  "endings": [

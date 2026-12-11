@@ -9,6 +9,7 @@ fn run(economy: bool) -> World {
         economy,
         traits: false,
         era_rules: false,
+        discoveries: false,
         codes: false,
         ..CampaignOptions::ALL
     };

@@ -27,7 +27,7 @@
     "EventId": { "type": "string", "pattern": "^evt_[a-z0-9]+(_[a-z0-9]+)*$", "maxLength": 40 },
     "ModifierId": { "type": "string", "pattern": "^mod_[a-z0-9]+(_[a-z0-9]+)*$", "maxLength": 40 },
     "CareerTierId": { "type": "string", "pattern": "^[a-z]+\\.r([1-9]|10)$" },
-    "DiscoveryId": { "type": "string", "pattern": "^[a-z]+\\.t[0-9]+$" },
+    "DiscoveryId": { "type": "string", "pattern": "^[a-z]+\\.(t[0-9]+|[a-z]+(_[a-z]+)*)$", "description": "A medicine tier (medicine.tN) or a technique of data/world/discoveries.json; gate 2 checks it exists." },
     "EndingId": { "type": "string", "pattern": "^[a-z]+(_[a-z]+)*$", "maxLength": 32 },
     "Name": { "type": "string", "minLength": 3, "maxLength": 48 },
     "Summary": { "type": "string", "minLength": 3, "maxLength": 160 },
