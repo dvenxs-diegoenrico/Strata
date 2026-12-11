@@ -13,6 +13,7 @@ pub mod inspector;
 pub mod life;
 pub mod lineage;
 pub mod menu;
+pub mod preview;
 pub mod save;
 pub mod settlement;
 pub mod sheet;

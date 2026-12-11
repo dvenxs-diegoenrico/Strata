@@ -36,9 +36,10 @@ pub fn sheet(world: &World, page: usize) -> Sheet {
     let pages = items.len().div_ceil(ROWS).max(1);
     let page = page.min(pages - 1);
     for story in items.iter().skip(page * ROWS).take(ROWS) {
-        sheet
-            .left
-            .push(Item::Line(shorten(&story.title, 62), Tone::Plain));
+        sheet.left.push(Item::Badge {
+            icon: icon_for(story.pattern),
+            text: shorten(&story.title, 62),
+        });
         sheet.left.push(Item::Line(
             format!(
                 "{} · {} · drama {}",

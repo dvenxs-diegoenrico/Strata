@@ -1,5 +1,16 @@
 # STRATA — progress log
 
+## Bevy, parte 8: paridad con macroquad
+
+- Abasto (R) entre pueblos, con envíos, raciones y, en sequía, la mudanza de un hogar.
+- Censo con búsqueda, filtros, seguidos y familia.
+- Legado al morir la vida seguida y cartas de decisión que pausan el reloj.
+- Una partida nueva funda Puerto en una casilla de la isla 3D; después, obras de Puerto (T) e inspector (I).
+- La isla detrás del menú es la vista previa de la semilla; las historias llevan sus insignias.
+- Arreglo: la isla ya no se queda en blanco si se reconstruye mientras compilan los shaders.
+- Pendiente: medir la interfaz en pantallas chicas, probar la web en un navegador y retirar macroquad (con el sí de
+  Diego).
+
 ## Bevy, parte 7: Bevy pasa a ser el juego (en curso)
 
 - `cargo strata jugar` y `cargo run` abren el juego de Bevy. El de macroquad sigue en `cargo strata clasico`.

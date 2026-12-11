@@ -8,6 +8,7 @@ use bevy::time::TimeUpdateStrategy;
 use strata_bevy::camera::Orbit;
 use strata_bevy::game::Game;
 use strata_bevy::panels::Panels;
+use strata_bevy::preview::Preview;
 use strata_bevy::sim::{Sim, SimClock};
 use strata_bevy::{Relief, StrataPlugin};
 use strata_panels::menu::Order;
@@ -330,6 +331,61 @@ fn the_menu_holds_the_world_until_a_new_game_builds_a_fresh_island() {
         app.world().resource::<Sim>().world().population(),
         fresh.population(),
         "the island is the one the seed makes"
+    );
+}
+
+#[test]
+fn the_menu_shows_the_island_of_the_seed_typed_before_a_game_starts() {
+    let mut app = app_on_menu(42);
+    app.update();
+    let summary = app.world().resource::<Preview>().summary.clone();
+    assert!(
+        summary.contains("isla"),
+        "the card names the island: {summary}"
+    );
+    let generation = app.world().resource::<Sim>().generation();
+    app.world_mut().resource_mut::<Game>().title.seed_text = "7".into();
+    app.update();
+    assert_eq!(
+        app.world().resource::<Sim>().world().seed(),
+        42,
+        "the island waits for the seed to settle"
+    );
+    for _ in 0..4 {
+        app.update();
+    }
+    let sim = app.world().resource::<Sim>();
+    assert_eq!(
+        sim.world().seed(),
+        7,
+        "the island behind the menu is the new seed's"
+    );
+    assert!(sim.generation() > generation);
+    assert_eq!(sim.world().tick(), 0, "nothing lives under the menu");
+    let game = app.world().resource::<Game>();
+    assert!(game.title.open && !game.title.started);
+    assert_ne!(app.world().resource::<Preview>().summary, summary);
+    assert_eq!(count_of::<Relief>(&mut app), 1);
+
+    // Once a game is under way, the seed field only describes the next island.
+    carry_out(
+        &mut app,
+        Order::Start {
+            seed: 7,
+            difficulty: Difficulty::Gentle,
+        },
+    );
+    let mut game = app.world_mut().resource_mut::<Game>();
+    game.founding = false;
+    game.title.open = true;
+    game.title.seed_text = "9".into();
+    for _ in 0..6 {
+        app.update();
+    }
+    assert_eq!(
+        app.world().resource::<Sim>().world().seed(),
+        7,
+        "the game in play stays behind the menu"
     );
 }
 

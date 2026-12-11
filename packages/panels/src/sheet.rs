@@ -67,6 +67,11 @@ pub enum Item {
     },
     /// Columns of a chart: a label under each bar.
     Bars(Vec<(String, u32)>),
+    /// A line led by one of the packed badge icons (`assets/packed/icons.png`), by short name.
+    Badge {
+        icon: &'static str,
+        text: String,
+    },
     Gap,
 }
 
@@ -103,7 +108,9 @@ impl Sheet {
         out.extend(self.tabs.iter().cloned());
         for item in self.left.iter().chain(&self.right) {
             match item {
-                Item::Heading(text) | Item::Line(text, _) => out.push(text.clone()),
+                Item::Heading(text) | Item::Line(text, _) | Item::Badge { text, .. } => {
+                    out.push(text.clone())
+                }
                 Item::Meter { name, value, .. } => out.push(format!("{name} {value}")),
                 Item::Row { lead, text, .. } => out.push(format!("{lead} {text}")),
                 Item::Bars(bars) => out.extend(bars.iter().map(|(l, v)| format!("{l} {v}"))),

@@ -10,11 +10,13 @@ pub mod atlas;
 pub mod camera;
 pub mod game;
 pub mod hud;
+pub mod icons;
 pub mod look;
 pub mod palette;
 pub mod panels;
 pub mod people;
 pub mod plan;
+pub mod preview;
 pub mod relief;
 pub mod scenery;
 pub mod seasons;
@@ -64,7 +66,8 @@ impl Plugin for StrataPlugin {
             .insert_resource(panels::Panels::default())
             .insert_resource(game::Game::new(self.seed, self.title))
             .insert_resource(Paints(palette))
-            .add_systems(Startup, (spawn_world, hud::spawn_status))
+            .insert_resource(preview::Preview::default())
+            .add_systems(Startup, (spawn_world, hud::spawn_status, icons::load_icons))
             .add_systems(
                 Update,
                 (
@@ -79,6 +82,7 @@ impl Plugin for StrataPlugin {
                         plan::pick_tile,
                         plan::hold_founding,
                         game::title_clicks,
+                        preview::preview_world,
                         sim::advance_sim.run_if(game::running),
                         panels::farewell.run_if(game::title_closed),
                         panels::offer_card.run_if(game::title_closed),
@@ -95,6 +99,7 @@ impl Plugin for StrataPlugin {
                         panels::draw_panels,
                         plan::mark_tiles,
                         game::draw_title,
+                        preview::draw_preview,
                         game::draw_tour,
                         panels::panel_hover,
                     )

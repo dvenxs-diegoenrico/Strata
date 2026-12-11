@@ -393,6 +393,7 @@ pub fn draw_panels(
     sim: Res<Sim>,
     game: Res<Game>,
     font: Option<Res<UiFont>>,
+    icons: Option<Res<crate::icons::Icons>>,
     mut panels: ResMut<Panels>,
     roots: Query<Entity, With<PanelRoot>>,
 ) {
@@ -426,6 +427,7 @@ pub fn draw_panels(
         &mut commands,
         &sheet,
         &font,
+        icons.as_deref(),
         !welcome && !game.founding,
         docked,
     );
@@ -486,6 +488,7 @@ pub fn spawn_sheet(
     commands: &mut Commands,
     sheet: &Sheet,
     font: &Handle<Font>,
+    icons: Option<&crate::icons::Icons>,
     close: bool,
     docked: bool,
 ) {
@@ -608,7 +611,7 @@ pub fn spawn_sheet(
             ))
             .id();
         for item in items.iter() {
-            spawn_item(commands, side, item, font);
+            spawn_item(commands, side, item, font, icons);
         }
     }
     let foot = commands
@@ -672,8 +675,31 @@ pub fn spawn_sheet(
     }
 }
 
-fn spawn_item(commands: &mut Commands, parent: Entity, item: &Item, font: &Handle<Font>) {
+fn spawn_item(
+    commands: &mut Commands,
+    parent: Entity,
+    item: &Item,
+    font: &Handle<Font>,
+    icons: Option<&crate::icons::Icons>,
+) {
     match item {
+        Item::Badge { icon, text } => {
+            let row = commands
+                .spawn((
+                    Node {
+                        align_items: AlignItems::Center,
+                        column_gap: px(12),
+                        margin: UiRect::top(px(2)),
+                        ..default()
+                    },
+                    ChildOf(parent),
+                ))
+                .id();
+            if let Some(badge) = icons.and_then(|icons| icons.badge(icon)) {
+                commands.spawn((badge, ChildOf(row)));
+            }
+            commands.spawn((words(font, text.clone(), 18.0, TEXT), ChildOf(row)));
+        }
         Item::Heading(text) => {
             commands.spawn((
                 words(font, text.to_uppercase(), 13.0, GOLD),

@@ -121,15 +121,16 @@ lectura) y únicamente el reloj (`advance_sim`) y los comandos del jugador lo pi
 
    Paridad con macroquad:
 
-   | Hecho en Bevy | Pendiente |
+   | Hecho en Bevy (partes 6 y 8) | Pendiente |
    | --- | --- |
-   | Menú de inicio, semilla y dificultad | Vista previa del mundo en el menú |
-   | Guardar y cargar (archivo compartido) | Abasto (comercio y reservas entre pueblos) |
-   | Modo Vida y actividades | Mudanza de pueblo y legado al morir |
-   | Decretos y sequía | Cartas |
-   | Órdenes del gobierno | Planificador de asentamientos e inspector |
-   | Guía de primera jugada (sin el paso de abasto) | Lista de vigilados (S) y búsqueda y filtros del censo |
-   | Crónica, historias, linaje, censo, guía | Iconos de las historias y medir la interfaz en pantallas chicas |
+   | Menú de inicio, semilla, dificultad y vista previa del mundo | Medir la interfaz en pantallas chicas |
+   | Guardar y cargar (archivo compartido) | Probar la web en un navegador con WebGPU |
+   | Modo Vida, actividades, cartas y legado al morir | |
+   | Decretos, sequía y mudanza de un hogar | |
+   | Órdenes del gobierno, abasto entre pueblos | |
+   | Fundar Puerto, sus obras e inspector de desarrollo | |
+   | Censo con búsqueda, filtros y seguidos | |
+   | Crónica, historias con insignias, linaje, guía | |
 7. **Cambio de juego por defecto** (en curso). Hecho: `strata-bevy` es el miembro por defecto del workspace y
    `cargo strata jugar` lo abre (el juego de macroquad queda en `cargo strata clasico`, `visor` y `vida`). La web usa
    WebGPU, no WebGL2, porque la tinta lee la profundidad y las normales del prepase: `cargo strata web` compila con el
@@ -142,6 +143,23 @@ lectura) y únicamente el reloj (`advance_sim`) y los comandos del jugador lo pi
    pasaron a `assets/fonts`, donde las leen los dos juegos. La CI de Bevy arma la versión web en Linux y la guarda
    como artefacto `strata-web`; la de Rust sigue compilando macroquad para el navegador mientras exista.
    Pendiente: retirar `apps/native` y `vendor/macroquad`, solo con tu sí; probar la web en un navegador con WebGPU.
+8. **Paridad con macroquad** (hecho, en la rama). `strata-panels` gana, sin motor, lo que le faltaba a Bevy del
+   juego de macroquad. Abasto (R): grano por pueblo, quién comió el último día y por qué no, envíos por tierra o en
+   barco y reparto de emergencia; en sequía, trasladar un hogar a otro pueblo de la isla con cupo. Censo con búsqueda
+   por nombre o número, filtros por estado, la lista de seguidos (S marca a la persona abierta) y su familia. Al morir
+   la vida seguida la partida se pausa con una despedida: causa, fecha, hijos y quién puede seguir el linaje. Las
+   cartas de decisión se ofrecen solas al llegar, pausan el reloj y se pueden dejar para luego una semana. Una
+   partida nueva empieza eligiendo en la isla dónde fundar Puerto, con las casillas posibles resaltadas en 3D; luego
+   su cuadrilla levanta huerto y pesquería (T) en las casillas que se pulsan. Inspector de desarrollo (I) con los
+   datos de cada pueblo y de la casilla pulsada. Los paneles que eligen casillas se acoplan a la derecha para dejar
+   la isla a la vista. La vista previa del mundo es la propia isla 3D detrás del menú: antes de empezar se reconstruye
+   para la semilla escrita (cuando lleva 0,35 s sin cambiar) y una ficha dice su forma, clima, tamaño e islas, y lo
+   que da la casilla bajo el cursor; con una partida en curso, la isla de fondo sigue siendo la partida. Las
+   historias llevan su insignia de `assets/packed/icons.png`. La cámara ya no se crea de nuevo con cada isla: una
+   cámara creada mientras compilaban los shaders podía quedarse en blanco. Opciones de captura nuevas: `--panel
+   abasto|fundar|obras|inspector`. Pruebas nuevas: abasto y raciones, mudanza en sequía, despedida y linaje, cartas,
+   fundar y construir, inspector, vista previa del menú, insignias de cada historia y, sin ventana, que fundar
+   Puerto reconstruye la isla con la misma cámara.
 
 ## Riesgos
 
@@ -167,9 +185,11 @@ cargo test -p strata-bevy --locked   # pruebas de la vista nueva
 
 Controles: arrastrar con el botón izquierdo o Q y E giran, la rueda acerca y aleja, WASD o flechas
 mueven el foco, espacio pausa, 1 a 4 cambian la velocidad. C crónica, H historias, F linaje, P censo, O gobierno y
-G guía, V vida y B decretos; Esc cierra el panel o, sin panel, abre el menú. F5 guarda y F9 carga. `cargo strata jugar -- --captura vista.png` guarda una
+G guía, V vida, B decretos, R abasto, T obras de Puerto e I inspector; Esc cierra el panel o, sin panel, abre el
+menú. Con las obras o el inspector abiertos, un clic en la isla elige la casilla. F5 guarda y F9 carga. `cargo strata jugar -- --captura vista.png` guarda una
 imagen y cierra (opciones: `--cuadros N`, `--distancia D`, `--pueblo P` para mirar el pueblo 1 a 5,
-`--dias N` para avanzar la partida antes, `--panel P` para abrir un panel, `--menu si` y `--inicio si` para el
+`--dias N` para avanzar la partida antes, `--panel P` para abrir un panel (también `abasto`, `fundar`, `obras` e
+`inspector`), `--menu si` y `--inicio si` para el
 menú y la bienvenida); sale con código 3 si el cuadro sale casi liso.
 
 En Linux, Bevy necesita `libwayland-dev` y `libxkbcommon-dev` para compilar (los mismos que instala la CI).
