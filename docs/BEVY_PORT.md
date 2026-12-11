@@ -1,6 +1,6 @@
 # Paso de macroquad a Bevy
 
-Estado: **partes 1 a 6 hechas** en la rama `strata/bevy`. Decisión del 10 de diciembre de 2026: el juego pasa a Bevy
+Estado: **partes 1 a 6 hechas y la 7 en curso** en la rama `strata/bevy`. Decisión del 10 de diciembre de 2026: el juego pasa a Bevy
 para llegar a la calidad de la Biblia de arte v2 (borrador vivo, fuera del repo; cuando se cierre, reemplaza a
 `docs/ART_BIBLE.md`). Las reglas de la v2 que guían este plan:
 
@@ -19,7 +19,7 @@ para llegar a la calidad de la Biblia de arte v2 (borrador vivo, fuera del repo;
 | `packages/sim-rust` (`strata-sim`) | **Se conserva entera.** Sigue pura y sin dependencias de motor. Bevy solo la lee y le manda comandos. |
 | `data/` | Se conserva. El render lee la paleta y el terreno de aquí, nada se escribe a mano en Rust. |
 | `tools/art-gen`, `assets/packed`, `cargo strata arte` | Se conservan. Las texturas de pixel art de las partes 3 y 4 salen de aquí. |
-| `tools/strata` | Se conserva; gana `cargo strata bevy`. Empaquetado web/Windows/Mac pasa a Bevy en la parte 7. |
+| `tools/strata` | Se conserva. Desde la parte 7, `jugar`, `web`, `windows` y `mac` usan Bevy; `clasico`, `visor` y `vida` abren macroquad. |
 | `apps/native` (macroquad, ~16 mil líneas) | Se reescribe por partes en `apps/bevy`. Sigue siendo el juego por defecto hasta la parte 7. |
 | `vendor/macroquad` | Se borra cuando `apps/native` se retire (parte 7, con tu sí). |
 | `tools/viewer-3d` (Three.js) | Referencia visual del HD-2D; se retira cuando Bevy lo supere. |
@@ -130,8 +130,18 @@ lectura) y únicamente el reloj (`advance_sim`) y los comandos del jugador lo pi
    | Órdenes del gobierno | Planificador de asentamientos e inspector |
    | Guía de primera jugada (sin el paso de abasto) | Lista de vigilados (S) y búsqueda y filtros del censo |
    | Crónica, historias, linaje, censo, guía | Iconos de las historias y medir la interfaz en pantallas chicas |
-7. **Cambio de juego por defecto.** WebAssembly (WebGL2/WebGPU), empaquetado en `cargo strata`, `strata-bevy` pasa a
-   ser el miembro por defecto y se retiran `apps/native` y `vendor/macroquad`. Mezclar a `main` y borrar solo con tu sí.
+7. **Cambio de juego por defecto** (en curso). Hecho: `strata-bevy` es el miembro por defecto del workspace y
+   `cargo strata jugar` lo abre (el juego de macroquad queda en `cargo strata clasico`, `visor` y `vida`). La web usa
+   WebGPU, no WebGL2, porque la tinta lee la profundidad y las normales del prepase: `cargo strata web` compila con el
+   perfil `web` (optimizado por tamaño), pasa el módulo por `wasm-bindgen` (la versión que fija `Cargo.lock`; el
+   comando dice cómo instalarla) y deja `index.html`, `strata.js`, `strata_bg.wasm` y las licencias en
+   `dist/strata-web`. La página avisa en español si el navegador no tiene WebGPU. En la web la partida se guarda en el
+   almacenamiento del navegador, con la misma clave y el mismo formato que la web de macroquad. `cargo strata servir`
+   sirve cualquier página, script o módulo de esa carpeta. `cargo strata windows` y `mac` empaquetan `strata-bevy`
+   (versión 0.15.0, mismo identificador de instalación, así reemplaza a la demo anterior). La letra y su licencia
+   pasaron a `assets/fonts`, donde las leen los dos juegos. La CI de Bevy arma la versión web en Linux y la guarda
+   como artefacto `strata-web`; la de Rust sigue compilando macroquad para el navegador mientras exista.
+   Pendiente: retirar `apps/native` y `vendor/macroquad`, solo con tu sí; probar la web en un navegador con WebGPU.
 
 ## Riesgos
 
@@ -150,13 +160,14 @@ lectura) y únicamente el reloj (`advance_sim`) y los comandos del jugador lo pi
 ## Cómo correrlo
 
 ```sh
-cargo strata bevy                    # o: cargo run --release -p strata-bevy
+cargo strata jugar                   # o: cargo run --release (Bevy es el miembro por defecto)
+cargo strata web && cargo strata servir   # la versión para navegador, en http://127.0.0.1:8080
 cargo test -p strata-bevy --locked   # pruebas de la vista nueva
 ```
 
 Controles: arrastrar con el botón izquierdo o Q y E giran, la rueda acerca y aleja, WASD o flechas
 mueven el foco, espacio pausa, 1 a 4 cambian la velocidad. C crónica, H historias, F linaje, P censo, O gobierno y
-G guía, V vida y B decretos; Esc cierra el panel o, sin panel, abre el menú. F5 guarda y F9 carga. `cargo strata bevy -- --captura vista.png` guarda una
+G guía, V vida y B decretos; Esc cierra el panel o, sin panel, abre el menú. F5 guarda y F9 carga. `cargo strata jugar -- --captura vista.png` guarda una
 imagen y cierra (opciones: `--cuadros N`, `--distancia D`, `--pueblo P` para mirar el pueblo 1 a 5,
 `--dias N` para avanzar la partida antes, `--panel P` para abrir un panel, `--menu si` y `--inicio si` para el
 menú y la bienvenida); sale con código 3 si el cuadro sale casi liso.

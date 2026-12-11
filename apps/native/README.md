@@ -96,9 +96,12 @@ Desde la raíz del repositorio, con Rust estable y las herramientas de
 compilación del sistema:
 
 ```sh
-cargo run --release --locked
+cargo run --release --locked -p strata-native
 cargo test --workspace --release --locked
 ```
+
+Desde la parte 7 del paso a Bevy, `cargo strata windows`, `mac` y `web`
+empaquetan el juego de Bevy; lo que sigue describe esos comandos.
 
 ### Windows
 
@@ -124,15 +127,14 @@ para firmar con Developer ID antes de notarizar.
 
 Con el target wasm de Rust:
 
+Desde la parte 7 del paso a Bevy, `cargo strata web` empaqueta el juego
+de Bevy (ver `docs/DESARROLLO.md`). Este juego sigue compilando para el
+navegador con:
+
 ```sh
 rustup target add wasm32-unknown-unknown
-cargo strata web
-cargo strata servir
+cargo build --release --locked -p strata-native --target wasm32-unknown-unknown
 ```
-
-Abre `http://127.0.0.1:8080`. Para alojarlo en otro servidor, sirve el
-archivo `.wasm` con el MIME `application/wasm`. El empaquetador de Rust
-copia los adaptadores del navegador junto con el juego.
 
 ## Desarrollo
 

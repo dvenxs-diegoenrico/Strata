@@ -20,7 +20,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
 Source: "{#StrataTarget}\release\strata-native.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\assets\OFL.txt"; DestDir: "{app}\Licenses"; DestName: "Atkinson-Hyperlegible-OFL.txt"; Flags: ignoreversion
+Source: "..\..\..\assets\fonts\OFL.txt"; DestDir: "{app}\Licenses"; DestName: "Atkinson-Hyperlegible-OFL.txt"; Flags: ignoreversion
 Source: "{#StrataTarget}\strata-notices\*"; DestDir: "{app}\Licenses"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
 
 [Icons]

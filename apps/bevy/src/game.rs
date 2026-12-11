@@ -55,13 +55,6 @@ impl Game {
         self.tour == Some(Stage::Welcome) && !self.title.open
     }
 
-    fn slot(&self) -> Result<PathBuf, &'static str> {
-        match &self.slot {
-            Some(path) => Ok(path.clone()),
-            None => save::file::default_path(),
-        }
-    }
-
     fn tell(&mut self, text: impl Into<String>, now: f64) {
         let text = text.into();
         if self.title.open {
@@ -82,10 +75,8 @@ impl Game {
                 panels.view = None;
             }
             Order::Load => {
-                let loaded = self
-                    .slot()
-                    .and_then(|path| save::file::read(&path))
-                    .and_then(|bytes| save::decode(&bytes));
+                let loaded =
+                    storage::read(self.slot.as_deref()).and_then(|bytes| save::decode(&bytes));
                 match loaded {
                     Ok(slot) => {
                         sim.replace(slot.world);
@@ -103,9 +94,7 @@ impl Game {
                 let world = sim.world();
                 let followed = world.campaign().and_then(|campaign| campaign.followed());
                 let bytes = save::encode(world, &self.watched, followed);
-                let written = self
-                    .slot()
-                    .and_then(|path| save::file::write(&path, &bytes));
+                let written = storage::write(self.slot.as_deref(), &bytes);
                 self.tell(
                     match written {
                         Ok(()) => "Partida guardada.",
@@ -135,6 +124,64 @@ impl Game {
         } else if next.is_none() && step == Step::Skip {
             panels.view = None;
         }
+    }
+}
+
+/// Where the saved game lives: a file on a desktop, the browser's storage on the web.
+#[cfg(not(target_arch = "wasm32"))]
+mod storage {
+    use std::path::Path;
+    use strata_panels::save::file;
+
+    pub(super) fn write(slot: Option<&Path>, bytes: &[u8]) -> Result<(), &'static str> {
+        match slot {
+            Some(path) => file::write(path, bytes),
+            None => file::write(&file::default_path()?, bytes),
+        }
+    }
+
+    pub(super) fn read(slot: Option<&Path>) -> Result<Vec<u8>, &'static str> {
+        match slot {
+            Some(path) => file::read(path),
+            None => file::read(&file::default_path()?),
+        }
+    }
+}
+
+/// On the web the save goes to the page's local storage, in base64 under the key the macroquad web
+/// game uses. `slot` is a desktop path and has no meaning here.
+#[cfg(target_arch = "wasm32")]
+mod storage {
+    use base64::{engine::general_purpose::STANDARD, Engine as _};
+    use std::path::Path;
+    use strata_panels::save::MAX_FILE;
+
+    const KEY: &str = "strata.partida.v1";
+
+    fn local() -> Result<web_sys::Storage, &'static str> {
+        web_sys::window()
+            .and_then(|window| window.local_storage().ok().flatten())
+            .ok_or("Este navegador no deja guardar partidas.")
+    }
+
+    pub(super) fn write(_slot: Option<&Path>, bytes: &[u8]) -> Result<(), &'static str> {
+        local()?
+            .set_item(KEY, &STANDARD.encode(bytes))
+            .map_err(|_| "El navegador no pudo guardar la partida.")
+    }
+
+    pub(super) fn read(_slot: Option<&Path>) -> Result<Vec<u8>, &'static str> {
+        let encoded = local()?
+            .get_item(KEY)
+            .ok()
+            .flatten()
+            .ok_or("Todavía no hay una partida guardada.")?;
+        if encoded.len() > MAX_FILE.div_ceil(3) * 4 {
+            return Err("Tamaño de partida inválido.");
+        }
+        STANDARD
+            .decode(encoded)
+            .map_err(|_| "No se pudo leer la partida del navegador.")
     }
 }
 

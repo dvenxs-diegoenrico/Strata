@@ -25,11 +25,12 @@ jobs:
       - name: Validate game art
         if: runner.os == 'Linux'
         run: cargo +stable strata arte validate
-      - name: Package WebAssembly
+      # The macroquad game, while it lives, keeps building for the browser.
+      - name: Build the macroquad game for WebAssembly
         if: runner.os == 'Linux'
         run: |
           rustup target add wasm32-unknown-unknown --toolchain stable
-          cargo +stable strata web
+          cargo +stable build --release --locked -p strata-native --target wasm32-unknown-unknown
 
   # La vista en Bevy (docs/BEVY_PORT.md) va aparte: tarda más en compilar y así no frena las
   # pruebas de la simulación. Sus pruebas corren sin ventana.
@@ -59,3 +60,16 @@ jobs:
           name: vista-bevy
           path: vista-bevy.png
           if-no-files-found: ignore
+      # The browser build (WebGPU), packaged as `cargo strata web` makes it.
+      - name: Package for the browser
+        if: runner.os == 'Linux'
+        run: |
+          rustup target add wasm32-unknown-unknown --toolchain stable
+          cargo +stable install wasm-bindgen-cli --version "$(cargo +stable metadata --locked --format-version 1 | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')" --locked
+          cargo +stable strata web
+      - name: Keep the browser build
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: strata-web
+          path: dist/strata-web
