@@ -1,6 +1,6 @@
 //! The player's orders: a town's works and decrees, and the choices of the followed life. Each one
 //! goes through the simulation's own checks and answers with the line the player reads.
-use strata_sim::campaign::{sea_travel_days, Activity};
+use strata_sim::campaign::{sea_travel_days, Activity, WorkKind};
 use strata_sim::demo_world::{Decree, World, TOWN_NAMES};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -24,6 +24,14 @@ pub enum Command {
     Grain(usize, usize),
     /// Open a week of emergency rations in a town.
     Rations(usize),
+    /// Move a resident's whole household out of a town in drought.
+    Relocate(usize, usize),
+    /// Answer a person's decision card with one of its options.
+    Card(usize, usize),
+    /// Found Puerto on a tile, at the very start of a game.
+    Found(usize),
+    /// Set Puerto's crew to build a work on a tile.
+    Build(usize, WorkKind),
 }
 
 impl Command {
@@ -85,6 +93,21 @@ impl Command {
             Self::Rations(town) => world
                 .open_rations(town)
                 .map(|()| "Reparto aprobado para los próximos siete días.".into()),
+            Self::Relocate(person, to) => world.relocate_household(person, to).map(|plan| {
+                format!(
+                    "{} personas se mudaron de {} a {}.",
+                    plan.members, TOWN_NAMES[plan.origin], TOWN_NAMES[plan.destination]
+                )
+            }),
+            Self::Card(person, option) => world
+                .choose_card(person, option)
+                .map(|()| "Decisión tomada. Mira la crónica.".into()),
+            Self::Found(tile) => world
+                .found_puerto(tile)
+                .map(|()| "Puerto se fundó: su cuadrilla ya puede levantar obras.".into()),
+            Self::Build(tile, kind) => world
+                .build_puerto(tile, kind)
+                .map(|()| format!("Puerto inició la obra · {}.", kind.name())),
             Self::Follow(person) => world
                 .follow(person)
                 .map(|()| format!("Sigues la vida de {}.", world.person(person).name(person))),

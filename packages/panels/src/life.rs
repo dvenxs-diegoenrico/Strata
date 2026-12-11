@@ -1,7 +1,9 @@
 //! La ficha de la vida seguida: quién es, cómo está, su oficio y la actividad de su próxima
 //! jornada. Es el modo Vida del juego de macroquad, con las mismas palabras.
-use strata_sim::campaign::{rank_title, track_count, track_name, Activity, Campaign, EventKind};
-use strata_sim::demo_world::World;
+use strata_sim::campaign::{
+    rank_title, track_count, track_name, Activity, Campaign, EventKind, Life, Relation,
+};
+use strata_sim::demo_world::{World, TOWN_NAMES};
 
 use crate::command::Command;
 use crate::sheet::{Action, Item, Sheet, Tone};
@@ -76,6 +78,8 @@ pub fn can_switch(campaign: &Campaign, id: usize) -> bool {
 pub struct Draft {
     pub activity: Option<Activity>,
     pub result: Option<(usize, u32)>,
+    /// The pending decision card is on show instead of the life.
+    pub card: bool,
 }
 
 pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
@@ -95,6 +99,13 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
             .push(("Abrir el censo".into(), Action::Show(crate::Kind::Census)));
         return sheet;
     };
+    if life.death.is_some() {
+        return farewell(world, id, life);
+    }
+    let card = world.card(id);
+    if let Some(card) = card.as_ref().filter(|_| draft.card) {
+        return crate::card::sheet(world, card);
+    }
     let person = world.person(id);
     let age = person.age(world.month());
     let coins = campaign
@@ -220,8 +231,81 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
             .right
             .push(Item::Line("Embarazo registrado".into(), Tone::Accent));
     }
+    if card.is_some() {
+        sheet
+            .buttons
+            .insert(0, ("Decisión pendiente".into(), Action::Card));
+    }
     sheet.buttons.push((
         "Historial personal".into(),
+        Action::Show(crate::Kind::Chronicle),
+    ));
+    sheet
+}
+
+/// The farewell when the followed life ends: who they were, how they died, and up to three living
+/// people who can carry the lineage on, best claim first (the "Despedida" of the macroquad game).
+pub fn farewell(world: &World, id: usize, life: &Life) -> Sheet {
+    let person = world.person(id);
+    let mut sheet = Sheet::new(person.name(id));
+    sheet.subtitle = format!(
+        "Despedida · {} años · {} · Generación {}",
+        person.age(world.month()),
+        TOWN_NAMES[person.town],
+        person.generation
+    );
+    if let Some(cause) = life.death {
+        sheet.line(
+            format!(
+                "Falleció por {} · {}",
+                cause.name(),
+                date(life.died_day.unwrap_or_default())
+            ),
+            Tone::Accent,
+        );
+    }
+    let children = match life.children.len() {
+        1 => "1 hijo".into(),
+        n => format!("{n} hijos"),
+    };
+    sheet.line(format!("Casa {} · {children}", life.house + 1), Tone::Muted);
+    sheet.left.push(Item::Gap);
+    sheet.left.push(Item::Heading("Continuar el linaje".into()));
+    let candidates = world.lineage_candidates(id);
+    if candidates.is_empty() {
+        sheet.line("No queda nadie vivo en la isla.", Tone::Muted);
+    } else if candidates[0].relation == Relation::Stranger {
+        for line in wrap(
+            "No quedan parientes vivos: toma una vida al azar del pueblo o elige en el censo.",
+            44,
+        ) {
+            sheet.left.push(Item::Line(line, Tone::Muted));
+        }
+    }
+    for candidate in candidates {
+        let heir = world.person(candidate.id);
+        let age = match heir.age(world.month()) {
+            0 => "menor de 1 año".into(),
+            1 => "1 año".into(),
+            n => format!("{n} años"),
+        };
+        sheet.left.push(Item::Row {
+            lead: format!(
+                "{} · {}",
+                heir.name(candidate.id),
+                candidate.relation.label(heir.female)
+            ),
+            text: format!("{age} · {}", TOWN_NAMES[heir.town]),
+            action: Action::Run(Command::Follow(candidate.id)),
+            selected: false,
+        });
+    }
+    sheet.buttons.push((
+        "Elegir en el censo".into(),
+        Action::Show(crate::Kind::Census),
+    ));
+    sheet.buttons.push((
+        "Ver en la crónica".into(),
         Action::Show(crate::Kind::Chronicle),
     ));
     sheet

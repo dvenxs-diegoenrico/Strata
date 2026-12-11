@@ -229,6 +229,13 @@ fn a_key_opens_a_panel_and_escape_closes_it_while_the_camera_waits() {
     assert!(panel_words(&mut app).is_empty());
 }
 
+fn only_camera(app: &mut App) -> Entity {
+    app.world_mut()
+        .query_filtered::<Entity, With<Camera3d>>()
+        .single(app.world())
+        .expect("one camera")
+}
+
 #[test]
 fn the_menu_holds_the_world_until_a_new_game_builds_a_fresh_island() {
     let mut app = app_on_menu(42);
@@ -243,6 +250,7 @@ fn the_menu_holds_the_world_until_a_new_game_builds_a_fresh_island() {
         "nothing lives under the menu"
     );
     assert!(app.world().resource::<Game>().title.open);
+    let camera = only_camera(&mut app);
 
     carry_out(
         &mut app,
@@ -253,10 +261,53 @@ fn the_menu_holds_the_world_until_a_new_game_builds_a_fresh_island() {
     );
     app.update();
     let sim = app.world().resource::<Sim>();
+    assert_eq!(sim.generation(), 1);
+    let campaign = sim.world().campaign().unwrap();
+    assert!(
+        campaign.can_found_puerto(),
+        "a new game first places Puerto"
+    );
+    let site = strata_panels::settlement::sites(campaign, strata_sim::campaign::WorkKind::Farm)[0];
+    let tick = sim.world().tick();
+    assert!(app.world().resource::<Game>().founding);
+    assert_eq!(
+        app.world()
+            .resource::<Panels>()
+            .view
+            .as_ref()
+            .map(|v| v.kind),
+        Some(Kind::Works),
+        "the planner waits for Puerto"
+    );
+    for _ in 0..30 {
+        app.update();
+    }
+    assert_eq!(
+        app.world().resource::<Sim>().world().tick(),
+        tick,
+        "no day passes before Puerto stands"
+    );
+    app.world_mut()
+        .resource_scope(|world, mut game: Mut<Game>| {
+            world.resource_scope(|world, mut sim: Mut<Sim>| {
+                let mut panels = world.resource_mut::<Panels>();
+                panels.press(Action::Run(Command::Found(site)), &mut sim, &mut game);
+            })
+        });
+    app.update();
+    let sim = app.world().resource::<Sim>();
+    assert!(!sim.world().campaign().unwrap().can_found_puerto());
     let followed = sim.world().campaign().unwrap().followed();
     assert!(followed.is_some(), "a new game follows a life");
-    assert_eq!(sim.generation(), 1);
+    assert_eq!(
+        sim.generation(),
+        2,
+        "Puerto moved: the island was built again"
+    );
+    app.world_mut().resource_mut::<Panels>().view = None;
+    app.update();
     let game = app.world().resource::<Game>();
+    assert!(!game.founding);
     assert!(!game.title.open);
     assert_eq!(
         game.tour,
@@ -269,6 +320,11 @@ fn the_menu_holds_the_world_until_a_new_game_builds_a_fresh_island() {
         "the old island went away"
     );
     assert_eq!(count_of::<Relief>(&mut app), 1);
+    assert_eq!(
+        only_camera(&mut app),
+        camera,
+        "the camera outlives the island: one spawned while shaders compile can stay blank"
+    );
     let fresh = World::new_seeded_campaign(7, 1_100, Difficulty::Historical, CampaignOptions::GAME);
     assert_eq!(
         app.world().resource::<Sim>().world().population(),

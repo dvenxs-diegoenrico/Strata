@@ -1,7 +1,7 @@
 //! Abasto: el grano de un pueblo, quién comió el último día y por qué no, los envíos desde los
 //! otros pueblos (por tierra o en barco) y el reparto de emergencia, como el panel de abasto del
 //! juego de macroquad.
-use strata_sim::campaign::{sea_travel_days, FoodReport, RATIONS_COST};
+use strata_sim::campaign::{island_of, sea_travel_days, FoodReport, RATIONS_COST};
 use strata_sim::demo_world::{World, TOWN_COUNT, TOWN_NAMES};
 
 use crate::command::Command;
@@ -222,7 +222,71 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
             Tone::Accent,
         ));
     }
+    relocation(&mut sheet, world, town);
     sheet
+}
+
+/// Whose household moves when the player relocates one out of `town`: the followed life if it
+/// lives there, otherwise the town's first resident (as in the macroquad game).
+pub fn mover(world: &World, town: usize) -> Option<usize> {
+    world
+        .campaign()
+        .and_then(|campaign| campaign.followed())
+        .filter(|&id| {
+            let person = world.person(id);
+            person.died.is_none() && person.town == town
+        })
+        .or_else(|| world.villager(town, None))
+}
+
+/// "Trasladar un hogar": while a drought lasts, one household a week can move by land to a town
+/// of its island that has water, food and room.
+fn relocation(sheet: &mut Sheet, world: &World, town: usize) {
+    let (Some(campaign), true) = (world.campaign(), world.towns()[town].drought()) else {
+        return;
+    };
+    sheet.right.push(Item::Gap);
+    sheet.right.push(Item::Heading("Trasladar un hogar".into()));
+    let Some(resident) = mover(world, town) else {
+        sheet.right.push(Item::Line(
+            "No queda nadie para trasladar.".into(),
+            Tone::Muted,
+        ));
+        return;
+    };
+    sheet.right.push(Item::Line(
+        format!(
+            "Hogar de {} · la sequía permite un traslado por semana",
+            world.person(resident).name(resident)
+        ),
+        Tone::Muted,
+    ));
+    for to in (0..TOWN_COUNT).filter(|&to| to != town && island_of(to) == island_of(town)) {
+        let place = &world.towns()[to];
+        let water = campaign.well(to).map_or(0, |well| well.water);
+        let hungry = campaign
+            .food_report(to)
+            .map_or(0, |report| report.shortage_percent());
+        let facts = format!(
+            "cupo {} · agua {water} % · {hungry} % sin ración",
+            place.available_capacity()
+        );
+        match world.relocation_plan(resident, to) {
+            Ok(plan) => sheet.right.push(Item::Row {
+                lead: TOWN_NAMES[to].into(),
+                text: format!("{} personas · {facts}", plan.members),
+                action: Action::Run(Command::Relocate(resident, to)),
+                selected: false,
+            }),
+            Err(why) => {
+                sheet.right.push(Item::Line(
+                    format!("{} · {facts}", TOWN_NAMES[to]),
+                    Tone::Muted,
+                ));
+                sheet.right.push(Item::Line(why.into(), Tone::Muted));
+            }
+        }
+    }
 }
 
 #[cfg(test)]

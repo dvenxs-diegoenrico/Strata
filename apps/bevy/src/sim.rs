@@ -52,13 +52,27 @@ impl Sim {
 
     /// A new game from the menu: a new island on `seed`, following one of its first adults, as
     /// the macroquad game does.
+    ///
+    /// The life is followed once Puerto is founded ([`Sim::founded`]): following is an order, and
+    /// Puerto can only be founded before the first one.
     pub fn start(&mut self, seed: u32, difficulty: Difficulty) {
-        let mut world =
-            World::new_seeded_campaign(seed, FOUNDERS, difficulty, CampaignOptions::GAME);
-        if let Some(id) = first_adult(&world) {
-            let _ = world.follow(id);
-        }
+        let world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, CampaignOptions::GAME);
         self.replace(world);
+    }
+
+    /// Puerto stands (or the game had no founding): follow one of the first adults if nobody is
+    /// followed yet, and build the island again, since founding moves Puerto on the map.
+    pub fn founded(&mut self) {
+        if self
+            .world
+            .campaign()
+            .is_some_and(|campaign| campaign.followed().is_none())
+        {
+            if let Some(id) = first_adult(&self.world) {
+                let _ = self.world.follow(id);
+            }
+        }
+        self.generation += 1;
     }
 
     /// Play on `world` from now on: a loaded game or a new one.

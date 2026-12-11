@@ -14,6 +14,7 @@ pub mod look;
 pub mod palette;
 pub mod panels;
 pub mod people;
+pub mod plan;
 pub mod relief;
 pub mod scenery;
 pub mod seasons;
@@ -26,6 +27,7 @@ use palette::Palette;
 use scenery::Houses;
 use seasons::Climate;
 use sim::{Sim, SimClock};
+use strata_sim::terrain::Terrain;
 
 /// Seed of the first world, as in the macroquad game.
 pub const SEED: u32 = 42;
@@ -66,24 +68,37 @@ impl Plugin for StrataPlugin {
             .add_systems(
                 Update,
                 (
-                    hud::speed_keys
-                        .run_if(game::title_closed)
-                        .run_if(panels::not_typing),
-                    panels::panel_keys,
-                    game::title_keys,
-                    panels::panel_clicks,
-                    game::title_clicks,
-                    sim::advance_sim.run_if(game::running),
-                    rebuild_world,
-                    refresh_world,
-                    camera::control_orbit.run_if(game::free_view),
-                    keep_focus_on_ground,
-                    people::show_people,
-                    hud::update_status,
-                    panels::draw_panels,
-                    game::draw_title,
-                    game::draw_tour,
-                    panels::panel_hover,
+                    // Input and the day: keys, clicks, the clock and what the day brings.
+                    (
+                        hud::speed_keys
+                            .run_if(game::title_closed)
+                            .run_if(panels::not_typing),
+                        panels::panel_keys,
+                        game::title_keys,
+                        panels::panel_clicks,
+                        plan::pick_tile,
+                        plan::hold_founding,
+                        game::title_clicks,
+                        sim::advance_sim.run_if(game::running),
+                        panels::farewell.run_if(game::title_closed),
+                        panels::offer_card.run_if(game::title_closed),
+                    )
+                        .chain(),
+                    // The picture: the island, the camera, the people and the panels.
+                    (
+                        rebuild_world,
+                        refresh_world,
+                        camera::control_orbit.run_if(game::free_view),
+                        keep_focus_on_ground,
+                        people::show_people,
+                        hud::update_status,
+                        panels::draw_panels,
+                        plan::mark_tiles,
+                        game::draw_title,
+                        game::draw_tour,
+                        panels::panel_hover,
+                    )
+                        .chain(),
                 )
                     .chain(),
             );
@@ -224,6 +239,13 @@ pub(crate) fn spawn_world(
     mut materials: ResMut<Assets<ToonMaterial>>,
 ) {
     art.image = images.add(art.atlas.image());
+    spawn_camera(
+        &mut commands,
+        sim.world()
+            .campaign()
+            .expect("the Bevy view always starts a campaign")
+            .terrain(),
+    );
     build_world(
         &mut commands,
         &sim,
@@ -234,7 +256,8 @@ pub(crate) fn spawn_world(
     );
 }
 
-/// After a new game or a load, take the old island away and build the new one, camera included.
+/// After a new game or a load, take the old island away, build the new one and bring the camera
+/// back to its middle.
 #[allow(clippy::too_many_arguments)]
 pub fn rebuild_world(
     mut commands: Commands,
@@ -246,12 +269,19 @@ pub fn rebuild_world(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
     parts: Query<Entity, With<WorldPart>>,
+    mut cameras: Query<(&mut Orbit, &mut Transform)>,
 ) {
     if built.0 == sim.generation() {
         return;
     }
     for part in &parts {
         commands.entity(part).despawn();
+    }
+    if let Some(campaign) = sim.world().campaign() {
+        for (mut orbit, mut transform) in &mut cameras {
+            *orbit = Orbit::new(map_size(campaign.terrain()) / 2.0);
+            *transform = orbit.transform();
+        }
     }
     folk.forget();
     build_world(
@@ -330,10 +360,7 @@ fn build_world(
     commands.insert_resource(shown);
     commands.insert_resource(Built(sim.generation()));
     // Open sea beyond the map, just under the sea tiles.
-    let size = Vec2::new(
-        terrain.width as f32 * relief::SPACING,
-        terrain.height as f32 * relief::ROW,
-    );
+    let size = map_size(terrain);
     commands.spawn((
         WorldPart,
         Mesh3d(meshes.add(Plane3d::default().mesh().size(size.x * 8.0, size.y * 8.0))),
@@ -356,9 +383,21 @@ fn build_world(
         .build(),
         Transform::from_xyz(-30.0, 40.0, -18.0).looking_at(Vec3::ZERO, Vec3::Y),
     ));
-    let orbit = Orbit::new(size / 2.0);
+}
+
+/// The island's size on the ground, for the camera's bounds.
+fn map_size(terrain: &Terrain) -> Vec2 {
+    Vec2::new(
+        terrain.width as f32 * relief::SPACING,
+        terrain.height as f32 * relief::ROW,
+    )
+}
+
+/// The one camera. It outlives every island: a camera spawned while the first shaders still
+/// compile can stay blank for good, so a new game only moves it back to the middle.
+fn spawn_camera(commands: &mut Commands, terrain: &Terrain) {
+    let orbit = Orbit::new(map_size(terrain) / 2.0);
     commands.spawn((
-        WorldPart,
         Camera3d::default(),
         Projection::from(PerspectiveProjection {
             fov: camera::FIELD_OF_VIEW,

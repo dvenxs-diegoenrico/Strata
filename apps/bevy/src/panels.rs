@@ -10,7 +10,7 @@ use bevy::ui::{ComputedNode, UiGlobalTransform};
 use bevy::window::PrimaryWindow;
 use strata_panels::menu::Order;
 use strata_panels::tutorial::{self, Step};
-use strata_panels::{Action, Item, Kind, Sheet, Tone, View};
+use strata_panels::{Action, Command, Item, Kind, Sheet, Tone, View};
 use strata_sim::demo_world::TOWN_COUNT;
 
 use crate::camera::Orbit;
@@ -46,6 +46,11 @@ impl Panels {
         self.view.is_some()
     }
 
+    /// Whether the open panel sits at the side, leaving the island free to look at and click.
+    pub fn docked(&self) -> bool {
+        self.view.as_ref().is_some_and(crate::plan::picks_tiles)
+    }
+
     /// Whether keys go into the census search.
     pub fn typing(&self) -> bool {
         self.view.as_ref().is_some_and(View::typing)
@@ -76,6 +81,14 @@ impl Panels {
         if let Action::Run(command) = action {
             if view.run(sim.world_mut(), command) {
                 game.tour = game.tour.map(|stage| stage.after(command));
+                if let Command::Found(_) = command {
+                    // Puerto moved: the island is built again, a life is followed, and the
+                    // guide greets the game once the player closes the planner.
+                    view.open = None;
+                    sim.founded();
+                    game.founding = false;
+                    game.tour = Some(tutorial::Stage::Welcome);
+                }
             }
             return;
         }
@@ -91,16 +104,93 @@ impl Panels {
     }
 }
 
+/// When the followed life ends, stop the days and open its farewell, once for each death: the
+/// panel then offers who carries the lineage on, as the macroquad game's "Despedida" did.
+pub fn farewell(
+    sim: Res<Sim>,
+    mut clock: ResMut<SimClock>,
+    mut panels: ResMut<Panels>,
+    mut shown: Local<Option<usize>>,
+) {
+    let world = sim.world();
+    let Some(id) = world.campaign().and_then(|campaign| campaign.followed()) else {
+        return;
+    };
+    let person = world.person(id);
+    if person.died.is_none() || *shown == Some(id) {
+        return;
+    }
+    *shown = Some(id);
+    clock.set_speed(0);
+    panels.view = Some(View::new(Kind::Life, person.town));
+}
+
+/// When the followed person has a decision waiting, stop the days and show its card, as the
+/// macroquad game did. Putting it off ("Decidir luego", or closing the panel) asks again a week
+/// later.
+pub fn offer_card(
+    sim: Res<Sim>,
+    mut clock: ResMut<SimClock>,
+    mut panels: ResMut<Panels>,
+    mut game: ResMut<Game>,
+    mut offered: Local<Option<usize>>,
+) {
+    let world = sim.world();
+    let Some(campaign) = world.campaign() else {
+        return;
+    };
+    let Some(id) = campaign.followed() else {
+        *offered = None;
+        return;
+    };
+    if world.card(id).is_none() {
+        *offered = None;
+        return;
+    }
+    let day = campaign.day();
+    let showing = panels
+        .view
+        .as_ref()
+        .is_some_and(|view| view.kind == Kind::Life && view.draft.card);
+    if *offered == Some(id) {
+        if !showing {
+            game.card_later = Some((id, day + 7));
+            *offered = None;
+        }
+        return;
+    }
+    if showing {
+        // Opened by hand from the life panel: putting it off from there counts the same.
+        *offered = Some(id);
+        return;
+    }
+    if game
+        .card_later
+        .is_some_and(|(who, until)| who == id && day < until)
+    {
+        return;
+    }
+    *offered = Some(id);
+    clock.set_speed(0);
+    let mut view = View::new(Kind::Life, world.person(id).town);
+    view.draft.card = true;
+    panels.view = Some(view);
+}
+
 /// The root of the drawn panel.
 #[derive(Component)]
 pub struct PanelRoot;
+
+/// The panel's paper, to tell a click on it from a click on the island behind a docked panel.
+#[derive(Component)]
+pub struct Paper;
 
 /// A button of the panel and what it does.
 #[derive(Component, Clone, Copy)]
 pub struct Press(pub Action);
 
 /// Which key opens which panel.
-pub const KEYS: [(KeyCode, Kind); 9] = [
+pub const KEYS: [(KeyCode, Kind); 11] = [
     (KeyCode::KeyV, Kind::Life),
     (KeyCode::KeyB, Kind::Decrees),
     (KeyCode::KeyR, Kind::Supply),
@@ -110,6 +200,8 @@ pub const KEYS: [(KeyCode, Kind); 9] = [
     (KeyCode::KeyP, Kind::Census),
     (KeyCode::KeyO, Kind::Government),
     (KeyCode::KeyG, Kind::Guide),
+    (KeyCode::KeyT, Kind::Works),
+    (KeyCode::KeyI, Kind::Inspector),
 ];
 
 /// The town whose hall is nearest the camera's focus, for the census and the government.
@@ -329,7 +421,14 @@ pub fn draw_panels(
         None => tutorial::welcome(),
     };
     let font = font.map(|f| f.0.clone()).unwrap_or_default();
-    spawn_sheet(&mut commands, &sheet, &font, !welcome);
+    let docked = panels.docked();
+    spawn_sheet(
+        &mut commands,
+        &sheet,
+        &font,
+        !welcome && !game.founding,
+        docked,
+    );
 }
 
 fn tone(tone: Tone) -> Color {
@@ -381,8 +480,15 @@ pub fn button(
     )
 }
 
-/// Lay a sheet out over a shade. `close` adds the Cerrar button at the foot.
-pub fn spawn_sheet(commands: &mut Commands, sheet: &Sheet, font: &Handle<Font>, close: bool) {
+/// Lay a sheet out over a shade. `close` adds the Cerrar button at the foot. A `docked` sheet sits
+/// narrow at the right with no shade, so the island stays in view and takes clicks.
+pub fn spawn_sheet(
+    commands: &mut Commands,
+    sheet: &Sheet,
+    font: &Handle<Font>,
+    close: bool,
+    docked: bool,
+) {
     let shade = commands
         .spawn((
             PanelRoot,
@@ -390,20 +496,26 @@ pub fn spawn_sheet(commands: &mut Commands, sheet: &Sheet, font: &Handle<Font>, 
                 position_type: PositionType::Absolute,
                 width: percent(100),
                 height: percent(100),
-                justify_content: JustifyContent::Center,
+                justify_content: if docked {
+                    JustifyContent::FlexEnd
+                } else {
+                    JustifyContent::Center
+                },
                 align_items: AlignItems::Center,
+                padding: UiRect::all(px(if docked { 18 } else { 0 })),
                 ..default()
             },
-            BackgroundColor(SHADE),
+            BackgroundColor(if docked { Color::NONE } else { SHADE }),
             GlobalZIndex(10),
         ))
         .id();
     let paper = commands
         .spawn((
+            Paper,
             Node {
-                width: px(820),
+                width: px(if docked { 430 } else { 820 }),
                 max_width: percent(94),
-                min_height: px(520),
+                min_height: px(if docked { 360 } else { 520 }),
                 max_height: percent(92),
                 flex_direction: FlexDirection::Column,
                 padding: UiRect::all(px(26)),
@@ -451,7 +563,13 @@ pub fn spawn_sheet(commands: &mut Commands, sheet: &Sheet, font: &Handle<Font>, 
         .spawn((
             Node {
                 flex_grow: 1.0,
+                flex_direction: if docked {
+                    FlexDirection::Column
+                } else {
+                    FlexDirection::Row
+                },
                 column_gap: px(26),
+                row_gap: px(12),
                 overflow: Overflow::clip(),
                 ..default()
             },
@@ -473,8 +591,16 @@ pub fn spawn_sheet(commands: &mut Commands, sheet: &Sheet, font: &Handle<Font>, 
                     }),
                     flex_grow: 1.0,
                     row_gap: px(5),
-                    padding: UiRect::left(px(if column == 1 { 22 } else { 0 })),
-                    border: UiRect::left(px(if column == 1 { 1 } else { 0 })),
+                    padding: if docked {
+                        UiRect::top(px(if column == 1 { 10 } else { 0 }))
+                    } else {
+                        UiRect::left(px(if column == 1 { 22 } else { 0 }))
+                    },
+                    border: if docked {
+                        UiRect::top(px(if column == 1 { 1 } else { 0 }))
+                    } else {
+                        UiRect::left(px(if column == 1 { 1 } else { 0 }))
+                    },
                     ..default()
                 },
                 BorderColor::all(EDGE),

@@ -43,6 +43,8 @@ pub enum Action {
     Watch(usize),
     /// Show a person's close family in the census.
     Kin(usize),
+    /// Switch the life panel between the followed life and its pending decision card.
+    Card,
 }
 
 #[derive(Clone, Debug, PartialEq)]

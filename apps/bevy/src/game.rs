@@ -29,6 +29,10 @@ pub struct Game {
     pub slot: Option<PathBuf>,
     /// A short message and the time it stops showing.
     pub notice: Option<(String, f64)>,
+    /// The followed person whose decision card the player put off, and the day to ask again.
+    pub card_later: Option<(usize, u32)>,
+    /// A new game waits for the player to choose where Puerto stands: the days do not run.
+    pub founding: bool,
     title_drawn: Option<Title>,
     tour_drawn: Option<(Stage, bool)>,
 }
@@ -45,6 +49,8 @@ impl Game {
             watched: BTreeSet::new(),
             slot: None,
             notice: None,
+            card_later: None,
+            founding: false,
             title_drawn: None,
             tour_drawn: None,
         }
@@ -69,10 +75,23 @@ impl Game {
             Order::Start { seed, difficulty } => {
                 sim.start(seed, difficulty);
                 self.watched.clear();
-                self.tour = Some(Stage::Welcome);
+                self.card_later = None;
                 self.title.open = false;
                 self.title.started = true;
-                panels.view = None;
+                // As in the macroquad game, a new game first asks where Puerto stands; the guide
+                // greets it once Puerto is founded.
+                self.founding = sim
+                    .world()
+                    .campaign()
+                    .is_some_and(|campaign| campaign.can_found_puerto());
+                if self.founding {
+                    self.tour = None;
+                    panels.view = Some(View::new(Kind::Works, 0));
+                } else {
+                    sim.founded();
+                    self.tour = Some(Stage::Welcome);
+                    panels.view = None;
+                }
             }
             Order::Load => {
                 let loaded =
@@ -81,6 +100,8 @@ impl Game {
                     Ok(slot) => {
                         sim.replace(slot.world);
                         self.watched = slot.watched;
+                        self.founding = false;
+                        self.card_later = None;
                         self.tour = None;
                         self.title.open = false;
                         self.title.started = true;
@@ -187,12 +208,12 @@ mod storage {
 
 /// Run condition: the island lives while neither the menu nor the guide's welcome is on screen.
 pub fn running(game: Res<Game>) -> bool {
-    !game.title.open && !game.welcoming()
+    !game.title.open && !game.welcoming() && !game.founding
 }
 
 /// Run condition: the camera moves only when nothing covers the island.
 pub fn free_view(game: Res<Game>, panels: Res<Panels>) -> bool {
-    !game.title.open && !game.welcoming() && !panels.is_open()
+    !game.title.open && !game.welcoming() && (!panels.is_open() || panels.docked())
 }
 
 /// Run condition: the time keys work outside the menu.

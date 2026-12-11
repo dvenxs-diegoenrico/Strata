@@ -2,16 +2,19 @@
 //! read from the simulation and laid out as a [`Sheet`] that any front end can draw, plus what both
 //! games share around them: the player's orders, the start menu, the first-game guide and the save
 //! file. The panels only read the world; an order changes it through [`View::run`].
+pub mod card;
 pub mod census;
 pub mod chronicle;
 pub mod command;
 pub mod decrees;
 pub mod government;
 pub mod guide;
+pub mod inspector;
 pub mod life;
 pub mod lineage;
 pub mod menu;
 pub mod save;
+pub mod settlement;
 pub mod sheet;
 pub mod stories;
 pub mod supply;
@@ -40,10 +43,14 @@ pub enum Kind {
     Census,
     Government,
     Guide,
+    /// Puerto: where to found it, then its works.
+    Works,
+    /// The developer's readings of a town or a tile.
+    Inspector,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 9] = [
+    pub const ALL: [Kind; 11] = [
         Kind::Life,
         Kind::Decrees,
         Kind::Supply,
@@ -53,6 +60,8 @@ impl Kind {
         Kind::Census,
         Kind::Government,
         Kind::Guide,
+        Kind::Works,
+        Kind::Inspector,
     ];
 }
 
@@ -80,7 +89,10 @@ impl View {
     pub fn new(kind: Kind, town: usize) -> Self {
         Self {
             kind,
-            tab: if matches!(kind, Kind::Government | Kind::Decrees | Kind::Supply) {
+            tab: if matches!(
+                kind,
+                Kind::Government | Kind::Decrees | Kind::Supply | Kind::Inspector
+            ) {
                 town.min(TOWN_COUNT - 1)
             } else {
                 0
@@ -171,6 +183,8 @@ impl View {
             ),
             Kind::Government => government::sheet(world, self.tab),
             Kind::Guide => guide::sheet(),
+            Kind::Works => settlement::sheet(world, self.tab, self.open),
+            Kind::Inspector => inspector::sheet(world, self.tab, self.open),
         }
     }
 
@@ -235,6 +249,7 @@ impl View {
                 self.census.query.clear();
                 self.page = 0;
             }
+            Action::Card => self.draft.card = !self.draft.card,
             Action::Run(_) | Action::Tour(_) | Action::Watch(_) => {}
         }
         true
@@ -259,6 +274,7 @@ impl View {
         if done {
             match command {
                 Command::Decide(..) => self.draft = life::Draft::default(),
+                Command::Card(..) => self.draft.card = false,
                 Command::Turn(_) => {
                     self.draft.activity = None;
                     self.draft.result = turn_day;
@@ -618,6 +634,239 @@ mod tests {
                 .contains("Reparto activo"));
             assert!(!view.run(&mut world, Command::Rations(town)));
         }
+    }
+
+    #[test]
+    fn a_town_in_drought_offers_to_move_a_household_where_there_is_room() {
+        let mut world = world();
+        let mut offered = false;
+        for town in 0..TOWN_COUNT {
+            if !world.towns()[town].drought()
+                && world
+                    .decree(town, strata_sim::demo_world::Decree::Drought)
+                    .is_err()
+            {
+                continue;
+            }
+            let sheet = View::new(Kind::Supply, town).sheet(&world);
+            assert!(sheet.words().join(" ").contains("Trasladar un hogar"));
+            offered = true;
+            let moves: Vec<_> = sheet
+                .right
+                .iter()
+                .filter_map(|item| match item {
+                    Item::Row {
+                        action: Action::Run(Command::Relocate(who, to)),
+                        ..
+                    } => Some((*who, *to)),
+                    _ => None,
+                })
+                .collect();
+            for &(who, to) in &moves {
+                assert_eq!(world.person(who).town, town);
+                assert!(world.relocation_plan(who, to).is_ok());
+            }
+            if let Some(&(who, to)) = moves.first() {
+                let before = world.towns()[to].population;
+                assert!(View::new(Kind::Supply, town).run(&mut world, Command::Relocate(who, to)));
+                assert_eq!(world.person(who).town, to);
+                assert!(world.towns()[to].population > before);
+                assert!(
+                    world.relocation_plan(who, town).is_err(),
+                    "the household cannot go back into the drought"
+                );
+            }
+        }
+        assert!(offered, "some town can be sent into drought");
+        for town in (0..TOWN_COUNT).filter(|&t| !world.towns()[t].drought()) {
+            let words = View::new(Kind::Supply, town)
+                .sheet(&world)
+                .words()
+                .join(" ");
+            assert!(!words.contains("Trasladar un hogar"), "{town}");
+        }
+    }
+
+    #[test]
+    fn a_followed_life_that_ends_says_goodbye_and_offers_who_carries_on() {
+        let mut world = world();
+        let campaign = world.campaign().unwrap();
+        let (dead, life) = (0..world.people().count())
+            .find_map(|id| {
+                let life = campaign.life(id)?;
+                (life.death.is_some() && !world.lineage_candidates(id).is_empty())
+                    .then_some((id, life))
+            })
+            .expect("two years bring deaths");
+        assert!(life.died_day.is_some());
+        let sheet = life::sheet(&world, Some(dead), &life::Draft::default());
+        assert_eq!(sheet.title, world.person(dead).name(dead));
+        assert!(sheet.subtitle.starts_with("Despedida"));
+        let words = sheet.words().join(" ");
+        assert!(words.contains("Falleció por"), "{words}");
+        assert!(words.contains("Continuar el linaje"));
+        assert!(sheet
+            .buttons
+            .iter()
+            .any(|(_, action)| *action == Action::Show(Kind::Census)));
+        let heirs: Vec<usize> = sheet
+            .left
+            .iter()
+            .filter_map(|item| match item {
+                Item::Row {
+                    action: Action::Run(Command::Follow(id)),
+                    ..
+                } => Some(*id),
+                _ => None,
+            })
+            .collect();
+        assert!(!heirs.is_empty() && heirs.len() <= 3);
+        assert!(heirs.iter().all(|&id| world.person(id).died.is_none()));
+        assert!(View::new(Kind::Life, 0).run(&mut world, Command::Follow(heirs[0])));
+        assert_eq!(world.campaign().unwrap().followed(), Some(heirs[0]));
+        let next = View::new(Kind::Life, 0).sheet(&world);
+        assert!(!next.subtitle.starts_with("Despedida"));
+    }
+
+    #[test]
+    fn a_decision_card_waits_on_the_life_panel_and_its_answer_runs_on_the_world() {
+        let mut world = world();
+        let mut found = None;
+        'search: for id in 0..world.people().count() {
+            if world.person(id).died.is_some() || world.follow(id).is_err() {
+                continue;
+            }
+            for _ in 0..120 {
+                if world.card(id).is_some() {
+                    found = Some(id);
+                    break 'search;
+                }
+                if world.person(id).died.is_some() {
+                    break;
+                }
+                world.advance_day();
+            }
+        }
+        let id = found.expect("a followed life meets a decision within months");
+        let mut view = View::new(Kind::Life, world.person(id).town);
+        let sheet = view.sheet(&world);
+        assert!(sheet
+            .buttons
+            .iter()
+            .any(|(label, action)| label == "Decisión pendiente" && *action == Action::Card));
+        assert!(view.press(Action::Card, &sheet));
+        let card = view.sheet(&world);
+        assert!(card.title.starts_with("Decisión"), "{}", card.title);
+        assert!(card
+            .buttons
+            .iter()
+            .any(|(_, action)| *action == Action::Card));
+        let pick = card
+            .left
+            .iter()
+            .find_map(|item| match item {
+                Item::Row {
+                    action: Action::Run(command @ Command::Card(who, _)),
+                    ..
+                } if *who == id => Some(*command),
+                _ => None,
+            })
+            .expect("a card has an option open");
+        let before = world.card(id);
+        assert!(view.run(&mut world, pick), "{:?}", view.notice);
+        assert!(!view.draft.card);
+        assert_ne!(world.card(id), before, "the answered card is gone");
+    }
+
+    #[test]
+    fn a_new_game_founds_puerto_on_a_site_and_then_its_crew_builds() {
+        use strata_sim::campaign::WorkKind;
+        let mut world =
+            World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        let mut view = View::new(Kind::Works, 0);
+        assert_eq!(view.sheet(&world).title, "Fundar Puerto");
+        let campaign = world.campaign().unwrap();
+        let sites = settlement::sites(campaign, WorkKind::Farm);
+        assert!(!sites.is_empty(), "the island has room for Puerto");
+        let not_a_site = (0..campaign.terrain().tiles.len())
+            .find(|tile| !sites.contains(tile))
+            .unwrap();
+        view.open = Some(not_a_site);
+        assert!(
+            view.sheet(&world).buttons.is_empty(),
+            "no founding off a site"
+        );
+        view.open = Some(sites[0]);
+        let sheet = view.sheet(&world);
+        assert!(sheet
+            .buttons
+            .iter()
+            .any(|(_, action)| *action == Action::Run(Command::Found(sites[0]))));
+        assert!(view.run(&mut world, Command::Found(sites[0])));
+        let campaign = world.campaign().unwrap();
+        assert!(!campaign.can_found_puerto());
+        let mut view = View::new(Kind::Works, 0);
+        let sheet = view.sheet(&world);
+        assert_eq!(sheet.title, "Obras de Puerto");
+        assert_eq!(sheet.tabs.len(), WorkKind::ALL.len());
+        let farms = settlement::sites(campaign, WorkKind::Farm);
+        let fisheries = settlement::sites(campaign, WorkKind::Fishery);
+        let (tab, tile) = farms
+            .first()
+            .map(|&tile| (0, tile))
+            .or_else(|| fisheries.first().map(|&tile| (1, tile)))
+            .expect("Puerto has land for a work");
+        view.tab = tab;
+        view.open = Some(tile);
+        let kind = settlement::kind_of(tab);
+        assert!(view
+            .sheet(&world)
+            .buttons
+            .iter()
+            .any(|(_, action)| *action == Action::Run(Command::Build(tile, kind))));
+        assert!(view.run(&mut world, Command::Build(tile, kind)));
+        let campaign = world.campaign().unwrap();
+        assert_eq!(campaign.works().len(), 1);
+        for kind in WorkKind::ALL {
+            assert!(
+                settlement::sites(campaign, kind).is_empty(),
+                "the crew is busy"
+            );
+        }
+        assert!(view
+            .sheet(&world)
+            .words()
+            .join(" ")
+            .contains("días restantes"));
+    }
+
+    #[test]
+    fn the_inspector_reads_a_town_and_a_tile() {
+        let world = world();
+        let mut view = View::new(Kind::Inspector, 2);
+        let sheet = view.sheet(&world);
+        assert_eq!(sheet.tab, 2);
+        assert_eq!(sheet.tabs.len(), TOWN_COUNT + 1);
+        let words = sheet.words().join(" ");
+        assert!(words.contains("Agua en el pozo"), "{words}");
+        view.tab = inspector::TILE;
+        assert!(view
+            .sheet(&world)
+            .words()
+            .join(" ")
+            .contains("Pulsa una casilla"));
+        let terrain = world.campaign().unwrap().terrain();
+        let land = (0..terrain.tiles.len())
+            .find(|&i| !terrain.tiles[i].is_sea())
+            .unwrap();
+        view.open = Some(land);
+        let words = view.sheet(&world).words().join(" ");
+        assert!(words.contains("Potencial de grano"), "{words}");
+        assert!(words.contains(&format!(
+            "Casilla {}, {}",
+            land % terrain.width,
+            land / terrain.width
+        )));
     }
 
     #[test]

@@ -6,8 +6,9 @@
 //! frame and closes, so the look can be checked without sitting at the game (also on a machine
 //! with no screen, via Xvfb). `--pueblo` centres the camera on a town (1 to 5) and `--dias` lets
 //! the world live that many days first, to see another season. `--panel` opens a panel
-//! (cronica, historias, linaje, censo, gobierno, guia, vida, decretos or abasto) over the view before the
-//! frame is saved; for `vida` the capture first follows the island's first adult. `--menu si`
+//! (cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras or
+//! inspector) over the view before the frame is saved; for `vida` the capture first follows the
+//! island's first adult, `fundar` picks the first site for Puerto and `obras` founds it there. `--menu si`
 //! shows the start menu and `--inicio si` the guide's welcome. Without `--captura` the game opens
 //! on the start menu.
 //! It exits with code 3 when the frame comes out nearly blank, which is how a shader that failed
@@ -29,6 +30,8 @@ use strata_panels::{Command, Kind};
 /// the bar is low. Only the lower half counts, away from the status line, whose smooth text has
 /// colors of its own.
 const MIN_COLORS: usize = 4;
+/// The frame where `--panel obras` founds Puerto.
+const FOUND_FRAME: u32 = 10;
 
 #[derive(Resource)]
 struct Capture {
@@ -38,6 +41,8 @@ struct Capture {
     town: Option<usize>,
     days: u32,
     panel: Option<Kind>,
+    /// For `--panel obras`: found Puerto on its first site before opening the planner.
+    found: bool,
     /// Show the start menu, or the guide's welcome, in the frame.
     menu: bool,
     welcome: bool,
@@ -95,6 +100,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     days: 0,
                     panel: None,
                     menu: false,
+                    found: false,
                     welcome: false,
                     colors: None,
                 })
@@ -111,9 +117,18 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "vida" => Kind::Life,
                     "decretos" => Kind::Decrees,
                     "abasto" => Kind::Supply,
+                    "fundar" => {
+                        target.found = false;
+                        Kind::Works
+                    }
+                    "obras" => {
+                        target.found = true;
+                        Kind::Works
+                    }
+                    "inspector" => Kind::Inspector,
                     _ => {
                         return Err(
-                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos o abasto",
+                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras o inspector",
                         )
                     }
                 });
@@ -172,7 +187,9 @@ fn capture_frame(
     if capture.days > 0 {
         sim.skip_days(std::mem::take(&mut capture.days));
     }
-    if let Some(distance) = capture.distance.take() {
+    // Founding builds a new camera, so the view is set again until it stands.
+    let setting_view = *frame <= FOUND_FRAME + 2;
+    if let Some(distance) = capture.distance.filter(|_| setting_view) {
         for mut orbit in &mut cameras {
             orbit.distance = distance;
         }
@@ -190,9 +207,40 @@ fn capture_frame(
                 let _ = Command::Follow(person).run(sim.world_mut());
             }
         }
+        let mut site = None;
+        if kind == Kind::Works {
+            site = sim.world().campaign().and_then(|campaign| {
+                strata_panels::settlement::sites(campaign, strata_sim::campaign::WorkKind::Farm)
+                    .first()
+                    .copied()
+            });
+            // As in a new game, the clock waits while Puerto has no site.
+            game.founding = site.is_some();
+            if capture.found {
+                site = None;
+            }
+        }
         panels.toggle(kind, capture.town.unwrap_or(0));
+        if let Some(view) = panels.view.as_mut() {
+            view.open = site;
+        }
     }
-    if let Some(town) = capture.town.take() {
+    // Founding rebuilds the island, which the first frames can't take yet, so `obras` founds
+    // Puerto a few frames in, on the first site, while the clock still waits.
+    if *frame == FOUND_FRAME && std::mem::take(&mut capture.found) {
+        let site = sim.world().campaign().and_then(|campaign| {
+            strata_panels::settlement::sites(campaign, strata_sim::campaign::WorkKind::Farm)
+                .first()
+                .copied()
+        });
+        if let Some(tile) = site {
+            if Command::Found(tile).run(sim.world_mut()).is_ok() {
+                sim.founded();
+            }
+        }
+        game.founding = false;
+    }
+    if let Some(town) = capture.town.filter(|_| setting_view) {
         if let Some(focus) = sim.town_point(town) {
             for mut orbit in &mut cameras {
                 orbit.focus = focus;
