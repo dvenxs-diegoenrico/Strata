@@ -1,9 +1,10 @@
-//! The game's panels (vida, decretos, crónica, historias, linaje, censo, gobierno, guía) drawn with
+//! The game's panels (vida, decretos, abasto, crónica, historias, linaje, censo, gobierno, guía) drawn with
 //! Bevy UI in the editorial look of the macroquad game: dark green paper, a thin edge, gold
 //! headings, and the same font. Their words come from `strata-panels`, shared with the macroquad
 //! game; this module lays them out and turns keys and clicks into the shared [`View`]'s actions.
 //! The player's orders on a panel (a decree, a town's works, the followed life's choices) are the
 //! only place outside the clock where the world changes.
+use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
 use bevy::window::PrimaryWindow;
@@ -29,8 +30,9 @@ const BAR_BACK: Color = Color::srgb_u8(30, 26, 22);
 const HOVER: Color = Color::srgba_u8(82, 112, 87, 110);
 const SHADE: Color = Color::srgba(0.0, 0.0, 0.0, 0.68);
 
-/// What a drawn panel was drawn for: the view (or the guide's welcome), the day and the world.
-type Drawn = (Option<View>, bool, u32, u32);
+/// What a drawn panel was drawn for: the view (or the guide's welcome), the day, the world and
+/// how many people are on the watched list.
+type Drawn = (Option<View>, bool, u32, u32, usize);
 
 /// The panel being read, if any, and what it was last drawn for.
 #[derive(Resource, Default)]
@@ -42,6 +44,11 @@ pub struct Panels {
 impl Panels {
     pub fn is_open(&self) -> bool {
         self.view.is_some()
+    }
+
+    /// Whether keys go into the census search.
+    pub fn typing(&self) -> bool {
+        self.view.as_ref().is_some_and(View::typing)
     }
 
     /// Open `kind`, or close it if it is the one already open.
@@ -72,7 +79,12 @@ impl Panels {
             }
             return;
         }
-        let sheet = view.sheet(sim.world());
+        if let Action::Watch(id) = action {
+            if !game.watched.remove(&id) {
+                game.watched.insert(id);
+            }
+        }
+        let sheet = view.sheet_with(sim.world(), &game.watched);
         if !view.press(action, &sheet) {
             self.view = None;
         }
@@ -88,9 +100,10 @@ pub struct PanelRoot;
 pub struct Press(pub Action);
 
 /// Which key opens which panel.
-pub const KEYS: [(KeyCode, Kind); 8] = [
+pub const KEYS: [(KeyCode, Kind); 9] = [
     (KeyCode::KeyV, Kind::Life),
     (KeyCode::KeyB, Kind::Decrees),
+    (KeyCode::KeyR, Kind::Supply),
     (KeyCode::KeyC, Kind::Chronicle),
     (KeyCode::KeyH, Kind::Stories),
     (KeyCode::KeyF, Kind::Lineage),
@@ -118,6 +131,7 @@ pub fn town_in_view(folk: &Folk, focus: Vec3) -> usize {
 #[allow(clippy::too_many_arguments)]
 pub fn panel_keys(
     mut keys: ResMut<ButtonInput<KeyCode>>,
+    mut typed: MessageReader<KeyboardInput>,
     time: Res<Time<Real>>,
     folk: Res<Folk>,
     cameras: Query<&Orbit>,
@@ -127,8 +141,14 @@ pub fn panel_keys(
     mut panels: ResMut<Panels>,
 ) {
     if game.title.open && !panels.is_open() {
+        typed.clear();
         return;
     }
+    if panels.typing() {
+        search_keys(&mut keys, &mut typed, &mut panels);
+        return;
+    }
+    typed.clear();
     if !game.title.open {
         let focus = cameras
             .iter()
@@ -176,10 +196,47 @@ pub fn panel_keys(
     }
     if keys.just_pressed(KeyCode::Tab) {
         if let Some(view) = panels.view.as_mut() {
-            let sheet = view.sheet(sim.world());
+            let sheet = view.sheet_with(sim.world(), &game.watched);
             view.next_tab(&sheet);
         }
     }
+}
+
+/// Keys while the census search is open: characters into it, Backspace out of it, and Enter or
+/// Escape to stop typing. No panel or clock key works meanwhile.
+fn search_keys(
+    keys: &mut ButtonInput<KeyCode>,
+    typed: &mut MessageReader<KeyboardInput>,
+    panels: &mut Panels,
+) {
+    let Some(view) = panels.view.as_mut() else {
+        return;
+    };
+    for input in typed.read() {
+        if !input.state.is_pressed() {
+            continue;
+        }
+        if let Key::Character(text) = &input.logical_key {
+            for character in text.chars() {
+                view.type_char(character);
+            }
+        } else if input.logical_key == Key::Space {
+            view.type_char(' ');
+        }
+    }
+    if keys.just_pressed(KeyCode::Backspace) {
+        view.backspace();
+    }
+    if keys.just_pressed(KeyCode::Enter) || keys.just_pressed(KeyCode::Escape) {
+        keys.clear_just_pressed(KeyCode::Enter);
+        keys.clear_just_pressed(KeyCode::Escape);
+        view.census.typing = false;
+    }
+}
+
+/// Run condition: the clock keys work when the census search is not taking the keys.
+pub fn not_typing(panels: Res<Panels>) -> bool {
+    !panels.typing()
 }
 
 /// Clicks on the panel's buttons and the guide's, tested against the laid-out nodes.
@@ -254,6 +311,7 @@ pub fn draw_panels(
             welcome,
             sim.calendar().day_index,
             sim.generation(),
+            game.watched.len(),
         )
     });
     if want == panels.drawn {
@@ -267,7 +325,7 @@ pub fn draw_panels(
         return;
     };
     let sheet = match view {
-        Some(view) => view.sheet(sim.world()),
+        Some(view) => view.sheet_with(sim.world(), &game.watched),
         None => tutorial::welcome(),
     };
     let font = font.map(|f| f.0.clone()).unwrap_or_default();

@@ -6,7 +6,7 @@
 //! frame and closes, so the look can be checked without sitting at the game (also on a machine
 //! with no screen, via Xvfb). `--pueblo` centres the camera on a town (1 to 5) and `--dias` lets
 //! the world live that many days first, to see another season. `--panel` opens a panel
-//! (cronica, historias, linaje, censo, gobierno, guia, vida or decretos) over the view before the
+//! (cronica, historias, linaje, censo, gobierno, guia, vida, decretos or abasto) over the view before the
 //! frame is saved; for `vida` the capture first follows the island's first adult. `--menu si`
 //! shows the start menu and `--inicio si` the guide's welcome. Without `--captura` the game opens
 //! on the start menu.
@@ -110,9 +110,10 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "guia" => Kind::Guide,
                     "vida" => Kind::Life,
                     "decretos" => Kind::Decrees,
+                    "abasto" => Kind::Supply,
                     _ => {
                         return Err(
-                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida o decretos",
+                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos o abasto",
                         )
                     }
                 });

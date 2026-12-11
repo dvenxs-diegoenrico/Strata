@@ -34,6 +34,15 @@ pub enum Action {
     Run(crate::Command),
     /// An answer to the first-game guide.
     Tour(crate::tutorial::Step),
+    /// Type into the census search, or stop typing.
+    Search,
+    /// Show the census's next state: living, newborn, any, dead.
+    State,
+    /// Add a person to the watched list, or take them off. The list belongs to the game, which
+    /// keeps it in the save.
+    Watch(usize),
+    /// Show a person's close family in the census.
+    Kin(usize),
 }
 
 #[derive(Clone, Debug, PartialEq)]

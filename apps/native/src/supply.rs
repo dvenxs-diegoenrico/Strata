@@ -17,15 +17,7 @@ const BLESSINGS: Rect = Rect::new(311.0, 669.0, 145.0, 36.0);
 const ALERTS: Rect = Rect::new(469.0, 669.0, 181.0, 36.0);
 const SHIPMENT_DURATION: f32 = 4.5;
 
-/// Why the day's rations fell short: grain missing from the stores, or households that could not
-/// pay for grain that was there. `None` when nothing was missed.
-pub fn hunger_cause(report: FoodReport) -> Option<&'static str> {
-    match (report.missing_grain, report.unaffordable) {
-        (0, 0) => None,
-        (grain, coins) if coins >= grain => Some("falta de monedas"),
-        _ => Some("falta de grano"),
-    }
-}
+pub use strata_panels::supply::hunger_cause;
 
 pub enum Action {
     Stay,
@@ -428,27 +420,5 @@ impl Shipment {
         };
         draw_rectangle(x - 62.0, y + 9.0, 124.0, 21.0, BACK);
         label(&caption, x - 55.0, y + 25.0, 16.0, GOLD);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn report(missing_grain: u32, unaffordable: u32) -> FoodReport {
-        FoodReport {
-            demand: 100,
-            missing_grain,
-            unaffordable,
-            ..FoodReport::default()
-        }
-    }
-
-    #[test]
-    fn the_dominant_cause_of_a_shortfall_is_named() {
-        assert_eq!(hunger_cause(report(0, 0)), None);
-        assert_eq!(hunger_cause(report(0, 7)), Some("falta de monedas"));
-        assert_eq!(hunger_cause(report(9, 2)), Some("falta de grano"));
-        assert_eq!(hunger_cause(report(5, 5)), Some("falta de monedas"));
     }
 }

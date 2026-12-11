@@ -1,7 +1,7 @@
 //! The player's orders: a town's works and decrees, and the choices of the followed life. Each one
 //! goes through the simulation's own checks and answers with the line the player reads.
-use strata_sim::campaign::Activity;
-use strata_sim::demo_world::{Decree, World};
+use strata_sim::campaign::{sea_travel_days, Activity};
+use strata_sim::demo_world::{Decree, World, TOWN_NAMES};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
@@ -20,6 +20,10 @@ pub enum Command {
     Turn(usize),
     /// Follow a person's life from now on (a replayed command, as in the macroquad game).
     Follow(usize),
+    /// Send grain from one town to another: by land on the same island, by ship between islands.
+    Grain(usize, usize),
+    /// Open a week of emergency rations in a town.
+    Rations(usize),
 }
 
 impl Command {
@@ -62,6 +66,25 @@ impl Command {
                 }
                 Ok("La jornada llegó: lee qué cambió en su ficha.".into())
             }
+            Self::Grain(from, to) if sea_travel_days(from, to).is_some() => {
+                world.send_sea_grain(from, to).map(|cargo| {
+                    format!(
+                        "Zarpó un barco con {} de grano: llega a {} en {} días.",
+                        cargo.grain,
+                        TOWN_NAMES[to],
+                        cargo.arrival - cargo.departure
+                    )
+                })
+            }
+            Self::Grain(from, to) => world.send_grain(from, to).map(|amount| {
+                format!(
+                    "+{amount} de grano en {} · −{amount} en {}.",
+                    TOWN_NAMES[to], TOWN_NAMES[from]
+                )
+            }),
+            Self::Rations(town) => world
+                .open_rations(town)
+                .map(|()| "Reparto aprobado para los próximos siete días.".into()),
             Self::Follow(person) => world
                 .follow(person)
                 .map(|()| format!("Sigues la vida de {}.", world.person(person).name(person))),

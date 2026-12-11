@@ -66,7 +66,9 @@ impl Plugin for StrataPlugin {
             .add_systems(
                 Update,
                 (
-                    hud::speed_keys.run_if(game::title_closed),
+                    hud::speed_keys
+                        .run_if(game::title_closed)
+                        .run_if(panels::not_typing),
                     panels::panel_keys,
                     game::title_keys,
                     panels::panel_clicks,

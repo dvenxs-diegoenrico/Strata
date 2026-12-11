@@ -1,4 +1,4 @@
-//! The text of Strata's panels (vida, decretos, crónica, historias, linaje, censo, gobierno, guía),
+//! The text of Strata's panels (vida, decretos, abasto, crónica, historias, linaje, censo, gobierno, guía),
 //! read from the simulation and laid out as a [`Sheet`] that any front end can draw, plus what both
 //! games share around them: the player's orders, the start menu, the first-game guide and the save
 //! file. The panels only read the world; an order changes it through [`View::run`].
@@ -14,6 +14,7 @@ pub mod menu;
 pub mod save;
 pub mod sheet;
 pub mod stories;
+pub mod supply;
 pub mod text;
 pub mod tutorial;
 
@@ -21,12 +22,18 @@ pub use command::Command;
 pub use sheet::{Action, Item, Sheet, Tone};
 pub use text::{date, shorten, wrap};
 
+use std::collections::BTreeSet;
+
 use strata_sim::demo_world::{World, TOWN_COUNT};
+
+/// No one marked: for a sheet read without the game's list.
+static NOBODY: BTreeSet<usize> = BTreeSet::new();
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Kind {
     Life,
     Decrees,
+    Supply,
     Chronicle,
     Stories,
     Lineage,
@@ -36,9 +43,10 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub const ALL: [Kind; 8] = [
+    pub const ALL: [Kind; 9] = [
         Kind::Life,
         Kind::Decrees,
+        Kind::Supply,
         Kind::Chronicle,
         Kind::Stories,
         Kind::Lineage,
@@ -64,13 +72,15 @@ pub struct View {
     pub draft: life::Draft,
     /// The answer to the last order, and whether it failed.
     pub notice: Option<(String, bool)>,
+    /// The census's state, search and family.
+    pub census: census::Filter,
 }
 
 impl View {
     pub fn new(kind: Kind, town: usize) -> Self {
         Self {
             kind,
-            tab: if matches!(kind, Kind::Government | Kind::Decrees) {
+            tab: if matches!(kind, Kind::Government | Kind::Decrees | Kind::Supply) {
                 town.min(TOWN_COUNT - 1)
             } else {
                 0
@@ -81,13 +91,40 @@ impl View {
             town: town.min(TOWN_COUNT - 1),
             draft: life::Draft::default(),
             notice: None,
+            census: census::Filter::default(),
         }
     }
 
-    /// The panel as it reads now. The followed life is the one the world records.
+    /// Whether keys go into the census search instead of opening panels.
+    pub fn typing(&self) -> bool {
+        self.kind == Kind::Census && self.census.typing
+    }
+
+    /// A character typed into the census search.
+    pub fn type_char(&mut self, character: char) {
+        if self.typing() {
+            self.census.type_char(character);
+            self.page = 0;
+        }
+    }
+
+    /// Backspace in the census search.
+    pub fn backspace(&mut self) {
+        if self.typing() && self.census.query.pop().is_some() {
+            self.page = 0;
+        }
+    }
+
+    /// The panel as it reads now, with nobody on the watched list.
     pub fn sheet(&self, world: &World) -> Sheet {
+        self.sheet_with(world, &NOBODY)
+    }
+
+    /// The panel as it reads now. The followed life is the one the world records; `watched` is
+    /// the game's list of people the player keeps an eye on.
+    pub fn sheet_with(&self, world: &World, watched: &BTreeSet<usize>) -> Sheet {
         let followed = world.campaign().and_then(|campaign| campaign.followed());
-        let mut sheet = self.page_of(world, followed);
+        let mut sheet = self.page_of(world, followed, watched);
         if let Some((text, failed)) = &self.notice {
             let tone = if *failed { Tone::Alarm } else { Tone::Good };
             let column = if sheet.right.is_empty() {
@@ -103,11 +140,12 @@ impl View {
         sheet
     }
 
-    fn page_of(&self, world: &World, followed: Option<usize>) -> Sheet {
+    fn page_of(&self, world: &World, followed: Option<usize>, watched: &BTreeSet<usize>) -> Sheet {
         let personal = followed.filter(|_| self.own);
         match self.kind {
             Kind::Life => life::sheet(world, followed, &self.draft),
             Kind::Decrees => decrees::sheet(world, self.tab, self.open == Some(decrees::DROUGHT)),
+            Kind::Supply => supply::sheet(world, self.tab),
             Kind::Chronicle => {
                 let mut sheet = chronicle::sheet(world, personal, self.page, self.open);
                 if self.open.is_none() && followed.is_some() {
@@ -122,7 +160,15 @@ impl View {
             }
             Kind::Stories => stories::sheet(world, self.page),
             Kind::Lineage => lineage::sheet(world, followed, self.tab, self.own, self.page),
-            Kind::Census => census::sheet(world, self.town, self.tab, self.page, self.open),
+            Kind::Census => census::sheet(
+                world,
+                self.town,
+                self.tab,
+                self.page,
+                self.open,
+                &self.census,
+                watched,
+            ),
             Kind::Government => government::sheet(world, self.tab),
             Kind::Guide => guide::sheet(),
         }
@@ -134,12 +180,23 @@ impl View {
         if !matches!(action, Action::Run(_) | Action::Tour(_)) {
             self.notice = None;
         }
+        if !matches!(action, Action::Search) {
+            self.census.typing = false;
+        }
         match action {
             Action::Close => return false,
             Action::Tab(tab) if tab < sheet.tabs.len() => {
                 self.tab = tab;
                 self.page = 0;
-                self.open = None;
+                if self.kind == Kind::Census {
+                    if tab == census::FAMILY {
+                        self.census.family = self.open.or(self.census.family);
+                    }
+                    self.census.state = census::State::of_tab(tab);
+                    self.census.query.clear();
+                } else {
+                    self.open = None;
+                }
             }
             Action::Tab(_) => {}
             Action::Previous => self.page = self.page.saturating_sub(1),
@@ -163,7 +220,22 @@ impl View {
                 self.draft.activity = Some(activity);
                 self.draft.result = None;
             }
-            Action::Run(_) | Action::Tour(_) => {}
+            Action::Search => {
+                self.census.typing = !self.census.typing;
+                self.page = 0;
+            }
+            Action::State => {
+                self.census.state = self.census.state.next();
+                self.page = 0;
+            }
+            Action::Kin(id) => {
+                self.census.family = Some(id);
+                self.tab = census::FAMILY;
+                self.census.state = census::State::All;
+                self.census.query.clear();
+                self.page = 0;
+            }
+            Action::Run(_) | Action::Tour(_) | Action::Watch(_) => {}
         }
         true
     }
@@ -251,6 +323,74 @@ mod tests {
         view.press(Action::Back, &detail);
         assert_eq!(view.sheet(&world).title, "Crónica de la isla");
         assert!(!view.press(Action::Close, &detail));
+    }
+
+    fn people_rows(sheet: &Sheet) -> Vec<usize> {
+        sheet
+            .left
+            .iter()
+            .filter_map(|item| match item {
+                Item::Row {
+                    action: Action::Open(id),
+                    ..
+                } => Some(*id),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_census_searches_filters_watches_and_shows_a_family() {
+        let world = world();
+        let mut view = View::new(Kind::Census, 0);
+        view.tab = census::ISLAND;
+        let sheet = view.sheet(&world);
+        assert!(view.press(Action::Search, &sheet));
+        assert!(view.typing());
+        let id = census::rows(&world, None)[5];
+        for character in format!("#{}", id + 1).chars() {
+            view.type_char(character);
+        }
+        assert_eq!(
+            people_rows(&view.sheet(&world)),
+            vec![id],
+            "a number finds one person"
+        );
+        view.backspace();
+        let sheet = view.sheet(&world);
+        assert!(view.press(Action::State, &sheet), "any key ends the typing");
+        assert!(!view.typing());
+        view.census.query.clear();
+        view.census.state = census::State::Dead;
+        let dead = people_rows(&view.sheet(&world));
+        assert!(!dead.is_empty(), "two years bring deaths");
+        assert!(dead.iter().all(|&d| world.person(d).died.is_some()));
+
+        let mut watched = BTreeSet::new();
+        view.press(Action::Tab(census::WATCHED), &sheet);
+        assert_eq!(view.census.state, census::State::All);
+        assert!(people_rows(&view.sheet_with(&world, &watched)).is_empty());
+        watched.extend([id, dead[0]]);
+        let marked = view.sheet_with(&world, &watched);
+        assert_eq!(marked.tabs[census::WATCHED], "Seguidos (2)");
+        assert_eq!(people_rows(&marked).len(), 2, "the dead stay on the list");
+
+        let parent = census::rows(&world, None)
+            .into_iter()
+            .find(|&p| world.children_of(p).next().is_some())
+            .expect("someone with children");
+        view.open = Some(parent);
+        let card = view.sheet_with(&world, &watched);
+        assert!(card.right.iter().any(
+            |item| matches!(item, Item::Row { action, .. } if *action == Action::Watch(parent))
+        ));
+        view.press(Action::Kin(parent), &card);
+        assert_eq!(view.tab, census::FAMILY);
+        let family = people_rows(&view.sheet(&world));
+        assert_eq!(family[0], parent);
+        assert!(world
+            .children_of(parent)
+            .all(|child| family.contains(&child)));
     }
 
     #[test]
@@ -423,6 +563,61 @@ mod tests {
             .words()
             .join(" ")
             .contains("decreto vigente"));
+    }
+
+    #[test]
+    fn the_supply_offers_only_the_grain_there_is_and_rations_cost_providence() {
+        let mut world = world();
+        let mut sent = false;
+        for town in 0..TOWN_COUNT {
+            let sheet = View::new(Kind::Supply, town).sheet(&world);
+            for item in &sheet.right {
+                if let Item::Row {
+                    action: Action::Run(Command::Grain(from, to)),
+                    ..
+                } = item
+                {
+                    assert_eq!(*to, town);
+                    assert!(world.grain_offer(*from, town) > 0);
+                }
+            }
+            if sent {
+                continue;
+            }
+            let Some(from) = supply::donors(town).find(|&from| {
+                world.grain_offer(from, town) > 0
+                    && strata_sim::campaign::sea_travel_days(from, town).is_none()
+            }) else {
+                continue;
+            };
+            let (origin, target) = (world.towns()[from].grain, world.towns()[town].grain);
+            let mut view = View::new(Kind::Supply, town);
+            assert!(view.run(&mut world, Command::Grain(from, town)));
+            assert!(world.towns()[from].grain < origin);
+            assert!(world.towns()[town].grain > target);
+            assert_eq!(world.grain_offer(from, town), 0, "one shipment a day");
+            sent = true;
+        }
+        assert!(sent, "two years in, some town has grain to spare");
+        let town = (0..TOWN_COUNT)
+            .find(|&t| world.towns()[t].population > 0)
+            .expect("an inhabited town");
+        let before = world.providence();
+        let mut view = View::new(Kind::Supply, town);
+        let opened = view.run(&mut world, Command::Rations(town));
+        assert_eq!(opened, before >= strata_sim::campaign::RATIONS_COST);
+        if opened {
+            assert_eq!(
+                world.providence(),
+                before - strata_sim::campaign::RATIONS_COST
+            );
+            assert!(view
+                .sheet(&world)
+                .words()
+                .join(" ")
+                .contains("Reparto activo"));
+            assert!(!view.run(&mut world, Command::Rations(town)));
+        }
     }
 
     #[test]

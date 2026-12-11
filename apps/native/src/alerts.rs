@@ -1,6 +1,6 @@
 use strata_sim::{calendar::DAYS_PER_MONTH, demo_world::TOWN_COUNT};
 
-pub const SHORTAGE: u32 = 15;
+pub use strata_panels::supply::SHORTAGE;
 const SUSTAINED: u8 = 3;
 const RECOVERED: u8 = 7;
 
