@@ -26,6 +26,7 @@ const BASE: CampaignOptions = CampaignOptions {
     aftermath: false,
     economy: true,
     traits: false,
+    codes: false,
     era_rules: false,
 };
 const ERA: CampaignOptions = CampaignOptions {
@@ -83,15 +84,16 @@ fn era_games_are_deterministic_and_replay_exactly() {
 fn the_header_records_the_flag_and_the_bundle_fingerprint() {
     let on = version_word(&run(world(6, ERA), 1));
     let off = version_word(&run(world(6, BASE), 1));
-    assert_eq!(off >> 17, 0, "no era bits without the layer");
+    assert_eq!(off >> 18, 0, "no era bits without the layer");
     assert_eq!(
         on & 0xFFFF,
         off & 0xFFFF,
         "the layer does not change the version"
     );
-    assert_eq!(on >> 17 & 1, 1);
+    // Bit 17 is the codes layer (main); era rules moved to bit 18 and the fingerprint to 20..=29.
+    assert_eq!(on >> 18 & 1, 1);
     assert_eq!(
-        on >> 18 & ((1 << campaign::ERA_FINGERPRINT_BITS) - 1),
+        on >> 20 & ((1 << campaign::ERA_FINGERPRINT_BITS) - 1),
         campaign::era_fingerprint()
     );
 }
@@ -112,13 +114,13 @@ fn a_save_from_other_era_rules_is_refused() {
     let bytes = replay::encode(&world);
     let word = version_word(&world);
     assert!(replay::restore(&with_word(&bytes, word)).is_ok());
-    let other = word ^ 1 << 18;
+    let other = word ^ 1 << 20;
     assert_eq!(
         replay::restore(&with_word(&bytes, other)).err(),
         Some("La partida usa otras reglas de era.")
     );
     // Fingerprint bits without the flag are a forged header.
-    assert!(replay::restore(&with_word(&bytes, word & !(1 << 17))).is_err());
+    assert!(replay::restore(&with_word(&bytes, word & !(1 << 18))).is_err());
 }
 
 #[test]

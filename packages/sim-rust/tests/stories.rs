@@ -26,6 +26,7 @@ const ALL: CampaignOptions = CampaignOptions {
     economy: false,
     traits: false,
     era_rules: false,
+    codes: false,
 };
 
 fn run(seed: u32, years: u32) -> World {
@@ -79,4 +80,43 @@ fn no_pattern_crowds_out_the_others_and_many_patterns_occur() {
 fn a_world_without_a_campaign_has_no_stories() {
     let world = World::new(1, 200);
     assert!(sift(&world, 10).is_empty());
+}
+
+#[test]
+fn disaster_chains_link_trigger_relief_and_aftermath() {
+    let mut options = CampaignOptions::ALL;
+    options.economy = true;
+    let mut found = 0;
+    for seed in 1..=4 {
+        let mut world =
+            World::new_campaign_with_options(seed, 1_100, Difficulty::Historical, options);
+        for _ in 0..60 * 336 {
+            world.advance_day();
+        }
+        let stories = sift(&world, 400);
+        assert_eq!(stories, sift(&world, 400));
+        let campaign = world.campaign().unwrap();
+        for story in stories
+            .iter()
+            .filter(|s| s.pattern == "Cadena del desastre")
+        {
+            found += 1;
+            assert!(story.events.len() >= 2);
+            assert!(story.events.windows(2).all(|w| w[0] < w[1]));
+            use strata_sim::campaign::EventKind as K;
+            let kinds: Vec<_> = story
+                .events
+                .iter()
+                .map(|&id| campaign.event(id).unwrap().kind)
+                .collect();
+            assert!(kinds.contains(&K::Relief), "a chain ends in allied relief");
+            assert!(
+                kinds
+                    .iter()
+                    .any(|k| matches!(k, K::Fire | K::Volcano | K::Flood | K::Epidemic)),
+                "a chain starts from a disaster"
+            );
+        }
+    }
+    assert!(found > 0, "no disaster chains in 4 centuries-lite worlds");
 }

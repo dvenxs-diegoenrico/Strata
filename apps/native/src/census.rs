@@ -1,8 +1,7 @@
 use std::collections::BTreeSet;
 
 use macroquad::prelude::*;
-use strata_sim::calendar::Calendar;
-use strata_sim::demo_world::{LifeAction, Person, World, TOWN_NAMES};
+use strata_sim::demo_world::{Person, World, TOWN_NAMES};
 
 use super::{button, label, BACK, EDGE, GOLD, GREEN, MUTED, PANEL, RED, TEXT};
 
@@ -464,17 +463,7 @@ fn draw_person(
         18.0,
         MUTED,
     );
-    let status = if person.starved {
-        "Falleció por falta de alimento"
-    } else if person.died.is_some() {
-        "Falleció por causas naturales"
-    } else if world.towns()[person.town].shortage >= 15 {
-        "Vive en un pueblo con raciones escasas"
-    } else if (16..70).contains(&age) {
-        "En edad de trabajar"
-    } else {
-        "Vive en el pueblo"
-    };
+    let status = strata_panels::census::status(world, id);
     label(
         status,
         827.0,
@@ -482,31 +471,8 @@ fn draw_person(
         18.0,
         if person.died.is_some() { RED } else { GREEN },
     );
-    let birth = if person.born < 0 {
-        "Vivía antes del inicio de la crónica".into()
-    } else {
-        format!("Nació en el año {}", person.born / 12 + 1)
-    };
-    label(&birth, 827.0, 339.0, 17.0, MUTED);
-    let partner = person.partner.map_or("Sin pareja registrada".into(), |id| {
-        format!("Pareja registrada: {}", world.person(id).name(id))
-    });
-    label(&partner, 827.0, 365.0, 17.0, MUTED);
-    label(
-        &format!("{} descendientes directos", person.children),
-        827.0,
-        391.0,
-        17.0,
-        MUTED,
-    );
-    if let Some(death) = person.died {
-        label(
-            &format!("Falleció en el año {}", death / 12 + 1),
-            827.0,
-            417.0,
-            17.0,
-            MUTED,
-        );
+    for (i, fact) in strata_panels::census::facts(world, id).iter().enumerate() {
+        label(fact, 827.0, 339.0 + i as f32 * 26.0, 17.0, MUTED);
     }
     let marked = watched.contains(&id);
     button(
@@ -530,28 +496,7 @@ fn draw_person(
         cursor,
         true,
     );
-    let birth = person.latest_child.map(|child| {
-        let child_record = world.person(child);
-        format!(
-            "Año {} · Nació {}",
-            child_record.born / 12 + 1,
-            child_record.name(child)
-        )
-    });
-    let decision = world
-        .life_orders()
-        .iter()
-        .rev()
-        .find(|order| order.person == id && order.tick < world.tick())
-        .map(|order| {
-            let year = Calendar::at(order.tick + strata_sim::calendar::HOURS_PER_MONTH).year + 1;
-            let activity = match order.action {
-                LifeAction::Help => "Ayudó en la cosecha",
-                LifeAction::Rest => "Descansó por orden del jugador",
-            };
-            format!("Año {year} · {activity}")
-        });
-    let milestones: Vec<_> = [birth, decision].into_iter().flatten().collect();
+    let milestones = strata_panels::census::milestones(world, id);
     if !milestones.is_empty() {
         draw_line(827.0, 582.0, 1202.0, 582.0, 1.0, EDGE);
         label("HITOS REGISTRADOS", 827.0, 610.0, 15.0, GOLD);

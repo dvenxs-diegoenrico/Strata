@@ -78,6 +78,37 @@ pub struct CampaignOptions {
     pub traits: bool,
     /// Era rule bundle: laws, faction events and world modifiers (`data/era_rules`). Needs the council.
     pub era_rules: bool,
+    pub codes: bool,
+}
+
+impl CampaignOptions {
+    /// Every rule set a new game starts with. Both front ends (macroquad and Bevy) use it, so the
+    /// two games simulate the same world.
+    pub const GAME: Self = Self {
+        careers: true,
+        trade: true,
+        state: true,
+        justice: true,
+        rumors: true,
+        unrest: true,
+        polity: true,
+        council: true,
+        rebellion: true,
+        diplomacy: true,
+        migration: true,
+        funerals: true,
+        floods: true,
+        spoilage: true,
+        epidemics: true,
+        volcano: true,
+        fire: true,
+        damage: true,
+        aftermath: true,
+        economy: true,
+        traits: true,
+        codes: true,
+        era_rules: false,
+    };
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -261,6 +292,7 @@ impl World {
             campaign.aftermath_on = options.aftermath;
             campaign.economy_on = options.economy;
             campaign.traits_on = options.traits;
+            campaign.codes_on = options.codes;
             campaign.trait_ids = traits::assign(seed);
             if options.traits {
                 for (town, place) in world.towns.iter_mut().enumerate() {
@@ -311,6 +343,7 @@ mod tests {
             economy: false,
             traits: false,
             era_rules: false,
+            codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 3 {

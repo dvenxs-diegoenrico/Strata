@@ -26,6 +26,7 @@ const BASE: CampaignOptions = CampaignOptions {
     economy: false,
     traits: false,
     era_rules: false,
+    codes: false,
 };
 const VOLCANO: CampaignOptions = CampaignOptions {
     volcano: true,
@@ -35,6 +36,7 @@ const VOLCANO: CampaignOptions = CampaignOptions {
     economy: false,
     traits: false,
     era_rules: false,
+    codes: false,
     ..BASE
 };
 

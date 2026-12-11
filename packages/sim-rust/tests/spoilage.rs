@@ -26,6 +26,7 @@ const FLOODS: CampaignOptions = CampaignOptions {
     economy: false,
     traits: false,
     era_rules: false,
+    codes: false,
 };
 const SPOILAGE: CampaignOptions = CampaignOptions {
     spoilage: true,
@@ -37,6 +38,7 @@ const SPOILAGE: CampaignOptions = CampaignOptions {
     economy: false,
     traits: false,
     era_rules: false,
+    codes: false,
     ..FLOODS
 };
 

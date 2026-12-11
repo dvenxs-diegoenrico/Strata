@@ -13,6 +13,7 @@ const HELP: &str = "cargo strata <comando>
   jugar [opciones de Cargo]     Abre el juego de escritorio.
   visor [opciones de Cargo]     Abre la campaña con el relieve 3D.
   vida [opciones de Cargo]      Abre directamente el modo Vida.
+  bevy [opciones de Cargo]      Abre la vista nueva en Bevy (en construcción).
   pruebas [opciones de Cargo]   Ejecuta las pruebas del workspace.
   simular [opciones]            Ejecuta la campaña sin interfaz.
   web [carpeta]                 Compila el juego WebAssembly.
@@ -47,6 +48,11 @@ fn run() -> Result {
     match command {
         "ayuda" | "--help" | "-h" => println!("{HELP}"),
         "jugar" | "visor" | "vida" => play(&repo, command, args)?,
+        "bevy" => checked(
+            cargo(&repo)
+                .args(["run", "--release", "--locked", "-p", "strata-bevy"])
+                .args(args),
+        )?,
         "pruebas" => checked(
             cargo(&repo)
                 .args(["test", "--workspace", "--locked", "--release"])

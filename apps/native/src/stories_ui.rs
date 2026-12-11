@@ -13,22 +13,7 @@ const BACK: Rect = Rect::new(301.0, 658.0, 135.0, 35.0);
 const NEXT: Rect = Rect::new(445.0, 658.0, 135.0, 35.0);
 const ROWS: usize = 5;
 
-/// Badge icon of a story pattern (`strata_sim::stories::PATTERNS`).
-pub fn icon_for(pattern: &str) -> &'static str {
-    match pattern {
-        "Dinastía" => "dynasty",
-        "Del pueblo al trono" => "rise",
-        "Caída del gobernante" => "fall",
-        "Huérfano en el trono" => "orphan",
-        "Rivalidad" => "rivalry",
-        "Magnate del mar" => "magnate",
-        "Ruina en el mar" => "shipwreck",
-        "Funeral multitudinario" => "crowd",
-        "Guerra decisiva" => "decisive",
-        "Diques salvadores" => "saved",
-        _ => "renown",
-    }
-}
+pub use strata_panels::stories::icon_for;
 
 pub struct Stories {
     icons: Icons,

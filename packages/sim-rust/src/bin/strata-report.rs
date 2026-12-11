@@ -7,7 +7,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -42,6 +42,7 @@ struct Options {
     era_rules: bool,
     era_bundle: Option<String>,
     era_json: bool,
+    codes: bool,
     stats: bool,
     stories: bool,
     series: bool,
@@ -85,6 +86,7 @@ fn options() -> Result<Option<Options>, String> {
         era_rules: false,
         era_bundle: None,
         era_json: false,
+        codes: false,
         stats: false,
         stories: false,
         series: false,
@@ -147,6 +149,7 @@ fn options() -> Result<Option<Options>, String> {
             }
             // Without the layer it prints the same history figures, as a baseline.
             "--era-json" => options.era_json = true,
+            "--codes" => options.codes = true,
             "--stories" => options.stories = true,
             "--tree" => {
                 let arg = value()?;
@@ -510,6 +513,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 economy: options.economy,
                 traits: options.traits,
                 era_rules: options.era_rules,
+                codes: options.codes,
             },
         )
     };

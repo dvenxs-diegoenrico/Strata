@@ -26,6 +26,7 @@ const WAR: CampaignOptions = CampaignOptions {
     economy: false,
     traits: false,
     era_rules: false,
+    codes: false,
 };
 const REPUBLIC: CampaignOptions = CampaignOptions {
     rebellion: false,
@@ -42,6 +43,7 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     economy: false,
     traits: false,
     era_rules: false,
+    codes: false,
     ..WAR
 };
 

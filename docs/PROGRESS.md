@@ -1,5 +1,65 @@
 # STRATA — progress log
 
+## Bevy, parte 6: el juego completo
+
+- Menú de inicio con semilla y dificultad; guardar (F5) y cargar (F9) con el mismo archivo que el juego de macroquad.
+- Modo Vida (V): seguir a una persona, elegir su actividad viendo el efecto antes y avanzar hasta su decisión.
+- Decretos (B): bendiciones por pueblo y sequía con confirmación. El gobierno da órdenes de diques, cuarentena,
+  evacuación y cortafuegos cuando el mundo las permite.
+- Guía de primera jugada en dos pasos.
+- Pendiente para igualar a macroquad: abasto, mudanza, legado, cartas, planificador, inspector, vigilados y la vista
+  previa del mundo en el menú.
+- Siguiente: parte 7, cambiar el juego por defecto a Bevy.
+
+## Bevy, parte 5: la interfaz
+
+- Librería nueva `strata-panels`: el texto de los paneles sale de funciones puras que usan los dos juegos.
+- En Bevy, seis paneles con el estilo editorial: crónica, historias, linaje y estadísticas, censo, gobierno y guía.
+  Se abren con C, H, F, P, O y G, se cierran con Esc y se manejan con teclado o ratón.
+- Con un panel abierto la cámara no se mueve.
+- Siguiente: parte 6, el juego completo.
+
+## Bevy, parte 4: las personas
+
+- Cada persona tiene un kit fijo (piel de familia, pelo propio que encanece, ropa del hogar, uno de 12 personajes)
+  y se ve en tres formas por distancia: nada, sprite del atlas de pie en el 3D, modelo de bloques con tinta y, muy
+  cerca, el mismo modelo con más capas.
+- Lo que hace cada quien sale del día en la simulación: enfermos sentados en su puerta, trabajadores en los surcos,
+  raciones llevadas a casa, charla, riñas y fiestas en la plaza.
+- Animación en dos: 12 pasos por segundo, 4 dibujos de caminar.
+- La cámara se acerca más (1.2) y el foco sigue el suelo al moverse.
+- Siguiente: parte 5, la interfaz.
+
+## Bevy, parte 3: la isla con su arte
+
+- Terreno por semilla (decisión del 10 de diciembre de 2026); la isla autorada no pasa a 3D.
+- El suelo lleva el dibujo del atlas de pixel art sobre los colores de la paleta, y se vuelve liso de lejos.
+  Ríos y lagos se ven como agua.
+- Pueblos en 3D: ayuntamiento con torre, casas según la población con estilo por pueblo y ruinas tras un daño.
+  Árboles en bosques, selvas y llanuras.
+- Estaciones y clima de la simulación: campos que cambian por estación y se secan en sequía, árboles con color de
+  estación y nieve en invierno.
+- Siguiente: parte 4, las personas.
+
+## Bevy, parte 2: el estilo v2 en el render
+
+- La vista 3D se dibuja en píxeles de arte de 3×3 sin filtro. La cámara se ajusta a la rejilla de píxeles y desliza
+  la imagen por la fracción sobrante, así el paneo es suave sin que la costa parpadee.
+- Material toon propio: luz en tres bandas con sombras proyectadas, trama diagonal solo en la sombra y tinta de
+  un píxel en siluetas y bordes de terraza.
+- La CI dibuja un cuadro en Linux con GPU por software y falla si sale casi liso.
+- Siguiente: parte 3, la isla con su arte (texturas del atlas, edificios, estaciones).
+
+## Bevy, parte 1: la base
+
+- Nueva aplicación `apps/bevy` (Bevy 0.20.1) que abre la isla de la semilla 42 en 3D: relieve de hexágonos en
+  terrazas pintado con las rampas de la paleta `strata_core_v1`, playas, agua somera y profunda, casillas de pueblo.
+- La simulación es la misma: `CampaignOptions::GAME` reúne las reglas de una partida nueva y lo usan los dos
+  juegos. El reloj avanza días según la velocidad (pausa y 1 a 4) con un tope por cuadro; una prueba sin ventana
+  compara la partida de Bevy con `strata-sim` día por día.
+- Cámara orbital con la escala de zoom (Persona a Planeta) y una línea de estado en español.
+- `cargo strata bevy` la abre. La CI tiene un trabajo aparte para Bevy en Windows, macOS y Linux.
+
 ## Fundación de Puerto, primeras obras y relieve 2D
 
 - Antes del primer día se elige dónde fundar Puerto en la isla principal.
@@ -1860,6 +1920,30 @@ sin socorro 5 717; sin bonus de hurtos 6 337; sin presión de descontento 7 762;
 contagio por mar 7 694. La ganancia es el socorro aliado (grano que sí importa con escasez) y el
 hurto como nivelador. No se tocó ninguna regla; se cierra la pregunta abierta de 27b en
 `docs/REPERCUSIONES.md`. **Next**: rumores y culpables tras un desastre; deudas y quiebras; terremoto.
+
+## Milestone 28 — Cadenas del desastre en las historias (solo lectura)
+
+`stories.rs` gana el patrón «Cadena del desastre»: desastre -> socorro aliado -> lo que siguió en
+el mismo pueblo durante un año (descontento, cambios de poder, huidas, reconstrucción). Solo
+lee el grafo causal: no toca replays ni hashes. Test: `tests/stories.rs`
+(`disaster_chains_link_trigger_relief_and_aftermath`, 4 semillas). Auditoría previa: las cinco
+ramas incendio/volcán/daños/aislar/remedición ya estaban fusionadas en `main`.
+**Next**: leyes que modifiquen los riesgos (códigos de obra, conscripción, subsidios).
+
+## Milestone 29 — Ordenanzas: las leyes cambian los riesgos (capa `codes`)
+
+El estatuto de **obras** del concejo (`data/world/codes.json`, `campaign/codes.rs`) ahora cambia
+cómo juegan los peligros en su pueblo: con obras bajas/medias/altas la probabilidad anual de
+incendio es 120/100/70 % y la reconstrucción semanal 60/100/170 % de la base. Sin concejo, neutro.
+No tira dados ni cambia el orden de los sorteos (solo mueve el umbral del incendio), no mueve ni
+una moneda por sí misma. **Replay**: sin versión nueva; el bit 17 de la palabra de versión
+(`CODES_FLAG`, como `traits`) y exige `council`; un encabezado falsificado se rechaza.
+Test nuevo `tests/codes.rs` (5). **Cambio de un test existente, a propósito**: `tests/traits.rs`
+comparaba `version >> 16` con 1/0; ahora que `ALL` también activa el bit 17, aísla el bit de
+rasgos (`(v >> 16) & 1`). Medición (8 semillas, 60 años, todas las capas): población 7 215 →
+6 991 (−3 %, ruido), muertos por incendio en la semilla 3: 36 → 15.
+**Open**: quién paga la reconstrucción (estado frente a privado) y la tasa de obras por ley de era.
+**Next**: consecuencias individuales (heridas, deudas) y oficios de respuesta.
 
 ## Herramienta — Reglas por era: esquema, registros, validador y generador (sin cambios en la simulación)
 

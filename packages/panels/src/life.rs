@@ -1,0 +1,269 @@
+//! La ficha de la vida seguida: quién es, cómo está, su oficio y la actividad de su próxima
+//! jornada. Es el modo Vida del juego de macroquad, con las mismas palabras.
+use strata_sim::campaign::{rank_title, track_count, track_name, Activity, Campaign, EventKind};
+use strata_sim::demo_world::World;
+
+use crate::command::Command;
+use crate::sheet::{Action, Item, Sheet, Tone};
+use crate::text::{date, wrap};
+
+/// A short and a long word on each activity, shown before the player confirms it.
+pub fn activity_text(action: Activity) -> (&'static str, &'static str) {
+    match action {
+        Activity::Work => (
+            "Cosecha y salario",
+            "Produce grano y cobra salario en el pueblo. Consume energía.",
+        ),
+        Activity::Thrift => (
+            "Trabajo con menos desgaste",
+            "Trabaja y cobra salario con menos desgaste que Trabajar la tierra.",
+        ),
+        Activity::Rest => (
+            "Recupera energía",
+            "Recupera energía a cambio de dedicar la jornada al descanso.",
+        ),
+        Activity::Loaf => (
+            "Recupera algo de energía",
+            "Recupera menos energía que Descansar y reduce un poco la comodidad.",
+        ),
+        Activity::Socialize => (
+            "Mejora la convivencia",
+            "Dedica la jornada a convivir y mejora la relación si encuentra a un vecino.",
+        ),
+        Activity::Help => (
+            "Comparte monedas",
+            "Da parte del dinero del hogar a otro hogar si encuentra a un vecino.",
+        ),
+        Activity::Spend => (
+            "Gasta para ganar comodidad",
+            "Usa monedas del hogar en el mercado para aumentar la comodidad.",
+        ),
+        Activity::Pray => (
+            "Aporta sentido personal",
+            "Mejora el sentido personal y consume un poco de energía.",
+        ),
+        Activity::Study => (
+            "Aporta a la medicina",
+            "Si estudia al cerrar el año, aporta al conocimiento médico de la isla.",
+        ),
+        Activity::Quarrel => (
+            "Deteriora una relación",
+            "Consume energía y empeora la relación con el vecino si lo encuentra.",
+        ),
+        Activity::Play => (
+            "Juego y convivencia",
+            "Aumenta la convivencia y el sentido personal a cambio de energía.",
+        ),
+        Activity::Learn => (
+            "Aprendizaje infantil",
+            "Aumenta el sentido personal y consume parte de la energía.",
+        ),
+        Activity::Chore => (
+            "Ayuda en casa",
+            "Mejora la comodidad y el sentido personal del menor a cambio de energía.",
+        ),
+    }
+}
+
+/// A person can still change trade while at the first ranks.
+pub fn can_switch(campaign: &Campaign, id: usize) -> bool {
+    campaign.job(id).is_some_and(|job| job.rank <= 2)
+}
+
+/// What the life panel holds between frames: the activity picked but not yet confirmed, and the
+/// person and day of the last turn taken, to show what came of it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Draft {
+    pub activity: Option<Activity>,
+    pub result: Option<(usize, u32)>,
+}
+
+pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
+    let mut sheet = Sheet::new("Vida seguida");
+    let Some(campaign) = world.campaign() else {
+        sheet.line("Esta partida no sigue vidas.", Tone::Muted);
+        return sheet;
+    };
+    let Some((id, life)) = followed.and_then(|id| campaign.life(id).map(|life| (id, life))) else {
+        sheet.line("Todavía no sigues ninguna vida.", Tone::Plain);
+        sheet.line(
+            "Abre el censo (P), elige a alguien y pulsa Seguir esta vida.",
+            Tone::Muted,
+        );
+        sheet
+            .buttons
+            .push(("Abrir el censo".into(), Action::Show(crate::Kind::Census)));
+        return sheet;
+    };
+    let person = world.person(id);
+    let age = person.age(world.month());
+    let coins = campaign
+        .household(life.household)
+        .map_or(0, |home| home.coins);
+    let health = life
+        .death
+        .map(|cause| format!("Falleció por {}", cause.name()))
+        .or_else(|| life.condition.map(|condition| condition.name().into()))
+        .unwrap_or_else(|| {
+            if life.practitioner {
+                "Ejerce la medicina".into()
+            } else {
+                "Salud estable".into()
+            }
+        });
+    sheet.title = person.name(id);
+    sheet.subtitle = format!(
+        "{age} años · Hogar {} · {coins} monedas · {health}",
+        life.household + 1
+    );
+    sheet.line(
+        format!(
+            "Ánimo {} % · Hambre {} % · Energía {} % · Convivencia {} %",
+            u32::from(life.mood) * 100 / 255,
+            life.hunger,
+            u32::from(life.needs[1]) * 100 / 255,
+            u32::from(life.needs[2]) * 100 / 255
+        ),
+        Tone::Muted,
+    );
+    let quirks: Vec<_> = life.quirk_names().collect();
+    if !quirks.is_empty() {
+        sheet.line(quirks.join(" · "), Tone::Muted);
+    }
+    let [family, town] = campaign.standing(id);
+    sheet.line(
+        format!("Reputación · familia {family:+} · pueblo {town:+}").replace('-', "−"),
+        Tone::Muted,
+    );
+    if let Some(debt) = campaign.obligation(id) {
+        let creditor = world.person(debt.creditor).name(debt.creditor);
+        sheet.line(
+            format!("Debe {} a {creditor} · {}", debt.amount, date(debt.due)),
+            Tone::Accent,
+        );
+    }
+    let pending = campaign.activity_due(id);
+    sheet.left.push(Item::Heading(match pending {
+        Some((action, day)) => format!("Programada · {} · {}", action.name(), date(day)),
+        None => format!("Actividad actual · {}", life.activity.name()),
+    }));
+    let alive = person.died.is_none() && !world.finished();
+    if alive && pending.is_some() {
+        sheet.line(
+            "La orden se ejecutará en su próxima jornada semanal.",
+            Tone::Plain,
+        );
+        sheet.line(
+            "Avanza a ese día o deja correr la partida a tu ritmo.",
+            Tone::Muted,
+        );
+        sheet
+            .buttons
+            .push(("Ir a la decisión".into(), Action::Run(Command::Turn(id))));
+    } else if alive {
+        for action in campaign.options(id, age) {
+            sheet.left.push(Item::Row {
+                lead: action.name().into(),
+                text: activity_text(action).0.into(),
+                action: Action::Draft(action),
+                selected: draft.activity == Some(action),
+            });
+        }
+        if let Some(action) = draft.activity {
+            sheet.buttons.push((
+                "Confirmar actividad".into(),
+                Action::Run(Command::Decide(id, action)),
+            ));
+        }
+    }
+    career(&mut sheet, world, campaign, id, alive);
+    sheet.right.push(Item::Gap);
+    if let Some(action) = draft.activity.filter(|_| alive && pending.is_none()) {
+        sheet.right.push(Item::Heading(action.name().into()));
+        for line in wrap(activity_text(action).1, 44) {
+            sheet.right.push(Item::Line(line, Tone::Plain));
+        }
+        if matches!(action, Activity::Help | Activity::Spend) {
+            let cost = action.coins_spent(coins);
+            let budget = if cost == 0 {
+                "Con el saldo actual, el hogar no puede pagar esta actividad.".into()
+            } else {
+                format!("Coste estimado con el saldo actual: {cost} monedas.")
+            };
+            for line in wrap(&budget, 44) {
+                sheet.right.push(Item::Line(line, Tone::Accent));
+            }
+        }
+    } else if let Some((_, day)) = draft.result.filter(|&(target, _)| target == id) {
+        let text = life
+            .history
+            .iter()
+            .rev()
+            .filter_map(|&event| campaign.event(event))
+            .find(|event| event.kind == EventKind::Decision && event.day == day)
+            .map_or("La decisión quedó sin realizar.", |event| {
+                event.text.as_str()
+            });
+        sheet
+            .right
+            .push(Item::Heading("Resultado de la jornada".into()));
+        for line in wrap(text, 44) {
+            sheet.right.push(Item::Line(line, Tone::Accent));
+        }
+    } else if alive && pending.is_none() {
+        sheet.right.push(Item::Line(
+            "Selecciona una actividad para ver su efecto antes de confirmarla.".into(),
+            Tone::Muted,
+        ));
+    } else if life.due().is_some() {
+        sheet
+            .right
+            .push(Item::Line("Embarazo registrado".into(), Tone::Accent));
+    }
+    sheet.buttons.push((
+        "Historial personal".into(),
+        Action::Show(crate::Kind::Chronicle),
+    ));
+    sheet
+}
+
+fn career(sheet: &mut Sheet, world: &World, campaign: &Campaign, id: usize, alive: bool) {
+    let Some(job) = campaign.job(id) else {
+        return;
+    };
+    let track = usize::from(job.track);
+    sheet.right.push(Item::Heading("Oficio".into()));
+    sheet.right.push(Item::Line(
+        format!(
+            "{} · {} (rango {}) · habilidad {}",
+            track_name(track),
+            rank_title(track, usize::from(job.rank)),
+            job.rank,
+            job.skill
+        ),
+        Tone::Accent,
+    ));
+    if alive && can_switch(campaign, id) {
+        for t in 0..track_count() {
+            sheet.right.push(Item::Row {
+                lead: track_name(t).into(),
+                text: if t == track {
+                    "su oficio".into()
+                } else {
+                    "cambiar a este".into()
+                },
+                action: Action::Run(Command::Track(id, t)),
+                selected: t == track,
+            });
+        }
+    }
+    let gates = campaign.next_gate(world, id).unwrap_or_default();
+    let text = if gates.is_empty() {
+        "Cumple lo necesario para el siguiente rango cuando haya plaza.".to_string()
+    } else {
+        format!("Para ascender: {}", gates.join("; "))
+    };
+    for line in wrap(&text, 44) {
+        sheet.right.push(Item::Line(line, Tone::Muted));
+    }
+}

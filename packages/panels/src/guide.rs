@@ -1,0 +1,47 @@
+//! Guía: how to move around the 3D island and open the panels.
+use crate::sheet::{Item, Sheet, Tone};
+
+/// Keys and what they do, in the order the guide lists them.
+pub const CONTROLS: [(&str, &str); 17] = [
+    ("W A S D o flechas", "mover la cámara sobre el terreno"),
+    ("Q y E, o arrastrar", "girar alrededor del centro"),
+    (
+        "Rueda del ratón",
+        "acercar y alejar, de la isla a una persona",
+    ),
+    ("Espacio", "pausar o seguir"),
+    ("1 a 4", "velocidad del tiempo"),
+    ("V", "la vida que sigues"),
+    ("B", "decretos y bendiciones"),
+    ("C", "crónica de la isla"),
+    ("H", "historias"),
+    ("F", "linaje y estadísticas"),
+    ("P", "censo"),
+    ("O", "gobierno y sus órdenes"),
+    ("G", "esta guía"),
+    ("F5", "guardar la partida"),
+    ("F9", "cargar la partida guardada"),
+    ("Esc", "cerrar el panel, o volver al menú"),
+    ("Intro", "en el menú, empezar o seguir"),
+];
+
+pub fn sheet() -> Sheet {
+    let mut sheet = Sheet::new("Guía");
+    sheet.subtitle = "Cómo moverte por la isla".into();
+    sheet.left.push(Item::Heading("Controles".into()));
+    for (keys, what) in CONTROLS {
+        sheet
+            .left
+            .push(Item::Line(format!("{keys}: {what}"), Tone::Plain));
+    }
+    sheet.right.push(Item::Heading("En un panel".into()));
+    for text in [
+        "Tab cambia de pestaña.",
+        "Las flechas izquierda y derecha pasan de página.",
+        "Pulsa una fila para abrirla.",
+        "Mientras hay un panel abierto la cámara se queda quieta.",
+    ] {
+        sheet.right.push(Item::Line(text.into(), Tone::Muted));
+    }
+    sheet
+}

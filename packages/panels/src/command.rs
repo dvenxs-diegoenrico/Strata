@@ -1,0 +1,70 @@
+//! The player's orders: a town's works and decrees, and the choices of the followed life. Each one
+//! goes through the simulation's own checks and answers with the line the player reads.
+use strata_sim::campaign::Activity;
+use strata_sim::demo_world::{Decree, World};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Command {
+    /// Raise dikes in a town before a flood.
+    Dikes(usize),
+    Quarantine(usize),
+    Evacuate(usize),
+    Firebreak(usize),
+    /// Lay a decree on a town.
+    Decree(usize, Decree),
+    /// Set a person's trade, while they are still at the first ranks.
+    Track(usize, usize),
+    /// Schedule an activity for a person's next weekly turn.
+    Decide(usize, Activity),
+    /// Let the days run until a person's scheduled turn comes.
+    Turn(usize),
+    /// Follow a person's life from now on (a replayed command, as in the macroquad game).
+    Follow(usize),
+}
+
+impl Command {
+    /// Carry the order out. `Ok` holds what happened, `Err` why it could not be done.
+    pub fn run(self, world: &mut World) -> Result<String, &'static str> {
+        match self {
+            Self::Dikes(town) => world
+                .build_dikes(town)
+                .map(|()| "Diques en obra: la crecida golpeará menos.".into()),
+            Self::Quarantine(town) => world
+                .quarantine(town)
+                .map(|()| "Cuarentena declarada: el contagio se frena.".into()),
+            Self::Evacuate(town) => world
+                .evacuate(town)
+                .map(|()| "Evacuación en marcha: se salvarán muchas vidas.".into()),
+            Self::Firebreak(town) => world
+                .cut_firebreak(town)
+                .map(|()| "Cortafuegos abierto: el incendio golpeará menos.".into()),
+            Self::Decree(town, decree) => world
+                .decree(town, decree)
+                .map(|()| format!("{} decretada.", decree.name())),
+            Self::Track(person, track) => world
+                .choose_track(person, track)
+                .map(|()| format!("Nuevo oficio: {}.", strata_sim::campaign::track_name(track))),
+            Self::Decide(person, activity) => world
+                .decide(person, activity)
+                .map(|()| format!("{} programada para su próxima jornada.", activity.name())),
+            Self::Turn(person) => {
+                let (_, day) = world
+                    .campaign()
+                    .and_then(|campaign| campaign.activity_due(person))
+                    .ok_or("No hay ninguna actividad programada.")?;
+                while !world.finished()
+                    && world.person(person).died.is_none()
+                    && world
+                        .campaign()
+                        .is_some_and(|campaign| campaign.day() < day)
+                {
+                    world.advance_day();
+                }
+                Ok("La jornada llegó: lee qué cambió en su ficha.".into())
+            }
+            Self::Follow(person) => world
+                .follow(person)
+                .map(|()| format!("Sigues la vida de {}.", world.person(person).name(person))),
+        }
+    }
+}

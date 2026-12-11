@@ -91,31 +91,9 @@ const MAP_RESET: Rect = Rect::new(754.0, 113.0, 72.0, 27.0);
 const ISLAND_ALERTS: Rect = Rect::new(320.0, 113.0, 178.0, 27.0);
 const LOCATE: Rect = Rect::new(1132.0, 498.0, 95.0, 26.0);
 
-/// The rule sets every new game starts with: careers, merchants at sea and town treasuries.
-const GAME_RULES: strata_sim::campaign::CampaignOptions = strata_sim::campaign::CampaignOptions {
-    careers: true,
-    trade: true,
-    state: true,
-    justice: true,
-    rumors: true,
-    unrest: true,
-    polity: true,
-    council: true,
-    rebellion: true,
-    diplomacy: true,
-    migration: true,
-    funerals: true,
-    floods: true,
-    spoilage: true,
-    epidemics: true,
-    volcano: true,
-    fire: true,
-    damage: true,
-    aftermath: true,
-    economy: true,
-    traits: true,
-    era_rules: false,
-};
+/// The rule sets every new game starts with (shared with the Bevy front end).
+const GAME_RULES: strata_sim::campaign::CampaignOptions =
+    strata_sim::campaign::CampaignOptions::GAME;
 
 struct Demo {
     world: World,

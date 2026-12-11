@@ -1,5 +1,4 @@
 use macroquad::prelude::*;
-use strata_sim::calendar::DAYS_PER_MONTH;
 use strata_sim::campaign::{Activity, Campaign, Event, EventKind};
 use strata_sim::demo_world::World;
 
@@ -39,32 +38,15 @@ impl Journal {
     }
 
     fn records<'a>(&self, campaign: &'a Campaign, followed: Option<usize>) -> Vec<&'a Event> {
-        if self.personal {
-            let Some(life) = followed.and_then(|id| campaign.life(id)) else {
+        let personal = if self.personal {
+            let Some(id) = followed else {
                 return Vec::new();
             };
-            return life
-                .history
-                .iter()
-                .rev()
-                .filter_map(|&id| campaign.event(id))
-                .skip(self.page * ROWS)
-                .take(ROWS + 1)
-                .collect();
-        }
-        campaign
-            .events()
-            .rev()
-            .filter(|event| {
-                !matches!(
-                    event.kind,
-                    strata_sim::campaign::EventKind::Recovery
-                        | strata_sim::campaign::EventKind::Illness
-                )
-            })
-            .skip(self.page * ROWS)
-            .take(ROWS + 1)
-            .collect()
+            Some(id)
+        } else {
+            None
+        };
+        strata_panels::chronicle::records(campaign, personal, self.page, ROWS)
     }
 
     pub fn click(&mut self, campaign: &Campaign, followed: Option<usize>, cursor: Vec2) -> bool {
@@ -590,37 +572,4 @@ fn event_row(index: usize) -> Rect {
     Rect::new(301.0, 310.0 + index as f32 * 45.0, 678.0, 39.0)
 }
 
-pub fn date(day: u32) -> String {
-    let month = day / DAYS_PER_MONTH;
-    format!(
-        "A{} · M{} · D{}",
-        month / 12 + 1,
-        month % 12 + 1,
-        day % DAYS_PER_MONTH + 1
-    )
-}
-
-pub fn shorten(text: &str, max: usize) -> String {
-    if text.chars().count() <= max {
-        return text.into();
-    }
-    text.chars().take(max - 3).collect::<String>() + "..."
-}
-
-pub fn wrap(text: &str, width: usize) -> Vec<String> {
-    let mut lines = Vec::new();
-    let mut line = String::new();
-    for word in text.split_whitespace() {
-        if !line.is_empty() && line.chars().count() + 1 + word.chars().count() > width {
-            lines.push(std::mem::take(&mut line));
-        }
-        if !line.is_empty() {
-            line.push(' ');
-        }
-        line.push_str(word);
-    }
-    if !line.is_empty() {
-        lines.push(line);
-    }
-    lines
-}
+pub use strata_panels::{date, shorten, wrap};

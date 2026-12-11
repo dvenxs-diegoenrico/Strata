@@ -36,7 +36,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 22] = [
+pub const LAYERS: [Layer; 23] = [
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -159,6 +159,12 @@ pub const LAYERS: [Layer; 22] = [
         "Leyes, sucesos de facción y modificadores de la era (data/era_rules); fuera de «all» hasta calibrarla",
         ["council"]
     ),
+    layer!(
+        "codes",
+        codes,
+        "El estatuto de obras del concejo cambia el riesgo de incendio y el ritmo de la reconstrucción",
+        []
+    ),
 ];
 
 impl CampaignOptions {
@@ -185,6 +191,7 @@ impl CampaignOptions {
         economy: false,
         traits: false,
         era_rules: false,
+        codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until it is calibrated (see PROGRESS.md).
     pub const ALL: Self = Self {
@@ -210,6 +217,7 @@ impl CampaignOptions {
         economy: true,
         traits: true,
         era_rules: false,
+        codes: true,
     };
 
     pub fn has(&self, name: &str) -> bool {

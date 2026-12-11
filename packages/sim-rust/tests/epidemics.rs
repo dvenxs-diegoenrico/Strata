@@ -26,6 +26,7 @@ const BASE: CampaignOptions = CampaignOptions {
     economy: false,
     traits: false,
     era_rules: false,
+    codes: false,
 };
 const EPIDEMICS: CampaignOptions = CampaignOptions {
     epidemics: true,
@@ -36,6 +37,7 @@ const EPIDEMICS: CampaignOptions = CampaignOptions {
     economy: false,
     traits: false,
     era_rules: false,
+    codes: false,
     ..BASE
 };
 

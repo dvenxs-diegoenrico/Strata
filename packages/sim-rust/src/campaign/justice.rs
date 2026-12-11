@@ -326,6 +326,7 @@ impl World {
                 economy: false,
                 traits: false,
                 era_rules: false,
+                codes: false,
             },
         )
     }
@@ -360,6 +361,7 @@ mod tests {
             economy: false,
             traits: false,
             era_rules: false,
+            codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         let mut campaign = world.campaign.take().unwrap();

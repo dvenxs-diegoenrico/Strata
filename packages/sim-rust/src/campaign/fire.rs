@@ -110,6 +110,7 @@ impl Campaign {
                 let dry = world.towns[town].weather < rule.dry_below;
                 let chance = rule.chance_permille * if dry { rule.dry_chance_factor } else { 1 };
                 // Draw in a fixed order whatever the outcome, so streams never shift.
+                let chance = chance * self.fire_chance_percent(town) / 100;
                 let lucky = u64::from(roll(rng, 1_000)) < chance;
                 let span = rule.latest_day - rule.earliest_day;
                 let day = self.day + (rule.earliest_day + u64::from(roll(rng, span))) as u32;

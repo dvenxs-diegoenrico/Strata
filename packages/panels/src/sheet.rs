@@ -1,0 +1,105 @@
+//! What a panel shows, without saying how: titles, tabs, two columns of items and the buttons.
+//! The macroquad game and the Bevy game each draw a sheet in their own way.
+
+/// How a line reads: plain text, secondary, the gold accent of headings and dates, an alarm, or
+/// good news.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Tone {
+    Plain,
+    Muted,
+    Accent,
+    Alarm,
+    Good,
+}
+
+/// What a button or a row does when pressed. Most only move the reader around the panels; `Run`
+/// is the one that changes the world, and the front end carries it out with [`crate::View::run`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Action {
+    Close,
+    Tab(usize),
+    Previous,
+    Next,
+    /// Open a row: an event of the chronicle or a person of the census.
+    Open(usize),
+    /// Back from a detail to its list.
+    Back,
+    /// Switch between the whole island and the followed life.
+    Scope,
+    /// Go to another panel, on the followed life when it has one.
+    Show(crate::Kind),
+    /// Pick an activity for the followed life, to read its effect before confirming it.
+    Draft(strata_sim::campaign::Activity),
+    /// A player order: the only action that changes the world.
+    Run(crate::Command),
+    /// An answer to the first-game guide.
+    Tour(crate::tutorial::Step),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Item {
+    /// A small heading over a group of lines.
+    Heading(String),
+    Line(String, Tone),
+    /// A named value on a bar.
+    Meter {
+        name: String,
+        value: u32,
+        max: u32,
+    },
+    /// A row that opens something, with its date or label first.
+    Row {
+        lead: String,
+        text: String,
+        action: Action,
+        selected: bool,
+    },
+    /// Columns of a chart: a label under each bar.
+    Bars(Vec<(String, u32)>),
+    Gap,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Sheet {
+    pub title: String,
+    pub subtitle: String,
+    pub tabs: Vec<String>,
+    pub tab: usize,
+    pub left: Vec<Item>,
+    pub right: Vec<Item>,
+    /// Buttons at the foot, besides the pages and Cerrar.
+    pub buttons: Vec<(String, Action)>,
+    pub page: usize,
+    pub pages: usize,
+}
+
+impl Sheet {
+    pub fn new(title: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            pages: 1,
+            ..Self::default()
+        }
+    }
+
+    pub fn line(&mut self, text: impl Into<String>, tone: Tone) {
+        self.left.push(Item::Line(text.into(), tone));
+    }
+
+    /// Every piece of text on the sheet, for tests and for searching.
+    pub fn words(&self) -> Vec<String> {
+        let mut out = vec![self.title.clone(), self.subtitle.clone()];
+        out.extend(self.tabs.iter().cloned());
+        for item in self.left.iter().chain(&self.right) {
+            match item {
+                Item::Heading(text) | Item::Line(text, _) => out.push(text.clone()),
+                Item::Meter { name, value, .. } => out.push(format!("{name} {value}")),
+                Item::Row { lead, text, .. } => out.push(format!("{lead} {text}")),
+                Item::Bars(bars) => out.extend(bars.iter().map(|(l, v)| format!("{l} {v}"))),
+                Item::Gap => {}
+            }
+        }
+        out.extend(self.buttons.iter().map(|(text, _)| text.clone()));
+        out
+    }
+}
