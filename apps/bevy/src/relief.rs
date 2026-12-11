@@ -81,6 +81,26 @@ pub fn center(terrain: &Terrain, x: usize, y: usize) -> [f32; 2] {
     ]
 }
 
+/// The tile whose centre is nearest to a point on the ground, if the point is on the map.
+pub fn tile_at(terrain: &Terrain, x: f32, z: f32) -> Option<usize> {
+    let row = (z / ROW + terrain.height as f32 / 2.0).round();
+    if row < 0.0 || row >= terrain.height as f32 {
+        return None;
+    }
+    let y = row as usize;
+    let shift = if y % 2 == 1 { 0.5 } else { 0.0 };
+    let column = (x / SPACING + terrain.width as f32 / 2.0 - shift).round();
+    if column < 0.0 || column >= terrain.width as f32 {
+        return None;
+    }
+    Some(y * terrain.width + column as usize)
+}
+
+/// Height of the ground under a point: the top of its tile, or the sea off the map.
+pub fn ground_at(terrain: &Terrain, x: f32, z: f32) -> f32 {
+    tile_at(terrain, x, z).map_or(0.0, |index| height(terrain, index))
+}
+
 /// Height of a tile's top face. Sea is 0; land rises in terraces.
 pub fn height(terrain: &Terrain, index: usize) -> f32 {
     let tile = &terrain.tiles[index];
@@ -435,6 +455,21 @@ mod tests {
         .map(|name| palette.get(name).unwrap().linear())
         .collect();
         assert!(mesh.colors.iter().all(|c| swatches.contains(c)));
+    }
+
+    #[test]
+    fn every_tile_centre_finds_its_own_tile_and_the_ground_under_it() {
+        let terrain = Terrain::generate(7);
+        for index in 0..terrain.tiles.len() {
+            let [x, z] = center(&terrain, index % terrain.width, index / terrain.width);
+            assert_eq!(tile_at(&terrain, x, z), Some(index));
+            assert_eq!(
+                ground_at(&terrain, x + 0.1, z - 0.1),
+                height(&terrain, index)
+            );
+        }
+        assert_eq!(tile_at(&terrain, -1_000.0, 0.0), None);
+        assert_eq!(ground_at(&terrain, 0.0, 1_000.0), 0.0);
     }
 
     #[test]

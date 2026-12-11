@@ -19,7 +19,7 @@ pub const HOUSES_PER_TILE: usize = 3;
 /// A town never draws more houses than this (the rest of its people live in the same blocks).
 pub const MAX_HOUSES: usize = 48;
 
-type Point = [f32; 3];
+pub(crate) type Point = [f32; 3];
 
 /// How many houses each town shows: standing and in ruins.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -68,7 +68,7 @@ pub fn building_tiles(terrain: &Terrain, climate: &Climate, town: usize) -> Vec<
     tiles
 }
 
-fn tile_point(terrain: &Terrain, index: usize) -> Point {
+pub(crate) fn tile_point(terrain: &Terrain, index: usize) -> Point {
     let [x, z] = relief::center(terrain, index % terrain.width, index / terrain.width);
     [x, relief::height(terrain, index), z]
 }
@@ -82,16 +82,16 @@ pub fn house_spot(terrain: &Terrain, index: usize, slot: usize) -> (Point, f32) 
     ([x + 0.22 * angle.cos(), y, z + 0.22 * angle.sin()], yaw)
 }
 
-struct Builder<'a> {
-    mesh: ReliefMesh,
+pub(crate) struct Builder<'a> {
+    pub(crate) mesh: ReliefMesh,
     palette: &'a Palette,
 }
 
-fn sub(a: Point, b: Point) -> Point {
+pub(crate) fn sub(a: Point, b: Point) -> Point {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
 
-fn cross(a: Point, b: Point) -> Point {
+pub(crate) fn cross(a: Point, b: Point) -> Point {
     [
         a[1] * b[2] - a[2] * b[1],
         a[2] * b[0] - a[0] * b[2],
@@ -99,29 +99,29 @@ fn cross(a: Point, b: Point) -> Point {
     ]
 }
 
-fn dot(a: Point, b: Point) -> f32 {
+pub(crate) fn dot(a: Point, b: Point) -> f32 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
-fn normalize(a: Point) -> Point {
+pub(crate) fn normalize(a: Point) -> Point {
     let length = dot(a, a).sqrt().max(1e-6);
     [a[0] / length, a[1] / length, a[2] / length]
 }
 
 impl<'a> Builder<'a> {
-    fn new(palette: &'a Palette) -> Self {
+    pub(crate) fn new(palette: &'a Palette) -> Self {
         Self {
             mesh: ReliefMesh::default(),
             palette,
         }
     }
 
-    fn color(&self, name: &str) -> [f32; 4] {
+    pub(crate) fn color(&self, name: &str) -> [f32; 4] {
         self.palette.get(name).unwrap_or(self.palette.ink).linear()
     }
 
     /// One flat-shaded convex polygon, wound to face away from `inside`.
-    fn face(&mut self, points: &[Point], color: [f32; 4], inside: Point) {
+    pub(crate) fn face(&mut self, points: &[Point], color: [f32; 4], inside: Point) {
         let mut points = points.to_vec();
         let mut normal = normalize(cross(sub(points[1], points[0]), sub(points[2], points[0])));
         let centre = points.iter().fold([0.0; 3], |acc, p| {
@@ -144,7 +144,14 @@ impl<'a> Builder<'a> {
     }
 
     /// A box on the ground: four walls and a lid (no floor, it is never seen).
-    fn block(&mut self, at: Point, yaw: f32, size: Point, walls: [f32; 4], lid: Option<[f32; 4]>) {
+    pub(crate) fn block(
+        &mut self,
+        at: Point,
+        yaw: f32,
+        size: Point,
+        walls: [f32; 4],
+        lid: Option<[f32; 4]>,
+    ) {
         let (s, c) = yaw.sin_cos();
         let local = |x: f32, y: f32, z: f32| -> Point {
             [at[0] + x * c - z * s, at[1] + y, at[2] + x * s + z * c]

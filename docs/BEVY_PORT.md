@@ -1,6 +1,6 @@
 # Paso de macroquad a Bevy
 
-Estado: **partes 1 a 3 hechas** en la rama `strata/bevy`. Decisión del 10 de diciembre de 2026: el juego pasa a Bevy
+Estado: **partes 1 a 4 hechas** en la rama `strata/bevy`. Decisión del 10 de diciembre de 2026: el juego pasa a Bevy
 para llegar a la calidad de la Biblia de arte v2 (borrador vivo, fuera del repo; cuando se cierre, reemplaza a
 `docs/ART_BIBLE.md`). Las reglas de la v2 que guían este plan:
 
@@ -60,8 +60,28 @@ lectura) y únicamente el reloj (`advance_sim`) y los comandos del jugador lo pi
    solo cuando cambia lo que lo decide (estación, sequía, casas). Opciones nuevas de captura: `--pueblo P` y
    `--dias N`. Pendiente: animación del agua, lluvia y nubes, obras de Puerto (llegan con los comandos de
    fundación en la parte 6) y medir en una GPU real.
-4. **Personas.** Tres formas por distancia con el mismo kit de capas, animación en dos, todo movido por el estado
-   real (quién trabaja, quién está enfermo, quién viaja).
+4. **Personas** (hecha). `people.rs`. Cada persona tiene un kit de capas que no cambia con la distancia: tono de
+   piel (de familia, con un tono más claro u oscuro dentro de ella; los genes de la simulación son capacidades, no
+   aspecto), pelo propio que se vuelve gris a los 58 y blanco a los 72, tinte de ropa compartido por el hogar, uno de
+   los 12 personajes dibujados del atlas según su sexo, y tamaño de niño antes de los 13. Formas por píxeles de arte
+   que mide la persona en pantalla: menos de 1.2, no se dibuja; hasta 14, el sprite del atlas de pie en el 3D,
+   girado solo en el eje vertical hacia la cámara, a 24, 12 o 6 texels según la distancia, con piel, pelo y ropa
+   recoloreados con el kit y volteado al caminar a la izquierda; desde 14, un modelo de bloques con tinta y luz del
+   juego (piernas, cuerpo, brazos, cabeza y pelo, posado); desde 24, el mismo modelo con zapatos, cinturón, ojos y
+   pelo largo. Qué hace cada quien sale del estado real del día: enfermos sentados en su puerta, quien recibió
+   ración la lleva a casa, con hambre se queda cabizbajo en su puerta, trabajo y ahorro van y vienen por los surcos
+   del campo (de ida caminando, de vuelta cargando), socializar y ayudar en la plaza (celebran si el ánimo está muy
+   alto), riñas en la plaza, rezo y estudio junto al ayuntamiento, gasto comiendo en la plaza, descanso en la
+   puerta, y juego, ocio y tareas yendo de casa a la plaza. Se muestran hasta 8, 18 o 32 personas por pueblo según
+   lo cerca de la cámara, nunca más de una de cada ocho. Animación en dos: la posición y el dibujo cambian 12 veces
+   por segundo y el paso tiene 4 dibujos a 6 por segundo. La cámara ahora se acerca hasta 1.2 (antes 2.5) para ver
+   a una persona de unos 30 píxeles de arte, y el foco sigue la altura del suelo al moverse. Pruebas: cada personaje
+   tiene todas sus poses a tres tamaños, el kit sale de la paleta y es igual en cada lectura, una casa viste igual,
+   cada quien queda en su pueblo con el plan que dice la simulación, el movimiento va en pasos, lejos no se dibuja
+   nada, a media distancia un sprite plano y cerca un modelo, y una app sin ventana dibuja gente al acercarse a un
+   pueblo. Pendiente: los viajes entre pueblos (la simulación no tiene hoy a nadie en camino), la hora del día (la
+   simulación avanza por días enteros), dormir de noche, y los modelos dibujados a mano de cerca, que siguen siendo
+   de bloques hasta que haya producción en Blender.
 5. **Interfaz.** Paneles del juego (crónica, censo, linaje, gobierno, historias, cartas, guía) en Bevy UI, en
    español, con la interfaz editorial de la v1. Lo que hoy es lógica de texto dentro de `apps/native` se saca a
    funciones puras compartidas para que los dos juegos muestren lo mismo durante la transición.

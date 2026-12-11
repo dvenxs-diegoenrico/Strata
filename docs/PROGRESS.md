@@ -1,5 +1,16 @@
 # STRATA — progress log
 
+## Bevy, parte 4: las personas
+
+- Cada persona tiene un kit fijo (piel de familia, pelo propio que encanece, ropa del hogar, uno de 12 personajes)
+  y se ve en tres formas por distancia: nada, sprite del atlas de pie en el 3D, modelo de bloques con tinta y, muy
+  cerca, el mismo modelo con más capas.
+- Lo que hace cada quien sale del día en la simulación: enfermos sentados en su puerta, trabajadores en los surcos,
+  raciones llevadas a casa, charla, riñas y fiestas en la plaza.
+- Animación en dos: 12 pasos por segundo, 4 dibujos de caminar.
+- La cámara se acerca más (1.2) y el foco sigue el suelo al moverse.
+- Siguiente: parte 5, la interfaz.
+
 ## Bevy, parte 3: la isla con su arte
 
 - Terreno por semilla (decisión del 10 de diciembre de 2026); la isla autorada no pasa a 3D.

@@ -90,3 +90,39 @@ fn a_paused_world_does_not_move() {
     }
     assert_eq!(snapshot(app.world().resource::<Sim>().world()), before);
 }
+
+#[test]
+fn people_appear_when_the_camera_comes_close_to_a_town() {
+    let mut app = app(42);
+    app.update();
+    let count = |app: &mut App| {
+        let world = app.world_mut();
+        let crowd = world
+            .query_filtered::<&Mesh3d, With<strata_bevy::people::Crowd>>()
+            .single(world)
+            .expect("one crowd")
+            .0
+            .clone();
+        world
+            .resource::<Assets<Mesh>>()
+            .get(&crowd)
+            .expect("crowd mesh is loaded")
+            .count_vertices()
+    };
+    // From the whole island people are too small to draw.
+    assert!(count(&mut app) <= 3);
+    let focus = app
+        .world()
+        .resource::<Sim>()
+        .town_point(1)
+        .expect("town 2 exists");
+    {
+        let world = app.world_mut();
+        let mut orbit = world.query::<&mut Orbit>().single_mut(world).unwrap();
+        orbit.focus = focus;
+        orbit.distance = 1.6;
+    }
+    app.update();
+    app.update();
+    assert!(count(&mut app) > 500, "close to a town, people are drawn");
+}

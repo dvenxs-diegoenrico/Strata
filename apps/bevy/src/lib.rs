@@ -11,6 +11,7 @@ pub mod camera;
 pub mod hud;
 pub mod look;
 pub mod palette;
+pub mod people;
 pub mod relief;
 pub mod scenery;
 pub mod seasons;
@@ -42,6 +43,7 @@ impl Plugin for StrataPlugin {
     fn build(&self, app: &mut App) {
         let palette = Palette::load().expect("the palette in data/art is valid");
         let atlas = Atlas::load().expect("the packed pixel art in assets/packed is valid");
+        let folk = people::Folk::new(people::Drawings::load(&atlas, &palette));
         app.insert_resource(ClearColor(color(palette.ink)))
             .insert_resource(GroundArt {
                 atlas,
@@ -49,6 +51,7 @@ impl Plugin for StrataPlugin {
             })
             .insert_resource(Sim::new(self.seed))
             .insert_resource(SimClock::default())
+            .insert_resource(folk)
             .insert_resource(Paints(palette))
             .add_systems(Startup, (spawn_world, hud::spawn_status))
             .add_systems(
@@ -58,6 +61,8 @@ impl Plugin for StrataPlugin {
                     sim::advance_sim,
                     refresh_world,
                     camera::control_orbit,
+                    keep_focus_on_ground,
+                    people::show_people,
                     hud::update_status,
                 )
                     .chain(),
@@ -241,9 +246,10 @@ pub(crate) fn spawn_world(
             palette,
             &shown.climate,
         )))),
-        MeshMaterial3d(matte),
+        MeshMaterial3d(matte.clone()),
         Transform::default(),
     ));
+    people::spawn_crowd(&mut commands, &mut meshes, MeshMaterial3d(matte), palette);
     commands.insert_resource(shown);
     // Open sea beyond the map, just under the sea tiles.
     let size = Vec2::new(
@@ -281,4 +287,27 @@ pub(crate) fn spawn_world(
         orbit.transform(),
         orbit,
     ));
+}
+
+/// Keeps the camera's focus on the ground as it pans over hills, so close views never sink into
+/// the relief. Eases toward the new height instead of jumping a whole terrace.
+pub fn keep_focus_on_ground(
+    time: Res<Time>,
+    sim: Res<Sim>,
+    mut cameras: Query<(&mut Orbit, &mut Transform)>,
+) {
+    let Some(campaign) = sim.world().campaign() else {
+        return;
+    };
+    let terrain = campaign.terrain();
+    for (mut orbit, mut transform) in &mut cameras {
+        let ground = relief::ground_at(terrain, orbit.focus.x, orbit.focus.z);
+        let gap = ground - orbit.focus.y;
+        if gap.abs() < 1e-4 {
+            continue;
+        }
+        let ease = (time.delta_secs() * 6.0).min(1.0);
+        orbit.focus.y += if gap.abs() < 0.01 { gap } else { gap * ease };
+        *transform = orbit.transform();
+    }
 }

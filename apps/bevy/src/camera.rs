@@ -5,7 +5,8 @@
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
 
-pub const MIN_DISTANCE: f32 = 2.5;
+/// Close enough to see a person at about 30 art pixels tall (part 4, docs/BEVY_PORT.md).
+pub const MIN_DISTANCE: f32 = 1.2;
 pub const MAX_DISTANCE: f32 = 180.0;
 /// Looking down steeply from far away, close to the horizon up close (radians below level).
 pub const FAR_PITCH: f32 = 0.96;

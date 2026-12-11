@@ -54,6 +54,8 @@ pub struct Cell {
 
 pub struct Atlas {
     cells: BTreeMap<String, Cell>,
+    /// Where each sprite of the sheet sits, in texels: x, y, width, height.
+    rects: BTreeMap<String, [u32; 4]>,
     /// Size of one sprite cell in normalized sheet coordinates.
     pub cell: [f32; 2],
     image: Image,
@@ -97,6 +99,7 @@ impl Atlas {
         }
         let pixels = image.data.as_deref().ok_or("sprites.png has no pixels")?;
         let mut cells = BTreeMap::new();
+        let mut rects = BTreeMap::new();
         for entry in manifest.assets.iter().filter(|a| a.sheet == SHEET_FILE) {
             if entry.x + entry.w > width || entry.y + entry.h > height {
                 return Err("a sprite lies outside sprites.png");
@@ -113,6 +116,7 @@ impl Atlas {
                 }
             }
             let luma = if count == 0 { 0.0 } else { sum / count as f32 };
+            rects.insert(entry.id.clone(), [entry.x, entry.y, entry.w, entry.h]);
             cells.insert(
                 entry.id.clone(),
                 Cell {
@@ -126,6 +130,7 @@ impl Atlas {
         }
         Ok(Self {
             cells,
+            rects,
             cell: [
                 cell[0] as f32 / width as f32,
                 cell[1] as f32 / height as f32,
@@ -136,6 +141,27 @@ impl Atlas {
 
     pub fn get(&self, id: &str) -> Option<Cell> {
         self.cells.get(id).copied()
+    }
+
+    /// Every sprite id in the sheet, in order.
+    pub fn ids(&self) -> impl Iterator<Item = &str> {
+        self.rects.keys().map(String::as_str)
+    }
+
+    /// A sprite's texels, row by row from the top: its width, its height and each RGBA texel
+    /// (sRGB, as drawn).
+    pub fn texels(&self, id: &str) -> Option<(u32, u32, Vec<[u8; 4]>)> {
+        let [x0, y0, w, h] = *self.rects.get(id)?;
+        let pixels = self.image.data.as_deref()?;
+        let width = self.image.width();
+        let mut texels = Vec::with_capacity((w * h) as usize);
+        for y in y0..y0 + h {
+            for x in x0..x0 + w {
+                let at = ((y * width + x) * 4) as usize;
+                texels.push([pixels[at], pixels[at + 1], pixels[at + 2], pixels[at + 3]]);
+            }
+        }
+        Some((w, h, texels))
     }
 
     /// The sheet as a Bevy image, sampled without filtering so texels stay square.
