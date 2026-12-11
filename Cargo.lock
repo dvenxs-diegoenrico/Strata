@@ -4472,6 +4472,7 @@ dependencies = [
  "bevy",
  "serde",
  "serde_json",
+ "strata-panels",
  "strata-sim",
 ]
 
@@ -4484,6 +4485,14 @@ dependencies = [
  "quad-storage-sys",
  "serde",
  "serde_json",
+ "strata-panels",
+ "strata-sim",
+]
+
+[[package]]
+name = "strata-panels"
+version = "0.1.0"
+dependencies = [
  "strata-sim",
 ]
 

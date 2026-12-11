@@ -1,6 +1,6 @@
 # Paso de macroquad a Bevy
 
-Estado: **partes 1 a 4 hechas** en la rama `strata/bevy`. Decisión del 10 de diciembre de 2026: el juego pasa a Bevy
+Estado: **partes 1 a 5 hechas** en la rama `strata/bevy`. Decisión del 10 de diciembre de 2026: el juego pasa a Bevy
 para llegar a la calidad de la Biblia de arte v2 (borrador vivo, fuera del repo; cuando se cierre, reemplaza a
 `docs/ART_BIBLE.md`). Las reglas de la v2 que guían este plan:
 
@@ -82,9 +82,24 @@ lectura) y únicamente el reloj (`advance_sim`) y los comandos del jugador lo pi
    pueblo. Pendiente: los viajes entre pueblos (la simulación no tiene hoy a nadie en camino), la hora del día (la
    simulación avanza por días enteros), dormir de noche, y los modelos dibujados a mano de cerca, que siguen siendo
    de bloques hasta que haya producción en Blender.
-5. **Interfaz.** Paneles del juego (crónica, censo, linaje, gobierno, historias, cartas, guía) en Bevy UI, en
-   español, con la interfaz editorial de la v1. Lo que hoy es lógica de texto dentro de `apps/native` se saca a
-   funciones puras compartidas para que los dos juegos muestren lo mismo durante la transición.
+5. **Interfaz** (hecha). Librería nueva `packages/panels` (`strata-panels`), pura y sin motor: lee la simulación y
+   arma cada panel como una hoja (título, subtítulo, pestañas, dos columnas de renglones, medidores, barras, filas
+   que abren algo, páginas y botones) más la navegación (`View`: pestaña, página, qué fila está abierta). El juego de
+   macroquad ya usa de ahí las fechas y el recorte de texto, los sucesos de la crónica, el icono de cada historia y
+   el estado, los datos y los hitos de la ficha del censo, así los dos juegos dicen lo mismo. En Bevy, `panels.rs`
+   dibuja la hoja con Bevy UI en el estilo editorial (papel verde oscuro, borde fino, títulos y fechas en dorado, la
+   misma letra Atkinson Hyperlegible) sobre la vista oscurecida. Paneles: crónica (con detalle y su causa), historias,
+   linaje y estadísticas, censo del pueblo más cercano o de toda la isla con la ficha de cada persona, gobierno de
+   cada pueblo (solo lectura: legitimidad, descontento, tesoro, leyes, grupos, avisos, relaciones y guerras) y guía.
+   Teclas: C, H, F, P, O y G abren o cierran, Esc cierra, flechas izquierda y derecha pasan de página, Tab cambia de
+   pestaña, retroceso vuelve del detalle; el ratón pulsa botones y filas. Con un panel abierto la cámara se queda
+   quieta. Nueva opción de captura: `--panel` (cronica, historias, linaje, censo, gobierno o guia). Pruebas: cada
+   panel tiene título y contenido, la crónica abre un suceso y vuelve, cuenta sus páginas, las páginas paran en los
+   extremos, la ficha del censo muestra a la persona, las pestañas dan la vuelta, cada tecla abre un panel distinto
+   sin chocar con la cámara, y una app sin ventana abre la crónica con C, mantiene la cámara quieta y cierra con Esc.
+   Pendiente para la parte 6: las cartas y la ficha de la vida seguida (llegan con el modo Vida), las órdenes del
+   gobierno (diques, cuarentena, evacuación, cortafuegos), la búsqueda y los filtros del censo, los iconos de las
+   historias y medir la interfaz en pantallas chicas.
 6. **Juego completo.** Menú, partidas guardadas y repeticiones, tutorial, modo Vida, decretos y comandos. Lista de
    paridad contra macroquad.
 7. **Cambio de juego por defecto.** WebAssembly (WebGL2/WebGPU), empaquetado en `cargo strata`, `strata-bevy` pasa a
@@ -112,8 +127,9 @@ cargo test -p strata-bevy --locked   # pruebas de la vista nueva
 ```
 
 Controles: arrastrar con el botón izquierdo o Q y E giran, la rueda acerca y aleja, WASD o flechas
-mueven el foco, espacio pausa, 1 a 4 cambian la velocidad. `cargo strata bevy -- --captura vista.png` guarda una
+mueven el foco, espacio pausa, 1 a 4 cambian la velocidad. C crónica, H historias, F linaje, P censo, O gobierno y
+G guía; Esc cierra el panel. `cargo strata bevy -- --captura vista.png` guarda una
 imagen y cierra (opciones: `--cuadros N`, `--distancia D`, `--pueblo P` para mirar el pueblo 1 a 5,
-`--dias N` para avanzar la partida antes); sale con código 3 si el cuadro sale casi liso.
+`--dias N` para avanzar la partida antes, `--panel P` para abrir un panel); sale con código 3 si el cuadro sale casi liso.
 
 En Linux, Bevy necesita `libwayland-dev` y `libxkbcommon-dev` para compilar (los mismos que instala la CI).

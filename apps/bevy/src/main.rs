@@ -3,7 +3,8 @@
 //! `-- --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N]` saves one
 //! frame and closes, so the look can be checked without sitting at the game (also on a machine
 //! with no screen, via Xvfb). `--pueblo` centres the camera on a town (1 to 5) and `--dias` lets
-//! the world live that many days first, to see another season.
+//! the world live that many days first, to see another season. `--panel` opens a panel
+//! (cronica, historias, linaje, censo, gobierno or guia) over the view before the frame is saved.
 //! It exits with code 3 when the frame comes out nearly blank, which is how a shader that failed
 //! to compile shows up (the CI runs it on Linux with a software GPU).
 use std::path::PathBuf;
@@ -12,8 +13,10 @@ use bevy::prelude::*;
 use bevy::render::view::screenshot::{save_to_disk, Screenshot, ScreenshotCaptured};
 use strata_bevy::camera::Orbit;
 use strata_bevy::look::LookPlugin;
+use strata_bevy::panels::Panels;
 use strata_bevy::sim::Sim;
 use strata_bevy::StrataPlugin;
+use strata_panels::Kind;
 
 /// A frame where the 3D view failed is one flat color. The toon look uses few colors on purpose, so
 /// the bar is low. Only the lower half counts, away from the status line, whose smooth text has
@@ -27,6 +30,7 @@ struct Capture {
     distance: Option<f32>,
     town: Option<usize>,
     days: u32,
+    panel: Option<Kind>,
     /// Distinct colors in the saved frame, once it arrives.
     colors: Option<usize>,
 }
@@ -69,8 +73,21 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     distance: None,
                     town: None,
                     days: 0,
+                    panel: None,
                     colors: None,
                 })
+            }
+            "--panel" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                target.panel = Some(match value.as_str() {
+                    "cronica" => Kind::Chronicle,
+                    "historias" => Kind::Stories,
+                    "linaje" => Kind::Lineage,
+                    "censo" => Kind::Census,
+                    "gobierno" => Kind::Government,
+                    "guia" => Kind::Guide,
+                    _ => return Err("--panel: cronica, historias, linaje, censo, gobierno o guia"),
+                });
             }
             "--cuadros" | "--distancia" | "--pueblo" | "--dias" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
@@ -90,7 +107,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N]",
+                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P]",
                 )
             }
         }
@@ -102,6 +119,7 @@ fn capture_frame(
     mut commands: Commands,
     mut capture: ResMut<Capture>,
     mut sim: ResMut<Sim>,
+    mut panels: ResMut<Panels>,
     mut cameras: Query<&mut Orbit>,
     mut exit: MessageWriter<AppExit>,
     mut frame: Local<u32>,
@@ -114,6 +132,9 @@ fn capture_frame(
         for mut orbit in &mut cameras {
             orbit.distance = distance;
         }
+    }
+    if let Some(kind) = capture.panel.take() {
+        panels.toggle(kind, capture.town.unwrap_or(0));
     }
     if let Some(town) = capture.town.take() {
         if let Some(focus) = sim.town_point(town) {

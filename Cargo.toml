@@ -1,5 +1,5 @@
 [workspace]
-members = ["apps/native", "apps/bevy", "packages/sim-rust", "tools/strata", "tools/art-gen"]
+members = ["apps/native", "apps/bevy", "packages/sim-rust", "packages/panels", "tools/strata", "tools/art-gen"]
 default-members = ["apps/native"]
 resolver = "2"
 exclude = ["vendor"]

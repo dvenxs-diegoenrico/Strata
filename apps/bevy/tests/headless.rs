@@ -126,3 +126,69 @@ fn people_appear_when_the_camera_comes_close_to_a_town() {
     app.update();
     assert!(count(&mut app) > 500, "close to a town, people are drawn");
 }
+
+fn tap(app: &mut App, key: KeyCode) {
+    use bevy::input::keyboard::{Key, KeyboardInput};
+    use bevy::input::ButtonState;
+    for state in [ButtonState::Pressed, ButtonState::Released] {
+        app.world_mut().write_message(KeyboardInput {
+            key_code: key,
+            logical_key: Key::Unidentified(bevy::input::keyboard::NativeKey::Unidentified),
+            state,
+            text: None,
+            repeat: false,
+            window: Entity::PLACEHOLDER,
+        });
+        app.update();
+    }
+}
+
+fn panel_words(app: &mut App) -> Vec<String> {
+    let world = app.world_mut();
+    let roots: Vec<Entity> = world
+        .query_filtered::<Entity, With<strata_bevy::panels::PanelRoot>>()
+        .iter(world)
+        .collect();
+    let mut out = Vec::new();
+    let mut stack = roots;
+    while let Some(entity) = stack.pop() {
+        if let Some(text) = world.get::<Text>(entity) {
+            out.push(text.0.clone());
+        }
+        if let Some(children) = world.get::<Children>(entity) {
+            stack.extend(children.iter());
+        }
+    }
+    out
+}
+
+#[test]
+fn a_key_opens_a_panel_and_escape_closes_it_while_the_camera_waits() {
+    let mut app = app(42);
+    app.update();
+    assert!(panel_words(&mut app).is_empty());
+    tap(&mut app, KeyCode::KeyC);
+    let words = panel_words(&mut app);
+    assert!(
+        words.iter().any(|w| w == "Crónica de la isla"),
+        "the chronicle is open: {words:?}"
+    );
+    let before = app
+        .world_mut()
+        .query::<&Orbit>()
+        .single(app.world())
+        .unwrap()
+        .focus;
+    tap(&mut app, KeyCode::KeyW);
+    let after = app
+        .world_mut()
+        .query::<&Orbit>()
+        .single(app.world())
+        .unwrap()
+        .focus;
+    assert_eq!(before, after, "the camera stays still under a panel");
+    tap(&mut app, KeyCode::KeyO);
+    assert!(panel_words(&mut app).iter().any(|w| w == "Gobierno"));
+    tap(&mut app, KeyCode::Escape);
+    assert!(panel_words(&mut app).is_empty());
+}

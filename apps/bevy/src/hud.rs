@@ -1,4 +1,4 @@
-//! One status line until the editorial interface arrives (part 5 of docs/BEVY_PORT.md).
+//! The status line at the top of the screen and the time keys. The panels are in `panels`.
 use bevy::prelude::*;
 
 use crate::camera::{Orbit, Scale};
@@ -6,6 +6,10 @@ use crate::sim::{Sim, SimClock};
 
 #[derive(Component)]
 pub struct StatusLine;
+
+/// The interface font, shared by the status line and the panels.
+#[derive(Resource, Clone)]
+pub struct UiFont(pub Handle<Font>);
 
 /// The words on the status line. Pure, so the wording is tested without a window.
 pub fn status(sim: &Sim, clock: &SimClock, scale: Scale) -> String {
@@ -16,7 +20,7 @@ pub fn status(sim: &Sim, clock: &SimClock, scale: Scale) -> String {
         format!("Velocidad {}", clock.speed)
     };
     format!(
-        "Año {:02} · Mes {:02} · Día {:02} · {} habitantes · {} · {}",
+        "Año {:02} · Mes {:02} · Día {:02} · {} habitantes · {} · {} · G guía",
         calendar.year + 1,
         calendar.month + 1,
         calendar.day_of_month + 1,
@@ -32,6 +36,7 @@ const FONT: &[u8] = include_bytes!("../../native/assets/AtkinsonHyperlegible-Reg
 
 pub fn spawn_status(mut commands: Commands, mut fonts: ResMut<Assets<Font>>) {
     let font = fonts.add(Font::from_bytes(FONT.to_vec()));
+    commands.insert_resource(UiFont(font.clone()));
     commands.spawn((
         StatusLine,
         Text::new(""),

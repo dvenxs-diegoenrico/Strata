@@ -1,5 +1,13 @@
 # STRATA — progress log
 
+## Bevy, parte 5: la interfaz
+
+- Librería nueva `strata-panels`: el texto de los paneles sale de funciones puras que usan los dos juegos.
+- En Bevy, seis paneles con el estilo editorial: crónica, historias, linaje y estadísticas, censo, gobierno y guía.
+  Se abren con C, H, F, P, O y G, se cierran con Esc y se manejan con teclado o ratón.
+- Con un panel abierto la cámara no se mueve.
+- Siguiente: parte 6, el juego completo.
+
 ## Bevy, parte 4: las personas
 
 - Cada persona tiene un kit fijo (piel de familia, pelo propio que encanece, ropa del hogar, uno de 12 personajes)

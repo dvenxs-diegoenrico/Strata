@@ -11,6 +11,7 @@ pub mod camera;
 pub mod hud;
 pub mod look;
 pub mod palette;
+pub mod panels;
 pub mod people;
 pub mod relief;
 pub mod scenery;
@@ -52,18 +53,23 @@ impl Plugin for StrataPlugin {
             .insert_resource(Sim::new(self.seed))
             .insert_resource(SimClock::default())
             .insert_resource(folk)
+            .insert_resource(panels::Panels::default())
             .insert_resource(Paints(palette))
             .add_systems(Startup, (spawn_world, hud::spawn_status))
             .add_systems(
                 Update,
                 (
                     hud::speed_keys,
+                    panels::panel_keys,
+                    panels::panel_clicks,
                     sim::advance_sim,
                     refresh_world,
-                    camera::control_orbit,
+                    camera::control_orbit.run_if(panels::closed),
                     keep_focus_on_ground,
                     people::show_people,
                     hud::update_status,
+                    panels::draw_panels,
+                    panels::panel_hover,
                 )
                     .chain(),
             );
