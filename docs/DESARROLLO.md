@@ -11,9 +11,6 @@ cargo strata pruebas
 | Comando | Qué hace |
 | --- | --- |
 | `cargo strata jugar` | Abre el juego en Bevy (3D, estilo de la Biblia de arte v2). |
-| `cargo strata clasico` | Abre el juego anterior en macroquad, mientras exista. |
-| `cargo strata visor` | Abre el juego anterior en su relieve 3D. |
-| `cargo strata vida` | Abre el juego anterior con la ficha de vida seleccionada. |
 | `cargo strata pruebas` | Ejecuta las pruebas del workspace Rust. |
 | `cargo strata simular --seed 42 --years 100 --houses` | Ejecuta una campaña sin gráficos y muestra sus casas. |
 | `cargo strata web` | Escribe la versión para navegador (WebGPU) en `dist/strata-web`. |
@@ -31,7 +28,8 @@ Los comandos de empaquetado aceptan una carpeta de salida. Windows acepta ademá
 | Área | Carpeta |
 | --- | --- |
 | Población, hogares, mercado, salud y cronología | [Motor Rust](../packages/sim-rust/src/campaign/) |
-| Cámara, interfaz, guía y animaciones | [App](../apps/native/src/) |
+| Cámara, vista 3D y animaciones | [App](../apps/bevy/src/) |
+| Texto de los paneles, guía y partida guardada | [Paneles](../packages/panels/src/) |
 | Valores de balance, terreno y reglas de población | [Datos](../data/) |
 | Empaquetado, servidor web y validación de arte | [Herramientas Rust](../tools/strata/src/) |
 

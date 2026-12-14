@@ -11,9 +11,6 @@ type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 const HELP: &str = "cargo strata <comando>
   jugar [opciones de Cargo]     Abre el juego (Bevy).
-  clasico [opciones de Cargo]   Abre el juego anterior en macroquad, mientras exista.
-  visor [opciones de Cargo]     Abre el juego anterior con el relieve 3D.
-  vida [opciones de Cargo]      Abre el juego anterior directamente en el modo Vida.
   pruebas [opciones de Cargo]   Ejecuta las pruebas del workspace.
   simular [opciones]            Ejecuta la campaña sin interfaz.
   web [carpeta]                 Compila el juego para el navegador (WebGPU; necesita wasm-bindgen).
@@ -47,7 +44,6 @@ fn run() -> Result {
         .canonicalize()?;
     match command {
         "ayuda" | "--help" | "-h" => println!("{HELP}"),
-        "clasico" | "visor" | "vida" => play(&repo, command, args)?,
         // `bevy` stays as another name for `jugar`, for whoever learned it during the port.
         "jugar" | "bevy" => checked(
             cargo(&repo)
@@ -128,29 +124,6 @@ fn destination(repo: &Path, arg: Option<&OsString>, fallback: &str) -> Result<Pa
         Some(path) => env::current_dir()?.join(path),
         None => repo.join(fallback),
     })
-}
-
-fn play(repo: &Path, mode: &str, args: &[OsString]) -> Result {
-    let separator = args
-        .iter()
-        .position(|arg| arg == "--")
-        .unwrap_or(args.len());
-    let mut command = cargo(repo);
-    command
-        .args(["run", "--release", "--locked", "-p", "strata-native"])
-        .args(&args[..separator]);
-    let extra = match mode {
-        "visor" => Some("--relieve"),
-        "vida" => Some("--vida"),
-        _ => None,
-    };
-    if let Some(flag) = extra {
-        command.arg("--").arg(flag);
-    } else if separator < args.len() {
-        command.arg("--");
-    }
-    command.args(args.get(separator + 1..).unwrap_or_default());
-    checked(&mut command)
 }
 
 fn cargo(repo: &Path) -> Command {

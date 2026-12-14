@@ -1,5 +1,5 @@
 //! The game around the island: the start menu, the saved game and the first-game guide. Their
-//! state and words come from `strata-panels`, shared with the macroquad game; this module draws
+//! state and words come from `strata-panels`; this module draws
 //! them with Bevy UI and carries out what they ask (a new island, a load, a save).
 use std::collections::BTreeSet;
 use std::path::PathBuf;

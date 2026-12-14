@@ -1,6 +1,6 @@
-//! La partida guardada, en el mismo formato y el mismo archivo para el juego de macroquad y el de
-//! Bevy: la repetición de la partida (semilla y órdenes) más la vida seguida y las observadas,
-//! con una suma de control. Un guardado de uno se carga en el otro.
+//! La partida guardada: la repetición de la partida (semilla y órdenes) más la vida seguida y las
+//! observadas, con una suma de control. Es el mismo formato y el mismo archivo que usaba el juego de
+//! macroquad, así que sus guardados se siguen cargando.
 use std::collections::BTreeSet;
 
 use strata_sim::demo_world::World;

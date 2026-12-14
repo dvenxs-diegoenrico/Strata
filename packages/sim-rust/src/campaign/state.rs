@@ -85,8 +85,8 @@ pub struct CampaignOptions {
 }
 
 impl CampaignOptions {
-    /// Every rule set a new game starts with. Both front ends (macroquad and Bevy) use it, so the
-    /// two games simulate the same world.
+    /// Every rule set a new game starts with. The Bevy game uses it, and `strata-report` mirrors it, so
+    /// a game and a headless run simulate the same world.
     pub const GAME: Self = Self {
         careers: true,
         trade: true,

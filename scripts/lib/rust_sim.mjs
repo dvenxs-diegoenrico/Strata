@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-// The systems the game enables (apps/native/src/main.rs), as in CLAUDE.md.
+// The systems the game enables (`CampaignOptions::GAME` in packages/sim-rust), as in CLAUDE.md.
 export const GAME_LAYERS = [
   '--careers', '--trade', '--state', '--justice', '--rumors', '--unrest', '--polity', '--council',
   '--rebellion', '--diplomacy', '--migration', '--funerals', '--floods', '--spoilage', '--economy',

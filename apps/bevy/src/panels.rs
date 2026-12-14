@@ -1,7 +1,7 @@
 //! The game's panels (vida, decretos, abasto, crónica, historias, linaje, censo, gobierno, guía) drawn with
 //! Bevy UI in the editorial look of the macroquad game: dark green paper, a thin edge, gold
-//! headings, and the same font. Their words come from `strata-panels`, shared with the macroquad
-//! game; this module lays them out and turns keys and clicks into the shared [`View`]'s actions.
+//! headings, and the same font. Their words come from `strata-panels`; this module lays them out
+//! and turns keys and clicks into the shared [`View`]'s actions.
 //! The player's orders on a panel (a decree, a town's works, the followed life's choices) are the
 //! only place outside the clock where the world changes.
 use bevy::input::keyboard::{Key, KeyboardInput};

@@ -1,5 +1,12 @@
 # STRATA — progress log
 
+## Bevy, retiro de macroquad
+
+- Se borraron `apps/native`, `vendor/macroquad` y `tools/strata/vendor`; Bevy queda como el único juego.
+- `cargo strata` pierde `clasico`, `visor` y `vida`; la CI deja de compilar macroquad y su parche.
+- La guía para jugar y empaquetar ahora es `apps/bevy/README.md`, con los controles de Bevy.
+- Los guardados del juego anterior se siguen cargando (mismo formato y archivo).
+
 ## Bevy, parte 8: paridad con macroquad
 
 - Abasto (R) entre pueblos, con envíos, raciones y, en sequía, la mudanza de un hogar.

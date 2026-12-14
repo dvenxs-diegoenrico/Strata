@@ -16,7 +16,7 @@ pub enum Season {
 }
 
 impl Season {
-    /// Same split as `apps/native` (`island::Season::at`): three months each, the year opening in
+    /// Same split as the macroquad game had: three months each, the year opening in
     /// spring.
     pub fn at(month: u32) -> Self {
         match month % 12 {

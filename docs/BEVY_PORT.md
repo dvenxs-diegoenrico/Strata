@@ -19,9 +19,9 @@ para llegar a la calidad de la Biblia de arte v2 (borrador vivo, fuera del repo;
 | `packages/sim-rust` (`strata-sim`) | **Se conserva entera.** Sigue pura y sin dependencias de motor. Bevy solo la lee y le manda comandos. |
 | `data/` | Se conserva. El render lee la paleta y el terreno de aquí, nada se escribe a mano en Rust. |
 | `tools/art-gen`, `assets/packed`, `cargo strata arte` | Se conservan. Las texturas de pixel art de las partes 3 y 4 salen de aquí. |
-| `tools/strata` | Se conserva. Desde la parte 7, `jugar`, `web`, `windows` y `mac` usan Bevy; `clasico`, `visor` y `vida` abren macroquad. |
-| `apps/native` (macroquad, ~16 mil líneas) | Se reescribe por partes en `apps/bevy`. Sigue siendo el juego por defecto hasta la parte 7. |
-| `vendor/macroquad` | Se borra cuando `apps/native` se retire (parte 7, con tu sí). |
+| `tools/strata` | Se conserva. Desde la parte 7, `jugar`, `web`, `windows` y `mac` usan Bevy; `clasico`, `visor` y `vida` se fueron con macroquad. |
+| `apps/native` (macroquad, ~16 mil líneas) | Se reescribió por partes en `apps/bevy` y se retiró el 13 de diciembre de 2026. |
+| `vendor/macroquad` | Se borró con `apps/native`. |
 | `tools/viewer-3d` (Three.js) | Referencia visual del HD-2D; se retira cuando Bevy lo supere. |
 
 Regla del puente: la presentación nunca escribe estado de la simulación salvo por comandos (regla 9 de `CLAUDE.md`).
@@ -143,7 +143,7 @@ lectura) y únicamente el reloj (`advance_sim`) y los comandos del jugador lo pi
    pasaron a `assets/fonts`, donde las leen los dos juegos. La CI de Bevy arma la versión web en Linux y la guarda
    como artefacto `strata-web`; la de Rust sigue compilando macroquad para el navegador mientras exista.
    Pendiente: retirar `apps/native` y `vendor/macroquad`, solo con tu sí; probar la web en un navegador con WebGPU.
-8. **Paridad con macroquad** (hecho, en la rama). `strata-panels` gana, sin motor, lo que le faltaba a Bevy del
+8. **Paridad con macroquad** (hecho). `strata-panels` gana, sin motor, lo que le faltaba a Bevy del
    juego de macroquad. Abasto (R): grano por pueblo, quién comió el último día y por qué no, envíos por tierra o en
    barco y reparto de emergencia; en sequía, trasladar un hogar a otro pueblo de la isla con cupo. Censo con búsqueda
    por nombre o número, filtros por estado, la lista de seguidos (S marca a la persona abierta) y su familia. Al morir
@@ -160,6 +160,10 @@ lectura) y únicamente el reloj (`advance_sim`) y los comandos del jugador lo pi
    abasto|fundar|obras|inspector`. Pruebas nuevas: abasto y raciones, mudanza en sequía, despedida y linaje, cartas,
    fundar y construir, inspector, vista previa del menú, insignias de cada historia y, sin ventana, que fundar
    Puerto reconstruye la isla con la misma cámara.
+9. **Retiro de macroquad** (hecho, 13 de diciembre de 2026, con tu sí). Se borraron `apps/native`,
+   `vendor/macroquad` y el adaptador web de macroquad (`tools/strata/vendor`); el lanzador pierde `clasico`, `visor` y
+   `vida`, y la CI deja de compilar macroquad. La guía para jugar y empaquetar pasó a `apps/bevy/README.md`. Los
+   guardados del juego anterior se siguen cargando: el formato y el archivo son los mismos.
 
 ## Riesgos
 

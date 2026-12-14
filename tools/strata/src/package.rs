@@ -85,7 +85,7 @@ pub fn web(repo: &Path, output: &Path) -> Result {
             .into())
         }
     }
-    // The workspace's WebAssembly link flags are the macroquad game's; the Bevy build needs none.
+    // The Bevy build needs no extra link flags, so stray ones from the environment stay out.
     checked(
         cargo(repo)
             .env("RUSTFLAGS", "")

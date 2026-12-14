@@ -1,5 +1,5 @@
 //! What a panel shows, without saying how: titles, tabs, two columns of items and the buttons.
-//! The macroquad game and the Bevy game each draw a sheet in their own way.
+//! The Bevy game draws a sheet with Bevy UI; tests read it as plain words.
 
 /// How a line reads: plain text, secondary, the gold accent of headings and dates, an alarm, or
 /// good news.
