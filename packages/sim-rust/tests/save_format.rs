@@ -154,7 +154,8 @@ fn the_rules_fingerprint_covers_every_embedded_file() {
                     .unwrap()
                     .to_str()
                     .unwrap()
-                    .to_string();
+                    // Windows paths use backslashes; the list uses slashes.
+                    .replace('\\', "/");
                 embedded.push(name);
             }
         }
