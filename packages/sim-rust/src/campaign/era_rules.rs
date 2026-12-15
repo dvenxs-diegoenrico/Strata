@@ -438,9 +438,12 @@ pub fn compile(json: &str) -> Result<EraRules, String> {
             effects: effects(&m.effects)?,
         });
     }
+    // Line endings don't count: a Windows checkout turns the bundle into CRLF,
+    // and the same rules must give the same fingerprint everywhere.
+    let text: Vec<u8> = json.bytes().filter(|&b| b != b'\r').collect();
     let [h, _] = Hasher::default()
         .str("era_rules")
-        .bytes(json.as_bytes())
+        .bytes(&text)
         .digest_parts();
     Ok(EraRules {
         era_id: raw.era_id,
@@ -487,5 +490,9 @@ mod tests {
             .fingerprint;
         assert_ne!(a, b);
         assert!(a < 1 << FINGERPRINT_BITS);
+        let crlf = compile(&EMBEDDED.replace('\n', "\r\n"))
+            .unwrap()
+            .fingerprint;
+        assert_eq!(a, crlf, "line endings must not change the fingerprint");
     }
 }
