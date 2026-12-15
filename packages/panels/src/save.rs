@@ -1,6 +1,7 @@
 //! La partida guardada: la repetición de la partida (semilla y órdenes) más la vida seguida y las
-//! observadas, con una suma de control. Es el mismo formato y el mismo archivo que usaba el juego de
-//! macroquad, así que sus guardados se siguen cargando.
+//! observadas, con una suma de control. Los guardados del juego anterior (macroquad) se siguen
+//! cargando. Si al cargar la historia rehecha no es la guardada (cambiaron las reglas),
+//! `Slot::notice` trae el aviso para el jugador.
 use std::collections::BTreeSet;
 
 use strata_sim::demo_world::World;

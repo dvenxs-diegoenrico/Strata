@@ -1,3 +1,6 @@
+// Town-id loops read several per-town tables at once, as in the simulation (see lib.rs).
+#![allow(clippy::needless_range_loop)]
+
 use std::{env, fs, path::Path, process::ExitCode};
 use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind};
 use strata_sim::demo_world::{World, TOWN_NAMES};
@@ -7,7 +10,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -121,6 +124,35 @@ fn options() -> Result<Option<Options>, String> {
                 )
             }
             "--demography" => options.demography = true,
+            // Exactly the rule sets a new game starts with (`CampaignOptions::GAME`), so a check
+            // of "what the game does" cannot leave a layer out.
+            "--juego" => {
+                let game = CampaignOptions::GAME;
+                options.careers |= game.careers;
+                options.trade |= game.trade;
+                options.state |= game.state;
+                options.justice |= game.justice;
+                options.rumors |= game.rumors;
+                options.unrest |= game.unrest;
+                options.polity |= game.polity;
+                options.council |= game.council;
+                options.rebellion |= game.rebellion;
+                options.diplomacy |= game.diplomacy;
+                options.migration |= game.migration;
+                options.funerals |= game.funerals;
+                options.floods |= game.floods;
+                options.spoilage |= game.spoilage;
+                options.epidemics |= game.epidemics;
+                options.volcano |= game.volcano;
+                options.fire |= game.fire;
+                options.damage |= game.damage;
+                options.aftermath |= game.aftermath;
+                options.economy |= game.economy;
+                options.traits |= game.traits;
+                options.era_rules |= game.era_rules;
+                options.codes |= game.codes;
+                options.discoveries |= game.discoveries;
+            }
             "--careers" => options.careers = true,
             "--trade" => options.trade = true,
             "--state" => options.state = true,

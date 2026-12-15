@@ -10,19 +10,19 @@ Este tablero sigue el alcance jugable de [DESIGN.md](DESIGN.md). La [guía de de
 | Panel de linaje y reportes de Eager Bell en Rust | Integrado en main | `ea1d830`. |
 | Alertas agrupadas, sequía visible y mortalidad en Abasto | Integrado en main | `ef8f5ae`, merge `5f826b3`. |
 | Pronóstico, pozos, riego y elección de sucesor | Integrado en main | `f1d45e2`, merge `5f826b3`. |
-| Decisiones de Modo Vida: tarjeta de hambre con costes, riesgos y consecuencias en la Crónica | Probado, pendiente de aprobación | Rama `strata/decisiones-vida`. |
-| Oficios v1: cuatro escalas con seis rangos, plazas, requisitos, caída y apelación | Probado, pendiente de aprobación | Rama `strata/oficios`. |
-| 0.13.0 · Traslado asistido de un hogar durante una sequía | Probado, pendiente de aprobación | [Rama de revisión](https://github.com/dvenxs-diegoenrico/Strata/tree/strata/migracion). |
-| 0.14.0 · Tres islas, rutas marítimas de grano y marcador personal | Probado, pendiente de aprobación | [Rama de revisión](https://github.com/dvenxs-diegoenrico/Strata/tree/strata/archipielago). |
-| Comercio marítimo de los mercaderes (replay versión 11) | Probado, pendiente de aprobación | Rama local `strata/comercio-maritimo`, sin subir. Activado solo con `strata-report --trade`. |
+| Decisiones de Modo Vida: tarjeta de hambre con costes, riesgos y consecuencias en la Crónica | Integrado en main | Rama `strata/decisiones-vida`. |
+| Oficios v1: cuatro escalas con seis rangos, plazas, requisitos, caída y apelación | Integrado en main | Rama `strata/oficios`. |
+| 0.13.0 · Traslado asistido de un hogar durante una sequía | Integrado en main | [Rama de revisión](https://github.com/dvenxs-diegoenrico/Strata/tree/strata/migracion). |
+| 0.14.0 · Tres islas, rutas marítimas de grano y marcador personal | Integrado en main | [Rama de revisión](https://github.com/dvenxs-diegoenrico/Strata/tree/strata/archipielago). |
+| Comercio marítimo de los mercaderes (replay versión 11) | Integrado en main | Activo en el juego (capa de comercio). |
 | Tesorerías y gravámenes de pueblo (replay versión 12) | Integrado en main | Hito 8 de `PROGRESS.md`. Activo por defecto en el juego junto con oficios y comercio. |
-| Ley, crimen y justicia (replay versión 13) | Rama `strata/justicia` | Hito 9 de `PROGRESS.md`. Activo por defecto en juegos nuevos. |
-| Rumores (replay versión 14) | Rama `strata/rumores` | Hito 10 de `PROGRESS.md`. Activo por defecto en juegos nuevos. |
-| Descontento y motines (replay versión 15) | Rama `strata/politica` | Hito 11 de `PROGRESS.md`. Activo por defecto en juegos nuevos. |
-| Gobernantes, legitimidad y ley del gravamen (replay versión 16) | Rama `strata/gobierno` | Hito 12 de `PROGRESS.md`. Activo por defecto en juegos nuevos. |
-| Grupos de interés, estatutos y vías de ley (replay versión 17) | Rama `strata/leyes` | Hito 13 de `PROGRESS.md`. Activo por defecto en juegos nuevos. |
-| Rebelión y guerra civil (replay versión 18) | Rama `strata/guerra-civil` | Hito 14 de `PROGRESS.md`. Activo por defecto en juegos nuevos. |
-| Diplomacia y guerra entre pueblos (replay versión 19) | Rama `strata/diplomacia` | Hito 15 de `PROGRESS.md`. Activo por defecto en juegos nuevos. |
+| Ley, crimen y justicia (replay versión 13) | Integrado en main (rama `strata/justicia`) | Hito 9 de `PROGRESS.md`. Activo por defecto en juegos nuevos. |
+| Rumores (replay versión 14) | Integrado en main (rama `strata/rumores`) | Hito 10 de `PROGRESS.md`. Activo por defecto en juegos nuevos. |
+| Descontento y motines (replay versión 15) | Integrado en main (rama `strata/politica`) | Hito 11 de `PROGRESS.md`. Activo por defecto en juegos nuevos. |
+| Gobernantes, legitimidad y ley del gravamen (replay versión 16) | Integrado en main (rama `strata/gobierno`) | Hito 12 de `PROGRESS.md`. Activo por defecto en juegos nuevos. |
+| Grupos de interés, estatutos y vías de ley (replay versión 17) | Integrado en main (rama `strata/leyes`) | Hito 13 de `PROGRESS.md`. Activo por defecto en juegos nuevos. |
+| Rebelión y guerra civil (replay versión 18) | Integrado en main (rama `strata/guerra-civil`) | Hito 14 de `PROGRESS.md`. Activo por defecto en juegos nuevos. |
+| Diplomacia y guerra entre pueblos (replay versión 19) | Integrado en main (rama `strata/diplomacia`) | Hito 15 de `PROGRESS.md`. Activo por defecto en juegos nuevos. |
 
 ## Próximos avances
 

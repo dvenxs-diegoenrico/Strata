@@ -33,10 +33,10 @@ Los comandos de empaquetado aceptan una carpeta de salida. Windows acepta ademá
 | Valores de balance, terreno y reglas de población | [Datos](../data/) |
 | Empaquetado, servidor web y validación de arte | [Herramientas Rust](../tools/strata/src/) |
 
-`assets/packed/manifest.json` indica el rectángulo de cada recurso. `arte build` toma el PNG del catálogo y da prioridad a `assets/hand_refined/<id>.png` si existe. La salida incluye escenas, paletas y mapas auxiliares ya preparados. El comando recompone los atlas. Para regenerar el arte procedural desde recetas, consulta la revisión histórica.
+`assets/packed/manifest.json` indica el rectángulo de cada recurso. `arte build` toma el PNG del catálogo y da prioridad a `assets/hand_refined/<id>.png` si existe. La salida incluye escenas, paletas y mapas auxiliares ya preparados. El comando recompone los atlas. El arte procedural se regenera desde sus recetas (`data/art/recipes`) con `tools/art-gen`.
 
 Corre las pruebas después de modificar reglas. Si el cambio altera el resultado de una partida guardada, revisa la versión del replay.
 
 ## Referencias históricas
 
-El [índice de ramas](ramas/README.md) conserva los documentos y comandos originales. El [árbol 0.7.1](https://github.com/dvenxs-diegoenrico/Strata/tree/f7d76a43455bd2129d7ad5a14b1621e8f76e35be) incluye TypeScript, Lifeline, el visor Three.js y el programa procedural Python. Los comandos activos `visor` y `vida` abren las vistas del juego Rust.
+El [índice de ramas](ramas/README.md) conserva los documentos y comandos originales. El [árbol 0.7.1](https://github.com/dvenxs-diegoenrico/Strata/tree/f7d76a43455bd2129d7ad5a14b1621e8f76e35be) incluye TypeScript, Lifeline, el visor Three.js y el programa procedural Python.
