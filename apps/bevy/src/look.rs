@@ -21,6 +21,7 @@ use bevy::ui::IsDefaultUiCamera;
 use bevy::window::PrimaryWindow;
 
 use crate::camera::{self, Orbit};
+use crate::hd2d::{Hd2d, Hd2dMaterial};
 use crate::palette::Swatch;
 
 /// Size of one art pixel on screen, in screen pixels.
@@ -207,6 +208,7 @@ fn window_size(window: &Window) -> UVec2 {
 fn setup_pixel_view(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
+    mut passes: ResMut<Assets<Hd2dMaterial>>,
     windows: Query<&Window, With<PrimaryWindow>>,
     cameras: Query<Entity, With<Orbit>>,
     clear: Res<ClearColor>,
@@ -238,7 +240,10 @@ fn setup_pixel_view(
     ));
     commands.spawn((
         PixelScreen,
-        ImageNode::new(image.clone()),
+        MaterialNode(passes.add(Hd2dMaterial {
+            hd: Hd2d::neutral(grid.size),
+            scene: image.clone(),
+        })),
         Node {
             position_type: PositionType::Absolute,
             left: px(PixelGrid::offset(Vec2::ZERO).x),

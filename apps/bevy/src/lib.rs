@@ -9,6 +9,7 @@ use bevy::prelude::*;
 pub mod atlas;
 pub mod camera;
 pub mod game;
+pub mod hd2d;
 pub mod hud;
 pub mod icons;
 pub mod look;
