@@ -629,11 +629,11 @@ impl Campaign {
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
-        let mut town_home = [None; TOWN_COUNT];
+        let mut town_home: [Option<usize>; TOWN_COUNT] = [None; TOWN_COUNT];
         for (id, person) in world.people.iter().enumerate() {
             let town = person.town;
             let home = match town_home[town] {
-                Some(home) if campaign.homes[home as usize].members.len() < 4 => home,
+                Some(home) if campaign.homes[home].members.len() < 4 => home,
                 _ => {
                     let home = campaign.new_home(town);
                     town_home[town] = Some(home);

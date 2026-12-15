@@ -343,8 +343,7 @@ mod tests {
         assert_eq!(campaign.polity_totals().depositions, 1);
         let event = campaign
             .events()
-            .filter(|e| e.kind == EventKind::Politics)
-            .next_back()
+            .rfind(|e| e.kind == EventKind::Politics)
             .unwrap();
         assert!(
             event.cause == Some(cause)

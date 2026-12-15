@@ -5,6 +5,8 @@ on:
     branches: [main, 'strata/**', 'rust/**']
   pull_request:
 
+# Rust comes from rust-toolchain.toml (a fixed version with rustfmt, clippy and the wasm target), so
+# every job and every developer build with the same compiler.
 jobs:
   rust:
     strategy:
@@ -14,15 +16,33 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Install Linux graphics libraries
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - name: Clippy (simulation, panels and tools)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev libx11-dev libxi-dev
-      - run: rustup toolchain install stable --profile minimal --component rustfmt
-      - run: cargo +stable fmt --all --check
-      - run: cargo +stable test --workspace --locked --release --exclude strata-bevy
+        run: cargo clippy --workspace --all-targets --locked --exclude strata-bevy -- -D warnings
+      - run: cargo test --workspace --locked --release --exclude strata-bevy
       - name: Validate game art
         if: runner.os == 'Linux'
-        run: cargo +stable strata arte validate
+        run: cargo strata arte validate
+
+  # The era-rule pipeline (schemas/, scripts/): its own tests, the gates on the shipped bundles and a
+  # check that data/registries/registries.json matches the data it is generated from.
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      # Gate 4 replays each bundle on the real simulation through strata-report.
+      - run: cargo build --locked --release -p strata-sim --bin strata-report
+      - run: node --test scripts/validate_rules.test.mjs
+      - run: node scripts/validate_rules.mjs
+      - run: node scripts/extract_registries.mjs --check
 
   # La vista en Bevy (docs/BEVY_PORT.md) va aparte: tarda más en compilar y así no frena las
   # pruebas de la simulación. Sus pruebas corren sin ventana.
@@ -37,14 +57,18 @@ jobs:
       - name: Install Linux libraries for Bevy
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwayland-dev libxkbcommon-dev
-      - run: rustup toolchain install stable --profile minimal
-      - run: cargo +stable test --locked -p strata-bevy
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Clippy (Bevy)
+        if: runner.os == 'Linux'
+        run: cargo clippy --locked -p strata-bevy --all-targets -- -D warnings
+      - run: cargo test --locked -p strata-bevy
       # Draws one frame on a software GPU, so a shader that fails to compile fails the job.
       - name: Render one frame (Linux, software GPU)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get install -y xvfb mesa-vulkan-drivers libvulkan1 libxkbcommon-x11-0 libxcursor1 libxrandr2 libxi6
-          xvfb-run -a -s "-screen 0 1280x1024x24" cargo +stable run --locked -p strata-bevy -- --captura vista-bevy.png
+          xvfb-run -a -s "-screen 0 1280x1024x24" cargo run --locked -p strata-bevy -- --captura vista-bevy.png
       - name: Keep the frame
         if: runner.os == 'Linux' && always()
         uses: actions/upload-artifact@v4
@@ -56,9 +80,8 @@ jobs:
       - name: Package for the browser
         if: runner.os == 'Linux'
         run: |
-          rustup target add wasm32-unknown-unknown --toolchain stable
-          cargo +stable install wasm-bindgen-cli --version "$(cargo +stable metadata --locked --format-version 1 | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')" --locked
-          cargo +stable strata web
+          cargo install wasm-bindgen-cli --version "$(cargo metadata --locked --format-version 1 | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')" --locked
+          cargo strata web
       - name: Keep the browser build
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v4

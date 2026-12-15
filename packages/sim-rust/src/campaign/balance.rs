@@ -13,8 +13,10 @@
 //!   in some campaigns (2 % of seeds before, see `docs/audit/`);
 //! - rank-4 seats 150 -> 140 per mille of a guild. Seats are cumulative, so exactly rank 3 held
 //!   10 % and rank 4 8 %: small guilds rounded them level and the pyramid broke on some seeds
-//!   (medicine track 80/80 on seeds 9-16 under revision 0). Now 11 % and 7 %. Two other candidates (a calm statute review and a lighter hunger penalty on
-//! legitimacy) were measured and dropped: see `docs/PROGRESS.md`.
+//!   (medicine track 80/80 on seeds 9-16 under revision 0). Now 11 % and 7 %.
+//!
+//! Two other candidates (a calm statute review and a lighter hunger penalty on legitimacy) were
+//! measured and dropped: see `docs/PROGRESS.md`.
 use super::*;
 use serde::Deserialize;
 use std::sync::OnceLock;

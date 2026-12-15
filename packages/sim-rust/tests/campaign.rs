@@ -66,7 +66,7 @@ fn century_campaign_conserves_grain_currency_and_lineages() {
                 );
             }
         }
-        if world.month() % 120 == 0 {
+        if world.month().is_multiple_of(120) {
             println!(
                 "month {} population {} births {} deaths {} tier {} generation {}",
                 world.month(),

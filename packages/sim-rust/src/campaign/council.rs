@@ -114,10 +114,6 @@ impl Campaign {
         }
     }
 
-    pub(super) fn statute_default(&self, which: usize) -> u64 {
-        rules().statutes[which].options[usize::from(DEFAULT_LAWS[which])]
-    }
-
     /// The value of a statute in a town, None when there is no council.
     pub(super) fn statute(&self, town: usize, which: usize) -> Option<u64> {
         if !self.council {

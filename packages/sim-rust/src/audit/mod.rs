@@ -305,6 +305,7 @@ impl Found {
     }
 }
 
+#[allow(clippy::too_many_arguments)] // One call site; the values are what one seed's run measured.
 fn measure(
     world: &World,
     seed: u32,

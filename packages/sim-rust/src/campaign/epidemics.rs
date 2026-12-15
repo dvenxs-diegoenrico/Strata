@@ -160,7 +160,7 @@ impl Campaign {
             return;
         }
         let rule = rules();
-        if self.day % DAYS_PER_YEAR == 0 {
+        if self.day.is_multiple_of(DAYS_PER_YEAR) {
             let rng = world
                 .rng
                 .stream("campaign.epidemic")
@@ -341,7 +341,7 @@ impl Campaign {
                     let age_years = person.age(self.day / DAYS_PER_MONTH) / 12;
                     let mut risk = rule.death_base_permille
                         + rule.death_hunger_permille * u32::from(self.lives[id].hunger);
-                    if u32::from(age_years) >= rule.vulnerable_age || age_years < 5 {
+                    if age_years >= rule.vulnerable_age || age_years < 5 {
                         risk += rule.vulnerable_extra_permille;
                     }
                     finished.push((id, roll(rng, 1_000) < risk.min(950), 0));

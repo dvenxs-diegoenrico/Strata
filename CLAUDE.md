@@ -84,10 +84,11 @@ change tick semantics.
 - Tests first: invariants, determinism and replay equality for every system, then the code.
 - One milestone per branch; do not start the next milestone's work.
 - Before claiming done run, and report the real output of:
-  `cargo fmt --all --check`, `cargo test --workspace --locked --release`, and
-  `cargo run --release -p strata-sim --bin strata-report -- --years 100 --houses --demography --careers
-  --trade --state --justice --rumors --unrest --polity --council --rebellion --diplomacy --migration
-  --funerals --floods --spoilage --economy --series` (the systems the game enables, `CampaignOptions::GAME`).
+  `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked --exclude strata-bevy -- -D warnings`,
+  `cargo test --workspace --locked --release --exclude strata-bevy` (plus `cargo test -p strata-bevy` if you touched
+  the game; on Linux it needs `libwayland-dev libxkbcommon-dev`), and
+  `cargo run --release -p strata-sim --bin strata-report -- --years 100 --juego --houses --demography --series`
+  (`--juego` turns on exactly the systems a new game starts with, `CampaignOptions::GAME`).
   If you touched the art line also run `cargo strata arte validate`. For wasm:
   `rustup target add wasm32-unknown-unknown` then
   `cargo check -p strata-sim --target wasm32-unknown-unknown`.
@@ -108,7 +109,8 @@ change tick semantics.
   Small files (< 400 lines where practical). Pure functions where possible.
 - Validate at boundaries (saves, commands, CLI args, data files); trust types inside the sim.
 - Names follow DESIGN.md terms: agent, cohort, rank, gate, codex, mutator, story. UI text is Spanish.
-- `cargo fmt` is part of done; avoid adding clippy warnings (existing ones are not yours to mass-fix).
+- `cargo fmt` and a clean `cargo clippy` are part of done: CI fails on any clippy warning. The Rust version is
+  pinned in `rust-toolchain.toml`; raise it on purpose, in its own commit.
   Commit messages: imperative, explain why.
 
 ## Commands
@@ -118,7 +120,8 @@ change tick semantics.
 - `cargo test --workspace --locked` (the century campaign test takes about a minute; use `--release`)
 - `strata-report`: `cargo run --release -p strata-sim --bin strata-report -- [--seed 42] [--years 100]
   [--founders 1100] [--historical] [--map] [--houses] [--family ID] [--demography]
-  [--tree auto|ID] [--stats] [--stories] [--load FILE] [--record FILE]` plus the rule layers, each
+  [--tree auto|ID] [--stats] [--stories] [--load FILE] [--record FILE]`, `--juego` (every layer the game
+  enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
   `--discoveries` (knowledge, techniques and eras per town), `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`

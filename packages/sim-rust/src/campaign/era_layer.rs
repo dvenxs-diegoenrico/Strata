@@ -13,6 +13,7 @@
 //!   treasury to the works payroll, so coins are conserved.
 //! - harvest, watch and theft (per mille) and sanitation: a law or modifier shifts them while it
 //!   stands; an event for twelve months.
+//!
 //! Faction effects move a council group's favor (0..1000, settles at 500): groups below 400 add
 //! unrest pressure by their clout, and favor weighs their stance when laws are proposed. Career
 //! gates close or reopen a rank for promotion in every town. Ending weights are kept for
@@ -391,7 +392,7 @@ impl Campaign {
                         if m.duration_months == 0
                             && m.stacking == Stacking::Additive
                             && month > start
-                            && (month - start) % 12 == 0 =>
+                            && (month - start).is_multiple_of(12) =>
                     {
                         self.era_apply(era, world, town, &m.effects, true, 1);
                     }

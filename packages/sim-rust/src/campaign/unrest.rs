@@ -99,11 +99,9 @@ impl Campaign {
             let all: u64 = coins.iter().sum();
             let top = coins.len().div_ceil(10);
             let rich: u64 = coins.iter().rev().take(top).sum();
-            let share = if all == 0 {
-                0
-            } else {
-                (rich * 1_000 / all) as i64
-            };
+            let share = (rich * 1_000)
+                .checked_div(all)
+                .map_or(0, |share| share as i64);
             let pressure = hungry[town] * 1_000 / people * rule.hunger_weight
                 + self.levied[town] as i64 * rule.tax_weight / people
                 + (share - rule.gap_floor).max(0) * rule.gap_weight / 10
@@ -313,8 +311,7 @@ mod tests {
     fn last_unrest_event(campaign: &Campaign) -> &Event {
         campaign
             .events()
-            .filter(|e| e.kind == EventKind::Unrest)
-            .next_back()
+            .rfind(|e| e.kind == EventKind::Unrest)
             .expect("an unrest event")
     }
 

@@ -243,7 +243,7 @@ mod tests {
     fn a_chain_climbs_to_a_root_through_earlier_events() {
         let w = world();
         let c = w.campaign().unwrap();
-        let deep = c.events().filter(|e| e.cause.is_some()).last().unwrap().id;
+        let deep = c.events().rfind(|e| e.cause.is_some()).unwrap().id;
         let chain = causes(&w, deep);
         assert_eq!(chain[0], deep);
         assert!(chain.windows(2).all(|p| p[1] < p[0]));

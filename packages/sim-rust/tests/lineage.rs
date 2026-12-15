@@ -120,14 +120,11 @@ fn risk_marks_the_old_without_living_descendants() {
         .collect();
     let mut flagged = 0;
     for id in living {
-        match world.lineage_risk(id) {
-            Some(risk) => {
-                flagged += 1;
-                assert!(risk.age >= 50);
-                assert_eq!(risk.age, world.person(id).age(world.month()));
-                assert!(!has_living_child(&world, id));
-            }
-            None => {}
+        if let Some(risk) = world.lineage_risk(id) {
+            flagged += 1;
+            assert!(risk.age >= 50);
+            assert_eq!(risk.age, world.person(id).age(world.month()));
+            assert!(!has_living_child(&world, id));
         }
         if has_living_child(&world, id) {
             assert!(world.lineage_risk(id).is_none(), "{id} has an heir");

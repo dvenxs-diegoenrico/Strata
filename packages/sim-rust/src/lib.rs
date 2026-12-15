@@ -1,5 +1,10 @@
 //! Deterministic simulation primitives ported from the TypeScript reference engine.
 
+// Loops over town and person ids index several parallel arrays at once (names, markets, treasuries,
+// unrest...) and must run in ascending id order (CLAUDE.md rule 8). `for town in 0..TOWN_COUNT`
+// says both; iterator chains over one of the arrays would hide them.
+#![allow(clippy::needless_range_loop)]
+
 pub mod audit;
 pub mod calendar;
 pub mod chains;

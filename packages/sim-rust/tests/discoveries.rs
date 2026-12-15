@@ -176,7 +176,8 @@ fn top_ranks_wait_for_the_technique_that_opens_them() {
 fn the_lab_pulls_in_careers_and_keeps_discoveries_out_of_all() {
     let options = lab::parse_rules("discoveries").unwrap();
     assert!(options.discoveries && options.careers);
-    assert!(!CampaignOptions::ALL.discoveries && !CampaignOptions::GAME.discoveries);
+    let (all, game) = (CampaignOptions::ALL, CampaignOptions::GAME);
+    assert!(!all.discoveries && !game.discoveries);
     let code = lab::share_code(7, &options);
     assert_eq!(lab::parse_share_code(&code).unwrap(), (7, options));
 }

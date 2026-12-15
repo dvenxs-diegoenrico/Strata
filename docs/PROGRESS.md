@@ -19,6 +19,32 @@
   pruebas en `tests/save_format.rs`.
 - La simulación no cambió: `strata-report` da el mismo resultado byte a byte.
 
+## Auditoría del 15 dic, puntos A4, M2, M4 y M7
+
+- **Rust fijo (A4):** `rust-toolchain.toml` pide 1.97.1 con rustfmt, clippy y el destino wasm; cada crate declara
+  `rust-version = 1.97.1` (Bevy 0.20.1 no compila con 1.97.0). La CI usa ese archivo en vez de `stable`.
+- **CI (A4):** sin las bibliotecas de macroquad; clippy con `-D warnings` en la simulación, los paneles y las
+  herramientas, y aparte en Bevy (Linux); un trabajo `rules` corre las pruebas de Node, las compuertas de las
+  reglas de era (con `strata-report` compilado para la compuerta 4) y revisa que `registries.json` esté al día;
+  caché de compilación con `Swatinem/rust-cache`.
+- **Avisos (M7):** clippy queda en cero. `needless_range_loop` se permite en la simulación con su razón: los
+  bucles por número de pueblo leen varias tablas a la vez y deben ir en orden ascendente (regla 8). Se borró
+  `statute_default`, que nadie usaba. Los cambios son mecánicos; `strata-report` da lo mismo byte a byte.
+- **Fundación y guardado (M2):** F5 no guarda mientras se elige el sitio de Puerto; al cargar, si el mundo aún
+  puede fundar Puerto, la fundación se vuelve a abrir (así se recuperan guardados viejos de ese tipo). F9 pide
+  confirmación: una segunda pulsación en tres segundos carga. Prueba nueva en `apps/bevy/tests/headless.rs`.
+- **Documentos (M4):** `strata-report --juego` activa exactamente `CampaignOptions::GAME` (22 capas) y es el
+  comando de verificación de `CLAUDE.md`, que además pide clippy. Arreglados `BEVY_PORT.md` (macroquad ya se
+  retiró), `DESARROLLO.md` (sin `visor` ni `vida`; el arte se regenera con `tools/art-gen`), `TODO.md` (las
+  capas ya están en main) y `PENDIENTE.md` (§9 empezado; incendio no está en “faltan”).
+- **Sin tocar a propósito:** los comentarios “como en el juego de macroquad” en `apps/bevy` y `packages/panels`
+  cuentan de dónde salió cada panel y no son falsos; reescribirlos chocaría con la sesión que trabaja en Bevy.
+  `scripts/lib/rust_sim.mjs` sigue con su lista de 15 capas: es de la sesión de reglas de era, que puede pasar a
+  `--juego`.
+- **Pendiente de la auditoría:** A5 (probar en GPU real, Windows, Mac y navegador) necesita tus equipos; A6
+  (balance antes de los oficios), M1 (carga rápida), M3 (multitud en la CPU), M5 (partir archivos grandes), M6
+  (web) y los puntos bajos siguen abiertos.
+
 ## Bevy, retiro de macroquad
 
 - Se borraron `apps/native`, `vendor/macroquad` y `tools/strata/vendor`; Bevy queda como el único juego.

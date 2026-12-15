@@ -2,6 +2,7 @@
 name = "strata-art"
 version = "0.1.0"
 edition = "2021"
+rust-version.workspace = true
 publish = false
 description = "Procedural pixel-art generator for STRATA (port of the Python art pipeline, pixel-exact)"
 
