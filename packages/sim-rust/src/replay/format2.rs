@@ -1,0 +1,172 @@
+//! Save layout 2 (audit A1 and A3). The old layout packed the ruleset, four layer bits, the era
+//! fingerprint and the balance revision into one word with no bit left over, and recorded nothing
+//! about the rules or the world it reached, so a change to a data file replayed an old save into
+//! another history without warning. Layout 2 gives each value its own word and adds:
+//!
+//! - a flag word for the layers that did not fit, with room for 28 more;
+//! - the fingerprint of every embedded rule file (`rule_files::fingerprint`);
+//! - the digest of the world at the moment of saving (`replay::state_digest`).
+//!
+//! A load replays the commands as before and then compares digests, so the game can tell the
+//! player when the history it rebuilt is not the one they saved, and whether the rules changed.
+//!
+//! Words, little-endian, after the 8-byte magic: ruleset, seed, founders, tick, layer flags,
+//! extra flags, era fingerprint, balance revision, rules fingerprint (2), state digest (2). Then
+//! 9-byte command records and the 8-byte checksum, as in the old layout.
+
+use super::{
+    state_digest, word, Parts, Save, DAILY_RULESET, FLAGS, HASH_BYTES, MAX_SAVE_BYTES, ORDER_BYTES,
+    SETTLEMENT_RULESET,
+};
+use crate::demo_world::World;
+use crate::hash::Hasher;
+use crate::rule_files;
+
+pub(super) const MAGIC: &[u8; 8] = b"STRATAV2";
+pub(super) const HEADER_BYTES: usize = 8 + 12 * 4;
+
+const TRAITS: u32 = 1;
+const CODES: u32 = 1 << 1;
+const ERA_RULES: u32 = 1 << 2;
+const DISCOVERIES: u32 = 1 << 3;
+const KNOWN_EXTRA: u32 = TRAITS | CODES | ERA_RULES | DISCOVERIES;
+
+/// Whether a loaded save rebuilt the world it was saved in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fidelity {
+    /// Same world as when it was saved.
+    Verified,
+    /// Another world, and the rules changed since the save: expected after an update.
+    RulesChanged,
+    /// Another world under the same rules: a determinism bug.
+    Diverged,
+    /// A save from before layout 2, which records nothing to compare against.
+    Unverified,
+}
+
+impl Fidelity {
+    /// What the game should tell the player, if anything.
+    pub fn notice(self) -> Option<&'static str> {
+        match self {
+            Fidelity::Verified | Fidelity::Unverified => None,
+            Fidelity::RulesChanged => Some(
+                "Las reglas del juego cambiaron desde que se guardó esta partida: la historia \
+                 cargada no es la misma que la guardada.",
+            ),
+            Fidelity::Diverged => Some(
+                "La partida cargada no coincide con la guardada aunque las reglas son las \
+                 mismas. Es un error de la simulación.",
+            ),
+        }
+    }
+}
+
+/// What a layout-2 save says about the world it was saved in.
+pub(super) struct Expected {
+    rules: [u32; 2],
+    state: [u32; 2],
+}
+
+impl Expected {
+    pub(super) fn judge(&self, world: &World) -> Fidelity {
+        if state_digest(world) == self.state {
+            Fidelity::Verified
+        } else if self.rules != rule_files::fingerprint() {
+            Fidelity::RulesChanged
+        } else {
+            Fidelity::Diverged
+        }
+    }
+}
+
+pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
+    let campaign = world.campaign().expect("layout 2 holds campaigns");
+    let bit = |on: bool, bit: u32| if on { bit } else { 0 };
+    let extra = bit(campaign.traits_enabled(), TRAITS)
+        | bit(campaign.codes_enabled(), CODES)
+        | bit(campaign.era_bundle().is_some(), ERA_RULES)
+        | bit(campaign.discoveries_enabled(), DISCOVERIES);
+    let era = campaign
+        .era_bundle()
+        .map_or(0, |(_, fingerprint)| fingerprint);
+    let rules = rule_files::fingerprint();
+    let state = state_digest(world);
+    let mut bytes =
+        Vec::with_capacity(HEADER_BYTES + parts.records.len() * ORDER_BYTES + HASH_BYTES);
+    bytes.extend_from_slice(MAGIC);
+    for value in [
+        parts.version,
+        world.seed(),
+        world.founders(),
+        world.tick(),
+        parts.flags,
+        extra,
+        era,
+        u32::from(campaign.balance_revision()),
+        rules[0],
+        rules[1],
+        state[0],
+        state[1],
+    ] {
+        bytes.extend_from_slice(&value.to_le_bytes());
+    }
+    for &(tick, tag, target) in &parts.records {
+        bytes.extend_from_slice(&tick.to_le_bytes());
+        bytes.push(tag);
+        bytes.extend_from_slice(&target.to_le_bytes());
+    }
+    for part in Hasher::default().bytes(&bytes).digest_parts() {
+        bytes.extend_from_slice(&part.to_le_bytes());
+    }
+    bytes
+}
+
+pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
+    if !(HEADER_BYTES + HASH_BYTES..=MAX_SAVE_BYTES).contains(&bytes.len()) {
+        return Err("Tamaño de partida inválido.");
+    }
+    let (data, checksum) = bytes.split_at(bytes.len() - HASH_BYTES);
+    if Hasher::default().bytes(data).digest_parts() != [word(checksum), word(&checksum[4..])] {
+        return Err("Partida dañada.");
+    }
+    let at = |index: usize| word(&data[MAGIC.len() + 4 * index..]);
+    let version = at(0);
+    let extra = at(5);
+    if !(DAILY_RULESET..=SETTLEMENT_RULESET).contains(&version) || extra & !KNOWN_EXTRA != 0 {
+        return Err("La partida pertenece a otra versión de la simulación.");
+    }
+    let flags = at(4);
+    if flags & !FLAGS != 0 {
+        return Err("Archivo de partida inválido.");
+    }
+    let era_rules = extra & ERA_RULES != 0;
+    let era = at(6);
+    if era_rules && era != crate::campaign::era_fingerprint() || !era_rules && era != 0 {
+        return Err("La partida usa otras reglas de era.");
+    }
+    let revision = u8::try_from(at(7)).map_err(|_| "Archivo de partida inválido.")?;
+    let records = &data[HEADER_BYTES..];
+    if !records.len().is_multiple_of(ORDER_BYTES) {
+        return Err("Archivo de partida inválido.");
+    }
+    let save = Save {
+        version,
+        map_tags: true,
+        record_bytes: ORDER_BYTES,
+        records,
+        flags,
+        traits: extra & TRAITS != 0,
+        codes: extra & CODES != 0,
+        era_rules,
+        discoveries: extra & DISCOVERIES != 0,
+        revision,
+        seed: at(1),
+        founders: at(2),
+        target_tick: at(3),
+    };
+    let expected = Expected {
+        rules: [at(8), at(9)],
+        state: [at(10), at(11)],
+    };
+    Ok((save, expected))
+}

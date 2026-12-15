@@ -12,7 +12,10 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
     kinship, inheritance), `rules.rs` (tables from `data/`), `ledger.rs` (grain/coin market).
   - `demo_world.rs` world + monthly engine kept to replay old saves; `terrain.rs` map generator.
   - `calendar.rs`, `hash.rs`, `rng.rs` primitives pinned to the TypeScript reference (`27271b3`).
-  - `replay.rs` binary save (seed + ordered commands, versioned); `reports.rs` read-only views
+  - `replay.rs` binary save (seed + ordered commands, versioned; layout 2 in `replay/format2.rs` also
+    records the rules fingerprint and the digest of the world reached); `rule_files.rs` lists every
+    embedded data file (a new `include_str!` must be added there, a test checks it);
+    `tests/fixtures/saves/` frozen saves per ruleset (add files, never rewrite them); `reports.rs` read-only views
     (life table, descent tree, stats); `stories.rs` read-only story sifter; `bin/strata-report.rs`
     headless runner. Each rule layer (justice, rumors, unrest, polity, council, rebellion, diplomacy,
     migration, funerals, floods, spoilage) is its own file in `campaign/` with its data in

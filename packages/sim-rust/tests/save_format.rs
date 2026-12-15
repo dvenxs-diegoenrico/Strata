@@ -1,0 +1,172 @@
+//! Save layout 2: its own flag word, the fingerprint of the rules and the digest of the world
+//! reached, so a load can say when it rebuilt another history (audit A1, A3).
+use std::fs;
+use std::path::Path;
+
+use strata_sim::campaign::{CampaignOptions, Difficulty};
+use strata_sim::demo_world::World;
+use strata_sim::hash::Hasher;
+use strata_sim::replay::{self, Fidelity};
+use strata_sim::rule_files;
+
+const VERSION: usize = 8;
+const EXTRA: usize = 28;
+const REVISION: usize = 36;
+const RULES: usize = 40;
+const STATE: usize = 48;
+
+fn game(seed: u32, days: u32, options: CampaignOptions) -> World {
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Historical, options);
+    for _ in 0..days {
+        world.advance_day();
+    }
+    world
+}
+
+/// The save with one word replaced, sealed again so only the header can refuse it.
+fn with_word(bytes: &[u8], at: usize, value: u32) -> Vec<u8> {
+    let mut data = bytes[..bytes.len() - 8].to_vec();
+    data[at..at + 4].copy_from_slice(&value.to_le_bytes());
+    for part in Hasher::default().bytes(&data).digest_parts() {
+        data.extend_from_slice(&part.to_le_bytes());
+    }
+    data
+}
+
+fn word(bytes: &[u8], at: usize) -> u32 {
+    u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap())
+}
+
+#[test]
+fn a_game_saves_in_layout_2_and_loads_the_same_world() {
+    for options in [
+        CampaignOptions::GAME,
+        CampaignOptions {
+            era_rules: true,
+            discoveries: true,
+            ..CampaignOptions::GAME
+        },
+    ] {
+        let world = game(3, 400, options);
+        let bytes = replay::encode(&world);
+        assert_eq!(&bytes[..8], b"STRATAV2");
+        assert_eq!(word(&bytes, VERSION), 35, "the ruleset is a plain number");
+        let (loaded, fidelity) = replay::restore_checked(&bytes).unwrap();
+        assert_eq!(fidelity, Fidelity::Verified);
+        assert_eq!(fidelity.notice(), None);
+        assert_eq!(replay::state_digest(&loaded), replay::state_digest(&world));
+        assert!(loaded
+            .campaign()
+            .unwrap()
+            .events()
+            .eq(world.campaign().unwrap().events()));
+        assert_eq!(
+            replay::encode(&loaded),
+            bytes,
+            "saving again is byte-identical"
+        );
+    }
+}
+
+#[test]
+fn the_header_records_the_rules_and_the_world_reached() {
+    let world = game(4, 100, CampaignOptions::GAME);
+    let bytes = replay::encode(&world);
+    let rules = rule_files::fingerprint();
+    assert_eq!([word(&bytes, RULES), word(&bytes, RULES + 4)], rules);
+    let state = replay::state_digest(&world);
+    assert_eq!([word(&bytes, STATE), word(&bytes, STATE + 4)], state);
+}
+
+#[test]
+fn a_load_that_rebuilds_another_history_says_why() {
+    let bytes = replay::encode(&game(5, 60, CampaignOptions::GAME));
+    // Another recorded world under the same rules: the replay is not what was saved.
+    let other_world = with_word(&bytes, STATE, word(&bytes, STATE) ^ 1);
+    let (_, fidelity) = replay::restore_checked(&other_world).unwrap();
+    assert_eq!(fidelity, Fidelity::Diverged);
+    assert!(fidelity.notice().is_some());
+    // Another world and other rules: the data files changed since the save.
+    let other_rules = with_word(&other_world, RULES, word(&bytes, RULES) ^ 1);
+    let (_, fidelity) = replay::restore_checked(&other_rules).unwrap();
+    assert_eq!(fidelity, Fidelity::RulesChanged);
+    assert!(fidelity.notice().unwrap().contains("reglas"));
+    // Other rules but the same world: nothing the player needs to hear.
+    let same_world = with_word(&bytes, RULES, word(&bytes, RULES) ^ 1);
+    let (_, fidelity) = replay::restore_checked(&same_world).unwrap();
+    assert_eq!(fidelity, Fidelity::Verified);
+}
+
+#[test]
+fn unknown_flags_and_newer_revisions_are_refused() {
+    let bytes = replay::encode(&game(6, 30, CampaignOptions::GAME));
+    assert!(replay::restore(&bytes).is_ok());
+    for bit in 4..32 {
+        let forged = with_word(&bytes, EXTRA, word(&bytes, EXTRA) | 1 << bit);
+        assert_eq!(
+            replay::restore(&forged).err(),
+            Some("La partida pertenece a otra versión de la simulación."),
+            "extra bit {bit}"
+        );
+    }
+    assert!(replay::restore(&with_word(&bytes, REVISION, 99)).is_err());
+    assert!(replay::restore(&with_word(&bytes, VERSION, 36)).is_err());
+    assert!(replay::restore(&with_word(&bytes, VERSION, 3)).is_err());
+}
+
+#[test]
+fn older_saves_still_load_but_cannot_be_checked() {
+    let world = game(7, 30, CampaignOptions::GAME);
+    let (loaded, fidelity) = replay::restore_checked(&replay::encode_legacy(&world)).unwrap();
+    assert_eq!(fidelity, Fidelity::Unverified);
+    assert_eq!(fidelity.notice(), None);
+    assert_eq!(replay::state_digest(&loaded), replay::state_digest(&world));
+}
+
+/// Every `include_str!` in the simulation must be in `rule_files::FILES`, or editing that file
+/// would change saved games without changing the fingerprint they record.
+#[test]
+fn the_rules_fingerprint_covers_every_embedded_file() {
+    let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let repo = crate_dir.join("../..").canonicalize().unwrap();
+    let mut embedded = Vec::new();
+    let mut stack = vec![crate_dir.join("src")];
+    while let Some(dir) = stack.pop() {
+        for entry in fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                if !path.ends_with("bin") {
+                    stack.push(path);
+                }
+                continue;
+            }
+            let text = fs::read_to_string(&path).unwrap();
+            for part in text.split("include_str!(\"").skip(1) {
+                let relative = &part[..part.find('"').unwrap()];
+                let file = path
+                    .parent()
+                    .unwrap()
+                    .join(relative)
+                    .canonicalize()
+                    .unwrap();
+                let name = file
+                    .strip_prefix(&repo)
+                    .unwrap()
+                    .to_str()
+                    .unwrap()
+                    .to_string();
+                embedded.push(name);
+            }
+        }
+    }
+    let listed: Vec<&str> = rule_files::FILES.iter().map(|(name, _)| *name).collect();
+    for name in &embedded {
+        assert!(
+            listed.contains(&name.as_str()),
+            "{name} is not in rule_files::FILES"
+        );
+    }
+    for (name, text) in rule_files::FILES {
+        assert_eq!(fs::read_to_string(repo.join(name)).unwrap(), text, "{name}");
+    }
+}

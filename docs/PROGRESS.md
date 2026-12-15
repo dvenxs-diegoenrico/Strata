@@ -1,5 +1,24 @@
 # STRATA — progress log
 
+## Auditoría del 15 dic, puntos A1–A3: guardados que avisan
+
+- Formato de guardado 2 (`replay/format2.rs`): cada dato en su propia palabra, una palabra de banderas con 28
+  bits libres para capas nuevas, la huella de los 37 archivos de reglas incrustados (`rule_files.rs`) y el
+  resumen del mundo al guardar (`replay::state_digest`: fecha, personas, monedas y la forma de la crónica, no
+  su texto).
+- Al cargar, `replay::restore_checked` compara el mundo rehecho con el guardado: igual, reglas cambiadas u
+  otro mundo con las mismas reglas (error de determinismo). El juego muestra el aviso en vez de “Partida
+  cargada.”. Los guardados viejos se siguen cargando sin aviso, porque no traen con qué comparar.
+- `tests/fixtures/saves/`: 38 partidas congeladas, una o más por cada versión de reglas de la 3 a la 35, con
+  el resumen del mundo que debe salir de cada una. Se escribieron con el código de hoy antes de cambiar el
+  formato; una partida guardada en el formato 2 llega al mismo resumen que la misma en el formato viejo.
+- La revisión de bits desconocidos del formato viejo era código muerto (la palabra usa los 32 bits) y clippy
+  lo marcaba como error; ahora esa revisión vive en el formato 2. `cargo clippy` ya no da errores.
+- Cinco pruebas que forjan bits del formato viejo (rasgos, códigos, era, descubrimientos, revisión) usan
+  `replay::encode_legacy`: siguen probando cómo se leen los guardados viejos. El formato 2 tiene sus propias
+  pruebas en `tests/save_format.rs`.
+- La simulación no cambió: `strata-report` da el mismo resultado byte a byte.
+
 ## Bevy, retiro de macroquad
 
 - Se borraron `apps/native`, `vendor/macroquad` y `tools/strata/vendor`; Bevy queda como el único juego.

@@ -15,14 +15,14 @@ fn run(traits: bool, years: u32) -> World {
 }
 
 fn version_word(world: &World) -> u32 {
-    u32::from_le_bytes(replay::encode(world)[8..12].try_into().unwrap())
+    u32::from_le_bytes(replay::encode_legacy(world)[8..12].try_into().unwrap())
 }
 
 #[test]
 fn the_layer_is_flagged_in_the_version_word_and_round_trips() {
     let world = run(true, 15);
     assert_eq!((version_word(&world) >> 16) & 1, 1, "the traits bit");
-    let restored = replay::restore(&replay::encode(&world)).unwrap();
+    let restored = replay::restore(&replay::encode_legacy(&world)).unwrap();
     let campaign = restored.campaign().unwrap();
     assert!(campaign.traits_enabled());
     for town in 0..5 {
@@ -38,7 +38,7 @@ fn the_layer_is_flagged_in_the_version_word_and_round_trips() {
 fn without_the_layer_saves_keep_their_older_version() {
     let world = run(false, 3);
     assert_eq!((version_word(&world) >> 16) & 1, 0, "no traits bit");
-    assert!(!replay::restore(&replay::encode(&world))
+    assert!(!replay::restore(&replay::encode_legacy(&world))
         .unwrap()
         .campaign()
         .unwrap()
@@ -48,8 +48,8 @@ fn without_the_layer_saves_keep_their_older_version() {
 #[test]
 fn the_layer_is_deterministic() {
     assert_eq!(
-        replay::encode(&run(true, 10)),
-        replay::encode(&run(true, 10))
+        replay::encode_legacy(&run(true, 10)),
+        replay::encode_legacy(&run(true, 10))
     );
 }
 

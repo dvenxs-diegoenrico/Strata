@@ -11,6 +11,7 @@ pub mod market;
 pub mod replay;
 pub mod reports;
 pub mod rng;
+pub mod rule_files;
 pub mod stories;
 pub mod terrain;
 pub mod wealth;

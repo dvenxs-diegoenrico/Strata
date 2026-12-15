@@ -54,8 +54,9 @@ fn every_frozen_save_replays_into_its_recorded_world() {
     assert!(list.len() >= 30, "{} fixtures", list.len());
     for fixture in &list {
         let bytes = fs::read(dir().join(&fixture.file)).expect("fixture file");
-        let world = replay::restore(&bytes)
+        let (world, fidelity) = replay::restore_checked(&bytes)
             .unwrap_or_else(|error| panic!("{} no longer loads: {error}", fixture.file));
+        assert_ne!(fidelity, replay::Fidelity::Diverged, "{}", fixture.file);
         assert_eq!(
             hex(replay::state_digest(&world)),
             fixture.digest,
@@ -233,6 +234,7 @@ fn write_save_fixtures() {
         play(world, 3, true)
     };
     worlds.push(("game", replay::encode(&game(CampaignOptions::GAME))));
+    worlds.push(("game_format2", replay::encode(&game(CampaignOptions::GAME))));
     worlds.push((
         "game_eras",
         replay::encode(&game(CampaignOptions {
@@ -285,13 +287,21 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
+    // Files already frozen stay as they are: a new save layout or ruleset adds files.
     let out = dir();
     fs::create_dir_all(&out).unwrap();
-    let mut lines = vec![
-        "# file ruleset digest (replay::state_digest of the world the save reaches)".to_string(),
-    ];
+    let mut lines: Vec<String> = fs::read_to_string(out.join("expected.txt"))
+        .map(|text| text.lines().map(str::to_string).collect())
+        .unwrap_or_else(|_| {
+            vec![
+                "# file ruleset digest (replay::state_digest of the world the save reaches)".into(),
+            ]
+        });
     for (name, bytes) in worlds {
         let file = format!("{name}.save");
+        if out.join(&file).exists() {
+            continue;
+        }
         let ruleset = u32::from_le_bytes(bytes[8..12].try_into().unwrap()) & 0xFFFF;
         let world = replay::restore(&bytes).unwrap_or_else(|e| panic!("{name}: {e}"));
         fs::write(out.join(&file), &bytes).unwrap();

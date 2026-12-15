@@ -49,7 +49,7 @@ fn run(mut world: World, years: u32) -> World {
 }
 
 fn version_word(world: &World) -> u32 {
-    u32::from_le_bytes(replay::encode(world)[8..12].try_into().unwrap())
+    u32::from_le_bytes(replay::encode_legacy(world)[8..12].try_into().unwrap())
 }
 
 #[test]
@@ -73,8 +73,8 @@ fn era_rules_never_mint_or_burn_money() {
 fn era_games_are_deterministic_and_replay_exactly() {
     let a = run(world(6, ERA), 25);
     let b = run(world(6, ERA), 25);
-    assert_eq!(replay::encode(&a), replay::encode(&b));
-    let restored = replay::restore(&replay::encode(&a)).unwrap();
+    assert_eq!(replay::encode_legacy(&a), replay::encode_legacy(&b));
+    let restored = replay::restore(&replay::encode_legacy(&a)).unwrap();
     let (x, y) = (a.campaign().unwrap(), restored.campaign().unwrap());
     assert!(y.era_rules_enabled());
     assert_eq!(x.era_totals(), y.era_totals());
@@ -113,7 +113,7 @@ fn with_word(bytes: &[u8], word: u32) -> Vec<u8> {
 #[test]
 fn a_save_from_other_era_rules_is_refused() {
     let world = run(world(6, ERA), 1);
-    let bytes = replay::encode(&world);
+    let bytes = replay::encode_legacy(&world);
     let word = version_word(&world);
     assert!(replay::restore(&with_word(&bytes, word)).is_ok());
     let other = word ^ 1 << 20;
@@ -136,7 +136,7 @@ fn a_game_on_a_candidate_bundle_cannot_pass_as_the_embedded_one() {
         candidate.campaign().unwrap().era_bundle().unwrap().1,
         campaign::era_fingerprint()
     );
-    assert!(replay::restore(&replay::encode(&candidate)).is_err());
+    assert!(replay::restore(&replay::encode_legacy(&candidate)).is_err());
 }
 
 #[test]

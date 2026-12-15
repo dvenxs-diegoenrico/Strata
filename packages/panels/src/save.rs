@@ -14,6 +14,9 @@ pub struct Slot {
     pub world: World,
     pub watched: BTreeSet<usize>,
     pub followed: Option<usize>,
+    /// What to tell the player when the load rebuilt another history than the one saved
+    /// (`replay::Fidelity::notice`), for example after an update changed the rules.
+    pub notice: Option<&'static str>,
 }
 
 pub fn encode(world: &World, watched: &BTreeSet<usize>, followed: Option<usize>) -> Vec<u8> {
@@ -34,10 +37,11 @@ pub fn encode(world: &World, watched: &BTreeSet<usize>, followed: Option<usize>)
 
 pub fn decode(bytes: &[u8]) -> Result<Slot, &'static str> {
     if !bytes.starts_with(MAGIC) {
-        return replay::restore(bytes).map(|world| Slot {
+        return replay::restore_checked(bytes).map(|(world, fidelity)| Slot {
             world,
             watched: BTreeSet::new(),
             followed: None,
+            notice: fidelity.notice(),
         });
     }
     if bytes.len() < 24 || bytes.len() > MAX_FILE {
@@ -52,7 +56,7 @@ pub fn decode(bytes: &[u8]) -> Result<Slot, &'static str> {
     if len > MAX_SAVE_BYTES || len > data.len() - 16 {
         return Err("El guardado está incompleto.");
     }
-    let world = replay::restore(&data[16..16 + len])?;
+    let (world, fidelity) = replay::restore_checked(&data[16..16 + len])?;
     let ids = &data[16 + len..];
     if !ids.len().is_multiple_of(4) || ids.len() / 4 > world.people().len() {
         return Err("Listado de seguidos inválido.");
@@ -73,6 +77,7 @@ pub fn decode(bytes: &[u8]) -> Result<Slot, &'static str> {
         world,
         watched,
         followed,
+        notice: fidelity.notice(),
     })
 }
 
@@ -168,6 +173,22 @@ mod tests {
         assert!(old.followed.is_none());
         content[10] ^= 1;
         assert!(decode(&content).is_err());
+    }
+
+    #[test]
+    fn a_campaign_that_loads_into_the_world_it_saved_has_nothing_to_report() {
+        use strata_sim::campaign::{CampaignOptions, Difficulty};
+        let mut world =
+            World::new_seeded_campaign(5, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        for _ in 0..30 {
+            world.advance_day();
+        }
+        let slot = decode(&encode(&world, &BTreeSet::new(), None)).unwrap();
+        assert_eq!(slot.notice, None);
+        assert_eq!(
+            replay::state_digest(&slot.world),
+            replay::state_digest(&world)
+        );
     }
 
     #[cfg(not(target_arch = "wasm32"))]

@@ -6,6 +6,9 @@ use crate::demo_world::{Decree, LifeAction, World, END_MONTH, MAX_LIVING, TOWN_C
 use crate::hash::Hasher;
 use crate::terrain::MapRules;
 
+mod format2;
+pub use format2::Fidelity;
+
 const MAGIC: &[u8; 8] = b"STRATAR\0";
 // Bump this when simulation rules change; old commands must never silently produce another world.
 const MONTHLY_RULESET: u32 = 3;
@@ -112,7 +115,7 @@ const CHOICE_TAG: u8 = 11;
 const FOUNDING_TAG: u8 = 202;
 const BUILD_TAG: u8 = 203;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
-pub const MAX_SAVE_BYTES: usize = MAP_HEADER_BYTES + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
+pub const MAX_SAVE_BYTES: usize = format2::HEADER_BYTES + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Order {
@@ -121,7 +124,14 @@ pub struct Order {
     pub decree: Decree,
 }
 
-pub fn encode(world: &World) -> Vec<u8> {
+/// What both save layouts record about a game: ruleset, layer flags and the ordered commands.
+struct Parts {
+    version: u32,
+    flags: u32,
+    records: Vec<(u32, u8, u32)>,
+}
+
+fn parts(world: &World) -> Parts {
     let (version, flags, records) = if let Some(campaign) = world.campaign() {
         let flags = if campaign.difficulty() == Difficulty::Historical {
             HISTORICAL_FLAG
@@ -341,6 +351,31 @@ pub fn encode(world: &World) -> Vec<u8> {
     } else {
         (MONTHLY_RULESET, 0, legacy_records(world))
     };
+    Parts {
+        version,
+        flags,
+        records,
+    }
+}
+
+/// Writes a save. Campaigns use layout 2 (`replay/format2.rs`): its own flag word, the
+/// fingerprint of the rules and a digest of the world reached. Monthly worlds keep the old layout.
+pub fn encode(world: &World) -> Vec<u8> {
+    if world.campaign().is_some() {
+        format2::write(world, &parts(world))
+    } else {
+        encode_legacy(world)
+    }
+}
+
+/// Writes a save in the layout used before format 2 (every bit of its version word is taken).
+/// Kept so tests can forge old saves and check how the reader treats them.
+pub fn encode_legacy(world: &World) -> Vec<u8> {
+    let Parts {
+        version,
+        flags,
+        records,
+    } = parts(world);
     let map_header = version >= ARCHIPELAGO_RULESET;
     let header_bytes = if map_header {
         MAP_HEADER_BYTES
@@ -423,7 +458,43 @@ fn legacy_records(world: &World) -> Vec<(u32, u8, u32)> {
     records
 }
 
+/// Loads a save of either layout and replays it.
 pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
+    restore_checked(bytes).map(|(world, _)| world)
+}
+
+/// Loads a save and says whether it reached the same world it was saved in (format 2 records a
+/// digest of it; older saves cannot tell).
+pub fn restore_checked(bytes: &[u8]) -> Result<(World, Fidelity), &'static str> {
+    if bytes.starts_with(format2::MAGIC) {
+        let (save, expected) = format2::read(bytes)?;
+        let world = replay(save)?;
+        let fidelity = expected.judge(&world);
+        Ok((world, fidelity))
+    } else {
+        Ok((replay(read_legacy(bytes)?)?, Fidelity::Unverified))
+    }
+}
+
+/// A save's header, read from either layout, and its command records.
+struct Save<'a> {
+    version: u32,
+    /// The layout tags founding and building as 202 and 203 (every map-header save and format 2).
+    map_tags: bool,
+    record_bytes: usize,
+    records: &'a [u8],
+    flags: u32,
+    traits: bool,
+    codes: bool,
+    era_rules: bool,
+    discoveries: bool,
+    revision: u8,
+    seed: u32,
+    founders: u32,
+    target_tick: u32,
+}
+
+fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
     if !(HEADER_BYTES + HASH_BYTES..=MAX_SAVE_BYTES).contains(&bytes.len()) {
         return Err("Tamaño de partida inválido.");
     }
@@ -431,19 +502,9 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     if !data.starts_with(MAGIC) {
         return Err("Archivo de partida inválido.");
     }
+    // Every bit of this word is assigned (ruleset, four layer bits, era fingerprint, balance
+    // revision), so it has no room for unknown bits: new layers go in format 2's flag word.
     let raw_version = word(&data[8..]);
-    if raw_version
-        & !(VERSION_MASK
-            | TRAITS_FLAG
-            | CODES_FLAG
-            | ERA_RULES_FLAG
-            | DISCOVERY_FLAG
-            | ERA_FINGERPRINT_MASK
-            | REVISION_MASK)
-        != 0
-    {
-        return Err("La partida pertenece a otra versión de la simulación.");
-    }
     let version = raw_version & VERSION_MASK;
     let record_bytes = match version {
         1 => LEGACY_ORDER_BYTES, // Rules still match for games with only harvest decrees.
@@ -536,6 +597,51 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     if flags & !FLAGS != 0 {
         return Err("Archivo de partida inválido.");
     }
+    let traits = raw_version & TRAITS_FLAG != 0;
+    let era_rules = raw_version & ERA_RULES_FLAG != 0;
+    let fingerprint = (raw_version & ERA_FINGERPRINT_MASK) >> ERA_FINGERPRINT_SHIFT;
+    if era_rules && fingerprint != crate::campaign::era_fingerprint()
+        || !era_rules && fingerprint != 0
+    {
+        return Err("La partida usa otras reglas de era.");
+    }
+    let codes = raw_version & CODES_FLAG != 0;
+    let discoveries = raw_version & DISCOVERY_FLAG != 0;
+    Ok(Save {
+        version,
+        map_tags: map_header,
+        record_bytes,
+        records,
+        flags,
+        traits,
+        codes,
+        era_rules,
+        discoveries,
+        revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
+        seed,
+        founders,
+        target_tick: word(&data[20..]),
+    })
+}
+
+/// Rebuilds the world a save describes: checks its layers and dates, then replays its commands.
+fn replay(save: Save<'_>) -> Result<World, &'static str> {
+    let Save {
+        version,
+        map_tags,
+        record_bytes,
+        records,
+        flags,
+        traits,
+        codes,
+        era_rules,
+        discoveries,
+        revision,
+        seed,
+        founders,
+        target_tick,
+    } = save;
+    let daily = version >= DAILY_RULESET;
     let careers = flags & CAREER_FLAG != 0;
     let trade = flags & TRADE_FLAG != 0;
     let state = flags & STATE_FLAG != 0;
@@ -556,16 +662,6 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     let damage = flags & DAMAGE_FLAG != 0;
     let aftermath = flags & AFTERMATH_FLAG != 0;
     let economy = flags & ECONOMY_FLAG != 0;
-    let traits = raw_version & TRAITS_FLAG != 0;
-    let era_rules = raw_version & ERA_RULES_FLAG != 0;
-    let fingerprint = (raw_version & ERA_FINGERPRINT_MASK) >> ERA_FINGERPRINT_SHIFT;
-    if era_rules && fingerprint != crate::campaign::era_fingerprint()
-        || !era_rules && fingerprint != 0
-    {
-        return Err("La partida usa otras reglas de era.");
-    }
-    let codes = raw_version & CODES_FLAG != 0;
-    let discoveries = raw_version & DISCOVERY_FLAG != 0;
     if careers && version < CAREER_RULESET
         || trade && (!careers || version < TRADE_RULESET)
         || state && version < STATE_RULESET
@@ -598,7 +694,6 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     } else {
         Difficulty::Historical
     };
-    let target_tick = word(&data[20..]);
     let cadence = if daily {
         HOURS_PER_DAY
     } else {
@@ -649,7 +744,6 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
         };
         let mut world =
             World::campaign_with_map_and_options(seed, founders, difficulty, map_rules, options);
-        let revision = ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8;
         world
             .campaign_mut_for_replay()
             .ok_or("Archivo de partida inválido.")?
@@ -669,7 +763,7 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
             (encoded[4], word(&encoded[5..]) as usize)
         };
         advance_to(&mut world, tick)?;
-        let tag = if !map_header && version == SETTLEMENT_RULESET {
+        let tag = if !map_tags && version == SETTLEMENT_RULESET {
             match tag {
                 11 => FOUNDING_TAG,
                 12 => BUILD_TAG,
@@ -870,7 +964,7 @@ mod tests {
             }
             original.send_sea_grain(0, 3).unwrap();
             original.advance_day();
-            let mut branch_save = encode(&original);
+            let mut branch_save = encode_legacy(&original);
             branch_save.truncate(branch_save.len() - HASH_BYTES);
             branch_save.drain(HEADER_BYTES..MAP_HEADER_BYTES);
             branch_save[8..12].copy_from_slice(&branch_version.to_le_bytes());
