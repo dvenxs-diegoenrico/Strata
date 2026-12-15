@@ -16,6 +16,7 @@ use serde::Serialize;
 use std::collections::BTreeMap;
 
 pub mod flags;
+pub mod life;
 
 pub const DAYS_PER_MONTH: u32 = 28;
 /// The sim stops at month 1200 (`demo_world::END_MONTH`): 100 years is all a world can run.
