@@ -726,6 +726,46 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
     Ok(world)
 }
 
+/// Summary of the world a save reaches: date, people, money and the shape of the chronicle (day,
+/// kind, town, actors and cause of every event; not its wording, so rewording a text does not count
+/// as another history). A load that replays into another digest produced another history.
+pub fn state_digest(world: &World) -> [u32; 2] {
+    let mut hasher = Hasher::default();
+    hasher
+        .u32(world.tick())
+        .u32(world.population() as u32)
+        .u32(world.births())
+        .u32(world.deaths())
+        .u32(u32::from(world.providence()))
+        .u32(u32::from(world.generation()));
+    for (id, _) in world.people() {
+        hasher.u32(id as u32);
+    }
+    if let Some(campaign) = world.campaign() {
+        let coins = campaign.total_coins();
+        hasher.u32(coins as u32).u32((coins >> 32) as u32);
+        let mut count = 0u32;
+        for event in campaign.events() {
+            count += 1;
+            hasher
+                .u32(event.day)
+                .u32(event.kind as u32)
+                .u32(event.town.map_or(u32::MAX, |town| town as u32))
+                .u32(event.cause.map_or(u32::MAX, |cause| cause as u32))
+                .u32(event.actors.len() as u32);
+            for &actor in &event.actors {
+                hasher.u32(actor as u32);
+            }
+        }
+        hasher.u32(count);
+    } else {
+        for entry in world.entries() {
+            hasher.u32(entry.month);
+        }
+    }
+    hasher.digest_parts()
+}
+
 fn advance_to(world: &mut World, tick: u32) -> Result<(), &'static str> {
     while world.tick() < tick && !world.finished() {
         world.advance_day();
