@@ -2,7 +2,7 @@
 // Runs on the small art-pixel image, so one fragment is one art pixel.
 import bevy_pbr::render::{
     forward_io::VertexOutput,
-    mesh_view_bindings::{lights, view},
+    mesh_view_bindings::{globals, lights, view},
     view_transformations::{depth_ndc_to_view_z, position_world_to_view},
     shadows::fetch_directional_shadow,
 };
@@ -21,11 +21,17 @@ struct ToonLook {
     snow: vec4<f32>,
     // xy: one atlas cell, z: texels per world unit, w: pattern strength
     detail: vec4<f32>,
+    // x: water glints on/off, y: strength of drifting cloud shade
+    fx: vec4<f32>,
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> look: ToonLook;
 @group(constants::MATERIAL_BIND_GROUP) @binding(1) var atlas: texture_2d<f32>;
 @group(constants::MATERIAL_BIND_GROUP) @binding(2) var atlas_sampler: sampler;
+@group(constants::MATERIAL_BIND_GROUP) @binding(3) var water_map: texture_2d<f32>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(4) var water_sampler: sampler;
+@group(constants::MATERIAL_BIND_GROUP) @binding(5) var cloud_map: texture_2d<f32>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(6) var cloud_sampler: sampler;
 
 // Stable noise per texel of the ground, so snow and dither stick to the world, not the screen.
 fn texel_noise(texel: vec2<f32>) -> f32 {
@@ -40,6 +46,28 @@ fn ground_detail(world: vec3<f32>, origin: vec2<f32>, inverse: f32, near: f32) -
     let texel = textureSampleLevel(atlas, atlas_sampler, origin + local * look.detail.xy, 0.0).rgb;
     let luma = dot(texel, vec3(0.2126, 0.7152, 0.0722)) * inverse;
     return mix(1.0, luma, near * look.detail.w);
+}
+
+// Sun glints on moving water: two copies of the HD water normal map drift past each other and a
+// texel lights up where its tilted normal faces the half vector between the sun and the eye.
+// 1 on a glint, 0 elsewhere (a hard step, so a glint is a whole art pixel, like the rest).
+fn water_glint(world: vec3<f32>, to_light: vec3<f32>) -> f32 {
+    let t = globals.time;
+    let a = textureSampleLevel(water_map, water_sampler, world.xz * 0.22 + vec2(t * 0.020, t * 0.011), 0.0).xyz * 2.0 - 1.0;
+    let b = textureSampleLevel(water_map, water_sampler, world.xz * 0.40 + vec2(-t * 0.013, t * 0.024), 0.0).xyz * 2.0 - 1.0;
+    let n = normalize(vec3(a.xy + b.xy * 0.6, a.z * b.z));
+    // Tangent space (x right, y along the ground, z out) to the world (x, up, z).
+    let tilted = normalize(vec3(n.x * 1.6, n.z, n.y * 1.6));
+    let to_view = normalize(view.world_position - world);
+    let half_vector = normalize(to_light + to_view);
+    return select(0.0, 1.0, pow(max(dot(tilted, half_vector), 0.0), 48.0) > 0.5);
+}
+
+// Shade of the clouds over this ground point: 1 in the sun, `dim` under a cloud, in two steps.
+fn cloud_shade(world: vec3<f32>) -> f32 {
+    let t = globals.time;
+    let mask = textureSampleLevel(cloud_map, cloud_sampler, world.xz * 0.012 + vec2(t * 0.004, t * 0.0015), 0.0).r;
+    return select(1.0, 0.8, mask < 0.72);
 }
 
 fn neighbour(frag: vec4<f32>, step: vec2<f32>) -> vec4<f32> {
@@ -93,8 +121,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // Ground: the palette color carries height and biome, the pixel art adds its pattern.
     // `uv_b.y` is 0 on cliffs, 1 on ground that can hold snow, 2 on ground that never does.
     var can_snow = look.snow.w * select(0.0, 1.0, normal.y > 0.6);
+    var on_water = false;
     @if(VERTEX_UVS_A && VERTEX_UVS_B) {
         let kind = in.uv_b.y;
+        on_water = kind > 2.5 && normal.y > 0.6;
         if kind > 0.5 {
             base = vec4(base.rgb * ground_detail(in.world_position.xyz, in.uv, in.uv_b.x, near), base.a);
         }
@@ -111,9 +141,17 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         }
     }
 
+    if look.fx.y > 0.0 {
+        base = vec4(base.rgb * mix(1.0, cloud_shade(in.world_position.xyz), look.fx.y), base.a);
+    }
+
     var lit = 1.0;
+    var glint = 0.0;
     if lights.n_directional_lights > 0u {
         let to_light = lights.directional_lights[0].direction_to_light;
+        if look.fx.x > 0.5 && on_water && near > 0.5 {
+            glint = water_glint(in.world_position.xyz, to_light);
+        }
         let view_z = position_world_to_view(in.world_position.xyz).z;
         let shadow = fetch_directional_shadow(0u, in.world_position, normal, view_z, in.position.xy);
         lit = max(dot(normal, to_light), 0.0) * shadow;
@@ -125,6 +163,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         color = mix(color, look.ink.rgb, screentone(in.position) * 0.55);
     } else if lit < look.bands.x {
         color = base.rgb * look.half.rgb;
+    }
+
+    // Glints only on lit water; they take the foam color of the palette.
+    if glint > 0.0 && lit >= look.bands.y {
+        color = look.snow.rgb;
     }
 
     color = mix(color, look.ink.rgb, ink_line(in.position, normal));

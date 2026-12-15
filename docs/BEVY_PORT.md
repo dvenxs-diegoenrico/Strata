@@ -169,8 +169,12 @@ lectura) y únicamente el reloj (`advance_sim`) y los comandos del jugador lo pi
    de la rama `rust-art`): el nodo de interfaz que muestra la imagen chica lleva un `UiMaterial` que la lee y le añade
    desenfoque tilt-shift (en píxeles de arte, así que sale a bloques), brillo de lo claro, viñeta y la luz de la hora.
    La luz de la hora solo se ve con el reloj en pausa (un día dura un segundo a velocidad 1 y parpadearía). **F2**
-   la apaga para comparar; `--captura x.png --hd no` también. Pendiente: probarla con una GPU real y en WebGPU,
-   afinar la fuerza a ojo, y las texturas y el agua HD (`assets/hd`) que aún no entran al juego.
+   la apaga para comparar; `--captura x.png --hd no` también. Con la pasada entran dos texturas HD (`assets/hd/textures`, copiadas de `rust-art`, achicadas a 128 px al cargar para que un
+   texel valga cerca de un píxel de arte): el mapa de normales del agua da destellos del tamaño de un píxel en mares y ríos
+   (`WATER` en `relief.rs`, solo de cerca) y la máscara de nubes pasa sombras de nube, en dos pasos, sobre mar y tierra. Siguen
+   la misma tecla F2 y `--hd no`. Las demás texturas HD de suelo (hierba, roca, arena...) **no** se usaron: a 512 px por unidad
+   romperían la regla de un texel por píxel de la paleta; decidir si reemplazan al atlas o se quedan fuera.
+   Pendiente: probarla con una GPU real y en WebGPU, y afinar la fuerza a ojo.
 
 ## Riesgos
 

@@ -67,6 +67,8 @@ pub struct ToonLook {
     /// Ground detail: xy one atlas cell in sheet coordinates, z texels per world unit,
     /// w how strongly the pattern shows (0 flat palette color, 1 full).
     pub detail: Vec4,
+    /// HD effects (set by `hd2d`): x water glints (0 off, 1 on), y strength of drifting cloud shade.
+    pub fx: Vec4,
 }
 
 #[derive(Asset, TypePath, AsBindGroup, Clone, Debug)]
@@ -77,6 +79,14 @@ pub struct ToonMaterial {
     #[texture(1)]
     #[sampler(2)]
     pub atlas: Option<Handle<Image>>,
+    /// HD water normal map, for the glints on water tiles (`hd2d` fills it in).
+    #[texture(3)]
+    #[sampler(4)]
+    pub water: Option<Handle<Image>>,
+    /// HD cloud shade mask, scrolled over the ground (`hd2d` fills it in).
+    #[texture(5)]
+    #[sampler(6)]
+    pub clouds: Option<Handle<Image>>,
 }
 
 impl Material for ToonMaterial {
@@ -102,8 +112,11 @@ impl ToonMaterial {
                 season: Vec3::ONE.extend(0.0),
                 snow: Vec4::new(0.86, 0.9, 0.93, 1.0),
                 detail: Vec4::new(0.0, 0.0, crate::atlas::TEXELS_PER_UNIT, 0.0),
+                fx: Vec4::ZERO,
             },
             atlas: None,
+            water: None,
+            clouds: None,
         }
     }
 

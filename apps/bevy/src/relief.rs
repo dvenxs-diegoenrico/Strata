@@ -30,6 +30,8 @@ pub const PLAIN: f32 = 0.0;
 pub const OPEN: f32 = 1.0;
 /// Patterned ground that never holds snow: water, sand, fields, plazas.
 pub const BARE: f32 = 2.0;
+/// Water (sea, shallows, rivers): like `BARE`, and the shader makes it glint.
+pub const WATER: f32 = 3.0;
 
 const DEEP: &str = "water_coastal_origins_deep-a_base";
 const SHALLOW: &str = "water_coastal_origins_shallow-a_base";
@@ -61,7 +63,7 @@ pub struct ReliefMesh {
     pub colors: Vec<[f32; 4]>,
     /// Atlas cell of each vertex's ground sprite (empty for meshes without ground detail).
     pub uvs: Vec<[f32; 2]>,
-    /// `x`: 1 / the sprite's average brightness, `y`: `PLAIN`, `OPEN` or `BARE`.
+    /// `x`: 1 / the sprite's average brightness, `y`: `PLAIN`, `OPEN`, `BARE` or `WATER`.
     pub ground: Vec<[f32; 2]>,
     pub indices: Vec<u32>,
 }
@@ -180,7 +182,7 @@ pub fn paint(terrain: &Terrain, palette: &Palette, climate: &Climate, index: usi
             top: water,
             side: water,
             sprite,
-            kind: BARE,
+            kind: WATER,
         };
     }
     let top = height(terrain, index);
@@ -212,7 +214,7 @@ pub fn paint(terrain: &Terrain, palette: &Palette, climate: &Climate, index: usi
             top: palette.shallow_water,
             side: ground.side,
             sprite: SHALLOW,
-            kind: BARE,
+            kind: WATER,
         };
     }
     if (top <= SHORE && !palette.wetland(tile.biome)) || tile.biome == 4 {
@@ -511,7 +513,7 @@ mod tests {
         assert_eq!(mesh.ground.len(), mesh.positions.len());
         for (normal, ground) in mesh.normals.iter().zip(&mesh.ground) {
             if normal[1] == 1.0 {
-                assert!(ground[1] == OPEN || ground[1] == BARE);
+                assert!(ground[1] == OPEN || ground[1] == BARE || ground[1] == WATER);
                 assert!(ground[0].is_finite() && ground[0] >= 1.0);
             } else {
                 assert_eq!(ground[1], PLAIN);
