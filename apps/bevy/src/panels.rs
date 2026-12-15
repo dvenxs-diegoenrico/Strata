@@ -251,11 +251,13 @@ pub fn panel_keys(
                 panels.toggle(kind, town_in_view(&folk, focus));
             }
         }
-        for (key, order) in [(KeyCode::F5, Order::Save), (KeyCode::F9, Order::Load)] {
-            if keys.just_pressed(key) {
-                game.carry_out(order, &mut sim, &mut panels, time.elapsed_secs_f64());
-                clock.remainder = 0.0;
-            }
+        if keys.just_pressed(KeyCode::F5) {
+            game.carry_out(Order::Save, &mut sim, &mut panels, time.elapsed_secs_f64());
+            clock.remainder = 0.0;
+        }
+        if keys.just_pressed(KeyCode::F9) {
+            game.ask_load(&mut sim, &mut panels, time.elapsed_secs_f64());
+            clock.remainder = 0.0;
         }
     }
     if !panels.is_open() && !game.welcoming() {
