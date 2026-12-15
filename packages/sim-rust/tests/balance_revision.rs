@@ -1,4 +1,5 @@
 //! Balance revisions: a save records the rules it was played under and replays with them.
+// Estas pruebas revisan la cabecera del formato v1 (la palabra de versión), así que escriben v1.
 use strata_sim::campaign::{
     track_count, CampaignOptions, Difficulty, BALANCE_REVISION, LATEST_REVISION, RANKS,
 };
@@ -32,26 +33,26 @@ fn new_games_keep_the_default_revision_and_the_old_version_word() {
         BALANCE_REVISION
     );
     assert_eq!(BALANCE_REVISION, 0, "revision 1 is still a candidate");
-    assert_eq!(revision_bits(&replay::encode(&world)), 0);
+    assert_eq!(revision_bits(&replay::encode_v1(&world)), 0);
 }
 
 #[test]
 fn a_latest_revision_game_saves_it_and_replays_with_it() {
     let world = run(Some(LATEST_REVISION));
-    let bytes = replay::encode(&world);
+    let bytes = replay::encode_v1(&world);
     assert_eq!(revision_bits(&bytes), u32::from(LATEST_REVISION));
     let restored = replay::restore(&bytes).unwrap();
     assert_eq!(
         restored.campaign().unwrap().balance_revision(),
         LATEST_REVISION
     );
-    assert_eq!(replay::encode(&restored), bytes);
+    assert_eq!(replay::encode_v1(&restored), bytes);
 }
 
 #[test]
 fn a_revision_zero_save_replays_the_original_rules() {
     let old = run(Some(0));
-    let bytes = replay::encode(&old);
+    let bytes = replay::encode_v1(&old);
     assert_eq!(revision_bits(&bytes), 0);
     let restored = replay::restore(&bytes).unwrap();
     assert_eq!(restored.campaign().unwrap().balance_revision(), 0);
@@ -59,7 +60,7 @@ fn a_revision_zero_save_replays_the_original_rules() {
         restored.campaign().unwrap().knowledge(),
         old.campaign().unwrap().knowledge()
     );
-    assert_eq!(replay::encode(&restored), bytes);
+    assert_eq!(replay::encode_v1(&restored), bytes);
 }
 
 #[test]
@@ -91,7 +92,7 @@ fn revision_one_keeps_more_medical_knowledge() {
 
 #[test]
 fn a_save_from_a_newer_revision_is_refused() {
-    let bytes = replay::encode(&run(Some(0)));
+    let bytes = replay::encode_v1(&run(Some(0)));
     // Sealed again so only the revision can refuse it; the unchanged save still loads.
     let reseal = |revision: u32| {
         let mut data = bytes[..bytes.len() - 8].to_vec();

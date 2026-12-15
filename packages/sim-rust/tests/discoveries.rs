@@ -1,5 +1,6 @@
 //! Discovery layer: techniques held by each town's practitioners, lost without them, and eras
 //! named after what the island holds (DESIGN §9).
+// Estas pruebas revisan la cabecera del formato v1 (la palabra de versión), así que escriben v1.
 use strata_sim::campaign::{self, CampaignOptions, Difficulty, EventKind};
 use strata_sim::demo_world::{World, TOWN_COUNT};
 use strata_sim::hash::Hasher;
@@ -45,7 +46,7 @@ fn discoveries_never_mint_or_burn_money() {
 #[test]
 fn the_layer_replays_exactly_and_is_flagged_in_bit_19() {
     let world = run(5, 30, ON);
-    let bytes = replay::encode(&world);
+    let bytes = replay::encode_v1(&world);
     assert_eq!(version_word(&bytes) >> 19 & 1, 1);
     let restored = replay::restore(&bytes).unwrap();
     let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());
@@ -56,9 +57,9 @@ fn the_layer_replays_exactly_and_is_flagged_in_bit_19() {
     }
     assert_eq!(a.current_era(), b.current_era());
     assert!(a.events().eq(b.events()));
-    assert_eq!(replay::encode(&restored), bytes);
+    assert_eq!(replay::encode_v1(&restored), bytes);
     assert_eq!(
-        replay::encode(&run(5, 30, ON)),
+        replay::encode_v1(&run(5, 30, ON)),
         bytes,
         "same seed, same history"
     );
@@ -73,13 +74,13 @@ fn without_the_layer_nothing_changes_in_the_header_or_the_chronicle() {
     assert!(!campaign
         .events()
         .any(|e| matches!(e.kind, EventKind::Discovery | EventKind::Era)));
-    assert_eq!(version_word(&replay::encode(&world)) >> 19 & 1, 0);
+    assert_eq!(version_word(&replay::encode_v1(&world)) >> 19 & 1, 0);
 }
 
 #[test]
 fn a_forged_header_without_careers_is_refused() {
     let world = run(3, 1, CampaignOptions::NONE);
-    let bytes = replay::encode(&world);
+    let bytes = replay::encode_v1(&world);
     let word = version_word(&bytes);
     assert!(replay::restore(&reseal(&bytes, word)).is_ok());
     assert!(replay::restore(&reseal(&bytes, word | 1 << 19)).is_err());

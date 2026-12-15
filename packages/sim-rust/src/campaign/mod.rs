@@ -720,6 +720,65 @@ impl Campaign {
     pub fn events(&self) -> impl DoubleEndedIterator<Item = &Event> {
         self.events.iter()
     }
+    /// Adds what a replayed game must reproduce to a save's state digest: the day, every
+    /// household's coins and members, the treasuries, unrest, relations and the shape of every
+    /// event (ids, days, towns, actors and causes; not the wording, so a text edit keeps old saves).
+    pub(crate) fn hash_into(&self, hasher: &mut crate::hash::Hasher) {
+        let wide = |hasher: &mut crate::hash::Hasher, value: u64| {
+            hasher.u32(value as u32).u32((value >> 32) as u32);
+        };
+        let optional = |value: Option<usize>| value.map_or(u32::MAX, |value| value as u32);
+        hasher
+            .u32(self.day)
+            .u32(self.lives.len() as u32)
+            .u32(self.homes.len() as u32)
+            .u32(self.inputs.len() as u32)
+            .u32(self.knowledge)
+            .u32(self.medicine_tier as u32)
+            .u32(self.relocations);
+        for home in &self.homes {
+            hasher.u32(home.town as u32).u32(home.members.len() as u32);
+            wide(hasher, home.coins);
+            for &member in &home.members {
+                hasher.u32(member as u32);
+            }
+        }
+        for &home in &self.active_homes {
+            hasher.u32(home as u32);
+        }
+        for town in 0..TOWN_COUNT {
+            wide(hasher, self.treasury[town]);
+            wide(hasher, self.watch[town]);
+            wide(hasher, self.levied[town]);
+            wide(hasher, self.relief[town]);
+            hasher
+                .u32(self.practitioners[town])
+                .u32(self.unrest[town])
+                .u32(u32::from(self.protesting[town]))
+                .u32(self.seething[town]);
+            for other in 0..TOWN_COUNT {
+                hasher
+                    .u32(self.relations[town][other] as u32)
+                    .u32(u32::from(self.pacts[town][other]))
+                    .u32(self.traffic[town][other]);
+            }
+        }
+        for &ration in &self.rations {
+            hasher.u32(ration);
+        }
+        hasher.u32(self.events.len() as u32);
+        for event in &self.events {
+            hasher
+                .u32(event.id as u32)
+                .u32(event.day)
+                .u32(optional(event.town))
+                .u32(optional(event.cause))
+                .u32(event.actors.len() as u32);
+            for &actor in &event.actors {
+                hasher.u32(actor as u32);
+            }
+        }
+    }
     pub fn decisions(&self) -> impl Iterator<Item = Decision> + '_ {
         self.inputs.iter().filter_map(|input| match input {
             Input::Activity(decision) => Some(*decision),

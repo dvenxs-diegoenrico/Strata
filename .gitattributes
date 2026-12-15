@@ -1,3 +1,5 @@
 docs/ramas/originales/** -text
 assets/packed/** -text
 data/art/palettes/** -text
+packages/sim-rust/tests/fixtures/saves/*.strata binary
+packages/sim-rust/tests/fixtures/saves/digests.txt text eol=lf

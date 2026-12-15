@@ -1,0 +1,7 @@
+# Partida de referencia y resumen del mundo que alcanzó. Ver src/reference_saves.rs.
+v1_mensual 4e8792d91c18e6c1
+v1_barcos 61de03cb9da1f7a2
+v1_cuencas bc41f347e5f08b59
+v1_juego 714e54ecc855a140
+v2_juego fb198b62254ddf3c
+v2_eras ca741a7eefcbbe46

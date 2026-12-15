@@ -8,9 +8,12 @@ pub use demo_world::campaign;
 pub mod hash;
 pub mod lab;
 pub mod market;
+#[cfg(test)]
+mod reference_saves;
 pub mod replay;
 pub mod reports;
 pub mod rng;
+pub mod rulebook;
 pub mod stories;
 pub mod terrain;
 pub mod wealth;

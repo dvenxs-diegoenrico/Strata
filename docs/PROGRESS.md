@@ -1,5 +1,21 @@
 # STRATA — progress log
 
+## Guardados v2: huella de reglas, resumen del mundo y partidas de referencia
+
+- Las campañas se guardan en formato v2 (`STRATAV2`). Las capas van en una palabra de 64 bits propia (24 usados,
+  40 libres): la palabra de versión de v1 ya no tenía bits libres y su revisión de bits desconocidos nunca podía
+  fallar (era el error de clippy `bad_bit_mask` en `replay.rs`).
+- Cada guardado v2 lleva la huella de los 37 archivos de reglas que la simulación incrusta (`rulebook.rs`) y el
+  resumen del mundo al guardar (`World::state_digest`). Al cargar se rehace la partida y, si el mundo no coincide,
+  se rechaza: "Las reglas del juego cambiaron desde que se guardó esta partida…" si cambiaron los datos, o
+  "La partida no se rehízo igual al cargarla." si no. Cambiar reglas que no tocan esa partida no la rompe.
+- Los guardados v1 cargan igual que antes y al guardarlos otra vez se escriben en v2.
+- Seis partidas de referencia congeladas en `packages/sim-rust/tests/fixtures/saves` (v1 mensual, barcos,
+  cuencas, juego de 5 años; v2 juego de 20 años y eras). Comprobado: subir un valor de `fire.json` hace fallar la
+  prueba.
+- Pendiente: los guardados v1 que ya existen no tienen resumen, así que un cambio de reglas los sigue alterando
+  en silencio hasta que se guarden otra vez.
+
 ## Bevy, retiro de macroquad
 
 - Se borraron `apps/native`, `vendor/macroquad` y `tools/strata/vendor`; Bevy queda como el único juego.

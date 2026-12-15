@@ -256,6 +256,70 @@ impl World {
     pub(crate) fn founders(&self) -> u32 {
         self.founders
     }
+
+    /// A summary of the world as it stands: the date, every person, every town, the random
+    /// streams and, in a campaign, households, treasuries and events. A save keeps it, and loading
+    /// checks that replaying the orders reached the same world. Not cryptographic.
+    pub fn state_digest(&self) -> [u32; 2] {
+        let mut hasher = crate::hash::Hasher::default();
+        let optional = |value: Option<usize>| value.map_or(u32::MAX, |value| value as u32);
+        hasher
+            .u32(self.seed)
+            .u32(self.founders)
+            .u32(self.month)
+            .u32(self.tick())
+            .u32(u32::from(self.providence))
+            .u32(u32::from(self.generation))
+            .u32(self.famine_streak)
+            .u32(self.famine_best)
+            .u32(u32::from(self.year_hungry))
+            .u32(self.births)
+            .u32(self.deaths)
+            .u32(self.people.len() as u32)
+            .u32(self.living.len() as u32)
+            .u32(self.chronicle.len() as u32)
+            .u32(self.orders.len() as u32)
+            .u32(self.life_orders.len() as u32);
+        for person in &self.people {
+            let [first, second] = person
+                .parents
+                .map_or([u32::MAX; 2], |p| p.map(|id| id as u32));
+            hasher
+                .u32(person.town as u32)
+                .u32(person.born as u32)
+                .u32(person.died.unwrap_or(u32::MAX))
+                .u32(first)
+                .u32(second)
+                .u32(optional(person.partner))
+                .u32(optional(person.latest_child))
+                .u32(u32::from(person.children))
+                .u32(u32::from(person.generation))
+                .u32(u32::from(person.female) | u32::from(person.starved) << 1)
+                .u32(person.next_birth);
+        }
+        for &id in &self.living {
+            hasher.u32(id as u32);
+        }
+        for town in &self.towns {
+            hasher
+                .u32(town.population)
+                .u32(town.grain)
+                .u32(town.shortage)
+                .u32(town.weather)
+                .u32(town.capacity);
+            town.market.hash_into(&mut hasher);
+        }
+        for stream in self.rng.export_states() {
+            hasher.str(&stream.name);
+            for word in stream.state {
+                hasher.u32(word);
+            }
+        }
+        if let Some(campaign) = &self.campaign {
+            campaign.hash_into(&mut hasher);
+        }
+        hasher.digest_parts()
+    }
     pub fn orders(&self) -> &[Order] {
         &self.orders
     }

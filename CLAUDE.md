@@ -12,7 +12,12 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
     kinship, inheritance), `rules.rs` (tables from `data/`), `ledger.rs` (grain/coin market).
   - `demo_world.rs` world + monthly engine kept to replay old saves; `terrain.rs` map generator.
   - `calendar.rs`, `hash.rs`, `rng.rs` primitives pinned to the TypeScript reference (`27271b3`).
-  - `replay.rs` binary save (seed + ordered commands, versioned); `reports.rs` read-only views
+  - `replay.rs` binary save (seed + ordered commands, versioned). Campaigns save as v2 (`STRATAV2`: layers in
+    a u64 of their own, rules fingerprint from `rulebook.rs`, `World::state_digest` of the saved world; loading
+    refuses a replay that reaches another world). v1 (`STRATAR\0`) still loads; `encode_v1` only for tests.
+    Frozen reference saves: `tests/fixtures/saves` (`tests/reference_saves.rs`, rewritten only on purpose,
+    see `src/reference_saves.rs`). A new `data/` file the sim embeds goes in `rulebook::RULE_FILES`
+    (`tests/rulebook.rs` enforces it); `reports.rs` read-only views
     (life table, descent tree, stats); `stories.rs` read-only story sifter; `bin/strata-report.rs`
     headless runner. Each rule layer (justice, rumors, unrest, polity, council, rebellion, diplomacy,
     migration, funerals, floods, spoilage) is its own file in `campaign/` with its data in
@@ -61,7 +66,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
    it. New event kinds need a replay-safe, stable id order.
 6. Player input is a timestamped command in the replay log. Seed + commands = full replay. Replay
    versions are explicit: change a rule that alters saved games only behind a new version, and keep
-   loading old versions.
+   loading old versions. A new layer takes the next free bit of the v2 layer word (never reuse one);
+   the v1 version word is full. If `tests/reference_saves.rs` fails, a change altered saved games.
 7. Floating point: only `+ - * /` and `sqrt` inside the sim. No `sin cos exp ln powf` and friends
    (platform results differ, and native and wasm must agree). Prefer integers and fixed point.
    No NaN/Infinity in state.

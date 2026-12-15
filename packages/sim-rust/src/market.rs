@@ -55,6 +55,14 @@ pub struct Trade {
 }
 
 impl Market {
+    /// Adds the market's whole state to a save's state digest.
+    pub(crate) fn hash_into(&self, hasher: &mut crate::hash::Hasher) {
+        for balance in self.balances {
+            hasher.u32(balance as u32).u32((balance >> 32) as u32);
+        }
+        hasher.u32(self.previous_supply).u32(self.price);
+    }
+
     pub fn new(residents: u32) -> Self {
         Self {
             balances: [u64::from(residents) * 2_000, u64::from(residents) * 300],
