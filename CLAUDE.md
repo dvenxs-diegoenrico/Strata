@@ -39,6 +39,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - `src/audit/` + `bin/strata-audit.rs` headless balance audit: multi-seed runs (`--parallel` gives the same bytes as
   sequential), `--verify-determinism`, endings classified from registry thresholds, dead/dominant flags (<2 % / >65 %),
   `audit_report.json`. Runs stop at year 100 (`END_MONTH`). Baseline reports live in `docs/audit/`.
+  `audit/life.rs` + `bin/strata-crisis.rs` measure career mobility across generations, laws, hazard repair and
+  cause-chain depth, and list the largest crisis threads; `chains.rs` walks event causes up and down (read-only).
 - Balance revisions (`campaign/balance.rs`, `data/world/balance.json`): a save stores the rule revision it was played
   under in version-word bits 30-31 and replays with it (old saves read 0). New games use `BALANCE_REVISION` (0);
   `LATEST_REVISION` (1) is a candidate chosen with `World::use_balance_revision` / `strata-audit --revision 1`.
@@ -118,6 +120,8 @@ change tick semantics.
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
   `--discoveries` (knowledge, techniques and eras per town), `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
+- `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
+  [--rules all] [--threads 8] [--json] [--no-repeat]`.
 - `strata-audit`: `cargo run --release -p strata-sim --bin strata-audit -- [--seeds 50] [--seed-start 1] [--years 100]
   [--rules all] [--revision N] [--parallel] [--verify-determinism] [--json audit_report.json]` (exit 1 if determinism breaks).
 - In the game: `F` linage panel (descent tree, stats), `C` chronicle, `P` census, `S` followed, `G` guide, `O` government, `H` stories.

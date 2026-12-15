@@ -85,6 +85,75 @@
 - Cámara orbital con la escala de zoom (Persona a Planeta) y una línea de estado en español.
 - `cargo strata bevy` la abre. La CI tiene un trabajo aparte para Bevy en Windows, macOS y Linux.
 
+## Auditoría reproducible e hilos causales (solo lectura)
+
+> Fusionado en `main` el 2026-12-15 desde `claude/elegant-curie-xsy2o1`. En `main` ya existía otro
+> `strata-audit` (auditoría de equilibrio, `src/audit/`), así que esta auditoría vive en
+> `src/audit/life.rs` (`audit::life`) y su binario se llama **`strata-crisis`**. La pestaña Crisis
+> se hizo en el juego de macroquad, que `main` retiró: queda por portar a Bevy (el código está en el
+> historial de la rama, `apps/native/src/stories_ui.rs`, commit `2f0138d`).
+
+- `strata-crisis` ejecuta varias semillas y escribe una línea JSON por semilla. Después imprime una
+  tabla con media, mínimo y máximo, los ms por año simulado, una comprobación de determinismo
+  (repite la primera semilla) y los hilos de crisis mayores. Cada hilo indica el pueblo y las
+  personas para saltar a ellos.
+  `cargo run --release -p strata-sim --bin strata-crisis -- --seeds 4 --years 100`.
+- `audit/life.rs` mide movilidad de oficios (rango máximo, ascensos y descensos, hijos frente al mejor
+  rango de sus padres), política (decretos, votos, referendos, destituciones, conjuntos de leyes
+  distintos, legitimidad media), desastres y reparación, y la profundidad de las causas.
+  `chains.rs` sube de un suceso a su raíz (`causes`), baja a sus consecuencias (`consequences`) y
+  ordena los hilos de crisis (`threads`). Ninguno escribe estado; no cambia partidas ni hashes.
+- **Historias → Crisis** (juego de macroquad, retirado; por portar a Bevy): lista los hilos de crisis más largos. Cada uno
+  muestra pueblo, año, consecuencias, eslabones, muertes, oficios, disturbios y leyes. También
+  muestra la frase de la raíz y la de la última consecuencia («raíz » final»). **Ir** centra la vista
+  en el pueblo, como al pulsarlo en el mapa. **Vigilar** añade hasta 8 implicados vivos a Vigilados
+  (Padrón · S). Ninguno de los dos botones escribe una orden de repetición. Para capturarlo:
+  `strata-native --smoke-crisis DIR`, que guarda `crisis.png` y `crisis-ir.png`.
+- Coordinación: la sesión «era rules» (rama `claude/trusting-thompson-k0l9aw`) construye la capa de
+  eras, leyes de era, facciones y modificadores con su propia versión de repetición. Esta rama no
+  toca esas piezas. Las palancas nuevas del jugador (petición de ley, reconstrucción prioritaria,
+  carta de encrucijada de oficio) necesitan otra versión de repetición. Quedan para después de
+  fusionar esa capa.
+
+### Lo que dice la auditoría (4 semillas, 100 años, `all`)
+
+- Rendimiento: unos 61 ms por año simulado con las 21 capas (500 años, unos 31 s por semilla).
+  Las partidas terminan en el mes 1 200 (`END_MONTH`). Un arco de 500 años necesita otra versión.
+- Las leyes se estancan: de 5 a 16 decretos y de 3 a 9 votos aprobados en un siglo. Al final quedan
+  entre 2 y 4 conjuntos de leyes distintos en cinco pueblos. Las leyes no tocan los oficios.
+- Movilidad: los hijos quedan por debajo del mejor rango de sus padres unas 2,7 veces más que por
+  encima (967 frente a 359 de media). Las plazas son escasas y no hay palanca para cambiarlo.
+- Reparación: se reconstruye el 100 % de las casas por unas 31 500 monedas por siglo. Reparar no
+  tiene un coste que obligue a elegir.
+- Huida tras desastres: 0 en las cuatro semillas.
+- Cadenas: profundidad media 2,2; máxima de 95 a 162. El descontento de cada pueblo forma una sola
+  cadena de un siglo, porque cada mes cita el anterior. Los desastres terminan en 3 o 4 eslabones:
+  ninguno llega a oficios ni a disturbios. El resentimiento empuja el descontento sin enlace causal.
+
+### Crónica: episodios de descontento y enlace con desastres
+
+- Cada pueblo guarda dos cosas distintas. `last_unrest` sigue siendo el último suceso de
+  descontento, y las destituciones, alzamientos y guerras lo citan como causa, igual que antes.
+  `unrest_episode` solo encadena protestas y motines. Se vacía cuando el descontento baja de donde
+  lo deja un motín (150). La siguiente protesta abre un hilo propio.
+- Si un episodio empieza cuando el resentimiento por desastre es al menos la mitad de la presión,
+  la protesta cita ese desastre como causa.
+- Solo cambia el campo `cause` de sucesos de descontento; ninguna regla lee causas. Prueba: con 4
+  semillas y 100 años, todas las métricas de la auditoría salvo las de cadenas son idénticas, y el
+  informe de 100 años no cambia ni un byte. No hace falta versión de repetición; una partida vieja
+  vuelve a producir el mismo mundo, con la crónica mejor enlazada.
+- Profundidad máxima de cadena: de 95–162 a 15–27; media de 2,1–2,4 a 1,5–1,8 eslabones.
+- **Hallazgo de calibración:** el enlace con desastres casi nunca se activa, y con razón. En un siglo
+  (semilla 2), solo 22 de 148 episodios empiezan con resentimiento por desastre, y aporta de 1 a
+  9 puntos de una presión de 107 a 790 (1–8 %). Los desastres de este modelo casi no causan
+  disturbios. Para que lo hagan hay que recalibrar `data/world/aftermath.json` (`pressurePercent`,
+  puntos por muerte), y eso cambia resultados: necesita versión y una decisión de diseño.
+
+### Próximo
+
+1. Tras fusionar «era rules»: palancas del jugador en una versión nueva de repetición.
+2. Decidir si los desastres deben pesar más en el descontento (calibración de aftermath, con versión).
+
 ## Fundación de Puerto, primeras obras y relieve 2D
 
 - Antes del primer día se elige dónde fundar Puerto en la isla principal.
