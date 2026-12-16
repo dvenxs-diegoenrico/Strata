@@ -1,5 +1,51 @@
 # STRATA — progress log
 
+## Auditoría del 15 dic, punto A6: balance (revisión 2 candidata, sin versión nueva)
+
+**Medido.** `strata-audit` con las capas del juego (`--rules all,-era_rules,-discoveries`, 50 semillas, Gentle,
+`--verify-determinism`): `docs/audit/game_revision{0,2}_2026-12-16.*`. Con 8 semillas salen los 12 avisos de la
+auditoría; con 50 salen 12 también (la destitución como final sí aparece, 2 %).
+
+**Causas.**
+- Estatutos (6 avisos): los rebeldes ganan 74 % de los alzamientos (379 de 514) y cada victoria escribe las leyes del
+  pueblo: gravamen 1500, arancel 150, obras 600, guardia 1 (`rebellion.rs`, `rebels_win`). Ninguna regla baja las obras ni
+  toca el arancel; las obras solo suben (descontento, lecciones, concesión tras un empate). Y las opciones altas no
+  cuestan nada en la simulación (el arancel no frena a los mercaderes), así que no hay razón para bajarlas.
+- Medicina (3 avisos): el saber se acerca a puntos ÷ decaimiento; con 5 puntos por erudito y 15 ‰ T4 (6000) no llega.
+- Finales `line_extinct` e `institution_dissolves` (2 avisos): no hay regla que los produzca; es diseño, no balance.
+- Esperanza de vida 28,8 (semilla 42): 27 % muere antes de los 5 años (histórico) y ~2 % de adultos al año; la
+  enfermedad es la primera causa y T3 llegaba en el año 44.
+
+**Revisión 2 (`balance.json`, bloque `revision2`).** Revisión 1 más 8 puntos de saber por erudito (antes 5). Medida
+contra la revisión 0, 50 semillas:
+
+| Métrica | Revisión 0 | Revisión 2 |
+|---|---|---|
+| Medicina T3 / T4 / T5 / T6 (semillas, año mediano) | 90 % año 44 / 0 / 0 / 0 | 100 % año 15 / 96 % año 58 / 16 % año 97 / 0 |
+| Esperanza al nacer, semilla 42 · mediana de semillas 1-7 y 42 | 28,8 · 30,1 | 38,8 · 35,5 |
+| Población final (mediana, mínima) | 1512, 418 | 1707, 456 |
+| Alzamientos (mediana) · victorias rebeldes | 9,5 · 379 de 514 | 13 · 530 de 693 |
+| Finales por pueblo (continuidad / hambruna / motines / guerra civil / destitución, de 250) | 147 / 43 / 23 / 33 / 4 | 150 / 41 / 17 / 40 / 2 |
+| Avisos | 12 | 11 (salen T4 y T5; entra guardia 1 dominante, 668 ‰) |
+
+**Por qué sigue siendo candidata.** Como revisión de las partidas nuevas fallan `tests/divergence.rs` (semilla 1, año
+100: los cinco pueblos con gravamen 1500 y poblaciones parecidas) y `tests/polity.rs` (Historical depone 12 contra 19
+de Gentle en 3 semillas × 30 años). Las dos fallas vienen de los estatutos: más gente da más alzamientos, cada
+victoria rebelde escribe las mismas leyes y los pueblos se parecen. No se aflojan.
+
+**Hipótesis descartadas (medidas, no aplicadas).** (A) Rebeldes más débiles (déficit de legitimidad ÷4): ganan 49 %,
+pero los alzamientos suben de 9 a 12 por semilla y la continuidad cae a 0 en 8 semillas; una victoria del gobierno
+deja la legitimidad baja y el pueblo se vuelve a levantar. (B) Victoria rebelde que mueve cada ley un paso hacia el
+pueblo en vez de escribirla: 15 alzamientos por semilla, guerra civil 750 ‰. (C) Recortar obras cuando hay calma y la
+tesorería está vacía: guerra civil 500 → 875 ‰ en 8 semillas, porque cada propuesta cuesta legitimidad.
+
+**Herramienta.** `strata-report --revision N` juega una partida nueva con esa revisión.
+
+**Decisiones abiertas (diseño).** (1) Darle un costo a cada opción alta de los estatutos (p. ej. el arancel alto
+espanta mercaderes, el gravamen alto hace que los ricos se muden, las obras al 600 dejan la tesorería sin reserva),
+para que la revisión 2 pueda ser la de partidas nuevas. (2) Si T6 debe llegar dentro de los 100 años. (3) Si se
+construyen los finales `line_extinct` e `institution_dissolves` o se quitan del registro.
+
 ## Auditoría del 15 dic, puntos A1–A3: guardados que avisan
 
 - Formato de guardado 2 (`replay/format2.rs`): cada dato en su propia palabra, una palabra de banderas con 28

@@ -1358,7 +1358,7 @@ impl Campaign {
             }
         }
         let k = &medicine().knowledge;
-        self.knowledge += scholar_int * k.per_scholar_points / 128;
+        self.knowledge += scholar_int * self.scholar_points(k.per_scholar_points) / 128;
         self.knowledge -=
             self.knowledge * self.knowledge_decay_permille(k.decay_permille_per_year) / 1_000;
         let tier = medicine()
