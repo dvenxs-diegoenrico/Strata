@@ -8,12 +8,13 @@ use strata_sim::replay::{self, MAX_SAVE_BYTES};
 use strata_sim::reports;
 use strata_sim::terrain::Freshwater;
 
-const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
+const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
               [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--land] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
+    revision: Option<u8>,
     years: u32,
     founders: u32,
     difficulty: Difficulty,
@@ -98,6 +99,7 @@ fn options() -> Result<Option<Options>, String> {
         stories: false,
         series: false,
         tree: None,
+        revision: None,
         load: None,
         record: None,
     };
@@ -109,6 +111,9 @@ fn options() -> Result<Option<Options>, String> {
         match arg.as_str() {
             "--help" | "-h" => return Ok(None),
             "--seed" => options.seed = value()?.parse().map_err(|_| "Semilla inválida.")?,
+            "--revision" => {
+                options.revision = Some(value()?.parse().map_err(|_| "Revisión inválida.")?)
+            }
             "--years" => options.years = value()?.parse().map_err(|_| "Años inválidos.")?,
             "--founders" => {
                 options.founders = value()?.parse().map_err(|_| "Población inválida.")?
@@ -557,6 +562,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             },
         )
     };
+    if let Some(revision) = options.revision {
+        if loaded {
+            return Err("--revision no se combina con --load: la partida trae la suya.".into());
+        }
+        world.use_balance_revision(revision)?;
+    }
     if let Some(path) = &options.era_bundle {
         if loaded || options.record.is_some() {
             return Err("--era-bundle no se combina con --load ni --record.".into());

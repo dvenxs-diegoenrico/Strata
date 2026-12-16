@@ -49,7 +49,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   cause-chain depth, and list the largest crisis threads; `chains.rs` walks event causes up and down (read-only).
 - Balance revisions (`campaign/balance.rs`, `data/world/balance.json`): a save stores the rule revision it was played
   under in version-word bits 30-31 and replays with it (old saves read 0). New games use `BALANCE_REVISION` (0);
-  `LATEST_REVISION` (1) is a candidate chosen with `World::use_balance_revision` / `strata-audit --revision 1`.
+  `LATEST_REVISION` (2) is a candidate chosen with `World::use_balance_revision` / `strata-audit --revision 2` / `strata-report --revision 2`.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
 

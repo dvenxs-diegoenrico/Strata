@@ -31,7 +31,10 @@ fn new_games_keep_the_default_revision_and_the_old_version_word() {
         world.campaign().unwrap().balance_revision(),
         BALANCE_REVISION
     );
-    assert_eq!(BALANCE_REVISION, 0, "revision 1 is still a candidate");
+    assert_eq!(
+        BALANCE_REVISION, 0,
+        "revisions 1 and 2 are still candidates"
+    );
     assert_eq!(revision_bits(&replay::encode_legacy(&world)), 0);
 }
 
@@ -86,6 +89,34 @@ fn revision_one_keeps_more_medical_knowledge() {
     assert!(
         new > old,
         "decay 10 per mille must keep more than 15: {new} <= {old}"
+    );
+}
+
+/// Revision 2 makes each scholar point worth 8 knowledge instead of 5, on top of revision 1's
+/// lighter decay, so the fourth medicine tier comes in most campaigns (see `docs/PROGRESS.md`).
+#[test]
+fn revision_two_learns_medicine_faster_than_revision_one() {
+    let knowledge = |revision: u8| -> u32 {
+        (1..=4)
+            .map(|seed| {
+                let mut world = World::new_campaign_with_options(
+                    seed,
+                    1_100,
+                    Difficulty::Gentle,
+                    CampaignOptions::default(),
+                );
+                world.use_balance_revision(revision).unwrap();
+                for _ in 0..DAYS {
+                    world.advance_day();
+                }
+                world.campaign().unwrap().knowledge()
+            })
+            .sum()
+    };
+    let (one, two) = (knowledge(1), knowledge(2));
+    assert!(
+        two > one,
+        "8 points per scholar must beat 5: {two} <= {one}"
     );
 }
 
