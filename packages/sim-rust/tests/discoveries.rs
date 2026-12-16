@@ -9,6 +9,7 @@ const DAYS: u32 = 336;
 const ON: CampaignOptions = CampaignOptions {
     discoveries: true,
     land: false,
+    offices: false,
     ..CampaignOptions::ALL
 };
 

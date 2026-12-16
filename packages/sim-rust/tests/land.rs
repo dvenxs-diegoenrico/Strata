@@ -21,7 +21,7 @@ fn run(seed: u32, days: u32, options: CampaignOptions) -> World {
 #[test]
 fn the_data_adds_five_land_ladders_after_the_base_four() {
     assert_eq!(track_count(), 4);
-    assert_eq!(all_track_count(), 9);
+    assert_eq!(all_track_count(), 19);
     let names: Vec<_> = (4..9).map(track_name).collect();
     assert_eq!(
         names,

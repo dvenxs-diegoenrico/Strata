@@ -42,6 +42,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - Land careers (`campaign/careers.rs` + `data/world/careers_land.json`): five land ladders after the four base ones, chosen
   with town terrain; farming/fishing skill raise food (`land_food`). Layout-2 extra flag bit 4, needs `careers`; career
   choices use tag 204. Off in the game and out of `all`; without it careers behave exactly as before.
+- Office careers (`campaign/offices.rs` + `data/world/careers_offices.json`): ten State and Force ladders after the land
+  ones, seats capped per town and open only with the layer they serve; guards raise the watch, tax collectors the catch of
+  evaders. Layout-2 extra flag bit 5, needs `land`; career choices use tag 205. Off in the game and out of `all`.
 - `src/audit/` + `bin/strata-audit.rs` headless balance audit: multi-seed runs (`--parallel` gives the same bytes as
   sequential), `--verify-determinism`, endings classified from registry thresholds, dead/dominant flags (<2 % / >65 %),
   `audit_report.json`. Runs stop at year 100 (`END_MONTH`). Baseline reports live in `docs/audit/`.

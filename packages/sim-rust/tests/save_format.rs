@@ -45,6 +45,7 @@ fn a_game_saves_in_layout_2_and_loads_the_same_world() {
             era_rules: true,
             discoveries: true,
             land: false,
+            offices: false,
             ..CampaignOptions::GAME
         },
     ] {
@@ -102,8 +103,8 @@ fn a_load_that_rebuilds_another_history_says_why() {
 fn unknown_flags_and_newer_revisions_are_refused() {
     let bytes = replay::encode(&game(6, 30, CampaignOptions::GAME));
     assert!(replay::restore(&bytes).is_ok());
-    // Bits 0-4: traits, codes, era rules, discoveries, land.
-    for bit in 5..32 {
+    // Bits 0-5: traits, codes, era rules, discoveries, land, offices.
+    for bit in 6..32 {
         let forged = with_word(&bytes, EXTRA, word(&bytes, EXTRA) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),

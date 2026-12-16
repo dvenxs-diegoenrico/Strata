@@ -28,6 +28,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     era_rules: false,
     discoveries: false,
     land: false,
+    offices: false,
     codes: false,
 };
 const GOSSIP: CampaignOptions = CampaignOptions {
@@ -50,6 +51,7 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     era_rules: false,
     discoveries: false,
     land: false,
+    offices: false,
     codes: false,
     ..REVOLT
 };

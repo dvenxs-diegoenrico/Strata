@@ -30,11 +30,13 @@ const BASE: CampaignOptions = CampaignOptions {
     era_rules: false,
     discoveries: false,
     land: false,
+    offices: false,
 };
 const ERA: CampaignOptions = CampaignOptions {
     era_rules: true,
     discoveries: false,
     land: false,
+    offices: false,
     ..BASE
 };
 const BUNDLE: &str = include_str!("../../../data/era_rules/origins-frontier.json");

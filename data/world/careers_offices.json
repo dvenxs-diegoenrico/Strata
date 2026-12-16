@@ -1,0 +1,544 @@
+{
+  "tracks": [
+    {
+      "id": "bureaucrat",
+      "name": "Administración",
+      "values": {
+        "order": 3,
+        "loyalty": 2,
+        "status": 1
+      },
+      "traits": {
+        "conscientiousness": 2
+      },
+      "maxSharePermille": 30,
+      "requires": [
+        "state"
+      ],
+      "ranks": [
+        {
+          "title": "Escribano"
+        },
+        {
+          "title": "Oficinista"
+        },
+        {
+          "title": "Secretario"
+        },
+        {
+          "title": "Tesorero del concejo"
+        },
+        {
+          "title": "Intendente"
+        },
+        {
+          "title": "Canciller del pueblo"
+        },
+        {
+          "title": "Ministro",
+          "locked": true
+        },
+        {
+          "title": "Gran canciller",
+          "locked": true
+        },
+        {
+          "title": "Consejero del reino",
+          "locked": true
+        },
+        {
+          "title": "Autor de la constitución",
+          "locked": true
+        }
+      ]
+    },
+    {
+      "id": "collector",
+      "name": "Recaudación",
+      "values": {
+        "order": 2,
+        "wealth": 2,
+        "loyalty": 1
+      },
+      "traits": {
+        "conscientiousness": 2,
+        "extraversion": 1
+      },
+      "maxSharePermille": 15,
+      "requires": [
+        "state"
+      ],
+      "ranks": [
+        {
+          "title": "Mandadero del fisco"
+        },
+        {
+          "title": "Alguacil de rentas"
+        },
+        {
+          "title": "Recaudador"
+        },
+        {
+          "title": "Contador mayor"
+        },
+        {
+          "title": "Administrador de rentas"
+        },
+        {
+          "title": "Tesorero general"
+        },
+        {
+          "title": "Arrendador de impuestos",
+          "locked": true
+        },
+        {
+          "title": "Superintendente de hacienda",
+          "locked": true
+        },
+        {
+          "title": "Señor del erario",
+          "locked": true
+        },
+        {
+          "title": "Dueño del fisco",
+          "locked": true
+        }
+      ]
+    },
+    {
+      "id": "diplomat",
+      "name": "Diplomacia",
+      "values": {
+        "fairness": 2,
+        "knowledge": 1,
+        "status": 1
+      },
+      "traits": {
+        "extraversion": 2,
+        "agreeableness": 2,
+        "openness": 1
+      },
+      "maxSharePermille": 8,
+      "requires": [
+        "diplomacy"
+      ],
+      "ranks": [
+        {
+          "title": "Mensajero"
+        },
+        {
+          "title": "Correo del concejo"
+        },
+        {
+          "title": "Enviado"
+        },
+        {
+          "title": "Embajador"
+        },
+        {
+          "title": "Legado"
+        },
+        {
+          "title": "Mediador de la isla"
+        },
+        {
+          "title": "Plenipotenciario",
+          "locked": true
+        },
+        {
+          "title": "Gran negociador",
+          "locked": true
+        },
+        {
+          "title": "Árbitro de pactos",
+          "locked": true
+        },
+        {
+          "title": "Voz de la paz",
+          "locked": true
+        }
+      ]
+    },
+    {
+      "id": "politician",
+      "name": "Política",
+      "values": {
+        "status": 3,
+        "freedom": 1,
+        "wealth": 1
+      },
+      "traits": {
+        "extraversion": 3,
+        "riskAppetite": 1
+      },
+      "maxSharePermille": 15,
+      "requires": [
+        "polity"
+      ],
+      "ranks": [
+        {
+          "title": "Pregonero"
+        },
+        {
+          "title": "Agitador"
+        },
+        {
+          "title": "Concejal suplente"
+        },
+        {
+          "title": "Concejal"
+        },
+        {
+          "title": "Alcalde"
+        },
+        {
+          "title": "Prócer del pueblo"
+        },
+        {
+          "title": "Gobernador",
+          "locked": true
+        },
+        {
+          "title": "Caudillo",
+          "locked": true
+        },
+        {
+          "title": "Jefe de partido",
+          "locked": true
+        },
+        {
+          "title": "Padre de la patria",
+          "locked": true
+        }
+      ]
+    },
+    {
+      "id": "judge",
+      "name": "Judicatura",
+      "values": {
+        "fairness": 3,
+        "order": 2,
+        "knowledge": 1
+      },
+      "traits": {
+        "conscientiousness": 2,
+        "openness": 1
+      },
+      "maxSharePermille": 10,
+      "requires": [
+        "justice"
+      ],
+      "ranks": [
+        {
+          "title": "Escribiente de juzgado"
+        },
+        {
+          "title": "Alguacil"
+        },
+        {
+          "title": "Fiscal"
+        },
+        {
+          "title": "Juez de paz"
+        },
+        {
+          "title": "Juez"
+        },
+        {
+          "title": "Magistrado"
+        },
+        {
+          "title": "Juez mayor",
+          "locked": true
+        },
+        {
+          "title": "Oidor",
+          "locked": true
+        },
+        {
+          "title": "Presidente del tribunal",
+          "locked": true
+        },
+        {
+          "title": "Guardián de la ley",
+          "locked": true
+        }
+      ]
+    },
+    {
+      "id": "soldier",
+      "name": "Milicia",
+      "values": {
+        "loyalty": 3,
+        "order": 1,
+        "status": 1
+      },
+      "traits": {
+        "riskAppetite": 2,
+        "conscientiousness": 1
+      },
+      "maxSharePermille": 40,
+      "requires": [
+        "diplomacy"
+      ],
+      "ranks": [
+        {
+          "title": "Recluta"
+        },
+        {
+          "title": "Soldado"
+        },
+        {
+          "title": "Cabo"
+        },
+        {
+          "title": "Sargento"
+        },
+        {
+          "title": "Teniente"
+        },
+        {
+          "title": "Capitán"
+        },
+        {
+          "title": "Coronel",
+          "locked": true
+        },
+        {
+          "title": "General",
+          "locked": true
+        },
+        {
+          "title": "Mariscal",
+          "locked": true
+        },
+        {
+          "title": "Señor de la guerra",
+          "locked": true
+        }
+      ]
+    },
+    {
+      "id": "sailor",
+      "name": "Marinería",
+      "values": {
+        "freedom": 2,
+        "wealth": 1,
+        "loyalty": 1
+      },
+      "traits": {
+        "riskAppetite": 2,
+        "extraversion": 1
+      },
+      "maxSharePermille": 30,
+      "requires": [
+        "trade"
+      ],
+      "ranks": [
+        {
+          "title": "Grumete"
+        },
+        {
+          "title": "Marinero"
+        },
+        {
+          "title": "Contramaestre"
+        },
+        {
+          "title": "Piloto"
+        },
+        {
+          "title": "Capitán de barco"
+        },
+        {
+          "title": "Comodoro"
+        },
+        {
+          "title": "Almirante",
+          "locked": true
+        },
+        {
+          "title": "Gran almirante",
+          "locked": true
+        },
+        {
+          "title": "Señor de los mares",
+          "locked": true
+        },
+        {
+          "title": "Dueño de las rutas",
+          "locked": true
+        }
+      ]
+    },
+    {
+      "id": "guard",
+      "name": "Guardia",
+      "values": {
+        "order": 3,
+        "fairness": 1,
+        "loyalty": 1
+      },
+      "traits": {
+        "conscientiousness": 2,
+        "riskAppetite": 1
+      },
+      "maxSharePermille": 30,
+      "requires": [
+        "justice"
+      ],
+      "ranks": [
+        {
+          "title": "Sereno"
+        },
+        {
+          "title": "Guardia"
+        },
+        {
+          "title": "Cabo de ronda"
+        },
+        {
+          "title": "Jefe de ronda"
+        },
+        {
+          "title": "Alguacil mayor"
+        },
+        {
+          "title": "Comisario"
+        },
+        {
+          "title": "Prefecto",
+          "locked": true
+        },
+        {
+          "title": "Jefe de la guardia de la isla",
+          "locked": true
+        },
+        {
+          "title": "Ministro de policía",
+          "locked": true
+        },
+        {
+          "title": "Señor del orden",
+          "locked": true
+        }
+      ]
+    },
+    {
+      "id": "mercenary",
+      "name": "Mercenarios",
+      "values": {
+        "wealth": 3,
+        "freedom": 2
+      },
+      "traits": {
+        "riskAppetite": 3
+      },
+      "maxSharePermille": 15,
+      "requires": [
+        "diplomacy"
+      ],
+      "ranks": [
+        {
+          "title": "Escolta"
+        },
+        {
+          "title": "Espadachín"
+        },
+        {
+          "title": "Veterano"
+        },
+        {
+          "title": "Jefe de banda"
+        },
+        {
+          "title": "Condotiero"
+        },
+        {
+          "title": "Señor de compañía"
+        },
+        {
+          "title": "Capitán de compañía libre",
+          "locked": true
+        },
+        {
+          "title": "Señor de la guerra privada",
+          "locked": true
+        },
+        {
+          "title": "Rey sin corona",
+          "locked": true
+        },
+        {
+          "title": "Dueño de ejércitos",
+          "locked": true
+        }
+      ]
+    },
+    {
+      "id": "spy",
+      "name": "Espionaje",
+      "values": {
+        "loyalty": 1,
+        "knowledge": 2,
+        "wealth": 1
+      },
+      "traits": {
+        "openness": 2,
+        "riskAppetite": 1
+      },
+      "maxSharePermille": 8,
+      "requires": [
+        "rumors"
+      ],
+      "ranks": [
+        {
+          "title": "Soplón"
+        },
+        {
+          "title": "Informante"
+        },
+        {
+          "title": "Agente"
+        },
+        {
+          "title": "Jefe de informantes"
+        },
+        {
+          "title": "Maestro espía"
+        },
+        {
+          "title": "Sombra del concejo"
+        },
+        {
+          "title": "Jefe de inteligencia",
+          "locked": true
+        },
+        {
+          "title": "Maestro de secretos",
+          "locked": true
+        },
+        {
+          "title": "Mano oculta",
+          "locked": true
+        },
+        {
+          "title": "Dueño de los secretos",
+          "locked": true
+        }
+      ]
+    }
+  ],
+  "watch": {
+    "track": "guard",
+    "minMembers": 2,
+    "gainPermille": 300,
+    "maxPermille": 150
+  },
+  "evasion": {
+    "track": "collector",
+    "minMembers": 1,
+    "gainPermille": 300,
+    "maxPermille": 200
+  }
+}

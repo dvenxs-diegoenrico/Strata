@@ -11,6 +11,7 @@ fn run(economy: bool) -> World {
         era_rules: false,
         discoveries: false,
         land: false,
+        offices: false,
         codes: false,
         ..CampaignOptions::ALL
     };

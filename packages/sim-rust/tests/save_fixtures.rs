@@ -241,6 +241,7 @@ fn write_save_fixtures() {
             era_rules: true,
             discoveries: true,
             land: false,
+            offices: false,
             ..CampaignOptions::GAME
         })),
     ));

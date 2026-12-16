@@ -10,7 +10,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--land] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -49,6 +49,7 @@ struct Options {
     codes: bool,
     discoveries: bool,
     land: bool,
+    offices: bool,
     stats: bool,
     stories: bool,
     series: bool,
@@ -95,6 +96,7 @@ fn options() -> Result<Option<Options>, String> {
         codes: false,
         discoveries: false,
         land: false,
+        offices: false,
         stats: false,
         stories: false,
         series: false,
@@ -193,6 +195,7 @@ fn options() -> Result<Option<Options>, String> {
             "--codes" => options.codes = true,
             "--discoveries" => options.discoveries = true,
             "--land" => options.land = true,
+            "--offices" => options.offices = true,
             "--stories" => options.stories = true,
             "--tree" => {
                 let arg = value()?;
@@ -559,6 +562,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 codes: options.codes,
                 discoveries: options.discoveries,
                 land: options.land,
+                offices: options.offices,
             },
         )
     };

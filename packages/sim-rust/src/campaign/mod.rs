@@ -31,6 +31,7 @@ mod justice;
 mod ledger;
 mod lineage;
 mod migration;
+mod offices;
 mod people;
 mod polity;
 mod rebellion;
@@ -392,6 +393,10 @@ pub struct Campaign {
     careers: bool,
     /// Land ladders on top of the four base careers (`careers.rs`, `careers_land.json`).
     land: bool,
+    /// State and Force ladders after the land ones (`offices.rs`, `careers_offices.json`).
+    offices: bool,
+    /// Bonus of each town's guards and tax collectors, in permille (`offices.rs`).
+    office_levels: [[u64; 2]; TOWN_COUNT],
     jobs: BTreeMap<usize, Job>,
     falls: BTreeMap<usize, careers::Fall>,
     trade: bool,
@@ -538,6 +543,8 @@ impl Campaign {
             strained: Default::default(),
             careers: false,
             land: false,
+            offices: false,
+            office_levels: [[0; 2]; TOWN_COUNT],
             jobs: BTreeMap::new(),
             falls: BTreeMap::new(),
             trade: false,

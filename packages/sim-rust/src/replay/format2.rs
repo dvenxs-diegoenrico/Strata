@@ -30,7 +30,8 @@ const CODES: u32 = 1 << 1;
 const ERA_RULES: u32 = 1 << 2;
 const DISCOVERIES: u32 = 1 << 3;
 const LAND: u32 = 1 << 4;
-const KNOWN_EXTRA: u32 = TRAITS | CODES | ERA_RULES | DISCOVERIES | LAND;
+const OFFICES: u32 = 1 << 5;
+const KNOWN_EXTRA: u32 = TRAITS | CODES | ERA_RULES | DISCOVERIES | LAND | OFFICES;
 
 /// Whether a loaded save rebuilt the world it was saved in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -87,7 +88,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.codes_enabled(), CODES)
         | bit(campaign.era_bundle().is_some(), ERA_RULES)
         | bit(campaign.discoveries_enabled(), DISCOVERIES)
-        | bit(campaign.land_enabled(), LAND);
+        | bit(campaign.land_enabled(), LAND)
+        | bit(campaign.offices_enabled(), OFFICES);
     let era = campaign
         .era_bundle()
         .map_or(0, |(_, fingerprint)| fingerprint);
@@ -162,6 +164,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         era_rules,
         discoveries: extra & DISCOVERIES != 0,
         land: extra & LAND != 0,
+        offices: extra & OFFICES != 0,
         revision,
         seed: at(1),
         founders: at(2),

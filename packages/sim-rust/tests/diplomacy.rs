@@ -28,6 +28,7 @@ const REBELLION: CampaignOptions = CampaignOptions {
     era_rules: false,
     discoveries: false,
     land: false,
+    offices: false,
     codes: false,
 };
 const DIPLOMACY: CampaignOptions = CampaignOptions {
@@ -46,6 +47,7 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     era_rules: false,
     discoveries: false,
     land: false,
+    offices: false,
     codes: false,
     ..REBELLION
 };

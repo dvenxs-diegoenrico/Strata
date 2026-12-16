@@ -11,6 +11,10 @@
 //! town's terrain when they choose, skilled farmers and herders raise the harvest, and skilled
 //! fishers raise the catch. Without the layer only the base ladders exist for a game, so its
 //! rolls and choices are the ones it always had.
+//!
+//! The offices layer (`Campaign::offices`, `data/world/careers_offices.json`, needs land)
+//! appends ten State and Force ladders after the land ones. Each holds at most a share of a
+//! town's workers and opens only with the rule layer it serves (`offices.rs`).
 use super::{
     rules::{TRAITS, VALUES},
     *,
@@ -20,7 +24,7 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 pub const RANKS: usize = 6;
-const MAX_TRACKS: usize = 16;
+const MAX_TRACKS: usize = 32;
 /// Terrain keys a land ladder can weigh, in this order: food, fish, wood, stone, metal.
 const TERRAIN: [&str; 5] = ["food", "fish", "wood", "stone", "metal"];
 const SKILL_CAP: u16 = 1_000;
@@ -43,6 +47,10 @@ struct RawTrack {
     traits: BTreeMap<String, u32>,
     #[serde(default)]
     terrain: BTreeMap<String, u32>,
+    #[serde(default, rename = "maxSharePermille")]
+    max_share_permille: u32,
+    #[serde(default)]
+    requires: Vec<String>,
     ranks: Vec<RawRank>,
 }
 
@@ -56,6 +64,12 @@ struct RawLand {
     tracks: Vec<RawTrack>,
     harvest: RawFood,
     catch: RawFood,
+}
+
+/// The ladders of `careers_offices.json`; its effects are read by `offices.rs`.
+#[derive(Deserialize)]
+struct RawOffices {
+    tracks: Vec<RawTrack>,
 }
 
 #[derive(Deserialize)]
@@ -98,7 +112,7 @@ pub(super) struct Rung {
     pub min_town_standing: i32,
 }
 
-struct Track {
+pub(super) struct Track {
     id: &'static str,
     name: &'static str,
     values: [u32; 10],
@@ -106,6 +120,10 @@ struct Track {
     terrain: [u32; 5],
     /// Added to the score in land games only (`baseBias` in `careers_land.json`).
     land_bias: u32,
+    /// Most of a town's workers this ladder may hold, in permille; 0 for no limit.
+    pub(super) max_share: u32,
+    /// Rule layers the ladder serves; it is closed in a game without them.
+    pub(super) requires: Vec<&'static str>,
     titles: Vec<&'static str>,
     locked: Vec<bool>,
 }
@@ -116,6 +134,8 @@ struct Careers {
     tracks: Vec<Track>,
     /// How many of `tracks` exist without the land layer (the ones in `careers.json`).
     base_tracks: usize,
+    land_tracks: usize,
+    office_tracks: usize,
     terrain_weight: u32,
     harvest: Food,
     catch: Food,
@@ -151,6 +171,8 @@ fn compile_track(track: RawTrack) -> Track {
         traits,
         terrain,
         land_bias: 0,
+        max_share: track.max_share_permille,
+        requires: track.requires.into_iter().map(leak).collect(),
         locked: track.ranks.iter().map(|rank| rank.locked).collect(),
         titles: track
             .ranks
@@ -215,7 +237,25 @@ fn careers() -> &'static Careers {
                 .expect("a base ladder to bias");
             track.land_bias = *bias;
         }
+        let land_tracks = land.tracks.len();
         tracks.extend(land.tracks.into_iter().map(compile_track));
+        let offices: RawOffices =
+            serde_json::from_str(include_str!("../../../../data/world/careers_offices.json"))
+                .expect("Strata office career data");
+        let office_tracks = offices.tracks.len();
+        tracks.extend(offices.tracks.into_iter().map(compile_track));
+        assert!(
+            tracks[..base_tracks + land_tracks]
+                .iter()
+                .all(|track| track.max_share == 0 && track.requires.is_empty()),
+            "only office ladders have a share limit or a required layer"
+        );
+        assert!(
+            tracks[base_tracks + land_tracks..]
+                .iter()
+                .all(|track| (1..=1_000).contains(&track.max_share) && track.terrain == [0; 5]),
+            "office ladders have a share limit and no terrain"
+        );
         assert!(
             tracks.len() <= MAX_TRACKS,
             "at most {MAX_TRACKS} career tracks"
@@ -233,11 +273,20 @@ fn careers() -> &'static Careers {
             retire_age: raw.retire_age,
             tracks,
             base_tracks,
+            land_tracks,
+            office_tracks,
             terrain_weight: land.terrain_weight,
             harvest,
             catch,
             ladder: raw.ladder,
         }
+    })
+}
+
+/// Seat share (permille of a town's adults) and required layers of an office ladder.
+pub(super) fn office_seats(track: usize) -> (u32, &'static [&'static str]) {
+    careers().tracks.get(track).map_or((0, &[][..]), |track| {
+        (track.max_share, track.requires.as_slice())
     })
 }
 
@@ -319,11 +368,17 @@ impl Campaign {
 
     /// The ladders this game uses: the base four, plus the land ones with the land layer.
     pub fn track_total(&self) -> usize {
-        if self.land {
-            careers().tracks.len()
-        } else {
-            careers().base_tracks
+        let rules = careers();
+        match (self.land, self.offices) {
+            (true, true) => rules.base_tracks + rules.land_tracks + rules.office_tracks,
+            (true, false) => rules.base_tracks + rules.land_tracks,
+            _ => rules.base_tracks,
         }
+    }
+
+    /// Index of the first office ladder.
+    pub(super) fn first_office_track() -> usize {
+        careers().base_tracks + careers().land_tracks
     }
 
     /// Share of each terrain yield (food, fish, wood, stone, metal) in a town, in percent.
@@ -404,6 +459,7 @@ impl Campaign {
         skip: Option<usize>,
         total: usize,
         shares: [u32; 5],
+        closed: &[bool],
     ) -> usize {
         let weight = careers().terrain_weight;
         let score = |index: usize, track: &Track| {
@@ -446,7 +502,9 @@ impl Campaign {
             .iter()
             .take(total)
             .enumerate()
-            .filter(|(index, _)| Some(*index) != skip)
+            .filter(|(index, _)| {
+                Some(*index) != skip && !closed.get(*index).copied().unwrap_or(false)
+            })
             .max_by_key(|(index, track)| (score(*index, track), std::cmp::Reverse(*index)))
             .map_or(0, |(index, _)| index)
     }
@@ -642,6 +700,20 @@ impl Campaign {
             );
         }
         // New adults (and the founders on the first pass) choose a ladder.
+        // Office seats are a share of each town's working-age adults; count who holds what.
+        let mut adults = [0_u64; TOWN_COUNT];
+        let mut members = vec![vec![0_u64; total]; TOWN_COUNT];
+        if self.offices {
+            for &id in &ids {
+                let age = world.people[id].age(world.month);
+                if (rules.entry_age..rules.retire_age).contains(&age) {
+                    adults[world.people[id].town] += 1;
+                }
+            }
+            for (&id, job) in &self.jobs {
+                members[world.people[id].town][usize::from(job.track)] += 1;
+            }
+        }
         let enrolling: Vec<usize> = ids
             .iter()
             .copied()
@@ -656,8 +728,13 @@ impl Campaign {
                 let rng = world.rng.stream("campaign.careers").expect("career stream");
                 (0..total).map(|_| roll(rng, 64)).collect()
             };
-            let shares = self.terrain_shares(world.people[id].town);
-            let track = Self::best_track(&self.lives[id], &noise, None, total, shares);
+            let town = world.people[id].town;
+            let shares = self.terrain_shares(town);
+            let closed = self.closed_tracks(adults[town], &members[town], total);
+            let track = Self::best_track(&self.lives[id], &noise, None, total, shares, &closed);
+            if self.offices {
+                members[town][track] += 1;
+            }
             let age = world.people[id].age(world.month);
             let skill = if self.day <= DAYS_PER_MONTH {
                 // Founders arrive with the experience their years would have given them.
@@ -724,6 +801,7 @@ impl Campaign {
         // Seats of the dead were freed by `die`; forget stale falls.
         self.falls
             .retain(|_, fall| self.day <= fall.day + FALL_WINDOW_DAYS);
+        self.refresh_offices(world);
     }
 
     pub(super) fn drop_job_on_death(&mut self, person: usize) {
@@ -767,15 +845,38 @@ impl Campaign {
         );
     }
 
-    pub(super) fn best_other_track(&self, person: usize, town: usize) -> usize {
+    pub(super) fn best_other_track(&self, world: &World, person: usize) -> usize {
         let current = self.jobs.get(&person).map(|job| usize::from(job.track));
-        let shares = self.terrain_shares(town);
+        let town = world.people[person].town;
+        let total = self.track_total();
+        let closed = if self.offices {
+            let rules = careers();
+            let adults = world
+                .living
+                .iter()
+                .filter(|&&id| {
+                    world.people[id].town == town
+                        && (rules.entry_age..rules.retire_age)
+                            .contains(&world.people[id].age(world.month))
+                })
+                .count() as u64;
+            let mut members = vec![0_u64; total];
+            for (&id, job) in &self.jobs {
+                if world.people[id].town == town {
+                    members[usize::from(job.track)] += 1;
+                }
+            }
+            self.closed_tracks(adults, &members, total)
+        } else {
+            Vec::new()
+        };
         Self::best_track(
             &self.lives[person],
             &[],
             current,
-            self.track_total(),
-            shares,
+            total,
+            self.terrain_shares(town),
+            &closed,
         )
     }
 

@@ -1,5 +1,30 @@
 # STRATA — progress log
 
+## Oficios v2, etapa 2: familias Estado y Fuerza (capa `offices`, bandera 5 del formato 2, fuera de «all» y del juego)
+
+- **Datos:** `data/world/careers_offices.json`, diez escalas después de las de la tierra (DESIGN §10.4): Administración,
+  Recaudación, Diplomacia, Política y Judicatura (Estado); Milicia, Marinería, Guardia, Mercenarios y Espionaje
+  (Fuerza). Mismos 10 títulos y escalera de seis rangos. La capa exige `land`, porque sus índices (9 a 18) siguen a los
+  de la tierra.
+- **Plazas:** cada escala tiene `maxSharePermille` de los adultos en edad de trabajar de su pueblo (de 8 ‰ a 40 ‰, 201 ‰
+  en total) y solo se abre con la capa a la que sirve (`requires`: Recaudación necesita `state`, Guardia y Judicatura
+  `justice`, Milicia y Diplomacia `diplomacy`, Marinería `trade`, Espionaje `rumors`, Política `polity`). Quien se
+  inscribe o cambia de escala tras una caída no puede entrar en una escala cerrada (`closed_tracks`).
+- **Efectos (`campaign/offices.rs`):** la habilidad media de la Guardia sube la vigilancia del pueblo hasta +150 ‰; la de
+  Recaudación sube la probabilidad de atrapar a un evasor hasta +200 ‰ (con al menos 2 guardias o 1 recaudador). Se leen
+  de `office_levels`, que el paso mensual de oficios recalcula, así que cada mes usa el gremio del mes anterior. Las
+  otras ocho escalas solo tienen escalera y sueldo por ahora. Sin la capa los ganchos devuelven su entrada.
+- **Guardado:** bit 5 de la palabra de banderas extra del formato 2 (`OFFICES`); una partida con el bit y sin `land` se
+  rechaza. Elegir oficio en una partida con la capa usa la etiqueta 205 (persona << 5 | escala): 19 escalas no caben en
+  4 bits. Sin la capa, `strata-report --juego` y una partida con `land` dan la misma historia byte a byte.
+- **Lab:** capa `offices` (arrastra `land`), `strata-report --offices`. Pruebas: `tests/offices.rs` (6).
+- **Medido** (`strata-audit --seeds 50`, 100 años, Gentle; `all,land` contra `all,offices`, determinismo idéntico en dos
+  pasadas): motines mediana 137 → 118, destituciones 26 → 21,5, guerras 19 → 15,5, continuidad 100 → 120 ‰, pero la
+  guerra civil como final sube de 380 a 520 ‰ (la de `all`). Población mediana 1603 → 1584,5; la peor semilla sube de
+  172 a 309 habitantes. Las oficinas tienen cerca del 20 % de los trabajadores a 30 años.
+- **Pendiente:** efectos para Milicia (guerras y alzamientos), Judicatura (multas), Diplomacia (pactos), Espionaje
+  (rumores) y Política (votos); calibrar con el balance y decidir si entra al juego.
+
 ## Oficios v2, etapa 1: familia Tierra (capa `land`, bandera 4 del formato 2, fuera de «all» y del juego)
 
 - **Datos:** `data/world/careers_land.json` añade cinco escalas después de las cuatro de `careers.json`: Labranza,
