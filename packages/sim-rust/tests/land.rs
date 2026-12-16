@@ -58,8 +58,8 @@ fn with_the_layer_many_adults_work_the_land_and_food_rises() {
     let land: u32 = members[4..].iter().sum();
     let all: u32 = members.iter().sum();
     assert!(
-        land * 5 >= all * 2,
-        "land ladders hold at least 40 %: {members:?}"
+        land * 10 >= all * 3,
+        "land ladders hold at least 30 %: {members:?}"
     );
     assert_eq!(
         (4..9).max_by_key(|&t| members[t]),

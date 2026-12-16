@@ -23,9 +23,10 @@
   pasadas): población final mediana 1512 → 1603; muertes por hambre mediana 610 → 572; finales por semilla guerra
   civil 520 → 380 ‰, hambruna 340 → 380 ‰, continuidad 80 → 100 ‰; medicina T4 en 1 de 50 semillas (antes 0).
   Más varianza: la semilla 16 (679 habitantes en `all`) cae a 172 por falta de grano. A 30 años en el juego, la
-  tierra tiene cerca del 40 % de los trabajadores, Labranza es la mayor, y Comercio baja de ~45 % a ~35 %.
+  tierra tiene entre 35 % y 40 % de los trabajadores, Labranza es la mayor, y Comercio baja de ~45 % a ~35 %.
 - **Pendiente:** calibrar después de la ronda de balance (A6), decidir si entra al juego con una versión, madera,
   piedra y metal con uso real, y conectar la agricultura de `discoveries.json` a la habilidad de Labranza.
+
 ## Auditoría del 15 dic, punto A6: balance (revisión 2 candidata, sin versión nueva)
 
 **Medido.** `strata-audit` con las capas del juego (`--rules all,-era_rules,-discoveries`, 50 semillas, Gentle,
