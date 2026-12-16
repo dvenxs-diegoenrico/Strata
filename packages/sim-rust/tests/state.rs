@@ -27,6 +27,7 @@ const FULL: CampaignOptions = CampaignOptions {
     traits: false,
     era_rules: false,
     discoveries: false,
+    land: false,
     codes: false,
 };
 const NO_STATE: CampaignOptions = CampaignOptions {
@@ -53,6 +54,7 @@ const NO_STATE: CampaignOptions = CampaignOptions {
     traits: false,
     era_rules: false,
     discoveries: false,
+    land: false,
     codes: false,
 };
 
@@ -140,6 +142,7 @@ fn state_games_replay_exactly_and_old_versions_do_not_change() {
             traits: false,
             era_rules: false,
             discoveries: false,
+            land: false,
             codes: false,
         },
     );
@@ -173,6 +176,7 @@ fn the_state_alone_is_a_valid_game() {
         traits: false,
         era_rules: false,
         discoveries: false,
+        land: false,
         codes: false,
     };
     let world = run(7, 6, Difficulty::Gentle, only);

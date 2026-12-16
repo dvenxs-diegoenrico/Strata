@@ -1,5 +1,32 @@
 # STRATA — progress log
 
+## Oficios v2, etapa 1: familia Tierra (capa `land`, bandera 4 del formato 2, fuera de «all» y del juego)
+
+- **Datos:** `data/world/careers_land.json` añade cinco escalas después de las cuatro de `careers.json`: Labranza,
+  Pastoreo, Pesca, Bosque y Minería, con 10 títulos (7 a 10 cerrados, como las demás) y la misma escalera de seis
+  rangos. Cada una pesa el terreno del pueblo (comida, pesca, madera, piedra, metal); una escala de la tierra no se
+  abre donde el pueblo no tiene su terreno (no hay pescadores sin caladero).
+- **Elección:** con la capa, la afinidad es el promedio ponderado de valores y temperamento (0 a 1000) en vez de la
+  suma, para que una escala no gane por tener más pesos; luego suma el terreno (`terrainWeight`) y `baseBias`
+  (Comercio +60, para que el comercio marítimo conserve mercaderes). Sin la capa el cálculo, las tiradas y las
+  escalas son exactamente las de siempre: `strata-report --juego` da el mismo resultado byte a byte.
+- **Efectos:** la habilidad de labradores (peso 1000) y pastores (500) sobre toda la fuerza de trabajo sube la
+  cosecha hasta +8 %; la del pescador medio sube la pesca hasta +15 % (con al menos 3 pescadores). Bosque y Minería
+  solo tienen escalera y sueldo: la simulación no usa madera, piedra ni metal todavía. Ganchos: `Campaign::land_food`
+  devuelve 1000 sin la capa.
+- **Guardado:** bit 4 de la palabra de banderas extra del formato 2 (`LAND`); la capa exige oficios. Elegir oficio
+  en una partida con la capa se guarda con la etiqueta 204 (persona << 4 | escala), porque nueve escalas no caben
+  en los 3 bits de la etiqueta 12. `track_count()` sigue dando las 4 escalas base; `all_track_count()` da las 9 y
+  `Campaign::track_total()` las de la partida (el panel de la ficha usa esta).
+- **Lab:** capa `land` (arrastra `careers`), `strata-report --land`. Pruebas: `tests/land.rs` (6).
+- **Medido** (`strata-audit --seeds 50`, 100 años, Gentle; `all` contra `all,land`, determinismo idéntico en dos
+  pasadas): población final mediana 1512 → 1603; muertes por hambre mediana 610 → 572; finales por semilla guerra
+  civil 520 → 380 ‰, hambruna 340 → 380 ‰, continuidad 80 → 100 ‰; medicina T4 en 1 de 50 semillas (antes 0).
+  Más varianza: la semilla 16 (679 habitantes en `all`) cae a 172 por falta de grano. A 30 años en el juego, la
+  tierra tiene cerca del 40 % de los trabajadores, Labranza es la mayor, y Comercio baja de ~45 % a ~35 %.
+- **Pendiente:** calibrar después de la ronda de balance (A6), decidir si entra al juego con una versión, madera,
+  piedra y metal con uso real, y conectar la agricultura de `discoveries.json` a la habilidad de Labranza.
+
 ## Auditoría del 15 dic, puntos A1–A3: guardados que avisan
 
 - Formato de guardado 2 (`replay/format2.rs`): cada dato en su propia palabra, una palabra de banderas con 28

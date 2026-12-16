@@ -36,7 +36,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 24] = [
+pub const LAYERS: [Layer; 25] = [
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -171,6 +171,12 @@ pub const LAYERS: [Layer; 24] = [
         "Técnicas que cada pueblo domina o pierde según quién las practica, y eras con su nombre; fuera de «all» hasta calibrarla",
         ["careers"]
     ),
+    layer!(
+        "land",
+        land,
+        "Oficios de la tierra (labranza, pastoreo, pesca, bosque, minería) según el terreno; fuera de «all» hasta calibrarla",
+        ["careers"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -198,6 +204,7 @@ impl CampaignOptions {
         traits: false,
         era_rules: false,
         discoveries: false,
+        land: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` and `discoveries` stay out until calibrated (PROGRESS.md).
@@ -225,6 +232,7 @@ impl CampaignOptions {
         traits: true,
         era_rules: false,
         discoveries: false,
+        land: false,
         codes: true,
     };
 

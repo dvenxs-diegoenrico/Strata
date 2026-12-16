@@ -8,6 +8,7 @@ use strata_sim::{lab, replay};
 const DAYS: u32 = 336;
 const ON: CampaignOptions = CampaignOptions {
     discoveries: true,
+    land: false,
     ..CampaignOptions::ALL
 };
 

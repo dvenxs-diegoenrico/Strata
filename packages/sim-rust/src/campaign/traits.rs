@@ -225,6 +225,7 @@ mod tests {
             traits: on,
             era_rules: false,
             discoveries: false,
+            land: false,
             ..CampaignOptions::ALL
         };
         World::new_campaign_with_options(seed, 300, Difficulty::Gentle, options)

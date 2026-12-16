@@ -114,6 +114,8 @@ const HASH_BYTES: usize = 8;
 const CHOICE_TAG: u8 = 11;
 const FOUNDING_TAG: u8 = 202;
 const BUILD_TAG: u8 = 203;
+/// A career choice in a game with the land layer: nine ladders do not fit the 3 bits of tag 12.
+const LAND_CAREER_TAG: u8 = 204;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
 pub const MAX_SAVE_BYTES: usize = format2::HEADER_BYTES + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
@@ -269,6 +271,7 @@ fn parts(world: &World) -> Parts {
             MapRules::RiverClimate => RIVER_CLIMATE_RULESET,
             MapRules::Settlement => SETTLEMENT_RULESET,
         });
+        let land = campaign.land_enabled();
         let records = campaign
             .inputs
             .iter()
@@ -311,7 +314,15 @@ fn parts(world: &World) -> Parts {
                     track,
                 } => {
                     version = version.max(CAREER_RULESET);
-                    (*tick, 12, (*person as u32) << 3 | u32::from(*track))
+                    if land {
+                        (
+                            *tick,
+                            LAND_CAREER_TAG,
+                            (*person as u32) << 4 | u32::from(*track),
+                        )
+                    } else {
+                        (*tick, 12, (*person as u32) << 3 | u32::from(*track))
+                    }
                 }
                 Input::Choice {
                     tick,
@@ -488,6 +499,8 @@ struct Save<'a> {
     codes: bool,
     era_rules: bool,
     discoveries: bool,
+    /// Land careers; only layout 2 can record it.
+    land: bool,
     revision: u8,
     seed: u32,
     founders: u32,
@@ -617,6 +630,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         codes,
         era_rules,
         discoveries,
+        land: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         seed,
         founders,
@@ -636,6 +650,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         codes,
         era_rules,
         discoveries,
+        land,
         revision,
         seed,
         founders,
@@ -686,6 +701,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         || era_rules && !council
         || codes && !council
         || discoveries && !careers
+        || land && !careers
     {
         return Err("Archivo de partida inválido.");
     }
@@ -733,6 +749,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
             era_rules,
             codes,
             discoveries,
+            land,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,
@@ -793,6 +810,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
             15 if version >= VOLCANO_RULESET => world.evacuate(target)?,
             200 if version >= FIRE_RULESET => world.cut_firebreak(target)?,
             12 if version >= CAREER_RULESET => world.choose_track(target >> 3, target & 7)?,
+            LAND_CAREER_TAG if land => world.choose_track(target >> 4, target & 15)?,
             CHOICE_TAG if version >= CARD_RULESET => world.choose_card(target >> 3, target & 7)?,
             9 if version >= RELOCATION_RULESET => {
                 world.relocate_household(target / TOWN_COUNT, target % TOWN_COUNT)?;

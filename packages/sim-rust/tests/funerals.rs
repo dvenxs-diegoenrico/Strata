@@ -27,6 +27,7 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     traits: false,
     era_rules: false,
     discoveries: false,
+    land: false,
     codes: false,
 };
 const FUNERALS: CampaignOptions = CampaignOptions {
@@ -42,6 +43,7 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     traits: false,
     era_rules: false,
     discoveries: false,
+    land: false,
     codes: false,
     ..MIGRATION
 };

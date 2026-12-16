@@ -240,6 +240,7 @@ fn write_save_fixtures() {
         replay::encode(&game(CampaignOptions {
             era_rules: true,
             discoveries: true,
+            land: false,
             ..CampaignOptions::GAME
         })),
     ));

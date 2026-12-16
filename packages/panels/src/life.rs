@@ -1,8 +1,6 @@
 //! La ficha de la vida seguida: quién es, cómo está, su oficio y la actividad de su próxima
 //! jornada. Es el modo Vida del juego de macroquad, con las mismas palabras.
-use strata_sim::campaign::{
-    rank_title, track_count, track_name, Activity, Campaign, EventKind, Life, Relation,
-};
+use strata_sim::campaign::{rank_title, track_name, Activity, Campaign, EventKind, Life, Relation};
 use strata_sim::demo_world::{World, TOWN_NAMES};
 
 use crate::command::Command;
@@ -328,7 +326,7 @@ fn career(sheet: &mut Sheet, world: &World, campaign: &Campaign, id: usize, aliv
         Tone::Accent,
     ));
     if alive && can_switch(campaign, id) {
-        for t in 0..track_count() {
+        for t in 0..campaign.track_total() {
             sheet.right.push(Item::Row {
                 lead: track_name(t).into(),
                 text: if t == track {

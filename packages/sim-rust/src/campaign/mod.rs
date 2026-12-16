@@ -49,7 +49,9 @@ mod weather;
 pub use aftermath::AftermathTotals;
 pub use balance::{BALANCE_REVISION, LATEST_REVISION};
 pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
-pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
+pub use careers::{
+    all_track_count, locked_titles, rank_title, track_count, track_name, Job, RANKS,
+};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
@@ -388,6 +390,8 @@ pub struct Campaign {
     standing: BTreeMap<usize, [i8; 2]>,
     strained: std::collections::BTreeSet<usize>,
     careers: bool,
+    /// Land ladders on top of the four base careers (`careers.rs`, `careers_land.json`).
+    land: bool,
     jobs: BTreeMap<usize, Job>,
     falls: BTreeMap<usize, careers::Fall>,
     trade: bool,
@@ -533,6 +537,7 @@ impl Campaign {
             standing: BTreeMap::new(),
             strained: Default::default(),
             careers: false,
+            land: false,
             jobs: BTreeMap::new(),
             falls: BTreeMap::new(),
             trade: false,
@@ -1076,8 +1081,10 @@ impl Campaign {
             })
             .collect();
         let mut lost_harvest = 0u64;
-        let trait_mult: [u64; TOWN_COUNT] =
-            std::array::from_fn(|i| self.era_harvest(i, self.trait_harvest(i, 1_000)));
+        let (land_harvest, land_catch) = self.land_food(world);
+        let trait_mult: [u64; TOWN_COUNT] = std::array::from_fn(|i| {
+            self.era_harvest(i, self.trait_harvest(i, 1_000)) * land_harvest[i] / 1_000
+        });
         let caps: [u32; TOWN_COUNT] = std::array::from_fn(|i| self.granary_cap(&world.towns[i]));
         let crew = if self.crew_busy() {
             self.crew_percent()
@@ -1111,6 +1118,7 @@ impl Campaign {
             };
             let fishing_workers = available * (fishing_grounds / 45).min(15) / 100;
             fish_left[i] = (fishing_workers / 32).min(fishing_grounds / 2) * catch_percent / 100;
+            fish_left[i] = (u64::from(fish_left[i]) * land_catch[i] / 1_000) as u32;
             market.daily.fish_caught = fish_left[i];
             let potential = u64::from(available - fishing_workers)
                 * multiplier

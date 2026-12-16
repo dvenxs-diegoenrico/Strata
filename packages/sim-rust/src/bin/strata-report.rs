@@ -10,7 +10,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--land] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -47,6 +47,7 @@ struct Options {
     era_json: bool,
     codes: bool,
     discoveries: bool,
+    land: bool,
     stats: bool,
     stories: bool,
     series: bool,
@@ -92,6 +93,7 @@ fn options() -> Result<Option<Options>, String> {
         era_json: false,
         codes: false,
         discoveries: false,
+        land: false,
         stats: false,
         stories: false,
         series: false,
@@ -185,6 +187,7 @@ fn options() -> Result<Option<Options>, String> {
             "--era-json" => options.era_json = true,
             "--codes" => options.codes = true,
             "--discoveries" => options.discoveries = true,
+            "--land" => options.land = true,
             "--stories" => options.stories = true,
             "--tree" => {
                 let arg = value()?;
@@ -550,6 +553,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 era_rules: options.era_rules,
                 codes: options.codes,
                 discoveries: options.discoveries,
+                land: options.land,
             },
         )
     };

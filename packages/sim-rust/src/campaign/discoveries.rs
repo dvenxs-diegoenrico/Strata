@@ -469,7 +469,7 @@ impl Campaign {
                 wits[person.town] += u64::from(life.genes[0]);
             }
         }
-        let mut skill = vec![[0_u64; TOWN_COUNT]; careers::track_count()];
+        let mut skill = vec![[0_u64; TOWN_COUNT]; careers::all_track_count()];
         for (&id, job) in &self.jobs {
             skill[usize::from(job.track)][world.people[id].town] += u64::from(job.skill);
         }

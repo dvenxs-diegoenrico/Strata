@@ -80,7 +80,7 @@ impl EraState {
             fires: vec![0; rules.events.len()],
             started: vec![[None; TOWN_COUNT]; rules.modifiers.len()],
             spent: vec![[false; TOWN_COUNT]; rules.modifiers.len()],
-            closed: vec![[false; 11]; careers::track_count()],
+            closed: vec![[false; 11]; careers::all_track_count()],
             totals: EraTotals::default(),
             rules,
         }
