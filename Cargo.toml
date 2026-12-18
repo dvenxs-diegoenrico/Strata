@@ -11,3 +11,5 @@ rust-version = "1.97.1"
 [profile.web]
 inherits = "release"
 opt-level = "s"
+lto = "fat"
+codegen-units = 1
