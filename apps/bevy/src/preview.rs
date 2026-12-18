@@ -9,6 +9,7 @@ use strata_sim::terrain::Terrain;
 
 use crate::game::{words, Game, TitleRoot, EDGE, GOLD, MUTED, PANEL, TEXT};
 use crate::hud::UiFont;
+use crate::look::{view_point, PixelScreen};
 use crate::panels::Panels;
 use crate::plan::ground_hit;
 use crate::sim::Sim;
@@ -62,6 +63,7 @@ pub fn preview_world(
     windows: Query<&Window, With<PrimaryWindow>>,
     cameras: Query<(&Camera, &GlobalTransform), With<Camera3d>>,
     covers: Covers,
+    screens: Query<&Node, With<PixelScreen>>,
 ) {
     if !showing(&game, &panels) {
         preview.waiting = None;
@@ -93,7 +95,7 @@ pub fn preview_world(
             sim.start(seed, game.title.difficulty);
         }
     }
-    preview.tile = hovered(&sim, &windows, &cameras, &covers)
+    preview.tile = hovered(&sim, &windows, &cameras, &covers, &screens)
         .filter(|_| preview.seed == Some(sim.world().seed()))
         .and_then(|index| {
             let campaign = sim.world().campaign()?;
@@ -106,6 +108,7 @@ fn hovered(
     windows: &Query<&Window, With<PrimaryWindow>>,
     cameras: &Query<(&Camera, &GlobalTransform), With<Camera3d>>,
     covers: &Covers,
+    screens: &Query<&Node, With<PixelScreen>>,
 ) -> Option<usize> {
     let window = windows.iter().next()?;
     let cursor = window.cursor_position()?;
@@ -117,7 +120,9 @@ fn hovered(
         return None;
     }
     let (camera, transform) = cameras.iter().next()?;
-    let ray = camera.viewport_to_world(transform, cursor).ok()?;
+    let ray = camera
+        .viewport_to_world(transform, view_point(cursor, screens.iter().next()))
+        .ok()?;
     ground_hit(sim.world().campaign()?.terrain(), ray)
 }
 

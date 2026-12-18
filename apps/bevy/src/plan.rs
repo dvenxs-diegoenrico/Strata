@@ -8,6 +8,7 @@ use bevy::window::PrimaryWindow;
 use strata_panels::{inspector, settlement, Kind, View};
 use strata_sim::terrain::Terrain;
 
+use crate::look::{view_point, MarkMaterial, PixelScreen};
 use crate::panels::{Panels, Paper};
 use crate::relief;
 use crate::sim::Sim;
@@ -38,6 +39,7 @@ pub fn pick_tile(
     windows: Query<&Window, With<PrimaryWindow>>,
     cameras: Query<(&Camera, &GlobalTransform), With<Camera3d>>,
     papers: Query<(&ComputedNode, &UiGlobalTransform), With<Paper>>,
+    screens: Query<&Node, With<PixelScreen>>,
     sim: Res<Sim>,
     mut panels: ResMut<Panels>,
 ) {
@@ -67,7 +69,8 @@ pub fn pick_tile(
     let Some((camera, transform)) = cameras.iter().next() else {
         return;
     };
-    let Ok(ray) = camera.viewport_to_world(transform, cursor) else {
+    let point = view_point(cursor, screens.iter().next());
+    let Ok(ray) = camera.viewport_to_world(transform, point) else {
         return;
     };
     let Some(tile) = ground_hit(campaign.terrain(), ray) else {
@@ -104,11 +107,7 @@ pub struct TileMark;
 pub struct Laid(Option<(Kind, usize, Option<usize>, u32, u32)>);
 
 /// The hexagon and the two paints a mark is made of: pale for a usable tile, gold for the pick.
-type Shapes = Option<(
-    Handle<Mesh>,
-    Handle<StandardMaterial>,
-    Handle<StandardMaterial>,
-)>;
+type Shapes = Option<(Handle<Mesh>, Handle<MarkMaterial>, Handle<MarkMaterial>)>;
 
 /// Mark the tiles the planner can use (pale) and the one picked (gold).
 #[allow(clippy::too_many_arguments)]
@@ -118,7 +117,7 @@ pub fn mark_tiles(
     panels: Res<Panels>,
     marks: Query<Entity, With<TileMark>>,
     meshes: Option<ResMut<Assets<Mesh>>>,
-    materials: Option<ResMut<Assets<StandardMaterial>>>,
+    materials: Option<ResMut<Assets<MarkMaterial>>>,
     mut laid: Local<Laid>,
     mut shapes: Local<Shapes>,
 ) {
@@ -150,12 +149,8 @@ pub fn mark_tiles(
     };
     let (hex, site, picked) = shapes
         .get_or_insert_with(|| {
-            let flat = |color: Color| StandardMaterial {
-                base_color: color,
-                unlit: true,
-                alpha_mode: AlphaMode::Blend,
-                ..default()
-            };
+            // Our own flat shader: Bevy's StandardMaterial shader does not compile in Safari.
+            let flat = |color: Color| MarkMaterial::new(color);
             (
                 meshes.add(RegularPolygon::new(relief::RADIUS * 0.82, 6)),
                 materials.add(flat(Color::srgba(0.95, 0.86, 0.55, 0.32))),
@@ -169,18 +164,17 @@ pub fn mark_tiles(
     } else {
         Vec::new()
     };
-    let lay =
-        |commands: &mut Commands, tile: usize, material: &Handle<StandardMaterial>, lift: f32| {
-            let (x, y) = (tile % terrain.width, tile / terrain.width);
-            let [cx, cz] = relief::center(terrain, x, y);
-            commands.spawn((
-                TileMark,
-                Mesh3d(hex.clone()),
-                MeshMaterial3d(material.clone()),
-                Transform::from_xyz(cx, relief::height(terrain, tile) + lift, cz)
-                    .with_rotation(Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2)),
-            ));
-        };
+    let lay = |commands: &mut Commands, tile: usize, material: &Handle<MarkMaterial>, lift: f32| {
+        let (x, y) = (tile % terrain.width, tile / terrain.width);
+        let [cx, cz] = relief::center(terrain, x, y);
+        commands.spawn((
+            TileMark,
+            Mesh3d(hex.clone()),
+            MeshMaterial3d(material.clone()),
+            Transform::from_xyz(cx, relief::height(terrain, tile) + lift, cz)
+                .with_rotation(Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2)),
+        ));
+    };
     for &tile in &sites {
         lay(&mut commands, tile, &site, 0.03);
     }

@@ -4,6 +4,11 @@
 //! of the whole island down to street level, and the scale ladder names where it is.
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
+use bevy::ui::{ComputedNode, UiGlobalTransform};
+use bevy::window::PrimaryWindow;
+
+use crate::game::TourRoot;
+use crate::panels::Paper;
 
 /// Close enough to see a person at about 30 art pixels tall (part 4, docs/BEVY_PORT.md).
 pub const MIN_DISTANCE: f32 = 1.2;
@@ -112,14 +117,42 @@ impl Orbit {
     }
 }
 
+/// The interface over the island that a drag must not start on: a docked panel and the guide's card.
+type Covers<'w, 's> = Query<
+    'w,
+    's,
+    (&'static ComputedNode, &'static UiGlobalTransform),
+    Or<(With<Paper>, With<TourRoot>)>,
+>;
+
+#[allow(clippy::too_many_arguments)]
 pub fn control_orbit(
     time: Res<Time>,
     keys: Res<ButtonInput<KeyCode>>,
     buttons: Res<ButtonInput<MouseButton>>,
     motion: Res<AccumulatedMouseMotion>,
     scroll: Res<AccumulatedMouseScroll>,
+    windows: Query<&Window, With<PrimaryWindow>>,
+    covers: Covers,
+    mut grabbed: Local<bool>,
     mut cameras: Query<(&mut Orbit, &mut Transform)>,
 ) {
+    // A drag turns the camera only when it starts on the island, not on a docked panel or the
+    // guide's card, so pressing a button there doesn't swing the view.
+    if buttons.just_pressed(MouseButton::Left) {
+        let cursor = windows
+            .iter()
+            .next()
+            .and_then(Window::physical_cursor_position);
+        *grabbed = cursor.is_some_and(|cursor| {
+            !covers
+                .iter()
+                .any(|(node, transform)| node.contains_point(*transform, cursor))
+        });
+    }
+    if !buttons.pressed(MouseButton::Left) {
+        *grabbed = false;
+    }
     let dt = time.delta_secs().min(0.1);
     let steps = match scroll.unit {
         MouseScrollUnit::Line => scroll.delta.y,
@@ -141,7 +174,7 @@ pub fn control_orbit(
         }
     }
     for (mut orbit, mut transform) in &mut cameras {
-        if buttons.pressed(MouseButton::Left) {
+        if *grabbed {
             orbit.yaw -= motion.delta.x * 0.006;
         }
         if keys.pressed(KeyCode::KeyQ) {

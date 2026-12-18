@@ -35,7 +35,9 @@ pub struct LookPlugin;
 impl Plugin for LookPlugin {
     fn build(&self, app: &mut App) {
         embedded_asset!(app, "shaders/toon.wesl");
+        embedded_asset!(app, "shaders/mark.wesl");
         app.add_plugins(MaterialPlugin::<ToonMaterial>::default())
+            .add_plugins(MaterialPlugin::<MarkMaterial>::default())
             .add_systems(Startup, setup_pixel_view.after(crate::spawn_world))
             .add_systems(
                 Update,
@@ -81,6 +83,33 @@ pub struct ToonMaterial {
 impl Material for ToonMaterial {
     fn fragment_shader() -> ShaderRef {
         "embedded://strata_bevy/shaders/toon.wesl".into()
+    }
+}
+
+/// Flat, see-through paint for the tile marks of the planner. Bevy's own `StandardMaterial`
+/// shader keeps a texture in a `let`, which Safari's WebGPU refuses, so the marks use this one.
+#[derive(Asset, TypePath, AsBindGroup, Clone, Debug)]
+pub struct MarkMaterial {
+    /// Linear color with alpha.
+    #[uniform(0)]
+    pub color: Vec4,
+}
+
+impl MarkMaterial {
+    pub fn new(color: Color) -> Self {
+        Self {
+            color: Vec4::from_array(color.to_linear().to_f32_array()),
+        }
+    }
+}
+
+impl Material for MarkMaterial {
+    fn fragment_shader() -> ShaderRef {
+        "embedded://strata_bevy/shaders/mark.wesl".into()
+    }
+
+    fn alpha_mode(&self) -> AlphaMode {
+        AlphaMode::Blend
     }
 }
 
@@ -188,6 +217,20 @@ pub struct PixelView {
 #[derive(Component)]
 pub struct PixelScreen;
 
+/// Where a window point (logical pixels, as `Window::cursor_position`) falls in the small image the
+/// 3D camera draws into, the viewport `Camera::viewport_to_world` expects. `screen` is the node
+/// that shows the image big; without it (headless tests) the camera draws to the window itself.
+pub fn view_point(cursor: Vec2, screen: Option<&Node>) -> Vec2 {
+    let Some(screen) = screen else {
+        return cursor;
+    };
+    let at = |value: Val| match value {
+        Val::Px(px) => px,
+        _ => 0.0,
+    };
+    (cursor - Vec2::new(at(screen.left), at(screen.top))) / PIXEL as f32
+}
+
 fn new_target(grid: PixelGrid) -> Image {
     let mut image = Image::new_target_texture(
         grid.size.x,
@@ -200,8 +243,10 @@ fn new_target(grid: PixelGrid) -> Image {
     image
 }
 
+/// The window in logical pixels, the unit the UI node that shows the image is sized in. Physical
+/// pixels would make the picture twice too big on a screen with scale factor 2 (an iPad, a Mac).
 fn window_size(window: &Window) -> UVec2 {
-    UVec2::new(window.physical_width(), window.physical_height()).max(UVec2::ONE)
+    UVec2::new(window.width().ceil() as u32, window.height().ceil() as u32).max(UVec2::ONE)
 }
 
 fn setup_pixel_view(
@@ -308,6 +353,27 @@ mod tests {
 
     fn grid() -> PixelGrid {
         PixelGrid::for_window(UVec2::new(1280, 864))
+    }
+
+    #[test]
+    fn a_window_point_maps_onto_the_small_image() {
+        let offset = PixelGrid::offset(Vec2::ZERO);
+        let screen = Node {
+            left: px(offset.x),
+            top: px(offset.y),
+            ..default()
+        };
+        // The window's top left corner sits MARGIN art pixels into the image.
+        let corner = view_point(Vec2::ZERO, Some(&screen));
+        assert_eq!(corner, Vec2::splat(MARGIN as f32));
+        // One art pixel further in the window is one pixel further in the image.
+        let next = view_point(Vec2::new(PIXEL as f32, 2.0 * PIXEL as f32), Some(&screen));
+        assert_eq!(next - corner, Vec2::new(1.0, 2.0));
+        // Without the pixel view the camera draws to the window itself.
+        assert_eq!(
+            view_point(Vec2::new(10.0, 20.0), None),
+            Vec2::new(10.0, 20.0)
+        );
     }
 
     /// Projects a world point to art pixels of the small image (x right, y up).
