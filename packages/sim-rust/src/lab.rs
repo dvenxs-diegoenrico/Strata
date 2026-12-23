@@ -214,7 +214,7 @@ impl CampaignOptions {
         offices: false,
         codes: false,
     };
-    /// Every calibrated layer. `era_rules` and `discoveries` stay out until calibrated (PROGRESS.md).
+    /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
     pub const ALL: Self = Self {
         careers: true,
         trade: true,
@@ -238,7 +238,7 @@ impl CampaignOptions {
         economy: true,
         traits: true,
         era_rules: false,
-        discoveries: false,
+        discoveries: true,
         land: false,
         offices: false,
         codes: true,

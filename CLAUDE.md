@@ -37,8 +37,11 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   It is off in the game and out of the Lab's `all` until calibrated.
 - Discovery layer (`campaign/discoveries.rs`, `data/world/discoveries.json`, DESIGN §9): per-town knowledge per field,
   techniques with prerequisites (held while knowledge stays over the threshold), eras as labels that follow what is held
-  (can fall back; eras 4-7 have `requires: null`). Version-word bit 19, needs `careers`; off in the game and out of `all`.
-  Its hooks (harvest, watch, theft, fire, rebuild, `rank_closed`) return their input unchanged when the layer is off.
+  (can fall back; eras 4-7 have `requires: null`). Knowledge diffuses only between towns in contact (no war; a pact or
+  relation >= `contactRelation`). Legacy version-word bit 19 / layout-2 extra flag 3, needs `careers`; **on in the game
+  and in `all`** since 2026-12-23. Its hooks (harvest, watch, theft, fire, rebuild, `rank_closed`) return their input
+  unchanged when the layer is off. `discovery_view.rs` gives the panels field progress and technique names; the
+  Gobierno panel shows a «Saber» section and the status line the era.
 - Land careers (`campaign/careers.rs` + `data/world/careers_land.json`): five land ladders after the four base ones, chosen
   with town terrain; farming/fishing skill raise food (`land_food`). Layout-2 extra flag bit 4, needs `careers`; career
   choices use tag 204. Off in the game and out of `all`; without it careers behave exactly as before.

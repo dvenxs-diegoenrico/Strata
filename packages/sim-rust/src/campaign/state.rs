@@ -117,7 +117,7 @@ impl CampaignOptions {
         traits: true,
         codes: true,
         era_rules: false,
-        discoveries: false,
+        discoveries: true,
         land: false,
         offices: false,
     };

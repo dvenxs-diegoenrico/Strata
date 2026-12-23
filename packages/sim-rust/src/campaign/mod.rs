@@ -19,6 +19,7 @@ mod council;
 mod damage;
 mod diplomacy;
 mod discoveries;
+mod discovery_view;
 mod economy;
 mod epidemics;
 mod era_layer;
@@ -60,6 +61,7 @@ pub use discoveries::{
     era_ids, era_reachable, technique_ids, technique_needs, DiscoveryTotals,
     Effects as DiscoveryEffects,
 };
+pub use discovery_view::FieldProgress;
 pub use economy::{EconomyMonth, HungerDeaths};
 pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};

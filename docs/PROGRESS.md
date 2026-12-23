@@ -1,5 +1,46 @@
 # STRATA — progress log
 
+## El saber entra en el juego: eras y técnicas visibles, difusión por contacto (2026-12-23)
+
+**Construido.** La capa `discoveries` pasa a `CampaignOptions::GAME` y a `all`. Las partidas guardadas llevan su
+bandera (formato 2, bandera extra 3; formato viejo, bit 19), así que una partida anterior se sigue reproduciendo con la
+capa apagada, como se jugó: no hace falta versión nueva. Lo que ve el jugador: la línea de estado añade la era de la isla;
+el panel Gobierno (O) tiene una sección «Saber» con el emblema de la era (los 7 emblemas ya estaban en
+`assets/packed`), una barra por campo hacia su próxima técnica y las técnicas que domina el pueblo; la crónica ya
+mostraba los sucesos `Discovery` y `Era` con su causa. `campaign/discovery_view.rs` da al panel el progreso por campo y
+los nombres; `strata_panels::government::era_badge` traduce era → emblema (prueba: los 7 existen en el atlas).
+
+**Cambios de reglas al entrar en el juego** (medidos con las pruebas de M2 y de economía, que fallaron con la capa tal
+cual y no se tocaron):
+- La difusión tiraba de cada pueblo hacia el mejor de la isla, aunque estuvieran en guerra: los pueblos se parecían
+  demasiado (semilla 2: rango de población 222 ‰ en el año 100, mínimo 300; solo 2 conjuntos de leyes, mínimo 3). Ahora
+  el saber solo fluye entre pueblos en contacto (DESIGN §9.3): no en guerra, y con pacto o relación ≥ `contactRelation`
+  (0); un pueblo vacío no enseña. Prueba nueva: tras 60 años algún campo difiere ≥ 200 ‰ entre pueblos (medido 375-550).
+- Las tres técnicas agrícolas sumaban +140 ‰ de cosecha y la cosecha superaba el 110 % del consumo (semilla 2: 112 %).
+  Ahora +20/+30/+20 = +70 ‰; la semilla 2 queda en 110 %, justo en el límite: es la primera que vigilar.
+
+**Medido** (`docs/audit/game_discoveries_2026-12-23.*`, 50 semillas × 100 años, capas del juego, determinismo idéntico
+en dos pasadas), contra el juego sin la capa (`game_revision0_2026-12-16.*`):
+
+| Métrica | Sin saber | Con saber |
+|---|---|---|
+| Finales: guerra civil / destitución / hambruna / motines / continuidad (‰) | 520 / 20 / 340 / 40 / 80 | 480 / 80 / 280 / 20 / 140 |
+| Muertes por hambre (mediana) | 609 | 559 |
+| Población final (mediana, mínimo) | 1506, 450 | 1491, 475 |
+| Motines / destituciones / alzamientos (mediana) | 133 / 27 / 9 | 131 / 28 / 10 |
+| Era 2 / era 3 (semillas, año mediano) | — | 100 % año 18 / 64 % año 80 |
+| Era al final: orígenes / agraria / mercantil (‰) | — | 140 / 220 / 640 |
+| Técnicas ganadas / perdidas (mediana); conjuntos distintos entre pueblos | — | 41 / 9; 3 (2-5) |
+| ms por partida (mediana) | 9250 | 10543 (máquina compartida; la capa no tira dados) |
+
+**Decisiones.** (1) Sin versión de replay: el formato guarda qué capas lleva cada partida. (2) Las pruebas que fijaban
+«fuera del juego» se cambiaron a propósito: `the_lab_pulls_in_careers_and_the_game_plays_with_discoveries` y la de «sin la
+capa no cambia nada», que ahora apaga la capa explícitamente. (3) `strata-report --juego` ya la incluye.
+
+**Preguntas abiertas.** El 14 % de las semillas acaba en la era de los orígenes: alguna técnica de la era 2 se pierde en
+toda la isla tras una caída de población. Es el «retroceso» de §9.4, pero conviene mirar si ocurre por despoblación real o
+por umbrales justos. Eras 4-7 siguen sin reglas. El paquete de era (`era_rules`) aún no cambia con la era actual.
+
 ## Oficios v2, etapa 2: familias Estado y Fuerza (capa `offices`, bandera 5 del formato 2, fuera de «all» y del juego)
 
 - **Datos:** `data/world/careers_offices.json`, diez escalas después de las de la tierra (DESIGN §10.4): Administración,
