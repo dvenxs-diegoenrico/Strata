@@ -681,9 +681,6 @@ impl Campaign {
     pub fn terrain(&self) -> &Terrain {
         &self.terrain
     }
-    pub fn uses_archipelago(&self) -> bool {
-        self.map_rules != MapRules::Original
-    }
     pub(crate) fn map_rules(&self) -> MapRules {
         self.map_rules
     }

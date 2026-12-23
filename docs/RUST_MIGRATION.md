@@ -145,7 +145,7 @@ original.
   transformaciones UV de `manifest.json`. Se dibujan agua animada, barcas,
   edificios y figuras de residentes. Los paseos son de presentación, con
   un elenco vinculado a IDs de habitantes vivos del motor.
-- La rama `claude/life-choose` y `docs/VIEW_BRIDGE.md` informaron la
+- La rama `claude/life-choose` y `docs/VIEW_BRIDGE.md` (borrado; en la revisión 0.7.1) informaron la
   primera tarjeta de actividad. El jugador puede elegir descanso o
   trabajo adicional en la cosecha una vez por mes y ver el resultado en
   la crónica. El catálogo y la frecuencia semanal del original quedan

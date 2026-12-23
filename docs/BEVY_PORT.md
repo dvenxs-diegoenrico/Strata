@@ -22,7 +22,7 @@ para llegar a la calidad de la Biblia de arte v2 (borrador vivo, fuera del repo;
 | `tools/strata` | Se conserva. Desde la parte 7, `jugar`, `web`, `windows` y `mac` usan Bevy; `clasico`, `visor` y `vida` se fueron con macroquad. |
 | `apps/native` (macroquad, ~16 mil líneas) | Se reescribió por partes en `apps/bevy` y se retiró el 13 de diciembre de 2026. |
 | `vendor/macroquad` | Se borró con `apps/native`. |
-| `tools/viewer-3d` (Three.js) | Referencia visual del HD-2D; se retira cuando Bevy lo supere. |
+| `tools/viewer-3d` (Three.js) | Retirado el 23 de diciembre de 2026 (solo quedaba su README); el código está en la revisión 0.7.1. |
 
 Regla del puente: la presentación nunca escribe estado de la simulación salvo por comandos (regla 9 de `CLAUDE.md`).
 En Bevy eso queda así: el `World` vive en un recurso `Sim`; los sistemas de vista lo piden como `Res<Sim>` (solo

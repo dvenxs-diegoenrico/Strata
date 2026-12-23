@@ -253,29 +253,3 @@ impl Canvas {
         v
     }
 }
-
-/// Opaque 2x2 a/b/b/a blocks (noisy dithering).
-pub fn checkerboard_count(c: &Canvas) -> usize {
-    let mut n = 0;
-    for y in 0..c.h - 1 {
-        for x in 0..c.w - 1 {
-            let (a, b, cc, d) = (
-                c.get(x, y),
-                c.get(x + 1, y),
-                c.get(x, y + 1),
-                c.get(x + 1, y + 1),
-            );
-            if a.is_some()
-                && b.is_some()
-                && cc.is_some()
-                && d.is_some()
-                && a == d
-                && b == cc
-                && a != b
-            {
-                n += 1;
-            }
-        }
-    }
-    n
-}

@@ -296,46 +296,6 @@ fn transfer_to_treasury(
     treasury[town] += amount;
 }
 
-impl World {
-    /// A campaign with every rule set on, including law and justice. Justice needs the state:
-    /// the watch is paid from the treasury.
-    pub fn new_campaign_with_law(seed: u32, founders: u32, difficulty: Difficulty) -> Self {
-        Self::new_campaign_with_options(
-            seed,
-            founders,
-            difficulty,
-            CampaignOptions {
-                careers: true,
-                trade: true,
-                state: true,
-                justice: true,
-                rumors: false,
-                unrest: false,
-                polity: false,
-                council: false,
-                rebellion: false,
-                diplomacy: false,
-                migration: false,
-                funerals: false,
-                floods: false,
-                spoilage: false,
-                epidemics: false,
-                volcano: false,
-                fire: false,
-                damage: false,
-                aftermath: false,
-                economy: false,
-                traits: false,
-                era_rules: false,
-                discoveries: false,
-                land: false,
-                offices: false,
-                codes: false,
-            },
-        )
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
