@@ -1,0 +1,304 @@
+//! Tools of the trades (DESIGN §7 and the six professions of the art pipeline): each is written
+//! once, upright with its handle along +y, in "figure units" (a person is 16 units tall), and a
+//! `Frame` stands it on the ground for the catalog or puts it in a figure's hand.
+use super::{extrude, Builder, Frame, Model};
+
+/// One figure unit in world units: a person (16 units) is 0.075 tall, as in `people::HEIGHT`.
+pub(crate) const U: f32 = 0.075 / 16.0;
+
+pub const MODELS: &[Model] = &[
+    Model {
+        id: "tool_axe",
+        nombre: "Hacha",
+        build: |b| axe(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_hoe",
+        nombre: "Azada",
+        build: |b| hoe(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_sickle",
+        nombre: "Hoz",
+        build: |b| sickle(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_scythe",
+        nombre: "Guadaña",
+        build: |b| scythe(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_hammer",
+        nombre: "Martillo",
+        build: |b| hammer(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_pick",
+        nombre: "Pico",
+        build: |b| pick(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_shovel",
+        nombre: "Pala",
+        build: |b| shovel(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_pitchfork",
+        nombre: "Horca",
+        build: |b| pitchfork(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_rod",
+        nombre: "Caña de pescar",
+        build: |b| rod(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_bucket",
+        nombre: "Cubo",
+        build: |b| bucket(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_mortar",
+        nombre: "Mortero",
+        build: |b| mortar(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_scale",
+        nombre: "Balanza",
+        build: |b| scale(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_staff",
+        nombre: "Báculo",
+        build: |b| staff(b, &Frame::ground(U)),
+    },
+];
+
+fn handle(b: &mut Builder, f: &Frame, from: f32, to: f32, wood: &str) {
+    let color = b.color(wood);
+    b.beam(
+        f.p(0.0, from, 0.0),
+        f.p(0.0, to, 0.0),
+        0.75 * f.scale,
+        color,
+    );
+}
+
+pub(crate) fn axe(b: &mut Builder, f: &Frame) {
+    handle(b, f, 0.0, 11.0, "wood_mid");
+    let steel = b.color("rock_light");
+    let edge = b.color("bone");
+    extrude(
+        b,
+        f,
+        &[(0.3, 8.3), (2.6, 7.7), (2.6, 10.5), (0.3, 9.9)],
+        -0.4,
+        0.4,
+        steel,
+    );
+    extrude(
+        b,
+        f,
+        &[(2.6, 7.7), (3.5, 7.3), (3.5, 10.9), (2.6, 10.5)],
+        -0.25,
+        0.25,
+        edge,
+    );
+}
+
+pub(crate) fn hoe(b: &mut Builder, f: &Frame) {
+    handle(b, f, 0.0, 13.0, "wood_light");
+    let iron = b.color("rock_mid");
+    b.beam(
+        f.p(0.0, 12.5, 0.0),
+        f.p(0.0, 12.5, 2.4),
+        0.6 * f.scale,
+        iron,
+    );
+    let blade = b.color("rock_light");
+    extrude(
+        b,
+        f,
+        &[(-1.5, 10.2), (1.5, 10.2), (1.5, 12.8), (-1.5, 12.8)],
+        2.2,
+        2.6,
+        blade,
+    );
+}
+
+pub(crate) fn sickle(b: &mut Builder, f: &Frame) {
+    handle(b, f, 0.0, 4.0, "wood_dark");
+    let steel = b.color("rock_light");
+    // The blade is an arc of short beams that opens to the right.
+    let arc = |k: f32| -> (f32, f32) {
+        let a = -1.2 + k * 0.55;
+        (2.6 + 2.6 * -a.cos(), 6.4 + 2.6 * a.sin())
+    };
+    for k in 0..6 {
+        let (ax, ay) = arc(k as f32);
+        let (bx, by) = arc(k as f32 + 1.0);
+        b.beam(f.p(ax, ay, 0.0), f.p(bx, by, 0.0), 0.55 * f.scale, steel);
+    }
+}
+
+pub(crate) fn scythe(b: &mut Builder, f: &Frame) {
+    handle(b, f, 0.0, 15.0, "wood_mid");
+    let wood = b.color("wood_dark");
+    b.beam(f.p(0.0, 6.0, 0.0), f.p(0.0, 6.0, 1.6), 0.6 * f.scale, wood);
+    b.beam(
+        f.p(0.0, 10.0, 0.0),
+        f.p(0.0, 10.0, 1.6),
+        0.6 * f.scale,
+        wood,
+    );
+    let steel = b.color("rock_light");
+    extrude(
+        b,
+        f,
+        &[(0.0, 15.2), (7.5, 13.2), (0.0, 13.9)],
+        -0.2,
+        0.2,
+        steel,
+    );
+}
+
+pub(crate) fn hammer(b: &mut Builder, f: &Frame) {
+    handle(b, f, 0.0, 9.0, "wood_mid");
+    let iron = b.color("rock_dark");
+    b.beam(f.p(-2.2, 9.2, 0.0), f.p(2.2, 9.2, 0.0), 2.0 * f.scale, iron);
+}
+
+pub(crate) fn pick(b: &mut Builder, f: &Frame) {
+    handle(b, f, 0.0, 12.0, "wood_mid");
+    let iron = b.color("rock_mid");
+    for side in [-1.0, 1.0] {
+        b.beam(
+            f.p(0.0, 12.2, 0.0),
+            f.p(side * 2.4, 12.0, 0.0),
+            0.9 * f.scale,
+            iron,
+        );
+        b.beam(
+            f.p(side * 2.4, 12.0, 0.0),
+            f.p(side * 4.4, 10.8, 0.0),
+            0.6 * f.scale,
+            iron,
+        );
+    }
+}
+
+pub(crate) fn shovel(b: &mut Builder, f: &Frame) {
+    handle(b, f, 4.0, 14.0, "wood_light");
+    let wood = b.color("wood_dark");
+    b.beam(
+        f.p(-1.1, 14.0, 0.0),
+        f.p(1.1, 14.0, 0.0),
+        0.7 * f.scale,
+        wood,
+    );
+    let steel = b.color("rock_light");
+    extrude(
+        b,
+        f,
+        &[(-1.7, 4.6), (-1.4, 0.8), (0.0, 0.0), (1.4, 0.8), (1.7, 4.6)],
+        -0.2,
+        0.2,
+        steel,
+    );
+}
+
+pub(crate) fn pitchfork(b: &mut Builder, f: &Frame) {
+    handle(b, f, 0.0, 10.5, "wood_light");
+    let iron = b.color("rock_mid");
+    b.beam(
+        f.p(-1.9, 10.5, 0.0),
+        f.p(1.9, 10.5, 0.0),
+        0.5 * f.scale,
+        iron,
+    );
+    for x in [-1.9, 0.0, 1.9] {
+        b.beam(f.p(x, 10.5, 0.0), f.p(x, 14.5, 0.0), 0.4 * f.scale, iron);
+    }
+}
+
+pub(crate) fn rod(b: &mut Builder, f: &Frame) {
+    let cane = b.color("wood_light");
+    b.beam(
+        f.p(0.0, 0.0, 0.0),
+        f.p(0.0, 15.0, 3.2),
+        0.45 * f.scale,
+        cane,
+    );
+    let grip = b.color("wood_dark");
+    b.beam(f.p(0.0, 0.0, 0.0), f.p(0.0, 2.6, 0.55), 0.8 * f.scale, grip);
+    let line = b.color("bone");
+    b.beam(
+        f.p(0.0, 15.0, 3.2),
+        f.p(0.0, 8.0, 3.8),
+        0.18 * f.scale,
+        line,
+    );
+    let float = b.color("berry");
+    b.beam(f.p(0.0, 8.0, 3.8), f.p(0.0, 7.0, 3.8), 0.7 * f.scale, float);
+}
+
+pub(crate) fn bucket(b: &mut Builder, f: &Frame) {
+    let (staves, hoop, water) = (
+        b.color("wood_mid"),
+        b.color("rock_dark"),
+        b.color("water_shallow"),
+    );
+    let k = f.scale;
+    b.prism(f.p(0.0, 0.0, 0.0), 2.5 * k, 3.8 * k, 8, staves, water, 0.0);
+    b.prism(f.p(0.0, 2.6, 0.0), 2.62 * k, 0.5 * k, 8, hoop, hoop, 0.0);
+    let rope = b.color("thatch_dark");
+    let points = [(-2.5, 3.8), (-1.5, 5.8), (1.5, 5.8), (2.5, 3.8)];
+    for pair in points.windows(2) {
+        b.beam(
+            f.p(pair[0].0, pair[0].1, 0.0),
+            f.p(pair[1].0, pair[1].1, 0.0),
+            0.35 * k,
+            rope,
+        );
+    }
+}
+
+pub(crate) fn mortar(b: &mut Builder, f: &Frame) {
+    let (stone, hollow, herb) = (
+        b.color("rock_light"),
+        b.color("rock_dark"),
+        b.color("leaf_mid"),
+    );
+    let k = f.scale;
+    b.prism(f.p(0.0, 0.0, 0.0), 1.6 * k, 0.6 * k, 8, stone, stone, 0.0);
+    b.prism(f.p(0.0, 0.6, 0.0), 2.4 * k, 2.2 * k, 8, stone, hollow, 0.0);
+    b.prism(f.p(0.0, 2.8, 0.0), 1.5 * k, 0.12 * k, 8, herb, herb, 0.3);
+    let pestle = b.color("bone");
+    b.beam(f.p(0.4, 2.6, 0.0), f.p(2.6, 6.0, 0.8), 0.9 * k, pestle);
+}
+
+pub(crate) fn scale(b: &mut Builder, f: &Frame) {
+    let (brass, gold, cord) = (
+        b.color("brass"),
+        b.color("pale_gold"),
+        b.color("thatch_dark"),
+    );
+    let k = f.scale;
+    b.prism(f.p(0.0, 0.0, 0.0), 1.8 * k, 0.6 * k, 6, brass, brass, 0.0);
+    b.beam(f.p(0.0, 0.6, 0.0), f.p(0.0, 8.6, 0.0), 0.6 * k, brass);
+    b.beam(f.p(-4.2, 8.2, 0.0), f.p(4.2, 8.2, 0.0), 0.5 * k, brass);
+    for side in [-1.0, 1.0] {
+        let x = side * 4.2;
+        b.beam(f.p(x, 8.2, 0.0), f.p(x - 1.0, 4.4, 0.0), 0.16 * k, cord);
+        b.beam(f.p(x, 8.2, 0.0), f.p(x + 1.0, 4.4, 0.0), 0.16 * k, cord);
+        b.prism(f.p(x, 4.0, 0.0), 1.6 * k, 0.4 * k, 6, gold, gold, 0.0);
+    }
+}
+
+pub(crate) fn staff(b: &mut Builder, f: &Frame) {
+    handle(b, f, 0.0, 16.0, "wood_dark");
+    let (brass, gold) = (b.color("brass"), b.color("pale_gold"));
+    let k = f.scale;
+    b.prism(f.p(0.0, 15.6, 0.0), 0.9 * k, 0.6 * k, 6, brass, brass, 0.0);
+    b.cone(f.p(0.0, 16.2, 0.0), 1.1 * k, 1.8 * k, 4, gold, 0.0);
+}

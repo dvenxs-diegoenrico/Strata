@@ -8,10 +8,12 @@ use bevy::prelude::*;
 
 pub mod atlas;
 pub mod camera;
+pub mod catalog;
 pub mod game;
 pub mod hd2d;
 pub mod hud;
 pub mod icons;
+pub mod kit;
 pub mod look;
 pub mod palette;
 pub mod panels;

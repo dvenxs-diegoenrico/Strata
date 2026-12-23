@@ -85,6 +85,9 @@ pub fn house_spot(terrain: &Terrain, index: usize, slot: usize) -> (Point, f32) 
 pub(crate) struct Builder<'a> {
     pub(crate) mesh: ReliefMesh,
     palette: &'a Palette,
+    /// Color names that were asked for and are not in the palette (they fall back to ink). The
+    /// model kit's tests keep this empty, so a typo never ships as a black face.
+    pub(crate) missing: std::cell::RefCell<Vec<String>>,
 }
 
 pub(crate) fn sub(a: Point, b: Point) -> Point {
@@ -104,7 +107,7 @@ pub(crate) fn dot(a: Point, b: Point) -> f32 {
 }
 
 pub(crate) fn normalize(a: Point) -> Point {
-    let length = dot(a, a).sqrt().max(1e-6);
+    let length = dot(a, a).sqrt().max(1e-20);
     [a[0] / length, a[1] / length, a[2] / length]
 }
 
@@ -113,11 +116,110 @@ impl<'a> Builder<'a> {
         Self {
             mesh: ReliefMesh::default(),
             palette,
+            missing: Default::default(),
         }
     }
 
     pub(crate) fn color(&self, name: &str) -> [f32; 4] {
-        self.palette.get(name).unwrap_or(self.palette.ink).linear()
+        match self.palette.get(name) {
+            Some(swatch) => swatch.linear(),
+            None => {
+                self.missing.borrow_mut().push(name.to_string());
+                self.palette.ink.linear()
+            }
+        }
+    }
+
+    /// A box between two points, `thick` wide, at any angle: handles, poles, beams, limbs.
+    pub(crate) fn beam(&mut self, a: Point, b: Point, thick: f32, color: [f32; 4]) {
+        let along = normalize(sub(b, a));
+        let up = if along[1].abs() > 0.9 {
+            [1.0, 0.0, 0.0]
+        } else {
+            [0.0, 1.0, 0.0]
+        };
+        let u = normalize(cross(along, up)).map(|v| v * thick / 2.0);
+        let v = normalize(cross(along, u)).map(|v| v * thick / 2.0);
+        let corner = |p: Point, su: f32, sv: f32| -> Point {
+            [
+                p[0] + su * u[0] + sv * v[0],
+                p[1] + su * u[1] + sv * v[1],
+                p[2] + su * u[2] + sv * v[2],
+            ]
+        };
+        let signs = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)];
+        let inside = [
+            (a[0] + b[0]) / 2.0,
+            (a[1] + b[1]) / 2.0,
+            (a[2] + b[2]) / 2.0,
+        ];
+        for k in 0..4 {
+            let (au, av) = signs[k];
+            let (bu, bv) = signs[(k + 1) % 4];
+            self.face(
+                &[
+                    corner(a, au, av),
+                    corner(a, bu, bv),
+                    corner(b, bu, bv),
+                    corner(b, au, av),
+                ],
+                color,
+                inside,
+            );
+        }
+        for end in [a, b] {
+            let cap: Vec<Point> = signs.iter().map(|&(su, sv)| corner(end, su, sv)).collect();
+            self.face(&cap, color, inside);
+        }
+    }
+
+    /// An upright prism with `sides` faces (a barrel, a well, a tower, a trunk) and a lid.
+    pub(crate) fn prism(
+        &mut self,
+        at: Point,
+        radius: f32,
+        height: f32,
+        sides: usize,
+        walls: [f32; 4],
+        lid: [f32; 4],
+        twist: f32,
+    ) {
+        let ring = |y: f32| -> Vec<Point> {
+            (0..sides)
+                .map(|k| {
+                    let a = twist + k as f32 * std::f32::consts::TAU / sides as f32;
+                    [
+                        at[0] + radius * a.cos(),
+                        at[1] + y,
+                        at[2] + radius * a.sin(),
+                    ]
+                })
+                .collect()
+        };
+        let (low, high) = (ring(0.0), ring(height));
+        let inside = [at[0], at[1] + height / 2.0, at[2]];
+        for k in 0..sides {
+            let n = (k + 1) % sides;
+            self.face(&[low[k], low[n], high[n], high[k]], walls, inside);
+        }
+        self.face(&high, lid, inside);
+    }
+
+    /// A hip roof over a `size` block: four slopes that meet in one point.
+    pub(crate) fn pyramid(&mut self, at: Point, yaw: f32, size: Point, rise: f32, roof: [f32; 4]) {
+        let (s, c) = yaw.sin_cos();
+        let local = |x: f32, y: f32, z: f32| -> Point {
+            [at[0] + x * c - z * s, at[1] + y, at[2] + x * s + z * c]
+        };
+        let (w, h, d) = (size[0] / 2.0 + 0.02, size[1], size[2] / 2.0 + 0.02);
+        let apex = local(0.0, h + rise, 0.0);
+        let inside = local(0.0, h + rise / 3.0, 0.0);
+        let corners = [(-w, -d), (w, -d), (w, d), (-w, d)];
+        for k in 0..4 {
+            let (ax, az) = corners[k];
+            let (bx, bz) = corners[(k + 1) % 4];
+            self.face(&[local(ax, h, az), local(bx, h, bz), apex], roof, inside);
+        }
     }
 
     /// One flat-shaded convex polygon, wound to face away from `inside`.
@@ -181,7 +283,7 @@ impl<'a> Builder<'a> {
     }
 
     /// A gable roof over a `size` block: two slopes and two triangular ends.
-    fn gable(
+    pub(crate) fn gable(
         &mut self,
         at: Point,
         yaw: f32,
@@ -220,7 +322,7 @@ impl<'a> Builder<'a> {
     }
 
     /// A pyramid or cone with `sides` faces around a vertical axis, plus its base.
-    fn cone(
+    pub(crate) fn cone(
         &mut self,
         at: Point,
         radius: f32,
@@ -244,7 +346,14 @@ impl<'a> Builder<'a> {
     }
 
     /// A canopy of leaves: two cones base to base.
-    fn crown(&mut self, at: Point, radius: f32, height: f32, color: [f32; 4], twist: f32) {
+    pub(crate) fn crown(
+        &mut self,
+        at: Point,
+        radius: f32,
+        height: f32,
+        color: [f32; 4],
+        twist: f32,
+    ) {
         let middle = [at[0], at[1] + height * 0.4, at[2]];
         let inside = middle;
         let ring: Vec<Point> = (0..6)
@@ -264,7 +373,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn trunk(&mut self, at: Point, height: f32) {
+    pub(crate) fn trunk(&mut self, at: Point, height: f32) {
         let color = self.color("wood_dark");
         self.block(at, 0.0, [0.04, height, 0.04], color, None);
     }

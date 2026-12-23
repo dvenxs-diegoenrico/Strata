@@ -1,0 +1,438 @@
+//! People as small block figures (ART_BIBLE §06: silhouette first, compact bodies, a big readable
+//! head, identity from hair or headwear, clothing and one defining tool). One `Look` describes a
+//! person: skin, hair, clothes, headwear and what they carry; `figure` builds it. They are drawn
+//! in figure units (16 units tall, see `tools::U`) so a figure matches `people::HEIGHT`.
+use super::tools::{self, U};
+use super::{Builder, Frame, Model};
+
+#[derive(Clone, Copy, PartialEq)]
+enum Hat {
+    None,
+    /// Wide straw hat of field and sea workers.
+    Straw,
+    /// Soft cap of town trades.
+    Cap,
+    /// Headscarf tied at the back.
+    Scarf,
+    /// Hood of the devout.
+    Hood,
+    /// Iron cap of the watch and the mines.
+    Helmet,
+    /// Circlet of whoever rules the town.
+    Crown,
+}
+
+#[derive(Clone, Copy)]
+struct Look {
+    skin: &'static str,
+    hair: &'static str,
+    /// Cloth family of the palette (`indigo`, `madder`, `ochre`...): the shirt or robe.
+    cloth: &'static str,
+    legs: &'static str,
+    hat: Hat,
+    /// Color of the hat, hood or scarf.
+    hat_color: &'static str,
+    long_hair: bool,
+    beard: bool,
+    /// An apron of this color over the front.
+    apron: Option<&'static str>,
+    /// A robe down to the feet instead of legs.
+    robe: bool,
+    /// Size against an adult (a child is 0.7).
+    size: f32,
+    /// The tool in the right hand and where along its handle it is held (at most 5.9, or the
+    /// tool's foot would sink into the ground).
+    tool: Option<(fn(&mut Builder, &Frame), f32)>,
+}
+
+const PLAIN: Look = Look {
+    skin: "c",
+    hair: "hair_brown",
+    cloth: "undyed",
+    legs: "cloth_charcoal",
+    hat: Hat::None,
+    hat_color: "thatch_mid",
+    long_hair: false,
+    beard: false,
+    apron: None,
+    robe: false,
+    size: 1.0,
+    tool: None,
+};
+
+fn figure(b: &mut Builder, look: &Look) {
+    let k = U * look.size;
+    let skin = b.color(&format!("skin_{}", look.skin));
+    let skin_shade = b.color(&format!("skin_{}_shade", look.skin));
+    let hair = b.color(look.hair);
+    let cloth = b.color(&format!("cloth_{}", look.cloth));
+    let cloth_dark = b.color(&format!("cloth_{}_dark", look.cloth));
+    let cloth_light = b.color(&format!("cloth_{}_light", look.cloth));
+    let legs = b.color(look.legs);
+    let shoe = b.color("wood_dark");
+    let ink = b.color("ink");
+    let mut solid =
+        |b: &mut Builder, x: f32, y: f32, z: f32, w: f32, h: f32, d: f32, c: [f32; 4]| {
+            b.block(
+                [x * k, y * k, z * k],
+                0.0,
+                [w * k, h * k, d * k],
+                c,
+                Some(c),
+            );
+        };
+
+    // Legs and shoes, or the skirt of a robe.
+    if look.robe {
+        solid(b, 0.0, 0.0, 0.0, 5.4, 4.5, 3.4, cloth_dark);
+        solid(b, 0.0, 0.0, 0.3, 4.0, 0.7, 3.6, shoe);
+    } else {
+        for side in [-1.0, 1.0] {
+            solid(b, side * 1.3, 0.9, 0.0, 1.9, 3.6, 2.2, legs);
+            solid(b, side * 1.3, 0.0, 0.3, 2.0, 0.9, 2.9, shoe);
+        }
+    }
+    // Torso, with a lighter collar line and an optional apron.
+    solid(b, 0.0, 4.5, 0.0, 5.2, 5.0, 3.0, cloth);
+    solid(b, 0.0, 9.0, 0.0, 3.4, 0.6, 2.6, cloth_light);
+    if let Some(apron) = look.apron {
+        let apron = b.color(apron);
+        solid(b, 0.0, 3.4, 1.35, 3.6, 5.0, 0.5, apron);
+    }
+    // Left arm at rest, right arm forward to hold a tool.
+    b.beam(
+        [-3.2 * k, 9.0 * k, 0.0],
+        [-3.5 * k, 5.6 * k, 0.3 * k],
+        1.4 * k,
+        cloth_dark,
+    );
+    b.beam(
+        [-3.5 * k, 5.6 * k, 0.3 * k],
+        [-3.5 * k, 4.6 * k, 0.4 * k],
+        1.2 * k,
+        skin,
+    );
+    let hand = [3.5 * k, 6.0 * k, 2.2 * k];
+    b.beam(
+        [3.2 * k, 9.0 * k, 0.0],
+        [3.5 * k, 6.6 * k, 1.7 * k],
+        1.4 * k,
+        cloth_dark,
+    );
+    b.beam([3.5 * k, 6.6 * k, 1.7 * k], hand, 1.2 * k, skin);
+    if let Some((tool, grip)) = look.tool {
+        // The frame's origin is placed so that the handle passes through the hand at `grip`.
+        let lean = 0.16_f32;
+        let origin = [
+            hand[0],
+            hand[1] - grip * k * lean.cos(),
+            hand[2] - grip * k * lean.sin() + 0.5 * k,
+        ];
+        tool(b, &Frame::at(origin, k, lean, 0.0));
+    }
+
+    // Head: big enough to read at a few pixels, with two eyes and a shaded jaw line.
+    solid(b, 0.0, 9.6, 0.0, 4.4, 4.0, 4.2, skin);
+    solid(b, 0.0, 9.6, 0.0, 3.6, 0.5, 4.3, skin_shade);
+    for side in [-1.0, 1.0] {
+        let x = side * 1.05;
+        b.face(
+            &[
+                [(x - 0.4) * k, 11.3 * k, 2.13 * k],
+                [(x + 0.4) * k, 11.3 * k, 2.13 * k],
+                [(x + 0.4) * k, 12.2 * k, 2.13 * k],
+                [(x - 0.4) * k, 12.2 * k, 2.13 * k],
+            ],
+            ink,
+            [0.0, 11.0 * k, 0.0],
+        );
+    }
+    if look.beard {
+        solid(b, 0.0, 9.5, 1.7, 3.2, 1.5, 0.9, hair);
+    }
+    // Hair: a cap of hair, a fringe and the back; long hair falls to the shoulders.
+    let hooded = matches!(look.hat, Hat::Hood | Hat::Scarf);
+    if !hooded {
+        solid(b, 0.0, 13.5, -0.1, 4.8, 1.0, 4.7, hair);
+        solid(b, 0.0, 12.8, 1.9, 4.8, 0.8, 0.7, hair);
+        let fall = if look.long_hair { 5.4 } else { 3.0 };
+        solid(b, 0.0, 13.6 - fall, -2.0, 4.8, fall, 0.9, hair);
+        if look.long_hair {
+            for side in [-1.0, 1.0] {
+                solid(b, side * 2.3, 9.4, -0.6, 0.7, 4.2, 2.6, hair);
+            }
+        }
+    }
+    let hat = b.color(look.hat_color);
+    match look.hat {
+        Hat::None => {}
+        Hat::Straw => {
+            let band = b.color("thatch_dark");
+            b.prism([0.0, 14.3 * k, 0.0], 4.4 * k, 0.4 * k, 8, hat, hat, 0.4);
+            b.prism([0.0, 14.7 * k, 0.0], 2.3 * k, 0.5 * k, 8, band, band, 0.4);
+            b.cone([0.0, 15.2 * k, 0.0], 2.3 * k, 1.3 * k, 8, hat, 0.4);
+        }
+        Hat::Cap => {
+            solid(b, 0.0, 14.4, -0.1, 5.0, 1.3, 4.9, hat);
+            solid(b, 0.0, 14.4, 2.6, 3.6, 0.4, 1.4, hat);
+        }
+        Hat::Scarf => {
+            solid(b, 0.0, 12.9, -0.1, 4.9, 1.7, 4.8, hat);
+            solid(b, 0.0, 9.8, -2.0, 4.9, 3.6, 1.0, hat);
+            solid(b, 0.0, 9.0, -2.4, 1.6, 1.6, 0.8, hat);
+        }
+        Hat::Hood => {
+            solid(b, 0.0, 12.9, -0.2, 5.2, 1.9, 5.0, hat);
+            solid(b, 0.0, 9.0, -2.1, 5.2, 4.2, 1.1, hat);
+            for side in [-1.0, 1.0] {
+                solid(b, side * 2.4, 9.4, 0.0, 0.6, 3.8, 4.6, hat);
+            }
+            b.cone([0.0, 14.8 * k, -0.6 * k], 2.0 * k, 1.6 * k, 4, hat, 0.785);
+        }
+        Hat::Helmet => {
+            let trim = b.color("brass");
+            solid(b, 0.0, 13.4, 0.0, 5.0, 1.5, 4.9, hat);
+            solid(b, 0.0, 13.2, 0.0, 5.3, 0.5, 5.2, trim);
+            b.cone([0.0, 14.9 * k, 0.0], 1.6 * k, 1.2 * k, 4, hat, 0.785);
+        }
+        Hat::Crown => {
+            b.prism([0.0, 14.5 * k, 0.0], 2.3 * k, 0.9 * k, 6, hat, hair, 0.0);
+            for n in 0..6 {
+                let a = n as f32 * std::f32::consts::TAU / 6.0;
+                let at = [2.0 * k * a.cos(), 15.4 * k, 2.0 * k * a.sin()];
+                b.cone(at, 0.55 * k, 0.9 * k, 4, hat, a);
+            }
+        }
+    }
+}
+
+pub const MODELS: &[Model] = &[
+    Model {
+        id: "figure_fisher",
+        nombre: "Pescador",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "d",
+                    hair: "hair_black",
+                    cloth: "indigo",
+                    hat: Hat::Straw,
+                    tool: Some((tools::rod, 2.0)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_farmer",
+        nombre: "Campesina",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "b",
+                    hair: "hair_auburn",
+                    cloth: "ochre",
+                    legs: "cloth_moss_dark",
+                    hat: Hat::Straw,
+                    long_hair: true,
+                    apron: Some("cloth_undyed"),
+                    tool: Some((tools::hoe, 6.0)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_smith",
+        nombre: "Herrero",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "e",
+                    hair: "hair_black",
+                    cloth: "charcoal",
+                    legs: "cloth_slate_dark",
+                    beard: true,
+                    apron: Some("wood_dark"),
+                    tool: Some((tools::hammer, 3.0)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_healer",
+        nombre: "Curandera",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "a",
+                    hair: "hair_blond",
+                    cloth: "moss",
+                    hat: Hat::Scarf,
+                    hat_color: "bone",
+                    apron: Some("bone"),
+                    robe: true,
+                    tool: Some((tools::mortar, 1.0)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_merchant",
+        nombre: "Mercader",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "c",
+                    hair: "hair_brown",
+                    cloth: "berry",
+                    legs: "cloth_slate",
+                    hat: Hat::Cap,
+                    hat_color: "cloth_berry_dark",
+                    beard: true,
+                    tool: Some((tools::scale, 5.9)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_priest",
+        nombre: "Sacerdotisa",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "f",
+                    hair: "hair_black",
+                    cloth: "indigo",
+                    hat: Hat::Hood,
+                    hat_color: "cloth_indigo_dark",
+                    robe: true,
+                    tool: Some((tools::staff, 5.9)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_woodcutter",
+        nombre: "Leñador",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "b",
+                    hair: "hair_auburn",
+                    cloth: "moss",
+                    legs: "wood_mid",
+                    beard: true,
+                    tool: Some((tools::axe, 4.0)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_miner",
+        nombre: "Minera",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "d",
+                    hair: "hair_brown",
+                    cloth: "slate",
+                    hat: Hat::Helmet,
+                    hat_color: "rock_mid",
+                    long_hair: true,
+                    tool: Some((tools::pick, 5.0)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_guard",
+        nombre: "Guardia",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "c",
+                    hair: "hair_black",
+                    cloth: "madder",
+                    legs: "cloth_charcoal_dark",
+                    hat: Hat::Helmet,
+                    hat_color: "rock_light",
+                    apron: Some("rock_mid"),
+                    tool: Some((tools::pitchfork, 6.0)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_ruler",
+        nombre: "Gobernante",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "e",
+                    hair: "hair_gray",
+                    cloth: "berry",
+                    hat: Hat::Crown,
+                    hat_color: "pale_gold",
+                    robe: true,
+                    beard: true,
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_child",
+        nombre: "Niña",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "f",
+                    hair: "hair_black",
+                    cloth: "madder",
+                    legs: "cloth_ochre_dark",
+                    long_hair: true,
+                    size: 0.7,
+                    tool: Some((tools::bucket, 5.4)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_elder",
+        nombre: "Anciano",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "a",
+                    hair: "hair_white",
+                    cloth: "undyed",
+                    legs: "cloth_slate_dark",
+                    beard: true,
+                    tool: Some((tools::staff, 5.9)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+];
