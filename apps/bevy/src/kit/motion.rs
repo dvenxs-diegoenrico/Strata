@@ -19,7 +19,7 @@ pub fn step_at(seconds: f32) -> u32 {
 }
 
 /// Plants that the wind moves, by what their id says they are.
-const SWAYS: [&str; 14] = [
+const SWAYS: [&str; 13] = [
     "pine",
     "tree",
     "oak",
@@ -32,7 +32,6 @@ const SWAYS: [&str; 14] = [
     "crop",
     "vegetable",
     "scrub",
-    "cactus",
     "hay",
 ];
 

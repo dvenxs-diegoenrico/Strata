@@ -75,7 +75,7 @@ pub fn distance_for(size: Vec2, tall: f32) -> f32 {
     // Visible width and height at the focus per unit of distance, for the game's lens at 3:2.
     let (wide, tall_view) = (0.75, 0.51);
     // The plate is seen a little from the side, so its depth also takes up width.
-    let across = (size.x + size.y * 0.35) / wide;
+    let across = (size.x + size.y * 0.2) / wide;
     // Depth is foreshortened by the downward look; the models stand up from the plate.
     let deep = (size.y * 0.62 + tall + 0.2) / tall_view;
     (across.max(deep) / 0.76).clamp(camera::MIN_DISTANCE, camera::MAX_DISTANCE)

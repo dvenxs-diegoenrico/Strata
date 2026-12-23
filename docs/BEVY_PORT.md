@@ -176,6 +176,11 @@ lectura) y únicamente el reloj (`advance_sim`) y los comandos del jugador lo pi
    romperían la regla de un texel por píxel de la paleta; decidir si reemplazan al atlas o se quedan fuera.
    Pendiente: probarla con una GPU real y en WebGPU, y afinar la fuerza a ojo.
 
+11. **Kit de modelos** (en curso). 121 modelos en `apps/bevy/src/kit/` (personajes, naturaleza, edificios, herramientas,
+   objetos, desastres y terrenos) con proporciones en metros, bucles de animación de 12 dibujos y un modo catálogo
+   (`--catalogo`, `--animar`). `crisis.rs` ya pone en la isla los signos de incendio, crecida, cuarentena, rebelión y
+   guerra que dice la simulación. Detalle y renders en [MODELOS.md](MODELOS.md).
+
 ## Riesgos
 
 - **Bevy cambia su API cada pocos meses.** Se fija la versión (0.20) y se actualiza a propósito, en una rama.
