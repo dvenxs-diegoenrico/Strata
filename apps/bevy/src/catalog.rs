@@ -28,6 +28,15 @@ impl View {
     }
 }
 
+/// Which drawing of the models' loops the catalog shows: `None` at rest. A capture sets it frame
+/// by frame to save a loop; left alone it stays at rest.
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Step(pub Option<u32>);
+
+/// The plate's mesh, to redraw it when the step changes.
+#[derive(Resource)]
+struct Plate(Handle<Mesh>);
+
 #[derive(Resource, Clone, Copy, Debug)]
 pub struct Catalog {
     pub view: View,
@@ -54,7 +63,8 @@ impl Plugin for CatalogPlugin {
                 .after(crate::spawn_world)
                 .after(hud::spawn_status),
         )
-        .add_systems(Update, hold_camera.after(camera::control_orbit))
+        .init_resource::<Step>()
+        .add_systems(Update, (hold_camera.after(camera::control_orbit), redraw))
         .add_systems(PostUpdate, place_labels);
     }
 }
@@ -127,12 +137,34 @@ fn spawn_sheet(
     }
     let cool = palette.get("muted_blue").unwrap_or(palette.ink);
     let material = ToonMaterial::new(Vec4::ONE, palette.ink, cool).without_snow();
+    let plate = meshes.add(relief_mesh(sheet.mesh));
+    commands.insert_resource(Plate(plate.clone()));
     commands.spawn((
-        Mesh3d(meshes.add(relief_mesh(sheet.mesh))),
+        Mesh3d(plate),
         MeshMaterial3d(materials.add(material)),
         Transform::from_translation(PLACE)
             .with_rotation(Quat::from_rotation_y(std::f32::consts::PI)),
     ));
+}
+
+/// Draws the plate again at the step asked for. The line-up shows sizes and stays at rest.
+fn redraw(
+    step: Res<Step>,
+    catalog: Res<Catalog>,
+    plate: Option<Res<Plate>>,
+    paints: Res<Paints>,
+    mut meshes: ResMut<Assets<Mesh>>,
+) {
+    let (View::Group(group), Some(plate)) = (catalog.view, plate) else {
+        return;
+    };
+    if !step.is_changed() {
+        return;
+    }
+    let sheet = kit::sheet_at(group, &paints.0, step.0);
+    if let Some(mut mesh) = meshes.get_mut(&plate.0) {
+        *mesh = relief_mesh(sheet.mesh);
+    }
 }
 
 /// A height as the catalog writes it, with a decimal comma: `1,7 m`.

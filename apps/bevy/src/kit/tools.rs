@@ -341,18 +341,36 @@ pub(crate) fn torch(b: &mut Builder, f: &Frame) {
     );
     let k = f.scale;
     b.prism(f.p(0.0, 7.6, 0.0), 0.9 * k, 1.2 * k, 6, pitch, pitch, 0.0);
-    b.cone(f.p(0.0, 8.8, 0.0), 1.2 * k, 2.6 * k, 4, fire, 0.4);
-    b.cone(f.p(0.5, 8.8, 0.4), 0.6 * k, 1.5 * k, 4, glow, 0.0);
+    // The flame leaps and leans, and its heart changes side.
+    let leap = 1.0 + 0.3 * b.wave(0.0);
+    let side = if b.wave(0.25) < 0.0 { -0.5 } else { 0.5 };
+    let lean = 0.2 * b.wave(0.4);
+    b.cone(f.p(lean, 8.8, 0.0), 1.2 * k, 2.6 * k * leap, 4, fire, 0.4);
+    b.cone(
+        f.p(side, 8.8, 0.4),
+        0.6 * k,
+        1.5 * k * (2.0 - leap),
+        4,
+        glow,
+        0.0,
+    );
 }
 
 /// The flag of a town at war or of a rebellion: a pole and a cloth that hangs to the right.
 pub(crate) fn banner(b: &mut Builder, f: &Frame) {
     handle(b, f, 0.0, 17.0, "wood_dark");
     let (cloth, trim) = (b.color("cloth_madder"), b.color("pale_gold"));
+    // The free edge of the cloth lifts and falls in the wind.
+    let fly = 0.9 * b.wave(0.0);
     extrude(
         b,
         f,
-        &[(0.4, 10.5), (5.6, 11.5), (5.6, 16.5), (0.4, 16.5)],
+        &[
+            (0.4, 10.5),
+            (5.6, 11.5 + fly),
+            (5.6, 16.5 + fly * 0.4),
+            (0.4, 16.5),
+        ],
         -0.15,
         0.15,
         cloth,

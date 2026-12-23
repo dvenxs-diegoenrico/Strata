@@ -88,6 +88,9 @@ pub(crate) struct Builder<'a> {
     /// Color names that were asked for and are not in the palette (they fall back to ink). The
     /// model kit's tests keep this empty, so a typo never ships as a black face.
     pub(crate) missing: std::cell::RefCell<Vec<String>>,
+    /// Which drawing of its loop a model of the kit is asked for (`kit::motion::STEPS` to a
+    /// loop), or `None` for the model at rest. Models that move read it; the rest ignore it.
+    pub(crate) step: Option<u32>,
 }
 
 pub(crate) fn sub(a: Point, b: Point) -> Point {
@@ -117,7 +120,24 @@ impl<'a> Builder<'a> {
             mesh: ReliefMesh::default(),
             palette,
             missing: Default::default(),
+            step: None,
         }
+    }
+
+    /// How far into its loop the model is, 0 to 1 (0 at rest).
+    pub(crate) fn phase(&self) -> f32 {
+        self.step.map_or(0.0, |step| {
+            (step % crate::kit::motion::STEPS) as f32 / crate::kit::motion::STEPS as f32
+        })
+    }
+
+    /// A wave that goes round once a loop: -1 to 1, 0 at rest. `offset` (in loops) keeps parts
+    /// of one model, or neighbours, from moving in lock step.
+    pub(crate) fn wave(&self, offset: f32) -> f32 {
+        if self.step.is_none() {
+            return 0.0;
+        }
+        ((self.phase() + offset) * std::f32::consts::TAU).sin()
     }
 
     pub(crate) fn color(&self, name: &str) -> [f32; 4] {

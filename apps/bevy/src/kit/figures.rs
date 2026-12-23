@@ -40,6 +40,8 @@ struct Look {
     robe: bool,
     /// Size against an adult (a child is 0.7).
     size: f32,
+    /// The tool is carried, not worked with: a balance, a banner or a bucket is never swung.
+    carries: bool,
     /// The tool in the right hand and where along its handle it is held (at most 5.9, or the
     /// tool's foot would sink into the ground).
     tool: Option<(fn(&mut Builder, &Frame), f32)>,
@@ -57,11 +59,62 @@ const PLAIN: Look = Look {
     apron: None,
     robe: false,
     size: 1.0,
+    carries: false,
     tool: None,
 };
 
+/// How a figure holds itself at one drawing of its loop.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Pose {
+    /// Stride, -1 to 1: the left leg forward and the right back, and the reverse.
+    pub stride: f32,
+    /// How far the body rides up on the passing leg, in figure units.
+    pub bob: f32,
+    /// The tool arm: 0 at rest, positive raised and drawn back, negative brought down forward.
+    pub swing: f32,
+}
+
+impl Pose {
+    pub const REST: Pose = Pose {
+        stride: 0.0,
+        bob: 0.0,
+        swing: 0.0,
+    };
+
+    /// The drawing at `step` of the twelve of a loop ("animación en dos": held drawings, strong
+    /// pose changes). The first half walks; the second half works with the tool, if there is
+    /// one, and otherwise keeps walking.
+    pub fn at(step: u32, works: bool) -> Pose {
+        let step = step % super::motion::STEPS;
+        if works && step >= 6 {
+            // Raise, hold, strike, hold, recover.
+            let swing = [0.5, 1.0, 1.0, -1.0, -1.0, -0.3][(step - 6) as usize];
+            return Pose {
+                stride: 0.0,
+                bob: if swing < 0.0 { -0.3 } else { 0.2 },
+                swing,
+            };
+        }
+        let stride = [0.0, 0.8, 1.0, 0.0, -0.8, -1.0][(step % 6) as usize];
+        Pose {
+            stride,
+            bob: if stride == 0.0 { 0.35 } else { 0.0 },
+            swing: 0.0,
+        }
+    }
+}
+
 fn figure(b: &mut Builder, look: &Look) {
+    let pose = match b.step {
+        Some(step) => Pose::at(step, look.tool.is_some() && !look.carries),
+        None => Pose::REST,
+    };
+    posed(b, look, pose);
+}
+
+fn posed(b: &mut Builder, look: &Look, pose: Pose) {
     let k = U * look.size;
+    let bob = pose.bob;
     let skin = b.color(&format!("skin_{}", look.skin));
     let skin_shade = b.color(&format!("skin_{}_shade", look.skin));
     let hair = b.color(look.hair);
@@ -84,12 +137,39 @@ fn figure(b: &mut Builder, look: &Look) {
 
     // Legs and shoes, or the skirt of a robe.
     if look.robe {
-        solid(b, 0.0, 0.0, 0.0, 5.4, 4.5, 3.4, cloth_dark);
-        solid(b, 0.0, 0.0, 0.3, 4.0, 0.7, 3.6, shoe);
+        // A robe hides the legs: the skirt swings a little from side to side with each step.
+        let sway = pose.stride * 0.35;
+        solid(b, sway, 0.0, 0.0, 5.4, 4.5, 3.4, cloth_dark);
+        solid(b, sway, 0.0, 0.3, 4.0, 0.7, 3.6, shoe);
     } else {
         for side in [-1.0, 1.0] {
-            solid(b, side * 1.3, 0.9, 0.0, 1.9, 3.6, 2.2, legs);
-            solid(b, side * 1.3, 0.0, 0.3, 2.0, 0.9, 2.9, shoe);
+            // The left leg leads on a positive stride; the foot that travels is off the ground.
+            let forward = -side * pose.stride;
+            let lift = if forward > 0.0 && forward < 1.0 {
+                0.6
+            } else {
+                0.0
+            };
+            solid(
+                b,
+                side * 1.3,
+                0.9 + lift,
+                forward * 1.4,
+                1.9,
+                3.6 - lift,
+                2.2,
+                legs,
+            );
+            solid(
+                b,
+                side * 1.3,
+                lift,
+                0.3 + forward * 1.4,
+                2.0,
+                0.9,
+                2.9,
+                shoe,
+            );
         }
     }
     // Torso, with a lighter collar line and an optional apron.
@@ -99,30 +179,29 @@ fn figure(b: &mut Builder, look: &Look) {
         let apron = b.color(apron);
         solid(b, 0.0, 3.4, 1.35, 3.6, 5.0, 0.5, apron);
     }
-    // Left arm at rest, right arm forward to hold a tool.
+    // The left arm swings against the left leg; the right arm holds the tool and works it.
+    let left = 0.3 - pose.stride * 1.6;
+    let wrist = [-3.5 * k, (5.6 + bob) * k, left * k];
+    b.beam([-3.2 * k, (9.0 + bob) * k, 0.0], wrist, 1.4 * k, cloth_dark);
     b.beam(
-        [-3.2 * k, 9.0 * k, 0.0],
-        [-3.5 * k, 5.6 * k, 0.3 * k],
-        1.4 * k,
-        cloth_dark,
-    );
-    b.beam(
-        [-3.5 * k, 5.6 * k, 0.3 * k],
-        [-3.5 * k, 4.6 * k, 0.4 * k],
+        wrist,
+        [-3.5 * k, (4.6 + bob) * k, (left * 1.2 + 0.1) * k],
         1.2 * k,
         skin,
     );
-    let hand = [3.5 * k, 6.0 * k, 2.2 * k];
-    b.beam(
-        [3.2 * k, 9.0 * k, 0.0],
-        [3.5 * k, 6.6 * k, 1.7 * k],
-        1.4 * k,
-        cloth_dark,
-    );
-    b.beam([3.5 * k, 6.6 * k, 1.7 * k], hand, 1.2 * k, skin);
+    let (up, down) = (pose.swing.max(0.0), (-pose.swing).max(0.0));
+    let hand = [
+        3.5 * k,
+        (6.0 + bob + 3.2 * up - 0.8 * down) * k,
+        (2.2 - 0.6 * up + 0.9 * down) * k,
+    ];
+    let elbow = [3.5 * k, (hand[1] / k + 0.6) * k, (hand[2] / k - 0.5) * k];
+    b.beam([3.2 * k, (9.0 + bob) * k, 0.0], elbow, 1.4 * k, cloth_dark);
+    b.beam(elbow, hand, 1.2 * k, skin);
     if let Some((tool, grip)) = look.tool {
-        // The frame's origin is placed so that the handle passes through the hand at `grip`.
-        let lean = 0.16_f32;
+        // The frame's origin is placed so that the handle passes through the hand at `grip`;
+        // raised, the tool tips back over the shoulder, and it comes down leaning forward.
+        let lean = 0.16 - 0.55 * pose.swing;
         let origin = [
             hand[0],
             hand[1] - grip * k * lean.cos(),
@@ -138,10 +217,10 @@ fn figure(b: &mut Builder, look: &Look) {
         let x = side * 1.05;
         b.face(
             &[
-                [(x - 0.4) * k, 11.3 * k, 2.13 * k],
-                [(x + 0.4) * k, 11.3 * k, 2.13 * k],
-                [(x + 0.4) * k, 12.2 * k, 2.13 * k],
-                [(x - 0.4) * k, 12.2 * k, 2.13 * k],
+                [(x - 0.4) * k, (11.3 + bob) * k, 2.13 * k],
+                [(x + 0.4) * k, (11.3 + bob) * k, 2.13 * k],
+                [(x + 0.4) * k, (12.2 + bob) * k, 2.13 * k],
+                [(x - 0.4) * k, (12.2 + bob) * k, 2.13 * k],
             ],
             ink,
             [0.0, 11.0 * k, 0.0],
@@ -168,9 +247,25 @@ fn figure(b: &mut Builder, look: &Look) {
         Hat::None => {}
         Hat::Straw => {
             let band = b.color("thatch_dark");
-            b.prism([0.0, 14.3 * k, 0.0], 4.4 * k, 0.4 * k, 8, hat, hat, 0.4);
-            b.prism([0.0, 14.7 * k, 0.0], 2.3 * k, 0.5 * k, 8, band, band, 0.4);
-            b.cone([0.0, 15.2 * k, 0.0], 2.3 * k, 1.3 * k, 8, hat, 0.4);
+            b.prism(
+                [0.0, (14.3 + bob) * k, 0.0],
+                4.4 * k,
+                0.4 * k,
+                8,
+                hat,
+                hat,
+                0.4,
+            );
+            b.prism(
+                [0.0, (14.7 + bob) * k, 0.0],
+                2.3 * k,
+                0.5 * k,
+                8,
+                band,
+                band,
+                0.4,
+            );
+            b.cone([0.0, (15.2 + bob) * k, 0.0], 2.3 * k, 1.3 * k, 8, hat, 0.4);
         }
         Hat::Cap => {
             solid(b, 0.0, 14.4, -0.1, 5.0, 1.3, 4.9, hat);
@@ -187,19 +282,41 @@ fn figure(b: &mut Builder, look: &Look) {
             for side in [-1.0, 1.0] {
                 solid(b, side * 2.4, 9.4, 0.0, 0.6, 3.8, 4.6, hat);
             }
-            b.cone([0.0, 14.8 * k, -0.6 * k], 2.0 * k, 1.6 * k, 4, hat, 0.785);
+            b.cone(
+                [0.0, (14.8 + bob) * k, -0.6 * k],
+                2.0 * k,
+                1.6 * k,
+                4,
+                hat,
+                0.785,
+            );
         }
         Hat::Helmet => {
             let trim = b.color("brass");
             solid(b, 0.0, 13.4, 0.0, 5.0, 1.5, 4.9, hat);
             solid(b, 0.0, 13.2, 0.0, 5.3, 0.5, 5.2, trim);
-            b.cone([0.0, 14.9 * k, 0.0], 1.6 * k, 1.2 * k, 4, hat, 0.785);
+            b.cone(
+                [0.0, (14.9 + bob) * k, 0.0],
+                1.6 * k,
+                1.2 * k,
+                4,
+                hat,
+                0.785,
+            );
         }
         Hat::Crown => {
-            b.prism([0.0, 14.5 * k, 0.0], 2.3 * k, 0.9 * k, 6, hat, hair, 0.0);
+            b.prism(
+                [0.0, (14.5 + bob) * k, 0.0],
+                2.3 * k,
+                0.9 * k,
+                6,
+                hat,
+                hair,
+                0.0,
+            );
             for n in 0..6 {
                 let a = n as f32 * std::f32::consts::TAU / 6.0;
-                let at = [2.0 * k * a.cos(), 15.4 * k, 2.0 * k * a.sin()];
+                let at = [2.0 * k * a.cos(), (15.4 + bob) * k, 2.0 * k * a.sin()];
                 b.cone(at, 0.55 * k, 0.9 * k, 4, hat, a);
             }
         }
@@ -277,6 +394,7 @@ pub const MODELS: &[Model] = &[
                     hat_color: "bone",
                     apron: Some("bone"),
                     robe: true,
+                    carries: true,
                     tool: Some((tools::mortar, 1.0)),
                     ..PLAIN
                 },
@@ -297,6 +415,7 @@ pub const MODELS: &[Model] = &[
                     hat: Hat::Cap,
                     hat_color: "cloth_berry_dark",
                     beard: true,
+                    carries: true,
                     tool: Some((tools::scale, 5.9)),
                     ..PLAIN
                 },
@@ -316,6 +435,7 @@ pub const MODELS: &[Model] = &[
                     hat: Hat::Hood,
                     hat_color: "cloth_indigo_dark",
                     robe: true,
+                    carries: true,
                     tool: Some((tools::staff, 5.9)),
                     ..PLAIN
                 },
@@ -411,6 +531,7 @@ pub const MODELS: &[Model] = &[
                     legs: "cloth_ochre_dark",
                     long_hair: true,
                     size: 0.7,
+                    carries: true,
                     tool: Some((tools::bucket, 5.4)),
                     ..PLAIN
                 },
@@ -429,6 +550,7 @@ pub const MODELS: &[Model] = &[
                     cloth: "undyed",
                     legs: "cloth_slate_dark",
                     beard: true,
+                    carries: true,
                     tool: Some((tools::staff, 5.9)),
                     ..PLAIN
                 },
@@ -508,6 +630,7 @@ pub const MODELS: &[Model] = &[
                     legs: "cloth_moss_dark",
                     hat: Hat::Cap,
                     hat_color: "cloth_madder_dark",
+                    carries: true,
                     tool: Some((tools::torch, 3.0)),
                     ..PLAIN
                 },
@@ -528,6 +651,7 @@ pub const MODELS: &[Model] = &[
                     hat_color: "brass",
                     long_hair: true,
                     apron: Some("wood_dark"),
+                    carries: true,
                     tool: Some((tools::bucket, 5.4)),
                     ..PLAIN
                 },
@@ -546,6 +670,7 @@ pub const MODELS: &[Model] = &[
                     cloth: "ochre",
                     legs: "cloth_undyed_dark",
                     beard: true,
+                    carries: true,
                     tool: Some((tools::bundle, 5.9)),
                     ..PLAIN
                 },
@@ -564,6 +689,7 @@ pub const MODELS: &[Model] = &[
                     cloth: "madder",
                     legs: "cloth_charcoal",
                     long_hair: true,
+                    carries: true,
                     tool: Some((tools::banner, 5.9)),
                     ..PLAIN
                 },

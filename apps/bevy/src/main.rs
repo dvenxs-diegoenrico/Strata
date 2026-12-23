@@ -18,7 +18,7 @@ use std::path::PathBuf;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{save_to_disk, Screenshot, ScreenshotCaptured};
 use strata_bevy::camera::Orbit;
-use strata_bevy::catalog::{CatalogPlugin, View};
+use strata_bevy::catalog::{CatalogPlugin, Step, View};
 use strata_bevy::game::Game;
 use strata_bevy::hd2d::{Hd2dPlugin, HdLook};
 use strata_bevy::look::LookPlugin;
@@ -54,6 +54,8 @@ struct Capture {
     hd: bool,
     /// Show a group of the model kit on a plate instead of the island (`--catalogo`).
     catalog: Option<View>,
+    /// Save this many drawings of the catalog's animation loop, one file each (`--animar`).
+    animate: u32,
 }
 
 fn main() -> AppExit {
@@ -98,6 +100,22 @@ fn main() -> AppExit {
     app.run()
 }
 
+/// Frames between two drawings of a saved animation: time for the plate to be drawn again.
+const DRAWING_FRAMES: u32 = 6;
+
+/// `vista.png` as `vista_03.png`, for the drawings of an animation.
+fn numbered(path: &std::path::Path, drawing: u32) -> PathBuf {
+    let stem = path
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .unwrap_or("captura");
+    let extension = path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or("png");
+    path.with_file_name(format!("{stem}_{drawing:02}.{extension}"))
+}
+
 fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str> {
     let mut capture = None::<Capture>;
     let mut args = args.into_iter();
@@ -118,6 +136,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     colors: None,
                     hd: true,
                     catalog: None,
+                    animate: 0,
                 })
             }
             "--panel" => {
@@ -177,6 +196,14 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     target.welcome = on;
                 }
             }
+            "--animar" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                target.animate = value
+                    .parse::<u32>()
+                    .ok()
+                    .filter(|count| (1..=48).contains(count))
+                    .ok_or("--animar espera cuántos dibujos guardar, de 1 a 48")?;
+            }
             "--cuadros" | "--distancia" | "--pueblo" | "--dias" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 let number = |message| value.parse::<u32>().map_err(|_| message);
@@ -195,7 +222,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G]",
+                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--animar N]",
                 )
             }
         }
@@ -212,6 +239,7 @@ fn capture_frame(
     mut game: ResMut<Game>,
     mut cameras: Query<&mut Orbit>,
     mut exit: MessageWriter<AppExit>,
+    mut step: Option<ResMut<Step>>,
     mut frame: Local<u32>,
 ) {
     *frame += 1;
@@ -278,13 +306,33 @@ fn capture_frame(
             }
         }
     }
-    if *frame == capture.frames {
-        commands
-            .spawn(Screenshot::primary_window())
-            .observe(save_to_disk(capture.path.clone()))
-            .observe(count_colors);
+    // An animation is saved one drawing at a time: set the step, give the plate a few frames to
+    // be drawn again, save `nombre_00.png`, and on to the next.
+    let drawings = capture.animate.max(1);
+    let last = capture.frames + (drawings - 1) * DRAWING_FRAMES;
+    if capture.animate > 0 && *frame >= capture.frames.saturating_sub(DRAWING_FRAMES) {
+        let ahead = *frame + DRAWING_FRAMES - capture.frames;
+        if ahead % DRAWING_FRAMES == 0 && ahead / DRAWING_FRAMES < drawings {
+            if let Some(step) = step.as_mut() {
+                step.0 = Some(ahead / DRAWING_FRAMES);
+            }
+        }
     }
-    if *frame >= capture.frames + 30 {
+    if *frame >= capture.frames && *frame <= last && (*frame - capture.frames) % DRAWING_FRAMES == 0
+    {
+        let drawing = (*frame - capture.frames) / DRAWING_FRAMES;
+        let path = if capture.animate > 0 {
+            numbered(&capture.path, drawing)
+        } else {
+            capture.path.clone()
+        };
+        let mut shot = commands.spawn(Screenshot::primary_window());
+        shot.observe(save_to_disk(path));
+        if *frame == last {
+            shot.observe(count_colors);
+        }
+    }
+    if *frame >= last + 30 {
         match capture.colors {
             Some(colors) if colors >= MIN_COLORS => {
                 exit.write(AppExit::Success);

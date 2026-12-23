@@ -10,8 +10,10 @@
 pub mod buildings;
 pub mod disasters;
 pub mod figures;
+pub mod motion;
 pub mod nature;
 pub mod props;
+pub mod terrain;
 pub mod tools;
 
 use crate::palette::Palette;
@@ -35,16 +37,18 @@ pub enum Group {
     Tools,
     Props,
     Disasters,
+    Terrain,
 }
 
 impl Group {
-    pub const ALL: [Group; 6] = [
+    pub const ALL: [Group; 7] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
         Group::Tools,
         Group::Props,
         Group::Disasters,
+        Group::Terrain,
     ];
 
     /// The name used on the command line and in file names.
@@ -56,6 +60,7 @@ impl Group {
             Group::Tools => "herramientas",
             Group::Props => "objetos",
             Group::Disasters => "desastres",
+            Group::Terrain => "terrenos",
         }
     }
 
@@ -71,6 +76,7 @@ impl Group {
             Group::Tools => tools::MODELS,
             Group::Props => props::MODELS,
             Group::Disasters => disasters::MODELS,
+            Group::Terrain => terrain::MODELS,
         }
     }
 }
@@ -107,6 +113,8 @@ impl Group {
             Group::Buildings => (2.2, 16.0),
             // A plume of smoke is the tallest thing a disaster raises.
             Group::Disasters => (0.5, 14.0),
+            // A tile is one hex of ground: from open water to a peak.
+            Group::Terrain => (1.0, 16.0),
         }
     }
 }
@@ -235,6 +243,12 @@ pub fn columns(count: usize) -> usize {
 }
 
 pub fn sheet(group: Group, palette: &Palette) -> Sheet {
+    sheet_at(group, palette, None)
+}
+
+/// The sheet at one drawing of the models' loops. Every model keeps the place and size it has
+/// at rest, so nothing on the plate jumps when a pose changes its outline.
+pub fn sheet_at(group: Group, palette: &Palette, step: Option<u32>) -> Sheet {
     let models = group.models();
     let columns = columns(models.len());
     let rows = models.len().div_ceil(columns).max(1);
@@ -259,12 +273,16 @@ pub fn sheet(group: Group, palette: &Palette) -> Sheet {
         .collect();
     let mut heights = Vec::new();
     for (n, model) in models.iter().enumerate() {
-        let (part, _) = build(model, palette);
-        heights.push(metres(&part));
-        if part.positions.is_empty() {
+        let (rest, _) = build(model, palette);
+        heights.push(metres(&rest));
+        if rest.positions.is_empty() {
             continue;
         }
-        let (low, high) = bounds(&part);
+        let (low, high) = bounds(&rest);
+        let part = match step {
+            Some(step) => motion::build_at(model, palette, step),
+            None => rest,
+        };
         let longest = (0..3)
             .map(|axis| high[axis] - low[axis])
             .fold(0.0, f32::max);
@@ -588,6 +606,95 @@ mod tests {
         let tallest = lineup.metres.last().unwrap() / METRES_PER_UNIT * LINEUP_SCALE;
         assert!((high[1] - PLATE - tallest).abs() < 1e-3);
         assert!((lineup.tall - tallest).abs() < 1e-3);
+    }
+
+    #[test]
+    fn loops_close_and_moving_models_really_move() {
+        let palette = palette();
+        let mut moving = 0;
+        for group in Group::ALL {
+            for model in group.models() {
+                // A loop is periodic: the drawing after the last is the first again.
+                assert_eq!(
+                    motion::build_at(model, &palette, 0),
+                    motion::build_at(model, &palette, motion::STEPS),
+                    "{} does not loop",
+                    model.id
+                );
+                for step in 0..motion::STEPS {
+                    let mesh = motion::build_at(model, &palette, step);
+                    assert!(
+                        mesh.positions.iter().flatten().all(|v| v.is_finite()),
+                        "{}",
+                        model.id
+                    );
+                    let (low, _) = bounds(&mesh);
+                    assert!(
+                        low[1] > -0.012,
+                        "{} sinks at step {step}: {}",
+                        model.id,
+                        low[1]
+                    );
+                }
+                moving += usize::from(motion::moves(model, &palette));
+            }
+        }
+        // Every person moves, and so do fire, smoke, flags and water.
+        for group in [Group::Figures] {
+            for model in group.models() {
+                assert!(motion::moves(model, &palette), "{} stands still", model.id);
+            }
+        }
+        for id in [
+            "tool_torch",
+            "tool_banner",
+            "disaster_fire_house",
+            "disaster_smoke",
+            "disaster_flood_house",
+            "disaster_lava_vent",
+            "disaster_blight_field",
+            "terrain_sea",
+            "terrain_river",
+            "terrain_lava",
+            "terrain_meadow",
+        ] {
+            let model = Group::ALL
+                .iter()
+                .flat_map(|group| group.models())
+                .find(|model| model.id == id)
+                .unwrap_or_else(|| panic!("{id} is missing"));
+            assert!(motion::moves(model, &palette), "{id} stands still");
+        }
+        assert!(moving >= 40, "only {moving} models move");
+    }
+
+    #[test]
+    fn the_wind_bends_plants_from_the_foot_and_leaves_rocks_alone() {
+        assert!(motion::sways("nature_pine") && motion::sways("nature_wheat_patch"));
+        assert!(!motion::sways("nature_boulder") && !motion::sways("nature_dead_tree"));
+        assert!(!motion::sways("building_house") && !motion::sways("nature_stump"));
+        let palette = palette();
+        let pine = Group::Nature
+            .models()
+            .iter()
+            .find(|m| m.id == "nature_pine")
+            .unwrap();
+        let rest = build(pine, &palette).0;
+        let bent = motion::build_at(pine, &palette, 3);
+        assert_ne!(rest, bent);
+        let (low, high) = bounds(&rest);
+        for (still, moved) in rest.positions.iter().zip(&bent.positions) {
+            let shift = (moved[0] - still[0]).abs();
+            // The foot does not slide, and nothing moves more than the top does.
+            if still[1] - low[1] < 1e-5 {
+                assert!(shift < 1e-6);
+            }
+            assert!(shift <= 0.05 * (high[1] - low[1]) + 1e-6);
+            assert_eq!(still[1], moved[1]);
+        }
+        assert_eq!(motion::step_at(0.0), 0);
+        assert_eq!(motion::step_at(1.0), 0);
+        assert_eq!(motion::step_at(0.5), 6);
     }
 
     #[test]
