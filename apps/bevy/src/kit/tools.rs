@@ -222,24 +222,20 @@ pub(crate) fn pitchfork(b: &mut Builder, f: &Frame) {
 }
 
 pub(crate) fn rod(b: &mut Builder, f: &Frame) {
+    // The cane leans to the side, so its long line reads from the front and from above.
     let cane = b.color("wood_light");
-    b.beam(
-        f.p(0.0, 0.0, 0.0),
-        f.p(0.0, 15.0, 3.2),
-        0.45 * f.scale,
-        cane,
-    );
+    b.beam(f.p(0.0, 0.0, 0.0), f.p(4.2, 15.0, 0.0), 0.5 * f.scale, cane);
     let grip = b.color("wood_dark");
-    b.beam(f.p(0.0, 0.0, 0.0), f.p(0.0, 2.6, 0.55), 0.8 * f.scale, grip);
+    b.beam(f.p(0.0, 0.0, 0.0), f.p(0.75, 2.7, 0.0), 0.9 * f.scale, grip);
     let line = b.color("bone");
     b.beam(
-        f.p(0.0, 15.0, 3.2),
-        f.p(0.0, 8.0, 3.8),
-        0.18 * f.scale,
+        f.p(4.2, 15.0, 0.0),
+        f.p(4.6, 7.4, 0.0),
+        0.22 * f.scale,
         line,
     );
     let float = b.color("berry");
-    b.beam(f.p(0.0, 8.0, 3.8), f.p(0.0, 7.0, 3.8), 0.7 * f.scale, float);
+    b.beam(f.p(4.6, 7.4, 0.0), f.p(4.6, 6.2, 0.0), 0.9 * f.scale, float);
 }
 
 pub(crate) fn bucket(b: &mut Builder, f: &Frame) {
