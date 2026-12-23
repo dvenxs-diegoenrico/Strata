@@ -124,22 +124,25 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
     let legs = b.color(look.legs);
     let shoe = b.color("wood_dark");
     let ink = b.color("ink");
-    let solid =
-        |b: &mut Builder, x: f32, y: f32, z: f32, w: f32, h: f32, d: f32, c: [f32; 4]| {
-            b.block(
-                [x * k, y * k, z * k],
-                0.0,
-                [w * k, h * k, d * k],
-                c,
-                Some(c),
-            );
-        };
+    // Everything from the hips up rides the bob of the walk.
+    let solid = |b: &mut Builder, x: f32, y: f32, z: f32, w: f32, h: f32, d: f32, c: [f32; 4]| {
+        let y = if y >= 3.4 { y + bob } else { y };
+        b.block(
+            [x * k, y * k, z * k],
+            0.0,
+            [w * k, h * k, d * k],
+            c,
+            Some(c),
+        );
+    };
 
     // Legs and shoes, or the skirt of a robe.
+    // When the body rides up, the legs reach up with it, so no gap opens at the hips.
+    let reach = bob.max(0.0);
     if look.robe {
         // A robe hides the legs: the skirt swings a little from side to side with each step.
         let sway = pose.stride * 0.35;
-        solid(b, sway, 0.0, 0.0, 5.4, 4.5, 3.4, cloth_dark);
+        solid(b, sway, 0.0, 0.0, 5.4, 4.5 + reach, 3.4, cloth_dark);
         solid(b, sway, 0.0, 0.3, 4.0, 0.7, 3.6, shoe);
     } else {
         for side in [-1.0, 1.0] {
@@ -156,7 +159,7 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
                 0.9 + lift,
                 forward * 1.4,
                 1.9,
-                3.6 - lift,
+                3.6 - lift + reach,
                 2.2,
                 legs,
             );
