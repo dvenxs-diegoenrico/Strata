@@ -38,5 +38,5 @@ distinct_town_sets         3         5         2         5
   DEAD        statute gasto en obras a 300 ‰ de lo que excede la reserva — 0/250 (0‰)
   DOMINANT    statute gasto en obras a 600 ‰ de lo que excede la reserva — 250/250 (1000‰)
   DOMINANT    statute presupuesto de la guardia a 1 monedas por habitante y mes — 163/250 (652‰)
-informe: docs/audit/game_discoveries_2026-12-23.json
+informe: docs/audit/original_discoveries_2026-12-23.json
 determinismo: 50 semillas idénticas en dos pasadas

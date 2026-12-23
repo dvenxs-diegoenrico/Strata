@@ -19,27 +19,38 @@ cual y no se tocaron):
 - Las tres técnicas agrícolas sumaban +140 ‰ de cosecha y la cosecha superaba el 110 % del consumo (semilla 2: 112 %).
   Ahora +20/+30/+20 = +70 ‰; la semilla 2 queda en 110 %, justo en el límite: es la primera que vigilar.
 
-**Medido** (`docs/audit/game_discoveries_2026-12-23.*`, 50 semillas × 100 años, capas del juego, determinismo idéntico
-en dos pasadas), contra el juego sin la capa (`game_revision0_2026-12-16.*`):
+**Medido en el mapa del juego.** `strata-audit` medía el mapa fijo del laboratorio (`new_campaign_with_options`,
+`MapRules::Original`); el juego y `strata-report` usan el mapa generado (`new_seeded_campaign`, `MapRules::Settlement`).
+Ahora `--map juego` es el valor por defecto, `--map original` reproduce las líneas base anteriores y cada informe dice su
+mapa. **Todas las líneas base de `docs/audit/` anteriores al 23 de diciembre son del mapa original.** La primera medida
+de esta sección también lo era: queda como `original_discoveries_2026-12-23.*`. 50 semillas × 100 años, capas del juego
+(`docs/audit/game_map_{without_,}discoveries_2026-12-23.*`; con la capa, determinismo idéntico en dos pasadas):
 
-| Métrica | Sin saber | Con saber |
+| Métrica (mapa del juego) | Sin saber | Con saber |
 |---|---|---|
-| Finales: guerra civil / destitución / hambruna / motines / continuidad (‰) | 520 / 20 / 340 / 40 / 80 | 480 / 80 / 280 / 20 / 140 |
-| Muertes por hambre (mediana) | 609 | 559 |
-| Población final (mediana, mínimo) | 1506, 450 | 1491, 475 |
-| Motines / destituciones / alzamientos (mediana) | 133 / 27 / 9 | 131 / 28 / 10 |
-| Era 2 / era 3 (semillas, año mediano) | — | 100 % año 18 / 64 % año 80 |
-| Era al final: orígenes / agraria / mercantil (‰) | — | 140 / 220 / 640 |
-| Técnicas ganadas / perdidas (mediana); conjuntos distintos entre pueblos | — | 41 / 9; 3 (2-5) |
-| ms por partida (mediana) | 9250 | 10543 (máquina compartida; la capa no tira dados) |
+| Finales: guerra civil / destitución / hambruna / motines / continuidad (‰) | 500 / 20 / 280 / 60 / 140 | 520 / 20 / 260 / 40 / 160 |
+| Muertes por hambre (mediana) | 526 | 495 |
+| Población final (mediana, peor semilla) | 1662, 258 | 1636, 728 |
+| Motines / destituciones / alzamientos (mediana) | 123 / 28 / 11 | 108 / 27 / 10 |
+| Medicina T4 (semillas) | 18 % | 18 % |
+| Era 2 / era 3 (semillas, año mediano) | — | 100 % año 18 / 90 % año 77 |
+| Era al final: orígenes / agraria / mercantil (‰) | — | 0 / 100 / 900 |
+| Técnicas ganadas / perdidas (mediana); conjuntos distintos entre pueblos | — | 45 / 9; 3 (2-5) |
+
+En el mapa original (laboratorio) la capa da: guerra civil 52 → 48 %, hambre 609 → 559, y un 14 % de semillas que
+acaban en la era de los orígenes porque la escritura se pierde en toda la isla. En el mapa del juego eso no pasa (0 %).
+Se probó una histéresis (conservar una técnica hasta el 75 % del umbral): bajaba ese 14 % al 10 %, pero en el mapa
+original dejaba la semilla 3 con 334 habitantes (mínimo 400 en `divergence.rs` y `economy.rs`) y la semilla 1 con 2
+conjuntos de leyes. No entra: en el juego no hace falta y rompía dos garantías de M1/M2.
 
 **Decisiones.** (1) Sin versión de replay: el formato guarda qué capas lleva cada partida. (2) Las pruebas que fijaban
 «fuera del juego» se cambiaron a propósito: `the_lab_pulls_in_careers_and_the_game_plays_with_discoveries` y la de «sin la
 capa no cambia nada», que ahora apaga la capa explícitamente. (3) `strata-report --juego` ya la incluye.
 
-**Preguntas abiertas.** El 14 % de las semillas acaba en la era de los orígenes: alguna técnica de la era 2 se pierde en
-toda la isla tras una caída de población. Es el «retroceso» de §9.4, pero conviene mirar si ocurre por despoblación real o
-por umbrales justos. Eras 4-7 siguen sin reglas. El paquete de era (`era_rules`) aún no cambia con la era actual.
+**Preguntas abiertas.** En el mapa del laboratorio el campo de letras es el más débil y la escritura se puede perder en
+toda la isla; si el laboratorio importa para el diseño, el remedio es darle a las letras una fuente propia, no histéresis.
+La era 3 llega en el 90 % de las partidas hacia el año 77: es el final de un siglo, pero sin eras 4-7 no hay más
+horizonte. Eras 4-7 siguen sin reglas. El paquete de era (`era_rules`) aún no cambia con la era actual.
 
 ## Oficios v2, etapa 2: familias Estado y Fuerza (capa `offices`, bandera 5 del formato 2, fuera de «all» y del juego)
 

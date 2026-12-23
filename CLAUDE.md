@@ -138,5 +138,7 @@ change tick semantics.
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.
 - `strata-audit`: `cargo run --release -p strata-sim --bin strata-audit -- [--seeds 50] [--seed-start 1] [--years 100]
-  [--rules all] [--revision N] [--parallel] [--verify-determinism] [--json audit_report.json]` (exit 1 if determinism breaks).
+  [--rules all] [--revision N] [--map juego|original] [--parallel] [--verify-determinism] [--json audit_report.json]`
+  (exit 1 if determinism breaks). `--map juego` (default) is the generated map new games use; `original` is the Lab's fixed
+  map, which every baseline before 2026-12-23 used.
 - In the game: `F` linage panel (descent tree, stats), `C` chronicle, `P` census, `S` followed, `G` guide, `O` government, `H` stories.

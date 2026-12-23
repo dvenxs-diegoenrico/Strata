@@ -45,6 +45,9 @@ pub const ENDING_WINDOW_YEARS: u32 = 10;
 pub struct SeedAudit {
     pub seed: u32,
     pub revision: u8,
+    /// Which map the world was built on: `juego` (the generated settlement map new games use)
+    /// or `original` (the fixed map of the Lab and most tests; every baseline before 2026-12-23).
+    pub map: &'static str,
     pub months: u32,
     pub population: u32,
     pub population_min: u32,
@@ -187,6 +190,24 @@ pub fn run_seed(
     )
 }
 
+/// The map a seed is audited on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AuditMap {
+    /// The generated settlement map, as a new game starts (`World::new_seeded_campaign`).
+    Game,
+    /// The fixed original map of the Lab (`World::new_campaign_with_options`).
+    Original,
+}
+
+impl AuditMap {
+    pub fn name(self) -> &'static str {
+        match self {
+            AuditMap::Game => "juego",
+            AuditMap::Original => "original",
+        }
+    }
+}
+
 /// As `run_seed`, under a given balance revision (0 = the rules before any revision).
 pub fn run_seed_at(
     seed: u32,
@@ -195,8 +216,30 @@ pub fn run_seed_at(
     options: CampaignOptions,
     revision: u8,
 ) -> SeedAudit {
-    let mut world =
-        World::new_campaign_with_options(seed, crate::lab::FOUNDERS, difficulty, options);
+    run_seed_on(
+        seed,
+        years,
+        difficulty,
+        options,
+        revision,
+        AuditMap::Original,
+    )
+}
+
+/// As `run_seed_at`, on the chosen map.
+pub fn run_seed_on(
+    seed: u32,
+    years: u32,
+    difficulty: Difficulty,
+    options: CampaignOptions,
+    revision: u8,
+    map: AuditMap,
+) -> SeedAudit {
+    let founders = crate::lab::FOUNDERS;
+    let mut world = match map {
+        AuditMap::Game => World::new_seeded_campaign(seed, founders, difficulty, options),
+        AuditMap::Original => World::new_campaign_with_options(seed, founders, difficulty, options),
+    };
     world
         .use_balance_revision(revision)
         .expect("a known revision at day 0");
@@ -258,6 +301,7 @@ pub fn run_seed_at(
         &watch,
         &ever,
         found,
+        map,
     )
 }
 
@@ -316,6 +360,7 @@ fn measure(
     watch: &[TownWatch; TOWN_COUNT],
     ever: &[TownWatch; TOWN_COUNT],
     found: Found,
+    map: AuditMap,
 ) -> SeedAudit {
     let c = world.campaign().expect("audit runs campaigns");
     let mut ranks = [0; RANKS];
@@ -360,6 +405,7 @@ fn measure(
     SeedAudit {
         seed,
         revision: c.balance_revision(),
+        map: map.name(),
         months: world.month(),
         population: world.population() as u32,
         population_min,

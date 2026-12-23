@@ -1,4 +1,4 @@
-use strata_sim::audit::{self, flags, SeedAudit};
+use strata_sim::audit::{self, flags, AuditMap, SeedAudit};
 use strata_sim::campaign::{CampaignOptions, Difficulty};
 
 const YEARS: u32 = 4;
@@ -139,4 +139,28 @@ fn an_apex_rank_holding_too_many_workers_is_not_scarce() {
         .flags
         .iter()
         .any(|f| f.code == "NOT_SCARCE"));
+}
+
+#[test]
+fn the_audit_measures_the_map_new_games_use() {
+    let (game, original) = (
+        audit::run_seed_on(
+            4,
+            1,
+            Difficulty::Gentle,
+            CampaignOptions::GAME,
+            0,
+            AuditMap::Game,
+        ),
+        audit::run_seed_on(
+            4,
+            1,
+            Difficulty::Gentle,
+            CampaignOptions::GAME,
+            0,
+            AuditMap::Original,
+        ),
+    );
+    assert_eq!((game.map, original.map), ("juego", "original"));
+    assert_ne!(game.state_hash, original.state_hash, "two maps, two worlds");
 }

@@ -683,7 +683,8 @@ mod tests {
             good.replacen("\"medicine.t3\"", "\"medicine.t42\"", 1),
             good.replacen("\"harvestPermille\"", "\"harvest\"", 1),
             good.replacen("\"contactRelation\": 0", "\"contactRelation\": 2000", 1),
-            good.replacen("  \"contactRelation\": 0,\n", "", 1),
+            // The field left out, whatever the checkout's line endings.
+            good.replacen("\"contactRelation\": 0,", "", 1),
         ];
         for bad in cases {
             assert!(compile(&bad).is_err());
