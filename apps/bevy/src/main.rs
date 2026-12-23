@@ -18,10 +18,9 @@ use std::path::PathBuf;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{save_to_disk, Screenshot, ScreenshotCaptured};
 use strata_bevy::camera::Orbit;
-use strata_bevy::catalog::CatalogPlugin;
+use strata_bevy::catalog::{CatalogPlugin, View};
 use strata_bevy::game::Game;
 use strata_bevy::hd2d::{Hd2dPlugin, HdLook};
-use strata_bevy::kit::Group;
 use strata_bevy::look::LookPlugin;
 use strata_bevy::panels::Panels;
 use strata_bevy::sim::{first_adult, Sim};
@@ -54,7 +53,7 @@ struct Capture {
     /// The HD-2D post pass (`--hd no` leaves it off, to compare).
     hd: bool,
     /// Show a group of the model kit on a plate instead of the island (`--catalogo`).
-    catalog: Option<Group>,
+    catalog: Option<View>,
 }
 
 fn main() -> AppExit {
@@ -87,8 +86,8 @@ fn main() -> AppExit {
         Hd2dPlugin,
     ));
     if let Some(capture) = capture {
-        if let Some(group) = capture.catalog {
-            app.add_plugins(CatalogPlugin(group));
+        if let Some(view) = capture.catalog {
+            app.add_plugins(CatalogPlugin(view));
         }
         app.insert_resource(HdLook {
             enabled: capture.hd,
@@ -151,8 +150,8 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             "--catalogo" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
-                target.catalog = Some(Group::from_key(&value).ok_or(
-                    "--catalogo: personajes, naturaleza, edificios, herramientas u objetos",
+                target.catalog = Some(View::from_key(&value).ok_or(
+                    "--catalogo: personajes, naturaleza, edificios, herramientas, objetos, desastres o escala",
                 )?);
                 // The models are judged flat: no blur, vignette or cloud shade unless asked for.
                 target.hd = false;

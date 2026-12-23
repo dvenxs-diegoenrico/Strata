@@ -9,24 +9,44 @@ use crate::kit::{self, Group};
 use crate::look::{PixelGrid, PixelView, ToonMaterial, PIXEL};
 use crate::{relief_mesh, Paints};
 
-/// Which group the catalog shows.
+/// What the catalog shows: one group, each model enlarged to the same size, or the line-up of
+/// one of each kind at their true relative sizes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum View {
+    Group(Group),
+    Scale,
+}
+
+impl View {
+    /// From the command line: a group's name, or `escala`.
+    pub fn from_key(key: &str) -> Option<Self> {
+        if key == "escala" {
+            Some(View::Scale)
+        } else {
+            Group::from_key(key).map(View::Group)
+        }
+    }
+}
+
 #[derive(Resource, Clone, Copy, Debug)]
 pub struct Catalog {
-    pub group: Group,
-    /// Width and depth of the plate, once it is built.
+    pub view: View,
+    /// Width and depth of the plate, and the height of its tallest model, once it is built.
     pub size: Vec2,
+    pub tall: f32,
 }
 
 /// Where the plate stands: on the open sea beyond the map.
 pub const PLACE: Vec3 = Vec3::new(260.0, 0.0, 0.0);
 
-pub struct CatalogPlugin(pub Group);
+pub struct CatalogPlugin(pub View);
 
 impl Plugin for CatalogPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(Catalog {
-            group: self.0,
+            view: self.0,
             size: Vec2::ONE,
+            tall: kit::SHOWN,
         })
         .add_systems(
             Startup,
@@ -39,13 +59,14 @@ impl Plugin for CatalogPlugin {
     }
 }
 
-/// How far the camera stands to see a plate of `size` (width, depth) whole.
-pub fn distance_for(size: Vec2) -> f32 {
+/// How far the camera stands to see a plate of `size` (width, depth) whole, with models up to
+/// `tall` standing on it.
+pub fn distance_for(size: Vec2, tall: f32) -> f32 {
     // Visible width and height at the focus per unit of distance, for the game's lens at 3:2.
-    let (wide, tall) = (0.75, 0.51);
+    let (wide, tall_view) = (0.75, 0.51);
     let across = size.x / wide;
-    // Depth is foreshortened by the downward look; the models stand up to half a unit tall.
-    let deep = (size.y * 0.62 + kit::SHOWN + 0.2) / tall;
+    // Depth is foreshortened by the downward look; the models stand up from the plate.
+    let deep = (size.y * 0.62 + tall + 0.2) / tall_view;
     (across.max(deep) / 0.76).clamp(camera::MIN_DISTANCE, camera::MAX_DISTANCE)
 }
 
@@ -72,15 +93,23 @@ fn spawn_sheet(
     mut materials: ResMut<Assets<ToonMaterial>>,
 ) {
     let palette = &paints.0;
-    let sheet = kit::sheet(catalog.group, palette);
+    let sheet = match catalog.view {
+        View::Group(group) => kit::sheet(group, palette),
+        View::Scale => kit::lineup(palette),
+    };
     catalog.size = Vec2::from_array(sheet.size);
+    catalog.tall = sheet.tall;
+    let front = match catalog.view {
+        View::Group(_) => 0.24,
+        View::Scale => 0.42,
+    };
     if let Some(font) = font {
-        for (model, cell) in sheet.order.iter().zip(&sheet.cells) {
+        for ((model, cell), metres) in sheet.order.iter().zip(&sheet.cells).zip(&sheet.metres) {
             commands.spawn((
                 Label {
-                    at: on_plate(cell[0], kit::PLATE, cell[1] + 0.24),
+                    at: on_plate(cell[0], kit::PLATE, cell[1] + front),
                 },
-                Text::new(model.nombre),
+                Text::new(format!("{}\n{}", model.nombre, metres_label(*metres))),
                 TextFont {
                     font: font.0.clone().into(),
                     font_size: FontSize::Px(17.0),
@@ -104,6 +133,11 @@ fn spawn_sheet(
         Transform::from_translation(PLACE)
             .with_rotation(Quat::from_rotation_y(std::f32::consts::PI)),
     ));
+}
+
+/// A height as the catalog writes it, with a decimal comma: `1,7 m`.
+pub fn metres_label(metres: f32) -> String {
+    format!("{metres:.1} m").replace('.', ",")
 }
 
 /// Where a point of the world falls on the window, in screen pixels from the top left, for a
@@ -140,8 +174,8 @@ fn place_labels(
 
 fn hold_camera(catalog: Res<Catalog>, mut cameras: Query<&mut Orbit>) {
     for mut orbit in &mut cameras {
-        orbit.focus = PLACE + Vec3::new(0.0, kit::SHOWN * 0.45, 0.0);
-        orbit.distance = distance_for(catalog.size);
+        orbit.focus = PLACE + Vec3::new(0.0, catalog.tall * 0.45, 0.0);
+        orbit.distance = distance_for(catalog.size, catalog.tall);
         orbit.yaw = std::f32::consts::PI + 0.2;
     }
 }
@@ -152,12 +186,26 @@ mod tests {
 
     #[test]
     fn a_bigger_plate_is_seen_from_farther() {
-        let small = distance_for(Vec2::new(1.6, 0.8));
-        let big = distance_for(Vec2::new(4.0, 2.4));
+        let small = distance_for(Vec2::new(1.6, 0.8), 0.5);
+        let big = distance_for(Vec2::new(4.0, 2.4), 0.5);
         assert!(big > small && small >= camera::MIN_DISTANCE);
-        // A very wide plate is limited by its width, a deep one by its depth.
-        assert!(distance_for(Vec2::new(8.0, 0.8)) > distance_for(Vec2::new(4.0, 0.8)));
-        assert!(distance_for(Vec2::new(1.0, 6.0)) > distance_for(Vec2::new(1.0, 3.0)));
+        // A very wide plate is limited by its width, a deep one by its depth, a tall model by
+        // its height.
+        assert!(distance_for(Vec2::new(8.0, 0.8), 0.5) > distance_for(Vec2::new(4.0, 0.8), 0.5));
+        assert!(distance_for(Vec2::new(1.0, 6.0), 0.5) > distance_for(Vec2::new(1.0, 3.0), 0.5));
+        assert!(distance_for(Vec2::new(1.0, 1.0), 3.0) > distance_for(Vec2::new(1.0, 1.0), 0.5));
+    }
+
+    #[test]
+    fn views_come_from_the_command_line_and_heights_use_a_comma() {
+        assert_eq!(View::from_key("escala"), Some(View::Scale));
+        assert_eq!(
+            View::from_key("desastres"),
+            Some(View::Group(Group::Disasters))
+        );
+        assert_eq!(View::from_key("nada"), None);
+        assert_eq!(metres_label(1.74), "1,7 m");
+        assert_eq!(metres_label(12.0), "12,0 m");
     }
 
     #[test]

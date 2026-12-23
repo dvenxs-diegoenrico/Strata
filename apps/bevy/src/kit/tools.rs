@@ -72,6 +72,26 @@ pub const MODELS: &[Model] = &[
         nombre: "Báculo",
         build: |b| staff(b, &Frame::ground(U)),
     },
+    Model {
+        id: "tool_spear",
+        nombre: "Lanza",
+        build: |b| spear(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_torch",
+        nombre: "Antorcha",
+        build: |b| torch(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_banner",
+        nombre: "Estandarte",
+        build: |b| banner(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_bundle",
+        nombre: "Hatillo",
+        build: |b| bundle(b, &Frame::ground(U)),
+    },
 ];
 
 fn handle(b: &mut Builder, f: &Frame, from: f32, to: f32, wood: &str) {
@@ -297,4 +317,61 @@ pub(crate) fn staff(b: &mut Builder, f: &Frame) {
     let k = f.scale;
     b.prism(f.p(0.0, 15.6, 0.0), 0.9 * k, 0.6 * k, 6, brass, brass, 0.0);
     b.cone(f.p(0.0, 16.2, 0.0), 1.1 * k, 1.8 * k, 4, gold, 0.0);
+}
+
+pub(crate) fn spear(b: &mut Builder, f: &Frame) {
+    handle(b, f, 0.0, 15.0, "wood_mid");
+    let steel = b.color("rock_light");
+    extrude(
+        b,
+        f,
+        &[(-0.9, 15.0), (0.9, 15.0), (0.0, 18.0)],
+        -0.25,
+        0.25,
+        steel,
+    );
+}
+
+pub(crate) fn torch(b: &mut Builder, f: &Frame) {
+    handle(b, f, 0.0, 8.0, "wood_dark");
+    let (pitch, fire, glow) = (
+        b.color("soft_black"),
+        b.color("lava_hot"),
+        b.color("pale_gold"),
+    );
+    let k = f.scale;
+    b.prism(f.p(0.0, 7.6, 0.0), 0.9 * k, 1.2 * k, 6, pitch, pitch, 0.0);
+    b.cone(f.p(0.0, 8.8, 0.0), 1.2 * k, 2.6 * k, 4, fire, 0.4);
+    b.cone(f.p(0.5, 8.8, 0.4), 0.6 * k, 1.5 * k, 4, glow, 0.0);
+}
+
+/// The flag of a town at war or of a rebellion: a pole and a cloth that hangs to the right.
+pub(crate) fn banner(b: &mut Builder, f: &Frame) {
+    handle(b, f, 0.0, 17.0, "wood_dark");
+    let (cloth, trim) = (b.color("cloth_madder"), b.color("pale_gold"));
+    extrude(
+        b,
+        f,
+        &[(0.4, 10.5), (5.6, 11.5), (5.6, 16.5), (0.4, 16.5)],
+        -0.15,
+        0.15,
+        cloth,
+    );
+    extrude(
+        b,
+        f,
+        &[(0.4, 16.5), (5.6, 16.5), (5.6, 17.1), (0.4, 17.1)],
+        -0.2,
+        0.2,
+        trim,
+    );
+}
+
+/// All a household carries when it flees: a sack tied to a stick.
+pub(crate) fn bundle(b: &mut Builder, f: &Frame) {
+    handle(b, f, 0.0, 12.0, "wood_light");
+    let (sack, knot) = (b.color("cloth_undyed"), b.color("cloth_undyed_dark"));
+    let k = f.scale;
+    b.prism(f.p(0.0, 9.2, -1.6), 2.2 * k, 2.6 * k, 6, sack, sack, 0.3);
+    b.cone(f.p(0.0, 11.8, -1.6), 2.2 * k, 1.0 * k, 6, knot, 0.3);
 }

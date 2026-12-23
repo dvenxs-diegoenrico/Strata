@@ -435,4 +435,139 @@ pub const MODELS: &[Model] = &[
             )
         },
     },
+    // People as the crises of the island leave them: every one of these states exists in the
+    // simulation (illness, funerals, war between towns, rebellion, fire, flight from a town).
+    Model {
+        id: "figure_sick",
+        nombre: "Enferma",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "a",
+                    hair: "hair_brown",
+                    cloth: "undyed",
+                    hat: Hat::Scarf,
+                    hat_color: "cloth_undyed_light",
+                    apron: Some("bone"),
+                    robe: true,
+                    size: 0.94,
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_mourner",
+        nombre: "Doliente",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "c",
+                    hair: "hair_black",
+                    cloth: "charcoal",
+                    hat: Hat::Hood,
+                    hat_color: "cloth_charcoal_dark",
+                    robe: true,
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_soldier",
+        nombre: "Soldado",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "d",
+                    hair: "hair_black",
+                    cloth: "madder",
+                    legs: "cloth_slate_dark",
+                    hat: Hat::Helmet,
+                    hat_color: "rock_light",
+                    apron: Some("rock_light"),
+                    tool: Some((tools::spear, 5.9)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_rebel",
+        nombre: "Rebelde",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "e",
+                    hair: "hair_black",
+                    cloth: "undyed",
+                    legs: "cloth_moss_dark",
+                    hat: Hat::Cap,
+                    hat_color: "cloth_madder_dark",
+                    tool: Some((tools::torch, 3.0)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_firefighter",
+        nombre: "Bombera",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "b",
+                    hair: "hair_auburn",
+                    cloth: "slate",
+                    hat: Hat::Helmet,
+                    hat_color: "brass",
+                    long_hair: true,
+                    apron: Some("wood_dark"),
+                    tool: Some((tools::bucket, 5.4)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_refugee",
+        nombre: "Refugiado",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "f",
+                    hair: "hair_gray",
+                    cloth: "ochre",
+                    legs: "cloth_undyed_dark",
+                    beard: true,
+                    tool: Some((tools::bundle, 5.9)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_bearer",
+        nombre: "Abanderada",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "c",
+                    hair: "hair_blond",
+                    cloth: "madder",
+                    legs: "cloth_charcoal",
+                    long_hair: true,
+                    tool: Some((tools::banner, 5.9)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
 ];

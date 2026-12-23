@@ -8,6 +8,7 @@
 //! (`--captura x.png --catalogo <grupo>`), each model enlarged to the same size so tools and
 //! houses can be compared side by side.
 pub mod buildings;
+pub mod disasters;
 pub mod figures;
 pub mod nature;
 pub mod props;
@@ -33,15 +34,17 @@ pub enum Group {
     Buildings,
     Tools,
     Props,
+    Disasters,
 }
 
 impl Group {
-    pub const ALL: [Group; 5] = [
+    pub const ALL: [Group; 6] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
         Group::Tools,
         Group::Props,
+        Group::Disasters,
     ];
 
     /// The name used on the command line and in file names.
@@ -52,6 +55,7 @@ impl Group {
             Group::Buildings => "edificios",
             Group::Tools => "herramientas",
             Group::Props => "objetos",
+            Group::Disasters => "desastres",
         }
     }
 
@@ -66,6 +70,7 @@ impl Group {
             Group::Buildings => buildings::MODELS,
             Group::Tools => tools::MODELS,
             Group::Props => props::MODELS,
+            Group::Disasters => disasters::MODELS,
         }
     }
 }
@@ -76,6 +81,34 @@ pub fn build(model: &Model, palette: &Palette) -> (ReliefMesh, Vec<String>) {
     (model.build)(&mut b);
     let missing = b.missing.take();
     (b.mesh, missing)
+}
+
+/// The scale of the world: a person of the kit is 16 figure units, 0.075 world units, and stands
+/// for 1.7 m. Everything else is sized against that, so a door admits a person and a tool fits a hand.
+pub const PERSON: f32 = 0.075;
+pub const METRES_PER_UNIT: f32 = 1.7 / PERSON;
+
+/// Height of a model in metres.
+pub fn metres(mesh: &ReliefMesh) -> f32 {
+    let (low, high) = bounds(mesh);
+    (high[1] - low[1]) * METRES_PER_UNIT
+}
+
+impl Group {
+    /// The least and the most a model of this group may stand tall, in metres. The proportions
+    /// of the world are kept by test: a child is not an adult, no tool is taller than a pike, and
+    /// no building is lower than its door or higher than a lighthouse.
+    pub fn heights(self) -> (f32, f32) {
+        match self {
+            Group::Figures => (1.0, 2.6),
+            Group::Tools => (0.2, 2.1),
+            Group::Props => (0.2, 9.0),
+            Group::Nature => (0.15, 16.0),
+            Group::Buildings => (2.2, 16.0),
+            // A plume of smoke is the tallest thing a disaster raises.
+            Group::Disasters => (0.5, 14.0),
+        }
+    }
 }
 
 /// Lowest and highest corner of a mesh.
@@ -190,6 +223,10 @@ pub struct Sheet {
     pub order: Vec<&'static Model>,
     /// Centre of each model's cell on the plate (x, z), in the same order.
     pub cells: Vec<[f32; 2]>,
+    /// True height of each model in metres, in the same order.
+    pub metres: Vec<f32>,
+    /// Height of the tallest model as it stands on the plate.
+    pub tall: f32,
 }
 
 /// Columns of the grid for `count` models: wider than deep, like the window.
@@ -220,8 +257,10 @@ pub fn sheet(group: Group, palette: &Palette) -> Sheet {
             ]
         })
         .collect();
+    let mut heights = Vec::new();
     for (n, model) in models.iter().enumerate() {
         let (part, _) = build(model, palette);
+        heights.push(metres(&part));
         if part.positions.is_empty() {
             continue;
         }
@@ -250,6 +289,125 @@ pub fn sheet(group: Group, palette: &Palette) -> Sheet {
         columns,
         order: models.iter().collect(),
         cells,
+        metres: heights,
+        tall: SHOWN,
+    }
+}
+
+/// How much the true-scale line-up enlarges the world, so a person is still a few pixels wide.
+pub const LINEUP_SCALE: f32 = 5.0;
+
+/// One of each kind side by side at their true relative size, shortest first: a child, an adult,
+/// a soldier, a tool, and the smallest and the tallest of each other group. It is the picture that shows whether
+/// the world's proportions hold.
+pub fn lineup(palette: &Palette) -> Sheet {
+    let find = |id: &str| {
+        Group::ALL
+            .iter()
+            .flat_map(|group| group.models())
+            .find(|model| model.id == id)
+    };
+    let mut chosen: Vec<&'static Model> = [
+        "figure_child",
+        "figure_farmer",
+        "figure_soldier",
+        "tool_hoe",
+    ]
+    .into_iter()
+    .filter_map(find)
+    .collect();
+    for group in [
+        Group::Props,
+        Group::Nature,
+        Group::Disasters,
+        Group::Buildings,
+    ] {
+        let mut by_height: Vec<(f32, &'static Model)> = group
+            .models()
+            .iter()
+            .map(|model| (metres(&build(model, palette).0), model))
+            .collect();
+        by_height.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let picks = [0, by_height.len().saturating_sub(1)];
+        for (n, &pick) in picks.iter().enumerate() {
+            if picks[..n].contains(&pick) {
+                continue;
+            }
+            if let Some((_, model)) = by_height.get(pick) {
+                chosen.push(model);
+            }
+        }
+    }
+    let mut parts: Vec<(&'static Model, ReliefMesh, f32)> = chosen
+        .into_iter()
+        .map(|model| {
+            let mesh = build(model, palette).0;
+            let tall = metres(&mesh);
+            (model, mesh, tall)
+        })
+        .collect();
+    parts.sort_by(|a, b| a.2.total_cmp(&b.2));
+    let gap = 0.16;
+    let widths: Vec<f32> = parts
+        .iter()
+        .map(|(_, mesh, _)| {
+            let (low, high) = bounds(mesh);
+            // A name needs room even under a thin tool.
+            ((high[0] - low[0]) * LINEUP_SCALE).max(0.42)
+        })
+        .collect();
+    let depth = parts
+        .iter()
+        .map(|(_, mesh, _)| {
+            let (low, high) = bounds(mesh);
+            (high[2] - low[2]) * LINEUP_SCALE
+        })
+        .fold(0.6, f32::max)
+        + 0.7;
+    let size = [
+        widths.iter().sum::<f32>() + gap * (parts.len() as f32 + 1.0),
+        depth,
+    ];
+    let mut b = Builder::new(palette);
+    let (walls, lid) = (b.color("dust"), b.color("aged_paper"));
+    b.block(
+        [0.0, 0.0, 0.0],
+        0.0,
+        [size[0], PLATE, size[1]],
+        walls,
+        Some(lid),
+    );
+    let mut mesh = b.mesh;
+    let mut cells = Vec::new();
+    let mut x = -size[0] / 2.0 + gap;
+    let mut tallest = 0.0_f32;
+    for ((_, part, _), width) in parts.iter().zip(&widths) {
+        let (low, high) = bounds(part);
+        let centre = [(low[0] + high[0]) / 2.0, low[1], (low[2] + high[2]) / 2.0];
+        let cell = [x + width / 2.0, -0.2];
+        tallest = tallest.max((high[1] - low[1]) * LINEUP_SCALE);
+        let base = mesh.positions.len() as u32;
+        mesh.positions.extend(part.positions.iter().map(|p| {
+            [
+                (p[0] - centre[0]) * LINEUP_SCALE + cell[0],
+                (p[1] - centre[1]) * LINEUP_SCALE + PLATE,
+                (p[2] - centre[2]) * LINEUP_SCALE + cell[1],
+            ]
+        }));
+        mesh.normals.extend(&part.normals);
+        mesh.colors.extend(&part.colors);
+        mesh.indices.extend(part.indices.iter().map(|i| i + base));
+        cells.push(cell);
+        x += width + gap;
+    }
+    Sheet {
+        mesh,
+        size,
+        columns: parts.len(),
+        order: parts.iter().map(|(model, _, _)| *model).collect(),
+        cells,
+        metres: parts.iter().map(|(_, _, tall)| *tall).collect(),
+        tall: tallest,
     }
 }
 
@@ -340,6 +498,69 @@ mod tests {
     }
 
     #[test]
+    fn every_model_keeps_the_proportions_of_its_group() {
+        let palette = palette();
+        for group in Group::ALL {
+            let (least, most) = group.heights();
+            for model in group.models() {
+                let tall = metres(&build(model, &palette).0);
+                assert!(
+                    (least..=most).contains(&tall),
+                    "{} ({}) is {tall:.2} m tall; {} stand between {least} and {most} m",
+                    model.id,
+                    model.nombre,
+                    group.key()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn people_are_the_measure_of_everything() {
+        let palette = palette();
+        let tall = |id: &str| {
+            let model = Group::ALL
+                .iter()
+                .flat_map(|group| group.models())
+                .find(|model| model.id == id)
+                .unwrap_or_else(|| panic!("{id} is missing"));
+            metres(&build(model, &palette).0)
+        };
+        // An adult without headwear is about 1.7 m; a child reaches the chest.
+        let adult = tall("figure_woodcutter");
+        assert!((1.5..=1.9).contains(&adult), "{adult}");
+        let child = tall("figure_child");
+        assert!(
+            child < adult * 0.8 && child > adult * 0.55,
+            "{child} vs {adult}"
+        );
+        // Hand tools reach between the knee and the head; pole arms stand a little over it.
+        for id in [
+            "tool_axe",
+            "tool_hammer",
+            "tool_hoe",
+            "tool_shovel",
+            "tool_pick",
+        ] {
+            assert!((0.8..=adult).contains(&tall(id)), "{id}: {}", tall(id));
+        }
+        for id in ["tool_spear", "tool_banner", "tool_staff", "tool_scythe"] {
+            assert!(
+                tall(id) > adult * 0.9 && tall(id) < adult * 1.3,
+                "{id}: {}",
+                tall(id)
+            );
+        }
+        // A house is two to four people high, and its damaged states are not taller than it.
+        let house = tall("building_house");
+        assert!(house > adult * 2.0 && house < adult * 4.0, "{house}");
+        assert!(tall("disaster_burnt_house") < house);
+        assert!(tall("disaster_flood_house") <= house + 0.01);
+        // Smoke is seen from far away: it rises above the roofs.
+        assert!(tall("disaster_smoke") > house);
+    }
+
+    #[test]
     fn a_sheet_holds_every_model_inside_its_plate() {
         let palette = palette();
         for group in Group::ALL {
@@ -351,7 +572,22 @@ mod tests {
             assert!(low[0] >= -sheet.size[0] / 2.0 - 1e-4 && high[0] <= sheet.size[0] / 2.0 + 1e-4);
             assert!(low[2] >= -sheet.size[1] / 2.0 - 1e-4 && high[2] <= sheet.size[1] / 2.0 + 1e-4);
             assert!(high[1] <= PLATE + SHOWN + 1e-4);
+            assert_eq!(sheet.metres.len(), sheet.order.len());
         }
+    }
+
+    #[test]
+    fn the_lineup_keeps_true_relative_sizes_shortest_first() {
+        let palette = palette();
+        let lineup = lineup(&palette);
+        assert!(lineup.order.len() >= 8, "{} models", lineup.order.len());
+        assert!(lineup.metres.windows(2).all(|pair| pair[0] <= pair[1]));
+        let (low, high) = bounds(&lineup.mesh);
+        assert!(low[0] >= -lineup.size[0] / 2.0 - 1e-4 && high[0] <= lineup.size[0] / 2.0 + 1e-4);
+        // The tallest model stands on the plate at its true height times the one shared scale.
+        let tallest = lineup.metres.last().unwrap() / METRES_PER_UNIT * LINEUP_SCALE;
+        assert!((high[1] - PLATE - tallest).abs() < 1e-3);
+        assert!((lineup.tall - tallest).abs() < 1e-3);
     }
 
     #[test]
