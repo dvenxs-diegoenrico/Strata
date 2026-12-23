@@ -24,6 +24,7 @@ mod economy;
 mod epidemics;
 mod era_layer;
 mod era_rules;
+mod era_set;
 mod fire;
 mod floods;
 mod funerals;

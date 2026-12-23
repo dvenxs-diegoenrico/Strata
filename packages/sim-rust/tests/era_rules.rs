@@ -215,3 +215,54 @@ fn the_lab_pulls_in_the_council_and_keeps_era_rules_out_of_all() {
     assert_eq!(lab::parse_share_code(&code).unwrap(), (7, options));
     assert!(!lab::parse_rules("era_rules,-council").unwrap().era_rules);
 }
+
+/// The second era's bundle (`agrarian-civic.json`) acts only once the island has reached that
+/// era through the discovery layer, and never without it.
+#[test]
+fn the_rules_of_an_era_wait_for_the_era() {
+    const LATER: [&str; 6] = [
+        "Tierras comunales",
+        "Cercamientos",
+        "Escuela del concejo",
+        "Mercado semanal",
+        "Piden un fuero",
+        "¿De quién es el arado?",
+    ];
+    let mentions = |text: &str| LATER.iter().any(|name| text.contains(name));
+    let game = CampaignOptions {
+        era_rules: true,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(42, 1_100, Difficulty::Gentle, game);
+    for _ in 0..40 * DAYS {
+        world.advance_day();
+    }
+    let c = world.campaign().unwrap();
+    let era_day = c
+        .events()
+        .find(|e| e.kind == EventKind::Era)
+        .map(|e| e.day)
+        .expect("seed 42 reaches the second era within 40 years");
+    let later: Vec<_> = c.events().filter(|e| mentions(&e.text)).collect();
+    assert!(
+        !later.is_empty(),
+        "the second era's laws come up for a vote"
+    );
+    assert!(
+        later.iter().all(|e| e.day >= era_day),
+        "nothing before the era"
+    );
+    let without = CampaignOptions {
+        discoveries: false,
+        ..game
+    };
+    let mut world = World::new_seeded_campaign(42, 1_100, Difficulty::Gentle, without);
+    for _ in 0..40 * DAYS {
+        world.advance_day();
+    }
+    let c = world.campaign().unwrap();
+    assert!(
+        !c.events().any(|e| mentions(&e.text)),
+        "no discoveries, no second era"
+    );
+}

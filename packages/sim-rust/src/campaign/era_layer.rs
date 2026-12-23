@@ -146,7 +146,8 @@ impl Campaign {
         if self.day > 0 || self.era.is_none() {
             return Err("era bundle: only at the start of a game with the era-rules layer".into());
         }
-        self.era = Some(Box::new(EraState::new(Arc::new(era_rules::compile(json)?))));
+        let rules = super::era_set::compile_with(json)?;
+        self.era = Some(Box::new(EraState::new(Arc::new(rules))));
         Ok(())
     }
 
@@ -377,6 +378,7 @@ impl Campaign {
     }
 
     fn era_modifiers(&mut self, era: &mut EraState, world: &World, rules: &EraRules, month: u32) {
+        let reached = self.era_index();
         for (i, m) in rules.modifiers.iter().enumerate() {
             let shared = m.scope != Scope::Town;
             let any_holds = (0..TOWN_COUNT)
@@ -405,7 +407,7 @@ impl Campaign {
                                 .iter()
                                 .all(|c| self.era_holds(era, world, town, c))
                         };
-                        if holds && !era.spent[i][town] {
+                        if holds && !era.spent[i][town] && reached >= m.era {
                             self.era_apply(era, world, town, &m.effects, true, 1);
                             era.started[i][town] = Some(month);
                             if !shared || town == 0 {
@@ -441,9 +443,11 @@ impl Campaign {
         }
         let clout = self.clouts[town];
         let mut best: Option<(i64, usize)> = None;
+        let reached = self.era_index();
         for (i, law) in rules.laws.iter().enumerate() {
             let enacted = era.enacted[town];
-            if enacted & 1 << i != 0
+            if law.era > reached
+                || enacted & 1 << i != 0
                 || enacted & law.excludes != 0
                 || self.day / DAYS_PER_MONTH < era.retry[town][i]
             {
@@ -511,7 +515,9 @@ impl Campaign {
     fn era_events(&mut self, era: &mut EraState, world: &mut World, rules: &EraRules, month: u32) {
         for town in 0..TOWN_COUNT {
             for (i, ev) in rules.events.iter().enumerate() {
-                if era.last_fire[i][town].is_some_and(|last| month < last + ev.cooldown_months) {
+                if ev.era > self.era_index()
+                    || era.last_fire[i][town].is_some_and(|last| month < last + ev.cooldown_months)
+                {
                     continue;
                 }
                 if !ev

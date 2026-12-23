@@ -377,6 +377,11 @@ impl Campaign {
         Some((era.id.as_str(), era.label.as_str()))
     }
 
+    /// Index of the island's era in `era_ids()`; the first era when the layer is off.
+    pub fn era_index(&self) -> usize {
+        self.discovery.as_ref().map_or(0, |d| d.era)
+    }
+
     /// Whether a technique is held in a town (`medicine.tN` reads the island's tier).
     pub(super) fn holds(&self, town: usize, need: Need) -> bool {
         match need {

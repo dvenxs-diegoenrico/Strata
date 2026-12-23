@@ -32,8 +32,10 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - `schemas/world_rules.schema.json` era rule bundles (`data/era_rules/<era_id>.json`: laws, faction events, world
   modifiers). `scripts/` (Node, no deps): `extract_registries.mjs` derives `data/registries/registries.json` from real
   data; `validate_rules.mjs` (4 gates; gate 4 runs `strata-report` when it is built, else a JS model);
-  `generate_era_rules.mjs` (LLM draft + validate). The sim embeds `origins-frontier.json` in the `era_rules` layer
-  (`campaign/era_rules.rs` parses, `era_layer.rs` applies; replay version-word bit 18 + 10-bit bundle fingerprint in bits 20-29, no version bump; bit 17 is `codes`).
+  `generate_era_rules.mjs` (LLM draft + validate). The sim embeds one bundle per era (`origins-frontier.json`,
+  `agrarian-civic.json`) as a set (`campaign/era_set.rs`): an era's laws, events and modifiers act only once the island
+  reaches that era (discovery layer); passed laws stay. `--era-bundle FILE` replaces its era's slot. The save keeps the
+  first bundle's fingerprint; changes to the others show through `rule_files`. (`campaign/era_rules.rs` parses, `era_layer.rs` applies; replay version-word bit 18 + 10-bit bundle fingerprint in bits 20-29, no version bump; bit 17 is `codes`).
   It is off in the game and out of the Lab's `all` until calibrated.
 - Discovery layer (`campaign/discoveries.rs`, `data/world/discoveries.json`, DESIGN §9): per-town knowledge per field,
   techniques with prerequisites (held while knowledge stays over the threshold), eras as labels that follow what is held

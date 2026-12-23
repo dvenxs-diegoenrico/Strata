@@ -1,5 +1,33 @@
 # STRATA — progress log
 
+## Las reglas siguen a la era: un paquete por era (capa `era_rules`, sin versión nueva)
+
+**Construido.** `campaign/era_set.rs` une los paquetes de `data/era_rules/` en un conjunto ordenado por era: cada ley,
+suceso y modificador lleva el índice de su era y la capa solo lo ofrece cuando la isla la ha alcanzado
+(`Campaign::era_index`, de la capa de saber). Las leyes ya aprobadas siguen en vigor si la era retrocede. Las
+condiciones que nombran leyes y las exclusiones se desplazan al unir; un id repetido, una era desconocida, dos paquetes
+de la misma era o un conjunto sin el de la primera era se rechazan. `--era-bundle FILE` sustituye el paquete de su era.
+Paquete nuevo `agrarian-civic.json` («Auge agrario y cívico»): Tierras comunales / Cercamientos (exclusivas;
+cercar pide el arado pesado), Escuela del concejo (pide escritura), Mercado semanal (pide pesas); sucesos «¿De quién es
+el arado?» y «Piden un fuero»; modificadores «Suelo cansado» (sin rotación) y «Casas de los gremios» (con cantería).
+Pasa las cuatro puertas (`validate_rules.mjs`, simulación real con las capas del juego). La puerta 3 pidió un coste al
+mercado: el puesto lo pagan los vendedores pequeños (pueblo −5).
+
+**Decisiones.** (1) La huella de era del guardado sigue siendo la del primer paquete: sin la capa de saber una partida
+nunca sale de la primera era, así que los demás paquetes no actúan en ella, y un cambio en cualquier paquete ya lo
+avisa la huella de reglas del formato 2. Así `game_eras.save` (congelado) sigue cargando y reproduciendo igual. (2) Un
+paquete no puede citar leyes de otro (las condiciones de ley son locales); hace falta si una era quiere derogar leyes
+de la anterior. (3) Las tiradas de sucesos de eras posteriores van detrás de las de la primera: en la primera era la
+secuencia de azar es la de siempre.
+
+**Medido.** El informe del juego (`--juego`, sin `era_rules`) es idéntico byte a byte. Semilla 42 con `era_rules` en
+el juego: tras la era 2 se aprueban Tierras comunales, Escuela y Mercado en casi todos los pueblos; Cercamientos nunca
+(el pueblo pesa más que los propietarios en todos los concejos). Puerta 4, 3 semillas × 25 años: motines 142 contra
+113 sin la capa, como con el primer paquete (144): el segundo no agita más.
+
+**Preguntas abiertas.** Todos los pueblos acaban con las mismas leyes de era (falta derogación y que el favor cambie el
+voto). Falta el paquete de la era mercantil. La capa sigue fuera del juego hasta calibrar la agitación del primer paquete.
+
 ## El saber entra en el juego: eras y técnicas visibles, difusión por contacto (2026-12-23)
 
 **Construido.** La capa `discoveries` pasa a `CampaignOptions::GAME` y a `all`. Las partidas guardadas llevan su
