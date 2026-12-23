@@ -124,7 +124,7 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
     let legs = b.color(look.legs);
     let shoe = b.color("wood_dark");
     let ink = b.color("ink");
-    let mut solid =
+    let solid =
         |b: &mut Builder, x: f32, y: f32, z: f32, w: f32, h: f32, d: f32, c: [f32; 4]| {
             b.block(
                 [x * k, y * k, z * k],

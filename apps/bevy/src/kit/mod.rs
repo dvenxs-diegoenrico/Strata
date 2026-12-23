@@ -119,6 +119,28 @@ impl Group {
     }
 }
 
+/// The model with this id, whatever its group.
+pub fn find(id: &str) -> Option<&'static Model> {
+    Group::ALL
+        .iter()
+        .flat_map(|group| group.models())
+        .find(|model| model.id == id)
+}
+
+/// Adds `part` to `into`, turned by `yaw` around the vertical axis and set down at `at`.
+pub fn place(into: &mut ReliefMesh, part: &ReliefMesh, at: Point, yaw: f32) {
+    let (s, c) = yaw.sin_cos();
+    let turn = |p: &Point| -> Point { [p[0] * c - p[2] * s, p[1], p[0] * s + p[2] * c] };
+    let base = into.positions.len() as u32;
+    into.positions.extend(part.positions.iter().map(|p| {
+        let p = turn(p);
+        [p[0] + at[0], p[1] + at[1], p[2] + at[2]]
+    }));
+    into.normals.extend(part.normals.iter().map(turn));
+    into.colors.extend(&part.colors);
+    into.indices.extend(part.indices.iter().map(|i| i + base));
+}
+
 /// Lowest and highest corner of a mesh.
 pub fn bounds(mesh: &ReliefMesh) -> (Point, Point) {
     let mut low = [f32::MAX; 3];

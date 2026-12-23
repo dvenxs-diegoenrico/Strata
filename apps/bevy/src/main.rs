@@ -19,6 +19,7 @@ use bevy::prelude::*;
 use bevy::render::view::screenshot::{save_to_disk, Screenshot, ScreenshotCaptured};
 use strata_bevy::camera::Orbit;
 use strata_bevy::catalog::{CatalogPlugin, Step, View};
+use strata_bevy::crisis::{CrisisPlugin, Preview, Signs};
 use strata_bevy::game::Game;
 use strata_bevy::hd2d::{Hd2dPlugin, HdLook};
 use strata_bevy::look::LookPlugin;
@@ -56,6 +57,8 @@ struct Capture {
     catalog: Option<View>,
     /// Save this many drawings of the catalog's animation loop, one file each (`--animar`).
     animate: u32,
+    /// Show every crisis sign in every town, to see the models in place (`--crisis si`).
+    crisis: bool,
 }
 
 fn main() -> AppExit {
@@ -86,8 +89,12 @@ fn main() -> AppExit {
         },
         LookPlugin,
         Hd2dPlugin,
+        CrisisPlugin,
     ));
     if let Some(capture) = capture {
+        if capture.crisis {
+            app.insert_resource(Preview(Some(Signs::EVERY)));
+        }
         if let Some(view) = capture.catalog {
             app.add_plugins(CatalogPlugin(view));
         }
@@ -137,6 +144,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     hd: true,
                     catalog: None,
                     animate: 0,
+                    crisis: false,
                 })
             }
             "--panel" => {
@@ -196,6 +204,14 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     target.welcome = on;
                 }
             }
+            "--crisis" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                target.crisis = match value.as_str() {
+                    "si" => true,
+                    "no" => false,
+                    _ => return Err("--crisis espera si o no"),
+                };
+            }
             "--animar" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.animate = value
@@ -222,7 +238,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--animar N]",
+                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--animar N] [--crisis si]",
                 )
             }
         }
