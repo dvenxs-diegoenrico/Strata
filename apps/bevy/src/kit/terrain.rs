@@ -91,10 +91,24 @@ pub const MODELS: &[Model] = &[
     },
 ];
 
-/// The tile itself: a hex column of `height` with its side and top colors. Returns the top.
+/// The tile itself: a hex column of `height` whose side shows its strata, a darker bed under the
+/// soil, and whose top has a lip that hangs a little over the edge. Returns the top.
 fn tile(b: &mut Builder, height: f32, side: &str, top: &str) -> f32 {
     let (side, top) = (b.color(side), b.color(top));
-    b.prism([0.0; 3], R, height, 6, side, top, HEX);
+    let (bed, lip) = (b.shade(side), b.shade(top));
+    let bedrock = height * 0.45;
+    let rim = (height * 0.16).min(0.014);
+    b.prism([0.0; 3], R - 0.012, bedrock, 6, bed, bed, HEX);
+    b.prism(
+        [0.0, bedrock, 0.0],
+        R - 0.006,
+        height - bedrock - rim,
+        6,
+        side,
+        side,
+        HEX,
+    );
+    b.prism([0.0, height - rim, 0.0], R, rim, 6, lip, top, HEX);
     height
 }
 

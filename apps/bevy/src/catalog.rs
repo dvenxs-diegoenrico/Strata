@@ -78,7 +78,7 @@ pub fn distance_for(size: Vec2, tall: f32) -> f32 {
     let across = (size.x + size.y * 0.2) / wide;
     // Depth is foreshortened by the downward look; the models stand up from the plate.
     let deep = (size.y * 0.62 + tall + 0.2) / tall_view;
-    (across.max(deep) / 0.76).clamp(camera::MIN_DISTANCE, camera::MAX_DISTANCE)
+    (across.max(deep) / 0.88).clamp(camera::MIN_DISTANCE, camera::MAX_DISTANCE)
 }
 
 /// A model's name under it: `at` is the point of the world the label hangs from.

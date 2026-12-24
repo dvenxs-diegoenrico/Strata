@@ -2,6 +2,7 @@
 //! floods, volcano, drought, blight, epidemics, funerals, rebellion and war). Every model is a
 //! state the simulation really has, so the view can show a disaster where it happens instead of
 //! only naming it in a panel (ART_BIBLE §09: damage state is part of a building's anatomy).
+use super::buildings::{door, window};
 use super::{extrude, Builder, Frame, Model, Point};
 
 /// The footprint and wall height of an ordinary house, as `scenery::towns` builds it.
@@ -72,7 +73,7 @@ pub const MODELS: &[Model] = &[
 ];
 
 fn house(b: &mut Builder, at: Point, wall: &str, roof: &str, ends: &str) {
-    let (wall, roof, ends, door) = (
+    let (wall, roof, ends, wood) = (
         b.color(wall),
         b.color(roof),
         b.color(ends),
@@ -80,17 +81,10 @@ fn house(b: &mut Builder, at: Point, wall: &str, roof: &str, ends: &str) {
     );
     b.block(at, 0.0, HOUSE, wall, None);
     b.gable(at, 0.0, HOUSE, ROOF_RISE, roof, ends);
+    // The same door and window as the houses of the towns, so the house is known for one.
     let z = at[2] + HOUSE[2] / 2.0 + 0.004;
-    b.face(
-        &[
-            [at[0] - 0.025, at[1], z],
-            [at[0] + 0.025, at[1], z],
-            [at[0] + 0.025, at[1] + 0.08, z],
-            [at[0] - 0.025, at[1] + 0.08, z],
-        ],
-        door,
-        at,
-    );
+    door(b, [at[0] - 0.05, at[1]], [0.05, 0.08], z, wood);
+    window(b, [at[0] + 0.055, at[1] + 0.04], [0.045, 0.045], z);
 }
 
 /// A tongue of fire: a hot cone with a brighter heart beside it. It leaps, leans and its heart

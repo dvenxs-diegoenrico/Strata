@@ -125,6 +125,81 @@ impl Group {
     }
 }
 
+/// Tones of one material, light to dark, as the palette has them. A model takes its main color
+/// by name and gets the trim around it from here: the shadow under an eave, the lit edge of a
+/// blade, the darker sole of a shoe. A repainted model keeps its trim in the same material.
+pub const RAMPS: &[&[&str]] = &[
+    &["bone", "plaster_shadow"],
+    &["parchment", "aged_paper", "dust"],
+    &[
+        "roof_light",
+        "terracotta",
+        "roof_dark",
+        "warm_charcoal",
+        "soft_black",
+    ],
+    &["thatch_mid", "thatch_dark"],
+    &["wood_light", "wood_mid", "wood_dark"],
+    &["rock_light", "rock_mid", "rock_dark"],
+    &["sand_light", "sand_mid", "sand_dark"],
+    &["soil_light", "soil_mid", "soil_dark"],
+    &["grass_hi", "grass_light", "grass_mid", "grass_dark"],
+    &["leaf_light", "leaf_mid", "leaf_dark"],
+    &["water_foam", "water_shallow", "water_mid", "water_deep"],
+    &["ash_mid", "ash_dark"],
+    &["pale_gold", "brass"],
+    &["lava_hot", "lava_dark"],
+    &["hair_white", "hair_gray"],
+    &["hair_blond", "hair_auburn", "hair_brown", "hair_black"],
+];
+
+fn tone(name: &str, step: isize) -> Option<&'static str> {
+    for ramp in RAMPS {
+        if let Some(at) = ramp.iter().position(|tone| *tone == name) {
+            let next = (at as isize + step).clamp(0, ramp.len() as isize - 1) as usize;
+            return Some(ramp[next]);
+        }
+    }
+    None
+}
+
+/// The next darker tone of a palette color, or the color itself when it has none. Cloth and skin
+/// keep their own three tones in their names (`cloth_indigo_light`, `cloth_indigo`,
+/// `cloth_indigo_dark`; `skin_a_light`, `skin_a`, `skin_a_shade`).
+pub fn darker(name: &str) -> String {
+    if let Some(tone) = tone(name, 1) {
+        return tone.to_string();
+    }
+    if let Some(base) = name.strip_suffix("_light") {
+        if name.starts_with("cloth_") || name.starts_with("skin_") {
+            return base.to_string();
+        }
+    }
+    if name.starts_with("cloth_") && !name.ends_with("_dark") {
+        return format!("{name}_dark");
+    }
+    if name.starts_with("skin_") && !name.ends_with("_shade") {
+        return format!("{name}_shade");
+    }
+    name.to_string()
+}
+
+/// The next lighter tone of a palette color, or the color itself when it has none.
+pub fn lighter(name: &str) -> String {
+    if let Some(tone) = tone(name, -1) {
+        return tone.to_string();
+    }
+    if name.starts_with("cloth_") || name.starts_with("skin_") {
+        if let Some(base) = name.strip_suffix("_dark").or(name.strip_suffix("_shade")) {
+            return base.to_string();
+        }
+        if !name.ends_with("_light") {
+            return format!("{name}_light");
+        }
+    }
+    name.to_string()
+}
+
 /// The model with this id, whatever its group.
 pub fn find(id: &str) -> Option<&'static Model> {
     Group::ALL
@@ -760,6 +835,50 @@ mod tests {
         assert_eq!(motion::step_at(0.0), 0);
         assert_eq!(motion::step_at(1.0), 0);
         assert_eq!(motion::step_at(0.5), 6);
+    }
+
+    #[test]
+    fn every_tone_of_every_ramp_is_in_the_palette_and_ramps_run_light_to_dark() {
+        let palette = palette();
+        let luma = |name: &str| {
+            let [r, g, b, _] = palette
+                .get(name)
+                .unwrap_or_else(|| panic!("{name} is not in the palette"))
+                .linear();
+            0.2126 * r + 0.7152 * g + 0.0722 * b
+        };
+        let mut seen = BTreeSet::new();
+        for ramp in RAMPS {
+            for pair in ramp.windows(2) {
+                assert!(
+                    luma(pair[0]) > luma(pair[1]),
+                    "{} is not lighter than {}",
+                    pair[0],
+                    pair[1]
+                );
+            }
+            for name in ramp.iter() {
+                assert!(seen.insert(*name), "{name} is in two ramps");
+            }
+        }
+        // Stepping darker and lighter stays inside the palette and stops at the ends.
+        for name in palette.names() {
+            for next in [darker(name), lighter(name)] {
+                assert!(
+                    palette.get(&next).is_some(),
+                    "{name} leads to {next}, not a color"
+                );
+            }
+        }
+        assert_eq!(darker("terracotta"), "roof_dark");
+        assert_eq!(lighter("terracotta"), "roof_light");
+        assert_eq!(darker("soft_black"), "soft_black");
+        assert_eq!(darker("cloth_indigo_light"), "cloth_indigo");
+        assert_eq!(darker("cloth_indigo"), "cloth_indigo_dark");
+        assert_eq!(lighter("cloth_indigo_dark"), "cloth_indigo");
+        assert_eq!(darker("skin_c"), "skin_c_shade");
+        assert_eq!(lighter("skin_c"), "skin_c_light");
+        assert_eq!(darker("ink"), "ink");
     }
 
     #[test]

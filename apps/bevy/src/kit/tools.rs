@@ -94,18 +94,59 @@ pub const MODELS: &[Model] = &[
     },
 ];
 
+/// A wooden handle: the shaft, a darker grip wound round the lower hand's place and a knob at
+/// the foot, so a tool is more than a stick with a head.
 fn handle(b: &mut Builder, f: &Frame, from: f32, to: f32, wood: &str) {
     let color = b.color(wood);
+    let grip = b.shade(color);
     b.beam(
         f.p(0.0, from, 0.0),
         f.p(0.0, to, 0.0),
         0.75 * f.scale,
         color,
     );
+    let length = to - from;
+    if length > 6.0 {
+        let low = from + length * 0.16;
+        b.beam(
+            f.p(0.0, low, 0.0),
+            f.p(0.0, low + length * 0.14, 0.0),
+            0.95 * f.scale,
+            grip,
+        );
+    }
+    b.beam(
+        f.p(0.0, from, 0.0),
+        f.p(0.0, from + 0.45, 0.0),
+        1.05 * f.scale,
+        grip,
+    );
+}
+
+/// The collar that holds a head on its handle.
+fn collar(b: &mut Builder, f: &Frame, y: f32) {
+    let iron = b.color("rock_dark");
+    b.beam(
+        f.p(0.0, y - 0.35, 0.0),
+        f.p(0.0, y + 0.35, 0.0),
+        1.15 * f.scale,
+        iron,
+    );
 }
 
 pub(crate) fn axe(b: &mut Builder, f: &Frame) {
     handle(b, f, 0.0, 11.0, "wood_mid");
+    // The poll behind the handle and the collar that grips the head.
+    let iron = b.color("rock_mid");
+    extrude(
+        b,
+        f,
+        &[(-1.1, 8.6), (0.3, 8.3), (0.3, 9.9), (-1.1, 9.6)],
+        -0.45,
+        0.45,
+        iron,
+    );
+    collar(b, f, 9.1);
     let steel = b.color("rock_light");
     let edge = b.color("bone");
     extrude(
@@ -128,6 +169,7 @@ pub(crate) fn axe(b: &mut Builder, f: &Frame) {
 
 pub(crate) fn hoe(b: &mut Builder, f: &Frame) {
     handle(b, f, 0.0, 13.0, "wood_light");
+    collar(b, f, 12.5);
     let iron = b.color("rock_mid");
     b.beam(
         f.p(0.0, 12.5, 0.0),
@@ -163,6 +205,7 @@ pub(crate) fn sickle(b: &mut Builder, f: &Frame) {
 
 pub(crate) fn scythe(b: &mut Builder, f: &Frame) {
     handle(b, f, 0.0, 15.0, "wood_mid");
+    collar(b, f, 14.6);
     let wood = b.color("wood_dark");
     b.beam(f.p(0.0, 6.0, 0.0), f.p(0.0, 6.0, 1.6), 0.6 * f.scale, wood);
     b.beam(
@@ -184,12 +227,24 @@ pub(crate) fn scythe(b: &mut Builder, f: &Frame) {
 
 pub(crate) fn hammer(b: &mut Builder, f: &Frame) {
     handle(b, f, 0.0, 9.0, "wood_mid");
+    collar(b, f, 9.2);
     let iron = b.color("rock_dark");
     b.beam(f.p(-2.2, 9.2, 0.0), f.p(2.2, 9.2, 0.0), 2.0 * f.scale, iron);
+    // The two striking faces, worn bright.
+    let face = b.color("rock_light");
+    for side in [-1.0, 1.0] {
+        b.beam(
+            f.p(side * 2.2, 9.2, 0.0),
+            f.p(side * 2.5, 9.2, 0.0),
+            1.7 * f.scale,
+            face,
+        );
+    }
 }
 
 pub(crate) fn pick(b: &mut Builder, f: &Frame) {
     handle(b, f, 0.0, 12.0, "wood_mid");
+    collar(b, f, 12.1);
     let iron = b.color("rock_mid");
     for side in [-1.0, 1.0] {
         b.beam(
@@ -225,10 +280,20 @@ pub(crate) fn shovel(b: &mut Builder, f: &Frame) {
         0.2,
         steel,
     );
+    // The socket that holds the shaft and the rib it leaves down the blade.
+    let iron = b.color("rock_mid");
+    b.beam(f.p(0.0, 3.4, 0.0), f.p(0.0, 5.2, 0.0), 1.05 * f.scale, iron);
+    b.beam(
+        f.p(0.0, 1.2, 0.22),
+        f.p(0.0, 3.6, 0.22),
+        0.4 * f.scale,
+        iron,
+    );
 }
 
 pub(crate) fn pitchfork(b: &mut Builder, f: &Frame) {
     handle(b, f, 0.0, 10.5, "wood_light");
+    collar(b, f, 10.5);
     let iron = b.color("rock_mid");
     b.beam(
         f.p(-1.9, 10.5, 0.0),
@@ -317,10 +382,15 @@ pub(crate) fn staff(b: &mut Builder, f: &Frame) {
     let k = f.scale;
     b.prism(f.p(0.0, 15.6, 0.0), 0.9 * k, 0.6 * k, 6, brass, brass, 0.0);
     b.cone(f.p(0.0, 16.2, 0.0), 1.1 * k, 1.8 * k, 4, gold, 0.0);
+    // Two bands of brass where the hands have polished the wood.
+    for y in [6.0, 10.5] {
+        b.beam(f.p(0.0, y, 0.0), f.p(0.0, y + 0.5, 0.0), 1.0 * k, brass);
+    }
 }
 
 pub(crate) fn spear(b: &mut Builder, f: &Frame) {
     handle(b, f, 0.0, 15.0, "wood_mid");
+    collar(b, f, 15.0);
     let steel = b.color("rock_light");
     extrude(
         b,

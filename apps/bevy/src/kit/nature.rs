@@ -94,18 +94,25 @@ pub const MODELS: &[Model] = &[
     },
 ];
 
-/// Three tiers of needles over a short trunk; `snow` caps each tier.
+/// Four tiers of needles over a short trunk, each with a dark skirt underneath so the tiers read
+/// as layers of boughs; `snow` caps each tier.
 fn conifer(b: &mut Builder, snow: bool) {
-    b.trunk([0.0; 3], 0.06);
+    b.trunk([0.0; 3], 0.07);
     let tiers = [
-        (0.04, 0.085, 0.1, "leaf_dark"),
-        (0.095, 0.066, 0.09, "leaf_mid"),
-        (0.145, 0.046, 0.08, "leaf_light"),
+        (0.035, 0.088, 0.085, "leaf_dark"),
+        (0.08, 0.072, 0.08, "leaf_dark"),
+        (0.12, 0.056, 0.075, "leaf_mid"),
+        (0.158, 0.038, 0.067, "leaf_light"),
     ];
     let white = b.color("bone");
     for (k, &(y, r, h, name)) in tiers.iter().enumerate() {
         let twist = k as f32 * 0.5;
         let color = b.color(if snow { "leaf_dark" } else { name });
+        let skirt = b.shade(color);
+        // The underside of the boughs, sloping back up to the trunk.
+        Drum::new([0.0, y, 0.0], [r, r * 0.3], 0.014, 6)
+            .twist(twist)
+            .draw(b, skirt, None);
         b.cone([0.0, y, 0.0], r, h, 6, color, twist);
         if snow {
             // A cap over the top part of the tier, a hair wider than the needles under it.

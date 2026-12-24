@@ -1018,22 +1018,45 @@ pub(crate) fn flank(b: &mut Builder, x: f32, z: [f32; 2], y: [f32; 2], facing: f
     );
 }
 
-/// A door on a front wall: `at` is the middle of its sill.
+/// A door on a front wall: `at` is the middle of its sill. It has a frame a tone lighter than
+/// its boards, the seam between two boards, a brass handle and, on a tall door, a lintel.
 pub(crate) fn door(b: &mut Builder, at: [f32; 2], size: [f32; 2], z: f32, color: Color) {
     let [x, y] = at;
-    front(
-        b,
-        [x - size[0] / 2.0, x + size[0] / 2.0],
-        [y, y + size[1]],
-        z,
-        color,
-    );
+    let (w, h) = (size[0] / 2.0, size[1]);
+    let (frame, seam, handle) = (b.tint(color), b.shade(color), b.color("brass"));
+    let rim = (size[0] * 0.12).clamp(0.003, 0.008);
+    front(b, [x - w - rim, x + w + rim], [y, y + h + rim], z, frame);
+    front(b, [x - w, x + w], [y, y + h], z + 0.0015, color);
+    if size[0] > 0.03 {
+        front(
+            b,
+            [x - rim * 0.25, x + rim * 0.25],
+            [y, y + h],
+            z + 0.003,
+            seam,
+        );
+        let grip = rim * 0.6;
+        front(
+            b,
+            [x + w * 0.45, x + w * 0.45 + grip],
+            [y + h * 0.45, y + h * 0.45 + grip],
+            z + 0.003,
+            handle,
+        );
+    }
 }
 
-/// A window on a front wall: a dark frame and the glass a hair in front of it. `at` is the middle
-/// of its sill.
+/// A window on a front wall: a dark frame, glass in two tones with a cross of glazing bars, a
+/// stone sill that stands out from the wall and, when it is wide enough, a shutter on each side.
+/// `at` is the middle of its sill.
 pub(crate) fn window(b: &mut Builder, at: [f32; 2], size: [f32; 2], z: f32) {
-    let (frame, glass) = (b.color("wood_dark"), b.color("window_glass"));
+    let (frame, glass, low, sill, shutter) = (
+        b.color("wood_dark"),
+        b.color("window_glass"),
+        b.color("window_glass_lo"),
+        b.color("rock_light"),
+        b.color("wood_mid"),
+    );
     let ([x, y], w, h, rim) = (at, size[0] / 2.0, size[1], 0.005);
     front(
         b,
@@ -1042,12 +1065,44 @@ pub(crate) fn window(b: &mut Builder, at: [f32; 2], size: [f32; 2], z: f32) {
         z,
         frame,
     );
-    front(b, [x - w, x + w], [y, y + h], z + 0.002, glass);
+    // The upper pane catches the sky; the lower one is in the shade of the room.
+    front(b, [x - w, x + w], [y + h * 0.45, y + h], z + 0.002, glass);
+    front(b, [x - w, x + w], [y, y + h * 0.45], z + 0.002, low);
+    let bar = rim * 0.45;
+    front(b, [x - bar, x + bar], [y, y + h], z + 0.003, frame);
+    front(
+        b,
+        [x - w, x + w],
+        [y + h * 0.45 - bar, y + h * 0.45 + bar],
+        z + 0.003,
+        frame,
+    );
+    let ledge = [size[0] + rim * 4.0, rim * 1.2, 0.012];
+    b.block([x, y - rim * 2.2, z + 0.004], 0.0, ledge, sill, Some(sill));
+    if size[0] >= 0.04 {
+        for side in [-1.0, 1.0] {
+            let inner = x + side * (w + rim);
+            let outer = inner + side * w * 0.7;
+            front(
+                b,
+                [inner.min(outer), inner.max(outer)],
+                [y - rim, y + h + rim],
+                z + 0.001,
+                shutter,
+            );
+        }
+    }
 }
 
-/// A window on a side wall at `at` (x, z), facing `facing` along x.
+/// A window on a side wall at `at` (x, z), facing `facing` along x: the same frame, two-tone
+/// glass, glazing bars and sill as on a front wall.
 pub(crate) fn side_window(b: &mut Builder, at: [f32; 2], y: f32, size: [f32; 2], facing: f32) {
-    let (frame, glass) = (b.color("wood_dark"), b.color("window_glass"));
+    let (frame, glass, low, sill) = (
+        b.color("wood_dark"),
+        b.color("window_glass"),
+        b.color("window_glass_lo"),
+        b.color("rock_light"),
+    );
     let ([x, z], w, h, rim) = (at, size[0] / 2.0, size[1], 0.005);
     flank(
         b,
@@ -1057,20 +1112,62 @@ pub(crate) fn side_window(b: &mut Builder, at: [f32; 2], y: f32, size: [f32; 2],
         facing,
         frame,
     );
+    let pane = x + facing * 0.002;
     flank(
         b,
-        x + facing * 0.002,
+        pane,
         [z - w, z + w],
-        [y, y + h],
+        [y + h * 0.45, y + h],
         facing,
         glass,
     );
+    flank(b, pane, [z - w, z + w], [y, y + h * 0.45], facing, low);
+    let (bars, bar) = (x + facing * 0.003, rim * 0.45);
+    flank(b, bars, [z - bar, z + bar], [y, y + h], facing, frame);
+    flank(
+        b,
+        bars,
+        [z - w, z + w],
+        [y + h * 0.45 - bar, y + h * 0.45 + bar],
+        facing,
+        frame,
+    );
+    let ledge = [0.012, rim * 1.2, size[0] + rim * 4.0];
+    b.block(
+        [x + facing * 0.004, y - rim * 2.2, z],
+        0.0,
+        ledge,
+        sill,
+        Some(sill),
+    );
 }
 
-/// A stone chimney from `at` (inside the roof) up to `top`, open and sooty at the top.
+/// A stone chimney from `at` (inside the roof) up to `top`: a shaft, a wider cap a tone lighter
+/// and the sooty mouth.
 fn chimney(b: &mut Builder, at: Point, top: f32) {
     let (stone, soot) = (b.color("rock_mid"), b.color("ash_dark"));
-    b.block(at, 0.0, [0.032, top - at[1], 0.032], stone, Some(soot));
+    let cap = b.tint(stone);
+    b.block(
+        at,
+        0.0,
+        [0.032, top - at[1] - 0.012, 0.032],
+        stone,
+        Some(stone),
+    );
+    b.block(
+        [at[0], top - 0.012, at[2]],
+        0.0,
+        [0.042, 0.012, 0.042],
+        cap,
+        Some(cap),
+    );
+    b.block(
+        [at[0], top, at[2]],
+        0.0,
+        [0.024, 0.002, 0.024],
+        soot,
+        Some(soot),
+    );
 }
 
 /// A gable roof whose ridge runs along x, over a `size` block: the long side faces the street.

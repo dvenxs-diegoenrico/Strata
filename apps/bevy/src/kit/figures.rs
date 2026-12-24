@@ -156,16 +156,31 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
     let legs = b.color(look.legs);
     let shoe = b.color("wood_dark");
     let ink = b.color("ink");
+    let skin_light = b.color(&format!("skin_{}_light", look.skin));
+    let (sole, toe, leather, buckle) = (
+        b.color("soft_black"),
+        b.color("wood_mid"),
+        b.color("wood_dark"),
+        b.color("brass"),
+    );
     // Everything from the hips up rides the bob of the walk.
+    let lifted = |y: f32| if y >= 3.4 { y + bob } else { y };
     let solid = |b: &mut Builder, x: f32, y: f32, z: f32, w: f32, h: f32, d: f32, c: [f32; 4]| {
-        let y = if y >= 3.4 { y + bob } else { y };
-        b.block(
-            [x * k, y * k, z * k],
-            0.0,
-            [w * k, h * k, d * k],
-            c,
-            Some(c),
-        );
+        let at = [x * k, lifted(y) * k, z * k];
+        b.block(at, 0.0, [w * k, h * k, d * k], c, Some(c));
+    };
+    // The same with its edges cut, so heads and bodies are not cubes: `top` is the color of
+    // the faces that look up, which catch the light.
+    let round =
+        |b: &mut Builder, at: [f32; 3], size: [f32; 3], cut: f32, c: [f32; 4], top: [f32; 4]| {
+            let at = [at[0] * k, lifted(at[1]) * k, at[2] * k];
+            b.soft(at, 0.0, size.map(|v| v * k), cut * k, c, top);
+        };
+    // A shoe: a dark sole, the upper and a lighter toe cap.
+    let shoe_at = |b: &mut Builder, x: f32, y: f32, z: f32| {
+        solid(b, x, y, z, 2.1, 0.3, 3.0, sole);
+        solid(b, x, y + 0.3, z, 2.0, 0.7, 2.9, shoe);
+        solid(b, x, y + 0.3, z + 1.1, 1.9, 0.55, 0.8, toe);
     };
 
     // Legs and shoes, or the skirt of a robe.
@@ -177,12 +192,22 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
         for side in [-1.0, 1.0] {
             solid(b, side * 1.3, 0.0, 2.6, 1.9, 1.3, 4.6, cover);
             solid(b, side * 1.3, 0.0, 5.2, 2.0, 1.7, 0.9, shoe);
+            solid(b, side * 1.3, 0.0, 5.7, 2.1, 1.7, 0.25, sole);
         }
     } else if look.robe {
-        // A robe hides the legs: the skirt swings a little from side to side with each step.
+        // A robe hides the legs: the skirt swings a little from side to side with each step,
+        // flares toward the hem and has a lighter band along it.
         let sway = pose.stride * 0.35;
-        solid(b, sway, 0.0, 0.0, 5.4, 4.5 + reach, 3.4, cloth_dark);
-        solid(b, sway, 0.0, 0.3, 4.0, 0.7, 3.6, shoe);
+        round(
+            b,
+            [sway, 0.6, 0.0],
+            [5.6, 3.9 + reach, 3.6],
+            0.5,
+            cloth_dark,
+            cloth_dark,
+        );
+        solid(b, sway, 0.3, 0.0, 5.9, 0.6, 3.9, cloth);
+        solid(b, sway, 0.0, 0.4, 4.0, 0.3, 3.6, sole);
     } else {
         for side in [-1.0, 1.0] {
             // The left leg leads on a positive stride; the foot that travels is off the ground.
@@ -192,34 +217,34 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             } else {
                 0.0
             };
+            let z = forward * 1.4;
             solid(
                 b,
                 side * 1.3,
                 0.9 + lift,
-                forward * 1.4,
+                z,
                 1.9,
                 3.6 - lift + reach,
                 2.2,
                 legs,
             );
-            solid(
-                b,
-                side * 1.3,
-                lift,
-                0.3 + forward * 1.4,
-                2.0,
-                0.9,
-                2.9,
-                shoe,
-            );
+            shoe_at(b, side * 1.3, lift, 0.3 + z);
         }
     }
-    // Torso, with a lighter collar line and an optional apron.
-    solid(b, 0.0, 4.5, 0.0, 5.2, 5.0, 3.0, cloth);
-    solid(b, 0.0, 9.0, 0.0, 3.4, 0.6, 2.6, cloth_light);
+    // Torso: shoulders that catch the light, a belt with its buckle, a line of buttons, the
+    // collar, and an optional apron with its strings.
+    round(b, [0.0, 4.5, 0.0], [5.2, 4.7, 3.0], 0.6, cloth, cloth_light);
+    solid(b, 0.0, 4.5, 0.0, 5.4, 0.7, 3.2, leather);
+    solid(b, 0.0, 4.6, 1.5, 0.9, 0.5, 0.3, buckle);
+    solid(b, 0.0, 5.3, 1.45, 0.5, 3.4, 0.2, cloth_light);
+    solid(b, 0.0, 9.0, 0.0, 3.4, 0.5, 2.6, cloth_light);
+    solid(b, 0.0, 9.3, 0.0, 1.9, 0.5, 1.9, skin_shade);
     if let Some(apron) = look.apron {
         let apron = b.color(apron);
+        let strings = b.shade(apron);
         solid(b, 0.0, 3.4, 1.35, 3.6, 5.0, 0.5, apron);
+        solid(b, 0.0, 8.2, 1.4, 1.4, 0.9, 0.45, strings);
+        solid(b, 0.0, 6.6, 0.0, 5.5, 0.4, 3.3, strings);
     }
     // Arms. By default the left swings against the left leg and the right holds the tool and
     // works it; the other poses lift them.
@@ -227,7 +252,23 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
     let reach_to = |b: &mut Builder, side: f32, elbow: [f32; 3], hand: [f32; 3]| {
         let at = |p: [f32; 3]| [p[0] * k, (p[1] + bob) * k, p[2] * k];
         b.beam(shoulder(side), at(elbow), 1.4 * k, cloth_dark);
-        b.beam(at(elbow), at(hand), 1.2 * k, skin);
+        // A cuff where the sleeve ends, the forearm, and a hand a little wider than the wrist.
+        let along = crate::scenery::normalize(crate::scenery::sub(hand, elbow));
+        let step = |p: [f32; 3], far: f32| {
+            [
+                p[0] + along[0] * far,
+                p[1] + along[1] * far,
+                p[2] + along[2] * far,
+            ]
+        };
+        b.beam(
+            at(step(elbow, -0.3)),
+            at(step(elbow, 0.35)),
+            1.65 * k,
+            cloth,
+        );
+        b.beam(at(elbow), at(hand), 1.15 * k, skin);
+        b.beam(at(hand), at(step(hand, 0.95)), 1.5 * k, skin_light);
     };
     let left_up = matches!(pose.arms, Arms::BothUp);
     let right_up = matches!(pose.arms, Arms::BothUp | Arms::RightUp);
@@ -288,32 +329,68 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
         solid(b, 0.0, 9.4, -2.7, 2.0, 0.8, 1.6, knot);
     }
 
-    // Head: big enough to read at a few pixels, with two eyes and a shaded jaw line.
-    solid(b, 0.0, 9.6, 0.0, 4.4, 4.0, 4.2, skin);
-    solid(b, 0.0, 9.6, 0.0, 3.6, 0.5, 4.3, skin_shade);
+    // Head: big enough to read at a few pixels and rounded at its edges, with ears, a shaded jaw,
+    // and a face: brows, eyes with a pupil in a white, a nose that stands out and a mouth.
+    round(b, [0.0, 9.6, 0.0], [4.4, 4.0, 4.2], 0.6, skin, skin_light);
+    solid(b, 0.0, 9.6, 0.0, 3.4, 0.5, 4.3, skin_shade);
     for side in [-1.0, 1.0] {
-        let x = side * 1.05;
+        solid(b, side * 2.2, 10.8, -0.2, 0.5, 1.1, 1.0, skin_shade);
+    }
+    let brow = b.shade(hair);
+    let (white, lip) = (b.color("bone"), b.shade(skin_shade));
+    let face = |b: &mut Builder, x: [f32; 2], y: [f32; 2], out: f32, color: [f32; 4]| {
+        let z = (2.11 + out) * k;
         b.face(
             &[
-                [(x - 0.4) * k, (11.3 + bob) * k, 2.13 * k],
-                [(x + 0.4) * k, (11.3 + bob) * k, 2.13 * k],
-                [(x + 0.4) * k, (12.2 + bob) * k, 2.13 * k],
-                [(x - 0.4) * k, (12.2 + bob) * k, 2.13 * k],
+                [x[0] * k, (y[0] + bob) * k, z],
+                [x[1] * k, (y[0] + bob) * k, z],
+                [x[1] * k, (y[1] + bob) * k, z],
+                [x[0] * k, (y[1] + bob) * k, z],
             ],
-            ink,
-            [0.0, 11.0 * k, 0.0],
+            color,
+            [0.0, (11.0 + bob) * k, 0.0],
         );
+    };
+    for side in [-1.0_f32, 1.0] {
+        let x = side * 1.05;
+        face(b, [x - 0.5, x + 0.5], [11.25, 12.2], 0.02, white);
+        // The pupil sits toward the nose, so the eyes look ahead and not apart.
+        let pupil = x - side * 0.12;
+        face(b, [pupil - 0.28, pupil + 0.28], [11.25, 12.05], 0.04, ink);
+        face(b, [x - 0.6, x + 0.6], [12.35, 12.62], 0.03, brow);
+    }
+    solid(b, 0.0, 10.75, 2.1, 0.55, 0.75, 0.45, skin_light);
+    face(b, [-0.65, 0.65], [10.25, 10.48], 0.03, lip);
+    if look.long_hair || look.size < 0.9 {
+        // A little color in the cheeks of women and children.
+        let blush = b.color("cloth_madder_light");
+        for side in [-1.0, 1.0] {
+            face(
+                b,
+                [side * 1.55 - 0.3, side * 1.55 + 0.3],
+                [10.6, 11.05],
+                0.02,
+                blush,
+            );
+        }
     }
     if look.beard {
         solid(b, 0.0, 9.5, 1.7, 3.2, 1.5, 0.9, hair);
+        solid(b, 0.0, 10.6, 2.0, 1.9, 0.35, 0.4, hair);
     }
-    // Hair: a cap of hair, a fringe and the back; long hair falls to the shoulders.
+    // Hair: a rounded cap that is lighter on top, a fringe, the back and a lock before each ear;
+    // long hair falls to the shoulders.
     let hooded = matches!(look.hat, Hat::Hood | Hat::Scarf);
     if !hooded {
-        solid(b, 0.0, 13.5, -0.1, 4.8, 1.0, 4.7, hair);
-        solid(b, 0.0, 12.8, 1.9, 4.8, 0.8, 0.7, hair);
+        let shine = b.tint(hair);
+        round(b, [0.0, 13.3, -0.1], [4.8, 1.3, 4.7], 0.5, hair, shine);
+        solid(b, 0.0, 12.75, 1.9, 4.8, 0.85, 0.7, hair);
+        solid(b, -1.3, 12.45, 2.0, 1.5, 0.4, 0.55, hair);
         let fall = if look.long_hair { 5.4 } else { 3.0 };
         solid(b, 0.0, 13.6 - fall, -2.0, 4.8, fall, 0.9, hair);
+        for side in [-1.0, 1.0] {
+            solid(b, side * 2.25, 11.9, 0.6, 0.55, 1.5, 1.2, hair);
+        }
         if look.long_hair {
             for side in [-1.0, 1.0] {
                 solid(b, side * 2.3, 9.4, -0.6, 0.7, 4.2, 2.6, hair);

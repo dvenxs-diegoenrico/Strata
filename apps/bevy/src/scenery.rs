@@ -155,6 +155,76 @@ impl<'a> Builder<'a> {
         }
     }
 
+    fn name_of(&self, color: [f32; 4]) -> Option<&str> {
+        self.palette.names().find(|name| {
+            self.palette
+                .get(name)
+                .is_some_and(|swatch| swatch.linear() == color)
+        })
+    }
+
+    /// The next darker tone of this color's material (`kit::RAMPS`), or the color itself.
+    pub(crate) fn shade(&self, color: [f32; 4]) -> [f32; 4] {
+        self.name_of(color)
+            .and_then(|name| self.palette.get(&crate::kit::darker(name)))
+            .map_or(color, |swatch| swatch.linear())
+    }
+
+    /// The next lighter tone of this color's material, or the color itself.
+    pub(crate) fn tint(&self, color: [f32; 4]) -> [f32; 4] {
+        self.name_of(color)
+            .and_then(|name| self.palette.get(&crate::kit::lighter(name)))
+            .map_or(color, |swatch| swatch.linear())
+    }
+
+    /// A box with its edges cut: the four upright corners and the rim of the top are chamfered by
+    /// `cut`, so the light breaks on it in more than three faces. Heads, bodies, sacks, stones.
+    /// `at` is the middle of its foot. It has a floor, since soft shapes get laid down and seen
+    /// from below.
+    pub(crate) fn soft(
+        &mut self,
+        at: Point,
+        yaw: f32,
+        size: Point,
+        cut: f32,
+        walls: [f32; 4],
+        lid: [f32; 4],
+    ) {
+        let (s, c) = yaw.sin_cos();
+        let local = |x: f32, y: f32, z: f32| -> Point {
+            [at[0] + x * c - z * s, at[1] + y, at[2] + x * s + z * c]
+        };
+        let (w, h, d) = (size[0] / 2.0, size[1], size[2] / 2.0);
+        let cut = cut.min(w * 0.45).min(d * 0.45).min(h * 0.45).max(0.0);
+        // The footprint with its corners cut, counter-clockwise from the front right.
+        let ring = |inset: f32, y: f32| -> Vec<Point> {
+            let (w, d) = (w - inset, d - inset);
+            let k = cut.min(w.min(d) * 0.9);
+            [
+                (w, d - k),
+                (w - k, d),
+                (-w + k, d),
+                (-w, d - k),
+                (-w, -d + k),
+                (-w + k, -d),
+                (w - k, -d),
+                (w, -d + k),
+            ]
+            .into_iter()
+            .map(|(x, z)| local(x, y, z))
+            .collect()
+        };
+        let inside = local(0.0, h / 2.0, 0.0);
+        let (foot, shoulder, top) = (ring(0.0, 0.0), ring(0.0, h - cut), ring(cut, h));
+        for k in 0..8 {
+            let n = (k + 1) % 8;
+            self.face(&[foot[k], foot[n], shoulder[n], shoulder[k]], walls, inside);
+            self.face(&[shoulder[k], shoulder[n], top[n], top[k]], lid, inside);
+        }
+        self.face(&top, lid, inside);
+        self.face(&foot, walls, inside);
+    }
+
     /// A box between two points, `thick` wide, at any angle: handles, poles, beams, limbs.
     pub(crate) fn beam(&mut self, a: Point, b: Point, thick: f32, color: [f32; 4]) {
         let along = normalize(sub(b, a));
@@ -291,7 +361,9 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// A gable roof over a `size` block: two slopes and two triangular ends.
+    /// A gable roof over a `size` block: two slopes with a little thickness at the eaves and the
+    /// verges, a ridge cap, two courses of tiles or thatch across each slope, and the two
+    /// triangular ends. The trim is the roof color's next darker tone.
     pub(crate) fn gable(
         &mut self,
         at: Point,
@@ -308,6 +380,10 @@ impl<'a> Builder<'a> {
         let (w, h, d) = (size[0] / 2.0 + 0.02, size[1], size[2] / 2.0 + 0.02);
         let inside = local(0.0, h + rise / 3.0, 0.0);
         let ridge = |z: f32| local(0.0, h + rise, z);
+        let trim = self.shade(roof);
+        // How thick the roof reads at its edges, kept small on small roofs.
+        let thick = 0.014_f32.min(rise * 0.2);
+        let slope = (w * w + rise * rise).sqrt().max(1e-6);
         for side in [-1.0, 1.0] {
             self.face(
                 &[
@@ -319,7 +395,48 @@ impl<'a> Builder<'a> {
                 roof,
                 inside,
             );
+            // The eave: the edge of the roof seen from the side.
+            self.face(
+                &[
+                    local(side * w, h, -d),
+                    local(side * w, h, d),
+                    local(side * w, h - thick, d),
+                    local(side * w, h - thick, -d),
+                ],
+                trim,
+                inside,
+            );
+            // Courses across the slope, a hair above it.
+            let (nx, ny) = (side * rise / slope * 0.002, w / slope * 0.002);
+            if rise > 0.04 {
+                for from in [0.3, 0.62] {
+                    let to = from + 0.07;
+                    let on =
+                        |f: f32, z: f32| local(side * w * (1.0 - f) + nx, h + rise * f + ny, z);
+                    self.face(
+                        &[on(from, -d), on(from, d), on(to, d), on(to, -d)],
+                        trim,
+                        inside,
+                    );
+                }
+            }
+            // The verges: the edge of the roof seen from each gable end.
+            for end in [-1.0, 1.0] {
+                let z = end * d;
+                self.face(
+                    &[
+                        local(side * w, h, z),
+                        ridge(z),
+                        local(0.0, h + rise - thick, z),
+                        local(side * w, h - thick, z),
+                    ],
+                    trim,
+                    local(side * w / 2.0, h + rise / 2.0, 0.0),
+                );
+            }
         }
+        // The ridge cap.
+        self.beam(ridge(-d - 0.004), ridge(d + 0.004), thick * 1.3, trim);
         for end in [-1.0, 1.0] {
             let z = end * (d - 0.02);
             self.face(
@@ -354,7 +471,9 @@ impl<'a> Builder<'a> {
         self.face(&ring, color, inside);
     }
 
-    /// A canopy of leaves: two cones base to base.
+    /// A canopy of leaves, rounded in five rings: dark underneath where it never sees the sun,
+    /// the leaf color around its belly and a lighter cap on top. The tones do not depend on
+    /// which way the tree is turned, so the real light can do the rest.
     pub(crate) fn crown(
         &mut self,
         at: Point,
@@ -363,28 +482,75 @@ impl<'a> Builder<'a> {
         color: [f32; 4],
         twist: f32,
     ) {
-        let middle = [at[0], at[1] + height * 0.4, at[2]];
-        let inside = middle;
-        let ring: Vec<Point> = (0..6)
-            .map(|k| {
-                let a = twist + k as f32 * std::f32::consts::TAU / 6.0;
-                [
-                    middle[0] + radius * a.cos(),
-                    middle[1],
-                    middle[2] + radius * a.sin(),
-                ]
-            })
-            .collect();
-        let top = [at[0], at[1] + height, at[2]];
+        let (under, cap) = (self.shade(color), self.tint(color));
+        let inside = [at[0], at[1] + height * 0.45, at[2]];
+        let ring = |y: f32, r: f32, turn: f32| -> Vec<Point> {
+            (0..6)
+                .map(|k| {
+                    let a = twist + turn + k as f32 * std::f32::consts::TAU / 6.0;
+                    [
+                        at[0] + radius * r * a.cos(),
+                        at[1] + height * y,
+                        at[2] + radius * r * a.sin(),
+                    ]
+                })
+                .collect()
+        };
+        // Foot, underside, belly, shoulder, cap, tip: (height, radius) of each ring.
+        let rings = [
+            ring(0.2, 0.78, 0.0),
+            ring(0.42, 1.0, 0.0),
+            ring(0.64, 0.86, 0.0),
+            ring(0.84, 0.5, 0.0),
+        ];
+        let foot = [at[0], at[1], at[2]];
+        let tip = [at[0], at[1] + height, at[2]];
         for k in 0..6 {
-            self.face(&[ring[k], ring[(k + 1) % 6], top], color, inside);
-            self.face(&[ring[(k + 1) % 6], ring[k], at], color, inside);
+            let n = (k + 1) % 6;
+            self.face(&[rings[0][n], rings[0][k], foot], under, inside);
+            self.face(
+                &[rings[0][k], rings[0][n], rings[1][n], rings[1][k]],
+                under,
+                inside,
+            );
+            self.face(
+                &[rings[1][k], rings[1][n], rings[2][n], rings[2][k]],
+                color,
+                inside,
+            );
+            self.face(
+                &[rings[2][k], rings[2][n], rings[3][n], rings[3][k]],
+                color,
+                inside,
+            );
+            self.face(&[rings[3][k], rings[3][n], tip], cap, inside);
         }
     }
 
+    /// A tree trunk: six-sided, wider at the foot where the roots spread, a tone darker there.
     pub(crate) fn trunk(&mut self, at: Point, height: f32) {
-        let color = self.color("wood_dark");
-        self.block(at, 0.0, [0.04, height, 0.04], color, None);
+        let bark = self.color("wood_dark");
+        let root = self.shade(bark);
+        let radius = 0.022;
+        let ring = |y: f32, r: f32| -> Vec<Point> {
+            (0..6)
+                .map(|k| {
+                    let a = k as f32 * std::f32::consts::TAU / 6.0;
+                    [at[0] + r * a.cos(), at[1] + y, at[2] + r * a.sin()]
+                })
+                .collect()
+        };
+        let inside = [at[0], at[1] + height / 2.0, at[2]];
+        let (foot, knee, top) = (
+            ring(0.0, radius * 1.7),
+            ring(height * 0.22, radius),
+            ring(height, radius * 0.8),
+        );
+        for k in 0..6 {
+            let n = (k + 1) % 6;
+            self.face(&[foot[k], foot[n], knee[n], knee[k]], root, inside);
+            self.face(&[knee[k], knee[n], top[n], top[k]], bark, inside);
+        }
     }
 }
 
@@ -505,12 +671,21 @@ pub fn towns(
         let style = town % STYLES.len();
         let (wall, roof, ends) = STYLES[style];
         let key = style.to_string();
-        // Each town builds in its own materials: the kit's house and townhouse are repainted.
-        let paints = [
+        // Each town builds in its own materials: the kit's house and townhouse are repainted,
+        // and the trim of each roof and wall follows in the next darker tone of the same material.
+        let (wall_trim, roof_trim) = (kit::darker(wall), kit::darker(roof));
+        let house_paints = [
             ("bone", wall),
-            ("parchment", wall),
+            ("plaster_shadow", wall_trim.as_str()),
             ("terracotta", roof),
+            ("roof_dark", roof_trim.as_str()),
+            ("wood_mid", ends),
+        ];
+        let townhouse_paints = [
+            ("parchment", wall),
+            ("aged_paper", wall_trim.as_str()),
             ("roof_dark", roof),
+            ("warm_charcoal", roof_trim.as_str()),
             ("wood_mid", ends),
         ];
         let standing = houses.standing[town];
@@ -527,7 +702,8 @@ pub fn towns(
             let (at, yaw) = house_spot(terrain, index, slot);
             let kind = home(n, standing, houses.masonry[town]);
             let mesh = match kind {
-                Home::House | Home::Townhouse => stock.get(kind.model(), &key, &paints),
+                Home::House => stock.get(kind.model(), &key, &house_paints),
+                Home::Townhouse => stock.get(kind.model(), &key, &townhouse_paints),
                 Home::Hut | Home::Ruin => stock.get(kind.model(), "", &[]),
             };
             kit::place_scaled(&mut out, mesh, at, yaw, home_size(index, slot));
