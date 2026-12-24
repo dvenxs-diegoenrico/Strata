@@ -33,7 +33,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   modifiers). `scripts/` (Node, no deps): `extract_registries.mjs` derives `data/registries/registries.json` from real
   data; `validate_rules.mjs` (4 gates; gate 4 runs `strata-report` when it is built, else a JS model);
   `generate_era_rules.mjs` (LLM draft + validate). The sim embeds one bundle per era (`origins-frontier.json`,
-  `agrarian-civic.json`) as a set (`campaign/era_set.rs`): an era's laws, events and modifiers act only once the island
+  `agrarian-civic.json`, `mercantile-industrial.json`) as a set (`campaign/era_set.rs`): an era's laws, events and modifiers act only once the island
   reaches that era (discovery layer); passed laws stay. `--era-bundle FILE` replaces its era's slot. The save keeps the
   first bundle's fingerprint; changes to the others show through `rule_files`. When the first bundle changes, put its old
   text in `data/era_rules/archive/` (and `ARCHIVE` in `era_set.rs`, `rule_files.rs`): saves made with it then load and

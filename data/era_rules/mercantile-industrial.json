@@ -1,0 +1,139 @@
+{
+  "$schema": "../../schemas/world_rules.schema.json",
+  "era_id": "mercantile-industrial",
+  "version": 1,
+  "laws": [
+    {
+      "id": "law_port_customs",
+      "name": "Aduana del puerto",
+      "summary": "Todo lo que entra por mar paga en la aduana; el concejo vive de los barcos.",
+      "enact_conditions": [{ "kind": "discovery", "discovery": "trade.charts", "op": "known" }],
+      "effects": [
+        { "kind": "statute", "target": "tariff", "level": "high" },
+        { "kind": "metric", "target": "town.treasury_per_person", "delta": 15 },
+        { "kind": "faction", "target": "owners", "delta": -10 },
+        { "kind": "faction", "target": "people", "delta": 5 }
+      ],
+      "faction_stance": { "owners": -2, "people": 1, "faithful": 0 },
+      "mutually_exclusive_with": ["law_free_port"]
+    },
+    {
+      "id": "law_free_port",
+      "name": "Puerto franco",
+      "summary": "Sin aranceles: vienen más mercaderes, pero el concejo apenas cobra.",
+      "enact_conditions": [{ "kind": "discovery", "discovery": "trade.bookkeeping", "op": "known" }],
+      "effects": [
+        { "kind": "statute", "target": "tariff", "level": "low" },
+        { "kind": "metric", "target": "town.treasury_per_person", "delta": -10 },
+        { "kind": "faction", "target": "owners", "delta": 15 },
+        { "kind": "faction", "target": "people", "delta": -5 }
+      ],
+      "faction_stance": { "owners": 2, "people": -1, "faithful": 0 },
+      "mutually_exclusive_with": ["law_port_customs"]
+    },
+    {
+      "id": "law_public_fountains",
+      "name": "Fuentes públicas",
+      "summary": "El concejo trae agua limpia por caños a las plazas y paga a quien los cuida.",
+      "enact_conditions": [{ "kind": "discovery", "discovery": "medicine.t3", "op": "known" }],
+      "effects": [
+        { "kind": "metric", "target": "town.sanitation", "delta": 30 },
+        { "kind": "metric", "target": "town.treasury_per_person", "delta": -15 },
+        { "kind": "faction", "target": "people", "delta": 10 },
+        { "kind": "faction", "target": "owners", "delta": -5 }
+      ],
+      "faction_stance": { "owners": -1, "people": 2, "faithful": 1 },
+      "mutually_exclusive_with": []
+    },
+    {
+      "id": "law_council_mill",
+      "name": "Molino del concejo",
+      "summary": "El molino es del pueblo y muele a precio fijo para todos.",
+      "enact_conditions": [{ "kind": "discovery", "discovery": "agriculture.watermill", "op": "known" }],
+      "effects": [
+        { "kind": "metric", "target": "town.harvest_permille", "delta": 15 },
+        { "kind": "metric", "target": "town.treasury_per_person", "delta": -5 },
+        { "kind": "faction", "target": "people", "delta": 10 },
+        { "kind": "faction", "target": "owners", "delta": -10 }
+      ],
+      "faction_stance": { "owners": -2, "people": 2, "faithful": 0 },
+      "mutually_exclusive_with": ["law_mill_toll"]
+    },
+    {
+      "id": "law_mill_toll",
+      "name": "Maquila del molino",
+      "summary": "El dueño del molino se queda una parte de cada saco que muele.",
+      "enact_conditions": [{ "kind": "discovery", "discovery": "agriculture.watermill", "op": "known" }],
+      "effects": [
+        { "kind": "metric", "target": "town.treasury_per_person", "delta": 10 },
+        { "kind": "metric", "target": "town.unrest", "delta": 15 },
+        { "kind": "faction", "target": "owners", "delta": 15 },
+        { "kind": "faction", "target": "people", "delta": -10 }
+      ],
+      "faction_stance": { "owners": 3, "people": -2, "faithful": 0 },
+      "mutually_exclusive_with": ["law_council_mill"]
+    }
+  ],
+  "faction_events": [
+    {
+      "id": "evt_ship_lost",
+      "name": "Se pierde una nao",
+      "summary": "Un barco cargado no vuelve; los armadores piden que el pueblo cubra la pérdida.",
+      "faction": "owners",
+      "trigger": [{ "kind": "discovery", "discovery": "trade.charts", "op": "known" }],
+      "chance_permille": 60,
+      "cooldown_months": 36,
+      "choices": [
+        { "label": "El concejo paga la pérdida", "effects": [
+          { "kind": "metric", "target": "town.treasury_per_person", "delta": -10 },
+          { "kind": "faction", "target": "owners", "delta": 10 } ] },
+        { "label": "Que la pague el armador", "effects": [
+          { "kind": "metric", "target": "town.unrest", "delta": 10 },
+          { "kind": "faction", "target": "owners", "delta": -15 } ] }
+      ]
+    },
+    {
+      "id": "evt_written_suit",
+      "name": "Pleito por escrito",
+      "summary": "Los vecinos llevan al gobernante ante la ley escrita por un abuso de los poderosos.",
+      "faction": "people",
+      "trigger": [
+        { "kind": "metric", "metric": "town.unrest", "op": "gte", "value": 300 },
+        { "kind": "discovery", "discovery": "letters.written_law", "op": "known" }
+      ],
+      "chance_permille": 100,
+      "cooldown_months": 30,
+      "choices": [
+        { "label": "Oír el pleito", "effects": [
+          { "kind": "metric", "target": "town.unrest", "delta": -20 },
+          { "kind": "metric", "target": "seat.legitimacy", "delta": 10 },
+          { "kind": "faction", "target": "owners", "delta": -10 } ] },
+        { "label": "Archivarlo", "effects": [
+          { "kind": "metric", "target": "town.unrest", "delta": 15 },
+          { "kind": "faction", "target": "people", "delta": -10 } ] }
+      ]
+    }
+  ],
+  "world_modifiers": [
+    {
+      "id": "mod_counting_houses",
+      "name": "Casas de cuentas",
+      "summary": "Los libros llevados a partida doble hacen más difícil esconder lo robado.",
+      "scope": "town",
+      "stacking": "refresh",
+      "duration_months": 0,
+      "requires": [{ "kind": "discovery", "discovery": "trade.bookkeeping", "op": "known" }],
+      "effects": [{ "kind": "metric", "target": "town.theft_permille", "delta": -5 }]
+    },
+    {
+      "id": "mod_crowded_quarters",
+      "name": "Barrios apiñados",
+      "summary": "Los que llegan a trabajar se amontonan junto al puerto mientras no haya agua limpia.",
+      "scope": "town",
+      "stacking": "unique",
+      "duration_months": 48,
+      "requires": [{ "kind": "discovery", "discovery": "medicine.t3", "op": "unknown" }],
+      "effects": [{ "kind": "metric", "target": "town.sanitation", "delta": -15 }]
+    }
+  ]
+}
