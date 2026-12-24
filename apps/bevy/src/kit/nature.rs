@@ -92,6 +92,11 @@ pub const MODELS: &[Model] = &[
         nombre: "Roca volcánica",
         build: lava_rock,
     },
+    Model {
+        id: "nature_gull",
+        nombre: "Gaviota",
+        build: gull,
+    },
 ];
 
 /// Four tiers of needles over a short trunk, each with a dark skirt underneath so the tiers read
@@ -662,4 +667,62 @@ fn lava_rock(b: &mut Builder) {
         lava,
         [-0.064, y - 1.0, -0.005],
     );
+}
+
+/// A gull: a pale body, a grey back, a yellow bill and two wings that beat through the loop. It
+/// stands on the ground here; over the coast the island lifts it into the air (`life`).
+fn gull(b: &mut Builder) {
+    let (white, grey, bill, leg) = (
+        b.color("bone"),
+        b.color("rock_light"),
+        b.color("pale_gold"),
+        b.color("brass"),
+    );
+    for x in [-0.004, 0.004] {
+        b.beam([x, 0.0, 0.0], [x, 0.008, 0.0], 0.0022, leg);
+    }
+    // Body along z, head forward.
+    b.soft(
+        [0.0, 0.008, 0.0],
+        0.0,
+        [0.012, 0.011, 0.03],
+        0.003,
+        white,
+        grey,
+    );
+    b.soft(
+        [0.0, 0.014, 0.014],
+        0.0,
+        [0.009, 0.009, 0.01],
+        0.002,
+        white,
+        white,
+    );
+    b.beam([0.0, 0.018, 0.019], [0.0, 0.017, 0.027], 0.003, bill);
+    b.beam([0.0, 0.014, -0.014], [0.0, 0.016, -0.024], 0.006, grey);
+    // Wings: up at one end of the beat, down at the other, never flat for long.
+    let beat = b.wave(0.0);
+    let lift = 0.006 + 0.012 * beat;
+    for side in [-1.0, 1.0] {
+        let (root, elbow, tip) = (
+            [side * 0.006, 0.017, 0.002],
+            [side * 0.022, 0.017 + lift * 0.6, 0.004],
+            [side * 0.04, 0.017 + lift, -0.002],
+        );
+        card(
+            b,
+            &[
+                root,
+                elbow,
+                [side * 0.022, 0.017 + lift * 0.6, -0.01],
+                [side * 0.006, 0.017, -0.01],
+            ],
+            grey,
+        );
+        card(
+            b,
+            &[elbow, tip, [side * 0.022, 0.017 + lift * 0.6, -0.01]],
+            white,
+        );
+    }
 }

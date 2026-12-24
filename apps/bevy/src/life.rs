@@ -3,7 +3,8 @@
 //! twelve a second, like everything else that moves (ART_BIBLE §07), and both come from what is
 //! really there: a home that stands has a hearth, a ruin has none, and only plants bend.
 use bevy::prelude::*;
-use strata_sim::terrain::Terrain;
+use strata_sim::campaign::WorkKind;
+use strata_sim::terrain::{hex_distance, Terrain};
 
 use crate::kit::{self, disasters, motion};
 use crate::look::ToonMaterial;
@@ -79,6 +80,175 @@ pub fn swayed(base: &[Point], bends: &[[f32; 2]], seconds: f32) -> Vec<Point> {
         .collect()
 }
 
+/// The middle of the sea tile nearest a town's hall: where its ships put in and its gulls wheel.
+/// `None` for a town with no sea within reach.
+pub fn harbour(terrain: &Terrain, town: usize) -> Option<Point> {
+    let site = terrain.towns.get(town)?.tile;
+    (0..terrain.tiles.len())
+        .filter(|&index| terrain.tiles[index].elevation <= terrain.sea_level)
+        .map(|index| (hex_distance(index, site, terrain.width), index))
+        .filter(|&(away, _)| away <= HARBOUR_REACH)
+        .min()
+        .map(|(_, index)| scenery::tile_point(terrain, index))
+}
+
+/// A town farther than this many tiles from the sea has no harbour.
+pub const HARBOUR_REACH: i32 = 6;
+/// Gulls over each harbour.
+pub const GULLS: usize = 5;
+
+/// Where gull `n` of a harbour is at a moment and which way it flies: each wheels on its own
+/// circle over the water, at its own height and speed, some one way and some the other.
+pub fn gull_at(harbour: Point, n: usize, seconds: f32) -> (Point, f32) {
+    let radius = 0.55 + 0.22 * (n % 3) as f32;
+    let turn = if n.is_multiple_of(2) { 1.0 } else { -1.0 };
+    let speed = turn * (0.55 - 0.07 * (n % 4) as f32);
+    let angle = seconds * speed + n as f32 * 1.9;
+    let height = 0.55 + 0.12 * (n % 3) as f32 + 0.04 * (seconds * 0.7 + n as f32).sin();
+    let at = [
+        harbour[0] + radius * angle.cos(),
+        harbour[1] + height,
+        harbour[2] + radius * angle.sin(),
+    ];
+    // It faces along its circle: the model's head is toward +z.
+    let heading = angle + turn * std::f32::consts::FRAC_PI_2;
+    (
+        at,
+        heading.sin().atan2(heading.cos()) - std::f32::consts::FRAC_PI_2,
+    )
+}
+
+/// One cargo at sea, as the view shows it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Voyage {
+    pub from: usize,
+    pub to: usize,
+    /// How far along, 0 leaving to 1 arriving.
+    pub done: f32,
+}
+
+/// The cargoes the simulation has at sea today.
+pub fn voyages(sim: &Sim) -> Vec<Voyage> {
+    let Some(campaign) = sim.world().campaign() else {
+        return Vec::new();
+    };
+    let today = campaign.day();
+    campaign
+        .sea_cargo()
+        .iter()
+        .filter(|cargo| cargo.departure <= today && today <= cargo.arrival)
+        .map(|cargo| Voyage {
+            from: cargo.from,
+            to: cargo.to,
+            done: (today - cargo.departure) as f32
+                / (cargo.arrival - cargo.departure).max(1) as f32,
+        })
+        .collect()
+}
+
+/// Where a ship is on its way between two harbours, and which way it points. The model lies
+/// along x, so that is the way it is turned.
+pub fn ship_at(from: Point, to: Point, done: f32) -> (Point, f32) {
+    let t = done.clamp(0.0, 1.0);
+    let at = [
+        from[0] + (to[0] - from[0]) * t,
+        from[1],
+        from[2] + (to[2] - from[2]) * t,
+    ];
+    (at, (to[2] - from[2]).atan2(to[0] - from[0]))
+}
+
+/// How big a cargo ship is against the kit's fishing boat.
+pub const SHIP: f32 = 1.6;
+
+/// The life of the sea and the sky at one moment: gulls over every harbour of a settled town, a
+/// ship for every cargo at sea, and a rowing boat off every finished fishery. Each rides the
+/// swell in its own time.
+pub fn ambient(
+    terrain: &Terrain,
+    palette: &Palette,
+    climate: &Climate,
+    voyages: &[Voyage],
+    fisheries: &[usize],
+    seconds: f32,
+) -> ReliefMesh {
+    let mut out = ReliefMesh::default();
+    let step = motion::step_at(seconds);
+    let model = |id: &str, at_step: u32| {
+        kit::find(id)
+            .map(|model| motion::build_at(model, palette, at_step))
+            .unwrap_or_default()
+    };
+    let harbours: Vec<Option<Point>> = (0..terrain.towns.len())
+        .map(|town| harbour(terrain, town))
+        .collect();
+    // Gulls beat their wings a little out of time with each other.
+    for (town, harbour) in harbours.iter().enumerate() {
+        let Some(harbour) = harbour.filter(|_| climate.settled.get(town) == Some(&true)) else {
+            continue;
+        };
+        for n in 0..GULLS {
+            let (mut at, yaw) = gull_at(harbour, n + town * GULLS, seconds);
+            // The model stands on its feet; in the air its body is what is placed.
+            at[1] -= 0.012;
+            let gull = model("nature_gull", step + (n as u32 * 5));
+            kit::place_scaled(&mut out, &gull, at, yaw, 1.6);
+        }
+    }
+    let swell = |n: usize| 0.008 * (seconds * 1.3 + n as f32 * 2.1).sin();
+    let ship = model("prop_fishing_boat", step);
+    for (n, voyage) in voyages.iter().enumerate() {
+        let (Some(Some(from)), Some(Some(to))) =
+            (harbours.get(voyage.from), harbours.get(voyage.to))
+        else {
+            continue;
+        };
+        let (mut at, yaw) = ship_at(*from, *to, voyage.done);
+        at[1] += swell(n) - 0.01;
+        kit::place_scaled(&mut out, &ship, at, yaw, SHIP);
+    }
+    let boat = model("prop_rowboat", step);
+    for (n, &tile) in fisheries.iter().enumerate() {
+        let Some(at) = mooring(terrain, tile) else {
+            continue;
+        };
+        kit::place(
+            &mut out,
+            &boat,
+            [at[0], at[1] + swell(n + 7) - 0.006, at[2]],
+            n as f32 * 1.3,
+        );
+    }
+    out
+}
+
+/// Where a fishery's boat floats: on the nearest water next to its tile, a little off the shore.
+pub fn mooring(terrain: &Terrain, tile: usize) -> Option<Point> {
+    if tile >= terrain.tiles.len() {
+        return None;
+    }
+    let here = scenery::tile_point(terrain, tile);
+    if terrain.tiles[tile].elevation <= terrain.sea_level {
+        return Some([here[0] + 0.3, here[1], here[2] + 0.22]);
+    }
+    let (x, y) = (tile % terrain.width, tile / terrain.width);
+    (0..6)
+        .filter_map(|edge| crate::relief::neighbour(terrain, x, y, edge))
+        .find(|&next| terrain.tiles[next].elevation <= terrain.sea_level)
+        .map(|next| {
+            let sea = scenery::tile_point(terrain, next);
+            [
+                here[0] + (sea[0] - here[0]) * 0.8,
+                sea[1],
+                here[2] + (sea[2] - here[2]) * 0.8,
+            ]
+        })
+}
+
+/// Marks the mesh of the gulls, ships and boats.
+#[derive(Component)]
+pub struct Ambient;
+
 /// Marks the mesh of the hearth smoke.
 #[derive(Component)]
 pub struct Hearths;
@@ -117,6 +287,7 @@ fn breathe(
     mut materials: ResMut<Assets<ToonMaterial>>,
     woods: Query<&Mesh3d, With<Woods>>,
     hearths: Query<&Mesh3d, With<Hearths>>,
+    ambients: Query<&Mesh3d, With<Ambient>>,
     mut kept: Local<Kept>,
 ) {
     let (Some(paints), Some(terrain)) = (paints, terrain_of(&sim)) else {
@@ -154,6 +325,37 @@ fn breathe(
             }
         }
     }
+    // The sea and the sky.
+    let fisheries: Vec<usize> = world.campaign().map_or(Vec::new(), |campaign| {
+        campaign
+            .works()
+            .iter()
+            .filter(|work| work.kind == WorkKind::Fishery && work.ready_day <= campaign.day())
+            .map(|work| work.tile)
+            .collect()
+    });
+    let afloat = ambient(
+        terrain,
+        palette,
+        &climate,
+        &voyages(&sim),
+        &fisheries,
+        seconds,
+    );
+    let cool = palette.get("muted_blue").unwrap_or(palette.ink);
+    if let Ok(handle) = ambients.single() {
+        if let Some(mut mesh) = meshes.get_mut(&handle.0) {
+            *mesh = relief_mesh(afloat);
+        }
+    } else if !afloat.positions.is_empty() {
+        let material = ToonMaterial::new(Vec4::ONE, palette.ink, cool).without_snow();
+        commands.spawn((
+            Ambient,
+            Mesh3d(meshes.add(relief_mesh(afloat))),
+            MeshMaterial3d(materials.add(material)),
+            Transform::default(),
+        ));
+    }
     // The smoke.
     let built = smoke(&kept.hearths, &kept.wisps, climate.season, step);
     if let Ok(handle) = hearths.single() {
@@ -165,7 +367,6 @@ fn breathe(
     if built.positions.is_empty() {
         return;
     }
-    let cool = palette.get("muted_blue").unwrap_or(palette.ink);
     let material = ToonMaterial::new(Vec4::ONE, palette.ink, cool).without_snow();
     commands.spawn((
         Hearths,
@@ -319,5 +520,119 @@ mod tests {
                 assert_eq!(still[0], moved[0]);
             }
         }
+    }
+
+    #[test]
+    fn gulls_wheel_over_the_water_of_settled_towns_and_beat_their_wings() {
+        let (sim, palette) = island();
+        let terrain = terrain_of(&sim).unwrap();
+        let climate = Climate::of(sim.world());
+        let mut coastal = 0;
+        for town in 0..terrain.towns.len() {
+            let Some(at) = harbour(terrain, town) else {
+                continue;
+            };
+            coastal += 1;
+            // A harbour is on the sea, within reach of the hall.
+            assert_eq!(at[1], 0.0);
+            let hall = scenery::tile_point(terrain, terrain.towns[town].tile);
+            assert!((at[0] - hall[0]).hypot(at[2] - hall[2]) < HARBOUR_REACH as f32 * 1.2);
+            for n in 0..GULLS {
+                for k in 0..40 {
+                    let (gull, yaw) = gull_at(at, n, k as f32 * 0.3);
+                    assert!(
+                        gull[1] > 0.4 && gull[1] < 1.0,
+                        "a gull at height {}",
+                        gull[1]
+                    );
+                    assert!((gull[0] - at[0]).hypot(gull[2] - at[2]) < 1.1);
+                    assert!(yaw.is_finite());
+                }
+                // It moves, and no two gulls of a harbour share a place.
+                assert_ne!(gull_at(at, n, 0.0).0, gull_at(at, n, 1.0).0);
+                assert_ne!(gull_at(at, n, 0.0).0, gull_at(at, (n + 1) % GULLS, 0.0).0);
+            }
+        }
+        assert!(coastal > 0, "an island with no town by the sea");
+        let now = ambient(terrain, &palette, &climate, &[], &[], 1.0);
+        assert!(!now.positions.is_empty());
+        assert_ne!(now, ambient(terrain, &palette, &climate, &[], &[], 1.25));
+        assert!(now.positions.iter().flatten().all(|v| v.is_finite()));
+        // An empty island has no gulls: they follow the people.
+        let mut empty = climate;
+        empty.settled = [false; TOWN_COUNT];
+        assert!(ambient(terrain, &palette, &empty, &[], &[], 1.0)
+            .positions
+            .is_empty());
+        // The gull itself flaps.
+        let gull = kit::find("nature_gull").unwrap();
+        assert!(motion::moves(gull, &palette));
+    }
+
+    #[test]
+    fn a_ship_sails_for_every_cargo_and_a_boat_floats_off_every_fishery() {
+        let (sim, palette) = island();
+        let terrain = terrain_of(&sim).unwrap();
+        let climate = Climate::of(sim.world());
+        // A new world has nothing at sea.
+        assert!(voyages(&sim).is_empty());
+        let harbours: Vec<usize> = (0..terrain.towns.len())
+            .filter(|&town| harbour(terrain, town).is_some())
+            .collect();
+        let quiet = ambient(terrain, &palette, &climate, &[], &[], 2.0);
+        if harbours.len() >= 2 {
+            let (from, to) = (harbours[0], harbours[1]);
+            let (a, b) = (
+                harbour(terrain, from).unwrap(),
+                harbour(terrain, to).unwrap(),
+            );
+            // It leaves one harbour, arrives at the other and points the way it goes.
+            assert_eq!(ship_at(a, b, 0.0).0, a);
+            let (end, yaw) = ship_at(a, b, 1.0);
+            assert!((end[0] - b[0]).abs() < 1e-5 && (end[2] - b[2]).abs() < 1e-5);
+            assert!((yaw.cos() * (b[0] - a[0]) + yaw.sin() * (b[2] - a[2])) > 0.0);
+            let (half, _) = ship_at(a, b, 0.5);
+            assert!((half[0] - (a[0] + b[0]) / 2.0).abs() < 1e-5);
+            assert_eq!(ship_at(a, b, 7.0).0, end, "a late ship waits in harbour");
+            let voyage = Voyage {
+                from,
+                to,
+                done: 0.4,
+            };
+            let sailing = ambient(terrain, &palette, &climate, &[voyage], &[], 2.0);
+            assert!(sailing.positions.len() > quiet.positions.len());
+            // A cargo to a town with no harbour shows no ship rather than one on land.
+            let nowhere = Voyage {
+                from,
+                to: 99,
+                done: 0.4,
+            };
+            assert_eq!(
+                ambient(terrain, &palette, &climate, &[nowhere], &[], 2.0),
+                quiet
+            );
+        }
+        // A fishery on the coast has a boat on the water beside it; one inland has none.
+        let coast = (0..terrain.tiles.len()).find(|&tile| {
+            terrain.tiles[tile].elevation > terrain.sea_level && mooring(terrain, tile).is_some()
+        });
+        let tile = coast.expect("an island has a coast");
+        let moored = mooring(terrain, tile).unwrap();
+        assert_eq!(moored[1], 0.0);
+        let land = scenery::tile_point(terrain, tile);
+        assert!((moored[0] - land[0]).hypot(moored[2] - land[2]) < 1.2);
+        let fishing = ambient(terrain, &palette, &climate, &[], &[tile], 2.0);
+        assert!(fishing.positions.len() > quiet.positions.len());
+        let inland = (0..terrain.tiles.len())
+            .find(|&tile| {
+                terrain.tiles[tile].elevation > terrain.sea_level
+                    && mooring(terrain, tile).is_none()
+            })
+            .expect("an island has an inland");
+        assert_eq!(
+            ambient(terrain, &palette, &climate, &[], &[inland], 2.0),
+            quiet
+        );
+        assert_eq!(mooring(terrain, usize::MAX), None);
     }
 }

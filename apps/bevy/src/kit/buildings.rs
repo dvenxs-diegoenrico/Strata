@@ -569,6 +569,9 @@ fn smithy(b: &mut Builder) {
     ];
     extrude(b, &anvil, &outline, -0.007, 0.007, iron);
     barrel_at(b, [0.0, 0.0, 0.12]);
+    // The fire of the forge: two tongues over the coals that leap out of step with each other.
+    super::disasters::flame(b, [0.068, 0.04, 0.028], 0.5, 0.1);
+    super::disasters::flame(b, [0.088, 0.04, 0.042], 0.38, 0.62);
 }
 
 /// A tower mill: a whitewashed drum, a dark cap and four sails.

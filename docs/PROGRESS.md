@@ -2624,5 +2624,8 @@ parteluces y alféizar, puertas con marco, copas redondeadas, estratos en el can
 figuras). En la isla se mueve ahora lo que está vivo: humo claro en las chimeneas de los hogares en pie (más en
 invierno), viento en las plantas (los vértices de la malla de árboles se desplazan doce veces por segundo, sin
 shader), gente que respira y gesticula, y las aspas del molino.
-**Siguiente.** Más vida de ambiente (gaviotas, ropa tendida, animales, luces de noche) y movimiento para el resto de
-objetos y edificios.
+Después llegaron el mar y el cielo: gaviotas sobre el puerto de cada pueblo habitado, un barco por cada carga que la
+simulación tiene en el mar, un bote junto a cada pesquería terminada y el fuego de la fragua y de la hoguera.
+**Preguntas abiertas de la vida.** Ganado, ropa tendida y luces de noche no tienen hoy un estado en la simulación del
+que salir; un día de juego dura un segundo, así que la noche no se puede enseñar sin parpadeo.
+**Siguiente.** Decidir con el diseño qué vida de ambiente es decorado y cuál debe salir de la simulación.

@@ -24,7 +24,7 @@ pub const SCHOOLS: &str = "letters.schools";
 pub const CHARTS: &str = "trade.charts";
 
 /// Working buildings with something that moves, redrawn at every step of the loop.
-pub const MOVING: [&str; 1] = ["building_mill"];
+pub const MOVING: [&str; 2] = ["building_mill", "building_workshop"];
 
 /// From this rank up a person is a master of their trade, and the trade has a building.
 pub const MASTER: u8 = 3;
@@ -328,7 +328,7 @@ fn show_yards(
     let houses = Houses::of(world);
     let climate = Climate::of(world);
     // Only a yard with something that moves is redrawn at every step.
-    let turning = yards.towns.iter().any(|yard| yard.mill);
+    let turning = yards.towns.iter().any(|yard| yard.mill || yard.workshop);
     let step = turning.then(|| kit::motion::step_at(crate::people::stepped(time.elapsed_secs())));
     let now = (yards, sim.generation(), houses, climate.settled, step);
     if shown.as_ref() == Some(&now) {

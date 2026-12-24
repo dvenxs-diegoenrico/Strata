@@ -467,8 +467,11 @@ fn campfire(b: &mut Builder) {
             log,
         );
     }
-    b.cone([0.0, 0.003, 0.0], 0.017, 0.05, 5, flame, 0.0);
-    b.cone([0.006, 0.02, 0.004], 0.008, 0.042, 4, flame, 0.6);
+    // The fire: a tongue of flame with a brighter heart, and a smaller one beside it, each
+    // leaping in its own time.
+    let _ = flame;
+    super::disasters::flame(b, [0.0, 0.003, 0.0], 0.8, 0.0);
+    super::disasters::flame(b, [0.008, 0.012, 0.006], 0.5, 0.45);
     cylinder(
         b,
         [-0.05, 0.009, 0.06],

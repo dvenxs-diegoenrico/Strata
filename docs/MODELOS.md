@@ -7,7 +7,7 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Grupo | Clave | Modelos | Archivo |
 | --- | --- | --- | --- |
 | Personajes | `personajes` | 19 (12 oficios y edades, 7 en crisis) | `figures.rs` |
-| Naturaleza | `naturaleza` | 17 | `nature.rs` |
+| Naturaleza | `naturaleza` | 18 | `nature.rs` |
 | Edificios | `edificios` | 18 | `buildings.rs` |
 | Herramientas | `herramientas` | 17 | `tools.rs` |
 | Objetos | `objetos` | 22 | `props.rs` |
@@ -15,8 +15,9 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Terrenos | `terrenos` | 16 | `terrain.rs` |
 | Poses | `poses` | 8 (las poses de una vida, sobre aldeanos de distintos oficios) | `figures.rs` |
 
-Total: 129 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
-(`escala.png`), seis bucles animados (`.gif`, entre ellos `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
+Total: 130 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
+(`escala.png`), siete bucles animados (`.gif`, entre ellos `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas, y
+`costa_viva.gif`, un pueblo costero con sus gaviotas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 
 ## Reglas de un modelo
 
@@ -173,6 +174,10 @@ El resto de los objetos y los edificios sin estado propio (posada y panadería) 
 | Viento en árboles, juncos y arbustos | De las plantas de la isla: nada en el pie, lo más en la copa, y una ráfaga que recorre la isla; rocas, cactus y troncos quemados no se mueven |
 | La gente respira al estar parada y gesticula al conversar | De su actividad en la simulación; cada persona a su propio ritmo |
 | Las aspas del molino | Del molino que el pueblo tiene por su técnica |
+| El fuego de la fragua | De la herrería que el pueblo tiene por su maestro de Artesanía |
+| Gaviotas que giran sobre el agua | Del puerto de cada pueblo habitado: la casilla de mar más cercana a su plaza, a seis casillas como mucho |
+| Un barco entre dos puertos | De cada carga de grano que la simulación tiene hoy en el mar (`sea_cargo`), en el punto del viaje que le toca |
+| Un bote junto a la costa | De cada pesquería terminada, en el agua más cercana a su casilla |
 
 En el catálogo, además, las casas echan humo al animarse (`edificios.gif`).
 
@@ -194,8 +199,8 @@ pantalla, con `xvfb-run -a` delante.
 - Colocar en la isla los objetos del kit, y dar un estado de la simulación a los edificios que aún no
   lo tienen (posada y panadería).
 - `building_mill` es un molino de viento y la técnica que lo levanta es el molino de agua.
-- Movimiento propio para los objetos y el resto de edificios (el fuego de la herrería, la hoguera, las barcas).
-- Más vida de ambiente: gaviotas en la costa, ropa tendida, animales, luces de noche.
+- Más vida de ambiente: ropa tendida, animales, luces de noche. La simulación no tiene hoy ganado ni hora del día
+  visible, así que hay que decidir de qué estado saldrían.
 - Los objetos largos (carro, barcas, valla, dique) están tumbados a lo largo de x; al colocarlos hay que girarlos.
 - Las formas compartidas del final de `buildings.rs` merecen su propio archivo (`kit/shapes.rs`).
 - En la fila a escala, los nombres de los modelos más pequeños se pisan.
