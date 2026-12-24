@@ -31,6 +31,7 @@ const FLOODS: CampaignOptions = CampaignOptions {
     offices: false,
     later_eras: false,
     letters: false,
+    politics: false,
     codes: false,
 };
 const SPOILAGE: CampaignOptions = CampaignOptions {
@@ -48,6 +49,7 @@ const SPOILAGE: CampaignOptions = CampaignOptions {
     offices: false,
     later_eras: false,
     letters: false,
+    politics: false,
     codes: false,
     ..FLOODS
 };

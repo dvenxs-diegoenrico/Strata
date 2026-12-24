@@ -211,8 +211,17 @@ impl Campaign {
         }
     }
 
+    /// Whether a town's treasury per person sits between "empty" and "overflowing": the band
+    /// where no treasury rule asks for the levy to move.
+    pub(super) fn treasury_settled(&self, world: &World, town: usize) -> bool {
+        let rule = rules();
+        let people = u64::from(world.towns[town].population).max(1);
+        let per_person = self.treasury[town] / people;
+        (rule.treasury_low_per_person..=rule.treasury_high_per_person).contains(&per_person)
+    }
+
     /// Whether a group would back moving a statute from one option to another.
-    fn backs(which: usize, group: usize, from: u8, to: u8) -> i32 {
+    pub(super) fn backs(which: usize, group: usize, from: u8, to: u8) -> i32 {
         let prefs = &rules().statutes[which].prefs[GROUP_KEYS[group]];
         prefs[usize::from(to)] - prefs[usize::from(from)]
     }
@@ -246,10 +255,12 @@ impl Campaign {
             } else {
                 None
             };
-            let proposal = proposal.or_else(|| {
-                self.lesson_ready(town, current)
-                    .map(|(which, why)| (which, current[which] + 1, why))
-            });
+            let proposal = proposal
+                .or_else(|| {
+                    self.lesson_ready(town, current)
+                        .map(|(which, why)| (which, current[which] + 1, why))
+                })
+                .or_else(|| self.agenda(world, town, current));
             if let Some((which, to, why)) = proposal {
                 self.lessons[town][which] = 0;
                 self.propose(world, town, which, to, why);

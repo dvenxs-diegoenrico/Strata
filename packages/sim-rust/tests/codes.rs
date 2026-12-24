@@ -33,6 +33,7 @@ const BASE: CampaignOptions = CampaignOptions {
     offices: false,
     later_eras: false,
     letters: false,
+    politics: false,
 };
 const CODED: CampaignOptions = CampaignOptions {
     codes: true,

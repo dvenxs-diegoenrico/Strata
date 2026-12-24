@@ -31,6 +31,7 @@ const BASE: CampaignOptions = CampaignOptions {
     offices: false,
     later_eras: false,
     letters: false,
+    politics: false,
     codes: false,
 };
 const EPIDEMICS: CampaignOptions = CampaignOptions {
@@ -47,6 +48,7 @@ const EPIDEMICS: CampaignOptions = CampaignOptions {
     offices: false,
     later_eras: false,
     letters: false,
+    politics: false,
     codes: false,
     ..BASE
 };

@@ -31,6 +31,7 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     offices: false,
     later_eras: false,
     letters: false,
+    politics: false,
     codes: false,
 };
 const REALM: CampaignOptions = CampaignOptions {
@@ -54,6 +55,7 @@ const REALM: CampaignOptions = CampaignOptions {
     offices: false,
     later_eras: false,
     letters: false,
+    politics: false,
     codes: false,
     ..REPUBLIC
 };

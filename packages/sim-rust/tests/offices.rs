@@ -9,6 +9,7 @@ const OFFICES: CampaignOptions = CampaignOptions {
     offices: true,
     later_eras: false,
     letters: false,
+    politics: false,
     ..CampaignOptions::ALL
 };
 

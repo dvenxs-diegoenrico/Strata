@@ -12,6 +12,7 @@ const DAYS: u32 = 5 * 336;
 const LEGACY: CampaignOptions = CampaignOptions {
     later_eras: false,
     letters: false,
+    politics: false,
     ..CampaignOptions::ALL
 };
 

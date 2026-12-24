@@ -36,6 +36,7 @@ mod lineage;
 mod migration;
 mod offices;
 mod people;
+mod politics;
 mod polity;
 mod rebellion;
 mod relocation;
@@ -437,6 +438,8 @@ pub struct Campaign {
     seats: [Option<Seat>; TOWN_COUNT],
     polity_totals: PolityTotals,
     council: bool,
+    /// Rulers bring their group's agenda to the council (`council.rs`, `CampaignOptions::politics`).
+    politics: bool,
     clouts: [Clout; TOWN_COUNT],
     council_totals: CouncilTotals,
     rebellion_on: bool,
@@ -580,6 +583,7 @@ impl Campaign {
             riots_by_town: [0; TOWN_COUNT],
             polity: false,
             council: false,
+            politics: false,
             seats: [None; TOWN_COUNT],
             polity_totals: PolityTotals::default(),
             clouts: [Clout::default(); TOWN_COUNT],

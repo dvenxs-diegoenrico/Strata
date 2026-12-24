@@ -12,6 +12,7 @@ const ON: CampaignOptions = CampaignOptions {
     offices: false,
     later_eras: false,
     letters: false,
+    politics: false,
     ..CampaignOptions::ALL
 };
 
@@ -264,6 +265,7 @@ fn the_later_eras_have_requirements_and_wait_for_their_rules() {
     let without = CampaignOptions {
         later_eras: false,
         letters: false,
+        politics: false,
         ..CampaignOptions::GAME
     };
     let mut reached = 0;
@@ -292,6 +294,7 @@ fn the_later_eras_flag_survives_a_save() {
         CampaignOptions {
             later_eras: false,
             letters: false,
+            politics: false,
             ..CampaignOptions::GAME
         },
     ] {

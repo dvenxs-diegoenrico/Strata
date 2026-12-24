@@ -95,6 +95,10 @@ pub struct CampaignOptions {
     /// the letters field, ranks that need reading, records that burn, gazettes against false
     /// tales. Does nothing without discoveries.
     pub letters: bool,
+    /// Ruler politics: with no problem to answer, the ruler moves a statute a step towards their
+    /// own group's favourite when it would pass without a majority against it, so who governs
+    /// shapes a town's laws. Needs the council.
+    pub politics: bool,
 }
 
 impl CampaignOptions {
@@ -129,6 +133,7 @@ impl CampaignOptions {
         offices: false,
         later_eras: true,
         letters: true,
+        politics: true,
     };
 }
 
@@ -328,6 +333,7 @@ impl World {
                 }
             }
             campaign.council = options.council || options.rebellion || options.era_rules;
+            campaign.politics = options.politics && campaign.council;
             if options.era_rules {
                 campaign.era = Some(Box::new(era_layer::EraState::new(era_rules::embedded())));
             }
@@ -381,6 +387,7 @@ mod tests {
             offices: false,
             later_eras: false,
             letters: false,
+            politics: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

@@ -35,8 +35,10 @@ const OFFICES: u32 = 1 << 5;
 const LATER_ERAS: u32 = 1 << 6;
 /// The letters ladder and literacy (`CampaignOptions::letters`).
 const LETTERS: u32 = 1 << 7;
+/// Ruler politics in the council (`CampaignOptions::politics`).
+const POLITICS: u32 = 1 << 8;
 const KNOWN_EXTRA: u32 =
-    TRAITS | CODES | ERA_RULES | DISCOVERIES | LAND | OFFICES | LATER_ERAS | LETTERS;
+    TRAITS | CODES | ERA_RULES | DISCOVERIES | LAND | OFFICES | LATER_ERAS | LETTERS | POLITICS;
 
 /// Whether a loaded save rebuilt the world it was saved in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,7 +98,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.land_enabled(), LAND)
         | bit(campaign.offices_enabled(), OFFICES)
         | bit(campaign.later_eras_enabled(), LATER_ERAS)
-        | bit(campaign.letters_enabled(), LETTERS);
+        | bit(campaign.letters_enabled(), LETTERS)
+        | bit(campaign.politics_enabled(), POLITICS);
     let era = campaign
         .era_bundle()
         .map_or(0, |(_, fingerprint)| fingerprint);
@@ -175,6 +178,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         offices: extra & OFFICES != 0,
         later_eras: extra & LATER_ERAS != 0,
         letters: extra & LETTERS != 0,
+        politics: extra & POLITICS != 0,
         revision,
         seed: at(1),
         founders: at(2),
