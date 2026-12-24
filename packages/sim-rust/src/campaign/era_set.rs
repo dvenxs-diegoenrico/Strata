@@ -10,9 +10,10 @@ use super::discoveries::era_ids;
 use super::era_rules::{compile, Condition, EraRules, MAX_LAWS};
 
 /// Every embedded bundle; `rule_files.rs` lists them too.
-pub(super) const EMBEDDED: [&str; 2] = [
+pub(super) const EMBEDDED: [&str; 3] = [
     include_str!("../../../../data/era_rules/origins-frontier.json"),
     include_str!("../../../../data/era_rules/agrarian-civic.json"),
+    include_str!("../../../../data/era_rules/mercantile-industrial.json"),
 ];
 
 /// Earlier texts of the first era's bundle, oldest first. A save records the fingerprint of the
@@ -117,11 +118,19 @@ mod tests {
             set.fingerprint, first.fingerprint,
             "saves keep the first bundle's"
         );
-        assert!(set.laws.iter().take(first.laws.len()).all(|l| l.era == 0));
-        assert!(set.laws.iter().skip(first.laws.len()).all(|l| l.era == 1));
-        assert!(set.events.iter().any(|e| e.era == 1));
+        // Each bundle's laws come in era order and carry the index of their bundle's era.
+        let mut start = 0;
+        for text in EMBEDDED {
+            let bundle = compile(text).unwrap();
+            let era = era_ids().iter().position(|&e| e == bundle.era_id).unwrap();
+            let laws = &set.laws[start..start + bundle.laws.len()];
+            assert!(laws.iter().all(|l| l.era == era), "{}", bundle.era_id);
+            assert!(set.events.iter().any(|e| e.era == era), "{}", bundle.era_id);
+            start += bundle.laws.len();
+        }
+        assert_eq!(start, set.laws.len());
         // The same set whatever order the files come in.
-        let reversed = compile_set(&[EMBEDDED[1], EMBEDDED[0]]).unwrap();
+        let reversed = compile_set(&[EMBEDDED[2], EMBEDDED[1], EMBEDDED[0]]).unwrap();
         let ids = |r: &EraRules| r.laws.iter().map(|l| l.id.clone()).collect::<Vec<_>>();
         assert_eq!(ids(&set), ids(&reversed));
     }
@@ -133,6 +142,9 @@ mod tests {
         let (commons, enclosures) = (at("law_common_fields"), at("law_enclosures"));
         assert_eq!(set.laws[commons].excludes, 1 << enclosures);
         assert_eq!(set.laws[enclosures].excludes, 1 << commons);
+        let (council_mill, toll) = (at("law_council_mill"), at("law_mill_toll"));
+        assert_eq!(set.laws[council_mill].excludes, 1 << toll);
+        assert_eq!(set.laws[toll].excludes, 1 << council_mill);
     }
 
     #[test]

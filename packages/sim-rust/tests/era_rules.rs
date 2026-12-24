@@ -270,6 +270,42 @@ fn the_rules_of_an_era_wait_for_the_era() {
     );
 }
 
+/// The third era's bundle (mercantile-industrial) waits for the island's second change of era.
+#[test]
+fn the_third_era_brings_its_own_laws() {
+    const THIRD: [&str; 7] = [
+        "Aduana del puerto",
+        "Puerto franco",
+        "Fuentes públicas",
+        "Molino del concejo",
+        "Maquila del molino",
+        "Se pierde una nao",
+        "Pleito por escrito",
+    ];
+    let mentions = |text: &str| THIRD.iter().any(|name| text.contains(name));
+    let game = CampaignOptions {
+        era_rules: true,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, game);
+    for _ in 0..100 * DAYS {
+        world.advance_day();
+    }
+    let c = world.campaign().unwrap();
+    let third_day = c
+        .events()
+        .filter(|e| e.kind == EventKind::Era)
+        .nth(1)
+        .map(|e| e.day)
+        .expect("seed 1 reaches the third era within a century");
+    let third: Vec<_> = c.events().filter(|e| mentions(&e.text)).collect();
+    assert!(!third.is_empty(), "the third era's rules act");
+    assert!(
+        third.iter().all(|e| e.day >= third_day),
+        "nothing before the third era"
+    );
+}
+
 /// Councils that turn against a law repeal it, so towns do not all end with the same laws.
 #[test]
 fn councils_repeal_laws_and_towns_keep_different_laws() {

@@ -1,5 +1,35 @@
 # STRATA — progress log
 
+## La era mercantil tiene sus reglas, y el exceso de motines de `era_rules` resulta ser ruido
+
+**Medido primero.** El exceso de motines con la capa `era_rules` se midió con semillas emparejadas (60 semillas × 100
+años, mapa del juego, misma semilla con y sin la capa): +12 ± 7 motines por partida (error típico), por debajo de dos
+errores típicos. Se probaron dos sospechosos con interruptores temporales (no confirmados): sin sucesos de facción, +9
+± 6; sin el coste de legitimidad de las votaciones, +14 ± 8. Ninguno explica el exceso. Con 20 semillas cualquier
+cambio mueve la mediana ±15 motines solo por divergencia caótica, así que la cifra de «+14 %» de la entrada anterior
+no distinguía señal de ruido. No se cambia ninguna regla por ello.
+
+**Construido.** `data/era_rules/mercantile-industrial.json`, tercer paquete del conjunto (`era_set::EMBEDDED`,
+`rule_files.rs`): actúa desde que la isla entra en la era mercantil (98 % de las semillas, año ~72). Leyes: Aduana del
+puerto (arancel alto, +15 al tesoro; con cartas de navegar) frente a Puerto franco (arancel bajo; con contabilidad),
+Fuentes públicas (+30 de salubridad, con medicina de salud pública), Molino del concejo (+15 ‰ de cosecha) frente a
+Maquila del molino (+10 al tesoro, +15 de descontento). Sucesos: Se pierde una nao (propietarios), Pleito por escrito
+(pueblo, con ley escrita y descontento ≥ 300). Modificadores: Casas de cuentas (−5 ‰ de robo), Barrios apiñados
+(−15 de salubridad mientras no haya salud pública). La huella de partida sigue siendo la del primer paquete, así que
+ninguna partida guardada deja de cargar; el cambio se ve en la huella de reglas de la disposición 2. Pruebas: el test del
+conjunto comprueba la era de cada paquete y la exclusión de los molinos; `the_third_era_brings_its_own_laws` (semilla 1,
+100 años) comprueba que nada del paquete aparece antes del segundo cambio de era.
+
+**Medido** (`docs/audit/game_map_three_eras_2026-12-24.*` frente a `game_map_era_rules_2026-12-24.*`, 50 semillas,
+determinismo idéntico): motines 126 (antes 123), población 1648 (1662), peor semilla 738 (712), guerra civil / continuidad
+580 / 80 ‰ (560 / 60). Dentro del ruido. El arancel deja de estar muerto en 0 ‰ y dominante en 150 ‰: 348 / 64 / 588 ‰.
+Las leyes nuevas reparten: fuentes 91 %, molino del concejo 47 %, puerto franco 37 %, aduana 21 %, maquila 13 %.
+Una primera versión ponía la aduana en arancel «medio», que lo bajaba en la mayoría de los pueblos; ahora es «alto».
+
+**Preguntas abiertas.** La capa sigue fuera del juego: no agita más allá del ruido, pero tampoco se ha jugado. Las eras
+4-7 no tienen reglas ni requisitos. La puerta 4 (3 semillas × 25 años) no llega a la tercera era, así que no prueba este
+paquete; la medida es la auditoría de 100 años.
+
 ## Leyes de era que se derogan, una ronda que no cobra dos veces, y paquetes de era archivados
 
 **Por qué.** Medida en el mapa del juego (50 semillas × 100 años), la capa `era_rules` hacía que las leyes solo se
