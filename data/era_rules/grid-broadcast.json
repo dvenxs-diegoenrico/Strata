@@ -1,0 +1,199 @@
+{
+  "$schema": "../../schemas/world_rules.schema.json",
+  "era_id": "grid-broadcast",
+  "version": 1,
+  "laws": [
+    {
+      "id": "law_public_lighting",
+      "name": "Alumbrado público",
+      "summary": "Farolas eléctricas en calles y muelles, pagadas con lo que aportan los propietarios: la noche deja de ser de los ladrones.",
+      "enact_conditions": [
+        {
+          "kind": "discovery",
+          "discovery": "craft.electricity",
+          "op": "known"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "metric",
+          "target": "town.watch_permille",
+          "delta": 20
+        },
+        {
+          "kind": "metric",
+          "target": "town.treasury_per_person",
+          "delta": -15
+        },
+        {
+          "kind": "faction",
+          "target": "people",
+          "delta": 5
+        },
+        {
+          "kind": "faction",
+          "target": "owners",
+          "delta": -5
+        }
+      ],
+      "faction_stance": {
+        "owners": -1,
+        "people": 2,
+        "faithful": 0
+      },
+      "mutually_exclusive_with": []
+    },
+    {
+      "id": "law_council_radio",
+      "name": "Radio del concejo",
+      "summary": "Una sola emisora, la del concejo, cuenta cada día lo que conviene al gobernante.",
+      "enact_conditions": [
+        {
+          "kind": "discovery",
+          "discovery": "letters.broadcast",
+          "op": "known"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "metric",
+          "target": "seat.legitimacy",
+          "delta": 20
+        },
+        {
+          "kind": "metric",
+          "target": "town.unrest",
+          "delta": -10
+        },
+        {
+          "kind": "faction",
+          "target": "people",
+          "delta": -10
+        },
+        {
+          "kind": "faction",
+          "target": "owners",
+          "delta": 5
+        }
+      ],
+      "faction_stance": {
+        "owners": 1,
+        "people": -2,
+        "faithful": 0
+      },
+      "mutually_exclusive_with": [
+        "law_free_press"
+      ]
+    },
+    {
+      "id": "law_free_press",
+      "name": "Prensa libre",
+      "summary": "Cualquiera puede imprimir y emitir; el gobernante oye lo que no quiere.",
+      "enact_conditions": [
+        {
+          "kind": "discovery",
+          "discovery": "letters.broadcast",
+          "op": "known"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "metric",
+          "target": "seat.legitimacy",
+          "delta": -10
+        },
+        {
+          "kind": "metric",
+          "target": "town.unrest",
+          "delta": -15
+        },
+        {
+          "kind": "faction",
+          "target": "people",
+          "delta": 15
+        }
+      ],
+      "faction_stance": {
+        "owners": -1,
+        "people": 2,
+        "faithful": 0
+      },
+      "mutually_exclusive_with": [
+        "law_council_radio"
+      ]
+    }
+  ],
+  "faction_events": [
+    {
+      "id": "evt_blackout",
+      "name": "Apagón",
+      "summary": "La central falla una semana entera; los propietarios de las fábricas piden que el concejo pague la avería.",
+      "faction": "owners",
+      "trigger": [
+        {
+          "kind": "discovery",
+          "discovery": "craft.electricity",
+          "op": "known"
+        }
+      ],
+      "chance_permille": 60,
+      "cooldown_months": 36,
+      "choices": [
+        {
+          "label": "El concejo paga la avería",
+          "effects": [
+            {
+              "kind": "metric",
+              "target": "town.treasury_per_person",
+              "delta": -10
+            },
+            {
+              "kind": "faction",
+              "target": "owners",
+              "delta": 10
+            }
+          ]
+        },
+        {
+          "label": "Que la paguen las fábricas",
+          "effects": [
+            {
+              "kind": "metric",
+              "target": "town.unrest",
+              "delta": 10
+            },
+            {
+              "kind": "faction",
+              "target": "owners",
+              "delta": -15
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "world_modifiers": [
+    {
+      "id": "mod_evening_news",
+      "name": "Noticias de la tarde",
+      "summary": "Todo el pueblo oye las mismas noticias a la misma hora y los rumores corren menos.",
+      "scope": "town",
+      "stacking": "refresh",
+      "duration_months": 0,
+      "requires": [
+        {
+          "kind": "discovery",
+          "discovery": "letters.broadcast",
+          "op": "known"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "metric",
+          "target": "town.unrest",
+          "delta": -5
+        }
+      ]
+    }
+  ]
+}

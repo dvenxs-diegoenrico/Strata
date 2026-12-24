@@ -17,7 +17,7 @@ const EMBEDDED: &str = super::era_set::EMBEDDED[0];
 /// 10 bits: version-word bits 20..=29 (17 codes, 18 this layer, 19 discoveries, 30..=31 the
 /// balance revision).
 pub const FINGERPRINT_BITS: u32 = 10;
-pub(super) const MAX_LAWS: usize = 16;
+pub(super) const MAX_LAWS: usize = 32;
 
 #[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Metric {
@@ -198,7 +198,7 @@ pub struct Law {
     pub conditions: Vec<Condition>,
     pub effects: Vec<Effect>,
     pub stance: [i64; 3],
-    pub excludes: u16,
+    pub excludes: u32,
     /// Index of the era (`discoveries::era_ids`) from which the law can be proposed.
     pub era: usize,
 }
@@ -372,7 +372,7 @@ pub fn compile(json: &str) -> Result<EraRules, String> {
     };
     let mut laws = Vec::new();
     for law in &raw.laws {
-        let mut excludes = 0u16;
+        let mut excludes = 0u32;
         for other in &law.mutually_exclusive_with {
             let j = raw
                 .laws

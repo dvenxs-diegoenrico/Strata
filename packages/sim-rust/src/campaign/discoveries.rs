@@ -67,6 +67,10 @@ struct RawTechnique {
     effects: Effects,
     #[serde(default)]
     opens_rank: Option<RawRank>,
+    /// Acts only in games with the later-eras rules (`CampaignOptions::later_eras`, a save flag),
+    /// so saves made before these techniques existed replay as they were played.
+    #[serde(default)]
+    late: bool,
 }
 
 #[derive(Deserialize)]
@@ -132,6 +136,8 @@ pub(super) struct Technique {
     pub requires: Vec<Need>,
     pub effects: Effects,
     pub opens: Option<(usize, usize)>,
+    /// Only with the later-eras rules (see `RawTechnique::late`).
+    pub late: bool,
 }
 
 pub(super) struct Era {
@@ -139,6 +145,8 @@ pub(super) struct Era {
     pub label: String,
     /// `None`: no rule in the simulation reaches it yet.
     pub requires: Option<Vec<Need>>,
+    /// It needs a late technique, so only games with the later-eras rules can reach it.
+    pub late: bool,
 }
 
 pub(super) struct Rules {
@@ -162,6 +170,10 @@ fn need(id: &str, known: &[RawTechnique]) -> Result<Need, String> {
         .position(|t| t.id == id)
         .map(Need::Technique)
         .ok_or(format!("{id} is unknown or listed after what needs it"))
+}
+
+fn needs_late(need: Need, techniques: &[RawTechnique]) -> bool {
+    matches!(need, Need::Technique(t) if techniques[t].late)
 }
 
 /// Checks and compiles the data. Prerequisites must come earlier in the list, so the tree has
@@ -211,6 +223,12 @@ pub(super) fn compile(json: &str) -> Result<Rules, String> {
             .iter()
             .map(|r| need(r, &raw.techniques[..i]))
             .collect::<Result<Vec<_>, _>>()?;
+        if !t.late && requires.iter().any(|n| needs_late(*n, &raw.techniques)) {
+            return Err(format!(
+                "{} needs a late technique, so it must be late too",
+                t.id
+            ));
+        }
         let opens = match &t.opens_rank {
             Some(r) => {
                 let track =
@@ -230,6 +248,7 @@ pub(super) fn compile(json: &str) -> Result<Rules, String> {
             requires,
             effects: t.effects,
             opens,
+            late: t.late,
         });
     }
     let mut eras = Vec::new();
@@ -245,10 +264,15 @@ pub(super) fn compile(json: &str) -> Result<Rules, String> {
         if i == 0 && requires.as_ref().is_none_or(|r| !r.is_empty()) {
             return Err("the first era needs nothing".into());
         }
+        let late = requires
+            .iter()
+            .flatten()
+            .any(|n| needs_late(*n, &raw.techniques));
         eras.push(Era {
             id: e.id.clone(),
             label: e.label.clone(),
             requires,
+            late,
         });
     }
     let _ = raw.note;
@@ -318,12 +342,15 @@ pub(super) struct DiscoveryState {
     era_event: Option<usize>,
     hungry: [u32; TOWN_COUNT],
     totals: DiscoveryTotals,
+    /// Late techniques and the eras that need them act (`CampaignOptions::later_eras`).
+    later: bool,
 }
 
 impl DiscoveryState {
-    pub(super) fn new() -> Self {
+    pub(super) fn new(later: bool) -> Self {
         let r = rules();
         Self {
+            later,
             knowledge: vec![[0; TOWN_COUNT]; r.fields.len()],
             held: vec![[None; TOWN_COUNT]; r.techniques.len()],
             era: 0,
@@ -337,6 +364,17 @@ impl DiscoveryState {
 impl Campaign {
     pub fn discoveries_enabled(&self) -> bool {
         self.discovery.is_some()
+    }
+
+    /// Whether late techniques and eras 4 to 7 can be reached in this game.
+    pub fn later_eras_enabled(&self) -> bool {
+        self.discovery.as_ref().is_some_and(|d| d.later)
+    }
+
+    /// Whether a technique can be held in this game: every one but the late ones without the
+    /// later-eras rules.
+    pub(super) fn technique_in_play(&self, tech: &Technique) -> bool {
+        !tech.late || self.later_eras_enabled()
     }
 
     pub fn discovery_totals(&self) -> Option<DiscoveryTotals> {
@@ -539,6 +577,9 @@ impl Campaign {
         d.hungry = [0; TOWN_COUNT];
         self.discovery = Some(d);
         for (t, tech) in r.techniques.iter().enumerate() {
+            if !self.technique_in_play(tech) {
+                continue;
+            }
             for town in 0..TOWN_COUNT {
                 self.settle_technique(world, t, tech, town);
             }
@@ -610,9 +651,10 @@ impl Campaign {
             .eras
             .iter()
             .rposition(|e| {
-                e.requires
-                    .as_ref()
-                    .is_some_and(|needs| needs.iter().all(|&n| self.held_anywhere(n)))
+                (!e.late || self.later_eras_enabled())
+                    && e.requires
+                        .as_ref()
+                        .is_some_and(|needs| needs.iter().all(|&n| self.held_anywhere(n)))
             })
             .unwrap_or(0);
         let d = self.discovery.as_ref().expect("discovery layer");
@@ -694,5 +736,29 @@ mod tests {
         for bad in cases {
             assert!(compile(&bad).is_err());
         }
+    }
+
+    #[test]
+    fn only_late_techniques_can_need_late_ones() {
+        let good = include_str!("../../../../data/world/discoveries.json");
+        let r = compile(good).unwrap();
+        let late = |id: &str| r.techniques.iter().any(|t| t.id == id && t.late);
+        assert!(late("craft.steam_engine") && late("craft.electricity"));
+        assert!(!late("letters.schools"));
+        // Eras 4 to 7 need late techniques; the first three never do.
+        let late_eras: Vec<bool> = r.eras.iter().map(|e| e.late).collect();
+        assert_eq!(late_eras, [false, false, false, true, true, true, true]);
+        assert!(r.eras.iter().all(|e| e.requires.is_some()));
+        // Electricity needs the steam engine: unmarked, it would be a base technique that waits
+        // for a late one, which old saves could then reach.
+        let at = good.find("\"id\": \"craft.electricity\"").unwrap();
+        let flag = at + good[at..].find("\"late\": true").unwrap();
+        let comma = good[..flag].rfind(',').unwrap();
+        let bad = format!(
+            "{}{}",
+            &good[..comma],
+            &good[flag + "\"late\": true".len()..]
+        );
+        assert!(compile(&bad).is_err_and(|e| e.contains("late")));
     }
 }

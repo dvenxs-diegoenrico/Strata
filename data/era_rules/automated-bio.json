@@ -1,0 +1,72 @@
+{
+  "$schema": "../../schemas/world_rules.schema.json",
+  "era_id": "automated-bio",
+  "version": 1,
+  "laws": [
+    {
+      "id": "law_machine_dividend",
+      "name": "Dividendo de las máquinas",
+      "summary": "Parte de lo que producen las máquinas se reparte entre los vecinos que ya no hacen falta.",
+      "enact_conditions": [
+        {
+          "kind": "discovery",
+          "discovery": "craft.automation",
+          "op": "known"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "metric",
+          "target": "town.treasury_per_person",
+          "delta": -20
+        },
+        {
+          "kind": "metric",
+          "target": "town.unrest",
+          "delta": -20
+        },
+        {
+          "kind": "faction",
+          "target": "people",
+          "delta": 15
+        },
+        {
+          "kind": "faction",
+          "target": "owners",
+          "delta": -15
+        }
+      ],
+      "faction_stance": {
+        "owners": -2,
+        "people": 2,
+        "faithful": 0
+      },
+      "mutually_exclusive_with": []
+    }
+  ],
+  "faction_events": [],
+  "world_modifiers": [
+    {
+      "id": "mod_engineered_crops",
+      "name": "Cultivos mejorados",
+      "summary": "Semillas hechas a medida resisten la sequía y la plaga.",
+      "scope": "town",
+      "stacking": "refresh",
+      "duration_months": 0,
+      "requires": [
+        {
+          "kind": "discovery",
+          "discovery": "agriculture.biotech",
+          "op": "known"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "metric",
+          "target": "town.harvest_permille",
+          "delta": 20
+        }
+      ]
+    }
+  ]
+}

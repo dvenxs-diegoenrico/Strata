@@ -29,6 +29,7 @@ const BASE: CampaignOptions = CampaignOptions {
     discoveries: false,
     land: false,
     offices: false,
+    later_eras: false,
     codes: false,
 };
 const DAMAGE: CampaignOptions = CampaignOptions {
@@ -40,6 +41,7 @@ const DAMAGE: CampaignOptions = CampaignOptions {
     discoveries: false,
     land: false,
     offices: false,
+    later_eras: false,
     codes: false,
     ..BASE
 };
@@ -67,6 +69,7 @@ const FIRE_ONLY: CampaignOptions = CampaignOptions {
     discoveries: false,
     land: false,
     offices: false,
+    later_eras: false,
     codes: false,
     ..BASE
 };

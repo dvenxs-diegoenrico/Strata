@@ -10,6 +10,7 @@ const ON: CampaignOptions = CampaignOptions {
     discoveries: true,
     land: false,
     offices: false,
+    later_eras: false,
     ..CampaignOptions::ALL
 };
 
@@ -215,5 +216,91 @@ fn knowledge_stays_local_towns_do_not_converge() {
             widest >= 200,
             "seed {seed}: every field within {widest} ‰ across towns"
         );
+    }
+}
+
+/// Techniques marked late in `data/world/discoveries.json`: printing, steam, banking and on.
+const LATE: [&str; 12] = [
+    "letters.printing",
+    "craft.steam_engine",
+    "trade.banking",
+    "craft.electricity",
+    "letters.broadcast",
+    "agriculture.fertilizer",
+    "craft.computing",
+    "letters.networks",
+    "trade.global_markets",
+    "craft.automation",
+    "agriculture.biotech",
+    "letters.synthesis",
+];
+
+fn late_held(world: &World) -> usize {
+    let c = world.campaign().unwrap();
+    (0..TOWN_COUNT)
+        .flat_map(|town| c.techniques(town))
+        .filter(|id| LATE.contains(id))
+        .count()
+}
+
+fn game_run(seed: u32, years: u32, options: CampaignOptions) -> World {
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+    for _ in 0..years * DAYS {
+        world.advance_day();
+    }
+    world
+}
+
+/// Eras 4 to 7 now name what they need, and the late techniques that lead there act only in games
+/// with the later-eras rules: an older save, played without them, never meets them.
+#[test]
+fn the_later_eras_have_requirements_and_wait_for_their_rules() {
+    assert!(campaign::era_ids()
+        .iter()
+        .all(|id| campaign::era_reachable(id)));
+    assert!(LATE.iter().all(|id| campaign::technique_ids().contains(id)));
+    const { assert!(CampaignOptions::GAME.later_eras && CampaignOptions::ALL.later_eras) };
+    let without = CampaignOptions {
+        later_eras: false,
+        ..CampaignOptions::GAME
+    };
+    let mut reached = 0;
+    for seed in 1..=3 {
+        let on = game_run(seed, 100, CampaignOptions::GAME);
+        assert!(on.campaign().unwrap().later_eras_enabled());
+        reached += late_held(&on);
+        let off = game_run(seed, 100, without);
+        let c = off.campaign().unwrap();
+        assert!(!c.later_eras_enabled());
+        assert_eq!(
+            late_held(&off),
+            0,
+            "seed {seed}: no late technique without the rules"
+        );
+        assert!(c.era_index() <= 2, "seed {seed}: no era past the third");
+    }
+    assert!(reached > 0, "some late technique within a century");
+}
+
+/// The rules ride in save layout 2 (extra flag bit 6) and come back on load.
+#[test]
+fn the_later_eras_flag_survives_a_save() {
+    for options in [
+        CampaignOptions::GAME,
+        CampaignOptions {
+            later_eras: false,
+            ..CampaignOptions::GAME
+        },
+    ] {
+        let world = game_run(6, 3, options);
+        let bytes = replay::encode(&world);
+        let extra = u32::from_le_bytes(bytes[28..32].try_into().unwrap());
+        assert_eq!(extra >> 6 & 1 == 1, options.later_eras);
+        let restored = replay::restore(&bytes).unwrap();
+        assert_eq!(
+            restored.campaign().unwrap().later_eras_enabled(),
+            options.later_eras
+        );
+        assert_eq!(replay::encode(&restored), bytes);
     }
 }

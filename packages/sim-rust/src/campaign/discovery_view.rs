@@ -28,7 +28,11 @@ impl Campaign {
                 next: r
                     .techniques
                     .iter()
-                    .find(|t| t.field == field && !held.contains(&t.id.as_str()))
+                    .find(|t| {
+                        t.field == field
+                            && self.technique_in_play(t)
+                            && !held.contains(&t.id.as_str())
+                    })
                     .map(|t| (t.label.as_str(), t.threshold)),
             })
             .collect()

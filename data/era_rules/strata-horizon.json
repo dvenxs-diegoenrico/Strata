@@ -1,0 +1,49 @@
+{
+  "$schema": "../../schemas/world_rules.schema.json",
+  "era_id": "strata-horizon",
+  "version": 1,
+  "laws": [
+    {
+      "id": "law_island_charter",
+      "name": "Carta de la isla",
+      "summary": "Una ley escrita entre todos los pueblos que ningún gobernante puede cambiar solo.",
+      "enact_conditions": [
+        {
+          "kind": "discovery",
+          "discovery": "letters.synthesis",
+          "op": "known"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "metric",
+          "target": "seat.legitimacy",
+          "delta": 30
+        },
+        {
+          "kind": "metric",
+          "target": "town.unrest",
+          "delta": -20
+        },
+        {
+          "kind": "metric",
+          "target": "town.treasury_per_person",
+          "delta": -10
+        },
+        {
+          "kind": "faction",
+          "target": "owners",
+          "delta": -5
+        }
+      ],
+      "faction_stance": {
+        "owners": -1,
+        "people": 2,
+        "faithful": 1
+      },
+      "mutually_exclusive_with": []
+    }
+  ],
+  "faction_events": [],
+  "world_modifiers": []
+}

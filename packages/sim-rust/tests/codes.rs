@@ -31,6 +31,7 @@ const BASE: CampaignOptions = CampaignOptions {
     discoveries: false,
     land: false,
     offices: false,
+    later_eras: false,
 };
 const CODED: CampaignOptions = CampaignOptions {
     codes: true,

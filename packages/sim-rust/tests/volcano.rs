@@ -29,6 +29,7 @@ const BASE: CampaignOptions = CampaignOptions {
     discoveries: false,
     land: false,
     offices: false,
+    later_eras: false,
     codes: false,
 };
 const VOLCANO: CampaignOptions = CampaignOptions {
@@ -42,6 +43,7 @@ const VOLCANO: CampaignOptions = CampaignOptions {
     discoveries: false,
     land: false,
     offices: false,
+    later_eras: false,
     codes: false,
     ..BASE
 };

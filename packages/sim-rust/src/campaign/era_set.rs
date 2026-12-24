@@ -10,10 +10,14 @@ use super::discoveries::era_ids;
 use super::era_rules::{compile, Condition, EraRules, MAX_LAWS};
 
 /// Every embedded bundle; `rule_files.rs` lists them too.
-pub(super) const EMBEDDED: [&str; 3] = [
+pub(super) const EMBEDDED: [&str; 7] = [
     include_str!("../../../../data/era_rules/origins-frontier.json"),
     include_str!("../../../../data/era_rules/agrarian-civic.json"),
     include_str!("../../../../data/era_rules/mercantile-industrial.json"),
+    include_str!("../../../../data/era_rules/grid-broadcast.json"),
+    include_str!("../../../../data/era_rules/internet-network.json"),
+    include_str!("../../../../data/era_rules/automated-bio.json"),
+    include_str!("../../../../data/era_rules/strata-horizon.json"),
 ];
 
 /// Earlier texts of the first era's bundle, oldest first. A save records the fingerprint of the
@@ -125,12 +129,15 @@ mod tests {
             let era = era_ids().iter().position(|&e| e == bundle.era_id).unwrap();
             let laws = &set.laws[start..start + bundle.laws.len()];
             assert!(laws.iter().all(|l| l.era == era), "{}", bundle.era_id);
-            assert!(set.events.iter().any(|e| e.era == era), "{}", bundle.era_id);
+            let events = set.events.iter().filter(|e| e.era == era).count();
+            assert_eq!(events, bundle.events.len(), "{}", bundle.era_id);
             start += bundle.laws.len();
         }
         assert_eq!(start, set.laws.len());
         // The same set whatever order the files come in.
-        let reversed = compile_set(&[EMBEDDED[2], EMBEDDED[1], EMBEDDED[0]]).unwrap();
+        let mut texts = EMBEDDED;
+        texts.reverse();
+        let reversed = compile_set(&texts).unwrap();
         let ids = |r: &EraRules| r.laws.iter().map(|l| l.id.clone()).collect::<Vec<_>>();
         assert_eq!(ids(&set), ids(&reversed));
     }

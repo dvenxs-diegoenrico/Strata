@@ -88,6 +88,9 @@ pub struct CampaignOptions {
     /// State and Force ladders (`data/world/careers_offices.json`): guards raise the watch, tax
     /// collectors catch evaders. Needs land (their indices follow the land ladders).
     pub offices: bool,
+    /// Later eras (`late` techniques of `data/world/discoveries.json`): printing, steam, banking,
+    /// electricity and on, and the requirements of eras 4 to 7. Does nothing without discoveries.
+    pub later_eras: bool,
 }
 
 impl CampaignOptions {
@@ -120,6 +123,7 @@ impl CampaignOptions {
         discoveries: true,
         land: false,
         offices: false,
+        later_eras: true,
     };
 }
 
@@ -323,7 +327,9 @@ impl World {
                 campaign.era = Some(Box::new(era_layer::EraState::new(era_rules::embedded())));
             }
             if options.discoveries {
-                campaign.discovery = Some(Box::new(discoveries::DiscoveryState::new()));
+                campaign.discovery = Some(Box::new(discoveries::DiscoveryState::new(
+                    options.later_eras,
+                )));
             }
             campaign.rebellion_on = options.rebellion;
             campaign.justice = options.justice || options.rumors;
@@ -367,6 +373,7 @@ mod tests {
             discoveries: false,
             land: false,
             offices: false,
+            later_eras: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
