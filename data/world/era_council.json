@@ -1,0 +1,5 @@
+{
+  "note": "Repeal of era laws (layer era_rules, campaign/era_repeal.rs). Once a year, before proposing a new law, a town's council may bring the repeal of an era law in force that it now opposes (its stance weighted by clout and favor is below zero), if the law has been in force for at least minYears. The vote follows the statute path; a repeal undoes the law's standing effects, moves favor back by favorShift x stance, and the law cannot come back for the usual retry wait.",
+  "minYears": 8,
+  "favorShift": 30
+}

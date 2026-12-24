@@ -15,6 +15,24 @@ pub(super) const EMBEDDED: [&str; 2] = [
     include_str!("../../../../data/era_rules/agrarian-civic.json"),
 ];
 
+/// Earlier texts of the first era's bundle, oldest first. A save records the fingerprint of the
+/// first bundle it was played with; one made under an older text replays with that text, so it
+/// rebuilds the world it saved (CLAUDE.md rule 6). New games always use `EMBEDDED`.
+pub(super) const ARCHIVE: [&str; 1] = [include_str!(
+    "../../../../data/era_rules/archive/origins-frontier.v1.json"
+)];
+
+/// The set a save with this era fingerprint was played under: today's, or one whose first bundle
+/// is an archived text. `None` if no embedded or archived text has that fingerprint.
+pub(super) fn set_for(fingerprint: u32) -> Option<EraRules> {
+    let first = std::iter::once(EMBEDDED[0])
+        .chain(ARCHIVE)
+        .find(|text| compile(text).is_ok_and(|r| r.fingerprint == fingerprint))?;
+    let mut texts = vec![first];
+    texts.extend_from_slice(&EMBEDDED[1..]);
+    compile_set(&texts).ok()
+}
+
 /// Compiles bundles into one set, ordered by era. The first era must have a bundle.
 pub fn compile_set(texts: &[&str]) -> Result<EraRules, String> {
     let eras = era_ids();
@@ -140,5 +158,35 @@ mod tests {
         assert!(set.laws.iter().any(|l| l.name == "Feria semanal"));
         assert!(!set.laws.iter().any(|l| l.name == "Mercado semanal"));
         assert_eq!(set.laws.len(), compile_set(&EMBEDDED).unwrap().laws.len());
+    }
+}
+
+#[cfg(test)]
+mod archive_tests {
+    use super::*;
+
+    #[test]
+    fn an_archived_first_bundle_is_found_by_its_fingerprint() {
+        let today = compile_set(&EMBEDDED).unwrap();
+        let old = compile(ARCHIVE[0]).unwrap();
+        assert_ne!(
+            old.fingerprint, today.fingerprint,
+            "the archive holds another text"
+        );
+        let replayed = set_for(old.fingerprint).expect("archived text found");
+        assert_eq!(replayed.fingerprint, old.fingerprint);
+        assert_eq!(
+            replayed.laws.len(),
+            today.laws.len(),
+            "later eras are today's"
+        );
+        assert_eq!(
+            set_for(today.fingerprint).unwrap().fingerprint,
+            today.fingerprint
+        );
+        let unknown = (0..1 << super::super::era_rules::FINGERPRINT_BITS)
+            .find(|f| *f != old.fingerprint && *f != today.fingerprint)
+            .unwrap();
+        assert!(set_for(unknown).is_none());
     }
 }

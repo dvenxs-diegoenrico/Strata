@@ -1,5 +1,42 @@
 # STRATA — progress log
 
+## Leyes de era que se derogan, una ronda que no cobra dos veces, y paquetes de era archivados
+
+**Por qué.** Medida en el mapa del juego (50 semillas × 100 años), la capa `era_rules` hacía que las leyes solo se
+acumularan: Granero común en el 100 % de los pueblos, Tierras comunales en el 99 %, Cercamientos en el 1 % y Despensas
+privadas en ninguno; motines 135 contra 108 sin la capa y la peor semilla con 176 habitantes (728 sin la capa).
+
+**Construido.** (1) Derogación (`campaign/era_repeal.rs`, `data/world/era_council.json`): una vez al año, antes de
+proponer, el concejo puede llevar a votación derogar la ley en vigor que más rechaza (postura × peso × favor < 0) si
+lleva al menos 8 años; misma vía que un estatuto (decreto, consejo o referéndum); deshace sus efectos permanentes, mueve
+el favor al revés y la ley espera el plazo habitual para volver. Crónica: «propone derogar la ley «…»: derogada / se
+mantiene». (2) Ablaciones para buscar la causa de los motines (20 semillas): quitar los efectos de descontento de los
+paquetes no cambia nada (118 contra 119), quitar el agravio de los grupos tampoco (125); quitar los estatutos, sí (106).
+El culpable es «Ronda nocturna»: ya paga su guardia con sus efectos (+30 ‰ de guardia, −10 monedas por habitante) y
+además fijaba el estatuto de guardia en «medio», que vuelve a cobrar a los hogares. Se quita ese estatuto. (3) Paquetes
+archivados: el texto anterior de `origins-frontier.json` queda en `data/era_rules/archive/origins-frontier.v1.json`;
+una partida guardada con su huella se reproduce con él (`era_set::set_for`, `Campaign::use_era_fingerprint`) en vez de
+rechazarse. Así `game_eras.save` (congelado) sigue llegando a su mundo: es la regla 6 aplicada a los paquetes, y sustituye
+a la vieja norma de «una huella nueva deja de cargar las partidas».
+
+**Medido** (`docs/audit/game_map_era_rules_2026-12-24.*`, mapa del juego, 50 semillas, determinismo idéntico):
+
+| | Sin `era_rules` | Antes | Ahora |
+|---|---|---|---|
+| Motines (mediana) | 108 | 135 | 123 |
+| Población final (mediana, peor semilla) | 1636, 728 | 1582, 176 | 1662, 712 |
+| Destituciones / alzamientos | 27 / 10 | 32 / 13 | 31 / 12 |
+| Finales: guerra civil / continuidad (‰) | 520 / 160 | 500 / 100 | 560 / 60 |
+| Conjuntos de leyes distintos entre los 5 pueblos (mediana) | — | 1-2 | 5 |
+| Ley más extendida / menos | — | 100 % / 0 % | 85 % (escuela) / 13 % (cercamientos) |
+
+La muestra de la puerta 4 (3 semillas × 25 años) sale peor (174 motines contra 144): es la parte de fundación y pocas
+semillas; manda la medida de 50 semillas × 100 años.
+
+**Preguntas abiertas.** La capa sigue agitando (+14 % de motines, menos finales de continuidad): no entra en el juego.
+Queda medir qué más lo causa (las 300 tiradas de sucesos de facción, el coste de legitimidad de las votaciones). Falta
+el paquete de la era mercantil.
+
 ## Las reglas siguen a la era: un paquete por era (capa `era_rules`, sin versión nueva)
 
 **Construido.** `campaign/era_set.rs` une los paquetes de `data/era_rules/` en un conjunto ordenado por era: cada ley,

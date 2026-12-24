@@ -179,7 +179,10 @@ fn every_vote_and_era_event_is_in_the_chronicle() {
         .events()
         .filter(|e| e.kind == EventKind::Law && e.text.contains("la ley «"))
         .count() as u32;
-    assert_eq!(votes, totals.laws_enacted + totals.laws_rejected);
+    assert_eq!(
+        votes,
+        totals.laws_enacted + totals.laws_rejected + totals.laws_repealed + totals.repeals_rejected
+    );
     let era = campaign
         .events()
         .filter(|e| e.kind == EventKind::EraRule)
@@ -265,4 +268,31 @@ fn the_rules_of_an_era_wait_for_the_era() {
         !c.events().any(|e| mentions(&e.text)),
         "no discoveries, no second era"
     );
+}
+
+/// Councils that turn against a law repeal it, so towns do not all end with the same laws.
+#[test]
+fn councils_repeal_laws_and_towns_keep_different_laws() {
+    let game = CampaignOptions {
+        era_rules: true,
+        ..CampaignOptions::GAME
+    };
+    let mut repealed = 0;
+    for seed in [1, 2, 3] {
+        let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, game);
+        for _ in 0..100 * DAYS {
+            world.advance_day();
+        }
+        let c = world.campaign().unwrap();
+        let totals = c.era_totals().unwrap();
+        repealed += totals.laws_repealed;
+        let mut sets: Vec<Vec<&str>> = (0..strata_sim::demo_world::TOWN_COUNT)
+            .filter(|&t| world.towns()[t].population > 0)
+            .map(|t| c.era_law_ids(t))
+            .collect();
+        sets.sort();
+        sets.dedup();
+        assert!(sets.len() >= 2, "seed {seed}: every town has {:?}", sets[0]);
+    }
+    assert!(repealed > 0, "no law was ever repealed in three centuries");
 }

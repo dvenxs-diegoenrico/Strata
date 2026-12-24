@@ -507,6 +507,8 @@ struct Save<'a> {
     traits: bool,
     codes: bool,
     era_rules: bool,
+    /// The era fingerprint the save recorded (0 without the era-rules layer).
+    era_fingerprint: u32,
     discoveries: bool,
     /// Land careers; only layout 2 can record it.
     land: bool,
@@ -624,7 +626,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
     let traits = raw_version & TRAITS_FLAG != 0;
     let era_rules = raw_version & ERA_RULES_FLAG != 0;
     let fingerprint = (raw_version & ERA_FINGERPRINT_MASK) >> ERA_FINGERPRINT_SHIFT;
-    if era_rules && fingerprint != crate::campaign::era_fingerprint()
+    if era_rules && !crate::campaign::era_fingerprint_known(fingerprint)
         || !era_rules && fingerprint != 0
     {
         return Err("La partida usa otras reglas de era.");
@@ -640,6 +642,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         traits,
         codes,
         era_rules,
+        era_fingerprint: fingerprint,
         discoveries,
         land: false,
         offices: false,
@@ -661,6 +664,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         traits,
         codes,
         era_rules,
+        era_fingerprint,
         discoveries,
         land,
         offices,
@@ -780,6 +784,12 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
             .campaign_mut_for_replay()
             .ok_or("Archivo de partida inválido.")?
             .set_balance_revision(revision)?;
+        if era_rules {
+            world
+                .campaign_mut_for_replay()
+                .ok_or("Archivo de partida inválido.")?
+                .use_era_fingerprint(era_fingerprint)?;
+        }
         world
     } else {
         World::new(seed, founders)

@@ -1,0 +1,46 @@
+50 semillas desde 1 · 100 años · mapa juego · reglas careers,trade,state,justice,rumors,unrest,polity,council,rebellion,diplomacy,migration,funerals,floods,spoilage,epidemics,volcano,fire,damage,aftermath,economy,traits,era_rules,codes,discoveries · gentle · mediana 5755 ms/partida, p95 7719 ms, 5838 días/s · pared 157691 ms
+finales    civil_war 560‰ · deposition 60‰ · famine 260‰ · riot_cycle 60‰ · continuity 60‰
+medicina   medicine.t0 1000‰ (año 0) · medicine.t1 1000‰ (año 2) · medicine.t2 1000‰ (año 6) · medicine.t3 1000‰ (año 37) · medicine.t4 260‰ (año 94) · medicine.t5 0‰ (año -) · medicine.t6 0‰ (año -)
+eras       origins-frontier 1000‰ (año 0) · agrarian-civic 1000‰ (año 18) · mercantile-industrial 980‰ (año 72) · grid-broadcast 0‰ (año -) · internet-network 0‰ (año -) · automated-bio 0‰ (año -) · strata-horizon 0‰ (año -)
+era final  origins-frontier 0‰ · agrarian-civic 20‰ · mercantile-industrial 980‰ · grid-broadcast 0‰ · internet-network 0‰ · automated-bio 0‰ · strata-horizon 0‰
+técnicas   craft.iron_tools 1000‰ (año 18) · agriculture.rotation 1000‰ (año 11) · trade.weights 1000‰ (año 18) · letters.writing 1000‰ (año 13) · craft.masonry 1000‰ (año 54) · agriculture.heavy_plough 1000‰ (año 35) · letters.written_law 980‰ (año 32) · trade.bookkeeping 1000‰ (año 40) · agriculture.watermill 1000‰ (año 71) · trade.charts 1000‰ (año 64) · letters.schools 260‰ (año 87)
+rangos     rank 1 1000‰ · rank 2 1000‰ · rank 3 1000‰ · rank 4 1000‰ · rank 5 1000‰ · rank 6 1000‰
+en rango   rank 1 493‰ · rank 2 253‰ · rank 3 101‰ · rank 4 86‰ · rank 5 50‰ · rank 6 14‰
+estatutos  gravamen de riqueza a 500 ‰ del tipo base 8‰ · gravamen de riqueza a 1000 ‰ del tipo base 324‰ · gravamen de riqueza a 1500 ‰ del tipo base 668‰ · arancel a mercaderes a 0 ‰ de la venta 4‰ · arancel a mercaderes a 50 ‰ de la venta 220‰ · arancel a mercaderes a 150 ‰ de la venta 776‰ · gasto en obras a 100 ‰ de lo que excede la reserva 0‰ · gasto en obras a 300 ‰ de lo que excede la reserva 0‰ · gasto en obras a 600 ‰ de lo que excede la reserva 1000‰ · presupuesto de la guardia a 1 monedas por habitante y mes 656‰ · presupuesto de la guardia a 3 monedas por habitante y mes 172‰ · presupuesto de la guardia a 6 monedas por habitante y mes 172‰
+leyes era  law_common_fields 792‰ · law_common_granary 784‰ · law_council_school 852‰ · law_enclosures 128‰ · law_holy_days 292‰ · law_night_watch 528‰ · law_private_stores 136‰ · law_weekly_market 668‰
+                   mediana       p90       mín       máx
+population            1662      1983       712      2027
+deaths                3468      3833      2872      4080
+hunger_deaths          495       706       361       971
+riots                  123       191        23       288
+depositions             31        43         8        56
+risings                 12        19         3        23
+wars                    17        24         9        26
+migrants                58       194         0       245
+median_wealth         2297      3785       840      7629
+gini_permille          628       702       480       720
+top10_percent           42        49        33        54
+price_max               68        68        68        68
+medicine_tier            3         4         3         4
+discoveries_gained        47        53        28        65
+discoveries_lost         8        15         1        18
+distinct_town_sets         3         4         2         5
+16 avisos:
+  NOT_BUILT   ending line_extinct — designed, no rule in the sim can produce it
+  NOT_BUILT   ending institution_dissolves — designed, no rule in the sim can produce it
+  DEAD        discovery medicine.t5 — 0/50 (0‰)
+  DEAD        discovery medicine.t6 — 0/50 (0‰)
+  DEAD        statute gravamen de riqueza a 500 ‰ del tipo base — 2/250 (8‰)
+  DOMINANT    statute gravamen de riqueza a 1500 ‰ del tipo base — 167/250 (668‰)
+  DEAD        statute arancel a mercaderes a 0 ‰ de la venta — 1/250 (4‰)
+  DOMINANT    statute arancel a mercaderes a 150 ‰ de la venta — 194/250 (776‰)
+  DEAD        statute gasto en obras a 100 ‰ de lo que excede la reserva — 0/250 (0‰)
+  DEAD        statute gasto en obras a 300 ‰ de lo que excede la reserva — 0/250 (0‰)
+  DOMINANT    statute gasto en obras a 600 ‰ de lo que excede la reserva — 250/250 (1000‰)
+  DOMINANT    statute presupuesto de la guardia a 1 monedas por habitante y mes — 164/250 (656‰)
+  DOMINANT    era law law_common_fields — 198/250 (792‰)
+  DOMINANT    era law law_common_granary — 196/250 (784‰)
+  DOMINANT    era law law_council_school — 213/250 (852‰)
+  DOMINANT    era law law_weekly_market — 167/250 (668‰)
+informe: docs/audit/game_map_era_rules_2026-12-24.json
+determinismo: 50 semillas idénticas en dos pasadas

@@ -24,11 +24,11 @@ use super::*;
 use std::sync::Arc;
 
 const METRICS: usize = 7;
-const FAVOR_BASE: i64 = 500;
+pub(super) const FAVOR_BASE: i64 = 500;
 const AGGRIEVED_BELOW: i64 = 400;
 const EVENT_MONTHS: u32 = 12;
 /// A rejected law waits this long before the same town's council sees it again.
-const RETRY_MONTHS: u32 = 72;
+pub(super) const RETRY_MONTHS: u32 = 72;
 
 fn slot(metric: Metric) -> usize {
     metric as usize
@@ -43,6 +43,9 @@ pub struct EraTotals {
     pub gates_closed: u32,
     pub gates_opened: u32,
     pub ending_weight: i64,
+    pub laws_repealed: u32,
+    /// Repeals put to the vote that failed.
+    pub repeals_rejected: u32,
     pub coins_to_treasury: u64,
     pub coins_from_treasury: u64,
 }
@@ -50,10 +53,12 @@ pub struct EraTotals {
 #[derive(Debug)]
 pub(super) struct EraState {
     pub(super) rules: Arc<EraRules>,
-    enacted: [u16; TOWN_COUNT],
+    pub(super) enacted: [u16; TOWN_COUNT],
+    /// Month each law in force was enacted, per town (for the repeal wait, `era_repeal.rs`).
+    pub(super) since: [[u32; era_rules::MAX_LAWS]; TOWN_COUNT],
     /// Month from which a rejected law may be proposed again, per town.
-    retry: [[u32; era_rules::MAX_LAWS]; TOWN_COUNT],
-    favor: [[i64; 3]; TOWN_COUNT],
+    pub(super) retry: [[u32; era_rules::MAX_LAWS]; TOWN_COUNT],
+    pub(super) favor: [[i64; 3]; TOWN_COUNT],
     standing: [[i64; METRICS]; TOWN_COUNT],
     /// Event shifts to undo: (month, town, metric, delta).
     expiring: Vec<(u32, usize, Metric, i64)>,
@@ -65,13 +70,14 @@ pub(super) struct EraState {
     spent: Vec<[bool; TOWN_COUNT]>,
     /// Closed promotion ranks per career track (index = rank).
     closed: Vec<[bool; 11]>,
-    totals: EraTotals,
+    pub(super) totals: EraTotals,
 }
 
 impl EraState {
     pub(super) fn new(rules: Arc<EraRules>) -> Self {
         Self {
             enacted: [0; TOWN_COUNT],
+            since: [[0; era_rules::MAX_LAWS]; TOWN_COUNT],
             retry: [[0; era_rules::MAX_LAWS]; TOWN_COUNT],
             favor: [[FAVOR_BASE; 3]; TOWN_COUNT],
             standing: [[0; METRICS]; TOWN_COUNT],
@@ -138,6 +144,24 @@ impl Campaign {
     /// Favor of each council group (owners, people, faithful) in a town.
     pub fn era_favor(&self, town: usize) -> Option<[i64; 3]> {
         self.era.as_ref().map(|e| e.favor[town])
+    }
+
+    /// Replay a save under the era rules it was played with: today's set, or the archived first
+    /// bundle whose fingerprint the save recorded. Only before the first day.
+    pub(crate) fn use_era_fingerprint(&mut self, fingerprint: u32) -> Result<(), &'static str> {
+        let Some(era) = self.era.as_ref() else {
+            return Ok(());
+        };
+        if era.rules.fingerprint == fingerprint {
+            return Ok(());
+        }
+        if self.day > 0 {
+            return Err("La partida usa otras reglas de era.");
+        }
+        let rules =
+            super::era_set::set_for(fingerprint).ok_or("La partida usa otras reglas de era.")?;
+        self.era = Some(Box::new(EraState::new(Arc::new(rules))));
+        Ok(())
     }
 
     /// Use another bundle (a candidate under test). Only before the first day, and such a game
@@ -246,7 +270,13 @@ impl Campaign {
         }
     }
 
-    fn era_holds(&self, era: &EraState, world: &World, town: usize, c: &Condition) -> bool {
+    pub(super) fn era_holds(
+        &self,
+        era: &EraState,
+        world: &World,
+        town: usize,
+        c: &Condition,
+    ) -> bool {
         match *c {
             Condition::Metric(m, op, v) => op.holds(self.metric_value(world, town, m), v),
             Condition::Discovery(need, known) => self.holds(town, need) == known,
@@ -286,7 +316,7 @@ impl Campaign {
 
     /// Apply effects in one town. `standing` for laws and modifiers (`sign` −1 undoes them),
     /// otherwise an event's one-off effects.
-    fn era_apply(
+    pub(super) fn era_apply(
         &mut self,
         era: &mut EraState,
         world: &World,
@@ -369,7 +399,11 @@ impl Campaign {
         }
         self.era_modifiers(&mut era, world, &rules, month);
         for town in 0..TOWN_COUNT {
-            if month % 12 == (town as u32 * 2 + 1) % 12 {
+            // One law per town and year: a repeal, if the council now opposes a law in force,
+            // otherwise a new law.
+            if month % 12 == (town as u32 * 2 + 1) % 12
+                && !self.era_repeal(&mut era, world, &rules, town)
+            {
                 self.era_propose(&mut era, world, &rules, town);
             }
         }
@@ -501,6 +535,7 @@ impl Campaign {
         }
         if passed {
             era.enacted[town] |= 1 << i;
+            era.since[town][i] = self.day / DAYS_PER_MONTH;
             era.totals.laws_enacted += 1;
             for g in 0..3 {
                 era.favor[town][g] = (era.favor[town][g] + law.stance[g] * 30).clamp(0, 1_000);

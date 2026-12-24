@@ -23,6 +23,7 @@ mod discovery_view;
 mod economy;
 mod epidemics;
 mod era_layer;
+mod era_repeal;
 mod era_rules;
 mod era_set;
 mod fire;
@@ -70,6 +71,11 @@ pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGER
 /// Fingerprint of the embedded era bundle, as saves record it.
 pub fn era_fingerprint() -> u32 {
     era_rules::embedded().fingerprint
+}
+
+/// Whether a save's era fingerprint names a bundle this program can replay (today's or archived).
+pub fn era_fingerprint_known(fingerprint: u32) -> bool {
+    fingerprint == era_fingerprint() || era_set::set_for(fingerprint).is_some()
 }
 pub use epidemics::{EpidemicTotals, EpidemicWatch};
 pub use fire::{FireTotals, FireWatch};

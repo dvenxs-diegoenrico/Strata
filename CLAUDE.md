@@ -35,7 +35,10 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `generate_era_rules.mjs` (LLM draft + validate). The sim embeds one bundle per era (`origins-frontier.json`,
   `agrarian-civic.json`) as a set (`campaign/era_set.rs`): an era's laws, events and modifiers act only once the island
   reaches that era (discovery layer); passed laws stay. `--era-bundle FILE` replaces its era's slot. The save keeps the
-  first bundle's fingerprint; changes to the others show through `rule_files`. (`campaign/era_rules.rs` parses, `era_layer.rs` applies; replay version-word bit 18 + 10-bit bundle fingerprint in bits 20-29, no version bump; bit 17 is `codes`).
+  first bundle's fingerprint; changes to the others show through `rule_files`. When the first bundle changes, put its old
+  text in `data/era_rules/archive/` (and `ARCHIVE` in `era_set.rs`, `rule_files.rs`): saves made with it then load and
+  replay with it instead of being refused. Councils repeal era laws they now oppose (`era_repeal.rs`,
+  `data/world/era_council.json`). (`campaign/era_rules.rs` parses, `era_layer.rs` applies; replay version-word bit 18 + 10-bit bundle fingerprint in bits 20-29, no version bump; bit 17 is `codes`).
   It is off in the game and out of the Lab's `all` until calibrated.
 - Discovery layer (`campaign/discoveries.rs`, `data/world/discoveries.json`, DESIGN §9): per-town knowledge per field,
   techniques with prerequisites (held while knowledge stays over the threshold), eras as labels that follow what is held
@@ -109,8 +112,9 @@ change tick semantics.
 - Whenever you create or modify an era rule bundle (`data/era_rules/*.json`) or the schema, run
   `node scripts/validate_rules.mjs <file>` and fix every gate error until it exits `0`; never loosen a gate to pass. If you
   changed the data the registries come from, run `node scripts/extract_registries.mjs` first. Build
-  `cargo build --release -p strata-sim` first so gate 4 runs the real sim. Changing the embedded bundle changes its
-  fingerprint: saves made with the old one stop loading (on purpose); say so in `docs/PROGRESS.md`.
+  `cargo build --release -p strata-sim` first so gate 4 runs the real sim. Changing the first era's bundle changes its
+  fingerprint: archive the old text (see the era-rules entry) so saves made with it still replay; say so in
+  `docs/PROGRESS.md`.
 - Read the `strata-report` output after each milestone; if the history is boring, fix rules before UI.
 - Update `docs/PROGRESS.md` at the end of each milestone (built, decisions, open questions, next).
 

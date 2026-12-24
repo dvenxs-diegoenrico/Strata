@@ -145,7 +145,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
     }
     let era_rules = extra & ERA_RULES != 0;
     let era = at(6);
-    if era_rules && era != crate::campaign::era_fingerprint() || !era_rules && era != 0 {
+    if era_rules && !crate::campaign::era_fingerprint_known(era) || !era_rules && era != 0 {
         return Err("La partida usa otras reglas de era.");
     }
     let revision = u8::try_from(at(7)).map_err(|_| "Archivo de partida inválido.")?;
@@ -162,6 +162,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         traits: extra & TRAITS != 0,
         codes: extra & CODES != 0,
         era_rules,
+        era_fingerprint: era,
         discoveries: extra & DISCOVERIES != 0,
         land: extra & LAND != 0,
         offices: extra & OFFICES != 0,

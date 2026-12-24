@@ -815,8 +815,8 @@ fn print_era(
     let era = campaign.era_totals().zip(campaign.era_bundle());
     if let Some((t, (id, fingerprint))) = era {
         println!(
-            "Reglas de era {id} ({fingerprint:04x}): {} leyes aprobadas, {} rechazadas · {} sucesos · {} modificadores · rangos cerrados {} / reabiertos {} · {} monedas a tesorerías, {} desde ellas · peso de finales {}",
-            t.laws_enacted, t.laws_rejected, t.events_fired, t.modifiers_started, t.gates_closed,
+            "Reglas de era {id} ({fingerprint:04x}): {} leyes aprobadas, {} rechazadas, {} derogadas ({} intentos fallidos) · {} sucesos · {} modificadores · rangos cerrados {} / reabiertos {} · {} monedas a tesorerías, {} desde ellas · peso de finales {}",
+            t.laws_enacted, t.laws_rejected, t.laws_repealed, t.repeals_rejected, t.events_fired, t.modifiers_started, t.gates_closed,
             t.gates_opened, t.coins_to_treasury, t.coins_from_treasury, t.ending_weight
         );
         for (town, name) in TOWN_NAMES.iter().enumerate() {
