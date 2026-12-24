@@ -33,7 +33,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   modifiers). `scripts/` (Node, no deps): `extract_registries.mjs` derives `data/registries/registries.json` from real
   data; `validate_rules.mjs` (4 gates; gate 4 runs `strata-report` when it is built, else a JS model);
   `generate_era_rules.mjs` (LLM draft + validate). The sim embeds one bundle per era (`origins-frontier.json`,
-  `agrarian-civic.json`, `mercantile-industrial.json`) as a set (`campaign/era_set.rs`): an era's laws, events and modifiers act only once the island
+  `agrarian-civic.json`, `mercantile-industrial.json`, `grid-broadcast.json`, `internet-network.json`, `automated-bio.json`,
+  `strata-horizon.json`) as a set (`campaign/era_set.rs`): an era's laws, events and modifiers act only once the island
   reaches that era (discovery layer); passed laws stay. `--era-bundle FILE` replaces its era's slot. The save keeps the
   first bundle's fingerprint; changes to the others show through `rule_files`. When the first bundle changes, put its old
   text in `data/era_rules/archive/` (and `ARCHIVE` in `era_set.rs`, `rule_files.rs`): saves made with it then load and
@@ -42,7 +43,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   It is off in the game and out of the Lab's `all` until calibrated.
 - Discovery layer (`campaign/discoveries.rs`, `data/world/discoveries.json`, DESIGN §9): per-town knowledge per field,
   techniques with prerequisites (held while knowledge stays over the threshold), eras as labels that follow what is held
-  (can fall back; eras 4-7 have `requires: null`). Knowledge diffuses only between towns in contact (no war; a pact or
+  (can fall back). Techniques marked `late` (printing, steam, banking, electricity... up to eras 4-7) act only with
+  `later_eras` (layout-2 extra flag 6, needs discoveries; on in the game and `all`); without it saves replay as before. Knowledge diffuses only between towns in contact (no war; a pact or
   relation >= `contactRelation`). Legacy version-word bit 19 / layout-2 extra flag 3, needs `careers`; **on in the game
   and in `all`** since 2026-12-23. Its hooks (harvest, watch, theft, fire, rebuild, `rank_closed`) return their input
   unchanged when the layer is off. `discovery_view.rs` gives the panels field progress and technique names; the
@@ -139,7 +141,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques and eras per town), `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques and eras per town), `--later-eras`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

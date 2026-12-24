@@ -1,0 +1,103 @@
+{
+  "$schema": "../../schemas/world_rules.schema.json",
+  "era_id": "internet-network",
+  "version": 1,
+  "laws": [
+    {
+      "id": "law_open_records",
+      "name": "Registros abiertos",
+      "summary": "Las cuentas del concejo y de los gremios se publican en la red para quien quiera leerlas.",
+      "enact_conditions": [
+        {
+          "kind": "discovery",
+          "discovery": "letters.networks",
+          "op": "known"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "metric",
+          "target": "town.theft_permille",
+          "delta": -10
+        },
+        {
+          "kind": "metric",
+          "target": "seat.legitimacy",
+          "delta": 10
+        },
+        {
+          "kind": "faction",
+          "target": "owners",
+          "delta": -10
+        },
+        {
+          "kind": "faction",
+          "target": "people",
+          "delta": 10
+        }
+      ],
+      "faction_stance": {
+        "owners": -2,
+        "people": 2,
+        "faithful": 0
+      },
+      "mutually_exclusive_with": []
+    }
+  ],
+  "faction_events": [
+    {
+      "id": "evt_rumor_storm",
+      "name": "Tormenta de rumores",
+      "summary": "Un bulo corre por la red en una noche y medio pueblo sale a la calle.",
+      "faction": "people",
+      "trigger": [
+        {
+          "kind": "discovery",
+          "discovery": "letters.networks",
+          "op": "known"
+        },
+        {
+          "kind": "metric",
+          "metric": "town.unrest",
+          "op": "gte",
+          "value": 300
+        }
+      ],
+      "chance_permille": 80,
+      "cooldown_months": 30,
+      "choices": [
+        {
+          "label": "Desmentirlo en público",
+          "effects": [
+            {
+              "kind": "metric",
+              "target": "town.unrest",
+              "delta": -15
+            },
+            {
+              "kind": "metric",
+              "target": "seat.legitimacy",
+              "delta": -5
+            }
+          ]
+        },
+        {
+          "label": "Cortar la red unos días",
+          "effects": [
+            {
+              "kind": "metric",
+              "target": "town.unrest",
+              "delta": 15
+            },
+            {
+              "kind": "faction",
+              "target": "people",
+              "delta": -15
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "world_modifiers": []
+}

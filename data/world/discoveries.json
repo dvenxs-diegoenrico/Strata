@@ -1,5 +1,5 @@
 {
-  "note": "Discovery layer (DESIGN §9): knowledge lives in each town, raised every year by its practitioners and lost without them. A technique is held in a town while its field's knowledge is at or above the threshold and its prerequisites are held there. Eras are labels: the latest one whose techniques are all held somewhere on the island. Medicine keeps its own tiers (data/people/medicine.json); medicine.tN ids count as discoveries.",
+  "note": "Discovery layer (DESIGN §9): knowledge lives in each town, raised every year by its practitioners and lost without them. A technique is held in a town while its field's knowledge is at or above the threshold and its prerequisites are held there. Eras are labels: the latest one whose techniques are all held somewhere on the island. Medicine keeps its own tiers (data/people/medicine.json); medicine.tN ids count as discoveries. Techniques marked late (and the eras that need them, 4 to 7) act only in games with the later-eras rules (save flag); older saves never see them.",
   "decayPermille": 50,
   "diffusionPermille": 30,
   "contactRelation": 0,
@@ -192,6 +192,172 @@
       "effects": {
         "learningPermille": 100
       }
+    },
+    {
+      "id": "letters.printing",
+      "field": "letters",
+      "label": "imprenta",
+      "threshold": 5500,
+      "requires": [
+        "letters.schools"
+      ],
+      "effects": {
+        "learningPermille": 150,
+        "diffusionPermille": 30
+      },
+      "late": true
+    },
+    {
+      "id": "craft.steam_engine",
+      "field": "craft",
+      "label": "máquina de vapor",
+      "threshold": 6500,
+      "requires": [
+        "craft.masonry",
+        "agriculture.watermill"
+      ],
+      "effects": {
+        "rebuildPercent": 20
+      },
+      "late": true
+    },
+    {
+      "id": "trade.banking",
+      "field": "trade",
+      "label": "banca",
+      "threshold": 11000,
+      "requires": [
+        "trade.bookkeeping"
+      ],
+      "effects": {
+        "theftPercent": -10
+      },
+      "late": true
+    },
+    {
+      "id": "craft.electricity",
+      "field": "craft",
+      "label": "electricidad",
+      "threshold": 7000,
+      "requires": [
+        "craft.steam_engine"
+      ],
+      "effects": {
+        "firePercent": -10,
+        "learningPermille": 100
+      },
+      "late": true
+    },
+    {
+      "id": "letters.broadcast",
+      "field": "letters",
+      "label": "radiodifusión",
+      "threshold": 4000,
+      "requires": [
+        "craft.electricity",
+        "letters.written_law"
+      ],
+      "effects": {
+        "diffusionPermille": 50
+      },
+      "late": true
+    },
+    {
+      "id": "agriculture.fertilizer",
+      "field": "agriculture",
+      "label": "abonos",
+      "threshold": 11000,
+      "requires": [
+        "agriculture.watermill",
+        "craft.steam_engine"
+      ],
+      "effects": {
+        "harvestPermille": 30
+      },
+      "late": true
+    },
+    {
+      "id": "craft.computing",
+      "field": "craft",
+      "label": "computación",
+      "threshold": 14000,
+      "requires": [
+        "craft.electricity"
+      ],
+      "effects": {
+        "learningPermille": 200
+      },
+      "late": true
+    },
+    {
+      "id": "letters.networks",
+      "field": "letters",
+      "label": "redes de comunicación",
+      "threshold": 13000,
+      "requires": [
+        "letters.broadcast",
+        "letters.printing",
+        "craft.computing"
+      ],
+      "effects": {
+        "diffusionPermille": 100
+      },
+      "late": true
+    },
+    {
+      "id": "trade.global_markets",
+      "field": "trade",
+      "label": "mercados mundiales",
+      "threshold": 15000,
+      "requires": [
+        "trade.banking",
+        "letters.networks"
+      ],
+      "effects": {
+        "theftPercent": -10
+      },
+      "late": true
+    },
+    {
+      "id": "craft.automation",
+      "field": "craft",
+      "label": "automatización",
+      "threshold": 20000,
+      "requires": [
+        "craft.computing"
+      ],
+      "effects": {
+        "rebuildPercent": 30
+      },
+      "late": true
+    },
+    {
+      "id": "agriculture.biotech",
+      "field": "agriculture",
+      "label": "biotecnología agrícola",
+      "threshold": 18000,
+      "requires": [
+        "agriculture.fertilizer",
+        "letters.networks"
+      ],
+      "effects": {
+        "harvestPermille": 40
+      },
+      "late": true
+    },
+    {
+      "id": "letters.synthesis",
+      "field": "letters",
+      "label": "síntesis del saber",
+      "threshold": 26000,
+      "requires": [
+        "letters.networks",
+        "craft.automation"
+      ],
+      "effects": {
+        "learningPermille": 200
+      },
+      "late": true
     }
   ],
   "eras": [
@@ -222,22 +388,41 @@
     {
       "id": "grid-broadcast",
       "label": "Red eléctrica y radiodifusión",
-      "requires": null
+      "requires": [
+        "craft.electricity",
+        "letters.broadcast",
+        "trade.banking",
+        "medicine.t4"
+      ]
     },
     {
       "id": "internet-network",
       "label": "Internet y redes",
-      "requires": null
+      "requires": [
+        "letters.networks",
+        "trade.global_markets",
+        "medicine.t5"
+      ]
     },
     {
       "id": "automated-bio",
       "label": "Automatización y biotecnología",
-      "requires": null
+      "requires": [
+        "craft.automation",
+        "agriculture.biotech",
+        "medicine.t6"
+      ]
     },
     {
       "id": "strata-horizon",
       "label": "Horizonte Strata",
-      "requires": null
+      "requires": [
+        "letters.synthesis",
+        "craft.automation",
+        "agriculture.biotech",
+        "trade.global_markets",
+        "medicine.t6"
+      ]
     }
   ]
 }

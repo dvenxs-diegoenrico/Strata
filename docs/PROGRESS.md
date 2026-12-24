@@ -1,5 +1,40 @@
 # STRATA — progress log
 
+## Las eras 4 a 7 tienen requisitos y reglas (capa `later_eras`, bandera 6 de la disposición 2)
+
+**Decisión.** Las partidas acaban a los 100 años (`END_MONTH`) y el saber de cada campo se estanca cerca de 20 veces lo
+que suma al año (decae un 5 % anual): la agricultura ronda 9 500 puntos al final y las letras entre 2 000 y 4 000. Se
+eligió (con el usuario) una escalera real pero tardía: la era 4 aparece cerca del año 100 en las mejores semillas, y las
+eras 5 a 7 tienen requisitos pero quedan más allá de un siglo. Comprimir las siete eras en un siglo, o alargar los mundos,
+quedan descartados por ahora.
+
+**Construido.** (1) `data/world/discoveries.json`: doce técnicas marcadas `late` tras las once de antes. Son imprenta,
+máquina de vapor, banca, electricidad, radiodifusión, abonos, computación, redes, mercados mundiales, automatización,
+biotecnología agrícola y síntesis del saber. Varias suben el aprendizaje o la difusión, así que el saber se acumula.
+Requisitos de era: red eléctrica (electricidad, radiodifusión, banca, medicina T4), internet (redes, mercados mundiales,
+medicina T5), automatización y biotecnología (automatización, biotecnología, medicina T6), horizonte Strata (síntesis más
+lo anterior). (2) Opción `later_eras` (`CampaignOptions`, capa del Lab, `--later-eras` en `strata-report`), activa en el
+juego y en `all`. Sin descubrimientos no hace nada. Se guarda en la bandera 6 de la disposición 2; una partida sin ella
+(todas las anteriores) nunca ve las técnicas tardías ni las eras 4 a 7, así que las partidas congeladas se reproducen
+igual (regla 6). Las técnicas se añaden al final y la huella del estado solo mira sucesos, así que nada cambia sin la
+bandera. El compilador rechaza una técnica normal que necesite una tardía. (3) Cuatro paquetes de reglas de era más:
+`grid-broadcast.json` (alumbrado público; radio del concejo o prensa libre; apagón; noticias de la tarde),
+`internet-network.json` (registros abiertos; tormenta de rumores), `automated-bio.json` (dividendo de las máquinas;
+cultivos mejorados) y `strata-horizon.json` (carta de la isla). El conjunto pasa de 16 a 32 leyes como máximo (máscara
+`u32`, estado solo en memoria).
+
+**Medido** (`docs/audit/game_map_later_eras_2026-12-24.*`, todas las capas calibradas, 50 semillas, determinismo idéntico):
+era 4 en el 8 % de las semillas (año ~97); banca 68 %, vapor 50 %, electricidad 34 %, radio 22 %, imprenta 8 %, abonos
+6 %, nada más allá. La historia no se mueve: motines 107 contra 108 sin la capa, población 1636 en ambos casos, muertes
+por hambre 482 contra 495. Con `era_rules` además (`game_map_seven_eras_2026-12-24.*`): era 4 en el 12 %, alumbrado y
+prensa libre aprobados en el 3 % de los pueblos. Las partidas nuevas del juego cambian desde que alguien domina la banca
+(semilla 42: 1871 habitantes al año 100 en vez de 1808).
+
+**Preguntas abiertas.** Las letras son el cuello de botella: la imprenta necesita escuelas (5 000 puntos, solo el 18 %
+de las semillas), y la medicina T4 llega en el 18-22 %. La puerta 4 del validador (25 años) no llega a ninguna era
+tardía; la medida es la auditoría de 100 años. Medicina T5 y T6 siguen muertas, así que las eras 5 a 7 solo llegarían con
+mundos más largos o un mutador.
+
 ## La era mercantil tiene sus reglas, y el exceso de motines de `era_rules` resulta ser ruido
 
 **Medido primero.** El exceso de motines con la capa `era_rules` se midió con semillas emparejadas (60 semillas × 100

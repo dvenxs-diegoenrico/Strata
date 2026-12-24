@@ -53,7 +53,7 @@ pub struct EraTotals {
 #[derive(Debug)]
 pub(super) struct EraState {
     pub(super) rules: Arc<EraRules>,
-    pub(super) enacted: [u16; TOWN_COUNT],
+    pub(super) enacted: [u32; TOWN_COUNT],
     /// Month each law in force was enacted, per town (for the repeal wait, `era_repeal.rs`).
     pub(super) since: [[u32; era_rules::MAX_LAWS]; TOWN_COUNT],
     /// Month from which a rejected law may be proposed again, per town.

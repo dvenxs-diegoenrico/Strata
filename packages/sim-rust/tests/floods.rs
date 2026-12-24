@@ -29,6 +29,7 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     discoveries: false,
     land: false,
     offices: false,
+    later_eras: false,
     codes: false,
 };
 const FLOODS: CampaignOptions = CampaignOptions {
@@ -45,6 +46,7 @@ const FLOODS: CampaignOptions = CampaignOptions {
     discoveries: false,
     land: false,
     offices: false,
+    later_eras: false,
     codes: false,
     ..FUNERALS
 };

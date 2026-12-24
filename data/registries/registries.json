@@ -37,28 +37,47 @@
    "index": 4,
    "label": "Grid, Broadcast & Mass Society",
    "labelEs": "Red eléctrica y radiodifusión",
-   "requires": null
+   "requires": [
+    "craft.electricity",
+    "letters.broadcast",
+    "trade.banking",
+    "medicine.t4"
+   ]
   },
   {
    "id": "internet-network",
    "index": 5,
    "label": "Internet & Network Era",
    "labelEs": "Internet y redes",
-   "requires": null
+   "requires": [
+    "letters.networks",
+    "trade.global_markets",
+    "medicine.t5"
+   ]
   },
   {
    "id": "automated-bio",
    "index": 6,
    "label": "Automated & Bio-Transition",
    "labelEs": "Automatización y biotecnología",
-   "requires": null
+   "requires": [
+    "craft.automation",
+    "agriculture.biotech",
+    "medicine.t6"
+   ]
   },
   {
    "id": "strata-horizon",
    "index": 7,
    "label": "Strata Horizon (+500 Years)",
    "labelEs": "Horizonte Strata",
-   "requires": null
+   "requires": [
+    "letters.synthesis",
+    "craft.automation",
+    "agriculture.biotech",
+    "trade.global_markets",
+    "medicine.t6"
+   ]
   }
  ],
  "factions": [
@@ -568,6 +587,146 @@
    "threshold": 5000,
    "requires": [
     "letters.written_law"
+   ],
+   "opensRank": null
+  },
+  {
+   "id": "letters.printing",
+   "kind": "technique",
+   "label": "imprenta",
+   "field": "letters",
+   "threshold": 5500,
+   "requires": [
+    "letters.schools"
+   ],
+   "opensRank": null
+  },
+  {
+   "id": "craft.steam_engine",
+   "kind": "technique",
+   "label": "máquina de vapor",
+   "field": "craft",
+   "threshold": 6500,
+   "requires": [
+    "craft.masonry",
+    "agriculture.watermill"
+   ],
+   "opensRank": null
+  },
+  {
+   "id": "trade.banking",
+   "kind": "technique",
+   "label": "banca",
+   "field": "trade",
+   "threshold": 11000,
+   "requires": [
+    "trade.bookkeeping"
+   ],
+   "opensRank": null
+  },
+  {
+   "id": "craft.electricity",
+   "kind": "technique",
+   "label": "electricidad",
+   "field": "craft",
+   "threshold": 7000,
+   "requires": [
+    "craft.steam_engine"
+   ],
+   "opensRank": null
+  },
+  {
+   "id": "letters.broadcast",
+   "kind": "technique",
+   "label": "radiodifusión",
+   "field": "letters",
+   "threshold": 4000,
+   "requires": [
+    "craft.electricity",
+    "letters.written_law"
+   ],
+   "opensRank": null
+  },
+  {
+   "id": "agriculture.fertilizer",
+   "kind": "technique",
+   "label": "abonos",
+   "field": "agriculture",
+   "threshold": 11000,
+   "requires": [
+    "agriculture.watermill",
+    "craft.steam_engine"
+   ],
+   "opensRank": null
+  },
+  {
+   "id": "craft.computing",
+   "kind": "technique",
+   "label": "computación",
+   "field": "craft",
+   "threshold": 14000,
+   "requires": [
+    "craft.electricity"
+   ],
+   "opensRank": null
+  },
+  {
+   "id": "letters.networks",
+   "kind": "technique",
+   "label": "redes de comunicación",
+   "field": "letters",
+   "threshold": 13000,
+   "requires": [
+    "letters.broadcast",
+    "letters.printing",
+    "craft.computing"
+   ],
+   "opensRank": null
+  },
+  {
+   "id": "trade.global_markets",
+   "kind": "technique",
+   "label": "mercados mundiales",
+   "field": "trade",
+   "threshold": 15000,
+   "requires": [
+    "trade.banking",
+    "letters.networks"
+   ],
+   "opensRank": null
+  },
+  {
+   "id": "craft.automation",
+   "kind": "technique",
+   "label": "automatización",
+   "field": "craft",
+   "threshold": 20000,
+   "requires": [
+    "craft.computing"
+   ],
+   "opensRank": null
+  },
+  {
+   "id": "agriculture.biotech",
+   "kind": "technique",
+   "label": "biotecnología agrícola",
+   "field": "agriculture",
+   "threshold": 18000,
+   "requires": [
+    "agriculture.fertilizer",
+    "letters.networks"
+   ],
+   "opensRank": null
+  },
+  {
+   "id": "letters.synthesis",
+   "kind": "technique",
+   "label": "síntesis del saber",
+   "field": "letters",
+   "threshold": 26000,
+   "requires": [
+    "letters.networks",
+    "craft.automation"
    ],
    "opensRank": null
   }

@@ -5,7 +5,7 @@
 use crate::hash::Hasher;
 
 /// (path from the repository root, contents).
-pub const FILES: [(&str, &str); 43] = [
+pub const FILES: [(&str, &str); 47] = [
     (
         "data/world/era_council.json",
         include_str!("../../../data/world/era_council.json"),
@@ -15,8 +15,20 @@ pub const FILES: [(&str, &str); 43] = [
         include_str!("../../../data/era_rules/archive/origins-frontier.v1.json"),
     ),
     (
+        "data/era_rules/automated-bio.json",
+        include_str!("../../../data/era_rules/automated-bio.json"),
+    ),
+    (
         "data/era_rules/agrarian-civic.json",
         include_str!("../../../data/era_rules/agrarian-civic.json"),
+    ),
+    (
+        "data/era_rules/grid-broadcast.json",
+        include_str!("../../../data/era_rules/grid-broadcast.json"),
+    ),
+    (
+        "data/era_rules/internet-network.json",
+        include_str!("../../../data/era_rules/internet-network.json"),
     ),
     (
         "data/era_rules/mercantile-industrial.json",
@@ -25,6 +37,10 @@ pub const FILES: [(&str, &str); 43] = [
     (
         "data/era_rules/origins-frontier.json",
         include_str!("../../../data/era_rules/origins-frontier.json"),
+    ),
+    (
+        "data/era_rules/strata-horizon.json",
+        include_str!("../../../data/era_rules/strata-horizon.json"),
     ),
     (
         "data/people/cards.json",
