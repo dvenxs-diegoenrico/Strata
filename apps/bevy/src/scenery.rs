@@ -27,6 +27,8 @@ pub(crate) type Point = [f32; 3];
 pub struct Houses {
     pub standing: [usize; TOWN_COUNT],
     pub ruined: [usize; TOWN_COUNT],
+    /// Towns that hold the masonry technique: only they can build a second storey.
+    pub masonry: [bool; TOWN_COUNT],
 }
 
 impl Houses {
@@ -43,6 +45,8 @@ impl Houses {
                 .min(MAX_HOUSES - total.min(MAX_HOUSES));
             houses.standing[town] = total;
             houses.ruined[town] = ruined;
+            houses.masonry[town] =
+                campaign.is_some_and(|game| game.techniques(town).contains(&MASONRY));
         }
         houses
     }
@@ -393,6 +397,9 @@ const STYLES: [(&str, &str, &str); 4] = [
     ("parchment", "roof_light", "plaster_shadow"),
 ];
 
+/// The technique of the discovery layer that lets a town build in stone, two storeys high.
+pub const MASONRY: &str = "craft.masonry";
+
 /// A town with this many houses or fewer is a hamlet: it builds huts.
 pub const HAMLET: usize = 5;
 /// A town with at least this many houses has two-storey houses at its core.
@@ -420,16 +427,17 @@ impl Home {
     }
 }
 
-/// What house `n` of a town is (0 is nearest the hall), from how many stand and how many lie in
-/// ruins. A town shows its size: a hamlet is huts, a village is houses, and a town's oldest
-/// quarter, a quarter of its houses around the hall, has grown a second storey. Ruins are the
-/// newest houses, at the edge.
-pub fn home(n: usize, standing: usize) -> Home {
+/// What house `n` of a town is (0 is nearest the hall), from how many stand, how many lie in
+/// ruins and whether the town knows masonry. A town shows its size and its craft: a hamlet is
+/// huts, a village is houses, and a town that has learnt to build in stone has grown a second
+/// storey on its oldest quarter, the quarter of its houses around the hall. Ruins are the newest
+/// houses, at the edge.
+pub fn home(n: usize, standing: usize, masonry: bool) -> Home {
     if n >= standing {
         Home::Ruin
     } else if standing <= HAMLET {
         Home::Hut
-    } else if standing >= TOWN && n < standing / 4 {
+    } else if masonry && standing >= TOWN && n < standing / 4 {
         Home::Townhouse
     } else {
         Home::House
@@ -517,7 +525,7 @@ pub fn towns(
         let wanted = standing + houses.ruined[town];
         for (n, (index, slot)) in spots.take(wanted).enumerate() {
             let (at, yaw) = house_spot(terrain, index, slot);
-            let kind = home(n, standing);
+            let kind = home(n, standing, houses.masonry[town]);
             let mesh = match kind {
                 Home::House | Home::Townhouse => stock.get(kind.model(), &key, &paints),
                 Home::Hut | Home::Ruin => stock.get(kind.model(), "", &[]),
@@ -762,20 +770,26 @@ mod tests {
 
     #[test]
     fn a_settlement_grows_from_huts_to_houses_to_a_two_storey_core() {
-        // A hamlet is all huts.
-        assert!((0..HAMLET).all(|n| home(n, HAMLET) == Home::Hut));
-        // A village is all houses.
-        assert!((0..12).all(|n| home(n, 12) == Home::House));
-        // A town has townhouses at its core, a quarter of its houses, and houses around them.
-        let town: Vec<Home> = (0..24).map(|n| home(n, 24)).collect();
+        // A hamlet is all huts, with or without masonry.
+        for masonry in [false, true] {
+            assert!((0..HAMLET).all(|n| home(n, HAMLET, masonry) == Home::Hut));
+            // A village is all houses.
+            assert!((0..12).all(|n| home(n, 12, masonry) == Home::House));
+            // Whatever the size, what lies beyond the standing houses is ruins.
+            for standing in [0, 3, 12, 30] {
+                assert_eq!(home(standing, standing, masonry), Home::Ruin);
+                assert_eq!(home(standing + 3, standing, masonry), Home::Ruin);
+            }
+        }
+        // A big town without masonry is still all houses: size alone raises no second storey.
+        assert!((0..24).all(|n| home(n, 24, false) == Home::House));
+        // With masonry it has townhouses at its core, a quarter of its houses, and houses around.
+        let town: Vec<Home> = (0..24).map(|n| home(n, 24, true)).collect();
         assert_eq!(town.iter().filter(|&&h| h == Home::Townhouse).count(), 6);
         assert!(town[..6].iter().all(|&h| h == Home::Townhouse));
         assert!(town[6..].iter().all(|&h| h == Home::House));
-        // Whatever the size, what lies beyond the standing houses is ruins.
-        for standing in [0, 3, 12, 30] {
-            assert_eq!(home(standing, standing), Home::Ruin);
-            assert_eq!(home(standing + 3, standing), Home::Ruin);
-        }
+        // The technique named here is one the simulation has.
+        assert!(strata_sim::campaign::technique_ids().contains(&MASONRY));
         let palette = Palette::load().unwrap();
         for kind in [Home::Hut, Home::House, Home::Townhouse, Home::Ruin] {
             assert!(kit::find(kind.model()).is_some());

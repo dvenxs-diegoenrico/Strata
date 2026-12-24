@@ -17,6 +17,12 @@ use crate::seasons::Climate;
 use crate::sim::Sim;
 use crate::{relief_mesh, Paints};
 
+/// Techniques of the discovery layer that raise a building. A town holds a technique only while
+/// its knowledge stays over the threshold, so these can be lost again.
+pub const WATERMILL: &str = "agriculture.watermill";
+pub const SCHOOLS: &str = "letters.schools";
+pub const CHARTS: &str = "trade.charts";
+
 /// From this rank up a person is a master of their trade, and the trade has a building.
 pub const MASTER: u8 = 3;
 /// Days of grain a town must have put by before it raises a granary.
@@ -37,6 +43,12 @@ pub struct Yard {
     pub granary: bool,
     /// Piles of sacks beside the granary.
     pub sacks: u8,
+    /// The town holds the watermill technique.
+    pub mill: bool,
+    /// The town holds the schools technique.
+    pub school: bool,
+    /// The town holds navigation charts: a lighthouse on its coast, if it has one.
+    pub lighthouse: bool,
 }
 
 impl Yard {
@@ -47,9 +59,13 @@ impl Yard {
         watchtower: true,
         granary: true,
         sacks: MAX_SACKS,
+        mill: true,
+        school: true,
+        lighthouse: true,
     };
 
-    /// The buildings of this yard, in the order they take their ground.
+    /// The buildings of this yard, in the order they take their ground. The lighthouse is not
+    /// among them: it stands on the coast (`shore`).
     pub fn models(self) -> Vec<&'static str> {
         [
             (self.market, "building_market"),
@@ -57,6 +73,8 @@ impl Yard {
             (self.chapel, "building_chapel"),
             (self.granary, "building_granary"),
             (self.watchtower, "building_watchtower"),
+            (self.mill, "building_mill"),
+            (self.school, "building_school"),
         ]
         .into_iter()
         .filter_map(|(on, id)| on.then_some(id))
@@ -134,6 +152,10 @@ impl Yards {
                 continue;
             }
             yard.watchtower = campaign.watch_level(town) > 0;
+            let held = campaign.techniques(town);
+            yard.mill = held.contains(&WATERMILL);
+            yard.school = held.contains(&SCHOOLS);
+            yard.lighthouse = held.contains(&CHARTS);
             if let Some(month) = month {
                 (yard.granary, yard.sacks) = stores(month.reserve_days(town));
             }
@@ -171,6 +193,18 @@ pub fn grounds(terrain: &Terrain, climate: &Climate, houses: &Houses, town: usiz
         .collect()
 }
 
+/// The first of a town's free tiles that touches the sea: where its lighthouse stands. A town
+/// with no free ground on the coast shows none.
+pub fn shore(terrain: &Terrain, grounds: &[usize]) -> Option<usize> {
+    grounds.iter().copied().find(|&tile| {
+        let (x, y) = (tile % terrain.width, tile / terrain.width);
+        (0..6).any(|edge| {
+            crate::relief::neighbour(terrain, x, y, edge)
+                .is_some_and(|next| terrain.tiles[next].elevation <= terrain.sea_level)
+        })
+    })
+}
+
 fn turn(tile: usize) -> f32 {
     (scatter(tile * 17 + 3) % 6) as f32 * 60.0_f32.to_radians()
 }
@@ -190,7 +224,19 @@ pub fn mesh(
             continue;
         }
         let yard = yards.towns[town];
-        let grounds = grounds(terrain, climate, houses, town);
+        let mut grounds = grounds(terrain, climate, houses, town);
+        if yard.lighthouse {
+            if let Some(tile) = shore(terrain, &grounds) {
+                grounds.retain(|&ground| ground != tile);
+                let at = scenery::tile_point(terrain, tile);
+                kit::place(
+                    &mut out,
+                    stock.get("building_lighthouse", "", &[]),
+                    at,
+                    turn(tile),
+                );
+            }
+        }
         // A town that has run out of building land shows what fits; the rest waits for room.
         for (id, &tile) in yard.models().into_iter().zip(&grounds) {
             let at = scenery::tile_point(terrain, tile);
@@ -332,7 +378,12 @@ mod tests {
     #[test]
     fn yards_name_models_that_exist_and_a_site_is_a_building_site_until_its_day() {
         assert!(Yard::default().models().is_empty());
-        assert_eq!(Yard::FULL.models().len(), 5);
+        assert_eq!(Yard::FULL.models().len(), 7);
+        assert!(find("building_lighthouse").is_some());
+        // The techniques the yard reads are ones the simulation has.
+        for id in [WATERMILL, SCHOOLS, CHARTS] {
+            assert!(strata_sim::campaign::technique_ids().contains(&id), "{id}");
+        }
         for id in Yard::FULL.models() {
             assert!(find(id).is_some(), "{id} is not in the kit");
         }
@@ -432,6 +483,52 @@ mod tests {
         assert!(
             low[0] < centre[0] && centre[0] < high[0] && low[2] < centre[2] && centre[2] < high[2]
         );
+    }
+
+    #[test]
+    fn a_lighthouse_stands_on_the_coast_or_not_at_all() {
+        let (sim, palette) = island();
+        let world = sim.world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (climate, houses) = (Climate::of(world), Houses::of(world));
+        let light = Yard {
+            lighthouse: true,
+            ..Yard::default()
+        };
+        let tower = build(find("building_lighthouse").unwrap(), &palette).0;
+        for town in (0..TOWN_COUNT).filter(|&town| climate.settled[town]) {
+            let grounds = grounds(terrain, &climate, &houses, town);
+            let mut lone = Yards::default();
+            lone.towns[town] = light;
+            let built = mesh(terrain, &palette, &climate, &houses, &lone);
+            match shore(terrain, &grounds) {
+                Some(tile) => {
+                    assert!(grounds.contains(&tile));
+                    // One lighthouse, on that tile, which touches the sea.
+                    assert_eq!(built.positions.len(), tower.positions.len());
+                    let at = scenery::tile_point(terrain, tile);
+                    let (low, high) = bounds(&built);
+                    assert!(low[0] < at[0] && at[0] < high[0] && low[2] < at[2] && at[2] < high[2]);
+                    let (x, y) = (tile % terrain.width, tile / terrain.width);
+                    assert!((0..6).any(|edge| {
+                        crate::relief::neighbour(terrain, x, y, edge)
+                            .is_some_and(|next| terrain.tiles[next].elevation <= terrain.sea_level)
+                    }));
+                }
+                None => assert!(
+                    built.positions.is_empty(),
+                    "town {town}: a lighthouse inland"
+                ),
+            }
+        }
+        // It is the tallest thing a town builds.
+        let tall = |id: &str| metres(&build(find(id).unwrap(), &palette).0);
+        for id in Yard::FULL.models() {
+            assert!(
+                tall("building_lighthouse") >= tall(id) || id == "building_chapel",
+                "{id}"
+            );
+        }
     }
 
     #[test]

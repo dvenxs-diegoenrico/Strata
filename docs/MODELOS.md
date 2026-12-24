@@ -66,7 +66,7 @@ borde del pueblo, animado. Solo lee el mundo (regla 9).
 | --- | --- |
 | 5 o menos (aldea) | Chozas y un ayuntamiento al 75 % |
 | 6 a 17 (pueblo) | Casas y un ayuntamiento al 88 % |
-| 18 o más (villa) | El cuarto más cercano a la plaza son casas de dos plantas; ayuntamiento entero |
+| 18 o más (villa) | Ayuntamiento entero; si el pueblo tiene la técnica «albañilería» (`craft.masonry`), el cuarto más cercano a la plaza son casas de dos plantas |
 
 - Las casas que faltan tras un daño son `building_ruin`, en el borde, como antes.
 - Cada hogar mide entre el 88 % y el 100 % de su modelo, fijo según dónde está: una casa nunca cambia de tamaño.
@@ -107,12 +107,16 @@ el centro de una casilla libre del pueblo, más allá de las casas y de los sign
 | El pueblo paga guardia (`watch_level` > 0) | Torre de vigía |
 | Reserva de grano de 56 días o más | Granero |
 | Cada 84 días de reserva | Una pila de sacos junto al granero (hasta 4) |
+| El pueblo tiene la técnica «molino de agua» (`agriculture.watermill`) | Molino |
+| La técnica «escuelas» (`letters.schools`) | Escuela |
+| La técnica «cartas de navegación» (`trade.charts`) | Faro, en una casilla libre del pueblo que toque el mar; sin costa libre, no aparece |
 
-El granero y sus sacos son la parte que cambia de tamaño: un año malo vacía el patio y uno bueno lo llena.
+Una técnica se tiene mientras el saber del pueblo siga por encima de su umbral, así que estos tres edificios pueden
+perderse. El granero y sus sacos son la parte que cambia de tamaño: un año malo vacía el patio y uno bueno lo llena.
 `--oficios si` los enseña todos en una captura.
 
-Las figuras del kit, el resto de los objetos y los edificios sin estado propio (posada, escuela, faro, molino,
-panadería) aún no están colocados en la isla.
+Las figuras del kit, el resto de los objetos y los edificios sin estado propio (posada y panadería) aún no están
+colocados en la isla.
 
 ## Cómo verlos
 
@@ -130,7 +134,8 @@ pantalla, con `xvfb-run -a` delante.
 ## Pendiente
 
 - Colocar en la isla las figuras y los objetos del kit, y dar un estado de la simulación a los edificios que aún no
-  lo tienen (posada, escuela, faro, molino, panadería).
+  lo tienen (posada y panadería).
+- `building_mill` es un molino de viento y la técnica que lo levanta es el molino de agua.
 - El viento no mueve los árboles de la isla: son una sola malla que se rehace con la estación. Moverlos pide hacerlo
   en el shader.
 - Movimiento propio para edificios y objetos.

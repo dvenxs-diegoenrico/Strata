@@ -120,7 +120,7 @@ fn corner(k: usize) -> [f32; 2] {
     [RADIUS * angle.cos(), RADIUS * angle.sin()]
 }
 
-fn neighbour(terrain: &Terrain, x: usize, y: usize, edge: usize) -> Option<usize> {
+pub(crate) fn neighbour(terrain: &Terrain, x: usize, y: usize, edge: usize) -> Option<usize> {
     let (dx, dy) = if y % 2 == 1 { ODD[edge] } else { EVEN[edge] };
     let (nx, ny) = (x as i32 + dx, y as i32 + dy);
     (nx >= 0 && ny >= 0 && (nx as usize) < terrain.width && (ny as usize) < terrain.height)

@@ -2503,3 +2503,46 @@ once técnicas de `discoveries.json`; el gancho `rank_closed` es el punto de uni
 semillas: es progreso, no una opción que compita, así que no se marca como dominante; revisar cuando haya más eras.
 **Siguiente.** Mostrar era y técnicas en el juego (panel de gobierno y crónica), elegir el paquete de era por la era
 actual, y decidir con una versión de replay si la capa entra en el juego.
+
+## Vista — Kit de modelos 3D, animación y pueblos que salen de la simulación (sin cambios en la simulación)
+
+**Construido** (rama `claude/practical-lovelace-hmpmwu`, solo `apps/bevy` y `docs/`; detalle y renders en
+[MODELOS.md](MODELOS.md)):
+
+- **Pasada HD-2D** sobre la vista de píxeles (tilt-shift, brillo, viñeta, luz de la hora), destellos en el agua y
+  sombras de nube con dos texturas HD. F2 la apaga.
+- **Kit de 121 modelos** en `apps/bevy/src/kit/` (personajes, naturaleza, edificios, herramientas, objetos, desastres,
+  terrenos): funciones puras, caras planas con la paleta, a escala del juego. Naturaleza, edificios y objetos los hizo
+  un subagente en paralelo; el resto, la sesión principal.
+- **Proporciones por prueba:** una persona son 0,075 unidades y 1,7 m; cada grupo tiene un rango de alturas en metros.
+- **Animación:** bucles de 12 dibujos a 12 por segundo que el modelo lee del constructor (`b.step`); viento genérico
+  para las plantas.
+- **Catálogo:** `--catalogo <grupo|escala>`, `--animar N`.
+- **En la isla, todo leído de la simulación (regla 9):**
+  - `scenery.rs`: aldea de chozas, pueblo de casas, villa con núcleo de dos plantas (18 casas o más **y** la técnica
+    `craft.masonry`); ruinas; ayuntamiento que crece con el pueblo; plantas por bioma con edades y estaciones.
+  - `crisis.rs`: humo (aviso urgente de incendio o erupción), casa inundada, tienda de cuarentena, barricada,
+    campamento de guerra.
+  - `yard.rs`: obras de Puerto (en obras hasta su día, luego establo o cabaña de pescadores); mercado, herrería y
+    capilla con un maestro de rango 3; torre con guardia pagada; granero y sacos según la reserva; molino, escuela y
+    faro con las técnicas `agriculture.watermill`, `letters.schools` y `trade.charts`.
+
+**Decisiones.** (1) Los modelos se hacen en código, no en Blender: caben en las pruebas, salen de la paleta y no
+añaden un formato ni una herramienta. (2) Las demás texturas HD de suelo se quedaron fuera: a 512 px por unidad rompen
+la regla de un texel por píxel. (3) Se cambió a propósito la prueba «una ruina tiene menos triángulos que una casa»:
+la ruina del kit es escombro detallado; ahora comprueba que es más baja que cualquier hogar. (4) El faro solo se pone
+si el pueblo tiene suelo libre en la costa; tierra adentro no aparece. (5) Posada y panadería no están en la isla: la
+simulación no tiene un estado que las pida.
+
+**Medido.** `cargo clippy --locked -p strata-bevy --all-targets -- -D warnings` limpio; `cargo test -p strata-bevy`:
+75 pruebas de librería y 10 sin ventana. En una captura sin forzar nada, a los 200 días la semilla 42 ya tiene
+mercado, herrería, capilla, torre y granero en Puerto; a los 20 años el pueblo se ha encogido con su población
+(1100 → 733 en la isla) y sigue en la primera era, así que ninguna técnica ha levantado edificio todavía.
+
+**Preguntas abiertas.** (1) La versión web arranca y pierde el dispositivo WebGPU en Chromium sin pantalla, igual
+antes de estos cambios; falta probarla en un navegador con GPU real. (2) `letters.schools` llega en el 12 % de las
+semillas hacia el año 93: la escuela casi nunca se verá. (3) El modelo `building_mill` es un molino de viento y la
+técnica es el molino de agua. (4) Las técnicas se pierden cuando el saber baja: un edificio puede desaparecer; decidir
+si debe quedar en ruinas. (5) Los árboles de la isla no se mueven con el viento (una sola malla por estación).
+**Siguiente.** Poner en la isla las figuras del kit por oficio, dar movimiento propio a edificios y objetos, y el
+viento de los árboles en el shader.
