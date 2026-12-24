@@ -1,0 +1,7 @@
+# Bevy 0.20.1 needs rustc 1.97.1 or newer (1.97.0 does not build it). CI and every session use exactly
+# this version, so a build that passes here passes there. Raise it on purpose, in its own commit.
+[toolchain]
+channel = "1.97.1"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"

@@ -265,6 +265,8 @@ mod tests {
             traits: false,
             era_rules: false,
             discoveries: false,
+            land: false,
+            offices: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
@@ -343,8 +345,7 @@ mod tests {
         assert_eq!(campaign.polity_totals().depositions, 1);
         let event = campaign
             .events()
-            .filter(|e| e.kind == EventKind::Politics)
-            .next_back()
+            .rfind(|e| e.kind == EventKind::Politics)
             .unwrap();
         assert!(
             event.cause == Some(cause)

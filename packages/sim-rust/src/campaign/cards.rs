@@ -571,7 +571,7 @@ impl Campaign {
                 life.mood = life.mood.saturating_sub(mood);
             }
             Effect::Switch => {
-                let track = self.best_other_track(person);
+                let track = self.best_other_track(world, person);
                 self.switch_track(world, person, track);
             }
             Effect::Appeal { base, failed } => {

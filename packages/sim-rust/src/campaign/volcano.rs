@@ -111,7 +111,7 @@ impl Campaign {
             return;
         }
         let rule = rules();
-        if self.day % DAYS_PER_YEAR == 0 {
+        if self.day.is_multiple_of(DAYS_PER_YEAR) {
             for town in 0..TOWN_COUNT {
                 let soil = self.soil[town];
                 if soil != 0 {

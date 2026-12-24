@@ -19,8 +19,13 @@ pub fn status(sim: &Sim, clock: &SimClock, scale: Scale) -> String {
     } else {
         format!("Velocidad {}", clock.speed)
     };
+    let era = sim
+        .world()
+        .campaign()
+        .and_then(|c| c.current_era())
+        .map_or(String::new(), |(_, label)| format!(" · {label}"));
     format!(
-        "Año {:02} · Mes {:02} · Día {:02} · {} habitantes · {} · {} · G guía",
+        "Año {:02} · Mes {:02} · Día {:02}{era} · {} habitantes · {} · {} · G guía",
         calendar.year + 1,
         calendar.month + 1,
         calendar.day_of_month + 1,

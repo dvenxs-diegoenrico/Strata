@@ -33,6 +33,9 @@ pub struct Game {
     pub card_later: Option<(usize, u32)>,
     /// A new game waits for the player to choose where Puerto stands: the days do not run.
     pub founding: bool,
+    /// F9 was pressed once and loads if pressed again before this time: loading drops what was
+    /// not saved, so it asks first.
+    load_armed_until: Option<f64>,
     title_drawn: Option<Title>,
     tour_drawn: Option<(Stage, bool)>,
 }
@@ -51,6 +54,7 @@ impl Game {
             notice: None,
             card_later: None,
             founding: false,
+            load_armed_until: None,
             title_drawn: None,
             tour_drawn: None,
         }
@@ -59,6 +63,20 @@ impl Game {
     /// The welcome sheet of the guide is on screen.
     pub fn welcoming(&self) -> bool {
         self.tour == Some(Stage::Welcome) && !self.title.open
+    }
+
+    /// F9: the first press asks, a second press within three seconds loads.
+    pub fn ask_load(&mut self, sim: &mut Sim, panels: &mut Panels, now: f64) {
+        if self.load_armed_until.is_some_and(|until| now <= until) {
+            self.load_armed_until = None;
+            self.carry_out(Order::Load, sim, panels, now);
+        } else {
+            self.load_armed_until = Some(now + 3.0);
+            self.tell(
+                "Pulsa F9 otra vez para cargar: se pierde lo que no guardaste.",
+                now,
+            );
+        }
     }
 
     fn tell(&mut self, text: impl Into<String>, now: f64) {
@@ -100,16 +118,24 @@ impl Game {
                     Ok(slot) => {
                         sim.replace(slot.world);
                         self.watched = slot.watched;
-                        self.founding = false;
+                        // A save from before Puerto was founded (older versions allowed it) asks
+                        // for the site again instead of leaving the island without Puerto.
+                        self.founding = sim
+                            .world()
+                            .campaign()
+                            .is_some_and(|campaign| campaign.can_found_puerto());
                         self.card_later = None;
                         self.tour = None;
                         self.title.open = false;
                         self.title.started = true;
-                        panels.view = None;
-                        self.tell("Partida cargada.", now);
+                        panels.view = self.founding.then(|| View::new(Kind::Works, 0));
+                        self.tell(slot.notice.unwrap_or("Partida cargada."), now);
                     }
                     Err(reason) => self.tell(reason, now),
                 }
+            }
+            Order::Save if self.founding => {
+                self.tell("Elige dónde fundar Puerto antes de guardar.", now);
             }
             Order::Save => {
                 let world = sim.world();

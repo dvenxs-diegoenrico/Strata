@@ -27,6 +27,8 @@ const REVOLT: CampaignOptions = CampaignOptions {
     traits: false,
     era_rules: false,
     discoveries: false,
+    land: false,
+    offices: false,
     codes: false,
 };
 const GOSSIP: CampaignOptions = CampaignOptions {
@@ -48,6 +50,8 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     traits: false,
     era_rules: false,
     discoveries: false,
+    land: false,
+    offices: false,
     codes: false,
     ..REVOLT
 };

@@ -82,6 +82,12 @@ pub struct CampaignOptions {
     /// (`data/world/discoveries.json`). Needs careers.
     pub discoveries: bool,
     pub codes: bool,
+    /// Land careers (`data/world/careers_land.json`): farmer, herder, fisher, forester and miner
+    /// ladders beside the four of `careers.json`, chosen with the town's terrain. Needs careers.
+    pub land: bool,
+    /// State and Force ladders (`data/world/careers_offices.json`): guards raise the watch, tax
+    /// collectors catch evaders. Needs land (their indices follow the land ladders).
+    pub offices: bool,
 }
 
 impl CampaignOptions {
@@ -111,7 +117,9 @@ impl CampaignOptions {
         traits: true,
         codes: true,
         era_rules: false,
-        discoveries: false,
+        discoveries: true,
+        land: false,
+        offices: false,
     };
 }
 
@@ -262,7 +270,13 @@ impl World {
         let mut world = Self::campaign_with_map(seed, founders, difficulty, map_rules);
         let seed = world.seed();
         if let Some(campaign) = world.campaign.as_mut() {
-            campaign.careers = options.careers || options.trade || options.discoveries;
+            campaign.careers = options.careers
+                || options.trade
+                || options.discoveries
+                || options.land
+                || options.offices;
+            campaign.land = options.land || options.offices;
+            campaign.offices = options.offices;
             campaign.trade = options.trade;
             campaign.state = options.state
                 || options.era_rules
@@ -351,6 +365,8 @@ mod tests {
             traits: false,
             era_rules: false,
             discoveries: false,
+            land: false,
+            offices: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

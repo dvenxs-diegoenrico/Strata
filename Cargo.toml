@@ -3,6 +3,9 @@ members = ["apps/bevy", "packages/sim-rust", "packages/panels", "tools/strata", 
 default-members = ["apps/bevy"]
 resolver = "2"
 
+[workspace.package]
+rust-version = "1.97.1"
+
 # La versión web de Bevy, optimizada por tamaño para que el navegador la baje rápido. Los nombres de las
 # funciones los quita wasm-bindgen (`cargo strata web`), que necesita el resto de las secciones.
 [profile.web]

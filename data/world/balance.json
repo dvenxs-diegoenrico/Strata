@@ -1,6 +1,16 @@
 {
-  "revision": 1,
-  "note": "Balance revision 1 (strata-audit, docs/audit). Games saved with revision 0 replay the original rules: medicine decay 15 per mille, rank slots from careers.json.",
+  "revision": 2,
+  "note": "Balance revisions (strata-audit, docs/audit). Revision 1: medicine decay 15 -> 10 per mille, rank-4 seats 150 -> 140. Revision 2 adds the block below. Saves replay the revision they were played under.",
   "knowledgeDecayPermillePerYear": 10,
-  "rankSlotsPermille": [1000, 500, 250, 140, 70, 20]
+  "rankSlotsPermille": [
+    1000,
+    500,
+    250,
+    140,
+    70,
+    20
+  ],
+  "revision2": {
+    "perScholarPoints": 8
+  }
 }

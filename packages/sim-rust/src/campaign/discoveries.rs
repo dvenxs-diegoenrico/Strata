@@ -25,6 +25,9 @@ struct Raw {
     note: String,
     decay_permille: u32,
     diffusion_permille: u32,
+    /// Knowledge only flows from a town this one is in contact with: not at war, and with a pact
+    /// or a relation of at least this much (-1000..=1000). Without diplomacy every town is in contact.
+    contact_relation: i32,
     fields: Vec<RawField>,
     techniques: Vec<RawTechnique>,
     eras: Vec<RawEra>,
@@ -141,6 +144,7 @@ pub(super) struct Era {
 pub(super) struct Rules {
     decay: u32,
     diffusion: u32,
+    contact_relation: i32,
     pub fields: Vec<Field>,
     pub techniques: Vec<Technique>,
     pub eras: Vec<Era>,
@@ -166,6 +170,9 @@ pub(super) fn compile(json: &str) -> Result<Rules, String> {
     let raw: Raw = serde_json::from_str(json).map_err(|e| e.to_string())?;
     if raw.decay_permille == 0 || raw.decay_permille >= 1_000 || raw.diffusion_permille >= 1_000 {
         return Err("decay must be in 1..1000 and diffusion below 1000".into());
+    }
+    if !(-1_000..=1_000).contains(&raw.contact_relation) {
+        return Err("contactRelation must be in -1000..=1000".into());
     }
     let mut fields = Vec::new();
     for f in &raw.fields {
@@ -248,6 +255,7 @@ pub(super) fn compile(json: &str) -> Result<Rules, String> {
     Ok(Rules {
         decay: raw.decay_permille,
         diffusion: raw.diffusion_permille,
+        contact_relation: raw.contact_relation,
         fields,
         techniques,
         eras,
@@ -369,6 +377,11 @@ impl Campaign {
         Some((era.id.as_str(), era.label.as_str()))
     }
 
+    /// Index of the island's era in `era_ids()`; the first era when the layer is off.
+    pub fn era_index(&self) -> usize {
+        self.discovery.as_ref().map_or(0, |d| d.era)
+    }
+
     /// Whether a technique is held in a town (`medicine.tN` reads the island's tier).
     pub(super) fn holds(&self, town: usize, need: Need) -> bool {
         match need {
@@ -469,7 +482,7 @@ impl Campaign {
                 wits[person.town] += u64::from(life.genes[0]);
             }
         }
-        let mut skill = vec![[0_u64; TOWN_COUNT]; careers::track_count()];
+        let mut skill = vec![[0_u64; TOWN_COUNT]; careers::all_track_count()];
         for (&id, job) in &self.jobs {
             skill[usize::from(job.track)][world.people[id].town] += u64::from(job.skill);
         }
@@ -506,9 +519,16 @@ impl Campaign {
         let diffusion: [i64; TOWN_COUNT] = std::array::from_fn(|town| {
             i64::from(r.diffusion) + self.discovery_effects(town).diffusion_permille
         });
+        let contact: [[bool; TOWN_COUNT]; TOWN_COUNT] =
+            std::array::from_fn(|a| std::array::from_fn(|b| self.in_contact(world, a, b, r)));
         for (f, knowledge) in d.knowledge.iter_mut().enumerate() {
-            let best = *knowledge.iter().max().unwrap_or(&0);
+            let before = *knowledge;
             for town in 0..TOWN_COUNT {
+                let best = (0..TOWN_COUNT)
+                    .filter(|&b| contact[town][b])
+                    .map(|b| before[b])
+                    .max()
+                    .unwrap_or(0);
                 let mut k = u64::from(knowledge[town]) + points[f][town];
                 let gap = u64::from(best.saturating_sub(knowledge[town]));
                 k += gap * diffusion[town].clamp(0, 999) as u64 / 1_000;
@@ -524,6 +544,21 @@ impl Campaign {
             }
         }
         self.settle_era(world);
+    }
+
+    /// Whether knowledge can reach town `a` from town `b` this year (DESIGN §9.3: it spreads
+    /// between places in contact). Empty towns teach nobody; war cuts the flow.
+    fn in_contact(&self, world: &World, a: usize, b: usize, r: &Rules) -> bool {
+        if a == b {
+            return true;
+        }
+        if world.towns[b].population == 0 {
+            return false;
+        }
+        if !self.diplomacy_enabled() {
+            return true;
+        }
+        !self.at_war(a, b) && (self.has_pact(a, b) || self.relation(a, b) >= r.contact_relation)
     }
 
     fn settle_technique(&mut self, world: &mut World, t: usize, tech: &Technique, town: usize) {
@@ -652,6 +687,9 @@ mod tests {
             good.replacen("\"rank\": 6", "\"rank\": 9", 1),
             good.replacen("\"medicine.t3\"", "\"medicine.t42\"", 1),
             good.replacen("\"harvestPermille\"", "\"harvest\"", 1),
+            good.replacen("\"contactRelation\": 0", "\"contactRelation\": 2000", 1),
+            // The field left out, whatever the checkout's line endings.
+            good.replacen("\"contactRelation\": 0,", "", 1),
         ];
         for bad in cases {
             assert!(compile(&bad).is_err());

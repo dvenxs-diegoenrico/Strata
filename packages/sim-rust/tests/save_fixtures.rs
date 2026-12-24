@@ -1,0 +1,316 @@
+//! Frozen saves, one per save ruleset this program still loads, with the state each one must replay
+//! into (CLAUDE.md rule 6). Tests that build a game and load it back only prove that today's writer
+//! and today's reader agree; these files were written by the code of their time, so a change that
+//! alters how an old save replays fails here.
+//!
+//! `tests/fixtures/saves/expected.txt` lists each file with its ruleset and the digest of the world
+//! it reaches (`replay::state_digest`). The files are written once by the ignored test
+//! `write_save_fixtures` (`STRATA_WRITE_FIXTURES=1 cargo test --release --test save_fixtures --
+//! --ignored`) and never rewritten to make a test pass: a new ruleset adds files, it does not
+//! replace old ones.
+use std::fs;
+use std::path::PathBuf;
+
+use strata_sim::campaign::{CampaignOptions, Difficulty, WorkKind};
+use strata_sim::demo_world::{Decree, World, TOWN_COUNT};
+use strata_sim::hash::Hasher;
+use strata_sim::replay;
+
+const DAYS: u32 = 336;
+
+fn dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/saves")
+}
+
+fn hex([a, b]: [u32; 2]) -> String {
+    format!("{a:08x}{b:08x}")
+}
+
+struct Expected {
+    file: String,
+    ruleset: u32,
+    digest: String,
+}
+
+fn expected() -> Vec<Expected> {
+    let text = fs::read_to_string(dir().join("expected.txt")).expect("expected.txt");
+    text.lines()
+        .filter(|line| !line.trim().is_empty() && !line.starts_with('#'))
+        .map(|line| {
+            let parts: Vec<_> = line.split_whitespace().collect();
+            assert_eq!(parts.len(), 3, "file ruleset digest: {line}");
+            Expected {
+                file: parts[0].to_string(),
+                ruleset: parts[1].parse().expect("ruleset"),
+                digest: parts[2].to_string(),
+            }
+        })
+        .collect()
+}
+
+#[test]
+fn every_frozen_save_replays_into_its_recorded_world() {
+    let list = expected();
+    assert!(list.len() >= 30, "{} fixtures", list.len());
+    for fixture in &list {
+        let bytes = fs::read(dir().join(&fixture.file)).expect("fixture file");
+        let (world, fidelity) = replay::restore_checked(&bytes)
+            .unwrap_or_else(|error| panic!("{} no longer loads: {error}", fixture.file));
+        assert_ne!(fidelity, replay::Fidelity::Diverged, "{}", fixture.file);
+        assert_eq!(
+            hex(replay::state_digest(&world)),
+            fixture.digest,
+            "{} (ruleset {}) replays into another world",
+            fixture.file,
+            fixture.ruleset
+        );
+    }
+}
+
+#[test]
+fn the_frozen_saves_cover_every_ruleset_the_reader_accepts() {
+    let mut rulesets: Vec<u32> = expected().iter().map(|fixture| fixture.ruleset).collect();
+    rulesets.sort_unstable();
+    rulesets.dedup();
+    let wanted: Vec<u32> = (3..=35).collect();
+    assert_eq!(rulesets, wanted);
+}
+
+/// Plays `years` with a rotating set of player orders, keeping those the rules accept, so the
+/// save holds real commands and not only a seed.
+fn play(mut world: World, years: u32, sea: bool) -> World {
+    for day in 0..years * DAYS {
+        if day % 41 == 7 {
+            let town = (day as usize / 41) % TOWN_COUNT;
+            let other = (town + 1) % TOWN_COUNT;
+            let person = world.people().nth(day as usize % 17).map(|(id, _)| id);
+            let _ = match (day / 41) % 12 {
+                0 => world.decree(town, Decree::Bless),
+                1 => world.send_grain(town, other).map(|_| ()),
+                2 => world.open_rations(town),
+                3 => world.irrigate(town),
+                4 => world.build_dikes(town),
+                5 => world.quarantine(town),
+                6 => world.evacuate(town),
+                7 => world.cut_firebreak(town),
+                8 => person.map_or(Ok(()), |p| world.choose_track(p, day as usize % 4)),
+                10 if sea => world.send_sea_grain(town, other).map(|_| ()),
+                11 => world.decree(town, Decree::Shelter),
+                _ => Ok(()),
+            };
+        }
+        world.advance_day();
+    }
+    world
+}
+
+/// Advances day by day until `order` succeeds once, then a little further.
+fn until(mut world: World, order: impl Fn(&mut World) -> bool) -> World {
+    for _ in 0..6 * DAYS {
+        if order(&mut world) {
+            for _ in 0..20 {
+                world.advance_day();
+            }
+            return world;
+        }
+        world.advance_day();
+    }
+    world
+}
+
+fn only(options: CampaignOptions) -> World {
+    World::new_campaign_with_options(7, 400, Difficulty::Gentle, options)
+}
+
+fn dry() -> World {
+    World::new_campaign_with_options(13, 400, Difficulty::Historical, none())
+}
+
+fn none() -> CampaignOptions {
+    CampaignOptions::default()
+}
+
+/// Writes a save by hand in the pre-v2 layout, for map rulesets no public constructor reaches.
+fn handmade(version: u32, seed: u32, founders: u32, days: u32, map_flags: Option<u32>) -> Vec<u8> {
+    let mut data = b"STRATAR\0".to_vec();
+    for word in [version, seed, founders, days * 24] {
+        data.extend_from_slice(&word.to_le_bytes());
+    }
+    if let Some(flags) = map_flags {
+        data.extend_from_slice(&flags.to_le_bytes());
+    }
+    for part in Hasher::default().bytes(&data).digest_parts() {
+        data.extend_from_slice(&part.to_le_bytes());
+    }
+    data
+}
+
+#[test]
+#[ignore = "writes the frozen saves; run once per new ruleset with STRATA_WRITE_FIXTURES=1"]
+fn write_save_fixtures() {
+    if std::env::var("STRATA_WRITE_FIXTURES").is_err() {
+        return;
+    }
+    let layer = |set: fn(&mut CampaignOptions)| {
+        let mut options = none();
+        set(&mut options);
+        play(only(options), 2, false)
+    };
+    let mut worlds: Vec<(&str, Vec<u8>)> = Vec::new();
+    let mut monthly = World::new(3, 300);
+    for month in 0..30 {
+        if month % 5 == 1 {
+            let _ = monthly.decree(month as usize % TOWN_COUNT, Decree::Shelter);
+        }
+        monthly.advance();
+    }
+    worlds.push(("monthly", replay::encode(&monthly)));
+    worlds.push(("daily", replay::encode(&only(none()))));
+    let mut daily = only(none());
+    for _ in 0..40 {
+        daily.advance_day();
+    }
+    let _ = daily.send_grain(0, 1);
+    for _ in 0..40 {
+        daily.advance_day();
+    }
+    worlds.push(("supply", replay::encode(&daily)));
+    worlds.push((
+        "well",
+        replay::encode(&until(dry(), |world| {
+            (0..TOWN_COUNT).any(|town| world.irrigate(town).is_ok())
+        })),
+    ));
+    worlds.push((
+        "relocation",
+        replay::encode(&until(dry(), |world| {
+            let ids: Vec<usize> = world.people().map(|(id, _)| id).take(400).collect();
+            ids.into_iter()
+                .any(|id| (0..TOWN_COUNT).any(|town| world.relocate_household(id, town).is_ok()))
+        })),
+    ));
+    worlds.push((
+        "sea",
+        replay::encode(&until(only(none()), |world| {
+            (0..TOWN_COUNT).any(|from| {
+                (0..TOWN_COUNT).any(|to| from != to && world.send_sea_grain(from, to).is_ok())
+            })
+        })),
+    ));
+    worlds.push((
+        "all_layers",
+        replay::encode(&play(only(CampaignOptions::ALL), 2, false)),
+    ));
+    worlds.push(("careers", replay::encode(&layer(|o| o.careers = true))));
+    worlds.push(("trade", replay::encode(&layer(|o| o.trade = true))));
+    worlds.push(("state", replay::encode(&layer(|o| o.state = true))));
+    worlds.push(("justice", replay::encode(&layer(|o| o.justice = true))));
+    worlds.push(("rumors", replay::encode(&layer(|o| o.rumors = true))));
+    worlds.push(("unrest", replay::encode(&layer(|o| o.unrest = true))));
+    worlds.push(("polity", replay::encode(&layer(|o| o.polity = true))));
+    worlds.push(("council", replay::encode(&layer(|o| o.council = true))));
+    worlds.push(("rebellion", replay::encode(&layer(|o| o.rebellion = true))));
+    worlds.push(("diplomacy", replay::encode(&layer(|o| o.diplomacy = true))));
+    worlds.push(("migration", replay::encode(&layer(|o| o.migration = true))));
+    worlds.push(("funerals", replay::encode(&layer(|o| o.funerals = true))));
+    worlds.push(("floods", replay::encode(&layer(|o| o.floods = true))));
+    worlds.push(("spoilage", replay::encode(&layer(|o| o.spoilage = true))));
+    worlds.push(("epidemics", replay::encode(&layer(|o| o.epidemics = true))));
+    worlds.push(("volcano", replay::encode(&layer(|o| o.volcano = true))));
+    worlds.push(("fire", replay::encode(&layer(|o| o.fire = true))));
+    worlds.push(("damage", replay::encode(&layer(|o| o.damage = true))));
+    worlds.push(("aftermath", replay::encode(&layer(|o| o.aftermath = true))));
+    worlds.push(("economy", replay::encode(&layer(|o| o.economy = true))));
+    let game = |options: CampaignOptions| {
+        let mut world = World::new_seeded_campaign(11, 1_100, Difficulty::Historical, options);
+        let tiles = world.campaign().unwrap().terrain().tiles.len();
+        if (0..tiles).any(|tile| world.found_puerto(tile).is_ok()) {
+            let campaign = world.campaign().unwrap();
+            let work = (0..tiles).find(|&tile| campaign.work_bonus(tile, WorkKind::Farm).is_ok());
+            if let Some(tile) = work {
+                let _ = world.build_puerto(tile, WorkKind::Farm);
+            }
+        }
+        play(world, 3, true)
+    };
+    worlds.push(("game", replay::encode(&game(CampaignOptions::GAME))));
+    worlds.push(("game_format2", replay::encode(&game(CampaignOptions::GAME))));
+    worlds.push((
+        "game_eras",
+        replay::encode(&game(CampaignOptions {
+            era_rules: true,
+            discoveries: true,
+            land: false,
+            offices: false,
+            ..CampaignOptions::GAME
+        })),
+    ));
+    for (name, version) in [
+        ("archipelago", 31),
+        ("varied_map", 32),
+        ("watersheds", 33),
+        ("river_climate", 34),
+    ] {
+        worlds.push((name, handmade(version, 5, 300, 200, Some(0))));
+    }
+    worlds.push(("lineage", {
+        let mut world = only(none());
+        for _ in 0..10 {
+            world.advance_day();
+        }
+        let followed = world.people().nth(3).map(|(id, _)| id);
+        if let Some(id) = followed {
+            let _ = world.follow(id);
+        }
+        for _ in 0..10 {
+            world.advance_day();
+        }
+        replay::encode(&world)
+    }));
+    worlds.push(("shipping", {
+        let world = play(
+            World::new_seeded_campaign(9, 400, Difficulty::Gentle, none()),
+            1,
+            true,
+        );
+        replay::encode(&world)
+    }));
+    worlds.push(("cards", {
+        let mut world = only(none());
+        for day in 0..2 * DAYS {
+            let holder = world
+                .people()
+                .find(|(id, person)| person.died.is_none() && world.card(*id).is_some())
+                .map(|(id, _)| id);
+            if let Some(person) = holder {
+                let _ = world.choose_card(person, day as usize % 2);
+            }
+            world.advance_day();
+        }
+        replay::encode(&world)
+    }));
+    // Files already frozen stay as they are: a new save layout or ruleset adds files.
+    let out = dir();
+    fs::create_dir_all(&out).unwrap();
+    let mut lines: Vec<String> = fs::read_to_string(out.join("expected.txt"))
+        .map(|text| text.lines().map(str::to_string).collect())
+        .unwrap_or_else(|_| {
+            vec![
+                "# file ruleset digest (replay::state_digest of the world the save reaches)".into(),
+            ]
+        });
+    for (name, bytes) in worlds {
+        let file = format!("{name}.save");
+        if out.join(&file).exists() {
+            continue;
+        }
+        let ruleset = u32::from_le_bytes(bytes[8..12].try_into().unwrap()) & 0xFFFF;
+        let world = replay::restore(&bytes).unwrap_or_else(|e| panic!("{name}: {e}"));
+        fs::write(out.join(&file), &bytes).unwrap();
+        lines.push(format!(
+            "{file} {ruleset} {}",
+            hex(replay::state_digest(&world))
+        ));
+    }
+    fs::write(out.join("expected.txt"), lines.join("\n") + "\n").unwrap();
+}

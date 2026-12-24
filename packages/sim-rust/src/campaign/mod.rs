@@ -19,10 +19,13 @@ mod council;
 mod damage;
 mod diplomacy;
 mod discoveries;
+mod discovery_view;
 mod economy;
 mod epidemics;
 mod era_layer;
+mod era_repeal;
 mod era_rules;
+mod era_set;
 mod fire;
 mod floods;
 mod funerals;
@@ -31,6 +34,7 @@ mod justice;
 mod ledger;
 mod lineage;
 mod migration;
+mod offices;
 mod people;
 mod polity;
 mod rebellion;
@@ -49,7 +53,9 @@ mod weather;
 pub use aftermath::AftermathTotals;
 pub use balance::{BALANCE_REVISION, LATEST_REVISION};
 pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
-pub use careers::{locked_titles, rank_title, track_count, track_name, Job, RANKS};
+pub use careers::{
+    all_track_count, locked_titles, rank_title, track_count, track_name, Job, RANKS,
+};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
@@ -57,6 +63,7 @@ pub use discoveries::{
     era_ids, era_reachable, technique_ids, technique_needs, DiscoveryTotals,
     Effects as DiscoveryEffects,
 };
+pub use discovery_view::FieldProgress;
 pub use economy::{EconomyMonth, HungerDeaths};
 pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
@@ -64,6 +71,11 @@ pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGER
 /// Fingerprint of the embedded era bundle, as saves record it.
 pub fn era_fingerprint() -> u32 {
     era_rules::embedded().fingerprint
+}
+
+/// Whether a save's era fingerprint names a bundle this program can replay (today's or archived).
+pub fn era_fingerprint_known(fingerprint: u32) -> bool {
+    fingerprint == era_fingerprint() || era_set::set_for(fingerprint).is_some()
 }
 pub use epidemics::{EpidemicTotals, EpidemicWatch};
 pub use fire::{FireTotals, FireWatch};
@@ -388,6 +400,12 @@ pub struct Campaign {
     standing: BTreeMap<usize, [i8; 2]>,
     strained: std::collections::BTreeSet<usize>,
     careers: bool,
+    /// Land ladders on top of the four base careers (`careers.rs`, `careers_land.json`).
+    land: bool,
+    /// State and Force ladders after the land ones (`offices.rs`, `careers_offices.json`).
+    offices: bool,
+    /// Bonus of each town's guards and tax collectors, in permille (`offices.rs`).
+    office_levels: [[u64; 2]; TOWN_COUNT],
     jobs: BTreeMap<usize, Job>,
     falls: BTreeMap<usize, careers::Fall>,
     trade: bool,
@@ -533,6 +551,9 @@ impl Campaign {
             standing: BTreeMap::new(),
             strained: Default::default(),
             careers: false,
+            land: false,
+            offices: false,
+            office_levels: [[0; 2]; TOWN_COUNT],
             jobs: BTreeMap::new(),
             falls: BTreeMap::new(),
             trade: false,
@@ -629,11 +650,11 @@ impl Campaign {
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
-        let mut town_home = [None; TOWN_COUNT];
+        let mut town_home: [Option<usize>; TOWN_COUNT] = [None; TOWN_COUNT];
         for (id, person) in world.people.iter().enumerate() {
             let town = person.town;
             let home = match town_home[town] {
-                Some(home) if campaign.homes[home as usize].members.len() < 4 => home,
+                Some(home) if campaign.homes[home].members.len() < 4 => home,
                 _ => {
                     let home = campaign.new_home(town);
                     town_home[town] = Some(home);
@@ -668,9 +689,6 @@ impl Campaign {
     }
     pub fn terrain(&self) -> &Terrain {
         &self.terrain
-    }
-    pub fn uses_archipelago(&self) -> bool {
-        self.map_rules != MapRules::Original
     }
     pub(crate) fn map_rules(&self) -> MapRules {
         self.map_rules
@@ -1076,8 +1094,10 @@ impl Campaign {
             })
             .collect();
         let mut lost_harvest = 0u64;
-        let trait_mult: [u64; TOWN_COUNT] =
-            std::array::from_fn(|i| self.era_harvest(i, self.trait_harvest(i, 1_000)));
+        let (land_harvest, land_catch) = self.land_food(world);
+        let trait_mult: [u64; TOWN_COUNT] = std::array::from_fn(|i| {
+            self.era_harvest(i, self.trait_harvest(i, 1_000)) * land_harvest[i] / 1_000
+        });
         let caps: [u32; TOWN_COUNT] = std::array::from_fn(|i| self.granary_cap(&world.towns[i]));
         let crew = if self.crew_busy() {
             self.crew_percent()
@@ -1111,6 +1131,7 @@ impl Campaign {
             };
             let fishing_workers = available * (fishing_grounds / 45).min(15) / 100;
             fish_left[i] = (fishing_workers / 32).min(fishing_grounds / 2) * catch_percent / 100;
+            fish_left[i] = (u64::from(fish_left[i]) * land_catch[i] / 1_000) as u32;
             market.daily.fish_caught = fish_left[i];
             let potential = u64::from(available - fishing_workers)
                 * multiplier
@@ -1358,7 +1379,7 @@ impl Campaign {
             }
         }
         let k = &medicine().knowledge;
-        self.knowledge += scholar_int * k.per_scholar_points / 128;
+        self.knowledge += scholar_int * self.scholar_points(k.per_scholar_points) / 128;
         self.knowledge -=
             self.knowledge * self.knowledge_decay_permille(k.decay_permille_per_year) / 1_000;
         let tier = medicine()

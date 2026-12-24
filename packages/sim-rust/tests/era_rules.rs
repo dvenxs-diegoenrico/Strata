@@ -29,10 +29,14 @@ const BASE: CampaignOptions = CampaignOptions {
     codes: false,
     era_rules: false,
     discoveries: false,
+    land: false,
+    offices: false,
 };
 const ERA: CampaignOptions = CampaignOptions {
     era_rules: true,
     discoveries: false,
+    land: false,
+    offices: false,
     ..BASE
 };
 const BUNDLE: &str = include_str!("../../../data/era_rules/origins-frontier.json");
@@ -49,7 +53,7 @@ fn run(mut world: World, years: u32) -> World {
 }
 
 fn version_word(world: &World) -> u32 {
-    u32::from_le_bytes(replay::encode(world)[8..12].try_into().unwrap())
+    u32::from_le_bytes(replay::encode_legacy(world)[8..12].try_into().unwrap())
 }
 
 #[test]
@@ -73,8 +77,8 @@ fn era_rules_never_mint_or_burn_money() {
 fn era_games_are_deterministic_and_replay_exactly() {
     let a = run(world(6, ERA), 25);
     let b = run(world(6, ERA), 25);
-    assert_eq!(replay::encode(&a), replay::encode(&b));
-    let restored = replay::restore(&replay::encode(&a)).unwrap();
+    assert_eq!(replay::encode_legacy(&a), replay::encode_legacy(&b));
+    let restored = replay::restore(&replay::encode_legacy(&a)).unwrap();
     let (x, y) = (a.campaign().unwrap(), restored.campaign().unwrap());
     assert!(y.era_rules_enabled());
     assert_eq!(x.era_totals(), y.era_totals());
@@ -113,7 +117,7 @@ fn with_word(bytes: &[u8], word: u32) -> Vec<u8> {
 #[test]
 fn a_save_from_other_era_rules_is_refused() {
     let world = run(world(6, ERA), 1);
-    let bytes = replay::encode(&world);
+    let bytes = replay::encode_legacy(&world);
     let word = version_word(&world);
     assert!(replay::restore(&with_word(&bytes, word)).is_ok());
     let other = word ^ 1 << 20;
@@ -136,7 +140,7 @@ fn a_game_on_a_candidate_bundle_cannot_pass_as_the_embedded_one() {
         candidate.campaign().unwrap().era_bundle().unwrap().1,
         campaign::era_fingerprint()
     );
-    assert!(replay::restore(&replay::encode(&candidate)).is_err());
+    assert!(replay::restore(&replay::encode_legacy(&candidate)).is_err());
 }
 
 #[test]
@@ -175,7 +179,10 @@ fn every_vote_and_era_event_is_in_the_chronicle() {
         .events()
         .filter(|e| e.kind == EventKind::Law && e.text.contains("la ley «"))
         .count() as u32;
-    assert_eq!(votes, totals.laws_enacted + totals.laws_rejected);
+    assert_eq!(
+        votes,
+        totals.laws_enacted + totals.laws_rejected + totals.laws_repealed + totals.repeals_rejected
+    );
     let era = campaign
         .events()
         .filter(|e| e.kind == EventKind::EraRule)
@@ -205,8 +212,87 @@ fn a_bundle_that_never_fires_leaves_history_untouched() {
 fn the_lab_pulls_in_the_council_and_keeps_era_rules_out_of_all() {
     let options = lab::parse_rules("era_rules").unwrap();
     assert!(options.era_rules && options.council && options.polity && options.state);
-    assert!(!CampaignOptions::ALL.era_rules);
+    let all = CampaignOptions::ALL;
+    assert!(!all.era_rules);
     let code = lab::share_code(7, &options);
     assert_eq!(lab::parse_share_code(&code).unwrap(), (7, options));
     assert!(!lab::parse_rules("era_rules,-council").unwrap().era_rules);
+}
+
+/// The second era's bundle (`agrarian-civic.json`) acts only once the island has reached that
+/// era through the discovery layer, and never without it.
+#[test]
+fn the_rules_of_an_era_wait_for_the_era() {
+    const LATER: [&str; 6] = [
+        "Tierras comunales",
+        "Cercamientos",
+        "Escuela del concejo",
+        "Mercado semanal",
+        "Piden un fuero",
+        "¿De quién es el arado?",
+    ];
+    let mentions = |text: &str| LATER.iter().any(|name| text.contains(name));
+    let game = CampaignOptions {
+        era_rules: true,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(42, 1_100, Difficulty::Gentle, game);
+    for _ in 0..40 * DAYS {
+        world.advance_day();
+    }
+    let c = world.campaign().unwrap();
+    let era_day = c
+        .events()
+        .find(|e| e.kind == EventKind::Era)
+        .map(|e| e.day)
+        .expect("seed 42 reaches the second era within 40 years");
+    let later: Vec<_> = c.events().filter(|e| mentions(&e.text)).collect();
+    assert!(
+        !later.is_empty(),
+        "the second era's laws come up for a vote"
+    );
+    assert!(
+        later.iter().all(|e| e.day >= era_day),
+        "nothing before the era"
+    );
+    let without = CampaignOptions {
+        discoveries: false,
+        ..game
+    };
+    let mut world = World::new_seeded_campaign(42, 1_100, Difficulty::Gentle, without);
+    for _ in 0..40 * DAYS {
+        world.advance_day();
+    }
+    let c = world.campaign().unwrap();
+    assert!(
+        !c.events().any(|e| mentions(&e.text)),
+        "no discoveries, no second era"
+    );
+}
+
+/// Councils that turn against a law repeal it, so towns do not all end with the same laws.
+#[test]
+fn councils_repeal_laws_and_towns_keep_different_laws() {
+    let game = CampaignOptions {
+        era_rules: true,
+        ..CampaignOptions::GAME
+    };
+    let mut repealed = 0;
+    for seed in [1, 2, 3] {
+        let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, game);
+        for _ in 0..100 * DAYS {
+            world.advance_day();
+        }
+        let c = world.campaign().unwrap();
+        let totals = c.era_totals().unwrap();
+        repealed += totals.laws_repealed;
+        let mut sets: Vec<Vec<&str>> = (0..strata_sim::demo_world::TOWN_COUNT)
+            .filter(|&t| world.towns()[t].population > 0)
+            .map(|t| c.era_law_ids(t))
+            .collect();
+        sets.sort();
+        sets.dedup();
+        assert!(sets.len() >= 2, "seed {seed}: every town has {:?}", sets[0]);
+    }
+    assert!(repealed > 0, "no law was ever repealed in three centuries");
 }

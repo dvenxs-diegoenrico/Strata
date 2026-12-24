@@ -6,11 +6,9 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-// The systems the game enables (`CampaignOptions::GAME` in packages/sim-rust), as in CLAUDE.md.
-export const GAME_LAYERS = [
-  '--careers', '--trade', '--state', '--justice', '--rumors', '--unrest', '--polity', '--council',
-  '--rebellion', '--diplomacy', '--migration', '--funerals', '--floods', '--spoilage', '--economy',
-];
+// Exactly the systems a new game starts with (`CampaignOptions::GAME`): `--juego` reads them from
+// the simulation, so this list cannot fall behind the game.
+export const GAME_LAYERS = ['--juego'];
 
 /** Path of a built strata-report, or null. STRATA_REPORT overrides the default release build. */
 export function findReport(root) {

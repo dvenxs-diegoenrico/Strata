@@ -1,3 +1,6 @@
+// Town-id loops read several per-town tables at once, as in the simulation (see lib.rs).
+#![allow(clippy::needless_range_loop)]
+
 use std::{env, fs, path::Path, process::ExitCode};
 use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind};
 use strata_sim::demo_world::{World, TOWN_NAMES};
@@ -5,12 +8,13 @@ use strata_sim::replay::{self, MAX_SAVE_BYTES};
 use strata_sim::reports;
 use strata_sim::terrain::Freshwater;
 
-const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical]
+const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
+    revision: Option<u8>,
     years: u32,
     founders: u32,
     difficulty: Difficulty,
@@ -44,6 +48,8 @@ struct Options {
     era_json: bool,
     codes: bool,
     discoveries: bool,
+    land: bool,
+    offices: bool,
     stats: bool,
     stories: bool,
     series: bool,
@@ -89,10 +95,13 @@ fn options() -> Result<Option<Options>, String> {
         era_json: false,
         codes: false,
         discoveries: false,
+        land: false,
+        offices: false,
         stats: false,
         stories: false,
         series: false,
         tree: None,
+        revision: None,
         load: None,
         record: None,
     };
@@ -104,6 +113,9 @@ fn options() -> Result<Option<Options>, String> {
         match arg.as_str() {
             "--help" | "-h" => return Ok(None),
             "--seed" => options.seed = value()?.parse().map_err(|_| "Semilla inválida.")?,
+            "--revision" => {
+                options.revision = Some(value()?.parse().map_err(|_| "Revisión inválida.")?)
+            }
             "--years" => options.years = value()?.parse().map_err(|_| "Años inválidos.")?,
             "--founders" => {
                 options.founders = value()?.parse().map_err(|_| "Población inválida.")?
@@ -121,6 +133,35 @@ fn options() -> Result<Option<Options>, String> {
                 )
             }
             "--demography" => options.demography = true,
+            // Exactly the rule sets a new game starts with (`CampaignOptions::GAME`), so a check
+            // of "what the game does" cannot leave a layer out.
+            "--juego" => {
+                let game = CampaignOptions::GAME;
+                options.careers |= game.careers;
+                options.trade |= game.trade;
+                options.state |= game.state;
+                options.justice |= game.justice;
+                options.rumors |= game.rumors;
+                options.unrest |= game.unrest;
+                options.polity |= game.polity;
+                options.council |= game.council;
+                options.rebellion |= game.rebellion;
+                options.diplomacy |= game.diplomacy;
+                options.migration |= game.migration;
+                options.funerals |= game.funerals;
+                options.floods |= game.floods;
+                options.spoilage |= game.spoilage;
+                options.epidemics |= game.epidemics;
+                options.volcano |= game.volcano;
+                options.fire |= game.fire;
+                options.damage |= game.damage;
+                options.aftermath |= game.aftermath;
+                options.economy |= game.economy;
+                options.traits |= game.traits;
+                options.era_rules |= game.era_rules;
+                options.codes |= game.codes;
+                options.discoveries |= game.discoveries;
+            }
             "--careers" => options.careers = true,
             "--trade" => options.trade = true,
             "--state" => options.state = true,
@@ -153,6 +194,8 @@ fn options() -> Result<Option<Options>, String> {
             "--era-json" => options.era_json = true,
             "--codes" => options.codes = true,
             "--discoveries" => options.discoveries = true,
+            "--land" => options.land = true,
+            "--offices" => options.offices = true,
             "--stories" => options.stories = true,
             "--tree" => {
                 let arg = value()?;
@@ -518,9 +561,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 era_rules: options.era_rules,
                 codes: options.codes,
                 discoveries: options.discoveries,
+                land: options.land,
+                offices: options.offices,
             },
         )
     };
+    if let Some(revision) = options.revision {
+        if loaded {
+            return Err("--revision no se combina con --load: la partida trae la suya.".into());
+        }
+        world.use_balance_revision(revision)?;
+    }
     if let Some(path) = &options.era_bundle {
         if loaded || options.record.is_some() {
             return Err("--era-bundle no se combina con --load ni --record.".into());
@@ -764,8 +815,8 @@ fn print_era(
     let era = campaign.era_totals().zip(campaign.era_bundle());
     if let Some((t, (id, fingerprint))) = era {
         println!(
-            "Reglas de era {id} ({fingerprint:04x}): {} leyes aprobadas, {} rechazadas · {} sucesos · {} modificadores · rangos cerrados {} / reabiertos {} · {} monedas a tesorerías, {} desde ellas · peso de finales {}",
-            t.laws_enacted, t.laws_rejected, t.events_fired, t.modifiers_started, t.gates_closed,
+            "Reglas de era {id} ({fingerprint:04x}): {} leyes aprobadas, {} rechazadas, {} derogadas ({} intentos fallidos) · {} sucesos · {} modificadores · rangos cerrados {} / reabiertos {} · {} monedas a tesorerías, {} desde ellas · peso de finales {}",
+            t.laws_enacted, t.laws_rejected, t.laws_repealed, t.repeals_rejected, t.events_fired, t.modifiers_started, t.gates_closed,
             t.gates_opened, t.coins_to_treasury, t.coins_from_treasury, t.ending_weight
         );
         for (town, name) in TOWN_NAMES.iter().enumerate() {

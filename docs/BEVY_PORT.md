@@ -22,7 +22,7 @@ para llegar a la calidad de la Biblia de arte v2 (borrador vivo, fuera del repo;
 | `tools/strata` | Se conserva. Desde la parte 7, `jugar`, `web`, `windows` y `mac` usan Bevy; `clasico`, `visor` y `vida` se fueron con macroquad. |
 | `apps/native` (macroquad, ~16 mil líneas) | Se reescribió por partes en `apps/bevy` y se retiró el 13 de diciembre de 2026. |
 | `vendor/macroquad` | Se borró con `apps/native`. |
-| `tools/viewer-3d` (Three.js) | Referencia visual del HD-2D; se retira cuando Bevy lo supere. |
+| `tools/viewer-3d` (Three.js) | Retirado el 23 de diciembre de 2026 (solo quedaba su README); el código está en la revisión 0.7.1. |
 
 Regla del puente: la presentación nunca escribe estado de la simulación salvo por comandos (regla 9 de `CLAUDE.md`).
 En Bevy eso queda así: el `World` vive en un recurso `Sim`; los sistemas de vista lo piden como `Res<Sim>` (solo
@@ -141,8 +141,8 @@ lectura) y únicamente el reloj (`advance_sim`) y los comandos del jugador lo pi
    sirve cualquier página, script o módulo de esa carpeta. `cargo strata windows` y `mac` empaquetan `strata-bevy`
    (versión 0.15.0, mismo identificador de instalación, así reemplaza a la demo anterior). La letra y su licencia
    pasaron a `assets/fonts`, donde las leen los dos juegos. La CI de Bevy arma la versión web en Linux y la guarda
-   como artefacto `strata-web`; la de Rust sigue compilando macroquad para el navegador mientras exista.
-   Pendiente: retirar `apps/native` y `vendor/macroquad`, solo con tu sí; probar la web en un navegador con WebGPU.
+   como artefacto `strata-web`. `apps/native` y `vendor/macroquad` se retiraron el 13 de diciembre (`74d9ab9`).
+   Pendiente: probar la web en un navegador con WebGPU.
 8. **Paridad con macroquad** (hecho). `strata-panels` gana, sin motor, lo que le faltaba a Bevy del
    juego de macroquad. Abasto (R): grano por pueblo, quién comió el último día y por qué no, envíos por tierra o en
    barco y reparto de emergencia; en sequía, trasladar un hogar a otro pueblo de la isla con cupo. Censo con búsqueda

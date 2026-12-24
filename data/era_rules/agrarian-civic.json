@@ -1,0 +1,126 @@
+{
+  "$schema": "../../schemas/world_rules.schema.json",
+  "era_id": "agrarian-civic",
+  "version": 1,
+  "laws": [
+    {
+      "id": "law_common_fields",
+      "name": "Tierras comunales",
+      "summary": "Los pastos y el bosque son de todos; nadie cerca lo que el pueblo usa.",
+      "effects": [
+        { "kind": "metric", "target": "town.unrest", "delta": -15 },
+        { "kind": "metric", "target": "town.harvest_permille", "delta": -10 },
+        { "kind": "faction", "target": "people", "delta": 15 },
+        { "kind": "faction", "target": "owners", "delta": -10 }
+      ],
+      "faction_stance": { "owners": -2, "people": 2, "faithful": 1 },
+      "mutually_exclusive_with": ["law_enclosures"]
+    },
+    {
+      "id": "law_enclosures",
+      "name": "Cercamientos",
+      "summary": "Los propietarios cercan las tierras comunes: rinden más, pero muchos se quedan sin pasto.",
+      "enact_conditions": [{ "kind": "discovery", "discovery": "agriculture.heavy_plough", "op": "known" }],
+      "effects": [
+        { "kind": "metric", "target": "town.harvest_permille", "delta": 25 },
+        { "kind": "metric", "target": "town.unrest", "delta": 20 },
+        { "kind": "faction", "target": "owners", "delta": 15 },
+        { "kind": "faction", "target": "people", "delta": -15 }
+      ],
+      "faction_stance": { "owners": 3, "people": -2, "faithful": 0 },
+      "mutually_exclusive_with": ["law_common_fields"]
+    },
+    {
+      "id": "law_council_school",
+      "name": "Escuela del concejo",
+      "summary": "El pueblo paga un maestro que enseña a leer y a contar a los hijos de los vecinos.",
+      "enact_conditions": [{ "kind": "discovery", "discovery": "letters.writing", "op": "known" }],
+      "effects": [
+        { "kind": "metric", "target": "town.treasury_per_person", "delta": -10 },
+        { "kind": "metric", "target": "seat.legitimacy", "delta": 15 },
+        { "kind": "faction", "target": "people", "delta": 10 },
+        { "kind": "faction", "target": "faithful", "delta": 5 }
+      ],
+      "faction_stance": { "owners": -1, "people": 2, "faithful": 1 },
+      "mutually_exclusive_with": []
+    },
+    {
+      "id": "law_weekly_market",
+      "name": "Mercado semanal",
+      "summary": "Un día fijo de mercado con pesas comprobadas; el concejo cobra el puesto.",
+      "enact_conditions": [{ "kind": "discovery", "discovery": "trade.weights", "op": "known" }],
+      "effects": [
+        { "kind": "metric", "target": "town.treasury_per_person", "delta": 10 },
+        { "kind": "metric", "target": "town.theft_permille", "delta": -5 },
+        { "kind": "faction", "target": "owners", "delta": 10 },
+        { "kind": "faction", "target": "people", "delta": -5 }
+      ],
+      "faction_stance": { "owners": 2, "people": -1, "faithful": 0 },
+      "mutually_exclusive_with": []
+    }
+  ],
+  "faction_events": [
+    {
+      "id": "evt_plough_shared",
+      "name": "¿De quién es el arado?",
+      "summary": "Solo los ricos tienen bueyes y arado pesado; el resto pide turno.",
+      "faction": "owners",
+      "trigger": [{ "kind": "discovery", "discovery": "agriculture.heavy_plough", "op": "known" }],
+      "chance_permille": 80,
+      "cooldown_months": 36,
+      "choices": [
+        { "label": "Prestarlo por turnos", "effects": [
+          { "kind": "metric", "target": "town.unrest", "delta": -10 },
+          { "kind": "faction", "target": "owners", "delta": -10 } ] },
+        { "label": "Cobrar por usarlo", "effects": [
+          { "kind": "metric", "target": "town.treasury_per_person", "delta": 5 },
+          { "kind": "metric", "target": "town.unrest", "delta": 15 },
+          { "kind": "faction", "target": "owners", "delta": 10 } ] }
+      ]
+    },
+    {
+      "id": "evt_charter_petition",
+      "name": "Piden un fuero",
+      "summary": "Los vecinos piden por escrito derechos que el gobernante no pueda quitar.",
+      "faction": "people",
+      "trigger": [
+        { "kind": "metric", "metric": "town.unrest", "op": "gte", "value": 300 },
+        { "kind": "discovery", "discovery": "letters.writing", "op": "known" }
+      ],
+      "chance_permille": 100,
+      "cooldown_months": 30,
+      "choices": [
+        { "label": "Conceder el fuero", "effects": [
+          { "kind": "metric", "target": "town.unrest", "delta": -30 },
+          { "kind": "metric", "target": "seat.legitimacy", "delta": -10 },
+          { "kind": "faction", "target": "people", "delta": 20 } ] },
+        { "label": "Rechazarlo", "effects": [
+          { "kind": "metric", "target": "town.unrest", "delta": 15 },
+          { "kind": "faction", "target": "people", "delta": -15 } ] }
+      ]
+    }
+  ],
+  "world_modifiers": [
+    {
+      "id": "mod_tired_soil",
+      "name": "Suelo cansado",
+      "summary": "Tras décadas de cultivo la tierra virgen se agota hasta que se rota bien.",
+      "scope": "town",
+      "stacking": "unique",
+      "duration_months": 60,
+      "requires": [{ "kind": "discovery", "discovery": "agriculture.rotation", "op": "unknown" }],
+      "effects": [{ "kind": "metric", "target": "town.harvest_permille", "delta": -20 }]
+    },
+    {
+      "id": "mod_guild_halls",
+      "name": "Casas de los gremios",
+      "summary": "Los oficios se reúnen en sus casas y pesan más en el concejo.",
+      "scope": "faction",
+      "faction": "owners",
+      "stacking": "refresh",
+      "duration_months": 0,
+      "requires": [{ "kind": "discovery", "discovery": "craft.masonry", "op": "known" }],
+      "effects": [{ "kind": "faction", "target": "owners", "delta": 10 }]
+    }
+  ]
+}

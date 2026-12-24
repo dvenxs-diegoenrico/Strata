@@ -10,8 +10,10 @@ use strata_sim::lab;
 
 const USAGE: &str = "strata-audit [--seeds 50] [--seed-start 1] [--years 100] [--rules all]
              [--modifiers REGLAS] [--historical] [--parallel] [--threads N]
-             [--revision N] [--verify-determinism] [--json audit_report.json] [--quiet]
-REGLAS como en strata-lab (all | none | capas; -capa quita una). La simulación termina en el
+             [--revision N] [--map juego|original] [--verify-determinism] [--json audit_report.json]
+             [--quiet]
+REGLAS como en strata-lab (all | none | capas; -capa quita una). --map juego (por defecto) usa el
+mapa generado de una partida nueva; original, el mapa fijo del laboratorio (líneas base anteriores). La simulación termina en el
 año 100: --years mayor se recorta a 100 y el informe lo dice.";
 
 struct Options {
@@ -26,6 +28,7 @@ struct Options {
     json: String,
     quiet: bool,
     revision: u8,
+    map: audit::AuditMap,
 }
 
 #[derive(Serialize)]
@@ -45,6 +48,7 @@ struct Report<'a> {
     years_run: u32,
     rules: Vec<&'static str>,
     revision: u8,
+    map: &'static str,
     difficulty: &'static str,
     parallel: bool,
     determinism: Option<Vec<(u32, Vec<String>)>>,
@@ -66,6 +70,7 @@ fn parse() -> Result<Options, String> {
         json: "audit_report.json".into(),
         quiet: false,
         revision: strata_sim::campaign::BALANCE_REVISION,
+        map: audit::AuditMap::Game,
     };
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -93,6 +98,13 @@ fn parse() -> Result<Options, String> {
             "--verify-determinism" => o.verify = true,
             "--quiet" => o.quiet = true,
             "--revision" => o.revision = number(255)? as u8,
+            "--map" => {
+                o.map = match value()?.as_str() {
+                    "juego" => audit::AuditMap::Game,
+                    "original" => audit::AuditMap::Original,
+                    other => return Err(format!("--map: «{other}»; usa juego u original.")),
+                }
+            }
             other => return Err(format!("Opción desconocida: {other}")),
         }
     }
@@ -149,7 +161,7 @@ fn run() -> Result<bool, String> {
     }
     let timed = |seed: u32| {
         let t = Instant::now();
-        let a = audit::run_seed_at(seed, years, difficulty, options, revision);
+        let a = audit::run_seed_on(seed, years, difficulty, options, revision, o.map);
         (a, t.elapsed().as_millis() as u64)
     };
     let wall = Instant::now();
@@ -184,6 +196,7 @@ fn run() -> Result<bool, String> {
         years_run: years,
         rules: options.names(),
         revision,
+        map: o.map.name(),
         difficulty: if difficulty == Difficulty::Gentle {
             "gentle"
         } else {
@@ -223,8 +236,8 @@ fn run() -> Result<bool, String> {
 fn print_table(r: &Report) {
     let s = r.summary;
     println!(
-        "{} semillas desde {} · {} años · reglas {} · {} · mediana {} ms/partida, p95 {} ms, {} días/s · pared {} ms",
-        r.seeds, r.seed_start, r.years_run, r.rules.join(","), r.difficulty, r.throughput.ms_median,
+        "{} semillas desde {} · {} años · mapa {} · reglas {} · {} · mediana {} ms/partida, p95 {} ms, {} días/s · pared {} ms",
+        r.seeds, r.seed_start, r.years_run, r.map, r.rules.join(","), r.difficulty, r.throughput.ms_median,
         r.throughput.ms_p95, r.throughput.sim_days_per_sec_median, r.throughput.wall_ms
     );
     let shares = |title: &str, list: &[flags::Share]| {

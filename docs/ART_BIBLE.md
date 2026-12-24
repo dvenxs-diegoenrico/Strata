@@ -417,8 +417,9 @@ is actually alive.
 
 ## 21. HD-2D viewer: implementation notes and asset contracts
 
-_Maintained by the viewer (`tools/viewer-3d/`). The art pipeline (`tools/art-pipeline/`, `data/art/`, `assets/`) is owned
-separately; this section is the hand-off between the two. Whenever a contract below is met, the viewer picks the new art up
+_Written for the three.js viewer, retired in favour of Bevy (`apps/bevy`); its code and the Python art pipeline live in
+revision 0.7.1. The asset contracts below still describe what `tools/art-gen`, `data/art/` and `assets/` produce;
+this section was the hand-off between the two. Whenever a contract below is met, the viewer picks the new art up
 automatically: there is no viewer change to make, and its placeholder steps aside._
 
 ### 21.1 Task map

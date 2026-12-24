@@ -8,6 +8,8 @@ use strata_sim::{lab, replay};
 const DAYS: u32 = 336;
 const ON: CampaignOptions = CampaignOptions {
     discoveries: true,
+    land: false,
+    offices: false,
     ..CampaignOptions::ALL
 };
 
@@ -45,7 +47,7 @@ fn discoveries_never_mint_or_burn_money() {
 #[test]
 fn the_layer_replays_exactly_and_is_flagged_in_bit_19() {
     let world = run(5, 30, ON);
-    let bytes = replay::encode(&world);
+    let bytes = replay::encode_legacy(&world);
     assert_eq!(version_word(&bytes) >> 19 & 1, 1);
     let restored = replay::restore(&bytes).unwrap();
     let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());
@@ -56,9 +58,9 @@ fn the_layer_replays_exactly_and_is_flagged_in_bit_19() {
     }
     assert_eq!(a.current_era(), b.current_era());
     assert!(a.events().eq(b.events()));
-    assert_eq!(replay::encode(&restored), bytes);
+    assert_eq!(replay::encode_legacy(&restored), bytes);
     assert_eq!(
-        replay::encode(&run(5, 30, ON)),
+        replay::encode_legacy(&run(5, 30, ON)),
         bytes,
         "same seed, same history"
     );
@@ -66,20 +68,24 @@ fn the_layer_replays_exactly_and_is_flagged_in_bit_19() {
 
 #[test]
 fn without_the_layer_nothing_changes_in_the_header_or_the_chronicle() {
-    let world = run(5, 20, CampaignOptions::ALL);
+    let off = CampaignOptions {
+        discoveries: false,
+        ..CampaignOptions::ALL
+    };
+    let world = run(5, 20, off);
     let campaign = world.campaign().unwrap();
     assert!(!campaign.discoveries_enabled() && campaign.current_era().is_none());
     assert!(campaign.techniques(0).is_empty());
     assert!(!campaign
         .events()
         .any(|e| matches!(e.kind, EventKind::Discovery | EventKind::Era)));
-    assert_eq!(version_word(&replay::encode(&world)) >> 19 & 1, 0);
+    assert_eq!(version_word(&replay::encode_legacy(&world)) >> 19 & 1, 0);
 }
 
 #[test]
 fn a_forged_header_without_careers_is_refused() {
     let world = run(3, 1, CampaignOptions::NONE);
-    let bytes = replay::encode(&world);
+    let bytes = replay::encode_legacy(&world);
     let word = version_word(&bytes);
     assert!(replay::restore(&reseal(&bytes, word)).is_ok());
     assert!(replay::restore(&reseal(&bytes, word | 1 << 19)).is_err());
@@ -173,10 +179,41 @@ fn top_ranks_wait_for_the_technique_that_opens_them() {
 }
 
 #[test]
-fn the_lab_pulls_in_careers_and_keeps_discoveries_out_of_all() {
+fn the_lab_pulls_in_careers_and_the_game_plays_with_discoveries() {
     let options = lab::parse_rules("discoveries").unwrap();
     assert!(options.discoveries && options.careers);
-    assert!(!CampaignOptions::ALL.discoveries && !CampaignOptions::GAME.discoveries);
+    // Since the 23 Dec 2026 calibration the layer is part of the game and of `all` (PROGRESS.md).
+    let (all, game) = (CampaignOptions::ALL, CampaignOptions::GAME);
+    assert!(all.discoveries && game.discoveries && game.careers);
+    assert!(!lab::parse_rules("all,-discoveries").unwrap().discoveries);
     let code = lab::share_code(7, &options);
     assert_eq!(lab::parse_share_code(&code).unwrap(), (7, options));
+}
+
+#[test]
+fn knowledge_stays_local_towns_do_not_converge() {
+    // Diffusion only flows between towns in contact (DESIGN §9.3), so after decades the island
+    // keeps leaders and laggards instead of one level everywhere.
+    for seed in [1, 2, 3] {
+        let world = run(seed, 60, CampaignOptions::GAME);
+        let campaign = world.campaign().unwrap();
+        let living: Vec<usize> = (0..TOWN_COUNT)
+            .filter(|&t| world.towns()[t].population > 0)
+            .collect();
+        let widest = (0..4)
+            .map(|field| {
+                let k: Vec<u32> = living
+                    .iter()
+                    .map(|&t| campaign.field_knowledge(t)[field].1)
+                    .collect();
+                let (max, min) = (*k.iter().max().unwrap(), *k.iter().min().unwrap());
+                (max - min) * 1_000 / max.max(1)
+            })
+            .max()
+            .unwrap();
+        assert!(
+            widest >= 200,
+            "seed {seed}: every field within {widest} ‰ across towns"
+        );
+    }
 }

@@ -1,0 +1,37 @@
+50 semillas desde 1 · 100 años · reglas careers,trade,state,justice,rumors,unrest,polity,council,rebellion,diplomacy,migration,funerals,floods,spoilage,epidemics,volcano,fire,damage,aftermath,economy,traits,codes · gentle · mediana 8768 ms/partida, p95 11610 ms, 3832 días/s · pared 228424 ms
+finales    civil_war 520‰ · deposition 20‰ · famine 320‰ · riot_cycle 80‰ · continuity 60‰
+medicina   medicine.t0 1000‰ (año 0) · medicine.t1 1000‰ (año 1) · medicine.t2 1000‰ (año 4) · medicine.t3 1000‰ (año 15) · medicine.t4 960‰ (año 58) · medicine.t5 160‰ (año 97) · medicine.t6 0‰ (año -)
+rangos     rank 1 1000‰ · rank 2 1000‰ · rank 3 1000‰ · rank 4 1000‰ · rank 5 1000‰ · rank 6 1000‰
+en rango   rank 1 494‰ · rank 2 263‰ · rank 3 104‰ · rank 4 81‰ · rank 5 43‰ · rank 6 13‰
+estatutos  gravamen de riqueza a 500 ‰ del tipo base 8‰ · gravamen de riqueza a 1000 ‰ del tipo base 240‰ · gravamen de riqueza a 1500 ‰ del tipo base 752‰ · arancel a mercaderes a 0 ‰ de la venta 0‰ · arancel a mercaderes a 50 ‰ de la venta 212‰ · arancel a mercaderes a 150 ‰ de la venta 788‰ · gasto en obras a 100 ‰ de lo que excede la reserva 0‰ · gasto en obras a 300 ‰ de lo que excede la reserva 0‰ · gasto en obras a 600 ‰ de lo que excede la reserva 1000‰ · presupuesto de la guardia a 1 monedas por habitante y mes 668‰ · presupuesto de la guardia a 3 monedas por habitante y mes 156‰ · presupuesto de la guardia a 6 monedas por habitante y mes 176‰
+                   mediana       p90       mín       máx
+population            1703      1969       536      2056
+deaths                3370      3671      2811      3779
+hunger_deaths          675       846       408      1211
+riots                  141       195        83       255
+depositions             34        52        18        55
+risings                 13        20         6        27
+wars                    18        22         9        25
+migrants                77       176         1       340
+median_wealth         1676      3158       874      5770
+gini_permille          659       706       594       742
+top10_percent           45        52        39        58
+price_max               68        68        68        68
+medicine_tier            4         5         3         5
+discoveries_gained         0         0         0         0
+discoveries_lost         0         0         0         0
+distinct_town_sets         0         0         0         0
+11 avisos:
+  NOT_BUILT   ending line_extinct — designed, no rule in the sim can produce it
+  NOT_BUILT   ending institution_dissolves — designed, no rule in the sim can produce it
+  DEAD        discovery medicine.t6 — 0/50 (0‰)
+  DEAD        statute gravamen de riqueza a 500 ‰ del tipo base — 2/250 (8‰)
+  DOMINANT    statute gravamen de riqueza a 1500 ‰ del tipo base — 188/250 (752‰)
+  DEAD        statute arancel a mercaderes a 0 ‰ de la venta — 0/250 (0‰)
+  DOMINANT    statute arancel a mercaderes a 150 ‰ de la venta — 197/250 (788‰)
+  DEAD        statute gasto en obras a 100 ‰ de lo que excede la reserva — 0/250 (0‰)
+  DEAD        statute gasto en obras a 300 ‰ de lo que excede la reserva — 0/250 (0‰)
+  DOMINANT    statute gasto en obras a 600 ‰ de lo que excede la reserva — 250/250 (1000‰)
+  DOMINANT    statute presupuesto de la guardia a 1 monedas por habitante y mes — 167/250 (668‰)
+informe: docs/audit/game_revision2_2026-12-16.json
+determinismo: 50 semillas idénticas en dos pasadas

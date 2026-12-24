@@ -2,7 +2,7 @@
 //! and three weather views, composed from the validated tiles. Lighting swaps each colour for its palette partner.
 
 use crate::character::Character;
-use crate::island::{build_island, Island, H, TS, W};
+use crate::island::{Island, H, TS, W};
 use crate::layout::{variant_id, VILLAGE_FOLK, VILLAGE_LAYOUT};
 use crate::palette::{hex_str, Palette};
 use crate::pyjson::J;
@@ -218,9 +218,4 @@ pub fn check_scene(s: &Scene, pal: &Palette) -> Result<Vec<String>, String> {
         used.insert(hex_str([p[0], p[1], p[2]]));
     }
     Ok(used.into_iter().collect())
-}
-
-/// Keep the island builder reachable from here for callers that only need scenes.
-pub fn island_for(images: &BTreeMap<String, RgbaImage>) -> Result<Island, String> {
-    build_island(images, "strata-island-a")
 }

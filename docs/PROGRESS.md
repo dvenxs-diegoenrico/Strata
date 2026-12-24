@@ -1,5 +1,265 @@
 # STRATA — progress log
 
+## Leyes de era que se derogan, una ronda que no cobra dos veces, y paquetes de era archivados
+
+**Por qué.** Medida en el mapa del juego (50 semillas × 100 años), la capa `era_rules` hacía que las leyes solo se
+acumularan: Granero común en el 100 % de los pueblos, Tierras comunales en el 99 %, Cercamientos en el 1 % y Despensas
+privadas en ninguno; motines 135 contra 108 sin la capa y la peor semilla con 176 habitantes (728 sin la capa).
+
+**Construido.** (1) Derogación (`campaign/era_repeal.rs`, `data/world/era_council.json`): una vez al año, antes de
+proponer, el concejo puede llevar a votación derogar la ley en vigor que más rechaza (postura × peso × favor < 0) si
+lleva al menos 8 años; misma vía que un estatuto (decreto, consejo o referéndum); deshace sus efectos permanentes, mueve
+el favor al revés y la ley espera el plazo habitual para volver. Crónica: «propone derogar la ley «…»: derogada / se
+mantiene». (2) Ablaciones para buscar la causa de los motines (20 semillas): quitar los efectos de descontento de los
+paquetes no cambia nada (118 contra 119), quitar el agravio de los grupos tampoco (125); quitar los estatutos, sí (106).
+El culpable es «Ronda nocturna»: ya paga su guardia con sus efectos (+30 ‰ de guardia, −10 monedas por habitante) y
+además fijaba el estatuto de guardia en «medio», que vuelve a cobrar a los hogares. Se quita ese estatuto. (3) Paquetes
+archivados: el texto anterior de `origins-frontier.json` queda en `data/era_rules/archive/origins-frontier.v1.json`;
+una partida guardada con su huella se reproduce con él (`era_set::set_for`, `Campaign::use_era_fingerprint`) en vez de
+rechazarse. Así `game_eras.save` (congelado) sigue llegando a su mundo: es la regla 6 aplicada a los paquetes, y sustituye
+a la vieja norma de «una huella nueva deja de cargar las partidas».
+
+**Medido** (`docs/audit/game_map_era_rules_2026-12-24.*`, mapa del juego, 50 semillas, determinismo idéntico):
+
+| | Sin `era_rules` | Antes | Ahora |
+|---|---|---|---|
+| Motines (mediana) | 108 | 135 | 123 |
+| Población final (mediana, peor semilla) | 1636, 728 | 1582, 176 | 1662, 712 |
+| Destituciones / alzamientos | 27 / 10 | 32 / 13 | 31 / 12 |
+| Finales: guerra civil / continuidad (‰) | 520 / 160 | 500 / 100 | 560 / 60 |
+| Conjuntos de leyes distintos entre los 5 pueblos (mediana) | — | 1-2 | 5 |
+| Ley más extendida / menos | — | 100 % / 0 % | 85 % (escuela) / 13 % (cercamientos) |
+
+La muestra de la puerta 4 (3 semillas × 25 años) sale peor (174 motines contra 144): es la parte de fundación y pocas
+semillas; manda la medida de 50 semillas × 100 años.
+
+**Preguntas abiertas.** La capa sigue agitando (+14 % de motines, menos finales de continuidad): no entra en el juego.
+Queda medir qué más lo causa (las 300 tiradas de sucesos de facción, el coste de legitimidad de las votaciones). Falta
+el paquete de la era mercantil.
+
+## Las reglas siguen a la era: un paquete por era (capa `era_rules`, sin versión nueva)
+
+**Construido.** `campaign/era_set.rs` une los paquetes de `data/era_rules/` en un conjunto ordenado por era: cada ley,
+suceso y modificador lleva el índice de su era y la capa solo lo ofrece cuando la isla la ha alcanzado
+(`Campaign::era_index`, de la capa de saber). Las leyes ya aprobadas siguen en vigor si la era retrocede. Las
+condiciones que nombran leyes y las exclusiones se desplazan al unir; un id repetido, una era desconocida, dos paquetes
+de la misma era o un conjunto sin el de la primera era se rechazan. `--era-bundle FILE` sustituye el paquete de su era.
+Paquete nuevo `agrarian-civic.json` («Auge agrario y cívico»): Tierras comunales / Cercamientos (exclusivas;
+cercar pide el arado pesado), Escuela del concejo (pide escritura), Mercado semanal (pide pesas); sucesos «¿De quién es
+el arado?» y «Piden un fuero»; modificadores «Suelo cansado» (sin rotación) y «Casas de los gremios» (con cantería).
+Pasa las cuatro puertas (`validate_rules.mjs`, simulación real con las capas del juego). La puerta 3 pidió un coste al
+mercado: el puesto lo pagan los vendedores pequeños (pueblo −5).
+
+**Decisiones.** (1) La huella de era del guardado sigue siendo la del primer paquete: sin la capa de saber una partida
+nunca sale de la primera era, así que los demás paquetes no actúan en ella, y un cambio en cualquier paquete ya lo
+avisa la huella de reglas del formato 2. Así `game_eras.save` (congelado) sigue cargando y reproduciendo igual. (2) Un
+paquete no puede citar leyes de otro (las condiciones de ley son locales); hace falta si una era quiere derogar leyes
+de la anterior. (3) Las tiradas de sucesos de eras posteriores van detrás de las de la primera: en la primera era la
+secuencia de azar es la de siempre.
+
+**Medido.** El informe del juego (`--juego`, sin `era_rules`) es idéntico byte a byte. Semilla 42 con `era_rules` en
+el juego: tras la era 2 se aprueban Tierras comunales, Escuela y Mercado en casi todos los pueblos; Cercamientos nunca
+(el pueblo pesa más que los propietarios en todos los concejos). Puerta 4, 3 semillas × 25 años: motines 142 contra
+113 sin la capa, como con el primer paquete (144): el segundo no agita más.
+
+**Preguntas abiertas.** Todos los pueblos acaban con las mismas leyes de era (falta derogación y que el favor cambie el
+voto). Falta el paquete de la era mercantil. La capa sigue fuera del juego hasta calibrar la agitación del primer paquete.
+
+## El saber entra en el juego: eras y técnicas visibles, difusión por contacto (2026-12-23)
+
+**Construido.** La capa `discoveries` pasa a `CampaignOptions::GAME` y a `all`. Las partidas guardadas llevan su
+bandera (formato 2, bandera extra 3; formato viejo, bit 19), así que una partida anterior se sigue reproduciendo con la
+capa apagada, como se jugó: no hace falta versión nueva. Lo que ve el jugador: la línea de estado añade la era de la isla;
+el panel Gobierno (O) tiene una sección «Saber» con el emblema de la era (los 7 emblemas ya estaban en
+`assets/packed`), una barra por campo hacia su próxima técnica y las técnicas que domina el pueblo; la crónica ya
+mostraba los sucesos `Discovery` y `Era` con su causa. `campaign/discovery_view.rs` da al panel el progreso por campo y
+los nombres; `strata_panels::government::era_badge` traduce era → emblema (prueba: los 7 existen en el atlas).
+
+**Cambios de reglas al entrar en el juego** (medidos con las pruebas de M2 y de economía, que fallaron con la capa tal
+cual y no se tocaron):
+- La difusión tiraba de cada pueblo hacia el mejor de la isla, aunque estuvieran en guerra: los pueblos se parecían
+  demasiado (semilla 2: rango de población 222 ‰ en el año 100, mínimo 300; solo 2 conjuntos de leyes, mínimo 3). Ahora
+  el saber solo fluye entre pueblos en contacto (DESIGN §9.3): no en guerra, y con pacto o relación ≥ `contactRelation`
+  (0); un pueblo vacío no enseña. Prueba nueva: tras 60 años algún campo difiere ≥ 200 ‰ entre pueblos (medido 375-550).
+- Las tres técnicas agrícolas sumaban +140 ‰ de cosecha y la cosecha superaba el 110 % del consumo (semilla 2: 112 %).
+  Ahora +20/+30/+20 = +70 ‰; la semilla 2 queda en 110 %, justo en el límite: es la primera que vigilar.
+
+**Medido en el mapa del juego.** `strata-audit` medía el mapa fijo del laboratorio (`new_campaign_with_options`,
+`MapRules::Original`); el juego y `strata-report` usan el mapa generado (`new_seeded_campaign`, `MapRules::Settlement`).
+Ahora `--map juego` es el valor por defecto, `--map original` reproduce las líneas base anteriores y cada informe dice su
+mapa. **Todas las líneas base de `docs/audit/` anteriores al 23 de diciembre son del mapa original.** La primera medida
+de esta sección también lo era: queda como `original_discoveries_2026-12-23.*`. 50 semillas × 100 años, capas del juego
+(`docs/audit/game_map_{without_,}discoveries_2026-12-23.*`; con la capa, determinismo idéntico en dos pasadas):
+
+| Métrica (mapa del juego) | Sin saber | Con saber |
+|---|---|---|
+| Finales: guerra civil / destitución / hambruna / motines / continuidad (‰) | 500 / 20 / 280 / 60 / 140 | 520 / 20 / 260 / 40 / 160 |
+| Muertes por hambre (mediana) | 526 | 495 |
+| Población final (mediana, peor semilla) | 1662, 258 | 1636, 728 |
+| Motines / destituciones / alzamientos (mediana) | 123 / 28 / 11 | 108 / 27 / 10 |
+| Medicina T4 (semillas) | 18 % | 18 % |
+| Era 2 / era 3 (semillas, año mediano) | — | 100 % año 18 / 90 % año 77 |
+| Era al final: orígenes / agraria / mercantil (‰) | — | 0 / 100 / 900 |
+| Técnicas ganadas / perdidas (mediana); conjuntos distintos entre pueblos | — | 45 / 9; 3 (2-5) |
+
+En el mapa original (laboratorio) la capa da: guerra civil 52 → 48 %, hambre 609 → 559, y un 14 % de semillas que
+acaban en la era de los orígenes porque la escritura se pierde en toda la isla. En el mapa del juego eso no pasa (0 %).
+Se probó una histéresis (conservar una técnica hasta el 75 % del umbral): bajaba ese 14 % al 10 %, pero en el mapa
+original dejaba la semilla 3 con 334 habitantes (mínimo 400 en `divergence.rs` y `economy.rs`) y la semilla 1 con 2
+conjuntos de leyes. No entra: en el juego no hace falta y rompía dos garantías de M1/M2.
+
+**Decisiones.** (1) Sin versión de replay: el formato guarda qué capas lleva cada partida. (2) Las pruebas que fijaban
+«fuera del juego» se cambiaron a propósito: `the_lab_pulls_in_careers_and_the_game_plays_with_discoveries` y la de «sin la
+capa no cambia nada», que ahora apaga la capa explícitamente. (3) `strata-report --juego` ya la incluye.
+
+**Preguntas abiertas.** En el mapa del laboratorio el campo de letras es el más débil y la escritura se puede perder en
+toda la isla; si el laboratorio importa para el diseño, el remedio es darle a las letras una fuente propia, no histéresis.
+La era 3 llega en el 90 % de las partidas hacia el año 77: es el final de un siglo, pero sin eras 4-7 no hay más
+horizonte. Eras 4-7 siguen sin reglas. El paquete de era (`era_rules`) aún no cambia con la era actual.
+
+## Oficios v2, etapa 2: familias Estado y Fuerza (capa `offices`, bandera 5 del formato 2, fuera de «all» y del juego)
+
+- **Datos:** `data/world/careers_offices.json`, diez escalas después de las de la tierra (DESIGN §10.4): Administración,
+  Recaudación, Diplomacia, Política y Judicatura (Estado); Milicia, Marinería, Guardia, Mercenarios y Espionaje
+  (Fuerza). Mismos 10 títulos y escalera de seis rangos. La capa exige `land`, porque sus índices (9 a 18) siguen a los
+  de la tierra.
+- **Plazas:** cada escala tiene `maxSharePermille` de los adultos en edad de trabajar de su pueblo (de 8 ‰ a 40 ‰, 201 ‰
+  en total) y solo se abre con la capa a la que sirve (`requires`: Recaudación necesita `state`, Guardia y Judicatura
+  `justice`, Milicia y Diplomacia `diplomacy`, Marinería `trade`, Espionaje `rumors`, Política `polity`). Quien se
+  inscribe o cambia de escala tras una caída no puede entrar en una escala cerrada (`closed_tracks`).
+- **Efectos (`campaign/offices.rs`):** la habilidad media de la Guardia sube la vigilancia del pueblo hasta +150 ‰; la de
+  Recaudación sube la probabilidad de atrapar a un evasor hasta +200 ‰ (con al menos 2 guardias o 1 recaudador). Se leen
+  de `office_levels`, que el paso mensual de oficios recalcula, así que cada mes usa el gremio del mes anterior. Las
+  otras ocho escalas solo tienen escalera y sueldo por ahora. Sin la capa los ganchos devuelven su entrada.
+- **Guardado:** bit 5 de la palabra de banderas extra del formato 2 (`OFFICES`); una partida con el bit y sin `land` se
+  rechaza. Elegir oficio en una partida con la capa usa la etiqueta 205 (persona << 5 | escala): 19 escalas no caben en
+  4 bits. Sin la capa, `strata-report --juego` y una partida con `land` dan la misma historia byte a byte.
+- **Lab:** capa `offices` (arrastra `land`), `strata-report --offices`. Pruebas: `tests/offices.rs` (6).
+- **Medido** (`strata-audit --seeds 50`, 100 años, Gentle; `all,land` contra `all,offices`, determinismo idéntico en dos
+  pasadas): motines mediana 137 → 118, destituciones 26 → 21,5, guerras 19 → 15,5, continuidad 100 → 120 ‰, pero la
+  guerra civil como final sube de 380 a 520 ‰ (la de `all`). Población mediana 1603 → 1584,5; la peor semilla sube de
+  172 a 309 habitantes. Las oficinas tienen cerca del 20 % de los trabajadores a 30 años.
+- **Pendiente:** efectos para Milicia (guerras y alzamientos), Judicatura (multas), Diplomacia (pactos), Espionaje
+  (rumores) y Política (votos); calibrar con el balance y decidir si entra al juego.
+
+## Oficios v2, etapa 1: familia Tierra (capa `land`, bandera 4 del formato 2, fuera de «all» y del juego)
+
+- **Datos:** `data/world/careers_land.json` añade cinco escalas después de las cuatro de `careers.json`: Labranza,
+  Pastoreo, Pesca, Bosque y Minería, con 10 títulos (7 a 10 cerrados, como las demás) y la misma escalera de seis
+  rangos. Cada una pesa el terreno del pueblo (comida, pesca, madera, piedra, metal); una escala de la tierra no se
+  abre donde el pueblo no tiene su terreno (no hay pescadores sin caladero).
+- **Elección:** con la capa, la afinidad es el promedio ponderado de valores y temperamento (0 a 1000) en vez de la
+  suma, para que una escala no gane por tener más pesos; luego suma el terreno (`terrainWeight`) y `baseBias`
+  (Comercio +60, para que el comercio marítimo conserve mercaderes). Sin la capa el cálculo, las tiradas y las
+  escalas son exactamente las de siempre: `strata-report --juego` da el mismo resultado byte a byte.
+- **Efectos:** la habilidad de labradores (peso 1000) y pastores (500) sobre toda la fuerza de trabajo sube la
+  cosecha hasta +8 %; la del pescador medio sube la pesca hasta +15 % (con al menos 3 pescadores). Bosque y Minería
+  solo tienen escalera y sueldo: la simulación no usa madera, piedra ni metal todavía. Ganchos: `Campaign::land_food`
+  devuelve 1000 sin la capa.
+- **Guardado:** bit 4 de la palabra de banderas extra del formato 2 (`LAND`); la capa exige oficios. Elegir oficio
+  en una partida con la capa se guarda con la etiqueta 204 (persona << 4 | escala), porque nueve escalas no caben
+  en los 3 bits de la etiqueta 12. `track_count()` sigue dando las 4 escalas base; `all_track_count()` da las 9 y
+  `Campaign::track_total()` las de la partida (el panel de la ficha usa esta).
+- **Lab:** capa `land` (arrastra `careers`), `strata-report --land`. Pruebas: `tests/land.rs` (6).
+- **Medido** (`strata-audit --seeds 50`, 100 años, Gentle; `all` contra `all,land`, determinismo idéntico en dos
+  pasadas): población final mediana 1512 → 1603; muertes por hambre mediana 610 → 572; finales por semilla guerra
+  civil 520 → 380 ‰, hambruna 340 → 380 ‰, continuidad 80 → 100 ‰; medicina T4 en 1 de 50 semillas (antes 0).
+  Más varianza: la semilla 16 (679 habitantes en `all`) cae a 172 por falta de grano. A 30 años en el juego, la
+  tierra tiene entre 35 % y 40 % de los trabajadores, Labranza es la mayor, y Comercio baja de ~45 % a ~35 %.
+- **Pendiente:** calibrar después de la ronda de balance (A6), decidir si entra al juego con una versión, madera,
+  piedra y metal con uso real, y conectar la agricultura de `discoveries.json` a la habilidad de Labranza.
+
+## Auditoría del 15 dic, punto A6: balance (revisión 2 candidata, sin versión nueva)
+
+**Medido.** `strata-audit` con las capas del juego (`--rules all,-era_rules,-discoveries`, 50 semillas, Gentle,
+`--verify-determinism`): `docs/audit/game_revision{0,2}_2026-12-16.*`. Con 8 semillas salen los 12 avisos de la
+auditoría; con 50 salen 12 también (la destitución como final sí aparece, 2 %).
+
+**Causas.**
+- Estatutos (6 avisos): los rebeldes ganan 74 % de los alzamientos (379 de 514) y cada victoria escribe las leyes del
+  pueblo: gravamen 1500, arancel 150, obras 600, guardia 1 (`rebellion.rs`, `rebels_win`). Ninguna regla baja las obras ni
+  toca el arancel; las obras solo suben (descontento, lecciones, concesión tras un empate). Y las opciones altas no
+  cuestan nada en la simulación (el arancel no frena a los mercaderes), así que no hay razón para bajarlas.
+- Medicina (3 avisos): el saber se acerca a puntos ÷ decaimiento; con 5 puntos por erudito y 15 ‰ T4 (6000) no llega.
+- Finales `line_extinct` e `institution_dissolves` (2 avisos): no hay regla que los produzca; es diseño, no balance.
+- Esperanza de vida 28,8 (semilla 42): 27 % muere antes de los 5 años (histórico) y ~2 % de adultos al año; la
+  enfermedad es la primera causa y T3 llegaba en el año 44.
+
+**Revisión 2 (`balance.json`, bloque `revision2`).** Revisión 1 más 8 puntos de saber por erudito (antes 5). Medida
+contra la revisión 0, 50 semillas:
+
+| Métrica | Revisión 0 | Revisión 2 |
+|---|---|---|
+| Medicina T3 / T4 / T5 / T6 (semillas, año mediano) | 90 % año 44 / 0 / 0 / 0 | 100 % año 15 / 96 % año 58 / 16 % año 97 / 0 |
+| Esperanza al nacer, semilla 42 · mediana de semillas 1-7 y 42 | 28,8 · 30,1 | 38,8 · 35,5 |
+| Población final (mediana, mínima) | 1512, 418 | 1707, 456 |
+| Alzamientos (mediana) · victorias rebeldes | 9,5 · 379 de 514 | 13 · 530 de 693 |
+| Finales por pueblo (continuidad / hambruna / motines / guerra civil / destitución, de 250) | 147 / 43 / 23 / 33 / 4 | 150 / 41 / 17 / 40 / 2 |
+| Avisos | 12 | 11 (salen T4 y T5; entra guardia 1 dominante, 668 ‰) |
+
+**Por qué sigue siendo candidata.** Como revisión de las partidas nuevas fallan `tests/divergence.rs` (semilla 1, año
+100: los cinco pueblos con gravamen 1500 y poblaciones parecidas) y `tests/polity.rs` (Historical depone 12 contra 19
+de Gentle en 3 semillas × 30 años). Las dos fallas vienen de los estatutos: más gente da más alzamientos, cada
+victoria rebelde escribe las mismas leyes y los pueblos se parecen. No se aflojan.
+
+**Hipótesis descartadas (medidas, no aplicadas).** (A) Rebeldes más débiles (déficit de legitimidad ÷4): ganan 49 %,
+pero los alzamientos suben de 9 a 12 por semilla y la continuidad cae a 0 en 8 semillas; una victoria del gobierno
+deja la legitimidad baja y el pueblo se vuelve a levantar. (B) Victoria rebelde que mueve cada ley un paso hacia el
+pueblo en vez de escribirla: 15 alzamientos por semilla, guerra civil 750 ‰. (C) Recortar obras cuando hay calma y la
+tesorería está vacía: guerra civil 500 → 875 ‰ en 8 semillas, porque cada propuesta cuesta legitimidad.
+
+**Herramienta.** `strata-report --revision N` juega una partida nueva con esa revisión.
+
+**Decisiones abiertas (diseño).** (1) Darle un costo a cada opción alta de los estatutos (p. ej. el arancel alto
+espanta mercaderes, el gravamen alto hace que los ricos se muden, las obras al 600 dejan la tesorería sin reserva),
+para que la revisión 2 pueda ser la de partidas nuevas. (2) Si T6 debe llegar dentro de los 100 años. (3) Si se
+construyen los finales `line_extinct` e `institution_dissolves` o se quitan del registro.
+
+## Auditoría del 15 dic, puntos A1–A3: guardados que avisan
+
+- Formato de guardado 2 (`replay/format2.rs`): cada dato en su propia palabra, una palabra de banderas con 28
+  bits libres para capas nuevas, la huella de los 37 archivos de reglas incrustados (`rule_files.rs`) y el
+  resumen del mundo al guardar (`replay::state_digest`: fecha, personas, monedas y la forma de la crónica, no
+  su texto).
+- Al cargar, `replay::restore_checked` compara el mundo rehecho con el guardado: igual, reglas cambiadas u
+  otro mundo con las mismas reglas (error de determinismo). El juego muestra el aviso en vez de “Partida
+  cargada.”. Los guardados viejos se siguen cargando sin aviso, porque no traen con qué comparar.
+- `tests/fixtures/saves/`: 38 partidas congeladas, una o más por cada versión de reglas de la 3 a la 35, con
+  el resumen del mundo que debe salir de cada una. Se escribieron con el código de hoy antes de cambiar el
+  formato; una partida guardada en el formato 2 llega al mismo resumen que la misma en el formato viejo.
+- La revisión de bits desconocidos del formato viejo era código muerto (la palabra usa los 32 bits) y clippy
+  lo marcaba como error; ahora esa revisión vive en el formato 2. `cargo clippy` ya no da errores.
+- Cinco pruebas que forjan bits del formato viejo (rasgos, códigos, era, descubrimientos, revisión) usan
+  `replay::encode_legacy`: siguen probando cómo se leen los guardados viejos. El formato 2 tiene sus propias
+  pruebas en `tests/save_format.rs`.
+- La simulación no cambió: `strata-report` da el mismo resultado byte a byte.
+
+## Auditoría del 15 dic, puntos A4, M2, M4 y M7
+
+- **Rust fijo (A4):** `rust-toolchain.toml` pide 1.97.1 con rustfmt, clippy y el destino wasm; cada crate declara
+  `rust-version = 1.97.1` (Bevy 0.20.1 no compila con 1.97.0). La CI usa ese archivo en vez de `stable`.
+- **CI (A4):** sin las bibliotecas de macroquad; clippy con `-D warnings` en la simulación, los paneles y las
+  herramientas, y aparte en Bevy (Linux); un trabajo `rules` corre las pruebas de Node, las compuertas de las
+  reglas de era (con `strata-report` compilado para la compuerta 4) y revisa que `registries.json` esté al día;
+  caché de compilación con `Swatinem/rust-cache`.
+- **Avisos (M7):** clippy queda en cero. `needless_range_loop` se permite en la simulación con su razón: los
+  bucles por número de pueblo leen varias tablas a la vez y deben ir en orden ascendente (regla 8). Se borró
+  `statute_default`, que nadie usaba. Los cambios son mecánicos; `strata-report` da lo mismo byte a byte.
+- **Fundación y guardado (M2):** F5 no guarda mientras se elige el sitio de Puerto; al cargar, si el mundo aún
+  puede fundar Puerto, la fundación se vuelve a abrir (así se recuperan guardados viejos de ese tipo). F9 pide
+  confirmación: una segunda pulsación en tres segundos carga. Prueba nueva en `apps/bevy/tests/headless.rs`.
+- **Documentos (M4):** `strata-report --juego` activa exactamente `CampaignOptions::GAME` (22 capas) y es el
+  comando de verificación de `CLAUDE.md`, que además pide clippy. Arreglados `BEVY_PORT.md` (macroquad ya se
+  retiró), `DESARROLLO.md` (sin `visor` ni `vida`; el arte se regenera con `tools/art-gen`), `TODO.md` (las
+  capas ya están en main) y `PENDIENTE.md` (§9 empezado; incendio no está en “faltan”).
+- **Sin tocar a propósito:** los comentarios “como en el juego de macroquad” en `apps/bevy` y `packages/panels`
+  cuentan de dónde salió cada panel y no son falsos; reescribirlos chocaría con la sesión que trabaja en Bevy.
+  `scripts/lib/rust_sim.mjs` sigue con su lista de 15 capas: es de la sesión de reglas de era, que puede pasar a
+  `--juego`.
+- **Pendiente de la auditoría:** A5 (probar en GPU real, Windows, Mac y navegador) necesita tus equipos; A6
+  (balance antes de los oficios), M1 (carga rápida), M3 (multitud en la CPU), M5 (partir archivos grandes), M6
+  (web) y los puntos bajos siguen abiertos.
+
 ## Bevy, retiro de macroquad
 
 - Se borraron `apps/native`, `vendor/macroquad` y `tools/strata/vendor`; Bevy queda como el único juego.

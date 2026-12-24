@@ -10,8 +10,9 @@ use crate::hash::Hasher;
 use serde::Deserialize;
 use std::sync::{Arc, OnceLock};
 
-/// The bundle every era-rules game uses until eras change during play.
-const EMBEDDED: &str = include_str!("../../../../data/era_rules/origins-frontier.json");
+/// The first era's bundle, for the tests of a single bundle; the layer uses the set (`era_set.rs`).
+#[cfg(test)]
+const EMBEDDED: &str = super::era_set::EMBEDDED[0];
 /// Bits of the save's version word that hold the bundle's fingerprint (see `replay.rs`).
 /// 10 bits: version-word bits 20..=29 (17 codes, 18 this layer, 19 discoveries, 30..=31 the
 /// balance revision).
@@ -198,6 +199,8 @@ pub struct Law {
     pub effects: Vec<Effect>,
     pub stance: [i64; 3],
     pub excludes: u16,
+    /// Index of the era (`discoveries::era_ids`) from which the law can be proposed.
+    pub era: usize,
 }
 
 #[derive(Debug)]
@@ -209,6 +212,8 @@ pub struct FactionEvent {
     pub chance_permille: u64,
     pub cooldown_months: u32,
     pub choices: Vec<(String, Vec<Effect>)>,
+    /// Index of the era from which the event can fire.
+    pub era: usize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -235,6 +240,8 @@ pub struct Modifier {
     pub duration_months: u32,
     pub requires: Vec<Condition>,
     pub effects: Vec<Effect>,
+    /// Index of the era from which the modifier can start.
+    pub era: usize,
 }
 
 #[derive(Debug)]
@@ -250,7 +257,12 @@ pub struct EraRules {
 pub(super) fn embedded() -> Arc<EraRules> {
     static RULES: OnceLock<Arc<EraRules>> = OnceLock::new();
     RULES
-        .get_or_init(|| Arc::new(compile(EMBEDDED).expect("Strata era rule bundle")))
+        .get_or_init(|| {
+            Arc::new(
+                super::era_set::compile_set(&super::era_set::EMBEDDED)
+                    .expect("Strata era rule bundles"),
+            )
+        })
         .clone()
 }
 
@@ -380,6 +392,7 @@ pub fn compile(json: &str) -> Result<EraRules, String> {
             effects: effects(&law.effects)?,
             stance: [s.owners, s.people, s.faithful],
             excludes,
+            era: 0,
         });
     }
     let mut events = Vec::new();
@@ -402,6 +415,7 @@ pub fn compile(json: &str) -> Result<EraRules, String> {
                 .iter()
                 .map(|c| Ok((c.label.clone(), effects(&c.effects)?)))
                 .collect::<Result<_, String>>()?,
+            era: 0,
         });
     }
     let mut modifiers = Vec::new();
@@ -436,11 +450,15 @@ pub fn compile(json: &str) -> Result<EraRules, String> {
             duration_months: m.duration_months,
             requires: conds(&m.requires)?,
             effects: effects(&m.effects)?,
+            era: 0,
         });
     }
+    // Line endings don't count: a Windows checkout turns the bundle into CRLF,
+    // and the same rules must give the same fingerprint everywhere.
+    let text: Vec<u8> = json.bytes().filter(|&b| b != b'\r').collect();
     let [h, _] = Hasher::default()
         .str("era_rules")
-        .bytes(json.as_bytes())
+        .bytes(&text)
         .digest_parts();
     Ok(EraRules {
         era_id: raw.era_id,
@@ -487,5 +505,9 @@ mod tests {
             .fingerprint;
         assert_ne!(a, b);
         assert!(a < 1 << FINGERPRINT_BITS);
+        let crlf = compile(&EMBEDDED.replace('\n', "\r\n"))
+            .unwrap()
+            .fingerprint;
+        assert_eq!(a, crlf, "line endings must not change the fingerprint");
     }
 }

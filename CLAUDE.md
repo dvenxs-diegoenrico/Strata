@@ -12,7 +12,10 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
     kinship, inheritance), `rules.rs` (tables from `data/`), `ledger.rs` (grain/coin market).
   - `demo_world.rs` world + monthly engine kept to replay old saves; `terrain.rs` map generator.
   - `calendar.rs`, `hash.rs`, `rng.rs` primitives pinned to the TypeScript reference (`27271b3`).
-  - `replay.rs` binary save (seed + ordered commands, versioned); `reports.rs` read-only views
+  - `replay.rs` binary save (seed + ordered commands, versioned; layout 2 in `replay/format2.rs` also
+    records the rules fingerprint and the digest of the world reached); `rule_files.rs` lists every
+    embedded data file (a new `include_str!` must be added there, a test checks it);
+    `tests/fixtures/saves/` frozen saves per ruleset (add files, never rewrite them); `reports.rs` read-only views
     (life table, descent tree, stats); `stories.rs` read-only story sifter; `bin/strata-report.rs`
     headless runner. Each rule layer (justice, rumors, unrest, polity, council, rebellion, diplomacy,
     migration, funerals, floods, spoilage) is its own file in `campaign/` with its data in
@@ -29,13 +32,27 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - `schemas/world_rules.schema.json` era rule bundles (`data/era_rules/<era_id>.json`: laws, faction events, world
   modifiers). `scripts/` (Node, no deps): `extract_registries.mjs` derives `data/registries/registries.json` from real
   data; `validate_rules.mjs` (4 gates; gate 4 runs `strata-report` when it is built, else a JS model);
-  `generate_era_rules.mjs` (LLM draft + validate). The sim embeds `origins-frontier.json` in the `era_rules` layer
-  (`campaign/era_rules.rs` parses, `era_layer.rs` applies; replay version-word bit 18 + 10-bit bundle fingerprint in bits 20-29, no version bump; bit 17 is `codes`).
+  `generate_era_rules.mjs` (LLM draft + validate). The sim embeds one bundle per era (`origins-frontier.json`,
+  `agrarian-civic.json`) as a set (`campaign/era_set.rs`): an era's laws, events and modifiers act only once the island
+  reaches that era (discovery layer); passed laws stay. `--era-bundle FILE` replaces its era's slot. The save keeps the
+  first bundle's fingerprint; changes to the others show through `rule_files`. When the first bundle changes, put its old
+  text in `data/era_rules/archive/` (and `ARCHIVE` in `era_set.rs`, `rule_files.rs`): saves made with it then load and
+  replay with it instead of being refused. Councils repeal era laws they now oppose (`era_repeal.rs`,
+  `data/world/era_council.json`). (`campaign/era_rules.rs` parses, `era_layer.rs` applies; replay version-word bit 18 + 10-bit bundle fingerprint in bits 20-29, no version bump; bit 17 is `codes`).
   It is off in the game and out of the Lab's `all` until calibrated.
 - Discovery layer (`campaign/discoveries.rs`, `data/world/discoveries.json`, DESIGN §9): per-town knowledge per field,
   techniques with prerequisites (held while knowledge stays over the threshold), eras as labels that follow what is held
-  (can fall back; eras 4-7 have `requires: null`). Version-word bit 19, needs `careers`; off in the game and out of `all`.
-  Its hooks (harvest, watch, theft, fire, rebuild, `rank_closed`) return their input unchanged when the layer is off.
+  (can fall back; eras 4-7 have `requires: null`). Knowledge diffuses only between towns in contact (no war; a pact or
+  relation >= `contactRelation`). Legacy version-word bit 19 / layout-2 extra flag 3, needs `careers`; **on in the game
+  and in `all`** since 2026-12-23. Its hooks (harvest, watch, theft, fire, rebuild, `rank_closed`) return their input
+  unchanged when the layer is off. `discovery_view.rs` gives the panels field progress and technique names; the
+  Gobierno panel shows a «Saber» section and the status line the era.
+- Land careers (`campaign/careers.rs` + `data/world/careers_land.json`): five land ladders after the four base ones, chosen
+  with town terrain; farming/fishing skill raise food (`land_food`). Layout-2 extra flag bit 4, needs `careers`; career
+  choices use tag 204. Off in the game and out of `all`; without it careers behave exactly as before.
+- Office careers (`campaign/offices.rs` + `data/world/careers_offices.json`): ten State and Force ladders after the land
+  ones, seats capped per town and open only with the layer they serve; guards raise the watch, tax collectors the catch of
+  evaders. Layout-2 extra flag bit 5, needs `land`; career choices use tag 205. Off in the game and out of `all`.
 - `src/audit/` + `bin/strata-audit.rs` headless balance audit: multi-seed runs (`--parallel` gives the same bytes as
   sequential), `--verify-determinism`, endings classified from registry thresholds, dead/dominant flags (<2 % / >65 %),
   `audit_report.json`. Runs stop at year 100 (`END_MONTH`). Baseline reports live in `docs/audit/`.
@@ -43,7 +60,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   cause-chain depth, and list the largest crisis threads; `chains.rs` walks event causes up and down (read-only).
 - Balance revisions (`campaign/balance.rs`, `data/world/balance.json`): a save stores the rule revision it was played
   under in version-word bits 30-31 and replays with it (old saves read 0). New games use `BALANCE_REVISION` (0);
-  `LATEST_REVISION` (1) is a candidate chosen with `World::use_balance_revision` / `strata-audit --revision 1`.
+  `LATEST_REVISION` (2) is a candidate chosen with `World::use_balance_revision` / `strata-audit --revision 2` / `strata-report --revision 2`.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
 
@@ -81,10 +98,11 @@ change tick semantics.
 - Tests first: invariants, determinism and replay equality for every system, then the code.
 - One milestone per branch; do not start the next milestone's work.
 - Before claiming done run, and report the real output of:
-  `cargo fmt --all --check`, `cargo test --workspace --locked --release`, and
-  `cargo run --release -p strata-sim --bin strata-report -- --years 100 --houses --demography --careers
-  --trade --state --justice --rumors --unrest --polity --council --rebellion --diplomacy --migration
-  --funerals --floods --spoilage --economy --series` (the systems the game enables, `CampaignOptions::GAME`).
+  `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked --exclude strata-bevy -- -D warnings`,
+  `cargo test --workspace --locked --release --exclude strata-bevy` (plus `cargo test -p strata-bevy` if you touched
+  the game; on Linux it needs `libwayland-dev libxkbcommon-dev`), and
+  `cargo run --release -p strata-sim --bin strata-report -- --years 100 --juego --houses --demography --series`
+  (`--juego` turns on exactly the systems a new game starts with, `CampaignOptions::GAME`).
   If you touched the art line also run `cargo strata arte validate`. For wasm:
   `rustup target add wasm32-unknown-unknown` then
   `cargo check -p strata-sim --target wasm32-unknown-unknown`.
@@ -94,8 +112,9 @@ change tick semantics.
 - Whenever you create or modify an era rule bundle (`data/era_rules/*.json`) or the schema, run
   `node scripts/validate_rules.mjs <file>` and fix every gate error until it exits `0`; never loosen a gate to pass. If you
   changed the data the registries come from, run `node scripts/extract_registries.mjs` first. Build
-  `cargo build --release -p strata-sim` first so gate 4 runs the real sim. Changing the embedded bundle changes its
-  fingerprint: saves made with the old one stop loading (on purpose); say so in `docs/PROGRESS.md`.
+  `cargo build --release -p strata-sim` first so gate 4 runs the real sim. Changing the first era's bundle changes its
+  fingerprint: archive the old text (see the era-rules entry) so saves made with it still replay; say so in
+  `docs/PROGRESS.md`.
 - Read the `strata-report` output after each milestone; if the history is boring, fix rules before UI.
 - Update `docs/PROGRESS.md` at the end of each milestone (built, decisions, open questions, next).
 
@@ -105,7 +124,8 @@ change tick semantics.
   Small files (< 400 lines where practical). Pure functions where possible.
 - Validate at boundaries (saves, commands, CLI args, data files); trust types inside the sim.
 - Names follow DESIGN.md terms: agent, cohort, rank, gate, codex, mutator, story. UI text is Spanish.
-- `cargo fmt` is part of done; avoid adding clippy warnings (existing ones are not yours to mass-fix).
+- `cargo fmt` and a clean `cargo clippy` are part of done: CI fails on any clippy warning. The Rust version is
+  pinned in `rust-toolchain.toml`; raise it on purpose, in its own commit.
   Commit messages: imperative, explain why.
 
 ## Commands
@@ -115,7 +135,8 @@ change tick semantics.
 - `cargo test --workspace --locked` (the century campaign test takes about a minute; use `--release`)
 - `strata-report`: `cargo run --release -p strata-sim --bin strata-report -- [--seed 42] [--years 100]
   [--founders 1100] [--historical] [--map] [--houses] [--family ID] [--demography]
-  [--tree auto|ID] [--stats] [--stories] [--load FILE] [--record FILE]` plus the rule layers, each
+  [--tree auto|ID] [--stats] [--stories] [--load FILE] [--record FILE]`, `--juego` (every layer the game
+  enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
   `--discoveries` (knowledge, techniques and eras per town), `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
@@ -123,5 +144,7 @@ change tick semantics.
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.
 - `strata-audit`: `cargo run --release -p strata-sim --bin strata-audit -- [--seeds 50] [--seed-start 1] [--years 100]
-  [--rules all] [--revision N] [--parallel] [--verify-determinism] [--json audit_report.json]` (exit 1 if determinism breaks).
+  [--rules all] [--revision N] [--map juego|original] [--parallel] [--verify-determinism] [--json audit_report.json]`
+  (exit 1 if determinism breaks). `--map juego` (default) is the generated map new games use; `original` is the Lab's fixed
+  map, which every baseline before 2026-12-23 used.
 - In the game: `F` linage panel (descent tree, stats), `C` chronicle, `P` census, `S` followed, `G` guide, `O` government, `H` stories.

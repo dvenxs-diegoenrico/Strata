@@ -7,6 +7,7 @@ use strata_sim::demo_world::{World, TOWN_COUNT, TOWN_NAMES};
 
 use crate::command::Command;
 use crate::sheet::{Action, Item, Sheet, Tone};
+use crate::text::wrap;
 
 /// The warnings a town is under (floods, outbreaks, eruptions, fires), each with whether it is
 /// urgent. Days are shown within the year, as the native panel does.
@@ -178,6 +179,7 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
     if peace {
         right.push(Item::Line("En paz.".into(), Tone::Muted));
     }
+    knowledge(campaign, town, right);
     for (label, allowed, command) in [
         (
             "Levantar diques",
@@ -201,4 +203,109 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
         }
     }
     sheet
+}
+
+/// The badge of each era in the packed icon sheet (`data/art/recipes/era_signifiers.json`).
+pub fn era_badge(era: &str) -> &'static str {
+    match era {
+        "agrarian-civic" => "era-agrarian",
+        "mercantile-industrial" => "era-industrial",
+        "grid-broadcast" => "era-grid",
+        "internet-network" => "era-network",
+        "automated-bio" => "era-bio",
+        "strata-horizon" => "era-horizon",
+        _ => "era-origins",
+    }
+}
+
+/// The island's era and what this town knows, when the discovery layer is on: a bar per field
+/// towards its next technique, and the techniques the town holds.
+fn knowledge(campaign: &Campaign, town: usize, out: &mut Vec<Item>) {
+    let Some((era, label)) = campaign.current_era() else {
+        return;
+    };
+    out.push(Item::Gap);
+    out.push(Item::Heading("Saber".into()));
+    out.push(Item::Badge {
+        icon: era_badge(era),
+        text: format!("Era de la isla: {label}"),
+    });
+    for field in campaign.field_progress(town) {
+        let (name, max) = match field.next {
+            Some((next, threshold)) => (format!("{} → {next}", field.label), threshold),
+            None => (
+                format!("{} (todo dominado)", field.label),
+                field.points.max(1),
+            ),
+        };
+        out.push(Item::Meter {
+            name,
+            value: field.points.min(max),
+            max,
+        });
+    }
+    let held = campaign.technique_labels(town);
+    if held.is_empty() {
+        out.push(Item::Line(
+            "Aún no domina ninguna técnica.".into(),
+            Tone::Muted,
+        ));
+    } else {
+        for line in wrap(&format!("Domina: {}.", held.join(", ")), 46) {
+            out.push(Item::Line(line, Tone::Plain));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use strata_sim::campaign::{era_ids, CampaignOptions, Difficulty};
+
+    #[test]
+    fn every_era_has_its_own_badge_in_the_packed_sheet() {
+        let manifest = include_str!("../../../assets/packed/manifest.json");
+        let mut seen = Vec::new();
+        for era in era_ids() {
+            let badge = era_badge(era);
+            assert!(
+                manifest.contains(&format!("\"icon_system_origins_{badge}_intact\"")),
+                "{era}: no {badge} badge packed"
+            );
+            assert!(!seen.contains(&badge), "{era} shares {badge}");
+            seen.push(badge);
+        }
+    }
+
+    #[test]
+    fn the_government_shows_the_era_and_what_the_town_knows() {
+        let mut world =
+            World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        // Five years of months: knowledge has started to gather.
+        for _ in 0..60 {
+            world.advance();
+        }
+        let sheet = sheet(&world, 0);
+        assert!(sheet.right.contains(&Item::Heading("Saber".into())));
+        assert!(sheet.right.iter().any(|item| matches!(
+            item,
+            Item::Badge { icon, text } if icon.starts_with("era-") && text.starts_with("Era de la isla:")
+        )));
+        let meters = sheet
+            .right
+            .iter()
+            .filter(|item| matches!(item, Item::Meter { value, max, .. } if value <= max))
+            .count();
+        assert_eq!(meters, 4, "one bar per field of knowledge");
+        let off = CampaignOptions {
+            discoveries: false,
+            ..CampaignOptions::GAME
+        };
+        let world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, off);
+        assert!(!sheet_of(&world).contains(&Item::Heading("Saber".into())));
+    }
+
+    fn sheet_of(world: &World) -> Vec<Item> {
+        sheet(world, 0).right
+    }
 }

@@ -138,7 +138,7 @@ impl Campaign {
             return Filing::Honest;
         }
         self.justice_totals.evasions += 1;
-        if u64::from(roll(rng, 1_000)) >= self.watch[town] {
+        if u64::from(roll(rng, 1_000)) >= self.office_catch(town, self.watch[town]) {
             self.justice_totals.evaded += due;
             return Filing::Hidden;
         }
@@ -161,7 +161,8 @@ impl Campaign {
         self.markets[town].firm += paid;
         self.justice_totals.watch_paid += paid;
         let extra = (rule.max_permille - rule.base_permille) * paid / cost.max(1);
-        self.watch[town] = self.era_watch(town, rule.base_permille + extra);
+        self.watch[town] =
+            self.office_watch(town, self.era_watch(town, rule.base_permille + extra));
     }
 
     /// Each adult acts on their weekly day: the poor and unscrupulous may steal.
@@ -295,44 +296,6 @@ fn transfer_to_treasury(
     treasury[town] += amount;
 }
 
-impl World {
-    /// A campaign with every rule set on, including law and justice. Justice needs the state:
-    /// the watch is paid from the treasury.
-    pub fn new_campaign_with_law(seed: u32, founders: u32, difficulty: Difficulty) -> Self {
-        Self::new_campaign_with_options(
-            seed,
-            founders,
-            difficulty,
-            CampaignOptions {
-                careers: true,
-                trade: true,
-                state: true,
-                justice: true,
-                rumors: false,
-                unrest: false,
-                polity: false,
-                council: false,
-                rebellion: false,
-                diplomacy: false,
-                migration: false,
-                funerals: false,
-                floods: false,
-                spoilage: false,
-                epidemics: false,
-                volcano: false,
-                fire: false,
-                damage: false,
-                aftermath: false,
-                economy: false,
-                traits: false,
-                era_rules: false,
-                discoveries: false,
-                codes: false,
-            },
-        )
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -363,6 +326,8 @@ mod tests {
             traits: false,
             era_rules: false,
             discoveries: false,
+            land: false,
+            offices: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

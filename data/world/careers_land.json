@@ -1,0 +1,290 @@
+{
+  "terrainWeight": 4,
+  "baseBias": {
+    "trade": 60
+  },
+  "tracks": [
+    {
+      "id": "farmer",
+      "name": "Labranza",
+      "values": {
+        "family": 2,
+        "order": 2,
+        "wealth": 1
+      },
+      "traits": {
+        "conscientiousness": 2,
+        "agreeableness": 1
+      },
+      "terrain": {
+        "food": 2
+      },
+      "ranks": [
+        {
+          "title": "Jornalero"
+        },
+        {
+          "title": "Mozo de labranza"
+        },
+        {
+          "title": "Aparcero"
+        },
+        {
+          "title": "Labrador"
+        },
+        {
+          "title": "Labrador acomodado"
+        },
+        {
+          "title": "Hacendado"
+        },
+        {
+          "title": "Terrateniente",
+          "locked": true
+        },
+        {
+          "title": "Señor de la tierra",
+          "locked": true
+        },
+        {
+          "title": "Barón del grano",
+          "locked": true
+        },
+        {
+          "title": "Dueño del precio del pan",
+          "locked": true
+        }
+      ]
+    },
+    {
+      "id": "herder",
+      "name": "Pastoreo",
+      "values": {
+        "freedom": 2,
+        "family": 1,
+        "wealth": 1,
+        "loyalty": 1
+      },
+      "traits": {
+        "agreeableness": 1,
+        "timePreference": 1,
+        "conscientiousness": 1
+      },
+      "terrain": {
+        "food": 1
+      },
+      "ranks": [
+        {
+          "title": "Zagal"
+        },
+        {
+          "title": "Pastor"
+        },
+        {
+          "title": "Mayoral"
+        },
+        {
+          "title": "Ganadero"
+        },
+        {
+          "title": "Criador"
+        },
+        {
+          "title": "Señor de rebaños"
+        },
+        {
+          "title": "Barón ganadero",
+          "locked": true
+        },
+        {
+          "title": "Dueño de las cañadas",
+          "locked": true
+        },
+        {
+          "title": "Señor de la Mesta",
+          "locked": true
+        },
+        {
+          "title": "Rey del ganado",
+          "locked": true
+        }
+      ]
+    },
+    {
+      "id": "fisher",
+      "name": "Pesca",
+      "values": {
+        "freedom": 2,
+        "family": 1,
+        "wealth": 1
+      },
+      "traits": {
+        "riskAppetite": 2,
+        "extraversion": 1,
+        "conscientiousness": 1
+      },
+      "terrain": {
+        "fish": 3
+      },
+      "ranks": [
+        {
+          "title": "Mozo de playa"
+        },
+        {
+          "title": "Marinero de red"
+        },
+        {
+          "title": "Pescador"
+        },
+        {
+          "title": "Patrón de barca"
+        },
+        {
+          "title": "Armador"
+        },
+        {
+          "title": "Señor de la lonja"
+        },
+        {
+          "title": "Dueño de flota",
+          "locked": true
+        },
+        {
+          "title": "Señor del puerto pesquero",
+          "locked": true
+        },
+        {
+          "title": "Barón de la sal",
+          "locked": true
+        },
+        {
+          "title": "Dueño del mar",
+          "locked": true
+        }
+      ]
+    },
+    {
+      "id": "forester",
+      "name": "Bosque",
+      "values": {
+        "freedom": 2,
+        "order": 1,
+        "family": 1,
+        "loyalty": 1
+      },
+      "traits": {
+        "conscientiousness": 1,
+        "openness": 1,
+        "riskAppetite": 1
+      },
+      "terrain": {
+        "wood": 3
+      },
+      "ranks": [
+        {
+          "title": "Leñador"
+        },
+        {
+          "title": "Hachero"
+        },
+        {
+          "title": "Carbonero"
+        },
+        {
+          "title": "Maderero"
+        },
+        {
+          "title": "Capataz forestal"
+        },
+        {
+          "title": "Señor del aserradero"
+        },
+        {
+          "title": "Dueño de montes",
+          "locked": true
+        },
+        {
+          "title": "Barón de la madera",
+          "locked": true
+        },
+        {
+          "title": "Guardián real de bosques",
+          "locked": true
+        },
+        {
+          "title": "Señor de los bosques",
+          "locked": true
+        }
+      ]
+    },
+    {
+      "id": "miner",
+      "name": "Minería",
+      "values": {
+        "wealth": 3,
+        "loyalty": 1,
+        "status": 1
+      },
+      "traits": {
+        "riskAppetite": 2,
+        "conscientiousness": 1
+      },
+      "terrain": {
+        "stone": 1,
+        "metal": 2
+      },
+      "ranks": [
+        {
+          "title": "Peón de mina"
+        },
+        {
+          "title": "Picador"
+        },
+        {
+          "title": "Barrenero"
+        },
+        {
+          "title": "Capataz de mina"
+        },
+        {
+          "title": "Maestro minero"
+        },
+        {
+          "title": "Dueño de vetas"
+        },
+        {
+          "title": "Señor de la mina",
+          "locked": true
+        },
+        {
+          "title": "Barón del metal",
+          "locked": true
+        },
+        {
+          "title": "Señor de la casa de moneda",
+          "locked": true
+        },
+        {
+          "title": "Dueño de la montaña",
+          "locked": true
+        }
+      ]
+    }
+  ],
+  "harvest": {
+    "sources": {
+      "farmer": 1000,
+      "herder": 500
+    },
+    "gainPermille": 300,
+    "maxPermille": 80
+  },
+  "catch": {
+    "sources": {
+      "fisher": 1000
+    },
+    "minMembers": 3,
+    "gainPermille": 200,
+    "maxPermille": 150
+  }
+}

@@ -13,8 +13,17 @@
 //!   in some campaigns (2 % of seeds before, see `docs/audit/`);
 //! - rank-4 seats 150 -> 140 per mille of a guild. Seats are cumulative, so exactly rank 3 held
 //!   10 % and rank 4 8 %: small guilds rounded them level and the pyramid broke on some seeds
-//!   (medicine track 80/80 on seeds 9-16 under revision 0). Now 11 % and 7 %. Two other candidates (a calm statute review and a lighter hunger penalty on
-//! legitimacy) were measured and dropped: see `docs/PROGRESS.md`.
+//!   (medicine track 80/80 on seeds 9-16 under revision 0). Now 11 % and 7 %.
+//!
+//! Two other candidates (a calm statute review and a lighter hunger penalty on legitimacy) were
+//! measured and dropped: see `docs/PROGRESS.md`.
+//!
+//! Revision 2 (`balance.json`, `revision2`), on top of revision 1:
+//! - each scholar point is worth 8 medical knowledge instead of 5 (`medicine.json`), so the
+//!   fourth tier comes in 96 % of 50 seeds (0 % under revision 0) and the fifth in 16 %.
+//!   It stays a candidate for the same reason as revision 1 plus `tests/polity.rs` (see
+//!   `docs/PROGRESS.md`). Three statute changes (weaker rebels, rebels that reform one step,
+//!   cutting works when calm and broke) were measured and dropped: each raised risings.
 use super::*;
 use serde::Deserialize;
 use std::sync::OnceLock;
@@ -22,7 +31,7 @@ use std::sync::OnceLock;
 /// The revision new games are played under.
 pub const BALANCE_REVISION: u8 = 0;
 /// The newest revision this program can play and replay.
-pub const LATEST_REVISION: u8 = 1;
+pub const LATEST_REVISION: u8 = 2;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -30,6 +39,15 @@ pub(super) struct Balance {
     revision: u8,
     pub knowledge_decay_permille_per_year: u32,
     pub rank_slots_permille: [u32; RANKS],
+    revision2: Revision2,
+}
+
+/// What revision 2 changes on top of revision 1 (`balance.json`, `revision2`).
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Revision2 {
+    /// Medical knowledge each scholar point is worth (medicine.json: `perScholarPoints`).
+    pub per_scholar_points: u32,
 }
 
 pub(super) fn rules() -> &'static Balance {
@@ -85,5 +103,16 @@ impl Campaign {
         } else {
             original
         }
+    }
+}
+
+impl Campaign {
+    /// Revision 2 rules, or `None` for games played under an earlier revision.
+    pub(super) fn revision2(&self) -> Option<&'static Revision2> {
+        (self.revision >= 2).then(|| &rules().revision2)
+    }
+
+    pub(super) fn scholar_points(&self, original: u32) -> u32 {
+        self.revision2().map_or(original, |r| r.per_scholar_points)
     }
 }

@@ -471,3 +471,67 @@ fn press(app: &mut App, action: Action) {
         });
     app.update();
 }
+
+/// Audit M2: a save made before Puerto is founded used to load into an island that never asked for
+/// Puerto again. Saving now waits for the founding, and F9 asks before it drops the unsaved game.
+#[test]
+fn saving_waits_for_the_founding_and_loading_asks_first() {
+    let mut app = app_on_menu(42);
+    app.update();
+    let path = std::env::temp_dir().join(format!("strata-bevy-found-{}.bin", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    app.world_mut().resource_mut::<Game>().slot = Some(path.clone());
+    carry_out(
+        &mut app,
+        Order::Start {
+            seed: 7,
+            difficulty: Difficulty::Gentle,
+        },
+    );
+    assert!(app.world().resource::<Game>().founding);
+    carry_out(&mut app, Order::Save);
+    assert!(!path.exists(), "no save while Puerto has no site");
+    let notice = app.world().resource::<Game>().notice.clone();
+    assert_eq!(
+        notice.map(|(text, _)| text).as_deref(),
+        Some("Elige dónde fundar Puerto antes de guardar.")
+    );
+
+    let ask = |app: &mut App, now: f64| {
+        app.world_mut()
+            .resource_scope(|world, mut game: Mut<Game>| {
+                world.resource_scope(|world, mut sim: Mut<Sim>| {
+                    let mut panels = world.resource_mut::<Panels>();
+                    game.ask_load(&mut sim, &mut panels, now);
+                })
+            });
+        app.update();
+    };
+    let mut game = app_on_menu(42);
+    game.update();
+    game.world_mut().resource_mut::<Game>().slot = Some(path.clone());
+    game.world_mut().resource_mut::<Game>().founding = false;
+    game.world_mut().resource_mut::<Sim>().skip_days(2);
+    carry_out(&mut game, Order::Save);
+    assert!(path.exists());
+    game.world_mut().resource_mut::<Sim>().skip_days(4);
+    let moved = game.world().resource::<Sim>().world().tick();
+    ask(&mut game, 10.0);
+    assert_eq!(
+        game.world().resource::<Sim>().world().tick(),
+        moved,
+        "one press only asks"
+    );
+    ask(&mut game, 20.0);
+    assert_eq!(
+        game.world().resource::<Sim>().world().tick(),
+        moved,
+        "too late: asks again"
+    );
+    ask(&mut game, 21.0);
+    let _ = std::fs::remove_file(&path);
+    assert!(
+        game.world().resource::<Sim>().world().tick() < moved,
+        "the second press loads"
+    );
+}

@@ -31,27 +31,30 @@ fn new_games_keep_the_default_revision_and_the_old_version_word() {
         world.campaign().unwrap().balance_revision(),
         BALANCE_REVISION
     );
-    assert_eq!(BALANCE_REVISION, 0, "revision 1 is still a candidate");
-    assert_eq!(revision_bits(&replay::encode(&world)), 0);
+    assert_eq!(
+        BALANCE_REVISION, 0,
+        "revisions 1 and 2 are still candidates"
+    );
+    assert_eq!(revision_bits(&replay::encode_legacy(&world)), 0);
 }
 
 #[test]
 fn a_latest_revision_game_saves_it_and_replays_with_it() {
     let world = run(Some(LATEST_REVISION));
-    let bytes = replay::encode(&world);
+    let bytes = replay::encode_legacy(&world);
     assert_eq!(revision_bits(&bytes), u32::from(LATEST_REVISION));
     let restored = replay::restore(&bytes).unwrap();
     assert_eq!(
         restored.campaign().unwrap().balance_revision(),
         LATEST_REVISION
     );
-    assert_eq!(replay::encode(&restored), bytes);
+    assert_eq!(replay::encode_legacy(&restored), bytes);
 }
 
 #[test]
 fn a_revision_zero_save_replays_the_original_rules() {
     let old = run(Some(0));
-    let bytes = replay::encode(&old);
+    let bytes = replay::encode_legacy(&old);
     assert_eq!(revision_bits(&bytes), 0);
     let restored = replay::restore(&bytes).unwrap();
     assert_eq!(restored.campaign().unwrap().balance_revision(), 0);
@@ -59,7 +62,7 @@ fn a_revision_zero_save_replays_the_original_rules() {
         restored.campaign().unwrap().knowledge(),
         old.campaign().unwrap().knowledge()
     );
-    assert_eq!(replay::encode(&restored), bytes);
+    assert_eq!(replay::encode_legacy(&restored), bytes);
 }
 
 #[test]
@@ -89,9 +92,37 @@ fn revision_one_keeps_more_medical_knowledge() {
     );
 }
 
+/// Revision 2 makes each scholar point worth 8 knowledge instead of 5, on top of revision 1's
+/// lighter decay, so the fourth medicine tier comes in most campaigns (see `docs/PROGRESS.md`).
+#[test]
+fn revision_two_learns_medicine_faster_than_revision_one() {
+    let knowledge = |revision: u8| -> u32 {
+        (1..=4)
+            .map(|seed| {
+                let mut world = World::new_campaign_with_options(
+                    seed,
+                    1_100,
+                    Difficulty::Gentle,
+                    CampaignOptions::default(),
+                );
+                world.use_balance_revision(revision).unwrap();
+                for _ in 0..DAYS {
+                    world.advance_day();
+                }
+                world.campaign().unwrap().knowledge()
+            })
+            .sum()
+    };
+    let (one, two) = (knowledge(1), knowledge(2));
+    assert!(
+        two > one,
+        "8 points per scholar must beat 5: {two} <= {one}"
+    );
+}
+
 #[test]
 fn a_save_from_a_newer_revision_is_refused() {
-    let bytes = replay::encode(&run(Some(0)));
+    let bytes = replay::encode_legacy(&run(Some(0)));
     // Sealed again so only the revision can refuse it; the unchanged save still loads.
     let reseal = |revision: u32| {
         let mut data = bytes[..bytes.len() - 8].to_vec();

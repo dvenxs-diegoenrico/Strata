@@ -104,7 +104,7 @@ impl Campaign {
             return;
         }
         let rule = rules();
-        if self.day % DAYS_PER_YEAR == 0 {
+        if self.day.is_multiple_of(DAYS_PER_YEAR) {
             let rng = world.rng.stream("campaign.fire").expect("fire stream");
             for town in 0..TOWN_COUNT {
                 let dry = world.towns[town].weather < rule.dry_below;
