@@ -44,7 +44,11 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - Discovery layer (`campaign/discoveries.rs`, `data/world/discoveries.json`, DESIGN §9): per-town knowledge per field,
   techniques with prerequisites (held while knowledge stays over the threshold), eras as labels that follow what is held
   (can fall back). Techniques marked `late` (printing, steam, banking, electricity... up to eras 4-7) act only with
-  `later_eras` (layout-2 extra flag 6, needs discoveries; on in the game and `all`); without it saves replay as before. Knowledge diffuses only between towns in contact (no war; a pact or
+  `later_eras` (layout-2 extra flag 6, needs discoveries; on in the game and `all`); without it saves replay as before.
+  The letters ladder (`campaign/discoveries/letters.rs`, `data/world/letters.json`, option `letters`, layout-2 extra flag 7)
+  lays tallies-to-paper techniques over the data (new ones appended, indices stable), gives each person `reads`, gates
+  faith/trade/medicine ranks 4+ on reading once a town writes, burns records with fires and lets gazettes stop false tales;
+  with it the yearly step also applies learning/diffusion effects (they never acted before). On in the game and `all`. Knowledge diffuses only between towns in contact (no war; a pact or
   relation >= `contactRelation`). Legacy version-word bit 19 / layout-2 extra flag 3, needs `careers`; **on in the game
   and in `all`** since 2026-12-23. Its hooks (harvest, watch, theft, fire, rebuild, `rank_closed`) return their input
   unchanged when the layer is off. `discovery_view.rs` gives the panels field progress and technique names; the
@@ -63,6 +67,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - Balance revisions (`campaign/balance.rs`, `data/world/balance.json`): a save stores the rule revision it was played
   under in version-word bits 30-31 and replays with it (old saves read 0). New games use `BALANCE_REVISION` (0);
   `LATEST_REVISION` (2) is a candidate chosen with `World::use_balance_revision` / `strata-audit --revision 2` / `strata-report --revision 2`.
+- Politics (`campaign/politics.rs`, `data/world/politics.json`, option `politics`, layout-2 extra flag 8, needs the council):
+  rulers' agendas move the tariff towards their group's favourite when no problem calls; merchants count tariffs. On in the
+  game and `all`. The M2 laws check (`tests/divergence.rs`) runs 12 seeds and needs 10 to pass (PROGRESS, 2026-12-24).
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
 
@@ -141,7 +148,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques and eras per town), `--later-eras`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

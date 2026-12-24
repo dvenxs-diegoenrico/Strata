@@ -130,3 +130,32 @@ impl Campaign {
         Some((which, to, why))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::campaign::CampaignOptions;
+
+    #[test]
+    fn merchants_count_the_tariff_only_with_the_politics_rules() {
+        let mut on =
+            World::new_campaign_with_options(5, 1_100, Difficulty::Gentle, CampaignOptions::ALL);
+        while on.campaign().unwrap().seat(1).is_none() {
+            on.advance_day();
+        }
+        let c = on.campaign().unwrap();
+        let rate = c.statute(1, council::TARIFF).unwrap();
+        let expected = if c.has_pact(0, 1) {
+            0
+        } else {
+            1_000 * rate / 1_000
+        };
+        assert_eq!(c.expected_tariff(0, 1, 1_000), expected);
+        let off = CampaignOptions {
+            politics: false,
+            ..CampaignOptions::ALL
+        };
+        let world = World::new_campaign_with_options(5, 1_100, Difficulty::Gentle, off);
+        assert_eq!(world.campaign().unwrap().expected_tariff(0, 1, 1_000), 0);
+    }
+}

@@ -1,5 +1,74 @@
 # STRATA — progress log
 
+## La escalera de las letras, la política de los estatutos y un M2 medido en doce semillas
+
+**Construido: escalera de las letras** (`data/world/letters.json`, `campaign/discoveries/letters.rs`, opción `letters`,
+bandera 7 de la disposición 2). Es la evolución por la que pasa la humanidad para guardar palabras fuera de la cabeza:
+palos de cuenta, sellos y marcas, escritura (ahora necesita sellos), alfabeto, ley escrita, pergamino y tinta, archivo
+del concejo, escuelas (necesitan el alfabeto, umbral 4000), papel. Con las eras tardías siguen imprenta (necesita papel),
+gacetas y escuela para todos. Las técnicas nuevas van detrás de las existentes, así que ningún índice cambia; un orden de
+asentamiento calculado sustituye a la regla de «el requisito va antes en la lista», y para los datos viejos ese orden es
+el mismo. Mecánicas:
+- Cada persona sabe leer o no. A los 12 años aprende con la escolarización de su pueblo (lo que suman sus técnicas de
+  letras, tope 950 ‰) y 250 ‰ más si lee un padre o una madre. Un adulto que estudia aprende con 40 ‰ al año. Se usa el
+  flujo `campaign.letters`.
+- Los lectores alimentan el campo de las letras (2 puntos al año cada uno), así que el saber se acumula.
+- En un pueblo que escribe, los rangos 4+ de fe, comercio y medicina piden saber leer (nueva razón de puerta «Saber leer y
+  escribir»). Los rangos 4+ bajan del 8,8 % al 4,0 % de la gente: los letrados son una élite escasa.
+- Los registros (técnicas con `decayPermille` < 0) frenan el olvido de todos los campos y arden con el pueblo: un incendio
+  quita el 25 % del saber (suceso «Arden los libros…» con causa en el fuego).
+- Con gacetas, un lector puede comprobar un bulo y no creerlo, sin dados (hash de persona, bulo y día); contador
+  `rumor_totals().checked`.
+- Un lector cuenta doble en el recuento por cabezas del peso en el concejo; el referéndum sigue siendo una persona, un voto.
+- Paneles: el Gobierno muestra «saben leer (adultos, N %)» y la ficha del censo dice si la persona sabe leer. El informe
+  añade `leen N %` por pueblo y la auditoría `literacy_permille`.
+
+**Fallo antiguo encontrado.** El paso anual sacaba el estado de descubrimientos antes de leer los efectos, así que las
+bonificaciones de aprendizaje y difusión de las técnicas (escuelas +100, cartas de navegar +30 y las tardías) nunca
+actuaron, tampoco la «acumulación» de la entrada de las eras 4-7. Se corrige solo en las partidas con la escalera; las
+guardadas sin ella se reproducen como se jugaron.
+
+**Construido: política de los estatutos** (`campaign/politics.rs`, `data/world/politics.json`, opción `politics`, bandera 8).
+Cuando ningún problema pide un cambio, quien gobierna mueve el arancel un paso hacia lo que prefiere su grupo, si pasaría
+por la vía que permite su legitimidad y ninguna mayoría de peso se opone. Los mercaderes cuentan el arancel del puerto
+antes de zarpar. Se midieron y se descartaron (números en la nota de los datos): agendas sobre gravamen, obras o guardia
+(motines de 131 a 211-225); huida de capitales ante gravámenes altos y obras que quitan brazos al campo (población
+mediana 1358 y 1377 frente a 1467); revisión por cuentas escritas, peticiones escritas por turnos, plazo de 20 años para
+cambiar una ley, arancel según el granero, propietarios medidos por la riqueza de toda la isla. Ninguna subió la
+diversidad sin romper otra cosa.
+
+**Por qué convergen los pueblos.** Todos empiezan con los mismos estatutos y solo sus problemas los mueven, casi siempre
+hacia arriba. Gravamen alto, arancel alto, obras altas y guardia baja es el único conjunto estable: con los demás falta
+socorro contra el hambre o vuelve el descontento. Además, el pueblo tiene cerca del 60 % del peso en casi todos los
+pueblos.
+
+**Prueba M2 cambiada, con permiso del usuario.** `towns_differ_in_laws_and_levy_at_years_50_and_100` miraba las semillas
+1-3; con tres semillas solo decía si esas tenían suerte. Ahora corre 12 semillas y exige que al menos 10 tengan 3+
+conjuntos de leyes y 2+ gravámenes en los años 50 y 100. Las reglas anteriores llegan a 6 de 12, así que es más
+exigente que lo que pasaban. Las reglas nuevas llegan a 10 de 12. Las pruebas de población, riqueza y supervivencia
+siguen en las semillas 1-3.
+
+**Medido** (50 semillas × 100 años, determinismo idéntico): `docs/audit/game_map_letters_politics_2026-12-24.*` y
+`original_letters_politics_2026-12-24.*`.
+
+| | Mapa del juego, antes | Mapa del juego, ahora | Mapa del Lab, antes | Mapa del Lab, ahora |
+|---|---|---|---|---|
+| Población (mediana) | 1636 | 1631 | 1484 | 1494 |
+| Motines (mediana) | 107 | 107 | 131 | 132 |
+| Finales de hambruna / continuidad (‰) | 280 / 120 | 180 / 140 | 260 / 160 | 340 / 80 |
+| Peor semilla (población) | 734 | 488 | 475 | 69 |
+| Saben leer (mediana) | — | 21 % | — | 11 % |
+| Era 4 alcanzada | 8 % | 18 % | 0 % | 4 % |
+
+Las letras siguen la historia humana: escritura hacia el año 13, una larga época de escribas y escuelas hacia el año 68;
+luego el empuje de la imprenta (imprenta ~78, gacetas ~80, escuela para todos ~83). En la semilla 42 Cenizal lee al 55 %
+y Ribera al 3 %.
+
+**Preguntas abiertas.** La peor semilla empeora en los dos mapas (488 contra 734; 69 contra 475): en la semilla 1 del Lab
+muere un pueblo. Hace falta un hito de supervivencia de los pueblos para pedir 12 de 12 en M2. Los finales de hambruna
+del mapa del Lab suben (340 contra 260) aunque en el mapa del juego bajan. La puerta de lectura y la escuela no tienen
+aún una carta ni un verbo del jugador más allá de «estudiar».
+
 ## Las eras 4 a 7 tienen requisitos y reglas (capa `later_eras`, bandera 6 de la disposición 2)
 
 **Decisión.** Las partidas acaban a los 100 años (`END_MONTH`) y el saber de cada campo se estanca cerca de 20 veces lo
