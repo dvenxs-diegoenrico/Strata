@@ -129,16 +129,53 @@ pub fn find(id: &str) -> Option<&'static Model> {
 
 /// Adds `part` to `into`, turned by `yaw` around the vertical axis and set down at `at`.
 pub fn place(into: &mut ReliefMesh, part: &ReliefMesh, at: Point, yaw: f32) {
+    place_scaled(into, part, at, yaw, 1.0);
+}
+
+/// `place`, with the model grown or shrunk by `scale` about its foot: a young tree, a big house.
+pub fn place_scaled(into: &mut ReliefMesh, part: &ReliefMesh, at: Point, yaw: f32, scale: f32) {
     let (s, c) = yaw.sin_cos();
     let turn = |p: &Point| -> Point { [p[0] * c - p[2] * s, p[1], p[0] * s + p[2] * c] };
     let base = into.positions.len() as u32;
     into.positions.extend(part.positions.iter().map(|p| {
         let p = turn(p);
-        [p[0] + at[0], p[1] + at[1], p[2] + at[2]]
+        [
+            p[0] * scale + at[0],
+            p[1] * scale + at[1],
+            p[2] * scale + at[2],
+        ]
     }));
     into.normals.extend(part.normals.iter().map(turn));
     into.colors.extend(&part.colors);
     into.indices.extend(part.indices.iter().map(|i| i + base));
+}
+
+/// Moves a mesh sideways so its footprint is centred on the origin. A model drawn off centre (a
+/// ruin with its rubble to one side, a leaning palm) then takes up the middle of its spot.
+pub fn centre(mesh: &mut ReliefMesh) {
+    if mesh.positions.is_empty() {
+        return;
+    }
+    let (low, high) = bounds(mesh);
+    let (cx, cz) = ((low[0] + high[0]) / 2.0, (low[2] + high[2]) / 2.0);
+    for p in &mut mesh.positions {
+        p[0] -= cx;
+        p[2] -= cz;
+    }
+}
+
+/// Repaints a mesh: every face of a `from` color takes its `to` color. Both are palette names,
+/// so a repainted model is still painted from the palette.
+pub fn repaint(mesh: &mut ReliefMesh, palette: &Palette, pairs: &[(&str, &str)]) {
+    let swaps: Vec<([f32; 4], [f32; 4])> = pairs
+        .iter()
+        .filter_map(|(from, to)| Some((palette.get(from)?.linear(), palette.get(to)?.linear())))
+        .collect();
+    for color in &mut mesh.colors {
+        if let Some((_, to)) = swaps.iter().find(|(from, _)| from == color) {
+            *color = *to;
+        }
+    }
 }
 
 /// Lowest and highest corner of a mesh.

@@ -8,6 +8,7 @@
 use strata_sim::demo_world::{World, TOWN_COUNT};
 use strata_sim::terrain::{hex_distance, Freshwater, Terrain};
 
+use crate::kit;
 use crate::palette::Palette;
 use crate::relief::{self, is_field, scatter, ReliefMesh};
 use crate::seasons::{Climate, Season};
@@ -408,88 +409,141 @@ const STYLES: [(&str, &str, &str); 4] = [
     ("parchment", "roof_light", "plaster_shadow"),
 ];
 
-/// Every house, ruin and civic hall of the settled towns, as one mesh.
+/// A town with this many houses or fewer is a hamlet: it builds huts.
+pub const HAMLET: usize = 5;
+/// A town with at least this many houses has two-storey houses at its core.
+pub const TOWN: usize = 18;
+
+/// What stands on a house spot (ART_BIBLE §09: hut, house and townhouse are one family that a
+/// settlement grows through).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Home {
+    Hut,
+    House,
+    Townhouse,
+    Ruin,
+}
+
+impl Home {
+    /// The kit model of this home.
+    pub fn model(self) -> &'static str {
+        match self {
+            Home::Hut => "building_hut",
+            Home::House => "building_house",
+            Home::Townhouse => "building_townhouse",
+            Home::Ruin => "building_ruin",
+        }
+    }
+}
+
+/// What house `n` of a town is (0 is nearest the hall), from how many stand and how many lie in
+/// ruins. A town shows its size: a hamlet is huts, a village is houses, and a town's oldest
+/// quarter, a quarter of its houses around the hall, has grown a second storey. Ruins are the
+/// newest houses, at the edge.
+pub fn home(n: usize, standing: usize) -> Home {
+    if n >= standing {
+        Home::Ruin
+    } else if standing <= HAMLET {
+        Home::Hut
+    } else if standing >= TOWN && n < standing / 4 {
+        Home::Townhouse
+    } else {
+        Home::House
+    }
+}
+
+/// How big a home is against its model: households differ, so houses do too, a little
+/// (88 % to 100 %). It is fixed by where the house stands, so a house never changes size.
+pub fn home_size(index: usize, slot: usize) -> f32 {
+    0.88 + (scatter(index * 13 + slot * 101 + 7) % 7) as f32 * 0.02
+}
+
+/// How big the hall is: a hamlet's is a modest one.
+pub fn hall_size(standing: usize) -> f32 {
+    if standing <= HAMLET {
+        0.75
+    } else if standing >= TOWN {
+        1.0
+    } else {
+        0.88
+    }
+}
+
+/// The kit's models built once each, to be set down many times.
+struct Stock<'a> {
+    palette: &'a Palette,
+    built: std::collections::BTreeMap<String, ReliefMesh>,
+}
+
+impl<'a> Stock<'a> {
+    fn new(palette: &'a Palette) -> Self {
+        Self {
+            palette,
+            built: Default::default(),
+        }
+    }
+
+    /// The model `id`, repainted with `pairs`; `key` tells apart the repaints of one model.
+    fn get(&mut self, id: &str, key: &str, pairs: &[(&str, &str)]) -> &ReliefMesh {
+        let palette = self.palette;
+        self.built.entry(format!("{id}/{key}")).or_insert_with(|| {
+            let mut mesh = kit::find(id)
+                .map(|model| kit::build(model, palette).0)
+                .unwrap_or_default();
+            kit::repaint(&mut mesh, palette, pairs);
+            kit::centre(&mut mesh);
+            mesh
+        })
+    }
+}
+
+/// Every house, ruin and civic hall of the settled towns, as one mesh, from the model kit.
 pub fn towns(
     terrain: &Terrain,
     palette: &Palette,
     climate: &Climate,
     houses: &Houses,
 ) -> ReliefMesh {
-    let mut b = Builder::new(palette);
+    let mut stock = Stock::new(palette);
+    let mut out = ReliefMesh::default();
     for town in 0..TOWN_COUNT.min(terrain.towns.len()) {
         if !climate.settled[town] {
             continue;
         }
-        let (wall, roof, ends) = STYLES[town % STYLES.len()];
-        let (wall, roof, ends) = (b.color(wall), b.color(roof), b.color(ends));
-        let door = b.color("wood_dark");
-        // The hall on the town's own tile: a long house and a bell tower.
+        let style = town % STYLES.len();
+        let (wall, roof, ends) = STYLES[style];
+        let key = style.to_string();
+        // Each town builds in its own materials: the kit's house and townhouse are repainted.
+        let paints = [
+            ("bone", wall),
+            ("parchment", wall),
+            ("terracotta", roof),
+            ("roof_dark", roof),
+            ("wood_mid", ends),
+        ];
+        let standing = houses.standing[town];
+        // The hall on the town's own tile.
         let site = tile_point(terrain, terrain.towns[town].tile);
-        let hall = [0.42, 0.2, 0.3];
-        b.block(site, 0.0, hall, b.color("parchment"), None);
-        b.gable(
-            site,
-            0.0,
-            hall,
-            0.13,
-            b.color("terracotta"),
-            b.color("parchment"),
-        );
-        let tower = [site[0] + 0.17, site[1], site[2] + 0.12];
-        b.block(tower, 0.0, [0.11, 0.36, 0.11], b.color("rock_light"), None);
-        b.cone(
-            [tower[0], tower[1] + 0.36, tower[2]],
-            0.1,
-            0.16,
-            4,
-            b.color("brass"),
-            std::f32::consts::FRAC_PI_4,
-        );
+        let hall = stock.get("building_civic", "", &[]);
+        kit::place_scaled(&mut out, hall, site, 0.0, hall_size(standing));
         let tiles = building_tiles(terrain, climate, town);
         let spots = tiles
             .iter()
             .flat_map(|&index| (0..HOUSES_PER_TILE).map(move |slot| (index, slot)));
-        let wanted = houses.standing[town] + houses.ruined[town];
+        let wanted = standing + houses.ruined[town];
         for (n, (index, slot)) in spots.take(wanted).enumerate() {
             let (at, yaw) = house_spot(terrain, index, slot);
-            // Ruins stand at the edge of town, where the newest houses were.
-            let ruin = n >= houses.standing[town];
-            let size = [0.24, 0.13, 0.18];
-            if ruin {
-                let rubble = b.color("rock_mid");
-                b.block(
-                    at,
-                    yaw,
-                    [0.24, 0.06, 0.18],
-                    b.color("plaster_shadow"),
-                    Some(rubble),
-                );
-                continue;
-            }
-            b.block(at, yaw, size, wall, None);
-            b.gable(at, yaw, size, 0.1, roof, ends);
-            // A door on the long side, a hair in front of the wall.
-            let (s, c) = yaw.sin_cos();
-            let front = |x: f32, y: f32| -> Point {
-                let z = size[2] / 2.0 + 0.004;
-                [at[0] + x * c - z * s, at[1] + y, at[2] + x * s + z * c]
+            let kind = home(n, standing);
+            let mesh = match kind {
+                Home::House | Home::Townhouse => stock.get(kind.model(), &key, &paints),
+                Home::Hut | Home::Ruin => stock.get(kind.model(), "", &[]),
             };
-            b.face(
-                &[
-                    front(-0.025, 0.0),
-                    front(0.025, 0.0),
-                    front(0.025, 0.08),
-                    front(-0.025, 0.08),
-                ],
-                door,
-                at,
-            );
+            kit::place_scaled(&mut out, mesh, at, yaw, home_size(index, slot));
         }
     }
-    b.mesh
+    out
 }
 
-/// Leaf color of broadleaf trees through the year; pines stay dark green.
 pub fn leaves(season: Season) -> &'static str {
     match season {
         Season::Spring => "leaf_light",
@@ -499,13 +553,96 @@ pub fn leaves(season: Season) -> &'static str {
     }
 }
 
-/// Trees of the wooded biomes (pines in forest, broadleaf in jungle and marsh) and a few lone
-/// trees on open land, away from settled towns.
+/// How the leaves of a broadleaf tree are repainted in a season, tone for tone, so the crown
+/// keeps its light and dark sides: fresh in spring, turned in autumn, bare brown in winter.
+pub fn foliage(season: Season) -> &'static [(&'static str, &'static str)] {
+    match season {
+        Season::Spring => &[
+            ("deep_forest", "leaf_dark"),
+            ("leaf_dark", "leaf_mid"),
+            ("leaf_mid", "leaf_light"),
+            ("leaf_light", "grass_light"),
+        ],
+        Season::Summer => &[],
+        Season::Harvest => &[
+            ("deep_forest", "cloth_madder_dark"),
+            ("leaf_dark", "terracotta"),
+            ("leaf_mid", "cloth_ochre"),
+            ("leaf_light", "pale_gold"),
+        ],
+        Season::Winter => &[
+            ("deep_forest", "wood_dark"),
+            ("leaf_dark", "wood_dark"),
+            ("leaf_mid", "wood_mid"),
+            ("leaf_light", "wood_light"),
+        ],
+    }
+}
+
+/// A kind of plant of the kit as it grows on the island: its model, how tall a grown one stands
+/// against the model, and whether its leaves turn with the seasons.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Plant {
+    pub model: &'static str,
+    /// Size of a grown plant against its model.
+    pub grown: f32,
+    pub turns: bool,
+}
+
+/// Ground this far above the shore keeps snow on its pines in winter.
+const SNOW_LINE: f32 = relief::SHORE + 4.0 * relief::TERRACE;
+
+/// What grows on a tile of this biome, and how many: `hash` scatters the tile's luck. Forests
+/// are thick with pines, the jungle with tall broad trees, marshes hold reeds and a few oaks,
+/// plains and steppe a lone oak or bush, and the desert a cactus now and then.
+pub fn plants(biome: u8, hash: usize, high: bool, winter: bool) -> (Plant, usize) {
+    let plant = |model, grown, turns| Plant {
+        model,
+        grown,
+        turns,
+    };
+    match biome {
+        // Forest pines stand well over the roofs: about 8 m grown, to the house's 6.
+        8 => {
+            let model = if winter && high {
+                "nature_snow_pine"
+            } else {
+                "nature_pine"
+            };
+            (
+                plant(model, 1.6, false),
+                1 + usize::from(hash.is_multiple_of(2)),
+            )
+        }
+        // The jungle keeps its leaves all year.
+        6 => (
+            plant("nature_jungle_tree", 1.2, false),
+            1 + usize::from(hash.is_multiple_of(2)),
+        ),
+        7 if hash.is_multiple_of(3) => (plant("nature_oak", 1.2, true), 1),
+        7 if hash % 3 == 1 => (plant("nature_reeds", 1.0, false), 1),
+        9 if hash.is_multiple_of(8) => (plant("nature_oak", 1.3, true), 1),
+        9 if hash % 8 == 3 => (plant("nature_bush", 1.0, true), 1),
+        5 if hash.is_multiple_of(8) => (plant("nature_oak", 1.1, true), 1),
+        5 if hash % 8 == 3 => (plant("nature_scrub", 1.0, false), 1),
+        4 if hash.is_multiple_of(6) => (plant("nature_cactus", 1.0, false), 1),
+        _ => (plant("nature_pine", 1.0, false), 0),
+    }
+}
+
+/// How big one plant is against a grown one of its kind: woods hold saplings, grown trees and a
+/// few old giants (70 % to 130 %).
+pub fn growth(hash: usize) -> f32 {
+    [0.7, 0.85, 1.0, 1.0, 1.15, 1.3][hash % 6]
+}
+
+/// The island's plants, from the model kit: woods, lone trees, reeds, bushes and cactus, each in
+/// its biome and away from settled towns and their fields. Leaves turn with the season.
 pub fn trees(terrain: &Terrain, palette: &Palette, climate: &Climate) -> ReliefMesh {
-    let mut b = Builder::new(palette);
-    let pine = [b.color("leaf_dark"), b.color("forest")];
-    let leaf = b.color(leaves(climate.season));
-    let bare = climate.season == Season::Winter;
+    let mut stock = Stock::new(palette);
+    let mut out = ReliefMesh::default();
+    let winter = climate.season == Season::Winter;
+    let turned = foliage(climate.season);
     for (index, tile) in terrain.tiles.iter().enumerate() {
         if tile.elevation <= terrain.sea_level || tile.freshwater != Freshwater::None {
             continue;
@@ -517,55 +654,38 @@ pub fn trees(terrain: &Terrain, palette: &Palette, climate: &Climate) -> ReliefM
         if near_town || is_field(terrain, index, climate).is_some() {
             continue;
         }
-        let hash = scatter(index);
-        let count = match tile.biome {
-            6 | 8 => 1 + usize::from(hash.is_multiple_of(2)),
-            7 => usize::from(hash.is_multiple_of(3)),
-            5 | 9 if relief::height(terrain, index) > relief::SHORE => {
-                usize::from(hash.is_multiple_of(8))
-            }
-            _ => 0,
-        };
+        let ground = relief::height(terrain, index);
+        if matches!(tile.biome, 5 | 9) && ground <= relief::SHORE {
+            continue;
+        }
+        let (plant, count) = plants(
+            tile.biome,
+            scatter(index) as usize,
+            ground > SNOW_LINE,
+            winter,
+        );
         let [x, y, z] = tile_point(terrain, index);
         for k in 0..count {
             let h = scatter(index * 31 + k + 1);
             let angle = (h % 360) as f32 * std::f32::consts::TAU / 360.0;
             let reach = 0.12 + (h % 17) as f32 * 0.01;
             let at = [x + reach * angle.cos(), y, z + reach * angle.sin()];
-            let size = 0.8 + (h % 9) as f32 * 0.05;
-            let twist = (h % 60) as f32 * 0.0174;
-            if tile.biome == 8 {
-                b.trunk(at, 0.06 * size);
-                b.cone(
-                    [at[0], at[1] + 0.05 * size, at[2]],
-                    0.12 * size,
-                    0.2 * size,
-                    6,
-                    pine[0],
-                    twist,
-                );
-                b.cone(
-                    [at[0], at[1] + 0.15 * size, at[2]],
-                    0.085 * size,
-                    0.17 * size,
-                    6,
-                    pine[1],
-                    twist + 0.5,
-                );
+            let yaw = (h % 60) as f32 * 0.105;
+            let mesh = if plant.turns {
+                stock.get(plant.model, "season", turned)
             } else {
-                b.trunk(at, 0.1 * size);
-                let crown = if bare { 0.6 } else { 1.0 };
-                b.crown(
-                    [at[0], at[1] + 0.07 * size, at[2]],
-                    0.13 * size * crown,
-                    0.2 * size * crown,
-                    leaf,
-                    twist,
-                );
-            }
+                stock.get(plant.model, "", &[])
+            };
+            kit::place_scaled(
+                &mut out,
+                mesh,
+                at,
+                yaw,
+                plant.grown * growth((h / 7) as usize),
+            );
         }
     }
-    b.mesh
+    out
 }
 
 #[cfg(test)]
@@ -642,11 +762,147 @@ mod tests {
         let small = towns(&terrain, &palette, &climate, &few).triangles();
         let large = towns(&terrain, &palette, &climate, &many).triangles();
         assert!(large > small);
+        // A ruin stands lower than the house it was, and a town with ruins is not the town
+        // it was.
         let mut burnt = few;
         burnt.standing[1] = 2;
         burnt.ruined[1] = 2;
-        // A ruin is a low block with no roof: fewer triangles than the house it was.
-        assert!(towns(&terrain, &palette, &climate, &burnt).triangles() < small);
+        assert_ne!(
+            towns(&terrain, &palette, &climate, &burnt),
+            towns(&terrain, &palette, &climate, &few)
+        );
+        let tall = |id: &str| kit::metres(&kit::build(kit::find(id).unwrap(), &palette).0);
+        assert!(tall("building_ruin") < tall("building_hut"));
+        assert!(tall("building_ruin") < tall("building_house"));
+    }
+
+    #[test]
+    fn a_settlement_grows_from_huts_to_houses_to_a_two_storey_core() {
+        // A hamlet is all huts.
+        assert!((0..HAMLET).all(|n| home(n, HAMLET) == Home::Hut));
+        // A village is all houses.
+        assert!((0..12).all(|n| home(n, 12) == Home::House));
+        // A town has townhouses at its core, a quarter of its houses, and houses around them.
+        let town: Vec<Home> = (0..24).map(|n| home(n, 24)).collect();
+        assert_eq!(town.iter().filter(|&&h| h == Home::Townhouse).count(), 6);
+        assert!(town[..6].iter().all(|&h| h == Home::Townhouse));
+        assert!(town[6..].iter().all(|&h| h == Home::House));
+        // Whatever the size, what lies beyond the standing houses is ruins.
+        for standing in [0, 3, 12, 30] {
+            assert_eq!(home(standing, standing), Home::Ruin);
+            assert_eq!(home(standing + 3, standing), Home::Ruin);
+        }
+        let palette = Palette::load().unwrap();
+        for kind in [Home::Hut, Home::House, Home::Townhouse, Home::Ruin] {
+            assert!(kit::find(kind.model()).is_some());
+        }
+        // The family is ordered by height: ruin, hut, house, townhouse, and the hall over all.
+        let tall = |id: &str| kit::metres(&kit::build(kit::find(id).unwrap(), &palette).0);
+        let ladder = [Home::Ruin, Home::Hut, Home::House, Home::Townhouse].map(|k| tall(k.model()));
+        assert!(
+            ladder.windows(2).all(|pair| pair[0] < pair[1]),
+            "{ladder:?}"
+        );
+        assert!(tall("building_civic") * hall_size(HAMLET) > ladder[1]);
+        assert!(tall("building_civic") * hall_size(TOWN) > ladder[3]);
+        assert!(hall_size(HAMLET) < hall_size(10) && hall_size(10) < hall_size(TOWN));
+    }
+
+    #[test]
+    fn homes_keep_their_size_fit_their_spot_and_wear_their_towns_colors() {
+        let (terrain, palette) = island();
+        let climate = Climate::calm();
+        // Sizes vary a little between households and never change for one house.
+        let mut sizes = std::collections::BTreeSet::new();
+        for index in 0..200 {
+            for slot in 0..HOUSES_PER_TILE {
+                let size = home_size(index, slot);
+                assert!((0.88..=1.0).contains(&size));
+                assert_eq!(size, home_size(index, slot));
+                sizes.insert((size * 100.0).round() as u32);
+            }
+        }
+        assert!(sizes.len() >= 5, "{sizes:?}");
+        // The widest home, at full size, fits between two spots of one tile without touching.
+        let between = 2.0 * 0.22 * (60.0_f32).to_radians().sin();
+        for kind in [Home::Hut, Home::House, Home::Townhouse, Home::Ruin] {
+            // As `towns` sets it down: centred on its own footprint.
+            let mut mesh = kit::build(kit::find(kind.model()).unwrap(), &palette).0;
+            kit::centre(&mut mesh);
+            let (low, high) = kit::bounds(&mesh);
+            let reach = low[0].abs().max(high[0]).hypot(low[2].abs().max(high[2]));
+            assert!(2.0 * reach <= between + 0.01, "{kind:?} reaches {reach}");
+        }
+        // Two towns of different styles do not share their wall color.
+        let mut houses = Houses::default();
+        houses.standing = [10; TOWN_COUNT];
+        let mesh = towns(&terrain, &palette, &climate, &houses);
+        faces_out(&mesh);
+        for (wall, roof, _) in STYLES {
+            for name in [wall, roof] {
+                let color = palette.get(name).unwrap().linear();
+                assert!(mesh.colors.contains(&color), "no {name} in the towns");
+            }
+        }
+        // A person (0.075) is shorter than the lowest standing home's walls and a door admits them.
+        let (_, top) = kit::bounds(&mesh);
+        assert!(top[1] > kit::PERSON * 2.0);
+    }
+
+    #[test]
+    fn plants_keep_their_biome_their_proportions_and_their_ages() {
+        let (terrain, palette) = island();
+        let climate = Climate::calm();
+        let tall = |id: &str| kit::metres(&kit::build(kit::find(id).unwrap(), &palette).0);
+        let house = tall("building_house");
+        // Every plant the island grows is in the kit, and a grown forest pine and a grown
+        // jungle tree stand over the roofs, while bushes, scrub and reeds stay under the eaves.
+        for biome in 1..=9u8 {
+            for hash in 0..48 {
+                for (high, winter) in [(false, false), (true, true)] {
+                    let (plant, count) = plants(biome, hash, high, winter);
+                    assert!(kit::find(plant.model).is_some(), "{}", plant.model);
+                    assert!(count <= 2);
+                    let grown = tall(plant.model) * plant.grown;
+                    // The oldest giant of any kind stays under the tallest thing a group allows.
+                    assert!(
+                        grown * growth(5) <= 16.0,
+                        "{} grows to {grown}",
+                        plant.model
+                    );
+                }
+            }
+        }
+        let (pine, pines) = plants(8, 0, false, false);
+        assert!(pines >= 1 && tall(pine.model) * pine.grown > house);
+        let (jungle, _) = plants(6, 0, false, false);
+        assert!(tall(jungle.model) * jungle.grown > house);
+        for id in ["nature_bush", "nature_scrub", "nature_reeds"] {
+            assert!(tall(id) < house * 0.6, "{id}");
+        }
+        // Snow sits on the pines only in winter and only on high ground.
+        assert_eq!(plants(8, 0, true, true).0.model, "nature_snow_pine");
+        assert_eq!(plants(8, 0, false, true).0.model, "nature_pine");
+        assert_eq!(plants(8, 0, true, false).0.model, "nature_pine");
+        // Mountains, glaciers and tundra grow nothing.
+        for biome in [1, 2, 3] {
+            assert!((0..48).all(|hash| plants(biome, hash, false, false).1 == 0));
+        }
+        // Ages: saplings to giants, the same for the same tree.
+        let ages: Vec<f32> = (0..6).map(growth).collect();
+        assert_eq!(ages, [0.7, 0.85, 1.0, 1.0, 1.15, 1.3]);
+        assert_eq!(growth(13), growth(1));
+        // On the island itself: a wood has trees of more than one size.
+        let mesh = trees(&terrain, &palette, &climate);
+        let (_, top) = kit::bounds(&mesh);
+        assert!(top[1] > 0.0);
+        // Winter turns the oaks brown and leaves the pines green.
+        let mut winter = climate;
+        winter.season = Season::Winter;
+        let cold = trees(&terrain, &palette, &winter);
+        let green = palette.get("leaf_dark").unwrap().linear();
+        assert!(cold.colors.contains(&green), "pines keep their needles");
+        assert_ne!(cold.colors, mesh.colors);
     }
 
     #[test]

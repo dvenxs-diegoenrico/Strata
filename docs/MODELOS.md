@@ -58,7 +58,41 @@ borde del pueblo, animado. Solo lee el mundo (regla 9).
 | Rebelión en curso | Barricada |
 | Guerra con otro pueblo | Campamento de guerra |
 
-El resto del kit aún no está colocado en la isla: los pueblos siguen usando sus casas y figuras anteriores.
+### Pueblos
+
+`scenery::towns` levanta cada pueblo con modelos del kit, y el tamaño del pueblo se ve en lo que construye:
+
+| Casas en pie | Qué se ve |
+| --- | --- |
+| 5 o menos (aldea) | Chozas y un ayuntamiento al 75 % |
+| 6 a 17 (pueblo) | Casas y un ayuntamiento al 88 % |
+| 18 o más (villa) | El cuarto más cercano a la plaza son casas de dos plantas; ayuntamiento entero |
+
+- Las casas que faltan tras un daño son `building_ruin`, en el borde, como antes.
+- Cada hogar mide entre el 88 % y el 100 % de su modelo, fijo según dónde está: una casa nunca cambia de tamaño.
+- Cada pueblo repinta casas y casas de dos plantas con sus materiales (`STYLES`: pared, tejado y remate).
+- Los modelos se centran en su huella al colocarlos, y las pruebas comprueban que el más ancho cabe entre dos
+  solares sin tocarse.
+
+### Plantas
+
+`scenery::trees` planta según el bioma, con modelos del kit:
+
+| Bioma | Planta | Altura de un ejemplar crecido |
+| --- | --- | --- |
+| Bosque | Pino (nevado en invierno por encima de la cota de nieve) | ~8 m, por encima de los tejados (casa: 5,9 m) |
+| Selva | Árbol de la selva, de hoja perenne | ~9 m |
+| Pantano | Roble o juncos | ~6 m / 3,2 m |
+| Llanura | Roble o arbusto sueltos | ~6,5 m / 1,6 m |
+| Estepa | Roble o matorral sueltos | ~5,5 m / 1,7 m |
+| Desierto | Cactus de vez en cuando | 3,4 m |
+
+- **Edades:** cada planta mide entre el 70 % y el 130 % de un ejemplar crecido (brotes, árboles hechos y algún
+  gigante), fijo por planta. Ninguna pasa de 16 m.
+- **Estaciones:** robles y arbustos cambian de hoja tono por tono (`scenery::foliage`): clara en primavera, ocre y
+  teja en otoño, parda en invierno. Pinos y selva no cambian.
+
+Las figuras del kit, los objetos y los demás edificios aún no están colocados en la isla.
 
 ## Cómo verlos
 
@@ -74,7 +108,10 @@ pantalla, con `xvfb-run -a` delante.
 
 ## Pendiente
 
-- Colocar en la isla los edificios, la naturaleza, los objetos y las figuras del kit según el estado de la simulación.
+- Colocar en la isla las figuras, los objetos y los edificios de oficio del kit (molino, herrería, posada...) según
+  el estado de la simulación.
+- El viento no mueve los árboles de la isla: son una sola malla que se rehace con la estación. Moverlos pide hacerlo
+  en el shader.
 - Movimiento propio para edificios y objetos.
 - Los objetos largos (carro, barcas, valla, dique) están tumbados a lo largo de x; al colocarlos hay que girarlos.
 - Las formas compartidas del final de `buildings.rs` merecen su propio archivo (`kit/shapes.rs`).
