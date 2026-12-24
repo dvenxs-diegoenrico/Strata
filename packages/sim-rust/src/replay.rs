@@ -516,6 +516,8 @@ struct Save<'a> {
     offices: bool,
     /// Late techniques and eras 4 to 7 (needs discoveries); only layout 2 can record it.
     later_eras: bool,
+    /// The letters ladder (needs discoveries); only layout 2 can record it.
+    letters: bool,
     revision: u8,
     seed: u32,
     founders: u32,
@@ -649,6 +651,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         land: false,
         offices: false,
         later_eras: false,
+        letters: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         seed,
         founders,
@@ -672,6 +675,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         land,
         offices,
         later_eras,
+        letters,
         revision,
         seed,
         founders,
@@ -725,6 +729,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         || land && !careers
         || offices && !land
         || later_eras && !discoveries
+        || letters && !discoveries
     {
         return Err("Archivo de partida inválido.");
     }
@@ -775,6 +780,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
             land,
             offices,
             later_eras,
+            letters,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

@@ -30,6 +30,7 @@ const REALM: CampaignOptions = CampaignOptions {
     land: false,
     offices: false,
     later_eras: false,
+    letters: false,
     codes: false,
 };
 const REVOLT: CampaignOptions = CampaignOptions {
@@ -53,6 +54,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     land: false,
     offices: false,
     later_eras: false,
+    letters: false,
     codes: false,
     ..REALM
 };

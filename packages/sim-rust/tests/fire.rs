@@ -30,6 +30,7 @@ const BASE: CampaignOptions = CampaignOptions {
     land: false,
     offices: false,
     later_eras: false,
+    letters: false,
     codes: false,
 };
 const FIRE: CampaignOptions = CampaignOptions { fire: true, ..BASE };

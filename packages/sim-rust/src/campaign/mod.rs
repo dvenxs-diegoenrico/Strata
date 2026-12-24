@@ -60,8 +60,7 @@ pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
 pub use discoveries::{
-    era_ids, era_reachable, technique_ids, technique_needs, DiscoveryTotals,
-    Effects as DiscoveryEffects,
+    era_ids, era_reachable, technique_ids, DiscoveryTotals, Effects as DiscoveryEffects,
 };
 pub use discovery_view::FieldProgress;
 pub use economy::{EconomyMonth, HungerDeaths};

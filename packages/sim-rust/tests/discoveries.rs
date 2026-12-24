@@ -11,6 +11,7 @@ const ON: CampaignOptions = CampaignOptions {
     land: false,
     offices: false,
     later_eras: false,
+    letters: false,
     ..CampaignOptions::ALL
 };
 
@@ -104,7 +105,7 @@ fn a_town_only_holds_a_technique_with_its_prerequisites() {
             for town in 0..TOWN_COUNT {
                 let held = campaign.techniques(town);
                 for id in &held {
-                    for need in campaign::technique_needs(id).unwrap() {
+                    for need in campaign.technique_needs(id).unwrap() {
                         let ok = match need.strip_prefix("medicine.t") {
                             Some(tier) => campaign.medicine_tier() >= tier.parse().unwrap(),
                             None => held.contains(&need.as_str()),
@@ -262,6 +263,7 @@ fn the_later_eras_have_requirements_and_wait_for_their_rules() {
     const { assert!(CampaignOptions::GAME.later_eras && CampaignOptions::ALL.later_eras) };
     let without = CampaignOptions {
         later_eras: false,
+        letters: false,
         ..CampaignOptions::GAME
     };
     let mut reached = 0;
@@ -289,6 +291,7 @@ fn the_later_eras_flag_survives_a_save() {
         CampaignOptions::GAME,
         CampaignOptions {
             later_eras: false,
+            letters: false,
             ..CampaignOptions::GAME
         },
     ] {

@@ -18,6 +18,8 @@ use super::*;
 use serde::Deserialize;
 use std::sync::OnceLock;
 
+mod letters;
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Raw {
@@ -54,6 +56,8 @@ enum Source {
     Track { track: String, permille: u32 },
     /// People studying, their wits (first gene) times `permille` / 1000.
     Scholars { permille: u32 },
+    /// Adults (16 to 64) who read, each worth `permille` / 1000 points (letters ladder only).
+    Readers { permille: u32 },
 }
 
 #[derive(Deserialize)]
@@ -99,6 +103,12 @@ pub struct Effects {
     pub watch_permille: i64,
     pub diffusion_permille: i64,
     pub learning_permille: i64,
+    /// Chance in a thousand that a child of the town learns to read (letters ladder).
+    pub schooling_permille: i64,
+    /// Shift of the yearly knowledge decay: records keep what people forget (letters ladder).
+    pub decay_permille: i64,
+    /// Chance in a thousand that a reader checks a false tale against the gazette (letters ladder).
+    pub rumor_check_permille: i64,
 }
 
 impl Effects {
@@ -110,6 +120,9 @@ impl Effects {
         self.watch_permille += other.watch_permille;
         self.diffusion_permille += other.diffusion_permille;
         self.learning_permille += other.learning_permille;
+        self.schooling_permille += other.schooling_permille;
+        self.decay_permille += other.decay_permille;
+        self.rumor_check_permille += other.rumor_check_permille;
     }
 }
 
@@ -156,6 +169,10 @@ pub(super) struct Rules {
     pub fields: Vec<Field>,
     pub techniques: Vec<Technique>,
     pub eras: Vec<Era>,
+    /// The order a year settles techniques in: every prerequisite before what needs it.
+    order: Vec<usize>,
+    /// Literacy rules, with the letters ladder only.
+    pub ladder: Option<letters::Ladder>,
 }
 
 fn need(id: &str, known: &[RawTechnique]) -> Result<Need, String> {
@@ -169,17 +186,45 @@ fn need(id: &str, known: &[RawTechnique]) -> Result<Need, String> {
         .iter()
         .position(|t| t.id == id)
         .map(Need::Technique)
-        .ok_or(format!("{id} is unknown or listed after what needs it"))
+        .ok_or(format!("{id} is unknown"))
 }
 
 fn needs_late(need: Need, techniques: &[RawTechnique]) -> bool {
     matches!(need, Need::Technique(t) if techniques[t].late)
 }
 
-/// Checks and compiles the data. Prerequisites must come earlier in the list, so the tree has
-/// no cycles and one pass in order settles what a town holds.
+/// Every prerequisite before what needs it, ties by data order (so data already in that order
+/// keeps it); `None` if the prerequisites loop.
+fn settle_order(techniques: &[Technique]) -> Option<Vec<usize>> {
+    let mut placed = vec![false; techniques.len()];
+    let mut order = Vec::with_capacity(techniques.len());
+    while order.len() < techniques.len() {
+        let next = (0..techniques.len()).find(|&t| {
+            !placed[t]
+                && techniques[t]
+                    .requires
+                    .iter()
+                    .all(|n| !matches!(*n, Need::Technique(p) if !placed[p]))
+        })?;
+        placed[next] = true;
+        order.push(next);
+    }
+    Some(order)
+}
+
+/// Checks and compiles the base data (what saves without the letters ladder replay with).
 pub(super) fn compile(json: &str) -> Result<Rules, String> {
-    let raw: Raw = serde_json::from_str(json).map_err(|e| e.to_string())?;
+    compile_with(json, None)
+}
+
+/// Checks and compiles the data, with the letters ladder (`data/world/letters.json`) laid over
+/// it when given. Techniques keep their index; the ladder's new ones go after the rest.
+pub(super) fn compile_with(json: &str, ladder: Option<&str>) -> Result<Rules, String> {
+    let mut raw: Raw = serde_json::from_str(json).map_err(|e| e.to_string())?;
+    let ladder = match ladder {
+        Some(text) => Some(letters::lay_over(&mut raw, text)?),
+        None => None,
+    };
     if raw.decay_permille == 0 || raw.decay_permille >= 1_000 || raw.diffusion_permille >= 1_000 {
         return Err("decay must be in 1..1000 and diffusion below 1000".into());
     }
@@ -221,8 +266,11 @@ pub(super) fn compile(json: &str) -> Result<Rules, String> {
         let requires = t
             .requires
             .iter()
-            .map(|r| need(r, &raw.techniques[..i]))
+            .map(|r| need(r, &raw.techniques))
             .collect::<Result<Vec<_>, _>>()?;
+        if requires.contains(&Need::Technique(i)) {
+            return Err(format!("{} needs itself", t.id));
+        }
         if !t.late && requires.iter().any(|n| needs_late(*n, &raw.techniques)) {
             return Err(format!(
                 "{} needs a late technique, so it must be late too",
@@ -276,6 +324,11 @@ pub(super) fn compile(json: &str) -> Result<Rules, String> {
         });
     }
     let _ = raw.note;
+    let order = settle_order(&techniques).ok_or("technique prerequisites loop")?;
+    let ladder = match ladder {
+        Some(raw_ladder) => Some(letters::compile_ladder(raw_ladder, &fields, &techniques)?),
+        None => None,
+    };
     Ok(Rules {
         decay: raw.decay_permille,
         diffusion: raw.diffusion_permille,
@@ -283,20 +336,34 @@ pub(super) fn compile(json: &str) -> Result<Rules, String> {
         fields,
         techniques,
         eras,
+        order,
+        ladder,
     })
 }
 
+const DATA: &str = include_str!("../../../../data/world/discoveries.json");
+
+/// The base rules: games without the letters ladder.
 pub(super) fn rules() -> &'static Rules {
     static RULES: OnceLock<Rules> = OnceLock::new();
+    RULES.get_or_init(|| compile(DATA).expect("Strata discovery data"))
+}
+
+/// The rules with the letters ladder. Every technique of `rules()` keeps its index here.
+pub(super) fn ladder_rules() -> &'static Rules {
+    static RULES: OnceLock<Rules> = OnceLock::new();
     RULES.get_or_init(|| {
-        compile(include_str!("../../../../data/world/discoveries.json"))
-            .expect("Strata discovery data")
+        compile_with(DATA, Some(letters::DATA)).expect("Strata discovery and letters data")
     })
 }
 
-/// Every technique id, in data order (prerequisites first).
+/// Every technique id, the letters ladder's included: the base ones first, in data order.
 pub fn technique_ids() -> Vec<&'static str> {
-    rules().techniques.iter().map(|t| t.id.as_str()).collect()
+    ladder_rules()
+        .techniques
+        .iter()
+        .map(|t| t.id.as_str())
+        .collect()
 }
 
 /// Every era id, in data order (the first is where every game starts).
@@ -310,21 +377,6 @@ pub fn era_reachable(id: &str) -> bool {
         .eras
         .iter()
         .any(|e| e.id == id && e.requires.is_some())
-}
-
-/// What a technique needs, as ids (`medicine.tN` for a medicine tier); `None` if unknown.
-pub fn technique_needs(id: &str) -> Option<Vec<String>> {
-    let r = rules();
-    let tech = r.techniques.iter().find(|t| t.id == id)?;
-    Some(
-        tech.requires
-            .iter()
-            .map(|n| match *n {
-                Need::Technique(t) => r.techniques[t].id.clone(),
-                Need::Medicine(tier) => format!("medicine.t{tier}"),
-            })
-            .collect(),
-    )
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -344,13 +396,28 @@ pub(super) struct DiscoveryState {
     totals: DiscoveryTotals,
     /// Late techniques and the eras that need them act (`CampaignOptions::later_eras`).
     later: bool,
+    /// The letters ladder and literacy act (`CampaignOptions::letters`).
+    letters: bool,
+    /// Who reads, and each town's highest literacy milestone so far (letters ladder).
+    literacy: letters::Literacy,
 }
 
 impl DiscoveryState {
-    pub(super) fn new(later: bool) -> Self {
-        let r = rules();
+    /// The rules this game plays with: with or without the letters ladder.
+    fn rules(&self) -> &'static Rules {
+        if self.letters {
+            ladder_rules()
+        } else {
+            rules()
+        }
+    }
+
+    pub(super) fn new(later: bool, letters: bool) -> Self {
+        let r = if letters { ladder_rules() } else { rules() };
         Self {
             later,
+            letters,
+            literacy: letters::Literacy::default(),
             knowledge: vec![[0; TOWN_COUNT]; r.fields.len()],
             held: vec![[None; TOWN_COUNT]; r.techniques.len()],
             era: 0,
@@ -364,6 +431,31 @@ impl DiscoveryState {
 impl Campaign {
     pub fn discoveries_enabled(&self) -> bool {
         self.discovery.is_some()
+    }
+
+    /// The rules this game plays with: with or without the letters ladder.
+    pub(super) fn drules(&self) -> &'static Rules {
+        self.discovery.as_ref().map_or_else(rules, |d| d.rules())
+    }
+
+    /// What a technique needs in this game (the letters ladder edits some), as ids (`medicine.tN` for a medicine tier); `None` if unknown.
+    pub fn technique_needs(&self, id: &str) -> Option<Vec<String>> {
+        let r = self.drules();
+        let tech = r.techniques.iter().find(|t| t.id == id)?;
+        Some(
+            tech.requires
+                .iter()
+                .map(|n| match *n {
+                    Need::Technique(t) => r.techniques[t].id.clone(),
+                    Need::Medicine(tier) => format!("medicine.t{tier}"),
+                })
+                .collect(),
+        )
+    }
+
+    /// Whether the letters ladder and literacy are on in this game.
+    pub fn letters_enabled(&self) -> bool {
+        self.discovery.as_ref().is_some_and(|d| d.letters)
     }
 
     /// Whether late techniques and eras 4 to 7 can be reached in this game.
@@ -386,7 +478,7 @@ impl Campaign {
         let Some(d) = self.discovery.as_ref() else {
             return Vec::new();
         };
-        rules()
+        self.drules()
             .techniques
             .iter()
             .zip(&d.held)
@@ -400,7 +492,7 @@ impl Campaign {
         let Some(d) = self.discovery.as_ref() else {
             return Vec::new();
         };
-        rules()
+        self.drules()
             .fields
             .iter()
             .zip(&d.knowledge)
@@ -411,7 +503,7 @@ impl Campaign {
     /// The era the island lives in now: (id, Spanish label).
     pub fn current_era(&self) -> Option<(&'static str, &'static str)> {
         let d = self.discovery.as_ref()?;
-        let era = &rules().eras[d.era];
+        let era = &self.drules().eras[d.era];
         Some((era.id.as_str(), era.label.as_str()))
     }
 
@@ -427,7 +519,7 @@ impl Campaign {
             Need::Technique(t) => self
                 .discovery
                 .as_ref()
-                .is_some_and(|d| d.held[t][town].is_some()),
+                .is_some_and(|d| d.held.get(t).is_some_and(|h| h[town].is_some())),
         }
     }
 
@@ -437,15 +529,30 @@ impl Campaign {
 
     /// The summed effects of what a town holds.
     pub fn discovery_effects(&self, town: usize) -> Effects {
+        self.discovery
+            .as_ref()
+            .map_or_else(Effects::default, |d| self.held_effects(d, town))
+    }
+
+    fn held_effects(&self, d: &DiscoveryState, town: usize) -> Effects {
         let mut sum = Effects::default();
-        if let Some(d) = self.discovery.as_ref() {
-            for (t, held) in rules().techniques.iter().zip(&d.held) {
-                if held[town].is_some() {
-                    sum.add(&t.effects);
-                }
+        for (t, held) in d.rules().techniques.iter().zip(&d.held) {
+            if held[town].is_some() {
+                sum.add(&t.effects);
             }
         }
         sum
+    }
+
+    /// Effects the yearly step reads while the state is out of `self.discovery`. Before the
+    /// letters ladder that step read none (learning and diffusion never acted); saves made
+    /// without the ladder keep that, games with it read what the town holds.
+    fn yearly_effects(&self, d: &DiscoveryState, town: usize) -> Effects {
+        if d.letters {
+            self.held_effects(d, town)
+        } else {
+            self.discovery_effects(town)
+        }
     }
 
     pub(super) fn note_hunger(&mut self, town: usize) {
@@ -498,17 +605,23 @@ impl Campaign {
     /// A rank that a technique opens stays closed in a town until the town holds it.
     pub(super) fn discovery_rank_closed(&self, town: usize, track: usize, rank: usize) -> bool {
         self.discovery.is_some()
-            && rules().techniques.iter().enumerate().any(|(t, tech)| {
-                tech.opens == Some((track, rank)) && !self.holds(town, Need::Technique(t))
-            })
+            && self
+                .drules()
+                .techniques
+                .iter()
+                .enumerate()
+                .any(|(t, tech)| {
+                    tech.opens == Some((track, rank)) && !self.holds(town, Need::Technique(t))
+                })
     }
 
     /// Points a town's practitioners add to each field this year.
     fn field_points(&self, world: &World, d: &DiscoveryState) -> Vec<[u64; TOWN_COUNT]> {
-        let r = rules();
+        let r = d.rules();
         let mut points = vec![[0_u64; TOWN_COUNT]; r.fields.len()];
         let mut adults = [0_u64; TOWN_COUNT];
         let mut wits = [0_u64; TOWN_COUNT];
+        let mut readers = [0_u64; TOWN_COUNT];
         for &id in &world.living {
             let person = &world.people[id];
             let life = &self.lives[id];
@@ -516,6 +629,7 @@ impl Campaign {
                 continue;
             }
             adults[person.town] += 1;
+            readers[person.town] += u64::from(d.literacy.reads(id));
             if life.activity == Activity::Study {
                 wits[person.town] += u64::from(life.genes[0]);
             }
@@ -535,12 +649,13 @@ impl Campaign {
                             skill[usize::from(track.unwrap_or(0))][town] * u64::from(*permille)
                         }
                         Source::Scholars { permille } => wits[town] * u64::from(*permille),
+                        Source::Readers { permille } => readers[town] * u64::from(*permille),
                     })
                     .sum::<u64>()
                     / 1_000;
                 let boost = (u64::from(d.hungry[town]) * u64::from(field.hunger_boost))
                     .min(u64::from(field.max_hunger_boost));
-                let learning = self.discovery_effects(town).learning_permille.max(0) as u64;
+                let learning = self.yearly_effects(d, town).learning_permille.max(0) as u64;
                 points[f][town] = raw * (1_000 + boost) / 1_000 * (1_000 + learning) / 1_000;
             }
         }
@@ -552,10 +667,15 @@ impl Campaign {
         let Some(mut d) = self.discovery.take() else {
             return;
         };
-        let r = rules();
+        let r = d.rules();
         let points = self.field_points(world, &d);
         let diffusion: [i64; TOWN_COUNT] = std::array::from_fn(|town| {
-            i64::from(r.diffusion) + self.discovery_effects(town).diffusion_permille
+            i64::from(r.diffusion) + self.yearly_effects(&d, town).diffusion_permille
+        });
+        // Records keep what people forget (letters ladder): each town's own decay.
+        let decay: [u64; TOWN_COUNT] = std::array::from_fn(|town| {
+            (i64::from(r.decay) + self.yearly_effects(&d, town).decay_permille).clamp(10, 999)
+                as u64
         });
         let contact: [[bool; TOWN_COUNT]; TOWN_COUNT] =
             std::array::from_fn(|a| std::array::from_fn(|b| self.in_contact(world, a, b, r)));
@@ -570,13 +690,14 @@ impl Campaign {
                 let mut k = u64::from(knowledge[town]) + points[f][town];
                 let gap = u64::from(best.saturating_sub(knowledge[town]));
                 k += gap * diffusion[town].clamp(0, 999) as u64 / 1_000;
-                k -= k * u64::from(r.decay) / 1_000;
+                k -= k * decay[town] / 1_000;
                 knowledge[town] = k.min(u64::from(u32::MAX)) as u32;
             }
         }
         d.hungry = [0; TOWN_COUNT];
         self.discovery = Some(d);
-        for (t, tech) in r.techniques.iter().enumerate() {
+        for &t in &r.order {
+            let tech = &r.techniques[t];
             if !self.technique_in_play(tech) {
                 continue;
             }
@@ -585,6 +706,7 @@ impl Campaign {
             }
         }
         self.settle_era(world);
+        self.yearly_letters(world);
     }
 
     /// Whether knowledge can reach town `a` from town `b` this year (DESIGN §9.3: it spreads
@@ -609,7 +731,7 @@ impl Campaign {
             && world.towns[town].population > 0
             && tech.requires.iter().all(|&n| self.holds(town, n));
         let name = TOWN_NAMES[town];
-        let field = &rules().fields[tech.field].label;
+        let field = &self.drules().fields[tech.field].label;
         let event = match (was, knows) {
             (None, true) => {
                 let cause = tech
@@ -646,7 +768,7 @@ impl Campaign {
     }
 
     fn settle_era(&mut self, world: &mut World) {
-        let r = rules();
+        let r = self.drules();
         let era = r
             .eras
             .iter()

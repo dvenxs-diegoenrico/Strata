@@ -60,7 +60,9 @@ function careers(root) {
 }
 
 // Discoveries: the medicine ladder (data/people/medicine.json, island-wide knowledge) and the
-// techniques of the discovery layer (data/world/discoveries.json, held town by town).
+// techniques of the discovery layer (data/world/discoveries.json, held town by town), then those
+// the letters ladder adds (data/world/letters.json, `ladder: true`; its edits to existing
+// techniques are not repeated here).
 function discoveries(root) {
   const medicine = readJson(root, 'data/people/medicine.json').tiers.map((t) => ({
     id: `medicine.${t.id.toLowerCase()}`,
@@ -77,7 +79,17 @@ function discoveries(root) {
     requires: t.requires,
     opensRank: t.opensRank ?? null,
   }));
-  return [...medicine, ...techniques];
+  const ladder = readJson(root, 'data/world/letters.json').techniques.map((t) => ({
+    id: t.id,
+    kind: 'technique',
+    label: t.label,
+    field: t.field,
+    threshold: t.threshold,
+    requires: t.requires,
+    opensRank: t.opensRank ?? null,
+    ladder: true,
+  }));
+  return [...medicine, ...techniques, ...ladder];
 }
 
 // Endings: the sim has no ending table. These are the run-ending outcomes the built layers can

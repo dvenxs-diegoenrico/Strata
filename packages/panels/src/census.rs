@@ -139,6 +139,16 @@ pub fn facts(world: &World, id: usize) -> Vec<String> {
             }),
         format!("{} descendientes directos", person.children),
     ];
+    if let Some(campaign) = world.campaign().filter(|c| c.letters_enabled()) {
+        out.push(
+            if campaign.reads(id) {
+                "Sabe leer y escribir"
+            } else {
+                "No sabe leer"
+            }
+            .into(),
+        );
+    }
     if let Some(death) = person.died {
         out.push(format!("Falleció en el año {}", death / 12 + 1));
     }
@@ -369,4 +379,25 @@ pub fn sheet(
         }
     }
     sheet
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use strata_sim::campaign::{CampaignOptions, Difficulty};
+
+    #[test]
+    fn a_card_says_whether_the_person_reads_with_the_letters_ladder() {
+        let world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        let id = world.people().next().unwrap().0;
+        // Founders arrive before anyone on the island writes.
+        assert!(facts(&world, id).contains(&"No sabe leer".to_owned()));
+        let off = CampaignOptions {
+            letters: false,
+            ..CampaignOptions::GAME
+        };
+        let world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, off);
+        let id = world.people().next().unwrap().0;
+        assert!(!facts(&world, id).iter().any(|f| f.contains("leer")));
+    }
 }

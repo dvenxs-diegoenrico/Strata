@@ -168,11 +168,14 @@ impl Campaign {
 
     pub(super) fn measure(&self, world: &World, town: usize) -> Clout {
         let groups = self.grouping(world, town);
-        let (mut people, mut money) = ([0u64; 3], [0u64; 3]);
+        let (mut people, mut heads, mut money) = ([0u64; 3], [0u64; 3], [0u64; 3]);
         for (group, members) in groups.iter().enumerate() {
             for &id in members {
                 let home = &self.homes[self.lives[id].household];
-                people[group] += 1;
+                // A reader speaks twice in the council's head count (letters ladder: the
+                // lettered write the petitions); referendums still count one adult, one vote.
+                people[group] += 1 + u64::from(self.reads(id));
+                heads[group] += 1;
                 money[group] += home.coins / home.members.len().max(1) as u64;
             }
         }
@@ -183,7 +186,7 @@ impl Campaign {
         let (n, c) = (share(people), share(money));
         Clout {
             clout: [0, 1, 2].map(|g| (n[g] + c[g]) / 2),
-            adults: n,
+            adults: share(heads),
         }
     }
 
@@ -379,6 +382,7 @@ mod tests {
             land: false,
             offices: false,
             later_eras: false,
+            letters: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

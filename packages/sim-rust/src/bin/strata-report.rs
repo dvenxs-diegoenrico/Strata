@@ -10,7 +10,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -49,6 +49,7 @@ struct Options {
     codes: bool,
     discoveries: bool,
     later_eras: bool,
+    letters: bool,
     land: bool,
     offices: bool,
     stats: bool,
@@ -99,6 +100,7 @@ fn options() -> Result<Option<Options>, String> {
         land: false,
         offices: false,
         later_eras: false,
+        letters: false,
         stats: false,
         stories: false,
         series: false,
@@ -164,6 +166,7 @@ fn options() -> Result<Option<Options>, String> {
                 options.codes |= game.codes;
                 options.discoveries |= game.discoveries;
                 options.later_eras |= game.later_eras;
+                options.letters |= game.letters;
             }
             "--careers" => options.careers = true,
             "--trade" => options.trade = true,
@@ -198,6 +201,7 @@ fn options() -> Result<Option<Options>, String> {
             "--codes" => options.codes = true,
             "--discoveries" => options.discoveries = true,
             "--later-eras" => options.later_eras = true,
+            "--letters" => options.letters = true,
             "--land" => options.land = true,
             "--offices" => options.offices = true,
             "--stories" => options.stories = true,
@@ -568,6 +572,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 land: options.land,
                 offices: options.offices,
                 later_eras: options.later_eras,
+                letters: options.letters,
             },
         )
     };
@@ -889,12 +894,14 @@ fn print_discoveries(campaign: &strata_sim::campaign::Campaign, world: &World) {
         totals.gained, totals.lost, totals.era_changes
     );
     for (town, name) in TOWN_NAMES.iter().enumerate() {
-        let _ = world;
-        let fields: Vec<String> = campaign
+        let mut fields: Vec<String> = campaign
             .field_knowledge(town)
             .iter()
             .map(|(label, points)| format!("{label} {points}"))
             .collect();
+        if let Some(permille) = campaign.literacy_permille(world, town) {
+            fields.push(format!("leen {} %", permille / 10));
+        }
         println!(
             "  {:>14} · {} · {}",
             name,

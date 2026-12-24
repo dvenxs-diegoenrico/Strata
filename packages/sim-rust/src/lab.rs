@@ -36,7 +36,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 27] = [
+pub const LAYERS: [Layer; 28] = [
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -189,6 +189,12 @@ pub const LAYERS: [Layer; 27] = [
         "Técnicas tardías (imprenta, vapor, banca, electricidad...) y requisitos de las eras 4 a 7",
         ["discoveries"]
     ),
+    layer!(
+        "letters",
+        letters,
+        "Escalera de las letras: quién sabe leer, rangos que lo piden, archivos que arden, gacetas contra bulos",
+        ["discoveries"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -219,6 +225,7 @@ impl CampaignOptions {
         land: false,
         offices: false,
         later_eras: false,
+        letters: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
@@ -249,6 +256,7 @@ impl CampaignOptions {
         land: false,
         offices: false,
         later_eras: true,
+        letters: true,
         codes: true,
     };
 

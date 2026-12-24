@@ -30,6 +30,7 @@ const REBELLION: CampaignOptions = CampaignOptions {
     land: false,
     offices: false,
     later_eras: false,
+    letters: false,
     codes: false,
 };
 const DIPLOMACY: CampaignOptions = CampaignOptions {
@@ -50,6 +51,7 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     land: false,
     offices: false,
     later_eras: false,
+    letters: false,
     codes: false,
     ..REBELLION
 };

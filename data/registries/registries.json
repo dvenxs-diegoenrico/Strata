@@ -729,6 +729,102 @@
     "craft.automation"
    ],
    "opensRank": null
+  },
+  {
+   "id": "letters.tally",
+   "kind": "technique",
+   "label": "palos de cuenta",
+   "field": "letters",
+   "threshold": 500,
+   "requires": [],
+   "opensRank": null,
+   "ladder": true
+  },
+  {
+   "id": "letters.seals",
+   "kind": "technique",
+   "label": "sellos y marcas",
+   "field": "letters",
+   "threshold": 1000,
+   "requires": [
+    "letters.tally"
+   ],
+   "opensRank": null,
+   "ladder": true
+  },
+  {
+   "id": "letters.alphabet",
+   "kind": "technique",
+   "label": "alfabeto",
+   "field": "letters",
+   "threshold": 2500,
+   "requires": [
+    "letters.writing"
+   ],
+   "opensRank": null,
+   "ladder": true
+  },
+  {
+   "id": "letters.parchment",
+   "kind": "technique",
+   "label": "pergamino y tinta",
+   "field": "letters",
+   "threshold": 3000,
+   "requires": [
+    "letters.writing"
+   ],
+   "opensRank": null,
+   "ladder": true
+  },
+  {
+   "id": "letters.archive",
+   "kind": "technique",
+   "label": "archivo del concejo",
+   "field": "letters",
+   "threshold": 4000,
+   "requires": [
+    "letters.written_law",
+    "letters.parchment"
+   ],
+   "opensRank": null,
+   "ladder": true
+  },
+  {
+   "id": "letters.paper",
+   "kind": "technique",
+   "label": "papel",
+   "field": "letters",
+   "threshold": 4800,
+   "requires": [
+    "letters.parchment"
+   ],
+   "opensRank": null,
+   "ladder": true
+  },
+  {
+   "id": "letters.gazette",
+   "kind": "technique",
+   "label": "gacetas",
+   "field": "letters",
+   "threshold": 6000,
+   "requires": [
+    "letters.printing"
+   ],
+   "opensRank": null,
+   "ladder": true
+  },
+  {
+   "id": "letters.public_school",
+   "kind": "technique",
+   "label": "escuela para todos",
+   "field": "letters",
+   "threshold": 6500,
+   "requires": [
+    "letters.printing",
+    "letters.schools"
+   ],
+   "opensRank": null,
+   "ladder": true
   }
  ],
  "endings": [

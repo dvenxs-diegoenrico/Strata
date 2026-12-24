@@ -582,6 +582,9 @@ impl Campaign {
             group.len(),
             self.slots_permille(target, rung.slots_permille),
         );
+        if self.needs_letters(world, person, usize::from(job.track), target) {
+            missing.push("Saber leer y escribir".to_owned());
+        }
         if holders >= slots {
             missing.push("No hay plaza libre en el pueblo".to_owned());
         }

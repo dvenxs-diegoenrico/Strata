@@ -240,6 +240,7 @@ impl Campaign {
             text.clone(),
         );
         world.log(text);
+        self.burn_records(world, town, event);
         let (homes, fields) = self.apply_damage(
             world,
             town,

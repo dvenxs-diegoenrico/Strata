@@ -7,10 +7,16 @@ use strata_sim::hash::Hasher;
 use strata_sim::replay;
 
 const DAYS: u32 = 5 * 336;
+/// The old save layout (the one these tests write) has no flag for the later eras or the
+/// letters ladder, so its games never had them.
+const LEGACY: CampaignOptions = CampaignOptions {
+    later_eras: false,
+    letters: false,
+    ..CampaignOptions::ALL
+};
 
 fn run(revision: Option<u8>) -> World {
-    let mut world =
-        World::new_campaign_with_options(7, 1_100, Difficulty::Gentle, CampaignOptions::ALL);
+    let mut world = World::new_campaign_with_options(7, 1_100, Difficulty::Gentle, LEGACY);
     if let Some(revision) = revision {
         world.use_balance_revision(revision).unwrap();
     }

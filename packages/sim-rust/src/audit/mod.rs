@@ -101,6 +101,8 @@ pub struct SeedAudit {
     pub technique_year: Vec<Option<u32>>,
     pub discoveries_gained: u32,
     pub discoveries_lost: u32,
+    /// Adults of the island who read at the end, in permille (0 without the letters ladder).
+    pub literacy_permille: u32,
     /// Techniques each town holds at the end.
     pub town_techniques: Vec<Vec<&'static str>>,
     pub events: BTreeMap<String, u32>,
@@ -449,6 +451,7 @@ fn measure(
         era_final: c.current_era().map(|(id, _)| id),
         discoveries_gained: c.discovery_totals().map_or(0, |t| t.gained),
         discoveries_lost: c.discovery_totals().map_or(0, |t| t.lost),
+        literacy_permille: c.island_literacy_permille(world).unwrap_or(0),
         town_techniques: if c.discoveries_enabled() {
             (0..TOWN_COUNT).map(|t| c.techniques(t)).collect()
         } else {
