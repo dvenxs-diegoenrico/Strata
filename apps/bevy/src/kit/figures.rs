@@ -66,6 +66,22 @@ const PLAIN: Look = Look {
     tool: None,
 };
 
+/// What a figure's arms do when they are not swinging with the walk or working a tool.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Arms {
+    /// At the sides, swinging with the stride; the right one holds the tool.
+    #[default]
+    Swing,
+    /// The right arm thrown up: making a point in an argument.
+    RightUp,
+    /// Both arms up: celebrating.
+    BothUp,
+    /// Both hands over the face: grieving.
+    Face,
+    /// The right hand at the mouth, with something to eat.
+    Mouth,
+}
+
 /// How a figure holds itself at one drawing of its loop.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Pose {
@@ -75,6 +91,13 @@ pub struct Pose {
     pub bob: f32,
     /// The tool arm: 0 at rest, positive raised and drawn back, negative brought down forward.
     pub swing: f32,
+    pub arms: Arms,
+    /// Sitting on the ground, legs out in front: the sick on their doorstep.
+    pub sit: bool,
+    /// Lying on the back, head toward where the figure faces: asleep.
+    pub lie: bool,
+    /// A sack on the back: carrying the harvest home.
+    pub load: bool,
 }
 
 impl Pose {
@@ -82,6 +105,10 @@ impl Pose {
         stride: 0.0,
         bob: 0.0,
         swing: 0.0,
+        arms: Arms::Swing,
+        sit: false,
+        lie: false,
+        load: false,
     };
 
     /// The drawing at `step` of the twelve of a loop ("animación en dos": held drawings, strong
@@ -93,16 +120,16 @@ impl Pose {
             // Raise, hold, strike, hold, recover.
             let swing = [0.5, 1.0, 1.0, -1.0, -1.0, -0.3][(step - 6) as usize];
             return Pose {
-                stride: 0.0,
                 bob: if swing < 0.0 { -0.3 } else { 0.2 },
                 swing,
+                ..Pose::REST
             };
         }
         let stride = [0.0, 0.8, 1.0, 0.0, -0.8, -1.0][(step % 6) as usize];
         Pose {
             stride,
             bob: if stride == 0.0 { 0.35 } else { 0.0 },
-            swing: 0.0,
+            ..Pose::REST
         }
     }
 }
@@ -117,7 +144,9 @@ fn figure(b: &mut Builder, look: &Look) {
 
 fn posed(b: &mut Builder, look: &Look, pose: Pose) {
     let k = U * look.size;
-    let bob = pose.bob;
+    // Seated, everything from the hips up comes down by the length of the legs.
+    let bob = if pose.sit { -3.5 } else { pose.bob };
+    let first = b.mesh.positions.len();
     let skin = b.color(&format!("skin_{}", look.skin));
     let skin_shade = b.color(&format!("skin_{}_shade", look.skin));
     let hair = b.color(look.hair);
@@ -142,7 +171,14 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
     // Legs and shoes, or the skirt of a robe.
     // When the body rides up, the legs reach up with it, so no gap opens at the hips.
     let reach = bob.max(0.0);
-    if look.robe {
+    if pose.sit {
+        // Legs out in front, flat on the ground.
+        let cover = if look.robe { cloth_dark } else { legs };
+        for side in [-1.0, 1.0] {
+            solid(b, side * 1.3, 0.0, 2.6, 1.9, 1.3, 4.6, cover);
+            solid(b, side * 1.3, 0.0, 5.2, 2.0, 1.7, 0.9, shoe);
+        }
+    } else if look.robe {
         // A robe hides the legs: the skirt swings a little from side to side with each step.
         let sway = pose.stride * 0.35;
         solid(b, sway, 0.0, 0.0, 5.4, 4.5 + reach, 3.4, cloth_dark);
@@ -185,35 +221,71 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
         let apron = b.color(apron);
         solid(b, 0.0, 3.4, 1.35, 3.6, 5.0, 0.5, apron);
     }
-    // The left arm swings against the left leg; the right arm holds the tool and works it.
-    let left = 0.3 - pose.stride * 1.6;
-    let wrist = [-3.5 * k, (5.6 + bob) * k, left * k];
-    b.beam([-3.2 * k, (9.0 + bob) * k, 0.0], wrist, 1.4 * k, cloth_dark);
-    b.beam(
-        wrist,
-        [-3.5 * k, (4.6 + bob) * k, (left * 1.2 + 0.1) * k],
-        1.2 * k,
-        skin,
-    );
-    let (up, down) = (pose.swing.max(0.0), (-pose.swing).max(0.0));
-    let hand = [
-        3.5 * k,
-        (6.0 + bob + 3.2 * up - 0.8 * down) * k,
-        (2.2 - 0.6 * up + 0.9 * down) * k,
-    ];
-    let elbow = [3.5 * k, (hand[1] / k + 0.6) * k, (hand[2] / k - 0.5) * k];
-    b.beam([3.2 * k, (9.0 + bob) * k, 0.0], elbow, 1.4 * k, cloth_dark);
-    b.beam(elbow, hand, 1.2 * k, skin);
-    if let Some((tool, grip)) = look.tool {
-        // The frame's origin is placed so that the handle passes through the hand at `grip`;
-        // raised, the tool tips back over the shoulder, and it comes down leaning forward.
-        let lean = 0.16 - 0.55 * pose.swing;
-        let origin = [
-            hand[0],
-            hand[1] - grip * k * lean.cos(),
-            hand[2] - grip * k * lean.sin() + 0.5 * k,
-        ];
-        tool(b, &Frame::at(origin, k, lean, 0.0));
+    // Arms. By default the left swings against the left leg and the right holds the tool and
+    // works it; the other poses lift them.
+    let shoulder = |side: f32| [side * 3.2 * k, (9.0 + bob) * k, 0.0];
+    let reach_to = |b: &mut Builder, side: f32, elbow: [f32; 3], hand: [f32; 3]| {
+        let at = |p: [f32; 3]| [p[0] * k, (p[1] + bob) * k, p[2] * k];
+        b.beam(shoulder(side), at(elbow), 1.4 * k, cloth_dark);
+        b.beam(at(elbow), at(hand), 1.2 * k, skin);
+    };
+    let left_up = matches!(pose.arms, Arms::BothUp);
+    let right_up = matches!(pose.arms, Arms::BothUp | Arms::RightUp);
+    match pose.arms {
+        Arms::Face => {
+            for side in [-1.0, 1.0] {
+                reach_to(b, side, [side * 3.4, 7.4, 1.8], [side * 1.2, 11.2, 2.7]);
+            }
+        }
+        _ if left_up => reach_to(b, -1.0, [-4.2, 12.2, 0.2], [-4.6, 16.2, 0.4]),
+        _ => {
+            let left = 0.3 - pose.stride * 1.6;
+            reach_to(b, -1.0, [-3.5, 5.6, left], [-3.5, 4.6, left * 1.2 + 0.1]);
+        }
+    }
+    // A seated or sleeping figure has put its tool down.
+    let tool = look
+        .tool
+        .filter(|_| !pose.sit && !pose.lie && pose.arms != Arms::Face);
+    match (pose.arms, tool) {
+        (Arms::Face, _) => {}
+        (Arms::Mouth, _) => {
+            reach_to(b, 1.0, [3.4, 7.2, 1.6], [1.6, 10.4, 2.6]);
+            let bread = b.color("pale_gold");
+            solid(b, 1.6, 10.0, 3.1, 1.3, 1.0, 1.0, bread);
+        }
+        (_, None) if right_up => reach_to(b, 1.0, [4.2, 12.2, 0.2], [4.6, 16.2, 0.4]),
+        (_, None) => {
+            let right = 0.3 + pose.stride * 1.6;
+            reach_to(b, 1.0, [3.5, 5.6, right], [3.5, 4.6, right * 1.2 + 0.1]);
+        }
+        (_, Some((tool, grip))) => {
+            // An arm thrown up with a tool in it raises the tool, as in the working swing.
+            let swing = if right_up { 1.0 } else { pose.swing };
+            let (up, down) = (swing.max(0.0), (-swing).max(0.0));
+            let hand = [
+                3.5,
+                6.0 + 3.2 * up - 0.8 * down,
+                2.2 - 0.6 * up + 0.9 * down,
+            ];
+            reach_to(b, 1.0, [3.5, hand[1] + 0.6, hand[2] - 0.5], hand);
+            // The frame's origin is placed so that the handle passes through the hand at
+            // `grip`; raised, the tool tips back over the shoulder, and it comes down leaning
+            // forward.
+            let lean = 0.16 - 0.55 * swing;
+            let origin = [
+                hand[0] * k,
+                (hand[1] + bob) * k - grip * k * lean.cos(),
+                hand[2] * k - grip * k * lean.sin() + 0.5 * k,
+            ];
+            tool(b, &Frame::at(origin, k, lean, 0.0));
+        }
+    }
+    if pose.load {
+        // A sack of grain on the back, tied at the top.
+        let (sack, knot) = (b.color("thatch_mid"), b.color("thatch_dark"));
+        solid(b, 0.0, 5.2, -2.7, 4.4, 4.2, 2.4, sack);
+        solid(b, 0.0, 9.4, -2.7, 2.0, 0.8, 1.6, knot);
     }
 
     // Head: big enough to read at a few pixels, with two eyes and a shaded jaw line.
@@ -325,6 +397,30 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
                 let at = [2.0 * k * a.cos(), (15.4 + bob) * k, 2.0 * k * a.sin()];
                 b.cone(at, 0.55 * k, 0.9 * k, 4, hat, a);
             }
+        }
+    }
+    if pose.lie {
+        // Asleep: the same figure laid on its back, head toward where it faced.
+        // The back of the figure, whatever it wears, rests on the ground.
+        let back = b.mesh.positions[first..]
+            .iter()
+            .map(|p| p[2])
+            .fold(f32::MAX, f32::min);
+        for p in &mut b.mesh.positions[first..] {
+            *p = [p[0], p[2] - back, p[1]];
+        }
+        for n in &mut b.mesh.normals[first..] {
+            *n = [n[0], n[2], n[1]];
+        }
+        // Swapping two axes mirrors the figure, which turns every triangle inside out.
+        let from = b
+            .mesh
+            .indices
+            .iter()
+            .position(|&i| i as usize >= first)
+            .unwrap_or(b.mesh.indices.len());
+        for triangle in b.mesh.indices[from..].chunks_mut(3) {
+            triangle.swap(1, 2);
         }
     }
 }
@@ -791,3 +887,151 @@ pub const MODELS: &[Model] = &[
         },
     },
 ];
+
+/// The poses a life puts a person in, each on a villager of a different trade: what the crowd
+/// draws when the simulation says someone sleeps, is sick, carries, eats, grieves, argues or
+/// celebrates. They are held poses, so they stand still in the catalog.
+pub const POSES: &[Model] = &[
+    Model {
+        id: "pose_asleep",
+        nombre: "Dormida",
+        build: |b| {
+            pose_of(
+                b,
+                Trade::None,
+                true,
+                Pose {
+                    lie: true,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "pose_sick",
+        nombre: "Enfermo, sentado",
+        build: |b| {
+            pose_of(
+                b,
+                Trade::Craft,
+                false,
+                Pose {
+                    sit: true,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "pose_carrying",
+        nombre: "Cargando la cosecha",
+        build: |b| {
+            let walking = Pose {
+                stride: 1.0,
+                load: true,
+                ..Pose::REST
+            };
+            pose_of(b, Trade::None, true, walking)
+        },
+    },
+    Model {
+        id: "pose_eating",
+        nombre: "Comiendo",
+        build: |b| {
+            pose_of(
+                b,
+                Trade::Medicine,
+                true,
+                Pose {
+                    arms: Arms::Mouth,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "pose_grieving",
+        nombre: "De duelo",
+        build: |b| {
+            pose_of(
+                b,
+                Trade::Faith,
+                false,
+                Pose {
+                    arms: Arms::Face,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "pose_arguing",
+        nombre: "Discutiendo",
+        build: |b| {
+            pose_of(
+                b,
+                Trade::Craft,
+                false,
+                Pose {
+                    arms: Arms::RightUp,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "pose_celebrating",
+        nombre: "Celebrando",
+        build: |b| {
+            pose_of(
+                b,
+                Trade::Commerce,
+                true,
+                Pose {
+                    arms: Arms::BothUp,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "pose_hoeing",
+        nombre: "Labrando",
+        build: |b| {
+            let who = Villager {
+                field: true,
+                ..SAMPLE
+            };
+            villager(
+                b,
+                &who,
+                Pose {
+                    swing: 1.0,
+                    bob: 0.2,
+                    ..Pose::REST
+                },
+            );
+        },
+    },
+];
+
+const SAMPLE: Villager = Villager {
+    skin: "c",
+    hair: "hair_brown",
+    cloth: "ochre",
+    female: false,
+    size: 1.0,
+    trade: Trade::None,
+    field: false,
+};
+
+fn pose_of(b: &mut Builder, trade: Trade, female: bool, pose: Pose) {
+    let who = Villager {
+        trade,
+        female,
+        skin: if female { "e" } else { "b" },
+        cloth: if female { "madder" } else { "moss" },
+        ..SAMPLE
+    };
+    villager(b, &who, pose);
+}

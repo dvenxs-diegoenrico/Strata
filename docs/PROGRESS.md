@@ -2578,5 +2578,9 @@ si debe quedar en ruinas. (5) Los árboles de la isla no se mueven con el viento
 escala (Comercio, Artesanía, Fe, Medicina) o con sombrero y azada si trabaja un campo; las demás poses conservan la
 figura anterior. El anillo de la plaza se apartó del ayuntamiento del kit, que es algo mayor: había gente dentro de
 sus muros.
-**Siguiente.** Llevar a la figura del kit las poses que faltan (dormir, enfermo, cargar, comer, duelo), dar
-movimiento propio a edificios y objetos, y el viento de los árboles en el shader.
+Después, todas las poses pasaron a la figura del kit (dormir, enfermo sentado, cargar, comer, duelo, discutir,
+celebrar) y la figura de bloques anterior se retiró. Se cambió a propósito un límite de prueba: un dormido medía menos
+del 30 % de alguien de pie con el bloque plano; la figura del kit tumbada es tan gruesa como su cabeza, un tercio de
+su altura, y el límite es ahora el 40 % y además más bajo que un enfermo sentado. La misma prueba encontró que los
+brazos en alto no pasaban de la cabeza, y se alargaron.
+**Siguiente.** Dar movimiento propio a edificios y objetos, y el viento de los árboles en el shader.

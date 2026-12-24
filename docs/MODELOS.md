@@ -13,8 +13,9 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Objetos | `objetos` | 22 | `props.rs` |
 | Desastres | `desastres` | 12 | `disasters.rs` |
 | Terrenos | `terrenos` | 16 | `terrain.rs` |
+| Poses | `poses` | 8 (las poses de una vida, sobre aldeanos de distintos oficios) | `figures.rs` |
 
-Total: 121 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
+Total: 129 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
 (`escala.png`), cuatro bucles animados (`.gif`) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 
 ## Reglas de un modelo
@@ -128,9 +129,22 @@ piel, pelo y tinte del hogar, y vestida por lo que la simulación dice de ella:
 | Escala de Fe | Capucha, túnica y báculo |
 | Escala de Medicina | Pañuelo, delantal y mortero |
 
-Los niños son más bajos y no llevan oficio. Dormir, estar enfermo, cargar, comer, llorar, discutir y celebrar
-conservan la figura anterior, que ya tenía esas poses. La gente se para en un anillo (`people::PLAZA`) que deja libre
-el ayuntamiento del kit, un poco mayor que el de antes.
+Los niños son más bajos y no llevan oficio. La pose también sale de la simulación, y toda la dibuja la figura del
+kit (`people::villager_pose`):
+
+| Lo que hace la persona | Pose |
+| --- | --- |
+| Camina | Zancada en los cuatro dibujos del paso |
+| Vuelve del campo con la cosecha | Camina con un saco a la espalda |
+| Duerme | Tumbada boca arriba, la herramienta aparte |
+| Está enferma | Sentada en el suelo, las piernas por delante |
+| Come | La mano derecha en la boca, con pan |
+| Está de duelo | Las dos manos en la cara |
+| Discute | El brazo derecho en alto (con el martillo, si es herrero) |
+| Celebra | Los dos brazos en alto |
+
+La gente se para en un anillo (`people::PLAZA`) que deja libre el ayuntamiento del kit, un poco mayor que el de
+antes. La lámina `poses` las enseña todas.
 
 El resto de los objetos y los edificios sin estado propio (posada y panadería) aún no están colocados en la isla.
 
@@ -149,7 +163,7 @@ pantalla, con `xvfb-run -a` delante.
 
 ## Pendiente
 
-- Colocar en la isla los objetos del kit, llevar a la figura del kit las poses que aún usa la figura anterior, y dar un estado de la simulación a los edificios que aún no
+- Colocar en la isla los objetos del kit, y dar un estado de la simulación a los edificios que aún no
   lo tienen (posada y panadería).
 - `building_mill` es un molino de viento y la técnica que lo levanta es el molino de agua.
 - El viento no mueve los árboles de la isla: son una sola malla que se rehace con la estación. Moverlos pide hacerlo

@@ -38,10 +38,11 @@ pub enum Group {
     Props,
     Disasters,
     Terrain,
+    Poses,
 }
 
 impl Group {
-    pub const ALL: [Group; 7] = [
+    pub const ALL: [Group; 8] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
@@ -49,6 +50,7 @@ impl Group {
         Group::Props,
         Group::Disasters,
         Group::Terrain,
+        Group::Poses,
     ];
 
     /// The name used on the command line and in file names.
@@ -61,6 +63,7 @@ impl Group {
             Group::Props => "objetos",
             Group::Disasters => "desastres",
             Group::Terrain => "terrenos",
+            Group::Poses => "poses",
         }
     }
 
@@ -77,6 +80,7 @@ impl Group {
             Group::Props => props::MODELS,
             Group::Disasters => disasters::MODELS,
             Group::Terrain => terrain::MODELS,
+            Group::Poses => figures::POSES,
         }
     }
 }
@@ -115,6 +119,8 @@ impl Group {
             Group::Disasters => (0.5, 14.0),
             // A tile is one hex of ground: from open water to a peak.
             Group::Terrain => (1.0, 16.0),
+            // A sleeper lies as low as their head is thick; arms thrown up reach over it.
+            Group::Poses => (0.4, 2.6),
         }
     }
 }

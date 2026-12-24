@@ -784,24 +784,12 @@ pub fn crowd_mesh(
         let colors = Colors::of(&plan.kit, palette);
         if pixels >= FIGURE_PIXELS {
             let field = matches!(plan.errand, Errand::Rows { .. });
-            match villager_pose(&moment, field, seconds, plan.id) {
-                // Standing, walking and talking: the kit's figure, dressed by trade and task.
-                Some(pose) => {
-                    let mut part = Builder::new(palette);
-                    cast::villager(&mut part, &plan.kit.villager(field), pose);
-                    kit::place(&mut b.mesh, &part.mesh, moment.at, yaw_of(moment.heading));
-                }
-                // Sleeping, sick, carrying, eating, grieving, arguing, celebrating: the poses
-                // the simulation asks for keep their own figure.
-                None => figure(
-                    &mut b,
-                    &colors,
-                    &moment,
-                    height / HEIGHT,
-                    pixels >= DETAIL_PIXELS,
-                    plan.kit.female,
-                ),
-            }
+            // The kit's figure, with their own skin, hair and dye, dressed by trade and task
+            // and posed by what the simulation says they are doing.
+            let pose = villager_pose(&moment, field, seconds, plan.id);
+            let mut part = Builder::new(palette);
+            cast::villager(&mut part, &plan.kit.villager(field), pose);
+            kit::place(&mut b.mesh, &part.mesh, moment.at, yaw_of(moment.heading));
         } else if let Some(drawing) = drawings.get(&plan.kit, moment.pose, moment.frame) {
             // The coarsest size that still has about one texel per art pixel.
             let size = if pixels > 12.0 {
@@ -833,25 +821,43 @@ pub fn yaw_of(heading: Point) -> f32 {
     }
 }
 
-/// The kit pose of a moment, or `None` when the moment has a pose only the old figure draws.
-/// A walker strides on the walk's four drawings; someone standing in their field works their
-/// hoe, in held drawings, each person out of step with the next.
-pub fn villager_pose(moment: &Moment, field: bool, seconds: f32, id: usize) -> Option<cast::Pose> {
+/// The kit pose of a moment. A walker strides on the walk's four drawings; someone standing in
+/// their field works their hoe, in held drawings, each person out of step with the next; and
+/// what the simulation says a person is going through has its own pose.
+pub fn villager_pose(moment: &Moment, field: bool, seconds: f32, id: usize) -> cast::Pose {
+    let stride = [1.0, 0.0, -1.0, 0.0][moment.frame % 4];
+    let walking = cast::Pose {
+        stride,
+        bob: if stride == 0.0 { 0.35 } else { 0.0 },
+        ..cast::Pose::REST
+    };
+    let arms = |arms| cast::Pose {
+        arms,
+        ..cast::Pose::REST
+    };
     match moment.pose {
-        Pose::Walk => {
-            let stride = [1.0, 0.0, -1.0, 0.0][moment.frame % 4];
-            Some(cast::Pose {
-                stride,
-                bob: if stride == 0.0 { 0.35 } else { 0.0 },
-                swing: 0.0,
-            })
-        }
+        Pose::Walk => walking,
+        Pose::Carry => cast::Pose {
+            load: true,
+            ..walking
+        },
         Pose::Idle if field => {
             let step = (stepped(seconds) * STEPS) as usize + id * 5;
-            Some(cast::Pose::at(6 + (step % 6) as u32, true))
+            cast::Pose::at(6 + (step % 6) as u32, true)
         }
-        Pose::Idle | Pose::Social => Some(cast::Pose::REST),
-        _ => None,
+        Pose::Idle | Pose::Social => cast::Pose::REST,
+        Pose::Argue => arms(cast::Arms::RightUp),
+        Pose::Celebrate => arms(cast::Arms::BothUp),
+        Pose::Grieve => arms(cast::Arms::Face),
+        Pose::Eat => arms(cast::Arms::Mouth),
+        Pose::Ill => cast::Pose {
+            sit: true,
+            ..cast::Pose::REST
+        },
+        Pose::Sleep => cast::Pose {
+            lie: true,
+            ..cast::Pose::REST
+        },
     }
 }
 
@@ -914,198 +920,6 @@ fn sprite(
         } else {
             mesh.indices
                 .extend([first, first + 2, first + 1, first, first + 3, first + 2]);
-        }
-    }
-}
-
-/// A block figure: legs, body, arms, head and hair, posed. `scale` shrinks children; `detail`
-/// adds shoes, a belt, eyes and long hair.
-pub(crate) fn figure(
-    b: &mut Builder,
-    colors: &Colors,
-    moment: &Moment,
-    scale: f32,
-    detail: bool,
-    female: bool,
-) {
-    let h = moment.heading;
-    let yaw = if h[0].abs() + h[2].abs() < 1e-6 {
-        0.0
-    } else {
-        (-h[0]).atan2(h[2])
-    };
-    let (s, c) = yaw.sin_cos();
-    let at = moment.at;
-    let place = |x: f32, y: f32, z: f32| -> Point {
-        let (x, y, z) = (x * scale, y * scale, z * scale);
-        [at[0] + x * c - z * s, at[1] + y, at[2] + x * s + z * c]
-    };
-    let size = |v: Point| v.map(|x| x * scale);
-    let skin = colors.skin[1];
-    let cloth = colors.cloth[1];
-    let legs = colors.cloth[2];
-    let hair = colors.hair[0];
-    match moment.pose {
-        Pose::Sleep => {
-            // Lying along the heading, head toward it.
-            b.block(
-                place(0.0, 0.0, -0.005),
-                yaw,
-                size([0.026, 0.014, 0.05]),
-                cloth,
-                Some(cloth),
-            );
-            b.block(
-                place(0.0, 0.0, 0.03),
-                yaw,
-                size([0.017, 0.014, 0.017]),
-                skin,
-                Some(hair),
-            );
-            return;
-        }
-        Pose::Ill => {
-            // Sitting on the doorstep, legs forward, a little pale.
-            b.block(
-                place(0.0, 0.0, 0.012),
-                yaw,
-                size([0.022, 0.009, 0.03]),
-                legs,
-                Some(legs),
-            );
-            b.block(
-                place(0.0, 0.0, -0.004),
-                yaw,
-                size([0.028, 0.03, 0.016]),
-                cloth,
-                Some(cloth),
-            );
-            b.block(
-                place(0.0, 0.03, 0.0),
-                yaw,
-                size([0.018, 0.018, 0.018]),
-                colors.skin[0],
-                Some(hair),
-            );
-            return;
-        }
-        _ => {}
-    }
-    let swing = if moment.pose.moving() {
-        [0.008, 0.0, -0.008, 0.0][moment.frame % 4]
-    } else {
-        0.0
-    };
-    // Legs.
-    for (side, step) in [(-1.0, swing), (1.0, -swing)] {
-        let foot = place(side * 0.006, 0.0, step);
-        b.block(foot, yaw, size([0.009, 0.03, 0.011]), legs, None);
-        if detail {
-            b.block(
-                foot,
-                yaw,
-                size([0.0104, 0.007, 0.0128]),
-                colors.shoes,
-                Some(colors.shoes),
-            );
-        }
-    }
-    // Body.
-    let grieve = moment.pose == Pose::Grieve;
-    b.block(
-        place(0.0, 0.03, 0.0),
-        yaw,
-        size([0.028, 0.027, 0.016]),
-        cloth,
-        Some(cloth),
-    );
-    if detail {
-        b.block(
-            place(0.0, 0.034, 0.0),
-            yaw,
-            size([0.0296, 0.004, 0.0176]),
-            colors.cloth[2],
-            None,
-        );
-    }
-    // Arms: down and swinging, raised, or one raised.
-    let (left_up, right_up) = match moment.pose {
-        Pose::Celebrate => (true, true),
-        Pose::Argue => (false, true),
-        Pose::Social => (false, (moment.at[0] * 7.0).sin() > 0.0),
-        _ => (false, false),
-    };
-    for (side, up, step) in [(-1.0, left_up, -swing), (1.0, right_up, swing)] {
-        let (y, length) = if up { (0.052, 0.03) } else { (0.031, 0.024) };
-        b.block(
-            place(side * 0.0185, y, step),
-            yaw,
-            size([0.007, length, 0.008]),
-            cloth,
-            Some(if up { skin } else { cloth }),
-        );
-        if !up {
-            // Hands.
-            b.block(
-                place(side * 0.0185, 0.027, step),
-                yaw,
-                size([0.0072, 0.005, 0.0082]),
-                skin,
-                None,
-            );
-        }
-    }
-    if matches!(moment.pose, Pose::Carry) {
-        b.block(
-            place(0.0, 0.04, -0.015),
-            yaw,
-            size([0.022, 0.02, 0.012]),
-            colors.load,
-            Some(colors.load),
-        );
-    }
-    if moment.pose == Pose::Eat {
-        b.block(
-            place(0.008, 0.04, 0.011),
-            yaw,
-            size([0.008, 0.006, 0.008]),
-            colors.load,
-            Some(colors.load),
-        );
-    }
-    // Head and hair.
-    let (nod, head_y) = if grieve { (0.004, 0.052) } else { (0.0, 0.057) };
-    b.block(
-        place(0.0, head_y, nod),
-        yaw,
-        size([0.018, 0.018, 0.018]),
-        skin,
-        Some(hair),
-    );
-    let long = female && detail;
-    let (hair_from, hair_len) = if long {
-        (0.045, 0.031)
-    } else {
-        (head_y + 0.006, 0.012)
-    };
-    b.block(
-        place(0.0, hair_from, nod - 0.0095),
-        yaw,
-        size([0.0196, hair_len, 0.003]),
-        hair,
-        Some(hair),
-    );
-    if detail {
-        // Two eyes, a hair in front of the face.
-        for side in [-1.0, 1.0] {
-            let eye = |x: f32, y: f32| place(side * 0.004 + x, head_y + 0.009 + y, nod + 0.0092);
-            let quad = [
-                eye(-0.0015, -0.0015),
-                eye(0.0015, -0.0015),
-                eye(0.0015, 0.0015),
-                eye(-0.0015, 0.0015),
-            ];
-            b.face(&quad, colors.ink, place(0.0, head_y + 0.009, nod));
         }
     }
 }
@@ -1466,16 +1280,36 @@ mod tests {
             character: 0,
             trade: Trade::None,
         };
-        let colors = Colors::of(&kit, &palette);
         let top = |pose: Pose| {
-            let mut b = Builder::new(&palette);
             let moment = Moment {
                 at: [0.0; 3],
                 pose,
                 frame: 1,
                 heading: [1.0, 0.0, 0.0],
             };
-            figure(&mut b, &colors, &moment, 1.0, true, false);
+            let mut b = Builder::new(&palette);
+            cast::villager(
+                &mut b,
+                &kit.villager(false),
+                villager_pose(&moment, false, 0.0, 1),
+            );
+            // Whatever the pose, the figure is whole: every triangle faces out of its normal.
+            for tri in b.mesh.indices.chunks(3) {
+                let [p, q, r] = [0, 1, 2].map(|i| b.mesh.positions[tri[i] as usize]);
+                let facing = scenery::cross(scenery::sub(q, p), scenery::sub(r, p));
+                let normal = b.mesh.normals[tri[0] as usize];
+                assert!(
+                    scenery::dot(facing, normal) > 0.0,
+                    "{pose:?} has a face inside out"
+                );
+            }
+            let low = b
+                .mesh
+                .positions
+                .iter()
+                .map(|p| p[1])
+                .fold(f32::MAX, f32::min);
+            assert!(low > -0.002, "{pose:?} sinks to {low}");
             b.mesh
                 .positions
                 .iter()
@@ -1483,9 +1317,11 @@ mod tests {
                 .fold(f32::MIN, f32::max)
         };
         let standing = top(Pose::Walk);
-        assert!((standing - HEIGHT).abs() < 0.005, "{standing}");
+        assert!((standing - HEIGHT).abs() < HEIGHT * 0.12, "{standing}");
         assert!(top(Pose::Ill) < standing * 0.75);
-        assert!(top(Pose::Sleep) < standing * 0.3);
+        // Lying down, the kit's figure is as thick as its head, about a third of its height.
+        assert!(top(Pose::Sleep) < standing * 0.4);
+        assert!(top(Pose::Sleep) < top(Pose::Ill));
         assert!(top(Pose::Celebrate) > standing);
     }
 
@@ -1561,54 +1397,69 @@ mod tests {
     }
 
     #[test]
-    fn the_kit_draws_walkers_and_field_hands_and_leaves_the_other_poses_alone() {
+    fn the_kit_poses_walkers_field_hands_and_everything_the_simulation_asks_for() {
         let moment = |pose, frame| Moment {
             at: [0.0; 3],
             pose,
             frame,
             heading: [0.0, 0.0, 1.0],
         };
+        let pose = |p, field, seconds, id| villager_pose(&moment(p, 0), field, seconds, id);
         // The walk's four drawings: a stride, passing, the other stride, passing.
         let strides: Vec<f32> = (0..4)
-            .map(|frame| {
-                villager_pose(&moment(Pose::Walk, frame), false, 0.0, 1)
-                    .unwrap()
-                    .stride
-            })
+            .map(|frame| villager_pose(&moment(Pose::Walk, frame), false, 0.0, 1).stride)
             .collect();
         assert_eq!(strides, [1.0, 0.0, -1.0, 0.0]);
-        assert_eq!(
-            villager_pose(&moment(Pose::Idle, 0), false, 3.0, 1),
-            Some(cast::Pose::REST)
-        );
-        assert_eq!(
-            villager_pose(&moment(Pose::Social, 0), false, 3.0, 1),
-            Some(cast::Pose::REST)
-        );
+        assert_eq!(pose(Pose::Idle, false, 3.0, 1), cast::Pose::REST);
+        assert_eq!(pose(Pose::Social, false, 3.0, 1), cast::Pose::REST);
         // Standing in the field, the hoe goes up and comes down over time, in held drawings.
         let swings: Vec<f32> = (0..12)
-            .map(|k| {
-                villager_pose(&moment(Pose::Idle, 0), true, k as f32 / STEPS, 1)
-                    .unwrap()
-                    .swing
-            })
+            .map(|k| pose(Pose::Idle, true, k as f32 / STEPS, 1).swing)
             .collect();
         assert!(
             swings.iter().any(|&s| s > 0.5) && swings.iter().any(|&s| s < -0.5),
             "{swings:?}"
         );
         assert_eq!(
-            villager_pose(&moment(Pose::Idle, 0), true, 0.51, 1),
-            villager_pose(&moment(Pose::Idle, 0), true, 0.53, 1),
+            pose(Pose::Idle, true, 0.51, 1),
+            pose(Pose::Idle, true, 0.53, 1),
             "a drawing is held for a twelfth of a second"
         );
         // Two neighbours do not swing together.
         assert_ne!(
-            villager_pose(&moment(Pose::Idle, 0), true, 0.0, 1),
-            villager_pose(&moment(Pose::Idle, 0), true, 0.0, 2)
+            pose(Pose::Idle, true, 0.0, 1),
+            pose(Pose::Idle, true, 0.0, 2)
         );
-        // What the simulation says a person is going through keeps its own figure.
-        for pose in [
+        // What the simulation says a person is going through has its own pose.
+        assert!(pose(Pose::Carry, false, 0.0, 1).load);
+        assert!(pose(Pose::Ill, false, 0.0, 1).sit);
+        assert!(pose(Pose::Sleep, false, 0.0, 1).lie);
+        assert_eq!(pose(Pose::Argue, false, 0.0, 1).arms, cast::Arms::RightUp);
+        assert_eq!(
+            pose(Pose::Celebrate, false, 0.0, 1).arms,
+            cast::Arms::BothUp
+        );
+        assert_eq!(pose(Pose::Grieve, false, 0.0, 1).arms, cast::Arms::Face);
+        assert_eq!(pose(Pose::Eat, false, 0.0, 1).arms, cast::Arms::Mouth);
+        // Every pose of the crowd draws something different from a person at rest.
+        let palette = Palette::load().unwrap();
+        let kit = Kit {
+            skin: 0,
+            hair: 0,
+            cloth: 0,
+            female: true,
+            child: false,
+            character: 0,
+            trade: Trade::Craft,
+        };
+        let draw = |p: cast::Pose| {
+            let mut b = Builder::new(&palette);
+            cast::villager(&mut b, &kit.villager(false), p);
+            b.mesh
+        };
+        let rest = draw(cast::Pose::REST);
+        for p in [
+            Pose::Walk,
             Pose::Carry,
             Pose::Sleep,
             Pose::Ill,
@@ -1617,12 +1468,29 @@ mod tests {
             Pose::Eat,
             Pose::Grieve,
         ] {
-            assert_eq!(
-                villager_pose(&moment(pose, 0), true, 0.0, 1),
-                None,
-                "{pose:?}"
+            assert_ne!(
+                draw(pose(p, false, 0.0, 1)),
+                rest,
+                "{p:?} looks like standing still"
             );
         }
+        // A smith who argues raises the hammer; one who sits has put it down.
+        let seated = draw(pose(Pose::Ill, false, 0.0, 1));
+        let plain = Kit {
+            trade: Trade::None,
+            ..kit
+        };
+        let mut b = Builder::new(&palette);
+        cast::villager(
+            &mut b,
+            &plain.villager(false),
+            pose(Pose::Ill, false, 0.0, 1),
+        );
+        assert!(seated.positions.len() < rest.positions.len() + 40);
+        assert!(
+            b.mesh.positions.len() < seated.positions.len(),
+            "the apron stays, the hammer goes"
+        );
         // A figure turns to face where it heads.
         assert_eq!(yaw_of([0.0, 0.0, 1.0]), 0.0);
         assert_eq!(yaw_of([0.0; 3]), 0.0);
