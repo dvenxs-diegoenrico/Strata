@@ -1,0 +1,462 @@
+//! What a town's work builds, shown on the island with models of the kit. The view reads facts
+//! the simulation already has and that the 3D never showed: the works a founder orders (a farm
+//! or a fishery, a building site until its day comes), the trades a town has masters of (a
+//! market, a smithy, a chapel), the guard it pays (a watchtower) and the grain it has put by (a
+//! granary and its sacks, which come and go with the store). Nothing here writes to the world.
+use bevy::prelude::*;
+use strata_sim::campaign::{track_count, track_name, WorkKind};
+use strata_sim::demo_world::{World, TOWN_COUNT};
+use strata_sim::terrain::Terrain;
+
+use crate::kit;
+use crate::look::ToonMaterial;
+use crate::palette::Palette;
+use crate::relief::{scatter, ReliefMesh};
+use crate::scenery::{self, Houses, Point, Stock, HOUSES_PER_TILE};
+use crate::seasons::Climate;
+use crate::sim::Sim;
+use crate::{relief_mesh, Paints};
+
+/// From this rank up a person is a master of their trade, and the trade has a building.
+pub const MASTER: u8 = 3;
+/// Days of grain a town must have put by before it raises a granary.
+pub const GRANARY_DAYS: u64 = 56;
+/// Every this many days of grain is one more pile of sacks beside the granary, up to `MAX_SACKS`.
+pub const DAYS_PER_PILE: u64 = 84;
+pub const MAX_SACKS: u8 = 4;
+/// House spots left free at the edge of town for the signs of a crisis (`crisis`).
+const CRISIS_SPOTS: usize = 5;
+
+/// What one town's work has built.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Yard {
+    pub market: bool,
+    pub workshop: bool,
+    pub chapel: bool,
+    pub watchtower: bool,
+    pub granary: bool,
+    /// Piles of sacks beside the granary.
+    pub sacks: u8,
+}
+
+impl Yard {
+    pub const FULL: Yard = Yard {
+        market: true,
+        workshop: true,
+        chapel: true,
+        watchtower: true,
+        granary: true,
+        sacks: MAX_SACKS,
+    };
+
+    /// The buildings of this yard, in the order they take their ground.
+    pub fn models(self) -> Vec<&'static str> {
+        [
+            (self.market, "building_market"),
+            (self.workshop, "building_workshop"),
+            (self.chapel, "building_chapel"),
+            (self.granary, "building_granary"),
+            (self.watchtower, "building_watchtower"),
+        ]
+        .into_iter()
+        .filter_map(|(on, id)| on.then_some(id))
+        .collect()
+    }
+}
+
+/// A granary and its piles of sacks for a store that would last `days`.
+pub fn stores(days: u64) -> (bool, u8) {
+    if days < GRANARY_DAYS {
+        return (false, 0);
+    }
+    (true, (days / DAYS_PER_PILE).min(u64::from(MAX_SACKS)) as u8)
+}
+
+/// One of the works a founder orders, as the view shows it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Site {
+    pub tile: usize,
+    pub fishery: bool,
+    /// False while the work is still being raised.
+    pub built: bool,
+}
+
+impl Site {
+    pub fn model(self) -> &'static str {
+        match (self.built, self.fishery) {
+            (false, _) => "building_construction",
+            (true, true) => "building_fishing_hut",
+            (true, false) => "building_farm",
+        }
+    }
+}
+
+/// Everything the island's work has built.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Yards {
+    pub towns: [Yard; TOWN_COUNT],
+    pub sites: Vec<Site>,
+}
+
+fn track(name: &str) -> Option<u8> {
+    (0..track_count())
+        .find(|&track| track_name(track) == name)
+        .map(|track| track as u8)
+}
+
+impl Yards {
+    pub fn of(world: &World) -> Self {
+        let mut yards = Self::default();
+        let Some(campaign) = world.campaign() else {
+            return yards;
+        };
+        let (trade, craft, faith) = (track("Comercio"), track("Artesanía"), track("Fe"));
+        for (id, person) in world.people() {
+            if person.died.is_some() || person.town >= TOWN_COUNT {
+                continue;
+            }
+            let Some(job) = campaign.job(id).filter(|job| job.rank >= MASTER) else {
+                continue;
+            };
+            let yard = &mut yards.towns[person.town];
+            yard.market |= Some(job.track) == trade;
+            yard.workshop |= Some(job.track) == craft;
+            yard.chapel |= Some(job.track) == faith;
+        }
+        let month = campaign.economy_series().last();
+        for (town, yard) in yards.towns.iter_mut().enumerate() {
+            if world
+                .towns()
+                .get(town)
+                .is_none_or(|state| state.population == 0)
+            {
+                *yard = Yard::default();
+                continue;
+            }
+            yard.watchtower = campaign.watch_level(town) > 0;
+            if let Some(month) = month {
+                (yard.granary, yard.sacks) = stores(month.reserve_days(town));
+            }
+        }
+        yards.sites = campaign
+            .works()
+            .iter()
+            .map(|work| Site {
+                tile: work.tile,
+                fishery: work.kind == WorkKind::Fishery,
+                built: work.ready_day <= campaign.day(),
+            })
+            .collect();
+        yards
+    }
+
+    /// Every building in every town: for previews of the models in place, never for play.
+    pub fn everywhere(yard: Yard) -> Self {
+        Self {
+            towns: [yard; TOWN_COUNT],
+            sites: Vec::new(),
+        }
+    }
+}
+
+/// The ground a town's working buildings stand on: whole tiles of its building land, beyond the
+/// ones its houses, its ruins and the signs of a crisis use, nearest the hall first. A working
+/// building is bigger than a house and takes the middle of a tile to itself.
+pub fn grounds(terrain: &Terrain, climate: &Climate, houses: &Houses, town: usize) -> Vec<usize> {
+    let used =
+        (houses.standing[town] + houses.ruined[town] + CRISIS_SPOTS).div_ceil(HOUSES_PER_TILE);
+    scenery::building_tiles(terrain, climate, town)
+        .into_iter()
+        .skip(used)
+        .collect()
+}
+
+fn turn(tile: usize) -> f32 {
+    (scatter(tile * 17 + 3) % 6) as f32 * 60.0_f32.to_radians()
+}
+
+/// Every working building, pile of sacks and work site as one mesh.
+pub fn mesh(
+    terrain: &Terrain,
+    palette: &Palette,
+    climate: &Climate,
+    houses: &Houses,
+    yards: &Yards,
+) -> ReliefMesh {
+    let mut stock = Stock::new(palette);
+    let mut out = ReliefMesh::default();
+    for town in 0..TOWN_COUNT.min(terrain.towns.len()) {
+        if !climate.settled[town] {
+            continue;
+        }
+        let yard = yards.towns[town];
+        let grounds = grounds(terrain, climate, houses, town);
+        // A town that has run out of building land shows what fits; the rest waits for room.
+        for (id, &tile) in yard.models().into_iter().zip(&grounds) {
+            let at = scenery::tile_point(terrain, tile);
+            let yaw = turn(tile);
+            kit::place(&mut out, stock.get(id, "", &[]), at, yaw);
+            if id == "building_granary" {
+                for pile in 0..yard.sacks {
+                    let angle = yaw + 0.9 + f32::from(pile) * 0.7;
+                    let beside = pile_spot(at, angle);
+                    kit::place(&mut out, stock.get("prop_sacks", "", &[]), beside, angle);
+                }
+            }
+        }
+    }
+    for site in &yards.sites {
+        if site.tile >= terrain.tiles.len() {
+            continue;
+        }
+        let at = scenery::tile_point(terrain, site.tile);
+        kit::place(
+            &mut out,
+            stock.get(site.model(), "", &[]),
+            at,
+            turn(site.tile),
+        );
+    }
+    out
+}
+
+/// Where a pile of sacks lies: on a ring around the granary, clear of its posts.
+fn pile_spot(granary: Point, angle: f32) -> Point {
+    [
+        granary[0] + 0.3 * angle.cos(),
+        granary[1],
+        granary[2] + 0.3 * angle.sin(),
+    ]
+}
+
+/// A yard to show in every town whatever the simulation says: a capture's preview of the models
+/// in place (`--oficios si`). Empty in play.
+#[derive(Resource, Clone, Copy, Debug, Default)]
+pub struct Preview(pub Option<Yard>);
+
+/// Marks the mesh of the yards.
+#[derive(Component)]
+pub struct YardMesh;
+
+pub struct YardPlugin;
+
+impl Plugin for YardPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<Preview>()
+            .add_systems(Update, show_yards);
+    }
+}
+
+/// What the mesh on screen was built from: it is built again only when one of these changes.
+type Shown = (Yards, u32, Houses, [bool; TOWN_COUNT]);
+
+#[allow(clippy::too_many_arguments)]
+fn show_yards(
+    mut commands: Commands,
+    sim: Res<Sim>,
+    preview: Res<Preview>,
+    paints: Option<Res<Paints>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ToonMaterial>>,
+    yard_meshes: Query<&Mesh3d, With<YardMesh>>,
+    mut shown: Local<Option<Shown>>,
+) {
+    let Some(paints) = paints else {
+        return;
+    };
+    let world = sim.world();
+    let Some(campaign) = world.campaign() else {
+        return;
+    };
+    let mut yards = Yards::of(world);
+    if let Some(yard) = preview.0 {
+        yards.towns = [yard; TOWN_COUNT];
+    }
+    let houses = Houses::of(world);
+    let climate = Climate::of(world);
+    let now = (yards, sim.generation(), houses, climate.settled);
+    if shown.as_ref() == Some(&now) {
+        return;
+    }
+    let palette = &paints.0;
+    let built = mesh(campaign.terrain(), palette, &climate, &houses, &now.0);
+    let empty = built.positions.is_empty();
+    *shown = Some(now);
+    if let Ok(handle) = yard_meshes.single() {
+        if let Some(mut mesh) = meshes.get_mut(&handle.0) {
+            *mesh = relief_mesh(built);
+        }
+        return;
+    }
+    if empty {
+        return;
+    }
+    let cool = palette.get("muted_blue").unwrap_or(palette.ink);
+    let snow = palette.get("water_foam").unwrap_or(palette.ink);
+    let material = ToonMaterial::new(Vec4::ONE, palette.ink, cool).with_snow(snow);
+    commands.spawn((
+        YardMesh,
+        Mesh3d(meshes.add(relief_mesh(built))),
+        MeshMaterial3d(materials.add(material)),
+        Transform::default(),
+    ));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::kit::{bounds, build, find, metres};
+
+    fn island() -> (Sim, Palette) {
+        (Sim::new(42), Palette::load().unwrap())
+    }
+
+    #[test]
+    fn a_store_raises_a_granary_and_fills_it_pile_by_pile() {
+        assert_eq!(stores(0), (false, 0));
+        assert_eq!(stores(GRANARY_DAYS - 1), (false, 0));
+        assert_eq!(stores(GRANARY_DAYS), (true, 0));
+        assert_eq!(stores(DAYS_PER_PILE), (true, 1));
+        assert_eq!(stores(DAYS_PER_PILE * 3 + 5), (true, 3));
+        // However much grain there is, the yard holds only so many piles.
+        assert_eq!(stores(100_000), (true, MAX_SACKS));
+        // More grain never shows as less.
+        let mut last = (false, 0);
+        for days in 0..600 {
+            let now = stores(days);
+            assert!(now >= last, "{days}");
+            last = now;
+        }
+    }
+
+    #[test]
+    fn yards_name_models_that_exist_and_a_site_is_a_building_site_until_its_day() {
+        assert!(Yard::default().models().is_empty());
+        assert_eq!(Yard::FULL.models().len(), 5);
+        for id in Yard::FULL.models() {
+            assert!(find(id).is_some(), "{id} is not in the kit");
+        }
+        assert!(find("prop_sacks").is_some());
+        let site = |fishery, built| Site {
+            tile: 0,
+            fishery,
+            built,
+        };
+        assert_eq!(site(false, false).model(), "building_construction");
+        assert_eq!(site(true, false).model(), "building_construction");
+        assert_eq!(site(false, true).model(), "building_farm");
+        assert_eq!(site(true, true).model(), "building_fishing_hut");
+        for model in [site(false, false), site(false, true), site(true, true)].map(Site::model) {
+            assert!(find(model).is_some());
+        }
+        // The careers the yard reads are the ones the simulation has.
+        for name in ["Comercio", "Artesanía", "Fe"] {
+            assert!(track(name).is_some(), "no career called {name}");
+        }
+    }
+
+    #[test]
+    fn a_new_world_reads_cleanly_and_empty_towns_build_nothing() {
+        let (sim, _) = island();
+        let world = sim.world();
+        let yards = Yards::of(world);
+        assert_eq!(yards, Yards::of(world));
+        assert!(yards.sites.is_empty(), "nobody has ordered a work yet");
+        for (town, state) in world.towns().iter().enumerate() {
+            if state.population == 0 {
+                assert_eq!(yards.towns[town], Yard::default());
+            }
+            assert!(yards.towns[town].sacks <= MAX_SACKS);
+            // Sacks lie beside a granary, never without one.
+            assert!(yards.towns[town].granary || yards.towns[town].sacks == 0);
+        }
+    }
+
+    #[test]
+    fn working_buildings_take_free_tiles_of_their_own_town() {
+        let (sim, palette) = island();
+        let world = sim.world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (climate, houses) = (Climate::of(world), Houses::of(world));
+        let settled: Vec<usize> = (0..TOWN_COUNT)
+            .filter(|&town| climate.settled[town])
+            .collect();
+        assert!(!settled.is_empty());
+        for &town in &settled {
+            let grounds = grounds(terrain, &climate, &houses, town);
+            let taken = houses.standing[town] + houses.ruined[town];
+            let homes: Vec<usize> = scenery::building_tiles(terrain, &climate, town)
+                .into_iter()
+                .take(taken.div_ceil(HOUSES_PER_TILE))
+                .collect();
+            for tile in &grounds {
+                assert_eq!(usize::from(terrain.tiles[*tile].town), town + 1);
+                assert!(
+                    !homes.contains(tile),
+                    "town {town}: a yard on a tile of houses"
+                );
+            }
+        }
+        let empty = mesh(terrain, &palette, &climate, &houses, &Yards::default());
+        assert!(empty.positions.is_empty());
+        let full = Yards::everywhere(Yard::FULL);
+        let built = mesh(terrain, &palette, &climate, &houses, &full);
+        assert!(!built.positions.is_empty());
+        assert_eq!(built, mesh(terrain, &palette, &climate, &houses, &full));
+        assert!(built.positions.iter().flatten().all(|v| v.is_finite()));
+        let (low, _) = bounds(&built);
+        assert!(low[1] >= 0.0);
+        // Fewer sacks, a smaller mesh: the store shows.
+        let mut lean = full.clone();
+        for yard in &mut lean.towns {
+            yard.sacks = 1;
+        }
+        let thin = mesh(terrain, &palette, &climate, &houses, &lean);
+        assert!(thin.positions.len() < built.positions.len());
+        // A work shows on its own tile, as a site first and as its building after.
+        let tile = terrain.towns[settled[0]].tile;
+        let mut works = Yards::default();
+        works.sites.push(Site {
+            tile,
+            fishery: false,
+            built: false,
+        });
+        let raising = mesh(terrain, &palette, &climate, &houses, &works);
+        works.sites[0].built = true;
+        let raised = mesh(terrain, &palette, &climate, &houses, &works);
+        assert_ne!(raising, raised);
+        let barn = build(find("building_farm").unwrap(), &palette).0;
+        assert_eq!(raised.positions.len(), barn.positions.len());
+        let centre = scenery::tile_point(terrain, tile);
+        let (low, high) = bounds(&raised);
+        assert!(
+            low[0] < centre[0] && centre[0] < high[0] && low[2] < centre[2] && centre[2] < high[2]
+        );
+    }
+
+    #[test]
+    fn working_buildings_keep_their_proportions_to_a_house_and_fit_a_tile() {
+        let palette = Palette::load().unwrap();
+        let tall = |id: &str| metres(&build(find(id).unwrap(), &palette).0);
+        let house = tall("building_house");
+        // A chapel's steeple and a watchtower stand over the roofs; a pile of sacks is knee high.
+        assert!(tall("building_chapel") > house);
+        assert!(tall("building_watchtower") > house);
+        assert!(tall("prop_sacks") < house / 3.0);
+        // Every working building, turned any way, stays inside its own tile (one unit across).
+        for id in Yard::FULL.models().into_iter().chain([
+            "building_farm",
+            "building_fishing_hut",
+            "building_construction",
+        ]) {
+            let mut mesh = build(find(id).unwrap(), &palette).0;
+            kit::centre(&mut mesh);
+            let (low, high) = bounds(&mesh);
+            let reach = low[0].abs().max(high[0]).hypot(low[2].abs().max(high[2]));
+            assert!(
+                reach <= 0.45,
+                "{id} reaches {reach} from the middle of its tile"
+            );
+        }
+    }
+}

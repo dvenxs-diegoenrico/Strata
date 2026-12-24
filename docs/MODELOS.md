@@ -92,7 +92,27 @@ borde del pueblo, animado. Solo lee el mundo (regla 9).
 - **Estaciones:** robles y arbustos cambian de hoja tono por tono (`scenery::foliage`): clara en primavera, ocre y
   teja en otoño, parda en invierno. Pinos y selva no cambian.
 
-Las figuras del kit, los objetos y los demás edificios aún no están colocados en la isla.
+### Oficios y obras
+
+`yard.rs` pone los edificios de trabajo según hechos que la simulación ya tenía y el 3D no enseñaba. Cada uno ocupa
+el centro de una casilla libre del pueblo, más allá de las casas y de los signos de crisis.
+
+| Estado en la simulación | Modelo |
+| --- | --- |
+| Obra de Puerto (huerto o pesquería) antes de su día | Casa en obras, en la casilla de la obra |
+| La misma obra, terminada | Establo o cabaña de pescadores |
+| Un maestro de Comercio (rango 3 o más) vive en el pueblo | Mercado cubierto |
+| Un maestro de Artesanía | Herrería |
+| Un maestro de Fe | Capilla |
+| El pueblo paga guardia (`watch_level` > 0) | Torre de vigía |
+| Reserva de grano de 56 días o más | Granero |
+| Cada 84 días de reserva | Una pila de sacos junto al granero (hasta 4) |
+
+El granero y sus sacos son la parte que cambia de tamaño: un año malo vacía el patio y uno bueno lo llena.
+`--oficios si` los enseña todos en una captura.
+
+Las figuras del kit, el resto de los objetos y los edificios sin estado propio (posada, escuela, faro, molino,
+panadería) aún no están colocados en la isla.
 
 ## Cómo verlos
 
@@ -101,6 +121,7 @@ cargo strata jugar -- --captura lamina.png --catalogo edificios        # una lá
 cargo strata jugar -- --captura fila.png --catalogo escala             # uno de cada tipo a su tamaño real
 cargo strata jugar -- --captura bucle.png --catalogo desastres --animar 12   # bucle_00.png ... bucle_11.png
 cargo strata jugar -- --captura isla.png --pueblo 1 --distancia 9 --crisis si  # los signos de crisis en un pueblo
+cargo strata jugar -- --captura isla.png --pueblo 1 --distancia 11 --oficios si # los edificios de trabajo
 ```
 
 Las láminas agrandan cada modelo al mismo tamaño; la fila `escala` usa una sola escala para todos. En Linux sin
@@ -108,8 +129,8 @@ pantalla, con `xvfb-run -a` delante.
 
 ## Pendiente
 
-- Colocar en la isla las figuras, los objetos y los edificios de oficio del kit (molino, herrería, posada...) según
-  el estado de la simulación.
+- Colocar en la isla las figuras y los objetos del kit, y dar un estado de la simulación a los edificios que aún no
+  lo tienen (posada, escuela, faro, molino, panadería).
 - El viento no mueve los árboles de la isla: son una sola malla que se rehace con la estación. Moverlos pide hacerlo
   en el shader.
 - Movimiento propio para edificios y objetos.

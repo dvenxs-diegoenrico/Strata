@@ -22,6 +22,9 @@ enum Hat {
     Crown,
 }
 
+/// A tool as `tools` draws it: in a frame, which here is the figure's hand.
+type Tool = fn(&mut Builder, &Frame);
+
 #[derive(Clone, Copy)]
 struct Look {
     skin: &'static str,
@@ -44,7 +47,7 @@ struct Look {
     carries: bool,
     /// The tool in the right hand and where along its handle it is held (at most 5.9, or the
     /// tool's foot would sink into the ground).
-    tool: Option<(fn(&mut Builder, &Frame), f32)>,
+    tool: Option<(Tool, f32)>,
 }
 
 const PLAIN: Look = Look {

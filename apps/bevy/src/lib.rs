@@ -25,6 +25,7 @@ pub mod relief;
 pub mod scenery;
 pub mod seasons;
 pub mod sim;
+pub mod yard;
 
 use atlas::Atlas;
 use camera::Orbit;

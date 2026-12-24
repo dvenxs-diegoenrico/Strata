@@ -25,6 +25,7 @@ use strata_bevy::hd2d::{Hd2dPlugin, HdLook};
 use strata_bevy::look::LookPlugin;
 use strata_bevy::panels::Panels;
 use strata_bevy::sim::{first_adult, Sim};
+use strata_bevy::yard::{self, Yard, YardPlugin};
 use strata_bevy::StrataPlugin;
 use strata_panels::tutorial::Stage;
 use strata_panels::{Command, Kind};
@@ -59,6 +60,8 @@ struct Capture {
     animate: u32,
     /// Show every crisis sign in every town, to see the models in place (`--crisis si`).
     crisis: bool,
+    /// Show every working building in every town, to see the models in place (`--oficios si`).
+    trades: bool,
 }
 
 fn main() -> AppExit {
@@ -90,10 +93,14 @@ fn main() -> AppExit {
         LookPlugin,
         Hd2dPlugin,
         CrisisPlugin,
+        YardPlugin,
     ));
     if let Some(capture) = capture {
         if capture.crisis {
             app.insert_resource(Preview(Some(Signs::EVERY)));
+        }
+        if capture.trades {
+            app.insert_resource(yard::Preview(Some(Yard::FULL)));
         }
         if let Some(view) = capture.catalog {
             app.add_plugins(CatalogPlugin(view));
@@ -145,6 +152,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     catalog: None,
                     animate: 0,
                     crisis: false,
+                    trades: false,
                 })
             }
             "--panel" => {
@@ -204,13 +212,18 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     target.welcome = on;
                 }
             }
-            "--crisis" => {
+            "--crisis" | "--oficios" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
-                target.crisis = match value.as_str() {
+                let on = match value.as_str() {
                     "si" => true,
                     "no" => false,
-                    _ => return Err("--crisis espera si o no"),
+                    _ => return Err("--crisis y --oficios esperan si o no"),
                 };
+                if arg == "--crisis" {
+                    target.crisis = on;
+                } else {
+                    target.trades = on;
+                }
             }
             "--animar" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
@@ -238,7 +251,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--animar N] [--crisis si]",
+                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--animar N] [--crisis si] [--oficios si]",
                 )
             }
         }
@@ -328,13 +341,15 @@ fn capture_frame(
     let last = capture.frames + (drawings - 1) * DRAWING_FRAMES;
     if capture.animate > 0 && *frame >= capture.frames.saturating_sub(DRAWING_FRAMES) {
         let ahead = *frame + DRAWING_FRAMES - capture.frames;
-        if ahead % DRAWING_FRAMES == 0 && ahead / DRAWING_FRAMES < drawings {
+        if ahead.is_multiple_of(DRAWING_FRAMES) && ahead / DRAWING_FRAMES < drawings {
             if let Some(step) = step.as_mut() {
                 step.0 = Some(ahead / DRAWING_FRAMES);
             }
         }
     }
-    if *frame >= capture.frames && *frame <= last && (*frame - capture.frames) % DRAWING_FRAMES == 0
+    if *frame >= capture.frames
+        && *frame <= last
+        && (*frame - capture.frames).is_multiple_of(DRAWING_FRAMES)
     {
         let drawing = (*frame - capture.frames) / DRAWING_FRAMES;
         let path = if capture.animate > 0 {

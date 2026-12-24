@@ -195,6 +195,7 @@ impl<'a> Builder<'a> {
     }
 
     /// An upright prism with `sides` faces (a barrel, a well, a tower, a trunk) and a lid.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn prism(
         &mut self,
         at: Point,
@@ -224,23 +225,6 @@ impl<'a> Builder<'a> {
             self.face(&[low[k], low[n], high[n], high[k]], walls, inside);
         }
         self.face(&high, lid, inside);
-    }
-
-    /// A hip roof over a `size` block: four slopes that meet in one point.
-    pub(crate) fn pyramid(&mut self, at: Point, yaw: f32, size: Point, rise: f32, roof: [f32; 4]) {
-        let (s, c) = yaw.sin_cos();
-        let local = |x: f32, y: f32, z: f32| -> Point {
-            [at[0] + x * c - z * s, at[1] + y, at[2] + x * s + z * c]
-        };
-        let (w, h, d) = (size[0] / 2.0 + 0.02, size[1], size[2] / 2.0 + 0.02);
-        let apex = local(0.0, h + rise, 0.0);
-        let inside = local(0.0, h + rise / 3.0, 0.0);
-        let corners = [(-w, -d), (w, -d), (w, d), (-w, d)];
-        for k in 0..4 {
-            let (ax, az) = corners[k];
-            let (bx, bz) = corners[(k + 1) % 4];
-            self.face(&[local(ax, h, az), local(bx, h, bz), apex], roof, inside);
-        }
     }
 
     /// One flat-shaded convex polygon, wound to face away from `inside`.
@@ -470,13 +454,13 @@ pub fn hall_size(standing: usize) -> f32 {
 }
 
 /// The kit's models built once each, to be set down many times.
-struct Stock<'a> {
+pub(crate) struct Stock<'a> {
     palette: &'a Palette,
     built: std::collections::BTreeMap<String, ReliefMesh>,
 }
 
 impl<'a> Stock<'a> {
-    fn new(palette: &'a Palette) -> Self {
+    pub(crate) fn new(palette: &'a Palette) -> Self {
         Self {
             palette,
             built: Default::default(),
@@ -484,7 +468,7 @@ impl<'a> Stock<'a> {
     }
 
     /// The model `id`, repainted with `pairs`; `key` tells apart the repaints of one model.
-    fn get(&mut self, id: &str, key: &str, pairs: &[(&str, &str)]) -> &ReliefMesh {
+    pub(crate) fn get(&mut self, id: &str, key: &str, pairs: &[(&str, &str)]) -> &ReliefMesh {
         let palette = self.palette;
         self.built.entry(format!("{id}/{key}")).or_insert_with(|| {
             let mut mesh = kit::find(id)
@@ -834,8 +818,10 @@ mod tests {
             assert!(2.0 * reach <= between + 0.01, "{kind:?} reaches {reach}");
         }
         // Two towns of different styles do not share their wall color.
-        let mut houses = Houses::default();
-        houses.standing = [10; TOWN_COUNT];
+        let houses = Houses {
+            standing: [10; TOWN_COUNT],
+            ..Houses::default()
+        };
         let mesh = towns(&terrain, &palette, &climate, &houses);
         faces_out(&mesh);
         for (wall, roof, _) in STYLES {
