@@ -15,6 +15,7 @@ pub mod hd2d;
 pub mod hud;
 pub mod icons;
 pub mod kit;
+pub mod life;
 pub mod look;
 pub mod palette;
 pub mod panels;

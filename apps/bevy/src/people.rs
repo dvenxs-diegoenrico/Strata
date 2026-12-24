@@ -821,6 +821,19 @@ pub fn yaw_of(heading: Point) -> f32 {
     }
 }
 
+/// How far a person's chest rises as they breathe, in figure units: a slow rise and fall in held
+/// drawings, each person at their own point in the breath.
+pub fn breath(seconds: f32, id: usize) -> f32 {
+    let beat = ((stepped(seconds) * 1.5) as usize + id * 3) % 6;
+    [0.0, 0.07, 0.14, 0.14, 0.07, 0.0][beat]
+}
+
+/// Whether someone in conversation is making a point with their hand right now: about a third
+/// of the time, in spells of a second or so.
+pub fn talking(seconds: f32, id: usize) -> bool {
+    ((stepped(seconds) * 0.8) as usize + id * 7).is_multiple_of(3)
+}
+
 /// The kit pose of a moment. A walker strides on the walk's four drawings; someone standing in
 /// their field works their hoe, in held drawings, each person out of step with the next; and
 /// what the simulation says a person is going through has its own pose.
@@ -845,7 +858,21 @@ pub fn villager_pose(moment: &Moment, field: bool, seconds: f32, id: usize) -> c
             let step = (stepped(seconds) * STEPS) as usize + id * 5;
             cast::Pose::at(6 + (step % 6) as u32, true)
         }
-        Pose::Idle | Pose::Social => cast::Pose::REST,
+        // Nobody stands like a statue: a person at rest breathes, and one in conversation
+        // speaks with a hand, every so often and never in time with their neighbour.
+        Pose::Idle => cast::Pose {
+            bob: breath(seconds, id),
+            ..cast::Pose::REST
+        },
+        Pose::Social => cast::Pose {
+            bob: breath(seconds, id),
+            arms: if talking(seconds, id) {
+                cast::Arms::Gesture
+            } else {
+                cast::Arms::Swing
+            },
+            ..cast::Pose::REST
+        },
         Pose::Argue => arms(cast::Arms::RightUp),
         Pose::Celebrate => arms(cast::Arms::BothUp),
         Pose::Grieve => arms(cast::Arms::Face),
@@ -1410,8 +1437,23 @@ mod tests {
             .map(|frame| villager_pose(&moment(Pose::Walk, frame), false, 0.0, 1).stride)
             .collect();
         assert_eq!(strides, [1.0, 0.0, -1.0, 0.0]);
-        assert_eq!(pose(Pose::Idle, false, 3.0, 1), cast::Pose::REST);
-        assert_eq!(pose(Pose::Social, false, 3.0, 1), cast::Pose::REST);
+        // At rest a person only breathes: feet together, arms down, the chest rising and falling.
+        let breaths: Vec<f32> = (0..60)
+            .map(|k| pose(Pose::Idle, false, k as f32 * 0.1, 1).bob)
+            .collect();
+        assert!(breaths.iter().all(|&bob| (0.0..=0.14).contains(&bob)));
+        assert!(breaths.contains(&0.0) && breaths.iter().any(|&bob| bob > 0.1));
+        for k in 0..60 {
+            let resting = pose(Pose::Idle, false, k as f32 * 0.1, 1);
+            assert_eq!((resting.stride, resting.arms), (0.0, cast::Arms::Swing));
+        }
+        // Two people side by side do not breathe as one.
+        assert!((0..60).any(|k| breath(k as f32 * 0.1, 1) != breath(k as f32 * 0.1, 2)));
+        // In conversation the hand comes out now and then, not always and not never.
+        let gestures = (0..120)
+            .filter(|&k| pose(Pose::Social, false, k as f32 * 0.25, 1).arms == cast::Arms::Gesture)
+            .count();
+        assert!(gestures > 15 && gestures < 80, "{gestures} of 120");
         // Standing in the field, the hoe goes up and comes down over time, in held drawings.
         let swings: Vec<f32> = (0..12)
             .map(|k| pose(Pose::Idle, true, k as f32 / STEPS, 1).swing)

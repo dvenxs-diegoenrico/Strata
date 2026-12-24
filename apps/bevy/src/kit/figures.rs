@@ -80,6 +80,8 @@ pub enum Arms {
     Face,
     /// The right hand at the mouth, with something to eat.
     Mouth,
+    /// The right hand out in front, palm up: making conversation.
+    Gesture,
 }
 
 /// How a figure holds itself at one drawing of its loop.
@@ -295,6 +297,7 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             let bread = b.color("pale_gold");
             solid(b, 1.6, 10.0, 3.1, 1.3, 1.0, 1.0, bread);
         }
+        (Arms::Gesture, None) => reach_to(b, 1.0, [3.5, 6.6, 1.2], [2.9, 8.2, 3.3]),
         (_, None) if right_up => reach_to(b, 1.0, [4.2, 12.2, 0.2], [4.6, 16.2, 0.4]),
         (_, None) => {
             let right = 0.3 + pose.stride * 1.6;

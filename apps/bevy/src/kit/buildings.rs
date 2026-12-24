@@ -589,7 +589,8 @@ fn windmill(b: &mut Builder) {
     let hub = [0.0, 0.19, 0.08];
     b.beam([0.0, 0.19, 0.03], hub, 0.014, wood);
     for k in 0..4 {
-        let a = FRAC_PI_4 + k as f32 * FRAC_PI_2;
+        // The sails turn a quarter of the way round in a loop, so the loop closes on itself.
+        let a = FRAC_PI_4 + k as f32 * FRAC_PI_2 - b.phase() * FRAC_PI_2;
         let (dx, dy) = (a.cos(), a.sin());
         let at = |r: f32, side: f32, z: f32| -> Point {
             [hub[0] + dx * r - dy * side, hub[1] + dy * r + dx * side, z]
@@ -1168,6 +1169,11 @@ fn chimney(b: &mut Builder, at: Point, top: f32) {
         soot,
         Some(soot),
     );
+    // A lit hearth: when the model moves, a wisp of smoke climbs from the chimney. At rest it
+    // has none, so a town can light its own hearths one by one (`life`).
+    if b.step.is_some() {
+        super::disasters::smoke(b, [at[0], top + 0.004, at[2]], 3, 0.42);
+    }
 }
 
 /// A gable roof whose ridge runs along x, over a `size` block: the long side faces the street.

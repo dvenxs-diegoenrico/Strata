@@ -22,6 +22,7 @@ use strata_bevy::catalog::{CatalogPlugin, Step, View};
 use strata_bevy::crisis::{CrisisPlugin, Preview, Signs};
 use strata_bevy::game::Game;
 use strata_bevy::hd2d::{Hd2dPlugin, HdLook};
+use strata_bevy::life::LifePlugin;
 use strata_bevy::look::LookPlugin;
 use strata_bevy::panels::Panels;
 use strata_bevy::sim::{first_adult, Sim};
@@ -94,6 +95,7 @@ fn main() -> AppExit {
         Hd2dPlugin,
         CrisisPlugin,
         YardPlugin,
+        LifePlugin,
     ));
     if let Some(capture) = capture {
         if capture.crisis {

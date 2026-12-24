@@ -16,7 +16,7 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Poses | `poses` | 8 (las poses de una vida, sobre aldeanos de distintos oficios) | `figures.rs` |
 
 Total: 129 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
-(`escala.png`), cuatro bucles animados (`.gif`) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
+(`escala.png`), seis bucles animados (`.gif`, entre ellos `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 
 ## Reglas de un modelo
 
@@ -148,6 +148,34 @@ antes. La lámina `poses` las enseña todas.
 
 El resto de los objetos y los edificios sin estado propio (posada y panadería) aún no están colocados en la isla.
 
+## Calidad y vida
+
+**Detalle compartido.** El detalle vive en piezas que usan muchos modelos, así que mejorar una mejora todos:
+
+- `kit::RAMPS` da a cada color su tono más oscuro y más claro dentro de la paleta (`b.shade`, `b.tint`): la sombra de
+  un alero, el filo gastado de una herramienta, la suela de un zapato. Un modelo repintado conserva el remate en su
+  material.
+- `b.soft` es un bloque con los cantos cortados: cabezas, cuerpos y faldas dejan de ser cubos.
+- Tejados (`b.gable`): grosor en aleros y hastiales, cumbrera y dos hileras de teja o paja.
+- Ventanas: cristal en dos tonos, parteluces, alféizar que sobresale y contraventanas. Puertas: marco, junta entre
+  tablas y tirador. Chimeneas: remate más claro y boca tiznada.
+- Árboles: copas redondeadas en cinco anillos (oscuras por debajo, claras arriba) y troncos que se abren en la raíz.
+- Terrenos: el canto enseña sus estratos y el césped hace un labio sobre el borde.
+- Figuras: cejas, ojos con blanco y pupila, nariz, boca y rubor; orejas, cuello, manos, puños, cinturón con hebilla,
+  suelas y punteras, y el pelo más claro arriba.
+- Herramientas: empuñadura, pomo, virola y caras gastadas.
+
+**Vida en la isla** (`life.rs`, `people.rs`, `yard.rs`), en dibujos sostenidos, doce por segundo:
+
+| Lo que se mueve | De dónde sale |
+| --- | --- |
+| Humo claro de las chimeneas | De cada hogar en pie (las ruinas no humean); un tercio en primavera y verano, la mitad en otoño y cinco de cada seis en invierno, siempre los mismos hogares |
+| Viento en árboles, juncos y arbustos | De las plantas de la isla: nada en el pie, lo más en la copa, y una ráfaga que recorre la isla; rocas, cactus y troncos quemados no se mueven |
+| La gente respira al estar parada y gesticula al conversar | De su actividad en la simulación; cada persona a su propio ritmo |
+| Las aspas del molino | Del molino que el pueblo tiene por su técnica |
+
+En el catálogo, además, las casas echan humo al animarse (`edificios.gif`).
+
 ## Cómo verlos
 
 ```sh
@@ -166,9 +194,8 @@ pantalla, con `xvfb-run -a` delante.
 - Colocar en la isla los objetos del kit, y dar un estado de la simulación a los edificios que aún no
   lo tienen (posada y panadería).
 - `building_mill` es un molino de viento y la técnica que lo levanta es el molino de agua.
-- El viento no mueve los árboles de la isla: son una sola malla que se rehace con la estación. Moverlos pide hacerlo
-  en el shader.
-- Movimiento propio para edificios y objetos.
+- Movimiento propio para los objetos y el resto de edificios (el fuego de la herrería, la hoguera, las barcas).
+- Más vida de ambiente: gaviotas en la costa, ropa tendida, animales, luces de noche.
 - Los objetos largos (carro, barcas, valla, dique) están tumbados a lo largo de x; al colocarlos hay que girarlos.
 - Las formas compartidas del final de `buildings.rs` merecen su propio archivo (`kit/shapes.rs`).
 - En la fila a escala, los nombres de los modelos más pequeños se pisan.

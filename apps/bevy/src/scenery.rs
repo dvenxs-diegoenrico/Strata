@@ -593,6 +593,74 @@ impl Home {
     }
 }
 
+impl Home {
+    /// Where the smoke of this home's hearth comes out, in the model's own frame: the top of
+    /// the chimney, or the smoke hole at the peak of a hut. A ruin has no hearth.
+    pub fn hearth(self) -> Option<Point> {
+        match self {
+            Home::Hut => Some([0.0, 0.2, 0.0]),
+            Home::House => Some([0.065, 0.262, -0.045]),
+            Home::Townhouse => Some([-0.06, 0.342, -0.03]),
+            Home::Ruin => None,
+        }
+    }
+}
+
+/// The hearth of every standing home of every settled town: where its smoke rises from, and a
+/// number that tells the homes apart so they do not all puff together.
+pub fn hearths(
+    terrain: &Terrain,
+    palette: &Palette,
+    climate: &Climate,
+    houses: &Houses,
+) -> Vec<(Point, usize)> {
+    let mut out = Vec::new();
+    // A model is centred on its footprint when it is set down: the hearth moves with it.
+    let centre = |kind: Home| -> [f32; 2] {
+        let mesh = kit::find(kind.model())
+            .map(|model| kit::build(model, palette).0)
+            .unwrap_or_default();
+        if mesh.positions.is_empty() {
+            return [0.0; 2];
+        }
+        let (low, high) = kit::bounds(&mesh);
+        [(low[0] + high[0]) / 2.0, (low[2] + high[2]) / 2.0]
+    };
+    let centres = [Home::Hut, Home::House, Home::Townhouse].map(|kind| (kind, centre(kind)));
+    for town in 0..TOWN_COUNT.min(terrain.towns.len()) {
+        if !climate.settled[town] {
+            continue;
+        }
+        let standing = houses.standing[town];
+        let spots = building_tiles(terrain, climate, town)
+            .into_iter()
+            .flat_map(|index| (0..HOUSES_PER_TILE).map(move |slot| (index, slot)));
+        for (n, (index, slot)) in spots.take(standing).enumerate() {
+            let kind = home(n, standing, houses.masonry[town]);
+            let Some(hearth) = kind.hearth() else {
+                continue;
+            };
+            let shift = centres
+                .iter()
+                .find(|(k, _)| *k == kind)
+                .map_or([0.0; 2], |(_, c)| *c);
+            let (at, yaw) = house_spot(terrain, index, slot);
+            let size = home_size(index, slot);
+            let (s, c) = yaw.sin_cos();
+            let (x, z) = ((hearth[0] - shift[0]) * size, (hearth[2] - shift[1]) * size);
+            out.push((
+                [
+                    at[0] + x * c - z * s,
+                    at[1] + hearth[1] * size,
+                    at[2] + x * s + z * c,
+                ],
+                index * HOUSES_PER_TILE + slot,
+            ));
+        }
+    }
+    out
+}
+
 /// What house `n` of a town is (0 is nearest the hall), from how many stand, how many lie in
 /// ruins and whether the town knows masonry. A town shows its size and its craft: a hamlet is
 /// huts, a village is houses, and a town that has learnt to build in stone has grown a second
@@ -643,13 +711,41 @@ impl<'a> Stock<'a> {
 
     /// The model `id`, repainted with `pairs`; `key` tells apart the repaints of one model.
     pub(crate) fn get(&mut self, id: &str, key: &str, pairs: &[(&str, &str)]) -> &ReliefMesh {
+        self.get_at(id, key, pairs, None)
+    }
+
+    /// The same at one drawing of the model's loop. It keeps the place it has at rest, so a
+    /// windmill does not shuffle on its tile as its sails turn.
+    pub(crate) fn get_at(
+        &mut self,
+        id: &str,
+        key: &str,
+        pairs: &[(&str, &str)],
+        step: Option<u32>,
+    ) -> &ReliefMesh {
         let palette = self.palette;
-        self.built.entry(format!("{id}/{key}")).or_insert_with(|| {
-            let mut mesh = kit::find(id)
-                .map(|model| kit::build(model, palette).0)
-                .unwrap_or_default();
+        let name = match step {
+            Some(step) => format!("{id}/{key}/{step}"),
+            None => format!("{id}/{key}"),
+        };
+        self.built.entry(name).or_insert_with(|| {
+            let Some(model) = kit::find(id) else {
+                return ReliefMesh::default();
+            };
+            let rest = kit::build(model, palette).0;
+            let mut mesh = match step {
+                Some(step) => kit::motion::build_at(model, palette, step),
+                None => rest.clone(),
+            };
             kit::repaint(&mut mesh, palette, pairs);
-            kit::centre(&mut mesh);
+            if !rest.positions.is_empty() {
+                let (low, high) = kit::bounds(&rest);
+                let (cx, cz) = ((low[0] + high[0]) / 2.0, (low[2] + high[2]) / 2.0);
+                for p in &mut mesh.positions {
+                    p[0] -= cx;
+                    p[2] -= cz;
+                }
+            }
             mesh
         })
     }
@@ -807,6 +903,21 @@ pub fn growth(hash: usize) -> f32 {
 /// The island's plants, from the model kit: woods, lone trees, reeds, bushes and cactus, each in
 /// its biome and away from settled towns and their fields. Leaves turn with the season.
 pub fn trees(terrain: &Terrain, palette: &Palette, climate: &Climate) -> ReliefMesh {
+    trees_sway(terrain, palette, climate).0
+}
+
+/// How far the wind can push the top of a plant sideways, against the plant's height.
+pub const SWAY: f32 = 0.05;
+
+/// The island's plants and, for each vertex, how the wind moves it: how far it can be pushed
+/// sideways (nothing at the foot, most at the top, nothing at all for what stands stiff) and
+/// where in the gust its plant is, so a wood ripples instead of nodding as one.
+pub fn trees_sway(
+    terrain: &Terrain,
+    palette: &Palette,
+    climate: &Climate,
+) -> (ReliefMesh, Vec<[f32; 2]>) {
+    let mut bends: Vec<[f32; 2]> = Vec::new();
     let mut stock = Stock::new(palette);
     let mut out = ReliefMesh::default();
     let winter = climate.season == Season::Winter;
@@ -844,16 +955,27 @@ pub fn trees(terrain: &Terrain, palette: &Palette, climate: &Climate) -> ReliefM
             } else {
                 stock.get(plant.model, "", &[])
             };
-            kit::place_scaled(
-                &mut out,
-                mesh,
-                at,
-                yaw,
-                plant.grown * growth((h / 7) as usize),
-            );
+            let scale = plant.grown * growth((h / 7) as usize);
+            let top = mesh
+                .positions
+                .iter()
+                .map(|p| p[1])
+                .fold(0.0_f32, f32::max)
+                .max(1e-4);
+            let reach = if kit::motion::sways(plant.model) {
+                SWAY * top * scale
+            } else {
+                0.0
+            };
+            let gust = at[0] * 0.35 + at[2] * 0.22;
+            bends.extend(mesh.positions.iter().map(|p| {
+                let up = (p[1] / top).clamp(0.0, 1.0);
+                [reach * up * up, gust]
+            }));
+            kit::place_scaled(&mut out, mesh, at, yaw, scale);
         }
     }
-    out
+    (out, bends)
 }
 
 #[cfg(test)]

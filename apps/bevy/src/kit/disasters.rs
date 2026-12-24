@@ -89,7 +89,7 @@ fn house(b: &mut Builder, at: Point, wall: &str, roof: &str, ends: &str) {
 
 /// A tongue of fire: a hot cone with a brighter heart beside it. It leaps, leans and its heart
 /// changes side; `beat` keeps the flames of one fire out of step with each other.
-fn flame(b: &mut Builder, at: Point, size: f32, beat: f32) {
+pub(crate) fn flame(b: &mut Builder, at: Point, size: f32, beat: f32) {
     let (fire, heart) = (b.color("lava_hot"), b.color("pale_gold"));
     let leap = 1.0 + 0.3 * b.wave(beat);
     let side = if b.wave(beat + 0.3) < 0.0 { -1.0 } else { 1.0 };
@@ -115,7 +115,7 @@ fn flame(b: &mut Builder, at: Point, size: f32, beat: f32) {
 /// Puffs of smoke that rise, widen and drift to one side. Through a loop every puff climbs to
 /// where the next one was, a new one swells at the bottom and the top one thins out, so the
 /// column never stops rising.
-fn smoke(b: &mut Builder, at: Point, puffs: usize, size: f32) {
+pub(crate) fn smoke(b: &mut Builder, at: Point, puffs: usize, size: f32) {
     let (body, top) = (b.color("ash_mid"), b.color("rock_mid"));
     let rise = b.phase();
     for n in 0..puffs {

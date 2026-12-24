@@ -23,6 +23,9 @@ pub const WATERMILL: &str = "agriculture.watermill";
 pub const SCHOOLS: &str = "letters.schools";
 pub const CHARTS: &str = "trade.charts";
 
+/// Working buildings with something that moves, redrawn at every step of the loop.
+pub const MOVING: [&str; 1] = ["building_mill"];
+
 /// From this rank up a person is a master of their trade, and the trade has a building.
 pub const MASTER: u8 = 3;
 /// Days of grain a town must have put by before it raises a granary.
@@ -216,6 +219,7 @@ pub fn mesh(
     climate: &Climate,
     houses: &Houses,
     yards: &Yards,
+    step: Option<u32>,
 ) -> ReliefMesh {
     let mut stock = Stock::new(palette);
     let mut out = ReliefMesh::default();
@@ -241,7 +245,9 @@ pub fn mesh(
         for (id, &tile) in yard.models().into_iter().zip(&grounds) {
             let at = scenery::tile_point(terrain, tile);
             let yaw = turn(tile);
-            kit::place(&mut out, stock.get(id, "", &[]), at, yaw);
+            // What moves in a town's work moves here too: the sails of the mill turn.
+            let moving = step.filter(|_| MOVING.contains(&id));
+            kit::place(&mut out, stock.get_at(id, "", &[], moving), at, yaw);
             if id == "building_granary" {
                 for pile in 0..yard.sacks {
                     let angle = yaw + 0.9 + f32::from(pile) * 0.7;
@@ -294,12 +300,13 @@ impl Plugin for YardPlugin {
 }
 
 /// What the mesh on screen was built from: it is built again only when one of these changes.
-type Shown = (Yards, u32, Houses, [bool; TOWN_COUNT]);
+type Shown = (Yards, u32, Houses, [bool; TOWN_COUNT], Option<u32>);
 
 #[allow(clippy::too_many_arguments)]
 fn show_yards(
     mut commands: Commands,
     sim: Res<Sim>,
+    time: Res<Time>,
     preview: Res<Preview>,
     paints: Option<Res<Paints>>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -320,12 +327,15 @@ fn show_yards(
     }
     let houses = Houses::of(world);
     let climate = Climate::of(world);
-    let now = (yards, sim.generation(), houses, climate.settled);
+    // Only a yard with something that moves is redrawn at every step.
+    let turning = yards.towns.iter().any(|yard| yard.mill);
+    let step = turning.then(|| kit::motion::step_at(crate::people::stepped(time.elapsed_secs())));
+    let now = (yards, sim.generation(), houses, climate.settled, step);
     if shown.as_ref() == Some(&now) {
         return;
     }
     let palette = &paints.0;
-    let built = mesh(campaign.terrain(), palette, &climate, &houses, &now.0);
+    let built = mesh(campaign.terrain(), palette, &climate, &houses, &now.0, step);
     let empty = built.positions.is_empty();
     *shown = Some(now);
     if let Ok(handle) = yard_meshes.single() {
@@ -448,12 +458,22 @@ mod tests {
                 );
             }
         }
-        let empty = mesh(terrain, &palette, &climate, &houses, &Yards::default());
+        let empty = mesh(
+            terrain,
+            &palette,
+            &climate,
+            &houses,
+            &Yards::default(),
+            None,
+        );
         assert!(empty.positions.is_empty());
         let full = Yards::everywhere(Yard::FULL);
-        let built = mesh(terrain, &palette, &climate, &houses, &full);
+        let built = mesh(terrain, &palette, &climate, &houses, &full, None);
         assert!(!built.positions.is_empty());
-        assert_eq!(built, mesh(terrain, &palette, &climate, &houses, &full));
+        assert_eq!(
+            built,
+            mesh(terrain, &palette, &climate, &houses, &full, None)
+        );
         assert!(built.positions.iter().flatten().all(|v| v.is_finite()));
         let (low, _) = bounds(&built);
         assert!(low[1] >= 0.0);
@@ -462,7 +482,7 @@ mod tests {
         for yard in &mut lean.towns {
             yard.sacks = 1;
         }
-        let thin = mesh(terrain, &palette, &climate, &houses, &lean);
+        let thin = mesh(terrain, &palette, &climate, &houses, &lean, None);
         assert!(thin.positions.len() < built.positions.len());
         // A work shows on its own tile, as a site first and as its building after.
         let tile = terrain.towns[settled[0]].tile;
@@ -472,9 +492,9 @@ mod tests {
             fishery: false,
             built: false,
         });
-        let raising = mesh(terrain, &palette, &climate, &houses, &works);
+        let raising = mesh(terrain, &palette, &climate, &houses, &works, None);
         works.sites[0].built = true;
-        let raised = mesh(terrain, &palette, &climate, &houses, &works);
+        let raised = mesh(terrain, &palette, &climate, &houses, &works, None);
         assert_ne!(raising, raised);
         let barn = build(find("building_farm").unwrap(), &palette).0;
         assert_eq!(raised.positions.len(), barn.positions.len());
@@ -500,7 +520,7 @@ mod tests {
             let grounds = grounds(terrain, &climate, &houses, town);
             let mut lone = Yards::default();
             lone.towns[town] = light;
-            let built = mesh(terrain, &palette, &climate, &houses, &lone);
+            let built = mesh(terrain, &palette, &climate, &houses, &lone, None);
             match shore(terrain, &grounds) {
                 Some(tile) => {
                     assert!(grounds.contains(&tile));
@@ -529,6 +549,48 @@ mod tests {
                 "{id}"
             );
         }
+    }
+
+    #[test]
+    fn the_mill_turns_its_sails_without_leaving_its_tile() {
+        let (sim, palette) = island();
+        let world = sim.world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (climate, houses) = (Climate::of(world), Houses::of(world));
+        let mut yards = Yards::default();
+        let town = (0..TOWN_COUNT).find(|&town| climate.settled[town]).unwrap();
+        yards.towns[town].mill = true;
+        let rest = mesh(terrain, &palette, &climate, &houses, &yards, None);
+        let turned = mesh(terrain, &palette, &climate, &houses, &yards, Some(4));
+        assert!(!rest.positions.is_empty());
+        assert_eq!(rest.positions.len(), turned.positions.len());
+        assert_ne!(rest, turned, "the sails stand still");
+        // The loop closes, and the tower stays where it was: the mill's foot does not move.
+        assert_eq!(
+            mesh(terrain, &palette, &climate, &houses, &yards, Some(0)),
+            mesh(
+                terrain,
+                &palette,
+                &climate,
+                &houses,
+                &yards,
+                Some(kit::motion::STEPS)
+            )
+        );
+        let (low_rest, high_rest) = bounds(&rest);
+        let (low_turned, high_turned) = bounds(&turned);
+        assert!((low_rest[1] - low_turned[1]).abs() < 1e-6);
+        let middle =
+            |low: [f32; 3], high: [f32; 3]| [(low[0] + high[0]) / 2.0, (low[2] + high[2]) / 2.0];
+        let (was, is) = (middle(low_rest, high_rest), middle(low_turned, high_turned));
+        assert!((was[0] - is[0]).abs() < 0.05 && (was[1] - is[1]).abs() < 0.05);
+        // A building with nothing that moves is the same at every step.
+        let mut still = Yards::default();
+        still.towns[town].chapel = true;
+        assert_eq!(
+            mesh(terrain, &palette, &climate, &houses, &still, None),
+            mesh(terrain, &palette, &climate, &houses, &still, Some(4))
+        );
     }
 
     #[test]

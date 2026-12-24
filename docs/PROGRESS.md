@@ -2618,4 +2618,11 @@ celebrar) y la figura de bloques anterior se retiró. Se cambió a propósito un
 del 30 % de alguien de pie con el bloque plano; la figura del kit tumbada es tan gruesa como su cabeza, un tercio de
 su altura, y el límite es ahora el 40 % y además más bajo que un enfermo sentado. La misma prueba encontró que los
 brazos en alto no pasaban de la cabeza, y se alargaron.
-**Siguiente.** Dar movimiento propio a edificios y objetos, y el viento de los árboles en el shader.
+**Refinado y vida.** Se pidió que todo se vea de más calidad y, sobre todo, vivo. El detalle pasó a piezas
+compartidas (rampas de tonos de la paleta, bloque con cantos cortados, tejados con hileras y cumbrera, ventanas con
+parteluces y alféizar, puertas con marco, copas redondeadas, estratos en el canto de los terrenos, caras en las
+figuras). En la isla se mueve ahora lo que está vivo: humo claro en las chimeneas de los hogares en pie (más en
+invierno), viento en las plantas (los vértices de la malla de árboles se desplazan doce veces por segundo, sin
+shader), gente que respira y gesticula, y las aspas del molino.
+**Siguiente.** Más vida de ambiente (gaviotas, ropa tendida, animales, luces de noche) y movimiento para el resto de
+objetos y edificios.
