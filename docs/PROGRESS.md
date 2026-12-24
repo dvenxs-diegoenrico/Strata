@@ -2574,5 +2574,9 @@ antes de estos cambios; falta probarla en un navegador con GPU real. (2) `letter
 semillas hacia el año 93: la escuela casi nunca se verá. (3) El modelo `building_mill` es un molino de viento y la
 técnica es el molino de agua. (4) Las técnicas se pierden cuando el saber baja: un edificio puede desaparecer; decidir
 si debe quedar en ruinas. (5) Los árboles de la isla no se mueven con el viento (una sola malla por estación).
-**Siguiente.** Poner en la isla las figuras del kit por oficio, dar movimiento propio a edificios y objetos, y el
-viento de los árboles en el shader.
+**Añadido después.** De cerca, la gente que está de pie, camina o conversa es la figura del kit, vestida por su
+escala (Comercio, Artesanía, Fe, Medicina) o con sombrero y azada si trabaja un campo; las demás poses conservan la
+figura anterior. El anillo de la plaza se apartó del ayuntamiento del kit, que es algo mayor: había gente dentro de
+sus muros.
+**Siguiente.** Llevar a la figura del kit las poses que faltan (dormir, enfermo, cargar, comer, duelo), dar
+movimiento propio a edificios y objetos, y el viento de los árboles en el shader.

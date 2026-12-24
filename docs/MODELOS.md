@@ -115,8 +115,24 @@ Una técnica se tiene mientras el saber del pueblo siga por encima de su umbral,
 perderse. El granero y sus sacos son la parte que cambia de tamaño: un año malo vacía el patio y uno bueno lo llena.
 `--oficios si` los enseña todos en una captura.
 
-Las figuras del kit, el resto de los objetos y los edificios sin estado propio (posada y panadería) aún no están
-colocados en la isla.
+### Personas
+
+De cerca, quien está de pie, camina o conversa se dibuja con la figura del kit (`figures::villager`), con su propia
+piel, pelo y tinte del hogar, y vestida por lo que la simulación dice de ella:
+
+| Estado en la simulación | Lo que lleva |
+| --- | --- |
+| Trabaja ahora en un campo | Sombrero de paja y azada, que levanta y baja mientras está parada en el surco |
+| Escala de Comercio | Gorra y balanza |
+| Escala de Artesanía | Delantal y martillo |
+| Escala de Fe | Capucha, túnica y báculo |
+| Escala de Medicina | Pañuelo, delantal y mortero |
+
+Los niños son más bajos y no llevan oficio. Dormir, estar enfermo, cargar, comer, llorar, discutir y celebrar
+conservan la figura anterior, que ya tenía esas poses. La gente se para en un anillo (`people::PLAZA`) que deja libre
+el ayuntamiento del kit, un poco mayor que el de antes.
+
+El resto de los objetos y los edificios sin estado propio (posada y panadería) aún no están colocados en la isla.
 
 ## Cómo verlos
 
@@ -133,7 +149,7 @@ pantalla, con `xvfb-run -a` delante.
 
 ## Pendiente
 
-- Colocar en la isla las figuras y los objetos del kit, y dar un estado de la simulación a los edificios que aún no
+- Colocar en la isla los objetos del kit, llevar a la figura del kit las poses que aún usa la figura anterior, y dar un estado de la simulación a los edificios que aún no
   lo tienen (posada y panadería).
 - `building_mill` es un molino de viento y la técnica que lo levanta es el molino de agua.
 - El viento no mueve los árboles de la isla: son una sola malla que se rehace con la estación. Moverlos pide hacerlo

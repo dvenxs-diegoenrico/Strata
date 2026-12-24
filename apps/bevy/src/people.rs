@@ -15,6 +15,8 @@ use strata_sim::demo_world::{World, TOWN_COUNT};
 use strata_sim::terrain::Terrain;
 
 use crate::atlas::Atlas;
+use crate::kit;
+use crate::kit::figures::{self as cast, Trade, Villager};
 use crate::palette::{Palette, Swatch};
 use crate::relief::{self, scatter, ReliefMesh};
 use crate::scenery::{self, Builder, Houses, Point, HOUSES_PER_TILE};
@@ -117,6 +119,8 @@ pub struct Kit {
     pub child: bool,
     /// Which of the six drawn characters of their sex lends the sprite.
     pub character: usize,
+    /// The career ladder they are on, if any: it dresses the figure seen up close.
+    pub trade: Trade,
 }
 
 impl Kit {
@@ -141,6 +145,13 @@ impl Kit {
             female: person.female,
             child: age < 13,
             character: scatter(id) as usize % WOMEN.len(),
+            trade: world
+                .campaign()
+                .and_then(|campaign| campaign.job(id))
+                .filter(|_| age >= 13)
+                .map_or(Trade::None, |job| {
+                    Trade::of_track(strata_sim::campaign::track_name(usize::from(job.track)))
+                }),
         }
     }
 
@@ -149,6 +160,19 @@ impl Kit {
             WOMEN[self.character]
         } else {
             MEN[self.character]
+        }
+    }
+
+    /// This person as the kit draws them up close. `field` is whether they are at work in one.
+    pub fn villager(&self, field: bool) -> Villager {
+        Villager {
+            skin: SKINS[self.skin.min(SKINS.len() - 1)],
+            hair: HAIRS[self.hair.min(HAIRS.len() - 1)],
+            cloth: CLOTHS[self.cloth.min(CLOTHS.len() - 1)],
+            female: self.female,
+            size: if self.child { CHILD } else { 1.0 },
+            trade: self.trade,
+            field: field && !self.child,
         }
     }
 
@@ -491,6 +515,10 @@ impl Places {
     }
 }
 
+/// The nearest anyone stands to the middle of the plaza: just clear of the hall's corners,
+/// so nobody stands inside its walls.
+pub const PLAZA: f32 = 0.3;
+
 fn around(centre: Point, radius: f32, angle: f32) -> Point {
     [
         centre[0] + radius * angle.cos(),
@@ -546,7 +574,7 @@ pub fn plans(world: &World, places: &Places, per_town: usize) -> Vec<Plan> {
             } else {
                 doors[life.household % doors.len()]
             };
-            let plaza = around(hall, 0.27 + 0.05 * (k % 3) as f32, angle_of(id));
+            let plaza = around(hall, PLAZA + 0.04 * (k % 3) as f32, angle_of(id));
             let facing_hall = hall;
             let errand = if life.condition.is_some() {
                 Errand::Stay {
@@ -601,7 +629,7 @@ pub fn plans(world: &World, places: &Places, per_town: usize) -> Vec<Plan> {
                         facing: facing_hall,
                     },
                     Activity::Pray | Activity::Study | Activity::Learn => Errand::Stay {
-                        at: around(hall, 0.2, angle_of(id)),
+                        at: around(hall, PLAZA, angle_of(id)),
                         pose: Pose::Idle,
                         facing: hall,
                     },
@@ -755,14 +783,25 @@ pub fn crowd_mesh(
         }
         let colors = Colors::of(&plan.kit, palette);
         if pixels >= FIGURE_PIXELS {
-            figure(
-                &mut b,
-                &colors,
-                &moment,
-                height / HEIGHT,
-                pixels >= DETAIL_PIXELS,
-                plan.kit.female,
-            );
+            let field = matches!(plan.errand, Errand::Rows { .. });
+            match villager_pose(&moment, field, seconds, plan.id) {
+                // Standing, walking and talking: the kit's figure, dressed by trade and task.
+                Some(pose) => {
+                    let mut part = Builder::new(palette);
+                    cast::villager(&mut part, &plan.kit.villager(field), pose);
+                    kit::place(&mut b.mesh, &part.mesh, moment.at, yaw_of(moment.heading));
+                }
+                // Sleeping, sick, carrying, eating, grieving, arguing, celebrating: the poses
+                // the simulation asks for keep their own figure.
+                None => figure(
+                    &mut b,
+                    &colors,
+                    &moment,
+                    height / HEIGHT,
+                    pixels >= DETAIL_PIXELS,
+                    plan.kit.female,
+                ),
+            }
         } else if let Some(drawing) = drawings.get(&plan.kit, moment.pose, moment.frame) {
             // The coarsest size that still has about one texel per art pixel.
             let size = if pixels > 12.0 {
@@ -783,6 +822,37 @@ pub fn crowd_mesh(
         b.mesh.indices.extend([0, 1, 2]);
     }
     b.mesh
+}
+
+/// Which way a figure turns to face along `heading`.
+pub fn yaw_of(heading: Point) -> f32 {
+    if heading[0].abs() + heading[2].abs() < 1e-6 {
+        0.0
+    } else {
+        (-heading[0]).atan2(heading[2])
+    }
+}
+
+/// The kit pose of a moment, or `None` when the moment has a pose only the old figure draws.
+/// A walker strides on the walk's four drawings; someone standing in their field works their
+/// hoe, in held drawings, each person out of step with the next.
+pub fn villager_pose(moment: &Moment, field: bool, seconds: f32, id: usize) -> Option<cast::Pose> {
+    match moment.pose {
+        Pose::Walk => {
+            let stride = [1.0, 0.0, -1.0, 0.0][moment.frame % 4];
+            Some(cast::Pose {
+                stride,
+                bob: if stride == 0.0 { 0.35 } else { 0.0 },
+                swing: 0.0,
+            })
+        }
+        Pose::Idle if field => {
+            let step = (stepped(seconds) * STEPS) as usize + id * 5;
+            Some(cast::Pose::at(6 + (step % 6) as u32, true))
+        }
+        Pose::Idle | Pose::Social => Some(cast::Pose::REST),
+        _ => None,
+    }
 }
 
 /// A drawing standing upright on the ground, facing the camera (turned only around the vertical,
@@ -1197,6 +1267,7 @@ mod tests {
                     female,
                     child: false,
                     character,
+                    trade: Trade::None,
                 };
                 for pose in Pose::ALL {
                     let drawing = drawings.get(&kit, pose, 0).unwrap();
@@ -1242,6 +1313,7 @@ mod tests {
                         female: true,
                         child: false,
                         character: 0,
+                        trade: Trade::None,
                     };
                     let colors = Colors::of(&kit, &palette);
                     assert_ne!(colors.skin[1], palette.ink.linear());
@@ -1392,6 +1464,7 @@ mod tests {
             female: false,
             child: false,
             character: 0,
+            trade: Trade::None,
         };
         let colors = Colors::of(&kit, &palette);
         let top = |pose: Pose| {
@@ -1414,5 +1487,182 @@ mod tests {
         assert!(top(Pose::Ill) < standing * 0.75);
         assert!(top(Pose::Sleep) < standing * 0.3);
         assert!(top(Pose::Celebrate) > standing);
+    }
+
+    #[test]
+    fn villagers_dress_by_trade_and_task_and_stand_as_tall_as_people() {
+        let palette = Palette::load().unwrap();
+        let kit = Kit {
+            skin: 2,
+            hair: 1,
+            cloth: 3,
+            female: false,
+            child: false,
+            character: 0,
+            trade: Trade::None,
+        };
+        let build = |who: &Villager, pose: cast::Pose| {
+            let mut b = Builder::new(&palette);
+            cast::villager(&mut b, who, pose);
+            assert!(b.missing.borrow().is_empty(), "{:?}", b.missing.borrow());
+            b.mesh
+        };
+        let plain = build(&kit.villager(false), cast::Pose::REST);
+        // A villager is a person: as tall as the crowd's figures, on the ground.
+        let (low, high) = kit::bounds(&plain);
+        assert!(low[1].abs() < 1e-4);
+        assert!(
+            (high[1] - HEIGHT).abs() < HEIGHT * 0.12,
+            "{} against {HEIGHT}",
+            high[1]
+        );
+        // Every trade looks different from no trade and from each other.
+        let mut looks = vec![plain.clone()];
+        for trade in [Trade::Commerce, Trade::Craft, Trade::Faith, Trade::Medicine] {
+            let mesh = build(&Kit { trade, ..kit }.villager(false), cast::Pose::REST);
+            assert!(
+                looks.iter().all(|other| other != &mesh),
+                "{trade:?} looks like another"
+            );
+            looks.push(mesh);
+        }
+        // In the field the hoe and the straw hat win over the trade.
+        let smith = Kit {
+            trade: Trade::Craft,
+            ..kit
+        };
+        let at_field = build(&smith.villager(true), cast::Pose::REST);
+        assert_eq!(at_field, build(&kit.villager(true), cast::Pose::REST));
+        assert_ne!(at_field, build(&smith.villager(false), cast::Pose::REST));
+        // Children are smaller and do not work the fields.
+        let child = Kit { child: true, ..kit };
+        assert!(!child.villager(true).field);
+        let small = build(&child.villager(false), cast::Pose::REST);
+        let (_, top) = kit::bounds(&small);
+        assert!((top[1] / high[1] - CHILD).abs() < 0.05);
+        // The household's dye and the person's skin are the kit's own.
+        let who = kit.villager(false);
+        assert_eq!(
+            (who.skin, who.hair, who.cloth),
+            (SKINS[2], HAIRS[1], CLOTHS[3])
+        );
+        // The career ladders the trades are read from exist in the simulation.
+        for (name, trade) in [
+            ("Comercio", Trade::Commerce),
+            ("Artesanía", Trade::Craft),
+            ("Fe", Trade::Faith),
+            ("Medicina", Trade::Medicine),
+        ] {
+            assert_eq!(Trade::of_track(name), trade);
+            let tracks = strata_sim::campaign::track_count();
+            assert!((0..tracks).any(|track| strata_sim::campaign::track_name(track) == name));
+        }
+        assert_eq!(Trade::of_track("Pesca"), Trade::None);
+    }
+
+    #[test]
+    fn the_kit_draws_walkers_and_field_hands_and_leaves_the_other_poses_alone() {
+        let moment = |pose, frame| Moment {
+            at: [0.0; 3],
+            pose,
+            frame,
+            heading: [0.0, 0.0, 1.0],
+        };
+        // The walk's four drawings: a stride, passing, the other stride, passing.
+        let strides: Vec<f32> = (0..4)
+            .map(|frame| {
+                villager_pose(&moment(Pose::Walk, frame), false, 0.0, 1)
+                    .unwrap()
+                    .stride
+            })
+            .collect();
+        assert_eq!(strides, [1.0, 0.0, -1.0, 0.0]);
+        assert_eq!(
+            villager_pose(&moment(Pose::Idle, 0), false, 3.0, 1),
+            Some(cast::Pose::REST)
+        );
+        assert_eq!(
+            villager_pose(&moment(Pose::Social, 0), false, 3.0, 1),
+            Some(cast::Pose::REST)
+        );
+        // Standing in the field, the hoe goes up and comes down over time, in held drawings.
+        let swings: Vec<f32> = (0..12)
+            .map(|k| {
+                villager_pose(&moment(Pose::Idle, 0), true, k as f32 / STEPS, 1)
+                    .unwrap()
+                    .swing
+            })
+            .collect();
+        assert!(
+            swings.iter().any(|&s| s > 0.5) && swings.iter().any(|&s| s < -0.5),
+            "{swings:?}"
+        );
+        assert_eq!(
+            villager_pose(&moment(Pose::Idle, 0), true, 0.51, 1),
+            villager_pose(&moment(Pose::Idle, 0), true, 0.53, 1),
+            "a drawing is held for a twelfth of a second"
+        );
+        // Two neighbours do not swing together.
+        assert_ne!(
+            villager_pose(&moment(Pose::Idle, 0), true, 0.0, 1),
+            villager_pose(&moment(Pose::Idle, 0), true, 0.0, 2)
+        );
+        // What the simulation says a person is going through keeps its own figure.
+        for pose in [
+            Pose::Carry,
+            Pose::Sleep,
+            Pose::Ill,
+            Pose::Argue,
+            Pose::Celebrate,
+            Pose::Eat,
+            Pose::Grieve,
+        ] {
+            assert_eq!(
+                villager_pose(&moment(pose, 0), true, 0.0, 1),
+                None,
+                "{pose:?}"
+            );
+        }
+        // A figure turns to face where it heads.
+        assert_eq!(yaw_of([0.0, 0.0, 1.0]), 0.0);
+        assert_eq!(yaw_of([0.0; 3]), 0.0);
+        assert!((yaw_of([-1.0, 0.0, 0.0]) - std::f32::consts::FRAC_PI_2).abs() < 1e-6);
+    }
+
+    #[test]
+    fn the_plaza_ring_clears_the_hall_and_stays_on_its_tile() {
+        let palette = Palette::load().unwrap();
+        // The hall as `scenery::towns` sets it down: centred on its footprint, at full size.
+        let mut hall = kit::build(kit::find("building_civic").unwrap(), &palette).0;
+        kit::centre(&mut hall);
+        let (low, high) = kit::bounds(&hall);
+        let corner = low[0].abs().max(high[0]).hypot(low[2].abs().max(high[2]));
+        // A person is about 0.03 wide: the ring leaves room for them outside the farthest corner.
+        assert!(
+            PLAZA >= corner + 0.015,
+            "the ring ({PLAZA}) is inside the hall ({corner})"
+        );
+        // And the widest ring is still on the plaza's own hex (0.5 to its nearest edge).
+        const { assert!(PLAZA + 0.04 * 2.0 + 0.015 < 0.5) };
+        // Everyone the island shows who stands still stands clear of their hall.
+        let (world, _, _) = setup();
+        let campaign = world.campaign().unwrap();
+        let terrain = campaign.terrain();
+        let (climate, houses) = (Climate::of(&world), Houses::of(&world));
+        let places = Places::of(terrain, &climate, &houses);
+        for plan in plans(&world, &places, 40) {
+            let Some(centre) = places.hall[plan.town] else {
+                continue;
+            };
+            if let Errand::Stay { at, .. } = plan.errand {
+                let away = (at[0] - centre[0]).hypot(at[2] - centre[2]);
+                // Doors are far from the hall; the plaza ring is the closest anyone stands.
+                assert!(
+                    away >= PLAZA - 1e-4,
+                    "person {} stands {away} from the hall",
+                    plan.id
+                );
+            }
+        }
     }
 }

@@ -68,7 +68,7 @@ const PLAIN: Look = Look {
 
 /// How a figure holds itself at one drawing of its loop.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Pose {
+pub struct Pose {
     /// Stride, -1 to 1: the left leg forward and the right back, and the reverse.
     pub stride: f32,
     /// How far the body rides up on the passing leg, in figure units.
@@ -327,6 +327,94 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             }
         }
     }
+}
+
+/// The trade a villager follows, as the simulation's career ladders name them. It decides what
+/// they wear on their head, over their clothes and in their hand.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Trade {
+    #[default]
+    None,
+    Commerce,
+    Craft,
+    Faith,
+    Medicine,
+}
+
+impl Trade {
+    /// The trade of a career ladder, by the name the simulation gives it.
+    pub fn of_track(name: &str) -> Trade {
+        match name {
+            "Comercio" => Trade::Commerce,
+            "Artesanía" => Trade::Craft,
+            "Fe" => Trade::Faith,
+            "Medicina" => Trade::Medicine,
+            _ => Trade::None,
+        }
+    }
+}
+
+/// A person of the island as the crowd draws them up close: their own skin, hair and dye, and
+/// what their trade and their task put on them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Villager {
+    /// `a` to `f`.
+    pub skin: &'static str,
+    /// A hair color of the palette (`hair_brown`).
+    pub hair: &'static str,
+    /// A cloth family of the palette (`indigo`).
+    pub cloth: &'static str,
+    pub female: bool,
+    /// Size against an adult.
+    pub size: f32,
+    pub trade: Trade,
+    /// Working a field right now: a straw hat and a hoe, whatever the trade.
+    pub field: bool,
+}
+
+/// Draws a villager at the origin, facing +z, in `pose`.
+pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
+    let mut look = Look {
+        skin: who.skin,
+        hair: who.hair,
+        cloth: who.cloth,
+        long_hair: who.female,
+        size: who.size,
+        ..PLAIN
+    };
+    if who.field {
+        look.hat = Hat::Straw;
+        look.tool = Some((tools::hoe, 5.9));
+    } else {
+        match who.trade {
+            Trade::None => {}
+            Trade::Commerce => {
+                look.hat = Hat::Cap;
+                look.hat_color = "cloth_berry_dark";
+                look.carries = true;
+                look.tool = Some((tools::scale, 5.9));
+            }
+            Trade::Craft => {
+                look.apron = Some("wood_dark");
+                look.tool = Some((tools::hammer, 3.0));
+            }
+            Trade::Faith => {
+                look.hat = Hat::Hood;
+                look.hat_color = "cloth_indigo_dark";
+                look.robe = true;
+                look.carries = true;
+                look.tool = Some((tools::staff, 5.9));
+            }
+            Trade::Medicine => {
+                look.hat = Hat::Scarf;
+                look.hat_color = "bone";
+                look.apron = Some("bone");
+                look.carries = true;
+                look.tool = Some((tools::mortar, 1.0));
+            }
+        }
+    }
+    posed(b, &look, pose);
 }
 
 pub const MODELS: &[Model] = &[
