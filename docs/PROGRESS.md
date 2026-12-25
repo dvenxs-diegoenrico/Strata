@@ -72,7 +72,7 @@ cosecha es estacional), la supervivencia infantil y las madres que leen.
 `price_signal`, bandera 17 de la disposición 2, necesita `economy`; **apagada en el juego y fuera de `all`**):
 - Cada semana el precio se acerca, un 8 % como mucho, a suelo × 180 / días de grano en el almacén. Con 180 días vale el
   suelo; con la mitad, el doble.
-- Tope propio del 2 000 % del suelo (400): una guarda para pueblos casi vacíos. Ninguna de las 50 semillas lo toca.
+- Tope propio del 2 000 % del suelo (400): una guarda para pueblos casi vacíos. Lo tocan 2 de las 50 semillas.
 - La serie mensual guarda el clima del año, y `price_response` (en `strata-report --series` y en la auditoría) mide si el
   precio responde a sequías, buenas cosechas y almacenes vacíos. Solo lectura: no cambia ninguna partida.
 
@@ -81,18 +81,20 @@ días). Medido en 16 semillas no servía: el precio subía mientras durase la es
 y tardaba años en bajar (subía en 109 de 321 años de sequía; motines de 21 a 49; continuidad 250 ‰). Por eso ahora
 el precio depende de cuánto falta y no de cuánto tiempo lleva faltando.
 
-**Medido** (50 semillas × 100 años, mapa del juego, dos pasadas idénticas, `docs/audit/game_map_price_signal_2026-12-25.*`):
+**Medido** (50 semillas × 100 años, mapa del juego, dos pasadas idénticas, `docs/audit/game_map_price_signal_2026-12-25.*`;
+con las reglas de `main` que ya incluyen `building`, `husbandry`, `wounds` y `largesse`. Con la capa apagada, las 50 huellas
+de estado son las de `main`):
 
 | | Apagada | Encendida |
 |---|---|---|
-| Precio máximo por semilla | 68 en las 50 | de 78 a 397, 40 valores distintos |
-| Continuidad / guerra civil / hambruna / motines (‰) | 360 / 380 / 80 / 160 | 420 / 400 / 60 / 100 |
-| Población mediana (peor semilla) | 2684 (1216) | 2727 (1587) |
-| Muertes de hambre (mediana) | 534 | 490 |
-| Motines (mediana) | 22 | 21 |
-| Riqueza mediana por hogar | 1206 | 1086 |
+| Precio máximo por semilla | 68 en las 50 | de 89 a 400, 44 valores distintos |
+| Continuidad / guerra civil / hambruna / motines (‰) | 280 / 340 / 100 / 260 | 460 / 300 / 0 / 200 |
+| Población mediana (peor semilla) | 2563 (1240) | 2667 (1411) |
+| Muertes de hambre (mediana) | 504 | 490 |
+| Motines (mediana) | 25 | 21 |
+| Riqueza mediana por hogar | 1072 | 1067 |
 
-El precio distingue los años (semillas 1-8, pueblos de más de 20 personas; parte de los años en que sube el precio medio):
+El precio distingue los años (medido antes de fusionar esas cuatro capas y no repetido; semillas 1-8, pueblos de más de 20 personas; parte de los años en que sube el precio medio):
 
 | | Apagada | Encendida |
 |---|---|---|
@@ -100,20 +102,27 @@ El precio distingue los años (semillas 1-8, pueblos de más de 20 personas; par
 | Sequía, pero se guardó bastante | 55 % | 29 % |
 | Sin sequía y se guardó bastante | 45 % | 16 % |
 
-En las 50 semillas, tras una carestía el precio baja en 2 679 de 3 176 años de buena cosecha (84 %) y sube en 646 de
-1 142 años de sequía (57 %; apagada, 60 % y 70 %). El 70 % de antes no era señal: el precio subía casi igual los años
-buenos. Una sequía que no vacía el granero ya no encarece el pan. Grano medio a 69 con menos de 60 días
-en el almacén y a 20 con 180 o más.
+En las 50 semillas, tras una carestía el precio baja en 2 684 de 3 197 años de buena cosecha (84 %; apagada, 60 %) y sube
+en 643 de 1 092 años de sequía (59 %; apagada, 67 %). El 67 % de antes no era señal: el precio subía casi igual los años
+buenos. Una sequía que no vacía el granero ya no encarece el pan. Grano medio a 84 con menos de 60 días en el almacén y a
+20 con 180 o más.
 
-**Decisión.** Sin estatutos ni eras nuevos muertos o dominantes. Sí aparece un aviso nuevo, `PRICE_SWING` (el mes más
-caro pasa de diez veces el más barato) en 20 semillas: antes era imposible por el tope, y es lo que se buscaba. La subida
-de continuidad (360 → 420 ‰) es ruido: solo 9 semillas acaban en continuidad en las dos versiones.
+**Decisión.** Un aviso nuevo de final muerto: ninguna semilla acaba en hambruna con la capa (5 de 50 sin ella). Aparece también
+`PRICE_SWING` (el mes más caro pasa de diez veces el más barato) en 24 semillas: antes era imposible por el tope, y es lo
+que se buscaba. La continuidad sube de 280 a 460 ‰: 16 semillas la ganan y 7 la pierden. Con 50 semillas apunta a mejora,
+pero no la demuestra. Se pedía que no bajara más de 10 puntos, y no baja.
+
+**Bandera 17 y no 16.** Se pidió el bit 16, pero `largesse` llegó antes a `main` con él y ya hay partidas que lo usan. Solo se
+ha regenerado la partida congelada `game_price_signal`; las demás son las mismas byte a byte.
 
 **Prueba cambiada a propósito.** `save_format` comprueba que se rechazan los bits de guardado sin dueño; el 17 ya lo
 tiene, así que la lista empieza ahora en el 18, como hizo cada capa anterior. Ningún hash ni partida congelada cambia.
 
+**Prueba corregida.** La de repetición de `price_signal` seguía mirando el bit 16 tras la mudanza y pasaba solo porque
+`largesse` lo enciende; ahora mira el 17.
+
 **Preguntas abiertas.** (1) Encenderla en el juego cambia el precio que ven los pósitos (precio justo 26) y los
-mercaderes; con 50 semillas no se nota daño, pero no se ha calibrado aparte. (2) La riqueza mediana baja un 10 %.
+mercaderes; con 50 semillas no se nota daño, pero no se ha calibrado aparte. (2) El final de hambruna deja de darse.
 (3) La dificultad histórica conserva su tope de 400 000.
 
 **Siguiente.** La capa de tierra de labor (`arable`), que lee este precio y publica el salario real.
