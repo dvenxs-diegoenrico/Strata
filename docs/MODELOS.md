@@ -305,6 +305,7 @@ sale de la actividad que le da la simulación; quien está enfermo, hambriento o
 | Actividad en la simulación | Lo que se ve |
 | --- | --- |
 | Conversar, ayudar | Parejas en la plaza, uno frente al otro: habla uno con la mano y el otro asiente, y se turnan |
+| Conversar o ayudar con el ánimo muy alto | Un corro de baile en la plaza: todos giran en el mismo sentido, brazos en alto, cada uno en su sitio del corro |
 | Reñir | La misma pareja: quien habla levanta el brazo, el otro replica |
 | Gastar | En el puesto del mercado, con una moneda en la mano tendida; luego un bocado |
 | Tarea de casa | De su puerta al pozo y vuelta, con un cubo |
@@ -319,6 +320,10 @@ sale de la actividad que le da la simulación; quien está enfermo, hambriento o
 | Trabajar, con oficio de Comercio | Tras el puesto, ofreciendo su género |
 | Trabajar, con oficio de Fe | En la plaza, predicando con los brazos |
 | Trabajar, sin oficio | En los campos, como antes |
+
+Quien vive en una aldea pasa el día en ella (`hamlet_day`): labra la tierra desmontada de al lado, va por agua a su
+pozo, se junta a hablar junto a él y descansa, reza y lee a su puerta. Las casas de una aldea reparten a los hogares
+del pueblo igual que las del pueblo.
 
 Las ovejas derivan despacio mientras pastan y las gallinas dan vueltas por el corral (`dressing::strayed`); los
 corderos se alejan menos que las ovejas. Vistas de lejos, las personas siguen usando los dibujos que ya tenían.

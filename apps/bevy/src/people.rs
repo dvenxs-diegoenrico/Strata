@@ -484,10 +484,12 @@ pub enum Errand {
         centre: Point,
         along: Point,
     },
-    /// Round and round a point at a run: children at play.
+    /// Round and round a point: children at play, a ring of dancers. `pace` is how fast
+    /// against a walk, and its sign which way round.
     Circle {
         centre: Point,
         radius: f32,
+        pace: f32,
     },
 }
 
@@ -521,6 +523,10 @@ pub enum Act {
     Craft,
     /// Speaking to the plaza with both arms.
     Preach,
+    /// In the ring of dancers, arms in the air.
+    Dance,
+    /// A neighbour of a hamlet, gathered at its well.
+    Gather,
 }
 
 /// One visible person and their day.
@@ -541,6 +547,8 @@ pub struct Places {
     pub fields: [Vec<Point>; TOWN_COUNT],
     /// Where a smith stands at the forge of the town's smithy, and the forge they face.
     pub forge: [Option<(Point, Point)>; TOWN_COUNT],
+    /// The doors of the town's hamlets, each with the well of its hamlet.
+    pub outlying: [Vec<(Point, Point)>; TOWN_COUNT],
 }
 
 impl Places {
@@ -586,6 +594,22 @@ impl Places {
                     let (s, c) = yaw.sin_cos();
                     let out = 0.09 + 0.03;
                     [at[0] - out * s, at[1], at[2] + out * c]
+                })
+                .collect();
+            places.outlying[town] = houses
+                .hamlets
+                .iter()
+                .flatten()
+                .filter(|aldea| aldea.town == town && aldea.tile < terrain.tiles.len())
+                .flat_map(|aldea| {
+                    let well = scenery::tile_point(terrain, aldea.tile);
+                    (0..aldea.shown)
+                        .filter(|&slot| aldea.lived_in(slot))
+                        .map(move |slot| {
+                            let (at, yaw) = scenery::house_spot(terrain, aldea.tile, slot);
+                            let (s, c) = yaw.sin_cos();
+                            ([at[0] - 0.12 * s, at[1], at[2] + 0.12 * c], well)
+                        })
                 })
                 .collect();
             places.fields[town] = (0..terrain.tiles.len())
@@ -651,10 +675,25 @@ pub fn plans(world: &World, places: &Places, per_town: usize) -> Vec<Plan> {
                 continue;
             };
             let doors = &places.doors[town];
+            // A household lives behind one door: of the town, or of one of its hamlets.
+            let outlying = &places.outlying[town];
+            let home = life.household % (doors.len() + outlying.len()).max(1);
+            if let Some(&(door, well)) = home.checked_sub(doors.len()).and_then(|n| outlying.get(n))
+            {
+                let (errand, act) = hamlet_day(life, id, door, well);
+                plans.push(Plan {
+                    id,
+                    town,
+                    kit,
+                    errand,
+                    act,
+                });
+                continue;
+            }
             let door = if doors.is_empty() {
                 around(hall, 0.35, angle_of(id))
             } else {
-                doors[life.household % doors.len()]
+                doors[home.min(doors.len() - 1)]
             };
             let plaza = around(hall, PLAZA + 0.04 * (k % 3) as f32, angle_of(id));
             let facing_hall = hall;
@@ -815,11 +854,75 @@ pub fn plans(world: &World, places: &Places, per_town: usize) -> Vec<Plan> {
 /// How many of a dead person's household stand by their bier.
 pub const MOURNERS: usize = 2;
 
+/// The day of someone who lives in a hamlet: it is spent there. They work the cleared land
+/// beside it, fetch water from its well, gather at the well to talk, and rest, pray and read
+/// at their own door.
+pub fn hamlet_day(
+    life: &strata_sim::campaign::Life,
+    id: usize,
+    door: Point,
+    well: Point,
+) -> (Errand, Act) {
+    let at_door = |pose| Errand::Stay {
+        at: door,
+        pose,
+        facing: well,
+    };
+    if life.condition.is_some() {
+        return (at_door(Pose::Ill), Act::Plain);
+    }
+    if life.hunger >= 40 {
+        return (at_door(Pose::Grieve), Act::Plain);
+    }
+    let by_well = Errand::Stay {
+        at: around(well, 0.075 + 0.02 * (id % 2) as f32, angle_of(id)),
+        pose: Pose::Social,
+        facing: well,
+    };
+    match life.activity {
+        Activity::Work | Activity::Thrift => {
+            let a = angle_of(id);
+            (
+                Errand::Rows {
+                    centre: around(well, 0.4, a),
+                    along: [-a.sin() * 0.09, 0.0, a.cos() * 0.09],
+                },
+                Act::Plain,
+            )
+        }
+        Activity::Chore => (
+            Errand::Shuttle {
+                from: door,
+                to: around(well, 0.06, angle_of(id)),
+                pose: Pose::Walk,
+            },
+            Act::Fetch,
+        ),
+        Activity::Rest | Activity::Loaf => (at_door(Pose::Idle), Act::Sit),
+        Activity::Pray => (at_door(Pose::Idle), Act::Kneel),
+        Activity::Study | Activity::Learn => (at_door(Pose::Idle), Act::Read),
+        Activity::Quarrel => (
+            match by_well {
+                Errand::Stay { at, facing, .. } => Errand::Stay {
+                    at,
+                    pose: Pose::Argue,
+                    facing,
+                },
+                other => other,
+            },
+            Act::Plain,
+        ),
+        _ => (by_well, Act::Gather),
+    }
+}
+
 /// Where the plaza's furniture stands round the hall (`dressing::plaza_of`): the well, the
 /// bench and the market stall.
 const WELL: f32 = 0.6;
 const BENCH: f32 = 2.4;
 const STALL: f32 = 3.9;
+/// Where on the plaza the ring of dancers turns: clear of the well, the bench and the stall.
+const DANCE: f32 = 5.4;
 
 /// Gives an ordinary errand its company and its object: talkers and quarrellers stand in
 /// pairs facing each other, buyers go to the stall, chores go to the well, children run,
@@ -839,6 +942,16 @@ pub fn enliven(
         _ => Pose::Idle,
     };
     match activity {
+        // Joy is danced: everyone in high spirits joins one ring on the plaza, going the same
+        // way round, each at their own place in it.
+        Activity::Socialize | Activity::Help if pose == Pose::Celebrate => (
+            Errand::Circle {
+                centre: around(hall, PLAZA + 0.04, DANCE),
+                radius: 0.075,
+                pace: 0.7,
+            },
+            Act::Dance,
+        ),
         Activity::Socialize | Activity::Help | Activity::Quarrel => {
             // Neighbours in the count stand as a pair: two steps apart, each facing the other.
             let angle = angle_of(id / 2 * 2);
@@ -881,6 +994,8 @@ pub fn enliven(
             Errand::Circle {
                 centre: around(hall, PLAZA + 0.03, angle_of(id / 3 * 3)),
                 radius: 0.05 + 0.012 * (id % 3) as f32,
+                // At a run, one way round or the other.
+                pace: if id.is_multiple_of(2) { 2.0 } else { -2.0 },
             },
             Act::Run,
         ),
@@ -1019,14 +1134,17 @@ impl Plan {
                     heading,
                 }
             }
-            Errand::Circle { centre, radius } => {
-                // Twice the walking pace, one way round or the other.
-                let turn = if self.id.is_multiple_of(2) { 1.0 } else { -1.0 };
-                let angle = turn * seconds * PACE * 2.0 / radius.max(0.01);
+            Errand::Circle {
+                centre,
+                radius,
+                pace,
+            } => {
+                let turn = pace.signum();
+                let angle = seconds * PACE * pace / radius.max(0.01);
                 Moment {
                     at: around(centre, radius, angle),
                     pose: Pose::Walk,
-                    frame: ((seconds * WALK_DRAWINGS * 2.0).floor() as usize + self.id) % 4,
+                    frame: ((seconds * WALK_DRAWINGS * pace.abs()).floor() as usize + self.id) % 4,
                     heading: [-angle.sin() * turn, 0.0, angle.cos() * turn],
                 }
             }
@@ -1096,7 +1214,7 @@ pub fn crowd_mesh(
             let mut who = plan.kit.villager(field);
             who.holds = match plan.act {
                 Act::Fetch => cast::Hold::Bucket,
-                Act::Run | Act::Buy => cast::Hold::Nothing,
+                Act::Run | Act::Buy | Act::Dance => cast::Hold::Nothing,
                 _ => cast::Hold::Own,
             };
             cast::villager(&mut part, &who, pose);
@@ -1214,6 +1332,25 @@ pub fn villager_pose(
                     cast::Arms::Offer
                 } else {
                     cast::Arms::Gesture
+                },
+                ..breathing
+            };
+        }
+        Act::Dance if !still => {
+            // A skipping step, arms up, and a turn of the body on the beat.
+            return cast::Pose {
+                stride: stride * 0.6,
+                bob: if stride == 0.0 { 0.6 } else { 0.1 },
+                arms: cast::Arms::BothUp,
+                ..cast::Pose::REST
+            };
+        }
+        Act::Gather if still => {
+            return cast::Pose {
+                arms: if talking(seconds, id) {
+                    cast::Arms::Gesture
+                } else {
+                    cast::Arms::Swing
                 },
                 ..breathing
             };
@@ -2270,7 +2407,7 @@ mod tests {
             errand: play,
             act,
         };
-        let Errand::Circle { centre, radius } = play else {
+        let Errand::Circle { centre, radius, .. } = play else {
             unreachable!();
         };
         let (first, later) = (running.at(0.0), running.at(1.0));
@@ -2368,5 +2505,233 @@ mod tests {
             1.0
         );
         assert!(villager_pose(&walking, false, 0.0, 3, Act::Run).bob > 0.0);
+    }
+
+    #[test]
+    fn joy_is_danced_in_one_ring_and_hamlet_folk_live_at_their_hamlet() {
+        let hall = [10.0, 0.5, 20.0];
+        let door = [10.4, 0.5, 20.3];
+        let kit = Kit {
+            skin: 2,
+            hair: 1,
+            cloth: 3,
+            female: false,
+            child: false,
+            age: 30,
+            wounded: false,
+            character: 0,
+            trade: Trade::None,
+        };
+        let merry = Errand::Stay {
+            at: door,
+            pose: Pose::Celebrate,
+            facing: hall,
+        };
+        // Everyone in high spirits joins the same ring, going the same way round.
+        let ring: Vec<(Errand, Act)> = [3, 4, 9]
+            .into_iter()
+            .map(|id| enliven(merry, Activity::Socialize, &kit, id, hall, door, None))
+            .collect();
+        assert!(ring
+            .iter()
+            .all(|(errand, act)| *errand == ring[0].0 && *act == Act::Dance));
+        let Errand::Circle {
+            centre,
+            radius,
+            pace,
+        } = ring[0].0
+        else {
+            panic!("dancers go round");
+        };
+        assert!(pace > 0.0 && pace < 1.0, "a dance is slower than a walk");
+        let away = (centre[0] - hall[0]).hypot(centre[2] - hall[2]);
+        assert!(
+            away + radius < crate::dressing::PLAZA_EDGE,
+            "the ring fits on the plaza"
+        );
+        // Each dancer has their own place in the ring, and they all turn the same way.
+        let dancers: Vec<Plan> = [3, 4, 9]
+            .into_iter()
+            .map(|id| Plan {
+                id,
+                town: 0,
+                kit,
+                errand: ring[0].0,
+                act: Act::Dance,
+            })
+            .collect();
+        let spots: Vec<Point> = dancers.iter().map(|plan| plan.at(2.0).at).collect();
+        assert!(spots[0] != spots[1] && spots[1] != spots[2]);
+        for plan in &dancers {
+            let (now, soon) = (plan.at(2.0), plan.at(2.5));
+            let turn = (now.at[0] - centre[0]) * (soon.at[2] - centre[2])
+                - (now.at[2] - centre[2]) * (soon.at[0] - centre[0]);
+            assert!(turn > 0.0, "a dancer goes against the ring");
+            let pose = villager_pose(&now, false, 2.0, plan.id, Act::Dance);
+            assert_eq!(pose.arms, cast::Arms::BothUp);
+        }
+        // A child still runs the faster, and either way round.
+        let child = Kit {
+            child: true,
+            age: 8,
+            ..kit
+        };
+        let walk = Errand::Stay {
+            at: door,
+            pose: Pose::Walk,
+            facing: hall,
+        };
+        let paces: Vec<f32> = [6, 7]
+            .into_iter()
+            .filter_map(
+                |id| match enliven(walk, Activity::Play, &child, id, hall, door, None).0 {
+                    Errand::Circle { pace, .. } => Some(pace),
+                    _ => None,
+                },
+            )
+            .collect();
+        assert_eq!(paces, [2.0, -2.0]);
+        // A hamlet's people spend their day at the hamlet.
+        let sim = crate::sim::Sim::new(42);
+        let world = sim.world();
+        let campaign = world.campaign().unwrap();
+        let well = [30.0, 0.7, 40.0];
+        let home = [30.2, 0.7, 40.2];
+        let near = |p: Point| (p[0] - well[0]).hypot(p[2] - well[2]) < 0.6;
+        let mut seen = std::collections::BTreeSet::new();
+        for id in world.residents(0).take(200) {
+            let Some(life) = campaign.life(id) else {
+                continue;
+            };
+            let (errand, act) = hamlet_day(life, id, home, well);
+            seen.insert(format!("{act:?}"));
+            match errand {
+                Errand::Stay { at, .. } => assert!(near(at)),
+                Errand::Shuttle { from, to, .. } => assert!(near(from) && near(to)),
+                Errand::Rows { centre, .. } => assert!(near(centre)),
+                Errand::Circle { centre, .. } => assert!(near(centre)),
+            }
+        }
+        assert!(
+            seen.len() > 1,
+            "everyone in the hamlet does the same: {seen:?}"
+        );
+        // With a hamlet, some households of the town live behind its doors.
+        let terrain = campaign.terrain();
+        let (climate, houses) = (Climate::of(world), Houses::of(world));
+        let town = (0..TOWN_COUNT).find(|&town| climate.settled[town]).unwrap();
+        let tile = (0..terrain.tiles.len())
+            .find(|&index| {
+                terrain.tiles[index].elevation > terrain.sea_level
+                    && terrain.towns.iter().all(|site| {
+                        strata_sim::terrain::hex_distance(index, site.tile, terrain.width) > 3
+                    })
+            })
+            .unwrap();
+        let mut founded = houses;
+        founded.hamlets[0] = Some(scenery::Aldea {
+            town,
+            tile,
+            shown: 3,
+            lots: [
+                scenery::Lot::Standing,
+                scenery::Lot::Standing,
+                scenery::Lot::Ruin,
+            ],
+        });
+        let before = Places::of(terrain, &climate, &houses);
+        let after = Places::of(terrain, &climate, &founded);
+        assert!(before.outlying[town].is_empty());
+        assert_eq!(
+            after.outlying[town].len(),
+            2,
+            "a door for each lived-in house"
+        );
+        let centre = scenery::tile_point(terrain, tile);
+        let at_hamlet = |p: Point| (p[0] - centre[0]).hypot(p[2] - centre[2]) < 0.7;
+        assert!(after.outlying[town]
+            .iter()
+            .all(|(door, well)| at_hamlet(*door) && *well == centre));
+        let folk = plans(world, &after, 400);
+        let out_there = folk
+            .iter()
+            .filter(|plan| plan.town == town && at_hamlet(plan.at(1.0).at))
+            .count();
+        assert!(out_there > 0, "nobody lives in the hamlet");
+        assert!(plans(world, &before, 400)
+            .iter()
+            .all(|plan| !at_hamlet(plan.at(1.0).at)));
+    }
+
+    #[test]
+    fn the_household_of_the_dead_stands_by_the_bier_until_the_burial() {
+        // Let an island run until a disaster kills someone, a day at a time.
+        let mut found = None;
+        'islands: for seed in [42, 7, 3] {
+            let mut sim = crate::sim::Sim::new(seed);
+            for _ in 0..(12 * 336) {
+                sim.skip_days(1);
+                let campaign = sim.world().campaign().unwrap();
+                if (0..TOWN_COUNT).any(|town| campaign.unburied(town).next().is_some()) {
+                    found = Some(sim);
+                    break 'islands;
+                }
+            }
+        }
+        let sim = found.expect("no disaster killed anyone on three islands in twelve years");
+        let world = sim.world();
+        let campaign = world.campaign().unwrap();
+        let terrain = campaign.terrain();
+        let (climate, houses) = (Climate::of(world), Houses::of(world));
+        let places = Places::of(terrain, &climate, &houses);
+        let folk = plans(world, &places, 8);
+        let mut mourned = 0;
+        for town in 0..TOWN_COUNT {
+            let Some(hall) = places.hall[town] else {
+                continue;
+            };
+            let dead: Vec<usize> = campaign
+                .unburied(town)
+                .take(crate::dressing::MAX_BIERS)
+                .map(|casualty| casualty.person)
+                .collect();
+            for (n, person) in dead.into_iter().enumerate() {
+                let bier = crate::dressing::bier(hall, n);
+                let house = campaign.life(person).unwrap().household;
+                let kin: Vec<&Plan> = folk
+                    .iter()
+                    .filter(|plan| {
+                        plan.town == town
+                            && campaign.life(plan.id).is_some_and(|life| life.household == house)
+                            && matches!(plan.errand, Errand::Stay { pose: Pose::Grieve, facing, .. } if facing == bier)
+                    })
+                    .collect();
+                // Whoever of the house still lives in the town is there, two at most.
+                let living = world
+                    .residents(town)
+                    .filter(|&id| {
+                        campaign
+                            .life(id)
+                            .is_some_and(|life| life.household == house)
+                    })
+                    .count();
+                assert_eq!(kin.len(), living.min(MOURNERS));
+                for plan in &kin {
+                    let Errand::Stay { at, .. } = plan.errand else {
+                        unreachable!();
+                    };
+                    let away = (at[0] - bier[0]).hypot(at[2] - bier[2]);
+                    assert!(away > 0.03 && away < 0.12, "a mourner {away} from the bier");
+                    assert_eq!(plan.act, Act::Plain);
+                }
+                mourned += kin.len();
+            }
+        }
+        // Nobody is planned twice, mourner or not.
+        let mut ids: Vec<usize> = folk.iter().map(|plan| plan.id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), folk.len());
+        println!("mourners at the biers: {mourned}");
     }
 }

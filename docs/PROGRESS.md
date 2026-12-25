@@ -3001,4 +3001,12 @@ pueblos llevan su nombre en el mapa, como las aldeas.
 **Preguntas abiertas.** Los que velan no tienen prueba propia: hace falta un desastre con muertos y no se ha
 fabricado uno; el código compila, pasa las pruebas del resto y no se ha visto. Tampoco se ha visto a un herrero en
 la fragua (probado: va al sitio que da la herrería).
+**Aldeas con gente, baile y velatorio probado (25 de diciembre de 2026).** Las aldeas ya tienen vecinos: parte de
+los hogares del pueblo vive tras sus puertas y hace allí su día. La alegría se baila en un corro en la plaza. Y los
+que velan a un muerto ya tienen prueba: se deja correr una isla, día a día, hasta que un desastre mata a alguien, y
+se comprueba que los vivos de su casa están junto a su amortajado (dos, en la isla de la prueba).
+**Decisiones.** Qué hogar vive en la aldea lo decide el mismo reparto que ya asignaba puertas (el número de hogar
+entre las puertas que hay): la simulación dice qué casas hay en la aldea, no qué familia vive en cada una.
+**Preguntas abiertas.** No se ha visto en la isla el corro de baile ni a la gente de una aldea (probados). En la
+aldea, las riñas y las charlas no van por parejas como en la plaza.
 **Siguiente.** Medir el rendimiento con una GPU real.
