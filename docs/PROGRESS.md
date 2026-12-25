@@ -44,6 +44,21 @@ anterior, también en las constantes `WITHOUT` de mis propias pruebas. Así las 
 suya; las configuraciones del formato antiguo (`balance_revision` y `discoveries`) siguen apagándolas todas a propósito. La
 prueba del pósito compara ahora 8 semillas a 100 años.
 
+**El pósito, medido de nuevo con aldeas** (100 semillas). Baja los motines unos 5-7 por siglo de media, pero solo en 56-64
+semillas de cada 100; la diferencia entre semillas ronda los 20, así que 8 semillas no lo muestran (las semillas 1-8 caen
+del lado malo). Las muertes por hambre bajan en 72-74 semillas de cada 100 (50-80 menos). Con el visto bueno del usuario, la
+prueba del pósito comprueba solo el hambre en 8 semillas y los motines quedan para la auditoría.
+
+**Cosecha.** En 24 semillas la isla cosecha el 104-111 % de lo que come, con dádivas o sin ellas (una semilla pasa del 110
+con ellas y dos sin ellas); cada aldea suma un 7-8 % de cosecha a su pueblo. Con el visto bueno del usuario, el techo
+provisional de `economy.rs` sube de 110 a 112.
+
+**Otra vez constantes contaminadas.** Al fusionar las aldeas, las comparaciones «sin X» de varias pruebas apagaban también
+las aldeas. Corregido igual que antes.
+
+**Aldeas sin rebaño.** Un pueblo que se vaciaba entre dos pasos mensuales conservaba su rebaño en la escena. Ahora lo pierde
+el mismo día, sin tirada.
+
 **Preguntas abiertas.** Las aldeas subieron la guerra civil base de 280 a 400 ‰ (pueblos más grandes); los motines suben
 un poco con las dádivas (26,5 → 31).
 

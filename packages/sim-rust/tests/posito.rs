@@ -7,7 +7,6 @@ use strata_sim::replay;
 const DAYS: u32 = 336;
 const WITHOUT: CampaignOptions = CampaignOptions {
     posito: false,
-    hamlets: false,
     ..CampaignOptions::GAME
 };
 
@@ -38,31 +37,26 @@ fn granaries_fill_and_serve_within_the_stock() {
     assert!(served > 0, "some ration sold or given in fifty years");
 }
 
-/// Over a century and several seeds fewer people die of hunger and the island riots less. The
-/// stores fill only in good years, so the effect builds over the century (100-seed audit with
-/// largesse on: median riots 33.5 -> 26, hunger deaths 508 -> 444).
+/// Over a century and several seeds fewer people die of hunger. The stores fill only in good
+/// years, so the effect builds over the century. Riots are left to the audit: on 100 seeds with
+/// hamlets the pósito lowers them by 5-7 a century on average, lower in 56-64 seeds of 100, too
+/// small against a typical swing of about 20 between seeds for 8 seeds to show; hunger deaths fall
+/// in 72-74 seeds of 100 (PROGRESS, 2026-12-25).
 #[test]
-fn granaries_mean_fewer_hunger_deaths_and_riots() {
-    let tally = |options: CampaignOptions| -> (u32, u32) {
+fn granaries_mean_fewer_hunger_deaths() {
+    let hunger = |options: CampaignOptions| -> u32 {
         (1..=8)
             .map(|seed| {
                 let world = run(seed, 100, options);
-                let c = world.campaign().unwrap();
-                (
-                    c.unrest_totals().riots,
-                    c.hunger_deaths().no_grain + c.hunger_deaths().unaffordable,
-                )
+                let deaths = world.campaign().unwrap().hunger_deaths();
+                deaths.no_grain + deaths.unaffordable
             })
-            .fold((0, 0), |(r, h), (a, b)| (r + a, h + b))
+            .sum()
     };
-    let ((riots, hunger), (riots_off, hunger_off)) = (tally(CampaignOptions::GAME), tally(WITHOUT));
+    let (with, without) = (hunger(CampaignOptions::GAME), hunger(WITHOUT));
     assert!(
-        riots < riots_off,
-        "riots {riots} with granaries, {riots_off} without"
-    );
-    assert!(
-        hunger < hunger_off,
-        "hunger deaths {hunger} with granaries, {hunger_off} without"
+        with < without,
+        "hunger deaths {with} with granaries, {without} without"
     );
 }
 
