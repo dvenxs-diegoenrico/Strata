@@ -93,6 +93,31 @@ pub const MODELS: &[Model] = &[
         nombre: "Hatillo",
         build: |b| bundle(b, &Frame::ground(U)),
     },
+    Model {
+        id: "tool_ledger",
+        nombre: "Libro de cuentas",
+        build: |b| ledger(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_briefcase",
+        nombre: "Maletín",
+        build: |b| briefcase(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_tablet",
+        nombre: "Tableta",
+        build: |b| tablet(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_wrench",
+        nombre: "Llave inglesa",
+        build: |b| wrench(b, &Frame::ground(U)),
+    },
+    Model {
+        id: "tool_bag",
+        nombre: "Maletín de médico",
+        build: |b| bag(b, &Frame::ground(U)),
+    },
 ];
 
 /// A wooden handle: the shaft, a darker grip wound round the lower hand's place and a knob at
@@ -544,4 +569,176 @@ pub(crate) fn bundle(b: &mut Builder, f: &Frame) {
         0.9 * k,
         patch,
     );
+}
+
+/// An account book, carried by its spine: a cloth cover, a brass corner and the pages' edge.
+pub(crate) fn ledger(b: &mut Builder, f: &Frame) {
+    let (cover, page, brass) = (
+        b.color("cloth_madder_dark"),
+        b.color("bone"),
+        b.color("brass"),
+    );
+    extrude(
+        b,
+        f,
+        &[(-1.3, 0.0), (1.3, 0.0), (1.3, 3.2), (-1.3, 3.2)],
+        -0.45,
+        0.45,
+        cover,
+    );
+    extrude(
+        b,
+        f,
+        &[(-1.1, 0.15), (1.38, 0.15), (1.38, 3.05), (-1.1, 3.05)],
+        -0.3,
+        0.3,
+        page,
+    );
+    extrude(
+        b,
+        f,
+        &[(-1.3, 0.0), (-0.7, 0.0), (-0.7, 0.6), (-1.3, 0.6)],
+        -0.5,
+        0.5,
+        brass,
+    );
+}
+
+/// A leather case with a brass clasp, hung from its handle.
+pub(crate) fn briefcase(b: &mut Builder, f: &Frame) {
+    let (leather, dark, brass) = (b.color("wood_mid"), b.color("wood_dark"), b.color("brass"));
+    let k = f.scale;
+    extrude(
+        b,
+        f,
+        &[(-1.9, 0.0), (1.9, 0.0), (1.9, 2.5), (-1.9, 2.5)],
+        -0.55,
+        0.55,
+        leather,
+    );
+    extrude(
+        b,
+        f,
+        &[(-1.95, 1.7), (1.95, 1.7), (1.95, 2.0), (-1.95, 2.0)],
+        -0.6,
+        0.6,
+        dark,
+    );
+    extrude(
+        b,
+        f,
+        &[(-0.3, 1.5), (0.3, 1.5), (0.3, 2.1), (-0.3, 2.1)],
+        -0.66,
+        0.66,
+        brass,
+    );
+    b.beam(f.p(-0.7, 2.5, 0.0), f.p(-0.7, 3.1, 0.0), 0.3 * k, dark);
+    b.beam(f.p(0.7, 2.5, 0.0), f.p(0.7, 3.1, 0.0), 0.3 * k, dark);
+    b.beam(f.p(-0.7, 3.1, 0.0), f.p(0.7, 3.1, 0.0), 0.35 * k, dark);
+}
+
+/// A slate of glass that answers: a dark frame and a lit face with lines of writing on it.
+pub(crate) fn tablet(b: &mut Builder, f: &Frame) {
+    let (frame, screen, text) = (
+        b.color("soft_black"),
+        b.color("water_foam"),
+        b.color("muted_blue"),
+    );
+    let lit = 0.15 * b.wave(0.0);
+    extrude(
+        b,
+        f,
+        &[(-1.2, 0.0), (1.2, 0.0), (1.2, 2.8), (-1.2, 2.8)],
+        -0.15,
+        0.15,
+        frame,
+    );
+    extrude(
+        b,
+        f,
+        &[(-1.0, 0.2), (1.0, 0.2), (1.0, 2.6), (-1.0, 2.6)],
+        0.15,
+        0.2,
+        screen,
+    );
+    for (n, y) in [2.2, 1.7, 1.2, 0.7].into_iter().enumerate() {
+        let wide = if n == 3 {
+            0.3
+        } else {
+            0.75 + lit * (n % 2) as f32
+        };
+        extrude(
+            b,
+            f,
+            &[
+                (-0.8, y),
+                (-0.8 + wide * 2.0, y),
+                (-0.8 + wide * 2.0, y + 0.18),
+                (-0.8, y + 0.18),
+            ],
+            0.2,
+            0.23,
+            text,
+        );
+    }
+}
+
+/// A spanner: a steel shaft with open jaws at one end and a ring at the other.
+pub(crate) fn wrench(b: &mut Builder, f: &Frame) {
+    let (steel, dark) = (b.color("rock_light"), b.color("rock_dark"));
+    let k = f.scale;
+    b.beam(f.p(0.0, 0.6, 0.0), f.p(0.0, 5.6, 0.0), 0.7 * k, steel);
+    b.prism(f.p(0.0, 0.0, 0.0), 0.75 * k, 0.6 * k, 6, dark, dark, 0.0);
+    extrude(
+        b,
+        f,
+        &[(-1.1, 5.4), (-0.35, 5.4), (-0.35, 7.0), (-1.1, 6.6)],
+        -0.35,
+        0.35,
+        steel,
+    );
+    extrude(
+        b,
+        f,
+        &[(0.35, 5.4), (1.1, 5.4), (1.1, 6.6), (0.35, 7.0)],
+        -0.35,
+        0.35,
+        steel,
+    );
+    extrude(
+        b,
+        f,
+        &[(-1.1, 5.0), (1.1, 5.0), (1.1, 5.5), (-1.1, 5.5)],
+        -0.4,
+        0.4,
+        dark,
+    );
+}
+
+/// A doctor's bag: round-bellied black leather, a brass frame at its mouth and a short handle.
+pub(crate) fn bag(b: &mut Builder, f: &Frame) {
+    let (leather, shine, brass) = (
+        b.color("soft_black"),
+        b.color("warm_charcoal"),
+        b.color("brass"),
+    );
+    let k = f.scale;
+    ball(
+        b,
+        f.p(0.0, 1.3, 0.0),
+        [2.0 * k, 1.35 * k, 1.1 * k],
+        0.0,
+        [leather, leather, shine],
+    );
+    extrude(
+        b,
+        f,
+        &[(-1.7, 2.2), (1.7, 2.2), (1.7, 2.5), (-1.7, 2.5)],
+        -0.5,
+        0.5,
+        brass,
+    );
+    b.beam(f.p(-0.6, 2.5, 0.0), f.p(-0.6, 3.2, 0.0), 0.3 * k, leather);
+    b.beam(f.p(0.6, 2.5, 0.0), f.p(0.6, 3.2, 0.0), 0.3 * k, leather);
+    b.beam(f.p(-0.6, 3.2, 0.0), f.p(0.6, 3.2, 0.0), 0.35 * k, leather);
 }

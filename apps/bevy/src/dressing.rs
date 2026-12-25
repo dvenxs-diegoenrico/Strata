@@ -224,12 +224,22 @@ pub fn pet(spot: usize, year: u32) -> (f32, Coat) {
 }
 
 /// The furniture of a plaza this season: (model, angle round the hall).
-pub fn plaza_of(season: Season) -> Vec<(&'static str, f32)> {
-    let mut things = vec![("prop_well", 0.6), ("prop_bench", 2.4), ("prop_stall", 3.9)];
-    things.push(if season == Season::Winter {
-        ("prop_brazier", 5.2)
-    } else {
-        ("prop_lamp", 5.2)
+pub fn plaza_of(season: Season, look: u8) -> Vec<(&'static str, f32)> {
+    // Water, a seat, something to buy and a light, as each era makes them.
+    let (water, bench, stall) = match look {
+        0 => ("prop_well", "prop_bench", "prop_stall"),
+        1 => ("prop_pump", "prop_bench_iron", "prop_kiosk"),
+        2 => ("prop_fountain", "prop_bench_concrete", "prop_food_cart"),
+        _ => ("prop_water_station", "prop_bench_curved", "prop_pod"),
+    };
+    let mut things = vec![(water, 0.6), (bench, 2.4), (stall, 3.9)];
+    // A fire to stand round in winter while there are fires; after gas, the lamp stays lit
+    // all year and nobody warms their hands at a brazier.
+    things.push(match (look, season == Season::Winter) {
+        (0, true) | (1, true) => ("prop_brazier", 5.2),
+        (0, false) => ("prop_lamp", 5.2),
+        (1, false) => ("prop_gaslamp", 5.2),
+        _ => ("prop_streetlamp", 5.2),
     });
     things
 }
@@ -244,7 +254,7 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
         }
         let standing = houses.standing[town];
         let site = scenery::tile_point(terrain, terrain.towns[town].tile);
-        for (n, (model, angle)) in plaza_of(season).into_iter().enumerate() {
+        for (n, (model, angle)) in plaza_of(season, houses.look).into_iter().enumerate() {
             let at = [
                 site[0] + PLAZA_EDGE * angle.cos(),
                 site[1],
@@ -1034,6 +1044,63 @@ mod tests {
         );
     }
 
+    #[test]
+    fn the_plaza_is_furnished_as_its_era_makes_things() {
+        let palette = Palette::load().unwrap();
+        let seasons = [
+            Season::Spring,
+            Season::Summer,
+            Season::Harvest,
+            Season::Winter,
+        ];
+        let mut seen = std::collections::BTreeSet::new();
+        for look in 0..4 {
+            for season in seasons {
+                let things = plaza_of(season, look);
+                assert_eq!(things.len(), 4);
+                // The same places on the plaza in every era: people still know where to go.
+                let angles: Vec<f32> = things.iter().map(|(_, angle)| *angle).collect();
+                assert_eq!(angles, [0.6, 2.4, 3.9, 5.2]);
+                for (model, _) in &things {
+                    assert!(crate::kit::find(model).is_some(), "{model}");
+                    seen.insert(*model);
+                }
+            }
+            // Water, a seat and something to buy change with every look.
+            let summer = plaza_of(Season::Summer, look);
+            if look > 0 {
+                let before = plaza_of(Season::Summer, look - 1);
+                for n in 0..3 {
+                    assert_ne!(summer[n].0, before[n].0, "look {look}");
+                }
+            }
+            // Whatever the bench is made of, its seat is where a figure sits on it.
+            let bench = crate::kit::build(crate::kit::find(summer[1].0).unwrap(), &palette).0;
+            // A slab's corners are all it has: the seat's top is where the figure sits.
+            let seat = bench
+                .positions
+                .iter()
+                .any(|p| (p[1] - 0.026).abs() < 0.002 && p[2].abs() < 0.013 && p[0].abs() < 0.05);
+            assert!(seat, "{}: no seat at sitting height", summer[1].0);
+            // A brazier is for winters with fires in them.
+            let brazier = plaza_of(Season::Winter, look)[3].0 == "prop_brazier";
+            assert_eq!(brazier, look < 2, "look {look}");
+        }
+        assert!(seen.len() >= 13, "{seen:?}");
+        assert_eq!(plaza_of(Season::Summer, 9), plaza_of(Season::Summer, 3));
+        // The island draws the plaza of the look it is in.
+        let (sim, _) = island();
+        let world = sim.world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (mut climate, houses) = (Climate::of(world), Houses::of(world));
+        climate.season = Season::Summer;
+        let settled = climate.settled.iter().filter(|&&on| on).count();
+        let later = Houses { look: 2, ..houses };
+        let now = pieces(terrain, &climate, &later, &Scene::plenty());
+        assert_eq!(count(&now, "prop_fountain"), settled);
+        assert_eq!(count(&now, "prop_well"), 0);
+    }
+
     fn only_with(terrain: &Terrain, climate: &Climate, houses: &Houses, town: usize) -> Vec<Piece> {
         let mut alone = *climate;
         alone.settled = [false; TOWN_COUNT];
@@ -1051,7 +1118,7 @@ mod tests {
             Season::Harvest,
             Season::Winter,
         ] {
-            let things = plaza_of(season);
+            let things = plaza_of(season, 0);
             assert_eq!(things.len(), 4);
             for (model, _) in &things {
                 assert!(find(model).is_some(), "{model}");

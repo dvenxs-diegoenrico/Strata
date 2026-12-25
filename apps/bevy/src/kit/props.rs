@@ -149,6 +149,56 @@ pub const MODELS: &[Model] = &[
         nombre: "Farola eléctrica",
         build: streetlamp,
     },
+    Model {
+        id: "prop_pump",
+        nombre: "Bomba de agua",
+        build: pump,
+    },
+    Model {
+        id: "prop_fountain",
+        nombre: "Fuente",
+        build: fountain,
+    },
+    Model {
+        id: "prop_water_station",
+        nombre: "Punto de agua",
+        build: water_station,
+    },
+    Model {
+        id: "prop_bench_iron",
+        nombre: "Banco de hierro",
+        build: bench_iron,
+    },
+    Model {
+        id: "prop_bench_concrete",
+        nombre: "Banco de hormigón",
+        build: bench_concrete,
+    },
+    Model {
+        id: "prop_bench_curved",
+        nombre: "Banco curvo",
+        build: bench_curved,
+    },
+    Model {
+        id: "prop_kiosk",
+        nombre: "Quiosco",
+        build: kiosk,
+    },
+    Model {
+        id: "prop_food_cart",
+        nombre: "Puesto ambulante",
+        build: food_cart,
+    },
+    Model {
+        id: "prop_pod",
+        nombre: "Cápsula de venta",
+        build: pod,
+    },
+    Model {
+        id: "prop_gaslamp",
+        nombre: "Farol de gas",
+        build: gaslamp,
+    },
 ];
 
 /// A barrel standing at `at`: bellied staves, two iron hoops and a lid.
@@ -1871,4 +1921,311 @@ fn streetlamp(b: &mut Builder) {
         [glow, glow, halo],
     );
     b.beam([0.0, 0.15, 0.0], [-0.03, 0.158, 0.0], 0.0014, wire);
+}
+
+/// How high a bench's seat is, whatever it is made of: a figure sits on it at this height.
+const SEAT: f32 = 0.02;
+
+/// The pump that took the well's place: an iron column with a long handle that works up and
+/// down, a spout, and a stone trough that the water falls into.
+fn pump(b: &mut Builder) {
+    let (iron, stone, water, rim) = (
+        b.color("rock_dark"),
+        b.color("rock_light"),
+        b.color("water_mid"),
+        b.color("rock_mid"),
+    );
+    b.block([0.0; 3], 0.0, [0.06, 0.012, 0.06], stone, Some(rim));
+    Drum::new([0.0, 0.012, 0.0], [0.012, 0.009], 0.07, 8).draw(b, iron, Some(iron));
+    b.cone([0.0, 0.082, 0.0], 0.012, 0.012, 8, iron, 0.0);
+    let work = 0.018 * b.wave(0.0);
+    b.beam([0.0, 0.075, 0.0], [-0.05, 0.085 + work, 0.0], 0.005, iron);
+    b.beam([0.0, 0.06, 0.0], [0.028, 0.056, 0.0], 0.006, iron);
+    b.block(
+        [0.05, 0.0, 0.0],
+        0.0,
+        [0.05, 0.022, 0.036],
+        stone,
+        Some(water),
+    );
+    if work < 0.0 {
+        b.beam([0.028, 0.054, 0.0], [0.034, 0.024, 0.0], 0.003, water);
+    }
+}
+
+/// A fountain for a plaza that has water in pipes: a round basin, a stem and a jet that
+/// rises and falls.
+fn fountain(b: &mut Builder) {
+    let (stone, rim, water, foam) = (
+        b.color("rock_light"),
+        b.color("rock_mid"),
+        b.color("water_shallow"),
+        b.color("water_foam"),
+    );
+    b.prism([0.0; 3], 0.06, 0.02, 10, stone, rim, 0.0);
+    b.prism([0.0; 3], 0.05, 0.021, 10, water, water, 0.0);
+    Drum::new([0.0, 0.02, 0.0], [0.012, 0.008], 0.04, 8).draw(b, stone, Some(rim));
+    b.prism([0.0, 0.06, 0.0], 0.026, 0.006, 8, stone, water, 0.0);
+    let jet = 0.03 + 0.012 * b.wave(0.0);
+    b.beam([0.0, 0.066, 0.0], [0.0, 0.066 + jet, 0.0], 0.004, foam);
+    for k in 0..4 {
+        let a = k as f32 * FRAC_PI_2 + b.phase();
+        b.beam(
+            [0.0, 0.066 + jet, 0.0],
+            [0.02 * a.cos(), 0.068, 0.02 * a.sin()],
+            0.0022,
+            foam,
+        );
+    }
+}
+
+/// The water point of the last eras: a white column with a tap, a panel over it and a planter
+/// that drinks what is spilled.
+fn water_station(b: &mut Builder) {
+    let (shell, trim, panel, water, leaf) = (
+        b.color("bone"),
+        b.color("plaster_shadow"),
+        b.color("muted_blue"),
+        b.color("water_foam"),
+        b.color("leaf_mid"),
+    );
+    Drum::new([0.0; 3], [0.02, 0.016], 0.08, 8).draw(b, shell, Some(trim));
+    b.beam([0.0, 0.05, 0.016], [0.0, 0.046, 0.03], 0.005, trim);
+    let lit = if b.wave(0.0) > 0.0 { water } else { panel };
+    b.block(
+        [0.0, 0.066, 0.0168],
+        0.0,
+        [0.012, 0.008, 0.002],
+        lit,
+        Some(lit),
+    );
+    card(
+        b,
+        &[
+            [-0.03, 0.09, 0.02],
+            [0.03, 0.09, 0.02],
+            [0.03, 0.11, -0.02],
+            [-0.03, 0.11, -0.02],
+        ],
+        panel,
+    );
+    b.beam([0.0, 0.08, 0.0], [0.0, 0.1, 0.0], 0.004, trim);
+    b.block(
+        [0.04, 0.0, 0.0],
+        0.0,
+        [0.03, 0.016, 0.04],
+        shell,
+        Some(trim),
+    );
+    let tones = [b.shade(leaf), leaf, b.tint(leaf)];
+    crate::kit::shapes::leafy(b, [0.04, 0.03, 0.0], [0.016, 0.016, 0.02], 0.4, tones);
+}
+
+/// The plank of a bench at seat height, with a back behind it.
+fn seat(b: &mut Builder, long: f32, color: Color, back: Option<Color>) {
+    b.block(
+        [0.0, SEAT, 0.0],
+        0.0,
+        [long, 0.006, 0.024],
+        color,
+        Some(color),
+    );
+    if let Some(back) = back {
+        for y in [0.03, 0.041] {
+            b.block(
+                [0.0, y, -0.013],
+                0.0,
+                [long, 0.008, 0.004],
+                back,
+                Some(back),
+            );
+        }
+    }
+}
+
+/// A park bench of the industrial era: cast-iron ends with scrolled arms, wooden slats.
+fn bench_iron(b: &mut Builder) {
+    let (wood, iron) = (b.color("wood_mid"), b.color("rock_dark"));
+    seat(b, 0.09, wood, Some(wood));
+    for x in [-0.043, 0.043] {
+        b.beam([x, 0.0, 0.009], [x, SEAT, 0.009], 0.005, iron);
+        b.beam([x, 0.0, -0.011], [x, 0.052, -0.015], 0.005, iron);
+        b.beam([x, 0.034, -0.012], [x, 0.034, 0.012], 0.004, iron);
+        b.beam([x, 0.034, 0.012], [x, SEAT, 0.011], 0.004, iron);
+    }
+}
+
+/// A concrete bench with a litter bin beside it.
+fn bench_concrete(b: &mut Builder) {
+    let (slab_color, foot, bin, lid) = (
+        b.color("rock_light"),
+        b.color("rock_mid"),
+        b.color("leaf_dark"),
+        b.color("rock_dark"),
+    );
+    seat(b, 0.09, slab_color, None);
+    for x in [-0.03, 0.03] {
+        b.block([x, 0.0, 0.0], 0.0, [0.012, SEAT, 0.02], foot, Some(foot));
+    }
+    Drum::new([0.062, 0.0, 0.0], [0.009, 0.011], 0.028, 8).draw(b, bin, Some(lid));
+}
+
+/// The bench of the last eras: a white sweep with a planter grown into one end.
+fn bench_curved(b: &mut Builder) {
+    let (shell, trim, leaf) = (
+        b.color("bone"),
+        b.color("plaster_shadow"),
+        b.color("leaf_mid"),
+    );
+    seat(b, 0.09, shell, None);
+    b.block([0.0, 0.0, 0.0], 0.0, [0.07, SEAT, 0.014], trim, Some(trim));
+    b.block(
+        [0.0, SEAT, -0.013],
+        0.0,
+        [0.09, 0.02, 0.004],
+        shell,
+        Some(shell),
+    );
+    b.block(
+        [-0.058, 0.0, 0.0],
+        0.0,
+        [0.026, 0.03, 0.03],
+        shell,
+        Some(trim),
+    );
+    let tones = [b.shade(leaf), leaf, b.tint(leaf)];
+    crate::kit::shapes::leafy(b, [-0.058, 0.044, 0.0], [0.016, 0.018, 0.018], 0.2, tones);
+}
+
+/// A newspaper kiosk: an eight-sided booth under a pointed roof, papers hung round it.
+fn kiosk(b: &mut Builder) {
+    let (wood, roof, paper, ink, dark) = (
+        b.color("leaf_dark"),
+        b.color("roof_dark"),
+        b.color("bone"),
+        b.color("soft_black"),
+        b.color("soft_black"),
+    );
+    b.prism([0.0; 3], 0.045, 0.07, 8, wood, wood, FRAC_PI_4 / 2.0);
+    b.cone([0.0, 0.07, 0.0], 0.06, 0.035, 8, roof, FRAC_PI_4 / 2.0);
+    b.cone([0.0, 0.105, 0.0], 0.008, 0.012, 6, wood, 0.0);
+    let z = 0.045 * (TAU / 16.0).cos() + 0.002;
+    front(b, [-0.018, 0.018], [0.03, 0.06], z, dark);
+    b.block(
+        [0.0, 0.026, z + 0.006],
+        0.0,
+        [0.05, 0.004, 0.014],
+        wood,
+        Some(wood),
+    );
+    for (n, x) in [-0.03, 0.03].into_iter().enumerate() {
+        let lift = 0.003 * b.wave(n as f32 * 0.4);
+        card(
+            b,
+            &[
+                [x - 0.008, 0.062, z + 0.004],
+                [x + 0.008, 0.062, z + 0.004],
+                [x + 0.008, 0.036, z + 0.006 + lift],
+                [x - 0.008, 0.036, z + 0.006 + lift],
+            ],
+            paper,
+        );
+        b.beam(
+            [x - 0.005, 0.054, z + 0.0062],
+            [x + 0.005, 0.054, z + 0.0062],
+            0.0014,
+            ink,
+        );
+    }
+}
+
+/// A food cart: a counter on wheels under a striped parasol, a pot that steams.
+fn food_cart(b: &mut Builder) {
+    let (body, top, wheel, red, white, pole) = (
+        b.color("plaster_shadow"),
+        b.color("rock_light"),
+        b.color("soft_black"),
+        b.color("cloth_madder"),
+        b.color("bone"),
+        b.color("rock_dark"),
+    );
+    b.block([0.0, 0.014, 0.0], 0.0, [0.08, 0.036, 0.04], body, Some(top));
+    for x in [-0.028, 0.028] {
+        cylinder(
+            b,
+            [x, 0.014, 0.021],
+            [x, 0.014, 0.025],
+            0.014,
+            8,
+            wheel,
+            Some(pole),
+        );
+    }
+    b.beam([0.045, 0.04, 0.0], [0.065, 0.04, 0.0], 0.004, pole);
+    b.beam([0.0, 0.05, 0.0], [0.0, 0.11, 0.0], 0.004, pole);
+    for k in 0..8 {
+        let (a0, a1) = (k as f32 * TAU / 8.0, (k + 1) as f32 * TAU / 8.0);
+        card(
+            b,
+            &[
+                [0.0, 0.118, 0.0],
+                [0.055 * a0.cos(), 0.1, 0.055 * a0.sin()],
+                [0.055 * a1.cos(), 0.1, 0.055 * a1.sin()],
+            ],
+            if k % 2 == 0 { red } else { white },
+        );
+    }
+    Drum::new([-0.02, 0.05, 0.0], [0.009, 0.011], 0.012, 8).draw(b, pole, Some(white));
+    if b.step.is_some() {
+        super::disasters::smoke(b, [-0.02, 0.066, 0.0], 1, 0.22);
+    }
+}
+
+/// A vending pod of the last eras: a white capsule with a lit window that serves by itself.
+fn pod(b: &mut Builder) {
+    let (shell, trim, glass, lit) = (
+        b.color("bone"),
+        b.color("plaster_shadow"),
+        b.color("window_glass"),
+        b.color("pale_gold"),
+    );
+    ball(
+        b,
+        [0.0, 0.045, 0.0],
+        [0.04, 0.048, 0.036],
+        0.0,
+        [trim, shell, shell],
+    );
+    front(b, [-0.022, 0.022], [0.04, 0.07], 0.0345, glass);
+    let glow = if b.wave(0.0) > 0.0 { lit } else { glass };
+    front(b, [-0.016, 0.016], [0.024, 0.032], 0.0352, glow);
+    b.block([0.0, 0.0, 0.0], 0.0, [0.05, 0.006, 0.045], trim, Some(trim));
+    let goods = [
+        b.color("berry"),
+        b.color("leaf_light"),
+        b.color("pale_gold"),
+    ];
+    for (n, x) in [-0.012, 0.0, 0.012].into_iter().enumerate() {
+        front(b, [x - 0.004, x + 0.004], [0.048, 0.06], 0.0355, goods[n]);
+    }
+}
+
+/// A gas lamp: a fluted iron post, a ladder bar for the lamplighter and a square lantern
+/// whose flame trembles.
+fn gaslamp(b: &mut Builder) {
+    let (iron, glass, flame) = (
+        b.color("rock_dark"),
+        b.color("window_glass"),
+        b.color("pale_gold"),
+    );
+    Drum::new([0.0; 3], [0.013, 0.009], 0.016, 8).draw(b, iron, Some(iron));
+    b.beam([0.0, 0.016, 0.0], [0.0, 0.105, 0.0], 0.006, iron);
+    b.beam([-0.018, 0.088, 0.0], [0.018, 0.088, 0.0], 0.003, iron);
+    Drum::new([0.0, 0.105, 0.0], [0.008, 0.013], 0.024, 4)
+        .twist(FRAC_PI_4)
+        .draw(b, glass, Some(iron));
+    let waver = 0.002 * b.wave(0.0);
+    b.cone([waver, 0.108, 0.0], 0.005, 0.014, 4, flame, 0.3);
+    b.cone([0.0, 0.129, 0.0], 0.017, 0.012, 4, iron, FRAC_PI_4);
+    b.beam([0.0, 0.141, 0.0], [0.0, 0.15, 0.0], 0.003, iron);
 }

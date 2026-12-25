@@ -45,6 +45,8 @@ struct Look {
     size: f32,
     /// Years lived: the body changes with them (see `posed`).
     age: u32,
+    /// One piece of working cloth from neck to ankle, with nothing of the era's over it.
+    overall: bool,
     /// How the era dresses (`scenery::look_of`): 0 tunics, 1 waistcoats and long dresses,
     /// 2 jackets and collars, 3 the one-piece suits of the last eras.
     era: u8,
@@ -70,6 +72,7 @@ const PLAIN: Look = Look {
     robe: false,
     size: 1.0,
     age: 30,
+    overall: false,
     era: 0,
     wounded: false,
     carries: false,
@@ -217,7 +220,7 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
     let cloth_dark = b.color(&format!("cloth_{}_dark", look.cloth));
     let cloth_light = b.color(&format!("cloth_{}_light", look.cloth));
     // In the last eras people wear one piece, of one color from neck to ankle.
-    let legs = if look.era >= 3 && !look.robe {
+    let legs = if (look.era >= 3 || look.overall) && !look.robe {
         b.color(&format!("cloth_{}", look.cloth))
     } else {
         b.color(look.legs)
@@ -355,7 +358,7 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
         solid(b, -1.45, 6.55, 1.47, 1.3, 0.2, 0.2, cloth_light);
     }
     // What the era wears over the shirt.
-    if look.apron.is_none() {
+    if look.apron.is_none() && !look.overall {
         match look.era {
             1 if !look.robe => {
                 // A dark waistcoat, open over the shirt, and a neckerchief.
@@ -869,6 +872,64 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
                 look.carries = true;
                 look.tool = Some((tools::mortar, 1.0));
             }
+        }
+    }
+    // A trade keeps its place and changes its dress with the era: the merchant's cap and
+    // balance become a bowler and a ledger, then a case, then a slate of glass; the smith's
+    // apron becomes overalls and a spanner under a hard hat; the healer's scarf and mortar
+    // become a nurse's cap and a doctor's bag, then a white coat; the priest lays down the
+    // hood and the staff for a book.
+    if !who.field {
+        match (who.trade, who.era) {
+            (Trade::Commerce, 1) => {
+                look.hat = Hat::Cap;
+                look.hat_color = "soft_black";
+                look.tool = Some((tools::ledger, 3.0));
+            }
+            (Trade::Commerce, 2) => {
+                look.hat = Hat::None;
+                look.tool = Some((tools::briefcase, 3.1));
+            }
+            (Trade::Commerce, 3..) => {
+                look.hat = Hat::None;
+                look.tool = Some((tools::tablet, 2.6));
+            }
+            (Trade::Craft, 1) => {
+                look.hat = Hat::Cap;
+                look.hat_color = "warm_charcoal";
+                look.apron = Some("cloth_charcoal");
+                look.tool = Some((tools::wrench, 3.0));
+            }
+            (Trade::Craft, 2) => {
+                look.hat = Hat::Helmet;
+                look.hat_color = "pale_gold";
+                look.apron = None;
+                look.overall = true;
+                look.tool = Some((tools::wrench, 3.0));
+            }
+            (Trade::Craft, 3..) => {
+                look.hat = Hat::None;
+                look.apron = None;
+                look.carries = true;
+                look.tool = Some((tools::tablet, 2.6));
+            }
+            (Trade::Medicine, 1) => {
+                look.tool = Some((tools::bag, 3.2));
+            }
+            (Trade::Medicine, 2) => {
+                look.hat = Hat::None;
+                look.tool = Some((tools::bag, 3.2));
+            }
+            (Trade::Medicine, 3..) => {
+                look.hat = Hat::None;
+                look.apron = None;
+                look.tool = Some((tools::tablet, 2.6));
+            }
+            (Trade::Faith, 2..) => {
+                look.hat = Hat::None;
+                look.tool = Some((tools::ledger, 3.0));
+            }
+            _ => {}
         }
     }
     // The era dresses whoever their trade does not: in the industrial one men wear a flat cap
@@ -1634,4 +1695,90 @@ fn dressed(b: &mut Builder, era: u8, female: bool) {
             ..Pose::REST
         },
     );
+}
+
+/// The four trades as each later era dresses them.
+pub const OUTFITS: &[Model] = &[
+    Model {
+        id: "outfit_merchant_1",
+        nombre: "Mercader · industrial",
+        build: |b| outfit(b, Trade::Commerce, 1),
+    },
+    Model {
+        id: "outfit_merchant_2",
+        nombre: "Mercader · red",
+        build: |b| outfit(b, Trade::Commerce, 2),
+    },
+    Model {
+        id: "outfit_merchant_3",
+        nombre: "Mercader · horizonte",
+        build: |b| outfit(b, Trade::Commerce, 3),
+    },
+    Model {
+        id: "outfit_smith_1",
+        nombre: "Artesano · industrial",
+        build: |b| outfit(b, Trade::Craft, 1),
+    },
+    Model {
+        id: "outfit_smith_2",
+        nombre: "Artesano · red",
+        build: |b| outfit(b, Trade::Craft, 2),
+    },
+    Model {
+        id: "outfit_smith_3",
+        nombre: "Artesano · horizonte",
+        build: |b| outfit(b, Trade::Craft, 3),
+    },
+    Model {
+        id: "outfit_healer_1",
+        nombre: "Sanadora · industrial",
+        build: |b| outfit(b, Trade::Medicine, 1),
+    },
+    Model {
+        id: "outfit_healer_2",
+        nombre: "Sanadora · red",
+        build: |b| outfit(b, Trade::Medicine, 2),
+    },
+    Model {
+        id: "outfit_healer_3",
+        nombre: "Sanadora · horizonte",
+        build: |b| outfit(b, Trade::Medicine, 3),
+    },
+    Model {
+        id: "outfit_priest_1",
+        nombre: "Sacerdote · industrial",
+        build: |b| outfit(b, Trade::Faith, 1),
+    },
+    Model {
+        id: "outfit_priest_2",
+        nombre: "Sacerdote · red",
+        build: |b| outfit(b, Trade::Faith, 2),
+    },
+    Model {
+        id: "outfit_priest_3",
+        nombre: "Sacerdote · horizonte",
+        build: |b| outfit(b, Trade::Faith, 3),
+    },
+];
+
+fn outfit(b: &mut Builder, trade: Trade, era: u8) {
+    let female = trade == Trade::Medicine;
+    let who = Villager {
+        trade,
+        era,
+        female,
+        skin: if female { "e" } else { "b" },
+        cloth: match trade {
+            Trade::Commerce => "berry",
+            Trade::Craft => "indigo",
+            Trade::Medicine => "moss",
+            _ => "indigo",
+        },
+        ..SAMPLE
+    };
+    let pose = match b.step {
+        Some(step) => Pose::at(step, !matches!(trade, Trade::Commerce | Trade::Faith)),
+        None => Pose::REST,
+    };
+    villager(b, &who, pose);
 }

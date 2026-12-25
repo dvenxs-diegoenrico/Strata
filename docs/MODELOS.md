@@ -10,17 +10,18 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Naturaleza | `naturaleza` | 18 | `nature.rs` |
 | Edificios | `edificios` | 27 | `buildings.rs` |
 | Herramientas | `herramientas` | 17 | `tools.rs` |
-| Objetos | `objetos` | 28 | `props.rs` |
+| Objetos | `objetos` | 38 | `props.rs` |
 | Desastres | `desastres` | 13 | `disasters.rs` |
 | Terrenos | `terrenos` | 16 | `terrain.rs` |
 | Poses | `poses` | 8 (las poses de una vida, sobre aldeanos de distintos oficios) | `figures.rs` |
 | Animales | `animales` | 4 (gallina, oveja, perro, gato) | `animals.rs` |
+| Atuendos | `atuendos` | 12 (los cuatro oficios en tres aspectos) | `figures.rs` |
 | Eras | `eras` | 21 (ayuntamiento y seis edificios de oficio, en tres aspectos) | `eras.rs` |
 | Técnicas | `tecnicas` | 14 (un edificio por técnica) | `works.rs` |
 | Parajes | `parajes` | 14 (garza, nenúfares, pasaderas, cascada, puente, roca de las gaviotas, resaca, redes, tronco caído, mariposas, osamenta, mojón, riscos, hielo) | `wild.rs` |
 | Edades | `edades` | 9 (una vida a ocho edades, a su tamaño real unas junto a otras, y un herido) | `figures.rs` |
 
-Total: 219 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
+Total: 246 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
 (`escala.png`), siete bucles animados (`.gif`, entre ellos `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas, y
 `costa_viva.gif`, un pueblo costero con sus gaviotas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 
@@ -352,6 +353,25 @@ El ayuntamiento y los edificios de oficio también tienen una forma en cada aspe
 | Molino | Molino de vapor | Harinera con silo | Aerogenerador |
 | Torre de vigía | Cuartelillo con torreón | Puesto de guardia con sirena | Mástil de vigilancia |
 | Escuela | Escuela de ladrillo con campana | Colegio con patio | Aula abierta bajo hojas y placas |
+
+La plaza se amuebla como su era hace las cosas (`dressing::plaza_of`, `plaza_por_era.png`), en los mismos sitios,
+para que la gente siga yendo a por agua, a sentarse y a comprar al mismo lugar:
+
+| | Eras 1-2 | Era 3 | Eras 4-5 | Eras 6-7 |
+| --- | --- | --- | --- | --- |
+| Agua | Pozo | Bomba de hierro con su pila | Fuente con surtidor | Punto de agua con placa y jardinera |
+| Asiento | Banco de madera | Banco de hierro y listones | Banco de hormigón con papelera | Banco curvo con jardinera |
+| Venta | Puesto de toldo | Quiosco de prensa | Puesto ambulante con sombrilla | Cápsula de venta |
+| Luz | Farol; brasero en invierno | Farol de gas; brasero en invierno | Farola eléctrica | Farola eléctrica |
+
+Y cada oficio cambia de atuendo con la era (`atuendos.png`, grupo `atuendos`):
+
+| Oficio | Eras 1-2 | Era 3 | Eras 4-5 | Eras 6-7 |
+| --- | --- | --- | --- | --- |
+| Comercio | Gorra y balanza | Bombín, chaleco y libro de cuentas | Chaqueta, corbata y maletín | Traje de una pieza y tableta |
+| Artesanía | Mandil y martillo | Gorra, mandil oscuro y llave inglesa | Mono de trabajo, casco y llave inglesa | Traje de una pieza y tableta |
+| Medicina | Pañuelo, mandil blanco y mortero | Lo mismo, con maletín de médico | Bata blanca y maletín | Traje de una pieza y tableta |
+| Fe | Capucha, túnica y báculo | Igual | Túnica sin capucha y libro | Túnica sin capucha y libro |
 
 La capilla y el faro duran como son: las iglesias y los faros viejos sobreviven a las eras. Los edificios de las
 técnicas ya son de su era. Quien tiene oficio conserva su atuendo en todas las eras. `--era 1-4` enseña

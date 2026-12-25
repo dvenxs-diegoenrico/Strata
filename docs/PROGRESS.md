@@ -3089,4 +3089,12 @@ torre de vigía y escuela tienen una forma en cada uno de los tres aspectos post
 **Preguntas abiertas.** Los objetos de la plaza (pozo, banco, puesto), los oficios vestidos y los dibujos de lejos
 siguen sin cambiar con la era. En la era del horizonte el molino es un aerogenerador que ya no muele: la técnica
 sigue llamándose molino de agua.
+**La plaza y los oficios por era (25 de diciembre de 2026).** El agua, el asiento, la venta y la luz de la plaza tienen
+una forma por aspecto (diez objetos nuevos), y los cuatro oficios cambian de atuendo y de herramienta (cinco
+herramientas nuevas: libro de cuentas, maletín, tableta, llave inglesa y maletín de médico).
+**Decisiones.** Los muebles no cambian de sitio entre eras: la gente sigue yendo al mismo punto por agua, a sentarse y a
+comprar, y todos los bancos tienen el asiento a la misma altura. El brasero de invierno dura mientras hay fuegos (dos
+primeros aspectos). La túnica del sacerdote dura todas las eras.
+**Preguntas abiertas.** Los dibujos de lejos de las personas siguen sin cambiar con la era. Lo de los corrales (leña,
+barril, ropa tendida) tampoco: en la era solar sigue habiendo leña apilada junto a una casa sin chimenea.
 **Siguiente.** Medir el rendimiento con una GPU real.

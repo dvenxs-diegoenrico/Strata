@@ -49,10 +49,11 @@ pub enum Group {
     Wild,
     Works,
     Eras,
+    Outfits,
 }
 
 impl Group {
-    pub const ALL: [Group; 13] = [
+    pub const ALL: [Group; 14] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
@@ -66,6 +67,7 @@ impl Group {
         Group::Wild,
         Group::Works,
         Group::Eras,
+        Group::Outfits,
     ];
 
     /// The name used on the command line and in file names.
@@ -84,6 +86,7 @@ impl Group {
             Group::Wild => "parajes",
             Group::Works => "tecnicas",
             Group::Eras => "eras",
+            Group::Outfits => "atuendos",
         }
     }
 
@@ -106,6 +109,7 @@ impl Group {
             Group::Wild => wild::MODELS,
             Group::Works => works::MODELS,
             Group::Eras => eras::MODELS,
+            Group::Outfits => figures::OUTFITS,
         }
     }
 }
@@ -155,6 +159,7 @@ impl Group {
             // From a greenhouse to a broadcasting mast.
             Group::Works => (2.2, 16.0),
             Group::Eras => (2.0, 16.0),
+            Group::Outfits => (1.4, 2.2),
         }
     }
 }
