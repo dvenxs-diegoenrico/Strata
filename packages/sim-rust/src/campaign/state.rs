@@ -109,6 +109,9 @@ pub struct CampaignOptions {
     /// Municipal granaries (`data/world/posito.json`): each town holds grain back in good months and
     /// feeds, free, those who cannot buy bread.
     pub posito: bool,
+    /// Hamlets (`data/world/hamlets.json`): a crowded town founds a hamlet on its free land and
+    /// gains housing.
+    pub hamlets: bool,
     /// Accession largesse (`data/world/largesse.json`): a ruler seated by inheritance or
     /// appointment opens the pósito, remits the street's levy for a season and gains legitimacy.
     pub largesse: bool,
@@ -150,6 +153,7 @@ impl CampaignOptions {
         learned_health: true,
         treasury: true,
         posito: true,
+        hamlets: true,
         largesse: true,
     };
 }
@@ -384,6 +388,7 @@ impl World {
             campaign.politics = options.politics && campaign.council;
             campaign.treasury_rules = options.treasury && campaign.state;
             campaign.posito_on = options.posito;
+            campaign.hamlets_on = options.hamlets;
             campaign.largesse_on = options.largesse && campaign.polity;
             campaign.learned_health =
                 options.learned_health && options.letters && options.discoveries;
@@ -444,6 +449,7 @@ mod tests {
             learned_health: false,
             treasury: false,
             posito: false,
+            hamlets: false,
             largesse: false,
             codes: false,
         };

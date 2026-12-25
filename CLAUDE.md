@@ -78,6 +78,13 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   drought year, and empty towns are not sampled (2026-12-25).
 - Pósito (`campaign/posito.rs`, `data/world/posito.json`, option `posito`, layout-2 extra flag 11): towns hold grain back in
   plenty, sell it at the just price in dearth and open it free for a month after a riot. On in the game and `all`.
+- Hamlets (`campaign/hamlets.rs`, `data/world/hamlets.json`, option `hamlets`, layout-2 extra flag 12, event `Hamlet`):
+  a town crowded for a year founds a hamlet on free land of its territory; founders pay the town firm, the town gains
+  housing places and harvest. Up to 3 per town; the hamlet stays part of the town. On in the game and `all`.
+- `campaign/scene.rs` + `data/world/scene.json`: what an onlooker sees and no rule reads. Houses with the days
+  their works start and end (`dwellings`), the dead of each disaster until burial (`casualties`, `unburied`) and herds
+  with their young (`herd`). No save flag: it must never change a person, a coin, an event or another stream's rolls.
+  `strata-report --scene` prints it.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
 
@@ -152,7 +159,7 @@ change tick semantics.
 - `cargo test --workspace --locked` (the century campaign test takes about a minute; use `--release`)
 - `strata-report`: `cargo run --release -p strata-sim --bin strata-report -- [--seed 42] [--years 100]
   [--founders 1100] [--historical] [--map] [--houses] [--family ID] [--demography]
-  [--tree auto|ID] [--stats] [--stories] [--load FILE] [--record FILE]`, `--juego` (every layer the game
+  [--tree auto|ID] [--stats] [--stories] [--scene] [--load FILE] [--record FILE]`, `--juego` (every layer the game
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),

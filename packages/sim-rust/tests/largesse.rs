@@ -57,14 +57,14 @@ fn largesse_never_mints_or_burns_money() {
     assert_eq!(world.campaign().unwrap().total_coins(), start);
 }
 
-/// The rules ride in save layout 2 (extra flag bit 12).
+/// The rules ride in save layout 2 (extra flag bit 13).
 #[test]
 fn largesse_survives_a_save() {
     for options in [CampaignOptions::GAME, WITHOUT] {
         let world = run(5, 25, options);
         let bytes = replay::encode(&world);
         let extra = u32::from_le_bytes(bytes[28..32].try_into().unwrap());
-        assert_eq!(extra >> 12 & 1 == 1, options.largesse);
+        assert_eq!(extra >> 13 & 1 == 1, options.largesse);
         let restored = replay::restore(&bytes).unwrap();
         assert_eq!(
             restored.campaign().unwrap().largesse_enabled(),

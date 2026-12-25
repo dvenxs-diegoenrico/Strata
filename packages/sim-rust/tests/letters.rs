@@ -7,6 +7,11 @@ use strata_sim::replay;
 const DAYS: u32 = 336;
 const WITHOUT: CampaignOptions = CampaignOptions {
     letters: false,
+    politics: false,
+    learned_health: false,
+    treasury: false,
+    posito: false,
+    hamlets: false,
     ..CampaignOptions::GAME
 };
 
@@ -154,6 +159,9 @@ fn readers_raise_medical_knowledge_with_learned_health() {
     const { assert!(CampaignOptions::GAME.learned_health && CampaignOptions::ALL.learned_health) };
     let without = CampaignOptions {
         learned_health: false,
+        treasury: false,
+        posito: false,
+        hamlets: false,
         ..CampaignOptions::GAME
     };
     let knowledge = |options: CampaignOptions| -> u32 {
@@ -172,6 +180,9 @@ fn learned_health_survives_a_save() {
         CampaignOptions::GAME,
         CampaignOptions {
             learned_health: false,
+            treasury: false,
+            posito: false,
+            hamlets: false,
             ..CampaignOptions::GAME
         },
     ] {

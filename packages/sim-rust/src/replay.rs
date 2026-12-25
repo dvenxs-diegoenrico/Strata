@@ -527,6 +527,7 @@ struct Save<'a> {
     treasury: bool,
     /// Municipal granaries; only layout 2 can record it.
     posito: bool,
+    hamlets: bool,
     /// Accession largesse (needs the polity); only layout 2 can record it.
     largesse: bool,
     revision: u8,
@@ -667,6 +668,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         learned_health: false,
         treasury: false,
         posito: false,
+        hamlets: false,
         largesse: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         seed,
@@ -696,6 +698,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         learned_health,
         treasury,
         posito,
+        hamlets,
         largesse,
         revision,
         seed,
@@ -810,6 +813,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
             learned_health,
             treasury,
             posito,
+            hamlets,
             largesse,
         };
         let map_rules = match version {

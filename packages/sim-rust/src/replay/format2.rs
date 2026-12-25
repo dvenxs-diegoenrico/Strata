@@ -43,8 +43,10 @@ const LEARNED_HEALTH: u32 = 1 << 9;
 const TREASURY: u32 = 1 << 10;
 /// Municipal granaries (`CampaignOptions::posito`).
 const POSITO: u32 = 1 << 11;
+/// Hamlets (`CampaignOptions::hamlets`).
+const HAMLETS: u32 = 1 << 12;
 /// Accession largesse (`CampaignOptions::largesse`).
-const LARGESSE: u32 = 1 << 12;
+const LARGESSE: u32 = 1 << 13;
 const KNOWN_EXTRA: u32 = TRAITS
     | CODES
     | ERA_RULES
@@ -57,6 +59,7 @@ const KNOWN_EXTRA: u32 = TRAITS
     | LEARNED_HEALTH
     | TREASURY
     | POSITO
+    | HAMLETS
     | LARGESSE;
 
 /// Whether a loaded save rebuilt the world it was saved in.
@@ -122,6 +125,7 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.learned_health_enabled(), LEARNED_HEALTH)
         | bit(campaign.treasury_enabled(), TREASURY)
         | bit(campaign.posito_enabled(), POSITO)
+        | bit(campaign.hamlets_enabled(), HAMLETS)
         | bit(campaign.largesse_enabled(), LARGESSE);
     let era = campaign
         .era_bundle()
@@ -205,6 +209,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         learned_health: extra & LEARNED_HEALTH != 0,
         treasury: extra & TREASURY != 0,
         posito: extra & POSITO != 0,
+        hamlets: extra & HAMLETS != 0,
         largesse: extra & LARGESSE != 0,
         revision,
         seed: at(1),

@@ -35,6 +35,7 @@ const BASE: CampaignOptions = CampaignOptions {
     learned_health: false,
     treasury: false,
     posito: false,
+    hamlets: false,
     largesse: false,
     codes: false,
 };
@@ -53,6 +54,7 @@ const DAMAGE: CampaignOptions = CampaignOptions {
     learned_health: false,
     treasury: false,
     posito: false,
+    hamlets: false,
     largesse: false,
     codes: false,
     ..BASE
@@ -87,6 +89,7 @@ const FIRE_ONLY: CampaignOptions = CampaignOptions {
     learned_health: false,
     treasury: false,
     posito: false,
+    hamlets: false,
     largesse: false,
     codes: false,
     ..BASE

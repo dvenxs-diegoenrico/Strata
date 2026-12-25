@@ -551,6 +551,7 @@ impl Campaign {
             format!("{} falleció por {}.", person.name(id), cause.name()),
         );
         self.schedule_funeral(id, death);
+        self.scene_death(id, town, event);
     }
 
     pub(super) fn families(&mut self, world: &mut World) {

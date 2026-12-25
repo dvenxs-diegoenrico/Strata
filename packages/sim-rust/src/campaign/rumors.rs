@@ -284,6 +284,7 @@ mod tests {
             learned_health: false,
             treasury: false,
             posito: false,
+            hamlets: false,
             largesse: false,
             codes: false,
         };
