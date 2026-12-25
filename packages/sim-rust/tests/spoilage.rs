@@ -36,6 +36,7 @@ const FLOODS: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    price_signal: false,
     codes: false,
 };
 const SPOILAGE: CampaignOptions = CampaignOptions {
@@ -58,6 +59,7 @@ const SPOILAGE: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    price_signal: false,
     codes: false,
     ..FLOODS
 };

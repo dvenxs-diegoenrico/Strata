@@ -38,6 +38,7 @@ const BASE: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    price_signal: false,
 };
 const ERA: CampaignOptions = CampaignOptions {
     era_rules: true,
@@ -51,6 +52,7 @@ const ERA: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    price_signal: false,
     ..BASE
 };
 const BUNDLE: &str = include_str!("../../../data/era_rules/origins-frontier.json");

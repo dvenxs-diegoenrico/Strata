@@ -38,6 +38,7 @@ const BASE: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    price_signal: false,
 };
 const CODED: CampaignOptions = CampaignOptions {
     codes: true,

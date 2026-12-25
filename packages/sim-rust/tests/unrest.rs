@@ -36,6 +36,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    price_signal: false,
     codes: false,
 };
 const GOSSIP: CampaignOptions = CampaignOptions {
@@ -66,6 +67,7 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    price_signal: false,
     codes: false,
     ..REVOLT
 };

@@ -10,7 +10,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--price-signal] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -55,6 +55,7 @@ struct Options {
     treasury: bool,
     posito: bool,
     hamlets: bool,
+    price_signal: bool,
     land: bool,
     offices: bool,
     stats: bool,
@@ -112,6 +113,7 @@ fn options() -> Result<Option<Options>, String> {
         treasury: false,
         posito: false,
         hamlets: false,
+        price_signal: false,
         stats: false,
         stories: false,
         scene: false,
@@ -184,6 +186,7 @@ fn options() -> Result<Option<Options>, String> {
                 options.treasury |= game.treasury;
                 options.posito |= game.posito;
                 options.hamlets |= game.hamlets;
+                options.price_signal |= game.price_signal;
             }
             "--careers" => options.careers = true,
             "--trade" => options.trade = true,
@@ -224,6 +227,7 @@ fn options() -> Result<Option<Options>, String> {
             "--treasury" => options.treasury = true,
             "--posito" => options.posito = true,
             "--hamlets" => options.hamlets = true,
+            "--price-signal" => options.price_signal = true,
             "--land" => options.land = true,
             "--offices" => options.offices = true,
             "--stories" => options.stories = true,
@@ -611,6 +615,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 treasury: options.treasury,
                 posito: options.posito,
                 hamlets: options.hamlets,
+                price_signal: options.price_signal,
             },
         )
     };

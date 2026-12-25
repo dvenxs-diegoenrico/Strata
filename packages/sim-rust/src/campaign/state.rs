@@ -112,6 +112,9 @@ pub struct CampaignOptions {
     /// Hamlets (`data/world/hamlets.json`): a crowded town founds a hamlet on its free land and
     /// gains housing.
     pub hamlets: bool,
+    /// Price signal (`data/world/economy.json`, `priceSignal`): the grain quote follows the days of
+    /// grain left in store, with its own ceiling. Needs the economy layer.
+    pub price_signal: bool,
 }
 
 impl CampaignOptions {
@@ -151,6 +154,7 @@ impl CampaignOptions {
         treasury: true,
         posito: true,
         hamlets: true,
+        price_signal: false,
     };
 }
 
@@ -379,6 +383,7 @@ impl World {
             campaign.treasury_rules = options.treasury && campaign.state;
             campaign.posito_on = options.posito;
             campaign.hamlets_on = options.hamlets;
+            campaign.price_signal_on = options.price_signal && options.economy;
             campaign.learned_health =
                 options.learned_health && options.letters && options.discoveries;
             if options.era_rules {
@@ -439,6 +444,7 @@ mod tests {
             treasury: false,
             posito: false,
             hamlets: false,
+            price_signal: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

@@ -36,6 +36,7 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    price_signal: false,
     codes: false,
 };
 const FLOODS: CampaignOptions = CampaignOptions {
@@ -59,6 +60,7 @@ const FLOODS: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    price_signal: false,
     codes: false,
     ..FUNERALS
 };

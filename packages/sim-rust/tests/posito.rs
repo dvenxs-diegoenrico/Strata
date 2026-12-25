@@ -8,6 +8,7 @@ const DAYS: u32 = 336;
 const WITHOUT: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
+    price_signal: false,
     ..CampaignOptions::GAME
 };
 

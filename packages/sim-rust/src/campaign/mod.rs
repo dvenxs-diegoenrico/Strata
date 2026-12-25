@@ -459,6 +459,7 @@ pub struct Campaign {
     posito_on: bool,
     /// Hamlets (`hamlets.rs`): those founded, and the months each town has been crowded.
     hamlets_on: bool,
+    price_signal_on: bool,
     hamlets: Vec<Hamlet>,
     crowded_months: [u32; TOWN_COUNT],
     hamlet_totals: HamletTotals,
@@ -618,6 +619,7 @@ impl Campaign {
             treasury_rules: false,
             posito_on: false,
             hamlets_on: false,
+            price_signal_on: false,
             hamlets: Vec::new(),
             crowded_months: [0; TOWN_COUNT],
             hamlet_totals: HamletTotals::default(),
@@ -973,12 +975,14 @@ impl Campaign {
         self.weekly_rumors(world, offences);
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
             let band = self.price_band(world.founders());
+            let reference_days = self.price_reference_days();
             for (i, market) in self.markets.iter_mut().enumerate() {
                 market.quote(
                     world.towns[i].population,
                     world.month,
                     self.difficulty,
                     band,
+                    reference_days,
                 );
             }
         }

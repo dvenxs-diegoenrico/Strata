@@ -25,6 +25,19 @@ pub(super) struct Rules {
     pub blight_days: u32,
     /// Share of the harvest a blight destroys while it lasts.
     pub blight_cut_percent: u32,
+    price_signal: PriceSignal,
+}
+
+/// What the price-signal rules change in the weekly quote.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct PriceSignal {
+    /// Days of consumption in store at which grain sells at the floor; with half of them it costs
+    /// twice as much.
+    reference_days: u32,
+    /// Price ceiling in `Gentle`, as a percentage of the floor: a guard for near-empty towns, not
+    /// a price a normal dearth reaches.
+    gentle_cap_percent: u32,
 }
 
 pub(super) fn rules() -> &'static Rules {
@@ -38,6 +51,10 @@ pub(super) fn rules() -> &'static Rules {
         assert!((1..=2 * DAYS_PER_YEAR).contains(&rules.blight_days));
         assert!((30..=365).contains(&rules.granary_days));
         assert!(rules.floor_permille <= 200 && rules.gentle_cap_percent >= 200);
+        let signal = &rules.price_signal;
+        // A full granary must count as plenty, or the price could never fall to the floor.
+        assert!((1..rules.granary_days).contains(&signal.reference_days));
+        assert!((200..=20_000).contains(&signal.gentle_cap_percent));
         rules
     })
 }
@@ -91,6 +108,10 @@ pub struct HungerDeaths {
 }
 
 impl Campaign {
+    pub fn price_signal_enabled(&self) -> bool {
+        self.price_signal_on
+    }
+
     pub fn economy_enabled(&self) -> bool {
         self.economy_on
     }
@@ -117,7 +138,21 @@ impl Campaign {
         let rule = rules();
         let per_resident = self.total_coins() / u64::from(residents.max(1));
         let floor = (per_resident * rule.floor_permille / 1_000).clamp(20, 100_000) as u32;
-        (floor, floor * rule.gentle_cap_percent / 100)
+        let cap = if self.price_signal_on {
+            rule.price_signal.gentle_cap_percent
+        } else {
+            rule.gentle_cap_percent
+        };
+        (floor, floor * cap / 100)
+    }
+
+    /// Days in store at which grain sells at the floor, with the price signal. `None` keeps the
+    /// old quote, which asked for grain to last until the next summer although fields yield all
+    /// year. In autumn it asked for more days than a full granary holds, so bread went up every
+    /// year whatever the harvest.
+    pub(super) fn price_reference_days(&self) -> Option<u32> {
+        self.price_signal_on
+            .then_some(rules().price_signal.reference_days)
     }
 
     /// Day a blight begins in `town` during `year`, if one does. A pure function of the seed, the

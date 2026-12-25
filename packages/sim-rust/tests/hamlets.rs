@@ -8,10 +8,12 @@ use strata_sim::terrain::{hex_distance, Freshwater};
 const DAYS: u32 = 336;
 const ON: CampaignOptions = CampaignOptions {
     hamlets: true,
+    price_signal: false,
     ..CampaignOptions::GAME
 };
 const OFF: CampaignOptions = CampaignOptions {
     hamlets: false,
+    price_signal: false,
     ..CampaignOptions::GAME
 };
 

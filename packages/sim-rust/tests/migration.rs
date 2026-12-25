@@ -36,6 +36,7 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    price_signal: false,
     codes: false,
 };
 const MIGRATION: CampaignOptions = CampaignOptions {
@@ -61,6 +62,7 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    price_signal: false,
     codes: false,
     ..DIPLOMACY
 };

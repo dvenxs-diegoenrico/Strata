@@ -14,6 +14,7 @@ const OFFICES: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    price_signal: false,
     ..CampaignOptions::ALL
 };
 
