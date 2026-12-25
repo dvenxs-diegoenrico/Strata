@@ -42,6 +42,7 @@ mod rebellion;
 mod relocation;
 mod rules;
 mod rumors;
+mod scene;
 mod settlement;
 mod shipping;
 mod spoilage;
@@ -91,6 +92,7 @@ pub use polity::{PolityTotals, Seat};
 pub use rebellion::{Rebellion, RebellionTotals};
 pub use relocation::Relocation;
 pub use rumors::{RumorTotals, Tale};
+pub use scene::{Animal, AnimalKind, Casualty, Dwelling, DwellingState, Fall, Hazard, SceneTotals};
 pub use settlement::{Work, WorkKind};
 pub use shipping::{island_of, sea_travel_days, MerchantTrip, SeaCargo, ISLAND_NAMES};
 pub use state::{CampaignOptions, StateTotals};
@@ -428,6 +430,8 @@ pub struct Campaign {
     /// The protest or riot that opened the current unrest episode's chain (chronicle only);
     /// `last_unrest` keeps the latest unrest event for depositions, risings and wars.
     unrest_episode: [Option<usize>; TOWN_COUNT],
+    /// Houses, disaster dead and herds as an onlooker sees them (`scene.rs`); no rule reads it.
+    scene: scene::Scene,
     levied: [u64; TOWN_COUNT],
     relief: [u64; TOWN_COUNT],
     unrest_totals: UnrestTotals,
@@ -580,6 +584,7 @@ impl Campaign {
             protesting: [false; TOWN_COUNT],
             last_unrest: [None; TOWN_COUNT],
             unrest_episode: [None; TOWN_COUNT],
+            scene: scene::Scene::default(),
             levied: [0; TOWN_COUNT],
             relief: [0; TOWN_COUNT],
             unrest_totals: UnrestTotals::default(),
@@ -676,6 +681,7 @@ impl Campaign {
                 .lives
                 .push(Life::founder(home, id, person.age(0), rng));
         }
+        campaign.scene_found(world);
         campaign
     }
 
@@ -974,6 +980,7 @@ impl Campaign {
             self.medicine(world);
             self.yearly_discoveries(world);
         }
+        self.scene_day(world);
     }
 
     fn refresh_markets(&self, world: &mut World) {

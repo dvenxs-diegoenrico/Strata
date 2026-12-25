@@ -1,5 +1,44 @@
 # STRATA — progress log
 
+## La escena: casas con fecha de obra, muertos de cada desastre y rebaños (sin bandera, sin cambiar ninguna partida)
+
+**Por qué.** La sesión de los modelos 3D dejó escrito lo que la vista no podía enseñar porque la simulación no lo
+tenía: las casas nuevas aparecían de golpe (solo había cuántas, no cuándo se empezó cada una), los muertos de un
+incendio o del volcán solo se veían por su tumba, y las crías y el ganado eran decorado.
+
+**Construido** (`campaign/scene.rs`, `data/world/scene.json`, lectura por `Campaign`):
+- **Casas** (`dwellings(town)`, de la más vieja a la más nueva): día de inicio y de fin de cada obra, y su estado en un
+  día dado (`Works { stage, of }` en 3 etapas, `Standing`, `Ruin`, `Empty`). Cada hogar ocupado pide una casa; las
+  cuadrillas son pocas (una, más una por cada 60 habitantes) y una casa tarda 84 días. Lo que la capa de daños dice que
+  está caído queda en ruinas, las casas más nuevas primero, y vuelve a obras (42 días) a medida que el pueblo paga la
+  reconstrucción. Si sobran casas un año entero, las más nuevas quedan vacías; un hogar que llega repara una vacía antes
+  de levantar otra, y una vacía desaparece a los diez años.
+- **Muertos de desastres** (`casualties()`, `unburied(town)`): quién, dónde, qué día, en qué suceso de la crónica
+  (incendio, volcán, epidemia, guerra) y el día del entierro. Entre la muerte y el entierro todavía no hay tumba.
+  Crecidas y motines no matan a nadie con las reglas de hoy, así que no aparecen.
+- **Rebaños** (`herd(town)`): ovejas y gallinas una a una, con su día de nacimiento. Los fundadores traen animales
+  hechos; las crías nacen a mitad de la primavera (segundo mes del año) mientras haya pasto (una oveja por cada 40 habitantes, una gallina por
+  cada 12); en un mes con muertos de hambre el pueblo se come una cuarta parte, las más viejas, pero no el pie de cría;
+  un desastre mata a casi un tercio; un pueblo vacío se queda sin rebaño.
+- `strata-report --scene` lo imprime.
+
+**Decisión.** Nada de esto lo lee ninguna regla: no cambia personas, monedas, sucesos ni las tiradas de otros sistemas
+(los rebaños tienen su propio flujo). Por eso no lleva bandera de guardado ni opción nueva, y no choca con las capas que
+otras sesiones están añadiendo. Lo que cuesta esa decisión: levantar una casa no cuesta trabajo ni monedas, y un rebaño
+no da de comer a nadie. Darles coste es cambiar reglas y va detrás de una bandera.
+
+**Medido.** Semilla 42 a 100 años con las capas del juego: 505 casas levantadas, 55 caídas por desastres y las 55
+reconstruidas, 395 abandonadas y 190 reocupadas; 503 muertos en desastres (38 incendio, 21 volcán, 384 epidemia, 60
+guerra); 2 458 animales nacidos, 980 comidos en hambrunas y 165 perdidos en desastres. Las 38 partidas congeladas
+llegan al mismo mundo que antes y `strata-report` sin `--scene` da lo mismo byte a byte.
+
+**Preguntas abiertas.** (1) Casi 400 casas abandonadas en un siglo es mucho ir y venir: los hogares se forman y se
+deshacen rápido; quizá una casa deba esperar más de un año vacía. (2) Heridos en los desastres (supervivientes con
+`Wound`) sí cambia partidas y necesita bandera. (3) Pueblos nuevos: la isla tiene cinco pueblos fijos (`TOWN_COUNT`);
+fundar aldeas o subir ese límite es un hito propio con bandera, pendiente de decidir con Diego.
+
+**Siguiente.** Que la vista lea `dwellings`, `unburied` y `herd` en vez de derivarlos (lo hace la sesión de Bevy).
+
 ## Tesorería y crisis: el gravamen de los ricos ya no subleva a la calle, y la auditoría mide bien el hambre (capa `treasury`, bandera 10)
 
 **Medido primero.** Una sonda mes a mes por pueblo (6 semillas, 36 000 meses) mostró que el descontento era la pequeña

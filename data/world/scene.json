@@ -1,0 +1,32 @@
+{
+  "housing": {
+    "buildDays": 84,
+    "rebuildDays": 42,
+    "stages": 3,
+    "peoplePerCrew": 60,
+    "abandonAfterDays": 336,
+    "ruinLastsDays": 3360
+  },
+  "herds": {
+    "sheep": {
+      "peoplePerAnimal": 40,
+      "min": 2,
+      "max": 24,
+      "birthMonth": 1,
+      "birthPermille": 600,
+      "adultAfterDays": 336,
+      "lifeDays": 3360
+    },
+    "hens": {
+      "peoplePerAnimal": 12,
+      "min": 4,
+      "max": 60,
+      "birthMonth": 1,
+      "birthPermille": 800,
+      "adultAfterDays": 168,
+      "lifeDays": 1680
+    },
+    "hungerCullPermille": 250,
+    "disasterLossPermille": 300
+  }
+}
