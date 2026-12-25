@@ -35,6 +35,7 @@ const BASE: CampaignOptions = CampaignOptions {
     learned_health: false,
     treasury: false,
     posito: false,
+    hamlets: false,
     codes: false,
 };
 const FIRE: CampaignOptions = CampaignOptions { fire: true, ..BASE };

@@ -35,6 +35,7 @@ const REBELLION: CampaignOptions = CampaignOptions {
     learned_health: false,
     treasury: false,
     posito: false,
+    hamlets: false,
     codes: false,
 };
 const DIPLOMACY: CampaignOptions = CampaignOptions {
@@ -60,6 +61,7 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     learned_health: false,
     treasury: false,
     posito: false,
+    hamlets: false,
     codes: false,
     ..REBELLION
 };

@@ -10,6 +10,7 @@ const WITHOUT: CampaignOptions = CampaignOptions {
     learned_health: false,
     treasury: false,
     posito: false,
+    hamlets: false,
     ..CampaignOptions::ALL
 };
 

@@ -35,6 +35,7 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     learned_health: false,
     treasury: false,
     posito: false,
+    hamlets: false,
     codes: false,
 };
 const FUNERALS: CampaignOptions = CampaignOptions {
@@ -58,6 +59,7 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     learned_health: false,
     treasury: false,
     posito: false,
+    hamlets: false,
     codes: false,
     ..MIGRATION
 };

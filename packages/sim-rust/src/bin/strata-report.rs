@@ -10,7 +10,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -54,10 +54,12 @@ struct Options {
     learned_health: bool,
     treasury: bool,
     posito: bool,
+    hamlets: bool,
     land: bool,
     offices: bool,
     stats: bool,
     stories: bool,
+    scene: bool,
     series: bool,
     tree: Option<Option<usize>>,
     load: Option<String>,
@@ -109,8 +111,10 @@ fn options() -> Result<Option<Options>, String> {
         learned_health: false,
         treasury: false,
         posito: false,
+        hamlets: false,
         stats: false,
         stories: false,
+        scene: false,
         series: false,
         tree: None,
         revision: None,
@@ -179,6 +183,7 @@ fn options() -> Result<Option<Options>, String> {
                 options.learned_health |= game.learned_health;
                 options.treasury |= game.treasury;
                 options.posito |= game.posito;
+                options.hamlets |= game.hamlets;
             }
             "--careers" => options.careers = true,
             "--trade" => options.trade = true,
@@ -218,9 +223,11 @@ fn options() -> Result<Option<Options>, String> {
             "--learned-health" => options.learned_health = true,
             "--treasury" => options.treasury = true,
             "--posito" => options.posito = true,
+            "--hamlets" => options.hamlets = true,
             "--land" => options.land = true,
             "--offices" => options.offices = true,
             "--stories" => options.stories = true,
+            "--scene" => options.scene = true,
             "--tree" => {
                 let arg = value()?;
                 options.tree = Some(if arg == "auto" {
@@ -593,6 +600,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 learned_health: options.learned_health,
                 treasury: options.treasury,
                 posito: options.posito,
+                hamlets: options.hamlets,
             },
         )
     };
@@ -762,6 +770,67 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if options.stats {
             print_stats(&reports::stats(&world, 10));
+        }
+        if campaign.hamlets_enabled() {
+            let t = campaign.hamlet_totals();
+            println!(
+                "Aldeas · {} fundadas · {} monedas pagadas por desmontar · meses sin tierra libre {} · sin familias que paguen {}",
+                t.founded, t.paid, t.no_land, t.no_founders
+            );
+            for hamlet in campaign.hamlets() {
+                println!(
+                    "  año {:>3} · {} (de {}) · {} familias · {} plazas · cosecha +{} % · casilla {}",
+                    hamlet.founded_day / 336 + 1,
+                    hamlet.name,
+                    TOWN_NAMES[hamlet.town],
+                    hamlet.households,
+                    hamlet.places,
+                    hamlet.harvest_percent,
+                    hamlet.tile
+                );
+            }
+        }
+        if options.scene {
+            use strata_sim::campaign::{AnimalKind, DwellingState, Hazard};
+            let day = campaign.day();
+            let t = campaign.scene_totals();
+            println!(
+                "Escena · casas: {} levantadas, {} en ruinas por desastre, {} reconstruidas, {} abandonadas, {} reocupadas",
+                t.houses_built, t.houses_ruined, t.houses_rebuilt, t.houses_abandoned, t.houses_reoccupied
+            );
+            for town in 0..TOWN_NAMES.len() {
+                let mut count = [0; 4];
+                for house in campaign.dwellings(town) {
+                    count[match house.state(day) {
+                        DwellingState::Standing => 0,
+                        DwellingState::Works { .. } => 1,
+                        DwellingState::Ruin => 2,
+                        DwellingState::Empty => 3,
+                    }] += 1;
+                }
+                let herd = campaign.herd(town);
+                let of = |kind| herd.iter().filter(|a| a.kind == kind).count();
+                println!(
+                    "  {:>12}: {} casas en pie, {} en obras, {} en ruinas, {} vacías · {} ovejas, {} gallinas ({} crías)",
+                    TOWN_NAMES[town], count[0], count[1], count[2], count[3],
+                    of(AnimalKind::Sheep), of(AnimalKind::Hen),
+                    herd.iter().filter(|a| a.young(day)).count()
+                );
+            }
+            let dead = campaign.casualties();
+            let by = |hazard| dead.iter().filter(|c| c.hazard == hazard).count();
+            println!(
+                "  Muertos en desastres: {} (incendio {}, volcán {}, epidemia {}, guerra {})",
+                dead.len(),
+                by(Hazard::Fire),
+                by(Hazard::Volcano),
+                by(Hazard::Plague),
+                by(Hazard::War)
+            );
+            println!(
+                "  Animales: {} nacidos, {} comidos en hambrunas, {} perdidos en desastres",
+                t.animals_born, t.animals_culled, t.animals_lost
+            );
         }
         if options.stories {
             println!("Historias · las 15 de mayor drama");

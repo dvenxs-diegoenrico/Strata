@@ -177,6 +177,7 @@ mod tests {
             learned_health: false,
             treasury: false,
             posito: false,
+            hamlets: false,
             ..CampaignOptions::ALL
         };
         let world = World::new_campaign_with_options(5, 1_100, Difficulty::Gentle, off);

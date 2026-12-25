@@ -29,6 +29,7 @@ mod era_set;
 mod fire;
 mod floods;
 mod funerals;
+mod hamlets;
 mod intervention;
 mod justice;
 mod ledger;
@@ -43,6 +44,7 @@ mod rebellion;
 mod relocation;
 mod rules;
 mod rumors;
+mod scene;
 mod settlement;
 mod shipping;
 mod spoilage;
@@ -82,6 +84,7 @@ pub use epidemics::{EpidemicTotals, EpidemicWatch};
 pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
+pub use hamlets::{Hamlet, HamletTotals};
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
@@ -92,6 +95,7 @@ pub use polity::{PolityTotals, Seat};
 pub use rebellion::{Rebellion, RebellionTotals};
 pub use relocation::Relocation;
 pub use rumors::{RumorTotals, Tale};
+pub use scene::{Animal, AnimalKind, Casualty, Dwelling, DwellingState, Fall, Hazard, SceneTotals};
 pub use settlement::{Work, WorkKind};
 pub use shipping::{island_of, sea_travel_days, MerchantTrip, SeaCargo, ISLAND_NAMES};
 pub use state::{CampaignOptions, StateTotals};
@@ -334,6 +338,8 @@ pub enum EventKind {
     Era,
     /// A town's pósito sells or gives out its grain (`posito.rs`).
     Granary,
+    /// A crowded town founds a hamlet (`hamlets.rs`).
+    Hamlet,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -431,6 +437,8 @@ pub struct Campaign {
     /// The protest or riot that opened the current unrest episode's chain (chronicle only);
     /// `last_unrest` keeps the latest unrest event for depositions, risings and wars.
     unrest_episode: [Option<usize>; TOWN_COUNT],
+    /// Houses, disaster dead and herds as an onlooker sees them (`scene.rs`); no rule reads it.
+    scene: scene::Scene,
     levied: [u64; TOWN_COUNT],
     relief: [u64; TOWN_COUNT],
     unrest_totals: UnrestTotals,
@@ -449,6 +457,11 @@ pub struct Campaign {
     treasury_rules: bool,
     /// Municipal granaries (`posito.rs`): the grain each town holds back, and gave out this month.
     posito_on: bool,
+    /// Hamlets (`hamlets.rs`): those founded, and the months each town has been crowded.
+    hamlets_on: bool,
+    hamlets: Vec<Hamlet>,
+    crowded_months: [u32; TOWN_COUNT],
+    hamlet_totals: HamletTotals,
     posito: [u32; TOWN_COUNT],
     posito_month: [u32; TOWN_COUNT],
     /// Day until which a town's pósito feeds the penniless free, conceded after a riot.
@@ -592,6 +605,7 @@ impl Campaign {
             protesting: [false; TOWN_COUNT],
             last_unrest: [None; TOWN_COUNT],
             unrest_episode: [None; TOWN_COUNT],
+            scene: scene::Scene::default(),
             levied: [0; TOWN_COUNT],
             relief: [0; TOWN_COUNT],
             unrest_totals: UnrestTotals::default(),
@@ -603,6 +617,10 @@ impl Campaign {
             learned_health: false,
             treasury_rules: false,
             posito_on: false,
+            hamlets_on: false,
+            hamlets: Vec::new(),
+            crowded_months: [0; TOWN_COUNT],
+            hamlet_totals: HamletTotals::default(),
             posito: [0; TOWN_COUNT],
             posito_month: [0; TOWN_COUNT],
             posito_open: [0; TOWN_COUNT],
@@ -694,6 +712,7 @@ impl Campaign {
                 .lives
                 .push(Life::founder(home, id, person.age(0), rng));
         }
+        campaign.scene_found(world);
         campaign
     }
 
@@ -738,6 +757,7 @@ impl Campaign {
             } else {
                 0
             }
+            + self.hamlet_harvest(town)
     }
     pub fn freshwater_bonus(&self, town: usize) -> u32 {
         self.terrain.towns.get(town).map_or(0, |site| {
@@ -975,6 +995,7 @@ impl Campaign {
             self.monthly_rebellion(world);
             self.monthly_diplomacy(world);
             self.monthly_migration(world);
+            self.monthly_hamlets(world);
             self.monthly_aftermath(world);
             self.monthly_era_rules(world);
             self.monthly_spoilage();
@@ -993,6 +1014,7 @@ impl Campaign {
             self.medicine(world);
             self.yearly_discoveries(world);
         }
+        self.scene_day(world);
     }
 
     fn refresh_markets(&self, world: &mut World) {

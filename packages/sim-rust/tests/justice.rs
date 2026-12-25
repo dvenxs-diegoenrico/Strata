@@ -35,6 +35,7 @@ const LAW: CampaignOptions = CampaignOptions {
     learned_health: false,
     treasury: false,
     posito: false,
+    hamlets: false,
     codes: false,
 };
 const STATE: CampaignOptions = CampaignOptions {
@@ -66,6 +67,7 @@ const STATE: CampaignOptions = CampaignOptions {
     learned_health: false,
     treasury: false,
     posito: false,
+    hamlets: false,
     codes: false,
     ..LAW
 };
