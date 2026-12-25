@@ -174,9 +174,6 @@ mod tests {
         assert_eq!(c.expected_tariff(0, 1, 1_000), expected);
         let off = CampaignOptions {
             politics: false,
-            learned_health: false,
-            treasury: false,
-            posito: false,
             ..CampaignOptions::ALL
         };
         let world = World::new_campaign_with_options(5, 1_100, Difficulty::Gentle, off);

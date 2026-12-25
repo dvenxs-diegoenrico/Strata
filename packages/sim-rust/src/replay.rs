@@ -527,6 +527,8 @@ struct Save<'a> {
     treasury: bool,
     /// Municipal granaries; only layout 2 can record it.
     posito: bool,
+    /// Accession largesse (needs the polity); only layout 2 can record it.
+    largesse: bool,
     revision: u8,
     seed: u32,
     founders: u32,
@@ -665,6 +667,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         learned_health: false,
         treasury: false,
         posito: false,
+        largesse: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         seed,
         founders,
@@ -693,6 +696,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         learned_health,
         treasury,
         posito,
+        largesse,
         revision,
         seed,
         founders,
@@ -750,6 +754,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         || politics && !council
         || learned_health && !letters
         || treasury && !state
+        || largesse && !polity
     {
         return Err("Archivo de partida inválido.");
     }
@@ -805,6 +810,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
             learned_health,
             treasury,
             posito,
+            largesse,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

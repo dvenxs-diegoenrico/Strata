@@ -35,6 +35,7 @@ const BASE: CampaignOptions = CampaignOptions {
     learned_health: false,
     treasury: false,
     posito: false,
+    largesse: false,
     codes: false,
 };
 const VOLCANO: CampaignOptions = CampaignOptions {
@@ -54,6 +55,7 @@ const VOLCANO: CampaignOptions = CampaignOptions {
     learned_health: false,
     treasury: false,
     posito: false,
+    largesse: false,
     codes: false,
     ..BASE
 };

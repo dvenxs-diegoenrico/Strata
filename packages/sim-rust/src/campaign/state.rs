@@ -109,6 +109,9 @@ pub struct CampaignOptions {
     /// Municipal granaries (`data/world/posito.json`): each town holds grain back in good months and
     /// feeds, free, those who cannot buy bread.
     pub posito: bool,
+    /// Accession largesse (`data/world/largesse.json`): a ruler seated by inheritance or
+    /// appointment opens the pósito, remits the street's levy for a season and gains legitimacy.
+    pub largesse: bool,
 }
 
 impl CampaignOptions {
@@ -147,6 +150,7 @@ impl CampaignOptions {
         learned_health: true,
         treasury: true,
         posito: true,
+        largesse: true,
     };
 }
 
@@ -230,6 +234,12 @@ impl Campaign {
                 * levy.monthly_basis_points
                 * self.levy_law(home.town)
                 / 10_000_000;
+            // A new ruler's remission: the street pays nothing for a season.
+            let due = if home.coins < rich_line[home.town] && self.levy_remitted(home.town) {
+                0
+            } else {
+                due
+            };
             let (town, filing) = (
                 home.town,
                 if self.justice && due > 0 {
@@ -374,6 +384,7 @@ impl World {
             campaign.politics = options.politics && campaign.council;
             campaign.treasury_rules = options.treasury && campaign.state;
             campaign.posito_on = options.posito;
+            campaign.largesse_on = options.largesse && campaign.polity;
             campaign.learned_health =
                 options.learned_health && options.letters && options.discoveries;
             if options.era_rules {
@@ -433,6 +444,7 @@ mod tests {
             learned_health: false,
             treasury: false,
             posito: false,
+            largesse: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
