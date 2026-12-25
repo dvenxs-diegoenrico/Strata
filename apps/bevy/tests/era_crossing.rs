@@ -11,7 +11,7 @@ use strata_bevy::yard::{self, Yards};
 use strata_bevy::{atlas::Atlas, palette::Palette};
 use strata_sim::calendar::DAYS_PER_MONTH;
 
-/// Reaches the industrial era in year 46 and electricity in year 71.
+/// Reaches the industrial era in year 54 and electricity in year 77.
 const SEED: u32 = 4;
 
 struct Seen {

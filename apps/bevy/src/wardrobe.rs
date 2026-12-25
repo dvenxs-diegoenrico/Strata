@@ -66,6 +66,10 @@ impl Wear {
             // The priest: a black cassock and a white collar, then the plain robe.
             (Trade::Faith, 1) if down == 0 && (10..=13).contains(&col) => return Ok("bone"),
             (Trade::Faith, 1) => return Ok(["cloth_charcoal", "soft_black"][usize::from(tone > 1)]),
+            // In the last look the priest wears undyed cloth, whatever the household's dye.
+            (Trade::Faith, 3) if !(chest && matches!(col, 8 | 15)) => {
+                return Ok(["cloth_undyed", "cloth_undyed_dark"][usize::from(tone > 1)])
+            }
             // Aprons and the white coat.
             (Trade::Craft, 1) if front && (1..=6).contains(&down) => return Ok("cloth_charcoal"),
             (Trade::Medicine, 1) if front && (1..=6).contains(&down) => return Ok("bone"),

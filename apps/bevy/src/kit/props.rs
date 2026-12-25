@@ -176,7 +176,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         id: "prop_bench_curved",
-        nombre: "Banco curvo",
+        nombre: "Banco con jardinera",
         build: bench_curved,
     },
     Model {

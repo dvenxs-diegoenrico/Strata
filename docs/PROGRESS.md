@@ -12,15 +12,16 @@ aerogenerador de 9,9 m puesto en el sitio del molino. Diego pidió una regla par
 - **31 modelos** (`kit/later.rs`, grupo `enseres`): patios, campos, puerto, granja y pesquería en obra, casa inundada.
 - **La gente de lejos** (`wardrobe.rs`): se repinta la ropa del dibujo del atlas por era y oficio, a los tres tamaños. La
   silueta no cambia y ningún color sale de la paleta.
-- **Sacerdote de la era 3**: sotana negra, alzacuello, bonete y libro.
+- **Sacerdote**: sotana negra, alzacuello, bonete y libro en la era 3; paño sin teñir y tableta en las 6-7, donde era
+  casi igual que en las 4-5.
 - **Aerogenerador**: 22 m, el doble del faro, y ahora lo levanta la electricidad. El molino de las eras 6-7 vuelve a
   moler. La altura máxima del grupo `eras` en las pruebas sube de 16 a 23 m por él; la prueba de «un hexágono como
   mucho» sigue igual y es la que fija su tamaño.
 - **Una partida que cruza de era** (`tests/era_crossing.rs`): la semilla 4 jugada sin vista previa, industria en el año
-  46 y electricidad en el 71.
+  54 y electricidad en el 77. En la semilla 42 del juego son los años 65 y 93 (`docs/modelos/cruce_anio_*.png`).
 
-**Lo que no arregla la vista.** El aspecto de las eras 6-7 no se ve en ninguna partida: en 40 semillas de 100 años,
-ninguna pasa de la era 5 (Internet y redes, años 88 a 100, en 14 de ellas). Depende del ritmo de los descubrimientos
+**Lo que no arregla la vista.** El aspecto de las eras 6-7 no se ve en ninguna partida: en 42 semillas de 100 años,
+ninguna pasa de la era 5 (Internet y redes, años 86 a 100, en 11 de ellas). Depende del ritmo de los descubrimientos
 (`data/world/discoveries.json`). Abierto: acelerar las últimas eras, alargar la partida o dejarlo como está.
 
 ## Guerra civil: la subida no era real; final mejor medido y dádivas de los nuevos gobernantes (capa `largesse`, bandera 16)

@@ -362,7 +362,7 @@ para que la gente siga yendo a por agua, a sentarse y a comprar al mismo lugar:
 | | Eras 1-2 | Era 3 | Eras 4-5 | Eras 6-7 |
 | --- | --- | --- | --- | --- |
 | Agua | Pozo | Bomba de hierro con su pila | Fuente con surtidor | Punto de agua con placa y jardinera |
-| Asiento | Banco de madera | Banco de hierro y listones | Banco de hormigón con papelera | Banco curvo con jardinera |
+| Asiento | Banco de madera | Banco de hierro y listones | Banco de hormigón con papelera | Banco blanco con jardinera |
 | Venta | Puesto de toldo | Quiosco de prensa | Puesto ambulante con sombrilla | Cápsula de venta |
 | Luz | Farol; brasero en invierno | Farol de gas; brasero en invierno | Farola eléctrica | Farola eléctrica |
 
@@ -373,10 +373,10 @@ Y cada oficio cambia de atuendo con la era (`atuendos.png`, grupo `atuendos`):
 | Comercio | Gorra y balanza | Bombín, chaleco y libro de cuentas | Chaqueta, corbata y maletín | Traje de una pieza y tableta |
 | Artesanía | Mandil y martillo | Gorra, mandil oscuro y llave inglesa | Mono de trabajo, casco y llave inglesa | Traje de una pieza y tableta |
 | Medicina | Pañuelo, mandil blanco y mortero | Lo mismo, con maletín de médico | Bata blanca y maletín | Traje de una pieza y tableta |
-| Fe | Capucha, túnica y báculo | Sotana negra con alzacuello, bonete y libro | Túnica sin capucha y libro | Túnica sin capucha y libro |
+| Fe | Capucha, túnica y báculo | Sotana negra con alzacuello, bonete y libro | Túnica sin capucha y libro | Túnica de paño sin teñir, costuras de luz y tableta |
 
 Lo que hay en los patios, los campos, el puerto y las obras también tiene su forma (`kit/later.rs`, grupo `enseres`,
-`enseres.png`):
+`enseres.png`; una partida real en `cruce_anio_63.png`, `_67` y `_95`):
 
 | Eras 1-2 | Era 3 | Eras 4-5 | Eras 6-7 |
 | --- | --- | --- | --- |
@@ -407,8 +407,8 @@ la cabeza, por era y por oficio, y nunca la piel, el contorno ni lo que lleva en
 dibujo tal como se hizo.
 
 `--era 1-4` enseña un aspecto sin esperar (solo en capturas). En una partida cambia solo: `tests/era_crossing.rs` juega
-la semilla 4 sin esa opción hasta la industria (año 46) y la electricidad (año 71) y comprueba que cambian edificios,
-patios, plaza y gente. **El aspecto de las eras 6-7 no se alcanza hoy jugando**: en 40 semillas de 100 años ninguna pasa
+la semilla 4 sin esa opción hasta la industria (año 54) y la electricidad (año 77) y comprueba que cambian edificios,
+patios, plaza y gente. **El aspecto de las eras 6-7 no se alcanza hoy jugando**: en 42 semillas de 100 años ninguna pasa
 de la era 5. Es cosa del ritmo de los descubrimientos (`data/world/discoveries.json`), no de la vista.
 
 **Gestos e interacciones** (`people.rs`: `Act`, `enliven`; `plaza_viva.gif`, `poses.png`). Lo que hace cada persona
