@@ -1028,7 +1028,7 @@ pub fn towns(
         // The hall on the town's own tile.
         let site = tile_point(terrain, terrain.towns[town].tile);
         // The hall is built as the era builds.
-        let hall = stock.get(kit::eras::in_look("building_civic", houses.look), "", &[]);
+        let hall = stock.get(kit::forms::in_look("building_civic", houses.look), "", &[]);
         kit::place_scaled(&mut out, hall, site, 0.0, hall_size(standing));
         let tiles = building_tiles(terrain, climate, town);
         let spots = tiles

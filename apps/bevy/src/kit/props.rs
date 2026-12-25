@@ -1089,7 +1089,7 @@ fn menhir(b: &mut Builder) {
 
 /// A boat hull along x, bow toward +x: painted outside, a rim on top, planks and a floor inside.
 /// `size` is length, depth and beam; `paint` is outside, rim, inside and floor.
-fn hull(b: &mut Builder, size: Point, paint: [Color; 4]) {
+pub(crate) fn hull(b: &mut Builder, size: Point, paint: [Color; 4]) {
     let [outer, rim, inner, floor] = paint;
     let (l, d, w) = (size[0] / 2.0, size[1], size[2] / 2.0);
     let plan = [

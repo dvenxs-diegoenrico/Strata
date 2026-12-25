@@ -1,7 +1,7 @@
 //! The town hall and the buildings of a town's work as each later era builds them. The first
 //! look is the kit's own (`buildings`); here are the other three: brick and iron for the
 //! industrial era, concrete and glass for the broadcast and network eras, white walls, turf
-//! and panels for the last two. `in_look` picks the one a town shows.
+//! and panels for the last two. `forms::in_look` picks the one a town shows.
 use super::buildings::{card, chimney, cylinder, door, front, hip, pane, roof_x, Drum};
 use super::disasters::smoke;
 use super::shapes::{ball, leafy};
@@ -20,14 +20,15 @@ pub const CHANGING: [&str; 7] = [
     "building_school",
 ];
 
-/// The model a building is drawn with in a look: its own in the first, and for those that
-/// change, `era<look>_<name>`. A chapel and a lighthouse outlast the eras as they are.
-pub fn in_look(id: &'static str, look: u8) -> &'static str {
+/// The building named `era<look>_<name>`, or the building itself when it has no such form.
+/// `forms::in_look` is what the view asks.
+pub(super) fn building_in_look(id: &'static str, look: u8) -> &'static str {
     if look == 0 {
         return id;
     }
     MODELS
         .iter()
+        .chain(super::later::MODELS)
         .map(|model| model.id)
         .find(|era| {
             era.strip_prefix("era")
@@ -112,8 +113,13 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         id: "era3_mill",
-        nombre: "Aerogenerador",
+        nombre: "Molino eléctrico",
         build: |b| mill(b, 3),
+    },
+    Model {
+        id: "era3_power",
+        nombre: "Aerogenerador",
+        build: turbine,
     },
     Model {
         id: "era1_watchtower",
@@ -715,29 +721,140 @@ fn mill(b: &mut Builder, look: u8) {
             door(b, [-0.04, 0.0], [0.045, 0.06], 0.074, b.color("rock_dark"));
         }
         _ => {
-            // A wind turbine: the mill again, grinding nothing, its three blades turning.
-            let hub = [0.0, 0.36, 0.02];
-            Drum::new([0.0; 3], [0.02, 0.01], hub[1], 8).draw(b, wall, Some(trim));
+            // It still grinds: a stone turning behind glass, grain coming up from its drum and
+            // flour going out in sacks, all on the current.
+            let size = [0.2, 0.13, 0.15];
+            b.block([0.0; 3], 0.0, size, wall, Some(trim));
+            green_roof(b, size, 2);
+            let z = size[2] / 2.0 + 0.004;
+            front(
+                b,
+                [-0.085, 0.015],
+                [0.02, 0.105],
+                z,
+                b.color("window_glass"),
+            );
+            let (stone, groove) = (b.color("rock_light"), b.color("rock_dark"));
+            let eye = [-0.035, 0.062];
+            let at = |a: f32, r: f32| [eye[0] + r * a.cos(), eye[1] + r * a.sin(), z + 0.007];
+            cylinder(
+                b,
+                [eye[0], eye[1], z],
+                [eye[0], eye[1], z + 0.006],
+                0.036,
+                12,
+                stone,
+                Some(stone),
+            );
+            let turn = b.phase() * TAU / 6.0;
+            for n in 0..6 {
+                let a = turn + n as f32 * TAU / 6.0;
+                b.beam(at(a, 0.009), at(a + 0.35, 0.033), 0.004, groove);
+            }
+            door(b, [0.06, 0.0], [0.045, 0.07], z, b.color("rock_mid"));
+            // The grain drum with its level showing, and the pipe up to the hopper.
+            let grain = b.color("pale_gold");
+            Drum::new([0.15, 0.0, -0.02], [0.034, 0.034], 0.16, 12).draw(b, wall, Some(trim));
             b.block(
-                [0.0, hub[1] - 0.012, 0.0],
+                [0.15, 0.03, 0.013],
                 0.0,
-                [0.03, 0.024, 0.06],
+                [0.012, 0.09, 0.006],
+                grain,
+                Some(grain),
+            );
+            b.beam([0.15, 0.165, -0.02], [0.07, 0.185, -0.02], 0.014, trim);
+            b.block(
+                [0.06, size[1], -0.02],
+                0.0,
+                [0.04, 0.06, 0.04],
                 trim,
                 Some(wall),
             );
-            let turn = b.phase() * TAU / 3.0;
+            // Sacks of flour ride out on a belt.
+            let (belt, flour) = (b.color("rock_dark"), b.color("aged_paper"));
+            b.block(
+                [0.0, 0.0, 0.115],
+                0.0,
+                [0.17, 0.014, 0.03],
+                belt,
+                Some(belt),
+            );
             for n in 0..3 {
-                let a = turn + n as f32 * TAU / 3.0;
-                let tip = [
-                    hub[0] + 0.085 * a.cos(),
-                    hub[1] + 0.085 * a.sin(),
-                    hub[2] + 0.014,
-                ];
-                b.beam([hub[0], hub[1], hub[2] + 0.014], tip, 0.01, wall);
+                let x = -0.075 + (n as f32 + b.phase()) * 0.05;
+                b.block(
+                    [x, 0.014, 0.115],
+                    0.0,
+                    [0.026, 0.02, 0.02],
+                    flour,
+                    Some(flour),
+                );
             }
-            b.block([0.06, 0.0, 0.0], 0.0, [0.05, 0.04, 0.05], trim, Some(roof));
         }
     }
+}
+
+/// The wind turbine that gives a town its current in the last eras: a village one, 17 m to the
+/// hub and 22 to the tip of a blade, so it is the one thing that stands over the lighthouse.
+fn turbine(b: &mut Builder) {
+    let (wall, trim, _) = stuff(b, 3);
+    let hub = [0.0, 0.75, 0.03];
+    Drum::new([0.0; 3], [0.045, 0.045], 0.016, 12).draw(b, trim, Some(trim));
+    Drum::new([0.0; 3], [0.026, 0.013], hub[1], 12).draw(b, wall, Some(trim));
+    b.block(
+        [0.0, hub[1] - 0.016, 0.0],
+        0.0,
+        [0.034, 0.034, 0.08],
+        trim,
+        Some(wall),
+    );
+    let front_of = hub[2] + 0.02;
+    ball(
+        b,
+        [0.0, hub[1], front_of],
+        [0.014, 0.014, 0.012],
+        0.0,
+        [trim; 3],
+    );
+    // Long blades, broad near the hub and fine at the tip.
+    let turn = b.phase() * TAU / 3.0 + TAU / 4.0;
+    for n in 0..3 {
+        let a = turn + n as f32 * TAU / 3.0;
+        let (along, across) = ([a.cos(), a.sin()], [-a.sin(), a.cos()]);
+        let at = |r: f32, side: f32| {
+            [
+                along[0] * r + across[0] * side,
+                hub[1] + along[1] * r + across[1] * side,
+                front_of,
+            ]
+        };
+        card(
+            b,
+            &[
+                at(0.01, -0.006),
+                at(0.06, -0.016),
+                at(0.236, -0.003),
+                at(0.236, 0.003),
+                at(0.01, 0.006),
+            ],
+            wall,
+        );
+    }
+    // The cabinet that feeds the town, its light, and the door in the foot of the tower.
+    let panel = b.color("rock_mid");
+    b.block(
+        [0.09, 0.0, 0.03],
+        0.0,
+        [0.05, 0.045, 0.035],
+        wall,
+        Some(panel),
+    );
+    front(b, [-0.01, 0.01], [0.016, 0.06], 0.0275, panel);
+    let lit = if b.wave(0.0) > 0.0 {
+        b.color("pale_gold")
+    } else {
+        trim
+    };
+    ball(b, [0.09, 0.05, 0.03], [0.004; 3], 0.0, [lit; 3]);
 }
 
 fn watch(b: &mut Builder, look: u8) {

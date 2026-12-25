@@ -1,0 +1,98 @@
+//! A game that crosses its eras by itself, with no preview: the same rules a new game starts
+//! with, played until the island reaches the industrial era and then electricity. What the view
+//! draws has to change at each crossing, from the houses to the people far away.
+use std::collections::BTreeSet;
+use strata_bevy::dressing::{self, Scene};
+use strata_bevy::people::{Drawings, Kit, Pose};
+use strata_bevy::scenery::{look_of, Houses};
+use strata_bevy::seasons::{Climate, Season};
+use strata_bevy::sim::Sim;
+use strata_bevy::yard::{self, Yards};
+use strata_bevy::{atlas::Atlas, palette::Palette};
+use strata_sim::calendar::DAYS_PER_MONTH;
+
+/// Reaches the industrial era in year 46 and electricity in year 71.
+const SEED: u32 = 4;
+
+struct Seen {
+    models: BTreeSet<&'static str>,
+    yards: strata_bevy::relief::ReliefMesh,
+    /// The drawing of the first grown person with no trade, by its runs.
+    person: strata_bevy::people::Drawing,
+}
+
+fn see(sim: &Sim, drawings: &Drawings, palette: &Palette) -> Seen {
+    let world = sim.world();
+    let campaign = world.campaign().unwrap();
+    let (houses, climate) = (Houses::of(world), Climate::of(world));
+    assert_eq!(houses.look, look_of(campaign.era_index()));
+    let terrain = campaign.terrain();
+    // Everything the towns put out over a year: firewood is a winter thing and washing is not.
+    let mut models = BTreeSet::new();
+    for season in [
+        Season::Spring,
+        Season::Summer,
+        Season::Harvest,
+        Season::Winter,
+    ] {
+        let then = Climate { season, ..climate };
+        let pieces = dressing::pieces(terrain, &then, &houses, &Scene::of(world));
+        models.extend(pieces.iter().map(|piece| piece.model));
+    }
+    // The same people in the same clothes but for the era: only the era can tell them apart.
+    let id = strata_bevy::sim::first_adult(world).expect("someone lives in the first town");
+    let mut kit = Kit::of(world, id);
+    assert_eq!(kit.era, houses.look);
+    (kit.skin, kit.hair, kit.cloth, kit.character) = (1, 1, 0, 0);
+    (kit.female, kit.age, kit.wounded) = (false, 30, false);
+    kit.trade = Default::default();
+    Seen {
+        models,
+        yards: yard::mesh(terrain, palette, &climate, &houses, &Yards::of(world), None),
+        person: drawings.get(&kit, Pose::Idle, 0).unwrap().clone(),
+    }
+}
+
+#[test]
+fn a_game_that_reaches_a_new_era_changes_everything_it_draws() {
+    let palette = Palette::load().unwrap();
+    let drawings = Drawings::load(&Atlas::load().unwrap(), &palette);
+    let mut sim = Sim::new(SEED);
+    let mut before = see(&sim, &drawings, &palette);
+    assert!(before.models.contains("prop_well"));
+    let mut reached = vec![0];
+    for _ in 0..100 {
+        // Always the same day of the year, so only the era changes how a building looks.
+        sim.skip_days(12 * DAYS_PER_MONTH);
+        let look = Houses::of(sim.world()).look;
+        if look <= *reached.last().unwrap() {
+            before = see(&sim, &drawings, &palette);
+            continue;
+        }
+        let now = see(&sim, &drawings, &palette);
+        assert_ne!(now.yards, before.yards, "the buildings of look {look}");
+        assert_ne!(now.person, before.person, "people far away in look {look}");
+        for gone in [
+            ["prop_well", "prop_bench", "prop_logpile", "prop_barrel"],
+            [
+                "prop_pump",
+                "prop_bench_iron",
+                "prop_coal_box",
+                "prop_milk_churns",
+            ],
+        ][usize::from(look) - 1]
+        {
+            assert!(before.models.contains(gone), "{gone} before look {look}");
+            assert!(
+                !now.models.contains(gone),
+                "{gone} still out in look {look}"
+            );
+        }
+        reached.push(look);
+        if look == 2 {
+            break;
+        }
+        before = now;
+    }
+    assert_eq!(reached, [0, 1, 2]);
+}

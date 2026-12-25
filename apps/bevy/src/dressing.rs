@@ -8,6 +8,7 @@ use strata_sim::campaign::AnimalKind;
 use strata_sim::demo_world::TOWN_COUNT;
 use strata_sim::terrain::Terrain;
 
+use crate::kit::forms::in_look;
 use crate::kit::{self, motion};
 use crate::look::ToonMaterial;
 use crate::palette::Palette;
@@ -225,23 +226,22 @@ pub fn pet(spot: usize, year: u32) -> (f32, Coat) {
 
 /// The furniture of a plaza this season: (model, angle round the hall).
 pub fn plaza_of(season: Season, look: u8) -> Vec<(&'static str, f32)> {
-    // Water, a seat, something to buy and a light, as each era makes them.
-    let (water, bench, stall) = match look {
-        0 => ("prop_well", "prop_bench", "prop_stall"),
-        1 => ("prop_pump", "prop_bench_iron", "prop_kiosk"),
-        2 => ("prop_fountain", "prop_bench_concrete", "prop_food_cart"),
-        _ => ("prop_water_station", "prop_bench_curved", "prop_pod"),
+    // Water, a seat, something to buy and a light. A fire to stand round in winter while there
+    // are fires; after gas, the lamp stays lit all year. `kit::forms` has each era's own.
+    let light = if season == Season::Winter {
+        "prop_brazier"
+    } else {
+        "prop_lamp"
     };
-    let mut things = vec![(water, 0.6), (bench, 2.4), (stall, 3.9)];
-    // A fire to stand round in winter while there are fires; after gas, the lamp stays lit
-    // all year and nobody warms their hands at a brazier.
-    things.push(match (look, season == Season::Winter) {
-        (0, true) | (1, true) => ("prop_brazier", 5.2),
-        (0, false) => ("prop_lamp", 5.2),
-        (1, false) => ("prop_gaslamp", 5.2),
-        _ => ("prop_streetlamp", 5.2),
-    });
-    things
+    [
+        ("prop_well", 0.6),
+        ("prop_bench", 2.4),
+        ("prop_stall", 3.9),
+        (light, 5.2),
+    ]
+    .into_iter()
+    .map(|(model, angle)| (in_look(model, look), angle))
+    .collect()
 }
 
 /// Everything set down on the island.
@@ -515,6 +515,10 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
             }
         }
     }
+    // Everything above is named as the first eras have it; each thing takes its era's form.
+    for piece in &mut out {
+        piece.model = in_look(piece.model, houses.look);
+    }
     out
 }
 
@@ -645,6 +649,7 @@ fn dress(
 mod tests {
     use super::*;
     use crate::kit::{bounds, build, find};
+    use crate::scenery::Home;
 
     fn island() -> (Sim, Palette) {
         (Sim::new(42), Palette::load().unwrap())
@@ -1191,24 +1196,27 @@ mod tests {
     #[test]
     fn yard_things_keep_clear_of_the_house_they_belong_to() {
         let palette = Palette::load().unwrap();
-        // The widest home, centred as the towns set it down, at full size.
-        let mut reach: f32 = 0.0;
-        for id in ["building_hut", "building_house", "building_townhouse"] {
-            let mut home = build(find(id).unwrap(), &palette).0;
-            kit::centre(&mut home);
-            let (low, high) = bounds(&home);
-            reach = reach.max(low[0].abs().max(high[0]));
-        }
-        // Things to the side stand past the wall: the yard distance less half their own width.
-        for (model, side) in [("prop_laundry", YARD), ("prop_logpile", YARD)] {
-            let mut thing = build(find(model).unwrap(), &palette).0;
-            kit::centre(&mut thing);
-            let (low, high) = bounds(&thing);
-            let half = low[2].abs().max(high[2]).min(low[0].abs().max(high[0]));
-            assert!(
-                side - half >= reach - 0.03,
-                "{model}: {side} - {half} against a wall at {reach}"
-            );
+        for look in 0..4 {
+            // The widest home, centred as the towns set it down, at full size.
+            let mut reach: f32 = 0.0;
+            for home in [Home::Hut, Home::House, Home::Townhouse] {
+                let mut home = build(find(home.in_look(look).model()).unwrap(), &palette).0;
+                kit::centre(&mut home);
+                let (low, high) = bounds(&home);
+                reach = reach.max(low[0].abs().max(high[0]));
+            }
+            // Things to the side stand past the wall: the yard distance less half their width.
+            for (base, side) in [("prop_laundry", YARD), ("prop_logpile", YARD)] {
+                let model = in_look(base, look);
+                let mut thing = build(find(model).unwrap(), &palette).0;
+                kit::centre(&mut thing);
+                let (low, high) = bounds(&thing);
+                let half = low[2].abs().max(high[2]).min(low[0].abs().max(high[0]));
+                assert!(
+                    side - half >= reach - 0.03,
+                    "look {look}, {model}: {side} - {half} against a wall at {reach}"
+                );
+            }
         }
         assert_eq!(beside([1.0, 0.5, 2.0], 0.0, 0.2, 0.1), [1.2, 0.5, 2.1]);
     }

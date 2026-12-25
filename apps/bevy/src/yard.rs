@@ -341,13 +341,18 @@ pub fn mesh(
             // What moves in a town's work moves here too: the sails of the mill turn.
             let moving = step.filter(|_| MOVING.contains(&id) || houses.look > 0);
             // A town's work is housed as its era builds.
-            let drawn = kit::eras::in_look(id, houses.look);
+            let drawn = kit::forms::in_look(id, houses.look);
             kit::place(&mut out, stock.get_at(drawn, "", &[], moving), at, yaw);
             if id == "building_granary" {
                 for pile in 0..yard.sacks {
                     let angle = yaw + 0.9 + f32::from(pile) * 0.7;
                     let beside = pile_spot(at, angle);
-                    kit::place(&mut out, stock.get("prop_sacks", "", &[]), beside, angle);
+                    kit::place(
+                        &mut out,
+                        stock.get(kit::forms::in_look("prop_sacks", houses.look), "", &[]),
+                        beside,
+                        angle,
+                    );
                 }
             }
         }
@@ -359,7 +364,7 @@ pub fn mesh(
         let at = scenery::tile_point(terrain, site.tile);
         kit::place(
             &mut out,
-            stock.get(site.model(), "", &[]),
+            stock.get(kit::forms::in_look(site.model(), houses.look), "", &[]),
             at,
             turn(site.tile),
         );
@@ -854,7 +859,8 @@ mod tests {
 
     #[test]
     fn the_hall_and_the_trade_buildings_change_with_the_era() {
-        use crate::kit::eras::{in_look, CHANGING};
+        use crate::kit::eras::CHANGING;
+        use crate::kit::forms::in_look;
         let palette = Palette::load().unwrap();
         let tall = |id: &str| metres(&build(find(id).unwrap(), &palette).0);
         let wide = |id: &str| {

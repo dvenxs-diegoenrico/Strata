@@ -12,6 +12,8 @@ pub mod buildings;
 pub mod disasters;
 pub mod eras;
 pub mod figures;
+pub mod forms;
+pub mod later;
 pub mod motion;
 pub mod nature;
 pub mod props;
@@ -49,11 +51,12 @@ pub enum Group {
     Wild,
     Works,
     Eras,
+    Later,
     Outfits,
 }
 
 impl Group {
-    pub const ALL: [Group; 14] = [
+    pub const ALL: [Group; 15] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
@@ -67,6 +70,7 @@ impl Group {
         Group::Wild,
         Group::Works,
         Group::Eras,
+        Group::Later,
         Group::Outfits,
     ];
 
@@ -86,6 +90,7 @@ impl Group {
             Group::Wild => "parajes",
             Group::Works => "tecnicas",
             Group::Eras => "eras",
+            Group::Later => "enseres",
             Group::Outfits => "atuendos",
         }
     }
@@ -109,6 +114,7 @@ impl Group {
             Group::Wild => wild::MODELS,
             Group::Works => works::MODELS,
             Group::Eras => eras::MODELS,
+            Group::Later => later::MODELS,
             Group::Outfits => figures::OUTFITS,
         }
     }
@@ -136,7 +142,7 @@ pub fn metres(mesh: &ReliefMesh) -> f32 {
 impl Group {
     /// The least and the most a model of this group may stand tall, in metres. The proportions
     /// of the world are kept by test: a child is not an adult, no tool is taller than a pike, and
-    /// no building is lower than its door or higher than a lighthouse.
+    /// no building is lower than its door or higher than a lighthouse, but for the wind turbine.
     pub fn heights(self) -> (f32, f32) {
         match self {
             Group::Figures => (1.0, 2.6),
@@ -158,7 +164,10 @@ impl Group {
             Group::Wild => (0.1, 8.0),
             // From a greenhouse to a broadcasting mast.
             Group::Works => (2.2, 16.0),
-            Group::Eras => (2.0, 16.0),
+            // The wind turbine is the one thing that stands over a lighthouse.
+            Group::Eras => (2.0, 23.0),
+            // From a dustbin to a house in a flood.
+            Group::Later => (0.8, 9.0),
             Group::Outfits => (1.4, 2.2),
         }
     }
