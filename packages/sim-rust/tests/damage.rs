@@ -34,6 +34,7 @@ const BASE: CampaignOptions = CampaignOptions {
     politics: false,
     learned_health: false,
     treasury: false,
+    posito: false,
     codes: false,
 };
 const DAMAGE: CampaignOptions = CampaignOptions {
@@ -50,6 +51,7 @@ const DAMAGE: CampaignOptions = CampaignOptions {
     politics: false,
     learned_health: false,
     treasury: false,
+    posito: false,
     codes: false,
     ..BASE
 };
@@ -82,6 +84,7 @@ const FIRE_ONLY: CampaignOptions = CampaignOptions {
     politics: false,
     learned_health: false,
     treasury: false,
+    posito: false,
     codes: false,
     ..BASE
 };

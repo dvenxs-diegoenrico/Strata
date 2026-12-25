@@ -34,6 +34,7 @@ const WAR: CampaignOptions = CampaignOptions {
     politics: false,
     learned_health: false,
     treasury: false,
+    posito: false,
     codes: false,
 };
 const REPUBLIC: CampaignOptions = CampaignOptions {
@@ -59,6 +60,7 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     politics: false,
     learned_health: false,
     treasury: false,
+    posito: false,
     codes: false,
     ..WAR
 };

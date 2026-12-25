@@ -1,5 +1,57 @@
 # STRATA — progress log
 
+## Los pósitos: graneros públicos contra los ciclos de motines (capa `posito`, bandera 11)
+
+**Diagnóstico.** Una sonda en los pueblos con ciclo de motines (≥3 motines en la última década) mostró que sus meses de
+motín son crisis de hambre en pueblos pequeños y pobres. La presión del hambre es 594, frente a 15 en los pueblos
+tranquilos; el socorro, 2 frente a 27; la tesorería, 0,1 monedas por habitante frente a 1,8; el pan, 38 frente a 26; y
+los pueblos tienen unos 150 habitantes frente a 360. Hay grano, pero el pobre no puede pagarlo y la tesorería ya se gastó
+en limosnas. El pueblo se amotina, el descontento vuelve a 150, nada cambia, y se amotina otra vez. Las muertes por
+hambre son casi todas «no podía pagar» (mediana 425) y no «no había grano» (25).
+
+**Cómo lo resolvió la historia.** En los motines del pan («economía moral», E. P. Thompson) la multitud solía imponer la
+venta al «precio justo», no robar el grano. Los motines que conseguían alivio no se repetían: el «regateo colectivo por
+el motín» de Hobsbawm. El remedio duradero fue guardar grano, no dinero: los graneros siempre normales de China, la
+annona de Roma y los pósitos municipales de Castilla desde el siglo XVI.
+
+**Construido** (`campaign/posito.rs`, `data/world/posito.json`, opción `posito`, bandera 11 de la disposición 2; activa en el
+juego y en `all`):
+- Cada mes, si el mercado tiene más de 60 días de grano, el pueblo aparta parte del sobrante hasta reunir 20 días. La
+  reserva sigue en el almacén pero no se vende al precio de mercado.
+- En carestía (pan a más de 26), quien no puede pagar el precio de mercado pero sí 26 compra su ración del pósito a ese
+  precio justo. La moneda va a la empresa del pueblo, así que los jornales del campo siguen.
+- Tras un motín, el concejo abre el pósito gratis durante un mes a quien no tiene nada.
+- Crónica mensual: «El pósito de X vende N raciones a precio justo…» o «Tras el motín, el concejo abre el pósito…»; esta
+  segunda tiene su causa en el motín.
+
+**Versiones medidas y descartadas** (50 semillas):
+- Pósito gratis todo el año: guerra civil 0 ‰ y continuidad 840 ‰, pero 602 muertes por hambre frente a 494 y la peor
+  semilla en 29 habitantes. El reparto gratis vacía el almacén antes de la cosecha y quita ingresos a la empresa del
+  pueblo, así que bajan los jornales.
+- Abrir solo con el pan caro (34) o llenar solo con mucha abundancia (120 días): continuidad 320 ‰.
+
+**Fallo arreglado.** Las epidemias elegían contactos de una lista vacía cuando un enfermo había dejado su pueblo o este se
+había vaciado, y la partida se paraba (semilla 28). Solo cambia el caso que antes se paraba, así que no necesita bandera.
+
+**Medido** (100 semillas, mapa del juego, con y sin pósito):
+
+| | Sin pósito | Con pósito |
+|---|---|---|
+| Motines (mediana) | 34,5 | 23 |
+| Muertes por hambre (mediana) | 504 | 452 |
+| Población mediana | 1832 | 1940 |
+| Finales: ciclo de motines / guerra civil / continuidad (‰) | 190 / 260 / 440 | 150 / 330 / 430 |
+
+Referencia: `docs/audit/game_map_posito_2026-12-25.*` y `original_posito_2026-12-25.*`. En el mapa del Lab (50 semillas): motines 33
+(antes 40), población 1732 (antes 1639), peor semilla 840 (antes 55), muertes por hambre 493 (antes 598).
+
+**M2, con el acuerdo del usuario.** La prueba de población pasa de 19 a 17 de 24 semillas (las reglas del pósito llegan a
+17): con menos hambrunas, los pueblos acaban con tamaños más parecidos.
+
+**Preguntas abiertas.** La guerra civil sube 70 ‰ (en torno a un error típico). Quizá el motín servía de válvula: con
+menos motines, el descontento se queda más tiempo entre 500 y 650 con legitimidad baja. Los hogares sin ninguna moneda
+siguen dependiendo de las limosnas fuera de los meses de concesión.
+
 ## Tesorería y crisis: el gravamen de los ricos ya no subleva a la calle, y la auditoría mide bien el hambre (capa `treasury`, bandera 10)
 
 **Medido primero.** Una sonda mes a mes por pueblo (6 semillas, 36 000 meses) mostró que el descontento era la pequeña

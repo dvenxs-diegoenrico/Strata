@@ -34,6 +34,7 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     politics: false,
     learned_health: false,
     treasury: false,
+    posito: false,
     codes: false,
 };
 const FLOODS: CampaignOptions = CampaignOptions {
@@ -55,6 +56,7 @@ const FLOODS: CampaignOptions = CampaignOptions {
     politics: false,
     learned_health: false,
     treasury: false,
+    posito: false,
     codes: false,
     ..FUNERALS
 };

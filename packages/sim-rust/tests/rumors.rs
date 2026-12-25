@@ -34,6 +34,7 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     politics: false,
     learned_health: false,
     treasury: false,
+    posito: false,
     codes: false,
 };
 const LAW: CampaignOptions = CampaignOptions {
@@ -63,6 +64,7 @@ const LAW: CampaignOptions = CampaignOptions {
     politics: false,
     learned_health: false,
     treasury: false,
+    posito: false,
     codes: false,
     ..GOSSIP
 };

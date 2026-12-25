@@ -1,0 +1,6 @@
+{
+  "note": "Municipal granary (pósito; China's ever-normal granaries and Rome's annona did the same): each month a town whose market holds more than fillAboveDays of its people's grain sets part of the surplus aside, up to reserveDays. Buyers cannot buy the reserve at market price. In dearth, when bread costs more than justPrice, a household that cannot pay the market price but can pay justPrice buys its ration from the pósito at justPrice (the 'just price' of bread riots); the coin goes to the town's business, so farm wages keep flowing. Households with no coin still depend on alms. Acts only in games with the pósito rules (save flag).",
+  "reserveDays": 20,
+  "fillAboveDays": 60,
+  "justPrice": 26
+}
