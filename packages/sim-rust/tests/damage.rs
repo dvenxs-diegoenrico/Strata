@@ -36,6 +36,9 @@ const BASE: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    building: false,
+    husbandry: false,
+    wounds: false,
     codes: false,
 };
 const DAMAGE: CampaignOptions = CampaignOptions {
@@ -54,6 +57,9 @@ const DAMAGE: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    building: false,
+    husbandry: false,
+    wounds: false,
     codes: false,
     ..BASE
 };
@@ -88,6 +94,9 @@ const FIRE_ONLY: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    building: false,
+    husbandry: false,
+    wounds: false,
     codes: false,
     ..BASE
 };

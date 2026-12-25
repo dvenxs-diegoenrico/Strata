@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 
 mod aftermath;
 mod balance;
+mod building;
 mod cards;
 mod careers;
 mod codes;
@@ -30,6 +31,7 @@ mod fire;
 mod floods;
 mod funerals;
 mod hamlets;
+mod husbandry;
 mod intervention;
 mod justice;
 mod ledger;
@@ -54,8 +56,10 @@ mod traits;
 mod unrest;
 mod volcano;
 mod weather;
+mod wounds;
 pub use aftermath::AftermathTotals;
 pub use balance::{BALANCE_REVISION, LATEST_REVISION};
+pub use building::BuildingTotals;
 pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{
     all_track_count, locked_titles, rank_title, track_count, track_name, Job, RANKS,
@@ -70,6 +74,8 @@ pub use discovery_view::FieldProgress;
 pub use economy::{EconomyMonth, HungerDeaths};
 pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
+pub use husbandry::HusbandryTotals;
+pub use wounds::WoundTotals;
 
 /// Fingerprint of the embedded era bundle, as saves record it.
 pub fn era_fingerprint() -> u32 {
@@ -462,6 +468,15 @@ pub struct Campaign {
     hamlets: Vec<Hamlet>,
     crowded_months: [u32; TOWN_COUNT],
     hamlet_totals: HamletTotals,
+    /// Building costs (`building.rs`): the households that have paid for a house.
+    building_on: bool,
+    housed: std::collections::BTreeSet<usize>,
+    building_totals: BuildingTotals,
+    /// Husbandry (`husbandry.rs`) and wounds (`wounds.rs`).
+    husbandry_on: bool,
+    husbandry_totals: HusbandryTotals,
+    wounds_on: bool,
+    wound_totals: WoundTotals,
     posito: [u32; TOWN_COUNT],
     posito_month: [u32; TOWN_COUNT],
     /// Day until which a town's pósito feeds the penniless free, conceded after a riot.
@@ -621,6 +636,13 @@ impl Campaign {
             hamlets: Vec::new(),
             crowded_months: [0; TOWN_COUNT],
             hamlet_totals: HamletTotals::default(),
+            building_on: false,
+            housed: std::collections::BTreeSet::new(),
+            building_totals: BuildingTotals::default(),
+            husbandry_on: false,
+            husbandry_totals: HusbandryTotals::default(),
+            wounds_on: false,
+            wound_totals: WoundTotals::default(),
             posito: [0; TOWN_COUNT],
             posito_month: [0; TOWN_COUNT],
             posito_open: [0; TOWN_COUNT],
@@ -713,6 +735,7 @@ impl Campaign {
                 .push(Life::founder(home, id, person.age(0), rng));
         }
         campaign.scene_found(world);
+        campaign.building_found();
         campaign
     }
 

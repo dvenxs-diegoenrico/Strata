@@ -36,6 +36,9 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    building: false,
+    husbandry: false,
+    wounds: false,
     codes: false,
 };
 const REALM: CampaignOptions = CampaignOptions {
@@ -64,6 +67,9 @@ const REALM: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    building: false,
+    husbandry: false,
+    wounds: false,
     codes: false,
     ..REPUBLIC
 };
