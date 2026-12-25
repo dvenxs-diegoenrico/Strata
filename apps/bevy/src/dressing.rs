@@ -92,7 +92,26 @@ pub struct Scene {
     pub hens: [u8; TOWN_COUNT],
     pub chicks: [u8; TOWN_COUNT],
     pub unburied: [u8; TOWN_COUNT],
+    /// What the town has learnt that shows in its streets, a bit each (`WEIGHTS`...).
+    pub learnt: [u8; TOWN_COUNT],
 }
+
+/// The town checks its measures: a public scale on the plaza.
+pub const WEIGHTS: u8 = 1;
+/// The town writes: an inscribed stone on the plaza.
+pub const WRITING: u8 = 2;
+/// The town has the heavy plough: ploughs in its fields in spring.
+pub const PLOUGH: u8 = 4;
+/// The town has electricity: lamps along its streets.
+pub const LIGHT: u8 = 8;
+
+/// The technique behind each of those bits.
+pub const LEARNT: [(&str, u8); 4] = [
+    ("trade.weights", WEIGHTS),
+    ("letters.writing", WRITING),
+    ("agriculture.heavy_plough", PLOUGH),
+    ("craft.electricity", LIGHT),
+];
 
 impl Scene {
     pub fn of(world: &strata_sim::demo_world::World) -> Self {
@@ -114,6 +133,11 @@ impl Scene {
             scene.hens[town] = small(of(AnimalKind::Hen, false));
             scene.chicks[town] = small(of(AnimalKind::Hen, true));
             scene.unburied[town] = small(campaign.unburied(town).count());
+            let held = campaign.techniques(town);
+            scene.learnt[town] = LEARNT
+                .iter()
+                .filter(|(technique, _)| held.contains(technique))
+                .fold(0, |bits, (_, bit)| bits | bit);
         }
         scene
     }
@@ -126,6 +150,7 @@ impl Scene {
             hens: [20; TOWN_COUNT],
             chicks: [9; TOWN_COUNT],
             unburied: [0; TOWN_COUNT],
+            learnt: [0; TOWN_COUNT],
         }
     }
 }
@@ -235,6 +260,34 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
                 coat: Coat::Grown,
             });
         }
+        // What the town has learnt stands on its plaza: the scale by the stall, the written
+        // stone, and electric lamps once it has the current.
+        let learnt = scene.learnt[town];
+        let mut furniture: Vec<(&'static str, f32)> = Vec::new();
+        if learnt & WEIGHTS != 0 {
+            furniture.push(("prop_public_scale", 3.45));
+        }
+        if learnt & WRITING != 0 {
+            furniture.push(("prop_stele", 1.5));
+        }
+        if learnt & LIGHT != 0 {
+            furniture.extend([("prop_streetlamp", 0.05), ("prop_streetlamp", 2.95)]);
+        }
+        for (n, (model, angle)) in furniture.into_iter().enumerate() {
+            let at = [
+                site[0] + PLAZA_EDGE * angle.cos(),
+                site[1],
+                site[2] + PLAZA_EDGE * angle.sin(),
+            ];
+            out.push(Piece {
+                model,
+                at,
+                yaw: -(site[0] - at[0]).atan2(site[2] - at[2]),
+                beat: n as u32 * 4,
+                scale: 1.0,
+                coat: Coat::Grown,
+            });
+        }
         // The dead of a disaster lie on the plaza until their families bury them.
         for n in 0..usize::from(scene.unburied[town]).min(MAX_BIERS) {
             let at = bier(site, n);
@@ -263,6 +316,17 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
             }
             let spot = index * HOUSES_PER_TILE + slot;
             let (at, yaw) = scenery::house_spot(terrain, index, slot);
+            // With the current, every third house has a lamp at its corner.
+            if learnt & LIGHT != 0 && n % 3 == 0 {
+                out.push(Piece {
+                    model: "prop_streetlamp",
+                    at: beside(at, yaw, -YARD * 0.95, 0.14),
+                    yaw,
+                    beat: 0,
+                    scale: 1.0,
+                    coat: Coat::Grown,
+                });
+            }
             let mut yard = yard_of(spot, season);
             yard.retain(|(model, _, _)| {
                 if *model != "animal_hen" {
@@ -405,6 +469,17 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
             }
             let lot = scatter(index * 19 + 5) as usize;
             let [x, y, z] = scenery::tile_point(terrain, index);
+            // In spring the heavy plough is out in the fields of a town that has it.
+            if season == Season::Spring && learnt & PLOUGH != 0 && lot % 4 == 1 {
+                out.push(Piece {
+                    model: "prop_plough",
+                    at: [x - 0.1, y, z + 0.1],
+                    yaw: (lot % 6) as f32,
+                    beat: 0,
+                    scale: 1.0,
+                    coat: Coat::Grown,
+                });
+            }
             if season != Season::Winter && season != Season::Harvest && lot.is_multiple_of(4) {
                 out.push(Piece {
                     model: "prop_scarecrow",
@@ -907,6 +982,55 @@ mod tests {
         assert_ne!(
             mesh_at(&palette, &flock, Some(3), 5.0),
             mesh_at(&palette, &flock, Some(3), 9.0)
+        );
+    }
+
+    #[test]
+    fn what_a_town_has_learnt_shows_in_its_streets_and_fields() {
+        let (sim, _) = island();
+        let world = sim.world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (mut climate, houses) = (Climate::of(world), Houses::of(world));
+        climate.season = Season::Spring;
+        // Each bit answers to a technique the simulation has, and a new island knows none
+        // of the late ones.
+        for (technique, _) in LEARNT {
+            assert!(
+                strata_sim::campaign::technique_ids().contains(&technique),
+                "{technique}"
+            );
+        }
+        assert!(Scene::of(world).learnt.iter().all(|bits| bits & LIGHT == 0));
+        let with = |bits: u8| {
+            let mut scene = Scene::plenty();
+            scene.learnt = [bits; TOWN_COUNT];
+            pieces(terrain, &climate, &houses, &scene)
+        };
+        let settled = climate.settled.iter().filter(|&&on| on).count();
+        let plain = with(0);
+        for model in [
+            "prop_public_scale",
+            "prop_stele",
+            "prop_plough",
+            "prop_streetlamp",
+        ] {
+            assert!(crate::kit::find(model).is_some(), "{model}");
+            assert_eq!(count(&plain, model), 0, "{model} before it is learnt");
+        }
+        assert_eq!(count(&with(WEIGHTS), "prop_public_scale"), settled);
+        assert_eq!(count(&with(WRITING), "prop_stele"), settled);
+        assert_eq!(count(&with(WRITING), "prop_public_scale"), 0);
+        // Lamps on the plaza and along the houses once there is current.
+        let lit = with(LIGHT);
+        assert!(count(&lit, "prop_streetlamp") > settled * 2);
+        // The plough is out in spring and put away the rest of the year.
+        assert!(count(&with(PLOUGH), "prop_plough") > 0);
+        climate.season = Season::Summer;
+        let mut scene = Scene::plenty();
+        scene.learnt = [PLOUGH; TOWN_COUNT];
+        assert_eq!(
+            count(&pieces(terrain, &climate, &houses, &scene), "prop_plough"),
+            0
         );
     }
 

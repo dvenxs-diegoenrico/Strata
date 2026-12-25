@@ -129,6 +129,26 @@ pub const MODELS: &[Model] = &[
         nombre: "Espantapájaros",
         build: scarecrow,
     },
+    Model {
+        id: "prop_public_scale",
+        nombre: "Peso público",
+        build: public_scale,
+    },
+    Model {
+        id: "prop_stele",
+        nombre: "Estela escrita",
+        build: stele,
+    },
+    Model {
+        id: "prop_plough",
+        nombre: "Arado de hierro",
+        build: plough,
+    },
+    Model {
+        id: "prop_streetlamp",
+        nombre: "Farola eléctrica",
+        build: streetlamp,
+    },
 ];
 
 /// A barrel standing at `at`: bellied staves, two iron hoops and a lid.
@@ -1707,4 +1727,148 @@ fn tuft(b: &mut Builder, at: Point, size: f32) {
             k as f32,
         );
     }
+}
+
+/// The town's own scale, where every measure sold on the plaza can be checked: a post, a beam
+/// that tips a little as the pans settle, and the stamped weights on a block beside it.
+fn public_scale(b: &mut Builder) {
+    let (post, brass, chain, stone, iron) = (
+        b.color("wood_dark"),
+        b.color("brass"),
+        b.color("rock_dark"),
+        b.color("rock_light"),
+        b.color("rock_dark"),
+    );
+    b.block([0.0; 3], 0.0, [0.05, 0.012, 0.05], stone, Some(stone));
+    b.beam([0.0, 0.012, 0.0], [0.0, 0.1, 0.0], 0.009, post);
+    let tip = 0.008 * b.wave(0.0);
+    let (left, right) = ([-0.05, 0.094 + tip, 0.0], [0.05, 0.094 - tip, 0.0]);
+    b.beam(left, right, 0.005, brass);
+    for end in [left, right] {
+        let pan = [end[0], end[1] - 0.04, 0.0];
+        for (dx, dz) in [(-0.012, 0.0), (0.012, 0.0), (0.0, 0.012)] {
+            b.beam(end, [pan[0] + dx, pan[1], pan[2] + dz], 0.0014, chain);
+        }
+        b.prism(pan, 0.016, 0.003, 8, brass, brass, 0.0);
+    }
+    b.block(
+        [0.06, 0.0, 0.03],
+        0.0,
+        [0.03, 0.02, 0.022],
+        post,
+        Some(post),
+    );
+    for (n, r) in [0.007_f32, 0.0055, 0.004].into_iter().enumerate() {
+        b.prism(
+            [0.051 + n as f32 * 0.0095, 0.02, 0.03],
+            r,
+            r * 1.3,
+            6,
+            iron,
+            iron,
+            0.0,
+        );
+    }
+}
+
+/// A standing stone with writing cut into it: the first thing a town that has learnt to write
+/// sets down where everyone can see it.
+fn stele(b: &mut Builder) {
+    let (stone, face, cut, base) = (
+        b.color("rock_mid"),
+        b.color("rock_light"),
+        b.color("rock_dark"),
+        b.color("rock_dark"),
+    );
+    b.block([0.0; 3], 0.0, [0.06, 0.012, 0.03], base, Some(stone));
+    let outline = [
+        (-0.022, 0.0),
+        (0.022, 0.0),
+        (0.022, 0.07),
+        (0.014, 0.084),
+        (0.0, 0.089),
+        (-0.014, 0.084),
+        (-0.022, 0.07),
+    ];
+    let frame = Frame::at([0.0, 0.012, 0.0], 1.0, 0.0, 0.0);
+    extrude(b, &frame, &outline, -0.006, 0.006, stone);
+    front(b, [-0.018, 0.018], [0.02, 0.078], 0.0064, face);
+    for (n, y) in [0.082, 0.073, 0.064, 0.055, 0.046, 0.037]
+        .into_iter()
+        .enumerate()
+    {
+        let half = if n == 5 { 0.008 } else { 0.014 };
+        b.beam([-half, y, 0.0068], [half, y, 0.0068], 0.0022, cut);
+    }
+}
+
+/// The heavy plough: a wheel and a beam, an iron share and coulter that turn the soil, and the
+/// handles the ploughman leans on.
+fn plough(b: &mut Builder) {
+    let (wood, dark, iron, bright) = (
+        b.color("wood_mid"),
+        b.color("wood_dark"),
+        b.color("rock_dark"),
+        b.color("rock_light"),
+    );
+    b.beam([-0.06, 0.03, 0.0], [0.075, 0.034, 0.0], 0.008, wood);
+    cylinder(
+        b,
+        [0.06, 0.018, -0.012],
+        [0.06, 0.018, 0.012],
+        0.018,
+        8,
+        dark,
+        Some(wood),
+    );
+    for z in [-0.012, 0.012] {
+        b.beam([0.06, 0.018, z], [0.066, 0.034, z * 0.3], 0.004, dark);
+    }
+    b.beam([-0.01, 0.032, 0.0], [-0.022, 0.0, 0.0], 0.005, iron);
+    slab(
+        b,
+        [-0.05, 0.004, 0.0],
+        [-0.012, 0.02, 0.006],
+        [0.0, 0.0, 1.0],
+        [0.016, 0.004],
+        bright,
+    );
+    b.beam([-0.04, 0.03, 0.0], [-0.05, 0.004, 0.0], 0.007, dark);
+    for z in [-0.014, 0.014] {
+        b.beam([-0.05, 0.03, z * 0.4], [-0.11, 0.07, z], 0.005, wood);
+    }
+    b.beam([-0.11, 0.07, -0.016], [-0.11, 0.07, 0.016], 0.005, dark);
+    // The furrow it has just opened.
+    let soil = b.color("soil_dark");
+    b.block(
+        [-0.09, 0.0, 0.004],
+        0.0,
+        [0.07, 0.004, 0.012],
+        soil,
+        Some(soil),
+    );
+}
+
+/// An electric street lamp: a tall iron post, a curved arm and a globe that glows, with the
+/// wire that feeds it.
+fn streetlamp(b: &mut Builder) {
+    let (iron, glow, halo, wire) = (
+        b.color("rock_dark"),
+        b.color("pale_gold"),
+        b.color("bone"),
+        b.color("soft_black"),
+    );
+    Drum::new([0.0; 3], [0.012, 0.008], 0.014, 6).draw(b, iron, Some(iron));
+    b.beam([0.0, 0.014, 0.0], [0.0, 0.15, 0.0], 0.006, iron);
+    b.beam([0.0, 0.15, 0.0], [0.012, 0.166, 0.0], 0.005, iron);
+    b.beam([0.012, 0.166, 0.0], [0.034, 0.166, 0.0], 0.005, iron);
+    b.cone([0.034, 0.156, 0.0], 0.014, 0.012, 6, iron, 0.0);
+    ball(
+        b,
+        [0.034, 0.149, 0.0],
+        [0.009, 0.009, 0.009],
+        0.0,
+        [glow, glow, halo],
+    );
+    b.beam([0.0, 0.15, 0.0], [-0.03, 0.158, 0.0], 0.0014, wire);
 }

@@ -3009,4 +3009,14 @@ se comprueba que los vivos de su casa están junto a su amortajado (dos, en la i
 entre las puertas que hay): la simulación dice qué casas hay en la aldea, no qué familia vive en cada una.
 **Preguntas abiertas.** No se ha visto en la isla el corro de baile ni a la gente de una aldea (probados). En la
 aldea, las riñas y las charlas no van por parejas como en la plaza.
-**Siguiente.** Medir el rendimiento con una GPU real.
+**Las técnicas se ven (25 de diciembre de 2026).** Se pidió seguir con los gráficos que faltan. Lo que más faltaba:
+de las 23 técnicas de la capa de descubrimientos la vista dibujaba cuatro, así que un pueblo de la era industrial o
+posterior se veía igual que uno medieval. Catorce edificios nuevos (`kit/works.rs`) y cuatro objetos, cada uno atado
+a su técnica (tabla en `docs/MODELOS.md`). Un pueblo los tiene mientras conserva la técnica.
+**Decisiones.** Cada edificio ocupa una casilla del pueblo, como los de oficio: un pueblo que lo sabe todo se
+extiende, y si se queda sin suelo enseña los que caben. La emisora se dejó por debajo del faro para respetar la
+prueba que hace del faro lo más alto.
+**Preguntas abiertas.** Solo se han visto en el catálogo y con la vista previa que los pone todos; ninguno en una
+partida que llegue a su técnica (la imprenta y el vapor llegan hacia el año 50-60). El almacén del puerto no busca la
+costa. La rotación de cultivos y las herramientas de hierro siguen sin dibujo. Casas y gente no cambian con la era.
+**Siguiente.** Que casas, ropa y calles cambien con la era; medir el rendimiento con una GPU real.

@@ -1379,7 +1379,7 @@ pub(crate) fn side_window(b: &mut Builder, at: [f32; 2], y: f32, size: [f32; 2],
 
 /// A stone chimney from `at` (inside the roof) up to `top`: a shaft, a wider cap a tone lighter
 /// and the sooty mouth.
-fn chimney(b: &mut Builder, at: Point, top: f32) {
+pub(crate) fn chimney(b: &mut Builder, at: Point, top: f32) {
     let (stone, soot) = (b.color("rock_mid"), b.color("ash_dark"));
     let cap = b.tint(stone);
     b.block(

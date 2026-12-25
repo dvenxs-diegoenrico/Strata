@@ -18,6 +18,7 @@ pub mod shapes;
 pub mod terrain;
 pub mod tools;
 pub mod wild;
+pub mod works;
 
 use crate::palette::Palette;
 use crate::relief::ReliefMesh;
@@ -45,10 +46,11 @@ pub enum Group {
     Animals,
     Ages,
     Wild,
+    Works,
 }
 
 impl Group {
-    pub const ALL: [Group; 11] = [
+    pub const ALL: [Group; 12] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
@@ -60,6 +62,7 @@ impl Group {
         Group::Animals,
         Group::Ages,
         Group::Wild,
+        Group::Works,
     ];
 
     /// The name used on the command line and in file names.
@@ -76,6 +79,7 @@ impl Group {
             Group::Animals => "animales",
             Group::Ages => "edades",
             Group::Wild => "parajes",
+            Group::Works => "tecnicas",
         }
     }
 
@@ -96,6 +100,7 @@ impl Group {
             Group::Animals => animals::MODELS,
             Group::Ages => figures::AGES,
             Group::Wild => wild::MODELS,
+            Group::Works => works::MODELS,
         }
     }
 }
@@ -142,6 +147,8 @@ impl Group {
             Group::Ages => (0.6, 2.0),
             // From lily pads on the water to a crag.
             Group::Wild => (0.1, 8.0),
+            // From a greenhouse to a broadcasting mast.
+            Group::Works => (2.2, 16.0),
         }
     }
 }

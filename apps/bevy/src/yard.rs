@@ -24,7 +24,39 @@ pub const SCHOOLS: &str = "letters.schools";
 pub const CHARTS: &str = "trade.charts";
 
 /// Working buildings with something that moves, redrawn at every step of the loop.
-pub const MOVING: [&str; 2] = ["building_mill", "building_workshop"];
+pub const MOVING: [&str; 11] = [
+    "building_mill",
+    "building_workshop",
+    "works_press",
+    "works_factory",
+    "works_power",
+    "works_mast",
+    "works_computing",
+    "works_relay",
+    "works_warehouse",
+    "works_plant",
+    "works_observatory",
+];
+
+/// The technique that raises each building of knowledge, and the building, in the order the
+/// discovery layer reaches them. A town has the building while it holds the technique: lost
+/// knowledge takes its building with it.
+pub const WORKS: [(&str, &str); 14] = [
+    ("trade.bookkeeping", "works_counting_house"),
+    ("letters.written_law", "works_court"),
+    ("letters.printing", "works_press"),
+    ("craft.steam_engine", "works_factory"),
+    ("trade.banking", "works_bank"),
+    ("craft.electricity", "works_power"),
+    ("letters.broadcast", "works_mast"),
+    ("agriculture.fertilizer", "works_silos"),
+    ("craft.computing", "works_computing"),
+    ("letters.networks", "works_relay"),
+    ("trade.global_markets", "works_warehouse"),
+    ("craft.automation", "works_plant"),
+    ("agriculture.biotech", "works_greenhouse"),
+    ("letters.synthesis", "works_observatory"),
+];
 
 /// From this rank up a person is a master of their trade, and the trade has a building.
 pub const MASTER: u8 = 3;
@@ -52,6 +84,8 @@ pub struct Yard {
     pub school: bool,
     /// The town holds navigation charts: a lighthouse on its coast, if it has one.
     pub lighthouse: bool,
+    /// Which buildings of `WORKS` the town's techniques have raised, a bit each.
+    pub works: u16,
 }
 
 impl Yard {
@@ -65,6 +99,7 @@ impl Yard {
         mill: true,
         school: true,
         lighthouse: true,
+        works: (1 << WORKS.len()) - 1,
     };
 
     /// The buildings of this yard, in the order they take their ground. The lighthouse is not
@@ -80,9 +115,24 @@ impl Yard {
             (self.school, "building_school"),
         ]
         .into_iter()
+        .chain(
+            WORKS
+                .iter()
+                .enumerate()
+                .map(|(bit, (_, model))| (self.works & (1 << bit) != 0, *model)),
+        )
         .filter_map(|(on, id)| on.then_some(id))
         .collect()
     }
+}
+
+/// The buildings of knowledge a town with these techniques has, as bits of `WORKS`.
+pub fn works_of(held: &[&str]) -> u16 {
+    WORKS
+        .iter()
+        .enumerate()
+        .filter(|(_, (technique, _))| held.contains(technique))
+        .fold(0, |bits, (bit, _)| bits | (1 << bit))
 }
 
 /// A granary and its piles of sacks for a store that would last `days`.
@@ -173,6 +223,7 @@ impl Yards {
             yard.mill = held.contains(&WATERMILL);
             yard.school = held.contains(&SCHOOLS);
             yard.lighthouse = held.contains(&CHARTS);
+            yard.works = works_of(&held);
             if let Some(month) = month {
                 (yard.granary, yard.sacks) = stores(month.reserve_days(town));
             }
@@ -370,7 +421,10 @@ fn show_yards(
     let houses = Houses::of(world);
     let climate = Climate::of(world);
     // Only a yard with something that moves is redrawn at every step.
-    let turning = yards.towns.iter().any(|yard| yard.mill || yard.workshop);
+    let turning = yards
+        .towns
+        .iter()
+        .any(|yard| yard.mill || yard.workshop || yard.works != 0);
     let step = turning.then(|| kit::motion::step_at(crate::people::stepped(time.elapsed_secs())));
     let now = (yards, sim.generation(), houses, climate.settled, step);
     if shown.as_ref() == Some(&now) {
@@ -430,12 +484,49 @@ mod tests {
     #[test]
     fn yards_name_models_that_exist_and_a_site_is_a_building_site_until_its_day() {
         assert!(Yard::default().models().is_empty());
-        assert_eq!(Yard::FULL.models().len(), 7);
+        assert_eq!(Yard::FULL.models().len(), 7 + WORKS.len());
         assert!(find("building_lighthouse").is_some());
         // The techniques the yard reads are ones the simulation has.
         for id in [WATERMILL, SCHOOLS, CHARTS] {
             assert!(strata_sim::campaign::technique_ids().contains(&id), "{id}");
         }
+        // Every building of knowledge answers to a technique the simulation has, each to its
+        // own, and every model that moves is one the yards can draw.
+        let mut techniques = std::collections::BTreeSet::new();
+        let mut models = std::collections::BTreeSet::new();
+        for (technique, model) in WORKS {
+            assert!(
+                strata_sim::campaign::technique_ids().contains(&technique),
+                "{technique} is not a technique"
+            );
+            assert!(find(model).is_some(), "{model} is not in the kit");
+            techniques.insert(technique);
+            models.insert(model);
+        }
+        assert_eq!((techniques.len(), models.len()), (WORKS.len(), WORKS.len()));
+        for id in MOVING {
+            assert!(find(id).is_some(), "{id}");
+            assert!(
+                crate::kit::motion::moves(find(id).unwrap(), &Palette::load().unwrap()),
+                "{id} is listed as moving and stands still"
+            );
+        }
+        // A town has the building while it holds the technique, and only then.
+        assert_eq!(works_of(&[]), 0);
+        assert_eq!(works_of(&["craft.masonry", "agriculture.watermill"]), 0);
+        let steam = Yard {
+            works: works_of(&["craft.steam_engine", "letters.printing"]),
+            ..Yard::default()
+        };
+        assert_eq!(steam.models(), ["works_press", "works_factory"]);
+        let all: Vec<&str> = WORKS.iter().map(|(technique, _)| *technique).collect();
+        assert_eq!(works_of(&all), Yard::FULL.works);
+        // A new island has learnt none of them yet.
+        let sim = crate::sim::Sim::new(42);
+        assert!(Yards::of(sim.world())
+            .towns
+            .iter()
+            .all(|yard| yard.works == 0));
         for id in Yard::FULL.models() {
             assert!(find(id).is_some(), "{id} is not in the kit");
         }
