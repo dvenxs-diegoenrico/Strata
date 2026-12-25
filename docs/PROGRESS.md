@@ -2994,4 +2994,11 @@ conversando, uno habla al sitio vacío.
 **Preguntas abiertas.** Quien se sienta junto al banco se sienta en el suelo, no en el banco. Los artesanos trabajan a
 su puerta y no en la herrería. No se ha visto en la isla a un niño corriendo ni a nadie rezando o leyendo (probados y
 vistos en el catálogo).
+**Más interacciones (25 de diciembre de 2026).** Quien holgazanea se sienta en el banco (postura nueva, con las
+piernas colgando); el artesano trabaja en la fragua de la herrería de su pueblo (`yard::stand` da dónde está cada
+edificio; `Places::forge`); hasta dos de la casa de cada muerto sin enterrar velan junto a su amortajado; y los
+pueblos llevan su nombre en el mapa, como las aldeas.
+**Preguntas abiertas.** Los que velan no tienen prueba propia: hace falta un desastre con muertos y no se ha
+fabricado uno; el código compila, pasa las pruebas del resto y no se ha visto. Tampoco se ha visto a un herrero en
+la fragua (probado: va al sitio que da la herrería).
 **Siguiente.** Medir el rendimiento con una GPU real.

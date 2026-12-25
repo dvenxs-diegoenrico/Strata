@@ -73,6 +73,16 @@ pub const MAX_FLOCK: usize = 16;
 /// The most dead laid out on one plaza.
 pub const MAX_BIERS: usize = 6;
 
+/// Where the `n`th of a town's unburied dead lies: in a row along one side of the plaza.
+pub fn bier(site: Point, n: usize) -> Point {
+    let angle = 4.35 + n as f32 * 0.17;
+    [
+        site[0] + (PLAZA_EDGE - 0.05) * angle.cos(),
+        site[1],
+        site[2] + (PLAZA_EDGE - 0.05) * angle.sin(),
+    ]
+}
+
 /// What the simulation's scene records say of each town today: its herd, and its dead of
 /// disasters who are not yet buried.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -227,12 +237,7 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
         }
         // The dead of a disaster lie on the plaza until their families bury them.
         for n in 0..usize::from(scene.unburied[town]).min(MAX_BIERS) {
-            let angle = 4.35 + n as f32 * 0.17;
-            let at = [
-                site[0] + (PLAZA_EDGE - 0.05) * angle.cos(),
-                site[1],
-                site[2] + (PLAZA_EDGE - 0.05) * angle.sin(),
-            ];
+            let at = bier(site, n);
             out.push(Piece {
                 model: "disaster_shroud",
                 at,

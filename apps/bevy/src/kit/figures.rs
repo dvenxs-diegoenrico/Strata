@@ -126,6 +126,8 @@ pub struct Pose {
     pub load: bool,
     /// On both knees, sitting back on the heels: at prayer.
     pub kneel: bool,
+    /// Sitting on a bench: the hips at seat height, the legs hanging in front.
+    pub perch: bool,
 }
 
 impl Pose {
@@ -138,6 +140,7 @@ impl Pose {
         lie: false,
         load: false,
         kneel: false,
+        perch: false,
     };
 
     /// The drawing at `step` of the twelve of a loop ("animación en dos": held drawings, strong
@@ -178,6 +181,9 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
         -3.5
     } else if pose.kneel {
         -2.3
+    } else if pose.perch {
+        // A bench's seat is a little higher than a hip.
+        1.0
     } else {
         pose.bob
     };
@@ -246,6 +252,14 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             solid(b, side * 1.3, 0.0, 2.6, 1.9, 1.3, 4.6, cover);
             solid(b, side * 1.3, 0.0, 5.2, 2.0, 1.7, 0.9, shoe);
             solid(b, side * 1.3, 0.0, 5.7, 2.1, 1.7, 0.25, sole);
+        }
+    } else if pose.perch {
+        // Thighs along the seat, shins hanging from the knee, feet off the ground.
+        let cover = if look.robe { cloth_dark } else { legs };
+        for side in [-1.0, 1.0] {
+            solid(b, side * 1.3, 4.3, 1.5, 1.9, 1.3, 3.2, cover);
+            solid(b, side * 1.3, 1.4, 2.9, 1.8, 3.9, 1.6, cover);
+            shoe_at(b, side * 1.3, 0.5, 3.2);
         }
     } else if pose.kneel {
         // On the knees, sitting back on the heels: thighs forward, shins and feet behind.
@@ -399,6 +413,7 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
         !pose.sit
             && !pose.lie
             && !pose.kneel
+            && !pose.perch
             && !matches!(
                 pose.arms,
                 Arms::Face | Arms::Read | Arms::Pray | Arms::Offer
@@ -1388,6 +1403,22 @@ pub const POSES: &[Model] = &[
                     ..Pose::REST
                 },
             );
+        },
+    },
+    Model {
+        id: "pose_perched",
+        nombre: "En el banco",
+        build: |b| {
+            super::set(b, "prop_bench", [0.0; 3], 0.0, 1.0);
+            pose_of(
+                b,
+                Trade::None,
+                false,
+                Pose {
+                    perch: true,
+                    ..Pose::REST
+                },
+            )
         },
     },
 ];

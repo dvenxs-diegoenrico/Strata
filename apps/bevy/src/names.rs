@@ -1,5 +1,5 @@
-//! Names on the map: each hamlet's name floats over its tile, as the simulation named it when
-//! it was founded. A label follows its place as the camera moves and is put away when the
+//! Names on the map: each town's name floats over its hall and each hamlet's over its tile, as
+//! the simulation named it when it was founded. A label follows its place as the camera moves and is put away when the
 //! camera is too far for a hamlet to be more than a dot.
 use bevy::prelude::*;
 
@@ -21,6 +21,8 @@ const WIDTH: f32 = 220.0;
 pub struct Named {
     pub name: String,
     pub at: Vec3,
+    /// A town, written larger than its hamlets.
+    pub town: bool,
 }
 
 /// The hamlets of the island, each with its name over its tile, in order of founding.
@@ -38,6 +40,33 @@ pub fn hamlets(sim: &Sim) -> Vec<Named> {
             Named {
                 name: hamlet.name.to_string(),
                 at: Vec3::new(x, y + ABOVE, z),
+                town: false,
+            }
+        })
+        .collect()
+}
+
+/// How high over its hall a town's name hangs: above the tower.
+pub const ABOVE_HALL: f32 = 0.6;
+
+/// The towns that have people, each with its name over its hall.
+pub fn towns(sim: &Sim) -> Vec<Named> {
+    let world = sim.world();
+    let Some(campaign) = world.campaign() else {
+        return Vec::new();
+    };
+    let terrain = campaign.terrain();
+    world
+        .towns()
+        .iter()
+        .enumerate()
+        .filter(|(town, state)| state.population > 0 && *town < terrain.towns.len())
+        .map(|(town, _)| {
+            let [x, y, z] = scenery::tile_point(terrain, terrain.towns[town].tile);
+            Named {
+                name: strata_sim::demo_world::TOWN_NAMES[town].to_string(),
+                at: Vec3::new(x, y + ABOVE_HALL, z),
+                town: true,
             }
         })
         .collect()
@@ -74,7 +103,8 @@ fn write(
     let Some(font) = font else {
         return;
     };
-    let wanted = hamlets(&sim);
+    let mut wanted = towns(&sim);
+    wanted.extend(hamlets(&sim));
     if *shown == wanted && labels.iter().count() == wanted.len() {
         return;
     }
@@ -98,7 +128,7 @@ fn write(
                     Text::new(named.name.clone()),
                     TextFont {
                         font: font.0.clone().into(),
-                        font_size: FontSize::Px(15.0),
+                        font_size: FontSize::Px(if named.town { 18.0 } else { 15.0 }),
                         ..default()
                     },
                     TextColor(Color::srgb(0.96, 0.93, 0.86)),
@@ -147,6 +177,21 @@ mod tests {
     fn a_new_island_has_no_hamlets_to_name_and_names_are_put_away_from_afar() {
         let sim = Sim::new(42);
         assert!(hamlets(&sim).is_empty());
+        // Every town with people is named, over its own hall, larger than a hamlet would be.
+        let named = towns(&sim);
+        let world = sim.world();
+        let settled = world
+            .towns()
+            .iter()
+            .filter(|town| town.population > 0)
+            .count();
+        assert_eq!(named.len(), settled);
+        assert!(settled > 0 && named.iter().all(|name| name.town && !name.name.is_empty()));
+        assert_eq!(named[0].name, strata_sim::demo_world::TOWN_NAMES[0]);
+        let terrain = world.campaign().unwrap().terrain();
+        let hall = scenery::tile_point(terrain, terrain.towns[0].tile);
+        assert!((named[0].at.y - hall[1] - ABOVE_HALL).abs() < 1e-5);
+        assert_eq!((named[0].at.x, named[0].at.z), (hall[0], hall[2]));
         assert!(legible(crate::camera::MIN_DISTANCE) && legible(FAR));
         assert!(!legible(FAR + 0.1) && !legible(crate::camera::MAX_DISTANCE));
         const { assert!(ABOVE > 0.3) };

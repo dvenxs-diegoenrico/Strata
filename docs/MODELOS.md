@@ -18,7 +18,7 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Parajes | `parajes` | 14 (garza, nenúfares, pasaderas, cascada, puente, roca de las gaviotas, resaca, redes, tronco caído, mariposas, osamenta, mojón, riscos, hielo) | `wild.rs` |
 | Edades | `edades` | 9 (una vida a ocho edades, a su tamaño real unas junto a otras, y un herido) | `figures.rs` |
 
-Total: 167 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
+Total: 168 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
 (`escala.png`), siete bucles animados (`.gif`, entre ellos `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas, y
 `costa_viva.gif`, un pueblo costero con sus gaviotas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 
@@ -296,7 +296,7 @@ primavera); cuántas hay, el rebaño.
 solares con las casas que la simulación registra allí (`Dwelling::place`), por las mismas etapas de obra, ruina o
 abandono, en los materiales del pueblo y sin segunda planta. Las casas habitadas echan humo; en medio hay un pozo y
 cada hogar tiene su corral (las gallinas no: son del pueblo y se cuentan allí). La casilla queda desmontada: sin
-árboles, sin cultivo y sin parajes. Sobre cada aldea flota su nombre, el que la simulación le dio al fundarla
+árboles, sin cultivo y sin parajes. Sobre cada pueblo habitado flota su nombre, encima del ayuntamiento, y sobre cada aldea el suyo, el que la simulación le dio al fundarla
 (`names.rs`): sigue a su casilla al mover la cámara y se guarda cuando la cámara se aleja más de 45.
 
 **Gestos e interacciones** (`people.rs`: `Act`, `enliven`; `plaza_viva.gif`, `poses.png`). Lo que hace cada persona
@@ -309,11 +309,13 @@ sale de la actividad que le da la simulación; quien está enfermo, hambriento o
 | Gastar | En el puesto del mercado, con una moneda en la mano tendida; luego un bocado |
 | Tarea de casa | De su puerta al pozo y vuelta, con un cubo |
 | Jugar (niños) | Corren en corro alrededor de un punto de la plaza |
-| Holgar | Sentados junto al banco |
+| Holgar | Dos sentados en el banco de la plaza, con las piernas colgando; el tercero, en el suelo a su lado |
 | Descansar | Sentados a su puerta |
 | Rezar | De rodillas, con las manos juntas |
 | Estudiar, aprender | Sentados con un libro abierto |
-| Trabajar, con oficio de Artesanía o Medicina | A su puerta, trabajando con su herramienta |
+| Trabajar, con oficio de Artesanía | En la fragua de la herrería del pueblo, de cara al fuego; si el pueblo no tiene herrería, a su puerta |
+| Trabajar, con oficio de Medicina | A su puerta, con el mortero |
+| Un muerto de su casa sin enterrar | Hasta dos de la casa velan junto a su amortajado, de duelo, hasta el entierro |
 | Trabajar, con oficio de Comercio | Tras el puesto, ofreciendo su género |
 | Trabajar, con oficio de Fe | En la plaza, predicando con los brazos |
 | Trabajar, sin oficio | En los campos, como antes |

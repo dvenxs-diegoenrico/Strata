@@ -213,6 +213,33 @@ pub fn grounds(terrain: &Terrain, climate: &Climate, houses: &Houses, town: usiz
 
 /// The first of a town's free tiles that touches the sea: where its lighthouse stands. A town
 /// with no free ground on the coast shows none.
+/// Where a town's building of this kind stands and how it is turned, if the town has one and
+/// found room for it: the same place `mesh` draws it.
+pub fn stand(
+    terrain: &Terrain,
+    climate: &Climate,
+    houses: &Houses,
+    yards: &Yards,
+    town: usize,
+    id: &str,
+) -> Option<(Point, f32)> {
+    if climate.settled.get(town) != Some(&true) {
+        return None;
+    }
+    let yard = yards.towns[town];
+    let mut grounds = grounds(terrain, climate, houses, town);
+    if yard.lighthouse {
+        if let Some(tile) = shore(terrain, &grounds) {
+            grounds.retain(|&ground| ground != tile);
+        }
+    }
+    yard.models()
+        .into_iter()
+        .zip(&grounds)
+        .find(|(model, _)| *model == id)
+        .map(|(_, &tile)| (scenery::tile_point(terrain, tile), turn(tile)))
+}
+
 pub fn shore(terrain: &Terrain, grounds: &[usize]) -> Option<usize> {
     grounds.iter().copied().find(|&tile| {
         let (x, y) = (tile % terrain.width, tile / terrain.width);
@@ -663,5 +690,71 @@ mod tests {
                 "{id} reaches {reach} from the middle of its tile"
             );
         }
+    }
+
+    #[test]
+    fn a_building_stands_where_it_is_drawn() {
+        let sim = crate::sim::Sim::new(42);
+        let world = sim.world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (climate, houses) = (Climate::of(world), Houses::of(world));
+        let palette = Palette::load().unwrap();
+        let town = (0..TOWN_COUNT).find(|&town| climate.settled[town]).unwrap();
+        let mut yards = Yards::default();
+        assert_eq!(
+            stand(
+                terrain,
+                &climate,
+                &houses,
+                &yards,
+                town,
+                "building_workshop"
+            ),
+            None
+        );
+        yards.towns[town].workshop = true;
+        let (at, yaw) = stand(
+            terrain,
+            &climate,
+            &houses,
+            &yards,
+            town,
+            "building_workshop",
+        )
+        .expect("a town with a master of craft has its smithy");
+        assert!(yaw.is_finite());
+        // The smithy the mesh draws is around that very point.
+        let none = mesh(
+            terrain,
+            &palette,
+            &climate,
+            &houses,
+            &Yards::default(),
+            None,
+        );
+        let with = mesh(terrain, &palette, &climate, &houses, &yards, None);
+        assert!(with.positions.len() > none.positions.len());
+        let near = with
+            .positions
+            .iter()
+            .filter(|p| (p[0] - at[0]).hypot(p[2] - at[2]) < 0.4)
+            .count();
+        let before = none
+            .positions
+            .iter()
+            .filter(|p| (p[0] - at[0]).hypot(p[2] - at[2]) < 0.4)
+            .count();
+        assert!(near > before);
+        // An empty town has none, and a kind the town lacks has no place.
+        let mut empty = climate;
+        empty.settled = [false; TOWN_COUNT];
+        assert_eq!(
+            stand(terrain, &empty, &houses, &yards, town, "building_workshop"),
+            None
+        );
+        assert_eq!(
+            stand(terrain, &climate, &houses, &yards, town, "building_mill"),
+            None
+        );
     }
 }

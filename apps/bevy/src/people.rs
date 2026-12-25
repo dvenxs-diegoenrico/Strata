@@ -515,6 +515,8 @@ pub enum Act {
     Read,
     /// Sitting down to rest.
     Sit,
+    /// Sitting on the plaza's bench.
+    Perch,
     /// Working with the tool of their trade.
     Craft,
     /// Speaking to the plaza with both arms.
@@ -537,9 +539,35 @@ pub struct Places {
     pub hall: [Option<Point>; TOWN_COUNT],
     pub doors: [Vec<Point>; TOWN_COUNT],
     pub fields: [Vec<Point>; TOWN_COUNT],
+    /// Where a smith stands at the forge of the town's smithy, and the forge they face.
+    pub forge: [Option<(Point, Point)>; TOWN_COUNT],
 }
 
 impl Places {
+    /// The same places with the smithy of each town that has one, where the yards drew it.
+    pub fn with_yards(
+        mut self,
+        terrain: &Terrain,
+        climate: &Climate,
+        houses: &Houses,
+        yards: &crate::yard::Yards,
+    ) -> Self {
+        for town in 0..TOWN_COUNT.min(terrain.towns.len()) {
+            self.forge[town] =
+                crate::yard::stand(terrain, climate, houses, yards, town, "building_workshop").map(
+                    |(at, yaw)| {
+                        // The forge is under the lean-to at the smithy's side; the smith works
+                        // in front of it, facing the fire.
+                        let (s, c) = yaw.sin_cos();
+                        let out =
+                            |x: f32, z: f32| [at[0] + x * c - z * s, at[1], at[2] + x * s + z * c];
+                        (out(0.075, 0.14), out(0.075, 0.03))
+                    },
+                );
+        }
+        self
+    }
+
     pub fn of(terrain: &Terrain, climate: &Climate, houses: &Houses) -> Self {
         let mut places = Self::default();
         for town in 0..TOWN_COUNT.min(terrain.towns.len()) {
@@ -707,7 +735,15 @@ pub fn plans(world: &World, places: &Places, per_town: usize) -> Vec<Plan> {
             // Someone well and fed is seen at what they are doing, with whom or at what.
             let ordinary = life.condition.is_none() && !life.received_ration && life.hunger < 40;
             let (errand, act) = if ordinary {
-                enliven(errand, life.activity, &kit, id, hall, door)
+                enliven(
+                    errand,
+                    life.activity,
+                    &kit,
+                    id,
+                    hall,
+                    door,
+                    places.forge[town],
+                )
             } else {
                 (errand, Act::Plain)
             };
@@ -719,9 +755,65 @@ pub fn plans(world: &World, places: &Places, per_town: usize) -> Vec<Plan> {
                 act,
             });
         }
+        // The dead of a disaster are not left alone: those of their house who live stand by
+        // the bier until the burial.
+        let biers: Vec<usize> = campaign
+            .unburied(town)
+            .take(crate::dressing::MAX_BIERS)
+            .map(|casualty| casualty.person)
+            .collect();
+        for (n, dead) in biers.into_iter().enumerate() {
+            let Some(house) = campaign.life(dead).map(|life| life.household) else {
+                continue;
+            };
+            let bier = crate::dressing::bier(hall, n);
+            let kin = residents
+                .iter()
+                .copied()
+                .filter(|&id| {
+                    campaign
+                        .life(id)
+                        .is_some_and(|life| life.household == house)
+                })
+                .take(MOURNERS);
+            for (k, id) in kin.enumerate() {
+                // Just inside the row of biers, one at the head and one at the foot.
+                let toward = [hall[0] - bier[0], 0.0, hall[2] - bier[2]];
+                let length = (toward[0] * toward[0] + toward[2] * toward[2])
+                    .sqrt()
+                    .max(1e-4);
+                let aside = (k as f32 - 0.5) * 0.05;
+                let at = [
+                    bier[0] + toward[0] / length * 0.07 - toward[2] / length * aside,
+                    bier[1],
+                    bier[2] + toward[2] / length * 0.07 + toward[0] / length * aside,
+                ];
+                let errand = Errand::Stay {
+                    at,
+                    pose: Pose::Grieve,
+                    facing: bier,
+                };
+                match plans.iter_mut().find(|plan| plan.id == id) {
+                    Some(plan) => {
+                        plan.errand = errand;
+                        plan.act = Act::Plain;
+                    }
+                    None => plans.push(Plan {
+                        id,
+                        town,
+                        kit: Kit::of(world, id),
+                        errand,
+                        act: Act::Plain,
+                    }),
+                }
+            }
+        }
     }
     plans
 }
+
+/// How many of a dead person's household stand by their bier.
+pub const MOURNERS: usize = 2;
 
 /// Where the plaza's furniture stands round the hall (`dressing::plaza_of`): the well, the
 /// bench and the market stall.
@@ -739,6 +831,7 @@ pub fn enliven(
     id: usize,
     hall: Point,
     door: Point,
+    forge: Option<(Point, Point)>,
 ) -> (Errand, Act) {
     let edge = crate::dressing::PLAZA_EDGE;
     let pose = match errand {
@@ -791,9 +884,26 @@ pub fn enliven(
             },
             Act::Run,
         ),
+        // Two fit on the bench, side by side; a third sits on the ground beside it.
+        Activity::Loaf if id % 3 < 2 => {
+            let seat = around(hall, edge, BENCH);
+            let side = if id.is_multiple_of(3) { -0.022 } else { 0.022 };
+            (
+                Errand::Stay {
+                    at: [
+                        seat[0] - BENCH.sin() * side,
+                        seat[1],
+                        seat[2] + BENCH.cos() * side,
+                    ],
+                    pose: Pose::Idle,
+                    facing: hall,
+                },
+                Act::Perch,
+            )
+        }
         Activity::Loaf => (
             Errand::Stay {
-                at: around(hall, edge - 0.05, BENCH + 0.2 * ((id % 3) as f32 - 1.0)),
+                at: around(hall, edge - 0.05, BENCH + 0.25),
                 pose: Pose::Idle,
                 facing: hall,
             },
@@ -803,7 +913,19 @@ pub fn enliven(
         Activity::Pray => (errand, Act::Kneel),
         Activity::Study | Activity::Learn => (errand, Act::Read),
         Activity::Work | Activity::Thrift => match kit.trade {
-            Trade::Craft | Trade::Medicine => (
+            // A smith works at the forge when the town has a smithy, at home when it has not.
+            Trade::Craft => {
+                let (at, facing) = forge.unwrap_or((door, hall));
+                (
+                    Errand::Stay {
+                        at,
+                        pose: Pose::Idle,
+                        facing,
+                    },
+                    Act::Craft,
+                )
+            }
+            Trade::Medicine => (
                 Errand::Stay {
                     at: door,
                     pose: Pose::Idle,
@@ -1117,6 +1239,13 @@ pub fn villager_pose(
                 ..cast::Pose::REST
             };
         }
+        Act::Perch if still => {
+            return cast::Pose {
+                perch: true,
+                bob: 1.0 + breath(seconds, id),
+                ..cast::Pose::REST
+            };
+        }
         Act::Sit if still && moment.pose == Pose::Idle => {
             return cast::Pose {
                 sit: true,
@@ -1337,7 +1466,12 @@ pub fn show_people(
     let folk = &mut *folk;
     if folk.made_for != Some(key) {
         if folk.made_for.is_none_or(|(_, before, _)| before != *shown) {
-            folk.places = Places::of(campaign.terrain(), &shown.climate, &shown.houses);
+            folk.places = Places::of(campaign.terrain(), &shown.climate, &shown.houses).with_yards(
+                campaign.terrain(),
+                &shown.climate,
+                &shown.houses,
+                &crate::yard::Yards::of(world),
+            );
         }
         folk.plans = plans(world, &folk.places, per_town);
         folk.made_for = Some(key);
@@ -2008,6 +2142,7 @@ mod tests {
                     id,
                     hall,
                     door,
+                    None,
                 )
             })
             .collect();
@@ -2034,10 +2169,18 @@ mod tests {
             turns.insert(speaking(t, 8));
         }
         assert_eq!(turns.len(), 2);
-        let quarrel = enliven(stay(Pose::Argue), Activity::Quarrel, &kit, 8, hall, door);
+        let quarrel = enliven(
+            stay(Pose::Argue),
+            Activity::Quarrel,
+            &kit,
+            8,
+            hall,
+            door,
+            None,
+        );
         assert_eq!(quarrel.1, Act::Quarrel);
         // Buyers go to the stall, chores to the well, the idle to the bench.
-        let (buy, act) = enliven(stay(Pose::Eat), Activity::Spend, &kit, 5, hall, door);
+        let (buy, act) = enliven(stay(Pose::Eat), Activity::Spend, &kit, 5, hall, door, None);
         let Errand::Stay { at, facing, .. } = buy else {
             panic!("a buyer stands");
         };
@@ -2046,16 +2189,58 @@ mod tests {
             from_hall(facing) > from_hall(at),
             "the buyer faces out, at the stall"
         );
-        let (chore, act) = enliven(stay(Pose::Walk), Activity::Chore, &kit, 5, hall, door);
+        let (chore, act) = enliven(stay(Pose::Walk), Activity::Chore, &kit, 5, hall, door, None);
         assert_eq!(act, Act::Fetch);
         let Errand::Shuttle { from, to, .. } = chore else {
             panic!("a chore walks");
         };
         assert_eq!(from, door);
         assert!(from_hall(to) < crate::dressing::PLAZA_EDGE);
+        // Two sit on the bench, side by side and apart; the third sits on the ground by it.
+        let seats: Vec<(Errand, Act)> = [3, 4, 5]
+            .into_iter()
+            .map(|id| enliven(stay(Pose::Idle), Activity::Loaf, &kit, id, hall, door, None))
+            .collect();
         assert_eq!(
-            enliven(stay(Pose::Idle), Activity::Loaf, &kit, 5, hall, door).1,
-            Act::Sit
+            [seats[0].1, seats[1].1, seats[2].1],
+            [Act::Perch, Act::Perch, Act::Sit]
+        );
+        let (Errand::Stay { at: left, .. }, Errand::Stay { at: right, .. }) =
+            (seats[0].0, seats[1].0)
+        else {
+            panic!("sitters stay");
+        };
+        let apart = (left[0] - right[0]).hypot(left[2] - right[2]);
+        assert!(
+            apart > 0.03 && apart < 0.085,
+            "two on a bench {apart} apart"
+        );
+        for seat in [left, right] {
+            assert!((from_hall(seat) - crate::dressing::PLAZA_EDGE).abs() < 0.01);
+        }
+        // A smith works at the forge when the town has a smithy, facing the fire.
+        let forge = ([11.0, 0.5, 21.0], [11.0, 0.5, 20.9]);
+        let smith = Kit {
+            trade: Trade::Craft,
+            ..kit
+        };
+        let (at_forge, act) = enliven(
+            stay(Pose::Idle),
+            Activity::Work,
+            &smith,
+            4,
+            hall,
+            door,
+            Some(forge),
+        );
+        assert_eq!(act, Act::Craft);
+        assert_eq!(
+            at_forge,
+            Errand::Stay {
+                at: forge.0,
+                pose: Pose::Idle,
+                facing: forge.1
+            }
         );
         // A child at play runs round; a grown one does not.
         let child = Kit {
@@ -2063,11 +2248,19 @@ mod tests {
             age: 8,
             ..kit
         };
-        let (play, act) = enliven(stay(Pose::Walk), Activity::Play, &child, 6, hall, door);
+        let (play, act) = enliven(
+            stay(Pose::Walk),
+            Activity::Play,
+            &child,
+            6,
+            hall,
+            door,
+            None,
+        );
         assert_eq!(act, Act::Run);
         assert!(matches!(play, Errand::Circle { .. }));
         assert_eq!(
-            enliven(stay(Pose::Walk), Activity::Play, &kit, 6, hall, door).1,
+            enliven(stay(Pose::Walk), Activity::Play, &kit, 6, hall, door, None).1,
             Act::Plain
         );
         let running = Plan {
@@ -2098,12 +2291,20 @@ mod tests {
             (Trade::Commerce, Act::Sell),
             (Trade::Faith, Act::Preach),
         ] {
-            let (errand, act) = enliven(rows, Activity::Work, &Kit { trade, ..kit }, 4, hall, door);
+            let (errand, act) = enliven(
+                rows,
+                Activity::Work,
+                &Kit { trade, ..kit },
+                4,
+                hall,
+                door,
+                None,
+            );
             assert_eq!(act, expected);
             assert!(matches!(errand, Errand::Stay { .. }));
         }
         assert_eq!(
-            enliven(rows, Activity::Work, &kit, 4, hall, door),
+            enliven(rows, Activity::Work, &kit, 4, hall, door, None),
             (rows, Act::Plain)
         );
         // Each act has its own drawing, and none sinks into the ground.
@@ -2134,6 +2335,7 @@ mod tests {
             Act::Kneel,
             Act::Read,
             Act::Sit,
+            Act::Perch,
             Act::Buy,
             Act::Sell,
             Act::Preach,
@@ -2146,6 +2348,9 @@ mod tests {
         // Kneeling and sitting are lower than standing, and kneeling higher than sitting.
         let (kneel, sit) = (top(&draw(Act::Kneel, 0.0)), top(&draw(Act::Sit, 0.0)));
         assert!(kneel < top(&plain) && sit < kneel);
+        // On the bench a person sits higher than on the ground, about as tall as standing.
+        let perched = top(&draw(Act::Perch, 0.0));
+        assert!(perched > kneel && perched < top(&plain) * 1.15);
         // Working, the tool goes up and comes down; speaking, the arms move.
         let frames: std::collections::BTreeSet<u32> = (0..12)
             .map(|k| (top(&draw(Act::Craft, k as f32 / 12.0)) * 1e5) as u32)
