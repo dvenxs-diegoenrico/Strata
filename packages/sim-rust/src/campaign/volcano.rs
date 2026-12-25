@@ -270,6 +270,7 @@ impl Campaign {
                 self.die(world, id, DeathCause::Accident, Some(event));
             }
         }
+        self.wound_survivors(world, town, permille, event, "la erupción");
     }
 }
 

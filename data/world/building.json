@@ -1,0 +1,6 @@
+{
+  "note": "A household pays the town firm (which pays its labourers) for the works of its first house, and half for the repair of an empty one. Without the down payment the works wait.",
+  "buildCost": 400,
+  "repairCost": 200,
+  "downPercent": 25
+}

@@ -35,6 +35,9 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Suelo agotado (`arable`) | **cosecha** (hasta el 40 % de la normal); se recupera en décadas si el pueblo se vacía (hambre, epidemia, huida) |
 | Técnica del campo con `arable` | más **población** antes que más **salario**, hasta que el pueblo llena sus **casas** |
 | Aldeas (`hamlets`) | **más plazas de vivienda** (los nacimientos siguen cuando el pueblo estaba lleno: más gente, más demanda de grano, más lectores y saber), **más cosecha** (la tierra de la aldea), **monedas** de los hogares fundadores a la casa del pueblo | pueblo lleno 12 meses, tierra libre en su territorio, hogares que puedan pagar |
+| Obras de pago (`building`) | **monedas** del hogar que estrena casa a la casa del pueblo (y de ahí a los jornales); **espera** de la casa si no hay entrada | hogar nuevo sin casa, cuadrilla libre |
+| Ganadería (`husbandry`) | **grano** al mercado cada mes (leche, huevos) y **carne** en los meses con muertos de hambre | rebaño del pueblo (escena) |
+| Heridos (`wounds`) | **condición Wound** en supervivientes (menos trabajo, puede matar), **crónica** con causa en el desastre | incendio o erupción con muertes esperadas |
 | Gravamen pagado (`treasury`) | **descontento** solo por lo que paga la calle (fuera del quinto más rico); el gravamen de los ricos financia limosnas sin enfadar al pueblo |
 | Lectores y madres que leen (`learned_health`) | **saber médico** de la isla (niveles de medicina 4-6), **mortalidad infantil** y **muertes en el parto**; más gente que alimentar (**hambrunas**) |
 | Incendio en un pueblo con archivo (`letters`) | pierde el **25 % del saber** de todos los campos; puede perder técnicas y retroceder de era |

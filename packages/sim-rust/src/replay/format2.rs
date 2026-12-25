@@ -45,10 +45,16 @@ const TREASURY: u32 = 1 << 10;
 const POSITO: u32 = 1 << 11;
 /// Hamlets (`CampaignOptions::hamlets`).
 const HAMLETS: u32 = 1 << 12;
+/// Houses cost coin (`CampaignOptions::building`).
+const BUILDING: u32 = 1 << 13;
+/// Herds feed their town (`CampaignOptions::husbandry`).
+const HUSBANDRY: u32 = 1 << 14;
+/// Disaster survivors can be wounded (`CampaignOptions::wounds`).
+const WOUNDS: u32 = 1 << 15;
 /// `CampaignOptions::price_signal`.
-const PRICE_SIGNAL: u32 = 1 << 13;
+const PRICE_SIGNAL: u32 = 1 << 16;
 /// `CampaignOptions::arable`.
-const ARABLE: u32 = 1 << 14;
+const ARABLE: u32 = 1 << 17;
 const KNOWN_EXTRA: u32 = TRAITS
     | CODES
     | ERA_RULES
@@ -62,6 +68,9 @@ const KNOWN_EXTRA: u32 = TRAITS
     | TREASURY
     | POSITO
     | HAMLETS
+    | BUILDING
+    | HUSBANDRY
+    | WOUNDS
     | PRICE_SIGNAL
     | ARABLE;
 
@@ -129,6 +138,9 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.treasury_enabled(), TREASURY)
         | bit(campaign.posito_enabled(), POSITO)
         | bit(campaign.hamlets_enabled(), HAMLETS)
+        | bit(campaign.building_enabled(), BUILDING)
+        | bit(campaign.husbandry_enabled(), HUSBANDRY)
+        | bit(campaign.wounds_enabled(), WOUNDS)
         | bit(campaign.price_signal_enabled(), PRICE_SIGNAL)
         | bit(campaign.arable_enabled(), ARABLE);
     let era = campaign
@@ -214,6 +226,9 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         treasury: extra & TREASURY != 0,
         posito: extra & POSITO != 0,
         hamlets: extra & HAMLETS != 0,
+        building: extra & BUILDING != 0,
+        husbandry: extra & HUSBANDRY != 0,
+        wounds: extra & WOUNDS != 0,
         price_signal: extra & PRICE_SIGNAL != 0,
         arable: extra & ARABLE != 0,
         revision,

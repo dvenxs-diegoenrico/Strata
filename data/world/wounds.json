@@ -1,0 +1,6 @@
+{
+  "note": "Survivors of a fire or an eruption can be wounded: for each death the disaster was expected to cause, woundsPerDeath survivors are hurt on average. A wound heals or kills as wounds already do.",
+  "woundsPerDeath": 3,
+  "minDays": 14,
+  "maxDays": 56
+}

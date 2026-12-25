@@ -36,5 +36,5 @@ lineage.save 29 24ad3cef45babd0e
 shipping.save 35 0545bc5498b4bd3b
 cards.save 9 fdd6104284196484
 game_format2.save 35 0ccb4fe75f80b367
-game_price_signal.save 35 9228a976cf2688b9
-game_arable.save 35 5ae5103b8d510e03
+game_price_signal.save 35 d2f4639c9292bc06
+game_arable.save 35 371b4de3b8682f69

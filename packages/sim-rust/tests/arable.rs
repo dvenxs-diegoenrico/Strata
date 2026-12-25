@@ -137,11 +137,11 @@ fn seeds_audit_alike_in_parallel_and_in_sequence() {
 }
 
 #[test]
-fn it_replays_exactly_and_is_flagged_in_extra_bit_14() {
+fn it_replays_exactly_and_is_flagged_in_extra_bit_17() {
     let world = &centuries()[0];
     let bytes = replay::encode(world);
     let extra = u32::from_le_bytes(bytes[28..32].try_into().unwrap());
-    assert_eq!(extra >> 14 & 1, 1);
+    assert_eq!(extra >> 17 & 1, 1);
     let (restored, fidelity) = replay::restore_checked(&bytes).unwrap();
     assert_eq!(fidelity, replay::Fidelity::Verified);
     let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());
@@ -151,7 +151,7 @@ fn it_replays_exactly_and_is_flagged_in_extra_bit_14() {
 
     // The same save with the flag forged off rebuilds another world, and the load says so.
     let mut forged = bytes[..bytes.len() - 8].to_vec();
-    forged[28..32].copy_from_slice(&(extra & !(1 << 14)).to_le_bytes());
+    forged[28..32].copy_from_slice(&(extra & !(1 << 17)).to_le_bytes());
     for part in Hasher::default().bytes(&forged).digest_parts() {
         forged.extend_from_slice(&part.to_le_bytes());
     }

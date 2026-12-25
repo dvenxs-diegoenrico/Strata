@@ -12,6 +12,9 @@ const WITHOUT: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    building: false,
+    husbandry: false,
+    wounds: false,
     price_signal: false,
     arable: false,
     ..CampaignOptions::GAME
@@ -164,6 +167,9 @@ fn readers_raise_medical_knowledge_with_learned_health() {
         treasury: false,
         posito: false,
         hamlets: false,
+        building: false,
+        husbandry: false,
+        wounds: false,
         price_signal: false,
         arable: false,
         ..CampaignOptions::GAME
@@ -187,6 +193,9 @@ fn learned_health_survives_a_save() {
             treasury: false,
             posito: false,
             hamlets: false,
+            building: false,
+            husbandry: false,
+            wounds: false,
             price_signal: false,
             arable: false,
             ..CampaignOptions::GAME

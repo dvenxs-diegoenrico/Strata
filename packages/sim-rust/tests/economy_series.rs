@@ -103,7 +103,12 @@ fn the_price_response_counts_every_town_year_at_most_once() {
 
 #[test]
 fn the_real_wage_is_what_the_fields_gave_per_worker() {
-    let mut world = game(42);
+    // Without herds: their milk and meat enter the store too, and no field worker grew them.
+    let options = CampaignOptions {
+        husbandry: false,
+        ..CampaignOptions::ALL
+    };
+    let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
     run(&mut world, 10);
     let campaign = world.campaign().unwrap();
     for row in campaign.economy_series() {

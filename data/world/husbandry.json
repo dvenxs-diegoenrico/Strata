@@ -1,0 +1,7 @@
+{
+  "note": "Food a town's herd gives, in grain (a person eats 8 a day). Each month every grown animal gives milk or eggs; an animal eaten in a famine gives its meat.",
+  "sheepMonthly": 8,
+  "henMonthly": 4,
+  "sheepMeat": 240,
+  "henMeat": 24
+}
