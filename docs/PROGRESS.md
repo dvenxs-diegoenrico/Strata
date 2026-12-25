@@ -2980,6 +2980,7 @@ el catálogo).
 **Aldeas dibujadas (25 de diciembre de 2026).** Cada aldea de `campaign.hamlets()` se ve en su casilla con sus casas
 (`scenery::Aldea`), su humo, un pozo y sus corrales, y la casilla queda desmontada (`Climate::cleared`). De paso se
 corrigió la hiedra de las casas, que se hundía un centímetro en el suelo.
-**Preguntas abiertas.** Una aldea tiene de 4 a 8 familias y se dibuja con tres solares como mucho. No lleva nombre en
-el mapa. La tierra que desmonta y que suma a la cosecha del pueblo no se dibuja como campos.
+**Nombres en el mapa.** Cada aldea lleva su nombre sobre su casilla (`names.rs`). Los pueblos no llevan nombre en el
+mapa: no se pidió y sigue sin hacerse.
+**Preguntas abiertas.** Una aldea tiene de 4 a 8 familias y se dibuja con tres solares como mucho. La tierra que desmonta y que suma a la cosecha del pueblo no se dibuja como campos.
 **Siguiente.** Medir el rendimiento con una GPU real.

@@ -18,6 +18,7 @@ pub mod icons;
 pub mod kit;
 pub mod life;
 pub mod look;
+pub mod names;
 pub mod palette;
 pub mod panels;
 pub mod people;

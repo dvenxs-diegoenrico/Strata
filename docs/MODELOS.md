@@ -296,7 +296,8 @@ primavera); cuántas hay, el rebaño.
 solares con las casas que la simulación registra allí (`Dwelling::place`), por las mismas etapas de obra, ruina o
 abandono, en los materiales del pueblo y sin segunda planta. Las casas habitadas echan humo; en medio hay un pozo y
 cada hogar tiene su corral (las gallinas no: son del pueblo y se cuentan allí). La casilla queda desmontada: sin
-árboles, sin cultivo y sin parajes.
+árboles, sin cultivo y sin parajes. Sobre cada aldea flota su nombre, el que la simulación le dio al fundarla
+(`names.rs`): sigue a su casilla al mover la cámara y se guarda cuando la cámara se aleja más de 45.
 
 **Decorado** (`dressing.rs`). Decisión del 25 de diciembre de 2026: se permite decorado que la simulación no lleva.
 No es ruido: lo que enseña un hogar lo fija su solar, sigue la estación y crece con el pueblo.
