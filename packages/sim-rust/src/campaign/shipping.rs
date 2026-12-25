@@ -1,4 +1,6 @@
-use super::{Campaign, EventKind, Input, World, END_DAY, MAX_INPUTS, TOWN_COUNT, TOWN_NAMES};
+use super::{
+    Campaign, EventKind, Input, World, END_DAY, MAX_INPUTS, MAX_TOWNS, TOWN_COUNT, TOWN_NAMES,
+};
 
 pub const ISLAND_NAMES: [&str; 3] = [
     "Isla de la Caldera",
@@ -89,8 +91,8 @@ impl Campaign {
         &self.sea_cargo
     }
 
-    pub(super) fn grain_in_transit(&self) -> [u32; TOWN_COUNT] {
-        let mut reserved = [0; TOWN_COUNT];
+    pub(super) fn grain_in_transit(&self) -> [u32; MAX_TOWNS] {
+        let mut reserved = [0; MAX_TOWNS];
         for cargo in &self.sea_cargo {
             reserved[cargo.to] += cargo.grain;
         }

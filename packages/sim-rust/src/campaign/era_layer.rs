@@ -53,21 +53,21 @@ pub struct EraTotals {
 #[derive(Debug)]
 pub(super) struct EraState {
     pub(super) rules: Arc<EraRules>,
-    pub(super) enacted: [u32; TOWN_COUNT],
+    pub(super) enacted: [u32; MAX_TOWNS],
     /// Month each law in force was enacted, per town (for the repeal wait, `era_repeal.rs`).
-    pub(super) since: [[u32; era_rules::MAX_LAWS]; TOWN_COUNT],
+    pub(super) since: [[u32; era_rules::MAX_LAWS]; MAX_TOWNS],
     /// Month from which a rejected law may be proposed again, per town.
-    pub(super) retry: [[u32; era_rules::MAX_LAWS]; TOWN_COUNT],
-    pub(super) favor: [[i64; 3]; TOWN_COUNT],
-    standing: [[i64; METRICS]; TOWN_COUNT],
+    pub(super) retry: [[u32; era_rules::MAX_LAWS]; MAX_TOWNS],
+    pub(super) favor: [[i64; 3]; MAX_TOWNS],
+    standing: [[i64; METRICS]; MAX_TOWNS],
     /// Event shifts to undo: (month, town, metric, delta).
     expiring: Vec<(u32, usize, Metric, i64)>,
-    last_fire: Vec<[Option<u32>; TOWN_COUNT]>,
+    last_fire: Vec<[Option<u32>; MAX_TOWNS]>,
     /// Times each event has fired, all towns together.
     fires: Vec<u32>,
     /// Start month of each modifier, per town (world-scoped ones start in every town at once).
-    started: Vec<[Option<u32>; TOWN_COUNT]>,
-    spent: Vec<[bool; TOWN_COUNT]>,
+    started: Vec<[Option<u32>; MAX_TOWNS]>,
+    spent: Vec<[bool; MAX_TOWNS]>,
     /// Closed promotion ranks per career track (index = rank).
     closed: Vec<[bool; 11]>,
     pub(super) totals: EraTotals,
@@ -76,16 +76,16 @@ pub(super) struct EraState {
 impl EraState {
     pub(super) fn new(rules: Arc<EraRules>) -> Self {
         Self {
-            enacted: [0; TOWN_COUNT],
-            since: [[0; era_rules::MAX_LAWS]; TOWN_COUNT],
-            retry: [[0; era_rules::MAX_LAWS]; TOWN_COUNT],
-            favor: [[FAVOR_BASE; 3]; TOWN_COUNT],
-            standing: [[0; METRICS]; TOWN_COUNT],
+            enacted: [0; MAX_TOWNS],
+            since: [[0; era_rules::MAX_LAWS]; MAX_TOWNS],
+            retry: [[0; era_rules::MAX_LAWS]; MAX_TOWNS],
+            favor: [[FAVOR_BASE; 3]; MAX_TOWNS],
+            standing: [[0; METRICS]; MAX_TOWNS],
             expiring: Vec::new(),
-            last_fire: vec![[None; TOWN_COUNT]; rules.events.len()],
+            last_fire: vec![[None; MAX_TOWNS]; rules.events.len()],
             fires: vec![0; rules.events.len()],
-            started: vec![[None; TOWN_COUNT]; rules.modifiers.len()],
-            spent: vec![[false; TOWN_COUNT]; rules.modifiers.len()],
+            started: vec![[None; MAX_TOWNS]; rules.modifiers.len()],
+            spent: vec![[false; MAX_TOWNS]; rules.modifiers.len()],
             closed: vec![[false; 11]; careers::all_track_count()],
             totals: EraTotals::default(),
             rules,

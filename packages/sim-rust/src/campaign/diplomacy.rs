@@ -178,7 +178,7 @@ impl Campaign {
                 self.relations[a][b] = (held + trade - covet - scapegoat).clamp(-1_000, 1_000);
             }
         }
-        self.traffic = [[0; TOWN_COUNT]; TOWN_COUNT];
+        self.traffic = [[0; MAX_TOWNS]; MAX_TOWNS];
         for a in 0..TOWN_COUNT {
             for b in a + 1..TOWN_COUNT {
                 let (ab, ba) = (self.relations[a][b], self.relations[b][a]);

@@ -1,5 +1,6 @@
 use super::{
-    Campaign, EventKind, Input, World, DAYS_PER_YEAR, END_DAY, MAX_INPUTS, TOWN_COUNT, TOWN_NAMES,
+    Campaign, EventKind, Input, World, DAYS_PER_YEAR, END_DAY, MAX_INPUTS, MAX_TOWNS, TOWN_COUNT,
+    TOWN_NAMES,
 };
 use crate::{
     calendar::DAYS_PER_WEEK,
@@ -70,11 +71,11 @@ struct Well {
 #[derive(Debug)]
 pub(super) struct Weather {
     next_day: u32,
-    next_yield: [u32; TOWN_COUNT],
-    rainfall_yield: [u32; TOWN_COUNT],
-    waterways: [WaterAccess; TOWN_COUNT],
-    warnings: [Option<usize>; TOWN_COUNT],
-    wells: [Well; TOWN_COUNT],
+    next_yield: [u32; MAX_TOWNS],
+    rainfall_yield: [u32; MAX_TOWNS],
+    waterways: [WaterAccess; MAX_TOWNS],
+    warnings: [Option<usize>; MAX_TOWNS],
+    wells: [Well; MAX_TOWNS],
 }
 
 impl Weather {
@@ -84,7 +85,7 @@ impl Weather {
         Self {
             next_day: 1,
             next_yield: annual_yield(rng, seed, 0),
-            rainfall_yield: [100; TOWN_COUNT],
+            rainfall_yield: [100; MAX_TOWNS],
             waterways: std::array::from_fn(|town| {
                 terrain
                     .towns
@@ -92,18 +93,23 @@ impl Weather {
                     .and_then(|site| terrain.water_access(site.tile))
                     .unwrap_or_default()
             }),
-            warnings: [None; TOWN_COUNT],
+            warnings: [None; MAX_TOWNS],
             wells: [Well {
                 water: 100,
                 irrigate_until: 0,
-            }; TOWN_COUNT],
+            }; MAX_TOWNS],
         }
     }
 }
 
-fn annual_yield(rng: &mut Rng, seed: u32, year: u32) -> [u32; TOWN_COUNT] {
+fn annual_yield(rng: &mut Rng, seed: u32, year: u32) -> [u32; MAX_TOWNS] {
     let phase = year % (4 + seed % 4);
-    std::array::from_fn(|_| {
+    // Only the founding towns draw their rain: a promoted town shares its parent's sky, so the
+    // stream gives every game the same rolls however many towns it has.
+    std::array::from_fn(|town| {
+        if town >= TOWN_COUNT {
+            return 100;
+        }
         let rain = 95 + phase * 2 + super::roll(rng, 17) - 8;
         if super::roll(rng, 1_000) < 30 {
             rain * 6 / 10
@@ -193,7 +199,7 @@ impl Campaign {
             self.weather.next_day += DAYS_PER_YEAR;
             self.weather.next_yield = annual_yield(&mut rng.clone(), world.seed, year + 1);
             self.weather.rainfall_yield = yields;
-            for (i, town) in world.towns.iter_mut().enumerate() {
+            for (i, town) in world.towns.iter_mut().enumerate().take(self.town_count) {
                 let protection = self.drought_protection(i);
                 town.weather = protection.effective_yield(yields[i]);
                 let warning = self.weather.warnings[i].take();
@@ -234,14 +240,19 @@ impl Campaign {
             }
         }
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
-            let drains: [u8; TOWN_COUNT] = std::array::from_fn(|town| {
+            let drains: [u8; MAX_TOWNS] = std::array::from_fn(|town| {
                 if self.drought_protection(town) == DroughtProtection::Lake {
                     2
                 } else {
                     5
                 }
             });
-            for ((town, well), drain) in world.towns.iter().zip(&mut self.weather.wells).zip(drains)
+            for ((town, well), drain) in world
+                .towns
+                .iter()
+                .take(self.town_count)
+                .zip(&mut self.weather.wells)
+                .zip(drains)
             {
                 well.water = if town.drought() {
                     well.water.saturating_sub(drain)
@@ -255,7 +266,7 @@ impl Campaign {
 
 impl World {
     pub fn can_irrigate(&self, town: usize) -> Result<(), &'static str> {
-        let place = self.towns.get(town).ok_or("Pueblo inválido.")?;
+        let place = self.towns().get(town).ok_or("Pueblo inválido.")?;
         let campaign = self
             .campaign()
             .ok_or("El riego requiere una campaña diaria.")?;

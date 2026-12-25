@@ -165,7 +165,7 @@ pub(super) fn compile_ladder(
 #[derive(Debug, Default)]
 pub(super) struct Literacy {
     readers: BTreeSet<usize>,
-    milestone: [usize; TOWN_COUNT],
+    milestone: [usize; MAX_TOWNS],
 }
 
 impl Literacy {
@@ -239,7 +239,7 @@ impl Campaign {
         let Some(ladder) = self.ladder() else {
             return;
         };
-        let schooling: [u64; TOWN_COUNT] = std::array::from_fn(|t| self.schooling(ladder, t));
+        let schooling: [u64; MAX_TOWNS] = std::array::from_fn(|t| self.schooling(ladder, t));
         let mut learners = Vec::new();
         for &id in &world.living {
             if self.reads(id) {

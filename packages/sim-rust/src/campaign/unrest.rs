@@ -81,7 +81,7 @@ impl Campaign {
             return;
         }
         let rule = rules();
-        let mut hungry = [0i64; TOWN_COUNT];
+        let mut hungry = [0i64; MAX_TOWNS];
         for &id in &world.living {
             if self.lives[id].hunger >= 40 {
                 hungry[world.people[id].town] += 1;
@@ -288,11 +288,11 @@ mod tests {
     #[test]
     fn relief_calms_a_town_and_hunger_inflames_it() {
         let (world, mut campaign) = settled();
-        campaign.unrest = [300; TOWN_COUNT];
+        campaign.unrest = [300; MAX_TOWNS];
         campaign.relief[0] = 40 * u64::from(world.towns[0].population);
         campaign.monthly_unrest(&world);
         let calmed = campaign.unrest(0);
-        campaign.unrest = [300; TOWN_COUNT];
+        campaign.unrest = [300; MAX_TOWNS];
         for (i, &id) in world
             .living
             .iter()

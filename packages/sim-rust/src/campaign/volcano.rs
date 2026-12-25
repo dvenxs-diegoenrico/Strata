@@ -282,7 +282,7 @@ impl World {
         if !campaign.volcano_enabled() {
             return Err("Esta partida no tiene volcán.");
         }
-        let place = self.towns.get(town).ok_or("Pueblo inválido.")?;
+        let place = self.towns().get(town).ok_or("Pueblo inválido.")?;
         let watch = campaign
             .volcano_watch(town)
             .ok_or("No hay señales del volcán.")?;

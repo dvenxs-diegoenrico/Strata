@@ -121,8 +121,8 @@ impl Campaign {
             return;
         }
         let rules = rules();
-        let mut members = [[0_usize; TOWN_COUNT]; 2];
-        let mut skill = [[0_u64; TOWN_COUNT]; 2];
+        let mut members = [[0_usize; MAX_TOWNS]; 2];
+        let mut skill = [[0_u64; MAX_TOWNS]; 2];
         for (&id, job) in &self.jobs {
             let town = world.people[id].town;
             for (k, effect) in [&rules.watch, &rules.evasion].into_iter().enumerate() {

@@ -397,17 +397,17 @@ impl Campaign {
 
     /// Daily food multipliers from land skill, in permille per town: (harvest, catch).
     /// Both are 1000 everywhere without the land layer.
-    pub fn land_food(&self, world: &World) -> ([u64; TOWN_COUNT], [u64; TOWN_COUNT]) {
-        let mut harvest = [1_000; TOWN_COUNT];
-        let mut catch = [1_000; TOWN_COUNT];
+    pub fn land_food(&self, world: &World) -> ([u64; MAX_TOWNS], [u64; MAX_TOWNS]) {
+        let mut harvest = [1_000; MAX_TOWNS];
+        let mut catch = [1_000; MAX_TOWNS];
         if !self.land || !self.careers {
             return (harvest, catch);
         }
         let rules = careers();
-        let mut workers = [0_u64; TOWN_COUNT];
-        let mut farming = [0_u64; TOWN_COUNT];
-        let mut fishers = [0_usize; TOWN_COUNT];
-        let mut fishing = [0_u64; TOWN_COUNT];
+        let mut workers = [0_u64; MAX_TOWNS];
+        let mut farming = [0_u64; MAX_TOWNS];
+        let mut fishers = [0_usize; MAX_TOWNS];
+        let mut fishing = [0_u64; MAX_TOWNS];
         for (&id, job) in &self.jobs {
             let town = world.people[id].town;
             workers[town] += 1;
@@ -704,8 +704,8 @@ impl Campaign {
         }
         // New adults (and the founders on the first pass) choose a ladder.
         // Office seats are a share of each town's working-age adults; count who holds what.
-        let mut adults = [0_u64; TOWN_COUNT];
-        let mut members = vec![vec![0_u64; total]; TOWN_COUNT];
+        let mut adults = [0_u64; MAX_TOWNS];
+        let mut members = vec![vec![0_u64; total]; MAX_TOWNS];
         if self.offices {
             for &id in &ids {
                 let age = world.people[id].age(world.month);

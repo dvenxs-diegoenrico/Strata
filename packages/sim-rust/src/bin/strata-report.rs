@@ -533,16 +533,21 @@ fn print_spoilage(campaign: &strata_sim::campaign::Campaign) {
 }
 
 /// Decade table of the monthly economic series: harvest against consumption, price range and
-/// reserve days across the five towns, then the hunger deaths by cause.
+/// reserve days across the towns in use, then the hunger deaths by cause.
 fn print_economy(campaign: &strata_sim::campaign::Campaign) {
     println!("Economía por década · cosecha/consumo · precio (mín-media-máx) · reserva (días, media y máx)");
     for (decade, rows) in campaign.economy_series().chunks(120).enumerate() {
+        // Only the towns in use: an empty slot has a price and no people.
+        let towns = campaign.town_count();
         let produced: u64 = rows.iter().flat_map(|r| r.produced).sum();
         let demand: u64 = rows.iter().flat_map(|r| r.demand).sum();
-        let prices: Vec<u32> = rows.iter().flat_map(|r| r.price).collect();
+        let prices: Vec<u32> = rows
+            .iter()
+            .flat_map(|r| r.price.into_iter().take(towns))
+            .collect();
         let days: Vec<u64> = rows
             .iter()
-            .flat_map(|r| (0..5).map(|t| r.reserve_days(t)))
+            .flat_map(|r| (0..towns).map(|t| r.reserve_days(t)))
             .collect();
         println!(
             "  años {:>3}-{:<3} cosecha {:>4} % del consumo · precio {}-{}-{} · reserva {}-{}",
@@ -830,7 +835,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 "Escena · casas: {} levantadas, {} en ruinas por desastre, {} reconstruidas, {} abandonadas, {} reocupadas",
                 t.houses_built, t.houses_ruined, t.houses_rebuilt, t.houses_abandoned, t.houses_reoccupied
             );
-            for town in 0..TOWN_NAMES.len() {
+            for town in 0..world.town_count() {
                 let mut count = [0; 4];
                 for house in campaign.dwellings(town) {
                     count[match house.state(day) {
@@ -950,7 +955,7 @@ fn print_era(
             t.laws_enacted, t.laws_rejected, t.laws_repealed, t.repeals_rejected, t.events_fired, t.modifiers_started, t.gates_closed,
             t.gates_opened, t.coins_to_treasury, t.coins_from_treasury, t.ending_weight
         );
-        for (town, name) in TOWN_NAMES.iter().enumerate() {
+        for (town, name) in TOWN_NAMES.iter().enumerate().take(world.town_count()) {
             let favor = campaign.era_favor(town).unwrap_or_default();
             println!(
                 "{name:>14} leyes: {} · favor propietarios {} pueblo {} devotos {}",
@@ -965,7 +970,7 @@ fn print_era(
         return;
     }
     // One line for scripts/validate_rules.mjs (gate 4). Ids are [a-z0-9_.-], so no escaping.
-    let towns: Vec<String> = (0..TOWN_NAMES.len())
+    let towns: Vec<String> = (0..world.town_count())
         .map(|town| {
             let laws: Vec<String> = campaign
                 .era_law_ids(town)
@@ -1014,7 +1019,7 @@ fn print_discoveries(campaign: &strata_sim::campaign::Campaign, world: &World) {
         "Saber · era: {era} · {} técnicas ganadas, {} perdidas, {} cambios de era",
         totals.gained, totals.lost, totals.era_changes
     );
-    for (town, name) in TOWN_NAMES.iter().enumerate() {
+    for (town, name) in TOWN_NAMES.iter().enumerate().take(world.town_count()) {
         let mut fields: Vec<String> = campaign
             .field_knowledge(town)
             .iter()

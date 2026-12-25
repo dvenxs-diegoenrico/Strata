@@ -201,14 +201,14 @@ pub struct SceneTotals {
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct Scene {
-    houses: [Vec<Dwelling>; TOWN_COUNT],
-    surplus_since: [Option<u32>; TOWN_COUNT],
+    houses: [Vec<Dwelling>; MAX_TOWNS],
+    surplus_since: [Option<u32>; MAX_TOWNS],
     /// `homes_missing` and hunger deaths as last seen, to notice a disaster or a famine.
-    seen_missing: [u32; TOWN_COUNT],
-    seen_hunger: [u32; TOWN_COUNT],
-    struck: [bool; TOWN_COUNT],
+    seen_missing: [u32; MAX_TOWNS],
+    seen_hunger: [u32; MAX_TOWNS],
+    struck: [bool; MAX_TOWNS],
     casualties: Vec<Casualty>,
-    herds: [Vec<Animal>; TOWN_COUNT],
+    herds: [Vec<Animal>; MAX_TOWNS],
     totals: SceneTotals,
 }
 

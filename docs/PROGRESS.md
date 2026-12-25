@@ -1,5 +1,32 @@
 # STRATA — progress log
 
+## Doce huecos de pueblo (paso 1 de «aldeas que ascienden a pueblo»; sin cambio de comportamiento)
+
+**Por qué.** Diego pidió que las aldeas puedan ascender a pueblo, con un máximo de 12 pueblos (5 fundadores y hasta 7
+ascendidos). Todo el estado por pueblo estaba en tablas de 5.
+
+**Construido.**
+- `MAX_TOWNS = 12` dimensiona las tablas por pueblo; `TOWN_COUNT = 5` sigue siendo «los pueblos fundadores», así que el
+  código que recorre `0..TOWN_COUNT` (paneles, vista de Bevy, pruebas) sigue valiendo sin tocarlo.
+- `Campaign::town_count()` y `World::town_count()` dicen cuántos huecos están en uso (5 hasta que haya ascensos), y
+  `World::towns()` devuelve solo esos, como rebanada.
+- `TOWN_NAMES` tiene 12 nombres: los cinco de siempre y los que tomarán los pueblos ascendidos, por orden.
+- Los recorridos de tablas enteras se acotan a los pueblos en uso; las órdenes del jugador rechazan un hueco vacío.
+- La lluvia anual solo tira dados para los pueblos fundadores: un pueblo ascendido compartirá el cielo de su pueblo
+  madre, y así el flujo da las mismas tiradas tenga la partida los pueblos que tenga.
+- La auditoría guarda estatutos y finales por pueblo en uso (`Vec`), no en tablas de cinco.
+
+**Medido.** Contra el código anterior, idénticos byte a byte: `strata-report` a 100 años en las semillas 3, 7 y 42 (y la
+5 en histórico) con escena e historias, y `strata-audit` en 8 semillas en el mapa del juego, 8 en el del Lab y 6 con
+todas las capas opcionales (tierra, cargos, reglas de era). La primera versión divergía el día 169: la lluvia tiraba
+doce veces en lugar de cinco; se encontró comparando la huella del mundo semana a semana.
+
+**Pruebas adaptadas, sin cambiar lo que afirman:** `shipping` (copia de la lista de pueblos), `land` y la de rasgos
+(comparan los cinco fundadores), `audit` (lista en vez de tabla) y la del inspector de los paneles (pestañas de los
+pueblos fundadores).
+
+**Siguiente.** Paso 2: la regla de ascenso, detrás de la bandera 16.
+
 ## Las casas cuestan, los rebaños dan de comer y los desastres dejan heridos (capas `building`, `husbandry`, `wounds`; banderas 13, 14 y 15)
 
 **Por qué.** La escena (casas con fecha de obra, muertos de desastres, rebaños) se hizo sin tocar ninguna regla, y eso

@@ -278,7 +278,7 @@ impl World {
         if !campaign.fire_enabled() {
             return Err("Esta partida no tiene incendios.");
         }
-        let place = self.towns.get(town).ok_or("Pueblo inválido.")?;
+        let place = self.towns().get(town).ok_or("Pueblo inválido.")?;
         let watch = campaign
             .fire_watch(town)
             .ok_or("No hay un incendio anunciado.")?;

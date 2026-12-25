@@ -414,7 +414,7 @@ impl World {
         if !campaign.epidemics_enabled() {
             return Err("Esta partida no tiene epidemias.");
         }
-        let place = self.towns.get(town).ok_or("Pueblo inválido.")?;
+        let place = self.towns().get(town).ok_or("Pueblo inválido.")?;
         let watch = campaign
             .epidemic_watch(town)
             .ok_or("No hay un brote anunciado.")?;

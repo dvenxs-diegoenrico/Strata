@@ -21,7 +21,7 @@ impl World {
             .try_person(resident)
             .filter(|person| person.died.is_none())
             .ok_or("Selecciona a un habitante vivo.")?;
-        let target = self.towns.get(destination).ok_or("Destino inválido.")?;
+        let target = self.towns().get(destination).ok_or("Destino inválido.")?;
         let origin = person.town;
         if self.finished() {
             return Err("La partida terminó.");

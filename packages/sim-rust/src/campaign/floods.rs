@@ -291,7 +291,7 @@ impl World {
         if !campaign.floods_enabled() {
             return Err("Esta partida no tiene crecidas.");
         }
-        let place = self.towns.get(town).ok_or("Pueblo inválido.")?;
+        let place = self.towns().get(town).ok_or("Pueblo inválido.")?;
         let watch = campaign
             .flood_watch(town)
             .ok_or("No hay una crecida anunciada.")?;

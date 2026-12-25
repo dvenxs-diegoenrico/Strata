@@ -72,7 +72,7 @@ fn land_routes_never_cross_the_sea() {
     let seed = common::dry_seed(&[home]);
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, Default::default());
     assert_ne!(island_of(home), island_of(across));
-    let before = world.towns().clone();
+    let before = world.towns().to_vec();
     assert!(world.grain_offer(home, across) > 0, "stock is available");
     assert!(world.send_grain(home, across).is_err());
     world.decree(home, Decree::Drought).unwrap();

@@ -224,10 +224,10 @@ impl Campaign {
             return;
         }
         let (levy, works) = (&rules().wealth_levy, &rules().works);
-        let mut collected = [0u64; TOWN_COUNT];
-        let mut fined = [0u64; TOWN_COUNT];
-        let mut felt = [0u64; TOWN_COUNT];
-        let rich_line: [u64; TOWN_COUNT] = std::array::from_fn(|town| {
+        let mut collected = [0u64; MAX_TOWNS];
+        let mut fined = [0u64; MAX_TOWNS];
+        let mut felt = [0u64; MAX_TOWNS];
+        let rich_line: [u64; MAX_TOWNS] = std::array::from_fn(|town| {
             let mut coins: Vec<u64> = self
                 .active_homes
                 .iter()
@@ -379,7 +379,7 @@ impl World {
             campaign.codes_on = options.codes;
             campaign.trait_ids = traits::assign(seed);
             if options.traits {
-                for (town, place) in world.towns.iter_mut().enumerate() {
+                for (town, place) in world.towns.iter_mut().enumerate().take(TOWN_COUNT) {
                     let percent = traits::rules().traits[campaign.trait_ids[town]].capacity_percent;
                     place.capacity = place.capacity * percent / 100;
                 }
