@@ -1,0 +1,937 @@
+//! The town hall and the buildings of a town's work as each later era builds them. The first
+//! look is the kit's own (`buildings`); here are the other three: brick and iron for the
+//! industrial era, concrete and glass for the broadcast and network eras, white walls, turf
+//! and panels for the last two. `in_look` picks the one a town shows.
+use super::buildings::{card, chimney, cylinder, door, front, hip, pane, roof_x, Drum};
+use super::disasters::smoke;
+use super::shapes::{ball, leafy};
+use super::works::portico;
+use super::{Builder, Model};
+use std::f32::consts::TAU;
+
+/// The buildings that change with the era, by the id of their first form.
+pub const CHANGING: [&str; 7] = [
+    "building_civic",
+    "building_market",
+    "building_workshop",
+    "building_granary",
+    "building_mill",
+    "building_watchtower",
+    "building_school",
+];
+
+/// The model a building is drawn with in a look: its own in the first, and for those that
+/// change, `era<look>_<name>`. A chapel and a lighthouse outlast the eras as they are.
+pub fn in_look(id: &'static str, look: u8) -> &'static str {
+    if look == 0 {
+        return id;
+    }
+    MODELS
+        .iter()
+        .map(|model| model.id)
+        .find(|era| {
+            era.strip_prefix("era")
+                .and_then(|rest| rest.split_once('_'))
+                .is_some_and(|(n, name)| {
+                    n == look.min(3).to_string() && id.strip_prefix("building_") == Some(name)
+                })
+        })
+        .unwrap_or(id)
+}
+
+pub const MODELS: &[Model] = &[
+    Model {
+        id: "era1_civic",
+        nombre: "Casa consistorial",
+        build: |b| hall(b, 1),
+    },
+    Model {
+        id: "era2_civic",
+        nombre: "Ayuntamiento moderno",
+        build: |b| hall(b, 2),
+    },
+    Model {
+        id: "era3_civic",
+        nombre: "Asamblea",
+        build: |b| hall(b, 3),
+    },
+    Model {
+        id: "era1_market",
+        nombre: "Mercado de hierro",
+        build: |b| market(b, 1),
+    },
+    Model {
+        id: "era2_market",
+        nombre: "Supermercado",
+        build: |b| market(b, 2),
+    },
+    Model {
+        id: "era3_market",
+        nombre: "Mercado bajo placas",
+        build: |b| market(b, 3),
+    },
+    Model {
+        id: "era1_workshop",
+        nombre: "Taller mecánico",
+        build: |b| workshop(b, 1),
+    },
+    Model {
+        id: "era2_workshop",
+        nombre: "Taller",
+        build: |b| workshop(b, 2),
+    },
+    Model {
+        id: "era3_workshop",
+        nombre: "Taller de fabricación",
+        build: |b| workshop(b, 3),
+    },
+    Model {
+        id: "era1_granary",
+        nombre: "Almacén de grano",
+        build: |b| granary(b, 1),
+    },
+    Model {
+        id: "era2_granary",
+        nombre: "Elevador de grano",
+        build: |b| granary(b, 2),
+    },
+    Model {
+        id: "era3_granary",
+        nombre: "Depósito climatizado",
+        build: |b| granary(b, 3),
+    },
+    Model {
+        id: "era1_mill",
+        nombre: "Molino de vapor",
+        build: |b| mill(b, 1),
+    },
+    Model {
+        id: "era2_mill",
+        nombre: "Harinera",
+        build: |b| mill(b, 2),
+    },
+    Model {
+        id: "era3_mill",
+        nombre: "Aerogenerador",
+        build: |b| mill(b, 3),
+    },
+    Model {
+        id: "era1_watchtower",
+        nombre: "Cuartelillo",
+        build: |b| watch(b, 1),
+    },
+    Model {
+        id: "era2_watchtower",
+        nombre: "Puesto de guardia",
+        build: |b| watch(b, 2),
+    },
+    Model {
+        id: "era3_watchtower",
+        nombre: "Mástil de vigilancia",
+        build: |b| watch(b, 3),
+    },
+    Model {
+        id: "era1_school",
+        nombre: "Escuela de ladrillo",
+        build: |b| school(b, 1),
+    },
+    Model {
+        id: "era2_school",
+        nombre: "Colegio",
+        build: |b| school(b, 2),
+    },
+    Model {
+        id: "era3_school",
+        nombre: "Aula abierta",
+        build: |b| school(b, 3),
+    },
+];
+
+/// The walls, trim and roof of a look: brick and slate, concrete and tar, white and turf.
+fn stuff(b: &Builder, look: u8) -> ([f32; 4], [f32; 4], [f32; 4]) {
+    match look {
+        1 => (
+            b.color("terracotta"),
+            b.color("cloth_madder_dark"),
+            b.color("rock_mid"),
+        ),
+        2 => (
+            b.color("plaster_shadow"),
+            b.color("rock_light"),
+            b.color("rock_dark"),
+        ),
+        _ => (
+            b.color("bone"),
+            b.color("plaster_shadow"),
+            b.color("grass_mid"),
+        ),
+    }
+}
+
+/// A roof of turf over a block, with panels tilted to the sun on it.
+fn green_roof(b: &mut Builder, size: [f32; 3], panels: usize) {
+    let turf = b.color("grass_mid");
+    let tones = [b.shade(turf), turf, b.tint(turf)];
+    leafy(
+        b,
+        [0.0, size[1] + 0.005, 0.0],
+        [size[0] * 0.53, 0.02, size[2] * 0.54],
+        0.2,
+        tones,
+    );
+    let panel = b.color("muted_blue");
+    for n in 0..panels {
+        let x = (n as f32 - (panels - 1) as f32 / 2.0) * 0.07;
+        card(
+            b,
+            &[
+                [x - 0.028, size[1] + 0.028, 0.02],
+                [x + 0.028, size[1] + 0.028, 0.02],
+                [x + 0.028, size[1] + 0.052, -0.02],
+                [x - 0.028, size[1] + 0.052, -0.02],
+            ],
+            panel,
+        );
+    }
+}
+
+/// A flag on a pole that flies in the wind.
+fn flag(b: &mut Builder, foot: [f32; 3], high: f32, color: &str) {
+    let (pole, cloth) = (b.color("rock_light"), b.color(color));
+    b.beam(foot, [foot[0], foot[1] + high, foot[2]], 0.004, pole);
+    let fly = 0.008 * b.wave(0.0);
+    card(
+        b,
+        &[
+            [foot[0], foot[1] + high, foot[2]],
+            [foot[0], foot[1] + high - 0.024, foot[2]],
+            [foot[0] + 0.04, foot[1] + high - 0.012, foot[2] + fly],
+        ],
+        cloth,
+    );
+}
+
+fn hall(b: &mut Builder, look: u8) {
+    let (wall, trim, roof) = stuff(b, look);
+    let size = [0.34, 0.16, 0.22];
+    let z = size[2] / 2.0 + 0.004;
+    match look {
+        1 => {
+            // Brick and stone, a clock tower over the door and columns before it.
+            b.block([0.0; 3], 0.0, size, wall, None);
+            roof_x(b, [0.0; 3], size, 0.07, roof, trim);
+            let stone = b.color("rock_light");
+            b.block(
+                [0.0, 0.0, z - 0.03],
+                0.0,
+                [0.08, 0.3, 0.08],
+                stone,
+                Some(trim),
+            );
+            b.cone(
+                [0.0, 0.3, z - 0.03],
+                0.058,
+                0.07,
+                4,
+                roof,
+                std::f32::consts::FRAC_PI_4,
+            );
+            let face = b.color("bone");
+            cylinder(
+                b,
+                [0.0, 0.25, z + 0.012],
+                [0.0, 0.25, z + 0.016],
+                0.024,
+                10,
+                face,
+                Some(face),
+            );
+            let hand = b.color("soft_black");
+            let turn = b.phase() * TAU;
+            b.beam(
+                [0.0, 0.25, z + 0.018],
+                [0.016 * turn.sin(), 0.25 + 0.016 * turn.cos(), z + 0.018],
+                0.003,
+                hand,
+            );
+            b.beam(
+                [0.0, 0.25, z + 0.018],
+                [0.008, 0.258, z + 0.018],
+                0.004,
+                hand,
+            );
+            door(
+                b,
+                [0.0, 0.012],
+                [0.05, 0.09],
+                z + 0.012,
+                b.color("wood_dark"),
+            );
+            for x in [-0.12, -0.07, 0.07, 0.12] {
+                pane(b, x, 0.035, [0.03, 0.05], z);
+                pane(b, x, 0.105, [0.03, 0.04], z);
+            }
+            portico(b, 0.13, z + 0.012, 0.12, 6);
+            flag(b, [0.0, 0.37, z - 0.03], 0.08, "cloth_madder");
+        }
+        2 => {
+            // Concrete and a wall of glass, a canopy on thin posts and a row of flags.
+            b.block([0.0; 3], 0.0, size, wall, Some(roof));
+            b.block(
+                [0.0, size[1], 0.0],
+                0.0,
+                [size[0] + 0.02, 0.012, size[2] + 0.02],
+                trim,
+                Some(roof),
+            );
+            let glass = b.color("window_glass");
+            front(b, [-0.15, 0.15], [0.02, 0.14], z, glass);
+            for n in 0..7 {
+                let x = -0.15 + n as f32 * 0.05;
+                b.beam([x, 0.02, z + 0.001], [x, 0.14, z + 0.001], 0.004, trim);
+            }
+            b.beam(
+                [-0.15, 0.08, z + 0.001],
+                [0.15, 0.08, z + 0.001],
+                0.004,
+                trim,
+            );
+            b.block(
+                [0.0, 0.075, z + 0.04],
+                0.0,
+                [0.12, 0.008, 0.08],
+                trim,
+                Some(trim),
+            );
+            for x in [-0.055, 0.055] {
+                b.beam([x, 0.0, z + 0.075], [x, 0.075, z + 0.075], 0.006, roof);
+            }
+            door(b, [0.0, 0.0], [0.05, 0.07], z + 0.002, b.color("rock_dark"));
+            for (n, x) in [-0.14, -0.1, 0.1, 0.14].into_iter().enumerate() {
+                flag(
+                    b,
+                    [x, 0.0, z + 0.09],
+                    0.14,
+                    ["cloth_madder", "cloth_indigo", "cloth_ochre", "bone"][n],
+                );
+            }
+        }
+        _ => {
+            // A round hall of white walls and glass under turf, open to whoever walks in.
+            Drum::new([0.0; 3], [0.15, 0.15], 0.1, 12).draw(b, wall, Some(trim));
+            let glass = b.color("window_glass");
+            Drum::new([0.0, 0.03, 0.0], [0.152, 0.152], 0.05, 12).draw(b, glass, None);
+            let turf = b.color("grass_mid");
+            ball(
+                b,
+                [0.0, 0.1, 0.0],
+                [0.15, 0.07, 0.15],
+                0.0,
+                [trim, turf, b.tint(turf)],
+            );
+            Drum::new([0.0, 0.16, 0.0], [0.04, 0.03], 0.02, 8).draw(b, glass, Some(wall));
+            front(
+                b,
+                [-0.03, 0.03],
+                [0.0, 0.075],
+                0.15 * (TAU / 24.0).cos() + 0.004,
+                b.color("wood_light"),
+            );
+            for a in [0.9_f32, 2.2] {
+                let panel = b.color("muted_blue");
+                let (dx, dz) = (a.cos(), a.sin());
+                b.beam(
+                    [0.2 * dx, 0.0, 0.2 * dz],
+                    [0.2 * dx, 0.05, 0.2 * dz],
+                    0.005,
+                    trim,
+                );
+                card(
+                    b,
+                    &[
+                        [0.2 * dx - 0.03, 0.04, 0.2 * dz + 0.02],
+                        [0.2 * dx + 0.03, 0.04, 0.2 * dz + 0.02],
+                        [0.2 * dx + 0.03, 0.07, 0.2 * dz - 0.02],
+                        [0.2 * dx - 0.03, 0.07, 0.2 * dz - 0.02],
+                    ],
+                    panel,
+                );
+            }
+            flag(b, [0.0, 0.18, 0.0], 0.09, "water_foam");
+        }
+    }
+}
+
+fn market(b: &mut Builder, look: u8) {
+    let (wall, trim, roof) = stuff(b, look);
+    let size = [0.32, 0.12, 0.22];
+    let z = size[2] / 2.0 + 0.004;
+    match look {
+        1 => {
+            // An iron market hall: thin columns, glass between them, a roof with a lantern.
+            let (iron, glass) = (b.color("rock_dark"), b.color("window_glass"));
+            b.block([0.0; 3], 0.0, [size[0], 0.03, size[2]], wall, Some(trim));
+            b.block(
+                [0.0, 0.03, 0.0],
+                0.0,
+                [size[0] - 0.01, 0.09, size[2] - 0.01],
+                glass,
+                None,
+            );
+            for n in 0..7 {
+                let x = -0.155 + n as f32 * 0.0517;
+                b.beam([x, 0.0, z], [x, size[1], z], 0.006, iron);
+            }
+            b.beam([-0.16, 0.075, z], [0.16, 0.075, z], 0.004, iron);
+            roof_x(b, [0.0; 3], size, 0.06, roof, iron);
+            b.block(
+                [0.0, size[1] + 0.05, 0.0],
+                0.0,
+                [0.16, 0.025, 0.05],
+                glass,
+                Some(roof),
+            );
+            door(b, [0.0, 0.0], [0.06, 0.09], z + 0.002, iron);
+        }
+        2 => {
+            // A supermarket: a long box, a glass front, a sign over it and trolleys outside.
+            b.block([0.0; 3], 0.0, size, wall, Some(roof));
+            let (glass, sign, iron) = (
+                b.color("window_glass"),
+                b.color("cloth_madder"),
+                b.color("rock_light"),
+            );
+            front(b, [-0.15, 0.15], [0.0, 0.07], z, glass);
+            for x in [-0.075, 0.0, 0.075] {
+                b.beam([x, 0.0, z + 0.001], [x, 0.07, z + 0.001], 0.004, trim);
+            }
+            front(b, [-0.11, 0.11], [0.08, 0.112], z, sign);
+            front(b, [-0.09, 0.09], [0.09, 0.102], z + 0.001, b.color("bone"));
+            for n in 0..3 {
+                let x = 0.07 + n as f32 * 0.022;
+                b.block([x, 0.008, z + 0.05], 0.0, [0.016, 0.018, 0.022], iron, None);
+                b.beam(
+                    [x - 0.008, 0.0, z + 0.05],
+                    [x + 0.008, 0.0, z + 0.05],
+                    0.006,
+                    roof,
+                );
+            }
+            b.block(
+                [-0.1, size[1], -0.03],
+                0.0,
+                [0.06, 0.025, 0.05],
+                trim,
+                Some(roof),
+            );
+        }
+        _ => {
+            // Stalls again, as at the beginning, but under a canopy of panels among planters.
+            let (post, panel, wood) = (
+                b.color("bone"),
+                b.color("muted_blue"),
+                b.color("wood_light"),
+            );
+            b.block([0.0; 3], 0.0, [size[0], 0.01, size[2]], trim, Some(wall));
+            for x in [-0.14, 0.0, 0.14] {
+                for pz in [-0.09, 0.09] {
+                    b.beam([x, 0.0, pz], [x, 0.13, pz], 0.008, post);
+                }
+            }
+            card(
+                b,
+                &[
+                    [-0.17, 0.13, 0.12],
+                    [0.17, 0.13, 0.12],
+                    [0.17, 0.16, -0.12],
+                    [-0.17, 0.16, -0.12],
+                ],
+                panel,
+            );
+            for n in 1..6 {
+                let x = -0.17 + n as f32 * 0.0567;
+                b.beam([x, 0.131, 0.12], [x, 0.161, -0.12], 0.003, post);
+            }
+            let goods = [
+                b.color("berry"),
+                b.color("leaf_light"),
+                b.color("pale_gold"),
+            ];
+            for (n, x) in [-0.08, 0.08].into_iter().enumerate() {
+                b.block([x, 0.01, 0.02], 0.0, [0.09, 0.03, 0.04], wood, Some(wood));
+                for k in 0..3 {
+                    leafy(
+                        b,
+                        [x - 0.028 + k as f32 * 0.028, 0.048, 0.02],
+                        [0.011, 0.009, 0.011],
+                        k as f32,
+                        [goods[(n + k) % 3]; 3],
+                    );
+                }
+            }
+            let leaf = b.color("leaf_mid");
+            for x in [-0.15, 0.15] {
+                b.block([x, 0.01, 0.1], 0.0, [0.03, 0.02, 0.03], wall, Some(wall));
+                leafy(
+                    b,
+                    [x, 0.045, 0.1],
+                    [0.018, 0.02, 0.018],
+                    x,
+                    [b.shade(leaf), leaf, b.tint(leaf)],
+                );
+            }
+        }
+    }
+}
+
+fn workshop(b: &mut Builder, look: u8) {
+    let (wall, trim, roof) = stuff(b, look);
+    let size = [0.24, 0.12, 0.18];
+    let z = size[2] / 2.0 + 0.004;
+    b.block(
+        [0.0; 3],
+        0.0,
+        size,
+        wall,
+        if look == 1 { None } else { Some(trim) },
+    );
+    let iron = b.color("rock_dark");
+    match look {
+        1 => {
+            // A machine shop: a sawtooth of north lights, a short stack, a belt wheel turning.
+            roof_x(b, [0.0; 3], size, 0.05, roof, trim);
+            front(
+                b,
+                [-0.1, -0.02],
+                [0.03, 0.09],
+                z,
+                b.color("window_glass_lo"),
+            );
+            door(b, [0.06, 0.0], [0.06, 0.085], z, iron);
+            Drum::new([-0.09, size[1], -0.04], [0.02, 0.015], 0.13, 8).draw(b, wall, Some(iron));
+            if b.step.is_some() {
+                smoke(b, [-0.09, size[1] + 0.14, -0.04], 2, 0.5);
+            }
+            let hub = [size[0] / 2.0 + 0.008, 0.05, 0.0];
+            cylinder(
+                b,
+                [hub[0] - 0.004, hub[1], hub[2]],
+                [hub[0] + 0.004, hub[1], hub[2]],
+                0.035,
+                10,
+                iron,
+                Some(trim),
+            );
+            let turn = b.phase() * TAU;
+            b.beam(
+                [
+                    hub[0] + 0.005,
+                    hub[1] - 0.03 * turn.sin(),
+                    hub[2] - 0.03 * turn.cos(),
+                ],
+                [
+                    hub[0] + 0.005,
+                    hub[1] + 0.03 * turn.sin(),
+                    hub[2] + 0.03 * turn.cos(),
+                ],
+                0.005,
+                b.color("bone"),
+            );
+        }
+        2 => {
+            // A garage: a roller door half up, a workbench inside, a sign and tyres outside.
+            front(b, [-0.09, 0.03], [0.0, 0.085], z, b.color("soft_black"));
+            let lift = 0.01 * b.wave(0.0).max(0.0);
+            front(b, [-0.09, 0.03], [0.055 + lift, 0.09], z + 0.001, trim);
+            for y in [0.065, 0.075, 0.085] {
+                b.beam(
+                    [-0.09, y + lift * 0.5, z + 0.002],
+                    [0.03, y + lift * 0.5, z + 0.002],
+                    0.0018,
+                    iron,
+                );
+            }
+            door(b, [0.075, 0.0], [0.034, 0.07], z, iron);
+            front(b, [-0.09, 0.1], [0.096, 0.114], z, b.color("cloth_ochre"));
+            for (x, y) in [(-0.105, 0.012), (-0.105, 0.03)] {
+                cylinder(
+                    b,
+                    [x, y, z + 0.02],
+                    [x, y, z + 0.032],
+                    0.014,
+                    8,
+                    b.color("soft_black"),
+                    Some(iron),
+                );
+            }
+            b.block(
+                [0.05, size[1], -0.02],
+                0.0,
+                [0.05, 0.02, 0.05],
+                trim,
+                Some(roof),
+            );
+        }
+        _ => {
+            // A fabrication shop: glass, turf, and an arm that builds without a smith.
+            green_roof(b, size, 2);
+            front(b, [-0.1, 0.04], [0.012, 0.09], z, b.color("window_glass"));
+            door(b, [0.075, 0.0], [0.034, 0.07], z, b.color("wood_light"));
+            let arm = b.color("pale_gold");
+            let reach = 0.5 + 0.5 * b.wave(0.0);
+            let base = [-0.03, 0.0, z + 0.05];
+            Drum::new(base, [0.014, 0.011], 0.02, 8).draw(b, iron, Some(arm));
+            let elbow = [base[0] + 0.012, 0.07 - 0.015 * reach, base[2]];
+            let hand = [base[0] + 0.04, 0.05 - 0.02 * reach, base[2] + 0.01];
+            b.beam([base[0], 0.02, base[2]], elbow, 0.008, arm);
+            b.beam(elbow, hand, 0.006, arm);
+            b.block(
+                [0.03, 0.0, z + 0.06],
+                0.0,
+                [0.03, 0.012 + 0.01 * reach, 0.03],
+                trim,
+                Some(trim),
+            );
+        }
+    }
+}
+
+fn granary(b: &mut Builder, look: u8) {
+    let (wall, trim, roof) = stuff(b, look);
+    match look {
+        1 => {
+            // A brick grain store on a stone plinth, a hoist over its loading door.
+            let size = [0.2, 0.16, 0.15];
+            b.block([0.0; 3], 0.0, size, wall, None);
+            b.gable([0.0; 3], 0.0, size, 0.06, roof, trim);
+            let z = size[2] / 2.0 + 0.004;
+            door(b, [0.0, 0.0], [0.05, 0.07], z, b.color("wood_dark"));
+            door(b, [0.0, 0.095], [0.04, 0.05], z, b.color("wood_dark"));
+            let wood = b.color("wood_dark");
+            b.beam([0.0, 0.2, z - 0.02], [0.0, 0.2, z + 0.04], 0.008, wood);
+            let swing = 0.006 * b.wave(0.0);
+            b.beam(
+                [0.0, 0.2, z + 0.035],
+                [swing, 0.12, z + 0.035],
+                0.002,
+                b.color("thatch_dark"),
+            );
+            ball(
+                b,
+                [swing, 0.11, z + 0.035],
+                [0.014, 0.012, 0.012],
+                0.0,
+                [
+                    b.color("dust"),
+                    b.color("aged_paper"),
+                    b.color("aged_paper"),
+                ],
+            );
+        }
+        2 => {
+            // A grain elevator: concrete bins in a row and the head house over them.
+            for x in [-0.07, 0.0, 0.07] {
+                Drum::new([x, 0.0, 0.0], [0.04, 0.04], 0.24, 10).draw(b, wall, Some(trim));
+            }
+            b.block([0.0, 0.24, 0.0], 0.0, [0.2, 0.05, 0.05], trim, Some(roof));
+            b.block([0.12, 0.0, 0.0], 0.0, [0.05, 0.32, 0.06], wall, Some(roof));
+            b.beam([0.12, 0.3, 0.0], [0.0, 0.29, 0.0], 0.012, roof);
+        }
+        _ => {
+            // A cool store sunk in the ground, turf over it, a vent turning and a wide door.
+            let size = [0.22, 0.08, 0.16];
+            b.block([0.0; 3], 0.0, size, wall, Some(trim));
+            green_roof(b, size, 1);
+            let z = size[2] / 2.0 + 0.004;
+            front(b, [-0.05, 0.05], [0.0, 0.065], z, b.color("rock_light"));
+            for y in [0.02, 0.04] {
+                b.beam([-0.05, y, z + 0.001], [0.05, y, z + 0.001], 0.002, trim);
+            }
+            let turn = b.phase() * TAU;
+            let hub = [0.08, size[1] + 0.05, -0.03];
+            b.beam([hub[0], size[1], hub[2]], hub, 0.008, trim);
+            b.beam(
+                [
+                    hub[0] - 0.02 * turn.cos(),
+                    hub[1],
+                    hub[2] - 0.02 * turn.sin(),
+                ],
+                [
+                    hub[0] + 0.02 * turn.cos(),
+                    hub[1],
+                    hub[2] + 0.02 * turn.sin(),
+                ],
+                0.006,
+                roof,
+            );
+        }
+    }
+}
+
+fn mill(b: &mut Builder, look: u8) {
+    let (wall, trim, roof) = stuff(b, look);
+    match look {
+        1 => {
+            // A steam mill: four floors of brick, small windows, a stack and sacks at the door.
+            let size = [0.16, 0.26, 0.14];
+            b.block([0.0; 3], 0.0, size, wall, None);
+            b.gable([0.0; 3], 0.0, size, 0.05, roof, trim);
+            let z = size[2] / 2.0 + 0.004;
+            door(b, [0.0, 0.0], [0.04, 0.065], z, b.color("wood_dark"));
+            for floor in 0..3 {
+                for x in [-0.045, 0.045] {
+                    pane(b, x, 0.085 + floor as f32 * 0.055, [0.022, 0.03], z);
+                }
+            }
+            chimney(b, [0.1, 0.0, -0.03], 0.3);
+            for (x, pz) in [(-0.05, z + 0.03), (-0.03, z + 0.045)] {
+                ball(
+                    b,
+                    [x, 0.012, pz],
+                    [0.016, 0.013, 0.012],
+                    0.0,
+                    [
+                        b.color("dust"),
+                        b.color("aged_paper"),
+                        b.color("aged_paper"),
+                    ],
+                );
+            }
+        }
+        2 => {
+            // A flour mill: a tall concrete block, a silo beside it and a pipe between them.
+            b.block([-0.04, 0.0, 0.0], 0.0, [0.14, 0.3, 0.14], wall, Some(roof));
+            for floor in 0..4 {
+                front(
+                    b,
+                    [-0.095, 0.015],
+                    [0.07 + floor as f32 * 0.055, 0.095 + floor as f32 * 0.055],
+                    0.074,
+                    b.color("window_glass"),
+                );
+            }
+            Drum::new([0.09, 0.0, 0.0], [0.045, 0.045], 0.24, 10).draw(b, trim, Some(roof));
+            b.beam([0.03, 0.27, 0.0], [0.09, 0.24, 0.0], 0.014, roof);
+            door(b, [-0.04, 0.0], [0.045, 0.06], 0.074, b.color("rock_dark"));
+        }
+        _ => {
+            // A wind turbine: the mill again, grinding nothing, its three blades turning.
+            let hub = [0.0, 0.36, 0.02];
+            Drum::new([0.0; 3], [0.02, 0.01], hub[1], 8).draw(b, wall, Some(trim));
+            b.block(
+                [0.0, hub[1] - 0.012, 0.0],
+                0.0,
+                [0.03, 0.024, 0.06],
+                trim,
+                Some(wall),
+            );
+            let turn = b.phase() * TAU / 3.0;
+            for n in 0..3 {
+                let a = turn + n as f32 * TAU / 3.0;
+                let tip = [
+                    hub[0] + 0.085 * a.cos(),
+                    hub[1] + 0.085 * a.sin(),
+                    hub[2] + 0.014,
+                ];
+                b.beam([hub[0], hub[1], hub[2] + 0.014], tip, 0.01, wall);
+            }
+            b.block([0.06, 0.0, 0.0], 0.0, [0.05, 0.04, 0.05], trim, Some(roof));
+        }
+    }
+}
+
+fn watch(b: &mut Builder, look: u8) {
+    let (wall, trim, roof) = stuff(b, look);
+    match look {
+        1 => {
+            // A guard house with a lookout turret, a lamp over the door and a barred window.
+            let size = [0.16, 0.11, 0.13];
+            b.block([0.0; 3], 0.0, size, wall, None);
+            hip(b, [0.0; 3], size, 0.05, roof);
+            b.block(
+                [0.05, 0.0, -0.02],
+                0.0,
+                [0.05, 0.26, 0.05],
+                wall,
+                Some(trim),
+            );
+            b.cone(
+                [0.05, 0.26, -0.02],
+                0.04,
+                0.05,
+                4,
+                roof,
+                std::f32::consts::FRAC_PI_4,
+            );
+            let z = size[2] / 2.0 + 0.004;
+            door(b, [-0.03, 0.0], [0.04, 0.07], z, b.color("cloth_indigo"));
+            pane(b, 0.035, 0.035, [0.026, 0.035], z);
+            let lit = if b.wave(0.0) > -0.5 {
+                b.color("pale_gold")
+            } else {
+                trim
+            };
+            ball(
+                b,
+                [-0.03, 0.085, z + 0.008],
+                [0.006, 0.006, 0.006],
+                0.0,
+                [lit; 3],
+            );
+        }
+        2 => {
+            // A concrete post with a glazed lookout on top and a siren that turns.
+            b.block([0.0; 3], 0.0, [0.07, 0.26, 0.07], wall, Some(trim));
+            b.block(
+                [0.0, 0.26, 0.0],
+                0.0,
+                [0.11, 0.045, 0.11],
+                b.color("window_glass"),
+                Some(roof),
+            );
+            b.block(
+                [0.0, 0.305, 0.0],
+                0.0,
+                [0.125, 0.008, 0.125],
+                trim,
+                Some(roof),
+            );
+            let turn = b.phase() * TAU;
+            let red = b.color("lava_hot");
+            b.block(
+                [0.02 * turn.cos(), 0.313, 0.02 * turn.sin()],
+                -turn,
+                [0.02, 0.014, 0.012],
+                red,
+                Some(red),
+            );
+            door(b, [0.0, 0.0], [0.035, 0.06], 0.039, b.color("rock_dark"));
+            b.block([0.08, 0.0, 0.02], 0.0, [0.07, 0.05, 0.06], wall, Some(roof));
+        }
+        _ => {
+            // A slim mast with an eye that sweeps the town and a ring of lights.
+            Drum::new([0.0; 3], [0.016, 0.008], 0.34, 8).draw(b, wall, Some(trim));
+            let sweep = 1.2 * b.wave(0.0);
+            let eye = [0.03 * sweep.cos(), 0.35, 0.03 * sweep.sin()];
+            ball(
+                b,
+                [0.0, 0.35, 0.0],
+                [0.018, 0.014, 0.018],
+                0.0,
+                [trim, wall, wall],
+            );
+            b.beam([0.0, 0.35, 0.0], eye, 0.008, b.color("rock_dark"));
+            let lit = if b.wave(0.3) > 0.0 {
+                b.color("water_foam")
+            } else {
+                b.color("muted_blue")
+            };
+            Drum::new([0.0, 0.3, 0.0], [0.022, 0.022], 0.006, 8).draw(b, lit, None);
+            b.block([0.05, 0.0, 0.0], 0.0, [0.04, 0.03, 0.04], trim, Some(roof));
+        }
+    }
+}
+
+fn school(b: &mut Builder, look: u8) {
+    let (wall, trim, roof) = stuff(b, look);
+    let size = [0.3, 0.12, 0.17];
+    let z = size[2] / 2.0 + 0.004;
+    match look {
+        1 => {
+            // A brick school: tall windows, two doors, a bell cote and a railed yard.
+            b.block([0.0; 3], 0.0, size, wall, None);
+            roof_x(b, [0.0; 3], size, 0.07, roof, trim);
+            for x in [-0.12, 0.12] {
+                door(b, [x, 0.0], [0.034, 0.07], z, b.color("cloth_indigo"));
+            }
+            for x in [-0.06, -0.02, 0.02, 0.06] {
+                pane(b, x, 0.03, [0.026, 0.065], z);
+            }
+            let (wood, brass, iron) =
+                (b.color("wood_dark"), b.color("brass"), b.color("rock_dark"));
+            let ridge = size[1] + 0.07;
+            for x in [-0.018, 0.018] {
+                b.beam([x, ridge - 0.02, 0.0], [x, ridge + 0.045, 0.0], 0.006, wood);
+            }
+            b.gable(
+                [0.0, ridge + 0.045, 0.0],
+                0.0,
+                [0.05, 0.0, 0.02],
+                0.02,
+                roof,
+                wood,
+            );
+            let ring = 0.008 * b.wave(0.0);
+            b.cone([ring, ridge + 0.008, 0.0], 0.012, 0.026, 6, brass, 0.0);
+            for n in 0..9 {
+                let x = -0.16 + n as f32 * 0.04;
+                b.beam([x, 0.0, z + 0.06], [x, 0.03, z + 0.06], 0.003, iron);
+            }
+            b.beam([-0.16, 0.03, z + 0.06], [0.16, 0.03, z + 0.06], 0.003, iron);
+        }
+        2 => {
+            // A long low school: a band of windows, a porch, and a yard with a goal and a ball.
+            b.block([0.0; 3], 0.0, size, wall, Some(roof));
+            front(b, [-0.14, 0.14], [0.05, 0.095], z, b.color("window_glass"));
+            for n in 0..8 {
+                let x = -0.14 + n as f32 * 0.04;
+                b.beam([x, 0.05, z + 0.001], [x, 0.095, z + 0.001], 0.003, trim);
+            }
+            door(b, [0.0, 0.0], [0.05, 0.045], z, b.color("cloth_madder"));
+            b.block(
+                [0.0, 0.048, z + 0.02],
+                0.0,
+                [0.08, 0.006, 0.04],
+                trim,
+                Some(trim),
+            );
+            let post = b.color("bone");
+            for x in [0.08, 0.13] {
+                b.beam([x, 0.0, z + 0.08], [x, 0.035, z + 0.08], 0.004, post);
+            }
+            b.beam(
+                [0.08, 0.035, z + 0.08],
+                [0.13, 0.035, z + 0.08],
+                0.004,
+                post,
+            );
+            let roll = 0.02 * b.wave(0.0);
+            ball(
+                b,
+                [-0.06 + roll, 0.008, z + 0.07],
+                [0.008, 0.008, 0.008],
+                0.0,
+                [b.color("bone"); 3],
+            );
+        }
+        _ => {
+            // An open classroom: a ring of seats under a canopy of leaves and panels.
+            let (wood, leaf) = (b.color("wood_light"), b.color("leaf_mid"));
+            b.block([0.0; 3], 0.0, [0.3, 0.008, 0.24], trim, Some(wall));
+            for n in 0..7 {
+                let a = 0.4 + n as f32 * 0.38;
+                b.block(
+                    [0.09 * a.cos(), 0.008, 0.02 + 0.09 * a.sin()],
+                    -a,
+                    [0.03, 0.014, 0.014],
+                    wood,
+                    Some(wood),
+                );
+            }
+            b.block(
+                [0.0, 0.008, 0.02],
+                0.0,
+                [0.03, 0.03, 0.02],
+                wall,
+                Some(wood),
+            );
+            for (x, pz) in [(-0.13, -0.1), (0.13, -0.1), (-0.13, 0.1), (0.13, 0.1)] {
+                b.beam([x, 0.0, pz], [x, 0.12, pz], 0.008, wall);
+            }
+            let tones = [b.shade(leaf), leaf, b.tint(leaf)];
+            leafy(b, [0.0, 0.135, 0.0], [0.17, 0.022, 0.135], 0.3, tones);
+            green_roof(b, [0.2, 0.13, 0.14], 2);
+            let _ = roof;
+        }
+    }
+}

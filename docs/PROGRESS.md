@@ -3028,4 +3028,11 @@ lectura tras el arranque, únicamente para capturas.
 **Preguntas abiertas.** El ayuntamiento, los edificios de oficio, los objetos de la plaza y la ropa de los oficios no
 cambian con la era: en la era del horizonte sigue habiendo un herrero con mandil junto a un pozo. Los dibujos de
 lejos de las personas tampoco cambian. No se ha visto una partida que cambie de era jugando.
+**El ayuntamiento y los oficios por era (25 de diciembre de 2026).** Ayuntamiento, mercado, herrería, granero, molino,
+torre de vigía y escuela tienen una forma en cada uno de los tres aspectos posteriores: 21 modelos en `kit/eras.rs`.
+**Decisiones.** La capilla y el faro se dejan como están a propósito. Ninguna forma nueva supera al faro en altura
+(el aerogenerador se quedó en 9,9 m por eso). El herrero sigue yendo al mismo punto delante de su taller.
+**Preguntas abiertas.** Los objetos de la plaza (pozo, banco, puesto), los oficios vestidos y los dibujos de lejos
+siguen sin cambiar con la era. En la era del horizonte el molino es un aerogenerador que ya no muele: la técnica
+sigue llamándose molino de agua.
 **Siguiente.** Medir el rendimiento con una GPU real.

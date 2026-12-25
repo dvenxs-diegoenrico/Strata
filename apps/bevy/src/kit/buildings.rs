@@ -2060,7 +2060,7 @@ fn abandoned(b: &mut Builder) {
 }
 
 /// A pane of glass on a front wall with a pale frame: the cheap window of a house with many.
-fn pane(b: &mut Builder, x: f32, y: f32, size: [f32; 2], z: f32) {
+pub(crate) fn pane(b: &mut Builder, x: f32, y: f32, size: [f32; 2], z: f32) {
     let (frame, glass) = (b.color("bone"), b.color("window_glass"));
     front(
         b,

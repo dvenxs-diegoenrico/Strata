@@ -82,7 +82,7 @@ pub const MODELS: &[Model] = &[
 ];
 
 /// A row of columns along a front wall, on a step, under an entablature.
-fn portico(b: &mut Builder, half: f32, z: f32, high: f32, count: usize) {
+pub(crate) fn portico(b: &mut Builder, half: f32, z: f32, high: f32, count: usize) {
     let (stone, light) = (b.color("rock_light"), b.color("bone"));
     b.block(
         [0.0, 0.0, z + 0.02],

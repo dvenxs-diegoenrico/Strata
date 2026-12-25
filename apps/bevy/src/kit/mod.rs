@@ -10,6 +10,7 @@
 pub mod animals;
 pub mod buildings;
 pub mod disasters;
+pub mod eras;
 pub mod figures;
 pub mod motion;
 pub mod nature;
@@ -47,10 +48,11 @@ pub enum Group {
     Ages,
     Wild,
     Works,
+    Eras,
 }
 
 impl Group {
-    pub const ALL: [Group; 12] = [
+    pub const ALL: [Group; 13] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
@@ -63,6 +65,7 @@ impl Group {
         Group::Ages,
         Group::Wild,
         Group::Works,
+        Group::Eras,
     ];
 
     /// The name used on the command line and in file names.
@@ -80,6 +83,7 @@ impl Group {
             Group::Ages => "edades",
             Group::Wild => "parajes",
             Group::Works => "tecnicas",
+            Group::Eras => "eras",
         }
     }
 
@@ -101,6 +105,7 @@ impl Group {
             Group::Ages => figures::AGES,
             Group::Wild => wild::MODELS,
             Group::Works => works::MODELS,
+            Group::Eras => eras::MODELS,
         }
     }
 }
@@ -149,6 +154,7 @@ impl Group {
             Group::Wild => (0.1, 8.0),
             // From a greenhouse to a broadcasting mast.
             Group::Works => (2.2, 16.0),
+            Group::Eras => (2.0, 16.0),
         }
     }
 }

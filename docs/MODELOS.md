@@ -15,11 +15,12 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Terrenos | `terrenos` | 16 | `terrain.rs` |
 | Poses | `poses` | 8 (las poses de una vida, sobre aldeanos de distintos oficios) | `figures.rs` |
 | Animales | `animales` | 4 (gallina, oveja, perro, gato) | `animals.rs` |
+| Eras | `eras` | 21 (ayuntamiento y seis edificios de oficio, en tres aspectos) | `eras.rs` |
 | Técnicas | `tecnicas` | 14 (un edificio por técnica) | `works.rs` |
 | Parajes | `parajes` | 14 (garza, nenúfares, pasaderas, cascada, puente, roca de las gaviotas, resaca, redes, tronco caído, mariposas, osamenta, mojón, riscos, hielo) | `wild.rs` |
 | Edades | `edades` | 9 (una vida a ocho edades, a su tamaño real unas junto a otras, y un herido) | `figures.rs` |
 
-Total: 198 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
+Total: 219 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
 (`escala.png`), siete bucles animados (`.gif`, entre ellos `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas, y
 `costa_viva.gif`, un pueblo costero con sus gaviotas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 
@@ -337,8 +338,23 @@ isla, de siete; la vista las agrupa en cuatro aspectos, y casas y ropa tienen un
 | 4-5 (emisión, red) | Casa moderna con antena, garaje y seto | Bloque de pisos con balcones | Chaqueta con solapas y cuello blanco; él, corbata |
 | 6-7 (automatizada, horizonte) | Casa solar con cubierta verde, placas y un molinillo | Torre jardín escalonada | Traje de una pieza con costuras de luz |
 
-El carbón humea con el ladrillo y deja de humear después. Ruinas, obras y casas vacías no cambian con la era, ni el
-ayuntamiento ni los edificios de oficio. Quien tiene oficio conserva su atuendo en todas las eras. `--era 1-4` enseña
+El carbón humea con el ladrillo y deja de humear después. Ruinas, obras y casas vacías no cambian con la era.
+
+El ayuntamiento y los edificios de oficio también tienen una forma en cada aspecto (`kit/eras.rs`, grupo `eras`,
+`eras.png`; `eras::in_look` elige):
+
+| Edificio | Era 3 | Eras 4-5 | Eras 6-7 |
+| --- | --- | --- | --- |
+| Ayuntamiento | Casa consistorial con torre del reloj y pórtico | Bloque de hormigón y cristal con marquesina y banderas | Asamblea redonda bajo césped |
+| Mercado | Mercado de hierro y cristal | Supermercado | Puestos bajo una cubierta de placas |
+| Herrería | Taller mecánico con chimenea y volante | Taller con persiana y neumáticos | Taller de fabricación con un brazo |
+| Granero | Almacén de ladrillo con polea | Elevador de grano | Depósito climatizado bajo césped |
+| Molino | Molino de vapor | Harinera con silo | Aerogenerador |
+| Torre de vigía | Cuartelillo con torreón | Puesto de guardia con sirena | Mástil de vigilancia |
+| Escuela | Escuela de ladrillo con campana | Colegio con patio | Aula abierta bajo hojas y placas |
+
+La capilla y el faro duran como son: las iglesias y los faros viejos sobreviven a las eras. Los edificios de las
+técnicas ya son de su era. Quien tiene oficio conserva su atuendo en todas las eras. `--era 1-4` enseña
 un aspecto sin esperar siglos (solo en capturas).
 
 **Gestos e interacciones** (`people.rs`: `Act`, `enliven`; `plaza_viva.gif`, `poses.png`). Lo que hace cada persona

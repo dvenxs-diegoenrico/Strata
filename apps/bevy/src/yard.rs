@@ -339,8 +339,10 @@ pub fn mesh(
             let at = scenery::tile_point(terrain, tile);
             let yaw = turn(tile);
             // What moves in a town's work moves here too: the sails of the mill turn.
-            let moving = step.filter(|_| MOVING.contains(&id));
-            kit::place(&mut out, stock.get_at(id, "", &[], moving), at, yaw);
+            let moving = step.filter(|_| MOVING.contains(&id) || houses.look > 0);
+            // A town's work is housed as its era builds.
+            let drawn = kit::eras::in_look(id, houses.look);
+            kit::place(&mut out, stock.get_at(drawn, "", &[], moving), at, yaw);
             if id == "building_granary" {
                 for pile in 0..yard.sacks {
                     let angle = yaw + 0.9 + f32::from(pile) * 0.7;
@@ -424,7 +426,8 @@ fn show_yards(
     let turning = yards
         .towns
         .iter()
-        .any(|yard| yard.mill || yard.workshop || yard.works != 0);
+        .any(|yard| yard.mill || yard.workshop || yard.works != 0)
+        || houses.look > 0;
     let step = turning.then(|| kit::motion::step_at(crate::people::stepped(time.elapsed_secs())));
     let now = (yards, sim.generation(), houses, climate.settled, step);
     if shown.as_ref() == Some(&now) {
@@ -846,6 +849,73 @@ mod tests {
         assert_eq!(
             stand(terrain, &climate, &houses, &yards, town, "building_mill"),
             None
+        );
+    }
+
+    #[test]
+    fn the_hall_and_the_trade_buildings_change_with_the_era() {
+        use crate::kit::eras::{in_look, CHANGING};
+        let palette = Palette::load().unwrap();
+        let tall = |id: &str| metres(&build(find(id).unwrap(), &palette).0);
+        let wide = |id: &str| {
+            let (low, high) = bounds(&build(find(id).unwrap(), &palette).0);
+            (high[0] - low[0]).max(high[2] - low[2])
+        };
+        let mut forms = std::collections::BTreeSet::new();
+        for base in CHANGING {
+            assert!(find(base).is_some(), "{base}");
+            assert_eq!(in_look(base, 0), base);
+            for look in 1..4 {
+                let id = in_look(base, look);
+                assert_ne!(id, base, "{base} has no form in look {look}");
+                assert!(find(id).is_some(), "{id}");
+                forms.insert(id);
+                // It fits the tile it is given, and nothing overtops the lighthouse.
+                assert!(wide(id) < 0.62, "{id} is {} wide", wide(id));
+                if base != "building_civic" {
+                    assert!(
+                        tall(id) <= tall("building_lighthouse"),
+                        "{id} is {} m",
+                        tall(id)
+                    );
+                }
+            }
+            assert_eq!(in_look(base, 9), in_look(base, 3));
+        }
+        assert_eq!(forms.len(), CHANGING.len() * 3);
+        // A chapel and a lighthouse outlast the eras as they are, and so does what has no form.
+        for id in [
+            "building_chapel",
+            "building_lighthouse",
+            "works_factory",
+            "building_ruin",
+        ] {
+            assert_eq!(in_look(id, 2), id);
+        }
+        // Every building the yards change is one the yards draw, bar the hall.
+        for base in CHANGING.iter().filter(|base| **base != "building_civic") {
+            assert!(Yard::FULL.models().contains(base), "{base}");
+        }
+        // The towns and yards draw the look they are in.
+        let (sim, _) = island();
+        let world = sim.world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (climate, houses) = (Climate::of(world), Houses::of(world));
+        let full = Yards::everywhere(Yard::FULL);
+        let mut yards = Vec::new();
+        let mut halls = Vec::new();
+        for look in 0..4 {
+            let now = Houses { look, ..houses };
+            yards.push(mesh(terrain, &palette, &climate, &now, &full, None));
+            halls.push(scenery::towns(terrain, &palette, &climate, &now));
+        }
+        assert!(yards.windows(2).all(|pair| pair[0] != pair[1]));
+        assert!(halls.windows(2).all(|pair| pair[0] != pair[1]));
+        // What turns keeps turning in the later looks.
+        let later = Houses { look: 3, ..houses };
+        assert_ne!(
+            mesh(terrain, &palette, &climate, &later, &full, Some(1)),
+            mesh(terrain, &palette, &climate, &later, &full, Some(5))
         );
     }
 }
