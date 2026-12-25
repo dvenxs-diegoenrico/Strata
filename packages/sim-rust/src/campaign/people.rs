@@ -459,6 +459,14 @@ impl Campaign {
         }
     }
 
+    /// Wounds a healthy person until `until`; the wound then heals or kills as illnesses do.
+    pub(super) fn injure(&mut self, id: usize, until: u32, event: usize) {
+        let life = &mut self.lives[id];
+        life.condition = Some(Condition::Wound);
+        life.illness_until = until;
+        life.illness_event = Some(event);
+    }
+
     pub(super) fn die(
         &mut self,
         world: &mut World,

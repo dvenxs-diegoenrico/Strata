@@ -178,6 +178,9 @@ mod tests {
             treasury: false,
             posito: false,
             hamlets: false,
+            building: false,
+            husbandry: false,
+            wounds: false,
             ..CampaignOptions::ALL
         };
         let world = World::new_campaign_with_options(5, 1_100, Difficulty::Gentle, off);

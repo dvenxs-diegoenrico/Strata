@@ -36,6 +36,9 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    building: false,
+    husbandry: false,
+    wounds: false,
     codes: false,
 };
 const FLOODS: CampaignOptions = CampaignOptions {
@@ -59,6 +62,9 @@ const FLOODS: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    building: false,
+    husbandry: false,
+    wounds: false,
     codes: false,
     ..FUNERALS
 };

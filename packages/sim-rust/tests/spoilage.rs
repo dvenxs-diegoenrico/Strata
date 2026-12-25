@@ -36,6 +36,9 @@ const FLOODS: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    building: false,
+    husbandry: false,
+    wounds: false,
     codes: false,
 };
 const SPOILAGE: CampaignOptions = CampaignOptions {
@@ -58,6 +61,9 @@ const SPOILAGE: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    building: false,
+    husbandry: false,
+    wounds: false,
     codes: false,
     ..FLOODS
 };

@@ -36,7 +36,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 33] = [
+pub const LAYERS: [Layer; 36] = [
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -225,6 +225,24 @@ pub const LAYERS: [Layer; 33] = [
         "Aldeas: un pueblo sin sitio funda una aldea en su tierra libre y gana casas",
         []
     ),
+    layer!(
+        "building",
+        building,
+        "Obras de pago: el hogar que estrena casa paga su obra a la casa del pueblo",
+        []
+    ),
+    layer!(
+        "husbandry",
+        husbandry,
+        "Ganadería: los rebaños dan comida cada mes y carne en las hambrunas",
+        []
+    ),
+    layer!(
+        "wounds",
+        wounds,
+        "Heridos: quien sobrevive a un incendio o al volcán puede quedar herido",
+        []
+    ),
 ];
 
 impl CampaignOptions {
@@ -261,6 +279,9 @@ impl CampaignOptions {
         treasury: false,
         posito: false,
         hamlets: false,
+        building: false,
+        husbandry: false,
+        wounds: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
@@ -297,6 +318,9 @@ impl CampaignOptions {
         treasury: true,
         posito: true,
         hamlets: true,
+        building: true,
+        husbandry: true,
+        wounds: true,
         codes: true,
     };
 

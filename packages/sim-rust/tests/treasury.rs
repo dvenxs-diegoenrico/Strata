@@ -9,6 +9,9 @@ const WITHOUT: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    building: false,
+    husbandry: false,
+    wounds: false,
     ..CampaignOptions::GAME
 };
 
