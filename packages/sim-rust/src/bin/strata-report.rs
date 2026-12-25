@@ -10,7 +10,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -52,6 +52,7 @@ struct Options {
     letters: bool,
     politics: bool,
     learned_health: bool,
+    treasury: bool,
     land: bool,
     offices: bool,
     stats: bool,
@@ -105,6 +106,7 @@ fn options() -> Result<Option<Options>, String> {
         letters: false,
         politics: false,
         learned_health: false,
+        treasury: false,
         stats: false,
         stories: false,
         series: false,
@@ -173,6 +175,7 @@ fn options() -> Result<Option<Options>, String> {
                 options.letters |= game.letters;
                 options.politics |= game.politics;
                 options.learned_health |= game.learned_health;
+                options.treasury |= game.treasury;
             }
             "--careers" => options.careers = true,
             "--trade" => options.trade = true,
@@ -210,6 +213,7 @@ fn options() -> Result<Option<Options>, String> {
             "--letters" => options.letters = true,
             "--politics" => options.politics = true,
             "--learned-health" => options.learned_health = true,
+            "--treasury" => options.treasury = true,
             "--land" => options.land = true,
             "--offices" => options.offices = true,
             "--stories" => options.stories = true,
@@ -583,6 +587,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 letters: options.letters,
                 politics: options.politics,
                 learned_health: options.learned_health,
+                treasury: options.treasury,
             },
         )
     };

@@ -1,5 +1,44 @@
 # STRATA — progress log
 
+## Tesorería y crisis: el gravamen de los ricos ya no subleva a la calle, y la auditoría mide bien el hambre (capa `treasury`, bandera 10)
+
+**Medido primero.** Una sonda mes a mes por pueblo (6 semillas, 36 000 meses) mostró que el descontento era la pequeña
+diferencia entre dos flujos enormes: el gravamen cobrado, que contaba como enfado de todo el pueblo (unos 139 puntos al
+mes), y el socorro pagado con ese mismo dinero (unos 180). En la semilla 1 el gravamen de riqueza recaudó 3,7 millones
+y las limosnas gastaron 4,6 millones; las obras, solo 75 000. La tesorería mediana tenía 1 moneda por habitante. Pero el
+gravamen solo lo pagan los hogares con más de 15 000 monedas: un impuesto a los ricos que compra pan para los pobres
+contaba como motivo de motín para los pobres.
+
+**Construido.** Opción `treasury` (bandera 10 de la disposición 2; necesita el Estado; activa en el juego y en `all`): el
+descontento popular cuenta solo el gravamen que pagan los hogares fuera del quinto más rico del pueblo. Las partidas sin
+la bandera se reproducen igual.
+
+**Auditoría corregida** (`src/audit/mod.rs`, `registries.mjs`). El final «hambruna» se daba con un año de sequía en
+cualquier pueblo aunque nadie pasara hambre (la lluvia sale de un flujo fijo por semilla), y se contaban pueblos vacíos:
+una sequía sobre un pueblo abandonado daba hambruna, así que cuantos más pueblos sobrevivían, más hambrunas. Ahora la
+hambruna exige que en ese año de sequía muera de hambre al menos el 1 % del pueblo (`starvationPermille` 10), y los
+pueblos vacíos no se muestrean. Con la medida corregida, los finales anteriores eran: continuidad 320 ‰, guerra civil
+340 ‰, ciclo de motines 220 ‰, destitución 100 ‰, hambruna 20 ‰.
+
+**Probado y descartado.** Limitar las limosnas a una parte de la tesorería cada mes (500 ‰ y 250 ‰): continuidad 400 y
+320 ‰ (peor) y ningún estatuto se movió, porque nada baja nunca el gasto en obras.
+
+**Medido** (50 semillas × 100 años, determinismo idéntico):
+
+| | Antes (medida corregida) | Ahora |
+|---|---|---|
+| Continuidad / guerra civil / ciclo de motines (‰), mapa del juego | 320 / 340 / 220 | 440 / 280 / 220 |
+| Motines (mediana), mapa del juego | 100 | 30 |
+| Destituciones / alzamientos / guerras | 26 / 10 / 17 | 9 / 3 / 9 |
+| Población mediana (peor semilla), mapa del juego | 1690 (554) | 1791 (897) |
+| Motines y población, mapa del Lab | 134, 1542 | 40, 1639 |
+
+`docs/audit/game_map_treasury_2026-12-25.*` y `original_treasury_2026-12-25.*`. Las cuatro pruebas de M2 siguen pasando.
+
+**Preguntas abiertas.** Las tesorerías siguen vacías y el gasto en obras está al máximo en todos los pueblos: nada lo
+baja nunca, así que los concejos siguen sin decisiones reales sobre él. El ciclo de motines (220 ‰) se concentra en
+pocos pueblos. En el mapa del Lab una semilla se hunde a 55 habitantes.
+
 ## Saber leer cura: la mortalidad sigue bajando mientras la isla aprende (capa `learned_health`, bandera 9)
 
 **Por qué.** La tasa de muertes bajaba de 73 a 23 por mil al año solo gracias a la medicina, y se estancaba hacia la

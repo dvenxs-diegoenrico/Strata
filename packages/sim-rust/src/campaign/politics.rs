@@ -52,6 +52,11 @@ impl Campaign {
         self.politics
     }
 
+    /// Whether the treasury rules are on in this game (`CampaignOptions::treasury`).
+    pub fn treasury_enabled(&self) -> bool {
+        self.treasury_rules
+    }
+
     /// Whether reading helps health in this game (`CampaignOptions::learned_health`).
     pub fn learned_health_enabled(&self) -> bool {
         self.learned_health
@@ -170,6 +175,7 @@ mod tests {
         let off = CampaignOptions {
             politics: false,
             learned_health: false,
+            treasury: false,
             ..CampaignOptions::ALL
         };
         let world = World::new_campaign_with_options(5, 1_100, Difficulty::Gentle, off);

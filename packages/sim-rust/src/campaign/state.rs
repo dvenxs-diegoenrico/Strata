@@ -103,6 +103,9 @@ pub struct CampaignOptions {
     /// mothers who read lose fewer small children and die less in childbirth. Needs the letters
     /// ladder.
     pub learned_health: bool,
+    /// Treasury rules: popular unrest counts only the levy the street pays (not the richest fifth's).
+    /// Needs the state.
+    pub treasury: bool,
 }
 
 impl CampaignOptions {
@@ -139,6 +142,7 @@ impl CampaignOptions {
         letters: true,
         politics: true,
         learned_health: true,
+        treasury: true,
     };
 }
 
@@ -204,6 +208,17 @@ impl Campaign {
         let (levy, works) = (&rules().wealth_levy, &rules().works);
         let mut collected = [0u64; TOWN_COUNT];
         let mut fined = [0u64; TOWN_COUNT];
+        let mut felt = [0u64; TOWN_COUNT];
+        let rich_line: [u64; TOWN_COUNT] = std::array::from_fn(|town| {
+            let mut coins: Vec<u64> = self
+                .active_homes
+                .iter()
+                .filter(|&&h| self.homes[h].town == town)
+                .map(|&h| self.homes[h].coins)
+                .collect();
+            coins.sort_unstable();
+            coins.get(coins.len() * 4 / 5).copied().unwrap_or(u64::MAX)
+        });
         let homes = self.active_homes.clone();
         for id in homes {
             let home = &self.homes[id];
@@ -225,6 +240,9 @@ impl Campaign {
                 justice::Filing::Hidden => (0, 0),
                 justice::Filing::Caught { fine } => (due, fine),
             };
+            if self.homes[id].coins < rich_line[town] {
+                felt[town] += paid;
+            }
             self.homes[id].coins -= paid + fine;
             collected[town] += paid;
             fined[town] += fine;
@@ -232,7 +250,13 @@ impl Campaign {
         for town in 0..TOWN_COUNT {
             self.treasury[town] += collected[town] + fined[town];
             self.state_totals.wealth_levy += collected[town];
-            self.levied[town] = collected[town];
+            // With the treasury rules the street resents only the levy it pays: a levy on the
+            // richest fifth that buys bread for the poor no longer counts against the town's mood.
+            self.levied[town] = if self.treasury_rules {
+                felt[town]
+            } else {
+                collected[town]
+            };
             if self.justice {
                 self.monthly_watch_town(&*world, town);
             }
@@ -344,6 +368,7 @@ impl World {
             }
             campaign.council = options.council || options.rebellion || options.era_rules;
             campaign.politics = options.politics && campaign.council;
+            campaign.treasury_rules = options.treasury && campaign.state;
             campaign.learned_health =
                 options.learned_health && options.letters && options.discoveries;
             if options.era_rules {
@@ -401,6 +426,7 @@ mod tests {
             letters: false,
             politics: false,
             learned_health: false,
+            treasury: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
