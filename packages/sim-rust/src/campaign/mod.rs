@@ -29,6 +29,7 @@ mod era_set;
 mod fire;
 mod floods;
 mod funerals;
+mod hamlets;
 mod intervention;
 mod justice;
 mod ledger;
@@ -83,6 +84,7 @@ pub use epidemics::{EpidemicTotals, EpidemicWatch};
 pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
+pub use hamlets::{Hamlet, HamletTotals};
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
@@ -336,6 +338,8 @@ pub enum EventKind {
     Era,
     /// A town's pósito sells or gives out its grain (`posito.rs`).
     Granary,
+    /// A crowded town founds a hamlet (`hamlets.rs`).
+    Hamlet,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -453,6 +457,11 @@ pub struct Campaign {
     treasury_rules: bool,
     /// Municipal granaries (`posito.rs`): the grain each town holds back, and gave out this month.
     posito_on: bool,
+    /// Hamlets (`hamlets.rs`): those founded, and the months each town has been crowded.
+    hamlets_on: bool,
+    hamlets: Vec<Hamlet>,
+    crowded_months: [u32; TOWN_COUNT],
+    hamlet_totals: HamletTotals,
     posito: [u32; TOWN_COUNT],
     posito_month: [u32; TOWN_COUNT],
     /// Day until which a town's pósito feeds the penniless free, conceded after a riot.
@@ -608,6 +617,10 @@ impl Campaign {
             learned_health: false,
             treasury_rules: false,
             posito_on: false,
+            hamlets_on: false,
+            hamlets: Vec::new(),
+            crowded_months: [0; TOWN_COUNT],
+            hamlet_totals: HamletTotals::default(),
             posito: [0; TOWN_COUNT],
             posito_month: [0; TOWN_COUNT],
             posito_open: [0; TOWN_COUNT],
@@ -744,6 +757,7 @@ impl Campaign {
             } else {
                 0
             }
+            + self.hamlet_harvest(town)
     }
     pub fn freshwater_bonus(&self, town: usize) -> u32 {
         self.terrain.towns.get(town).map_or(0, |site| {
@@ -981,6 +995,7 @@ impl Campaign {
             self.monthly_rebellion(world);
             self.monthly_diplomacy(world);
             self.monthly_migration(world);
+            self.monthly_hamlets(world);
             self.monthly_aftermath(world);
             self.monthly_era_rules(world);
             self.monthly_spoilage();

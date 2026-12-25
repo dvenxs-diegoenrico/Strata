@@ -1,0 +1,19 @@
+{
+  "note": "A crowded town founds a hamlet (aldea) on free land of its own territory. Founding households pay the town firm for clearing the land; the hamlet adds housing places to the town and its cleared land adds to the town's harvest (harvestBase percent plus one point per fertilityPerPoint of the tile's fertility).",
+  "crowdedPercent": 90,
+  "crowdedMonths": 12,
+  "maxPerTown": 3,
+  "places": 60,
+  "minHouseholds": 4,
+  "maxHouseholds": 8,
+  "costPerHousehold": 300,
+  "harvestBase": 6,
+  "fertilityPerPoint": 40,
+  "minDistance": 2,
+  "maxDistance": 6,
+  "names": [
+    "Los Almendros", "El Vado", "Peña Alta", "La Dehesa", "Valhondo", "Los Olmos", "El Molinar",
+    "Fuente Clara", "Las Eras", "El Retamar", "Majada Vieja", "Los Llanos", "La Solana",
+    "El Encinar", "Cerro Gordo", "Las Hoyas", "El Juncal", "La Umbría", "Los Prados", "El Collado"
+  ]
+}

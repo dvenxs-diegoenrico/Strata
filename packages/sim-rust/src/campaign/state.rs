@@ -109,6 +109,9 @@ pub struct CampaignOptions {
     /// Municipal granaries (`data/world/posito.json`): each town holds grain back in good months and
     /// feeds, free, those who cannot buy bread.
     pub posito: bool,
+    /// Hamlets (`data/world/hamlets.json`): a crowded town founds a hamlet on its free land and
+    /// gains housing.
+    pub hamlets: bool,
 }
 
 impl CampaignOptions {
@@ -147,6 +150,7 @@ impl CampaignOptions {
         learned_health: true,
         treasury: true,
         posito: true,
+        hamlets: true,
     };
 }
 
@@ -374,6 +378,7 @@ impl World {
             campaign.politics = options.politics && campaign.council;
             campaign.treasury_rules = options.treasury && campaign.state;
             campaign.posito_on = options.posito;
+            campaign.hamlets_on = options.hamlets;
             campaign.learned_health =
                 options.learned_health && options.letters && options.discoveries;
             if options.era_rules {
@@ -433,6 +438,7 @@ mod tests {
             learned_health: false,
             treasury: false,
             posito: false,
+            hamlets: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

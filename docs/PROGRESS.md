@@ -1,5 +1,49 @@
 # STRATA — progress log
 
+## Aldeas: un pueblo sin sitio funda otro lugar (capa `hamlets`, bandera 12)
+
+**Por qué.** Diego pidió que las sociedades puedan empezar lugares nuevos. La isla tenía cinco pueblos y las casas de
+cada uno se fijaban al fundarlo: un pueblo que las llenaba dejaba de tener hijos, así que la isla nunca pasaba de la
+gente para la que se trazaron sus primeros cinco pueblos. Subir el número de pueblos toca el formato de guardado y todas
+las capas; se acordó empezar por aldeas, que más adelante pueden ascender a pueblo.
+
+**Construido** (`campaign/hamlets.rs`, `data/world/hamlets.json`, opción `hamlets`, bandera 12 de la disposición 2,
+suceso `Hamlet`; activa en el juego y en `all`):
+- Un pueblo que pasa 12 meses con su gente al 90 % de sus casas funda una aldea en la casilla libre más fértil de su
+  propio territorio, a entre 2 y 6 casillas del centro y a 2 o más de sus otras aldeas. Hasta 3 por pueblo.
+- La fundan sus 8 hogares más pobres que pueden pagar 300 monedas cada uno a la casa del pueblo por desmontar la tierra
+  (las monedas se mueven, no se crean). Hacen falta al menos 4.
+- La aldea da 60 plazas de vivienda al pueblo y su tierra suma a la cosecha (6 % más un punto por cada 40 de
+  fertilidad de la casilla: entre 7 y 8 %). Sigue siendo parte del pueblo: mismo mercado, tesorería y concejo.
+- No se tira ningún dado. Las partidas sin la bandera se reproducen igual.
+- La escena lo sigue: los fundadores levantan sus casas en la aldea (`Dwelling::place`), y las que dejan en el pueblo
+  quedan vacías al cabo de un año. `strata-report` lista las aldeas con su año, pueblo y casilla.
+
+**Medido** (50 semillas × 100 años, mapa del juego, `docs/audit/game_map_hamlets_2026-12-25.*`):
+
+| | Sin aldeas | Aldeas sin tierra | Aldeas con +3 % | Aldeas con +7 % (elegido) |
+|---|---|---|---|---|
+| Población mediana (peor semilla) | 1915 (767) | 2710 (1114) | 2693 (1153) | 2684 (1216) |
+| Continuidad / guerra civil / hambruna (‰) | 400 / 380 / 20 | 280 / 440 / 60 | 340 / 420 / 60 | 360 / 380 / 80 |
+| Muertes de hambre (mediana) | 437 | 544 | 547 | 534 |
+| Riqueza mediana por hogar | 1730 | 1090 | 1183 | 1206 |
+| Motines (mediana) | 23 | 24 | 23 | 22 |
+
+Con las aldeas la isla llega a la era de las redes en el 26 % de las semillas (antes el 10 %) y la medicina al nivel 5
+en el 42 % (antes el 24 %): más gente aprende más. Semilla 42: 12 aldeas desde el año 57, 2 612 habitantes (1 902 sin aldeas), monedas conservadas.
+
+**Decisión.** La primera versión solo daba casas y la isla se volvía más pobre e inestable (continuidad 280 ‰): más
+gente comía de la misma tierra. Una aldea es tierra desmontada, así que ahora trae cosecha. Con +7 % la continuidad
+(360 ‰) queda dentro del ruido de 50 semillas respecto a no tener aldeas (400 ‰), con un 40 % más de población.
+
+**Preguntas abiertas.** (1) Las hambrunas suben (80 ‰ contra 20 ‰) y la riqueza mediana baja un 30 %: hay más hogares
+jóvenes y pobres. La agricultura tendrá que seguir creciendo con la gente. (2) Todos los pueblos llegan a 3 aldeas y
+vuelven a toparse con el techo hacia el año 90. (3) Una aldea no se ve aún en el juego ni tiene vida propia (ni
+concejo, ni mercado): ascenderla a pueblo pide levantar el límite de cinco pueblos. (4) El jugador no puede ordenar
+ni impedir una fundación.
+
+**Siguiente.** Que la vista dibuje las aldeas en su casilla (sesión de Bevy); después, el ascenso de aldea a pueblo.
+
 ## La escena: casas con fecha de obra, muertos de cada desastre y rebaños (sin bandera, sin cambiar ninguna partida)
 
 **Por qué.** La sesión de los modelos 3D dejó escrito lo que la vista no podía enseñar porque la simulación no lo
@@ -34,8 +78,7 @@ congeladas llegan al mismo mundo que antes y `strata-report` sin `--scene` da lo
 
 **Preguntas abiertas.** (1) Más de 350 casas abandonadas en un siglo es mucho ir y venir: los hogares se forman y se
 deshacen rápido; quizá una casa deba esperar más de un año vacía. (2) Heridos en los desastres (supervivientes con
-`Wound`) sí cambia partidas y necesita bandera. (3) Pueblos nuevos: la isla tiene cinco pueblos fijos (`TOWN_COUNT`);
-fundar aldeas o subir ese límite es un hito propio con bandera, pendiente de decidir con Diego.
+`Wound`) sí cambia partidas y necesita bandera. (3) Pueblos nuevos: resuelto como aldeas en la entrada de arriba.
 
 **Siguiente.** Que la vista lea `dwellings`, `unburied` y `herd` en vez de derivarlos (lo hace la sesión de Bevy).
 ## Los pósitos: graneros públicos contra los ciclos de motines (capa `posito`, bandera 11)

@@ -16,6 +16,7 @@ const ON: CampaignOptions = CampaignOptions {
     learned_health: false,
     treasury: false,
     posito: false,
+    hamlets: false,
     ..CampaignOptions::ALL
 };
 
@@ -272,6 +273,7 @@ fn the_later_eras_have_requirements_and_wait_for_their_rules() {
         learned_health: false,
         treasury: false,
         posito: false,
+        hamlets: false,
         ..CampaignOptions::GAME
     };
     let mut reached = 0;
@@ -304,6 +306,7 @@ fn the_later_eras_flag_survives_a_save() {
             learned_health: false,
             treasury: false,
             posito: false,
+            hamlets: false,
             ..CampaignOptions::GAME
         },
     ] {

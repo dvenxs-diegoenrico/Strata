@@ -101,6 +101,9 @@ pub struct Dwelling {
     pub fallen: Option<Fall>,
     /// Times it was rebuilt or repaired.
     pub rebuilt: u16,
+    /// Where it stands: 0 is the town itself, n its nth hamlet (`Campaign::hamlets` of the town,
+    /// in order of founding).
+    pub place: u8,
 }
 
 impl Dwelling {
@@ -256,9 +259,25 @@ impl Campaign {
                     finished: 0,
                     fallen: None,
                     rebuilt: 0,
+                    place: 0,
                 };
                 homes
             ];
+        }
+    }
+
+    /// A hamlet was founded: its founders start their houses there at once, with their own hands.
+    pub(super) fn scene_hamlet(&mut self, town: usize, place: u8, households: usize) {
+        let day = self.day;
+        for _ in 0..households {
+            self.scene.houses[town].push(Dwelling {
+                started: day,
+                finished: day + rules().housing.build_days,
+                fallen: None,
+                rebuilt: 0,
+                place,
+            });
+            self.scene.totals.houses_built += 1;
         }
     }
 
@@ -355,6 +374,7 @@ impl Campaign {
                         finished: day + rule.rebuild_days,
                         fallen: None,
                         rebuilt: house.rebuilt + 1,
+                        place: house.place,
                     };
                     scene.totals.houses_rebuilt += 1;
                     left -= 1;
@@ -379,6 +399,7 @@ impl Campaign {
                         finished: day + rule.rebuild_days,
                         fallen: None,
                         rebuilt: house.rebuilt + 1,
+                        place: house.place,
                     };
                     scene.totals.houses_reoccupied += 1;
                     wanted -= 1;
@@ -392,6 +413,7 @@ impl Campaign {
                     finished: day + rule.build_days,
                     fallen: None,
                     rebuilt: 0,
+                    place: 0,
                 });
                 scene.totals.houses_built += 1;
             }
@@ -404,7 +426,8 @@ impl Campaign {
                     if left == 0 {
                         break;
                     }
-                    if house.fallen.is_none() && day >= house.finished {
+                    // The town's own houses empty first: a hamlet's are where its founders went.
+                    if house.place == 0 && house.fallen.is_none() && day >= house.finished {
                         house.fallen = Some(Fall::Abandoned(day));
                         scene.totals.houses_abandoned += 1;
                         left -= 1;

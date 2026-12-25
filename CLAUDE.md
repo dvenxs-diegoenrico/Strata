@@ -78,6 +78,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   drought year, and empty towns are not sampled (2026-12-25).
 - Pósito (`campaign/posito.rs`, `data/world/posito.json`, option `posito`, layout-2 extra flag 11): towns hold grain back in
   plenty, sell it at the just price in dearth and open it free for a month after a riot. On in the game and `all`.
+- Hamlets (`campaign/hamlets.rs`, `data/world/hamlets.json`, option `hamlets`, layout-2 extra flag 12, event `Hamlet`):
+  a town crowded for a year founds a hamlet on free land of its territory; founders pay the town firm, the town gains
+  housing places and harvest. Up to 3 per town; the hamlet stays part of the town. On in the game and `all`.
 - `campaign/scene.rs` + `data/world/scene.json`: what an onlooker sees and no rule reads. Houses with the days
   their works start and end (`dwellings`), the dead of each disaster until burial (`casualties`, `unburied`) and herds
   with their young (`herd`). No save flag: it must never change a person, a coin, an event or another stream's rolls.

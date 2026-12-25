@@ -10,7 +10,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -54,6 +54,7 @@ struct Options {
     learned_health: bool,
     treasury: bool,
     posito: bool,
+    hamlets: bool,
     land: bool,
     offices: bool,
     stats: bool,
@@ -110,6 +111,7 @@ fn options() -> Result<Option<Options>, String> {
         learned_health: false,
         treasury: false,
         posito: false,
+        hamlets: false,
         stats: false,
         stories: false,
         scene: false,
@@ -181,6 +183,7 @@ fn options() -> Result<Option<Options>, String> {
                 options.learned_health |= game.learned_health;
                 options.treasury |= game.treasury;
                 options.posito |= game.posito;
+                options.hamlets |= game.hamlets;
             }
             "--careers" => options.careers = true,
             "--trade" => options.trade = true,
@@ -220,6 +223,7 @@ fn options() -> Result<Option<Options>, String> {
             "--learned-health" => options.learned_health = true,
             "--treasury" => options.treasury = true,
             "--posito" => options.posito = true,
+            "--hamlets" => options.hamlets = true,
             "--land" => options.land = true,
             "--offices" => options.offices = true,
             "--stories" => options.stories = true,
@@ -596,6 +600,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 learned_health: options.learned_health,
                 treasury: options.treasury,
                 posito: options.posito,
+                hamlets: options.hamlets,
             },
         )
     };
@@ -765,6 +770,25 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if options.stats {
             print_stats(&reports::stats(&world, 10));
+        }
+        if campaign.hamlets_enabled() {
+            let t = campaign.hamlet_totals();
+            println!(
+                "Aldeas · {} fundadas · {} monedas pagadas por desmontar · meses sin tierra libre {} · sin familias que paguen {}",
+                t.founded, t.paid, t.no_land, t.no_founders
+            );
+            for hamlet in campaign.hamlets() {
+                println!(
+                    "  año {:>3} · {} (de {}) · {} familias · {} plazas · cosecha +{} % · casilla {}",
+                    hamlet.founded_day / 336 + 1,
+                    hamlet.name,
+                    TOWN_NAMES[hamlet.town],
+                    hamlet.households,
+                    hamlet.places,
+                    hamlet.harvest_percent,
+                    hamlet.tile
+                );
+            }
         }
         if options.scene {
             use strata_sim::campaign::{AnimalKind, DwellingState, Hazard};
