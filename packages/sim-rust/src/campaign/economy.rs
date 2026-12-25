@@ -73,6 +73,9 @@ pub struct EconomyMonth {
     pub grown: [u64; TOWN_COUNT],
     /// Field labour in thousandths of a full worker's day.
     pub field_labour: [u64; TOWN_COUNT],
+    /// Arable hectares and soil (0 to 1000) of each town; zeros without the `arable` layer.
+    pub hectares: [u32; TOWN_COUNT],
+    pub soil: [u32; TOWN_COUNT],
 }
 
 /// How the grain price answers scarcity over a game, counted in town-years and town-months. Yearly
@@ -287,6 +290,8 @@ impl Campaign {
             weather: std::array::from_fn(|i| world.towns[i].weather),
             grown: town(&|m| m.month.grown),
             field_labour: town(&|m| m.month.field_labour),
+            hectares: self.fields.map(|f| f.hectares),
+            soil: self.fields.map(|f| f.soil),
         };
         self.economy.push(row);
     }

@@ -37,6 +37,7 @@ const REBELLION: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     codes: false,
 };
 const DIPLOMACY: CampaignOptions = CampaignOptions {
@@ -64,6 +65,7 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     codes: false,
     ..REBELLION
 };

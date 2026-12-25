@@ -12,6 +12,7 @@ const WITHOUT: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     ..CampaignOptions::ALL
 };
 

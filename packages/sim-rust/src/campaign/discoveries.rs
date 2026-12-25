@@ -568,7 +568,7 @@ impl Campaign {
         if self.discovery.is_none() {
             return permille;
         }
-        let shift = self.discovery_effects(town).harvest_permille;
+        let shift = self.arable_technique(self.discovery_effects(town).harvest_permille);
         (permille as i64 * (1_000 + shift) / 1_000).max(0) as u64
     }
 

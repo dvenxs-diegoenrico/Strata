@@ -239,6 +239,15 @@ fn write_save_fixtures() {
         "game_price_signal",
         replay::encode(&game(CampaignOptions {
             price_signal: true,
+            arable: false,
+            ..CampaignOptions::GAME
+        })),
+    ));
+    worlds.push((
+        "game_arable",
+        replay::encode(&game(CampaignOptions {
+            arable: true,
+            price_signal: true,
             ..CampaignOptions::GAME
         })),
     ));

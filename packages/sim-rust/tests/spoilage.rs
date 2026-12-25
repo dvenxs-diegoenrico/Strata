@@ -37,6 +37,7 @@ const FLOODS: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     codes: false,
 };
 const SPOILAGE: CampaignOptions = CampaignOptions {
@@ -60,6 +61,7 @@ const SPOILAGE: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     codes: false,
     ..FLOODS
 };

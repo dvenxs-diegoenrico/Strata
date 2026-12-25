@@ -37,6 +37,7 @@ const BASE: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     codes: false,
 };
 const DAMAGE: CampaignOptions = CampaignOptions {
@@ -56,6 +57,7 @@ const DAMAGE: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     codes: false,
     ..BASE
 };
@@ -91,6 +93,7 @@ const FIRE_ONLY: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     codes: false,
     ..BASE
 };

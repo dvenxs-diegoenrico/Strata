@@ -37,6 +37,7 @@ const BASE: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     codes: false,
 };
 const VOLCANO: CampaignOptions = CampaignOptions {
@@ -58,6 +59,7 @@ const VOLCANO: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     codes: false,
     ..BASE
 };

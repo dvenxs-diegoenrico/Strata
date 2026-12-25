@@ -115,6 +115,9 @@ pub struct CampaignOptions {
     /// Price signal (`data/world/economy.json`, `priceSignal`): the grain quote follows the days of
     /// grain left in store, with its own ceiling. Needs the economy layer.
     pub price_signal: bool,
+    /// Arable land (`data/world/land.json`): the harvest grows with the square root of land times
+    /// field labour, and crowded soil wears out. (`land` is the name of the land careers.)
+    pub arable: bool,
 }
 
 impl CampaignOptions {
@@ -155,6 +158,7 @@ impl CampaignOptions {
         posito: true,
         hamlets: true,
         price_signal: false,
+        arable: false,
     };
 }
 
@@ -384,6 +388,9 @@ impl World {
             campaign.posito_on = options.posito;
             campaign.hamlets_on = options.hamlets;
             campaign.price_signal_on = options.price_signal && options.economy;
+            if options.arable {
+                campaign.start_arable();
+            }
             campaign.learned_health =
                 options.learned_health && options.letters && options.discoveries;
             if options.era_rules {
@@ -445,6 +452,7 @@ mod tests {
             posito: false,
             hamlets: false,
             price_signal: false,
+            arable: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

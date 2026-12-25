@@ -37,6 +37,7 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     codes: false,
 };
 const REALM: CampaignOptions = CampaignOptions {
@@ -66,6 +67,7 @@ const REALM: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     codes: false,
     ..REPUBLIC
 };

@@ -11,6 +11,7 @@ use rules::{life, medicine, verbs};
 use std::collections::BTreeMap;
 
 mod aftermath;
+mod arable;
 mod balance;
 mod cards;
 mod careers;
@@ -55,6 +56,7 @@ mod unrest;
 mod volcano;
 mod weather;
 pub use aftermath::AftermathTotals;
+pub use arable::{effective_labour, Fields, SOIL_MAX};
 pub use balance::{BALANCE_REVISION, LATEST_REVISION};
 pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{
@@ -340,6 +342,8 @@ pub enum EventKind {
     Granary,
     /// A crowded town founds a hamlet (`hamlets.rs`).
     Hamlet,
+    /// A town's fields wear out or recover (`arable.rs`).
+    Soil,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -460,6 +464,9 @@ pub struct Campaign {
     /// Hamlets (`hamlets.rs`): those founded, and the months each town has been crowded.
     hamlets_on: bool,
     price_signal_on: bool,
+    /// Arable land (`arable.rs`): the fields of each town.
+    arable_on: bool,
+    fields: [Fields; TOWN_COUNT],
     hamlets: Vec<Hamlet>,
     crowded_months: [u32; TOWN_COUNT],
     hamlet_totals: HamletTotals,
@@ -620,6 +627,8 @@ impl Campaign {
             posito_on: false,
             hamlets_on: false,
             price_signal_on: false,
+            arable_on: false,
+            fields: [Fields::default(); TOWN_COUNT],
             hamlets: Vec::new(),
             crowded_months: [0; TOWN_COUNT],
             hamlet_totals: HamletTotals::default(),
@@ -747,6 +756,8 @@ impl Campaign {
             .towns
             .get(town)
             .map_or(100, |site| match self.map_rules {
+                // Good terrain is more land (`arable.rs`), not a better yield as well.
+                _ if self.arable_on => 100 + self.freshwater_bonus(town),
                 MapRules::Watersheds | MapRules::RiverClimate | MapRules::Settlement => {
                     (88 + site.yields.food / 145).min(112) + self.freshwater_bonus(town)
                 }
@@ -1009,6 +1020,7 @@ impl Campaign {
             self.monthly_careers(world);
             self.close_month(world);
             self.record_economy(world);
+            self.note_field_labour();
             for market in &mut self.markets {
                 market.start_month();
             }
@@ -1017,6 +1029,7 @@ impl Campaign {
         if self.day.is_multiple_of(DAYS_PER_YEAR) {
             self.medicine(world);
             self.yearly_discoveries(world);
+            self.yearly_soil(world);
         }
         self.scene_day(world);
     }
@@ -1159,6 +1172,7 @@ impl Campaign {
             0
         };
         let fishery = self.finished_work_bonus(WorkKind::Fishery);
+        let fields = self.arable_on.then_some(self.fields);
         for (i, market) in self.markets.iter_mut().enumerate() {
             market.daily = FoodReport::default();
             let town = &world.towns[i];
@@ -1187,10 +1201,9 @@ impl Campaign {
             fish_left[i] = (fishing_workers / 32).min(fishing_grounds / 2) * catch_percent / 100;
             fish_left[i] = (u64::from(fish_left[i]) * land_catch[i] / 1_000) as u32;
             market.daily.fish_caught = fish_left[i];
-            let potential = u64::from(available - fishing_workers)
-                * multiplier
-                * season
-                * u64::from(fertility[i]);
+            let field_labour = available - fishing_workers;
+            let tilling = fields.map_or(field_labour, |f| f[i].effective(field_labour));
+            let potential = u64::from(tilling) * multiplier * season * u64::from(fertility[i]);
             let potential = if self.economy_on {
                 potential * economy::rules().harvest_permille / 1_000
             } else {
@@ -1236,7 +1249,7 @@ impl Campaign {
             market.daily.harvest = stored;
             market.month.produced += stored;
             market.month.grown += u64::from(grown);
-            market.month.field_labour += u64::from(available - fishing_workers);
+            market.month.field_labour += u64::from(field_labour);
             market.grain += stored;
             if workers[i] > 0 {
                 pays[i] = (market.firm / 3).saturating_sub(1_000);

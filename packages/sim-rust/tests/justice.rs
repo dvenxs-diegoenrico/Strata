@@ -37,6 +37,7 @@ const LAW: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     codes: false,
 };
 const STATE: CampaignOptions = CampaignOptions {
@@ -70,6 +71,7 @@ const STATE: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     codes: false,
     ..LAW
 };

@@ -10,7 +10,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--price-signal] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--price-signal] [--arable] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -56,6 +56,7 @@ struct Options {
     posito: bool,
     hamlets: bool,
     price_signal: bool,
+    arable: bool,
     land: bool,
     offices: bool,
     stats: bool,
@@ -114,6 +115,7 @@ fn options() -> Result<Option<Options>, String> {
         posito: false,
         hamlets: false,
         price_signal: false,
+        arable: false,
         stats: false,
         stories: false,
         scene: false,
@@ -187,6 +189,7 @@ fn options() -> Result<Option<Options>, String> {
                 options.posito |= game.posito;
                 options.hamlets |= game.hamlets;
                 options.price_signal |= game.price_signal;
+                options.arable |= game.arable;
             }
             "--careers" => options.careers = true,
             "--trade" => options.trade = true,
@@ -228,6 +231,7 @@ fn options() -> Result<Option<Options>, String> {
             "--posito" => options.posito = true,
             "--hamlets" => options.hamlets = true,
             "--price-signal" => options.price_signal = true,
+            "--arable" => options.arable = true,
             "--land" => options.land = true,
             "--offices" => options.offices = true,
             "--stories" => options.stories = true,
@@ -548,6 +552,16 @@ fn print_economy(campaign: &strata_sim::campaign::Campaign) {
             days.iter().max().unwrap_or(&0),
         );
     }
+    if campaign.arable_enabled() {
+        let hectares: Vec<String> = (0..5)
+            .filter_map(|t| campaign.fields(t))
+            .map(|f| f.hectares.to_string())
+            .collect();
+        println!(
+            "Tierra de labor por pueblo (hectáreas, fija): {}",
+            hectares.join(" / ")
+        );
+    }
     println!("Campo por década · trabajadores · salario real (centésimas de ración por trabajador y día; un adulto come 80): isla y cada pueblo");
     for (decade, rows) in campaign.economy_series().chunks(120).enumerate() {
         let sum = |f: &dyn Fn(&strata_sim::campaign::EconomyMonth) -> u64| -> u64 {
@@ -567,6 +581,20 @@ fn print_economy(campaign: &strata_sim::campaign::Campaign) {
             ),
             wages.join(" / "),
         );
+        if campaign.arable_enabled() {
+            let months = rows.len().max(1) as u64;
+            let mean = |f: &dyn Fn(&strata_sim::campaign::EconomyMonth, usize) -> u64| {
+                (0..5)
+                    .map(|t| (rows.iter().map(|r| f(r, t)).sum::<u64>() / months).to_string())
+                    .collect::<Vec<_>>()
+                    .join(" / ")
+            };
+            println!(
+                "               trabajadores por 100 ha: {} · suelo: {}",
+                mean(&|r, t| r.field_workers(t) * 100 / u64::from(r.hectares[t].max(1))),
+                mean(&|r, t| r.soil[t].into()),
+            );
+        }
     }
     let r = campaign.price_response();
     println!(
@@ -636,6 +664,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 posito: options.posito,
                 hamlets: options.hamlets,
                 price_signal: options.price_signal,
+                arable: options.arable,
             },
         )
     };

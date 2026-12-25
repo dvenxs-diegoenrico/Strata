@@ -37,6 +37,7 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     codes: false,
 };
 const FUNERALS: CampaignOptions = CampaignOptions {
@@ -62,6 +63,7 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     codes: false,
     ..MIGRATION
 };

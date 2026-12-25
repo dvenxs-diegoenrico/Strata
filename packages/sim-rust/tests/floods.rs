@@ -37,6 +37,7 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     codes: false,
 };
 const FLOODS: CampaignOptions = CampaignOptions {
@@ -61,6 +62,7 @@ const FLOODS: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     codes: false,
     ..FUNERALS
 };

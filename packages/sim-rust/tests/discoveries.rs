@@ -18,6 +18,7 @@ const ON: CampaignOptions = CampaignOptions {
     posito: false,
     hamlets: false,
     price_signal: false,
+    arable: false,
     ..CampaignOptions::ALL
 };
 
@@ -276,6 +277,7 @@ fn the_later_eras_have_requirements_and_wait_for_their_rules() {
         posito: false,
         hamlets: false,
         price_signal: false,
+        arable: false,
         ..CampaignOptions::GAME
     };
     let mut reached = 0;
@@ -310,6 +312,7 @@ fn the_later_eras_flag_survives_a_save() {
             posito: false,
             hamlets: false,
             price_signal: false,
+            arable: false,
             ..CampaignOptions::GAME
         },
     ] {

@@ -9,6 +9,7 @@ use strata_sim::replay;
 const DAYS: u32 = 336;
 const ON: CampaignOptions = CampaignOptions {
     price_signal: true,
+    arable: false,
     ..CampaignOptions::GAME
 };
 const SEEDS: [u32; 4] = [1, 2, 3, 4];
@@ -164,6 +165,7 @@ fn games_and_all_leave_it_off_and_it_needs_the_economy_layer() {
     assert!(sets.iter().all(|options| !options.price_signal));
     let alone = CampaignOptions {
         price_signal: true,
+        arable: false,
         ..CampaignOptions::NONE
     };
     assert!(!game(1, 0, alone).campaign().unwrap().price_signal_enabled());

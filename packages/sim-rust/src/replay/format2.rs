@@ -47,6 +47,8 @@ const POSITO: u32 = 1 << 11;
 const HAMLETS: u32 = 1 << 12;
 /// `CampaignOptions::price_signal`.
 const PRICE_SIGNAL: u32 = 1 << 13;
+/// `CampaignOptions::arable`.
+const ARABLE: u32 = 1 << 14;
 const KNOWN_EXTRA: u32 = TRAITS
     | CODES
     | ERA_RULES
@@ -60,7 +62,8 @@ const KNOWN_EXTRA: u32 = TRAITS
     | TREASURY
     | POSITO
     | HAMLETS
-    | PRICE_SIGNAL;
+    | PRICE_SIGNAL
+    | ARABLE;
 
 /// Whether a loaded save rebuilt the world it was saved in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -126,7 +129,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.treasury_enabled(), TREASURY)
         | bit(campaign.posito_enabled(), POSITO)
         | bit(campaign.hamlets_enabled(), HAMLETS)
-        | bit(campaign.price_signal_enabled(), PRICE_SIGNAL);
+        | bit(campaign.price_signal_enabled(), PRICE_SIGNAL)
+        | bit(campaign.arable_enabled(), ARABLE);
     let era = campaign
         .era_bundle()
         .map_or(0, |(_, fingerprint)| fingerprint);
@@ -211,6 +215,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         posito: extra & POSITO != 0,
         hamlets: extra & HAMLETS != 0,
         price_signal: extra & PRICE_SIGNAL != 0,
+        arable: extra & ARABLE != 0,
         revision,
         seed: at(1),
         founders: at(2),

@@ -9,11 +9,13 @@ const DAYS: u32 = 336;
 const ON: CampaignOptions = CampaignOptions {
     hamlets: true,
     price_signal: false,
+    arable: false,
     ..CampaignOptions::GAME
 };
 const OFF: CampaignOptions = CampaignOptions {
     hamlets: false,
     price_signal: false,
+    arable: false,
     ..CampaignOptions::GAME
 };
 

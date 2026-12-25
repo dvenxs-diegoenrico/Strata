@@ -1,0 +1,14 @@
+{
+  "note": "Arable land (campaign/arable.rs). Hectares per town are fixed: baseHectares any town has around it, plus hectaresPerHundredFood for every 100 food points of its terrain. A full field worker with standardHectares grows what the older rule gives; fewer hectares give less by the square root, and nobody works more than maxHectares. Soil runs from 0 to 1000 and starts at soilStart: each year it loses wearPerYear times workers per standard plot, and gains recoveryPermille of what it lacks. Worn-out soil still gives soilFloorPermille of the harvest. Crossing exhaustedBelow and recoveredFrom writes to the chronicle. techniqueHarvestPercent scales the harvest bonus of farming techniques.",
+  "baseHectares": 100,
+  "hectaresPerHundredFood": 6,
+  "standardHectares": 4,
+  "maxHectares": 8,
+  "soilStart": 900,
+  "soilFloorPermille": 400,
+  "wearPerYear": 12,
+  "recoveryPermille": 40,
+  "exhaustedBelow": 500,
+  "recoveredFrom": 600,
+  "techniqueHarvestPercent": 100
+}
