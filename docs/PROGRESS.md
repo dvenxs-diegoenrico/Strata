@@ -1,5 +1,63 @@
 # STRATA — progress log
 
+## El precio del grano vuelve a decir algo (capa `price_signal`, bandera 13)
+
+**Por qué.** El precio más alto era 68 en las 50 semillas de la auditoría. Dos causas:
+1. El tope: con la capa `economy`, el precio va de 20 (suelo) al 340 % del suelo, que es 68 en toda partida.
+2. Lo que lo llevaba siempre al tope: la cotización pedía grano para llegar al verano siguiente, como si el campo no
+   diera nada el resto del año. Pero el motor cosecha todos los meses. En otoño pedía de 226 a 282 días y un granero
+   lleno guarda 225, así que el pan subía cada otoño aunque el granero estuviera lleno.
+
+**Construido** (`campaign/economy.rs`, `market::step_to_cover`, `priceSignal` en `data/world/economy.json`, opción
+`price_signal`, bandera 13 de la disposición 2, necesita `economy`; **apagada en el juego y fuera de `all`**):
+- Cada semana el precio se acerca, un 8 % como mucho, a suelo × 180 / días de grano en el almacén. Con 180 días vale el
+  suelo; con la mitad, el doble.
+- Tope propio del 2 000 % del suelo (400): una guarda para pueblos casi vacíos. Ninguna de las 50 semillas lo toca.
+- La serie mensual guarda el clima del año, y `price_response` (en `strata-report --series` y en la auditoría) mide si el
+  precio responde a sequías, buenas cosechas y almacenes vacíos. Solo lectura: no cambia ninguna partida.
+
+**Cambio respecto al plan.** El plan era dejar la regla de subir o bajar un 8 % y cambiar solo los umbrales (120 y 180
+días). Medido en 16 semillas no servía: el precio subía mientras durase la escasez, por leve que fuera, llegaba al tope
+y tardaba años en bajar (subía en 109 de 321 años de sequía; motines de 21 a 49; continuidad 250 ‰). Por eso ahora
+el precio depende de cuánto falta y no de cuánto tiempo lleva faltando.
+
+**Medido** (50 semillas × 100 años, mapa del juego, dos pasadas idénticas, `docs/audit/game_map_price_signal_2026-12-25.*`):
+
+| | Apagada | Encendida |
+|---|---|---|
+| Precio máximo por semilla | 68 en las 50 | de 78 a 397, 40 valores distintos |
+| Continuidad / guerra civil / hambruna / motines (‰) | 360 / 380 / 80 / 160 | 420 / 400 / 60 / 100 |
+| Población mediana (peor semilla) | 2684 (1216) | 2727 (1587) |
+| Muertes de hambre (mediana) | 534 | 490 |
+| Motines (mediana) | 22 | 21 |
+| Riqueza mediana por hogar | 1206 | 1086 |
+
+El precio distingue los años (semillas 1-8, pueblos de más de 20 personas; parte de los años en que sube el precio medio):
+
+| | Apagada | Encendida |
+|---|---|---|
+| Sequía y se comió más de lo guardado | 77 % | 76 % |
+| Sequía, pero se guardó bastante | 55 % | 29 % |
+| Sin sequía y se guardó bastante | 45 % | 16 % |
+
+En las 50 semillas, tras una carestía el precio baja en 2 679 de 3 176 años de buena cosecha (84 %) y sube en 646 de
+1 142 años de sequía (57 %; apagada, 60 % y 70 %). El 70 % de antes no era señal: el precio subía casi igual los años
+buenos. Una sequía que no vacía el granero ya no encarece el pan. Grano medio a 69 con menos de 60 días
+en el almacén y a 20 con 180 o más.
+
+**Decisión.** Sin estatutos ni eras nuevos muertos o dominantes. Sí aparece un aviso nuevo, `PRICE_SWING` (el mes más
+caro pasa de diez veces el más barato) en 20 semillas: antes era imposible por el tope, y es lo que se buscaba. La subida
+de continuidad (360 → 420 ‰) es ruido: solo 9 semillas acaban en continuidad en las dos versiones.
+
+**Prueba cambiada a propósito.** `save_format` comprueba que se rechazan los bits de guardado sin dueño; el 13 ya lo
+tiene, así que la lista empieza ahora en el 14, como hizo cada capa anterior. Ningún hash ni partida congelada cambia.
+
+**Preguntas abiertas.** (1) Encenderla en el juego cambia el precio que ven los pósitos (precio justo 26) y los
+mercaderes; con 50 semillas no se nota daño, pero no se ha calibrado aparte. (2) La riqueza mediana baja un 10 %.
+(3) La dificultad histórica conserva su tope de 400 000.
+
+**Siguiente.** La capa de tierra de labor (`arable`), que lee este precio y publica el salario real.
+
 ## Aldeas: un pueblo sin sitio funda otro lugar (capa `hamlets`, bandera 12)
 
 **Por qué.** Diego pidió que las sociedades puedan empezar lugares nuevos. La isla tenía cinco pueblos y las casas de
