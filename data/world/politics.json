@@ -1,0 +1,6 @@
+{
+  "note": "Politics of the statutes (CampaignOptions::politics, save flag). With no problem to answer, a ruler moves one statute in agendaStatutes a step towards what their own group wants most, if it would pass and no majority of clout opposes it, so who governs shapes a town's laws; merchants count a port's tariff before they sail, so a high tariff brings fewer cargoes. The levy and works answer the town's problems (an empty treasury, unrest) and the watch costs every household, so agendas leave them alone: moving them sent riots from 131 to 211 and 225 (50-seed audits, 2026-12-24). A heavier levy driving the rich away and works taking farmhands from the fields were tried and dropped: both shrank towns (median population 1358 and 1377 against 1467).",
+  "agendaStatutes": [
+    "tariff"
+  ]
+}

@@ -103,8 +103,9 @@ fn a_load_that_rebuilds_another_history_says_why() {
 fn unknown_flags_and_newer_revisions_are_refused() {
     let bytes = replay::encode(&game(6, 30, CampaignOptions::GAME));
     assert!(replay::restore(&bytes).is_ok());
-    // Bits 0-6: traits, codes, era rules, discoveries, land, offices, later eras.
-    for bit in 7..32 {
+    // Bits 0-9: traits, codes, era rules, discoveries, land, offices, later eras, letters,
+    // politics, learned health.
+    for bit in 10..32 {
         let forged = with_word(&bytes, EXTRA, word(&bytes, EXTRA) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),
@@ -112,16 +113,20 @@ fn unknown_flags_and_newer_revisions_are_refused() {
             "extra bit {bit}"
         );
     }
-    // Later eras (bit 6) only make sense with discoveries (bit 3).
-    let forged = with_word(
-        &bytes,
-        EXTRA,
-        word(&bytes, EXTRA) & !(1 << 3 | 1 << 6) | 1 << 6,
-    );
-    assert_eq!(
-        replay::restore(&forged).err(),
-        Some("Archivo de partida inválido.")
-    );
+    // Later eras (bit 6), the letters ladder (bit 7) and learned health (bit 9) need discoveries
+    // (bit 3); learned health also needs the ladder.
+    for bit in [6, 7, 9] {
+        let forged = with_word(
+            &bytes,
+            EXTRA,
+            word(&bytes, EXTRA) & !(1 << 3 | 1 << 6 | 1 << 7 | 1 << 9) | 1 << bit,
+        );
+        assert_eq!(
+            replay::restore(&forged).err(),
+            Some("Archivo de partida inválido."),
+            "extra bit {bit}"
+        );
+    }
     assert!(replay::restore(&with_word(&bytes, REVISION, 99)).is_err());
     assert!(replay::restore(&with_word(&bytes, VERSION, 36)).is_err());
     assert!(replay::restore(&with_word(&bytes, VERSION, 3)).is_err());

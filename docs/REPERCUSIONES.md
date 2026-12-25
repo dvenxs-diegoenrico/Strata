@@ -28,6 +28,10 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Suceso de facción (`era_rules`) | **descontento** de una vez, hacienda, o 12 meses de cosecha/guardia/hurtos/saneamiento; crónica con causa en el descontento del pueblo |
 | Técnica ganada (`discoveries`) | **cosecha** (rotación, arado, molino), **incendios** y **reconstrucción** (herramientas, cantería), **hurtos** (pesos, escritura), **guardia** (ley escrita), **difusión del saber** (cartas), **aprendizaje** (escuelas), **rango 6** del gremio (escritura → fe, cantería → oficios, contabilidad → comercio); la **era** de la isla |
 | Técnica tardía ganada (`later_eras`) | **aprendizaje** (imprenta, electricidad, computación), **difusión** (imprenta, radio, redes), **reconstrucción** (vapor, automatización), **incendios** (electricidad), **hurtos** (banca, mercados), **cosecha** (abonos, biotecnología); las **eras 4 a 7** y las leyes de sus paquetes |
+| Saber leer (`letters`) | **saber de las letras** (cada lector suma), **rangos 4+** de fe, comercio y medicina (puerta de lectura), **peso en el concejo** (cuenta doble), **bulos** (con gacetas) |
+| Lectores y madres que leen (`learned_health`) | **saber médico** de la isla (niveles de medicina 4-6), **mortalidad infantil** y **muertes en el parto**; más gente que alimentar (**hambrunas**) |
+| Incendio en un pueblo con archivo (`letters`) | pierde el **25 % del saber** de todos los campos; puede perder técnicas y retroceder de era |
+| Agenda de quien gobierna (`politics`) | **arancel** del pueblo según su grupo → **cargamentos de grano** que llegan (los mercaderes cuentan el arancel) |
 | Hambre del año (`discoveries`) | empuja el saber **agrícola** del pueblo |
 | Guerra o mala relación entre pueblos (`discoveries`) | corta la **difusión del saber** entre ellos: el pueblo aislado se queda atrás en técnicas |
 | Pueblo que se vacía o pierde a sus maestros (`discoveries`) | el saber **decae**, las técnicas se **pierden** y la era puede **retroceder**; condiciones `discovery` de las leyes de era |

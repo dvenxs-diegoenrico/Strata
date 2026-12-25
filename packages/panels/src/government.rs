@@ -179,7 +179,7 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
     if peace {
         right.push(Item::Line("En paz.".into(), Tone::Muted));
     }
-    knowledge(campaign, town, right);
+    knowledge(world, campaign, town, right);
     for (label, allowed, command) in [
         (
             "Levantar diques",
@@ -219,8 +219,9 @@ pub fn era_badge(era: &str) -> &'static str {
 }
 
 /// The island's era and what this town knows, when the discovery layer is on: a bar per field
-/// towards its next technique, and the techniques the town holds.
-fn knowledge(campaign: &Campaign, town: usize, out: &mut Vec<Item>) {
+/// towards its next technique, the share of adults who read (letters ladder), and the
+/// techniques the town holds.
+fn knowledge(world: &World, campaign: &Campaign, town: usize, out: &mut Vec<Item>) {
     let Some((era, label)) = campaign.current_era() else {
         return;
     };
@@ -242,6 +243,13 @@ fn knowledge(campaign: &Campaign, town: usize, out: &mut Vec<Item>) {
             name,
             value: field.points.min(max),
             max,
+        });
+    }
+    if let Some(permille) = campaign.literacy_permille(world, town) {
+        out.push(Item::Meter {
+            name: format!("saben leer (adultos, {} %)", permille / 10),
+            value: permille,
+            max: 1_000,
         });
     }
     let held = campaign.technique_labels(town);
@@ -296,7 +304,11 @@ mod tests {
             .iter()
             .filter(|item| matches!(item, Item::Meter { value, max, .. } if value <= max))
             .count();
-        assert_eq!(meters, 4, "one bar per field of knowledge");
+        assert_eq!(meters, 5, "one bar per field of knowledge, and the readers");
+        assert!(sheet.right.iter().any(|item| matches!(
+            item,
+            Item::Meter { name, max: 1_000, .. } if name.starts_with("saben leer")
+        )));
         let off = CampaignOptions {
             discoveries: false,
             ..CampaignOptions::GAME

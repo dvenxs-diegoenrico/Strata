@@ -241,6 +241,9 @@ mod tests {
             land: false,
             offices: false,
             later_eras: false,
+            letters: false,
+            politics: false,
+            learned_health: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

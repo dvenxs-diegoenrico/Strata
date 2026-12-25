@@ -8,6 +8,9 @@ const DAYS: u32 = 336;
 const OFFICES: CampaignOptions = CampaignOptions {
     offices: true,
     later_eras: false,
+    letters: false,
+    politics: false,
+    learned_health: false,
     ..CampaignOptions::ALL
 };
 

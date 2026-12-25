@@ -168,11 +168,14 @@ impl Campaign {
 
     pub(super) fn measure(&self, world: &World, town: usize) -> Clout {
         let groups = self.grouping(world, town);
-        let (mut people, mut money) = ([0u64; 3], [0u64; 3]);
+        let (mut people, mut heads, mut money) = ([0u64; 3], [0u64; 3], [0u64; 3]);
         for (group, members) in groups.iter().enumerate() {
             for &id in members {
                 let home = &self.homes[self.lives[id].household];
-                people[group] += 1;
+                // A reader speaks twice in the council's head count (letters ladder: the
+                // lettered write the petitions); referendums still count one adult, one vote.
+                people[group] += 1 + u64::from(self.reads(id));
+                heads[group] += 1;
                 money[group] += home.coins / home.members.len().max(1) as u64;
             }
         }
@@ -183,7 +186,7 @@ impl Campaign {
         let (n, c) = (share(people), share(money));
         Clout {
             clout: [0, 1, 2].map(|g| (n[g] + c[g]) / 2),
-            adults: n,
+            adults: share(heads),
         }
     }
 
@@ -208,8 +211,17 @@ impl Campaign {
         }
     }
 
+    /// Whether a town's treasury per person sits between "empty" and "overflowing": the band
+    /// where no treasury rule asks for the levy to move.
+    pub(super) fn treasury_settled(&self, world: &World, town: usize) -> bool {
+        let rule = rules();
+        let people = u64::from(world.towns[town].population).max(1);
+        let per_person = self.treasury[town] / people;
+        (rule.treasury_low_per_person..=rule.treasury_high_per_person).contains(&per_person)
+    }
+
     /// Whether a group would back moving a statute from one option to another.
-    fn backs(which: usize, group: usize, from: u8, to: u8) -> i32 {
+    pub(super) fn backs(which: usize, group: usize, from: u8, to: u8) -> i32 {
         let prefs = &rules().statutes[which].prefs[GROUP_KEYS[group]];
         prefs[usize::from(to)] - prefs[usize::from(from)]
     }
@@ -238,15 +250,19 @@ impl Campaign {
                 && current[LEVY] < self.trait_max_levy(town)
             {
                 Some((LEVY, current[LEVY] + 1, "la tesorería está vacía"))
-            } else if per_person > rule.treasury_high_per_person && current[LEVY] > 0 {
+            } else if per_person > self.overflow_per_person(rule.treasury_high_per_person)
+                && current[LEVY] > 0
+            {
                 Some((LEVY, current[LEVY] - 1, "la tesorería rebosa"))
             } else {
                 None
             };
-            let proposal = proposal.or_else(|| {
-                self.lesson_ready(town, current)
-                    .map(|(which, why)| (which, current[which] + 1, why))
-            });
+            let proposal = proposal
+                .or_else(|| {
+                    self.lesson_ready(town, current)
+                        .map(|(which, why)| (which, current[which] + 1, why))
+                })
+                .or_else(|| self.agenda(world, town, current));
             if let Some((which, to, why)) = proposal {
                 self.lessons[town][which] = 0;
                 self.propose(world, town, which, to, why);
@@ -379,6 +395,9 @@ mod tests {
             land: false,
             offices: false,
             later_eras: false,
+            letters: false,
+            politics: false,
+            learned_health: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

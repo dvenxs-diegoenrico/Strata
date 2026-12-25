@@ -91,6 +91,18 @@ pub struct CampaignOptions {
     /// Later eras (`late` techniques of `data/world/discoveries.json`): printing, steam, banking,
     /// electricity and on, and the requirements of eras 4 to 7. Does nothing without discoveries.
     pub later_eras: bool,
+    /// Letters ladder (`data/world/letters.json`): tallies to paper, who reads, readers raising
+    /// the letters field, ranks that need reading, records that burn, gazettes against false
+    /// tales. Does nothing without discoveries.
+    pub letters: bool,
+    /// Politics: with no problem to answer, the ruler moves a statute a step towards their
+    /// own group's favourite when it would pass without a majority against it, so who governs
+    /// shapes a town's laws. Needs the council.
+    pub politics: bool,
+    /// Learned health (`letters.json` health): readers add to the island's medical knowledge, and
+    /// mothers who read lose fewer small children and die less in childbirth. Needs the letters
+    /// ladder.
+    pub learned_health: bool,
 }
 
 impl CampaignOptions {
@@ -124,6 +136,9 @@ impl CampaignOptions {
         land: false,
         offices: false,
         later_eras: true,
+        letters: true,
+        politics: true,
+        learned_health: true,
     };
 }
 
@@ -177,6 +192,11 @@ impl Campaign {
     }
 
     /// Month's end: levy the hoards, then spend the treasury on works.
+    /// Coins per resident the council keeps back from works spending.
+    pub(super) fn works_reserve_per_person() -> u64 {
+        rules().works.reserve_per_person
+    }
+
     pub(super) fn monthly_state(&mut self, world: &mut World) {
         if !self.state {
             return;
@@ -323,12 +343,16 @@ impl World {
                 }
             }
             campaign.council = options.council || options.rebellion || options.era_rules;
+            campaign.politics = options.politics && campaign.council;
+            campaign.learned_health =
+                options.learned_health && options.letters && options.discoveries;
             if options.era_rules {
                 campaign.era = Some(Box::new(era_layer::EraState::new(era_rules::embedded())));
             }
             if options.discoveries {
                 campaign.discovery = Some(Box::new(discoveries::DiscoveryState::new(
                     options.later_eras,
+                    options.letters,
                 )));
             }
             campaign.rebellion_on = options.rebellion;
@@ -374,6 +398,9 @@ mod tests {
             land: false,
             offices: false,
             later_eras: false,
+            letters: false,
+            politics: false,
+            learned_health: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

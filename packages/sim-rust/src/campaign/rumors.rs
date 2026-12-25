@@ -79,6 +79,8 @@ pub struct RumorTotals {
     pub retold: u32,
     pub believed: u32,
     pub false_believed: u32,
+    /// False tales a reader checked against the gazette and did not believe (letters ladder).
+    pub checked: u32,
 }
 
 impl Campaign {
@@ -200,6 +202,11 @@ impl Campaign {
                 continue;
             }
             let strength = (u32::from(told.strength) * rule.retain_percent / 100) as u8;
+            // A reader who finds the gazette says otherwise does not take a false tale in.
+            if self.tales[told.tale].is_false() && self.checks_tale(town, peer, told.tale) {
+                self.rumor_totals.checked += 1;
+                continue;
+            }
             if strength < rule.min_strength || !self.learn(peer, told.tale, strength) {
                 continue;
             }
@@ -272,6 +279,9 @@ mod tests {
             land: false,
             offices: false,
             later_eras: false,
+            letters: false,
+            politics: false,
+            learned_health: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

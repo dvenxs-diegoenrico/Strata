@@ -190,6 +190,7 @@ pub fn summarize(audits: &[SeedAudit]) -> Summary {
             col(|a| u64::from(a.discoveries_gained)),
         ),
         spread("discoveries_lost", col(|a| u64::from(a.discoveries_lost))),
+        spread("literacy_permille", col(|a| u64::from(a.literacy_permille))),
         spread(
             "distinct_town_sets",
             col(|a| {

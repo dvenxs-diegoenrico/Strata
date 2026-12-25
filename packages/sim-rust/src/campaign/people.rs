@@ -350,6 +350,7 @@ impl Campaign {
         let sanitation: [i32; TOWN_COUNT] = std::array::from_fn(|town| {
             self.era_sanitation(town, medicine().tiers[self.medicine_tier].sanitation)
         });
+        let learned = discoveries::learned_health(&self.discovery, self.learned_health);
         for &id in &world.living {
             let person = &world.people[id];
             let resident = &mut self.lives[id];
@@ -408,6 +409,16 @@ impl Campaign {
                         DeathCause::Infant => health_tier.efficacy_permille["infant"],
                         DeathCause::Accident => health_tier.efficacy_permille["accident"],
                         _ => 0,
+                    };
+                    // A mother who reads keeps her small child alive more often.
+                    let reduction = match (cause, learned, person.parents) {
+                        (DeathCause::Infant, Some((readers, health)), Some([mother, _]))
+                            if readers.contains(&mother) =>
+                        {
+                            reduction
+                                + (1_000 - reduction) * health.mother_infant_permille as i32 / 1_000
+                        }
+                        _ => reduction,
                     };
                     floor += risk * protection / 100 * (1_000 - reduction) as u32 / 1_000;
                     (draw < floor).then_some(cause)
@@ -550,6 +561,7 @@ impl Campaign {
             .expect("family stream");
         let mut couples = Vec::new();
         let mut deliveries = Vec::new();
+        let learned = discoveries::learned_health(&self.discovery, self.learned_health);
         for &id in &world.living {
             let person = &world.people[id];
             let age = person.age(world.month);
@@ -567,6 +579,14 @@ impl Campaign {
                             - medicine().tiers[self.medicine_tier].efficacy_permille
                                 ["childbirth"]))
                         / 1_000;
+                    // A mother who reads dies in childbirth less often.
+                    let childbirth_risk = match learned {
+                        Some((readers, health)) if readers.contains(&id) => {
+                            childbirth_risk * (1_000 - health.mother_childbirth_permille as i32)
+                                / 1_000
+                        }
+                        _ => childbirth_risk,
+                    };
                     deliveries.push((
                         id,
                         parent,

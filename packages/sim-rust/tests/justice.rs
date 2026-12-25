@@ -30,6 +30,9 @@ const LAW: CampaignOptions = CampaignOptions {
     land: false,
     offices: false,
     later_eras: false,
+    letters: false,
+    politics: false,
+    learned_health: false,
     codes: false,
 };
 const STATE: CampaignOptions = CampaignOptions {
@@ -56,6 +59,9 @@ const STATE: CampaignOptions = CampaignOptions {
     land: false,
     offices: false,
     later_eras: false,
+    letters: false,
+    politics: false,
+    learned_health: false,
     codes: false,
     ..LAW
 };

@@ -163,13 +163,15 @@ impl Campaign {
             let cost = u64::from(grain) * price_from / units;
             let freight = cost * rules.freight_permille / 1_000;
             let revenue = u64::from(grain) * price_to / units;
+            // With the politics of the statutes the merchant counts the port's tariff too.
+            let tariff = self.expected_tariff(from, to, revenue);
             // The destination firm pays at most a quarter of its cash for one cargo.
             if revenue > self.spendable(world, to) / rules.spend_divisor
-                || revenue <= cost + freight
+                || revenue <= cost + freight + tariff
             {
                 continue;
             }
-            let profit = revenue - cost - freight;
+            let profit = revenue - cost - freight - tariff;
             if profit * 1_000 < cost * rules.min_margin_permille
                 || best.as_ref().is_some_and(|(top, _)| *top >= profit)
             {
