@@ -119,6 +119,9 @@ pub struct CampaignOptions {
     pub husbandry: bool,
     /// Wounds (`data/world/wounds.json`): survivors of a fire or an eruption can be wounded.
     pub wounds: bool,
+    /// Accession largesse (`data/world/largesse.json`): a ruler seated by inheritance or
+    /// appointment opens the pósito, remits the street's levy for a season and gains legitimacy.
+    pub largesse: bool,
     /// Price signal (`data/world/economy.json`, `priceSignal`): the grain quote follows the days of
     /// grain left in store, with its own ceiling. Needs the economy layer.
     pub price_signal: bool,
@@ -164,6 +167,7 @@ impl CampaignOptions {
         building: true,
         husbandry: true,
         wounds: true,
+        largesse: true,
         price_signal: false,
     };
 }
@@ -248,6 +252,12 @@ impl Campaign {
                 * levy.monthly_basis_points
                 * self.levy_law(home.town)
                 / 10_000_000;
+            // A new ruler's remission: the street pays nothing for a season.
+            let due = if home.coins < rich_line[home.town] && self.levy_remitted(home.town) {
+                0
+            } else {
+                due
+            };
             let (town, filing) = (
                 home.town,
                 if self.justice && due > 0 {
@@ -396,6 +406,7 @@ impl World {
             campaign.building_on = options.building;
             campaign.husbandry_on = options.husbandry;
             campaign.wounds_on = options.wounds;
+            campaign.largesse_on = options.largesse && campaign.polity;
             campaign.price_signal_on = options.price_signal && options.economy;
             campaign.learned_health =
                 options.learned_health && options.letters && options.discoveries;
@@ -460,6 +471,7 @@ mod tests {
             building: false,
             husbandry: false,
             wounds: false,
+            largesse: false,
             price_signal: false,
             codes: false,
         };

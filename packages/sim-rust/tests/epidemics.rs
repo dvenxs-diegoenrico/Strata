@@ -39,6 +39,7 @@ const BASE: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
     price_signal: false,
     codes: false,
 };
@@ -64,6 +65,7 @@ const EPIDEMICS: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
     price_signal: false,
     codes: false,
     ..BASE

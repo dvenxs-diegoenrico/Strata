@@ -10,7 +10,9 @@
 //! takes its worst town. `ending_years` still records when each condition first held in the run.
 //! Since 2026-12-25 a famine needs a drought year in which at least 1 % of the town starved (before,
 //! any drought year counted, even with nobody hungry), and empty towns are not sampled (a drought
-//! over an abandoned town made a famine ending).
+//! over an abandoned town made a famine ending). With the rebellion layer a civil war is a rising
+//! under way for at least 3 months; before, three months of mood under a weak ruler was enough, and
+//! one short spell in any of five towns marked the whole game.
 use crate::campaign::{CampaignOptions, Difficulty, PriceResponse, RANKS, STATUTE_COUNT};
 use crate::demo_world::{World, END_MONTH, TOWN_COUNT};
 use crate::hash::Hasher;
@@ -38,6 +40,8 @@ const DEPOSED_BELOW: u32 = 200;
 const SEETHING_AT: u32 = 500;
 const SEETHING_MONTHS: u32 = 3;
 const SEETHING_LEGITIMACY: u32 = 400;
+/// With the rebellion layer, a civil war is a rising that fought on for at least this many months.
+const FIGHTING_MONTHS: u32 = 3;
 const FAMINE_YIELD_BELOW: u32 = 70;
 const FAMINE_MONTHS: u32 = 12;
 /// A lean year is a famine only if at least this share of the town (per mille) starved in it.
@@ -128,6 +132,8 @@ struct Month {
     /// Hunger deaths in the town this month.
     starved: u32,
     people: u32,
+    /// A rebellion is under way in the town (`None` without the rebellion layer).
+    fighting: Option<bool>,
 }
 
 #[derive(Default, Clone, Copy)]
@@ -136,6 +142,8 @@ struct TownWatch {
     first: [Option<u32>; 4],
     deposed: bool,
     seething: u32,
+    /// Months a rebellion has been under way.
+    fighting: u32,
     civil_war: bool,
     lean: u32,
     famine: bool,
@@ -155,6 +163,7 @@ impl TownWatch {
             riots,
             starved,
             people,
+            fighting,
         } = m;
         if let Some(l) = legitimacy {
             self.deposed |= l < DEPOSED_BELOW;
@@ -163,7 +172,15 @@ impl TownWatch {
             } else {
                 0
             };
-            self.civil_war |= self.seething >= SEETHING_MONTHS;
+            // With rebellions simulated, a civil war is fighting that lasts a season; without them,
+            // the mood that would start one.
+            match fighting {
+                Some(at_war) => {
+                    self.fighting += u32::from(at_war);
+                    self.civil_war |= self.fighting >= FIGHTING_MONTHS;
+                }
+                None => self.civil_war |= self.seething >= SEETHING_MONTHS,
+            }
         }
         self.lean = if weather < FAMINE_YIELD_BELOW {
             self.lean + 1
@@ -337,6 +354,7 @@ pub fn run_seed_on(
                 riots,
                 starved: starved[t],
                 people,
+                fighting: c.rebellion_enabled().then(|| c.rebellion(t).is_some()),
             };
             ever[t].sample(m);
             watch[t].sample(m);

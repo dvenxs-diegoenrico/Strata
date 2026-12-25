@@ -39,6 +39,7 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
     price_signal: false,
     codes: false,
 };
@@ -66,6 +67,7 @@ const FLOODS: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
     price_signal: false,
     codes: false,
     ..FUNERALS

@@ -171,7 +171,7 @@ fn games_and_all_leave_it_off_and_it_needs_the_economy_layer() {
     // A save that claims the layer without the economy is refused.
     let bytes = replay::encode(&game(1, 0, CampaignOptions::NONE));
     let mut forged = bytes[..bytes.len() - 8].to_vec();
-    forged[28..32].copy_from_slice(&(1u32 << 16).to_le_bytes());
+    forged[28..32].copy_from_slice(&(1u32 << 17).to_le_bytes());
     for part in Hasher::default().bytes(&forged).digest_parts() {
         forged.extend_from_slice(&part.to_le_bytes());
     }

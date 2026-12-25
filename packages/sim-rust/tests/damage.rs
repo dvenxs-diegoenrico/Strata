@@ -39,6 +39,7 @@ const BASE: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
     price_signal: false,
     codes: false,
 };
@@ -61,6 +62,7 @@ const DAMAGE: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
     price_signal: false,
     codes: false,
     ..BASE
@@ -99,6 +101,7 @@ const FIRE_ONLY: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
     price_signal: false,
     codes: false,
     ..BASE

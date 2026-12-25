@@ -41,6 +41,7 @@ const BASE: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
     price_signal: false,
 };
 const ERA: CampaignOptions = CampaignOptions {
@@ -58,6 +59,7 @@ const ERA: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
     price_signal: false,
     ..BASE
 };

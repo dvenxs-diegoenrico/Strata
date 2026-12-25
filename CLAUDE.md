@@ -87,7 +87,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `wounds`, flag 15, stream `campaign.wounds`): survivors of a fire or an eruption can get the `Wound` condition, linked to
   the disaster. All three on in the game and `all`; data in `data/world/{building,husbandry,wounds}.json`.
 - Price signal (`campaign/economy.rs`, `market::step_to_cover`, `priceSignal` in `data/world/economy.json`, option
-  `price_signal`, layout-2 extra flag 16, needs `economy`): the weekly quote moves towards floor × 180 / days of grain in
+  `price_signal`, layout-2 extra flag 17, needs `economy`): the weekly quote moves towards floor × 180 / days of grain in
   store, with its own ceiling, instead of asking for grain until next summer (which pinned every game at 68). Off in the
   game and out of `all`. `Campaign::price_response` (read-only) measures it in `--series` and in the audit.
 - `campaign/scene.rs` + `data/world/scene.json`: what an onlooker sees and no rule reads. Houses with the days
@@ -95,6 +95,10 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   with their young (`herd`). No save flag of its own: by itself it must never change a person, a coin, an event or
   another stream's rolls; the three layers above are what give it cost.
   `strata-report --scene` prints it.
+- Accession largesse (`campaign/largesse.rs`, `data/world/largesse.json`, option `largesse`, layout-2 extra flag 16, needs the
+  polity): a ruler seated by inheritance or appointment opens the pósito, remits the street's levy for three months and
+  gains 100 legitimacy. On in the game and `all`. The audit's civil war ending, with rebellions on, needs a rising that
+  fights at least 3 months in the last decade.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
 
@@ -173,7 +177,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--price-signal`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--price-signal`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.
