@@ -2983,4 +2983,15 @@ corrigió la hiedra de las casas, que se hundía un centímetro en el suelo.
 **Nombres en el mapa.** Cada aldea lleva su nombre sobre su casilla (`names.rs`). Los pueblos no llevan nombre en el
 mapa: no se pidió y sigue sin hacerse.
 **Preguntas abiertas.** Una aldea tiene de 4 a 8 familias y se dibuja con tres solares como mucho. La tierra que desmonta y que suma a la cosecha del pueblo no se dibuja como campos.
+**Gestos e interacciones (25 de diciembre de 2026).** Se pidieron más animaciones e interacciones. La gente ya no mira
+toda al ayuntamiento: conversa y riñe por parejas y por turnos, compra en el puesto, va al pozo con el cubo, reza de
+rodillas, lee sentada, descansa sentada, los niños corren en corro y quien tiene oficio trabaja en él
+(`people::Act`, `enliven`; tabla en `docs/MODELOS.md`). Tres gestos nuevos de brazos (ofrecer, leer, rezar), la postura
+de rodillas y el cubo en la mano en el kit. Las ovejas y las gallinas deambulan.
+**Decisiones.** Las posturas de lejos (dibujos del atlas) no cambian: los gestos nuevos solo se ven de cerca, donde se
+dibuja la figura del kit. Las parejas se forman por vecindad en el recuento (2n con 2n+1): si el compañero no está
+conversando, uno habla al sitio vacío.
+**Preguntas abiertas.** Quien se sienta junto al banco se sienta en el suelo, no en el banco. Los artesanos trabajan a
+su puerta y no en la herrería. No se ha visto en la isla a un niño corriendo ni a nadie rezando o leyendo (probados y
+vistos en el catálogo).
 **Siguiente.** Medir el rendimiento con una GPU real.

@@ -430,12 +430,47 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
 
 /// The pieces as one mesh at one drawing of their loops.
 pub fn mesh(palette: &Palette, pieces: &[Piece], step: Option<u32>) -> ReliefMesh {
+    mesh_at(palette, pieces, step, 0.0)
+}
+
+/// How far an animal strays from where it was set down, by its model: sheep drift as they
+/// graze, hens work their way round the yard, a dog does not leave its door.
+pub fn roam(model: &str) -> f32 {
+    match model {
+        "animal_sheep" => 0.06,
+        "animal_hen" => 0.025,
+        _ => 0.0,
+    }
+}
+
+/// Where a wandering animal has got to at a moment and which way it is turned: a slow, closed
+/// path of its own round its spot, so a flock is never caught in the same places twice.
+pub fn strayed(piece: &Piece, seconds: f32) -> (Point, f32) {
+    let reach = roam(piece.model) * piece.scale;
+    if reach == 0.0 || seconds == 0.0 {
+        return (piece.at, piece.yaw);
+    }
+    let own = piece.at[0] * 7.3 + piece.at[2] * 3.1 + piece.beat as f32;
+    let (a, b) = (seconds * 0.11 + own, seconds * 0.07 + own * 1.7);
+    let at = [
+        piece.at[0] + reach * a.sin(),
+        piece.at[1],
+        piece.at[2] + reach * b.cos(),
+    ];
+    // It faces the way it is going.
+    let (dx, dz) = (0.11 * a.cos(), -0.07 * b.sin());
+    (at, (-dx).atan2(dz))
+}
+
+/// The pieces at one drawing of their loops, with the animals where they have wandered to.
+pub fn mesh_at(palette: &Palette, pieces: &[Piece], step: Option<u32>, seconds: f32) -> ReliefMesh {
     let mut stock = Stock::new(palette);
     let mut out = ReliefMesh::default();
     for piece in pieces {
         let at_step = step.map(|step| (step + piece.beat) % motion::STEPS);
         let mesh = stock.get_at(piece.model, piece.coat.key(), piece.coat.paints(), at_step);
-        kit::place_scaled(&mut out, mesh, piece.at, piece.yaw, piece.scale);
+        let (at, yaw) = strayed(piece, seconds);
+        kit::place_scaled(&mut out, mesh, at, yaw, piece.scale);
     }
     out
 }
@@ -490,7 +525,12 @@ fn dress(
     }
     kept.step = Some(step);
     let palette = &paints.0;
-    let built = mesh(palette, &kept.pieces, Some(step));
+    let built = mesh_at(
+        palette,
+        &kept.pieces,
+        Some(step),
+        crate::people::stepped(time.elapsed_secs()),
+    );
     if let Ok(handle) = dressed.single() {
         if let Some(mut mesh) = meshes.get_mut(&handle.0) {
             *mesh = relief_mesh(built);
@@ -804,6 +844,64 @@ mod tests {
         assert_eq!(
             pieces(terrain, &climate, &founded, &Scene::plenty()),
             before
+        );
+    }
+
+    #[test]
+    fn sheep_and_hens_wander_round_their_spot_and_the_rest_stay_put() {
+        let palette = Palette::load().unwrap();
+        let animal = |model| Piece {
+            model,
+            at: [3.0, 0.5, 4.0],
+            yaw: 0.3,
+            beat: 2,
+            scale: 1.0,
+            coat: Coat::Grown,
+        };
+        for model in ["animal_sheep", "animal_hen"] {
+            let piece = animal(model);
+            assert_eq!(strayed(&piece, 0.0), (piece.at, piece.yaw));
+            let mut places = Vec::new();
+            for k in 1..200 {
+                let (at, yaw) = strayed(&piece, k as f32 * 0.7);
+                let away = (at[0] - piece.at[0]).hypot(at[2] - piece.at[2]);
+                assert!(away <= roam(model) * 1.42 + 1e-5, "{model} strays {away}");
+                assert_eq!(at[1], piece.at[1]);
+                assert!(yaw.is_finite());
+                places.push(at);
+            }
+            assert!(
+                places.windows(2).all(|pair| pair[0] != pair[1]),
+                "{model} stands still"
+            );
+            // Slowly: between two drawings it moves less than a tenth of its range.
+            let (near, _) = strayed(&piece, 10.0);
+            let (next, _) = strayed(&piece, 10.0 + 1.0 / 12.0);
+            assert!((near[0] - next[0]).hypot(near[2] - next[2]) < roam(model) * 0.1);
+        }
+        assert!(roam("animal_sheep") > roam("animal_hen"));
+        // A lamb keeps closer than a ewe; a dog, a well and a scarecrow do not move at all.
+        let lamb = Piece {
+            scale: 0.5,
+            ..animal("animal_sheep")
+        };
+        let (at, _) = strayed(&lamb, 33.0);
+        assert!(
+            (at[0] - lamb.at[0]).hypot(at[2] - lamb.at[2]) <= roam("animal_sheep") * 0.71 + 1e-5
+        );
+        for model in ["animal_dog", "prop_well", "prop_scarecrow"] {
+            let piece = animal(model);
+            assert_eq!(strayed(&piece, 50.0), (piece.at, piece.yaw));
+        }
+        // The mesh moves with them.
+        let flock = [animal("animal_sheep")];
+        assert_eq!(
+            mesh(&palette, &flock, Some(3)),
+            mesh_at(&palette, &flock, Some(3), 0.0)
+        );
+        assert_ne!(
+            mesh_at(&palette, &flock, Some(3), 5.0),
+            mesh_at(&palette, &flock, Some(3), 9.0)
         );
     }
 

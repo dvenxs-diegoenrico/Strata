@@ -192,6 +192,7 @@ impl Kit {
             size: f32::from(stature(u32::from(self.age))) / 100.0,
             trade: self.trade,
             field: field && !self.child,
+            holds: cast::Hold::Own,
             age: u32::from(self.age),
             wounded: self.wounded,
         }
@@ -483,6 +484,41 @@ pub enum Errand {
         centre: Point,
         along: Point,
     },
+    /// Round and round a point at a run: children at play.
+    Circle {
+        centre: Point,
+        radius: f32,
+    },
+}
+
+/// What a person is seen doing up close, beyond where they stand and whether they walk: the
+/// gesture of the activity the simulation gives them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Act {
+    #[default]
+    Plain,
+    /// Talking with the neighbour they face: they take turns.
+    Converse,
+    /// Quarrelling with the one they face.
+    Quarrel,
+    /// At the stall with a coin held out.
+    Buy,
+    /// Behind the stall, offering their goods.
+    Sell,
+    /// To the well and back with a bucket.
+    Fetch,
+    /// Running: a child at play.
+    Run,
+    /// On their knees, hands together.
+    Kneel,
+    /// Sitting with an open book.
+    Read,
+    /// Sitting down to rest.
+    Sit,
+    /// Working with the tool of their trade.
+    Craft,
+    /// Speaking to the plaza with both arms.
+    Preach,
 }
 
 /// One visible person and their day.
@@ -492,6 +528,7 @@ pub struct Plan {
     pub town: usize,
     pub kit: Kit,
     pub errand: Errand,
+    pub act: Act,
 }
 
 /// Where a town's people go: their doors, the hall's plaza and the fields.
@@ -667,15 +704,133 @@ pub fn plans(world: &World, places: &Places, per_town: usize) -> Vec<Plan> {
                     },
                 }
             };
+            // Someone well and fed is seen at what they are doing, with whom or at what.
+            let ordinary = life.condition.is_none() && !life.received_ration && life.hunger < 40;
+            let (errand, act) = if ordinary {
+                enliven(errand, life.activity, &kit, id, hall, door)
+            } else {
+                (errand, Act::Plain)
+            };
             plans.push(Plan {
                 id,
                 town,
                 kit,
                 errand,
+                act,
             });
         }
     }
     plans
+}
+
+/// Where the plaza's furniture stands round the hall (`dressing::plaza_of`): the well, the
+/// bench and the market stall.
+const WELL: f32 = 0.6;
+const BENCH: f32 = 2.4;
+const STALL: f32 = 3.9;
+
+/// Gives an ordinary errand its company and its object: talkers and quarrellers stand in
+/// pairs facing each other, buyers go to the stall, chores go to the well, children run,
+/// the idle sit by the bench, and those with a trade work at it instead of in the fields.
+pub fn enliven(
+    errand: Errand,
+    activity: Activity,
+    kit: &Kit,
+    id: usize,
+    hall: Point,
+    door: Point,
+) -> (Errand, Act) {
+    let edge = crate::dressing::PLAZA_EDGE;
+    let pose = match errand {
+        Errand::Stay { pose, .. } => pose,
+        _ => Pose::Idle,
+    };
+    match activity {
+        Activity::Socialize | Activity::Help | Activity::Quarrel => {
+            // Neighbours in the count stand as a pair: two steps apart, each facing the other.
+            let angle = angle_of(id / 2 * 2);
+            let centre = around(hall, PLAZA + 0.02, angle);
+            let side = if id.is_multiple_of(2) { -0.032 } else { 0.032 };
+            let along = [-angle.sin() * side, 0.0, angle.cos() * side];
+            let at = [centre[0] + along[0], centre[1], centre[2] + along[2]];
+            let partner = [centre[0] - along[0], centre[1], centre[2] - along[2]];
+            let act = if activity == Activity::Quarrel {
+                Act::Quarrel
+            } else {
+                Act::Converse
+            };
+            (
+                Errand::Stay {
+                    at,
+                    pose,
+                    facing: partner,
+                },
+                act,
+            )
+        }
+        Activity::Spend => (
+            Errand::Stay {
+                at: around(hall, edge - 0.09, STALL + 0.12 * ((id % 3) as f32 - 1.0)),
+                pose: Pose::Eat,
+                facing: around(hall, edge, STALL),
+            },
+            Act::Buy,
+        ),
+        Activity::Chore => (
+            Errand::Shuttle {
+                from: door,
+                to: around(hall, edge - 0.07, WELL),
+                pose: Pose::Walk,
+            },
+            Act::Fetch,
+        ),
+        Activity::Play if kit.child => (
+            Errand::Circle {
+                centre: around(hall, PLAZA + 0.03, angle_of(id / 3 * 3)),
+                radius: 0.05 + 0.012 * (id % 3) as f32,
+            },
+            Act::Run,
+        ),
+        Activity::Loaf => (
+            Errand::Stay {
+                at: around(hall, edge - 0.05, BENCH + 0.2 * ((id % 3) as f32 - 1.0)),
+                pose: Pose::Idle,
+                facing: hall,
+            },
+            Act::Sit,
+        ),
+        Activity::Rest => (errand, Act::Sit),
+        Activity::Pray => (errand, Act::Kneel),
+        Activity::Study | Activity::Learn => (errand, Act::Read),
+        Activity::Work | Activity::Thrift => match kit.trade {
+            Trade::Craft | Trade::Medicine => (
+                Errand::Stay {
+                    at: door,
+                    pose: Pose::Idle,
+                    facing: hall,
+                },
+                Act::Craft,
+            ),
+            Trade::Commerce => (
+                Errand::Stay {
+                    at: around(hall, edge + 0.07, STALL),
+                    pose: Pose::Idle,
+                    facing: hall,
+                },
+                Act::Sell,
+            ),
+            Trade::Faith => (
+                Errand::Stay {
+                    at: around(hall, PLAZA, angle_of(id)),
+                    pose: Pose::Idle,
+                    facing: around(hall, edge, angle_of(id)),
+                },
+                Act::Preach,
+            ),
+            Trade::None => (errand, Act::Plain),
+        },
+        _ => (errand, Act::Plain),
+    }
 }
 
 /// Where a plan puts its person at a moment, what they are drawn doing and which way they head.
@@ -742,6 +897,17 @@ impl Plan {
                     heading,
                 }
             }
+            Errand::Circle { centre, radius } => {
+                // Twice the walking pace, one way round or the other.
+                let turn = if self.id.is_multiple_of(2) { 1.0 } else { -1.0 };
+                let angle = turn * seconds * PACE * 2.0 / radius.max(0.01);
+                Moment {
+                    at: around(centre, radius, angle),
+                    pose: Pose::Walk,
+                    frame: ((seconds * WALK_DRAWINGS * 2.0).floor() as usize + self.id) % 4,
+                    heading: [-angle.sin() * turn, 0.0, angle.cos() * turn],
+                }
+            }
             Errand::Rows { centre, along } => {
                 let from = [centre[0] - along[0], centre[1], centre[2] - along[2]];
                 let to = [centre[0] + along[0], centre[1], centre[2] + along[2]];
@@ -803,9 +969,15 @@ pub fn crowd_mesh(
             let field = matches!(plan.errand, Errand::Rows { .. });
             // The kit's figure, with their own skin, hair and dye, dressed by trade and task
             // and posed by what the simulation says they are doing.
-            let pose = villager_pose(&moment, field, seconds, plan.id);
+            let pose = villager_pose(&moment, field, seconds, plan.id, plan.act);
             let mut part = Builder::new(palette);
-            cast::villager(&mut part, &plan.kit.villager(field), pose);
+            let mut who = plan.kit.villager(field);
+            who.holds = match plan.act {
+                Act::Fetch => cast::Hold::Bucket,
+                Act::Run | Act::Buy => cast::Hold::Nothing,
+                _ => cast::Hold::Own,
+            };
+            cast::villager(&mut part, &who, pose);
             kit::place(&mut b.mesh, &part.mesh, moment.at, yaw_of(moment.heading));
         } else if let Some(drawing) = drawings.get(&plan.kit, moment.pose, moment.frame) {
             // The coarsest size that still has about one texel per art pixel.
@@ -854,8 +1026,119 @@ pub fn talking(seconds: f32, id: usize) -> bool {
 /// The kit pose of a moment. A walker strides on the walk's four drawings; someone standing in
 /// their field works their hoe, in held drawings, each person out of step with the next; and
 /// what the simulation says a person is going through has its own pose.
-pub fn villager_pose(moment: &Moment, field: bool, seconds: f32, id: usize) -> cast::Pose {
+/// Whose turn it is in a pair: the two of a pair never speak at once, and they change over
+/// every second or so.
+pub fn speaking(seconds: f32, id: usize) -> bool {
+    ((stepped(seconds) * 0.9) as usize + id / 2).is_multiple_of(2) == id.is_multiple_of(2)
+}
+
+pub fn villager_pose(
+    moment: &Moment,
+    field: bool,
+    seconds: f32,
+    id: usize,
+    act: Act,
+) -> cast::Pose {
     let stride = [1.0, 0.0, -1.0, 0.0][moment.frame % 4];
+    let still = !matches!(moment.pose, Pose::Walk | Pose::Carry);
+    let breathing = cast::Pose {
+        bob: breath(seconds, id),
+        ..cast::Pose::REST
+    };
+    // What they are doing, where the activity has a gesture of its own.
+    match act {
+        Act::Converse if still && moment.pose != Pose::Celebrate => {
+            return cast::Pose {
+                arms: if speaking(seconds, id) {
+                    cast::Arms::Gesture
+                } else {
+                    cast::Arms::Swing
+                },
+                // The listener nods.
+                bob: if speaking(seconds, id) {
+                    breath(seconds, id)
+                } else {
+                    0.12 * ((stepped(seconds) * 3.0) as usize % 2) as f32
+                },
+                ..cast::Pose::REST
+            };
+        }
+        Act::Quarrel if still => {
+            return cast::Pose {
+                arms: if speaking(seconds * 1.6, id) {
+                    cast::Arms::RightUp
+                } else {
+                    cast::Arms::Gesture
+                },
+                bob: 0.1,
+                ..cast::Pose::REST
+            };
+        }
+        Act::Buy if still => {
+            // The coin out, then a bite of what it bought.
+            let eating = ((stepped(seconds) * 0.5) as usize + id).is_multiple_of(3);
+            return cast::Pose {
+                arms: if eating {
+                    cast::Arms::Mouth
+                } else {
+                    cast::Arms::Offer
+                },
+                ..breathing
+            };
+        }
+        Act::Sell if still => {
+            return cast::Pose {
+                arms: if talking(seconds, id) {
+                    cast::Arms::Offer
+                } else {
+                    cast::Arms::Gesture
+                },
+                ..breathing
+            };
+        }
+        Act::Run if !still => {
+            return cast::Pose {
+                stride,
+                bob: if stride == 0.0 { 0.7 } else { 0.15 },
+                ..cast::Pose::REST
+            };
+        }
+        Act::Kneel if still => {
+            return cast::Pose {
+                kneel: true,
+                arms: cast::Arms::Pray,
+                ..cast::Pose::REST
+            };
+        }
+        Act::Read if still => {
+            return cast::Pose {
+                sit: true,
+                arms: cast::Arms::Read,
+                ..cast::Pose::REST
+            };
+        }
+        Act::Sit if still && moment.pose == Pose::Idle => {
+            return cast::Pose {
+                sit: true,
+                ..cast::Pose::REST
+            };
+        }
+        Act::Craft if still => {
+            let step = (stepped(seconds) * STEPS) as usize + id * 5;
+            return cast::Pose::at(6 + (step % 6) as u32, true);
+        }
+        Act::Preach if still => {
+            return cast::Pose {
+                arms: if talking(seconds, id) {
+                    cast::Arms::BothUp
+                } else {
+                    cast::Arms::Gesture
+                },
+                ..breathing
+            };
+        }
+        _ => {}
+    }
     let walking = cast::Pose {
         stride,
         bob: if stride == 0.0 { 0.35 } else { 0.0 },
@@ -1343,7 +1626,7 @@ mod tests {
             cast::villager(
                 &mut b,
                 &kit.villager(false),
-                villager_pose(&moment, false, 0.0, 1),
+                villager_pose(&moment, false, 0.0, 1, Act::Plain),
             );
             // Whatever the pose, the figure is whole: every triangle faces out of its normal.
             for tri in b.mesh.indices.chunks(3) {
@@ -1462,10 +1745,13 @@ mod tests {
             frame,
             heading: [0.0, 0.0, 1.0],
         };
-        let pose = |p, field, seconds, id| villager_pose(&moment(p, 0), field, seconds, id);
+        let pose =
+            |p, field, seconds, id| villager_pose(&moment(p, 0), field, seconds, id, Act::Plain);
         // The walk's four drawings: a stride, passing, the other stride, passing.
         let strides: Vec<f32> = (0..4)
-            .map(|frame| villager_pose(&moment(Pose::Walk, frame), false, 0.0, 1).stride)
+            .map(|frame| {
+                villager_pose(&moment(Pose::Walk, frame), false, 0.0, 1, Act::Plain).stride
+            })
             .collect();
         assert_eq!(strides, [1.0, 0.0, -1.0, 0.0]);
         // At rest a person only breathes: feet together, arms down, the chest rising and falling.
@@ -1688,5 +1974,194 @@ mod tests {
         };
         assert!(build(&hurt).positions.len() > build(&kit).positions.len());
         assert_eq!(size(&hurt).0, grown);
+    }
+
+    #[test]
+    fn people_are_seen_at_what_they_do_and_with_whom() {
+        let hall = [10.0, 0.5, 20.0];
+        let door = [10.4, 0.5, 20.3];
+        let kit = Kit {
+            skin: 2,
+            hair: 1,
+            cloth: 3,
+            female: false,
+            child: false,
+            age: 30,
+            wounded: false,
+            character: 0,
+            trade: Trade::None,
+        };
+        let stay = |pose| Errand::Stay {
+            at: door,
+            pose,
+            facing: hall,
+        };
+        let from_hall = |p: Point| (p[0] - hall[0]).hypot(p[2] - hall[2]);
+        // Two neighbours in the count talk as a pair: apart, facing each other, on the plaza.
+        let pair: Vec<(Errand, Act)> = [8, 9]
+            .into_iter()
+            .map(|id| {
+                enliven(
+                    stay(Pose::Social),
+                    Activity::Socialize,
+                    &kit,
+                    id,
+                    hall,
+                    door,
+                )
+            })
+            .collect();
+        let (
+            Errand::Stay {
+                at: a, facing: fa, ..
+            },
+            Errand::Stay {
+                at: b, facing: fb, ..
+            },
+        ) = (pair[0].0, pair[1].0)
+        else {
+            panic!("talkers stand");
+        };
+        assert_eq!((pair[0].1, pair[1].1), (Act::Converse, Act::Converse));
+        assert!(a != b && (a[0] - b[0]).hypot(a[2] - b[2]) < 0.1);
+        assert_eq!((fa, fb), (b, a), "each faces the other");
+        assert!(from_hall(a) < crate::dressing::PLAZA_EDGE);
+        // They take turns: never both speaking, and the turn passes.
+        let mut turns = std::collections::BTreeSet::new();
+        for k in 0..60 {
+            let t = k as f32 * 0.25;
+            assert_ne!(speaking(t, 8), speaking(t, 9));
+            turns.insert(speaking(t, 8));
+        }
+        assert_eq!(turns.len(), 2);
+        let quarrel = enliven(stay(Pose::Argue), Activity::Quarrel, &kit, 8, hall, door);
+        assert_eq!(quarrel.1, Act::Quarrel);
+        // Buyers go to the stall, chores to the well, the idle to the bench.
+        let (buy, act) = enliven(stay(Pose::Eat), Activity::Spend, &kit, 5, hall, door);
+        let Errand::Stay { at, facing, .. } = buy else {
+            panic!("a buyer stands");
+        };
+        assert_eq!(act, Act::Buy);
+        assert!(
+            from_hall(facing) > from_hall(at),
+            "the buyer faces out, at the stall"
+        );
+        let (chore, act) = enliven(stay(Pose::Walk), Activity::Chore, &kit, 5, hall, door);
+        assert_eq!(act, Act::Fetch);
+        let Errand::Shuttle { from, to, .. } = chore else {
+            panic!("a chore walks");
+        };
+        assert_eq!(from, door);
+        assert!(from_hall(to) < crate::dressing::PLAZA_EDGE);
+        assert_eq!(
+            enliven(stay(Pose::Idle), Activity::Loaf, &kit, 5, hall, door).1,
+            Act::Sit
+        );
+        // A child at play runs round; a grown one does not.
+        let child = Kit {
+            child: true,
+            age: 8,
+            ..kit
+        };
+        let (play, act) = enliven(stay(Pose::Walk), Activity::Play, &child, 6, hall, door);
+        assert_eq!(act, Act::Run);
+        assert!(matches!(play, Errand::Circle { .. }));
+        assert_eq!(
+            enliven(stay(Pose::Walk), Activity::Play, &kit, 6, hall, door).1,
+            Act::Plain
+        );
+        let running = Plan {
+            id: 6,
+            town: 0,
+            kit: child,
+            errand: play,
+            act,
+        };
+        let Errand::Circle { centre, radius } = play else {
+            unreachable!();
+        };
+        let (first, later) = (running.at(0.0), running.at(1.0));
+        for moment in [first, later] {
+            let away = (moment.at[0] - centre[0]).hypot(moment.at[2] - centre[2]);
+            assert!((away - radius).abs() < 1e-4);
+            assert_eq!(moment.pose, Pose::Walk);
+        }
+        assert_ne!(first.at, later.at);
+        // Those with a trade work at it; a labourer keeps to the fields.
+        let rows = Errand::Rows {
+            centre: door,
+            along: [0.1, 0.0, 0.0],
+        };
+        for (trade, expected) in [
+            (Trade::Craft, Act::Craft),
+            (Trade::Medicine, Act::Craft),
+            (Trade::Commerce, Act::Sell),
+            (Trade::Faith, Act::Preach),
+        ] {
+            let (errand, act) = enliven(rows, Activity::Work, &Kit { trade, ..kit }, 4, hall, door);
+            assert_eq!(act, expected);
+            assert!(matches!(errand, Errand::Stay { .. }));
+        }
+        assert_eq!(
+            enliven(rows, Activity::Work, &kit, 4, hall, door),
+            (rows, Act::Plain)
+        );
+        // Each act has its own drawing, and none sinks into the ground.
+        let palette = Palette::load().unwrap();
+        let standing = Moment {
+            at: door,
+            pose: Pose::Idle,
+            frame: 0,
+            heading: [0.0, 0.0, 1.0],
+        };
+        let draw = |act: Act, seconds: f32| {
+            let mut b = scenery::Builder::new(&palette);
+            let pose = villager_pose(&standing, false, seconds, 3, act);
+            let mut who = Kit {
+                trade: Trade::Craft,
+                ..kit
+            }
+            .villager(false);
+            if act == Act::Fetch {
+                who.holds = cast::Hold::Bucket;
+            }
+            cast::villager(&mut b, &who, pose);
+            b.mesh
+        };
+        let plain = draw(Act::Plain, 0.0);
+        let top = |mesh: &crate::relief::ReliefMesh| kit::bounds(mesh).1[1];
+        for act in [
+            Act::Kneel,
+            Act::Read,
+            Act::Sit,
+            Act::Buy,
+            Act::Sell,
+            Act::Preach,
+            Act::Fetch,
+        ] {
+            let mesh = draw(act, 0.0);
+            assert_ne!(mesh, plain, "{act:?} looks like standing");
+            assert!(kit::bounds(&mesh).0[1] > -0.002, "{act:?} sinks");
+        }
+        // Kneeling and sitting are lower than standing, and kneeling higher than sitting.
+        let (kneel, sit) = (top(&draw(Act::Kneel, 0.0)), top(&draw(Act::Sit, 0.0)));
+        assert!(kneel < top(&plain) && sit < kneel);
+        // Working, the tool goes up and comes down; speaking, the arms move.
+        let frames: std::collections::BTreeSet<u32> = (0..12)
+            .map(|k| (top(&draw(Act::Craft, k as f32 / 12.0)) * 1e5) as u32)
+            .collect();
+        assert!(frames.len() > 1, "the smith does not move");
+        assert_ne!(draw(Act::Preach, 0.0), draw(Act::Preach, 1.3));
+        // Walking, an act does not freeze the legs.
+        let walking = Moment {
+            pose: Pose::Walk,
+            frame: 0,
+            ..standing
+        };
+        assert_eq!(
+            villager_pose(&walking, false, 0.0, 3, Act::Kneel).stride,
+            1.0
+        );
+        assert!(villager_pose(&walking, false, 0.0, 3, Act::Run).bob > 0.0);
     }
 }

@@ -18,7 +18,7 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Parajes | `parajes` | 14 (garza, nenúfares, pasaderas, cascada, puente, roca de las gaviotas, resaca, redes, tronco caído, mariposas, osamenta, mojón, riscos, hielo) | `wild.rs` |
 | Edades | `edades` | 9 (una vida a ocho edades, a su tamaño real unas junto a otras, y un herido) | `figures.rs` |
 
-Total: 163 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
+Total: 167 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
 (`escala.png`), siete bucles animados (`.gif`, entre ellos `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas, y
 `costa_viva.gif`, un pueblo costero con sus gaviotas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 
@@ -298,6 +298,28 @@ abandono, en los materiales del pueblo y sin segunda planta. Las casas habitadas
 cada hogar tiene su corral (las gallinas no: son del pueblo y se cuentan allí). La casilla queda desmontada: sin
 árboles, sin cultivo y sin parajes. Sobre cada aldea flota su nombre, el que la simulación le dio al fundarla
 (`names.rs`): sigue a su casilla al mover la cámara y se guarda cuando la cámara se aleja más de 45.
+
+**Gestos e interacciones** (`people.rs`: `Act`, `enliven`; `plaza_viva.gif`, `poses.png`). Lo que hace cada persona
+sale de la actividad que le da la simulación; quien está enfermo, hambriento o cargando su ración sigue como antes.
+
+| Actividad en la simulación | Lo que se ve |
+| --- | --- |
+| Conversar, ayudar | Parejas en la plaza, uno frente al otro: habla uno con la mano y el otro asiente, y se turnan |
+| Reñir | La misma pareja: quien habla levanta el brazo, el otro replica |
+| Gastar | En el puesto del mercado, con una moneda en la mano tendida; luego un bocado |
+| Tarea de casa | De su puerta al pozo y vuelta, con un cubo |
+| Jugar (niños) | Corren en corro alrededor de un punto de la plaza |
+| Holgar | Sentados junto al banco |
+| Descansar | Sentados a su puerta |
+| Rezar | De rodillas, con las manos juntas |
+| Estudiar, aprender | Sentados con un libro abierto |
+| Trabajar, con oficio de Artesanía o Medicina | A su puerta, trabajando con su herramienta |
+| Trabajar, con oficio de Comercio | Tras el puesto, ofreciendo su género |
+| Trabajar, con oficio de Fe | En la plaza, predicando con los brazos |
+| Trabajar, sin oficio | En los campos, como antes |
+
+Las ovejas derivan despacio mientras pastan y las gallinas dan vueltas por el corral (`dressing::strayed`); los
+corderos se alejan menos que las ovejas. Vistas de lejos, las personas siguen usando los dibujos que ya tenían.
 
 **Decorado** (`dressing.rs`). Decisión del 25 de diciembre de 2026: se permite decorado que la simulación no lleva.
 No es ruido: lo que enseña un hogar lo fija su solar, sigue la estación y crece con el pueblo.

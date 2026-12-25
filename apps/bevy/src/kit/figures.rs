@@ -88,6 +88,24 @@ pub enum Arms {
     Mouth,
     /// The right hand out in front, palm up: making conversation.
     Gesture,
+    /// The right hand held out with a coin in it: buying, or offering.
+    Offer,
+    /// Both hands in front holding an open book: reading.
+    Read,
+    /// Hands together at the breast: praying.
+    Pray,
+}
+
+/// What a villager has in their hands, when it is not the tool of their trade.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Hold {
+    /// The tool of their trade or task, if they have one.
+    #[default]
+    Own,
+    /// A bucket, on the way to or from the well.
+    Bucket,
+    /// Empty hands.
+    Nothing,
 }
 
 /// How a figure holds itself at one drawing of its loop.
@@ -106,6 +124,8 @@ pub struct Pose {
     pub lie: bool,
     /// A sack on the back: carrying the harvest home.
     pub load: bool,
+    /// On both knees, sitting back on the heels: at prayer.
+    pub kneel: bool,
 }
 
 impl Pose {
@@ -117,6 +137,7 @@ impl Pose {
         sit: false,
         lie: false,
         load: false,
+        kneel: false,
     };
 
     /// The drawing at `step` of the twelve of a loop ("animación en dos": held drawings, strong
@@ -153,7 +174,13 @@ fn figure(b: &mut Builder, look: &Look) {
 fn posed(b: &mut Builder, look: &Look, pose: Pose) {
     let k = U * look.size;
     // Seated, everything from the hips up comes down by the length of the legs.
-    let bob = if pose.sit { -3.5 } else { pose.bob };
+    let bob = if pose.sit {
+        -3.5
+    } else if pose.kneel {
+        -2.3
+    } else {
+        pose.bob
+    };
     let first = b.mesh.positions.len();
     // What the years do to a body. A child's head is big for its body; a youth is lanky; the
     // middle years broaden the trunk and bring a belly; the old thin again, stoop, and old men
@@ -219,6 +246,14 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             solid(b, side * 1.3, 0.0, 2.6, 1.9, 1.3, 4.6, cover);
             solid(b, side * 1.3, 0.0, 5.2, 2.0, 1.7, 0.9, shoe);
             solid(b, side * 1.3, 0.0, 5.7, 2.1, 1.7, 0.25, sole);
+        }
+    } else if pose.kneel {
+        // On the knees, sitting back on the heels: thighs forward, shins and feet behind.
+        let cover = if look.robe { cloth_dark } else { legs };
+        for side in [-1.0, 1.0] {
+            solid(b, side * 1.3, 0.0, 0.5, 1.9, 2.3, 2.4, cover);
+            solid(b, side * 1.3, 0.0, -1.7, 1.9, 1.1, 3.2, cover);
+            solid(b, side * 1.3, 0.0, -3.5, 2.0, 1.5, 0.9, shoe);
         }
     } else if look.robe {
         // A robe hides the legs: the skirt swings a little from side to side with each step,
@@ -337,6 +372,22 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
                 reach_to(b, side, [side * 3.4, 7.4, 1.8], [side * 1.2, 11.2, 2.7]);
             }
         }
+        Arms::Read => {
+            // Both hands hold the book open in front of the breast.
+            for side in [-1.0, 1.0] {
+                reach_to(b, side, [side * 3.4, 6.6, 1.4], [side * 1.5, 7.4, 3.0]);
+            }
+            let (cover, page) = (b.color("cloth_madder_dark"), b.color("bone"));
+            solid(b, 0.0, 7.5, 3.5, 3.4, 0.3, 2.2, cover);
+            solid(b, 0.0, 7.8, 3.5, 3.0, 0.2, 1.9, page);
+            solid(b, 0.0, 7.8, 3.5, 0.2, 0.25, 1.9, cover);
+        }
+        Arms::Pray => {
+            // The hands meet at the breast.
+            for side in [-1.0, 1.0] {
+                reach_to(b, side, [side * 3.3, 6.8, 1.5], [side * 0.45, 8.3, 2.5]);
+            }
+        }
         _ if left_up => reach_to(b, -1.0, [-4.2, 12.2, 0.2], [-4.6, 16.2, 0.4]),
         _ => {
             let left = 0.3 - pose.stride * 1.6;
@@ -344,11 +395,22 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
         }
     }
     // A seated or sleeping figure has put its tool down.
-    let tool = look
-        .tool
-        .filter(|_| !pose.sit && !pose.lie && pose.arms != Arms::Face);
+    let tool = look.tool.filter(|_| {
+        !pose.sit
+            && !pose.lie
+            && !pose.kneel
+            && !matches!(
+                pose.arms,
+                Arms::Face | Arms::Read | Arms::Pray | Arms::Offer
+            )
+    });
     match (pose.arms, tool) {
-        (Arms::Face, _) => {}
+        (Arms::Face | Arms::Read | Arms::Pray, _) => {}
+        (Arms::Offer, _) => {
+            reach_to(b, 1.0, [3.4, 6.8, 1.5], [2.8, 7.6, 3.5]);
+            let coin = b.color("pale_gold");
+            solid(b, 2.8, 7.9, 4.1, 0.7, 0.25, 0.7, coin);
+        }
         (Arms::Mouth, _) => {
             reach_to(b, 1.0, [3.4, 7.2, 1.6], [1.6, 10.4, 2.6]);
             let bread = b.color("pale_gold");
@@ -690,6 +752,8 @@ pub struct Villager {
     pub trade: Trade,
     /// Working a field right now: a straw hat and a hoe, whatever the trade.
     pub field: bool,
+    /// What is in their hands.
+    pub holds: Hold,
     /// Years lived.
     pub age: u32,
     /// Carrying a wound: bandaged.
@@ -742,7 +806,15 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
             }
         }
     }
-    if who.age >= 72 && look.tool.is_none() {
+    match who.holds {
+        Hold::Own => {}
+        Hold::Bucket => {
+            look.carries = true;
+            look.tool = Some((tools::bucket, 5.8));
+        }
+        Hold::Nothing => look.tool = None,
+    }
+    if who.age >= 72 && look.tool.is_none() && who.holds == Hold::Own {
         // The very old lean on a stick.
         look.carries = true;
         look.tool = Some((tools::cane, 5.9));
@@ -1250,6 +1322,74 @@ pub const POSES: &[Model] = &[
             );
         },
     },
+    Model {
+        id: "pose_praying",
+        nombre: "Rezando",
+        build: |b| {
+            pose_of(
+                b,
+                Trade::None,
+                true,
+                Pose {
+                    kneel: true,
+                    arms: Arms::Pray,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "pose_reading",
+        nombre: "Leyendo",
+        build: |b| {
+            pose_of(
+                b,
+                Trade::None,
+                false,
+                Pose {
+                    sit: true,
+                    arms: Arms::Read,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "pose_buying",
+        nombre: "Comprando",
+        build: |b| {
+            pose_of(
+                b,
+                Trade::None,
+                true,
+                Pose {
+                    arms: Arms::Offer,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "pose_fetching",
+        nombre: "Con el cubo",
+        build: |b| {
+            let who = Villager {
+                holds: Hold::Bucket,
+                female: true,
+                cloth: "indigo",
+                ..SAMPLE
+            };
+            let stride = if b.step.is_some() { b.wave(0.0) } else { 0.6 };
+            villager(
+                b,
+                &who,
+                Pose {
+                    stride,
+                    ..Pose::REST
+                },
+            );
+        },
+    },
 ];
 
 const SAMPLE: Villager = Villager {
@@ -1260,6 +1400,7 @@ const SAMPLE: Villager = Villager {
     size: 1.0,
     trade: Trade::None,
     field: false,
+    holds: Hold::Own,
     age: 30,
     wounded: false,
 };
