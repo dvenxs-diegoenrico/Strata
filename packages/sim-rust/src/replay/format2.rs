@@ -39,6 +39,8 @@ const LETTERS: u32 = 1 << 7;
 const POLITICS: u32 = 1 << 8;
 /// Reading helps health (`CampaignOptions::learned_health`).
 const LEARNED_HEALTH: u32 = 1 << 9;
+/// Treasury rules (`CampaignOptions::treasury`).
+const TREASURY: u32 = 1 << 10;
 const KNOWN_EXTRA: u32 = TRAITS
     | CODES
     | ERA_RULES
@@ -48,7 +50,8 @@ const KNOWN_EXTRA: u32 = TRAITS
     | LATER_ERAS
     | LETTERS
     | POLITICS
-    | LEARNED_HEALTH;
+    | LEARNED_HEALTH
+    | TREASURY;
 
 /// Whether a loaded save rebuilt the world it was saved in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -110,7 +113,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.later_eras_enabled(), LATER_ERAS)
         | bit(campaign.letters_enabled(), LETTERS)
         | bit(campaign.politics_enabled(), POLITICS)
-        | bit(campaign.learned_health_enabled(), LEARNED_HEALTH);
+        | bit(campaign.learned_health_enabled(), LEARNED_HEALTH)
+        | bit(campaign.treasury_enabled(), TREASURY);
     let era = campaign
         .era_bundle()
         .map_or(0, |(_, fingerprint)| fingerprint);
@@ -191,6 +195,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         letters: extra & LETTERS != 0,
         politics: extra & POLITICS != 0,
         learned_health: extra & LEARNED_HEALTH != 0,
+        treasury: extra & TREASURY != 0,
         revision,
         seed: at(1),
         founders: at(2),

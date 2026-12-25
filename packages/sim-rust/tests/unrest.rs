@@ -33,6 +33,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     letters: false,
     politics: false,
     learned_health: false,
+    treasury: false,
     codes: false,
 };
 const GOSSIP: CampaignOptions = CampaignOptions {
@@ -60,6 +61,7 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     letters: false,
     politics: false,
     learned_health: false,
+    treasury: false,
     codes: false,
     ..REVOLT
 };

@@ -33,6 +33,7 @@ const BASE: CampaignOptions = CampaignOptions {
     letters: false,
     politics: false,
     learned_health: false,
+    treasury: false,
     codes: false,
 };
 const EPIDEMICS: CampaignOptions = CampaignOptions {
@@ -51,6 +52,7 @@ const EPIDEMICS: CampaignOptions = CampaignOptions {
     letters: false,
     politics: false,
     learned_health: false,
+    treasury: false,
     codes: false,
     ..BASE
 };

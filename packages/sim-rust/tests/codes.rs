@@ -35,6 +35,7 @@ const BASE: CampaignOptions = CampaignOptions {
     letters: false,
     politics: false,
     learned_health: false,
+    treasury: false,
 };
 const CODED: CampaignOptions = CampaignOptions {
     codes: true,

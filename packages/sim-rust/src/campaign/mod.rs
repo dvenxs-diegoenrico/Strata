@@ -442,6 +442,8 @@ pub struct Campaign {
     politics: bool,
     /// Reading helps health (`letters.json` health; `CampaignOptions::learned_health`).
     learned_health: bool,
+    /// Treasury rules (`state.rs`, `CampaignOptions::treasury`).
+    treasury_rules: bool,
     clouts: [Clout; TOWN_COUNT],
     council_totals: CouncilTotals,
     rebellion_on: bool,
@@ -587,6 +589,7 @@ impl Campaign {
             council: false,
             politics: false,
             learned_health: false,
+            treasury_rules: false,
             seats: [None; TOWN_COUNT],
             polity_totals: PolityTotals::default(),
             clouts: [Clout::default(); TOWN_COUNT],

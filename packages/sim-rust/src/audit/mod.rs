@@ -8,6 +8,9 @@
 //! quarter (half of them in the founding famine), so a whole-run test called every seed a civil
 //! war. Per town the worst of civil war, deposition, famine, riot cycle, else continuity; a seed
 //! takes its worst town. `ending_years` still records when each condition first held in the run.
+//! Since 2026-12-25 a famine needs a drought year in which at least 1 % of the town starved (before,
+//! any drought year counted, even with nobody hungry), and empty towns are not sampled (a drought
+//! over an abandoned town made a famine ending).
 use crate::campaign::{CampaignOptions, Difficulty, RANKS, STATUTE_COUNT};
 use crate::demo_world::{World, END_MONTH, TOWN_COUNT};
 use crate::hash::Hasher;
@@ -37,6 +40,8 @@ const SEETHING_MONTHS: u32 = 3;
 const SEETHING_LEGITIMACY: u32 = 400;
 const FAMINE_YIELD_BELOW: u32 = 70;
 const FAMINE_MONTHS: u32 = 12;
+/// A lean year is a famine only if at least this share of the town (per mille) starved in it.
+const STARVATION_PERMILLE: u32 = 10;
 const RIOT_CYCLES: u32 = 3;
 pub const ENDING_WINDOW_YEARS: u32 = 10;
 
@@ -110,6 +115,19 @@ pub struct SeedAudit {
     pub state_hash: String,
 }
 
+/// One town's month, as the ending watch reads it.
+#[derive(Clone, Copy)]
+struct Month {
+    year: u32,
+    unrest: u32,
+    legitimacy: Option<u32>,
+    weather: u32,
+    riots: u32,
+    /// Hunger deaths in the town this month.
+    starved: u32,
+    people: u32,
+}
+
 #[derive(Default, Clone, Copy)]
 struct TownWatch {
     /// Year of the first month each ending's condition held: civil war, deposition, famine, riots.
@@ -119,19 +137,23 @@ struct TownWatch {
     civil_war: bool,
     lean: u32,
     famine: bool,
+    /// Hunger deaths in the town over the last twelve months, one slot per month.
+    starved: [u32; 12],
     /// Riots counted by the sim since this watch began.
     riot_cycles: u32,
 }
 
 impl TownWatch {
-    fn sample(
-        &mut self,
-        year: u32,
-        unrest: u32,
-        legitimacy: Option<u32>,
-        weather: u32,
-        riots: u32,
-    ) {
+    fn sample(&mut self, m: Month) {
+        let Month {
+            year,
+            unrest,
+            legitimacy,
+            weather,
+            riots,
+            starved,
+            people,
+        } = m;
         if let Some(l) = legitimacy {
             self.deposed |= l < DEPOSED_BELOW;
             self.seething = if unrest >= SEETHING_AT && l < SEETHING_LEGITIMACY {
@@ -146,7 +168,12 @@ impl TownWatch {
         } else {
             0
         };
-        self.famine |= self.lean >= FAMINE_MONTHS;
+        self.starved.rotate_left(1);
+        self.starved[11] = starved;
+        // A drought year is a famine when people starve in it, not only when the rain fails.
+        let dead: u32 = self.starved.iter().sum();
+        self.famine |=
+            self.lean >= FAMINE_MONTHS && dead * 1_000 >= STARVATION_PERMILLE * people.max(1);
         self.riot_cycles += riots;
         let held = [
             self.civil_war,
@@ -248,6 +275,7 @@ pub fn run_seed_on(
     let mut ever = [TownWatch::default(); TOWN_COUNT];
     let mut watch = [TownWatch::default(); TOWN_COUNT];
     let mut riots_seen = [0u32; TOWN_COUNT];
+    let mut events_seen = 0usize;
     let window_start = (years.min(MAX_YEARS) * 12).saturating_sub(ENDING_WINDOW_YEARS * 12) + 1;
     let mut medicine_year = [None; MEDICINE_TIERS];
     medicine_year[0] = Some(0);
@@ -273,7 +301,25 @@ pub fn run_seed_on(
         if month == window_start {
             watch = [TownWatch::default(); TOWN_COUNT];
         }
+        let mut starved = [0u32; TOWN_COUNT];
+        for event in c.events().skip(events_seen) {
+            events_seen += 1;
+            let hunger = event.kind == crate::campaign::EventKind::Death
+                && event.actors.first().is_some_and(|&id| {
+                    c.life(id)
+                        .is_some_and(|l| l.death == Some(crate::campaign::DeathCause::Hunger))
+                });
+            if let (true, Some(town)) = (hunger, event.town) {
+                starved[town] += 1;
+            }
+        }
         for t in 0..TOWN_COUNT {
+            let people = world.towns()[t].population;
+            // An empty town has no story left to end: it is not sampled.
+            if people == 0 {
+                riots_seen[t] = c.town_riots(t);
+                continue;
+            }
             let riots = c.town_riots(t) - riots_seen[t];
             riots_seen[t] = c.town_riots(t);
             let (u, l, w) = (
@@ -281,8 +327,17 @@ pub fn run_seed_on(
                 c.seat(t).map(|s| s.legitimacy),
                 world.towns()[t].weather,
             );
-            ever[t].sample(year, u, l, w, riots);
-            watch[t].sample(year, u, l, w, riots);
+            let m = Month {
+                year,
+                unrest: u,
+                legitimacy: l,
+                weather: w,
+                riots,
+                starved: starved[t],
+                people,
+            };
+            ever[t].sample(m);
+            watch[t].sample(m);
         }
         population_min = population_min.min(world.population() as u32);
         if world.population() == 0 {

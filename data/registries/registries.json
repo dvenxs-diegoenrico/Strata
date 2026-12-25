@@ -858,10 +858,11 @@
    "id": "famine",
    "status": "built",
    "collapse": true,
-   "rule": "town.harvest_permille < 700 for 12 months (starvation deaths)",
+   "rule": "town.harvest_permille < 700 for 12 months and at least starvationPermille of the town starved in them",
    "params": {
     "below": 700,
-    "months": 12
+    "months": 12,
+    "starvationPermille": 10
    }
   },
   {

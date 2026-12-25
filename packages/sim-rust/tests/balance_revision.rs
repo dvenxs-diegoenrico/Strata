@@ -14,6 +14,7 @@ const LEGACY: CampaignOptions = CampaignOptions {
     letters: false,
     politics: false,
     learned_health: false,
+    treasury: false,
     ..CampaignOptions::ALL
 };
 
