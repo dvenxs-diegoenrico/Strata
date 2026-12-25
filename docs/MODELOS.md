@@ -10,12 +10,13 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Naturaleza | `naturaleza` | 18 | `nature.rs` |
 | Edificios | `edificios` | 18 | `buildings.rs` |
 | Herramientas | `herramientas` | 17 | `tools.rs` |
-| Objetos | `objetos` | 22 | `props.rs` |
+| Objetos | `objetos` | 24 | `props.rs` |
 | Desastres | `desastres` | 12 | `disasters.rs` |
 | Terrenos | `terrenos` | 16 | `terrain.rs` |
 | Poses | `poses` | 8 (las poses de una vida, sobre aldeanos de distintos oficios) | `figures.rs` |
+| Animales | `animales` | 4 (gallina, oveja, perro, gato) | `animals.rs` |
 
-Total: 130 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
+Total: 136 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
 (`escala.png`), siete bucles animados (`.gif`, entre ellos `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas, y
 `costa_viva.gif`, un pueblo costero con sus gaviotas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 
@@ -181,6 +182,29 @@ El resto de los objetos y los edificios sin estado propio (posada y panadería) 
 
 En el catálogo, además, las casas echan humo al animarse (`edificios.gif`).
 
+**La tinta** (`shaders/toon.wesl`) trabaja como un entintador de cómic, y lo hace para todos los modelos a la vez:
+
+- **Peso de línea:** el contorno pesa dos píxeles del lado que da la espalda a la luz y uno del lado iluminado, como un
+  pincel que se apoya en la sombra de una forma.
+- **Plumeado:** la media tinta se desvanece hacia la sombra con rayas espaciadas en vez de cortarse en seco.
+- **Rayado cruzado:** la cara de una forma que da la espalda a la luz lleva un segundo juego de rayas, la mitad de
+  denso, cruzando al primero; una sombra arrojada sobre una cara iluminada lleva solo uno.
+
+**Decorado** (`dressing.rs`). Decisión del 25 de diciembre de 2026: se permite decorado que la simulación no lleva.
+No es ruido: lo que enseña un hogar lo fija su solar, sigue la estación y crece con el pueblo.
+
+| Dónde | Qué | Cuándo |
+| --- | --- | --- |
+| Junto a algunas casas | Ropa tendida que se mueve, dos gallinas que picotean | Todo el año menos en invierno |
+| Junto a algunas casas | Flores | Primavera y verano |
+| Junto a algunas casas | Pila de leña | Otoño e invierno |
+| Junto a algunas casas | Un barril, un perro que mueve la cola, un gato | Todo el año |
+| Plaza | Pozo, banco y puesto de mercado, fuera del anillo donde se para la gente | Todo el año |
+| Plaza | Brasero encendido / farol | Invierno / resto del año |
+| Borde del pueblo | Rebaño de ovejas que pastan: una por cada 40 personas, de 2 a 9 | Todo el año |
+| Campos | Espantapájaros | Mientras crece la cosecha |
+| Campos | Almiares | En la cosecha |
+
 ## Cómo verlos
 
 ```sh
@@ -199,8 +223,8 @@ pantalla, con `xvfb-run -a` delante.
 - Colocar en la isla los objetos del kit, y dar un estado de la simulación a los edificios que aún no
   lo tienen (posada y panadería).
 - `building_mill` es un molino de viento y la técnica que lo levanta es el molino de agua.
-- Más vida de ambiente: ropa tendida, animales, luces de noche. La simulación no tiene hoy ganado ni hora del día
-  visible, así que hay que decidir de qué estado saldrían.
+- Luces de noche: un día de juego dura un segundo, así que la noche no se puede enseñar sin parpadeo.
+- Los animales son lo más flojo del kit: a su tamaño son pocas caras y se leen justo.
 - Los objetos largos (carro, barcas, valla, dique) están tumbados a lo largo de x; al colocarlos hay que girarlos.
 - Las formas compartidas del final de `buildings.rs` merecen su propio archivo (`kit/shapes.rs`).
 - En la fila a escala, los nombres de los modelos más pequeños se pisan.

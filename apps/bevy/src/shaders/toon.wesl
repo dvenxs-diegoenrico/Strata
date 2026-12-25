@@ -76,17 +76,20 @@ fn neighbour(frag: vec4<f32>, step: vec2<f32>) -> vec4<f32> {
     return vec4(xy, frag.z, frag.w);
 }
 
-// 0 where nothing happens, 1 on a silhouette (this pixel is in front of a far neighbour),
-// look.bands.w on a crease (the surface folds sharply).
-fn ink_line(frag: vec4<f32>, normal: vec3<f32>) -> f32 {
+// The inker's line. 0 where nothing happens, 1 on a silhouette (this pixel is in front of a far
+// neighbour), look.bands.w on a crease (the surface folds sharply). `away` is the screen
+// direction that points away from the light: on that side the outline is two pixels heavy, as a
+// brush leans into the shadow side of a form, and on the lit side it stays one pixel fine.
+fn ink_line(frag: vec4<f32>, normal: vec3<f32>, away: vec2<f32>) -> f32 {
     let here = -depth_ndc_to_view_z(prepass_depth(frag, 0u));
+    let edge = 0.15 + here * 0.012;
     var line = 0.0;
     let steps = array<vec2<f32>, 4>(vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0));
     for (var i = 0u; i < 4u; i++) {
         let other = neighbour(frag, steps[i]);
         let there = -depth_ndc_to_view_z(prepass_depth(other, 0u));
         // Farther neighbour by more than about a percent of the distance: an outline.
-        if there - here > 0.15 + here * 0.012 {
+        if there - here > edge {
             line = 1.0;
         }
         // A sharp fold: draw it on the side that faces up, so terrace edges get a line on top
@@ -96,14 +99,28 @@ fn ink_line(frag: vec4<f32>, normal: vec3<f32>) -> f32 {
             line = max(line, look.bands.w);
         }
     }
+    // The heavy side: one pixel further in, where the form turns from the light.
+    if away.x != 0.0 || away.y != 0.0 {
+        let far = neighbour(frag, away * 2.0);
+        let beyond = -depth_ndc_to_view_z(prepass_depth(far, 0u));
+        if beyond - here > edge {
+            line = 1.0;
+        }
+    }
     return line;
 }
 
 // Diagonal lines one art pixel wide, every `period` pixels, fixed to the screen like printed tone.
-fn screentone(frag: vec4<f32>) -> f32 {
-    let period = max(u32(look.bands.z), 2u);
+fn screentone(frag: vec4<f32>, period: u32) -> f32 {
     let p = vec2<u32>(frag.xy);
-    return select(0.0, 1.0, (p.x + p.y) % period == 0u);
+    return select(0.0, 1.0, (p.x + p.y) % max(period, 2u) == 0u);
+}
+
+// The same lines the other way, to cross the first set where the shade is deepest.
+fn crosstone(frag: vec4<f32>, period: u32) -> f32 {
+    let p = vec2<u32>(frag.xy);
+    let n = max(period, 2u);
+    return select(0.0, 1.0, (p.x + n * 4096u - p.y) % n == 0u);
 }
 
 @fragment
@@ -146,6 +163,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     }
 
     var lit = 1.0;
+    // How squarely the surface faces the light, before any cast shadow, and the screen
+    // direction away from the light, for the weight of the line.
+    var facing = 1.0;
+    var away = vec2(0.0);
     var glint = 0.0;
     if lights.n_directional_lights > 0u {
         let to_light = lights.directional_lights[0].direction_to_light;
@@ -154,15 +175,37 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         }
         let view_z = position_world_to_view(in.world_position.xyz).z;
         let shadow = fetch_directional_shadow(0u, in.world_position, normal, view_z, in.position.xy);
-        lit = max(dot(normal, to_light), 0.0) * shadow;
+        facing = dot(normal, to_light);
+        lit = max(facing, 0.0) * shadow;
+        // The light in the view, flipped to the screen (y runs down) and snapped to the eight
+        // directions a pixel has neighbours in.
+        let seen = (view.view_from_world * vec4(to_light, 0.0)).xy;
+        let from_light = vec2(-seen.x, seen.y);
+        if length(from_light) > 0.2 {
+            away = round(normalize(from_light));
+        }
     }
 
+    // Three tones, inked the way a brush would lay them: flat light; a half tone whose darker
+    // edge is feathered with sparse lines where it nears the shadow; and shadow under a tone of
+    // diagonal lines, crossed by a second set on the side of a form that turns its back to the
+    // light.
+    let period = u32(look.bands.z);
     var color = base.rgb;
     if lit < look.bands.y {
         color = base.rgb * look.shadow.rgb;
-        color = mix(color, look.ink.rgb, screentone(in.position) * 0.55);
+        var tone = screentone(in.position, period);
+        if facing < 0.0 {
+            // The crossing set is half as dense, so the shade deepens without closing up.
+            tone = max(tone, crosstone(in.position, period * 2u));
+        }
+        color = mix(color, look.ink.rgb, tone * 0.55);
     } else if lit < look.bands.x {
         color = base.rgb * look.half.rgb;
+        let feather = look.bands.y + (look.bands.x - look.bands.y) * 0.4;
+        if lit < feather {
+            color = mix(color, look.ink.rgb, screentone(in.position, period * 2u) * 0.35);
+        }
     }
 
     // Glints only on lit water; they take the foam color of the palette.
@@ -170,6 +213,6 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         color = look.snow.rgb;
     }
 
-    color = mix(color, look.ink.rgb, ink_line(in.position, normal));
+    color = mix(color, look.ink.rgb, ink_line(in.position, normal, away));
     return vec4(color, 1.0);
 }

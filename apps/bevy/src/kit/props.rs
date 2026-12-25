@@ -118,6 +118,16 @@ pub const MODELS: &[Model] = &[
         nombre: "Aljibe",
         build: cistern,
     },
+    Model {
+        id: "prop_laundry",
+        nombre: "Ropa tendida",
+        build: laundry,
+    },
+    Model {
+        id: "prop_scarecrow",
+        nombre: "Espantapájaros",
+        build: scarecrow,
+    },
 ];
 
 /// A barrel standing at `at`: bellied staves, two iron hoops and a lid.
@@ -807,4 +817,84 @@ fn cistern(b: &mut Builder) {
     b.prism([0.0; 3], 0.039, h + 0.0012, 10, water, water, 0.0);
     b.block([0.022, h, 0.0], 0.0, [0.042, 0.004, 0.084], lid, Some(lid));
     tools::bucket(b, &Frame::at([-0.065, 0.0, 0.03], U, 0.0, 0.0));
+}
+
+/// Washing on a line between two posts: four pieces of a household's dyes, each lifting in the
+/// breeze in its own time.
+fn laundry(b: &mut Builder) {
+    let (post, cord) = (b.color("wood_dark"), b.color("thatch_dark"));
+    let (left, right, high) = (-0.065, 0.065, 0.075);
+    for x in [left, right] {
+        b.beam([x, 0.0, 0.0], [x, high + 0.006, 0.0], 0.008, post);
+    }
+    b.beam([left, high, 0.0], [right, high, 0.0], 0.003, cord);
+    let pieces = [
+        (-0.046, 0.026, 0.04, "cloth_indigo_light"),
+        (-0.014, 0.02, 0.052, "bone"),
+        (0.014, 0.024, 0.034, "cloth_madder_light"),
+        (0.044, 0.018, 0.046, "cloth_ochre_light"),
+    ];
+    for (n, &(x, wide, long, dye)) in pieces.iter().enumerate() {
+        let color = b.color(dye);
+        // The free hem swings out from under the line.
+        let swing = 0.012 * b.wave(n as f32 * 0.23);
+        card(
+            b,
+            &[
+                [x - wide / 2.0, high, 0.0],
+                [x + wide / 2.0, high, 0.0],
+                [x + wide / 2.0, high - long, swing],
+                [x - wide / 2.0, high - long, swing * 0.7],
+            ],
+            color,
+        );
+    }
+}
+
+/// A scarecrow in a field: a post and a crossbar, an old shirt stuffed with straw, a straw head
+/// under a hat, and sleeves that stir in the wind.
+fn scarecrow(b: &mut Builder) {
+    let (post, shirt, dark, straw, hat) = (
+        b.color("wood_dark"),
+        b.color("cloth_undyed"),
+        b.color("cloth_undyed_dark"),
+        b.color("thatch_mid"),
+        b.color("thatch_dark"),
+    );
+    b.beam([0.0, 0.0, 0.0], [0.0, 0.07, 0.0], 0.007, post);
+    b.beam([-0.034, 0.052, 0.0], [0.034, 0.052, 0.0], 0.006, post);
+    b.soft(
+        [0.0, 0.03, 0.0],
+        0.0,
+        [0.026, 0.03, 0.014],
+        0.004,
+        shirt,
+        shirt,
+    );
+    b.soft(
+        [0.0, 0.03, 0.0],
+        0.0,
+        [0.027, 0.004, 0.015],
+        0.001,
+        dark,
+        dark,
+    );
+    let stir = 0.006 * b.wave(0.0);
+    for side in [-1.0, 1.0] {
+        let cuff = [side * 0.034, 0.05, 0.0];
+        b.beam([side * 0.014, 0.053, 0.0], cuff, 0.01, shirt);
+        // Straw sticks out of each cuff and hangs.
+        b.beam(cuff, [side * 0.04, 0.038, stir * side], 0.004, straw);
+        b.beam(cuff, [side * 0.036, 0.036, -stir * side], 0.003, straw);
+    }
+    b.soft(
+        [0.0, 0.06, 0.0],
+        0.0,
+        [0.016, 0.015, 0.015],
+        0.004,
+        straw,
+        straw,
+    );
+    b.prism([0.0, 0.074, 0.0], 0.016, 0.002, 8, hat, hat, 0.3);
+    b.cone([0.0, 0.076, 0.0], 0.009, 0.01, 8, hat, 0.3);
 }

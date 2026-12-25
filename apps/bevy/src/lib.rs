@@ -10,6 +10,7 @@ pub mod atlas;
 pub mod camera;
 pub mod catalog;
 pub mod crisis;
+pub mod dressing;
 pub mod game;
 pub mod hd2d;
 pub mod hud;

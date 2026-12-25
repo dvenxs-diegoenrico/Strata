@@ -7,6 +7,7 @@
 //! a house is about 0.24 wide. `sheet` lays a whole group out on a plate for the catalog renders
 //! (`--captura x.png --catalogo <grupo>`), each model enlarged to the same size so tools and
 //! houses can be compared side by side.
+pub mod animals;
 pub mod buildings;
 pub mod disasters;
 pub mod figures;
@@ -39,10 +40,11 @@ pub enum Group {
     Disasters,
     Terrain,
     Poses,
+    Animals,
 }
 
 impl Group {
-    pub const ALL: [Group; 8] = [
+    pub const ALL: [Group; 9] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
@@ -51,6 +53,7 @@ impl Group {
         Group::Disasters,
         Group::Terrain,
         Group::Poses,
+        Group::Animals,
     ];
 
     /// The name used on the command line and in file names.
@@ -64,6 +67,7 @@ impl Group {
             Group::Disasters => "desastres",
             Group::Terrain => "terrenos",
             Group::Poses => "poses",
+            Group::Animals => "animales",
         }
     }
 
@@ -81,6 +85,7 @@ impl Group {
             Group::Disasters => disasters::MODELS,
             Group::Terrain => terrain::MODELS,
             Group::Poses => figures::POSES,
+            Group::Animals => animals::MODELS,
         }
     }
 }
@@ -121,6 +126,8 @@ impl Group {
             Group::Terrain => (1.0, 16.0),
             // A sleeper lies as low as their head is thick; arms thrown up reach over it.
             Group::Poses => (0.4, 2.6),
+            // From a cat to a sheep: nothing a village keeps stands as tall as a person.
+            Group::Animals => (0.25, 1.3),
         }
     }
 }

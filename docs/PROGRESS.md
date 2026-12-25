@@ -2628,4 +2628,12 @@ Después llegaron el mar y el cielo: gaviotas sobre el puerto de cada pueblo hab
 simulación tiene en el mar, un bote junto a cada pesquería terminada y el fuego de la fragua y de la hoguera.
 **Preguntas abiertas de la vida.** Ganado, ropa tendida y luces de noche no tienen hoy un estado en la simulación del
 que salir; un día de juego dura un segundo, así que la noche no se puede enseñar sin parpadeo.
-**Siguiente.** Decidir con el diseño qué vida de ambiente es decorado y cuál debe salir de la simulación.
+**Decisión (25 de diciembre de 2026): se permite decorado.** Se pidió añadirlo para que el mundo se sienta vivo. Es la
+primera cosa visible que no sale de un estado de la simulación, así que se le pusieron tres reglas: lo que enseña un
+hogar lo fija su solar (las gallinas de una casa son siempre las suyas), sigue la estación (ni ropa tendida ni
+gallinas en invierno, leña en frío, flores en calor, almiares en la cosecha) y crece con el pueblo (una oveja por cada
+40 personas). `dressing.rs`; cuatro animales y dos objetos nuevos en el kit.
+**La tinta.** Se pidió que cada modelo parezca obra de un modelador y de un entintador de cómic. El shader toon gana
+peso de línea (el contorno pesa más del lado contrario a la luz), plumeado en el borde de la sombra y rayado cruzado
+en las caras que dan la espalda a la luz. Cambia el aspecto de todo el juego, no solo del kit.
+**Siguiente.** Revisar uno a uno los modelos más flojos (animales, objetos) y probar todo con una GPU real.

@@ -20,6 +20,7 @@ use bevy::render::view::screenshot::{save_to_disk, Screenshot, ScreenshotCapture
 use strata_bevy::camera::Orbit;
 use strata_bevy::catalog::{CatalogPlugin, Step, View};
 use strata_bevy::crisis::{CrisisPlugin, Preview, Signs};
+use strata_bevy::dressing::DressingPlugin;
 use strata_bevy::game::Game;
 use strata_bevy::hd2d::{Hd2dPlugin, HdLook};
 use strata_bevy::life::LifePlugin;
@@ -96,6 +97,7 @@ fn main() -> AppExit {
         CrisisPlugin,
         YardPlugin,
         LifePlugin,
+        DressingPlugin,
     ));
     if let Some(capture) = capture {
         if capture.crisis {
