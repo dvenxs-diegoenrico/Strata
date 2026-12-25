@@ -36,7 +36,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 38] = [
+pub const LAYERS: [Layer; 39] = [
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -244,6 +244,12 @@ pub const LAYERS: [Layer; 38] = [
         []
     ),
     layer!(
+        "largesse",
+        largesse,
+        "Quien sube al gobierno por herencia o designación abre el pósito y perdona el gravamen de la calle",
+        ["polity"]
+    ),
+    layer!(
         "price_signal",
         price_signal,
         "Precio que mide los días de grano que quedan, no el calendario; fuera de «all» hasta calibrarla",
@@ -294,6 +300,7 @@ impl CampaignOptions {
         building: false,
         husbandry: false,
         wounds: false,
+        largesse: false,
         price_signal: false,
         arable: false,
         codes: false,
@@ -335,6 +342,7 @@ impl CampaignOptions {
         building: true,
         husbandry: true,
         wounds: true,
+        largesse: true,
         price_signal: false,
         arable: false,
         codes: true,

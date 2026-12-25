@@ -103,10 +103,10 @@ fn a_load_that_rebuilds_another_history_says_why() {
 fn unknown_flags_and_newer_revisions_are_refused() {
     let bytes = replay::encode(&game(6, 30, CampaignOptions::GAME));
     assert!(replay::restore(&bytes).is_ok());
-    // Bits 0-17: traits, codes, era rules, discoveries, land, offices, later eras, letters,
-    // politics, learned health, treasury, pósito, hamlets, building, husbandry, wounds, price
-    // signal, arable land.
-    for bit in 18..32 {
+    // Bits 0-18: traits, codes, era rules, discoveries, land, offices, later eras, letters,
+    // politics, learned health, treasury, pósito, hamlets, building, husbandry, wounds, largesse,
+    // price signal, arable land.
+    for bit in 19..32 {
         let forged = with_word(&bytes, EXTRA, word(&bytes, EXTRA) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),

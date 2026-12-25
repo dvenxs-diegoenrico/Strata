@@ -10,7 +10,7 @@
 //! The terrain's food points now set how much land there is, so the older terrain term of
 //! `grain_percent` is switched off with the layer on: it would count the same soil twice.
 //!
-//! Switched on per game (`CampaignOptions::arable`, layout-2 extra flag 17), so earlier saves
+//! Switched on per game (`CampaignOptions::arable`, layout-2 extra flag 18), so earlier saves
 //! replay as they did. `land` was taken: it is the option of the land careers.
 use super::*;
 use serde::Deserialize;

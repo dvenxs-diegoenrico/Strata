@@ -288,6 +288,7 @@ mod tests {
             building: false,
             husbandry: false,
             wounds: false,
+            largesse: false,
             price_signal: false,
             arable: false,
             codes: false,

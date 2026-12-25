@@ -531,6 +531,8 @@ struct Save<'a> {
     building: bool,
     husbandry: bool,
     wounds: bool,
+    /// Accession largesse (needs the polity); only layout 2 can record it.
+    largesse: bool,
     price_signal: bool,
     arable: bool,
     revision: u8,
@@ -675,6 +677,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         building: false,
         husbandry: false,
         wounds: false,
+        largesse: false,
         price_signal: false,
         arable: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
@@ -709,6 +712,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         building,
         husbandry,
         wounds,
+        largesse,
         price_signal,
         arable,
         revision,
@@ -768,6 +772,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         || politics && !council
         || learned_health && !letters
         || treasury && !state
+        || largesse && !polity
         || price_signal && !economy
     {
         return Err("Archivo de partida inválido.");
@@ -828,6 +833,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
             building,
             husbandry,
             wounds,
+            largesse,
             price_signal,
             arable,
         };

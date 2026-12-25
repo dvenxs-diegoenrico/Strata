@@ -10,7 +10,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--price-signal] [--arable] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--price-signal] [--arable] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -58,6 +58,7 @@ struct Options {
     building: bool,
     husbandry: bool,
     wounds: bool,
+    largesse: bool,
     price_signal: bool,
     arable: bool,
     land: bool,
@@ -120,6 +121,7 @@ fn options() -> Result<Option<Options>, String> {
         building: false,
         husbandry: false,
         wounds: false,
+        largesse: false,
         price_signal: false,
         arable: false,
         stats: false,
@@ -197,6 +199,7 @@ fn options() -> Result<Option<Options>, String> {
                 options.building |= game.building;
                 options.husbandry |= game.husbandry;
                 options.wounds |= game.wounds;
+                options.largesse |= game.largesse;
                 options.price_signal |= game.price_signal;
                 options.arable |= game.arable;
             }
@@ -242,6 +245,7 @@ fn options() -> Result<Option<Options>, String> {
             "--building" => options.building = true,
             "--husbandry" => options.husbandry = true,
             "--wounds" => options.wounds = true,
+            "--largesse" => options.largesse = true,
             "--price-signal" => options.price_signal = true,
             "--arable" => options.arable = true,
             "--land" => options.land = true,
@@ -678,6 +682,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 building: options.building,
                 husbandry: options.husbandry,
                 wounds: options.wounds,
+                largesse: options.largesse,
                 price_signal: options.price_signal,
                 arable: options.arable,
             },

@@ -34,45 +34,36 @@ fn granaries_fill_and_serve_within_the_stock() {
         served += totals.rations;
         assert!(c
             .events()
-            .filter(|e| e.text.contains("pósito"))
+            .filter(|e| e.text.starts_with("El pósito") || e.text.starts_with("Tras el motín"))
             .all(|e| e.kind == EventKind::Granary));
     }
     assert!(served > 0, "some ration sold or given in fifty years");
 }
 
-/// Over sixteen seeds fewer people die of hunger and the island riots less. It ran on four seeds
-/// until hamlets, building costs, husbandry and wounds joined the game: the effect holds with them
-/// (riots 358 against 374, hunger deaths 5784 against 6168 when this was widened) but is smaller
-/// than the spread between four seeds, where it reversed by chance.
+/// Over sixteen seeds fewer people die of hunger. Riots are left to the audit: on 100 seeds with
+/// hamlets the pósito lowers them by 5-7 a century on average, lower in 56-64 seeds of 100, too
+/// small against a typical swing of about 20 between seeds for a few seeds to show reliably (it
+/// reversed by chance on seeds 1-8); hunger deaths fall in 72-74 seeds of 100 (PROGRESS,
+/// 2026-12-25).
 #[test]
-fn granaries_mean_fewer_hunger_deaths_and_riots() {
-    let tally = |options: CampaignOptions| -> (u32, u32) {
+fn granaries_mean_fewer_hunger_deaths() {
+    let hunger = |options: CampaignOptions| -> u32 {
         std::thread::scope(|scope| {
             let jobs: Vec<_> = (1..=16)
                 .map(|seed| {
                     scope.spawn(move || {
-                        let world = run(seed, 70, options);
-                        let c = world.campaign().unwrap();
-                        (
-                            c.unrest_totals().riots,
-                            c.hunger_deaths().no_grain + c.hunger_deaths().unaffordable,
-                        )
+                        let deaths = run(seed, 70, options).campaign().unwrap().hunger_deaths();
+                        deaths.no_grain + deaths.unaffordable
                     })
                 })
                 .collect();
-            jobs.into_iter()
-                .map(|job| job.join().unwrap())
-                .fold((0, 0), |(r, h), (a, b)| (r + a, h + b))
+            jobs.into_iter().map(|job| job.join().unwrap()).sum()
         })
     };
-    let ((riots, hunger), (riots_off, hunger_off)) = (tally(CampaignOptions::GAME), tally(WITHOUT));
+    let (with, without) = (hunger(CampaignOptions::GAME), hunger(WITHOUT));
     assert!(
-        riots < riots_off,
-        "riots {riots} with granaries, {riots_off} without"
-    );
-    assert!(
-        hunger < hunger_off,
-        "hunger deaths {hunger} with granaries, {hunger_off} without"
+        with < without,
+        "hunger deaths {with} with granaries, {without} without"
     );
 }
 
