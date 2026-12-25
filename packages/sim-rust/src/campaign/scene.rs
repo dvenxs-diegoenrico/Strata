@@ -316,6 +316,12 @@ impl Campaign {
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
             self.monthly_herds(world);
         }
+        // A town emptied mid-month (flight, plague) keeps no herd until the month's end. No roll.
+        for town in 0..TOWN_COUNT {
+            if world.towns[town].population == 0 {
+                self.scene.herds[town].clear();
+            }
+        }
     }
 
     fn weekly_houses(&mut self, world: &World, town: usize) {
