@@ -20,6 +20,7 @@ const ON: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
     ..CampaignOptions::ALL
 };
 
@@ -271,15 +272,6 @@ fn the_later_eras_have_requirements_and_wait_for_their_rules() {
     const { assert!(CampaignOptions::GAME.later_eras && CampaignOptions::ALL.later_eras) };
     let without = CampaignOptions {
         later_eras: false,
-        letters: false,
-        politics: false,
-        learned_health: false,
-        treasury: false,
-        posito: false,
-        hamlets: false,
-        building: false,
-        husbandry: false,
-        wounds: false,
         ..CampaignOptions::GAME
     };
     let mut reached = 0;
@@ -307,15 +299,6 @@ fn the_later_eras_flag_survives_a_save() {
         CampaignOptions::GAME,
         CampaignOptions {
             later_eras: false,
-            letters: false,
-            politics: false,
-            learned_health: false,
-            treasury: false,
-            posito: false,
-            hamlets: false,
-            building: false,
-            husbandry: false,
-            wounds: false,
             ..CampaignOptions::GAME
         },
     ] {

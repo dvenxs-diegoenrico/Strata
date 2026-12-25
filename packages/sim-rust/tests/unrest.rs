@@ -39,6 +39,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
     codes: false,
 };
 const GOSSIP: CampaignOptions = CampaignOptions {
@@ -72,6 +73,7 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
     codes: false,
     ..REVOLT
 };

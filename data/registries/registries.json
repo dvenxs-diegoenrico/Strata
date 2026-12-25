@@ -847,11 +847,12 @@
    "id": "civil_war",
    "status": "built",
    "collapse": true,
-   "rule": "town.unrest >= 500 for 3 months and seat.legitimacy < 400",
+   "rule": "a rising (town.unrest >= 500 for 3 months and seat.legitimacy < 400) that fights on for fightingMonths",
    "params": {
     "seethingAt": 500,
     "months": 3,
-    "legitimacyBelow": 400
+    "legitimacyBelow": 400,
+    "fightingMonths": 3
    }
   },
   {

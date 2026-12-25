@@ -105,8 +105,8 @@ function endings(root) {
       params: { below: polity.depositionBelow } },
     {
       id: 'civil_war', status: 'built', collapse: true,
-      rule: `town.unrest >= ${rebellion.seethingAt} for ${rebellion.seethingMonths} months and seat.legitimacy < ${rebellion.legitimacyBelow}`,
-      params: { seethingAt: rebellion.seethingAt, months: rebellion.seethingMonths, legitimacyBelow: rebellion.legitimacyBelow },
+      rule: `a rising (town.unrest >= ${rebellion.seethingAt} for ${rebellion.seethingMonths} months and seat.legitimacy < ${rebellion.legitimacyBelow}) that fights on for fightingMonths`,
+      params: { seethingAt: rebellion.seethingAt, months: rebellion.seethingMonths, legitimacyBelow: rebellion.legitimacyBelow, fightingMonths: 3 },
     },
     { id: 'famine', status: 'built', collapse: true, rule: 'town.harvest_permille < 700 for 12 months and at least starvationPermille of the town starved in them',
       params: { below: 700, months: 12, starvationPermille: 10 } },

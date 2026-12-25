@@ -34,6 +34,7 @@ mod hamlets;
 mod husbandry;
 mod intervention;
 mod justice;
+mod largesse;
 mod ledger;
 mod lineage;
 mod migration;
@@ -487,6 +488,9 @@ pub struct Campaign {
     /// Grain the pósito gave free this month.
     posito_free: [u32; MAX_TOWNS],
     posito_totals: posito::PositoTotals,
+    /// Accession largesse (`largesse.rs`): on, and the day until which each town's street pays no levy.
+    largesse_on: bool,
+    levy_remit_until: [u32; MAX_TOWNS],
     clouts: [Clout; MAX_TOWNS],
     council_totals: CouncilTotals,
     rebellion_on: bool,
@@ -652,6 +656,8 @@ impl Campaign {
             posito_open: [0; MAX_TOWNS],
             posito_free: [0; MAX_TOWNS],
             posito_totals: posito::PositoTotals::default(),
+            largesse_on: false,
+            levy_remit_until: [0; MAX_TOWNS],
             seats: [None; MAX_TOWNS],
             polity_totals: PolityTotals::default(),
             clouts: [Clout::default(); MAX_TOWNS],
