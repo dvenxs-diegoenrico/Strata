@@ -36,6 +36,9 @@ const BASE: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    building: false,
+    husbandry: false,
+    wounds: false,
     largesse: false,
     codes: false,
 };
@@ -58,6 +61,9 @@ const EPIDEMICS: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    building: false,
+    husbandry: false,
+    wounds: false,
     largesse: false,
     codes: false,
     ..BASE

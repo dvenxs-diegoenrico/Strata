@@ -9,7 +9,7 @@
 //! richest fifth) for `remitMonths`, and gains `legitimacyGain`. No coin moves: the remitted levy is
 //! simply not collected.
 //!
-//! Switched on per game (`CampaignOptions::largesse`, layout-2 extra flag 13), so earlier saves
+//! Switched on per game (`CampaignOptions::largesse`, layout-2 extra flag 16), so earlier saves
 //! replay as they did.
 use super::*;
 use serde::Deserialize;

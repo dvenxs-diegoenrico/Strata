@@ -285,6 +285,9 @@ mod tests {
             treasury: false,
             posito: false,
             hamlets: false,
+            building: false,
+            husbandry: false,
+            wounds: false,
             largesse: false,
             codes: false,
         };

@@ -112,6 +112,13 @@ pub struct CampaignOptions {
     /// Hamlets (`data/world/hamlets.json`): a crowded town founds a hamlet on its free land and
     /// gains housing.
     pub hamlets: bool,
+    /// Building costs (`data/world/building.json`): a household pays the town firm for its first
+    /// house, and for the repair of an empty one.
+    pub building: bool,
+    /// Husbandry (`data/world/husbandry.json`): herds give food every month and meat in famines.
+    pub husbandry: bool,
+    /// Wounds (`data/world/wounds.json`): survivors of a fire or an eruption can be wounded.
+    pub wounds: bool,
     /// Accession largesse (`data/world/largesse.json`): a ruler seated by inheritance or
     /// appointment opens the pósito, remits the street's levy for a season and gains legitimacy.
     pub largesse: bool,
@@ -154,6 +161,9 @@ impl CampaignOptions {
         treasury: true,
         posito: true,
         hamlets: true,
+        building: true,
+        husbandry: true,
+        wounds: true,
         largesse: true,
     };
 }
@@ -389,6 +399,9 @@ impl World {
             campaign.treasury_rules = options.treasury && campaign.state;
             campaign.posito_on = options.posito;
             campaign.hamlets_on = options.hamlets;
+            campaign.building_on = options.building;
+            campaign.husbandry_on = options.husbandry;
+            campaign.wounds_on = options.wounds;
             campaign.largesse_on = options.largesse && campaign.polity;
             campaign.learned_health =
                 options.learned_health && options.letters && options.discoveries;
@@ -450,6 +463,9 @@ mod tests {
             treasury: false,
             posito: false,
             hamlets: false,
+            building: false,
+            husbandry: false,
+            wounds: false,
             largesse: false,
             codes: false,
         };

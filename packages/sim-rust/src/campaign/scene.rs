@@ -5,10 +5,12 @@
 //! so new houses appeared at once and the dead of a fire showed only as graves. Here they are
 //! state: kept by the simulation, rebuilt identically by a replay, read through `Campaign`.
 //!
-//! Nothing in this file changes a person, a coin, an event or another system's rolls (the herds
-//! draw from their own stream), so it needs no save flag and saved games replay as they did.
-//! The price of that is stated plainly: building a house costs no labour or coin yet and a herd
-//! feeds nobody. Giving them a cost is a rule change and belongs behind a flag.
+//! By itself nothing in this file changes a person, a coin, an event or another system's rolls
+//! (the herds draw from their own stream), so it needs no save flag and saved games replay as
+//! they did. Three flagged layers give these records weight: `building` (a household pays for
+//! its house works, `building.rs`), `husbandry` (herds feed their town, `husbandry.rs`) and
+//! `wounds` (disaster survivors can be hurt, `wounds.rs`). Without those flags a house costs
+//! nothing and a herd feeds nobody.
 use super::*;
 use serde::Deserialize;
 use std::sync::OnceLock;
@@ -308,6 +310,12 @@ impl Campaign {
 
     /// Runs at the end of every day: houses weekly, herds monthly.
     pub(super) fn scene_day(&mut self, world: &mut World) {
+        // A town that empties loses its herd that day (the island may end before the month does).
+        for town in 0..TOWN_COUNT {
+            if world.towns[town].population == 0 {
+                self.scene.herds[town].clear();
+            }
+        }
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
             for town in 0..TOWN_COUNT {
                 self.weekly_houses(world, town);
@@ -315,12 +323,6 @@ impl Campaign {
         }
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
             self.monthly_herds(world);
-        }
-        // A town emptied mid-month (flight, plague) keeps no herd until the month's end. No roll.
-        for town in 0..TOWN_COUNT {
-            if world.towns[town].population == 0 {
-                self.scene.herds[town].clear();
-            }
         }
     }
 
@@ -393,35 +395,46 @@ impl Campaign {
             .filter(|house| !matches!(house.fallen, Some(Fall::Abandoned(_))))
             .count();
         if need > homes {
-            scene.surplus_since[town] = None;
+            self.scene.surplus_since[town] = None;
+            // With building costs, each of these works waits for its household's payment.
             let mut wanted = need - homes;
-            for house in houses.iter_mut().rev() {
-                if wanted == 0 {
-                    break;
+            let empty: Vec<usize> = (0..self.scene.houses[town].len())
+                .rev()
+                .filter(|&i| matches!(self.scene.houses[town][i].fallen, Some(Fall::Abandoned(_))))
+                .take(wanted)
+                .collect();
+            for i in empty {
+                if !self.pay_for_house(town, true) {
+                    return;
                 }
-                if matches!(house.fallen, Some(Fall::Abandoned(_))) {
-                    *house = Dwelling {
-                        started: day,
-                        finished: day + rule.rebuild_days,
-                        fallen: None,
-                        rebuilt: house.rebuilt + 1,
-                        place: house.place,
-                    };
-                    scene.totals.houses_reoccupied += 1;
-                    wanted -= 1;
-                }
+                let house = &mut self.scene.houses[town][i];
+                *house = Dwelling {
+                    started: day,
+                    finished: day + rule.rebuild_days,
+                    fallen: None,
+                    rebuilt: house.rebuilt + 1,
+                    place: house.place,
+                };
+                self.scene.totals.houses_reoccupied += 1;
+                wanted -= 1;
             }
             let crews = 1 + (world.towns[town].population / rule.people_per_crew) as usize;
-            let busy = houses.iter().filter(|house| house.in_works(day)).count();
+            let busy = self.scene.houses[town]
+                .iter()
+                .filter(|house| house.in_works(day))
+                .count();
             for _ in 0..wanted.min(crews.saturating_sub(busy)) {
-                houses.push(Dwelling {
+                if !self.pay_for_house(town, false) {
+                    return;
+                }
+                self.scene.houses[town].push(Dwelling {
                     started: day,
                     finished: day + rule.build_days,
                     fallen: None,
                     rebuilt: 0,
                     place: 0,
                 });
-                scene.totals.houses_built += 1;
+                self.scene.totals.houses_built += 1;
             }
         } else if homes > need {
             // More houses than households for a long time: the newest are left empty.
@@ -482,6 +495,8 @@ impl Campaign {
         let rule = &rules().herds;
         let day = self.day;
         let month = (day / DAYS_PER_MONTH) % 12;
+        // What each herd gives this month, for the husbandry layer.
+        let mut food = Vec::new();
         let rng = world.rng.stream("campaign.herds").expect("herd stream");
         for town in 0..TOWN_COUNT {
             let people = world.towns[town].population;
@@ -509,6 +524,7 @@ impl Campaign {
                 });
                 scene.totals.animals_lost += (before - animals.len()) as u32;
                 // A month with deaths from hunger: the town eats the oldest animals.
+                let mut eaten = 0;
                 if famine {
                     // The breeding stock is the last thing a town eats.
                     let spare = animals.len().saturating_sub(kind_rule.min as usize);
@@ -517,11 +533,13 @@ impl Campaign {
                         .min(spare);
                     animals.drain(..cull);
                     scene.totals.animals_culled += cull as u32;
+                    eaten = cull as u32;
                 }
                 // Spring: grown animals bear young while the pasture has room. The draws
                 // happen whatever the outcome, so the stream never shifts.
                 let room = Self::herd_size(kind_rule, people);
                 let grown = animals.iter().filter(|a| !a.young(day)).count();
+                food.push((town, kind == AnimalKind::Sheep, grown as u32, eaten));
                 let mut births = 0;
                 for _ in 0..grown {
                     let lucky = roll(rng, 1_000) < kind_rule.birth_permille;
@@ -544,6 +562,9 @@ impl Campaign {
                 herd.extend(animals);
             }
             herd.sort_by_key(|animal| (animal.kind as u8, animal.born));
+        }
+        for (town, sheep, grown, eaten) in food {
+            self.herd_food(town, sheep, grown, eaten);
         }
     }
 }

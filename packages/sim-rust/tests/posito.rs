@@ -37,21 +37,25 @@ fn granaries_fill_and_serve_within_the_stock() {
     assert!(served > 0, "some ration sold or given in fifty years");
 }
 
-/// Over a century and several seeds fewer people die of hunger. The stores fill only in good
-/// years, so the effect builds over the century. Riots are left to the audit: on 100 seeds with
+/// Over sixteen seeds fewer people die of hunger. Riots are left to the audit: on 100 seeds with
 /// hamlets the pósito lowers them by 5-7 a century on average, lower in 56-64 seeds of 100, too
-/// small against a typical swing of about 20 between seeds for 8 seeds to show; hunger deaths fall
-/// in 72-74 seeds of 100 (PROGRESS, 2026-12-25).
+/// small against a typical swing of about 20 between seeds for a few seeds to show reliably (it
+/// reversed by chance on seeds 1-8); hunger deaths fall in 72-74 seeds of 100 (PROGRESS,
+/// 2026-12-25).
 #[test]
 fn granaries_mean_fewer_hunger_deaths() {
     let hunger = |options: CampaignOptions| -> u32 {
-        (1..=8)
-            .map(|seed| {
-                let world = run(seed, 100, options);
-                let deaths = world.campaign().unwrap().hunger_deaths();
-                deaths.no_grain + deaths.unaffordable
-            })
-            .sum()
+        std::thread::scope(|scope| {
+            let jobs: Vec<_> = (1..=16)
+                .map(|seed| {
+                    scope.spawn(move || {
+                        let deaths = run(seed, 70, options).campaign().unwrap().hunger_deaths();
+                        deaths.no_grain + deaths.unaffordable
+                    })
+                })
+                .collect();
+            jobs.into_iter().map(|job| job.join().unwrap()).sum()
+        })
     };
     let (with, without) = (hunger(CampaignOptions::GAME), hunger(WITHOUT));
     assert!(

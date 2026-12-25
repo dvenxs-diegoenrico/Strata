@@ -45,8 +45,14 @@ const TREASURY: u32 = 1 << 10;
 const POSITO: u32 = 1 << 11;
 /// Hamlets (`CampaignOptions::hamlets`).
 const HAMLETS: u32 = 1 << 12;
+/// Houses cost coin (`CampaignOptions::building`).
+const BUILDING: u32 = 1 << 13;
+/// Herds feed their town (`CampaignOptions::husbandry`).
+const HUSBANDRY: u32 = 1 << 14;
+/// Disaster survivors can be wounded (`CampaignOptions::wounds`).
+const WOUNDS: u32 = 1 << 15;
 /// Accession largesse (`CampaignOptions::largesse`).
-const LARGESSE: u32 = 1 << 13;
+const LARGESSE: u32 = 1 << 16;
 const KNOWN_EXTRA: u32 = TRAITS
     | CODES
     | ERA_RULES
@@ -60,6 +66,9 @@ const KNOWN_EXTRA: u32 = TRAITS
     | TREASURY
     | POSITO
     | HAMLETS
+    | BUILDING
+    | HUSBANDRY
+    | WOUNDS
     | LARGESSE;
 
 /// Whether a loaded save rebuilt the world it was saved in.
@@ -126,6 +135,9 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.treasury_enabled(), TREASURY)
         | bit(campaign.posito_enabled(), POSITO)
         | bit(campaign.hamlets_enabled(), HAMLETS)
+        | bit(campaign.building_enabled(), BUILDING)
+        | bit(campaign.husbandry_enabled(), HUSBANDRY)
+        | bit(campaign.wounds_enabled(), WOUNDS)
         | bit(campaign.largesse_enabled(), LARGESSE);
     let era = campaign
         .era_bundle()
@@ -210,6 +222,9 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         treasury: extra & TREASURY != 0,
         posito: extra & POSITO != 0,
         hamlets: extra & HAMLETS != 0,
+        building: extra & BUILDING != 0,
+        husbandry: extra & HUSBANDRY != 0,
+        wounds: extra & WOUNDS != 0,
         largesse: extra & LARGESSE != 0,
         revision,
         seed: at(1),

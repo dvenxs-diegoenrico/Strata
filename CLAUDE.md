@@ -81,11 +81,17 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - Hamlets (`campaign/hamlets.rs`, `data/world/hamlets.json`, option `hamlets`, layout-2 extra flag 12, event `Hamlet`):
   a town crowded for a year founds a hamlet on free land of its territory; founders pay the town firm, the town gains
   housing places and harvest. Up to 3 per town; the hamlet stays part of the town. On in the game and `all`.
+- Building costs (`campaign/building.rs`, option `building`, extra flag 13): a household pays the town firm for its first
+  house or the repair of an empty one, and waits without the down payment. Husbandry (`campaign/husbandry.rs`, option
+  `husbandry`, flag 14): herds give food monthly and meat in famines, as market grain. Wounds (`campaign/wounds.rs`, option
+  `wounds`, flag 15, stream `campaign.wounds`): survivors of a fire or an eruption can get the `Wound` condition, linked to
+  the disaster. All three on in the game and `all`; data in `data/world/{building,husbandry,wounds}.json`.
 - `campaign/scene.rs` + `data/world/scene.json`: what an onlooker sees and no rule reads. Houses with the days
   their works start and end (`dwellings`), the dead of each disaster until burial (`casualties`, `unburied`) and herds
-  with their young (`herd`). No save flag: it must never change a person, a coin, an event or another stream's rolls.
+  with their young (`herd`). No save flag of its own: by itself it must never change a person, a coin, an event or
+  another stream's rolls; the three layers above are what give it cost.
   `strata-report --scene` prints it.
-- Accession largesse (`campaign/largesse.rs`, `data/world/largesse.json`, option `largesse`, layout-2 extra flag 13, needs the
+- Accession largesse (`campaign/largesse.rs`, `data/world/largesse.json`, option `largesse`, layout-2 extra flag 16, needs the
   polity): a ruler seated by inheritance or appointment opens the pósito, remits the street's levy for three months and
   gains 100 legitimacy. On in the game and `all`. The audit's civil war ending, with rebellions on, needs a rising that
   fights at least 3 months in the last decade.
@@ -167,7 +173,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--largesse`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

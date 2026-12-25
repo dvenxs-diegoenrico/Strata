@@ -38,6 +38,9 @@ const BASE: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    building: false,
+    husbandry: false,
+    wounds: false,
     largesse: false,
 };
 const ERA: CampaignOptions = CampaignOptions {
@@ -52,6 +55,9 @@ const ERA: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    building: false,
+    husbandry: false,
+    wounds: false,
     largesse: false,
     ..BASE
 };

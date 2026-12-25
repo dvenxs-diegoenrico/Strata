@@ -85,9 +85,7 @@ fn centuries() -> &'static [Century] {
 fn the_harvest_tracks_consumption() {
     for run in centuries() {
         assert!(
-            // 112, not 110: each hamlet adds 7-8 % harvest to its town, and over 24 seeds the
-            // island lands at 104-111 % (PROGRESS, 2026-12-25).
-            (100..=112).contains(&run.harvest_percent),
+            (100..=110).contains(&run.harvest_percent),
             "seed {}: harvest is {} % of consumption over the century",
             run.seed,
             run.harvest_percent
