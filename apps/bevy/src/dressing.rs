@@ -24,6 +24,42 @@ pub struct Piece {
     pub yaw: f32,
     /// Added to the step, so two hens do not peck together.
     pub beat: u32,
+    /// Size against a grown animal: the young are small and grow through the year.
+    pub scale: f32,
+    /// How it is painted: grown, a chick in its yellow down, or an old dog gone grey.
+    pub coat: Coat,
+}
+
+/// The coat of an animal at its age.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Coat {
+    #[default]
+    Grown,
+    Chick,
+    Grey,
+}
+
+impl Coat {
+    fn key(self) -> &'static str {
+        match self {
+            Coat::Grown => "",
+            Coat::Chick => "chick",
+            Coat::Grey => "grey",
+        }
+    }
+
+    /// The colors it swaps on the grown animal's model.
+    fn paints(self) -> &'static [(&'static str, &'static str)] {
+        match self {
+            Coat::Grown => &[],
+            Coat::Chick => &[
+                ("bone", "pale_gold"),
+                ("plaster_shadow", "brass"),
+                ("berry", "pale_gold"),
+            ],
+            Coat::Grey => &[("wood_light", "hair_white"), ("wood_dark", "rock_mid")],
+        }
+    }
 }
 
 /// How far to the side of a home its yard things stand: clear of its wall, short of the next
@@ -80,6 +116,29 @@ pub fn yard_of(spot: usize, season: Season) -> Vec<(&'static str, f32, f32)> {
     things
 }
 
+/// How big the young born this spring are by each season: half grown in spring, nearly grown
+/// by winter, and counted with the grown the year after.
+pub fn young(season: Season) -> Option<f32> {
+    match season {
+        Season::Spring => Some(0.45),
+        Season::Summer => Some(0.62),
+        Season::Harvest => Some(0.8),
+        Season::Winter => None,
+    }
+}
+
+/// A pet at this home this year: its size and coat. A dog or a cat lives twelve years: a
+/// pup the first, half grown the second, and grey about the muzzle in its last three.
+pub fn pet(spot: usize, year: u32) -> (f32, Coat) {
+    let age = (year + scatter(spot * 13 + 2)) % 12;
+    match age {
+        0 => (0.55, Coat::Grown),
+        1 => (0.8, Coat::Grown),
+        9.. => (1.0, Coat::Grey),
+        _ => (1.0, Coat::Grown),
+    }
+}
+
 /// How many sheep a town of this many standing homes keeps.
 pub fn flock(standing: usize) -> usize {
     if standing == 0 {
@@ -121,6 +180,8 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses) -> Vec<Piec
                 // Furniture faces the middle of the plaza.
                 yaw: -(site[0] - at[0]).atan2(site[2] - at[2]),
                 beat: n as u32 * 3,
+                scale: 1.0,
+                coat: Coat::Grown,
             });
         }
         let tiles = scenery::building_tiles(terrain, climate, town);
@@ -130,13 +191,47 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses) -> Vec<Piec
         for (index, slot) in spots.take(standing) {
             let spot = index * HOUSES_PER_TILE + slot;
             let (at, yaw) = scenery::house_spot(terrain, index, slot);
-            for (k, (model, side, ahead)) in yard_of(spot, season).into_iter().enumerate() {
+            let yard = yard_of(spot, season);
+            let hens = yard.iter().any(|(model, _, _)| *model == "animal_hen");
+            for (k, (model, side, ahead)) in yard.into_iter().enumerate() {
+                let (scale, coat) = match model {
+                    "animal_dog" | "animal_cat" => pet(spot, climate.year),
+                    _ => (1.0, Coat::Grown),
+                };
                 out.push(Piece {
                     model,
                     at: beside(at, yaw, side, ahead),
                     yaw: yaw + (scatter(spot + k * 5) % 5) as f32 * 0.5,
                     beat: scatter(spot * 3 + k) % motion::STEPS,
+                    scale,
+                    coat: if model == "animal_dog" {
+                        coat
+                    } else {
+                        Coat::Grown
+                    },
                 });
+            }
+            // This spring's chicks follow the hens, yellow until they feather.
+            if let Some(size) = young(season).filter(|_| hens) {
+                for n in 0..3 {
+                    out.push(Piece {
+                        model: "animal_hen",
+                        at: beside(
+                            at,
+                            yaw,
+                            0.03 + 0.016 * n as f32,
+                            0.2 + 0.012 * (n % 2) as f32,
+                        ),
+                        yaw: yaw + n as f32 * 1.1,
+                        beat: (scatter(spot * 5 + n) + 3) % motion::STEPS,
+                        scale: size,
+                        coat: if season == Season::Harvest {
+                            Coat::Grown
+                        } else {
+                            Coat::Chick
+                        },
+                    });
+                }
             }
         }
         // The flock grazes on the last of the town's building land, past the houses and yards.
@@ -155,7 +250,24 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses) -> Vec<Piec
                     ],
                     yaw: (h % 628) as f32 * 0.01,
                     beat: h % motion::STEPS,
+                    scale: 1.0,
+                    coat: Coat::Grown,
                 });
+                // One ewe in three has a lamb at her side from spring, growing till winter.
+                if let Some(size) = young(season).filter(|_| n % 3 == 0) {
+                    out.push(Piece {
+                        model: "animal_sheep",
+                        at: [
+                            centre[0] + (reach + 0.035) * angle.cos(),
+                            centre[1],
+                            centre[2] + (reach + 0.035) * angle.sin(),
+                        ],
+                        yaw: (h % 628) as f32 * 0.01 + 0.6,
+                        beat: (h + 5) % motion::STEPS,
+                        scale: size,
+                        coat: Coat::Grown,
+                    });
+                }
             }
         }
         // The fields: a scarecrow while the crop grows, haystacks once it is in.
@@ -171,6 +283,8 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses) -> Vec<Piec
                     at: [x + 0.12, y, z - 0.08],
                     yaw: (lot % 6) as f32,
                     beat: (lot % motion::STEPS as usize) as u32,
+                    scale: 1.0,
+                    coat: Coat::Grown,
                 });
             }
             if season == Season::Harvest && lot.is_multiple_of(2) {
@@ -181,6 +295,8 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses) -> Vec<Piec
                         at: [x + 0.2 * a.cos(), y, z + 0.2 * a.sin()],
                         yaw: a,
                         beat: 0,
+                        scale: 1.0,
+                        coat: Coat::Grown,
                     });
                 }
             }
@@ -195,12 +311,8 @@ pub fn mesh(palette: &Palette, pieces: &[Piece], step: Option<u32>) -> ReliefMes
     let mut out = ReliefMesh::default();
     for piece in pieces {
         let at_step = step.map(|step| (step + piece.beat) % motion::STEPS);
-        kit::place(
-            &mut out,
-            stock.get_at(piece.model, "", &[], at_step),
-            piece.at,
-            piece.yaw,
-        );
+        let mesh = stock.get_at(piece.model, piece.coat.key(), piece.coat.paints(), at_step);
+        kit::place_scaled(&mut out, mesh, piece.at, piece.yaw, piece.scale);
     }
     out
 }
@@ -343,6 +455,79 @@ mod tests {
         ] {
             assert!(models.contains(model), "no yard ever has {model}");
         }
+    }
+
+    #[test]
+    fn the_young_are_born_in_spring_and_grow_and_pets_age() {
+        // Born small in spring, bigger each season, grown by the next year.
+        let sizes: Vec<f32> = [Season::Spring, Season::Summer, Season::Harvest]
+            .into_iter()
+            .filter_map(young)
+            .collect();
+        assert_eq!(sizes.len(), 3);
+        assert!(sizes.windows(2).all(|pair| pair[0] < pair[1]));
+        assert!(sizes.iter().all(|size| (0.4..1.0).contains(size)));
+        assert_eq!(young(Season::Winter), None);
+        // A pet is a pup, grows, is grown most of its life and goes grey at the end; then a
+        // new pup takes its place.
+        for spot in 0..40 {
+            let life: Vec<(f32, Coat)> = (0..24).map(|year| pet(spot, year)).collect();
+            assert!(life.iter().any(|(size, _)| *size < 0.6));
+            assert!(life.iter().any(|(_, coat)| *coat == Coat::Grey));
+            assert!(life
+                .iter()
+                .all(|(size, coat)| *coat != Coat::Grey || *size == 1.0));
+            assert_eq!(life[..12], life[12..], "a pet's life is twelve years");
+            assert!(life.iter().filter(|(size, _)| *size == 1.0).count() >= 20);
+        }
+        let (sim, palette) = island();
+        let world = sim.world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (mut climate, houses) = (Climate::of(world), Houses::of(world));
+        let small = |pieces: &[Piece], model: &str| {
+            pieces
+                .iter()
+                .filter(|piece| piece.model == model && piece.scale < 1.0)
+                .count()
+        };
+        climate.season = Season::Spring;
+        let spring = pieces(terrain, &climate, &houses);
+        assert!(small(&spring, "animal_sheep") > 0, "no lambs in spring");
+        assert!(small(&spring, "animal_hen") > 0, "no chicks in spring");
+        assert!(spring
+            .iter()
+            .any(|piece| piece.coat == Coat::Chick && piece.scale < 0.5));
+        climate.season = Season::Winter;
+        let winter = pieces(terrain, &climate, &houses);
+        assert_eq!(
+            small(&winter, "animal_sheep") + small(&winter, "animal_hen"),
+            0
+        );
+        // The young are drawn smaller and the chicks in their own color.
+        let grown = Piece {
+            model: "animal_hen",
+            at: [0.0; 3],
+            yaw: 0.0,
+            beat: 0,
+            scale: 1.0,
+            coat: Coat::Grown,
+        };
+        let chick = Piece {
+            scale: 0.45,
+            coat: Coat::Chick,
+            ..grown
+        };
+        let (big, little) = (
+            mesh(&palette, &[grown], None),
+            mesh(&palette, &[chick], None),
+        );
+        assert!((bounds(&little).1[1] / bounds(&big).1[1] - 0.45).abs() < 0.01);
+        assert_ne!(big.colors, little.colors);
+        // The years change the island's pets.
+        climate.season = Season::Summer;
+        let now = pieces(terrain, &climate, &houses);
+        climate.year += 5;
+        assert_ne!(now, pieces(terrain, &climate, &houses));
     }
 
     #[test]

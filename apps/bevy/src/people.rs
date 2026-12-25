@@ -117,10 +117,25 @@ pub struct Kit {
     pub cloth: usize,
     pub female: bool,
     pub child: bool,
+    /// Years lived: the figure's height and build follow them.
+    pub age: u8,
+    /// Carrying a wound from an accident.
+    pub wounded: bool,
     /// Which of the six drawn characters of their sex lends the sprite.
     pub character: usize,
     /// The career ladder they are on, if any: it dresses the figure seen up close.
     pub trade: Trade,
+}
+
+/// How tall a person of this age stands against a grown adult, in hundredths. A toddler
+/// reaches a hip; a child grows every year until eighteen; the old lose a little after seventy.
+pub fn stature(age: u32) -> u8 {
+    let grown = match age {
+        0..=17 => 45 + age * 55 / 18,
+        18..=69 => 100,
+        _ => 100 - ((age - 70) / 2).min(6),
+    };
+    grown as u8
 }
 
 impl Kit {
@@ -144,6 +159,10 @@ impl Kit {
             cloth: scatter(household * 31 + 7) as usize % CLOTHS.len(),
             female: person.female,
             child: age < 13,
+            age: age.min(120) as u8,
+            wounded: life.is_some_and(|life| {
+                matches!(life.condition, Some(strata_sim::campaign::Condition::Wound))
+            }),
             character: scatter(id) as usize % WOMEN.len(),
             trade: world
                 .campaign()
@@ -170,18 +189,16 @@ impl Kit {
             hair: HAIRS[self.hair.min(HAIRS.len() - 1)],
             cloth: CLOTHS[self.cloth.min(CLOTHS.len() - 1)],
             female: self.female,
-            size: if self.child { CHILD } else { 1.0 },
+            size: f32::from(stature(u32::from(self.age))) / 100.0,
             trade: self.trade,
             field: field && !self.child,
+            age: u32::from(self.age),
+            wounded: self.wounded,
         }
     }
 
     pub fn height(&self) -> f32 {
-        if self.child {
-            HEIGHT * CHILD
-        } else {
-            HEIGHT
-        }
+        HEIGHT * f32::from(stature(u32::from(self.age))) / 100.0
     }
 }
 
@@ -1107,6 +1124,8 @@ mod tests {
                     cloth: 0,
                     female,
                     child: false,
+                    age: 30,
+                    wounded: false,
                     character,
                     trade: Trade::None,
                 };
@@ -1153,6 +1172,8 @@ mod tests {
                         cloth,
                         female: true,
                         child: false,
+                        age: 30,
+                        wounded: false,
                         character: 0,
                         trade: Trade::None,
                     };
@@ -1174,6 +1195,8 @@ mod tests {
             assert_eq!(kit.female, person.female);
             let age = person.age(world.month());
             assert_eq!(kit.child, age < 13);
+            assert_eq!(u32::from(kit.age), age.min(120));
+            assert!(kit.height() <= HEIGHT + 1e-6 && kit.height() >= HEIGHT * 0.44);
             if age >= 72 {
                 assert_eq!(HAIRS[kit.hair], "hair_white");
             }
@@ -1304,6 +1327,8 @@ mod tests {
             cloth: 3,
             female: false,
             child: false,
+            age: 30,
+            wounded: false,
             character: 0,
             trade: Trade::None,
         };
@@ -1361,6 +1386,8 @@ mod tests {
             cloth: 3,
             female: false,
             child: false,
+            age: 30,
+            wounded: false,
             character: 0,
             trade: Trade::None,
         };
@@ -1398,7 +1425,11 @@ mod tests {
         assert_eq!(at_field, build(&kit.villager(true), cast::Pose::REST));
         assert_ne!(at_field, build(&smith.villager(false), cast::Pose::REST));
         // Children are smaller and do not work the fields.
-        let child = Kit { child: true, ..kit };
+        let child = Kit {
+            child: true,
+            age: 8,
+            ..kit
+        };
         assert!(!child.villager(true).field);
         let small = build(&child.villager(false), cast::Pose::REST);
         let (_, top) = kit::bounds(&small);
@@ -1491,6 +1522,8 @@ mod tests {
             cloth: 0,
             female: true,
             child: false,
+            age: 30,
+            wounded: false,
             character: 0,
             trade: Trade::Craft,
         };
@@ -1574,5 +1607,86 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_body_changes_with_the_years() {
+        let heights: Vec<u8> = (0..=18).map(stature).collect();
+        assert!(
+            heights.windows(2).all(|pair| pair[0] < pair[1]),
+            "{heights:?}"
+        );
+        assert_eq!((stature(18), stature(40)), (100, 100));
+        // A toddler reaches an adult's hip, a twelve-year-old their shoulder.
+        assert!((40..=50).contains(&stature(0)));
+        assert!((78..=86).contains(&stature(12)));
+        assert!(stature(80) < 100 && stature(80) >= 94);
+        assert_eq!(stature(95), stature(120));
+        let palette = Palette::load().unwrap();
+        let kit = Kit {
+            skin: 2,
+            hair: 1,
+            cloth: 3,
+            female: false,
+            child: false,
+            age: 30,
+            wounded: false,
+            character: 0,
+            trade: Trade::None,
+        };
+        let build = |kit: &Kit| {
+            let mut b = scenery::Builder::new(&palette);
+            cast::villager(&mut b, &kit.villager(false), cast::Pose::REST);
+            b.mesh
+        };
+        let at = |age: u8| Kit {
+            child: age < 13,
+            age,
+            ..kit
+        };
+        let size = |kit: &Kit| {
+            let (low, high) = kit::bounds(&build(kit));
+            (high[1], high[0] - low[0], high[2])
+        };
+        let (grown, wide, _) = size(&kit);
+        // Taller every few years until grown, and never sunk into the ground.
+        let mut last = 0.0;
+        for age in [1, 5, 9, 13, 17] {
+            let (tall, _, _) = size(&at(age));
+            assert!(tall > last && tall < grown, "age {age}: {tall}");
+            last = tall;
+            assert!(kit::bounds(&build(&at(age))).0[1] > -0.002);
+        }
+        // A child's head is big for its body: a child is taller against an adult than its
+        // legs alone would make it.
+        let (child, _, _) = size(&at(6));
+        assert!(child / grown > f32::from(stature(6)) / 100.0 + 0.01);
+        // The middle years are broader than youth, and reach farther forward at the belly.
+        let (_, middle, _) = size(&at(55));
+        let (_, _, flat) = size(&kit);
+        assert!(middle > wide * 1.03, "{middle} against {wide}");
+        assert!(build(&at(55)).positions.len() > build(&kit).positions.len());
+        let (_, lanky, _) = size(&at(15));
+        assert!(lanky / f32::from(stature(15)) < wide / 100.0);
+        // The old stoop: lower than their stature alone, the head carried forward, on a stick.
+        let old = at(80);
+        let (bent, _, forward) = size(&old);
+        assert!(bent < grown * f32::from(stature(80)) / 100.0);
+        assert!(forward > flat);
+        assert!(kit::bounds(&build(&old)).0[1] > -0.002, "the stick sinks");
+        assert!(build(&old).positions.len() != build(&at(60)).positions.len());
+        // Old men are bald on top: less is drawn than for an old woman's head of hair.
+        let woman = Kit {
+            female: true,
+            ..at(64)
+        };
+        assert!(build(&at(64)).positions.len() < build(&woman).positions.len());
+        // A wound shows.
+        let hurt = Kit {
+            wounded: true,
+            ..kit
+        };
+        assert!(build(&hurt).positions.len() > build(&kit).positions.len());
+        assert_eq!(size(&hurt).0, grown);
     }
 }

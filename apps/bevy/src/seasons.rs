@@ -75,6 +75,8 @@ pub const DRY_FIELD: &str = "sand_dark";
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Climate {
     pub season: Season,
+    /// The year of the calendar: plants and animals grow with it.
+    pub year: u32,
     /// Towns whose fields are dry (bad rains or a drought decree).
     pub dry: [bool; TOWN_COUNT],
     /// Towns with people living in them. Others show no fields and no plaza.
@@ -86,6 +88,7 @@ impl Climate {
         let towns = world.towns();
         Self {
             season: Season::at(world.calendar().month),
+            year: world.calendar().year,
             dry: std::array::from_fn(|town| towns[town].drought()),
             settled: std::array::from_fn(|town| towns[town].population > 0),
         }
@@ -95,6 +98,7 @@ impl Climate {
     pub fn calm() -> Self {
         Self {
             season: Season::Spring,
+            year: 0,
             dry: [false; TOWN_COUNT],
             settled: [true; TOWN_COUNT],
         }

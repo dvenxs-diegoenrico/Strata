@@ -388,6 +388,14 @@ pub(crate) fn staff(b: &mut Builder, f: &Frame) {
     }
 }
 
+/// A walking stick, cut to the hand of whoever leans on it, with a crook worn smooth.
+pub(crate) fn cane(b: &mut Builder, f: &Frame) {
+    handle(b, f, 0.0, 6.4, "wood_mid");
+    let wood = b.color("wood_dark");
+    let k = f.scale;
+    b.beam(f.p(0.0, 6.5, -0.2), f.p(0.0, 6.5, 1.5), 0.9 * k, wood);
+}
+
 pub(crate) fn spear(b: &mut Builder, f: &Frame) {
     handle(b, f, 0.0, 15.0, "wood_mid");
     collar(b, f, 15.0);

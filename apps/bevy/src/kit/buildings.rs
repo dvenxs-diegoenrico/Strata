@@ -4,6 +4,7 @@
 //! door is about 0.08. The shapes the kit's buildings, nature and objects share (drums, cylinders,
 //! slabs, cards, doors and windows) live at the end of this file.
 use super::props::barrel_at;
+use super::shapes::{ball, leafy};
 use super::{extrude, Builder, Frame, Model, Point};
 use crate::scenery::{cross, dot, normalize, sub};
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, FRAC_PI_8, TAU};
@@ -90,6 +91,16 @@ pub const MODELS: &[Model] = &[
         build: watchtower,
     },
     Model {
+        id: "building_foundations",
+        nombre: "Cimientos",
+        build: foundations,
+    },
+    Model {
+        id: "building_frame",
+        nombre: "Armazón",
+        build: frame,
+    },
+    Model {
         id: "building_construction",
         nombre: "Casa en obras",
         build: construction,
@@ -118,6 +129,52 @@ fn hut(b: &mut Builder) {
     for x in [-0.022, 0.022] {
         b.beam([x, 0.0, z], [x, 0.056, z], 0.008, post);
     }
+    // The thatch is laid in courses, each tied down with a darker band; the wall is wattle
+    // between posts; the door has a lintel and a hide hung to one side; pots stand by it.
+    for (y, low, high) in [
+        (0.058, 0.114, 0.101),
+        (0.098, 0.079, 0.068),
+        (0.134, 0.046, 0.037),
+    ] {
+        Drum::new([0.0, y, 0.0], [low, high], 0.0075, 8)
+            .twist(FRAC_PI_8)
+            .draw(b, knot, None);
+    }
+    for k in 0..8 {
+        let a = k as f32 * FRAC_PI_4;
+        let (x, pz) = (0.0815 * a.cos(), 0.0815 * a.sin());
+        b.beam([x, 0.0, pz], [x, 0.066, pz], 0.0062, post);
+    }
+    for y in [0.022, 0.044] {
+        b.prism([0.0, y, 0.0], 0.0808, 0.0032, 8, post, post, FRAC_PI_8);
+    }
+    b.beam([-0.027, 0.056, z], [0.027, 0.056, z], 0.008, post);
+    let (hide, clay, glow) = (
+        b.color("cloth_undyed"),
+        b.color("terracotta"),
+        b.color("lava_hot"),
+    );
+    card(
+        b,
+        &[
+            [-0.018, 0.05, z + 0.002],
+            [-0.002, 0.05, z + 0.002],
+            [-0.004, 0.006, z + 0.006],
+            [-0.018, 0.004, z + 0.004],
+        ],
+        hide,
+    );
+    front(b, [0.002, 0.014], [0.004, 0.014], z + 0.0012, glow);
+    for (x, size) in [(0.036, 0.0085), (0.05, 0.0062)] {
+        Drum::new([x, 0.0, z + 0.006], [size * 0.7, size], size * 1.1, 7).draw(b, clay, None);
+        Drum::new(
+            [x, size * 1.1, z + 0.006],
+            [size, size * 0.55],
+            size * 0.5,
+            7,
+        )
+        .draw(b, clay, Some(dark));
+    }
 }
 
 /// The house of the town sprites: one storey, gable to the street, a door, windows and a chimney.
@@ -144,6 +201,8 @@ fn house(b: &mut Builder) {
     window(b, [0.055, 0.04], [0.045, 0.045], z);
     side_window(b, [size[0] / 2.0 + 0.004, 0.0], 0.045, [0.05, 0.04], 1.0);
     chimney(b, [0.065, 0.1, -0.045], 0.26);
+    homely(b, -0.05, z, Some((0.108, 0.1)), None);
+    flower_box(b, 0.055, 0.04, z, 0.04);
 }
 
 /// Two storeys: a stone ground floor and a plastered upper floor that juts out over the street.
@@ -169,6 +228,7 @@ fn townhouse(b: &mut Builder) {
     }
     side_window(b, [0.1 + 0.004, 0.0], 0.14, [0.04, 0.045], 1.0);
     chimney(b, [-0.06, 0.2, -0.03], 0.34);
+    homely(b, -0.04, 0.084, Some((0.078, 0.095)), None);
 }
 
 /// The town hall: a long hall with its facade to the square and a bell tower with a clock.
@@ -217,6 +277,20 @@ fn town_hall(b: &mut Builder) {
     b.face(&dial, brass, [tx, 0.215, face - 1.0]);
     b.beam([tx, 0.215, face], [tx + 0.008, 0.226, face], 0.004, wood);
     b.cone([tx, 0.36, tz], 0.085, 0.13, 4, spire, FRAC_PI_4);
+    // A hall is kept: lanterns and pots on both sides of its door, and notices posted.
+    lantern(b, -0.046, 0.07, z);
+    lantern(b, 0.046, 0.07, z);
+    let (red, gold, board, paper) = (
+        b.color("berry"),
+        b.color("pale_gold"),
+        b.color("wood_dark"),
+        b.color("parchment"),
+    );
+    flower_pot(b, -0.052, z + 0.014, red);
+    flower_pot(b, 0.052, z + 0.014, gold);
+    front(b, [0.058, 0.086], [0.034, 0.066], z + 0.001, board);
+    front(b, [0.061, 0.071], [0.046, 0.062], z + 0.002, paper);
+    front(b, [0.073, 0.083], [0.04, 0.056], z + 0.002, paper);
 }
 
 /// A bell seen through a belfry opening, on the plane z = `at[2]`.
@@ -335,6 +409,7 @@ fn school(b: &mut Builder) {
         wood,
     );
     b.cone([0.0, ridge + 0.008, 0.0], 0.014, 0.03, 6, brass, 0.0);
+    homely(b, 0.0, z, Some((0.142, 0.1)), None);
 }
 
 /// The inn: two timbered storeys, a sign on a bracket and a barrel by the door.
@@ -390,6 +465,7 @@ fn inn(b: &mut Builder) {
     );
     barrel_at(b, [-0.09, 0.0, 0.115]);
     chimney(b, [-0.08, 0.2, -0.03], 0.35);
+    homely(b, 0.0, z, Some((0.118, 0.15)), Some(-0.092));
 }
 
 /// A covered market: a hipped roof on posts over counters of produce.
@@ -438,17 +514,43 @@ fn market(b: &mut Builder) {
         for k in 0..3 {
             let color = goods[(n * 2 + k) % goods.len()];
             let gx = x - 0.028 + k as f32 * 0.028;
-            b.cone([gx, 0.047, 0.02], 0.013, 0.016, 6, color, k as f32);
+            // A heap of each: two side by side and a hint of a third behind.
+            for (dx, dz, size) in [(-0.0056, 0.003, 0.0066), (0.0058, -0.002, 0.0072)] {
+                leafy(
+                    b,
+                    [gx + dx, 0.047 + size * 0.85, 0.02 + dz],
+                    [size, size * 0.85, size],
+                    gx * 50.0,
+                    [color; 3],
+                );
+            }
         }
     }
     let sack = b.color("aged_paper");
-    for (x, yaw) in [(-0.05, 0.2), (0.03, -0.3), (0.1, 0.5)] {
-        b.block(
-            [x, 0.012, -0.05],
-            yaw,
-            [0.03, 0.03, 0.024],
+    let burlap = [b.color("dust"), sack, sack];
+    let tie = b.color("thatch_dark");
+    for (x, lean) in [(-0.05, 0.2), (0.03, -0.3), (0.1, 0.5)] {
+        leafy(b, [x, 0.03, -0.05], [0.0175, 0.019, 0.015], lean, burlap);
+        b.cone(
+            [x + 0.002 * lean, 0.046, -0.05],
+            0.0062,
+            0.0075,
+            6,
             sack,
-            Some(sack),
+            lean,
+        );
+        b.prism([x, 0.0455, -0.05], 0.0038, 0.002, 6, tie, tie, 0.0);
+    }
+    // Lanterns hang from the beams, and the scale stands on a counter.
+    let (iron, glow) = (b.color("rock_dark"), b.color("pale_gold"));
+    for x in [-0.07, 0.07] {
+        b.beam([x, height, 0.09], [x, height - 0.02, 0.09], 0.0018, iron);
+        b.block(
+            [x, height - 0.034, 0.09],
+            0.0,
+            [0.008, 0.014, 0.008],
+            glow,
+            Some(iron),
         );
     }
 }
@@ -496,6 +598,7 @@ fn bakery(b: &mut Builder) {
         brick,
         Some(soot),
     );
+    homely(b, -0.055, z, None, Some(-0.004));
 }
 
 /// The smithy: a stone shop and, beside it in the yard, the forge with its glowing embers, its
@@ -611,6 +714,48 @@ fn windmill(b: &mut Builder) {
         );
         b.beam(at(0.035, 0.04, 0.079), at(0.15, 0.04, 0.079), 0.004, wood);
     }
+    // Flour goes out in sacks, and a worn millstone leans by the door.
+    let burlap = [
+        b.color("dust"),
+        b.color("aged_paper"),
+        b.color("aged_paper"),
+    ];
+    let (stone, face, tie) = (
+        b.color("rock_mid"),
+        b.color("rock_light"),
+        b.color("thatch_dark"),
+    );
+    for (x, pz, size) in [
+        (0.07, 0.062, 0.016),
+        (0.09, 0.044, 0.014),
+        (0.086, 0.07, 0.012),
+    ] {
+        ball(
+            b,
+            [x, size, pz],
+            [size, size * 1.08, size * 0.9],
+            0.0,
+            burlap,
+        );
+        b.prism(
+            [x, size * 1.95, pz],
+            size * 0.24,
+            size * 0.18,
+            6,
+            tie,
+            tie,
+            0.0,
+        );
+    }
+    cylinder(
+        b,
+        [-0.075, 0.024, 0.066],
+        [-0.07, 0.027, 0.073],
+        0.024,
+        10,
+        stone,
+        Some(face),
+    );
 }
 
 /// The granary: a timber store raised on posts and mushroom stones, out of reach of rats.
@@ -677,6 +822,87 @@ fn barn(b: &mut Builder) {
     front(b, [-0.028, 0.028], [0.15, 0.2], z, dark);
     front(b, [-0.024, 0.024], [0.15, 0.172], z + 0.002, hay);
     side_window(b, [size[0] / 2.0 + 0.004, 0.0], 0.06, [0.05, 0.035], 1.0);
+    // A weathervane on the ridge, hay and a trough at the door, and a wheel left against
+    // the wall.
+    let (iron, water, straw) = (
+        b.color("rock_dark"),
+        b.color("water_mid"),
+        b.color("thatch_dark"),
+    );
+    let ridge = size[1] + 0.12;
+    b.beam(
+        [0.0, ridge - 0.004, 0.0],
+        [0.0, ridge + 0.034, 0.0],
+        0.003,
+        iron,
+    );
+    b.beam(
+        [-0.02, ridge + 0.024, 0.0],
+        [0.02, ridge + 0.024, 0.0],
+        0.0024,
+        iron,
+    );
+    card(
+        b,
+        &[
+            [0.02, ridge + 0.024, 0.0],
+            [0.03, ridge + 0.031, 0.0],
+            [0.03, ridge + 0.017, 0.0],
+        ],
+        iron,
+    );
+    card(
+        b,
+        &[
+            [-0.02, ridge + 0.024, 0.0],
+            [-0.006, ridge + 0.036, 0.0],
+            [-0.002, ridge + 0.026, 0.0],
+        ],
+        iron,
+    );
+    b.block(
+        [0.092, 0.0, z + 0.018],
+        0.2,
+        [0.04, 0.024, 0.026],
+        hay,
+        Some(hay),
+    );
+    for d in [-0.01, 0.01] {
+        b.block(
+            [0.092 + d, 0.0, z + 0.018],
+            0.2,
+            [0.0026, 0.0246, 0.0266],
+            straw,
+            Some(straw),
+        );
+    }
+    b.block(
+        [-0.092, 0.0, z + 0.016],
+        0.0,
+        [0.05, 0.014, 0.016],
+        wood,
+        Some(water),
+    );
+    let spoke = b.color("wood_light");
+    cylinder(
+        b,
+        [-0.118, 0.024, z + 0.004],
+        [-0.118, 0.026, z + 0.0085],
+        0.024,
+        10,
+        wood,
+        Some(wood),
+    );
+    for k in 0..4 {
+        let a = k as f32 * FRAC_PI_4;
+        let (dx, dy) = (0.02 * a.cos(), 0.02 * a.sin());
+        b.beam(
+            [-0.118 - dx, 0.025 - dy, z + 0.0092],
+            [-0.118 + dx, 0.025 + dy, z + 0.0092],
+            0.0026,
+            spoke,
+        );
+    }
 }
 
 /// The fishers' hut: a small thatched cabin on a deck on stilts, a ladder to the water and nets
@@ -1446,5 +1672,278 @@ pub(crate) fn card(b: &mut Builder, points: &[Point], color: Color) {
             .map(|p| [0, 1, 2].map(|i| p[i] + normal[i] * side * 0.0008))
             .collect();
         b.face(&lifted, color, centre);
+    }
+}
+
+/// A lantern on an iron bracket beside a door, its pane lit.
+fn lantern(b: &mut Builder, x: f32, y: f32, z: f32) {
+    let (iron, glow) = (b.color("rock_dark"), b.color("pale_gold"));
+    b.beam([x, y + 0.016, z], [x, y + 0.016, z + 0.011], 0.0026, iron);
+    b.beam(
+        [x, y + 0.016, z + 0.0095],
+        [x, y + 0.011, z + 0.0095],
+        0.0016,
+        iron,
+    );
+    b.block(
+        [x, y, z + 0.0095],
+        0.0,
+        [0.0072, 0.011, 0.0072],
+        glow,
+        Some(iron),
+    );
+    b.cone(
+        [x, y + 0.011, z + 0.0095],
+        0.0062,
+        0.0044,
+        4,
+        iron,
+        FRAC_PI_4,
+    );
+}
+
+/// A clay pot with a plant in flower, on the ground at (`x`, `z`).
+fn flower_pot(b: &mut Builder, x: f32, z: f32, bloom: Color) {
+    let (clay, leaf) = (b.color("terracotta"), b.color("leaf_mid"));
+    Drum::new([x, 0.0, z], [0.0052, 0.0072], 0.0092, 6).draw(b, clay, None);
+    let tones = [b.shade(leaf), leaf, b.tint(leaf)];
+    leafy(b, [x, 0.0142, z], [0.0085, 0.0072, 0.0085], x * 40.0, tones);
+    for (dx, dy, dz) in [
+        (0.004, 0.006, 0.004),
+        (-0.005, 0.004, 0.003),
+        (0.0, 0.008, -0.003),
+    ] {
+        b.cone(
+            [x + dx, 0.0142 + dy - 0.002, z + dz],
+            0.003,
+            0.0042,
+            4,
+            bloom,
+            dx * 300.0,
+        );
+    }
+}
+
+/// A box of flowers under a window whose sill is at `y` on the front wall at `z`.
+fn flower_box(b: &mut Builder, x: f32, y: f32, z: f32, wide: f32) {
+    let (wood, leaf) = (b.color("wood_dark"), b.color("leaf_light"));
+    let blooms = [b.color("berry"), b.color("pale_gold"), b.color("bone")];
+    b.block(
+        [x, y - 0.013, z + 0.0085],
+        0.0,
+        [wide, 0.0085, 0.009],
+        wood,
+        Some(leaf),
+    );
+    let count = 5;
+    for k in 0..count {
+        let fx = x - wide * 0.4 + wide * 0.8 * k as f32 / (count - 1) as f32;
+        let high = y - 0.0025 + 0.0016 * (k % 2) as f32;
+        b.cone(
+            [fx, high - 0.003, z + 0.009],
+            0.0038,
+            0.0052,
+            4,
+            blooms[k % 3],
+            k as f32,
+        );
+    }
+}
+
+/// Ivy climbing a front wall from the ground at `x` to `high`, wider at its foot.
+fn ivy(b: &mut Builder, x: f32, z: f32, high: f32) {
+    let (dark, mid) = (b.color("leaf_dark"), b.color("leaf_mid"));
+    let count = 6;
+    for k in 0..count {
+        let t = k as f32 / (count - 1) as f32;
+        let wander = [0.0, 0.007, -0.004, 0.006, -0.005, 0.002][k];
+        let size = 0.0125 - 0.005 * t;
+        let color = if k % 2 == 1 { mid } else { dark };
+        leafy(
+            b,
+            [x + wander, 0.005 + high * t, z + 0.001],
+            [size, size * 1.15, 0.0034],
+            k as f32,
+            [dark, color, mid],
+        );
+    }
+}
+
+/// Firewood stacked against a front wall, cut ends showing.
+fn firewood(b: &mut Builder, x: f32, z: f32) {
+    let (bark, cut) = (b.color("wood_mid"), b.color("wood_light"));
+    let r = 0.0058;
+    for (dx, row) in [
+        (-0.012, 0),
+        (0.0, 0),
+        (0.012, 0),
+        (-0.006, 1),
+        (0.006, 1),
+        (0.0, 2),
+    ] {
+        let y = r + row as f32 * r * 1.72;
+        cylinder(
+            b,
+            [x + dx, y, z + 0.002],
+            [x + dx, y, z + 0.022],
+            r,
+            6,
+            bark,
+            Some(cut),
+        );
+    }
+}
+
+/// What stands by a front door and says somebody lives here: a lit lantern, flower pots on
+/// either side of the step, and optionally ivy and a stack of firewood along the wall.
+fn homely(b: &mut Builder, door: f32, z: f32, ivy_at: Option<(f32, f32)>, wood_at: Option<f32>) {
+    lantern(b, door + 0.04, 0.058, z);
+    let (red, gold) = (b.color("berry"), b.color("pale_gold"));
+    flower_pot(b, door - 0.043, z + 0.012, red);
+    flower_pot(b, door + 0.043, z + 0.012, gold);
+    if let Some((x, high)) = ivy_at {
+        ivy(b, x, z, high);
+    }
+    if let Some(x) = wood_at {
+        firewood(b, x, z);
+    }
+}
+
+/// The ground of a work and its stone footings: what all three stages stand on.
+fn footings(b: &mut Builder) -> (f32, f32) {
+    let (stone, footing, earth) = (
+        b.color("rock_mid"),
+        b.color("rock_light"),
+        b.color("soil_dark"),
+    );
+    let (w, d) = (0.11, 0.08);
+    b.block([0.0; 3], 0.0, [0.2, 0.004, 0.14], earth, Some(earth));
+    for z in [-d, d] {
+        b.block([0.0, 0.0, z], 0.0, [0.24, 0.02, 0.02], stone, Some(footing));
+    }
+    for x in [-w, w] {
+        b.block([x, 0.0, 0.0], 0.0, [0.02, 0.02, 0.14], stone, Some(footing));
+    }
+    (w, d)
+}
+
+/// A stack of squared timber waiting to be raised.
+fn timber_stack(b: &mut Builder, at: Point) {
+    let (wood, cut) = (b.color("wood_light"), b.color("wood_mid"));
+    for (row, count) in [(0, 4), (1, 3), (2, 2)] {
+        for n in 0..count {
+            let z = at[2] + (n as f32 - (count - 1) as f32 / 2.0) * 0.013;
+            let y = at[1] + row as f32 * 0.011;
+            let color = if (row + n) % 2 == 0 { wood } else { cut };
+            b.block([at[0], y, z], 0.0, [0.11, 0.01, 0.011], color, Some(color));
+        }
+    }
+}
+
+/// The first third of a work: the plot staked out with cord, the footings laid, the earth
+/// dug out beside them and the stone heaped ready, under a surveyor's pole and its pennant.
+fn foundations(b: &mut Builder) {
+    let (w, d) = footings(b);
+    let (stake, cord, earth, stone, light, flag) = (
+        b.color("wood_dark"),
+        b.color("thatch_mid"),
+        b.color("soil_mid"),
+        b.color("rock_mid"),
+        b.color("rock_light"),
+        b.color("cloth_madder"),
+    );
+    let (sx, sz) = (w + 0.03, d + 0.03);
+    for (x, z) in [(-sx, -sz), (sx, -sz), (sx, sz), (-sx, sz)] {
+        b.beam([x, 0.0, z], [x, 0.03, z], 0.006, stake);
+    }
+    for (a, c) in [
+        ([-sx, 0.026, -sz], [sx, 0.026, -sz]),
+        ([sx, 0.026, -sz], [sx, 0.026, sz]),
+        ([sx, 0.026, sz], [-sx, 0.026, sz]),
+        ([-sx, 0.026, sz], [-sx, 0.026, -sz]),
+    ] {
+        b.beam(a, c, 0.0018, cord);
+    }
+    // The spoil of the trenches, and the stone for the walls.
+    b.cone([0.03, 0.004, 0.0], 0.04, 0.03, 7, earth, 0.3);
+    b.cone([-0.02, 0.004, 0.02], 0.026, 0.02, 6, earth, 1.1);
+    for (x, z, r) in [
+        (-0.05, -0.03, 0.014),
+        (-0.068, -0.02, 0.011),
+        (-0.056, -0.012, 0.009),
+    ] {
+        Drum::new([x, 0.004, z], [r, r * 0.6], r * 0.9, 5)
+            .twist(x * 60.0)
+            .draw(b, stone, Some(light));
+    }
+    // A spade left standing in the heap.
+    b.beam([0.05, 0.012, 0.012], [0.058, 0.07, 0.016], 0.004, stake);
+    b.block(
+        [0.049, 0.004, 0.011],
+        0.2,
+        [0.012, 0.016, 0.003],
+        light,
+        Some(light),
+    );
+    // The surveyor's pole marks the corner the work is measured from.
+    b.beam([-sx, 0.0, sz], [-sx, 0.112, sz], 0.005, light);
+    for y in [0.03, 0.07] {
+        b.beam([-sx, y, sz], [-sx, y + 0.012, sz], 0.0058, flag);
+    }
+    let fly = 0.006 * b.wave(0.0);
+    card(
+        b,
+        &[
+            [-sx, 0.112, sz],
+            [-sx, 0.096, sz],
+            [-sx + 0.03, 0.104, sz + fly],
+        ],
+        flag,
+    );
+}
+
+/// The second third: the posts stand on the footings and the wall plates tie them, braced
+/// until the roof holds them; timber for the rafters is stacked inside and a ladder leans.
+fn frame(b: &mut Builder) {
+    let (w, d) = footings(b);
+    let (timber, brace, rung) = (
+        b.color("wood_light"),
+        b.color("wood_mid"),
+        b.color("wood_dark"),
+    );
+    let h = 0.13;
+    for x in [-w, 0.0, w] {
+        for z in [-d, d] {
+            b.beam([x, 0.02, z], [x, h, z], 0.012, timber);
+        }
+    }
+    for z in [-d, d] {
+        b.beam([-w - 0.006, h, z], [w + 0.006, h, z], 0.011, timber);
+    }
+    for x in [-w, w] {
+        b.beam([x, h, -d - 0.006], [x, h, d + 0.006], 0.011, timber);
+        b.beam([x, 0.02, -d], [x, h, 0.0], 0.007, brace);
+    }
+    // Props hold the frame square until it is tied by the roof.
+    for x in [-w, w] {
+        b.beam([x, h * 0.75, d], [x, 0.0, d + 0.05], 0.006, brace);
+    }
+    timber_stack(b, [0.0, 0.004, 0.0]);
+    for z in [d + 0.012, d + 0.03] {
+        b.beam(
+            [0.05, 0.0, z + 0.03],
+            [0.05, h + 0.01, z - 0.012],
+            0.005,
+            rung,
+        );
+    }
+    for k in 1..6 {
+        let t = k as f32 / 6.0;
+        b.beam(
+            [0.05, (h + 0.01) * t, d + 0.042 - 0.042 * t],
+            [0.05, (h + 0.01) * t, d + 0.06 - 0.042 * t],
+            0.004,
+            rung,
+        );
     }
 }

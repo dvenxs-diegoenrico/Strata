@@ -526,32 +526,6 @@ impl<'a> Builder<'a> {
             self.face(&[rings[3][k], rings[3][n], tip], cap, inside);
         }
     }
-
-    /// A tree trunk: six-sided, wider at the foot where the roots spread, a tone darker there.
-    pub(crate) fn trunk(&mut self, at: Point, height: f32) {
-        let bark = self.color("wood_dark");
-        let root = self.shade(bark);
-        let radius = 0.022;
-        let ring = |y: f32, r: f32| -> Vec<Point> {
-            (0..6)
-                .map(|k| {
-                    let a = k as f32 * std::f32::consts::TAU / 6.0;
-                    [at[0] + r * a.cos(), at[1] + y, at[2] + r * a.sin()]
-                })
-                .collect()
-        };
-        let inside = [at[0], at[1] + height / 2.0, at[2]];
-        let (foot, knee, top) = (
-            ring(0.0, radius * 1.7),
-            ring(height * 0.22, radius),
-            ring(height, radius * 0.8),
-        );
-        for k in 0..6 {
-            let n = (k + 1) % 6;
-            self.face(&[foot[k], foot[n], knee[n], knee[k]], root, inside);
-            self.face(&[knee[k], knee[n], top[n], top[k]], bark, inside);
-        }
-    }
 }
 
 /// Wall, roof and roof-end colors of each town's way of building (coastal, highland, riverine,
@@ -900,6 +874,23 @@ pub fn growth(hash: usize) -> f32 {
     [0.7, 0.85, 1.0, 1.0, 1.15, 1.3][hash % 6]
 }
 
+/// Years a plant takes to reach its full size.
+pub const GROWING_YEARS: u32 = 12;
+
+/// How far along its growth a plant is this year, from a sapling (0.4) to full size (1). Every
+/// plant has its own span of life, 40 to 88 years, and its own year of birth; when it dies of
+/// age a sapling takes its place, so a wood is never all one age and changes over a century.
+pub fn youth(hash: usize, year: u32) -> f32 {
+    let span = 40 + (hash % 5) as u32 * 12;
+    let born = (hash as u32).wrapping_mul(7) % span;
+    let age = (year + born) % span;
+    if age >= GROWING_YEARS {
+        1.0
+    } else {
+        0.4 + 0.6 * age as f32 / GROWING_YEARS as f32
+    }
+}
+
 /// The island's plants, from the model kit: woods, lone trees, reeds, bushes and cactus, each in
 /// its biome and away from settled towns and their fields. Leaves turn with the season.
 pub fn trees(terrain: &Terrain, palette: &Palette, climate: &Climate) -> ReliefMesh {
@@ -955,7 +946,8 @@ pub fn trees_sway(
             } else {
                 stock.get(plant.model, "", &[])
             };
-            let scale = plant.grown * growth((h / 7) as usize);
+            let scale =
+                plant.grown * growth((h / 7) as usize) * youth((h / 7) as usize, climate.year);
             let top = mesh
                 .positions
                 .iter()
@@ -1190,6 +1182,25 @@ mod tests {
         let ages: Vec<f32> = (0..6).map(growth).collect();
         assert_eq!(ages, [0.7, 0.85, 1.0, 1.0, 1.15, 1.3]);
         assert_eq!(growth(13), growth(1));
+        // A plant grows from a sapling to its full size, stays there, and is replaced in time.
+        for hash in 0..60 {
+            let sizes: Vec<f32> = (0..200).map(|year| youth(hash, year)).collect();
+            assert!(sizes.iter().all(|size| (0.4..=1.0).contains(size)));
+            assert!(sizes.contains(&0.4) && sizes.contains(&1.0), "plant {hash}");
+            for pair in sizes.windows(2) {
+                // Year on year it only grows, except the year a sapling takes its place.
+                assert!(pair[1] >= pair[0] || pair[1] == 0.4, "{pair:?}");
+            }
+            let grown = sizes.iter().filter(|size| **size == 1.0).count();
+            assert!(
+                grown * 2 > sizes.len(),
+                "most of a plant's life it is grown"
+            );
+        }
+        assert_ne!(
+            (0..40).map(|hash| youth(hash, 3)).collect::<Vec<_>>(),
+            (0..40).map(|hash| youth(hash, 30)).collect::<Vec<_>>()
+        );
         // On the island itself: a wood has trees of more than one size.
         let mesh = trees(&terrain, &palette, &climate);
         let (_, top) = kit::bounds(&mesh);

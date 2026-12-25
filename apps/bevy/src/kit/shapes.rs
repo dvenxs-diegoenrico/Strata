@@ -46,6 +46,77 @@ pub(crate) fn ball(b: &mut Builder, c: Point, r: Point, lean: f32, tones: [Color
     }
 }
 
+/// A clump of leaves: a ball with fewer faces than `ball`, since a tree has many and a forest
+/// has many trees. `tones` are its shaded underside, its leaves and its sunlit top.
+pub(crate) fn leafy(b: &mut Builder, c: Point, r: Point, turn: f32, tones: [Color; 3]) {
+    const RINGS: [f32; 5] = [-90.0, -30.0, 12.0, 52.0, 90.0];
+    const SIDES: usize = 6;
+    let at = |ring: usize, k: usize| -> Point {
+        let lat = RINGS[ring].to_radians();
+        // Each ring is turned a little against the next, so the clump is not a lantern.
+        let lon = turn + ring as f32 * 0.35 + k as f32 * TAU / SIDES as f32;
+        [
+            c[0] + r[0] * lat.cos() * lon.cos(),
+            c[1] + r[1] * lat.sin(),
+            c[2] + r[2] * lat.cos() * lon.sin(),
+        ]
+    };
+    for ring in 0..RINGS.len() - 1 {
+        let tone = tones[ring.min(2)];
+        for k in 0..SIDES {
+            let n = (k + 1) % SIDES;
+            let quad = [at(ring, k), at(ring, n), at(ring + 1, n), at(ring + 1, k)];
+            if ring == 0 {
+                b.face(&quad[1..], tone, c);
+            } else if ring == RINGS.len() - 2 {
+                b.face(&quad[..3], tone, c);
+            } else {
+                // The ring above is turned, so the quad is not flat: two triangles.
+                b.face(&[quad[0], quad[1], quad[2]], tone, c);
+                b.face(&[quad[0], quad[2], quad[3]], tone, c);
+            }
+        }
+    }
+}
+
+/// One tier of a conifer: boughs that droop to `lobes` points around the trunk, with notches
+/// between them, under a peak `height` above. Its jagged edge is what makes a pine a pine.
+/// `tones` are the underside of the boughs and the two greens of the needles.
+pub(crate) fn boughs(
+    b: &mut Builder,
+    at: Point,
+    radius: f32,
+    height: f32,
+    lobes: usize,
+    turn: f32,
+    tones: [Color; 3],
+) {
+    let count = lobes * 2;
+    let ring: Vec<Point> = (0..count)
+        .map(|k| {
+            let a = turn + k as f32 * TAU / count as f32;
+            let (reach, y) = if k % 2 == 0 {
+                (radius, at[1] - radius * 0.14)
+            } else {
+                (radius * 0.66, at[1] + radius * 0.06)
+            };
+            [at[0] + reach * a.cos(), y, at[2] + reach * a.sin()]
+        })
+        .collect();
+    let peak = [at[0], at[1] + height, at[2]];
+    let hub = [at[0], at[1] + radius * 0.3, at[2]];
+    let inside = [at[0], at[1] + height * 0.4, at[2]];
+    for k in 0..count {
+        let n = (k + 1) % count;
+        b.face(&[ring[k], ring[n], peak], tones[1 + k % 2], inside);
+        b.face(
+            &[ring[n], ring[k], hub],
+            tones[0],
+            [at[0], at[1] + height, at[2]],
+        );
+    }
+}
+
 fn sub(a: Point, b: Point) -> Point {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
@@ -152,6 +223,35 @@ mod tests {
         );
         let (low, high) = bounds(&b.mesh);
         assert!(high[1] - low[1] > 0.7 && high[2] - low[2] < 0.25);
+    }
+
+    #[test]
+    fn leaves_and_boughs_fill_their_size_and_face_out() {
+        let palette = Palette::load().unwrap();
+        let mut b = Builder::new(&palette);
+        let tone = b.color("leaf_mid");
+        leafy(&mut b, [0.0, 1.0, 0.0], [0.3, 0.2, 0.3], 0.4, [tone; 3]);
+        let (low, high) = bounds(&b.mesh);
+        assert!((high[1] - 1.2).abs() < 0.01 && (low[1] - 0.8).abs() < 0.01);
+        assert!(high[0] > 0.2 && high[0] <= 0.3 + 1e-4);
+        for (p, n) in b.mesh.positions.iter().zip(&b.mesh.normals) {
+            let out = [p[0], p[1] - 1.0, p[2]];
+            assert!(out[0] * n[0] + out[1] * n[1] + out[2] * n[2] > 0.0);
+        }
+        let leaf_faces = b.mesh.indices.len() / 3;
+        let mut round = Builder::new(&palette);
+        ball(&mut round, [0.0; 3], [0.3; 3], 0.0, [tone; 3]);
+        assert!(
+            leaf_faces < round.mesh.indices.len() / 3,
+            "a clump is cheaper than a ball"
+        );
+        // A tier of boughs: as wide as its radius, as tall as its peak, drooping at the tips.
+        let mut b = Builder::new(&palette);
+        boughs(&mut b, [0.0, 1.0, 0.0], 0.5, 0.6, 7, 0.0, [tone; 3]);
+        let (low, high) = bounds(&b.mesh);
+        assert!((high[1] - 1.6).abs() < 1e-4 && low[1] < 1.0 && low[1] > 0.9);
+        assert!((high[0] - 0.5).abs() < 1e-4);
+        assert!(b.mesh.normals.iter().flatten().all(|v| v.is_finite()));
     }
 
     #[test]

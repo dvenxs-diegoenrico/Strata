@@ -8,15 +8,16 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | --- | --- | --- | --- |
 | Personajes | `personajes` | 19 (12 oficios y edades, 7 en crisis) | `figures.rs` |
 | Naturaleza | `naturaleza` | 18 | `nature.rs` |
-| Edificios | `edificios` | 18 | `buildings.rs` |
+| Edificios | `edificios` | 20 | `buildings.rs` |
 | Herramientas | `herramientas` | 17 | `tools.rs` |
 | Objetos | `objetos` | 24 | `props.rs` |
 | Desastres | `desastres` | 12 | `disasters.rs` |
 | Terrenos | `terrenos` | 16 | `terrain.rs` |
 | Poses | `poses` | 8 (las poses de una vida, sobre aldeanos de distintos oficios) | `figures.rs` |
 | Animales | `animales` | 4 (gallina, oveja, perro, gato) | `animals.rs` |
+| Edades | `edades` | 9 (una vida a ocho edades, a su tamaño real unas junto a otras, y un herido) | `figures.rs` |
 
-Total: 136 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
+Total: 147 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
 (`escala.png`), siete bucles animados (`.gif`, entre ellos `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas, y
 `costa_viva.gif`, un pueblo costero con sus gaviotas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 
@@ -204,8 +205,38 @@ objetos (`animales_de_cerca.png`, `objetos_de_cerca_1.png` a `_3.png`):
   a la leña está el tajo con el hacha; el almiar tiene sus hiladas, una bala atada y la horca; el menhir, una ofrenda
   y su corro de piedras; la barca, costuras en la vela, gallardete, timón y la pesca; la tumba, un nombre, hiedra y
   una vela; el dique, sacos terreros, estacas y juncos; el espantapájaros, cara cosida, bufanda y un cuervo encima.
+- **Naturaleza** (`naturaleza_de_cerca_1.png`, `_2.png`). Los árboles eran bultos facetados. El pino tiene ahora cinco
+  pisos de ramas que caen en puntas, con el tronco y las raíces a la vista, y la nieve se posa en cada piso; el roble
+  es un tronco torcido con raíces y tres ramas que sostienen una copa de muchos macizos de hojas, oscuros dentro y
+  claros arriba; el árbol de la selva tiene copas en capas y helechos de frondas; el arbusto es un montón de macizos
+  con racimos de bayas; el matorral, macizos bajos; la palmera, cocos redondos, frondas secas colgando y anillos en
+  el tronco; el tocón, los anillos de sus años, setas y un brote. Juncos, flores, trigo, huerto, cactus, rocas y el
+  árbol quemado aguantaron de cerca y no se tocaron.
+- **Edificios** (`edificios_de_cerca_1.png`, `_2.png`). La choza tiene la paja en hiladas atadas, pared de zarzo entre
+  postes, dintel, una piel colgada y ollas. Casa, casa de dos plantas, posada, panadería y escuela tienen junto a la
+  puerta un farol encendido y macetas en flor, y según el caso hiedra, leña apilada o una jardinera bajo la ventana;
+  el ayuntamiento, dos faroles, macetas y un tablón de avisos. El mercado vende montones redondos, sacos atados y
+  cuelga faroles; el establo tiene veleta, una bala de heno, un abrevadero y una rueda apoyada; el molino, sacos de
+  harina y una muela vieja. Capilla, herrería, granero, cabaña de pescadores, faro, torre, obra y ruina aguantaron.
+  Ningún modelo pasa de 1500 triángulos: las flores y la hiedra se hicieron baratas para caber.
+- **Personajes** (`personajes_de_cerca_1.png`, `_2.png`, `poses_de_cerca.png`). Eran el grupo más logrado. Todos ganan
+  hombros que redondean el arranque de la manga, el bajo del pantalón vuelto sobre el zapato y un bolsillo; las
+  cabezas descubiertas, la raya y un mechón; la gorra, banda, copa caída y visera; pañuelo y capucha, copa redonda; el
+  casco, brillo, protector de nariz y remaches.
 - **Algo vivo sobre lo quieto.** Un gorrión en la valla, una gaviota en el muelle y un cuervo en el espantapájaros
   giran la cabeza; el gallardete ondea, los juncos se mecen y la vela de la tumba tiembla.
+
+**El paso de los años.** Lo que crece y envejece se ve, y sale del estado de la simulación (la edad de cada persona,
+el año y la estación del calendario, el día en que acaba cada obra, la herida de cada herido):
+
+| Qué | Cómo cambia | De dónde sale |
+| --- | --- | --- |
+| Personas (`edades.png`, grupo `edades`) | Crecen cada año hasta los 18 (un niño de 2 llega a la cadera, uno de 12 al hombro); la cabeza de un niño es grande para su cuerpo; un joven es espigado; de los 40 a los 64 el tronco se ensancha y de los 45 a los 69 hay barriga; desde los 65 se encorvan, adelgazan y pierden algo de altura; canas a los 58, pelo blanco a los 72 y arrugas; los hombres, calvos desde los 60 y con barba desde los 66; desde los 72, bastón | La edad de la persona |
+| Heridos | Venda en la cabeza con sangre y un brazo en cabestrillo | La condición `Wound` de la persona |
+| Plantas | Cada una nace como plantón (40 % de su tamaño), crece 12 años, vive de 40 a 88 y la releva otro plantón: un bosque nunca tiene una sola edad y cambia en un siglo | El año del calendario |
+| Obras | Tres etapas a tercios del plazo: cimientos con el solar replanteado, armazón apuntalado, armazón con cubierta y andamio | El día en que acaba la obra y lo que tarda |
+| Crías (decorado) | Corderos y pollitos nacen en primavera a menos de la mitad del tamaño, crecen en verano y otoño y en invierno ya son adultos; los pollitos son amarillos hasta el otoño | La estación |
+| Perros y gatos (decorado) | Viven doce años: cachorro, a medio crecer, adulto; el perro encanece en los tres últimos | El año |
 
 **Decorado** (`dressing.rs`). Decisión del 25 de diciembre de 2026: se permite decorado que la simulación no lleva.
 No es ruido: lo que enseña un hogar lo fija su solar, sigue la estación y crece con el pueblo.

@@ -93,6 +93,14 @@ pub fn stores(days: u64) -> (bool, u8) {
     (true, (days / DAYS_PER_PILE).min(u64::from(MAX_SACKS)) as u8)
 }
 
+/// How far a work has got on `day`, when it will be ready on `ready_day` and takes `days` to
+/// raise: the first third is foundations (0), the second the frame (1), the last the roof (2).
+pub fn stage(day: u32, ready_day: u32, days: u32) -> u8 {
+    let days = days.max(1);
+    let left = ready_day.saturating_sub(day).min(days);
+    (((days - left) * 3 / days) as u8).min(2)
+}
+
 /// One of the works a founder orders, as the view shows it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Site {
@@ -100,12 +108,18 @@ pub struct Site {
     pub fishery: bool,
     /// False while the work is still being raised.
     pub built: bool,
+    /// How far the building has got while it is raised: 0 foundations, 1 frame, 2 roof timbers.
+    pub stage: u8,
 }
 
 impl Site {
     pub fn model(self) -> &'static str {
         match (self.built, self.fishery) {
-            (false, _) => "building_construction",
+            (false, _) => match self.stage {
+                0 => "building_foundations",
+                1 => "building_frame",
+                _ => "building_construction",
+            },
             (true, true) => "building_fishing_hut",
             (true, false) => "building_farm",
         }
@@ -170,6 +184,7 @@ impl Yards {
                 tile: work.tile,
                 fishery: work.kind == WorkKind::Fishery,
                 built: work.ready_day <= campaign.day(),
+                stage: stage(campaign.day(), work.ready_day, work.kind.days()),
             })
             .collect();
         yards
@@ -402,7 +417,37 @@ mod tests {
             tile: 0,
             fishery,
             built,
+            stage: 2,
         };
+        // A work goes up in three stages over its build time, each its own model.
+        let raised = |stage| Site {
+            stage,
+            ..site(false, false)
+        };
+        assert_eq!(raised(0).model(), "building_foundations");
+        assert_eq!(raised(1).model(), "building_frame");
+        assert_eq!(raised(2).model(), "building_construction");
+        for step in 0..3 {
+            assert!(find(raised(step).model()).is_some());
+        }
+        assert_eq!(stage(0, 30, 30), 0);
+        assert_eq!(stage(9, 30, 30), 0);
+        assert_eq!(stage(10, 30, 30), 1);
+        assert_eq!(stage(20, 30, 30), 2);
+        assert_eq!(stage(29, 30, 30), 2);
+        assert_eq!(
+            stage(45, 30, 30),
+            2,
+            "a finished work is past its last stage"
+        );
+        assert_eq!(
+            stage(0, 90, 30),
+            0,
+            "a work not yet begun shows foundations"
+        );
+        assert_eq!(stage(5, 5, 0), 2);
+        let stages: Vec<u8> = (0..=30).map(|day| stage(day, 30, 30)).collect();
+        assert!(stages.windows(2).all(|pair| pair[0] <= pair[1]));
         assert_eq!(site(false, false).model(), "building_construction");
         assert_eq!(site(true, false).model(), "building_construction");
         assert_eq!(site(false, true).model(), "building_farm");
@@ -491,6 +536,7 @@ mod tests {
             tile,
             fishery: false,
             built: false,
+            stage: 2,
         });
         let raising = mesh(terrain, &palette, &climate, &houses, &works, None);
         works.sites[0].built = true;

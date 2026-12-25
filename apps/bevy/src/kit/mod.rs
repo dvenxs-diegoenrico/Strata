@@ -42,10 +42,11 @@ pub enum Group {
     Terrain,
     Poses,
     Animals,
+    Ages,
 }
 
 impl Group {
-    pub const ALL: [Group; 9] = [
+    pub const ALL: [Group; 10] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
@@ -55,6 +56,7 @@ impl Group {
         Group::Terrain,
         Group::Poses,
         Group::Animals,
+        Group::Ages,
     ];
 
     /// The name used on the command line and in file names.
@@ -69,6 +71,7 @@ impl Group {
             Group::Terrain => "terrenos",
             Group::Poses => "poses",
             Group::Animals => "animales",
+            Group::Ages => "edades",
         }
     }
 
@@ -87,6 +90,7 @@ impl Group {
             Group::Terrain => terrain::MODELS,
             Group::Poses => figures::POSES,
             Group::Animals => animals::MODELS,
+            Group::Ages => figures::AGES,
         }
     }
 }
@@ -129,6 +133,8 @@ impl Group {
             Group::Poses => (0.4, 2.6),
             // From a cat to a sheep: nothing a village keeps stands as tall as a person.
             Group::Animals => (0.25, 1.3),
+            // From a toddler to a grown person.
+            Group::Ages => (0.6, 2.0),
         }
     }
 }
@@ -403,7 +409,15 @@ pub fn sheet_at(group: Group, palette: &Palette, step: Option<u32>) -> Sheet {
     } else {
         0.0
     };
-    sheet_of(group.models(), palette, step, SHOWN, turn)
+    // The ages are one person growing: shown at their true sizes against each other.
+    sheet_of(
+        group.models(),
+        palette,
+        step,
+        SHOWN,
+        turn,
+        group == Group::Ages,
+    )
 }
 
 /// The turn that shows a model in three-quarter view on the plate: its front and one flank.
@@ -417,7 +431,14 @@ pub const CLOSE: f32 = 1.4;
 /// to judge a model's drawing face by face. `None` past the last page.
 pub fn page_at(group: Group, n: usize, palette: &Palette, step: Option<u32>) -> Option<Sheet> {
     let models = group.models().chunks(PAGE).nth(n)?;
-    Some(sheet_of(models, palette, step, CLOSE, THREE_QUARTER))
+    Some(sheet_of(
+        models,
+        palette,
+        step,
+        CLOSE,
+        THREE_QUARTER,
+        group == Group::Ages,
+    ))
 }
 
 /// `models` on a plate, each with its longest side `shown` long.
@@ -427,7 +448,23 @@ pub fn sheet_of(
     step: Option<u32>,
     shown: f32,
     turn: f32,
+    together: bool,
 ) -> Sheet {
+    // With `together`, every model is enlarged by the same amount: the biggest fills its
+    // cell and the others keep their size against it.
+    let biggest = models
+        .iter()
+        .map(|model| {
+            let rest = build(model, palette).0;
+            if rest.positions.is_empty() {
+                return 0.0;
+            }
+            let (low, high) = bounds(&rest);
+            (0..3)
+                .map(|axis| high[axis] - low[axis])
+                .fold(0.0, f32::max)
+        })
+        .fold(0.0, f32::max);
     let grow = shown / SHOWN;
     let (cell_wide, row_deep) = (CELL * grow, ROW * grow);
     let columns = columns(models.len());
@@ -472,7 +509,7 @@ pub fn sheet_of(
         let longest = (0..3)
             .map(|axis| high[axis] - low[axis])
             .fold(0.0, f32::max);
-        let scale = shown / longest.max(1e-4);
+        let scale = shown / if together { biggest } else { longest }.max(1e-4);
         let centre = [(low[0] + high[0]) / 2.0, low[1], (low[2] + high[2]) / 2.0];
         let cell = cells[n];
         let base = mesh.positions.len() as u32;
@@ -963,7 +1000,13 @@ mod tests {
         let rest = page_at(Group::Animals, 0, &palette, None).unwrap();
         let moving = page_at(Group::Animals, 0, &palette, Some(3)).unwrap();
         assert_ne!(rest.mesh, moving.mesh);
-        let straight = sheet_of(Group::Animals.models(), &palette, None, SHOWN, 0.0);
+        let straight = sheet_of(Group::Animals.models(), &palette, None, SHOWN, 0.0, false);
+        // The ages keep their sizes against each other: the toddler is the shortest on the
+        // plate and the grown the tallest.
+        let ages = sheet(Group::Ages, &palette);
+        assert!(ages.metres[0] < ages.metres[1] && ages.metres[1] < ages.metres[3]);
+        let own = sheet_of(Group::Ages.models(), &palette, None, SHOWN, 0.0, false);
+        assert_ne!(ages.mesh, own.mesh);
         assert_ne!(sheet(Group::Animals, &palette).mesh, straight.mesh);
     }
 }

@@ -515,7 +515,9 @@ mod tests {
         for ((still, moved), bend) in mesh.positions.iter().zip(&now).zip(&bends) {
             // Only sideways, never more than its bend allows, and not at all where it is zero.
             assert_eq!((still[1], still[2]), (moved[1], moved[2]));
-            assert!((moved[0] - still[0]).abs() <= bend[0] * 1.3 + 1e-6);
+            // A float far from the origin cannot hold a millionth: allow what it can resolve.
+            let grain = still[0].abs() * 4.0 * f32::EPSILON + 1e-6;
+            assert!((moved[0] - still[0]).abs() <= bend[0] * 1.3 + grain);
             if bend[0] == 0.0 {
                 assert_eq!(still[0], moved[0]);
             }

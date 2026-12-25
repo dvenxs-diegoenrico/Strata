@@ -43,6 +43,10 @@ struct Look {
     robe: bool,
     /// Size against an adult (a child is 0.7).
     size: f32,
+    /// Years lived: the body changes with them (see `posed`).
+    age: u32,
+    /// Hurt in an accident: a bandage round the head and an arm in a sling.
+    wounded: bool,
     /// The tool is carried, not worked with: a balance, a banner or a bucket is never swung.
     carries: bool,
     /// The tool in the right hand and where along its handle it is held (at most 5.9, or the
@@ -62,6 +66,8 @@ const PLAIN: Look = Look {
     apron: None,
     robe: false,
     size: 1.0,
+    age: 30,
+    wounded: false,
     carries: false,
     tool: None,
 };
@@ -149,6 +155,24 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
     // Seated, everything from the hips up comes down by the length of the legs.
     let bob = if pose.sit { -3.5 } else { pose.bob };
     let first = b.mesh.positions.len();
+    // What the years do to a body. A child's head is big for its body; a youth is lanky; the
+    // middle years broaden the trunk and bring a belly; the old thin again, stoop, and old men
+    // lose the hair on top.
+    let age = look.age;
+    let head_grow = 1.0 + 0.3 * 13_u32.saturating_sub(age) as f32 / 13.0;
+    let girth = match age {
+        0..=12 => 0.92,
+        13..=17 => 0.88,
+        18..=39 => 1.0,
+        40..=64 => 1.0 + 0.12 * ((age - 40) as f32 / 20.0).min(1.0),
+        _ => 0.95,
+    };
+    let stoop = if age >= 65 {
+        0.1 + 0.012 * (age - 65).min(15) as f32
+    } else {
+        0.0
+    };
+    let bald = age >= 60 && !look.long_hair;
     let skin = b.color(&format!("skin_{}", look.skin));
     let skin_shade = b.color(&format!("skin_{}_shade", look.skin));
     let hair = b.color(look.hair);
@@ -230,17 +254,48 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
                 2.2,
                 legs,
             );
+            // The hem of the trouser leg, turned up over the shoe.
+            let hem = b.shade(legs);
+            solid(b, side * 1.3, 0.9 + lift, z, 2.1, 0.5, 2.4, hem);
             shoe_at(b, side * 1.3, lift, 0.3 + z);
         }
     }
     // Torso: shoulders that catch the light, a belt with its buckle, a line of buttons, the
     // collar, and an optional apron with its strings.
+    let torso_from = b.mesh.positions.len();
     round(b, [0.0, 4.5, 0.0], [5.2, 4.7, 3.0], 0.6, cloth, cloth_light);
+    if (45..70).contains(&age) && look.apron.is_none() {
+        // The belly of the comfortable years, over the belt.
+        round(
+            b,
+            [0.0, 5.1, 0.75],
+            [4.3, 2.5, 2.5],
+            0.7,
+            cloth,
+            cloth_light,
+        );
+    }
     solid(b, 0.0, 4.5, 0.0, 5.4, 0.7, 3.2, leather);
     solid(b, 0.0, 4.6, 1.5, 0.9, 0.5, 0.3, buckle);
     solid(b, 0.0, 5.3, 1.45, 0.5, 3.4, 0.2, cloth_light);
     solid(b, 0.0, 9.0, 0.0, 3.4, 0.5, 2.6, cloth_light);
     solid(b, 0.0, 9.3, 0.0, 1.9, 0.5, 1.9, skin_shade);
+    // Shoulders round off the top of each sleeve, so an arm grows out of the body and is not
+    // a stick pinned to it; a pocket is sewn on one side of the shirt.
+    for side in [-1.0, 1.0] {
+        round(
+            b,
+            [side * 3.05, 7.7, 0.0],
+            [1.9, 1.6, 2.7],
+            0.45,
+            cloth_dark,
+            cloth,
+        );
+    }
+    if look.apron.is_none() && !look.robe {
+        solid(b, -1.45, 5.7, 1.45, 1.2, 1.0, 0.2, cloth_dark);
+        solid(b, -1.45, 6.55, 1.47, 1.3, 0.2, 0.2, cloth_light);
+    }
     if let Some(apron) = look.apron {
         let apron = b.color(apron);
         let strings = b.shade(apron);
@@ -248,6 +303,8 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
         solid(b, 0.0, 8.2, 1.4, 1.4, 0.9, 0.45, strings);
         solid(b, 0.0, 6.6, 0.0, 5.5, 0.4, 3.3, strings);
     }
+    let torso_to = b.mesh.positions.len();
+    let mut held = 0..0;
     // Arms. By default the left swings against the left leg and the right holds the tool and
     // works it; the other poses lift them.
     let shoulder = |side: f32| [side * 3.2 * k, (9.0 + bob) * k, 0.0];
@@ -322,7 +379,9 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
                 (hand[1] + bob) * k - grip * k * lean.cos(),
                 hand[2] * k - grip * k * lean.sin() + 0.5 * k,
             ];
+            let before = b.mesh.positions.len();
             tool(b, &Frame::at(origin, k, lean, 0.0));
+            held = before..b.mesh.positions.len();
         }
     }
     if pose.load {
@@ -334,6 +393,7 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
 
     // Head: big enough to read at a few pixels and rounded at its edges, with ears, a shaded jaw,
     // and a face: brows, eyes with a pupil in a white, a nose that stands out and a mouth.
+    let head_from = b.mesh.positions.len();
     round(b, [0.0, 9.6, 0.0], [4.4, 4.0, 4.2], 0.6, skin, skin_light);
     solid(b, 0.0, 9.6, 0.0, 3.4, 0.5, 4.3, skin_shade);
     for side in [-1.0, 1.0] {
@@ -364,6 +424,20 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
     }
     solid(b, 0.0, 10.75, 2.1, 0.55, 0.75, 0.45, skin_light);
     face(b, [-0.65, 0.65], [10.25, 10.48], 0.03, lip);
+    if age >= 58 {
+        // The lines of a long life: under the eyes and from the nose to the mouth.
+        for side in [-1.0_f32, 1.0] {
+            let x = side * 1.05;
+            face(b, [x - 0.5, x + 0.5], [10.98, 11.12], 0.03, skin_shade);
+            face(
+                b,
+                [side * 0.95 - 0.09, side * 0.95 + 0.09],
+                [10.3, 10.85],
+                0.03,
+                skin_shade,
+            );
+        }
+    }
     if look.long_hair || look.size < 0.9 {
         // A little color in the cheeks of women and children.
         let blush = b.color("cloth_madder_light");
@@ -386,9 +460,11 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
     let hooded = matches!(look.hat, Hat::Hood | Hat::Scarf);
     if !hooded {
         let shine = b.tint(hair);
-        round(b, [0.0, 13.3, -0.1], [4.8, 1.3, 4.7], 0.5, hair, shine);
-        solid(b, 0.0, 12.75, 1.9, 4.8, 0.85, 0.7, hair);
-        solid(b, -1.3, 12.45, 2.0, 1.5, 0.4, 0.55, hair);
+        if !bald {
+            round(b, [0.0, 13.3, -0.1], [4.8, 1.05, 4.7], 0.5, hair, shine);
+            solid(b, 0.0, 12.75, 1.9, 4.8, 0.85, 0.7, hair);
+            solid(b, -1.3, 12.45, 2.0, 1.5, 0.4, 0.55, hair);
+        }
         let fall = if look.long_hair { 5.4 } else { 3.0 };
         solid(b, 0.0, 13.6 - fall, -2.0, 4.8, fall, 0.9, hair);
         for side in [-1.0, 1.0] {
@@ -399,6 +475,27 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
                 solid(b, side * 2.3, 9.4, -0.6, 0.7, 4.2, 2.6, hair);
             }
         }
+        if matches!(look.hat, Hat::None) && !bald {
+            // A bare head is not a box: the hair lifts where it is parted, and a tuft stands
+            // up at the crown.
+            round(b, [-0.9, 14.3, 0.3], [2.6, 0.3, 2.8], 0.2, hair, shine);
+            round(b, [1.3, 14.3, -1.0], [1.5, 0.3, 1.6], 0.15, hair, shine);
+            solid(b, 0.55, 14.32, 0.9, 0.25, 0.1, 2.2, brow);
+        }
+    }
+    if look.wounded {
+        // Hurt: a bandage round the head with blood showing through it, and the left arm
+        // strapped across the chest in a sling tied over the right shoulder.
+        let (linen, blood) = (b.color("bone"), b.color("cloth_madder"));
+        solid(b, 0.0, 12.7, 0.05, 4.95, 0.85, 4.85, linen);
+        solid(b, 1.3, 12.85, 2.4, 0.9, 0.55, 0.15, blood);
+        solid(b, -0.7, 5.5, 1.6, 3.6, 2.1, 0.4, linen);
+        b.beam(
+            [2.4 * k, (9.3 + bob) * k, 0.9 * k],
+            [-2.2 * k, (7.4 + bob) * k, 1.8 * k],
+            0.5 * k,
+            linen,
+        );
     }
     let hat = b.color(look.hat_color);
     match look.hat {
@@ -426,16 +523,23 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             b.cone([0.0, (15.2 + bob) * k, 0.0], 2.3 * k, 1.3 * k, 8, hat, 0.4);
         }
         Hat::Cap => {
-            solid(b, 0.0, 14.4, -0.1, 5.0, 1.3, 4.9, hat);
-            solid(b, 0.0, 14.4, 2.6, 3.6, 0.4, 1.4, hat);
+            // A soft cap: a band round the head, a full crown that slumps to one side, a
+            // button on top and a peak.
+            let (band, light) = (b.shade(hat), b.tint(hat));
+            solid(b, 0.0, 14.3, -0.1, 5.0, 0.55, 4.9, band);
+            round(b, [0.25, 14.8, -0.2], [5.3, 0.85, 5.1], 0.6, hat, light);
+            solid(b, 0.25, 15.6, -0.2, 0.8, 0.1, 0.8, band);
+            solid(b, 0.0, 14.3, 2.7, 3.8, 0.35, 1.5, band);
         }
         Hat::Scarf => {
-            solid(b, 0.0, 12.9, -0.1, 4.9, 1.7, 4.8, hat);
+            let light = b.tint(hat);
+            round(b, [0.0, 12.9, -0.1], [4.9, 1.8, 4.8], 0.6, hat, light);
             solid(b, 0.0, 9.8, -2.0, 4.9, 3.6, 1.0, hat);
             solid(b, 0.0, 9.0, -2.4, 1.6, 1.6, 0.8, hat);
         }
         Hat::Hood => {
-            solid(b, 0.0, 12.9, -0.2, 5.2, 1.9, 5.0, hat);
+            let light = b.tint(hat);
+            round(b, [0.0, 12.9, -0.2], [5.2, 2.0, 5.0], 0.7, hat, light);
             solid(b, 0.0, 9.0, -2.1, 5.2, 4.2, 1.1, hat);
             for side in [-1.0, 1.0] {
                 solid(b, side * 2.4, 9.4, 0.0, 0.6, 3.8, 4.6, hat);
@@ -451,8 +555,14 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
         }
         Hat::Helmet => {
             let trim = b.color("brass");
-            solid(b, 0.0, 13.4, 0.0, 5.0, 1.5, 4.9, hat);
+            // A rounded skull that shines on top, a brass brim, a nose guard and rivets.
+            let shine = b.tint(hat);
+            round(b, [0.0, 13.4, 0.0], [5.0, 1.6, 4.9], 0.7, hat, shine);
             solid(b, 0.0, 13.2, 0.0, 5.3, 0.5, 5.2, trim);
+            solid(b, 0.0, 11.9, 2.35, 0.5, 1.4, 0.3, hat);
+            for side in [-1.0, 1.0] {
+                solid(b, side * 1.7, 13.9, 2.4, 0.4, 0.4, 0.2, trim);
+            }
             b.cone(
                 [0.0, (14.9 + bob) * k, 0.0],
                 1.6 * k,
@@ -477,6 +587,40 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
                 let at = [2.0 * k * a.cos(), (15.4 + bob) * k, 2.0 * k * a.sin()];
                 b.cone(at, 0.55 * k, 0.9 * k, 4, hat, a);
             }
+        }
+    }
+    // The years, applied to what was drawn: the head grows about the neck, the trunk broadens
+    // or thins about its axis, and the old lean forward from the hips (the tool they hold
+    // stays upright).
+    let head_to = b.mesh.positions.len();
+    let neck = [0.0, (9.6 + bob) * k, 0.0];
+    for p in &mut b.mesh.positions[head_from..head_to] {
+        for axis in 0..3 {
+            p[axis] = neck[axis] + (p[axis] - neck[axis]) * head_grow;
+        }
+    }
+    for p in &mut b.mesh.positions[torso_from..torso_to] {
+        p[0] *= girth;
+        p[2] *= girth;
+    }
+    // The arms hang from wider or narrower shoulders.
+    for n in torso_to..head_from {
+        if !held.contains(&n) {
+            b.mesh.positions[n][0] *= girth;
+        }
+    }
+    if stoop > 0.0 {
+        let (sin, cos) = stoop.sin_cos();
+        let hip = (4.5 + bob) * k;
+        for n in torso_from..head_to {
+            if held.contains(&n) {
+                continue;
+            }
+            let p = b.mesh.positions[n];
+            let (dy, dz) = (p[1] - hip, p[2]);
+            b.mesh.positions[n] = [p[0], hip + dy * cos - dz * sin, dz * cos + dy * sin];
+            let v = b.mesh.normals[n];
+            b.mesh.normals[n] = [v[0], v[1] * cos - v[2] * sin, v[2] * cos + v[1] * sin];
         }
     }
     if pose.lie {
@@ -546,6 +690,10 @@ pub struct Villager {
     pub trade: Trade,
     /// Working a field right now: a straw hat and a hoe, whatever the trade.
     pub field: bool,
+    /// Years lived.
+    pub age: u32,
+    /// Carrying a wound: bandaged.
+    pub wounded: bool,
 }
 
 /// Draws a villager at the origin, facing +z, in `pose`.
@@ -556,6 +704,10 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
         cloth: who.cloth,
         long_hair: who.female,
         size: who.size,
+        age: who.age,
+        wounded: who.wounded,
+        // Old men let their beards grow.
+        beard: !who.female && who.age >= 66,
         ..PLAIN
     };
     if who.field {
@@ -589,6 +741,11 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
                 look.tool = Some((tools::mortar, 1.0));
             }
         }
+    }
+    if who.age >= 72 && look.tool.is_none() {
+        // The very old lean on a stick.
+        look.carries = true;
+        look.tool = Some((tools::cane, 5.9));
     }
     posed(b, &look, pose);
 }
@@ -1103,6 +1260,8 @@ const SAMPLE: Villager = Villager {
     size: 1.0,
     trade: Trade::None,
     field: false,
+    age: 30,
+    wounded: false,
 };
 
 fn pose_of(b: &mut Builder, trade: Trade, female: bool, pose: Pose) {
@@ -1114,4 +1273,80 @@ fn pose_of(b: &mut Builder, trade: Trade, female: bool, pose: Pose) {
         ..SAMPLE
     };
     villager(b, &who, pose);
+}
+
+/// One life at six ages, to see what the years do: a toddler, a child, a youth, a grown
+/// person, the middle years and old age. They alternate a man and a woman.
+pub const AGES: &[Model] = &[
+    Model {
+        id: "age_toddler",
+        nombre: "2 años",
+        build: |b| aged(b, 2, true),
+    },
+    Model {
+        id: "age_child",
+        nombre: "7 años",
+        build: |b| aged(b, 7, false),
+    },
+    Model {
+        id: "age_youth",
+        nombre: "14 años",
+        build: |b| aged(b, 14, true),
+    },
+    Model {
+        id: "age_grown",
+        nombre: "25 años",
+        build: |b| aged(b, 25, false),
+    },
+    Model {
+        id: "age_middle",
+        nombre: "50 años",
+        build: |b| aged(b, 50, true),
+    },
+    Model {
+        id: "age_middle_man",
+        nombre: "55 años",
+        build: |b| aged(b, 55, false),
+    },
+    Model {
+        id: "age_old",
+        nombre: "68 años",
+        build: |b| aged(b, 68, true),
+    },
+    Model {
+        id: "age_very_old",
+        nombre: "80 años",
+        build: |b| aged(b, 80, false),
+    },
+    Model {
+        id: "age_wounded",
+        nombre: "Herido",
+        build: |b| {
+            let who = Villager {
+                wounded: true,
+                ..SAMPLE
+            };
+            villager(b, &who, Pose::REST);
+        },
+    },
+];
+
+fn aged(b: &mut Builder, age: u32, female: bool) {
+    let who = Villager {
+        age,
+        female,
+        size: f32::from(crate::people::stature(age)) / 100.0,
+        hair: match age {
+            72.. => "hair_white",
+            58.. => "hair_gray",
+            _ => "hair_brown",
+        },
+        cloth: if female { "madder" } else { "indigo" },
+        ..SAMPLE
+    };
+    let walk = Pose {
+        stride: if b.step.is_some() { b.wave(0.0) } else { 0.0 },
+        ..Pose::REST
+    };
+    villager(b, &who, walk);
 }

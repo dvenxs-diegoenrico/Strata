@@ -2801,4 +2801,22 @@ veces más grandes, girados tres cuartos). Con ellas se rehicieron los cuatro an
 (`kit/shapes.rs`) y se repasaron los 24 objetos. Queda escrito en `docs/MODELOS.md` qué ganó cada uno.
 **Preguntas abiertas.** El género del puesto no se ve desde la cámara del juego (lo tapa el toldo). A tamaño de isla
 un animal sigue siendo un puñado de píxeles: el trabajo de cerca se nota al acercar la cámara, no desde lejos.
-**Siguiente.** El mismo repaso de cerca para naturaleza, edificios y personajes, y probar todo con una GPU real.
+**Naturaleza, edificios y personajes, de cerca.** El mismo repaso para los tres grupos (detalle en
+`docs/MODELOS.md`). Los árboles se rehicieron con macizos de hojas y pisos de ramas (`leafy`, `boughs`); once
+edificios ganaron lo que dice que alguien vive o trabaja en ellos; los personajes, hombros, bajos, bolsillo, mechones
+y sombreros redondos. Se quitó `Builder::trunk`, que ya nadie usaba.
+**Cambio en una prueba.** `the_wind_bends_the_tops_of_plants_and_never_their_feet` comparaba posiciones lejos del
+origen con una tolerancia de una millonésima, menos de lo que un `f32` distingue ahí; pasaba por suerte del redondeo
+y dejó de pasar con los árboles nuevos. La tolerancia sigue ahora a la magnitud de la coordenada; lo que comprueba
+(que nada se mueve más de lo que su flexión permite) no cambia.
+**Preguntas abiertas.** Los árboles nuevos tienen unas dos veces más triángulos y la isla tiene muchos: el coste en
+una GPU real no está medido. De lejos, en la isla, no se ha comparado el bosque nuevo con el viejo.
+**El paso de los años (25 de diciembre de 2026).** Se pidió que se vea cómo crecen las personas y las plantas, cómo se
+levantan los edificios, las estaciones, la edad de los animales y los accidentes, y que el cuerpo cambie físicamente
+con los años. La tabla está en `docs/MODELOS.md`. Todo lee estado de la simulación (edad, año, estación, día de fin de
+obra, condición `Wound`) salvo las crías y las mascotas, que son decorado y siguen el año y la estación.
+**Preguntas abiertas.** Las casas nuevas de un pueblo aparecen de golpe: la simulación da cuántas hay, no cuándo se
+empezó cada una, así que solo las obras ordenadas (granja, pesquería) se ven a medio hacer. Los muertos por accidente
+(incendio, volcán) solo se ven por su tumba. No se ha visto en la isla a un herido ni una obra en cada etapa: están
+probados y vistos en el catálogo.
+**Siguiente.** Medir el rendimiento con una GPU real; herramientas, desastres y terrenos no han tenido el repaso de cerca.

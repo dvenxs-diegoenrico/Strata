@@ -2,6 +2,7 @@
 //! with the states the simulation gives them (a ripe field, a burnt tree, a felled stump, lava).
 //! Trees stand 0.15 to 0.3 tall against a 0.075 person, like the trees of `scenery`.
 use super::buildings::{card, Color, Drum};
+use super::shapes::{ball, boughs, leafy, tube};
 use super::tools::{self, U};
 use super::{Builder, Frame, Model, Point};
 use std::f32::consts::{FRAC_PI_2, TAU};
@@ -102,33 +103,56 @@ pub const MODELS: &[Model] = &[
 /// Four tiers of needles over a short trunk, each with a dark skirt underneath so the tiers read
 /// as layers of boughs; `snow` caps each tier.
 fn conifer(b: &mut Builder, snow: bool) {
-    b.trunk([0.0; 3], 0.07);
+    // A straight trunk that shows between the lowest boughs, on spreading roots.
+    let bark = b.color("wood_dark");
+    tube(
+        b,
+        &[
+            ([0.0, 0.0, 0.0], 0.017),
+            ([0.0, 0.018, 0.0], 0.011),
+            ([0.0, 0.19, 0.0], 0.004),
+        ],
+        6,
+        bark,
+    );
+    for k in 0..4 {
+        let a = 0.5 + k as f32 * FRAC_PI_2;
+        tube(
+            b,
+            &[
+                ([0.006 * a.cos(), 0.014, 0.006 * a.sin()], 0.006),
+                ([0.026 * a.cos(), 0.0, 0.026 * a.sin()], 0.003),
+            ],
+            4,
+            bark,
+        );
+    }
+    // Five tiers of drooping boughs, darker and wider below, lighter and tighter at the top.
     let tiers = [
-        (0.035, 0.088, 0.085, "leaf_dark"),
-        (0.08, 0.072, 0.08, "leaf_dark"),
-        (0.12, 0.056, 0.075, "leaf_mid"),
-        (0.158, 0.038, 0.067, "leaf_light"),
+        (0.042, 0.09, 0.07, "leaf_dark"),
+        (0.076, 0.078, 0.066, "leaf_dark"),
+        (0.108, 0.064, 0.062, "leaf_mid"),
+        (0.139, 0.05, 0.057, "leaf_mid"),
+        (0.168, 0.034, 0.058, "leaf_light"),
     ];
     let white = b.color("bone");
+    let frost = b.color("plaster_shadow");
     for (k, &(y, r, h, name)) in tiers.iter().enumerate() {
-        let twist = k as f32 * 0.5;
+        let turn = k as f32 * 0.52;
         let color = b.color(if snow { "leaf_dark" } else { name });
-        let skirt = b.shade(color);
-        // The underside of the boughs, sloping back up to the trunk.
-        Drum::new([0.0, y, 0.0], [r, r * 0.3], 0.014, 6)
-            .twist(twist)
-            .draw(b, skirt, None);
-        b.cone([0.0, y, 0.0], r, h, 6, color, twist);
+        let tones = [b.shade(color), color, b.tint(color)];
+        boughs(b, [0.0, y, 0.0], r, h, 7, turn, tones);
         if snow {
-            // A cap over the top part of the tier, a hair wider than the needles under it.
-            let t = 0.45;
-            b.cone(
+            // Snow lies on the upper part of every tier and slides off its tips.
+            let t = 0.36;
+            boughs(
+                b,
                 [0.0, y + h * t, 0.0],
-                r * (1.0 - t) + 0.004,
-                h * (1.0 - t),
-                6,
-                white,
-                twist,
+                r * (1.0 - t) + 0.005,
+                h * (1.0 - t) + 0.002,
+                7,
+                turn,
+                [frost, white, white],
             );
         }
     }
@@ -150,14 +174,67 @@ fn oak(b: &mut Builder) {
         b.color("leaf_light"),
         b.color("leaf_dark"),
     );
-    b.beam([0.0; 3], [0.0, 0.1, 0.0], 0.034, bark);
-    for (x, z) in [(-0.045, 0.01), (0.045, -0.01)] {
-        b.beam([0.0, 0.06, 0.0], [x, 0.11, z], 0.015, bark);
+    // A thick trunk that leans a little, on roots that grip the ground, and three limbs.
+    tube(
+        b,
+        &[
+            ([0.0, 0.0, 0.0], 0.031),
+            ([0.001, 0.022, 0.0], 0.021),
+            ([0.005, 0.07, 0.0], 0.0175),
+            ([0.0, 0.118, 0.0], 0.015),
+        ],
+        7,
+        bark,
+    );
+    for k in 0..5 {
+        let a = 0.3 + k as f32 * TAU / 5.0;
+        tube(
+            b,
+            &[
+                ([0.014 * a.cos(), 0.02, 0.014 * a.sin()], 0.0105),
+                ([0.05 * a.cos(), 0.0, 0.05 * a.sin()], 0.004),
+            ],
+            5,
+            bark,
+        );
     }
-    b.crown([0.0, 0.07, 0.0], 0.1, 0.13, dark, 0.3);
-    b.crown([-0.055, 0.09, 0.025], 0.062, 0.09, mid, 0.0);
-    b.crown([0.058, 0.1, -0.015], 0.066, 0.1, mid, 0.6);
-    b.crown([0.005, 0.135, 0.015], 0.058, 0.085, light, 0.2);
+    for (x, y, z) in [
+        (-0.062, 0.128, 0.026),
+        (0.066, 0.138, -0.018),
+        (0.016, 0.125, 0.062),
+    ] {
+        tube(
+            b,
+            &[([0.003, 0.078, 0.0], 0.0105), ([x, y, z], 0.006)],
+            5,
+            bark,
+        );
+    }
+    // The crown is many clumps, not one: a dark heart, a ring of leaves around it at uneven
+    // heights, and the lightest ones on top where the sun reaches.
+    let (deep, leaves, sunlit) = (greens(b, dark), greens(b, mid), greens(b, light));
+    leafy(b, [0.0, 0.14, 0.0], [0.092, 0.058, 0.088], 0.3, deep);
+    for (n, (at, r)) in [
+        ([-0.07, 0.132, 0.03], [0.056, 0.045, 0.055]),
+        ([0.074, 0.142, -0.02], [0.058, 0.048, 0.055]),
+        ([0.02, 0.127, 0.072], [0.05, 0.04, 0.046]),
+        ([-0.022, 0.142, -0.07], [0.05, 0.042, 0.048]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        leafy(b, at, r, n as f32 * 0.9, leaves);
+    }
+    for (n, (at, r)) in [
+        ([0.002, 0.187, 0.01], [0.06, 0.038, 0.056]),
+        ([-0.046, 0.174, -0.022], [0.04, 0.03, 0.04]),
+        ([0.052, 0.18, 0.03], [0.038, 0.028, 0.036]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        leafy(b, at, r, 0.5 + n as f32 * 1.3, sunlit);
+    }
 }
 
 /// A coconut palm on the coast: a curved ringed trunk, drooping fronds and nuts.
@@ -219,13 +296,47 @@ fn palm(b: &mut Builder) {
         );
     }
     for (x, z) in [(-0.007, 0.006), (0.006, 0.007), (0.0, -0.008)] {
-        b.block(
-            [crown[0] + x, crown[1] - 0.018, crown[2] + z],
-            0.4,
-            [0.011, 0.011, 0.011],
-            nut,
-            Some(nut),
+        ball(
+            b,
+            [crown[0] + x, crown[1] - 0.012, crown[2] + z],
+            [0.0066, 0.0072, 0.0066],
+            0.0,
+            [nut; 3],
         );
+    }
+    // Two old fronds hang dry against the trunk, and the boot of each shed one rings it.
+    let dry = b.color("thatch_mid");
+    for a in [2.2_f32, 4.4] {
+        let (dx, dz) = (a.cos(), a.sin());
+        card(
+            b,
+            &[
+                [
+                    crown[0] - dz * 0.004,
+                    crown[1] - 0.006,
+                    crown[2] + dx * 0.004,
+                ],
+                [
+                    crown[0] + dz * 0.004,
+                    crown[1] - 0.006,
+                    crown[2] - dx * 0.004,
+                ],
+                [
+                    crown[0] + dx * 0.03 + dz * 0.012,
+                    crown[1] - 0.05,
+                    crown[2] + dz * 0.03 - dx * 0.012,
+                ],
+                [
+                    crown[0] + dx * 0.03 - dz * 0.012,
+                    crown[1] - 0.05,
+                    crown[2] + dz * 0.03 + dx * 0.012,
+                ],
+            ],
+            dry,
+        );
+    }
+    for (x, y) in [(0.002, 0.03), (0.008, 0.07), (0.019, 0.11), (0.034, 0.148)] {
+        b.prism([x, y, 0.0], 0.0112, 0.003, 6, nut, nut, y * 30.0);
     }
 }
 
@@ -261,7 +372,21 @@ fn jungle_tree(b: &mut Builder) {
             0.014,
             bark,
         );
-        b.crown(at, r, 0.05, color, twist);
+        let tones = greens(b, color);
+        leafy(
+            b,
+            [at[0], at[1] + 0.024, at[2]],
+            [r, 0.03, r * 0.9],
+            twist,
+            tones,
+        );
+        leafy(
+            b,
+            [at[0] + r * 0.2, at[1] + 0.05, at[2] - r * 0.15],
+            [r * 0.55, 0.02, r * 0.5],
+            twist + 0.8,
+            [tones[1], tones[2], tones[2]],
+        );
         for k in 0..2 {
             let a = twist + 1.0 + k as f32 * 2.6;
             let (x, z) = (at[0] + r * 0.7 * a.cos(), at[2] + r * 0.7 * a.sin());
@@ -269,10 +394,52 @@ fn jungle_tree(b: &mut Builder) {
             b.beam([x, at[1] + 0.01, z], [x, at[1] - drop, z], 0.005, light);
         }
     }
-    b.crown([0.055, 0.13, 0.03], 0.04, 0.035, mid, 0.3);
+    let low = greens(b, mid);
+    leafy(b, [0.055, 0.147, 0.03], [0.04, 0.02, 0.036], 0.3, low);
     b.beam([0.0, 0.11, 0.0], [0.05, 0.14, 0.028], 0.01, bark);
-    for (x, z) in [(-0.05, 0.05), (0.06, 0.06)] {
-        b.crown([x, 0.0, z], 0.032, 0.025, fern, x * 20.0);
+    // Ferns at its foot: fronds that arch out from a middle and droop at the tips.
+    let frond = b.tint(fern);
+    for (x, z) in [(-0.05, 0.05), (0.06, 0.06), (0.0, -0.065)] {
+        for k in 0..6 {
+            let a = x * 20.0 + k as f32 * TAU / 6.0;
+            let (dx, dz) = (a.cos(), a.sin());
+            let color = if k % 2 == 0 { fern } else { frond };
+            card(
+                b,
+                &[
+                    [x - dz * 0.004, 0.002, z + dx * 0.004],
+                    [x + dz * 0.004, 0.002, z - dx * 0.004],
+                    [
+                        x + dx * 0.02 + dz * 0.008,
+                        0.026,
+                        z + dz * 0.02 - dx * 0.008,
+                    ],
+                    [
+                        x + dx * 0.02 - dz * 0.008,
+                        0.026,
+                        z + dz * 0.02 + dx * 0.008,
+                    ],
+                ],
+                color,
+            );
+            card(
+                b,
+                &[
+                    [
+                        x + dx * 0.02 - dz * 0.008,
+                        0.026,
+                        z + dz * 0.02 + dx * 0.008,
+                    ],
+                    [
+                        x + dx * 0.02 + dz * 0.008,
+                        0.026,
+                        z + dz * 0.02 - dx * 0.008,
+                    ],
+                    [x + dx * 0.04, 0.012, z + dz * 0.04],
+                ],
+                color,
+            );
+        }
     }
 }
 
@@ -347,35 +514,83 @@ fn stump(b: &mut Builder) {
         b.block([x, 0.0, z], yaw, [0.012, 0.004, 0.006], chip, Some(chip));
     }
     tools::axe(b, &Frame::at([-0.05, 0.002, -0.02], U, FRAC_PI_2, 0.5));
+    // The years of the tree show on the cut; mushrooms have found its shady side and a shoot
+    // is trying again.
+    let (ring_dark, cap, stalk, shoot) = (
+        b.color("wood_mid"),
+        b.color("terracotta"),
+        b.color("bone"),
+        b.color("leaf_light"),
+    );
+    for (n, radius) in [0.026_f32, 0.017, 0.008].into_iter().enumerate() {
+        let points: Vec<Point> = (0..sides)
+            .map(|k| {
+                let a = k as f32 * TAU / sides as f32;
+                let (x, z) = (radius * a.cos(), radius * a.sin());
+                [x, h + slope * x + 0.0006 + n as f32 * 0.0004, z]
+            })
+            .collect();
+        let color = if n % 2 == 0 { ring_dark } else { cut };
+        b.face(&points, color, inside);
+    }
+    for (x, z, size) in [
+        (-0.034, 0.02, 0.006),
+        (-0.04, 0.008, 0.0045),
+        (-0.03, 0.03, 0.0038),
+    ] {
+        b.beam([x, 0.0, z], [x, size * 1.3, z], size * 0.45, stalk);
+        b.cone([x, size * 1.2, z], size, size * 0.7, 6, cap, 0.2);
+    }
+    b.beam([0.024, 0.0, -0.03], [0.026, 0.03, -0.032], 0.0024, shoot);
+    for (dx, dy) in [(0.008, 0.022), (-0.007, 0.028)] {
+        card(
+            b,
+            &[
+                [0.0255, dy, -0.0318],
+                [0.0255 + dx, dy + 0.006, -0.03],
+                [0.0255 + dx * 0.6, dy + 0.001, -0.035],
+            ],
+            shoot,
+        );
+    }
 }
 
 /// A round bush of three crowns with berries.
 fn bush(b: &mut Builder) {
-    let (mid, light, dark, berry) = (
+    let (mid, light, dark, berry, twig) = (
         b.color("leaf_mid"),
         b.color("leaf_light"),
         b.color("leaf_dark"),
         b.color("berry"),
+        b.color("wood_dark"),
     );
-    let crowns = [
-        ([0.0, 0.0, 0.0], 0.052, 0.07, mid, 0.0),
-        ([-0.038, 0.0, 0.015], 0.036, 0.05, light, 0.4),
-        ([0.04, 0.0, -0.005], 0.04, 0.055, dark, 0.8),
-    ];
-    for &(at, r, h, color, twist) in &crowns {
-        b.crown(at, r, h, color, twist);
+    // Stems show at the foot; over them the bush is a heap of clumps, darkest inside.
+    for k in 0..4 {
+        let a = 0.4 + k as f32 * FRAC_PI_2;
+        b.beam(
+            [0.012 * a.cos(), 0.0, 0.012 * a.sin()],
+            [0.03 * a.cos(), 0.022, 0.03 * a.sin()],
+            0.005,
+            twig,
+        );
     }
-    // Berries on the upper slopes of the middle crown, along its ridges.
-    let (at, r, h, _, twist) = crowns[0];
-    for k in [0, 1, 2, 4] {
-        let a = twist + k as f32 * TAU / 6.0;
-        let f = 0.3;
-        let p = [
-            at[0] + r * a.cos() * (1.0 - f),
-            at[1] + h * (0.4 + 0.6 * f),
-            at[2] + r * a.sin() * (1.0 - f),
-        ];
-        b.block(p, a, [0.008, 0.008, 0.008], berry, Some(berry));
+    let (deep, leaves, sunlit) = (greens(b, dark), greens(b, mid), greens(b, light));
+    leafy(b, [0.0, 0.032, 0.0], [0.05, 0.03, 0.045], 0.0, deep);
+    leafy(b, [-0.04, 0.026, 0.018], [0.033, 0.024, 0.03], 0.4, leaves);
+    leafy(b, [0.042, 0.03, -0.006], [0.036, 0.027, 0.033], 0.8, leaves);
+    leafy(b, [0.006, 0.03, 0.036], [0.03, 0.022, 0.026], 1.3, leaves);
+    leafy(b, [0.004, 0.054, 0.004], [0.032, 0.018, 0.029], 0.2, sunlit);
+    leafy(b, [-0.03, 0.045, -0.012], [0.02, 0.013, 0.019], 1.0, sunlit);
+    // Berries in clusters where the light gets in.
+    for (x, y, z) in [
+        (0.03, 0.05, 0.02),
+        (0.036, 0.044, 0.026),
+        (-0.022, 0.044, 0.036),
+        (-0.016, 0.04, 0.042),
+        (0.05, 0.036, 0.02),
+        (-0.05, 0.036, 0.034),
+    ] {
+        ball(b, [x, y, z], [0.0042, 0.0042, 0.0042], 0.0, [berry; 3]);
     }
 }
 
@@ -388,9 +603,18 @@ fn scrub(b: &mut Builder) {
         b.color("grass_light"),
         b.color("wood_mid"),
     );
-    b.crown([0.0; 3], 0.045, 0.045, sage, 0.0);
-    b.crown([-0.035, 0.0, 0.02], 0.03, 0.032, straw, 0.5);
-    b.crown([0.035, 0.0, 0.012], 0.032, 0.036, dry, 0.9);
+    // Low, wind-clipped clumps, more straw than leaf.
+    let (sages, straws, dries) = (greens(b, sage), greens(b, straw), greens(b, dry));
+    leafy(b, [0.0, 0.02, 0.0], [0.045, 0.022, 0.042], 0.0, sages);
+    leafy(b, [-0.036, 0.014, 0.02], [0.03, 0.016, 0.028], 0.5, straws);
+    leafy(b, [0.036, 0.016, 0.012], [0.032, 0.018, 0.03], 0.9, dries);
+    leafy(
+        b,
+        [0.004, 0.032, -0.004],
+        [0.024, 0.012, 0.022],
+        1.4,
+        straws,
+    );
     for k in 0..6 {
         let a = 0.3 + k as f32 * TAU / 6.0;
         let reach = 0.04 + 0.01 * (k % 2) as f32;
@@ -725,4 +949,9 @@ fn gull(b: &mut Builder) {
             white,
         );
     }
+}
+
+/// The three tones of a clump of leaves of this color: its shade, itself, its sunlit top.
+fn greens(b: &Builder, color: Color) -> [Color; 3] {
+    [b.shade(color), color, b.tint(color)]
 }
