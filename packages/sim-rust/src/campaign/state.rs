@@ -106,6 +106,9 @@ pub struct CampaignOptions {
     /// Treasury rules: popular unrest counts only the levy the street pays (not the richest fifth's).
     /// Needs the state.
     pub treasury: bool,
+    /// Municipal granaries (`data/world/posito.json`): each town holds grain back in good months and
+    /// feeds, free, those who cannot buy bread.
+    pub posito: bool,
 }
 
 impl CampaignOptions {
@@ -143,6 +146,7 @@ impl CampaignOptions {
         politics: true,
         learned_health: true,
         treasury: true,
+        posito: true,
     };
 }
 
@@ -369,6 +373,7 @@ impl World {
             campaign.council = options.council || options.rebellion || options.era_rules;
             campaign.politics = options.politics && campaign.council;
             campaign.treasury_rules = options.treasury && campaign.state;
+            campaign.posito_on = options.posito;
             campaign.learned_health =
                 options.learned_health && options.letters && options.discoveries;
             if options.era_rules {
@@ -427,6 +432,7 @@ mod tests {
             politics: false,
             learned_health: false,
             treasury: false,
+            posito: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

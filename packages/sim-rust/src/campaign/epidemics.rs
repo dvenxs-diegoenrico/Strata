@@ -352,8 +352,12 @@ impl Campaign {
                 for slot in 0..rule.contacts_per_day {
                     let target = if slot == 0 && !family.is_empty() {
                         family[roll(rng, family.len() as u64) as usize]
-                    } else {
+                    } else if !residents.is_empty() {
                         residents[roll(rng, residents.len() as u64) as usize]
+                    } else {
+                        // Nobody left in the town to meet (its people moved or died): this used
+                        // to draw from an empty list and stop the game.
+                        continue;
                     };
                     if world.people[target].died.is_some()
                         || world.people[target].town != town

@@ -38,6 +38,7 @@ mod offices;
 mod people;
 mod politics;
 mod polity;
+mod posito;
 mod rebellion;
 mod relocation;
 mod rules;
@@ -333,6 +334,8 @@ pub enum EventKind {
     Discovery,
     /// The island enters another era (discovery layer).
     Era,
+    /// A town's pósito sells or gives out its grain (`posito.rs`).
+    Granary,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -448,6 +451,15 @@ pub struct Campaign {
     learned_health: bool,
     /// Treasury rules (`state.rs`, `CampaignOptions::treasury`).
     treasury_rules: bool,
+    /// Municipal granaries (`posito.rs`): the grain each town holds back, and gave out this month.
+    posito_on: bool,
+    posito: [u32; TOWN_COUNT],
+    posito_month: [u32; TOWN_COUNT],
+    /// Day until which a town's pósito feeds the penniless free, conceded after a riot.
+    posito_open: [u32; TOWN_COUNT],
+    /// Grain the pósito gave free this month.
+    posito_free: [u32; TOWN_COUNT],
+    posito_totals: posito::PositoTotals,
     clouts: [Clout; TOWN_COUNT],
     council_totals: CouncilTotals,
     rebellion_on: bool,
@@ -595,6 +607,12 @@ impl Campaign {
             politics: false,
             learned_health: false,
             treasury_rules: false,
+            posito_on: false,
+            posito: [0; TOWN_COUNT],
+            posito_month: [0; TOWN_COUNT],
+            posito_open: [0; TOWN_COUNT],
+            posito_free: [0; TOWN_COUNT],
+            posito_totals: posito::PositoTotals::default(),
             seats: [None; TOWN_COUNT],
             polity_totals: PolityTotals::default(),
             clouts: [Clout::default(); TOWN_COUNT],
@@ -966,6 +984,7 @@ impl Campaign {
             self.monthly_aftermath(world);
             self.monthly_era_rules(world);
             self.monthly_spoilage();
+            self.monthly_posito(world);
             self.families(world);
             self.guardians(world);
             self.monthly_careers(world);
@@ -1244,7 +1263,13 @@ impl Campaign {
                     market.daily.severe_hunger += u32::from(resident.hunger >= 70);
                     continue;
                 }
-                let in_stock = market.grain >= need;
+                // The pósito's reserve is not for sale (zero without the pósito rules).
+                let reserve = if self.posito_on {
+                    self.posito[home.town].min(market.grain)
+                } else {
+                    0
+                };
+                let in_stock = market.grain - reserve >= need;
                 let can_buy = in_stock && home.coins >= price;
                 let can_receive = in_stock && self.ration_orders[home.town].is_some();
                 // Alms: a town with funds pays the ration of a household with no coins.
@@ -1253,11 +1278,36 @@ impl Campaign {
                     && !can_buy
                     && !can_receive
                     && self.treasury[home.town] >= price;
+                // In dearth the pósito sells its reserve at the just price to whoever cannot pay
+                // the market's.
+                let just = u64::from(posito::just_price());
+                let pantry = !(can_buy || can_receive || alms)
+                    && reserve >= need
+                    && price > just
+                    && home.coins >= just;
+                // After a riot the council opens it free to the penniless for a month.
+                let conceded = !(can_buy || can_receive || alms || pantry)
+                    && reserve >= need
+                    && self.day < self.posito_open[home.town];
                 market.month.demand += need;
                 let was_hungry = resident.hunger;
                 resident.received_ration = !can_buy && can_receive;
-                if can_buy || can_receive || alms {
-                    if can_buy {
+                if pantry || conceded {
+                    self.posito[home.town] = reserve - need;
+                    self.posito_month[home.town] += need;
+                    self.posito_totals.rations += 1;
+                    self.posito_totals.served += u64::from(need);
+                }
+                if conceded {
+                    self.posito_free[home.town] += need;
+                }
+                if can_buy || can_receive || alms || pantry || conceded {
+                    if pantry {
+                        home.coins -= just;
+                        market.firm += just;
+                        market.month.sold += need;
+                        market.month.paid += just;
+                    } else if can_buy {
                         home.coins -= price;
                         market.firm += price;
                         market.month.sold += need;

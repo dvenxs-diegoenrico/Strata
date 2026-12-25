@@ -34,6 +34,7 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     politics: false,
     learned_health: false,
     treasury: false,
+    posito: false,
     codes: false,
 };
 const REALM: CampaignOptions = CampaignOptions {
@@ -60,6 +61,7 @@ const REALM: CampaignOptions = CampaignOptions {
     politics: false,
     learned_health: false,
     treasury: false,
+    posito: false,
     codes: false,
     ..REPUBLIC
 };

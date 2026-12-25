@@ -152,6 +152,7 @@ impl Campaign {
 
     /// The poor take a share of what the well-off hold above the exemption.
     fn riot(&mut self, world: &World, town: usize) {
+        self.posito_concede(town);
         let rule = &rules().loot;
         let mut taken = 0;
         let mut poor = Vec::new();
@@ -245,6 +246,7 @@ mod tests {
             politics: false,
             learned_health: false,
             treasury: false,
+            posito: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

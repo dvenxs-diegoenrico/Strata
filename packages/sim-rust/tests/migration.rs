@@ -34,6 +34,7 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     politics: false,
     learned_health: false,
     treasury: false,
+    posito: false,
     codes: false,
 };
 const MIGRATION: CampaignOptions = CampaignOptions {
@@ -57,6 +58,7 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     politics: false,
     learned_health: false,
     treasury: false,
+    posito: false,
     codes: false,
     ..DIPLOMACY
 };
