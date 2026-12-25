@@ -28,6 +28,7 @@ pub mod relief;
 pub mod scenery;
 pub mod seasons;
 pub mod sim;
+pub mod wardrobe;
 pub mod wild;
 pub mod yard;
 
