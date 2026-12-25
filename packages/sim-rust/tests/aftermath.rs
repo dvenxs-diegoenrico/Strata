@@ -39,6 +39,7 @@ const BASE: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
     codes: false,
 };
 const AFTER: CampaignOptions = CampaignOptions {

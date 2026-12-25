@@ -41,6 +41,7 @@ const BASE: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
 };
 const CODED: CampaignOptions = CampaignOptions {
     codes: true,

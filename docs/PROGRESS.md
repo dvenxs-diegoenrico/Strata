@@ -1,5 +1,64 @@
 # STRATA — progress log
 
+## Guerra civil: la subida no era real; final mejor medido y dádivas de los nuevos gobernantes (capa `largesse`, bandera 16)
+
+**La subida con el pósito no era real.** Contados en siglos enteros (40 semillas), los meses en los que un pueblo cumple la
+condición de guerra civil (descontento ≥ 500 con legitimidad < 400) bajaron con el pósito, de 4,1 a 3,4 por mil
+pueblos-mes, y también en la última década (176 → 164). El descontento entre 500 y 650 y la legitimidad baja no
+cambiaron, y los motines bajaron (1554 → 1282). No había válvula: el final «guerra civil» se marca con un solo tramo de
+tres meses en cualquiera de cinco pueblos en la última década, así que oscila por azar. Solo 14 de las 26-33 semillas con
+guerra civil coincidían entre las dos versiones.
+
+**Qué la provoca de verdad.** Se concentra en la década fundacional y en las cuatro últimas, en pueblos con hambre (28 % de
+escasez frente a 12 %) y gobernantes nuevos y débiles: unos 5 años en el cargo y legitimidad 310, frente a 16 años y 892.
+Un heredero hereda la legitimidad de un padre que fracasa; un forastero designado empieza 150 puntos más abajo; y con el
+descontento por encima de 400 la legitimidad solo puede bajar.
+
+**Final mejor medido** (`src/audit/mod.rs`, `registries.mjs`): con la capa de rebeliones, la guerra civil es un
+levantamiento que sigue luchando al menos 3 meses en la última década, no tres meses de ánimo. Sin rebeliones se mantiene
+la condición antigua.
+
+**Construido: dádivas de acceso** (`campaign/largesse.rs`, `data/world/largesse.json`, opción `largesse`, bandera 16 de la
+disposición 2; la sesión paralela tomó la 12 para las aldeas y la 13-15 para obras, ganadería y heridos; necesita el gobierno; activa en el juego y en `all`). Así
+compraban los nuevos gobernantes la buena voluntad: los repartos de los emperadores romanos al subir, las remisiones de
+impuestos en las coronaciones, los graneros abiertos. Quien sube por herencia o por designación:
+- abre el pósito gratis a los pobres un mes;
+- perdona tres meses el gravamen de la calle (los hogares fuera del quinto más rico);
+- gana 100 de legitimidad.
+Lo anuncia en la crónica, con su causa en la subida. Quien sube tras una destitución o una rebelión ganada ya empieza en
+600 y no da nada.
+
+**Medido** (100 semillas, mapa del juego, con aldeas):
+
+| | Sin dádivas | Con dádivas |
+|---|---|---|
+| Guerra civil / continuidad (‰) | 400 / 350 | 330 / 440 |
+| Alzamientos (mediana) | 4 | 3 |
+| Peor semilla (población) | 1216 | 1352 |
+| Muertes por hambre (mediana) | 526 | 520 |
+| Motines (mediana) | 26,5 | 31 |
+
+**Fallo en mis pruebas, arreglado.** Al añadir cada opción, un guion insertaba `x: false` detrás de cada línea de la opción
+anterior, también en las constantes `WITHOUT` de mis propias pruebas. Así las comparaciones de `letters`, `politics`,
+`treasury` y `posito` apagaban además todas las capas posteriores y no medían una capa sola. Ahora cada una apaga solo la
+suya; las configuraciones del formato antiguo (`balance_revision` y `discoveries`) siguen apagándolas todas a propósito. La
+prueba del pósito compara ahora 8 semillas a 100 años.
+
+**El pósito, medido de nuevo con aldeas** (100 semillas). Baja los motines unos 5-7 por siglo de media, pero solo en 56-64
+semillas de cada 100; la diferencia entre semillas ronda los 20, así que 8 semillas no lo muestran (las semillas 1-8 caen
+del lado malo). Las muertes por hambre bajan en 72-74 semillas de cada 100 (50-80 menos). Con el visto bueno del usuario, la
+prueba del pósito comprueba solo el hambre (16 semillas, como la dejó la sesión paralela) y los motines quedan para la
+auditoría.
+
+**Cosecha.** En 24 semillas la isla cosechaba el 104-111 % de lo que come, con dádivas o sin ellas (una semilla pasaba del
+110 con ellas y dos sin ellas), por las aldeas. El usuario aprobó subir el techo a 112, pero con la ganadería rebajada por la
+sesión paralela la prueba vuelve a pasar con 110, así que el techo se queda en 110.
+
+**Otra vez constantes contaminadas.** Al fusionar las aldeas, las obras, la ganadería y los heridos, las comparaciones «sin
+X» de varias pruebas apagaban también esas capas. Corregido igual que antes.
+
+**Preguntas abiertas.** Las aldeas subieron la guerra civil base de 280 a 400 ‰ (pueblos más grandes); los motines suben
+un poco con las dádivas (26,5 → 31).
 ## Las casas cuestan, los rebaños dan de comer y los desastres dejan heridos (capas `building`, `husbandry`, `wounds`; banderas 13, 14 y 15)
 
 **Por qué.** La escena (casas con fecha de obra, muertos de desastres, rebaños) se hizo sin tocar ninguna regla, y eso

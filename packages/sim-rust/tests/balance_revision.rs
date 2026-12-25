@@ -20,6 +20,7 @@ const LEGACY: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
     ..CampaignOptions::ALL
 };
 

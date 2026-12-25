@@ -208,6 +208,7 @@ impl Campaign {
                 if let Some(heir) = self.heir(world, seat.ruler) {
                     self.install(world, town, heir, legitimacy, "por herencia", None);
                     self.polity_totals.heirs += 1;
+                    self.accession_largesse(world, town);
                 } else if let Some(next) = self.richest_head(world, town, Some(seat.ruler)) {
                     self.install(
                         world,
@@ -218,6 +219,7 @@ impl Campaign {
                         None,
                     );
                     self.polity_totals.appointed += 1;
+                    self.accession_largesse(world, town);
                 }
             } else if legitimacy < rule.deposition_below {
                 if let Some(next) = self.richest_head(world, town, Some(seat.ruler)) {
@@ -277,6 +279,7 @@ mod tests {
             building: false,
             husbandry: false,
             wounds: false,
+            largesse: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

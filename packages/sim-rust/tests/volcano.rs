@@ -39,6 +39,7 @@ const BASE: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
     codes: false,
 };
 const VOLCANO: CampaignOptions = CampaignOptions {
@@ -62,6 +63,7 @@ const VOLCANO: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
     codes: false,
     ..BASE
 };
