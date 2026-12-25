@@ -4,6 +4,7 @@
 //! of 2026-12-25: dressing is allowed), but it is not noise either: what a home shows is fixed by
 //! where it stands, it follows the season, and it grows and shrinks with the town.
 use bevy::prelude::*;
+use strata_sim::campaign::AnimalKind;
 use strata_sim::demo_world::TOWN_COUNT;
 use strata_sim::terrain::Terrain;
 
@@ -67,10 +68,57 @@ impl Coat {
 pub const YARD: f32 = 0.185;
 /// How far from the middle of the plaza its furniture stands: outside the ring people stand on.
 pub const PLAZA_EDGE: f32 = 0.43;
-/// One sheep for every this many people, between `MIN_FLOCK` and `MAX_FLOCK`.
-pub const PEOPLE_PER_SHEEP: usize = 40;
-pub const MIN_FLOCK: usize = 2;
-pub const MAX_FLOCK: usize = 9;
+/// The most grown sheep drawn in one town's pasture, however big its flock.
+pub const MAX_FLOCK: usize = 16;
+/// The most dead laid out on one plaza.
+pub const MAX_BIERS: usize = 6;
+
+/// What the simulation's scene records say of each town today: its herd, and its dead of
+/// disasters who are not yet buried.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Scene {
+    pub sheep: [u8; TOWN_COUNT],
+    pub lambs: [u8; TOWN_COUNT],
+    pub hens: [u8; TOWN_COUNT],
+    pub chicks: [u8; TOWN_COUNT],
+    pub unburied: [u8; TOWN_COUNT],
+}
+
+impl Scene {
+    pub fn of(world: &strata_sim::demo_world::World) -> Self {
+        let mut scene = Self::default();
+        let Some(campaign) = world.campaign() else {
+            return scene;
+        };
+        let day = campaign.day();
+        let small = |count: usize| count.min(255) as u8;
+        for town in 0..TOWN_COUNT {
+            let herd = campaign.herd(town);
+            let of = |kind: AnimalKind, young: bool| {
+                herd.iter()
+                    .filter(|animal| animal.kind == kind && animal.young(day) == young)
+                    .count()
+            };
+            scene.sheep[town] = small(of(AnimalKind::Sheep, false));
+            scene.lambs[town] = small(of(AnimalKind::Sheep, true));
+            scene.hens[town] = small(of(AnimalKind::Hen, false));
+            scene.chicks[town] = small(of(AnimalKind::Hen, true));
+            scene.unburied[town] = small(campaign.unburied(town).count());
+        }
+        scene
+    }
+
+    /// Every town with a full yard and nobody to bury: for tests and previews.
+    pub fn plenty() -> Self {
+        Self {
+            sheep: [6; TOWN_COUNT],
+            lambs: [2; TOWN_COUNT],
+            hens: [20; TOWN_COUNT],
+            chicks: [9; TOWN_COUNT],
+            unburied: [0; TOWN_COUNT],
+        }
+    }
+}
 
 /// A point `side` to the right and `ahead` in front of a home that stands at `at` facing `yaw`.
 fn beside(at: Point, yaw: f32, side: f32, ahead: f32) -> Point {
@@ -116,14 +164,15 @@ pub fn yard_of(spot: usize, season: Season) -> Vec<(&'static str, f32, f32)> {
     things
 }
 
-/// How big the young born this spring are by each season: half grown in spring, nearly grown
-/// by winter, and counted with the grown the year after.
-pub fn young(season: Season) -> Option<f32> {
+/// How big the young are by each season. The simulation's herds drop their young in spring:
+/// they are under half grown then and nearly grown by winter. How many there are comes from
+/// the herd; this is only how big they have got.
+pub fn young(season: Season) -> f32 {
     match season {
-        Season::Spring => Some(0.45),
-        Season::Summer => Some(0.62),
-        Season::Harvest => Some(0.8),
-        Season::Winter => None,
+        Season::Spring => 0.45,
+        Season::Summer => 0.62,
+        Season::Harvest => 0.8,
+        Season::Winter => 0.9,
     }
 }
 
@@ -139,14 +188,6 @@ pub fn pet(spot: usize, year: u32) -> (f32, Coat) {
     }
 }
 
-/// How many sheep a town of this many standing homes keeps.
-pub fn flock(standing: usize) -> usize {
-    if standing == 0 {
-        return 0;
-    }
-    (standing * scenery::PEOPLE_PER_HOUSE as usize / PEOPLE_PER_SHEEP).clamp(MIN_FLOCK, MAX_FLOCK)
-}
-
 /// The furniture of a plaza this season: (model, angle round the hall).
 pub fn plaza_of(season: Season) -> Vec<(&'static str, f32)> {
     let mut things = vec![("prop_well", 0.6), ("prop_bench", 2.4), ("prop_stall", 3.9)];
@@ -159,7 +200,7 @@ pub fn plaza_of(season: Season) -> Vec<(&'static str, f32)> {
 }
 
 /// Everything set down on the island.
-pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses) -> Vec<Piece> {
+pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Scene) -> Vec<Piece> {
     let mut out = Vec::new();
     let season = climate.season;
     for town in 0..TOWN_COUNT.min(terrain.towns.len()) {
@@ -184,14 +225,48 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses) -> Vec<Piec
                 coat: Coat::Grown,
             });
         }
+        // The dead of a disaster lie on the plaza until their families bury them.
+        for n in 0..usize::from(scene.unburied[town]).min(MAX_BIERS) {
+            let angle = 4.35 + n as f32 * 0.17;
+            let at = [
+                site[0] + (PLAZA_EDGE - 0.05) * angle.cos(),
+                site[1],
+                site[2] + (PLAZA_EDGE - 0.05) * angle.sin(),
+            ];
+            out.push(Piece {
+                model: "disaster_shroud",
+                at,
+                yaw: -(site[0] - at[0]).atan2(site[2] - at[2]),
+                beat: n as u32 * 5,
+                scale: 1.0,
+                coat: Coat::Grown,
+            });
+        }
         let tiles = scenery::building_tiles(terrain, climate, town);
         let spots = tiles
             .iter()
             .flat_map(|&index| (0..HOUSES_PER_TILE).map(move |slot| (index, slot)));
-        for (index, slot) in spots.take(standing) {
+        // The town's hens and this year's chicks are shared out among the yards that keep them.
+        let (mut hens_left, mut chicks_left) = (
+            usize::from(scene.hens[town]),
+            usize::from(scene.chicks[town]),
+        );
+        for (n, (index, slot)) in spots.take(standing).enumerate() {
+            // Nobody keeps the yard of a house that is going up, fallen or empty.
+            if !houses.lived_in(town, n) {
+                continue;
+            }
             let spot = index * HOUSES_PER_TILE + slot;
             let (at, yaw) = scenery::house_spot(terrain, index, slot);
-            let yard = yard_of(spot, season);
+            let mut yard = yard_of(spot, season);
+            yard.retain(|(model, _, _)| {
+                if *model != "animal_hen" {
+                    return true;
+                }
+                let kept = hens_left > 0;
+                hens_left = hens_left.saturating_sub(1);
+                kept
+            });
             let hens = yard.iter().any(|(model, _, _)| *model == "animal_hen");
             for (k, (model, side, ahead)) in yard.into_iter().enumerate() {
                 let (scale, coat) = match model {
@@ -211,9 +286,12 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses) -> Vec<Piec
                     },
                 });
             }
-            // This spring's chicks follow the hens, yellow until they feather.
-            if let Some(size) = young(season).filter(|_| hens) {
-                for n in 0..3 {
+            // This year's chicks follow the hens, yellow until they feather.
+            if hens {
+                let size = young(season);
+                let brood = chicks_left.min(3);
+                chicks_left -= brood;
+                for n in 0..brood {
                     out.push(Piece {
                         model: "animal_hen",
                         at: beside(
@@ -237,7 +315,9 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses) -> Vec<Piec
         // The flock grazes on the last of the town's building land, past the houses and yards.
         if let Some(&pasture) = tiles.last() {
             let centre = scenery::tile_point(terrain, pasture);
-            for n in 0..flock(standing) {
+            let grown = usize::from(scene.sheep[town]).min(MAX_FLOCK);
+            let lambs = usize::from(scene.lambs[town]).min(grown);
+            for n in 0..grown {
                 let h = scatter(pasture * 7 + n * 13 + 1);
                 let angle = (h % 360) as f32 * std::f32::consts::TAU / 360.0;
                 let reach = 0.1 + (h % 23) as f32 * 0.012;
@@ -253,8 +333,9 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses) -> Vec<Piec
                     scale: 1.0,
                     coat: Coat::Grown,
                 });
-                // One ewe in three has a lamb at her side from spring, growing till winter.
-                if let Some(size) = young(season).filter(|_| n % 3 == 0) {
+                // This year's lambs keep by the ewes, growing till they are counted grown.
+                if n < lambs {
+                    let size = young(season);
                     out.push(Piece {
                         model: "animal_sheep",
                         at: [
@@ -331,7 +412,7 @@ impl Plugin for DressingPlugin {
 
 #[derive(Default)]
 struct Kept {
-    key: Option<(Houses, u32, Climate)>,
+    key: Option<(Houses, u32, Climate, Scene)>,
     pieces: Vec<Piece>,
     step: Option<u32>,
 }
@@ -354,11 +435,11 @@ fn dress(
     let Some(campaign) = world.campaign() else {
         return;
     };
-    let (houses, climate) = (Houses::of(world), Climate::of(world));
-    let key = (houses, sim.generation(), climate);
+    let (houses, climate, scene) = (Houses::of(world), Climate::of(world), Scene::of(world));
+    let key = (houses, sim.generation(), climate, scene);
     let fresh = kept.key.as_ref() != Some(&key);
     if fresh {
-        kept.pieces = pieces(campaign.terrain(), &climate, &houses);
+        kept.pieces = pieces(campaign.terrain(), &climate, &houses, &scene);
         kept.key = Some(key);
     }
     let step = motion::step_at(crate::people::stepped(time.elapsed_secs()));
@@ -460,14 +541,17 @@ mod tests {
     #[test]
     fn the_young_are_born_in_spring_and_grow_and_pets_age() {
         // Born small in spring, bigger each season, grown by the next year.
-        let sizes: Vec<f32> = [Season::Spring, Season::Summer, Season::Harvest]
-            .into_iter()
-            .filter_map(young)
-            .collect();
-        assert_eq!(sizes.len(), 3);
+        let sizes: Vec<f32> = [
+            Season::Spring,
+            Season::Summer,
+            Season::Harvest,
+            Season::Winter,
+        ]
+        .into_iter()
+        .map(young)
+        .collect();
         assert!(sizes.windows(2).all(|pair| pair[0] < pair[1]));
         assert!(sizes.iter().all(|size| (0.4..1.0).contains(size)));
-        assert_eq!(young(Season::Winter), None);
         // A pet is a pup, grows, is grown most of its life and goes grey at the end; then a
         // new pup takes its place.
         for spot in 0..40 {
@@ -491,18 +575,21 @@ mod tests {
                 .count()
         };
         climate.season = Season::Spring;
-        let spring = pieces(terrain, &climate, &houses);
+        let spring = pieces(terrain, &climate, &houses, &Scene::plenty());
         assert!(small(&spring, "animal_sheep") > 0, "no lambs in spring");
         assert!(small(&spring, "animal_hen") > 0, "no chicks in spring");
         assert!(spring
             .iter()
             .any(|piece| piece.coat == Coat::Chick && piece.scale < 0.5));
+        // By winter the lambs are nearly grown and the hens are kept in.
         climate.season = Season::Winter;
-        let winter = pieces(terrain, &climate, &houses);
-        assert_eq!(
-            small(&winter, "animal_sheep") + small(&winter, "animal_hen"),
-            0
-        );
+        let winter = pieces(terrain, &climate, &houses, &Scene::plenty());
+        assert!(small(&winter, "animal_sheep") > 0);
+        assert!(winter
+            .iter()
+            .filter(|piece| piece.model == "animal_sheep")
+            .all(|piece| piece.scale >= 0.9));
+        assert_eq!(small(&winter, "animal_hen"), 0);
         // The young are drawn smaller and the chicks in their own color.
         let grown = Piece {
             model: "animal_hen",
@@ -525,19 +612,114 @@ mod tests {
         assert_ne!(big.colors, little.colors);
         // The years change the island's pets.
         climate.season = Season::Summer;
-        let now = pieces(terrain, &climate, &houses);
+        let now = pieces(terrain, &climate, &houses, &Scene::plenty());
         climate.year += 5;
-        assert_ne!(now, pieces(terrain, &climate, &houses));
+        assert_ne!(now, pieces(terrain, &climate, &houses, &Scene::plenty()));
     }
 
     #[test]
-    fn a_bigger_town_keeps_more_sheep_and_an_empty_one_none() {
-        assert_eq!(flock(0), 0);
-        assert_eq!(flock(1), MIN_FLOCK);
-        assert_eq!(flock(200), MAX_FLOCK);
-        let sizes: Vec<usize> = (1..60).map(flock).collect();
-        assert!(sizes.windows(2).all(|pair| pair[0] <= pair[1]));
-        assert!(flock(40) > flock(8));
+    fn the_animals_and_the_dead_are_the_ones_the_simulation_records() {
+        let (sim, _) = island();
+        let world = sim.world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (mut climate, houses) = (Climate::of(world), Houses::of(world));
+        climate.season = Season::Summer;
+        let town = (0..TOWN_COUNT).find(|&town| climate.settled[town]).unwrap();
+        let only = |scene: Scene| {
+            let mut alone = climate;
+            alone.settled = [false; TOWN_COUNT];
+            alone.settled[town] = true;
+            pieces(terrain, &alone, &houses, &scene)
+        };
+        let grown = |pieces: &[Piece], model: &str, grown: bool| {
+            pieces
+                .iter()
+                .filter(|piece| piece.model == model && (piece.scale >= 1.0) == grown)
+                .count()
+        };
+        // As many sheep and lambs as the herd has, up to what a pasture is drawn with.
+        let mut scene = Scene::default();
+        assert_eq!(
+            count(&only(scene), "animal_sheep") + count(&only(scene), "animal_hen"),
+            0
+        );
+        scene.sheep[town] = 5;
+        scene.lambs[town] = 2;
+        let flock = only(scene);
+        assert_eq!(grown(&flock, "animal_sheep", true), 5);
+        assert_eq!(grown(&flock, "animal_sheep", false), 2);
+        scene.sheep[town] = 200;
+        scene.lambs[town] = 200;
+        let big = only(scene);
+        assert_eq!(grown(&big, "animal_sheep", true), MAX_FLOCK);
+        assert_eq!(grown(&big, "animal_sheep", false), MAX_FLOCK);
+        // A famine that ate the flock leaves the pasture empty; lambs never stand alone.
+        scene.sheep[town] = 0;
+        assert_eq!(count(&only(scene), "animal_sheep"), 0);
+        // No more hens or chicks than the town has, shared among its yards.
+        scene.hens[town] = 3;
+        scene.chicks[town] = 2;
+        let yards = only(scene);
+        assert_eq!(grown(&yards, "animal_hen", true), 3);
+        assert_eq!(grown(&yards, "animal_hen", false), 2);
+        scene.hens[town] = 250;
+        scene.chicks[town] = 250;
+        let full = only(scene);
+        assert!(grown(&full, "animal_hen", true) > 3);
+        assert!(grown(&full, "animal_hen", false) <= grown(&full, "animal_hen", true) * 2);
+        // The dead of a disaster lie on the plaza until they are buried, a bier each.
+        assert_eq!(count(&yards, "disaster_shroud"), 0);
+        scene.unburied[town] = 3;
+        let mourning = only(scene);
+        assert_eq!(count(&mourning, "disaster_shroud"), 3);
+        let site = scenery::tile_point(terrain, terrain.towns[town].tile);
+        let biers: Vec<&Piece> = mourning
+            .iter()
+            .filter(|piece| piece.model == "disaster_shroud")
+            .collect();
+        for bier in &biers {
+            let away = (bier.at[0] - site[0]).hypot(bier.at[2] - site[2]);
+            assert!(
+                away > crate::people::PLAZA && away < 0.5,
+                "a bier {away} from the hall"
+            );
+        }
+        assert_ne!(biers[0].at, biers[1].at);
+        scene.unburied[town] = 200;
+        assert_eq!(count(&only(scene), "disaster_shroud"), MAX_BIERS);
+        assert!(crate::kit::find("disaster_shroud").is_some());
+        // A new world: the founders' stock in every settled town, and nobody to bury.
+        let read = Scene::of(world);
+        for town in 0..TOWN_COUNT {
+            assert_eq!(read.unburied[town], 0);
+            if climate.settled[town] {
+                assert!(
+                    read.sheep[town] > 0 && read.hens[town] > 0,
+                    "town {town} has no stock"
+                );
+            } else {
+                assert_eq!(read.sheep[town] + read.hens[town], 0);
+            }
+        }
+        // A house going up, fallen or empty keeps no yard.
+        let all = pieces(terrain, &climate, &houses, &Scene::plenty());
+        let mut gone = houses;
+        for lot in gone.lots[town].iter_mut() {
+            *lot = scenery::Lot::Ruin;
+        }
+        let fewer = only_with(terrain, &climate, &gone, town);
+        assert_eq!(
+            count(&fewer, "prop_laundry") + count(&fewer, "animal_hen"),
+            0
+        );
+        assert!(count(&all, "prop_laundry") > 0);
+    }
+
+    fn only_with(terrain: &Terrain, climate: &Climate, houses: &Houses, town: usize) -> Vec<Piece> {
+        let mut alone = *climate;
+        alone.settled = [false; TOWN_COUNT];
+        alone.settled[town] = true;
+        pieces(terrain, &alone, houses, &Scene::plenty())
     }
 
     #[test]
@@ -570,18 +752,18 @@ mod tests {
         let settled = climate.settled.iter().filter(|&&on| on).count();
         assert!(settled > 0);
         climate.season = Season::Summer;
-        let summer = pieces(terrain, &climate, &houses);
-        assert_eq!(summer, pieces(terrain, &climate, &houses));
+        let summer = pieces(terrain, &climate, &houses, &Scene::plenty());
+        assert_eq!(summer, pieces(terrain, &climate, &houses, &Scene::plenty()));
         assert_eq!(count(&summer, "prop_well"), settled);
         assert!(count(&summer, "animal_hen") > 0 && count(&summer, "prop_laundry") > 0);
-        assert!(count(&summer, "animal_sheep") >= settled * MIN_FLOCK);
+        assert!(count(&summer, "animal_sheep") >= settled * 6);
         assert_eq!(count(&summer, "prop_haystack"), 0);
         climate.season = Season::Harvest;
-        let harvest = pieces(terrain, &climate, &houses);
+        let harvest = pieces(terrain, &climate, &houses, &Scene::plenty());
         assert!(count(&harvest, "prop_haystack") > 0);
         assert_eq!(count(&harvest, "prop_scarecrow"), 0);
         climate.season = Season::Winter;
-        let winter = pieces(terrain, &climate, &houses);
+        let winter = pieces(terrain, &climate, &houses, &Scene::plenty());
         assert_eq!(
             count(&winter, "prop_laundry") + count(&winter, "animal_hen"),
             0
@@ -596,7 +778,7 @@ mod tests {
         // An island with nobody on it is bare.
         let mut empty = climate;
         empty.settled = [false; TOWN_COUNT];
-        assert!(pieces(terrain, &empty, &Houses::default()).is_empty());
+        assert!(pieces(terrain, &empty, &Houses::default(), &Scene::plenty()).is_empty());
         // The mesh holds every piece, moves between drawings and closes its loop.
         let rest = mesh(&palette, &summer, None);
         let total: usize = summer

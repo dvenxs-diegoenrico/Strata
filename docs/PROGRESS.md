@@ -2966,4 +2966,15 @@ osamentas, riscos, hielo y mojones en las cumbres. Tabla en `docs/MODELOS.md`. E
 **Preguntas abiertas.** No se ha visto de cerca una cascada en la isla (probado: una lámina por terraza, desde el agua
 de abajo). La capa se redibuja doce veces por segundo entera, unas 500 piezas: su coste en una GPU real no está
 medido. Los puentes no llevan a ningún camino: la simulación no tiene caminos.
-**Siguiente.** Medir el rendimiento con una GPU real.
+**La vista lee los registros de escena (25 de diciembre de 2026).** La simulación ya lleva cada casa, los muertos de
+los desastres y el rebaño de cada pueblo (`campaign/scene.rs`, de otra sesión). La vista deja de aproximar tres cosas:
+las casas suben por etapas, caen en ruina y quedan vacías según su registro (`scenery::Lot`, `lots_of`); los muertos de
+un desastre yacen amortajados en la plaza hasta su entierro; y ovejas, corderos, gallinas y pollitos son los del
+rebaño del pueblo, no un adorno (`dressing::Scene`). Dos modelos nuevos: casa vacía y amortajado.
+**Decisiones.** El pueblo conserva su tamaño dibujado (un solar por diez personas): con más casas que solares, cada
+solar enseña la más nueva de las suyas. El tamaño de las crías sigue a la estación; su número, al rebaño.
+**Preguntas abiertas.** Las aldeas (`Dwelling::place > 0`, `campaign.hamlets()`) no se dibujan: sus casas se saltan.
+Perros y gatos siguen siendo decorado. En una partida de doce años hay decenas de casas vacías por pueblo: no se ha
+mirado si eso se lee bien de lejos. No se ha visto en la isla un amortajado ni una casa en obras (probados y vistos en
+el catálogo).
+**Siguiente.** Dibujar las aldeas; medir el rendimiento con una GPU real.

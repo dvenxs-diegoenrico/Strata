@@ -106,6 +106,11 @@ pub const MODELS: &[Model] = &[
         build: construction,
     },
     Model {
+        id: "building_abandoned",
+        nombre: "Casa vacía",
+        build: abandoned,
+    },
+    Model {
         id: "building_ruin",
         nombre: "Casa en ruinas",
         build: ruin,
@@ -1944,6 +1949,82 @@ fn frame(b: &mut Builder) {
             [0.05, (h + 0.01) * t, d + 0.06 - 0.042 * t],
             0.004,
             rung,
+        );
+    }
+}
+
+/// A house nobody lives in any more: the door boarded, a shutter hanging, tiles gone from the
+/// roof, the chimney cold and broken, and the green taking it back.
+fn abandoned(b: &mut Builder) {
+    let size = [0.24, 0.13, 0.18];
+    let (wall, roof, ends, wood, board, dark, stone, weed) = (
+        b.color("plaster_shadow"),
+        b.color("roof_dark"),
+        b.color("wood_dark"),
+        b.color("wood_dark"),
+        b.color("wood_light"),
+        b.color("soft_black"),
+        b.color("rock_mid"),
+        b.color("grass_mid"),
+    );
+    b.block([0.0; 3], 0.0, size, wall, None);
+    b.gable([0.0; 3], 0.0, size, 0.1, roof, ends);
+    let z = size[2] / 2.0 + 0.004;
+    door(b, [-0.05, 0.0], [0.05, 0.08], z, wood);
+    for (y0, y1) in [(0.022, 0.044), (0.056, 0.034)] {
+        b.beam(
+            [-0.082, y0, z + 0.005],
+            [-0.018, y1, z + 0.005],
+            0.008,
+            board,
+        );
+    }
+    front(b, [0.033, 0.077], [0.04, 0.085], z, dark);
+    b.beam(
+        [0.028, 0.05, z + 0.004],
+        [0.082, 0.076, z + 0.004],
+        0.007,
+        board,
+    );
+    b.block(
+        [0.086, 0.036, z + 0.004],
+        0.25,
+        [0.012, 0.046, 0.003],
+        ends,
+        Some(ends),
+    );
+    // Where the tiles have slid off, the dark of the loft shows.
+    let slope = |x: f32, t: f32| -> Point {
+        [
+            x,
+            size[1] + 0.1 * t + 0.006,
+            (size[2] / 2.0) * (1.0 - t) + 0.008,
+        ]
+    };
+    for (x0, x1, t0, t1) in [(-0.07, -0.02, 0.3, 0.6), (0.03, 0.06, 0.55, 0.8)] {
+        card(
+            b,
+            &[slope(x0, t0), slope(x1, t0), slope(x1, t1), slope(x0, t1)],
+            dark,
+        );
+    }
+    b.block(
+        [0.065, 0.19, -0.045],
+        0.1,
+        [0.032, 0.05, 0.032],
+        stone,
+        Some(dark),
+    );
+    ivy(b, 0.1, z, 0.125);
+    ivy(b, -0.108, z, 0.07);
+    for (n, x) in [-0.1, -0.03, 0.01, 0.06].into_iter().enumerate() {
+        b.cone(
+            [x, 0.0, z + 0.02 + 0.006 * (n % 2) as f32],
+            0.007,
+            0.03,
+            4,
+            weed,
+            n as f32,
         );
     }
 }

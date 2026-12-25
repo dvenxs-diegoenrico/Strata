@@ -5,6 +5,7 @@
 //! door) painted from the palette; the toon material draws their ink and light like the ground.
 //! Trees grow where the biome is wooded and turn with the season. Everything is a pure function of
 //! the terrain and the world, tested without a window (Biblia de arte v2: 3D is the only view).
+use strata_sim::campaign::DwellingState;
 use strata_sim::demo_world::{World, TOWN_COUNT};
 use strata_sim::terrain::{hex_distance, Freshwater, Terrain};
 
@@ -23,15 +24,85 @@ pub const MAX_HOUSES: usize = 48;
 pub(crate) type Point = [f32; 3];
 
 /// How many houses each town shows: standing and in ruins.
+/// What stands on one house lot of a town, as the simulation's record of its houses says.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Lot {
+    #[default]
+    Standing,
+    /// Being built or rebuilt: the stage, from 1.
+    Works(u8),
+    /// Brought down by a disaster and not yet rebuilt.
+    Ruin,
+    /// Left empty when the town shrank.
+    Empty,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Houses {
+    /// House lots in use in each town, whatever stands on them (see `lots`).
     pub standing: [usize; TOWN_COUNT],
+    /// Ruins past the lots in use: only for worlds with no record of their houses.
     pub ruined: [usize; TOWN_COUNT],
     /// Towns that hold the masonry technique: only they can build a second storey.
     pub masonry: [bool; TOWN_COUNT],
+    /// What stands on each lot in use, oldest first: the first lots are the old quarter.
+    pub lots: [[Lot; MAX_HOUSES]; TOWN_COUNT],
+}
+
+impl Default for Houses {
+    fn default() -> Self {
+        Self {
+            standing: [0; TOWN_COUNT],
+            ruined: [0; TOWN_COUNT],
+            masonry: [false; TOWN_COUNT],
+            lots: [[Lot::Standing; MAX_HOUSES]; TOWN_COUNT],
+        }
+    }
+}
+
+/// A town's house lots from the simulation's houses, oldest first. A town is drawn with
+/// `wanted` lots (one for about ten people), so when it has more houses than that each lot
+/// stands for several neighbours, shared out evenly, and shows the newest of them: the houses going up at the
+/// edge of town, and the ones a disaster took last, are the ones seen.
+pub fn lots_of(states: &[DwellingState], wanted: usize) -> (usize, [Lot; MAX_HOUSES]) {
+    let mut lots = [Lot::Standing; MAX_HOUSES];
+    if states.is_empty() {
+        return (0, lots);
+    }
+    // The houses are shared out evenly over the lots, so a town keeps the size it is drawn at.
+    let shown = states.len().min(wanted.clamp(1, MAX_HOUSES));
+    for (n, lot) in lots.iter_mut().enumerate().take(shown) {
+        let newest = ((n + 1) * states.len()).div_ceil(shown) - 1;
+        *lot = match states[newest] {
+            DwellingState::Standing => Lot::Standing,
+            DwellingState::Works { stage, .. } => Lot::Works(stage.min(255) as u8),
+            DwellingState::Ruin => Lot::Ruin,
+            DwellingState::Empty => Lot::Empty,
+        };
+    }
+    (shown, lots)
 }
 
 impl Houses {
+    /// What is drawn on lot `n` of a town.
+    pub fn home(&self, town: usize, n: usize) -> Home {
+        let standing = self.standing[town];
+        if n >= standing {
+            return Home::Ruin;
+        }
+        match self.lots[town][n.min(MAX_HOUSES - 1)] {
+            Lot::Standing => home(n, standing, self.masonry[town]),
+            Lot::Works(stage) => Home::Works(stage),
+            Lot::Ruin => Home::Ruin,
+            Lot::Empty => Home::Empty,
+        }
+    }
+
+    /// Whether somebody lives on lot `n`: a hearth burns there and the yard is kept.
+    pub fn lived_in(&self, town: usize, n: usize) -> bool {
+        n < self.standing[town] && self.lots[town][n.min(MAX_HOUSES - 1)] == Lot::Standing
+    }
+
     pub fn of(world: &World) -> Self {
         let mut houses = Self::default();
         let campaign = world.campaign();
@@ -45,6 +116,23 @@ impl Houses {
                 .min(MAX_HOUSES - total.min(MAX_HOUSES));
             houses.standing[town] = total;
             houses.ruined[town] = ruined;
+            // Where the simulation keeps a record of each house, the lots follow it: which
+            // are going up, which a disaster brought down, which stand empty.
+            if let Some(game) = campaign {
+                let day = game.day();
+                let states: Vec<DwellingState> = game
+                    .dwellings(town)
+                    .iter()
+                    .filter(|house| house.place == 0)
+                    .map(|house| house.state(day))
+                    .collect();
+                if !states.is_empty() {
+                    let (shown, lots) = lots_of(&states, total);
+                    houses.standing[town] = shown;
+                    houses.ruined[town] = 0;
+                    houses.lots[town] = lots;
+                }
+            }
             houses.masonry[town] =
                 campaign.is_some_and(|game| game.techniques(town).contains(&MASONRY));
         }
@@ -561,6 +649,10 @@ pub enum Home {
     House,
     Townhouse,
     Ruin,
+    /// Going up: the stage of the works, from 1.
+    Works(u8),
+    /// Standing but left empty.
+    Empty,
 }
 
 impl Home {
@@ -571,6 +663,10 @@ impl Home {
             Home::House => "building_house",
             Home::Townhouse => "building_townhouse",
             Home::Ruin => "building_ruin",
+            Home::Works(0 | 1) => "building_foundations",
+            Home::Works(2) => "building_frame",
+            Home::Works(_) => "building_construction",
+            Home::Empty => "building_abandoned",
         }
     }
 }
@@ -583,7 +679,7 @@ impl Home {
             Home::Hut => Some([0.0, 0.2, 0.0]),
             Home::House => Some([0.065, 0.262, -0.045]),
             Home::Townhouse => Some([-0.06, 0.342, -0.03]),
-            Home::Ruin => None,
+            Home::Ruin | Home::Works(_) | Home::Empty => None,
         }
     }
 }
@@ -618,7 +714,7 @@ pub fn hearths(
             .into_iter()
             .flat_map(|index| (0..HOUSES_PER_TILE).map(move |slot| (index, slot)));
         for (n, (index, slot)) in spots.take(standing).enumerate() {
-            let kind = home(n, standing, houses.masonry[town]);
+            let kind = houses.home(town, n);
             let Some(hearth) = kind.hearth() else {
                 continue;
             };
@@ -778,11 +874,11 @@ pub fn towns(
         let wanted = standing + houses.ruined[town];
         for (n, (index, slot)) in spots.take(wanted).enumerate() {
             let (at, yaw) = house_spot(terrain, index, slot);
-            let kind = home(n, standing, houses.masonry[town]);
+            let kind = houses.home(town, n);
             let mesh = match kind {
                 Home::House => stock.get(kind.model(), &key, &house_paints),
                 Home::Townhouse => stock.get(kind.model(), &key, &townhouse_paints),
-                Home::Hut | Home::Ruin => stock.get(kind.model(), "", &[]),
+                _ => stock.get(kind.model(), "", &[]),
             };
             kit::place_scaled(&mut out, mesh, at, yaw, home_size(index, slot));
         }
@@ -1243,5 +1339,86 @@ mod tests {
                 .any(|p| (p[0] - cx).hypot(p[2] - cz) < 0.5);
             assert!(!close, "no tree on the plaza of town {town}");
         }
+    }
+
+    #[test]
+    fn the_lots_of_a_town_follow_the_record_of_its_houses() {
+        use DwellingState::{Empty, Ruin, Standing, Works};
+        // One lot a house while there is room.
+        let states = [Standing, Standing, Ruin, Works { stage: 2, of: 3 }, Empty];
+        let (shown, lots) = lots_of(&states, 8);
+        assert_eq!(shown, 5);
+        assert_eq!(
+            lots[..5],
+            [
+                Lot::Standing,
+                Lot::Standing,
+                Lot::Ruin,
+                Lot::Works(2),
+                Lot::Empty
+            ]
+        );
+        // More houses than lots: each lot stands for several and shows the newest of them.
+        let mut many = vec![Standing; 20];
+        many[19] = Works { stage: 1, of: 3 };
+        many[9] = Ruin;
+        let (shown, lots) = lots_of(&many, 10);
+        assert_eq!(shown, 10);
+        assert_eq!(lots[9], Lot::Works(1));
+        assert_eq!(lots[4], Lot::Ruin);
+        assert!(lots[..4].iter().all(|lot| *lot == Lot::Standing));
+        assert_eq!(lots_of(&[], 5).0, 0);
+        assert!(lots_of(&vec![Standing; 500], 60).0 <= MAX_HOUSES);
+        // Each state has its own model, and only a lived-in house has a hearth.
+        let mut houses = Houses::default();
+        houses.standing[0] = 5;
+        houses.lots[0][..5].copy_from_slice(&lots_of(&states, 8).1[..5]);
+        let kinds: Vec<Home> = (0..6).map(|n| houses.home(0, n)).collect();
+        assert_eq!(kinds[2], Home::Ruin);
+        assert_eq!(kinds[3], Home::Works(2));
+        assert_eq!(kinds[4], Home::Empty);
+        assert_eq!(kinds[5], Home::Ruin, "past the lots in use");
+        assert!(houses.lived_in(0, 0) && !houses.lived_in(0, 2) && !houses.lived_in(0, 3));
+        assert!(!houses.lived_in(0, 4) && !houses.lived_in(0, 5));
+        for stage in 0..5 {
+            let model = Home::Works(stage).model();
+            assert!(kit::find(model).is_some(), "{model}");
+            assert_eq!(Home::Works(stage).hearth(), None);
+        }
+        assert_ne!(Home::Works(1).model(), Home::Works(2).model());
+        assert_ne!(Home::Works(2).model(), Home::Works(3).model());
+        assert!(kit::find(Home::Empty.model()).is_some());
+        assert_eq!(Home::Empty.hearth(), None);
+        // A new world's houses all stand, as many lots as the town is drawn with.
+        let sim = crate::sim::Sim::new(42);
+        let world = sim.world();
+        let game = world.campaign().unwrap();
+        let read = Houses::of(world);
+        for town in 0..TOWN_COUNT {
+            let homes = game.dwellings(town).iter().filter(|h| h.place == 0).count();
+            assert!(read.standing[town] <= homes.max(1) && read.standing[town] <= MAX_HOUSES);
+            assert_eq!(read.ruined[town], 0);
+            if world.towns()[town].population > 0 {
+                assert!(read.standing[town] > 0);
+                assert!((0..read.standing[town]).all(|n| read.lived_in(town, n)));
+            }
+        }
+        // The towns draw what the lots say: a ruin and a house in works change the mesh.
+        let palette = Palette::load().unwrap();
+        let terrain = game.terrain();
+        let climate = Climate::of(world);
+        let whole = towns(terrain, &palette, &climate, &read);
+        let town = (0..TOWN_COUNT)
+            .find(|&town| read.standing[town] > 2)
+            .unwrap();
+        let mut struck = read;
+        struck.lots[town][read.standing[town] - 1] = Lot::Ruin;
+        struck.lots[town][read.standing[town] - 2] = Lot::Works(1);
+        assert_ne!(whole, towns(terrain, &palette, &climate, &struck));
+        let smoking = hearths(terrain, &palette, &climate, &read).len();
+        assert_eq!(
+            hearths(terrain, &palette, &climate, &struck).len(),
+            smoking - 2
+        );
     }
 }

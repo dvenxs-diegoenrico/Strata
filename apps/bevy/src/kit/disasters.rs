@@ -70,6 +70,11 @@ pub const MODELS: &[Model] = &[
         nombre: "Campamento de guerra",
         build: war_camp,
     },
+    Model {
+        id: "disaster_shroud",
+        nombre: "Amortajado",
+        build: shroud,
+    },
 ];
 
 fn house(b: &mut Builder, at: Point, wall: &str, roof: &str, ends: &str) {
@@ -595,4 +600,60 @@ fn war_camp(b: &mut Builder) {
     let stone = b.color("rock_mid");
     b.prism([0.02, 0.0, 0.14], 0.022, 0.008, 6, stone, dark, 0.0);
     flame(b, [0.02, 0.008, 0.14], 0.5, 0.15);
+}
+
+/// One of the dead of a disaster, before the burial: wrapped in a sheet on a bier of two
+/// poles, flowers laid on the breast and a candle burning at the head.
+fn shroud(b: &mut Builder) {
+    let (pole, sheet, fold, red, gold, wax, flame_color) = (
+        b.color("wood_dark"),
+        b.color("bone"),
+        b.color("plaster_shadow"),
+        b.color("berry"),
+        b.color("pale_gold"),
+        b.color("aged_paper"),
+        b.color("lava_hot"),
+    );
+    for z in [-0.016, 0.016] {
+        b.beam([-0.07, 0.012, z], [0.07, 0.012, z], 0.006, pole);
+    }
+    for x in [-0.05, 0.05] {
+        b.beam([x, 0.0, -0.016], [x, 0.012, -0.016], 0.006, pole);
+        b.beam([x, 0.0, 0.016], [x, 0.012, 0.016], 0.006, pole);
+    }
+    b.soft(
+        [0.0, 0.014, 0.0],
+        0.0,
+        [0.1, 0.016, 0.03],
+        0.005,
+        fold,
+        sheet,
+    );
+    b.soft(
+        [0.036, 0.016, 0.0],
+        0.0,
+        [0.024, 0.02, 0.026],
+        0.005,
+        fold,
+        sheet,
+    );
+    b.soft(
+        [-0.042, 0.016, 0.0],
+        0.0,
+        [0.014, 0.018, 0.022],
+        0.004,
+        fold,
+        sheet,
+    );
+    b.beam([0.018, 0.0305, -0.014], [0.018, 0.0305, 0.014], 0.003, fold);
+    for (x, z, color) in [
+        (0.002, 0.004, red),
+        (-0.008, -0.004, gold),
+        (-0.014, 0.006, red),
+    ] {
+        b.cone([x, 0.03, z], 0.005, 0.005, 5, color, x * 60.0);
+    }
+    b.beam([0.085, 0.0, 0.0], [0.085, 0.02, 0.0], 0.005, wax);
+    let lit = 0.0012 * b.wave(0.0);
+    b.cone([0.085 + lit, 0.02, 0.0], 0.0028, 0.009, 4, flame_color, 0.3);
 }

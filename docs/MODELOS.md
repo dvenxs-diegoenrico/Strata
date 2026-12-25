@@ -8,17 +8,17 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | --- | --- | --- | --- |
 | Personajes | `personajes` | 19 (12 oficios y edades, 7 en crisis) | `figures.rs` |
 | Naturaleza | `naturaleza` | 18 | `nature.rs` |
-| Edificios | `edificios` | 20 | `buildings.rs` |
+| Edificios | `edificios` | 21 | `buildings.rs` |
 | Herramientas | `herramientas` | 17 | `tools.rs` |
 | Objetos | `objetos` | 24 | `props.rs` |
-| Desastres | `desastres` | 12 | `disasters.rs` |
+| Desastres | `desastres` | 13 | `disasters.rs` |
 | Terrenos | `terrenos` | 16 | `terrain.rs` |
 | Poses | `poses` | 8 (las poses de una vida, sobre aldeanos de distintos oficios) | `figures.rs` |
 | Animales | `animales` | 4 (gallina, oveja, perro, gato) | `animals.rs` |
 | Parajes | `parajes` | 14 (garza, nenúfares, pasaderas, cascada, puente, roca de las gaviotas, resaca, redes, tronco caído, mariposas, osamenta, mojón, riscos, hielo) | `wild.rs` |
 | Edades | `edades` | 9 (una vida a ocho edades, a su tamaño real unas junto a otras, y un herido) | `figures.rs` |
 
-Total: 161 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
+Total: 163 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
 (`escala.png`), siete bucles animados (`.gif`, entre ellos `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas, y
 `costa_viva.gif`, un pueblo costero con sus gaviotas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 
@@ -276,6 +276,21 @@ el año y la estación del calendario, el día en que acaba cada obra, la herida
 | Obras | Tres etapas a tercios del plazo: cimientos con el solar replanteado, armazón apuntalado, armazón con cubierta y andamio | El día en que acaba la obra y lo que tarda |
 | Crías (decorado) | Corderos y pollitos nacen en primavera a menos de la mitad del tamaño, crecen en verano y otoño y en invierno ya son adultos; los pollitos son amarillos hasta el otoño | La estación |
 | Perros y gatos (decorado) | Viven doce años: cachorro, a medio crecer, adulto; el perro encanece en los tres últimos | El año |
+
+**Lo que ahora sale de los registros de escena de la simulación** (`campaign/scene.rs`):
+
+| Qué | Cómo se ve | De dónde sale |
+| --- | --- | --- |
+| Casas en obras | Cimientos, armazón, armazón con cubierta, según la etapa | `dwellings(town)`, estado `Works` |
+| Casas caídas en un desastre | Ruina, hasta que el pueblo la reconstruye (y entonces vuelve a las obras) | Estado `Ruin` |
+| Casas vacías | `building_abandoned`: puerta tapiada, tejas caídas, hiedra; sin humo ni corral | Estado `Empty` |
+| Muertos de un desastre sin enterrar | `disaster_shroud`: amortajados en la plaza, uno por muerto, hasta 6 | `unburied(town)` |
+| Rebaño | Tantas ovejas y corderos como tiene el pueblo (hasta 16 adultas); si el hambre se lo comió, el prado queda vacío | `herd(town)` |
+| Gallinas y pollitos | Los del pueblo, repartidos por los corrales que crían | `herd(town)` |
+
+Un pueblo se dibuja con un solar por cada diez personas, como antes; si tiene más casas que solares, las casas se
+reparten por igual y cada solar enseña la más nueva de las suyas. El tamaño de una cría lo da la estación (nacen en
+primavera); cuántas hay, el rebaño. Solo se dibujan las casas del pueblo (`place == 0`): las aldeas aún no.
 
 **Decorado** (`dressing.rs`). Decisión del 25 de diciembre de 2026: se permite decorado que la simulación no lleva.
 No es ruido: lo que enseña un hogar lo fija su solar, sigue la estación y crece con el pueblo.
