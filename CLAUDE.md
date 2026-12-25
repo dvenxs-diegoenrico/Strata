@@ -99,6 +99,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   polity): a ruler seated by inheritance or appointment opens the pósito, remits the street's levy for three months and
   gains 100 legitimacy. On in the game and `all`. The audit's civil war ending, with rebellions on, needs a rising that
   fights at least 3 months in the last decade.
+- Layout-2 extra flag bits are assigned on main, first come: 0-16 are taken (16 is `largesse`, kept there by the user's
+  decision of 2026-12-25). Branches that planned bit 16 (`price_signal`, `arable`, the hamlet-to-town promotion) take
+  17 and up, in the order they reach main; check `replay/format2.rs` on main before choosing.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
 
