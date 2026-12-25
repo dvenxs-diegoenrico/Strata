@@ -106,6 +106,36 @@ pub const MODELS: &[Model] = &[
         build: construction,
     },
     Model {
+        id: "building_house_brick",
+        nombre: "Casa de ladrillo",
+        build: house_brick,
+    },
+    Model {
+        id: "building_tenement",
+        nombre: "Casa de vecinos",
+        build: tenement,
+    },
+    Model {
+        id: "building_house_modern",
+        nombre: "Casa moderna",
+        build: house_modern,
+    },
+    Model {
+        id: "building_block",
+        nombre: "Bloque de pisos",
+        build: block,
+    },
+    Model {
+        id: "building_house_eco",
+        nombre: "Casa solar",
+        build: house_eco,
+    },
+    Model {
+        id: "building_tower",
+        nombre: "Torre jardín",
+        build: garden_tower,
+    },
+    Model {
         id: "building_abandoned",
         nombre: "Casa vacía",
         build: abandoned,
@@ -2027,4 +2057,366 @@ fn abandoned(b: &mut Builder) {
             n as f32,
         );
     }
+}
+
+/// A pane of glass on a front wall with a pale frame: the cheap window of a house with many.
+fn pane(b: &mut Builder, x: f32, y: f32, size: [f32; 2], z: f32) {
+    let (frame, glass) = (b.color("bone"), b.color("window_glass"));
+    front(
+        b,
+        [x - size[0] / 2.0 - 0.003, x + size[0] / 2.0 + 0.003],
+        [y - 0.003, y + size[1] + 0.003],
+        z,
+        frame,
+    );
+    front(
+        b,
+        [x - size[0] / 2.0, x + size[0] / 2.0],
+        [y, y + size[1]],
+        z + 0.001,
+        glass,
+    );
+}
+
+/// The house of the industrial era: brick on two floors under slate, sash windows, a painted
+/// door up a step behind an iron rail, and a chimney that smokes.
+fn house_brick(b: &mut Builder) {
+    let size = [0.2, 0.17, 0.17];
+    let (brick, dark, slate, door_color, stone, iron) = (
+        b.color("terracotta"),
+        b.color("cloth_madder_dark"),
+        b.color("rock_mid"),
+        b.color("cloth_indigo"),
+        b.color("rock_light"),
+        b.color("rock_dark"),
+    );
+    b.block([0.0; 3], 0.0, size, brick, None);
+    b.gable([0.0; 3], 0.0, size, 0.07, slate, dark);
+    let z = size[2] / 2.0 + 0.004;
+    b.block(
+        [0.0, 0.082, 0.0],
+        0.0,
+        [size[0] + 0.006, 0.006, size[2] + 0.006],
+        dark,
+        Some(dark),
+    );
+    door(b, [-0.05, 0.008], [0.04, 0.07], z, door_color);
+    b.block(
+        [-0.05, 0.0, z + 0.01],
+        0.0,
+        [0.06, 0.008, 0.024],
+        stone,
+        Some(stone),
+    );
+    pane(b, 0.04, 0.03, [0.034, 0.042], z);
+    for x in [-0.05, 0.04] {
+        pane(b, x, 0.1, [0.03, 0.045], z);
+    }
+    for x in [0.0, 0.028, 0.056, 0.084] {
+        b.beam([x, 0.0, z + 0.022], [x, 0.022, z + 0.022], 0.0026, iron);
+    }
+    b.beam(
+        [0.0, 0.022, z + 0.022],
+        [0.084, 0.022, z + 0.022],
+        0.003,
+        iron,
+    );
+    chimney(b, [0.06, 0.15, -0.035], 0.29);
+}
+
+/// A tenement of the industrial town: three floors of brick over a shop, a cornice, and a row
+/// of chimney pots.
+fn tenement(b: &mut Builder) {
+    let size = [0.2, 0.25, 0.17];
+    let (brick, dark, stone, shop, awning, wood) = (
+        b.color("terracotta"),
+        b.color("cloth_madder_dark"),
+        b.color("rock_light"),
+        b.color("window_glass_lo"),
+        b.color("cloth_ochre"),
+        b.color("wood_dark"),
+    );
+    b.block([0.0; 3], 0.0, size, brick, Some(dark));
+    b.block(
+        [0.0, size[1], 0.0],
+        0.0,
+        [size[0] + 0.014, 0.012, size[2] + 0.014],
+        stone,
+        Some(dark),
+    );
+    let z = size[2] / 2.0 + 0.004;
+    front(b, [-0.09, 0.03], [0.012, 0.07], z, shop);
+    door(b, [0.062, 0.0], [0.034, 0.07], z, wood);
+    card(
+        b,
+        &[
+            [-0.094, 0.078, z],
+            [0.034, 0.078, z],
+            [0.034, 0.066, z + 0.03],
+            [-0.094, 0.066, z + 0.03],
+        ],
+        awning,
+    );
+    for floor in 0..2 {
+        let y = 0.105 + floor as f32 * 0.07;
+        for x in [-0.06, 0.0, 0.06] {
+            pane(b, x, y, [0.028, 0.042], z);
+        }
+        b.block(
+            [0.0, y - 0.012, 0.0],
+            0.0,
+            [size[0] + 0.004, 0.004, size[2] + 0.004],
+            dark,
+            Some(dark),
+        );
+    }
+    chimney(b, [-0.06, size[1], -0.03], size[1] + 0.07);
+    for x in [0.03, 0.06] {
+        b.block(
+            [x, size[1] + 0.012, -0.04],
+            0.0,
+            [0.016, 0.03, 0.016],
+            dark,
+            Some(wood),
+        );
+    }
+}
+
+/// The house of the broadcast and network eras: a rendered box under a low roof, a wide
+/// window, a garage, an aerial on the roof and a clipped hedge.
+fn house_modern(b: &mut Builder) {
+    let size = [0.22, 0.11, 0.17];
+    let (wall, roof, garage, glass, hedge, iron, door_color) = (
+        b.color("bone"),
+        b.color("roof_dark"),
+        b.color("plaster_shadow"),
+        b.color("window_glass"),
+        b.color("leaf_dark"),
+        b.color("rock_dark"),
+        b.color("cloth_madder"),
+    );
+    b.block([0.0; 3], 0.0, size, wall, None);
+    hip(b, [0.0; 3], size, 0.045, roof);
+    let z = size[2] / 2.0 + 0.004;
+    door(b, [-0.012, 0.0], [0.034, 0.07], z, door_color);
+    front(b, [0.03, 0.1], [0.0, 0.066], z, garage);
+    for y in [0.016, 0.033, 0.05] {
+        b.beam([0.032, y, z + 0.002], [0.098, y, z + 0.002], 0.0018, iron);
+    }
+    front(b, [-0.1, -0.04], [0.03, 0.08], z, glass);
+    b.beam(
+        [-0.07, 0.03, z + 0.002],
+        [-0.07, 0.08, z + 0.002],
+        0.003,
+        wall,
+    );
+    // The aerial.
+    let top = size[1] + 0.045;
+    b.beam(
+        [-0.05, top - 0.02, -0.02],
+        [-0.05, top + 0.06, -0.02],
+        0.003,
+        iron,
+    );
+    for (y, half) in [
+        (top + 0.055, 0.022),
+        (top + 0.04, 0.016),
+        (top + 0.025, 0.01),
+    ] {
+        b.beam(
+            [-0.05 - half, y, -0.02],
+            [-0.05 + half, y, -0.02],
+            0.002,
+            iron,
+        );
+    }
+    let tones = [b.shade(hedge), hedge, b.tint(hedge)];
+    for x in [-0.095, -0.065, -0.035] {
+        leafy(
+            b,
+            [x, 0.013, z + 0.03],
+            [0.018, 0.013, 0.012],
+            x * 30.0,
+            tones,
+        );
+    }
+}
+
+/// A block of flats: concrete, a balcony to every flat, a band of windows to every floor, a
+/// water tank and aerials on the roof.
+fn block(b: &mut Builder) {
+    let size = [0.2, 0.3, 0.17];
+    let (wall, slab_color, glass, rail, tank, iron, door_color) = (
+        b.color("plaster_shadow"),
+        b.color("rock_light"),
+        b.color("window_glass"),
+        b.color("rock_dark"),
+        b.color("rock_mid"),
+        b.color("rock_dark"),
+        b.color("rock_dark"),
+    );
+    b.block([0.0; 3], 0.0, size, wall, Some(slab_color));
+    let z = size[2] / 2.0 + 0.004;
+    door(b, [0.0, 0.0], [0.04, 0.06], z, door_color);
+    let cloths = [
+        b.color("cloth_madder_light"),
+        b.color("bone"),
+        b.color("cloth_indigo_light"),
+    ];
+    for floor in 0..4 {
+        let y = 0.075 + floor as f32 * 0.056;
+        front(b, [-0.09, 0.09], [y, y + 0.032], z, glass);
+        for x in [-0.03, 0.03] {
+            b.beam([x, y, z + 0.001], [x, y + 0.032, z + 0.001], 0.003, wall);
+        }
+        let side = if floor % 2 == 0 { -0.05 } else { 0.05 };
+        b.block(
+            [side, y - 0.006, z + 0.012],
+            0.0,
+            [0.07, 0.004, 0.026],
+            slab_color,
+            Some(slab_color),
+        );
+        b.beam(
+            [side - 0.035, y + 0.014, z + 0.024],
+            [side + 0.035, y + 0.014, z + 0.024],
+            0.0024,
+            rail,
+        );
+        // Somebody's washing on the rail.
+        front(
+            b,
+            [side - 0.02, side - 0.004],
+            [y - 0.002, y + 0.013],
+            z + 0.0262,
+            cloths[floor % 3],
+        );
+    }
+    Drum::new([0.05, size[1], -0.03], [0.022, 0.022], 0.035, 8).draw(b, tank, Some(tank));
+    b.beam(
+        [-0.05, size[1], -0.02],
+        [-0.05, size[1] + 0.05, -0.02],
+        0.003,
+        iron,
+    );
+    b.beam(
+        [-0.066, size[1] + 0.04, -0.02],
+        [-0.034, size[1] + 0.04, -0.02],
+        0.002,
+        iron,
+    );
+}
+
+/// The house of the last eras: white and low under a roof of turf, a wall of glass to the
+/// sun, panels that drink the light and a little mill that turns.
+fn house_eco(b: &mut Builder) {
+    let size = [0.22, 0.1, 0.17];
+    let (wall, turf, glass, panel, frame, door_color, mast_color) = (
+        b.color("bone"),
+        b.color("grass_mid"),
+        b.color("window_glass"),
+        b.color("muted_blue"),
+        b.color("plaster_shadow"),
+        b.color("wood_light"),
+        b.color("rock_light"),
+    );
+    b.block([0.0; 3], 0.0, size, wall, Some(frame));
+    let tones = [b.shade(turf), turf, b.tint(turf)];
+    leafy(
+        b,
+        [0.0, size[1] + 0.006, 0.0],
+        [0.118, 0.022, 0.092],
+        0.2,
+        tones,
+    );
+    let z = size[2] / 2.0 + 0.004;
+    front(b, [-0.1, 0.02], [0.012, 0.085], z, glass);
+    for x in [-0.06, -0.02] {
+        b.beam([x, 0.012, z + 0.001], [x, 0.085, z + 0.001], 0.003, frame);
+    }
+    door(b, [0.06, 0.0], [0.034, 0.07], z, door_color);
+    // Two panels on a frame at the roof's edge, tilted to the sun.
+    for x in [-0.05, 0.03] {
+        card(
+            b,
+            &[
+                [x - 0.03, size[1] + 0.03, z - 0.02],
+                [x + 0.03, size[1] + 0.03, z - 0.02],
+                [x + 0.03, size[1] + 0.058, z - 0.06],
+                [x - 0.03, size[1] + 0.058, z - 0.06],
+            ],
+            panel,
+        );
+    }
+    // The mill.
+    let hub = [0.09, size[1] + 0.085, -0.04];
+    b.beam([hub[0], size[1], hub[2]], hub, 0.004, mast_color);
+    let turn = b.phase() * TAU;
+    for n in 0..3 {
+        let a = turn + n as f32 * TAU / 3.0;
+        b.beam(
+            hub,
+            [
+                hub[0] + 0.028 * a.cos(),
+                hub[1] + 0.028 * a.sin(),
+                hub[2] + 0.003,
+            ],
+            0.004,
+            wall,
+        );
+    }
+}
+
+/// A tower of the last eras: white floors set back one over another, a garden on every
+/// ledge, glass between them and panels on top.
+fn garden_tower(b: &mut Builder) {
+    let (wall, glass, leaf, panel, door_color) = (
+        b.color("bone"),
+        b.color("window_glass"),
+        b.color("leaf_mid"),
+        b.color("muted_blue"),
+        b.color("rock_mid"),
+    );
+    let tones = [b.shade(leaf), leaf, b.tint(leaf)];
+    let mut y = 0.0;
+    for floor in 0..5 {
+        let wide = 0.2 - floor as f32 * 0.018;
+        let deep = 0.17 - floor as f32 * 0.016;
+        b.block([0.0, y, 0.0], 0.0, [wide, 0.022, deep], wall, Some(wall));
+        b.block(
+            [0.0, y + 0.022, 0.0],
+            0.0,
+            [wide - 0.02, 0.04, deep - 0.02],
+            glass,
+            Some(wall),
+        );
+        // The garden on the ledge the next floor leaves.
+        for (n, x) in [-0.36, 0.0, 0.36].into_iter().enumerate() {
+            leafy(
+                b,
+                [x * wide, y + 0.03, deep / 2.0 - 0.004],
+                [0.02, 0.012, 0.01],
+                (floor * 3 + n) as f32,
+                tones,
+            );
+        }
+        y += 0.062;
+    }
+    front(
+        b,
+        [-0.02, 0.02],
+        [0.0, 0.05],
+        0.17 / 2.0 + 0.004,
+        door_color,
+    );
+    card(
+        b,
+        &[
+            [-0.05, y + 0.004, 0.03],
+            [0.05, y + 0.004, 0.03],
+            [0.05, y + 0.03, -0.02],
+            [-0.05, y + 0.03, -0.02],
+        ],
+        panel,
+    );
 }

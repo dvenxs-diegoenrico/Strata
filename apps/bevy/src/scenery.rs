@@ -50,6 +50,38 @@ pub struct Houses {
     pub lots: [[Lot; MAX_HOUSES]; TOWN_COUNT],
     /// The hamlets the towns have founded, in order of founding.
     pub hamlets: [Option<Aldea>; MAX_HAMLETS],
+    /// How the island builds in its era (`look_of`): 0 the first two eras, 1 the industrial
+    /// one, 2 the broadcast and network eras, 3 the last two.
+    pub look: u8,
+}
+
+/// A look to show whatever the island's era, for previews of the later eras from the command
+/// line (`--era N`); `NO_PREVIEW` when the island's own era decides, as in play. It is set
+/// once before the first frame and only ever read after.
+static LOOK_PREVIEW: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(NO_PREVIEW);
+const NO_PREVIEW: u8 = u8::MAX;
+
+/// Shows every town and villager in this look from now on, whatever the era.
+pub fn preview_look(look: u8) {
+    LOOK_PREVIEW.store(look.min(3), std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The look the island is drawn in: its era's, unless a preview asked for another.
+pub fn look_shown(era: usize) -> u8 {
+    match LOOK_PREVIEW.load(std::sync::atomic::Ordering::Relaxed) {
+        NO_PREVIEW => look_of(era),
+        look => look,
+    }
+}
+
+/// The look of an era of the simulation, by its index: houses and clothes come in four.
+pub fn look_of(era: usize) -> u8 {
+    match era {
+        0 | 1 => 0,
+        2 => 1,
+        3 | 4 => 2,
+        _ => 3,
+    }
 }
 
 /// A hamlet as the view draws it: a few houses on one tile out in its town's land.
@@ -87,6 +119,7 @@ impl Default for Houses {
             masonry: [false; TOWN_COUNT],
             lots: [[Lot::Standing; MAX_HOUSES]; TOWN_COUNT],
             hamlets: [None; MAX_HAMLETS],
+            look: 0,
         }
     }
 }
@@ -122,7 +155,7 @@ impl Houses {
             return Home::Ruin;
         }
         match self.lots[town][n.min(MAX_HOUSES - 1)] {
-            Lot::Standing => home(n, standing, self.masonry[town]),
+            Lot::Standing => home(n, standing, self.masonry[town]).in_look(self.look),
             Lot::Works(stage) => Home::Works(stage),
             Lot::Ruin => Home::Ruin,
             Lot::Empty => Home::Empty,
@@ -167,6 +200,7 @@ impl Houses {
             houses.masonry[town] =
                 campaign.is_some_and(|game| game.techniques(town).contains(&MASONRY));
         }
+        houses.look = campaign.map_or(0, |game| look_shown(game.era_index()));
         // The hamlets: the houses the simulation records at each, on the hamlet's own tile.
         if let Some(game) = campaign {
             let day = game.day();
@@ -706,6 +740,13 @@ pub enum Home {
     House,
     Townhouse,
     Ruin,
+    /// The homes of the later eras: brick, then modern, then the solar houses of the last.
+    Brick,
+    Tenement,
+    Modern,
+    Block,
+    Eco,
+    Tower,
     /// Going up: the stage of the works, from 1.
     Works(u8),
     /// Standing but left empty.
@@ -713,6 +754,20 @@ pub enum Home {
 }
 
 impl Home {
+    /// The same home as an era builds it: the house and the tall house of the old quarter
+    /// each have a form in every look, and nobody builds huts once there is brick.
+    pub fn in_look(self, look: u8) -> Home {
+        match (self, look) {
+            (Home::House, 1) | (Home::Hut, 1) => Home::Brick,
+            (Home::House, 2) | (Home::Hut, 2) => Home::Modern,
+            (Home::House, 3..) | (Home::Hut, 3..) => Home::Eco,
+            (Home::Townhouse, 1) => Home::Tenement,
+            (Home::Townhouse, 2) => Home::Block,
+            (Home::Townhouse, 3..) => Home::Tower,
+            (other, _) => other,
+        }
+    }
+
     /// The kit model of this home.
     pub fn model(self) -> &'static str {
         match self {
@@ -720,6 +775,12 @@ impl Home {
             Home::House => "building_house",
             Home::Townhouse => "building_townhouse",
             Home::Ruin => "building_ruin",
+            Home::Brick => "building_house_brick",
+            Home::Tenement => "building_tenement",
+            Home::Modern => "building_house_modern",
+            Home::Block => "building_block",
+            Home::Eco => "building_house_eco",
+            Home::Tower => "building_tower",
             Home::Works(0 | 1) => "building_foundations",
             Home::Works(2) => "building_frame",
             Home::Works(_) => "building_construction",
@@ -736,6 +797,10 @@ impl Home {
             Home::Hut => Some([0.0, 0.2, 0.0]),
             Home::House => Some([0.065, 0.262, -0.045]),
             Home::Townhouse => Some([-0.06, 0.342, -0.03]),
+            // Brick still burns coal in its grate; what came after is heated otherwise.
+            Home::Brick => Some([0.06, 0.292, -0.035]),
+            Home::Tenement => Some([-0.06, 0.322, -0.03]),
+            Home::Modern | Home::Block | Home::Eco | Home::Tower => None,
             Home::Ruin | Home::Works(_) | Home::Empty => None,
         }
     }
@@ -761,7 +826,14 @@ pub fn hearths(
         let (low, high) = kit::bounds(&mesh);
         [(low[0] + high[0]) / 2.0, (low[2] + high[2]) / 2.0]
     };
-    let centres = [Home::Hut, Home::House, Home::Townhouse].map(|kind| (kind, centre(kind)));
+    let centres = [
+        Home::Hut,
+        Home::House,
+        Home::Townhouse,
+        Home::Brick,
+        Home::Tenement,
+    ]
+    .map(|kind| (kind, centre(kind)));
     for town in 0..TOWN_COUNT.min(terrain.towns.len()) {
         if !climate.settled[town] {
             continue;
@@ -798,7 +870,10 @@ pub fn hearths(
                 continue;
             }
             for slot in 0..aldea.shown {
-                let Some(kind) = aldea.home(slot, standing) else {
+                let Some(kind) = aldea
+                    .home(slot, standing)
+                    .map(|kind| kind.in_look(houses.look))
+                else {
                     continue;
                 };
                 let Some(hearth) = kind.hearth() else {
@@ -975,7 +1050,10 @@ pub fn towns(
                 continue;
             }
             for slot in 0..aldea.shown {
-                let Some(kind) = aldea.home(slot, standing) else {
+                let Some(kind) = aldea
+                    .home(slot, standing)
+                    .map(|kind| kind.in_look(houses.look))
+                else {
                     continue;
                 };
                 let (at, yaw) = house_spot(terrain, aldea.tile, slot);
@@ -1605,5 +1683,75 @@ mod tests {
         });
         assert_eq!(towns(terrain, &palette, &climate, &lost), before);
         assert_eq!(hearths(terrain, &palette, &climate, &lost).len(), smoke);
+    }
+
+    #[test]
+    fn homes_change_with_the_era() {
+        // Seven eras, four looks, never going back as the eras advance.
+        let looks: Vec<u8> = (0..7).map(look_of).collect();
+        assert_eq!(looks, [0, 0, 1, 2, 2, 3, 3]);
+        assert_eq!(look_of(40), 3);
+        assert_eq!(strata_sim::campaign::era_ids().len(), 7);
+        let palette = Palette::load().unwrap();
+        let mut seen = std::collections::BTreeSet::new();
+        for look in 0..4 {
+            for kind in [Home::Hut, Home::House, Home::Townhouse] {
+                let home = kind.in_look(look);
+                let model = kit::find(home.model()).unwrap_or_else(|| panic!("{home:?}"));
+                seen.insert(home.model());
+                // Whatever the era, a home fits its lot: no wider than the first house.
+                let mut mesh = kit::build(model, &palette).0;
+                kit::centre(&mut mesh);
+                let (low, high) = kit::bounds(&mesh);
+                assert!(
+                    high[0] - low[0] <= 0.3 && high[2] - low[2] <= 0.3,
+                    "{home:?} is too big"
+                );
+                // A hearth, where there is one, is at the top of the home.
+                if let Some(hearth) = home.hearth() {
+                    assert!(
+                        hearth[1] > high[1] * 0.8 && hearth[1] <= high[1] + 0.02,
+                        "{home:?}"
+                    );
+                }
+            }
+            // The tall house of the old quarter stays taller than the house beside it.
+            let tall = |kind: Home| {
+                let mesh = kit::build(kit::find(kind.in_look(look).model()).unwrap(), &palette).0;
+                kit::bounds(&mesh).1[1]
+            };
+            assert!(tall(Home::Townhouse) > tall(Home::House), "look {look}");
+            // What is not a home keeps its drawing in every era.
+            for kind in [Home::Ruin, Home::Empty, Home::Works(2)] {
+                assert_eq!(kind.in_look(look), kind);
+            }
+        }
+        assert_eq!(seen.len(), 9, "{seen:?}");
+        assert_eq!(Home::Hut.in_look(0), Home::Hut);
+        assert_ne!(
+            Home::Hut.in_look(1),
+            Home::Hut,
+            "nobody builds huts once there is brick"
+        );
+        // Coal smoke goes with brick and stops with what follows.
+        assert!(Home::Brick.hearth().is_some() && Home::Tenement.hearth().is_some());
+        for kind in [Home::Modern, Home::Block, Home::Eco, Home::Tower] {
+            assert_eq!(kind.hearth(), None);
+        }
+        // The towns draw the era they are in, and a new island is in the first.
+        let sim = crate::sim::Sim::new(42);
+        let world = sim.world();
+        let terrain = world.campaign().unwrap().terrain();
+        let climate = Climate::of(world);
+        let old = Houses::of(world);
+        assert_eq!(old.look, 0);
+        let mut meshes = Vec::new();
+        for look in 0..4 {
+            let houses = Houses { look, ..old };
+            meshes.push(towns(terrain, &palette, &climate, &houses));
+            let smoking = hearths(terrain, &palette, &climate, &houses).len();
+            assert_eq!(smoking > 0, look < 2, "look {look}: {smoking} hearths");
+        }
+        assert!(meshes.windows(2).all(|pair| pair[0] != pair[1]));
     }
 }

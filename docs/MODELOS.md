@@ -8,7 +8,7 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | --- | --- | --- | --- |
 | Personajes | `personajes` | 19 (12 oficios y edades, 7 en crisis) | `figures.rs` |
 | Naturaleza | `naturaleza` | 18 | `nature.rs` |
-| Edificios | `edificios` | 21 | `buildings.rs` |
+| Edificios | `edificios` | 27 | `buildings.rs` |
 | Herramientas | `herramientas` | 17 | `tools.rs` |
 | Objetos | `objetos` | 28 | `props.rs` |
 | Desastres | `desastres` | 13 | `disasters.rs` |
@@ -19,7 +19,7 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Parajes | `parajes` | 14 (garza, nenúfares, pasaderas, cascada, puente, roca de las gaviotas, resaca, redes, tronco caído, mariposas, osamenta, mojón, riscos, hielo) | `wild.rs` |
 | Edades | `edades` | 9 (una vida a ocho edades, a su tamaño real unas junto a otras, y un herido) | `figures.rs` |
 
-Total: 186 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
+Total: 198 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
 (`escala.png`), siete bucles animados (`.gif`, entre ellos `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas, y
 `costa_viva.gif`, un pueblo costero con sus gaviotas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 
@@ -326,6 +326,20 @@ ahora su edificio o su objeto, que el pueblo tiene mientras conserva la técnica
 
 Siguen sin dibujo propio `agriculture.rotation` (cambiaría el color de los campos) y `craft.iron_tools` (la herrería
 sale del oficio, no de la técnica). El faro sigue siendo lo más alto que levanta un pueblo: la emisora mide algo menos.
+
+**Casas y ropa por era** (`scenery::look_of`; `pueblo_era_2.png` a `_4.png`). La simulación lleva una era para toda la
+isla, de siete; la vista las agrupa en cuatro aspectos, y casas y ropa tienen una versión en cada uno:
+
+| Eras | Casa | Casa alta del barrio viejo | Ropa de quien no tiene oficio |
+| --- | --- | --- | --- |
+| 1-2 (frontera, agraria) | Choza o casa | Casa de dos plantas | Túnica, cinturón, bolsillo |
+| 3 (mercantil e industrial) | Casa de ladrillo con pizarra y chimenea | Casa de vecinos sobre una tienda | Él: gorra, chaleco y pañuelo al cuello. Ella: vestido largo, toquilla y pañuelo en la cabeza |
+| 4-5 (emisión, red) | Casa moderna con antena, garaje y seto | Bloque de pisos con balcones | Chaqueta con solapas y cuello blanco; él, corbata |
+| 6-7 (automatizada, horizonte) | Casa solar con cubierta verde, placas y un molinillo | Torre jardín escalonada | Traje de una pieza con costuras de luz |
+
+El carbón humea con el ladrillo y deja de humear después. Ruinas, obras y casas vacías no cambian con la era, ni el
+ayuntamiento ni los edificios de oficio. Quien tiene oficio conserva su atuendo en todas las eras. `--era 1-4` enseña
+un aspecto sin esperar siglos (solo en capturas).
 
 **Gestos e interacciones** (`people.rs`: `Act`, `enliven`; `plaza_viva.gif`, `poses.png`). Lo que hace cada persona
 sale de la actividad que le da la simulación; quien está enfermo, hambriento o cargando su ración sigue como antes.

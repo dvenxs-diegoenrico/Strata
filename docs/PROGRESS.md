@@ -3019,4 +3019,13 @@ prueba que hace del faro lo más alto.
 **Preguntas abiertas.** Solo se han visto en el catálogo y con la vista previa que los pone todos; ninguno en una
 partida que llegue a su técnica (la imprenta y el vapor llegan hacia el año 50-60). El almacén del puerto no busca la
 costa. La rotación de cultivos y las herramientas de hierro siguen sin dibujo. Casas y gente no cambian con la era.
-**Siguiente.** Que casas, ropa y calles cambien con la era; medir el rendimiento con una GPU real.
+**Casas y ropa por era (25 de diciembre de 2026).** Las siete eras de la isla se agrupan en cuatro aspectos y casas y
+ropa tienen una versión en cada uno (tabla en `docs/MODELOS.md`): seis casas nuevas en el kit y, en la figura, lo que
+cada era lleva sobre la camisa. La vista lee `campaign.era_index()`.
+**Decisiones.** La era es de la isla, no de cada pueblo: todos los pueblos cambian a la vez. Un pueblo entero cambia de
+casas de golpe al cambiar la era; no hay barrios viejos que se queden atrás. `--era` usa un valor global de solo
+lectura tras el arranque, únicamente para capturas.
+**Preguntas abiertas.** El ayuntamiento, los edificios de oficio, los objetos de la plaza y la ropa de los oficios no
+cambian con la era: en la era del horizonte sigue habiendo un herrero con mandil junto a un pozo. Los dibujos de
+lejos de las personas tampoco cambian. No se ha visto una partida que cambie de era jugando.
+**Siguiente.** Medir el rendimiento con una GPU real.

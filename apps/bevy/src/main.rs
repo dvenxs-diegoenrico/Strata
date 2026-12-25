@@ -234,6 +234,15 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     target.welcome = on;
                 }
             }
+            "--era" => {
+                capture.as_ref().ok_or("usa --captura antes")?;
+                let look = value
+                    .parse::<u8>()
+                    .ok()
+                    .filter(|look| (1..=4).contains(look))
+                    .ok_or("--era espera 1, 2, 3 o 4: el aspecto de las eras 1-2, 3, 4-5 o 6-7")?;
+                strata_bevy::scenery::preview_look(look - 1);
+            }
             "--crisis" | "--oficios" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 let on = match value.as_str() {
@@ -273,7 +282,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si]",
+                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--era 1-4]",
                 )
             }
         }

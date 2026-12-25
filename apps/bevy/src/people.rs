@@ -121,6 +121,8 @@ pub struct Kit {
     pub age: u8,
     /// Carrying a wound from an accident.
     pub wounded: bool,
+    /// How the island's era dresses (`scenery::look_of`).
+    pub era: u8,
     /// Which of the six drawn characters of their sex lends the sprite.
     pub character: usize,
     /// The career ladder they are on, if any: it dresses the figure seen up close.
@@ -160,6 +162,9 @@ impl Kit {
             female: person.female,
             child: age < 13,
             age: age.min(120) as u8,
+            era: world
+                .campaign()
+                .map_or(0, |campaign| scenery::look_shown(campaign.era_index())),
             wounded: life.is_some_and(|life| {
                 matches!(life.condition, Some(strata_sim::campaign::Condition::Wound))
             }),
@@ -193,6 +198,7 @@ impl Kit {
             trade: self.trade,
             field: field && !self.child,
             holds: cast::Hold::Own,
+            era: self.era,
             age: u32::from(self.age),
             wounded: self.wounded,
         }
@@ -1680,6 +1686,7 @@ mod tests {
                     child: false,
                     age: 30,
                     wounded: false,
+                    era: 0,
                     character,
                     trade: Trade::None,
                 };
@@ -1728,6 +1735,7 @@ mod tests {
                         child: false,
                         age: 30,
                         wounded: false,
+                        era: 0,
                         character: 0,
                         trade: Trade::None,
                     };
@@ -1883,6 +1891,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
+            era: 0,
             character: 0,
             trade: Trade::None,
         };
@@ -1942,6 +1951,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
+            era: 0,
             character: 0,
             trade: Trade::None,
         };
@@ -2081,6 +2091,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
+            era: 0,
             character: 0,
             trade: Trade::Craft,
         };
@@ -2188,6 +2199,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
+            era: 0,
             character: 0,
             trade: Trade::None,
         };
@@ -2259,6 +2271,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
+            era: 0,
             character: 0,
             trade: Trade::None,
         };
@@ -2519,6 +2532,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
+            era: 0,
             character: 0,
             trade: Trade::None,
         };
@@ -2733,5 +2747,61 @@ mod tests {
         ids.dedup();
         assert_eq!(ids.len(), folk.len());
         println!("mourners at the biers: {mourned}");
+    }
+
+    #[test]
+    fn clothes_change_with_the_era() {
+        let palette = Palette::load().unwrap();
+        let kit = Kit {
+            skin: 2,
+            hair: 1,
+            cloth: 3,
+            female: false,
+            child: false,
+            age: 30,
+            wounded: false,
+            era: 0,
+            character: 0,
+            trade: Trade::None,
+        };
+        let draw = |kit: &Kit| {
+            let mut b = scenery::Builder::new(&palette);
+            cast::villager(&mut b, &kit.villager(false), cast::Pose::REST);
+            b.mesh
+        };
+        // Each look dresses a man and a woman in its own way, and none sinks or grows a head.
+        let mut drawn = Vec::new();
+        for female in [false, true] {
+            for era in 0..4 {
+                let mesh = draw(&Kit { era, female, ..kit });
+                let (low, high) = kit::bounds(&mesh);
+                assert!(low[1] > -0.002, "era {era} sinks");
+                assert!(
+                    (high[1] - HEIGHT).abs() < HEIGHT * 0.12,
+                    "era {era}: {}",
+                    high[1]
+                );
+                drawn.push(mesh);
+            }
+        }
+        for a in 0..drawn.len() {
+            for b in a + 1..drawn.len() {
+                assert_ne!(drawn[a], drawn[b], "two looks dress alike");
+            }
+        }
+        // A trade still dresses its own: the smith's apron in every era.
+        let smith = |era| {
+            draw(&Kit {
+                era,
+                trade: Trade::Craft,
+                ..kit
+            })
+        };
+        assert_ne!(smith(1), draw(&Kit { era: 1, ..kit }));
+        // The kit reads the island's era, and a new island is in the first.
+        let sim = crate::sim::Sim::new(42);
+        let world = sim.world();
+        let id = world.residents(0).next().unwrap();
+        assert_eq!(Kit::of(world, id).era, 0);
     }
 }

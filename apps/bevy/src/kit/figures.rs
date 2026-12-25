@@ -45,6 +45,9 @@ struct Look {
     size: f32,
     /// Years lived: the body changes with them (see `posed`).
     age: u32,
+    /// How the era dresses (`scenery::look_of`): 0 tunics, 1 waistcoats and long dresses,
+    /// 2 jackets and collars, 3 the one-piece suits of the last eras.
+    era: u8,
     /// Hurt in an accident: a bandage round the head and an arm in a sling.
     wounded: bool,
     /// The tool is carried, not worked with: a balance, a banner or a bucket is never swung.
@@ -67,6 +70,7 @@ const PLAIN: Look = Look {
     robe: false,
     size: 1.0,
     age: 30,
+    era: 0,
     wounded: false,
     carries: false,
     tool: None,
@@ -212,7 +216,12 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
     let cloth = b.color(&format!("cloth_{}", look.cloth));
     let cloth_dark = b.color(&format!("cloth_{}_dark", look.cloth));
     let cloth_light = b.color(&format!("cloth_{}_light", look.cloth));
-    let legs = b.color(look.legs);
+    // In the last eras people wear one piece, of one color from neck to ankle.
+    let legs = if look.era >= 3 && !look.robe {
+        b.color(&format!("cloth_{}", look.cloth))
+    } else {
+        b.color(look.legs)
+    };
     let shoe = b.color("wood_dark");
     let ink = b.color("ink");
     let skin_light = b.color(&format!("skin_{}_light", look.skin));
@@ -341,9 +350,47 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             cloth,
         );
     }
-    if look.apron.is_none() && !look.robe {
+    if look.apron.is_none() && !look.robe && look.era == 0 {
         solid(b, -1.45, 5.7, 1.45, 1.2, 1.0, 0.2, cloth_dark);
         solid(b, -1.45, 6.55, 1.47, 1.3, 0.2, 0.2, cloth_light);
+    }
+    // What the era wears over the shirt.
+    if look.apron.is_none() {
+        match look.era {
+            1 if !look.robe => {
+                // A dark waistcoat, open over the shirt, and a neckerchief.
+                let (vest, knot) = (b.color("warm_charcoal"), b.color("cloth_madder"));
+                for side in [-1.0, 1.0] {
+                    solid(b, side * 1.35, 5.2, 1.46, 1.6, 3.5, 0.25, vest);
+                }
+                solid(b, 0.0, 8.5, 1.5, 1.5, 0.55, 0.3, knot);
+            }
+            1 => {
+                // A shawl over the shoulders of the long dress.
+                let shawl = b.color("cloth_undyed");
+                solid(b, 0.0, 7.6, 0.0, 5.6, 1.5, 3.3, shawl);
+            }
+            2 => {
+                // A jacket with lapels over a white collar; men wear a tie.
+                let (collar, tie) = (b.color("bone"), b.color("cloth_madder"));
+                for side in [-1.0, 1.0] {
+                    solid(b, side * 0.95, 7.0, 1.47, 0.55, 2.0, 0.22, cloth_light);
+                }
+                solid(b, 0.0, 8.8, 1.2, 2.7, 0.45, 0.8, collar);
+                if !look.long_hair {
+                    solid(b, 0.0, 6.2, 1.5, 0.5, 2.6, 0.25, tie);
+                }
+            }
+            3.. => {
+                // A seam of light down each side and a mark on the breast.
+                let (seam, mark) = (b.color("water_foam"), b.color("pale_gold"));
+                for side in [-1.0, 1.0] {
+                    solid(b, side * 2.35, 4.7, 1.47, 0.3, 4.3, 0.22, seam);
+                }
+                solid(b, -1.2, 7.3, 1.5, 1.0, 1.0, 0.22, mark);
+            }
+            _ => {}
+        }
     }
     if let Some(apron) = look.apron {
         let apron = b.color(apron);
@@ -769,6 +816,8 @@ pub struct Villager {
     pub field: bool,
     /// What is in their hands.
     pub holds: Hold,
+    /// How the era dresses them (`scenery::look_of`).
+    pub era: u8,
     /// Years lived.
     pub age: u32,
     /// Carrying a wound: bandaged.
@@ -784,6 +833,7 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
         long_hair: who.female,
         size: who.size,
         age: who.age,
+        era: who.era,
         wounded: who.wounded,
         // Old men let their beards grow.
         beard: !who.female && who.age >= 66,
@@ -819,6 +869,18 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
                 look.carries = true;
                 look.tool = Some((tools::mortar, 1.0));
             }
+        }
+    }
+    // The era dresses whoever their trade does not: in the industrial one men wear a flat cap
+    // and women a long dress and a headscarf; later, heads go bare.
+    if who.era == 1 && who.trade == Trade::None && !who.field && who.size > 0.9 {
+        if who.female {
+            look.robe = true;
+            look.hat = Hat::Scarf;
+            look.hat_color = "bone";
+        } else {
+            look.hat = Hat::Cap;
+            look.hat_color = "warm_charcoal";
         }
     }
     match who.holds {
@@ -1421,6 +1483,36 @@ pub const POSES: &[Model] = &[
             )
         },
     },
+    Model {
+        id: "dress_industrial_man",
+        nombre: "Era industrial: él",
+        build: |b| dressed(b, 1, false),
+    },
+    Model {
+        id: "dress_industrial_woman",
+        nombre: "Era industrial: ella",
+        build: |b| dressed(b, 1, true),
+    },
+    Model {
+        id: "dress_network_man",
+        nombre: "Era de la red: él",
+        build: |b| dressed(b, 2, false),
+    },
+    Model {
+        id: "dress_network_woman",
+        nombre: "Era de la red: ella",
+        build: |b| dressed(b, 2, true),
+    },
+    Model {
+        id: "dress_horizon_man",
+        nombre: "Horizonte: él",
+        build: |b| dressed(b, 3, false),
+    },
+    Model {
+        id: "dress_horizon_woman",
+        nombre: "Horizonte: ella",
+        build: |b| dressed(b, 3, true),
+    },
 ];
 
 const SAMPLE: Villager = Villager {
@@ -1432,6 +1524,7 @@ const SAMPLE: Villager = Villager {
     trade: Trade::None,
     field: false,
     holds: Hold::Own,
+    era: 0,
     age: 30,
     wounded: false,
 };
@@ -1521,4 +1614,24 @@ fn aged(b: &mut Builder, age: u32, female: bool) {
         ..Pose::REST
     };
     villager(b, &who, walk);
+}
+
+/// A villager with no trade, dressed as an era dresses.
+fn dressed(b: &mut Builder, era: u8, female: bool) {
+    let who = Villager {
+        era,
+        female,
+        skin: if female { "d" } else { "c" },
+        cloth: ["ochre", "madder", "indigo", "undyed"][usize::from(era) % 4],
+        ..SAMPLE
+    };
+    let stride = if b.step.is_some() { b.wave(0.0) } else { 0.0 };
+    villager(
+        b,
+        &who,
+        Pose {
+            stride,
+            ..Pose::REST
+        },
+    );
 }
