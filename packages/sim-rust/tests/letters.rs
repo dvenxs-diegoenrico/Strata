@@ -10,6 +10,7 @@ const WITHOUT: CampaignOptions = CampaignOptions {
     politics: false,
     learned_health: false,
     treasury: false,
+    posito: false,
     ..CampaignOptions::GAME
 };
 
@@ -158,6 +159,7 @@ fn readers_raise_medical_knowledge_with_learned_health() {
     let without = CampaignOptions {
         learned_health: false,
         treasury: false,
+        posito: false,
         ..CampaignOptions::GAME
     };
     let knowledge = |options: CampaignOptions| -> u32 {
@@ -177,6 +179,7 @@ fn learned_health_survives_a_save() {
         CampaignOptions {
             learned_health: false,
             treasury: false,
+            posito: false,
             ..CampaignOptions::GAME
         },
     ] {

@@ -17,7 +17,9 @@ const SEEDS: std::ops::RangeInclusive<u32> = 1..=24;
 const SURVIVAL_SEEDS: std::ops::RangeInclusive<u32> = 1..=3;
 const CHECKPOINTS: [u32; 2] = [50, 100];
 /// Each check and the number of the 24 seeds that must pass it at every checkpoint.
-const POPULATION_SEEDS_PASSING: usize = 19;
+/// 17 since the pósito (2026-12-25, agreed with the user): fewer famines leave towns closer in
+/// size; it was 19 before.
+const POPULATION_SEEDS_PASSING: usize = 17;
 const WEALTH_SEEDS_PASSING: usize = 23;
 const PROFILE_SEEDS_PASSING: usize = 22;
 const LIVING_SEEDS_PASSING: usize = 23;
