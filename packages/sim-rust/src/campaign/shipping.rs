@@ -1,4 +1,6 @@
-use super::{Campaign, EventKind, Input, World, END_DAY, MAX_INPUTS, TOWN_COUNT, TOWN_NAMES};
+use super::{
+    Campaign, EventKind, Input, World, END_DAY, MAX_INPUTS, MAX_TOWNS, TOWN_COUNT, TOWN_NAMES,
+};
 
 pub const ISLAND_NAMES: [&str; 3] = [
     "Isla de la Caldera",
@@ -16,6 +18,27 @@ pub const fn island_of(town: usize) -> usize {
 pub fn sea_travel_days(from: usize, to: usize) -> Option<u32> {
     let days = VOYAGE_DAYS[*TOWN_ISLAND.get(from)?][*TOWN_ISLAND.get(to)?];
     (days > 0).then_some(days)
+}
+
+/// The islands of the founding towns; the slots after them wait for a promoted town.
+pub(super) fn founding_islands() -> [usize; MAX_TOWNS] {
+    std::array::from_fn(|town| TOWN_ISLAND.get(town).copied().unwrap_or(0))
+}
+
+impl Campaign {
+    /// The island a town stands on. A promoted town stands on its parent's.
+    pub fn island(&self, town: usize) -> usize {
+        self.town_island[town]
+    }
+
+    /// Days by sea between two towns in use, `None` on the same island.
+    pub fn sea_days(&self, from: usize, to: usize) -> Option<u32> {
+        if from >= self.town_count || to >= self.town_count {
+            return None;
+        }
+        let days = VOYAGE_DAYS[self.town_island[from]][self.town_island[to]];
+        (days > 0).then_some(days)
+    }
 }
 
 /// A merchant's stake in a cargo: who sails, whose household is paid and what it cost.
@@ -43,7 +66,10 @@ pub struct SeaCargo {
 
 impl World {
     pub fn send_sea_grain(&mut self, from: usize, to: usize) -> Result<SeaCargo, &'static str> {
-        let days = sea_travel_days(from, to).ok_or("La ruta debe conectar dos islas.")?;
+        let days = self
+            .campaign()
+            .and_then(|campaign| campaign.sea_days(from, to))
+            .ok_or("La ruta debe conectar dos islas.")?;
         let grain = self.grain_offer(from, to);
         if grain == 0 {
             return Err("No hay grano disponible para ese envío.");
@@ -89,8 +115,8 @@ impl Campaign {
         &self.sea_cargo
     }
 
-    pub(super) fn grain_in_transit(&self) -> [u32; TOWN_COUNT] {
-        let mut reserved = [0; TOWN_COUNT];
+    pub(super) fn grain_in_transit(&self) -> [u32; MAX_TOWNS] {
+        let mut reserved = [0; MAX_TOWNS];
         for cargo in &self.sea_cargo {
             reserved[cargo.to] += cargo.grain;
         }

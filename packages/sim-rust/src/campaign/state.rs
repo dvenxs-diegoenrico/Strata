@@ -122,6 +122,9 @@ pub struct CampaignOptions {
     /// Accession largesse (`data/world/largesse.json`): a ruler seated by inheritance or
     /// appointment opens the pósito, remits the street's levy for a season and gains legitimacy.
     pub largesse: bool,
+    /// Town charters (`data/world/charters.json`): a grown hamlet becomes a town of its own, up to
+    /// `MAX_TOWNS`. Needs hamlets.
+    pub charters: bool,
     /// Price signal (`data/world/economy.json`, `priceSignal`): the grain quote follows the days of
     /// grain left in store, with its own ceiling. Needs the economy layer.
     pub price_signal: bool,
@@ -168,6 +171,7 @@ impl CampaignOptions {
         husbandry: true,
         wounds: true,
         largesse: true,
+        charters: false,
         price_signal: false,
     };
 }
@@ -232,10 +236,10 @@ impl Campaign {
             return;
         }
         let (levy, works) = (&rules().wealth_levy, &rules().works);
-        let mut collected = [0u64; TOWN_COUNT];
-        let mut fined = [0u64; TOWN_COUNT];
-        let mut felt = [0u64; TOWN_COUNT];
-        let rich_line: [u64; TOWN_COUNT] = std::array::from_fn(|town| {
+        let mut collected = [0u64; MAX_TOWNS];
+        let mut fined = [0u64; MAX_TOWNS];
+        let mut felt = [0u64; MAX_TOWNS];
+        let rich_line: [u64; MAX_TOWNS] = std::array::from_fn(|town| {
             let mut coins: Vec<u64> = self
                 .active_homes
                 .iter()
@@ -279,7 +283,7 @@ impl Campaign {
             collected[town] += paid;
             fined[town] += fine;
         }
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             self.treasury[town] += collected[town] + fined[town];
             self.state_totals.wealth_levy += collected[town];
             // With the treasury rules the street resents only the levy it pays: a levy on the
@@ -393,7 +397,7 @@ impl World {
             campaign.codes_on = options.codes;
             campaign.trait_ids = traits::assign(seed);
             if options.traits {
-                for (town, place) in world.towns.iter_mut().enumerate() {
+                for (town, place) in world.towns.iter_mut().enumerate().take(TOWN_COUNT) {
                     let percent = traits::rules().traits[campaign.trait_ids[town]].capacity_percent;
                     place.capacity = place.capacity * percent / 100;
                 }
@@ -407,6 +411,7 @@ impl World {
             campaign.husbandry_on = options.husbandry;
             campaign.wounds_on = options.wounds;
             campaign.largesse_on = options.largesse && campaign.polity;
+            campaign.charters_on = options.charters && options.hamlets;
             campaign.price_signal_on = options.price_signal && options.economy;
             campaign.learned_health =
                 options.learned_health && options.letters && options.discoveries;
@@ -472,6 +477,7 @@ mod tests {
             husbandry: false,
             wounds: false,
             largesse: false,
+            charters: false,
             price_signal: false,
             codes: false,
         };

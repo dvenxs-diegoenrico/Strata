@@ -165,10 +165,14 @@ pub(super) fn compile_ladder(
 #[derive(Debug, Default)]
 pub(super) struct Literacy {
     readers: BTreeSet<usize>,
-    milestone: [usize; TOWN_COUNT],
+    milestone: [usize; MAX_TOWNS],
 }
 
 impl Literacy {
+    pub(super) fn found_town(&mut self, parent: usize, town: usize) {
+        self.milestone[town] = self.milestone[parent];
+    }
+
     pub(super) fn reads(&self, person: usize) -> bool {
         self.readers.contains(&person)
     }
@@ -239,7 +243,7 @@ impl Campaign {
         let Some(ladder) = self.ladder() else {
             return;
         };
-        let schooling: [u64; TOWN_COUNT] = std::array::from_fn(|t| self.schooling(ladder, t));
+        let schooling: [u64; MAX_TOWNS] = std::array::from_fn(|t| self.schooling(ladder, t));
         let mut learners = Vec::new();
         for &id in &world.living {
             if self.reads(id) {
@@ -274,7 +278,7 @@ impl Campaign {
         if let Some(d) = self.discovery.as_mut() {
             d.literacy.readers.extend(learned);
         }
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             self.announce_literacy(world, ladder, town);
         }
     }

@@ -40,6 +40,7 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     husbandry: false,
     wounds: false,
     largesse: false,
+    charters: false,
     price_signal: false,
     codes: false,
 };
@@ -70,6 +71,7 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     husbandry: false,
     wounds: false,
     largesse: false,
+    charters: false,
     price_signal: false,
     codes: false,
     ..DIPLOMACY

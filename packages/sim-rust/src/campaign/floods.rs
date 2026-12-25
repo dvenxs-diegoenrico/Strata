@@ -109,11 +109,11 @@ impl Campaign {
         let rule = rules();
         let day_of_year = self.day % DAYS_PER_YEAR;
         if day_of_year == 0 {
-            for town in 0..TOWN_COUNT {
+            for town in 0..self.town_count {
                 world.towns[town].weather += std::mem::take(&mut self.silt[town]);
             }
             let rng = world.rng.stream("campaign.flood").expect("flood stream");
-            for town in 0..TOWN_COUNT {
+            for town in 0..self.town_count {
                 if u64::from(roll(rng, 1_000))
                     >= self.trait_flood_chance(town, rule.chance_permille)
                 {
@@ -291,7 +291,7 @@ impl World {
         if !campaign.floods_enabled() {
             return Err("Esta partida no tiene crecidas.");
         }
-        let place = self.towns.get(town).ok_or("Pueblo inválido.")?;
+        let place = self.towns().get(town).ok_or("Pueblo inválido.")?;
         let watch = campaign
             .flood_watch(town)
             .ok_or("No hay una crecida anunciada.")?;

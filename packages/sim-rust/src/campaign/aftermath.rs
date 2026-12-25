@@ -160,14 +160,14 @@ impl Campaign {
             return;
         }
         let rule = rules();
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             if std::mem::take(&mut self.fresh_disaster[town])
                 && self.grievance[town] >= rule.relief_at
             {
                 self.send_relief(world, town);
             }
         }
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             self.grievance[town] = self.grievance[town] * rule.fade_percent / 100;
             self.credit[town] = self.credit[town] * rule.credit_fade_percent / 100;
         }
@@ -178,7 +178,7 @@ impl Campaign {
             return;
         }
         let rule = rules();
-        for partner in 0..TOWN_COUNT {
+        for partner in 0..self.town_count {
             if partner == town || !self.has_pact(partner, town) || self.at_war(partner, town) {
                 continue;
             }

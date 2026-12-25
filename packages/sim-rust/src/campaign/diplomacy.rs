@@ -161,8 +161,8 @@ impl Campaign {
         }
         let rule = rules();
         let month = self.day / DAYS_PER_MONTH;
-        for a in 0..TOWN_COUNT {
-            for b in 0..TOWN_COUNT {
+        for a in 0..self.town_count {
+            for b in 0..self.town_count {
                 if a == b {
                     continue;
                 }
@@ -178,9 +178,9 @@ impl Campaign {
                 self.relations[a][b] = (held + trade - covet - scapegoat).clamp(-1_000, 1_000);
             }
         }
-        self.traffic = [[0; TOWN_COUNT]; TOWN_COUNT];
-        for a in 0..TOWN_COUNT {
-            for b in a + 1..TOWN_COUNT {
+        self.traffic = [[0; MAX_TOWNS]; MAX_TOWNS];
+        for a in 0..self.town_count {
+            for b in a + 1..self.town_count {
                 let (ab, ba) = (self.relations[a][b], self.relations[b][a]);
                 let signed = self.pacts[a][b];
                 if !signed && ab.min(ba) >= rule.pact.relation_at_least && !self.at_war(a, b) {
@@ -227,7 +227,7 @@ impl Campaign {
 
     fn declare_wars(&mut self, world: &World, month: u32) {
         let rule = &rules().war;
-        for a in 0..TOWN_COUNT {
+        for a in 0..self.town_count {
             let Some(seat) = self.seat(a) else { continue };
             if self.in_war(a)
                 || self.rebellion(a).is_some()
@@ -237,7 +237,7 @@ impl Campaign {
             {
                 continue;
             }
-            let target = (0..TOWN_COUNT)
+            let target = (0..self.town_count)
                 .filter(|&b| b != a && !self.in_war(b) && !self.has_pact(a, b))
                 .filter(|&b| self.relations[a][b] <= rule.relation_at_most)
                 .min_by_key(|&b| (self.relations[a][b], b));

@@ -389,11 +389,11 @@ pub struct DiscoveryTotals {
 
 #[derive(Debug)]
 pub(super) struct DiscoveryState {
-    knowledge: Vec<[u32; TOWN_COUNT]>,
-    held: Vec<[Option<usize>; TOWN_COUNT]>,
+    knowledge: Vec<[u32; MAX_TOWNS]>,
+    held: Vec<[Option<usize>; MAX_TOWNS]>,
     era: usize,
     era_event: Option<usize>,
-    hungry: [u32; TOWN_COUNT],
+    hungry: [u32; MAX_TOWNS],
     totals: DiscoveryTotals,
     /// Late techniques and the eras that need them act (`CampaignOptions::later_eras`).
     later: bool,
@@ -404,6 +404,18 @@ pub(super) struct DiscoveryState {
 }
 
 impl DiscoveryState {
+    /// A promoted town starts with what its parent knows and holds.
+    pub(super) fn found_town(&mut self, parent: usize, town: usize) {
+        for field in &mut self.knowledge {
+            field[town] = field[parent];
+        }
+        for technique in &mut self.held {
+            technique[town] = technique[parent];
+        }
+        self.hungry[town] = 0;
+        self.literacy.found_town(parent, town);
+    }
+
     /// The rules this game plays with: with or without the letters ladder.
     fn rules(&self) -> &'static Rules {
         if self.letters {
@@ -419,11 +431,11 @@ impl DiscoveryState {
             later,
             letters,
             literacy: letters::Literacy::default(),
-            knowledge: vec![[0; TOWN_COUNT]; r.fields.len()],
-            held: vec![[None; TOWN_COUNT]; r.techniques.len()],
+            knowledge: vec![[0; MAX_TOWNS]; r.fields.len()],
+            held: vec![[None; MAX_TOWNS]; r.techniques.len()],
             era: 0,
             era_event: None,
-            hungry: [0; TOWN_COUNT],
+            hungry: [0; MAX_TOWNS],
             totals: DiscoveryTotals::default(),
         }
     }
@@ -525,7 +537,7 @@ impl Campaign {
     }
 
     fn held_anywhere(&self, need: Need) -> bool {
-        (0..TOWN_COUNT).any(|town| self.holds(town, need))
+        (0..self.town_count).any(|town| self.holds(town, need))
     }
 
     /// The summed effects of what a town holds.
@@ -617,12 +629,12 @@ impl Campaign {
     }
 
     /// Points a town's practitioners add to each field this year.
-    fn field_points(&self, world: &World, d: &DiscoveryState) -> Vec<[u64; TOWN_COUNT]> {
+    fn field_points(&self, world: &World, d: &DiscoveryState) -> Vec<[u64; MAX_TOWNS]> {
         let r = d.rules();
-        let mut points = vec![[0_u64; TOWN_COUNT]; r.fields.len()];
-        let mut adults = [0_u64; TOWN_COUNT];
-        let mut wits = [0_u64; TOWN_COUNT];
-        let mut readers = [0_u64; TOWN_COUNT];
+        let mut points = vec![[0_u64; MAX_TOWNS]; r.fields.len()];
+        let mut adults = [0_u64; MAX_TOWNS];
+        let mut wits = [0_u64; MAX_TOWNS];
+        let mut readers = [0_u64; MAX_TOWNS];
         for &id in &world.living {
             let person = &world.people[id];
             let life = &self.lives[id];
@@ -635,12 +647,12 @@ impl Campaign {
                 wits[person.town] += u64::from(life.genes[0]);
             }
         }
-        let mut skill = vec![[0_u64; TOWN_COUNT]; careers::all_track_count()];
+        let mut skill = vec![[0_u64; MAX_TOWNS]; careers::all_track_count()];
         for (&id, job) in &self.jobs {
             skill[usize::from(job.track)][world.people[id].town] += u64::from(job.skill);
         }
         for (f, field) in r.fields.iter().enumerate() {
-            for town in 0..TOWN_COUNT {
+            for town in 0..self.town_count {
                 let raw: u64 = field
                     .sources
                     .iter()
@@ -670,20 +682,20 @@ impl Campaign {
         };
         let r = d.rules();
         let points = self.field_points(world, &d);
-        let diffusion: [i64; TOWN_COUNT] = std::array::from_fn(|town| {
+        let diffusion: [i64; MAX_TOWNS] = std::array::from_fn(|town| {
             i64::from(r.diffusion) + self.yearly_effects(&d, town).diffusion_permille
         });
         // Records keep what people forget (letters ladder): each town's own decay.
-        let decay: [u64; TOWN_COUNT] = std::array::from_fn(|town| {
+        let decay: [u64; MAX_TOWNS] = std::array::from_fn(|town| {
             (i64::from(r.decay) + self.yearly_effects(&d, town).decay_permille).clamp(10, 999)
                 as u64
         });
-        let contact: [[bool; TOWN_COUNT]; TOWN_COUNT] =
+        let contact: [[bool; MAX_TOWNS]; MAX_TOWNS] =
             std::array::from_fn(|a| std::array::from_fn(|b| self.in_contact(world, a, b, r)));
         for (f, knowledge) in d.knowledge.iter_mut().enumerate() {
             let before = *knowledge;
-            for town in 0..TOWN_COUNT {
-                let best = (0..TOWN_COUNT)
+            for town in 0..self.town_count {
+                let best = (0..self.town_count)
                     .filter(|&b| contact[town][b])
                     .map(|b| before[b])
                     .max()
@@ -695,14 +707,14 @@ impl Campaign {
                 knowledge[town] = k.min(u64::from(u32::MAX)) as u32;
             }
         }
-        d.hungry = [0; TOWN_COUNT];
+        d.hungry = [0; MAX_TOWNS];
         self.discovery = Some(d);
         for &t in &r.order {
             let tech = &r.techniques[t];
             if !self.technique_in_play(tech) {
                 continue;
             }
-            for town in 0..TOWN_COUNT {
+            for town in 0..self.town_count {
                 self.settle_technique(world, t, tech, town);
             }
         }
@@ -792,7 +804,9 @@ impl Campaign {
             .iter()
             .flatten()
             .filter_map(|&n| match n {
-                Need::Technique(t) => (0..TOWN_COUNT).filter_map(|town| d.held[t][town]).max(),
+                Need::Technique(t) => (0..self.town_count)
+                    .filter_map(|town| d.held[t][town])
+                    .max(),
                 Need::Medicine(_) => self.institution,
             })
             .max()

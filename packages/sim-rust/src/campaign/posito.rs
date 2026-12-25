@@ -85,7 +85,7 @@ impl Campaign {
             return;
         }
         let rule = rules();
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             let daily = world.towns[town].population * GRAIN_PER_DAY;
             let reserve = self.posito_grain(town);
             let target = daily * rule.reserve_days;

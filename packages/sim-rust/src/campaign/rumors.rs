@@ -289,6 +289,7 @@ mod tests {
             husbandry: false,
             wounds: false,
             largesse: false,
+            charters: false,
             price_signal: false,
             codes: false,
         };

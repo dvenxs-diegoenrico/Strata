@@ -118,6 +118,7 @@ pub fn sheet(world: &World, tab: usize, tile: Option<usize>) -> Sheet {
     sheet.subtitle = format!("Semilla {} · tick {}", world.seed(), world.tick());
     sheet.tabs = TOWN_NAMES
         .iter()
+        .take(TOWN_COUNT)
         .map(|name| name.to_string())
         .chain(["Casilla".to_string()])
         .collect();

@@ -53,8 +53,10 @@ const HUSBANDRY: u32 = 1 << 14;
 const WOUNDS: u32 = 1 << 15;
 /// Accession largesse (`CampaignOptions::largesse`).
 const LARGESSE: u32 = 1 << 16;
+/// Hamlets promoted to towns (`CampaignOptions::charters`).
+const CHARTERS: u32 = 1 << 17;
 /// `CampaignOptions::price_signal`.
-const PRICE_SIGNAL: u32 = 1 << 17;
+const PRICE_SIGNAL: u32 = 1 << 18;
 const KNOWN_EXTRA: u32 = TRAITS
     | CODES
     | ERA_RULES
@@ -72,6 +74,7 @@ const KNOWN_EXTRA: u32 = TRAITS
     | HUSBANDRY
     | WOUNDS
     | LARGESSE
+    | CHARTERS
     | PRICE_SIGNAL;
 
 /// Whether a loaded save rebuilt the world it was saved in.
@@ -142,6 +145,7 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.husbandry_enabled(), HUSBANDRY)
         | bit(campaign.wounds_enabled(), WOUNDS)
         | bit(campaign.largesse_enabled(), LARGESSE)
+        | bit(campaign.charters_enabled(), CHARTERS)
         | bit(campaign.price_signal_enabled(), PRICE_SIGNAL);
     let era = campaign
         .era_bundle()
@@ -230,6 +234,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         husbandry: extra & HUSBANDRY != 0,
         wounds: extra & WOUNDS != 0,
         largesse: extra & LARGESSE != 0,
+        charters: extra & CHARTERS != 0,
         price_signal: extra & PRICE_SIGNAL != 0,
         revision,
         seed: at(1),

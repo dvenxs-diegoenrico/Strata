@@ -86,6 +86,11 @@ pub struct HamletTotals {
     pub no_founders: u32,
 }
 
+/// A town may found this many hamlets, and must stay crowded this many months to found one.
+pub(super) fn limits() -> (usize, u32) {
+    (rules().max_per_town, rules().crowded_months)
+}
+
 impl Campaign {
     pub fn hamlets_enabled(&self) -> bool {
         self.hamlets_on
@@ -143,7 +148,7 @@ impl Campaign {
             return;
         }
         let rule = rules();
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             let place = &world.towns[town];
             let crowded = place.population > 0
                 && u64::from(place.population) * 100

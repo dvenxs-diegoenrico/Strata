@@ -1,0 +1,7 @@
+{
+  "note": "A hamlet becomes a town. When a town has all the hamlets it may found and stays crowded, its oldest hamlet of at least minHamletYears takes a free town slot. sharePermille of the parent's people go with it (its founders first, then households from every level of wealth), with the same share of grain and coin, the hamlet's land, and housing for capacityPercent of the people who went.",
+  "minHamletYears": 10,
+  "minParentPeople": 300,
+  "sharePermille": 250,
+  "capacityPercent": 200
+}
