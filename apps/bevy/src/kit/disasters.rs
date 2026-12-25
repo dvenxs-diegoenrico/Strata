@@ -182,6 +182,8 @@ fn burnt_house(b: &mut Builder) {
     let glow = 1.0 + 0.5 * b.wave(0.0);
     let size = [0.03 * glow, 0.006, 0.02 * glow];
     b.block([0.02, 0.008, 0.0], 0.3, size, ember, Some(ember));
+    // It still smokes.
+    smoke(b, [-0.03, 0.03, -0.02], 2, 0.4);
 }
 
 fn flood_house(b: &mut Builder) {
@@ -215,6 +217,29 @@ fn flood_house(b: &mut Builder) {
         [-0.1 + drift, 0.056, 0.13],
         0.012,
         plank,
+    );
+    // A barrel rides low in the water, the surface moves in short crests, and a boat has
+    // come to the door for whoever is still inside.
+    let ride = 0.004 * b.wave(0.7);
+    super::props::barrel_at(b, [-0.15, 0.008 + ride, -0.08]);
+    for (n, (x, z)) in [(0.13, -0.1), (-0.05, 0.17), (0.16, 0.02)]
+        .into_iter()
+        .enumerate()
+    {
+        let slide = 0.012 * b.wave(n as f32 * 0.3);
+        b.beam(
+            [x - 0.02 + slide, 0.052, z],
+            [x + 0.02 + slide, 0.052, z + 0.006],
+            0.005,
+            foam,
+        );
+    }
+    super::set(
+        b,
+        "prop_rowboat",
+        [0.02, 0.04 + ride, d / 2.0 + 0.06],
+        0.25,
+        1.0,
     );
 }
 
@@ -269,6 +294,21 @@ fn lava_vent(b: &mut Builder) {
     let boulder = b.color("rock_mid");
     b.prism([-0.13, 0.0, 0.11], 0.03, 0.035, 5, boulder, boulder, 0.7);
     b.prism([0.14, 0.0, 0.05], 0.022, 0.025, 5, boulder, boulder, 0.2);
+    // The vent throws gobs of melt that rise and fall back, and smokes.
+    for (n, (x, z)) in [(-0.03, 0.02), (0.04, -0.03), (0.0, 0.05)]
+        .into_iter()
+        .enumerate()
+    {
+        let up = (b.wave(n as f32 * 0.31)).max(0.0);
+        b.block(
+            [x * (1.0 + up), 0.115 + 0.09 * up, z * (1.0 + up)],
+            n as f32,
+            [0.012, 0.012, 0.012],
+            lava,
+            Some(lava),
+        );
+    }
+    smoke(b, [-0.02, 0.11, -0.02], 3, 0.6);
 }
 
 fn smoke_column(b: &mut Builder) {
@@ -311,6 +351,44 @@ fn drought_field(b: &mut Builder) {
             [x + 0.035 + sway * 2.0, top + 0.028, z + 0.01],
             0.006,
             straw,
+        );
+    }
+    // The skull of a beast that died of thirst, a bush gone to twigs, and dust lifting in a
+    // hot wind.
+    let (bone, twig, dust) = (b.color("bone"), b.color("wood_mid"), b.color("dust"));
+    b.block(
+        [0.1, top, -0.07],
+        0.5,
+        [0.02, 0.014, 0.024],
+        bone,
+        Some(bone),
+    );
+    for side in [-1.0, 1.0] {
+        b.beam(
+            [0.1 + side * 0.008, top + 0.012, -0.074],
+            [0.1 + side * 0.026, top + 0.024, -0.082],
+            0.004,
+            bone,
+        );
+    }
+    for k in 0..5 {
+        let a = 0.4 + k as f32 * 1.26;
+        b.beam(
+            [-0.11, top, -0.06],
+            [-0.11 + 0.024 * a.cos(), top + 0.03, -0.06 + 0.024 * a.sin()],
+            0.003,
+            twig,
+        );
+    }
+    let blow = b.phase();
+    for n in 0..3 {
+        let x = -0.14 + 0.28 * ((blow + n as f32 / 3.0) % 1.0);
+        b.block(
+            [x, top + 0.004 + 0.004 * n as f32, 0.02 + 0.03 * n as f32],
+            0.0,
+            [0.03, 0.002, 0.008],
+            dust,
+            Some(dust),
         );
     }
 }
@@ -425,6 +503,27 @@ fn pyre(b: &mut Builder) {
     );
     flame(b, [-0.07, 0.0, 0.055], 0.7, 0.0);
     flame(b, [0.07, 0.0, -0.05], 0.6, 0.45);
+    // Flowers and a wreath laid on the shroud, fire taking at the other corners out of step
+    // with the first, and the smoke going up.
+    let (leaf, red, gold) = (b.color("leaf_mid"), b.color("berry"), b.color("pale_gold"));
+    for n in 0..6 {
+        let a = n as f32 * std::f32::consts::TAU / 6.0;
+        let color = if n % 2 == 0 { leaf } else { red };
+        b.cone(
+            [-0.012 + 0.012 * a.cos(), 0.084, 0.012 * a.sin()],
+            0.0055,
+            0.005,
+            5,
+            color,
+            a,
+        );
+    }
+    for (x, z, color) in [(0.03, 0.006, gold), (-0.04, -0.008, red)] {
+        b.cone([x, 0.084, z], 0.005, 0.006, 5, color, x * 40.0);
+    }
+    flame(b, [0.072, 0.0, 0.052], 0.55, 0.7);
+    flame(b, [-0.068, 0.0, -0.052], 0.5, 0.25);
+    smoke(b, [0.0, 0.09, 0.0], 3, 0.5);
 }
 
 fn barricade(b: &mut Builder) {
@@ -448,6 +547,22 @@ fn barricade(b: &mut Builder) {
     b.beam([0.03, 0.0, -0.02], [0.03, 0.19, -0.02], 0.009, dark);
     let cloth = [(0.005, 0.12), (0.075, 0.13), (0.075, 0.18), (0.005, 0.185)];
     flag(b, [0.03, 0.0, -0.02], &cloth, "cloth_madder", 0.3);
+    // Paving stones torn up to throw, a pitchfork ready to hand, and a fire in the barrel to
+    // see the night through.
+    let (stone, light) = (b.color("rock_mid"), b.color("rock_light"));
+    for (x, z, turn) in [
+        (0.02, 0.07, 0.2),
+        (0.05, 0.08, 1.0),
+        (0.035, 0.095, 0.6),
+        (-0.04, 0.09, 1.4),
+    ] {
+        b.block([x, 0.0, z], turn, [0.016, 0.01, 0.014], stone, Some(light));
+    }
+    super::tools::pitchfork(
+        b,
+        &super::Frame::at([0.17, 0.0, 0.03], super::tools::U, 0.18, 0.7),
+    );
+    flame(b, [-0.14, 0.05, -0.01], 0.45, 0.1);
 }
 
 fn war_camp(b: &mut Builder) {

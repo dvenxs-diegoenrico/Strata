@@ -1,6 +1,7 @@
 //! Tools of the trades (DESIGN §7 and the six professions of the art pipeline): each is written
 //! once, upright with its handle along +y, in "figure units" (a person is 16 units tall), and a
 //! `Frame` stands it on the ground for the catalog or puts it in a figure's hand.
+use super::shapes::ball;
 use super::{extrude, Builder, Frame, Model};
 
 /// One figure unit in world units: a person (16 units) is 0.075 tall, as in `people::HEIGHT`.
@@ -240,6 +241,22 @@ pub(crate) fn hammer(b: &mut Builder, f: &Frame) {
             face,
         );
     }
+    // The wedge that holds the head on, and a band cut round each end of it by the smith.
+    let (wedge, band) = (b.color("wood_light"), b.color("rock_mid"));
+    b.beam(
+        f.p(-0.45, 10.25, 0.0),
+        f.p(0.45, 10.25, 0.0),
+        0.55 * f.scale,
+        wedge,
+    );
+    for side in [-1.0, 1.0] {
+        b.beam(
+            f.p(side * 1.3, 9.2, 0.0),
+            f.p(side * 1.5, 9.2, 0.0),
+            2.12 * f.scale,
+            band,
+        );
+    }
 }
 
 pub(crate) fn pick(b: &mut Builder, f: &Frame) {
@@ -342,6 +359,11 @@ pub(crate) fn bucket(b: &mut Builder, f: &Frame) {
             rope,
         );
     }
+    // A second hoop near the foot, a wooden grip on the rope, and light on the water.
+    b.prism(f.p(0.0, 0.5, 0.0), 2.58 * k, 0.45 * k, 8, hoop, hoop, 0.0);
+    let (grip, shine) = (b.color("wood_light"), b.color("water_foam"));
+    b.beam(f.p(-0.9, 5.8, 0.0), f.p(0.9, 5.8, 0.0), 0.65 * k, grip);
+    b.prism(f.p(0.5, 3.8, -0.4), 0.8 * k, 0.04 * k, 6, shine, shine, 0.3);
 }
 
 pub(crate) fn mortar(b: &mut Builder, f: &Frame) {
@@ -356,6 +378,14 @@ pub(crate) fn mortar(b: &mut Builder, f: &Frame) {
     b.prism(f.p(0.0, 2.8, 0.0), 1.5 * k, 0.12 * k, 8, herb, herb, 0.3);
     let pestle = b.color("bone");
     b.beam(f.p(0.4, 2.6, 0.0), f.p(2.6, 6.0, 0.8), 0.9 * k, pestle);
+    // A band turned round the bowl, sprigs of the herb waiting on its rim, and the end of the
+    // pestle worn pale by the hand.
+    let (band, worn) = (b.color("rock_mid"), b.color("rock_light"));
+    b.prism(f.p(0.0, 1.5, 0.0), 2.46 * k, 0.3 * k, 8, band, band, 0.0);
+    for (x, z) in [(-1.9, 0.6), (-1.5, -1.3)] {
+        b.cone(f.p(x, 2.8, z), 0.45 * k, 0.9 * k, 4, herb, x);
+    }
+    b.beam(f.p(2.25, 5.45, 0.67), f.p(2.6, 6.0, 0.8), 1.05 * k, worn);
 }
 
 pub(crate) fn scale(b: &mut Builder, f: &Frame) {
@@ -432,6 +462,10 @@ pub(crate) fn torch(b: &mut Builder, f: &Frame) {
         glow,
         0.0,
     );
+    // Cord binds the pitch-soaked rag above and below.
+    let cord = b.color("thatch_dark");
+    b.prism(f.p(0.0, 7.5, 0.0), 1.0 * k, 0.25 * k, 6, cord, cord, 0.0);
+    b.prism(f.p(0.0, 8.5, 0.0), 1.0 * k, 0.2 * k, 6, cord, cord, 0.0);
 }
 
 /// The flag of a town at war or of a rebellion: a pole and a cloth that hangs to the right.
@@ -461,13 +495,53 @@ pub(crate) fn banner(b: &mut Builder, f: &Frame) {
         0.2,
         trim,
     );
+    // The town's device sewn on both faces, a gilt finial and two tassels that swing.
+    for (z0, z1) in [(-0.24, -0.16), (0.16, 0.24)] {
+        extrude(
+            b,
+            f,
+            &[
+                (2.1, 13.4 + fly * 0.35),
+                (3.0, 12.5 + fly * 0.5),
+                (3.9, 13.6 + fly * 0.6),
+                (3.0, 14.6 + fly * 0.45),
+            ],
+            z0,
+            z1,
+            trim,
+        );
+    }
+    let k = f.scale;
+    b.cone(f.p(0.0, 17.1, 0.0), 0.7 * k, 1.3 * k, 4, trim, 0.4);
+    let swing = 0.4 * b.wave(0.3);
+    for x in [1.2, 4.8] {
+        b.beam(f.p(x, 16.5, 0.0), f.p(x + swing, 15.3, 0.0), 0.3 * k, trim);
+    }
 }
 
 /// All a household carries when it flees: a sack tied to a stick.
 pub(crate) fn bundle(b: &mut Builder, f: &Frame) {
     handle(b, f, 0.0, 12.0, "wood_light");
-    let (sack, knot) = (b.color("cloth_undyed"), b.color("cloth_undyed_dark"));
+    let (sack, knot, patch) = (
+        b.color("cloth_undyed"),
+        b.color("cloth_undyed_dark"),
+        b.color("cloth_madder"),
+    );
     let k = f.scale;
-    b.prism(f.p(0.0, 9.2, -1.6), 2.2 * k, 2.6 * k, 6, sack, sack, 0.3);
-    b.cone(f.p(0.0, 11.8, -1.6), 2.2 * k, 1.0 * k, 6, knot, 0.3);
+    // Everything a person owns, tied in a cloth: round and full, knotted over the stick, and
+    // patched.
+    ball(
+        b,
+        f.p(0.0, 10.3, -1.6),
+        [2.3 * k, 1.9 * k, 2.3 * k],
+        0.0,
+        [knot, sack, sack],
+    );
+    b.cone(f.p(0.0, 11.9, -1.6), 0.9 * k, 1.0 * k, 5, knot, 0.3);
+    b.beam(
+        f.p(-0.8, 10.2, -3.85),
+        f.p(0.6, 10.2, -3.85),
+        0.9 * k,
+        patch,
+    );
 }

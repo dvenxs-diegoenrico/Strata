@@ -2819,4 +2819,9 @@ obra, condición `Wound`) salvo las crías y las mascotas, que son decorado y si
 empezó cada una, así que solo las obras ordenadas (granja, pesquería) se ven a medio hacer. Los muertos por accidente
 (incendio, volcán) solo se ven por su tumba. No se ha visto en la isla a un herido ni una obra en cada etapa: están
 probados y vistos en el catálogo.
-**Siguiente.** Medir el rendimiento con una GPU real; herramientas, desastres y terrenos no han tenido el repaso de cerca.
+**Herramientas, desastres y terrenos, de cerca.** Con esto los nueve grupos del kit han tenido el repaso. Los terrenos
+eran el grupo más flojo y son los que más cambian: `kit::set` dibuja un modelo del kit dentro de otro, así que una losa
+de bosque lleva pinos de verdad y el mar una barca de verdad, a su escala. Detalle en `docs/MODELOS.md`.
+**Preguntas abiertas.** Los terrenos son láminas del catálogo: la isla se dibuja con su relieve, no con estas losas,
+así que este trabajo no se ve jugando. A escala real los adornos de una losa son muy pequeños.
+**Siguiente.** Medir el rendimiento con una GPU real; decidir si la isla debe usar las losas del kit.

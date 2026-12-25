@@ -223,6 +223,24 @@ objetos (`animales_de_cerca.png`, `objetos_de_cerca_1.png` a `_3.png`):
   hombros que redondean el arranque de la manga, el bajo del pantalón vuelto sobre el zapato y un bolsillo; las
   cabezas descubiertas, la raya y un mechón; la gorra, banda, copa caída y visera; pañuelo y capucha, copa redonda; el
   casco, brillo, protector de nariz y remaches.
+- **Terrenos** (`terrenos_de_cerca_1.png`, `_2.png`). Eran losas con cuatro adornos. Ahora llevan modelos del propio
+  kit a su tamaño real (`kit::set` dibuja un modelo dentro de otro): una barca de pesca y una gaviota en su roca en el
+  mar; una palmera y un bote varado en la costa, con la espuma que va y viene; red tendida, conchas y huellas en la
+  playa; una oveja, flores y mariposas en la pradera; espantapájaros, azada y cesta en el campo; pinos de ramas
+  caídas, un tocón, un tronco caído con musgo y setas en el bosque; nenúfares, una garza que pesca y un árbol muerto
+  en el pantano; un puente de tablas y piedras con su remolino en el río; un carro y un poste en el camino; un cactus
+  y unos huesos en el matorral; un mojón y un sendero en las colinas; estratos, una cascada y su poza en el
+  acantilado; riscos, neveros y pedrera en la montaña; riscos, ventisqueros y un pino cargado en la cumbre; rescoldos
+  y una chimenea sola en la ceniza; salpicaduras en la lava.
+- **Desastres** (`desastres_de_cerca_1.png`, `_2.png`). La pira lleva flores y una corona, arde por las cuatro
+  esquinas y humea; la boca de lava escupe y humea; en la casa inundada flota un barril, el agua hace crestas y un
+  bote ha llegado a la puerta; el campo agrietado tiene la calavera de una res, un arbusto seco y polvo que corre;
+  la barricada, adoquines arrancados, una horca y fuego en el barril; la casa calcinada aún humea. Casa en llamas,
+  casa bajo la ceniza, columna de humo, plaga, cuarentena y campamento aguantaron.
+- **Herramientas** (`herramientas_de_cerca_1.png`, `_2.png`). Aguantaban casi todas. El martillo gana la cuña y dos
+  bandas; el cubo, otro aro, un asidero y brillo en el agua; el mortero, una banda, ramitos y el mango gastado; la
+  antorcha, sus ataduras; el estandarte, la divisa cosida, un remate y borlas que se mecen; el hatillo es redondo,
+  anudado y remendado.
 - **Algo vivo sobre lo quieto.** Un gorrión en la valla, una gaviota en el muelle y un cuervo en el espantapájaros
   giran la cabeza; el gallardete ondea, los juncos se mecen y la vela de la tumba tiembla.
 

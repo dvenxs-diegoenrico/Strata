@@ -2,6 +2,8 @@
 //! tells elevation, fertility, water and hazard). Each is a hex column like those of `relief`,
 //! with the few shapes that make the biome readable from far away. Water, lava and the river
 //! move; grass and reeds bend in the wind.
+use super::set;
+use super::shapes::{ball, boughs, leafy, tube};
 use super::{Builder, Model, Point};
 
 /// Half the width of a tile across its corners, so tiles stand apart on a sheet.
@@ -149,29 +151,89 @@ fn tuft(b: &mut Builder, at: Point, height: f32, color: &str) {
 
 /// A small conifer, for forests and hillsides.
 fn conifer(b: &mut Builder, at: Point, size: f32) {
-    let (trunk, low, high) = (
+    let (trunk, low, mid, high) = (
         b.color("wood_dark"),
         b.color("leaf_dark"),
         b.color("leaf_mid"),
+        b.color("leaf_light"),
     );
     let lean = 0.008 * size * b.wave(at[0] + at[2] * 2.0);
-    b.beam(at, [at[0], at[1] + 0.05 * size, at[2]], 0.016 * size, trunk);
-    b.cone(
-        [at[0] + lean * 0.5, at[1] + 0.035 * size, at[2]],
-        0.05 * size,
-        0.08 * size,
-        6,
-        low,
-        0.2,
+    b.beam(at, [at[0], at[1] + 0.05 * size, at[2]], 0.014 * size, trunk);
+    // Three tiers of drooping boughs, as the kit's pine has five: a tile holds a whole wood.
+    for (n, (y, r, h, color)) in [
+        (0.032, 0.054, 0.058, low),
+        (0.07, 0.041, 0.054, mid),
+        (0.104, 0.027, 0.056, high),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let tones = [b.shade(color), color, b.tint(color)];
+        boughs(
+            b,
+            [at[0] + lean * (n + 1) as f32 / 3.0, at[1] + y * size, at[2]],
+            r * size,
+            h * size,
+            6,
+            n as f32 * 0.5 + at[0] * 9.0,
+            tones,
+        );
+    }
+}
+
+/// A stone that has lain where it is long enough to gather moss on its top.
+fn rock(b: &mut Builder, at: Point, size: f32, turn: f32) {
+    let (stone, light, moss) = (
+        b.color("rock_mid"),
+        b.color("rock_light"),
+        b.color("grass_dark"),
     );
-    b.cone(
-        [at[0] + lean, at[1] + 0.085 * size, at[2]],
-        0.036 * size,
-        0.07 * size,
-        6,
-        high,
-        0.7,
+    b.prism(at, size, size * 0.8, 5, stone, light, turn);
+    b.prism(
+        [at[0] + size * 0.9, at[1], at[2] + size * 0.5],
+        size * 0.5,
+        size * 0.45,
+        5,
+        stone,
+        light,
+        turn + 1.0,
     );
+    b.prism(
+        [at[0] - size * 0.1, at[1] + size * 0.8, at[2]],
+        size * 0.6,
+        size * 0.08,
+        5,
+        moss,
+        moss,
+        turn,
+    );
+}
+
+/// A butterfly over a flower: two wings that open and close through the loop.
+fn butterfly(b: &mut Builder, at: Point, color: &str, beat: f32) {
+    let color = b.color(color);
+    let open = 0.009 * (0.4 + 0.6 * b.wave(beat).abs());
+    let rise = 0.004 * b.wave(beat + 0.3);
+    let body = [at[0], at[1] + rise, at[2]];
+    for side in [-1.0, 1.0] {
+        super::buildings::card(
+            b,
+            &[
+                body,
+                [
+                    body[0] + side * open,
+                    body[1] + 0.012 - open * 0.6,
+                    body[2] - 0.006,
+                ],
+                [
+                    body[0] + side * open,
+                    body[1] + 0.012 - open * 0.6,
+                    body[2] + 0.007,
+                ],
+            ],
+            color,
+        );
+    }
 }
 
 /// A crest of foam on water: a short bar that rides the swell.
@@ -202,6 +264,24 @@ fn sea(b: &mut Builder) {
     {
         crest(b, [x, top, z], 0.1, n as f32 * 0.21);
     }
+    // A fishing boat is out, and a gull keeps a rock the swell breaks on.
+    set(
+        b,
+        "prop_fishing_boat",
+        [0.05, top - 0.006, -0.03],
+        0.5,
+        0.85,
+    );
+    let (stone, wet, foam) = (
+        b.color("rock_mid"),
+        b.color("rock_dark"),
+        b.color("water_foam"),
+    );
+    b.prism([-0.23, top, 0.17], 0.04, 0.032, 5, wet, stone, 0.4);
+    b.prism([-0.19, top, 0.2], 0.022, 0.018, 5, wet, stone, 1.2);
+    let wash = 0.006 * b.wave(0.4);
+    b.prism([-0.23, top, 0.17], 0.052 + wash, 0.003, 7, foam, foam, 0.2);
+    set(b, "nature_gull", [-0.23, top + 0.032, 0.17], 1.1, 1.2);
 }
 
 fn coast(b: &mut Builder) {
@@ -215,6 +295,35 @@ fn coast(b: &mut Builder) {
         .enumerate()
     {
         crest(b, [x, top, z], 0.12, n as f32 * 0.3);
+    }
+    // A palm leans over the spit, a boat is drawn up on it, and the surf leaves a line of
+    // foam along its edge that comes and goes.
+    set(b, "nature_palm", [-0.02, sand, -0.24], 0.7, 0.8);
+    set(b, "prop_rowboat", [-0.06, sand, -0.1], 0.5, 1.0);
+    let foam = b.color("water_foam");
+    let wash = 0.008 * b.wave(0.1);
+    for (from, to) in [
+        ([-0.26, -0.06], [-0.1, 0.03]),
+        ([-0.1, 0.03], [0.08, -0.04]),
+    ] {
+        strip(
+            b,
+            [from[0], from[1] + wash],
+            [to[0], to[1] + wash],
+            0.016,
+            top + 0.003,
+            foam,
+        );
+    }
+    let star = b.color("cloth_madder_light");
+    for k in 0..5 {
+        let a = k as f32 * std::f32::consts::TAU / 5.0;
+        b.beam(
+            [0.0, sand + 0.002, -0.2],
+            [0.014 * a.cos(), sand + 0.002, -0.2 + 0.014 * a.sin()],
+            0.005,
+            star,
+        );
     }
 }
 
@@ -231,6 +340,43 @@ fn beach(b: &mut Builder) {
         0.014,
         wood,
     );
+    // A palm on the dune, a net hung to dry between two poles, shells, and the footprints of
+    // whoever went down to the water.
+    set(b, "nature_palm", [0.17, dune, -0.06], 2.4, 0.85);
+    let (pole, net, pink, print) = (
+        b.color("wood_dark"),
+        b.color("dust"),
+        b.color("cloth_madder_light"),
+        b.color("sand_dark"),
+    );
+    for x in [-0.24, -0.1] {
+        b.beam([x, top, -0.12], [x, top + 0.07, -0.12], 0.008, pole);
+    }
+    let sag = 0.006 * b.wave(0.2);
+    super::buildings::card(
+        b,
+        &[
+            [-0.24, top + 0.066, -0.12],
+            [-0.1, top + 0.066, -0.12],
+            [-0.1, top + 0.02, -0.11 + sag],
+            [-0.24, top + 0.016, -0.11 + sag],
+        ],
+        net,
+    );
+    for (x, z, color) in [(-0.05, 0.08, pink), (0.2, 0.14, shell), (0.05, 0.02, pink)] {
+        b.cone([x, top, z], 0.009, 0.006, 5, color, x * 30.0);
+    }
+    for n in 0..5 {
+        let side = if n % 2 == 0 { -0.012 } else { 0.012 };
+        let z = -0.02 + n as f32 * 0.045;
+        b.block(
+            [-0.16 + side, top, z],
+            0.2,
+            [0.012, 0.0015, 0.02],
+            print,
+            Some(print),
+        );
+    }
 }
 
 fn meadow(b: &mut Builder) {
@@ -258,6 +404,22 @@ fn meadow(b: &mut Builder) {
         b.cone([x, top, z], 0.014, 0.03, 4, petal, 0.0);
         b.cone([x, top + 0.026, z], 0.006, 0.012, 4, heart, 0.5);
     }
+    // A sheep grazes, a mossy stone lies in the grass, more flowers have opened and
+    // butterflies work them.
+    set(b, "animal_sheep", [0.14, top, 0.1], 2.2, 1.0);
+    rock(b, [-0.22, top, -0.02], 0.03, 0.4);
+    let (white, blue) = (b.color("bone"), b.color("cloth_indigo_light"));
+    for (x, z, color) in [
+        (-0.02, -0.14, white),
+        (0.1, -0.08, blue),
+        (-0.14, 0.2, white),
+        (0.24, 0.16, blue),
+    ] {
+        b.beam([x, top, z], [x, top + 0.018, z], 0.004, heart);
+        b.cone([x, top + 0.016, z], 0.009, 0.01, 5, color, x * 20.0);
+    }
+    butterfly(b, [0.02, top + 0.05, 0.03], "pale_gold", 0.0);
+    butterfly(b, [-0.14, top + 0.045, 0.0], "bone", 0.37);
 }
 
 fn farmland(b: &mut Builder) {
@@ -275,6 +437,26 @@ fn farmland(b: &mut Builder) {
             b.beam([x, top + 0.02, z], [x + lean, top + 0.055, z], 0.012, crop);
         }
     }
+    // A scarecrow watches the rows, a hoe was left standing at the end of one and a basket
+    // waits for what is pulled.
+    set(b, "prop_scarecrow", [0.02, top + 0.012, 0.0], 0.4, 1.0);
+    super::tools::hoe(
+        b,
+        &super::Frame::at([-0.2, top, 0.14], super::tools::U, 0.2, 1.0),
+    );
+    let (wicker, rim, green) = (
+        b.color("thatch_mid"),
+        b.color("thatch_dark"),
+        b.color("leaf_light"),
+    );
+    b.prism([0.2, top, 0.14], 0.02, 0.016, 8, wicker, rim, 0.0);
+    leafy(
+        b,
+        [0.2, top + 0.02, 0.14],
+        [0.016, 0.008, 0.016],
+        0.3,
+        [green; 3],
+    );
 }
 
 fn forest(b: &mut Builder) {
@@ -288,6 +470,40 @@ fn forest(b: &mut Builder) {
         (0.04, 0.22, 1.4),
     ] {
         conifer(b, [x, top, z], size);
+    }
+    // The floor of the wood: a stump where one was felled, a fallen trunk with moss on it,
+    // undergrowth and mushrooms.
+    set(b, "nature_stump", [0.24, top, -0.1], 0.8, 0.7);
+    let (bark, moss, cap, stalk) = (
+        b.color("wood_dark"),
+        b.color("grass_mid"),
+        b.color("terracotta"),
+        b.color("bone"),
+    );
+    tube(
+        b,
+        &[
+            ([-0.3, top + 0.012, 0.24], 0.014),
+            ([-0.12, top + 0.014, 0.3], 0.011),
+        ],
+        6,
+        bark,
+    );
+    leafy(
+        b,
+        [-0.22, top + 0.026, 0.265],
+        [0.03, 0.006, 0.012],
+        0.4,
+        [moss; 3],
+    );
+    let under = b.color("leaf_dark");
+    let tones = [b.shade(under), under, b.tint(under)];
+    for (x, z) in [(0.14, 0.14), (-0.3, -0.02), (0.02, -0.28)] {
+        leafy(b, [x, top + 0.014, z], [0.03, 0.016, 0.026], x * 9.0, tones);
+    }
+    for (x, z) in [(0.1, 0.28), (0.13, 0.3), (-0.1, 0.12)] {
+        b.beam([x, top, z], [x, top + 0.01, z], 0.004, stalk);
+        b.cone([x, top + 0.009, z], 0.008, 0.006, 6, cap, 0.2);
     }
 }
 
@@ -313,6 +529,73 @@ fn marsh(b: &mut Builder) {
             head,
         );
     }
+    // Lily pads lie on the pools, one in flower; a heron stands in the shallows and a dead
+    // tree leans where the ground went under.
+    let (pad, bloom, grey, pale, snag, bill) = (
+        b.color("leaf_light"),
+        b.color("bone"),
+        b.color("rock_mid"),
+        b.color("rock_light"),
+        b.color("wood_dark"),
+        b.color("pale_gold"),
+    );
+    for (x, z, r) in [
+        (-0.14, 0.02, 0.022),
+        (-0.06, 0.1, 0.018),
+        (0.17, -0.12, 0.02),
+        (-0.16, 0.11, 0.014),
+    ] {
+        b.prism([x, top + 0.004, z], r, 0.0015, 7, pad, pad, x * 20.0);
+    }
+    b.cone([-0.14, top + 0.0055, 0.02], 0.008, 0.008, 5, bloom, 0.4);
+    // The heron: long legs, a grey body, an S of a neck and a spear of a bill that dips.
+    let dip = 0.012 * (b.wave(0.0)).max(0.0);
+    let at = [0.13, top, -0.06];
+    for dx in [-0.004, 0.004] {
+        b.beam(
+            [at[0] + dx, at[1], at[2]],
+            [at[0] + dx, at[1] + 0.032, at[2]],
+            0.0022,
+            bill,
+        );
+    }
+    ball(
+        b,
+        [at[0], at[1] + 0.04, at[2]],
+        [0.009, 0.009, 0.016],
+        0.3,
+        [grey, grey, pale],
+    );
+    let head = [at[0], at[1] + 0.068 - dip, at[2] + 0.02 + dip * 0.5];
+    tube(
+        b,
+        &[
+            ([at[0], at[1] + 0.045, at[2] + 0.012], 0.004),
+            ([at[0], at[1] + 0.058, at[2] + 0.008], 0.003),
+            (head, 0.003),
+        ],
+        4,
+        pale,
+    );
+    b.beam(
+        head,
+        [head[0], head[1] - 0.004, head[2] + 0.02],
+        0.0028,
+        bill,
+    );
+    b.beam([-0.26, top, 0.16], [-0.23, top + 0.13, 0.17], 0.014, snag);
+    b.beam(
+        [-0.24, top + 0.08, 0.167],
+        [-0.19, top + 0.11, 0.15],
+        0.007,
+        snag,
+    );
+    b.beam(
+        [-0.235, top + 0.1, 0.168],
+        [-0.28, top + 0.125, 0.19],
+        0.006,
+        snag,
+    );
 }
 
 fn river(b: &mut Builder) {
@@ -351,6 +634,56 @@ fn river(b: &mut Builder) {
     }
     tuft(b, [-0.18, top, -0.2], 0.04, "grass_hi");
     tuft(b, [0.2, top, 0.22], 0.04, "grass_hi");
+    // A plank bridge crosses where the banks are near, stones stand in the current with the
+    // water curling round them, and reeds grow on the bank.
+    let (plank, post, stone, wet) = (
+        b.color("wood_light"),
+        b.color("wood_dark"),
+        b.color("rock_light"),
+        b.color("rock_mid"),
+    );
+    let (x, z0, z1) = (-0.01, -0.1, 0.14);
+    for dx in [-0.03, 0.03] {
+        b.beam(
+            [x + dx, top + 0.022, z0],
+            [x + dx, top + 0.022, z1],
+            0.007,
+            post,
+        );
+        for z in [z0, z1] {
+            b.beam([x + dx, top, z], [x + dx, top + 0.045, z], 0.008, post);
+        }
+        b.beam(
+            [x + dx, top + 0.045, z0],
+            [x + dx, top + 0.045, z1],
+            0.005,
+            post,
+        );
+    }
+    for n in 0..7 {
+        let z = z0 + 0.02 + n as f32 * (z1 - z0 - 0.04) / 6.0;
+        b.block(
+            [x, top + 0.024, z],
+            0.0,
+            [0.07, 0.004, 0.026],
+            plank,
+            Some(plank),
+        );
+    }
+    for (n, (sx, sz)) in [(0.2, 0.03), (0.25, 0.0), (-0.22, 0.02)]
+        .into_iter()
+        .enumerate()
+    {
+        b.prism([sx, top + 0.003, sz], 0.014, 0.012, 5, wet, stone, n as f32);
+        let curl = 0.004 * b.wave(n as f32 * 0.3);
+        b.beam(
+            [sx + 0.016, top + 0.008, sz - 0.01],
+            [sx + 0.03 + curl, top + 0.008, sz],
+            0.005,
+            foam,
+        );
+    }
+    set(b, "nature_reeds", [-0.2, top, 0.16], 0.4, 0.45);
 }
 
 fn road(b: &mut Builder) {
@@ -364,6 +697,14 @@ fn road(b: &mut Builder) {
     b.prism([0.1, top, 0.14], 0.022, 0.04, 5, stone, stone, 0.3);
     tuft(b, [-0.15, top, -0.18], 0.04, "grass_hi");
     tuft(b, [-0.2, top, 0.2], 0.04, "grass_hi");
+    // A cart is on its way, a signpost names where the road goes and the grass grows long
+    // on the crown between the ruts.
+    set(b, "prop_cart", [-0.1, top + 0.004, 0.0], 0.0, 1.0);
+    set(b, "prop_signpost", [0.2, top, -0.14], 0.3, 1.0);
+    for (gx, gz) in [(0.12, 0.0), (0.24, 0.005), (-0.3, -0.004)] {
+        tuft(b, [gx, top + 0.004, gz], 0.018, "grass_light");
+    }
+    rock(b, [-0.24, top, -0.2], 0.022, 0.8);
 }
 
 fn scrub(b: &mut Builder) {
@@ -381,16 +722,49 @@ fn scrub(b: &mut Builder) {
     ] {
         let lean = 0.006 * b.wave(x * 2.0 + z);
         b.beam([x, top, z], [x, top + 0.02 * size, z], 0.012, twig);
-        b.crown(
-            [x + lean, top + 0.012 * size, z],
-            0.045 * size,
-            0.06 * size,
-            bush,
+        let tones = [b.shade(bush), bush, b.tint(bush)];
+        leafy(
+            b,
+            [x + lean, top + 0.03 * size, z],
+            [0.042 * size, 0.024 * size, 0.038 * size],
             x * 9.0,
+            tones,
         );
     }
     b.prism([0.0, top, 0.0], 0.03, 0.025, 5, stone, stone, 0.5);
     tuft(b, [-0.24, top, 0.08], 0.035, "thatch_mid");
+    // A cactus stands over the brush, and the bones of something that did not find water
+    // lie bleaching.
+    set(b, "nature_cactus", [0.24, top, -0.04], 0.6, 0.75);
+    let bone = b.color("bone");
+    for (n, dz) in [-0.012, -0.004, 0.004, 0.012].into_iter().enumerate() {
+        let arch = 0.012 + 0.003 * (n % 2) as f32;
+        b.beam(
+            [-0.05, top, -0.2 + dz],
+            [-0.05, top + arch, -0.2 + dz],
+            0.003,
+            bone,
+        );
+        b.beam(
+            [-0.05, top + arch, -0.2 + dz],
+            [-0.02, top + arch * 0.6, -0.2 + dz],
+            0.003,
+            bone,
+        );
+    }
+    b.beam(
+        [-0.06, top + 0.004, -0.22],
+        [-0.01, top + 0.004, -0.18],
+        0.004,
+        bone,
+    );
+    b.block(
+        [-0.075, top, -0.225],
+        0.6,
+        [0.014, 0.01, 0.01],
+        bone,
+        Some(bone),
+    );
 }
 
 fn hills(b: &mut Builder) {
@@ -407,6 +781,35 @@ fn hills(b: &mut Builder) {
     conifer(b, [0.2, top, 0.18], 1.2);
     conifer(b, [0.12, first, -0.12], 1.0);
     tuft(b, [-0.1, second, -0.08], 0.035, "grass_light");
+    // A cairn marks the top, a path of bare earth climbs to it, and stones show through the
+    // turf of the slopes.
+    let (stone, light, path) = (
+        b.color("rock_mid"),
+        b.color("rock_light"),
+        b.color("soil_light"),
+    );
+    for (n, r) in [0.016_f32, 0.012, 0.008].into_iter().enumerate() {
+        b.prism(
+            [-0.06, second + n as f32 * 0.011, -0.04],
+            r,
+            0.011,
+            5,
+            stone,
+            light,
+            n as f32,
+        );
+    }
+    for (x, y, z) in [
+        (0.22, top, -0.02),
+        (0.14, top, 0.06),
+        (0.08, first, 0.02),
+        (0.0, first, -0.01),
+    ] {
+        b.block([x, y, z], x * 6.0, [0.03, 0.002, 0.02], path, Some(path));
+    }
+    rock(b, [-0.26, top, 0.1], 0.026, 0.3);
+    rock(b, [0.02, first, 0.12], 0.016, 1.1);
+    tuft(b, [0.26, top, 0.04], 0.03, "grass_hi");
 }
 
 fn cliff(b: &mut Builder) {
@@ -424,6 +827,52 @@ fn cliff(b: &mut Builder) {
     conifer(b, [0.14, low + 0.26, -0.18], 1.1);
     let stone = b.color("rock_light");
     b.prism([0.05, low, 0.2], 0.03, 0.03, 5, stone, stone, 0.2);
+    // The wall shows its beds of rock, a fall of water comes over it into a pool at the
+    // foot, and a gull has the ledge.
+    let (water, pool, foam) = (
+        b.color("water_shallow"),
+        b.color("water_mid"),
+        b.color("water_foam"),
+    );
+    for y in [0.07, 0.15, 0.21] {
+        b.block(
+            [0.0, low + y, -0.14],
+            0.0,
+            [0.604, 0.008, 0.304],
+            rock,
+            None,
+        );
+    }
+    b.block(
+        [0.24, low, -0.14],
+        0.0,
+        [0.05, 0.262, 0.31],
+        water,
+        Some(water),
+    );
+    b.prism([0.24, low, 0.05], 0.06, 0.004, 8, pool, water, 0.0);
+    let fall = b.phase();
+    for n in 0..3 {
+        let y = low + 0.26 * (1.0 - ((n as f32 + fall) / 3.0));
+        b.block(
+            [0.24, y - 0.01, 0.012],
+            0.0,
+            [0.036, 0.02, 0.004],
+            foam,
+            Some(foam),
+        );
+    }
+    let churn = 0.008 * b.wave(0.2);
+    b.prism(
+        [0.24, low + 0.004, 0.03],
+        0.03 + churn,
+        0.003,
+        7,
+        foam,
+        foam,
+        0.3,
+    );
+    set(b, "nature_gull", [-0.12, low + 0.12, 0.03], 0.6, 1.2);
 }
 
 fn mountain(b: &mut Builder) {
@@ -441,6 +890,33 @@ fn mountain(b: &mut Builder) {
     b.cone([-0.05, second, -0.05], 0.14, 0.2, 6, peak, 0.4);
     conifer(b, [0.24, top, 0.14], 1.0);
     conifer(b, [-0.26, top, 0.1], 0.9);
+    // Crags break the terraces, snow lies in the gullies near the top and scree has come
+    // down to the foot.
+    let (dark, mid, white) = (
+        b.color("rock_dark"),
+        b.color("rock_mid"),
+        b.color("water_foam"),
+    );
+    for (x, y, z, r, h, turn) in [
+        (0.27, top, -0.2, 0.05, 0.15, 0.2),
+        (-0.31, top, -0.1, 0.045, 0.12, 1.1),
+        (0.16, first, 0.2, 0.045, 0.11, 0.7),
+        (-0.24, first, 0.1, 0.04, 0.09, 1.6),
+    ] {
+        b.cone([x, y, z], r, h, 5, if h > 0.1 { mid } else { dark }, turn);
+    }
+    for (x, z, r) in [(-0.02, 0.02, 0.03), (-0.1, -0.02, 0.022)] {
+        b.prism([x, second, z], r, 0.004, 6, white, white, x * 9.0);
+    }
+    b.cone([-0.05, second + 0.15, -0.05], 0.036, 0.052, 6, white, 0.4);
+    for (x, z, r) in [
+        (0.3, 0.06, 0.018),
+        (0.26, 0.12, 0.012),
+        (-0.06, 0.3, 0.016),
+        (0.02, 0.32, 0.01),
+    ] {
+        b.prism([x, top, z], r, r * 0.7, 5, dark, mid, x * 7.0);
+    }
 }
 
 fn snow(b: &mut Builder) {
@@ -458,6 +934,21 @@ fn snow(b: &mut Builder) {
     b.cone([-0.03, second, -0.03], 0.14, 0.14, 6, rock, 0.4);
     b.cone([-0.03, second + 0.09, -0.03], 0.055, 0.1, 6, white, 0.4);
     b.prism([0.22, top, 0.16], 0.05, 0.02, 6, white, white, 0.2);
+    // Crags of bare rock stand out of the snow, drifts lie against them in blue shadow, and
+    // one pine holds on at the tree line under its load.
+    let (shade, dark) = (b.color("water_shallow"), b.color("rock_mid"));
+    for (x, y, z, r, h, turn) in [
+        (0.27, top, -0.2, 0.05, 0.15, 0.3),
+        (-0.31, top, -0.1, 0.045, 0.12, 1.2),
+        (0.16, first, 0.18, 0.04, 0.1, 0.8),
+    ] {
+        b.cone([x, y, z], r, h, 5, dark, turn);
+        b.cone([x, y + h * 0.62, z], r * 0.42, h * 0.4, 5, white, turn);
+    }
+    for (x, z, r) in [(-0.3, 0.16, 0.045), (0.08, 0.33, 0.035), (0.33, 0.05, 0.03)] {
+        b.prism([x, top, z], r, 0.012, 6, shade, white, x * 5.0);
+    }
+    set(b, "nature_snow_pine", [-0.12, top, 0.31], 0.3, 0.7);
 }
 
 fn ash(b: &mut Builder) {
@@ -480,6 +971,35 @@ fn ash(b: &mut Builder) {
     );
     let stone = b.color("rock_dark");
     b.prism([0.18, top, 0.16], 0.035, 0.03, 5, stone, stone, 0.6);
+    // The ash is still warm in places: embers glow and fade under it, thin smoke rises, and a
+    // chimney is all that stands of a house.
+    let (ember, brick, soot) = (
+        b.color("lava_hot"),
+        b.color("rock_mid"),
+        b.color("soft_black"),
+    );
+    for (n, (x, z)) in [(-0.14, 0.12), (-0.08, 0.06), (0.2, -0.02), (0.0, 0.24)]
+        .into_iter()
+        .enumerate()
+    {
+        let glow = 0.006 + 0.004 * b.wave(n as f32 * 0.23);
+        b.prism([x, top + 0.011, z], glow, 0.002, 5, ember, ember, n as f32);
+    }
+    b.block(
+        [-0.02, top, -0.2],
+        0.2,
+        [0.04, 0.11, 0.035],
+        brick,
+        Some(soot),
+    );
+    b.block(
+        [-0.02, top, -0.2],
+        0.2,
+        [0.075, 0.016, 0.06],
+        brick,
+        Some(brick),
+    );
+    super::disasters::smoke(b, [-0.11, top + 0.012, 0.09], 2, 0.35);
 }
 
 fn lava(b: &mut Builder) {
@@ -509,4 +1029,20 @@ fn lava(b: &mut Builder) {
         let ride = 0.004 * b.wave(n as f32 * 0.27);
         b.prism([x, top, z], 0.06, 0.016 + ride, 5, crust, crust, n as f32);
     }
+    // The melt spits where the crust breaks, and smoke rises off the plates.
+    for (n, (x, z)) in [(-0.08, 0.02), (0.06, -0.16), (0.02, 0.2)]
+        .into_iter()
+        .enumerate()
+    {
+        let leap = (b.wave(n as f32 * 0.33)).max(0.0);
+        b.cone([x, top, z], 0.014, 0.012 + 0.03 * leap, 5, melt, n as f32);
+        b.block(
+            [x + 0.012, top + 0.02 + 0.05 * leap, z + 0.006],
+            0.4,
+            [0.006; 3],
+            melt,
+            Some(melt),
+        );
+    }
+    super::disasters::smoke(b, [0.16, top + 0.02, 0.0], 2, 0.4);
 }

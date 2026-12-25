@@ -129,6 +129,14 @@ impl<'a> Builder<'a> {
         }
     }
 
+    /// A fresh builder with the same palette and at the same drawing of the loop: for a model
+    /// drawn inside another.
+    pub(crate) fn child(&self) -> Builder<'a> {
+        let mut child = Builder::new(self.palette);
+        child.step = self.step;
+        child
+    }
+
     /// How far into its loop the model is, 0 to 1 (0 at rest).
     pub(crate) fn phase(&self) -> f32 {
         self.step.map_or(0.0, |step| {

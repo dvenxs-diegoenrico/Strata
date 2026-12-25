@@ -222,6 +222,20 @@ pub fn find(id: &str) -> Option<&'static Model> {
         .find(|model| model.id == id)
 }
 
+/// Draws another model of the kit inside the one being built, at `at`, turned and at `scale`:
+/// a real pine on a forest tile, a real boat on the sea. An id that is not in the kit is
+/// reported like a color that is not in the palette.
+pub(crate) fn set(b: &mut Builder, id: &str, at: Point, yaw: f32, scale: f32) {
+    let Some(model) = find(id) else {
+        b.missing.borrow_mut().push(id.to_string());
+        return;
+    };
+    let mut part = b.child();
+    (model.build)(&mut part);
+    b.missing.borrow_mut().extend(part.missing.take());
+    place_scaled(&mut b.mesh, &part.mesh, at, yaw, scale);
+}
+
 /// Adds `part` to `into`, turned by `yaw` around the vertical axis and set down at `at`.
 pub fn place(into: &mut ReliefMesh, part: &ReliefMesh, at: Point, yaw: f32) {
     place_scaled(into, part, at, yaw, 1.0);
