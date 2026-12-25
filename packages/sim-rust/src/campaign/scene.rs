@@ -253,7 +253,7 @@ impl Campaign {
     /// The houses the founders arrive to (one per household, already standing) and their animals.
     pub(super) fn scene_found(&mut self, world: &World) {
         self.stock_herds(world);
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             let homes = self.occupied_homes(town);
             self.scene.houses[town] = vec![
                 Dwelling {
@@ -281,6 +281,35 @@ impl Campaign {
             });
             self.scene.totals.houses_built += 1;
         }
+    }
+
+    /// The `place`th hamlet of `parent` became the town `town`: its houses are that town's now,
+    /// the parent's later hamlets move up one place, and the herd is shared by head.
+    pub(super) fn scene_charter(&mut self, parent: usize, place: u8, town: usize, permille: u64) {
+        let houses = std::mem::take(&mut self.scene.houses[parent]);
+        for mut house in houses {
+            if house.place == place {
+                house.place = 0;
+                self.scene.houses[town].push(house);
+            } else {
+                if house.place > place {
+                    house.place -= 1;
+                }
+                self.scene.houses[parent].push(house);
+            }
+        }
+        let herd = std::mem::take(&mut self.scene.herds[parent]);
+        for kind in [AnimalKind::Sheep, AnimalKind::Hen] {
+            let animals: Vec<Animal> = herd.iter().copied().filter(|a| a.kind == kind).collect();
+            // The youngest go with the new town; the parent keeps its old breeders.
+            let leaving = (animals.len() as u64 * permille / 1_000) as usize;
+            let keep = animals.len() - leaving;
+            self.scene.herds[parent].extend(&animals[..keep]);
+            self.scene.herds[town].extend(&animals[keep..]);
+        }
+        self.scene.surplus_since[town] = None;
+        self.scene.seen_missing[town] = 0;
+        self.scene.seen_hunger[town] = self.deaths_by_town[town].hunger;
     }
 
     /// Records a death as a disaster's when the event that caused it is one.
@@ -311,13 +340,13 @@ impl Campaign {
     /// Runs at the end of every day: houses weekly, herds monthly.
     pub(super) fn scene_day(&mut self, world: &mut World) {
         // A town that empties loses its herd that day (the island may end before the month does).
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             if world.towns[town].population == 0 {
                 self.scene.herds[town].clear();
             }
         }
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
-            for town in 0..TOWN_COUNT {
+            for town in 0..self.town_count {
                 self.weekly_houses(world, town);
             }
         }
@@ -474,7 +503,7 @@ impl Campaign {
         let rng = streams
             .stream("campaign.herds.stock")
             .expect("stock stream");
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             let people = world.towns[town].population;
             for kind in [AnimalKind::Sheep, AnimalKind::Hen] {
                 let rule = kind_rules(kind);
@@ -498,7 +527,7 @@ impl Campaign {
         // What each herd gives this month, for the husbandry layer.
         let mut food = Vec::new();
         let rng = world.rng.stream("campaign.herds").expect("herd stream");
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             let people = world.towns[town].population;
             let hunger = self.deaths_by_town[town].hunger;
             let famine = hunger > self.scene.seen_hunger[town];

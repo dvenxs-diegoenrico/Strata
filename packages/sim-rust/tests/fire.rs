@@ -40,6 +40,7 @@ const BASE: CampaignOptions = CampaignOptions {
     husbandry: false,
     wounds: false,
     largesse: false,
+    charters: false,
     codes: false,
 };
 const FIRE: CampaignOptions = CampaignOptions { fire: true, ..BASE };

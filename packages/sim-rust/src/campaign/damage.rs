@@ -194,7 +194,7 @@ impl Campaign {
             return;
         }
         let rule = rules();
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             let missing = self.damage[town].homes_missing;
             if missing == 0 {
                 continue;

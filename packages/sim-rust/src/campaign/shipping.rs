@@ -20,6 +20,27 @@ pub fn sea_travel_days(from: usize, to: usize) -> Option<u32> {
     (days > 0).then_some(days)
 }
 
+/// The islands of the founding towns; the slots after them wait for a promoted town.
+pub(super) fn founding_islands() -> [usize; MAX_TOWNS] {
+    std::array::from_fn(|town| TOWN_ISLAND.get(town).copied().unwrap_or(0))
+}
+
+impl Campaign {
+    /// The island a town stands on. A promoted town stands on its parent's.
+    pub fn island(&self, town: usize) -> usize {
+        self.town_island[town]
+    }
+
+    /// Days by sea between two towns in use, `None` on the same island.
+    pub fn sea_days(&self, from: usize, to: usize) -> Option<u32> {
+        if from >= self.town_count || to >= self.town_count {
+            return None;
+        }
+        let days = VOYAGE_DAYS[self.town_island[from]][self.town_island[to]];
+        (days > 0).then_some(days)
+    }
+}
+
 /// A merchant's stake in a cargo: who sails, whose household is paid and what it cost.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MerchantTrip {
@@ -45,7 +66,10 @@ pub struct SeaCargo {
 
 impl World {
     pub fn send_sea_grain(&mut self, from: usize, to: usize) -> Result<SeaCargo, &'static str> {
-        let days = sea_travel_days(from, to).ok_or("La ruta debe conectar dos islas.")?;
+        let days = self
+            .campaign()
+            .and_then(|campaign| campaign.sea_days(from, to))
+            .ok_or("La ruta debe conectar dos islas.")?;
         let grain = self.grain_offer(from, to);
         if grain == 0 {
             return Err("No hay grano disponible para ese envío.");

@@ -133,7 +133,7 @@ impl Campaign {
             return;
         }
         let year = self.day / DAYS_PER_YEAR;
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             if Self::blight_start(world.seed(), town, year) == Some(self.day) {
                 self.event_add(
                     EventKind::Blight,

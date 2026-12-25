@@ -404,6 +404,18 @@ pub(super) struct DiscoveryState {
 }
 
 impl DiscoveryState {
+    /// A promoted town starts with what its parent knows and holds.
+    pub(super) fn found_town(&mut self, parent: usize, town: usize) {
+        for field in &mut self.knowledge {
+            field[town] = field[parent];
+        }
+        for technique in &mut self.held {
+            technique[town] = technique[parent];
+        }
+        self.hungry[town] = 0;
+        self.literacy.found_town(parent, town);
+    }
+
     /// The rules this game plays with: with or without the letters ladder.
     fn rules(&self) -> &'static Rules {
         if self.letters {
@@ -525,7 +537,7 @@ impl Campaign {
     }
 
     fn held_anywhere(&self, need: Need) -> bool {
-        (0..TOWN_COUNT).any(|town| self.holds(town, need))
+        (0..self.town_count).any(|town| self.holds(town, need))
     }
 
     /// The summed effects of what a town holds.
@@ -640,7 +652,7 @@ impl Campaign {
             skill[usize::from(job.track)][world.people[id].town] += u64::from(job.skill);
         }
         for (f, field) in r.fields.iter().enumerate() {
-            for town in 0..TOWN_COUNT {
+            for town in 0..self.town_count {
                 let raw: u64 = field
                     .sources
                     .iter()
@@ -682,8 +694,8 @@ impl Campaign {
             std::array::from_fn(|a| std::array::from_fn(|b| self.in_contact(world, a, b, r)));
         for (f, knowledge) in d.knowledge.iter_mut().enumerate() {
             let before = *knowledge;
-            for town in 0..TOWN_COUNT {
-                let best = (0..TOWN_COUNT)
+            for town in 0..self.town_count {
+                let best = (0..self.town_count)
                     .filter(|&b| contact[town][b])
                     .map(|b| before[b])
                     .max()
@@ -702,7 +714,7 @@ impl Campaign {
             if !self.technique_in_play(tech) {
                 continue;
             }
-            for town in 0..TOWN_COUNT {
+            for town in 0..self.town_count {
                 self.settle_technique(world, t, tech, town);
             }
         }
@@ -792,7 +804,9 @@ impl Campaign {
             .iter()
             .flatten()
             .filter_map(|&n| match n {
-                Need::Technique(t) => (0..TOWN_COUNT).filter_map(|town| d.held[t][town]).max(),
+                Need::Technique(t) => (0..self.town_count)
+                    .filter_map(|town| d.held[t][town])
+                    .max(),
                 Need::Medicine(_) => self.institution,
             })
             .max()

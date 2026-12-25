@@ -289,6 +289,7 @@ mod tests {
             husbandry: false,
             wounds: false,
             largesse: false,
+            charters: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

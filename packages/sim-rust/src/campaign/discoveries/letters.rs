@@ -169,6 +169,10 @@ pub(super) struct Literacy {
 }
 
 impl Literacy {
+    pub(super) fn found_town(&mut self, parent: usize, town: usize) {
+        self.milestone[town] = self.milestone[parent];
+    }
+
     pub(super) fn reads(&self, person: usize) -> bool {
         self.readers.contains(&person)
     }
@@ -274,7 +278,7 @@ impl Campaign {
         if let Some(d) = self.discovery.as_mut() {
             d.literacy.readers.extend(learned);
         }
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             self.announce_literacy(world, ladder, town);
         }
     }

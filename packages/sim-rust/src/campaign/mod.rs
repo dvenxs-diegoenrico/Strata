@@ -15,6 +15,7 @@ mod balance;
 mod building;
 mod cards;
 mod careers;
+mod charters;
 mod codes;
 mod council;
 mod damage;
@@ -65,6 +66,7 @@ pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{
     all_track_count, locked_titles, rank_title, track_count, track_name, Job, RANKS,
 };
+pub use charters::{Charter, CharterTotals};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
@@ -347,6 +349,8 @@ pub enum EventKind {
     Granary,
     /// A crowded town founds a hamlet (`hamlets.rs`).
     Hamlet,
+    /// A hamlet becomes a town (`charters.rs`).
+    Charter,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -447,6 +451,9 @@ pub struct Campaign {
     /// Town slots in use: the founding towns plus those promoted from hamlets. Per-town loops
     /// stop here; the slots after it are empty.
     town_count: usize,
+    /// The island of each town in use, and the town each promoted one came from.
+    town_island: [usize; MAX_TOWNS],
+    town_parent: [Option<usize>; MAX_TOWNS],
     /// Houses, disaster dead and herds as an onlooker sees them (`scene.rs`); no rule reads it.
     scene: scene::Scene,
     levied: [u64; MAX_TOWNS],
@@ -490,6 +497,10 @@ pub struct Campaign {
     posito_totals: posito::PositoTotals,
     /// Accession largesse (`largesse.rs`): on, and the day until which each town's street pays no levy.
     largesse_on: bool,
+    /// Town charters (`charters.rs`): the hamlets that became towns.
+    charters_on: bool,
+    charters: Vec<Charter>,
+    charter_totals: CharterTotals,
     levy_remit_until: [u32; MAX_TOWNS],
     clouts: [Clout; MAX_TOWNS],
     council_totals: CouncilTotals,
@@ -628,6 +639,8 @@ impl Campaign {
             last_unrest: [None; MAX_TOWNS],
             unrest_episode: [None; MAX_TOWNS],
             town_count: TOWN_COUNT,
+            town_island: shipping::founding_islands(),
+            town_parent: [None; MAX_TOWNS],
             scene: scene::Scene::default(),
             levied: [0; MAX_TOWNS],
             relief: [0; MAX_TOWNS],
@@ -657,6 +670,9 @@ impl Campaign {
             posito_free: [0; MAX_TOWNS],
             posito_totals: posito::PositoTotals::default(),
             largesse_on: false,
+            charters_on: false,
+            charters: Vec::new(),
+            charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],
             seats: [None; MAX_TOWNS],
             polity_totals: PolityTotals::default(),
@@ -1033,6 +1049,7 @@ impl Campaign {
             self.monthly_diplomacy(world);
             self.monthly_migration(world);
             self.monthly_hamlets(world);
+            self.monthly_charters(world);
             self.monthly_aftermath(world);
             self.monthly_era_rules(world);
             self.monthly_spoilage();
@@ -1173,7 +1190,7 @@ impl Campaign {
         let drought_yield: [u32; MAX_TOWNS] =
             std::array::from_fn(|town| self.drought_decree_yield(town));
         let reserved = self.grain_in_transit();
-        let cuts: Vec<u32> = (0..TOWN_COUNT)
+        let cuts: Vec<u32> = (0..self.town_count)
             .map(|i| {
                 let damage = self.harvest_cut(i, world.towns[i].population);
                 let blight = self.blight_cut(world.seed(), i);
@@ -1412,7 +1429,7 @@ impl Campaign {
                 order.distributed += self.markets[town].daily.distributed;
             }
         }
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             if let Some(order) = self.ration_orders[town].filter(|order| self.day == order.until) {
                 self.ration_orders[town] = None;
                 let text = format!(
@@ -1430,7 +1447,7 @@ impl Campaign {
             }
         }
         if self.day.is_multiple_of(DAYS_PER_WEEK) || !hunger_events.is_empty() {
-            for i in 0..TOWN_COUNT {
+            for i in 0..self.town_count {
                 let daily = self.markets[i].daily;
                 let shortage = daily.demand - daily.covered();
                 if daily.shortage_percent() >= 10 {
@@ -1481,7 +1498,7 @@ impl Campaign {
     }
 
     fn medicine(&mut self, world: &mut World) {
-        let mut candidates = [Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new()];
+        let mut candidates: [Vec<usize>; MAX_TOWNS] = Default::default();
         self.practitioners = [0; MAX_TOWNS];
         let mut scholar_int = 0;
         for &id in &world.living {

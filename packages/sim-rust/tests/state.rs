@@ -40,6 +40,7 @@ const FULL: CampaignOptions = CampaignOptions {
     husbandry: false,
     wounds: false,
     largesse: false,
+    charters: false,
     codes: false,
 };
 const NO_STATE: CampaignOptions = CampaignOptions {
@@ -79,6 +80,7 @@ const NO_STATE: CampaignOptions = CampaignOptions {
     husbandry: false,
     wounds: false,
     largesse: false,
+    charters: false,
     codes: false,
 };
 
@@ -179,6 +181,7 @@ fn state_games_replay_exactly_and_old_versions_do_not_change() {
             husbandry: false,
             wounds: false,
             largesse: false,
+            charters: false,
             codes: false,
         },
     );
@@ -225,6 +228,7 @@ fn the_state_alone_is_a_valid_game() {
         husbandry: false,
         wounds: false,
         largesse: false,
+        charters: false,
         codes: false,
     };
     let world = run(7, 6, Difficulty::Gentle, only);

@@ -165,7 +165,7 @@ impl Campaign {
                 .rng
                 .stream("campaign.epidemic")
                 .expect("epidemic stream");
-            for town in 0..TOWN_COUNT {
+            for town in 0..self.town_count {
                 if u64::from(roll(rng, 1_000)) >= rule.chance_permille {
                     continue;
                 }

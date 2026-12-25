@@ -132,7 +132,7 @@ impl Campaign {
                 }
             }
         }
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             for (k, effect) in [&rules.watch, &rules.evasion].into_iter().enumerate() {
                 self.office_levels[town][k] = if members[k][town] >= effect.min_members {
                     let level = skill[k][town] / members[k][town] as u64;

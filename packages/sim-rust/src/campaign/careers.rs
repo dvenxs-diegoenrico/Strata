@@ -421,7 +421,7 @@ impl Campaign {
                 fishing[town] += skill * weight / 1_000;
             }
         }
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             // Harvest: the farming skill of the whole workforce, so a few experts do little.
             if let Some(level) = farming[town].checked_div(workers[town]) {
                 harvest[town] +=
@@ -757,7 +757,7 @@ impl Campaign {
         }
         // Promotions: every town and track fills its free seats from the rank below,
         // best skill first, top ranks first.
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             for track in 0..total {
                 for target in (2..=RANKS).rev() {
                     if self.rank_closed(town, track, target) {

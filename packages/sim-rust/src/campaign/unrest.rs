@@ -87,7 +87,7 @@ impl Campaign {
                 hungry[world.people[id].town] += 1;
             }
         }
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             let people = i64::from(world.towns[town].population).max(1);
             let mut coins: Vec<u64> = self
                 .active_homes
@@ -252,6 +252,7 @@ mod tests {
             husbandry: false,
             wounds: false,
             largesse: false,
+            charters: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

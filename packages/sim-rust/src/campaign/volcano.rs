@@ -112,7 +112,7 @@ impl Campaign {
         }
         let rule = rules();
         if self.day.is_multiple_of(DAYS_PER_YEAR) {
-            for town in 0..TOWN_COUNT {
+            for town in 0..self.town_count {
                 let soil = self.soil[town];
                 if soil != 0 {
                     let weather = &mut world.towns[town].weather;

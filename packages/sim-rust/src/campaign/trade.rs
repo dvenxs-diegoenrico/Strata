@@ -127,8 +127,8 @@ impl Campaign {
         let spare = self.markets[from].grain.saturating_sub(reserve);
         let reserved = self.grain_in_transit();
         let mut best: Option<(u64, Plan)> = None;
-        for to in 0..TOWN_COUNT {
-            let Some(days) = shipping::sea_travel_days(from, to) else {
+        for to in 0..self.town_count {
+            let Some(days) = self.sea_days(from, to) else {
                 continue;
             };
             if self.at_war(from, to) {

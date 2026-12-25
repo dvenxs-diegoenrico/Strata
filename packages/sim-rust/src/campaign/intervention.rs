@@ -1,4 +1,4 @@
-use super::{island_of, EventKind, Input, RationOrder, World, MAX_INPUTS, TOWN_COUNT, TOWN_NAMES};
+use super::{EventKind, Input, RationOrder, World, MAX_INPUTS, TOWN_NAMES};
 use crate::calendar::DAYS_PER_WEEK;
 
 pub const RATIONS_COST: u8 = 1;
@@ -12,8 +12,8 @@ impl World {
             return 0;
         };
         if self.finished()
-            || from >= TOWN_COUNT
-            || to >= TOWN_COUNT
+            || from >= campaign.town_count()
+            || to >= campaign.town_count()
             || from == to
             || campaign.shipped_today(from)
         {
@@ -32,7 +32,11 @@ impl World {
     }
 
     pub fn send_grain(&mut self, from: usize, to: usize) -> Result<u32, &'static str> {
-        if from < TOWN_COUNT && to < TOWN_COUNT && island_of(from) != island_of(to) {
+        if self.campaign().is_some_and(|campaign| {
+            from < campaign.town_count()
+                && to < campaign.town_count()
+                && campaign.island(from) != campaign.island(to)
+        }) {
             return Err("Entre islas el grano viaja por mar.");
         }
         let amount = self.grain_offer(from, to);
@@ -62,7 +66,7 @@ impl World {
     }
 
     pub fn open_rations(&mut self, town: usize) -> Result<(), &'static str> {
-        if self.finished() || town >= TOWN_COUNT || self.towns[town].population == 0 {
+        if self.finished() || town >= self.town_count() || self.towns[town].population == 0 {
             return Err("Este pueblo no puede abrir un reparto.");
         }
         let tick = self.tick();

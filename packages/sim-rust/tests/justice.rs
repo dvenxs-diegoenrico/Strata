@@ -40,6 +40,7 @@ const LAW: CampaignOptions = CampaignOptions {
     husbandry: false,
     wounds: false,
     largesse: false,
+    charters: false,
     codes: false,
 };
 const STATE: CampaignOptions = CampaignOptions {
@@ -76,6 +77,7 @@ const STATE: CampaignOptions = CampaignOptions {
     husbandry: false,
     wounds: false,
     largesse: false,
+    charters: false,
     codes: false,
     ..LAW
 };

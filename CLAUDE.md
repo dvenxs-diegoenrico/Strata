@@ -81,6 +81,15 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - Hamlets (`campaign/hamlets.rs`, `data/world/hamlets.json`, option `hamlets`, layout-2 extra flag 12, event `Hamlet`):
   a town crowded for a year founds a hamlet on free land of its territory; founders pay the town firm, the town gains
   housing places and harvest. Up to 3 per town; the hamlet stays part of the town. On in the game and `all`.
+- Twelve town slots: `MAX_TOWNS` (12) sizes every per-town table; `TOWN_COUNT` (5) is the founding towns. A game's
+  towns in use are `town_count()` (`World::towns()` returns only those); loops in `campaign/` run `0..self.town_count`.
+  Never roll dice per slot: only for towns in use, and the yearly rain only for the founding towns. Islands and sea
+  routes are per game (`Campaign::island`, `sea_days`); `island_of` and `sea_travel_days` know the founding towns only.
+- Town charters (`campaign/charters.rs`, `data/world/charters.json`, option `charters`, layout-2 extra flag 17, event
+  `Charter`, needs hamlets): a town with all its hamlets that stays crowded turns its oldest hamlet into a town in the
+  next free slot, with a quarter of its people, grain and coin and the hamlet's land (`Terrain::split_town`). **Off in
+  the game and out of `all`**: the Bevy view and the panels still draw five towns. Saves with it store town pairs in
+  base 12.
 - Building costs (`campaign/building.rs`, option `building`, extra flag 13): a household pays the town firm for its first
   house or the repair of an empty one, and waits without the down payment. Husbandry (`campaign/husbandry.rs`, option
   `husbandry`, flag 14): herds give food monthly and meat in famines, as market grain. Wounds (`campaign/wounds.rs`, option
@@ -173,7 +182,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

@@ -391,14 +391,14 @@ impl Campaign {
             }
             until > month
         });
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             for g in 0..3 {
                 let f = era.favor[town][g];
                 era.favor[town][g] = f + (FAVOR_BASE - f) / 24;
             }
         }
         self.era_modifiers(&mut era, world, &rules, month);
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             // One law per town and year: a repeal, if the council now opposes a law in force,
             // otherwise a new law.
             if month % 12 == (town as u32 * 2 + 1) % 12
@@ -415,9 +415,9 @@ impl Campaign {
         let reached = self.era_index();
         for (i, m) in rules.modifiers.iter().enumerate() {
             let shared = m.scope != Scope::Town;
-            let any_holds = (0..TOWN_COUNT)
+            let any_holds = (0..self.town_count)
                 .any(|t| m.requires.iter().all(|c| self.era_holds(era, world, t, c)));
-            for town in 0..TOWN_COUNT {
+            for town in 0..self.town_count {
                 match era.started[i][town] {
                     Some(start) if m.duration_months > 0 && month >= start + m.duration_months => {
                         self.era_apply(era, world, town, &m.effects, true, -1);
@@ -548,7 +548,7 @@ impl Campaign {
     }
 
     fn era_events(&mut self, era: &mut EraState, world: &mut World, rules: &EraRules, month: u32) {
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             for (i, ev) in rules.events.iter().enumerate() {
                 if ev.era > self.era_index()
                     || era.last_fire[i][town].is_some_and(|last| month < last + ev.cooldown_months)
