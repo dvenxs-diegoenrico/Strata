@@ -1,4 +1,4 @@
-use super::{island_of, EventKind, Input, World, MAX_INPUTS, TOWN_NAMES};
+use super::{EventKind, Input, World, MAX_INPUTS, TOWN_NAMES};
 use crate::{calendar::DAYS_PER_WEEK, demo_world::Decree};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,7 +21,7 @@ impl World {
             .try_person(resident)
             .filter(|person| person.died.is_none())
             .ok_or("Selecciona a un habitante vivo.")?;
-        let target = self.towns.get(destination).ok_or("Destino inválido.")?;
+        let target = self.towns().get(destination).ok_or("Destino inválido.")?;
         let origin = person.town;
         if self.finished() {
             return Err("La partida terminó.");
@@ -29,7 +29,7 @@ impl World {
         if origin == destination {
             return Err("Selecciona otro pueblo.");
         }
-        if island_of(origin) != island_of(destination) {
+        if campaign.island(origin) != campaign.island(destination) {
             return Err("Un hogar solo puede trasladarse por tierra a un pueblo de su isla.");
         }
         if !self.towns[origin].drought() {

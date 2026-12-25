@@ -10,7 +10,7 @@
 //! The terrain's food points now set how much land there is, so the older terrain term of
 //! `grain_percent` is switched off with the layer on: it would count the same soil twice.
 //!
-//! Switched on per game (`CampaignOptions::arable`, layout-2 extra flag 18), so earlier saves
+//! Switched on per game (`CampaignOptions::arable`, layout-2 extra flag 19), so earlier saves
 //! replay as they did. `land` was taken: it is the option of the land careers.
 use super::*;
 use serde::Deserialize;
@@ -131,6 +131,27 @@ impl Campaign {
         }
     }
 
+    /// A chartered town takes its part of the parent's fields, by the food its land gives against
+    /// what the parent keeps: no hectare is made or lost, and the soil is as worn on both sides.
+    pub(super) fn split_fields(&mut self, parent: usize, town: usize) {
+        let food = |t: usize| u64::from(self.terrain.towns[t].yields.food) + 1;
+        let (left, taken) = (food(parent), food(town));
+        let part = |amount: u64| amount * taken / (left + taken);
+        let old = self.fields[parent];
+        let hectares = part(old.hectares.into()) as u32;
+        let labour = part(old.labour);
+        self.fields[town] = Fields {
+            hectares,
+            labour,
+            ..old
+        };
+        self.fields[parent] = Fields {
+            hectares: old.hectares - hectares,
+            labour: old.labour - labour,
+            ..old
+        };
+    }
+
     /// Harvest bonus of farming techniques, scaled by `techniqueHarvestPercent` with the layer.
     pub(super) fn arable_technique(&self, shift: i64) -> i64 {
         if self.arable_on {
@@ -155,7 +176,7 @@ impl Campaign {
             return;
         }
         let rule = rules();
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             let fields = &mut self.fields[town];
             let workers = std::mem::take(&mut fields.labour) / u64::from(DAYS_PER_YEAR);
             fields.soil = fields.soil_after(workers);

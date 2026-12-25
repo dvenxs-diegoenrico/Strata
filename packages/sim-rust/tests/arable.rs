@@ -137,11 +137,11 @@ fn seeds_audit_alike_in_parallel_and_in_sequence() {
 }
 
 #[test]
-fn it_replays_exactly_and_is_flagged_in_extra_bit_18() {
+fn it_replays_exactly_and_is_flagged_in_extra_bit_19() {
     let world = &centuries()[0];
     let bytes = replay::encode(world);
     let extra = u32::from_le_bytes(bytes[28..32].try_into().unwrap());
-    assert_eq!(extra >> 18 & 1, 1);
+    assert_eq!(extra >> 19 & 1, 1);
     let (restored, fidelity) = replay::restore_checked(&bytes).unwrap();
     assert_eq!(fidelity, replay::Fidelity::Verified);
     let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());
@@ -151,7 +151,7 @@ fn it_replays_exactly_and_is_flagged_in_extra_bit_18() {
 
     // The same save with the flag forged off rebuilds another world, and the load says so.
     let mut forged = bytes[..bytes.len() - 8].to_vec();
-    forged[28..32].copy_from_slice(&(extra & !(1 << 18)).to_le_bytes());
+    forged[28..32].copy_from_slice(&(extra & !(1 << 19)).to_le_bytes());
     for part in Hasher::default().bytes(&forged).digest_parts() {
         forged.extend_from_slice(&part.to_le_bytes());
     }
@@ -167,4 +167,36 @@ fn games_and_all_leave_it_off() {
     let off = game(1, 1, CampaignOptions::GAME);
     let campaign = off.campaign().unwrap();
     assert!(!campaign.arable_enabled() && campaign.fields(0).is_none());
+}
+
+/// A chartered town farms part of its parent's land: hectares are shared out, never made.
+#[test]
+fn a_chartered_town_takes_its_fields_from_its_parent() {
+    let world = game(
+        42,
+        100,
+        CampaignOptions {
+            charters: true,
+            ..ON
+        },
+    );
+    let campaign = world.campaign().unwrap();
+    assert!(!campaign.charters().is_empty(), "no charter to look at");
+    let series = campaign.economy_series();
+    let total = |hectares: &[u32]| hectares.iter().sum::<u32>();
+    for row in series {
+        assert_eq!(total(&row.hectares), total(&series[0].hectares));
+    }
+    for charter in campaign.charters() {
+        for town in [charter.town, charter.parent] {
+            let fields = campaign.fields(town).unwrap();
+            assert!(fields.hectares > 0 && fields.soil > 0 && fields.soil <= SOIL_MAX);
+        }
+    }
+    let (restored, fidelity) = replay::restore_checked(&replay::encode(&world)).unwrap();
+    assert_eq!(fidelity, replay::Fidelity::Verified);
+    assert_eq!(
+        restored.campaign().unwrap().economy_series(),
+        campaign.economy_series()
+    );
 }

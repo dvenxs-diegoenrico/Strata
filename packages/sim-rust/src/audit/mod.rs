@@ -16,7 +16,7 @@
 use crate::campaign::{
     real_wage, CampaignOptions, Difficulty, EconomyMonth, PriceResponse, RANKS, STATUTE_COUNT,
 };
-use crate::demo_world::{World, END_MONTH, TOWN_COUNT};
+use crate::demo_world::{World, END_MONTH, MAX_TOWNS, TOWN_COUNT};
 use crate::hash::Hasher;
 use crate::wealth::wealth;
 use serde::Serialize;
@@ -92,7 +92,8 @@ pub struct SeedAudit {
     pub epidemic_dead: u32,
     pub homes_destroyed: u32,
     /// Final option of each statute in each town, `[town][statute]`.
-    pub statutes: [[u8; STATUTE_COUNT]; TOWN_COUNT],
+    /// One entry per town in use at the end of the run.
+    pub statutes: Vec<[u8; STATUTE_COUNT]>,
     pub votes_passed: u32,
     pub votes_failed: u32,
     /// Lowest and highest monthly grain price over all towns (economy layer only).
@@ -104,9 +105,9 @@ pub struct SeedAudit {
     /// twenty years of the game.
     pub wage_early: u64,
     pub wage_late: u64,
-    pub town_endings: [&'static str; TOWN_COUNT],
+    pub town_endings: Vec<&'static str>,
     /// Per town, the year each ending's condition first held: civil war, deposition, famine, riots.
-    pub ending_years: [[Option<u32>; 4]; TOWN_COUNT],
+    pub ending_years: Vec<[Option<u32>; 4]>,
     pub ending: &'static str,
     /// Era laws in force per town (era-rules layer only).
     pub era_laws: Vec<Vec<String>>,
@@ -297,9 +298,9 @@ pub fn run_seed_on(
     world
         .use_balance_revision(revision)
         .expect("a known revision at day 0");
-    let mut ever = [TownWatch::default(); TOWN_COUNT];
-    let mut watch = [TownWatch::default(); TOWN_COUNT];
-    let mut riots_seen = [0u32; TOWN_COUNT];
+    let mut ever = [TownWatch::default(); MAX_TOWNS];
+    let mut watch = [TownWatch::default(); MAX_TOWNS];
+    let mut riots_seen = [0u32; MAX_TOWNS];
     let mut events_seen = 0usize;
     let window_start = (years.min(MAX_YEARS) * 12).saturating_sub(ENDING_WINDOW_YEARS * 12) + 1;
     let mut medicine_year = [None; MEDICINE_TIERS];
@@ -324,9 +325,9 @@ pub fn run_seed_on(
                 .unwrap_or(0),
         );
         if month == window_start {
-            watch = [TownWatch::default(); TOWN_COUNT];
+            watch = [TownWatch::default(); MAX_TOWNS];
         }
-        let mut starved = [0u32; TOWN_COUNT];
+        let mut starved = [0u32; MAX_TOWNS];
         for event in c.events().skip(events_seen) {
             events_seen += 1;
             let hunger = event.kind == crate::campaign::EventKind::Death
@@ -440,8 +441,8 @@ fn measure(
     extinct_year: Option<u32>,
     medicine_year: [Option<u32>; MEDICINE_TIERS],
     top_rank: usize,
-    watch: &[TownWatch; TOWN_COUNT],
-    ever: &[TownWatch; TOWN_COUNT],
+    watch: &[TownWatch; MAX_TOWNS],
+    ever: &[TownWatch; MAX_TOWNS],
     found: Found,
     map: AuditMap,
 ) -> SeedAudit {
@@ -485,7 +486,8 @@ fn measure(
     for t in 0..TOWN_COUNT {
         hash.u32(c.treasury(t) as u32).u32(c.unrest(t));
     }
-    let town_endings: [&'static str; TOWN_COUNT] = std::array::from_fn(|t| watch[t].ending());
+    let in_use = world.town_count();
+    let town_endings: Vec<&'static str> = (0..in_use).map(|t| watch[t].ending()).collect();
     let ending = ENDINGS
         .iter()
         .copied()
@@ -526,7 +528,9 @@ fn measure(
         eruptions: c.volcano_totals().eruptions,
         epidemic_dead: c.epidemic_totals().dead,
         homes_destroyed: damage.homes_destroyed,
-        statutes: std::array::from_fn(|t| c.seat(t).map_or([0; STATUTE_COUNT], |s| s.laws)),
+        statutes: (0..in_use)
+            .map(|t| c.seat(t).map_or([0; STATUTE_COUNT], |s| s.laws))
+            .collect(),
         votes_passed: council.votes_passed,
         votes_failed: council.votes_failed + council.referendums_failed,
         price_min: if price_max == 0 { 0 } else { price_min },
@@ -535,7 +539,7 @@ fn measure(
         wage_early: wage(&series[..span]),
         wage_late: wage(&series[series.len() - span..]),
         town_endings,
-        ending_years: std::array::from_fn(|t| ever[t].first),
+        ending_years: (0..in_use).map(|t| ever[t].first).collect(),
         ending,
         era_laws: (0..TOWN_COUNT)
             .map(|t| c.era_law_ids(t).iter().map(|s| s.to_string()).collect())

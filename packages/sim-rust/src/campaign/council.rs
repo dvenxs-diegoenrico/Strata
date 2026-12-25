@@ -233,7 +233,7 @@ impl Campaign {
         }
         let rule = rules();
         let month = self.day / DAYS_PER_MONTH;
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             self.clouts[town] = self.measure(world, town);
             let Some(seat) = self.seat(town) else {
                 continue;
@@ -405,6 +405,7 @@ mod tests {
             husbandry: false,
             wounds: false,
             largesse: false,
+            charters: false,
             price_signal: false,
             arable: false,
             codes: false,

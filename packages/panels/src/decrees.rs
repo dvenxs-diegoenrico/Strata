@@ -26,7 +26,11 @@ pub fn sheet(world: &World, town: usize, asking: bool) -> Sheet {
     let town = town.min(TOWN_COUNT - 1);
     let mut sheet = Sheet::new(format!("Decretos en {}", TOWN_NAMES[town]));
     sheet.subtitle = format!("Disponibles: {} puntos de providencia", world.providence());
-    sheet.tabs = TOWN_NAMES.iter().map(|&t| t.into()).collect();
+    sheet.tabs = TOWN_NAMES
+        .iter()
+        .take(TOWN_COUNT)
+        .map(|&t| t.into())
+        .collect();
     sheet.tab = town;
     let order = world.towns()[town].order;
     let free = order.is_none() && !world.finished();

@@ -122,8 +122,8 @@ impl Campaign {
         self.watch.get(town).copied().unwrap_or(0)
     }
 
-    pub(super) fn base_watch() -> [u64; TOWN_COUNT] {
-        [rules().watch.base_permille; TOWN_COUNT]
+    pub(super) fn base_watch() -> [u64; MAX_TOWNS] {
+        [rules().watch.base_permille; MAX_TOWNS]
     }
 
     /// Decide whether a taxed household pays honestly, hides its wealth, or is caught at it.
@@ -182,7 +182,7 @@ impl Campaign {
             })
             .map(|&id| (id, world.people[id].town))
             .collect();
-        let mut by_town: [Vec<usize>; TOWN_COUNT] = Default::default();
+        let mut by_town: [Vec<usize>; MAX_TOWNS] = Default::default();
         for &id in &self.active_homes {
             by_town[self.homes[id].town].push(id);
         }
@@ -287,7 +287,7 @@ impl Campaign {
 
 fn transfer_to_treasury(
     homes: &mut [Household],
-    treasury: &mut [u64; TOWN_COUNT],
+    treasury: &mut [u64; MAX_TOWNS],
     home: usize,
     town: usize,
     amount: u64,
@@ -339,6 +339,7 @@ mod tests {
             husbandry: false,
             wounds: false,
             largesse: false,
+            charters: false,
             price_signal: false,
             arable: false,
             codes: false,
@@ -362,7 +363,7 @@ mod tests {
     #[test]
     fn a_town_that_sees_everything_stops_every_theft() {
         let (mut world, mut campaign) = unequal();
-        campaign.watch = [1_000; TOWN_COUNT];
+        campaign.watch = [1_000; MAX_TOWNS];
         let coins = campaign.total_coins();
         weeks(&mut world, &mut campaign, 8);
         let totals = campaign.justice_totals();
@@ -376,7 +377,7 @@ mod tests {
     #[test]
     fn a_town_that_sees_nothing_loses_coins_to_thieves_but_not_money() {
         let (mut world, mut campaign) = unequal();
-        campaign.watch = [0; TOWN_COUNT];
+        campaign.watch = [0; MAX_TOWNS];
         let coins = campaign.total_coins();
         weeks(&mut world, &mut campaign, 8);
         let totals = campaign.justice_totals();

@@ -130,7 +130,7 @@ impl Campaign {
             return;
         }
         let rule = rules();
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             self.seething[town] = if self.unrest[town] >= rule.seething_at {
                 self.seething[town] + 1
             } else {
@@ -310,6 +310,7 @@ mod tests {
             husbandry: false,
             wounds: false,
             largesse: false,
+            charters: false,
             price_signal: false,
             arable: false,
             codes: false,

@@ -21,6 +21,7 @@ const ON: CampaignOptions = CampaignOptions {
     husbandry: false,
     wounds: false,
     largesse: false,
+    charters: false,
     price_signal: false,
     arable: false,
     ..CampaignOptions::ALL

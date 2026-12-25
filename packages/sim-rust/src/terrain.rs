@@ -398,6 +398,36 @@ impl Terrain {
         Ok(())
     }
 
+    /// A hamlet of `parent` becomes a town at `tile`: it takes the tiles of the parent's
+    /// territory that lie nearer to it than to the parent's centre, and both towns' yields are
+    /// counted again. Returns the new town's number.
+    pub(crate) fn split_town(&mut self, parent: usize, tile: usize) -> usize {
+        let town = self.towns.len();
+        let centre = self.towns[parent].tile;
+        let width = self.width;
+        let coastal = self.neighbors(tile).any(|i| self.tiles[i].is_sea());
+        for (index, land) in self.tiles.iter_mut().enumerate() {
+            if usize::from(land.town) == parent + 1
+                && hex_distance(index, tile, width) < hex_distance(index, centre, width)
+            {
+                land.town = town as u8 + 1;
+            }
+        }
+        self.tiles[tile].town = town as u8 + 1;
+        self.towns.push(TownSite {
+            tile,
+            land_points: 0,
+            coastal,
+            yields: Yields::default(),
+        });
+        for site in &mut self.towns {
+            site.yields = Yields::default();
+        }
+        self.total_yields();
+        self.add_town_fisheries();
+        town
+    }
+
     pub(crate) fn adjacent_fish(&self, index: usize) -> Option<u32> {
         self.neighbors(index)
             .map(|tile| u32::from(self.tiles[tile].fish))
