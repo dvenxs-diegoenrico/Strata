@@ -141,7 +141,7 @@ fn it_replays_exactly_and_is_flagged_in_extra_bit_18() {
     let world = &centuries()[0];
     let bytes = replay::encode(world);
     let extra = u32::from_le_bytes(bytes[28..32].try_into().unwrap());
-    assert_eq!(extra >> 17 & 1, 1);
+    assert_eq!(extra >> 18 & 1, 1);
     let (restored, fidelity) = replay::restore_checked(&bytes).unwrap();
     assert_eq!(fidelity, replay::Fidelity::Verified);
     let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());

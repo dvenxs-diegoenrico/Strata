@@ -22,36 +22,43 @@ de la tierra.
 - No se tira ningún dado.
 
 **Medido** (50 semillas × 100 años, mapa del juego, dos pasadas idénticas, `docs/audit/game_map_arable_2026-12-25.*`).
-Con la capa apagada las 50 huellas de estado son las de main (`game_map_arable_off_*`).
+Las reglas ya incluyen `building`, `husbandry`, `wounds` y `largesse`. Con la capa apagada las 50 huellas de estado son las de
+`main` (`game_map_arable_off_*`).
 
 | | Juego de hoy | + `price_signal` | + `price_signal` + `arable` |
 |---|---|---|---|
-| Población mediana (peor semilla) | 2684 (1216) | 2727 (1587) | 2134 (548) |
-| Continuidad / guerra civil / hambruna / motines (‰) | 360 / 380 / 80 / 160 | 420 / 400 / 60 / 100 | 0 / 600 / 100 / 240 |
-| Muertes de hambre (mediana) | 534 | 490 | 1233 |
-| Motines (mediana) | 22 | 21 | 71 |
-| Salario real, primeros → últimos 20 años | 366 → 471 | sin medir | 367 → 274 |
-| Sucesos `Soil` por partida (mediana, máximo) | — | — | 2 (4); ninguno en 7 semillas |
+| Población mediana (peor semilla) | 2563 (1240) | 2667 (1411) | 2173 (633) |
+| Continuidad / guerra civil / hambruna / motines (‰) | 280 / 340 / 100 / 260 | 460 / 300 / 0 / 200 | 40 / 320 / 180 / 400 |
+| Muertes de hambre (mediana) | 504 | 490 | 1180 |
+| Motines (mediana) | 25 | 21 | 67 |
+| Salario real, primeros → últimos 20 años | 364 → 464 | 363 → 468 | 364 → 276 |
+| Sucesos `Soil` por partida (mediana, máximo) | — | — | 2 (4); ninguno en 8 semillas |
 
-Semilla 2, por décadas: 197 trabajadores y salario 427 en los años 21-30; 609 y 256 en los años 91-100.
+Semilla 2, por décadas: 201 trabajadores y salario 416 en los años 21-30; 644 y 238 en los años 91-100.
 
 **Multiplicar por cinco las técnicas del campo** (`techniqueHarvestPercent` 500; suma de 50 semillas; informes
 `game_map_arable_techniques_x5_*`, `_housing_*` y `_housing_techniques_x5_*`, hechos cambiando solo los JSON):
 
 | | Población | Salario | Semillas en que gana más la población |
 |---|---|---|---|
-| Vivienda de hoy | × 1,186 | × 1,124 | 26 de 50 |
-| Con sitio para construir (400 plazas por aldea) | × 1,524 | × 1,080 | 49 de 50 |
+| Vivienda de hoy | × 1,201 | × 1,118 | 31 de 50 |
+| Con sitio para construir (400 plazas por aldea) | × 1,502 | × 1,078 | 49 de 50 |
 
 La población absorbe la mejora, como pide el modelo, pero **con la vivienda de hoy la diferencia es pequeña** (intervalo
-del 95 %: de −0,003 a +0,133). La causa es el techo de casas: un pueblo lleno deja de tener hijos y la mejora se queda en
-el salario. Con sitio para construir la diferencia es clara (+0,39 a +0,50), y sin mejorar las técnicas ese sitio no
-cambia la población (2085 contra 2161): ahí el freno es la tierra. Sin `price_signal`: × 1,160 y × 1,119, 24 de 50.
+del 95 %: de +0,013 a +0,138). La causa es el techo de casas: un pueblo lleno deja de tener hijos y la mejora se queda en
+el salario. Con sitio para construir la diferencia es clara (+0,29 a +0,37), y sin mejorar las técnicas ese sitio no
+cambia la población (× 1,008): ahí el freno es la tierra. Pero la vuelve más violenta: 33 semillas de 50 acaban en guerra
+civil, y con las dos cosas, 41.
 
 **Decisiones.** (1) 100 ha + 6 se eligió porque la comida frena antes que las casas; con 120 + 8 ya frenaban las casas.
-(2) La capa se queda apagada: ninguna semilla de 50 acaba en continuidad. Es lo esperable de una trampa maltusiana sin
+(2) La capa se queda apagada: solo 2 semillas de 50 acaban en continuidad. Es lo esperable de una trampa maltusiana sin
 su salida: los nacimientos no miran el salario, así que el pueblo crece hasta el hambre. (3) `save_format` lista los bits
-sin dueño: ahora empieza en el 19. Ninguna partida congelada cambia; hay una nueva, `game_arable`.
+sin dueño: ahora empieza en el 19. Ninguna partida congelada cambia; hay una nueva, `game_arable`. (4) Se pidió el bit
+17, pero `largesse` llegó antes a `main` con el 16, `price_signal` pasó al 17 y esta capa al 18; por eso se ha regenerado
+`game_arable`, y ninguna otra.
+
+**Prueba propia cambiada.** `economy_series` comprueba que el salario real es lo que dio el campo, y juega ahora con
+`husbandry` apagada: con ella la comida de los rebaños entra en lo producido y no sale de los campos.
 
 **Preguntas abiertas.** (1) El techo de vivienda debería ceder con la comida o la capa `fertility` no podrá mostrar su
 efecto. (2) Las monedas del jornal no dependen de la cosecha: hoy el salario real solo se publica. (3) La tierra de las
