@@ -1,5 +1,28 @@
 # STRATA — progress log
 
+## Nada se queda atrás: la regla de las eras en la vista (2026-12-25)
+
+**Por qué.** Al cambiar de era cambiaban casas, edificios, plaza y ropa de cerca, pero quedaban huecos: leña junto a una
+casa solar sin chimenea, gente de lejos vestida igual siempre, el sacerdote de la era 3 como el de antes, un
+aerogenerador de 9,9 m puesto en el sitio del molino. Diego pidió una regla para que esos huecos no existan.
+
+**Construido** (solo la vista; la simulación no cambia):
+- **La regla** (`kit/forms.rs`): cada cosa que dibuja un pueblo tiene forma en los aspectos posteriores (`FORMS`) o está en
+  `TIMELESS` con su motivo. Una prueba lee el código que dibuja y falla si aparece un objeto que no está en ninguna lista.
+- **31 modelos** (`kit/later.rs`, grupo `enseres`): patios, campos, puerto, granja y pesquería en obra, casa inundada.
+- **La gente de lejos** (`wardrobe.rs`): se repinta la ropa del dibujo del atlas por era y oficio, a los tres tamaños. La
+  silueta no cambia y ningún color sale de la paleta.
+- **Sacerdote de la era 3**: sotana negra, alzacuello, bonete y libro.
+- **Aerogenerador**: 22 m, el doble del faro, y ahora lo levanta la electricidad. El molino de las eras 6-7 vuelve a
+  moler. La altura máxima del grupo `eras` en las pruebas sube de 16 a 23 m por él; la prueba de «un hexágono como
+  mucho» sigue igual y es la que fija su tamaño.
+- **Una partida que cruza de era** (`tests/era_crossing.rs`): la semilla 4 jugada sin vista previa, industria en el año
+  46 y electricidad en el 71.
+
+**Lo que no arregla la vista.** El aspecto de las eras 6-7 no se ve en ninguna partida: en 40 semillas de 100 años,
+ninguna pasa de la era 5 (Internet y redes, años 88 a 100, en 14 de ellas). Depende del ritmo de los descubrimientos
+(`data/world/discoveries.json`). Abierto: acelerar las últimas eras, alargar la partida o dejarlo como está.
+
 ## Las casas cuestan, los rebaños dan de comer y los desastres dejan heridos (capas `building`, `husbandry`, `wounds`; banderas 13, 14 y 15)
 
 **Por qué.** La escena (casas con fecha de obra, muertos de desastres, rebaños) se hizo sin tocar ninguna regla, y eso

@@ -15,8 +15,9 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Terrenos | `terrenos` | 16 | `terrain.rs` |
 | Poses | `poses` | 8 (las poses de una vida, sobre aldeanos de distintos oficios) | `figures.rs` |
 | Animales | `animales` | 4 (gallina, oveja, perro, gato) | `animals.rs` |
+| Enseres por era | `enseres` | 31 (patios, campos, puerto y obras) | `later.rs` |
 | Atuendos | `atuendos` | 12 (los cuatro oficios en tres aspectos) | `figures.rs` |
-| Eras | `eras` | 21 (ayuntamiento y seis edificios de oficio, en tres aspectos) | `eras.rs` |
+| Eras | `eras` | 22 (ayuntamiento y seis edificios de oficio, en tres aspectos, y el aerogenerador) | `eras.rs` |
 | Técnicas | `tecnicas` | 14 (un edificio por técnica) | `works.rs` |
 | Parajes | `parajes` | 14 (garza, nenúfares, pasaderas, cascada, puente, roca de las gaviotas, resaca, redes, tronco caído, mariposas, osamenta, mojón, riscos, hielo) | `wild.rs` |
 | Edades | `edades` | 9 (una vida a ocho edades, a su tamaño real unas junto a otras, y un herido) | `figures.rs` |
@@ -327,7 +328,8 @@ ahora su edificio o su objeto, que el pueblo tiene mientras conserva la técnica
 | `letters.synthesis` | Observatorio, con el telescopio que barre el cielo |
 
 Siguen sin dibujo propio `agriculture.rotation` (cambiaría el color de los campos) y `craft.iron_tools` (la herrería
-sale del oficio, no de la técnica). El faro sigue siendo lo más alto que levanta un pueblo: la emisora mide algo menos.
+sale del oficio, no de la técnica). El faro es lo más alto que levanta un pueblo (la emisora mide algo menos) hasta el
+aerogenerador de las eras 6-7, que con 22 m lo dobla. En ese aspecto es lo que levanta la técnica de la electricidad.
 
 **Casas y ropa por era** (`scenery::look_of`; `pueblo_era_2.png` a `_4.png`). La simulación lleva una era para toda la
 isla, de siete; la vista las agrupa en cuatro aspectos, y casas y ropa tienen una versión en cada uno:
@@ -339,10 +341,10 @@ isla, de siete; la vista las agrupa en cuatro aspectos, y casas y ropa tienen un
 | 4-5 (emisión, red) | Casa moderna con antena, garaje y seto | Bloque de pisos con balcones | Chaqueta con solapas y cuello blanco; él, corbata |
 | 6-7 (automatizada, horizonte) | Casa solar con cubierta verde, placas y un molinillo | Torre jardín escalonada | Traje de una pieza con costuras de luz |
 
-El carbón humea con el ladrillo y deja de humear después. Ruinas, obras y casas vacías no cambian con la era.
+El carbón humea con el ladrillo y deja de humear después. Ruinas, andamios y casas vacías no cambian con la era.
 
 El ayuntamiento y los edificios de oficio también tienen una forma en cada aspecto (`kit/eras.rs`, grupo `eras`,
-`eras.png`; `eras::in_look` elige):
+`eras.png`; `forms::in_look` elige):
 
 | Edificio | Era 3 | Eras 4-5 | Eras 6-7 |
 | --- | --- | --- | --- |
@@ -350,11 +352,11 @@ El ayuntamiento y los edificios de oficio también tienen una forma en cada aspe
 | Mercado | Mercado de hierro y cristal | Supermercado | Puestos bajo una cubierta de placas |
 | Herrería | Taller mecánico con chimenea y volante | Taller con persiana y neumáticos | Taller de fabricación con un brazo |
 | Granero | Almacén de ladrillo con polea | Elevador de grano | Depósito climatizado bajo césped |
-| Molino | Molino de vapor | Harinera con silo | Aerogenerador |
+| Molino | Molino de vapor | Harinera con silo | Molino eléctrico: muela que gira tras el cristal, depósito de grano y sacos en una cinta |
 | Torre de vigía | Cuartelillo con torreón | Puesto de guardia con sirena | Mástil de vigilancia |
 | Escuela | Escuela de ladrillo con campana | Colegio con patio | Aula abierta bajo hojas y placas |
 
-La plaza se amuebla como su era hace las cosas (`dressing::plaza_of`, `plaza_por_era.png`), en los mismos sitios,
+La plaza se amuebla como su era hace las cosas (`dressing::plaza_of` con `kit::forms`, `plaza_por_era.png`), en los mismos sitios,
 para que la gente siga yendo a por agua, a sentarse y a comprar al mismo lugar:
 
 | | Eras 1-2 | Era 3 | Eras 4-5 | Eras 6-7 |
@@ -371,11 +373,43 @@ Y cada oficio cambia de atuendo con la era (`atuendos.png`, grupo `atuendos`):
 | Comercio | Gorra y balanza | Bombín, chaleco y libro de cuentas | Chaqueta, corbata y maletín | Traje de una pieza y tableta |
 | Artesanía | Mandil y martillo | Gorra, mandil oscuro y llave inglesa | Mono de trabajo, casco y llave inglesa | Traje de una pieza y tableta |
 | Medicina | Pañuelo, mandil blanco y mortero | Lo mismo, con maletín de médico | Bata blanca y maletín | Traje de una pieza y tableta |
-| Fe | Capucha, túnica y báculo | Igual | Túnica sin capucha y libro | Túnica sin capucha y libro |
+| Fe | Capucha, túnica y báculo | Sotana negra con alzacuello, bonete y libro | Túnica sin capucha y libro | Túnica sin capucha y libro |
 
-La capilla y el faro duran como son: las iglesias y los faros viejos sobreviven a las eras. Los edificios de las
-técnicas ya son de su era. Quien tiene oficio conserva su atuendo en todas las eras. `--era 1-4` enseña
-un aspecto sin esperar siglos (solo en capturas).
+Lo que hay en los patios, los campos, el puerto y las obras también tiene su forma (`kit/later.rs`, grupo `enseres`,
+`enseres.png`):
+
+| Eras 1-2 | Era 3 | Eras 4-5 | Eras 6-7 |
+| --- | --- | --- | --- |
+| Tendedero de cuerda | El mismo | Tendedero giratorio | Secadero solar |
+| Pila de leña | Carbonera | Bombonas de gas | Batería doméstica |
+| Barril | Lecheras | Cubos de basura | Depósito de lluvia |
+| Espantapájaros | El mismo | Espantapájaros de cintas | Sonda de campo |
+| Almiar | Pacas | Rulos de paja | Rulos envueltos |
+| Arado | El mismo | Tractor | Robot de labranza |
+| Sacos junto al granero | Los mismos | Palé de sacos | Contenedor de grano |
+| Balanza pública | Báscula de plataforma | Báscula digital | Báscula digital |
+| Barco de vela | Vapor | Motonave con contenedores | Barco eléctrico |
+| Granja en obra | Granja de ladrillo | Nave agrícola con tractor | Granja de invernadero |
+| Pesquería en obra | Lonja de ladrillo | Lonja con cámara fría | Criadero marino |
+| Casa inundada | De ladrillo | Moderna | Solar |
+
+El pozo de una aldea cambia como el de la plaza.
+
+**La regla: nada se queda atrás.** Todo edificio u objeto que dibuja un pueblo tiene una forma en los aspectos
+posteriores (`kit::forms::FORMS`, o un modelo `era<aspecto>_<nombre>`) o está en la lista `TIMELESS` con el motivo por el
+que sobrevive a las eras (la capilla, el faro, una estela, una ruina, un bote de remos, los edificios de las técnicas,
+que ya son de su era). La prueba `nothing_a_town_draws_is_left_behind_by_its_era` lee el propio código que dibuja: un
+objeto nuevo que no esté en ninguna de las dos listas la hace fallar. Animales y plantas (`animal_`, `nature_`) quedan
+fuera de la regla: no son de ninguna época.
+
+**La gente de lejos** cambia igual (`wardrobe.rs`): sobre el dibujo de cada personaje se repintan la ropa y lo que lleva en
+la cabeza, por era y por oficio, y nunca la piel, el contorno ni lo que lleva en las manos. En las eras 1-2 es el
+dibujo tal como se hizo.
+
+`--era 1-4` enseña un aspecto sin esperar (solo en capturas). En una partida cambia solo: `tests/era_crossing.rs` juega
+la semilla 4 sin esa opción hasta la industria (año 46) y la electricidad (año 71) y comprueba que cambian edificios,
+patios, plaza y gente. **El aspecto de las eras 6-7 no se alcanza hoy jugando**: en 40 semillas de 100 años ninguna pasa
+de la era 5. Es cosa del ritmo de los descubrimientos (`data/world/discoveries.json`), no de la vista.
 
 **Gestos e interacciones** (`people.rs`: `Act`, `enliven`; `plaza_viva.gif`, `poses.png`). Lo que hace cada persona
 sale de la actividad que le da la simulación; quien está enfermo, hambriento o cargando su ración sigue como antes.
@@ -404,7 +438,7 @@ pozo, se junta a hablar junto a él y descansa, reza y lee a su puerta. Las casa
 del pueblo igual que las del pueblo.
 
 Las ovejas derivan despacio mientras pastan y las gallinas dan vueltas por el corral (`dressing::strayed`); los
-corderos se alejan menos que las ovejas. Vistas de lejos, las personas siguen usando los dibujos que ya tenían.
+corderos se alejan menos que las ovejas. Vistas de lejos, las personas usan los dibujos del atlas, vestidos según su era.
 
 **Decorado** (`dressing.rs`). Decisión del 25 de diciembre de 2026: se permite decorado que la simulación no lleva.
 No es ruido: lo que enseña un hogar lo fija su solar, sigue la estación y crece con el pueblo.
