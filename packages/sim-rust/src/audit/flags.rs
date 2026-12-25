@@ -184,6 +184,8 @@ pub fn summarize(audits: &[SeedAudit]) -> Summary {
         spread("gini_permille", col(|a| u64::from(a.gini_permille))),
         spread("top10_percent", col(|a| u64::from(a.top10_percent))),
         spread("price_max", col(|a| u64::from(a.price_max))),
+        spread("wage_early", col(|a| a.wage_early)),
+        spread("wage_late", col(|a| a.wage_late)),
         spread("medicine_tier", col(|a| a.medicine_tier as u64)),
         spread(
             "discoveries_gained",

@@ -11,7 +11,9 @@
 //! Since 2026-12-25 a famine needs a drought year in which at least 1 % of the town starved (before,
 //! any drought year counted, even with nobody hungry), and empty towns are not sampled (a drought
 //! over an abandoned town made a famine ending).
-use crate::campaign::{CampaignOptions, Difficulty, PriceResponse, RANKS, STATUTE_COUNT};
+use crate::campaign::{
+    real_wage, CampaignOptions, Difficulty, EconomyMonth, PriceResponse, RANKS, STATUTE_COUNT,
+};
 use crate::demo_world::{World, END_MONTH, TOWN_COUNT};
 use crate::hash::Hasher;
 use crate::wealth::wealth;
@@ -94,6 +96,10 @@ pub struct SeedAudit {
     pub price_max: u32,
     /// How the price answered droughts, good harvests and empty granaries.
     pub price_response: PriceResponse,
+    /// Real wage (hundredths of a ration per field worker and day) over the first and the last
+    /// twenty years of the game.
+    pub wage_early: u64,
+    pub wage_late: u64,
     pub town_endings: [&'static str; TOWN_COUNT],
     /// Per town, the year each ending's condition first held: civil war, deposition, famine, riots.
     pub ending_years: [[Option<u32>; 4]; TOWN_COUNT],
@@ -436,6 +442,14 @@ fn measure(
             price_max = price_max.max(p);
         }
     }
+    let series = c.economy_series();
+    let span = series.len().min(240);
+    let wage = |rows: &[EconomyMonth]| {
+        real_wage(
+            rows.iter().flat_map(|r| r.grown).sum(),
+            rows.iter().flat_map(|r| r.field_labour).sum(),
+        )
+    };
     let mut events = BTreeMap::new();
     let mut hash = Hasher::default();
     for e in c.events() {
@@ -500,6 +514,8 @@ fn measure(
         price_min: if price_max == 0 { 0 } else { price_min },
         price_max,
         price_response: c.price_response(),
+        wage_early: wage(&series[..span]),
+        wage_late: wage(&series[series.len() - span..]),
         town_endings,
         ending_years: std::array::from_fn(|t| ever[t].first),
         ending,

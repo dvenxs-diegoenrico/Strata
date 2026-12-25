@@ -67,7 +67,7 @@ pub use discoveries::{
     era_ids, era_reachable, technique_ids, DiscoveryTotals, Effects as DiscoveryEffects,
 };
 pub use discovery_view::FieldProgress;
-pub use economy::{EconomyMonth, HungerDeaths, PriceResponse};
+pub use economy::{real_wage, EconomyMonth, HungerDeaths, PriceResponse};
 pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
 
@@ -1200,19 +1200,21 @@ impl Campaign {
             let cut = cuts[i];
             let potential = potential * u64::from(100 - cut) / 100;
             let room = caps[i].saturating_sub(market.grain + reserved[i]);
-            let store = |weather, decree| {
-                ((potential * u64::from(weather) * u64::from(decree) / 100_000_000_000) as u32)
-                    .min(room)
+            let grow = |weather: u32, decree: u32| {
+                (potential * u64::from(weather) * u64::from(decree) / 100_000_000_000) as u32
             };
-            let normal = store(town.weather, decree);
+            let store = |weather, decree| grow(weather, decree).min(room);
+            let mut grown = grow(town.weather, decree);
+            let normal = grown.min(room);
             let mut stored = normal;
             if town.drought() {
                 if irrigation[i] {
-                    stored = if order == Some(Decree::Drought) {
-                        store(town.weather, (decree + 20).min(100))
+                    grown = if order == Some(Decree::Drought) {
+                        grow(town.weather, (decree + 20).min(100))
                     } else {
-                        store((town.weather + 20).min(100), decree)
+                        grow((town.weather + 20).min(100), decree)
                     };
+                    stored = grown.min(room);
                     market.daily.irrigation_gain = stored.saturating_sub(normal);
                 }
                 let reference_climate = if town.weather < DRY_CLIMATE {
@@ -1233,6 +1235,8 @@ impl Campaign {
             }
             market.daily.harvest = stored;
             market.month.produced += stored;
+            market.month.grown += u64::from(grown);
+            market.month.field_labour += u64::from(available - fishing_workers);
             market.grain += stored;
             if workers[i] > 0 {
                 pays[i] = (market.firm / 3).saturating_sub(1_000);

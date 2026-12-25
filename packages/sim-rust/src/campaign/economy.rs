@@ -69,6 +69,10 @@ pub struct EconomyMonth {
     pub stock: [u64; TOWN_COUNT],
     /// What the year's weather yields, in percent (a drought is under `DRY_CLIMATE`).
     pub weather: [u32; TOWN_COUNT],
+    /// Grain the fields gave, before the granary turned any away.
+    pub grown: [u64; TOWN_COUNT],
+    /// Field labour in thousandths of a full worker's day.
+    pub field_labour: [u64; TOWN_COUNT],
 }
 
 /// How the grain price answers scarcity over a game, counted in town-years and town-months. Yearly
@@ -98,6 +102,22 @@ impl EconomyMonth {
     pub fn reserve_days(&self, town: usize) -> u64 {
         self.stock[town] * u64::from(DAYS_PER_MONTH) / self.demand[town].max(1)
     }
+
+    /// Full field workers of the month, on average.
+    pub fn field_workers(&self, town: usize) -> u64 {
+        self.field_labour[town] / 1_000 / u64::from(DAYS_PER_MONTH)
+    }
+
+    /// The real wage: grain grown per full field worker and day, in hundredths of a ration (a
+    /// grown person eats 80 a day). It counts what the land gives, not the coins the firm pays.
+    pub fn real_wage(&self, town: usize) -> u64 {
+        real_wage(self.grown[town], self.field_labour[town])
+    }
+}
+
+/// Hundredths of a ration per worker and day, from tenths grown and thousandths of a worker's day.
+pub fn real_wage(grown: u64, field_labour: u64) -> u64 {
+    grown * 10_000 / field_labour.max(1)
 }
 
 /// Hunger deaths by what the person lacked during the fatal spell.
@@ -265,6 +285,8 @@ impl Campaign {
             price: std::array::from_fn(|i| self.markets[i].price),
             stock: town(&|m| u64::from(m.grain)),
             weather: std::array::from_fn(|i| world.towns[i].weather),
+            grown: town(&|m| m.month.grown),
+            field_labour: town(&|m| m.month.field_labour),
         };
         self.economy.push(row);
     }

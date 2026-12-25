@@ -46,6 +46,10 @@ impl FoodReport {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(super) struct Totals {
+    /// Grain the fields gave before the granary turned any away, and the field labour that grew it
+    /// (a full worker's day counts 1,000).
+    pub grown: u64,
+    pub field_labour: u64,
     pub opening: u32,
     pub produced: u32,
     pub demand: u32,

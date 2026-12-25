@@ -2,7 +2,7 @@
 #![allow(clippy::needless_range_loop)]
 
 use std::{env, fs, path::Path, process::ExitCode};
-use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind};
+use strata_sim::campaign::{real_wage, CampaignOptions, Difficulty, EventKind};
 use strata_sim::demo_world::{World, TOWN_NAMES};
 use strata_sim::replay::{self, MAX_SAVE_BYTES};
 use strata_sim::reports;
@@ -546,6 +546,26 @@ fn print_economy(campaign: &strata_sim::campaign::Campaign) {
             prices.iter().max().unwrap_or(&0),
             days.iter().sum::<u64>() / days.len().max(1) as u64,
             days.iter().max().unwrap_or(&0),
+        );
+    }
+    println!("Campo por década · trabajadores · salario real (centésimas de ración por trabajador y día; un adulto come 80): isla y cada pueblo");
+    for (decade, rows) in campaign.economy_series().chunks(120).enumerate() {
+        let sum = |f: &dyn Fn(&strata_sim::campaign::EconomyMonth) -> u64| -> u64 {
+            rows.iter().map(f).sum()
+        };
+        let wages: Vec<String> = (0..5)
+            .map(|t| real_wage(sum(&|r| r.grown[t]), sum(&|r| r.field_labour[t])).to_string())
+            .collect();
+        println!(
+            "  años {:>3}-{:<3} trabajadores {:>5} · salario {:>4} ({})",
+            decade * 10 + 1,
+            decade * 10 + rows.len() / 12,
+            sum(&|r| (0..5).map(|t| r.field_workers(t)).sum()) / rows.len().max(1) as u64,
+            real_wage(
+                sum(&|r| r.grown.iter().sum()),
+                sum(&|r| r.field_labour.iter().sum())
+            ),
+            wages.join(" / "),
         );
     }
     let r = campaign.price_response();

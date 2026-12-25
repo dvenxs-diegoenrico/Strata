@@ -100,3 +100,21 @@ fn the_price_response_counts_every_town_year_at_most_once() {
     assert!(r.drought_years + r.good_years <= 29 * TOWN_COUNT as u32);
     assert!(r.scarce_months + r.plenty_months <= 360 * TOWN_COUNT as u32);
 }
+
+#[test]
+fn the_real_wage_is_what_the_fields_gave_per_worker() {
+    let mut world = game(42);
+    run(&mut world, 10);
+    let campaign = world.campaign().unwrap();
+    for row in campaign.economy_series() {
+        for town in 0..TOWN_COUNT {
+            assert!(
+                row.grown[town] >= row.produced[town],
+                "stored more than grew"
+            );
+            assert!(row.field_workers(town) > 0);
+            // Between a third of a ration and ten: the scale of a hand-tilled field.
+            assert!((33..1_000).contains(&row.real_wage(town)), "{row:?}");
+        }
+    }
+}
