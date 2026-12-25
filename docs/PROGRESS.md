@@ -3097,4 +3097,29 @@ comprar, y todos los bancos tienen el asiento a la misma altura. El brasero de i
 primeros aspectos). La túnica del sacerdote dura todas las eras.
 **Preguntas abiertas.** Los dibujos de lejos de las personas siguen sin cambiar con la era. Lo de los corrales (leña,
 barril, ropa tendida) tampoco: en la era solar sigue habiendo leña apilada junto a una casa sin chimenea.
-**Siguiente.** Medir el rendimiento con una GPU real.
+**El terreno deja de dibujarse en hexágonos (25 de diciembre de 2026).** La simulación sigue contando en hexágonos; la
+vista dibuja una sola superficie (`apps/bevy/src/ground.rs`, `terreno_plaza.png`, `terreno_rio.png`,
+`terreno_costa.png`). Pasos 1 a 3 de lo propuesto:
+- *Una superficie continua.* `ground::surface` pasa por la altura de cada casilla en su centro y hace pendiente entre
+  ellas; ya no hay paredes marrones entre casillas. La plaza de cada pueblo es suelo nivelado. El relieve se dibuja en
+  triángulos pequeños (`relief::Lay` guarda lo que solo depende del terreno; las estaciones repintan, no remodelan).
+- *Bordes que vagan.* Cada trozo de suelo se pinta como la casilla a la que «cae» tras desplazar el punto con ruido, así
+  que el límite entre prado, bosque, campo y plaza no sigue el borde del hexágono. Lo muy empinado enseña la roca.
+- *Costa y ríos.* El mar es una lámina a nivel 0 en la que la tierra se hunde: la orilla es la curva de nivel, con
+  arena, agua somera y espuma. Los ríos son un cauce estrecho tallado de casilla de agua dulce en casilla de agua
+  dulce, con sus orillas; tres casillas juntas hacen un lago y una sola, una charca.
+Todo lo que está sobre el suelo se asienta sobre la superficie: árboles, objetos, animales y gente toman su altura
+(`settle`, `stand`); casas y edificios quedan a nivel sobre un zócalo de tierra que rellena el lado bajo (`found`).
+**Pruebas cambiadas a propósito.** Las de `relief.rs` que describían la malla antigua (una cara por casilla y paredes
+solo donde hay desnivel; caras con detalle y paredes lisas) se sustituyen por las de la nueva: una sola superficie sin
+paredes ni agujeros, bordes que no siguen el hexágono, y que repintar da lo mismo que construir. La del faro admite las
+cuatro caras del zócalo; la de la aldea mide contra el suelo más bajo de su solar y no contra la casilla plana.
+**Decisiones.** El origen de `Terrain` no se toca: es solo vista. La selección con el ratón sigue usando la altura plana
+de la casilla. Mar abierto (sin tierra a dos casillas) se dibuja en piezas grandes.
+**Preguntas abiertas.** El río se corta en la casilla del pueblo (la plaza lo tapa, como antes). Los puentes siguen
+teniendo el largo de una casilla sobre un cauce más estrecho, y las cascadas se colocan donde antes había un escalón.
+Los animales que pasean conservan la altura de su punto de partida. Repintar el relieve cuesta unos 75 ms en esta
+máquina (unos 409 000 triángulos); antes era casi nada: a velocidad alta puede notarse en cada cambio de estación, y
+no está medido con GPU real. Una captura tarda 69 s frente a 42 s.
+**Siguiente.** Pasos 4 y 5: campos como parcelas con setos y caminos, y sendas gastadas entre casas y plaza. Medir el
+rendimiento con una GPU real.

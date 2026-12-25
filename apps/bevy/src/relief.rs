@@ -115,11 +115,6 @@ pub fn height(terrain: &Terrain, index: usize) -> f32 {
     SHORE + terrace as f32 * TERRACE
 }
 
-fn corner(k: usize) -> [f32; 2] {
-    let angle = (60.0 * k as f32 - 30.0).to_radians();
-    [RADIUS * angle.cos(), RADIUS * angle.sin()]
-}
-
 pub(crate) fn neighbour(terrain: &Terrain, x: usize, y: usize, edge: usize) -> Option<usize> {
     let (dx, dy) = if y % 2 == 1 { ODD[edge] } else { EVEN[edge] };
     let (nx, ny) = (x as i32 + dx, y as i32 + dy);
@@ -188,6 +183,24 @@ pub fn paint(terrain: &Terrain, palette: &Palette, climate: &Climate, index: usi
     }
     let top = height(terrain, index);
     let rise = (top - SHORE) / ((TERRACES - 1) as f32 * TERRACE);
+    let field = is_field(terrain, index, climate);
+    paint_land(terrain, palette, climate, index, rise, true, field)
+}
+
+/// What the land of a tile is painted with, at a height between the shore (0) and the peaks (1).
+/// `whole` paints the tile as one flat piece, water and strand included; otherwise only its
+/// dry ground, for a relief that draws streams and shores where they really run.
+fn paint_land(
+    terrain: &Terrain,
+    palette: &Palette,
+    climate: &Climate,
+    index: usize,
+    rise: f32,
+    whole: bool,
+    field: Option<usize>,
+) -> Paint {
+    let tile = &terrain.tiles[index];
+    let top = height(terrain, index);
     let town = terrain
         .towns
         .iter()
@@ -210,7 +223,7 @@ pub fn paint(terrain: &Terrain, palette: &Palette, climate: &Climate, index: usi
             kind: BARE,
         };
     }
-    if tile.freshwater != Freshwater::None {
+    if whole && tile.freshwater != Freshwater::None {
         return Paint {
             top: palette.shallow_water,
             side: ground.side,
@@ -218,14 +231,14 @@ pub fn paint(terrain: &Terrain, palette: &Palette, climate: &Climate, index: usi
             kind: WATER,
         };
     }
-    if (top <= SHORE && !palette.wetland(tile.biome)) || tile.biome == 4 {
+    if (whole && top <= SHORE && !palette.wetland(tile.biome)) || tile.biome == 4 {
         return beach(if tile.biome == 4 {
             ground
         } else {
             &palette.beach
         });
     }
-    if let Some(town) = is_field(terrain, index, climate) {
+    if let Some(town) = field {
         return Paint {
             top: swatch(palette, climate.field(town)),
             side: ground.side,
@@ -247,41 +260,287 @@ pub fn paint(terrain: &Terrain, palette: &Palette, climate: &Climate, index: usi
     }
 }
 
-/// Builds the whole island. Deterministic: the same terrain always gives the same mesh.
+/// What one small piece of ground is painted with: the tile it falls to (borders wander, so not
+/// always the tile it lies in) and that tile's field if it is one, then how high it is, how
+/// level (1 flat, 0 a wall) and how much of a stream runs over it.
+fn face(
+    terrain: &Terrain,
+    palette: &Palette,
+    climate: &Climate,
+    (owner, field): (usize, Option<usize>),
+    (high, up, wet): (f32, f32, f32),
+) -> Paint {
+    let water = Paint {
+        top: palette.shallow_water,
+        side: palette.shallow_water,
+        sprite: SHALLOW,
+        kind: WATER,
+    };
+    if wet > 0.5 {
+        return water;
+    }
+    let tile = &terrain.tiles[owner];
+    let rise = ((high - SHORE) / ((TERRACES - 1) as f32 * TERRACE)).clamp(0.0, 1.0);
+    let sand = Paint {
+        top: palette.beach.top(rise),
+        side: palette.beach.side,
+        sprite: BEACH,
+        kind: BARE,
+    };
+    // The bank of a stream, and the strand: whatever the sea leaves is sand, whoever's tile.
+    if wet > 0.0 {
+        return sand;
+    }
+    let sea = tile.elevation <= terrain.sea_level;
+    let marsh = !sea && palette.wetland(tile.biome);
+    if sea || (high < STRAND && !marsh) {
+        return sand;
+    }
+    let mut paint = paint_land(terrain, palette, climate, owner, rise, false, field);
+    // Ground too steep to hold soil shows the rock under it.
+    if up < STEEP && paint.sprite != PLAZA {
+        paint = Paint {
+            top: paint.side,
+            side: paint.side,
+            sprite: SCREE,
+            kind: PLAIN,
+        };
+    }
+    paint
+}
+
+/// How high the sea's sand reaches up the shore, and below what tilt the ground is bare rock.
+const STRAND: f32 = 0.05;
+const STEEP: f32 = 0.8;
+/// How deep the water is before it is drawn as deep water, and how shallow before it foams.
+const DROP_OFF: f32 = -0.13;
+const SURF: f32 = -0.012;
+
+/// Builds the whole island as one rolling surface (`ground::surface`), in small triangles each
+/// painted whole, with the sea a flat sheet the land dips into. Deterministic: the same
+/// terrain always gives the same mesh.
 pub fn build(terrain: &Terrain, palette: &Palette, atlas: &Atlas, climate: &Climate) -> ReliefMesh {
+    build_on(&Lay::of(terrain), terrain, palette, atlas, climate)
+}
+
+/// The lie of the land: everything about the relief that only the terrain decides, worked out
+/// once. Seasons, fields and towns repaint it; they do not reshape it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Lay {
+    origin: [f32; 2],
+    across: usize,
+    rows: usize,
+    heights: Vec<f32>,
+    normals: Vec<[f32; 3]>,
+    /// Of each cell of the lattice: the tile it lies in (none off the map), the tile it is
+    /// painted as, and how much of a stream it is in.
+    cells: Vec<(Option<usize>, usize, f32)>,
+    open: Vec<bool>,
+    /// What the terrain was, to know when a new island needs a new lie.
+    mark: (usize, u64),
+}
+
+fn mark(terrain: &Terrain) -> (usize, u64) {
+    let mut hash = 0xCBF2_9CE4_8422_2325_u64;
+    for tile in &terrain.tiles {
+        for byte in [
+            tile.elevation,
+            tile.biome,
+            u8::from(tile.freshwater != Freshwater::None),
+        ] {
+            hash = (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01B3);
+        }
+    }
+    for site in &terrain.towns {
+        hash = (hash ^ site.tile as u64).wrapping_mul(0x0100_0000_01B3);
+    }
+    (terrain.width, hash)
+}
+
+impl Lay {
+    /// Whether this is the lie of that terrain.
+    pub fn fits(&self, terrain: &Terrain) -> bool {
+        self.mark == mark(terrain)
+    }
+
+    pub fn of(terrain: &Terrain) -> Self {
+        use crate::ground::{self, lattice, lattice_point};
+        let (origin, across, rows) = lattice(terrain);
+        let at = |i: usize, j: usize| lattice_point(origin, i, j);
+        let shape = ground::Shape::of(terrain);
+        let heights: Vec<f32> = (0..rows * across)
+            .map(|n| {
+                let [x, z] = at(n % across, n / across);
+                shape.surface(terrain, x, z)
+            })
+            .collect();
+        let high = |i: usize, j: usize| heights[j.min(rows - 1) * across + i.min(across - 1)];
+        // The slope at a lattice point, from the points round it: the land is shaded as one
+        // smooth form, not facet by facet.
+        let normal = |i: usize, j: usize| -> [f32; 3] {
+            let dx = (high(i + 1, j) - high(i.saturating_sub(1), j)) / (2.0 * ground::STEP);
+            let (a, b) = if j % 2 == 1 {
+                (i, i + 1)
+            } else {
+                (i.saturating_sub(1), i)
+            };
+            let below = j.saturating_sub(1);
+            let dz = ((high(a, j + 1) + high(b, j + 1)) - (high(a, below) + high(b, below)))
+                / (4.0 * ground::STEP * 0.866_025_4);
+            let len = (dx * dx + 1.0 + dz * dz).sqrt();
+            [-dx / len, 1.0 / len, -dz / len]
+        };
+        let normals = (0..rows * across)
+            .map(|n| normal(n % across, n / across))
+            .collect();
+        let streams = ground::Streams::of(terrain);
+        let open = ground::open_sea(terrain);
+        // Both triangles of a cell are painted alike, from the cell's middle: borders then
+        // run in small even steps instead of a sawtooth of single triangles.
+        let cells = (0..rows * across)
+            .map(|n| {
+                let (i, j) = (n % across, n / across);
+                let (a, b) = (at(i, j), at(i + 1, j + 1));
+                let (mx, mz) = ((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0);
+                let home = tile_at(terrain, mx, mz);
+                let [sx, sz] = ground::strayed(mx, mz);
+                let owner = tile_at(terrain, sx, sz).or(home).unwrap_or(0);
+                let wet = match home {
+                    Some(home) if !open[home] => streams.water(terrain, mx, mz),
+                    _ => 0.0,
+                };
+                (home, owner, wet)
+            })
+            .collect();
+        Self {
+            origin,
+            across,
+            rows,
+            heights,
+            normals,
+            cells,
+            open,
+            mark: mark(terrain),
+        }
+    }
+}
+
+/// `build`, on a lie of the land already worked out.
+pub fn build_on(
+    lay: &Lay,
+    terrain: &Terrain,
+    palette: &Palette,
+    atlas: &Atlas,
+    climate: &Climate,
+) -> ReliefMesh {
+    use crate::ground;
     let mut mesh = ReliefMesh::default();
-    let corners: [[f32; 2]; 6] = std::array::from_fn(corner);
-    for y in 0..terrain.height {
-        for x in 0..terrain.width {
-            let index = y * terrain.width + x;
-            let [cx, cz] = center(terrain, x, y);
-            let top = height(terrain, index);
-            let paint = paint(terrain, palette, climate, index);
-            let cell = atlas.get(paint.sprite);
-            let detail = cell.map_or([1.0, PLAIN], |cell| [1.0 / cell.luma.max(0.01), paint.kind]);
-            let origin = cell.map_or([0.0; 2], |cell| cell.origin);
-            push_top(
-                &mut mesh,
-                [cx, top, cz],
-                &corners,
-                paint.top,
-                origin,
-                detail,
-            );
-            for edge in 0..6 {
-                let below = neighbour(terrain, x, y, edge).map_or(0.0, |n| height(terrain, n));
-                if below < top {
-                    let a = corners[edge];
-                    let b = corners[(edge + 1) % 6];
-                    push_side(
-                        &mut mesh,
-                        [cx + a[0], cz + a[1]],
-                        [cx + b[0], cz + b[1]],
-                        top,
-                        below,
-                        edge,
-                        paint.side,
+    let (across, rows) = (lay.across, lay.rows);
+    let room = lay.cells.len() * 6;
+    mesh.positions.reserve(room);
+    mesh.normals.reserve(room);
+    mesh.colors.reserve(room);
+    mesh.uvs.reserve(room);
+    mesh.ground.reserve(room);
+    mesh.indices.reserve(room);
+    let at = |i: usize, j: usize| ground::lattice_point(lay.origin, i, j);
+    let high = |i: usize, j: usize| lay.heights[j * across + i];
+    let normal = |i: usize, j: usize| lay.normals[j * across + i];
+    let open = &lay.open;
+    let foam = palette.get("water_foam").unwrap_or(palette.shallow_water);
+    // Asked once a tile, not once a triangle.
+    let fields: Vec<Option<usize>> = (0..terrain.tiles.len())
+        .map(|index| is_field(terrain, index, climate))
+        .collect();
+    let cells: Vec<(&str, [f32; 2], f32)> = SPRITES
+        .iter()
+        .map(|&sprite| {
+            let cell = atlas.get(sprite);
+            (
+                sprite,
+                cell.map_or([0.0; 2], |cell| cell.origin),
+                cell.map_or(1.0, |cell| 1.0 / cell.luma.max(0.01)),
+            )
+        })
+        .collect();
+    // Open sea, with no land within two tiles, is one flat sheet of deep water: a tile of it
+    // is drawn as a single piece, a little over its edges so that no seam shows.
+    let deep = Paint {
+        top: palette.deep_water,
+        side: palette.deep_water,
+        sprite: DEEP,
+        kind: WATER,
+    };
+    for (index, _) in open.iter().enumerate().filter(|(_, &open)| open) {
+        let [cx, cz] = center(terrain, index % terrain.width, index / terrain.width);
+        let (w, d) = (SPACING / 2.0 + ground::STEP, ROW / 2.0 + ground::STEP);
+        let corners = [
+            [cx - w, 0.0, cz - d],
+            [cx - w, 0.0, cz + d],
+            [cx + w, 0.0, cz + d],
+            [cx + w, 0.0, cz - d],
+        ];
+        for tri in [[0, 1, 2], [0, 2, 3]] {
+            let positions = tri.map(|k| corners[k]);
+            push_face(&mut mesh, &cells, positions, [[0.0, 1.0, 0.0]; 3], &deep);
+        }
+    }
+    for j in 0..rows - 1 {
+        for i in 0..across - 1 {
+            // The two triangles between this row and the next; which way they lean depends on
+            // which of the two rows is the shifted one.
+            let pair = if j % 2 == 0 {
+                [
+                    [(i, j), (i, j + 1), (i + 1, j)],
+                    [(i + 1, j), (i, j + 1), (i + 1, j + 1)],
+                ]
+            } else {
+                [
+                    [(i, j), (i, j + 1), (i + 1, j + 1)],
+                    [(i, j), (i + 1, j + 1), (i + 1, j)],
+                ]
+            };
+            let (Some(home), owner, wet) = lay.cells[j * across + i] else {
+                continue;
+            };
+            if open[home] {
+                continue;
+            }
+            for corners in pair {
+                let points = corners.map(|(i, j)| at(i, j));
+                let tops = corners.map(|(i, j)| high(i, j));
+                let middle = (tops[0] + tops[1] + tops[2]) / 3.0;
+                let lowest = tops[0].min(tops[1]).min(tops[2]);
+                let highest = tops[0].max(tops[1]).max(tops[2]);
+                if highest > 0.0 {
+                    let normals = corners.map(|(i, j)| normal(i, j));
+                    let up = (normals[0][1] + normals[1][1] + normals[2][1]) / 3.0;
+                    let paint = face(
+                        terrain,
+                        palette,
+                        climate,
+                        (owner, fields[owner]),
+                        (middle, up, wet),
                     );
+                    let positions = [0, 1, 2].map(|k| [points[k][0], tops[k], points[k][1]]);
+                    push_face(&mut mesh, &cells, positions, normals, &paint);
+                }
+                if lowest < 0.004 {
+                    let (top, sprite) = if middle > SURF {
+                        (foam, SHALLOW)
+                    } else if middle > DROP_OFF {
+                        (palette.shallow_water, SHALLOW)
+                    } else {
+                        (palette.deep_water, DEEP)
+                    };
+                    let paint = Paint {
+                        top,
+                        side: top,
+                        sprite,
+                        kind: WATER,
+                    };
+                    let positions = [0, 1, 2].map(|k| [points[k][0], 0.0, points[k][1]]);
+                    push_face(&mut mesh, &cells, positions, [[0.0, 1.0, 0.0]; 3], &paint);
                 }
             }
         }
@@ -289,56 +548,33 @@ pub fn build(terrain: &Terrain, palette: &Palette, atlas: &Atlas, climate: &Clim
     mesh
 }
 
-fn push_top(
+fn push_face(
     mesh: &mut ReliefMesh,
-    centre: [f32; 3],
-    corners: &[[f32; 2]; 6],
-    color: Swatch,
-    origin: [f32; 2],
-    detail: [f32; 2],
+    cells: &[(&str, [f32; 2], f32)],
+    positions: [[f32; 3]; 3],
+    normals: [[f32; 3]; 3],
+    paint: &Paint,
 ) {
+    let (origin, detail) = cells
+        .iter()
+        .find(|cell| cell.0 == paint.sprite)
+        .map_or(([0.0; 2], [1.0, PLAIN]), |cell| {
+            (cell.1, [cell.2, paint.kind])
+        });
     let base = mesh.positions.len() as u32;
-    let linear = color.linear();
-    mesh.positions.push(centre);
-    for c in corners {
-        mesh.positions
-            .push([centre[0] + c[0], centre[1], centre[2] + c[1]]);
+    mesh.positions.extend(positions);
+    mesh.normals.extend(normals);
+    mesh.colors.extend([paint.top.linear(); 3]);
+    mesh.uvs.extend([origin; 3]);
+    mesh.ground.extend([detail; 3]);
+    // Counter-clockwise seen from above (+y), Bevy's front face.
+    let [a, b, c] = positions;
+    let turn = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]);
+    if turn < 0.0 {
+        mesh.indices.extend([base, base + 1, base + 2]);
+    } else {
+        mesh.indices.extend([base, base + 2, base + 1]);
     }
-    mesh.normals.extend([[0.0, 1.0, 0.0]; 7]);
-    mesh.colors.extend([linear; 7]);
-    mesh.uvs.extend([origin; 7]);
-    mesh.ground.extend([detail; 7]);
-    for k in 0..6u32 {
-        // Counter-clockwise seen from above (+y), Bevy's front face.
-        mesh.indices
-            .extend([base, base + 1 + (k + 1) % 6, base + 1 + k]);
-    }
-}
-
-fn push_side(
-    mesh: &mut ReliefMesh,
-    a: [f32; 2],
-    b: [f32; 2],
-    top: f32,
-    bottom: f32,
-    edge: usize,
-    color: Swatch,
-) {
-    let base = mesh.positions.len() as u32;
-    let angle = (60.0 * edge as f32).to_radians();
-    let normal = [angle.cos(), 0.0, angle.sin()];
-    mesh.positions.extend([
-        [a[0], top, a[1]],
-        [b[0], top, b[1]],
-        [b[0], bottom, b[1]],
-        [a[0], bottom, a[1]],
-    ]);
-    mesh.normals.extend([normal; 4]);
-    mesh.colors.extend([color.linear(); 4]);
-    mesh.uvs.extend([[0.0; 2]; 4]);
-    mesh.ground.extend([[1.0, PLAIN]; 4]);
-    mesh.indices
-        .extend([base, base + 1, base + 2, base, base + 2, base + 3]);
 }
 
 #[cfg(test)]
@@ -374,33 +610,156 @@ mod tests {
             let facing = cross(sub(b, a), sub(c, a));
             let n = mesh.normals[tri[0] as usize];
             let dot = facing[0] * n[0] + facing[1] * n[1] + facing[2] * n[2];
-            assert!(dot > 0.0, "triangle {tri:?} winds against its normal");
+            assert!(
+                dot > 0.0,
+                "triangle {tri:?} winds against its normal: {a:?} {b:?} {c:?} {n:?}"
+            );
         }
     }
 
     #[test]
-    fn one_top_per_tile_and_no_hidden_sides() {
+    fn the_island_is_one_surface_with_the_sea_laid_over_it() {
         let (terrain, palette) = island();
+        let started = std::time::Instant::now();
         let mesh = build(&terrain, &palette);
-        let tiles = terrain.width * terrain.height;
-        let tops = mesh.normals.iter().filter(|n| n[1] == 1.0).count();
-        assert_eq!(tops, tiles * 7);
-        let sides = (mesh.positions.len() - tops) / 4;
-        // A side exists only where the tile is higher than what is next to it.
-        let mut expected = 0;
-        for y in 0..terrain.height {
-            for x in 0..terrain.width {
-                let index = y * terrain.width + x;
-                let top = height(&terrain, index);
-                expected += (0..6)
-                    .filter(|&e| {
-                        neighbour(&terrain, x, y, e).map_or(0.0, |n| height(&terrain, n)) < top
-                    })
-                    .count();
+        println!(
+            "{} tiles, {} triangles, built in {:?}",
+            terrain.tiles.len(),
+            mesh.triangles(),
+            started.elapsed()
+        );
+        assert_eq!(mesh.positions.len(), mesh.indices.len());
+        let mut land = 0;
+        let mut water = 0;
+        for tri in mesh.positions.chunks(3) {
+            // Every piece of the land is where the surface says the land is.
+            let flat = tri.iter().all(|p| p[1] == 0.0);
+            let on = tri
+                .iter()
+                .all(|p| (p[1] - crate::ground::surface(&terrain, p[0], p[2])).abs() < 1e-5);
+            assert!(flat || on, "a piece of ground hangs in the air: {tri:?}");
+            if on && !flat {
+                land += 1;
+                // Nothing of the land is drawn where it is all under water.
+                assert!(tri.iter().any(|p| p[1] > 0.0));
+            } else {
+                water += 1;
+            }
+            // No wall anywhere: the island has slopes, not sides.
+            let n = cross(sub(tri[1], tri[0]), sub(tri[2], tri[0]));
+            assert!(n[1].abs() > 1e-6, "a piece of ground stands on edge");
+        }
+        assert!(land > 0 && water > 0);
+        // The land is drawn in pieces small and even: no hexagon of it is drawn whole. Only
+        // open sea, which is flat and one color, is laid in sheets.
+        let widest = mesh
+            .positions
+            .chunks(3)
+            .filter(|t| t.iter().any(|p| p[1] != 0.0))
+            .map(|t| (t[1][0] - t[0][0]).hypot(t[1][2] - t[0][2]))
+            .fold(0.0_f32, f32::max);
+        assert!(widest < RADIUS / 3.0, "{widest}");
+        // Every point of the map has something drawn over it: the sheets leave no hole.
+        let mut covered = vec![false; terrain.tiles.len() * 16];
+        for tri in mesh.positions.chunks(3) {
+            let (lx, hx) = (
+                tri.iter().map(|p| p[0]).fold(f32::MAX, f32::min),
+                tri.iter().map(|p| p[0]).fold(f32::MIN, f32::max),
+            );
+            let (lz, hz) = (
+                tri.iter().map(|p| p[2]).fold(f32::MAX, f32::min),
+                tri.iter().map(|p| p[2]).fold(f32::MIN, f32::max),
+            );
+            let [x0, z0] = center(&terrain, 0, 0);
+            let cell = |v: f32, origin: f32, unit: f32| ((v - origin) / unit * 4.0 + 2.0).floor();
+            let inside = |p: [f32; 2]| {
+                let side = |a: [f32; 3], b: [f32; 3]| {
+                    (b[0] - a[0]) * (p[1] - a[2]) - (b[2] - a[2]) * (p[0] - a[0])
+                };
+                let (d1, d2, d3) = (
+                    side(tri[0], tri[1]),
+                    side(tri[1], tri[2]),
+                    side(tri[2], tri[0]),
+                );
+                !((d1 < 0.0 || d2 < 0.0 || d3 < 0.0) && (d1 > 0.0 || d2 > 0.0 || d3 > 0.0))
+            };
+            for gz in cell(lz, z0, ROW) as i32..=cell(hz, z0, ROW) as i32 {
+                for gx in cell(lx, x0, SPACING) as i32..=cell(hx, x0, SPACING) as i32 {
+                    let (wide, deep) = (terrain.width as i32 * 4, terrain.height as i32 * 4);
+                    if gx < 0 || gz < 0 || gx >= wide || gz >= deep {
+                        continue;
+                    }
+                    // The sample at the middle of this quarter-tile square.
+                    let p = [
+                        x0 + (gx as f32 - 1.5) / 4.0 * SPACING,
+                        z0 + (gz as f32 - 1.5) / 4.0 * ROW,
+                    ];
+                    if inside(p) {
+                        covered[(gz * wide + gx) as usize] = true;
+                    }
+                }
             }
         }
-        assert_eq!(sides, expected);
-        assert!(sides > 0, "an island has cliffs");
+        let (wide, deep) = (terrain.width * 4, terrain.height * 4);
+        let holes = (0..wide * deep)
+            .filter(|&n| {
+                // Leave the rim of the map out: the lattice stops where the tiles stop.
+                let (gx, gz) = (n % wide, n / wide);
+                gx > 4 && gz > 4 && gx < wide - 5 && gz < deep - 5 && !covered[n]
+            })
+            .count();
+        assert_eq!(holes, 0, "the ground has holes");
+    }
+
+    #[test]
+    fn a_season_repaints_the_land_without_reshaping_it() {
+        let (terrain, palette) = island();
+        let atlas = Atlas::load().unwrap();
+        let lay = Lay::of(&terrain);
+        assert_eq!(lay, Lay::of(&terrain));
+        assert!(lay.fits(&terrain) && !lay.fits(&Terrain::generate(7)));
+        let mut winter = Climate::calm();
+        winter.season = crate::seasons::Season::Winter;
+        for climate in [Climate::calm(), winter] {
+            let started = std::time::Instant::now();
+            let again = build_on(&lay, &terrain, &palette, &atlas, &climate);
+            println!("repainted in {:?}", started.elapsed());
+            assert_eq!(again, super::build(&terrain, &palette, &atlas, &climate));
+        }
+    }
+
+    #[test]
+    fn borders_between_grounds_do_not_follow_the_hexagons() {
+        let (terrain, palette) = island();
+        let mesh = build(&terrain, &palette);
+        // Pieces of land painted as a tile other than the one they lie in: the wandering.
+        let atlas = Atlas::load().unwrap();
+        let climate = Climate::calm();
+        let (mut strayed, mut plain) = (0, 0);
+        for (k, tri) in mesh.positions.chunks(3).enumerate() {
+            if tri.iter().all(|p| p[1] == 0.0) || mesh.ground[k * 3][1] != OPEN {
+                continue;
+            }
+            let (cx, cz) = (
+                (tri[0][0] + tri[1][0] + tri[2][0]) / 3.0,
+                (tri[0][2] + tri[1][2] + tri[2][2]) / 3.0,
+            );
+            let Some(home) = tile_at(&terrain, cx, cz) else {
+                continue;
+            };
+            let here = super::paint(&terrain, &palette, &climate, home);
+            let cell = atlas.get(here.sprite).map(|cell| cell.origin);
+            if cell == Some(mesh.uvs[k * 3]) {
+                plain += 1;
+            } else {
+                strayed += 1;
+            }
+        }
+        assert!(
+            plain > strayed,
+            "most ground is its own tile's: {plain} vs {strayed}"
+        );
+        assert!(strayed * 50 > plain, "borders wander: {strayed} of {plain}");
     }
 
     #[test]
@@ -453,6 +812,7 @@ mod tests {
             "soil_light",
             "leaf_light",
             "sand_dark",
+            "water_foam",
         ]
         .iter()
         .map(|name| palette.get(name).unwrap().linear())
@@ -507,21 +867,27 @@ mod tests {
     }
 
     #[test]
-    fn tops_carry_ground_detail_and_sides_stay_plain() {
+    fn the_ground_carries_its_detail_and_bare_rock_stays_plain() {
         let (terrain, palette) = island();
         let mesh = build(&terrain, &palette);
         assert_eq!(mesh.uvs.len(), mesh.positions.len());
         assert_eq!(mesh.ground.len(), mesh.positions.len());
-        for (normal, ground) in mesh.normals.iter().zip(&mesh.ground) {
-            if normal[1] == 1.0 {
-                assert!(ground[1] == OPEN || ground[1] == BARE || ground[1] == WATER);
-                assert!(ground[0].is_finite() && ground[0] >= 1.0);
-            } else {
-                assert_eq!(ground[1], PLAIN);
+        let kinds = [PLAIN, OPEN, BARE, WATER];
+        let mut seen = [0usize; 4];
+        for (ground, normal) in mesh.ground.iter().zip(&mesh.normals) {
+            let kind = kinds
+                .iter()
+                .position(|k| *k == ground[1])
+                .expect("a known kind");
+            seen[kind] += 1;
+            assert!(ground[0].is_finite() && ground[0] >= 1.0);
+            if ground[1] == WATER {
+                // Streams run down the slopes; only the sea lies dead level.
+                assert!(normal[1] > 0.6);
             }
         }
-        let open = mesh.ground.iter().filter(|g| g[1] == OPEN).count();
-        assert!(open > 0, "some ground can hold snow");
+        assert!(seen[1] > 0, "some ground can hold snow");
+        assert!(seen[3] > 0, "there is water");
     }
 
     #[test]

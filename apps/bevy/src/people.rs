@@ -1201,10 +1201,16 @@ pub fn crowd_mesh(
     eye: &Eye,
     drawings: &Drawings,
     palette: &Palette,
+    land: Option<&Terrain>,
 ) -> ReliefMesh {
     let mut b = Builder::new(palette);
+    let land = land.map(|terrain| (terrain, crate::ground::Shape::of(terrain)));
     for plan in plans {
-        let moment = plan.at(seconds);
+        let mut moment = plan.at(seconds);
+        // Their path is planned tile to tile; their feet follow the land between.
+        if let Some((terrain, shape)) = &land {
+            moment.at = shape.stand(terrain, moment.at);
+        }
         let height = plan.kit.height();
         let pixels = eye.pixels(moment.at, height);
         if pixels < MIN_PIXELS {
@@ -1628,7 +1634,14 @@ pub fn show_people(
         return;
     }
     folk.drawn_at = Some((step, at));
-    let data = crowd_mesh(&folk.plans, seconds, &eye, &folk.drawings, &paints.0);
+    let data = crowd_mesh(
+        &folk.plans,
+        seconds,
+        &eye,
+        &folk.drawings,
+        &paints.0,
+        sim.world().campaign().map(|campaign| campaign.terrain()),
+    );
     for target in &crowd {
         if let Some(mut mesh) = meshes.get_mut(&target.0) {
             *mesh = crate::relief_mesh(data.clone());
@@ -1643,7 +1656,7 @@ pub fn spawn_crowd(
     material: bevy::prelude::MeshMaterial3d<crate::look::ToonMaterial>,
     palette: &Palette,
 ) {
-    let empty = crowd_mesh(&[], 0.0, &Eye::default(), &Drawings::empty(), palette);
+    let empty = crowd_mesh(&[], 0.0, &Eye::default(), &Drawings::empty(), palette, None);
     commands.spawn((
         crate::WorldPart,
         Crowd,
@@ -1856,9 +1869,9 @@ mod tests {
             pixels_per_unit: 340.0 / (2.0 * (0.25_f32).tan()),
         };
         let one = [plan];
-        let near = crowd_mesh(&one, 0.0, &eye_at(0.4), &drawings, &palette);
-        let mid = crowd_mesh(&one, 0.0, &eye_at(2.0), &drawings, &palette);
-        let far = crowd_mesh(&one, 0.0, &eye_at(400.0), &drawings, &palette);
+        let near = crowd_mesh(&one, 0.0, &eye_at(0.4), &drawings, &palette, None);
+        let mid = crowd_mesh(&one, 0.0, &eye_at(2.0), &drawings, &palette, None);
+        let far = crowd_mesh(&one, 0.0, &eye_at(400.0), &drawings, &palette, None);
         assert!(near.positions.iter().any(|p| p[1] > at[1]));
         assert!(mid.positions.iter().any(|p| p[1] > at[1]));
         assert!(

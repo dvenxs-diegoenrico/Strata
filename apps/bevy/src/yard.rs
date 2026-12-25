@@ -8,6 +8,7 @@ use strata_sim::campaign::{track_count, track_name, WorkKind};
 use strata_sim::demo_world::{World, TOWN_COUNT};
 use strata_sim::terrain::Terrain;
 
+use crate::ground::found;
 use crate::kit;
 use crate::look::ToonMaterial;
 use crate::palette::Palette;
@@ -316,6 +317,7 @@ pub fn mesh(
 ) -> ReliefMesh {
     let mut stock = Stock::new(palette);
     let mut out = ReliefMesh::default();
+    let earth = palette.town.side.linear();
     for town in 0..TOWN_COUNT.min(terrain.towns.len()) {
         if !climate.settled[town] {
             continue;
@@ -326,12 +328,9 @@ pub fn mesh(
             if let Some(tile) = shore(terrain, &grounds) {
                 grounds.retain(|&ground| ground != tile);
                 let at = scenery::tile_point(terrain, tile);
-                kit::place(
-                    &mut out,
-                    stock.get("building_lighthouse", "", &[]),
-                    at,
-                    turn(tile),
-                );
+                let light = stock.get("building_lighthouse", "", &[]);
+                let span = kit::bounds(light);
+                found(&mut out, terrain, light, span, at, turn(tile), 1.0, earth);
             }
         }
         // A town that has run out of building land shows what fits; the rest waits for room.
@@ -342,11 +341,15 @@ pub fn mesh(
             let moving = step.filter(|_| MOVING.contains(&id) || houses.look > 0);
             // A town's work is housed as its era builds.
             let drawn = kit::eras::in_look(id, houses.look);
-            kit::place(&mut out, stock.get_at(drawn, "", &[], moving), at, yaw);
+            // The footing is that of the building at rest: turning sails do not move it.
+            let span = kit::bounds(stock.get(drawn, "", &[]));
+            let built = stock.get_at(drawn, "", &[], moving);
+            found(&mut out, terrain, built, span, at, yaw, 1.0, earth);
             if id == "building_granary" {
                 for pile in 0..yard.sacks {
                     let angle = yaw + 0.9 + f32::from(pile) * 0.7;
                     let beside = pile_spot(at, angle);
+                    let beside = crate::ground::settle(terrain, beside);
                     kit::place(&mut out, stock.get("prop_sacks", "", &[]), beside, angle);
                 }
             }
@@ -357,11 +360,17 @@ pub fn mesh(
             continue;
         }
         let at = scenery::tile_point(terrain, site.tile);
-        kit::place(
+        let works = stock.get(site.model(), "", &[]);
+        let span = kit::bounds(works);
+        found(
             &mut out,
-            stock.get(site.model(), "", &[]),
+            terrain,
+            works,
+            span,
             at,
             turn(site.tile),
+            1.0,
+            earth,
         );
     }
     out
@@ -691,8 +700,10 @@ mod tests {
             match shore(terrain, &grounds) {
                 Some(tile) => {
                     assert!(grounds.contains(&tile));
-                    // One lighthouse, on that tile, which touches the sea.
-                    assert_eq!(built.positions.len(), tower.positions.len());
+                    // One lighthouse, on that tile, which touches the sea: the tower, and at
+                    // most the four sides of the footing it stands on where the shore slopes.
+                    let footing = built.positions.len() - tower.positions.len();
+                    assert!(footing == 0 || footing == 16, "{footing}");
                     let at = scenery::tile_point(terrain, tile);
                     let (low, high) = bounds(&built);
                     assert!(low[0] < at[0] && at[0] < high[0] && low[2] < at[2] && at[2] < high[2]);

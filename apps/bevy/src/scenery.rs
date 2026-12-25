@@ -898,6 +898,10 @@ pub fn hearths(
             }
         }
     }
+    // The smoke rises from where the house stands on the land, not from its flat tile.
+    for (at, _) in &mut out {
+        *at = crate::ground::settle(terrain, *at);
+    }
     out
 }
 
@@ -1025,6 +1029,7 @@ pub fn towns(
             ("wood_mid", ends),
         ];
         let standing = houses.standing[town];
+        let earth = palette.town.side.linear();
         // The hall on the town's own tile.
         let site = tile_point(terrain, terrain.towns[town].tile);
         // The hall is built as the era builds.
@@ -1043,7 +1048,9 @@ pub fn towns(
                 Home::Townhouse => stock.get(kind.model(), &key, &townhouse_paints),
                 _ => stock.get(kind.model(), "", &[]),
             };
-            kit::place_scaled(&mut out, mesh, at, yaw, home_size(index, slot));
+            let size = home_size(index, slot);
+            let span = kit::bounds(mesh);
+            crate::ground::found(&mut out, terrain, mesh, span, at, yaw, size, earth);
         }
         // The town's hamlets, out in its land: the same houses in the town's own materials.
         for aldea in houses.hamlets.iter().flatten().filter(|a| a.town == town) {
@@ -1062,7 +1069,9 @@ pub fn towns(
                     Home::House => stock.get(kind.model(), &key, &house_paints),
                     _ => stock.get(kind.model(), "", &[]),
                 };
-                kit::place_scaled(&mut out, mesh, at, yaw, home_size(aldea.tile, slot));
+                let size = home_size(aldea.tile, slot);
+                let span = kit::bounds(mesh);
+                crate::ground::found(&mut out, terrain, mesh, span, at, yaw, size, earth);
             }
         }
     }
@@ -1197,6 +1206,7 @@ pub fn trees_sway(
 ) -> (ReliefMesh, Vec<[f32; 2]>) {
     let mut bends: Vec<[f32; 2]> = Vec::new();
     let mut stock = Stock::new(palette);
+    let shape = crate::ground::Shape::of(terrain);
     let mut out = ReliefMesh::default();
     let winter = climate.season == Season::Winter;
     let turned = foliage(climate.season);
@@ -1226,7 +1236,10 @@ pub fn trees_sway(
             let h = scatter(index * 31 + k + 1);
             let angle = (h % 360) as f32 * std::f32::consts::TAU / 360.0;
             let reach = 0.12 + (h % 17) as f32 * 0.01;
-            let at = [x + reach * angle.cos(), y, z + reach * angle.sin()];
+            let at = shape.settle(
+                terrain,
+                [x + reach * angle.cos(), y, z + reach * angle.sin()],
+            );
             let yaw = (h % 60) as f32 * 0.105;
             let mesh = if plant.turns {
                 stock.get(plant.model, "season", turned)
@@ -1647,16 +1660,23 @@ mod tests {
         let after = towns(terrain, &palette, &climate, &founded);
         assert!(after.positions.len() > before.positions.len());
         let centre = tile_point(terrain, tile);
+        let lowest = (0..33 * 33)
+            .map(|k| {
+                let (dx, dz) = ((k % 33) as f32 * 0.05 - 0.8, (k / 33) as f32 * 0.05 - 0.8);
+                crate::ground::level(terrain, centre[0] + dx, centre[2] + dz)
+            })
+            .fold(f32::MAX, f32::min);
         for p in &after.positions[before.positions.len()..] {
             assert!(
                 (p[0] - centre[0]).hypot(p[2] - centre[2]) < 0.8,
                 "a hamlet house off its tile"
             );
-            // A brace or a prop may bite a hair into the ground, no more.
+            // The land slopes now: a house stands level on a footing that reaches down into the
+            // low side. Nothing of either goes deeper than the lowest ground of its lot.
             assert!(
-                p[1] >= centre[1] - 0.002,
-                "{} below the ground",
-                centre[1] - p[1]
+                p[1] >= lowest - 0.012,
+                "{} below the lowest ground of the lot",
+                lowest - p[1]
             );
         }
         let smoke = hearths(terrain, &palette, &climate, &houses).len();

@@ -326,7 +326,8 @@ fn show(
     let key = (sim.generation(), Climate::of(world));
     let fresh = kept.key.as_ref() != Some(&key);
     if fresh {
-        kept.pieces = pieces(campaign.terrain(), &key.1);
+        let terrain = campaign.terrain();
+        kept.pieces = dressing::settled(terrain, &pieces(terrain, &key.1));
         kept.key = Some(key);
     }
     let step = motion::step_at(crate::people::stepped(time.elapsed_secs()));

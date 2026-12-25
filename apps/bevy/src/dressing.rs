@@ -552,6 +552,18 @@ pub fn strayed(piece: &Piece, seconds: f32) -> (Point, f32) {
     (at, (-dx).atan2(dz))
 }
 
+/// The pieces moved from their flat tiles onto the land as it really lies.
+pub fn settled(terrain: &Terrain, pieces: &[Piece]) -> Vec<Piece> {
+    let shape = crate::ground::Shape::of(terrain);
+    pieces
+        .iter()
+        .map(|piece| Piece {
+            at: shape.settle(terrain, piece.at),
+            ..*piece
+        })
+        .collect()
+}
+
 /// The pieces at one drawing of their loops, with the animals where they have wandered to.
 pub fn mesh_at(palette: &Palette, pieces: &[Piece], step: Option<u32>, seconds: f32) -> ReliefMesh {
     let mut stock = Stock::new(palette);
@@ -606,7 +618,8 @@ fn dress(
     let key = (houses, sim.generation(), climate, scene);
     let fresh = kept.key.as_ref() != Some(&key);
     if fresh {
-        kept.pieces = pieces(campaign.terrain(), &climate, &houses, &scene);
+        let terrain = campaign.terrain();
+        kept.pieces = settled(terrain, &pieces(terrain, &climate, &houses, &scene));
         kept.key = Some(key);
     }
     let step = motion::step_at(crate::people::stepped(time.elapsed_secs()));

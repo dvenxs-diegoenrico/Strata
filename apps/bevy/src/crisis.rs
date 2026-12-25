@@ -160,7 +160,7 @@ pub fn mesh(
                 Some(step) => motion::build_at(model, palette, step),
                 None => kit::build(model, palette).0,
             };
-            kit::place(&mut out, &part, at, yaw);
+            kit::place(&mut out, &part, crate::ground::settle(terrain, at), yaw);
         }
     }
     out
