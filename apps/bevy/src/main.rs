@@ -27,6 +27,7 @@ use strata_bevy::life::LifePlugin;
 use strata_bevy::look::LookPlugin;
 use strata_bevy::panels::Panels;
 use strata_bevy::sim::{first_adult, Sim};
+use strata_bevy::wild::WildPlugin;
 use strata_bevy::yard::{self, Yard, YardPlugin};
 use strata_bevy::StrataPlugin;
 use strata_panels::tutorial::Stage;
@@ -98,6 +99,7 @@ fn main() -> AppExit {
         YardPlugin,
         LifePlugin,
         DressingPlugin,
+        WildPlugin,
     ));
     if let Some(capture) = capture {
         if capture.crisis {
@@ -190,7 +192,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             "--catalogo" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.catalog = Some(View::from_key(&value).ok_or(
-                    "--catalogo: personajes, poses, naturaleza, edificios, herramientas, objetos, desastres, terrenos, animales, edades o escala",
+                    "--catalogo: personajes, poses, naturaleza, edificios, herramientas, objetos, desastres, terrenos, animales, edades, parajes o escala",
                 )?);
                 // The models are judged flat: no blur, vignette or cloud shade unless asked for.
                 target.hd = false;

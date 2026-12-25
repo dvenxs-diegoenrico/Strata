@@ -2876,4 +2876,13 @@ eran el grupo más flojo y son los que más cambian: `kit::set` dibuja un modelo
 de bosque lleva pinos de verdad y el mar una barca de verdad, a su escala. Detalle en `docs/MODELOS.md`.
 **Preguntas abiertas.** Los terrenos son láminas del catálogo: la isla se dibuja con su relieve, no con estas losas,
 así que este trabajo no se ve jugando. A escala real los adornos de una losa son muy pequeños.
-**Siguiente.** Medir el rendimiento con una GPU real; decidir si la isla debe usar las losas del kit.
+**Parajes en la isla (25 de diciembre de 2026).** Se pidió que la isla use los detalles de las losas. La isla no cambia
+de relieve: gana una capa (`wild.rs`) que pone, según el terreno de cada casilla, catorce modelos nuevos del kit
+(`kit/wild.rs`): garzas y nenúfares en los lagos, pasaderas y cascadas en los ríos, un puente junto a cada pueblo con
+río cerca, rocas con gaviota en la costa, redes en la playa de los pueblos, resaca, troncos caídos, mariposas,
+osamentas, riscos, hielo y mojones en las cumbres. Tabla en `docs/MODELOS.md`. En tres islas de prueba salen unas
+46 cascadas, 70 rocas y 2 puentes por isla.
+**Preguntas abiertas.** No se ha visto de cerca una cascada en la isla (probado: una lámina por terraza, desde el agua
+de abajo). La capa se redibuja doce veces por segundo entera, unas 500 piezas: su coste en una GPU real no está
+medido. Los puentes no llevan a ningún camino: la simulación no tiene caminos.
+**Siguiente.** Medir el rendimiento con una GPU real.

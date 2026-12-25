@@ -15,9 +15,10 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Terrenos | `terrenos` | 16 | `terrain.rs` |
 | Poses | `poses` | 8 (las poses de una vida, sobre aldeanos de distintos oficios) | `figures.rs` |
 | Animales | `animales` | 4 (gallina, oveja, perro, gato) | `animals.rs` |
+| Parajes | `parajes` | 14 (garza, nenúfares, pasaderas, cascada, puente, roca de las gaviotas, resaca, redes, tronco caído, mariposas, osamenta, mojón, riscos, hielo) | `wild.rs` |
 | Edades | `edades` | 9 (una vida a ocho edades, a su tamaño real unas junto a otras, y un herido) | `figures.rs` |
 
-Total: 147 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
+Total: 161 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
 (`escala.png`), siete bucles animados (`.gif`, entre ellos `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas, y
 `costa_viva.gif`, un pueblo costero con sus gaviotas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 
@@ -243,6 +244,26 @@ objetos (`animales_de_cerca.png`, `objetos_de_cerca_1.png` a `_3.png`):
   anudado y remendado.
 - **Algo vivo sobre lo quieto.** Un gorrión en la valla, una gaviota en el muelle y un cuervo en el espantapájaros
   giran la cabeza; el gallardete ondea, los juncos se mecen y la vela de la tumba tiembla.
+
+**Parajes** (`wild.rs`, grupo `parajes`, `parajes.png`). Lo que enseña la tierra por sí sola, casilla a casilla, según
+el terreno que hizo la simulación. Nada se sortea al dibujar: la misma isla lleva siempre lo mismo en el mismo sitio,
+y la estación decide qué está (`isla_con_parajes.png`, `costa_con_parajes.png`).
+
+| Dónde | Qué | Cuándo |
+| --- | --- | --- |
+| Lago | Nenúfares; una garza que pesca | Menos en invierno |
+| Río | Pasaderas con su remolino | Siempre |
+| Río que baja de terraza a agua más baja | Cascada, una lámina por terraza, mirando al agua de abajo | Siempre |
+| La casilla de río más cercana a un pueblo habitado (de 2 a 4 casillas de su plaza) | Puente de tablas, atravesado a la corriente | Mientras el pueblo esté habitado |
+| Mar junto a tierra | Roca con su gaviota y la espuma que la lava | Siempre |
+| Playa a 3 casillas o menos de un pueblo habitado | Redes al sol y un bote varado | Mientras el pueblo esté habitado |
+| Otra playa | Resaca: un tronco, conchas, una estrella de mar | Siempre |
+| Bosque y selva | Tronco caído con musgo y setas | Siempre |
+| Llanura y estepa | Flores y mariposas | Primavera y verano |
+| Desierto | Osamenta | Siempre |
+| Pantano | Garza | Menos en invierno |
+| Montaña / glaciar | Riscos / hielo | Siempre |
+| Cumbre (más alta que todo lo que la rodea) | Mojón | Siempre |
 
 **El paso de los años.** Lo que crece y envejece se ve, y sale del estado de la simulación (la edad de cada persona,
 el año y la estación del calendario, el día en que acaba cada obra, la herida de cada herido):

@@ -27,6 +27,7 @@ pub mod relief;
 pub mod scenery;
 pub mod seasons;
 pub mod sim;
+pub mod wild;
 pub mod yard;
 
 use atlas::Atlas;
