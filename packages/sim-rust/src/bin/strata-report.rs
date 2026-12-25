@@ -544,6 +544,16 @@ fn print_economy(campaign: &strata_sim::campaign::Campaign) {
             days.iter().max().unwrap_or(&0),
         );
     }
+    let r = campaign.price_response();
+    println!(
+        "Señal del precio: sube en {} de {} años de sequía · baja en {} de {} años de buena cosecha tras carestía · media {} con menos de 60 días de grano, {} con 180 o más",
+        r.drought_rises,
+        r.drought_years,
+        r.good_falls,
+        r.good_years,
+        r.scarce_price / u64::from(r.scarce_months.max(1)),
+        r.plenty_price / u64::from(r.plenty_months.max(1)),
+    );
     let hunger = campaign.hunger_deaths();
     println!(
         "Muertes por hambre: {} sin grano en el pueblo · {} con grano que el hogar no pudo pagar",

@@ -67,7 +67,7 @@ pub use discoveries::{
     era_ids, era_reachable, technique_ids, DiscoveryTotals, Effects as DiscoveryEffects,
 };
 pub use discovery_view::FieldProgress;
-pub use economy::{EconomyMonth, HungerDeaths};
+pub use economy::{EconomyMonth, HungerDeaths, PriceResponse};
 pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
 
@@ -1004,7 +1004,7 @@ impl Campaign {
             self.guardians(world);
             self.monthly_careers(world);
             self.close_month(world);
-            self.record_economy();
+            self.record_economy(world);
             for market in &mut self.markets {
                 market.start_month();
             }

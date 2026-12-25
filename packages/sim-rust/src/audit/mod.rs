@@ -11,7 +11,7 @@
 //! Since 2026-12-25 a famine needs a drought year in which at least 1 % of the town starved (before,
 //! any drought year counted, even with nobody hungry), and empty towns are not sampled (a drought
 //! over an abandoned town made a famine ending).
-use crate::campaign::{CampaignOptions, Difficulty, RANKS, STATUTE_COUNT};
+use crate::campaign::{CampaignOptions, Difficulty, PriceResponse, RANKS, STATUTE_COUNT};
 use crate::demo_world::{World, END_MONTH, TOWN_COUNT};
 use crate::hash::Hasher;
 use crate::wealth::wealth;
@@ -92,6 +92,8 @@ pub struct SeedAudit {
     /// Lowest and highest monthly grain price over all towns (economy layer only).
     pub price_min: u32,
     pub price_max: u32,
+    /// How the price answered droughts, good harvests and empty granaries.
+    pub price_response: PriceResponse,
     pub town_endings: [&'static str; TOWN_COUNT],
     /// Per town, the year each ending's condition first held: civil war, deposition, famine, riots.
     pub ending_years: [[Option<u32>; 4]; TOWN_COUNT],
@@ -497,6 +499,7 @@ fn measure(
         votes_failed: council.votes_failed + council.referendums_failed,
         price_min: if price_max == 0 { 0 } else { price_min },
         price_max,
+        price_response: c.price_response(),
         town_endings,
         ending_years: std::array::from_fn(|t| ever[t].first),
         ending,

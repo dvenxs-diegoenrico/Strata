@@ -50,7 +50,31 @@ pub struct EconomyMonth {
     pub demand: [u64; TOWN_COUNT],
     pub price: [u32; TOWN_COUNT],
     pub stock: [u64; TOWN_COUNT],
+    /// What the year's weather yields, in percent (a drought is under `DRY_CLIMATE`).
+    pub weather: [u32; TOWN_COUNT],
 }
+
+/// How the grain price answers scarcity over a game, counted in town-years and town-months. Yearly
+/// means are compared, so the season of the year plays no part.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
+pub struct PriceResponse {
+    /// Drought years, and those whose mean price was above the year before.
+    pub drought_years: u32,
+    pub drought_rises: u32,
+    /// Years that gathered a tenth more than was eaten after a year of dear grain, and those whose
+    /// mean price was below the year before.
+    pub good_years: u32,
+    pub good_falls: u32,
+    /// Months with under `SCARCE_DAYS` of grain in store and the sum of their prices; the same with
+    /// `PLENTY_DAYS` or more.
+    pub scarce_months: u32,
+    pub scarce_price: u64,
+    pub plenty_months: u32,
+    pub plenty_price: u64,
+}
+
+const SCARCE_DAYS: u64 = 60;
+const PLENTY_DAYS: u64 = 180;
 
 impl EconomyMonth {
     /// Days the store would last at this month's consumption.
@@ -154,12 +178,48 @@ impl Campaign {
         &self.economy
     }
 
+    /// Read-only: whether prices rise in droughts and in empty granaries, and fall after plenty.
+    pub fn price_response(&self) -> PriceResponse {
+        let mut out = PriceResponse::default();
+        let floor = self.economy.iter().flat_map(|r| r.price).min().unwrap_or(0);
+        let years: Vec<&[EconomyMonth]> = self.economy.chunks_exact(12).collect();
+        for town in 0..TOWN_COUNT {
+            for row in self.economy.iter().filter(|r| r.demand[town] > 0) {
+                let (days, price) = (row.reserve_days(town), u64::from(row.price[town]));
+                if days < SCARCE_DAYS {
+                    out.scarce_months += 1;
+                    out.scarce_price += price;
+                } else if days >= PLENTY_DAYS {
+                    out.plenty_months += 1;
+                    out.plenty_price += price;
+                }
+            }
+            for pair in years.windows(2) {
+                let sum = |rows: &[EconomyMonth]| rows.iter().map(|r| r.price[town]).sum::<u32>();
+                let (before, now) = (sum(pair[0]), sum(pair[1]));
+                let gathered: u64 = pair[1].iter().map(|r| r.produced[town]).sum();
+                let eaten: u64 = pair[1].iter().map(|r| r.demand[town]).sum();
+                if eaten == 0 {
+                    continue;
+                }
+                if pair[1].iter().any(|r| r.weather[town] < DRY_CLIMATE) {
+                    out.drought_years += 1;
+                    out.drought_rises += u32::from(now > before);
+                } else if gathered * 10 >= eaten * 11 && before * 10 > floor * 12 * 11 {
+                    out.good_years += 1;
+                    out.good_falls += u32::from(now < before);
+                }
+            }
+        }
+        out
+    }
+
     pub fn hunger_deaths(&self) -> HungerDeaths {
         self.hunger_split
     }
 
     /// Called as a month closes, before the markets reset their monthly totals.
-    pub(super) fn record_economy(&mut self) {
+    pub(super) fn record_economy(&mut self, world: &World) {
         let town = |f: &dyn Fn(&TownEconomy) -> u64| -> [u64; TOWN_COUNT] {
             std::array::from_fn(|i| f(&self.markets[i]))
         };
@@ -169,6 +229,7 @@ impl Campaign {
             demand: town(&|m| u64::from(m.month.demand)),
             price: std::array::from_fn(|i| self.markets[i].price),
             stock: town(&|m| u64::from(m.grain)),
+            weather: std::array::from_fn(|i| world.towns[i].weather),
         };
         self.economy.push(row);
     }

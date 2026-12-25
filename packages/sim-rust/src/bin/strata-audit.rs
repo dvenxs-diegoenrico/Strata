@@ -284,6 +284,16 @@ fn print_table(r: &Report) {
             h.name, h.median, h.p90, h.min, h.max
         );
     }
+    let sum = |f: fn(&SeedAudit) -> u64| r.per_seed.iter().map(f).sum::<u64>();
+    println!(
+        "precio     sube en {} de {} años de sequía · baja en {} de {} años de buena cosecha tras carestía · media {} con menos de 60 días de grano, {} con 180 o más",
+        sum(|a| a.price_response.drought_rises.into()),
+        sum(|a| a.price_response.drought_years.into()),
+        sum(|a| a.price_response.good_falls.into()),
+        sum(|a| a.price_response.good_years.into()),
+        sum(|a| a.price_response.scarce_price) / sum(|a| a.price_response.scarce_months.into()).max(1),
+        sum(|a| a.price_response.plenty_price) / sum(|a| a.price_response.plenty_months.into()).max(1),
+    );
     println!("{} avisos:", s.flags.len());
     for f in &s.flags {
         let seeds = if f.seeds.is_empty() {
