@@ -51,6 +51,8 @@ const BUILDING: u32 = 1 << 13;
 const HUSBANDRY: u32 = 1 << 14;
 /// Disaster survivors can be wounded (`CampaignOptions::wounds`).
 const WOUNDS: u32 = 1 << 15;
+/// Accession largesse (`CampaignOptions::largesse`).
+const LARGESSE: u32 = 1 << 16;
 const KNOWN_EXTRA: u32 = TRAITS
     | CODES
     | ERA_RULES
@@ -66,7 +68,8 @@ const KNOWN_EXTRA: u32 = TRAITS
     | HAMLETS
     | BUILDING
     | HUSBANDRY
-    | WOUNDS;
+    | WOUNDS
+    | LARGESSE;
 
 /// Whether a loaded save rebuilt the world it was saved in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -134,7 +137,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.hamlets_enabled(), HAMLETS)
         | bit(campaign.building_enabled(), BUILDING)
         | bit(campaign.husbandry_enabled(), HUSBANDRY)
-        | bit(campaign.wounds_enabled(), WOUNDS);
+        | bit(campaign.wounds_enabled(), WOUNDS)
+        | bit(campaign.largesse_enabled(), LARGESSE);
     let era = campaign
         .era_bundle()
         .map_or(0, |(_, fingerprint)| fingerprint);
@@ -221,6 +225,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         building: extra & BUILDING != 0,
         husbandry: extra & HUSBANDRY != 0,
         wounds: extra & WOUNDS != 0,
+        largesse: extra & LARGESSE != 0,
         revision,
         seed: at(1),
         founders: at(2),

@@ -39,6 +39,7 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
     codes: false,
 };
 const LAW: CampaignOptions = CampaignOptions {
@@ -73,6 +74,7 @@ const LAW: CampaignOptions = CampaignOptions {
     building: false,
     husbandry: false,
     wounds: false,
+    largesse: false,
     codes: false,
     ..GOSSIP
 };

@@ -1,0 +1,5 @@
+{
+  "note": "Accession largesse (CampaignOptions::largesse, save flag): a ruler who takes the seat by inheritance or appointment buys goodwill the way new rulers did (Roman accession handouts, coronation tax remissions, opened granaries). The town's pósito opens free to the destitute for a month (with the pósito rules), the street (homes outside the richest fifth) pays no levy for remitMonths, and the ruler gains legitimacyGain. A ruler seated after a deposition or a winning rebellion already starts fresh and gives nothing.",
+  "remitMonths": 3,
+  "legitimacyGain": 100
+}
