@@ -149,7 +149,7 @@ fn money_is_conserved_and_the_layer_replays_exactly() {
     let (world, _) = &centuries()[0];
     let bytes = replay::encode(world);
     let extra = u32::from_le_bytes(bytes[28..32].try_into().unwrap());
-    assert_eq!(extra >> 13 & 1, 1);
+    assert_eq!(extra >> 16 & 1, 1);
     let (restored, fidelity) = replay::restore_checked(&bytes).unwrap();
     assert_eq!(fidelity, replay::Fidelity::Verified);
     let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());
@@ -171,7 +171,7 @@ fn games_and_all_leave_it_off_and_it_needs_the_economy_layer() {
     // A save that claims the layer without the economy is refused.
     let bytes = replay::encode(&game(1, 0, CampaignOptions::NONE));
     let mut forged = bytes[..bytes.len() - 8].to_vec();
-    forged[28..32].copy_from_slice(&(1u32 << 13).to_le_bytes());
+    forged[28..32].copy_from_slice(&(1u32 << 16).to_le_bytes());
     for part in Hasher::default().bytes(&forged).digest_parts() {
         forged.extend_from_slice(&part.to_le_bytes());
     }

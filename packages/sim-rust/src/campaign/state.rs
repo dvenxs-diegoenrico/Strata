@@ -112,6 +112,13 @@ pub struct CampaignOptions {
     /// Hamlets (`data/world/hamlets.json`): a crowded town founds a hamlet on its free land and
     /// gains housing.
     pub hamlets: bool,
+    /// Building costs (`data/world/building.json`): a household pays the town firm for its first
+    /// house, and for the repair of an empty one.
+    pub building: bool,
+    /// Husbandry (`data/world/husbandry.json`): herds give food every month and meat in famines.
+    pub husbandry: bool,
+    /// Wounds (`data/world/wounds.json`): survivors of a fire or an eruption can be wounded.
+    pub wounds: bool,
     /// Price signal (`data/world/economy.json`, `priceSignal`): the grain quote follows the days of
     /// grain left in store, with its own ceiling. Needs the economy layer.
     pub price_signal: bool,
@@ -154,6 +161,9 @@ impl CampaignOptions {
         treasury: true,
         posito: true,
         hamlets: true,
+        building: true,
+        husbandry: true,
+        wounds: true,
         price_signal: false,
     };
 }
@@ -383,6 +393,9 @@ impl World {
             campaign.treasury_rules = options.treasury && campaign.state;
             campaign.posito_on = options.posito;
             campaign.hamlets_on = options.hamlets;
+            campaign.building_on = options.building;
+            campaign.husbandry_on = options.husbandry;
+            campaign.wounds_on = options.wounds;
             campaign.price_signal_on = options.price_signal && options.economy;
             campaign.learned_health =
                 options.learned_health && options.letters && options.discoveries;
@@ -444,6 +457,9 @@ mod tests {
             treasury: false,
             posito: false,
             hamlets: false,
+            building: false,
+            husbandry: false,
+            wounds: false,
             price_signal: false,
             codes: false,
         };

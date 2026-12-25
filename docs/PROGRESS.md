@@ -1,6 +1,6 @@
 # STRATA — progress log
 
-## El precio del grano vuelve a decir algo (capa `price_signal`, bandera 13)
+## El precio del grano vuelve a decir algo (capa `price_signal`, bandera 16)
 
 **Por qué.** El precio más alto era 68 en las 50 semillas de la auditoría. Dos causas:
 1. El tope: con la capa `economy`, el precio va de 20 (suelo) al 340 % del suelo, que es 68 en toda partida.
@@ -9,7 +9,7 @@
    lleno guarda 225, así que el pan subía cada otoño aunque el granero estuviera lleno.
 
 **Construido** (`campaign/economy.rs`, `market::step_to_cover`, `priceSignal` en `data/world/economy.json`, opción
-`price_signal`, bandera 13 de la disposición 2, necesita `economy`; **apagada en el juego y fuera de `all`**):
+`price_signal`, bandera 16 de la disposición 2, necesita `economy`; **apagada en el juego y fuera de `all`**):
 - Cada semana el precio se acerca, un 8 % como mucho, a suelo × 180 / días de grano en el almacén. Con 180 días vale el
   suelo; con la mitad, el doble.
 - Tope propio del 2 000 % del suelo (400): una guarda para pueblos casi vacíos. Ninguna de las 50 semillas lo toca.
@@ -49,14 +49,68 @@ en el almacén y a 20 con 180 o más.
 caro pasa de diez veces el más barato) en 20 semillas: antes era imposible por el tope, y es lo que se buscaba. La subida
 de continuidad (360 → 420 ‰) es ruido: solo 9 semillas acaban en continuidad en las dos versiones.
 
-**Prueba cambiada a propósito.** `save_format` comprueba que se rechazan los bits de guardado sin dueño; el 13 ya lo
-tiene, así que la lista empieza ahora en el 14, como hizo cada capa anterior. Ningún hash ni partida congelada cambia.
+**Prueba cambiada a propósito.** `save_format` comprueba que se rechazan los bits de guardado sin dueño; el 16 ya lo
+tiene, así que la lista empieza ahora en el 17, como hizo cada capa anterior. Ningún hash ni partida congelada cambia.
 
 **Preguntas abiertas.** (1) Encenderla en el juego cambia el precio que ven los pósitos (precio justo 26) y los
 mercaderes; con 50 semillas no se nota daño, pero no se ha calibrado aparte. (2) La riqueza mediana baja un 10 %.
 (3) La dificultad histórica conserva su tope de 400 000.
 
 **Siguiente.** La capa de tierra de labor (`arable`), que lee este precio y publica el salario real.
+
+## Las casas cuestan, los rebaños dan de comer y los desastres dejan heridos (capas `building`, `husbandry`, `wounds`; banderas 13, 14 y 15)
+
+**Por qué.** La escena (casas con fecha de obra, muertos de desastres, rebaños) se hizo sin tocar ninguna regla, y eso
+dejó tres huecos que Diego pidió cerrar con banderas y reglas: levantar una casa no costaba nada, un rebaño no daba de
+comer a nadie y un incendio o el volcán mataban o perdonaban, sin heridos.
+
+**Construido** (las tres activas en el juego y en `all`; sin su bandera las partidas se reproducen igual):
+- **Obras de pago** (`campaign/building.rs`, `data/world/building.json`, bandera 13). El hogar que necesita casa paga su
+  obra a la casa del pueblo, que paga a sus jornaleros: 400 monedas la casa nueva, 200 la reparación de una vacía. Cada
+  hogar paga una vez; los de los fundadores llegan con casa. Si no tiene la entrada (el 25 %), la obra no empieza esa
+  semana y el hogar espera. Si paga menos de la obra entera, paga lo que tiene. Sin dados.
+- **Ganadería** (`campaign/husbandry.rs`, `data/world/husbandry.json`, bandera 14). Cada animal hecho da comida al mes
+  (oveja 8 de grano, gallina 4; una persona come 8 al día) y cada animal que el pueblo se come en una hambruna da su
+  carne (240 y 24). Entra al mercado como grano, igual que una cosecha. Sin dados.
+- **Heridos** (`campaign/wounds.rs`, `data/world/wounds.json`, bandera 15). Tras un incendio o una erupción, por cada
+  muerte esperada quedan heridos de media 3 supervivientes: la condición `Wound` que ya existía, de 14 a 56 días, que
+  después cura o mata como cualquier herida. La crónica enlaza cada herido con su desastre. Flujo propio,
+  `campaign.wounds`. Quien ya estaba enfermo no suma otra dolencia.
+
+**Medido** (50 semillas × 100 años, mapa del juego, determinismo idéntico; `docs/audit/game_map_livelihood_2026-12-25.*`):
+
+| | Solo aldeas | Con las tres capas |
+|---|---|---|
+| Población mediana (peor semilla) | 2684 (1216) | 2532 (1276) |
+| Continuidad / guerra civil / ciclo de motines / destitución / hambruna (‰) | 360 / 380 / 160 / 20 / 80 | 300 / 420 / 220 / 60 / 0 |
+| Muertes de hambre (mediana) | 534 | 520 |
+| Motines (mediana) | 22 | 32 |
+| Riqueza mediana por hogar | 1206 | 1288 |
+
+Semilla 42: 838 obras pagadas (274 680 monedas de los hogares a los pueblos, 1 119 semanas de espera), 158 heridos,
+612 560 de grano en leche y huevos y 92 736 en carne durante hambrunas; monedas conservadas.
+
+**Decisiones.**
+- **El ganado da poco cada mes.** La primera medida (oveja 32, gallina 16) sumaba un 2 % a una comida que la economía
+  ya calibra contra el consumo, y `the_harvest_tracks_consumption` pasó de 110 % a 112 % en la semilla 2. Se bajó el
+  rendimiento mensual a la cuarta parte y se dejó la carne de las hambrunas, que es donde importa; la prueba no se tocó.
+- **Un pueblo que se vacía pierde su rebaño ese día**, no al cerrar el mes: una isla que se extingue a mitad de mes
+  para el reloj y el rebaño quedaba sin dueño (lo encontró `an_empty_town_keeps_no_herd`).
+- **Las tres quedan activas.** En 50 semillas hay menos continuidad (360 → 300 ‰, un error típico) y más ciclos de
+  motines (160 → 220 ‰); las hambrunas como final desaparecen (80 → 0 ‰). En una sonda de 8 semillas a 70 años los
+  motines suman 267 con las tres y 259 sin ellas, y quitar una sola capa los mueve entre 193 y 285: el cambio de
+  historia pesa más que la regla. No se midió cada capa por separado en 50 semillas.
+- **Prueba del pósito ampliada, no aflojada** (`tests/posito.rs`, es de la sesión de reglas de era). Afirmaba «menos
+  motines y menos muertes de hambre con pósitos» sobre 4 semillas. Con las capas nuevas en los dos brazos, en esas 4
+  semillas sale al revés (115 motines con pósitos, 87 sin ellos), pero en 16 semillas sigue siendo cierto: 358 contra
+  374 motines y 5 784 contra 6 168 muertes de hambre. La afirmación es la misma y ahora corre sobre 16 semillas. El
+  efecto del pósito es pequeño con las reglas de hoy (4 % en motines, 6 % en hambre). Además, mi guion de registro
+  había apagado las capas nuevas solo en el brazo «sin pósitos», y comparaba dos mundos distintos; ya hereda del juego.
+
+**Preguntas abiertas.** (1) 1 119 semanas de espera en una semilla: hay hogares que tardan en poder pagar la entrada;
+esperar no tiene hoy otra consecuencia que retrasar la casa. (2) La comida del ganado es poca frente a una cosecha;
+si debe pesar más, hay que agrandar los rebaños, no el rendimiento. (3) Las guerras y las epidemias no dejan heridos.
+(4) La vista sigue sin leer nada de esto: es trabajo de la sesión de Bevy.
 
 ## Aldeas: un pueblo sin sitio funda otro lugar (capa `hamlets`, bandera 12)
 

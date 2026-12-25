@@ -36,6 +36,9 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    building: false,
+    husbandry: false,
+    wounds: false,
     price_signal: false,
     codes: false,
 };
@@ -68,6 +71,9 @@ const LAW: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    building: false,
+    husbandry: false,
+    wounds: false,
     price_signal: false,
     codes: false,
     ..GOSSIP

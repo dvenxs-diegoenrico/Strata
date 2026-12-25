@@ -17,6 +17,9 @@ const ON: CampaignOptions = CampaignOptions {
     treasury: false,
     posito: false,
     hamlets: false,
+    building: false,
+    husbandry: false,
+    wounds: false,
     price_signal: false,
     ..CampaignOptions::ALL
 };
@@ -275,6 +278,9 @@ fn the_later_eras_have_requirements_and_wait_for_their_rules() {
         treasury: false,
         posito: false,
         hamlets: false,
+        building: false,
+        husbandry: false,
+        wounds: false,
         price_signal: false,
         ..CampaignOptions::GAME
     };
@@ -309,6 +315,9 @@ fn the_later_eras_flag_survives_a_save() {
             treasury: false,
             posito: false,
             hamlets: false,
+            building: false,
+            husbandry: false,
+            wounds: false,
             price_signal: false,
             ..CampaignOptions::GAME
         },

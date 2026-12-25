@@ -39,20 +39,30 @@ fn granaries_fill_and_serve_within_the_stock() {
     assert!(served > 0, "some ration sold or given in fifty years");
 }
 
-/// Over several seeds fewer people die of hunger and the island riots less.
+/// Over sixteen seeds fewer people die of hunger and the island riots less. It ran on four seeds
+/// until hamlets, building costs, husbandry and wounds joined the game: the effect holds with them
+/// (riots 358 against 374, hunger deaths 5784 against 6168 when this was widened) but is smaller
+/// than the spread between four seeds, where it reversed by chance.
 #[test]
 fn granaries_mean_fewer_hunger_deaths_and_riots() {
     let tally = |options: CampaignOptions| -> (u32, u32) {
-        (1..=4)
-            .map(|seed| {
-                let world = run(seed, 70, options);
-                let c = world.campaign().unwrap();
-                (
-                    c.unrest_totals().riots,
-                    c.hunger_deaths().no_grain + c.hunger_deaths().unaffordable,
-                )
-            })
-            .fold((0, 0), |(r, h), (a, b)| (r + a, h + b))
+        std::thread::scope(|scope| {
+            let jobs: Vec<_> = (1..=16)
+                .map(|seed| {
+                    scope.spawn(move || {
+                        let world = run(seed, 70, options);
+                        let c = world.campaign().unwrap();
+                        (
+                            c.unrest_totals().riots,
+                            c.hunger_deaths().no_grain + c.hunger_deaths().unaffordable,
+                        )
+                    })
+                })
+                .collect();
+            jobs.into_iter()
+                .map(|job| job.join().unwrap())
+                .fold((0, 0), |(r, h), (a, b)| (r + a, h + b))
+        })
     };
     let ((riots, hunger), (riots_off, hunger_off)) = (tally(CampaignOptions::GAME), tally(WITHOUT));
     assert!(

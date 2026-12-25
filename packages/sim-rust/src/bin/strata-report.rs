@@ -10,7 +10,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--price-signal] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--price-signal] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -55,6 +55,9 @@ struct Options {
     treasury: bool,
     posito: bool,
     hamlets: bool,
+    building: bool,
+    husbandry: bool,
+    wounds: bool,
     price_signal: bool,
     land: bool,
     offices: bool,
@@ -113,6 +116,9 @@ fn options() -> Result<Option<Options>, String> {
         treasury: false,
         posito: false,
         hamlets: false,
+        building: false,
+        husbandry: false,
+        wounds: false,
         price_signal: false,
         stats: false,
         stories: false,
@@ -186,6 +192,9 @@ fn options() -> Result<Option<Options>, String> {
                 options.treasury |= game.treasury;
                 options.posito |= game.posito;
                 options.hamlets |= game.hamlets;
+                options.building |= game.building;
+                options.husbandry |= game.husbandry;
+                options.wounds |= game.wounds;
                 options.price_signal |= game.price_signal;
             }
             "--careers" => options.careers = true,
@@ -227,6 +236,9 @@ fn options() -> Result<Option<Options>, String> {
             "--treasury" => options.treasury = true,
             "--posito" => options.posito = true,
             "--hamlets" => options.hamlets = true,
+            "--building" => options.building = true,
+            "--husbandry" => options.husbandry = true,
+            "--wounds" => options.wounds = true,
             "--price-signal" => options.price_signal = true,
             "--land" => options.land = true,
             "--offices" => options.offices = true,
@@ -615,6 +627,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 treasury: options.treasury,
                 posito: options.posito,
                 hamlets: options.hamlets,
+                building: options.building,
+                husbandry: options.husbandry,
+                wounds: options.wounds,
                 price_signal: options.price_signal,
             },
         )
@@ -785,6 +800,23 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if options.stats {
             print_stats(&reports::stats(&world, 10));
+        }
+        if campaign.building_enabled() {
+            let t = campaign.building_totals();
+            println!(
+                "Obras de pago · {} casas y reparaciones pagadas · {} monedas de los hogares a las casas de los pueblos · {} semanas de espera por no poder pagar",
+                t.paid_works, t.coins, t.waited
+            );
+        }
+        if campaign.husbandry_enabled() {
+            let t = campaign.husbandry_totals();
+            println!(
+                "Ganadería · {} de grano en leche y huevos · {} en carne durante hambrunas",
+                t.dairy_and_eggs, t.meat
+            );
+        }
+        if campaign.wounds_enabled() {
+            println!("Heridos en desastres · {}", campaign.wound_totals().wounded);
         }
         if campaign.hamlets_enabled() {
             let t = campaign.hamlet_totals();
