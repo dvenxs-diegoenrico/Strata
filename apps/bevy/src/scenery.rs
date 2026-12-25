@@ -5,6 +5,7 @@
 //! door) painted from the palette; the toon material draws their ink and light like the ground.
 //! Trees grow where the biome is wooded and turn with the season. Everything is a pure function of
 //! the terrain and the world, tested without a window (Biblia de arte v2: 3D is the only view).
+use crate::seasons::MAX_HAMLETS;
 use strata_sim::campaign::DwellingState;
 use strata_sim::demo_world::{World, TOWN_COUNT};
 use strata_sim::terrain::{hex_distance, Freshwater, Terrain};
@@ -47,6 +48,35 @@ pub struct Houses {
     pub masonry: [bool; TOWN_COUNT],
     /// What stands on each lot in use, oldest first: the first lots are the old quarter.
     pub lots: [[Lot; MAX_HOUSES]; TOWN_COUNT],
+    /// The hamlets the towns have founded, in order of founding.
+    pub hamlets: [Option<Aldea>; MAX_HAMLETS],
+}
+
+/// A hamlet as the view draws it: a few houses on one tile out in its town's land.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Aldea {
+    pub town: usize,
+    pub tile: usize,
+    /// How many of the tile's house lots are in use, and what stands on each.
+    pub shown: usize,
+    pub lots: [Lot; HOUSES_PER_TILE],
+}
+
+impl Aldea {
+    /// What is drawn on lot `n`: a hamlet builds as its town does, without second storeys.
+    pub fn home(&self, n: usize, town_lots: usize) -> Option<Home> {
+        (n < self.shown).then(|| match self.lots[n] {
+            Lot::Standing if town_lots <= HAMLET => Home::Hut,
+            Lot::Standing => Home::House,
+            Lot::Works(stage) => Home::Works(stage),
+            Lot::Ruin => Home::Ruin,
+            Lot::Empty => Home::Empty,
+        })
+    }
+
+    pub fn lived_in(&self, n: usize) -> bool {
+        n < self.shown && self.lots[n] == Lot::Standing
+    }
 }
 
 impl Default for Houses {
@@ -56,6 +86,7 @@ impl Default for Houses {
             ruined: [0; TOWN_COUNT],
             masonry: [false; TOWN_COUNT],
             lots: [[Lot::Standing; MAX_HOUSES]; TOWN_COUNT],
+            hamlets: [None; MAX_HAMLETS],
         }
     }
 }
@@ -135,6 +166,32 @@ impl Houses {
             }
             houses.masonry[town] =
                 campaign.is_some_and(|game| game.techniques(town).contains(&MASONRY));
+        }
+        // The hamlets: the houses the simulation records at each, on the hamlet's own tile.
+        if let Some(game) = campaign {
+            let day = game.day();
+            let mut nth = [0u8; TOWN_COUNT];
+            for (slot, hamlet) in houses.hamlets.iter_mut().zip(game.hamlets()) {
+                let Some(place) = nth.get_mut(hamlet.town) else {
+                    continue;
+                };
+                *place += 1;
+                let states: Vec<DwellingState> = game
+                    .dwellings(hamlet.town)
+                    .iter()
+                    .filter(|house| house.place == *place)
+                    .map(|house| house.state(day))
+                    .collect();
+                let (shown, all) = lots_of(&states, HOUSES_PER_TILE);
+                let mut lots = [Lot::Standing; HOUSES_PER_TILE];
+                lots.copy_from_slice(&all[..HOUSES_PER_TILE]);
+                *slot = Some(Aldea {
+                    town: hamlet.town,
+                    tile: hamlet.tile,
+                    shown,
+                    lots,
+                });
+            }
         }
         houses
     }
@@ -735,6 +792,36 @@ pub fn hearths(
                 index * HOUSES_PER_TILE + slot,
             ));
         }
+        // The hearths of the town's hamlets.
+        for aldea in houses.hamlets.iter().flatten().filter(|a| a.town == town) {
+            if aldea.tile >= terrain.tiles.len() {
+                continue;
+            }
+            for slot in 0..aldea.shown {
+                let Some(kind) = aldea.home(slot, standing) else {
+                    continue;
+                };
+                let Some(hearth) = kind.hearth() else {
+                    continue;
+                };
+                let shift = centres
+                    .iter()
+                    .find(|(k, _)| *k == kind)
+                    .map_or([0.0; 2], |(_, c)| *c);
+                let (at, yaw) = house_spot(terrain, aldea.tile, slot);
+                let size = home_size(aldea.tile, slot);
+                let (s, c) = yaw.sin_cos();
+                let (x, z) = ((hearth[0] - shift[0]) * size, (hearth[2] - shift[1]) * size);
+                out.push((
+                    [
+                        at[0] + x * c - z * s,
+                        at[1] + hearth[1] * size,
+                        at[2] + x * s + z * c,
+                    ],
+                    aldea.tile * HOUSES_PER_TILE + slot,
+                ));
+            }
+        }
     }
     out
 }
@@ -882,6 +969,23 @@ pub fn towns(
             };
             kit::place_scaled(&mut out, mesh, at, yaw, home_size(index, slot));
         }
+        // The town's hamlets, out in its land: the same houses in the town's own materials.
+        for aldea in houses.hamlets.iter().flatten().filter(|a| a.town == town) {
+            if aldea.tile >= terrain.tiles.len() {
+                continue;
+            }
+            for slot in 0..aldea.shown {
+                let Some(kind) = aldea.home(slot, standing) else {
+                    continue;
+                };
+                let (at, yaw) = house_spot(terrain, aldea.tile, slot);
+                let mesh = match kind {
+                    Home::House => stock.get(kind.model(), &key, &house_paints),
+                    _ => stock.get(kind.model(), "", &[]),
+                };
+                kit::place_scaled(&mut out, mesh, at, yaw, home_size(aldea.tile, slot));
+            }
+        }
     }
     out
 }
@@ -1025,7 +1129,7 @@ pub fn trees_sway(
             climate.settled.get(town) == Some(&true)
                 && hex_distance(index, site.tile, terrain.width) <= 1
         });
-        if near_town || is_field(terrain, index, climate).is_some() {
+        if near_town || climate.is_cleared(index) || is_field(terrain, index, climate).is_some() {
             continue;
         }
         let ground = relief::height(terrain, index);
@@ -1420,5 +1524,86 @@ mod tests {
             hearths(terrain, &palette, &climate, &struck).len(),
             smoking - 2
         );
+    }
+
+    #[test]
+    fn a_hamlet_is_drawn_on_its_own_tile_with_the_houses_it_has() {
+        let sim = crate::sim::Sim::new(42);
+        let world = sim.world();
+        let terrain = world.campaign().unwrap().terrain();
+        let palette = Palette::load().unwrap();
+        let mut climate = Climate::of(world);
+        let houses = Houses::of(world);
+        // A new world has no hamlets and nothing cleared.
+        assert!(houses.hamlets.iter().all(Option::is_none));
+        assert!(climate.cleared.iter().all(|tile| *tile == 0));
+        // The last settled town: its hamlet is the last thing the towns draw.
+        let town = (0..TOWN_COUNT)
+            .rev()
+            .find(|&town| climate.settled[town])
+            .unwrap();
+        // A wooded tile of the island, away from every town, to found one on.
+        let bare = trees(terrain, &palette, &climate);
+        let tile = (0..terrain.tiles.len())
+            .find(|&index| {
+                terrain.tiles[index].biome == 8
+                    && terrain.tiles[index].freshwater == Freshwater::None
+                    && terrain
+                        .towns
+                        .iter()
+                        .all(|site| hex_distance(index, site.tile, terrain.width) > 3)
+            })
+            .expect("the island has a forest");
+        let mut founded = houses;
+        founded.hamlets[0] = Some(Aldea {
+            town,
+            tile,
+            shown: 3,
+            lots: [Lot::Standing, Lot::Works(2), Lot::Ruin],
+        });
+        climate.cleared[0] = tile as u32 + 1;
+        assert!(climate.is_cleared(tile) && !climate.is_cleared(tile + 1));
+        // Its houses are drawn, on its tile, and only the lived-in one smokes.
+        let before = towns(terrain, &palette, &climate, &houses);
+        let after = towns(terrain, &palette, &climate, &founded);
+        assert!(after.positions.len() > before.positions.len());
+        let centre = tile_point(terrain, tile);
+        for p in &after.positions[before.positions.len()..] {
+            assert!(
+                (p[0] - centre[0]).hypot(p[2] - centre[2]) < 0.8,
+                "a hamlet house off its tile"
+            );
+            // A brace or a prop may bite a hair into the ground, no more.
+            assert!(
+                p[1] >= centre[1] - 0.002,
+                "{} below the ground",
+                centre[1] - p[1]
+            );
+        }
+        let smoke = hearths(terrain, &palette, &climate, &houses).len();
+        assert_eq!(
+            hearths(terrain, &palette, &climate, &founded).len(),
+            smoke + 1
+        );
+        // The wood is felled where the hamlet stands, and the tile is nobody's field.
+        let felled = trees(terrain, &palette, &climate);
+        assert!(felled.positions.len() < bare.positions.len());
+        assert_eq!(is_field(terrain, tile, &climate), None);
+        // Each state of a hamlet house has its drawing; a hamlet never has a second storey.
+        let aldea = founded.hamlets[0].unwrap();
+        assert_eq!(aldea.home(0, 30), Some(Home::House));
+        assert_eq!(aldea.home(0, HAMLET), Some(Home::Hut));
+        assert_eq!(aldea.home(1, 30), Some(Home::Works(2)));
+        assert_eq!(aldea.home(2, 30), Some(Home::Ruin));
+        assert_eq!(aldea.home(3, 30), None);
+        assert!(aldea.lived_in(0) && !aldea.lived_in(1) && !aldea.lived_in(2));
+        // A hamlet whose tile is off the map draws nothing rather than fail.
+        let mut lost = houses;
+        lost.hamlets[0] = Some(Aldea {
+            tile: usize::MAX / 8,
+            ..aldea
+        });
+        assert_eq!(towns(terrain, &palette, &climate, &lost), before);
+        assert_eq!(hearths(terrain, &palette, &climate, &lost).len(), smoke);
     }
 }

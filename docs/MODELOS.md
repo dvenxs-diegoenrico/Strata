@@ -290,7 +290,13 @@ el año y la estación del calendario, el día en que acaba cada obra, la herida
 
 Un pueblo se dibuja con un solar por cada diez personas, como antes; si tiene más casas que solares, las casas se
 reparten por igual y cada solar enseña la más nueva de las suyas. El tamaño de una cría lo da la estación (nacen en
-primavera); cuántas hay, el rebaño. Solo se dibujan las casas del pueblo (`place == 0`): las aldeas aún no.
+primavera); cuántas hay, el rebaño.
+
+**Aldeas** (`campaign.hamlets()`). Cada aldea se dibuja en su propia casilla, en la tierra de su pueblo: hasta tres
+solares con las casas que la simulación registra allí (`Dwelling::place`), por las mismas etapas de obra, ruina o
+abandono, en los materiales del pueblo y sin segunda planta. Las casas habitadas echan humo; en medio hay un pozo y
+cada hogar tiene su corral (las gallinas no: son del pueblo y se cuentan allí). La casilla queda desmontada: sin
+árboles, sin cultivo y sin parajes.
 
 **Decorado** (`dressing.rs`). Decisión del 25 de diciembre de 2026: se permite decorado que la simulación no lleva.
 No es ruido: lo que enseña un hogar lo fija su solar, sigue la estación y crece con el pueblo.

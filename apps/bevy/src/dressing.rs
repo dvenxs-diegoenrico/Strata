@@ -351,6 +351,48 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
                 }
             }
         }
+        // The town's hamlets: a well in the middle, firewood, and a yard for each home.
+        for aldea in houses.hamlets.iter().flatten().filter(|a| a.town == town) {
+            if aldea.tile >= terrain.tiles.len() || !(0..aldea.shown).any(|n| aldea.lived_in(n)) {
+                continue;
+            }
+            let centre = scenery::tile_point(terrain, aldea.tile);
+            let lot = scatter(aldea.tile * 23 + 9);
+            out.push(Piece {
+                model: "prop_well",
+                at: centre,
+                yaw: (lot % 6) as f32,
+                beat: lot % motion::STEPS,
+                scale: 1.0,
+                coat: Coat::Grown,
+            });
+            for slot in (0..aldea.shown).filter(|&slot| aldea.lived_in(slot)) {
+                let spot = aldea.tile * HOUSES_PER_TILE + slot;
+                let (at, yaw) = scenery::house_spot(terrain, aldea.tile, slot);
+                for (k, (model, side, ahead)) in yard_of(spot, season).into_iter().enumerate() {
+                    // The hens are the town's, counted there: a hamlet's yards show the rest.
+                    if model == "animal_hen" {
+                        continue;
+                    }
+                    let (scale, coat) = match model {
+                        "animal_dog" | "animal_cat" => pet(spot, climate.year),
+                        _ => (1.0, Coat::Grown),
+                    };
+                    out.push(Piece {
+                        model,
+                        at: beside(at, yaw, side, ahead),
+                        yaw: yaw + (scatter(spot + k * 5) % 5) as f32 * 0.5,
+                        beat: scatter(spot * 3 + k) % motion::STEPS,
+                        scale,
+                        coat: if model == "animal_dog" {
+                            coat
+                        } else {
+                            Coat::Grown
+                        },
+                    });
+                }
+            }
+        }
         // The fields: a scarecrow while the crop grows, haystacks once it is in.
         for index in 0..terrain.tiles.len() {
             if relief::is_field(terrain, index, climate) != Some(town) {
@@ -713,6 +755,56 @@ mod tests {
             0
         );
         assert!(count(&all, "prop_laundry") > 0);
+    }
+
+    #[test]
+    fn a_hamlet_has_its_well_and_its_yards() {
+        let (sim, _) = island();
+        let world = sim.world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (mut climate, houses) = (Climate::of(world), Houses::of(world));
+        climate.season = Season::Summer;
+        let town = (0..TOWN_COUNT).find(|&town| climate.settled[town]).unwrap();
+        let tile = (0..terrain.tiles.len())
+            .find(|&index| {
+                terrain.tiles[index].elevation > terrain.sea_level
+                    && terrain.towns.iter().all(|site| {
+                        strata_sim::terrain::hex_distance(index, site.tile, terrain.width) > 3
+                    })
+            })
+            .unwrap();
+        let before = pieces(terrain, &climate, &houses, &Scene::plenty());
+        let mut founded = houses;
+        let mut aldea = scenery::Aldea {
+            town,
+            tile,
+            shown: 3,
+            lots: [scenery::Lot::Standing; HOUSES_PER_TILE],
+        };
+        founded.hamlets[0] = Some(aldea);
+        let after = pieces(terrain, &climate, &founded, &Scene::plenty());
+        assert_eq!(count(&after, "prop_well"), count(&before, "prop_well") + 1);
+        assert_eq!(count(&after, "animal_hen"), count(&before, "animal_hen"));
+        let centre = scenery::tile_point(terrain, tile);
+        let added: Vec<&Piece> = after
+            .iter()
+            .filter(|piece| !before.contains(piece))
+            .collect();
+        assert!(!added.is_empty());
+        for piece in added {
+            assert!((piece.at[0] - centre[0]).hypot(piece.at[2] - centre[2]) < 0.8);
+        }
+        // A hamlet still going up, or fallen, has no well in use and no yards.
+        aldea.lots = [
+            scenery::Lot::Works(1),
+            scenery::Lot::Ruin,
+            scenery::Lot::Empty,
+        ];
+        founded.hamlets[0] = Some(aldea);
+        assert_eq!(
+            pieces(terrain, &climate, &founded, &Scene::plenty()),
+            before
+        );
     }
 
     fn only_with(terrain: &Terrain, climate: &Climate, houses: &Houses, town: usize) -> Vec<Piece> {

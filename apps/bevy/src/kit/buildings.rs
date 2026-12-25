@@ -1766,7 +1766,7 @@ fn ivy(b: &mut Builder, x: f32, z: f32, high: f32) {
         let color = if k % 2 == 1 { mid } else { dark };
         leafy(
             b,
-            [x + wander, 0.005 + high * t, z + 0.001],
+            [x + wander, size * 1.15 + high * t, z + 0.001],
             [size, size * 1.15, 0.0034],
             k as f32,
             [dark, color, mid],

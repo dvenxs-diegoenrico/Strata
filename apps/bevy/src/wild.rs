@@ -190,7 +190,10 @@ pub fn pieces(terrain: &Terrain, climate: &Climate) -> Vec<Piece> {
         let near_town = settled
             .iter()
             .any(|&site| hex_distance(index, site, terrain.width) <= 1);
-        if near_town || relief::is_field(terrain, index, climate).is_some() {
+        if near_town
+            || climate.is_cleared(index)
+            || relief::is_field(terrain, index, climate).is_some()
+        {
             continue;
         }
         let sea_side = neighbours(terrain, index).find(|&next| is_sea(terrain, next));

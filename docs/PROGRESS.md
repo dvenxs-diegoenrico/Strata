@@ -2977,4 +2977,9 @@ solar enseña la más nueva de las suyas. El tamaño de las crías sigue a la es
 Perros y gatos siguen siendo decorado. En una partida de doce años hay decenas de casas vacías por pueblo: no se ha
 mirado si eso se lee bien de lejos. No se ha visto en la isla un amortajado ni una casa en obras (probados y vistos en
 el catálogo).
-**Siguiente.** Dibujar las aldeas; medir el rendimiento con una GPU real.
+**Aldeas dibujadas (25 de diciembre de 2026).** Cada aldea de `campaign.hamlets()` se ve en su casilla con sus casas
+(`scenery::Aldea`), su humo, un pozo y sus corrales, y la casilla queda desmontada (`Climate::cleared`). De paso se
+corrigió la hiedra de las casas, que se hundía un centímetro en el suelo.
+**Preguntas abiertas.** Una aldea tiene de 4 a 8 familias y se dibuja con tres solares como mucho. No lleva nombre en
+el mapa. La tierra que desmonta y que suma a la cosecha del pueblo no se dibuja como campos.
+**Siguiente.** Medir el rendimiento con una GPU real.

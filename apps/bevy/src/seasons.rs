@@ -77,18 +77,38 @@ pub struct Climate {
     pub season: Season,
     /// The year of the calendar: plants and animals grow with it.
     pub year: u32,
+    /// The tiles hamlets stand on, each plus one (0 is none): cleared of trees and crops.
+    pub cleared: [u32; MAX_HAMLETS],
     /// Towns whose fields are dry (bad rains or a drought decree).
     pub dry: [bool; TOWN_COUNT],
     /// Towns with people living in them. Others show no fields and no plaza.
     pub settled: [bool; TOWN_COUNT],
 }
 
+/// The most hamlets an island can hold: three for each town.
+pub const MAX_HAMLETS: usize = 3 * TOWN_COUNT;
+
 impl Climate {
+    /// Whether a hamlet stands on this tile.
+    pub fn is_cleared(&self, index: usize) -> bool {
+        self.cleared.contains(&(index as u32 + 1))
+    }
+
     pub fn of(world: &World) -> Self {
         let towns = world.towns();
         Self {
             season: Season::at(world.calendar().month),
             year: world.calendar().year,
+            cleared: {
+                let mut cleared = [0; MAX_HAMLETS];
+                let hamlets = world
+                    .campaign()
+                    .map_or(&[][..], |campaign| campaign.hamlets());
+                for (slot, hamlet) in cleared.iter_mut().zip(hamlets) {
+                    *slot = hamlet.tile as u32 + 1;
+                }
+                cleared
+            },
             dry: std::array::from_fn(|town| towns[town].drought()),
             settled: std::array::from_fn(|town| towns[town].population > 0),
         }
@@ -99,6 +119,7 @@ impl Climate {
         Self {
             season: Season::Spring,
             year: 0,
+            cleared: [0; MAX_HAMLETS],
             dry: [false; TOWN_COUNT],
             settled: [true; TOWN_COUNT],
         }

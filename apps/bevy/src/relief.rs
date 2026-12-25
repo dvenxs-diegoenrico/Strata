@@ -154,6 +154,7 @@ pub fn is_field(terrain: &Terrain, index: usize, climate: &Climate) -> Option<us
         && open
         && tile.fertility > FIELD_FERTILITY
         && !terrain.towns.iter().any(|site| site.tile == index)
+        && !climate.is_cleared(index)
         && scatter(index) % 7 < 2)
         .then_some(town)
 }
