@@ -1,5 +1,66 @@
 # STRATA — progress log
 
+## La tierra de labor: más brazos ya no dan lo mismo (capa `arable`, bandera 14)
+
+**Por qué.** La cosecha era brazos × rendimiento: el segundo labrador de un campo recogía tanto como el primero y a ningún
+pueblo le faltaba tierra. El salario real *subía* mientras los campos se llenaban (semilla 1: de 346 a 454 con el triple
+de trabajadores), al revés que en cualquier sociedad agraria. Es la segunda capa de `docs/MODELO_SOCIAL.md`.
+
+**Construido** (`campaign/arable.rs`, `data/world/land.json`, opción `arable`, bandera 14 de la disposición 2, suceso
+`Soil`; **apagada en el juego y fuera de `all`**). La opción no se llama `land` porque ese nombre ya es el de los oficios
+de la tierra.
+- **Tierra fija por pueblo**: 100 hectáreas más 6 por cada 100 puntos de alimento de su terreno. El término de terreno que
+  tenía el rendimiento se apaga con la capa: contaría dos veces el mismo suelo.
+- **Cosecha = rendimiento × √(tierra × brazos)**, en enteros. Con 4 ha por trabajador da lo de siempre; el doble de
+  brazos en la misma tierra recoge 1,41 veces; nadie labra más de 8 ha.
+- **Suelo de 0 a 1 000**, cada año: se gasta según los brazos por parcela y recupera un 4 % de lo que le falta. Agotado
+  del todo aún da el 40 %. Al bajar de 600 o volver a 700 lo cuenta la crónica, con la cosecha del pueblo como causa.
+- **Salario real**: grano crecido por trabajador de campo y día, en centésimas de ración (un adulto come 80), antes de lo
+  que el granero lleno no admite. Está en `--series`, en la auditoría (`wage_early`, `wage_late`) y en
+  `EconomyMonth::real_wage`, también con la capa apagada. No son las monedas que paga la casa del pueblo, que no
+  dependen de la cosecha.
+- No se tira ningún dado.
+
+**Medido** (50 semillas × 100 años, mapa del juego, dos pasadas idénticas, `docs/audit/game_map_arable_2026-12-25.*`).
+Con la capa apagada las 50 huellas de estado son las de main (`game_map_arable_off_*`).
+
+| | Juego de hoy | + `price_signal` | + `price_signal` + `arable` |
+|---|---|---|---|
+| Población mediana (peor semilla) | 2684 (1216) | 2727 (1587) | 2134 (548) |
+| Continuidad / guerra civil / hambruna / motines (‰) | 360 / 380 / 80 / 160 | 420 / 400 / 60 / 100 | 0 / 600 / 100 / 240 |
+| Muertes de hambre (mediana) | 534 | 490 | 1233 |
+| Motines (mediana) | 22 | 21 | 71 |
+| Salario real, primeros → últimos 20 años | 366 → 471 | sin medir | 367 → 274 |
+| Sucesos `Soil` por partida (mediana, máximo) | — | — | 2 (4); ninguno en 7 semillas |
+
+Semilla 2, por décadas: 197 trabajadores y salario 427 en los años 21-30; 609 y 256 en los años 91-100.
+
+**Multiplicar por cinco las técnicas del campo** (`techniqueHarvestPercent` 500; suma de 50 semillas; informes
+`game_map_arable_techniques_x5_*`, `_housing_*` y `_housing_techniques_x5_*`, hechos cambiando solo los JSON):
+
+| | Población | Salario | Semillas en que gana más la población |
+|---|---|---|---|
+| Vivienda de hoy | × 1,186 | × 1,124 | 26 de 50 |
+| Con sitio para construir (400 plazas por aldea) | × 1,524 | × 1,080 | 49 de 50 |
+
+La población absorbe la mejora, como pide el modelo, pero **con la vivienda de hoy la diferencia es pequeña** (intervalo
+del 95 %: de −0,003 a +0,133). La causa es el techo de casas: un pueblo lleno deja de tener hijos y la mejora se queda en
+el salario. Con sitio para construir la diferencia es clara (+0,39 a +0,50), y sin mejorar las técnicas ese sitio no
+cambia la población (2085 contra 2161): ahí el freno es la tierra. Sin `price_signal`: × 1,160 y × 1,119, 24 de 50.
+
+**Decisiones.** (1) 100 ha + 6 se eligió porque la comida frena antes que las casas; con 120 + 8 ya frenaban las casas.
+(2) La capa se queda apagada: ninguna semilla de 50 acaba en continuidad. Es lo esperable de una trampa maltusiana sin
+su salida: los nacimientos no miran el salario, así que el pueblo crece hasta el hambre. (3) `save_format` lista los bits
+sin dueño: ahora empieza en el 15. Ninguna partida congelada cambia; hay una nueva, `game_arable`.
+
+**Preguntas abiertas.** (1) El techo de vivienda debería ceder con la comida o la capa `fertility` no podrá mostrar su
+efecto. (2) Las monedas del jornal no dependen de la cosecha: hoy el salario real solo se publica. (3) La tierra de las
+aldeas sigue sumando un porcentaje y no hectáreas. (4) La rama `claude/trusting-thompson-k0l9aw` usa la bandera 13 para
+`largesse`, la misma que `price_signal`: la que se una después debe mover la suya.
+
+**Siguiente.** `fertility`: que los nacimientos lean `EconomyMonth::real_wage` del pueblo (media de un año o más, que la
+cosecha es estacional), la supervivencia infantil y las madres que leen.
+
 ## El precio del grano vuelve a decir algo (capa `price_signal`, bandera 13)
 
 **Por qué.** El precio más alto era 68 en las 50 semillas de la auditoría. Dos causas:

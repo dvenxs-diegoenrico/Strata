@@ -85,6 +85,11 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `price_signal`, layout-2 extra flag 13, needs `economy`): the weekly quote moves towards floor × 180 / days of grain in
   store, with its own ceiling, instead of asking for grain until next summer (which pinned every game at 68). Off in the
   game and out of `all`. `Campaign::price_response` (read-only) measures it in `--series` and in the audit.
+- Arable land (`campaign/arable.rs`, `data/world/land.json`, option `arable`, layout-2 extra flag 14, event `Soil`): fixed
+  hectares per town from its terrain, harvest = yield × √(land × field labour) in integers, soil 0-1000 that wears where
+  fields are crowded. `EconomyMonth::real_wage` (hundredths of a ration per field worker and day) is recorded with or
+  without the layer. `land` is another option: the land careers. Off in the game and out of `all`: without fertility
+  reacting to the wage, no audited seed ends in continuity.
 - `campaign/scene.rs` + `data/world/scene.json`: what an onlooker sees and no rule reads. Houses with the days
   their works start and end (`dwellings`), the dead of each disaster until burial (`casualties`, `unburied`) and herds
   with their young (`herd`). No save flag: it must never change a person, a coin, an event or another stream's rolls.
@@ -167,7 +172,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--price-signal`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--price-signal`, `--arable`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

@@ -8,7 +8,7 @@
   "soilFloorPermille": 400,
   "wearPerYear": 12,
   "recoveryPermille": 40,
-  "exhaustedBelow": 500,
-  "recoveredFrom": 600,
+  "exhaustedBelow": 600,
+  "recoveredFrom": 700,
   "techniqueHarvestPercent": 100
 }
