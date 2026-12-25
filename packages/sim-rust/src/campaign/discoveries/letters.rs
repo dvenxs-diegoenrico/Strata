@@ -31,6 +31,19 @@ pub(super) struct RawLadder {
     milestones_permille: Vec<u32>,
     techniques: Vec<RawTechnique>,
     changes: Vec<RawChange>,
+    health: Health,
+}
+
+/// What reading does for health, with the learned-health rules (`CampaignOptions::learned_health`).
+#[derive(Deserialize, Debug, Clone, Copy)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct Health {
+    /// Medical knowledge a year per adult reader, in thousandths of a point.
+    pub reader_medicine_permille: u32,
+    /// Share of the under-five risk a reading mother takes away, per mille.
+    pub mother_infant_permille: u32,
+    /// Share of the childbirth risk a reading mother takes away, per mille.
+    pub mother_childbirth_permille: u32,
 }
 
 #[derive(Deserialize)]
@@ -66,6 +79,7 @@ pub(crate) struct Ladder {
     gate_tracks: Vec<usize>,
     archive_burn_percent: u64,
     milestones: Vec<u32>,
+    pub(crate) health: Health,
 }
 
 /// Lays the ladder over the base data: new techniques after the others, edits to existing ones,
@@ -128,6 +142,8 @@ pub(super) fn compile_ladder(
         || raw.coming_of_age == 0
         || !ascending
         || raw.milestones_permille.iter().any(|&m| m == 0 || m > 1_000)
+        || raw.health.mother_infant_permille > 1_000
+        || raw.health.mother_childbirth_permille > 1_000
     {
         return Err("letters: a rate, rank or milestone out of range".into());
     }
@@ -141,6 +157,7 @@ pub(super) fn compile_ladder(
         gate_tracks,
         archive_burn_percent: u64::from(raw.archive_burn_percent),
         milestones: raw.milestones_permille,
+        health: raw.health,
     })
 }
 
@@ -155,6 +172,16 @@ impl Literacy {
     pub(super) fn reads(&self, person: usize) -> bool {
         self.readers.contains(&person)
     }
+}
+
+/// The readers of a game and what reading does for health, when the learned-health rules are on.
+/// Takes the discovery field alone, so the daily health step can hold it beside its people.
+pub(crate) fn learned_health(
+    discovery: &Option<Box<DiscoveryState>>,
+    on: bool,
+) -> Option<(&BTreeSet<usize>, Health)> {
+    let d = discovery.as_ref().filter(|d| on && d.letters)?;
+    Some((&d.literacy.readers, d.rules().ladder.as_ref()?.health))
 }
 
 impl Campaign {

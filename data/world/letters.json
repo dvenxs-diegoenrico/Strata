@@ -1,5 +1,5 @@
 {
-  "note": "Letters ladder (DESIGN §9.1): how an island learns to keep words outside its people's heads. Counting marks come first, then seals, writing, an alphabet that many can learn, parchment and archives that outlive their scribes, schools, paper, and (with the later eras) printing, gazettes and schooling for all. Each person reads or does not: a child learns at comingOfAge with the town's schooling (what its held letters techniques add, capped) plus parentPermille if a parent reads; an adult who studies learns with studyPermille a year. Readers raise the letters field (readersPermille points a year each, /1000). Once a town holds rankGate.after, ranks from rankGate.fromRank in rankGate.tracks need a reader. A town whose techniques keep records (decayPermille < 0) loses archiveBurnPercent of every field's knowledge when fire reaches it. New techniques go after the existing ones; changes edit existing ones. Acts only in games with the letters-ladder rules (save flag); older saves never see it.",
+  "note": "Letters ladder (DESIGN §9.1): how an island learns to keep words outside its people's heads. Counting marks come first, then seals, writing, an alphabet that many can learn, parchment and archives that outlive their scribes, schools, paper, and (with the later eras) printing, gazettes and schooling for all. Each person reads or does not: a child learns at comingOfAge with the town's schooling (what its held letters techniques add, capped) plus parentPermille if a parent reads; an adult who studies learns with studyPermille a year. Readers raise the letters field (readersPermille points a year each, /1000). Once a town holds rankGate.after, ranks from rankGate.fromRank in rankGate.tracks need a reader. A town whose techniques keep records (decayPermille < 0) loses archiveBurnPercent of every field's knowledge when fire reaches it. New techniques go after the existing ones; changes edit existing ones. Acts only in games with the letters-ladder rules (save flag); older saves never see it. health (only with the learned-health rules, save flag): every adult reader adds readerMedicinePermille/1000 points a year to the island's medical knowledge (books of physic); a child under five whose mother reads dies motherInfantPermille less often, and a mother who reads dies in childbirth motherChildbirthPermille less often.",
   "readersPermille": 2000,
   "comingOfAge": 12,
   "parentPermille": 250,
@@ -12,6 +12,11 @@
   },
   "archiveBurnPercent": 25,
   "milestonesPermille": [100, 250, 500, 750],
+  "health": {
+    "readerMedicinePermille": 500,
+    "motherInfantPermille": 300,
+    "motherChildbirthPermille": 300
+  },
   "techniques": [
     {
       "id": "letters.tally",

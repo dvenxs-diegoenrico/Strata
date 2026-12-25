@@ -440,6 +440,8 @@ pub struct Campaign {
     council: bool,
     /// Rulers bring their group's agenda to the council (`council.rs`, `CampaignOptions::politics`).
     politics: bool,
+    /// Reading helps health (`letters.json` health; `CampaignOptions::learned_health`).
+    learned_health: bool,
     clouts: [Clout; TOWN_COUNT],
     council_totals: CouncilTotals,
     rebellion_on: bool,
@@ -584,6 +586,7 @@ impl Campaign {
             polity: false,
             council: false,
             politics: false,
+            learned_health: false,
             seats: [None; TOWN_COUNT],
             polity_totals: PolityTotals::default(),
             clouts: [Clout::default(); TOWN_COUNT],
@@ -1383,6 +1386,20 @@ impl Campaign {
         }
         let k = &medicine().knowledge;
         self.knowledge += scholar_int * self.scholar_points(k.per_scholar_points) / 128;
+        // Books of physic: with the learned-health rules every adult reader adds to the
+        // island's medical knowledge.
+        if let Some((readers, health)) =
+            discoveries::learned_health(&self.discovery, self.learned_health)
+        {
+            let adults_reading = world
+                .living
+                .iter()
+                .filter(|&&id| {
+                    readers.contains(&id) && (16..65).contains(&world.people[id].age(world.month))
+                })
+                .count() as u32;
+            self.knowledge += adults_reading * health.reader_medicine_permille / 1_000;
+        }
         self.knowledge -=
             self.knowledge * self.knowledge_decay_permille(k.decay_permille_per_year) / 1_000;
         let tier = medicine()

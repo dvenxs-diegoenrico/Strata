@@ -34,6 +34,7 @@ const BASE: CampaignOptions = CampaignOptions {
     later_eras: false,
     letters: false,
     politics: false,
+    learned_health: false,
 };
 const ERA: CampaignOptions = CampaignOptions {
     era_rules: true,
@@ -43,6 +44,7 @@ const ERA: CampaignOptions = CampaignOptions {
     later_eras: false,
     letters: false,
     politics: false,
+    learned_health: false,
     ..BASE
 };
 const BUNDLE: &str = include_str!("../../../data/era_rules/origins-frontier.json");

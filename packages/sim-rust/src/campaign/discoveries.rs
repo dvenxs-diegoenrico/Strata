@@ -19,6 +19,7 @@ use serde::Deserialize;
 use std::sync::OnceLock;
 
 mod letters;
+pub(super) use letters::learned_health;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

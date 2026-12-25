@@ -250,7 +250,9 @@ impl Campaign {
                 && current[LEVY] < self.trait_max_levy(town)
             {
                 Some((LEVY, current[LEVY] + 1, "la tesorería está vacía"))
-            } else if per_person > rule.treasury_high_per_person && current[LEVY] > 0 {
+            } else if per_person > self.overflow_per_person(rule.treasury_high_per_person)
+                && current[LEVY] > 0
+            {
                 Some((LEVY, current[LEVY] - 1, "la tesorería rebosa"))
             } else {
                 None
@@ -395,6 +397,7 @@ mod tests {
             later_eras: false,
             letters: false,
             politics: false,
+            learned_health: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

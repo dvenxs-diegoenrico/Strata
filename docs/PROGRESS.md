@@ -1,5 +1,57 @@
 # STRATA — progress log
 
+## Saber leer cura: la mortalidad sigue bajando mientras la isla aprende (capa `learned_health`, bandera 9)
+
+**Por qué.** La tasa de muertes bajaba de 73 a 23 por mil al año solo gracias a la medicina, y se estancaba hacia la
+sexta década en el nivel 3 de medicina: una isla con el 72 % de lectores moría igual que otra con el 11 %. El usuario
+pidió que la mortalidad siga bajando a medida que la gente aprende y la sociedad evoluciona.
+
+**Construido** (`letters.json` → `health`, opción `learned_health`, bandera 9 de la disposición 2; necesita la escalera de
+las letras; activa en el juego y en `all`):
+- Libros de medicina: cada adulto que lee suma 0,5 puntos al año al saber médico de la isla.
+- Un niño menor de cinco años cuya madre lee muere un 30 % menos.
+- Una madre que lee muere en el parto un 30 % menos.
+Sin la bandera las partidas se reproducen igual.
+
+**Medido.** 12 semillas en el mapa del juego, muertes por mil y año por décadas:
+
+| Década | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Antes | 70 | 46 | 36 | 35 | 30 | 24 | 22 | 21 | 21 | 21 |
+| Ahora | 70 | 46 | 37 | 34 | 27 | 27 | 25 | 20 | 19 | 16 |
+
+Nivel medio de medicina al año 100: 3,8 contra 3,2.
+
+**La tesorería que nunca rebosaba** (con `politics`). El concejo solo bajaba el gravamen con más de 120 monedas por
+habitante, pero las obras se llevan cada mes casi todo lo que pasa de su reserva de 40 y el socorro se lleva el resto:
+la línea nunca se alcanzaba y el gravamen solo podía subir. Con la política de los estatutos, la tesorería rebosa por
+encima de la reserva de las obras (`Campaign::overflow_per_person`). Partidas sin la bandera, igual que antes.
+
+**Prueba M2 rehecha, con el acuerdo del usuario** (`tests/divergence.rs`). Con la salud letrada la cuenta de conjuntos de
+leyes bajaba de 19 a 12 de 24 semillas. Mirando las semillas que fallaban, buena parte de la diversidad venía de pueblos
+moribundos: en la semilla 16, pueblos de 18 a 26 habitantes con leyes raras. Cuando muere menos gente, esos pueblos
+sobreviven y toman las leyes comunes, así que la prueba premiaba la decadencia. Contar solo pueblos de 100+ habitantes no
+ayudaba (15 y 11 de 24). Forma nueva, en 24 semillas, con los umbrales más estrictos que eligió el usuario:
+- Perfiles distintos: 3+ (estatutos más técnicas) en los años 50 y 100, en 22 de 24 semillas. Medido: 23 sin salud
+  letrada, 22 con ella.
+- Leyes vivas: 5+ conjuntos de estatutos entre los años 50 y 100 en 23 de 24 semillas. Medido: mínimo 6 y mediana 11 sin
+  salud letrada; con ella, 23 de 24 y mediana 10 (la semilla 4 tiene 4: sus concejos proponen 5 cambios en 50 años porque
+  la tesorería está siempre vacía).
+- Población y riqueza por cabeza con rango de 300 ‰ en los años 50 y 100: 19 y 23 de 24 semillas. Medido: 18 y 22 sin
+  salud letrada, 19 y 23 con ella. En tres semillas fallaba la 2, por el cambio de la tesorería, no por la salud.
+- La supervivencia sigue en las semillas 1-3.
+
+**Medido** (50 semillas × 100 años, con todo):
+- Mapa del juego (`docs/audit/game_map_learned_health_2026-12-24.*`): población mediana 1690, peor semilla 554, motines
+  106, guerra civil 340 ‰, hambruna 300 ‰.
+- Mapa del Lab (`original_learned_health_2026-12-25.*`): población 1542 (antes 1494), peor semilla 561 (antes 69),
+  motines 134.
+
+**Preguntas abiertas.** Los finales de hambruna suben (300 ‰ contra 180 ‰ en el mapa del juego): sobrevive más gente y
+come de las mismas cosechas, así que la agricultura tiene que seguir a la medicina. La raíz de la convergencia sigue
+abierta: el socorro no tiene límite y vacía todas las tesorerías. El efecto de las madres se mide por la tasa de
+muertes; no tiene una prueba propia.
+
 ## La escalera de las letras, la política de los estatutos y un M2 medido en doce semillas
 
 **Construido: escalera de las letras** (`data/world/letters.json`, `campaign/discoveries/letters.rs`, opción `letters`,

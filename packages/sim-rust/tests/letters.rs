@@ -8,6 +8,7 @@ const DAYS: u32 = 336;
 const WITHOUT: CampaignOptions = CampaignOptions {
     letters: false,
     politics: false,
+    learned_health: false,
     ..CampaignOptions::GAME
 };
 
@@ -143,6 +144,48 @@ fn the_ladder_survives_a_save() {
         assert_eq!(b.letters_enabled(), options.letters);
         assert!(world.people().all(|(id, _)| a.reads(id) == b.reads(id)));
         assert!(a.events().eq(b.events()));
+        assert_eq!(replay::encode(&restored), bytes);
+    }
+}
+
+/// With the learned-health rules readers add to the island's medical knowledge (books of
+/// physic), so islands that read reach the higher medicine tiers. Summed over seeds, so one
+/// history's luck does not decide it.
+#[test]
+fn readers_raise_medical_knowledge_with_learned_health() {
+    const { assert!(CampaignOptions::GAME.learned_health && CampaignOptions::ALL.learned_health) };
+    let without = CampaignOptions {
+        learned_health: false,
+        ..CampaignOptions::GAME
+    };
+    let knowledge = |options: CampaignOptions| -> u32 {
+        (1..=4)
+            .map(|seed| run(seed, 80, options).campaign().unwrap().knowledge())
+            .sum()
+    };
+    let (on, off) = (knowledge(CampaignOptions::GAME), knowledge(without));
+    assert!(on > off * 11 / 10, "with readers {on}, without {off}");
+}
+
+/// The learned-health rules ride in save layout 2 (extra flag bit 9).
+#[test]
+fn learned_health_survives_a_save() {
+    for options in [
+        CampaignOptions::GAME,
+        CampaignOptions {
+            learned_health: false,
+            ..CampaignOptions::GAME
+        },
+    ] {
+        let world = run(6, 20, options);
+        let bytes = replay::encode(&world);
+        let extra = u32::from_le_bytes(bytes[28..32].try_into().unwrap());
+        assert_eq!(extra >> 9 & 1 == 1, options.learned_health);
+        let restored = replay::restore(&bytes).unwrap();
+        assert_eq!(
+            restored.campaign().unwrap().learned_health_enabled(),
+            options.learned_health
+        );
         assert_eq!(replay::encode(&restored), bytes);
     }
 }

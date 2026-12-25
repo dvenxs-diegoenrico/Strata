@@ -7,6 +7,7 @@ use strata_sim::replay;
 const DAYS: u32 = 336;
 const WITHOUT: CampaignOptions = CampaignOptions {
     politics: false,
+    learned_health: false,
     ..CampaignOptions::ALL
 };
 

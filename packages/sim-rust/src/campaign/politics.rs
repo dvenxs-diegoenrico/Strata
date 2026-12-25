@@ -52,6 +52,22 @@ impl Campaign {
         self.politics
     }
 
+    /// Whether reading helps health in this game (`CampaignOptions::learned_health`).
+    pub fn learned_health_enabled(&self) -> bool {
+        self.learned_health
+    }
+
+    /// Coins per person above which the council calls its treasury overflowing. Works spend most
+    /// of what sits above their reserve every month, so the old line (well above it) was never
+    /// reached and the levy could only rise; with the politics rules the line is the reserve.
+    pub(super) fn overflow_per_person(&self, original: u64) -> u64 {
+        if self.politics {
+            Self::works_reserve_per_person()
+        } else {
+            original
+        }
+    }
+
     /// The tariff a merchant expects to pay selling `revenue` worth of grain in `to`.
     pub(super) fn expected_tariff(&self, from: usize, to: usize, revenue: u64) -> u64 {
         if !self.politics || self.diplomacy_on && self.has_pact(from, to) {
@@ -153,6 +169,7 @@ mod tests {
         assert_eq!(c.expected_tariff(0, 1, 1_000), expected);
         let off = CampaignOptions {
             politics: false,
+            learned_health: false,
             ..CampaignOptions::ALL
         };
         let world = World::new_campaign_with_options(5, 1_100, Difficulty::Gentle, off);
