@@ -3,6 +3,7 @@
 //! cistern against fires. Long objects (carts, boats, fences, levees) lie along x, so their
 //! readable side faces the camera.
 use super::buildings::{card, cylinder, front, slab, Color, Drum};
+use super::shapes::{ball, tube};
 use super::tools::{self, U};
 use super::{extrude, Builder, Frame, Model, Point};
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, TAU};
@@ -139,7 +140,8 @@ pub(crate) fn barrel_at(b: &mut Builder, at: Point) {
     );
     let half = 0.025;
     Drum::new(at, [0.02, 0.023], half, 10).draw(b, staves, None);
-    Drum::new([at[0], at[1] + half, at[2]], [0.023, 0.02], half, 10).draw(b, staves, Some(lid));
+    Drum::new([at[0], at[1] + half, at[2]], [0.023, 0.02], half, 10).draw(b, staves, Some(staves));
+    let _ = lid;
     for y in [0.006, 0.039] {
         b.prism(
             [at[0], at[1] + y, at[2]],
@@ -151,6 +153,46 @@ pub(crate) fn barrel_at(b: &mut Builder, at: Point) {
             0.0,
         );
     }
+    // Two thinner hoops at the bilge, the head set inside the chime, and a bung in the side.
+    for y in [0.0185, 0.0285] {
+        b.prism(
+            [at[0], at[1] + y, at[2]],
+            0.0234,
+            0.0028,
+            10,
+            hoop,
+            hoop,
+            0.0,
+        );
+    }
+    let (head, seam, bung) = (
+        b.color("wood_light"),
+        b.color("wood_dark"),
+        b.color("wood_dark"),
+    );
+    b.prism(
+        [at[0], at[1] + half * 2.0, at[2]],
+        0.0168,
+        0.0006,
+        10,
+        head,
+        head,
+        0.0,
+    );
+    for x in [-0.0056, 0.0056] {
+        b.beam(
+            [at[0] + x, at[1] + half * 2.0 + 0.0007, at[2] - 0.0155],
+            [at[0] + x, at[1] + half * 2.0 + 0.0007, at[2] + 0.0155],
+            0.0009,
+            seam,
+        );
+    }
+    b.beam(
+        [at[0], at[1] + 0.0235, at[2] + 0.0225],
+        [at[0], at[1] + 0.0235, at[2] + 0.0272],
+        0.0046,
+        bung,
+    );
 }
 
 /// A crate at `at`, `side` across: light boards with a darker brace on the front and the right.
@@ -176,37 +218,160 @@ fn crates(b: &mut Builder) {
     crate_at(b, [0.0; 3], 0.05);
     crate_at(b, [0.055, 0.0, 0.012], 0.042);
     crate_at(b, [0.008, 0.05, -0.004], 0.038);
+    // The top crate stands open: its lid leans against the pile and apples show inside.
+    let (lid, inside, apple, leaf, rope) = (
+        b.color("wood_light"),
+        b.color("wood_dark"),
+        b.color("berry"),
+        b.color("leaf_light"),
+        b.color("thatch_dark"),
+    );
+    b.block(
+        [0.008, 0.086, -0.004],
+        0.0,
+        [0.032, 0.0022, 0.032],
+        inside,
+        Some(inside),
+    );
+    for (k, (x, z)) in [
+        (-0.008, -0.008),
+        (0.006, -0.01),
+        (-0.002, 0.004),
+        (0.011, 0.005),
+        (-0.011, 0.006),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let color = if k == 2 { leaf } else { apple };
+        ball(
+            b,
+            [0.008 + x, 0.0895, -0.004 + z],
+            [0.0052, 0.0046, 0.0052],
+            0.0,
+            [color; 3],
+        );
+    }
+    slab(
+        b,
+        [-0.034, 0.0, 0.04],
+        [-0.03, 0.038, 0.03],
+        [1.0, 0.0, 0.0],
+        [0.038, 0.003],
+        lid,
+    );
+    // A rope handle on the small crate.
+    tube(
+        b,
+        &[
+            ([0.0762, 0.03, 0.002], 0.0012),
+            ([0.0795, 0.024, 0.012], 0.0012),
+            ([0.0762, 0.03, 0.022], 0.0012),
+        ],
+        4,
+        rope,
+    );
 }
 
 /// A sack at `at`: upright with a tied neck, or lying when `size` is longer than tall.
-fn sack(b: &mut Builder, at: Point, yaw: f32, size: Point, color: Color) {
-    b.block(at, yaw, size, color, Some(color));
+/// A sack of burlap: a full, round belly, and on a standing one a gathered neck tied with cord.
+fn sack(b: &mut Builder, at: Point, yaw: f32, size: Point, tones: [Color; 3]) {
+    let tie = b.color("thatch_dark");
+    let (s, c) = yaw.sin_cos();
     if size[1] > size[0] {
-        let tie = b.color("thatch_dark");
-        let top = [at[0], at[1] + size[1], at[2]];
-        b.cone(top, size[0] * 0.5, 0.012, 4, color, yaw + FRAC_PI_4);
-        b.prism(top, 0.004, 0.004, 4, tie, tie, yaw);
+        ball(
+            b,
+            [at[0], at[1] + size[1] * 0.5, at[2]],
+            [size[0] * 0.64, size[1] * 0.56, size[2] * 0.76],
+            0.0,
+            tones,
+        );
+        let top = at[1] + size[1];
+        tube(
+            b,
+            &[
+                ([at[0], top - 0.004, at[2]], 0.0046),
+                ([at[0], top + 0.0005, at[2]], 0.003),
+                ([at[0] + 0.002 * s, top + 0.0048, at[2] + 0.002 * c], 0.005),
+            ],
+            6,
+            tones[1],
+        );
+        b.prism(
+            [at[0], top - 0.0005, at[2]],
+            0.0036,
+            0.0018,
+            6,
+            tie,
+            tie,
+            yaw,
+        );
+    } else {
+        // Lying on its side, neck toward `yaw`.
+        ball(
+            b,
+            [at[0], at[1] + size[1] * 0.5, at[2]],
+            [size[0] * 0.56, size[1] * 0.56, size[2] * 0.56],
+            0.0,
+            tones,
+        );
+        let end = |d: f32| -> Point { [at[0] + d * c, at[1] + size[1] * 0.5, at[2] - d * s] };
+        tube(
+            b,
+            &[
+                (end(size[0] * 0.46), 0.0058),
+                (end(size[0] * 0.56), 0.0032),
+                (end(size[0] * 0.66), 0.0058),
+            ],
+            6,
+            tones[1],
+        );
     }
 }
 
 fn sacks(b: &mut Builder) {
-    let (light, dark, grain) = (b.color("aged_paper"), b.color("dust"), b.color("pale_gold"));
+    let pale = [
+        b.color("thatch_dark"),
+        b.color("dust"),
+        b.color("aged_paper"),
+    ];
+    let brown = [
+        b.color("cloth_undyed_dark"),
+        b.color("cloth_undyed"),
+        b.color("dust"),
+    ];
+    let grain = b.color("pale_gold");
     let upright = [0.026, 0.034, 0.02];
-    for (x, yaw, color) in [(-0.03, 0.1, light), (0.0, -0.2, dark), (0.03, 0.25, light)] {
-        sack(b, [x, 0.0, -0.015], yaw, upright, color);
+    for (x, yaw, tones) in [(-0.03, 0.1, pale), (0.0, -0.2, brown), (0.03, 0.25, pale)] {
+        sack(b, [x, 0.0, -0.015], yaw, upright, tones);
     }
     let lying = [0.036, 0.018, 0.024];
-    sack(b, [-0.018, 0.0, 0.022], 0.3, lying, dark);
-    sack(b, [0.022, 0.0, 0.026], -0.2, lying, light);
-    // An open sack spilling its grain.
-    b.block(
-        [0.06, 0.0, 0.02],
+    sack(b, [-0.018, 0.0, 0.022], 0.3, lying, brown);
+    sack(b, [0.022, 0.0, 0.026], -0.2, lying, pale);
+    // An open sack, its mouth rolled back, heaped with grain that has spilled round its foot,
+    // and the scoop left in it.
+    ball(
+        b,
+        [0.062, 0.014, 0.018],
+        [0.0145, 0.0148, 0.0125],
         0.0,
-        [0.026, 0.028, 0.022],
-        light,
-        Some(grain),
+        brown,
     );
-    b.cone([0.07, 0.0, 0.042], 0.014, 0.008, 6, grain, 0.3);
+    b.prism(
+        [0.062, 0.0235, 0.018],
+        0.0118,
+        0.0052,
+        8,
+        brown[1],
+        grain,
+        0.2,
+    );
+    b.cone([0.062, 0.0287, 0.018], 0.0105, 0.0068, 8, grain, 0.2);
+    b.cone([0.072, 0.0, 0.04], 0.015, 0.0072, 7, grain, 0.3);
+    b.cone([0.056, 0.0, 0.044], 0.008, 0.004, 6, grain, 0.9);
+    let (scoop, handle) = (b.color("wood_light"), b.color("wood_dark"));
+    b.beam([0.064, 0.031, 0.02], [0.074, 0.043, 0.027], 0.0034, handle);
+    b.beam([0.058, 0.0298, 0.0168], [0.064, 0.031, 0.02], 0.0068, scoop);
 }
 
 /// A two-wheeled hand cart with sacks in its bed, shafts toward +x.
@@ -238,13 +403,13 @@ fn cart(b: &mut Builder) {
         let (z0, z1) = (side * track, side * (track + 0.007));
         cylinder(b, [axle_x, r, z0], [axle_x, r, z1], r, 8, rim, Some(wheel));
         let face = side * (track + 0.0075);
-        for k in 0..2 {
-            let a = k as f32 * FRAC_PI_2 + FRAC_PI_4;
+        for k in 0..4 {
+            let a = k as f32 * FRAC_PI_4;
             let (dx, dy) = (a.cos() * r * 0.85, a.sin() * r * 0.85);
             b.beam(
                 [axle_x - dx, r - dy, face],
                 [axle_x + dx, r + dy, face],
-                0.004,
+                0.003,
                 rim,
             );
         }
@@ -265,9 +430,24 @@ fn cart(b: &mut Builder) {
         );
     }
     b.beam([0.095, 0.011, -0.024], [0.095, 0.011, 0.024], 0.005, shaft);
-    for (x, z, yaw) in [(-0.03, -0.01, 0.3), (0.005, 0.01, -0.2)] {
-        b.block([x, top, z], yaw, [0.03, 0.02, 0.022], load, Some(load));
-    }
+    // The load: two sacks, a keg and a heap of hay at the tail.
+    let _ = load;
+    let burlap = [
+        b.color("cloth_undyed_dark"),
+        b.color("cloth_undyed"),
+        b.color("dust"),
+    ];
+    sack(b, [0.012, top, -0.008], 0.4, [0.026, 0.03, 0.02], burlap);
+    sack(b, [-0.006, top, 0.012], 1.2, [0.03, 0.017, 0.022], burlap);
+    let (hay, straw) = (b.color("thatch_mid"), b.color("thatch_dark"));
+    ball(
+        b,
+        [-0.036, top + 0.012, 0.0],
+        [0.016, 0.014, 0.024],
+        0.0,
+        [straw, hay, hay],
+    );
+    b.cone([-0.036, top + 0.022, 0.004], 0.008, 0.01, 5, hay, 0.4);
 }
 
 /// A market stall: a counter of produce under a striped awning.
@@ -312,14 +492,52 @@ fn stall(b: &mut Builder) {
             color,
         );
     }
-    let goods = [
-        b.color("terracotta"),
-        b.color("leaf_light"),
+    // What it sells: loaves, a basket of apples, cabbages, a jug of oil and strings of onions.
+    let (crust, crumb, apple, wicker, cabbage, heart, jug, onion) = (
+        b.color("thatch_dark"),
         b.color("pale_gold"),
-    ];
-    for (k, color) in goods.into_iter().enumerate() {
-        let x = -0.035 + k as f32 * 0.035;
-        b.cone([x, 0.04, 0.01], 0.015, 0.016, 6, color, k as f32);
+        b.color("berry"),
+        b.color("thatch_mid"),
+        b.color("leaf_mid"),
+        b.color("leaf_light"),
+        b.color("terracotta"),
+        b.color("sand_light"),
+    );
+    for (x, z) in [(-0.046, 0.004), (-0.04, 0.02)] {
+        ball(
+            b,
+            [x, 0.0448, z],
+            [0.0105, 0.0052, 0.0062],
+            0.0,
+            [crust, crumb, crumb],
+        );
+    }
+    Drum::new([-0.012, 0.04, 0.012], [0.0098, 0.0125], 0.0088, 8).draw(b, wicker, Some(crust));
+    for (x, z) in [
+        (-0.016, 0.009),
+        (-0.008, 0.01),
+        (-0.012, 0.017),
+        (-0.012, 0.012),
+    ] {
+        ball(b, [x, 0.0505, z], [0.0042, 0.0038, 0.0042], 0.0, [apple; 3]);
+    }
+    for (x, z) in [(0.016, 0.006), (0.03, 0.018)] {
+        ball(
+            b,
+            [x, 0.0462, z],
+            [0.0078, 0.0066, 0.0078],
+            0.0,
+            [cabbage, cabbage, heart],
+        );
+    }
+    Drum::new([0.048, 0.04, 0.008], [0.0052, 0.0074], 0.011, 8).draw(b, jug, None);
+    Drum::new([0.048, 0.051, 0.008], [0.0074, 0.0032], 0.0062, 8).draw(b, jug, Some(crust));
+    for x in [-0.03, 0.034] {
+        b.beam([x, 0.086, 0.066], [x, 0.071, 0.066], 0.0012, crust);
+        for n in 0..3 {
+            let y = 0.0795 - n as f32 * 0.0052;
+            ball(b, [x, y, 0.066], [0.003, 0.0028, 0.003], 0.0, [onion; 3]);
+        }
     }
 }
 
@@ -352,6 +570,17 @@ fn well(b: &mut Builder) {
     b.beam([0.04, 0.075, 0.0], [0.05, 0.065, 0.0], 0.004, post);
     b.beam([0.0, 0.075, 0.0], [0.0, 0.057, 0.0], 0.002, rope);
     tools::bucket(b, &Frame::at([0.0, 0.04, 0.0], U * 0.85, 0.0, 0.0));
+    // A coping of darker stone round the mouth, a full bucket left on the ground, and the
+    // green that grows where water is spilled every day.
+    Drum::new([0.0, h - 0.0062, 0.0], [0.0432, 0.0432], 0.0062, 10).draw(b, rim, None);
+    Drum::new([0.0, 0.0, 0.0], [0.0445, 0.0412], 0.0072, 10).draw(b, rim, None);
+    tools::bucket(b, &Frame::at([0.056, 0.0, 0.03], U * 0.85, 0.0, 0.6));
+    let moss = b.color("grass_dark");
+    for (x, z) in [(-0.03, 0.03), (0.012, 0.041), (-0.041, -0.008)] {
+        ball(b, [x, 0.004, z], [0.0085, 0.005, 0.007], 0.0, [moss; 3]);
+    }
+    tuft(b, [-0.05, 0.0, 0.018], 0.011);
+    tuft(b, [0.03, 0.0, -0.046], 0.009);
 }
 
 /// A fence section along x: pointed posts and two rails.
@@ -364,6 +593,22 @@ fn fence(b: &mut Builder) {
     for y in [0.015, 0.033] {
         b.beam([-0.09, y, 0.008], [0.09, y, 0.008], 0.007, rail);
     }
+    // A brace nailed across one bay, grass grown up at the feet of the posts, and a sparrow.
+    b.beam([-0.074, 0.008, 0.0082], [-0.006, 0.04, 0.0082], 0.005, post);
+    let nail = b.color("rock_dark");
+    for x in [-0.08, 0.0, 0.08] {
+        for y in [0.015, 0.033] {
+            b.beam([x, y, 0.0116], [x, y, 0.0124], 0.0022, nail);
+        }
+        tuft(b, [x + 0.006, 0.0, 0.016], 0.009);
+    }
+    let sparrow = [
+        b.color("wood_dark"),
+        b.color("wood_mid"),
+        b.color("wood_mid"),
+    ];
+    let beak = b.color("pale_gold");
+    perched(b, [0.08, 0.0545, 0.0], 0.9, sparrow, beak);
 }
 
 /// A signpost with three arrows pointing three ways, on a little cairn.
@@ -400,6 +645,17 @@ fn signpost(b: &mut Builder) {
             .twist(x * 50.0)
             .draw(b, stone, Some(stone));
     }
+    // Names burnt into the boards.
+    let mark = b.color("wood_dark");
+    for (y, yaw) in [(0.085, 0.4), (0.067, 2.6), (0.049, -0.8)] {
+        let frame = Frame::at([0.0, y, 0.0], 1.0, 0.0, yaw);
+        for face in [-0.0029, 0.0029] {
+            for (x0, x1) in [(0.008, 0.016), (0.019, 0.024), (0.027, 0.037)] {
+                b.beam(frame.p(x0, 0.0, face), frame.p(x1, 0.0, face), 0.0016, mark);
+            }
+        }
+    }
+    tuft(b, [-0.016, 0.0, -0.008], 0.01);
 }
 
 /// A plain wooden bench with a backrest.
@@ -416,20 +672,49 @@ fn bench(b: &mut Builder) {
         b.block([x, 0.0, 0.0], 0.0, [0.007, 0.02, 0.02], legs, Some(legs));
         b.beam([x, 0.02, -0.01], [x, 0.05, -0.014], 0.005, legs);
     }
-    b.block(
-        [0.0, 0.034, -0.013],
-        0.0,
-        [0.085, 0.016, 0.005],
-        seat,
-        Some(seat),
+    for y in [0.03, 0.041] {
+        b.block(
+            [0.0, y, -0.013],
+            0.0,
+            [0.085, 0.008, 0.004],
+            seat,
+            Some(seat),
+        );
+    }
+    for x in [-0.04, 0.04] {
+        b.beam([x, 0.02, 0.009], [x, 0.031, 0.009], 0.004, legs);
+        b.beam([x, 0.031, -0.012], [x, 0.031, 0.011], 0.005, seat);
+    }
+    // Someone left a basket of eggs and went to talk.
+    let (wicker, rim, egg) = (
+        b.color("thatch_mid"),
+        b.color("thatch_dark"),
+        b.color("bone"),
     );
+    Drum::new([0.02, 0.026, 0.002], [0.0068, 0.0092], 0.0072, 8).draw(b, wicker, Some(rim));
+    for (x, z) in [(0.018, 0.0), (0.0225, 0.0035), (0.0205, -0.003)] {
+        ball(b, [x, 0.0342, z], [0.0026, 0.0024, 0.0026], 0.0, [egg; 3]);
+    }
 }
 
 /// A street lamp: an iron post and a glazed lantern that lights up at night.
 fn lamp(b: &mut Builder) {
-    let (iron, glass) = (b.color("rock_dark"), b.color("window_glass"));
-    Drum::new([0.0; 3], [0.011, 0.007], 0.012, 6).draw(b, iron, Some(iron));
-    b.beam([0.0; 3], [0.0, 0.09, 0.0], 0.006, iron);
+    let (iron, glass, glow) = (
+        b.color("rock_dark"),
+        b.color("pale_gold"),
+        b.color("lava_hot"),
+    );
+    // A stepped foot, a post with two collars and a ladder bar, and a lantern whose panes glow.
+    Drum::new([0.0; 3], [0.0125, 0.0105], 0.005, 6).draw(b, iron, Some(iron));
+    Drum::new([0.0, 0.005, 0.0], [0.0092, 0.0052], 0.011, 6).draw(b, iron, Some(iron));
+    b.beam([0.0, 0.016, 0.0], [0.0, 0.09, 0.0], 0.0054, iron);
+    for y in [0.036, 0.07] {
+        b.prism([0.0, y, 0.0], 0.0046, 0.003, 6, iron, iron, 0.0);
+    }
+    b.beam([-0.017, 0.078, 0.0], [0.017, 0.078, 0.0], 0.0032, iron);
+    for x in [-0.017, 0.017] {
+        ball(b, [x, 0.078, 0.0], [0.0024, 0.0024, 0.0024], 0.0, [iron; 3]);
+    }
     b.block(
         [0.0, 0.088, 0.0],
         FRAC_PI_4,
@@ -437,13 +722,29 @@ fn lamp(b: &mut Builder) {
         iron,
         Some(iron),
     );
-    b.prism([0.0, 0.092, 0.0], 0.0105, 0.02, 4, glass, glass, FRAC_PI_4);
+    Drum::new([0.0, 0.092, 0.0], [0.0088, 0.0118], 0.02, 4)
+        .twist(FRAC_PI_4)
+        .draw(b, glass, Some(glass));
+    // The flame behind the glass: brighter low in the pane.
+    b.prism([0.0, 0.0925, 0.0], 0.0098, 0.006, 4, glow, glow, FRAC_PI_4);
     for k in 0..4 {
         let a = FRAC_PI_4 + k as f32 * FRAC_PI_2;
-        let (x, z) = (0.0105 * a.cos(), 0.0105 * a.sin());
-        b.beam([x, 0.092, z], [x, 0.112, z], 0.0025, iron);
+        let (low, high) = (0.0092, 0.0122);
+        b.beam(
+            [low * a.cos(), 0.092, low * a.sin()],
+            [high * a.cos(), 0.112, high * a.sin()],
+            0.0026,
+            iron,
+        );
     }
-    b.cone([0.0, 0.112, 0.0], 0.015, 0.014, 4, iron, 0.0);
+    b.cone([0.0, 0.112, 0.0], 0.0165, 0.013, 4, iron, 0.0);
+    ball(
+        b,
+        [0.0, 0.1265, 0.0],
+        [0.0026, 0.0026, 0.0026],
+        0.0,
+        [iron; 3],
+    );
 }
 
 /// A campfire: a ring of stones, crossed logs and a flame.
@@ -491,6 +792,25 @@ fn campfire(b: &mut Builder) {
         log,
         Some(cut),
     );
+    // A pot of stew hangs over it from three poles lashed at the top.
+    let (pole, iron, stew) = (
+        b.color("wood_dark"),
+        b.color("rock_dark"),
+        b.color("terracotta"),
+    );
+    for k in 0..3 {
+        let a = 0.9 + k as f32 * TAU / 3.0;
+        b.beam(
+            [0.058 * a.cos(), 0.0, 0.058 * a.sin()],
+            [-0.003 * a.cos(), 0.098, -0.003 * a.sin()],
+            0.0044,
+            pole,
+        );
+    }
+    b.prism([0.0, 0.086, 0.0], 0.0056, 0.005, 6, log, log, 0.0);
+    b.beam([0.0, 0.088, 0.0], [0.0, 0.07, 0.0], 0.0014, iron);
+    Drum::new([0.0, 0.054, 0.0], [0.0105, 0.0138], 0.006, 8).draw(b, iron, None);
+    Drum::new([0.0, 0.06, 0.0], [0.0138, 0.0122], 0.01, 8).draw(b, iron, Some(stew));
 }
 
 /// A brazier: an iron bowl of coals on three legs.
@@ -510,6 +830,22 @@ fn brazier(b: &mut Builder) {
     b.cone([0.0, 0.053, 0.0], 0.018, 0.008, 7, coals, 0.0);
     b.cone([0.0, 0.058, 0.0], 0.008, 0.026, 5, coals, 0.2);
     b.cone([0.008, 0.056, 0.005], 0.005, 0.016, 4, coals, 0.9);
+    // Lumps of coal dark against the glow, a rolled rim, a ring to steady the legs and a poker.
+    for (k, (x, z)) in [
+        (0.012, -0.006),
+        (-0.011, 0.004),
+        (0.002, 0.013),
+        (-0.004, -0.013),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let tone = if k % 2 == 0 { embers } else { iron };
+        ball(b, [x, 0.0555, z], [0.0052, 0.0036, 0.0046], 0.0, [tone; 3]);
+    }
+    Drum::new([0.0, 0.0512, 0.0], [0.0272, 0.0272], 0.0026, 8).draw(b, iron, None);
+    Drum::new([0.0, 0.016, 0.0], [0.0208, 0.0208], 0.0024, 8).draw(b, iron, None);
+    b.beam([0.02, 0.054, 0.008], [0.046, 0.07, 0.02], 0.0022, iron);
 }
 
 /// A woodpile: split logs stacked between stakes, cut ends to the front.
@@ -546,43 +882,139 @@ fn logpile(b: &mut Builder) {
     for x in [-0.062, 0.062] {
         b.beam([x, 0.0, 0.0], [x, 0.075, 0.0], 0.007, stake);
     }
+    // The chopping block at the end of the pile, the axe left in it, and the chips.
+    let ring = b.color("wood_light");
+    Drum::new([0.09, 0.0, 0.0], [0.0125, 0.0115], 0.02, 8).draw(b, dark, Some(ring));
+    b.prism([0.09, 0.02, 0.0], 0.006, 0.0004, 8, cut, cut, 0.3);
+    let iron = b.color("rock_light");
+    b.beam([0.09, 0.024, 0.0], [0.098, 0.052, 0.014], 0.0036, cut);
+    b.beam(
+        [0.086, 0.0196, -0.0052],
+        [0.094, 0.03, 0.0052],
+        0.0062,
+        iron,
+    );
+    for (x, z, yaw) in [(0.078, 0.02, 0.3), (0.1, 0.018, 1.4), (0.088, 0.027, 2.2)] {
+        b.block([x, 0.0, z], yaw, [0.007, 0.0016, 0.0032], cut, Some(cut));
+    }
 }
 
 /// A haystack around its pole, and a bale beside it.
 fn haystack(b: &mut Builder) {
-    let (hay, dark, pole) = (
+    let (hay, dark, pale, pole) = (
         b.color("thatch_mid"),
         b.color("thatch_dark"),
+        b.color("pale_gold"),
         b.color("wood_dark"),
     );
+    // Built in courses round its pole: each one overhangs the one below, so rain runs off.
     Drum::new([0.0; 3], [0.04, 0.047], 0.03, 9).draw(b, hay, None);
     b.cone([0.0, 0.03, 0.0], 0.049, 0.055, 9, hay, 0.0);
-    b.cone([0.0, 0.068, 0.0], 0.018, 0.02, 9, dark, 0.2);
+    for (y, radius, height) in [
+        (0.026, 0.0508, 0.0052),
+        (0.044, 0.0388, 0.0046),
+        (0.059, 0.0262, 0.004),
+    ] {
+        Drum::new([0.0, y, 0.0], [radius, radius * 0.86], height, 9)
+            .twist(0.17)
+            .draw(b, dark, None);
+    }
+    b.cone([0.0, 0.068, 0.0], 0.018, 0.02, 9, pale, 0.2);
     b.beam([0.0, 0.07, 0.0], [0.0, 0.1, 0.0], 0.005, pole);
+    // A bale bound with twine, loose hay fallen round the foot, and the fork left standing.
     b.block(
         [0.062, 0.0, 0.03],
         0.3,
         [0.036, 0.022, 0.024],
         hay,
-        Some(dark),
+        Some(pale),
     );
+    for d in [-0.009, 0.009] {
+        let (s, c) = 0.3_f32.sin_cos();
+        b.block(
+            [0.062 + d * c, 0.0, 0.03 - d * s],
+            0.3,
+            [0.0026, 0.0226, 0.0246],
+            dark,
+            Some(dark),
+        );
+    }
+    for (x, z, size) in [
+        (-0.05, 0.03, 0.012),
+        (0.02, 0.055, 0.01),
+        (-0.02, -0.055, 0.011),
+    ] {
+        b.cone([x, 0.0, z], size, size * 0.6, 5, pale, x * 40.0);
+    }
+    tools::pitchfork(b, &Frame::at([-0.052, 0.0, 0.012], U, 0.22, 1.2));
 }
 
 /// A standing stone, leaning a little, with a smaller stone at its foot.
 fn menhir(b: &mut Builder) {
-    let (stone, top, moss) = (
+    let (stone, top, dark, moss, lichen) = (
         b.color("rock_light"),
         b.color("rock_mid"),
+        b.color("rock_dark"),
         b.color("grass_dark"),
+        b.color("pale_gold"),
     );
-    Drum::new([0.0; 3], [0.024, 0.013], 0.11, 5)
+    // The standing stone, raised by people nobody remembers: weathered thinner toward the top,
+    // leaning a little, banded where the frost has opened it.
+    Drum::new([0.0; 3], [0.024, 0.0205], 0.042, 5)
         .twist(0.3)
-        .shift([0.006, 0.002])
+        .shift([0.0022, 0.0008])
+        .draw(b, stone, None);
+    Drum::new([0.0022, 0.042, 0.0008], [0.0205, 0.0165], 0.04, 5)
+        .twist(0.36)
+        .shift([0.0024, 0.0008])
+        .draw(b, stone, None);
+    Drum::new([0.0046, 0.082, 0.0016], [0.0165, 0.0098], 0.03, 5)
+        .twist(0.42)
+        .shift([0.0018, 0.0006])
         .draw(b, stone, Some(top));
-    Drum::new([0.03, 0.0, 0.018], [0.013, 0.008], 0.018, 5)
+    for (y, radius) in [(0.0408, 0.0212), (0.0808, 0.0172)] {
+        Drum::new([0.0034, y, 0.0012], [radius, radius], 0.0016, 5)
+            .twist(0.36)
+            .draw(b, dark, None);
+    }
+    // Lichen on the weather side, moss at the foot, a fallen companion, and a ring of small
+    // stones someone still keeps.
+    for (x, y, z, wide, high) in [
+        (-0.013, 0.012, 0.0162, 0.0085, 0.0105),
+        (0.011, 0.007, 0.0178, 0.006, 0.006),
+    ] {
+        ball(b, [x, y, z], [wide, high, 0.0032], 0.0, [moss; 3]);
+    }
+    let _ = lichen;
+    Drum::new([0.034, 0.0, 0.016], [0.013, 0.008], 0.018, 5)
         .twist(1.0)
         .draw(b, top, Some(stone));
-    b.crown([-0.02, 0.0, 0.012], 0.014, 0.012, moss, 0.4);
+    ball(
+        b,
+        [-0.022, 0.004, 0.012],
+        [0.014, 0.007, 0.011],
+        0.0,
+        [moss; 3],
+    );
+    for k in 0..7 {
+        let a = 0.4 + k as f32 * TAU / 7.0;
+        let r = 0.0042 + 0.0012 * (k % 3) as f32;
+        Drum::new(
+            [0.047 * a.cos(), 0.0, 0.047 * a.sin()],
+            [r, r * 0.6],
+            r * 0.9,
+            5,
+        )
+        .twist(a)
+        .draw(b, top, Some(stone));
+    }
+    // An offering at its foot: a bowl and a few flowers.
+    let (bowl, milk, petal) = (b.color("terracotta"), b.color("bone"), b.color("berry"));
+    Drum::new([0.004, 0.0, 0.034], [0.0044, 0.0072], 0.0046, 8).draw(b, bowl, Some(milk));
+    for (x, z) in [(-0.008, 0.037), (-0.012, 0.031), (0.016, 0.036)] {
+        ball(b, [x, 0.0022, z], [0.0026, 0.0022, 0.0026], 0.0, [petal; 3]);
+    }
+    tuft(b, [0.022, 0.0, -0.02], 0.011);
 }
 
 /// A boat hull along x, bow toward +x: painted outside, a rim on top, planks and a floor inside.
@@ -647,6 +1079,33 @@ fn rowboat(b: &mut Builder) {
         let tip = [-0.068, d + 0.004, z * 1.8];
         slab(b, neck, tip, [0.0, 0.0, 1.0], [0.009, 0.002], seat);
     }
+    // The day's catch in a basket, and the painter coiled in the bow.
+    let (wicker, rim, fish, rope) = (
+        b.color("thatch_mid"),
+        b.color("thatch_dark"),
+        b.color("water_foam"),
+        b.color("dust"),
+    );
+    Drum::new([0.0, d * 0.4, 0.0], [0.0058, 0.0078], 0.0066, 8).draw(b, wicker, Some(rim));
+    for (x, z) in [(-0.002, -0.002), (0.0026, 0.002)] {
+        ball(
+            b,
+            [x, d * 0.4 + 0.0078, z],
+            [0.0042, 0.0016, 0.002],
+            0.0,
+            [fish; 3],
+        );
+    }
+    b.prism([0.036, d * 0.4, 0.0], 0.0062, 0.0026, 8, rope, rope, 0.0);
+    b.prism(
+        [0.036, d * 0.4 + 0.0026, 0.0],
+        0.0036,
+        0.0016,
+        8,
+        rim,
+        rim,
+        0.0,
+    );
 }
 
 fn fishing_boat(b: &mut Builder) {
@@ -671,6 +1130,84 @@ fn fishing_boat(b: &mut Builder) {
     b.beam(clew, low, 0.003, mast);
     b.beam([-0.005, 0.2, 0.0], [0.1, d, 0.0], 0.0018, mast);
     b.crown([0.045, d * 0.4, 0.0], 0.018, 0.018, net, 0.3);
+    // The sail is sewn of cloths: its seams run from the yard to the foot.
+    let seam = b.color("dust");
+    for t in [0.28, 0.52, 0.76] {
+        let on_yard = [
+            low[0] + (high[0] - low[0]) * t,
+            low[1] + (high[1] - low[1]) * t,
+            0.005,
+        ];
+        let on_foot = [
+            low[0] + (clew[0] - low[0]) * t,
+            low[1] + (clew[1] - low[1]) * t,
+            0.005,
+        ];
+        for z in [0.0041, 0.0059] {
+            b.beam(
+                [on_yard[0], on_yard[1], z],
+                [on_foot[0], on_foot[1], z],
+                0.0013,
+                seam,
+            );
+        }
+    }
+    // A pennant at the masthead that flies in the wind, a rudder, a painted sheer strake, and
+    // the catch in a crate amidships.
+    let (pennant, strake, fish, crate_wood) = (
+        b.color("cloth_madder"),
+        b.color("cloth_indigo"),
+        b.color("water_foam"),
+        b.color("wood_light"),
+    );
+    let fly = 0.006 * b.wave(0.0);
+    card(
+        b,
+        &[
+            [-0.005, 0.2, 0.0],
+            [-0.005, 0.188, 0.0],
+            [-0.034, 0.194, fly],
+        ],
+        pennant,
+    );
+    for side in [-1.0, 1.0] {
+        b.beam(
+            [-0.078, d - 0.003, side * w * 0.31],
+            [0.05, d - 0.003, side * (w * 0.5 + 0.0006)],
+            0.0036,
+            strake,
+        );
+    }
+    slab(
+        b,
+        [-0.088, d * 0.9, 0.0],
+        [-0.1, -0.004, 0.0],
+        [0.0, 0.0, 1.0],
+        [0.003, 0.014],
+        paint[1],
+    );
+    b.beam(
+        [-0.086, d + 0.004, 0.0],
+        [-0.066, d + 0.008, 0.0],
+        0.0036,
+        paint[1],
+    );
+    b.block(
+        [-0.04, d * 0.4, 0.0],
+        0.2,
+        [0.022, 0.012, 0.02],
+        crate_wood,
+        Some(paint[1]),
+    );
+    for (x, z) in [(-0.043, -0.003), (-0.037, 0.003), (-0.04, 0.0)] {
+        ball(
+            b,
+            [x, d * 0.4 + 0.013, z],
+            [0.0062, 0.002, 0.0026],
+            0.0,
+            [fish; 3],
+        );
+    }
 }
 
 /// A section of pier: a plank deck on piles, with a bollard and a coil of rope.
@@ -720,6 +1257,26 @@ fn dock(b: &mut Builder) {
         pile,
         0.0,
     );
+    // A crate waiting for the next boat, a line made fast to a pile, and a gull that owns
+    // the place.
+    crate_at(b, [-0.03, deck + 0.008, -0.062], 0.026);
+    tube(
+        b,
+        &[
+            ([0.05, deck + 0.018, 0.06], 0.0016),
+            ([0.062, deck + 0.004, 0.066], 0.0016),
+            ([0.07, 0.008, 0.074], 0.0016),
+        ],
+        4,
+        rope,
+    );
+    let gull = [
+        b.color("rock_light"),
+        b.color("bone"),
+        b.color("rock_light"),
+    ];
+    let beak = b.color("pale_gold");
+    perched(b, [0.05, deck + 0.028, -0.06], 2.2, gull, beak);
 }
 
 /// A low mound of earth, `long` along z, for graves.
@@ -766,6 +1323,39 @@ fn grave(b: &mut Builder) {
     for (x, z) in [(-0.008, 0.01), (0.007, 0.022)] {
         b.crown([x, 0.008, z], 0.006, 0.008, flower, x);
     }
+    // A name cut in the stone, ivy climbing one shoulder, and a candle somebody lit.
+    let (cut, ivy, wax, flame) = (
+        b.color("rock_dark"),
+        b.color("leaf_dark"),
+        b.color("bone"),
+        b.color("lava_hot"),
+    );
+    for (y, half) in [(0.034, 0.006), (0.028, 0.009), (0.022, 0.007)] {
+        b.beam([-half, y, -0.0238], [half, y, -0.0238], 0.0014, cut);
+    }
+    for (x, y) in [
+        (-0.0125, 0.012),
+        (-0.0118, 0.022),
+        (-0.0098, 0.031),
+        (-0.013, 0.004),
+    ] {
+        ball(b, [x, y, -0.0236], [0.0034, 0.0034, 0.0016], 0.0, [ivy; 3]);
+    }
+    b.beam(
+        [0.0115, 0.006, -0.0195],
+        [0.0115, 0.0125, -0.0195],
+        0.0026,
+        wax,
+    );
+    let lit = 0.0006 * b.wave(0.0);
+    b.cone(
+        [0.0115 + lit, 0.0125, -0.0195],
+        0.0013,
+        0.0042,
+        4,
+        flame,
+        0.3,
+    );
 }
 
 /// A poorer grave: a wooden cross over a mound.
@@ -775,6 +1365,37 @@ fn grave_cross(b: &mut Builder) {
     b.beam([0.0, 0.0, -0.022], [0.0, 0.055, -0.022], 0.006, wood);
     b.beam([-0.015, 0.04, -0.022], [0.015, 0.04, -0.022], 0.006, wood);
     b.crown([0.006, 0.008, 0.02], 0.007, 0.008, flower, 0.5);
+    // A name board, a wreath hung on the cross, and stones set round the mound.
+    let (board, leaf, stone) = (
+        b.color("wood_light"),
+        b.color("leaf_mid"),
+        b.color("rock_mid"),
+    );
+    b.block(
+        [0.0, 0.024, -0.0186],
+        0.0,
+        [0.016, 0.007, 0.0012],
+        board,
+        Some(board),
+    );
+    for k in 0..6 {
+        let a = k as f32 * TAU / 6.0;
+        ball(
+            b,
+            [0.0062 * a.cos(), 0.04 + 0.0062 * a.sin(), -0.0184],
+            [0.0026, 0.0026, 0.0014],
+            0.0,
+            [if k % 3 == 0 { flower } else { leaf }; 3],
+        );
+    }
+    for k in 0..6 {
+        let x = if k % 2 == 0 { -0.021 } else { 0.021 };
+        let z = -0.012 + (k / 2) as f32 * 0.021;
+        Drum::new([x, 0.0, z], [0.0042, 0.0028], 0.0036, 5)
+            .twist(k as f32)
+            .draw(b, stone, Some(stone));
+    }
+    tuft(b, [-0.016, 0.0, 0.046], 0.008);
 }
 
 /// A section of levee along x: an earth bank with grass on top, sandbags along the crest and a
@@ -791,9 +1412,42 @@ fn levee(b: &mut Builder) {
     extrude(b, &along, &bank, -0.1, 0.1, earth);
     let turf = [(-0.03, 0.04), (0.03, 0.04), (0.025, 0.048), (-0.025, 0.048)];
     extrude(b, &along, &turf, -0.101, 0.101, grass);
+    // Sandbags laid like bricks in two courses along the crest.
+    let burlap = [b.color("dust"), bags, bags];
     for k in 0..6 {
         let x = -0.083 + k as f32 * 0.033;
-        b.block([x, 0.048, 0.0], 0.0, [0.03, 0.012, 0.02], bags, Some(bags));
+        ball(b, [x, 0.0535, 0.0], [0.0172, 0.0068, 0.0112], 0.0, burlap);
+    }
+    for k in 0..5 {
+        let x = -0.0665 + k as f32 * 0.033;
+        ball(b, [x, 0.0635, 0.0], [0.0168, 0.0064, 0.0105], 0.0, burlap);
+    }
+    // Stakes driven into the dry side to hold the bank, and reeds where the water stands.
+    let (stake, reed, head) = (
+        b.color("wood_dark"),
+        b.color("grass_light"),
+        b.color("wood_mid"),
+    );
+    for k in 0..5 {
+        let x = -0.08 + k as f32 * 0.04;
+        b.beam([x, 0.0, -0.05], [x, 0.03, -0.043], 0.0046, stake);
+    }
+    for (k, x) in [-0.076, -0.03, 0.018, 0.064].into_iter().enumerate() {
+        let sway = 0.003 * b.wave(k as f32 * 0.2);
+        for dx in [-0.004, 0.0, 0.005] {
+            b.beam(
+                [x + dx, 0.0, 0.082],
+                [x + dx * 1.6 + sway, 0.03 + dx, 0.084],
+                0.0016,
+                reed,
+            );
+        }
+        b.beam(
+            [x + sway, 0.03, 0.084],
+            [x + sway, 0.04, 0.084],
+            0.003,
+            head,
+        );
     }
     for k in 0..7 {
         let x = -0.09 + k as f32 * 0.03;
@@ -817,6 +1471,33 @@ fn cistern(b: &mut Builder) {
     b.prism([0.0; 3], 0.039, h + 0.0012, 10, water, water, 0.0);
     b.block([0.022, h, 0.0], 0.0, [0.042, 0.004, 0.084], lid, Some(lid));
     tools::bucket(b, &Frame::at([-0.065, 0.0, 0.03], U, 0.0, 0.0));
+    // The lid is three planks with a handle; damp darkens the foot and moss grows in it.
+    let (seam, moss) = (b.color("wood_dark"), b.color("grass_dark"));
+    for x in [0.008, 0.022, 0.036] {
+        b.beam([x, h + 0.0042, -0.04], [x, h + 0.0042, 0.04], 0.0012, seam);
+    }
+    b.beam(
+        [0.022, h + 0.004, -0.008],
+        [0.022, h + 0.009, -0.008],
+        0.0022,
+        seam,
+    );
+    b.beam(
+        [0.022, h + 0.004, 0.008],
+        [0.022, h + 0.009, 0.008],
+        0.0022,
+        seam,
+    );
+    b.beam(
+        [0.022, h + 0.009, -0.009],
+        [0.022, h + 0.009, 0.009],
+        0.0026,
+        seam,
+    );
+    Drum::new([0.0; 3], [0.0545, 0.0512], 0.007, 10).draw(b, rim, None);
+    for (x, z) in [(-0.04, 0.036), (0.046, 0.026), (-0.03, -0.046)] {
+        ball(b, [x, 0.004, z], [0.009, 0.005, 0.007], 0.0, [moss; 3]);
+    }
 }
 
 /// Washing on a line between two posts: four pieces of a household's dyes, each lifting in the
@@ -849,6 +1530,32 @@ fn laundry(b: &mut Builder) {
             color,
         );
     }
+    // Pegs on the line and the basket the washing came in.
+    let (peg, wicker, rim, linen) = (
+        b.color("wood_light"),
+        b.color("thatch_mid"),
+        b.color("thatch_dark"),
+        b.color("bone"),
+    );
+    for &(x, wide, _, _) in &pieces {
+        for side in [-0.36, 0.36] {
+            b.beam(
+                [x + wide * side, high - 0.003, 0.0],
+                [x + wide * side, high + 0.004, 0.0],
+                0.0022,
+                peg,
+            );
+        }
+    }
+    Drum::new([-0.03, 0.0, 0.034], [0.0105, 0.0145], 0.012, 8).draw(b, wicker, Some(rim));
+    ball(
+        b,
+        [-0.03, 0.0125, 0.034],
+        [0.0105, 0.0052, 0.0105],
+        0.0,
+        [linen; 3],
+    );
+    tuft(b, [0.066, 0.0, 0.012], 0.009);
 }
 
 /// A scarecrow in a field: a post and a crossbar, an old shirt stuffed with straw, a straw head
@@ -897,4 +1604,107 @@ fn scarecrow(b: &mut Builder) {
     );
     b.prism([0.0, 0.074, 0.0], 0.016, 0.002, 8, hat, hat, 0.3);
     b.cone([0.0, 0.076, 0.0], 0.009, 0.01, 8, hat, 0.3);
+    // A stitched face, a patch on the shirt, a scarf, and a crow that is not afraid of it.
+    let (ink, patch, scarf) = (
+        b.color("ink"),
+        b.color("cloth_madder"),
+        b.color("cloth_indigo"),
+    );
+    for x in [-0.0045, 0.0045] {
+        b.beam([x, 0.0688, 0.0076], [x, 0.0688, 0.0082], 0.0024, ink);
+    }
+    b.beam(
+        [-0.0048, 0.0638, 0.0078],
+        [0.0048, 0.0638, 0.0078],
+        0.0012,
+        ink,
+    );
+    for x in [-0.003, 0.0, 0.003] {
+        b.beam([x, 0.0626, 0.0079], [x, 0.065, 0.0079], 0.0008, ink);
+    }
+    b.block(
+        [0.006, 0.04, 0.0072],
+        0.0,
+        [0.008, 0.008, 0.0008],
+        patch,
+        Some(patch),
+    );
+    b.soft(
+        [0.0, 0.0575, 0.0],
+        0.0,
+        [0.019, 0.0036, 0.0165],
+        0.001,
+        scarf,
+        scarf,
+    );
+    b.beam([0.006, 0.058, 0.008], [0.009, 0.044, 0.0092], 0.0046, scarf);
+    let crow = [
+        b.color("soft_black"),
+        b.color("warm_charcoal"),
+        b.color("warm_charcoal"),
+    ];
+    let beak = b.color("rock_dark");
+    perched(b, [-0.03, 0.055, 0.0], -0.6, crow, beak);
+}
+
+/// A small bird perched at `at`, facing `yaw`: a round body, a head, a beak and a tail. A crow on
+/// the scarecrow, a sparrow on the fence, a gull on the dock: something alive on a still thing.
+/// Its head turns to look about through the loop.
+fn perched(b: &mut Builder, at: Point, yaw: f32, plumage: [Color; 3], beak: Color) {
+    let (s, c) = yaw.sin_cos();
+    let to = |side: f32, up: f32, ahead: f32| -> Point {
+        [
+            at[0] + side * c + ahead * s,
+            at[1] + up,
+            at[2] - side * s + ahead * c,
+        ]
+    };
+    for side in [-0.0012, 0.0012] {
+        b.beam(to(side, 0.0, 0.0), to(side, 0.003, 0.0), 0.0008, beak);
+    }
+    ball(
+        b,
+        to(0.0, 0.0062, -0.0006),
+        [0.0036, 0.0036, 0.0052],
+        0.0,
+        plumage,
+    );
+    tube(
+        b,
+        &[
+            (to(0.0, 0.0062, -0.004), 0.0022),
+            (to(0.0, 0.0052, -0.0098), 0.0009),
+        ],
+        4,
+        plumage[0],
+    );
+    let look = 0.0022 * b.wave(0.3);
+    let head = to(look, 0.0108, 0.0032);
+    ball(b, head, [0.0026, 0.0025, 0.0027], 0.0, plumage);
+    b.beam(
+        [head[0] + 0.002 * s, head[1], head[2] + 0.002 * c],
+        [head[0] + 0.0052 * s, head[1] - 0.0004, head[2] + 0.0052 * c],
+        0.0012,
+        beak,
+    );
+}
+
+/// A tuft of grass at the foot of something that has stood there a while.
+fn tuft(b: &mut Builder, at: Point, size: f32) {
+    let (blade, tip) = (b.color("grass_mid"), b.color("grass_light"));
+    for (k, (dx, dz)) in [(0.0, 0.0), (0.5, 0.3), (-0.45, 0.35), (0.1, -0.5)]
+        .into_iter()
+        .enumerate()
+    {
+        let foot = [at[0] + dx * size, at[1], at[2] + dz * size];
+        let color = if k % 2 == 0 { blade } else { tip };
+        b.cone(
+            foot,
+            size * 0.32,
+            size * (1.0 + 0.3 * dx),
+            4,
+            color,
+            k as f32,
+        );
+    }
 }

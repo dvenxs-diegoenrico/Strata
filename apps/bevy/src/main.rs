@@ -190,10 +190,24 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             "--catalogo" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.catalog = Some(View::from_key(&value).ok_or(
-                    "--catalogo: personajes, poses, naturaleza, edificios, herramientas, objetos, desastres, terrenos o escala",
+                    "--catalogo: personajes, poses, naturaleza, edificios, herramientas, objetos, desastres, terrenos, animales o escala",
                 )?);
                 // The models are judged flat: no blur, vignette or cloud shade unless asked for.
                 target.hd = false;
+            }
+            "--pagina" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                let page = value
+                    .parse::<usize>()
+                    .ok()
+                    .filter(|n| *n >= 1)
+                    .ok_or("--pagina espera un número desde 1")?;
+                target.catalog = match target.catalog {
+                    Some(View::Group(group)) | Some(View::Page(group, _)) => {
+                        Some(View::Page(group, page - 1))
+                    }
+                    _ => return Err("--pagina va después de --catalogo con un grupo"),
+                };
             }
             "--hd" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
@@ -255,7 +269,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--animar N] [--crisis si] [--oficios si]",
+                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si]",
                 )
             }
         }

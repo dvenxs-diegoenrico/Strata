@@ -2757,4 +2757,9 @@ gallinas en invierno, leña en frío, flores en calor, almiares en la cosecha) y
 **La tinta.** Se pidió que cada modelo parezca obra de un modelador y de un entintador de cómic. El shader toon gana
 peso de línea (el contorno pesa más del lado contrario a la luz), plumeado en el borde de la sombra y rayado cruzado
 en las caras que dan la espalda a la luz. Cambia el aspecto de todo el juego, no solo del kit.
-**Siguiente.** Revisar uno a uno los modelos más flojos (animales, objetos) y probar todo con una GPU real.
+**Animales y objetos, uno a uno y de cerca.** El catálogo gana páginas de cerca (`--pagina N`: dos modelos, casi tres
+veces más grandes, girados tres cuartos). Con ellas se rehicieron los cuatro animales con formas redondas
+(`kit/shapes.rs`) y se repasaron los 24 objetos. Queda escrito en `docs/MODELOS.md` qué ganó cada uno.
+**Preguntas abiertas.** El género del puesto no se ve desde la cámara del juego (lo tapa el toldo). A tamaño de isla
+un animal sigue siendo un puñado de píxeles: el trabajo de cerca se nota al acercar la cámara, no desde lejos.
+**Siguiente.** El mismo repaso de cerca para naturaleza, edificios y personajes, y probar todo con una GPU real.

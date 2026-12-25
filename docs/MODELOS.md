@@ -190,6 +190,23 @@ En el catálogo, además, las casas echan humo al animarse (`edificios.gif`).
 - **Rayado cruzado:** la cara de una forma que da la espalda a la luz lleva un segundo juego de rayas, la mitad de
   denso, cruzando al primero; una sombra arrojada sobre una cara iluminada lleva solo uno.
 
+**De cerca** (`--catalogo <grupo> --pagina N`). Cada página enseña dos modelos casi tres veces más grandes que en la
+hoja y girados tres cuartos, para juzgar el dibujo de cada uno cara a cara. Así se rehicieron los animales y los 24
+objetos (`animales_de_cerca.png`, `objetos_de_cerca_1.png` a `_3.png`):
+
+- **Animales.** Ya no son cajas: están modelados con formas redondas (`kit/shapes.rs`: una bola facetada y un tubo que
+  se afina), con la anatomía que hace leer a cada uno: la cresta, el pico y la cola en abanico de la gallina; la cara
+  oscura que sale de la lana de la oveja; el hocico, el collar y las orejas tiesas del perro; el gato sentado con su
+  pechera blanca y la cola enroscada.
+- **Objetos.** Cada uno ganó lo que cuenta que alguien lo usa: los sacos son de arpillera redonda con el cuello atado y
+  una pala en el que está abierto; el carro lleva sacos y heno; el puesto vende hogazas, manzanas, coles, una jarra y
+  ristras de cebollas; el pozo tiene brocal, otro cubo y musgo; sobre la hoguera cuelga una olla de un trípode; junto
+  a la leña está el tajo con el hacha; el almiar tiene sus hiladas, una bala atada y la horca; el menhir, una ofrenda
+  y su corro de piedras; la barca, costuras en la vela, gallardete, timón y la pesca; la tumba, un nombre, hiedra y
+  una vela; el dique, sacos terreros, estacas y juncos; el espantapájaros, cara cosida, bufanda y un cuervo encima.
+- **Algo vivo sobre lo quieto.** Un gorrión en la valla, una gaviota en el muelle y un cuervo en el espantapájaros
+  giran la cabeza; el gallardete ondea, los juncos se mecen y la vela de la tumba tiembla.
+
 **Decorado** (`dressing.rs`). Decisión del 25 de diciembre de 2026: se permite decorado que la simulación no lleva.
 No es ruido: lo que enseña un hogar lo fija su solar, sigue la estación y crece con el pueblo.
 
@@ -224,7 +241,6 @@ pantalla, con `xvfb-run -a` delante.
   lo tienen (posada y panadería).
 - `building_mill` es un molino de viento y la técnica que lo levanta es el molino de agua.
 - Luces de noche: un día de juego dura un segundo, así que la noche no se puede enseñar sin parpadeo.
-- Los animales son lo más flojo del kit: a su tamaño son pocas caras y se leen justo.
 - Los objetos largos (carro, barcas, valla, dique) están tumbados a lo largo de x; al colocarlos hay que girarlos.
 - Las formas compartidas del final de `buildings.rs` merecen su propio archivo (`kit/shapes.rs`).
 - En la fila a escala, los nombres de los modelos más pequeños se pisan.

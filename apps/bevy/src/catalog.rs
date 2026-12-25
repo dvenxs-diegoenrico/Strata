@@ -14,6 +14,8 @@ use crate::{relief_mesh, Paints};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum View {
     Group(Group),
+    /// One close-up page of a group (`--pagina N`, from 1).
+    Page(Group, usize),
     Scale,
 }
 
@@ -106,12 +108,16 @@ fn spawn_sheet(
     let palette = &paints.0;
     let sheet = match catalog.view {
         View::Group(group) => kit::sheet(group, palette),
+        View::Page(group, n) => {
+            kit::page_at(group, n, palette, None).unwrap_or_else(|| kit::sheet(group, palette))
+        }
         View::Scale => kit::lineup(palette),
     };
     catalog.size = Vec2::from_array(sheet.size);
     catalog.tall = sheet.tall;
     let front = match catalog.view {
         View::Group(_) => 0.24,
+        View::Page(..) => 0.24 * kit::CLOSE / kit::SHOWN,
         View::Scale => 0.42,
     };
     if let Some(font) = font {
@@ -156,13 +162,20 @@ fn redraw(
     paints: Res<Paints>,
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
-    let (View::Group(group), Some(plate)) = (catalog.view, plate) else {
+    let Some(plate) = plate else {
         return;
     };
     if !step.is_changed() {
         return;
     }
-    let sheet = kit::sheet_at(group, &paints.0, step.0);
+    let sheet = match catalog.view {
+        View::Group(group) => kit::sheet_at(group, &paints.0, step.0),
+        View::Page(group, n) => match kit::page_at(group, n, &paints.0, step.0) {
+            Some(sheet) => sheet,
+            None => return,
+        },
+        View::Scale => return,
+    };
     if let Some(mut mesh) = meshes.get_mut(&plate.0) {
         *mesh = relief_mesh(sheet.mesh);
     }

@@ -14,6 +14,7 @@ pub mod figures;
 pub mod motion;
 pub mod nature;
 pub mod props;
+pub mod shapes;
 pub mod terrain;
 pub mod tools;
 
@@ -396,10 +397,42 @@ pub fn sheet(group: Group, palette: &Palette) -> Sheet {
 /// The sheet at one drawing of the models' loops. Every model keeps the place and size it has
 /// at rest, so nothing on the plate jumps when a pose changes its outline.
 pub fn sheet_at(group: Group, palette: &Palette, step: Option<u32>) -> Sheet {
-    let models = group.models();
+    // Animals are long from nose to tail: seen head on they would hide their own shape.
+    let turn = if group == Group::Animals {
+        THREE_QUARTER
+    } else {
+        0.0
+    };
+    sheet_of(group.models(), palette, step, SHOWN, turn)
+}
+
+/// The turn that shows a model in three-quarter view on the plate: its front and one flank.
+pub const THREE_QUARTER: f32 = -0.85;
+
+/// How many models a close-up page holds, and how big each is shown on it.
+pub const PAGE: usize = 2;
+pub const CLOSE: f32 = 1.4;
+
+/// Page `n` of a group seen close: a few models in one row, each much bigger than on the sheet,
+/// to judge a model's drawing face by face. `None` past the last page.
+pub fn page_at(group: Group, n: usize, palette: &Palette, step: Option<u32>) -> Option<Sheet> {
+    let models = group.models().chunks(PAGE).nth(n)?;
+    Some(sheet_of(models, palette, step, CLOSE, THREE_QUARTER))
+}
+
+/// `models` on a plate, each with its longest side `shown` long.
+pub fn sheet_of(
+    models: &'static [Model],
+    palette: &Palette,
+    step: Option<u32>,
+    shown: f32,
+    turn: f32,
+) -> Sheet {
+    let grow = shown / SHOWN;
+    let (cell_wide, row_deep) = (CELL * grow, ROW * grow);
     let columns = columns(models.len());
     let rows = models.len().div_ceil(columns).max(1);
-    let size = [columns as f32 * CELL, rows as f32 * ROW];
+    let size = [columns as f32 * cell_wide, rows as f32 * row_deep];
     let mut b = Builder::new(palette);
     let (walls, lid) = (b.color("dust"), b.color("aged_paper"));
     b.block(
@@ -413,8 +446,8 @@ pub fn sheet_at(group: Group, palette: &Palette, step: Option<u32>) -> Sheet {
     let cells: Vec<[f32; 2]> = (0..models.len())
         .map(|n| {
             [
-                (n % columns) as f32 * CELL - size[0] / 2.0 + CELL / 2.0,
-                (n / columns) as f32 * ROW - size[1] / 2.0 + ROW / 2.0,
+                (n % columns) as f32 * cell_wide - size[0] / 2.0 + cell_wide / 2.0,
+                (n / columns) as f32 * row_deep - size[1] / 2.0 + row_deep / 2.0,
             ]
         })
         .collect();
@@ -425,15 +458,21 @@ pub fn sheet_at(group: Group, palette: &Palette, step: Option<u32>) -> Sheet {
         if rest.positions.is_empty() {
             continue;
         }
+        let turned = |part: &ReliefMesh| {
+            let mut out = ReliefMesh::default();
+            place(&mut out, part, [0.0; 3], turn);
+            out
+        };
+        let rest = turned(&rest);
         let (low, high) = bounds(&rest);
         let part = match step {
-            Some(step) => motion::build_at(model, palette, step),
+            Some(step) => turned(&motion::build_at(model, palette, step)),
             None => rest,
         };
         let longest = (0..3)
             .map(|axis| high[axis] - low[axis])
             .fold(0.0, f32::max);
-        let scale = SHOWN / longest.max(1e-4);
+        let scale = shown / longest.max(1e-4);
         let centre = [(low[0] + high[0]) / 2.0, low[1], (low[2] + high[2]) / 2.0];
         let cell = cells[n];
         let base = mesh.positions.len() as u32;
@@ -455,7 +494,7 @@ pub fn sheet_at(group: Group, palette: &Palette, step: Option<u32>) -> Sheet {
         order: models.iter().collect(),
         cells,
         metres: heights,
-        tall: SHOWN,
+        tall: shown,
     }
 }
 
@@ -898,5 +937,33 @@ mod tests {
             tip[1].abs() < 1e-6 && (tip[2] - 1.0).abs() < 1e-6,
             "{tip:?}"
         );
+    }
+
+    #[test]
+    fn a_close_up_page_shows_a_few_models_much_bigger_and_turned() {
+        let palette = Palette::load().unwrap();
+        let group = Group::Props;
+        let pages = group.models().len().div_ceil(PAGE);
+        let mut seen = 0;
+        for n in 0..pages {
+            let page = page_at(group, n, &palette, None).unwrap();
+            assert!(page.order.len() <= PAGE && !page.order.is_empty());
+            assert_eq!(page.tall, CLOSE);
+            assert_eq!(page.cells.len(), page.order.len());
+            seen += page.order.len();
+            // Every model stands on the plate, inside it.
+            let (low, high) = bounds(&page.mesh);
+            assert!(low[1] >= -1e-4 && high[1] <= PLATE + CLOSE + 1e-3);
+            assert!(high[0] - low[0] <= page.size[0] + 1e-3);
+        }
+        assert_eq!(seen, group.models().len(), "every model is on one page");
+        assert!(page_at(group, pages, &palette, None).is_none());
+        const { assert!(CLOSE > SHOWN * 2.0) };
+        // A page moves with the step like the sheet does, and the animals are shown turned.
+        let rest = page_at(Group::Animals, 0, &palette, None).unwrap();
+        let moving = page_at(Group::Animals, 0, &palette, Some(3)).unwrap();
+        assert_ne!(rest.mesh, moving.mesh);
+        let straight = sheet_of(Group::Animals.models(), &palette, None, SHOWN, 0.0);
+        assert_ne!(sheet(Group::Animals, &palette).mesh, straight.mesh);
     }
 }
