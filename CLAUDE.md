@@ -103,7 +103,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   hectares per town from its terrain, harvest = yield × √(land × field labour) in integers, soil 0-1000 that wears where
   fields are crowded. `EconomyMonth::real_wage` (hundredths of a ration per field worker and day) is recorded with or
   without the layer. `land` is another option: the land careers. Off in the game and out of `all`: without fertility
-  reacting to the wage, no audited seed ends in continuity.
+  reacting to the wage, only 2 of 50 audited seeds end in continuity.
 - `campaign/scene.rs` + `data/world/scene.json`: what an onlooker sees and no rule reads. Houses with the days
   their works start and end (`dwellings`), the dead of each disaster until burial (`casualties`, `unburied`) and herds
   with their young (`herd`). No save flag of its own: by itself it must never change a person, a coin, an event or
