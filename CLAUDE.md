@@ -140,9 +140,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   flag 22, event `Ecology`): fish stocks and woods regrow on a logistic curve. Over-fishing thins the catch and leads to a
   closed season (veda) until the stock returns; woods give firewood and timber, burn with town fires, and bare slopes
   raise flood chance. No dice. On in the game and `all`.
-- Empty hamlets (`campaign/scene.rs`, option `empty_hamlets`, layout-2 extra flag 25, needs hamlets): when a town shrinks, its
+- Empty hamlets (`campaign/scene.rs`, option `empty_hamlets`, layout-2 extra flag 26, needs hamlets): when a town shrinks, its
   hamlets lose their share of the houses too (never the last one), and new houses fill the plots that wore away. It changes who
-  pays for repairs, so it is a rule. Off in the game and out of `all`.
+  pays for repairs, so it is a rule. On in the game and `all` since 2026-12-26.
 - Disease ecology (`campaign/diseases.rs`, `data/world/diseases.json`, option `diseases`, layout-2 extra flag 24, needs
   epidemics): five named diseases (pox, flux, marsh fever, plague, lung sickness), each with its cause (afar, floods and
   crowding, wet land, full granaries, winter and thin woods), spread, deaths and immunity; chance scales with people; the
