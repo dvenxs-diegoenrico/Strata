@@ -91,6 +91,9 @@ struct RawEra {
     id: String,
     label: String,
     requires: Option<Vec<String>>,
+    /// What it asks for instead in a game longer than 100 years.
+    #[serde(default)]
+    long_requires: Option<Vec<String>>,
 }
 
 /// What holding a technique changes in its town. Percent and per-mille shifts add up.
@@ -159,8 +162,21 @@ pub(super) struct Era {
     pub label: String,
     /// `None`: no rule in the simulation reaches it yet.
     pub requires: Option<Vec<Need>>,
+    /// What it asks for instead in a long game (`length.rs`).
+    long_requires: Option<Vec<Need>>,
     /// It needs a late technique, so only games with the later-eras rules can reach it.
     pub late: bool,
+}
+
+impl Era {
+    /// What the era asks for in a game of this length.
+    fn needs(&self, long: bool) -> Option<&[Need]> {
+        self.long_requires
+            .as_ref()
+            .filter(|_| long)
+            .or(self.requires.as_ref())
+            .map(Vec::as_slice)
+    }
 }
 
 pub(super) struct Rules {
@@ -302,14 +318,16 @@ pub(super) fn compile_with(json: &str, ladder: Option<&str>) -> Result<Rules, St
     }
     let mut eras = Vec::new();
     for (i, e) in raw.eras.iter().enumerate() {
-        let requires = match &e.requires {
-            Some(list) => Some(
-                list.iter()
-                    .map(|r| need(r, &raw.techniques))
-                    .collect::<Result<Vec<_>, _>>()?,
-            ),
-            None => None,
+        let compiled = |list: &Option<Vec<String>>| match list {
+            Some(list) => list
+                .iter()
+                .map(|r| need(r, &raw.techniques))
+                .collect::<Result<Vec<_>, _>>()
+                .map(Some),
+            None => Ok(None),
         };
+        let requires = compiled(&e.requires)?;
+        let long_requires = compiled(&e.long_requires)?;
         if i == 0 && requires.as_ref().is_none_or(|r| !r.is_empty()) {
             return Err("the first era needs nothing".into());
         }
@@ -321,6 +339,7 @@ pub(super) fn compile_with(json: &str, ladder: Option<&str>) -> Result<Rules, St
             id: e.id.clone(),
             label: e.label.clone(),
             requires,
+            long_requires,
             late,
         });
     }
@@ -787,8 +806,7 @@ impl Campaign {
             .iter()
             .rposition(|e| {
                 (!e.late || self.later_eras_enabled())
-                    && e.requires
-                        .as_ref()
+                    && e.needs(self.long_game())
                         .is_some_and(|needs| needs.iter().all(|&n| self.held_anywhere(n)))
             })
             .unwrap_or(0);
@@ -800,8 +818,8 @@ impl Campaign {
         // one had), so "Why?" walks from the era to the technique that tipped it.
         let watched = if era > d.era { era } else { d.era };
         let cause = r.eras[watched]
-            .requires
-            .iter()
+            .needs(self.long_game())
+            .into_iter()
             .flatten()
             .filter_map(|&n| match n {
                 Need::Technique(t) => (0..self.town_count)

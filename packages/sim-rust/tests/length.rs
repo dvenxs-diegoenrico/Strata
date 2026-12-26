@@ -1,6 +1,6 @@
 //! How long a game lasts is part of the game: 100 years, or 200 when it is started so, and its
 //! save says which.
-use strata_sim::campaign::{CampaignOptions, Difficulty};
+use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind};
 use strata_sim::demo_world::{World, END_MONTH, LONG_END_MONTH};
 use strata_sim::hash::Hasher;
 use strata_sim::replay::{self, Fidelity};
@@ -118,4 +118,37 @@ fn a_classic_game_still_stops_at_year_100_and_a_long_one_goes_on() {
     assert_eq!(classic.0, long.0, "the first 90 years are the same");
     assert!(classic.1.finished() && classic.1.month() == END_MONTH);
     assert!(!long.1.finished() && long.1.month() == 102 * 12);
+}
+
+#[test]
+fn a_long_game_lives_through_the_seven_eras() {
+    let world = play(new(true), 200 * DAYS);
+    assert!(world.finished());
+    let campaign = world.campaign().unwrap();
+    let eras: Vec<_> = campaign
+        .events()
+        .filter(|e| e.kind == EventKind::Era)
+        .collect();
+    let first = |label: &str| {
+        eras.iter()
+            .find(|e| e.text == format!("Empieza una nueva era en la isla: {label}."))
+            .unwrap_or_else(|| panic!("no {label}"))
+    };
+    let days = [
+        "Auge agrario y cívico",
+        "Era mercantil e industrial",
+        "Red eléctrica y radiodifusión",
+        "Internet y redes",
+        "Automatización y biotecnología",
+        "Horizonte Strata",
+    ]
+    .map(|label| first(label).day);
+    assert!(days.is_sorted_by(|a, b| a < b), "{days:?}");
+    // "Why?" walks from the automation era to a technique or to medicine.
+    let cause = first("Automatización y biotecnología").cause.unwrap();
+    let kind = campaign.event(cause).unwrap().kind;
+    assert!(
+        matches!(kind, EventKind::Discovery | EventKind::Medicine),
+        "{kind:?}"
+    );
 }
