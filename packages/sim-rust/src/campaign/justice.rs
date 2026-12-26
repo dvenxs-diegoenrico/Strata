@@ -341,6 +341,7 @@ mod tests {
             largesse: false,
             charters: false,
             districts: false,
+            indexation: false,
             ecology: false,
             mint: false,
             price_signal: false,

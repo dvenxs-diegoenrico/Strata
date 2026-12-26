@@ -35,6 +35,7 @@ mod floods;
 mod funerals;
 mod hamlets;
 mod husbandry;
+mod indexation;
 mod intervention;
 mod justice;
 mod largesse;
@@ -115,7 +116,7 @@ pub use shipping::{island_of, sea_travel_days, MerchantTrip, SeaCargo, ISLAND_NA
 pub use state::{CampaignOptions, StateTotals};
 pub use trade::{MerchantRecord, TradeFlow, TradeTotals};
 pub use traits::Trait;
-pub use unrest::UnrestTotals;
+pub use unrest::{UnrestParts, UnrestTotals};
 pub use volcano::{VolcanoTotals, VolcanoWatch};
 pub use weather::{DroughtProtection, DroughtWatch, WeatherStatus, WellStatus, IRRIGATION_COST};
 
@@ -452,6 +453,7 @@ pub struct Campaign {
     rumor_totals: RumorTotals,
     unrest_on: bool,
     unrest: [u32; MAX_TOWNS],
+    unrest_parts: [unrest::UnrestParts; MAX_TOWNS],
     protesting: [bool; MAX_TOWNS],
     last_unrest: [Option<usize>; MAX_TOWNS],
     /// The protest or riot that opened the current unrest episode's chain (chronicle only);
@@ -511,6 +513,10 @@ pub struct Campaign {
     charters_on: bool,
     /// Districts (`districts.rs`).
     districts_on: bool,
+    /// Indexation (`indexation.rs`): coin per living resident for every 1 000 at the start.
+    indexation_on: bool,
+    coin_index: u64,
+    people_index: u64,
     /// Minting (`mint.rs`): coin not yet issued, what each town struck and when, and the coin
     /// the game started with.
     mint_on: bool,
@@ -666,6 +672,7 @@ impl Campaign {
             rumor_totals: RumorTotals::default(),
             unrest_on: false,
             unrest: [0; MAX_TOWNS],
+            unrest_parts: [unrest::UnrestParts::default(); MAX_TOWNS],
             protesting: [false; MAX_TOWNS],
             last_unrest: [None; MAX_TOWNS],
             unrest_episode: [None; MAX_TOWNS],
@@ -704,6 +711,9 @@ impl Campaign {
             largesse_on: false,
             charters_on: false,
             districts_on: false,
+            indexation_on: false,
+            coin_index: 1_000,
+            people_index: 1_000,
             mint_on: false,
             mint_vault: 0,
             mint_start: 0,
@@ -1075,6 +1085,7 @@ impl Campaign {
         self.weekly_rumors(world, offences);
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
             let band = self.price_band(world.founders());
+            let band = self.indexed_band(band);
             let reference_days = self.price_reference_days();
             for (i, market) in self.markets.iter_mut().enumerate().take(self.town_count) {
                 market.quote(
@@ -1093,6 +1104,7 @@ impl Campaign {
         world.month = self.day / DAYS_PER_MONTH;
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
             self.monthly_mint(world);
+            self.update_coin_index(world);
             self.monthly_state(world);
             self.monthly_unrest(world);
             self.monthly_polity(world);

@@ -128,6 +128,10 @@ pub struct CampaignOptions {
     /// Districts (`data/world/districts.json`): a town and the towns chartered out of it keep the
     /// peace, share hazard chances by head and pass on their laws. Needs charters.
     pub districts: bool,
+    /// Indexation (`data/world/indexation.json`): the bread price floor, levy exemptions, riot
+    /// thresholds and house costs follow the coin per living resident. Needs the state and the
+    /// economy layer.
+    pub indexation: bool,
     /// Living ecology (`data/world/ecology.json`): fish stocks and woods that regrow and can be
     /// over-harvested.
     pub ecology: bool,
@@ -182,6 +186,7 @@ impl CampaignOptions {
         largesse: true,
         charters: false,
         districts: false,
+        indexation: false,
         ecology: true,
         mint: false,
         price_signal: false,
@@ -230,7 +235,7 @@ impl Campaign {
             return 0;
         }
         let rule = &rules().estate_levy;
-        let levy = estate.saturating_sub(rule.exempt) * rule.permille / 1_000;
+        let levy = estate.saturating_sub(self.indexed(rule.exempt)) * rule.permille / 1_000;
         self.homes[household].coins -= levy;
         self.treasury[town] += levy;
         self.state_totals.estate_levy += levy;
@@ -262,9 +267,10 @@ impl Campaign {
             coins.get(coins.len() * 4 / 5).copied().unwrap_or(u64::MAX)
         });
         let homes = self.active_homes.clone();
+        let exempt_per_home = self.indexed(levy.exempt_per_home);
         for id in homes {
             let home = &self.homes[id];
-            let due = home.coins.saturating_sub(levy.exempt_per_home)
+            let due = home.coins.saturating_sub(exempt_per_home)
                 * levy.monthly_basis_points
                 * self.levy_law(home.town)
                 / 10_000_000;
@@ -428,6 +434,7 @@ impl World {
             campaign.ecology_on = options.ecology;
             campaign.mint_on = options.mint && options.economy && campaign.polity;
             campaign.mint_found(founders);
+            campaign.indexation_on = options.indexation && options.economy && campaign.state;
             campaign.price_signal_on = options.price_signal && options.economy;
             campaign.learned_health =
                 options.learned_health && options.letters && options.discoveries;
@@ -495,6 +502,7 @@ mod tests {
             largesse: false,
             charters: false,
             districts: false,
+            indexation: false,
             ecology: false,
             mint: false,
             price_signal: false,

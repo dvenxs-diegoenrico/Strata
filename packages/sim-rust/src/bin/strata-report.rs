@@ -10,7 +10,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--districts] [--mint] [--price-signal] [--ecology] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--districts] [--indexation] [--mint] [--price-signal] [--ecology] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -61,6 +61,7 @@ struct Options {
     largesse: bool,
     charters: bool,
     districts: bool,
+    indexation: bool,
     ecology: bool,
     mint: bool,
     price_signal: bool,
@@ -127,6 +128,7 @@ fn options() -> Result<Option<Options>, String> {
         largesse: false,
         charters: false,
         districts: false,
+        indexation: false,
         ecology: false,
         mint: false,
         price_signal: false,
@@ -208,6 +210,7 @@ fn options() -> Result<Option<Options>, String> {
                 options.largesse |= game.largesse;
                 options.charters |= game.charters;
                 options.districts |= game.districts;
+                options.indexation |= game.indexation;
                 options.ecology |= game.ecology;
                 options.mint |= game.mint;
                 options.price_signal |= game.price_signal;
@@ -257,6 +260,7 @@ fn options() -> Result<Option<Options>, String> {
             "--largesse" => options.largesse = true,
             "--charters" => options.charters = true,
             "--districts" => options.districts = true,
+            "--indexation" => options.indexation = true,
             "--ecology" => options.ecology = true,
             "--mint" => options.mint = true,
             "--price-signal" => options.price_signal = true,
@@ -658,6 +662,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 largesse: options.largesse,
                 charters: options.charters,
                 districts: options.districts,
+                indexation: options.indexation,
                 ecology: options.ecology,
                 mint: options.mint,
                 price_signal: options.price_signal,
@@ -864,6 +869,29 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     TOWN_NAMES[town],
                     (fish * 100).checked_div(fish_full).unwrap_or(0),
                     (wood * 100).checked_div(wood_full).unwrap_or(0)
+                );
+            }
+        }
+        if campaign.indexation_enabled() {
+            println!(
+                "Moneda por cabeza · {} ‰ de la que tenían los fundadores: el suelo del pan, las exenciones y el coste de la casa valen eso",
+                campaign.coin_index()
+            );
+        }
+        if campaign.unrest_enabled() {
+            println!("Qué empuja el descontento (media por pueblo y mes): hambre · gravamen · desigualdad · agravios · leyes de era | socorro");
+            for town in 0..campaign.town_count() {
+                let p = campaign.unrest_parts(town);
+                let m = i64::from(p.months.max(1));
+                println!(
+                    "{:>14} {:>4} · {:>3} · {:>3} · {:>3} · {:>3} | {:>4}",
+                    TOWN_NAMES[town],
+                    p.hunger / m,
+                    p.levy / m,
+                    p.gap / m,
+                    p.grievance / m,
+                    p.era / m,
+                    p.relief / m
                 );
             }
         }

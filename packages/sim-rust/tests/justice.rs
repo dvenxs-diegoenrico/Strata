@@ -42,6 +42,7 @@ const LAW: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     districts: false,
+    indexation: false,
     ecology: false,
     mint: false,
     price_signal: false,

@@ -64,6 +64,8 @@ const MINT: u32 = 1 << 21;
 const ECOLOGY: u32 = 1 << 22;
 /// Districts (`CampaignOptions::districts`).
 const DISTRICTS: u32 = 1 << 23;
+/// Indexation (`CampaignOptions::indexation`). Bit 24 is left for the diseases branch.
+const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS
     | CODES
     | ERA_RULES
@@ -85,7 +87,8 @@ const KNOWN_EXTRA: u32 = TRAITS
     | PRICE_SIGNAL
     | MINT
     | ECOLOGY
-    | DISTRICTS;
+    | DISTRICTS
+    | INDEXATION;
 
 /// Whether a loaded save rebuilt the world it was saved in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -159,7 +162,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.price_signal_enabled(), PRICE_SIGNAL)
         | bit(campaign.mint_enabled(), MINT)
         | bit(campaign.ecology_enabled(), ECOLOGY)
-        | bit(campaign.districts_enabled(), DISTRICTS);
+        | bit(campaign.districts_enabled(), DISTRICTS)
+        | bit(campaign.indexation_enabled(), INDEXATION);
     let era = campaign
         .era_bundle()
         .map_or(0, |(_, fingerprint)| fingerprint);
@@ -249,6 +253,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         largesse: extra & LARGESSE != 0,
         charters: extra & CHARTERS != 0,
         districts: extra & DISTRICTS != 0,
+        indexation: extra & INDEXATION != 0,
         mint: extra & MINT != 0,
         ecology: extra & ECOLOGY != 0,
         price_signal: extra & PRICE_SIGNAL != 0,
