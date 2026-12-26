@@ -23,6 +23,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - `apps/bevy` the game (Bevy, default member since part 7 of `docs/BEVY_PORT.md`); it runs the same sim
   through `CampaignOptions::GAME`, its panels come from `packages/panels`. Its CI job is separate (tests,
   one software-GPU frame and the browser build); the rust job excludes it.
+  Rule: nothing a town draws is left behind by its era. Every building and object the view sets down has a form per later
+  look (`kit/forms.rs`: `FORMS`, or a model `era<look>_<name>`) or is listed in `TIMELESS` with the reason; a test scans the
+  drawing code, so a new object in neither list fails. People change up close (`kit/figures.rs`) and far away (`wardrobe.rs`).
 - `tools/strata` the `cargo strata` launcher: play, test, simulate, package, art pipeline.
 - `data/` game content as JSON (`world/`, `people/`, `art/`). Never hard-code content in Rust.
 - `assets/` packed art (`raw_generated/` and `packed/` are pipeline output; `hand_refined/<id>.png`
@@ -63,7 +66,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   evaders. Layout-2 extra flag bit 5, needs `land`; career choices use tag 205. Off in the game and out of `all`.
 - `src/audit/` + `bin/strata-audit.rs` headless balance audit: multi-seed runs (`--parallel` gives the same bytes as
   sequential), `--verify-determinism`, endings classified from registry thresholds, dead/dominant flags (<2 % / >65 %),
-  `audit_report.json`. Runs stop at year 100 (`END_MONTH`). Baseline reports live in `docs/audit/`.
+  `audit_report.json`. Runs stop at year 200 (`MAX_YEARS`; 100 by default). Baseline reports live in `docs/audit/`.
   `audit/life.rs` + `bin/strata-crisis.rs` measure career mobility across generations, laws, hazard repair and
   cause-chain depth, and list the largest crisis threads; `chains.rs` walks event causes up and down (read-only).
 - Balance revisions (`campaign/balance.rs`, `data/world/balance.json`): a save stores the rule revision it was played
@@ -96,6 +99,12 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `husbandry`, flag 14): herds give food monthly and meat in famines, as market grain. Wounds (`campaign/wounds.rs`, option
   `wounds`, flag 15, stream `campaign.wounds`): survivors of a fire or an eruption can get the `Wound` condition, linked to
   the disaster. All three on in the game and `all`; data in `data/world/{building,husbandry,wounds}.json`.
+- Game length (`campaign/length.rs`, layout-2 extra flag 20 plus one header word with the last month): a game ends at year
+  100 (`END_MONTH`) unless `World::use_end_month(LONG_END_MONTH)` makes it 200 before its first day. Rules ask
+  `Campaign::end_day`, never a constant. In a long game an era can ask for other techniques (`longRequires` in
+  `discoveries.json`: the automation era needs medicine T5, not T6). The game starts 200-year games
+  (`apps/bevy/src/sim.rs`, since 2026-12-26); a loaded save keeps its own length. A load replays the whole game, so it goes
+  in steps (`replay::Loading`, `save::Loading`) and `game::step_load` draws its progress. The tools play a long game only when `--years` is over 100.
 - `campaign/scene.rs` + `data/world/scene.json`: what an onlooker sees and no rule reads. Houses with the days
   their works start and end (`dwellings`), the dead of each disaster until burial (`casualties`, `unburied`) and herds
   with their young (`herd`). No save flag of its own: by itself it must never change a person, a coin, an event or
@@ -105,9 +114,10 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   polity): a ruler seated by inheritance or appointment opens the pósito, remits the street's levy for three months and
   gains 100 legitimacy. On in the game and `all`. The audit's civil war ending, with rebellions on, needs a rising that
   fights at least 3 months in the last decade.
-- Layout-2 extra flag bits are assigned on main, first come: 0-16 are taken (16 is `largesse`, kept there by the user's
+- Layout-2 extra flag bits are assigned on main, first come: 0-17 and 20 are taken (20 is the game length; 18 and 19 are
+  left to `price_signal` and `arable`; 16 is `largesse`, kept there by the user's
   decision of 2026-12-25). Branches that planned bit 16 (`price_signal`, `arable`, the hamlet-to-town promotion) take
-  17 and up, in the order they reach main; check `replay/format2.rs` on main before choosing.
+  the next free bit, in the order they reach main; check `replay/format2.rs` on main before choosing.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
 

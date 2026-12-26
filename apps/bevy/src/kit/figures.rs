@@ -795,7 +795,7 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
 
 /// The trade a villager follows, as the simulation's career ladders name them. It decides what
 /// they wear on their head, over their clothes and in their hand.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Trade {
     #[default]
     None,
@@ -895,7 +895,8 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
     // balance become a bowler and a ledger, then a case, then a slate of glass; the smith's
     // apron becomes overalls and a spanner under a hard hat; the healer's scarf and mortar
     // become a nurse's cap and a doctor's bag, then a white coat; the priest lays down the
-    // hood and the staff for a book.
+    // hood and the staff for a cassock, a black hat and a book, then goes
+    // bareheaded, and at last wears undyed cloth.
     if !who.field {
         match (who.trade, who.era) {
             (Trade::Commerce, 1) => {
@@ -942,9 +943,22 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
                 look.apron = None;
                 look.tool = Some((tools::tablet, 2.6));
             }
-            (Trade::Faith, 2..) => {
+            (Trade::Faith, 1) => {
+                // A black cassock and hat, and the book already in place of the staff.
+                look.hat = Hat::Cap;
+                look.hat_color = "soft_black";
+                look.cloth = "charcoal";
+                look.tool = Some((tools::ledger, 3.0));
+            }
+            (Trade::Faith, 2) => {
                 look.hat = Hat::None;
                 look.tool = Some((tools::ledger, 3.0));
+            }
+            (Trade::Faith, 3..) => {
+                // A robe of undyed cloth, and the scriptures on a tablet.
+                look.hat = Hat::None;
+                look.cloth = "undyed";
+                look.tool = Some((tools::tablet, 2.6));
             }
             _ => {}
         }

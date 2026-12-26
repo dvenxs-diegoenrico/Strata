@@ -119,6 +119,7 @@ pub fn run(
     mut on_year: impl FnMut(u32),
 ) -> Audit {
     let mut world = lab::build(seed, difficulty, options);
+    world.last_at_least(years).expect("a campaign at day 0");
     let mut tracker = Tracker::default();
     for year in 1..=years {
         for _ in 0..DAYS_PER_YEAR {

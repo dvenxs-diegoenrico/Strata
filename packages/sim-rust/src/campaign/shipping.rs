@@ -1,6 +1,4 @@
-use super::{
-    Campaign, EventKind, Input, World, END_DAY, MAX_INPUTS, MAX_TOWNS, TOWN_COUNT, TOWN_NAMES,
-};
+use super::{Campaign, EventKind, Input, World, MAX_INPUTS, MAX_TOWNS, TOWN_COUNT, TOWN_NAMES};
 
 pub const ISLAND_NAMES: [&str; 3] = [
     "Isla de la Caldera",
@@ -78,7 +76,7 @@ impl World {
         let campaign = self.campaign.as_mut().expect("campaign grain offer");
         let departure = campaign.day();
         let arrival = departure + days;
-        if arrival > END_DAY {
+        if arrival > campaign.end_day() {
             return Err("El barco llegaría después del fin de la campaña.");
         }
         if campaign.inputs.len() >= MAX_INPUTS {

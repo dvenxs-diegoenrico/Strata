@@ -29,6 +29,7 @@ pub mod relief;
 pub mod scenery;
 pub mod seasons;
 pub mod sim;
+pub mod wardrobe;
 pub mod wild;
 pub mod yard;
 
@@ -97,7 +98,9 @@ impl Plugin for StrataPlugin {
                         panels::farewell.run_if(game::title_closed),
                         panels::offer_card.run_if(game::title_closed),
                     )
-                        .chain(),
+                        .chain()
+                        .run_if(game::not_loading),
+                    game::step_load,
                     // The picture: the island, the camera, the people and the panels.
                     (
                         rebuild_world,
@@ -111,6 +114,7 @@ impl Plugin for StrataPlugin {
                         game::draw_title,
                         preview::draw_preview,
                         game::draw_tour,
+                        game::draw_loading,
                         panels::panel_hover,
                     )
                         .chain(),

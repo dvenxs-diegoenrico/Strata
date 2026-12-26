@@ -1,7 +1,7 @@
 //! The daily campaign keeps its own rules while sharing the native world's public view.
 use super::{
-    related, roll, Decree, MarketReport, Person, World, DRY_CLIMATE, END_MONTH, MAX_LIVING,
-    MAX_TOWNS, TOWN_COUNT, TOWN_NAMES,
+    related, roll, Decree, MarketReport, Person, World, DRY_CLIMATE, MAX_LIVING, MAX_TOWNS,
+    TOWN_COUNT, TOWN_NAMES,
 };
 use crate::calendar::{DAYS_PER_MONTH, DAYS_PER_WEEK, HOURS_PER_DAY};
 use crate::rng::RngStreams;
@@ -37,6 +37,7 @@ mod intervention;
 mod justice;
 mod largesse;
 mod ledger;
+mod length;
 mod lineage;
 mod migration;
 mod offices;
@@ -115,7 +116,6 @@ pub use volcano::{VolcanoTotals, VolcanoWatch};
 pub use weather::{DroughtProtection, DroughtWatch, WeatherStatus, WellStatus, IRRIGATION_COST};
 
 const DAYS_PER_YEAR: u32 = 12 * DAYS_PER_MONTH;
-const END_DAY: u32 = END_MONTH * DAYS_PER_MONTH;
 const MAX_OPTIONS: usize = 13;
 pub(crate) const MAX_INPUTS: usize = 250_000;
 
@@ -477,6 +477,8 @@ pub struct Campaign {
     /// Hamlets (`hamlets.rs`): those founded, and the months each town has been crowded.
     hamlets_on: bool,
     hamlets: Vec<Hamlet>,
+    /// The last day of the game (`length.rs`).
+    end_day: u32,
     crowded_months: [u32; MAX_TOWNS],
     hamlet_totals: HamletTotals,
     /// Building costs (`building.rs`): the households that have paid for a house.
@@ -655,6 +657,7 @@ impl Campaign {
             posito_on: false,
             hamlets_on: false,
             hamlets: Vec::new(),
+            end_day: length::CLASSIC_END_DAY,
             crowded_months: [0; MAX_TOWNS],
             hamlet_totals: HamletTotals::default(),
             building_on: false,
@@ -973,7 +976,7 @@ impl Campaign {
         let days_until =
             1 + (offset + DAYS_PER_WEEK - (self.day + 1) % DAYS_PER_WEEK) % DAYS_PER_WEEK;
         let due = self.day + days_until;
-        if due > END_DAY {
+        if due > self.end_day {
             return Err("No queda una actividad semanal antes del final.");
         }
         let age = resident.age(due / DAYS_PER_MONTH);

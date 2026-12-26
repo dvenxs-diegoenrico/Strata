@@ -266,8 +266,8 @@ fn options() -> Result<Option<Options>, String> {
             _ => return Err(format!("Argumento desconocido: {arg}.")),
         }
     }
-    if !(5..=65_536).contains(&options.founders) || options.years > 100 {
-        return Err("Usa 5 a 65 536 fundadores y 0 a 100 años.".into());
+    if !(5..=65_536).contains(&options.founders) || options.years > 200 {
+        return Err("Usa 5 a 65 536 fundadores y 0 a 200 años.".into());
     }
     Ok(Some(options))
 }
@@ -640,6 +640,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         world.use_balance_revision(revision)?;
     }
+    if !loaded {
+        world.last_at_least(options.years)?;
+    }
     if let Some(path) = &options.era_bundle {
         if loaded || options.record.is_some() {
             return Err("--era-bundle no se combina con --load ni --record.".into());
@@ -651,7 +654,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .iter()
         .map(|town| town.market.total_coins())
         .sum();
-    let end = (world.month() + options.years * 12).min(1_200);
+    let end = (world.month() + options.years * 12).min(world.end_month());
     while world.month() < end && !world.finished() {
         world.advance();
     }

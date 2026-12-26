@@ -21,6 +21,7 @@ use crate::palette::{Palette, Swatch};
 use crate::relief::{self, scatter, ReliefMesh};
 use crate::scenery::{self, Builder, Houses, Point, HOUSES_PER_TILE};
 use crate::seasons::Climate;
+use crate::wardrobe::{dress, Wear};
 
 /// Height of a grown person, in world units (a house wall is 0.13).
 pub const HEIGHT: f32 = 0.075;
@@ -187,6 +188,16 @@ impl Kit {
         }
     }
 
+    /// What they wear in the drawing seen from afar.
+    fn wear(&self) -> Wear {
+        let grown = stature(u32::from(self.age)) > 90;
+        Wear {
+            look: self.era.min(3),
+            trade: if grown { self.trade } else { Trade::None },
+            grown,
+        }
+    }
+
     /// This person as the kit draws them up close. `field` is whether they are at work in one.
     pub fn villager(&self, field: bool) -> Villager {
         Villager {
@@ -239,9 +250,24 @@ pub struct Drawing {
     pub runs: [Vec<Run>; 3],
 }
 
+impl Drawing {
+    fn of(layers: &[Option<Layer>], side: usize) -> Self {
+        Self {
+            sizes: [side as u8, (side / 2) as u8, (side / 4) as u8],
+            runs: [
+                runs(layers, side),
+                runs(&shrink(layers, side, 2), side / 2),
+                runs(&shrink(layers, side, 4), side / 4),
+            ],
+        }
+    }
+}
+
 /// Every character drawing, by character name and pose.
 pub struct Drawings {
     by: BTreeMap<(&'static str, Pose), Vec<Drawing>>,
+    /// The same drawings in the clothes of the later eras (`wardrobe`).
+    worn: BTreeMap<(&'static str, Pose, Wear), Vec<Drawing>>,
 }
 
 fn swatch_rgb(palette: &Palette, name: &str) -> Option<[u8; 3]> {
@@ -364,6 +390,7 @@ impl Drawings {
     pub fn load(atlas: &Atlas, palette: &Palette) -> Self {
         let ids: Vec<&str> = atlas.ids().collect();
         let mut by = BTreeMap::new();
+        let mut worn: BTreeMap<_, Vec<Drawing>> = BTreeMap::new();
         for name in WOMEN.iter().chain(MEN.iter()) {
             for pose in Pose::ALL {
                 let mut drawings = Vec::new();
@@ -380,38 +407,39 @@ impl Drawings {
                     }
                     let side = w as usize;
                     let full = classify(palette, &texels);
-                    let half = shrink(&full, side, 2);
-                    let quarter = shrink(&full, side, 4);
-                    drawings.push(Drawing {
-                        sizes: [side as u8, (side / 2) as u8, (side / 4) as u8],
-                        runs: [
-                            runs(&full, side),
-                            runs(&half, side / 2),
-                            runs(&quarter, side / 4),
-                        ],
-                    });
+                    for wear in Wear::all() {
+                        let female = WOMEN.contains(name);
+                        let dressed = dress(palette, &texels, &full, pose, female, wear);
+                        worn.entry((*name, pose, wear))
+                            .or_default()
+                            .push(Drawing::of(&dressed, side));
+                    }
+                    drawings.push(Drawing::of(&full, side));
                 }
                 if !drawings.is_empty() {
                     by.insert((*name, pose), drawings);
                 }
             }
         }
-        Self { by }
+        Self { by, worn }
     }
 
     /// The drawing of a pose for a kit, falling back to standing still when the character has no
     /// drawing for it.
     pub fn get(&self, kit: &Kit, pose: Pose, frame: usize) -> Option<&Drawing> {
-        let drawings = self
-            .by
-            .get(&(kit.name(), pose))
-            .or_else(|| self.by.get(&(kit.name(), Pose::Idle)))?;
+        let name = kit.name();
+        let of = |pose: Pose| match kit.wear() {
+            Wear { look: 0, .. } => self.by.get(&(name, pose)),
+            wear => self.worn.get(&(name, pose, wear)),
+        };
+        let drawings = of(pose).or_else(|| of(Pose::Idle))?;
         Some(&drawings[frame % drawings.len()])
     }
 
     pub fn empty() -> Self {
         Self {
             by: BTreeMap::new(),
+            worn: BTreeMap::new(),
         }
     }
 

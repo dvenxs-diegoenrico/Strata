@@ -11,14 +11,15 @@
 //! player when the history it rebuilt is not the one they saved, and whether the rules changed.
 //!
 //! Words, little-endian, after the 8-byte magic: ruleset, seed, founders, tick, layer flags,
-//! extra flags, era fingerprint, balance revision, rules fingerprint (2), state digest (2). Then
+//! extra flags, era fingerprint, balance revision, rules fingerprint (2), state digest (2) and,
+//! only in games longer than 100 years (`LENGTH`), their last month. Then
 //! 9-byte command records and the 8-byte checksum, as in the old layout.
 
 use super::{
     state_digest, word, Parts, Save, DAILY_RULESET, FLAGS, HASH_BYTES, MAX_SAVE_BYTES, ORDER_BYTES,
     SETTLEMENT_RULESET,
 };
-use crate::demo_world::World;
+use crate::demo_world::{World, END_MONTH, LONG_END_MONTH};
 use crate::hash::Hasher;
 use crate::rule_files;
 
@@ -55,6 +56,9 @@ const WOUNDS: u32 = 1 << 15;
 const LARGESSE: u32 = 1 << 16;
 /// Hamlets promoted to towns (`CampaignOptions::charters`).
 const CHARTERS: u32 = 1 << 17;
+/// A longer game: one more header word holds its last month (`campaign/length.rs`). Bits 18 and 19
+/// are left to `price_signal` and `arable`, whose branches already write them.
+const LENGTH: u32 = 1 << 20;
 const KNOWN_EXTRA: u32 = TRAITS
     | CODES
     | ERA_RULES
@@ -72,7 +76,8 @@ const KNOWN_EXTRA: u32 = TRAITS
     | HUSBANDRY
     | WOUNDS
     | LARGESSE
-    | CHARTERS;
+    | CHARTERS
+    | LENGTH;
 
 /// Whether a loaded save rebuilt the world it was saved in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -142,7 +147,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.husbandry_enabled(), HUSBANDRY)
         | bit(campaign.wounds_enabled(), WOUNDS)
         | bit(campaign.largesse_enabled(), LARGESSE)
-        | bit(campaign.charters_enabled(), CHARTERS);
+        | bit(campaign.charters_enabled(), CHARTERS)
+        | bit(campaign.long_game(), LENGTH);
     let era = campaign
         .era_bundle()
         .map_or(0, |(_, fingerprint)| fingerprint);
@@ -166,6 +172,9 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         state[1],
     ] {
         bytes.extend_from_slice(&value.to_le_bytes());
+    }
+    if campaign.long_game() {
+        bytes.extend_from_slice(&world.end_month().to_le_bytes());
     }
     for &(tick, tag, target) in &parts.records {
         bytes.extend_from_slice(&tick.to_le_bytes());
@@ -202,7 +211,17 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         return Err("La partida usa otras reglas de era.");
     }
     let revision = u8::try_from(at(7)).map_err(|_| "Archivo de partida inválido.")?;
-    let records = &data[HEADER_BYTES..];
+    let (end_month, records) = if extra & LENGTH == 0 {
+        (END_MONTH, &data[HEADER_BYTES..])
+    } else {
+        let (length, records) = data[HEADER_BYTES..]
+            .split_at_checked(4)
+            .ok_or("Archivo de partida inválido.")?;
+        if word(length) != LONG_END_MONTH {
+            return Err("Duración de partida desconocida.");
+        }
+        (LONG_END_MONTH, records)
+    };
     if !records.len().is_multiple_of(ORDER_BYTES) {
         return Err("Archivo de partida inválido.");
     }
@@ -232,6 +251,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         largesse: extra & LARGESSE != 0,
         charters: extra & CHARTERS != 0,
         revision,
+        end_month,
         seed: at(1),
         founders: at(2),
         target_tick: at(3),

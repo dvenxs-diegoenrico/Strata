@@ -536,6 +536,79 @@ fn saving_waits_for_the_founding_and_loading_asks_first() {
     );
 }
 
+#[test]
+fn a_long_load_shows_its_year_and_can_be_called_off() {
+    let mut app = app(42);
+    app.update();
+    let path = std::env::temp_dir().join(format!("strata-bevy-load-{}.bin", std::process::id()));
+    app.world_mut().resource_mut::<Game>().slot = Some(path.clone());
+    app.world_mut().resource_mut::<Sim>().skip_days(8 * 336);
+    let saved = snapshot(app.world().resource::<Sim>().world());
+    carry_out(&mut app, Order::Save);
+    app.world_mut().resource_mut::<Sim>().skip_days(5);
+    let kept = snapshot(app.world().resource::<Sim>().world());
+
+    carry_out(&mut app, Order::Load);
+    app.update();
+    let progress = app.world().resource::<Game>().loading();
+    let progress = progress.expect("eight years do not fit in one frame");
+    assert_eq!(progress.of, 9);
+    assert_eq!(count_of::<strata_bevy::game::LoadingRoot>(&mut app), 1);
+    assert_eq!(
+        snapshot(app.world().resource::<Sim>().world()),
+        kept,
+        "the game in play waits, and its days do not run"
+    );
+    // No panel opens under the sheet, and Escape goes back to the game in play.
+    tap(&mut app, KeyCode::KeyP);
+    assert!(!app.world().resource::<Panels>().is_open());
+    tap(&mut app, KeyCode::Escape);
+    app.update();
+    assert!(app.world().resource::<Game>().loading().is_none());
+    assert!(
+        !app.world().resource::<Game>().title.open,
+        "only the load is dropped"
+    );
+    assert_eq!(count_of::<strata_bevy::game::LoadingRoot>(&mut app), 0);
+    assert_eq!(app.world().resource::<Sim>().generation(), 0);
+
+    carry_out(&mut app, Order::Load);
+    let mut frames = 0;
+    app.update();
+    while app.world().resource::<Game>().loading().is_some() {
+        frames += 1;
+        assert!(frames < 5_000);
+        app.update();
+    }
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(snapshot(app.world().resource::<Sim>().world()), saved);
+}
+
+#[test]
+fn a_new_game_lasts_200_years_and_an_older_save_keeps_its_100() {
+    let mut app = app(42);
+    app.update();
+    let end = |app: &App| app.world().resource::<Sim>().world().end_month();
+    assert_eq!(end(&app), 2_400);
+    carry_out(
+        &mut app,
+        Order::Start {
+            seed: 7,
+            difficulty: Difficulty::Historical,
+        },
+    );
+    assert_eq!(end(&app), 2_400);
+    // A game saved before games had a length.
+    let old = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    let path = std::env::temp_dir().join(format!("strata-bevy-old-{}.bin", std::process::id()));
+    let bytes = strata_panels::save::encode(&old, &Default::default(), None);
+    std::fs::write(&path, bytes).unwrap();
+    app.world_mut().resource_mut::<Game>().slot = Some(path.clone());
+    carry_out(&mut app, Order::Load);
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(end(&app), 1_200);
+}
+
 /// A game with town charters gets a sixth town. The view must keep running, give that town a
 /// hall and houses, and put its people on the island. (Charters are not in the game yet: this
 /// loads a world that has them.)

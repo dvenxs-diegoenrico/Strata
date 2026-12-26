@@ -12,7 +12,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use strata_sim::campaign::{CampaignOptions, Difficulty, WorkKind};
-use strata_sim::demo_world::{Decree, World, TOWN_COUNT};
+use strata_sim::demo_world::{Decree, World, LONG_END_MONTH, TOWN_COUNT};
 use strata_sim::hash::Hasher;
 use strata_sim::replay;
 
@@ -235,6 +235,13 @@ fn write_save_fixtures() {
     };
     worlds.push(("game", replay::encode(&game(CampaignOptions::GAME))));
     worlds.push(("game_format2", replay::encode(&game(CampaignOptions::GAME))));
+    worlds.push(("game_long", {
+        // A game of 200 years: its last month travels in the header.
+        let mut world =
+            World::new_seeded_campaign(11, 1_100, Difficulty::Historical, CampaignOptions::GAME);
+        world.use_end_month(LONG_END_MONTH).unwrap();
+        replay::encode(&play(world, 3, true))
+    }));
     worlds.push((
         "game_eras",
         replay::encode(&game(CampaignOptions {

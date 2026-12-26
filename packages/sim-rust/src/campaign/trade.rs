@@ -137,7 +137,7 @@ impl Campaign {
             // News travels with the traders: the merchant knows the price the port opened
             // the month with, not today's. The sale is made at the real price on arrival.
             let price_to = u64::from(self.markets[to].month.price).min(ceiling);
-            if self.day + days > END_DAY || price_to <= price_from {
+            if self.day + days > self.end_day || price_to <= price_from {
                 continue;
             }
             let target = &world.towns[to];

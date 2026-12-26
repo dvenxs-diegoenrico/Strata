@@ -414,7 +414,7 @@ pub fn mesh(
             // What moves in a town's work moves here too: the sails of the mill turn.
             let moving = step.filter(|_| MOVING.contains(&id) || houses.look > 0);
             // A town's work is housed as its era builds.
-            let drawn = kit::eras::in_look(id, houses.look);
+            let drawn = kit::forms::in_look(id, houses.look);
             // The footing is that of the building at rest: turning sails do not move it.
             let span = kit::bounds(stock.get(drawn, "", &[]));
             let built = stock.get_life(drawn, "", &[], moving, yards.life_of(town, id));
@@ -424,7 +424,12 @@ pub fn mesh(
                     let angle = yaw + 0.9 + f32::from(pile) * 0.7;
                     let beside = pile_spot(at, angle);
                     let beside = crate::ground::settle(terrain, beside);
-                    kit::place(&mut out, stock.get("prop_sacks", "", &[]), beside, angle);
+                    kit::place(
+                        &mut out,
+                        stock.get(kit::forms::in_look("prop_sacks", houses.look), "", &[]),
+                        beside,
+                        angle,
+                    );
                 }
             }
         }
@@ -434,8 +439,10 @@ pub fn mesh(
             continue;
         }
         let at = scenery::tile_point(terrain, site.tile);
-        let span = kit::bounds(stock.get(site.model(), "", &[]));
-        let works = stock.get_life(site.model(), "", &[], None, site.life());
+        // A farm or a fishing hut is built as its era builds.
+        let drawn = kit::forms::in_look(site.model(), houses.look);
+        let span = kit::bounds(stock.get(drawn, "", &[]));
+        let works = stock.get_life(drawn, "", &[], None, site.life());
         found(
             &mut out,
             terrain,
@@ -951,7 +958,8 @@ mod tests {
 
     #[test]
     fn the_hall_and_the_trade_buildings_change_with_the_era() {
-        use crate::kit::eras::{in_look, CHANGING};
+        use crate::kit::eras::CHANGING;
+        use crate::kit::forms::in_look;
         let palette = Palette::load().unwrap();
         let tall = |id: &str| metres(&build(find(id).unwrap(), &palette).0);
         let wide = |id: &str| {

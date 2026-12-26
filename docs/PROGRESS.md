@@ -82,6 +82,86 @@ nueva: carga un mundo con cartas y un sexto pueblo y la vista sigue corriendo.
 
 **Siguiente.** Averiguar por qué los pueblos nuevos caen en guerra civil (medir descontento y legitimidad de los pueblos
 ascendidos contra los fundadores, mes a mes) antes de pensar en activar las cartas en el juego.
+## El juego dura 200 años y cargar enseña por dónde va (2026-12-26)
+
+**Por qué.** Diego vio la medida de abajo: el segundo siglo más pobre y revuelto se queda como está, y pidió arreglar la
+espera al cargar antes de pasar el juego a 200 años.
+
+**Construido.**
+- **Cargar por pasos** (`replay/loading.rs`): `Loading` repite la partida un día o una orden cada vez, y `restore` son los
+  mismos pasos sin pausa. Los guardados congelados llegan al mismo mundo por los dos caminos (`tests/loading.rs`).
+- **La hoja de carga** (`game::step_load`, `draw_loading`): cada cuadro dedica 80 ms a la carga y luego dibuja el año que va
+  rehaciendo. Mientras, la partida de antes espera sin que corran sus días; Esc cancela y se vuelve a ella.
+- **Las partidas nuevas duran 200 años** (`sim.rs`), y lo dicen el menú y la guía. Un guardado de antes acaba en el año 100.
+- `--captura ... --cargar si` guarda una imagen de la hoja de carga.
+
+**No cambia.** Cargar tarda lo mismo: cerca de un minuto en el año 200. El doble de años cuesta cuatro veces más, no dos, así
+que algo crece con la historia; no se ha buscado qué. Tampoco se ha probado en un navegador real, solo que compila.
+
+**Siguiente.** Los tres aspectos nuevos: Orígenes, Internet y Automatización.
+
+## Partidas de 200 años: la regla y su medida (bandera 20) (2026-12-26)
+
+**Por qué.** Ninguna partida de 100 años pasa de la era 5, así que las dos últimas no se veían nunca. Diego eligió 200 años
+para todas las partidas nuevas (`docs/superpowers/specs/2026-12-26-partidas-de-200-anios-design.md`).
+
+**Construido.**
+- **Cada partida guarda su final** (`campaign/length.rs`): 100 años, o 200 si se pide antes del primer día. El fin, los
+  mercaderes, los barcos, el aviso de sequía y los encargos lo leen de ahí. El guardado usa la bandera 20 y, solo con
+  ella, una palabra más en la cabecera. Un guardado de antes acaba en el año 100, como siempre.
+- **La era de la automatización se puede vivir**: en partidas largas pide medicina T5 (`longRequires`), no T6.
+- `strata-report`, `strata-audit` y `strata-crisis` llegan a 200 años; por defecto siguen en 100.
+- Un guardado congelado nuevo, `game_long.save`. Los demás no cambian ni un byte.
+- La prueba de la auditoría que fijaba `MAX_YEARS` en 100 pide ahora 200: es el cambio que se buscaba.
+
+**Medido** (50 semillas × 200 años, mapa del juego, dos pasadas idénticas; `docs/audit/game_map_200_years_2026-12-26.*`).
+Medianas; el segundo siglo es el total menos el de la misma semilla a 100 años:
+
+| | Primer siglo | Segundo siglo |
+|---|---|---|
+| Población al acabar | 2 566 | 2 866 (mínimo 1 566, ninguna isla se extingue) |
+| Muertes por falta de grano | 28 | 0 |
+| Muertes por no poder pagarlo | 466 | 527 |
+| Motines | 25 | 53 |
+| Destituciones | 8 | 28 |
+| Alzamientos | 3 | 12 |
+| Riqueza mediana de un hogar | 1 107 | 572 |
+| Parte de la décima más rica | 46 % | 56 % |
+
+- **Eras** (año mediano): 17, 62, 85, 107 (Internet), 117 (automatización), 133 (horizonte). 49 de 50 acaban en el
+  Horizonte. Las siete se viven en 42 de 50: 2 saltan Internet, 5 la automatización y 1 no llega al Horizonte.
+- **Finales**: continuidad 23, guerra civil 22, motines 4, hambruna 1 (a 100 años: 14, 17, 13, 5 y una destitución).
+- **Tiempo**: 38 s por partida, con cuatro a la vez. **Cargar** un guardado del año 200 vuelve a jugar la partida entera:
+  45 s en el ordenador y 61 s en wasm (Node, el mismo motor que Chrome; no se midió en un navegador), contra 11 y 16 s a
+  100 años. La ventana no responde mientras carga.
+
+**Lo que se preguntó a Diego** (respondido en la entrada de arriba). (1) El segundo siglo es más pobre y mucho más revuelto: ¿es la historia que se quiere? (2) La espera
+al cargar. (3) Con su sí, el juego pasa a 200 años (tarea 4 del plan) y siguen los tres aspectos nuevos.
+
+## Nada se queda atrás: la regla de las eras en la vista (2026-12-25)
+
+**Por qué.** Al cambiar de era cambiaban casas, edificios, plaza y ropa de cerca, pero quedaban huecos: leña junto a una
+casa solar sin chimenea, gente de lejos vestida igual siempre, el sacerdote de la era 3 como el de antes, un
+aerogenerador de 9,9 m puesto en el sitio del molino. Diego pidió una regla para que esos huecos no existan.
+
+**Construido** (solo la vista; la simulación no cambia):
+- **La regla** (`kit/forms.rs`): cada cosa que dibuja un pueblo tiene forma en los aspectos posteriores (`FORMS`) o está en
+  `TIMELESS` con su motivo. Una prueba lee el código que dibuja y falla si aparece un objeto que no está en ninguna lista.
+- **31 modelos** (`kit/later.rs`, grupo `enseres`): patios, campos, puerto, granja y pesquería en obra, casa inundada.
+- **La gente de lejos** (`wardrobe.rs`): se repinta la ropa del dibujo del atlas por era y oficio, a los tres tamaños. La
+  silueta no cambia y ningún color sale de la paleta.
+- **Sacerdote**: sotana negra, alzacuello, bonete y libro en la era 3; paño sin teñir y tableta en las 6-7, donde era
+  casi igual que en las 4-5.
+- **Aerogenerador**: 22 m, el doble del faro, y ahora lo levanta la electricidad. El molino de las eras 6-7 vuelve a
+  moler. La altura máxima del grupo `eras` en las pruebas sube de 16 a 23 m por él; la prueba de «un hexágono como
+  mucho» sigue igual y es la que fija su tamaño.
+- **Una partida que cruza de era** (`tests/era_crossing.rs`): la semilla 4 jugada sin vista previa, industria en el año
+  54 y electricidad en el 77. En la semilla 42 del juego son los años 65 y 93 (`docs/modelos/cruce_anio_*.png`).
+
+**Lo que no arregla la vista.** El aspecto de las eras 6-7 no se ve en ninguna partida: en 42 semillas de 100 años,
+ninguna pasa de la era 5 (Internet y redes, años 86 a 100, en 11 de ellas). Depende del ritmo de los descubrimientos
+(`data/world/discoveries.json`). Abierto: acelerar las últimas eras, alargar la partida o dejarlo como está.
+
 ## La auditoría ve los pueblos nuevos (cartas)
 
 **Fallo.** Con `charters`, el bucle mensual de la auditoría (`src/audit/mod.rs`) solo miraba los cinco pueblos fundadores, pero
@@ -3432,5 +3512,17 @@ corrales no envejecen. No se ha visto un edificio subir día a día en una parti
   partida y no con `--era`.
 **Prueba cambiada a propósito.** La de las obras pedía los modelos prestados de la casa en cada etapa; ahora pide el
 edificio que será, en tres partes crecientes.
+**Las dos ramas de gráficos, juntas (26 de diciembre de 2026).** Esta rama funde `claude/hopeful-bell-mecdvz`
+(«New looks for coming years»): la ropa de era en los dibujos de lejos, una forma por aspecto para todo lo que un
+pueblo dibuja (`kit/forms.rs`, `kit/later.rs`, grupo `enseres`), el sacerdote de la última era, la prueba de una
+partida que cruza eras y las partidas de 200 años con su carga por pasos. Encima va lo de esta rama: el terreno
+continuo, los zócalos, la vida de lo construido y los doce pueblos.
+**Decisión del usuario.** El terreno bueno es el continuo (sin hexágonos): la otra rama se adapta a éste.
+**Cómo se resolvió.** Donde las dos tocaban el mismo dibujo se queda la colocación de esta rama (`ground::found`,
+`settle`, `Stock::get_life`) con la forma de era de la otra (`forms::in_look`): ayuntamiento, edificios de oficio,
+sacos y obras. Las pruebas de ambas pasan juntas.
+**Andar.** El paso deja de saltar entre dos posturas: la pierna recorre todo el arco, el pie que viaja sube a medio
+camino y el cuerpo se alza al cruzarse las piernas; de cerca son ocho pasos por ciclo, al compás de los cuatro
+dibujos de lejos.
 **Siguiente.** Pasos 4 y 5: campos como parcelas con setos y caminos, y sendas gastadas entre casas y plaza. Medir el
 rendimiento con una GPU real.

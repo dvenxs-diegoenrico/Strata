@@ -170,6 +170,7 @@ pub fn ambient(
     climate: &Climate,
     voyages: &[Voyage],
     fisheries: &[usize],
+    look: u8,
     seconds: f32,
 ) -> ReliefMesh {
     let mut out = ReliefMesh::default();
@@ -196,7 +197,7 @@ pub fn ambient(
         }
     }
     let swell = |n: usize| 0.008 * (seconds * 1.3 + n as f32 * 2.1).sin();
-    let ship = model("prop_fishing_boat", step);
+    let ship = model(kit::forms::in_look("prop_fishing_boat", look), step);
     for (n, voyage) in voyages.iter().enumerate() {
         let (Some(Some(from)), Some(Some(to))) =
             (harbours.get(voyage.from), harbours.get(voyage.to))
@@ -340,6 +341,7 @@ fn breathe(
         &climate,
         &voyages(&sim),
         &fisheries,
+        houses.look,
         seconds,
     );
     let cool = palette.get("muted_blue").unwrap_or(palette.ink);
@@ -556,14 +558,14 @@ mod tests {
             }
         }
         assert!(coastal > 0, "an island with no town by the sea");
-        let now = ambient(terrain, &palette, &climate, &[], &[], 1.0);
+        let now = ambient(terrain, &palette, &climate, &[], &[], 0, 1.0);
         assert!(!now.positions.is_empty());
-        assert_ne!(now, ambient(terrain, &palette, &climate, &[], &[], 1.25));
+        assert_ne!(now, ambient(terrain, &palette, &climate, &[], &[], 0, 1.25));
         assert!(now.positions.iter().flatten().all(|v| v.is_finite()));
         // An empty island has no gulls: they follow the people.
         let mut empty = climate;
         empty.settled = [false; MAX_TOWNS];
-        assert!(ambient(terrain, &palette, &empty, &[], &[], 1.0)
+        assert!(ambient(terrain, &palette, &empty, &[], &[], 0, 1.0)
             .positions
             .is_empty());
         // The gull itself flaps.
@@ -581,7 +583,7 @@ mod tests {
         let harbours: Vec<usize> = (0..terrain.towns.len())
             .filter(|&town| harbour(terrain, town).is_some())
             .collect();
-        let quiet = ambient(terrain, &palette, &climate, &[], &[], 2.0);
+        let quiet = ambient(terrain, &palette, &climate, &[], &[], 0, 2.0);
         if harbours.len() >= 2 {
             let (from, to) = (harbours[0], harbours[1]);
             let (a, b) = (
@@ -601,7 +603,7 @@ mod tests {
                 to,
                 done: 0.4,
             };
-            let sailing = ambient(terrain, &palette, &climate, &[voyage], &[], 2.0);
+            let sailing = ambient(terrain, &palette, &climate, &[voyage], &[], 0, 2.0);
             assert!(sailing.positions.len() > quiet.positions.len());
             // A cargo to a town with no harbour shows no ship rather than one on land.
             let nowhere = Voyage {
@@ -610,7 +612,7 @@ mod tests {
                 done: 0.4,
             };
             assert_eq!(
-                ambient(terrain, &palette, &climate, &[nowhere], &[], 2.0),
+                ambient(terrain, &palette, &climate, &[nowhere], &[], 0, 2.0),
                 quiet
             );
         }
@@ -623,7 +625,7 @@ mod tests {
         assert_eq!(moored[1], 0.0);
         let land = scenery::tile_point(terrain, tile);
         assert!((moored[0] - land[0]).hypot(moored[2] - land[2]) < 1.2);
-        let fishing = ambient(terrain, &palette, &climate, &[], &[tile], 2.0);
+        let fishing = ambient(terrain, &palette, &climate, &[], &[tile], 0, 2.0);
         assert!(fishing.positions.len() > quiet.positions.len());
         let inland = (0..terrain.tiles.len())
             .find(|&tile| {
@@ -632,7 +634,7 @@ mod tests {
             })
             .expect("an island has an inland");
         assert_eq!(
-            ambient(terrain, &palette, &climate, &[], &[inland], 2.0),
+            ambient(terrain, &palette, &climate, &[], &[inland], 0, 2.0),
             quiet
         );
         assert_eq!(mooring(terrain, usize::MAX), None);
