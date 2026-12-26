@@ -3630,5 +3630,12 @@ sacos y obras. Las pruebas de ambas pasan juntas.
 **Andar.** El paso deja de saltar entre dos posturas: la pierna recorre todo el arco, el pie que viaja sube a medio
 camino y el cuerpo se alza al cruzarse las piernas; de cerca son ocho pasos por ciclo, al compás de los cuatro
 dibujos de lejos.
+**Animaciones y renders (26 de diciembre de 2026).** `docs/modelos/animaciones/`: `andar_y_trabajar.gif` (el andar
+nuevo y el golpe de herramienta), `animales.gif`, `cascada.gif`, `pueblo_se_levanta.gif` (un pueblo de la obra 0 a la
+8) y `pueblo_envejece.gif` (de nuevo a 70 años). `render_plaza.png`, `render_costa.png` y `render_rio.png` son vistas
+con el pase HD, que hasta ahora las capturas de trabajo apagaban.
+**Preguntas abiertas.** Todo bucle dura un segundo (12 dibujos a 12 por segundo): molino, bandera, humo y paso van
+al mismo compás. Los animales que pasean se deslizan: sus patas no andan. Los GIF se montaron sin poder verlos en
+movimiento; se juzgaron por sus fotogramas.
 **Siguiente.** Pasos 4 y 5: campos como parcelas con setos y caminos, y sendas gastadas entre casas y plaza. Medir el
 rendimiento con una GPU real.
