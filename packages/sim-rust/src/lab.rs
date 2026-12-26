@@ -36,7 +36,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 44] = [
+pub const LAYERS: [Layer; 45] = [
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -274,6 +274,12 @@ pub const LAYERS: [Layer; 44] = [
         ["hamlets"]
     ),
     layer!(
+        "indexation",
+        indexation,
+        "Moneda por cabeza: el suelo del pan, las exenciones y los costes siguen la moneda que toca a cada vecino",
+        ["state", "economy"]
+    ),
+    layer!(
         "mint",
         mint,
         "Acuñación: un gobernante sin tesorería acuña moneda para el socorro y el pan sube para todos",
@@ -334,6 +340,7 @@ impl CampaignOptions {
         charters: false,
         districts: false,
         empty_hamlets: false,
+        indexation: false,
         ecology: false,
         mint: false,
         price_signal: false,
@@ -381,6 +388,7 @@ impl CampaignOptions {
         charters: false,
         districts: false,
         empty_hamlets: false,
+        indexation: false,
         ecology: true,
         mint: false,
         price_signal: false,
