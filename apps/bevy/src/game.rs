@@ -316,6 +316,9 @@ pub fn title_closed(game: Res<Game>) -> bool {
 #[derive(Component, Clone, Copy)]
 pub struct Pick(pub Choice);
 
+/// Width of the menu's column at the left of the window.
+pub const MENU_WIDTH: f32 = 440.0;
+
 #[derive(Component)]
 pub struct TitleRoot;
 
@@ -479,7 +482,7 @@ pub fn draw_title(
             TitleRoot,
             Node {
                 position_type: PositionType::Absolute,
-                width: px(440),
+                width: px(MENU_WIDTH),
                 height: percent(100),
                 flex_direction: FlexDirection::Column,
                 padding: UiRect::axes(px(64), px(80)),

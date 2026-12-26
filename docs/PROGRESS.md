@@ -1,5 +1,10 @@
 # STRATA — progress log
 
+## La tarjeta de la vista previa ya no tapa el menú (2026-12-26)
+
+La tarjeta medía siempre 440 px y en ventanas de menos de unos 900 px caía sobre el título. Ahora ocupa lo que queda a la
+derecha del menú (`preview::room`), hasta 440 px; si quedan menos de 220 px, no se enseña. Visto a 1280, 960, 760 y 600 px.
+
 ## Ciclos del clima: los años secos llegan juntos (capa `climate`, bandera 27; fuera del juego y de «all»)
 
 **Por qué.** Tercer paso del modelo natural (DESIGN §3.3). La lluvia de la isla subía un poco cada año de una sierra fija
@@ -110,7 +115,7 @@ del año 110 al 113 y la prueba pide una isla que no pierda ninguna. Lo que comp
 El juego web se abrió en Chromium con WebGPU: menú, partida nueva, fundar Puerto con el ratón, acercar la cámara y dejar pasar diez meses, hasta la nieve.
 
 **Límites.** Ese Chromium dibuja sin tarjeta gráfica, a un cuadro por segundo: no mide la velocidad, y no se ha probado en otro
-navegador ni en un teléfono. En ventanas estrechas la tarjeta de la vista previa tapa el título del menú.
+navegador ni en un teléfono.
 
 ## Las casas vacías son de su era, y la ropa y los barcos cambian poco a poco (2026-12-26)
 
