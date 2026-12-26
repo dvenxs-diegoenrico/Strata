@@ -543,6 +543,8 @@ struct Save<'a> {
     /// Accession largesse (needs the polity); only layout 2 can record it.
     largesse: bool,
     charters: bool,
+    /// Living ecology; only layout 2 can record it.
+    ecology: bool,
     revision: u8,
     /// The last month of the game (`campaign/length.rs`); only layout 2 can record another.
     end_month: u32,
@@ -689,6 +691,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         wounds: false,
         largesse: false,
         charters: false,
+        ecology: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         end_month: END_MONTH,
         seed,
@@ -725,6 +728,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         wounds,
         largesse,
         charters,
+        ecology,
         revision,
         end_month,
         seed,
@@ -845,6 +849,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             wounds,
             largesse,
             charters,
+            ecology,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

@@ -115,7 +115,10 @@ impl Campaign {
             let rng = world.rng.stream("campaign.flood").expect("flood stream");
             for town in 0..self.town_count {
                 if u64::from(roll(rng, 1_000))
-                    >= self.trait_flood_chance(town, rule.chance_permille)
+                    >= self.ecology_flood_chance(
+                        town,
+                        self.trait_flood_chance(town, rule.chance_permille),
+                    )
                 {
                     continue;
                 }

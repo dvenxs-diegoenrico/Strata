@@ -293,6 +293,31 @@ fn print_table(r: &Report) {
         };
         println!("  {:<11} {} — {}{seeds}", f.code, f.subject, f.message);
     }
+    print_census(r.per_seed);
+}
+
+/// Founding against promoted towns, when any seed chartered one.
+fn print_census(audits: &[SeedAudit]) {
+    use strata_sim::audit::census::Census;
+    let Some(total) = Census::total(audits.iter().filter_map(|a| a.census.as_ref())) else {
+        return;
+    };
+    println!(
+        "censo de sucesos por 1000 personas-año desde la primera carta · fundadores {} · promovidos {} personas-año",
+        total.person_months[0] / 12,
+        total.person_months[1] / 12
+    );
+    println!("  {:<16}{:>12}{:>12}", "suceso", "fundadores", "promovidos");
+    for kind in total.kinds.keys() {
+        let [founding, promoted] = total.rates(kind);
+        println!(
+            "  {kind:<16}{:>9}.{:02}{:>9}.{:02}",
+            founding / 100,
+            founding % 100,
+            promoted / 100,
+            promoted % 100
+        );
+    }
 }
 
 fn main() -> ExitCode {
