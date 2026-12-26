@@ -1,6 +1,6 @@
 //! The player's orders: a town's works and decrees, and the choices of the followed life. Each one
 //! goes through the simulation's own checks and answers with the line the player reads.
-use strata_sim::campaign::{sea_travel_days, Activity, WorkKind};
+use strata_sim::campaign::{Activity, WorkKind};
 use strata_sim::demo_world::{Decree, World, TOWN_NAMES};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -74,7 +74,7 @@ impl Command {
                 }
                 Ok("La jornada llegó: lee qué cambió en su ficha.".into())
             }
-            Self::Grain(from, to) if sea_travel_days(from, to).is_some() => {
+            Self::Grain(from, to) if crate::supply::sea_days(world, from, to).is_some() => {
                 world.send_sea_grain(from, to).map(|cargo| {
                     format!(
                         "Zarpó un barco con {} de grano: llega a {} en {} días.",

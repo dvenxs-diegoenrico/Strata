@@ -11,7 +11,7 @@ use bevy::window::PrimaryWindow;
 use strata_panels::menu::Order;
 use strata_panels::tutorial::{self, Step};
 use strata_panels::{Action, Command, Item, Kind, Sheet, Tone, View};
-use strata_sim::demo_world::TOWN_COUNT;
+use strata_sim::demo_world::MAX_TOWNS;
 
 use crate::camera::Orbit;
 use crate::game::Game;
@@ -216,7 +216,7 @@ pub fn town_in_view(folk: &Folk, focus: Vec3) -> usize {
             let db = Vec2::new(b.1[0] - focus.x, b.1[2] - focus.z).length_squared();
             da.total_cmp(&db)
         })
-        .map_or(0, |(town, _)| town.min(TOWN_COUNT - 1))
+        .map_or(0, |(town, _)| town.min(MAX_TOWNS - 1))
 }
 
 /// The panel keys, the save keys, and Escape: it closes the panel open, or else goes to the menu.

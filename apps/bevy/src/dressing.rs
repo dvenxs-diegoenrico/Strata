@@ -5,7 +5,7 @@
 //! where it stands, it follows the season, and it grows and shrinks with the town.
 use bevy::prelude::*;
 use strata_sim::campaign::AnimalKind;
-use strata_sim::demo_world::TOWN_COUNT;
+use strata_sim::demo_world::MAX_TOWNS;
 use strata_sim::terrain::Terrain;
 
 use crate::kit::{self, motion};
@@ -87,13 +87,13 @@ pub fn bier(site: Point, n: usize) -> Point {
 /// disasters who are not yet buried.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Scene {
-    pub sheep: [u8; TOWN_COUNT],
-    pub lambs: [u8; TOWN_COUNT],
-    pub hens: [u8; TOWN_COUNT],
-    pub chicks: [u8; TOWN_COUNT],
-    pub unburied: [u8; TOWN_COUNT],
+    pub sheep: [u8; MAX_TOWNS],
+    pub lambs: [u8; MAX_TOWNS],
+    pub hens: [u8; MAX_TOWNS],
+    pub chicks: [u8; MAX_TOWNS],
+    pub unburied: [u8; MAX_TOWNS],
     /// What the town has learnt that shows in its streets, a bit each (`WEIGHTS`...).
-    pub learnt: [u8; TOWN_COUNT],
+    pub learnt: [u8; MAX_TOWNS],
 }
 
 /// The town checks its measures: a public scale on the plaza.
@@ -121,7 +121,7 @@ impl Scene {
         };
         let day = campaign.day();
         let small = |count: usize| count.min(255) as u8;
-        for town in 0..TOWN_COUNT {
+        for town in 0..MAX_TOWNS {
             let herd = campaign.herd(town);
             let of = |kind: AnimalKind, young: bool| {
                 herd.iter()
@@ -145,12 +145,12 @@ impl Scene {
     /// Every town with a full yard and nobody to bury: for tests and previews.
     pub fn plenty() -> Self {
         Self {
-            sheep: [6; TOWN_COUNT],
-            lambs: [2; TOWN_COUNT],
-            hens: [20; TOWN_COUNT],
-            chicks: [9; TOWN_COUNT],
-            unburied: [0; TOWN_COUNT],
-            learnt: [0; TOWN_COUNT],
+            sheep: [6; MAX_TOWNS],
+            lambs: [2; MAX_TOWNS],
+            hens: [20; MAX_TOWNS],
+            chicks: [9; MAX_TOWNS],
+            unburied: [0; MAX_TOWNS],
+            learnt: [0; MAX_TOWNS],
         }
     }
 }
@@ -248,7 +248,7 @@ pub fn plaza_of(season: Season, look: u8) -> Vec<(&'static str, f32)> {
 pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Scene) -> Vec<Piece> {
     let mut out = Vec::new();
     let season = climate.season;
-    for town in 0..TOWN_COUNT.min(terrain.towns.len()) {
+    for town in 0..MAX_TOWNS.min(terrain.towns.len()) {
         if !climate.settled[town] {
             continue;
         }
@@ -826,10 +826,10 @@ mod tests {
         let terrain = world.campaign().unwrap().terrain();
         let (mut climate, houses) = (Climate::of(world), Houses::of(world));
         climate.season = Season::Summer;
-        let town = (0..TOWN_COUNT).find(|&town| climate.settled[town]).unwrap();
+        let town = (0..MAX_TOWNS).find(|&town| climate.settled[town]).unwrap();
         let only = |scene: Scene| {
             let mut alone = climate;
-            alone.settled = [false; TOWN_COUNT];
+            alone.settled = [false; MAX_TOWNS];
             alone.settled[town] = true;
             pieces(terrain, &alone, &houses, &scene)
         };
@@ -892,7 +892,7 @@ mod tests {
         assert!(crate::kit::find("disaster_shroud").is_some());
         // A new world: the founders' stock in every settled town, and nobody to bury.
         let read = Scene::of(world);
-        for town in 0..TOWN_COUNT {
+        for town in 0..MAX_TOWNS {
             assert_eq!(read.unburied[town], 0);
             if climate.settled[town] {
                 assert!(
@@ -924,7 +924,7 @@ mod tests {
         let terrain = world.campaign().unwrap().terrain();
         let (mut climate, houses) = (Climate::of(world), Houses::of(world));
         climate.season = Season::Summer;
-        let town = (0..TOWN_COUNT).find(|&town| climate.settled[town]).unwrap();
+        let town = (0..MAX_TOWNS).find(|&town| climate.settled[town]).unwrap();
         let tile = (0..terrain.tiles.len())
             .find(|&index| {
                 terrain.tiles[index].elevation > terrain.sea_level
@@ -1043,7 +1043,7 @@ mod tests {
         assert!(Scene::of(world).learnt.iter().all(|bits| bits & LIGHT == 0));
         let with = |bits: u8| {
             let mut scene = Scene::plenty();
-            scene.learnt = [bits; TOWN_COUNT];
+            scene.learnt = [bits; MAX_TOWNS];
             pieces(terrain, &climate, &houses, &scene)
         };
         let settled = climate.settled.iter().filter(|&&on| on).count();
@@ -1067,7 +1067,7 @@ mod tests {
         assert!(count(&with(PLOUGH), "prop_plough") > 0);
         climate.season = Season::Summer;
         let mut scene = Scene::plenty();
-        scene.learnt = [PLOUGH; TOWN_COUNT];
+        scene.learnt = [PLOUGH; MAX_TOWNS];
         assert_eq!(
             count(&pieces(terrain, &climate, &houses, &scene), "prop_plough"),
             0
@@ -1167,7 +1167,7 @@ mod tests {
 
     fn only_with(terrain: &Terrain, climate: &Climate, houses: &Houses, town: usize) -> Vec<Piece> {
         let mut alone = *climate;
-        alone.settled = [false; TOWN_COUNT];
+        alone.settled = [false; MAX_TOWNS];
         alone.settled[town] = true;
         pieces(terrain, &alone, houses, &Scene::plenty())
     }
@@ -1227,7 +1227,7 @@ mod tests {
         }
         // An island with nobody on it is bare.
         let mut empty = climate;
-        empty.settled = [false; TOWN_COUNT];
+        empty.settled = [false; MAX_TOWNS];
         assert!(pieces(terrain, &empty, &Houses::default(), &Scene::plenty()).is_empty());
         // The mesh holds every piece, moves between drawings and closes its loop.
         let rest = mesh(&palette, &summer, None);

@@ -11,7 +11,7 @@
 use std::collections::BTreeMap;
 
 use strata_sim::campaign::Activity;
-use strata_sim::demo_world::{World, TOWN_COUNT};
+use strata_sim::demo_world::{World, MAX_TOWNS};
 use strata_sim::terrain::Terrain;
 
 use crate::atlas::Atlas;
@@ -548,13 +548,13 @@ pub struct Plan {
 /// Where a town's people go: their doors, the hall's plaza and the fields.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Places {
-    pub hall: [Option<Point>; TOWN_COUNT],
-    pub doors: [Vec<Point>; TOWN_COUNT],
-    pub fields: [Vec<Point>; TOWN_COUNT],
+    pub hall: [Option<Point>; MAX_TOWNS],
+    pub doors: [Vec<Point>; MAX_TOWNS],
+    pub fields: [Vec<Point>; MAX_TOWNS],
     /// Where a smith stands at the forge of the town's smithy, and the forge they face.
-    pub forge: [Option<(Point, Point)>; TOWN_COUNT],
+    pub forge: [Option<(Point, Point)>; MAX_TOWNS],
     /// The doors of the town's hamlets, each with the well of its hamlet.
-    pub outlying: [Vec<(Point, Point)>; TOWN_COUNT],
+    pub outlying: [Vec<(Point, Point)>; MAX_TOWNS],
 }
 
 impl Places {
@@ -566,7 +566,7 @@ impl Places {
         houses: &Houses,
         yards: &crate::yard::Yards,
     ) -> Self {
-        for town in 0..TOWN_COUNT.min(terrain.towns.len()) {
+        for town in 0..MAX_TOWNS.min(terrain.towns.len()) {
             self.forge[town] =
                 crate::yard::stand(terrain, climate, houses, yards, town, "building_workshop").map(
                     |(at, yaw)| {
@@ -584,7 +584,7 @@ impl Places {
 
     pub fn of(terrain: &Terrain, climate: &Climate, houses: &Houses) -> Self {
         let mut places = Self::default();
-        for town in 0..TOWN_COUNT.min(terrain.towns.len()) {
+        for town in 0..terrain.towns.len().min(MAX_TOWNS) {
             if !climate.settled[town] {
                 continue;
             }
@@ -662,7 +662,7 @@ pub fn plans(world: &World, places: &Places, per_town: usize) -> Vec<Plan> {
         return Vec::new();
     };
     let mut plans = Vec::new();
-    for town in 0..TOWN_COUNT {
+    for town in 0..world.town_count() {
         let Some(hall) = places.hall[town] else {
             continue;
         };
@@ -2646,7 +2646,7 @@ mod tests {
         // With a hamlet, some households of the town live behind its doors.
         let terrain = campaign.terrain();
         let (climate, houses) = (Climate::of(world), Houses::of(world));
-        let town = (0..TOWN_COUNT).find(|&town| climate.settled[town]).unwrap();
+        let town = (0..MAX_TOWNS).find(|&town| climate.settled[town]).unwrap();
         let tile = (0..terrain.tiles.len())
             .find(|&index| {
                 terrain.tiles[index].elevation > terrain.sea_level
@@ -2699,7 +2699,7 @@ mod tests {
             for _ in 0..(12 * 336) {
                 sim.skip_days(1);
                 let campaign = sim.world().campaign().unwrap();
-                if (0..TOWN_COUNT).any(|town| campaign.unburied(town).next().is_some()) {
+                if (0..MAX_TOWNS).any(|town| campaign.unburied(town).next().is_some()) {
                     found = Some(sim);
                     break 'islands;
                 }
@@ -2713,7 +2713,7 @@ mod tests {
         let places = Places::of(terrain, &climate, &houses);
         let folk = plans(world, &places, 8);
         let mut mourned = 0;
-        for town in 0..TOWN_COUNT {
+        for town in 0..MAX_TOWNS {
             let Some(hall) = places.hall[town] else {
                 continue;
             };

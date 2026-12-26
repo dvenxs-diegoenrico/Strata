@@ -5,7 +5,7 @@
 //! granary and its sacks, which come and go with the store). Nothing here writes to the world.
 use bevy::prelude::*;
 use strata_sim::campaign::{track_count, track_name, WorkKind};
-use strata_sim::demo_world::{World, TOWN_COUNT};
+use strata_sim::demo_world::{World, MAX_TOWNS};
 use strata_sim::terrain::Terrain;
 
 use crate::ground::found;
@@ -182,7 +182,7 @@ impl Site {
 /// Everything the island's work has built.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Yards {
-    pub towns: [Yard; TOWN_COUNT],
+    pub towns: [Yard; MAX_TOWNS],
     pub sites: Vec<Site>,
     /// The time of life of the buildings that are not simply finished and new: how far up
     /// (`stages::PARTS` when it stands) and how weathered, by town and model (`Seen::note`).
@@ -252,7 +252,7 @@ impl Yards {
         };
         let (trade, craft, faith) = (track("Comercio"), track("Artesanía"), track("Fe"));
         for (id, person) in world.people() {
-            if person.died.is_some() || person.town >= TOWN_COUNT {
+            if person.died.is_some() || person.town >= MAX_TOWNS {
                 continue;
             }
             let Some(job) = campaign.job(id).filter(|job| job.rank >= MASTER) else {
@@ -307,7 +307,7 @@ impl Yards {
     /// Every building in every town: for previews of the models in place, never for play.
     pub fn everywhere(yard: Yard) -> Self {
         Self {
-            towns: [yard; TOWN_COUNT],
+            towns: [yard; MAX_TOWNS],
             sites: Vec::new(),
             life: BTreeMap::new(),
         }
@@ -381,7 +381,7 @@ pub fn mesh(
     let mut stock = Stock::new(palette);
     let mut out = ReliefMesh::default();
     let earth = palette.town.side.linear();
-    for town in 0..TOWN_COUNT.min(terrain.towns.len()) {
+    for town in 0..MAX_TOWNS.min(terrain.towns.len()) {
         if !climate.settled[town] {
             continue;
         }
@@ -468,7 +468,7 @@ impl Plugin for YardPlugin {
 }
 
 /// What the mesh on screen was built from: it is built again only when one of these changes.
-type Shown = (Yards, u32, Houses, [bool; TOWN_COUNT], Option<u32>);
+type Shown = (Yards, u32, Houses, [bool; MAX_TOWNS], Option<u32>);
 
 #[allow(clippy::too_many_arguments)]
 fn show_yards(
@@ -492,7 +492,7 @@ fn show_yards(
     };
     let mut yards = Yards::of(world);
     if let Some(yard) = preview.0 {
-        yards.towns = [yard; TOWN_COUNT];
+        yards.towns = [yard; MAX_TOWNS];
     }
     seen.note(&mut yards, campaign.day());
     let houses = Houses::of(world);
@@ -680,7 +680,7 @@ mod tests {
         let world = sim.world();
         let terrain = world.campaign().unwrap().terrain();
         let (climate, houses) = (Climate::of(world), Houses::of(world));
-        let settled: Vec<usize> = (0..TOWN_COUNT)
+        let settled: Vec<usize> = (0..MAX_TOWNS)
             .filter(|&town| climate.settled[town])
             .collect();
         assert!(!settled.is_empty());
@@ -758,7 +758,7 @@ mod tests {
             ..Yard::default()
         };
         let tower = build(find("building_lighthouse").unwrap(), &palette).0;
-        for town in (0..TOWN_COUNT).filter(|&town| climate.settled[town]) {
+        for town in (0..MAX_TOWNS).filter(|&town| climate.settled[town]) {
             let grounds = grounds(terrain, &climate, &houses, town);
             let mut lone = Yards::default();
             lone.towns[town] = light;
@@ -802,7 +802,7 @@ mod tests {
         let terrain = world.campaign().unwrap().terrain();
         let (climate, houses) = (Climate::of(world), Houses::of(world));
         let mut yards = Yards::default();
-        let town = (0..TOWN_COUNT).find(|&town| climate.settled[town]).unwrap();
+        let town = (0..MAX_TOWNS).find(|&town| climate.settled[town]).unwrap();
         yards.towns[town].mill = true;
         let rest = mesh(terrain, &palette, &climate, &houses, &yards, None);
         let turned = mesh(terrain, &palette, &climate, &houses, &yards, Some(4));
@@ -870,7 +870,7 @@ mod tests {
         let terrain = world.campaign().unwrap().terrain();
         let (climate, houses) = (Climate::of(world), Houses::of(world));
         let palette = Palette::load().unwrap();
-        let town = (0..TOWN_COUNT).find(|&town| climate.settled[town]).unwrap();
+        let town = (0..MAX_TOWNS).find(|&town| climate.settled[town]).unwrap();
         let mut yards = Yards::default();
         assert_eq!(
             stand(
@@ -918,7 +918,7 @@ mod tests {
         assert!(near > before);
         // An empty town has none, and a kind the town lacks has no place.
         let mut empty = climate;
-        empty.settled = [false; TOWN_COUNT];
+        empty.settled = [false; MAX_TOWNS];
         assert_eq!(
             stand(terrain, &empty, &houses, &yards, town, "building_workshop"),
             None
@@ -1057,7 +1057,7 @@ mod tests {
         let world = sim.world();
         let terrain = world.campaign().unwrap().terrain();
         let (climate, houses) = (Climate::of(world), Houses::of(world));
-        let town = (0..TOWN_COUNT).find(|&town| climate.settled[town]).unwrap();
+        let town = (0..MAX_TOWNS).find(|&town| climate.settled[town]).unwrap();
         let draw = |life: Option<(u8, u8)>| {
             let mut yards = Yards::default();
             yards.towns[town] = market;

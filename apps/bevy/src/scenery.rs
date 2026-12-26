@@ -7,7 +7,7 @@
 //! the terrain and the world, tested without a window (Biblia de arte v2: 3D is the only view).
 use crate::seasons::MAX_HAMLETS;
 use strata_sim::campaign::DwellingState;
-use strata_sim::demo_world::{World, TOWN_COUNT};
+use strata_sim::demo_world::{World, MAX_TOWNS};
 use strata_sim::terrain::{hex_distance, Freshwater, Terrain};
 
 use crate::kit;
@@ -41,20 +41,20 @@ pub enum Lot {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Houses {
     /// House lots in use in each town, whatever stands on them (see `lots`).
-    pub standing: [usize; TOWN_COUNT],
+    pub standing: [usize; MAX_TOWNS],
     /// Ruins past the lots in use: only for worlds with no record of their houses.
-    pub ruined: [usize; TOWN_COUNT],
+    pub ruined: [usize; MAX_TOWNS],
     /// Towns that hold the masonry technique: only they can build a second storey.
-    pub masonry: [bool; TOWN_COUNT],
+    pub masonry: [bool; MAX_TOWNS],
     /// What stands on each lot in use, oldest first: the first lots are the old quarter.
-    pub lots: [[Lot; MAX_HOUSES]; TOWN_COUNT],
+    pub lots: [[Lot; MAX_HOUSES]; MAX_TOWNS],
     /// The hamlets the towns have founded, in order of founding.
     pub hamlets: [Option<Aldea>; MAX_HAMLETS],
     /// How weathered the house on each lot is (`stages::wear_of` its years standing), and each
     /// hamlet and each town's hall by the years since it was founded.
-    pub wear: [[u8; MAX_HOUSES]; TOWN_COUNT],
+    pub wear: [[u8; MAX_HOUSES]; MAX_TOWNS],
     pub hamlet_wear: [u8; MAX_HAMLETS],
-    pub hall_wear: [u8; TOWN_COUNT],
+    pub hall_wear: [u8; MAX_TOWNS],
     /// How the island builds in its era (`look_of`): 0 the first two eras, 1 the industrial
     /// one, 2 the broadcast and network eras, 3 the last two.
     pub look: u8,
@@ -119,14 +119,14 @@ impl Aldea {
 impl Default for Houses {
     fn default() -> Self {
         Self {
-            standing: [0; TOWN_COUNT],
-            ruined: [0; TOWN_COUNT],
-            masonry: [false; TOWN_COUNT],
-            lots: [[Lot::Standing; MAX_HOUSES]; TOWN_COUNT],
+            standing: [0; MAX_TOWNS],
+            ruined: [0; MAX_TOWNS],
+            masonry: [false; MAX_TOWNS],
+            lots: [[Lot::Standing; MAX_HOUSES]; MAX_TOWNS],
             hamlets: [None; MAX_HAMLETS],
-            wear: [[0; MAX_HOUSES]; TOWN_COUNT],
+            wear: [[0; MAX_HOUSES]; MAX_TOWNS],
             hamlet_wear: [0; MAX_HAMLETS],
-            hall_wear: [0; TOWN_COUNT],
+            hall_wear: [0; MAX_TOWNS],
             look: 0,
         }
     }
@@ -232,7 +232,7 @@ impl Houses {
         // The hamlets: the houses the simulation records at each, on the hamlet's own tile.
         if let Some(game) = campaign {
             let day = game.day();
-            let mut nth = [0u8; TOWN_COUNT];
+            let mut nth = [0u8; MAX_TOWNS];
             let founded: Vec<u32> = game.hamlets().iter().map(|h| h.founded_day).collect();
             for (wear, since) in houses.hamlet_wear.iter_mut().zip(founded) {
                 *wear = years_worn(day, since);
@@ -871,7 +871,7 @@ pub fn hearths(
         Home::Tenement,
     ]
     .map(|kind| (kind, centre(kind)));
-    for town in 0..TOWN_COUNT.min(terrain.towns.len()) {
+    for town in 0..MAX_TOWNS.min(terrain.towns.len()) {
         if !climate.settled[town] {
             continue;
         }
@@ -1072,7 +1072,7 @@ pub fn towns(
 ) -> ReliefMesh {
     let mut stock = Stock::new(palette);
     let mut out = ReliefMesh::default();
-    for town in 0..TOWN_COUNT.min(terrain.towns.len()) {
+    for town in 0..MAX_TOWNS.min(terrain.towns.len()) {
         if !climate.settled[town] {
             continue;
         }
@@ -1407,7 +1407,7 @@ mod tests {
     fn houses_stand_on_their_own_town_at_ground_height() {
         let (terrain, palette) = island();
         let climate = Climate::calm();
-        for town in 0..TOWN_COUNT {
+        for town in 0..terrain.towns.len() {
             let tiles = building_tiles(&terrain, &climate, town);
             assert!(
                 tiles.len() * HOUSES_PER_TILE >= 12,
@@ -1420,7 +1420,7 @@ mod tests {
             }
         }
         let houses = Houses {
-            standing: [10; TOWN_COUNT],
+            standing: [10; MAX_TOWNS],
             ..Houses::default()
         };
         let mesh = towns(&terrain, &palette, &climate, &houses);
@@ -1518,7 +1518,7 @@ mod tests {
         }
         // Two towns of different styles do not share their wall color.
         let houses = Houses {
-            standing: [10; TOWN_COUNT],
+            standing: [10; MAX_TOWNS],
             ..Houses::default()
         };
         let mesh = towns(&terrain, &palette, &climate, &houses);
@@ -1685,7 +1685,7 @@ mod tests {
         let world = sim.world();
         let game = world.campaign().unwrap();
         let read = Houses::of(world);
-        for town in 0..TOWN_COUNT {
+        for town in 0..world.town_count() {
             let homes = game.dwellings(town).iter().filter(|h| h.place == 0).count();
             assert!(read.standing[town] <= homes.max(1) && read.standing[town] <= MAX_HOUSES);
             assert_eq!(read.ruined[town], 0);
@@ -1699,7 +1699,7 @@ mod tests {
         let terrain = game.terrain();
         let climate = Climate::of(world);
         let whole = towns(terrain, &palette, &climate, &read);
-        let town = (0..TOWN_COUNT)
+        let town = (0..MAX_TOWNS)
             .find(|&town| read.standing[town] > 2)
             .unwrap();
         let mut struck = read;
@@ -1725,7 +1725,7 @@ mod tests {
         assert!(houses.hamlets.iter().all(Option::is_none));
         assert!(climate.cleared.iter().all(|tile| *tile == 0));
         // The last settled town: its hamlet is the last thing the towns draw.
-        let town = (0..TOWN_COUNT)
+        let town = (0..MAX_TOWNS)
             .rev()
             .find(|&town| climate.settled[town])
             .unwrap();

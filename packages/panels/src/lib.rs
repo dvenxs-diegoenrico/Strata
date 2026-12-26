@@ -28,7 +28,7 @@ pub use text::{date, shorten, wrap};
 
 use std::collections::BTreeSet;
 
-use strata_sim::demo_world::{World, TOWN_COUNT};
+use strata_sim::demo_world::{World, MAX_TOWNS};
 
 /// No one marked: for a sheet read without the game's list.
 static NOBODY: BTreeSet<usize> = BTreeSet::new();
@@ -94,14 +94,14 @@ impl View {
                 kind,
                 Kind::Government | Kind::Decrees | Kind::Supply | Kind::Inspector
             ) {
-                town.min(TOWN_COUNT - 1)
+                town.min(MAX_TOWNS - 1)
             } else {
                 0
             },
             page: 0,
             open: None,
             own: false,
-            town: town.min(TOWN_COUNT - 1),
+            town: town.min(MAX_TOWNS - 1),
             draft: life::Draft::default(),
             notice: None,
             census: census::Filter::default(),
@@ -301,6 +301,7 @@ mod tests {
     use super::*;
     use strata_sim::campaign::{CampaignOptions, Difficulty};
     use strata_sim::demo_world::World;
+    use strata_sim::demo_world::TOWN_COUNT;
 
     fn world() -> World {
         let mut world =
@@ -601,9 +602,8 @@ mod tests {
             if sent {
                 continue;
             }
-            let Some(from) = supply::donors(town).find(|&from| {
-                world.grain_offer(from, town) > 0
-                    && strata_sim::campaign::sea_travel_days(from, town).is_none()
+            let Some(from) = supply::donors(&world, town).find(|&from| {
+                world.grain_offer(from, town) > 0 && supply::sea_days(&world, from, town).is_none()
             }) else {
                 continue;
             };
@@ -850,7 +850,7 @@ mod tests {
         assert_eq!(sheet.tabs.len(), TOWN_COUNT + 1);
         let words = sheet.words().join(" ");
         assert!(words.contains("Agua en el pozo"), "{words}");
-        view.tab = inspector::TILE;
+        view.tab = inspector::tile_tab(&world);
         assert!(view
             .sheet(&world)
             .words()
@@ -918,5 +918,44 @@ mod tests {
             Some("Volver a la ficha")
         );
         assert!(tutorial::welcome().buttons.len() == 2);
+    }
+
+    /// With town charters a sixth town appears: every panel that has a tab per town gets one
+    /// for it, and its sheets read its own people, grain and government.
+    #[test]
+    fn the_panels_follow_a_promoted_town() {
+        use strata_sim::campaign::{CampaignOptions, Difficulty};
+        use strata_sim::demo_world::TOWN_NAMES;
+        let options = CampaignOptions {
+            charters: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(42, 1_100, Difficulty::Gentle, options);
+        while world.town_count() == TOWN_COUNT {
+            assert!(!world.finished(), "seed 42 charters a town before the end");
+            world.advance_day();
+        }
+        for _ in 0..60 {
+            world.advance_day();
+        }
+        let town = TOWN_COUNT;
+        let towns = world.town_count();
+        for kind in [Kind::Government, Kind::Decrees, Kind::Supply] {
+            let sheet = View::new(kind, town).sheet(&world);
+            assert_eq!(sheet.tabs.len(), towns, "{kind:?}");
+            assert_eq!(sheet.tab, town, "{kind:?}");
+            assert_eq!(sheet.tabs[town], TOWN_NAMES[town]);
+        }
+        let inspector = View::new(Kind::Inspector, town).sheet(&world);
+        assert_eq!(inspector.tabs.len(), towns + 1);
+        assert_eq!(inspector.tab, town);
+        assert_eq!(inspector::tile_tab(&world), towns);
+        // The founding towns can send it grain or a ship like any other.
+        assert!(supply::donors(&world, town).count() == towns - 1);
+        let parent = world.campaign().unwrap().parent_town(town).unwrap();
+        assert!(
+            supply::sea_days(&world, parent, town).is_none(),
+            "same island as its parent"
+        );
     }
 }

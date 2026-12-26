@@ -5,7 +5,7 @@
 //! (Puerto before it is founded). Everything here is a pure function of the world, so the relief
 //! and the shader can be tested without a window.
 use bevy::prelude::*;
-use strata_sim::demo_world::{World, TOWN_COUNT};
+use strata_sim::demo_world::{World, MAX_TOWNS};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Season {
@@ -80,13 +80,13 @@ pub struct Climate {
     /// The tiles hamlets stand on, each plus one (0 is none): cleared of trees and crops.
     pub cleared: [u32; MAX_HAMLETS],
     /// Towns whose fields are dry (bad rains or a drought decree).
-    pub dry: [bool; TOWN_COUNT],
+    pub dry: [bool; MAX_TOWNS],
     /// Towns with people living in them. Others show no fields and no plaza.
-    pub settled: [bool; TOWN_COUNT],
+    pub settled: [bool; MAX_TOWNS],
 }
 
 /// The most hamlets an island can hold: three for each town.
-pub const MAX_HAMLETS: usize = 3 * TOWN_COUNT;
+pub const MAX_HAMLETS: usize = 3 * MAX_TOWNS;
 
 impl Climate {
     /// Whether a hamlet stands on this tile.
@@ -109,8 +109,9 @@ impl Climate {
                 }
                 cleared
             },
-            dry: std::array::from_fn(|town| towns[town].drought()),
-            settled: std::array::from_fn(|town| towns[town].population > 0),
+            // Slots past the towns in use are neither dry nor settled.
+            dry: std::array::from_fn(|town| towns.get(town).is_some_and(|t| t.drought())),
+            settled: std::array::from_fn(|town| towns.get(town).is_some_and(|t| t.population > 0)),
         }
     }
 
@@ -120,8 +121,8 @@ impl Climate {
             season: Season::Spring,
             year: 0,
             cleared: [0; MAX_HAMLETS],
-            dry: [false; TOWN_COUNT],
-            settled: [true; TOWN_COUNT],
+            dry: [false; MAX_TOWNS],
+            settled: [true; MAX_TOWNS],
         }
     }
 
@@ -169,9 +170,13 @@ mod tests {
         let climate = Climate::of(&world);
         assert_eq!(climate.season, Season::Spring);
         assert!(climate.settled.iter().any(|&s| s));
-        for town in 0..TOWN_COUNT {
+        for town in 0..world.town_count() {
             assert_eq!(climate.settled[town], world.towns()[town].population > 0);
             assert_eq!(climate.dry[town], world.towns()[town].drought());
+        }
+        // Slots past the towns in use are neither settled nor dry.
+        for town in world.town_count()..MAX_TOWNS {
+            assert!(!climate.settled[town] && !climate.dry[town]);
         }
     }
 }

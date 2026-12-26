@@ -1,5 +1,55 @@
 # STRATA — progress log
 
+## Cartas de pueblo: por qué retrocedía el saber, y paneles y vista con más de cinco pueblos
+
+**Por qué retrocedía.** El saber se gana por pueblo, con su propia gente (adultos, oficios, estudiosos, lectores), y cada
+técnica pide una cantidad fija. Una carta se lleva la cuarta parte de la gente, así que el pueblo madre gana menos
+saber cada año y deja de sostener las técnicas tardías; el pueblo nuevo, más pequeño, tampoco llega. Semilla 42: el
+saber agrario de Puerto bajaba de 16 517 a 6 245 tras dos cartas, y el de Cenizal de 18 807 a 10 291 tras tres. La era
+pide técnicas sostenidas en algún pueblo, y ninguno las sostenía.
+
+**Arreglo** (`discoveries.rs`, `Campaign::district`). Un pueblo y los pueblos que salieron de él forman una comarca y
+aprenden juntos: su gente sigue comerciando, casándose y estudiando entre sí, así que cada pueblo de la comarca gana
+el saber de toda ella. Sin pueblos ascendidos no hace nada, y las partidas sin cartas no cambian.
+
+**Medido** (50 semillas × 100 años, mapa del juego; `docs/audit/game_map_charters_districts_2026-12-26.*`). La columna
+«antes» es la de la sesión de reglas de era, que el mismo día corrigió la auditoría para vigilar todos los pueblos en uso
+y no solo los cinco fundadores (entrada siguiente); la tercera es el código de esta entrada con esa auditoría corregida.
+
+| | Sin cartas | Cartas, antes | Cartas, con comarcas |
+|---|---|---|---|
+| Era de la red eléctrica / de internet (‰ de semillas) | 900 / 260 | 440 / 0 | 920 / 280 |
+| Población mediana | 2563 | 3694 | 3731 |
+| Guerra civil como final (‰) | 340 | 780 | 940 |
+| Continuidad como final (‰) | 280 | — | 0 |
+| Motines / destituciones / guerras (mediana) | 25 / 8 / 10 | 60 / 19 / 16 | 64 / 20 / 17 |
+| Riqueza mediana por hogar | 1072 | 527 | 523 |
+
+**Lo que dice la medida corregida.** El saber ya no retrocede, pero con cartas casi todas las partidas (94 %) acaban
+con algún pueblo en guerra civil y ninguna en continuidad. Mi primera auditoría de las cartas daba 460 ‰ y 280 ‰ porque
+solo vigilaba mes a mes a los cinco fundadores: los pueblos nuevos contaban siempre como «continuidad». El final toma
+el peor pueblo de hasta doce, así que parte es aritmética, pero no explica pasar de 340 a 940.
+
+**Paneles** (`packages/panels`). Gobierno, Decretos, Abasto y el Inspector tienen una pestaña por pueblo en uso
+(`world.town_count()`), y sus listas de pueblos donantes, vecinos y destinos de traslado también. Las rutas de mar y las
+islas se leen de la partida (`supply::sea_days`, `Campaign::island`). `inspector::TILE` pasa a ser
+`inspector::tile_tab(world)`: la pestaña de casilla va después del último pueblo.
+
+**Vista de Bevy** (en main). `Houses`, `Places` y `Climate` tienen sitio para doce pueblos y recorren los que hay; un
+hueco sin usar no está ni seco ni poblado. El pueblo nuevo tiene plaza, casas y gente caminando. Prueba sin ventana
+nueva: carga un mundo con cartas y un sexto pueblo y la vista sigue corriendo.
+
+**Límites.**
+- Los archivos de la escena 3D (`scenery`, `people`, `seasons` y los nuevos `crisis`, `yard`, `dressing`) están muy
+  cambiados en la rama de la sesión de modelos, que aún no está en main. Se le mandó el mismo cambio para que lo aplique
+  allí; hasta que esa rama lo tenga, mezclarla devolvería la vista a cinco pueblos.
+- Sigue fuera del juego, y con más razón: los pueblos nuevos son inestables. Motines, destituciones y guerras son más
+  del doble que sin cartas, la riqueza mediana es la mitad y el final de guerra civil pasa de 340 ‰ a 940 ‰. No está
+  investigado por qué (pueblos pequeños con gobernante nuevo, poca tesorería, hogares más pobres).
+- El censo, la crónica y las historias nombran al pueblo por su hueco (`TOWN_NAMES`), que ya tiene doce nombres.
+
+**Siguiente.** Averiguar por qué los pueblos nuevos caen en guerra civil (medir descontento y legitimidad de los pueblos
+ascendidos contra los fundadores, mes a mes) antes de pensar en activar las cartas en el juego.
 ## La auditoría ve los pueblos nuevos (cartas)
 
 **Fallo.** Con `charters`, el bucle mensual de la auditoría (`src/audit/mod.rs`) solo miraba los cinco pueblos fundadores, pero
@@ -3328,6 +3378,10 @@ Lo que ya estaba al mirar por primera vez (partida cargada, fundación) cuenta d
 pueblo pierde un edificio y lo recupera, se vuelve a levantar. El desgaste solo cambia colores, siempre de la paleta
 (una mancha es el tono siguiente más oscuro de lo que mancha), y parte las caras grandes una vez para que llegue a
 manchas y no a paños enteros.
+**Doce pueblos en la vista.** Al fundir `main` (que ya dimensiona la vista para doce pueblos) con los ficheros de
+escena de esta rama, todas las tablas y bucles por pueblo de la vista pasan de `TOWN_COUNT` a `MAX_TOWNS`: casas,
+lugares, clima, corrales, crisis, atrezo y vida. La prueba de `main` de que una aldea se hace pueblo sin romper la
+vista pasa. No se ha visto un sexto pueblo dibujado.
 **Preguntas abiertas.** Esa memoria vive en la sesión: al cargar una partida, un edificio recién hecho se ve con la
 edad de la isla. Huertos y pesquerías siguen con sus tres etapas con forma de casa. Los objetos de la plaza y los
 corrales no envejecen. No se ha visto un edificio subir día a día en una partida, solo con `--obra`.
