@@ -290,7 +290,7 @@ impl World {
         if self.finished() || place.population == 0 {
             return Err("El pueblo no puede abrir un cortafuegos.");
         }
-        if campaign.markets[town].firm < firebreak_cost(place.population) {
+        if campaign.markets[town].firm < campaign.indexed(firebreak_cost(place.population)) {
             return Err("La hacienda del pueblo no alcanza para el cortafuegos.");
         }
         if campaign.inputs.len() >= MAX_INPUTS {
@@ -304,6 +304,7 @@ impl World {
         let tick = self.tick();
         let cost = firebreak_cost(self.towns[town].population);
         let campaign = self.campaign.as_mut().expect("validated firebreak");
+        let cost = campaign.indexed(cost);
         let blaze = campaign
             .blazes
             .iter_mut()

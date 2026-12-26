@@ -30,6 +30,8 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Partida de 200 años (`campaign/length.rs`) | mercaderes, barcos, avisos de sequía y encargos siguen después del año 100; la **era de la automatización** pide medicina T5 en vez de T6, así que la isla ya no la salta |
 | Técnica tardía ganada (`later_eras`) | **aprendizaje** (imprenta, electricidad, computación), **difusión** (imprenta, radio, redes), **reconstrucción** (vapor, automatización), **incendios** (electricidad), **hurtos** (banca, mercados), **cosecha** (abonos, biotecnología); las **eras 4 a 7** y las leyes de sus paquetes |
 | Saber leer (`letters`) | **saber de las letras** (cada lector suma), **rangos 4+** de fe, comercio y medicina (puerta de lectura), **peso en el concejo** (cuenta doble), **bulos** (con gacetas) |
+| Año seco del ciclo (`climate`) | **sequía** mucho más probable en todos los pueblos a la vez; menos riadas |
+| Año de lluvias tras la sequía (`climate`) | **más riadas** y más **tercianas** |
 | Riada en el último año, o pueblo sin sitio (`diseases`) | **disentería** más probable; el saneamiento la frena |
 | Tierras encharcadas (`diseases`) | **tercianas** cada mal verano |
 | Montes clareados en invierno (`diseases` + `ecology`) | **pulmonía** más probable |

@@ -148,6 +148,7 @@ impl Campaign {
             return;
         }
         let rule = rules();
+        let cost_per_household = self.indexed(rule.cost_per_household);
         for town in 0..self.town_count {
             let place = &world.towns[town];
             let crowded = place.population > 0
@@ -175,7 +176,7 @@ impl Campaign {
                     let home = &self.homes[home];
                     home.town == town
                         && !home.members.is_empty()
-                        && home.coins >= rule.cost_per_household
+                        && home.coins >= cost_per_household
                 })
                 .collect();
             founders.sort_by_key(|&home| (self.homes[home].coins, home));
@@ -185,9 +186,9 @@ impl Campaign {
                 continue;
             }
             for &home in &founders {
-                self.homes[home].coins -= rule.cost_per_household;
-                self.markets[town].firm += rule.cost_per_household;
-                self.hamlet_totals.paid += rule.cost_per_household;
+                self.homes[home].coins -= cost_per_household;
+                self.markets[town].firm += cost_per_household;
+                self.hamlet_totals.paid += cost_per_household;
             }
             let heads: Vec<usize> = founders
                 .iter()

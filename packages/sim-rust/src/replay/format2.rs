@@ -71,6 +71,8 @@ const EMPTY_HAMLETS: u32 = 1 << 26;
 const DISTRICTS: u32 = 1 << 23;
 /// Disease ecology (`CampaignOptions::diseases`).
 const DISEASES: u32 = 1 << 24;
+/// Climate cycles (`CampaignOptions::climate`).
+const CLIMATE: u32 = 1 << 27;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS
@@ -98,7 +100,8 @@ const KNOWN_EXTRA: u32 = TRAITS
     | DISTRICTS
     | DISEASES
     | INDEXATION
-    | EMPTY_HAMLETS;
+    | EMPTY_HAMLETS
+    | CLIMATE;
 
 /// Whether a loaded save rebuilt the world it was saved in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -176,7 +179,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.districts_enabled(), DISTRICTS)
         | bit(campaign.diseases_enabled(), DISEASES)
         | bit(campaign.indexation_enabled(), INDEXATION)
-        | bit(campaign.empty_hamlets_enabled(), EMPTY_HAMLETS);
+        | bit(campaign.empty_hamlets_enabled(), EMPTY_HAMLETS)
+        | bit(campaign.climate_enabled(), CLIMATE);
     let era = campaign
         .era_bundle()
         .map_or(0, |(_, fingerprint)| fingerprint);
@@ -285,6 +289,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         ecology: extra & ECOLOGY != 0,
         price_signal: extra & PRICE_SIGNAL != 0,
         diseases: extra & DISEASES != 0,
+        climate: extra & CLIMATE != 0,
         revision,
         end_month,
         seed: at(1),

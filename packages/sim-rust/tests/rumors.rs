@@ -48,6 +48,7 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     mint: false,
     price_signal: false,
     diseases: false,
+    climate: false,
     codes: false,
 };
 const LAW: CampaignOptions = CampaignOptions {
@@ -88,6 +89,7 @@ const LAW: CampaignOptions = CampaignOptions {
     mint: false,
     price_signal: false,
     diseases: false,
+    climate: false,
     codes: false,
     ..GOSSIP
 };

@@ -7,8 +7,9 @@
 //! With this layer:
 //! - towns of one district never declare war on each other, and only the mother town declares
 //!   wars at all;
-//! - the yearly chance of a fire, an epidemic or a flood in a town is the base chance times its
-//!   share of the district's people, so the district as a whole suffers as one town did;
+//! - the yearly chance of a fire, an epidemic or a flood in a town of a district of several is
+//!   the base chance times its people over a reference size, so the risk per head is the same
+//!   as in a founding town;
 //! - a blight strikes the whole district the same day;
 //! - a new town's first ruler keeps the laws its mother town has that day.
 //!
@@ -27,6 +28,7 @@ struct Rules {
     peace_within: bool,
     daughters_declare_war: bool,
     hazards_by_share: bool,
+    hazard_reference_people: u64,
     shared_blight: bool,
     inherit_laws: bool,
 }
@@ -37,6 +39,10 @@ fn rules() -> &'static Rules {
         let rules: Rules =
             serde_json::from_str(include_str!("../../../../data/world/districts.json"))
                 .expect("Strata districts data");
+        assert!(
+            rules.hazard_reference_people > 0,
+            "districts data out of range"
+        );
         let _ = &rules.note;
         rules
     })
@@ -65,23 +71,26 @@ impl Campaign {
         !self.districts_on || rules().daughters_declare_war || self.town_parent[town].is_none()
     }
 
-    /// Each town's share of its district's people, in permille: what its yearly hazard chances
-    /// are multiplied by. 1 000 for every town with the layer off or in a district of one.
+    /// What each town's yearly hazard chances are multiplied by, in permille: its people over the
+    /// reference size, at most 1 000, for towns of a district of several; 1 000 with the layer off
+    /// or for a town alone in its district. A share of the district's people was tried first and
+    /// left chartered towns with half a founding town's risk per head or less.
     pub(super) fn hazard_shares(&self, world: &World) -> [u64; MAX_TOWNS] {
         let mut shares = [1_000; MAX_TOWNS];
         if !self.districts_on || !rules().hazards_by_share {
             return shares;
         }
-        let mut people = [0_u64; MAX_TOWNS];
+        let reference = rules().hazard_reference_people;
+        let mut towns = [0_u32; MAX_TOWNS];
         for town in 0..self.town_count {
-            people[self.district(town)] += u64::from(world.towns[town].population);
+            towns[self.district(town)] += 1;
         }
         for (town, share) in shares.iter_mut().enumerate().take(self.town_count) {
-            let mine = u64::from(world.towns[town].population) * 1_000;
-            // An empty district keeps the whole chance; nobody is there to suffer it.
-            *share = mine
-                .checked_div(people[self.district(town)])
-                .unwrap_or(1_000);
+            // A town alone in its district is what it always was.
+            if towns[self.district(town)] > 1 {
+                let people = u64::from(world.towns[town].population);
+                *share = (people * 1_000 / reference).min(1_000);
+            }
         }
         shares
     }
@@ -125,22 +134,22 @@ mod tests {
     }
 
     #[test]
-    fn hazard_shares_add_up_to_one_town_per_district() {
+    fn hazard_shares_follow_the_towns_people() {
         let world = world(true);
         let campaign = world.campaign().unwrap();
         assert!(campaign.town_count > TOWN_COUNT);
         let shares = campaign.hazard_shares(&world);
-        for head in 0..TOWN_COUNT {
-            let towns = campaign.district_towns(head);
-            let sum: u64 = towns.iter().map(|&town| shares[town]).sum();
-            // Integer division loses less than one permille per town.
-            assert!(
-                (1_000 - towns.len() as u64..=1_000).contains(&sum),
-                "district {head}: {sum}"
-            );
+        for town in 0..campaign.town_count {
+            let people = u64::from(world.towns[town].population);
+            let expected = if campaign.district_towns(town).len() > 1 {
+                (people * 1_000 / 500).min(1_000)
+            } else {
+                1_000
+            };
+            assert_eq!(shares[town], expected, "town {town} of {people}");
         }
         let daughter = TOWN_COUNT;
-        assert!(shares[daughter] > 0 && shares[daughter] < 1_000);
+        assert!(shares[daughter] > 0 && shares[daughter] <= 1_000);
         assert!(!campaign.may_declare_war(daughter));
         assert!(campaign.district_peace(daughter, campaign.district(daughter)));
     }

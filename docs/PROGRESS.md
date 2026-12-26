@@ -1,5 +1,84 @@
 # STRATA — progress log
 
+## Ciclos del clima: los años secos llegan juntos (capa `climate`, bandera 27; fuera del juego y de «all»)
+
+**Por qué.** Tercer paso del modelo natural (DESIGN §3.3). La lluvia de la isla subía un poco cada año de una sierra fija
+de 4-7 años y cada pueblo tiraba su 3 % de sequía cada año por su cuenta: los años secos nunca coincidían.
+
+**Construido** (`campaign/climate.rs`, `data/world/climate.json`, opción `climate`, bandera 27 —la 26 la tomó antes `empty_hamlets`—):
+- La isla entera sigue un ciclo irregular de 3 a 7 años que acaba en un año seco (dos, una de cada cuatro veces). El año
+  anterior es «de secano» si el ciclo es largo, y tras la sequía vuelven las lluvias.
+- Cada fase da a la lluvia una anomalía (+12 lluvias, +6 corriente, +1 secano, −7 seco), la probabilidad de sequía de cada
+  pueblo ese año (0, 5, 25 y 140 ‰) y un factor para las riadas (160, 100, 80 y 50 %), que también mueve las tercianas.
+- El ciclo es una función pura de la semilla y el año, con su propio flujo (`campaign.climate`) reconstruido cada vez: no
+  se guarda nada, el pronóstico es la fase del año siguiente y ningún otro flujo cambia. Los pueblos siguen tirando su
+  lluvia alrededor de la fase, las mismas tiradas que antes. Rige desde el segundo año.
+- La isla recibe la noticia cuando empieza un año seco y cuando vuelven las lluvias, cada una con causa en la anterior.
+
+**Medido** (100 semillas, mapa del juego; `docs/audit/game_map_climate_2026-12-26.*` guarda las 50 primeras;
+determinismo idéntico en dos pasadas):
+
+| | `all` | + clima | `all` + indexación | + indexación + clima |
+|---|---|---|---|---|
+| Continuidad (‰) | 430 | 310 | 640 | 630 |
+| Guerra civil (‰) | 350 | 440 | 30 | 90 |
+| Población (mediana / peor) | 2634 / 984 | 2553 / 674 | 2676 / 984 | 2560 / 674 |
+| Muertes por hambre (mediana / máxima) | 577 / 1117 | 587 / 1245 | 466 / 1119 | 493 / 1319 |
+| Motines (mediana) | 31 | 36 | 18,5 | 23 |
+
+**Decisión.** Con las reglas de hoy, que todos los pueblos pasen hambre el mismo año sube la guerra civil de 350 a 440 ‰:
+ningún vecino tiene grano que vender. Con la indexación (capa de la sesión de las aldeas, aún fuera del juego) el coste
+es pequeño. Por eso el clima queda fuera del juego y de `all`, para entrar junto con la indexación cuando el usuario lo
+decida. Sin la capa todo se reproduce igual.
+
+**Auditoría independiente de la indexación** (pedida por el usuario; 100 semillas, `all` frente a `all,indexation`):
+guerra civil 350 → 30 ‰, continuidad 430 → 640, muertes por hambre 577 → 466, motines 31 → 18,5, riqueza mediana 1082 →
+1916, Gini 674 → 530. El resultado de la sesión de las aldeas se confirma con el doble de semillas. Quedan en monedas de
+los fundadores el precio justo del pósito (26), los umbrales de tesorería del concejo (20 y 120 por persona), la reserva
+de obras (40) y los costes de cuarentena, aldea y funeral; se lo he pasado a esa sesión.
+
+**Siguiente:** dieta.
+## Moneda por cabeza: el resto de las cantidades fijas
+
+**Por qué.** La auditoría independiente de `indexation` (100 semillas, sesión de reglas de era: guerra civil 350 → 30 ‰,
+continuidad 430 → 640 ‰, muertes de hambre 577 → 466) señaló cantidades que seguían en monedas de fundador. Diego pidió
+indexarlas para poder decidir si la capa entra en el juego.
+
+**Indexado ahora** (todo por `coin_index`, solo con la capa): el precio justo del pósito (26; con el pan a 8 no habría
+vendido nunca), las líneas del consejo para tesorería vacía y rebosante y la reserva de obras, la paga de la ronda, y los
+precios de reconstruir un edificio, fundar aldea (300), un funeral (30), la cuarentena, el cortafuegos, los diques y la
+evacuación. **Esto cambia las partidas guardadas con `indexation`**: la capa llegó a main el 2026-12-26, está fuera del
+juego y no tiene guardado congelado; la huella de reglas cambia con `indexation.json`.
+
+**Medido** (24 semillas, `all` → `all,indexation`, con ecología y enfermedades): continuidad 333 → 708 ‰, guerra civil
+541 → 125 ‰, muertes de hambre 559 → 419, motines 27 → 14, riqueza mediana 1106 → 1784, población 2633 → 2708. Prueba
+nueva: el pósito sigue vendiendo raciones al precio justo en los últimos treinta años.
+
+**Sin resolver.** La alfabetización baja (404 → 341 ‰; 431 → 389 en las 100 semillas). No hay coste en monedas en la
+escalera de las letras: no es una cantidad fija, y no se ha encontrado la causa. Sin indexar: el coste por soldado (3) y
+la reserva de jornales de los mercaderes, las cantidades de `mint` y los umbrales de las carreras.
+
+## Comarcas: el riesgo de desastre por cabeza, corregido; y qué son los sucesos «War» de los pueblos nuevos
+
+**Por qué.** La auditoría independiente de la sesión de reglas de era (50 semillas, censo de sucesos) encontró dos cosas
+en `districts`: (1) incendios y riadas quedaban sobrecorregidos en los pueblos con carta (por cabeza, la mitad o menos
+que en los fundadores: 0,18 contra 0,38 incendios y 0,31 contra 0,84 riadas por 1 000 personas-año); (2) los pueblos
+nuevos seguían «en guerra» cinco veces más por cabeza aunque ya no la declaran.
+
+**(1) Arreglado.** La probabilidad se multiplicaba por la parte del pueblo en los vecinos de su comarca, y los pueblos
+nuevos están siempre en comarcas grandes. Ahora, en una comarca de varios pueblos, es la probabilidad base por los
+vecinos del pueblo entre `hazardReferencePeople` (500, el tamaño de un pueblo fundador al final del siglo), sin pasar de
+la base; un pueblo solo en su comarca queda como estaba. Medido (24 semillas, `all,charters,districts`): incendios 0,42
+fundadores contra 0,33 promovidos; riadas 0,93 contra 0,51 (muchos pueblos nuevos no están junto al río).
+**Esto cambia las partidas guardadas con `districts`**: la capa llegó a main el 2026-12-26, está fuera del juego y no
+tiene guardado congelado; el cambio de `districts.json` cambia la huella de reglas, que es lo que avisa al cargar.
+
+**(2) No era guerra.** El suceso `War` solo lo emite `rebellion.rs`: son las rondas de los alzamientos, no ataques de
+otros pueblos. De 78 guerras declaradas en 8 semillas con comarcas, 5 fueron contra un pueblo con carta. No hay nada que
+arreglar en la diplomacia; es la pobreza, que es lo que ataca `indexation`.
+
+**Siguiente.** La caja común de la comarca (los pueblos nuevos siguen sin socorro propio).
+
 ## Quien puede se viste antes, las aldeas también se vacían y el ratón acierta (2026-12-26)
 
 **Por qué.** Diego pidió arreglar los cuatro límites de la entrega anterior: la ropa no miraba dinero ni edad, las aldeas no

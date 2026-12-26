@@ -234,7 +234,8 @@ impl Campaign {
         if let Some(site) = self.terrain.towns.get(town) {
             let wet =
                 u64::from(site.yields.freshwater_food) * 1_000 / u64::from(site.yields.food.max(1));
-            chance += disease.wet_permille * wet.min(1_000) / 1_000;
+            // Wet land breeds more fever in a wet year and less in a dry one (climate cycles).
+            chance += self.climate_flood_chance(disease.wet_permille * wet.min(1_000) / 1_000);
         }
         if self.ecology_on && matches!(self.forest_state(town), StockState::Low | StockState::Spent)
         {

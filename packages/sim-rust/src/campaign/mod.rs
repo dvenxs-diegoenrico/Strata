@@ -16,6 +16,7 @@ mod building;
 mod cards;
 mod careers;
 mod charters;
+mod climate;
 mod codes;
 mod council;
 mod damage;
@@ -73,6 +74,7 @@ pub use careers::{
     all_track_count, locked_titles, rank_title, track_count, track_name, Job, RANKS,
 };
 pub use charters::{Charter, CharterTotals};
+pub use climate::{climate_year, ClimatePhase, ClimateYear};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
@@ -549,6 +551,11 @@ pub struct Campaign {
     immune_to: Vec<std::collections::BTreeSet<usize>>,
     disease_totals: Vec<DiseaseTotals>,
     flooded_on: [Option<u32>; MAX_TOWNS],
+    /// Climate cycles (`climate.rs`): on, the world's seed (the cycle is a function of it) and
+    /// the last island-wide climate event.
+    climate_on: bool,
+    world_seed: u32,
+    climate_event: Option<usize>,
     charter_totals: CharterTotals,
     levy_remit_until: [u32; MAX_TOWNS],
     clouts: [Clout; MAX_TOWNS],
@@ -748,6 +755,9 @@ impl Campaign {
             immune_to: Vec::new(),
             disease_totals: Vec::new(),
             flooded_on: [None; MAX_TOWNS],
+            climate_on: false,
+            world_seed: world.seed,
+            climate_event: None,
             charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],
             seats: [None; MAX_TOWNS],
@@ -1399,6 +1409,7 @@ impl Campaign {
         let mut hunger_events = Vec::new();
         for i in 0..count {
             let index = self.active_homes[(i + self.day as usize) % count];
+            let just = self.indexed(u64::from(posito::just_price())).max(1);
             let home = &mut self.homes[index];
             let market = &mut self.markets[home.town];
             let price = u64::from(market.price);
@@ -1438,7 +1449,6 @@ impl Campaign {
                     && self.treasury[home.town] >= price;
                 // In dearth the pósito sells its reserve at the just price to whoever cannot pay
                 // the market's.
-                let just = u64::from(posito::just_price());
                 let pantry = !(can_buy || can_receive || alms)
                     && reserve >= need
                     && price > just

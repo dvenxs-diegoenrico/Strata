@@ -8,9 +8,11 @@
 //! chartered ones) were born into that: hunger with full granaries, and risings.
 //!
 //! With this layer those amounts follow the coin per living resident. `coin_index` is that coin
-//! for every 1 000 the founders had, recomputed each month; the bread price band, the wealth and
-//! estate levy exemptions, the riot's lines for who is poor and what is spared, and the cost of
-//! a house are multiplied by it. Prices then deflate with the coin per head, as wages already
+//! for every 1 000 the founders had, recomputed each month. Multiplied by it: the bread price band
+//! and the pósito's just price; the wealth and estate levy exemptions; the riot's lines for who
+//! is poor and what is spared; the council's lines for an empty and an overflowing treasury and
+//! the works reserve; the watch's pay; and the prices of a house, a rebuilt building, a hamlet
+//! plot, a funeral, a quarantine, a firebreak, dikes and an evacuation. Prices then deflate with the coin per head, as wages already
 //! did, and inflate when a mint strikes coin faster than people are born.
 //!
 //! No dice and no coin moved. Switched on per game (`CampaignOptions::indexation`, layout-2 extra

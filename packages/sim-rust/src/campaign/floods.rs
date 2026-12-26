@@ -116,10 +116,10 @@ impl Campaign {
             let rng = world.rng.stream("campaign.flood").expect("flood stream");
             for town in 0..self.town_count {
                 if u64::from(roll(rng, 1_000))
-                    >= self.ecology_flood_chance(
+                    >= self.climate_flood_chance(self.ecology_flood_chance(
                         town,
                         self.trait_flood_chance(town, rule.chance_permille),
-                    ) * shares[town]
+                    )) * shares[town]
                         / 1_000
                 {
                     continue;
@@ -163,7 +163,7 @@ impl Campaign {
                 && world.towns[town].population > 0
                 && self.ai_wants_dikes(town)
             {
-                let cost = dike_cost(world.towns[town].population);
+                let cost = self.indexed(dike_cost(world.towns[town].population));
                 if self.markets[town].firm >= cost {
                     flood.dikes = true;
                     self.fund_dikes(town, cost);
@@ -307,7 +307,7 @@ impl World {
         if self.finished() || place.population == 0 {
             return Err("El pueblo no puede levantar diques.");
         }
-        if campaign.markets[town].firm < dike_cost(place.population) {
+        if campaign.markets[town].firm < campaign.indexed(dike_cost(place.population)) {
             return Err("La hacienda del pueblo no alcanza para los diques.");
         }
         if campaign.inputs.len() >= MAX_INPUTS {
@@ -321,6 +321,7 @@ impl World {
         let tick = self.tick();
         let cost = dike_cost(self.towns[town].population);
         let campaign = self.campaign.as_mut().expect("validated dikes");
+        let cost = campaign.indexed(cost);
         let flood = campaign
             .floods
             .iter_mut()

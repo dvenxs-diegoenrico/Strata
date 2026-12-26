@@ -177,7 +177,8 @@ impl Campaign {
             return;
         };
         let home = self.lives[host].household;
-        let fee = rule.cost.min(self.homes[home].coins);
+        let cost = self.indexed(rule.cost);
+        let fee = cost.min(self.homes[home].coins);
         self.homes[home].coins -= fee;
         self.markets[town].firm += fee;
         let mut bonds = 0;
@@ -193,11 +194,7 @@ impl Campaign {
             }
         }
         let gain = rule.reputation_per_mourner * mourners.len() as i32
-            + if fee == rule.cost {
-                rule.reputation_paid
-            } else {
-                0
-            };
+            + if fee == cost { rule.reputation_paid } else { 0 };
         *self.repute.entry(home).or_insert(0) += gain;
         let totals = &mut self.funeral_totals;
         totals.held += 1;

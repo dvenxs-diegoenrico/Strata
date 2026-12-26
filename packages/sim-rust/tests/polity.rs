@@ -48,6 +48,7 @@ const REALM: CampaignOptions = CampaignOptions {
     mint: false,
     price_signal: false,
     diseases: false,
+    climate: false,
     codes: false,
 };
 const REVOLT: CampaignOptions = CampaignOptions {
@@ -86,6 +87,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     mint: false,
     price_signal: false,
     diseases: false,
+    climate: false,
     codes: false,
     ..REALM
 };
