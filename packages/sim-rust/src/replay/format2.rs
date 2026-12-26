@@ -55,9 +55,9 @@ const WOUNDS: u32 = 1 << 15;
 const LARGESSE: u32 = 1 << 16;
 /// Hamlets promoted to towns (`CampaignOptions::charters`).
 const CHARTERS: u32 = 1 << 17;
-/// Minting and inflation (`CampaignOptions::mint`). Bits 18 and 19 are left for the price-signal
-/// and arable-land branches, which planned them first.
-const MINT: u32 = 1 << 20;
+/// Minting and inflation (`CampaignOptions::mint`). Bits 18, 19 and 20 are left for the
+/// price-signal, arable-land and ecology branches, which asked for them first.
+const MINT: u32 = 1 << 21;
 const KNOWN_EXTRA: u32 = TRAITS
     | CODES
     | ERA_RULES

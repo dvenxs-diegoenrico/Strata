@@ -1,6 +1,6 @@
 # STRATA — progress log
 
-## Acuñación e inflación, y la balanza del comercio (capa `mint`, bandera 20; fuera del juego y de «all»)
+## Acuñación e inflación, y la balanza del comercio (capa `mint`, bandera 21; fuera del juego y de «all»)
 
 **Por qué.** Diego pidió seguir la pista de por qué los pueblos nuevos se empobrecen y añadir inflación, oferta y
 demanda y otros conceptos. Antes de construir se miró qué había: otra sesión tiene en ramas sin fusionar el precio por
@@ -25,7 +25,7 @@ los pueblos ascendidos contra 1 789 en los fundadores):
 - **Balanza del comercio** (`Campaign::trade_flow`, sin bandera, solo lectura): por pueblo, lo que su casa pagó a
   mercaderes de fuera y lo que sus mercaderes trajeron. `strata-report` la imprime. Semilla 42 a 100 años: Las Terrazas
   +331 687 y Cenizal +172 663; La Cumbre −317 602, Ribera −220 685, Puerto −61 976.
-- **Acuñación** (`campaign/mint.rs`, `data/world/mint.json`, opción `mint`, bandera 20, suceso `Mint`; necesita Estado y
+- **Acuñación** (`campaign/mint.rs`, `data/world/mint.json`, opción `mint`, bandera 21, suceso `Mint`; necesita Estado y
   economía). La isla empieza con moneda sin emitir (1 500 por fundador: 1,65 millones junto a los 2,53 en circulación).
   Un gobernante con la tesorería casi vacía (menos de 5 monedas por habitante) y el pueblo con hambre (escasez del 10 %)
   o revuelto (descontento 300) acuña 25 monedas por habitante a la tesorería, como mucho una vez al año, y pierde 20 de
@@ -35,7 +35,7 @@ los pueblos ascendidos contra 1 789 en los fundadores):
   en toda la isla. `Campaign::money_index` da la moneda en circulación por cada 1 000 del inicio.
 - **Nada se crea:** `total_coins` cuenta la ceca y una emisión mueve monedas de la ceca a una tesorería. El informe
   cuenta la ceca en su comprobación de conservación. Sin dados.
-- Los bits 18 y 19 se dejan a las ramas que los pidieron antes.
+- Los bits 18, 19 y 20 se dejan a las ramas que los pidieron antes (`price_signal`, `arable` y `ecology`).
 
 **Decisión.** La primera medida (60 monedas por habitante cada 6 meses) vaciaba la ceca hacia el año 50 y dejaba 1 645
 meses de gobernantes queriendo acuñar sin metal. Con 25 al año la ceca dura casi todo el siglo.

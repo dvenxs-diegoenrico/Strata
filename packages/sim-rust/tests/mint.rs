@@ -106,11 +106,11 @@ fn a_ruler_mints_only_when_broke_and_troubled_and_the_chronicle_says_so() {
 }
 
 #[test]
-fn a_game_with_minting_replays_exactly_and_uses_extra_flag_20() {
+fn a_game_with_minting_replays_exactly_and_uses_extra_flag_21() {
     let world = game(5, 50, ON);
     let bytes = replay::encode(&world);
     let extra = u32::from_le_bytes(bytes[28..32].try_into().unwrap());
-    assert_eq!(extra >> 20 & 1, 1);
+    assert_eq!(extra >> 21 & 1, 1);
     let (restored, fidelity) = replay::restore_checked(&bytes).unwrap();
     assert_eq!(fidelity, replay::Fidelity::Verified);
     let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());
@@ -120,7 +120,7 @@ fn a_game_with_minting_replays_exactly_and_uses_extra_flag_20() {
     assert!(a.events().eq(b.events()));
     let off = replay::encode(&game(5, 3, CampaignOptions::GAME));
     assert_eq!(
-        u32::from_le_bytes(off[28..32].try_into().unwrap()) >> 20 & 1,
+        u32::from_le_bytes(off[28..32].try_into().unwrap()) >> 21 & 1,
         0
     );
 }

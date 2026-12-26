@@ -13,7 +13,7 @@
 //! No coin is made from nothing: `total_coins` counts the vault, and an issue moves coin from the
 //! vault to a treasury. No dice are rolled.
 //!
-//! Switched on per game (`CampaignOptions::mint`, layout-2 extra flag 20, needs the state and the
+//! Switched on per game (`CampaignOptions::mint`, layout-2 extra flag 21, needs the state and the
 //! economy layer), so earlier saves replay as they did.
 use super::*;
 use serde::Deserialize;
