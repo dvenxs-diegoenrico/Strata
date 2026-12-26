@@ -105,8 +105,12 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   polity): a ruler seated by inheritance or appointment opens the pósito, remits the street's levy for three months and
   gains 100 legitimacy. On in the game and `all`. The audit's civil war ending, with rebellions on, needs a rising that
   fights at least 3 months in the last decade.
-- Layout-2 extra flag bits are assigned on main, first come: 0-16 are taken (16 is `largesse`, kept there by the user's
-  decision of 2026-12-25). Branches that planned bit 16 (`price_signal`, `arable`, the hamlet-to-town promotion) take
+- Living ecology (`campaign/ecology.rs`, `ecology/forest.rs`, `data/world/ecology.json`, option `ecology`, layout-2 extra
+  flag 20, event `Ecology`): fish stocks and woods regrow on a logistic curve. Over-fishing thins the catch and leads to a
+  closed season (veda) until the stock returns; woods give firewood and timber, burn with town fires, and bare slopes
+  raise flood chance. No dice. On in the game and `all`.
+- Layout-2 extra flag bits are assigned on main, first come: 0-17 and 20 are taken on main (16 is `largesse`, kept there by the user's
+  decision of 2026-12-25; 17 `charters`; 20 `ecology`; 18 and 19 are `price_signal` and `arable` on their branches). Branches that planned bit 16 (`price_signal`, `arable`, the hamlet-to-town promotion) take
   17 and up, in the order they reach main; check `replay/format2.rs` on main before choosing.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
@@ -186,7 +190,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--ecology`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

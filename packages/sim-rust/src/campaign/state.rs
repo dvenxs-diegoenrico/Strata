@@ -125,6 +125,9 @@ pub struct CampaignOptions {
     /// Town charters (`data/world/charters.json`): a grown hamlet becomes a town of its own, up to
     /// `MAX_TOWNS`. Needs hamlets.
     pub charters: bool,
+    /// Living ecology (`data/world/ecology.json`): fish stocks and woods that regrow and can be
+    /// over-harvested.
+    pub ecology: bool,
 }
 
 impl CampaignOptions {
@@ -169,6 +172,7 @@ impl CampaignOptions {
         wounds: true,
         largesse: true,
         charters: false,
+        ecology: true,
     };
 }
 
@@ -408,6 +412,7 @@ impl World {
             campaign.wounds_on = options.wounds;
             campaign.largesse_on = options.largesse && campaign.polity;
             campaign.charters_on = options.charters && options.hamlets;
+            campaign.ecology_on = options.ecology;
             campaign.learned_health =
                 options.learned_health && options.letters && options.discoveries;
             if options.era_rules {
@@ -473,6 +478,7 @@ mod tests {
             wounds: false,
             largesse: false,
             charters: false,
+            ecology: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

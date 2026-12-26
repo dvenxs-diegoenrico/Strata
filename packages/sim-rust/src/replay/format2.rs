@@ -55,6 +55,8 @@ const WOUNDS: u32 = 1 << 15;
 const LARGESSE: u32 = 1 << 16;
 /// Hamlets promoted to towns (`CampaignOptions::charters`).
 const CHARTERS: u32 = 1 << 17;
+/// Living ecology (`CampaignOptions::ecology`). Bits 18 and 19 are spoken for by branches.
+const ECOLOGY: u32 = 1 << 20;
 const KNOWN_EXTRA: u32 = TRAITS
     | CODES
     | ERA_RULES
@@ -72,7 +74,8 @@ const KNOWN_EXTRA: u32 = TRAITS
     | HUSBANDRY
     | WOUNDS
     | LARGESSE
-    | CHARTERS;
+    | CHARTERS
+    | ECOLOGY;
 
 /// Whether a loaded save rebuilt the world it was saved in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -142,7 +145,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.husbandry_enabled(), HUSBANDRY)
         | bit(campaign.wounds_enabled(), WOUNDS)
         | bit(campaign.largesse_enabled(), LARGESSE)
-        | bit(campaign.charters_enabled(), CHARTERS);
+        | bit(campaign.charters_enabled(), CHARTERS)
+        | bit(campaign.ecology_enabled(), ECOLOGY);
     let era = campaign
         .era_bundle()
         .map_or(0, |(_, fingerprint)| fingerprint);
@@ -231,6 +235,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         wounds: extra & WOUNDS != 0,
         largesse: extra & LARGESSE != 0,
         charters: extra & CHARTERS != 0,
+        ecology: extra & ECOLOGY != 0,
         revision,
         seed: at(1),
         founders: at(2),

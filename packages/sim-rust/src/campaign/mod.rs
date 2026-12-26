@@ -22,6 +22,7 @@ mod damage;
 mod diplomacy;
 mod discoveries;
 mod discovery_view;
+mod ecology;
 mod economy;
 mod epidemics;
 mod era_layer;
@@ -74,6 +75,7 @@ pub use discoveries::{
     era_ids, era_reachable, technique_ids, DiscoveryTotals, Effects as DiscoveryEffects,
 };
 pub use discovery_view::FieldProgress;
+pub use ecology::{EcologyTotals, StockState};
 pub use economy::{EconomyMonth, HungerDeaths};
 pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
@@ -351,6 +353,8 @@ pub enum EventKind {
     Hamlet,
     /// A hamlet becomes a town (`charters.rs`).
     Charter,
+    /// A fish stock or a town's woods changed state (`ecology.rs`).
+    Ecology,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -500,6 +504,15 @@ pub struct Campaign {
     /// Town charters (`charters.rs`): the hamlets that became towns.
     charters_on: bool,
     charters: Vec<Charter>,
+    /// Living ecology (`ecology.rs`): fish stocks and woods per town, as the town knows them.
+    ecology_on: bool,
+    fish_stock: [u64; MAX_TOWNS],
+    fish_state: [StockState; MAX_TOWNS],
+    fish_event: [Option<usize>; MAX_TOWNS],
+    forest: [u64; MAX_TOWNS],
+    forest_state: [StockState; MAX_TOWNS],
+    forest_event: [Option<usize>; MAX_TOWNS],
+    ecology_totals: EcologyTotals,
     charter_totals: CharterTotals,
     levy_remit_until: [u32; MAX_TOWNS],
     clouts: [Clout; MAX_TOWNS],
@@ -672,6 +685,14 @@ impl Campaign {
             largesse_on: false,
             charters_on: false,
             charters: Vec::new(),
+            ecology_on: false,
+            fish_stock: [0; MAX_TOWNS],
+            fish_state: [StockState::Unseen; MAX_TOWNS],
+            fish_event: [None; MAX_TOWNS],
+            forest: [0; MAX_TOWNS],
+            forest_state: [StockState::Unseen; MAX_TOWNS],
+            forest_event: [None; MAX_TOWNS],
+            ecology_totals: EcologyTotals::default(),
             charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],
             seats: [None; MAX_TOWNS],
@@ -1054,6 +1075,7 @@ impl Campaign {
             self.monthly_era_rules(world);
             self.monthly_spoilage();
             self.monthly_posito(world);
+            self.monthly_ecology(world);
             self.families(world);
             self.guardians(world);
             self.monthly_careers(world);
@@ -1209,6 +1231,7 @@ impl Campaign {
             0
         };
         let fishery = self.finished_work_bonus(WorkKind::Fishery);
+        let fish_rule: [(u32, u64); MAX_TOWNS] = std::array::from_fn(|town| self.fish_rule(town));
         for (i, market) in self.markets.iter_mut().enumerate().take(self.town_count) {
             market.daily = FoodReport::default();
             let town = &world.towns[i];
@@ -1234,8 +1257,12 @@ impl Campaign {
                 (workers[i], 100)
             };
             let fishing_workers = available * (fishing_grounds / 45).min(15) / 100;
-            fish_left[i] = (fishing_workers / 32).min(fishing_grounds / 2) * catch_percent / 100;
-            fish_left[i] = (u64::from(fish_left[i]) * land_catch[i] / 1_000) as u32;
+            // With the ecology rules the cap follows effort and the catch how thick the fish are.
+            let (effort_cap, thick) = fish_rule[i];
+            fish_left[i] = (fishing_workers / 32).min(fishing_grounds / 2 * effort_cap / 100)
+                * catch_percent
+                / 100;
+            fish_left[i] = (u64::from(fish_left[i]) * land_catch[i] / 1_000 * thick / 1_000) as u32;
             market.daily.fish_caught = fish_left[i];
             let potential = u64::from(available - fishing_workers)
                 * multiplier
@@ -1288,6 +1315,7 @@ impl Campaign {
                 pays[i] = (market.firm / 3).saturating_sub(1_000);
             }
         }
+        self.fish_landed(&fish_left);
         self.note_harvest_lost(lost_harvest);
         let mut paid = [0; MAX_TOWNS];
         let mut paid_weight = [0; MAX_TOWNS];

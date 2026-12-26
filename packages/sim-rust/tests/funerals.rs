@@ -41,6 +41,7 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    ecology: false,
     codes: false,
 };
 const FUNERALS: CampaignOptions = CampaignOptions {
@@ -70,6 +71,7 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    ecology: false,
     codes: false,
     ..MIGRATION
 };
