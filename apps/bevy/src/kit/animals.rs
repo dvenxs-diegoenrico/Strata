@@ -28,7 +28,26 @@ pub const MODELS: &[Model] = &[
         nombre: "Gato",
         build: cat,
     },
+    Model {
+        id: "animal_hen_walking",
+        nombre: "Gallina andando",
+        build: |b| on_the_move(b, hen),
+    },
+    Model {
+        id: "animal_sheep_walking",
+        nombre: "Oveja andando",
+        build: |b| on_the_move(b, sheep),
+    },
 ];
+
+/// An animal drawn at its walk, for the catalog: on the island the flock asks for it itself
+/// (`motion::WALKING`) while it is going somewhere. At rest it is caught in mid stride.
+fn on_the_move(b: &mut Builder, animal: fn(&mut Builder)) {
+    let asked = b.step;
+    b.step = Some(asked.unwrap_or(2) | super::motion::WALKING);
+    animal(b);
+    b.step = asked;
+}
 
 fn add(a: Point, b: Point) -> Point {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
@@ -44,11 +63,25 @@ fn hen(b: &mut Builder) {
         b.color("brass"),
         b.color("ink"),
     );
-    for x in [-0.0024, 0.0024] {
-        b.beam([x, 0.0, 0.0], [x, 0.0062, -0.0006], 0.0013, leg);
+    // Walking, the feet go one before the other and the one that travels is picked up.
+    let walks = b.walks();
+    for (n, x) in [-0.0024, 0.0024].into_iter().enumerate() {
+        let swing = if walks { b.wave(n as f32 * 0.5) } else { 0.0 };
+        // A slanted leg dips a hair at the foot: a walking foot is carried that much higher.
+        let (ahead, up) = (
+            0.003 * swing,
+            0.0016 * swing.max(0.0) * (1.0 - swing.max(0.0)) * 4.0
+                + if walks { 0.0003 } else { 0.0 },
+        );
+        b.beam([x, up, ahead], [x, 0.0062, -0.0006], 0.0013, leg);
         // Three toes spread on the ground.
         for (dx, dz) in [(0.0, 0.0042), (-0.0018, 0.0032), (0.0018, 0.0032)] {
-            b.beam([x, 0.0004, 0.0], [x + dx, 0.0004, dz], 0.0009, leg);
+            b.beam(
+                [x, up + 0.0004, ahead],
+                [x + dx, up + 0.0004, ahead + dz],
+                0.0009,
+                leg,
+            );
         }
     }
     // The body: a plump egg, breast forward and a little raised.
@@ -82,8 +115,18 @@ fn hen(b: &mut Builder) {
         );
     }
     // Down to peck for part of the loop, then up again.
-    let down = (b.wave(0.0) * 2.0).clamp(0.0, 1.0) * if b.wave(0.25) > 0.0 { 1.0 } else { 0.0 };
-    let head = [0.0, 0.0148 - 0.0098 * down, 0.0082 + 0.003 * down];
+    // Walking, the head is carried high and thrust forward with each step, as hens do.
+    let down = if walks {
+        0.0
+    } else {
+        (b.wave(0.0) * 2.0).clamp(0.0, 1.0) * if b.wave(0.25) > 0.0 { 1.0 } else { 0.0 }
+    };
+    let thrust = if walks {
+        0.0016 * (b.wave(0.0) * 2.0).clamp(-1.0, 1.0)
+    } else {
+        0.0
+    };
+    let head = [0.0, 0.0148 - 0.0098 * down, 0.0082 + 0.003 * down + thrust];
     tube(
         b,
         &[([0.0, 0.0112, 0.0048], 0.0032), (head, 0.0023)],
@@ -133,23 +176,42 @@ fn sheep(b: &mut Builder) {
         b.color("warm_charcoal"),
         b.color("soft_black"),
     );
-    for (x, z) in [
+    // Walking, the legs go in diagonal pairs and the hoof that travels is lifted.
+    let walks = b.walks();
+    for (n, (x, z)) in [
         (-0.0062, 0.0105),
         (0.0062, 0.0105),
         (-0.0062, -0.0115),
         (0.0062, -0.0115),
-    ] {
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let swing = if walks {
+            b.wave(if n == 0 || n == 3 { 0.0 } else { 0.5 })
+        } else {
+            0.0
+        };
+        let (ahead, up) = (
+            0.0042 * swing,
+            0.0026 * swing.max(0.0) * (1.0 - swing.max(0.0)) * 4.0,
+        );
         tube(
             b,
             &[
                 ([x, 0.0165, z], 0.0032),
-                ([x, 0.007, z], 0.0019),
-                ([x, 0.0022, z], 0.0021),
+                ([x, 0.007 + up, z + ahead * 0.55], 0.0019),
+                ([x, 0.0022 + up, z + ahead], 0.0021),
             ],
             6,
             face,
         );
-        b.beam([x, 0.0, z + 0.0004], [x, 0.0024, z + 0.0004], 0.0044, hoof);
+        b.beam(
+            [x, up, z + ahead + 0.0004],
+            [x, up + 0.0024, z + ahead + 0.0004],
+            0.0044,
+            hoof,
+        );
     }
     // The fleece: one big body and the lumps that make it wool and not a barrel.
     let fleece = [under, wool, top];
@@ -192,7 +254,8 @@ fn sheep(b: &mut Builder) {
         fleece,
     );
     // Up to look around for a third of the loop, down grazing for the rest.
-    let up = if b.wave(0.1) > 0.5 { 1.0 } else { 0.0 };
+    // Going somewhere, it looks where it goes.
+    let up = if walks || b.wave(0.1) > 0.5 { 1.0 } else { 0.0 };
     let head = [0.0, 0.0092 + 0.0188 * up, 0.0262 - 0.0012 * up];
     tube(
         b,

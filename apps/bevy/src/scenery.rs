@@ -415,8 +415,15 @@ impl<'a> Builder<'a> {
     /// How far into its loop the model is, 0 to 1 (0 at rest).
     pub(crate) fn phase(&self) -> f32 {
         self.step.map_or(0.0, |step| {
-            (step % crate::kit::motion::STEPS) as f32 / crate::kit::motion::STEPS as f32
+            ((step & !crate::kit::motion::WALKING) % crate::kit::motion::STEPS) as f32
+                / crate::kit::motion::STEPS as f32
         })
+    }
+
+    /// Whether the model is asked for its walk (`motion::WALKING`) and not what it does standing.
+    pub(crate) fn walks(&self) -> bool {
+        self.step
+            .is_some_and(|step| step & crate::kit::motion::WALKING != 0)
     }
 
     /// A wave that goes round once a loop: -1 to 1, 0 at rest. `offset` (in loops) keeps parts
