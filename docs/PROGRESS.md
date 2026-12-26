@@ -1,5 +1,34 @@
 # STRATA — progress log
 
+## La auditoría ve los pueblos nuevos (cartas)
+
+**Fallo.** Con `charters`, el bucle mensual de la auditoría (`src/audit/mod.rs`) solo miraba los cinco pueblos fundadores, pero
+los finales se leían para todos los pueblos en uso: los pueblos 6-12 salían siempre «continuidad». Lo mismo pasaba con las
+fechas de técnicas, las leyes de era y técnicas finales, el hash de determinismo y los conjuntos de leyes de
+`audit/life.rs`. Ahora todos recorren los pueblos en uso. Sin `charters` la auditoría da los mismos bytes (8 semillas; solo
+cambian los tiempos de reloj).
+
+**Auditoría de cartas, otra vez** (50 semillas, mapa del juego, `all,charters`; `docs/audit/game_map_charters_towns_2026-12-26.*`,
+junto al informe anterior, que solo contaba los fundadores):
+
+| Final (‰ de semillas) | Antes (solo fundadores) | Ahora (todos los pueblos) |
+|---|---|---|
+| Guerra civil | 460 | 780 |
+| Hambruna | 120 | 100 |
+| Destitución | 40 | 60 |
+| Ciclo de motines | 100 | 60 |
+| Continuidad | 280 | 0 |
+
+No es solo que doce pueblos den más ocasiones de acabar mal. Por pueblo, los promovidos acaban mal la mitad de las veces
+(164 de 327: 92 ciclos de motines, 55 guerras civiles, 13 hambrunas, 4 destituciones), y los fundadores menos de uno de
+cada cinco (45 de 250). Los pueblos nuevos son pequeños, sin reservas ni legitimidad asentada: ahí se concentran los
+motines.
+
+**Sobre las eras.** La sesión de las aldeas vio que con cartas la isla llega mucho menos a las eras tardías y supuso que los
+pueblos pequeños pierden técnicas. Pero la era de la isla solo pide que cada técnica la tenga algún pueblo
+(`settle_era`): un pueblo nuevo puede sumar, nunca restar. La caída tiene que venir de los fundadores, que saben menos
+(más pequeños tras la partida de colonos, o con menos contacto por las guerras). Sin medir todavía.
+
 ## Cartas de pueblo: una aldea crecida se hace pueblo (capa `charters`, bandera 17; fuera del juego y de «all»)
 
 **Por qué.** Diego pidió ascender las aldeas a pueblos de pleno derecho, hasta 12. El paso 1 (entrada siguiente) dejó
