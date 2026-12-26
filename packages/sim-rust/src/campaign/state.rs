@@ -125,6 +125,9 @@ pub struct CampaignOptions {
     /// Town charters (`data/world/charters.json`): a grown hamlet becomes a town of its own, up to
     /// `MAX_TOWNS`. Needs hamlets.
     pub charters: bool,
+    /// Districts (`data/world/districts.json`): a town and the towns chartered out of it keep the
+    /// peace, share hazard chances by head and pass on their laws. Needs charters.
+    pub districts: bool,
     /// Living ecology (`data/world/ecology.json`): fish stocks and woods that regrow and can be
     /// over-harvested.
     pub ecology: bool,
@@ -178,6 +181,7 @@ impl CampaignOptions {
         wounds: true,
         largesse: true,
         charters: false,
+        districts: false,
         ecology: true,
         mint: false,
         price_signal: false,
@@ -420,6 +424,7 @@ impl World {
             campaign.wounds_on = options.wounds;
             campaign.largesse_on = options.largesse && campaign.polity;
             campaign.charters_on = options.charters && options.hamlets;
+            campaign.districts_on = options.districts && campaign.charters_on;
             campaign.ecology_on = options.ecology;
             campaign.mint_on = options.mint && options.economy && campaign.polity;
             campaign.mint_found(founders);
@@ -489,6 +494,7 @@ mod tests {
             wounds: false,
             largesse: false,
             charters: false,
+            districts: false,
             ecology: false,
             mint: false,
             price_signal: false,

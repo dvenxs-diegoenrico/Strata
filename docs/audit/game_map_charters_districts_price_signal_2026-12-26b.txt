@@ -1,0 +1,80 @@
+50 semillas desde 1 · 100 años · mapa juego · reglas careers,trade,state,justice,rumors,unrest,polity,council,rebellion,diplomacy,migration,funerals,floods,spoilage,epidemics,volcano,fire,damage,aftermath,economy,traits,codes,discoveries,later_eras,letters,politics,learned_health,treasury,posito,hamlets,building,husbandry,wounds,largesse,charters,ecology,districts,price_signal · gentle · mediana 33447 ms/partida, p95 46951 ms, 1004 días/s · pared 428169 ms
+finales    civil_war 820‰ · deposition 20‰ · famine 60‰ · riot_cycle 60‰ · continuity 40‰
+medicina   medicine.t0 1000‰ (año 0) · medicine.t1 1000‰ (año 2) · medicine.t2 1000‰ (año 6) · medicine.t3 1000‰ (año 29) · medicine.t4 1000‰ (año 75) · medicine.t5 700‰ (año 90) · medicine.t6 100‰ (año 98)
+eras       origins-frontier 1000‰ (año 0) · agrarian-civic 1000‰ (año 17) · mercantile-industrial 1000‰ (año 62) · grid-broadcast 980‰ (año 82) · internet-network 600‰ (año 94) · automated-bio 0‰ (año -) · strata-horizon 40‰ (año 99)
+era final  origins-frontier 0‰ · agrarian-civic 0‰ · mercantile-industrial 20‰ · grid-broadcast 380‰ · internet-network 560‰ · automated-bio 0‰ · strata-horizon 40‰
+técnicas   craft.iron_tools 1000‰ (año 17) · agriculture.rotation 1000‰ (año 10) · trade.weights 1000‰ (año 16) · letters.writing 1000‰ (año 13) · craft.masonry 1000‰ (año 32) · agriculture.heavy_plough 1000‰ (año 27) · letters.written_law 1000‰ (año 25) · trade.bookkeeping 1000‰ (año 33) · agriculture.watermill 1000‰ (año 61) · trade.charts 1000‰ (año 59) · letters.schools 1000‰ (año 65) · letters.printing 1000‰ (año 75) · craft.steam_engine 1000‰ (año 79) · trade.banking 1000‰ (año 79) · craft.electricity 980‰ (año 80) · letters.broadcast 980‰ (año 80) · agriculture.fertilizer 1000‰ (año 82) · craft.computing 640‰ (año 94) · letters.networks 640‰ (año 94) · trade.global_markets 640‰ (año 94) · craft.automation 220‰ (año 97) · agriculture.biotech 640‰ (año 94) · letters.synthesis 220‰ (año 97) · letters.tally 1000‰ (año 3) · letters.seals 1000‰ (año 6) · letters.alphabet 1000‰ (año 17) · letters.parchment 1000‰ (año 25) · letters.archive 1000‰ (año 65) · letters.paper 1000‰ (año 71) · letters.gazette 1000‰ (año 76) · letters.public_school 1000‰ (año 78)
+rangos     rank 1 1000‰ · rank 2 1000‰ · rank 3 1000‰ · rank 4 1000‰ · rank 5 1000‰ · rank 6 1000‰
+en rango   rank 1 493‰ · rank 2 254‰ · rank 3 152‰ · rank 4 80‰ · rank 5 15‰ · rank 6 4‰
+estatutos  gravamen de riqueza a 500 ‰ del tipo base 0‰ · gravamen de riqueza a 1000 ‰ del tipo base 401‰ · gravamen de riqueza a 1500 ‰ del tipo base 598‰ · arancel a mercaderes a 0 ‰ de la venta 233‰ · arancel a mercaderes a 50 ‰ de la venta 68‰ · arancel a mercaderes a 150 ‰ de la venta 697‰ · gasto en obras a 100 ‰ de lo que excede la reserva 0‰ · gasto en obras a 300 ‰ de lo que excede la reserva 1‰ · gasto en obras a 600 ‰ de lo que excede la reserva 998‰ · presupuesto de la guardia a 1 monedas por habitante y mes 465‰ · presupuesto de la guardia a 3 monedas por habitante y mes 292‰ · presupuesto de la guardia a 6 monedas por habitante y mes 242‰
+                   mediana       p90       mín       máx
+population            4540      4938      2417      5439
+deaths                4215      4828      3215      5167
+hunger_deaths          645       823       452      1012
+riots                   38        85        10       114
+depositions             16        32         3        38
+risings                  8        19         0        30
+wars                     8        13         2        16
+migrants                61       165         0       317
+median_wealth          538      1066       231      1533
+gini_permille          719       751       656       792
+top10_percent           51        57        43        64
+price_max              200       384        80       400
+medicine_tier            5         5         4         6
+discoveries_gained       194       231       114       249
+discoveries_lost        24        37         8        48
+literacy_permille       515       776       160       846
+distinct_town_sets         4         6         2         8
+precio     sube en 814 de 1244 años de sequía · baja en 3235 de 3822 años de buena cosecha tras carestía · media 70 con menos de 60 días de grano, 20 con 180 o más
+10 avisos:
+  DOMINANT    ending civil_war — 41/50 (820‰)
+  NOT_BUILT   ending line_extinct — designed, no rule in the sim can produce it
+  NOT_BUILT   ending institution_dissolves — designed, no rule in the sim can produce it
+  DEAD        era automated-bio — 0/50 (0‰)
+  DEAD        statute gravamen de riqueza a 500 ‰ del tipo base — 0/595 (0‰)
+  DOMINANT    statute arancel a mercaderes a 150 ‰ de la venta — 415/595 (697‰)
+  DEAD        statute gasto en obras a 100 ‰ de lo que excede la reserva — 0/595 (0‰)
+  DEAD        statute gasto en obras a 300 ‰ de lo que excede la reserva — 1/595 (1‰)
+  DOMINANT    statute gasto en obras a 600 ‰ de lo que excede la reserva — 594/595 (998‰)
+  PRICE_SWING economy grain price — highest month over 10× the lowest · semillas [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 16, 20, 21, 28, 29, 31, 32, 38, 39, 40, 42, 43, 45, 47, 48]
+censo de sucesos por 1000 personas-año desde la primera carta · fundadores 3705306 · promovidos 1590037 personas-año
+  suceso            fundadores  promovidos
+  Birth                  41.48       45.41
+  Blight                  0.18        0.37
+  Bond                   77.01       83.37
+  Career                 31.77       29.94
+  Charter                 0.00        0.21
+  Crime                  38.45       27.05
+  Death                  19.00       17.13
+  Diplomacy               0.95        0.00
+  Discovery               1.15        2.51
+  Ecology                 0.28        0.03
+  Epidemic                0.53        0.34
+  Fire                    0.35        0.21
+  Flood                   0.78        0.29
+  Funeral                18.98       17.08
+  Granary                 3.03        8.12
+  Hamlet                  0.18        0.15
+  Harvest                28.63       59.72
+  Hunger                642.41     1237.02
+  Illness                57.40       48.64
+  Justice                10.06        4.43
+  Law                     0.23        0.59
+  Levy                   25.21       15.80
+  Marriage               10.94       10.36
+  Politics                0.30        1.13
+  Price                   4.89       12.34
+  Rebuild                 0.26        0.16
+  Recovery               65.35       52.39
+  Relief                  0.04        0.01
+  Relocation              0.04        0.04
+  Rumor                  40.69       24.93
+  SeaArrival             15.59       19.64
+  SeaDeparture           20.66        7.81
+  Shortage               26.26       33.56
+  Unrest                  0.70        4.08
+  Volcano                 0.06        0.00
+  War                     0.15        0.63
+  Weather                 2.34        4.86
+  WeatherWarning          0.59        0.39
+informe: docs/audit/game_map_charters_districts_price_signal_2026-12-26b.json

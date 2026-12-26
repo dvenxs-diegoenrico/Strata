@@ -1,5 +1,55 @@
 # STRATA — progress log
 
+## Comarcas (capa `districts`, bandera 23) y la señal de precio traída a main (bandera 18)
+
+**Por qué.** Diego pidió tres cosas: fusionar la acuñación, traer a main la regla de precio de la otra sesión y empezar
+los cuatro arreglos del barrido que hizo la sesión de reglas de era sobre los pueblos con carta (guerras 4,5 veces más
+frecuentes por habitante, desastres al doble, leyes votadas nueve veces más, secciones del informe sin los pueblos nuevos).
+
+**Traído.** `strata/price-signal` se fusionó tal cual (sus commits intactos): el precio del grano sigue los días de grano
+que quedan (opción `price_signal`, bandera 18, fuera del juego). Convive con `mint` (21), `ecology` (22) y `districts`
+(23); sus pruebas, su guardado congelado y las de formato pasan. `strata/land` (`arable`, 19) no se trajo: nadie lo pidió.
+
+**Construido: comarcas.** Un pueblo y los que nacen de él con carta son una comarca (`Campaign::district`, ya existía).
+Con la capa (`campaign/districts.rs`, `data/world/districts.json`; necesita `charters`; sin dados propios):
+1. **Paz dentro de la comarca**: ningún pueblo declara la guerra a otro de su comarca, y solo declara el pueblo madre.
+2. **Desastres por cabeza**: la probabilidad anual de incendio, epidemia y riada de un pueblo es la de siempre por su
+   parte de los vecinos de la comarca (`hazard_shares`), así que la comarca entera sufre lo que sufría un pueblo. La plaga
+   de los campos es la del pueblo madre, el mismo día.
+3. **Leyes heredadas**: el primer gobernante de un pueblo nuevo empieza con las leyes que tiene ese día el pueblo madre,
+   no con las del rasgo. (La ronda ya se pagaba cada mes en todos los pueblos; no había nada que arreglar ahí.)
+4. **Informe**: las cuatro secciones de `strata-report` que recorrían solo los cinco pueblos fundadores (ronda,
+   descontento, gobierno, consejo) siguen ahora `town_count()`; línea «Comarcas» con la capa.
+Bandera nueva y no un cambio dentro de `charters`: así las partidas guardadas con cartas se repiten igual (regla 6).
+
+**Arreglo de paso.** `weather.rs` comparaba en modo depuración la lluvia recién tirada con el pronóstico, que en un
+pueblo ascendido es copia del de su madre: cualquier partida con cartas que cruzara un año con un pueblo nuevo paraba en
+compilaciones de depuración (lo destapó la prueba del juego al entrar la ecología). Ahora compara solo los fundadores.
+
+**Medido** (50 semillas × 100 años, mapa del juego, `all` más lo indicado; `docs/audit/game_map_charters*_2026-12-26b.*`):
+
+| | cartas | + comarcas | + comarcas + señal de precio |
+|---|---|---|---|
+| Guerras (mediana) | 15 | 10 | 8 |
+| Motines / destituciones | 58 / 18 | 52 / 16 | 38 / 16 |
+| Población mediana (peor semilla) | 3746 (1839) | 4254 (2002) | 4540 (2417) |
+| Muertes de hambre | 755 | 678 | 645 |
+| Finales: guerra civil / ciclo de motines / continuidad (‰) | 740 / 160 / 20 | 680 / 200 / 60 | 820 / 60 / 40 |
+| Riqueza mediana por hogar | 534 | 447 | 538 |
+| Precio máximo del pan | 68 | 68 | 80-400 |
+
+**Lectura.** Las comarcas quitan un tercio de las guerras y dan 500 habitantes más; con la señal de precio los motines
+bajan otro cuarto. Pero el final de guerra civil sigue dominando (68-82 %): las rebeliones de los pueblos nuevos no
+vienen de las guerras ni de los desastres. Las cartas siguen fuera del juego.
+
+**Preguntas abiertas.** (1) Por qué se alzan los pueblos nuevos: queda la pobreza del hogar mediano (447-538 monedas
+contra unas 1 000 sin cartas) y la desigualdad dentro del pueblo nuevo, sin explicar. (2) Con la señal de precio el
+final de guerra civil sube aunque bajen los motines; no está mirado. (3) El volcán sigue sin alcanzar a los pueblos
+nuevos. (4) `island_of` sigue siendo pública y solo vale para los fundadores (`Campaign::island` es la que hay que usar).
+
+**Siguiente.** Medir con el censo de sucesos de la auditoría qué queda distinto por habitante entre fundadores y
+ascendidos con comarcas puestas; después la desigualdad del pueblo nuevo.
+
 ## Acuñación e inflación, y la balanza del comercio (capa `mint`, bandera 21; fuera del juego y de «all»)
 
 **Por qué.** Diego pidió seguir la pista de por qué los pueblos nuevos se empobrecen y añadir inflación, oferta y

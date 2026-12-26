@@ -41,6 +41,7 @@ const REBELLION: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    districts: false,
     ecology: false,
     mint: false,
     price_signal: false,

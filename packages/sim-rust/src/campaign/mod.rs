@@ -22,6 +22,7 @@ mod damage;
 mod diplomacy;
 mod discoveries;
 mod discovery_view;
+mod districts;
 mod ecology;
 mod economy;
 mod epidemics;
@@ -508,6 +509,8 @@ pub struct Campaign {
     largesse_on: bool,
     /// Town charters (`charters.rs`): the hamlets that became towns.
     charters_on: bool,
+    /// Districts (`districts.rs`).
+    districts_on: bool,
     /// Minting (`mint.rs`): coin not yet issued, what each town struck and when, and the coin
     /// the game started with.
     mint_on: bool,
@@ -700,6 +703,7 @@ impl Campaign {
             posito_totals: posito::PositoTotals::default(),
             largesse_on: false,
             charters_on: false,
+            districts_on: false,
             mint_on: false,
             mint_vault: 0,
             mint_start: 0,

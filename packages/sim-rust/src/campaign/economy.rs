@@ -177,7 +177,7 @@ impl Campaign {
         let rule = rules();
         let year = self.day / DAYS_PER_YEAR;
         let active = (year.saturating_sub(2)..=year).any(|y| {
-            Self::blight_start(seed, town, y)
+            Self::blight_start(seed, self.blight_town(town), y)
                 .is_some_and(|start| self.day >= start && self.day < start + rule.blight_days)
         });
         if active {
@@ -194,7 +194,7 @@ impl Campaign {
         }
         let year = self.day / DAYS_PER_YEAR;
         for town in 0..self.town_count {
-            if Self::blight_start(world.seed(), town, year) == Some(self.day) {
+            if Self::blight_start(world.seed(), self.blight_town(town), year) == Some(self.day) {
                 self.event_add(
                     EventKind::Blight,
                     Some(town),

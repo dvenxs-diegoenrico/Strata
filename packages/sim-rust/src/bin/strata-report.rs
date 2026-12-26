@@ -10,7 +10,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--mint] [--price-signal] [--ecology] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--districts] [--mint] [--price-signal] [--ecology] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -60,6 +60,7 @@ struct Options {
     wounds: bool,
     largesse: bool,
     charters: bool,
+    districts: bool,
     ecology: bool,
     mint: bool,
     price_signal: bool,
@@ -125,6 +126,7 @@ fn options() -> Result<Option<Options>, String> {
         wounds: false,
         largesse: false,
         charters: false,
+        districts: false,
         ecology: false,
         mint: false,
         price_signal: false,
@@ -205,6 +207,7 @@ fn options() -> Result<Option<Options>, String> {
                 options.wounds |= game.wounds;
                 options.largesse |= game.largesse;
                 options.charters |= game.charters;
+                options.districts |= game.districts;
                 options.ecology |= game.ecology;
                 options.mint |= game.mint;
                 options.price_signal |= game.price_signal;
@@ -253,6 +256,7 @@ fn options() -> Result<Option<Options>, String> {
             "--wounds" => options.wounds = true,
             "--largesse" => options.largesse = true,
             "--charters" => options.charters = true,
+            "--districts" => options.districts = true,
             "--ecology" => options.ecology = true,
             "--mint" => options.mint = true,
             "--price-signal" => options.price_signal = true,
@@ -380,7 +384,7 @@ fn print_justice(campaign: &strata_sim::campaign::Campaign) {
         totals.evaders_caught,
         totals.fines,
         totals.watch_paid,
-        (0..strata_sim::demo_world::TOWN_COUNT).map(|town| campaign.watch_level(town)).collect::<Vec<_>>()
+        (0..campaign.town_count()).map(|town| campaign.watch_level(town)).collect::<Vec<_>>()
     );
 }
 
@@ -404,7 +408,7 @@ fn print_unrest(campaign: &strata_sim::campaign::Campaign) {
         totals.protests,
         totals.riots,
         totals.looted,
-        (0..strata_sim::demo_world::TOWN_COUNT)
+        (0..campaign.town_count())
             .map(|town| campaign.unrest(town))
             .collect::<Vec<_>>()
     );
@@ -416,7 +420,7 @@ fn print_polity(campaign: &strata_sim::campaign::Campaign) {
         "Gobierno · {} herencias · {} designaciones · {} destituciones · {} cambios de gravamen",
         totals.heirs, totals.appointed, totals.depositions, totals.law_changes
     );
-    for town in 0..strata_sim::demo_world::TOWN_COUNT {
+    for town in 0..campaign.town_count() {
         if let Some(seat) = campaign.seat(town) {
             println!(
                 "{:>14} gobernante {} · legitimidad {} · gravamen {} ‰ · desde el día {}",
@@ -436,7 +440,7 @@ fn print_council(campaign: &strata_sim::campaign::Campaign) {
         totals.referendums,
         totals.referendums_failed
     );
-    for town in 0..strata_sim::demo_world::TOWN_COUNT {
+    for town in 0..campaign.town_count() {
         let (clout, seat) = (campaign.clout(town), campaign.seat(town));
         println!(
             "{:>14} peso {:?} ‰ de {:?} · leyes {:?}",
@@ -653,6 +657,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 wounds: options.wounds,
                 largesse: options.largesse,
                 charters: options.charters,
+                districts: options.districts,
                 ecology: options.ecology,
                 mint: options.mint,
                 price_signal: options.price_signal,
@@ -861,6 +866,20 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     (wood * 100).checked_div(wood_full).unwrap_or(0)
                 );
             }
+        }
+        if campaign.districts_enabled() {
+            let districts: Vec<String> = (0..campaign.town_count())
+                .filter(|&town| campaign.district(town) == town)
+                .map(|head| {
+                    campaign
+                        .district_towns(head)
+                        .into_iter()
+                        .map(|town| TOWN_NAMES[town])
+                        .collect::<Vec<_>>()
+                        .join(" + ")
+                })
+                .collect();
+            println!("Comarcas · {}", districts.join(" · "));
         }
         if campaign.mint_enabled() {
             let t = campaign.mint_totals();

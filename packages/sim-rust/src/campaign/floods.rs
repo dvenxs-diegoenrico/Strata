@@ -112,13 +112,15 @@ impl Campaign {
             for town in 0..self.town_count {
                 world.towns[town].weather += std::mem::take(&mut self.silt[town]);
             }
+            let shares = self.hazard_shares(world);
             let rng = world.rng.stream("campaign.flood").expect("flood stream");
             for town in 0..self.town_count {
                 if u64::from(roll(rng, 1_000))
                     >= self.ecology_flood_chance(
                         town,
                         self.trait_flood_chance(town, rule.chance_permille),
-                    )
+                    ) * shares[town]
+                        / 1_000
                 {
                     continue;
                 }

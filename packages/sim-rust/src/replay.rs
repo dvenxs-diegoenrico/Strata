@@ -545,6 +545,7 @@ struct Save<'a> {
     /// Accession largesse (needs the polity); only layout 2 can record it.
     largesse: bool,
     charters: bool,
+    districts: bool,
     /// Living ecology; only layout 2 can record it.
     ecology: bool,
     mint: bool,
@@ -693,6 +694,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         wounds: false,
         largesse: false,
         charters: false,
+        districts: false,
         ecology: false,
         mint: false,
         price_signal: false,
@@ -730,6 +732,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         wounds,
         largesse,
         charters,
+        districts,
         ecology,
         mint,
         price_signal,
@@ -853,6 +856,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
             wounds,
             largesse,
             charters,
+            districts,
             ecology,
             mint,
             price_signal,
