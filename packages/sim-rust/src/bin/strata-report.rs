@@ -10,7 +10,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--ecology] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -60,6 +60,7 @@ struct Options {
     wounds: bool,
     largesse: bool,
     charters: bool,
+    ecology: bool,
     land: bool,
     offices: bool,
     stats: bool,
@@ -122,6 +123,7 @@ fn options() -> Result<Option<Options>, String> {
         wounds: false,
         largesse: false,
         charters: false,
+        ecology: false,
         stats: false,
         stories: false,
         scene: false,
@@ -199,6 +201,7 @@ fn options() -> Result<Option<Options>, String> {
                 options.wounds |= game.wounds;
                 options.largesse |= game.largesse;
                 options.charters |= game.charters;
+                options.ecology |= game.ecology;
             }
             "--careers" => options.careers = true,
             "--trade" => options.trade = true,
@@ -244,6 +247,7 @@ fn options() -> Result<Option<Options>, String> {
             "--wounds" => options.wounds = true,
             "--largesse" => options.largesse = true,
             "--charters" => options.charters = true,
+            "--ecology" => options.ecology = true,
             "--land" => options.land = true,
             "--offices" => options.offices = true,
             "--stories" => options.stories = true,
@@ -631,6 +635,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 wounds: options.wounds,
                 largesse: options.largesse,
                 charters: options.charters,
+                ecology: options.ecology,
             },
         )
     };
@@ -820,6 +825,23 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if campaign.wounds_enabled() {
             println!("Heridos en desastres · {}", campaign.wound_totals().wounded);
+        }
+        if campaign.ecology_enabled() {
+            let t = campaign.ecology_totals();
+            println!(
+                "Ecología · {} raciones de pesca · {} vedas y {} reaperturas · {} de leña y madera, {} quemado · {} montes pelados",
+                t.fish_caught, t.closures, t.reopenings, t.wood_used, t.wood_burnt, t.bared
+            );
+            for town in 0..campaign.town_count() {
+                let ((fish, fish_full), (wood, wood_full)) =
+                    (campaign.fish_stock(town), campaign.forest(town));
+                println!(
+                    "  {} · pesca al {} % · monte al {} %",
+                    TOWN_NAMES[town],
+                    (fish * 100).checked_div(fish_full).unwrap_or(0),
+                    (wood * 100).checked_div(wood_full).unwrap_or(0)
+                );
+            }
         }
         if campaign.charters_enabled() {
             let t = campaign.charter_totals();

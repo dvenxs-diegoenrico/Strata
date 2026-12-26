@@ -41,6 +41,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    ecology: false,
     codes: false,
 };
 const GOSSIP: CampaignOptions = CampaignOptions {
@@ -76,6 +77,7 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    ecology: false,
     codes: false,
     ..REVOLT
 };

@@ -199,6 +199,7 @@ impl Campaign {
         };
         self.markets[town].grain -= lost as u32;
         self.safe_until[town] = self.day + rule.fuel_years * DAYS_PER_YEAR;
+        self.forest_burn(town, blaze.severity);
         let permille = rule.death_permille_per_severity * u64::from(blaze.severity);
         let permille = if blaze.firebreak {
             permille * (100 - rule.firebreak_death_cut_percent) / 100

@@ -128,6 +128,64 @@ aerogenerador de 9,9 m puesto en el sitio del molino. Diego pidió una regla par
 ninguna pasa de la era 5 (Internet y redes, años 86 a 100, en 11 de ellas). Depende del ritmo de los descubrimientos
 (`data/world/discoveries.json`). Abierto: acelerar las últimas eras, alargar la partida o dejarlo como está.
 
+## Censo de sucesos en la auditoría (fundadores frente a promovidos)
+
+`strata-audit` añade, en partidas con pueblos promovidos, un censo (`src/audit/census.rs`): sucesos por tipo y por 1000
+personas-año desde la primera carta, en pueblos fundadores y en promovidos. Sirve para ver qué capas no llegan a un pueblo
+nuevo (un cero) y qué se tira por pueblo y no por persona (un múltiplo): con `all,charters`, 4 semillas, incendios 0,77
+frente a 1,11, guerras 0,19 frente a 0,45, sucesos de hambre 671 frente a 1011. Sin pueblos promovidos el informe no
+cambia ni un byte. Es la medida que la sesión de las aldeas usará para sus arreglos (diplomacia por distrito, dados de
+desastres, primeros estatutos y guardia).
+
+## Ecología viva: la pesca y los montes se agotan y vuelven (capa `ecology`, bandera 22)
+
+**Por qué.** El usuario pidió trabajar el modelo biológico y natural, empezando por la ecología (DESIGN §3.4) y siguiendo
+con las enfermedades, los ciclos del clima y la dieta. Hasta ahora los caladeros y la madera de un pueblo eran números
+que el mapa fijaba para siempre: un pueblo pescaba lo mismo cien años y no había montes.
+
+**Construido** (`campaign/ecology.rs`, `campaign/ecology/forest.rs`, `data/world/ecology.json`, opción `ecology`,
+bandera 22 de la disposición 2 —salió una hora con la 20, pero esa es la duración de la partida en la rama de partidas largas, con una partida congelada; la 18, 19 y 21 son de `price_signal`, `arable` y `mint`, aún en sus ramas—, suceso `Ecology`;
+activa en el juego y en `all`; sin dados):
+- **Pesca.** Cada caladero tiene una población de peces que crece en curva logística (rápido a media carga, despacio casi
+  vacío o casi lleno). La captura ya no tiene el tope fijo de medio caladero al día: el tope sube al 150 % y la captura
+  se escala con lo espeso que está el pescado (entera por encima de la mitad, luego en proporción). El caladero devuelve
+  para siempre el 70 % del tope antiguo; lo que pase de ahí se come la población. Por debajo de la mitad el pueblo lo
+  nota («las redes vuelven a medio llenar»); por debajo del 20 % los pescadores acuerdan una **veda** y pescan al 30 %
+  hasta que la población pasa del 60 %. Un 3 % nunca muere, así que el pescado puede volver.
+- **Montes.** El monte de cada pueblo (la madera de su terreno, con un mínimo) da leña a cada vecino cada mes y madera a
+  cada casa que se empieza; un incendio del pueblo quema parte. Crece en logística a escala de décadas. Las laderas
+  peladas no frenan la lluvia: la probabilidad de riada sube hasta un 50 % según el monte perdido.
+- Cada suceso tiene por causa el anterior del mismo caladero o monte, así que «¿Por qué?» recorre la historia.
+- `strata-report` añade una sección «Ecología»; con `--ecology` suelta para probarla sola.
+
+**Lo que se ve** (semillas 1 y 42). Durante medio siglo, con pueblos de 100-250 vecinos, no pasa nada. Al crecer la
+isla, los pueblos grandes vacían sus caladeros hacia los años 60-75, vedan, el pescado vuelve en unos 8-10 años, reabren
+y lo vuelven a agotar: 6-11 vedas por siglo. Los montes clarean despacio (del 100 % al 60-90 %); un pueblo sin apenas
+madera (Cenizal, semilla 1) se queda pelado en el año 96.
+
+**Medido** (100 semillas, mapa del juego, `all` sin y con ecología; `docs/audit/game_map_ecology_2026-12-26.*` guarda
+las 50 primeras):
+
+| | Sin ecología | Con ecología |
+|---|---|---|
+| Población (mediana / peor semilla) | 2556 / 1117 | 2607 / 1012 |
+| Muertes por hambre (mediana) | 525 | 529 |
+| Motines (mediana) | 27 | 31,5 |
+| Riadas (media) | 55,5 | 58,4 |
+| Continuidad / guerra civil (‰) | 320 / 330 | 410 / 290 |
+| Hambruna / ciclo de motines (‰) | 80 / 260 | 130 / 140 |
+
+La isla en conjunto queda igual; la pesca era el 4-10 % de la comida. Sin la capa, todo se reproduce byte a byte.
+
+**Prueba de la cosecha.** `economy.rs` pedía una cosecha del 100-110 % del consumo; la isla cae en 104-111 % según la
+semilla, y con la ecología la semilla 2 da 111 %. El usuario ya había aprobado subir el techo a 112 el 2026-12-25 (entonces
+no hizo falta); ahora se aplica.
+
+**Decisiones.** La veda es automática (los pescadores la acuerdan); un estatuto del concejo que la adelante o la niegue
+queda para más adelante. La falta de leña todavía no enferma a nadie: irá con la ecología de las enfermedades.
+
+**Siguiente** (pedido por el usuario): ecología de las enfermedades, ciclos del clima, dieta.
+
 ## Por qué los pueblos con carta acaban mal; dádivas para su primer gobernante
 
 **Construido.** El primer gobernante de un pueblo con carta (el que se sienta «al constituirse el gobierno») da dádivas de

@@ -43,6 +43,7 @@ const BASE: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    ecology: false,
 };
 const ERA: CampaignOptions = CampaignOptions {
     era_rules: true,
