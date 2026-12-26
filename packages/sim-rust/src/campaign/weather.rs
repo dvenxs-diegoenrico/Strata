@@ -204,7 +204,8 @@ impl Campaign {
                 .expect("weather stream");
             let year = self.day / DAYS_PER_YEAR;
             let yields = annual_yield(rng, world.seed, year);
-            debug_assert_eq!(yields, self.weather.next_yield);
+            // Only the founding towns are rolled; a promoted town's forecast is its parent's.
+            debug_assert_eq!(yields[..TOWN_COUNT], self.weather.next_yield[..TOWN_COUNT]);
             self.weather.next_day += DAYS_PER_YEAR;
             self.weather.next_yield = annual_yield(&mut rng.clone(), world.seed, year + 1);
             let mut yields = yields;
