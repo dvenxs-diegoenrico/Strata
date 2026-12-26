@@ -580,7 +580,12 @@ pub fn strayed(piece: &Piece, seconds: f32) -> (Point, f32) {
         return (piece.at, piece.yaw);
     }
     let own = piece.at[0] * 7.3 + piece.at[2] * 3.1 + piece.beat as f32;
-    let (a, b) = (seconds * 0.11 + own, seconds * 0.07 + own * 1.7);
+    // It goes a stretch of its path and stops, goes and stops: `bout` is how far along its
+    // stretches it has got, easing in and out of each.
+    let (stretch, part) = bout(piece, seconds);
+    let eased = part * part * (3.0 - 2.0 * part);
+    let along = (stretch + eased) * BOUT * 0.11;
+    let (a, b) = (along + own, along * 0.64 + own * 1.7);
     let at = [
         piece.at[0] + reach * a.sin(),
         piece.at[1],
@@ -589,6 +594,24 @@ pub fn strayed(piece: &Piece, seconds: f32) -> (Point, f32) {
     // It faces the way it is going.
     let (dx, dz) = (0.11 * a.cos(), -0.07 * b.sin());
     (at, (-dx).atan2(dz))
+}
+
+/// How long an animal's round of walking and stopping lasts, in seconds, and how much of it
+/// is spent on the move.
+const BOUT: f32 = 14.0;
+const ON_THE_MOVE: f32 = 0.45;
+
+/// Which stretch of its wandering an animal is on, and how far through it (1 once it has
+/// stopped to graze or peck).
+fn bout(piece: &Piece, seconds: f32) -> (f32, f32) {
+    let own = (piece.at[0] * 3.7 + piece.at[2] * 5.3 + piece.beat as f32 * 0.61).rem_euclid(1.0);
+    let rounds = seconds / BOUT + own;
+    (rounds.floor(), (rounds.fract() / ON_THE_MOVE).min(1.0))
+}
+
+/// Whether a wandering animal is walking at this moment, and not stopped where it got to.
+pub fn walking(piece: &Piece, seconds: f32) -> bool {
+    roam(piece.model) > 0.0 && seconds != 0.0 && bout(piece, seconds).1 < 1.0
 }
 
 /// The pieces moved from their flat tiles onto the land as it really lies.
@@ -621,7 +644,13 @@ pub fn mesh_on(
     let mut stock = Stock::new(palette);
     let mut out = ReliefMesh::default();
     for piece in pieces {
-        let at_step = step.map(|step| (step + piece.beat) % motion::STEPS);
+        // An animal on the move is drawn walking; stopped, at what it does standing.
+        let gait = if walking(piece, seconds) {
+            motion::WALKING
+        } else {
+            0
+        };
+        let at_step = step.map(|step| ((step + piece.beat) % motion::STEPS) | gait);
         let life = match piece.coat {
             Coat::Worn(wear) => (crate::kit::stages::PARTS, wear),
             _ => (crate::kit::stages::PARTS, 0),
@@ -1037,10 +1066,16 @@ mod tests {
                 assert!(yaw.is_finite());
                 places.push(at);
             }
+            // It gets about: it is found in many places over the minutes, and it also stops
+            // (it walks in bouts now, where it used to drift without ever standing).
+            let mut distinct = places.clone();
+            distinct.dedup();
             assert!(
-                places.windows(2).all(|pair| pair[0] != pair[1]),
-                "{model} stands still"
+                distinct.len() > 40,
+                "{model} stands still: {}",
+                distinct.len()
             );
+            assert!(distinct.len() < places.len(), "{model} never stops");
             // Slowly: between two drawings it moves less than a tenth of its range.
             let (near, _) = strayed(&piece, 10.0);
             let (next, _) = strayed(&piece, 10.0 + 1.0 / 12.0);
@@ -1273,6 +1308,86 @@ mod tests {
         );
         assert_ne!(aged, young);
         assert_eq!(kit::bounds(&aged), kit::bounds(&young));
+    }
+
+    #[test]
+    fn a_wandering_animal_walks_in_bouts_and_steps_while_it_walks() {
+        let palette = Palette::load().unwrap();
+        let sheep = Piece {
+            model: "animal_sheep",
+            at: [3.0, 0.2, -2.0],
+            yaw: 0.4,
+            beat: 5,
+            scale: 1.0,
+            coat: Coat::Grown,
+        };
+        // Over a few minutes it is sometimes walking and sometimes stopped, and it only
+        // changes place while it walks.
+        let (mut walked, mut stood) = (0, 0);
+        for tick in 0..600 {
+            let seconds = 1.0 + tick as f32 * 0.5;
+            let (here, _) = strayed(&sheep, seconds);
+            let (next, _) = strayed(&sheep, seconds + 0.25);
+            let moved = (next[0] - here[0]).hypot(next[2] - here[2]);
+            if walking(&sheep, seconds) && walking(&sheep, seconds + 0.25) {
+                walked += 1;
+            } else if !walking(&sheep, seconds) && !walking(&sheep, seconds + 0.25) {
+                stood += 1;
+                assert!(moved < 1e-6, "it slides {moved} while it grazes");
+            }
+            // Never a jump: the path eases into and out of each stretch.
+            assert!(moved < 0.01, "it jumps {moved}");
+            assert!(
+                (here[0] - sheep.at[0]).hypot(here[2] - sheep.at[2]) <= roam(sheep.model) * 1.5
+            );
+        }
+        assert!(
+            walked > 100 && stood > 100,
+            "{walked} walking, {stood} stopped"
+        );
+        // What stays put never walks.
+        let well = Piece {
+            model: "prop_well",
+            ..sheep
+        };
+        assert!((0..50).all(|k| !walking(&well, k as f32)));
+        // Walking is its own drawing: legs apart, head up, and it differs step to step.
+        for id in ["animal_sheep", "animal_hen"] {
+            let model = kit::find(id).unwrap();
+            let standing = motion::build_at(model, &palette, 3);
+            let stepping = motion::build_at(model, &palette, 3 + motion::WALKING);
+            assert_ne!(standing, stepping, "{id} walks as it stands");
+            assert_ne!(
+                stepping,
+                motion::build_at(model, &palette, 6 + motion::WALKING),
+                "{id} walks without moving its legs"
+            );
+            // The walk closes its loop and never sinks a hoof in the ground.
+            assert_eq!(
+                motion::build_at(model, &palette, motion::WALKING),
+                motion::build_at(model, &palette, motion::WALKING + motion::STEPS)
+            );
+            for step in 0..motion::STEPS {
+                let low = kit::bounds(&motion::build_at(model, &palette, step + motion::WALKING)).0;
+                assert!(low[1] > -1e-4, "{id} sinks at step {step}: {}", low[1]);
+            }
+        }
+        // The flock's mesh uses it: the same sheep, walking and stopped, is drawn differently.
+        let moving = (0..200)
+            .map(|k| 1.0 + k as f32 * 0.5)
+            .find(|&t| walking(&sheep, t))
+            .unwrap();
+        let still = (0..200)
+            .map(|k| 1.0 + k as f32 * 0.5)
+            .find(|&t| !walking(&sheep, t))
+            .unwrap();
+        let count = |seconds| mesh_at(&palette, &[sheep], Some(2), seconds);
+        assert_ne!(
+            kit::bounds(&count(moving)).1[1] - strayed(&sheep, moving).0[1],
+            0.0
+        );
+        assert_ne!(count(moving).positions.len(), 0);
+        assert_ne!(count(still), count(moving));
     }
 
     fn only_with(terrain: &Terrain, climate: &Climate, houses: &Houses, town: usize) -> Vec<Piece> {

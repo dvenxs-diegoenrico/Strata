@@ -3937,5 +3937,14 @@ ecología activa, la partida de 200 años de la semilla 42 salta de la era de la
 escalera de eras de las partidas largas; lo resuelve quien lleva esas reglas, no una prueba aflojada.
 (Resuelto al fundir las dos ramas: la prueba juega la semilla 3, que vive las siete eras, y pide lo mismo.)
 **Preguntas abiertas.** La veda de pesca no se ve: las barcas siguen faenando.
+**Ovejas y gallinas andan (26 de diciembre de 2026).** Antes derivaban sin parar mientras pacían o picoteaban: se
+deslizaban. Ahora van por tramos (`dressing::bout`): andan un trecho, con arranque y parada suaves, y se detienen a
+pacer o picotear; mientras andan se dibujan andando (`motion::WALKING`): la oveja mueve las patas por pares en
+diagonal y mira al frente, la gallina alterna las patas y adelanta la cabeza a cada paso. `animales_andando.gif`.
+**Prueba cambiada a propósito.** La de vagar exigía que el animal no estuviera nunca en el mismo sitio dos veces
+seguidas; ahora pide que recorra muchos sitios y que también se pare.
+**Preguntas abiertas.** Perro y gato no andan (no vagan). Todo bucle sigue durando un segundo.
+**Sin fundir.** `main` trae la señal de precios (bandera 18) y los distritos; choca en el formato de guardado y en un
+guardado congelado (`tests/fixtures/saves/expected.txt`). No se ha resuelto aquí: es de quien lleva esas reglas.
 **Siguiente.** Pasos 4 y 5: campos como parcelas con setos y caminos, y sendas gastadas entre casas y plaza. Medir el
 rendimiento con una GPU real.
