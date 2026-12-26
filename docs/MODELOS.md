@@ -413,7 +413,7 @@ no llega a cambiar. Se calcula con el día y las eras vividas (`Campaign::era_hi
 partida cargada enseña las mismas calles a medio hacer.
 
 `--era 1-7` enseña un aspecto sin esperar (solo en capturas). En una partida cambia solo: `tests/era_crossing.rs` juega
-la semilla 9 sin esa opción y pasa por las siete eras (años 16, 48, 71, 92, 100 y 105), comprobando en cada cruce que las
+la semilla 3 sin esa opción y pasa por las siete eras (años 16, 66, 91, 107, 118 y 124), comprobando en cada cruce que las
 calles pasan por los dos aspectos y por el andamio, y que al acabar no queda nada del anterior.
 
 **Gestos e interacciones** (`people.rs`: `Act`, `enliven`; `plaza_viva.gif`, `poses.png`). Lo que hace cada persona

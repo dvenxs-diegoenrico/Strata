@@ -17,7 +17,13 @@
 obra (tres años), porque antes conviven los dos aspectos. Pide además que las calles pasen por esa mezcla y por el andamio, y que
 al final todas las casas estén en el nuevo.
 
-**Visto** en la semilla 42 sin opción de aspecto: los cruces de los años 23 y 94 (`pueblo_cambia_de_era.png`).
+**Visto** en la semilla 42 sin opción de aspecto, antes de mezclar la ecología: los cruces de los años 23 y 94
+(`pueblo_cambia_de_era.png`).
+
+**Mezclada `main`** (ecología viva y censo): la duración guarda la bandera 20 y la ecología la 22. Dos pruebas de la vista
+fallaron al mezclar. (1) La semilla 9 salta ahora la era de Internet, así que `era_crossing` usa la 3, que vive las siete; pide lo
+mismo que antes. (2) Una comprobación de depuración de `weather.rs` comparaba el pronóstico de un pueblo promovido, que tiene la
+lluvia de su pueblo madre, con la tirada sin corregir: ahora se corrige primero y se compara entero. Ninguna regla cambia.
 
 **Límites.** La ropa y los barcos siguen cambiando con la era, de golpe. Una casa abandonada tiene un solo dibujo, de teja roja,
 en todas las eras: ya era así, y se nota entre las de paja. No se ha probado en un navegador real, solo que compila.
