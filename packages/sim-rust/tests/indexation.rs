@@ -4,8 +4,9 @@ use strata_sim::demo_world::{World, TOWN_COUNT};
 use strata_sim::replay;
 
 const DAYS: u32 = 336;
-const ON: CampaignOptions = CampaignOptions {
-    indexation: true,
+const ON: CampaignOptions = CampaignOptions::GAME;
+const OFF: CampaignOptions = CampaignOptions {
+    indexation: false,
     ..CampaignOptions::GAME
 };
 
@@ -24,10 +25,11 @@ fn cheapest(rows: &[EconomyMonth]) -> u32 {
         .unwrap()
 }
 
+/// On in new games and in the Lab's `all`; without it amounts stay in founders' coins.
 #[test]
-fn indexation_is_out_of_the_game_until_it_is_calibrated() {
-    const { assert!(!CampaignOptions::GAME.indexation && !CampaignOptions::ALL.indexation) };
-    let world = game(42, 30, CampaignOptions::GAME);
+fn indexation_is_in_the_game_and_does_nothing_when_off() {
+    const { assert!(CampaignOptions::GAME.indexation && CampaignOptions::ALL.indexation) };
+    let world = game(42, 30, OFF);
     assert_eq!(world.campaign().unwrap().coin_index(), 1_000);
 }
 
@@ -60,7 +62,7 @@ fn bread_gets_cheaper_as_the_coin_per_head_falls() {
     );
     assert!(late >= 4, "never under the data's floor");
     // Without the layer bread cannot sell under 20 however little coin each household holds.
-    let plain = game(42, 100, CampaignOptions::GAME);
+    let plain = game(42, 100, OFF);
     let series = plain.campaign().unwrap().economy_series();
     assert_eq!(cheapest(&series[series.len() - 120..]), 20);
 }
@@ -85,7 +87,7 @@ fn coins_are_conserved_and_the_game_replays_with_extra_flag_25() {
         .unwrap()
         .events()
         .eq(restored.campaign().unwrap().events()));
-    let off = replay::encode(&game(5, 3, CampaignOptions::GAME));
+    let off = replay::encode(&game(5, 3, OFF));
     assert_eq!(
         u32::from_le_bytes(off[28..32].try_into().unwrap()) >> 25 & 1,
         0
@@ -99,7 +101,7 @@ fn chartered_towns_rise_up_less_when_amounts_follow_the_coin() {
     let chartered = CampaignOptions {
         charters: true,
         districts: true,
-        ..CampaignOptions::GAME
+        ..OFF
     };
     let indexed = CampaignOptions {
         indexation: true,

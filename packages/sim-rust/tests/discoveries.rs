@@ -26,6 +26,8 @@ const ON: CampaignOptions = CampaignOptions {
     price_signal: false,
     ecology: false,
     diseases: false,
+    indexation: false,
+    climate: false,
     ..CampaignOptions::ALL
 };
 
