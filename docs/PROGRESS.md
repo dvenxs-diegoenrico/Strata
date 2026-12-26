@@ -56,7 +56,9 @@ pero no la demuestra. Se pedía que no bajara más de 10 puntos, y no baja.
 regenerado la partida congelada `game_price_signal`; las demás son las mismas byte a byte.
 
 **Con cartas de pueblo.** `price_response` cuenta los pueblos en uso y deja fuera los huecos vacíos y el año en que nace un
-pueblo. Las dos capas juntas no se han medido.
+pueblo. Tampoco compara ya con un año en que el pueblo estuvo vacío: los informes de 50 semillas son anteriores a ese
+cambio, que en 12 partidas con la capa apagada quita un solo año-pueblo, y ninguno con ella. Las dos capas juntas no se
+han medido.
 
 **Prueba cambiada a propósito.** `save_format` comprueba que se rechazan los bits de guardado sin dueño; el 18 ya lo
 tiene, así que la lista empieza ahora en el 19, como hizo cada capa anterior. Ningún hash ni partida congelada cambia.
