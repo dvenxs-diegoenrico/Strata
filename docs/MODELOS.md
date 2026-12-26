@@ -408,8 +408,8 @@ dibujo tal como se hizo.
 
 `--era 1-4` enseña un aspecto sin esperar (solo en capturas). En una partida cambia solo: `tests/era_crossing.rs` juega
 la semilla 4 sin esa opción hasta la industria (año 54) y la electricidad (año 77) y comprueba que cambian edificios,
-patios, plaza y gente. **El aspecto de las eras 6-7 no se alcanza hoy jugando**: en 42 semillas de 100 años ninguna pasa
-de la era 5. Es cosa del ritmo de los descubrimientos (`data/world/discoveries.json`), no de la vista.
+patios, plaza y gente. El aspecto de las eras 6-7 se alcanza en las partidas de 200 años, las nuevas desde
+el 2026-12-26 (año mediano 117; `docs/audit/game_map_200_years_2026-12-26.txt`); en las de 100 años, nunca.
 
 **Gestos e interacciones** (`people.rs`: `Act`, `enliven`; `plaza_viva.gif`, `poses.png`). Lo que hace cada persona
 sale de la actividad que le da la simulación; quien está enfermo, hambriento o cargando su ración sigue como antes.

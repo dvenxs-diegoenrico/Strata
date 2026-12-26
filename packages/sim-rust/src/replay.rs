@@ -7,7 +7,10 @@ use crate::hash::Hasher;
 use crate::terrain::MapRules;
 
 mod format2;
+mod loading;
 pub use format2::Fidelity;
+pub use loading::Loading;
+use loading::Orders;
 
 const MAGIC: &[u8; 8] = b"STRATAR\0";
 // Bump this when simulation rules change; old commands must never silently produce another world.
@@ -497,14 +500,9 @@ pub fn restore(bytes: &[u8]) -> Result<World, &'static str> {
 /// Loads a save and says whether it reached the same world it was saved in (format 2 records a
 /// digest of it; older saves cannot tell).
 pub fn restore_checked(bytes: &[u8]) -> Result<(World, Fidelity), &'static str> {
-    if bytes.starts_with(format2::MAGIC) {
-        let (save, expected) = format2::read(bytes)?;
-        let world = replay(save)?;
-        let fidelity = expected.judge(&world);
-        Ok((world, fidelity))
-    } else {
-        Ok((replay(read_legacy(bytes)?)?, Fidelity::Unverified))
-    }
+    let mut loading = Loading::new(bytes)?;
+    while !loading.step()? {}
+    loading.finish()
 }
 
 /// A save's header, read from either layout, and its command records.
@@ -699,8 +697,9 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
     })
 }
 
-/// Rebuilds the world a save describes: checks its layers and dates, then replays its commands.
-fn replay(save: Save<'_>) -> Result<World, &'static str> {
+/// The world a save describes on its first day, with its layers and dates checked, ready to replay
+/// its commands.
+fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading, &'static str> {
     let Save {
         version,
         map_tags,
@@ -806,7 +805,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         return Err("Población o fecha de partida inválida.");
     }
 
-    let mut world = if daily {
+    let world = if daily {
         let options = CampaignOptions {
             careers,
             trade,
@@ -872,75 +871,18 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
     } else {
         World::new(seed, founders)
     };
-    let pair_base = pair_base(charters);
-    for encoded in records.chunks_exact(record_bytes) {
-        let tick = word(encoded);
-        if !valid_tick(tick, target_tick, cadence) || tick < world.tick() {
-            return Err("Fecha de orden inválida.");
-        }
-        let (tag, target) = if record_bytes == LEGACY_ORDER_BYTES {
-            (encoded[5], usize::from(encoded[4]))
-        } else {
-            (encoded[4], word(&encoded[5..]) as usize)
-        };
-        advance_to(&mut world, tick)?;
-        let tag = if !map_tags && version == SETTLEMENT_RULESET {
-            match tag {
-                11 => FOUNDING_TAG,
-                12 => BUILD_TAG,
-                _ => tag,
-            }
-        } else {
-            tag
-        };
-        match tag {
-            0 => world.decree(target, Decree::Bless)?,
-            1 => world.decree(target, Decree::Drought)?,
-            2 if !daily && record_bytes == ORDER_BYTES => {
-                world.choose_life(target, LifeAction::Help)?
-            }
-            3 if !daily && record_bytes == ORDER_BYTES => {
-                world.choose_life(target, LifeAction::Rest)?
-            }
-            4 if version >= MONTHLY_RULESET => world.decree(target, Decree::Shelter)?,
-            5 if version >= MONTHLY_RULESET => world.decree(target, Decree::Families)?,
-            6 if version >= SUPPLY_RULESET => {
-                world.send_grain(target / pair_base, target % pair_base)?;
-            }
-            7 if version >= SUPPLY_RULESET => world.open_rations(target)?,
-            8 if version >= WELL_RULESET => world.irrigate(target)?,
-            13 if version >= FLOOD_RULESET => world.build_dikes(target)?,
-            14 if version >= EPIDEMIC_RULESET => world.quarantine(target)?,
-            15 if version >= VOLCANO_RULESET => world.evacuate(target)?,
-            200 if version >= FIRE_RULESET => world.cut_firebreak(target)?,
-            12 if version >= CAREER_RULESET => world.choose_track(target >> 3, target & 7)?,
-            LAND_CAREER_TAG if land && !offices => world.choose_track(target >> 4, target & 15)?,
-            OFFICE_CAREER_TAG if offices => world.choose_track(target >> 5, target & 31)?,
-            CHOICE_TAG if version >= CARD_RULESET => world.choose_card(target >> 3, target & 7)?,
-            9 if version >= RELOCATION_RULESET => {
-                world.relocate_household(target / pair_base, target % pair_base)?;
-            }
-            10 if version >= SHIPPING_RULESET => {
-                world.send_sea_grain(target / pair_base, target % pair_base)?;
-            }
-            201 if daily && version >= LINEAGE_RULESET => world.follow(target)?,
-            FOUNDING_TAG if version >= SETTLEMENT_RULESET && tick == 0 => {
-                world.found_puerto(target)?
-            }
-            BUILD_TAG if version >= SETTLEMENT_RULESET => {
-                world.build_puerto(target / 2, WorkKind::ALL[target % 2])?;
-            }
-            16.. if daily => world.decide(
-                target,
-                *Activity::ALL
-                    .get((tag - 16) as usize)
-                    .ok_or("Actividad desconocida.")?,
-            )?,
-            _ => return Err("Orden desconocida."),
-        }
-    }
-    advance_to(&mut world, target_tick)?;
-    Ok(world)
+    let orders = Orders {
+        version,
+        daily,
+        map_tags,
+        land,
+        offices,
+        pair_base: pair_base(charters),
+        cadence,
+        record_bytes,
+        records: records.to_vec(),
+    };
+    Ok(Loading::at_start(world, orders, target_tick, expected))
 }
 
 /// Summary of the world a save reaches: date, people, money and the shape of the chronicle (day,
@@ -981,17 +923,6 @@ pub fn state_digest(world: &World) -> [u32; 2] {
         }
     }
     hasher.digest_parts()
-}
-
-fn advance_to(world: &mut World, tick: u32) -> Result<(), &'static str> {
-    while world.tick() < tick && !world.finished() {
-        world.advance_day();
-    }
-    if world.tick() == tick {
-        Ok(())
-    } else {
-        Err("La partida terminó antes de la fecha guardada.")
-    }
 }
 
 fn valid_tick(tick: u32, max: u32, cadence: u32) -> bool {

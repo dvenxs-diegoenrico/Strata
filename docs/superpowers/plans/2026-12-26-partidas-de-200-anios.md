@@ -69,6 +69,7 @@
 
 **Files:** Modify `apps/bevy/src/sim.rs`, `packages/panels/src/{menu,tutorial}.rs`, `apps/bevy/tests/headless.rs`.
 
-- [ ] Test: a new game ends in month 2 400; a loaded classic save still ends in 1 200.
-- [ ] Call `use_end_month(LONG_END_MONTH)` where a new game starts. Texts: "Guía cinco pueblos durante doscientos años." and "Tu meta al cabo de 200 años".
-- [ ] `cargo test -p strata-bevy`, browser build. Commit and push.
+- [x] Test: a new game ends in month 2 400; a loaded classic save still ends in 1 200.
+- [x] Call `use_end_month(LONG_END_MONTH)` where a new game starts. Texts: "Guía cinco pueblos durante doscientos años." and "Tu meta al cabo de 200 años".
+- [x] Added on Diego's answer: loads go in steps with a progress sheet (`replay/loading.rs`, `tests/loading.rs`), before the switch.
+- [x] `cargo test -p strata-bevy`; the browser version only compiled (`cargo check`), not run. Commit and push.

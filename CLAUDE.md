@@ -101,8 +101,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - Game length (`campaign/length.rs`, layout-2 extra flag 20 plus one header word with the last month): a game ends at year
   100 (`END_MONTH`) unless `World::use_end_month(LONG_END_MONTH)` makes it 200 before its first day. Rules ask
   `Campaign::end_day`, never a constant. In a long game an era can ask for other techniques (`longRequires` in
-  `discoveries.json`: the automation era needs medicine T5, not T6). **The game still starts 100-year games** until the
-  user has seen the 200-year audit. The tools play a long game only when `--years` is over 100.
+  `discoveries.json`: the automation era needs medicine T5, not T6). The game starts 200-year games
+  (`apps/bevy/src/sim.rs`, since 2026-12-26); a loaded save keeps its own length. A load replays the whole game, so it goes
+  in steps (`replay::Loading`, `save::Loading`) and `game::step_load` draws its progress. The tools play a long game only when `--years` is over 100.
 - `campaign/scene.rs` + `data/world/scene.json`: what an onlooker sees and no rule reads. Houses with the days
   their works start and end (`dwellings`), the dead of each disaster until burial (`casualties`, `unburied`) and herds
   with their young (`herd`). No save flag of its own: by itself it must never change a person, a coin, an event or

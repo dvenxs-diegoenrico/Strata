@@ -3,13 +3,15 @@
 //! them with Bevy UI and carries out what they ask (a new island, a load, a save).
 use std::collections::BTreeSet;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use bevy::input::keyboard::{Key, KeyboardInput};
+use bevy::platform::time::Instant;
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
 use bevy::window::PrimaryWindow;
 use strata_panels::menu::{self, Choice, Order, Title};
-use strata_panels::save;
+use strata_panels::save::{self, Loading, Progress, Slot};
 use strata_panels::tutorial::{Stage, Step};
 use strata_panels::{Action, Kind, View};
 
@@ -36,6 +38,9 @@ pub struct Game {
     /// F9 was pressed once and loads if pressed again before this time: loading drops what was
     /// not saved, so it asks first.
     load_armed_until: Option<f64>,
+    /// A save being played again. The game in play stays until it is whole.
+    loading: Option<Loading>,
+    loading_drawn: Option<Progress>,
     title_drawn: Option<Title>,
     tour_drawn: Option<(Stage, bool)>,
 }
@@ -55,6 +60,8 @@ impl Game {
             card_later: None,
             founding: false,
             load_armed_until: None,
+            loading: None,
+            loading_drawn: None,
             title_drawn: None,
             tour_drawn: None,
         }
@@ -77,6 +84,29 @@ impl Game {
                 now,
             );
         }
+    }
+
+    /// How far the load under way got.
+    pub fn loading(&self) -> Option<Progress> {
+        self.loading.as_ref().map(Loading::progress)
+    }
+
+    /// Play on the game just loaded.
+    fn enter(&mut self, slot: Slot, sim: &mut Sim, panels: &mut Panels, now: f64) {
+        sim.replace(slot.world);
+        self.watched = slot.watched;
+        // A save from before Puerto was founded (older versions allowed it) asks for the site
+        // again instead of leaving the island without Puerto.
+        self.founding = sim
+            .world()
+            .campaign()
+            .is_some_and(|campaign| campaign.can_found_puerto());
+        self.card_later = None;
+        self.tour = None;
+        self.title.open = false;
+        self.title.started = true;
+        panels.view = self.founding.then(|| View::new(Kind::Works, 0));
+        self.tell(slot.notice.unwrap_or("Partida cargada."), now);
     }
 
     fn tell(&mut self, text: impl Into<String>, now: f64) {
@@ -112,25 +142,8 @@ impl Game {
                 }
             }
             Order::Load => {
-                let loaded =
-                    storage::read(self.slot.as_deref()).and_then(|bytes| save::decode(&bytes));
-                match loaded {
-                    Ok(slot) => {
-                        sim.replace(slot.world);
-                        self.watched = slot.watched;
-                        // A save from before Puerto was founded (older versions allowed it) asks
-                        // for the site again instead of leaving the island without Puerto.
-                        self.founding = sim
-                            .world()
-                            .campaign()
-                            .is_some_and(|campaign| campaign.can_found_puerto());
-                        self.card_later = None;
-                        self.tour = None;
-                        self.title.open = false;
-                        self.title.started = true;
-                        panels.view = self.founding.then(|| View::new(Kind::Works, 0));
-                        self.tell(slot.notice.unwrap_or("Partida cargada."), now);
-                    }
+                match storage::read(self.slot.as_deref()).and_then(|bytes| Loading::new(&bytes)) {
+                    Ok(loading) => self.loading = Some(loading),
                     Err(reason) => self.tell(reason, now),
                 }
             }
@@ -232,6 +245,55 @@ mod storage {
     }
 }
 
+/// Run condition: no save is being loaded, so keys, clicks and the clock work.
+pub fn not_loading(game: Res<Game>) -> bool {
+    game.loading.is_none()
+}
+
+/// How long a frame spends on a load: long enough that drawing costs little of it, short enough
+/// that the window answers.
+const LOAD_SLICE: Duration = Duration::from_millis(80);
+
+/// Goes on with the load under way, one slice a frame. Escape drops it and the game in play goes on.
+pub fn step_load(
+    mut keys: ResMut<ButtonInput<KeyCode>>,
+    time: Res<Time<Real>>,
+    mut game: ResMut<Game>,
+    mut sim: ResMut<Sim>,
+    mut panels: ResMut<Panels>,
+    mut clock: ResMut<SimClock>,
+) {
+    if game.loading.is_none() {
+        return;
+    }
+    let now = time.elapsed_secs_f64();
+    clock.remainder = 0.0;
+    if keys.just_pressed(KeyCode::Escape) {
+        keys.clear_just_pressed(KeyCode::Escape);
+        game.loading = None;
+        game.tell("Carga cancelada.", now);
+        return;
+    }
+    let Some(mut loading) = game.loading.take() else {
+        return;
+    };
+    let start = Instant::now();
+    let done = loop {
+        match loading.step() {
+            Ok(false) if start.elapsed() < LOAD_SLICE => {}
+            other => break other,
+        }
+    };
+    match done {
+        Ok(false) => game.loading = Some(loading),
+        Ok(true) => match loading.finish() {
+            Ok(slot) => game.enter(slot, &mut sim, &mut panels, now),
+            Err(reason) => game.tell(reason, now),
+        },
+        Err(reason) => game.tell(reason, now),
+    }
+}
+
 /// Run condition: the island lives while neither the menu nor the guide's welcome is on screen.
 pub fn running(game: Res<Game>) -> bool {
     !game.title.open && !game.welcoming() && !game.founding
@@ -239,7 +301,10 @@ pub fn running(game: Res<Game>) -> bool {
 
 /// Run condition: the camera moves only when nothing covers the island.
 pub fn free_view(game: Res<Game>, panels: Res<Panels>) -> bool {
-    !game.title.open && !game.welcoming() && (!panels.is_open() || panels.docked())
+    game.loading.is_none()
+        && !game.title.open
+        && !game.welcoming()
+        && (!panels.is_open() || panels.docked())
 }
 
 /// Run condition: the time keys work outside the menu.
@@ -256,6 +321,9 @@ pub struct TitleRoot;
 
 #[derive(Component)]
 pub struct TourRoot;
+
+#[derive(Component)]
+pub struct LoadingRoot;
 
 /// A seed for "Semilla al azar". The clock is only a source of variety here; the world it starts
 /// is still fully decided by the seed.
@@ -514,6 +582,77 @@ pub fn draw_title(
             ..default()
         },
         ChildOf(column),
+    ));
+}
+
+/// The sheet of a load under way: which year it plays again, over everything else.
+pub fn draw_loading(
+    mut commands: Commands,
+    font: Option<Res<UiFont>>,
+    mut game: ResMut<Game>,
+    roots: Query<Entity, With<LoadingRoot>>,
+) {
+    let want = game.loading();
+    if want == game.loading_drawn {
+        return;
+    }
+    for root in &roots {
+        commands.entity(root).despawn();
+    }
+    game.loading_drawn = want;
+    let Some(progress) = want else {
+        return;
+    };
+    let font = font.map(|f| f.0.clone()).unwrap_or_default();
+    let root = commands
+        .spawn((
+            LoadingRoot,
+            Node {
+                position_type: PositionType::Absolute,
+                width: percent(100),
+                height: percent(100),
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::Center,
+                ..default()
+            },
+            BackgroundColor(BACK.with_alpha(0.6)),
+            GlobalZIndex(40),
+        ))
+        .id();
+    commands.spawn((
+        Node {
+            width: px(520),
+            max_width: percent(94),
+            flex_direction: FlexDirection::Column,
+            padding: UiRect::axes(px(28), px(24)),
+            row_gap: px(14),
+            border: UiRect::all(px(2)),
+            ..default()
+        },
+        BackgroundColor(PANEL),
+        BorderColor::all(GOLD),
+        ChildOf(root),
+        children![
+            words(&font, Progress::HEADING, 14.0, GOLD),
+            words(&font, progress.line(), 21.0, TEXT),
+            (
+                Node {
+                    width: percent(100),
+                    height: px(12),
+                    ..default()
+                },
+                BackgroundColor(EDGE),
+                children![(
+                    Node {
+                        width: percent(progress.percent as f32),
+                        height: percent(100),
+                        ..default()
+                    },
+                    BackgroundColor(GOLD),
+                )],
+            ),
+            words(&font, Progress::HINT, 15.0, MUTED),
+        ],
     ));
 }
 

@@ -1,6 +1,24 @@
 # STRATA — progress log
 
-## Partidas de 200 años: la regla y su medida (bandera 20; el juego sigue en 100) (2026-12-26)
+## El juego dura 200 años y cargar enseña por dónde va (2026-12-26)
+
+**Por qué.** Diego vio la medida de abajo: el segundo siglo más pobre y revuelto se queda como está, y pidió arreglar la
+espera al cargar antes de pasar el juego a 200 años.
+
+**Construido.**
+- **Cargar por pasos** (`replay/loading.rs`): `Loading` repite la partida un día o una orden cada vez, y `restore` son los
+  mismos pasos sin pausa. Los guardados congelados llegan al mismo mundo por los dos caminos (`tests/loading.rs`).
+- **La hoja de carga** (`game::step_load`, `draw_loading`): cada cuadro dedica 80 ms a la carga y luego dibuja el año que va
+  rehaciendo. Mientras, la partida de antes espera sin que corran sus días; Esc cancela y se vuelve a ella.
+- **Las partidas nuevas duran 200 años** (`sim.rs`), y lo dicen el menú y la guía. Un guardado de antes acaba en el año 100.
+- `--captura ... --cargar si` guarda una imagen de la hoja de carga.
+
+**No cambia.** Cargar tarda lo mismo: cerca de un minuto en el año 200. El doble de años cuesta cuatro veces más, no dos, así
+que algo crece con la historia; no se ha buscado qué. Tampoco se ha probado en un navegador real, solo que compila.
+
+**Siguiente.** Los tres aspectos nuevos: Orígenes, Internet y Automatización.
+
+## Partidas de 200 años: la regla y su medida (bandera 20) (2026-12-26)
 
 **Por qué.** Ninguna partida de 100 años pasa de la era 5, así que las dos últimas no se veían nunca. Diego eligió 200 años
 para todas las partidas nuevas (`docs/superpowers/specs/2026-12-26-partidas-de-200-anios-design.md`).
@@ -35,7 +53,7 @@ Medianas; el segundo siglo es el total menos el de la misma semilla a 100 años:
   45 s en el ordenador y 61 s en wasm (Node, el mismo motor que Chrome; no se midió en un navegador), contra 11 y 16 s a
   100 años. La ventana no responde mientras carga.
 
-**Abierto, para Diego.** (1) El segundo siglo es más pobre y mucho más revuelto: ¿es la historia que se quiere? (2) La espera
+**Lo que se preguntó a Diego** (respondido en la entrada de arriba). (1) El segundo siglo es más pobre y mucho más revuelto: ¿es la historia que se quiere? (2) La espera
 al cargar. (3) Con su sí, el juego pasa a 200 años (tarea 4 del plan) y siguen los tres aspectos nuevos.
 
 ## Nada se queda atrás: la regla de las eras en la vista (2026-12-25)

@@ -31,6 +31,7 @@ use strata_bevy::sim::{first_adult, Sim};
 use strata_bevy::wild::WildPlugin;
 use strata_bevy::yard::{self, Yard, YardPlugin};
 use strata_bevy::StrataPlugin;
+use strata_panels::menu::Order;
 use strata_panels::tutorial::Stage;
 use strata_panels::{Command, Kind};
 
@@ -66,6 +67,8 @@ struct Capture {
     crisis: bool,
     /// Show every working building in every town, to see the models in place (`--oficios si`).
     trades: bool,
+    /// Start loading the saved game, to show the sheet of a load under way.
+    load: bool,
 }
 
 fn main() -> AppExit {
@@ -161,6 +164,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     animate: 0,
                     crisis: false,
                     trades: false,
+                    load: false,
                 })
             }
             "--panel" => {
@@ -243,17 +247,17 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     .ok_or("--era espera 1, 2, 3 o 4: el aspecto de las eras 1-2, 3, 4-5 o 6-7")?;
                 strata_bevy::scenery::preview_look(look - 1);
             }
-            "--crisis" | "--oficios" => {
+            "--crisis" | "--oficios" | "--cargar" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 let on = match value.as_str() {
                     "si" => true,
                     "no" => false,
-                    _ => return Err("--crisis y --oficios esperan si o no"),
+                    _ => return Err("--crisis, --oficios y --cargar esperan si o no"),
                 };
-                if arg == "--crisis" {
-                    target.crisis = on;
-                } else {
-                    target.trades = on;
+                match arg.as_str() {
+                    "--crisis" => target.crisis = on,
+                    "--oficios" => target.trades = on,
+                    _ => target.load = on,
                 }
             }
             "--animar" => {
@@ -282,7 +286,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--era 1-4]",
+                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-4]",
                 )
             }
         }
@@ -312,6 +316,9 @@ fn capture_frame(
         for mut orbit in &mut cameras {
             orbit.distance = distance;
         }
+    }
+    if *frame > FOUND_FRAME + 2 && std::mem::take(&mut capture.load) {
+        game.carry_out(Order::Load, &mut sim, &mut panels, 0.0);
     }
     if std::mem::take(&mut capture.menu) {
         game.title.open = true;
