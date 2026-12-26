@@ -43,6 +43,7 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     charters: false,
     districts: false,
     empty_hamlets: false,
+    indexation: false,
     ecology: false,
     mint: false,
     price_signal: false,

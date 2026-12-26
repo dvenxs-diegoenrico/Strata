@@ -86,7 +86,7 @@ fn without_the_option_a_hamlets_houses_are_never_left() {
 }
 
 #[test]
-fn it_needs_hamlets_and_replays_from_extra_bit_25() {
+fn it_needs_hamlets_and_replays_from_extra_bit_26() {
     let alone = CampaignOptions {
         hamlets: false,
         ..ON
@@ -107,7 +107,7 @@ fn it_needs_hamlets_and_replays_from_extra_bit_25() {
         assert_eq!(left(&world), options.empty_hamlets);
         let bytes = replay::encode(&world);
         let extra = u32::from_le_bytes(bytes[28..32].try_into().unwrap());
-        assert_eq!(extra >> 25 & 1 == 1, options.empty_hamlets);
+        assert_eq!(extra >> 26 & 1 == 1, options.empty_hamlets);
         let (restored, fidelity) = replay::restore_checked(&bytes).unwrap();
         assert_eq!(fidelity, replay::Fidelity::Verified);
         let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());

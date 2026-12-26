@@ -57,6 +57,32 @@ pub(super) fn fade_percent() -> i64 {
     rules().fade_percent
 }
 
+/// The monthly pushes on a town's unrest, summed over `months`: hunger, the levy the street
+/// felt, the gap between the richest tenth and the rest, resentment after disasters and era
+/// rules; `relief` is what alms took away. A reading for reports: no rule uses the sums.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct UnrestParts {
+    pub months: u32,
+    pub hunger: i64,
+    pub levy: i64,
+    pub gap: i64,
+    pub grievance: i64,
+    pub era: i64,
+    pub relief: i64,
+}
+
+impl UnrestParts {
+    fn add(&mut self, other: Self) {
+        self.months += other.months;
+        self.hunger += other.hunger;
+        self.levy += other.levy;
+        self.gap += other.gap;
+        self.grievance += other.grievance;
+        self.era += other.era;
+        self.relief += other.relief;
+    }
+}
+
 impl Campaign {
     pub fn unrest_enabled(&self) -> bool {
         self.unrest_on
@@ -76,6 +102,11 @@ impl Campaign {
     }
 
     /// Month's end: update each town's unrest from what the month did to it.
+    /// What has pushed and eased the town's unrest, summed over the game (read-only).
+    pub fn unrest_parts(&self, town: usize) -> UnrestParts {
+        self.unrest_parts[town]
+    }
+
     pub(super) fn monthly_unrest(&mut self, world: &World) {
         if !self.unrest_on {
             return;
@@ -102,12 +133,18 @@ impl Campaign {
             let share = (rich * 1_000)
                 .checked_div(all)
                 .map_or(0, |share| share as i64);
-            let pressure = hungry[town] * 1_000 / people * rule.hunger_weight
-                + self.levied[town] as i64 * rule.tax_weight / people
-                + (share - rule.gap_floor).max(0) * rule.gap_weight / 10
-                + self.grievance_pressure(town)
-                + self.era_unrest_pressure(town);
-            let relief = self.relief[town] as i64 * rule.relief_weight / people;
+            let parts = UnrestParts {
+                months: 1,
+                hunger: hungry[town] * 1_000 / people * rule.hunger_weight,
+                levy: self.levied[town] as i64 * rule.tax_weight / people,
+                gap: (share - rule.gap_floor).max(0) * rule.gap_weight / 10,
+                grievance: self.grievance_pressure(town),
+                era: self.era_unrest_pressure(town),
+                relief: self.relief[town] as i64 * rule.relief_weight / people,
+            };
+            let pressure = parts.hunger + parts.levy + parts.gap + parts.grievance + parts.era;
+            let relief = parts.relief;
+            self.unrest_parts[town].add(parts);
             self.levied[town] = 0;
             self.relief[town] = 0;
             let level = (i64::from(self.unrest[town]) * rule.fade_percent / 100 + pressure
@@ -163,12 +200,13 @@ impl Campaign {
             .filter(|&id| self.homes[id].town == town)
             .collect();
         let mut levies = Vec::new();
+        let (poor_below, exempt) = (self.indexed(rule.poor_below), self.indexed(rule.exempt));
         for id in homes {
             let coins = self.homes[id].coins;
-            if coins < rule.poor_below {
+            if coins < poor_below {
                 poor.push(id);
-            } else if coins > rule.exempt {
-                let loot = (coins - rule.exempt) * rule.from_permille / 1_000;
+            } else if coins > exempt {
+                let loot = (coins - exempt) * rule.from_permille / 1_000;
                 levies.push((id, loot));
                 taken += loot;
             }
@@ -255,6 +293,7 @@ mod tests {
             charters: false,
             districts: false,
             empty_hamlets: false,
+            indexation: false,
             ecology: false,
             mint: false,
             price_signal: false,

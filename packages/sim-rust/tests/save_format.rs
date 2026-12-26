@@ -106,8 +106,8 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     // Bits 0-18: traits, codes, era rules, discoveries, land, offices, later eras, letters,
     // politics, learned health, treasury, pósito, hamlets, building, husbandry, wounds, largesse,
     // charters, price signal. Bit 20 is the length of a long game, 21 `mint`, 22 ecology, 23
-    // districts, 24 diseases and 25 empty hamlets; 19 waits for its layer.
-    for bit in (19..32).filter(|bit| !(20..=25).contains(bit)) {
+    // districts, 24 diseases, 25 indexation and 26 empty hamlets; 19 waits for its layer.
+    for bit in (19..32).filter(|bit| !(20..=26).contains(bit)) {
         let forged = with_word(&bytes, EXTRA, word(&bytes, EXTRA) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),

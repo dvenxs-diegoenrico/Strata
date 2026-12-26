@@ -186,6 +186,62 @@ aerogenerador de 9,9 m puesto en el sitio del molino. Diego pidió una regla par
 **Lo que no arregla la vista.** El aspecto de las eras 6-7 no se ve en ninguna partida: en 42 semillas de 100 años,
 ninguna pasa de la era 5 (Internet y redes, años 86 a 100, en 11 de ellas). Depende del ritmo de los descubrimientos
 (`data/world/discoveries.json`). Abierto: acelerar las últimas eras, alargar la partida o dejarlo como está.
+## Por qué se alzan los pueblos nuevos: la moneda por cabeza (capa `indexation`, bandera 25; fuera del juego y de «all»)
+
+**Pregunta de Diego.** «Encuentra por qué se alzan los pueblos nuevos.»
+
+**Cómo se buscó.** Un alzamiento pide tres meses de descontento sobre 500 con legitimidad bajo 400. Se añadió una
+lectura (`Campaign::unrest_parts`, sin bandera; `strata-report` la imprime) que suma lo que empuja y lo que alivia el
+descontento de cada pueblo. Ocho semillas, por pueblo y mes:
+
+| | hambre | gravamen | desigualdad | agravios | socorro |
+|---|---|---|---|---|---|
+| Fundadores, antes de la primera carta | 37 | 6 | 4 | 2 | **160** |
+| Fundadores, después | 69 | 0 | 3 | 2 | **33** |
+| Pueblos con carta | 80 | 0 | 8 | 1 | **9** |
+| Sin cartas, años 1-65 / 66-100 | 39 / 55 | 6 / 0 | 4 / 3 | 2 / 2 | **165 / 24** |
+
+El socorro se hunde al final de **todas** las partidas, con cartas o sin ellas. Los pueblos nuevos no hacen nada mal:
+nacen tarde, cuando la isla ya no socorre a nadie.
+
+**La causa.** La moneda de la isla es fija (2,53 millones) y la gente se triplica: de 1 100 fundadores a 2 700 vecinos, o
+4 500 con cartas. Los jornales son una parte de lo que tienen las casas de los pueblos, así que bajan con la moneda por
+cabeza. Pero las cantidades escritas en monedas no bajaban:
+- el pan no podía venderse a menos de 20 (`price_band` divide la moneda entre los **fundadores**, no entre los vivos);
+- el gravamen de riqueza solo toca a los hogares con más de 15 000, y cada década hay menos (43 hogares al principio, 18
+  al final en la semilla 42): la recaudación por década cae de 440 000 a 114 000 con el triple de gente;
+- las limosnas por década caen de 466 000 a 69 000: por cabeza, doce veces menos;
+- el hogar mediano pasa de 6 900 monedas a 830 con el pan al mismo precio.
+Resultado: hambre con los graneros llenos, tesorerías a cero desde el año 60 y alzamientos.
+
+**Construido.** `campaign/indexation.rs`, `data/world/indexation.json`, opción `indexation` (necesita Estado y economía;
+sin dados; no mueve una moneda). Cada mes calcula la moneda en circulación por vecino vivo frente a la de los fundadores
+(`coin_index`, en ‰, nunca más de 1 000) y multiplica por ella: el suelo y el tope del pan (mínimo 4), las exenciones del
+gravamen de riqueza y del de herencias, las líneas del motín (quién es pobre, qué se respeta) y el coste de la casa. El
+suelo del pan ya seguía la moneda acuñada (`mint`); aquí solo se le añade la gente, para no contarla dos veces.
+
+**Medido** (50 semillas × 100 años, mapa del juego; dos pasadas idénticas en 8; `docs/audit/*_2026-12-26c.*`):
+
+| | `all` | + indexation | cartas + comarcas | + indexation |
+|---|---|---|---|---|
+| Finales: continuidad (‰) | 400 | **720** | 60 | **460** |
+| Finales: guerra civil (‰) | 300 | 140 | 680 | **120** |
+| Motines / destituciones (mediana) | 28 / 9 | 17 / 4 | 52 / 16 | 26 / 8 |
+| Muertes de hambre (mediana) | 530 | 415 | 678 | 608 |
+| Población mediana | 2578 | 2692 | 4254 | 4263 |
+| Riqueza mediana por hogar | 1183 | 2010 | 447 | 1586 |
+
+**Decisiones.** (1) El índice no pasa de 1 000: con tope 3 000, la caída de población de los primeros veinte años subía
+el pan un 40 % y la población mediana bajaba de 2 796 a 2 510 (16 semillas). (2) Bandera nueva, fuera del juego: cambia
+todas las partidas, también sin cartas, y hay que decidirlo aparte.
+
+**Preguntas abiertas.** (1) Los pueblos con carta siguen sin socorro propio (1-10 por mes contra 40-100 en los
+fundadores): no tienen hogares ricos que gravar. Una caja común de la comarca lo arreglaría. (2) Con cartas e indexation
+los finales de hambruna suben a 160 ‰ y la peor semilla tiene 1 724 muertes de hambre: sin mirar. (3) No están
+indexados la cuota de fundar aldea (300), los umbrales de carreras ni el coste del cortafuegos. (4) Sin medir junto a
+`mint`, `price_signal` y `diseases`.
+
+**Siguiente.** Decidir si entra en el juego; después la caja común de la comarca.
 ## Enfermedades con nombre y con causa (capa `diseases`, bandera 24)
 
 **Por qué.** Segundo paso del modelo biológico. La capa de epidemias tenía una sola enfermedad, tirada una vez al año

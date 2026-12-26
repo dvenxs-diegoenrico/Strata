@@ -74,11 +74,11 @@ impl Campaign {
             return true;
         }
         let rule = rules();
-        let cost = if repair {
+        let cost = self.indexed(if repair {
             rule.repair_cost
         } else {
             rule.build_cost
-        };
+        });
         // The household that has waited longest goes first: the lowest number.
         let waiting = self.active_homes.iter().copied().find(|&home| {
             self.homes[home].town == town

@@ -66,11 +66,13 @@ const MINT: u32 = 1 << 21;
 /// Living ecology (`CampaignOptions::ecology`).
 const ECOLOGY: u32 = 1 << 22;
 /// Hamlet houses left empty (`CampaignOptions::empty_hamlets`).
-const EMPTY_HAMLETS: u32 = 1 << 25;
+const EMPTY_HAMLETS: u32 = 1 << 26;
 /// Districts (`CampaignOptions::districts`).
 const DISTRICTS: u32 = 1 << 23;
 /// Disease ecology (`CampaignOptions::diseases`).
 const DISEASES: u32 = 1 << 24;
+/// Indexation (`CampaignOptions::indexation`).
+const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS
     | CODES
     | ERA_RULES
@@ -95,6 +97,7 @@ const KNOWN_EXTRA: u32 = TRAITS
     | ECOLOGY
     | DISTRICTS
     | DISEASES
+    | INDEXATION
     | EMPTY_HAMLETS;
 
 /// Whether a loaded save rebuilt the world it was saved in.
@@ -172,6 +175,7 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.ecology_enabled(), ECOLOGY)
         | bit(campaign.districts_enabled(), DISTRICTS)
         | bit(campaign.diseases_enabled(), DISEASES)
+        | bit(campaign.indexation_enabled(), INDEXATION)
         | bit(campaign.empty_hamlets_enabled(), EMPTY_HAMLETS);
     let era = campaign
         .era_bundle()
@@ -276,6 +280,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         charters: extra & CHARTERS != 0,
         districts: extra & DISTRICTS != 0,
         empty_hamlets: extra & EMPTY_HAMLETS != 0,
+        indexation: extra & INDEXATION != 0,
         mint: extra & MINT != 0,
         ecology: extra & ECOLOGY != 0,
         price_signal: extra & PRICE_SIGNAL != 0,

@@ -1,0 +1,6 @@
+{
+  "note": "Indexation. The island's coin is fixed (minting aside) while its people multiply, so the coin per resident falls through the century; amounts written in coins when there were 1 100 founders then mean something else. With this layer the bread price floor and ceiling, the wealth and estate levy exemptions, the riot thresholds (who is poor, what is spared) and the cost of a house are multiplied by the coin per living resident over the coin per founder at the start, recomputed each month. floorMin is the lowest the bread floor may go; indexMinPermille and indexMaxPermille bound the index.",
+  "floorMin": 4,
+  "indexMinPermille": 150,
+  "indexMaxPermille": 1000
+}
