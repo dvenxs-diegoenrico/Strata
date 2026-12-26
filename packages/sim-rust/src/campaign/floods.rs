@@ -250,6 +250,7 @@ impl Campaign {
                 flood.dikes,
                 Some(event),
             );
+            self.flooded_on[town] = Some(self.day);
             self.register_disaster(
                 town,
                 aftermath::Harm {

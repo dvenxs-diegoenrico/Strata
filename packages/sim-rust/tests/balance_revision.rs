@@ -24,6 +24,8 @@ const LEGACY: CampaignOptions = CampaignOptions {
     charters: false,
     mint: false,
     price_signal: false,
+    ecology: false,
+    diseases: false,
     ..CampaignOptions::ALL
 };
 

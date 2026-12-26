@@ -549,6 +549,8 @@ struct Save<'a> {
     ecology: bool,
     mint: bool,
     price_signal: bool,
+    /// Disease ecology (needs epidemics); only layout 2 can record it.
+    diseases: bool,
     revision: u8,
     /// The last month of the game (`campaign/length.rs`); only layout 2 can record another.
     end_month: u32,
@@ -700,6 +702,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         ecology: false,
         mint: false,
         price_signal: false,
+        diseases: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         end_month: END_MONTH,
         seed,
@@ -741,6 +744,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         ecology,
         mint,
         price_signal,
+        diseases,
         revision,
         end_month,
         seed,
@@ -799,6 +803,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         || politics && !council
         || learned_health && !letters
         || treasury && !state
+        || diseases && !epidemics
         || largesse && !polity
         || price_signal && !economy
         || empty_hamlets && !hamlets
@@ -868,6 +873,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             ecology,
             mint,
             price_signal,
+            diseases,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

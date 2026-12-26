@@ -9,7 +9,7 @@ tenían casas vacías, la mezcla de ropa y barcos solo se había probado con tes
 - **Ropa por dinero y edad** (`renewal::clothes`): cada quinto de riqueza más pobre espera 90 días más y los mayores se cambian
   al final. Cuenta la riqueza del día en que empezó la era (`Campaign::purse_at_era`, de solo lectura), para que nadie vuelva a la
   ropa vieja si se arruina.
-- **Aldeas que se vacían** (opción `empty_hamlets`, bandera extra 24, `--empty-hamlets`): al encoger un pueblo sus aldeas pierden
+- **Aldeas que se vacían** (opción `empty_hamlets`, bandera extra 25, `--empty-hamlets`): al encoger un pueblo sus aldeas pierden
   su parte de las casas, nunca la última, y las casas nuevas ocupan antes los solares caídos. La vista las dibuja con el
   aspecto y el deterioro de cada una. Apagada en el juego y fuera de `all`.
 - **El ratón** (`look::Aim`): la isla se dibuja en una imagen pequeña que se enseña tres veces mayor, y el clic se medía en la
@@ -23,7 +23,7 @@ las partidas guardadas no cambian.
 **Medido** (`strata-audit`, 24 semillas, 100 años, `all` sin y con la opción): islas que acaban en guerra civil, 11 y 13;
 islas que llegan a la quinta era, 7 y 9. Con 24 semillas esa diferencia no distingue la regla del azar.
 
-**Visto.** `ropa_cambia.png` y `barcos_cambian.png` (semilla 42: un velero el día 21542 y un vapor el 21543 en el mismo puerto).
+**Visto.** `ropa_cambia.png` y `barcos_cambian.png` (semilla 42: un velero el día 21542 y un vapor el 21543 en el mismo puerto), tomadas antes de traer `diseases` de main, que mueve las fechas.
 El juego web se abrió en Chromium con WebGPU: menú, partida nueva, fundar Puerto con el ratón y acercar la cámara.
 
 **Límites.** Ese Chromium dibuja sin tarjeta gráfica, a un cuadro por segundo: no mide la velocidad, y no se ha probado en otro
@@ -182,6 +182,53 @@ aerogenerador de 9,9 m puesto en el sitio del molino. Diego pidió una regla par
 **Lo que no arregla la vista.** El aspecto de las eras 6-7 no se ve en ninguna partida: en 42 semillas de 100 años,
 ninguna pasa de la era 5 (Internet y redes, años 86 a 100, en 11 de ellas). Depende del ritmo de los descubrimientos
 (`data/world/discoveries.json`). Abierto: acelerar las últimas eras, alargar la partida o dejarlo como está.
+## Enfermedades con nombre y con causa (capa `diseases`, bandera 24)
+
+**Por qué.** Segundo paso del modelo biológico. La capa de epidemias tenía una sola enfermedad, tirada una vez al año
+por pueblo fuese como fuese el pueblo. DESIGN §3.1 y §3.5 piden enfermedades ligadas al lugar y a las condiciones.
+
+**Construido** (`campaign/diseases.rs`, `data/world/diseases.json`, opción `diseases`, bandera 24 —la 23 la tomaron antes las comarcas—, necesita epidemias;
+activa en el juego y en `all`; reutiliza los sucesos `Epidemic` y `Recovery`):
+- **Viruela**: llega de fuera, se contagia rápido y deja inmunidad de por vida. Vuelve cuando ha crecido una generación
+  sin ella y entonces se lleva a los niños. Los fundadores de 15 años o más llegan inmunes (la pasaron en su tierra).
+- **Disentería**: sigue a las riadas (una riada en el último año) y al hacinamiento, y cede con el saneamiento.
+- **Tercianas**: son de las tierras encharcadas; nadie las contagia, cada mal verano cae enferma parte del pueblo.
+- **Peste**: rara y mortal, más probable con el granero lleno; sin cura.
+- **Pulmonía**: del invierno, peor con los montes clareados (capa `ecology`) y las casas llenas.
+- La probabilidad anual se escala con la gente (por 300 vecinos), así que un pueblo pequeño tiene menos brotes que uno
+  grande y doce pueblos no sufren 2,4 veces las epidemias de cinco.
+- La medicina de la isla trata cada una con la eficacia que sus escalones ya traían para fiebres, flujo, pulmón y
+  viruela, que las epidemias nunca habían usado: una mala escuela mata más y el último escalón vacuna de la viruela.
+- Quien pasa un brote no vuelve a caer mientras dure, deje o no inmunidad la enfermedad. Un barco lleva a otro pueblo
+  solo las que viajan (viruela y peste). Los avisos dicen la enfermedad y, si es local, su causa.
+- `strata-report` añade una sección «Enfermedades»; `--diseases` suelta la activa.
+
+**Dos fallos encontrados al medir.**
+1. Sin la regla del brote, las enfermedades sin inmunidad no se apagaban nunca (los curados recaían): los pueblos vivían
+   en brote permanente y la isla acababa con 300 habitantes.
+2. Con los fundadores sin inmunidad, la viruela barría los pueblos pequeños una y otra vez en los primeros 25 años; la
+   semilla 32 no llegaba a crecer y acababa con 227. Con los adultos fundadores inmunes acaba con 2300.
+
+**Medido** (100 semillas, mapa del juego, `all` sin y con la capa; `docs/audit/game_map_diseases_2026-12-26.*` guarda
+las 50 primeras; determinismo idéntico en dos pasadas):
+
+| | Sin enfermedades con nombre | Con ellas |
+|---|---|---|
+| Población (mediana / peor semilla) | 2607 / 1012 | 2634 / 984 |
+| Muertes en epidemias (mediana / máxima) | 500 / 674 | 688 / 1097 |
+| Muertes en total (mediana) | 3813 | 4017 |
+| Muertes por hambre (mediana) | 529 | 577 |
+| Motines (mediana) | 31,5 | 31 |
+| Continuidad / guerra civil (‰) | 410 / 290 | 430 / 350 |
+
+Semilla 42: 14 brotes de viruela (600 muertos), 40 veranos de tercianas (27), 5 de disentería (45), 4 de pulmonía (32),
+1 de peste (47).
+
+**Preguntas abiertas.** La viruela es con mucho la que más mata hasta que llega la vacuna (pocas islas llegan en cien
+años). La falta de leña aún no cuenta más que para la pulmonía.
+
+**Siguiente:** ciclos del clima, luego dieta.
+
 ## Comarcas (capa `districts`, bandera 23) y la señal de precio traída a main (bandera 18)
 
 **Por qué.** Diego pidió tres cosas: fusionar la acuñación, traer a main la regla de precio de la otra sesión y empezar

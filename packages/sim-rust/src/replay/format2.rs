@@ -66,9 +66,11 @@ const MINT: u32 = 1 << 21;
 /// Living ecology (`CampaignOptions::ecology`).
 const ECOLOGY: u32 = 1 << 22;
 /// Hamlet houses left empty (`CampaignOptions::empty_hamlets`).
-const EMPTY_HAMLETS: u32 = 1 << 24;
+const EMPTY_HAMLETS: u32 = 1 << 25;
 /// Districts (`CampaignOptions::districts`).
 const DISTRICTS: u32 = 1 << 23;
+/// Disease ecology (`CampaignOptions::diseases`).
+const DISEASES: u32 = 1 << 24;
 const KNOWN_EXTRA: u32 = TRAITS
     | CODES
     | ERA_RULES
@@ -92,6 +94,7 @@ const KNOWN_EXTRA: u32 = TRAITS
     | MINT
     | ECOLOGY
     | DISTRICTS
+    | DISEASES
     | EMPTY_HAMLETS;
 
 /// Whether a loaded save rebuilt the world it was saved in.
@@ -168,6 +171,7 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.mint_enabled(), MINT)
         | bit(campaign.ecology_enabled(), ECOLOGY)
         | bit(campaign.districts_enabled(), DISTRICTS)
+        | bit(campaign.diseases_enabled(), DISEASES)
         | bit(campaign.empty_hamlets_enabled(), EMPTY_HAMLETS);
     let era = campaign
         .era_bundle()
@@ -275,6 +279,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         mint: extra & MINT != 0,
         ecology: extra & ECOLOGY != 0,
         price_signal: extra & PRICE_SIGNAL != 0,
+        diseases: extra & DISEASES != 0,
         revision,
         end_month,
         seed: at(1),

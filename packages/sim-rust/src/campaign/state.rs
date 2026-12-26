@@ -140,6 +140,9 @@ pub struct CampaignOptions {
     /// Price signal (`data/world/economy.json`, `priceSignal`): the grain quote follows the days of
     /// grain left in store, with its own ceiling. Needs the economy layer.
     pub price_signal: bool,
+    /// Disease ecology (`data/world/diseases.json`, needs epidemics): named diseases, each with
+    /// its own cause, spread and immunity.
+    pub diseases: bool,
 }
 
 impl CampaignOptions {
@@ -189,6 +192,7 @@ impl CampaignOptions {
         ecology: true,
         mint: false,
         price_signal: false,
+        diseases: true,
     };
 }
 
@@ -434,6 +438,10 @@ impl World {
             campaign.mint_on = options.mint && options.economy && campaign.polity;
             campaign.mint_found(founders);
             campaign.price_signal_on = options.price_signal && options.economy;
+            campaign.diseases_on = options.diseases && campaign.epidemics_on;
+            if campaign.diseases_on {
+                campaign.diseases_found();
+            }
             campaign.learned_health =
                 options.learned_health && options.letters && options.discoveries;
             if options.era_rules {
@@ -504,6 +512,7 @@ mod tests {
             ecology: false,
             mint: false,
             price_signal: false,
+            diseases: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

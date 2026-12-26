@@ -135,11 +135,15 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   flag 22, event `Ecology`): fish stocks and woods regrow on a logistic curve. Over-fishing thins the catch and leads to a
   closed season (veda) until the stock returns; woods give firewood and timber, burn with town fires, and bare slopes
   raise flood chance. No dice. On in the game and `all`.
-- Empty hamlets (`campaign/scene.rs`, option `empty_hamlets`, layout-2 extra flag 24, needs hamlets): when a town shrinks, its
+- Empty hamlets (`campaign/scene.rs`, option `empty_hamlets`, layout-2 extra flag 25, needs hamlets): when a town shrinks, its
   hamlets lose their share of the houses too (never the last one), and new houses fill the plots that wore away. It changes who
   pays for repairs, so it is a rule. Off in the game and out of `all`.
-- Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-23 are taken (16 is `largesse`, kept there by the user's
-  decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`); 24 is
+- Disease ecology (`campaign/diseases.rs`, `data/world/diseases.json`, option `diseases`, layout-2 extra flag 24, needs
+  epidemics): five named diseases (pox, flux, marsh fever, plague, lung sickness), each with its cause (afar, floods and
+  crowding, wet land, full granaries, winter and thin woods), spread, deaths and immunity; chance scales with people; the
+  island's medicine tiers treat them. Rolls come from the epidemic stream. On in the game and `all`.
+- Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-24 are taken (16 is `largesse`, kept there by the user's
+  decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`); 25 is
   `empty_hamlets`. Spoken for on branches: 19 `arable`. Other branches take the next free bit, in the order they reach main; check
   `replay/format2.rs` on main before choosing.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
@@ -220,7 +224,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

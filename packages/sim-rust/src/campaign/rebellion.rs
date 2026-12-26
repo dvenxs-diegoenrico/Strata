@@ -316,6 +316,7 @@ mod tests {
             ecology: false,
             mint: false,
             price_signal: false,
+            diseases: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

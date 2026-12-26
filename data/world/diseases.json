@@ -1,0 +1,41 @@
+{
+  "note": "Disease ecology (DESIGN 3.1 and 3.5; CampaignOptions::diseases, save flag, needs epidemics). The single outbreak rolled once a year per town becomes several named diseases, each with a cause. Every year each town rolls once per disease: basePermille plus what its condition adds (afterFloodPermille if a flood struck in the last year; crowdedPermille if more people than housing; wetPermille scaled by the share of its food that comes from wet land; bareWoodsPermille if its woods are thin or bare, with the ecology layer; fullGranaryPermille if it stores more than a year of grain), times people / referencePeople (a small town has fewer outbreaks), cut by sanitation where sanitation is true, capped at maxChancePermille. warning 'port' is news from afar that may not arrive (hitPermille); 'local' is a sign at home. seedCases people fall ill first, or seedPermille of the town. Each sick person meets contactsPerDay people a day and passes it on with contactPermille; after minDays plus up to spanDays they die (deathBasePermille, plus deathHungerPermille per point of hunger, childExtraPermille under five, oldExtraPermille from oldAge) or recover. immunity: recovered people never catch that disease again, and founders of founderImmuneAge or more arrive immune (they had it where they came from), so it starts as a disease of children. travels: a ship can carry it to another town. medicine: the efficacy key of data/people/medicine.json whose value at the island's medicine tier cuts every death chance (1000 is a vaccine: nobody dies of it); none for the plague.",
+  "referencePeople": 300,
+  "maxChancePermille": 600,
+  "founderImmuneAge": 15,
+  "diseases": [
+    {
+      "id": "pox", "medicine": "pox", "name": "viruela", "warning": "port", "reason": "",
+      "earliestDay": 30, "latestDay": 300, "basePermille": 35, "hitPermille": 700,
+      "seedCases": 3, "contactsPerDay": 2, "contactPermille": 100, "minDays": 10, "spanDays": 8,
+      "deathBasePermille": 100, "deathHungerPermille": 2, "childExtraPermille": 150, "oldAge": 55, "oldExtraPermille": 60,
+      "immunity": true, "travels": true
+    },
+    {
+      "id": "flux", "medicine": "flux", "name": "disentería", "warning": "local", "reason": "las aguas bajan turbias",
+      "earliestDay": 120, "latestDay": 260, "basePermille": 10, "afterFloodPermille": 220, "crowdedPermille": 90, "hitPermille": 800,
+      "seedCases": 4, "contactsPerDay": 3, "contactPermille": 60, "minDays": 6, "spanDays": 6,
+      "deathBasePermille": 40, "deathHungerPermille": 4, "childExtraPermille": 160, "oldAge": 60, "oldExtraPermille": 60,
+      "sanitation": true
+    },
+    {
+      "id": "marsh_fever", "medicine": "fever", "name": "tercianas", "warning": "local", "reason": "los mosquitos suben de las tierras encharcadas",
+      "earliestDay": 150, "latestDay": 250, "basePermille": 0, "wetPermille": 600, "hitPermille": 850,
+      "seedCases": 2, "seedPermille": 50, "contactsPerDay": 0, "contactPermille": 0, "minDays": 12, "spanDays": 16,
+      "deathBasePermille": 15, "deathHungerPermille": 2, "childExtraPermille": 40, "oldAge": 60, "oldExtraPermille": 40
+    },
+    {
+      "id": "plague", "name": "peste", "warning": "port", "reason": "",
+      "earliestDay": 60, "latestDay": 280, "basePermille": 6, "fullGranaryPermille": 14, "hitPermille": 600,
+      "seedCases": 2, "contactsPerDay": 2, "contactPermille": 120, "minDays": 5, "spanDays": 6,
+      "deathBasePermille": 320, "deathHungerPermille": 2, "childExtraPermille": 60, "oldAge": 50, "oldExtraPermille": 100,
+      "travels": true
+    },
+    {
+      "id": "lung", "medicine": "lung", "name": "pulmonía", "warning": "local", "reason": "el frío entra en las casas",
+      "earliestDay": 0, "latestDay": 70, "basePermille": 8, "bareWoodsPermille": 120, "crowdedPermille": 40, "hitPermille": 800,
+      "seedCases": 3, "contactsPerDay": 2, "contactPermille": 70, "minDays": 8, "spanDays": 10,
+      "deathBasePermille": 45, "deathHungerPermille": 3, "childExtraPermille": 80, "oldAge": 55, "oldExtraPermille": 180
+    }
+  ]
+}

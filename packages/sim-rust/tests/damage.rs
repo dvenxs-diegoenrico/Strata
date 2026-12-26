@@ -46,6 +46,7 @@ const BASE: CampaignOptions = CampaignOptions {
     ecology: false,
     mint: false,
     price_signal: false,
+    diseases: false,
     codes: false,
 };
 const DAMAGE: CampaignOptions = CampaignOptions {
@@ -72,6 +73,7 @@ const DAMAGE: CampaignOptions = CampaignOptions {
     ecology: false,
     mint: false,
     price_signal: false,
+    diseases: false,
     codes: false,
     ..BASE
 };
@@ -114,6 +116,7 @@ const FIRE_ONLY: CampaignOptions = CampaignOptions {
     ecology: false,
     mint: false,
     price_signal: false,
+    diseases: false,
     codes: false,
     ..BASE
 };

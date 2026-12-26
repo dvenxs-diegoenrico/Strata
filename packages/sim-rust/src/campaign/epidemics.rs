@@ -69,6 +69,11 @@ pub(super) struct Outbreak {
     /// Sick people and the day their illness ends.
     cases: BTreeMap<usize, u32>,
     dead: u32,
+    /// The named disease (`diseases.rs`); `None` is the single disease of games without them.
+    disease: Option<usize>,
+    /// People who came through this outbreak: they do not catch it again while it lasts, even
+    /// where the disease leaves no lasting immunity. Without this such a disease never burns out.
+    spared: BTreeSet<usize>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -84,7 +89,7 @@ pub struct EpidemicTotals {
 
 impl Outbreak {
     /// An outbreak that arrived by sea and begins today.
-    pub(super) fn imported(town: usize, day: u32, cause: usize) -> Self {
+    pub(super) fn imported(town: usize, day: u32, cause: usize, disease: Option<usize>) -> Self {
         Self {
             town,
             day,
@@ -95,7 +100,30 @@ impl Outbreak {
             first: None,
             cases: BTreeMap::new(),
             dead: 0,
+            disease,
+            spared: BTreeSet::new(),
         }
+    }
+
+    /// A named disease due in a town this year.
+    pub(super) fn named(town: usize, day: u32, hits: bool, disease: usize) -> Self {
+        Self {
+            town,
+            day,
+            hits,
+            started: false,
+            quarantine: false,
+            warning: None,
+            first: None,
+            cases: BTreeMap::new(),
+            dead: 0,
+            disease: Some(disease),
+            spared: BTreeSet::new(),
+        }
+    }
+
+    pub(super) fn disease(&self) -> Option<usize> {
+        self.disease
     }
 
     pub(super) fn sick_count(&self) -> u32 {
@@ -160,7 +188,9 @@ impl Campaign {
             return;
         }
         let rule = rules();
-        if self.day.is_multiple_of(DAYS_PER_YEAR) {
+        if self.day.is_multiple_of(DAYS_PER_YEAR) && self.diseases_on {
+            self.yearly_diseases(world);
+        } else if self.day.is_multiple_of(DAYS_PER_YEAR) {
             let shares = self.hazard_shares(world);
             let rng = world
                 .rng
@@ -183,6 +213,8 @@ impl Campaign {
                     first: None,
                     cases: BTreeMap::new(),
                     dead: 0,
+                    disease: None,
+                    spared: BTreeSet::new(),
                 });
             }
         }
@@ -191,17 +223,16 @@ impl Campaign {
             let mut outbreak = self.outbreaks[index].clone();
             let town = outbreak.town;
             if outbreak.warning.is_none() && self.day + rule.warning_days >= outbreak.day {
-                outbreak.warning = Some(self.event_add(
-                    EventKind::Epidemic,
-                    Some(town),
-                    &[],
-                    None,
-                    format!(
+                let text = match outbreak.disease {
+                    Some(disease) => Self::disease_warning(disease, town, outbreak.day),
+                    None => format!(
                         "Llegan noticias de una enfermedad en un puerto lejano; {} podría sufrir un brote hacia el día {} (no es seguro).",
                         TOWN_NAMES[town],
                         outbreak.day % DAYS_PER_YEAR + 1
                     ),
-                ));
+                };
+                outbreak.warning =
+                    Some(self.event_add(EventKind::Epidemic, Some(town), &[], None, text));
                 self.epidemic_totals.warnings += 1;
             }
             if !outbreak.started && self.day >= outbreak.day && !outbreak.hits {
@@ -237,10 +268,14 @@ impl Campaign {
                     self.outbreaks.remove(index);
                     continue;
                 }
-                for _ in 0..rule.seed_cases.min(residents.len()) {
+                let strain = self.strain_of(&outbreak);
+                let seeds = outbreak
+                    .disease
+                    .map_or(rule.seed_cases, |d| Self::disease_seeds(d, residents.len()));
+                for _ in 0..seeds.min(residents.len()) {
                     let id = residents[roll(rng, residents.len() as u64) as usize];
-                    let until = self.day + rule.min_days + roll(rng, rule.span_days);
-                    if !self.immune.contains(&id)
+                    let until = self.day + strain.min_days + roll(rng, strain.span_days);
+                    if !self.is_immune(outbreak.disease, id)
                         && !self.is_sick(id)
                         && outbreak.cases.insert(id, until).is_none()
                     {
@@ -259,12 +294,20 @@ impl Campaign {
                     &[patient],
                     outbreak.warning,
                     format!(
-                        "Brote en {}: {} es el primer enfermo.",
+                        "Brote{} en {}: {} es el primer enfermo.",
+                        outbreak
+                            .disease
+                            .map_or(String::new(), |d| format!(" de {}", Self::disease_name(d))),
                         TOWN_NAMES[town],
                         world.people[patient].name(patient)
                     ),
                 ));
                 self.epidemic_totals.outbreaks += 1;
+                let cases = outbreak.cases.len() as u32;
+                self.disease_count(outbreak.disease, |t| {
+                    t.outbreaks += 1;
+                    t.infected += cases;
+                });
                 self.outbreaks[index] = outbreak;
                 index += 1;
                 continue;
@@ -303,6 +346,41 @@ impl Campaign {
         }
     }
 
+    fn is_immune(&self, disease: Option<usize>, id: usize) -> bool {
+        match disease {
+            Some(disease) => self.disease_immune(disease, id),
+            None => self.immune.contains(&id),
+        }
+    }
+
+    /// How this outbreak spreads and kills: its named disease, or the single one of the data.
+    fn strain_of(&self, outbreak: &Outbreak) -> diseases::Strain {
+        let rule = rules();
+        match outbreak.disease {
+            Some(disease) => self.strain(disease, outbreak.town),
+            None => diseases::Strain {
+                contacts_per_day: rule.contacts_per_day,
+                contact_permille: rule.contact_permille,
+                min_days: rule.min_days,
+                span_days: rule.span_days,
+                death_base_permille: rule.death_base_permille,
+                death_hunger_permille: rule.death_hunger_permille,
+                child_extra_permille: rule.vulnerable_extra_permille,
+                old_age: rule.vulnerable_age,
+                old_extra_permille: rule.vulnerable_extra_permille,
+            },
+        }
+    }
+
+    /// The disease raging in a town that a ship could carry, if any.
+    pub(super) fn carried_disease(&self, town: usize) -> Option<Option<usize>> {
+        self.outbreaks
+            .iter()
+            .find(|o| o.strikes(town))
+            .map(Outbreak::disease)
+            .filter(|disease| disease.is_none_or(Self::disease_travels))
+    }
+
     /// Whether a person is sick in any outbreak recorded so far (the one being processed is
     /// checked by its caller).
     fn is_sick(&self, id: usize) -> bool {
@@ -319,10 +397,11 @@ impl Campaign {
             .copied()
             .filter(|&id| world.people[id].town == town)
             .collect();
+        let strain = self.strain_of(outbreak);
         let chance = if outbreak.quarantine {
-            rule.contact_permille * (100 - rule.quarantine_cut_percent) / 100
+            strain.contact_permille * (100 - rule.quarantine_cut_percent) / 100
         } else {
-            rule.contact_permille
+            strain.contact_permille
         };
         let sick: Vec<(usize, u32)> = outbreak.cases.iter().map(|(&id, &d)| (id, d)).collect();
         let mut caught = BTreeSet::new();
@@ -340,17 +419,19 @@ impl Campaign {
                 if self.day >= until {
                     let person = &world.people[id];
                     let age_years = person.age(self.day / DAYS_PER_MONTH) / 12;
-                    let mut risk = rule.death_base_permille
-                        + rule.death_hunger_permille * u32::from(self.lives[id].hunger);
-                    if age_years >= rule.vulnerable_age || age_years < 5 {
-                        risk += rule.vulnerable_extra_permille;
+                    let mut risk = strain.death_base_permille
+                        + strain.death_hunger_permille * u32::from(self.lives[id].hunger);
+                    if age_years >= strain.old_age {
+                        risk += strain.old_extra_permille;
+                    } else if age_years < 5 {
+                        risk += strain.child_extra_permille;
                     }
                     finished.push((id, roll(rng, 1_000) < risk.min(950), 0));
                     continue;
                 }
                 let home = self.lives[id].household;
                 let family = self.homes[home].members.clone();
-                for slot in 0..rule.contacts_per_day {
+                for slot in 0..strain.contacts_per_day {
                     let target = if slot == 0 && !family.is_empty() {
                         family[roll(rng, family.len() as u64) as usize]
                     } else if !residents.is_empty() {
@@ -363,7 +444,8 @@ impl Campaign {
                     if world.people[target].died.is_some()
                         || world.people[target].town != town
                         || outbreak.cases.contains_key(&target)
-                        || self.immune.contains(&target)
+                        || self.is_immune(outbreak.disease, target)
+                        || outbreak.spared.contains(&target)
                         || self.is_sick(target)
                         || caught.contains(&target)
                     {
@@ -375,11 +457,13 @@ impl Campaign {
                 }
             }
             for &id in &caught {
-                let until = self.day + rule.min_days + roll(rng, rule.span_days);
+                let until = self.day + strain.min_days + roll(rng, strain.span_days);
                 outbreak.cases.insert(id, until);
                 self.epidemic_totals.infected += 1;
             }
         }
+        let caught = caught.len() as u32;
+        self.disease_count(outbreak.disease, |t| t.infected += caught);
         for (id, dies, _) in finished {
             outbreak.cases.remove(&id);
             if world.people[id].died.is_some() {
@@ -388,20 +472,26 @@ impl Campaign {
             if dies {
                 self.epidemic_totals.dead += 1;
                 outbreak.dead += 1;
+                self.disease_count(outbreak.disease, |t| t.dead += 1);
                 self.die(world, id, DeathCause::Illness, outbreak.first);
             } else {
                 self.epidemic_totals.recovered += 1;
-                self.immune.insert(id);
-                self.event_add(
-                    EventKind::Recovery,
-                    Some(town),
-                    &[id],
-                    outbreak.first,
-                    format!(
-                        "{} se recuperó del brote y ya es inmune.",
-                        world.people[id].name(id)
+                let name = world.people[id].name(id);
+                let text = match outbreak.disease {
+                    None => {
+                        self.immune.insert(id);
+                        format!("{name} se recuperó del brote y ya es inmune.")
+                    }
+                    Some(disease) if self.disease_recovered(disease, id) => format!(
+                        "{name} pasó la {} y ya no volverá a sufrirla.",
+                        Self::disease_name(disease)
                     ),
-                );
+                    Some(disease) => {
+                        outbreak.spared.insert(id);
+                        format!("{name} se recuperó de la {}.", Self::disease_name(disease))
+                    }
+                };
+                self.event_add(EventKind::Recovery, Some(town), &[id], outbreak.first, text);
             }
         }
     }
