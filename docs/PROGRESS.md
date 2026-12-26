@@ -1,5 +1,14 @@
 # STRATA — progress log
 
+## Censo de sucesos en la auditoría (fundadores frente a promovidos)
+
+`strata-audit` añade, en partidas con pueblos promovidos, un censo (`src/audit/census.rs`): sucesos por tipo y por 1000
+personas-año desde la primera carta, en pueblos fundadores y en promovidos. Sirve para ver qué capas no llegan a un pueblo
+nuevo (un cero) y qué se tira por pueblo y no por persona (un múltiplo): con `all,charters`, 4 semillas, incendios 0,77
+frente a 1,11, guerras 0,19 frente a 0,45, sucesos de hambre 671 frente a 1011. Sin pueblos promovidos el informe no
+cambia ni un byte. Es la medida que la sesión de las aldeas usará para sus arreglos (diplomacia por distrito, dados de
+desastres, primeros estatutos y guardia).
+
 ## Ecología viva: la pesca y los montes se agotan y vuelven (capa `ecology`, bandera 22)
 
 **Por qué.** El usuario pidió trabajar el modelo biológico y natural, empezando por la ecología (DESIGN §3.4) y siguiendo

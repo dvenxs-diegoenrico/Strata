@@ -20,6 +20,7 @@ use crate::wealth::wealth;
 use serde::Serialize;
 use std::collections::BTreeMap;
 
+pub mod census;
 pub mod flags;
 pub mod life;
 
@@ -118,6 +119,9 @@ pub struct SeedAudit {
     pub events: BTreeMap<String, u32>,
     /// Hash of the final state: people, households, treasuries and every chronicle line.
     pub state_hash: String,
+    /// Founding against promoted towns, in games where a town was chartered (`census.rs`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub census: Option<census::Census>,
 }
 
 /// One town's month, as the ending watch reads it.
@@ -298,6 +302,7 @@ pub fn run_seed_on(
     let mut medicine_year = [None; MEDICINE_TIERS];
     medicine_year[0] = Some(0);
     let (mut population_min, mut top_rank, mut extinct_year) = (world.population() as u32, 0, None);
+    let mut counter = census::Counter::default();
     let mut found = Found::new(world.campaign().is_some_and(|c| c.discoveries_enabled()));
     for month in 1..=years.min(MAX_YEARS) * 12 {
         for _ in 0..DAYS_PER_MONTH {
@@ -309,6 +314,7 @@ pub fn run_seed_on(
             slot.get_or_insert(year);
         }
         found.sample(c, year);
+        counter.sample(&world, month);
         top_rank = top_rank.max(
             c.rank_histogram()
                 .iter()
@@ -367,7 +373,7 @@ pub fn run_seed_on(
             break;
         }
     }
-    measure(
+    let mut audit = measure(
         &world,
         seed,
         population_min,
@@ -378,7 +384,9 @@ pub fn run_seed_on(
         &ever,
         found,
         map,
-    )
+    );
+    audit.census = counter.finish(&world);
+    audit
 }
 
 /// First years of eras and techniques (discovery layer only).
@@ -538,6 +546,7 @@ fn measure(
         technique_year: found.technique,
         events,
         state_hash: hash.digest(),
+        census: None,
     }
 }
 

@@ -63,7 +63,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   evaders. Layout-2 extra flag bit 5, needs `land`; career choices use tag 205. Off in the game and out of `all`.
 - `src/audit/` + `bin/strata-audit.rs` headless balance audit: multi-seed runs (`--parallel` gives the same bytes as
   sequential), `--verify-determinism`, endings classified from registry thresholds, dead/dominant flags (<2 % / >65 %),
-  `audit_report.json`. Runs stop at year 100 (`END_MONTH`). Baseline reports live in `docs/audit/`.
+  `audit_report.json`. Runs stop at year 100 (`END_MONTH`). With promoted towns it adds a census
+  (`audit/census.rs`): events by kind per 1000 person-years, founding against promoted towns. Baseline reports live in `docs/audit/`.
   `audit/life.rs` + `bin/strata-crisis.rs` measure career mobility across generations, laws, hazard repair and
   cause-chain depth, and list the largest crisis threads; `chains.rs` walks event causes up and down (read-only).
 - Balance revisions (`campaign/balance.rs`, `data/world/balance.json`): a save stores the rule revision it was played
