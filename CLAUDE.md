@@ -94,7 +94,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   (`Campaign::district`) and pool the knowledge they earn each year. Panels and main's Bevy view follow `town_count()`.
 - Districts (`campaign/districts.rs`, `data/world/districts.json`, option `districts`, layout-2 extra flag 23, needs
   charters): towns of one district never war on each other and only the mother town declares wars; the yearly chance of
-  a fire, epidemic or flood in a town is its share of the district's people (`hazard_shares`); a blight strikes the whole
+  a fire, epidemic or flood in a town of a district of several is scaled by its people over 500 (`hazard_shares`); a blight strikes the whole
   district; a new town's first ruler keeps the mother town's laws. No dice of its own. **Off in the game and out of `all`.**
 - Indexation (`campaign/indexation.rs`, `data/world/indexation.json`, option `indexation`, layout-2 extra flag 25, needs
   the state and the economy layer): coin is fixed while people multiply, so amounts written in founders' coins (bread price

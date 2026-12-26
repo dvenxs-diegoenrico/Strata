@@ -1,5 +1,26 @@
 # STRATA — progress log
 
+## Comarcas: el riesgo de desastre por cabeza, corregido; y qué son los sucesos «War» de los pueblos nuevos
+
+**Por qué.** La auditoría independiente de la sesión de reglas de era (50 semillas, censo de sucesos) encontró dos cosas
+en `districts`: (1) incendios y riadas quedaban sobrecorregidos en los pueblos con carta (por cabeza, la mitad o menos
+que en los fundadores: 0,18 contra 0,38 incendios y 0,31 contra 0,84 riadas por 1 000 personas-año); (2) los pueblos
+nuevos seguían «en guerra» cinco veces más por cabeza aunque ya no la declaran.
+
+**(1) Arreglado.** La probabilidad se multiplicaba por la parte del pueblo en los vecinos de su comarca, y los pueblos
+nuevos están siempre en comarcas grandes. Ahora, en una comarca de varios pueblos, es la probabilidad base por los
+vecinos del pueblo entre `hazardReferencePeople` (500, el tamaño de un pueblo fundador al final del siglo), sin pasar de
+la base; un pueblo solo en su comarca queda como estaba. Medido (24 semillas, `all,charters,districts`): incendios 0,42
+fundadores contra 0,33 promovidos; riadas 0,93 contra 0,51 (muchos pueblos nuevos no están junto al río).
+**Esto cambia las partidas guardadas con `districts`**: la capa llegó a main el 2026-12-26, está fuera del juego y no
+tiene guardado congelado; el cambio de `districts.json` cambia la huella de reglas, que es lo que avisa al cargar.
+
+**(2) No era guerra.** El suceso `War` solo lo emite `rebellion.rs`: son las rondas de los alzamientos, no ataques de
+otros pueblos. De 78 guerras declaradas en 8 semillas con comarcas, 5 fueron contra un pueblo con carta. No hay nada que
+arreglar en la diplomacia; es la pobreza, que es lo que ataca `indexation`.
+
+**Siguiente.** La caja común de la comarca (los pueblos nuevos siguen sin socorro propio).
+
 ## Por qué se alzan los pueblos nuevos: la moneda por cabeza (capa `indexation`, bandera 25; fuera del juego y de «all»)
 
 **Pregunta de Diego.** «Encuentra por qué se alzan los pueblos nuevos.»
