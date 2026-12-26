@@ -34,10 +34,12 @@ pub enum Finish {
     /// Roof tile, glazed: rough clay under a thin clear coat.
     Tile,
     Water,
+    /// Flame and hot lava: they give light of their own at night.
+    Fire,
 }
 
 impl Finish {
-    pub const ALL: [Finish; 10] = [
+    pub const ALL: [Finish; 11] = [
         Finish::Matte,
         Finish::Stone,
         Finish::Wood,
@@ -48,12 +50,15 @@ impl Finish {
         Finish::Cloth,
         Finish::Tile,
         Finish::Water,
+        Finish::Fire,
     ];
 
     /// What a palette color is made of, by its name.
     pub fn of(name: &str) -> Self {
         let starts = |words: &[&str]| words.iter().any(|word| name.starts_with(word));
-        if starts(&["window_glass", "muted_blue"]) {
+        if name == "lava_hot" {
+            Finish::Fire
+        } else if starts(&["window_glass", "muted_blue"]) {
             Finish::Glass
         } else if starts(&["brass", "pale_gold"]) {
             Finish::Metal

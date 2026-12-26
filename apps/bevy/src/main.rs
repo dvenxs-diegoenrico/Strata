@@ -48,6 +48,9 @@ struct Capture {
     path: PathBuf,
     frames: u32,
     distance: Option<f32>,
+    /// How far to look up, in degrees (`--mirar`), and turned to where (`--rumbo`).
+    lift: f32,
+    heading: Option<f32>,
     town: Option<usize>,
     days: u32,
     /// Days to skip once the view has looked at the island: what happens in them is seen
@@ -67,6 +70,10 @@ struct Capture {
     colors: Option<usize>,
     /// The HD-2D post pass (`--hd no` leaves it off, to compare).
     hd: bool,
+    /// Hour the sky is held at (`--hora`).
+    hour: f32,
+    /// Materials without the pass, as the catalog is shown (`--hd no` drops them too).
+    finishes: bool,
     /// Show a group of the model kit on a plate instead of the island (`--catalogo`).
     catalog: Option<View>,
     /// Save this many drawings of the catalog's animation loop, one file each (`--animar`).
@@ -126,7 +133,9 @@ fn main() -> AppExit {
         }
         app.insert_resource(HdLook {
             enabled: capture.hd,
+            finishes: capture.finishes,
         })
+        .insert_resource(strata_bevy::sky::SkyClock::held_at(capture.hour))
         .insert_resource(capture)
         .add_systems(Update, capture_frame);
     }
@@ -160,6 +169,8 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     path: value.into(),
                     frames: 90,
                     distance: None,
+                    lift: 0.0,
+                    heading: None,
                     town: None,
                     days: 0,
                     then: 0,
@@ -171,6 +182,8 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     welcome: false,
                     colors: None,
                     hd: true,
+                    hour: 10.0,
+                    finishes: true,
                     catalog: None,
                     animate: 0,
                     crisis: false,
@@ -235,6 +248,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "no" => false,
                     _ => return Err("--hd espera si o no"),
                 };
+                target.finishes = target.hd;
             }
             "--menu" | "--inicio" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
@@ -297,6 +311,19 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.tile = Some(value.parse().map_err(|_| "--casilla espera un número")?);
             }
+            "--hora" | "--mirar" | "--rumbo" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                let n = value
+                    .parse::<f32>()
+                    .ok()
+                    .filter(|n| n.is_finite())
+                    .ok_or("--hora, --mirar y --rumbo esperan un número")?;
+                match arg.as_str() {
+                    "--hora" => target.hour = n,
+                    "--mirar" => target.lift = n.clamp(0.0, 100.0),
+                    _ => target.heading = Some(n),
+                }
+            }
             "--fueros" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.charters = match value.as_str() {
@@ -324,7 +351,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--luego N] [--fueros si] [--casilla N]",
+                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
                 )
             }
         }
@@ -367,6 +394,15 @@ fn capture_frame(
     }
     // Founding builds a new camera, so the view is set again until it stands.
     let setting_view = *frame <= FOUND_FRAME + 2;
+    if setting_view {
+        for mut orbit in &mut cameras {
+            orbit.lift = capture.lift.to_radians();
+            // Degrees from north towards the east, as a compass reads.
+            if let Some(heading) = capture.heading {
+                orbit.yaw = -heading.to_radians();
+            }
+        }
+    }
     if let Some(distance) = capture.distance.filter(|_| setting_view) {
         for mut orbit in &mut cameras {
             orbit.distance = distance;

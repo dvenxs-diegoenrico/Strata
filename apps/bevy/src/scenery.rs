@@ -635,7 +635,14 @@ impl<'a> Builder<'a> {
         let inside = [at[0], at[1] + height / 2.0, at[2]];
         for k in 0..sides {
             let n = (k + 1) % sides;
-            self.face(&[low[k], low[n], high[n], high[k]], walls, inside);
+            if sides >= 7 {
+                // It stands for a round thing: the light goes round it.
+                let out = |p: Point| (p, [p[0] - at[0], 0.0, p[2] - at[2]]);
+                let quad = [out(low[k]), out(low[n]), out(high[n]), out(high[k])];
+                self.curved(&quad, walls, inside);
+            } else {
+                self.face(&[low[k], low[n], high[n], high[k]], walls, inside);
+            }
         }
         self.face(&high, lid, inside);
     }
@@ -713,24 +720,41 @@ impl<'a> Builder<'a> {
         let [w, h, d] = size.map(|v| v / 2.0);
         let h = h * 2.0;
         let inside = local(0.0, h / 2.0, 0.0);
-        let corners = [(-w, -d), (w, -d), (w, d), (-w, d)];
-        for k in 0..4 {
-            let (ax, az) = corners[k];
-            let (bx, bz) = corners[(k + 1) % 4];
-            self.face(
-                &[
-                    local(ax, 0.0, az),
-                    local(bx, 0.0, bz),
-                    local(bx, h, bz),
-                    local(ax, h, az),
-                ],
-                walls,
-                inside,
-            );
+        // Nothing made has a knife edge: the upright corners and the rim are taken off by a
+        // hair, and the light runs along them. Kept under an art pixel at a town's distance,
+        // so the inker still finds the fold.
+        let cut = 0.0026_f32.min(w.min(d).min(h) * 0.16);
+        let ring = |inset: f32, y: f32, up: f32| -> [(Point, Point); 8] {
+            let (w, d) = (w - inset, d - inset);
+            [
+                (w, d - cut, 1.0, 0.0),
+                (w - cut, d, 0.0, 1.0),
+                (-w + cut, d, 0.0, 1.0),
+                (-w, d - cut, -1.0, 0.0),
+                (-w, -d + cut, -1.0, 0.0),
+                (-w + cut, -d, 0.0, -1.0),
+                (w - cut, -d, 0.0, -1.0),
+                (w, -d + cut, 1.0, 0.0),
+            ]
+            .map(|(x, z, nx, nz)| {
+                let flat = 1.0 - up;
+                let (nx, nz) = (nx * flat, nz * flat);
+                (local(x, y, z), [nx * c - nz * s, up, nx * s + nz * c])
+            })
+        };
+        let rim = if lid.is_some() { h - cut } else { h };
+        let (foot, shoulder) = (ring(0.0, 0.0, 0.0), ring(0.0, rim, 0.0));
+        for k in 0..8 {
+            let n = (k + 1) % 8;
+            self.curved(&[foot[k], foot[n], shoulder[n], shoulder[k]], walls, inside);
         }
         if let Some(lid) = lid {
-            let top: Vec<Point> = corners.iter().map(|&(x, z)| local(x, h, z)).collect();
-            self.face(&top, lid, inside);
+            let top = ring(cut, h, 1.0);
+            for k in 0..8 {
+                let n = (k + 1) % 8;
+                self.curved(&[shoulder[k], shoulder[n], top[n], top[k]], lid, inside);
+            }
+            self.face(&top.map(|corner| corner.0), lid, inside);
         }
     }
 
@@ -832,16 +856,30 @@ impl<'a> Builder<'a> {
     ) {
         let apex = [at[0], at[1] + height, at[2]];
         let inside = [at[0], at[1] + height / 3.0, at[2]];
-        let ring: Vec<Point> = (0..sides)
+        // From seven sides up it stands for a round thing: twice as fine, and smooth to the light.
+        let round = sides >= 7;
+        let sides = if round { sides * 2 } else { sides };
+        let ring: Vec<(Point, Point)> = (0..sides)
             .map(|k| {
                 let a = twist + k as f32 * std::f32::consts::TAU / sides as f32;
-                [at[0] + radius * a.cos(), at[1], at[2] + radius * a.sin()]
+                let (sin, cos) = a.sin_cos();
+                (
+                    [at[0] + radius * cos, at[1], at[2] + radius * sin],
+                    [cos * height, radius, sin * height],
+                )
             })
             .collect();
         for k in 0..sides {
-            self.face(&[ring[k], ring[(k + 1) % sides], apex], color, inside);
+            let (p, q) = (ring[k], ring[(k + 1) % sides]);
+            if round {
+                let tip = [p.1[0] + q.1[0], p.1[1] + q.1[1], p.1[2] + q.1[2]];
+                self.curved(&[p, q, (apex, tip)], color, inside);
+            } else {
+                self.face(&[p.0, q.0, apex], color, inside);
+            }
         }
-        self.face(&ring, color, inside);
+        let base: Vec<Point> = ring.iter().map(|corner| corner.0).collect();
+        self.face(&base, color, inside);
     }
 
     /// A canopy of leaves, rounded in five rings: dark underneath where it never sees the sun,
@@ -1781,15 +1819,24 @@ mod tests {
         let (terrain, palette) = island();
         let whole = Climate::calm();
         let stump = kit::build(kit::find("nature_stump").unwrap(), &palette).0;
-        let corners = |climate: &Climate| trees(&terrain, &palette, climate).positions.len();
+        // How much there is to see of the woods: a stump is finely drawn, but it is small.
+        let surface = |mesh: &ReliefMesh| -> f32 {
+            let area = |tri: &[u32]| {
+                let [a, b, c] = [0, 1, 2].map(|k| mesh.positions[tri[k] as usize]);
+                let n = cross(sub(b, a), sub(c, a));
+                dot(n, n).sqrt() / 2.0
+            };
+            mesh.indices.chunks(3).map(area).sum()
+        };
+        let seen_of = |climate: &Climate| surface(&trees(&terrain, &palette, climate));
         assert!(is_tree("nature_pine") && is_tree("nature_oak") && is_tree("nature_palm"));
         assert!(!is_tree("nature_bush") && !is_tree("nature_reeds") && !is_tree("nature_scrub"));
-        // The fewer woods stand, the fewer corners the trees' mesh has: a stump is a small thing.
-        let mut seen = vec![corners(&whole)];
+        // The fewer woods stand, the less there is to see of them: a stump is a small thing.
+        let mut seen = vec![seen_of(&whole)];
         for woods in (0..crate::seasons::WOODS).rev() {
             let mut thin = whole;
             thin.woods = [woods; MAX_TOWNS];
-            seen.push(corners(&thin));
+            seen.push(seen_of(&thin));
         }
         assert!(seen.windows(2).all(|pair| pair[0] >= pair[1]), "{seen:?}");
         assert!(
@@ -1803,12 +1850,12 @@ mod tests {
             trees(&terrain, &palette, &whole),
             trees(&terrain, &palette, &bare),
         );
-        let felled = (full.positions.len() - cut.positions.len()) as f32;
+        let felled = surface(&full) - surface(&cut);
         assert!(felled > 0.0 && !stump.positions.is_empty());
         // Only one town's woods: the others are untouched, and land no town owns keeps its trees.
         let mut one = whole;
         one.woods[0] = 0;
-        let some = corners(&one);
+        let some = seen_of(&one);
         assert!(some < seen[0] && some > *seen.last().unwrap());
         // The same trees fall first every time.
         let mut half = whole;

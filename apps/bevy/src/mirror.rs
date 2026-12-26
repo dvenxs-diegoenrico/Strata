@@ -1,10 +1,12 @@
 //! The sea as a mirror. A second camera, the main one flipped through the plane of the water,
 //! draws the island into an image of its own; the sea's material reads that image at the very
 //! pixel it is drawing, which is where the reflection of the world falls (a point of the plane
-//! is its own mirror image). What lies under the water is cut away by the camera's near plane.
+//! is its own mirror image). What lies under the water is left out by the toon shader, which knows
+//! the mirror by its eye being under the water. (Cutting it with a slanted near plane would slant
+//! the far one too, and take the sky with it.)
 //!
-//! Only what lies in the plane `y = 0` can use it: the sea and the open sea beyond the map.
-//! Streams run downhill and take the color of the sky instead.
+//! Streams and lakes lie higher than the sea. They read the same image where their own mirror
+//! image falls in it, which holds for what stands at the water's edge and drifts for what is far.
 use bevy::camera::visibility::RenderLayers;
 use bevy::camera::RenderTarget;
 use bevy::prelude::*;
@@ -19,7 +21,7 @@ use crate::palette::Palette;
 /// drew itself would be reading the image it writes.
 pub const WATER_LAYER: usize = 1;
 
-/// Marks the meshes that lie in the plane of the sea and reflect.
+/// Marks the meshes of water, which reflect.
 #[derive(Component)]
 pub struct Sea;
 
@@ -48,13 +50,6 @@ impl Plugin for MirrorPlugin {
 pub fn mirrored(camera: &Transform) -> Transform {
     let flip = Mat4::from_scale(Vec3::new(1.0, -1.0, 1.0));
     Transform::from_matrix(flip * camera.to_matrix())
-}
-
-/// The plane of the sea as the mirrored camera sees it, for its near clip: what is above the
-/// water is kept, what is below it is cut.
-pub fn water_plane(mirror: &Transform) -> Vec4 {
-    let plane = mirror.to_matrix().transpose() * Vec4::new(0.0, 1.0, 0.0, 0.0);
-    plane / plane.truncate().length().max(1e-6)
 }
 
 /// Makes the mirrored camera for the art-pixel view (`look` calls it once the view exists).
@@ -134,10 +129,7 @@ fn follow(
         }
         *transform = mirrored(eye);
         if let Projection::Perspective(lens) = lens {
-            *projection = Projection::Perspective(PerspectiveProjection {
-                near_clip_plane: water_plane(&transform),
-                ..lens.clone()
-            });
+            *projection = Projection::Perspective(lens.clone());
         }
     }
 }
@@ -179,15 +171,15 @@ mod tests {
     }
 
     #[test]
-    fn the_mirror_sees_what_is_above_the_water_and_nothing_under_it() {
-        let mirror = mirrored(&eye());
-        let plane = water_plane(&mirror);
-        let side =
-            |p: Vec3| plane.dot(mirror.to_matrix().inverse().transform_point3(p).extend(1.0));
-        for (x, z) in [(0.0, 0.0), (5.0, -7.0), (-3.0, 2.0)] {
-            assert!((side(Vec3::new(x, 1.0, z)) - 1.0).abs() < 1e-3);
-            assert!(side(Vec3::new(x, -0.5, z)) < 0.0);
-            assert!(side(Vec3::new(x, 0.0, z)).abs() < 1e-3);
-        }
+    fn the_mirrored_eye_is_under_the_water_which_is_how_the_shader_knows_it() {
+        // `toon.wesl` draws nothing below the water for an eye that is below it.
+        assert!(mirrored(&eye()).translation.y < 0.0);
+        assert!(
+            crate::camera::Orbit::new(Vec2::ONE)
+                .transform()
+                .translation
+                .y
+                > 0.0
+        );
     }
 }

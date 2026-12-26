@@ -25,7 +25,7 @@ struct ToonLook {
     // x: water glints on/off, y: strength of drifting cloud shade, z: volumetric fog,
     // w: finishes (grain, highlights, clear coat, light through leaves and skin, rims, penumbra)
     fx: vec4<f32>,
-    // x: ambient occlusion, y: its reach in world units, z: caustics, w: 1 on the sea (mirror)
+    // x: ambient occlusion, y: its reach in world units, z: caustics, w: 1 on the water (mirror)
     surface: vec4<f32>,
 }
 
@@ -49,6 +49,7 @@ const GLASS: u32 = 4u;
 const LEAF: u32 = 5u;
 const SKIN: u32 = 6u;
 const CLOTH: u32 = 7u;
+const FIRE: u32 = 10u;
 fn finish(id: u32) -> vec4<f32> {
     switch id {
         case 1u: { return vec4(0.70, 0.0, 0.0, 0.0); }  // stone
@@ -181,18 +182,21 @@ fn fog(world: vec3<f32>, frag: vec2<f32>) -> vec4<f32> {
     let dir = along / max(far, 1e-4);
     // Where the ray comes into the layer; the mirror looks at it from below, folded back.
     let start = clamp((far - (FOG_TOP - abs(world.y)) / max(abs(dir.y), 0.05)), 0.0, far);
-    let stride = (far - start) / f32(FOG_STEPS);
+    // Looking along the ground the layer has no end: only its nearest stretch is marched, and
+    // the haze of distance does the rest.
+    let first = max(start, far - 4.0);
+    let stride = (far - first) / f32(FOG_STEPS);
     // Each pixel starts at its own part of a step, so steps do not show as sheets.
     let p = vec2<u32>(frag);
     let offset = f32(((p.x & 1u) * 2u + (p.y & 1u) * 3u) % 4u) * 0.25 + 0.125;
     var clear = 1.0;
     var light = vec3(0.0);
-    let sun = vec3(1.0, 0.95, 0.86);
-    let shade = vec3(0.34, 0.45, 0.58);
+    let shade = vec3(0.34, 0.45, 0.58) * lights.ambient_color.rgb;
+    let sun = mix(shade, vec3(1.0, 0.95, 0.86) * lights.directional_lights[0].color.rgb, clamp(lights.ambient_color.a, 0.0, 1.0));
     // Over the open sea the air is clearer: the deep keeps its blue.
-    let thick = look.fx.z * (1.0 + 0.6 * look.season.w) * select(1.0, 0.45, look.surface.w > 0.0);
+    let thick = look.fx.z * (1.0 + 0.6 * look.season.w) * select(1.0, 0.45, look.surface.w > 0.0 && world.y < 0.01);
     for (var i = 0; i < FOG_STEPS; i++) {
-        let at = eye + dir * (start + (f32(i) + offset) * stride);
+        let at = eye + dir * (first + (f32(i) + offset) * stride);
         let low = exp(-abs(at.y) * 3.2);
         let bank = smoothstep(0.42, 0.78, fbm(vec3(at.x * 0.35 + globals.time * 0.03, at.y * 1.2, at.z * 0.35)));
         let density = thick * low * bank;
@@ -222,7 +226,7 @@ fn occlusion(frag: vec4<f32>, normal: vec3<f32>) -> f32 {
         let angle = f32(i) * 2.39996323;
         let step = vec2(cos(angle), sin(angle)) * pixels * sqrt((f32(i) + 0.6) / 12.0);
         let other = neighbour(frag, round(step));
-        let d = -depth_ndc_to_view_z(prepass_depth(other, 0u));
+        let d = min(-depth_ndc_to_view_z(prepass_depth(other, 0u)), 2000.0);
         let at = vec2(other.x / size.x * 2.0 - 1.0, 1.0 - other.y / size.y * 2.0);
         let to = vec3(at * d / lens, -d) - here;
         let away = length(to);
@@ -236,6 +240,14 @@ fn neighbour(frag: vec4<f32>, step: vec2<f32>) -> vec4<f32> {
     let size = view.viewport.zw;
     let xy = clamp(frag.xy + step, vec2(0.5), size - vec2(0.5));
     return vec4(xy, frag.z, frag.w);
+}
+
+// How much of a step in depth is only the surface running away from the eye: such a surface comes
+// from as far on the other side. Without it water and plains seen level would be all ink.
+@if(DEPTH_PREPASS)
+fn running(frag: vec4<f32>, step: vec2<f32>, here: f32) -> f32 {
+    let before = -depth_ndc_to_view_z(prepass_depth(neighbour(frag, -step), 0u));
+    return max(here - before, 0.0) * 3.0;
 }
 
 // The inker's line. 0 where nothing happens, 1 on a silhouette (this pixel is in front of a far
@@ -252,7 +264,7 @@ fn ink_line(frag: vec4<f32>, normal: vec3<f32>, away: vec2<f32>) -> f32 {
         let other = neighbour(frag, steps[i]);
         let there = -depth_ndc_to_view_z(prepass_depth(other, 0u));
         // Farther neighbour by more than about a percent of the distance: an outline.
-        if there - here > edge {
+        if there - here > edge + running(frag, steps[i], here) {
             line = 1.0;
         }
         // A sharp fold: draw it on the side that faces up, so terrace edges get a line on top
@@ -266,7 +278,7 @@ fn ink_line(frag: vec4<f32>, normal: vec3<f32>, away: vec2<f32>) -> f32 {
     if away.x != 0.0 || away.y != 0.0 {
         let far = neighbour(frag, away * 2.0);
         let beyond = -depth_ndc_to_view_z(prepass_depth(far, 0u));
-        if beyond - here > edge {
+        if beyond - here > edge + running(frag, away * 2.0, here) {
             line = 1.0;
         }
     }
@@ -288,6 +300,10 @@ fn crosstone(frag: vec4<f32>, period: u32) -> f32 {
 
 @fragment
 fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
+    // The mirror of the sea (`mirror.rs`) looks from under the water and sees only what is above.
+    if view.world_position.y < 0.0 && in.world_position.y < 0.0 {
+        discard;
+    }
     var base = look.base;
     @if(VERTEX_COLORS) {
         base = base * in.color;
@@ -368,7 +384,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         }
         let view_z = position_world_to_view(in.world_position.xyz).z;
         let shadow = soft_shadow(in.world_position, normal, to_light, view_z, in.position.xy);
-        facing = dot(fine, to_light);
+        // The tones are judged against level ground under this very light: with the sun low the
+        // open land is still in the sun, and only what turns away from it is in the shade.
+        let gain = max(1.0, 0.62 / max(to_light.y, 0.05));
+        facing = dot(fine, to_light) * gain;
         lit = max(facing, 0.0) * shadow;
         sunlit = shadow;
         if look.fx.w > 0.0 && matter.z > 0.0 {
@@ -410,6 +429,19 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         }
     }
 
+    // The hour. The light of the sky (`sky.rs`) comes in three parts: the color of what the sun
+    // or the moon falls on, the color of the shade, and how much one tells from the other. At
+    // noon both are white and the look is as drawn.
+    let lamp = lights.directional_lights[0].color.rgb;
+    let dim = lights.ambient_color.rgb;
+    let direct = clamp(lights.ambient_color.a, 0.0, 1.0);
+    var share = select(0.0, 0.6, lit >= look.bands.y);
+    share = select(share, 1.0, lit >= look.bands.x);
+    let hour = mix(dim, lamp, share);
+    // With neither up there are no shadows to draw: the tones run together.
+    color = mix(base.rgb * 0.86, color, clamp(0.25 + direct * 1.5, 0.0, 1.0)) * hour;
+    let night = 1.0 - smoothstep(0.30, 0.62, dim.g);
+
     // Shade gathers in corners, under eaves and at the foot of things.
     @if(DEPTH_PREPASS) {
         if look.surface.x > 0.0 && !on_water {
@@ -419,8 +451,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     }
 
     if look.fx.w > 0.0 {
-        let sky = look.snow.rgb;
-        let sun = vec3(1.0, 0.94, 0.82);
+        let sky = look.snow.rgb * dim;
+        let sun = vec3(1.0, 0.94, 0.82) * lamp * direct;
         let over = clamp(dot(fine, to_eye), 0.0, 1.0);
         let graze = pow(1.0 - over, 5.0);
         let halfway = normalize(to_light_kept + to_eye);
@@ -431,17 +463,21 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
                 shallow = smoothstep(0.12, 0.22, in.color.g);
             }
             if near > 0.0 && shallow > 0.0 && lit >= look.bands.y {
-                color = mix(color, sky, caustics(world) * shallow * near * look.surface.z * 0.45);
+                color = mix(color, look.snow.rgb * lamp, caustics(world) * shallow * near * look.surface.z * 0.45 * direct);
             }
             // The more the eye skims it, the more it is a mirror. The sea shows the world, a
             // little broken by the ripples; streams, which slope, show the sky.
             let ripple = water_normal(world);
             let skim = 0.04 + 0.96 * pow(1.0 - clamp(dot(ripple, to_eye), 0.0, 1.0), 5.0);
-            var seen = mix(sky, base.rgb, 0.35);
+            var seen = mix(sky, base.rgb * hour, 0.35);
             if sea {
+                // The mirror lies at the height of the sea. Water higher up reads it where its own
+                // image falls, which is right for what stands beside it.
                 let size = vec2<f32>(textureDimensions(reflection_map));
+                let image = view.clip_from_world * vec4(world.x, -world.y, world.z, 1.0);
+                let spot = (image.xy / image.w * vec2(0.5, -0.5) + 0.5) * view.viewport.zw;
                 let shift = ripple.xz * vec2(5.0, 7.0);
-                let at = clamp(in.position.xy + shift, vec2(0.0), size - 1.0);
+                let at = clamp(spot + shift, vec2(0.0), size - 1.0);
                 // Water keeps some of its own blue in whatever it shows.
                 seen = textureLoad(reflection_map, vec2<i32>(at), 0).rgb * vec3(0.52, 0.76, 0.95);
             }
@@ -451,27 +487,37 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             // color; a second, sharp and white, for the clear coat over it.
             let tight = 2.0 / max(matter.x * matter.x * matter.x * matter.x, 0.0008) - 1.0;
             let shine = pow(max(dot(fine, halfway), 0.0), max(tight, 1.0)) * (1.0 - matter.x) * sunlit;
-            color += mix(sun, base.rgb * 2.2, matter.w) * smoothstep(0.18, 0.42, shine) * mix(0.22, 0.75, max(matter.w, matter.y));
+            color += mix(sun, base.rgb * 2.2 * lamp * direct, matter.w) * smoothstep(0.18, 0.42, shine) * mix(0.22, 0.75, max(matter.w, matter.y));
             if matter.y > 0.0 {
                 let coat = pow(max(dot(normal, halfway), 0.0), 220.0) * sunlit;
                 color = mix(color, sky, matter.y * clamp(0.05 + graze * 0.8, 0.0, 0.8));
-                color += vec3(smoothstep(0.25, 0.6, coat) * matter.y * 0.8);
+                color += lamp * direct * smoothstep(0.25, 0.6, coat) * matter.y * 0.8;
             }
             // Light that came through: warm in leaves, red in skin.
             let glow = select(vec3(1.25, 1.2, 0.55), vec3(1.5, 0.62, 0.45), made == SKIN);
-            color += base.rgb * glow * smoothstep(0.08, 0.5, through) * 0.55;
+            color += base.rgb * glow * lamp * direct * smoothstep(0.05, 0.4, through) * 0.85;
             // The rim: edges turning from the eye catch the sky, most on the sunny side.
             if !is_ground {
                 // Leaves are cut in flat facets, which would light up whole: they get a trace.
-                let edge = select(1.0, 0.25, made == LEAF) * smoothstep(0.35, 0.75, pow(1.0 - clamp(dot(normal, to_eye), 0.0, 1.0), 2.5));
-                color += sky * edge * (0.10 + 0.22 * sunlit * max(facing, 0.0));
+                let edge = select(1.0, 0.25, made == LEAF) * smoothstep(0.25, 0.65, pow(1.0 - clamp(dot(normal, to_eye), 0.0, 1.0), 2.5));
+                color += (sky * 0.14 + look.snow.rgb * lamp * direct * 0.34 * sunlit * max(facing, 0.0)) * edge;
             }
         }
     }
 
+    // After dusk somebody lights the lamps: panes that stand upright glow. (Solar panels, which
+    // are glass too, lie back to the sky.)
+    if made == GLASS && !is_ground && abs(normal.y) < 0.3 && night > 0.0 {
+        color = mix(color, vec3(1.0, 0.70, 0.32), night * 0.9);
+    }
+    // Fire gives its own light.
+    if made == FIRE {
+        color = mix(color, base.rgb * 1.25, night);
+    }
+
     // Glints only on lit water; they take the foam color of the palette.
     if glint > 0.0 && lit >= look.bands.y {
-        color = look.snow.rgb;
+        color = mix(color, look.snow.rgb * lamp, clamp(direct * 1.2, 0.0, 1.0));
     }
 
     @if(DEPTH_PREPASS && NORMAL_PREPASS) {
@@ -480,6 +526,14 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     if look.fx.z > 0.0 {
         let air = fog(world, in.position.xy);
         color = color * air.a + air.rgb;
+        // Looking out level, the air itself fades what is far into the horizon.
+        let line = world - view.world_position;
+        let far = length(line);
+        let level = pow(1.0 - clamp(abs(line.y) / max(far, 1e-3), 0.0, 1.0), 10.0);
+        let haze = (1.0 - exp(-far * 0.012)) * level;
+        // The horizon of `sky.wesl`, which is darker at night than the shade on the land.
+        let rim = vec3(0.58, 0.74, 0.80) * mix(dim, lamp, 0.35 * direct) * mix(0.36, 1.0, smoothstep(0.25, 0.60, dim.g));
+        color = mix(color, rim, haze);
     }
     return vec4(color, 1.0);
 }

@@ -2,9 +2,13 @@
 use crate::sheet::{Item, Sheet, Tone};
 
 /// Keys and what they do, in the order the guide lists them.
-pub const CONTROLS: [(&str, &str); 17] = [
+pub const CONTROLS: [(&str, &str); 18] = [
     ("W A S D o flechas", "mover la cámara sobre el terreno"),
     ("Q y E, o arrastrar", "girar alrededor del centro"),
+    (
+        "Re Pág y Av Pág, o arrastrar con el botón derecho",
+        "mirar al cielo y volver a la isla",
+    ),
     (
         "Rueda del ratón",
         "acercar y alejar, de la isla a una persona",

@@ -31,6 +31,7 @@ pub mod renewal;
 pub mod scenery;
 pub mod seasons;
 pub mod sim;
+pub mod sky;
 pub mod surface;
 pub mod wardrobe;
 pub mod wild;

@@ -556,15 +556,13 @@ pub fn build_on(
     mesh
 }
 
-/// Parts the sea from the land: the pieces of water that lie dead level at 0 go into a mesh of
-/// their own, which reflects (`mirror`). Streams stay with the land they run over.
+/// Parts the water from the land: sea, streams, lakes and ponds go into a mesh of their own,
+/// which reflects (`mirror`).
 pub fn part_sea(mesh: ReliefMesh) -> (ReliefMesh, ReliefMesh) {
     let (mut land, mut sea) = (ReliefMesh::default(), ReliefMesh::default());
     for tri in mesh.indices.chunks(3) {
-        let level = tri
-            .iter()
-            .all(|&i| mesh.positions[i as usize][1] == 0.0 && mesh.ground[i as usize][1] == WATER);
-        let into = if level { &mut sea } else { &mut land };
+        let wet = tri.iter().all(|&i| mesh.ground[i as usize][1] == WATER);
+        let into = if wet { &mut sea } else { &mut land };
         for &i in tri {
             let i = i as usize;
             into.indices.push(into.positions.len() as u32);
@@ -748,18 +746,13 @@ mod tests {
         let (land, sea) = part_sea(whole.clone());
         assert_eq!(land.triangles() + sea.triangles(), whole.triangles());
         assert!(land.triangles() > 0 && sea.triangles() > 0);
-        assert!(sea.positions.iter().all(|p| p[1] == 0.0));
         assert!(sea.ground.iter().all(|g| g[1] == WATER));
-        // No level piece of sea is left behind with the land.
-        assert!(land
-            .positions
-            .chunks(3)
-            .any(|t| t.iter().any(|p| p[1] > 0.0)));
-        assert!(!land
-            .positions
-            .chunks(3)
-            .zip(land.ground.chunks(3))
-            .any(|(t, g)| t.iter().all(|p| p[1] == 0.0) && g.iter().all(|g| g[1] == WATER)));
+        assert!(land.ground.iter().all(|g| g[1] != WATER));
+        // Where rivers run, their water goes too, up on the land as it is.
+        let rivers = Terrain::watersheds(42);
+        let (_, water) = part_sea(build(&rivers, &palette));
+        assert!(water.positions.iter().any(|p| p[1] > 0.1));
+        assert!(water.positions.iter().any(|p| p[1] == 0.0));
     }
 
     #[test]

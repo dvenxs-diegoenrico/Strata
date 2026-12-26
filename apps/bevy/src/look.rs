@@ -43,6 +43,7 @@ impl Plugin for LookPlugin {
         app.add_plugins((
             MaterialPlugin::<ToonMaterial>::default(),
             mirror::MirrorPlugin,
+            crate::sky::SkyPlugin,
         ))
         .add_systems(Startup, setup_pixel_view.after(crate::spawn_world))
         .add_systems(

@@ -14,7 +14,6 @@ use bevy::render::render_resource::{AsBindGroup, ShaderType};
 use bevy::shader::ShaderRef;
 
 use crate::look::{PixelView, ToonMaterial};
-use crate::sim::{Sim, SimClock, SPEEDS};
 
 /// Uniforms of the pass; the same layout as `shaders/hd2d_post.wesl`.
 #[derive(Clone, Copy, Debug, PartialEq, ShaderType)]
@@ -148,11 +147,17 @@ pub struct HdArt {
 #[derive(Resource, Clone, Copy, Debug, PartialEq)]
 pub struct HdLook {
     pub enabled: bool,
+    /// Whether surfaces show what they are made of even with the pass off: the model catalog
+    /// is judged without blur, fog or cloud shade, but with its materials.
+    pub finishes: bool,
 }
 
 impl Default for HdLook {
     fn default() -> Self {
-        Self { enabled: true }
+        Self {
+            enabled: true,
+            finishes: true,
+        }
     }
 }
 
@@ -202,16 +207,8 @@ pub fn tint_for_hour(hour: f32) -> Vec3 {
     before.1.lerp(after.1, t)
 }
 
-/// How much of the grade of the hour shows. A game day lasts one second at the slowest running
-/// speed, so a grade that followed it would strobe: it only shows while the clock is paused, and
-/// then only partly, so a night is dim but readable.
-pub fn hour_grade_strength(speed: usize) -> f32 {
-    if SPEEDS[speed.min(SPEEDS.len() - 1)] > 0.0 {
-        0.0
-    } else {
-        0.45
-    }
-}
+/// How much of the grade of the hour shows over the light of the sky, which does the most.
+const HOUR_GRADE: f32 = 0.3;
 
 fn load_hd_art(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
     match (load_texture(WATER_NORMAL), load_texture(CLOUD_SHADE)) {
@@ -243,6 +240,8 @@ fn update_effects(
     };
     let (fx, surface) = if look.enabled {
         (FX, SURFACE)
+    } else if look.finishes {
+        (Vec4::new(0.0, 0.0, 0.0, FX.w), SURFACE)
     } else {
         (Vec4::ZERO, Vec3::ZERO)
     };
@@ -265,6 +264,7 @@ fn update_effects(
 fn toggle_with_f2(keys: Res<ButtonInput<KeyCode>>, mut look: ResMut<HdLook>) {
     if keys.just_pressed(KeyCode::F2) {
         look.enabled = !look.enabled;
+        look.finishes = look.enabled;
     }
 }
 
@@ -272,16 +272,16 @@ fn toggle_with_f2(keys: Res<ButtonInput<KeyCode>>, mut look: ResMut<HdLook>) {
 fn update_pass(
     view: Option<Res<PixelView>>,
     look: Res<HdLook>,
-    sim: Res<Sim>,
-    clock: Res<SimClock>,
+    sky: Option<Res<crate::sky::SkyClock>>,
     mut materials: ResMut<Assets<Hd2dMaterial>>,
     mut last: Local<Option<Hd2d>>,
 ) {
     let Some(view) = view else {
         return;
     };
-    let hour = sim.calendar().hour as f32;
-    let tint = Vec3::ONE.lerp(tint_for_hour(hour), hour_grade_strength(clock.speed));
+    // The hour of the sky, which is slow; the game's own, a day a second, would flash.
+    let hour = sky.map_or(12.0, |sky| (sky.hour * 10.0).floor() / 10.0);
+    let tint = Vec3::ONE.lerp(tint_for_hour(hour), HOUR_GRADE);
     let want = if look.enabled {
         Hd2d::on(view.grid.size, tint)
     } else {
@@ -320,14 +320,6 @@ mod tests {
         }
         assert!((tint_for_hour(24.0) - tint_for_hour(0.0)).length() < 1e-5);
         assert!((tint_for_hour(23.99) - tint_for_hour(0.0)).length() < 0.05);
-    }
-
-    #[test]
-    fn the_hour_only_shows_while_the_clock_is_paused() {
-        assert!(hour_grade_strength(0) > 0.0);
-        for speed in 1..SPEEDS.len() {
-            assert_eq!(hour_grade_strength(speed), 0.0);
-        }
     }
 
     #[test]
