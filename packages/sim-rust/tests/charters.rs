@@ -242,3 +242,36 @@ fn a_promoted_town_shares_the_learning_of_its_district() {
         assert_eq!(campaign.district(town), town);
     }
 }
+
+/// A chartered town's first ruler gives accession largesse, like any new ruler (with the
+/// largesse rules); the founding towns' first seats at the start of a game give none.
+#[test]
+fn a_chartered_towns_first_ruler_gives_largesse() {
+    let world = game(42, 100, ON);
+    let c = world.campaign().unwrap();
+    let largesse: Vec<_> = c
+        .events()
+        .filter(|e| e.text.contains("perdona el gravamen de la calle"))
+        .collect();
+    for charter in c.charters() {
+        assert!(
+            largesse.iter().any(|e| e.town == Some(charter.town)
+                && c.event(e.cause.expect("a cause"))
+                    .unwrap()
+                    .text
+                    .contains("al constituirse")),
+            "the first ruler of {} gives largesse",
+            TOWN_NAMES[charter.town]
+        );
+    }
+    assert!(
+        !largesse
+            .iter()
+            .any(|e| e.town.is_some_and(|t| t < TOWN_COUNT)
+                && c.event(e.cause.expect("a cause"))
+                    .unwrap()
+                    .text
+                    .contains("al constituirse")),
+        "no founding town's first seat gives largesse"
+    );
+}

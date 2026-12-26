@@ -1,5 +1,37 @@
 # STRATA — progress log
 
+## Por qué los pueblos con carta acaban mal; dádivas para su primer gobernante
+
+**Construido.** El primer gobernante de un pueblo con carta (el que se sienta «al constituirse el gobierno») da dádivas de
+acceso, como cualquier gobernante nuevo (`polity.rs`, solo pueblos de `TOWN_COUNT` en adelante; los primeros gobiernos de
+los pueblos fundadores no cambian, y sin `charters` todo da lo mismo). Prueba en `tests/charters.rs`. No hay partida
+congelada con cartas; una partida de laboratorio con cartas grabada antes cargará, pero avisará de que las reglas
+cambiaron.
+
+**Medido** (50 semillas, `all,charters`, mapa del juego; `docs/audit/game_map_charters_largesse_2026-12-26.json`):
+
+| | Antes | Con dádivas al primer gobernante |
+|---|---|---|
+| Guerra civil / ciclo de motines (‰ de semillas) | 940 / 40 | 740 / 200 |
+| Pueblos promovidos que acaban mal | 154 de 326 | 141 de 330 |
+| Motines (mediana) | 64 | 51,5 |
+| Muertes por hambre (mediana) | 743 | 734,5 |
+| Población (mediana) | 3743 | 3834,5 |
+
+**Probado y descartado: un pósito de arranque** (20 días de pan del pueblo nuevo, prestados por el pósito y el mercado
+del padre). No cambió casi nada (140 de 330), así que no se queda.
+
+**La causa de fondo: los pueblos nuevos se empobrecen.** Trazado en 8 semillas, últimos 30 años:
+- El descontento medio de un pueblo promovido es 293 frente a 155; pasa el 17 % de los meses en ebullición frente al 5 %.
+- La mayor diferencia es el alivio (limosnas y obras por persona): 8 frente a 25. También hay algo más de hambre (98 frente
+  a 84) y más desigualdad (10 frente a 4).
+- El alivio sale del tesoro, y el tesoro del gravamen sobre las monedas de los hogares. El hogar mediano de un pueblo
+  promovido tiene 271 monedas frente a 1789, y el gravamen da 0,15 por persona al mes frente a 0,96.
+- Los pueblos nuevos nacen ricos y se vacían: semilla 2, el hogar mediano pasa de 4157 monedas al recibir la carta a 528
+  al año y 214 a los tres años; semilla 3, de 4868 a 22 en veinte años. Mientras, las monedas de la casa del pueblo
+  suben. El salario (un tercio de la caja al día, menos 1000 de reserva) no es una fuga. Las monedas salen del pueblo por
+  otra vía (¿emigrantes, comercio, compras de grano?): sin medir todavía, con la sesión de las aldeas.
+
 ## Cartas de pueblo: por qué retrocedía el saber, y paneles y vista con más de cinco pueblos
 
 **Por qué retrocedía.** El saber se gana por pueblo, con su propia gente (adultos, oficios, estudiosos, lectores), y cada
