@@ -36,7 +36,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 40] = [
+pub const LAYERS: [Layer; 41] = [
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -267,6 +267,12 @@ pub const LAYERS: [Layer; 40] = [
         "Acuñación: un gobernante sin tesorería acuña moneda para el socorro y el pan sube para todos",
         ["state", "economy"]
     ),
+    layer!(
+        "price_signal",
+        price_signal,
+        "Precio que mide los días de grano que quedan, no el calendario; fuera de «all» hasta calibrarla",
+        ["economy"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -310,6 +316,7 @@ impl CampaignOptions {
         charters: false,
         ecology: false,
         mint: false,
+        price_signal: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
@@ -353,6 +360,7 @@ impl CampaignOptions {
         charters: false,
         ecology: true,
         mint: false,
+        price_signal: false,
         codes: true,
     };
 

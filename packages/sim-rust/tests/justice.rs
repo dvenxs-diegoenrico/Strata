@@ -43,6 +43,7 @@ const LAW: CampaignOptions = CampaignOptions {
     charters: false,
     ecology: false,
     mint: false,
+    price_signal: false,
     codes: false,
 };
 const STATE: CampaignOptions = CampaignOptions {
@@ -82,6 +83,7 @@ const STATE: CampaignOptions = CampaignOptions {
     charters: false,
     ecology: false,
     mint: false,
+    price_signal: false,
     codes: false,
     ..LAW
 };

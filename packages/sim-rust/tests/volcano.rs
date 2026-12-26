@@ -43,6 +43,7 @@ const BASE: CampaignOptions = CampaignOptions {
     charters: false,
     ecology: false,
     mint: false,
+    price_signal: false,
     codes: false,
 };
 const VOLCANO: CampaignOptions = CampaignOptions {
@@ -70,6 +71,7 @@ const VOLCANO: CampaignOptions = CampaignOptions {
     charters: false,
     ecology: false,
     mint: false,
+    price_signal: false,
     codes: false,
     ..BASE
 };

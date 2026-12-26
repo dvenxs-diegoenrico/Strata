@@ -45,6 +45,7 @@ const BASE: CampaignOptions = CampaignOptions {
     charters: false,
     ecology: false,
     mint: false,
+    price_signal: false,
 };
 const CODED: CampaignOptions = CampaignOptions {
     codes: true,

@@ -131,6 +131,9 @@ pub struct CampaignOptions {
     /// Minting (`data/world/mint.json`): rulers strike coin from the island's vault for relief, and
     /// prices rise with the coin in circulation. Needs the state and the economy layer.
     pub mint: bool,
+    /// Price signal (`data/world/economy.json`, `priceSignal`): the grain quote follows the days of
+    /// grain left in store, with its own ceiling. Needs the economy layer.
+    pub price_signal: bool,
 }
 
 impl CampaignOptions {
@@ -177,6 +180,7 @@ impl CampaignOptions {
         charters: false,
         ecology: true,
         mint: false,
+        price_signal: false,
     };
 }
 
@@ -419,6 +423,7 @@ impl World {
             campaign.ecology_on = options.ecology;
             campaign.mint_on = options.mint && options.economy && campaign.polity;
             campaign.mint_found(founders);
+            campaign.price_signal_on = options.price_signal && options.economy;
             campaign.learned_health =
                 options.learned_health && options.letters && options.discoveries;
             if options.era_rules {
@@ -486,6 +491,7 @@ mod tests {
             charters: false,
             ecology: false,
             mint: false,
+            price_signal: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

@@ -23,6 +23,7 @@ const ON: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     mint: false,
+    price_signal: false,
     ..CampaignOptions::ALL
 };
 

@@ -548,6 +548,7 @@ struct Save<'a> {
     /// Living ecology; only layout 2 can record it.
     ecology: bool,
     mint: bool,
+    price_signal: bool,
     revision: u8,
     seed: u32,
     founders: u32,
@@ -694,6 +695,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         charters: false,
         ecology: false,
         mint: false,
+        price_signal: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         seed,
         founders,
@@ -730,6 +732,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         charters,
         ecology,
         mint,
+        price_signal,
         revision,
         seed,
         founders,
@@ -788,6 +791,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         || learned_health && !letters
         || treasury && !state
         || largesse && !polity
+        || price_signal && !economy
     {
         return Err("Archivo de partida inválido.");
     }
@@ -851,6 +855,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
             charters,
             ecology,
             mint,
+            price_signal,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,
