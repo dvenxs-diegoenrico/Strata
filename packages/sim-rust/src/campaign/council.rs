@@ -217,7 +217,8 @@ impl Campaign {
         let rule = rules();
         let people = u64::from(world.towns[town].population).max(1);
         let per_person = self.treasury[town] / people;
-        (rule.treasury_low_per_person..=rule.treasury_high_per_person).contains(&per_person)
+        (self.indexed(rule.treasury_low_per_person)..=self.indexed(rule.treasury_high_per_person))
+            .contains(&per_person)
     }
 
     /// Whether a group would back moving a statute from one option to another.
@@ -246,11 +247,12 @@ impl Campaign {
             let current = seat.laws;
             let proposal = if self.unrest[town] >= rule.unrest_to_act && current[WORKS] < 2 {
                 Some((WORKS, current[WORKS] + 1, "el descontento exige obras"))
-            } else if per_person < rule.treasury_low_per_person
+            } else if per_person < self.indexed(rule.treasury_low_per_person)
                 && current[LEVY] < self.trait_max_levy(town)
             {
                 Some((LEVY, current[LEVY] + 1, "la tesorería está vacía"))
-            } else if per_person > self.overflow_per_person(rule.treasury_high_per_person)
+            } else if per_person
+                > self.indexed(self.overflow_per_person(rule.treasury_high_per_person))
                 && current[LEVY] > 0
             {
                 Some((LEVY, current[LEVY] - 1, "la tesorería rebosa"))

@@ -38,6 +38,46 @@ los fundadores el precio justo del pósito (26), los umbrales de tesorería del 
 de obras (40) y los costes de cuarentena, aldea y funeral; se lo he pasado a esa sesión.
 
 **Siguiente:** dieta.
+## Moneda por cabeza: el resto de las cantidades fijas
+
+**Por qué.** La auditoría independiente de `indexation` (100 semillas, sesión de reglas de era: guerra civil 350 → 30 ‰,
+continuidad 430 → 640 ‰, muertes de hambre 577 → 466) señaló cantidades que seguían en monedas de fundador. Diego pidió
+indexarlas para poder decidir si la capa entra en el juego.
+
+**Indexado ahora** (todo por `coin_index`, solo con la capa): el precio justo del pósito (26; con el pan a 8 no habría
+vendido nunca), las líneas del consejo para tesorería vacía y rebosante y la reserva de obras, la paga de la ronda, y los
+precios de reconstruir un edificio, fundar aldea (300), un funeral (30), la cuarentena, el cortafuegos, los diques y la
+evacuación. **Esto cambia las partidas guardadas con `indexation`**: la capa llegó a main el 2026-12-26, está fuera del
+juego y no tiene guardado congelado; la huella de reglas cambia con `indexation.json`.
+
+**Medido** (24 semillas, `all` → `all,indexation`, con ecología y enfermedades): continuidad 333 → 708 ‰, guerra civil
+541 → 125 ‰, muertes de hambre 559 → 419, motines 27 → 14, riqueza mediana 1106 → 1784, población 2633 → 2708. Prueba
+nueva: el pósito sigue vendiendo raciones al precio justo en los últimos treinta años.
+
+**Sin resolver.** La alfabetización baja (404 → 341 ‰; 431 → 389 en las 100 semillas). No hay coste en monedas en la
+escalera de las letras: no es una cantidad fija, y no se ha encontrado la causa. Sin indexar: el coste por soldado (3) y
+la reserva de jornales de los mercaderes, las cantidades de `mint` y los umbrales de las carreras.
+
+## Comarcas: el riesgo de desastre por cabeza, corregido; y qué son los sucesos «War» de los pueblos nuevos
+
+**Por qué.** La auditoría independiente de la sesión de reglas de era (50 semillas, censo de sucesos) encontró dos cosas
+en `districts`: (1) incendios y riadas quedaban sobrecorregidos en los pueblos con carta (por cabeza, la mitad o menos
+que en los fundadores: 0,18 contra 0,38 incendios y 0,31 contra 0,84 riadas por 1 000 personas-año); (2) los pueblos
+nuevos seguían «en guerra» cinco veces más por cabeza aunque ya no la declaran.
+
+**(1) Arreglado.** La probabilidad se multiplicaba por la parte del pueblo en los vecinos de su comarca, y los pueblos
+nuevos están siempre en comarcas grandes. Ahora, en una comarca de varios pueblos, es la probabilidad base por los
+vecinos del pueblo entre `hazardReferencePeople` (500, el tamaño de un pueblo fundador al final del siglo), sin pasar de
+la base; un pueblo solo en su comarca queda como estaba. Medido (24 semillas, `all,charters,districts`): incendios 0,42
+fundadores contra 0,33 promovidos; riadas 0,93 contra 0,51 (muchos pueblos nuevos no están junto al río).
+**Esto cambia las partidas guardadas con `districts`**: la capa llegó a main el 2026-12-26, está fuera del juego y no
+tiene guardado congelado; el cambio de `districts.json` cambia la huella de reglas, que es lo que avisa al cargar.
+
+**(2) No era guerra.** El suceso `War` solo lo emite `rebellion.rs`: son las rondas de los alzamientos, no ataques de
+otros pueblos. De 78 guerras declaradas en 8 semillas con comarcas, 5 fueron contra un pueblo con carta. No hay nada que
+arreglar en la diplomacia; es la pobreza, que es lo que ataca `indexation`.
+
+**Siguiente.** La caja común de la comarca (los pueblos nuevos siguen sin socorro propio).
 
 ## Quien puede se viste antes, las aldeas también se vacían y el ratón acierta (2026-12-26)
 

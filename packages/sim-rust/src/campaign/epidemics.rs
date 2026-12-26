@@ -518,7 +518,7 @@ impl World {
         if self.finished() || place.population == 0 {
             return Err("El pueblo no puede declarar cuarentena.");
         }
-        if campaign.markets[town].firm < quarantine_cost(place.population) {
+        if campaign.markets[town].firm < campaign.indexed(quarantine_cost(place.population)) {
             return Err("La hacienda del pueblo no alcanza para la cuarentena.");
         }
         if campaign.inputs.len() >= MAX_INPUTS {
@@ -532,6 +532,7 @@ impl World {
         let tick = self.tick();
         let cost = quarantine_cost(self.towns[town].population);
         let campaign = self.campaign.as_mut().expect("validated quarantine");
+        let cost = campaign.indexed(cost);
         let outbreak = campaign
             .outbreaks
             .iter_mut()

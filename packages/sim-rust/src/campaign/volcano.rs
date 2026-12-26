@@ -292,7 +292,7 @@ impl World {
         if self.finished() || place.population == 0 {
             return Err("El pueblo no puede evacuar.");
         }
-        if campaign.markets[town].firm < evacuation_cost(place.population) {
+        if campaign.markets[town].firm < campaign.indexed(evacuation_cost(place.population)) {
             return Err("La hacienda del pueblo no alcanza para la evacuación.");
         }
         if campaign.inputs.len() >= MAX_INPUTS {
@@ -306,6 +306,7 @@ impl World {
         let tick = self.tick();
         let cost = evacuation_cost(self.towns[town].population);
         let campaign = self.campaign.as_mut().expect("validated evacuation");
+        let cost = campaign.indexed(cost);
         let eruption = campaign
             .eruptions
             .iter_mut()

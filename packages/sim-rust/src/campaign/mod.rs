@@ -1409,6 +1409,7 @@ impl Campaign {
         let mut hunger_events = Vec::new();
         for i in 0..count {
             let index = self.active_homes[(i + self.day as usize) % count];
+            let just = self.indexed(u64::from(posito::just_price())).max(1);
             let home = &mut self.homes[index];
             let market = &mut self.markets[home.town];
             let price = u64::from(market.price);
@@ -1448,7 +1449,6 @@ impl Campaign {
                     && self.treasury[home.town] >= price;
                 // In dearth the pósito sells its reserve at the just price to whoever cannot pay
                 // the market's.
-                let just = u64::from(posito::just_price());
                 let pantry = !(can_buy || can_receive || alms)
                     && reserve >= need
                     && price > just

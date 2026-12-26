@@ -326,7 +326,8 @@ impl Campaign {
             if self.justice {
                 self.monthly_watch_town(&*world, town);
             }
-            let reserve = u64::from(world.towns[town].population) * works.reserve_per_person;
+            let reserve =
+                self.indexed(u64::from(world.towns[town].population) * works.reserve_per_person);
             let spent = self.treasury[town].saturating_sub(reserve)
                 * self
                     .statute(town, council::WORKS)
