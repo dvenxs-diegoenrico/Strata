@@ -55,8 +55,6 @@ struct Capture {
     then: u32,
     /// Play with town charters on, so a crowded town's hamlet becomes a town (`--fueros si`).
     charters: bool,
-    /// Play with hamlet houses that can be left empty (`--aldeas-vacias si`).
-    empty_hamlets: bool,
     /// Look at this tile of the island instead of a town (`--casilla`).
     tile: Option<usize>,
     panel: Option<Kind>,
@@ -166,7 +164,6 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     days: 0,
                     then: 0,
                     charters: false,
-                    empty_hamlets: false,
                     tile: None,
                     panel: None,
                     menu: false,
@@ -296,14 +293,6 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     .filter(|count| (1..=48).contains(count))
                     .ok_or("--animar espera cuántos dibujos guardar, de 1 a 48")?;
             }
-            "--aldeas-vacias" => {
-                let target = capture.as_mut().ok_or("usa --captura antes")?;
-                target.empty_hamlets = match value.as_str() {
-                    "si" => true,
-                    "no" => false,
-                    _ => return Err("--aldeas-vacias espera si o no"),
-                };
-            }
             "--casilla" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.tile = Some(value.parse().map_err(|_| "--casilla espera un número")?);
@@ -335,7 +324,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--luego N] [--fueros si] [--aldeas-vacias si] [--casilla N]",
+                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--luego N] [--fueros si] [--casilla N]",
                 )
             }
         }
@@ -356,12 +345,9 @@ fn capture_frame(
     mut frame: Local<u32>,
 ) {
     *frame += 1;
-    let charters = std::mem::take(&mut capture.charters);
-    let empty_hamlets = std::mem::take(&mut capture.empty_hamlets);
-    if charters || empty_hamlets {
+    if std::mem::take(&mut capture.charters) {
         let options = strata_sim::campaign::CampaignOptions {
-            charters,
-            empty_hamlets,
+            charters: true,
             ..strata_sim::campaign::CampaignOptions::GAME
         };
         let seed = sim.world().seed();

@@ -38,3 +38,4 @@ cards.save 9 fdd6104284196484
 game_format2.save 35 0ccb4fe75f80b367
 game_long.save 35 f2b4d84845373261
 game_price_signal.save 35 eea45a444739731d
+game_empty_hamlets.save 35 c754b49b7b1c53ee

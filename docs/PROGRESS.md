@@ -11,18 +11,18 @@ tenían casas vacías, la mezcla de ropa y barcos solo se había probado con tes
   ropa vieja si se arruina.
 - **Aldeas que se vacían** (opción `empty_hamlets`, bandera extra 26, `--empty-hamlets`): al encoger un pueblo sus aldeas pierden
   su parte de las casas, nunca la última, y las casas nuevas ocupan antes los solares caídos. La vista las dibuja con el
-  aspecto y el deterioro de cada una. Apagada en el juego y fuera de `all`.
+  aspecto y el deterioro de cada una. Encendida en el juego y en `all` por decisión de Diego.
 - **El ratón** (`look::Aim`): la isla se dibuja en una imagen pequeña que se enseña tres veces mayor, y el clic se medía en la
   ventana, así que elegía otra casilla. Pasaba también en escritorio, con la fundación, el inspector y la vista previa.
 - **Pantallas densas** (`look::window_size`): con densidad 2 la isla salía al doble y solo se veía su esquina.
-- Capturas: `--casilla N` y `--aldeas-vacias si`.
+- Capturas: `--casilla N`. Partida congelada nueva: `game_empty_hamlets.save`.
 
 **Decisiones.** Vaciar aldeas es una regla y no solo vista, porque cambia quién paga las reparaciones; por eso va en una bandera y
 las partidas guardadas no cambian.
 
-**Medido** (`strata-audit`, 24 semillas, 100 años, `all` sin y con la opción): islas que acaban en guerra civil, 11 y 13;
-islas que llegan a la quinta era, 7 y 9. Con 24 semillas esa diferencia no distingue la regla del azar.
-Con `diseases` ya en main, 5 de las 12 primeras semillas llegan a tener casas de aldea vacías en un siglo.
+**Medido** con `diseases` e `indexation` ya en main (`strata-audit`, 24 semillas, 100 años, `all` con la opción y sin ella): los
+mismos finales (13 guerras civiles, 8 continuidades, 2 ciclos de motines, 1 hambruna) y las mismas eras; 2554 y 2556 habitantes
+de media. En partidas de 200 años, las 12 semillas probadas tienen casas de aldea vacías antes del año 130.
 
 **Pruebas que cambian de isla.** `era_crossing` juega la semilla 42 y no la 3: con las enfermedades la 3 pierde la quinta era
 del año 110 al 113 y la prueba pide una isla que no pierda ninguna. Lo que comprueba es lo mismo.

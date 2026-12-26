@@ -6,8 +6,8 @@ use strata_sim::replay;
 
 const WEEK: u32 = 7;
 const YEAR: u32 = 336;
-const ON: CampaignOptions = CampaignOptions {
-    empty_hamlets: true,
+const WITHOUT: CampaignOptions = CampaignOptions {
+    empty_hamlets: false,
     ..CampaignOptions::GAME
 };
 
@@ -19,7 +19,7 @@ fn new(seed: u32, options: CampaignOptions) -> World {
 fn a_shrinking_town_leaves_houses_in_its_hamlets_too() {
     let (mut empty, mut back, mut regrown) = (0, 0, 0);
     for seed in [7, 11] {
-        let mut world = new(seed, ON);
+        let mut world = new(seed, CampaignOptions::GAME);
         let coins = world.campaign().unwrap().total_coins();
         let mut before: Vec<Vec<usize>> = Vec::new();
         for week in 0..100 * YEAR / WEEK {
@@ -70,8 +70,8 @@ fn a_shrinking_town_leaves_houses_in_its_hamlets_too() {
 
 #[test]
 fn without_the_option_a_hamlets_houses_are_never_left() {
-    const { assert!(!CampaignOptions::GAME.empty_hamlets && !CampaignOptions::ALL.empty_hamlets) };
-    let mut world = new(11, CampaignOptions::GAME);
+    const { assert!(CampaignOptions::GAME.empty_hamlets && CampaignOptions::ALL.empty_hamlets) };
+    let mut world = new(11, WITHOUT);
     for _ in 0..100 * YEAR / WEEK {
         for _ in 0..WEEK {
             world.advance_day();
@@ -89,10 +89,10 @@ fn without_the_option_a_hamlets_houses_are_never_left() {
 fn it_needs_hamlets_and_replays_from_extra_bit_26() {
     let alone = CampaignOptions {
         hamlets: false,
-        ..ON
+        ..CampaignOptions::GAME
     };
     assert!(!new(3, alone).campaign().unwrap().empty_hamlets_enabled());
-    for options in [ON, CampaignOptions::GAME] {
+    for options in [CampaignOptions::GAME, WITHOUT] {
         let mut world = new(11, options);
         for _ in 0..14_200 {
             world.advance_day();

@@ -97,8 +97,8 @@ const KNOWN_EXTRA: u32 = TRAITS
     | ECOLOGY
     | DISTRICTS
     | DISEASES
-    | EMPTY_HAMLETS
-    | INDEXATION;
+    | INDEXATION
+    | EMPTY_HAMLETS;
 
 /// Whether a loaded save rebuilt the world it was saved in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -175,8 +175,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.ecology_enabled(), ECOLOGY)
         | bit(campaign.districts_enabled(), DISTRICTS)
         | bit(campaign.diseases_enabled(), DISEASES)
-        | bit(campaign.empty_hamlets_enabled(), EMPTY_HAMLETS)
-        | bit(campaign.indexation_enabled(), INDEXATION);
+        | bit(campaign.indexation_enabled(), INDEXATION)
+        | bit(campaign.empty_hamlets_enabled(), EMPTY_HAMLETS);
     let era = campaign
         .era_bundle()
         .map_or(0, |(_, fingerprint)| fingerprint);

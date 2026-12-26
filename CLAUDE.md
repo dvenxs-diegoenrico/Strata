@@ -142,15 +142,15 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   raise flood chance. No dice. On in the game and `all`.
 - Empty hamlets (`campaign/scene.rs`, option `empty_hamlets`, layout-2 extra flag 26, needs hamlets): when a town shrinks, its
   hamlets lose their share of the houses too (never the last one), and new houses fill the plots that wore away. It changes who
-  pays for repairs, so it is a rule. Off in the game and out of `all`.
+  pays for repairs, so it is a rule. On in the game and `all` since 2026-12-26.
 - Disease ecology (`campaign/diseases.rs`, `data/world/diseases.json`, option `diseases`, layout-2 extra flag 24, needs
   epidemics): five named diseases (pox, flux, marsh fever, plague, lung sickness), each with its cause (afar, floods and
   crowding, wet land, full granaries, winter and thin woods), spread, deaths and immunity; chance scales with people; the
   island's medicine tiers treat them. Rolls come from the epidemic stream. On in the game and `all`.
-- Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-26 are taken (16 is `largesse`, kept there by the user's
-  decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`;
-  25 `indexation`; 26 `empty_hamlets`). Spoken for on branches: 19 `arable`. Other branches take the next free bit, in the order they
-  reach main; check `replay/format2.rs` on main before choosing.
+- Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
+  decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
+  `empty_hamlets`. Spoken for on branches: 19 `arable`. Other branches take the next free bit, in the order they reach main; check
+  `replay/format2.rs` on main before choosing.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
 

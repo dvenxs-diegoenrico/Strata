@@ -249,6 +249,15 @@ fn write_save_fixtures() {
             ..CampaignOptions::GAME
         })),
     ));
+    worlds.push(("game_empty_hamlets", {
+        // Saved in year 43, with hamlet houses standing empty.
+        let mut world =
+            World::new_seeded_campaign(11, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        for _ in 0..14_200 {
+            world.advance_day();
+        }
+        replay::encode(&world)
+    }));
     worlds.push((
         "game_eras",
         replay::encode(&game(CampaignOptions {

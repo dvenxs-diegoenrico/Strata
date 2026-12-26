@@ -192,7 +192,7 @@ impl CampaignOptions {
         largesse: true,
         charters: false,
         districts: false,
-        empty_hamlets: false,
+        empty_hamlets: true,
         indexation: false,
         ecology: true,
         mint: false,

@@ -268,16 +268,16 @@ pub const LAYERS: [Layer; 45] = [
         ["charters"]
     ),
     layer!(
-        "empty_hamlets",
-        empty_hamlets,
-        "Aldeas vacías: cuando un pueblo encoge, también se quedan vacías casas de sus aldeas",
-        ["hamlets"]
-    ),
-    layer!(
         "indexation",
         indexation,
         "Moneda por cabeza: el suelo del pan, las exenciones y los costes siguen la moneda que toca a cada vecino",
         ["state", "economy"]
+    ),
+    layer!(
+        "empty_hamlets",
+        empty_hamlets,
+        "Aldeas vacías: cuando un pueblo encoge, también se quedan vacías casas de sus aldeas",
+        ["hamlets"]
     ),
     layer!(
         "mint",
@@ -387,7 +387,7 @@ impl CampaignOptions {
         largesse: true,
         charters: false,
         districts: false,
-        empty_hamlets: false,
+        empty_hamlets: true,
         indexation: false,
         ecology: true,
         mint: false,
