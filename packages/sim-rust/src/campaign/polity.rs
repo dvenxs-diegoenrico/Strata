@@ -191,6 +191,11 @@ impl Campaign {
                         None,
                     );
                     self.polity_totals.appointed += 1;
+                    // A chartered town's first ruler buys goodwill like any new ruler; the
+                    // founding towns' first seats, at the start of every game, stay as they were.
+                    if town >= TOWN_COUNT {
+                        self.accession_largesse(world, town);
+                    }
                 }
                 continue;
             };
