@@ -103,6 +103,10 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `husbandry`, flag 14): herds give food monthly and meat in famines, as market grain. Wounds (`campaign/wounds.rs`, option
   `wounds`, flag 15, stream `campaign.wounds`): survivors of a fire or an eruption can get the `Wound` condition, linked to
   the disaster. All three on in the game and `all`; data in `data/world/{building,husbandry,wounds}.json`.
+- Price signal (`campaign/economy.rs`, `market::step_to_cover`, `priceSignal` in `data/world/economy.json`, option
+  `price_signal`, layout-2 extra flag 18, needs `economy`): the weekly quote moves towards floor × 180 / days of grain in
+  store, with its own ceiling, instead of asking for grain until next summer (which pinned every game at 68). Off in the
+  game and out of `all`. `Campaign::price_response` (read-only) measures it in `--series` and in the audit.
 - `campaign/scene.rs` + `data/world/scene.json`: what an onlooker sees and no rule reads. Houses with the days
   their works start and end (`dwellings`), the dead of each disaster until burial (`casualties`, `unburied`) and herds
   with their young (`herd`). No save flag of its own: by itself it must never change a person, a coin, an event or
@@ -198,7 +202,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--mint`, `--ecology`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--mint`, `--price-signal`, `--ecology`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

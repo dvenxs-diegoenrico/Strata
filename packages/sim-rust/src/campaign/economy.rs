@@ -25,6 +25,19 @@ pub(super) struct Rules {
     pub blight_days: u32,
     /// Share of the harvest a blight destroys while it lasts.
     pub blight_cut_percent: u32,
+    price_signal: PriceSignal,
+}
+
+/// What the price-signal rules change in the weekly quote.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct PriceSignal {
+    /// Days of consumption in store at which grain sells at the floor; with half of them it costs
+    /// twice as much.
+    reference_days: u32,
+    /// Price ceiling in `Gentle`, as a percentage of the floor: a guard for near-empty towns, not
+    /// a price a normal dearth reaches.
+    gentle_cap_percent: u32,
 }
 
 pub(super) fn rules() -> &'static Rules {
@@ -38,6 +51,10 @@ pub(super) fn rules() -> &'static Rules {
         assert!((1..=2 * DAYS_PER_YEAR).contains(&rules.blight_days));
         assert!((30..=365).contains(&rules.granary_days));
         assert!(rules.floor_permille <= 200 && rules.gentle_cap_percent >= 200);
+        let signal = &rules.price_signal;
+        // A full granary must count as plenty, or the price could never fall to the floor.
+        assert!((1..rules.granary_days).contains(&signal.reference_days));
+        assert!((200..=20_000).contains(&signal.gentle_cap_percent));
         rules
     })
 }
@@ -50,7 +67,31 @@ pub struct EconomyMonth {
     pub demand: [u64; MAX_TOWNS],
     pub price: [u32; MAX_TOWNS],
     pub stock: [u64; MAX_TOWNS],
+    /// What the year's weather yields, in percent (a drought is under `DRY_CLIMATE`).
+    pub weather: [u32; MAX_TOWNS],
 }
+
+/// How the grain price answers scarcity over a game, counted in town-years and town-months. Yearly
+/// means are compared, so the season of the year plays no part.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
+pub struct PriceResponse {
+    /// Drought years, and those whose mean price was above the year before.
+    pub drought_years: u32,
+    pub drought_rises: u32,
+    /// Years that gathered a tenth more than was eaten after a year of dear grain, and those whose
+    /// mean price was below the year before.
+    pub good_years: u32,
+    pub good_falls: u32,
+    /// Months with under `SCARCE_DAYS` of grain in store and the sum of their prices; the same with
+    /// `PLENTY_DAYS` or more.
+    pub scarce_months: u32,
+    pub scarce_price: u64,
+    pub plenty_months: u32,
+    pub plenty_price: u64,
+}
+
+const SCARCE_DAYS: u64 = 60;
+const PLENTY_DAYS: u64 = 180;
 
 impl EconomyMonth {
     /// Days the store would last at this month's consumption.
@@ -67,6 +108,10 @@ pub struct HungerDeaths {
 }
 
 impl Campaign {
+    pub fn price_signal_enabled(&self) -> bool {
+        self.price_signal_on
+    }
+
     pub fn economy_enabled(&self) -> bool {
         self.economy_on
     }
@@ -94,7 +139,21 @@ impl Campaign {
         // Coin still in the mint's vault buys nothing; without minting the vault is empty.
         let per_resident = self.circulating_coins() / u64::from(residents.max(1));
         let floor = (per_resident * rule.floor_permille / 1_000).clamp(20, 100_000) as u32;
-        (floor, floor * rule.gentle_cap_percent / 100)
+        let cap = if self.price_signal_on {
+            rule.price_signal.gentle_cap_percent
+        } else {
+            rule.gentle_cap_percent
+        };
+        (floor, floor * cap / 100)
+    }
+
+    /// Days in store at which grain sells at the floor, with the price signal. `None` keeps the
+    /// old quote, which asked for grain to last until the next summer although fields yield all
+    /// year. In autumn it asked for more days than a full granary holds, so bread went up every
+    /// year whatever the harvest.
+    pub(super) fn price_reference_days(&self) -> Option<u32> {
+        self.price_signal_on
+            .then_some(rules().price_signal.reference_days)
     }
 
     /// Day a blight begins in `town` during `year`, if one does. A pure function of the seed, the
@@ -155,12 +214,59 @@ impl Campaign {
         &self.economy
     }
 
+    /// Read-only: whether prices rise in droughts and in empty granaries, and fall after plenty.
+    pub fn price_response(&self) -> PriceResponse {
+        let mut out = PriceResponse::default();
+        // Slots no town uses yet keep their opening price: only towns that eat count.
+        let lived = |r: &EconomyMonth, town: usize| r.demand[town] > 0;
+        let floor = self
+            .economy
+            .iter()
+            .flat_map(|r| {
+                (0..self.town_count)
+                    .filter(|&t| lived(r, t))
+                    .map(|t| r.price[t])
+            })
+            .min()
+            .unwrap_or(0);
+        let years: Vec<&[EconomyMonth]> = self.economy.chunks_exact(12).collect();
+        for town in 0..self.town_count {
+            for row in self.economy.iter().filter(|r| lived(r, town)) {
+                let (days, price) = (row.reserve_days(town), u64::from(row.price[town]));
+                if days < SCARCE_DAYS {
+                    out.scarce_months += 1;
+                    out.scarce_price += price;
+                } else if days >= PLENTY_DAYS {
+                    out.plenty_months += 1;
+                    out.plenty_price += price;
+                }
+            }
+            for pair in years.windows(2) {
+                let sum = |rows: &[EconomyMonth]| rows.iter().map(|r| r.price[town]).sum::<u32>();
+                let (before, now) = (sum(pair[0]), sum(pair[1]));
+                let gathered: u64 = pair[1].iter().map(|r| r.produced[town]).sum();
+                let eaten: u64 = pair[1].iter().map(|r| r.demand[town]).sum();
+                if eaten == 0 || !pair[0].iter().any(|r| lived(r, town)) {
+                    continue;
+                }
+                if pair[1].iter().any(|r| r.weather[town] < DRY_CLIMATE) {
+                    out.drought_years += 1;
+                    out.drought_rises += u32::from(now > before);
+                } else if gathered * 10 >= eaten * 11 && before * 10 > floor * 12 * 11 {
+                    out.good_years += 1;
+                    out.good_falls += u32::from(now < before);
+                }
+            }
+        }
+        out
+    }
+
     pub fn hunger_deaths(&self) -> HungerDeaths {
         self.hunger_split
     }
 
     /// Called as a month closes, before the markets reset their monthly totals.
-    pub(super) fn record_economy(&mut self) {
+    pub(super) fn record_economy(&mut self, world: &World) {
         let town = |f: &dyn Fn(&TownEconomy) -> u64| -> [u64; MAX_TOWNS] {
             std::array::from_fn(|i| f(&self.markets[i]))
         };
@@ -170,6 +276,7 @@ impl Campaign {
             demand: town(&|m| u64::from(m.month.demand)),
             price: std::array::from_fn(|i| self.markets[i].price),
             stock: town(&|m| u64::from(m.grain)),
+            weather: std::array::from_fn(|i| world.towns[i].weather),
         };
         self.economy.push(row);
     }

@@ -77,7 +77,7 @@ pub use discoveries::{
 };
 pub use discovery_view::FieldProgress;
 pub use ecology::{EcologyTotals, StockState};
-pub use economy::{EconomyMonth, HungerDeaths};
+pub use economy::{EconomyMonth, HungerDeaths, PriceResponse};
 pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
 pub use husbandry::HusbandryTotals;
@@ -484,6 +484,7 @@ pub struct Campaign {
     posito_on: bool,
     /// Hamlets (`hamlets.rs`): those founded, and the months each town has been crowded.
     hamlets_on: bool,
+    price_signal_on: bool,
     hamlets: Vec<Hamlet>,
     crowded_months: [u32; MAX_TOWNS],
     hamlet_totals: HamletTotals,
@@ -681,6 +682,7 @@ impl Campaign {
             treasury_rules: false,
             posito_on: false,
             hamlets_on: false,
+            price_signal_on: false,
             hamlets: Vec::new(),
             crowded_months: [0; MAX_TOWNS],
             hamlet_totals: HamletTotals::default(),
@@ -1069,12 +1071,14 @@ impl Campaign {
         self.weekly_rumors(world, offences);
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
             let band = self.price_band(world.founders());
+            let reference_days = self.price_reference_days();
             for (i, market) in self.markets.iter_mut().enumerate().take(self.town_count) {
                 market.quote(
                     world.towns[i].population,
                     world.month,
                     self.difficulty,
                     band,
+                    reference_days,
                 );
             }
         }
@@ -1103,7 +1107,7 @@ impl Campaign {
             self.guardians(world);
             self.monthly_careers(world);
             self.close_month(world);
-            self.record_economy();
+            self.record_economy(world);
             for market in &mut self.markets {
                 market.start_month();
             }

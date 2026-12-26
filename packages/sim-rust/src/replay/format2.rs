@@ -55,6 +55,8 @@ const WOUNDS: u32 = 1 << 15;
 const LARGESSE: u32 = 1 << 16;
 /// Hamlets promoted to towns (`CampaignOptions::charters`).
 const CHARTERS: u32 = 1 << 17;
+/// `CampaignOptions::price_signal`.
+const PRICE_SIGNAL: u32 = 1 << 18;
 /// Minting and inflation (`CampaignOptions::mint`). Bits 18, 19 and 20 are left for the
 /// price-signal, arable-land and game-length branches, which asked for them first.
 const MINT: u32 = 1 << 21;
@@ -78,6 +80,7 @@ const KNOWN_EXTRA: u32 = TRAITS
     | WOUNDS
     | LARGESSE
     | CHARTERS
+    | PRICE_SIGNAL
     | MINT
     | ECOLOGY;
 
@@ -150,6 +153,7 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.wounds_enabled(), WOUNDS)
         | bit(campaign.largesse_enabled(), LARGESSE)
         | bit(campaign.charters_enabled(), CHARTERS)
+        | bit(campaign.price_signal_enabled(), PRICE_SIGNAL)
         | bit(campaign.mint_enabled(), MINT)
         | bit(campaign.ecology_enabled(), ECOLOGY);
     let era = campaign
@@ -242,6 +246,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         charters: extra & CHARTERS != 0,
         mint: extra & MINT != 0,
         ecology: extra & ECOLOGY != 0,
+        price_signal: extra & PRICE_SIGNAL != 0,
         revision,
         seed: at(1),
         founders: at(2),
