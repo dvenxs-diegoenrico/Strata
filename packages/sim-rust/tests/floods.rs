@@ -47,6 +47,7 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     mint: false,
     price_signal: false,
     diseases: false,
+    climate: false,
     codes: false,
 };
 const FLOODS: CampaignOptions = CampaignOptions {
@@ -79,6 +80,7 @@ const FLOODS: CampaignOptions = CampaignOptions {
     mint: false,
     price_signal: false,
     diseases: false,
+    climate: false,
     codes: false,
     ..FUNERALS
 };

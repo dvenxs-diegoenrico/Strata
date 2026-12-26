@@ -1,5 +1,44 @@
 # STRATA — progress log
 
+## Ciclos del clima: los años secos llegan juntos (capa `climate`, bandera 26; fuera del juego y de «all»)
+
+**Por qué.** Tercer paso del modelo natural (DESIGN §3.3). La lluvia de la isla subía un poco cada año de una sierra fija
+de 4-7 años y cada pueblo tiraba su 3 % de sequía cada año por su cuenta: los años secos nunca coincidían.
+
+**Construido** (`campaign/climate.rs`, `data/world/climate.json`, opción `climate`, bandera 26):
+- La isla entera sigue un ciclo irregular de 3 a 7 años que acaba en un año seco (dos, una de cada cuatro veces). El año
+  anterior es «de secano» si el ciclo es largo, y tras la sequía vuelven las lluvias.
+- Cada fase da a la lluvia una anomalía (+12 lluvias, +6 corriente, +1 secano, −7 seco), la probabilidad de sequía de cada
+  pueblo ese año (0, 5, 25 y 140 ‰) y un factor para las riadas (160, 100, 80 y 50 %), que también mueve las tercianas.
+- El ciclo es una función pura de la semilla y el año, con su propio flujo (`campaign.climate`) reconstruido cada vez: no
+  se guarda nada, el pronóstico es la fase del año siguiente y ningún otro flujo cambia. Los pueblos siguen tirando su
+  lluvia alrededor de la fase, las mismas tiradas que antes. Rige desde el segundo año.
+- La isla recibe la noticia cuando empieza un año seco y cuando vuelven las lluvias, cada una con causa en la anterior.
+
+**Medido** (100 semillas, mapa del juego; `docs/audit/game_map_climate_2026-12-26.*` guarda las 50 primeras;
+determinismo idéntico en dos pasadas):
+
+| | `all` | + clima | `all` + indexación | + indexación + clima |
+|---|---|---|---|---|
+| Continuidad (‰) | 430 | 310 | 640 | 630 |
+| Guerra civil (‰) | 350 | 440 | 30 | 90 |
+| Población (mediana / peor) | 2634 / 984 | 2553 / 674 | 2676 / 984 | 2560 / 674 |
+| Muertes por hambre (mediana / máxima) | 577 / 1117 | 587 / 1245 | 466 / 1119 | 493 / 1319 |
+| Motines (mediana) | 31 | 36 | 18,5 | 23 |
+
+**Decisión.** Con las reglas de hoy, que todos los pueblos pasen hambre el mismo año sube la guerra civil de 350 a 440 ‰:
+ningún vecino tiene grano que vender. Con la indexación (capa de la sesión de las aldeas, aún fuera del juego) el coste
+es pequeño. Por eso el clima queda fuera del juego y de `all`, para entrar junto con la indexación cuando el usuario lo
+decida. Sin la capa todo se reproduce igual.
+
+**Auditoría independiente de la indexación** (pedida por el usuario; 100 semillas, `all` frente a `all,indexation`):
+guerra civil 350 → 30 ‰, continuidad 430 → 640, muertes por hambre 577 → 466, motines 31 → 18,5, riqueza mediana 1082 →
+1916, Gini 674 → 530. El resultado de la sesión de las aldeas se confirma con el doble de semillas. Quedan en monedas de
+los fundadores el precio justo del pósito (26), los umbrales de tesorería del concejo (20 y 120 por persona), la reserva
+de obras (40) y los costes de cuarentena, aldea y funeral; se lo he pasado a esa sesión.
+
+**Siguiente:** dieta.
+
 ## Por qué se alzan los pueblos nuevos: la moneda por cabeza (capa `indexation`, bandera 25; fuera del juego y de «all»)
 
 **Pregunta de Diego.** «Encuentra por qué se alzan los pueblos nuevos.»

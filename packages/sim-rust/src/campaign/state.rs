@@ -144,6 +144,9 @@ pub struct CampaignOptions {
     /// Disease ecology (`data/world/diseases.json`, needs epidemics): named diseases, each with
     /// its own cause, spread and immunity.
     pub diseases: bool,
+    /// Climate cycles (`data/world/climate.json`): the island's rain follows an irregular cycle
+    /// that ends in dry years, so droughts come together.
+    pub climate: bool,
 }
 
 impl CampaignOptions {
@@ -194,6 +197,7 @@ impl CampaignOptions {
         mint: false,
         price_signal: false,
         diseases: true,
+        climate: false,
     };
 }
 
@@ -440,6 +444,7 @@ impl World {
             campaign.mint_found(founders);
             campaign.indexation_on = options.indexation && options.economy && campaign.state;
             campaign.price_signal_on = options.price_signal && options.economy;
+            campaign.climate_on = options.climate;
             campaign.diseases_on = options.diseases && campaign.epidemics_on;
             if campaign.diseases_on {
                 campaign.diseases_found();
@@ -515,6 +520,7 @@ mod tests {
             mint: false,
             price_signal: false,
             diseases: false,
+            climate: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

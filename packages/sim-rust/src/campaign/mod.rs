@@ -16,6 +16,7 @@ mod building;
 mod cards;
 mod careers;
 mod charters;
+mod climate;
 mod codes;
 mod council;
 mod damage;
@@ -72,6 +73,7 @@ pub use careers::{
     all_track_count, locked_titles, rank_title, track_count, track_name, Job, RANKS,
 };
 pub use charters::{Charter, CharterTotals};
+pub use climate::{climate_year, ClimatePhase, ClimateYear};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
@@ -545,6 +547,11 @@ pub struct Campaign {
     immune_to: Vec<std::collections::BTreeSet<usize>>,
     disease_totals: Vec<DiseaseTotals>,
     flooded_on: [Option<u32>; MAX_TOWNS],
+    /// Climate cycles (`climate.rs`): on, the world's seed (the cycle is a function of it) and
+    /// the last island-wide climate event.
+    climate_on: bool,
+    world_seed: u32,
+    climate_event: Option<usize>,
     charter_totals: CharterTotals,
     levy_remit_until: [u32; MAX_TOWNS],
     clouts: [Clout; MAX_TOWNS],
@@ -742,6 +749,9 @@ impl Campaign {
             immune_to: Vec::new(),
             disease_totals: Vec::new(),
             flooded_on: [None; MAX_TOWNS],
+            climate_on: false,
+            world_seed: world.seed,
+            climate_event: None,
             charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],
             seats: [None; MAX_TOWNS],

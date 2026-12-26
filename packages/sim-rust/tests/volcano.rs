@@ -47,6 +47,7 @@ const BASE: CampaignOptions = CampaignOptions {
     mint: false,
     price_signal: false,
     diseases: false,
+    climate: false,
     codes: false,
 };
 const VOLCANO: CampaignOptions = CampaignOptions {
@@ -76,6 +77,7 @@ const VOLCANO: CampaignOptions = CampaignOptions {
     mint: false,
     price_signal: false,
     diseases: false,
+    climate: false,
     codes: false,
     ..BASE
 };

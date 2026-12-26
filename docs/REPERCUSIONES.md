@@ -29,6 +29,8 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Técnica ganada (`discoveries`) | **cosecha** (rotación, arado, molino), **incendios** y **reconstrucción** (herramientas, cantería), **hurtos** (pesos, escritura), **guardia** (ley escrita), **difusión del saber** (cartas), **aprendizaje** (escuelas), **rango 6** del gremio (escritura → fe, cantería → oficios, contabilidad → comercio); la **era** de la isla |
 | Técnica tardía ganada (`later_eras`) | **aprendizaje** (imprenta, electricidad, computación), **difusión** (imprenta, radio, redes), **reconstrucción** (vapor, automatización), **incendios** (electricidad), **hurtos** (banca, mercados), **cosecha** (abonos, biotecnología); las **eras 4 a 7** y las leyes de sus paquetes |
 | Saber leer (`letters`) | **saber de las letras** (cada lector suma), **rangos 4+** de fe, comercio y medicina (puerta de lectura), **peso en el concejo** (cuenta doble), **bulos** (con gacetas) |
+| Año seco del ciclo (`climate`) | **sequía** mucho más probable en todos los pueblos a la vez; menos riadas |
+| Año de lluvias tras la sequía (`climate`) | **más riadas** y más **tercianas** |
 | Riada en el último año, o pueblo sin sitio (`diseases`) | **disentería** más probable; el saneamiento la frena |
 | Tierras encharcadas (`diseases`) | **tercianas** cada mal verano |
 | Montes clareados en invierno (`diseases` + `ecology`) | **pulmonía** más probable |

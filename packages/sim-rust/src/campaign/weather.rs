@@ -93,7 +93,7 @@ impl Weather {
         let rng = streams.stream("campaign.weather").expect("weather stream");
         Self {
             next_day: 1,
-            next_yield: annual_yield(rng, seed, 0),
+            next_yield: annual_yield(rng, seed, 0, false),
             rainfall_yield: [100; MAX_TOWNS],
             waterways: std::array::from_fn(|town| {
                 terrain
@@ -111,16 +111,23 @@ impl Weather {
     }
 }
 
-fn annual_yield(rng: &mut Rng, seed: u32, year: u32) -> [u32; MAX_TOWNS] {
+fn annual_yield(rng: &mut Rng, seed: u32, year: u32, climate: bool) -> [u32; MAX_TOWNS] {
     let phase = year % (4 + seed % 4);
+    // With the climate cycle the island's phase sets the rain and the drought chance; the first
+    // year is drawn before a game's options are known and keeps the old rule.
+    let cycle = (climate && year > 0).then(|| super::climate_year(seed, year));
     // Only the founding towns draw their rain: a promoted town shares its parent's sky, so the
     // stream gives every game the same rolls however many towns it has.
     std::array::from_fn(|town| {
         if town >= TOWN_COUNT {
             return 100;
         }
-        let rain = 95 + phase * 2 + super::roll(rng, 17) - 8;
-        if super::roll(rng, 1_000) < 30 {
+        let noise = super::roll(rng, 17);
+        let rain = match cycle {
+            Some(year) => (87 + noise as i32 + year.anomaly).max(1) as u32,
+            None => 95 + phase * 2 + noise - 8,
+        };
+        if super::roll(rng, 1_000) < cycle.map_or(30, |year| year.drought_permille) {
             rain * 6 / 10
         } else {
             rain
@@ -203,11 +210,13 @@ impl Campaign {
                 .stream("campaign.weather")
                 .expect("weather stream");
             let year = self.day / DAYS_PER_YEAR;
-            let yields = annual_yield(rng, world.seed, year);
+            let yields = annual_yield(rng, world.seed, year, self.climate_on);
             // Only the founding towns are rolled; a promoted town's forecast is its parent's.
             debug_assert_eq!(yields[..TOWN_COUNT], self.weather.next_yield[..TOWN_COUNT]);
             self.weather.next_day += DAYS_PER_YEAR;
-            self.weather.next_yield = annual_yield(&mut rng.clone(), world.seed, year + 1);
+            self.weather.next_yield =
+                annual_yield(&mut rng.clone(), world.seed, year + 1, self.climate_on);
+            self.climate_turns(world);
             let mut yields = yields;
             // A promoted town has its parent's rain, this year and in the forecast.
             for town in TOWN_COUNT..self.town_count {

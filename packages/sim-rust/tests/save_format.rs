@@ -105,9 +105,9 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     assert!(replay::restore(&bytes).is_ok());
     // Bits 0-18: traits, codes, era rules, discoveries, land, offices, later eras, letters,
     // politics, learned health, treasury, pósito, hamlets, building, husbandry, wounds, largesse,
-    // charters, price signal. Bit 21 is `mint`, 22 ecology, 23 districts, 24 diseases and 25
-    // indexation; 19 and 20 are spoken for by branches not merged yet.
-    for bit in (19..32).filter(|&bit| !(21..=25).contains(&bit)) {
+    // charters, price signal. Bit 21 is `mint`, 22 ecology, 23 districts, 24 diseases, 25
+    // indexation and 26 climate; 19 and 20 are spoken for by branches not merged yet.
+    for bit in (19..32).filter(|&bit| !(21..=26).contains(&bit)) {
         let forged = with_word(&bytes, EXTRA, word(&bytes, EXTRA) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),

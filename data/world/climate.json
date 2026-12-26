@@ -1,0 +1,10 @@
+{
+  "note": "Climate cycles (DESIGN 3.3; CampaignOptions::climate, save flag). The island's rain used to climb a little each year of a fixed 4-7 year saw and every town rolled its own 3 % drought each year, so dry years never came together. Now the whole island follows an irregular cycle of minYears to maxYears: it ends in a dry year (two with longDroughtPermille), the year before is 'drying' when the cycle is long enough, and the year after a drought the rains return. Each phase gives the rain an anomaly in percent points, each town's drought chance for that year, and a factor on the flood chance (and on marsh fever, with the disease layer). The cycle is a pure function of the world seed and the year, drawn from its own stream (campaign.climate); the towns still roll their own rain around it from the weather stream, the same number of rolls as before.",
+  "minYears": 3,
+  "maxYears": 7,
+  "longDroughtPermille": 250,
+  "wet": { "anomaly": 12, "droughtPermille": 0, "floodPercent": 160 },
+  "normal": { "anomaly": 6, "droughtPermille": 5, "floodPercent": 100 },
+  "drying": { "anomaly": 1, "droughtPermille": 25, "floodPercent": 80 },
+  "dry": { "anomaly": -7, "droughtPermille": 140, "floodPercent": 50 }
+}
