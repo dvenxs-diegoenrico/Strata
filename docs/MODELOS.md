@@ -473,7 +473,8 @@ No es ruido: lo que enseña un hogar lo fija su solar, sigue la estación y crec
 
 ## El cielo y su luz
 
-`sky.rs` y `shaders/sky.wesl` (`cielo_amanecer.png`, `cielo_luna.png`, `cielo_noche.png`). Todo sale de la fecha de la isla:
+`sky.rs` y `shaders/sky.wesl` (`cielo_amanecer.png`, `cielo_luna.png`, `cielo_noche.png`,
+`cielo_eclipse.png`: el del primer día del octavo mes del año 3). Todo sale de la fecha de la isla:
 
 | Qué | Cómo se mueve |
 | --- | --- |

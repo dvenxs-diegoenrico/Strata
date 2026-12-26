@@ -27,6 +27,9 @@ sigan todos. Solo cambia la vista: no hay reglas, dados ni partidas guardadas nu
 - La de los tocones mide superficie y no vértices: un tocón redondo tiene más vértices que antes y sigue siendo pequeño.
 - La del mar cuenta también ríos y lagos, que ahora van en la misma malla.
 
+**Comprobado.** 684 pruebas en 87 programas, ninguna falla; `fmt` y `clippy` limpios. El eclipse calculado para el día 868 sale ese día en
+su sitio. Rehechas las 19 láminas del catálogo; las de cerca y los bucles animados son aún de antes.
+
 **Límites.** La hora que se ve es la del cielo (un día cada tres minutos), no la de la simulación. Las ventanas se encienden todas a la
 vez, sin mirar si hay alguien. Solo se ha dibujado con una GPU por software: falta medir la velocidad en una tarjeta de verdad y
 abrirlo en el navegador.
