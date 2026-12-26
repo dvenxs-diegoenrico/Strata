@@ -469,7 +469,7 @@ mod tests {
             assert_eq!(winter.get("wild_crag"), tally(&summer).get("wild_crag"));
             // An empty island keeps its wild, less what its towns put there.
             let mut empty = climate;
-            empty.settled = [false; strata_sim::demo_world::TOWN_COUNT];
+            empty.settled = [false; strata_sim::demo_world::MAX_TOWNS];
             let alone = tally(&pieces(terrain, &empty));
             assert_eq!(alone.get("wild_bridge"), None);
             assert_eq!(alone.get("wild_nets"), None);

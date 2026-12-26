@@ -608,3 +608,52 @@ fn a_new_game_lasts_200_years_and_an_older_save_keeps_its_100() {
     let _ = std::fs::remove_file(&path);
     assert_eq!(end(&app), 1_200);
 }
+
+/// A game with town charters gets a sixth town. The view must keep running, give that town a
+/// hall and houses, and put its people on the island. (Charters are not in the game yet: this
+/// loads a world that has them.)
+#[test]
+fn the_view_keeps_running_when_a_hamlet_becomes_a_town() {
+    use strata_bevy::people::{plans, Places};
+    use strata_bevy::scenery::Houses;
+    use strata_bevy::seasons::Climate;
+    use strata_sim::demo_world::TOWN_COUNT;
+
+    let options = CampaignOptions {
+        charters: true,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(42, 1_100, Difficulty::Gentle, options);
+    while world.town_count() == TOWN_COUNT {
+        assert!(!world.finished(), "seed 42 charters a town before the end");
+        world.advance_day();
+    }
+    for _ in 0..90 {
+        world.advance_day();
+    }
+    let town = TOWN_COUNT;
+    assert!(world.towns()[town].population > 0);
+
+    let climate = Climate::of(&world);
+    assert!(climate.settled[town]);
+    let houses = Houses::of(&world);
+    assert!(houses.standing[town] > 0, "the new town shows houses");
+    let terrain = world.campaign().unwrap().terrain();
+    let places = Places::of(terrain, &climate, &houses);
+    assert!(places.hall[town].is_some(), "the new town has a plaza");
+    let everyone = plans(&world, &places, 40);
+    assert!(
+        everyone.iter().any(|plan| plan.town == town),
+        "people of the new town walk the island"
+    );
+
+    let mut app = app(42);
+    app.update();
+    app.world_mut().resource_mut::<Sim>().replace(world);
+    app.world_mut().resource_mut::<Game>().founding = false;
+    for _ in 0..40 {
+        app.update();
+    }
+    assert!(app.world().resource::<Sim>().world().town_count() > TOWN_COUNT);
+    assert_eq!(count_of::<Camera3d>(&mut app), 1);
+}

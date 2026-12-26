@@ -691,6 +691,21 @@ impl Campaign {
                 points[f][town] = raw * (1_000 + boost) / 1_000 * (1_000 + learning) / 1_000;
             }
         }
+        // A town and the towns chartered out of it learn as one district: their people still
+        // trade, marry and study together, so a charter does not shrink what they can know. Each
+        // town of a district earns the district's points. Without promoted towns this is a no-op.
+        if self.town_count > TOWN_COUNT {
+            let district: Vec<usize> = (0..self.town_count).map(|t| self.district(t)).collect();
+            for field in &mut points {
+                let mut pooled = [0_u64; MAX_TOWNS];
+                for town in 0..self.town_count {
+                    pooled[district[town]] += field[town];
+                }
+                for town in 0..self.town_count {
+                    field[town] = pooled[district[town]];
+                }
+            }
+        }
         points
     }
 

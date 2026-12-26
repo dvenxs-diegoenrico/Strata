@@ -383,7 +383,7 @@ mod tests {
     use super::*;
     use crate::kit::bounds;
     use crate::scenery::{home, Home, HOUSES_PER_TILE};
-    use strata_sim::demo_world::TOWN_COUNT;
+    use strata_sim::demo_world::{MAX_TOWNS, TOWN_COUNT};
 
     fn island() -> (Sim, Palette) {
         (Sim::new(42), Palette::load().unwrap())
@@ -564,7 +564,7 @@ mod tests {
         assert!(now.positions.iter().flatten().all(|v| v.is_finite()));
         // An empty island has no gulls: they follow the people.
         let mut empty = climate;
-        empty.settled = [false; TOWN_COUNT];
+        empty.settled = [false; MAX_TOWNS];
         assert!(ambient(terrain, &palette, &empty, &[], &[], 0, 1.0)
             .positions
             .is_empty());

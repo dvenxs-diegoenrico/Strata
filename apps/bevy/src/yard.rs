@@ -5,7 +5,7 @@
 //! granary and its sacks, which come and go with the store). Nothing here writes to the world.
 use bevy::prelude::*;
 use strata_sim::campaign::{track_count, track_name, WorkKind};
-use strata_sim::demo_world::{World, TOWN_COUNT};
+use strata_sim::demo_world::{World, MAX_TOWNS};
 use strata_sim::terrain::Terrain;
 
 use crate::kit;
@@ -179,7 +179,7 @@ impl Site {
 /// Everything the island's work has built.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Yards {
-    pub towns: [Yard; TOWN_COUNT],
+    pub towns: [Yard; MAX_TOWNS],
     pub sites: Vec<Site>,
 }
 
@@ -197,7 +197,7 @@ impl Yards {
         };
         let (trade, craft, faith) = (track("Comercio"), track("Artesanía"), track("Fe"));
         for (id, person) in world.people() {
-            if person.died.is_some() || person.town >= TOWN_COUNT {
+            if person.died.is_some() || person.town >= MAX_TOWNS {
                 continue;
             }
             let Some(job) = campaign.job(id).filter(|job| job.rank >= MASTER) else {
@@ -244,7 +244,7 @@ impl Yards {
     /// Every building in every town: for previews of the models in place, never for play.
     pub fn everywhere(yard: Yard) -> Self {
         Self {
-            towns: [yard; TOWN_COUNT],
+            towns: [yard; MAX_TOWNS],
             sites: Vec::new(),
         }
     }
@@ -316,7 +316,7 @@ pub fn mesh(
 ) -> ReliefMesh {
     let mut stock = Stock::new(palette);
     let mut out = ReliefMesh::default();
-    for town in 0..TOWN_COUNT.min(terrain.towns.len()) {
+    for town in 0..MAX_TOWNS.min(terrain.towns.len()) {
         if !climate.settled[town] {
             continue;
         }
@@ -400,7 +400,7 @@ impl Plugin for YardPlugin {
 }
 
 /// What the mesh on screen was built from: it is built again only when one of these changes.
-type Shown = (Yards, u32, Houses, [bool; TOWN_COUNT], Option<u32>);
+type Shown = (Yards, u32, Houses, [bool; MAX_TOWNS], Option<u32>);
 
 #[allow(clippy::too_many_arguments)]
 fn show_yards(
@@ -423,7 +423,7 @@ fn show_yards(
     };
     let mut yards = Yards::of(world);
     if let Some(yard) = preview.0 {
-        yards.towns = [yard; TOWN_COUNT];
+        yards.towns = [yard; MAX_TOWNS];
     }
     let houses = Houses::of(world);
     let climate = Climate::of(world);
@@ -466,6 +466,7 @@ fn show_yards(
 mod tests {
     use super::*;
     use crate::kit::{bounds, build, find, metres};
+    use strata_sim::demo_world::TOWN_COUNT;
 
     fn island() -> (Sim, Palette) {
         (Sim::new(42), Palette::load().unwrap())
@@ -846,7 +847,7 @@ mod tests {
         assert!(near > before);
         // An empty town has none, and a kind the town lacks has no place.
         let mut empty = climate;
-        empty.settled = [false; TOWN_COUNT];
+        empty.settled = [false; MAX_TOWNS];
         assert_eq!(
             stand(terrain, &empty, &houses, &yards, town, "building_workshop"),
             None

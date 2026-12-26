@@ -3,7 +3,7 @@
 //! as buttons while the simulation allows them.
 use strata_sim::calendar::{DAYS_PER_MONTH, MONTHS_PER_YEAR};
 use strata_sim::campaign::{Campaign, GROUPS, STATUTE_COUNT};
-use strata_sim::demo_world::{World, TOWN_COUNT, TOWN_NAMES};
+use strata_sim::demo_world::{World, TOWN_NAMES};
 
 use crate::command::Command;
 use crate::sheet::{Action, Item, Sheet, Tone};
@@ -73,11 +73,11 @@ pub fn watches(campaign: &Campaign, town: usize) -> Vec<(String, bool)> {
 }
 
 pub fn sheet(world: &World, town: usize) -> Sheet {
-    let town = town.min(TOWN_COUNT - 1);
+    let town = town.min(world.town_count() - 1);
     let mut sheet = Sheet::new("Gobierno");
     sheet.tabs = TOWN_NAMES
         .iter()
-        .take(TOWN_COUNT)
+        .take(world.town_count())
         .map(|&t| t.into())
         .collect();
     sheet.tab = town;
@@ -145,7 +145,7 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
         right.push(Item::Gap);
     }
     right.push(Item::Heading("Relaciones".into()));
-    for other in (0..TOWN_COUNT).filter(|&t| t != town) {
+    for other in (0..world.town_count()).filter(|&t| t != town) {
         let note = if campaign.at_war(town, other) {
             " · en guerra"
         } else if campaign.has_pact(town, other) {

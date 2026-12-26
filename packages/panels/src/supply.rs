@@ -1,8 +1,8 @@
 //! Abasto: el grano de un pueblo, quién comió el último día y por qué no, los envíos desde los
 //! otros pueblos (por tierra o en barco) y el reparto de emergencia, como el panel de abasto del
 //! juego de macroquad.
-use strata_sim::campaign::{island_of, sea_travel_days, FoodReport, RATIONS_COST};
-use strata_sim::demo_world::{World, TOWN_COUNT, TOWN_NAMES};
+use strata_sim::campaign::{FoodReport, RATIONS_COST};
+use strata_sim::demo_world::{World, TOWN_NAMES};
 
 use crate::command::Command;
 use crate::sheet::{Action, Item, Sheet, Tone};
@@ -21,12 +21,19 @@ pub fn hunger_cause(report: FoodReport) -> Option<&'static str> {
 }
 
 /// The towns that could send grain to `town`.
-pub fn donors(town: usize) -> impl Iterator<Item = usize> {
-    (0..TOWN_COUNT).filter(move |&from| from != town)
+pub fn donors(world: &World, town: usize) -> impl Iterator<Item = usize> {
+    (0..world.town_count()).filter(move |&from| from != town)
+}
+
+/// Days by sea between two towns in use, `None` when they share an island.
+pub fn sea_days(world: &World, from: usize, to: usize) -> Option<u32> {
+    world
+        .campaign()
+        .and_then(|campaign| campaign.sea_days(from, to))
 }
 
 pub fn sheet(world: &World, town: usize) -> Sheet {
-    let town = town.min(TOWN_COUNT - 1);
+    let town = town.min(world.town_count() - 1);
     let Some(campaign) = world.campaign() else {
         let mut sheet = Sheet::new(format!("Abasto de {}", TOWN_NAMES[town]));
         sheet.line("El abasto diario llega con la campaña.", Tone::Muted);
@@ -47,7 +54,7 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
     );
     sheet.tabs = TOWN_NAMES
         .iter()
-        .take(TOWN_COUNT)
+        .take(world.town_count())
         .map(|&t| t.into())
         .collect();
     sheet.tab = town;
@@ -118,7 +125,7 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
         if urgent {
             let advice = if data.unaffordable >= data.missing_grain {
                 "La mayoría no pudo pagar: un reparto de emergencia les da de comer."
-            } else if donors(town).any(|from| world.grain_offer(from, town) > 0) {
+            } else if donors(world, town).any(|from| world.grain_offer(from, town) > 0) {
                 "Falta grano: otros pueblos pueden enviar parte de su reserva."
             } else {
                 "Falta grano: una bendición de cosecha aumenta la producción."
@@ -184,7 +191,7 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
         "Cada origen guarda una semana de reserva.".into(),
         Tone::Muted,
     ));
-    for from in donors(town) {
+    for from in donors(world, town) {
         let amount = world.grain_offer(from, town);
         let lead = TOWN_NAMES[from].to_string();
         if amount == 0 {
@@ -198,7 +205,7 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
                 .push(Item::Line(format!("{lead} · {why}"), Tone::Muted));
             continue;
         }
-        let text = match sea_travel_days(from, town) {
+        let text = match sea_days(world, from, town) {
             Some(days) => format!("barco {amount} · {days} d"),
             None => format!("enviar {amount}"),
         };
@@ -265,7 +272,8 @@ fn relocation(sheet: &mut Sheet, world: &World, town: usize) {
         ),
         Tone::Muted,
     ));
-    for to in (0..TOWN_COUNT).filter(|&to| to != town && island_of(to) == island_of(town)) {
+    let island = |t: usize| world.campaign().map(|campaign| campaign.island(t));
+    for to in (0..world.town_count()).filter(|&to| to != town && island(to) == island(town)) {
         let place = &world.towns()[to];
         let water = campaign.well(to).map_or(0, |well| well.water);
         let hungry = campaign

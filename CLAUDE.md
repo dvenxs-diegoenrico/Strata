@@ -91,8 +91,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - Town charters (`campaign/charters.rs`, `data/world/charters.json`, option `charters`, layout-2 extra flag 17, event
   `Charter`, needs hamlets): a town with all its hamlets that stays crowded turns its oldest hamlet into a town in the
   next free slot, with a quarter of its people, grain and coin and the hamlet's land (`Terrain::split_town`). **Off in
-  the game and out of `all`**: the Bevy view and the panels still draw five towns. Saves with it store town pairs in
-  base 12.
+  the game and out of `all`**: riots and wars double with it, and the 3D models branch still draws five towns. Saves
+  with it store town pairs in base 12. A town and the towns chartered out of it are one district
+  (`Campaign::district`) and pool the knowledge they earn each year. Panels and main's Bevy view follow `town_count()`.
 - Building costs (`campaign/building.rs`, option `building`, extra flag 13): a household pays the town firm for its first
   house or the repair of an empty one, and waits without the down payment. Husbandry (`campaign/husbandry.rs`, option
   `husbandry`, flag 14): herds give food monthly and meat in famines, as market grain. Wounds (`campaign/wounds.rs`, option

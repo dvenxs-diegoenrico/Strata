@@ -5,7 +5,7 @@
 //! (rule 9), and nothing is shown that the simulation does not say (ART_BIBLE: every visible
 //! state comes from real simulation state).
 use bevy::prelude::*;
-use strata_sim::demo_world::{World, TOWN_COUNT};
+use strata_sim::demo_world::{World, MAX_TOWNS};
 use strata_sim::terrain::Terrain;
 
 use crate::kit::{self, motion};
@@ -58,7 +58,7 @@ impl Signs {
 
 /// The signs of every town.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct Crises(pub [Signs; TOWN_COUNT]);
+pub struct Crises(pub [Signs; MAX_TOWNS]);
 
 impl Crises {
     pub fn of(world: &World) -> Self {
@@ -96,7 +96,7 @@ impl Crises {
 
     /// The same signs in every town: for previews of the models in place, never for play.
     pub fn everywhere(signs: Signs) -> Self {
-        Self([signs; TOWN_COUNT])
+        Self([signs; MAX_TOWNS])
     }
 
     pub fn any(&self) -> bool {
@@ -146,7 +146,7 @@ pub fn mesh(
     step: Option<u32>,
 ) -> ReliefMesh {
     let mut out = ReliefMesh::default();
-    for town in 0..TOWN_COUNT.min(terrain.towns.len()) {
+    for town in 0..MAX_TOWNS.min(terrain.towns.len()) {
         if !climate.settled[town] {
             continue;
         }
@@ -252,6 +252,7 @@ mod tests {
     use super::*;
     use crate::kit::bounds;
     use crate::sim::FOUNDERS;
+    use strata_sim::demo_world::TOWN_COUNT;
 
     fn island() -> (Sim, Palette) {
         (Sim::new(42), Palette::load().unwrap())
