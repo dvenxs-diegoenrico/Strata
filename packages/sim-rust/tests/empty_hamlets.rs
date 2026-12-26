@@ -18,7 +18,7 @@ fn new(seed: u32, options: CampaignOptions) -> World {
 #[test]
 fn a_shrinking_town_leaves_houses_in_its_hamlets_too() {
     let (mut empty, mut back, mut regrown) = (0, 0, 0);
-    for seed in [3, 42] {
+    for seed in [7, 11] {
         let mut world = new(seed, ON);
         let coins = world.campaign().unwrap().total_coins();
         let mut before: Vec<Vec<usize>> = Vec::new();
@@ -71,7 +71,7 @@ fn a_shrinking_town_leaves_houses_in_its_hamlets_too() {
 #[test]
 fn without_the_option_a_hamlets_houses_are_never_left() {
     const { assert!(!CampaignOptions::GAME.empty_hamlets && !CampaignOptions::ALL.empty_hamlets) };
-    let mut world = new(42, CampaignOptions::GAME);
+    let mut world = new(11, CampaignOptions::GAME);
     for _ in 0..100 * YEAR / WEEK {
         for _ in 0..WEEK {
             world.advance_day();
@@ -86,20 +86,28 @@ fn without_the_option_a_hamlets_houses_are_never_left() {
 }
 
 #[test]
-fn it_needs_hamlets_and_replays_from_extra_bit_24() {
+fn it_needs_hamlets_and_replays_from_extra_bit_25() {
     let alone = CampaignOptions {
         hamlets: false,
         ..ON
     };
     assert!(!new(3, alone).campaign().unwrap().empty_hamlets_enabled());
     for options in [ON, CampaignOptions::GAME] {
-        let mut world = new(42, options);
-        for _ in 0..80 * YEAR {
+        let mut world = new(11, options);
+        for _ in 0..14_200 {
             world.advance_day();
         }
+        // By year 43 this island has left hamlet houses empty, so the replay has some to rebuild.
+        let left = |world: &World| {
+            let campaign = world.campaign().unwrap();
+            (0..campaign.town_count())
+                .flat_map(|town| campaign.dwellings(town))
+                .any(|h| h.place > 0 && matches!(h.fallen, Some(Fall::Abandoned(_))))
+        };
+        assert_eq!(left(&world), options.empty_hamlets);
         let bytes = replay::encode(&world);
         let extra = u32::from_le_bytes(bytes[28..32].try_into().unwrap());
-        assert_eq!(extra >> 24 & 1 == 1, options.empty_hamlets);
+        assert_eq!(extra >> 25 & 1 == 1, options.empty_hamlets);
         let (restored, fidelity) = replay::restore_checked(&bytes).unwrap();
         assert_eq!(fidelity, replay::Fidelity::Verified);
         let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());

@@ -22,9 +22,13 @@ las partidas guardadas no cambian.
 
 **Medido** (`strata-audit`, 24 semillas, 100 años, `all` sin y con la opción): islas que acaban en guerra civil, 11 y 13;
 islas que llegan a la quinta era, 7 y 9. Con 24 semillas esa diferencia no distingue la regla del azar.
+Con `diseases` ya en main, 5 de las 12 primeras semillas llegan a tener casas de aldea vacías en un siglo.
+
+**Pruebas que cambian de isla.** `era_crossing` juega la semilla 42 y no la 3: con las enfermedades la 3 pierde la quinta era
+del año 110 al 113 y la prueba pide una isla que no pierda ninguna. Lo que comprueba es lo mismo.
 
 **Visto.** `ropa_cambia.png` y `barcos_cambian.png` (semilla 42: un velero el día 21542 y un vapor el 21543 en el mismo puerto), tomadas antes de traer `diseases` de main, que mueve las fechas.
-El juego web se abrió en Chromium con WebGPU: menú, partida nueva, fundar Puerto con el ratón y acercar la cámara.
+El juego web se abrió en Chromium con WebGPU: menú, partida nueva, fundar Puerto con el ratón, acercar la cámara y dejar pasar diez meses, hasta la nieve.
 
 **Límites.** Ese Chromium dibuja sin tarjeta gráfica, a un cuadro por segundo: no mide la velocidad, y no se ha probado en otro
 navegador ni en un teléfono. En ventanas estrechas la tarjeta de la vista previa tapa el título del menú.
