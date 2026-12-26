@@ -4,10 +4,10 @@
 //! marked with flat hexagons just above the ground.
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
-use bevy::window::PrimaryWindow;
 use strata_panels::{inspector, settlement, Kind, View};
 use strata_sim::terrain::Terrain;
 
+use crate::look::Aim;
 use crate::panels::{Panels, Paper};
 use crate::relief;
 use crate::sim::Sim;
@@ -35,8 +35,7 @@ pub fn ground_hit(terrain: &Terrain, ray: Ray3d) -> Option<usize> {
 /// A click on the island while Puerto's planner or the inspector is open picks the tile there.
 pub fn pick_tile(
     buttons: Res<ButtonInput<MouseButton>>,
-    windows: Query<&Window, With<PrimaryWindow>>,
-    cameras: Query<(&Camera, &GlobalTransform), With<Camera3d>>,
+    aim: Aim,
     papers: Query<(&ComputedNode, &UiGlobalTransform), With<Paper>>,
     sim: Res<Sim>,
     mut panels: ResMut<Panels>,
@@ -47,12 +46,7 @@ pub fn pick_tile(
     let Some(view) = panels.view.as_ref().filter(|view| picks_tiles(view)) else {
         return;
     };
-    let Some(window) = windows.iter().next() else {
-        return;
-    };
-    let (Some(cursor), Some(physical)) =
-        (window.cursor_position(), window.physical_cursor_position())
-    else {
+    let Some(physical) = aim.on_paper() else {
         return;
     };
     if papers
@@ -64,10 +58,7 @@ pub fn pick_tile(
     let Some(campaign) = sim.world().campaign() else {
         return;
     };
-    let Some((camera, transform)) = cameras.iter().next() else {
-        return;
-    };
-    let Ok(ray) = camera.viewport_to_world(transform, cursor) else {
+    let Some(ray) = aim.ray() else {
         return;
     };
     let Some(tile) = ground_hit(campaign.terrain(), ray) else {

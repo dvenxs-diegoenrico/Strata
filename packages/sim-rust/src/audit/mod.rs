@@ -13,7 +13,7 @@
 //! over an abandoned town made a famine ending). With the rebellion layer a civil war is a rising
 //! under way for at least 3 months; before, three months of mood under a weak ruler was enough, and
 //! one short spell in any of five towns marked the whole game.
-use crate::campaign::{CampaignOptions, Difficulty, RANKS, STATUTE_COUNT};
+use crate::campaign::{CampaignOptions, Difficulty, PriceResponse, RANKS, STATUTE_COUNT};
 use crate::demo_world::{World, LONG_END_MONTH, MAX_TOWNS};
 use crate::hash::Hasher;
 use crate::wealth::wealth;
@@ -99,6 +99,8 @@ pub struct SeedAudit {
     /// Lowest and highest monthly grain price over all towns (economy layer only).
     pub price_min: u32,
     pub price_max: u32,
+    /// How the price answered droughts, good harvests and empty granaries.
+    pub price_response: PriceResponse,
     pub town_endings: Vec<&'static str>,
     /// Per town, the year each ending's condition first held: civil war, deposition, famine, riots.
     pub ending_years: Vec<[Option<u32>; 4]>,
@@ -531,6 +533,7 @@ fn measure(
         votes_failed: council.votes_failed + council.referendums_failed,
         price_min: if price_max == 0 { 0 } else { price_min },
         price_max,
+        price_response: c.price_response(),
         town_endings,
         ending_years: (0..in_use).map(|t| ever[t].first).collect(),
         ending,

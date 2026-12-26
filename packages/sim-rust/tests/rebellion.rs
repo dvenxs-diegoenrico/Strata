@@ -41,8 +41,11 @@ const WAR: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    districts: false,
+    empty_hamlets: false,
     ecology: false,
     mint: false,
+    price_signal: false,
     codes: false,
 };
 const REPUBLIC: CampaignOptions = CampaignOptions {
@@ -77,6 +80,7 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     charters: false,
     ecology: false,
     mint: false,
+    price_signal: false,
     codes: false,
     ..WAR
 };

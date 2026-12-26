@@ -97,12 +97,16 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   the game and out of `all`**: riots and wars double with it, and the 3D models branch still draws five towns. Saves
   with it store town pairs in base 12. A town and the towns chartered out of it are one district
   (`Campaign::district`) and pool the knowledge they earn each year. Panels and main's Bevy view follow `town_count()`.
+- Districts (`campaign/districts.rs`, `data/world/districts.json`, option `districts`, layout-2 extra flag 23, needs
+  charters): towns of one district never war on each other and only the mother town declares wars; the yearly chance of
+  a fire, epidemic or flood in a town is its share of the district's people (`hazard_shares`); a blight strikes the whole
+  district; a new town's first ruler keeps the mother town's laws. No dice of its own. **Off in the game and out of `all`.**
 - Minting (`campaign/mint.rs`, `data/world/mint.json`, option `mint`, layout-2 extra flag 21, event `Mint`, needs the
   state and the economy layer): the island starts with unissued coin (the vault, counted by `total_coins`); a ruler with
   an empty treasury and a hungry or restless town strikes coin into the treasury, and the bread price floor follows the
   coin in circulation (`circulating_coins`, `money_index`), which is inflation. **Off in the game and out of `all`.**
-  `Campaign::trade_flow(town)` is each town's balance of trade in coin (read-only, no flag). Extra flags 18, 19 and 20
-  are left for the `price_signal`, `arable` and game-length branches.
+  `Campaign::trade_flow(town)` is each town's balance of trade in coin (read-only, no flag). Extra flags 19 and 20
+  are left for the `arable` and game-length branches.
 - Building costs (`campaign/building.rs`, option `building`, extra flag 13): a household pays the town firm for its first
   house or the repair of an empty one, and waits without the down payment. Husbandry (`campaign/husbandry.rs`, option
   `husbandry`, flag 14): herds give food monthly and meat in famines, as market grain. Wounds (`campaign/wounds.rs`, option
@@ -114,6 +118,10 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `discoveries.json`: the automation era needs medicine T5, not T6). The game starts 200-year games
   (`apps/bevy/src/sim.rs`, since 2026-12-26); a loaded save keeps its own length. A load replays the whole game, so it goes
   in steps (`replay::Loading`, `save::Loading`) and `game::step_load` draws its progress. The tools play a long game only when `--years` is over 100.
+- Price signal (`campaign/economy.rs`, `market::step_to_cover`, `priceSignal` in `data/world/economy.json`, option
+  `price_signal`, layout-2 extra flag 18, needs `economy`): the weekly quote moves towards floor × 180 / days of grain in
+  store, with its own ceiling, instead of asking for grain until next summer (which pinned every game at 68). Off in the
+  game and out of `all`. `Campaign::price_response` (read-only) measures it in `--series` and in the audit.
 - `campaign/scene.rs` + `data/world/scene.json`: what an onlooker sees and no rule reads. Houses with the days
   their works start and end (`dwellings`), the dead of each disaster until burial (`casualties`, `unburied`) and herds
   with their young (`herd`). No save flag of its own: by itself it must never change a person, a coin, an event or
@@ -127,9 +135,13 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   flag 22, event `Ecology`): fish stocks and woods regrow on a logistic curve. Over-fishing thins the catch and leads to a
   closed season (veda) until the stock returns; woods give firewood and timber, burn with town fires, and bare slopes
   raise flood chance. No dice. On in the game and `all`.
-- Layout-2 extra flag bits are assigned on main, first come: 0-17 and 20-22 are taken (16 is `largesse`, kept there by the user's
-  decision of 2026-12-25; 17 `charters`; 20 the game length; 21 `mint`; 22 `ecology`). Spoken for on branches: 18 `price_signal`, 19 `arable`.
-  Other branches take the next free bit, in the order they reach main; check `replay/format2.rs` on main before choosing.
+- Empty hamlets (`campaign/scene.rs`, option `empty_hamlets`, layout-2 extra flag 24, needs hamlets): when a town shrinks, its
+  hamlets lose their share of the houses too (never the last one), and new houses fill the plots that wore away. It changes who
+  pays for repairs, so it is a rule. Off in the game and out of `all`.
+- Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-23 are taken (16 is `largesse`, kept there by the user's
+  decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`); 24 is
+  `empty_hamlets`. Spoken for on branches: 19 `arable`. Other branches take the next free bit, in the order they reach main; check
+  `replay/format2.rs` on main before choosing.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
 
@@ -208,7 +220,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--mint`, `--ecology`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

@@ -36,7 +36,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 40] = [
+pub const LAYERS: [Layer; 43] = [
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -262,10 +262,28 @@ pub const LAYERS: [Layer; 40] = [
         []
     ),
     layer!(
+        "districts",
+        districts,
+        "Comarcas: un pueblo y los que nacen de él no se hacen la guerra, comparten el riesgo de desastres y heredan las leyes",
+        ["charters"]
+    ),
+    layer!(
+        "empty_hamlets",
+        empty_hamlets,
+        "Aldeas vacías: cuando un pueblo encoge, también se quedan vacías casas de sus aldeas",
+        ["hamlets"]
+    ),
+    layer!(
         "mint",
         mint,
         "Acuñación: un gobernante sin tesorería acuña moneda para el socorro y el pan sube para todos",
         ["state", "economy"]
+    ),
+    layer!(
+        "price_signal",
+        price_signal,
+        "Precio que mide los días de grano que quedan, no el calendario; fuera de «all» hasta calibrarla",
+        ["economy"]
     ),
 ];
 
@@ -308,8 +326,11 @@ impl CampaignOptions {
         wounds: false,
         largesse: false,
         charters: false,
+        districts: false,
+        empty_hamlets: false,
         ecology: false,
         mint: false,
+        price_signal: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
@@ -351,8 +372,11 @@ impl CampaignOptions {
         wounds: true,
         largesse: true,
         charters: false,
+        districts: false,
+        empty_hamlets: false,
         ecology: true,
         mint: false,
+        price_signal: false,
         codes: true,
     };
 

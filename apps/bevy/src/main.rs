@@ -27,6 +27,7 @@ use strata_bevy::life::LifePlugin;
 use strata_bevy::look::LookPlugin;
 use strata_bevy::names::NamesPlugin;
 use strata_bevy::panels::Panels;
+use strata_bevy::relief;
 use strata_bevy::sim::{first_adult, Sim};
 use strata_bevy::wild::WildPlugin;
 use strata_bevy::yard::{self, Yard, YardPlugin};
@@ -54,6 +55,10 @@ struct Capture {
     then: u32,
     /// Play with town charters on, so a crowded town's hamlet becomes a town (`--fueros si`).
     charters: bool,
+    /// Play with hamlet houses that can be left empty (`--aldeas-vacias si`).
+    empty_hamlets: bool,
+    /// Look at this tile of the island instead of a town (`--casilla`).
+    tile: Option<usize>,
     panel: Option<Kind>,
     /// For `--panel obras`: found Puerto on its first site before opening the planner.
     found: bool,
@@ -161,6 +166,8 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     days: 0,
                     then: 0,
                     charters: false,
+                    empty_hamlets: false,
+                    tile: None,
                     panel: None,
                     menu: false,
                     found: false,
@@ -289,6 +296,18 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     .filter(|count| (1..=48).contains(count))
                     .ok_or("--animar espera cuántos dibujos guardar, de 1 a 48")?;
             }
+            "--aldeas-vacias" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                target.empty_hamlets = match value.as_str() {
+                    "si" => true,
+                    "no" => false,
+                    _ => return Err("--aldeas-vacias espera si o no"),
+                };
+            }
+            "--casilla" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                target.tile = Some(value.parse().map_err(|_| "--casilla espera un número")?);
+            }
             "--fueros" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.charters = match value.as_str() {
@@ -316,7 +335,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--luego N] [--fueros si]",
+                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--luego N] [--fueros si] [--aldeas-vacias si] [--casilla N]",
                 )
             }
         }
@@ -337,9 +356,12 @@ fn capture_frame(
     mut frame: Local<u32>,
 ) {
     *frame += 1;
-    if std::mem::take(&mut capture.charters) {
+    let charters = std::mem::take(&mut capture.charters);
+    let empty_hamlets = std::mem::take(&mut capture.empty_hamlets);
+    if charters || empty_hamlets {
         let options = strata_sim::campaign::CampaignOptions {
-            charters: true,
+            charters,
+            empty_hamlets,
             ..strata_sim::campaign::CampaignOptions::GAME
         };
         let seed = sim.world().seed();
@@ -417,6 +439,15 @@ fn capture_frame(
         if let Some(focus) = sim.town_point(town) {
             for mut orbit in &mut cameras {
                 orbit.focus = focus;
+            }
+        }
+    }
+    if let Some(tile) = capture.tile.filter(|_| setting_view) {
+        let terrain = sim.world().campaign().map(|campaign| campaign.terrain());
+        if let Some(terrain) = terrain.filter(|terrain| tile < terrain.tiles.len()) {
+            let [x, z] = relief::center(terrain, tile % terrain.width, tile / terrain.width);
+            for mut orbit in &mut cameras {
+                orbit.focus = Vec3::new(x, relief::height(terrain, tile), z);
             }
         }
     }

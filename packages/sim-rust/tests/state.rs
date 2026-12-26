@@ -41,8 +41,11 @@ const FULL: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    districts: false,
+    empty_hamlets: false,
     ecology: false,
     mint: false,
+    price_signal: false,
     codes: false,
 };
 const NO_STATE: CampaignOptions = CampaignOptions {
@@ -83,8 +86,11 @@ const NO_STATE: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    districts: false,
+    empty_hamlets: false,
     ecology: false,
     mint: false,
+    price_signal: false,
     codes: false,
 };
 
@@ -186,8 +192,11 @@ fn state_games_replay_exactly_and_old_versions_do_not_change() {
             wounds: false,
             largesse: false,
             charters: false,
+            districts: false,
+            empty_hamlets: false,
             ecology: false,
             mint: false,
+            price_signal: false,
             codes: false,
         },
     );
@@ -235,8 +244,11 @@ fn the_state_alone_is_a_valid_game() {
         wounds: false,
         largesse: false,
         charters: false,
+        districts: false,
+        empty_hamlets: false,
         ecology: false,
         mint: false,
+        price_signal: false,
         codes: false,
     };
     let world = run(7, 6, Difficulty::Gentle, only);

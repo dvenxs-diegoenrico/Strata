@@ -400,10 +400,12 @@ faro y las obras de las técnicas (`forms::is_timeless`) guardan los suyos.
 **Una casa vacía se viene abajo poco a poco** (`kit/forsaken.rs`, `casas_vacias.png`). Es una transformación que sirve para la
 casa de cualquier era: tablas en la puerta y las ventanas al cerrarse; al año, hierbas y hiedra; a los tres, agujeros en el
 tejado; a los seis, el tejado se hunde. A los diez la simulación la retira. Nadie la renueva: si la isla cambia de era, sigue
-siendo de la suya.
+siendo de la suya. En las aldeas pasa lo mismo cuando la partida lleva la regla `empty_hamlets`. `--casilla N` lleva la cámara
+de una captura a una casilla y `--aldeas-vacias si` juega con esa regla.
 
-**La ropa y los barcos cambian de uno en uno** (`renewal::clothes`, `renewal::ship`). Cada persona se cambia a su tiempo en
-los dos años y medio que siguen a una era, y quien nace en ella no lleva otra cosa. Un barco es como era el día que zarpó; los
+**La ropa y los barcos cambian de uno en uno** (`renewal::clothes`, `renewal::ship`; `ropa_cambia.png`, `barcos_cambian.png`).
+Cada persona se cambia a su tiempo en los dos años y medio que siguen a una era: antes quien más monedas tenía en su pueblo
+el día en que empezó (`Campaign::purse_at_era`), los mayores al final, y quien nace en ella no lleva otra cosa. Un barco es como era el día que zarpó; los
 viejos dejan de salir en dos años.
 
 **El cambio de era es una obra** (`renewal.rs`, `pueblo_cambia_de_era.png`). Nada cambia de un día para otro:

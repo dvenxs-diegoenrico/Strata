@@ -243,6 +243,13 @@ fn write_save_fixtures() {
         replay::encode(&play(world, 3, true))
     }));
     worlds.push((
+        "game_price_signal",
+        replay::encode(&game(CampaignOptions {
+            price_signal: true,
+            ..CampaignOptions::GAME
+        })),
+    ));
+    worlds.push((
         "game_eras",
         replay::encode(&game(CampaignOptions {
             era_rules: true,

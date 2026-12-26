@@ -125,12 +125,21 @@ pub struct CampaignOptions {
     /// Town charters (`data/world/charters.json`): a grown hamlet becomes a town of its own, up to
     /// `MAX_TOWNS`. Needs hamlets.
     pub charters: bool,
+    /// Districts (`data/world/districts.json`): a town and the towns chartered out of it keep the
+    /// peace, share hazard chances by head and pass on their laws. Needs charters.
+    pub districts: bool,
+    /// Houses of the hamlets stand empty too when a town shrinks, each place losing its share;
+    /// without it only the town's own do (`scene.rs`). Needs hamlets.
+    pub empty_hamlets: bool,
     /// Living ecology (`data/world/ecology.json`): fish stocks and woods that regrow and can be
     /// over-harvested.
     pub ecology: bool,
     /// Minting (`data/world/mint.json`): rulers strike coin from the island's vault for relief, and
     /// prices rise with the coin in circulation. Needs the state and the economy layer.
     pub mint: bool,
+    /// Price signal (`data/world/economy.json`, `priceSignal`): the grain quote follows the days of
+    /// grain left in store, with its own ceiling. Needs the economy layer.
+    pub price_signal: bool,
 }
 
 impl CampaignOptions {
@@ -175,8 +184,11 @@ impl CampaignOptions {
         wounds: true,
         largesse: true,
         charters: false,
+        districts: false,
+        empty_hamlets: false,
         ecology: true,
         mint: false,
+        price_signal: false,
     };
 }
 
@@ -416,9 +428,12 @@ impl World {
             campaign.wounds_on = options.wounds;
             campaign.largesse_on = options.largesse && campaign.polity;
             campaign.charters_on = options.charters && options.hamlets;
+            campaign.districts_on = options.districts && campaign.charters_on;
+            campaign.empty_hamlets_on = options.empty_hamlets && options.hamlets;
             campaign.ecology_on = options.ecology;
             campaign.mint_on = options.mint && options.economy && campaign.polity;
             campaign.mint_found(founders);
+            campaign.price_signal_on = options.price_signal && options.economy;
             campaign.learned_health =
                 options.learned_health && options.letters && options.discoveries;
             if options.era_rules {
@@ -484,8 +499,11 @@ mod tests {
             wounds: false,
             largesse: false,
             charters: false,
+            districts: false,
+            empty_hamlets: false,
             ecology: false,
             mint: false,
+            price_signal: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

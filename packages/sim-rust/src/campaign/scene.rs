@@ -212,6 +212,44 @@ pub(super) struct Scene {
     totals: SceneTotals,
 }
 
+impl Scene {
+    /// One more house of a town is left empty: in the town or the hamlet that has so far lost the
+    /// smallest share of its houses (the town on a tie), the newest there. The last house of a
+    /// hamlet is never left. False when there is none to leave.
+    fn leave_a_house(&mut self, town: usize, day: u32) -> bool {
+        let houses = &mut self.houses[town];
+        let last = houses.iter().map(|house| house.place).max().unwrap_or(0);
+        let mut best: Option<(u8, usize, usize)> = None;
+        for place in 0..=last {
+            let there = || houses.iter().filter(|house| house.place == place);
+            let stands = |house: &&Dwelling| house.fallen.is_none() && day >= house.finished;
+            let (all, standing) = (there().count(), there().filter(stands).count());
+            if standing <= usize::from(place > 0) {
+                continue;
+            }
+            let empty = there()
+                .filter(|house| matches!(house.fallen, Some(Fall::Abandoned(_))))
+                .count();
+            // Shares after this loss, compared without dividing.
+            if best.is_none_or(|(_, lost, of)| (empty + 1) * of < lost * all) {
+                best = Some((place, empty + 1, all));
+            }
+        }
+        let Some((place, _, _)) = best else {
+            return false;
+        };
+        let newest = houses
+            .iter_mut()
+            .rev()
+            .find(|house| house.place == place && house.fallen.is_none() && day >= house.finished);
+        if let Some(house) = newest {
+            house.fallen = Some(Fall::Abandoned(day));
+            self.totals.houses_abandoned += 1;
+        }
+        true
+    }
+}
+
 impl Campaign {
     /// The houses of a town, oldest first.
     pub fn dwellings(&self, town: usize) -> &[Dwelling] {
@@ -355,6 +393,26 @@ impl Campaign {
         }
     }
 
+    pub fn empty_hamlets_enabled(&self) -> bool {
+        self.empty_hamlets_on
+    }
+
+    /// Where the next new house goes: on the plot of a hamlet's house that was left and wore away,
+    /// if hamlet houses can be, else in the town.
+    fn free_plot(&self, town: usize) -> u8 {
+        if !self.empty_hamlets_on {
+            return 0;
+        }
+        let own = self.hamlets.iter().filter(|hamlet| hamlet.town == town);
+        (1u8..)
+            .zip(own)
+            .find(|(place, hamlet)| {
+                let there = self.scene.houses[town].iter();
+                there.filter(|house| house.place == *place).count() < hamlet.households as usize
+            })
+            .map_or(0, |(place, _)| place)
+    }
+
     fn weekly_houses(&mut self, world: &World, town: usize) {
         let rule = &rules().housing;
         let day = self.day;
@@ -456,12 +514,13 @@ impl Campaign {
                 if !self.pay_for_house(town, false) {
                     return;
                 }
+                let place = self.free_plot(town);
                 self.scene.houses[town].push(Dwelling {
                     started: day,
                     finished: day + rule.build_days,
                     fallen: None,
                     rebuilt: 0,
-                    place: 0,
+                    place,
                 });
                 self.scene.totals.houses_built += 1;
             }
@@ -470,6 +529,13 @@ impl Campaign {
             let since = *scene.surplus_since[town].get_or_insert(day);
             if day >= since + rule.abandon_after_days {
                 let mut left = homes - need;
+                if self.empty_hamlets_on {
+                    while left > 0 && scene.leave_a_house(town, day) {
+                        left -= 1;
+                    }
+                    scene.surplus_since[town] = None;
+                    return;
+                }
                 for house in houses.iter_mut().rev() {
                     if left == 0 {
                         break;

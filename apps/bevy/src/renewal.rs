@@ -93,6 +93,23 @@ impl Eras {
             .map_or(self.first, |(_, look)| *look)
     }
 
+    /// The look of the clothes a person born on `born` (`None`: before the game) wears on `day`,
+    /// when they change `delay(n, from)` days after the `n`th change of era, begun on day `from`.
+    pub fn worn(&self, day: u32, born: Option<u32>, delay: impl Fn(usize, u32) -> u32) -> u8 {
+        let mut look = self.first;
+        for (n, &(from, new)) in self.changes.iter().enumerate() {
+            if from > day {
+                break;
+            }
+            if born.is_some_and(|born| born >= from) {
+                look = new;
+            } else if from + delay(n, from) <= day {
+                look = self.asked(from + delay(n, from));
+            }
+        }
+        look
+    }
+
     /// How a building stands on `day` when its turn comes `delay` days after a new era.
     /// `built` is the day it was first finished or begun, if known: what was built in an era is
     /// in its look already and waits for no turn.
@@ -158,9 +175,19 @@ pub fn land(town: usize) -> u32 {
 }
 
 /// When a person changes into the clothes of a new era: each in their own time, within two
-/// years and a half.
-pub fn clothes(person: usize) -> u32 {
-    scatter(person * 7 + 19) % 840
+/// years and a half. `purse` is the fifth of the town they were in when it began (4 the
+/// richest) and `age` how old they were: the rich dress in it first, and the old last.
+pub fn clothes(person: usize, purse: u8, age: u32) -> u32 {
+    let poor = 4 - u32::from(purse.min(4));
+    let set_in_their_ways = match age {
+        // Children wear what their parents buy them.
+        0..13 => 1,
+        13..30 => 0,
+        30..45 => 1,
+        45..60 => 2,
+        _ => 3,
+    };
+    poor * 90 + set_in_their_ways * 80 + scatter(person * 7 + 19) % 240
 }
 
 /// How long after an era a ship of its build sails from a town, told by the day she leaves: the
@@ -251,10 +278,12 @@ mod tests {
     #[test]
     fn people_and_ships_change_a_few_at_a_time() {
         let eras = Eras::new(0, [(1_000, 1)]);
+        let dressed = |day: u32, person: usize| {
+            let (purse, age) = ((person % 5) as u8, (person / 5 % 80) as u32);
+            eras.worn(day, None, |_, _| clothes(person, purse, age))
+        };
         let changed = |day: u32| {
-            let clothes = (0..400)
-                .filter(|&person| eras.turn(day, clothes(person), None).look == 1)
-                .count();
+            let clothes = (0..400).filter(|&person| dressed(day, person) == 1).count();
             // A ship is as she was the day she sailed, so what counts is who sails that week.
             let ships = (0..100)
                 .filter(|&n| {
@@ -273,11 +302,34 @@ mod tests {
         assert_eq!(changed(1_840), (400, 100));
         // Nobody goes back to what they wore before.
         for person in 0..400 {
-            let worn: Vec<u8> = (1_000..1_900)
-                .map(|day| eras.turn(day, clothes(person), None).look)
-                .collect();
+            let worn: Vec<u8> = (1_000..1_900).map(|day| dressed(day, person)).collect();
             assert!(worn.windows(2).all(|pair| pair[0] <= pair[1]));
         }
+    }
+
+    #[test]
+    fn the_rich_dress_in_the_new_era_first_and_the_old_last() {
+        let mean = |purse: u8, age: u32| {
+            (0..500)
+                .map(|person| clothes(person, purse, age))
+                .sum::<u32>()
+                / 500
+        };
+        for purse in 0..4 {
+            assert!(mean(purse, 20) > mean(purse + 1, 20));
+        }
+        for ages in [15, 35, 50, 70].windows(2) {
+            assert!(mean(2, ages[0]) < mean(2, ages[1]));
+        }
+        assert!((0..2_000).all(|person| clothes(person, 0, 90) < 840));
+        // Two eras close together, the second reaching someone sooner: they never go back.
+        let eras = Eras::new(0, [(100, 1), (300, 2)]);
+        let delays = |n: usize, _: u32| [700, 50][n];
+        let worn: Vec<u8> = (0..1_200).map(|day| eras.worn(day, None, delays)).collect();
+        assert!(worn.windows(2).all(|pair| pair[0] <= pair[1]));
+        assert_eq!((worn[349], worn[350], worn[1_199]), (0, 2, 2));
+        assert_eq!(eras.worn(310, Some(305), delays), 2, "born in the era");
+        assert_eq!(eras.worn(310, Some(150), delays), 1, "and before the next");
     }
 
     #[test]

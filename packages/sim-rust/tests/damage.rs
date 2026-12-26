@@ -41,8 +41,11 @@ const BASE: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    districts: false,
+    empty_hamlets: false,
     ecology: false,
     mint: false,
+    price_signal: false,
     codes: false,
 };
 const DAMAGE: CampaignOptions = CampaignOptions {
@@ -68,6 +71,7 @@ const DAMAGE: CampaignOptions = CampaignOptions {
     charters: false,
     ecology: false,
     mint: false,
+    price_signal: false,
     codes: false,
     ..BASE
 };
@@ -109,6 +113,7 @@ const FIRE_ONLY: CampaignOptions = CampaignOptions {
     charters: false,
     ecology: false,
     mint: false,
+    price_signal: false,
     codes: false,
     ..BASE
 };

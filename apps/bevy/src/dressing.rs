@@ -986,6 +986,7 @@ mod tests {
             tile,
             shown: 3,
             lots: [scenery::Lot::Standing; HOUSES_PER_TILE],
+            left: [(0, 0); HOUSES_PER_TILE],
         };
         founded.hamlets[0] = Some(aldea);
         let after = pieces(terrain, &climate, &founded, &Scene::plenty());

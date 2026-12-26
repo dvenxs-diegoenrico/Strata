@@ -406,8 +406,11 @@ mod tests {
             wounds: false,
             largesse: false,
             charters: false,
+            districts: false,
+            empty_hamlets: false,
             ecology: false,
             mint: false,
+            price_signal: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

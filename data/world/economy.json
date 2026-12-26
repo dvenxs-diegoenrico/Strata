@@ -5,5 +5,9 @@
   "gentleCapPercent": 340,
   "blightPermille": 80,
   "blightDays": 220,
-  "blightCutPercent": 65
+  "blightCutPercent": 65,
+  "priceSignal": {
+    "referenceDays": 180,
+    "gentleCapPercent": 2000
+  }
 }

@@ -414,6 +414,8 @@ pub(super) struct DiscoveryState {
     era_event: Option<usize>,
     /// The day each change of era came and the era it brought. No rule reads it.
     era_days: Vec<(u32, usize)>,
+    /// For each of them, the fifth of their town each person was in by purse that day.
+    era_fifths: Vec<Vec<u8>>,
     hungry: [u32; MAX_TOWNS],
     totals: DiscoveryTotals,
     /// Late techniques and the eras that need them act (`CampaignOptions::later_eras`).
@@ -457,6 +459,7 @@ impl DiscoveryState {
             era: 0,
             era_event: None,
             era_days: Vec::new(),
+            era_fifths: Vec::new(),
             hungry: [0; MAX_TOWNS],
             totals: DiscoveryTotals::default(),
         }
@@ -539,6 +542,33 @@ impl Campaign {
     /// view rebuilds the towns from these days on.
     pub fn era_history(&self) -> &[(u32, usize)] {
         self.discovery.as_ref().map_or(&[], |d| &d.era_days)
+    }
+
+    /// How well off a person was the day the `change`th era of `era_history` began: 0 for the
+    /// poorest fifth of their town to 4 for the richest, by the coins of their household.
+    /// Read-only, like the history. `None` for who was not born yet.
+    pub fn purse_at_era(&self, change: usize, person: usize) -> Option<u8> {
+        let fifths = self.discovery.as_ref()?.era_fifths.get(change)?;
+        fifths.get(person).copied()
+    }
+
+    fn purse_fifths(&self, world: &World) -> Vec<u8> {
+        let mut fifths = vec![0; self.lives.len()];
+        for town in 0..self.town_count {
+            let mut living: Vec<(u64, usize)> = world
+                .people()
+                .filter(|(id, person)| {
+                    person.town == town && person.died.is_none() && *id < self.lives.len()
+                })
+                .map(|(id, _)| (self.homes[self.lives[id].household].coins, id))
+                .collect();
+            living.sort_unstable();
+            let all = living.len();
+            for (rank, (_, id)) in living.into_iter().enumerate() {
+                fifths[id] = (rank * 5 / all) as u8;
+            }
+        }
+        fifths
     }
 
     /// The era the island lives in now: (id, Spanish label).
@@ -869,9 +899,11 @@ impl Campaign {
         let id = self.event_add(EventKind::Era, None, &[], cause, text.clone());
         world.log(text);
         let day = self.day;
+        let fifths = self.purse_fifths(world);
         let d = self.discovery.as_mut().expect("discovery layer");
         d.era = era;
         d.era_days.push((day, era));
+        d.era_fifths.push(fifths);
         d.era_event = Some(id);
         d.totals.era_changes += 1;
     }

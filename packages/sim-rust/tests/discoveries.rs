@@ -23,6 +23,7 @@ const ON: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     mint: false,
+    price_signal: false,
     ..CampaignOptions::ALL
 };
 
@@ -315,4 +316,44 @@ fn the_later_eras_flag_survives_a_save() {
         );
         assert_eq!(replay::encode(&restored), bytes);
     }
+}
+
+#[test]
+fn each_era_remembers_who_was_well_off_when_it_began() {
+    let mut world =
+        World::new_seeded_campaign(42, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    let mut checked = 0;
+    for _ in 0..40 * 336 {
+        let before = world.campaign().unwrap().era_history().len();
+        world.advance_day();
+        let campaign = world.campaign().unwrap();
+        if campaign.era_history().len() == before {
+            continue;
+        }
+        let coins = |id: usize| {
+            let home = campaign.life(id).unwrap().household;
+            campaign.household(home).unwrap().coins
+        };
+        for town in 0..campaign.town_count() {
+            let fifth = |n: u8| {
+                let of: Vec<u64> = world
+                    .people()
+                    .filter(|(id, person)| {
+                        person.town == town
+                            && person.died.is_none()
+                            && campaign.purse_at_era(before, *id) == Some(n)
+                    })
+                    .map(|(id, _)| coins(id))
+                    .collect();
+                assert!(!of.is_empty());
+                of.iter().sum::<u64>() / of.len() as u64
+            };
+            assert!(fifth(4) > fifth(0), "the richest fifth of town {town}");
+        }
+        let unborn = world.people().len();
+        assert_eq!(campaign.purse_at_era(before, unborn), None);
+        assert_eq!(campaign.purse_at_era(before + 1, 0), None);
+        checked += 1;
+    }
+    assert!(checked > 0);
 }

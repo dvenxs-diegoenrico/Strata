@@ -173,9 +173,12 @@ impl Kit {
                 let born = u32::try_from(person.born)
                     .ok()
                     .map(|month| month * DAYS_PER_MONTH);
-                Eras::of(campaign)
-                    .turn(campaign.day(), renewal::clothes(id), born)
-                    .look
+                // Who has the coins dresses in the new fashion first, and the old hold on to theirs.
+                Eras::of(campaign).worn(campaign.day(), born, |change, began| {
+                    let purse = campaign.purse_at_era(change, id).unwrap_or(0);
+                    let years = (began / DAYS_PER_MONTH) as i32 - person.born;
+                    renewal::clothes(id, purse, (years.max(0) / 12) as u32)
+                })
             }),
             wounded: life.is_some_and(|life| {
                 matches!(life.condition, Some(strata_sim::campaign::Condition::Wound))
@@ -2709,6 +2712,7 @@ mod tests {
                 scenery::Lot::Standing,
                 scenery::Lot::Ruin,
             ],
+            left: [(0, 0); HOUSES_PER_TILE],
         });
         let before = Places::of(terrain, &climate, &houses);
         let after = Places::of(terrain, &climate, &founded);

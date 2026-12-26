@@ -89,3 +89,14 @@ fn every_hunger_death_is_classified_once() {
     assert_eq!(by_town, starved);
     assert_eq!(classified.no_grain + classified.unaffordable, starved);
 }
+
+#[test]
+fn the_price_response_counts_every_town_year_at_most_once() {
+    let mut world = game(42);
+    run(&mut world, 30);
+    let r = world.campaign().unwrap().price_response();
+    assert!(r.drought_years > 0, "the fixture needs a drought");
+    assert!(r.drought_rises <= r.drought_years && r.good_falls <= r.good_years);
+    assert!(r.drought_years + r.good_years <= 29 * TOWN_COUNT as u32);
+    assert!(r.scarce_months + r.plenty_months <= 360 * TOWN_COUNT as u32);
+}

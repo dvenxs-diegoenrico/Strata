@@ -104,14 +104,24 @@ pub struct Aldea {
     /// How many of the tile's house lots are in use, and what stands on each.
     pub shown: usize,
     pub lots: [Lot; HOUSES_PER_TILE],
+    /// For an empty house: the look it was left in and how far gone it is (`forsaken::decay_of`).
+    pub left: [(u8, u8); HOUSES_PER_TILE],
 }
 
 impl Aldea {
+    /// The house a hamlet builds, lived in or not.
+    pub fn form(town_lots: usize) -> Home {
+        if town_lots <= HAMLET {
+            Home::Hut
+        } else {
+            Home::House
+        }
+    }
+
     /// What is drawn on lot `n`: a hamlet builds as its town does, without second storeys.
     pub fn home(&self, n: usize, town_lots: usize) -> Option<Home> {
         (n < self.shown).then(|| match self.lots[n] {
-            Lot::Standing if town_lots <= HAMLET => Home::Hut,
-            Lot::Standing => Home::House,
+            Lot::Standing => Self::form(town_lots),
             Lot::Works(stage) => Home::Works(stage),
             Lot::Ruin => Home::Ruin,
             Lot::Empty => Home::Empty,
@@ -306,13 +316,28 @@ impl Houses {
                     continue;
                 };
                 *place += 1;
-                let states: Vec<DwellingState> = game
+                let there: Vec<_> = game
                     .dwellings(hamlet.town)
                     .iter()
                     .filter(|house| house.place == *place)
-                    .map(|house| house.state(day))
                     .collect();
+                let states: Vec<DwellingState> =
+                    there.iter().map(|house| house.state(day)).collect();
                 let (shown, all) = lots_of(&states, HOUSES_PER_TILE);
+                let delay = renewal::outlying(hamlet.tile);
+                let left = std::array::from_fn(|n| {
+                    if n >= shown {
+                        return (AGRARIAN, 0);
+                    }
+                    let house = there[((n + 1) * there.len()).div_ceil(shown) - 1];
+                    match house.fallen {
+                        Some(Fall::Abandoned(since)) => (
+                            eras.turn(since, delay, Some(house.finished)).look,
+                            kit::forsaken::decay_of(day.saturating_sub(since) / DAYS_PER_YEAR),
+                        ),
+                        _ => (AGRARIAN, 0),
+                    }
+                });
                 let mut lots = [Lot::Standing; HOUSES_PER_TILE];
                 lots.copy_from_slice(&all[..HOUSES_PER_TILE]);
                 *slot = Some(Aldea {
@@ -320,6 +345,7 @@ impl Houses {
                     tile: hamlet.tile,
                     shown,
                     lots,
+                    left,
                 });
             }
         }
@@ -1271,11 +1297,11 @@ pub fn towns(
                 continue;
             }
             for slot in 0..aldea.shown {
-                let Some(kind) = aldea
-                    .home(slot, standing)
-                    .map(|kind| kind.in_look(turn.look))
-                else {
-                    continue;
+                let (left, decay) = aldea.left[slot];
+                let (kind, empty) = match aldea.home(slot, standing) {
+                    Some(Home::Empty) => (Aldea::form(standing).in_look(left), true),
+                    Some(kind) => (kind.in_look(turn.look), false),
+                    None => continue,
                 };
                 let (at, yaw) = house_spot(terrain, aldea.tile, slot);
                 let life = if aldea.lived_in(slot) {
@@ -1284,13 +1310,14 @@ pub fn towns(
                     (kit::stages::PARTS, 0)
                 };
                 let span = kit::bounds(stock.get(kind.model(), "", &[]));
-                let mesh = match kind {
-                    Home::Empty => {
-                        let left = Home::House.in_look(turn.look);
-                        stock.get_empty(left.model(), "", &[], 1, hamlet_wear)
-                    }
-                    Home::House => stock.get_life(kind.model(), &key, &house_paints, None, life),
-                    _ => stock.get_life(kind.model(), "", &[], None, life),
+                let (key, paints): (&str, &[(&str, &str)]) = match kind {
+                    Home::House => (&key, &house_paints),
+                    _ => ("", &[]),
+                };
+                let mesh = if empty {
+                    stock.get_empty(kind.model(), key, paints, decay, hamlet_wear)
+                } else {
+                    stock.get_life(kind.model(), key, paints, None, life)
                 };
                 let size = home_size(aldea.tile, slot);
                 crate::ground::found(&mut out, terrain, mesh, span, at, yaw, size, earth);
@@ -1945,6 +1972,7 @@ mod tests {
             tile,
             shown: 3,
             lots: [Lot::Standing, Lot::Works(2), Lot::Ruin],
+            left: [(AGRARIAN, 0); HOUSES_PER_TILE],
         });
         climate.cleared[0] = tile as u32 + 1;
         assert!(climate.is_cleared(tile) && !climate.is_cleared(tile + 1));
@@ -1988,6 +2016,20 @@ mod tests {
         assert_eq!(aldea.home(1, 30), Some(Home::Works(2)));
         assert_eq!(aldea.home(2, 30), Some(Home::Ruin));
         assert_eq!(aldea.home(3, 30), None);
+        // A house left empty is drawn as it was left, and worse with the years; its fire is out.
+        let mut left = founded;
+        let with = |look, decay| Aldea {
+            lots: [Lot::Standing, Lot::Works(2), Lot::Empty],
+            left: [(AGRARIAN, 0), (AGRARIAN, 0), (look, decay)],
+            ..aldea
+        };
+        let mut drawn = Vec::new();
+        for (look, decay) in [(0, 1), (0, 4), (AGRARIAN, 1), (AGRARIAN, 4)] {
+            left.hamlets[0] = Some(with(look, decay));
+            drawn.push(towns(terrain, &palette, &climate, &left));
+            assert_eq!(hearths(terrain, &palette, &climate, &left).len(), smoke + 1);
+        }
+        assert!((0..4).all(|a| (0..a).all(|b| drawn[a] != drawn[b])));
         assert!(aldea.lived_in(0) && !aldea.lived_in(1) && !aldea.lived_in(2));
         // A hamlet whose tile is off the map draws nothing rather than fail.
         let mut lost = houses;

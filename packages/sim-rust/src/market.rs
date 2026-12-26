@@ -30,6 +30,33 @@ pub fn next_price(price: u32, stock: u64, demand: u32, previous: u64, rules: Pri
     price.max(rules.min)
 }
 
+/// One weekly step of a price that follows what is left in store: it moves by at most
+/// `step_percent` towards `min * reference_days / days in store`, so half the reference store
+/// doubles the price and a full one brings it to the floor. How dear grain gets depends on how
+/// scarce it is, not on how long it has been scarce.
+pub fn step_to_cover(
+    price: u32,
+    stock: u64,
+    demand: u32,
+    reference_days: u32,
+    rules: PriceRules,
+) -> u32 {
+    if demand == 0 {
+        return price;
+    }
+    let target = (u64::from(rules.min) * u64::from(reference_days) * u64::from(demand)
+        / stock.max(1))
+    .clamp(u64::from(rules.min), u64::from(rules.max));
+    let now = u64::from(price);
+    let step = (now * u64::from(rules.step_percent) / 100).max(1);
+    let next = if target > now {
+        (now + step).min(target)
+    } else {
+        now.saturating_sub(step).max(target)
+    };
+    next as u32
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Market {
     balances: [u64; 2],
