@@ -41,6 +41,7 @@ const REALM: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    ecology: false,
     mint: false,
     codes: false,
 };
@@ -76,6 +77,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    ecology: false,
     mint: false,
     codes: false,
     ..REALM

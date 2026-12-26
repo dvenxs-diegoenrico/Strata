@@ -1,0 +1,26 @@
+{
+  "note": "Living ecology (DESIGN 3.4; CampaignOptions::ecology, save flag). Fish and woods are stocks that regrow on a logistic curve: slowly when nearly gone or nearly full, fastest at half. FISH: a town's grounds carry a stock; the catch that used to be capped at half the grounds a day is now capped at effortCapPercent of that and scaled by how thick the fish are (full while the stock is over half, then in proportion). The grounds give back sustainPercent of the old cap for ever; more than that eats the stock. Under lowPermille of the full stock the town is told; under closePermille the fishers agree a closed season (veda) and fish at closedEffortPercent until the stock is back over reopenPermille. refugePermille never dies, so the fish can return. WOODS: a town's woods (its terrain's wood, never under minWood) give firewood for every person each month and timber for each house begun; a town fire burns firePermillePerSeverity of them per point of severity. Bare slopes shed rain: flood chance rises by up to floodExtraPercent as the woods go. No dice.",
+  "fish": {
+    "growthPermillePerMonth": 40,
+    "sustainPercent": 70,
+    "effortCapPercent": 150,
+    "lowPermille": 500,
+    "closePermille": 200,
+    "reopenPermille": 600,
+    "closedEffortPercent": 30,
+    "refugePermille": 30
+  },
+  "forest": {
+    "unitsPerWood": 1000,
+    "minWood": 300,
+    "growthPermillePerYear": 30,
+    "firewoodPerPersonMonth": 1,
+    "timberPerHouse": 100,
+    "firePermillePerSeverity": 10,
+    "lowPermille": 500,
+    "barePermille": 150,
+    "recoverPermille": 600,
+    "refugePermille": 20,
+    "floodExtraPercent": 50
+  }
+}

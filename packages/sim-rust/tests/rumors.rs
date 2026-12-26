@@ -41,6 +41,7 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    ecology: false,
     mint: false,
     codes: false,
 };
@@ -78,6 +79,7 @@ const LAW: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    ecology: false,
     mint: false,
     codes: false,
     ..GOSSIP

@@ -41,6 +41,7 @@ const WAR: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    ecology: false,
     mint: false,
     codes: false,
 };
@@ -74,6 +75,7 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    ecology: false,
     mint: false,
     codes: false,
     ..WAR

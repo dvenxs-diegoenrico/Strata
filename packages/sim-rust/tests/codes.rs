@@ -43,6 +43,7 @@ const BASE: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    ecology: false,
     mint: false,
 };
 const CODED: CampaignOptions = CampaignOptions {
