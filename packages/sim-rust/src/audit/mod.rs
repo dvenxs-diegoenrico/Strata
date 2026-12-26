@@ -14,7 +14,7 @@
 //! under way for at least 3 months; before, three months of mood under a weak ruler was enough, and
 //! one short spell in any of five towns marked the whole game.
 use crate::campaign::{CampaignOptions, Difficulty, PriceResponse, RANKS, STATUTE_COUNT};
-use crate::demo_world::{World, END_MONTH, MAX_TOWNS, TOWN_COUNT};
+use crate::demo_world::{World, END_MONTH, MAX_TOWNS};
 use crate::hash::Hasher;
 use crate::wealth::wealth;
 use serde::Serialize;
