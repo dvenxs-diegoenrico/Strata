@@ -29,6 +29,11 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Técnica ganada (`discoveries`) | **cosecha** (rotación, arado, molino), **incendios** y **reconstrucción** (herramientas, cantería), **hurtos** (pesos, escritura), **guardia** (ley escrita), **difusión del saber** (cartas), **aprendizaje** (escuelas), **rango 6** del gremio (escritura → fe, cantería → oficios, contabilidad → comercio); la **era** de la isla |
 | Técnica tardía ganada (`later_eras`) | **aprendizaje** (imprenta, electricidad, computación), **difusión** (imprenta, radio, redes), **reconstrucción** (vapor, automatización), **incendios** (electricidad), **hurtos** (banca, mercados), **cosecha** (abonos, biotecnología); las **eras 4 a 7** y las leyes de sus paquetes |
 | Saber leer (`letters`) | **saber de las letras** (cada lector suma), **rangos 4+** de fe, comercio y medicina (puerta de lectura), **peso en el concejo** (cuenta doble), **bulos** (con gacetas) |
+| Riada en el último año, o pueblo sin sitio (`diseases`) | **disentería** más probable; el saneamiento la frena |
+| Tierras encharcadas (`diseases`) | **tercianas** cada mal verano |
+| Montes clareados en invierno (`diseases` + `ecology`) | **pulmonía** más probable |
+| Granero con más de un año de grano (`diseases`) | **peste** algo más probable |
+| Escalón de medicina (`diseases`) | menos muertes de cada enfermedad; el último **vacuna** de la viruela |
 | Pueblo que crece y pesca más de lo que el mar repone (`ecology`) | **menos pesca** (más hambre), **veda** hasta que el pescado vuelve |
 | Leña, casas nuevas e incendios (`ecology`) | **menos monte**; con las laderas peladas, **más riadas** |
 | Nuevo gobernante por herencia o designación (`largesse`) | **pósito abierto** un mes, **gravamen de la calle perdonado** tres meses (menos ingresos), **+100 de legitimidad** (menos guerras civiles) |

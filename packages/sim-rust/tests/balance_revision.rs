@@ -22,6 +22,8 @@ const LEGACY: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    ecology: false,
+    diseases: false,
     ..CampaignOptions::ALL
 };
 

@@ -42,6 +42,7 @@ const FULL: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     ecology: false,
+    diseases: false,
     codes: false,
 };
 const NO_STATE: CampaignOptions = CampaignOptions {
@@ -83,6 +84,7 @@ const NO_STATE: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     ecology: false,
+    diseases: false,
     codes: false,
 };
 
@@ -185,6 +187,7 @@ fn state_games_replay_exactly_and_old_versions_do_not_change() {
             largesse: false,
             charters: false,
             ecology: false,
+            diseases: false,
             codes: false,
         },
     );
@@ -233,6 +236,7 @@ fn the_state_alone_is_a_valid_game() {
         largesse: false,
         charters: false,
         ecology: false,
+        diseases: false,
         codes: false,
     };
     let world = run(7, 6, Difficulty::Gentle, only);

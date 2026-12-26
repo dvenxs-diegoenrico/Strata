@@ -42,6 +42,7 @@ const FLOODS: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     ecology: false,
+    diseases: false,
     codes: false,
 };
 const SPOILAGE: CampaignOptions = CampaignOptions {
@@ -70,6 +71,7 @@ const SPOILAGE: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     ecology: false,
+    diseases: false,
     codes: false,
     ..FLOODS
 };

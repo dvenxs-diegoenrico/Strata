@@ -128,6 +128,9 @@ pub struct CampaignOptions {
     /// Living ecology (`data/world/ecology.json`): fish stocks and woods that regrow and can be
     /// over-harvested.
     pub ecology: bool,
+    /// Disease ecology (`data/world/diseases.json`, needs epidemics): named diseases, each with
+    /// its own cause, spread and immunity.
+    pub diseases: bool,
 }
 
 impl CampaignOptions {
@@ -173,6 +176,7 @@ impl CampaignOptions {
         largesse: true,
         charters: false,
         ecology: true,
+        diseases: true,
     };
 }
 
@@ -413,6 +417,10 @@ impl World {
             campaign.largesse_on = options.largesse && campaign.polity;
             campaign.charters_on = options.charters && options.hamlets;
             campaign.ecology_on = options.ecology;
+            campaign.diseases_on = options.diseases && campaign.epidemics_on;
+            if campaign.diseases_on {
+                campaign.diseases_found();
+            }
             campaign.learned_health =
                 options.learned_health && options.letters && options.discoveries;
             if options.era_rules {
@@ -479,6 +487,7 @@ mod tests {
             largesse: false,
             charters: false,
             ecology: false,
+            diseases: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

@@ -42,6 +42,7 @@ const BASE: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     ecology: false,
+    diseases: false,
     codes: false,
 };
 const VOLCANO: CampaignOptions = CampaignOptions {
@@ -68,6 +69,7 @@ const VOLCANO: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     ecology: false,
+    diseases: false,
     codes: false,
     ..BASE
 };

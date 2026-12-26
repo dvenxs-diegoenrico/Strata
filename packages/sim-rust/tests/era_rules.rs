@@ -44,6 +44,7 @@ const BASE: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     ecology: false,
+    diseases: false,
 };
 const ERA: CampaignOptions = CampaignOptions {
     era_rules: true,

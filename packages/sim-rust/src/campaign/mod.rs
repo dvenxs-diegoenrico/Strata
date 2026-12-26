@@ -22,6 +22,7 @@ mod damage;
 mod diplomacy;
 mod discoveries;
 mod discovery_view;
+mod diseases;
 mod ecology;
 mod economy;
 mod epidemics;
@@ -75,6 +76,7 @@ pub use discoveries::{
     era_ids, era_reachable, technique_ids, DiscoveryTotals, Effects as DiscoveryEffects,
 };
 pub use discovery_view::FieldProgress;
+pub use diseases::{disease_ids, DiseaseTotals};
 pub use ecology::{EcologyTotals, StockState};
 pub use economy::{EconomyMonth, HungerDeaths};
 pub use era_layer::EraTotals;
@@ -513,6 +515,12 @@ pub struct Campaign {
     forest_state: [StockState; MAX_TOWNS],
     forest_event: [Option<usize>; MAX_TOWNS],
     ecology_totals: EcologyTotals,
+    /// Disease ecology (`diseases.rs`): who is immune to what, each disease's tally, and the day
+    /// a flood last struck each town.
+    diseases_on: bool,
+    immune_to: Vec<std::collections::BTreeSet<usize>>,
+    disease_totals: Vec<DiseaseTotals>,
+    flooded_on: [Option<u32>; MAX_TOWNS],
     charter_totals: CharterTotals,
     levy_remit_until: [u32; MAX_TOWNS],
     clouts: [Clout; MAX_TOWNS],
@@ -693,6 +701,10 @@ impl Campaign {
             forest_state: [StockState::Unseen; MAX_TOWNS],
             forest_event: [None; MAX_TOWNS],
             ecology_totals: EcologyTotals::default(),
+            diseases_on: false,
+            immune_to: Vec::new(),
+            disease_totals: Vec::new(),
+            flooded_on: [None; MAX_TOWNS],
             charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],
             seats: [None; MAX_TOWNS],
