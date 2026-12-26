@@ -517,33 +517,51 @@ impl<'a> Builder<'a> {
         };
         let (w, h, d) = (size[0] / 2.0, size[1], size[2] / 2.0);
         let cut = cut.min(w * 0.45).min(d * 0.45).min(h * 0.45).max(0.0);
-        // The footprint with its corners cut, counter-clockwise from the front right.
-        let ring = |inset: f32, y: f32| -> Vec<Point> {
+        // The footprint with its corners rounded, and which way each point of it looks.
+        const ARC: usize = 3;
+        let ring = |inset: f32, y: f32, up: f32| -> Vec<(Point, Point)> {
             let (w, d) = (w - inset, d - inset);
-            let k = cut.min(w.min(d) * 0.9);
-            [
-                (w, d - k),
-                (w - k, d),
-                (-w + k, d),
-                (-w, d - k),
-                (-w, -d + k),
-                (-w + k, -d),
-                (w - k, -d),
-                (w, -d + k),
-            ]
-            .into_iter()
-            .map(|(x, z)| local(x, y, z))
-            .collect()
+            let k = (cut - inset).max(cut * 0.35).min(w.min(d) * 0.9);
+            let mut out = Vec::with_capacity(4 * (ARC + 1));
+            for (corner, (sx, sz)) in [(1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0)]
+                .into_iter()
+                .enumerate()
+            {
+                for n in 0..=ARC {
+                    let a = (corner as f32 + n as f32 / ARC as f32) * std::f32::consts::FRAC_PI_2;
+                    let (sin, cos) = a.sin_cos();
+                    let at = local(sx * (w - k) + k * cos, y, sz * (d - k) + k * sin);
+                    let flat = (1.0 - up * up).max(0.0).sqrt();
+                    let (nx, nz) = (cos * flat, sin * flat);
+                    out.push((at, [nx * c - nz * s, up, nx * s + nz * c]));
+                }
+            }
+            out
         };
         let inside = local(0.0, h / 2.0, 0.0);
-        let (foot, shoulder, top) = (ring(0.0, 0.0), ring(0.0, h - cut), ring(cut, h));
-        for k in 0..8 {
-            let n = (k + 1) % 8;
-            self.face(&[foot[k], foot[n], shoulder[n], shoulder[k]], walls, inside);
-            self.face(&[shoulder[k], shoulder[n], top[n], top[k]], lid, inside);
+        // The walls, then the shoulder in two bends up to the lid.
+        let half = std::f32::consts::FRAC_1_SQRT_2;
+        let rings = [
+            ring(0.0, 0.0, 0.0),
+            ring(0.0, h - cut, 0.0),
+            ring(cut * (1.0 - half), h - cut * (1.0 - half), half),
+            ring(cut, h, 1.0),
+        ];
+        let around = rings[0].len();
+        for (n, pair) in rings.windows(2).enumerate() {
+            let color = if n == 0 { walls } else { lid };
+            for k in 0..around {
+                let m = (k + 1) % around;
+                self.curved(
+                    &[pair[0][k], pair[0][m], pair[1][m], pair[1][k]],
+                    color,
+                    inside,
+                );
+            }
         }
-        self.face(&top, lid, inside);
-        self.face(&foot, walls, inside);
+        let flat = |ring: &[(Point, Point)]| -> Vec<Point> { ring.iter().map(|c| c.0).collect() };
+        self.face(&flat(&rings[3]), lid, inside);
+        self.face(&flat(&rings[0]), walls, inside);
     }
 
     /// A box between two points, `thick` wide, at any angle: handles, poles, beams, limbs.
@@ -642,6 +660,40 @@ impl<'a> Builder<'a> {
         }
         for k in 1..points.len() as u32 - 1 {
             self.mesh.indices.extend([base, base + k, base + k + 1]);
+        }
+    }
+
+    /// A face of a rounded form: each corner has the normal of the curve it lies on, so the light
+    /// turns over it smoothly instead of stopping at an edge. Wound to face away from `inside`.
+    pub(crate) fn curved(&mut self, corners: &[(Point, Point)], color: [f32; 4], inside: Point) {
+        let mut corners = corners.to_vec();
+        let flat = cross(
+            sub(corners[1].0, corners[0].0),
+            sub(corners[2].0, corners[0].0),
+        );
+        let centre = corners.iter().fold([0.0; 3], |acc, (p, _)| {
+            [acc[0] + p[0], acc[1] + p[1], acc[2] + p[2]]
+        });
+        let centre = centre.map(|c| c / corners.len() as f32);
+        if dot(flat, sub(centre, inside)) < 0.0 {
+            corners.reverse();
+        }
+        let base = self.mesh.positions.len() as u32;
+        for &(p, n) in &corners {
+            self.mesh.positions.push(p);
+            self.mesh.normals.push(normalize(n));
+            self.mesh.colors.push(color);
+        }
+        for k in 1..corners.len() - 1 {
+            // A sliver with no area (an edge that is not rounded at all) is not drawn.
+            let side = cross(
+                sub(corners[k].0, corners[0].0),
+                sub(corners[k + 1].0, corners[0].0),
+            );
+            if dot(side, side) > 1e-18 {
+                let k = k as u32;
+                self.mesh.indices.extend([base, base + k, base + k + 1]);
+            }
         }
     }
 
@@ -1569,7 +1621,8 @@ mod tests {
         for tri in mesh.indices.chunks(3) {
             let [a, b, c] = [0, 1, 2].map(|i| mesh.positions[tri[i] as usize]);
             let facing = cross(sub(b, a), sub(c, a));
-            assert!(dot(facing, mesh.normals[tri[0] as usize]) > 0.0);
+            let normal = mesh.normals[tri[0] as usize];
+            assert!(dot(facing, normal) > 0.0, "{a:?} {b:?} {c:?} {normal:?}");
         }
         assert!(mesh.positions.iter().flatten().all(|v| v.is_finite()));
     }

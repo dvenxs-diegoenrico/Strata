@@ -556,6 +556,28 @@ pub fn build_on(
     mesh
 }
 
+/// Parts the sea from the land: the pieces of water that lie dead level at 0 go into a mesh of
+/// their own, which reflects (`mirror`). Streams stay with the land they run over.
+pub fn part_sea(mesh: ReliefMesh) -> (ReliefMesh, ReliefMesh) {
+    let (mut land, mut sea) = (ReliefMesh::default(), ReliefMesh::default());
+    for tri in mesh.indices.chunks(3) {
+        let level = tri
+            .iter()
+            .all(|&i| mesh.positions[i as usize][1] == 0.0 && mesh.ground[i as usize][1] == WATER);
+        let into = if level { &mut sea } else { &mut land };
+        for &i in tri {
+            let i = i as usize;
+            into.indices.push(into.positions.len() as u32);
+            into.positions.push(mesh.positions[i]);
+            into.normals.push(mesh.normals[i]);
+            into.colors.push(mesh.colors[i]);
+            into.uvs.push(mesh.uvs[i]);
+            into.ground.push(mesh.ground[i]);
+        }
+    }
+    (land, sea)
+}
+
 fn push_face(
     mesh: &mut ReliefMesh,
     cells: &[(&str, [f32; 2], f32)],
@@ -717,6 +739,27 @@ mod tests {
             })
             .count();
         assert_eq!(holes, 0, "the ground has holes");
+    }
+
+    #[test]
+    fn the_sea_is_parted_from_the_land_and_nothing_is_lost() {
+        let (terrain, palette) = island();
+        let whole = build(&terrain, &palette);
+        let (land, sea) = part_sea(whole.clone());
+        assert_eq!(land.triangles() + sea.triangles(), whole.triangles());
+        assert!(land.triangles() > 0 && sea.triangles() > 0);
+        assert!(sea.positions.iter().all(|p| p[1] == 0.0));
+        assert!(sea.ground.iter().all(|g| g[1] == WATER));
+        // No level piece of sea is left behind with the land.
+        assert!(land
+            .positions
+            .chunks(3)
+            .any(|t| t.iter().any(|p| p[1] > 0.0)));
+        assert!(!land
+            .positions
+            .chunks(3)
+            .zip(land.ground.chunks(3))
+            .any(|(t, g)| t.iter().all(|p| p[1] == 0.0) && g.iter().all(|g| g[1] == WATER)));
     }
 
     #[test]

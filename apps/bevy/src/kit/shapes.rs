@@ -1,22 +1,26 @@
 //! Round shapes for living things: a faceted ball and a tapered tube. Bodies, heads, limbs,
 //! necks and tails are built from these instead of boxes, so an animal reads as flesh and wool
-//! under the ink. Facets are kept shallow enough (eight around) that the inker draws no crease
-//! between them: the outline and the three tones do the work.
+//! under the ink. They are finely divided and carry the normals of the curve they stand for, so
+//! the light turns over them smoothly and the inker draws no crease between facets: the outline
+//! and the three tones do the work.
 use super::{Builder, Point};
 use std::f32::consts::TAU;
 
 type Color = [f32; 4];
 
 /// Faces around a ball or a round tube.
-pub(crate) const AROUND: usize = 8;
+pub(crate) const AROUND: usize = 16;
 
 /// An ellipsoid centred on `c` with radii `r` (x, y, z), leaned by `lean` radians about the x
 /// axis (positive lifts its +z end). `tones` are its belly, its flank and its back.
 pub(crate) fn ball(b: &mut Builder, c: Point, r: Point, lean: f32, tones: [Color; 3]) {
     // Latitudes from the underside to the top, in degrees, and the tone of each band.
-    const RINGS: [f32; 6] = [-90.0, -48.0, -14.0, 20.0, 54.0, 90.0];
+    const RINGS: [f32; 11] = [
+        -90.0, -69.0, -48.0, -31.0, -14.0, 3.0, 20.0, 37.0, 54.0, 72.0, 90.0,
+    ];
     let (ls, lc) = lean.sin_cos();
-    let at = |ring: usize, k: usize| -> Point {
+    let turned = |x: f32, y: f32, z: f32| -> Point { [x, y * lc + z * ls, z * lc - y * ls] };
+    let at = |ring: usize, k: usize| -> (Point, Point) {
         let lat = RINGS[ring].to_radians();
         let lon = k as f32 * TAU / AROUND as f32;
         let (x, y, z) = (
@@ -24,23 +28,27 @@ pub(crate) fn ball(b: &mut Builder, c: Point, r: Point, lean: f32, tones: [Color
             r[1] * lat.sin(),
             r[2] * lat.cos() * lon.sin(),
         );
-        [c[0] + x, c[1] + y * lc + z * ls, c[2] + z * lc - y * ls]
+        let p = turned(x, y, z);
+        // An ellipsoid looks along its gradient, not along its radius.
+        let square = |v: f32| (v * v).max(1e-12);
+        let n = turned(x / square(r[0]), y / square(r[1]), z / square(r[2]));
+        ([c[0] + p[0], c[1] + p[1], c[2] + p[2]], n)
     };
     for ring in 0..RINGS.len() - 1 {
         let tone = tones[match ring {
-            0 | 1 => 0,
-            2 | 3 => 1,
+            0..=3 => 0,
+            4..=7 => 1,
             _ => 2,
         }];
         for k in 0..AROUND {
             let n = (k + 1) % AROUND;
             let quad = [at(ring, k), at(ring, n), at(ring + 1, n), at(ring + 1, k)];
             if ring == 0 {
-                b.face(&quad[1..], tone, c);
+                b.curved(&quad[1..], tone, c);
             } else if ring == RINGS.len() - 2 {
-                b.face(&quad[..3], tone, c);
+                b.curved(&quad[..3], tone, c);
             } else {
-                b.face(&quad, tone, c);
+                b.curved(&quad, tone, c);
             }
         }
     }
@@ -49,31 +57,55 @@ pub(crate) fn ball(b: &mut Builder, c: Point, r: Point, lean: f32, tones: [Color
 /// A clump of leaves: a ball with fewer faces than `ball`, since a tree has many and a forest
 /// has many trees. `tones` are its shaded underside, its leaves and its sunlit top.
 pub(crate) fn leafy(b: &mut Builder, c: Point, r: Point, turn: f32, tones: [Color; 3]) {
-    const RINGS: [f32; 5] = [-90.0, -30.0, 12.0, 52.0, 90.0];
-    const SIDES: usize = 6;
-    let at = |ring: usize, k: usize| -> Point {
+    const RINGS: [f32; 7] = [-90.0, -52.0, -20.0, 10.0, 36.0, 62.0, 90.0];
+    const SIDES: usize = 10;
+    let at = |ring: usize, k: usize| -> (Point, Point) {
         let lat = RINGS[ring].to_radians();
-        // Each ring is turned a little against the next, so the clump is not a lantern.
-        let lon = turn + ring as f32 * 0.35 + k as f32 * TAU / SIDES as f32;
-        [
-            c[0] + r[0] * lat.cos() * lon.cos(),
-            c[1] + r[1] * lat.sin(),
-            c[2] + r[2] * lat.cos() * lon.sin(),
-        ]
+        // Each ring is turned half a step against the next, so the clump is not a lantern.
+        let lon = turn + (ring as f32 * 0.5 + k as f32) * TAU / SIDES as f32;
+        // Leaves stand out in tufts: every other point of a ring reaches a little less far.
+        let tuft = if ring == 0 || ring == RINGS.len() - 1 || k.is_multiple_of(2) {
+            1.0
+        } else {
+            0.9
+        };
+        // Along the radius, so that no clump, however flat, folds over itself.
+        let out = [
+            lat.cos() * lon.cos() * tuft,
+            lat.sin() * tuft,
+            lat.cos() * lon.sin() * tuft,
+        ];
+        let square = |v: f32| v.max(1e-6);
+        (
+            [
+                c[0] + r[0] * out[0],
+                c[1] + r[1] * out[1],
+                c[2] + r[2] * out[2],
+            ],
+            [
+                out[0] / square(r[0]),
+                out[1] / square(r[1]),
+                out[2] / square(r[2]),
+            ],
+        )
     };
     for ring in 0..RINGS.len() - 1 {
-        let tone = tones[ring.min(2)];
+        let tone = tones[match ring {
+            0 | 1 => 0,
+            2 | 3 => 1,
+            _ => 2,
+        }];
         for k in 0..SIDES {
             let n = (k + 1) % SIDES;
             let quad = [at(ring, k), at(ring, n), at(ring + 1, n), at(ring + 1, k)];
             if ring == 0 {
-                b.face(&quad[1..], tone, c);
+                b.curved(&quad[1..], tone, c);
             } else if ring == RINGS.len() - 2 {
-                b.face(&quad[..3], tone, c);
+                b.curved(&quad[..3], tone, c);
             } else {
                 // The ring above is turned, so the quad is not flat: two triangles.
-                b.face(&[quad[0], quad[1], quad[2]], tone, c);
-                b.face(&[quad[0], quad[2], quad[3]], tone, c);
+                b.curved(&[quad[0], quad[1], quad[3]], tone, c);
+                b.curved(&[quad[1], quad[2], quad[3]], tone, c);
             }
         }
     }
@@ -141,6 +173,8 @@ pub(crate) fn tube(b: &mut Builder, path: &[(Point, f32)], sides: usize, color: 
         return;
     }
     let last = path.len() - 1;
+    // Asked for a rough round, it is drawn finer: the count is what the form needs at least.
+    let sides = if sides >= 5 { sides * 2 } else { sides };
     // One steady side vector for the whole tube, so its rings do not twist against each other.
     let axis = unit(sub(path[last].0, path[0].0));
     let side = if axis[1].abs() > 0.9 {
@@ -174,11 +208,14 @@ pub(crate) fn tube(b: &mut Builder, path: &[(Point, f32)], sides: usize, color: 
         ];
         for k in 0..sides {
             let m = (k + 1) % sides;
-            b.face(
-                &[rings[n][k], rings[n][m], rings[n + 1][m], rings[n + 1][k]],
-                color,
-                inside,
-            );
+            let from = |ring: usize, k: usize| (rings[ring][k], sub(rings[ring][k], path[ring].0));
+            let quad = [from(n, k), from(n, m), from(n + 1, m), from(n + 1, k)];
+            // A point the tube tapers to has no side of its own to look to.
+            if sides >= 5 && path[n].1 > 1e-6 && path[n + 1].1 > 1e-6 {
+                b.curved(&quad, color, inside);
+            } else {
+                b.face(&quad.map(|corner| corner.0), color, inside);
+            }
         }
     }
     b.face(&rings[0], color, path[1].0);

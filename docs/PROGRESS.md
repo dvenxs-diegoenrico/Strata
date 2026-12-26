@@ -4006,5 +4006,26 @@ seguidas; ahora pide que recorra muchos sitios y que también se pare.
 **Preguntas abiertas.** Perro y gato no andan (no vagan). Todo bucle sigue durando un segundo.
 **Sin fundir.** `main` trae la señal de precios (bandera 18) y los distritos; choca en el formato de guardado y en un
 guardado congelado (`tests/fixtures/saves/expected.txt`). No se ha resuelto aquí: es de quien lleva esas reglas.
+**Materiales, agua y aire (26 de diciembre de 2026).** Pedido del usuario: ruido procedural, mapas de normales y de
+rugosidad, oclusión ambiental, barniz, reflejos planares, niebla volumétrica, sombras suaves, luz bajo la superficie,
+cáusticas, bordes de Fresnel y mallas de más polígonos. Todo va con el aspecto HD (F2 o `--hd no` lo quitan).
+- *Superficie* (`surface.rs`): un mapa de 128 px que se repite, generado con ruido: normales (rojo y verde), rugosidad
+  (azul) y altura (alfa). Cada color de la paleta tiene un acabado (mate, piedra, madera, metal, cristal, hoja, piel,
+  tela, teja, agua) que viaja en el alfa del color del vértice.
+- *Sombreador* (`toon.wesl`): grano y brillo según el acabado; segunda capa de brillo (barniz) en cristal, teja y agua;
+  luz que atraviesa hojas, piel y tela; borde de Fresnel; oclusión ambiental en pantalla con la profundidad del prepase;
+  sombra con cinco tomas, cuya penumbra cae en el medio tono; niebla baja marchada en seis pasos con ruido y con el
+  mapa de sombras; cáusticas en el agua somera.
+- *Espejo* (`mirror.rs`): una segunda cámara, la principal reflejada en `y = 0`, dibuja la isla sin el agua; el mar la
+  lee píxel a píxel (`luz_espejo_en_crudo.png` es esa imagen sin mezclar). El mar es ahora una malla aparte.
+- *Mallas*: bolas, tubos, copas y cajas redondeadas llevan de dos a cuatro veces más caras y normales de la curva.
+**Prueba cambiada a propósito.** El tope por modelo sube de 1 500 a 6 000 triángulos, porque se pidieron más polígonos.
+**Decisiones.** Los arroyos no usan el espejo: van cuesta abajo y toman el color del cielo. La niebla es ambiente, como la
+sombra de nubes: no dice nada de la simulación.
+**Preguntas abiertas.** Sin medir en una GPU real; con dibujo por software la misma captura tarda 150 s frente a 90 s sin
+HD (la isla se dibuja dos veces). Sin probar en navegador: el material usa dos texturas más. Las casas y las caras de la
+gente siguen siendo de caras planas.
+**Fusión con `main`.** `indexation` y `empty_hamlets` pedían el bit 25: se queda `indexation`, que llegó antes a `main`,
+y `empty_hamlets` pasa al 26. Una partida guardada con esta rama entre medias no se leería bien.
 **Siguiente.** Pasos 4 y 5: campos como parcelas con setos y caminos, y sendas gastadas entre casas y plaza. Medir el
 rendimiento con una GPU real.

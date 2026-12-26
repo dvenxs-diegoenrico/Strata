@@ -19,6 +19,7 @@ pub mod icons;
 pub mod kit;
 pub mod life;
 pub mod look;
+pub mod mirror;
 pub mod names;
 pub mod palette;
 pub mod panels;
@@ -30,6 +31,7 @@ pub mod renewal;
 pub mod scenery;
 pub mod seasons;
 pub mod sim;
+pub mod surface;
 pub mod wardrobe;
 pub mod wild;
 pub mod yard;
@@ -135,6 +137,10 @@ pub struct GroundArt {
     pub image: Handle<Image>,
 }
 
+/// The sea round the island: the level water of the relief, apart from it so that it can reflect.
+#[derive(Component)]
+pub struct SeaTiles;
+
 /// Marks the island relief so tests and later parts can find it.
 #[derive(Component)]
 pub struct Relief;
@@ -171,7 +177,14 @@ pub fn relief_mesh(data: relief::ReliefMesh) -> Mesh {
     )
     .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, data.positions)
     .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, data.normals)
-    .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, data.colors)
+    .with_inserted_attribute(
+        Mesh::ATTRIBUTE_COLOR,
+        // What each color is made of goes with it (`surface::Finish`).
+        data.colors
+            .into_iter()
+            .map(surface::finished)
+            .collect::<Vec<_>>(),
+    )
     .with_inserted_indices(Indices::U32(data.indices));
     // Ground detail only where the builder wrote it (the relief, not houses or trees).
     if !data.uvs.is_empty() {
@@ -195,6 +208,7 @@ pub fn refresh_world(
     relief: Query<&Mesh3d, With<Relief>>,
     towns: Query<&Mesh3d, With<Towns>>,
     woods: Query<&Mesh3d, With<Woods>>,
+    seas: Query<&Mesh3d, With<SeaTiles>>,
     mut lay: Local<Option<relief::Lay>>,
 ) {
     let world = sim.world();
@@ -220,17 +234,18 @@ pub fn refresh_world(
         }
     };
     if now.climate != shown.climate {
+        let (land, sea) = relief::part_sea(relief::build_on(
+            lay.get_or_insert_with(|| relief::Lay::of(terrain)),
+            terrain,
+            palette,
+            &art.atlas,
+            &now.climate,
+        ));
         for mesh in &relief {
-            replace(
-                mesh,
-                relief::build_on(
-                    lay.get_or_insert_with(|| relief::Lay::of(terrain)),
-                    terrain,
-                    palette,
-                    &art.atlas,
-                    &now.climate,
-                ),
-            );
+            replace(mesh, land.clone());
+        }
+        for mesh in &seas {
+            replace(mesh, sea.clone());
         }
         for mesh in &woods {
             replace(mesh, scenery::trees(terrain, palette, &now.climate));
@@ -350,18 +365,24 @@ fn build_world(
         material.set_season(shown.climate.season);
         material
     };
-    let ground = materials.add(toon(Vec4::ONE).with_atlas(art.image.clone(), art.atlas.cell, 1.0));
+    let detailed = || toon(Vec4::ONE).with_atlas(art.image.clone(), art.atlas.cell, 1.0);
+    let ground = materials.add(detailed());
+    let water = materials.add(detailed().without_snow());
     let matte = materials.add(toon(Vec4::ONE));
+    let (land, sea) = relief::part_sea(relief::build(terrain, palette, &art.atlas, &shown.climate));
     commands.spawn((
         WorldPart,
         Relief,
-        Mesh3d(meshes.add(relief_mesh(relief::build(
-            terrain,
-            palette,
-            &art.atlas,
-            &shown.climate,
-        )))),
+        Mesh3d(meshes.add(relief_mesh(land))),
         MeshMaterial3d(ground),
+        Transform::default(),
+    ));
+    commands.spawn((
+        WorldPart,
+        SeaTiles,
+        mirror::Sea,
+        Mesh3d(meshes.add(relief_mesh(sea))),
+        MeshMaterial3d(water),
         Transform::default(),
     ));
     commands.spawn((
@@ -394,6 +415,7 @@ fn build_world(
     let size = map_size(terrain);
     commands.spawn((
         WorldPart,
+        mirror::Sea,
         Mesh3d(meshes.add(Plane3d::default().mesh().size(size.x * 8.0, size.y * 8.0))),
         MeshMaterial3d(materials.add(toon(linear(palette.deep_water)).without_snow())),
         Transform::from_xyz(0.0, -0.01, 0.0),

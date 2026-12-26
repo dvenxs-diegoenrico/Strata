@@ -140,6 +140,8 @@ pub fn load_texture(bytes: &[u8]) -> Result<Image, &'static str> {
 pub struct HdArt {
     pub water: Handle<Image>,
     pub clouds: Handle<Image>,
+    /// The noise-grown normal and roughness map (`surface`).
+    pub grain: Handle<Image>,
 }
 
 /// Whether the pass is on. The game starts with it on.
@@ -216,6 +218,7 @@ fn load_hd_art(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
         (Ok(water), Ok(clouds)) => commands.insert_resource(HdArt {
             water: images.add(water),
             clouds: images.add(clouds),
+            grain: images.add(crate::surface::surface_map()),
         }),
         // The textures are part of the build, so this only fails if the files are damaged; the
         // game then simply runs without the glints and the cloud shade.
@@ -223,7 +226,12 @@ fn load_hd_art(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
     }
 }
 
-/// Switches the shader effects (water glints, cloud shade) on every toon material and gives
+/// The shader effects when the HD look is on: glints, cloud shade, fog and finishes; then
+/// ambient occlusion (strength and reach) and caustics. The sea's mirror is `mirror`'s to set.
+const FX: Vec4 = Vec4::new(1.0, 1.0, 0.55, 1.0);
+const SURFACE: Vec3 = Vec3::new(0.85, 0.16, 1.0);
+
+/// Switches the shader effects on every toon material and gives
 /// the ones that do not have them yet the HD textures, which also covers islands built later.
 fn update_effects(
     art: Option<Res<HdArt>>,
@@ -233,21 +241,23 @@ fn update_effects(
     let Some(art) = art else {
         return;
     };
-    let fx = if look.enabled {
-        Vec4::new(1.0, 1.0, 0.0, 0.0)
+    let (fx, surface) = if look.enabled {
+        (FX, SURFACE)
     } else {
-        Vec4::ZERO
+        (Vec4::ZERO, Vec3::ZERO)
     };
     let stale: Vec<_> = materials
         .iter()
-        .filter(|(_, m)| m.look.fx != fx || m.water.is_none() || m.clouds.is_none())
+        .filter(|(_, m)| m.look.fx != fx || m.grain.is_none())
         .map(|(id, _)| id)
         .collect();
     for id in stale {
         if let Some(mut material) = materials.get_mut(id) {
             material.look.fx = fx;
+            material.look.surface = surface.extend(material.look.surface.w);
             material.water = Some(art.water.clone());
             material.clouds = Some(art.clouds.clone());
+            material.grain = Some(art.grain.clone());
         }
     }
 }

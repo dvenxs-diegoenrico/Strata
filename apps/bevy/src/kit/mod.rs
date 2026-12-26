@@ -761,7 +761,7 @@ mod tests {
                 );
                 assert!(mesh.triangles() >= 8, "{id} is too simple to read");
                 assert!(
-                    mesh.triangles() <= 1_500,
+                    mesh.triangles() <= 6_000,
                     "{id} has {} triangles",
                     mesh.triangles()
                 );

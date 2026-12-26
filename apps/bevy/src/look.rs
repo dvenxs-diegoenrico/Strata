@@ -7,10 +7,12 @@
 //! - `ToonMaterial` lights in three bands (light, half, shadow), lays screentones only in the
 //!   shadow band and draws ink where depth jumps (silhouettes) or the surface folds (creases).
 use bevy::asset::embedded_asset;
+use bevy::camera::visibility::RenderLayers;
 use bevy::camera::RenderTarget;
 use bevy::core_pipeline::prepass::{DepthPrepass, NormalPrepass};
 use bevy::ecs::system::SystemParam;
 use bevy::image::ImageSampler;
+use bevy::light::ShadowFilteringMethod;
 use bevy::pbr::{Material, MaterialPlugin};
 use bevy::prelude::*;
 use bevy::render::render_resource::{
@@ -23,6 +25,7 @@ use bevy::window::PrimaryWindow;
 
 use crate::camera::{self, Orbit};
 use crate::hd2d::{Hd2d, Hd2dMaterial};
+use crate::mirror::{self, Reflection};
 use crate::palette::Swatch;
 
 /// Size of one art pixel on screen, in screen pixels.
@@ -37,14 +40,17 @@ pub struct LookPlugin;
 impl Plugin for LookPlugin {
     fn build(&self, app: &mut App) {
         embedded_asset!(app, "shaders/toon.wesl");
-        app.add_plugins(MaterialPlugin::<ToonMaterial>::default())
-            .add_systems(Startup, setup_pixel_view.after(crate::spawn_world))
-            .add_systems(
-                Update,
-                (fit_pixel_view, snap_to_pixels)
-                    .chain()
-                    .after(camera::control_orbit),
-            );
+        app.add_plugins((
+            MaterialPlugin::<ToonMaterial>::default(),
+            mirror::MirrorPlugin,
+        ))
+        .add_systems(Startup, setup_pixel_view.after(crate::spawn_world))
+        .add_systems(
+            Update,
+            (fit_pixel_view, snap_to_pixels)
+                .chain()
+                .after(camera::control_orbit),
+        );
     }
 }
 
@@ -68,8 +74,13 @@ pub struct ToonLook {
     /// Ground detail: xy one atlas cell in sheet coordinates, z texels per world unit,
     /// w how strongly the pattern shows (0 flat palette color, 1 full).
     pub detail: Vec4,
-    /// HD effects (set by `hd2d`): x water glints (0 off, 1 on), y strength of drifting cloud shade.
+    /// HD effects (set by `hd2d`): x water glints (0 off, 1 on), y strength of drifting cloud
+    /// shade, z the volumetric fog, w the finishes of `surface` (grain, highlights, clear coat,
+    /// light through leaves and skin, rims, soft shadows).
     pub fx: Vec4,
+    /// x: strength of ambient occlusion, y: its reach in world units, z: caustics on shallow
+    /// water, w: 1 on the sea, which reflects the world (`mirror`).
+    pub surface: Vec4,
 }
 
 #[derive(Asset, TypePath, AsBindGroup, Clone, Debug)]
@@ -88,6 +99,12 @@ pub struct ToonMaterial {
     #[texture(5)]
     #[sampler(6)]
     pub clouds: Option<Handle<Image>>,
+    /// Normal and roughness map grown from noise (`surface`).
+    #[texture(7)]
+    pub grain: Option<Handle<Image>>,
+    /// The world as the sea reflects it (`mirror`), only on the sea.
+    #[texture(8)]
+    pub reflection: Option<Handle<Image>>,
 }
 
 impl Material for ToonMaterial {
@@ -114,10 +131,13 @@ impl ToonMaterial {
                 snow: Vec4::new(0.86, 0.9, 0.93, 1.0),
                 detail: Vec4::new(0.0, 0.0, crate::atlas::TEXELS_PER_UNIT, 0.0),
                 fx: Vec4::ZERO,
+                surface: Vec4::ZERO,
             },
             atlas: None,
             water: None,
             clouds: None,
+            grain: None,
+            reflection: None,
         }
     }
 
@@ -198,12 +218,15 @@ impl PixelGrid {
     }
 }
 
+/// The camera the player looks through, and not the one that draws the sea's reflection.
+type MainCamera = (With<Camera3d>, Without<mirror::MirrorCamera>);
+
 /// The mouse over the 3D island. The camera draws into the small image, not the window, so a point
 /// of the window is first carried to the art pixel shown under it.
 #[derive(SystemParam)]
 pub struct Aim<'w, 's> {
     windows: Query<'w, 's, &'static Window, With<PrimaryWindow>>,
-    cameras: Query<'w, 's, (&'static Camera, &'static GlobalTransform), With<Camera3d>>,
+    cameras: Query<'w, 's, (&'static Camera, &'static GlobalTransform), MainCamera>,
     screens: Query<'w, 's, &'static Node, With<PixelScreen>>,
 }
 
@@ -261,6 +284,7 @@ fn setup_pixel_view(
     windows: Query<&Window, With<PrimaryWindow>>,
     cameras: Query<Entity, With<Orbit>>,
     clear: Res<ClearColor>,
+    palette: Option<Res<crate::Paints>>,
 ) {
     let window = windows
         .single()
@@ -274,8 +298,13 @@ fn setup_pixel_view(
             Msaa::Off,
             DepthPrepass,
             NormalPrepass,
+            // The main view sees the land and the water; the mirror only the land.
+            RenderLayers::from_layers(&[0, mirror::WATER_LAYER]),
+            ShadowFilteringMethod::Gaussian,
         ));
     }
+    let sky = palette.map_or(Color::WHITE, |paints| mirror::sky(&paints.0));
+    mirror::spawn(&mut commands, images.add(new_target(grid)), sky);
     // The window itself only shows the big pixels and, on top, the interface.
     commands.spawn((
         Camera2d,
@@ -312,6 +341,7 @@ fn fit_pixel_view(
     mut images: ResMut<Assets<Image>>,
     windows: Query<&Window, With<PrimaryWindow>>,
     mut screens: Query<&mut Node, With<PixelScreen>>,
+    reflection: Option<Res<Reflection>>,
 ) {
     let Ok(window) = windows.single() else {
         return;
@@ -320,12 +350,15 @@ fn fit_pixel_view(
     if grid == view.grid {
         return;
     }
-    if let Some(mut image) = images.get_mut(&view.image) {
-        image.resize(Extent3d {
-            width: grid.size.x,
-            height: grid.size.y,
-            depth_or_array_layers: 1,
-        });
+    let mirror = reflection.map(|reflection| reflection.0.clone());
+    for target in [Some(view.image.clone()), mirror].into_iter().flatten() {
+        if let Some(mut image) = images.get_mut(&target) {
+            image.resize(Extent3d {
+                width: grid.size.x,
+                height: grid.size.y,
+                depth_or_array_layers: 1,
+            });
+        }
     }
     for mut node in &mut screens {
         node.width = px((grid.size.x * PIXEL) as f32);
