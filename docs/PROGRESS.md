@@ -3426,7 +3426,10 @@ corrales no envejecen. No se ha visto un edificio subir día a día en una parti
   ellos se ve ocurrir: `pueblo_levanta_su_mercado.png` es el día 95 de la semilla 42, con el mercado, el taller y la
   capilla ganados el día 56 a medio levantar. Una prueba nueva lo comprueba en la aplicación sin ventana: lo que había
   al empezar está entero, lo ganado no se levanta en un día, cambia quincena a quincena y al final queda entero.
-- *Sexto pueblo.* `--fueros si` juega con fueros para verlo (año 70 de la semilla 42).
+- *Sexto pueblo.* `--fueros si` juega con fueros para verlo: `sexto_pueblo.png` es el año 71 de la semilla 42, con
+  Villanueva dibujada como sexto pueblo (plaza, ayuntamiento, casas, gente y nombre). La partida había llegado sola
+  a la era mercantil e industrial, así que es también la primera vez que el aspecto de ladrillo y pizarra se ve en una
+  partida y no con `--era`.
 **Prueba cambiada a propósito.** La de las obras pedía los modelos prestados de la casa en cada etapa; ahora pide el
 edificio que será, en tres partes crecientes.
 **Siguiente.** Pasos 4 y 5: campos como parcelas con setos y caminos, y sendas gastadas entre casas y plaza. Medir el
