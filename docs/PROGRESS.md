@@ -1,13 +1,13 @@
 # STRATA — progress log
 
-## Ecología viva: la pesca y los montes se agotan y vuelven (capa `ecology`, bandera 20)
+## Ecología viva: la pesca y los montes se agotan y vuelven (capa `ecology`, bandera 22)
 
 **Por qué.** El usuario pidió trabajar el modelo biológico y natural, empezando por la ecología (DESIGN §3.4) y siguiendo
 con las enfermedades, los ciclos del clima y la dieta. Hasta ahora los caladeros y la madera de un pueblo eran números
 que el mapa fijaba para siempre: un pueblo pescaba lo mismo cien años y no había montes.
 
 **Construido** (`campaign/ecology.rs`, `campaign/ecology/forest.rs`, `data/world/ecology.json`, opción `ecology`,
-bandera 20 de la disposición 2 —la 18 y la 19 son de `price_signal` y `arable`, aún en sus ramas—, suceso `Ecology`;
+bandera 22 de la disposición 2 —salió una hora con la 20, pero esa es la duración de la partida en la rama de partidas largas, con una partida congelada; la 18, 19 y 21 son de `price_signal`, `arable` y `mint`, aún en sus ramas—, suceso `Ecology`;
 activa en el juego y en `all`; sin dados):
 - **Pesca.** Cada caladero tiene una población de peces que crece en curva logística (rápido a media carga, despacio casi
   vacío o casi lleno). La captura ya no tiene el tope fijo de medio caladero al día: el tope sube al 150 % y la captura

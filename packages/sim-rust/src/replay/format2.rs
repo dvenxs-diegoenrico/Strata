@@ -55,8 +55,9 @@ const WOUNDS: u32 = 1 << 15;
 const LARGESSE: u32 = 1 << 16;
 /// Hamlets promoted to towns (`CampaignOptions::charters`).
 const CHARTERS: u32 = 1 << 17;
-/// Living ecology (`CampaignOptions::ecology`). Bits 18 and 19 are spoken for by branches.
-const ECOLOGY: u32 = 1 << 20;
+/// Living ecology (`CampaignOptions::ecology`). Bits 18-21 are spoken for by branches
+/// (price signal, arable land, game length, mint).
+const ECOLOGY: u32 = 1 << 22;
 const KNOWN_EXTRA: u32 = TRAITS
     | CODES
     | ERA_RULES

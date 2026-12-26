@@ -120,14 +120,14 @@ fn ecology_never_mints_or_burns_money() {
     assert_eq!(game(5, 60, ON).campaign().unwrap().total_coins(), start);
 }
 
-/// The rules ride in save layout 2 (extra flag bit 20), and a replay rebuilds the same stocks.
+/// The rules ride in save layout 2 (extra flag bit 22), and a replay rebuilds the same stocks.
 #[test]
 fn ecology_survives_a_save() {
     for options in [ON, OFF] {
         let world = game(7, 70, options);
         let bytes = replay::encode(&world);
         let extra = u32::from_le_bytes(bytes[28..32].try_into().unwrap());
-        assert_eq!(extra >> 20 & 1 == 1, options.ecology);
+        assert_eq!(extra >> 22 & 1 == 1, options.ecology);
         let (restored, fidelity) = replay::restore_checked(&bytes).unwrap();
         assert_eq!(fidelity, replay::Fidelity::Verified);
         let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());

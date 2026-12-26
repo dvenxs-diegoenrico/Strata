@@ -10,7 +10,7 @@
 //!
 //! **Woods** (`ecology/forest.rs`): firewood, timber, fires, and floods off bare slopes.
 //!
-//! No dice are rolled. Switched on per game (`CampaignOptions::ecology`, layout-2 extra flag 20),
+//! No dice are rolled. Switched on per game (`CampaignOptions::ecology`, layout-2 extra flag 22),
 //! so earlier saves replay as they did.
 use super::*;
 use serde::Deserialize;
