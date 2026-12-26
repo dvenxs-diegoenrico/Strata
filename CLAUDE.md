@@ -91,6 +91,12 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   the game and out of `all`**: riots and wars double with it, and the 3D models branch still draws five towns. Saves
   with it store town pairs in base 12. A town and the towns chartered out of it are one district
   (`Campaign::district`) and pool the knowledge they earn each year. Panels and main's Bevy view follow `town_count()`.
+- Minting (`campaign/mint.rs`, `data/world/mint.json`, option `mint`, layout-2 extra flag 20, event `Mint`, needs the
+  state and the economy layer): the island starts with unissued coin (the vault, counted by `total_coins`); a ruler with
+  an empty treasury and a hungry or restless town strikes coin into the treasury, and the bread price floor follows the
+  coin in circulation (`circulating_coins`, `money_index`), which is inflation. **Off in the game and out of `all`.**
+  `Campaign::trade_flow(town)` is each town's balance of trade in coin (read-only, no flag). Extra flags 18 and 19 are
+  left for the `price_signal` and `arable` branches.
 - Building costs (`campaign/building.rs`, option `building`, extra flag 13): a household pays the town firm for its first
   house or the repair of an empty one, and waits without the down payment. Husbandry (`campaign/husbandry.rs`, option
   `husbandry`, flag 14): herds give food monthly and meat in famines, as market grain. Wounds (`campaign/wounds.rs`, option
@@ -186,7 +192,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--mint`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

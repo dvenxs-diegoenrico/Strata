@@ -41,6 +41,7 @@ const BASE: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    mint: false,
     codes: false,
 };
 const VOLCANO: CampaignOptions = CampaignOptions {
@@ -66,6 +67,7 @@ const VOLCANO: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    mint: false,
     codes: false,
     ..BASE
 };

@@ -41,6 +41,7 @@ const BASE: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    mint: false,
     codes: false,
 };
 const EPIDEMICS: CampaignOptions = CampaignOptions {
@@ -67,6 +68,7 @@ const EPIDEMICS: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    mint: false,
     codes: false,
     ..BASE
 };

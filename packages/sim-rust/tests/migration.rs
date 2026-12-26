@@ -41,6 +41,7 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    mint: false,
     codes: false,
 };
 const MIGRATION: CampaignOptions = CampaignOptions {
@@ -71,6 +72,7 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    mint: false,
     codes: false,
     ..DIPLOMACY
 };
