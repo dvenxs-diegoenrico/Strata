@@ -202,6 +202,66 @@ pub const MODELS: &[Model] = &[
         nombre: "Casa consistorial · 70 años",
         build: |b| life(b, "era2_civic", 8, 3),
     },
+    Model {
+        id: "empty_cabin_4",
+        nombre: "Cabaña vacía",
+        build: |b| super::forsaken::sample(b, "building_cabin", 4),
+    },
+    Model {
+        id: "empty_house_1",
+        nombre: "Casa vacía · recién cerrada",
+        build: |b| super::forsaken::sample(b, "building_house", 1),
+    },
+    Model {
+        id: "empty_house_2",
+        nombre: "Casa vacía · al año",
+        build: |b| super::forsaken::sample(b, "building_house", 2),
+    },
+    Model {
+        id: "empty_house_3",
+        nombre: "Casa vacía · a los tres",
+        build: |b| super::forsaken::sample(b, "building_house", 3),
+    },
+    Model {
+        id: "empty_house_4",
+        nombre: "Casa vacía · a los seis",
+        build: |b| super::forsaken::sample(b, "building_house", 4),
+    },
+    Model {
+        id: "empty_house_brick_4",
+        nombre: "Casa de ladrillo vacía",
+        build: |b| super::forsaken::sample(b, "building_house_brick", 4),
+    },
+    Model {
+        id: "empty_house_modern_4",
+        nombre: "Casa moderna vacía",
+        build: |b| super::forsaken::sample(b, "building_house_modern", 4),
+    },
+    Model {
+        id: "empty_house_glass_4",
+        nombre: "Casa de vidrio vacía",
+        build: |b| super::forsaken::sample(b, "building_house_glass", 4),
+    },
+    Model {
+        id: "empty_house_module_4",
+        nombre: "Módulo vacío",
+        build: |b| super::forsaken::sample(b, "building_house_module", 4),
+    },
+    Model {
+        id: "empty_house_eco_4",
+        nombre: "Casa solar vacía",
+        build: |b| super::forsaken::sample(b, "building_house_eco", 4),
+    },
+    Model {
+        id: "empty_tenement_3",
+        nombre: "Vecindad vacía",
+        build: |b| super::forsaken::sample(b, "building_tenement", 3),
+    },
+    Model {
+        id: "empty_block_3",
+        nombre: "Bloque vacío",
+        build: |b| super::forsaken::sample(b, "building_block", 3),
+    },
 ];
 
 /// How weathered a building of this many years is, 0 (new) to `WORN`.

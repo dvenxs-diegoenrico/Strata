@@ -291,7 +291,7 @@ el año y la estación del calendario, el día en que acaba cada obra, la herida
 | --- | --- | --- |
 | Casas en obras | Cimientos, armazón, armazón con cubierta, según la etapa | `dwellings(town)`, estado `Works` |
 | Casas caídas en un desastre | Ruina, hasta que el pueblo la reconstruye (y entonces vuelve a las obras) | Estado `Ruin` |
-| Casas vacías | `building_abandoned`: puerta tapiada, tejas caídas, hiedra; sin humo ni corral | Estado `Empty` |
+| Casas vacías | La casa que era, con el aspecto que tenía al quedarse sola, y cada vez peor (`kit/forsaken.rs`); sin humo ni corral | Estado `Empty` y el día en que se dejó |
 | Muertos de un desastre sin enterrar | `disaster_shroud`: amortajados en la plaza, uno por muerto, hasta 6 | `unburied(town)` |
 | Rebaño | Tantas ovejas y corderos como tiene el pueblo (hasta 16 adultas); si el hambre se lo comió, el prado queda vacío | `herd(town)` |
 | Gallinas y pollitos | Los del pueblo, repartidos por los corrales que crían | `herd(town)` |
@@ -350,7 +350,7 @@ segundo, el agrario, son los modelos de siempre (`building_`, `prop_`):
 | 7 Horizonte | Casa solar con cubierta verde, placas y un molinillo | Torre jardín escalonada | Traje de una pieza con costuras de luz |
 
 Las cabañas y el ladrillo humean; de la era 4 en adelante, no. La plaza de los orígenes es de tierra pisada. Ruinas,
-andamios y casas vacías no cambian con la era.
+andamios no cambian con la era; las casas vacías guardan el aspecto con que se dejaron.
 
 El ayuntamiento y los edificios de oficio también tienen una forma en cada aspecto (`kit/eras.rs`, `origins.rs`,
 `network.rs`, `automation.rs`; `eras.png`, `origenes.png`, `internet.png`, `automatizacion.png`; `forms::in_look` elige). Lo
@@ -388,7 +388,7 @@ como se hizo.
 | Levantarse (`raised`, 0 a 8) | El solar con estacas y cordel y la primera hilada; luego lo construido hasta donde han llegado, dentro de un andamio con su tablado, viguetas, escalera y la piedra y la madera que esperan en el suelo | Edificios de oficio y de técnica: el día en que la vista los vio aparecer; suben en una estación (84 días) |
 | Envejecer (`weathered`, 0 a 3) | A los 8, 30 y 70 años: la lluvia oscurece el pie de los muros y chorrea bajo el alero, el musgo toma el lado húmedo y el tejado, y al final el liquen aclara la piedra y faltan tejas | Casas: el día en que se acabó cada una (`Dwelling::finished`). Aldeas: su fundación. Ayuntamiento: la edad de la isla. Edificios de oficio: desde que se acabaron. Nada que cambie con la era es más viejo que la era |
 
-Las casas conservan sus etapas modeladas (cimientos, armazón, cubierta, ruina, vacía); personas, animales y árboles
+Las casas conservan sus etapas modeladas (cimientos, armazón, cubierta, ruina); personas, animales y árboles
 ya tenían sus edades. Huertos y pesquerías suben como lo que son, con las fechas de la simulación. Los muebles de la
 plaza envejecen con el ayuntamiento y las cosas de cada corral con su casa (`plaza_vieja.png`). `--obra 0-8` y `--desgaste 0-3` enseñan una etapa en todo a la vez; `--luego N` deja pasar días a la vista para ver
 levantarse lo que se gana en ellos (`pueblo_levanta_su_mercado.png`). Solo en capturas.
@@ -396,6 +396,15 @@ levantarse lo que se gana en ellos (`pueblo_levanta_su_mercado.png`). Solo en ca
 **Las eras y la vida de lo construido** (`stages.rs`). Los edificios de todos los aspectos se levantan por partes y envejecen.
 Una era nueva rehace lo que tiene forma propia en ella, y sus años cuentan desde que se acabó de rehacer; la capilla, el
 faro y las obras de las técnicas (`forms::is_timeless`) guardan los suyos.
+
+**Una casa vacía se viene abajo poco a poco** (`kit/forsaken.rs`, `casas_vacias.png`). Es una transformación que sirve para la
+casa de cualquier era: tablas en la puerta y las ventanas al cerrarse; al año, hierbas y hiedra; a los tres, agujeros en el
+tejado; a los seis, el tejado se hunde. A los diez la simulación la retira. Nadie la renueva: si la isla cambia de era, sigue
+siendo de la suya.
+
+**La ropa y los barcos cambian de uno en uno** (`renewal::clothes`, `renewal::ship`). Cada persona se cambia a su tiempo en
+los dos años y medio que siguen a una era, y quien nace en ella no lleva otra cosa. Un barco es como era el día que zarpó; los
+viejos dejan de salir en dos años.
 
 **El cambio de era es una obra** (`renewal.rs`, `pueblo_cambia_de_era.png`). Nada cambia de un día para otro:
 

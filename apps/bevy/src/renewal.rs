@@ -157,6 +157,18 @@ pub fn land(town: usize) -> u32 {
     hall(town) + 6 * TURN_DAYS
 }
 
+/// When a person changes into the clothes of a new era: each in their own time, within two
+/// years and a half.
+pub fn clothes(person: usize) -> u32 {
+    scatter(person * 7 + 19) % 840
+}
+
+/// How long after an era a ship of its build sails from a town, told by the day she leaves: the
+/// first at once and the last of the old ones within two years.
+pub fn ship(town: usize, sailed: u32) -> u32 {
+    scatter(town * 97 + sailed as usize) % 672
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -237,6 +249,38 @@ mod tests {
     }
 
     #[test]
+    fn people_and_ships_change_a_few_at_a_time() {
+        let eras = Eras::new(0, [(1_000, 1)]);
+        let changed = |day: u32| {
+            let clothes = (0..400)
+                .filter(|&person| eras.turn(day, clothes(person), None).look == 1)
+                .count();
+            // A ship is as she was the day she sailed, so what counts is who sails that week.
+            let ships = (0..100)
+                .filter(|&n| {
+                    let sailed = day + n % 7;
+                    let town = n as usize % MAX_TOWNS;
+                    eras.turn(sailed, ship(town, sailed), None).look == 1
+                })
+                .count();
+            (clothes, ships)
+        };
+        assert_eq!(changed(900), (0, 0));
+        let (early, half, late) = (changed(1_100), changed(1_400), changed(1_700));
+        assert!(0 < early.0 && early.0 < half.0 && half.0 < late.0 && late.0 < 400);
+        assert!((120..280).contains(&half.0), "{half:?}");
+        assert!((25..90).contains(&half.1), "{half:?}");
+        assert_eq!(changed(1_840), (400, 100));
+        // Nobody goes back to what they wore before.
+        for person in 0..400 {
+            let worn: Vec<u8> = (1_000..1_900)
+                .map(|day| eras.turn(day, clothes(person), None).look)
+                .collect();
+            assert!(worn.windows(2).all(|pair| pair[0] <= pair[1]));
+        }
+    }
+
+    #[test]
     fn a_town_half_way_is_drawn_in_both_looks_and_in_scaffolding() {
         use crate::{dressing, scenery, seasons::Climate, yard};
         let palette = crate::palette::Palette::load().unwrap();
@@ -293,5 +337,53 @@ mod tests {
             };
             assert_eq!(mill(&few), mill(&many), "day {day}");
         }
+    }
+
+    #[test]
+    fn an_empty_house_keeps_the_look_it_was_left_in_and_comes_down() {
+        use crate::scenery::{Home, Houses, Lot};
+        use strata_sim::campaign::{DwellingState, Fall};
+        // Seed 42 leaves houses empty before its second era and lives on into it.
+        let mut sim = crate::sim::Sim::new(42);
+        let (mut left_behind, mut steps) = (0, std::collections::BTreeSet::new());
+        for _ in 0..30 * 12 {
+            sim.skip_days(28);
+            let world = sim.world();
+            let game = world.campaign().unwrap();
+            let houses = Houses::of(world);
+            for town in 0..world.towns().len() {
+                let built: Vec<_> = game
+                    .dwellings(town)
+                    .iter()
+                    .filter(|house| house.place == 0)
+                    .collect();
+                for n in 0..houses.standing[town] {
+                    if houses.lots[town][n] != Lot::Empty {
+                        continue;
+                    }
+                    let shown = houses.standing[town];
+                    let house = built[((n + 1) * built.len()).div_ceil(shown) - 1];
+                    assert_eq!(house.state(game.day()), DwellingState::Empty);
+                    let Some(Fall::Abandoned(left)) = house.fallen else {
+                        panic!("an empty house was left some day")
+                    };
+                    let then =
+                        Eras::of(game).turn(left, self::house(town, n), Some(house.finished));
+                    assert_eq!(
+                        houses.turn(town, n),
+                        Turn {
+                            part: PARTS,
+                            ..then
+                        }
+                    );
+                    assert_eq!(houses.home(town, n), Home::Empty);
+                    assert_ne!(houses.form(town, n), Home::Empty);
+                    left_behind += u32::from(houses.turn(town, n).look < houses.look);
+                    steps.insert(houses.decay[town][n]);
+                }
+            }
+        }
+        assert!(left_behind > 0, "none was left behind by an era");
+        assert_eq!(steps.into_iter().collect::<Vec<_>>(), [1, 2, 3, 4]);
     }
 }

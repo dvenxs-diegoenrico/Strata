@@ -226,10 +226,6 @@ pub const TIMELESS: &[(&str, &str)] = &[
     ("building_chapel", "old churches outlast the eras"),
     ("building_lighthouse", "old lighthouses outlast the eras"),
     ("building_ruin", "what lies fallen is an old house"),
-    (
-        "building_abandoned",
-        "what stands empty is an old house nobody renewed",
-    ),
     ("building_foundations", "a trench is a trench"),
     ("building_frame", "a frame going up looks much the same"),
     ("building_construction", "scaffolding looks much the same"),

@@ -6,7 +6,7 @@
 //! Trees grow where the biome is wooded and turn with the season. Everything is a pure function of
 //! the terrain and the world, tested without a window (Biblia de arte v2: 3D is the only view).
 use crate::seasons::MAX_HAMLETS;
-use strata_sim::campaign::DwellingState;
+use strata_sim::campaign::{DwellingState, Fall};
 use strata_sim::demo_world::{World, MAX_TOWNS};
 use strata_sim::terrain::{hex_distance, Freshwater, Terrain};
 
@@ -57,6 +57,8 @@ pub struct Houses {
     pub wear: [[u8; MAX_HOUSES]; MAX_TOWNS],
     pub hamlet_wear: [u8; MAX_HAMLETS],
     pub hall_wear: [u8; MAX_TOWNS],
+    /// How far gone the empty house on each lot is (`forsaken::decay_of` its years empty).
+    pub decay: [[u8; MAX_HOUSES]; MAX_TOWNS],
     /// How the island builds in its era (`look_of`), from 0, timber and thatch, to 6. A town
     /// takes years to be rebuilt in it: how each building stands is in the turns below.
     pub look: u8,
@@ -132,6 +134,7 @@ impl Default for Houses {
             wear: [[0; MAX_HOUSES]; MAX_TOWNS],
             hamlet_wear: [0; MAX_HAMLETS],
             hall_wear: [0; MAX_TOWNS],
+            decay: [[1; MAX_HOUSES]; MAX_TOWNS],
             look: AGRARIAN,
             halls: [Turn::default(); MAX_TOWNS],
             turns: [[Turn::default(); MAX_HOUSES]; MAX_TOWNS],
@@ -196,14 +199,19 @@ impl Houses {
         self.lived_in(town, n) && self.turn(town, n).stands()
     }
 
-    /// What is drawn on lot `n` of a town.
+    /// The house of lot `n`, lived in or not: a house left empty is still the house it was.
+    pub fn form(&self, town: usize, n: usize) -> Home {
+        home(n, self.standing[town], self.masonry[town]).in_look(self.turn(town, n).look)
+    }
+
+    /// What is on lot `n` of a town.
     pub fn home(&self, town: usize, n: usize) -> Home {
         let standing = self.standing[town];
         if n >= standing {
             return Home::Ruin;
         }
         match self.lots[town][n.min(MAX_HOUSES - 1)] {
-            Lot::Standing => home(n, standing, self.masonry[town]).in_look(self.turn(town, n).look),
+            Lot::Standing => self.form(town, n),
             Lot::Works(stage) => Home::Works(stage),
             Lot::Ruin => Home::Ruin,
             Lot::Empty => Home::Empty,
@@ -254,15 +262,23 @@ impl Houses {
                     houses.ruined[town] = 0;
                     houses.lots[town] = lots;
                     // Each lot shows the years of the house it shows (`lots_of`).
-                    let finished: Vec<u32> = game
+                    let built: Vec<_> = game
                         .dwellings(town)
                         .iter()
                         .filter(|house| house.place == 0)
-                        .map(|house| house.finished)
                         .collect();
                     for n in 0..shown {
-                        let finished = finished[((n + 1) * finished.len()).div_ceil(shown) - 1];
-                        let turn = eras.turn(day, renewal::house(town, n), Some(finished));
+                        let house = built[((n + 1) * built.len()).div_ceil(shown) - 1];
+                        let (delay, finished) = (renewal::house(town, n), house.finished);
+                        let mut turn = eras.turn(day, delay, Some(finished));
+                        // Nobody renews an empty house: it keeps the look it was left in, and
+                        // comes down little by little.
+                        if let Some(Fall::Abandoned(left)) = house.fallen {
+                            turn = eras.turn(left, delay, Some(finished));
+                            turn.part = kit::stages::PARTS;
+                            let years = day.saturating_sub(left) / DAYS_PER_YEAR;
+                            houses.decay[town][n] = kit::forsaken::decay_of(years);
+                        }
                         houses.turns[town][n] = turn;
                         houses.wear[town][n] = years_worn(day, finished.max(turn.since));
                     }
@@ -889,7 +905,8 @@ impl Home {
             Home::Works(0 | 1) => "building_foundations",
             Home::Works(2) => "building_frame",
             Home::Works(_) => "building_construction",
-            Home::Empty => "building_abandoned",
+            // An empty house is drawn as the house it was (`Houses::form`).
+            Home::Empty => "building_house",
         }
     }
 }
@@ -1106,6 +1123,25 @@ impl<'a> Stock<'a> {
         &self.built[&name]
     }
 
+    /// The model after standing empty (`kit::forsaken`), over the years it already had.
+    pub(crate) fn get_empty(
+        &mut self,
+        id: &str,
+        key: &str,
+        pairs: &[(&str, &str)],
+        decay: u8,
+        wear: u8,
+    ) -> &ReliefMesh {
+        let palette = self.palette;
+        let name = format!("{id}/{key}/empty{decay}.{wear}");
+        if !self.built.contains_key(&name) {
+            let whole = self.get_at(id, key, pairs, None).clone();
+            let empty = kit::forsaken::forsaken(&whole, decay, wear, palette);
+            self.built.insert(name.clone(), empty);
+        }
+        &self.built[&name]
+    }
+
     /// The same at one drawing of the model's loop. It keeps the place it has at rest, so a
     /// windmill does not shuffle on its tile as its sails turn.
     pub(crate) fn get_at(
@@ -1192,7 +1228,10 @@ pub fn towns(
         let wanted = standing + houses.ruined[town];
         for (n, (index, slot)) in spots.take(wanted).enumerate() {
             let (at, yaw) = house_spot(terrain, index, slot);
-            let kind = houses.home(town, n);
+            let (kind, empty) = match houses.home(town, n) {
+                Home::Empty => (houses.form(town, n), true),
+                kind => (kind, false),
+            };
             // A house that stands shows its years; works, ruins and empty lots are their own
             // drawings already.
             let standing = houses.lived_in(town, n);
@@ -1204,12 +1243,17 @@ pub fn towns(
             };
             // Its footing is that of the finished house, whatever stands of it.
             let span = kit::bounds(stock.get(kind.model(), "", &[]));
-            let mesh = match kind {
-                Home::House => stock.get_life(kind.model(), &key, &house_paints, None, life),
-                Home::Townhouse => {
-                    stock.get_life(kind.model(), &key, &townhouse_paints, None, life)
-                }
-                _ => stock.get_life(kind.model(), "", &[], None, life),
+            let (key, paints): (&str, &[(&str, &str)]) = match kind {
+                Home::House => (&key, &house_paints),
+                Home::Townhouse => (&key, &townhouse_paints),
+                _ => ("", &[]),
+            };
+            let mesh = if empty {
+                let lot = n.min(MAX_HOUSES - 1);
+                let (decay, wear) = (houses.decay[town][lot], houses.wear[town][lot]);
+                stock.get_empty(kind.model(), key, paints, decay, wear)
+            } else {
+                stock.get_life(kind.model(), key, paints, None, life)
             };
             let size = home_size(index, slot);
             crate::ground::found(&mut out, terrain, mesh, span, at, yaw, size, earth);
@@ -1241,6 +1285,10 @@ pub fn towns(
                 };
                 let span = kit::bounds(stock.get(kind.model(), "", &[]));
                 let mesh = match kind {
+                    Home::Empty => {
+                        let left = Home::House.in_look(turn.look);
+                        stock.get_empty(left.model(), "", &[], 1, hamlet_wear)
+                    }
                     Home::House => stock.get_life(kind.model(), &key, &house_paints, None, life),
                     _ => stock.get_life(kind.model(), "", &[], None, life),
                 };

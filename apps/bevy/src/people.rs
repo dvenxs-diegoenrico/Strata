@@ -10,6 +10,7 @@
 //! drawn feel of the comic layer.
 use std::collections::BTreeMap;
 
+use strata_sim::calendar::DAYS_PER_MONTH;
 use strata_sim::campaign::Activity;
 use strata_sim::demo_world::{World, MAX_TOWNS};
 use strata_sim::terrain::Terrain;
@@ -20,6 +21,7 @@ use crate::kit::figures::{self as cast, Trade, Villager};
 use crate::kit::forms::{AGRARIAN, LOOKS};
 use crate::palette::{Palette, Swatch};
 use crate::relief::{self, scatter, ReliefMesh};
+use crate::renewal::{self, Eras};
 use crate::scenery::{self, Builder, Houses, Point, HOUSES_PER_TILE};
 use crate::seasons::Climate;
 use crate::wardrobe::{dress, Wear};
@@ -123,7 +125,8 @@ pub struct Kit {
     pub age: u8,
     /// Carrying a wound from an accident.
     pub wounded: bool,
-    /// How the island's era dresses (`scenery::look_of`).
+    /// The era whose clothes they wear (`scenery::look_of`): the island's, once they have
+    /// changed into them (`renewal::clothes`).
     pub era: u8,
     /// Which of the six drawn characters of their sex lends the sprite.
     pub character: usize,
@@ -164,9 +167,16 @@ impl Kit {
             female: person.female,
             child: age < 13,
             age: age.min(120) as u8,
-            era: world
-                .campaign()
-                .map_or(0, |campaign| scenery::look_shown(campaign.era_index())),
+            // Nobody changes clothes the day an era begins: each does in their own time, and who
+            // is born in it wears nothing older.
+            era: world.campaign().map_or(0, |campaign| {
+                let born = u32::try_from(person.born)
+                    .ok()
+                    .map(|month| month * DAYS_PER_MONTH);
+                Eras::of(campaign)
+                    .turn(campaign.day(), renewal::clothes(id), born)
+                    .look
+            }),
             wounded: life.is_some_and(|life| {
                 matches!(life.condition, Some(strata_sim::campaign::Condition::Wound))
             }),

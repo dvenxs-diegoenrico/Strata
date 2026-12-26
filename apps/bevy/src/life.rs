@@ -2,6 +2,8 @@
 //! people live in, and the wind in its trees, reeds and bushes. Both advance in held drawings,
 //! twelve a second, like everything else that moves (ART_BIBLE §07), and both come from what is
 //! really there: a home that stands has a hearth, a ruin has none, and only plants bend.
+use crate::kit::forms::LOOKS;
+use crate::renewal::{self, Eras};
 use bevy::prelude::*;
 use strata_sim::campaign::WorkKind;
 use strata_sim::terrain::{hex_distance, Terrain};
@@ -125,6 +127,8 @@ pub struct Voyage {
     pub to: usize,
     /// How far along, 0 leaving to 1 arriving.
     pub done: f32,
+    /// How the ship was built: as she was the day she sailed.
+    pub look: u8,
 }
 
 /// The cargoes the simulation has at sea today.
@@ -133,6 +137,7 @@ pub fn voyages(sim: &Sim) -> Vec<Voyage> {
         return Vec::new();
     };
     let today = campaign.day();
+    let eras = Eras::of(campaign);
     campaign
         .sea_cargo()
         .iter()
@@ -142,6 +147,13 @@ pub fn voyages(sim: &Sim) -> Vec<Voyage> {
             to: cargo.to,
             done: (today - cargo.departure) as f32
                 / (cargo.arrival - cargo.departure).max(1) as f32,
+            look: eras
+                .turn(
+                    cargo.departure,
+                    renewal::ship(cargo.from, cargo.departure),
+                    None,
+                )
+                .look,
         })
         .collect()
 }
@@ -170,7 +182,6 @@ pub fn ambient(
     climate: &Climate,
     voyages: &[Voyage],
     fisheries: &[usize],
-    look: u8,
     seconds: f32,
 ) -> ReliefMesh {
     let mut out = ReliefMesh::default();
@@ -197,7 +208,15 @@ pub fn ambient(
         }
     }
     let swell = |n: usize| 0.008 * (seconds * 1.3 + n as f32 * 2.1).sin();
-    let ship = model(kit::forms::in_look("prop_fishing_boat", look), step);
+    // A town's ships are replaced one by one: old and new sail together for a while.
+    let fleet: [ReliefMesh; LOOKS as usize] = std::array::from_fn(|look| {
+        let look = look as u8;
+        if voyages.iter().any(|voyage| voyage.look == look) {
+            model(kit::forms::in_look("prop_fishing_boat", look), step)
+        } else {
+            ReliefMesh::default()
+        }
+    });
     for (n, voyage) in voyages.iter().enumerate() {
         let (Some(Some(from)), Some(Some(to))) =
             (harbours.get(voyage.from), harbours.get(voyage.to))
@@ -206,7 +225,8 @@ pub fn ambient(
         };
         let (mut at, yaw) = ship_at(*from, *to, voyage.done);
         at[1] += swell(n) - 0.01;
-        kit::place_scaled(&mut out, &ship, at, yaw, SHIP);
+        let ship = &fleet[usize::from(voyage.look.min(LOOKS - 1))];
+        kit::place_scaled(&mut out, ship, at, yaw, SHIP);
     }
     let boat = model("prop_rowboat", step);
     for (n, &tile) in fisheries.iter().enumerate() {
@@ -345,7 +365,6 @@ fn breathe(
         &climate,
         &voyages(&sim),
         &fisheries,
-        houses.look,
         seconds,
     );
     let cool = palette.get("muted_blue").unwrap_or(palette.ink);
@@ -568,14 +587,14 @@ mod tests {
             }
         }
         assert!(coastal > 0, "an island with no town by the sea");
-        let now = ambient(terrain, &palette, &climate, &[], &[], 0, 1.0);
+        let now = ambient(terrain, &palette, &climate, &[], &[], 1.0);
         assert!(!now.positions.is_empty());
-        assert_ne!(now, ambient(terrain, &palette, &climate, &[], &[], 0, 1.25));
+        assert_ne!(now, ambient(terrain, &palette, &climate, &[], &[], 1.25));
         assert!(now.positions.iter().flatten().all(|v| v.is_finite()));
         // An empty island has no gulls: they follow the people.
         let mut empty = climate;
         empty.settled = [false; MAX_TOWNS];
-        assert!(ambient(terrain, &palette, &empty, &[], &[], 0, 1.0)
+        assert!(ambient(terrain, &palette, &empty, &[], &[], 1.0)
             .positions
             .is_empty());
         // The gull itself flaps.
@@ -593,7 +612,7 @@ mod tests {
         let harbours: Vec<usize> = (0..terrain.towns.len())
             .filter(|&town| harbour(terrain, town).is_some())
             .collect();
-        let quiet = ambient(terrain, &palette, &climate, &[], &[], 0, 2.0);
+        let quiet = ambient(terrain, &palette, &climate, &[], &[], 2.0);
         if harbours.len() >= 2 {
             let (from, to) = (harbours[0], harbours[1]);
             let (a, b) = (
@@ -612,17 +631,19 @@ mod tests {
                 from,
                 to,
                 done: 0.4,
+                look: 0,
             };
-            let sailing = ambient(terrain, &palette, &climate, &[voyage], &[], 0, 2.0);
+            let sailing = ambient(terrain, &palette, &climate, &[voyage], &[], 2.0);
             assert!(sailing.positions.len() > quiet.positions.len());
             // A cargo to a town with no harbour shows no ship rather than one on land.
             let nowhere = Voyage {
                 from,
                 to: 99,
                 done: 0.4,
+                look: 0,
             };
             assert_eq!(
-                ambient(terrain, &palette, &climate, &[nowhere], &[], 0, 2.0),
+                ambient(terrain, &palette, &climate, &[nowhere], &[], 2.0),
                 quiet
             );
         }
@@ -635,7 +656,7 @@ mod tests {
         assert_eq!(moored[1], 0.0);
         let land = scenery::tile_point(terrain, tile);
         assert!((moored[0] - land[0]).hypot(moored[2] - land[2]) < 1.2);
-        let fishing = ambient(terrain, &palette, &climate, &[], &[tile], 0, 2.0);
+        let fishing = ambient(terrain, &palette, &climate, &[], &[tile], 2.0);
         assert!(fishing.positions.len() > quiet.positions.len());
         let inland = (0..terrain.tiles.len())
             .find(|&tile| {
@@ -644,7 +665,7 @@ mod tests {
             })
             .expect("an island has an inland");
         assert_eq!(
-            ambient(terrain, &palette, &climate, &[], &[inland], 0, 2.0),
+            ambient(terrain, &palette, &climate, &[], &[inland], 2.0),
             quiet
         );
         assert_eq!(mooring(terrain, usize::MAX), None);

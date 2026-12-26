@@ -1,5 +1,25 @@
 # STRATA — progress log
 
+## Las casas vacías son de su era, y la ropa y los barcos cambian poco a poco (2026-12-26)
+
+**Por qué.** Quedaban tres cosas de golpe o iguales en todas las eras: la ropa, los barcos y la casa abandonada. Diego pidió que
+la casa tuviera el aspecto de su era y que el cambio fuera gradual.
+
+**Construido.**
+- **Casa vacía** (`kit/forsaken.rs`): es la casa que era, con el aspecto del día en que se dejó, y decae en cuatro pasos (recién
+  cerrada, al año, a los tres y a los seis). Nadie la renueva al cambiar la era. `building_abandoned` desaparece.
+- **Ropa**: cada persona se cambia a su tiempo, en dos años y medio; quien nace en la era ya la lleva.
+- **Barcos**: cada uno es como era el día que zarpó; los viejos dejan de salir en dos años.
+
+**Decisiones.** Los plazos son de la vista: ninguna regla los lee y todo se calcula de `era_history`, `Fall::Abandoned` y la fecha
+de salida, así que cargar enseña lo mismo. `era_crossing` pide además que la ropa pase por la mezcla y que a los tres años todos
+lleven la nueva.
+
+**Visto** en la semilla 42, día 7056, sin opción de aspecto (`casas_vacias.png`): cabañas hundidas junto a casas de teja.
+
+**Límites.** El plazo de cada persona no depende de su dinero ni de su edad. Las aldeas no tienen casas vacías porque la
+simulación solo vacía las del pueblo. El navegador solo se ha compilado.
+
 ## El cambio de era es una obra, barrio a barrio (2026-12-26)
 
 **Por qué.** Al cruzar una era los pueblos cambiaban de un día para otro. Diego pidió que se viera como obra.
