@@ -56,9 +56,11 @@ const WOUNDS: u32 = 1 << 15;
 const LARGESSE: u32 = 1 << 16;
 /// Hamlets promoted to towns (`CampaignOptions::charters`).
 const CHARTERS: u32 = 1 << 17;
-/// A longer game: one more header word holds its last month (`campaign/length.rs`). Bits 18, 19
-/// and 21 are left to `price_signal`, `arable` and `mint`, whose branches already write them.
+/// A longer game: one more header word holds its last month (`campaign/length.rs`). Bits 18 and 19
+/// are left to `price_signal` and `arable`, whose branches already write them.
 const LENGTH: u32 = 1 << 20;
+/// Minting and inflation (`CampaignOptions::mint`).
+const MINT: u32 = 1 << 21;
 /// Living ecology (`CampaignOptions::ecology`).
 const ECOLOGY: u32 = 1 << 22;
 const KNOWN_EXTRA: u32 = TRAITS
@@ -80,6 +82,7 @@ const KNOWN_EXTRA: u32 = TRAITS
     | LARGESSE
     | CHARTERS
     | LENGTH
+    | MINT
     | ECOLOGY;
 
 /// Whether a loaded save rebuilt the world it was saved in.
@@ -152,6 +155,7 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.largesse_enabled(), LARGESSE)
         | bit(campaign.charters_enabled(), CHARTERS)
         | bit(campaign.long_game(), LENGTH)
+        | bit(campaign.mint_enabled(), MINT)
         | bit(campaign.ecology_enabled(), ECOLOGY);
     let era = campaign
         .era_bundle()
@@ -254,6 +258,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         wounds: extra & WOUNDS != 0,
         largesse: extra & LARGESSE != 0,
         charters: extra & CHARTERS != 0,
+        mint: extra & MINT != 0,
         ecology: extra & ECOLOGY != 0,
         revision,
         end_month,

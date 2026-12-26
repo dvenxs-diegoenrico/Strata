@@ -1,0 +1,10 @@
+{
+  "note": "Minting. The island holds unissued coin (vaultPerFounder per founder). A ruler whose treasury is nearly empty while the town is hungry or restless strikes issuePerPerson coins per resident into the treasury, at most once every cooldownMonths, and loses legitimacyCost. More coin in circulation raises the bread price floor: inflation.",
+  "vaultPerFounder": 1500,
+  "treasuryBelowPerPerson": 5,
+  "unrestAt": 300,
+  "shortagePercent": 10,
+  "issuePerPerson": 25,
+  "cooldownMonths": 12,
+  "legitimacyCost": 20
+}

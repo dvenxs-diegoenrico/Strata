@@ -202,10 +202,12 @@ impl Campaign {
                 .stream("campaign.weather")
                 .expect("weather stream");
             let year = self.day / DAYS_PER_YEAR;
-            let mut yields = annual_yield(rng, world.seed, year);
-            let forecast = self.weather.next_yield;
+            let yields = annual_yield(rng, world.seed, year);
+            // Only the founding towns are rolled; a promoted town's forecast is its parent's.
+            debug_assert_eq!(yields[..TOWN_COUNT], self.weather.next_yield[..TOWN_COUNT]);
             self.weather.next_day += DAYS_PER_YEAR;
             self.weather.next_yield = annual_yield(&mut rng.clone(), world.seed, year + 1);
+            let mut yields = yields;
             // A promoted town has its parent's rain, this year and in the forecast.
             for town in TOWN_COUNT..self.town_count {
                 if let Some(parent) = self.town_parent[town] {
@@ -213,7 +215,6 @@ impl Campaign {
                     self.weather.next_yield[town] = self.weather.next_yield[parent];
                 }
             }
-            debug_assert_eq!(yields, forecast, "the year is as it was forecast");
             self.weather.rainfall_yield = yields;
             for (i, town) in world.towns.iter_mut().enumerate().take(self.town_count) {
                 let protection = self.drought_protection(i);

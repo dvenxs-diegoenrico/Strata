@@ -61,6 +61,15 @@ pub struct TradeTotals {
     pub losses: u64,
 }
 
+/// A town's balance of trade in coin, over the game: what its firm paid merchants from other
+/// towns for grain, and what its own merchants were paid elsewhere and brought home. A town that
+/// pays out more than it brings in is losing its coin to the others. Read-only: no rule uses it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TradeFlow {
+    pub paid_out: u64,
+    pub brought_in: u64,
+}
+
 struct Plan {
     to: usize,
     days: u32,
@@ -74,6 +83,11 @@ struct Plan {
 impl Campaign {
     pub fn trade_enabled(&self) -> bool {
         self.trade
+    }
+
+    /// The town's balance of trade in coin (see `TradeFlow`).
+    pub fn trade_flow(&self, town: usize) -> TradeFlow {
+        self.trade_flow[town]
     }
 
     pub fn trade_totals(&self) -> TradeTotals {
@@ -295,6 +309,8 @@ impl Campaign {
         let tariff = self.route_tariff(cargo.from, cargo.to, paid);
         let paid = paid - tariff;
         self.homes[trip.home].coins += paid;
+        self.trade_flow[cargo.to].paid_out += paid + tariff;
+        self.trade_flow[self.homes[trip.home].town].brought_in += paid;
         let profit = paid as i64 - (trip.cost + trip.freight) as i64;
         self.trade_book.entry(trip.person).or_default().profit += profit;
         if profit >= 0 {

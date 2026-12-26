@@ -128,6 +128,9 @@ pub struct CampaignOptions {
     /// Living ecology (`data/world/ecology.json`): fish stocks and woods that regrow and can be
     /// over-harvested.
     pub ecology: bool,
+    /// Minting (`data/world/mint.json`): rulers strike coin from the island's vault for relief, and
+    /// prices rise with the coin in circulation. Needs the state and the economy layer.
+    pub mint: bool,
 }
 
 impl CampaignOptions {
@@ -173,6 +176,7 @@ impl CampaignOptions {
         largesse: true,
         charters: false,
         ecology: true,
+        mint: false,
     };
 }
 
@@ -413,6 +417,8 @@ impl World {
             campaign.largesse_on = options.largesse && campaign.polity;
             campaign.charters_on = options.charters && options.hamlets;
             campaign.ecology_on = options.ecology;
+            campaign.mint_on = options.mint && options.economy && campaign.polity;
+            campaign.mint_found(founders);
             campaign.learned_health =
                 options.learned_health && options.letters && options.discoveries;
             if options.era_rules {
@@ -479,6 +485,7 @@ mod tests {
             largesse: false,
             charters: false,
             ecology: false,
+            mint: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

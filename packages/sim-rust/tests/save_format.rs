@@ -105,9 +105,9 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     assert!(replay::restore(&bytes).is_ok());
     // Bits 0-16: traits, codes, era rules, discoveries, land, offices, later eras, letters,
     // politics, learned health, treasury, pósito, hamlets, building, husbandry, wounds, largesse.
-    // Bit 17 is charters, 20 the length of a long game and 22 ecology; 18, 19 and 21 wait for
-    // their layers.
-    for bit in (18..32).filter(|bit| ![20, 22].contains(bit)) {
+    // Bit 17 is charters, 20 the length of a long game, 21 `mint` and 22 ecology; 18 and 19 wait
+    // for their layers.
+    for bit in (18..32).filter(|bit| ![20, 21, 22].contains(bit)) {
         let forged = with_word(&bytes, EXTRA, word(&bytes, EXTRA) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),

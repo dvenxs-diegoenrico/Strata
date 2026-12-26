@@ -42,6 +42,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     ecology: false,
+    mint: false,
     codes: false,
 };
 const GOSSIP: CampaignOptions = CampaignOptions {
@@ -78,6 +79,7 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     ecology: false,
+    mint: false,
     codes: false,
     ..REVOLT
 };
