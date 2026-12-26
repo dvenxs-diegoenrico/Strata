@@ -61,6 +61,7 @@ struct Options {
     largesse: bool,
     charters: bool,
     districts: bool,
+    empty_hamlets: bool,
     indexation: bool,
     ecology: bool,
     mint: bool,
@@ -129,6 +130,7 @@ fn options() -> Result<Option<Options>, String> {
         largesse: false,
         charters: false,
         districts: false,
+        empty_hamlets: false,
         indexation: false,
         ecology: false,
         mint: false,
@@ -212,6 +214,7 @@ fn options() -> Result<Option<Options>, String> {
                 options.largesse |= game.largesse;
                 options.charters |= game.charters;
                 options.districts |= game.districts;
+                options.empty_hamlets |= game.empty_hamlets;
                 options.indexation |= game.indexation;
                 options.ecology |= game.ecology;
                 options.mint |= game.mint;
@@ -263,6 +266,7 @@ fn options() -> Result<Option<Options>, String> {
             "--largesse" => options.largesse = true,
             "--charters" => options.charters = true,
             "--districts" => options.districts = true,
+            "--empty-hamlets" => options.empty_hamlets = true,
             "--indexation" => options.indexation = true,
             "--ecology" => options.ecology = true,
             "--mint" => options.mint = true,
@@ -290,8 +294,8 @@ fn options() -> Result<Option<Options>, String> {
             _ => return Err(format!("Argumento desconocido: {arg}.")),
         }
     }
-    if !(5..=65_536).contains(&options.founders) || options.years > 100 {
-        return Err("Usa 5 a 65 536 fundadores y 0 a 100 años.".into());
+    if !(5..=65_536).contains(&options.founders) || options.years > 200 {
+        return Err("Usa 5 a 65 536 fundadores y 0 a 200 años.".into());
     }
     Ok(Some(options))
 }
@@ -666,6 +670,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 largesse: options.largesse,
                 charters: options.charters,
                 districts: options.districts,
+                empty_hamlets: options.empty_hamlets,
                 indexation: options.indexation,
                 ecology: options.ecology,
                 mint: options.mint,
@@ -680,6 +685,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         world.use_balance_revision(revision)?;
     }
+    if !loaded {
+        world.last_at_least(options.years)?;
+    }
     if let Some(path) = &options.era_bundle {
         if loaded || options.record.is_some() {
             return Err("--era-bundle no se combina con --load ni --record.".into());
@@ -693,7 +701,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .sum::<u64>()
         // Coin the mint has not issued yet is part of the island's coin from the first day.
         + world.campaign().map_or(0, |campaign| campaign.mint_vault());
-    let end = (world.month() + options.years * 12).min(1_200);
+    let end = (world.month() + options.years * 12).min(world.end_month());
     while world.month() < end && !world.finished() {
         world.advance();
     }

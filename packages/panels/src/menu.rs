@@ -40,7 +40,7 @@ pub struct Title {
 
 pub const HEADING: &str = "C R Ó N I C A   D E   L A   I S L A";
 pub const LINES: [&str; 2] = [
-    "Guía cinco pueblos durante cien años.",
+    "Guía cinco pueblos durante doscientos años.",
     "Sigue una vida y descubre qué deja atrás.",
 ];
 pub const MAX_DIGITS: usize = 10;

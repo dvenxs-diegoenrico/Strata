@@ -46,7 +46,7 @@ pub fn welcome() -> Sheet {
     sheet.left.push(Item::Gap);
     sheet
         .left
-        .push(Item::Heading("Tu meta al cabo de 100 años".into()));
+        .push(Item::Heading("Tu meta al cabo de 200 años".into()));
     for text in [
         "500 habitantes vivos · 7 generaciones",
         "25 años seguidos sin hambruna · Medicina T3",

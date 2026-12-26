@@ -123,3 +123,23 @@ fn chartered_towns_rise_up_less_when_amounts_follow_the_coin() {
         "{before} risings without the layer, {after} with it"
     );
 }
+
+/// With bread down to a third of its founding price, a just price fixed at 26 would never be
+/// under the market's and the pósito would never sell. Indexed, it still does late in the game.
+#[test]
+fn the_posito_still_sells_at_the_just_price_when_bread_is_cheap() {
+    let mut world = World::new_seeded_campaign(42, 1_100, Difficulty::Gentle, ON);
+    for _ in 0..70 * DAYS {
+        world.advance_day();
+    }
+    let before = world.campaign().unwrap().posito_totals().rations;
+    assert!(world.campaign().unwrap().coin_index() < 700);
+    for _ in 0..30 * DAYS {
+        world.advance_day();
+    }
+    let after = world.campaign().unwrap().posito_totals().rations;
+    assert!(
+        after > before,
+        "no ration sold from the reserve in the last thirty years"
+    );
+}

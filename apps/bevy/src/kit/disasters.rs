@@ -1,0 +1,659 @@
+//! What the island's crises look like (DESIGN §3.5 and the rule layers of the simulation: fire,
+//! floods, volcano, drought, blight, epidemics, funerals, rebellion and war). Every model is a
+//! state the simulation really has, so the view can show a disaster where it happens instead of
+//! only naming it in a panel (ART_BIBLE §09: damage state is part of a building's anatomy).
+use super::buildings::{door, window};
+use super::{extrude, Builder, Frame, Model, Point};
+
+/// The footprint and wall height of an ordinary house, as `scenery::towns` builds it.
+const HOUSE: Point = [0.24, 0.13, 0.18];
+const ROOF_RISE: f32 = 0.1;
+
+pub const MODELS: &[Model] = &[
+    Model {
+        id: "disaster_fire_house",
+        nombre: "Casa en llamas",
+        build: fire_house,
+    },
+    Model {
+        id: "disaster_burnt_house",
+        nombre: "Casa calcinada",
+        build: burnt_house,
+    },
+    Model {
+        id: "disaster_flood_house",
+        nombre: "Casa inundada",
+        build: flood_house,
+    },
+    Model {
+        id: "disaster_ash_house",
+        nombre: "Casa bajo la ceniza",
+        build: ash_house,
+    },
+    Model {
+        id: "disaster_lava_vent",
+        nombre: "Boca de lava",
+        build: lava_vent,
+    },
+    Model {
+        id: "disaster_smoke",
+        nombre: "Columna de humo",
+        build: smoke_column,
+    },
+    Model {
+        id: "disaster_drought_field",
+        nombre: "Campo agrietado",
+        build: drought_field,
+    },
+    Model {
+        id: "disaster_blight_field",
+        nombre: "Cosecha con plaga",
+        build: blight_field,
+    },
+    Model {
+        id: "disaster_quarantine",
+        nombre: "Tienda de cuarentena",
+        build: quarantine,
+    },
+    Model {
+        id: "disaster_pyre",
+        nombre: "Pira funeraria",
+        build: pyre,
+    },
+    Model {
+        id: "disaster_barricade",
+        nombre: "Barricada",
+        build: barricade,
+    },
+    Model {
+        id: "disaster_war_camp",
+        nombre: "Campamento de guerra",
+        build: war_camp,
+    },
+    Model {
+        id: "disaster_shroud",
+        nombre: "Amortajado",
+        build: shroud,
+    },
+];
+
+fn house(b: &mut Builder, at: Point, wall: &str, roof: &str, ends: &str) {
+    let (wall, roof, ends, wood) = (
+        b.color(wall),
+        b.color(roof),
+        b.color(ends),
+        b.color("wood_dark"),
+    );
+    b.block(at, 0.0, HOUSE, wall, None);
+    b.gable(at, 0.0, HOUSE, ROOF_RISE, roof, ends);
+    // The same door and window as the houses of the towns, so the house is known for one.
+    let z = at[2] + HOUSE[2] / 2.0 + 0.004;
+    door(b, [at[0] - 0.05, at[1]], [0.05, 0.08], z, wood);
+    window(b, [at[0] + 0.055, at[1] + 0.04], [0.045, 0.045], z);
+}
+
+/// A tongue of fire: a hot cone with a brighter heart beside it. It leaps, leans and its heart
+/// changes side; `beat` keeps the flames of one fire out of step with each other.
+pub(crate) fn flame(b: &mut Builder, at: Point, size: f32, beat: f32) {
+    let (fire, heart) = (b.color("lava_hot"), b.color("pale_gold"));
+    let leap = 1.0 + 0.3 * b.wave(beat);
+    let side = if b.wave(beat + 0.3) < 0.0 { -1.0 } else { 1.0 };
+    let lean = 0.006 * size * b.wave(beat + 0.55);
+    b.cone(
+        [at[0] + lean, at[1], at[2]],
+        0.022 * size,
+        0.07 * size * leap,
+        4,
+        fire,
+        0.5,
+    );
+    b.cone(
+        [at[0] + side * 0.012 * size, at[1], at[2] + 0.012 * size],
+        0.011 * size,
+        0.04 * size * (2.0 - leap),
+        4,
+        heart,
+        0.0,
+    );
+}
+
+/// Puffs of smoke that rise, widen and drift to one side. Through a loop every puff climbs to
+/// where the next one was, a new one swells at the bottom and the top one thins out, so the
+/// column never stops rising.
+pub(crate) fn smoke(b: &mut Builder, at: Point, puffs: usize, size: f32) {
+    let (body, top) = (b.color("ash_mid"), b.color("rock_mid"));
+    let rise = b.phase();
+    for n in 0..puffs {
+        let t = n as f32 + rise;
+        let mut radius = (0.02 + 0.008 * t) * size;
+        if n == 0 {
+            radius *= 0.45 + 0.55 * rise.max(if b.step.is_none() { 1.0 } else { 0.0 });
+        }
+        if n + 1 == puffs {
+            radius *= 1.0 - 0.6 * rise;
+        }
+        let height = (0.028 + 0.004 * t) * size;
+        // Where a puff sits is the sum of the puffs under it, so the climb is smooth.
+        let y = at[1] + (0.034 * t + 0.002 * t * (t - 1.0)) * size;
+        b.prism(
+            [at[0] + 0.012 * t * size, y, at[2] - 0.006 * t * size],
+            radius,
+            height,
+            6,
+            body,
+            top,
+            0.5 * n as f32,
+        );
+    }
+}
+
+fn fire_house(b: &mut Builder) {
+    house(b, [0.0; 3], "plaster_shadow", "roof_dark", "warm_charcoal");
+    let top = HOUSE[1] + ROOF_RISE * 0.55;
+    flame(b, [-0.06, top, 0.0], 1.5, 0.0);
+    flame(b, [0.05, top - 0.01, 0.03], 1.1, 0.37);
+    flame(b, [0.1, HOUSE[1] * 0.4, HOUSE[2] / 2.0 + 0.01], 0.9, 0.74);
+    smoke(b, [-0.02, HOUSE[1] + ROOF_RISE + 0.02, -0.03], 4, 1.0);
+}
+
+fn burnt_house(b: &mut Builder) {
+    let (char_dark, char_mid, ash) = (
+        b.color("soft_black"),
+        b.color("warm_charcoal"),
+        b.color("ash_mid"),
+    );
+    let [w, _, d] = HOUSE;
+    // A bed of ash and four walls burnt down to different heights.
+    b.block([0.0; 3], 0.0, [w + 0.04, 0.008, d + 0.04], ash, Some(ash));
+    let walls = [
+        ([0.0, 0.0, -d / 2.0], [w, 0.09, 0.02]),
+        ([-w / 2.0, 0.0, 0.0], [0.02, 0.12, d]),
+        ([w / 2.0, 0.0, 0.0], [0.02, 0.05, d]),
+        ([-0.07, 0.0, d / 2.0], [0.1, 0.06, 0.02]),
+    ];
+    for (at, size) in walls {
+        b.block(at, 0.0, size, char_mid, Some(char_dark));
+    }
+    // Two roof beams that fell across the room, and embers that still glow and fade.
+    b.beam(
+        [-w / 2.0, 0.12, -0.04],
+        [0.09, 0.012, 0.06],
+        0.014,
+        char_dark,
+    );
+    let back = -d / 2.0 + 0.02;
+    b.beam([-0.02, 0.012, back], [0.06, 0.09, back], 0.012, char_dark);
+    let ember = b.color("lava_hot");
+    let glow = 1.0 + 0.5 * b.wave(0.0);
+    let size = [0.03 * glow, 0.006, 0.02 * glow];
+    b.block([0.02, 0.008, 0.0], 0.3, size, ember, Some(ember));
+    // It still smokes.
+    smoke(b, [-0.03, 0.03, -0.02], 2, 0.4);
+}
+
+fn flood_house(b: &mut Builder) {
+    let (deep, top, foam) = (
+        b.color("water_mid"),
+        b.color("water_shallow"),
+        b.color("water_foam"),
+    );
+    b.prism([0.0; 3], 0.21, 0.05, 10, deep, top, 0.2);
+    house(b, [0.0; 3], "bone", "terracotta", "wood_mid");
+    // A foam line that swells and shrinks where the water meets the walls.
+    let [w, _, d] = HOUSE;
+    let swell = 0.006 * b.wave(0.0);
+    let line = [w + 0.016 + swell, 0.006, d + 0.016 + swell];
+    b.block([0.0, 0.05, 0.0], 0.0, line, foam, Some(foam));
+    // What floats away: a crate that bobs and turns, a plank that drifts along the wall.
+    let (crate_wood, plank) = (b.color("wood_light"), b.color("wood_mid"));
+    let bob = 0.006 * b.wave(0.2);
+    let turn = 0.5 + 0.3 * b.wave(0.6);
+    let size = [0.03, 0.028, 0.03];
+    b.block(
+        [0.15, 0.04 + bob, 0.09],
+        turn,
+        size,
+        crate_wood,
+        Some(crate_wood),
+    );
+    let drift = 0.02 * b.wave(0.45);
+    b.beam(
+        [-0.17 + drift, 0.056, 0.08],
+        [-0.1 + drift, 0.056, 0.13],
+        0.012,
+        plank,
+    );
+    // A barrel rides low in the water, the surface moves in short crests, and a boat has
+    // come to the door for whoever is still inside.
+    let ride = 0.004 * b.wave(0.7);
+    super::props::barrel_at(b, [-0.15, 0.008 + ride, -0.08]);
+    for (n, (x, z)) in [(0.13, -0.1), (-0.05, 0.17), (0.16, 0.02)]
+        .into_iter()
+        .enumerate()
+    {
+        let slide = 0.012 * b.wave(n as f32 * 0.3);
+        b.beam(
+            [x - 0.02 + slide, 0.052, z],
+            [x + 0.02 + slide, 0.052, z + 0.006],
+            0.005,
+            foam,
+        );
+    }
+    super::set(
+        b,
+        "prop_rowboat",
+        [0.02, 0.04 + ride, d / 2.0 + 0.06],
+        0.25,
+        1.0,
+    );
+}
+
+fn ash_house(b: &mut Builder) {
+    let (ash, ash_dark) = (b.color("ash_mid"), b.color("ash_dark"));
+    b.prism([0.0; 3], 0.2, 0.012, 10, ash_dark, ash, 0.1);
+    house(b, [0.0; 3], "plaster_shadow", "ash_mid", "ash_dark");
+    // Drifts against the walls, deeper on the side the wind left them; they build up through
+    // the loop as the ash keeps falling.
+    let fall = 1.0 + 0.25 * b.phase();
+    b.block(
+        [-0.13, 0.0, 0.03],
+        0.2,
+        [0.07, 0.045 * fall, 0.12],
+        ash,
+        Some(ash),
+    );
+    b.block(
+        [0.06, 0.0, 0.1],
+        -0.3,
+        [0.1, 0.03 * fall, 0.05],
+        ash,
+        Some(ash),
+    );
+    b.cone([0.12, 0.0, -0.06], 0.045, 0.05 * fall, 6, ash_dark, 0.3);
+}
+
+fn lava_vent(b: &mut Builder) {
+    let (rock, crust, lava) = (
+        b.color("rock_dark"),
+        b.color("lava_dark"),
+        b.color("lava_hot"),
+    );
+    // A low cone of rock, cut open at the top, with the melt showing.
+    b.prism([0.0; 3], 0.17, 0.035, 8, rock, rock, 0.0);
+    b.prism([0.0, 0.035, 0.0], 0.125, 0.04, 8, rock, crust, 0.2);
+    b.prism([0.0, 0.075, 0.0], 0.08, 0.035, 8, crust, lava, 0.4);
+    // A tongue of lava runs down the front; it creeps forward and draws back as the melt surges,
+    // and it cools to crust at its edges.
+    let tongue = Frame::at([0.0, 0.0, 0.0], 1.0, std::f32::consts::FRAC_PI_2, 0.0);
+    let reach = 0.2 + 0.012 * b.wave(0.0);
+    let flow = [
+        (-0.03, 0.06),
+        (0.03, 0.06),
+        (0.05, reach),
+        (-0.04, reach + 0.01),
+    ];
+    extrude(b, &tongue, &flow, -0.05, -0.012, lava);
+    let cooled = [(-0.055, 0.17), (0.065, 0.17), (0.075, 0.235), (-0.06, 0.24)];
+    extrude(b, &tongue, &cooled, -0.03, -0.006, crust);
+    flame(b, [0.03, 0.11, -0.01], 0.8, 0.2);
+    let boulder = b.color("rock_mid");
+    b.prism([-0.13, 0.0, 0.11], 0.03, 0.035, 5, boulder, boulder, 0.7);
+    b.prism([0.14, 0.0, 0.05], 0.022, 0.025, 5, boulder, boulder, 0.2);
+    // The vent throws gobs of melt that rise and fall back, and smokes.
+    for (n, (x, z)) in [(-0.03, 0.02), (0.04, -0.03), (0.0, 0.05)]
+        .into_iter()
+        .enumerate()
+    {
+        let up = (b.wave(n as f32 * 0.31)).max(0.0);
+        b.block(
+            [x * (1.0 + up), 0.115 + 0.09 * up, z * (1.0 + up)],
+            n as f32,
+            [0.012, 0.012, 0.012],
+            lava,
+            Some(lava),
+        );
+    }
+    smoke(b, [-0.02, 0.11, -0.02], 3, 0.6);
+}
+
+fn smoke_column(b: &mut Builder) {
+    let scorch = b.color("soft_black");
+    b.prism([0.0; 3], 0.05, 0.006, 8, scorch, scorch, 0.0);
+    flame(b, [0.0, 0.006, 0.0], 0.7, 0.0);
+    smoke(b, [0.0, 0.05, 0.0], 7, 1.2);
+}
+
+/// A square of tilled ground the size of a field plot.
+fn plot(b: &mut Builder, soil: &str, lid: &str) -> f32 {
+    let (soil, lid) = (b.color(soil), b.color(lid));
+    b.block([0.0; 3], 0.0, [0.3, 0.014, 0.22], soil, Some(lid));
+    0.014
+}
+
+fn drought_field(b: &mut Builder) {
+    let top = plot(b, "soil_mid", "soil_light");
+    // Cracks open in the dry ground and what is left of the crop bends in the hot wind.
+    let crack = b.color("soil_dark");
+    let cracks = [
+        ([-0.13, -0.08], [-0.03, -0.01]),
+        ([-0.03, -0.01], [0.02, -0.09]),
+        ([-0.03, -0.01], [-0.06, 0.09]),
+        ([0.02, -0.09], [0.13, -0.05]),
+        ([0.04, 0.02], [0.13, 0.08]),
+        ([0.04, 0.02], [-0.03, -0.01]),
+    ];
+    let y = top + 0.001;
+    for (from, to) in cracks {
+        b.beam([from[0], y, from[1]], [to[0], y, to[1]], 0.008, crack);
+    }
+    let straw = b.color("thatch_dark");
+    for (x, z) in [(-0.1, 0.04), (0.08, -0.02), (0.0, 0.07), (0.1, 0.06)] {
+        let sway = 0.006 * b.wave(x * 3.0);
+        let knee = [x + 0.012 + sway, top + 0.035, z];
+        b.beam([x, top, z], knee, 0.006, straw);
+        b.beam(
+            knee,
+            [x + 0.035 + sway * 2.0, top + 0.028, z + 0.01],
+            0.006,
+            straw,
+        );
+    }
+    // The skull of a beast that died of thirst, a bush gone to twigs, and dust lifting in a
+    // hot wind.
+    let (bone, twig, dust) = (b.color("bone"), b.color("wood_mid"), b.color("dust"));
+    b.block(
+        [0.1, top, -0.07],
+        0.5,
+        [0.02, 0.014, 0.024],
+        bone,
+        Some(bone),
+    );
+    for side in [-1.0, 1.0] {
+        b.beam(
+            [0.1 + side * 0.008, top + 0.012, -0.074],
+            [0.1 + side * 0.026, top + 0.024, -0.082],
+            0.004,
+            bone,
+        );
+    }
+    for k in 0..5 {
+        let a = 0.4 + k as f32 * 1.26;
+        b.beam(
+            [-0.11, top, -0.06],
+            [-0.11 + 0.024 * a.cos(), top + 0.03, -0.06 + 0.024 * a.sin()],
+            0.003,
+            twig,
+        );
+    }
+    let blow = b.phase();
+    for n in 0..3 {
+        let x = -0.14 + 0.28 * ((blow + n as f32 / 3.0) % 1.0);
+        b.block(
+            [x, top + 0.004 + 0.004 * n as f32, 0.02 + 0.03 * n as f32],
+            0.0,
+            [0.03, 0.002, 0.008],
+            dust,
+            Some(dust),
+        );
+    }
+}
+
+fn blight_field(b: &mut Builder) {
+    let top = plot(b, "soil_dark", "soil_mid");
+    // Rows of grain: sound on the left, and the blight eating its way across from the right.
+    // Through the loop it takes two more columns, then the loop starts again.
+    let (green, gold, sick, dead) = (
+        b.color("grass_light"),
+        b.color("pale_gold"),
+        b.color("berry"),
+        b.color("ash_dark"),
+    );
+    let spread = (b.phase() * 3.0) as usize;
+    for row in 0..4 {
+        let z = -0.075 + row as f32 * 0.05;
+        for column in 0..7 {
+            let x = -0.12 + column as f32 * 0.04;
+            let reached = column + row / 2 + spread;
+            let (stalk, ear, height) = if reached >= 6 {
+                (dead, dead, 0.03)
+            } else if reached >= 4 {
+                (dead, sick, 0.045)
+            } else {
+                (green, gold, 0.06)
+            };
+            b.beam([x, top, z], [x, top + height, z], 0.008, stalk);
+            b.cone([x, top + height, z], 0.01, 0.022, 4, ear, 0.5);
+        }
+    }
+}
+
+/// A pennant or banner on a pole at `foot`: `shape` is its outline at rest and the free edge
+/// (the points to the right of the pole) lifts and falls in the wind.
+fn flag(b: &mut Builder, foot: Point, shape: &[(f32, f32)], color: &str, beat: f32) {
+    let frame = Frame::at(foot, 1.0, 0.0, 0.0);
+    let fly = 0.012 * b.wave(beat);
+    let flying: Vec<(f32, f32)> = shape
+        .iter()
+        .map(|&(x, y)| (x, if x > 0.02 { y + fly } else { y }))
+        .collect();
+    let color = b.color(color);
+    extrude(b, &frame, &flying, -0.003, 0.003, color);
+}
+
+fn quarantine(b: &mut Builder) {
+    // A sick-tent set apart from the town, a warning flag and a rope that keeps people away.
+    let (cloth, shade, pole) = (
+        b.color("bone"),
+        b.color("plaster_shadow"),
+        b.color("wood_dark"),
+    );
+    let size = [0.2, 0.03, 0.16];
+    b.block([0.0; 3], 0.0, size, shade, None);
+    b.gable([0.0; 3], 0.0, size, 0.1, cloth, shade);
+    let dark = b.color("soft_black");
+    let door = [[-0.03, 0.0, 0.084], [0.03, 0.0, 0.084], [0.0, 0.075, 0.084]];
+    b.face(&door, dark, [0.0; 3]);
+    b.beam([0.15, 0.0, 0.1], [0.15, 0.2, 0.1], 0.01, pole);
+    let pennant = [(0.005, 0.14), (0.07, 0.155), (0.005, 0.195)];
+    flag(b, [0.15, 0.0, 0.1], &pennant, "berry", 0.0);
+    let rope = b.color("thatch_dark");
+    let posts = [[-0.16, 0.13], [0.0, 0.16], [0.15, 0.1]];
+    for post in posts {
+        b.beam(
+            [post[0], 0.0, post[1]],
+            [post[0], 0.05, post[1]],
+            0.01,
+            pole,
+        );
+    }
+    for pair in posts.windows(2) {
+        let (from, to) = (pair[0], pair[1]);
+        b.beam(
+            [from[0], 0.042, from[1]],
+            [to[0], 0.042, to[1]],
+            0.005,
+            rope,
+        );
+    }
+}
+
+fn pyre(b: &mut Builder) {
+    // Logs stacked crosswise, the dead in a shroud on top, and the first flames.
+    let (log, log_dark, shroud) = (b.color("wood_mid"), b.color("wood_dark"), b.color("bone"));
+    for layer in 0..3 {
+        let y = 0.011 + layer as f32 * 0.022;
+        for n in 0..3 {
+            let offset = -0.035 + n as f32 * 0.035;
+            if layer % 2 == 0 {
+                b.beam([-0.075, y, offset], [0.075, y, offset], 0.02, log);
+            } else {
+                let x = offset * 1.6;
+                b.beam([x, y, -0.05], [x, y, 0.05], 0.02, log_dark);
+            }
+        }
+    }
+    b.block(
+        [0.0, 0.066, 0.0],
+        0.0,
+        [0.1, 0.018, 0.035],
+        shroud,
+        Some(shroud),
+    );
+    b.block(
+        [0.058, 0.066, 0.0],
+        0.0,
+        [0.022, 0.024, 0.03],
+        shroud,
+        Some(shroud),
+    );
+    flame(b, [-0.07, 0.0, 0.055], 0.7, 0.0);
+    flame(b, [0.07, 0.0, -0.05], 0.6, 0.45);
+    // Flowers and a wreath laid on the shroud, fire taking at the other corners out of step
+    // with the first, and the smoke going up.
+    let (leaf, red, gold) = (b.color("leaf_mid"), b.color("berry"), b.color("pale_gold"));
+    for n in 0..6 {
+        let a = n as f32 * std::f32::consts::TAU / 6.0;
+        let color = if n % 2 == 0 { leaf } else { red };
+        b.cone(
+            [-0.012 + 0.012 * a.cos(), 0.084, 0.012 * a.sin()],
+            0.0055,
+            0.005,
+            5,
+            color,
+            a,
+        );
+    }
+    for (x, z, color) in [(0.03, 0.006, gold), (-0.04, -0.008, red)] {
+        b.cone([x, 0.084, z], 0.005, 0.006, 5, color, x * 40.0);
+    }
+    flame(b, [0.072, 0.0, 0.052], 0.55, 0.7);
+    flame(b, [-0.068, 0.0, -0.052], 0.5, 0.25);
+    smoke(b, [0.0, 0.09, 0.0], 3, 0.5);
+}
+
+fn barricade(b: &mut Builder) {
+    // A street closed by a rebellion: an overturned cart, crates, sharpened stakes and a banner.
+    let (plank, dark, crate_wood) = (
+        b.color("wood_mid"),
+        b.color("wood_dark"),
+        b.color("wood_light"),
+    );
+    b.block([-0.02, 0.0, 0.0], 0.1, [0.2, 0.07, 0.03], plank, Some(dark));
+    b.prism([-0.1, 0.03, 0.03], 0.035, 0.012, 8, dark, plank, 0.0);
+    let size = [0.045, 0.045, 0.045];
+    b.block([0.11, 0.0, 0.01], -0.3, size, crate_wood, Some(crate_wood));
+    let size = [0.035, 0.035, 0.035];
+    b.block([0.1, 0.045, 0.0], 0.4, size, crate_wood, Some(plank));
+    b.prism([-0.14, 0.0, -0.01], 0.022, 0.05, 8, plank, crate_wood, 0.0);
+    for n in 0..4 {
+        let x = -0.09 + n as f32 * 0.055;
+        b.beam([x, 0.0, -0.01], [x + 0.01, 0.1, 0.07], 0.01, dark);
+    }
+    b.beam([0.03, 0.0, -0.02], [0.03, 0.19, -0.02], 0.009, dark);
+    let cloth = [(0.005, 0.12), (0.075, 0.13), (0.075, 0.18), (0.005, 0.185)];
+    flag(b, [0.03, 0.0, -0.02], &cloth, "cloth_madder", 0.3);
+    // Paving stones torn up to throw, a pitchfork ready to hand, and a fire in the barrel to
+    // see the night through.
+    let (stone, light) = (b.color("rock_mid"), b.color("rock_light"));
+    for (x, z, turn) in [
+        (0.02, 0.07, 0.2),
+        (0.05, 0.08, 1.0),
+        (0.035, 0.095, 0.6),
+        (-0.04, 0.09, 1.4),
+    ] {
+        b.block([x, 0.0, z], turn, [0.016, 0.01, 0.014], stone, Some(light));
+    }
+    super::tools::pitchfork(
+        b,
+        &super::Frame::at([0.17, 0.0, 0.03], super::tools::U, 0.18, 0.7),
+    );
+    flame(b, [-0.14, 0.05, -0.01], 0.45, 0.1);
+}
+
+fn war_camp(b: &mut Builder) {
+    // A town's levy in the field: a tent, the town's banner and the spears stacked ready.
+    let (cloth, shade) = (b.color("cloth_slate_light"), b.color("cloth_slate_dark"));
+    let size = [0.18, 0.02, 0.2];
+    b.block([-0.05, 0.0, 0.0], 0.0, size, shade, None);
+    b.gable([-0.05, 0.0, 0.0], 0.0, size, 0.12, cloth, shade);
+    let dark = b.color("soft_black");
+    let door = [
+        [-0.085, 0.0, 0.104],
+        [-0.015, 0.0, 0.104],
+        [-0.05, 0.09, 0.104],
+    ];
+    b.face(&door, dark, [-0.05, 0.0, 0.0]);
+    let pole = b.color("wood_dark");
+    let foot = [0.11, 0.0, -0.06];
+    b.beam(foot, [0.11, 0.26, -0.06], 0.011, pole);
+    let banner = [(0.006, 0.16), (0.085, 0.175), (0.085, 0.25), (0.006, 0.25)];
+    flag(b, foot, &banner, "cloth_madder", 0.6);
+    let trim = [(0.006, 0.25), (0.085, 0.25), (0.085, 0.258), (0.006, 0.258)];
+    flag(b, foot, &trim, "pale_gold", 0.6);
+    // Three spears leaning together, and the cooking fire.
+    let (shaft, steel) = (b.color("wood_mid"), b.color("rock_light"));
+    let top = [0.12, 0.1, 0.08];
+    for (x, z) in [(0.09, 0.05), (0.15, 0.06), (0.12, 0.12)] {
+        b.beam([x, 0.0, z], top, 0.007, shaft);
+    }
+    b.cone(top, 0.01, 0.025, 4, steel, 0.0);
+    let stone = b.color("rock_mid");
+    b.prism([0.02, 0.0, 0.14], 0.022, 0.008, 6, stone, dark, 0.0);
+    flame(b, [0.02, 0.008, 0.14], 0.5, 0.15);
+}
+
+/// One of the dead of a disaster, before the burial: wrapped in a sheet on a bier of two
+/// poles, flowers laid on the breast and a candle burning at the head.
+fn shroud(b: &mut Builder) {
+    let (pole, sheet, fold, red, gold, wax, flame_color) = (
+        b.color("wood_dark"),
+        b.color("bone"),
+        b.color("plaster_shadow"),
+        b.color("berry"),
+        b.color("pale_gold"),
+        b.color("aged_paper"),
+        b.color("lava_hot"),
+    );
+    for z in [-0.016, 0.016] {
+        b.beam([-0.07, 0.012, z], [0.07, 0.012, z], 0.006, pole);
+    }
+    for x in [-0.05, 0.05] {
+        b.beam([x, 0.0, -0.016], [x, 0.012, -0.016], 0.006, pole);
+        b.beam([x, 0.0, 0.016], [x, 0.012, 0.016], 0.006, pole);
+    }
+    b.soft(
+        [0.0, 0.014, 0.0],
+        0.0,
+        [0.1, 0.016, 0.03],
+        0.005,
+        fold,
+        sheet,
+    );
+    b.soft(
+        [0.036, 0.016, 0.0],
+        0.0,
+        [0.024, 0.02, 0.026],
+        0.005,
+        fold,
+        sheet,
+    );
+    b.soft(
+        [-0.042, 0.016, 0.0],
+        0.0,
+        [0.014, 0.018, 0.022],
+        0.004,
+        fold,
+        sheet,
+    );
+    b.beam([0.018, 0.0305, -0.014], [0.018, 0.0305, 0.014], 0.003, fold);
+    for (x, z, color) in [
+        (0.002, 0.004, red),
+        (-0.008, -0.004, gold),
+        (-0.014, 0.006, red),
+    ] {
+        b.cone([x, 0.03, z], 0.005, 0.005, 5, color, x * 60.0);
+    }
+    b.beam([0.085, 0.0, 0.0], [0.085, 0.02, 0.0], 0.005, wax);
+    let lit = 0.0012 * b.wave(0.0);
+    b.cone([0.085 + lit, 0.02, 0.0], 0.0028, 0.009, 4, flame_color, 0.3);
+}

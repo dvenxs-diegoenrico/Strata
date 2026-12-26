@@ -155,7 +155,7 @@ impl Campaign {
         let per_person = self
             .statute(town, council::WATCH)
             .unwrap_or(rule.cost_per_person_monthly);
-        let cost = u64::from(world.towns[town].population) * per_person;
+        let cost = self.indexed(u64::from(world.towns[town].population) * per_person);
         let paid = self.treasury[town].min(cost);
         self.treasury[town] -= paid;
         self.markets[town].firm += paid;
@@ -341,6 +341,7 @@ mod tests {
             largesse: false,
             charters: false,
             districts: false,
+            empty_hamlets: false,
             indexation: false,
             ecology: false,
             mint: false,

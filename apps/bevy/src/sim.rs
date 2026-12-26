@@ -5,7 +5,7 @@
 use bevy::prelude::*;
 use strata_sim::calendar::Calendar;
 use strata_sim::campaign::{CampaignOptions, Difficulty};
-use strata_sim::demo_world::World;
+use strata_sim::demo_world::{World, LONG_END_MONTH};
 
 /// Days per real second at each speed, the same steps as the macroquad campaign.
 pub const SPEEDS: [f32; 5] = [0.0, 1.0, 7.0, 28.0, 112.0];
@@ -14,6 +14,16 @@ pub const MAX_DAYS_PER_FRAME: u32 = 12;
 /// A frame longer than this counts as this long (a dragged window must not fast-forward a year).
 pub const MAX_FRAME: f32 = 0.25;
 pub const FOUNDERS: u32 = 1_100;
+
+/// A new game: the generated island, every rule set the game uses, and 200 years to live. A loaded
+/// game keeps the length it was started with.
+fn new_world(seed: u32, difficulty: Difficulty) -> World {
+    let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, CampaignOptions::GAME);
+    world
+        .use_end_month(LONG_END_MONTH)
+        .expect("a campaign at day 0 takes a known length");
+    world
+}
 
 #[derive(Resource)]
 pub struct Sim {
@@ -27,12 +37,7 @@ impl Sim {
     /// A new campaign on the generated world, with every rule set the game uses.
     pub fn new(seed: u32) -> Self {
         Self {
-            world: World::new_seeded_campaign(
-                seed,
-                FOUNDERS,
-                Difficulty::Gentle,
-                CampaignOptions::GAME,
-            ),
+            world: new_world(seed, Difficulty::Gentle),
             generation: 0,
         }
     }
@@ -56,8 +61,7 @@ impl Sim {
     /// The life is followed once Puerto is founded ([`Sim::founded`]): following is an order, and
     /// Puerto can only be founded before the first one.
     pub fn start(&mut self, seed: u32, difficulty: Difficulty) {
-        let world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, CampaignOptions::GAME);
-        self.replace(world);
+        self.replace(new_world(seed, difficulty));
     }
 
     /// Puerto stands (or the game had no founding): follow one of the first adults if nobody is

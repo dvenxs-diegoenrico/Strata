@@ -91,6 +91,9 @@ struct RawEra {
     id: String,
     label: String,
     requires: Option<Vec<String>>,
+    /// What it asks for instead in a game longer than 100 years.
+    #[serde(default)]
+    long_requires: Option<Vec<String>>,
 }
 
 /// What holding a technique changes in its town. Percent and per-mille shifts add up.
@@ -159,8 +162,21 @@ pub(super) struct Era {
     pub label: String,
     /// `None`: no rule in the simulation reaches it yet.
     pub requires: Option<Vec<Need>>,
+    /// What it asks for instead in a long game (`length.rs`).
+    long_requires: Option<Vec<Need>>,
     /// It needs a late technique, so only games with the later-eras rules can reach it.
     pub late: bool,
+}
+
+impl Era {
+    /// What the era asks for in a game of this length.
+    fn needs(&self, long: bool) -> Option<&[Need]> {
+        self.long_requires
+            .as_ref()
+            .filter(|_| long)
+            .or(self.requires.as_ref())
+            .map(Vec::as_slice)
+    }
 }
 
 pub(super) struct Rules {
@@ -302,14 +318,16 @@ pub(super) fn compile_with(json: &str, ladder: Option<&str>) -> Result<Rules, St
     }
     let mut eras = Vec::new();
     for (i, e) in raw.eras.iter().enumerate() {
-        let requires = match &e.requires {
-            Some(list) => Some(
-                list.iter()
-                    .map(|r| need(r, &raw.techniques))
-                    .collect::<Result<Vec<_>, _>>()?,
-            ),
-            None => None,
+        let compiled = |list: &Option<Vec<String>>| match list {
+            Some(list) => list
+                .iter()
+                .map(|r| need(r, &raw.techniques))
+                .collect::<Result<Vec<_>, _>>()
+                .map(Some),
+            None => Ok(None),
         };
+        let requires = compiled(&e.requires)?;
+        let long_requires = compiled(&e.long_requires)?;
         if i == 0 && requires.as_ref().is_none_or(|r| !r.is_empty()) {
             return Err("the first era needs nothing".into());
         }
@@ -321,6 +339,7 @@ pub(super) fn compile_with(json: &str, ladder: Option<&str>) -> Result<Rules, St
             id: e.id.clone(),
             label: e.label.clone(),
             requires,
+            long_requires,
             late,
         });
     }
@@ -393,6 +412,10 @@ pub(super) struct DiscoveryState {
     held: Vec<[Option<usize>; MAX_TOWNS]>,
     era: usize,
     era_event: Option<usize>,
+    /// The day each change of era came and the era it brought. No rule reads it.
+    era_days: Vec<(u32, usize)>,
+    /// For each of them, the fifth of their town each person was in by purse that day.
+    era_fifths: Vec<Vec<u8>>,
     hungry: [u32; MAX_TOWNS],
     totals: DiscoveryTotals,
     /// Late techniques and the eras that need them act (`CampaignOptions::later_eras`).
@@ -435,6 +458,8 @@ impl DiscoveryState {
             held: vec![[None; MAX_TOWNS]; r.techniques.len()],
             era: 0,
             era_event: None,
+            era_days: Vec::new(),
+            era_fifths: Vec::new(),
             hungry: [0; MAX_TOWNS],
             totals: DiscoveryTotals::default(),
         }
@@ -511,6 +536,39 @@ impl Campaign {
             .zip(&d.knowledge)
             .map(|(f, k)| (f.label.as_str(), k[town]))
             .collect()
+    }
+
+    /// Every change of era so far: the day, and the index of the era that began. Read-only: the
+    /// view rebuilds the towns from these days on.
+    pub fn era_history(&self) -> &[(u32, usize)] {
+        self.discovery.as_ref().map_or(&[], |d| &d.era_days)
+    }
+
+    /// How well off a person was the day the `change`th era of `era_history` began: 0 for the
+    /// poorest fifth of their town to 4 for the richest, by the coins of their household.
+    /// Read-only, like the history. `None` for who was not born yet.
+    pub fn purse_at_era(&self, change: usize, person: usize) -> Option<u8> {
+        let fifths = self.discovery.as_ref()?.era_fifths.get(change)?;
+        fifths.get(person).copied()
+    }
+
+    fn purse_fifths(&self, world: &World) -> Vec<u8> {
+        let mut fifths = vec![0; self.lives.len()];
+        for town in 0..self.town_count {
+            let mut living: Vec<(u64, usize)> = world
+                .people()
+                .filter(|(id, person)| {
+                    person.town == town && person.died.is_none() && *id < self.lives.len()
+                })
+                .map(|(id, _)| (self.homes[self.lives[id].household].coins, id))
+                .collect();
+            living.sort_unstable();
+            let all = living.len();
+            for (rank, (_, id)) in living.into_iter().enumerate() {
+                fifths[id] = (rank * 5 / all) as u8;
+            }
+        }
+        fifths
     }
 
     /// The era the island lives in now: (id, Spanish label).
@@ -802,8 +860,7 @@ impl Campaign {
             .iter()
             .rposition(|e| {
                 (!e.late || self.later_eras_enabled())
-                    && e.requires
-                        .as_ref()
+                    && e.needs(self.long_game())
                         .is_some_and(|needs| needs.iter().all(|&n| self.held_anywhere(n)))
             })
             .unwrap_or(0);
@@ -815,8 +872,8 @@ impl Campaign {
         // one had), so "Why?" walks from the era to the technique that tipped it.
         let watched = if era > d.era { era } else { d.era };
         let cause = r.eras[watched]
-            .requires
-            .iter()
+            .needs(self.long_game())
+            .into_iter()
             .flatten()
             .filter_map(|&n| match n {
                 Need::Technique(t) => (0..self.town_count)
@@ -841,8 +898,12 @@ impl Campaign {
         };
         let id = self.event_add(EventKind::Era, None, &[], cause, text.clone());
         world.log(text);
+        let day = self.day;
+        let fifths = self.purse_fifths(world);
         let d = self.discovery.as_mut().expect("discovery layer");
         d.era = era;
+        d.era_days.push((day, era));
+        d.era_fifths.push(fifths);
         d.era_event = Some(id);
         d.totals.era_changes += 1;
     }

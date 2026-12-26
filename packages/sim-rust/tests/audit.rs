@@ -26,8 +26,9 @@ fn different_seeds_differ_and_the_diff_names_the_fields() {
 }
 
 #[test]
-fn years_past_the_end_of_the_sim_stop_at_month_1200() {
-    assert_eq!(audit::MAX_YEARS, 100);
+fn an_audit_runs_the_years_it_is_asked_for() {
+    // 200 since games can last that long (`campaign/length.rs`); it was 100.
+    assert_eq!(audit::MAX_YEARS, 200);
     let a = audit::run_seed(3, 1, Difficulty::Gentle, CampaignOptions::NONE);
     assert_eq!(a.months, 12);
 }

@@ -201,7 +201,7 @@ impl Campaign {
             }
             let weekly = (rule.rebuild_slots_per_week * self.rebuild_percent(town) / 100).max(1);
             let slots = missing.min(weekly);
-            let cost = u64::from(slots) * rule.rebuild_cost_per_slot;
+            let cost = self.indexed(u64::from(slots) * rule.rebuild_cost_per_slot);
             if self.markets[town].firm < cost {
                 continue;
             }

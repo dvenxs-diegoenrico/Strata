@@ -165,6 +165,22 @@ lectura) y únicamente el reloj (`advance_sim`) y los comandos del jugador lo pi
    `vida`, y la CI deja de compilar macroquad. La guía para jugar y empaquetar pasó a `apps/bevy/README.md`. Los
    guardados del juego anterior se siguen cargando: el formato y el archivo son los mismos.
 
+10. **Pasada HD-2D** (hecha, primera versión). `hd2d.rs` y `shaders/hd2d_post.wesl` (portado de `assets/hd/shaders/hd2d_post.wgsl`
+   de la rama `rust-art`): el nodo de interfaz que muestra la imagen chica lleva un `UiMaterial` que la lee y le añade
+   desenfoque tilt-shift (en píxeles de arte, así que sale a bloques), brillo de lo claro, viñeta y la luz de la hora.
+   La luz de la hora solo se ve con el reloj en pausa (un día dura un segundo a velocidad 1 y parpadearía). **F2**
+   la apaga para comparar; `--captura x.png --hd no` también. Con la pasada entran dos texturas HD (`assets/hd/textures`, copiadas de `rust-art`, achicadas a 128 px al cargar para que un
+   texel valga cerca de un píxel de arte): el mapa de normales del agua da destellos del tamaño de un píxel en mares y ríos
+   (`WATER` en `relief.rs`, solo de cerca) y la máscara de nubes pasa sombras de nube, en dos pasos, sobre mar y tierra. Siguen
+   la misma tecla F2 y `--hd no`. Las demás texturas HD de suelo (hierba, roca, arena...) **no** se usaron: a 512 px por unidad
+   romperían la regla de un texel por píxel de la paleta; decidir si reemplazan al atlas o se quedan fuera.
+   Pendiente: probarla con una GPU real y en WebGPU, y afinar la fuerza a ojo.
+
+11. **Kit de modelos** (en curso). 121 modelos en `apps/bevy/src/kit/` (personajes, naturaleza, edificios, herramientas,
+   objetos, desastres y terrenos) con proporciones en metros, bucles de animación de 12 dibujos y un modo catálogo
+   (`--catalogo`, `--animar`). `crisis.rs` ya pone en la isla los signos de incendio, crecida, cuarentena, rebelión y
+   guerra que dice la simulación. Detalle y renders en [MODELOS.md](MODELOS.md).
+
 ## Riesgos
 
 - **Bevy cambia su API cada pocos meses.** Se fija la versión (0.20) y se actualiza a propósito, en una rama.

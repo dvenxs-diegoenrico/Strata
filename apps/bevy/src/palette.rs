@@ -159,6 +159,11 @@ impl Palette {
         })
     }
 
+    /// Every color name of the palette.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.colors.keys().map(String::as_str)
+    }
+
     pub fn get(&self, name: &str) -> Option<Swatch> {
         self.colors.get(name).copied()
     }

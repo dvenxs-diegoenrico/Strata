@@ -3,12 +3,12 @@
 //! card at the right names its shape and what the tile under the cursor gives.
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
-use bevy::window::PrimaryWindow;
 use strata_panels::preview;
 use strata_sim::terrain::Terrain;
 
 use crate::game::{words, Game, TitleRoot, EDGE, GOLD, MUTED, PANEL, TEXT};
 use crate::hud::UiFont;
+use crate::look::Aim;
 use crate::panels::Panels;
 use crate::plan::ground_hit;
 use crate::sim::Sim;
@@ -59,8 +59,7 @@ pub fn preview_world(
     panels: Res<Panels>,
     mut sim: ResMut<Sim>,
     mut preview: ResMut<Preview>,
-    windows: Query<&Window, With<PrimaryWindow>>,
-    cameras: Query<(&Camera, &GlobalTransform), With<Camera3d>>,
+    aim: Aim,
     covers: Covers,
 ) {
     if !showing(&game, &panels) {
@@ -93,7 +92,7 @@ pub fn preview_world(
             sim.start(seed, game.title.difficulty);
         }
     }
-    preview.tile = hovered(&sim, &windows, &cameras, &covers)
+    preview.tile = hovered(&sim, &aim, &covers)
         .filter(|_| preview.seed == Some(sim.world().seed()))
         .and_then(|index| {
             let campaign = sim.world().campaign()?;
@@ -101,24 +100,15 @@ pub fn preview_world(
         });
 }
 
-fn hovered(
-    sim: &Sim,
-    windows: &Query<&Window, With<PrimaryWindow>>,
-    cameras: &Query<(&Camera, &GlobalTransform), With<Camera3d>>,
-    covers: &Covers,
-) -> Option<usize> {
-    let window = windows.iter().next()?;
-    let cursor = window.cursor_position()?;
-    let physical = window.physical_cursor_position()?;
+fn hovered(sim: &Sim, aim: &Aim, covers: &Covers) -> Option<usize> {
+    let physical = aim.on_paper()?;
     if covers
         .iter()
         .any(|(node, transform)| node.contains_point(*transform, physical))
     {
         return None;
     }
-    let (camera, transform) = cameras.iter().next()?;
-    let ray = camera.viewport_to_world(transform, cursor).ok()?;
-    ground_hit(sim.world().campaign()?.terrain(), ray)
+    ground_hit(sim.world().campaign()?.terrain(), aim.ray()?)
 }
 
 fn card(game: &Game, preview: &Preview, sim: &Sim) -> Card {

@@ -14,7 +14,7 @@ const USAGE: &str = "strata-audit [--seeds 50] [--seed-start 1] [--years 100] [-
              [--quiet]
 REGLAS como en strata-lab (all | none | capas; -capa quita una). --map juego (por defecto) usa el
 mapa generado de una partida nueva; original, el mapa fijo del laboratorio (líneas base anteriores). La simulación termina en el
-año 100: --years mayor se recorta a 100 y el informe lo dice.";
+año 200: --years mayor se recorta a 200 y el informe lo dice.";
 
 struct Options {
     seeds: u32,
@@ -61,7 +61,7 @@ fn parse() -> Result<Options, String> {
     let mut o = Options {
         seeds: 50,
         start: 1,
-        years: MAX_YEARS,
+        years: 100,
         rules: "all".into(),
         difficulty: Difficulty::Gentle,
         parallel: false,

@@ -12,7 +12,7 @@ const USAGE: &str = "strata-crisis [--seeds 4] [--first-seed 1] [--years 100] [-
               [--rules REGLAS] [--threads 8] [--json] [--no-repeat]
 REGLAS: como en strata-lab (all | none | capas por coma; -capa quita una). Por defecto: all.
 --json imprime solo las líneas JSON. --no-repeat omite la segunda pasada de determinismo.
-Las partidas acaban a los 100 años: más años se recortan a 100.";
+Las partidas acaban a los 200 años: más años se recortan a 200.";
 
 fn main() -> ExitCode {
     match run() {
@@ -55,7 +55,7 @@ fn run() -> Result<bool, String> {
     if !(1..=64).contains(&seeds) {
         return Err("Entre 1 y 64 semillas.".into());
     }
-    let years = years.clamp(1, 100);
+    let years = years.clamp(1, strata_sim::audit::MAX_YEARS);
     let options = lab::parse_rules(&rules)?;
     let mut batch: Vec<Audit> = Vec::new();
     let mut seconds = Vec::new();

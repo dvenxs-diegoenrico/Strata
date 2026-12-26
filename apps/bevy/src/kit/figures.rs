@@ -1,0 +1,1996 @@
+//! People as small block figures (ART_BIBLE §06: silhouette first, compact bodies, a big readable
+//! head, identity from hair or headwear, clothing and one defining tool). One `Look` describes a
+//! person: skin, hair, clothes, headwear and what they carry; `figure` builds it. They are drawn
+//! in figure units (16 units tall, see `tools::U`) so a figure matches `people::HEIGHT`.
+use super::tools::{self, U};
+use super::{Builder, Frame, Model};
+
+#[derive(Clone, Copy, PartialEq)]
+enum Hat {
+    None,
+    /// Wide straw hat of field and sea workers.
+    Straw,
+    /// Soft cap of town trades.
+    Cap,
+    /// Headscarf tied at the back.
+    Scarf,
+    /// Hood of the devout.
+    Hood,
+    /// Iron cap of the watch and the mines.
+    Helmet,
+    /// Circlet of whoever rules the town.
+    Crown,
+}
+
+/// A tool as `tools` draws it: in a frame, which here is the figure's hand.
+type Tool = fn(&mut Builder, &Frame);
+
+#[derive(Clone, Copy)]
+struct Look {
+    skin: &'static str,
+    hair: &'static str,
+    /// Cloth family of the palette (`indigo`, `madder`, `ochre`...): the shirt or robe.
+    cloth: &'static str,
+    /// The dye the household wears: the cord of the first era keeps it over undyed wool.
+    dye: &'static str,
+    legs: &'static str,
+    hat: Hat,
+    /// Color of the hat, hood or scarf.
+    hat_color: &'static str,
+    long_hair: bool,
+    beard: bool,
+    /// An apron of this color over the front.
+    apron: Option<&'static str>,
+    /// A robe down to the feet instead of legs.
+    robe: bool,
+    /// Size against an adult (a child is 0.7).
+    size: f32,
+    /// Years lived: the body changes with them (see `posed`).
+    age: u32,
+    /// One piece of working cloth from neck to ankle, with nothing of the era's over it.
+    overall: bool,
+    /// How the era dresses (`scenery::look_of`): 0 undyed wool and pelts, 1 tunics, 2 waistcoats
+    /// and long dresses, 3 jackets and collars, 4 hooded tops and jeans, 5 white tabards, 6 the
+    /// one-piece suits of the last era.
+    era: u8,
+    /// Hurt in an accident: a bandage round the head and an arm in a sling.
+    wounded: bool,
+    /// The tool is carried, not worked with: a balance, a banner or a bucket is never swung.
+    carries: bool,
+    /// The tool in the right hand and where along its handle it is held (at most 5.9, or the
+    /// tool's foot would sink into the ground).
+    tool: Option<(Tool, f32)>,
+}
+
+const PLAIN: Look = Look {
+    skin: "c",
+    hair: "hair_brown",
+    cloth: "undyed",
+    dye: "undyed",
+    legs: "cloth_charcoal",
+    hat: Hat::None,
+    hat_color: "thatch_mid",
+    long_hair: false,
+    beard: false,
+    apron: None,
+    robe: false,
+    size: 1.0,
+    age: 30,
+    overall: false,
+    era: 1,
+    wounded: false,
+    carries: false,
+    tool: None,
+};
+
+/// What a figure's arms do when they are not swinging with the walk or working a tool.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Arms {
+    /// At the sides, swinging with the stride; the right one holds the tool.
+    #[default]
+    Swing,
+    /// The right arm thrown up: making a point in an argument.
+    RightUp,
+    /// Both arms up: celebrating.
+    BothUp,
+    /// Both hands over the face: grieving.
+    Face,
+    /// The right hand at the mouth, with something to eat.
+    Mouth,
+    /// The right hand out in front, palm up: making conversation.
+    Gesture,
+    /// The right hand held out with a coin in it: buying, or offering.
+    Offer,
+    /// Both hands in front holding an open book: reading.
+    Read,
+    /// Hands together at the breast: praying.
+    Pray,
+}
+
+/// What a villager has in their hands, when it is not the tool of their trade.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Hold {
+    /// The tool of their trade or task, if they have one.
+    #[default]
+    Own,
+    /// A bucket, on the way to or from the well.
+    Bucket,
+    /// Empty hands.
+    Nothing,
+}
+
+/// How a figure holds itself at one drawing of its loop.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Pose {
+    /// Stride, -1 to 1: the left leg forward and the right back, and the reverse.
+    pub stride: f32,
+    /// How far the body rides up on the passing leg, in figure units.
+    pub bob: f32,
+    /// The tool arm: 0 at rest, positive raised and drawn back, negative brought down forward.
+    pub swing: f32,
+    pub arms: Arms,
+    /// Sitting on the ground, legs out in front: the sick on their doorstep.
+    pub sit: bool,
+    /// Lying on the back, head toward where the figure faces: asleep.
+    pub lie: bool,
+    /// A sack on the back: carrying the harvest home.
+    pub load: bool,
+    /// On both knees, sitting back on the heels: at prayer.
+    pub kneel: bool,
+    /// Sitting on a bench: the hips at seat height, the legs hanging in front.
+    pub perch: bool,
+}
+
+impl Pose {
+    pub const REST: Pose = Pose {
+        stride: 0.0,
+        bob: 0.0,
+        swing: 0.0,
+        arms: Arms::Swing,
+        sit: false,
+        lie: false,
+        load: false,
+        kneel: false,
+        perch: false,
+    };
+
+    /// A step of a walk, `turn` of the way round its cycle (0 to 1, and round again): the left
+    /// leg reaches forward at a quarter, the right at three quarters.
+    pub fn walking(turn: f32) -> Pose {
+        let stride = (turn * std::f32::consts::TAU).sin();
+        // Passing is passing exactly: the legs are level, not a hair apart.
+        let stride = if stride.abs() < 1e-5 { 0.0 } else { stride };
+        Pose {
+            stride,
+            bob: 0.4 * (1.0 - stride.abs()),
+            ..Pose::REST
+        }
+    }
+
+    /// The drawing at `step` of the twelve of a loop ("animación en dos": held drawings, strong
+    /// pose changes). The first half walks; the second half works with the tool, if there is
+    /// one, and otherwise keeps walking.
+    pub fn at(step: u32, works: bool) -> Pose {
+        let step = step % super::motion::STEPS;
+        if works && step >= 6 {
+            // Raise, hold, strike, hold, recover.
+            let swing = [0.5, 1.0, 1.0, -1.0, -1.0, -0.3][(step - 6) as usize];
+            return Pose {
+                bob: if swing < 0.0 { -0.3 } else { 0.2 },
+                swing,
+                ..Pose::REST
+            };
+        }
+        // A walk is a swing, not a switch: the legs pass through every place between the two
+        // reaches, and the body rides highest as one leg passes the other. Someone who also
+        // works takes their steps in the first half of the loop, twice as quick.
+        let turn = if works {
+            step as f32 / 6.0
+        } else {
+            step as f32 / super::motion::STEPS as f32
+        };
+        Pose::walking(turn)
+    }
+}
+
+fn figure(b: &mut Builder, look: &Look) {
+    let pose = match b.step {
+        Some(step) => Pose::at(step, look.tool.is_some() && !look.carries),
+        None => Pose::REST,
+    };
+    posed(b, look, pose);
+}
+
+fn posed(b: &mut Builder, look: &Look, pose: Pose) {
+    let k = U * look.size;
+    // Seated, everything from the hips up comes down by the length of the legs.
+    let bob = if pose.sit {
+        -3.5
+    } else if pose.kneel {
+        -2.3
+    } else if pose.perch {
+        // A bench's seat is a little higher than a hip.
+        1.0
+    } else {
+        pose.bob
+    };
+    let first = b.mesh.positions.len();
+    // What the years do to a body. A child's head is big for its body; a youth is lanky; the
+    // middle years broaden the trunk and bring a belly; the old thin again, stoop, and old men
+    // lose the hair on top.
+    let age = look.age;
+    let head_grow = 1.0 + 0.3 * 13_u32.saturating_sub(age) as f32 / 13.0;
+    let girth = match age {
+        0..=12 => 0.92,
+        13..=17 => 0.88,
+        18..=39 => 1.0,
+        40..=64 => 1.0 + 0.12 * ((age - 40) as f32 / 20.0).min(1.0),
+        _ => 0.95,
+    };
+    let stoop = if age >= 65 {
+        0.1 + 0.012 * (age - 65).min(15) as f32
+    } else {
+        0.0
+    };
+    let bald = age >= 60 && !look.long_hair;
+    let skin = b.color(&format!("skin_{}", look.skin));
+    let skin_shade = b.color(&format!("skin_{}_shade", look.skin));
+    let hair = b.color(look.hair);
+    let cloth = b.color(&format!("cloth_{}", look.cloth));
+    let cloth_dark = b.color(&format!("cloth_{}_dark", look.cloth));
+    let cloth_light = b.color(&format!("cloth_{}_light", look.cloth));
+    // In the last eras people wear one piece, of one color from neck to ankle.
+    let legs = if (look.era >= 6 || look.overall) && !look.robe {
+        b.color(&format!("cloth_{}", look.cloth))
+    } else {
+        b.color(look.legs)
+    };
+    let shoe = b.color("wood_dark");
+    let ink = b.color("ink");
+    let skin_light = b.color(&format!("skin_{}_light", look.skin));
+    let (sole, toe, leather, buckle) = (
+        b.color("soft_black"),
+        b.color("wood_mid"),
+        b.color("wood_dark"),
+        b.color("brass"),
+    );
+    // Everything from the hips up rides the bob of the walk.
+    let lifted = |y: f32| if y >= 3.4 { y + bob } else { y };
+    let solid = |b: &mut Builder, x: f32, y: f32, z: f32, w: f32, h: f32, d: f32, c: [f32; 4]| {
+        let at = [x * k, lifted(y) * k, z * k];
+        b.block(at, 0.0, [w * k, h * k, d * k], c, Some(c));
+    };
+    // The same with its edges cut, so heads and bodies are not cubes: `top` is the color of
+    // the faces that look up, which catch the light.
+    let round =
+        |b: &mut Builder, at: [f32; 3], size: [f32; 3], cut: f32, c: [f32; 4], top: [f32; 4]| {
+            let at = [at[0] * k, lifted(at[1]) * k, at[2] * k];
+            b.soft(at, 0.0, size.map(|v| v * k), cut * k, c, top);
+        };
+    // A shoe: a dark sole, the upper and a lighter toe cap.
+    let shoe_at = |b: &mut Builder, x: f32, y: f32, z: f32| {
+        solid(b, x, y, z, 2.1, 0.3, 3.0, sole);
+        solid(b, x, y + 0.3, z, 2.0, 0.7, 2.9, shoe);
+        solid(b, x, y + 0.3, z + 1.1, 1.9, 0.55, 0.8, toe);
+    };
+
+    // Legs and shoes, or the skirt of a robe.
+    // When the body rides up, the legs reach up with it, so no gap opens at the hips.
+    let reach = bob.max(0.0);
+    if pose.sit {
+        // Legs out in front, flat on the ground.
+        let cover = if look.robe { cloth_dark } else { legs };
+        for side in [-1.0, 1.0] {
+            solid(b, side * 1.3, 0.0, 2.6, 1.9, 1.3, 4.6, cover);
+            solid(b, side * 1.3, 0.0, 5.2, 2.0, 1.7, 0.9, shoe);
+            solid(b, side * 1.3, 0.0, 5.7, 2.1, 1.7, 0.25, sole);
+        }
+    } else if pose.perch {
+        // Thighs along the seat, shins hanging from the knee, feet off the ground.
+        let cover = if look.robe { cloth_dark } else { legs };
+        for side in [-1.0, 1.0] {
+            solid(b, side * 1.3, 4.3, 1.5, 1.9, 1.3, 3.2, cover);
+            solid(b, side * 1.3, 1.4, 2.9, 1.8, 3.9, 1.6, cover);
+            shoe_at(b, side * 1.3, 0.5, 3.2);
+        }
+    } else if pose.kneel {
+        // On the knees, sitting back on the heels: thighs forward, shins and feet behind.
+        let cover = if look.robe { cloth_dark } else { legs };
+        for side in [-1.0, 1.0] {
+            solid(b, side * 1.3, 0.0, 0.5, 1.9, 2.3, 2.4, cover);
+            solid(b, side * 1.3, 0.0, -1.7, 1.9, 1.1, 3.2, cover);
+            solid(b, side * 1.3, 0.0, -3.5, 2.0, 1.5, 0.9, shoe);
+        }
+    } else if look.robe {
+        // A robe hides the legs: the skirt swings a little from side to side with each step,
+        // flares toward the hem and has a lighter band along it.
+        let sway = pose.stride * 0.35;
+        round(
+            b,
+            [sway, 0.6, 0.0],
+            [5.6, 3.9 + reach, 3.6],
+            0.5,
+            cloth_dark,
+            cloth_dark,
+        );
+        solid(b, sway, 0.3, 0.0, 5.9, 0.6, 3.9, cloth);
+        solid(b, sway, 0.0, 0.4, 4.0, 0.3, 3.6, sole);
+    } else {
+        for side in [-1.0, 1.0] {
+            // The left leg leads on a positive stride; the foot that travels is off the ground.
+            let forward = -side * pose.stride;
+            // It comes highest half way through its swing and is set down at the reach.
+            let lift = if forward > 0.0 {
+                1.1 * forward * (1.0 - forward) * 4.0 * 0.5
+            } else {
+                0.0
+            };
+            let z = forward * 2.0;
+            solid(
+                b,
+                side * 1.3,
+                0.9 + lift,
+                z,
+                1.9,
+                3.6 - lift + reach,
+                2.2,
+                legs,
+            );
+            // The hem of the trouser leg, turned up over the shoe.
+            let hem = b.shade(legs);
+            solid(b, side * 1.3, 0.9 + lift, z, 2.1, 0.5, 2.4, hem);
+            shoe_at(b, side * 1.3, lift, 0.3 + z);
+        }
+    }
+    // Torso: shoulders that catch the light, a belt with its buckle, a line of buttons, the
+    // collar, and an optional apron with its strings.
+    let torso_from = b.mesh.positions.len();
+    round(b, [0.0, 4.5, 0.0], [5.2, 4.7, 3.0], 0.6, cloth, cloth_light);
+    if (45..70).contains(&age) && look.apron.is_none() {
+        // The belly of the comfortable years, over the belt.
+        round(
+            b,
+            [0.0, 5.1, 0.75],
+            [4.3, 2.5, 2.5],
+            0.7,
+            cloth,
+            cloth_light,
+        );
+    }
+    solid(b, 0.0, 4.5, 0.0, 5.4, 0.7, 3.2, leather);
+    solid(b, 0.0, 4.6, 1.5, 0.9, 0.5, 0.3, buckle);
+    solid(b, 0.0, 5.3, 1.45, 0.5, 3.4, 0.2, cloth_light);
+    solid(b, 0.0, 9.0, 0.0, 3.4, 0.5, 2.6, cloth_light);
+    solid(b, 0.0, 9.3, 0.0, 1.9, 0.5, 1.9, skin_shade);
+    // Shoulders round off the top of each sleeve, so an arm grows out of the body and is not
+    // a stick pinned to it; a pocket is sewn on one side of the shirt.
+    for side in [-1.0, 1.0] {
+        round(
+            b,
+            [side * 3.05, 7.7, 0.0],
+            [1.9, 1.6, 2.7],
+            0.45,
+            cloth_dark,
+            cloth,
+        );
+    }
+    if look.apron.is_none() && !look.robe && look.era == 1 {
+        solid(b, -1.45, 5.7, 1.45, 1.2, 1.0, 0.2, cloth_dark);
+        solid(b, -1.45, 6.55, 1.47, 1.3, 0.2, 0.2, cloth_light);
+    }
+    // What the era wears over the shirt.
+    if look.apron.is_none() && !look.overall {
+        match look.era {
+            0 => {
+                // A pelt over one shoulder, and a cord in the household's dye: the wool itself
+                // is as it came off the sheep.
+                let (pelt, fur) = (b.color("wood_mid"), b.color("wood_light"));
+                solid(b, -1.3, 6.6, 0.0, 3.0, 2.5, 3.4, pelt);
+                solid(b, 0.3, 7.7, 0.0, 5.2, 1.3, 3.3, pelt);
+                solid(b, -1.5, 6.1, 1.55, 2.2, 0.6, 0.35, fur);
+                let cord = b.color(&format!("cloth_{}", look.dye));
+                solid(b, 0.0, 4.4, 0.0, 4.9, 0.7, 3.2, cord);
+                solid(b, 1.0, 3.2, 1.55, 0.5, 1.4, 0.3, cord);
+            }
+            2 if !look.robe => {
+                // A dark waistcoat, open over the shirt, and a neckerchief.
+                let (vest, knot) = (b.color("warm_charcoal"), b.color("cloth_madder"));
+                for side in [-1.0, 1.0] {
+                    solid(b, side * 1.35, 5.2, 1.46, 1.6, 3.5, 0.25, vest);
+                }
+                solid(b, 0.0, 8.5, 1.5, 1.5, 0.55, 0.3, knot);
+            }
+            2 => {
+                // A shawl over the shoulders of the long dress.
+                let shawl = b.color("cloth_undyed");
+                solid(b, 0.0, 7.6, 0.0, 5.6, 1.5, 3.3, shawl);
+            }
+            3 => {
+                // A jacket with lapels over a white collar; men wear a tie.
+                let (collar, tie) = (b.color("bone"), b.color("cloth_madder"));
+                for side in [-1.0, 1.0] {
+                    solid(b, side * 0.95, 7.0, 1.47, 0.55, 2.0, 0.22, cloth_light);
+                }
+                solid(b, 0.0, 8.8, 1.2, 2.7, 0.45, 0.8, collar);
+                if !look.long_hair {
+                    solid(b, 0.0, 6.2, 1.5, 0.5, 2.6, 0.25, tie);
+                }
+            }
+            4 => {
+                // The hood of the top lies on the back, its cords hang in front, and a bag
+                // strap crosses the chest.
+                let (cord, strap) = (b.color("bone"), b.color("warm_charcoal"));
+                solid(b, 0.0, 8.0, -1.5, 3.6, 1.5, 1.5, cloth_dark);
+                solid(b, 0.0, 8.6, 1.25, 2.6, 0.6, 0.7, cloth_light);
+                for side in [-1.0, 1.0] {
+                    solid(b, side * 0.6, 6.9, 1.5, 0.25, 1.7, 0.25, cord);
+                }
+                solid(b, 0.0, 4.6, 1.45, 2.6, 1.3, 0.25, cloth_dark);
+                b.beam(
+                    [2.0 * k, (4.8 + bob) * k, 1.7 * k],
+                    [-2.0 * k, (9.0 + bob) * k, 1.5 * k],
+                    0.5 * k,
+                    strap,
+                );
+            }
+            5 => {
+                // A white tabard over the dyed sleeves, with a line of light down its middle
+                // and round the collar.
+                let (white, light) = (b.color("bone"), b.color("water_shallow"));
+                solid(b, 0.0, 4.2, 0.0, 4.2, 4.6, 3.35, white);
+                solid(b, 0.0, 4.4, 1.7, 0.35, 4.2, 0.2, light);
+                solid(b, 0.0, 8.8, 0.0, 3.1, 0.6, 2.9, light);
+            }
+            6.. => {
+                // A seam of light down each side and a mark on the breast.
+                let (seam, mark) = (b.color("water_foam"), b.color("pale_gold"));
+                for side in [-1.0, 1.0] {
+                    solid(b, side * 2.35, 4.7, 1.47, 0.3, 4.3, 0.22, seam);
+                }
+                solid(b, -1.2, 7.3, 1.5, 1.0, 1.0, 0.22, mark);
+            }
+            _ => {}
+        }
+    }
+    if let Some(apron) = look.apron {
+        let apron = b.color(apron);
+        let strings = b.shade(apron);
+        solid(b, 0.0, 3.4, 1.35, 3.6, 5.0, 0.5, apron);
+        solid(b, 0.0, 8.2, 1.4, 1.4, 0.9, 0.45, strings);
+        solid(b, 0.0, 6.6, 0.0, 5.5, 0.4, 3.3, strings);
+    }
+    let torso_to = b.mesh.positions.len();
+    let mut held = 0..0;
+    // Arms. By default the left swings against the left leg and the right holds the tool and
+    // works it; the other poses lift them.
+    let shoulder = |side: f32| [side * 3.2 * k, (9.0 + bob) * k, 0.0];
+    let reach_to = |b: &mut Builder, side: f32, elbow: [f32; 3], hand: [f32; 3]| {
+        let at = |p: [f32; 3]| [p[0] * k, (p[1] + bob) * k, p[2] * k];
+        b.beam(shoulder(side), at(elbow), 1.4 * k, cloth_dark);
+        // A cuff where the sleeve ends, the forearm, and a hand a little wider than the wrist.
+        let along = crate::scenery::normalize(crate::scenery::sub(hand, elbow));
+        let step = |p: [f32; 3], far: f32| {
+            [
+                p[0] + along[0] * far,
+                p[1] + along[1] * far,
+                p[2] + along[2] * far,
+            ]
+        };
+        b.beam(
+            at(step(elbow, -0.3)),
+            at(step(elbow, 0.35)),
+            1.65 * k,
+            cloth,
+        );
+        b.beam(at(elbow), at(hand), 1.15 * k, skin);
+        b.beam(at(hand), at(step(hand, 0.95)), 1.5 * k, skin_light);
+    };
+    let left_up = matches!(pose.arms, Arms::BothUp);
+    let right_up = matches!(pose.arms, Arms::BothUp | Arms::RightUp);
+    match pose.arms {
+        Arms::Face => {
+            for side in [-1.0, 1.0] {
+                reach_to(b, side, [side * 3.4, 7.4, 1.8], [side * 1.2, 11.2, 2.7]);
+            }
+        }
+        Arms::Read => {
+            // Both hands hold the book open in front of the breast.
+            for side in [-1.0, 1.0] {
+                reach_to(b, side, [side * 3.4, 6.6, 1.4], [side * 1.5, 7.4, 3.0]);
+            }
+            let (cover, page) = (b.color("cloth_madder_dark"), b.color("bone"));
+            solid(b, 0.0, 7.5, 3.5, 3.4, 0.3, 2.2, cover);
+            solid(b, 0.0, 7.8, 3.5, 3.0, 0.2, 1.9, page);
+            solid(b, 0.0, 7.8, 3.5, 0.2, 0.25, 1.9, cover);
+        }
+        Arms::Pray => {
+            // The hands meet at the breast.
+            for side in [-1.0, 1.0] {
+                reach_to(b, side, [side * 3.3, 6.8, 1.5], [side * 0.45, 8.3, 2.5]);
+            }
+        }
+        _ if left_up => reach_to(b, -1.0, [-4.2, 12.2, 0.2], [-4.6, 16.2, 0.4]),
+        _ => {
+            let left = 0.3 - pose.stride * 1.6;
+            reach_to(b, -1.0, [-3.5, 5.6, left], [-3.5, 4.6, left * 1.2 + 0.1]);
+        }
+    }
+    // A seated or sleeping figure has put its tool down.
+    let tool = look.tool.filter(|_| {
+        !pose.sit
+            && !pose.lie
+            && !pose.kneel
+            && !pose.perch
+            && !matches!(
+                pose.arms,
+                Arms::Face | Arms::Read | Arms::Pray | Arms::Offer
+            )
+    });
+    match (pose.arms, tool) {
+        (Arms::Face | Arms::Read | Arms::Pray, _) => {}
+        (Arms::Offer, _) => {
+            reach_to(b, 1.0, [3.4, 6.8, 1.5], [2.8, 7.6, 3.5]);
+            let coin = b.color("pale_gold");
+            solid(b, 2.8, 7.9, 4.1, 0.7, 0.25, 0.7, coin);
+        }
+        (Arms::Mouth, _) => {
+            reach_to(b, 1.0, [3.4, 7.2, 1.6], [1.6, 10.4, 2.6]);
+            let bread = b.color("pale_gold");
+            solid(b, 1.6, 10.0, 3.1, 1.3, 1.0, 1.0, bread);
+        }
+        (Arms::Gesture, None) => reach_to(b, 1.0, [3.5, 6.6, 1.2], [2.9, 8.2, 3.3]),
+        (_, None) if right_up => reach_to(b, 1.0, [4.2, 12.2, 0.2], [4.6, 16.2, 0.4]),
+        (_, None) => {
+            let right = 0.3 + pose.stride * 1.6;
+            reach_to(b, 1.0, [3.5, 5.6, right], [3.5, 4.6, right * 1.2 + 0.1]);
+        }
+        (_, Some((tool, grip))) => {
+            // An arm thrown up with a tool in it raises the tool, as in the working swing.
+            let swing = if right_up { 1.0 } else { pose.swing };
+            let (up, down) = (swing.max(0.0), (-swing).max(0.0));
+            let hand = [
+                3.5,
+                6.0 + 3.2 * up - 0.8 * down,
+                2.2 - 0.6 * up + 0.9 * down,
+            ];
+            reach_to(b, 1.0, [3.5, hand[1] + 0.6, hand[2] - 0.5], hand);
+            // The frame's origin is placed so that the handle passes through the hand at
+            // `grip`; raised, the tool tips back over the shoulder, and it comes down leaning
+            // forward.
+            let lean = 0.16 - 0.55 * swing;
+            let origin = [
+                hand[0] * k,
+                (hand[1] + bob) * k - grip * k * lean.cos(),
+                hand[2] * k - grip * k * lean.sin() + 0.5 * k,
+            ];
+            let before = b.mesh.positions.len();
+            tool(b, &Frame::at(origin, k, lean, 0.0));
+            held = before..b.mesh.positions.len();
+        }
+    }
+    if pose.load {
+        // A sack of grain on the back, tied at the top.
+        let (sack, knot) = (b.color("thatch_mid"), b.color("thatch_dark"));
+        solid(b, 0.0, 5.2, -2.7, 4.4, 4.2, 2.4, sack);
+        solid(b, 0.0, 9.4, -2.7, 2.0, 0.8, 1.6, knot);
+    }
+
+    // Head: big enough to read at a few pixels and rounded at its edges, with ears, a shaded jaw,
+    // and a face: brows, eyes with a pupil in a white, a nose that stands out and a mouth.
+    let head_from = b.mesh.positions.len();
+    round(b, [0.0, 9.6, 0.0], [4.4, 4.0, 4.2], 0.6, skin, skin_light);
+    solid(b, 0.0, 9.6, 0.0, 3.4, 0.5, 4.3, skin_shade);
+    for side in [-1.0, 1.0] {
+        solid(b, side * 2.2, 10.8, -0.2, 0.5, 1.1, 1.0, skin_shade);
+    }
+    let brow = b.shade(hair);
+    let (white, lip) = (b.color("bone"), b.shade(skin_shade));
+    let face = |b: &mut Builder, x: [f32; 2], y: [f32; 2], out: f32, color: [f32; 4]| {
+        let z = (2.11 + out) * k;
+        b.face(
+            &[
+                [x[0] * k, (y[0] + bob) * k, z],
+                [x[1] * k, (y[0] + bob) * k, z],
+                [x[1] * k, (y[1] + bob) * k, z],
+                [x[0] * k, (y[1] + bob) * k, z],
+            ],
+            color,
+            [0.0, (11.0 + bob) * k, 0.0],
+        );
+    };
+    for side in [-1.0_f32, 1.0] {
+        let x = side * 1.05;
+        face(b, [x - 0.5, x + 0.5], [11.25, 12.2], 0.02, white);
+        // The pupil sits toward the nose, so the eyes look ahead and not apart.
+        let pupil = x - side * 0.12;
+        face(b, [pupil - 0.28, pupil + 0.28], [11.25, 12.05], 0.04, ink);
+        face(b, [x - 0.6, x + 0.6], [12.35, 12.62], 0.03, brow);
+    }
+    solid(b, 0.0, 10.75, 2.1, 0.55, 0.75, 0.45, skin_light);
+    face(b, [-0.65, 0.65], [10.25, 10.48], 0.03, lip);
+    if age >= 58 {
+        // The lines of a long life: under the eyes and from the nose to the mouth.
+        for side in [-1.0_f32, 1.0] {
+            let x = side * 1.05;
+            face(b, [x - 0.5, x + 0.5], [10.98, 11.12], 0.03, skin_shade);
+            face(
+                b,
+                [side * 0.95 - 0.09, side * 0.95 + 0.09],
+                [10.3, 10.85],
+                0.03,
+                skin_shade,
+            );
+        }
+    }
+    if look.long_hair || look.size < 0.9 {
+        // A little color in the cheeks of women and children.
+        let blush = b.color("cloth_madder_light");
+        for side in [-1.0, 1.0] {
+            face(
+                b,
+                [side * 1.55 - 0.3, side * 1.55 + 0.3],
+                [10.6, 11.05],
+                0.02,
+                blush,
+            );
+        }
+    }
+    if look.beard {
+        solid(b, 0.0, 9.5, 1.7, 3.2, 1.5, 0.9, hair);
+        solid(b, 0.0, 10.6, 2.0, 1.9, 0.35, 0.4, hair);
+    }
+    // Hair: a rounded cap that is lighter on top, a fringe, the back and a lock before each ear;
+    // long hair falls to the shoulders.
+    let hooded = matches!(look.hat, Hat::Hood | Hat::Scarf);
+    if !hooded {
+        let shine = b.tint(hair);
+        if !bald {
+            round(b, [0.0, 13.3, -0.1], [4.8, 1.05, 4.7], 0.5, hair, shine);
+            solid(b, 0.0, 12.75, 1.9, 4.8, 0.85, 0.7, hair);
+            solid(b, -1.3, 12.45, 2.0, 1.5, 0.4, 0.55, hair);
+        }
+        let fall = if look.long_hair { 5.4 } else { 3.0 };
+        solid(b, 0.0, 13.6 - fall, -2.0, 4.8, fall, 0.9, hair);
+        for side in [-1.0, 1.0] {
+            solid(b, side * 2.25, 11.9, 0.6, 0.55, 1.5, 1.2, hair);
+        }
+        if look.long_hair {
+            for side in [-1.0, 1.0] {
+                solid(b, side * 2.3, 9.4, -0.6, 0.7, 4.2, 2.6, hair);
+            }
+        }
+        if matches!(look.hat, Hat::None) && !bald {
+            // A bare head is not a box: the hair lifts where it is parted, and a tuft stands
+            // up at the crown.
+            round(b, [-0.9, 14.3, 0.3], [2.6, 0.3, 2.8], 0.2, hair, shine);
+            round(b, [1.3, 14.3, -1.0], [1.5, 0.3, 1.6], 0.15, hair, shine);
+            solid(b, 0.55, 14.32, 0.9, 0.25, 0.1, 2.2, brow);
+        }
+    }
+    if look.wounded {
+        // Hurt: a bandage round the head with blood showing through it, and the left arm
+        // strapped across the chest in a sling tied over the right shoulder.
+        let (linen, blood) = (b.color("bone"), b.color("cloth_madder"));
+        solid(b, 0.0, 12.7, 0.05, 4.95, 0.85, 4.85, linen);
+        solid(b, 1.3, 12.85, 2.4, 0.9, 0.55, 0.15, blood);
+        solid(b, -0.7, 5.5, 1.6, 3.6, 2.1, 0.4, linen);
+        b.beam(
+            [2.4 * k, (9.3 + bob) * k, 0.9 * k],
+            [-2.2 * k, (7.4 + bob) * k, 1.8 * k],
+            0.5 * k,
+            linen,
+        );
+    }
+    let hat = b.color(look.hat_color);
+    match look.hat {
+        Hat::None => {}
+        Hat::Straw => {
+            let band = b.color("thatch_dark");
+            b.prism(
+                [0.0, (14.3 + bob) * k, 0.0],
+                4.4 * k,
+                0.4 * k,
+                8,
+                hat,
+                hat,
+                0.4,
+            );
+            b.prism(
+                [0.0, (14.7 + bob) * k, 0.0],
+                2.3 * k,
+                0.5 * k,
+                8,
+                band,
+                band,
+                0.4,
+            );
+            b.cone([0.0, (15.2 + bob) * k, 0.0], 2.3 * k, 1.3 * k, 8, hat, 0.4);
+        }
+        Hat::Cap => {
+            // A soft cap: a band round the head, a full crown that slumps to one side, a
+            // button on top and a peak.
+            let (band, light) = (b.shade(hat), b.tint(hat));
+            solid(b, 0.0, 14.3, -0.1, 5.0, 0.55, 4.9, band);
+            round(b, [0.25, 14.8, -0.2], [5.3, 0.85, 5.1], 0.6, hat, light);
+            solid(b, 0.25, 15.6, -0.2, 0.8, 0.1, 0.8, band);
+            solid(b, 0.0, 14.3, 2.7, 3.8, 0.35, 1.5, band);
+        }
+        Hat::Scarf => {
+            let light = b.tint(hat);
+            round(b, [0.0, 12.9, -0.1], [4.9, 1.8, 4.8], 0.6, hat, light);
+            solid(b, 0.0, 9.8, -2.0, 4.9, 3.6, 1.0, hat);
+            solid(b, 0.0, 9.0, -2.4, 1.6, 1.6, 0.8, hat);
+        }
+        Hat::Hood => {
+            let light = b.tint(hat);
+            round(b, [0.0, 12.9, -0.2], [5.2, 2.0, 5.0], 0.7, hat, light);
+            solid(b, 0.0, 9.0, -2.1, 5.2, 4.2, 1.1, hat);
+            for side in [-1.0, 1.0] {
+                solid(b, side * 2.4, 9.4, 0.0, 0.6, 3.8, 4.6, hat);
+            }
+            b.cone(
+                [0.0, (14.8 + bob) * k, -0.6 * k],
+                2.0 * k,
+                1.6 * k,
+                4,
+                hat,
+                0.785,
+            );
+        }
+        Hat::Helmet => {
+            let trim = b.color("brass");
+            // A rounded skull that shines on top, a brass brim, a nose guard and rivets.
+            let shine = b.tint(hat);
+            round(b, [0.0, 13.4, 0.0], [5.0, 1.6, 4.9], 0.7, hat, shine);
+            solid(b, 0.0, 13.2, 0.0, 5.3, 0.5, 5.2, trim);
+            solid(b, 0.0, 11.9, 2.35, 0.5, 1.4, 0.3, hat);
+            for side in [-1.0, 1.0] {
+                solid(b, side * 1.7, 13.9, 2.4, 0.4, 0.4, 0.2, trim);
+            }
+            b.cone(
+                [0.0, (14.9 + bob) * k, 0.0],
+                1.6 * k,
+                1.2 * k,
+                4,
+                hat,
+                0.785,
+            );
+        }
+        Hat::Crown => {
+            b.prism(
+                [0.0, (14.5 + bob) * k, 0.0],
+                2.3 * k,
+                0.9 * k,
+                6,
+                hat,
+                hair,
+                0.0,
+            );
+            for n in 0..6 {
+                let a = n as f32 * std::f32::consts::TAU / 6.0;
+                let at = [2.0 * k * a.cos(), (15.4 + bob) * k, 2.0 * k * a.sin()];
+                b.cone(at, 0.55 * k, 0.9 * k, 4, hat, a);
+            }
+        }
+    }
+    // The years, applied to what was drawn: the head grows about the neck, the trunk broadens
+    // or thins about its axis, and the old lean forward from the hips (the tool they hold
+    // stays upright).
+    let head_to = b.mesh.positions.len();
+    let neck = [0.0, (9.6 + bob) * k, 0.0];
+    for p in &mut b.mesh.positions[head_from..head_to] {
+        for axis in 0..3 {
+            p[axis] = neck[axis] + (p[axis] - neck[axis]) * head_grow;
+        }
+    }
+    for p in &mut b.mesh.positions[torso_from..torso_to] {
+        p[0] *= girth;
+        p[2] *= girth;
+    }
+    // The arms hang from wider or narrower shoulders.
+    for n in torso_to..head_from {
+        if !held.contains(&n) {
+            b.mesh.positions[n][0] *= girth;
+        }
+    }
+    if stoop > 0.0 {
+        let (sin, cos) = stoop.sin_cos();
+        let hip = (4.5 + bob) * k;
+        for n in torso_from..head_to {
+            if held.contains(&n) {
+                continue;
+            }
+            let p = b.mesh.positions[n];
+            let (dy, dz) = (p[1] - hip, p[2]);
+            b.mesh.positions[n] = [p[0], hip + dy * cos - dz * sin, dz * cos + dy * sin];
+            let v = b.mesh.normals[n];
+            b.mesh.normals[n] = [v[0], v[1] * cos - v[2] * sin, v[2] * cos + v[1] * sin];
+        }
+    }
+    if pose.lie {
+        // Asleep: the same figure laid on its back, head toward where it faced.
+        // The back of the figure, whatever it wears, rests on the ground.
+        let back = b.mesh.positions[first..]
+            .iter()
+            .map(|p| p[2])
+            .fold(f32::MAX, f32::min);
+        for p in &mut b.mesh.positions[first..] {
+            *p = [p[0], p[2] - back, p[1]];
+        }
+        for n in &mut b.mesh.normals[first..] {
+            *n = [n[0], n[2], n[1]];
+        }
+        // Swapping two axes mirrors the figure, which turns every triangle inside out.
+        let from = b
+            .mesh
+            .indices
+            .iter()
+            .position(|&i| i as usize >= first)
+            .unwrap_or(b.mesh.indices.len());
+        for triangle in b.mesh.indices[from..].chunks_mut(3) {
+            triangle.swap(1, 2);
+        }
+    }
+}
+
+/// The trade a villager follows, as the simulation's career ladders name them. It decides what
+/// they wear on their head, over their clothes and in their hand.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Trade {
+    #[default]
+    None,
+    Commerce,
+    Craft,
+    Faith,
+    Medicine,
+}
+
+impl Trade {
+    /// The trade of a career ladder, by the name the simulation gives it.
+    pub fn of_track(name: &str) -> Trade {
+        match name {
+            "Comercio" => Trade::Commerce,
+            "Artesanía" => Trade::Craft,
+            "Fe" => Trade::Faith,
+            "Medicina" => Trade::Medicine,
+            _ => Trade::None,
+        }
+    }
+}
+
+/// A person of the island as the crowd draws them up close: their own skin, hair and dye, and
+/// what their trade and their task put on them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Villager {
+    /// `a` to `f`.
+    pub skin: &'static str,
+    /// A hair color of the palette (`hair_brown`).
+    pub hair: &'static str,
+    /// A cloth family of the palette (`indigo`).
+    pub cloth: &'static str,
+    pub female: bool,
+    /// Size against an adult.
+    pub size: f32,
+    pub trade: Trade,
+    /// Working a field right now: a straw hat and a hoe, whatever the trade.
+    pub field: bool,
+    /// What is in their hands.
+    pub holds: Hold,
+    /// How the era dresses them (`scenery::look_of`).
+    pub era: u8,
+    /// Years lived.
+    pub age: u32,
+    /// Carrying a wound: bandaged.
+    pub wounded: bool,
+}
+
+/// Draws a villager at the origin, facing +z, in `pose`.
+pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
+    let mut look = Look {
+        skin: who.skin,
+        hair: who.hair,
+        cloth: who.cloth,
+        dye: who.cloth,
+        long_hair: who.female,
+        size: who.size,
+        age: who.age,
+        era: who.era,
+        wounded: who.wounded,
+        // Old men let their beards grow.
+        beard: !who.female && who.age >= 66,
+        ..PLAIN
+    };
+    if who.field {
+        look.hat = Hat::Straw;
+        look.tool = Some((tools::hoe, 5.9));
+    } else {
+        match who.trade {
+            Trade::None => {}
+            Trade::Commerce => {
+                look.hat = Hat::Cap;
+                look.hat_color = "cloth_berry_dark";
+                look.carries = true;
+                look.tool = Some((tools::scale, 5.9));
+            }
+            Trade::Craft => {
+                look.apron = Some("wood_dark");
+                look.tool = Some((tools::hammer, 3.0));
+            }
+            Trade::Faith => {
+                look.hat = Hat::Hood;
+                look.hat_color = "cloth_indigo_dark";
+                look.robe = true;
+                look.carries = true;
+                look.tool = Some((tools::staff, 5.9));
+            }
+            Trade::Medicine => {
+                look.hat = Hat::Scarf;
+                look.hat_color = "bone";
+                look.apron = Some("bone");
+                look.carries = true;
+                look.tool = Some((tools::mortar, 1.0));
+            }
+        }
+    }
+    // A trade keeps its place and changes its dress with the era: the merchant's cap and
+    // balance become a bowler and a ledger, then a case, then a slate of glass; the smith's
+    // apron becomes overalls and a spanner under a hard hat; the healer's scarf and mortar
+    // become a nurse's cap and a doctor's bag, then a white coat; the priest lays down the
+    // hood and the staff for a cassock, a black hat and a book, then goes
+    // bareheaded, and at last wears undyed cloth. Before all that, everyone wears undyed wool.
+    match who.era {
+        0 => (look.cloth, look.legs) = ("undyed", "wood_mid"),
+        4 => look.legs = "cloth_indigo_dark",
+        5 => look.legs = "plaster_shadow",
+        _ => {}
+    }
+    if !who.field {
+        match (who.trade, who.era) {
+            // The first trades: what is worn is hide and fur, and little else tells them apart.
+            (Trade::Commerce, 0) => {
+                look.hat = Hat::Scarf;
+                look.hat_color = "wood_light";
+                // What there is to swap goes in a bundle: nobody casts brass yet.
+                look.tool = Some((tools::bundle, 5.9));
+            }
+            (Trade::Craft, 0) => look.apron = Some("wood_mid"),
+            (Trade::Medicine, 0) => {
+                look.hat_color = "cloth_moss";
+                look.apron = Some("cloth_undyed_light");
+            }
+            (Trade::Faith, 0) => look.hat_color = "wood_dark",
+            (Trade::Commerce, 2) => {
+                look.hat = Hat::Cap;
+                look.hat_color = "soft_black";
+                look.tool = Some((tools::ledger, 3.0));
+            }
+            (Trade::Commerce, 3) => {
+                look.hat = Hat::None;
+                look.tool = Some((tools::briefcase, 3.1));
+            }
+            (Trade::Commerce, 4 | 5) => {
+                look.hat = Hat::None;
+                look.tool = Some((tools::tablet, 2.6));
+                if who.era == 4 {
+                    look.legs = "cloth_charcoal";
+                }
+            }
+            (Trade::Commerce, 6..) => {
+                look.hat = Hat::None;
+                look.tool = Some((tools::tablet, 2.6));
+            }
+            (Trade::Craft, 2) => {
+                look.hat = Hat::Cap;
+                look.hat_color = "warm_charcoal";
+                look.apron = Some("cloth_charcoal");
+                look.tool = Some((tools::wrench, 3.0));
+            }
+            (Trade::Craft, 3) => {
+                look.hat = Hat::Helmet;
+                look.hat_color = "pale_gold";
+                look.apron = None;
+                look.overall = true;
+                look.tool = Some((tools::wrench, 3.0));
+            }
+            (Trade::Craft, 4) => {
+                // A bright vest over the hooded top, and the helmet still.
+                look.hat = Hat::Helmet;
+                look.hat_color = "bone";
+                look.apron = Some("pale_gold");
+                look.tool = Some((tools::wrench, 3.0));
+            }
+            (Trade::Craft, 5) => {
+                look.hat = Hat::Helmet;
+                look.hat_color = "bone";
+                look.apron = None;
+                look.carries = true;
+                look.tool = Some((tools::tablet, 2.6));
+            }
+            (Trade::Craft, 6..) => {
+                look.hat = Hat::None;
+                look.apron = None;
+                look.carries = true;
+                look.tool = Some((tools::tablet, 2.6));
+            }
+            (Trade::Medicine, 2) => {
+                look.tool = Some((tools::bag, 3.2));
+            }
+            (Trade::Medicine, 3) => {
+                look.hat = Hat::None;
+                look.tool = Some((tools::bag, 3.2));
+            }
+            (Trade::Medicine, 4) => {
+                // One piece of green cloth, as in a ward.
+                look.hat = Hat::None;
+                look.apron = None;
+                look.overall = true;
+                look.cloth = "moss";
+                look.tool = Some((tools::tablet, 2.6));
+            }
+            (Trade::Medicine, 5) => {
+                look.hat = Hat::Scarf;
+                look.hat_color = "bone";
+                look.apron = Some("bone");
+                look.legs = "bone";
+                look.tool = Some((tools::tablet, 2.6));
+            }
+            (Trade::Medicine, 6..) => {
+                look.hat = Hat::None;
+                look.apron = None;
+                look.tool = Some((tools::tablet, 2.6));
+            }
+            (Trade::Faith, 2) => {
+                // A black cassock and hat, and the book already in place of the staff.
+                look.hat = Hat::Cap;
+                look.hat_color = "soft_black";
+                look.cloth = "charcoal";
+                look.tool = Some((tools::ledger, 3.0));
+            }
+            (Trade::Faith, 3) => {
+                look.hat = Hat::None;
+                look.tool = Some((tools::ledger, 3.0));
+            }
+            (Trade::Faith, 4) => {
+                // The robe over whatever they came in, and the book again.
+                look.hat = Hat::None;
+                look.cloth = "charcoal";
+                look.tool = Some((tools::ledger, 3.0));
+            }
+            (Trade::Faith, 5) => {
+                look.hat = Hat::None;
+                look.tool = Some((tools::tablet, 2.6));
+            }
+            (Trade::Faith, 6..) => {
+                // A robe of undyed cloth, and the scriptures on a tablet.
+                look.hat = Hat::None;
+                look.cloth = "undyed";
+                look.tool = Some((tools::tablet, 2.6));
+            }
+            _ => {}
+        }
+    }
+    // The era dresses whoever their trade does not: in the industrial one men wear a flat cap
+    // and women a long dress and a headscarf; later, heads go bare.
+    if who.era == 2 && who.trade == Trade::None && !who.field && who.size > 0.9 {
+        if who.female {
+            look.robe = true;
+            look.hat = Hat::Scarf;
+            look.hat_color = "bone";
+        } else {
+            look.hat = Hat::Cap;
+            look.hat_color = "warm_charcoal";
+        }
+    }
+    match who.holds {
+        Hold::Own => {}
+        Hold::Bucket => {
+            look.carries = true;
+            look.tool = Some((tools::bucket, 5.8));
+        }
+        Hold::Nothing => look.tool = None,
+    }
+    if who.age >= 72 && look.tool.is_none() && who.holds == Hold::Own {
+        // The very old lean on a stick.
+        look.carries = true;
+        look.tool = Some((tools::cane, 5.9));
+    }
+    posed(b, &look, pose);
+}
+
+pub const MODELS: &[Model] = &[
+    Model {
+        id: "figure_fisher",
+        nombre: "Pescador",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "d",
+                    hair: "hair_black",
+                    cloth: "indigo",
+                    hat: Hat::Straw,
+                    tool: Some((tools::rod, 2.0)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_farmer",
+        nombre: "Campesina",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "b",
+                    hair: "hair_auburn",
+                    cloth: "ochre",
+                    legs: "cloth_moss_dark",
+                    hat: Hat::Straw,
+                    long_hair: true,
+                    apron: Some("cloth_undyed"),
+                    tool: Some((tools::hoe, 6.0)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_smith",
+        nombre: "Herrero",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "e",
+                    hair: "hair_black",
+                    cloth: "charcoal",
+                    legs: "cloth_slate_dark",
+                    beard: true,
+                    apron: Some("wood_dark"),
+                    tool: Some((tools::hammer, 3.0)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_healer",
+        nombre: "Curandera",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "a",
+                    hair: "hair_blond",
+                    cloth: "moss",
+                    hat: Hat::Scarf,
+                    hat_color: "bone",
+                    apron: Some("bone"),
+                    robe: true,
+                    carries: true,
+                    tool: Some((tools::mortar, 1.0)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_merchant",
+        nombre: "Mercader",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "c",
+                    hair: "hair_brown",
+                    cloth: "berry",
+                    legs: "cloth_slate",
+                    hat: Hat::Cap,
+                    hat_color: "cloth_berry_dark",
+                    beard: true,
+                    carries: true,
+                    tool: Some((tools::scale, 5.9)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_priest",
+        nombre: "Sacerdotisa",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "f",
+                    hair: "hair_black",
+                    cloth: "indigo",
+                    hat: Hat::Hood,
+                    hat_color: "cloth_indigo_dark",
+                    robe: true,
+                    carries: true,
+                    tool: Some((tools::staff, 5.9)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_woodcutter",
+        nombre: "Leñador",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "b",
+                    hair: "hair_auburn",
+                    cloth: "moss",
+                    legs: "wood_mid",
+                    beard: true,
+                    tool: Some((tools::axe, 4.0)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_miner",
+        nombre: "Minera",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "d",
+                    hair: "hair_brown",
+                    cloth: "slate",
+                    hat: Hat::Helmet,
+                    hat_color: "rock_mid",
+                    long_hair: true,
+                    tool: Some((tools::pick, 5.0)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_guard",
+        nombre: "Guardia",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "c",
+                    hair: "hair_black",
+                    cloth: "madder",
+                    legs: "cloth_charcoal_dark",
+                    hat: Hat::Helmet,
+                    hat_color: "rock_light",
+                    apron: Some("rock_mid"),
+                    tool: Some((tools::pitchfork, 6.0)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_ruler",
+        nombre: "Gobernante",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "e",
+                    hair: "hair_gray",
+                    cloth: "berry",
+                    hat: Hat::Crown,
+                    hat_color: "pale_gold",
+                    robe: true,
+                    beard: true,
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_child",
+        nombre: "Niña",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "f",
+                    hair: "hair_black",
+                    cloth: "madder",
+                    legs: "cloth_ochre_dark",
+                    long_hair: true,
+                    size: 0.7,
+                    carries: true,
+                    tool: Some((tools::bucket, 5.4)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_elder",
+        nombre: "Anciano",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "a",
+                    hair: "hair_white",
+                    cloth: "undyed",
+                    legs: "cloth_slate_dark",
+                    beard: true,
+                    carries: true,
+                    tool: Some((tools::staff, 5.9)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    // People as the crises of the island leave them: every one of these states exists in the
+    // simulation (illness, funerals, war between towns, rebellion, fire, flight from a town).
+    Model {
+        id: "figure_sick",
+        nombre: "Enferma",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "a",
+                    hair: "hair_brown",
+                    cloth: "undyed",
+                    hat: Hat::Scarf,
+                    hat_color: "cloth_undyed_light",
+                    apron: Some("bone"),
+                    robe: true,
+                    size: 0.94,
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_mourner",
+        nombre: "Doliente",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "c",
+                    hair: "hair_black",
+                    cloth: "charcoal",
+                    hat: Hat::Hood,
+                    hat_color: "cloth_charcoal_dark",
+                    robe: true,
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_soldier",
+        nombre: "Soldado",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "d",
+                    hair: "hair_black",
+                    cloth: "madder",
+                    legs: "cloth_slate_dark",
+                    hat: Hat::Helmet,
+                    hat_color: "rock_light",
+                    apron: Some("rock_light"),
+                    tool: Some((tools::spear, 5.9)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_rebel",
+        nombre: "Rebelde",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "e",
+                    hair: "hair_black",
+                    cloth: "undyed",
+                    legs: "cloth_moss_dark",
+                    hat: Hat::Cap,
+                    hat_color: "cloth_madder_dark",
+                    carries: true,
+                    tool: Some((tools::torch, 3.0)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_firefighter",
+        nombre: "Bombera",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "b",
+                    hair: "hair_auburn",
+                    cloth: "slate",
+                    hat: Hat::Helmet,
+                    hat_color: "brass",
+                    long_hair: true,
+                    apron: Some("wood_dark"),
+                    carries: true,
+                    tool: Some((tools::bucket, 5.4)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_refugee",
+        nombre: "Refugiado",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "f",
+                    hair: "hair_gray",
+                    cloth: "ochre",
+                    legs: "cloth_undyed_dark",
+                    beard: true,
+                    carries: true,
+                    tool: Some((tools::bundle, 5.9)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+    Model {
+        id: "figure_bearer",
+        nombre: "Abanderada",
+        build: |b| {
+            figure(
+                b,
+                &Look {
+                    skin: "c",
+                    hair: "hair_blond",
+                    cloth: "madder",
+                    legs: "cloth_charcoal",
+                    long_hair: true,
+                    carries: true,
+                    tool: Some((tools::banner, 5.9)),
+                    ..PLAIN
+                },
+            )
+        },
+    },
+];
+
+/// The poses a life puts a person in, each on a villager of a different trade: what the crowd
+/// draws when the simulation says someone sleeps, is sick, carries, eats, grieves, argues or
+/// celebrates. They are held poses, so they stand still in the catalog.
+pub const POSES: &[Model] = &[
+    Model {
+        id: "pose_asleep",
+        nombre: "Dormida",
+        build: |b| {
+            pose_of(
+                b,
+                Trade::None,
+                true,
+                Pose {
+                    lie: true,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "pose_sick",
+        nombre: "Enfermo, sentado",
+        build: |b| {
+            pose_of(
+                b,
+                Trade::Craft,
+                false,
+                Pose {
+                    sit: true,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "pose_carrying",
+        nombre: "Cargando la cosecha",
+        build: |b| {
+            let walking = Pose {
+                stride: 1.0,
+                load: true,
+                ..Pose::REST
+            };
+            pose_of(b, Trade::None, true, walking)
+        },
+    },
+    Model {
+        id: "pose_eating",
+        nombre: "Comiendo",
+        build: |b| {
+            pose_of(
+                b,
+                Trade::Medicine,
+                true,
+                Pose {
+                    arms: Arms::Mouth,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "pose_grieving",
+        nombre: "De duelo",
+        build: |b| {
+            pose_of(
+                b,
+                Trade::Faith,
+                false,
+                Pose {
+                    arms: Arms::Face,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "pose_arguing",
+        nombre: "Discutiendo",
+        build: |b| {
+            pose_of(
+                b,
+                Trade::Craft,
+                false,
+                Pose {
+                    arms: Arms::RightUp,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "pose_celebrating",
+        nombre: "Celebrando",
+        build: |b| {
+            pose_of(
+                b,
+                Trade::Commerce,
+                true,
+                Pose {
+                    arms: Arms::BothUp,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "pose_hoeing",
+        nombre: "Labrando",
+        build: |b| {
+            let who = Villager {
+                field: true,
+                ..SAMPLE
+            };
+            villager(
+                b,
+                &who,
+                Pose {
+                    swing: 1.0,
+                    bob: 0.2,
+                    ..Pose::REST
+                },
+            );
+        },
+    },
+    Model {
+        id: "pose_praying",
+        nombre: "Rezando",
+        build: |b| {
+            pose_of(
+                b,
+                Trade::None,
+                true,
+                Pose {
+                    kneel: true,
+                    arms: Arms::Pray,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "pose_reading",
+        nombre: "Leyendo",
+        build: |b| {
+            pose_of(
+                b,
+                Trade::None,
+                false,
+                Pose {
+                    sit: true,
+                    arms: Arms::Read,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "pose_buying",
+        nombre: "Comprando",
+        build: |b| {
+            pose_of(
+                b,
+                Trade::None,
+                true,
+                Pose {
+                    arms: Arms::Offer,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "pose_fetching",
+        nombre: "Con el cubo",
+        build: |b| {
+            let who = Villager {
+                holds: Hold::Bucket,
+                female: true,
+                cloth: "indigo",
+                ..SAMPLE
+            };
+            let stride = if b.step.is_some() { b.wave(0.0) } else { 0.6 };
+            villager(
+                b,
+                &who,
+                Pose {
+                    stride,
+                    ..Pose::REST
+                },
+            );
+        },
+    },
+    Model {
+        id: "pose_perched",
+        nombre: "En el banco",
+        build: |b| {
+            super::set(b, "prop_bench", [0.0; 3], 0.0, 1.0);
+            pose_of(
+                b,
+                Trade::None,
+                false,
+                Pose {
+                    perch: true,
+                    ..Pose::REST
+                },
+            )
+        },
+    },
+    Model {
+        id: "dress_industrial_man",
+        nombre: "Era industrial: él",
+        build: |b| dressed(b, 1, false),
+    },
+    Model {
+        id: "dress_industrial_woman",
+        nombre: "Era industrial: ella",
+        build: |b| dressed(b, 1, true),
+    },
+    Model {
+        id: "dress_network_man",
+        nombre: "Era de la red: él",
+        build: |b| dressed(b, 2, false),
+    },
+    Model {
+        id: "dress_network_woman",
+        nombre: "Era de la red: ella",
+        build: |b| dressed(b, 2, true),
+    },
+    Model {
+        id: "dress_horizon_man",
+        nombre: "Horizonte: él",
+        build: |b| dressed(b, 3, false),
+    },
+    Model {
+        id: "dress_horizon_woman",
+        nombre: "Horizonte: ella",
+        build: |b| dressed(b, 3, true),
+    },
+];
+
+const SAMPLE: Villager = Villager {
+    skin: "c",
+    hair: "hair_brown",
+    cloth: "ochre",
+    female: false,
+    size: 1.0,
+    trade: Trade::None,
+    field: false,
+    holds: Hold::Own,
+    era: 1,
+    age: 30,
+    wounded: false,
+};
+
+fn pose_of(b: &mut Builder, trade: Trade, female: bool, pose: Pose) {
+    let who = Villager {
+        trade,
+        female,
+        skin: if female { "e" } else { "b" },
+        cloth: if female { "madder" } else { "moss" },
+        ..SAMPLE
+    };
+    villager(b, &who, pose);
+}
+
+/// One life at six ages, to see what the years do: a toddler, a child, a youth, a grown
+/// person, the middle years and old age. They alternate a man and a woman.
+pub const AGES: &[Model] = &[
+    Model {
+        id: "age_toddler",
+        nombre: "2 años",
+        build: |b| aged(b, 2, true),
+    },
+    Model {
+        id: "age_child",
+        nombre: "7 años",
+        build: |b| aged(b, 7, false),
+    },
+    Model {
+        id: "age_youth",
+        nombre: "14 años",
+        build: |b| aged(b, 14, true),
+    },
+    Model {
+        id: "age_grown",
+        nombre: "25 años",
+        build: |b| aged(b, 25, false),
+    },
+    Model {
+        id: "age_middle",
+        nombre: "50 años",
+        build: |b| aged(b, 50, true),
+    },
+    Model {
+        id: "age_middle_man",
+        nombre: "55 años",
+        build: |b| aged(b, 55, false),
+    },
+    Model {
+        id: "age_old",
+        nombre: "68 años",
+        build: |b| aged(b, 68, true),
+    },
+    Model {
+        id: "age_very_old",
+        nombre: "80 años",
+        build: |b| aged(b, 80, false),
+    },
+    Model {
+        id: "age_wounded",
+        nombre: "Herido",
+        build: |b| {
+            let who = Villager {
+                wounded: true,
+                ..SAMPLE
+            };
+            villager(b, &who, Pose::REST);
+        },
+    },
+];
+
+fn aged(b: &mut Builder, age: u32, female: bool) {
+    let who = Villager {
+        age,
+        female,
+        size: f32::from(crate::people::stature(age)) / 100.0,
+        hair: match age {
+            72.. => "hair_white",
+            58.. => "hair_gray",
+            _ => "hair_brown",
+        },
+        cloth: if female { "madder" } else { "indigo" },
+        ..SAMPLE
+    };
+    let walk = Pose {
+        stride: if b.step.is_some() { b.wave(0.0) } else { 0.0 },
+        ..Pose::REST
+    };
+    villager(b, &who, walk);
+}
+
+/// A villager with no trade, dressed as an era dresses.
+fn dressed(b: &mut Builder, era: u8, female: bool) {
+    let who = Villager {
+        era,
+        female,
+        skin: if female { "d" } else { "c" },
+        cloth: ["ochre", "madder", "indigo", "undyed"][usize::from(era) % 4],
+        ..SAMPLE
+    };
+    let stride = if b.step.is_some() { b.wave(0.0) } else { 0.0 };
+    villager(
+        b,
+        &who,
+        Pose {
+            stride,
+            ..Pose::REST
+        },
+    );
+}
+
+/// The four trades as each later era dresses them.
+pub const OUTFITS: &[Model] = &[
+    Model {
+        id: "outfit_merchant_0",
+        nombre: "Mercader · orígenes",
+        build: |b| outfit(b, Trade::Commerce, 0),
+    },
+    Model {
+        id: "outfit_merchant_2",
+        nombre: "Mercader · industrial",
+        build: |b| outfit(b, Trade::Commerce, 2),
+    },
+    Model {
+        id: "outfit_merchant_3",
+        nombre: "Mercader · electricidad",
+        build: |b| outfit(b, Trade::Commerce, 3),
+    },
+    Model {
+        id: "outfit_merchant_4",
+        nombre: "Mercader · internet",
+        build: |b| outfit(b, Trade::Commerce, 4),
+    },
+    Model {
+        id: "outfit_merchant_5",
+        nombre: "Mercader · automatización",
+        build: |b| outfit(b, Trade::Commerce, 5),
+    },
+    Model {
+        id: "outfit_merchant_6",
+        nombre: "Mercader · horizonte",
+        build: |b| outfit(b, Trade::Commerce, 6),
+    },
+    Model {
+        id: "outfit_smith_0",
+        nombre: "Artesano · orígenes",
+        build: |b| outfit(b, Trade::Craft, 0),
+    },
+    Model {
+        id: "outfit_smith_2",
+        nombre: "Artesano · industrial",
+        build: |b| outfit(b, Trade::Craft, 2),
+    },
+    Model {
+        id: "outfit_smith_3",
+        nombre: "Artesano · electricidad",
+        build: |b| outfit(b, Trade::Craft, 3),
+    },
+    Model {
+        id: "outfit_smith_4",
+        nombre: "Artesano · internet",
+        build: |b| outfit(b, Trade::Craft, 4),
+    },
+    Model {
+        id: "outfit_smith_5",
+        nombre: "Artesano · automatización",
+        build: |b| outfit(b, Trade::Craft, 5),
+    },
+    Model {
+        id: "outfit_smith_6",
+        nombre: "Artesano · horizonte",
+        build: |b| outfit(b, Trade::Craft, 6),
+    },
+    Model {
+        id: "outfit_healer_0",
+        nombre: "Sanadora · orígenes",
+        build: |b| outfit(b, Trade::Medicine, 0),
+    },
+    Model {
+        id: "outfit_healer_2",
+        nombre: "Sanadora · industrial",
+        build: |b| outfit(b, Trade::Medicine, 2),
+    },
+    Model {
+        id: "outfit_healer_3",
+        nombre: "Sanadora · electricidad",
+        build: |b| outfit(b, Trade::Medicine, 3),
+    },
+    Model {
+        id: "outfit_healer_4",
+        nombre: "Sanadora · internet",
+        build: |b| outfit(b, Trade::Medicine, 4),
+    },
+    Model {
+        id: "outfit_healer_5",
+        nombre: "Sanadora · automatización",
+        build: |b| outfit(b, Trade::Medicine, 5),
+    },
+    Model {
+        id: "outfit_healer_6",
+        nombre: "Sanadora · horizonte",
+        build: |b| outfit(b, Trade::Medicine, 6),
+    },
+    Model {
+        id: "outfit_priest_0",
+        nombre: "Sacerdote · orígenes",
+        build: |b| outfit(b, Trade::Faith, 0),
+    },
+    Model {
+        id: "outfit_priest_2",
+        nombre: "Sacerdote · industrial",
+        build: |b| outfit(b, Trade::Faith, 2),
+    },
+    Model {
+        id: "outfit_priest_3",
+        nombre: "Sacerdote · electricidad",
+        build: |b| outfit(b, Trade::Faith, 3),
+    },
+    Model {
+        id: "outfit_priest_4",
+        nombre: "Sacerdote · internet",
+        build: |b| outfit(b, Trade::Faith, 4),
+    },
+    Model {
+        id: "outfit_priest_5",
+        nombre: "Sacerdote · automatización",
+        build: |b| outfit(b, Trade::Faith, 5),
+    },
+    Model {
+        id: "outfit_priest_6",
+        nombre: "Sacerdote · horizonte",
+        build: |b| outfit(b, Trade::Faith, 6),
+    },
+    Model {
+        id: "outfit_neighbour_0",
+        nombre: "Vecino · orígenes",
+        build: |b| outfit(b, Trade::None, 0),
+    },
+    Model {
+        id: "outfit_neighbour_4",
+        nombre: "Vecino · internet",
+        build: |b| outfit(b, Trade::None, 4),
+    },
+    Model {
+        id: "outfit_neighbour_5",
+        nombre: "Vecino · automatización",
+        build: |b| outfit(b, Trade::None, 5),
+    },
+];
+
+fn outfit(b: &mut Builder, trade: Trade, era: u8) {
+    let female = trade == Trade::Medicine;
+    let who = Villager {
+        trade,
+        era,
+        female,
+        skin: if female { "e" } else { "b" },
+        cloth: match trade {
+            Trade::Commerce => "berry",
+            Trade::Craft => "indigo",
+            Trade::Medicine => "moss",
+            _ => "indigo",
+        },
+        ..SAMPLE
+    };
+    let pose = match b.step {
+        Some(step) => Pose::at(step, !matches!(trade, Trade::Commerce | Trade::Faith)),
+        None => Pose::REST,
+    };
+    villager(b, &who, pose);
+}

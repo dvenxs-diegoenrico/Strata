@@ -1,7 +1,7 @@
 //! The daily campaign keeps its own rules while sharing the native world's public view.
 use super::{
-    related, roll, Decree, MarketReport, Person, World, DRY_CLIMATE, END_MONTH, MAX_LIVING,
-    MAX_TOWNS, TOWN_COUNT, TOWN_NAMES,
+    related, roll, Decree, MarketReport, Person, World, DRY_CLIMATE, MAX_LIVING, MAX_TOWNS,
+    TOWN_COUNT, TOWN_NAMES,
 };
 use crate::calendar::{DAYS_PER_MONTH, DAYS_PER_WEEK, HOURS_PER_DAY};
 use crate::rng::RngStreams;
@@ -41,6 +41,7 @@ mod intervention;
 mod justice;
 mod largesse;
 mod ledger;
+mod length;
 mod lineage;
 mod migration;
 mod mint;
@@ -123,7 +124,6 @@ pub use volcano::{VolcanoTotals, VolcanoWatch};
 pub use weather::{DroughtProtection, DroughtWatch, WeatherStatus, WellStatus, IRRIGATION_COST};
 
 const DAYS_PER_YEAR: u32 = 12 * DAYS_PER_MONTH;
-const END_DAY: u32 = END_MONTH * DAYS_PER_MONTH;
 const MAX_OPTIONS: usize = 13;
 pub(crate) const MAX_INPUTS: usize = 250_000;
 
@@ -491,6 +491,8 @@ pub struct Campaign {
     hamlets_on: bool,
     price_signal_on: bool,
     hamlets: Vec<Hamlet>,
+    /// The last day of the game (`length.rs`).
+    end_day: u32,
     crowded_months: [u32; MAX_TOWNS],
     hamlet_totals: HamletTotals,
     /// Building costs (`building.rs`): the households that have paid for a house.
@@ -515,6 +517,8 @@ pub struct Campaign {
     charters_on: bool,
     /// Districts (`districts.rs`).
     districts_on: bool,
+    /// Hamlet houses can be left empty too (`scene.rs`).
+    empty_hamlets_on: bool,
     /// Indexation (`indexation.rs`): coin per living resident for every 1 000 at the start.
     indexation_on: bool,
     coin_index: u64,
@@ -702,6 +706,7 @@ impl Campaign {
             hamlets_on: false,
             price_signal_on: false,
             hamlets: Vec::new(),
+            end_day: length::CLASSIC_END_DAY,
             crowded_months: [0; MAX_TOWNS],
             hamlet_totals: HamletTotals::default(),
             building_on: false,
@@ -719,6 +724,7 @@ impl Campaign {
             largesse_on: false,
             charters_on: false,
             districts_on: false,
+            empty_hamlets_on: false,
             indexation_on: false,
             coin_index: 1_000,
             people_index: 1_000,
@@ -1044,7 +1050,7 @@ impl Campaign {
         let days_until =
             1 + (offset + DAYS_PER_WEEK - (self.day + 1) % DAYS_PER_WEEK) % DAYS_PER_WEEK;
         let due = self.day + days_until;
-        if due > END_DAY {
+        if due > self.end_day {
             return Err("No queda una actividad semanal antes del final.");
         }
         let age = resident.age(due / DAYS_PER_MONTH);
@@ -1393,6 +1399,7 @@ impl Campaign {
         let mut hunger_events = Vec::new();
         for i in 0..count {
             let index = self.active_homes[(i + self.day as usize) % count];
+            let just = self.indexed(u64::from(posito::just_price())).max(1);
             let home = &mut self.homes[index];
             let market = &mut self.markets[home.town];
             let price = u64::from(market.price);
@@ -1432,7 +1439,6 @@ impl Campaign {
                     && self.treasury[home.town] >= price;
                 // In dearth the pósito sells its reserve at the just price to whoever cannot pay
                 // the market's.
-                let just = u64::from(posito::just_price());
                 let pantry = !(can_buy || can_receive || alms)
                     && reserve >= need
                     && price > just
