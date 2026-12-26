@@ -4,6 +4,7 @@
 //! `Slot::notice` trae el aviso para el jugador.
 use std::collections::BTreeSet;
 
+use strata_sim::calendar::Calendar;
 use strata_sim::demo_world::World;
 use strata_sim::hash::Hasher;
 use strata_sim::replay::{self, MAX_SAVE_BYTES};
@@ -36,50 +37,113 @@ pub fn encode(world: &World, watched: &BTreeSet<usize>, followed: Option<usize>)
     data
 }
 
+/// Loads a whole save at once. The game loads it in steps instead ([`Loading`]).
 pub fn decode(bytes: &[u8]) -> Result<Slot, &'static str> {
-    if !bytes.starts_with(MAGIC) {
-        return replay::restore_checked(bytes).map(|(world, fidelity)| Slot {
-            world,
-            watched: BTreeSet::new(),
-            followed: None,
-            notice: fidelity.notice(),
-        });
+    let mut loading = Loading::new(bytes)?;
+    while !loading.step()? {}
+    loading.finish()
+}
+
+/// Whom the save follows when it follows nobody, and in saves that do not say.
+const NOBODY: u32 = u32::MAX;
+
+/// A saved game being loaded a day at a time, so the game can show how far it got: a long game
+/// takes about a minute to play again.
+pub struct Loading {
+    replay: replay::Loading,
+    followed: u32,
+    /// The residents watched, four bytes each; they exist only once the world is whole.
+    ids: Vec<u8>,
+}
+
+impl Loading {
+    pub fn new(bytes: &[u8]) -> Result<Self, &'static str> {
+        if !bytes.starts_with(MAGIC) {
+            return Ok(Self {
+                replay: replay::Loading::new(bytes)?,
+                followed: NOBODY,
+                ids: Vec::new(),
+            });
+        }
+        if bytes.len() < 24 || bytes.len() > MAX_FILE {
+            return Err("El guardado está incompleto.");
+        }
+        let (data, checksum) = bytes.split_at(bytes.len() - 8);
+        let expected = [word(checksum), word(&checksum[4..])];
+        if Hasher::default().bytes(data).digest_parts() != expected {
+            return Err("Partida dañada.");
+        }
+        let len = word(&data[8..]) as usize;
+        if len > MAX_SAVE_BYTES || len > data.len() - 16 {
+            return Err("El guardado está incompleto.");
+        }
+        Ok(Self {
+            replay: replay::Loading::new(&data[16..16 + len])?,
+            followed: word(&data[12..]),
+            ids: data[16 + len..].to_vec(),
+        })
     }
-    if bytes.len() < 24 || bytes.len() > MAX_FILE {
-        return Err("El guardado está incompleto.");
+
+    /// One more day or order; `true` once the world is whole.
+    pub fn step(&mut self) -> Result<bool, &'static str> {
+        self.replay.step()
     }
-    let (data, checksum) = bytes.split_at(bytes.len() - 8);
-    let expected = [word(checksum), word(&checksum[4..])];
-    if Hasher::default().bytes(data).digest_parts() != expected {
-        return Err("Partida dañada.");
-    }
-    let len = word(&data[8..]) as usize;
-    if len > MAX_SAVE_BYTES || len > data.len() - 16 {
-        return Err("El guardado está incompleto.");
-    }
-    let (world, fidelity) = replay::restore_checked(&data[16..16 + len])?;
-    let ids = &data[16 + len..];
-    if !ids.len().is_multiple_of(4) || ids.len() / 4 > world.people().len() {
-        return Err("Listado de seguidos inválido.");
-    }
-    let followed = match word(&data[12..]) {
-        u32::MAX => None,
-        id if world.try_person(id as usize).is_some() => Some(id as usize),
-        _ => return Err("Habitante desconocido en la partida."),
-    };
-    let mut watched = BTreeSet::new();
-    for chunk in ids.chunks_exact(4) {
-        let id = word(chunk) as usize;
-        if world.try_person(id).is_none() || !watched.insert(id) {
-            return Err("Listado de seguidos inválido.");
+
+    /// The year being played again and the year it was saved in, from 1, and how much of the
+    /// calendar is behind, in percent.
+    pub fn progress(&self) -> Progress {
+        let (now, end) = self.replay.progress();
+        // As the status line counts them.
+        let year = |tick| Calendar::at(tick).year + 1;
+        Progress {
+            year: year(now),
+            of: year(end),
+            percent: (u64::from(now) * 100 / u64::from(end.max(1))) as u32,
         }
     }
-    Ok(Slot {
-        world,
-        watched,
-        followed,
-        notice: fidelity.notice(),
-    })
+
+    pub fn finish(self) -> Result<Slot, &'static str> {
+        let (world, fidelity) = self.replay.finish()?;
+        let ids = &self.ids;
+        if !ids.len().is_multiple_of(4) || ids.len() / 4 > world.people().len() {
+            return Err("Listado de seguidos inválido.");
+        }
+        let followed = match self.followed {
+            NOBODY => None,
+            id if world.try_person(id as usize).is_some() => Some(id as usize),
+            _ => return Err("Habitante desconocido en la partida."),
+        };
+        let mut watched = BTreeSet::new();
+        for chunk in ids.chunks_exact(4) {
+            let id = word(chunk) as usize;
+            if world.try_person(id).is_none() || !watched.insert(id) {
+                return Err("Listado de seguidos inválido.");
+            }
+        }
+        Ok(Slot {
+            world,
+            watched,
+            followed,
+            notice: fidelity.notice(),
+        })
+    }
+}
+
+/// How far a load got.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Progress {
+    pub year: u32,
+    pub of: u32,
+    pub percent: u32,
+}
+
+impl Progress {
+    pub const HEADING: &str = "CARGANDO LA PARTIDA";
+    pub const HINT: &str = "Esc: cancelar";
+
+    pub fn line(self) -> String {
+        format!("Rehaciendo la historia: año {} de {}", self.year, self.of)
+    }
 }
 
 fn word(bytes: &[u8]) -> u32 {
@@ -190,6 +254,21 @@ mod tests {
             replay::state_digest(&slot.world),
             replay::state_digest(&world)
         );
+    }
+
+    #[test]
+    fn a_load_says_which_year_it_is_in() {
+        let mut world = World::new(9, 1_100);
+        for _ in 0..30 {
+            world.advance();
+        }
+        let mut loading = Loading::new(&encode(&world, &BTreeSet::new(), None)).unwrap();
+        let first = loading.progress();
+        assert_eq!((first.year, first.of, first.percent), (1, 3, 0));
+        assert_eq!(first.line(), "Rehaciendo la historia: año 1 de 3");
+        while !loading.step().unwrap() {}
+        let last = loading.progress();
+        assert_eq!((last.year, last.of, last.percent), (3, 3, 100));
     }
 
     #[cfg(not(target_arch = "wasm32"))]

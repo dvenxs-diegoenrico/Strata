@@ -8,19 +8,31 @@ use bevy::prelude::*;
 
 pub mod atlas;
 pub mod camera;
+pub mod catalog;
+pub mod crisis;
+pub mod dressing;
 pub mod game;
+pub mod ground;
+pub mod hd2d;
 pub mod hud;
 pub mod icons;
+pub mod kit;
+pub mod life;
 pub mod look;
+pub mod names;
 pub mod palette;
 pub mod panels;
 pub mod people;
 pub mod plan;
 pub mod preview;
 pub mod relief;
+pub mod renewal;
 pub mod scenery;
 pub mod seasons;
 pub mod sim;
+pub mod wardrobe;
+pub mod wild;
+pub mod yard;
 
 use atlas::Atlas;
 use camera::Orbit;
@@ -87,7 +99,9 @@ impl Plugin for StrataPlugin {
                         panels::farewell.run_if(game::title_closed),
                         panels::offer_card.run_if(game::title_closed),
                     )
-                        .chain(),
+                        .chain()
+                        .run_if(game::not_loading),
+                    game::step_load,
                     // The picture: the island, the camera, the people and the panels.
                     (
                         rebuild_world,
@@ -101,6 +115,7 @@ impl Plugin for StrataPlugin {
                         game::draw_title,
                         preview::draw_preview,
                         game::draw_tour,
+                        game::draw_loading,
                         panels::panel_hover,
                     )
                         .chain(),
@@ -180,12 +195,17 @@ pub fn refresh_world(
     relief: Query<&Mesh3d, With<Relief>>,
     towns: Query<&Mesh3d, With<Towns>>,
     woods: Query<&Mesh3d, With<Woods>>,
+    mut lay: Local<Option<relief::Lay>>,
 ) {
     let world = sim.world();
     let Some(campaign) = world.campaign() else {
         return;
     };
     let terrain = campaign.terrain();
+    // A new island has a new lie of the land; the same island is only repainted.
+    if lay.as_ref().is_some_and(|lay| !lay.fits(terrain)) {
+        *lay = None;
+    }
     let now = Shown {
         climate: Climate::of(world),
         houses: Houses::of(world),
@@ -203,7 +223,13 @@ pub fn refresh_world(
         for mesh in &relief {
             replace(
                 mesh,
-                relief::build(terrain, palette, &art.atlas, &now.climate),
+                relief::build_on(
+                    lay.get_or_insert_with(|| relief::Lay::of(terrain)),
+                    terrain,
+                    palette,
+                    &art.atlas,
+                    &now.climate,
+                ),
             );
         }
         for mesh in &woods {
@@ -426,7 +452,7 @@ pub fn keep_focus_on_ground(
     };
     let terrain = campaign.terrain();
     for (mut orbit, mut transform) in &mut cameras {
-        let ground = relief::ground_at(terrain, orbit.focus.x, orbit.focus.z);
+        let ground = ground::level(terrain, orbit.focus.x, orbit.focus.z);
         let gap = ground - orbit.focus.y;
         if gap.abs() < 1e-4 {
             continue;

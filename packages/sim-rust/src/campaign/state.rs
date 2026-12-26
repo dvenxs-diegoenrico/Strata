@@ -128,6 +128,9 @@ pub struct CampaignOptions {
     /// Districts (`data/world/districts.json`): a town and the towns chartered out of it keep the
     /// peace, share hazard chances by head and pass on their laws. Needs charters.
     pub districts: bool,
+    /// Houses of the hamlets stand empty too when a town shrinks, each place losing its share;
+    /// without it only the town's own do (`scene.rs`). Needs hamlets.
+    pub empty_hamlets: bool,
     /// Indexation (`data/world/indexation.json`): the bread price floor, levy exemptions, riot
     /// thresholds and house costs follow the coin per living resident. Needs the state and the
     /// economy layer.
@@ -192,6 +195,7 @@ impl CampaignOptions {
         largesse: true,
         charters: false,
         districts: false,
+        empty_hamlets: true,
         indexation: false,
         ecology: true,
         mint: false,
@@ -439,6 +443,7 @@ impl World {
             campaign.largesse_on = options.largesse && campaign.polity;
             campaign.charters_on = options.charters && options.hamlets;
             campaign.districts_on = options.districts && campaign.charters_on;
+            campaign.empty_hamlets_on = options.empty_hamlets && options.hamlets;
             campaign.ecology_on = options.ecology;
             campaign.mint_on = options.mint && options.economy && campaign.polity;
             campaign.mint_found(founders);
@@ -515,6 +520,7 @@ mod tests {
             largesse: false,
             charters: false,
             districts: false,
+            empty_hamlets: false,
             indexation: false,
             ecology: false,
             mint: false,

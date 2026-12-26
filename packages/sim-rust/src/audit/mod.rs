@@ -14,7 +14,7 @@
 //! under way for at least 3 months; before, three months of mood under a weak ruler was enough, and
 //! one short spell in any of five towns marked the whole game.
 use crate::campaign::{CampaignOptions, Difficulty, PriceResponse, RANKS, STATUTE_COUNT};
-use crate::demo_world::{World, END_MONTH, MAX_TOWNS};
+use crate::demo_world::{World, LONG_END_MONTH, MAX_TOWNS};
 use crate::hash::Hasher;
 use crate::wealth::wealth;
 use serde::Serialize;
@@ -25,8 +25,9 @@ pub mod flags;
 pub mod life;
 
 pub const DAYS_PER_MONTH: u32 = 28;
-/// The sim stops at month 1200 (`demo_world::END_MONTH`): 100 years is all a world can run.
-pub const MAX_YEARS: u32 = END_MONTH / 12;
+/// The longest game there is (`demo_world::LONG_END_MONTH`). Past 100 years an audit plays long
+/// games, which end at year 200; up to 100 it plays the classic ones.
+pub const MAX_YEARS: u32 = LONG_END_MONTH / 12;
 pub const MEDICINE_TIERS: usize = 7;
 pub const ENDINGS: [&str; 5] = [
     "civil_war",
@@ -296,6 +297,9 @@ pub fn run_seed_on(
     world
         .use_balance_revision(revision)
         .expect("a known revision at day 0");
+    world
+        .last_at_least(years.min(MAX_YEARS))
+        .expect("a campaign at day 0");
     let mut ever = [TownWatch::default(); MAX_TOWNS];
     let mut watch = [TownWatch::default(); MAX_TOWNS];
     let mut riots_seen = [0u32; MAX_TOWNS];

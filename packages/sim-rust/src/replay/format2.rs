@@ -11,14 +11,15 @@
 //! player when the history it rebuilt is not the one they saved, and whether the rules changed.
 //!
 //! Words, little-endian, after the 8-byte magic: ruleset, seed, founders, tick, layer flags,
-//! extra flags, era fingerprint, balance revision, rules fingerprint (2), state digest (2). Then
+//! extra flags, era fingerprint, balance revision, rules fingerprint (2), state digest (2) and,
+//! only in games longer than 100 years (`LENGTH`), their last month. Then
 //! 9-byte command records and the 8-byte checksum, as in the old layout.
 
 use super::{
     state_digest, word, Parts, Save, DAILY_RULESET, FLAGS, HASH_BYTES, MAX_SAVE_BYTES, ORDER_BYTES,
     SETTLEMENT_RULESET,
 };
-use crate::demo_world::World;
+use crate::demo_world::{World, END_MONTH, LONG_END_MONTH};
 use crate::hash::Hasher;
 use crate::rule_files;
 
@@ -57,17 +58,21 @@ const LARGESSE: u32 = 1 << 16;
 const CHARTERS: u32 = 1 << 17;
 /// `CampaignOptions::price_signal`.
 const PRICE_SIGNAL: u32 = 1 << 18;
-/// Minting and inflation (`CampaignOptions::mint`). Bits 18, 19 and 20 are left for the
-/// price-signal, arable-land and game-length branches, which asked for them first.
+/// A longer game: one more header word holds its last month (`campaign/length.rs`). Bit 19 is left
+/// to `arable`, whose branch already writes it.
+const LENGTH: u32 = 1 << 20;
+/// Minting and inflation (`CampaignOptions::mint`).
 const MINT: u32 = 1 << 21;
 /// Living ecology (`CampaignOptions::ecology`).
 const ECOLOGY: u32 = 1 << 22;
+/// Hamlet houses left empty (`CampaignOptions::empty_hamlets`).
+const EMPTY_HAMLETS: u32 = 1 << 26;
 /// Districts (`CampaignOptions::districts`).
 const DISTRICTS: u32 = 1 << 23;
 /// Disease ecology (`CampaignOptions::diseases`).
 const DISEASES: u32 = 1 << 24;
 /// Climate cycles (`CampaignOptions::climate`).
-const CLIMATE: u32 = 1 << 26;
+const CLIMATE: u32 = 1 << 27;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS
@@ -88,13 +93,15 @@ const KNOWN_EXTRA: u32 = TRAITS
     | WOUNDS
     | LARGESSE
     | CHARTERS
+    | LENGTH
     | PRICE_SIGNAL
     | MINT
     | ECOLOGY
     | DISTRICTS
     | DISEASES
-    | CLIMATE
-    | INDEXATION;
+    | INDEXATION
+    | EMPTY_HAMLETS
+    | CLIMATE;
 
 /// Whether a loaded save rebuilt the world it was saved in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -165,13 +172,15 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.wounds_enabled(), WOUNDS)
         | bit(campaign.largesse_enabled(), LARGESSE)
         | bit(campaign.charters_enabled(), CHARTERS)
+        | bit(campaign.long_game(), LENGTH)
         | bit(campaign.price_signal_enabled(), PRICE_SIGNAL)
         | bit(campaign.mint_enabled(), MINT)
         | bit(campaign.ecology_enabled(), ECOLOGY)
         | bit(campaign.districts_enabled(), DISTRICTS)
         | bit(campaign.diseases_enabled(), DISEASES)
-        | bit(campaign.climate_enabled(), CLIMATE)
-        | bit(campaign.indexation_enabled(), INDEXATION);
+        | bit(campaign.indexation_enabled(), INDEXATION)
+        | bit(campaign.empty_hamlets_enabled(), EMPTY_HAMLETS)
+        | bit(campaign.climate_enabled(), CLIMATE);
     let era = campaign
         .era_bundle()
         .map_or(0, |(_, fingerprint)| fingerprint);
@@ -195,6 +204,9 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         state[1],
     ] {
         bytes.extend_from_slice(&value.to_le_bytes());
+    }
+    if campaign.long_game() {
+        bytes.extend_from_slice(&world.end_month().to_le_bytes());
     }
     for &(tick, tag, target) in &parts.records {
         bytes.extend_from_slice(&tick.to_le_bytes());
@@ -231,7 +243,17 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         return Err("La partida usa otras reglas de era.");
     }
     let revision = u8::try_from(at(7)).map_err(|_| "Archivo de partida inválido.")?;
-    let records = &data[HEADER_BYTES..];
+    let (end_month, records) = if extra & LENGTH == 0 {
+        (END_MONTH, &data[HEADER_BYTES..])
+    } else {
+        let (length, records) = data[HEADER_BYTES..]
+            .split_at_checked(4)
+            .ok_or("Archivo de partida inválido.")?;
+        if word(length) != LONG_END_MONTH {
+            return Err("Duración de partida desconocida.");
+        }
+        (LONG_END_MONTH, records)
+    };
     if !records.len().is_multiple_of(ORDER_BYTES) {
         return Err("Archivo de partida inválido.");
     }
@@ -261,6 +283,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         largesse: extra & LARGESSE != 0,
         charters: extra & CHARTERS != 0,
         districts: extra & DISTRICTS != 0,
+        empty_hamlets: extra & EMPTY_HAMLETS != 0,
         indexation: extra & INDEXATION != 0,
         mint: extra & MINT != 0,
         ecology: extra & ECOLOGY != 0,
@@ -268,6 +291,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         diseases: extra & DISEASES != 0,
         climate: extra & CLIMATE != 0,
         revision,
+        end_month,
         seed: at(1),
         founders: at(2),
         target_tick: at(3),

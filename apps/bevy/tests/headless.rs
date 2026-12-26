@@ -536,6 +536,79 @@ fn saving_waits_for_the_founding_and_loading_asks_first() {
     );
 }
 
+#[test]
+fn a_long_load_shows_its_year_and_can_be_called_off() {
+    let mut app = app(42);
+    app.update();
+    let path = std::env::temp_dir().join(format!("strata-bevy-load-{}.bin", std::process::id()));
+    app.world_mut().resource_mut::<Game>().slot = Some(path.clone());
+    app.world_mut().resource_mut::<Sim>().skip_days(8 * 336);
+    let saved = snapshot(app.world().resource::<Sim>().world());
+    carry_out(&mut app, Order::Save);
+    app.world_mut().resource_mut::<Sim>().skip_days(5);
+    let kept = snapshot(app.world().resource::<Sim>().world());
+
+    carry_out(&mut app, Order::Load);
+    app.update();
+    let progress = app.world().resource::<Game>().loading();
+    let progress = progress.expect("eight years do not fit in one frame");
+    assert_eq!(progress.of, 9);
+    assert_eq!(count_of::<strata_bevy::game::LoadingRoot>(&mut app), 1);
+    assert_eq!(
+        snapshot(app.world().resource::<Sim>().world()),
+        kept,
+        "the game in play waits, and its days do not run"
+    );
+    // No panel opens under the sheet, and Escape goes back to the game in play.
+    tap(&mut app, KeyCode::KeyP);
+    assert!(!app.world().resource::<Panels>().is_open());
+    tap(&mut app, KeyCode::Escape);
+    app.update();
+    assert!(app.world().resource::<Game>().loading().is_none());
+    assert!(
+        !app.world().resource::<Game>().title.open,
+        "only the load is dropped"
+    );
+    assert_eq!(count_of::<strata_bevy::game::LoadingRoot>(&mut app), 0);
+    assert_eq!(app.world().resource::<Sim>().generation(), 0);
+
+    carry_out(&mut app, Order::Load);
+    let mut frames = 0;
+    app.update();
+    while app.world().resource::<Game>().loading().is_some() {
+        frames += 1;
+        assert!(frames < 5_000);
+        app.update();
+    }
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(snapshot(app.world().resource::<Sim>().world()), saved);
+}
+
+#[test]
+fn a_new_game_lasts_200_years_and_an_older_save_keeps_its_100() {
+    let mut app = app(42);
+    app.update();
+    let end = |app: &App| app.world().resource::<Sim>().world().end_month();
+    assert_eq!(end(&app), 2_400);
+    carry_out(
+        &mut app,
+        Order::Start {
+            seed: 7,
+            difficulty: Difficulty::Historical,
+        },
+    );
+    assert_eq!(end(&app), 2_400);
+    // A game saved before games had a length.
+    let old = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    let path = std::env::temp_dir().join(format!("strata-bevy-old-{}.bin", std::process::id()));
+    let bytes = strata_panels::save::encode(&old, &Default::default(), None);
+    std::fs::write(&path, bytes).unwrap();
+    app.world_mut().resource_mut::<Game>().slot = Some(path.clone());
+    carry_out(&mut app, Order::Load);
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(end(&app), 1_200);
+}
+
 /// A game with town charters gets a sixth town. The view must keep running, give that town a
 /// hall and houses, and put its people on the island. (Charters are not in the game yet: this
 /// loads a world that has them.)
@@ -584,4 +657,100 @@ fn the_view_keeps_running_when_a_hamlet_becomes_a_town() {
     }
     assert!(app.world().resource::<Sim>().world().town_count() > TOWN_COUNT);
     assert_eq!(count_of::<Camera3d>(&mut app), 1);
+}
+
+/// In a real game a town gains its market, workshop and chapel in the first season. The view
+/// must be seen to raise them: staked out when they appear, part built weeks later, finished
+/// after a season, and from then on unchanged until the years show.
+#[test]
+fn a_town_is_seen_to_raise_its_working_buildings() {
+    use strata_bevy::relief::ReliefMesh;
+    use strata_bevy::scenery::Houses;
+    use strata_bevy::seasons::Climate;
+    use strata_bevy::yard::{self, YardMesh, Yards};
+
+    let mut app = app(42);
+    // The game adds the drawing of the yards beside the island's; the bare test app does not.
+    app.add_plugins(yard::YardPlugin);
+    app.update();
+    app.world_mut().resource_mut::<Game>().founding = false;
+    // How many corners the yards' mesh has as drawn, and as it would be with every building
+    // of the moment finished and new.
+    let drawn = |app: &mut App| -> usize {
+        let world = app.world_mut();
+        let handle = world
+            .query_filtered::<&Mesh3d, With<YardMesh>>()
+            .iter(world)
+            .next()
+            .map(|mesh| mesh.0.clone());
+        handle
+            .and_then(|handle| world.resource::<Assets<Mesh>>().get(&handle))
+            .and_then(|mesh| mesh.attribute(Mesh::ATTRIBUTE_POSITION))
+            .map_or(0, |positions| positions.len())
+    };
+    let palette = strata_bevy::palette::Palette::load().unwrap();
+    let finished = |app: &App| -> usize {
+        let world = app.world().resource::<Sim>().world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (climate, houses) = (Climate::of(world), Houses::of(world));
+        let whole: ReliefMesh = yard::mesh(
+            terrain,
+            &palette,
+            &climate,
+            &houses,
+            &Yards::of(world),
+            None,
+        );
+        whole.positions.len()
+    };
+    let buildings = |app: &App| -> usize {
+        let yards = Yards::of(app.world().resource::<Sim>().world());
+        yards.towns.iter().map(|yard| yard.models().len()).sum()
+    };
+    // The view looks at the island before anything is gained: what was there stands whole.
+    for _ in 0..3 {
+        app.update();
+    }
+    let first = buildings(&app);
+    assert_eq!(
+        drawn(&mut app),
+        finished(&app),
+        "what was there at the start stands finished"
+    );
+    let mut day = 0;
+    while buildings(&app) == first {
+        app.world_mut().resource_mut::<Sim>().skip_days(1);
+        app.update();
+        day += 1;
+        assert!(day < 336, "seed 42 gains a market in its first year");
+    }
+    // The day they are gained they are not there whole: plots are staked out.
+    assert_ne!(
+        drawn(&mut app),
+        finished(&app),
+        "a gained building is not raised in a day"
+    );
+    // Through the season the works change fortnight by fortnight, and are never the whole.
+    let mut seen = vec![drawn(&mut app)];
+    for _ in 0..5 {
+        app.world_mut().resource_mut::<Sim>().skip_days(14);
+        app.update();
+        seen.push(drawn(&mut app));
+        assert_ne!(
+            *seen.last().unwrap(),
+            finished(&app),
+            "still going up at {seen:?}"
+        );
+    }
+    let stages: std::collections::BTreeSet<usize> = seen.iter().copied().collect();
+    assert!(stages.len() >= 4, "the works are seen to go on: {seen:?}");
+    // They are raised in the end: once the towns stop gaining buildings for a season the
+    // yards are drawn whole again. (Towns gain others meanwhile, each a season in the raising.)
+    let mut weeks = 0;
+    while drawn(&mut app) != finished(&app) {
+        app.world_mut().resource_mut::<Sim>().skip_days(14);
+        app.update();
+        weeks += 2;
+        assert!(weeks < 96, "the works never end");
+    }
 }

@@ -411,6 +411,11 @@
         "craft.automation",
         "agriculture.biotech",
         "medicine.t6"
+      ],
+      "longRequires": [
+        "craft.automation",
+        "agriculture.biotech",
+        "medicine.t5"
       ]
     },
     {

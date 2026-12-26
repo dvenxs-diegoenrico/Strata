@@ -42,6 +42,7 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     districts: false,
+    empty_hamlets: false,
     indexation: false,
     ecology: false,
     mint: false,

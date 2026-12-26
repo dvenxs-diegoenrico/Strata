@@ -9,7 +9,7 @@
 //! stored, a forecast is just next year's phase, and no other stream's rolls move. Towns still
 //! roll their own rain around the island's phase from the weather stream, as many rolls as before.
 //!
-//! Switched on per game (`CampaignOptions::climate`, layout-2 extra flag 26), from the second
+//! Switched on per game (`CampaignOptions::climate`, layout-2 extra flag 27), from the second
 //! year on (the first year's rain is drawn before a game's options are known).
 use super::*;
 use crate::rng::RngStreams;

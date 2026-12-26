@@ -36,7 +36,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 45] = [
+pub const LAYERS: [Layer; 46] = [
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -274,6 +274,12 @@ pub const LAYERS: [Layer; 45] = [
         ["state", "economy"]
     ),
     layer!(
+        "empty_hamlets",
+        empty_hamlets,
+        "Aldeas vacías: cuando un pueblo encoge, también se quedan vacías casas de sus aldeas",
+        ["hamlets"]
+    ),
+    layer!(
         "mint",
         mint,
         "Acuñación: un gobernante sin tesorería acuña moneda para el socorro y el pan sube para todos",
@@ -339,6 +345,7 @@ impl CampaignOptions {
         largesse: false,
         charters: false,
         districts: false,
+        empty_hamlets: false,
         indexation: false,
         ecology: false,
         mint: false,
@@ -387,6 +394,7 @@ impl CampaignOptions {
         largesse: true,
         charters: false,
         districts: false,
+        empty_hamlets: true,
         indexation: false,
         ecology: true,
         mint: false,
@@ -611,6 +619,7 @@ pub fn build(seed: u32, difficulty: Difficulty, options: CampaignOptions) -> Wor
 
 pub fn run_world(seed: u32, years: u32, difficulty: Difficulty, options: CampaignOptions) -> World {
     let mut world = build(seed, difficulty, options);
+    world.last_at_least(years).expect("a campaign at day 0");
     for _ in 0..years * DAYS_PER_YEAR {
         world.advance_day();
     }

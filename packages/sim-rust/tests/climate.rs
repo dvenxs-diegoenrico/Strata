@@ -95,7 +95,7 @@ fn the_island_hears_of_dry_years_and_of_the_rains_returning() {
         .all(|e| !(e.kind == EventKind::Weather && e.town.is_none())));
 }
 
-/// The rules ride in save layout 2 (extra flag bit 26) and a replay rebuilds the same weather.
+/// The rules ride in save layout 2 (extra flag bit 27) and a replay rebuilds the same weather.
 #[test]
 fn climate_survives_a_save() {
     for options in [ON, OFF] {
@@ -105,7 +105,7 @@ fn climate_survives_a_save() {
         }
         let bytes = replay::encode(&world);
         let extra = u32::from_le_bytes(bytes[28..32].try_into().unwrap());
-        assert_eq!(extra >> 26 & 1 == 1, options.climate);
+        assert_eq!(extra >> 27 & 1 == 1, options.climate);
         let (restored, fidelity) = replay::restore_checked(&bytes).unwrap();
         assert_eq!(fidelity, replay::Fidelity::Verified);
         let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());

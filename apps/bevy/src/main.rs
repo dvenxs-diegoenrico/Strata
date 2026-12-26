@@ -18,11 +18,21 @@ use std::path::PathBuf;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{save_to_disk, Screenshot, ScreenshotCaptured};
 use strata_bevy::camera::Orbit;
+use strata_bevy::catalog::{CatalogPlugin, Step, View};
+use strata_bevy::crisis::{CrisisPlugin, Preview, Signs};
+use strata_bevy::dressing::DressingPlugin;
 use strata_bevy::game::Game;
+use strata_bevy::hd2d::{Hd2dPlugin, HdLook};
+use strata_bevy::life::LifePlugin;
 use strata_bevy::look::LookPlugin;
+use strata_bevy::names::NamesPlugin;
 use strata_bevy::panels::Panels;
+use strata_bevy::relief;
 use strata_bevy::sim::{first_adult, Sim};
+use strata_bevy::wild::WildPlugin;
+use strata_bevy::yard::{self, Yard, YardPlugin};
 use strata_bevy::StrataPlugin;
+use strata_panels::menu::Order;
 use strata_panels::tutorial::Stage;
 use strata_panels::{Command, Kind};
 
@@ -40,6 +50,13 @@ struct Capture {
     distance: Option<f32>,
     town: Option<usize>,
     days: u32,
+    /// Days to skip once the view has looked at the island: what happens in them is seen
+    /// to happen, like a market that the town gains and raises (`--luego`).
+    then: u32,
+    /// Play with town charters on, so a crowded town's hamlet becomes a town (`--fueros si`).
+    charters: bool,
+    /// Look at this tile of the island instead of a town (`--casilla`).
+    tile: Option<usize>,
     panel: Option<Kind>,
     /// For `--panel obras`: found Puerto on its first site before opening the planner.
     found: bool,
@@ -48,6 +65,18 @@ struct Capture {
     welcome: bool,
     /// Distinct colors in the saved frame, once it arrives.
     colors: Option<usize>,
+    /// The HD-2D post pass (`--hd no` leaves it off, to compare).
+    hd: bool,
+    /// Show a group of the model kit on a plate instead of the island (`--catalogo`).
+    catalog: Option<View>,
+    /// Save this many drawings of the catalog's animation loop, one file each (`--animar`).
+    animate: u32,
+    /// Show every crisis sign in every town, to see the models in place (`--crisis si`).
+    crisis: bool,
+    /// Show every working building in every town, to see the models in place (`--oficios si`).
+    trades: bool,
+    /// Start loading the saved game, to show the sheet of a load under way.
+    load: bool,
 }
 
 fn main() -> AppExit {
@@ -77,12 +106,47 @@ fn main() -> AppExit {
             ..default()
         },
         LookPlugin,
+        Hd2dPlugin,
+        CrisisPlugin,
+        YardPlugin,
+        LifePlugin,
+        DressingPlugin,
+        WildPlugin,
+        NamesPlugin,
     ));
     if let Some(capture) = capture {
-        app.insert_resource(capture)
-            .add_systems(Update, capture_frame);
+        if capture.crisis {
+            app.insert_resource(Preview(Some(Signs::EVERY)));
+        }
+        if capture.trades {
+            app.insert_resource(yard::Preview(Some(Yard::FULL)));
+        }
+        if let Some(view) = capture.catalog {
+            app.add_plugins(CatalogPlugin(view));
+        }
+        app.insert_resource(HdLook {
+            enabled: capture.hd,
+        })
+        .insert_resource(capture)
+        .add_systems(Update, capture_frame);
     }
     app.run()
+}
+
+/// Frames between two drawings of a saved animation: time for the plate to be drawn again.
+const DRAWING_FRAMES: u32 = 6;
+
+/// `vista.png` as `vista_03.png`, for the drawings of an animation.
+fn numbered(path: &std::path::Path, drawing: u32) -> PathBuf {
+    let stem = path
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .unwrap_or("captura");
+    let extension = path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or("png");
+    path.with_file_name(format!("{stem}_{drawing:02}.{extension}"))
 }
 
 fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str> {
@@ -98,11 +162,20 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     distance: None,
                     town: None,
                     days: 0,
+                    then: 0,
+                    charters: false,
+                    tile: None,
                     panel: None,
                     menu: false,
                     found: false,
                     welcome: false,
                     colors: None,
+                    hd: true,
+                    catalog: None,
+                    animate: 0,
+                    crisis: false,
+                    trades: false,
+                    load: false,
                 })
             }
             "--panel" => {
@@ -133,6 +206,36 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     }
                 });
             }
+            "--catalogo" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                target.catalog = Some(View::from_key(&value).ok_or(
+                    "--catalogo: personajes, poses, naturaleza, edificios, herramientas, objetos, desastres, terrenos, animales, edades, parajes, tecnicas, eras, enseres, origenes, internet, automatizacion, atuendos, procesos o escala",
+                )?);
+                // The models are judged flat: no blur, vignette or cloud shade unless asked for.
+                target.hd = false;
+            }
+            "--pagina" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                let page = value
+                    .parse::<usize>()
+                    .ok()
+                    .filter(|n| *n >= 1)
+                    .ok_or("--pagina espera un número desde 1")?;
+                target.catalog = match target.catalog {
+                    Some(View::Group(group)) | Some(View::Page(group, _)) => {
+                        Some(View::Page(group, page - 1))
+                    }
+                    _ => return Err("--pagina va después de --catalogo con un grupo"),
+                };
+            }
+            "--hd" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                target.hd = match value.as_str() {
+                    "si" => true,
+                    "no" => false,
+                    _ => return Err("--hd espera si o no"),
+                };
+            }
             "--menu" | "--inicio" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 let on = match value.as_str() {
@@ -146,16 +249,73 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     target.welcome = on;
                 }
             }
-            "--cuadros" | "--distancia" | "--pueblo" | "--dias" => {
+            "--obra" | "--desgaste" => {
+                capture.as_ref().ok_or("usa --captura antes")?;
+                let most = if arg == "--obra" { 8 } else { 3 };
+                let n = value
+                    .parse::<u8>()
+                    .ok()
+                    .filter(|n| *n <= most)
+                    .ok_or("--obra espera de 0 a 8 y --desgaste de 0 a 3")?;
+                if arg == "--obra" {
+                    strata_bevy::kit::stages::preview_part(n);
+                } else {
+                    strata_bevy::kit::stages::preview_wear(n);
+                }
+            }
+            "--era" => {
+                capture.as_ref().ok_or("usa --captura antes")?;
+                let look = value
+                    .parse::<u8>()
+                    .ok()
+                    .filter(|look| (1..=7).contains(look))
+                    .ok_or("--era espera de 1 (Orígenes) a 7 (Horizonte): el aspecto de esa era")?;
+                strata_bevy::scenery::preview_look(look - 1);
+            }
+            "--crisis" | "--oficios" | "--cargar" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                let on = match value.as_str() {
+                    "si" => true,
+                    "no" => false,
+                    _ => return Err("--crisis, --oficios y --cargar esperan si o no"),
+                };
+                match arg.as_str() {
+                    "--crisis" => target.crisis = on,
+                    "--oficios" => target.trades = on,
+                    _ => target.load = on,
+                }
+            }
+            "--animar" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                target.animate = value
+                    .parse::<u32>()
+                    .ok()
+                    .filter(|count| (1..=48).contains(count))
+                    .ok_or("--animar espera cuántos dibujos guardar, de 1 a 48")?;
+            }
+            "--casilla" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                target.tile = Some(value.parse().map_err(|_| "--casilla espera un número")?);
+            }
+            "--fueros" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                target.charters = match value.as_str() {
+                    "si" => true,
+                    "no" => false,
+                    _ => return Err("--fueros espera si o no"),
+                };
+            }
+            "--cuadros" | "--distancia" | "--pueblo" | "--dias" | "--luego" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 let number = |message| value.parse::<u32>().map_err(|_| message);
                 match arg.as_str() {
                     "--cuadros" => target.frames = number("--cuadros espera un número")?,
                     "--pueblo" => {
-                        let town = number("--pueblo espera un número del 1 al 5")?;
+                        let town = number("--pueblo espera un número desde el 1")?;
                         target.town = Some(town.checked_sub(1).ok_or("--pueblo empieza en 1")? as usize);
                     }
                     "--dias" => target.days = number("--dias espera un número")?,
+                    "--luego" => target.then = number("--luego espera un número")?,
                     _ => {
                         target.distance =
                             Some(value.parse().map_err(|_| "--distancia espera un número")?)
@@ -164,7 +324,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si]",
+                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--luego N] [--fueros si] [--casilla N]",
                 )
             }
         }
@@ -181,11 +341,29 @@ fn capture_frame(
     mut game: ResMut<Game>,
     mut cameras: Query<&mut Orbit>,
     mut exit: MessageWriter<AppExit>,
+    mut step: Option<ResMut<Step>>,
     mut frame: Local<u32>,
 ) {
     *frame += 1;
+    if std::mem::take(&mut capture.charters) {
+        let options = strata_sim::campaign::CampaignOptions {
+            charters: true,
+            ..strata_sim::campaign::CampaignOptions::GAME
+        };
+        let seed = sim.world().seed();
+        sim.replace(strata_sim::demo_world::World::new_seeded_campaign(
+            seed,
+            strata_bevy::sim::FOUNDERS,
+            strata_sim::campaign::Difficulty::Gentle,
+            options,
+        ));
+    }
     if capture.days > 0 {
         sim.skip_days(std::mem::take(&mut capture.days));
+    }
+    // A few frames on, when everything has been drawn once, the rest of the days go by.
+    if *frame == FOUND_FRAME + 4 && capture.then > 0 {
+        sim.skip_days(std::mem::take(&mut capture.then));
     }
     // Founding builds a new camera, so the view is set again until it stands.
     let setting_view = *frame <= FOUND_FRAME + 2;
@@ -193,6 +371,9 @@ fn capture_frame(
         for mut orbit in &mut cameras {
             orbit.distance = distance;
         }
+    }
+    if *frame > FOUND_FRAME + 2 && std::mem::take(&mut capture.load) {
+        game.carry_out(Order::Load, &mut sim, &mut panels, 0.0);
     }
     if std::mem::take(&mut capture.menu) {
         game.title.open = true;
@@ -247,13 +428,44 @@ fn capture_frame(
             }
         }
     }
-    if *frame == capture.frames {
-        commands
-            .spawn(Screenshot::primary_window())
-            .observe(save_to_disk(capture.path.clone()))
-            .observe(count_colors);
+    if let Some(tile) = capture.tile.filter(|_| setting_view) {
+        let terrain = sim.world().campaign().map(|campaign| campaign.terrain());
+        if let Some(terrain) = terrain.filter(|terrain| tile < terrain.tiles.len()) {
+            let [x, z] = relief::center(terrain, tile % terrain.width, tile / terrain.width);
+            for mut orbit in &mut cameras {
+                orbit.focus = Vec3::new(x, relief::height(terrain, tile), z);
+            }
+        }
     }
-    if *frame >= capture.frames + 30 {
+    // An animation is saved one drawing at a time: set the step, give the plate a few frames to
+    // be drawn again, save `nombre_00.png`, and on to the next.
+    let drawings = capture.animate.max(1);
+    let last = capture.frames + (drawings - 1) * DRAWING_FRAMES;
+    if capture.animate > 0 && *frame >= capture.frames.saturating_sub(DRAWING_FRAMES) {
+        let ahead = *frame + DRAWING_FRAMES - capture.frames;
+        if ahead.is_multiple_of(DRAWING_FRAMES) && ahead / DRAWING_FRAMES < drawings {
+            if let Some(step) = step.as_mut() {
+                step.0 = Some(ahead / DRAWING_FRAMES);
+            }
+        }
+    }
+    if *frame >= capture.frames
+        && *frame <= last
+        && (*frame - capture.frames).is_multiple_of(DRAWING_FRAMES)
+    {
+        let drawing = (*frame - capture.frames) / DRAWING_FRAMES;
+        let path = if capture.animate > 0 {
+            numbered(&capture.path, drawing)
+        } else {
+            capture.path.clone()
+        };
+        let mut shot = commands.spawn(Screenshot::primary_window());
+        shot.observe(save_to_disk(path));
+        if *frame == last {
+            shot.observe(count_colors);
+        }
+    }
+    if *frame >= last + 30 {
         match capture.colors {
             Some(colors) if colors >= MIN_COLORS => {
                 exit.write(AppExit::Success);

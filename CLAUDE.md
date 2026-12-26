@@ -23,6 +23,11 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - `apps/bevy` the game (Bevy, default member since part 7 of `docs/BEVY_PORT.md`); it runs the same sim
   through `CampaignOptions::GAME`, its panels come from `packages/panels`. Its CI job is separate (tests,
   one software-GPU frame and the browser build); the rust job excludes it.
+  The view has one look per era (`kit/forms.rs`, look = era index 0-6; the kit's own `building_`/`prop_` models are look 1):
+  whatever a town draws needs a form in every era or a reason in `TIMELESS`, and a test enforces it. `--era 1-7` previews one.
+  Rule: nothing a town draws is left behind by its era. Every building and object the view sets down has a form per later
+  look (`kit/forms.rs`: `FORMS`, or a model `era<look>_<name>`) or is listed in `TIMELESS` with the reason; a test scans the
+  drawing code, so a new object in neither list fails. People change up close (`kit/figures.rs`) and far away (`wardrobe.rs`).
 - `tools/strata` the `cargo strata` launcher: play, test, simulate, package, art pipeline.
 - `data/` game content as JSON (`world/`, `people/`, `art/`). Never hard-code content in Rust.
 - `assets/` packed art (`raw_generated/` and `packed/` are pipeline output; `hand_refined/<id>.png`
@@ -63,7 +68,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   evaders. Layout-2 extra flag bit 5, needs `land`; career choices use tag 205. Off in the game and out of `all`.
 - `src/audit/` + `bin/strata-audit.rs` headless balance audit: multi-seed runs (`--parallel` gives the same bytes as
   sequential), `--verify-determinism`, endings classified from registry thresholds, dead/dominant flags (<2 % / >65 %),
-  `audit_report.json`. Runs stop at year 100 (`END_MONTH`). With promoted towns it adds a census
+  `audit_report.json`. Runs stop at year 200 (`MAX_YEARS`; 100 by default). With promoted towns it adds a census
   (`audit/census.rs`): events by kind per 1000 person-years, founding against promoted towns. Baseline reports live in `docs/audit/`.
   `audit/life.rs` + `bin/strata-crisis.rs` measure career mobility across generations, laws, hazard repair and
   cause-chain depth, and list the largest crisis threads; `chains.rs` walks event causes up and down (read-only).
@@ -112,6 +117,12 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `husbandry`, flag 14): herds give food monthly and meat in famines, as market grain. Wounds (`campaign/wounds.rs`, option
   `wounds`, flag 15, stream `campaign.wounds`): survivors of a fire or an eruption can get the `Wound` condition, linked to
   the disaster. All three on in the game and `all`; data in `data/world/{building,husbandry,wounds}.json`.
+- Game length (`campaign/length.rs`, layout-2 extra flag 20 plus one header word with the last month): a game ends at year
+  100 (`END_MONTH`) unless `World::use_end_month(LONG_END_MONTH)` makes it 200 before its first day. Rules ask
+  `Campaign::end_day`, never a constant. In a long game an era can ask for other techniques (`longRequires` in
+  `discoveries.json`: the automation era needs medicine T5, not T6). The game starts 200-year games
+  (`apps/bevy/src/sim.rs`, since 2026-12-26); a loaded save keeps its own length. A load replays the whole game, so it goes
+  in steps (`replay::Loading`, `save::Loading`) and `game::step_load` draws its progress. The tools play a long game only when `--years` is over 100.
 - Price signal (`campaign/economy.rs`, `market::step_to_cover`, `priceSignal` in `data/world/economy.json`, option
   `price_signal`, layout-2 extra flag 18, needs `economy`): the weekly quote moves towards floor × 180 / days of grain in
   store, with its own ceiling, instead of asking for grain until next summer (which pinned every game at 68). Off in the
@@ -129,18 +140,21 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   flag 22, event `Ecology`): fish stocks and woods regrow on a logistic curve. Over-fishing thins the catch and leads to a
   closed season (veda) until the stock returns; woods give firewood and timber, burn with town fires, and bare slopes
   raise flood chance. No dice. On in the game and `all`.
+- Empty hamlets (`campaign/scene.rs`, option `empty_hamlets`, layout-2 extra flag 26, needs hamlets): when a town shrinks, its
+  hamlets lose their share of the houses too (never the last one), and new houses fill the plots that wore away. It changes who
+  pays for repairs, so it is a rule. On in the game and `all` since 2026-12-26.
 - Disease ecology (`campaign/diseases.rs`, `data/world/diseases.json`, option `diseases`, layout-2 extra flag 24, needs
   epidemics): five named diseases (pox, flux, marsh fever, plague, lung sickness), each with its cause (afar, floods and
   crowding, wet land, full granaries, winter and thin woods), spread, deaths and immunity; chance scales with people; the
   island's medicine tiers treat them. Rolls come from the epidemic stream. On in the game and `all`.
-- Climate cycles (`campaign/climate.rs`, `data/world/climate.json`, option `climate`, layout-2 extra flag 26): the
+- Climate cycles (`campaign/climate.rs`, `data/world/climate.json`, option `climate`, layout-2 extra flag 27): the
   island's rain follows an irregular 3-7 year cycle ending in one or two dry years, so droughts come together; the wet
   year after brings floods and marsh fever. `climate_year(seed, year)` is pure (own stream `campaign.climate`, nothing
   stored). **Off in the game and out of `all`**: it should go in with indexation (PROGRESS, 2026-12-26).
-- Layout-2 extra flag bits are assigned on main, first come: 0-18 and 21-26 are taken on main (16 is `largesse`, kept there by the user's
-  decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`; 26 `climate`). Spoken for on branches: 19 `arable`, 20 game
-  length (its frozen save uses it). Branches that planned bit 16 (`price_signal`, `arable`, the hamlet-to-town promotion) take
-  17 and up, in the order they reach main; check `replay/format2.rs` on main before choosing.
+- Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
+  decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
+  `empty_hamlets`, 27 `climate`. Spoken for on branches: 19 `arable`. Other branches take the next free bit, in the order they reach main; check
+  `replay/format2.rs` on main before choosing.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
 
@@ -219,7 +233,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--ecology`, `--diseases`, `--climate`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

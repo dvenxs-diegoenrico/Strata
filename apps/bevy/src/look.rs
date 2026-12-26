@@ -9,6 +9,7 @@
 use bevy::asset::embedded_asset;
 use bevy::camera::RenderTarget;
 use bevy::core_pipeline::prepass::{DepthPrepass, NormalPrepass};
+use bevy::ecs::system::SystemParam;
 use bevy::image::ImageSampler;
 use bevy::pbr::{Material, MaterialPlugin};
 use bevy::prelude::*;
@@ -21,6 +22,7 @@ use bevy::ui::IsDefaultUiCamera;
 use bevy::window::PrimaryWindow;
 
 use crate::camera::{self, Orbit};
+use crate::hd2d::{Hd2d, Hd2dMaterial};
 use crate::palette::Swatch;
 
 /// Size of one art pixel on screen, in screen pixels.
@@ -66,6 +68,8 @@ pub struct ToonLook {
     /// Ground detail: xy one atlas cell in sheet coordinates, z texels per world unit,
     /// w how strongly the pattern shows (0 flat palette color, 1 full).
     pub detail: Vec4,
+    /// HD effects (set by `hd2d`): x water glints (0 off, 1 on), y strength of drifting cloud shade.
+    pub fx: Vec4,
 }
 
 #[derive(Asset, TypePath, AsBindGroup, Clone, Debug)]
@@ -76,6 +80,14 @@ pub struct ToonMaterial {
     #[texture(1)]
     #[sampler(2)]
     pub atlas: Option<Handle<Image>>,
+    /// HD water normal map, for the glints on water tiles (`hd2d` fills it in).
+    #[texture(3)]
+    #[sampler(4)]
+    pub water: Option<Handle<Image>>,
+    /// HD cloud shade mask, scrolled over the ground (`hd2d` fills it in).
+    #[texture(5)]
+    #[sampler(6)]
+    pub clouds: Option<Handle<Image>>,
 }
 
 impl Material for ToonMaterial {
@@ -101,8 +113,11 @@ impl ToonMaterial {
                 season: Vec3::ONE.extend(0.0),
                 snow: Vec4::new(0.86, 0.9, 0.93, 1.0),
                 detail: Vec4::new(0.0, 0.0, crate::atlas::TEXELS_PER_UNIT, 0.0),
+                fx: Vec4::ZERO,
             },
             atlas: None,
+            water: None,
+            clouds: None,
         }
     }
 
@@ -167,6 +182,11 @@ impl PixelGrid {
         (snapped, fraction)
     }
 
+    /// The point of the small image shown at `cursor` when the big image hangs from `corner`.
+    pub fn under(cursor: Vec2, corner: Vec2) -> Vec2 {
+        (cursor - corner) / PIXEL as f32
+    }
+
     /// Where the big image goes on screen, in screen pixels from the top left, so that the
     /// dropped fraction slides the picture back to where the true camera would see it.
     pub fn offset(fraction: Vec2) -> Vec2 {
@@ -175,6 +195,34 @@ impl PixelGrid {
             -margin - fraction.x * PIXEL as f32,
             -margin + fraction.y * PIXEL as f32,
         )
+    }
+}
+
+/// The mouse over the 3D island. The camera draws into the small image, not the window, so a point
+/// of the window is first carried to the art pixel shown under it.
+#[derive(SystemParam)]
+pub struct Aim<'w, 's> {
+    windows: Query<'w, 's, &'static Window, With<PrimaryWindow>>,
+    cameras: Query<'w, 's, (&'static Camera, &'static GlobalTransform), With<Camera3d>>,
+    screens: Query<'w, 's, &'static Node, With<PixelScreen>>,
+}
+
+impl Aim<'_, '_> {
+    /// Where the cursor is in physical pixels, as the interface's boxes are measured.
+    pub fn on_paper(&self) -> Option<Vec2> {
+        self.windows.iter().next()?.physical_cursor_position()
+    }
+
+    /// The ray from the camera through what the cursor points at.
+    pub fn ray(&self) -> Option<Ray3d> {
+        let cursor = self.windows.iter().next()?.cursor_position()?;
+        let (camera, transform) = self.cameras.iter().next()?;
+        let at = match self.screens.iter().next().map(|node| (node.left, node.top)) {
+            Some((Val::Px(left), Val::Px(top))) => PixelGrid::under(cursor, Vec2::new(left, top)),
+            // Without the pixel look the camera draws straight into the window.
+            _ => cursor,
+        };
+        camera.viewport_to_world(transform, at).ok()
     }
 }
 
@@ -200,13 +248,16 @@ fn new_target(grid: PixelGrid) -> Image {
     image
 }
 
+/// The window in the units the interface is laid out in. On a dense screen each one is several
+/// physical pixels; counting those would draw the picture that many times too big.
 fn window_size(window: &Window) -> UVec2 {
-    UVec2::new(window.physical_width(), window.physical_height()).max(UVec2::ONE)
+    window.size().ceil().as_uvec2().max(UVec2::ONE)
 }
 
 fn setup_pixel_view(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
+    mut passes: ResMut<Assets<Hd2dMaterial>>,
     windows: Query<&Window, With<PrimaryWindow>>,
     cameras: Query<Entity, With<Orbit>>,
     clear: Res<ClearColor>,
@@ -238,7 +289,10 @@ fn setup_pixel_view(
     ));
     commands.spawn((
         PixelScreen,
-        ImageNode::new(image.clone()),
+        MaterialNode(passes.add(Hd2dMaterial {
+            hd: Hd2d::neutral(grid.size),
+            scene: image.clone(),
+        })),
         Node {
             position_type: PositionType::Absolute,
             left: px(PixelGrid::offset(Vec2::ZERO).x),
@@ -365,6 +419,86 @@ mod tests {
             let shift = to_pixels(camera, grid, fov, landmark) - first;
             let off_grid = (shift - shift.round()).abs().max_element();
             assert!(off_grid < 0.01, "frame {frame}: shift {shift}");
+        }
+    }
+
+    #[test]
+    fn a_dense_screen_shows_the_whole_picture_too() {
+        for scale in [1.0, 1.5, 2.0, 3.0] {
+            let mut window = Window::default();
+            window.resolution.set_scale_factor(scale);
+            window.resolution.set(1280.0, 864.0);
+            // The interface measures its boxes in these units, whatever the screen's density.
+            let shown = PixelGrid::for_window(window_size(&window)).size * PIXEL;
+            let spare = shown.as_vec2() - Vec2::new(1280.0, 864.0);
+            let most = (2 * MARGIN + 1) * PIXEL;
+            assert!(spare.min_element() >= 0.0 && spare.max_element() <= most as f32);
+        }
+    }
+
+    #[test]
+    fn the_mouse_points_at_what_is_drawn_under_it() {
+        use bevy::camera::CameraProjection;
+        use bevy::ecs::system::SystemState;
+        use bevy::window::WindowResolution;
+
+        let grid = grid();
+        let mut orbit = Orbit::new(Vec2::new(48.0, 36.0));
+        orbit.distance = 25.0;
+        orbit.focus += Vec3::new(0.21, 0.0, 0.08);
+        let fov = camera::FIELD_OF_VIEW;
+        let (snapped, fraction) = grid.snap(orbit.transform(), orbit.distance, fov);
+        let corner = PixelGrid::offset(fraction);
+        let mut world = World::new();
+        let mut lens = PerspectiveProjection {
+            fov,
+            aspect_ratio: grid.size.x as f32 / grid.size.y as f32,
+            ..default()
+        };
+        lens.update(grid.size.x as f32, grid.size.y as f32);
+        let mut camera = Camera::default();
+        camera.computed.clip_from_view = lens.get_clip_from_view();
+        camera.computed.target_info = Some(bevy::camera::RenderTargetInfo {
+            physical_size: grid.size,
+            scale_factor: 1.0,
+        });
+        let place = GlobalTransform::from(snapped);
+        let marks = [
+            Vec3::ZERO,
+            Vec3::new(3.0, 0.0, 1.5),
+            Vec3::new(-4.0, 0.0, -2.0),
+        ]
+        .map(|step| orbit.focus + step);
+        // Where the player sees each mark: its art pixel, shown big from the image's corner.
+        let seen = marks
+            .map(|mark| corner + camera.world_to_viewport(&place, mark).unwrap() * PIXEL as f32);
+        world.spawn((Camera3d::default(), camera, place));
+        world.spawn((
+            PixelScreen,
+            Node {
+                left: px(corner.x),
+                top: px(corner.y),
+                ..default()
+            },
+        ));
+        let window = Window {
+            resolution: WindowResolution::new(1280, 864),
+            ..default()
+        };
+        let window = world.spawn((window, PrimaryWindow)).id();
+        for (mark, at) in marks.into_iter().zip(seen) {
+            world
+                .get_mut::<Window>(window)
+                .unwrap()
+                .set_cursor_position(Some(at));
+            let mut state = SystemState::<Aim>::new(&mut world);
+            let ray = state
+                .get(&world)
+                .unwrap()
+                .ray()
+                .expect("the cursor is on the window");
+            let off = (mark - ray.origin).cross(*ray.direction).length();
+            assert!(off < 0.02, "the ray misses {mark} by {off}");
         }
     }
 
