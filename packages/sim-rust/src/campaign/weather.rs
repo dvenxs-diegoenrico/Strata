@@ -1,6 +1,5 @@
 use super::{
-    Campaign, EventKind, Input, World, DAYS_PER_YEAR, END_DAY, MAX_INPUTS, MAX_TOWNS, TOWN_COUNT,
-    TOWN_NAMES,
+    Campaign, EventKind, Input, World, DAYS_PER_YEAR, MAX_INPUTS, MAX_TOWNS, TOWN_COUNT, TOWN_NAMES,
 };
 use crate::{
     calendar::DAYS_PER_WEEK,
@@ -176,7 +175,7 @@ impl Campaign {
     pub fn drought_watch(&self, town: usize) -> Option<DroughtWatch> {
         let yield_percent = self.weather_status(town)?.next_effective_yield;
         (yield_percent < DRY_CLIMATE
-            && self.weather.next_day <= END_DAY
+            && self.weather.next_day <= self.end_day
             && self.weather.next_day.saturating_sub(self.day) <= WARNING_DAYS)
             .then_some(DroughtWatch {
                 starts_on: self.weather.next_day,

@@ -14,7 +14,10 @@ pub const TOWN_COUNT: usize = 5;
 /// Town slots an island can fill: the founding towns plus hamlets promoted to towns. Per-town
 /// state is sized by this; the slots past `World::town_count` are empty.
 pub const MAX_TOWNS: usize = 12;
+/// The last month of a classic game, 100 years, and of the monthly engine.
 pub const END_MONTH: u32 = 1_200;
+/// The last month of a long game, 200 years (`campaign/length.rs`).
+pub const LONG_END_MONTH: u32 = 2_400;
 /// Names by slot: the five founding towns, then the names promoted towns take in order.
 pub const TOWN_NAMES: [&str; MAX_TOWNS] = [
     "Puerto",
@@ -369,7 +372,7 @@ impl World {
         self.deaths
     }
     pub fn finished(&self) -> bool {
-        self.month >= END_MONTH || self.living.is_empty()
+        self.month >= self.end_month() || self.living.is_empty()
     }
 
     pub fn villager(&self, town: usize, advance_from: Option<usize>) -> Option<usize> {

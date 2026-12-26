@@ -119,7 +119,7 @@ const LAND_CAREER_TAG: u8 = 204;
 /// A career choice in a game with office ladders: nineteen ladders need 5 bits.
 const OFFICE_CAREER_TAG: u8 = 205;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
-pub const MAX_SAVE_BYTES: usize = format2::HEADER_BYTES + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
+pub const MAX_SAVE_BYTES: usize = format2::HEADER_BYTES + 4 + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Order {
@@ -546,6 +546,8 @@ struct Save<'a> {
     largesse: bool,
     charters: bool,
     revision: u8,
+    /// The last month of the game (`campaign/length.rs`); only layout 2 can record another.
+    end_month: u32,
     seed: u32,
     founders: u32,
     target_tick: u32,
@@ -690,6 +692,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         largesse: false,
         charters: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
+        end_month: END_MONTH,
         seed,
         founders,
         target_tick: word(&data[20..]),
@@ -724,6 +727,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         largesse,
         charters,
         revision,
+        end_month,
         seed,
         founders,
         target_tick,
@@ -796,7 +800,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
     };
     let max_orders = if daily { MAX_INPUTS } else { MAX_ORDERS };
     if !(TOWN_COUNT as u32..=MAX_LIVING).contains(&founders)
-        || !valid_tick(target_tick, END_MONTH * HOURS_PER_MONTH, cadence)
+        || !valid_tick(target_tick, end_month * HOURS_PER_MONTH, cadence)
         || records.len() / record_bytes > max_orders
     {
         return Err("Población o fecha de partida inválida.");
@@ -857,6 +861,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
             .campaign_mut_for_replay()
             .ok_or("Archivo de partida inválido.")?
             .set_balance_revision(revision)?;
+        world.use_end_month(end_month)?;
         if era_rules {
             world
                 .campaign_mut_for_replay()
