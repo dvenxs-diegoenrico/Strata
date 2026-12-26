@@ -7,7 +7,7 @@
 //! binary measures that around it. Integer arithmetic only, so results match on every platform.
 use crate::campaign::{CampaignOptions, Difficulty, RANKS};
 use crate::chains::{self, DepthStats};
-use crate::demo_world::{World, TOWN_COUNT};
+use crate::demo_world::World;
 use crate::hash::Hasher;
 use crate::lab::{self, Metrics, DAYS_PER_YEAR};
 
@@ -201,7 +201,7 @@ fn politics(world: &World) -> Politics {
     let polity = c.polity_totals();
     let mut sets = Vec::new();
     let (mut legitimacy, mut seated) = (0u64, 0u64);
-    for town in 0..TOWN_COUNT {
+    for town in 0..world.town_count() {
         if let Some(seat) = c.seat(town) {
             sets.push(seat.laws);
             legitimacy += u64::from(seat.legitimacy);
@@ -349,7 +349,7 @@ mod tests {
         assert!(m.peak_ranks.iter().sum::<u64>() > 0, "careers are on");
         assert!(m.above_parent + m.same_as_parent + m.below_parent <= m.peak_ranks.iter().sum());
         assert!(a.hazards.homes_rebuilt <= a.hazards.homes_destroyed);
-        assert!((1..=TOWN_COUNT as u64).contains(&a.politics.distinct_law_sets));
+        assert!((1..=crate::demo_world::TOWN_COUNT as u64).contains(&a.politics.distinct_law_sets));
         assert!(a.json().starts_with("{\"seed\":3,"));
     }
 

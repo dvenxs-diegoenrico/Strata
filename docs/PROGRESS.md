@@ -12,15 +12,23 @@ pide técnicas sostenidas en algún pueblo, y ninguno las sostenía.
 aprenden juntos: su gente sigue comerciando, casándose y estudiando entre sí, así que cada pueblo de la comarca gana
 el saber de toda ella. Sin pueblos ascendidos no hace nada, y las partidas sin cartas no cambian.
 
-**Medido** (50 semillas × 100 años, mapa del juego, determinismo idéntico; `docs/audit/game_map_charters_2026-12-26.*`):
+**Medido** (50 semillas × 100 años, mapa del juego; `docs/audit/game_map_charters_districts_2026-12-26.*`). La columna
+«antes» es la de la sesión de reglas de era, que el mismo día corrigió la auditoría para vigilar todos los pueblos en uso
+y no solo los cinco fundadores (entrada siguiente); la tercera es el código de esta entrada con esa auditoría corregida.
 
 | | Sin cartas | Cartas, antes | Cartas, con comarcas |
 |---|---|---|---|
 | Era de la red eléctrica / de internet (‰ de semillas) | 900 / 260 | 440 / 0 | 920 / 280 |
 | Población mediana | 2563 | 3694 | 3731 |
-| Continuidad / guerra civil / ciclo de motines / hambruna (‰) | 280 / 340 / 260 / 100 | 280 / 460 / 100 / 120 | 300 / 340 / 180 / 140 |
+| Guerra civil como final (‰) | 340 | 780 | 940 |
+| Continuidad como final (‰) | 280 | — | 0 |
 | Motines / destituciones / guerras (mediana) | 25 / 8 / 10 | 60 / 19 / 16 | 64 / 20 / 17 |
 | Riqueza mediana por hogar | 1072 | 527 | 523 |
+
+**Lo que dice la medida corregida.** El saber ya no retrocede, pero con cartas casi todas las partidas (94 %) acaban
+con algún pueblo en guerra civil y ninguna en continuidad. Mi primera auditoría de las cartas daba 460 ‰ y 280 ‰ porque
+solo vigilaba mes a mes a los cinco fundadores: los pueblos nuevos contaban siempre como «continuidad». El final toma
+el peor pueblo de hasta doce, así que parte es aritmética, pero no explica pasar de 340 a 940.
 
 **Paneles** (`packages/panels`). Gobierno, Decretos, Abasto y el Inspector tienen una pestaña por pueblo en uso
 (`world.town_count()`), y sus listas de pueblos donantes, vecinos y destinos de traslado también. Las rutas de mar y las
@@ -35,12 +43,41 @@ nueva: carga un mundo con cartas y un sexto pueblo y la vista sigue corriendo.
 - Los archivos de la escena 3D (`scenery`, `people`, `seasons` y los nuevos `crisis`, `yard`, `dressing`) están muy
   cambiados en la rama de la sesión de modelos, que aún no está en main. Se le mandó el mismo cambio para que lo aplique
   allí; hasta que esa rama lo tenga, mezclarla devolvería la vista a cinco pueblos.
-- Sigue fuera del juego. Queda la turbulencia: motines, destituciones y guerras son más del doble que sin cartas y la
-  riqueza mediana es la mitad. No está separado cuánto es aritmética (más pueblos) y cuánto es real.
+- Sigue fuera del juego, y con más razón: los pueblos nuevos son inestables. Motines, destituciones y guerras son más
+  del doble que sin cartas, la riqueza mediana es la mitad y el final de guerra civil pasa de 340 ‰ a 940 ‰. No está
+  investigado por qué (pueblos pequeños con gobernante nuevo, poca tesorería, hogares más pobres).
 - El censo, la crónica y las historias nombran al pueblo por su hueco (`TOWN_NAMES`), que ya tiene doce nombres.
 
-**Siguiente.** Separar la turbulencia (¿los pueblos nuevos se amotinan más que los fundadores, o solo hay más?) antes de
-decidir si las cartas entran en el juego.
+**Siguiente.** Averiguar por qué los pueblos nuevos caen en guerra civil (medir descontento y legitimidad de los pueblos
+ascendidos contra los fundadores, mes a mes) antes de pensar en activar las cartas en el juego.
+## La auditoría ve los pueblos nuevos (cartas)
+
+**Fallo.** Con `charters`, el bucle mensual de la auditoría (`src/audit/mod.rs`) solo miraba los cinco pueblos fundadores, pero
+los finales se leían para todos los pueblos en uso: los pueblos 6-12 salían siempre «continuidad». Lo mismo pasaba con las
+fechas de técnicas, las leyes de era y técnicas finales, el hash de determinismo y los conjuntos de leyes de
+`audit/life.rs`. Ahora todos recorren los pueblos en uso. Sin `charters` la auditoría da los mismos bytes (8 semillas; solo
+cambian los tiempos de reloj).
+
+**Auditoría de cartas, otra vez** (50 semillas, mapa del juego, `all,charters`; `docs/audit/game_map_charters_towns_2026-12-26.*`,
+junto al informe anterior, que solo contaba los fundadores):
+
+| Final (‰ de semillas) | Antes (solo fundadores) | Ahora (todos los pueblos) |
+|---|---|---|
+| Guerra civil | 460 | 780 |
+| Hambruna | 120 | 100 |
+| Destitución | 40 | 60 |
+| Ciclo de motines | 100 | 60 |
+| Continuidad | 280 | 0 |
+
+No es solo que doce pueblos den más ocasiones de acabar mal. Por pueblo, los promovidos acaban mal la mitad de las veces
+(164 de 327: 92 ciclos de motines, 55 guerras civiles, 13 hambrunas, 4 destituciones), y los fundadores menos de uno de
+cada cinco (45 de 250). Los pueblos nuevos son pequeños, sin reservas ni legitimidad asentada: ahí se concentran los
+motines.
+
+**Sobre las eras.** La sesión de las aldeas vio que con cartas la isla llega mucho menos a las eras tardías y supuso que los
+pueblos pequeños pierden técnicas. Pero la era de la isla solo pide que cada técnica la tenga algún pueblo
+(`settle_era`): un pueblo nuevo puede sumar, nunca restar. La caída tiene que venir de los fundadores, que saben menos
+(más pequeños tras la partida de colonos, o con menos contacto por las guerras). Sin medir todavía.
 
 ## Cartas de pueblo: una aldea crecida se hace pueblo (capa `charters`, bandera 17; fuera del juego y de «all»)
 
