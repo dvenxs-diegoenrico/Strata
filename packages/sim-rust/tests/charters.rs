@@ -205,3 +205,40 @@ fn player_orders_refuse_a_town_slot_that_is_not_in_use() {
     let anyone = world.people().next().unwrap().0;
     assert!(world.relocate_household(anyone, empty).is_err());
 }
+
+/// A town and the towns chartered out of it learn as one district, so a charter does not shrink
+/// what they know: a promoted town keeps pace with the town it left.
+#[test]
+fn a_promoted_town_shares_the_learning_of_its_district() {
+    let world = game(42, 100, ON);
+    let campaign = world.campaign().unwrap();
+    let mut compared = 0;
+    for charter in campaign.charters() {
+        let root = campaign.district(charter.town);
+        assert!(
+            root < TOWN_COUNT,
+            "a district is named after a founding town"
+        );
+        assert_eq!(root, campaign.district(charter.parent));
+        // Ten years on, with people of its own, it knows most of what its parent knows.
+        if campaign.day() < charter.day + 10 * DAYS || world.towns()[charter.town].population < 30 {
+            continue;
+        }
+        let (own, parent) = (
+            campaign.field_knowledge(charter.town),
+            campaign.field_knowledge(charter.parent),
+        );
+        for (&(field, a), &(_, b)) in own.iter().zip(parent.iter()) {
+            assert!(
+                u64::from(a) * 10 >= u64::from(b) * 6,
+                "{} knows {a} of {field}, its parent {b}",
+                TOWN_NAMES[charter.town]
+            );
+        }
+        compared += 1;
+    }
+    assert!(compared > 0, "no promoted town was old enough to compare");
+    for town in 0..TOWN_COUNT {
+        assert_eq!(campaign.district(town), town);
+    }
+}

@@ -1,13 +1,15 @@
 //! El inspector de desarrollo: los números que la simulación lleva de un pueblo o de una casilla
 //! (agua, lluvia, rendimiento, suelo), como el inspector del juego de macroquad.
-use strata_sim::demo_world::{World, TOWN_COUNT, TOWN_NAMES};
+use strata_sim::demo_world::{World, TOWN_NAMES};
 use strata_sim::terrain::Freshwater;
 
 use crate::settlement::tile_name;
 use crate::sheet::{Item, Sheet, Tone};
 
-/// The last tab reads a tile; the ones before it, the towns.
-pub const TILE: usize = TOWN_COUNT;
+/// The last tab reads a tile; the ones before it, the towns in use.
+pub fn tile_tab(world: &World) -> usize {
+    world.town_count()
+}
 
 fn or_far(value: Option<u8>) -> String {
     value.map_or("—".into(), |n| n.to_string())
@@ -118,19 +120,20 @@ pub fn sheet(world: &World, tab: usize, tile: Option<usize>) -> Sheet {
     sheet.subtitle = format!("Semilla {} · tick {}", world.seed(), world.tick());
     sheet.tabs = TOWN_NAMES
         .iter()
-        .take(TOWN_COUNT)
+        .take(world.town_count())
         .map(|name| name.to_string())
         .chain(["Casilla".to_string()])
         .collect();
-    sheet.tab = tab.min(TILE);
-    let reading = if tab >= TILE {
+    let tile_tab = tile_tab(world);
+    sheet.tab = tab.min(tile_tab);
+    let reading = if tab >= tile_tab {
         tile.and_then(|index| tile_fields(world, index))
     } else {
         town_fields(world, tab).map(|fields| (TOWN_NAMES[tab].to_string(), fields))
     };
     let Some((title, fields)) = reading else {
         sheet.line(
-            if tab >= TILE {
+            if tab >= tile_tab {
                 "Pulsa una casilla de la isla."
             } else {
                 "Esta partida no lleva estos datos."

@@ -1,5 +1,47 @@
 # STRATA — progress log
 
+## Cartas de pueblo: por qué retrocedía el saber, y paneles y vista con más de cinco pueblos
+
+**Por qué retrocedía.** El saber se gana por pueblo, con su propia gente (adultos, oficios, estudiosos, lectores), y cada
+técnica pide una cantidad fija. Una carta se lleva la cuarta parte de la gente, así que el pueblo madre gana menos
+saber cada año y deja de sostener las técnicas tardías; el pueblo nuevo, más pequeño, tampoco llega. Semilla 42: el
+saber agrario de Puerto bajaba de 16 517 a 6 245 tras dos cartas, y el de Cenizal de 18 807 a 10 291 tras tres. La era
+pide técnicas sostenidas en algún pueblo, y ninguno las sostenía.
+
+**Arreglo** (`discoveries.rs`, `Campaign::district`). Un pueblo y los pueblos que salieron de él forman una comarca y
+aprenden juntos: su gente sigue comerciando, casándose y estudiando entre sí, así que cada pueblo de la comarca gana
+el saber de toda ella. Sin pueblos ascendidos no hace nada, y las partidas sin cartas no cambian.
+
+**Medido** (50 semillas × 100 años, mapa del juego, determinismo idéntico; `docs/audit/game_map_charters_2026-12-26.*`):
+
+| | Sin cartas | Cartas, antes | Cartas, con comarcas |
+|---|---|---|---|
+| Era de la red eléctrica / de internet (‰ de semillas) | 900 / 260 | 440 / 0 | 920 / 280 |
+| Población mediana | 2563 | 3694 | 3731 |
+| Continuidad / guerra civil / ciclo de motines / hambruna (‰) | 280 / 340 / 260 / 100 | 280 / 460 / 100 / 120 | 300 / 340 / 180 / 140 |
+| Motines / destituciones / guerras (mediana) | 25 / 8 / 10 | 60 / 19 / 16 | 64 / 20 / 17 |
+| Riqueza mediana por hogar | 1072 | 527 | 523 |
+
+**Paneles** (`packages/panels`). Gobierno, Decretos, Abasto y el Inspector tienen una pestaña por pueblo en uso
+(`world.town_count()`), y sus listas de pueblos donantes, vecinos y destinos de traslado también. Las rutas de mar y las
+islas se leen de la partida (`supply::sea_days`, `Campaign::island`). `inspector::TILE` pasa a ser
+`inspector::tile_tab(world)`: la pestaña de casilla va después del último pueblo.
+
+**Vista de Bevy** (en main). `Houses`, `Places` y `Climate` tienen sitio para doce pueblos y recorren los que hay; un
+hueco sin usar no está ni seco ni poblado. El pueblo nuevo tiene plaza, casas y gente caminando. Prueba sin ventana
+nueva: carga un mundo con cartas y un sexto pueblo y la vista sigue corriendo.
+
+**Límites.**
+- Los archivos de la escena 3D (`scenery`, `people`, `seasons` y los nuevos `crisis`, `yard`, `dressing`) están muy
+  cambiados en la rama de la sesión de modelos, que aún no está en main. Se le mandó el mismo cambio para que lo aplique
+  allí; hasta que esa rama lo tenga, mezclarla devolvería la vista a cinco pueblos.
+- Sigue fuera del juego. Queda la turbulencia: motines, destituciones y guerras son más del doble que sin cartas y la
+  riqueza mediana es la mitad. No está separado cuánto es aritmética (más pueblos) y cuánto es real.
+- El censo, la crónica y las historias nombran al pueblo por su hueco (`TOWN_NAMES`), que ya tiene doce nombres.
+
+**Siguiente.** Separar la turbulencia (¿los pueblos nuevos se amotinan más que los fundadores, o solo hay más?) antes de
+decidir si las cartas entran en el juego.
+
 ## Cartas de pueblo: una aldea crecida se hace pueblo (capa `charters`, bandera 17; fuera del juego y de «all»)
 
 **Por qué.** Diego pidió ascender las aldeas a pueblos de pleno derecho, hasta 12. El paso 1 (entrada siguiente) dejó

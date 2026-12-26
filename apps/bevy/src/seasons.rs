@@ -5,7 +5,9 @@
 //! (Puerto before it is founded). Everything here is a pure function of the world, so the relief
 //! and the shader can be tested without a window.
 use bevy::prelude::*;
-use strata_sim::demo_world::{World, TOWN_COUNT};
+#[cfg(test)]
+use strata_sim::demo_world::TOWN_COUNT;
+use strata_sim::demo_world::{World, MAX_TOWNS};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Season {
@@ -76,9 +78,9 @@ pub const DRY_FIELD: &str = "sand_dark";
 pub struct Climate {
     pub season: Season,
     /// Towns whose fields are dry (bad rains or a drought decree).
-    pub dry: [bool; TOWN_COUNT],
+    pub dry: [bool; MAX_TOWNS],
     /// Towns with people living in them. Others show no fields and no plaza.
-    pub settled: [bool; TOWN_COUNT],
+    pub settled: [bool; MAX_TOWNS],
 }
 
 impl Climate {
@@ -86,8 +88,9 @@ impl Climate {
         let towns = world.towns();
         Self {
             season: Season::at(world.calendar().month),
-            dry: std::array::from_fn(|town| towns[town].drought()),
-            settled: std::array::from_fn(|town| towns[town].population > 0),
+            // Slots past the towns in use are neither dry nor settled.
+            dry: std::array::from_fn(|town| towns.get(town).is_some_and(|t| t.drought())),
+            settled: std::array::from_fn(|town| towns.get(town).is_some_and(|t| t.population > 0)),
         }
     }
 
@@ -95,8 +98,8 @@ impl Climate {
     pub fn calm() -> Self {
         Self {
             season: Season::Spring,
-            dry: [false; TOWN_COUNT],
-            settled: [true; TOWN_COUNT],
+            dry: [false; MAX_TOWNS],
+            settled: [true; MAX_TOWNS],
         }
     }
 

@@ -77,7 +77,7 @@ pub fn pick_tile(
     view.open = Some(tile);
     view.notice = None;
     if view.kind == Kind::Inspector {
-        view.tab = inspector::TILE;
+        view.tab = inspector::tile_tab(sim.world());
     }
     panels.view = Some(view);
 }

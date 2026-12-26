@@ -5,7 +5,9 @@
 //! door) painted from the palette; the toon material draws their ink and light like the ground.
 //! Trees grow where the biome is wooded and turn with the season. Everything is a pure function of
 //! the terrain and the world, tested without a window (Biblia de arte v2: 3D is the only view).
-use strata_sim::demo_world::{World, TOWN_COUNT};
+#[cfg(test)]
+use strata_sim::demo_world::TOWN_COUNT;
+use strata_sim::demo_world::{World, MAX_TOWNS};
 use strata_sim::terrain::{hex_distance, Freshwater, Terrain};
 
 use crate::palette::Palette;
@@ -24,8 +26,8 @@ pub(crate) type Point = [f32; 3];
 /// How many houses each town shows: standing and in ruins.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Houses {
-    pub standing: [usize; TOWN_COUNT],
-    pub ruined: [usize; TOWN_COUNT],
+    pub standing: [usize; MAX_TOWNS],
+    pub ruined: [usize; MAX_TOWNS],
 }
 
 impl Houses {
@@ -287,7 +289,7 @@ pub fn towns(
     houses: &Houses,
 ) -> ReliefMesh {
     let mut b = Builder::new(palette);
-    for town in 0..TOWN_COUNT.min(terrain.towns.len()) {
+    for town in 0..terrain.towns.len().min(MAX_TOWNS) {
         if !climate.settled[town] {
             continue;
         }
@@ -494,7 +496,7 @@ mod tests {
             }
         }
         let houses = Houses {
-            standing: [10; TOWN_COUNT],
+            standing: [10; MAX_TOWNS],
             ..Houses::default()
         };
         let mesh = towns(&terrain, &palette, &climate, &houses);

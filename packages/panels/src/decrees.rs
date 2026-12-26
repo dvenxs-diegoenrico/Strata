@@ -1,7 +1,7 @@
 //! Decretos: las bendiciones que cuestan providencia y la sequía que la devuelve, pueblo por
 //! pueblo, como el diálogo de bendecir del juego de macroquad.
 use strata_sim::campaign::DroughtProtection;
-use strata_sim::demo_world::{Decree, World, TOWN_COUNT, TOWN_NAMES};
+use strata_sim::demo_world::{Decree, World, TOWN_NAMES};
 
 use crate::command::Command;
 use crate::sheet::{Action, Item, Sheet, Tone};
@@ -23,12 +23,12 @@ pub fn effect(world: &World, decree: Decree) -> &'static str {
 }
 
 pub fn sheet(world: &World, town: usize, asking: bool) -> Sheet {
-    let town = town.min(TOWN_COUNT - 1);
+    let town = town.min(world.town_count() - 1);
     let mut sheet = Sheet::new(format!("Decretos en {}", TOWN_NAMES[town]));
     sheet.subtitle = format!("Disponibles: {} puntos de providencia", world.providence());
     sheet.tabs = TOWN_NAMES
         .iter()
-        .take(TOWN_COUNT)
+        .take(world.town_count())
         .map(|&t| t.into())
         .collect();
     sheet.tab = town;

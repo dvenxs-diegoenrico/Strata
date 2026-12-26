@@ -91,6 +91,16 @@ impl Campaign {
         self.town_parent[town]
     }
 
+    /// The founding town a town descends from (itself, for a founding town). A town and the
+    /// towns chartered out of it form one district.
+    pub fn district(&self, town: usize) -> usize {
+        let mut root = town;
+        while let Some(parent) = self.town_parent[root] {
+            root = parent;
+        }
+        root
+    }
+
     pub(super) fn monthly_charters(&mut self, world: &mut World) {
         if !self.charters_on {
             return;
