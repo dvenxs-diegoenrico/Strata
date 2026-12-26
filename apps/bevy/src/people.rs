@@ -1320,7 +1320,12 @@ pub fn villager_pose(
     id: usize,
     act: Act,
 ) -> cast::Pose {
-    let stride = [1.0, 0.0, -1.0, 0.0][moment.frame % 4];
+    // The far drawings have four frames of walk; a figure seen close takes eight steps to the
+    // same cycle, in time with them, so its legs swing instead of switching.
+    let eighth = (stepped(seconds) * WALK_DRAWINGS * 2.0).floor() as usize % 2;
+    let turn = (moment.frame % 4) as f32 / 4.0 + eighth as f32 / 8.0 + 0.25;
+    let walking = cast::Pose::walking(turn);
+    let stride = walking.stride;
     let still = !matches!(moment.pose, Pose::Walk | Pose::Carry);
     let breathing = cast::Pose {
         bob: breath(seconds, id),

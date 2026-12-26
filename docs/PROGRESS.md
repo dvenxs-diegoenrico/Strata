@@ -3536,5 +3536,17 @@ corrales no envejecen. No se ha visto un edificio subir día a día en una parti
   partida y no con `--era`.
 **Prueba cambiada a propósito.** La de las obras pedía los modelos prestados de la casa en cada etapa; ahora pide el
 edificio que será, en tres partes crecientes.
+**Las dos ramas de gráficos, juntas (26 de diciembre de 2026).** Esta rama funde `claude/hopeful-bell-mecdvz`
+(«New looks for coming years»): la ropa de era en los dibujos de lejos, una forma por aspecto para todo lo que un
+pueblo dibuja (`kit/forms.rs`, `kit/later.rs`, grupo `enseres`), el sacerdote de la última era, la prueba de una
+partida que cruza eras y las partidas de 200 años con su carga por pasos. Encima va lo de esta rama: el terreno
+continuo, los zócalos, la vida de lo construido y los doce pueblos.
+**Decisión del usuario.** El terreno bueno es el continuo (sin hexágonos): la otra rama se adapta a éste.
+**Cómo se resolvió.** Donde las dos tocaban el mismo dibujo se queda la colocación de esta rama (`ground::found`,
+`settle`, `Stock::get_life`) con la forma de era de la otra (`forms::in_look`): ayuntamiento, edificios de oficio,
+sacos y obras. Las pruebas de ambas pasan juntas.
+**Andar.** El paso deja de saltar entre dos posturas: la pierna recorre todo el arco, el pie que viaja sube a medio
+camino y el cuerpo se alza al cruzarse las piernas; de cerca son ocho pasos por ciclo, al compás de los cuatro
+dibujos de lejos.
 **Siguiente.** Pasos 4 y 5: campos como parcelas con setos y caminos, y sendas gastadas entre casas y plaza. Medir el
 rendimiento con una GPU real.

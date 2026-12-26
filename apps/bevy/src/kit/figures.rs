@@ -154,6 +154,19 @@ impl Pose {
         perch: false,
     };
 
+    /// A step of a walk, `turn` of the way round its cycle (0 to 1, and round again): the left
+    /// leg reaches forward at a quarter, the right at three quarters.
+    pub fn walking(turn: f32) -> Pose {
+        let stride = (turn * std::f32::consts::TAU).sin();
+        // Passing is passing exactly: the legs are level, not a hair apart.
+        let stride = if stride.abs() < 1e-5 { 0.0 } else { stride };
+        Pose {
+            stride,
+            bob: 0.4 * (1.0 - stride.abs()),
+            ..Pose::REST
+        }
+    }
+
     /// The drawing at `step` of the twelve of a loop ("animación en dos": held drawings, strong
     /// pose changes). The first half walks; the second half works with the tool, if there is
     /// one, and otherwise keeps walking.
@@ -168,12 +181,15 @@ impl Pose {
                 ..Pose::REST
             };
         }
-        let stride = [0.0, 0.8, 1.0, 0.0, -0.8, -1.0][(step % 6) as usize];
-        Pose {
-            stride,
-            bob: if stride == 0.0 { 0.35 } else { 0.0 },
-            ..Pose::REST
-        }
+        // A walk is a swing, not a switch: the legs pass through every place between the two
+        // reaches, and the body rides highest as one leg passes the other. Someone who also
+        // works takes their steps in the first half of the loop, twice as quick.
+        let turn = if works {
+            step as f32 / 6.0
+        } else {
+            step as f32 / super::motion::STEPS as f32
+        };
+        Pose::walking(turn)
     }
 }
 
@@ -303,12 +319,13 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
         for side in [-1.0, 1.0] {
             // The left leg leads on a positive stride; the foot that travels is off the ground.
             let forward = -side * pose.stride;
-            let lift = if forward > 0.0 && forward < 1.0 {
-                0.6
+            // It comes highest half way through its swing and is set down at the reach.
+            let lift = if forward > 0.0 {
+                1.1 * forward * (1.0 - forward) * 4.0 * 0.5
             } else {
                 0.0
             };
-            let z = forward * 1.4;
+            let z = forward * 2.0;
             solid(
                 b,
                 side * 1.3,
