@@ -7,8 +7,6 @@ use strata_sim::replay;
 const DAYS: u32 = 336;
 const WITHOUT: CampaignOptions = CampaignOptions {
     largesse: false,
-    charters: false,
-    mint: false,
     ..CampaignOptions::GAME
 };
 
