@@ -229,6 +229,9 @@ impl Campaign {
         let rule = &rules().war;
         for a in 0..self.town_count {
             let Some(seat) = self.seat(a) else { continue };
+            if !self.may_declare_war(a) {
+                continue;
+            }
             if self.in_war(a)
                 || self.rebellion(a).is_some()
                 || self.unrest[a] < rule.unrest_at_least
@@ -239,6 +242,7 @@ impl Campaign {
             }
             let target = (0..self.town_count)
                 .filter(|&b| b != a && !self.in_war(b) && !self.has_pact(a, b))
+                .filter(|&b| !self.district_peace(a, b))
                 .filter(|&b| self.relations[a][b] <= rule.relation_at_most)
                 .min_by_key(|&b| (self.relations[a][b], b));
             let Some(b) = target else { continue };

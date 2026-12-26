@@ -55,11 +55,17 @@ const WOUNDS: u32 = 1 << 15;
 const LARGESSE: u32 = 1 << 16;
 /// Hamlets promoted to towns (`CampaignOptions::charters`).
 const CHARTERS: u32 = 1 << 17;
-/// Living ecology (`CampaignOptions::ecology`). Bits 18-21 are spoken for by branches
-/// (price signal, arable land, game length, mint).
+/// `CampaignOptions::price_signal`.
+const PRICE_SIGNAL: u32 = 1 << 18;
+/// Minting and inflation (`CampaignOptions::mint`). Bits 18, 19 and 20 are left for the
+/// price-signal, arable-land and game-length branches, which asked for them first.
+const MINT: u32 = 1 << 21;
+/// Living ecology (`CampaignOptions::ecology`).
 const ECOLOGY: u32 = 1 << 22;
+/// Districts (`CampaignOptions::districts`).
+const DISTRICTS: u32 = 1 << 23;
 /// Disease ecology (`CampaignOptions::diseases`).
-const DISEASES: u32 = 1 << 23;
+const DISEASES: u32 = 1 << 24;
 const KNOWN_EXTRA: u32 = TRAITS
     | CODES
     | ERA_RULES
@@ -78,7 +84,10 @@ const KNOWN_EXTRA: u32 = TRAITS
     | WOUNDS
     | LARGESSE
     | CHARTERS
+    | PRICE_SIGNAL
+    | MINT
     | ECOLOGY
+    | DISTRICTS
     | DISEASES;
 
 /// Whether a loaded save rebuilt the world it was saved in.
@@ -150,7 +159,10 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.wounds_enabled(), WOUNDS)
         | bit(campaign.largesse_enabled(), LARGESSE)
         | bit(campaign.charters_enabled(), CHARTERS)
+        | bit(campaign.price_signal_enabled(), PRICE_SIGNAL)
+        | bit(campaign.mint_enabled(), MINT)
         | bit(campaign.ecology_enabled(), ECOLOGY)
+        | bit(campaign.districts_enabled(), DISTRICTS)
         | bit(campaign.diseases_enabled(), DISEASES);
     let era = campaign
         .era_bundle()
@@ -240,7 +252,10 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         wounds: extra & WOUNDS != 0,
         largesse: extra & LARGESSE != 0,
         charters: extra & CHARTERS != 0,
+        districts: extra & DISTRICTS != 0,
+        mint: extra & MINT != 0,
         ecology: extra & ECOLOGY != 0,
+        price_signal: extra & PRICE_SIGNAL != 0,
         diseases: extra & DISEASES != 0,
         revision,
         seed: at(1),

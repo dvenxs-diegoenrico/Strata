@@ -928,6 +928,7 @@ mod tests {
         use strata_sim::demo_world::TOWN_NAMES;
         let options = CampaignOptions {
             charters: true,
+            mint: false,
             ..CampaignOptions::GAME
         };
         let mut world = World::new_seeded_campaign(42, 1_100, Difficulty::Gentle, options);

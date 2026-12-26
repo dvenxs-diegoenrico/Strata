@@ -43,7 +43,10 @@ const BASE: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    districts: false,
     ecology: false,
+    mint: false,
+    price_signal: false,
     diseases: false,
 };
 const ERA: CampaignOptions = CampaignOptions {
@@ -63,6 +66,8 @@ const ERA: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    mint: false,
+    price_signal: false,
     ..BASE
 };
 const BUNDLE: &str = include_str!("../../../data/era_rules/origins-frontier.json");

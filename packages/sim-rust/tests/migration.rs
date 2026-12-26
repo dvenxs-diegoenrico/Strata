@@ -41,7 +41,10 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     wounds: false,
     largesse: false,
     charters: false,
+    districts: false,
     ecology: false,
+    mint: false,
+    price_signal: false,
     diseases: false,
     codes: false,
 };
@@ -74,6 +77,8 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     ecology: false,
+    mint: false,
+    price_signal: false,
     diseases: false,
     codes: false,
     ..DIPLOMACY

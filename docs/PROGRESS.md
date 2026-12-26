@@ -1,11 +1,11 @@
 # STRATA — progress log
 
-## Enfermedades con nombre y con causa (capa `diseases`, bandera 23)
+## Enfermedades con nombre y con causa (capa `diseases`, bandera 24)
 
 **Por qué.** Segundo paso del modelo biológico. La capa de epidemias tenía una sola enfermedad, tirada una vez al año
 por pueblo fuese como fuese el pueblo. DESIGN §3.1 y §3.5 piden enfermedades ligadas al lugar y a las condiciones.
 
-**Construido** (`campaign/diseases.rs`, `data/world/diseases.json`, opción `diseases`, bandera 23, necesita epidemias;
+**Construido** (`campaign/diseases.rs`, `data/world/diseases.json`, opción `diseases`, bandera 24 —la 23 la tomaron antes las comarcas—, necesita epidemias;
 activa en el juego y en `all`; reutiliza los sucesos `Epidemic` y `Recovery`):
 - **Viruela**: llega de fuera, se contagia rápido y deja inmunidad de por vida. Vuelve cuando ha crecido una generación
   sin ella y entonces se lleva a los niños. Los fundadores de 15 años o más llegan inmunes (la pasaron en su tierra).
@@ -47,6 +47,121 @@ años). La falta de leña aún no cuenta más que para la pulmonía.
 
 **Siguiente:** ciclos del clima, luego dieta.
 
+## Comarcas (capa `districts`, bandera 23) y la señal de precio traída a main (bandera 18)
+
+**Por qué.** Diego pidió tres cosas: fusionar la acuñación, traer a main la regla de precio de la otra sesión y empezar
+los cuatro arreglos del barrido que hizo la sesión de reglas de era sobre los pueblos con carta (guerras 4,5 veces más
+frecuentes por habitante, desastres al doble, leyes votadas nueve veces más, secciones del informe sin los pueblos nuevos).
+
+**Traído.** `strata/price-signal` se fusionó tal cual (sus commits intactos): el precio del grano sigue los días de grano
+que quedan (opción `price_signal`, bandera 18, fuera del juego). Convive con `mint` (21), `ecology` (22) y `districts`
+(23); sus pruebas, su guardado congelado y las de formato pasan. `strata/land` (`arable`, 19) no se trajo: nadie lo pidió.
+
+**Construido: comarcas.** Un pueblo y los que nacen de él con carta son una comarca (`Campaign::district`, ya existía).
+Con la capa (`campaign/districts.rs`, `data/world/districts.json`; necesita `charters`; sin dados propios):
+1. **Paz dentro de la comarca**: ningún pueblo declara la guerra a otro de su comarca, y solo declara el pueblo madre.
+2. **Desastres por cabeza**: la probabilidad anual de incendio, epidemia y riada de un pueblo es la de siempre por su
+   parte de los vecinos de la comarca (`hazard_shares`), así que la comarca entera sufre lo que sufría un pueblo. La plaga
+   de los campos es la del pueblo madre, el mismo día.
+3. **Leyes heredadas**: el primer gobernante de un pueblo nuevo empieza con las leyes que tiene ese día el pueblo madre,
+   no con las del rasgo. (La ronda ya se pagaba cada mes en todos los pueblos; no había nada que arreglar ahí.)
+4. **Informe**: las cuatro secciones de `strata-report` que recorrían solo los cinco pueblos fundadores (ronda,
+   descontento, gobierno, consejo) siguen ahora `town_count()`; línea «Comarcas» con la capa.
+Bandera nueva y no un cambio dentro de `charters`: así las partidas guardadas con cartas se repiten igual (regla 6).
+
+**Arreglo de paso.** `weather.rs` comparaba en modo depuración la lluvia recién tirada con el pronóstico, que en un
+pueblo ascendido es copia del de su madre: cualquier partida con cartas que cruzara un año con un pueblo nuevo paraba en
+compilaciones de depuración (lo destapó la prueba del juego al entrar la ecología). Ahora compara solo los fundadores.
+
+**Medido** (50 semillas × 100 años, mapa del juego, `all` más lo indicado; `docs/audit/game_map_charters*_2026-12-26b.*`):
+
+| | cartas | + comarcas | + comarcas + señal de precio |
+|---|---|---|---|
+| Guerras (mediana) | 15 | 10 | 8 |
+| Motines / destituciones | 58 / 18 | 52 / 16 | 38 / 16 |
+| Población mediana (peor semilla) | 3746 (1839) | 4254 (2002) | 4540 (2417) |
+| Muertes de hambre | 755 | 678 | 645 |
+| Finales: guerra civil / ciclo de motines / continuidad (‰) | 740 / 160 / 20 | 680 / 200 / 60 | 820 / 60 / 40 |
+| Riqueza mediana por hogar | 534 | 447 | 538 |
+| Precio máximo del pan | 68 | 68 | 80-400 |
+
+**Lectura.** Las comarcas quitan un tercio de las guerras y dan 500 habitantes más; con la señal de precio los motines
+bajan otro cuarto. Pero el final de guerra civil sigue dominando (68-82 %): las rebeliones de los pueblos nuevos no
+vienen de las guerras ni de los desastres. Las cartas siguen fuera del juego.
+
+**Preguntas abiertas.** (1) Por qué se alzan los pueblos nuevos: queda la pobreza del hogar mediano (447-538 monedas
+contra unas 1 000 sin cartas) y la desigualdad dentro del pueblo nuevo, sin explicar. (2) Con la señal de precio el
+final de guerra civil sube aunque bajen los motines; no está mirado. (3) El volcán sigue sin alcanzar a los pueblos
+nuevos. (4) `island_of` sigue siendo pública y solo vale para los fundadores (`Campaign::island` es la que hay que usar).
+
+**Siguiente.** Medir con el censo de sucesos de la auditoría qué queda distinto por habitante entre fundadores y
+ascendidos con comarcas puestas; después la desigualdad del pueblo nuevo.
+
+## Acuñación e inflación, y la balanza del comercio (capa `mint`, bandera 21; fuera del juego y de «all»)
+
+**Por qué.** Diego pidió seguir la pista de por qué los pueblos nuevos se empobrecen y añadir inflación, oferta y
+demanda y otros conceptos. Antes de construir se miró qué había: otra sesión tiene en ramas sin fusionar el precio por
+oferta y demanda (`strata/price-signal`, bandera 18) y la tierra con rendimientos decrecientes (`strata/land`, bandera
+19), con un plan de doce capas en `docs/MODELO_SOCIAL.md` (rama `docs/modelo-social`). Esta entrada no repite nada de
+eso: añade lo que ese plan no tiene (moneda que crece) y una medida que faltaba (quién paga a quién en el comercio).
+
+**La pista del empobrecimiento** (pedida por la sesión de reglas de era, que midió hogares de 271 monedas de mediana en
+los pueblos ascendidos contra 1 789 en los fundadores):
+- Las monedas se van en importaciones. Semilla 3, primer pueblo ascendido: las monedas de sus hogares bajan de 162 000 a
+  33 000 en 18 años con la casa del pueblo estable (11-16 mil) y la tesorería a cero. Recibe un barco de grano cada dos
+  o tres días desde el primer día; cada venta deja de 20 a 300 monedas en el hogar de un mercader de otro pueblo.
+- Los atrae el precio: 35-39 allí contra 23-29 en el pueblo madre, con 180 días de grano en el almacén. Es la regla de
+  precio de hoy, que pide grano para llegar al verano siguiente y sube cada otoño aunque el granero esté lleno.
+- Probado con la rama `strata/price-signal` (precio según los días de grano que quedan): los viajes bajan de 13 236 a
+  7 642 en la semilla 2 y de 8 619 a 2 350 en la 3, y las monedas del pueblo nuevo dejan de vaciarse (semilla 2: 91 000
+  → 58 000 en 35 años, contra 136 000 → 27 000). Pero el hogar mediano sigue cayendo a unas 20 monedas: el dinero que
+  queda se concentra en pocos hogares. La fuga explica una parte; la otra es desigualdad dentro del pueblo, sin
+  investigar.
+
+**Construido.**
+- **Balanza del comercio** (`Campaign::trade_flow`, sin bandera, solo lectura): por pueblo, lo que su casa pagó a
+  mercaderes de fuera y lo que sus mercaderes trajeron. `strata-report` la imprime. Semilla 42 a 100 años: Las Terrazas
+  +331 687 y Cenizal +172 663; La Cumbre −317 602, Ribera −220 685, Puerto −61 976.
+- **Acuñación** (`campaign/mint.rs`, `data/world/mint.json`, opción `mint`, bandera 21, suceso `Mint`; necesita Estado y
+  economía). La isla empieza con moneda sin emitir (1 500 por fundador: 1,65 millones junto a los 2,53 en circulación).
+  Un gobernante con la tesorería casi vacía (menos de 5 monedas por habitante) y el pueblo con hambre (escasez del 10 %)
+  o revuelto (descontento 300) acuña 25 monedas por habitante a la tesorería, como mucho una vez al año, y pierde 20 de
+  legitimidad. La tesorería lo gasta en limosnas y obras como siempre.
+- **Inflación.** El suelo del precio del pan ya seguía a la moneda por habitante fundador (`economy.rs`), pero la
+  moneda nunca cambiaba. Ahora sigue a la moneda en circulación (todo menos la ceca), así que cada emisión sube el pan
+  en toda la isla. `Campaign::money_index` da la moneda en circulación por cada 1 000 del inicio.
+- **Nada se crea:** `total_coins` cuenta la ceca y una emisión mueve monedas de la ceca a una tesorería. El informe
+  cuenta la ceca en su comprobación de conservación. Sin dados.
+- Los bits 18, 19 y 20 se dejan a las ramas que los pidieron antes (`price_signal`, `arable` y la duración de la partida; `ecology` acabó en el 22).
+
+**Decisión.** La primera medida (60 monedas por habitante cada 6 meses) vaciaba la ceca hacia el año 50 y dejaba 1 645
+meses de gobernantes queriendo acuñar sin metal. Con 25 al año la ceca dura casi todo el siglo.
+
+**Medido** (50 semillas × 100 años, mapa del juego, dos pasadas idénticas; `docs/audit/game_map_mint_2026-12-26.*`):
+
+| | Sin acuñación | Con acuñación |
+|---|---|---|
+| Precio máximo del pan por semilla | 68 en las 50 | de 88 a 102 |
+| Continuidad / guerra civil / ciclo de motines / hambruna (‰) | 280 / 340 / 260 / 100 | 320 / 360 / 200 / 100 |
+| Población mediana (peor semilla) | 2563 (1240) | 2737 (1774) |
+| Muertes de hambre (mediana) | 504 | 463 |
+| Motines / destituciones (mediana) | 25 / 8 | 21 / 7 |
+| Riqueza mediana por hogar, en monedas | 1072 | 1411 |
+
+La riqueza está en monedas que valen menos: con un 65 % más de moneda en circulación, 1 411 compran lo que antes 855.
+Las diferencias en los finales caben en el ruido de 50 semillas; lo que sí se mueve es la peor semilla y el hambre.
+
+Semilla 42 con `mint`: 242 emisiones, moneda en circulación 1 652 ‰ de la inicial, pan más barato de cada
+década 20, 20, 20, 20, 21, 22, 23, 26, 29, 30. Semilla 7: 337 emisiones, 20 → 30. Monedas conservadas.
+
+**Preguntas abiertas.** (1) Todas las semillas acaban la ceca: la inflación del siglo es siempre un 65 %, la que da el
+tamaño de la ceca, no una decisión. Falta algo que retire moneda (deuda, tributo, atesoramiento) para que suba y baje.
+(2) Los salarios no están indexados: suben porque las casas de los pueblos ingresan más, con retraso; no se midió quién
+gana y quién pierde. (3) El jugador no puede acuñar ni prohibirlo. (4) Con `price_signal` y `arable` no está medido.
+(5) La desigualdad dentro de los pueblos nuevos sigue sin explicación.
+
+**Siguiente.** Fusionar con `price_signal` cuando llegue a main y medir las dos juntas; después crédito (paso 7 de
+`MODELO_SOCIAL.md`), que es lo que hace que la moneda también se contraiga.
 ## Censo de sucesos en la auditoría (fundadores frente a promovidos)
 
 `strata-audit` añade, en partidas con pueblos promovidos, un censo (`src/audit/census.rs`): sucesos por tipo y por 1000
@@ -215,6 +330,77 @@ motines.
 pueblos pequeños pierden técnicas. Pero la era de la isla solo pide que cada técnica la tenga algún pueblo
 (`settle_era`): un pueblo nuevo puede sumar, nunca restar. La caída tiene que venir de los fundadores, que saben menos
 (más pequeños tras la partida de colonos, o con menos contacto por las guerras). Sin medir todavía.
+## El precio del grano vuelve a decir algo (capa `price_signal`, bandera 18)
+
+**Por qué.** El precio más alto era 68 en las 50 semillas de la auditoría. Dos causas:
+1. El tope: con la capa `economy`, el precio va de 20 (suelo) al 340 % del suelo, que es 68 en toda partida.
+2. Lo que lo llevaba siempre al tope: la cotización pedía grano para llegar al verano siguiente, como si el campo no
+   diera nada el resto del año. Pero el motor cosecha todos los meses. En otoño pedía de 226 a 282 días y un granero
+   lleno guarda 225, así que el pan subía cada otoño aunque el granero estuviera lleno.
+
+**Construido** (`campaign/economy.rs`, `market::step_to_cover`, `priceSignal` en `data/world/economy.json`, opción
+`price_signal`, bandera 18 de la disposición 2, necesita `economy`; **apagada en el juego y fuera de `all`**):
+- Cada semana el precio se acerca, un 8 % como mucho, a suelo × 180 / días de grano en el almacén. Con 180 días vale el
+  suelo; con la mitad, el doble.
+- Tope propio del 2 000 % del suelo (400): una guarda para pueblos casi vacíos. Lo tocan 2 de las 50 semillas.
+- La serie mensual guarda el clima del año, y `price_response` (en `strata-report --series` y en la auditoría) mide si el
+  precio responde a sequías, buenas cosechas y almacenes vacíos. Solo lectura: no cambia ninguna partida.
+
+**Cambio respecto al plan.** El plan era dejar la regla de subir o bajar un 8 % y cambiar solo los umbrales (120 y 180
+días). Medido en 16 semillas no servía: el precio subía mientras durase la escasez, por leve que fuera, llegaba al tope
+y tardaba años en bajar (subía en 109 de 321 años de sequía; motines de 21 a 49; continuidad 250 ‰). Por eso ahora
+el precio depende de cuánto falta y no de cuánto tiempo lleva faltando.
+
+**Medido** (50 semillas × 100 años, mapa del juego, dos pasadas idénticas, `docs/audit/game_map_price_signal_2026-12-25.*`;
+con las reglas de `main` que ya incluyen `building`, `husbandry`, `wounds` y `largesse`. Con la capa apagada, las 50 huellas
+de estado son las de `main`):
+
+| | Apagada | Encendida |
+|---|---|---|
+| Precio máximo por semilla | 68 en las 50 | de 89 a 400, 44 valores distintos |
+| Continuidad / guerra civil / hambruna / motines (‰) | 280 / 340 / 100 / 260 | 460 / 300 / 0 / 200 |
+| Población mediana (peor semilla) | 2563 (1240) | 2667 (1411) |
+| Muertes de hambre (mediana) | 504 | 490 |
+| Motines (mediana) | 25 | 21 |
+| Riqueza mediana por hogar | 1072 | 1067 |
+
+El precio distingue los años (medido antes de fusionar esas cuatro capas y no repetido; semillas 1-8, pueblos de más de 20 personas; parte de los años en que sube el precio medio):
+
+| | Apagada | Encendida |
+|---|---|---|
+| Sequía y se comió más de lo guardado | 77 % | 76 % |
+| Sequía, pero se guardó bastante | 55 % | 29 % |
+| Sin sequía y se guardó bastante | 45 % | 16 % |
+
+En las 50 semillas, tras una carestía el precio baja en 2 684 de 3 197 años de buena cosecha (84 %; apagada, 60 %) y sube
+en 643 de 1 092 años de sequía (59 %; apagada, 67 %). El 67 % de antes no era señal: el precio subía casi igual los años
+buenos. Una sequía que no vacía el granero ya no encarece el pan. Grano medio a 84 con menos de 60 días en el almacén y a
+20 con 180 o más.
+
+**Decisión.** Un aviso nuevo de final muerto: ninguna semilla acaba en hambruna con la capa (5 de 50 sin ella). Aparece también
+`PRICE_SWING` (el mes más caro pasa de diez veces el más barato) en 24 semillas: antes era imposible por el tope, y es lo
+que se buscaba. La continuidad sube de 280 a 460 ‰: 16 semillas la ganan y 7 la pierden. Con 50 semillas apunta a mejora,
+pero no la demuestra. Se pedía que no bajara más de 10 puntos, y no baja.
+
+**Bandera 18 y no 16.** Se pidió el bit 16, pero `largesse` llegó antes a `main` con él y `charters` con el 17. Solo se ha
+regenerado la partida congelada `game_price_signal`; las demás son las mismas byte a byte.
+
+**Con cartas de pueblo.** `price_response` cuenta los pueblos en uso y deja fuera los huecos vacíos y el año en que nace un
+pueblo. Tampoco compara ya con un año en que el pueblo estuvo vacío: los informes de 50 semillas son anteriores a ese
+cambio, que en 12 partidas con la capa apagada quita un solo año-pueblo, y ninguno con ella. Las dos capas juntas no se
+han medido.
+
+**Prueba cambiada a propósito.** `save_format` comprueba que se rechazan los bits de guardado sin dueño; el 18 ya lo
+tiene, así que la lista empieza ahora en el 19, como hizo cada capa anterior. Ningún hash ni partida congelada cambia.
+
+**Prueba corregida.** La de repetición de `price_signal` seguía mirando el bit 16 tras la mudanza y pasaba solo porque
+`largesse` lo enciende; ahora mira el suyo.
+
+**Preguntas abiertas.** (1) Encenderla en el juego cambia el precio que ven los pósitos (precio justo 26) y los
+mercaderes; con 50 semillas no se nota daño, pero no se ha calibrado aparte. (2) El final de hambruna deja de darse.
+(3) La dificultad histórica conserva su tope de 400 000.
+
+**Siguiente.** La capa de tierra de labor (`arable`), que lee este precio y publica el salario real.
 
 ## Cartas de pueblo: una aldea crecida se hace pueblo (capa `charters`, bandera 17; fuera del juego y de «all»)
 

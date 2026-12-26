@@ -15,7 +15,7 @@
 //!
 //! The yearly chance scales with people, so a small town has fewer outbreaks than a large one.
 //! Rolls come from the epidemic stream, a fixed number per town in use. Switched on per game
-//! (`CampaignOptions::diseases`, layout-2 extra flag 23, needs epidemics).
+//! (`CampaignOptions::diseases`, layout-2 extra flag 24, needs epidemics).
 use super::intervention::GRAIN_PER_DAY;
 use super::*;
 use serde::Deserialize;

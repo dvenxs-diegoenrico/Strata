@@ -128,14 +128,14 @@ fn diseases_never_mint_or_burn_money() {
     assert_eq!(game(5, 60, ON).campaign().unwrap().total_coins(), start);
 }
 
-/// The rules ride in save layout 2 (extra flag bit 23), and a replay rebuilds the same tallies.
+/// The rules ride in save layout 2 (extra flag bit 24), and a replay rebuilds the same tallies.
 #[test]
 fn diseases_survive_a_save() {
     for options in [ON, OFF] {
         let world = game(7, 60, options);
         let bytes = replay::encode(&world);
         let extra = u32::from_le_bytes(bytes[28..32].try_into().unwrap());
-        assert_eq!(extra >> 23 & 1 == 1, options.diseases);
+        assert_eq!(extra >> 24 & 1 == 1, options.diseases);
         let (restored, fidelity) = replay::restore_checked(&bytes).unwrap();
         assert_eq!(fidelity, replay::Fidelity::Verified);
         let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());

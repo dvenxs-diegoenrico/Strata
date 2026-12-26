@@ -545,8 +545,11 @@ struct Save<'a> {
     /// Accession largesse (needs the polity); only layout 2 can record it.
     largesse: bool,
     charters: bool,
+    districts: bool,
     /// Living ecology; only layout 2 can record it.
     ecology: bool,
+    mint: bool,
+    price_signal: bool,
     /// Disease ecology (needs epidemics); only layout 2 can record it.
     diseases: bool,
     revision: u8,
@@ -693,7 +696,10 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         wounds: false,
         largesse: false,
         charters: false,
+        districts: false,
         ecology: false,
+        mint: false,
+        price_signal: false,
         diseases: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         seed,
@@ -729,7 +735,10 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         wounds,
         largesse,
         charters,
+        districts,
         ecology,
+        mint,
+        price_signal,
         diseases,
         revision,
         seed,
@@ -790,6 +799,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         || treasury && !state
         || diseases && !epidemics
         || largesse && !polity
+        || price_signal && !economy
     {
         return Err("Archivo de partida inválido.");
     }
@@ -851,7 +861,10 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
             wounds,
             largesse,
             charters,
+            districts,
             ecology,
+            mint,
+            price_signal,
             diseases,
         };
         let map_rules = match version {

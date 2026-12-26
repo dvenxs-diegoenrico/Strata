@@ -138,9 +138,13 @@ impl Campaign {
         cause: Option<usize>,
     ) {
         let (rule, old) = (rules(), self.seat(town));
+        // A chartered town's first ruler keeps the mother town's laws (`districts.rs`).
+        let start_laws = self
+            .inherited_laws(town)
+            .unwrap_or_else(|| self.trait_start_laws(town));
         let law = match old {
             Some(seat) if self.council => seat.levy_permille,
-            _ if self.council => Self::levy_option(self.trait_start_laws(town)),
+            _ if self.council => Self::levy_option(start_laws),
             _ => self.law_of(ruler),
         };
         let name = world.people[ruler].name(ruler);
@@ -169,7 +173,7 @@ impl Campaign {
             since_day: self.day,
             legitimacy: legitimacy.clamp(0, rule.start_legitimacy.max(1_000)) as u32,
             levy_permille: law,
-            laws: old.map_or(self.trait_start_laws(town), |seat| seat.laws),
+            laws: old.map_or(start_laws, |seat| seat.laws),
         });
     }
 
@@ -286,7 +290,10 @@ mod tests {
             wounds: false,
             largesse: false,
             charters: false,
+            districts: false,
             ecology: false,
+            mint: false,
+            price_signal: false,
             diseases: false,
             codes: false,
         };

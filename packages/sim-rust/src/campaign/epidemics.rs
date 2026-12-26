@@ -191,12 +191,13 @@ impl Campaign {
         if self.day.is_multiple_of(DAYS_PER_YEAR) && self.diseases_on {
             self.yearly_diseases(world);
         } else if self.day.is_multiple_of(DAYS_PER_YEAR) {
+            let shares = self.hazard_shares(world);
             let rng = world
                 .rng
                 .stream("campaign.epidemic")
                 .expect("epidemic stream");
             for town in 0..self.town_count {
-                if u64::from(roll(rng, 1_000)) >= rule.chance_permille {
+                if u64::from(roll(rng, 1_000)) >= rule.chance_permille * shares[town] / 1_000 {
                     continue;
                 }
                 let span = rule.latest_day - rule.earliest_day;

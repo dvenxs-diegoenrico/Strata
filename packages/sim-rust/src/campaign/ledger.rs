@@ -1,7 +1,7 @@
 use crate::market::Trade;
 use crate::{
     calendar::DAYS_PER_MONTH,
-    market::{next_price, PriceRules},
+    market::{next_price, step_to_cover, PriceRules},
 };
 
 use super::{Difficulty, MAX_TOWNS};
@@ -113,7 +113,17 @@ impl TownEconomy {
         };
     }
 
-    pub fn quote(&mut self, pop: u32, month: u32, difficulty: Difficulty, band: (u32, u32)) {
+    /// Weekly grain quote. With `reference_days` (`economy.rs`, price signal) the price follows
+    /// the days of grain left; without it the store must last until the next summer, as if
+    /// nothing were gathered the rest of the year, and the price climbs while it would not.
+    pub fn quote(
+        &mut self,
+        pop: u32,
+        month: u32,
+        difficulty: Difficulty,
+        band: (u32, u32),
+        reference_days: Option<u32>,
+    ) {
         let season = month % 12;
         let wait = match season {
             0..=5 => 6 - season,
@@ -132,6 +142,13 @@ impl TownEconomy {
             high_stock_days: wait + 90,
         };
         let ration_demand = (pop * 8).saturating_sub(self.daily.fish_served);
+        if let Some(days) = reference_days {
+            self.month.scarcity_floor_days = days;
+            self.month.price_held = false;
+            self.price = step_to_cover(self.price, self.grain.into(), ration_demand, days, rules);
+            self.previous_stock = self.grain;
+            return;
+        }
         self.month.scarcity_floor_days = rules.low_stock_days;
         self.month.price_held = ration_demand > 0
             && u64::from(self.grain) < u64::from(ration_demand) * u64::from(rules.low_stock_days)
