@@ -43,7 +43,7 @@ impl Campaign {
             return;
         }
         let rule = rules();
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             let stock = u64::from(self.markets[town].grain);
             let keep = u64::from(self.markets[town].daily.demand.max(1)) * rule.keep_days;
             let kept = stock.min(keep);

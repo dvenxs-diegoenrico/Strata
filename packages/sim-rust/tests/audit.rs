@@ -51,7 +51,7 @@ fn fake(seed: u32, ending: &'static str) -> SeedAudit {
     ];
     a.top_rank = 6;
     a.ranks = [500, 250, 120, 80, 40, 10];
-    a.statutes = [
+    a.statutes = vec![
         [0, 1, 2, 0],
         [1, 2, 0, 1],
         [2, 0, 1, 2],

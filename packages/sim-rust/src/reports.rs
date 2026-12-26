@@ -3,7 +3,7 @@
 //! Only `+ - * /` are used so the numbers are identical on every platform.
 
 use crate::campaign::{DeathCause, EventKind};
-use crate::demo_world::{World, TOWN_COUNT};
+use crate::demo_world::{World, MAX_TOWNS};
 
 const BAND_YEARS: u32 = 5;
 const BANDS: usize = 20;
@@ -249,7 +249,7 @@ fn walk(
 pub struct Stats {
     /// `(year, population)` sampled every `step` years from month 0.
     pub history: Vec<(u32, u32)>,
-    pub towns: [u32; TOWN_COUNT],
+    pub towns: [u32; MAX_TOWNS],
     pub deaths_by_cause: [u32; 7],
     pub oldest_living: u32,
 }
@@ -272,7 +272,7 @@ pub fn stats(world: &World, step_years: u32) -> Stats {
         }
         month = (month + step).min(now);
     }
-    let mut towns = [0u32; TOWN_COUNT];
+    let mut towns = [0u32; MAX_TOWNS];
     let mut oldest = 0;
     for (_, person) in world.people().filter(|(_, p)| p.died.is_none()) {
         towns[person.town] += 1;

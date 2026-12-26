@@ -46,10 +46,10 @@ pub(super) fn rules() -> &'static Rules {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EconomyMonth {
     pub month: u32,
-    pub produced: [u64; TOWN_COUNT],
-    pub demand: [u64; TOWN_COUNT],
-    pub price: [u32; TOWN_COUNT],
-    pub stock: [u64; TOWN_COUNT],
+    pub produced: [u64; MAX_TOWNS],
+    pub demand: [u64; MAX_TOWNS],
+    pub price: [u32; MAX_TOWNS],
+    pub stock: [u64; MAX_TOWNS],
 }
 
 impl EconomyMonth {
@@ -133,7 +133,7 @@ impl Campaign {
             return;
         }
         let year = self.day / DAYS_PER_YEAR;
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             if Self::blight_start(world.seed(), town, year) == Some(self.day) {
                 self.event_add(
                     EventKind::Blight,
@@ -160,7 +160,7 @@ impl Campaign {
 
     /// Called as a month closes, before the markets reset their monthly totals.
     pub(super) fn record_economy(&mut self) {
-        let town = |f: &dyn Fn(&TownEconomy) -> u64| -> [u64; TOWN_COUNT] {
+        let town = |f: &dyn Fn(&TownEconomy) -> u64| -> [u64; MAX_TOWNS] {
             std::array::from_fn(|i| f(&self.markets[i]))
         };
         let row = EconomyMonth {

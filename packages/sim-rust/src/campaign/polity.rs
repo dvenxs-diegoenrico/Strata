@@ -179,7 +179,7 @@ impl Campaign {
             return;
         }
         let rule = rules();
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             let Some(seat) = self.seat(town) else {
                 if let Some(ruler) = self.richest_head(world, town, None) {
                     self.install(
@@ -280,6 +280,7 @@ mod tests {
             husbandry: false,
             wounds: false,
             largesse: false,
+            charters: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

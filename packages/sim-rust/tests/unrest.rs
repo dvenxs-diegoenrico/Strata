@@ -40,6 +40,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     husbandry: false,
     wounds: false,
     largesse: false,
+    charters: false,
     codes: false,
 };
 const GOSSIP: CampaignOptions = CampaignOptions {
@@ -74,6 +75,7 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     husbandry: false,
     wounds: false,
     largesse: false,
+    charters: false,
     codes: false,
     ..REVOLT
 };

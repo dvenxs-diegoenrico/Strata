@@ -1,7 +1,7 @@
 //! The daily campaign keeps its own rules while sharing the native world's public view.
 use super::{
     related, roll, Decree, MarketReport, Person, World, DRY_CLIMATE, END_MONTH, MAX_LIVING,
-    TOWN_COUNT, TOWN_NAMES,
+    MAX_TOWNS, TOWN_COUNT, TOWN_NAMES,
 };
 use crate::calendar::{DAYS_PER_MONTH, DAYS_PER_WEEK, HOURS_PER_DAY};
 use crate::rng::RngStreams;
@@ -15,6 +15,7 @@ mod balance;
 mod building;
 mod cards;
 mod careers;
+mod charters;
 mod codes;
 mod council;
 mod damage;
@@ -65,6 +66,7 @@ pub use cards::{Card, CardOption, Obligation, Risk, AUDIENCES};
 pub use careers::{
     all_track_count, locked_titles, rank_title, track_count, track_name, Job, RANKS,
 };
+pub use charters::{Charter, CharterTotals};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
@@ -347,6 +349,8 @@ pub enum EventKind {
     Granary,
     /// A crowded town founds a hamlet (`hamlets.rs`).
     Hamlet,
+    /// A hamlet becomes a town (`charters.rs`).
+    Charter,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -392,18 +396,18 @@ pub struct Campaign {
     homes: Vec<Household>,
     rations: Vec<u32>,
     active_homes: Vec<usize>,
-    markets: [TownEconomy; TOWN_COUNT],
-    practitioners: [u32; TOWN_COUNT],
+    markets: [TownEconomy; MAX_TOWNS],
+    practitioners: [u32; MAX_TOWNS],
     knowledge: u32,
     medicine_tier: usize,
-    weather_causes: [Option<usize>; TOWN_COUNT],
+    weather_causes: [Option<usize>; MAX_TOWNS],
     weather: weather::Weather,
-    decree_causes: [Option<usize>; TOWN_COUNT],
-    shortage_causes: [Option<usize>; TOWN_COUNT],
-    ration_orders: [Option<RationOrder>; TOWN_COUNT],
-    sent_on: [Option<u32>; TOWN_COUNT],
-    deaths_by_town: [TownDeaths; TOWN_COUNT],
-    last_relocation: [Option<u32>; TOWN_COUNT],
+    decree_causes: [Option<usize>; MAX_TOWNS],
+    shortage_causes: [Option<usize>; MAX_TOWNS],
+    ration_orders: [Option<RationOrder>; MAX_TOWNS],
+    sent_on: [Option<u32>; MAX_TOWNS],
+    deaths_by_town: [TownDeaths; MAX_TOWNS],
+    last_relocation: [Option<u32>; MAX_TOWNS],
     relocations: u32,
     sea_cargo: Vec<SeaCargo>,
     settlement: settlement::Settlement,
@@ -421,39 +425,45 @@ pub struct Campaign {
     /// State and Force ladders after the land ones (`offices.rs`, `careers_offices.json`).
     offices: bool,
     /// Bonus of each town's guards and tax collectors, in permille (`offices.rs`).
-    office_levels: [[u64; 2]; TOWN_COUNT],
+    office_levels: [[u64; 2]; MAX_TOWNS],
     jobs: BTreeMap<usize, Job>,
     falls: BTreeMap<usize, careers::Fall>,
     trade: bool,
     trade_book: BTreeMap<usize, MerchantRecord>,
     trade_totals: TradeTotals,
     state: bool,
-    treasury: [u64; TOWN_COUNT],
+    treasury: [u64; MAX_TOWNS],
     state_totals: StateTotals,
     justice: bool,
-    watch: [u64; TOWN_COUNT],
+    watch: [u64; MAX_TOWNS],
     justice_totals: JusticeTotals,
     rumors: bool,
     tales: Vec<Tale>,
     hearsay: BTreeMap<usize, Vec<rumors::Hearsay>>,
     rumor_totals: RumorTotals,
     unrest_on: bool,
-    unrest: [u32; TOWN_COUNT],
-    protesting: [bool; TOWN_COUNT],
-    last_unrest: [Option<usize>; TOWN_COUNT],
+    unrest: [u32; MAX_TOWNS],
+    protesting: [bool; MAX_TOWNS],
+    last_unrest: [Option<usize>; MAX_TOWNS],
     /// The protest or riot that opened the current unrest episode's chain (chronicle only);
     /// `last_unrest` keeps the latest unrest event for depositions, risings and wars.
-    unrest_episode: [Option<usize>; TOWN_COUNT],
+    unrest_episode: [Option<usize>; MAX_TOWNS],
+    /// Town slots in use: the founding towns plus those promoted from hamlets. Per-town loops
+    /// stop here; the slots after it are empty.
+    town_count: usize,
+    /// The island of each town in use, and the town each promoted one came from.
+    town_island: [usize; MAX_TOWNS],
+    town_parent: [Option<usize>; MAX_TOWNS],
     /// Houses, disaster dead and herds as an onlooker sees them (`scene.rs`); no rule reads it.
     scene: scene::Scene,
-    levied: [u64; TOWN_COUNT],
-    relief: [u64; TOWN_COUNT],
+    levied: [u64; MAX_TOWNS],
+    relief: [u64; MAX_TOWNS],
     unrest_totals: UnrestTotals,
-    riots_month: [u32; TOWN_COUNT],
+    riots_month: [u32; MAX_TOWNS],
     /// Riots per town since the start (read-only view for reports).
-    riots_by_town: [u32; TOWN_COUNT],
+    riots_by_town: [u32; MAX_TOWNS],
     polity: bool,
-    seats: [Option<Seat>; TOWN_COUNT],
+    seats: [Option<Seat>; MAX_TOWNS],
     polity_totals: PolityTotals,
     council: bool,
     /// Rulers bring their group's agenda to the council (`council.rs`, `CampaignOptions::politics`).
@@ -467,7 +477,7 @@ pub struct Campaign {
     /// Hamlets (`hamlets.rs`): those founded, and the months each town has been crowded.
     hamlets_on: bool,
     hamlets: Vec<Hamlet>,
-    crowded_months: [u32; TOWN_COUNT],
+    crowded_months: [u32; MAX_TOWNS],
     hamlet_totals: HamletTotals,
     /// Building costs (`building.rs`): the households that have paid for a house.
     building_on: bool,
@@ -478,31 +488,35 @@ pub struct Campaign {
     husbandry_totals: HusbandryTotals,
     wounds_on: bool,
     wound_totals: WoundTotals,
-    posito: [u32; TOWN_COUNT],
-    posito_month: [u32; TOWN_COUNT],
+    posito: [u32; MAX_TOWNS],
+    posito_month: [u32; MAX_TOWNS],
     /// Day until which a town's pósito feeds the penniless free, conceded after a riot.
-    posito_open: [u32; TOWN_COUNT],
+    posito_open: [u32; MAX_TOWNS],
     /// Grain the pósito gave free this month.
-    posito_free: [u32; TOWN_COUNT],
+    posito_free: [u32; MAX_TOWNS],
     posito_totals: posito::PositoTotals,
     /// Accession largesse (`largesse.rs`): on, and the day until which each town's street pays no levy.
     largesse_on: bool,
-    levy_remit_until: [u32; TOWN_COUNT],
-    clouts: [Clout; TOWN_COUNT],
+    /// Town charters (`charters.rs`): the hamlets that became towns.
+    charters_on: bool,
+    charters: Vec<Charter>,
+    charter_totals: CharterTotals,
+    levy_remit_until: [u32; MAX_TOWNS],
+    clouts: [Clout; MAX_TOWNS],
     council_totals: CouncilTotals,
     rebellion_on: bool,
-    rebellions: [Option<Rebellion>; TOWN_COUNT],
-    seething: [u32; TOWN_COUNT],
+    rebellions: [Option<Rebellion>; MAX_TOWNS],
+    seething: [u32; MAX_TOWNS],
     rebellion_totals: RebellionTotals,
     diplomacy_on: bool,
-    relations: [[i32; TOWN_COUNT]; TOWN_COUNT],
-    pacts: [[bool; TOWN_COUNT]; TOWN_COUNT],
-    traffic: [[u32; TOWN_COUNT]; TOWN_COUNT],
+    relations: [[i32; MAX_TOWNS]; MAX_TOWNS],
+    pacts: [[bool; MAX_TOWNS]; MAX_TOWNS],
+    traffic: [[u32; MAX_TOWNS]; MAX_TOWNS],
     wars: Vec<War>,
-    war_ended: [Option<u32>; TOWN_COUNT],
+    war_ended: [Option<u32>; MAX_TOWNS],
     diplomacy_totals: DiplomacyTotals,
     migration_on: bool,
-    crisis: [u32; TOWN_COUNT],
+    crisis: [u32; MAX_TOWNS],
     moved: std::collections::BTreeMap<usize, u32>,
     migration_totals: MigrationTotals,
     funerals_on: bool,
@@ -511,43 +525,43 @@ pub struct Campaign {
     funeral_totals: FuneralTotals,
     floods_on: bool,
     floods: Vec<floods::Flood>,
-    silt: [u32; TOWN_COUNT],
+    silt: [u32; MAX_TOWNS],
     flood_totals: FloodTotals,
     spoilage_on: bool,
     economy_on: bool,
     traits_on: bool,
     codes_on: bool,
-    lessons: [[u32; 4]; TOWN_COUNT],
-    flood_seen: [usize; TOWN_COUNT],
-    trait_ids: [usize; TOWN_COUNT],
-    war_lost: [u32; TOWN_COUNT],
-    flood_hits: [Vec<u32>; TOWN_COUNT],
-    hunger_seen: [u32; TOWN_COUNT],
+    lessons: [[u32; 4]; MAX_TOWNS],
+    flood_seen: [usize; MAX_TOWNS],
+    trait_ids: [usize; MAX_TOWNS],
+    war_lost: [u32; MAX_TOWNS],
+    flood_hits: [Vec<u32>; MAX_TOWNS],
+    hunger_seen: [u32; MAX_TOWNS],
     followed: Option<usize>,
     economy: Vec<EconomyMonth>,
     hunger_split: HungerDeaths,
-    spoiled: [u64; TOWN_COUNT],
+    spoiled: [u64; MAX_TOWNS],
     epidemics_on: bool,
     outbreaks: Vec<epidemics::Outbreak>,
     immune: std::collections::BTreeSet<usize>,
     epidemic_totals: EpidemicTotals,
     volcano_on: bool,
     eruptions: Vec<volcano::Eruption>,
-    soil: [i32; TOWN_COUNT],
-    fertile_day: [u32; TOWN_COUNT],
+    soil: [i32; MAX_TOWNS],
+    fertile_day: [u32; MAX_TOWNS],
     volcano_totals: VolcanoTotals,
     fire_on: bool,
     blazes: Vec<fire::Blaze>,
-    safe_until: [u32; TOWN_COUNT],
+    safe_until: [u32; MAX_TOWNS],
     fire_totals: FireTotals,
     damage_on: bool,
-    damage: [TownDamage; TOWN_COUNT],
+    damage: [TownDamage; MAX_TOWNS],
     damage_totals: DamageTotals,
     aftermath_on: bool,
-    grievance: [u32; TOWN_COUNT],
-    credit: [i64; TOWN_COUNT],
-    disaster_cause: [Option<usize>; TOWN_COUNT],
-    fresh_disaster: [bool; TOWN_COUNT],
+    grievance: [u32; MAX_TOWNS],
+    credit: [i64; MAX_TOWNS],
+    disaster_cause: [Option<usize>; MAX_TOWNS],
+    fresh_disaster: [bool; MAX_TOWNS],
     aftermath_totals: AftermathTotals,
     /// The era-rules layer, `None` when it is off.
     era: Option<Box<era_layer::EraState>>,
@@ -578,17 +592,17 @@ impl Campaign {
             rations: Vec::with_capacity(world.people.len()),
             active_homes: Vec::new(),
             markets: std::array::from_fn(|i| TownEconomy::new(world.towns[i].population)),
-            practitioners: [0; TOWN_COUNT],
+            practitioners: [0; MAX_TOWNS],
             knowledge: 0,
             medicine_tier: 0,
-            weather_causes: [None; TOWN_COUNT],
+            weather_causes: [None; MAX_TOWNS],
             weather,
-            decree_causes: [None; TOWN_COUNT],
-            shortage_causes: [None; TOWN_COUNT],
-            ration_orders: [None; TOWN_COUNT],
-            sent_on: [None; TOWN_COUNT],
-            deaths_by_town: [TownDeaths::default(); TOWN_COUNT],
-            last_relocation: [None; TOWN_COUNT],
+            decree_causes: [None; MAX_TOWNS],
+            shortage_causes: [None; MAX_TOWNS],
+            ration_orders: [None; MAX_TOWNS],
+            sent_on: [None; MAX_TOWNS],
+            deaths_by_town: [TownDeaths::default(); MAX_TOWNS],
+            last_relocation: [None; MAX_TOWNS],
             relocations: 0,
             sea_cargo: Vec::new(),
             settlement: settlement::Settlement::default(),
@@ -603,33 +617,36 @@ impl Campaign {
             careers: false,
             land: false,
             offices: false,
-            office_levels: [[0; 2]; TOWN_COUNT],
+            office_levels: [[0; 2]; MAX_TOWNS],
             jobs: BTreeMap::new(),
             falls: BTreeMap::new(),
             trade: false,
             trade_book: BTreeMap::new(),
             trade_totals: TradeTotals::default(),
             state: false,
-            treasury: [0; TOWN_COUNT],
+            treasury: [0; MAX_TOWNS],
             state_totals: StateTotals::default(),
             justice: false,
-            watch: [0; TOWN_COUNT],
+            watch: [0; MAX_TOWNS],
             justice_totals: JusticeTotals::default(),
             rumors: false,
             tales: Vec::new(),
             hearsay: BTreeMap::new(),
             rumor_totals: RumorTotals::default(),
             unrest_on: false,
-            unrest: [0; TOWN_COUNT],
-            protesting: [false; TOWN_COUNT],
-            last_unrest: [None; TOWN_COUNT],
-            unrest_episode: [None; TOWN_COUNT],
+            unrest: [0; MAX_TOWNS],
+            protesting: [false; MAX_TOWNS],
+            last_unrest: [None; MAX_TOWNS],
+            unrest_episode: [None; MAX_TOWNS],
+            town_count: TOWN_COUNT,
+            town_island: shipping::founding_islands(),
+            town_parent: [None; MAX_TOWNS],
             scene: scene::Scene::default(),
-            levied: [0; TOWN_COUNT],
-            relief: [0; TOWN_COUNT],
+            levied: [0; MAX_TOWNS],
+            relief: [0; MAX_TOWNS],
             unrest_totals: UnrestTotals::default(),
-            riots_month: [0; TOWN_COUNT],
-            riots_by_town: [0; TOWN_COUNT],
+            riots_month: [0; MAX_TOWNS],
+            riots_by_town: [0; MAX_TOWNS],
             polity: false,
             council: false,
             politics: false,
@@ -638,7 +655,7 @@ impl Campaign {
             posito_on: false,
             hamlets_on: false,
             hamlets: Vec::new(),
-            crowded_months: [0; TOWN_COUNT],
+            crowded_months: [0; MAX_TOWNS],
             hamlet_totals: HamletTotals::default(),
             building_on: false,
             housed: std::collections::BTreeSet::new(),
@@ -647,30 +664,33 @@ impl Campaign {
             husbandry_totals: HusbandryTotals::default(),
             wounds_on: false,
             wound_totals: WoundTotals::default(),
-            posito: [0; TOWN_COUNT],
-            posito_month: [0; TOWN_COUNT],
-            posito_open: [0; TOWN_COUNT],
-            posito_free: [0; TOWN_COUNT],
+            posito: [0; MAX_TOWNS],
+            posito_month: [0; MAX_TOWNS],
+            posito_open: [0; MAX_TOWNS],
+            posito_free: [0; MAX_TOWNS],
             posito_totals: posito::PositoTotals::default(),
             largesse_on: false,
-            levy_remit_until: [0; TOWN_COUNT],
-            seats: [None; TOWN_COUNT],
+            charters_on: false,
+            charters: Vec::new(),
+            charter_totals: CharterTotals::default(),
+            levy_remit_until: [0; MAX_TOWNS],
+            seats: [None; MAX_TOWNS],
             polity_totals: PolityTotals::default(),
-            clouts: [Clout::default(); TOWN_COUNT],
+            clouts: [Clout::default(); MAX_TOWNS],
             council_totals: CouncilTotals::default(),
             rebellion_on: false,
-            rebellions: [None; TOWN_COUNT],
-            seething: [0; TOWN_COUNT],
+            rebellions: [None; MAX_TOWNS],
+            seething: [0; MAX_TOWNS],
             rebellion_totals: RebellionTotals::default(),
             diplomacy_on: false,
-            relations: [[0; TOWN_COUNT]; TOWN_COUNT],
-            pacts: [[false; TOWN_COUNT]; TOWN_COUNT],
-            traffic: [[0; TOWN_COUNT]; TOWN_COUNT],
+            relations: [[0; MAX_TOWNS]; MAX_TOWNS],
+            pacts: [[false; MAX_TOWNS]; MAX_TOWNS],
+            traffic: [[0; MAX_TOWNS]; MAX_TOWNS],
             wars: Vec::new(),
-            war_ended: [None; TOWN_COUNT],
+            war_ended: [None; MAX_TOWNS],
             diplomacy_totals: DiplomacyTotals::default(),
             migration_on: false,
-            crisis: [0; TOWN_COUNT],
+            crisis: [0; MAX_TOWNS],
             moved: std::collections::BTreeMap::new(),
             migration_totals: MigrationTotals::default(),
             funerals_on: false,
@@ -679,43 +699,43 @@ impl Campaign {
             funeral_totals: FuneralTotals::default(),
             floods_on: false,
             floods: Vec::new(),
-            silt: [0; TOWN_COUNT],
+            silt: [0; MAX_TOWNS],
             flood_totals: FloodTotals::default(),
             spoilage_on: false,
             economy_on: false,
             traits_on: false,
             codes_on: false,
-            lessons: [[0; 4]; TOWN_COUNT],
-            flood_seen: [0; TOWN_COUNT],
-            trait_ids: [0; TOWN_COUNT],
-            war_lost: [0; TOWN_COUNT],
+            lessons: [[0; 4]; MAX_TOWNS],
+            flood_seen: [0; MAX_TOWNS],
+            trait_ids: [0; MAX_TOWNS],
+            war_lost: [0; MAX_TOWNS],
             flood_hits: Default::default(),
-            hunger_seen: [0; TOWN_COUNT],
+            hunger_seen: [0; MAX_TOWNS],
             followed: None,
             economy: Vec::new(),
             hunger_split: HungerDeaths::default(),
-            spoiled: [0; TOWN_COUNT],
+            spoiled: [0; MAX_TOWNS],
             epidemics_on: false,
             outbreaks: Vec::new(),
             immune: std::collections::BTreeSet::new(),
             epidemic_totals: EpidemicTotals::default(),
             volcano_on: false,
             eruptions: Vec::new(),
-            soil: [0; TOWN_COUNT],
-            fertile_day: [0; TOWN_COUNT],
+            soil: [0; MAX_TOWNS],
+            fertile_day: [0; MAX_TOWNS],
             volcano_totals: VolcanoTotals::default(),
             fire_on: false,
             blazes: Vec::new(),
-            safe_until: [0; TOWN_COUNT],
+            safe_until: [0; MAX_TOWNS],
             fire_totals: FireTotals::default(),
             damage_on: false,
-            damage: [TownDamage::default(); TOWN_COUNT],
+            damage: [TownDamage::default(); MAX_TOWNS],
             damage_totals: DamageTotals::default(),
             aftermath_on: false,
-            grievance: [0; TOWN_COUNT],
-            credit: [0; TOWN_COUNT],
-            disaster_cause: [None; TOWN_COUNT],
-            fresh_disaster: [false; TOWN_COUNT],
+            grievance: [0; MAX_TOWNS],
+            credit: [0; MAX_TOWNS],
+            disaster_cause: [None; MAX_TOWNS],
+            fresh_disaster: [false; MAX_TOWNS],
             aftermath_totals: AftermathTotals::default(),
             era: None,
             discovery: None,
@@ -723,7 +743,7 @@ impl Campaign {
         };
         let mut rng = RngStreams::new(world.seed.into()).expect("campaign seed");
         let rng = rng.stream("campaign.founders").expect("founder stream");
-        let mut town_home: [Option<usize>; TOWN_COUNT] = [None; TOWN_COUNT];
+        let mut town_home: [Option<usize>; MAX_TOWNS] = [None; MAX_TOWNS];
         for (id, person) in world.people.iter().enumerate() {
             let town = person.town;
             let home = match town_home[town] {
@@ -756,6 +776,10 @@ impl Campaign {
         id
     }
 
+    /// Town slots in use (see `MAX_TOWNS`).
+    pub fn town_count(&self) -> usize {
+        self.town_count
+    }
     pub fn day(&self) -> u32 {
         self.day
     }
@@ -1002,7 +1026,7 @@ impl Campaign {
         self.weekly_rumors(world, offences);
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
             let band = self.price_band(world.founders());
-            for (i, market) in self.markets.iter_mut().enumerate() {
+            for (i, market) in self.markets.iter_mut().enumerate().take(self.town_count) {
                 market.quote(
                     world.towns[i].population,
                     world.month,
@@ -1025,6 +1049,7 @@ impl Campaign {
             self.monthly_diplomacy(world);
             self.monthly_migration(world);
             self.monthly_hamlets(world);
+            self.monthly_charters(world);
             self.monthly_aftermath(world);
             self.monthly_era_rules(world);
             self.monthly_spoilage();
@@ -1047,12 +1072,12 @@ impl Campaign {
     }
 
     fn refresh_markets(&self, world: &mut World) {
-        let mut balances = [0; TOWN_COUNT];
+        let mut balances = [0; MAX_TOWNS];
         for &id in &self.active_homes {
             let home = &self.homes[id];
             balances[home.town] += home.coins;
         }
-        for (i, town) in world.towns.iter_mut().enumerate() {
+        for (i, town) in world.towns.iter_mut().enumerate().take(self.town_count) {
             let market = &self.markets[i];
             town.grain = market.grain;
             town.market.sync(balances[i], market.firm, market.price);
@@ -1062,7 +1087,7 @@ impl Campaign {
     fn close_month(&mut self, world: &mut World) {
         let mut changes = Vec::new();
         let mut famine = false;
-        for (i, town) in world.towns.iter_mut().enumerate() {
+        for (i, town) in world.towns.iter_mut().enumerate().take(self.town_count) {
             let market = &self.markets[i];
             let orders = town.order.map(|(decree, _)| decree);
             let trade = market.month.trade(market.price);
@@ -1137,8 +1162,8 @@ impl Campaign {
     }
 
     fn feed(&mut self, world: &mut World) {
-        let mut workers = [0; TOWN_COUNT];
-        let mut pay_workers = [0; TOWN_COUNT];
+        let mut workers = [0; MAX_TOWNS];
+        let mut pay_workers = [0; MAX_TOWNS];
         let mut pay = Vec::with_capacity(world.living.len());
         self.rations.resize(self.lives.len(), 0);
         for &id in &world.living {
@@ -1158,14 +1183,14 @@ impl Campaign {
             pay.push(share);
             self.rations[id] = (stage.ration_permille / 100).max(1);
         }
-        let mut pays = [0; TOWN_COUNT];
-        let mut fish_left = [0; TOWN_COUNT];
-        let irrigation: [bool; TOWN_COUNT] = std::array::from_fn(|town| self.irrigated_today(town));
-        let fertility: [u32; TOWN_COUNT] = std::array::from_fn(|town| self.grain_percent(town));
-        let drought_yield: [u32; TOWN_COUNT] =
+        let mut pays = [0; MAX_TOWNS];
+        let mut fish_left = [0; MAX_TOWNS];
+        let irrigation: [bool; MAX_TOWNS] = std::array::from_fn(|town| self.irrigated_today(town));
+        let fertility: [u32; MAX_TOWNS] = std::array::from_fn(|town| self.grain_percent(town));
+        let drought_yield: [u32; MAX_TOWNS] =
             std::array::from_fn(|town| self.drought_decree_yield(town));
         let reserved = self.grain_in_transit();
-        let cuts: Vec<u32> = (0..TOWN_COUNT)
+        let cuts: Vec<u32> = (0..self.town_count)
             .map(|i| {
                 let damage = self.harvest_cut(i, world.towns[i].population);
                 let blight = self.blight_cut(world.seed(), i);
@@ -1174,17 +1199,17 @@ impl Campaign {
             .collect();
         let mut lost_harvest = 0u64;
         let (land_harvest, land_catch) = self.land_food(world);
-        let trait_mult: [u64; TOWN_COUNT] = std::array::from_fn(|i| {
+        let trait_mult: [u64; MAX_TOWNS] = std::array::from_fn(|i| {
             self.era_harvest(i, self.trait_harvest(i, 1_000)) * land_harvest[i] / 1_000
         });
-        let caps: [u32; TOWN_COUNT] = std::array::from_fn(|i| self.granary_cap(&world.towns[i]));
+        let caps: [u32; MAX_TOWNS] = std::array::from_fn(|i| self.granary_cap(&world.towns[i]));
         let crew = if self.crew_busy() {
             self.crew_percent()
         } else {
             0
         };
         let fishery = self.finished_work_bonus(WorkKind::Fishery);
-        for (i, market) in self.markets.iter_mut().enumerate() {
+        for (i, market) in self.markets.iter_mut().enumerate().take(self.town_count) {
             market.daily = FoodReport::default();
             let town = &world.towns[i];
             // Villages store cereals in tenth-rations so ages can have different portions.
@@ -1264,8 +1289,8 @@ impl Campaign {
             }
         }
         self.note_harvest_lost(lost_harvest);
-        let mut paid = [0; TOWN_COUNT];
-        let mut paid_weight = [0; TOWN_COUNT];
+        let mut paid = [0; MAX_TOWNS];
+        let mut paid_weight = [0; MAX_TOWNS];
         for (&id, weight) in world.living.iter().zip(pay) {
             let j = world.people[id].town;
             if weight > 0 {
@@ -1394,12 +1419,17 @@ impl Campaign {
                 market.daily.severe_hunger += u32::from(resident.hunger >= 70);
             }
         }
-        for (town, ration_order) in self.ration_orders.iter_mut().enumerate() {
+        for (town, ration_order) in self
+            .ration_orders
+            .iter_mut()
+            .enumerate()
+            .take(self.town_count)
+        {
             if let Some(order) = ration_order {
                 order.distributed += self.markets[town].daily.distributed;
             }
         }
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             if let Some(order) = self.ration_orders[town].filter(|order| self.day == order.until) {
                 self.ration_orders[town] = None;
                 let text = format!(
@@ -1417,7 +1447,7 @@ impl Campaign {
             }
         }
         if self.day.is_multiple_of(DAYS_PER_WEEK) || !hunger_events.is_empty() {
-            for i in 0..TOWN_COUNT {
+            for i in 0..self.town_count {
                 let daily = self.markets[i].daily;
                 let shortage = daily.demand - daily.covered();
                 if daily.shortage_percent() >= 10 {
@@ -1468,8 +1498,8 @@ impl Campaign {
     }
 
     fn medicine(&mut self, world: &mut World) {
-        let mut candidates = [Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new()];
-        self.practitioners = [0; TOWN_COUNT];
+        let mut candidates: [Vec<usize>; MAX_TOWNS] = Default::default();
+        self.practitioners = [0; MAX_TOWNS];
         let mut scholar_int = 0;
         for &id in &world.living {
             let person = &world.people[id];

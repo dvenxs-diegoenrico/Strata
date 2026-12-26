@@ -45,7 +45,11 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
         place.grain,
         place.market.price()
     );
-    sheet.tabs = TOWN_NAMES.iter().map(|&t| t.into()).collect();
+    sheet.tabs = TOWN_NAMES
+        .iter()
+        .take(TOWN_COUNT)
+        .map(|&t| t.into())
+        .collect();
     sheet.tab = town;
 
     if let Some(site) = campaign.terrain().towns.get(town) {

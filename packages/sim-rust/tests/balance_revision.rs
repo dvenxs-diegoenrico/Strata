@@ -21,6 +21,7 @@ const LEGACY: CampaignOptions = CampaignOptions {
     husbandry: false,
     wounds: false,
     largesse: false,
+    charters: false,
     ..CampaignOptions::ALL
 };
 

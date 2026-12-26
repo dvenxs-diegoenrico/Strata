@@ -120,7 +120,7 @@ pub fn summarize(audits: &[SeedAudit]) -> Summary {
             )
         })
         .collect();
-    let towns = n * crate::demo_world::TOWN_COUNT as u32;
+    let towns = audits.iter().map(|a| a.statutes.len() as u32).sum();
     let mut statutes = Vec::new();
     for which in 0..STATUTE_COUNT {
         for option in 0..3u8 {

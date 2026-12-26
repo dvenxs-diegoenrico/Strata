@@ -1,5 +1,97 @@
 # STRATA — progress log
 
+## Cartas de pueblo: una aldea crecida se hace pueblo (capa `charters`, bandera 17; fuera del juego y de «all»)
+
+**Por qué.** Diego pidió ascender las aldeas a pueblos de pleno derecho, hasta 12. El paso 1 (entrada siguiente) dejó
+sitio para doce; este es la regla.
+
+**Construido** (`campaign/charters.rs`, `data/world/charters.json`, opción `charters`, bandera 17, suceso `Charter`;
+necesita `hamlets`):
+- **Cuándo.** Un pueblo con todas las aldeas que puede fundar (3), que sigue lleno 12 meses, con 300 habitantes o más y
+  cuya aldea más vieja tiene 10 años: esa aldea toma el siguiente hueco de pueblo libre.
+- **Qué se lleva**, sin crear ni perder nada: la cuarta parte de la gente (sus hogares fundadores primero y luego uno
+  de cada cuatro hogares de cada nivel de riqueza, nunca el del gobernante), y en la misma proporción el grano del
+  mercado, las monedas de la casa del pueblo, la tesorería y la reserva del pósito; su tierra (las casillas del
+  territorio más cercanas a ella que al centro del pueblo madre, `Terrain::split_town`); lo que el pueblo madre sabe;
+  su rasgo, su isla y su cielo (la misma lluvia). Tiene sitio para el doble de la gente que llegó.
+- **Qué pierde el pueblo madre:** esa gente, las plazas de la aldea y la cosecha que la aldea le sumaba. Puede volver a
+  fundar aldeas.
+- **Gobierno.** El pueblo nuevo nace sin gobernante, concejo ni gremios; las capas que los dan lo encuentran vacío y
+  lo llenan como hicieron con los fundadores. Al mes siguiente ya tiene quien lo gobierne.
+- **Bucles e islas.** Los 57 recorridos `0..TOWN_COUNT` de la campaña siguen ahora a los pueblos en uso; la isla de
+  cada pueblo y las rutas de mar son por partida (`Campaign::island`, `sea_days`). Las órdenes entre dos pueblos se
+  guardan con base 12 cuando la partida tiene cartas; sin ellas siguen en base 5, así que los guardados de antes se
+  leen igual.
+- **Nombres.** El pueblo toma el nombre de su hueco (Villanueva, Aldea Real, Puebla Alta, Torrejón, Valverde,
+  Miraflores, Fuenteclara), no el que tenía como aldea; la crónica dice los dos.
+
+**Decisión: fuera del juego.** La vista de Bevy y los paneles dibujan cinco pueblos y guardan tablas de cinco por
+persona; un sexto pueblo no se vería y haría fallar a la vista. La capa queda disponible con `--charters` y en el Lab
+hasta que la vista lea `town_count()`.
+
+**La primera versión mataba a los pueblos nuevos.** Mandaba los 60 hogares más pobres. En la semilla 42 Villanueva
+tenía 72 000 de grano y un 25-46 % de escasez: nadie podía comprarlo, porque la casa de un pueblo solo paga jornales
+cuando pasa de 3 000 monedas y la parte de 60 pobres no llegaba. En nueve años no quedaba nadie. Con una cuarta parte
+del pueblo de todos los niveles de riqueza, la mayoría de los pueblos nuevos crece (213, 238 y 289 habitantes en las
+semillas 42, 3 y 7) y alguno decae (35, 60, 40), como les pasa a los fundadores.
+
+**Medido** (50 semillas × 100 años, mapa del juego, determinismo idéntico en dos pasadas, sin fallos;
+`docs/audit/game_map_charters_2026-12-26.*`):
+
+| | Sin cartas | Con cartas |
+|---|---|---|
+| Población mediana (peor y mejor semilla) | 2563 (1240 – 3019) | 3694 (1509 – 5112) |
+| Continuidad / guerra civil / ciclo de motines / hambruna (‰) | 280 / 340 / 260 / 100 | 280 / 460 / 100 / 120 |
+| Muertes de hambre (mediana) | 504 | 745 |
+| Motines / destituciones / guerras (mediana) | 25 / 8 / 10 | 60 / 19 / 16 |
+| Riqueza mediana por hogar | 1072 | 527 |
+| Era de la red eléctrica / de internet (‰ de semillas) | 900 / 260 | 440 / 0 |
+
+Semilla 42: 7 cartas desde el año 70, 12 pueblos, 3 494 habitantes, monedas conservadas. Sin `charters`,
+`strata-report` y `strata-audit` siguen idénticos byte a byte a main.
+
+**Preguntas abiertas.**
+1. **El saber retrocede.** Con cartas la isla llega mucho menos a las eras tardías (red eléctrica 44 % contra 90 %;
+   internet nunca). No está investigado: lo más probable es que la era exija técnicas sostenidas por pueblos, y los
+   pueblos nuevos, pequeños, las pierden. Hay que mirarlo antes de activar la capa en el juego.
+2. **Más pueblos, más turbulencia.** Motines, destituciones y guerras se duplican y la riqueza mediana cae a la mitad.
+   Parte es aritmética (más pueblos, más concejos y más pares que pueden guerrear, y el final de la auditoría toma el
+   peor pueblo de doce en vez de cinco); parte puede ser real. No está separado.
+3. Los pueblos nuevos no tienen volcán propio ni tiran su propia lluvia; el volcán solo elige entre los fundadores.
+4. El nombre de hueco en vez del de aldea es un apaño: nombres por partida piden tocar los ~100 textos que usan
+   `TOWN_NAMES[pueblo]`.
+5. Los paneles y la vista siguen en cinco pueblos (es trabajo de las sesiones de Bevy y de paneles), y el jugador no
+   puede conceder ni negar una carta.
+
+**Siguiente.** Investigar (1); que la vista y los paneles lean `town_count()`; después decidir si entra en el juego.
+
+## Doce huecos de pueblo (paso 1 de «aldeas que ascienden a pueblo»; sin cambio de comportamiento)
+
+**Por qué.** Diego pidió que las aldeas puedan ascender a pueblo, con un máximo de 12 pueblos (5 fundadores y hasta 7
+ascendidos). Todo el estado por pueblo estaba en tablas de 5.
+
+**Construido.**
+- `MAX_TOWNS = 12` dimensiona las tablas por pueblo; `TOWN_COUNT = 5` sigue siendo «los pueblos fundadores», así que el
+  código que recorre `0..TOWN_COUNT` (paneles, vista de Bevy, pruebas) sigue valiendo sin tocarlo.
+- `Campaign::town_count()` y `World::town_count()` dicen cuántos huecos están en uso (5 hasta que haya ascensos), y
+  `World::towns()` devuelve solo esos, como rebanada.
+- `TOWN_NAMES` tiene 12 nombres: los cinco de siempre y los que tomarán los pueblos ascendidos, por orden.
+- Los recorridos de tablas enteras se acotan a los pueblos en uso; las órdenes del jugador rechazan un hueco vacío.
+- La lluvia anual solo tira dados para los pueblos fundadores: un pueblo ascendido compartirá el cielo de su pueblo
+  madre, y así el flujo da las mismas tiradas tenga la partida los pueblos que tenga.
+- La auditoría guarda estatutos y finales por pueblo en uso (`Vec`), no en tablas de cinco.
+
+**Medido.** Contra el código anterior, idénticos byte a byte: `strata-report` a 100 años en las semillas 3, 7 y 42 (y la
+5 en histórico) con escena e historias, y `strata-audit` en 8 semillas en el mapa del juego, 8 en el del Lab y 6 con
+todas las capas opcionales (tierra, cargos, reglas de era). La primera versión divergía el día 169: la lluvia tiraba
+doce veces en lugar de cinco; se encontró comparando la huella del mundo semana a semana.
+
+**Pruebas adaptadas, sin cambiar lo que afirman:** `shipping` (copia de la lista de pueblos), `land` y la de rasgos
+(comparan los cinco fundadores), `audit` (lista en vez de tabla) y la del inspector de los paneles (pestañas de los
+pueblos fundadores).
+
+**Siguiente.** Paso 2: la regla de ascenso, detrás de la bandera 16.
+
 ## Guerra civil: la subida no era real; final mejor medido y dádivas de los nuevos gobernantes (capa `largesse`, bandera 16)
 
 **La subida con el pósito no era real.** Contados en siglos enteros (40 semillas), los meses en los que un pueblo cumple la
