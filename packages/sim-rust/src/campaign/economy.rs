@@ -91,7 +91,8 @@ impl Campaign {
             return (20, 68);
         }
         let rule = rules();
-        let per_resident = self.total_coins() / u64::from(residents.max(1));
+        // Coin still in the mint's vault buys nothing; without minting the vault is empty.
+        let per_resident = self.circulating_coins() / u64::from(residents.max(1));
         let floor = (per_resident * rule.floor_permille / 1_000).clamp(20, 100_000) as u32;
         (floor, floor * rule.gentle_cap_percent / 100)
     }

@@ -10,7 +10,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--ecology] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--mint] [--ecology] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -61,6 +61,7 @@ struct Options {
     largesse: bool,
     charters: bool,
     ecology: bool,
+    mint: bool,
     land: bool,
     offices: bool,
     stats: bool,
@@ -124,6 +125,7 @@ fn options() -> Result<Option<Options>, String> {
         largesse: false,
         charters: false,
         ecology: false,
+        mint: false,
         stats: false,
         stories: false,
         scene: false,
@@ -202,6 +204,7 @@ fn options() -> Result<Option<Options>, String> {
                 options.largesse |= game.largesse;
                 options.charters |= game.charters;
                 options.ecology |= game.ecology;
+                options.mint |= game.mint;
             }
             "--careers" => options.careers = true,
             "--trade" => options.trade = true,
@@ -248,6 +251,7 @@ fn options() -> Result<Option<Options>, String> {
             "--largesse" => options.largesse = true,
             "--charters" => options.charters = true,
             "--ecology" => options.ecology = true,
+            "--mint" => options.mint = true,
             "--land" => options.land = true,
             "--offices" => options.offices = true,
             "--stories" => options.stories = true,
@@ -636,6 +640,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 largesse: options.largesse,
                 charters: options.charters,
                 ecology: options.ecology,
+                mint: options.mint,
             },
         )
     };
@@ -658,7 +663,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .towns()
         .iter()
         .map(|town| town.market.total_coins())
-        .sum();
+        .sum::<u64>()
+        // Coin the mint has not issued yet is part of the island's coin from the first day.
+        + world.campaign().map_or(0, |campaign| campaign.mint_vault());
     let end = (world.month() + options.years * 12).min(world.end_month());
     while world.month() < end && !world.finished() {
         world.advance();
@@ -842,6 +849,36 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     (wood * 100).checked_div(wood_full).unwrap_or(0)
                 );
             }
+        }
+        if campaign.mint_enabled() {
+            let t = campaign.mint_totals();
+            println!(
+                "Acuñación · {} emisiones · {} monedas acuñadas · quedan {} en la ceca · moneda en circulación {} ‰ de la inicial · {} meses sin metal que acuñar",
+                t.issues, t.coins, campaign.mint_vault(), campaign.money_index(), t.vault_empty
+            );
+            let struck: Vec<String> = (0..campaign.town_count())
+                .filter(|&town| campaign.minted(town) > 0)
+                .map(|town| format!("{} {}", TOWN_NAMES[town], campaign.minted(town)))
+                .collect();
+            if !struck.is_empty() {
+                println!("  Por pueblo: {}", struck.join(" · "));
+            }
+        }
+        if campaign.trade_enabled() {
+            let flows: Vec<String> = (0..campaign.town_count())
+                .map(|town| {
+                    let flow = campaign.trade_flow(town);
+                    format!(
+                        "{} {:+}",
+                        TOWN_NAMES[town],
+                        flow.brought_in as i64 - flow.paid_out as i64
+                    )
+                })
+                .collect();
+            println!(
+                "Balanza del comercio (monedas que entran menos las que salen): {}",
+                flows.join(" · ")
+            );
         }
         if campaign.charters_enabled() {
             let t = campaign.charter_totals();

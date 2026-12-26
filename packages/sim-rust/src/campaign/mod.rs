@@ -41,6 +41,7 @@ mod ledger;
 mod length;
 mod lineage;
 mod migration;
+mod mint;
 mod offices;
 mod people;
 mod politics;
@@ -102,6 +103,7 @@ pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
 pub use lineage::{Candidate, LineageRisk, Relation};
 pub use migration::MigrationTotals;
+pub use mint::MintTotals;
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
 pub use rebellion::{Rebellion, RebellionTotals};
@@ -111,7 +113,7 @@ pub use scene::{Animal, AnimalKind, Casualty, Dwelling, DwellingState, Fall, Haz
 pub use settlement::{Work, WorkKind};
 pub use shipping::{island_of, sea_travel_days, MerchantTrip, SeaCargo, ISLAND_NAMES};
 pub use state::{CampaignOptions, StateTotals};
-pub use trade::{MerchantRecord, TradeTotals};
+pub use trade::{MerchantRecord, TradeFlow, TradeTotals};
 pub use traits::Trait;
 pub use unrest::UnrestTotals;
 pub use volcano::{VolcanoTotals, VolcanoWatch};
@@ -355,6 +357,8 @@ pub enum EventKind {
     Charter,
     /// A fish stock or a town's woods changed state (`ecology.rs`).
     Ecology,
+    /// A ruler strikes coin (`mint.rs`).
+    Mint,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -505,6 +509,16 @@ pub struct Campaign {
     largesse_on: bool,
     /// Town charters (`charters.rs`): the hamlets that became towns.
     charters_on: bool,
+    /// Minting (`mint.rs`): coin not yet issued, what each town struck and when, and the coin
+    /// the game started with.
+    mint_on: bool,
+    mint_vault: u64,
+    mint_start: u64,
+    minted: [u64; MAX_TOWNS],
+    mint_last: [Option<u32>; MAX_TOWNS],
+    mint_totals: MintTotals,
+    /// Coin each town paid merchants from elsewhere, and its own merchants brought home.
+    trade_flow: [trade::TradeFlow; MAX_TOWNS],
     charters: Vec<Charter>,
     /// Living ecology (`ecology.rs`): fish stocks and woods per town, as the town knows them.
     ecology_on: bool,
@@ -687,6 +701,13 @@ impl Campaign {
             posito_totals: posito::PositoTotals::default(),
             largesse_on: false,
             charters_on: false,
+            mint_on: false,
+            mint_vault: 0,
+            mint_start: 0,
+            minted: [0; MAX_TOWNS],
+            mint_last: [None; MAX_TOWNS],
+            mint_totals: MintTotals::default(),
+            trade_flow: [trade::TradeFlow::default(); MAX_TOWNS],
             charters: Vec::new(),
             ecology_on: false,
             fish_stock: [0; MAX_TOWNS],
@@ -907,6 +928,7 @@ impl Campaign {
         self.homes.iter().map(|home| home.coins).sum::<u64>()
             + self.markets.iter().map(|market| market.firm).sum::<u64>()
             + self.treasury.iter().sum::<u64>()
+            + self.mint_vault
     }
 
     pub fn houses(&self, world: &World) -> Vec<House> {
@@ -1065,6 +1087,7 @@ impl Campaign {
         self.health(world);
         world.month = self.day / DAYS_PER_MONTH;
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
+            self.monthly_mint(world);
             self.monthly_state(world);
             self.monthly_unrest(world);
             self.monthly_polity(world);

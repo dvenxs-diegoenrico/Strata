@@ -154,6 +154,72 @@ aerogenerador de 9,9 m puesto en el sitio del molino. Diego pidió una regla par
 ninguna pasa de la era 5 (Internet y redes, años 86 a 100, en 11 de ellas). Depende del ritmo de los descubrimientos
 (`data/world/discoveries.json`). Abierto: acelerar las últimas eras, alargar la partida o dejarlo como está.
 
+## Acuñación e inflación, y la balanza del comercio (capa `mint`, bandera 21; fuera del juego y de «all»)
+
+**Por qué.** Diego pidió seguir la pista de por qué los pueblos nuevos se empobrecen y añadir inflación, oferta y
+demanda y otros conceptos. Antes de construir se miró qué había: otra sesión tiene en ramas sin fusionar el precio por
+oferta y demanda (`strata/price-signal`, bandera 18) y la tierra con rendimientos decrecientes (`strata/land`, bandera
+19), con un plan de doce capas en `docs/MODELO_SOCIAL.md` (rama `docs/modelo-social`). Esta entrada no repite nada de
+eso: añade lo que ese plan no tiene (moneda que crece) y una medida que faltaba (quién paga a quién en el comercio).
+
+**La pista del empobrecimiento** (pedida por la sesión de reglas de era, que midió hogares de 271 monedas de mediana en
+los pueblos ascendidos contra 1 789 en los fundadores):
+- Las monedas se van en importaciones. Semilla 3, primer pueblo ascendido: las monedas de sus hogares bajan de 162 000 a
+  33 000 en 18 años con la casa del pueblo estable (11-16 mil) y la tesorería a cero. Recibe un barco de grano cada dos
+  o tres días desde el primer día; cada venta deja de 20 a 300 monedas en el hogar de un mercader de otro pueblo.
+- Los atrae el precio: 35-39 allí contra 23-29 en el pueblo madre, con 180 días de grano en el almacén. Es la regla de
+  precio de hoy, que pide grano para llegar al verano siguiente y sube cada otoño aunque el granero esté lleno.
+- Probado con la rama `strata/price-signal` (precio según los días de grano que quedan): los viajes bajan de 13 236 a
+  7 642 en la semilla 2 y de 8 619 a 2 350 en la 3, y las monedas del pueblo nuevo dejan de vaciarse (semilla 2: 91 000
+  → 58 000 en 35 años, contra 136 000 → 27 000). Pero el hogar mediano sigue cayendo a unas 20 monedas: el dinero que
+  queda se concentra en pocos hogares. La fuga explica una parte; la otra es desigualdad dentro del pueblo, sin
+  investigar.
+
+**Construido.**
+- **Balanza del comercio** (`Campaign::trade_flow`, sin bandera, solo lectura): por pueblo, lo que su casa pagó a
+  mercaderes de fuera y lo que sus mercaderes trajeron. `strata-report` la imprime. Semilla 42 a 100 años: Las Terrazas
+  +331 687 y Cenizal +172 663; La Cumbre −317 602, Ribera −220 685, Puerto −61 976.
+- **Acuñación** (`campaign/mint.rs`, `data/world/mint.json`, opción `mint`, bandera 21, suceso `Mint`; necesita Estado y
+  economía). La isla empieza con moneda sin emitir (1 500 por fundador: 1,65 millones junto a los 2,53 en circulación).
+  Un gobernante con la tesorería casi vacía (menos de 5 monedas por habitante) y el pueblo con hambre (escasez del 10 %)
+  o revuelto (descontento 300) acuña 25 monedas por habitante a la tesorería, como mucho una vez al año, y pierde 20 de
+  legitimidad. La tesorería lo gasta en limosnas y obras como siempre.
+- **Inflación.** El suelo del precio del pan ya seguía a la moneda por habitante fundador (`economy.rs`), pero la
+  moneda nunca cambiaba. Ahora sigue a la moneda en circulación (todo menos la ceca), así que cada emisión sube el pan
+  en toda la isla. `Campaign::money_index` da la moneda en circulación por cada 1 000 del inicio.
+- **Nada se crea:** `total_coins` cuenta la ceca y una emisión mueve monedas de la ceca a una tesorería. El informe
+  cuenta la ceca en su comprobación de conservación. Sin dados.
+- Los bits 18, 19 y 20 se dejan a las ramas que los pidieron antes (`price_signal`, `arable` y la duración de la partida; `ecology` acabó en el 22).
+
+**Decisión.** La primera medida (60 monedas por habitante cada 6 meses) vaciaba la ceca hacia el año 50 y dejaba 1 645
+meses de gobernantes queriendo acuñar sin metal. Con 25 al año la ceca dura casi todo el siglo.
+
+**Medido** (50 semillas × 100 años, mapa del juego, dos pasadas idénticas; `docs/audit/game_map_mint_2026-12-26.*`):
+
+| | Sin acuñación | Con acuñación |
+|---|---|---|
+| Precio máximo del pan por semilla | 68 en las 50 | de 88 a 102 |
+| Continuidad / guerra civil / ciclo de motines / hambruna (‰) | 280 / 340 / 260 / 100 | 320 / 360 / 200 / 100 |
+| Población mediana (peor semilla) | 2563 (1240) | 2737 (1774) |
+| Muertes de hambre (mediana) | 504 | 463 |
+| Motines / destituciones (mediana) | 25 / 8 | 21 / 7 |
+| Riqueza mediana por hogar, en monedas | 1072 | 1411 |
+
+La riqueza está en monedas que valen menos: con un 65 % más de moneda en circulación, 1 411 compran lo que antes 855.
+Las diferencias en los finales caben en el ruido de 50 semillas; lo que sí se mueve es la peor semilla y el hambre.
+
+Semilla 42 con `mint`: 242 emisiones, moneda en circulación 1 652 ‰ de la inicial, pan más barato de cada
+década 20, 20, 20, 20, 21, 22, 23, 26, 29, 30. Semilla 7: 337 emisiones, 20 → 30. Monedas conservadas.
+
+**Preguntas abiertas.** (1) Todas las semillas acaban la ceca: la inflación del siglo es siempre un 65 %, la que da el
+tamaño de la ceca, no una decisión. Falta algo que retire moneda (deuda, tributo, atesoramiento) para que suba y baje.
+(2) Los salarios no están indexados: suben porque las casas de los pueblos ingresan más, con retraso; no se midió quién
+gana y quién pierde. (3) El jugador no puede acuñar ni prohibirlo. (4) Con `price_signal` y `arable` no está medido.
+(5) La desigualdad dentro de los pueblos nuevos sigue sin explicación.
+
+**Siguiente.** Fusionar con `price_signal` cuando llegue a main y medir las dos juntas; después crédito (paso 7 de
+`MODELO_SOCIAL.md`), que es lo que hace que la moneda también se contraiga.
+
 ## Censo de sucesos en la auditoría (fundadores frente a promovidos)
 
 `strata-audit` añade, en partidas con pueblos promovidos, un censo (`src/audit/census.rs`): sucesos por tipo y por 1000

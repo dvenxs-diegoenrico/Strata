@@ -621,6 +621,7 @@ fn the_view_keeps_running_when_a_hamlet_becomes_a_town() {
 
     let options = CampaignOptions {
         charters: true,
+        mint: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(42, 1_100, Difficulty::Gentle, options);

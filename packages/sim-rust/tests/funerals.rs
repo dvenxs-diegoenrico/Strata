@@ -42,6 +42,7 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     ecology: false,
+    mint: false,
     codes: false,
 };
 const FUNERALS: CampaignOptions = CampaignOptions {
@@ -72,6 +73,7 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     ecology: false,
+    mint: false,
     codes: false,
     ..MIGRATION
 };

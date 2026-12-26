@@ -42,6 +42,7 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     ecology: false,
+    mint: false,
     codes: false,
 };
 const REALM: CampaignOptions = CampaignOptions {
@@ -76,6 +77,7 @@ const REALM: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     ecology: false,
+    mint: false,
     codes: false,
     ..REPUBLIC
 };

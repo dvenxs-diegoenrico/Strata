@@ -44,6 +44,7 @@ const BASE: CampaignOptions = CampaignOptions {
     largesse: false,
     charters: false,
     ecology: false,
+    mint: false,
 };
 const CODED: CampaignOptions = CampaignOptions {
     codes: true,
