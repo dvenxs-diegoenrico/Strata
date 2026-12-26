@@ -1,6 +1,6 @@
 # 200-Year Games Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** A game carries its own length; a 200-year game reaches and shows all seven eras; the balance is measured before the game switches.
 
@@ -36,11 +36,11 @@
 - `World::use_end_month(&mut self, month: u32) -> Result<(), &'static str>` (campaigns only, day 0 only, only the two lengths)
 - `Campaign::end_day(&self) -> u32`, `Campaign::long_game(&self) -> bool`
 
-- [ ] Write `tests/length.rs`: a new game ends in month 1 200 and a long one in 2 400; `use_end_month` refuses 0, 1 201, `u32::MAX`, a started game and the monthly engine; a classic save has no flag 20 and header length 56; a long save has flag 20, one more word equal to 2 400, and restores `Verified`; forged lengths, a missing word and a cleared flag are refused; both lengths give the same `state_digest` for the first 90 years.
-- [ ] Run `cargo test -p strata-sim --release --test length`. Expected: does not compile.
-- [ ] Implement `campaign/length.rs`; replace every `END_DAY`; validate `target_tick` against the save's own length.
-- [ ] Unowned-bit loop in `tests/save_format.rs` becomes bits 18, 19 and 21..32.
-- [ ] Run `--test length --test save_format --test save_fixtures`. Expected: all pass. Commit.
+- [x] Write `tests/length.rs`: a new game ends in month 1 200 and a long one in 2 400; `use_end_month` refuses 0, 1 201, `u32::MAX`, a started game and the monthly engine; a classic save has no flag 20 and header length 56; a long save has flag 20, one more word equal to 2 400, and restores `Verified`; forged lengths, a missing word and a cleared flag are refused; both lengths give the same `state_digest` for the first 90 years.
+- [x] Run `cargo test -p strata-sim --release --test length`. Expected: does not compile.
+- [x] Implement `campaign/length.rs`; replace every `END_DAY`; validate `target_tick` against the save's own length.
+- [x] Unowned-bit loop in `tests/save_format.rs` becomes bits 18, 19 and 21..32.
+- [x] Run `--test length --test save_format --test save_fixtures`. Expected: all pass. Commit.
 
 ### Task 2: the automation era can be lived in
 
@@ -48,10 +48,10 @@
 
 **Interfaces — Consumes:** `Campaign::long_game()`. **Produces:** `Era::needs(&self, long: bool) -> Option<&[Need]>`.
 
-- [ ] Test: in a 200-year game of seed 1 the `Era` events name all seven eras, automation before the horizon.
-- [ ] Run it. Expected: fails, automation missing.
-- [ ] Implement; the "Why?" cause of an era reads the same list the era used.
-- [ ] Run `--test length --test discoveries --test save_fixtures` and `node scripts/extract_registries.mjs`. Commit.
+- [x] Test: in a 200-year game of seed 1 the `Era` events name all seven eras, automation before the horizon.
+- [x] Run it. Expected: fails, automation missing.
+- [x] Implement; the "Why?" cause of an era reads the same list the era used.
+- [x] Run `--test length --test discoveries --test save_fixtures` and `node scripts/extract_registries.mjs`. Commit.
 
 ### Task 3: tools play 200 years, and the balance is measured
 
@@ -59,11 +59,11 @@
 
 **Interfaces — Consumes:** `World::use_end_month`. **Produces:** `audit::MAX_YEARS = 200`.
 
-- [ ] Test: `run_seed_on` with 200 years reports `months == 2_400`; with 100 it equals today's audit.
-- [ ] Implement: asking for more than 100 years calls `use_end_month(LONG_END_MONTH)`; `strata-report --load` stops at the save's own end.
-- [ ] Add one frozen save, `game_long.save`, saved in year 3 of a long game; prove the others are untouched.
-- [ ] 50 seeds × 200 years with `--verify-determinism`. Measure load time natively and in the browser build.
-- [ ] Update `docs/PROGRESS.md`, `docs/REPERCUSIONES.md`, `CLAUDE.md`. Full suite, clippy, fmt, wasm. Commit and push. **Stop: show Diego the audit.**
+- [x] Test: `run_seed_on` with 200 years reports `months == 2_400`; with 100 it equals today's audit.
+- [x] Implement: asking for more than 100 years calls `use_end_month(LONG_END_MONTH)`; `strata-report --load` stops at the save's own end.
+- [x] Add one frozen save, `game_long.save`, saved in year 3 of a long game; prove the others are untouched.
+- [x] 50 seeds × 200 years with `--verify-determinism`. Measure load time natively and as wasm (done in Node, not in a browser).
+- [x] Update `docs/PROGRESS.md`, `docs/REPERCUSIONES.md`, `CLAUDE.md`. Full suite, clippy, fmt, wasm. Commit and push. **Stop: show Diego the audit.**
 
 ### Task 4 (only after Diego's yes): the game plays 200 years
 

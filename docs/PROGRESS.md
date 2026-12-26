@@ -1,5 +1,43 @@
 # STRATA — progress log
 
+## Partidas de 200 años: la regla y su medida (bandera 20; el juego sigue en 100) (2026-12-26)
+
+**Por qué.** Ninguna partida de 100 años pasa de la era 5, así que las dos últimas no se veían nunca. Diego eligió 200 años
+para todas las partidas nuevas (`docs/superpowers/specs/2026-12-26-partidas-de-200-anios-design.md`).
+
+**Construido.**
+- **Cada partida guarda su final** (`campaign/length.rs`): 100 años, o 200 si se pide antes del primer día. El fin, los
+  mercaderes, los barcos, el aviso de sequía y los encargos lo leen de ahí. El guardado usa la bandera 20 y, solo con
+  ella, una palabra más en la cabecera. Un guardado de antes acaba en el año 100, como siempre.
+- **La era de la automatización se puede vivir**: en partidas largas pide medicina T5 (`longRequires`), no T6.
+- `strata-report`, `strata-audit` y `strata-crisis` llegan a 200 años; por defecto siguen en 100.
+- Un guardado congelado nuevo, `game_long.save`. Los demás no cambian ni un byte.
+- La prueba de la auditoría que fijaba `MAX_YEARS` en 100 pide ahora 200: es el cambio que se buscaba.
+
+**Medido** (50 semillas × 200 años, mapa del juego, dos pasadas idénticas; `docs/audit/game_map_200_years_2026-12-26.*`).
+Medianas; el segundo siglo es el total menos el de la misma semilla a 100 años:
+
+| | Primer siglo | Segundo siglo |
+|---|---|---|
+| Población al acabar | 2 566 | 2 866 (mínimo 1 566, ninguna isla se extingue) |
+| Muertes por falta de grano | 28 | 0 |
+| Muertes por no poder pagarlo | 466 | 527 |
+| Motines | 25 | 53 |
+| Destituciones | 8 | 28 |
+| Alzamientos | 3 | 12 |
+| Riqueza mediana de un hogar | 1 107 | 572 |
+| Parte de la décima más rica | 46 % | 56 % |
+
+- **Eras** (año mediano): 17, 62, 85, 107 (Internet), 117 (automatización), 133 (horizonte). 49 de 50 acaban en el
+  Horizonte. Las siete se viven en 42 de 50: 2 saltan Internet, 5 la automatización y 1 no llega al Horizonte.
+- **Finales**: continuidad 23, guerra civil 22, motines 4, hambruna 1 (a 100 años: 14, 17, 13, 5 y una destitución).
+- **Tiempo**: 38 s por partida, con cuatro a la vez. **Cargar** un guardado del año 200 vuelve a jugar la partida entera:
+  45 s en el ordenador y 61 s en wasm (Node, el mismo motor que Chrome; no se midió en un navegador), contra 11 y 16 s a
+  100 años. La ventana no responde mientras carga.
+
+**Abierto, para Diego.** (1) El segundo siglo es más pobre y mucho más revuelto: ¿es la historia que se quiere? (2) La espera
+al cargar. (3) Con su sí, el juego pasa a 200 años (tarea 4 del plan) y siguen los tres aspectos nuevos.
+
 ## Nada se queda atrás: la regla de las eras en la vista (2026-12-25)
 
 **Por qué.** Al cambiar de era cambiaban casas, edificios, plaza y ropa de cerca, pero quedaban huecos: leña junto a una
