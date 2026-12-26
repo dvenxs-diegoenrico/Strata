@@ -6,7 +6,7 @@ use super::buildings::{card, chimney, cylinder, door, front, hip, pane, roof_x, 
 use super::disasters::smoke;
 use super::shapes::{ball, leafy};
 use super::works::portico;
-use super::{Builder, Model};
+use super::{set, Builder, Model};
 use std::f32::consts::TAU;
 
 /// The buildings that change with the era, by the id of their first form.
@@ -195,17 +195,135 @@ fn green_roof(b: &mut Builder, size: [f32; 3], panels: usize) {
     }
 }
 
+/// What each era leaves round the foot and the top of its buildings, so that none is a bare
+/// box: a stone plinth, a string course, a doorstep, a downpipe and a lamp for brick; a
+/// parapet, plant on the roof, a doorstep and planters for concrete; planters, a strip of
+/// light along the foot and a seat for the last eras. `size` is the body, `door` where its
+/// door is along the front.
+fn dress(b: &mut Builder, look: u8, size: [f32; 3], door: f32) {
+    let z = size[2] / 2.0;
+    let leaf = b.color("leaf_mid");
+    let greens = [b.shade(leaf), leaf, b.tint(leaf)];
+    match look {
+        1 => {
+            let (stone, iron) = (b.color("rock_light"), b.color("rock_dark"));
+            b.block(
+                [0.0; 3],
+                0.0,
+                [size[0] + 0.01, 0.012, size[2] + 0.01],
+                stone,
+                Some(stone),
+            );
+            b.block(
+                [0.0, size[1] * 0.52, 0.0],
+                0.0,
+                [size[0] + 0.006, 0.005, size[2] + 0.006],
+                stone,
+                Some(stone),
+            );
+            b.block(
+                [door, 0.0, z + 0.014],
+                0.0,
+                [0.06, 0.007, 0.022],
+                stone,
+                Some(stone),
+            );
+            let x = size[0] / 2.0 - 0.008;
+            b.beam([x, 0.012, z + 0.004], [x, size[1], z + 0.004], 0.004, iron);
+            set(b, "prop_gaslamp", [door + 0.06, 0.0, z + 0.04], 0.0, 0.7);
+        }
+        2 => {
+            let (rim, plant, soft) = (b.color("rock_light"), b.color("rock_mid"), b.color("bone"));
+            // A parapet round the flat roof, and what stands on it.
+            for (at, long) in [
+                ([0.0, size[1], z], [size[0] + 0.008, 0.012, 0.008]),
+                ([0.0, size[1], -z], [size[0] + 0.008, 0.012, 0.008]),
+                (
+                    [size[0] / 2.0, size[1], 0.0],
+                    [0.008, 0.012, size[2] + 0.008],
+                ),
+                (
+                    [-size[0] / 2.0, size[1], 0.0],
+                    [0.008, 0.012, size[2] + 0.008],
+                ),
+            ] {
+                b.block(at, 0.0, long, rim, Some(rim));
+            }
+            b.block(
+                [size[0] * 0.22, size[1], -size[2] * 0.2],
+                0.0,
+                [0.04, 0.02, 0.03],
+                plant,
+                Some(rim),
+            );
+            let mast = [-size[0] * 0.3, size[1], -size[2] * 0.25];
+            b.beam(mast, [mast[0], mast[1] + 0.05, mast[2]], 0.003, plant);
+            b.beam(
+                [mast[0] - 0.014, mast[1] + 0.04, mast[2]],
+                [mast[0] + 0.014, mast[1] + 0.04, mast[2]],
+                0.002,
+                plant,
+            );
+            b.block(
+                [door, 0.0, z + 0.016],
+                0.0,
+                [0.07, 0.006, 0.026],
+                rim,
+                Some(rim),
+            );
+            for side in [-1.0, 1.0] {
+                let x = door + side * 0.05;
+                b.block(
+                    [x, 0.0, z + 0.02],
+                    0.0,
+                    [0.022, 0.014, 0.022],
+                    soft,
+                    Some(rim),
+                );
+                leafy(b, [x, 0.028, z + 0.02], [0.013, 0.014, 0.013], side, greens);
+            }
+        }
+        _ => {
+            let (shell, light) = (b.color("bone"), b.color("water_foam"));
+            b.block(
+                [0.0, 0.0, z + 0.002],
+                0.0,
+                [size[0] * 0.9, 0.004, 0.004],
+                light,
+                Some(light),
+            );
+            for side in [-1.0, 1.0] {
+                let x = door + side * 0.055;
+                b.block(
+                    [x, 0.0, z + 0.022],
+                    0.0,
+                    [0.024, 0.016, 0.024],
+                    shell,
+                    Some(shell),
+                );
+                leafy(
+                    b,
+                    [x, 0.032, z + 0.022],
+                    [0.015, 0.018, 0.015],
+                    side * 1.3,
+                    greens,
+                );
+            }
+        }
+    }
+}
+
 /// A flag on a pole that flies in the wind.
 fn flag(b: &mut Builder, foot: [f32; 3], high: f32, color: &str) {
     let (pole, cloth) = (b.color("rock_light"), b.color(color));
-    b.beam(foot, [foot[0], foot[1] + high, foot[2]], 0.004, pole);
-    let fly = 0.008 * b.wave(0.0);
+    b.beam(foot, [foot[0], foot[1] + high, foot[2]], 0.005, pole);
+    let fly = 0.012 * b.wave(0.0);
     card(
         b,
         &[
             [foot[0], foot[1] + high, foot[2]],
-            [foot[0], foot[1] + high - 0.024, foot[2]],
-            [foot[0] + 0.04, foot[1] + high - 0.012, foot[2] + fly],
+            [foot[0], foot[1] + high - 0.034, foot[2]],
+            [foot[0] + 0.06, foot[1] + high - 0.017, foot[2] + fly],
         ],
         cloth,
     );
@@ -218,6 +336,7 @@ fn hall(b: &mut Builder, look: u8) {
     match look {
         1 => {
             // Brick and stone, a clock tower over the door and columns before it.
+            dress(b, 1, size, -0.145);
             b.block([0.0; 3], 0.0, size, wall, None);
             roof_x(b, [0.0; 3], size, 0.07, roof, trim);
             let stone = b.color("rock_light");
@@ -276,6 +395,28 @@ fn hall(b: &mut Builder, look: u8) {
         }
         2 => {
             // Concrete and a wall of glass, a canopy on thin posts and a row of flags.
+            dress(b, 2, size, 0.0);
+            // The town's arms over the door, and steps up to it.
+            let (gold, stone) = (b.color("pale_gold"), b.color("rock_light"));
+            cylinder(
+                b,
+                [0.0, 0.115, z + 0.003],
+                [0.0, 0.115, z + 0.006],
+                0.018,
+                8,
+                gold,
+                Some(gold),
+            );
+            for (n, deep) in [0.05, 0.035].into_iter().enumerate() {
+                let y = n as f32 * 0.006;
+                b.block(
+                    [0.0, y, z + 0.075 + deep / 2.0],
+                    0.0,
+                    [0.16, 0.006, deep],
+                    stone,
+                    Some(stone),
+                );
+            }
             b.block([0.0; 3], 0.0, size, wall, Some(roof));
             b.block(
                 [0.0, size[1], 0.0],
@@ -395,6 +536,7 @@ fn market(b: &mut Builder, look: u8) {
         }
         2 => {
             // A supermarket: a long box, a glass front, a sign over it and trolleys outside.
+            dress(b, 2, size, -0.11);
             b.block([0.0; 3], 0.0, size, wall, Some(roof));
             let (glass, sign, iron) = (
                 b.color("window_glass"),
@@ -499,6 +641,32 @@ fn workshop(b: &mut Builder, look: u8) {
     match look {
         1 => {
             // A machine shop: a sawtooth of north lights, a short stack, a belt wheel turning.
+            dress(b, 1, size, 0.06);
+            // The north lights: a row of glazed ridges along the roof.
+            let glass = b.color("window_glass");
+            for n in 0..3 {
+                let x = -0.07 + n as f32 * 0.07;
+                card(
+                    b,
+                    &[
+                        [x - 0.022, size[1] + 0.034, 0.05],
+                        [x - 0.022, size[1] + 0.034, -0.05],
+                        [x - 0.022, size[1] + 0.058, -0.05],
+                        [x - 0.022, size[1] + 0.058, 0.05],
+                    ],
+                    glass,
+                );
+                card(
+                    b,
+                    &[
+                        [x - 0.022, size[1] + 0.058, 0.05],
+                        [x - 0.022, size[1] + 0.058, -0.05],
+                        [x + 0.022, size[1] + 0.034, -0.05],
+                        [x + 0.022, size[1] + 0.034, 0.05],
+                    ],
+                    roof,
+                );
+            }
             roof_x(b, [0.0; 3], size, 0.05, roof, trim);
             front(
                 b,
@@ -540,6 +708,20 @@ fn workshop(b: &mut Builder, look: u8) {
         }
         2 => {
             // A garage: a roller door half up, a workbench inside, a sign and tyres outside.
+            dress(b, 2, size, 0.075);
+            // An oil drum and a jack by the door: work spills out on to the yard.
+            Drum::new([0.11, 0.0, z + 0.03], [0.012, 0.012], 0.03, 8).draw(
+                b,
+                b.color("cloth_indigo"),
+                Some(iron),
+            );
+            b.block(
+                [-0.03, 0.0, z + 0.05],
+                0.0,
+                [0.04, 0.008, 0.016],
+                b.color("cloth_madder"),
+                Some(iron),
+            );
             front(b, [-0.09, 0.03], [0.0, 0.085], z, b.color("soft_black"));
             let lift = 0.01 * b.wave(0.0).max(0.0);
             front(b, [-0.09, 0.03], [0.055 + lift, 0.09], z + 0.001, trim);
@@ -574,6 +756,7 @@ fn workshop(b: &mut Builder, look: u8) {
         }
         _ => {
             // A fabrication shop: glass, turf, and an arm that builds without a smith.
+            dress(b, 3, size, 0.075);
             green_roof(b, size, 2);
             front(b, [-0.1, 0.04], [0.012, 0.09], z, b.color("window_glass"));
             door(b, [0.075, 0.0], [0.034, 0.07], z, b.color("wood_light"));
@@ -601,6 +784,7 @@ fn granary(b: &mut Builder, look: u8) {
     match look {
         1 => {
             // A brick grain store on a stone plinth, a hoist over its loading door.
+            dress(b, 1, [0.2, 0.16, 0.15], 0.0);
             let size = [0.2, 0.16, 0.15];
             b.block([0.0; 3], 0.0, size, wall, None);
             b.gable([0.0; 3], 0.0, size, 0.06, roof, trim);
@@ -639,6 +823,7 @@ fn granary(b: &mut Builder, look: u8) {
         }
         _ => {
             // A cool store sunk in the ground, turf over it, a vent turning and a wide door.
+            dress(b, 3, [0.22, 0.08, 0.16], 0.0);
             let size = [0.22, 0.08, 0.16];
             b.block([0.0; 3], 0.0, size, wall, Some(trim));
             green_roof(b, size, 1);
@@ -673,6 +858,15 @@ fn mill(b: &mut Builder, look: u8) {
     match look {
         1 => {
             // A steam mill: four floors of brick, small windows, a stack and sacks at the door.
+            dress(b, 1, [0.16, 0.26, 0.14], 0.0);
+            // The firm's name in a painted band under the eaves, and a hoist door in the gable.
+            front(b, [-0.06, 0.06], [0.235, 0.252], 0.074, b.color("bone"));
+            b.beam(
+                [-0.045, 0.2435, 0.0745],
+                [0.045, 0.2435, 0.0745],
+                0.003,
+                b.color("soft_black"),
+            );
             let size = [0.16, 0.26, 0.14];
             b.block([0.0; 3], 0.0, size, wall, None);
             b.gable([0.0; 3], 0.0, size, 0.05, roof, trim);
@@ -700,6 +894,90 @@ fn mill(b: &mut Builder, look: u8) {
         }
         2 => {
             // A flour mill: a tall concrete block, a silo beside it and a pipe between them.
+            // Windows down its side, a loading dock under a canopy with a lorry's worth of
+            // sacks, the firm's name, and a ladder up the silo.
+            let (glass, rim, sack, dark) = (
+                b.color("window_glass"),
+                b.color("rock_light"),
+                b.color("aged_paper"),
+                b.color("rock_dark"),
+            );
+            for (at, long) in [
+                ([-0.04, 0.3, 0.07], [0.148, 0.012, 0.008]),
+                ([-0.04, 0.3, -0.07], [0.148, 0.012, 0.008]),
+                ([0.03, 0.3, 0.0], [0.008, 0.012, 0.148]),
+                ([-0.11, 0.3, 0.0], [0.008, 0.012, 0.148]),
+            ] {
+                b.block(at, 0.0, long, rim, Some(rim));
+            }
+            b.block(
+                [-0.07, 0.3, -0.02],
+                0.0,
+                [0.04, 0.03, 0.04],
+                trim,
+                Some(rim),
+            );
+            front(
+                b,
+                [-0.1, 0.02],
+                [0.262, 0.286],
+                0.0742,
+                b.color("cloth_madder"),
+            );
+            front(b, [-0.085, 0.005], [0.27, 0.278], 0.0748, b.color("bone"));
+            b.block(
+                [-0.04, 0.0, 0.095],
+                0.0,
+                [0.12, 0.016, 0.05],
+                rim,
+                Some(trim),
+            );
+            b.block(
+                [-0.04, 0.085, 0.1],
+                0.0,
+                [0.13, 0.006, 0.06],
+                dark,
+                Some(dark),
+            );
+            for (x, y) in [
+                (-0.075, 0.016),
+                (-0.05, 0.016),
+                (-0.062, 0.034),
+                (0.0, 0.016),
+            ] {
+                ball(
+                    b,
+                    [x, y + 0.01, 0.1],
+                    [0.014, 0.01, 0.011],
+                    x,
+                    [b.color("dust"), sack, sack],
+                );
+            }
+            for floor in 0..4 {
+                let y = 0.07 + floor as f32 * 0.055;
+                card(
+                    b,
+                    &[
+                        [-0.1105, y, -0.04],
+                        [-0.1105, y, 0.04],
+                        [-0.1105, y + 0.025, 0.04],
+                        [-0.1105, y + 0.025, -0.04],
+                    ],
+                    glass,
+                );
+            }
+            for side in [-0.008, 0.008] {
+                b.beam(
+                    [0.09 + side, 0.0, 0.046],
+                    [0.09 + side, 0.24, 0.046],
+                    0.002,
+                    dark,
+                );
+            }
+            for rung in 0..9 {
+                let y = 0.02 + rung as f32 * 0.026;
+                b.beam([0.082, y, 0.046], [0.098, y, 0.046], 0.0016, dark);
+            }
             b.block([-0.04, 0.0, 0.0], 0.0, [0.14, 0.3, 0.14], wall, Some(roof));
             for floor in 0..4 {
                 front(
@@ -745,6 +1023,18 @@ fn watch(b: &mut Builder, look: u8) {
     match look {
         1 => {
             // A guard house with a lookout turret, a lamp over the door and a barred window.
+            dress(b, 1, [0.16, 0.11, 0.13], -0.03);
+            // Bars on the window and a notice board by the door.
+            for k in 0..3 {
+                let x = 0.027 + k as f32 * 0.008;
+                b.beam(
+                    [x, 0.035, 0.0705],
+                    [x, 0.07, 0.0705],
+                    0.0015,
+                    b.color("rock_dark"),
+                );
+            }
+            front(b, [-0.072, -0.052], [0.04, 0.07], 0.0702, b.color("bone"));
             let size = [0.16, 0.11, 0.13];
             b.block([0.0; 3], 0.0, size, wall, None);
             hip(b, [0.0; 3], size, 0.05, roof);
@@ -781,6 +1071,33 @@ fn watch(b: &mut Builder, look: u8) {
         }
         2 => {
             // A concrete post with a glazed lookout on top and a siren that turns.
+            // A barrier across the way, a rail round the lookout, a lamp and the post's number.
+            let (red, white, rail) = (
+                b.color("cloth_madder"),
+                b.color("bone"),
+                b.color("rock_dark"),
+            );
+            b.beam([-0.05, 0.0, 0.07], [-0.05, 0.035, 0.07], 0.006, rail);
+            let lift = 0.02 + 0.02 * b.wave(0.0);
+            for k in 0..4 {
+                let (x0, x1) = (-0.05 + k as f32 * 0.03, -0.05 + (k + 1) as f32 * 0.03);
+                let y = |x: f32| 0.032 + (x + 0.05) * lift / 0.12;
+                b.beam(
+                    [x0, y(x0), 0.07],
+                    [x1, y(x1), 0.07],
+                    0.004,
+                    if k % 2 == 0 { red } else { white },
+                );
+            }
+            for (a, c) in [
+                ([-0.062, 0.062], [0.062, 0.062]),
+                ([0.062, 0.062], [0.062, -0.062]),
+                ([0.062, -0.062], [-0.062, -0.062]),
+                ([-0.062, -0.062], [-0.062, 0.062]),
+            ] {
+                b.beam([a[0], 0.275, a[1]], [c[0], 0.275, c[1]], 0.0025, rail);
+            }
+            front(b, [-0.02, 0.02], [0.075, 0.095], 0.0362, white);
             b.block([0.0; 3], 0.0, [0.07, 0.26, 0.07], wall, Some(trim));
             b.block(
                 [0.0, 0.26, 0.0],
@@ -839,6 +1156,7 @@ fn school(b: &mut Builder, look: u8) {
     match look {
         1 => {
             // A brick school: tall windows, two doors, a bell cote and a railed yard.
+            dress(b, 1, size, -0.12);
             b.block([0.0; 3], 0.0, size, wall, None);
             roof_x(b, [0.0; 3], size, 0.07, roof, trim);
             for x in [-0.12, 0.12] {
@@ -871,6 +1189,21 @@ fn school(b: &mut Builder, look: u8) {
         }
         2 => {
             // A long low school: a band of windows, a porch, and a yard with a goal and a ball.
+            dress(b, 2, size, 0.0);
+            // A flag by the gate, a bench in the yard and the hopscotch chalked on it.
+            flag(b, [-0.13, 0.0, z + 0.05], 0.12, "cloth_ochre");
+            set(b, "prop_bench_concrete", [0.03, 0.0, z + 0.035], 0.0, 0.8);
+            let chalk = b.color("bone");
+            for k in 0..4 {
+                let x = -0.1 + k as f32 * 0.016;
+                b.block(
+                    [x, 0.0, z + 0.09],
+                    0.0,
+                    [0.012, 0.0012, 0.012],
+                    chalk,
+                    Some(chalk),
+                );
+            }
             b.block([0.0; 3], 0.0, size, wall, Some(roof));
             front(b, [-0.14, 0.14], [0.05, 0.095], z, b.color("window_glass"));
             for n in 0..8 {

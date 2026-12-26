@@ -196,8 +196,13 @@ fn stones(b: &mut Builder) {
 /// How far one fall of water drops: a terrace of the island.
 pub const DROP: f32 = 0.22;
 
-/// A fall of water one terrace high, facing +z, its foot at the origin: a sheet of water
-/// between two shoulders of wet rock, white streaks running down it and a churn at the foot.
+/// How high one ledge of a fall stands: the land slopes now, so a river comes down a terrace
+/// over a low ledge of rock and a run of white water, not down a wall.
+pub const LEDGE: f32 = 0.06;
+
+/// One ledge of a fall, facing +z (downstream), its foot at the origin: water sliding over a
+/// lip of wet rock between two shoulders, white streaks running down it, a churn at the foot
+/// and spray hanging over it.
 fn waterfall(b: &mut Builder) {
     let (water, deep, foam, rock, wet) = (
         b.color("water_shallow"),
@@ -206,61 +211,92 @@ fn waterfall(b: &mut Builder) {
         b.color("rock_mid"),
         b.color("rock_dark"),
     );
-    b.block([0.0, 0.0, 0.0], 0.0, [0.2, DROP, 0.03], deep, Some(water));
-    b.block(
-        [0.0, 0.0, 0.012],
-        0.0,
-        [0.15, DROP + 0.002, 0.012],
-        water,
-        Some(water),
-    );
+    // The lip, and the water going over it: a slope, not a sheer face.
+    b.block([0.0, 0.0, -0.02], 0.0, [0.2, LEDGE, 0.04], wet, Some(deep));
+    let face = [
+        [-0.085, LEDGE + 0.002, -0.005],
+        [0.085, LEDGE + 0.002, -0.005],
+        [0.095, 0.003, 0.05],
+        [-0.095, 0.003, 0.05],
+    ];
+    card(b, &face, water);
+    // Shoulders of rock the water has not worn away, and boulders it breaks on.
     for side in [-1.0, 1.0] {
-        b.prism(
-            [side * 0.12, 0.0, 0.004],
-            0.04,
-            DROP * 0.8,
-            5,
-            wet,
-            rock,
+        ball(
+            b,
+            [side * 0.125, LEDGE * 0.62, -0.005],
+            [0.04, LEDGE * 0.62, 0.045],
+            side * 0.3,
+            [wet, rock, rock],
+        );
+        ball(
+            b,
+            [side * 0.15, 0.022, 0.045],
+            [0.028, 0.022, 0.026],
             side,
-        );
-        b.prism(
-            [side * 0.15, 0.0, 0.03],
-            0.028,
-            DROP * 0.35,
-            5,
-            wet,
-            rock,
-            side * 2.0,
+            [wet, rock, rock],
         );
     }
+    ball(
+        b,
+        [0.03, 0.018, 0.062],
+        [0.02, 0.018, 0.018],
+        0.7,
+        [wet, wet, rock],
+    );
+    // White water running down the face.
     let fall = b.phase();
-    for n in 0..4 {
-        let t = (n as f32 + fall) / 4.0;
-        let x = [-0.045, 0.02, 0.05, -0.012][n];
-        b.block(
-            [x, DROP * (1.0 - t) - 0.012, 0.0185],
-            0.0,
-            [0.022, 0.03, 0.002],
+    for n in 0..5 {
+        let t = (n as f32 * 0.2 + fall).fract();
+        let x = [-0.055, 0.02, 0.06, -0.015, 0.04][n];
+        let (y, z) = (LEDGE * (1.0 - t), -0.005 + 0.055 * t);
+        b.beam(
+            [x, y + 0.004, z],
+            [x * 1.08, y - 0.01, z + 0.012],
+            0.005,
             foam,
-            Some(foam),
         );
     }
-    let churn = 0.012 * b.wave(0.2);
-    b.prism([0.0, 0.0, 0.045], 0.07 + churn, 0.004, 8, foam, foam, 0.2);
+    // The churn at the foot, and the run of broken water below it.
+    let churn = 0.01 * b.wave(0.2);
+    b.prism([0.0, 0.0, 0.07], 0.075 + churn, 0.004, 8, foam, foam, 0.2);
     b.prism(
-        [0.03, 0.0, 0.075],
-        0.035 - churn * 0.5,
+        [-0.03, 0.0, 0.115],
+        0.04 - churn * 0.5,
         0.003,
         7,
         foam,
         foam,
         0.9,
     );
+    b.prism(
+        [0.04, 0.0, 0.15],
+        0.026 + churn * 0.5,
+        0.003,
+        6,
+        foam,
+        foam,
+        1.7,
+    );
+    // Spray: a few drops thrown up, each in its turn.
+    for n in 0..3 {
+        let t = (fall + n as f32 / 3.0).fract();
+        let x = [-0.03, 0.035, 0.0][n];
+        let up = 0.03 * (1.0 - (2.0 * t - 1.0) * (2.0 * t - 1.0));
+        b.prism(
+            [x, 0.006 + up, 0.07 + 0.02 * t],
+            0.004,
+            0.004,
+            4,
+            foam,
+            foam,
+            t,
+        );
+    }
 }
 
-/// A plank bridge the length of a tile, lying along x: piles driven into the bed, a deck of
-/// boards worn uneven, and a rail on each side.
+/// A plank footbridge over a stream, lying along x: piles driven into the bed, a deck of boards
+/// worn uneven that rises a little to the middle, and a rail on each side.
 fn bridge(b: &mut Builder) {
     let (pile, light, mid, rail) = (
         b.color("wood_dark"),
@@ -268,25 +304,29 @@ fn bridge(b: &mut Builder) {
         b.color("wood_mid"),
         b.color("wood_dark"),
     );
-    let (half, deck, wide) = (0.46, 0.05, 0.05);
-    for x in [-0.4, -0.14, 0.14, 0.4] {
+    // A stream is a third of a tile wide: the bridge spans it bank to bank, with a step of
+    // deck on the land at each end.
+    let (half, deck, wide) = (0.27, 0.045, 0.045);
+    // How much higher the deck is over the middle of the stream than at the banks.
+    let hump = |x: f32| 0.018 * (1.0 - (x / half) * (x / half));
+    for x in [-0.2, -0.07, 0.07, 0.2] {
         for z in [-wide, wide] {
-            b.beam([x, 0.0, z], [x, deck + 0.04, z], 0.012, pile);
+            b.beam([x, 0.0, z], [x, deck + hump(x) + 0.04, z], 0.011, pile);
         }
         b.beam(
-            [x, deck - 0.012, -wide],
-            [x, deck - 0.012, wide],
+            [x, deck + hump(x) - 0.012, -wide],
+            [x, deck + hump(x) - 0.012, wide],
             0.008,
             pile,
         );
     }
-    let boards = 20;
+    let boards = 14;
     for n in 0..boards {
         let x = -half + (n as f32 + 0.5) * 2.0 * half / boards as f32;
         let color = if n % 3 == 1 { mid } else { light };
         let lift = [0.0, 0.0012, -0.0008, 0.0006][n % 4];
         b.block(
-            [x, deck + lift, 0.0],
+            [x, deck + hump(x) + lift, 0.0],
             0.0,
             [
                 2.0 * half / boards as f32 - 0.004,
@@ -297,13 +337,20 @@ fn bridge(b: &mut Builder) {
             Some(color),
         );
     }
+    // The rails follow the rise of the deck, post to post.
+    let posts = [-half, -0.2, -0.07, 0.07, 0.2, half];
     for z in [-wide, wide] {
-        b.beam(
-            [-half, deck + 0.036, z],
-            [half, deck + 0.036, z],
-            0.007,
-            rail,
-        );
+        for pair in posts.windows(2) {
+            b.beam(
+                [pair[0], deck + hump(pair[0]) + 0.036, z],
+                [pair[1], deck + hump(pair[1]) + 0.036, z],
+                0.007,
+                rail,
+            );
+        }
+        for end in [-half, half] {
+            b.beam([end, 0.0, z], [end, deck + 0.036, z], 0.009, pile);
+        }
     }
 }
 

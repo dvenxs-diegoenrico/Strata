@@ -566,12 +566,28 @@ pub fn settled(terrain: &Terrain, pieces: &[Piece]) -> Vec<Piece> {
 
 /// The pieces at one drawing of their loops, with the animals where they have wandered to.
 pub fn mesh_at(palette: &Palette, pieces: &[Piece], step: Option<u32>, seconds: f32) -> ReliefMesh {
+    mesh_on(palette, pieces, step, seconds, None)
+}
+
+/// `mesh_at`, with the animals that wander walking on the land instead of keeping the height
+/// they set out from.
+pub fn mesh_on(
+    palette: &Palette,
+    pieces: &[Piece],
+    step: Option<u32>,
+    seconds: f32,
+    land: Option<&Terrain>,
+) -> ReliefMesh {
+    let land = land.map(|terrain| (terrain, crate::ground::Shape::of(terrain)));
     let mut stock = Stock::new(palette);
     let mut out = ReliefMesh::default();
     for piece in pieces {
         let at_step = step.map(|step| (step + piece.beat) % motion::STEPS);
         let mesh = stock.get_at(piece.model, piece.coat.key(), piece.coat.paints(), at_step);
-        let (at, yaw) = strayed(piece, seconds);
+        let (mut at, yaw) = strayed(piece, seconds);
+        if let Some((terrain, shape)) = land.as_ref().filter(|_| at != piece.at) {
+            at = shape.stand(terrain, at);
+        }
         kit::place_scaled(&mut out, mesh, at, yaw, piece.scale);
     }
     out
@@ -628,11 +644,12 @@ fn dress(
     }
     kept.step = Some(step);
     let palette = &paints.0;
-    let built = mesh_at(
+    let built = mesh_on(
         palette,
         &kept.pieces,
         Some(step),
         crate::people::stepped(time.elapsed_secs()),
+        sim.world().campaign().map(|campaign| campaign.terrain()),
     );
     if let Ok(handle) = dressed.single() {
         if let Some(mut mesh) = meshes.get_mut(&handle.0) {
@@ -1112,6 +1129,40 @@ mod tests {
         let now = pieces(terrain, &climate, &later, &Scene::plenty());
         assert_eq!(count(&now, "prop_fountain"), settled);
         assert_eq!(count(&now, "prop_well"), 0);
+    }
+
+    #[test]
+    fn animals_that_wander_walk_on_the_land() {
+        let (sim, palette) = island();
+        let world = sim.world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (mut climate, houses) = (Climate::of(world), Houses::of(world));
+        climate.season = Season::Summer;
+        let all = settled(
+            terrain,
+            &pieces(terrain, &climate, &houses, &Scene::plenty()),
+        );
+        let mut walked = 0;
+        for piece in all.iter().filter(|piece| roam(piece.model) > 0.0) {
+            for seconds in [7.0, 31.0, 90.0] {
+                let one = [*piece];
+                let (at, _) = strayed(piece, seconds);
+                let (low, _) = kit::bounds(&mesh_on(&palette, &one, None, seconds, Some(terrain)));
+                let ground = crate::ground::level(terrain, at[0], at[2]);
+                // Its feet are on the ground where it now is, not at the height it left from.
+                assert!(
+                    (low[1] - ground).abs() < 0.004,
+                    "{}: {} vs {ground}",
+                    piece.model,
+                    low[1]
+                );
+                walked += 1;
+            }
+            // What stays put is not moved at all.
+            let still = mesh_on(&palette, &[*piece], None, 0.0, Some(terrain));
+            assert_eq!(still, mesh_at(&palette, &[*piece], None, 0.0));
+        }
+        assert!(walked > 0, "something wanders");
     }
 
     fn only_with(terrain: &Terrain, climate: &Climate, houses: &Houses, town: usize) -> Vec<Piece> {

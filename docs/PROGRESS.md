@@ -3272,5 +3272,21 @@ teniendo el largo de una casilla sobre un cauce más estrecho, y las cascadas se
 Los animales que pasean conservan la altura de su punto de partida. Repintar el relieve cuesta unos 75 ms en esta
 máquina (unos 409 000 triángulos); antes era casi nada: a velocidad alta puede notarse en cada cambio de estación, y
 no está medido con GPU real. Una captura tarda 69 s frente a 42 s.
+**Pulido tras el terreno nuevo (26 de diciembre de 2026).** Vistos de cerca por primera vez los muebles, atuendos y
+edificios de era (`pulido_eras_parajes.png`). Muebles y atuendos aguantan; los edificios de era eran cajas desnudas
+al lado del kit de la primera era, y tres modelos chocaban con el suelo nuevo.
+- *Edificios de era.* Cada aspecto deja algo al pie y en lo alto (`eras::dress`): zócalo de piedra, imposta, peldaño,
+  bajante y farol de gas para el ladrillo; peto, máquinas en la azotea, peldaño y jardineras para el hormigón;
+  jardineras y una línea de luz para las últimas eras. Además: lucernarios en diente de sierra en el taller mecánico,
+  muelle de carga, rótulo, ventanas y escalera de silo en la harinera, barrera y barandilla en el puesto de guardia,
+  escudo y escalinata en el ayuntamiento moderno, bandera, banco y rayuela en el colegio. Banderas más grandes.
+- *Cascada.* Ya no hay escalones entre casillas: el río baja cada terraza por un resalte bajo de roca con agua blanca
+  y salpicaduras, repartidos a lo largo de su curso. No se pone donde el arroyo no se dibuja (la plaza lo tapa).
+- *Puente.* Del largo del cauce y no de la casilla, con el tablero algo alomado.
+- *Animales.* Los que pasean pisan el suelo por donde van (`dressing::mesh_on`).
+**Prueba cambiada a propósito.** La de la cascada pedía una lámina por terraza apilada en el borde de la casilla; ahora
+pide como mucho un resalte por terraza, a lo largo del curso, cada uno sobre agua dibujada, y que algún río los
+conserve todos.
+**Preguntas abiertas.** Una captura del catálogo tarda ahora unos 40 s porque la isla se carga detrás.
 **Siguiente.** Pasos 4 y 5: campos como parcelas con setos y caminos, y sendas gastadas entre casas y plaza. Medir el
 rendimiento con una GPU real.
