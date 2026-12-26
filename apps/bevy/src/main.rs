@@ -49,6 +49,11 @@ struct Capture {
     distance: Option<f32>,
     town: Option<usize>,
     days: u32,
+    /// Days to skip once the view has looked at the island: what happens in them is seen
+    /// to happen, like a market that the town gains and raises (`--luego`).
+    then: u32,
+    /// Play with town charters on, so a crowded town's hamlet becomes a town (`--fueros si`).
+    charters: bool,
     panel: Option<Kind>,
     /// For `--panel obras`: found Puerto on its first site before opening the planner.
     found: bool,
@@ -154,6 +159,8 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     distance: None,
                     town: None,
                     days: 0,
+                    then: 0,
+                    charters: false,
                     panel: None,
                     menu: false,
                     found: false,
@@ -198,7 +205,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             "--catalogo" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.catalog = Some(View::from_key(&value).ok_or(
-                    "--catalogo: personajes, poses, naturaleza, edificios, herramientas, objetos, desastres, terrenos, animales, edades, parajes, tecnicas, eras, enseres, origenes, internet, automatizacion, atuendos o escala",
+                    "--catalogo: personajes, poses, naturaleza, edificios, herramientas, objetos, desastres, terrenos, animales, edades, parajes, tecnicas, eras, enseres, origenes, internet, automatizacion, atuendos, procesos o escala",
                 )?);
                 // The models are judged flat: no blur, vignette or cloud shade unless asked for.
                 target.hd = false;
@@ -238,6 +245,20 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     target.welcome = on;
                 }
             }
+            "--obra" | "--desgaste" => {
+                capture.as_ref().ok_or("usa --captura antes")?;
+                let most = if arg == "--obra" { 8 } else { 3 };
+                let n = value
+                    .parse::<u8>()
+                    .ok()
+                    .filter(|n| *n <= most)
+                    .ok_or("--obra espera de 0 a 8 y --desgaste de 0 a 3")?;
+                if arg == "--obra" {
+                    strata_bevy::kit::stages::preview_part(n);
+                } else {
+                    strata_bevy::kit::stages::preview_wear(n);
+                }
+            }
             "--era" => {
                 capture.as_ref().ok_or("usa --captura antes")?;
                 let look = value
@@ -268,16 +289,25 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     .filter(|count| (1..=48).contains(count))
                     .ok_or("--animar espera cuántos dibujos guardar, de 1 a 48")?;
             }
-            "--cuadros" | "--distancia" | "--pueblo" | "--dias" => {
+            "--fueros" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                target.charters = match value.as_str() {
+                    "si" => true,
+                    "no" => false,
+                    _ => return Err("--fueros espera si o no"),
+                };
+            }
+            "--cuadros" | "--distancia" | "--pueblo" | "--dias" | "--luego" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 let number = |message| value.parse::<u32>().map_err(|_| message);
                 match arg.as_str() {
                     "--cuadros" => target.frames = number("--cuadros espera un número")?,
                     "--pueblo" => {
-                        let town = number("--pueblo espera un número del 1 al 5")?;
+                        let town = number("--pueblo espera un número desde el 1")?;
                         target.town = Some(town.checked_sub(1).ok_or("--pueblo empieza en 1")? as usize);
                     }
                     "--dias" => target.days = number("--dias espera un número")?,
+                    "--luego" => target.then = number("--luego espera un número")?,
                     _ => {
                         target.distance =
                             Some(value.parse().map_err(|_| "--distancia espera un número")?)
@@ -286,7 +316,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7]",
+                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--luego N] [--fueros si]",
                 )
             }
         }
@@ -307,8 +337,25 @@ fn capture_frame(
     mut frame: Local<u32>,
 ) {
     *frame += 1;
+    if std::mem::take(&mut capture.charters) {
+        let options = strata_sim::campaign::CampaignOptions {
+            charters: true,
+            ..strata_sim::campaign::CampaignOptions::GAME
+        };
+        let seed = sim.world().seed();
+        sim.replace(strata_sim::demo_world::World::new_seeded_campaign(
+            seed,
+            strata_bevy::sim::FOUNDERS,
+            strata_sim::campaign::Difficulty::Gentle,
+            options,
+        ));
+    }
     if capture.days > 0 {
         sim.skip_days(std::mem::take(&mut capture.days));
+    }
+    // A few frames on, when everything has been drawn once, the rest of the days go by.
+    if *frame == FOUND_FRAME + 4 && capture.then > 0 {
+        sim.skip_days(std::mem::take(&mut capture.then));
     }
     // Founding builds a new camera, so the view is set again until it stands.
     let setting_view = *frame <= FOUND_FRAME + 2;

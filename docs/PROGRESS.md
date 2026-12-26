@@ -1,5 +1,29 @@
 # STRATA — progress log
 
+## Un aspecto por era, sobre el terreno y los edificios que envejecen (2026-12-26)
+
+**Por qué.** Las partidas de 200 años pasan por las siete eras, pero la vista solo tenía cuatro aspectos. Y otra sesión estaba
+rehaciendo a la vez el terreno y la vida de los edificios (`claude/practical-lovelace-hmpmwu`): Diego pidió mezclar los dos
+trabajos.
+
+**Construido.**
+- **Siete aspectos**: el número de un aspecto es el índice de su era. Nuevos: Orígenes (troncos, paja, tierra pisada, lana sin
+  teñir), Internet (vidrio, placas, antenas, bicicletas, pantalla en la plaza) y Automatización (módulos blancos,
+  invernaderos, robots). Cada uno con casas, edificios, plaza, patios, campos, barcos y ropa de cerca y de lejos.
+- **La regla «nada se queda atrás» pide una forma en cada era** o un motivo en `TIMELESS`.
+- **Mezclada la rama de gráficos** hasta 462aab6: terreno sin hexágonos, edificios que se levantan por partes y envejecen,
+  hasta doce pueblos. Sus pruebas de obra y desgaste cubren también los edificios nuevos.
+- **Arreglado al mezclar**: (1) los años se contaban desde el principio de la isla, así que un pueblo de vidrio habría
+  nacido con musgo; ahora una era nueva rehace lo que cambia con ella (`Campaign::era_since`, solo lectura). (2) En una
+  cuesta el humo salía de dentro del tejado, porque la casa sube al punto más alto de su suelo y el hogar no; los dos usan
+  ahora `ground::floor`. La prueba de los hogares mide desde ese suelo, con los mismos márgenes. (3) Los patios de tierra se
+  amoldan a la cuesta (`ground::drape`).
+
+**Límites.** Al cruzar una era los edificios cambian de un día para otro, sin obra. La versión del navegador solo se ha
+compilado.
+
+**Siguiente.** Que el cambio de era se vea como obra, barrio a barrio, si Diego lo quiere.
+
 ## El juego dura 200 años y cargar enseña por dónde va (2026-12-26)
 
 **Por qué.** Diego vio la medida de abajo: el segundo siglo más pobre y revuelto se queda como está, y pidió arreglar la
@@ -80,6 +104,37 @@ aerogenerador de 9,9 m puesto en el sitio del molino. Diego pidió una regla par
 ninguna pasa de la era 5 (Internet y redes, años 86 a 100, en 11 de ellas). Depende del ritmo de los descubrimientos
 (`data/world/discoveries.json`). Abierto: acelerar las últimas eras, alargar la partida o dejarlo como está.
 
+## Por qué los pueblos con carta acaban mal; dádivas para su primer gobernante
+
+**Construido.** El primer gobernante de un pueblo con carta (el que se sienta «al constituirse el gobierno») da dádivas de
+acceso, como cualquier gobernante nuevo (`polity.rs`, solo pueblos de `TOWN_COUNT` en adelante; los primeros gobiernos de
+los pueblos fundadores no cambian, y sin `charters` todo da lo mismo). Prueba en `tests/charters.rs`. No hay partida
+congelada con cartas; una partida de laboratorio con cartas grabada antes cargará, pero avisará de que las reglas
+cambiaron.
+
+**Medido** (50 semillas, `all,charters`, mapa del juego; `docs/audit/game_map_charters_largesse_2026-12-26.json`):
+
+| | Antes | Con dádivas al primer gobernante |
+|---|---|---|
+| Guerra civil / ciclo de motines (‰ de semillas) | 940 / 40 | 740 / 200 |
+| Pueblos promovidos que acaban mal | 154 de 326 | 141 de 330 |
+| Motines (mediana) | 64 | 51,5 |
+| Muertes por hambre (mediana) | 743 | 734,5 |
+| Población (mediana) | 3743 | 3834,5 |
+
+**Probado y descartado: un pósito de arranque** (20 días de pan del pueblo nuevo, prestados por el pósito y el mercado
+del padre). No cambió casi nada (140 de 330), así que no se queda.
+
+**La causa de fondo: los pueblos nuevos se empobrecen.** Trazado en 8 semillas, últimos 30 años:
+- El descontento medio de un pueblo promovido es 293 frente a 155; pasa el 17 % de los meses en ebullición frente al 5 %.
+- La mayor diferencia es el alivio (limosnas y obras por persona): 8 frente a 25. También hay algo más de hambre (98 frente
+  a 84) y más desigualdad (10 frente a 4).
+- El alivio sale del tesoro, y el tesoro del gravamen sobre las monedas de los hogares. El hogar mediano de un pueblo
+  promovido tiene 271 monedas frente a 1789, y el gravamen da 0,15 por persona al mes frente a 0,96.
+- Los pueblos nuevos nacen ricos y se vacían: semilla 2, el hogar mediano pasa de 4157 monedas al recibir la carta a 528
+  al año y 214 a los tres años; semilla 3, de 4868 a 22 en veinte años. Mientras, las monedas de la casa del pueblo
+  suben. El salario (un tercio de la caja al día, menos 1000 de reserva) no es una fuga. Las monedas salen del pueblo por
+  otra vía (¿emigrantes, comercio, compras de grano?): sin medir todavía, con la sesión de las aldeas.
 
 ## Cartas de pueblo: por qué retrocedía el saber, y paneles y vista con más de cinco pueblos
 
@@ -3408,4 +3463,78 @@ comprar, y todos los bancos tienen el asiento a la misma altura. El brasero de i
 primeros aspectos). La túnica del sacerdote dura todas las eras.
 **Preguntas abiertas.** Los dibujos de lejos de las personas siguen sin cambiar con la era. Lo de los corrales (leña,
 barril, ropa tendida) tampoco: en la era solar sigue habiendo leña apilada junto a una casa sin chimenea.
-**Siguiente.** Medir el rendimiento con una GPU real.
+**El terreno deja de dibujarse en hexágonos (25 de diciembre de 2026).** La simulación sigue contando en hexágonos; la
+vista dibuja una sola superficie (`apps/bevy/src/ground.rs`, `terreno_plaza.png`, `terreno_rio.png`,
+`terreno_costa.png`). Pasos 1 a 3 de lo propuesto:
+- *Una superficie continua.* `ground::surface` pasa por la altura de cada casilla en su centro y hace pendiente entre
+  ellas; ya no hay paredes marrones entre casillas. La plaza de cada pueblo es suelo nivelado. El relieve se dibuja en
+  triángulos pequeños (`relief::Lay` guarda lo que solo depende del terreno; las estaciones repintan, no remodelan).
+- *Bordes que vagan.* Cada trozo de suelo se pinta como la casilla a la que «cae» tras desplazar el punto con ruido, así
+  que el límite entre prado, bosque, campo y plaza no sigue el borde del hexágono. Lo muy empinado enseña la roca.
+- *Costa y ríos.* El mar es una lámina a nivel 0 en la que la tierra se hunde: la orilla es la curva de nivel, con
+  arena, agua somera y espuma. Los ríos son un cauce estrecho tallado de casilla de agua dulce en casilla de agua
+  dulce, con sus orillas; tres casillas juntas hacen un lago y una sola, una charca.
+Todo lo que está sobre el suelo se asienta sobre la superficie: árboles, objetos, animales y gente toman su altura
+(`settle`, `stand`); casas y edificios quedan a nivel sobre un zócalo de tierra que rellena el lado bajo (`found`).
+**Pruebas cambiadas a propósito.** Las de `relief.rs` que describían la malla antigua (una cara por casilla y paredes
+solo donde hay desnivel; caras con detalle y paredes lisas) se sustituyen por las de la nueva: una sola superficie sin
+paredes ni agujeros, bordes que no siguen el hexágono, y que repintar da lo mismo que construir. La del faro admite las
+cuatro caras del zócalo; la de la aldea mide contra el suelo más bajo de su solar y no contra la casilla plana.
+**Decisiones.** El origen de `Terrain` no se toca: es solo vista. La selección con el ratón sigue usando la altura plana
+de la casilla. Mar abierto (sin tierra a dos casillas) se dibuja en piezas grandes.
+**Preguntas abiertas.** El río se corta en la casilla del pueblo (la plaza lo tapa, como antes). Los puentes siguen
+teniendo el largo de una casilla sobre un cauce más estrecho, y las cascadas se colocan donde antes había un escalón.
+Los animales que pasean conservan la altura de su punto de partida. Repintar el relieve cuesta unos 75 ms en esta
+máquina (unos 409 000 triángulos); antes era casi nada: a velocidad alta puede notarse en cada cambio de estación, y
+no está medido con GPU real. Una captura tarda 69 s frente a 42 s.
+**Pulido tras el terreno nuevo (26 de diciembre de 2026).** Vistos de cerca por primera vez los muebles, atuendos y
+edificios de era (`pulido_eras_parajes.png`). Muebles y atuendos aguantan; los edificios de era eran cajas desnudas
+al lado del kit de la primera era, y tres modelos chocaban con el suelo nuevo.
+- *Edificios de era.* Cada aspecto deja algo al pie y en lo alto (`eras::dress`): zócalo de piedra, imposta, peldaño,
+  bajante y farol de gas para el ladrillo; peto, máquinas en la azotea, peldaño y jardineras para el hormigón;
+  jardineras y una línea de luz para las últimas eras. Además: lucernarios en diente de sierra en el taller mecánico,
+  muelle de carga, rótulo, ventanas y escalera de silo en la harinera, barrera y barandilla en el puesto de guardia,
+  escudo y escalinata en el ayuntamiento moderno, bandera, banco y rayuela en el colegio. Banderas más grandes.
+- *Cascada.* Ya no hay escalones entre casillas: el río baja cada terraza por un resalte bajo de roca con agua blanca
+  y salpicaduras, repartidos a lo largo de su curso. No se pone donde el arroyo no se dibuja (la plaza lo tapa).
+- *Puente.* Del largo del cauce y no de la casilla, con el tablero algo alomado.
+- *Animales.* Los que pasean pisan el suelo por donde van (`dressing::mesh_on`).
+**Prueba cambiada a propósito.** La de la cascada pedía una lámina por terraza apilada en el borde de la casilla; ahora
+pide como mucho un resalte por terraza, a lo largo del curso, cada uno sobre agua dibujada, y que algún río los
+conserve todos.
+**Preguntas abiertas.** Una captura del catálogo tarda ahora unos 40 s porque la isla se carga detrás.
+**Todo lo construido se levanta y envejece (26 de diciembre de 2026).** Las casas ya subían por etapas y la gente,
+los animales y los árboles ya tenían edades; los edificios de oficio, de técnica y de era aparecían hechos de un día
+para otro y nada construido envejecía. `kit/stages.rs` da a cualquier edificio del kit las dos cosas (tabla en
+`docs/MODELOS.md`): `raised` lo enseña a medio levantar dentro de su andamio y `weathered` con sus años encima.
+Las casas, las aldeas y el ayuntamiento envejecen con las fechas que guarda la simulación.
+**Decisiones.** La simulación dice que un pueblo tiene mercado, no desde cuándo, y no se toca: la vista recuerda el día
+en que vio aparecer cada edificio de oficio (`yard::Seen`) y desde él lo levanta en una estación y le cuenta los años.
+Lo que ya estaba al mirar por primera vez (partida cargada, fundación) cuenta desde el primer día de la isla. Si un
+pueblo pierde un edificio y lo recupera, se vuelve a levantar. El desgaste solo cambia colores, siempre de la paleta
+(una mancha es el tono siguiente más oscuro de lo que mancha), y parte las caras grandes una vez para que llegue a
+manchas y no a paños enteros.
+**Doce pueblos en la vista.** Al fundir `main` (que ya dimensiona la vista para doce pueblos) con los ficheros de
+escena de esta rama, todas las tablas y bucles por pueblo de la vista pasan de `TOWN_COUNT` a `MAX_TOWNS`: casas,
+lugares, clima, corrales, crisis, atrezo y vida. La prueba de `main` de que una aldea se hace pueblo sin romper la
+vista pasa. No se ha visto un sexto pueblo dibujado.
+**Preguntas abiertas.** Esa memoria vive en la sesión: al cargar una partida, un edificio recién hecho se ve con la
+edad de la isla. Huertos y pesquerías siguen con sus tres etapas con forma de casa. Los objetos de la plaza y los
+corrales no envejecen. No se ha visto un edificio subir día a día en una partida, solo con `--obra`.
+**Lo que quedaba por hacer de la vida de lo construido (26 de diciembre de 2026).**
+- *Huertos y pesquerías* suben como lo que son (antes tomaban prestados los cimientos y el armazón de una casa): el
+  solar, los muros, la cubierta, con las fechas de la simulación (`Work::ready_day`), y luego envejecen.
+- *Muebles de plaza y cosas de corral* envejecen: los de la plaza con el ayuntamiento, los de cada corral con su casa
+  (`dressing::aged`). Animales, ropa tendida, sacos y los muertos no.
+- *Visto en una partida.* `--luego N` deja pasar días después de que la vista haya mirado, así que lo que ocurre en
+  ellos se ve ocurrir: `pueblo_levanta_su_mercado.png` es el día 95 de la semilla 42, con el mercado, el taller y la
+  capilla ganados el día 56 a medio levantar. Una prueba nueva lo comprueba en la aplicación sin ventana: lo que había
+  al empezar está entero, lo ganado no se levanta en un día, cambia quincena a quincena y al final queda entero.
+- *Sexto pueblo.* `--fueros si` juega con fueros para verlo: `sexto_pueblo.png` es el año 71 de la semilla 42, con
+  Villanueva dibujada como sexto pueblo (plaza, ayuntamiento, casas, gente y nombre). La partida había llegado sola
+  a la era mercantil e industrial, así que es también la primera vez que el aspecto de ladrillo y pizarra se ve en una
+  partida y no con `--era`.
+**Prueba cambiada a propósito.** La de las obras pedía los modelos prestados de la casa en cada etapa; ahora pide el
+edificio que será, en tres partes crecientes.
+**Siguiente.** Pasos 4 y 5: campos como parcelas con setos y caminos, y sendas gastadas entre casas y plaza. Medir el
+rendimiento con una GPU real.

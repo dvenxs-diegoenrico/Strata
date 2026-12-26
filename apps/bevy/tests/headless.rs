@@ -657,3 +657,99 @@ fn the_view_keeps_running_when_a_hamlet_becomes_a_town() {
     assert!(app.world().resource::<Sim>().world().town_count() > TOWN_COUNT);
     assert_eq!(count_of::<Camera3d>(&mut app), 1);
 }
+
+/// In a real game a town gains its market, workshop and chapel in the first season. The view
+/// must be seen to raise them: staked out when they appear, part built weeks later, finished
+/// after a season, and from then on unchanged until the years show.
+#[test]
+fn a_town_is_seen_to_raise_its_working_buildings() {
+    use strata_bevy::relief::ReliefMesh;
+    use strata_bevy::scenery::Houses;
+    use strata_bevy::seasons::Climate;
+    use strata_bevy::yard::{self, YardMesh, Yards};
+
+    let mut app = app(42);
+    // The game adds the drawing of the yards beside the island's; the bare test app does not.
+    app.add_plugins(yard::YardPlugin);
+    app.update();
+    app.world_mut().resource_mut::<Game>().founding = false;
+    // How many corners the yards' mesh has as drawn, and as it would be with every building
+    // of the moment finished and new.
+    let drawn = |app: &mut App| -> usize {
+        let world = app.world_mut();
+        let handle = world
+            .query_filtered::<&Mesh3d, With<YardMesh>>()
+            .iter(world)
+            .next()
+            .map(|mesh| mesh.0.clone());
+        handle
+            .and_then(|handle| world.resource::<Assets<Mesh>>().get(&handle))
+            .and_then(|mesh| mesh.attribute(Mesh::ATTRIBUTE_POSITION))
+            .map_or(0, |positions| positions.len())
+    };
+    let palette = strata_bevy::palette::Palette::load().unwrap();
+    let finished = |app: &App| -> usize {
+        let world = app.world().resource::<Sim>().world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (climate, houses) = (Climate::of(world), Houses::of(world));
+        let whole: ReliefMesh = yard::mesh(
+            terrain,
+            &palette,
+            &climate,
+            &houses,
+            &Yards::of(world),
+            None,
+        );
+        whole.positions.len()
+    };
+    let buildings = |app: &App| -> usize {
+        let yards = Yards::of(app.world().resource::<Sim>().world());
+        yards.towns.iter().map(|yard| yard.models().len()).sum()
+    };
+    // The view looks at the island before anything is gained: what was there stands whole.
+    for _ in 0..3 {
+        app.update();
+    }
+    let first = buildings(&app);
+    assert_eq!(
+        drawn(&mut app),
+        finished(&app),
+        "what was there at the start stands finished"
+    );
+    let mut day = 0;
+    while buildings(&app) == first {
+        app.world_mut().resource_mut::<Sim>().skip_days(1);
+        app.update();
+        day += 1;
+        assert!(day < 336, "seed 42 gains a market in its first year");
+    }
+    // The day they are gained they are not there whole: plots are staked out.
+    assert_ne!(
+        drawn(&mut app),
+        finished(&app),
+        "a gained building is not raised in a day"
+    );
+    // Through the season the works change fortnight by fortnight, and are never the whole.
+    let mut seen = vec![drawn(&mut app)];
+    for _ in 0..5 {
+        app.world_mut().resource_mut::<Sim>().skip_days(14);
+        app.update();
+        seen.push(drawn(&mut app));
+        assert_ne!(
+            *seen.last().unwrap(),
+            finished(&app),
+            "still going up at {seen:?}"
+        );
+    }
+    let stages: std::collections::BTreeSet<usize> = seen.iter().copied().collect();
+    assert!(stages.len() >= 4, "the works are seen to go on: {seen:?}");
+    // They are raised in the end: once the towns stop gaining buildings for a season the
+    // yards are drawn whole again. (Towns gain others meanwhile, each a season in the raising.)
+    let mut weeks = 0;
+    while drawn(&mut app) != finished(&app) {
+        app.world_mut().resource_mut::<Sim>().skip_days(14);
+        app.update();
+        weeks += 2;
+        assert!(weeks < 96, "the works never end");
+    }
+}

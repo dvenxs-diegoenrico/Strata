@@ -9,12 +9,12 @@ Cada aspecto nuevo es un archivo del kit con su grupo en el catálogo: `origins.
 **Reglas:** solo colores de la paleta; menos de 0,62 de ancho y no más alto que el faro (salvo el aerogenerador); los
 patios no tocan la casa; el asiento, a la altura de sentarse; la vista solo lee la simulación.
 
-- [ ] **1. Numerar.** `look_of(era) = era.min(6)`; `era1_`→`era2_`, `era2_`→`era3_`, `era3_`→`era6_`; `--era 1-7`.
+- [x] **1. Numerar.** `look_of(era) = era.min(6)`; `era1_`→`era2_`, `era2_`→`era3_`, `era3_`→`era6_`; `--era 1-7`.
   Prueba: `homes_change_with_the_era` pide siete aspectos distintos.
-- [ ] **2. Orígenes.** Cabaña y casa larga de madera y paja, nueve edificios, plaza de tierra, patios, campos, balsa, lana.
-- [ ] **3. Internet.** Vidrio y paneles, antenas, placas, bicis, pantalla en la plaza, barco, ropa.
-- [ ] **4. Automatización.** Módulos blancos, invernaderos, robots, dron, barco sin tripulación, ropa.
-- [ ] **5. La regla con siete formas.** `FORMS` con siete columnas; ropa de cerca y de lejos distinta en los siete;
+- [x] **2. Orígenes.** Cabaña y casa larga de madera y paja, nueve edificios, plaza de tierra, patios, campos, balsa, lana.
+- [x] **3. Internet.** Vidrio y paneles, antenas, placas, bicis, pantalla en la plaza, barco, ropa.
+- [x] **4. Automatización.** Módulos blancos, invernaderos, robots, dron, barco sin tripulación, ropa.
+- [x] **5. La regla con siete formas.** `FORMS` con siete columnas; ropa de cerca y de lejos distinta en los siete;
   `tests/era_crossing.rs` sigue una partida de 200 años por las siete eras sin `--era`.
-- [ ] **6. Mirar.** Hojas del catálogo, primeros planos y el pueblo en cada aspecto, abiertos y corregidos.
-- [ ] **7. Documentos y entrega.** `MODELOS.md`, `PROGRESS.md`, `CLAUDE.md`; fmt, clippy, suites, wasm; subir.
+- [x] **6. Mirar.** Hojas del catálogo, primeros planos y el pueblo en cada aspecto, abiertos y corregidos.
+- [x] **7. Documentos y entrega.** `MODELOS.md`, `PROGRESS.md`, `CLAUDE.md`; fmt, clippy, suites, wasm; subir.

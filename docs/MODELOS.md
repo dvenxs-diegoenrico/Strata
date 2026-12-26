@@ -16,13 +16,17 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Poses | `poses` | 8 (las poses de una vida, sobre aldeanos de distintos oficios) | `figures.rs` |
 | Animales | `animales` | 4 (gallina, oveja, perro, gato) | `animals.rs` |
 | Enseres por era | `enseres` | 31 (patios, campos, puerto y obras) | `later.rs` |
-| Atuendos | `atuendos` | 12 (los cuatro oficios en tres aspectos) | `figures.rs` |
+| Orígenes | `origenes` | 24 (casas, edificios, patio y enseres del primer aspecto) | `origins.rs` |
+| Internet | `internet` | 20 (lo mismo, del quinto) | `network.rs` |
+| Automatización | `automatizacion` | 19 (lo mismo, del sexto) | `automation.rs` |
+| Atuendos | `atuendos` | 27 (los cuatro oficios en los seis aspectos que no son el agrario, y el vecino en los tres nuevos) | `figures.rs` |
 | Eras | `eras` | 22 (ayuntamiento y seis edificios de oficio, en tres aspectos, y el aerogenerador) | `eras.rs` |
+| Procesos | `procesos` | 28 (cuatro edificios en siete momentos de su vida) | `stages.rs` |
 | Técnicas | `tecnicas` | 14 (un edificio por técnica) | `works.rs` |
 | Parajes | `parajes` | 14 (garza, nenúfares, pasaderas, cascada, puente, roca de las gaviotas, resaca, redes, tronco caído, mariposas, osamenta, mojón, riscos, hielo) | `wild.rs` |
 | Edades | `edades` | 9 (una vida a ocho edades, a su tamaño real unas junto a otras, y un herido) | `figures.rs` |
 
-Total: 246 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
+Total: 384 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
 (`escala.png`), siete bucles animados (`.gif`, entre ellos `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas, y
 `costa_viva.gif`, un pueblo costero con sus gaviotas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 
@@ -331,85 +335,71 @@ Siguen sin dibujo propio `agriculture.rotation` (cambiaría el color de los camp
 sale del oficio, no de la técnica). El faro es lo más alto que levanta un pueblo (la emisora mide algo menos) hasta el
 aerogenerador de las eras 6-7, que con 22 m lo dobla. En ese aspecto es lo que levanta la técnica de la electricidad.
 
-**Casas y ropa por era** (`scenery::look_of`; `pueblo_era_2.png` a `_4.png`). La simulación lleva una era para toda la
-isla, de siete; la vista las agrupa en cuatro aspectos, y casas y ropa tienen una versión en cada uno:
+**Un aspecto por era** (`scenery::look_of`; `siete_aspectos.png`, el mismo pueblo en los siete). La simulación lleva una era
+para toda la isla, de siete, y la vista tiene un aspecto para cada una; el número del aspecto es el índice de la era. El
+segundo, el agrario, son los modelos de siempre (`building_`, `prop_`):
 
-| Eras | Casa | Casa alta del barrio viejo | Ropa de quien no tiene oficio |
+| Era | Casa | Casa alta del barrio viejo | Ropa de quien no tiene oficio |
 | --- | --- | --- | --- |
-| 1-2 (frontera, agraria) | Choza o casa | Casa de dos plantas | Túnica, cinturón, bolsillo |
-| 3 (mercantil e industrial) | Casa de ladrillo con pizarra y chimenea | Casa de vecinos sobre una tienda | Él: gorra, chaleco y pañuelo al cuello. Ella: vestido largo, toquilla y pañuelo en la cabeza |
-| 4-5 (emisión, red) | Casa moderna con antena, garaje y seto | Bloque de pisos con balcones | Chaqueta con solapas y cuello blanco; él, corbata |
-| 6-7 (automatizada, horizonte) | Casa solar con cubierta verde, placas y un molinillo | Torre jardín escalonada | Traje de una pieza con costuras de luz |
+| 1 Orígenes | Cabaña de troncos y paja, con patio de tierra | Casa larga | Lana sin teñir y manto |
+| 2 Agraria | Choza o casa | Casa de dos plantas | Túnica, cinturón, bolsillo |
+| 3 Industrial | Casa de ladrillo con pizarra y chimenea | Casa de vecinos sobre una tienda | Él: gorra, chaleco y pañuelo al cuello. Ella: vestido largo, toquilla y pañuelo en la cabeza |
+| 4 Electricidad | Casa moderna con antena, garaje y seto | Bloque de pisos con balcones | Chaqueta con solapas y cuello blanco; él, corbata |
+| 5 Internet | Casa de vidrio y paneles claros con placas | Bloque de vidrio | Sudadera con bandolera |
+| 6 Automatización | Módulo blanco | Módulos apilados | Chaqueta sobre traje claro con una línea de luz |
+| 7 Horizonte | Casa solar con cubierta verde, placas y un molinillo | Torre jardín escalonada | Traje de una pieza con costuras de luz |
 
-El carbón humea con el ladrillo y deja de humear después. Ruinas, andamios y casas vacías no cambian con la era.
+Las cabañas y el ladrillo humean; de la era 4 en adelante, no. La plaza de los orígenes es de tierra pisada. Ruinas,
+andamios y casas vacías no cambian con la era.
 
-El ayuntamiento y los edificios de oficio también tienen una forma en cada aspecto (`kit/eras.rs`, grupo `eras`,
-`eras.png`; `forms::in_look` elige):
+El ayuntamiento y los edificios de oficio también tienen una forma en cada aspecto (`kit/eras.rs`, `origins.rs`,
+`network.rs`, `automation.rs`; `eras.png`, `origenes.png`, `internet.png`, `automatizacion.png`; `forms::in_look` elige). Lo
+mismo la plaza (`dressing::plaza_of`), en los mismos sitios, para que la gente siga yendo a por agua, a sentarse y a
+comprar al mismo lugar, y lo que hay en patios, campos, puerto y obras (`kit/later.rs`, `enseres.png`). Lista
+completa, con una columna por era: `kit::forms::FORMS`. Lo que más se ve:
 
-| Edificio | Era 3 | Eras 4-5 | Eras 6-7 |
-| --- | --- | --- | --- |
-| Ayuntamiento | Casa consistorial con torre del reloj y pórtico | Bloque de hormigón y cristal con marquesina y banderas | Asamblea redonda bajo césped |
-| Mercado | Mercado de hierro y cristal | Supermercado | Puestos bajo una cubierta de placas |
-| Herrería | Taller mecánico con chimenea y volante | Taller con persiana y neumáticos | Taller de fabricación con un brazo |
-| Granero | Almacén de ladrillo con polea | Elevador de grano | Depósito climatizado bajo césped |
-| Molino | Molino de vapor | Harinera con silo | Molino eléctrico: muela que gira tras el cristal, depósito de grano y sacos en una cinta |
-| Torre de vigía | Cuartelillo con torreón | Puesto de guardia con sirena | Mástil de vigilancia |
-| Escuela | Escuela de ladrillo con campana | Colegio con patio | Aula abierta bajo hojas y placas |
+| | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Agua | Cigoñal | Pozo | Bomba de hierro | Fuente | Fuente de botellas | Columna de agua | Punto de agua con placa |
+| Asiento | Tronco | Banco de madera | Banco de hierro | Banco de hormigón | Banco solar | Banco modular | Banco curvo |
+| Venta | Estera de trueque | Puesto de toldo | Quiosco | Puesto ambulante | Taquillas de paquetes | Robot de venta | Cápsula de venta |
+| Mar | Balsa | Barco de vela | Vapor | Motonave | Transbordador | Barco sin tripulación | Barco eléctrico |
 
-La plaza se amuebla como su era hace las cosas (`dressing::plaza_of` con `kit::forms`, `plaza_por_era.png`), en los mismos sitios,
-para que la gente siga yendo a por agua, a sentarse y a comprar al mismo lugar:
-
-| | Eras 1-2 | Era 3 | Eras 4-5 | Eras 6-7 |
-| --- | --- | --- | --- | --- |
-| Agua | Pozo | Bomba de hierro con su pila | Fuente con surtidor | Punto de agua con placa y jardinera |
-| Asiento | Banco de madera | Banco de hierro y listones | Banco de hormigón con papelera | Banco blanco con jardinera |
-| Venta | Puesto de toldo | Quiosco de prensa | Puesto ambulante con sombrilla | Cápsula de venta |
-| Luz | Farol; brasero en invierno | Farol de gas; brasero en invierno | Farola eléctrica | Farola eléctrica |
-
-Y cada oficio cambia de atuendo con la era (`atuendos.png`, grupo `atuendos`):
-
-| Oficio | Eras 1-2 | Era 3 | Eras 4-5 | Eras 6-7 |
-| --- | --- | --- | --- | --- |
-| Comercio | Gorra y balanza | Bombín, chaleco y libro de cuentas | Chaqueta, corbata y maletín | Traje de una pieza y tableta |
-| Artesanía | Mandil y martillo | Gorra, mandil oscuro y llave inglesa | Mono de trabajo, casco y llave inglesa | Traje de una pieza y tableta |
-| Medicina | Pañuelo, mandil blanco y mortero | Lo mismo, con maletín de médico | Bata blanca y maletín | Traje de una pieza y tableta |
-| Fe | Capucha, túnica y báculo | Sotana negra con alzacuello, bonete y libro | Túnica sin capucha y libro | Túnica de paño sin teñir, costuras de luz y tableta |
-
-Lo que hay en los patios, los campos, el puerto y las obras también tiene su forma (`kit/later.rs`, grupo `enseres`,
-`enseres.png`; una partida real en `cruce_anio_63.png`, `_67` y `_95`):
-
-| Eras 1-2 | Era 3 | Eras 4-5 | Eras 6-7 |
-| --- | --- | --- | --- |
-| Tendedero de cuerda | El mismo | Tendedero giratorio | Secadero solar |
-| Pila de leña | Carbonera | Bombonas de gas | Batería doméstica |
-| Barril | Lecheras | Cubos de basura | Depósito de lluvia |
-| Espantapájaros | El mismo | Espantapájaros de cintas | Sonda de campo |
-| Almiar | Pacas | Rulos de paja | Rulos envueltos |
-| Arado | El mismo | Tractor | Robot de labranza |
-| Sacos junto al granero | Los mismos | Palé de sacos | Contenedor de grano |
-| Balanza pública | Báscula de plataforma | Báscula digital | Báscula digital |
-| Barco de vela | Vapor | Motonave con contenedores | Barco eléctrico |
-| Granja en obra | Granja de ladrillo | Nave agrícola con tractor | Granja de invernadero |
-| Pesquería en obra | Lonja de ladrillo | Lonja con cámara fría | Criadero marino |
-| Casa inundada | De ladrillo | Moderna | Solar |
+Y cada oficio cambia de atuendo con la era (`atuendos.png`, grupo `atuendos`).
 
 El pozo de una aldea cambia como el de la plaza.
 
 **La regla: nada se queda atrás.** Todo edificio u objeto que dibuja un pueblo tiene una forma en los aspectos
-posteriores (`kit::forms::FORMS`, o un modelo `era<aspecto>_<nombre>`) o está en la lista `TIMELESS` con el motivo por el
+(`kit::forms::FORMS`, o un modelo `era<aspecto>_<nombre>`) o está en la lista `TIMELESS` con el motivo por el
 que sobrevive a las eras (la capilla, el faro, una estela, una ruina, un bote de remos, los edificios de las técnicas,
 que ya son de su era). La prueba `nothing_a_town_draws_is_left_behind_by_its_era` lee el propio código que dibuja: un
 objeto nuevo que no esté en ninguna de las dos listas la hace fallar. Animales y plantas (`animal_`, `nature_`) quedan
 fuera de la regla: no son de ninguna época.
 
 **La gente de lejos** cambia igual (`wardrobe.rs`): sobre el dibujo de cada personaje se repintan la ropa y lo que lleva en
-la cabeza, por era y por oficio, y nunca la piel, el contorno ni lo que lleva en las manos. En las eras 1-2 es el
-dibujo tal como se hizo.
+la cabeza, por era y por oficio, y nunca la piel, el contorno ni lo que lleva en las manos. En la era 2 es el dibujo tal
+como se hizo.
 
-`--era 1-4` enseña un aspecto sin esperar (solo en capturas). En una partida cambia solo: `tests/era_crossing.rs` juega
-la semilla 4 sin esa opción hasta la industria (año 54) y la electricidad (año 77) y comprueba que cambian edificios,
-patios, plaza y gente. El aspecto de las eras 6-7 se alcanza en las partidas de 200 años, las nuevas desde
-el 2026-12-26 (año mediano 117; `docs/audit/game_map_200_years_2026-12-26.txt`); en las de 100 años, nunca.
+**La vida de lo construido** (`kit/stages.rs`, grupo `procesos`, `procesos.png`, `procesos_cerca.png`,
+`pueblo_en_obras.png`, `pueblo_viejo.png`). Dos procesos valen para cualquier edificio del kit, sin un segundo modelo:
+
+| Proceso | Qué se ve | De dónde sale |
+| --- | --- | --- |
+| Levantarse (`raised`, 0 a 8) | El solar con estacas y cordel y la primera hilada; luego lo construido hasta donde han llegado, dentro de un andamio con su tablado, viguetas, escalera y la piedra y la madera que esperan en el suelo | Edificios de oficio y de técnica: el día en que la vista los vio aparecer; suben en una estación (84 días) |
+| Envejecer (`weathered`, 0 a 3) | A los 8, 30 y 70 años: la lluvia oscurece el pie de los muros y chorrea bajo el alero, el musgo toma el lado húmedo y el tejado, y al final el liquen aclara la piedra y faltan tejas | Casas: el día en que se acabó cada una (`Dwelling::finished`). Aldeas: su fundación. Ayuntamiento: la edad de la isla. Edificios de oficio: desde que se acabaron. Nada que cambie con la era es más viejo que la era |
+
+Las casas conservan sus etapas modeladas (cimientos, armazón, cubierta, ruina, vacía); personas, animales y árboles
+ya tenían sus edades. Huertos y pesquerías suben como lo que son, con las fechas de la simulación. Los muebles de la
+plaza envejecen con el ayuntamiento y las cosas de cada corral con su casa (`plaza_vieja.png`). `--obra 0-8` y `--desgaste 0-3` enseñan una etapa en todo a la vez; `--luego N` deja pasar días a la vista para ver
+levantarse lo que se gana en ellos (`pueblo_levanta_su_mercado.png`). Solo en capturas.
+
+**Las eras y la vida de lo construido** (`stages.rs`). Los edificios de todos los aspectos se levantan por partes y envejecen.
+Una era nueva rehace lo que tiene forma propia en ella, así que nada de eso es más viejo que la era
+(`Campaign::era_since`); la capilla, el faro y las obras de las técnicas (`forms::is_timeless`) guardan sus años.
+
+`--era 1-7` enseña un aspecto sin esperar (solo en capturas). En una partida cambia solo: `tests/era_crossing.rs` juega
+la semilla 9 sin esa opción y pasa por las siete eras (años 16, 48, 71, 92, 100 y 105), comprobando en cada cruce que cambian
+edificios, patios, plaza y gente.
 
 **Gestos e interacciones** (`people.rs`: `Act`, `enliven`; `plaza_viva.gif`, `poses.png`). Lo que hace cada persona
 sale de la actividad que le da la simulación; quien está enfermo, hambriento o cargando su ración sigue como antes.

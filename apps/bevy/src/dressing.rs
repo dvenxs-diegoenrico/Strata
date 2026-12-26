@@ -39,6 +39,20 @@ pub enum Coat {
     Grown,
     Chick,
     Grey,
+    /// A thing people made, after this many steps of weather (`stages::wear_of` its years).
+    Worn(u8),
+}
+
+/// The coat of something on a plaza or in a yard that has stood as long as the hall or the
+/// house beside it. Only what is made ages this way: animals have their own ages, the dead
+/// are not left out for years, and washing is taken in.
+pub fn aged(model: &str, wear: u8) -> Coat {
+    let made = model.starts_with("prop_") && !matches!(model, "prop_laundry" | "prop_sacks");
+    if made && wear > 0 {
+        Coat::Worn(wear.min(crate::kit::stages::WORN))
+    } else {
+        Coat::Grown
+    }
 }
 
 impl Coat {
@@ -47,6 +61,7 @@ impl Coat {
             Coat::Grown => "",
             Coat::Chick => "chick",
             Coat::Grey => "grey",
+            Coat::Worn(_) => "",
         }
     }
 
@@ -60,6 +75,7 @@ impl Coat {
                 ("berry", "pale_gold"),
             ],
             Coat::Grey => &[("wood_light", "hair_white"), ("wood_dark", "rock_mid")],
+            Coat::Worn(_) => &[],
         }
     }
 }
@@ -267,7 +283,8 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
                 yaw: -(site[0] - at[0]).atan2(site[2] - at[2]),
                 beat: n as u32 * 3,
                 scale: 1.0,
-                coat: Coat::Grown,
+                // The plaza's furniture is as old as the hall.
+                coat: aged(model, houses.hall_wear[town]),
             });
         }
         // What the town has learnt stands on its plaza: the scale by the stall, the written
@@ -295,7 +312,7 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
                 yaw: -(site[0] - at[0]).atan2(site[2] - at[2]),
                 beat: n as u32 * 4,
                 scale: 1.0,
-                coat: Coat::Grown,
+                coat: aged(model, houses.hall_wear[town]),
             });
         }
         // The dead of a disaster lie on the plaza until their families bury them.
@@ -358,10 +375,11 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
                     yaw: yaw + (scatter(spot + k * 5) % 5) as f32 * 0.5,
                     beat: scatter(spot * 3 + k) % motion::STEPS,
                     scale,
+                    // A pet has its own age; what stands in the yard is as old as the house.
                     coat: if model == "animal_dog" {
                         coat
                     } else {
-                        Coat::Grown
+                        aged(model, houses.wear[town][n.min(scenery::MAX_HOUSES - 1)])
                     },
                 });
             }
@@ -556,14 +574,47 @@ pub fn strayed(piece: &Piece, seconds: f32) -> (Point, f32) {
     (at, (-dx).atan2(dz))
 }
 
+/// The pieces moved from their flat tiles onto the land as it really lies.
+pub fn settled(terrain: &Terrain, pieces: &[Piece]) -> Vec<Piece> {
+    let shape = crate::ground::Shape::of(terrain);
+    pieces
+        .iter()
+        .map(|piece| Piece {
+            at: shape.settle(terrain, piece.at),
+            ..*piece
+        })
+        .collect()
+}
+
 /// The pieces at one drawing of their loops, with the animals where they have wandered to.
 pub fn mesh_at(palette: &Palette, pieces: &[Piece], step: Option<u32>, seconds: f32) -> ReliefMesh {
+    mesh_on(palette, pieces, step, seconds, None)
+}
+
+/// `mesh_at`, with the animals that wander walking on the land instead of keeping the height
+/// they set out from.
+pub fn mesh_on(
+    palette: &Palette,
+    pieces: &[Piece],
+    step: Option<u32>,
+    seconds: f32,
+    land: Option<&Terrain>,
+) -> ReliefMesh {
+    let land = land.map(|terrain| (terrain, crate::ground::Shape::of(terrain)));
     let mut stock = Stock::new(palette);
     let mut out = ReliefMesh::default();
     for piece in pieces {
         let at_step = step.map(|step| (step + piece.beat) % motion::STEPS);
-        let mesh = stock.get_at(piece.model, piece.coat.key(), piece.coat.paints(), at_step);
-        let (at, yaw) = strayed(piece, seconds);
+        let life = match piece.coat {
+            Coat::Worn(wear) => (crate::kit::stages::PARTS, wear),
+            _ => (crate::kit::stages::PARTS, 0),
+        };
+        let (key, paints) = (piece.coat.key(), piece.coat.paints());
+        let mesh = stock.get_life(piece.model, key, paints, at_step, life);
+        let (mut at, yaw) = strayed(piece, seconds);
+        if let Some((terrain, shape)) = land.as_ref().filter(|_| at != piece.at) {
+            at = shape.stand(terrain, at);
+        }
         kit::place_scaled(&mut out, mesh, at, yaw, piece.scale);
     }
     out
@@ -610,7 +661,8 @@ fn dress(
     let key = (houses, sim.generation(), climate, scene);
     let fresh = kept.key.as_ref() != Some(&key);
     if fresh {
-        kept.pieces = pieces(campaign.terrain(), &climate, &houses, &scene);
+        let terrain = campaign.terrain();
+        kept.pieces = settled(terrain, &pieces(terrain, &climate, &houses, &scene));
         kept.key = Some(key);
     }
     let step = motion::step_at(crate::people::stepped(time.elapsed_secs()));
@@ -619,11 +671,12 @@ fn dress(
     }
     kept.step = Some(step);
     let palette = &paints.0;
-    let built = mesh_at(
+    let built = mesh_on(
         palette,
         &kept.pieces,
         Some(step),
         crate::people::stepped(time.elapsed_secs()),
+        sim.world().campaign().map(|campaign| campaign.terrain()),
     );
     if let Ok(handle) = dressed.single() {
         if let Some(mut mesh) = meshes.get_mut(&handle.0) {
@@ -651,7 +704,6 @@ mod tests {
     use crate::kit::forms::{AGRARIAN, LOOKS};
     use crate::kit::{bounds, build, find};
     use crate::scenery::Home;
-    use strata_sim::demo_world::TOWN_COUNT;
 
     fn island() -> (Sim, Palette) {
         (Sim::new(42), Palette::load().unwrap())
@@ -803,7 +855,7 @@ mod tests {
         let terrain = world.campaign().unwrap().terrain();
         let (mut climate, houses) = (Climate::of(world), agrarian(world));
         climate.season = Season::Summer;
-        let town = (0..TOWN_COUNT).find(|&town| climate.settled[town]).unwrap();
+        let town = (0..MAX_TOWNS).find(|&town| climate.settled[town]).unwrap();
         let only = |scene: Scene| {
             let mut alone = climate;
             alone.settled = [false; MAX_TOWNS];
@@ -869,7 +921,7 @@ mod tests {
         assert!(crate::kit::find("disaster_shroud").is_some());
         // A new world: the founders' stock in every settled town, and nobody to bury.
         let read = Scene::of(world);
-        for town in 0..TOWN_COUNT {
+        for town in 0..MAX_TOWNS {
             assert_eq!(read.unburied[town], 0);
             if climate.settled[town] {
                 assert!(
@@ -901,7 +953,7 @@ mod tests {
         let terrain = world.campaign().unwrap().terrain();
         let (mut climate, houses) = (Climate::of(world), agrarian(world));
         climate.season = Season::Summer;
-        let town = (0..TOWN_COUNT).find(|&town| climate.settled[town]).unwrap();
+        let town = (0..MAX_TOWNS).find(|&town| climate.settled[town]).unwrap();
         let tile = (0..terrain.tiles.len())
             .find(|&index| {
                 terrain.tiles[index].elevation > terrain.sea_level
@@ -1117,6 +1169,95 @@ mod tests {
             look: AGRARIAN,
             ..Houses::of(world)
         }
+    }
+
+    #[test]
+    fn animals_that_wander_walk_on_the_land() {
+        let (sim, palette) = island();
+        let world = sim.world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (mut climate, houses) = (Climate::of(world), agrarian(world));
+        climate.season = Season::Summer;
+        let all = settled(
+            terrain,
+            &pieces(terrain, &climate, &houses, &Scene::plenty()),
+        );
+        let mut walked = 0;
+        for piece in all.iter().filter(|piece| roam(piece.model) > 0.0) {
+            for seconds in [7.0, 31.0, 90.0] {
+                let one = [*piece];
+                let (at, _) = strayed(piece, seconds);
+                let (low, _) = kit::bounds(&mesh_on(&palette, &one, None, seconds, Some(terrain)));
+                let ground = crate::ground::level(terrain, at[0], at[2]);
+                // Its feet are on the ground where it now is, not at the height it left from.
+                assert!(
+                    (low[1] - ground).abs() < 0.004,
+                    "{}: {} vs {ground}",
+                    piece.model,
+                    low[1]
+                );
+                walked += 1;
+            }
+            // What stays put is not moved at all.
+            let still = mesh_on(&palette, &[*piece], None, 0.0, Some(terrain));
+            assert_eq!(still, mesh_at(&palette, &[*piece], None, 0.0));
+        }
+        assert!(walked > 0, "something wanders");
+    }
+
+    #[test]
+    fn what_people_made_ages_with_the_house_or_the_hall_beside_it() {
+        assert_eq!(aged("prop_well", 0), Coat::Grown);
+        assert_eq!(aged("prop_well", 2), Coat::Worn(2));
+        assert_eq!(aged("prop_bench", 9), Coat::Worn(3));
+        for living in [
+            "animal_hen",
+            "animal_dog",
+            "disaster_shroud",
+            "prop_laundry",
+        ] {
+            assert_eq!(aged(living, 3), Coat::Grown, "{living}");
+        }
+        let (sim, palette) = island();
+        let world = sim.world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (mut climate, mut houses) = (Climate::of(world), agrarian(world));
+        climate.season = Season::Summer;
+        let new = pieces(terrain, &climate, &houses, &Scene::plenty());
+        assert!(
+            new.iter().all(|piece| !matches!(piece.coat, Coat::Worn(_))),
+            "a new island"
+        );
+        // Seventy years on, the plaza and the yards have weathered; the animals have not.
+        houses.hall_wear = [3; MAX_TOWNS];
+        houses.wear = [[2; scenery::MAX_HOUSES]; MAX_TOWNS];
+        let old = pieces(terrain, &climate, &houses, &Scene::plenty());
+        assert_eq!(old.len(), new.len());
+        let worn = |wear| {
+            old.iter()
+                .filter(|piece| piece.coat == Coat::Worn(wear))
+                .count()
+        };
+        assert!(worn(3) > 0, "the plaza is as old as the hall");
+        assert!(worn(2) > 0, "the yards are as old as their houses");
+        for (was, is) in new.iter().zip(&old) {
+            assert_eq!((was.model, was.at, was.yaw), (is.model, is.at, is.yaw));
+            if was.model.starts_with("animal_") {
+                assert_eq!(was.coat, is.coat);
+            }
+        }
+        // And it shows: an old well is the same well, differently painted.
+        let well = old.iter().find(|piece| piece.model == "prop_well").unwrap();
+        let fresh = Piece {
+            coat: Coat::Grown,
+            ..*well
+        };
+        let (aged, young) = (
+            mesh(&palette, &[*well], None),
+            mesh(&palette, &[fresh], None),
+        );
+        assert_ne!(aged, young);
+        assert_eq!(kit::bounds(&aged), kit::bounds(&young));
     }
 
     fn only_with(terrain: &Terrain, climate: &Climate, houses: &Houses, town: usize) -> Vec<Piece> {

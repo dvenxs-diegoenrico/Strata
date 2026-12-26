@@ -8,8 +8,10 @@ use strata_sim::campaign::{track_count, track_name, WorkKind};
 use strata_sim::demo_world::{World, MAX_TOWNS};
 use strata_sim::terrain::Terrain;
 
+use crate::ground::found;
 use crate::kit;
 use crate::kit::forms::AGRARIAN;
+use crate::kit::stages;
 use crate::look::ToonMaterial;
 use crate::palette::Palette;
 use crate::relief::{scatter, ReliefMesh};
@@ -17,6 +19,7 @@ use crate::scenery::{self, Houses, Point, Stock, HOUSES_PER_TILE};
 use crate::seasons::Climate;
 use crate::sim::Sim;
 use crate::{relief_mesh, Paints};
+use std::collections::BTreeMap;
 
 /// Techniques of the discovery layer that raise a building. A town holds a technique only while
 /// its knowledge stays over the threshold, so these can be lost again.
@@ -159,20 +162,29 @@ pub struct Site {
     pub fishery: bool,
     /// False while the work is still being raised.
     pub built: bool,
-    /// How far the building has got while it is raised: 0 foundations, 1 frame, 2 roof timbers.
+    /// How far the building has got while it is raised: 0 the plot, 1 the walls, 2 the roof.
     pub stage: u8,
+    /// How weathered it is once it stands (`stages::wear_of` its years).
+    pub wear: u8,
 }
 
 impl Site {
+    /// The building this work is, going up or standing: a farm or a fishing hut.
     pub fn model(self) -> &'static str {
-        match (self.built, self.fishery) {
-            (false, _) => match self.stage {
-                0 => "building_foundations",
-                1 => "building_frame",
-                _ => "building_construction",
-            },
-            (true, true) => "building_fishing_hut",
-            (true, false) => "building_farm",
+        if self.fishery {
+            "building_fishing_hut"
+        } else {
+            "building_farm"
+        }
+    }
+
+    /// The time of its life it is drawn at (`stages`): the plot staked out, the walls part
+    /// way up, the roof going on, and then standing with its years on it.
+    pub fn life(self) -> (u8, u8) {
+        if self.built {
+            (stages::PARTS, self.wear)
+        } else {
+            ([0, 3, 6][usize::from(self.stage.min(2))], 0)
         }
     }
 }
@@ -182,6 +194,65 @@ impl Site {
 pub struct Yards {
     pub towns: [Yard; MAX_TOWNS],
     pub sites: Vec<Site>,
+    /// The time of life of the buildings that are not simply finished and new: how far up
+    /// (`stages::PARTS` when it stands) and how weathered, by town and model (`Seen::note`).
+    pub life: BTreeMap<(usize, &'static str), (u8, u8)>,
+}
+
+/// What the view remembers of a town's working buildings: the day it first saw each one.
+/// The simulation says that a town has a market, not since when, so the view keeps the day
+/// itself: from it the building goes up over a season and then gathers its years.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Seen {
+    /// The day each building appeared; `None` for one that was already there when the view
+    /// first looked (a loaded game, the founding), which counts from the island's first day.
+    first: BTreeMap<(usize, &'static str), Option<u32>>,
+    last_day: Option<u32>,
+}
+
+impl Seen {
+    /// Takes note of what stands on `day` and writes each building's time of life in `yards`.
+    pub fn note(&mut self, yards: &mut Yards, day: u32, renewed: u32) {
+        // A day earlier than the last one seen is another game: nothing is remembered of it.
+        let fresh = self.last_day.is_none_or(|last| day < last);
+        if fresh {
+            self.first.clear();
+        }
+        self.last_day = Some(day);
+        let mut present = std::collections::BTreeSet::new();
+        for (town, yard) in yards.towns.iter().enumerate() {
+            let light = yard.lighthouse.then_some("building_lighthouse");
+            for id in yard.models().into_iter().chain(light) {
+                present.insert((town, id));
+                let since =
+                    *self
+                        .first
+                        .entry((town, id))
+                        .or_insert(if fresh { None } else { Some(day) });
+                // What changes with the era is as old as the era at most; an old chapel is
+                // as old as it is.
+                let built = if kit::forms::is_timeless(id) {
+                    0
+                } else {
+                    renewed
+                };
+                let life = match since {
+                    None => (stages::PARTS, scenery::years_worn(day, built)),
+                    Some(since) => {
+                        let days = day.saturating_sub(since);
+                        let part = stages::part_of(days);
+                        let stood = (since + stages::RAISE_DAYS).max(built);
+                        (part, scenery::years_worn(day, stood))
+                    }
+                };
+                if life != (stages::PARTS, 0) {
+                    yards.life.insert((town, id), life);
+                }
+            }
+        }
+        // What a town has lost is forgotten: if it comes back it is built again.
+        self.first.retain(|key, _| present.contains(key));
+    }
 }
 
 fn track(name: &str) -> Option<u8> {
@@ -237,9 +308,18 @@ impl Yards {
                 fishery: work.kind == WorkKind::Fishery,
                 built: work.ready_day <= campaign.day(),
                 stage: stage(campaign.day(), work.ready_day, work.kind.days()),
+                wear: scenery::years_worn(campaign.day(), work.ready_day.max(campaign.era_since())),
             })
             .collect();
         yards
+    }
+
+    /// The time of life a town's building is drawn at: finished and new unless noted.
+    pub fn life_of(&self, town: usize, id: &'static str) -> (u8, u8) {
+        self.life
+            .get(&(town, id))
+            .copied()
+            .unwrap_or((stages::PARTS, 0))
     }
 
     /// Every building in every town: for previews of the models in place, never for play.
@@ -247,6 +327,7 @@ impl Yards {
         Self {
             towns: [yard; MAX_TOWNS],
             sites: Vec::new(),
+            life: BTreeMap::new(),
         }
     }
 }
@@ -317,6 +398,7 @@ pub fn mesh(
 ) -> ReliefMesh {
     let mut stock = Stock::new(palette);
     let mut out = ReliefMesh::default();
+    let earth = palette.town.side.linear();
     for town in 0..MAX_TOWNS.min(terrain.towns.len()) {
         if !climate.settled[town] {
             continue;
@@ -327,12 +409,10 @@ pub fn mesh(
             if let Some(tile) = shore(terrain, &grounds) {
                 grounds.retain(|&ground| ground != tile);
                 let at = scenery::tile_point(terrain, tile);
-                kit::place(
-                    &mut out,
-                    stock.get("building_lighthouse", "", &[]),
-                    at,
-                    turn(tile),
-                );
+                let span = kit::bounds(stock.get("building_lighthouse", "", &[]));
+                let life = yards.life_of(town, "building_lighthouse");
+                let light = stock.get_life("building_lighthouse", "", &[], None, life);
+                found(&mut out, terrain, light, span, at, turn(tile), 1.0, earth);
             }
         }
         // A town that has run out of building land shows what fits; the rest waits for room.
@@ -343,11 +423,15 @@ pub fn mesh(
             let moving = step.filter(|_| MOVING.contains(&id) || houses.look != AGRARIAN);
             // A town's work is housed as its era builds.
             let drawn = kit::forms::in_look(id, houses.look);
-            kit::place(&mut out, stock.get_at(drawn, "", &[], moving), at, yaw);
+            // The footing is that of the building at rest: turning sails do not move it.
+            let span = kit::bounds(stock.get(drawn, "", &[]));
+            let built = stock.get_life(drawn, "", &[], moving, yards.life_of(town, id));
+            found(&mut out, terrain, built, span, at, yaw, 1.0, earth);
             if id == "building_granary" {
                 for pile in 0..yard.sacks {
                     let angle = yaw + 0.9 + f32::from(pile) * 0.7;
                     let beside = pile_spot(at, angle);
+                    let beside = crate::ground::settle(terrain, beside);
                     kit::place(
                         &mut out,
                         stock.get(kit::forms::in_look("prop_sacks", houses.look), "", &[]),
@@ -363,11 +447,19 @@ pub fn mesh(
             continue;
         }
         let at = scenery::tile_point(terrain, site.tile);
-        kit::place(
+        // A farm or a fishing hut is built as the era builds, from the first stake on.
+        let drawn = kit::forms::in_look(site.model(), houses.look);
+        let span = kit::bounds(stock.get(drawn, "", &[]));
+        let works = stock.get_life(drawn, "", &[], None, site.life());
+        found(
             &mut out,
-            stock.get(kit::forms::in_look(site.model(), houses.look), "", &[]),
+            terrain,
+            works,
+            span,
             at,
             turn(site.tile),
+            1.0,
+            earth,
         );
     }
     out
@@ -414,6 +506,7 @@ fn show_yards(
     mut materials: ResMut<Assets<ToonMaterial>>,
     yard_meshes: Query<&Mesh3d, With<YardMesh>>,
     mut shown: Local<Option<Shown>>,
+    mut seen: Local<Seen>,
 ) {
     let Some(paints) = paints else {
         return;
@@ -426,6 +519,7 @@ fn show_yards(
     if let Some(yard) = preview.0 {
         yards.towns = [yard; MAX_TOWNS];
     }
+    seen.note(&mut yards, campaign.day(), campaign.era_since());
     let houses = Houses::of(world);
     let climate = Climate::of(world);
     // Only a yard with something that moves is redrawn at every step.
@@ -468,7 +562,6 @@ mod tests {
     use super::*;
     use crate::kit::forms::LOOKS;
     use crate::kit::{bounds, build, find, metres};
-    use strata_sim::demo_world::TOWN_COUNT;
 
     fn island() -> (Sim, Palette) {
         (Sim::new(42), Palette::load().unwrap())
@@ -555,18 +648,27 @@ mod tests {
             fishery,
             built,
             stage: 2,
+            wear: 0,
         };
-        // A work goes up in three stages over its build time, each its own model.
+        // A work goes up in three stages over its build time, as the building it will be
+        // (it used to borrow a house's foundations and frame): the plot, the walls, the roof.
         let raised = |stage| Site {
             stage,
             ..site(false, false)
         };
-        assert_eq!(raised(0).model(), "building_foundations");
-        assert_eq!(raised(1).model(), "building_frame");
-        assert_eq!(raised(2).model(), "building_construction");
+        let parts: Vec<u8> = (0..3).map(|step| raised(step).life().0).collect();
+        assert_eq!(parts[0], 0);
+        assert!(parts.windows(2).all(|pair| pair[0] < pair[1]) && parts[2] < stages::PARTS);
         for step in 0..3 {
-            assert!(find(raised(step).model()).is_some());
+            assert_eq!(raised(step).model(), "building_farm");
+            assert_eq!(raised(step).life().1, 0, "what is going up is not yet old");
         }
+        // Standing, it has its years.
+        let old = Site {
+            wear: 2,
+            ..site(false, true)
+        };
+        assert_eq!(old.life(), (stages::PARTS, 2));
         assert_eq!(stage(0, 30, 30), 0);
         assert_eq!(stage(9, 30, 30), 0);
         assert_eq!(stage(10, 30, 30), 1);
@@ -585,8 +687,8 @@ mod tests {
         assert_eq!(stage(5, 5, 0), 2);
         let stages: Vec<u8> = (0..=30).map(|day| stage(day, 30, 30)).collect();
         assert!(stages.windows(2).all(|pair| pair[0] <= pair[1]));
-        assert_eq!(site(false, false).model(), "building_construction");
-        assert_eq!(site(true, false).model(), "building_construction");
+        assert_eq!(site(false, false).model(), "building_farm");
+        assert_eq!(site(true, false).model(), "building_fishing_hut");
         assert_eq!(site(false, true).model(), "building_farm");
         assert_eq!(site(true, true).model(), "building_fishing_hut");
         for model in [site(false, false), site(false, true), site(true, true)].map(Site::model) {
@@ -621,7 +723,7 @@ mod tests {
         let world = sim.world();
         let terrain = world.campaign().unwrap().terrain();
         let (climate, houses) = (Climate::of(world), agrarian(world));
-        let settled: Vec<usize> = (0..TOWN_COUNT)
+        let settled: Vec<usize> = (0..MAX_TOWNS)
             .filter(|&town| climate.settled[town])
             .collect();
         assert!(!settled.is_empty());
@@ -674,6 +776,7 @@ mod tests {
             fishery: false,
             built: false,
             stage: 2,
+            wear: 0,
         });
         let raising = mesh(terrain, &palette, &climate, &houses, &works, None);
         works.sites[0].built = true;
@@ -699,7 +802,7 @@ mod tests {
             ..Yard::default()
         };
         let tower = build(find("building_lighthouse").unwrap(), &palette).0;
-        for town in (0..TOWN_COUNT).filter(|&town| climate.settled[town]) {
+        for town in (0..MAX_TOWNS).filter(|&town| climate.settled[town]) {
             let grounds = grounds(terrain, &climate, &houses, town);
             let mut lone = Yards::default();
             lone.towns[town] = light;
@@ -707,8 +810,10 @@ mod tests {
             match shore(terrain, &grounds) {
                 Some(tile) => {
                     assert!(grounds.contains(&tile));
-                    // One lighthouse, on that tile, which touches the sea.
-                    assert_eq!(built.positions.len(), tower.positions.len());
+                    // One lighthouse, on that tile, which touches the sea: the tower, and at
+                    // most the four sides of the footing it stands on where the shore slopes.
+                    let footing = built.positions.len() - tower.positions.len();
+                    assert!(footing == 0 || footing == 16, "{footing}");
                     let at = scenery::tile_point(terrain, tile);
                     let (low, high) = bounds(&built);
                     assert!(low[0] < at[0] && at[0] < high[0] && low[2] < at[2] && at[2] < high[2]);
@@ -741,7 +846,7 @@ mod tests {
         let terrain = world.campaign().unwrap().terrain();
         let (climate, houses) = (Climate::of(world), agrarian(world));
         let mut yards = Yards::default();
-        let town = (0..TOWN_COUNT).find(|&town| climate.settled[town]).unwrap();
+        let town = (0..MAX_TOWNS).find(|&town| climate.settled[town]).unwrap();
         yards.towns[town].mill = true;
         let rest = mesh(terrain, &palette, &climate, &houses, &yards, None);
         let turned = mesh(terrain, &palette, &climate, &houses, &yards, Some(4));
@@ -809,7 +914,7 @@ mod tests {
         let terrain = world.campaign().unwrap().terrain();
         let (climate, houses) = (Climate::of(world), agrarian(world));
         let palette = Palette::load().unwrap();
-        let town = (0..TOWN_COUNT).find(|&town| climate.settled[town]).unwrap();
+        let town = (0..MAX_TOWNS).find(|&town| climate.settled[town]).unwrap();
         let mut yards = Yards::default();
         assert_eq!(
             stand(
@@ -936,5 +1041,94 @@ mod tests {
                 mesh(terrain, &palette, &climate, &later, &full, Some(5))
             );
         }
+    }
+
+    #[test]
+    fn a_working_building_goes_up_over_a_season_and_then_gathers_its_years() {
+        let market = Yard {
+            market: true,
+            ..Yard::default()
+        };
+        let with = |yard: Yard| {
+            let mut yards = Yards::default();
+            yards.towns[1] = yard;
+            yards
+        };
+        let key = (1, "building_market");
+        let mut seen = Seen::default();
+        // What is there when the view first looks was there before: it stands, with the
+        // island's years on it.
+        let mut first = with(Yard {
+            chapel: true,
+            ..Yard::default()
+        });
+        seen.note(&mut first, 336 * 40, 0);
+        assert_eq!(first.life_of(1, "building_chapel"), (stages::PARTS, 2));
+        // A market the town gains later is staked out that day and rises through the season.
+        let both = Yard {
+            chapel: true,
+            ..market
+        };
+        let start = 336 * 40 + 10;
+        let mut parts = Vec::new();
+        for day in start..=start + stages::RAISE_DAYS {
+            let mut yards = with(both);
+            seen.note(&mut yards, day, 0);
+            parts.push(yards.life_of(key.0, key.1).0);
+            assert_eq!(yards.life_of(1, "building_chapel"), (stages::PARTS, 2));
+        }
+        assert_eq!((parts[0], *parts.last().unwrap()), (0, stages::PARTS));
+        assert!(parts.windows(2).all(|pair| pair[0] <= pair[1]));
+        // Finished, it is new; years later it has weathered; other towns are untouched.
+        let mut yards = with(both);
+        seen.note(&mut yards, start + stages::RAISE_DAYS + 336, 0);
+        assert_eq!(yards.life_of(key.0, key.1), (stages::PARTS, 0));
+        assert!(!yards.life.contains_key(&key));
+        let mut yards = with(both);
+        seen.note(&mut yards, start + stages::RAISE_DAYS + 336 * 31, 0);
+        assert_eq!(yards.life_of(key.0, key.1), (stages::PARTS, 2));
+        assert_eq!(yards.life_of(0, key.1), (stages::PARTS, 0));
+        // Lost and regained, it is built again from the ground.
+        let later = start + 336 * 40;
+        seen.note(&mut with(Yard::default()), later, 0);
+        let mut yards = with(market);
+        seen.note(&mut yards, later + 1, 0);
+        assert_eq!(yards.life_of(key.0, key.1).0, 0);
+        // A new era rebuilds what it has its own form of, and leaves the old chapel its years.
+        let mut old = Seen::default();
+        let mut yards = with(both);
+        old.note(&mut yards, 336 * 80, 336 * 75);
+        assert_eq!(yards.life_of(1, "building_chapel"), (stages::PARTS, 3));
+        assert_eq!(yards.life_of(key.0, key.1), (stages::PARTS, 0));
+        // Another game (the days run back) remembers nothing of this one.
+        let mut yards = with(market);
+        seen.note(&mut yards, 5, 0);
+        assert_eq!(yards.life_of(key.0, key.1), (stages::PARTS, 0));
+        // And the mesh shows it: part built is not the finished building, nor is it weathered.
+        let palette = Palette::load().unwrap();
+        let (sim, _) = island();
+        let world = sim.world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (climate, houses) = (Climate::of(world), Houses::of(world));
+        let town = (0..MAX_TOWNS).find(|&town| climate.settled[town]).unwrap();
+        let draw = |life: Option<(u8, u8)>| {
+            let mut yards = Yards::default();
+            yards.towns[town] = market;
+            if let Some(life) = life {
+                yards.life.insert((town, "building_market"), life);
+            }
+            mesh(terrain, &palette, &climate, &houses, &yards, None)
+        };
+        let (new, half, old) = (
+            draw(None),
+            draw(Some((4, 0))),
+            draw(Some((stages::PARTS, 3))),
+        );
+        assert!(new != half && new != old && half != old);
+        assert!(
+            bounds(&half).1[1] < bounds(&new).1[1],
+            "half built is lower"
+        );
+        assert_eq!(bounds(&old).1, bounds(&new).1, "weather does not move it");
     }
 }

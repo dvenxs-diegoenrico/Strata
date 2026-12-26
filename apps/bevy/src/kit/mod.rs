@@ -21,6 +21,7 @@ pub mod network;
 pub mod origins;
 pub mod props;
 pub mod shapes;
+pub mod stages;
 pub mod terrain;
 pub mod tools;
 pub mod wild;
@@ -59,10 +60,11 @@ pub enum Group {
     Network,
     Automation,
     Outfits,
+    Stages,
 }
 
 impl Group {
-    pub const ALL: [Group; 18] = [
+    pub const ALL: [Group; 19] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
@@ -81,6 +83,7 @@ impl Group {
         Group::Network,
         Group::Automation,
         Group::Outfits,
+        Group::Stages,
     ];
 
     /// The name used on the command line and in file names.
@@ -104,6 +107,7 @@ impl Group {
             Group::Network => "internet",
             Group::Automation => "automatizacion",
             Group::Outfits => "atuendos",
+            Group::Stages => "procesos",
         }
     }
 
@@ -131,6 +135,7 @@ impl Group {
             Group::Network => network::MODELS,
             Group::Automation => automation::MODELS,
             Group::Outfits => figures::OUTFITS,
+            Group::Stages => stages::MODELS,
         }
     }
 }
@@ -186,6 +191,7 @@ impl Group {
             // From the trodden earth of a yard to a tower of modules.
             Group::Origins | Group::Network | Group::Automation => (0.05, 16.0),
             Group::Outfits => (1.4, 2.2),
+            Group::Stages => (0.3, 16.0),
         }
     }
 }

@@ -154,16 +154,21 @@ pub fn pieces(terrain: &Terrain, climate: &Climate) -> Vec<Piece> {
             }
             Freshwater::River => {
                 if let Some((next, drops)) = fall(terrain, index) {
-                    // The fall stands on the edge the river goes over, one sheet for each
-                    // terrace it drops, facing the water below.
+                    // The river comes down in ledges, one for each terrace it drops, spaced
+                    // along its run from this tile to the water below and facing downstream.
                     let below = scenery::tile_point(terrain, next);
-                    let edge = [
-                        (centre[0] + below[0]) / 2.0,
-                        below[1],
-                        (centre[2] + below[2]) / 2.0,
-                    ];
                     for step in 0..drops {
-                        let at = [edge[0], below[1] + step as f32 * DROP, edge[2]];
+                        let t = (step + 1) as f32 / (drops + 1) as f32;
+                        let (x, z) = (
+                            centre[0] + (below[0] - centre[0]) * t,
+                            centre[2] + (below[2] - centre[2]) * t,
+                        );
+                        // Only where the stream is drawn: a town paves over its own tile, and
+                        // a ledge of white water on a dry plaza would be a lie.
+                        if crate::ground::water(terrain, x, z) <= 0.5 {
+                            continue;
+                        }
+                        let at = [x, relief::ground_at(terrain, x, z), z];
                         out.push(piece(
                             "wild_waterfall",
                             at,
@@ -326,7 +331,8 @@ fn show(
     let key = (sim.generation(), Climate::of(world));
     let fresh = kept.key.as_ref() != Some(&key);
     if fresh {
-        kept.pieces = pieces(campaign.terrain(), &key.1);
+        let terrain = campaign.terrain();
+        kept.pieces = dressing::settled(terrain, &pieces(terrain, &key.1));
         kept.key = Some(key);
     }
     let step = motion::step_at(crate::people::stepped(time.elapsed_secs()));
@@ -425,7 +431,10 @@ mod tests {
                     assert!((piece.at[1] - relief::height(terrain, index)).abs() < 1e-4);
                 }
             }
-            // A fall is as tall as the drop: one sheet a terrace, from the lower water up.
+            let mut whole = 0;
+            // A fall has a ledge for each terrace it drops, spaced along the river's run from
+            // the upper tile to the lower, each set on the ground under it. (The land slopes
+            // now: the ledges used to be sheets stacked on the tile's edge.)
             for index in 0..terrain.tiles.len() {
                 let Some((next, drops)) = fall(terrain, index) else {
                     continue;
@@ -437,17 +446,28 @@ mod tests {
                 assert!(drops >= 1 && ((top - low) - drops as f32 * DROP).abs() < DROP * 0.51);
                 let below = scenery::tile_point(terrain, next);
                 let here = scenery::tile_point(terrain, index);
+                let (dx, dz) = (below[0] - here[0], below[2] - here[2]);
                 let sheets: Vec<&Piece> = summer
                     .iter()
                     .filter(|piece| {
+                        let (px, pz) = (piece.at[0] - here[0], piece.at[2] - here[2]);
+                        let along = (px * dx + pz * dz) / (dx * dx + dz * dz);
                         piece.model == "wild_waterfall"
-                            && (piece.at[0] - (here[0] + below[0]) / 2.0).abs() < 1e-4
-                            && (piece.at[2] - (here[2] + below[2]) / 2.0).abs() < 1e-4
+                            && (px * dz - pz * dx).abs() < 1e-4
+                            && along > 0.0
+                            && along < 1.0
                     })
                     .collect();
-                assert_eq!(sheets.len(), drops as usize);
-                assert!((sheets[0].at[1] - low).abs() < 1e-4);
+                // No more ledges than terraces, and each one in water that is really drawn.
+                assert!(sheets.len() <= drops as usize);
+                whole += usize::from(sheets.len() == drops as usize);
+                for sheet in &sheets {
+                    let ground = relief::ground_at(terrain, sheet.at[0], sheet.at[2]);
+                    assert!((sheet.at[1] - ground).abs() < 1e-4);
+                    assert!(crate::ground::water(terrain, sheet.at[0], sheet.at[2]) > 0.5);
+                }
             }
+            assert!(whole > 0, "some river comes down all its ledges");
             // A bridge only near a settled town, never on a fall, one a river tile.
             let spans = bridges(terrain, &climate);
             assert_eq!(

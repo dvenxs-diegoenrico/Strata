@@ -144,7 +144,6 @@ impl Climate {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use strata_sim::demo_world::TOWN_COUNT;
 
     #[test]
     fn the_year_has_four_seasons_of_three_months() {
@@ -177,9 +176,13 @@ mod tests {
         let climate = Climate::of(&world);
         assert_eq!(climate.season, Season::Spring);
         assert!(climate.settled.iter().any(|&s| s));
-        for town in 0..TOWN_COUNT {
+        for town in 0..world.town_count() {
             assert_eq!(climate.settled[town], world.towns()[town].population > 0);
             assert_eq!(climate.dry[town], world.towns()[town].drought());
+        }
+        // Slots past the towns in use are neither settled nor dry.
+        for town in world.town_count()..MAX_TOWNS {
+            assert!(!climate.settled[town] && !climate.dry[town]);
         }
     }
 }

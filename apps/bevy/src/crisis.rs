@@ -160,7 +160,7 @@ pub fn mesh(
                 Some(step) => motion::build_at(model, palette, step),
                 None => kit::build(model, palette).0,
             };
-            kit::place(&mut out, &part, at, yaw);
+            kit::place(&mut out, &part, crate::ground::settle(terrain, at), yaw);
         }
     }
     out
@@ -252,7 +252,6 @@ mod tests {
     use super::*;
     use crate::kit::bounds;
     use crate::sim::FOUNDERS;
-    use strata_sim::demo_world::TOWN_COUNT;
 
     fn island() -> (Sim, Palette) {
         (Sim::new(42), Palette::load().unwrap())
@@ -307,7 +306,7 @@ mod tests {
         let campaign = world.campaign().unwrap();
         let terrain = campaign.terrain();
         let (climate, houses) = (Climate::of(world), Houses::of(world));
-        let settled: Vec<usize> = (0..TOWN_COUNT)
+        let settled: Vec<usize> = (0..MAX_TOWNS)
             .filter(|&town| climate.settled[town])
             .collect();
         assert!(!settled.is_empty());

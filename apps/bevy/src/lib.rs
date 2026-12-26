@@ -12,6 +12,7 @@ pub mod catalog;
 pub mod crisis;
 pub mod dressing;
 pub mod game;
+pub mod ground;
 pub mod hd2d;
 pub mod hud;
 pub mod icons;
@@ -193,12 +194,17 @@ pub fn refresh_world(
     relief: Query<&Mesh3d, With<Relief>>,
     towns: Query<&Mesh3d, With<Towns>>,
     woods: Query<&Mesh3d, With<Woods>>,
+    mut lay: Local<Option<relief::Lay>>,
 ) {
     let world = sim.world();
     let Some(campaign) = world.campaign() else {
         return;
     };
     let terrain = campaign.terrain();
+    // A new island has a new lie of the land; the same island is only repainted.
+    if lay.as_ref().is_some_and(|lay| !lay.fits(terrain)) {
+        *lay = None;
+    }
     let now = Shown {
         climate: Climate::of(world),
         houses: Houses::of(world),
@@ -216,7 +222,13 @@ pub fn refresh_world(
         for mesh in &relief {
             replace(
                 mesh,
-                relief::build(terrain, palette, &art.atlas, &now.climate),
+                relief::build_on(
+                    lay.get_or_insert_with(|| relief::Lay::of(terrain)),
+                    terrain,
+                    palette,
+                    &art.atlas,
+                    &now.climate,
+                ),
             );
         }
         for mesh in &woods {
@@ -439,7 +451,7 @@ pub fn keep_focus_on_ground(
     };
     let terrain = campaign.terrain();
     for (mut orbit, mut transform) in &mut cameras {
-        let ground = relief::ground_at(terrain, orbit.focus.x, orbit.focus.z);
+        let ground = ground::level(terrain, orbit.focus.x, orbit.focus.z);
         let gap = ground - orbit.focus.y;
         if gap.abs() < 1e-4 {
             continue;

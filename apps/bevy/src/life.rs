@@ -383,7 +383,7 @@ mod tests {
     use super::*;
     use crate::kit::bounds;
     use crate::scenery::{home, Home, HOUSES_PER_TILE};
-    use strata_sim::demo_world::{MAX_TOWNS, TOWN_COUNT};
+    use strata_sim::demo_world::MAX_TOWNS;
 
     fn island() -> (Sim, Palette) {
         (Sim::new(42), Palette::load().unwrap())
@@ -399,20 +399,26 @@ mod tests {
         assert_eq!(found.len(), houses.standing.iter().sum::<usize>());
         // Each hearth is above the ground of its own house spot, about a roof high, and near it.
         let mut keys = std::collections::BTreeSet::new();
-        for town in (0..TOWN_COUNT).filter(|&town| climate.settled[town]) {
+        for town in (0..MAX_TOWNS).filter(|&town| climate.settled[town]) {
             let spots: Vec<(usize, usize)> = scenery::building_tiles(terrain, &climate, town)
                 .into_iter()
                 .flat_map(|index| (0..HOUSES_PER_TILE).map(move |slot| (index, slot)))
                 .take(houses.standing[town])
                 .collect();
-            for (index, slot) in spots {
+            for (nth, (index, slot)) in spots.into_iter().enumerate() {
                 let key = index * HOUSES_PER_TILE + slot;
-                let (at, _) = scenery::house_spot(terrain, index, slot);
+                let (at, yaw) = scenery::house_spot(terrain, index, slot);
+                let size = scenery::home_size(index, slot);
+                let mut home =
+                    kit::build(kit::find(houses.home(town, nth).model()).unwrap(), &palette).0;
+                kit::centre(&mut home);
+                // The floor the house itself was given on this slope.
+                let floor = crate::ground::floor(terrain, bounds(&home), at, yaw, size);
                 let (hearth, _) = found
                     .iter()
                     .find(|(_, k)| *k == key)
                     .expect("a hearth per home");
-                let rise = hearth[1] - at[1];
+                let rise = hearth[1] - floor;
                 assert!(
                     (0.15..0.36).contains(&rise),
                     "a hearth {rise} over its floor"
@@ -422,7 +428,7 @@ mod tests {
             }
         }
         // Homes lost to a disaster stop smoking: ruins are not counted.
-        let town = (0..TOWN_COUNT)
+        let town = (0..MAX_TOWNS)
             .find(|&town| houses.standing[town] > 2)
             .unwrap();
         houses.standing[town] -= 2;

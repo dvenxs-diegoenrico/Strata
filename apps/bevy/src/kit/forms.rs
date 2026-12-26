@@ -256,6 +256,11 @@ pub const TIMELESS: &[(&str, &str)] = &[
     ("works_observatory", "of the era of its technique"),
 ];
 
+/// Whether a thing outlasts the eras, and so grows older than the era it stands in.
+pub fn is_timeless(id: &str) -> bool {
+    TIMELESS.iter().any(|(thing, _)| *thing == id)
+}
+
 /// The model a thing is drawn with in a look.
 pub fn in_look(id: &'static str, look: u8) -> &'static str {
     let look = look.min(LOOKS - 1);
