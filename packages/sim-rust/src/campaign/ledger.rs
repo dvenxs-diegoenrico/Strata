@@ -4,7 +4,7 @@ use crate::{
     market::{next_price, PriceRules},
 };
 
-use super::{Difficulty, TOWN_COUNT};
+use super::{Difficulty, MAX_TOWNS};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Household {
@@ -152,7 +152,7 @@ pub(super) fn pay_wages(
     town: usize,
     wages: u64,
     homes: &mut [Household],
-    markets: &mut [TownEconomy; TOWN_COUNT],
+    markets: &mut [TownEconomy; MAX_TOWNS],
 ) {
     homes[id].coins += wages;
     markets[town].firm -= wages;

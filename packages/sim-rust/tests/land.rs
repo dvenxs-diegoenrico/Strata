@@ -37,8 +37,8 @@ fn without_the_layer_a_game_only_knows_the_base_ladders() {
     assert_eq!(campaign.track_total(), 4);
     assert_eq!(campaign.rank_histogram().len(), 4);
     let (harvest, catch) = campaign.land_food(&world);
-    assert_eq!(harvest, [1_000; TOWN_COUNT]);
-    assert_eq!(catch, [1_000; TOWN_COUNT]);
+    assert_eq!(harvest[..TOWN_COUNT], [1_000; TOWN_COUNT]);
+    assert_eq!(catch[..TOWN_COUNT], [1_000; TOWN_COUNT]);
     let anyone = world
         .people()
         .find(|&(id, p)| p.died.is_none() && campaign.job(id).is_some_and(|job| job.rank == 1))

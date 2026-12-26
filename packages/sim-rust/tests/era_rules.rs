@@ -42,6 +42,7 @@ const BASE: CampaignOptions = CampaignOptions {
     husbandry: false,
     wounds: false,
     largesse: false,
+    charters: false,
 };
 const ERA: CampaignOptions = CampaignOptions {
     era_rules: true,
@@ -59,6 +60,7 @@ const ERA: CampaignOptions = CampaignOptions {
     husbandry: false,
     wounds: false,
     largesse: false,
+    charters: false,
     ..BASE
 };
 const BUNDLE: &str = include_str!("../../../data/era_rules/origins-frontier.json");

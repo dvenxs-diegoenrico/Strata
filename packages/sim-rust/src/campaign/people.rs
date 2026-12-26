@@ -181,7 +181,7 @@ impl Life {
 
 impl Campaign {
     pub(super) fn make_decisions(&mut self, world: &mut World) {
-        let mut by_town: [Vec<usize>; TOWN_COUNT] = Default::default();
+        let mut by_town: [Vec<usize>; MAX_TOWNS] = Default::default();
         for &id in &world.living {
             by_town[world.people[id].town].push(id);
         }
@@ -347,7 +347,7 @@ impl Campaign {
         let rng = world.rng.stream("campaign.health").expect("health stream");
         let mut events = Vec::new();
         let mut dead = Vec::new();
-        let sanitation: [i32; TOWN_COUNT] = std::array::from_fn(|town| {
+        let sanitation: [i32; MAX_TOWNS] = std::array::from_fn(|town| {
             self.era_sanitation(town, medicine().tiers[self.medicine_tier].sanitation)
         });
         let learned = discoveries::learned_health(&self.discovery, self.learned_health);
@@ -563,7 +563,7 @@ impl Campaign {
     }
 
     pub(super) fn families(&mut self, world: &mut World) {
-        let mut eligible: [[Vec<usize>; 2]; TOWN_COUNT] = Default::default();
+        let mut eligible: [[Vec<usize>; 2]; MAX_TOWNS] = Default::default();
         let rng = world
             .rng
             .stream("campaign.families")
@@ -747,7 +747,7 @@ impl Campaign {
     }
 
     pub(super) fn guardians(&mut self, world: &World) {
-        let mut available: [Vec<usize>; TOWN_COUNT] = Default::default();
+        let mut available: [Vec<usize>; MAX_TOWNS] = Default::default();
         let mut dependents = Vec::new();
         for &id in &self.active_homes {
             let home = &self.homes[id];
@@ -761,7 +761,7 @@ impl Campaign {
                 dependents.extend(home.members.iter().copied());
             }
         }
-        let mut placements = [0; TOWN_COUNT];
+        let mut placements = [0; MAX_TOWNS];
         for id in dependents {
             let town = world.people[id].town;
             let homes = &available[town];

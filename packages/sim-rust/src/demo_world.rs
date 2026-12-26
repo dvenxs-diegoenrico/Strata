@@ -9,10 +9,27 @@ use std::collections::VecDeque;
 #[path = "campaign/mod.rs"]
 pub mod campaign;
 
+/// The towns every island is founded with. Loops over `0..TOWN_COUNT` visit exactly these.
 pub const TOWN_COUNT: usize = 5;
+/// Town slots an island can fill: the founding towns plus hamlets promoted to towns. Per-town
+/// state is sized by this; the slots past `World::town_count` are empty.
+pub const MAX_TOWNS: usize = 12;
 pub const END_MONTH: u32 = 1_200;
-pub const TOWN_NAMES: [&str; TOWN_COUNT] =
-    ["Puerto", "Las Terrazas", "Ribera", "La Cumbre", "Cenizal"];
+/// Names by slot: the five founding towns, then the names promoted towns take in order.
+pub const TOWN_NAMES: [&str; MAX_TOWNS] = [
+    "Puerto",
+    "Las Terrazas",
+    "Ribera",
+    "La Cumbre",
+    "Cenizal",
+    "Villanueva",
+    "Aldea Real",
+    "Puebla Alta",
+    "Torrejón",
+    "Valverde",
+    "Miraflores",
+    "Fuenteclara",
+];
 pub(crate) const MAX_LIVING: u32 = 65_536;
 const LOG_LIMIT: usize = 24;
 
@@ -157,7 +174,7 @@ pub struct World {
     month: u32,
     people: Vec<Person>,
     living: Vec<usize>,
-    towns: [Town; TOWN_COUNT],
+    towns: [Town; MAX_TOWNS],
     chronicle: VecDeque<Entry>,
     rng: RngStreams,
     providence: u8,
@@ -182,8 +199,13 @@ impl World {
             people: Vec::with_capacity(founders as usize),
             living: Vec::with_capacity(founders as usize),
             towns: std::array::from_fn(|i| {
-                let people = founders / TOWN_COUNT as u32
-                    + u32::from(i < (founders % TOWN_COUNT as u32) as usize);
+                // Slots past the founding towns start empty.
+                let people = if i < TOWN_COUNT {
+                    founders / TOWN_COUNT as u32
+                        + u32::from(i < (founders % TOWN_COUNT as u32) as usize)
+                } else {
+                    0
+                };
                 Town {
                     population: people,
                     grain: people * 4,
@@ -301,8 +323,15 @@ impl World {
     pub fn population(&self) -> usize {
         self.living.len()
     }
-    pub fn towns(&self) -> &[Town; TOWN_COUNT] {
-        &self.towns
+    /// The towns in use: the founding towns, then any promoted from hamlets.
+    pub fn towns(&self) -> &[Town] {
+        &self.towns[..self.town_count()]
+    }
+    /// How many town slots are in use (`TOWN_COUNT` until a hamlet is promoted).
+    pub fn town_count(&self) -> usize {
+        self.campaign
+            .as_ref()
+            .map_or(TOWN_COUNT, |campaign| campaign.town_count())
     }
     pub fn person(&self, id: usize) -> &Person {
         &self.people[id]
@@ -378,6 +407,9 @@ impl World {
             .is_some_and(|campaign| campaign.inputs.len() >= campaign::MAX_INPUTS)
         {
             return Err("Se alcanzó el límite de órdenes de la partida.");
+        }
+        if town >= self.town_count() {
+            return Err("Pueblo inválido.");
         }
         let place = self.towns.get_mut(town).ok_or("Pueblo inválido.")?;
         if decree == Decree::Drought
@@ -477,7 +509,7 @@ impl World {
     }
 
     fn harvest(&mut self, activity: Option<LifeOrder>) {
-        let mut workers = [0u32; TOWN_COUNT];
+        let mut workers = [0u32; MAX_TOWNS];
         for &id in &self.living {
             let person = &self.people[id];
             if (16..70).contains(&person.age(self.month)) {
@@ -499,7 +531,13 @@ impl World {
             .stream("demo.weather")
             .expect("constant stream name");
         let mut market_news = Vec::new();
-        for (index, (town, workers)) in self.towns.iter_mut().zip(workers).enumerate() {
+        for (index, (town, workers)) in self
+            .towns
+            .iter_mut()
+            .zip(workers)
+            .enumerate()
+            .take(TOWN_COUNT)
+        {
             if self.month % 12 == 1 {
                 town.weather = 72 + roll(weather, 57);
             }
@@ -590,7 +628,7 @@ impl World {
     }
 
     fn match_partners(&mut self) {
-        let mut waiting: [[VecDeque<usize>; 2]; TOWN_COUNT] = Default::default();
+        let mut waiting: [[VecDeque<usize>; 2]; MAX_TOWNS] = Default::default();
         for &id in &self.living {
             let person = &self.people[id];
             if !(18..48).contains(&person.age(self.month))

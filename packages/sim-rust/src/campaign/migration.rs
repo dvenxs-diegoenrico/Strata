@@ -105,14 +105,14 @@ impl Campaign {
         }
         let rule = rules();
         let month = self.day / DAYS_PER_MONTH;
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             if self.in_crisis(world, town) {
                 self.crisis[town] += 1;
             } else {
                 self.crisis[town] = 0;
             }
         }
-        for town in 0..TOWN_COUNT {
+        for town in 0..self.town_count {
             if self.crisis[town] < rule.crisis_months {
                 continue;
             }
@@ -134,8 +134,8 @@ impl Campaign {
                 if sent == quota {
                     break;
                 }
-                let best = (0..TOWN_COUNT)
-                    .filter(|&t| t != town && island_of(t) == island_of(town))
+                let best = (0..self.town_count)
+                    .filter(|&t| t != town && self.island(t) == self.island(town))
                     .filter_map(|t| self.pull(world, t, home).map(|score| (score, t)))
                     .max_by_key(|&(score, t)| (score, std::cmp::Reverse(t)));
                 let Some((_, destination)) = best else {

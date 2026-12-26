@@ -80,7 +80,7 @@ pub(super) fn rules() -> &'static Rules {
 
 /// Which trait (an index into the data) each town has: the traits sorted by a hash of the seed,
 /// dealt to the towns in order, so every town differs.
-pub(super) fn assign(seed: u32) -> [usize; TOWN_COUNT] {
+pub(super) fn assign(seed: u32) -> [usize; MAX_TOWNS] {
     let mut order: Vec<(u32, usize)> = (0..rules().traits.len())
         .map(|t| {
             let [h, _] = Hasher::default()
@@ -92,7 +92,8 @@ pub(super) fn assign(seed: u32) -> [usize; TOWN_COUNT] {
         })
         .collect();
     order.sort_unstable();
-    std::array::from_fn(|town| order[town].1)
+    // Slots past the founding towns take the traits round again; a promoted town may change it.
+    std::array::from_fn(|town| order[town % order.len()].1)
 }
 
 impl Campaign {
@@ -236,7 +237,8 @@ mod tests {
     fn every_town_gets_a_different_trait_decided_by_the_seed() {
         for seed in 1..20 {
             let ids = assign(seed);
-            let mut sorted = ids;
+            // The founding towns: the slots after them take the traits round again.
+            let mut sorted = ids[..TOWN_COUNT].to_vec();
             sorted.sort_unstable();
             assert!(sorted.windows(2).all(|w| w[0] != w[1]), "{ids:?}");
             assert_eq!(ids, assign(seed), "same seed, same traits");

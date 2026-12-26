@@ -84,6 +84,15 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - Hamlets (`campaign/hamlets.rs`, `data/world/hamlets.json`, option `hamlets`, layout-2 extra flag 12, event `Hamlet`):
   a town crowded for a year founds a hamlet on free land of its territory; founders pay the town firm, the town gains
   housing places and harvest. Up to 3 per town; the hamlet stays part of the town. On in the game and `all`.
+- Twelve town slots: `MAX_TOWNS` (12) sizes every per-town table; `TOWN_COUNT` (5) is the founding towns. A game's
+  towns in use are `town_count()` (`World::towns()` returns only those); loops in `campaign/` run `0..self.town_count`.
+  Never roll dice per slot: only for towns in use, and the yearly rain only for the founding towns. Islands and sea
+  routes are per game (`Campaign::island`, `sea_days`); `island_of` and `sea_travel_days` know the founding towns only.
+- Town charters (`campaign/charters.rs`, `data/world/charters.json`, option `charters`, layout-2 extra flag 17, event
+  `Charter`, needs hamlets): a town with all its hamlets that stays crowded turns its oldest hamlet into a town in the
+  next free slot, with a quarter of its people, grain and coin and the hamlet's land (`Terrain::split_town`). **Off in
+  the game and out of `all`**: the Bevy view and the panels still draw five towns. Saves with it store town pairs in
+  base 12.
 - Building costs (`campaign/building.rs`, option `building`, extra flag 13): a household pays the town firm for its first
   house or the repair of an empty one, and waits without the down payment. Husbandry (`campaign/husbandry.rs`, option
   `husbandry`, flag 14): herds give food monthly and meat in famines, as market grain. Wounds (`campaign/wounds.rs`, option
@@ -98,6 +107,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   polity): a ruler seated by inheritance or appointment opens the pósito, remits the street's levy for three months and
   gains 100 legitimacy. On in the game and `all`. The audit's civil war ending, with rebellions on, needs a rising that
   fights at least 3 months in the last decade.
+- Layout-2 extra flag bits are assigned on main, first come: 0-16 are taken (16 is `largesse`, kept there by the user's
+  decision of 2026-12-25). Branches that planned bit 16 (`price_signal`, `arable`, the hamlet-to-town promotion) take
+  17 and up, in the order they reach main; check `replay/format2.rs` on main before choosing.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
 
@@ -176,7 +188,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

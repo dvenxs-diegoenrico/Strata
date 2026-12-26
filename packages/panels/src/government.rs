@@ -75,7 +75,11 @@ pub fn watches(campaign: &Campaign, town: usize) -> Vec<(String, bool)> {
 pub fn sheet(world: &World, town: usize) -> Sheet {
     let town = town.min(TOWN_COUNT - 1);
     let mut sheet = Sheet::new("Gobierno");
-    sheet.tabs = TOWN_NAMES.iter().map(|&t| t.into()).collect();
+    sheet.tabs = TOWN_NAMES
+        .iter()
+        .take(TOWN_COUNT)
+        .map(|&t| t.into())
+        .collect();
     sheet.tab = town;
     let Some(campaign) = world.campaign() else {
         sheet.line("Esta partida no lleva gobierno.", Tone::Muted);

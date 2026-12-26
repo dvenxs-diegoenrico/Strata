@@ -2,7 +2,7 @@
 
 use crate::calendar::{HOURS_PER_DAY, HOURS_PER_MONTH};
 use crate::campaign::{Activity, CampaignOptions, Difficulty, Input, WorkKind, MAX_INPUTS};
-use crate::demo_world::{Decree, LifeAction, World, END_MONTH, MAX_LIVING, TOWN_COUNT};
+use crate::demo_world::{Decree, LifeAction, World, END_MONTH, MAX_LIVING, MAX_TOWNS, TOWN_COUNT};
 use crate::hash::Hasher;
 use crate::terrain::MapRules;
 
@@ -275,6 +275,7 @@ fn parts(world: &World) -> Parts {
         });
         let land = campaign.land_enabled();
         let offices = campaign.offices_enabled();
+        let pair_base = pair_base(campaign.charters_enabled());
         let records = campaign
             .inputs
             .iter()
@@ -285,7 +286,7 @@ fn parts(world: &World) -> Parts {
                 }
                 Input::Grain { tick, from, to } => {
                     version = version.max(SUPPLY_RULESET);
-                    (*tick, 6, (from * TOWN_COUNT + to) as u32)
+                    (*tick, 6, (from * pair_base + to) as u32)
                 }
                 Input::Rations { tick, town } => {
                     version = version.max(SUPPLY_RULESET);
@@ -351,7 +352,7 @@ fn parts(world: &World) -> Parts {
                     destination,
                 } => {
                     version = version.max(RELOCATION_RULESET);
-                    (*tick, 9, (resident * TOWN_COUNT + destination) as u32)
+                    (*tick, 9, (resident * pair_base + destination) as u32)
                 }
                 Input::Follow { tick, person } => {
                     version = version.max(LINEAGE_RULESET);
@@ -359,7 +360,7 @@ fn parts(world: &World) -> Parts {
                 }
                 Input::Sail { tick, from, to } => {
                     version = version.max(SHIPPING_RULESET);
-                    (*tick, 10, (from * TOWN_COUNT + to) as u32)
+                    (*tick, 10, (from * pair_base + to) as u32)
                 }
                 Input::Found { tile } => (0, FOUNDING_TAG, *tile as u32),
                 Input::Build { tick, tile, kind } => {
@@ -455,6 +456,16 @@ pub fn encode_legacy(world: &World) -> Vec<u8> {
     bytes
 }
 
+/// Orders between two towns are saved as one number, `from * base + to`. Games without town
+/// charters have five towns and keep base five, so their saves read as they always did.
+fn pair_base(charters: bool) -> usize {
+    if charters {
+        MAX_TOWNS
+    } else {
+        TOWN_COUNT
+    }
+}
+
 fn decree_record(order: &Order) -> (u32, u8, u32) {
     let tag = match order.decree {
         Decree::Bless => 0,
@@ -533,6 +544,7 @@ struct Save<'a> {
     wounds: bool,
     /// Accession largesse (needs the polity); only layout 2 can record it.
     largesse: bool,
+    charters: bool,
     revision: u8,
     seed: u32,
     founders: u32,
@@ -676,6 +688,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         husbandry: false,
         wounds: false,
         largesse: false,
+        charters: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         seed,
         founders,
@@ -709,6 +722,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         husbandry,
         wounds,
         largesse,
+        charters,
         revision,
         seed,
         founders,
@@ -827,6 +841,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
             husbandry,
             wounds,
             largesse,
+            charters,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,
@@ -852,6 +867,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
     } else {
         World::new(seed, founders)
     };
+    let pair_base = pair_base(charters);
     for encoded in records.chunks_exact(record_bytes) {
         let tick = word(encoded);
         if !valid_tick(tick, target_tick, cadence) || tick < world.tick() {
@@ -884,7 +900,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
             4 if version >= MONTHLY_RULESET => world.decree(target, Decree::Shelter)?,
             5 if version >= MONTHLY_RULESET => world.decree(target, Decree::Families)?,
             6 if version >= SUPPLY_RULESET => {
-                world.send_grain(target / TOWN_COUNT, target % TOWN_COUNT)?;
+                world.send_grain(target / pair_base, target % pair_base)?;
             }
             7 if version >= SUPPLY_RULESET => world.open_rations(target)?,
             8 if version >= WELL_RULESET => world.irrigate(target)?,
@@ -897,10 +913,10 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
             OFFICE_CAREER_TAG if offices => world.choose_track(target >> 5, target & 31)?,
             CHOICE_TAG if version >= CARD_RULESET => world.choose_card(target >> 3, target & 7)?,
             9 if version >= RELOCATION_RULESET => {
-                world.relocate_household(target / TOWN_COUNT, target % TOWN_COUNT)?;
+                world.relocate_household(target / pair_base, target % pair_base)?;
             }
             10 if version >= SHIPPING_RULESET => {
-                world.send_sea_grain(target / TOWN_COUNT, target % TOWN_COUNT)?;
+                world.send_sea_grain(target / pair_base, target % pair_base)?;
             }
             201 if daily && version >= LINEAGE_RULESET => world.follow(target)?,
             FOUNDING_TAG if version >= SETTLEMENT_RULESET && tick == 0 => {

@@ -106,7 +106,7 @@ impl Campaign {
         let rule = rules();
         if self.day.is_multiple_of(DAYS_PER_YEAR) {
             let rng = world.rng.stream("campaign.fire").expect("fire stream");
-            for town in 0..TOWN_COUNT {
+            for town in 0..self.town_count {
                 let dry = world.towns[town].weather < rule.dry_below;
                 let chance = rule.chance_permille * if dry { rule.dry_chance_factor } else { 1 };
                 // Draw in a fixed order whatever the outcome, so streams never shift.
@@ -278,7 +278,7 @@ impl World {
         if !campaign.fire_enabled() {
             return Err("Esta partida no tiene incendios.");
         }
-        let place = self.towns.get(town).ok_or("Pueblo inválido.")?;
+        let place = self.towns().get(town).ok_or("Pueblo inválido.")?;
         let watch = campaign
             .fire_watch(town)
             .ok_or("No hay un incendio anunciado.")?;

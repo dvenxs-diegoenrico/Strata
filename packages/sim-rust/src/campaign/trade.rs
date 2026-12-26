@@ -127,8 +127,8 @@ impl Campaign {
         let spare = self.markets[from].grain.saturating_sub(reserve);
         let reserved = self.grain_in_transit();
         let mut best: Option<(u64, Plan)> = None;
-        for to in 0..TOWN_COUNT {
-            let Some(days) = shipping::sea_travel_days(from, to) else {
+        for to in 0..self.town_count {
+            let Some(days) = self.sea_days(from, to) else {
                 continue;
             };
             if self.at_war(from, to) {
@@ -351,7 +351,7 @@ mod tests {
 
     /// Island 0 sells cheap and well stocked, the other islands pay dearly.
     fn open_gap(campaign: &mut Campaign, world: &World) {
-        for (town, market) in campaign.markets.iter_mut().enumerate() {
+        for (town, market) in campaign.markets.iter_mut().enumerate().take(TOWN_COUNT) {
             let cheap = shipping::island_of(town) == 0;
             let price = if cheap { 20 } else { 60 };
             market.price = price;
@@ -434,7 +434,7 @@ mod tests {
         let mut campaign = world.campaign.take().unwrap();
         open_gap(&mut campaign, &world);
         // The dear towns are broke: their firms hold less than the cushion.
-        for (town, market) in campaign.markets.iter_mut().enumerate() {
+        for (town, market) in campaign.markets.iter_mut().enumerate().take(TOWN_COUNT) {
             if shipping::island_of(town) != 0 {
                 market.firm = 1_000;
             }
