@@ -1,6 +1,6 @@
 # Partidas de 200 años y un aspecto por era
 
-Estado: **pendiente de aprobación**. Nada de esto está construido.
+Estado: **aprobado por Diego el 2026-12-26**. Plan: `docs/superpowers/plans/2026-12-26-partidas-de-200-anios.md`.
 
 ## Qué y por qué
 
@@ -38,8 +38,8 @@ Medido con las reglas del juego en una copia desechable (8 semillas × 300 años
 - `World` guarda su último mes. Las comprobaciones que hoy usan `END_MONTH` y `END_DAY` (fin de partida, comercio, barcos,
   avisos de sequía, actividades, validación al cargar) leen ese dato. Así, «sin final» será otro valor y no otra búsqueda.
 - **Guardado:** una bandera nueva en la palabra de capas extra y, solo con ella, una palabra más en la cabecera con el
-  último mes. Sin la bandera son 100 años, así que los guardados de hoy se leen y se escriben igual, byte a byte. Se
-  toma el primer bit libre en `main` al llegar: `price_signal` y `arable` ya usan el 18 y el 19 en sus ramas.
+  último mes. Sin la bandera son 100 años, así que los guardados de hoy se leen y se escriben igual, byte a byte.
+- Bit 20: `price_signal` y `arable` ya usan el 18 y el 19 en sus ramas, y así ningún orden de llegada a `main` choca.
 - Al cargar se rechaza una duración que no sea 100 o 200 años.
 - El motor mensual antiguo sigue en 100 años.
 - `strata-report`, `strata-audit` y `strata-crisis` aceptan hasta 200 años, con 100 por defecto para que los informes
