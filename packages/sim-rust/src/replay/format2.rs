@@ -57,7 +57,7 @@ const LARGESSE: u32 = 1 << 16;
 /// Hamlets promoted to towns (`CampaignOptions::charters`).
 const CHARTERS: u32 = 1 << 17;
 /// A longer game: one more header word holds its last month (`campaign/length.rs`). Bits 18, 19
-/// and 21 are spoken for by branches (price signal, arable land, mint).
+/// and 21 are left to `price_signal`, `arable` and `mint`, whose branches already write them.
 const LENGTH: u32 = 1 << 20;
 /// Living ecology (`CampaignOptions::ecology`).
 const ECOLOGY: u32 = 1 << 22;

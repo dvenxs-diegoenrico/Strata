@@ -1,6 +1,35 @@
 # STRATA — progress log
 
-<<<<<<< HEAD
+## El cambio de era es una obra, barrio a barrio (2026-12-26)
+
+**Por qué.** Al cruzar una era los pueblos cambiaban de un día para otro. Diego pidió que se viera como obra.
+
+**Construido.**
+- **Cada edificio tiene su turno** (`apps/bevy/src/renewal.rs`): primero el ayuntamiento y la plaza, luego los barrios del
+  centro hacia fuera y por fin las aldeas y los huertos. Hasta su turno guarda su aspecto; luego sube en andamio en una
+  estación, con las etapas de `kit/stages.rs`. Un pueblo acaba en menos de tres años.
+- **La simulación recuerda sus eras** (`Campaign::era_history`, en lugar de `era_since`): solo lectura, ninguna regla lo lee y
+  no está en el guardado. Todo lo demás se calcula, así que cargar enseña las mismas calles a medio hacer.
+- El balanceo de los árboles ya no se recalcula al cambiar una casa: era lo más caro (19 de 25 ms) y durante una obra las
+  casas cambian unas 42 veces al año en vez de unas 10.
+
+**Una prueba cambia a propósito.** `tests/era_crossing.rs` comparaba el pueblo justo tras el cruce; ahora espera a que acabe la
+obra (tres años), porque antes conviven los dos aspectos. Pide además que las calles pasen por esa mezcla y por el andamio, y que
+al final todas las casas estén en el nuevo.
+
+**Visto** en la semilla 42 sin opción de aspecto, antes de mezclar la ecología: los cruces de los años 23 y 94
+(`pueblo_cambia_de_era.png`).
+
+**Mezclada `main`** (ecología viva y censo): la duración guarda la bandera 20 y la ecología la 22. Dos pruebas de la vista
+fallaron al mezclar. (1) La semilla 9 salta ahora la era de Internet, así que `era_crossing` usa la 3, que vive las siete; pide lo
+mismo que antes. (2) Una comprobación de depuración de `weather.rs` comparaba el pronóstico de un pueblo promovido, que tiene la
+lluvia de su pueblo madre, con la tirada sin corregir: ahora se corrige primero y se compara entero. Ninguna regla cambia.
+
+**Límites.** La ropa y los barcos siguen cambiando con la era, de golpe. Una casa abandonada tiene un solo dibujo, de teja roja,
+en todas las eras: ya era así, y se nota entre las de paja. No se ha probado en un navegador real, solo que compila.
+
+**Siguiente.** Dar a la casa abandonada la forma de su era, si Diego lo quiere.
+
 ## Un aspecto por era, sobre el terreno y los edificios que envejecen (2026-12-26)
 
 **Por qué.** Las partidas de 200 años pasan por las siete eras, pero la vista solo tenía cuatro aspectos. Y otra sesión estaba
@@ -104,7 +133,7 @@ aerogenerador de 9,9 m puesto en el sitio del molino. Diego pidió una regla par
 **Lo que no arregla la vista.** El aspecto de las eras 6-7 no se ve en ninguna partida: en 42 semillas de 100 años,
 ninguna pasa de la era 5 (Internet y redes, años 86 a 100, en 11 de ellas). Depende del ritmo de los descubrimientos
 (`data/world/discoveries.json`). Abierto: acelerar las últimas eras, alargar la partida o dejarlo como está.
-=======
+
 ## Censo de sucesos en la auditoría (fundadores frente a promovidos)
 
 `strata-audit` añade, en partidas con pueblos promovidos, un censo (`src/audit/census.rs`): sucesos por tipo y por 1000
@@ -162,7 +191,6 @@ no hizo falta); ahora se aplica.
 queda para más adelante. La falta de leña todavía no enferma a nadie: irá con la ecología de las enfermedades.
 
 **Siguiente** (pedido por el usuario): ecología de las enfermedades, ciclos del clima, dieta.
->>>>>>> origin/main
 
 ## Por qué los pueblos con carta acaban mal; dádivas para su primer gobernante
 
@@ -3625,6 +3653,8 @@ se espesa sin parpadear. Matas, juncos y matorral no se talan; la tierra sin pue
 ecología activa, la partida de 200 años de la semilla 42 salta de la era de la red a la del horizonte (mes 1451, año
 121) sin pasar por la automatizada, que la otra rama había hecho alcanzable. Es un cruce entre la ecología y la
 escalera de eras de las partidas largas; lo resuelve quien lleva esas reglas, no una prueba aflojada.
+*Resuelto al fundir de nuevo la otra rama de gráficos (849529f), que ya había fundido `main` y arreglado lo que la
+ecología destapó en las pruebas de la vista: `era_crossing` vuelve a pasar.*
 **Preguntas abiertas.** La veda de pesca no se ve: las barcas siguen faenando.
 **Siguiente.** Pasos 4 y 5: campos como parcelas con setos y caminos, y sendas gastadas entre casas y plaza. Medir el
 rendimiento con una GPU real.

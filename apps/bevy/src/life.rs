@@ -304,9 +304,13 @@ fn breathe(
         if kept.wisps.is_empty() {
             kept.wisps = wisps(palette);
         }
-        let (mesh, bends) = scenery::trees_sway(terrain, palette, &climate);
-        kept.base = mesh.positions;
-        kept.bends = bends;
+        // The woods do not mind the houses: while a town is rebuilt these change every few days.
+        let woods = |(_, island, climate): &(Houses, u32, Climate)| (*island, *climate);
+        if kept.key.as_ref().map(woods) != Some(woods(&key)) {
+            let (mesh, bends) = scenery::trees_sway(terrain, palette, &climate);
+            kept.base = mesh.positions;
+            kept.bends = bends;
+        }
         kept.key = Some(key);
     }
     let seconds = crate::people::stepped(time.elapsed_secs());

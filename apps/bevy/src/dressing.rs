@@ -263,6 +263,7 @@ pub fn plaza_of(season: Season, look: u8) -> Vec<(&'static str, f32)> {
 /// Everything set down on the island.
 pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Scene) -> Vec<Piece> {
     let mut out = Vec::new();
+    let mut done = 0;
     let season = climate.season;
     for town in 0..MAX_TOWNS.min(terrain.towns.len()) {
         if !climate.settled[town] {
@@ -270,7 +271,10 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
         }
         let standing = houses.standing[town];
         let site = scenery::tile_point(terrain, terrain.towns[town].tile);
-        for (n, (model, angle)) in plaza_of(season, houses.look).into_iter().enumerate() {
+        for (n, (model, angle)) in plaza_of(season, houses.halls[town].look)
+            .into_iter()
+            .enumerate()
+        {
             let at = [
                 site[0] + PLAZA_EDGE * angle.cos(),
                 site[1],
@@ -315,6 +319,7 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
                 coat: aged(model, houses.hall_wear[town]),
             });
         }
+        restyle(&mut out, &mut done, houses.halls[town].look);
         // The dead of a disaster lie on the plaza until their families bury them.
         for n in 0..usize::from(scene.unburied[town]).min(MAX_BIERS) {
             let at = bier(site, n);
@@ -338,7 +343,7 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
         );
         for (n, (index, slot)) in spots.take(standing).enumerate() {
             // Nobody keeps the yard of a house that is going up, fallen or empty.
-            if !houses.lived_in(town, n) {
+            if !houses.kept(town, n) {
                 continue;
             }
             let spot = index * HOUSES_PER_TILE + slot;
@@ -383,6 +388,7 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
                     },
                 });
             }
+            restyle(&mut out, &mut done, houses.turn(town, n).look);
             // This year's chicks follow the hens, yellow until they feather.
             if hens {
                 let size = young(season);
@@ -409,6 +415,7 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
                 }
             }
         }
+        restyle(&mut out, &mut done, houses.land[town]);
         // The flock grazes on the last of the town's building land, past the houses and yards.
         if let Some(&pasture) = tiles.last() {
             let centre = scenery::tile_point(terrain, pasture);
@@ -449,7 +456,10 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
             }
         }
         // The town's hamlets: a well in the middle, firewood, and a yard for each home.
-        for aldea in houses.hamlets.iter().flatten().filter(|a| a.town == town) {
+        for (aldea, turn) in houses.hamlets.iter().zip(&houses.hamlet_turns) {
+            let Some(aldea) = aldea.filter(|a| a.town == town) else {
+                continue;
+            };
             if aldea.tile >= terrain.tiles.len() || !(0..aldea.shown).any(|n| aldea.lived_in(n)) {
                 continue;
             }
@@ -463,7 +473,7 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
                 scale: 1.0,
                 coat: Coat::Grown,
             });
-            for slot in (0..aldea.shown).filter(|&slot| aldea.lived_in(slot)) {
+            for slot in (0..aldea.shown).filter(|&slot| turn.stands() && aldea.lived_in(slot)) {
                 let spot = aldea.tile * HOUSES_PER_TILE + slot;
                 let (at, yaw) = scenery::house_spot(terrain, aldea.tile, slot);
                 for (k, (model, side, ahead)) in yard_of(spot, season).into_iter().enumerate() {
@@ -489,6 +499,7 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
                     });
                 }
             }
+            restyle(&mut out, &mut done, turn.look);
         }
         // The fields: a scarecrow while the crop grows, haystacks once it is in.
         for index in 0..terrain.tiles.len() {
@@ -532,12 +543,18 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
                 }
             }
         }
-    }
-    // Everything above is named as the agrarian era has it; each thing takes its era's form.
-    for piece in &mut out {
-        piece.model = in_look(piece.model, houses.look);
+        restyle(&mut out, &mut done, houses.land[town]);
     }
     out
+}
+
+/// Everything is set down under its agrarian name; what has been added since the last call takes
+/// the form of the look its own corner of the town has got to.
+fn restyle(out: &mut [Piece], done: &mut usize, look: u8) {
+    for piece in &mut out[*done..] {
+        piece.model = in_look(piece.model, look);
+    }
+    *done = out.len();
 }
 
 /// The pieces as one mesh at one drawing of their loops.
@@ -1157,7 +1174,7 @@ mod tests {
         let (mut climate, houses) = (Climate::of(world), agrarian(world));
         climate.season = Season::Summer;
         let settled = climate.settled.iter().filter(|&&on| on).count();
-        let later = Houses { look: 3, ..houses };
+        let later = houses.in_look(3);
         let now = pieces(terrain, &climate, &later, &Scene::plenty());
         assert_eq!(count(&now, "prop_fountain"), settled);
         assert_eq!(count(&now, "prop_well"), 0);
@@ -1165,10 +1182,7 @@ mod tests {
 
     /// The houses of an island drawn as the agrarian era has them, with the kit's own models.
     fn agrarian(world: &strata_sim::demo_world::World) -> Houses {
-        Houses {
-            look: AGRARIAN,
-            ..Houses::of(world)
-        }
+        Houses::of(world).in_look(AGRARIAN)
     }
 
     #[test]

@@ -14,6 +14,7 @@ use crate::kit;
 use crate::kit::forms::{AGRARIAN, LOOKS};
 use crate::palette::Palette;
 use crate::relief::{self, is_field, scatter, ReliefMesh};
+use crate::renewal::{self, Eras, Turn};
 use crate::seasons::{Climate, Season};
 
 /// People one house stands for. The founders' towns start with a few dozen houses each.
@@ -56,8 +57,15 @@ pub struct Houses {
     pub wear: [[u8; MAX_HOUSES]; MAX_TOWNS],
     pub hamlet_wear: [u8; MAX_HAMLETS],
     pub hall_wear: [u8; MAX_TOWNS],
-    /// How the island builds in its era (`look_of`), from 0, timber and thatch, to 6.
+    /// How the island builds in its era (`look_of`), from 0, timber and thatch, to 6. A town
+    /// takes years to be rebuilt in it: how each building stands is in the turns below.
     pub look: u8,
+    /// How each town's hall stands in the change of eras, and with it its plaza; each house, by
+    /// its lot; each hamlet; and the look of what is out in each town's fields.
+    pub halls: [Turn; MAX_TOWNS],
+    pub turns: [[Turn; MAX_HOUSES]; MAX_TOWNS],
+    pub hamlet_turns: [Turn; MAX_HAMLETS],
+    pub land: [u8; MAX_TOWNS],
 }
 
 /// A look to show whatever the island's era, for previews of the later eras from the command
@@ -71,12 +79,14 @@ pub fn preview_look(look: u8) {
     LOOK_PREVIEW.store(look.min(LOOKS - 1), std::sync::atomic::Ordering::Relaxed);
 }
 
+/// The look asked for from the command line, if one was.
+pub fn preview() -> Option<u8> {
+    Some(LOOK_PREVIEW.load(std::sync::atomic::Ordering::Relaxed)).filter(|&look| look != NO_PREVIEW)
+}
+
 /// The look the island is drawn in: its era's, unless a preview asked for another.
 pub fn look_shown(era: usize) -> u8 {
-    match LOOK_PREVIEW.load(std::sync::atomic::Ordering::Relaxed) {
-        NO_PREVIEW => look_of(era),
-        look => look,
-    }
+    preview().unwrap_or_else(|| look_of(era))
 }
 
 /// The look of an era of the simulation, by its index: each has its own.
@@ -123,6 +133,10 @@ impl Default for Houses {
             hamlet_wear: [0; MAX_HAMLETS],
             hall_wear: [0; MAX_TOWNS],
             look: AGRARIAN,
+            halls: [Turn::default(); MAX_TOWNS],
+            turns: [[Turn::default(); MAX_HOUSES]; MAX_TOWNS],
+            hamlet_turns: [Turn::default(); MAX_HAMLETS],
+            land: [AGRARIAN; MAX_TOWNS],
         }
     }
 }
@@ -158,6 +172,30 @@ pub fn years_worn(day: u32, since: u32) -> u8 {
 const DAYS_PER_YEAR: u32 = 336;
 
 impl Houses {
+    /// The same towns wholly built in one look, with no work going on.
+    pub fn in_look(self, look: u8) -> Self {
+        let whole = Turn::whole(look);
+        Self {
+            look,
+            halls: [whole; MAX_TOWNS],
+            turns: [[whole; MAX_HOUSES]; MAX_TOWNS],
+            hamlet_turns: [whole; MAX_HAMLETS],
+            land: [look; MAX_TOWNS],
+            ..self
+        }
+    }
+
+    /// How the house on lot `n` stands in the change of eras.
+    pub fn turn(&self, town: usize, n: usize) -> Turn {
+        self.turns[town][n.min(MAX_HOUSES - 1)]
+    }
+
+    /// Whether the house on lot `n` is lived in and not in scaffolding: then its hearth burns
+    /// and its yard is kept.
+    pub fn kept(&self, town: usize, n: usize) -> bool {
+        self.lived_in(town, n) && self.turn(town, n).stands()
+    }
+
     /// What is drawn on lot `n` of a town.
     pub fn home(&self, town: usize, n: usize) -> Home {
         let standing = self.standing[town];
@@ -165,14 +203,14 @@ impl Houses {
             return Home::Ruin;
         }
         match self.lots[town][n.min(MAX_HOUSES - 1)] {
-            Lot::Standing => home(n, standing, self.masonry[town]).in_look(self.look),
+            Lot::Standing => home(n, standing, self.masonry[town]).in_look(self.turn(town, n).look),
             Lot::Works(stage) => Home::Works(stage),
             Lot::Ruin => Home::Ruin,
             Lot::Empty => Home::Empty,
         }
     }
 
-    /// Whether somebody lives on lot `n`: a hearth burns there and the yard is kept.
+    /// Whether somebody lives on lot `n`.
     pub fn lived_in(&self, town: usize, n: usize) -> bool {
         n < self.standing[town] && self.lots[town][n.min(MAX_HOUSES - 1)] == Lot::Standing
     }
@@ -180,8 +218,16 @@ impl Houses {
     pub fn of(world: &World) -> Self {
         let mut houses = Self::default();
         let campaign = world.campaign();
-        // A new era builds anew: nothing drawn in its look is older than the era.
-        let renewed = campaign.map_or(0, |game| game.era_since());
+        // A new era builds anew, each house in its turn: nothing is older than its look.
+        let eras = campaign.map_or_else(|| Eras::still(AGRARIAN), Eras::of);
+        let today = campaign.map_or(0, |game| game.day());
+        for town in 0..MAX_TOWNS {
+            houses.halls[town] = eras.turn(today, renewal::hall(town), None);
+            houses.land[town] = eras.turn(today, renewal::land(town), None).look;
+            for (n, turn) in houses.turns[town].iter_mut().enumerate() {
+                *turn = eras.turn(today, renewal::house(town, n), None);
+            }
+        }
         for (town, state) in world.towns().iter().enumerate() {
             if state.population == 0 {
                 continue;
@@ -214,13 +260,15 @@ impl Houses {
                         .filter(|house| house.place == 0)
                         .map(|house| house.finished)
                         .collect();
-                    for (n, wear) in houses.wear[town].iter_mut().enumerate().take(shown) {
-                        let newest = ((n + 1) * finished.len()).div_ceil(shown) - 1;
-                        *wear = years_worn(day, finished[newest].max(renewed));
+                    for n in 0..shown {
+                        let finished = finished[((n + 1) * finished.len()).div_ceil(shown) - 1];
+                        let turn = eras.turn(day, renewal::house(town, n), Some(finished));
+                        houses.turns[town][n] = turn;
+                        houses.wear[town][n] = years_worn(day, finished.max(turn.since));
                     }
                 }
                 // The hall has stood since the town was founded, or since the era rebuilt it.
-                houses.hall_wear[town] = years_worn(day, renewed);
+                houses.hall_wear[town] = years_worn(day, houses.halls[town].since);
             }
             houses.masonry[town] =
                 campaign.is_some_and(|game| game.techniques(town).contains(&MASONRY));
@@ -231,8 +279,11 @@ impl Houses {
             let day = game.day();
             let mut nth = [0u8; MAX_TOWNS];
             let founded: Vec<u32> = game.hamlets().iter().map(|h| h.founded_day).collect();
-            for (wear, since) in houses.hamlet_wear.iter_mut().zip(founded) {
-                *wear = years_worn(day, since.max(renewed));
+            for (nth, since) in founded.into_iter().enumerate().take(MAX_HAMLETS) {
+                let delay = renewal::outlying(game.hamlets()[nth].tile);
+                let turn = eras.turn(day, delay, Some(since));
+                houses.hamlet_turns[nth] = turn;
+                houses.hamlet_wear[nth] = years_worn(day, since.max(turn.since));
             }
             for (slot, hamlet) in houses.hamlets.iter_mut().zip(game.hamlets()) {
                 let Some(place) = nth.get_mut(hamlet.town) else {
@@ -910,7 +961,8 @@ pub fn hearths(
             .flat_map(|index| (0..HOUSES_PER_TILE).map(move |slot| (index, slot)));
         for (n, (index, slot)) in spots.take(standing).enumerate() {
             let kind = houses.home(town, n);
-            let Some(hearth) = kind.hearth() else {
+            // The fire is out while the house is in scaffolding.
+            let Some(hearth) = kind.hearth().filter(|_| houses.turn(town, n).stands()) else {
                 continue;
             };
             let (shift, span) = centres
@@ -931,14 +983,17 @@ pub fn hearths(
             ));
         }
         // The hearths of the town's hamlets.
-        for aldea in houses.hamlets.iter().flatten().filter(|a| a.town == town) {
+        for (aldea, turn) in houses.hamlets.iter().zip(&houses.hamlet_turns) {
+            let Some(aldea) = aldea.filter(|a| a.town == town && turn.stands()) else {
+                continue;
+            };
             if aldea.tile >= terrain.tiles.len() {
                 continue;
             }
             for slot in 0..aldea.shown {
                 let Some(kind) = aldea
                     .home(slot, standing)
-                    .map(|kind| kind.in_look(houses.look))
+                    .map(|kind| kind.in_look(turn.look))
                 else {
                     continue;
                 };
@@ -1126,9 +1181,9 @@ pub fn towns(
         // The hall on the town's own tile.
         let site = tile_point(terrain, terrain.towns[town].tile);
         // The hall is built as the era builds.
-        let whole = (kit::stages::PARTS, houses.hall_wear[town]);
-        let hall = kit::forms::in_look("building_civic", houses.look);
-        let hall = stock.get_life(hall, "", &[], None, whole);
+        let turn = houses.halls[town];
+        let hall = kit::forms::in_look("building_civic", turn.look);
+        let hall = stock.get_life(hall, "", &[], None, (turn.part, houses.hall_wear[town]));
         kit::place_scaled(&mut out, hall, site, 0.0, hall_size(standing));
         let tiles = building_tiles(terrain, climate, town);
         let spots = tiles
@@ -1141,14 +1196,14 @@ pub fn towns(
             // A house that stands shows its years; works, ruins and empty lots are their own
             // drawings already.
             let standing = houses.lived_in(town, n);
-            let life = (
-                kit::stages::PARTS,
-                if standing {
-                    houses.wear[town][n.min(MAX_HOUSES - 1)]
-                } else {
-                    0
-                },
-            );
+            let turn = houses.turn(town, n);
+            let life = if standing {
+                (turn.part, houses.wear[town][n.min(MAX_HOUSES - 1)])
+            } else {
+                (kit::stages::PARTS, 0)
+            };
+            // Its footing is that of the finished house, whatever stands of it.
+            let span = kit::bounds(stock.get(kind.model(), "", &[]));
             let mesh = match kind {
                 Home::House => stock.get_life(kind.model(), &key, &house_paints, None, life),
                 Home::Townhouse => {
@@ -1157,9 +1212,8 @@ pub fn towns(
                 _ => stock.get_life(kind.model(), "", &[], None, life),
             };
             let size = home_size(index, slot);
-            let span = kit::bounds(mesh);
             crate::ground::found(&mut out, terrain, mesh, span, at, yaw, size, earth);
-            if houses.look == 0 && houses.lived_in(town, n) {
+            if turn.look == 0 && standing {
                 crate::ground::drape(&mut out, terrain, stock.get("era0_yard", "", &[]), at, yaw);
             }
         }
@@ -1168,34 +1222,31 @@ pub fn towns(
             let Some(aldea) = aldea.filter(|a| a.town == town) else {
                 continue;
             };
-            let hamlet_wear = houses.hamlet_wear[nth];
+            let (turn, hamlet_wear) = (houses.hamlet_turns[nth], houses.hamlet_wear[nth]);
             if aldea.tile >= terrain.tiles.len() {
                 continue;
             }
             for slot in 0..aldea.shown {
                 let Some(kind) = aldea
                     .home(slot, standing)
-                    .map(|kind| kind.in_look(houses.look))
+                    .map(|kind| kind.in_look(turn.look))
                 else {
                     continue;
                 };
                 let (at, yaw) = house_spot(terrain, aldea.tile, slot);
-                let life = (
-                    kit::stages::PARTS,
-                    if aldea.lots[slot] == Lot::Standing {
-                        hamlet_wear
-                    } else {
-                        0
-                    },
-                );
+                let life = if aldea.lived_in(slot) {
+                    (turn.part, hamlet_wear)
+                } else {
+                    (kit::stages::PARTS, 0)
+                };
+                let span = kit::bounds(stock.get(kind.model(), "", &[]));
                 let mesh = match kind {
                     Home::House => stock.get_life(kind.model(), &key, &house_paints, None, life),
                     _ => stock.get_life(kind.model(), "", &[], None, life),
                 };
                 let size = home_size(aldea.tile, slot);
-                let span = kit::bounds(mesh);
                 crate::ground::found(&mut out, terrain, mesh, span, at, yaw, size, earth);
-                if houses.look == 0 && aldea.lived_in(slot) {
+                if turn.look == 0 && aldea.lived_in(slot) {
                     crate::ground::drape(
                         &mut out,
                         terrain,
@@ -1972,7 +2023,7 @@ mod tests {
         assert_eq!(old.look, 0);
         let mut meshes = Vec::new();
         for look in 0..LOOKS {
-            let houses = Houses { look, ..old };
+            let houses = old.in_look(look);
             meshes.push(towns(terrain, &palette, &climate, &houses));
             let smoking = hearths(terrain, &palette, &climate, &houses).len();
             assert_eq!(smoking > 0, look < 3, "look {look}: {smoking} hearths");
