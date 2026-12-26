@@ -161,20 +161,29 @@ pub struct Site {
     pub fishery: bool,
     /// False while the work is still being raised.
     pub built: bool,
-    /// How far the building has got while it is raised: 0 foundations, 1 frame, 2 roof timbers.
+    /// How far the building has got while it is raised: 0 the plot, 1 the walls, 2 the roof.
     pub stage: u8,
+    /// How weathered it is once it stands (`stages::wear_of` its years).
+    pub wear: u8,
 }
 
 impl Site {
+    /// The building this work is, going up or standing: a farm or a fishing hut.
     pub fn model(self) -> &'static str {
-        match (self.built, self.fishery) {
-            (false, _) => match self.stage {
-                0 => "building_foundations",
-                1 => "building_frame",
-                _ => "building_construction",
-            },
-            (true, true) => "building_fishing_hut",
-            (true, false) => "building_farm",
+        if self.fishery {
+            "building_fishing_hut"
+        } else {
+            "building_farm"
+        }
+    }
+
+    /// The time of its life it is drawn at (`stages`): the plot staked out, the walls part
+    /// way up, the roof going on, and then standing with its years on it.
+    pub fn life(self) -> (u8, u8) {
+        if self.built {
+            (stages::PARTS, self.wear)
+        } else {
+            ([0, 3, 6][usize::from(self.stage.min(2))], 0)
         }
     }
 }
@@ -291,6 +300,7 @@ impl Yards {
                 fishery: work.kind == WorkKind::Fishery,
                 built: work.ready_day <= campaign.day(),
                 stage: stage(campaign.day(), work.ready_day, work.kind.days()),
+                wear: scenery::years_worn(campaign.day(), work.ready_day),
             })
             .collect();
         yards
@@ -424,8 +434,8 @@ pub fn mesh(
             continue;
         }
         let at = scenery::tile_point(terrain, site.tile);
-        let works = stock.get(site.model(), "", &[]);
-        let span = kit::bounds(works);
+        let span = kit::bounds(stock.get(site.model(), "", &[]));
+        let works = stock.get_life(site.model(), "", &[], None, site.life());
         found(
             &mut out,
             terrain,
@@ -614,18 +624,27 @@ mod tests {
             fishery,
             built,
             stage: 2,
+            wear: 0,
         };
-        // A work goes up in three stages over its build time, each its own model.
+        // A work goes up in three stages over its build time, as the building it will be
+        // (it used to borrow a house's foundations and frame): the plot, the walls, the roof.
         let raised = |stage| Site {
             stage,
             ..site(false, false)
         };
-        assert_eq!(raised(0).model(), "building_foundations");
-        assert_eq!(raised(1).model(), "building_frame");
-        assert_eq!(raised(2).model(), "building_construction");
+        let parts: Vec<u8> = (0..3).map(|step| raised(step).life().0).collect();
+        assert_eq!(parts[0], 0);
+        assert!(parts.windows(2).all(|pair| pair[0] < pair[1]) && parts[2] < stages::PARTS);
         for step in 0..3 {
-            assert!(find(raised(step).model()).is_some());
+            assert_eq!(raised(step).model(), "building_farm");
+            assert_eq!(raised(step).life().1, 0, "what is going up is not yet old");
         }
+        // Standing, it has its years.
+        let old = Site {
+            wear: 2,
+            ..site(false, true)
+        };
+        assert_eq!(old.life(), (stages::PARTS, 2));
         assert_eq!(stage(0, 30, 30), 0);
         assert_eq!(stage(9, 30, 30), 0);
         assert_eq!(stage(10, 30, 30), 1);
@@ -644,8 +663,8 @@ mod tests {
         assert_eq!(stage(5, 5, 0), 2);
         let stages: Vec<u8> = (0..=30).map(|day| stage(day, 30, 30)).collect();
         assert!(stages.windows(2).all(|pair| pair[0] <= pair[1]));
-        assert_eq!(site(false, false).model(), "building_construction");
-        assert_eq!(site(true, false).model(), "building_construction");
+        assert_eq!(site(false, false).model(), "building_farm");
+        assert_eq!(site(true, false).model(), "building_fishing_hut");
         assert_eq!(site(false, true).model(), "building_farm");
         assert_eq!(site(true, true).model(), "building_fishing_hut");
         for model in [site(false, false), site(false, true), site(true, true)].map(Site::model) {
@@ -733,6 +752,7 @@ mod tests {
             fishery: false,
             built: false,
             stage: 2,
+            wear: 0,
         });
         let raising = mesh(terrain, &palette, &climate, &houses, &works, None);
         works.sites[0].built = true;

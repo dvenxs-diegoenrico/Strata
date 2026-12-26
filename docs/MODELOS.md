@@ -387,7 +387,9 @@ un aspecto sin esperar siglos (solo en capturas).
 | Envejecer (`weathered`, 0 a 3) | A los 8, 30 y 70 años: la lluvia oscurece el pie de los muros y chorrea bajo el alero, el musgo toma el lado húmedo y el tejado, y al final el liquen aclara la piedra y faltan tejas | Casas: el día en que se acabó cada una (`Dwelling::finished`). Aldeas: su fundación. Ayuntamiento: la edad de la isla. Edificios de oficio: desde que se acabaron |
 
 Las casas conservan sus etapas modeladas (cimientos, armazón, cubierta, ruina, vacía); personas, animales y árboles
-ya tenían sus edades. `--obra 0-8` y `--desgaste 0-3` enseñan una etapa en todo a la vez (solo en capturas).
+ya tenían sus edades. Huertos y pesquerías suben como lo que son, con las fechas de la simulación. Los muebles de la
+plaza envejecen con el ayuntamiento y las cosas de cada corral con su casa (`plaza_vieja.png`). `--obra 0-8` y `--desgaste 0-3` enseñan una etapa en todo a la vez; `--luego N` deja pasar días a la vista para ver
+levantarse lo que se gana en ellos (`pueblo_levanta_su_mercado.png`). Solo en capturas.
 
 **Gestos e interacciones** (`people.rs`: `Act`, `enliven`; `plaza_viva.gif`, `poses.png`). Lo que hace cada persona
 sale de la actividad que le da la simulación; quien está enfermo, hambriento o cargando su ración sigue como antes.

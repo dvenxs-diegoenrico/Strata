@@ -38,6 +38,20 @@ pub enum Coat {
     Grown,
     Chick,
     Grey,
+    /// A thing people made, after this many steps of weather (`stages::wear_of` its years).
+    Worn(u8),
+}
+
+/// The coat of something on a plaza or in a yard that has stood as long as the hall or the
+/// house beside it. Only what is made ages this way: animals have their own ages, the dead
+/// are not left out for years, and washing is taken in.
+pub fn aged(model: &str, wear: u8) -> Coat {
+    let made = model.starts_with("prop_") && !matches!(model, "prop_laundry" | "prop_sacks");
+    if made && wear > 0 {
+        Coat::Worn(wear.min(crate::kit::stages::WORN))
+    } else {
+        Coat::Grown
+    }
 }
 
 impl Coat {
@@ -46,6 +60,7 @@ impl Coat {
             Coat::Grown => "",
             Coat::Chick => "chick",
             Coat::Grey => "grey",
+            Coat::Worn(_) => "",
         }
     }
 
@@ -59,6 +74,7 @@ impl Coat {
                 ("berry", "pale_gold"),
             ],
             Coat::Grey => &[("wood_light", "hair_white"), ("wood_dark", "rock_mid")],
+            Coat::Worn(_) => &[],
         }
     }
 }
@@ -267,7 +283,8 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
                 yaw: -(site[0] - at[0]).atan2(site[2] - at[2]),
                 beat: n as u32 * 3,
                 scale: 1.0,
-                coat: Coat::Grown,
+                // The plaza's furniture is as old as the hall.
+                coat: aged(model, houses.hall_wear[town]),
             });
         }
         // What the town has learnt stands on its plaza: the scale by the stall, the written
@@ -295,7 +312,7 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
                 yaw: -(site[0] - at[0]).atan2(site[2] - at[2]),
                 beat: n as u32 * 4,
                 scale: 1.0,
-                coat: Coat::Grown,
+                coat: aged(model, houses.hall_wear[town]),
             });
         }
         // The dead of a disaster lie on the plaza until their families bury them.
@@ -358,10 +375,11 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
                     yaw: yaw + (scatter(spot + k * 5) % 5) as f32 * 0.5,
                     beat: scatter(spot * 3 + k) % motion::STEPS,
                     scale,
+                    // A pet has its own age; what stands in the yard is as old as the house.
                     coat: if model == "animal_dog" {
                         coat
                     } else {
-                        Coat::Grown
+                        aged(model, houses.wear[town][n.min(scenery::MAX_HOUSES - 1)])
                     },
                 });
             }
@@ -583,7 +601,12 @@ pub fn mesh_on(
     let mut out = ReliefMesh::default();
     for piece in pieces {
         let at_step = step.map(|step| (step + piece.beat) % motion::STEPS);
-        let mesh = stock.get_at(piece.model, piece.coat.key(), piece.coat.paints(), at_step);
+        let life = match piece.coat {
+            Coat::Worn(wear) => (crate::kit::stages::PARTS, wear),
+            _ => (crate::kit::stages::PARTS, 0),
+        };
+        let (key, paints) = (piece.coat.key(), piece.coat.paints());
+        let mesh = stock.get_life(piece.model, key, paints, at_step, life);
         let (mut at, yaw) = strayed(piece, seconds);
         if let Some((terrain, shape)) = land.as_ref().filter(|_| at != piece.at) {
             at = shape.stand(terrain, at);
@@ -1163,6 +1186,61 @@ mod tests {
             assert_eq!(still, mesh_at(&palette, &[*piece], None, 0.0));
         }
         assert!(walked > 0, "something wanders");
+    }
+
+    #[test]
+    fn what_people_made_ages_with_the_house_or_the_hall_beside_it() {
+        assert_eq!(aged("prop_well", 0), Coat::Grown);
+        assert_eq!(aged("prop_well", 2), Coat::Worn(2));
+        assert_eq!(aged("prop_bench", 9), Coat::Worn(3));
+        for living in [
+            "animal_hen",
+            "animal_dog",
+            "disaster_shroud",
+            "prop_laundry",
+        ] {
+            assert_eq!(aged(living, 3), Coat::Grown, "{living}");
+        }
+        let (sim, palette) = island();
+        let world = sim.world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (mut climate, mut houses) = (Climate::of(world), Houses::of(world));
+        climate.season = Season::Summer;
+        let new = pieces(terrain, &climate, &houses, &Scene::plenty());
+        assert!(
+            new.iter().all(|piece| !matches!(piece.coat, Coat::Worn(_))),
+            "a new island"
+        );
+        // Seventy years on, the plaza and the yards have weathered; the animals have not.
+        houses.hall_wear = [3; MAX_TOWNS];
+        houses.wear = [[2; scenery::MAX_HOUSES]; MAX_TOWNS];
+        let old = pieces(terrain, &climate, &houses, &Scene::plenty());
+        assert_eq!(old.len(), new.len());
+        let worn = |wear| {
+            old.iter()
+                .filter(|piece| piece.coat == Coat::Worn(wear))
+                .count()
+        };
+        assert!(worn(3) > 0, "the plaza is as old as the hall");
+        assert!(worn(2) > 0, "the yards are as old as their houses");
+        for (was, is) in new.iter().zip(&old) {
+            assert_eq!((was.model, was.at, was.yaw), (is.model, is.at, is.yaw));
+            if was.model.starts_with("animal_") {
+                assert_eq!(was.coat, is.coat);
+            }
+        }
+        // And it shows: an old well is the same well, differently painted.
+        let well = old.iter().find(|piece| piece.model == "prop_well").unwrap();
+        let fresh = Piece {
+            coat: Coat::Grown,
+            ..*well
+        };
+        let (aged, young) = (
+            mesh(&palette, &[*well], None),
+            mesh(&palette, &[fresh], None),
+        );
+        assert_ne!(aged, young);
+        assert_eq!(kit::bounds(&aged), kit::bounds(&young));
     }
 
     fn only_with(terrain: &Terrain, climate: &Climate, houses: &Houses, town: usize) -> Vec<Piece> {

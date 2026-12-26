@@ -3385,5 +3385,17 @@ vista pasa. No se ha visto un sexto pueblo dibujado.
 **Preguntas abiertas.** Esa memoria vive en la sesión: al cargar una partida, un edificio recién hecho se ve con la
 edad de la isla. Huertos y pesquerías siguen con sus tres etapas con forma de casa. Los objetos de la plaza y los
 corrales no envejecen. No se ha visto un edificio subir día a día en una partida, solo con `--obra`.
+**Lo que quedaba por hacer de la vida de lo construido (26 de diciembre de 2026).**
+- *Huertos y pesquerías* suben como lo que son (antes tomaban prestados los cimientos y el armazón de una casa): el
+  solar, los muros, la cubierta, con las fechas de la simulación (`Work::ready_day`), y luego envejecen.
+- *Muebles de plaza y cosas de corral* envejecen: los de la plaza con el ayuntamiento, los de cada corral con su casa
+  (`dressing::aged`). Animales, ropa tendida, sacos y los muertos no.
+- *Visto en una partida.* `--luego N` deja pasar días después de que la vista haya mirado, así que lo que ocurre en
+  ellos se ve ocurrir: `pueblo_levanta_su_mercado.png` es el día 95 de la semilla 42, con el mercado, el taller y la
+  capilla ganados el día 56 a medio levantar. Una prueba nueva lo comprueba en la aplicación sin ventana: lo que había
+  al empezar está entero, lo ganado no se levanta en un día, cambia quincena a quincena y al final queda entero.
+- *Sexto pueblo.* `--fueros si` juega con fueros para verlo (año 70 de la semilla 42).
+**Prueba cambiada a propósito.** La de las obras pedía los modelos prestados de la casa en cada etapa; ahora pide el
+edificio que será, en tres partes crecientes.
 **Siguiente.** Pasos 4 y 5: campos como parcelas con setos y caminos, y sendas gastadas entre casas y plaza. Medir el
 rendimiento con una GPU real.
