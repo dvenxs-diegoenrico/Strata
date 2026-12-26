@@ -170,37 +170,37 @@ pub const MODELS: &[Model] = &[
     Model {
         id: "life_hall_0_0",
         nombre: "Casa consistorial · solar",
-        build: |b| life(b, "era1_civic", 0, 0),
+        build: |b| life(b, "era2_civic", 0, 0),
     },
     Model {
         id: "life_hall_2_0",
         nombre: "Casa consistorial · un cuarto",
-        build: |b| life(b, "era1_civic", 2, 0),
+        build: |b| life(b, "era2_civic", 2, 0),
     },
     Model {
         id: "life_hall_4_0",
         nombre: "Casa consistorial · la mitad",
-        build: |b| life(b, "era1_civic", 4, 0),
+        build: |b| life(b, "era2_civic", 4, 0),
     },
     Model {
         id: "life_hall_6_0",
         nombre: "Casa consistorial · tres cuartos",
-        build: |b| life(b, "era1_civic", 6, 0),
+        build: |b| life(b, "era2_civic", 6, 0),
     },
     Model {
         id: "life_hall_8_1",
         nombre: "Casa consistorial · 8 años",
-        build: |b| life(b, "era1_civic", 8, 1),
+        build: |b| life(b, "era2_civic", 8, 1),
     },
     Model {
         id: "life_hall_8_2",
         nombre: "Casa consistorial · 30 años",
-        build: |b| life(b, "era1_civic", 8, 2),
+        build: |b| life(b, "era2_civic", 8, 2),
     },
     Model {
         id: "life_hall_8_3",
         nombre: "Casa consistorial · 70 años",
-        build: |b| life(b, "era1_civic", 8, 3),
+        build: |b| life(b, "era2_civic", 8, 3),
     },
 ];
 
@@ -578,11 +578,21 @@ mod tests {
     }
 
     fn buildings() -> Vec<&'static str> {
-        [Group::Buildings, Group::Works, Group::Eras]
-            .iter()
-            .flat_map(|group| group.models())
-            .map(|model| model.id)
-            .collect()
+        [
+            Group::Buildings,
+            Group::Works,
+            Group::Eras,
+            Group::Later,
+            Group::Origins,
+            Group::Network,
+            Group::Automation,
+        ]
+        .iter()
+        .flat_map(|group| group.models())
+        .map(|model| model.id)
+        // What stands on the ground, not the things beside it nor the trodden earth of a yard.
+        .filter(|id| !id.starts_with("prop_") && *id != "era0_yard")
+        .collect()
     }
 
     #[test]
@@ -619,7 +629,7 @@ mod tests {
             .collect();
         let ids = buildings();
         assert!(
-            ids.len() > 50,
+            ids.len() > 90,
             "all the buildings of the kit: {}",
             ids.len()
         );

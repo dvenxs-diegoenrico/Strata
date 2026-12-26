@@ -81,11 +81,13 @@ pub struct Climate {
     pub cleared: [u32; MAX_HAMLETS],
     /// Towns whose fields are dry (bad rains or a drought decree).
     pub dry: [bool; MAX_TOWNS],
+    /// Whether plazas are paved: in the first era they are trodden earth.
+    pub paved: bool,
     /// Towns with people living in them. Others show no fields and no plaza.
     pub settled: [bool; MAX_TOWNS],
 }
 
-/// The most hamlets an island can hold: three for each town.
+/// The most hamlets an island can hold: three for each town there can be.
 pub const MAX_HAMLETS: usize = 3 * MAX_TOWNS;
 
 impl Climate {
@@ -99,6 +101,9 @@ impl Climate {
         Self {
             season: Season::at(world.calendar().month),
             year: world.calendar().year,
+            paved: world
+                .campaign()
+                .is_none_or(|game| crate::scenery::look_shown(game.era_index()) > 0),
             cleared: {
                 let mut cleared = [0; MAX_HAMLETS];
                 let hamlets = world
@@ -120,6 +125,7 @@ impl Climate {
         Self {
             season: Season::Spring,
             year: 0,
+            paved: true,
             cleared: [0; MAX_HAMLETS],
             dry: [false; MAX_TOWNS],
             settled: [true; MAX_TOWNS],

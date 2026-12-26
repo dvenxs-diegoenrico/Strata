@@ -532,6 +532,16 @@ impl Campaign {
             .collect()
     }
 
+    /// The day the island entered the era it is in (0 while it is in its first). Read-only: the
+    /// view renews what a town builds with from that day.
+    pub fn era_since(&self) -> u32 {
+        self.discovery
+            .as_ref()
+            .and_then(|d| d.era_event)
+            .and_then(|id| self.events.get(id))
+            .map_or(0, |event| event.day)
+    }
+
     /// The era the island lives in now: (id, Spanish label).
     pub fn current_era(&self) -> Option<(&'static str, &'static str)> {
         let d = self.discovery.as_ref()?;

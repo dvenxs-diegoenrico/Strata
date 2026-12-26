@@ -17,6 +17,7 @@ use strata_sim::terrain::Terrain;
 use crate::atlas::Atlas;
 use crate::kit;
 use crate::kit::figures::{self as cast, Trade, Villager};
+use crate::kit::forms::{AGRARIAN, LOOKS};
 use crate::palette::{Palette, Swatch};
 use crate::relief::{self, scatter, ReliefMesh};
 use crate::scenery::{self, Builder, Houses, Point, HOUSES_PER_TILE};
@@ -192,7 +193,7 @@ impl Kit {
     fn wear(&self) -> Wear {
         let grown = stature(u32::from(self.age)) > 90;
         Wear {
-            look: self.era.min(3),
+            look: self.era.min(LOOKS - 1),
             trade: if grown { self.trade } else { Trade::None },
             grown,
         }
@@ -429,7 +430,7 @@ impl Drawings {
     pub fn get(&self, kit: &Kit, pose: Pose, frame: usize) -> Option<&Drawing> {
         let name = kit.name();
         let of = |pose: Pose| match kit.wear() {
-            Wear { look: 0, .. } => self.by.get(&(name, pose)),
+            Wear { look: AGRARIAN, .. } => self.by.get(&(name, pose)),
             wear => self.worn.get(&(name, pose, wear)),
         };
         let drawings = of(pose).or_else(|| of(Pose::Idle))?;
@@ -1732,7 +1733,7 @@ mod tests {
                     child: false,
                     age: 30,
                     wounded: false,
-                    era: 0,
+                    era: AGRARIAN,
                     character,
                     trade: Trade::None,
                 };
@@ -1781,7 +1782,7 @@ mod tests {
                         child: false,
                         age: 30,
                         wounded: false,
-                        era: 0,
+                        era: AGRARIAN,
                         character: 0,
                         trade: Trade::None,
                     };
@@ -1937,7 +1938,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
-            era: 0,
+            era: AGRARIAN,
             character: 0,
             trade: Trade::None,
         };
@@ -1997,7 +1998,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
-            era: 0,
+            era: AGRARIAN,
             character: 0,
             trade: Trade::None,
         };
@@ -2137,7 +2138,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
-            era: 0,
+            era: AGRARIAN,
             character: 0,
             trade: Trade::Craft,
         };
@@ -2245,7 +2246,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
-            era: 0,
+            era: AGRARIAN,
             character: 0,
             trade: Trade::None,
         };
@@ -2317,7 +2318,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
-            era: 0,
+            era: AGRARIAN,
             character: 0,
             trade: Trade::None,
         };
@@ -2578,7 +2579,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
-            era: 0,
+            era: AGRARIAN,
             character: 0,
             trade: Trade::None,
         };
@@ -2806,7 +2807,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
-            era: 0,
+            era: AGRARIAN,
             character: 0,
             trade: Trade::None,
         };
@@ -2818,7 +2819,7 @@ mod tests {
         // Each look dresses a man and a woman in its own way, and none sinks or grows a head.
         let mut drawn = Vec::new();
         for female in [false, true] {
-            for era in 0..4 {
+            for era in 0..LOOKS {
                 let mesh = draw(&Kit { era, female, ..kit });
                 let (low, high) = kit::bounds(&mesh);
                 assert!(low[1] > -0.002, "era {era} sinks");
@@ -2843,7 +2844,9 @@ mod tests {
                 ..kit
             })
         };
-        assert_ne!(smith(1), draw(&Kit { era: 1, ..kit }));
+        for era in 0..LOOKS {
+            assert_ne!(smith(era), draw(&Kit { era, ..kit }), "look {era}");
+        }
         // The kit reads the island's era, and a new island is in the first.
         let sim = crate::sim::Sim::new(42);
         let world = sim.world();

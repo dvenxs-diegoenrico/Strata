@@ -1,10 +1,12 @@
-//! What the far-away drawings of people wear in the later eras. The atlas has each character
-//! drawn once, in the clothes of the first eras; every one of them stands on the same grid, so
-//! the later clothes are painted over the drawn ones texel by texel, by the same rules that
-//! dress the figure seen up close (`kit::figures::villager`): waistcoats and long dresses, then
-//! jackets and ties, then one piece with seams of light. Only cloth and headgear are repainted.
+//! What the far-away drawings of people wear in the other eras. The atlas has each character
+//! drawn once, in the clothes of the agrarian era; every one of them stands on the same grid, so
+//! the other clothes are painted over the drawn ones texel by texel, by the same rules that
+//! dress the figure seen up close (`kit::figures::villager`): undyed wool and pelts before it;
+//! then waistcoats and long dresses, jackets and ties, hooded tops and jeans, white tabards, and
+//! one piece with seams of light. Only cloth and headgear are repainted.
 //! Skin, hair, ink and whatever is in the hands stay as drawn.
 use crate::kit::figures::Trade;
+use crate::kit::forms::{AGRARIAN, LOOKS};
 use crate::palette::Palette;
 use crate::people::{Layer, Pose};
 
@@ -14,7 +16,7 @@ pub const SIDE: usize = 24;
 /// What decides the clothes in a drawing, besides the household's dye.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Wear {
-    /// `scenery::look_of`; 0 wears the drawing as it is.
+    /// `scenery::look_of`; the agrarian one wears the drawing as it is.
     pub look: u8,
     pub trade: Trade,
     /// Children wear no hats or long dresses.
@@ -22,36 +24,42 @@ pub struct Wear {
 }
 
 impl Wear {
-    /// Every way to dress in the later looks.
+    /// Every way to dress in the looks the atlas does not draw.
     pub fn all() -> impl Iterator<Item = Self> {
-        (1..4u8).flat_map(|look| {
-            [
-                (Trade::None, true),
-                (Trade::None, false),
-                (Trade::Commerce, true),
-                (Trade::Craft, true),
-                (Trade::Faith, true),
-                (Trade::Medicine, true),
-            ]
-            .into_iter()
-            .map(move |(trade, grown)| Self { look, trade, grown })
-        })
+        (0..LOOKS)
+            .filter(|&look| look != AGRARIAN)
+            .flat_map(|look| {
+                [
+                    (Trade::None, true),
+                    (Trade::None, false),
+                    (Trade::Commerce, true),
+                    (Trade::Craft, true),
+                    (Trade::Faith, true),
+                    (Trade::Medicine, true),
+                ]
+                .into_iter()
+                .map(move |(trade, grown)| Self { look, trade, grown })
+            })
     }
 
     fn robe(self, female: bool) -> bool {
         self.trade == Trade::Faith
-            || (self.look == 1 && self.trade == Trade::None && self.grown && female)
+            || (self.look == 2 && self.trade == Trade::None && self.grown && female)
     }
 
     /// The color over the top of the head, if this wears anything there.
     fn hat(self, female: bool) -> Option<&'static str> {
         match (self.trade, self.look) {
-            (Trade::None, 1) if self.grown && female => Some("bone"),
-            (Trade::None, 1) if self.grown => Some("warm_charcoal"),
-            (Trade::Commerce, 1) | (Trade::Faith, 1) => Some("soft_black"),
-            (Trade::Craft, 1) => Some("warm_charcoal"),
-            (Trade::Craft, 2) => Some("pale_gold"),
-            (Trade::Medicine, 1) => Some("bone"),
+            (Trade::Commerce, 0) => Some("wood_light"),
+            (Trade::Faith, 0) => Some("wood_dark"),
+            (Trade::Medicine, 0) => Some("cloth_moss"),
+            (Trade::None, 2) if self.grown && female => Some("bone"),
+            (Trade::None, 2) if self.grown => Some("warm_charcoal"),
+            (Trade::Commerce, 2) | (Trade::Faith, 2) => Some("soft_black"),
+            (Trade::Craft, 2) => Some("warm_charcoal"),
+            (Trade::Craft, 3) => Some("pale_gold"),
+            (Trade::Craft, 4 | 5) => Some("bone"),
+            (Trade::Medicine, 2 | 5) => Some("bone"),
             _ => None,
         }
     }
@@ -64,38 +72,72 @@ impl Wear {
         let legs = down >= 7;
         match (self.trade, self.look) {
             // The priest: a black cassock and a white collar, then the plain robe.
-            (Trade::Faith, 1) if down == 0 && (10..=13).contains(&col) => return Ok("bone"),
-            (Trade::Faith, 1) => return Ok(["cloth_charcoal", "soft_black"][usize::from(tone > 1)]),
+            (Trade::Faith, 2) if down == 0 && (10..=13).contains(&col) => return Ok("bone"),
+            (Trade::Faith, 2) => return Ok(["cloth_charcoal", "soft_black"][usize::from(tone > 1)]),
             // In the last look the priest wears undyed cloth, whatever the household's dye.
-            (Trade::Faith, 3) if !(chest && matches!(col, 8 | 15)) => {
+            (Trade::Faith, 6) if !(chest && matches!(col, 8 | 15)) => {
                 return Ok(["cloth_undyed", "cloth_undyed_dark"][usize::from(tone > 1)])
             }
             // Aprons and the white coat.
-            (Trade::Craft, 1) if front && (1..=6).contains(&down) => return Ok("cloth_charcoal"),
-            (Trade::Medicine, 1) if front && (1..=6).contains(&down) => return Ok("bone"),
-            (Trade::Medicine, 2) if down <= 7 => return Ok("bone"),
+            (Trade::Craft, 0) if front && (1..=6).contains(&down) => return Ok("wood_mid"),
+            (Trade::Medicine, 0) if front && (1..=6).contains(&down) => {
+                return Ok("cloth_undyed_light")
+            }
+            (Trade::Craft, 2) if front && (1..=6).contains(&down) => return Ok("cloth_charcoal"),
+            (Trade::Medicine, 2) if front && (1..=6).contains(&down) => return Ok("bone"),
+            (Trade::Medicine, 3) if down <= 7 => return Ok("bone"),
             // Overalls are one piece.
-            (Trade::Craft, 2) => return Err(tone.max(1)),
+            (Trade::Craft, 3) => return Err(tone.max(1)),
+            // The network era: a bright vest, the green of a ward, a dark robe.
+            (Trade::Craft, 4) if chest => return Ok("pale_gold"),
+            (Trade::Medicine, 4) => {
+                return Ok(["cloth_moss", "cloth_moss_dark"][usize::from(tone > 1)])
+            }
+            (Trade::Faith, 4) => return Ok(["cloth_charcoal", "soft_black"][usize::from(tone > 1)]),
+            (Trade::Medicine, 5) => return Ok("bone"),
             _ => {}
         }
         match self.look {
-            1 if self.robe(female) => match down {
+            // A pelt over one shoulder, and only the cord in the household's dye.
+            0 => match down {
+                0..=3 if col <= 11 => Ok(["wood_mid", "wood_light"][usize::from(down == 3)]),
+                5 => Err(1),
+                _ if legs && !self.robe(female) => Ok("wood_mid"),
+                _ => Ok(["cloth_undyed", "cloth_undyed_dark"][usize::from(tone > 1)]),
+            },
+            2 if self.robe(female) => match down {
                 0 | 1 => Ok("cloth_undyed"),
                 _ => Err(tone.min(1)),
             },
-            1 => match down {
+            2 => match down {
                 0 if (10..=13).contains(&col) => Ok("cloth_madder"),
                 1..=4 if col <= 9 || col >= 14 => Ok("warm_charcoal"),
                 5 | 6 => Err(2),
                 _ => Err(tone),
             },
-            2 => match down {
+            3 => match down {
                 0 => Ok("bone"),
                 1..=3 if col == 11 && !female && self.trade != Trade::Faith => Ok("cloth_madder"),
                 // The shirt shows light in the open jacket, wide enough to tell it a long way off.
                 1..=4 if front => Err(0),
                 5 | 6 => Err(2),
                 _ if legs && !self.robe(female) => Ok("cloth_charcoal"),
+                _ => Err(tone),
+            },
+            // A hooded top with its cords, over jeans.
+            4 => match down {
+                0 => Err(0),
+                1 | 2 if matches!(col, 10 | 13) => Ok("bone"),
+                4 | 5 if front => Err(2),
+                _ if legs && !self.robe(female) => Ok("cloth_indigo_dark"),
+                _ => Err(tone),
+            },
+            // A white tabard with its line of light, over dyed sleeves.
+            5 => match down {
+                0 => Ok("water_shallow"),
+                1..=6 if col == 11 => Ok("water_shallow"),
+                1..=6 if front => Ok("bone"),
+                _ if legs && !self.robe(female) => Ok("plaster_shadow"),
                 _ => Err(tone),
             },
             _ => match (chest, col) {
@@ -118,7 +160,7 @@ pub fn dress(
     wear: Wear,
 ) -> Vec<Option<Layer>> {
     let mut out = layers.to_vec();
-    if wear.look == 0 || layers.len() != SIDE * SIDE || texels.len() != layers.len() {
+    if wear.look == AGRARIAN || layers.len() != SIDE * SIDE || texels.len() != layers.len() {
         return out;
     }
     // A sleeper is the same drawing lying down, head to the left.
@@ -162,7 +204,7 @@ pub fn dress(
             if !(hair || dyed(i)) {
                 continue;
             }
-            // Headgear of the first eras comes off; what this era wears goes on.
+            // Headgear of the agrarian era comes off; what this era wears goes on.
             out[i] = match hat {
                 Some(hat) if row <= top + 2 => Some(hat),
                 _ if hair => layers[i],
@@ -225,8 +267,8 @@ mod tests {
                             .get(&kit(era, Trade::None, female, character), pose, 0)
                             .unwrap()
                     };
-                    for a in 0..4 {
-                        for b in a + 1..4 {
+                    for a in 0..LOOKS {
+                        for b in a + 1..LOOKS {
                             for size in 0..3 {
                                 assert_ne!(
                                     of(a).runs[size],
@@ -246,7 +288,7 @@ mod tests {
     fn a_trade_shows_from_afar_in_the_later_eras() {
         let palette = Palette::load().unwrap();
         let drawings = Drawings::load(&Atlas::load().unwrap(), &palette);
-        for look in 1..3 {
+        for look in [0, 2, 3, 4, 5] {
             for female in [false, true] {
                 let plain = drawings.get(&kit(look, Trade::None, female, 0), Pose::Idle, 0);
                 for trade in [Trade::Craft, Trade::Faith, Trade::Medicine] {
@@ -255,10 +297,10 @@ mod tests {
                 }
             }
         }
-        // In the first eras everyone wears the drawing as it was made.
+        // In the agrarian era everyone wears the drawing as it was made.
         assert_eq!(
-            drawings.get(&kit(0, Trade::Craft, false, 0), Pose::Idle, 0),
-            drawings.get(&kit(0, Trade::None, false, 0), Pose::Idle, 0)
+            drawings.get(&kit(AGRARIAN, Trade::Craft, false, 0), Pose::Idle, 0),
+            drawings.get(&kit(AGRARIAN, Trade::None, false, 0), Pose::Idle, 0)
         );
     }
 
@@ -281,7 +323,7 @@ mod tests {
         for character in 0..6 {
             for female in [false, true] {
                 for pose in Pose::ALL {
-                    let before = covered(&kit(0, Trade::None, female, character), pose, 0);
+                    let before = covered(&kit(AGRARIAN, Trade::None, female, character), pose, 0);
                     for wear in Wear::all().filter(|wear| wear.grown) {
                         let after = kit(wear.look, wear.trade, female, character);
                         assert_eq!(covered(&after, pose, 0), before, "{wear:?} {pose:?}");

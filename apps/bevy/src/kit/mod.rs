@@ -8,6 +8,7 @@
 //! (`--captura x.png --catalogo <grupo>`), each model enlarged to the same size so tools and
 //! houses can be compared side by side.
 pub mod animals;
+pub mod automation;
 pub mod buildings;
 pub mod disasters;
 pub mod eras;
@@ -16,6 +17,8 @@ pub mod forms;
 pub mod later;
 pub mod motion;
 pub mod nature;
+pub mod network;
+pub mod origins;
 pub mod props;
 pub mod shapes;
 pub mod stages;
@@ -53,12 +56,15 @@ pub enum Group {
     Works,
     Eras,
     Later,
+    Origins,
+    Network,
+    Automation,
     Outfits,
     Stages,
 }
 
 impl Group {
-    pub const ALL: [Group; 16] = [
+    pub const ALL: [Group; 19] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
@@ -73,6 +79,9 @@ impl Group {
         Group::Works,
         Group::Eras,
         Group::Later,
+        Group::Origins,
+        Group::Network,
+        Group::Automation,
         Group::Outfits,
         Group::Stages,
     ];
@@ -94,6 +103,9 @@ impl Group {
             Group::Works => "tecnicas",
             Group::Eras => "eras",
             Group::Later => "enseres",
+            Group::Origins => "origenes",
+            Group::Network => "internet",
+            Group::Automation => "automatizacion",
             Group::Outfits => "atuendos",
             Group::Stages => "procesos",
         }
@@ -119,6 +131,9 @@ impl Group {
             Group::Works => works::MODELS,
             Group::Eras => eras::MODELS,
             Group::Later => later::MODELS,
+            Group::Origins => origins::MODELS,
+            Group::Network => network::MODELS,
+            Group::Automation => automation::MODELS,
             Group::Outfits => figures::OUTFITS,
             Group::Stages => stages::MODELS,
         }
@@ -173,6 +188,8 @@ impl Group {
             Group::Eras => (2.0, 23.0),
             // From a dustbin to a house in a flood.
             Group::Later => (0.8, 9.0),
+            // From the trodden earth of a yard to a tower of modules.
+            Group::Origins | Group::Network | Group::Automation => (0.05, 16.0),
             Group::Outfits => (1.4, 2.2),
             Group::Stages => (0.3, 16.0),
         }

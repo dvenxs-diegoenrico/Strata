@@ -340,6 +340,42 @@ pub fn stand(terrain: &Terrain, at: Point) -> Point {
     [at[0], level(terrain, at[0], at[2]), at[2]]
 }
 
+/// The corners of the ground a building of this span takes, standing at a point.
+fn under((low, high): (Point, Point), at: Point, yaw: f32, scale: f32) -> [[f32; 2]; 4] {
+    let (s, c) = yaw.sin_cos();
+    [
+        [low[0], low[2]],
+        [high[0], low[2]],
+        [high[0], high[2]],
+        [low[0], high[2]],
+    ]
+    .map(|p| {
+        let (px, pz) = (p[0] * scale, p[1] * scale);
+        [at[0] + px * c - pz * s, at[2] + px * s + pz * c]
+    })
+}
+
+/// How high the floor of a building is: it clears the highest ground anywhere under it, eaves
+/// included. What belongs to the building, like the smoke of its hearth, is measured from here.
+pub fn floor(terrain: &Terrain, span: (Point, Point), at: Point, yaw: f32, scale: f32) -> f32 {
+    under(span, at, yaw, scale)
+        .iter()
+        .fold(level(terrain, at[0], at[2]), |top, p| {
+            top.max(level(terrain, p[0], p[1]))
+        })
+}
+
+/// Lays something thin over the land, like the trodden earth of a yard: every point of it
+/// rises and falls with the ground, instead of cutting into the slope or hanging over it.
+pub fn drape(into: &mut ReliefMesh, terrain: &Terrain, part: &ReliefMesh, at: Point, yaw: f32) {
+    let first = into.positions.len();
+    let flat = relief::ground_at(terrain, at[0], at[2]);
+    crate::kit::place(into, part, at, yaw);
+    for point in &mut into.positions[first..] {
+        point[1] += level(terrain, point[0], point[2]) - flat;
+    }
+}
+
 /// Sets a building down on sloping ground the way builders do: level, at the height of the
 /// highest ground under it, on a footing of packed earth that fills the gap on the low side.
 #[allow(clippy::too_many_arguments)]
@@ -355,30 +391,12 @@ pub fn found(
 ) {
     // The ground a building takes is given, not measured from `part`: a mill whose sails are
     // turning stands on the same footing as the mill at rest.
-    let (low, high) = span;
     if part.positions.is_empty() {
         return;
     }
-    let (s, c) = yaw.sin_cos();
-    let corners_at = |inset: f32| {
-        [
-            [low[0], low[2]],
-            [high[0], low[2]],
-            [high[0], high[2]],
-            [low[0], high[2]],
-        ]
-        .map(|p| {
-            let (px, pz) = (p[0] * inset * scale, p[1] * inset * scale);
-            [at[0] + px * c - pz * s, at[2] + px * s + pz * c]
-        })
-    };
+    let corners_at = |inset: f32| under(span, at, yaw, inset * scale);
     let flat = relief::ground_at(terrain, at[0], at[2]);
-    // The floor clears the highest ground anywhere under the building, eaves included.
-    let top = corners_at(1.0)
-        .iter()
-        .fold(level(terrain, at[0], at[2]), |a, p| {
-            a.max(level(terrain, p[0], p[1]))
-        });
+    let top = floor(terrain, span, at, yaw, scale);
     // The footing is under the walls, not the eaves: as wide as the roof it would be a terrace.
     let corners = corners_at(0.8);
     let bottom = corners
@@ -629,5 +647,30 @@ mod tests {
             }
         }
         assert!(footed > 0, "some houses stand on slopes");
+    }
+
+    #[test]
+    fn a_yard_lies_on_the_slope_it_is_trodden_into() {
+        let terrain = Terrain::generate(42);
+        let part = ReliefMesh {
+            positions: vec![[-0.2, 0.004, -0.2], [0.2, 0.004, -0.2], [0.0, 0.03, 0.2]],
+            normals: vec![[0.0, 1.0, 0.0]; 3],
+            colors: vec![[1.0; 4]; 3],
+            indices: vec![0, 1, 2],
+            ..ReliefMesh::default()
+        };
+        let mut uneven = 0;
+        for index in (0..terrain.tiles.len()).filter(|&i| !is_sea(&terrain, i)) {
+            let [x, z] = centre(&terrain, index);
+            let at = [x + 0.22, relief::height(&terrain, index), z];
+            let mut out = ReliefMesh::default();
+            drape(&mut out, &terrain, &part, at, 0.5);
+            for (p, own) in out.positions.iter().zip(&part.positions) {
+                let over = p[1] - level(&terrain, p[0], p[2]);
+                assert!((over - own[1]).abs() < 1e-4, "tile {index}: {over}");
+            }
+            uneven += usize::from((out.positions[0][1] - out.positions[1][1]).abs() > 0.01);
+        }
+        assert!(uneven > 0, "some yards lie on slopes");
     }
 }

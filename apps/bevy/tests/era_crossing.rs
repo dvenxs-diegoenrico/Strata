@@ -1,8 +1,9 @@
-//! A game that crosses its eras by itself, with no preview: the same rules a new game starts
-//! with, played until the island reaches the industrial era and then electricity. What the view
-//! draws has to change at each crossing, from the houses to the people far away.
+//! A game that lives its seven eras by itself, with no preview: the same rules a new game starts
+//! with, played until the island reaches the last era. What the view draws has to change at each
+//! crossing, from the houses to the people far away.
 use std::collections::BTreeSet;
 use strata_bevy::dressing::{self, Scene};
+use strata_bevy::kit::forms::LOOKS;
 use strata_bevy::people::{Drawings, Kit, Pose};
 use strata_bevy::scenery::{look_of, Houses};
 use strata_bevy::seasons::{Climate, Season};
@@ -11,8 +12,44 @@ use strata_bevy::yard::{self, Yards};
 use strata_bevy::{atlas::Atlas, palette::Palette};
 use strata_sim::calendar::DAYS_PER_MONTH;
 
-/// Reaches the industrial era in year 54 and electricity in year 77.
-const SEED: u32 = 4;
+/// Lives the seven eras soonest of the first twelve seeds: it reaches them in years 16, 48, 71,
+/// 92, 100 and 105. Others take until year 165, which a game of two centuries has room for.
+const SEED: u32 = 9;
+
+/// What each era puts out and the next takes away, from the first to the sixth.
+const GONE: [[&str; 4]; 6] = [
+    [
+        "prop_shadoof",
+        "prop_log_seat",
+        "prop_brushwood",
+        "prop_clay_jars",
+    ],
+    ["prop_well", "prop_bench", "prop_logpile", "prop_barrel"],
+    [
+        "prop_pump",
+        "prop_bench_iron",
+        "prop_coal_box",
+        "prop_milk_churns",
+    ],
+    [
+        "prop_fountain",
+        "prop_bench_concrete",
+        "prop_gas_bottles",
+        "prop_bins",
+    ],
+    [
+        "prop_bottle_tap",
+        "prop_bench_solar",
+        "prop_heat_pump",
+        "prop_bicycles",
+    ],
+    [
+        "prop_water_column",
+        "prop_bench_module",
+        "prop_vending_robot",
+        "prop_drone_box",
+    ],
+];
 
 struct Seen {
     models: BTreeSet<&'static str>,
@@ -59,29 +96,23 @@ fn a_game_that_reaches_a_new_era_changes_everything_it_draws() {
     let drawings = Drawings::load(&Atlas::load().unwrap(), &palette);
     let mut sim = Sim::new(SEED);
     let mut before = see(&sim, &drawings, &palette);
-    assert!(before.models.contains("prop_well"));
+    assert_eq!(Houses::of(sim.world()).look, 0);
     let mut reached = vec![0];
-    for _ in 0..100 {
+    for _ in 0..200 {
         // Always the same day of the year, so only the era changes how a building looks.
         sim.skip_days(12 * DAYS_PER_MONTH);
         let look = Houses::of(sim.world()).look;
         if look <= *reached.last().unwrap() {
-            before = see(&sim, &drawings, &palette);
+            // An era can be lost for a while: what is compared is the last year of the highest.
+            if look == *reached.last().unwrap() {
+                before = see(&sim, &drawings, &palette);
+            }
             continue;
         }
         let now = see(&sim, &drawings, &palette);
         assert_ne!(now.yards, before.yards, "the buildings of look {look}");
         assert_ne!(now.person, before.person, "people far away in look {look}");
-        for gone in [
-            ["prop_well", "prop_bench", "prop_logpile", "prop_barrel"],
-            [
-                "prop_pump",
-                "prop_bench_iron",
-                "prop_coal_box",
-                "prop_milk_churns",
-            ],
-        ][usize::from(look) - 1]
-        {
+        for gone in GONE[usize::from(look) - 1] {
             assert!(before.models.contains(gone), "{gone} before look {look}");
             assert!(
                 !now.models.contains(gone),
@@ -89,10 +120,10 @@ fn a_game_that_reaches_a_new_era_changes_everything_it_draws() {
             );
         }
         reached.push(look);
-        if look == 2 {
+        if look == LOOKS - 1 {
             break;
         }
         before = now;
     }
-    assert_eq!(reached, [0, 1, 2]);
+    assert_eq!(reached, [0, 1, 2, 3, 4, 5, 6]);
 }

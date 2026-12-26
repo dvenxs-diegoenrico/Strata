@@ -138,7 +138,7 @@ impl Scene {
         };
         let day = campaign.day();
         let small = |count: usize| count.min(255) as u8;
-        for town in 0..MAX_TOWNS {
+        for town in 0..world.town_count() {
             let herd = campaign.herd(town);
             let of = |kind: AnimalKind, young: bool| {
                 herd.iter()
@@ -533,7 +533,7 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, houses: &Houses, scene: &Sce
             }
         }
     }
-    // Everything above is named as the first eras have it; each thing takes its era's form.
+    // Everything above is named as the agrarian era has it; each thing takes its era's form.
     for piece in &mut out {
         piece.model = in_look(piece.model, houses.look);
     }
@@ -701,6 +701,7 @@ fn dress(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::kit::forms::{AGRARIAN, LOOKS};
     use crate::kit::{bounds, build, find};
     use crate::scenery::Home;
 
@@ -797,7 +798,7 @@ mod tests {
         let (sim, palette) = island();
         let world = sim.world();
         let terrain = world.campaign().unwrap().terrain();
-        let (mut climate, houses) = (Climate::of(world), Houses::of(world));
+        let (mut climate, houses) = (Climate::of(world), agrarian(world));
         let small = |pieces: &[Piece], model: &str| {
             pieces
                 .iter()
@@ -852,7 +853,7 @@ mod tests {
         let (sim, _) = island();
         let world = sim.world();
         let terrain = world.campaign().unwrap().terrain();
-        let (mut climate, houses) = (Climate::of(world), Houses::of(world));
+        let (mut climate, houses) = (Climate::of(world), agrarian(world));
         climate.season = Season::Summer;
         let town = (0..MAX_TOWNS).find(|&town| climate.settled[town]).unwrap();
         let only = |scene: Scene| {
@@ -950,7 +951,7 @@ mod tests {
         let (sim, _) = island();
         let world = sim.world();
         let terrain = world.campaign().unwrap().terrain();
-        let (mut climate, houses) = (Climate::of(world), Houses::of(world));
+        let (mut climate, houses) = (Climate::of(world), agrarian(world));
         climate.season = Season::Summer;
         let town = (0..MAX_TOWNS).find(|&town| climate.settled[town]).unwrap();
         let tile = (0..terrain.tiles.len())
@@ -1058,7 +1059,7 @@ mod tests {
         let (sim, _) = island();
         let world = sim.world();
         let terrain = world.campaign().unwrap().terrain();
-        let (mut climate, houses) = (Climate::of(world), Houses::of(world));
+        let (mut climate, houses) = (Climate::of(world), agrarian(world));
         climate.season = Season::Spring;
         // Each bit answers to a technique the simulation has, and a new island knows none
         // of the late ones.
@@ -1112,7 +1113,7 @@ mod tests {
             Season::Winter,
         ];
         let mut seen = std::collections::BTreeSet::new();
-        for look in 0..4 {
+        for look in 0..LOOKS {
             for season in seasons {
                 let things = plaza_of(season, look);
                 assert_eq!(things.len(), 4);
@@ -1142,21 +1143,32 @@ mod tests {
             assert!(seat, "{}: no seat at sitting height", summer[1].0);
             // A brazier is for winters with fires in them.
             let brazier = plaza_of(Season::Winter, look)[3].0 == "prop_brazier";
-            assert_eq!(brazier, look < 2, "look {look}");
+            assert_eq!(brazier, matches!(look, 1 | 2), "look {look}");
         }
-        assert!(seen.len() >= 13, "{seen:?}");
-        assert_eq!(plaza_of(Season::Summer, 9), plaza_of(Season::Summer, 3));
+        assert!(seen.len() >= 24, "{seen:?}");
+        assert_eq!(
+            plaza_of(Season::Summer, 9),
+            plaza_of(Season::Summer, LOOKS - 1)
+        );
         // The island draws the plaza of the look it is in.
         let (sim, _) = island();
         let world = sim.world();
         let terrain = world.campaign().unwrap().terrain();
-        let (mut climate, houses) = (Climate::of(world), Houses::of(world));
+        let (mut climate, houses) = (Climate::of(world), agrarian(world));
         climate.season = Season::Summer;
         let settled = climate.settled.iter().filter(|&&on| on).count();
-        let later = Houses { look: 2, ..houses };
+        let later = Houses { look: 3, ..houses };
         let now = pieces(terrain, &climate, &later, &Scene::plenty());
         assert_eq!(count(&now, "prop_fountain"), settled);
         assert_eq!(count(&now, "prop_well"), 0);
+    }
+
+    /// The houses of an island drawn as the agrarian era has them, with the kit's own models.
+    fn agrarian(world: &strata_sim::demo_world::World) -> Houses {
+        Houses {
+            look: AGRARIAN,
+            ..Houses::of(world)
+        }
     }
 
     #[test]
@@ -1164,7 +1176,7 @@ mod tests {
         let (sim, palette) = island();
         let world = sim.world();
         let terrain = world.campaign().unwrap().terrain();
-        let (mut climate, houses) = (Climate::of(world), Houses::of(world));
+        let (mut climate, houses) = (Climate::of(world), agrarian(world));
         climate.season = Season::Summer;
         let all = settled(
             terrain,
@@ -1209,7 +1221,7 @@ mod tests {
         let (sim, palette) = island();
         let world = sim.world();
         let terrain = world.campaign().unwrap().terrain();
-        let (mut climate, mut houses) = (Climate::of(world), Houses::of(world));
+        let (mut climate, mut houses) = (Climate::of(world), agrarian(world));
         climate.season = Season::Summer;
         let new = pieces(terrain, &climate, &houses, &Scene::plenty());
         assert!(
@@ -1265,7 +1277,7 @@ mod tests {
             Season::Harvest,
             Season::Winter,
         ] {
-            let things = plaza_of(season, 0);
+            let things = plaza_of(season, AGRARIAN);
             assert_eq!(things.len(), 4);
             for (model, _) in &things {
                 assert!(find(model).is_some(), "{model}");
@@ -1281,7 +1293,7 @@ mod tests {
         let (sim, palette) = island();
         let world = sim.world();
         let terrain = world.campaign().unwrap().terrain();
-        let (mut climate, houses) = (Climate::of(world), Houses::of(world));
+        let (mut climate, houses) = (Climate::of(world), agrarian(world));
         let settled = climate.settled.iter().filter(|&&on| on).count();
         assert!(settled > 0);
         climate.season = Season::Summer;
@@ -1338,7 +1350,7 @@ mod tests {
     #[test]
     fn yard_things_keep_clear_of_the_house_they_belong_to() {
         let palette = Palette::load().unwrap();
-        for look in 0..4 {
+        for look in 0..LOOKS {
             // The widest home, centred as the towns set it down, at full size.
             let mut reach: f32 = 0.0;
             for home in [Home::Hut, Home::House, Home::Townhouse] {

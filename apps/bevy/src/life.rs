@@ -405,14 +405,20 @@ mod tests {
                 .flat_map(|index| (0..HOUSES_PER_TILE).map(move |slot| (index, slot)))
                 .take(houses.standing[town])
                 .collect();
-            for (index, slot) in spots {
+            for (nth, (index, slot)) in spots.into_iter().enumerate() {
                 let key = index * HOUSES_PER_TILE + slot;
-                let (at, _) = scenery::house_spot(terrain, index, slot);
+                let (at, yaw) = scenery::house_spot(terrain, index, slot);
+                let size = scenery::home_size(index, slot);
+                let mut home =
+                    kit::build(kit::find(houses.home(town, nth).model()).unwrap(), &palette).0;
+                kit::centre(&mut home);
+                // The floor the house itself was given on this slope.
+                let floor = crate::ground::floor(terrain, bounds(&home), at, yaw, size);
                 let (hearth, _) = found
                     .iter()
                     .find(|(_, k)| *k == key)
                     .expect("a hearth per home");
-                let rise = hearth[1] - at[1];
+                let rise = hearth[1] - floor;
                 assert!(
                     (0.15..0.36).contains(&rise),
                     "a hearth {rise} over its floor"

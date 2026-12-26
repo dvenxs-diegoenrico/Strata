@@ -23,6 +23,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - `apps/bevy` the game (Bevy, default member since part 7 of `docs/BEVY_PORT.md`); it runs the same sim
   through `CampaignOptions::GAME`, its panels come from `packages/panels`. Its CI job is separate (tests,
   one software-GPU frame and the browser build); the rust job excludes it.
+  The view has one look per era (`kit/forms.rs`, look = era index 0-6; the kit's own `building_`/`prop_` models are look 1):
+  whatever a town draws needs a form in every era or a reason in `TIMELESS`, and a test enforces it. `--era 1-7` previews one.
   Rule: nothing a town draws is left behind by its era. Every building and object the view sets down has a form per later
   look (`kit/forms.rs`: `FORMS`, or a model `era<look>_<name>`) or is listed in `TIMELESS` with the reason; a test scans the
   drawing code, so a new object in neither list fails. People change up close (`kit/figures.rs`) and far away (`wardrobe.rs`).
