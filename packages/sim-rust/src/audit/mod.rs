@@ -14,7 +14,7 @@
 //! under way for at least 3 months; before, three months of mood under a weak ruler was enough, and
 //! one short spell in any of five towns marked the whole game.
 use crate::campaign::{CampaignOptions, Difficulty, RANKS, STATUTE_COUNT};
-use crate::demo_world::{World, LONG_END_MONTH, MAX_TOWNS, TOWN_COUNT};
+use crate::demo_world::{World, LONG_END_MONTH, MAX_TOWNS};
 use crate::hash::Hasher;
 use crate::wealth::wealth;
 use serde::Serialize;
@@ -335,7 +335,7 @@ pub fn run_seed_on(
                 starved[town] += 1;
             }
         }
-        for t in 0..TOWN_COUNT {
+        for t in 0..world.town_count() {
             let people = world.towns()[t].population;
             // An empty town has no story left to end: it is not sampled.
             if people == 0 {
@@ -419,7 +419,7 @@ impl Found {
             }
         }
         let ids = crate::campaign::technique_ids();
-        for t in 0..TOWN_COUNT {
+        for t in 0..c.town_count() {
             for held in c.techniques(t) {
                 if let Some(i) = ids.iter().position(|&id| id == held) {
                     self.technique[i].get_or_insert(year);
@@ -471,7 +471,7 @@ fn measure(
             hash.u32(home.coins as u32).u32((home.coins >> 32) as u32);
         }
     }
-    for t in 0..TOWN_COUNT {
+    for t in 0..world.town_count() {
         hash.u32(c.treasury(t) as u32).u32(c.unrest(t));
     }
     let in_use = world.town_count();
@@ -526,7 +526,7 @@ fn measure(
         town_endings,
         ending_years: (0..in_use).map(|t| ever[t].first).collect(),
         ending,
-        era_laws: (0..TOWN_COUNT)
+        era_laws: (0..world.town_count())
             .map(|t| c.era_law_ids(t).iter().map(|s| s.to_string()).collect())
             .collect(),
         era_final: c.current_era().map(|(id, _)| id),
@@ -534,7 +534,7 @@ fn measure(
         discoveries_lost: c.discovery_totals().map_or(0, |t| t.lost),
         literacy_permille: c.island_literacy_permille(world).unwrap_or(0),
         town_techniques: if c.discoveries_enabled() {
-            (0..TOWN_COUNT).map(|t| c.techniques(t)).collect()
+            (0..world.town_count()).map(|t| c.techniques(t)).collect()
         } else {
             Vec::new()
         },
