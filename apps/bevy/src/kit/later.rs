@@ -106,60 +106,60 @@ pub const MODELS: &[Model] = &[
     Model {
         id: "prop_steamer",
         nombre: "Vapor",
-        build: |b| ship(b, 1),
+        build: |b| ship(b, 2),
     },
     Model {
         id: "prop_motor_ship",
         nombre: "Motonave",
-        build: |b| ship(b, 2),
+        build: |b| ship(b, 3),
     },
     Model {
         id: "prop_electric_ship",
         nombre: "Barco eléctrico",
-        build: |b| ship(b, 3),
-    },
-    Model {
-        id: "era1_farm",
-        nombre: "Granja de ladrillo",
-        build: |b| farm(b, 1),
+        build: |b| ship(b, 6),
     },
     Model {
         id: "era2_farm",
-        nombre: "Nave agrícola",
+        nombre: "Granja de ladrillo",
         build: |b| farm(b, 2),
     },
     Model {
         id: "era3_farm",
-        nombre: "Granja de invernadero",
+        nombre: "Nave agrícola",
         build: |b| farm(b, 3),
     },
     Model {
-        id: "era1_fishing_hut",
-        nombre: "Lonja de ladrillo",
-        build: |b| fishery(b, 1),
+        id: "era6_farm",
+        nombre: "Granja de invernadero",
+        build: |b| farm(b, 6),
     },
     Model {
         id: "era2_fishing_hut",
-        nombre: "Lonja con cámara fría",
+        nombre: "Lonja de ladrillo",
         build: |b| fishery(b, 2),
     },
     Model {
         id: "era3_fishing_hut",
-        nombre: "Criadero marino",
+        nombre: "Lonja con cámara fría",
         build: |b| fishery(b, 3),
     },
     Model {
-        id: "era1_flood_house",
+        id: "era6_fishing_hut",
+        nombre: "Criadero marino",
+        build: |b| fishery(b, 6),
+    },
+    Model {
+        id: "era2_flood_house",
         nombre: "Casa de ladrillo inundada",
         build: |b| flooded(b, "building_house_brick"),
     },
     Model {
-        id: "era2_flood_house",
+        id: "era3_flood_house",
         nombre: "Casa moderna inundada",
         build: |b| flooded(b, "building_house_modern"),
     },
     Model {
-        id: "era3_flood_house",
+        id: "era6_flood_house",
         nombre: "Casa solar inundada",
         build: |b| flooded(b, "building_house_eco"),
     },
@@ -190,7 +190,7 @@ fn wheel(b: &mut Builder, x: f32, z: f32, r: f32, wide: f32) {
 }
 
 /// A panel tilted to the sun: `at` is the middle of its lower edge.
-fn panel(b: &mut Builder, at: Point, wide: f32, deep: f32, rise: f32) {
+pub(super) fn panel(b: &mut Builder, at: Point, wide: f32, deep: f32, rise: f32) {
     let (glass, rim) = (b.color("muted_blue"), b.color("rock_light"));
     let half = wide / 2.0;
     card(
@@ -212,7 +212,7 @@ fn panel(b: &mut Builder, at: Point, wide: f32, deep: f32, rise: f32) {
 }
 
 /// A small light that goes on and off.
-fn blink(b: &mut Builder, at: Point, beat: f32) {
+pub(super) fn blink(b: &mut Builder, at: Point, beat: f32) {
     let lit = if b.wave(beat) > -0.2 {
         b.color("pale_gold")
     } else {
@@ -720,8 +720,8 @@ fn grain_box(b: &mut Builder) {
 /// The ship that carries a cargo, as big as the sailing boat it takes the place of.
 fn ship(b: &mut Builder, look: u8) {
     let paint = match look {
-        1 => ["warm_charcoal", "soft_black", "cloth_madder", "wood_mid"],
-        2 => ["cloth_indigo", "cloth_indigo_dark", "bone", "rock_light"],
+        2 => ["warm_charcoal", "soft_black", "cloth_madder", "wood_mid"],
+        3 => ["cloth_indigo", "cloth_indigo_dark", "bone", "rock_light"],
         _ => ["bone", "plaster_shadow", "water_shallow", "plaster_shadow"],
     };
     let paint = paint.map(|name| b.color(name));
@@ -733,7 +733,7 @@ fn ship(b: &mut Builder, look: u8) {
         b.color("window_glass"),
     );
     match look {
-        1 => {
+        2 => {
             // A deckhouse, a tall funnel that smokes and a mast.
             let (funnel, band, mast) = (
                 b.color("soft_black"),
@@ -758,7 +758,7 @@ fn ship(b: &mut Builder, look: u8) {
             b.beam([0.05, d * 0.5, 0.0], [0.05, 0.12, 0.0], 0.004, mast);
             b.beam([0.05, 0.12, 0.0], [0.088, d, 0.0], 0.0016, mast);
         }
-        2 => {
+        3 => {
             // The bridge aft, containers on the deck and a radar that turns.
             b.block(
                 [-0.056, d * 0.6, 0.0],
@@ -833,7 +833,7 @@ fn ship(b: &mut Builder, look: u8) {
 /// The farmhouse a founder orders, as its era builds it.
 fn farm(b: &mut Builder, look: u8) {
     match look {
-        1 => {
+        2 => {
             // A brick barn under slate, a wide door, and bales outside.
             let (wall, roof) = (b.color("terracotta"), b.color("rock_mid"));
             let size = [0.2, 0.1, 0.13];
@@ -846,7 +846,7 @@ fn farm(b: &mut Builder, look: u8) {
             }
             set(b, "prop_square_bales", [0.14, 0.0, 0.07], 0.4, 0.8);
         }
-        2 => {
+        3 => {
             // A metal shed with a rolling door, a silo and the tractor before it.
             let (wall, roof, rib) = (
                 b.color("rock_light"),
@@ -904,8 +904,8 @@ fn farm(b: &mut Builder, look: u8) {
 /// The fishery on its pier, as its era builds it.
 fn fishery(b: &mut Builder, look: u8) {
     let (leg, deck, plank) = match look {
-        1 => ("wood_dark", "wood_mid", "wood_light"),
-        2 => ("rock_dark", "rock_mid", "rock_light"),
+        2 => ("wood_dark", "wood_mid", "wood_light"),
+        3 => ("rock_dark", "rock_mid", "rock_light"),
         _ => ("rock_light", "plaster_shadow", "bone"),
     };
     let (leg, deck, plank) = (b.color(leg), b.color(deck), b.color(plank));
@@ -926,7 +926,7 @@ fn fishery(b: &mut Builder, look: u8) {
     let at = [-0.03, floor, -0.02];
     let z = at[2] + 0.054;
     match look {
-        1 => {
+        2 => {
             let (wall, roof) = (b.color("terracotta"), b.color("rock_mid"));
             let size = [0.13, 0.08, 0.1];
             b.block(at, 0.0, size, wall, None);
@@ -967,7 +967,7 @@ fn fishery(b: &mut Builder, look: u8) {
                 Some(crate_wood),
             );
         }
-        2 => {
+        3 => {
             let (wall, trim, fan) = (
                 b.color("bone"),
                 b.color("cloth_indigo"),
@@ -1049,7 +1049,7 @@ fn fishery(b: &mut Builder, look: u8) {
 }
 
 /// A house of its era with the river up to its windows.
-fn flooded(b: &mut Builder, house: &str) {
+pub(super) fn flooded(b: &mut Builder, house: &str) {
     let (deep, top, foam): (Color, Color, Color) = (
         b.color("water_mid"),
         b.color("water_shallow"),

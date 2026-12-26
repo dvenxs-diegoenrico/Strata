@@ -9,6 +9,7 @@ use strata_sim::demo_world::{World, MAX_TOWNS};
 use strata_sim::terrain::Terrain;
 
 use crate::kit;
+use crate::kit::forms::AGRARIAN;
 use crate::look::ToonMaterial;
 use crate::palette::Palette;
 use crate::relief::{scatter, ReliefMesh};
@@ -339,7 +340,7 @@ pub fn mesh(
             let at = scenery::tile_point(terrain, tile);
             let yaw = turn(tile);
             // What moves in a town's work moves here too: the sails of the mill turn.
-            let moving = step.filter(|_| MOVING.contains(&id) || houses.look > 0);
+            let moving = step.filter(|_| MOVING.contains(&id) || houses.look != AGRARIAN);
             // A town's work is housed as its era builds.
             let drawn = kit::forms::in_look(id, houses.look);
             kit::place(&mut out, stock.get_at(drawn, "", &[], moving), at, yaw);
@@ -465,11 +466,20 @@ fn show_yards(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::kit::forms::LOOKS;
     use crate::kit::{bounds, build, find, metres};
     use strata_sim::demo_world::TOWN_COUNT;
 
     fn island() -> (Sim, Palette) {
         (Sim::new(42), Palette::load().unwrap())
+    }
+
+    /// The houses of an island drawn as the agrarian era has them, with the kit's own models.
+    fn agrarian(world: &strata_sim::demo_world::World) -> Houses {
+        Houses {
+            look: AGRARIAN,
+            ..Houses::of(world)
+        }
     }
 
     #[test]
@@ -610,7 +620,7 @@ mod tests {
         let (sim, palette) = island();
         let world = sim.world();
         let terrain = world.campaign().unwrap().terrain();
-        let (climate, houses) = (Climate::of(world), Houses::of(world));
+        let (climate, houses) = (Climate::of(world), agrarian(world));
         let settled: Vec<usize> = (0..TOWN_COUNT)
             .filter(|&town| climate.settled[town])
             .collect();
@@ -683,7 +693,7 @@ mod tests {
         let (sim, palette) = island();
         let world = sim.world();
         let terrain = world.campaign().unwrap().terrain();
-        let (climate, houses) = (Climate::of(world), Houses::of(world));
+        let (climate, houses) = (Climate::of(world), agrarian(world));
         let light = Yard {
             lighthouse: true,
             ..Yard::default()
@@ -729,7 +739,7 @@ mod tests {
         let (sim, palette) = island();
         let world = sim.world();
         let terrain = world.campaign().unwrap().terrain();
-        let (climate, houses) = (Climate::of(world), Houses::of(world));
+        let (climate, houses) = (Climate::of(world), agrarian(world));
         let mut yards = Yards::default();
         let town = (0..TOWN_COUNT).find(|&town| climate.settled[town]).unwrap();
         yards.towns[town].mill = true;
@@ -797,7 +807,7 @@ mod tests {
         let sim = crate::sim::Sim::new(42);
         let world = sim.world();
         let terrain = world.campaign().unwrap().terrain();
-        let (climate, houses) = (Climate::of(world), Houses::of(world));
+        let (climate, houses) = (Climate::of(world), agrarian(world));
         let palette = Palette::load().unwrap();
         let town = (0..TOWN_COUNT).find(|&town| climate.settled[town]).unwrap();
         let mut yards = Yards::default();
@@ -871,8 +881,8 @@ mod tests {
         let mut forms = std::collections::BTreeSet::new();
         for base in CHANGING {
             assert!(find(base).is_some(), "{base}");
-            assert_eq!(in_look(base, 0), base);
-            for look in 1..4 {
+            assert_eq!(in_look(base, AGRARIAN), base);
+            for look in (0..LOOKS).filter(|&look| look != AGRARIAN) {
                 let id = in_look(base, look);
                 assert_ne!(id, base, "{base} has no form in look {look}");
                 assert!(find(id).is_some(), "{id}");
@@ -887,9 +897,9 @@ mod tests {
                     );
                 }
             }
-            assert_eq!(in_look(base, 9), in_look(base, 3));
+            assert_eq!(in_look(base, 9), in_look(base, LOOKS - 1));
         }
-        assert_eq!(forms.len(), CHANGING.len() * 3);
+        assert_eq!(forms.len(), CHANGING.len() * 6);
         // A chapel and a lighthouse outlast the eras as they are, and so does what has no form.
         for id in [
             "building_chapel",
@@ -907,22 +917,24 @@ mod tests {
         let (sim, _) = island();
         let world = sim.world();
         let terrain = world.campaign().unwrap().terrain();
-        let (climate, houses) = (Climate::of(world), Houses::of(world));
+        let (climate, houses) = (Climate::of(world), agrarian(world));
         let full = Yards::everywhere(Yard::FULL);
         let mut yards = Vec::new();
         let mut halls = Vec::new();
-        for look in 0..4 {
+        for look in 0..LOOKS {
             let now = Houses { look, ..houses };
             yards.push(mesh(terrain, &palette, &climate, &now, &full, None));
             halls.push(scenery::towns(terrain, &palette, &climate, &now));
         }
         assert!(yards.windows(2).all(|pair| pair[0] != pair[1]));
         assert!(halls.windows(2).all(|pair| pair[0] != pair[1]));
-        // What turns keeps turning in the later looks.
-        let later = Houses { look: 3, ..houses };
-        assert_ne!(
-            mesh(terrain, &palette, &climate, &later, &full, Some(1)),
-            mesh(terrain, &palette, &climate, &later, &full, Some(5))
-        );
+        // What turns keeps turning in every look.
+        for look in 0..LOOKS {
+            let later = Houses { look, ..houses };
+            assert_ne!(
+                mesh(terrain, &palette, &climate, &later, &full, Some(1)),
+                mesh(terrain, &palette, &climate, &later, &full, Some(5))
+            );
+        }
     }
 }

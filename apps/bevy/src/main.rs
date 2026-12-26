@@ -198,7 +198,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             "--catalogo" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.catalog = Some(View::from_key(&value).ok_or(
-                    "--catalogo: personajes, poses, naturaleza, edificios, herramientas, objetos, desastres, terrenos, animales, edades, parajes, tecnicas, eras, enseres, atuendos o escala",
+                    "--catalogo: personajes, poses, naturaleza, edificios, herramientas, objetos, desastres, terrenos, animales, edades, parajes, tecnicas, eras, enseres, origenes, internet, automatizacion, atuendos o escala",
                 )?);
                 // The models are judged flat: no blur, vignette or cloud shade unless asked for.
                 target.hd = false;
@@ -243,8 +243,8 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                 let look = value
                     .parse::<u8>()
                     .ok()
-                    .filter(|look| (1..=4).contains(look))
-                    .ok_or("--era espera 1, 2, 3 o 4: el aspecto de las eras 1-2, 3, 4-5 o 6-7")?;
+                    .filter(|look| (1..=7).contains(look))
+                    .ok_or("--era espera de 1 (Orígenes) a 7 (Horizonte): el aspecto de esa era")?;
                 strata_bevy::scenery::preview_look(look - 1);
             }
             "--crisis" | "--oficios" | "--cargar" => {
@@ -286,7 +286,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-4]",
+                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7]",
                 )
             }
         }

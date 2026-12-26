@@ -31,6 +31,8 @@ struct Look {
     hair: &'static str,
     /// Cloth family of the palette (`indigo`, `madder`, `ochre`...): the shirt or robe.
     cloth: &'static str,
+    /// The dye the household wears: the cord of the first era keeps it over undyed wool.
+    dye: &'static str,
     legs: &'static str,
     hat: Hat,
     /// Color of the hat, hood or scarf.
@@ -47,8 +49,9 @@ struct Look {
     age: u32,
     /// One piece of working cloth from neck to ankle, with nothing of the era's over it.
     overall: bool,
-    /// How the era dresses (`scenery::look_of`): 0 tunics, 1 waistcoats and long dresses,
-    /// 2 jackets and collars, 3 the one-piece suits of the last eras.
+    /// How the era dresses (`scenery::look_of`): 0 undyed wool and pelts, 1 tunics, 2 waistcoats
+    /// and long dresses, 3 jackets and collars, 4 hooded tops and jeans, 5 white tabards, 6 the
+    /// one-piece suits of the last era.
     era: u8,
     /// Hurt in an accident: a bandage round the head and an arm in a sling.
     wounded: bool,
@@ -63,6 +66,7 @@ const PLAIN: Look = Look {
     skin: "c",
     hair: "hair_brown",
     cloth: "undyed",
+    dye: "undyed",
     legs: "cloth_charcoal",
     hat: Hat::None,
     hat_color: "thatch_mid",
@@ -73,7 +77,7 @@ const PLAIN: Look = Look {
     size: 1.0,
     age: 30,
     overall: false,
-    era: 0,
+    era: 1,
     wounded: false,
     carries: false,
     tool: None,
@@ -220,7 +224,7 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
     let cloth_dark = b.color(&format!("cloth_{}_dark", look.cloth));
     let cloth_light = b.color(&format!("cloth_{}_light", look.cloth));
     // In the last eras people wear one piece, of one color from neck to ankle.
-    let legs = if (look.era >= 3 || look.overall) && !look.robe {
+    let legs = if (look.era >= 6 || look.overall) && !look.robe {
         b.color(&format!("cloth_{}", look.cloth))
     } else {
         b.color(look.legs)
@@ -353,14 +357,25 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             cloth,
         );
     }
-    if look.apron.is_none() && !look.robe && look.era == 0 {
+    if look.apron.is_none() && !look.robe && look.era == 1 {
         solid(b, -1.45, 5.7, 1.45, 1.2, 1.0, 0.2, cloth_dark);
         solid(b, -1.45, 6.55, 1.47, 1.3, 0.2, 0.2, cloth_light);
     }
     // What the era wears over the shirt.
     if look.apron.is_none() && !look.overall {
         match look.era {
-            1 if !look.robe => {
+            0 => {
+                // A pelt over one shoulder, and a cord in the household's dye: the wool itself
+                // is as it came off the sheep.
+                let (pelt, fur) = (b.color("wood_mid"), b.color("wood_light"));
+                solid(b, -1.3, 6.6, 0.0, 3.0, 2.5, 3.4, pelt);
+                solid(b, 0.3, 7.7, 0.0, 5.2, 1.3, 3.3, pelt);
+                solid(b, -1.5, 6.1, 1.55, 2.2, 0.6, 0.35, fur);
+                let cord = b.color(&format!("cloth_{}", look.dye));
+                solid(b, 0.0, 4.4, 0.0, 4.9, 0.7, 3.2, cord);
+                solid(b, 1.0, 3.2, 1.55, 0.5, 1.4, 0.3, cord);
+            }
+            2 if !look.robe => {
                 // A dark waistcoat, open over the shirt, and a neckerchief.
                 let (vest, knot) = (b.color("warm_charcoal"), b.color("cloth_madder"));
                 for side in [-1.0, 1.0] {
@@ -368,12 +383,12 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
                 }
                 solid(b, 0.0, 8.5, 1.5, 1.5, 0.55, 0.3, knot);
             }
-            1 => {
+            2 => {
                 // A shawl over the shoulders of the long dress.
                 let shawl = b.color("cloth_undyed");
                 solid(b, 0.0, 7.6, 0.0, 5.6, 1.5, 3.3, shawl);
             }
-            2 => {
+            3 => {
                 // A jacket with lapels over a white collar; men wear a tie.
                 let (collar, tie) = (b.color("bone"), b.color("cloth_madder"));
                 for side in [-1.0, 1.0] {
@@ -384,7 +399,32 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
                     solid(b, 0.0, 6.2, 1.5, 0.5, 2.6, 0.25, tie);
                 }
             }
-            3.. => {
+            4 => {
+                // The hood of the top lies on the back, its cords hang in front, and a bag
+                // strap crosses the chest.
+                let (cord, strap) = (b.color("bone"), b.color("warm_charcoal"));
+                solid(b, 0.0, 8.0, -1.5, 3.6, 1.5, 1.5, cloth_dark);
+                solid(b, 0.0, 8.6, 1.25, 2.6, 0.6, 0.7, cloth_light);
+                for side in [-1.0, 1.0] {
+                    solid(b, side * 0.6, 6.9, 1.5, 0.25, 1.7, 0.25, cord);
+                }
+                solid(b, 0.0, 4.6, 1.45, 2.6, 1.3, 0.25, cloth_dark);
+                b.beam(
+                    [2.0 * k, (4.8 + bob) * k, 1.7 * k],
+                    [-2.0 * k, (9.0 + bob) * k, 1.5 * k],
+                    0.5 * k,
+                    strap,
+                );
+            }
+            5 => {
+                // A white tabard over the dyed sleeves, with a line of light down its middle
+                // and round the collar.
+                let (white, light) = (b.color("bone"), b.color("water_shallow"));
+                solid(b, 0.0, 4.2, 0.0, 4.2, 4.6, 3.35, white);
+                solid(b, 0.0, 4.4, 1.7, 0.35, 4.2, 0.2, light);
+                solid(b, 0.0, 8.8, 0.0, 3.1, 0.6, 2.9, light);
+            }
+            6.. => {
                 // A seam of light down each side and a mark on the breast.
                 let (seam, mark) = (b.color("water_foam"), b.color("pale_gold"));
                 for side in [-1.0, 1.0] {
@@ -833,6 +873,7 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
         skin: who.skin,
         hair: who.hair,
         cloth: who.cloth,
+        dye: who.cloth,
         long_hair: who.female,
         size: who.size,
         age: who.age,
@@ -879,65 +920,130 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
     // apron becomes overalls and a spanner under a hard hat; the healer's scarf and mortar
     // become a nurse's cap and a doctor's bag, then a white coat; the priest lays down the
     // hood and the staff for a cassock, a black hat and a book, then goes
-    // bareheaded, and at last wears undyed cloth.
+    // bareheaded, and at last wears undyed cloth. Before all that, everyone wears undyed wool.
+    match who.era {
+        0 => (look.cloth, look.legs) = ("undyed", "wood_mid"),
+        4 => look.legs = "cloth_indigo_dark",
+        5 => look.legs = "plaster_shadow",
+        _ => {}
+    }
     if !who.field {
         match (who.trade, who.era) {
-            (Trade::Commerce, 1) => {
+            // The first trades: what is worn is hide and fur, and little else tells them apart.
+            (Trade::Commerce, 0) => {
+                look.hat = Hat::Scarf;
+                look.hat_color = "wood_light";
+                // What there is to swap goes in a bundle: nobody casts brass yet.
+                look.tool = Some((tools::bundle, 5.9));
+            }
+            (Trade::Craft, 0) => look.apron = Some("wood_mid"),
+            (Trade::Medicine, 0) => {
+                look.hat_color = "cloth_moss";
+                look.apron = Some("cloth_undyed_light");
+            }
+            (Trade::Faith, 0) => look.hat_color = "wood_dark",
+            (Trade::Commerce, 2) => {
                 look.hat = Hat::Cap;
                 look.hat_color = "soft_black";
                 look.tool = Some((tools::ledger, 3.0));
             }
-            (Trade::Commerce, 2) => {
+            (Trade::Commerce, 3) => {
                 look.hat = Hat::None;
                 look.tool = Some((tools::briefcase, 3.1));
             }
-            (Trade::Commerce, 3..) => {
+            (Trade::Commerce, 4 | 5) => {
+                look.hat = Hat::None;
+                look.tool = Some((tools::tablet, 2.6));
+                if who.era == 4 {
+                    look.legs = "cloth_charcoal";
+                }
+            }
+            (Trade::Commerce, 6..) => {
                 look.hat = Hat::None;
                 look.tool = Some((tools::tablet, 2.6));
             }
-            (Trade::Craft, 1) => {
+            (Trade::Craft, 2) => {
                 look.hat = Hat::Cap;
                 look.hat_color = "warm_charcoal";
                 look.apron = Some("cloth_charcoal");
                 look.tool = Some((tools::wrench, 3.0));
             }
-            (Trade::Craft, 2) => {
+            (Trade::Craft, 3) => {
                 look.hat = Hat::Helmet;
                 look.hat_color = "pale_gold";
                 look.apron = None;
                 look.overall = true;
                 look.tool = Some((tools::wrench, 3.0));
             }
-            (Trade::Craft, 3..) => {
+            (Trade::Craft, 4) => {
+                // A bright vest over the hooded top, and the helmet still.
+                look.hat = Hat::Helmet;
+                look.hat_color = "bone";
+                look.apron = Some("pale_gold");
+                look.tool = Some((tools::wrench, 3.0));
+            }
+            (Trade::Craft, 5) => {
+                look.hat = Hat::Helmet;
+                look.hat_color = "bone";
+                look.apron = None;
+                look.carries = true;
+                look.tool = Some((tools::tablet, 2.6));
+            }
+            (Trade::Craft, 6..) => {
                 look.hat = Hat::None;
                 look.apron = None;
                 look.carries = true;
                 look.tool = Some((tools::tablet, 2.6));
             }
-            (Trade::Medicine, 1) => {
+            (Trade::Medicine, 2) => {
                 look.tool = Some((tools::bag, 3.2));
             }
-            (Trade::Medicine, 2) => {
+            (Trade::Medicine, 3) => {
                 look.hat = Hat::None;
                 look.tool = Some((tools::bag, 3.2));
             }
-            (Trade::Medicine, 3..) => {
+            (Trade::Medicine, 4) => {
+                // One piece of green cloth, as in a ward.
+                look.hat = Hat::None;
+                look.apron = None;
+                look.overall = true;
+                look.cloth = "moss";
+                look.tool = Some((tools::tablet, 2.6));
+            }
+            (Trade::Medicine, 5) => {
+                look.hat = Hat::Scarf;
+                look.hat_color = "bone";
+                look.apron = Some("bone");
+                look.legs = "bone";
+                look.tool = Some((tools::tablet, 2.6));
+            }
+            (Trade::Medicine, 6..) => {
                 look.hat = Hat::None;
                 look.apron = None;
                 look.tool = Some((tools::tablet, 2.6));
             }
-            (Trade::Faith, 1) => {
+            (Trade::Faith, 2) => {
                 // A black cassock and hat, and the book already in place of the staff.
                 look.hat = Hat::Cap;
                 look.hat_color = "soft_black";
                 look.cloth = "charcoal";
                 look.tool = Some((tools::ledger, 3.0));
             }
-            (Trade::Faith, 2) => {
+            (Trade::Faith, 3) => {
                 look.hat = Hat::None;
                 look.tool = Some((tools::ledger, 3.0));
             }
-            (Trade::Faith, 3..) => {
+            (Trade::Faith, 4) => {
+                // The robe over whatever they came in, and the book again.
+                look.hat = Hat::None;
+                look.cloth = "charcoal";
+                look.tool = Some((tools::ledger, 3.0));
+            }
+            (Trade::Faith, 5) => {
+                look.hat = Hat::None;
+                look.tool = Some((tools::tablet, 2.6));
+            }
+            (Trade::Faith, 6..) => {
                 // A robe of undyed cloth, and the scriptures on a tablet.
                 look.hat = Hat::None;
                 look.cloth = "undyed";
@@ -948,7 +1054,7 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
     }
     // The era dresses whoever their trade does not: in the industrial one men wear a flat cap
     // and women a long dress and a headscarf; later, heads go bare.
-    if who.era == 1 && who.trade == Trade::None && !who.field && who.size > 0.9 {
+    if who.era == 2 && who.trade == Trade::None && !who.field && who.size > 0.9 {
         if who.female {
             look.robe = true;
             look.hat = Hat::Scarf;
@@ -1599,7 +1705,7 @@ const SAMPLE: Villager = Villager {
     trade: Trade::None,
     field: false,
     holds: Hold::Own,
-    era: 0,
+    era: 1,
     age: 30,
     wounded: false,
 };
@@ -1714,64 +1820,139 @@ fn dressed(b: &mut Builder, era: u8, female: bool) {
 /// The four trades as each later era dresses them.
 pub const OUTFITS: &[Model] = &[
     Model {
-        id: "outfit_merchant_1",
-        nombre: "Mercader · industrial",
-        build: |b| outfit(b, Trade::Commerce, 1),
+        id: "outfit_merchant_0",
+        nombre: "Mercader · orígenes",
+        build: |b| outfit(b, Trade::Commerce, 0),
     },
     Model {
         id: "outfit_merchant_2",
-        nombre: "Mercader · red",
+        nombre: "Mercader · industrial",
         build: |b| outfit(b, Trade::Commerce, 2),
     },
     Model {
         id: "outfit_merchant_3",
-        nombre: "Mercader · horizonte",
+        nombre: "Mercader · electricidad",
         build: |b| outfit(b, Trade::Commerce, 3),
     },
     Model {
-        id: "outfit_smith_1",
-        nombre: "Artesano · industrial",
-        build: |b| outfit(b, Trade::Craft, 1),
+        id: "outfit_merchant_4",
+        nombre: "Mercader · internet",
+        build: |b| outfit(b, Trade::Commerce, 4),
+    },
+    Model {
+        id: "outfit_merchant_5",
+        nombre: "Mercader · automatización",
+        build: |b| outfit(b, Trade::Commerce, 5),
+    },
+    Model {
+        id: "outfit_merchant_6",
+        nombre: "Mercader · horizonte",
+        build: |b| outfit(b, Trade::Commerce, 6),
+    },
+    Model {
+        id: "outfit_smith_0",
+        nombre: "Artesano · orígenes",
+        build: |b| outfit(b, Trade::Craft, 0),
     },
     Model {
         id: "outfit_smith_2",
-        nombre: "Artesano · red",
+        nombre: "Artesano · industrial",
         build: |b| outfit(b, Trade::Craft, 2),
     },
     Model {
         id: "outfit_smith_3",
-        nombre: "Artesano · horizonte",
+        nombre: "Artesano · electricidad",
         build: |b| outfit(b, Trade::Craft, 3),
     },
     Model {
-        id: "outfit_healer_1",
-        nombre: "Sanadora · industrial",
-        build: |b| outfit(b, Trade::Medicine, 1),
+        id: "outfit_smith_4",
+        nombre: "Artesano · internet",
+        build: |b| outfit(b, Trade::Craft, 4),
+    },
+    Model {
+        id: "outfit_smith_5",
+        nombre: "Artesano · automatización",
+        build: |b| outfit(b, Trade::Craft, 5),
+    },
+    Model {
+        id: "outfit_smith_6",
+        nombre: "Artesano · horizonte",
+        build: |b| outfit(b, Trade::Craft, 6),
+    },
+    Model {
+        id: "outfit_healer_0",
+        nombre: "Sanadora · orígenes",
+        build: |b| outfit(b, Trade::Medicine, 0),
     },
     Model {
         id: "outfit_healer_2",
-        nombre: "Sanadora · red",
+        nombre: "Sanadora · industrial",
         build: |b| outfit(b, Trade::Medicine, 2),
     },
     Model {
         id: "outfit_healer_3",
-        nombre: "Sanadora · horizonte",
+        nombre: "Sanadora · electricidad",
         build: |b| outfit(b, Trade::Medicine, 3),
     },
     Model {
-        id: "outfit_priest_1",
-        nombre: "Sacerdote · industrial",
-        build: |b| outfit(b, Trade::Faith, 1),
+        id: "outfit_healer_4",
+        nombre: "Sanadora · internet",
+        build: |b| outfit(b, Trade::Medicine, 4),
+    },
+    Model {
+        id: "outfit_healer_5",
+        nombre: "Sanadora · automatización",
+        build: |b| outfit(b, Trade::Medicine, 5),
+    },
+    Model {
+        id: "outfit_healer_6",
+        nombre: "Sanadora · horizonte",
+        build: |b| outfit(b, Trade::Medicine, 6),
+    },
+    Model {
+        id: "outfit_priest_0",
+        nombre: "Sacerdote · orígenes",
+        build: |b| outfit(b, Trade::Faith, 0),
     },
     Model {
         id: "outfit_priest_2",
-        nombre: "Sacerdote · red",
+        nombre: "Sacerdote · industrial",
         build: |b| outfit(b, Trade::Faith, 2),
     },
     Model {
         id: "outfit_priest_3",
-        nombre: "Sacerdote · horizonte",
+        nombre: "Sacerdote · electricidad",
         build: |b| outfit(b, Trade::Faith, 3),
+    },
+    Model {
+        id: "outfit_priest_4",
+        nombre: "Sacerdote · internet",
+        build: |b| outfit(b, Trade::Faith, 4),
+    },
+    Model {
+        id: "outfit_priest_5",
+        nombre: "Sacerdote · automatización",
+        build: |b| outfit(b, Trade::Faith, 5),
+    },
+    Model {
+        id: "outfit_priest_6",
+        nombre: "Sacerdote · horizonte",
+        build: |b| outfit(b, Trade::Faith, 6),
+    },
+    Model {
+        id: "outfit_neighbour_0",
+        nombre: "Vecino · orígenes",
+        build: |b| outfit(b, Trade::None, 0),
+    },
+    Model {
+        id: "outfit_neighbour_4",
+        nombre: "Vecino · internet",
+        build: |b| outfit(b, Trade::None, 4),
+    },
+    Model {
+        id: "outfit_neighbour_5",
+        nombre: "Vecino · automatización",
+        build: |b| outfit(b, Trade::None, 5),
     },
 ];
 

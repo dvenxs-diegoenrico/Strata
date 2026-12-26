@@ -202,6 +202,14 @@ pub fn paint(terrain: &Terrain, palette: &Palette, climate: &Climate, index: usi
     let Some(ground) = palette.biome(tile.biome) else {
         return beach(&palette.beach);
     };
+    if town.is_some() && !climate.paved {
+        return Paint {
+            top: swatch(palette, "soil_light"),
+            side: ground.side,
+            sprite: BEACH,
+            kind: BARE,
+        };
+    }
     if town.is_some() {
         return Paint {
             top: palette.town.top(rise),

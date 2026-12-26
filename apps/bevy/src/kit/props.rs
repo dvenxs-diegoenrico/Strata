@@ -1924,7 +1924,7 @@ fn streetlamp(b: &mut Builder) {
 }
 
 /// How high a bench's seat is, whatever it is made of: a figure sits on it at this height.
-const SEAT: f32 = 0.02;
+pub(super) const SEAT: f32 = 0.02;
 
 /// The pump that took the well's place: an iron column with a long handle that works up and
 /// down, a spout, and a stone trough that the water falls into.
@@ -2022,7 +2022,7 @@ fn water_station(b: &mut Builder) {
 }
 
 /// The plank of a bench at seat height, with a back behind it.
-fn seat(b: &mut Builder, long: f32, color: Color, back: Option<Color>) {
+pub(super) fn seat(b: &mut Builder, long: f32, color: Color, back: Option<Color>) {
     b.block(
         [0.0, SEAT, 0.0],
         0.0,

@@ -1,9 +1,11 @@
-//! The town hall and the buildings of a town's work as each later era builds them. The first
-//! look is the kit's own (`buildings`); here are the other three: brick and iron for the
-//! industrial era, concrete and glass for the broadcast and network eras, white walls, turf
-//! and panels for the last two. `forms::in_look` picks the one a town shows.
+//! The town hall and the buildings of a town's work as later eras build them. The agrarian look
+//! is the kit's own (`buildings`); here are brick and iron for the industrial era, concrete and
+//! glass for the electric one, and white walls, turf and panels for the last. The other three
+//! have a file each (`origins`, `network`, `automation`). `forms::in_look` picks the one a town
+//! shows.
 use super::buildings::{card, chimney, cylinder, door, front, hip, pane, roof_x, Drum};
 use super::disasters::smoke;
+use super::forms::AGRARIAN;
 use super::shapes::{ball, leafy};
 use super::works::portico;
 use super::{Builder, Model};
@@ -20,148 +22,139 @@ pub const CHANGING: [&str; 7] = [
     "building_school",
 ];
 
-/// The building named `era<look>_<name>`, or the building itself when it has no such form.
-/// `forms::in_look` is what the view asks.
+/// The building named `era<look>_<name>`, or the building itself in the agrarian look and when it
+/// has no such form. `forms::in_look` is what the view asks.
 pub(super) fn building_in_look(id: &'static str, look: u8) -> &'static str {
-    if look == 0 {
-        return id;
+    match id.strip_prefix("building_") {
+        Some(name) if look != AGRARIAN => {
+            super::find(&format!("era{look}_{name}")).map_or(id, |model| model.id)
+        }
+        _ => id,
     }
-    MODELS
-        .iter()
-        .chain(super::later::MODELS)
-        .map(|model| model.id)
-        .find(|era| {
-            era.strip_prefix("era")
-                .and_then(|rest| rest.split_once('_'))
-                .is_some_and(|(n, name)| {
-                    n == look.min(3).to_string() && id.strip_prefix("building_") == Some(name)
-                })
-        })
-        .unwrap_or(id)
 }
 
 pub const MODELS: &[Model] = &[
     Model {
-        id: "era1_civic",
-        nombre: "Casa consistorial",
-        build: |b| hall(b, 1),
-    },
-    Model {
         id: "era2_civic",
-        nombre: "Ayuntamiento moderno",
+        nombre: "Casa consistorial",
         build: |b| hall(b, 2),
     },
     Model {
         id: "era3_civic",
-        nombre: "Asamblea",
+        nombre: "Ayuntamiento moderno",
         build: |b| hall(b, 3),
     },
     Model {
-        id: "era1_market",
-        nombre: "Mercado de hierro",
-        build: |b| market(b, 1),
+        id: "era6_civic",
+        nombre: "Asamblea",
+        build: |b| hall(b, 6),
     },
     Model {
         id: "era2_market",
-        nombre: "Supermercado",
+        nombre: "Mercado de hierro",
         build: |b| market(b, 2),
     },
     Model {
         id: "era3_market",
-        nombre: "Mercado bajo placas",
+        nombre: "Supermercado",
         build: |b| market(b, 3),
     },
     Model {
-        id: "era1_workshop",
-        nombre: "Taller mecánico",
-        build: |b| workshop(b, 1),
+        id: "era6_market",
+        nombre: "Mercado bajo placas",
+        build: |b| market(b, 6),
     },
     Model {
         id: "era2_workshop",
-        nombre: "Taller",
+        nombre: "Taller mecánico",
         build: |b| workshop(b, 2),
     },
     Model {
         id: "era3_workshop",
-        nombre: "Taller de fabricación",
+        nombre: "Taller",
         build: |b| workshop(b, 3),
     },
     Model {
-        id: "era1_granary",
-        nombre: "Almacén de grano",
-        build: |b| granary(b, 1),
+        id: "era6_workshop",
+        nombre: "Taller de fabricación",
+        build: |b| workshop(b, 6),
     },
     Model {
         id: "era2_granary",
-        nombre: "Elevador de grano",
+        nombre: "Almacén de grano",
         build: |b| granary(b, 2),
     },
     Model {
         id: "era3_granary",
-        nombre: "Depósito climatizado",
+        nombre: "Elevador de grano",
         build: |b| granary(b, 3),
     },
     Model {
-        id: "era1_mill",
-        nombre: "Molino de vapor",
-        build: |b| mill(b, 1),
+        id: "era6_granary",
+        nombre: "Depósito climatizado",
+        build: |b| granary(b, 6),
     },
     Model {
         id: "era2_mill",
-        nombre: "Harinera",
+        nombre: "Molino de vapor",
         build: |b| mill(b, 2),
     },
     Model {
         id: "era3_mill",
-        nombre: "Molino eléctrico",
+        nombre: "Harinera",
         build: |b| mill(b, 3),
     },
     Model {
-        id: "era3_power",
+        id: "era6_mill",
+        nombre: "Molino eléctrico",
+        build: |b| mill(b, 6),
+    },
+    Model {
+        id: "era6_power",
         nombre: "Aerogenerador",
         build: turbine,
     },
     Model {
-        id: "era1_watchtower",
-        nombre: "Cuartelillo",
-        build: |b| watch(b, 1),
-    },
-    Model {
         id: "era2_watchtower",
-        nombre: "Puesto de guardia",
+        nombre: "Cuartelillo",
         build: |b| watch(b, 2),
     },
     Model {
         id: "era3_watchtower",
-        nombre: "Mástil de vigilancia",
+        nombre: "Puesto de guardia",
         build: |b| watch(b, 3),
     },
     Model {
-        id: "era1_school",
-        nombre: "Escuela de ladrillo",
-        build: |b| school(b, 1),
+        id: "era6_watchtower",
+        nombre: "Mástil de vigilancia",
+        build: |b| watch(b, 6),
     },
     Model {
         id: "era2_school",
-        nombre: "Colegio",
+        nombre: "Escuela de ladrillo",
         build: |b| school(b, 2),
     },
     Model {
         id: "era3_school",
-        nombre: "Aula abierta",
+        nombre: "Colegio",
         build: |b| school(b, 3),
+    },
+    Model {
+        id: "era6_school",
+        nombre: "Aula abierta",
+        build: |b| school(b, 6),
     },
 ];
 
 /// The walls, trim and roof of a look: brick and slate, concrete and tar, white and turf.
 fn stuff(b: &Builder, look: u8) -> ([f32; 4], [f32; 4], [f32; 4]) {
     match look {
-        1 => (
+        2 => (
             b.color("terracotta"),
             b.color("cloth_madder_dark"),
             b.color("rock_mid"),
         ),
-        2 => (
+        3 => (
             b.color("plaster_shadow"),
             b.color("rock_light"),
             b.color("rock_dark"),
@@ -202,7 +195,7 @@ fn green_roof(b: &mut Builder, size: [f32; 3], panels: usize) {
 }
 
 /// A flag on a pole that flies in the wind.
-fn flag(b: &mut Builder, foot: [f32; 3], high: f32, color: &str) {
+pub(super) fn flag(b: &mut Builder, foot: [f32; 3], high: f32, color: &str) {
     let (pole, cloth) = (b.color("rock_light"), b.color(color));
     b.beam(foot, [foot[0], foot[1] + high, foot[2]], 0.004, pole);
     let fly = 0.008 * b.wave(0.0);
@@ -222,7 +215,7 @@ fn hall(b: &mut Builder, look: u8) {
     let size = [0.34, 0.16, 0.22];
     let z = size[2] / 2.0 + 0.004;
     match look {
-        1 => {
+        2 => {
             // Brick and stone, a clock tower over the door and columns before it.
             b.block([0.0; 3], 0.0, size, wall, None);
             roof_x(b, [0.0; 3], size, 0.07, roof, trim);
@@ -280,7 +273,7 @@ fn hall(b: &mut Builder, look: u8) {
             portico(b, 0.13, z + 0.012, 0.12, 6);
             flag(b, [0.0, 0.37, z - 0.03], 0.08, "cloth_madder");
         }
-        2 => {
+        3 => {
             // Concrete and a wall of glass, a canopy on thin posts and a row of flags.
             b.block([0.0; 3], 0.0, size, wall, Some(roof));
             b.block(
@@ -373,7 +366,7 @@ fn market(b: &mut Builder, look: u8) {
     let size = [0.32, 0.12, 0.22];
     let z = size[2] / 2.0 + 0.004;
     match look {
-        1 => {
+        2 => {
             // An iron market hall: thin columns, glass between them, a roof with a lantern.
             let (iron, glass) = (b.color("rock_dark"), b.color("window_glass"));
             b.block([0.0; 3], 0.0, [size[0], 0.03, size[2]], wall, Some(trim));
@@ -399,7 +392,7 @@ fn market(b: &mut Builder, look: u8) {
             );
             door(b, [0.0, 0.0], [0.06, 0.09], z + 0.002, iron);
         }
-        2 => {
+        3 => {
             // A supermarket: a long box, a glass front, a sign over it and trolleys outside.
             b.block([0.0; 3], 0.0, size, wall, Some(roof));
             let (glass, sign, iron) = (
@@ -499,11 +492,11 @@ fn workshop(b: &mut Builder, look: u8) {
         0.0,
         size,
         wall,
-        if look == 1 { None } else { Some(trim) },
+        if look == 2 { None } else { Some(trim) },
     );
     let iron = b.color("rock_dark");
     match look {
-        1 => {
+        2 => {
             // A machine shop: a sawtooth of north lights, a short stack, a belt wheel turning.
             roof_x(b, [0.0; 3], size, 0.05, roof, trim);
             front(
@@ -544,7 +537,7 @@ fn workshop(b: &mut Builder, look: u8) {
                 b.color("bone"),
             );
         }
-        2 => {
+        3 => {
             // A garage: a roller door half up, a workbench inside, a sign and tyres outside.
             front(b, [-0.09, 0.03], [0.0, 0.085], z, b.color("soft_black"));
             let lift = 0.01 * b.wave(0.0).max(0.0);
@@ -605,7 +598,7 @@ fn workshop(b: &mut Builder, look: u8) {
 fn granary(b: &mut Builder, look: u8) {
     let (wall, trim, roof) = stuff(b, look);
     match look {
-        1 => {
+        2 => {
             // A brick grain store on a stone plinth, a hoist over its loading door.
             let size = [0.2, 0.16, 0.15];
             b.block([0.0; 3], 0.0, size, wall, None);
@@ -634,7 +627,7 @@ fn granary(b: &mut Builder, look: u8) {
                 ],
             );
         }
-        2 => {
+        3 => {
             // A grain elevator: concrete bins in a row and the head house over them.
             for x in [-0.07, 0.0, 0.07] {
                 Drum::new([x, 0.0, 0.0], [0.04, 0.04], 0.24, 10).draw(b, wall, Some(trim));
@@ -677,7 +670,7 @@ fn granary(b: &mut Builder, look: u8) {
 fn mill(b: &mut Builder, look: u8) {
     let (wall, trim, roof) = stuff(b, look);
     match look {
-        1 => {
+        2 => {
             // A steam mill: four floors of brick, small windows, a stack and sacks at the door.
             let size = [0.16, 0.26, 0.14];
             b.block([0.0; 3], 0.0, size, wall, None);
@@ -704,7 +697,7 @@ fn mill(b: &mut Builder, look: u8) {
                 );
             }
         }
-        2 => {
+        3 => {
             // A flour mill: a tall concrete block, a silo beside it and a pipe between them.
             b.block([-0.04, 0.0, 0.0], 0.0, [0.14, 0.3, 0.14], wall, Some(roof));
             for floor in 0..4 {
@@ -860,7 +853,7 @@ fn turbine(b: &mut Builder) {
 fn watch(b: &mut Builder, look: u8) {
     let (wall, trim, roof) = stuff(b, look);
     match look {
-        1 => {
+        2 => {
             // A guard house with a lookout turret, a lamp over the door and a barred window.
             let size = [0.16, 0.11, 0.13];
             b.block([0.0; 3], 0.0, size, wall, None);
@@ -896,7 +889,7 @@ fn watch(b: &mut Builder, look: u8) {
                 [lit; 3],
             );
         }
-        2 => {
+        3 => {
             // A concrete post with a glazed lookout on top and a siren that turns.
             b.block([0.0; 3], 0.0, [0.07, 0.26, 0.07], wall, Some(trim));
             b.block(
@@ -954,7 +947,7 @@ fn school(b: &mut Builder, look: u8) {
     let size = [0.3, 0.12, 0.17];
     let z = size[2] / 2.0 + 0.004;
     match look {
-        1 => {
+        2 => {
             // A brick school: tall windows, two doors, a bell cote and a railed yard.
             b.block([0.0; 3], 0.0, size, wall, None);
             roof_x(b, [0.0; 3], size, 0.07, roof, trim);
@@ -986,7 +979,7 @@ fn school(b: &mut Builder, look: u8) {
             }
             b.beam([-0.16, 0.03, z + 0.06], [0.16, 0.03, z + 0.06], 0.003, iron);
         }
-        2 => {
+        3 => {
             // A long low school: a band of windows, a porch, and a yard with a goal and a ball.
             b.block([0.0; 3], 0.0, size, wall, Some(roof));
             front(b, [-0.14, 0.14], [0.05, 0.095], z, b.color("window_glass"));

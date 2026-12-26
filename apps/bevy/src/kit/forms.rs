@@ -1,87 +1,214 @@
 //! The rule that nothing a town draws is left behind by its era. Every building and object the
-//! view sets down either has a form in each later look (`FORMS`, or a model named
-//! `era<look>_<name>`) or is listed in `TIMELESS` with the reason it outlasts the eras. The tests
+//! view sets down either has a form in each of the seven looks (`FORMS`, or a model named
+//! `era<look>_<name>` for each era but the second) or is listed in `TIMELESS` with the reason it outlasts the eras. The tests
 //! read the drawing code itself, so a new object that is in neither list fails the build.
 use super::eras;
 
-/// A thing of the first eras, and what stands in its place in the industrial look, the broadcast
-/// and network look, and the last one. Repeating a model says on purpose that it stays.
-pub const FORMS: &[(&str, [&str; 3])] = &[
+/// How many looks there are: one for each era of the simulation, by its index.
+pub const LOOKS: u8 = 7;
+/// The look the kit's own models are drawn in (`building_`, `prop_`): the second era.
+pub const AGRARIAN: u8 = 1;
+
+/// A thing as the kit draws it and what stands in its place in each era, first to last. The
+/// second is always the thing itself. Repeating a model says on purpose that it stays.
+pub const FORMS: &[(&str, [&str; LOOKS as usize])] = &[
     // The plaza, and the well of a hamlet.
     (
         "prop_well",
-        ["prop_pump", "prop_fountain", "prop_water_station"],
+        [
+            "prop_shadoof",
+            "prop_well",
+            "prop_pump",
+            "prop_fountain",
+            "prop_bottle_tap",
+            "prop_water_column",
+            "prop_water_station",
+        ],
     ),
     (
         "prop_bench",
         [
+            "prop_log_seat",
+            "prop_bench",
             "prop_bench_iron",
             "prop_bench_concrete",
+            "prop_bench_solar",
+            "prop_bench_module",
             "prop_bench_curved",
         ],
     ),
-    ("prop_stall", ["prop_kiosk", "prop_food_cart", "prop_pod"]),
+    (
+        "prop_stall",
+        [
+            "prop_barter_mat",
+            "prop_stall",
+            "prop_kiosk",
+            "prop_food_cart",
+            "prop_parcel_lockers",
+            "prop_vending_robot",
+            "prop_pod",
+        ],
+    ),
     (
         "prop_lamp",
-        ["prop_gaslamp", "prop_streetlamp", "prop_streetlamp"],
+        [
+            "prop_torch",
+            "prop_lamp",
+            "prop_gaslamp",
+            "prop_streetlamp",
+            "prop_plaza_screen",
+            "prop_light_column",
+            "prop_streetlamp",
+        ],
     ),
     // After gas, nobody warms their hands at a brazier.
     (
         "prop_brazier",
-        ["prop_brazier", "prop_streetlamp", "prop_streetlamp"],
+        [
+            "prop_campfire",
+            "prop_brazier",
+            "prop_brazier",
+            "prop_streetlamp",
+            "prop_plaza_screen",
+            "prop_light_column",
+            "prop_streetlamp",
+        ],
     ),
     (
         "prop_public_scale",
         [
+            "prop_stick_balance",
+            "prop_public_scale",
             "prop_platform_scale",
+            "prop_digital_scale",
+            "prop_digital_scale",
             "prop_digital_scale",
             "prop_digital_scale",
         ],
     ),
-    // The yards: washing, fuel for the hearth and what holds the water.
+    // The yards: washing, fuel for the hearth and what holds the water; then bicycles and drones.
     (
         "prop_laundry",
-        ["prop_laundry", "prop_rotary_line", "prop_drying_box"],
+        [
+            "prop_hide_frame",
+            "prop_laundry",
+            "prop_laundry",
+            "prop_rotary_line",
+            "prop_rotary_line",
+            "prop_drying_box",
+            "prop_drying_box",
+        ],
     ),
     (
         "prop_logpile",
-        ["prop_coal_box", "prop_gas_bottles", "prop_home_battery"],
+        [
+            "prop_brushwood",
+            "prop_logpile",
+            "prop_coal_box",
+            "prop_gas_bottles",
+            "prop_heat_pump",
+            "prop_home_battery",
+            "prop_home_battery",
+        ],
     ),
     (
         "prop_barrel",
-        ["prop_milk_churns", "prop_bins", "prop_rain_tank"],
+        [
+            "prop_clay_jars",
+            "prop_barrel",
+            "prop_milk_churns",
+            "prop_bins",
+            "prop_bicycles",
+            "prop_drone_box",
+            "prop_rain_tank",
+        ],
     ),
     // The fields and the granary.
     (
         "prop_scarecrow",
-        ["prop_scarecrow", "prop_bird_scarer", "prop_field_sensor"],
+        [
+            "prop_scarecrow",
+            "prop_scarecrow",
+            "prop_scarecrow",
+            "prop_bird_scarer",
+            "prop_field_sensor",
+            "prop_crop_drone",
+            "prop_field_sensor",
+        ],
     ),
     (
         "prop_haystack",
         [
+            "prop_sheaves",
+            "prop_haystack",
             "prop_square_bales",
             "prop_round_bales",
+            "prop_wrapped_bales",
+            "prop_wrapped_bales",
             "prop_wrapped_bales",
         ],
     ),
     (
         "prop_plough",
-        ["prop_plough", "prop_tractor", "prop_field_robot"],
+        [
+            "prop_plough",
+            "prop_plough",
+            "prop_plough",
+            "prop_tractor",
+            "prop_tractor",
+            "prop_field_robot",
+            "prop_field_robot",
+        ],
     ),
     (
         "prop_sacks",
-        ["prop_sacks", "prop_pallet", "prop_grain_box"],
+        [
+            "prop_baskets",
+            "prop_sacks",
+            "prop_sacks",
+            "prop_pallet",
+            "prop_pallet",
+            "prop_grain_box",
+            "prop_grain_box",
+        ],
     ),
     // At sea.
     (
         "prop_fishing_boat",
-        ["prop_steamer", "prop_motor_ship", "prop_electric_ship"],
+        [
+            "prop_raft",
+            "prop_fishing_boat",
+            "prop_steamer",
+            "prop_motor_ship",
+            "prop_ferry",
+            "prop_drone_ship",
+            "prop_electric_ship",
+        ],
     ),
-    // The current comes from coal until the wind gives it.
-    ("works_power", ["works_power", "works_power", "era3_power"]),
+    // The current comes from coal until the sun and the wind give it.
+    (
+        "works_power",
+        [
+            "works_power",
+            "works_power",
+            "works_power",
+            "works_power",
+            "era4_power",
+            "era6_power",
+            "era6_power",
+        ],
+    ),
     (
         "disaster_flood_house",
-        ["era1_flood_house", "era2_flood_house", "era3_flood_house"],
+        [
+            "era0_flood_house",
+            "disaster_flood_house",
+            "era2_flood_house",
+            "era3_flood_house",
+            "era4_flood_house",
+            "era5_flood_house",
+            "era6_flood_house",
+        ],
     ),
 ];
 
@@ -129,13 +256,11 @@ pub const TIMELESS: &[(&str, &str)] = &[
     ("works_observatory", "of the era of its technique"),
 ];
 
-/// The model a thing is drawn with in a look: itself in the first, its form after that.
+/// The model a thing is drawn with in a look.
 pub fn in_look(id: &'static str, look: u8) -> &'static str {
-    if look == 0 {
-        return id;
-    }
+    let look = look.min(LOOKS - 1);
     match FORMS.iter().find(|(base, _)| *base == id) {
-        Some((_, forms)) => forms[usize::from(look.min(3)) - 1],
+        Some((_, forms)) => forms[usize::from(look)],
         None => eras::building_in_look(id, look),
     }
 }
@@ -183,6 +308,12 @@ mod tests {
             Home::Hut,
             Home::House,
             Home::Townhouse,
+            Home::Cabin,
+            Home::Longhouse,
+            Home::Glass,
+            Home::GlassBlock,
+            Home::Module,
+            Home::ModuleStack,
             Home::Brick,
             Home::Tenement,
             Home::Modern,
@@ -190,7 +321,7 @@ mod tests {
             Home::Eco,
             Home::Tower,
         ];
-        let later: BTreeSet<&str> = FORMS.iter().flat_map(|(_, forms)| *forms).collect();
+        let forms: BTreeSet<&str> = FORMS.iter().flat_map(|(_, forms)| *forms).collect();
         let drawn = drawn();
         assert!(
             drawn.len() > 45,
@@ -198,12 +329,19 @@ mod tests {
             drawn.len()
         );
         for (file, id) in drawn {
-            let changes = in_look(id, 3) != id;
+            // Seven forms: a row of `FORMS`, or a building with a model for each other era.
+            let row = FORMS.iter().any(|(base, _)| *base == id);
+            let other = (0..LOOKS).filter(|&look| look != AGRARIAN);
+            let changes = row || other.clone().all(|look| in_look(id, look) != id);
+            assert!(
+                changes || other.clone().all(|look| in_look(id, look) == id),
+                "{id} changes in some eras and is forgotten in others"
+            );
             let timeless = TIMELESS.iter().any(|(kept, _)| *kept == id);
             // Homes change through `Home::in_look`, which has a test of its own.
             let home = homes.iter().any(|home| home.model() == id);
             assert!(
-                changes || timeless || home || later.contains(id),
+                changes || timeless || home || forms.contains(id),
                 "{file} draws {id}, which looks the same in every era: give it forms in FORMS, \
                  or list it in TIMELESS with the reason"
             );
@@ -217,16 +355,23 @@ mod tests {
             assert!(find(base).is_some(), "{base}");
             for (n, form) in forms.iter().enumerate() {
                 assert!(find(form).is_some(), "{form}");
-                assert_eq!(in_look(base, n as u8 + 1), *form);
+                assert_eq!(in_look(base, n as u8), *form);
             }
-            assert_ne!(forms[2], *base, "{base} in the last look");
-            assert_eq!(in_look(base, 0), *base);
-            assert_eq!(in_look(base, 9), forms[2]);
+            assert_eq!(forms[usize::from(AGRARIAN)], *base);
+            assert_ne!(forms[6], *base, "{base} in the last look");
+            // Whatever stays from one era to the next, it does not stay for three.
+            assert!(
+                forms.iter().collect::<BTreeSet<_>>().len() >= 3,
+                "{base} hardly changes"
+            );
+            assert_eq!(in_look(base, 9), forms[6]);
         }
         for (id, why) in TIMELESS {
             assert!(find(id).is_some(), "{id}");
             assert!(!why.is_empty(), "{id} needs its reason");
-            assert_eq!(in_look(id, 3), *id);
+            for look in 0..LOOKS {
+                assert_eq!(in_look(id, look), *id);
+            }
         }
     }
 
@@ -242,7 +387,7 @@ mod tests {
                 Trade::Faith,
                 Trade::Medicine,
             ] {
-                let looks: Vec<_> = (0..4)
+                let looks: Vec<_> = (0..LOOKS)
                     .map(|era| {
                         let kit = Kit {
                             skin: 1,
@@ -265,8 +410,8 @@ mod tests {
                         b.mesh
                     })
                     .collect();
-                for a in 0..4 {
-                    for b in a + 1..4 {
+                for a in 0..looks.len() {
+                    for b in a + 1..looks.len() {
                         assert_ne!(looks[a], looks[b], "{trade:?}, looks {a} and {b}");
                     }
                 }
@@ -279,19 +424,19 @@ mod tests {
         let palette = Palette::load().unwrap();
         let of = |id: &str| build(find(id).unwrap(), &palette).0;
         // A village turbine: 20 to 30 m to the tip of a blade, twice the lighthouse and more.
-        let tall = metres(&of("era3_power"));
+        let tall = metres(&of("era6_power"));
         assert!((20.0..30.0).contains(&tall), "{tall} m");
         assert!(tall > 2.0 * metres(&of("building_lighthouse")));
-        let (low, high) = bounds(&of("era3_power"));
+        let (low, high) = bounds(&of("era6_power"));
         assert!(
             high[0] - low[0] < 0.62 && low[1] > -0.002,
             "it leaves its tile"
         );
         // It gives the current, so it is what electricity raises; the watermill raises a mill.
-        assert_eq!(in_look("works_power", 3), "era3_power");
-        assert_eq!(in_look("building_mill", 3), "era3_mill");
-        assert!(metres(&of("era3_mill")) < metres(&of("building_lighthouse")));
-        for id in ["era3_power", "era3_mill"] {
+        assert_eq!(in_look("works_power", 6), "era6_power");
+        assert_eq!(in_look("building_mill", 6), "era6_mill");
+        assert!(metres(&of("era6_mill")) < metres(&of("building_lighthouse")));
+        for id in ["era6_power", "era6_mill"] {
             assert!(
                 crate::kit::motion::moves(find(id).unwrap(), &palette),
                 "{id}"
