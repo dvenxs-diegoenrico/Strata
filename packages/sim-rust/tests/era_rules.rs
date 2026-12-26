@@ -48,6 +48,7 @@ const BASE: CampaignOptions = CampaignOptions {
     ecology: false,
     mint: false,
     price_signal: false,
+    diseases: false,
 };
 const ERA: CampaignOptions = CampaignOptions {
     era_rules: true,

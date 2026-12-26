@@ -46,6 +46,7 @@ const BASE: CampaignOptions = CampaignOptions {
     ecology: false,
     mint: false,
     price_signal: false,
+    diseases: false,
     codes: false,
 };
 const EPIDEMICS: CampaignOptions = CampaignOptions {
@@ -75,6 +76,7 @@ const EPIDEMICS: CampaignOptions = CampaignOptions {
     ecology: false,
     mint: false,
     price_signal: false,
+    diseases: false,
     codes: false,
     ..BASE
 };

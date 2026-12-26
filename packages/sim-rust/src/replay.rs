@@ -551,6 +551,8 @@ struct Save<'a> {
     ecology: bool,
     mint: bool,
     price_signal: bool,
+    /// Disease ecology (needs epidemics); only layout 2 can record it.
+    diseases: bool,
     revision: u8,
     seed: u32,
     founders: u32,
@@ -700,6 +702,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         ecology: false,
         mint: false,
         price_signal: false,
+        diseases: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         seed,
         founders,
@@ -739,6 +742,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         ecology,
         mint,
         price_signal,
+        diseases,
         revision,
         seed,
         founders,
@@ -796,6 +800,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
         || politics && !council
         || learned_health && !letters
         || treasury && !state
+        || diseases && !epidemics
         || largesse && !polity
         || price_signal && !economy
     {
@@ -864,6 +869,7 @@ fn replay(save: Save<'_>) -> Result<World, &'static str> {
             ecology,
             mint,
             price_signal,
+            diseases,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

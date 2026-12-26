@@ -10,7 +10,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--districts] [--indexation] [--mint] [--price-signal] [--ecology] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--districts] [--indexation] [--mint] [--price-signal] [--ecology] [--diseases] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -65,6 +65,7 @@ struct Options {
     ecology: bool,
     mint: bool,
     price_signal: bool,
+    diseases: bool,
     land: bool,
     offices: bool,
     stats: bool,
@@ -132,6 +133,7 @@ fn options() -> Result<Option<Options>, String> {
         ecology: false,
         mint: false,
         price_signal: false,
+        diseases: false,
         stats: false,
         stories: false,
         scene: false,
@@ -214,6 +216,7 @@ fn options() -> Result<Option<Options>, String> {
                 options.ecology |= game.ecology;
                 options.mint |= game.mint;
                 options.price_signal |= game.price_signal;
+                options.diseases |= game.diseases;
             }
             "--careers" => options.careers = true,
             "--trade" => options.trade = true,
@@ -264,6 +267,7 @@ fn options() -> Result<Option<Options>, String> {
             "--ecology" => options.ecology = true,
             "--mint" => options.mint = true,
             "--price-signal" => options.price_signal = true,
+            "--diseases" => options.diseases = true,
             "--land" => options.land = true,
             "--offices" => options.offices = true,
             "--stories" => options.stories = true,
@@ -666,6 +670,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 ecology: options.ecology,
                 mint: options.mint,
                 price_signal: options.price_signal,
+                diseases: options.diseases,
             },
         )
     };
@@ -854,6 +859,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if campaign.wounds_enabled() {
             println!("Heridos en desastres · {}", campaign.wound_totals().wounded);
+        }
+        if campaign.diseases_enabled() {
+            println!("Enfermedades (brotes · enfermos · muertos · inmunes):");
+            for (id, (t, immune)) in campaign.disease_summary() {
+                println!(
+                    "  {id:<12} {:>4} · {:>6} · {:>5} · {:>5}",
+                    t.outbreaks, t.infected, t.dead, immune
+                );
+            }
         }
         if campaign.ecology_enabled() {
             let t = campaign.ecology_totals();

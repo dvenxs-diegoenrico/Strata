@@ -46,6 +46,7 @@ const REBELLION: CampaignOptions = CampaignOptions {
     ecology: false,
     mint: false,
     price_signal: false,
+    diseases: false,
     codes: false,
 };
 const DIPLOMACY: CampaignOptions = CampaignOptions {
@@ -80,6 +81,7 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     ecology: false,
     mint: false,
     price_signal: false,
+    diseases: false,
     codes: false,
     ..REBELLION
 };

@@ -238,17 +238,24 @@ impl Campaign {
         if u64::from(roll(rng, 1_000)) >= rule.contagion_permille {
             return;
         }
+        // Marsh fever and the like stay where their cause is; only some diseases sail.
+        let Some(disease) = self.carried_disease(from) else {
+            return;
+        };
         let event = self.event_add(
             EventKind::Epidemic,
             Some(to),
             &[],
             Some(cause),
             format!(
-                "Un barco de {} trae la enfermedad a {}.",
-                TOWN_NAMES[from], TOWN_NAMES[to]
+                "Un barco de {} trae la {} a {}.",
+                TOWN_NAMES[from],
+                disease.map_or("enfermedad", Self::disease_name),
+                TOWN_NAMES[to]
             ),
         );
-        self.outbreaks.push(Outbreak::imported(to, self.day, event));
+        self.outbreaks
+            .push(Outbreak::imported(to, self.day, event, disease));
         self.aftermath_totals.imported_outbreaks += 1;
     }
 }

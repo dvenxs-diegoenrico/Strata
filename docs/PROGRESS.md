@@ -56,6 +56,52 @@ indexados la cuota de fundar aldea (300), los umbrales de carreras ni el coste d
 `mint`, `price_signal` y `diseases`.
 
 **Siguiente.** Decidir si entra en el juego; después la caja común de la comarca.
+## Enfermedades con nombre y con causa (capa `diseases`, bandera 24)
+
+**Por qué.** Segundo paso del modelo biológico. La capa de epidemias tenía una sola enfermedad, tirada una vez al año
+por pueblo fuese como fuese el pueblo. DESIGN §3.1 y §3.5 piden enfermedades ligadas al lugar y a las condiciones.
+
+**Construido** (`campaign/diseases.rs`, `data/world/diseases.json`, opción `diseases`, bandera 24 —la 23 la tomaron antes las comarcas—, necesita epidemias;
+activa en el juego y en `all`; reutiliza los sucesos `Epidemic` y `Recovery`):
+- **Viruela**: llega de fuera, se contagia rápido y deja inmunidad de por vida. Vuelve cuando ha crecido una generación
+  sin ella y entonces se lleva a los niños. Los fundadores de 15 años o más llegan inmunes (la pasaron en su tierra).
+- **Disentería**: sigue a las riadas (una riada en el último año) y al hacinamiento, y cede con el saneamiento.
+- **Tercianas**: son de las tierras encharcadas; nadie las contagia, cada mal verano cae enferma parte del pueblo.
+- **Peste**: rara y mortal, más probable con el granero lleno; sin cura.
+- **Pulmonía**: del invierno, peor con los montes clareados (capa `ecology`) y las casas llenas.
+- La probabilidad anual se escala con la gente (por 300 vecinos), así que un pueblo pequeño tiene menos brotes que uno
+  grande y doce pueblos no sufren 2,4 veces las epidemias de cinco.
+- La medicina de la isla trata cada una con la eficacia que sus escalones ya traían para fiebres, flujo, pulmón y
+  viruela, que las epidemias nunca habían usado: una mala escuela mata más y el último escalón vacuna de la viruela.
+- Quien pasa un brote no vuelve a caer mientras dure, deje o no inmunidad la enfermedad. Un barco lleva a otro pueblo
+  solo las que viajan (viruela y peste). Los avisos dicen la enfermedad y, si es local, su causa.
+- `strata-report` añade una sección «Enfermedades»; `--diseases` suelta la activa.
+
+**Dos fallos encontrados al medir.**
+1. Sin la regla del brote, las enfermedades sin inmunidad no se apagaban nunca (los curados recaían): los pueblos vivían
+   en brote permanente y la isla acababa con 300 habitantes.
+2. Con los fundadores sin inmunidad, la viruela barría los pueblos pequeños una y otra vez en los primeros 25 años; la
+   semilla 32 no llegaba a crecer y acababa con 227. Con los adultos fundadores inmunes acaba con 2300.
+
+**Medido** (100 semillas, mapa del juego, `all` sin y con la capa; `docs/audit/game_map_diseases_2026-12-26.*` guarda
+las 50 primeras; determinismo idéntico en dos pasadas):
+
+| | Sin enfermedades con nombre | Con ellas |
+|---|---|---|
+| Población (mediana / peor semilla) | 2607 / 1012 | 2634 / 984 |
+| Muertes en epidemias (mediana / máxima) | 500 / 674 | 688 / 1097 |
+| Muertes en total (mediana) | 3813 | 4017 |
+| Muertes por hambre (mediana) | 529 | 577 |
+| Motines (mediana) | 31,5 | 31 |
+| Continuidad / guerra civil (‰) | 410 / 290 | 430 / 350 |
+
+Semilla 42: 14 brotes de viruela (600 muertos), 40 veranos de tercianas (27), 5 de disentería (45), 4 de pulmonía (32),
+1 de peste (47).
+
+**Preguntas abiertas.** La viruela es con mucho la que más mata hasta que llega la vacuna (pocas islas llegan en cien
+años). La falta de leña aún no cuenta más que para la pulmonía.
+
+**Siguiente:** ciclos del clima, luego dieta.
 
 ## Comarcas (capa `districts`, bandera 23) y la señal de precio traída a main (bandera 18)
 
