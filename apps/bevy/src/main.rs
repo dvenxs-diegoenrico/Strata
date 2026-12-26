@@ -194,7 +194,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             "--catalogo" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.catalog = Some(View::from_key(&value).ok_or(
-                    "--catalogo: personajes, poses, naturaleza, edificios, herramientas, objetos, desastres, terrenos, animales, edades, parajes, tecnicas, eras, atuendos o escala",
+                    "--catalogo: personajes, poses, naturaleza, edificios, herramientas, objetos, desastres, terrenos, animales, edades, parajes, tecnicas, eras, atuendos, procesos o escala",
                 )?);
                 // The models are judged flat: no blur, vignette or cloud shade unless asked for.
                 target.hd = false;
@@ -232,6 +232,20 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     target.menu = on;
                 } else {
                     target.welcome = on;
+                }
+            }
+            "--obra" | "--desgaste" => {
+                capture.as_ref().ok_or("usa --captura antes")?;
+                let most = if arg == "--obra" { 8 } else { 3 };
+                let n = value
+                    .parse::<u8>()
+                    .ok()
+                    .filter(|n| *n <= most)
+                    .ok_or("--obra espera de 0 a 8 y --desgaste de 0 a 3")?;
+                if arg == "--obra" {
+                    strata_bevy::kit::stages::preview_part(n);
+                } else {
+                    strata_bevy::kit::stages::preview_wear(n);
                 }
             }
             "--era" => {
@@ -282,7 +296,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--era 1-4]",
+                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--era 1-4] [--obra 0-8] [--desgaste 0-3]",
                 )
             }
         }

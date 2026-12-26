@@ -16,12 +16,13 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Poses | `poses` | 8 (las poses de una vida, sobre aldeanos de distintos oficios) | `figures.rs` |
 | Animales | `animales` | 4 (gallina, oveja, perro, gato) | `animals.rs` |
 | Atuendos | `atuendos` | 12 (los cuatro oficios en tres aspectos) | `figures.rs` |
+| Procesos | `procesos` | 28 (cuatro edificios en siete momentos de su vida) | `stages.rs` |
 | Eras | `eras` | 21 (ayuntamiento y seis edificios de oficio, en tres aspectos) | `eras.rs` |
 | Técnicas | `tecnicas` | 14 (un edificio por técnica) | `works.rs` |
 | Parajes | `parajes` | 14 (garza, nenúfares, pasaderas, cascada, puente, roca de las gaviotas, resaca, redes, tronco caído, mariposas, osamenta, mojón, riscos, hielo) | `wild.rs` |
 | Edades | `edades` | 9 (una vida a ocho edades, a su tamaño real unas junto a otras, y un herido) | `figures.rs` |
 
-Total: 246 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
+Total: 274 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
 (`escala.png`), siete bucles animados (`.gif`, entre ellos `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas, y
 `costa_viva.gif`, un pueblo costero con sus gaviotas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 
@@ -376,6 +377,17 @@ Y cada oficio cambia de atuendo con la era (`atuendos.png`, grupo `atuendos`):
 La capilla y el faro duran como son: las iglesias y los faros viejos sobreviven a las eras. Los edificios de las
 técnicas ya son de su era. Quien tiene oficio conserva su atuendo en todas las eras. `--era 1-4` enseña
 un aspecto sin esperar siglos (solo en capturas).
+
+**La vida de lo construido** (`kit/stages.rs`, grupo `procesos`, `procesos.png`, `procesos_cerca.png`,
+`pueblo_en_obras.png`, `pueblo_viejo.png`). Dos procesos valen para cualquier edificio del kit, sin un segundo modelo:
+
+| Proceso | Qué se ve | De dónde sale |
+| --- | --- | --- |
+| Levantarse (`raised`, 0 a 8) | El solar con estacas y cordel y la primera hilada; luego lo construido hasta donde han llegado, dentro de un andamio con su tablado, viguetas, escalera y la piedra y la madera que esperan en el suelo | Edificios de oficio y de técnica: el día en que la vista los vio aparecer; suben en una estación (84 días) |
+| Envejecer (`weathered`, 0 a 3) | A los 8, 30 y 70 años: la lluvia oscurece el pie de los muros y chorrea bajo el alero, el musgo toma el lado húmedo y el tejado, y al final el liquen aclara la piedra y faltan tejas | Casas: el día en que se acabó cada una (`Dwelling::finished`). Aldeas: su fundación. Ayuntamiento: la edad de la isla. Edificios de oficio: desde que se acabaron |
+
+Las casas conservan sus etapas modeladas (cimientos, armazón, cubierta, ruina, vacía); personas, animales y árboles
+ya tenían sus edades. `--obra 0-8` y `--desgaste 0-3` enseñan una etapa en todo a la vez (solo en capturas).
 
 **Gestos e interacciones** (`people.rs`: `Act`, `enliven`; `plaza_viva.gif`, `poses.png`). Lo que hace cada persona
 sale de la actividad que le da la simulación; quien está enfermo, hambriento o cargando su ración sigue como antes.

@@ -50,6 +50,11 @@ pub struct Houses {
     pub lots: [[Lot; MAX_HOUSES]; TOWN_COUNT],
     /// The hamlets the towns have founded, in order of founding.
     pub hamlets: [Option<Aldea>; MAX_HAMLETS],
+    /// How weathered the house on each lot is (`stages::wear_of` its years standing), and each
+    /// hamlet and each town's hall by the years since it was founded.
+    pub wear: [[u8; MAX_HOUSES]; TOWN_COUNT],
+    pub hamlet_wear: [u8; MAX_HAMLETS],
+    pub hall_wear: [u8; TOWN_COUNT],
     /// How the island builds in its era (`look_of`): 0 the first two eras, 1 the industrial
     /// one, 2 the broadcast and network eras, 3 the last two.
     pub look: u8,
@@ -119,6 +124,9 @@ impl Default for Houses {
             masonry: [false; TOWN_COUNT],
             lots: [[Lot::Standing; MAX_HOUSES]; TOWN_COUNT],
             hamlets: [None; MAX_HAMLETS],
+            wear: [[0; MAX_HOUSES]; TOWN_COUNT],
+            hamlet_wear: [0; MAX_HAMLETS],
+            hall_wear: [0; TOWN_COUNT],
             look: 0,
         }
     }
@@ -146,6 +154,13 @@ pub fn lots_of(states: &[DwellingState], wanted: usize) -> (usize, [Lot; MAX_HOU
     }
     (shown, lots)
 }
+
+/// How weathered something is on `day` that has stood since `since`.
+pub fn years_worn(day: u32, since: u32) -> u8 {
+    kit::stages::wear_of(day.saturating_sub(since) / DAYS_PER_YEAR)
+}
+
+const DAYS_PER_YEAR: u32 = 336;
 
 impl Houses {
     /// What is drawn on lot `n` of a town.
@@ -195,7 +210,20 @@ impl Houses {
                     houses.standing[town] = shown;
                     houses.ruined[town] = 0;
                     houses.lots[town] = lots;
+                    // Each lot shows the years of the house it shows (`lots_of`).
+                    let finished: Vec<u32> = game
+                        .dwellings(town)
+                        .iter()
+                        .filter(|house| house.place == 0)
+                        .map(|house| house.finished)
+                        .collect();
+                    for (n, wear) in houses.wear[town].iter_mut().enumerate().take(shown) {
+                        let newest = ((n + 1) * finished.len()).div_ceil(shown) - 1;
+                        *wear = years_worn(day, finished[newest]);
+                    }
                 }
+                // The hall has stood since the town was founded with the island.
+                houses.hall_wear[town] = years_worn(day, 0);
             }
             houses.masonry[town] =
                 campaign.is_some_and(|game| game.techniques(town).contains(&MASONRY));
@@ -205,6 +233,10 @@ impl Houses {
         if let Some(game) = campaign {
             let day = game.day();
             let mut nth = [0u8; TOWN_COUNT];
+            let founded: Vec<u32> = game.hamlets().iter().map(|h| h.founded_day).collect();
+            for (wear, since) in houses.hamlet_wear.iter_mut().zip(founded) {
+                *wear = years_worn(day, since);
+            }
             for (slot, hamlet) in houses.hamlets.iter_mut().zip(game.hamlets()) {
                 let Some(place) = nth.get_mut(hamlet.town) else {
                     continue;
@@ -348,6 +380,11 @@ impl<'a> Builder<'a> {
                 .get(name)
                 .is_some_and(|swatch| swatch.linear() == color)
         })
+    }
+
+    /// The palette this builder paints from.
+    pub(crate) fn palette(&self) -> &'a Palette {
+        self.palette
     }
 
     /// The next darker tone of this color's material (`kit::RAMPS`), or the color itself.
@@ -958,6 +995,37 @@ impl<'a> Stock<'a> {
         self.get_at(id, key, pairs, None)
     }
 
+    /// The model at a time of its life: `part` of `stages::PARTS` of the way up while it is
+    /// being built, and `wear` years of weather on it once it stands.
+    pub(crate) fn get_life(
+        &mut self,
+        id: &str,
+        key: &str,
+        pairs: &[(&str, &str)],
+        step: Option<u32>,
+        (part, wear): (u8, u8),
+    ) -> &ReliefMesh {
+        use kit::stages;
+        let (part, wear) = stages::shown((part, wear));
+        if part >= stages::PARTS && wear == 0 {
+            return self.get_at(id, key, pairs, step);
+        }
+        let palette = self.palette;
+        // What is going up does not turn its sails yet.
+        let step = step.filter(|_| part >= stages::PARTS);
+        let name = format!("{id}/{key}/{step:?}/life{part}.{wear}");
+        if !self.built.contains_key(&name) {
+            let whole = self.get_at(id, key, pairs, step).clone();
+            let aged = if part < stages::PARTS {
+                stages::raised(&whole, part, palette)
+            } else {
+                stages::weathered(&whole, wear, palette)
+            };
+            self.built.insert(name.clone(), aged);
+        }
+        &self.built[&name]
+    }
+
     /// The same at one drawing of the model's loop. It keeps the place it has at rest, so a
     /// windmill does not shuffle on its tile as its sails turn.
     pub(crate) fn get_at(
@@ -1033,7 +1101,9 @@ pub fn towns(
         // The hall on the town's own tile.
         let site = tile_point(terrain, terrain.towns[town].tile);
         // The hall is built as the era builds.
-        let hall = stock.get(kit::eras::in_look("building_civic", houses.look), "", &[]);
+        let whole = (kit::stages::PARTS, houses.hall_wear[town]);
+        let hall = kit::eras::in_look("building_civic", houses.look);
+        let hall = stock.get_life(hall, "", &[], None, whole);
         kit::place_scaled(&mut out, hall, site, 0.0, hall_size(standing));
         let tiles = building_tiles(terrain, climate, town);
         let spots = tiles
@@ -1043,17 +1113,34 @@ pub fn towns(
         for (n, (index, slot)) in spots.take(wanted).enumerate() {
             let (at, yaw) = house_spot(terrain, index, slot);
             let kind = houses.home(town, n);
+            // A house that stands shows its years; works, ruins and empty lots are their own
+            // drawings already.
+            let standing = houses.lived_in(town, n);
+            let life = (
+                kit::stages::PARTS,
+                if standing {
+                    houses.wear[town][n.min(MAX_HOUSES - 1)]
+                } else {
+                    0
+                },
+            );
             let mesh = match kind {
-                Home::House => stock.get(kind.model(), &key, &house_paints),
-                Home::Townhouse => stock.get(kind.model(), &key, &townhouse_paints),
-                _ => stock.get(kind.model(), "", &[]),
+                Home::House => stock.get_life(kind.model(), &key, &house_paints, None, life),
+                Home::Townhouse => {
+                    stock.get_life(kind.model(), &key, &townhouse_paints, None, life)
+                }
+                _ => stock.get_life(kind.model(), "", &[], None, life),
             };
             let size = home_size(index, slot);
             let span = kit::bounds(mesh);
             crate::ground::found(&mut out, terrain, mesh, span, at, yaw, size, earth);
         }
         // The town's hamlets, out in its land: the same houses in the town's own materials.
-        for aldea in houses.hamlets.iter().flatten().filter(|a| a.town == town) {
+        for (nth, aldea) in houses.hamlets.iter().enumerate() {
+            let Some(aldea) = aldea.filter(|a| a.town == town) else {
+                continue;
+            };
+            let hamlet_wear = houses.hamlet_wear[nth];
             if aldea.tile >= terrain.tiles.len() {
                 continue;
             }
@@ -1065,9 +1152,17 @@ pub fn towns(
                     continue;
                 };
                 let (at, yaw) = house_spot(terrain, aldea.tile, slot);
+                let life = (
+                    kit::stages::PARTS,
+                    if aldea.lots[slot] == Lot::Standing {
+                        hamlet_wear
+                    } else {
+                        0
+                    },
+                );
                 let mesh = match kind {
-                    Home::House => stock.get(kind.model(), &key, &house_paints),
-                    _ => stock.get(kind.model(), "", &[]),
+                    Home::House => stock.get_life(kind.model(), &key, &house_paints, None, life),
+                    _ => stock.get_life(kind.model(), "", &[], None, life),
                 };
                 let size = home_size(aldea.tile, slot);
                 let span = kit::bounds(mesh);

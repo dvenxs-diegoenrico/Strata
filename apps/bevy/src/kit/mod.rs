@@ -16,6 +16,7 @@ pub mod motion;
 pub mod nature;
 pub mod props;
 pub mod shapes;
+pub mod stages;
 pub mod terrain;
 pub mod tools;
 pub mod wild;
@@ -50,10 +51,11 @@ pub enum Group {
     Works,
     Eras,
     Outfits,
+    Stages,
 }
 
 impl Group {
-    pub const ALL: [Group; 14] = [
+    pub const ALL: [Group; 15] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
@@ -68,6 +70,7 @@ impl Group {
         Group::Works,
         Group::Eras,
         Group::Outfits,
+        Group::Stages,
     ];
 
     /// The name used on the command line and in file names.
@@ -87,6 +90,7 @@ impl Group {
             Group::Works => "tecnicas",
             Group::Eras => "eras",
             Group::Outfits => "atuendos",
+            Group::Stages => "procesos",
         }
     }
 
@@ -110,6 +114,7 @@ impl Group {
             Group::Works => works::MODELS,
             Group::Eras => eras::MODELS,
             Group::Outfits => figures::OUTFITS,
+            Group::Stages => stages::MODELS,
         }
     }
 }
@@ -160,6 +165,7 @@ impl Group {
             Group::Works => (2.2, 16.0),
             Group::Eras => (2.0, 16.0),
             Group::Outfits => (1.4, 2.2),
+            Group::Stages => (0.3, 16.0),
         }
     }
 }

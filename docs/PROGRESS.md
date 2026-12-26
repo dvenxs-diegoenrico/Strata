@@ -3317,5 +3317,19 @@ al lado del kit de la primera era, y tres modelos chocaban con el suelo nuevo.
 pide como mucho un resalte por terraza, a lo largo del curso, cada uno sobre agua dibujada, y que algún río los
 conserve todos.
 **Preguntas abiertas.** Una captura del catálogo tarda ahora unos 40 s porque la isla se carga detrás.
+**Todo lo construido se levanta y envejece (26 de diciembre de 2026).** Las casas ya subían por etapas y la gente,
+los animales y los árboles ya tenían edades; los edificios de oficio, de técnica y de era aparecían hechos de un día
+para otro y nada construido envejecía. `kit/stages.rs` da a cualquier edificio del kit las dos cosas (tabla en
+`docs/MODELOS.md`): `raised` lo enseña a medio levantar dentro de su andamio y `weathered` con sus años encima.
+Las casas, las aldeas y el ayuntamiento envejecen con las fechas que guarda la simulación.
+**Decisiones.** La simulación dice que un pueblo tiene mercado, no desde cuándo, y no se toca: la vista recuerda el día
+en que vio aparecer cada edificio de oficio (`yard::Seen`) y desde él lo levanta en una estación y le cuenta los años.
+Lo que ya estaba al mirar por primera vez (partida cargada, fundación) cuenta desde el primer día de la isla. Si un
+pueblo pierde un edificio y lo recupera, se vuelve a levantar. El desgaste solo cambia colores, siempre de la paleta
+(una mancha es el tono siguiente más oscuro de lo que mancha), y parte las caras grandes una vez para que llegue a
+manchas y no a paños enteros.
+**Preguntas abiertas.** Esa memoria vive en la sesión: al cargar una partida, un edificio recién hecho se ve con la
+edad de la isla. Huertos y pesquerías siguen con sus tres etapas con forma de casa. Los objetos de la plaza y los
+corrales no envejecen. No se ha visto un edificio subir día a día en una partida, solo con `--obra`.
 **Siguiente.** Pasos 4 y 5: campos como parcelas con setos y caminos, y sendas gastadas entre casas y plaza. Medir el
 rendimiento con una GPU real.
