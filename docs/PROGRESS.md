@@ -1,5 +1,29 @@
 # STRATA — progress log
 
+## El cambio de era es una obra, barrio a barrio (2026-12-26)
+
+**Por qué.** Al cruzar una era los pueblos cambiaban de un día para otro. Diego pidió que se viera como obra.
+
+**Construido.**
+- **Cada edificio tiene su turno** (`apps/bevy/src/renewal.rs`): primero el ayuntamiento y la plaza, luego los barrios del
+  centro hacia fuera y por fin las aldeas y los huertos. Hasta su turno guarda su aspecto; luego sube en andamio en una
+  estación, con las etapas de `kit/stages.rs`. Un pueblo acaba en menos de tres años.
+- **La simulación recuerda sus eras** (`Campaign::era_history`, en lugar de `era_since`): solo lectura, ninguna regla lo lee y
+  no está en el guardado. Todo lo demás se calcula, así que cargar enseña las mismas calles a medio hacer.
+- El balanceo de los árboles ya no se recalcula al cambiar una casa: era lo más caro (19 de 25 ms) y durante una obra las
+  casas cambian unas 42 veces al año en vez de unas 10.
+
+**Una prueba cambia a propósito.** `tests/era_crossing.rs` comparaba el pueblo justo tras el cruce; ahora espera a que acabe la
+obra (tres años), porque antes conviven los dos aspectos. Pide además que las calles pasen por esa mezcla y por el andamio, y que
+al final todas las casas estén en el nuevo.
+
+**Visto** en la semilla 42 sin opción de aspecto: los cruces de los años 23 y 94 (`pueblo_cambia_de_era.png`).
+
+**Límites.** La ropa y los barcos siguen cambiando con la era, de golpe. Una casa abandonada tiene un solo dibujo, de teja roja,
+en todas las eras: ya era así, y se nota entre las de paja. No se ha probado en un navegador real, solo que compila.
+
+**Siguiente.** Dar a la casa abandonada la forma de su era, si Diego lo quiere.
+
 ## Un aspecto por era, sobre el terreno y los edificios que envejecen (2026-12-26)
 
 **Por qué.** Las partidas de 200 años pasan por las siete eras, pero la vista solo tenía cuatro aspectos. Y otra sesión estaba

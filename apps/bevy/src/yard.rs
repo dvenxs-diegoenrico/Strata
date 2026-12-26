@@ -15,6 +15,7 @@ use crate::kit::stages;
 use crate::look::ToonMaterial;
 use crate::palette::Palette;
 use crate::relief::{scatter, ReliefMesh};
+use crate::renewal::{self, Eras, Turn};
 use crate::scenery::{self, Houses, Point, Stock, HOUSES_PER_TILE};
 use crate::seasons::Climate;
 use crate::sim::Sim;
@@ -166,6 +167,8 @@ pub struct Site {
     pub stage: u8,
     /// How weathered it is once it stands (`stages::wear_of` its years).
     pub wear: u8,
+    /// How it stands in the change of eras.
+    pub turn: Turn,
 }
 
 impl Site {
@@ -182,7 +185,7 @@ impl Site {
     /// way up, the roof going on, and then standing with its years on it.
     pub fn life(self) -> (u8, u8) {
         if self.built {
-            (stages::PARTS, self.wear)
+            (self.turn.part, self.wear)
         } else {
             ([0, 3, 6][usize::from(self.stage.min(2))], 0)
         }
@@ -197,6 +200,9 @@ pub struct Yards {
     /// The time of life of the buildings that are not simply finished and new: how far up
     /// (`stages::PARTS` when it stands) and how weathered, by town and model (`Seen::note`).
     pub life: BTreeMap<(usize, &'static str), (u8, u8)>,
+    /// The look each building has got to in the change of eras (`Seen::note`); one that is not
+    /// here is in the island's own.
+    pub looks: BTreeMap<(usize, &'static str), u8>,
 }
 
 /// What the view remembers of a town's working buildings: the day it first saw each one.
@@ -212,7 +218,7 @@ pub struct Seen {
 
 impl Seen {
     /// Takes note of what stands on `day` and writes each building's time of life in `yards`.
-    pub fn note(&mut self, yards: &mut Yards, day: u32, renewed: u32) {
+    pub fn note(&mut self, yards: &mut Yards, day: u32, eras: &Eras) {
         // A day earlier than the last one seen is another game: nothing is remembered of it.
         let fresh = self.last_day.is_none_or(|last| day < last);
         if fresh {
@@ -229,22 +235,25 @@ impl Seen {
                         .first
                         .entry((town, id))
                         .or_insert(if fresh { None } else { Some(day) });
-                // What changes with the era is as old as the era at most; an old chapel is
-                // as old as it is.
-                let built = if kit::forms::is_timeless(id) {
-                    0
+                // What changes with the era is rebuilt in its turn and is as old as that at
+                // most; an old chapel is as old as it is.
+                let turn = if kit::forms::is_timeless(id) {
+                    Turn::default()
                 } else {
-                    renewed
+                    let turn = eras.turn(day, renewal::works(town, id), since);
+                    yards.looks.insert((town, id), turn.look);
+                    turn
                 };
-                let life = match since {
-                    None => (stages::PARTS, scenery::years_worn(day, built)),
+                let (part, wear) = match since {
+                    None => (stages::PARTS, scenery::years_worn(day, turn.since)),
                     Some(since) => {
                         let days = day.saturating_sub(since);
                         let part = stages::part_of(days);
-                        let stood = (since + stages::RAISE_DAYS).max(built);
+                        let stood = (since + stages::RAISE_DAYS).max(turn.since);
                         (part, scenery::years_worn(day, stood))
                     }
                 };
+                let life = (part.min(turn.part), wear);
                 if life != (stages::PARTS, 0) {
                     yards.life.insert((town, id), life);
                 }
@@ -300,15 +309,22 @@ impl Yards {
                 (yard.granary, yard.sacks) = stores(month.reserve_days(town));
             }
         }
+        let eras = Eras::of(campaign);
         yards.sites = campaign
             .works()
             .iter()
-            .map(|work| Site {
-                tile: work.tile,
-                fishery: work.kind == WorkKind::Fishery,
-                built: work.ready_day <= campaign.day(),
-                stage: stage(campaign.day(), work.ready_day, work.kind.days()),
-                wear: scenery::years_worn(campaign.day(), work.ready_day.max(campaign.era_since())),
+            .map(|work| {
+                let (day, days) = (campaign.day(), work.kind.days());
+                let begun = work.ready_day.saturating_sub(days);
+                let turn = eras.turn(day, renewal::outlying(work.tile), Some(begun));
+                Site {
+                    tile: work.tile,
+                    fishery: work.kind == WorkKind::Fishery,
+                    built: work.ready_day <= day,
+                    stage: stage(day, work.ready_day, days),
+                    wear: scenery::years_worn(day, work.ready_day.max(turn.since)),
+                    turn,
+                }
             })
             .collect();
         yards
@@ -322,12 +338,16 @@ impl Yards {
             .unwrap_or((stages::PARTS, 0))
     }
 
+    /// The look a town's building is drawn in, `island` being the era's.
+    pub fn look_of(&self, town: usize, id: &'static str, island: u8) -> u8 {
+        self.looks.get(&(town, id)).copied().unwrap_or(island)
+    }
+
     /// Every building in every town: for previews of the models in place, never for play.
     pub fn everywhere(yard: Yard) -> Self {
         Self {
             towns: [yard; MAX_TOWNS],
-            sites: Vec::new(),
-            life: BTreeMap::new(),
+            ..Self::default()
         }
     }
 }
@@ -420,9 +440,10 @@ pub fn mesh(
             let at = scenery::tile_point(terrain, tile);
             let yaw = turn(tile);
             // What moves in a town's work moves here too: the sails of the mill turn.
-            let moving = step.filter(|_| MOVING.contains(&id) || houses.look != AGRARIAN);
+            let look = yards.look_of(town, id, houses.look);
+            let moving = step.filter(|_| MOVING.contains(&id) || look != AGRARIAN);
             // A town's work is housed as its era builds.
-            let drawn = kit::forms::in_look(id, houses.look);
+            let drawn = kit::forms::in_look(id, look);
             // The footing is that of the building at rest: turning sails do not move it.
             let span = kit::bounds(stock.get(drawn, "", &[]));
             let built = stock.get_life(drawn, "", &[], moving, yards.life_of(town, id));
@@ -434,7 +455,7 @@ pub fn mesh(
                     let beside = crate::ground::settle(terrain, beside);
                     kit::place(
                         &mut out,
-                        stock.get(kit::forms::in_look("prop_sacks", houses.look), "", &[]),
+                        stock.get(kit::forms::in_look("prop_sacks", look), "", &[]),
                         beside,
                         angle,
                     );
@@ -448,7 +469,7 @@ pub fn mesh(
         }
         let at = scenery::tile_point(terrain, site.tile);
         // A farm or a fishing hut is built as the era builds, from the first stake on.
-        let drawn = kit::forms::in_look(site.model(), houses.look);
+        let drawn = kit::forms::in_look(site.model(), site.turn.look);
         let span = kit::bounds(stock.get(drawn, "", &[]));
         let works = stock.get_life(drawn, "", &[], None, site.life());
         found(
@@ -519,7 +540,7 @@ fn show_yards(
     if let Some(yard) = preview.0 {
         yards.towns = [yard; MAX_TOWNS];
     }
-    seen.note(&mut yards, campaign.day(), campaign.era_since());
+    seen.note(&mut yards, campaign.day(), &Eras::of(campaign));
     let houses = Houses::of(world);
     let climate = Climate::of(world);
     // Only a yard with something that moves is redrawn at every step.
@@ -569,10 +590,7 @@ mod tests {
 
     /// The houses of an island drawn as the agrarian era has them, with the kit's own models.
     fn agrarian(world: &strata_sim::demo_world::World) -> Houses {
-        Houses {
-            look: AGRARIAN,
-            ..Houses::of(world)
-        }
+        Houses::of(world).in_look(AGRARIAN)
     }
 
     #[test]
@@ -649,6 +667,7 @@ mod tests {
             built,
             stage: 2,
             wear: 0,
+            turn: Turn::default(),
         };
         // A work goes up in three stages over its build time, as the building it will be
         // (it used to borrow a house's foundations and frame): the plot, the walls, the roof.
@@ -777,6 +796,7 @@ mod tests {
             built: false,
             stage: 2,
             wear: 0,
+            turn: Turn::default(),
         });
         let raising = mesh(terrain, &palette, &climate, &houses, &works, None);
         works.sites[0].built = true;
@@ -1027,7 +1047,7 @@ mod tests {
         let mut yards = Vec::new();
         let mut halls = Vec::new();
         for look in 0..LOOKS {
-            let now = Houses { look, ..houses };
+            let now = houses.in_look(look);
             yards.push(mesh(terrain, &palette, &climate, &now, &full, None));
             halls.push(scenery::towns(terrain, &palette, &climate, &now));
         }
@@ -1035,7 +1055,7 @@ mod tests {
         assert!(halls.windows(2).all(|pair| pair[0] != pair[1]));
         // What turns keeps turning in every look.
         for look in 0..LOOKS {
-            let later = Houses { look, ..houses };
+            let later = houses.in_look(look);
             assert_ne!(
                 mesh(terrain, &palette, &climate, &later, &full, Some(1)),
                 mesh(terrain, &palette, &climate, &later, &full, Some(5))
@@ -1062,7 +1082,7 @@ mod tests {
             chapel: true,
             ..Yard::default()
         });
-        seen.note(&mut first, 336 * 40, 0);
+        seen.note(&mut first, 336 * 40, &Eras::still(AGRARIAN));
         assert_eq!(first.life_of(1, "building_chapel"), (stages::PARTS, 2));
         // A market the town gains later is staked out that day and rises through the season.
         let both = Yard {
@@ -1073,7 +1093,7 @@ mod tests {
         let mut parts = Vec::new();
         for day in start..=start + stages::RAISE_DAYS {
             let mut yards = with(both);
-            seen.note(&mut yards, day, 0);
+            seen.note(&mut yards, day, &Eras::still(AGRARIAN));
             parts.push(yards.life_of(key.0, key.1).0);
             assert_eq!(yards.life_of(1, "building_chapel"), (stages::PARTS, 2));
         }
@@ -1081,28 +1101,36 @@ mod tests {
         assert!(parts.windows(2).all(|pair| pair[0] <= pair[1]));
         // Finished, it is new; years later it has weathered; other towns are untouched.
         let mut yards = with(both);
-        seen.note(&mut yards, start + stages::RAISE_DAYS + 336, 0);
+        seen.note(
+            &mut yards,
+            start + stages::RAISE_DAYS + 336,
+            &Eras::still(AGRARIAN),
+        );
         assert_eq!(yards.life_of(key.0, key.1), (stages::PARTS, 0));
         assert!(!yards.life.contains_key(&key));
         let mut yards = with(both);
-        seen.note(&mut yards, start + stages::RAISE_DAYS + 336 * 31, 0);
+        seen.note(
+            &mut yards,
+            start + stages::RAISE_DAYS + 336 * 31,
+            &Eras::still(AGRARIAN),
+        );
         assert_eq!(yards.life_of(key.0, key.1), (stages::PARTS, 2));
         assert_eq!(yards.life_of(0, key.1), (stages::PARTS, 0));
         // Lost and regained, it is built again from the ground.
         let later = start + 336 * 40;
-        seen.note(&mut with(Yard::default()), later, 0);
+        seen.note(&mut with(Yard::default()), later, &Eras::still(AGRARIAN));
         let mut yards = with(market);
-        seen.note(&mut yards, later + 1, 0);
+        seen.note(&mut yards, later + 1, &Eras::still(AGRARIAN));
         assert_eq!(yards.life_of(key.0, key.1).0, 0);
         // A new era rebuilds what it has its own form of, and leaves the old chapel its years.
         let mut old = Seen::default();
         let mut yards = with(both);
-        old.note(&mut yards, 336 * 80, 336 * 75);
+        old.note(&mut yards, 336 * 80, &Eras::new(1, [(336 * 74, 2)]));
         assert_eq!(yards.life_of(1, "building_chapel"), (stages::PARTS, 3));
         assert_eq!(yards.life_of(key.0, key.1), (stages::PARTS, 0));
         // Another game (the days run back) remembers nothing of this one.
         let mut yards = with(market);
-        seen.note(&mut yards, 5, 0);
+        seen.note(&mut yards, 5, &Eras::still(AGRARIAN));
         assert_eq!(yards.life_of(key.0, key.1), (stages::PARTS, 0));
         // And the mesh shows it: part built is not the finished building, nor is it weathered.
         let palette = Palette::load().unwrap();

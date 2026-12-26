@@ -412,6 +412,8 @@ pub(super) struct DiscoveryState {
     held: Vec<[Option<usize>; MAX_TOWNS]>,
     era: usize,
     era_event: Option<usize>,
+    /// The day each change of era came and the era it brought. No rule reads it.
+    era_days: Vec<(u32, usize)>,
     hungry: [u32; MAX_TOWNS],
     totals: DiscoveryTotals,
     /// Late techniques and the eras that need them act (`CampaignOptions::later_eras`).
@@ -454,6 +456,7 @@ impl DiscoveryState {
             held: vec![[None; MAX_TOWNS]; r.techniques.len()],
             era: 0,
             era_event: None,
+            era_days: Vec::new(),
             hungry: [0; MAX_TOWNS],
             totals: DiscoveryTotals::default(),
         }
@@ -532,14 +535,10 @@ impl Campaign {
             .collect()
     }
 
-    /// The day the island entered the era it is in (0 while it is in its first). Read-only: the
-    /// view renews what a town builds with from that day.
-    pub fn era_since(&self) -> u32 {
-        self.discovery
-            .as_ref()
-            .and_then(|d| d.era_event)
-            .and_then(|id| self.events.get(id))
-            .map_or(0, |event| event.day)
+    /// Every change of era so far: the day, and the index of the era that began. Read-only: the
+    /// view rebuilds the towns from these days on.
+    pub fn era_history(&self) -> &[(u32, usize)] {
+        self.discovery.as_ref().map_or(&[], |d| &d.era_days)
     }
 
     /// The era the island lives in now: (id, Spanish label).
@@ -869,8 +868,10 @@ impl Campaign {
         };
         let id = self.event_add(EventKind::Era, None, &[], cause, text.clone());
         world.log(text);
+        let day = self.day;
         let d = self.discovery.as_mut().expect("discovery layer");
         d.era = era;
+        d.era_days.push((day, era));
         d.era_event = Some(id);
         d.totals.era_changes += 1;
     }

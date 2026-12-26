@@ -1,6 +1,7 @@
 //! A game that lives its seven eras by itself, with no preview: the same rules a new game starts
 //! with, played until the island reaches the last era. What the view draws has to change at each
-//! crossing, from the houses to the people far away.
+//! crossing, from the houses to the people far away: the towns are rebuilt street by street
+//! (`renewal`), and once that is over nothing of the old look is left.
 use std::collections::BTreeSet;
 use strata_bevy::dressing::{self, Scene};
 use strata_bevy::kit::forms::LOOKS;
@@ -50,6 +51,25 @@ const GONE: [[&str; 4]; 6] = [
         "prop_drone_box",
     ],
 ];
+
+/// Years a rebuild takes at the most (`renewal`): what a crossing changed is looked at after.
+const REBUILT: u32 = 3;
+
+/// The looks of the houses lived in, and how many of them are in scaffolding.
+fn streets(sim: &Sim) -> (BTreeSet<u8>, usize) {
+    let houses = Houses::of(sim.world());
+    let lived = (0..houses.standing.len())
+        .flat_map(|town| (0..houses.standing[town]).map(move |n| (town, n)))
+        .filter(|&(town, n)| houses.lived_in(town, n))
+        .map(|(town, n)| houses.turn(town, n));
+    let mut looks = BTreeSet::new();
+    let mut raising = 0;
+    for turn in lived {
+        looks.insert(turn.look);
+        raising += usize::from(!turn.stands());
+    }
+    (looks, raising)
+}
 
 struct Seen {
     models: BTreeSet<&'static str>,
@@ -109,6 +129,18 @@ fn a_game_that_reaches_a_new_era_changes_everything_it_draws() {
             }
             continue;
         }
+        // The towns are not rebuilt overnight: the crossing is somewhere in the year just lived,
+        // and the houses are in both looks, some of them in scaffolding, before they are in one.
+        let (mut mixed, mut raising) = (false, 0);
+        for _ in 0..REBUILT * 12 {
+            let (looks, up) = streets(&sim);
+            mixed |= looks.len() > 1;
+            raising = raising.max(up);
+            sim.skip_days(DAYS_PER_MONTH);
+        }
+        assert!(mixed && raising > 0, "look {look} came overnight");
+        assert_eq!(Houses::of(sim.world()).look, look);
+        assert_eq!(streets(&sim), (BTreeSet::from([look]), 0));
         let now = see(&sim, &drawings, &palette);
         assert_ne!(now.yards, before.yards, "the buildings of look {look}");
         assert_ne!(now.person, before.person, "people far away in look {look}");

@@ -26,6 +26,7 @@ pub mod people;
 pub mod plan;
 pub mod preview;
 pub mod relief;
+pub mod renewal;
 pub mod scenery;
 pub mod seasons;
 pub mod sim;

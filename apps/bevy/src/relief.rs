@@ -215,7 +215,7 @@ fn paint_land(
     let Some(ground) = palette.biome(tile.biome) else {
         return beach(&palette.beach);
     };
-    if town.is_some() && !climate.paved {
+    if town.is_some_and(|town| !climate.paved[town]) {
         return Paint {
             top: swatch(palette, "soil_light"),
             side: ground.side,

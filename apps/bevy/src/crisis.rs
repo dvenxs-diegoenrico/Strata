@@ -153,7 +153,7 @@ pub fn mesh(
         let ids = crises.0[town].models();
         let places = spots(terrain, climate, houses, town, ids.len());
         for (id, (at, yaw)) in ids.into_iter().zip(places) {
-            let Some(model) = kit::find(kit::forms::in_look(id, houses.look)) else {
+            let Some(model) = kit::find(kit::forms::in_look(id, houses.land[town])) else {
                 continue;
             };
             let part = match step {

@@ -394,12 +394,27 @@ plaza envejecen con el ayuntamiento y las cosas de cada corral con su casa (`pla
 levantarse lo que se gana en ellos (`pueblo_levanta_su_mercado.png`). Solo en capturas.
 
 **Las eras y la vida de lo construido** (`stages.rs`). Los edificios de todos los aspectos se levantan por partes y envejecen.
-Una era nueva rehace lo que tiene forma propia en ella, así que nada de eso es más viejo que la era
-(`Campaign::era_since`); la capilla, el faro y las obras de las técnicas (`forms::is_timeless`) guardan sus años.
+Una era nueva rehace lo que tiene forma propia en ella, y sus años cuentan desde que se acabó de rehacer; la capilla, el
+faro y las obras de las técnicas (`forms::is_timeless`) guardan los suyos.
+
+**El cambio de era es una obra** (`renewal.rs`, `pueblo_cambia_de_era.png`). Nada cambia de un día para otro:
+
+| Qué | Cuándo le toca |
+| --- | --- |
+| Ayuntamiento, plaza y su suelo | Lo primero; cada pueblo empieza entre 0 y 210 días después de la era |
+| Casas | Por barrios (las tres de una casilla), del centro hacia fuera, uno cada 42 días |
+| Edificios de oficio | Con uno de los seis primeros barrios, siempre el mismo para cada edificio |
+| Campos | 252 días después del ayuntamiento |
+| Aldeas, huertos y pesquerías | Entre 252 y 546 días después de la era, según su casilla |
+
+Hasta su turno, cada edificio guarda su aspecto y sus años. Luego sube en andamio durante 84 días, sin humo ni corral. Todo
+acaba antes de tres años. Lo levantado ya dentro de la era nace con su aspecto; si la era se pierde antes de un turno, esa casa
+no llega a cambiar. Se calcula con el día y las eras vividas (`Campaign::era_history`, solo lectura): no se guarda nada, y una
+partida cargada enseña las mismas calles a medio hacer.
 
 `--era 1-7` enseña un aspecto sin esperar (solo en capturas). En una partida cambia solo: `tests/era_crossing.rs` juega
-la semilla 9 sin esa opción y pasa por las siete eras (años 16, 48, 71, 92, 100 y 105), comprobando en cada cruce que cambian
-edificios, patios, plaza y gente.
+la semilla 9 sin esa opción y pasa por las siete eras (años 16, 48, 71, 92, 100 y 105), comprobando en cada cruce que las
+calles pasan por los dos aspectos y por el andamio, y que al acabar no queda nada del anterior.
 
 **Gestos e interacciones** (`people.rs`: `Act`, `enliven`; `plaza_viva.gif`, `poses.png`). Lo que hace cada persona
 sale de la actividad que le da la simulación; quien está enfermo, hambriento o cargando su ración sigue como antes.

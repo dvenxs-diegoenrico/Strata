@@ -4,6 +4,7 @@
 //! decree say whether its fields are in drought; a town with nobody living there has no fields yet
 //! (Puerto before it is founded). Everything here is a pure function of the world, so the relief
 //! and the shader can be tested without a window.
+use crate::renewal::{self, Eras};
 use bevy::prelude::*;
 use strata_sim::demo_world::{World, MAX_TOWNS};
 
@@ -81,8 +82,9 @@ pub struct Climate {
     pub cleared: [u32; MAX_HAMLETS],
     /// Towns whose fields are dry (bad rains or a drought decree).
     pub dry: [bool; MAX_TOWNS],
-    /// Whether plazas are paved: in the first era they are trodden earth.
-    pub paved: bool,
+    /// Whether each town's plaza is paved, which comes with its second hall: in the first era it
+    /// is trodden earth.
+    pub paved: [bool; MAX_TOWNS],
     /// Towns with people living in them. Others show no fields and no plaza.
     pub settled: [bool; MAX_TOWNS],
 }
@@ -101,9 +103,12 @@ impl Climate {
         Self {
             season: Season::at(world.calendar().month),
             year: world.calendar().year,
-            paved: world
-                .campaign()
-                .is_none_or(|game| crate::scenery::look_shown(game.era_index()) > 0),
+            paved: world.campaign().map_or([true; MAX_TOWNS], |game| {
+                let eras = Eras::of(game);
+                std::array::from_fn(|town| {
+                    eras.turn(game.day(), renewal::hall(town), None).look > 0
+                })
+            }),
             cleared: {
                 let mut cleared = [0; MAX_HAMLETS];
                 let hamlets = world
@@ -125,7 +130,7 @@ impl Climate {
         Self {
             season: Season::Spring,
             year: 0,
-            paved: true,
+            paved: [true; MAX_TOWNS],
             cleared: [0; MAX_HAMLETS],
             dry: [false; MAX_TOWNS],
             settled: [true; MAX_TOWNS],
