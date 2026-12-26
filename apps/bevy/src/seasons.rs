@@ -87,6 +87,21 @@ pub struct Climate {
     pub paved: [bool; MAX_TOWNS],
     /// Towns with people living in them. Others show no fields and no plaza.
     pub settled: [bool; MAX_TOWNS],
+    /// How much of each town's woods stands, in eighths of what its land holds full grown
+    /// (`Campaign::forest`): the rest has gone for firewood and timber, or burnt.
+    pub woods: [u8; MAX_TOWNS],
+}
+
+/// Woods whole: every tree standing.
+pub const WOODS: u8 = 8;
+
+/// A town's woods in eighths, never less than one while anything stands.
+pub fn woods_of(stock: u64, full: u64) -> u8 {
+    if full == 0 || stock >= full {
+        return WOODS;
+    }
+    let eighths = (stock * u64::from(WOODS)).div_ceil(full) as u8;
+    eighths.min(WOODS)
 }
 
 /// The most hamlets an island can hold: three for each town there can be.
@@ -122,6 +137,19 @@ impl Climate {
             // Slots past the towns in use are neither dry nor settled.
             dry: std::array::from_fn(|town| towns.get(town).is_some_and(|t| t.drought())),
             settled: std::array::from_fn(|town| towns.get(town).is_some_and(|t| t.population > 0)),
+            // Without the ecology layer, and before a town's woods are first counted, they are whole.
+            woods: std::array::from_fn(|town| {
+                world
+                    .campaign()
+                    .filter(|game| game.ecology_enabled() && town < towns.len())
+                    .filter(|game| {
+                        game.forest_state(town) != strata_sim::campaign::StockState::Unseen
+                    })
+                    .map_or(WOODS, |game| {
+                        let (stock, full) = game.forest(town);
+                        woods_of(stock, full)
+                    })
+            }),
         }
     }
 
@@ -134,6 +162,7 @@ impl Climate {
             cleared: [0; MAX_HAMLETS],
             dry: [false; MAX_TOWNS],
             settled: [true; MAX_TOWNS],
+            woods: [WOODS; MAX_TOWNS],
         }
     }
 
@@ -189,5 +218,29 @@ mod tests {
         for town in world.town_count()..MAX_TOWNS {
             assert!(!climate.settled[town] && !climate.dry[town]);
         }
+    }
+
+    #[test]
+    fn a_towns_woods_are_counted_in_eighths() {
+        assert_eq!(woods_of(100, 100), WOODS);
+        assert_eq!(woods_of(250, 100), WOODS);
+        assert_eq!(
+            woods_of(0, 0),
+            WOODS,
+            "land that holds no woods has lost none"
+        );
+        assert_eq!(woods_of(50, 100), 4);
+        assert_eq!(woods_of(1, 100), 1, "the last copse still stands");
+        assert_eq!(woods_of(0, 100), 0);
+        let shares: Vec<u8> = (0..=100).map(|stock| woods_of(stock, 100)).collect();
+        assert!(shares.windows(2).all(|pair| pair[0] <= pair[1]));
+        // A new game has its woods whole, whether or not they have been counted yet.
+        let world = World::new_seeded_campaign(
+            42,
+            1_100,
+            strata_sim::campaign::Difficulty::Gentle,
+            strata_sim::campaign::CampaignOptions::GAME,
+        );
+        assert_eq!(Climate::of(&world).woods, [WOODS; MAX_TOWNS]);
     }
 }

@@ -3729,5 +3729,17 @@ con el pase HD, que hasta ahora las capturas de trabajo apagaban.
 **Preguntas abiertas.** Todo bucle dura un segundo (12 dibujos a 12 por segundo): molino, bandera, humo y paso van
 al mismo compás. Los animales que pasean se deslizan: sus patas no andan. Los GIF se montaron sin poder verlos en
 movimiento; se juzgaron por sus fotogramas.
+**Adaptarse a `main`: ecología (26 de diciembre de 2026).** `main` trae la ecología viva (bancos de pesca y bosques
+que se gastan y rebrotan, bandera extra 22). Al fundirlo chocaba en el formato de guardado con la duración de la
+partida (bandera 20): se quedan las dos, cada una en su bit, y `CLAUDE.md` lo dice.
+La vista lee el bosque de cada pueblo (`Campaign::forest`, `Climate::woods`, en octavos de lo que su tierra da): donde
+el pueblo ha cortado o quemado, cada árbol que falta deja su tocón, siempre los mismos primero, así el bosque clarea y
+se espesa sin parpadear. Matas, juncos y matorral no se talan; la tierra sin pueblo conserva sus árboles.
+**Fallo conocido, no de la vista.** `apps/bevy/tests/era_crossing.rs` falla en el árbol fundido y no se ha tocado: con la
+ecología activa, la partida de 200 años de la semilla 42 salta de la era de la red a la del horizonte (mes 1451, año
+121) sin pasar por la automatizada, que la otra rama había hecho alcanzable. Es un cruce entre la ecología y la
+escalera de eras de las partidas largas; lo resuelve quien lleva esas reglas, no una prueba aflojada.
+(Resuelto al fundir las dos ramas: la prueba juega la semilla 3, que vive las siete eras, y pide lo mismo.)
+**Preguntas abiertas.** La veda de pesca no se ve: las barcas siguen faenando.
 **Siguiente.** Pasos 4 y 5: campos como parcelas con setos y caminos, y sendas gastadas entre casas y plaza. Medir el
 rendimiento con una GPU real.

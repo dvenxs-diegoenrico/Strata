@@ -1357,6 +1357,14 @@ pub struct Plant {
 /// Ground this far above the shore keeps snow on its pines in winter.
 const SNOW_LINE: f32 = relief::SHORE + 4.0 * relief::TERRACE;
 
+/// Whether a plant is a tree a town fells for firewood and timber: bushes, reeds and scrub are
+/// left where they grow.
+pub fn is_tree(model: &str) -> bool {
+    ["pine", "oak", "tree", "palm"]
+        .iter()
+        .any(|word| model.contains(word))
+}
+
 /// What grows on a tile of this biome, and how many: `hash` scatters the tile's luck. Forests
 /// are thick with pines, the jungle with tall broad trees, marshes hold reeds and a few oaks,
 /// plains and steppe a lone oak or bush, and the desert a cactus now and then.
@@ -1472,7 +1480,18 @@ pub fn trees_sway(
                 [x + reach * angle.cos(), y, z + reach * angle.sin()],
             );
             let yaw = (h % 60) as f32 * 0.105;
-            let mesh = if plant.turns {
+            // Where a town has cut or burnt its woods, a stump stands for each tree gone: the
+            // same trees go first every time, so the woods thin and thicken without flickering.
+            let felled = is_tree(plant.model)
+                && usize::from(tile.town)
+                    .checked_sub(1)
+                    .and_then(|town| climate.woods.get(town))
+                    .is_some_and(|&woods| {
+                        (h / 13) % u32::from(crate::seasons::WOODS) >= u32::from(woods)
+                    });
+            let mesh = if felled {
+                stock.get("nature_stump", "", &[])
+            } else if plant.turns {
                 stock.get(plant.model, "season", turned)
             } else {
                 stock.get(plant.model, "", &[])
@@ -1485,7 +1504,7 @@ pub fn trees_sway(
                 .map(|p| p[1])
                 .fold(0.0_f32, f32::max)
                 .max(1e-4);
-            let reach = if kit::motion::sways(plant.model) {
+            let reach = if kit::motion::sways(plant.model) && !felled {
                 SWAY * top * scale
             } else {
                 0.0
@@ -1668,6 +1687,49 @@ mod tests {
         // A person (0.075) is shorter than the lowest standing home's walls and a door admits them.
         let (_, top) = kit::bounds(&mesh);
         assert!(top[1] > kit::PERSON * 2.0);
+    }
+
+    #[test]
+    fn a_town_that_spends_its_woods_is_left_with_stumps() {
+        let (terrain, palette) = island();
+        let whole = Climate::calm();
+        let stump = kit::build(kit::find("nature_stump").unwrap(), &palette).0;
+        let corners = |climate: &Climate| trees(&terrain, &palette, climate).positions.len();
+        assert!(is_tree("nature_pine") && is_tree("nature_oak") && is_tree("nature_palm"));
+        assert!(!is_tree("nature_bush") && !is_tree("nature_reeds") && !is_tree("nature_scrub"));
+        // The fewer woods stand, the fewer corners the trees' mesh has: a stump is a small thing.
+        let mut seen = vec![corners(&whole)];
+        for woods in (0..crate::seasons::WOODS).rev() {
+            let mut thin = whole;
+            thin.woods = [woods; MAX_TOWNS];
+            seen.push(corners(&thin));
+        }
+        assert!(seen.windows(2).all(|pair| pair[0] >= pair[1]), "{seen:?}");
+        assert!(
+            seen[0] > *seen.last().unwrap(),
+            "bare slopes have fewer trees: {seen:?}"
+        );
+        // Nothing vanishes: every tree gone has left its stump, in the same place.
+        let mut bare = whole;
+        bare.woods = [0; MAX_TOWNS];
+        let (full, cut) = (
+            trees(&terrain, &palette, &whole),
+            trees(&terrain, &palette, &bare),
+        );
+        let felled = (full.positions.len() - cut.positions.len()) as f32;
+        assert!(felled > 0.0 && !stump.positions.is_empty());
+        // Only one town's woods: the others are untouched, and land no town owns keeps its trees.
+        let mut one = whole;
+        one.woods[0] = 0;
+        let some = corners(&one);
+        assert!(some < seen[0] && some > *seen.last().unwrap());
+        // The same trees fall first every time.
+        let mut half = whole;
+        half.woods = [4; MAX_TOWNS];
+        assert_eq!(
+            trees(&terrain, &palette, &half),
+            trees(&terrain, &palette, &half)
+        );
     }
 
     #[test]
