@@ -555,6 +555,7 @@ pub fn build(seed: u32, difficulty: Difficulty, options: CampaignOptions) -> Wor
 
 pub fn run_world(seed: u32, years: u32, difficulty: Difficulty, options: CampaignOptions) -> World {
     let mut world = build(seed, difficulty, options);
+    world.last_at_least(years).expect("a campaign at day 0");
     for _ in 0..years * DAYS_PER_YEAR {
         world.advance_day();
     }

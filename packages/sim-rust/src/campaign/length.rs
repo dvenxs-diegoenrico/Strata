@@ -47,4 +47,13 @@ impl World {
             .ok_or("No es una campaña.")?
             .set_end_month(month)
     }
+
+    /// For the tools that play a number of years: a long game when it needs more than 100, and
+    /// a classic one, unchanged, when it does not.
+    pub fn last_at_least(&mut self, years: u32) -> Result<(), &'static str> {
+        if years > END_MONTH / 12 {
+            self.use_end_month(LONG_END_MONTH)?;
+        }
+        Ok(())
+    }
 }

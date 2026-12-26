@@ -152,3 +152,12 @@ fn a_long_game_lives_through_the_seven_eras() {
         "{kind:?}"
     );
 }
+
+#[test]
+fn a_tool_plays_a_long_game_only_when_asked_for_more_than_100_years() {
+    for (years, end) in [(1, END_MONTH), (100, END_MONTH), (101, LONG_END_MONTH)] {
+        let mut world = new(false);
+        world.last_at_least(years).unwrap();
+        assert_eq!(world.end_month(), end, "{years}");
+    }
+}
