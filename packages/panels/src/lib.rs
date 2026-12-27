@@ -58,7 +58,8 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub const ALL: [Kind; 12] = [
+    /// The panels a player opens. The closing page is not one: it opens by itself (`ending`).
+    pub const ALL: [Kind; 11] = [
         Kind::Life,
         Kind::Decrees,
         Kind::Supply,
@@ -70,7 +71,6 @@ impl Kind {
         Kind::Guide,
         Kind::Works,
         Kind::Inspector,
-        Kind::Ending,
     ];
 }
 
