@@ -1,5 +1,43 @@
 # STRATA — progress log
 
+## Cargamentos a crédito: el primer préstamo que financia trabajo (capa `credit`) (2026-12-27)
+
+**Por qué.** Hasta aquí solo se fiaba pan (y la entrada de una casa). DESIGN §7.4 pone el apalancamiento en el centro del
+crédito: pedir prestado para comprar carga multiplica ganancias y pérdidas.
+
+**Construido** (`credit/lend.rs`, `trade.rs`; `cargo` y `cargoLoans` en `credit.json`; misma bandera 29, sin dados). Desde
+la etapa `tally`, un mercader que planea un viaje cuenta, además de sus monedas, lo que le prestarían: hasta otro tanto de lo
+que él mismo pone (`leveragePermille` 1000), a 3 meses. Al zarpar toma fiado lo que su bolsa no cubre; al vender, el préstamo
+se cobra lo primero, de la venta. Si la venta no alcanza, lo que falta queda como deuda corriente. `Purpose::Cargo`,
+`CreditTotals::{cargo_loans, cargo_lent}`; la crónica del mes lo cuenta aparte.
+
+**Medido** (mismas líneas base; `docs/audit/game_map_credit_cargo_*`; determinismo idéntico en dos pasadas):
+
+| | 100 años, sin crédito | etapas | etapas + carga | 200 años, sin | etapas | etapas + carga |
+|---|---|---|---|---|---|---|
+| Semillas | 50 | 50 | 50 | 24 | 24 | 24 |
+| Continuidad | 34 | 37 | 41 | 21 | 23 | 21 |
+| Hambruna | 1 | 7 | 5 | 0 | 1 | 0 |
+| Guerra civil | 3 | 3 | 1 | 2 | 0 | 2 |
+| Ciclo de motines | 10 | 2 | 3 | 1 | 0 | 0 |
+| Muertes sin poder pagar (suma) | 19 558 | 18 451 | 18 795 | 12 089 | 11 744 | 12 180 |
+| Muertes sin grano (mediana) | 101 | 118 | 84 | 75 | 130 | 183 |
+| Motines (mediana / suma) | 19 / 1 394 | 12 / 949 | 18 / 998 | 21 / 853 | 13 / 541 | 21 / 554 |
+| Riqueza mediana del hogar | 1 952 | 1 871 | 1 839 | 1 163 | 1 144 | 1 281 |
+| Gini (‰) | 539 | 544 | 550 | 620 | 644 | 628 |
+
+**Lo que dice.** Se usa poco: en la semilla 7, 151 préstamos de carga en 16 600 viajes, porque al mercader rara vez le
+falta moneda; su carga la limita lo que el puerto puede comprar. A 100 años no empeora nada (continuidad 41 de 50). A 200
+años no queda ventaja contra el hambre y mueren más por falta de grano (mediana 183 frente a 75; son 24 semillas, y no he
+comprobado si es el grano que los mercaderes sacan de más o ruido). Sigue fuera del juego.
+
+**Límites.** El mercader sin monedas no puede empezar (no hay comanda: socio que pone todo el capital). No hay pérdida de
+la carga en el mar, así que no hay préstamo a la gruesa de verdad. El prestamista como oficio sigue sin hacerse.
+
+**Siguiente (a decidir con Diego).** O el prestamista como oficio (que presten antes los del gremio de comercio, y que se
+vea en el panel); o el banco con depósitos y corridas; o dejar el crédito aquí y volver al hambre de los fundadores, que es
+lo que estas medidas señalan como el problema de fondo.
+
 ## El crédito tiene antes y después: favores, tarjas, contratos y banca (capa `credit`) (2026-12-27)
 
 **Por qué.** Diego: «hay que considerar oficios, obras, estudios, la evolución de la sociedad, y cómo funcionaba esto antes
