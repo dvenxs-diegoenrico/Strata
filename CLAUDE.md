@@ -188,6 +188,11 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`. Spoken for on branches: 19 `arable`. Other branches take the next free bit, in the order they reach main; check
   `replay/format2.rs` on main before choosing.
+- Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
+  `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry
+  no length, and `strata-report` takes any rule by its name in `LAYERS` (`--price-signal`). A branch that still has long lists, before it
+  merges main: `git show origin/main:scripts/shorten_rule_lists.mjs > scripts/shorten_rule_lists.mjs && node scripts/shorten_rule_lists.mjs`,
+  commit, then merge; in `strata-report.rs` keep main's options and add only arguments that are not rules.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
 

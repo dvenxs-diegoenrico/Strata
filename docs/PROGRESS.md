@@ -1,5 +1,34 @@
 # STRATA — progress log
 
+## Una regla nueva ya no se escribe en cuarenta archivos (2026-12-27, rama `strata/reglas-sin-listas`)
+
+**Por qué.** Cada regla es un interruptor de `CampaignOptions`, y unos cincuenta conjuntos los nombraban todos, uno a uno, aunque casi
+todos fueran `false`. Dos ramas que añaden una regla cada una tocan la misma línea en todos ellos. Medido hoy con `git merge-tree`:
+
+| Ramas que se unen | Archivos en conflicto, antes | Con las listas cortas en las dos |
+|---|---|---|
+| Vida (`choices`) y mente (`psyche`) | 35 | 9 |
+| Vida y necesidad (`necessity`) | 38 | 11 |
+| Mente y necesidad | 37 | 11 |
+
+Los que quedan son sitios donde de verdad hay que decidir (el guardado, la lista de reglas, la documentación).
+
+**Construido** (la simulación no cambia):
+- Un conjunto de reglas dice lo que enciende y termina en `..CampaignOptions::NONE`. También `GAME` y `ALL`. Si se apoya en otro del
+  mismo archivo, ya no repite lo que aquel tenía apagado.
+- `scripts/shorten_rule_lists.mjs` lo hace solo, también en una rama a medio construir: se pasa, se confirma y luego se une main.
+- `LAYERS` y `rule_files::FILES` ya no llevan su número: dos ramas que pasan de 48 a 49 se unían sin aviso en un 49 que no compila.
+- `strata-report` entiende cualquier regla por su nombre en `LAYERS`, y `--juego` lee `GAME` en vez de copiarlo a mano. `--help` las lista.
+- `tests/rule_lists.rs` falla si vuelve una lista entera.
+
+**Comprobado.** Un guion aparte leyó los otros 131 conjuntos antes y después: dicen lo mismo, regla por regla. El informe sale igual,
+byte a byte, con seis combinaciones de argumentos.
+
+**Límites.** `balance_revision.rs` y `discoveries.rs` conservan su lista a propósito: dicen qué reglas no caben en el guardado antiguo
+aunque `ALL` las encienda. `replay.rs` sigue nombrando cada regla al leer una partida.
+
+**Siguiente.** Que cada rama abierta pase el guion antes de unir main.
+
 ## El laboratorio se ve vivo y cuenta lo que pasa (2026-12-27, rama `strata/laboratorio`)
 
 **Por qué.** Diego probó la primera mesa en su iPad: funciona, pero no divierte. Las reglas no parecían cambiar nada, no se
