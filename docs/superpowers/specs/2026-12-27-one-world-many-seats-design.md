@@ -1,6 +1,6 @@
 # One world, many seats
 
-Status: **second draft, waiting for Diego's approval.** Covers how all modes fit together and, in detail, step 1:
+Status: **step 1 agreed with Diego on 2026-12-27**, with his two changes (below) included. Covers how all modes fit together and, in detail, step 1:
 a whole Life, from birth to death. Each later step gets its own design; what is written here about them is their aim.
 
 ## Intent
@@ -37,7 +37,8 @@ Why now. Measured on 2026-12-27 with the rules a new game uses:
    person whose seat they hold.
 2. A life is played from birth to death, a few choices each year, with people you know by name.
 3. On top of the yearly choices, about one surprise a year, and no kind of surprise above a quarter of them.
-4. A full life takes about 30 to 45 minutes.
+4. The player sets the length: a life can be lived briskly in 30 to 45 minutes, or for much longer by doing more with it.
+   Diego: "I want rich lives so the player feels invested".
 
 **Not in step 1:** Govern, Generations, Watch and new lab powers (steps 2 to 5); new disasters, goods or 3D models.
 
@@ -78,28 +79,36 @@ moves, what you aim at and how it ends. They never differ in what an act does.
 ### The year
 
 Every birthday the clock stops on one page: what the last year did to you, and what to give the next one to. You pick
-**up to three** things from about eight that make sense for your age, your home and your town. What you do not pick, your
+from what makes sense for your age, your home and your town. **How many is not fixed:** a baby has one or two things to
+choose, a child a few, an adult in the thick of life many, an old person fewer again. What you do not pick, your
 character does as they are used to.
+
+**The year stays open until you close it**, as in BitLife. Between birthdays you can pause at any moment and do more: see
+someone, ask for something, try something. Or press "vivir este año" and let it run. Someone in a hurry makes one or two
+choices a year; someone attached to this life can spend ten minutes on one year.
+
+What keeps it fair is **time, not a number of clicks**. Everything takes days out of the year, and work, illness, children
+and age take days too. When the free days are gone, more of one thing means less of another. Residents live by the same days.
 
 ```
   Tilda cumple 9 · Ribera · con Holt, Mina y dos hermanos
 
   El año pasado: aprendiste a remar con Kerr. Pasasteis hambre dos semanas. Mina confía más en ti.
 
-  ¿A qué le dedicas este año?                         elige hasta 3
-   [x] Jugar con Kerr en el puerto     amistad · más atrevida
-   [ ] Ayudar en casa                  Mina lo agradece · más constante
-   [x] Aprender letras con el fraile   leer · hay sitio en la escuela
-   [ ] Seguir a tu padre al barco      oficio de mar · peligro
-   [ ] Hurtar fruta                    comida · mala fama si te ven
-   [ ] Cuidar a tu hermano             te querrá · menos juego
+  ¿A qué le dedicas este año?                         días libres: 200 · quedan 60
+   [x] Jugar con Kerr en el puerto     60 días · amistad · más atrevida
+   [ ] Ayudar en casa                  50 días · Mina lo agradece
+   [x] Aprender letras con el fraile   80 días · leer
+   [ ] Seguir a tu padre al barco      90 días · oficio de mar · peligro
+   [ ] Hurtar fruta                    5 días · comida · mala fama si te ven
+   [ ] Cuidar a tu hermano             70 días · te querrá
 
   [Vivir este año]        [Que decida Tilda]
 ```
 
 - Choices are leanings, not switches: they tilt the weekly activities the simulation already picks, so a year shows in
   energy, coin, skill, friends and health through the rules that exist.
-- Each says what it helps and what it costs. Time is the price: three leanings are all you have.
+- Each says what it helps and what it costs. Days are the price.
 - The list changes with your life: age, what the town has (a school, a harbor, a guild), who you know, the era.
 
 ### From the cradle
@@ -115,8 +124,9 @@ Temperament today is part inherited and part chance. The chance part becomes upb
 fed and who looks after them. Residents grow up by the same rule, each following their own nature.
 
 **You can die as a baby.** Over a century on the island of seed 42, 23 of every 100 children die before they are
-five. That is the truth of this island and the game does not cheat for you. If it happens, the farewell is short and you may be the family's next
-child, or another newborn. The menu also lets you start as a youth or an adult. A life begins with the next birth in the
+five. That is the truth of this island and the game does not cheat for you. If it happens, there is a quick farewell and you go straight on as
+the family's next child (Diego's choice). If no other child comes within two years, you go on as the youngest living
+relative; if there is none, as another newborn of the town. The menu also lets you start as a youth or an adult. A life begins with the next birth in the
 home you choose.
 
 ### The people around you
@@ -130,8 +140,8 @@ Open anyone you know and do something with them:
 | **Trouble** | argue · apologize · spread a tale · confront |
 
 What happens depends on who they are, what they think of you and what they have heard. They remember it: opinions are
-already kept, and now they carry the reason ("te defendió cuando te acusaron"). You have a few such moments each season,
-so you choose who matters. Residents already visit, help and quarrel every week; they use the new acts by the same rules,
+already kept, and now they carry the reason ("te defendió cuando te acusaron"). Each takes a day or
+more, and the same person tires of being asked twice in a week, so you choose who matters. Residents already visit, help and quarrel every week; they use the new acts by the same rules,
 and they come to you as well.
 
 ### Work
@@ -236,7 +246,7 @@ and what is coming. The birthday page opens the year. A surprise stops time and 
 ```
 
 - Your person visibly does what you chose: plays at the harbor, goes to school, works at the forge.
-- A quiet year passes in about twenty seconds and can be skipped to the next surprise or birthday. Skipping never answers.
+- A year left alone passes in about twenty seconds and can be skipped to the next surprise or birthday. Skipping never answers.
 - When a choice comes back years later, the strip names it.
 - At death: who you were, year by year, and the choices that marked your life. Go on as an heir, or stop.
 
@@ -289,7 +299,7 @@ layout details, and how the camera follows a person.
 A reviewer read the draft as a builder would. These answers are mine and open to correction: answers take effect the
 next day; either adult answers for a home; what choosing a side in a rising does; the neighbour's plea is a new event for
 everyone; divine powers stay in Free play until the Lab takes them; the three old cards stay player-only for now. In the
-second draft: three choices a year; babies can die; Life comes first and whole, and Govern becomes step 2; ambitions
+second draft: free days as the limit of a year; Life comes first and whole, and Govern becomes step 2; ambitions
 move from step 2 to step 1.
 
 ## Later steps, each with its own design
