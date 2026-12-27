@@ -1,5 +1,48 @@
 # STRATA — progress log
 
+## Cada forma se hace una vez: menos tirones y menos memoria (2026-12-27)
+
+**Por qué.** El usuario pidió generación procedural de mallas, cuantización y *tree shaking* en todos los gráficos, para quitar
+tirones y memoria. Medido antes (`docs/medidas_antes.txt`): 126 ms de procesador por dibujo (hay uno cada 83 ms), 488 MB de
+mallas en la tarjeta y otros tantos en memoria, y 2,5 GB reenviados por segundo, porque los bosques, los animales, los objetos y
+los talleres eran mallas de toda la isla rehechas doce veces por segundo.
+
+**Construido** (solo vista; la simulación no cambia). Se unió con la rama de las parcelas (la entrada siguiente): de ella quedan
+el sol, el espejo y el sombreador; `parcels.rs`, `stirring.rs` y `repaint.rs` se sustituyen por lo de abajo.
+- **Formas a petición** (`library.rs`): cada planta, casa, animal u objeto es una entidad que comparte una forma hecha la primera
+  vez que hace falta. Moverse es cambiar de dibujo o de sitio, sin rehacer ni reenviar nada. Solo se mueve lo que la cámara tiene
+  cerca, y nada desde más de 34 de distancia. Al llegar a un pueblo, las formas que faltan se hacen unas pocas por cuadro.
+- **Lejos, más sencillas** (`coarse.rs`): generadas del propio modelo, parte a parte. Con celdas demasiado grandes los árboles
+  perdían las puntas claras; se afinaron hasta recuperarlas, y apenas cuesta.
+- **Suelo en cuadros** (`chunks.rs`): 5,3 unidades de lado y tres detalles sin grietas. Al cambiar la estación se repintan solo los
+  cuadros que cambian, en segundo plano, y la estación anterior sigue en pantalla hasta que están todos.
+- **Cuantización** (`pack.rs`): 24 bytes por vértice en lugar de 40, y 32 en lugar de 56 en el suelo, sin repetidos y sin copia en
+  memoria. Las posiciones siguen en 32 bits: Bevy 0.20.1 pierde los límites de una malla con posiciones comprimidas que no guarda
+  copia, y no podría descartarla fuera de vista. Una prueba avisará cuando se arregle.
+- **Solo lo que se usa**: perfiles `dist` y `web`, Bevy función por función, un `inventory` vacío (`packages/inventory`) para que el
+  enlazador quite la reflexión que nadie consulta, y `build.rs` mete en el juego solo el arte que lee.
+
+**Medido** (`--example medir`, año 30, distancia 5, sin tarjeta gráfica; `docs/medidas_despues.txt`). El año 30 no es la misma historia
+antes y después, porque entre medias entró la dieta (842 y 778 habitantes):
+
+| | Antes | Solo parcelas | Ahora |
+|---|---|---|---|
+| Procesador por dibujo | 126 ms | 50 ms | 2,7 ms |
+| Reenviado por segundo | 2490 MB | 638 MB | 1,3 MB |
+| Mallas en la tarjeta | 488 MB | 244 MB | 63 MB |
+| Mallas en memoria | 488 MB | 244 MB | 0,1 MB |
+| Máximo del proceso al medir | 1,68 GB | 2,03 GB | 0,51 GB |
+
+Programa de escritorio: 169 → 42 MB. Versión web: 37 → 23 MB (4,7 MB comprimida con brotli), medido antes de unir las ramas.
+
+**Pruebas cambiadas** (misma promesa, otra forma de mirar): la del relieve único cuenta cada cuadro y detalle una vez; las del
+relieve leen los cuadros que se envían; las del viento, el humo, las gaviotas y los talleres leen las copias y no la malla unida; dos
+de movimiento miran desde 34, lo más alto desde donde algo se mueve, y no desde la isla entera. La del cambio de estación en segundo
+plano se reescribió para los cuadros nuevos.
+
+**Preguntas abiertas.** Sin probar en una tarjeta gráfica real. Dejar que Bevy comprima las posiciones cuando lo arregle. Hay
+modelos que solo enseña el catálogo (unos 80 KB en total): quitarlos no ahorra nada apreciable y se quedan.
+
 ## Los gráficos vuelven a ir ligeros (2026-12-27)
 
 **Por qué.** Desde los materiales, el espejo del mar y el cielo, cada cuadro tardaba varias veces más. Medido quitando piezas
