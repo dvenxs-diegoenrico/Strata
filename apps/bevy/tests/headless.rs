@@ -887,8 +887,10 @@ fn run_until_stopped(app: &mut App, frames: u32) -> u32 {
 #[test]
 fn the_days_stop_at_every_birthday_at_full_speed() {
     let (mut app, id) = choosing(42, |world, id| (20..30).contains(&age(world, id)));
-    let kinds = strata_sim::campaign::MomentKind::ALL;
-    for kind in kinds {
+    // Every kind the game has; `Promotion` only holds its place in the list.
+    use strata_sim::campaign::MomentKind;
+    let kinds = MomentKind::ALL.into_iter();
+    for kind in kinds.filter(|&kind| kind != MomentKind::Promotion) {
         let mut sim = app.world_mut().resource_mut::<Sim>();
         sim.world_mut().delegate(id, kind, true).unwrap();
     }

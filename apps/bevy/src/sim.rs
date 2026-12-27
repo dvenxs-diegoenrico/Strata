@@ -20,6 +20,7 @@ pub const FOUNDERS: u32 = 1_100;
 fn new_world(seed: u32, difficulty: Difficulty, choices: bool) -> World {
     let options = CampaignOptions {
         choices,
+        surprises: choices,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);
@@ -35,7 +36,8 @@ pub struct Sim {
     /// Counts the worlds this game has had: a new game or a loaded one is a new world, and the 3D
     /// island is rebuilt for it.
     generation: u32,
-    /// Whether new games plan the followed life's years and ask it things (`--decisiones`).
+    /// Whether new games plan the followed life's years and ask it things, surprises included
+    /// (`--decisiones`).
     choices: bool,
 }
 

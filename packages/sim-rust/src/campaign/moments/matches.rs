@@ -46,6 +46,7 @@ impl Campaign {
         let seat = [person, other].into_iter().find(|&id| self.has_seat(id));
         if let Some(seat) = seat.filter(|&seat| usual == MARRY || seat == person) {
             self.moments.totals.matches += 1;
+            self.moments.totals.asked[MomentKind::Match as usize] += 1;
             if self.is_asked(seat, MomentKind::Match) {
                 let other = if seat == person { other } else { person };
                 self.moments.waiting.push(Moment {
@@ -166,7 +167,8 @@ impl Campaign {
         Face {
             choices: &texts.options,
             situation: names(&texts.situation),
-            costs: [MARRY, WAIT, REFUSE].map(|option| names(&texts.options[option].cost)),
+            costs: texts.options.iter().map(|o| names(&o.cost)).collect(),
+            blocked: vec![None; texts.options.len()],
             risk: Risk::Low,
         }
     }

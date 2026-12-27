@@ -162,6 +162,9 @@ pub struct CampaignOptions {
     /// Necessity (`data/world/necessity.json`): people feel their household's hunger when they
     /// choose what to do.
     pub necessity: bool,
+    /// Surprises (`data/people/surprises.json`, needs `choices`): suspicion, the levy, hungry
+    /// neighbours, leaving town and risings are decided person by person.
+    pub surprises: bool,
 }
 
 impl CampaignOptions {
@@ -465,6 +468,9 @@ impl World {
                 campaign.credit_turn_on();
             }
             campaign.choices_on = options.choices;
+            if options.surprises && options.choices {
+                campaign.surprises_turn_on();
+            }
             if options.necessity {
                 campaign.necessity_turn_on();
             }

@@ -86,7 +86,10 @@ const CHOICES: u32 = 1 << 30;
 const MORE: u32 = 1 << 31;
 /// Second flag word. Necessity (`CampaignOptions::necessity`).
 const NECESSITY: u32 = 1;
-const KNOWN_MORE: u32 = NECESSITY;
+/// Surprises (`CampaignOptions::surprises`). Bits 1 to 6 are spoken for and stay refused until
+/// their layers land: 1 to 4 `hands`, `posts`, `holdings` and `goods`, 5 `psyche`, 6 `promotions`.
+const SURPRISES: u32 = 1 << 7;
+const KNOWN_MORE: u32 = NECESSITY | SURPRISES;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS
@@ -202,7 +205,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.diet_enabled(), DIET)
         | bit(campaign.credit_enabled(), CREDIT)
         | bit(campaign.choices_enabled(), CHOICES);
-    let more = bit(campaign.necessity_enabled(), NECESSITY);
+    let more =
+        bit(campaign.necessity_enabled(), NECESSITY) | bit(campaign.surprises_enabled(), SURPRISES);
     let extra = extra | bit(more != 0, MORE);
     let era = campaign
         .era_bundle()
@@ -333,6 +337,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         credit: extra & CREDIT != 0,
         choices: extra & CHOICES != 0,
         necessity: more & NECESSITY != 0,
+        surprises: more & SURPRISES != 0,
         revision,
         end_month,
         seed: at(1),

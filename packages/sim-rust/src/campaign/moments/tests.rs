@@ -335,3 +335,26 @@ fn hunger_is_no_reason_to_refuse_a_match() {
     world.answer(person, Some(REFUSE)).unwrap();
     assert_eq!(cause(&world), None);
 }
+
+#[test]
+fn only_the_head_of_a_home_and_their_partner_speak_for_it() {
+    let (mut world, first, _) = scenario();
+    let mut campaign = world.campaign.take().unwrap();
+    let home = campaign.lives[first].household;
+    let mine = campaign.homes[home].members.clone();
+    let other = *world.living.iter().find(|id| !mine.contains(id)).unwrap();
+    // The one followed is put at the head of the home, then second in it.
+    campaign.homes[home].members = vec![first, other];
+    campaign.lives[other].household = home;
+    assert_eq!(campaign.seat_in(&world, home), Some(first));
+    campaign.homes[home].members = vec![other, first];
+    world.people[other].partner = None;
+    assert_eq!(campaign.seat_in(&world, home), None);
+    world.people[other].partner = Some(first);
+    assert_eq!(campaign.seat_in(&world, home), Some(first));
+    let month = world.month;
+    world.month = 0;
+    world.people[first].born = -15 * 12;
+    assert_eq!(campaign.seat_in(&world, home), None);
+    world.month = month;
+}

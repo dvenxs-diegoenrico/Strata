@@ -1,0 +1,205 @@
+//! Surprises (`data/people/surprises.json`, option `surprises`): five more kinds of moment behind
+//! `choices`.
+use strata_sim::campaign::{CampaignOptions, Difficulty, MomentKind};
+use strata_sim::demo_world::World;
+use strata_sim::hash::Hasher;
+use strata_sim::replay;
+
+const DAYS: u32 = 336;
+const CHOICES: CampaignOptions = CampaignOptions {
+    choices: true,
+    ..CampaignOptions::GAME
+};
+const ON: CampaignOptions = CampaignOptions {
+    surprises: true,
+    ..CHOICES
+};
+
+fn new_game(seed: u32, options: CampaignOptions) -> World {
+    World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)
+}
+
+/// A young adult of the first town, followed from the first day.
+fn follow_young(world: &mut World) -> usize {
+    let id = world
+        .residents(0)
+        .find(|&id| (18..25).contains(&world.person(id).age(0)))
+        .unwrap();
+    world.follow(id).unwrap();
+    id
+}
+
+fn live(world: &mut World, days: u32) {
+    for _ in 0..days {
+        world.advance_day();
+    }
+}
+
+fn enabled(world: &World) -> bool {
+    world.campaign().unwrap().surprises_enabled()
+}
+
+#[test]
+fn the_layer_is_off_in_the_game() {
+    const { assert!(!CampaignOptions::GAME.surprises && !CampaignOptions::ALL.surprises) };
+    assert!(!enabled(&new_game(1, CampaignOptions::GAME)));
+}
+
+#[test]
+fn it_needs_choices() {
+    let alone = CampaignOptions {
+        surprises: true,
+        ..CampaignOptions::GAME
+    };
+    assert!(!enabled(&new_game(1, alone)));
+    assert!(enabled(&new_game(1, ON)));
+}
+
+#[test]
+fn a_save_remembers_the_layer() {
+    let mut world = new_game(3, ON);
+    live(&mut world, DAYS);
+    let (restored, fidelity) = replay::restore_checked(&replay::encode(&world)).unwrap();
+    assert_eq!(fidelity, replay::Fidelity::Verified);
+    assert!(enabled(&restored));
+    assert_eq!(
+        replay::state_digest(&restored),
+        replay::state_digest(&world)
+    );
+}
+
+/// The kinds a game with surprises has: all but `Promotion`, which only holds its place.
+fn kinds() -> impl Iterator<Item = MomentKind> {
+    MomentKind::ALL
+        .into_iter()
+        .filter(|&kind| kind != MomentKind::Promotion)
+}
+
+#[test]
+fn leaving_each_kind_to_character_replays() {
+    let mut world = new_game(3, ON);
+    let id = follow_young(&mut world);
+    for kind in kinds() {
+        world.delegate(id, kind, true).unwrap();
+    }
+    world.delegate(id, MomentKind::Plea, false).unwrap();
+    live(&mut world, DAYS);
+    let restored = replay::restore(&replay::encode(&world)).unwrap();
+    let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());
+    for kind in kinds() {
+        assert_eq!(a.delegated(kind), kind != MomentKind::Plea, "{kind:?}");
+        assert_eq!(b.delegated(kind), a.delegated(kind), "{kind:?}");
+    }
+    assert_eq!(
+        replay::state_digest(&restored),
+        replay::state_digest(&world)
+    );
+}
+
+#[test]
+fn a_kind_the_game_lacks_is_refused() {
+    const NONE: Result<(), &str> = Err("Esta partida no tiene esa decisión.");
+    for options in [CHOICES, ON] {
+        let mut world = new_game(3, options);
+        let id = follow_young(&mut world);
+        assert_eq!(world.delegate(id, MomentKind::Promotion, true), NONE);
+    }
+    let mut world = new_game(3, CHOICES);
+    let id = follow_young(&mut world);
+    for kind in &MomentKind::ALL[3..] {
+        assert_eq!(world.delegate(id, *kind, true), NONE, "{kind:?}");
+    }
+}
+
+/// The save with its last order, a delegation, turned into this one.
+fn with_last_order(bytes: &[u8], tag: u8, target: u32) -> Vec<u8> {
+    let mut data = bytes[..bytes.len() - 8].to_vec();
+    let at = data.len() - 5;
+    data[at] = tag;
+    data[at + 1..].copy_from_slice(&target.to_le_bytes());
+    for part in Hasher::default().bytes(&data).digest_parts() {
+        data.extend_from_slice(&part.to_le_bytes());
+    }
+    data
+}
+
+/// Tag 217: `person << 4 | kind << 1 | on`.
+fn wide(id: usize, kind: u32) -> u32 {
+    (id as u32) << 4 | kind << 1 | 1
+}
+
+#[test]
+fn the_first_two_kinds_keep_their_tag_and_the_rest_use_a_wider_one() {
+    for options in [CHOICES, ON] {
+        let mut world = new_game(3, options);
+        let id = follow_young(&mut world);
+        world.delegate(id, MomentKind::Match, true).unwrap();
+        let bytes = replay::encode(&world);
+        let target = (id as u32) << 2 | 1 << 1 | 1;
+        assert_eq!(with_last_order(&bytes, 212, target), bytes);
+    }
+    let mut world = new_game(3, ON);
+    let id = follow_young(&mut world);
+    world.delegate(id, MomentKind::Rising, true).unwrap();
+    let bytes = replay::encode(&world);
+    assert_eq!(with_last_order(&bytes, 217, wide(id, 7)), bytes);
+}
+
+#[test]
+fn a_save_delegating_a_kind_the_game_lacks_is_refused() {
+    let refused = |options, kind| {
+        let mut world = new_game(3, options);
+        let id = follow_young(&mut world);
+        world.delegate(id, MomentKind::Match, true).unwrap();
+        let forged = with_last_order(&replay::encode(&world), 217, wide(id, kind));
+        assert_eq!(
+            replay::restore(&forged).err(),
+            Some("Esta partida no tiene esa decisión."),
+            "kind {kind}"
+        );
+    };
+    refused(ON, 2);
+    refused(CHOICES, 2);
+    for kind in 3..8 {
+        refused(CHOICES, kind);
+    }
+}
+
+#[test]
+fn every_moment_of_the_followed_life_is_counted_by_kind() {
+    let mut world = new_game(2, CHOICES);
+    let id = follow_young(&mut world);
+    world.delegate(id, MomentKind::Match, true).unwrap();
+    live(&mut world, 12 * DAYS);
+    let totals = world.campaign().unwrap().choice_totals();
+    assert_eq!(
+        totals.asked,
+        [totals.temptations, totals.matches, 0, 0, 0, 0, 0, 0]
+    );
+    assert!(totals.matches > 0);
+}
+
+#[test]
+fn a_save_with_choices_alone_keeps_its_digest() {
+    let mut world = new_game(2, CHOICES);
+    let id = follow_young(&mut world);
+    let mut answers = 0;
+    world.delegate(id, MomentKind::Temptation, true).unwrap();
+    for day in 0..12 * DAYS {
+        if day == DAYS {
+            world.delegate(id, MomentKind::Temptation, false).unwrap();
+        }
+        if world.alive(id) && world.moment(id).is_some() {
+            world
+                .answer(id, [Some(1), None, Some(0)][answers % 3])
+                .unwrap();
+            answers += 1;
+        }
+        world.advance_day();
+    }
+    let digest = replay::state_digest(&world);
+    assert_eq!(answers, 6);
+    assert_eq!(digest, [3_031_060_320, 4_251_796_435]);
+    let restored = replay::restore(&replay::encode(&world)).unwrap();
+    assert_eq!(replay::state_digest(&restored), digest);
+}

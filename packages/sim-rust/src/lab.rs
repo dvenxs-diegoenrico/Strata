@@ -336,6 +336,12 @@ pub const LAYERS: &[Layer] = &[
         "Necesidad: quien decide qué hacer esa semana siente el hambre de su casa, no solo la suya",
         []
     ),
+    layer!(
+        "surprises",
+        surprises,
+        "Sorpresas: sospechas, gravamen, vecinos con hambre, marcharse y alzamientos se deciden persona a persona",
+        ["choices"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -389,6 +395,7 @@ impl CampaignOptions {
         credit: false,
         choices: false,
         necessity: false,
+        surprises: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).

@@ -1,4 +1,5 @@
-//! The data of the moments (`data/people/moments.json`).
+//! The data of the moments (`data/people/moments.json`, and `surprises.json` for the kinds of
+//! option `surprises`).
 use super::super::rules::VALUES;
 use serde::Deserialize;
 use std::sync::OnceLock;
@@ -84,6 +85,23 @@ impl Choice {
             .position(|name| *name == self.value)
             .expect("a choice serves one of the ten values")
     }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Surprises {
+    note: String,
+}
+
+pub(super) fn surprises() -> &'static Surprises {
+    static RULES: OnceLock<Surprises> = OnceLock::new();
+    RULES.get_or_init(|| {
+        let rules: Surprises =
+            serde_json::from_str(include_str!("../../../../../data/people/surprises.json"))
+                .expect("Strata surprise data");
+        assert!(rules.note.len() < 1_000);
+        rules
+    })
 }
 
 pub(super) fn rules() -> &'static Rules {

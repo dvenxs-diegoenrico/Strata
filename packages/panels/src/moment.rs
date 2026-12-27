@@ -11,6 +11,12 @@ pub fn name(kind: MomentKind) -> &'static str {
     match kind {
         MomentKind::Temptation => "tentaciones",
         MomentKind::Match => "bodas",
+        MomentKind::Promotion => "ascensos",
+        MomentKind::Accusation => "acusaciones",
+        MomentKind::Levy => "gravamen",
+        MomentKind::Plea => "vecinos",
+        MomentKind::Leaving => "marcharse",
+        MomentKind::Rising => "alzamientos",
     }
 }
 

@@ -4,6 +4,9 @@
 //! player leaves that kind to character, the usual answer is taken, so the player is asked neither
 //! more nor less often than anyone else is tried.
 //!
+//! Option `surprises` adds five kinds, from `Accusation` on (`data/people/surprises.json`);
+//! without it only the first two arise or can be delegated.
+//!
 //! What residents do needs the dice of `campaign.choices`; what only a card needs (whose house it
 //! was that nobody robbed) those of `campaign.seat`, so holding a seat moves no other stream.
 use super::people::change_opinion;
@@ -11,12 +14,14 @@ use super::rumors::Offence;
 use super::*;
 use std::collections::BTreeSet;
 
+mod card;
 mod matches;
 mod rules;
 #[cfg(test)]
 mod tests;
 mod theft;
-use self::rules::{rules, Choice};
+use self::card::Face;
+use self::rules::rules;
 
 pub(super) use theft::STEAL;
 
@@ -25,10 +30,36 @@ pub(super) use theft::STEAL;
 pub enum MomentKind {
     Temptation,
     Match,
+    /// Only holds its place: promotions are another layer, not here yet. No such moment arises
+    /// and it cannot be delegated.
+    Promotion,
+    Accusation,
+    Levy,
+    Plea,
+    Leaving,
+    Rising,
 }
 
 impl MomentKind {
-    pub const ALL: [Self; 2] = [Self::Temptation, Self::Match];
+    pub const ALL: [Self; 8] = [
+        Self::Temptation,
+        Self::Match,
+        Self::Promotion,
+        Self::Accusation,
+        Self::Levy,
+        Self::Plea,
+        Self::Leaving,
+        Self::Rising,
+    ];
+
+    /// Whether a game has this kind, with or without option `surprises`.
+    fn in_a_game(self, surprises: bool) -> bool {
+        match self {
+            Self::Temptation | Self::Match => true,
+            Self::Promotion => false,
+            _ => surprises,
+        }
+    }
 }
 
 /// Decisions of the followed life, and how many owners were warned by anyone.
@@ -37,6 +68,8 @@ pub struct ChoiceTotals {
     pub temptations: u32,
     pub matches: u32,
     pub warned: u32,
+    /// Moments of the followed life by `MomentKind`, asked or left to character.
+    pub asked: [u32; MomentKind::ALL.len()],
     /// Weeks given to a leaning in the years closed so far, and those nothing came of.
     pub planned_weeks: u32,
     pub lost_weeks: u32,
@@ -63,14 +96,6 @@ impl std::fmt::Debug for About {
     }
 }
 
-/// What a card shows of a moment, beside the gut and the spouse's word.
-struct Face {
-    choices: &'static [Choice; 3],
-    situation: String,
-    costs: [String; 3],
-    risk: Risk,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Moment {
     person: usize,
@@ -93,7 +118,7 @@ pub(super) struct Moments {
     /// Oldest first.
     waiting: Vec<Moment>,
     /// Kinds this seat leaves to character.
-    delegated: [bool; 2],
+    delegated: [bool; MomentKind::ALL.len()],
     pub(super) totals: ChoiceTotals,
     /// Thefts of an answer, for the next day's gossip.
     pub(super) offences: Vec<Offence>,
@@ -108,7 +133,7 @@ pub(super) struct Moments {
 impl Moments {
     /// Another life is asked about everything again.
     pub(super) fn new_seat(&mut self) {
-        self.delegated = [false; 2];
+        self.delegated = [false; MomentKind::ALL.len()];
     }
 
     pub(super) fn harmless(&self, event: usize) -> bool {
@@ -117,6 +142,17 @@ impl Moments {
 }
 
 impl Campaign {
+    /// Switches `surprises` on; its data is checked here, before the first day.
+    pub(super) fn surprises_turn_on(&mut self) {
+        rules::surprises();
+        self.surprises_on = true;
+    }
+
+    /// Whether the followed life is also asked about surprises (`CampaignOptions::surprises`).
+    pub fn surprises_enabled(&self) -> bool {
+        self.surprises_on
+    }
+
     pub fn choice_totals(&self) -> ChoiceTotals {
         self.moments.totals
     }
@@ -128,6 +164,18 @@ impl Campaign {
 
     fn has_seat(&self, person: usize) -> bool {
         self.choices_on && self.followed == Some(person)
+    }
+
+    /// The followed person, when they can speak for this home: 16 or older, and its first member
+    /// or that member's partner living in it.
+    #[cfg_attr(not(test), expect(dead_code, reason = "no surprise asks a home yet"))]
+    fn seat_in(&self, world: &World, home: usize) -> Option<usize> {
+        let id = self.followed.filter(|&id| self.has_seat(id))?;
+        let first = *self.homes[home].members.first()?;
+        let person = &world.people[id];
+        let partner = world.people[first].partner == Some(id) && self.lives[id].household == home;
+        (person.died.is_none() && person.age(world.month) >= 16 && (id == first || partner))
+            .then_some(id)
     }
 
     /// Whether the player is asked about this: the followed life, and not left to character.
@@ -195,50 +243,6 @@ impl Campaign {
         }
     }
 
-    fn moment(&self, world: &World, person: usize) -> Option<Card> {
-        let moment = &self.moments.waiting[self.waiting_for(world, person)?];
-        let life = &self.lives[person];
-        let face = match moment.about {
-            About::Theft { victim, .. } => self.theft_face(world, person, victim),
-            About::Match { other } => self.match_face(world, person, other),
-        };
-        let choices = face.choices;
-        let options = choices
-            .iter()
-            .zip(face.costs)
-            .enumerate()
-            .map(|(index, (choice, cost))| CardOption {
-                label: &choice.label,
-                cost,
-                risk: if index == 0 { face.risk } else { Risk::Low },
-                value: cards::VALUE_NAMES[choice.value()],
-                blocked: None,
-            })
-            .collect();
-        // The hunch follows temperament, not the usual answer: the card gives nothing away.
-        let gut = choices
-            .iter()
-            .enumerate()
-            .max_by_key(|(index, choice)| {
-                (life.traits[choice.gut.index], std::cmp::Reverse(*index))
-            })
-            .map_or_else(String::new, |(_, choice)| choice.gut.text.clone());
-        let advice = self.advice(
-            world,
-            person,
-            choices
-                .iter()
-                .map(|choice| (&*choice.label, choice.value())),
-        );
-        Some(Card {
-            person,
-            situation: face.situation,
-            options,
-            gut,
-            advice,
-        })
-    }
-
     fn answer(
         &mut self,
         world: &mut World,
@@ -249,8 +253,14 @@ impl Campaign {
         let index = self
             .waiting_for(world, person)
             .ok_or_else(|| self.nothing_to_answer(person))?;
-        if option.is_some_and(|option| option > 2) {
-            return Err("Opción desconocida.");
+        if let Some(option) = option {
+            let face = self.face(world, &self.moments.waiting[index]);
+            if option >= face.choices.len() {
+                return Err("Opción desconocida.");
+            }
+            if let Some(reason) = face.blocked[option] {
+                return Err(reason);
+            }
         }
         let moment = self.moments.waiting.remove(index);
         self.act(
@@ -288,6 +298,9 @@ impl Campaign {
         if !self.has_seat(person) || world.people[person].died.is_some() {
             return Err("No llevas la vida de esta persona.");
         }
+        if !kind.in_a_game(self.surprises_on) {
+            return Err("Esta partida no tiene esa decisión.");
+        }
         if self.delegated(kind) == on {
             return Err("Ya se decide así.");
         }
@@ -316,7 +329,7 @@ impl World {
         if self.finished() {
             return None;
         }
-        self.campaign.as_ref()?.moment(self, person)
+        self.campaign.as_ref()?.moment_card(self, person)
     }
 
     /// What the moment `moment` shows is about.
