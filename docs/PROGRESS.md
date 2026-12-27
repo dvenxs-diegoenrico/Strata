@@ -44,6 +44,23 @@ enteraba cuando ya había muertos.
 panel de Linaje.
 
 **Límites.** Es la misma página para una isla próspera que para una vacía: no juzga cómo te fue.
+## La isla suena (2026-12-27, rama `strata/sonido`)
+
+**Por qué.** El juego era mudo (PENDIENTE 14.4).
+
+**Construido** (la simulación no cambia):
+- *Lo que suena siempre*, más o menos fuerte según dónde está la cámara: el mar en la costa y desde lejos, el viento (más en invierno), los
+  pájaros de día, los grillos en las noches de verano y el murmullo de un pueblo de cerca, según su gente.
+- *Lo que suena una vez*, por la vida que sigues: una campana si muere, un tambor si a su pueblo le viene un desastre seguro, cuatro notas en
+  un nacimiento o una boda y dos cuando asciende.
+- *Todo se hace con cuentas* al abrir el juego (`sound/synth.rs`): no hay grabaciones que cargar ni licencias.
+- M lo quita y lo pone, y hay un botón abajo a la izquierda para quien juega con los dedos.
+- *Dónde suena* (`sound/speakers_*.rs`). En la web, con el mezclador del navegador, que va aparte y no se corta si un cuadro tarda; empieza
+  al primer toque, porque ningún navegador deja sonar antes, y calla al cambiar de pestaña. En Windows y Mac, con el audio de Bevy. En Linux
+  no suena salvo que se compile con `--features sonido-linux`, que pide `libasound2-dev`: así las sesiones y la CI no necesitan nada nuevo.
+
+**Límites.** No hay música ni voces, y quitar el sonido no se recuerda de una partida a otra. En un iPad con el interruptor en silencio,
+Safari calla también al juego.
 
 ## Una regla nueva ya no se escribe en cuarenta archivos (2026-12-27, rama `strata/reglas-sin-listas`)
 
