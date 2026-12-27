@@ -422,7 +422,7 @@ pub struct House {
     pub wealth: u64,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Campaign {
     day: u32,
     difficulty: Difficulty,

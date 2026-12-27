@@ -12,16 +12,22 @@ pub enum Choice {
     RandomSeed,
     Difficulty,
     Guide,
+    Lab,
 }
 
 /// What the game has to do after a choice in the menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Order {
-    Start { seed: u32, difficulty: Difficulty },
+    Start {
+        seed: u32,
+        difficulty: Difficulty,
+    },
     Load,
     Save,
     Resume,
     Guide,
+    /// Open the lab over the menu.
+    Lab,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -68,6 +74,7 @@ impl Title {
             out.push(("Volver a la isla", Choice::Back, false));
             out.push(("Guardar partida", Choice::Save, false));
         }
+        out.push(("Laboratorio", Choice::Lab, false));
         out
     }
 
@@ -109,6 +116,7 @@ impl Title {
                 None
             }
             Choice::Guide => Some(Order::Guide),
+            Choice::Lab => Some(Order::Lab),
         }
     }
 
@@ -206,11 +214,11 @@ mod tests {
     #[test]
     fn there_is_no_island_to_go_back_to_before_a_game() {
         let mut title = Title::new(1);
-        assert_eq!(title.buttons().len(), 2);
+        assert_eq!(title.buttons().len(), 3);
         assert_eq!(title.press(Choice::Back, 0), None);
         assert_eq!(title.escape(), None);
         title.started = true;
-        assert_eq!(title.buttons().len(), 4);
+        assert_eq!(title.buttons().len(), 5);
         assert_eq!(title.escape(), Some(Order::Resume));
         assert_eq!(title.enter(), Some(Order::Resume));
     }
