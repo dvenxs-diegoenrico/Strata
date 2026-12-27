@@ -150,13 +150,15 @@ Rules: `lean` works before and during the year; turning one off gives back only 
 ```text
 credit += planned_weeks_at_last_change; if credit >= turns_left_at_last_change { credit -= that; take the leaning with most weeks left (lowest index on ties) }
 ```
+A turn lost to hunger, illness or a pending order adds its credit but takes nothing, so the week is made up later while turns remain
+(one a turn). Weeks still unlived at the birthday are the lost ones.
 At the birthday: unlived weeks are dropped, and `last_year` is filled from the coin, skill rank and hunger then and now, the
 events of that year with this person (marriage, birth, death in the home, rank, crime, at most five, newest last), and
 "No hubo tiempo para «…»." for each leaning that lost weeks. Following someone else drops the plan.
 
 - [ ] **Step 1: Failing tests**
 ```rust
-#[test] fn a_year_of_study_is_a_year_of_study() // healthy adult, study on: exactly 10 of 48 turns are Study beyond none planned
+#[test] fn a_year_of_study_is_a_year_of_study() // healthy adult, `study` on: `planned` returns Study on exactly 10 of 48 turns
 #[test] fn weeks_are_spread_not_bunched()       // no two study weeks fall in the same 28 days more than 2 times
 #[test] fn an_unplanned_year_is_the_same_as_no_layer_for_the_plan() // begin_year with nothing chosen: same digest as never opening it
 #[test] fn hunger_and_illness_take_the_week()   // sick for the whole year: no planned turn; the next page says so
