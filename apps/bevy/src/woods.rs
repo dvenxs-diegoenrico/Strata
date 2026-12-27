@@ -29,7 +29,7 @@ const STILL: usize = 2;
 
 /// The ways a plant can be bent, round half a turn: the wind blows one way over the island, but
 /// each plant is turned its own way. The other half is the same bend pushed back.
-const HEADINGS: usize = 6;
+const HEADINGS: usize = 4;
 /// The drawings of a plant pushed one way, from upright to as far as the wind goes.
 const PUSHES: i8 = 3;
 
@@ -313,14 +313,14 @@ mod tests {
                     assert_eq!(still[1], moved[1]);
                     assert!(d[0].hypot(d[2]) <= most * GUST + 1e-6);
                     // As the wind blows at that moment, but for what a drawing cannot say: half
-                    // a push, and a twelfth of a turn at the most.
-                    let slip = most * GUST * (0.5 / f32::from(PUSHES) + 0.04) + 1e-6;
+                    // a push, and a sixteenth of a turn at the most.
+                    let slip = most * GUST * (0.5 / f32::from(PUSHES) + 0.08) + 1e-6;
                     assert!(
                         (along - most * wind).abs() <= slip,
                         "{along} {}",
                         most * wind
                     );
-                    assert!(across.abs() <= most * GUST * 0.27 + 1e-6);
+                    assert!(across.abs() <= most * GUST * 0.39 + 1e-6);
                 }
                 assert_eq!(bent.normals, pine.normals);
             }
