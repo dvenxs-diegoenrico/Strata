@@ -52,6 +52,8 @@ const FLOODS: CampaignOptions = CampaignOptions {
     diet: false,
     credit: false,
     choices: false,
+    hands: false,
+    posts: false,
     codes: false,
 };
 const SPOILAGE: CampaignOptions = CampaignOptions {
@@ -87,6 +89,8 @@ const SPOILAGE: CampaignOptions = CampaignOptions {
     diet: false,
     credit: false,
     choices: false,
+    hands: false,
+    posts: false,
     codes: false,
     ..FLOODS
 };

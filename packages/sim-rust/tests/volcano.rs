@@ -52,6 +52,8 @@ const BASE: CampaignOptions = CampaignOptions {
     diet: false,
     credit: false,
     choices: false,
+    hands: false,
+    posts: false,
     codes: false,
 };
 const VOLCANO: CampaignOptions = CampaignOptions {
@@ -85,6 +87,8 @@ const VOLCANO: CampaignOptions = CampaignOptions {
     diet: false,
     credit: false,
     choices: false,
+    hands: false,
+    posts: false,
     codes: false,
     ..BASE
 };

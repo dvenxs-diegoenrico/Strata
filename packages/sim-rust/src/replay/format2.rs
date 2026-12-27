@@ -3,7 +3,7 @@
 //! about the rules or the world it reached, so a change to a data file replayed an old save into
 //! another history without warning. Layout 2 gives each value its own word and adds:
 //!
-//! - a flag word for the layers that did not fit, with room for 28 more;
+//! - a flag word for the layers that did not fit, and since that one filled up, a second;
 //! - the fingerprint of every embedded rule file (`rule_files::fingerprint`);
 //! - the digest of the world at the moment of saving (`replay::state_digest`).
 //!
@@ -12,7 +12,8 @@
 //!
 //! Words, little-endian, after the 8-byte magic: ruleset, seed, founders, tick, layer flags,
 //! extra flags, era fingerprint, balance revision, rules fingerprint (2), state digest (2) and,
-//! only in games longer than 100 years (`LENGTH`), their last month. Then
+//! only in games longer than 100 years (`LENGTH`), their last month, and only when the first flag
+//! word says so (`MORE_FLAGS`), a second flag word. Then
 //! 9-byte command records and the 8-byte checksum, as in the old layout.
 
 use super::{
@@ -77,9 +78,15 @@ const CLIMATE: u32 = 1 << 27;
 const DIET: u32 = 1 << 28;
 /// Credit and debt (`CampaignOptions::credit`).
 const CREDIT: u32 = 1 << 29;
-/// Decisions (`CampaignOptions::choices`). Bit 31 is the last one: it is reserved to mean "another
-/// flag word follows", so no layer may take it.
+/// Decisions (`CampaignOptions::choices`).
 const CHOICES: u32 = 1 << 30;
+/// Another flag word follows the header (after the last month of a long game, if any).
+const MORE_FLAGS: u32 = 1 << 31;
+/// Second flag word. Bit 0 is spoken for by a layer on another branch. Hands and posts
+/// (`CampaignOptions::hands`, `CampaignOptions::posts`).
+const HANDS: u32 = 1 << 1;
+const POSTS: u32 = 1 << 2;
+const KNOWN_MORE: u32 = HANDS | POSTS;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS
@@ -111,7 +118,8 @@ const KNOWN_EXTRA: u32 = TRAITS
     | CLIMATE
     | DIET
     | CREDIT
-    | CHOICES;
+    | CHOICES
+    | MORE_FLAGS;
 
 /// Whether a loaded save rebuilt the world it was saved in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -194,6 +202,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.diet_enabled(), DIET)
         | bit(campaign.credit_enabled(), CREDIT)
         | bit(campaign.choices_enabled(), CHOICES);
+    let more = bit(campaign.hands_enabled(), HANDS) | bit(campaign.posts_enabled(), POSTS);
+    let extra = extra | bit(more != 0, MORE_FLAGS);
     let era = campaign
         .era_bundle()
         .map_or(0, |(_, fingerprint)| fingerprint);
@@ -220,6 +230,9 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
     }
     if campaign.long_game() {
         bytes.extend_from_slice(&world.end_month().to_le_bytes());
+    }
+    if more != 0 {
+        bytes.extend_from_slice(&more.to_le_bytes());
     }
     for &(tick, tag, target) in &parts.records {
         bytes.extend_from_slice(&tick.to_le_bytes());
@@ -267,6 +280,16 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         }
         (LONG_END_MONTH, records)
     };
+    // The second flag word, in saves whose first one says so. A save never writes an empty one.
+    let (more, records) = if extra & MORE_FLAGS == 0 {
+        (0, records)
+    } else {
+        records
+            .split_at_checked(4)
+            .map(|(more, records)| (word(more), records))
+            .filter(|&(more, _)| more != 0 && more & !KNOWN_MORE == 0)
+            .ok_or("La partida pertenece a otra versión de la simulación.")?
+    };
     if !records.len().is_multiple_of(ORDER_BYTES) {
         return Err("Archivo de partida inválido.");
     }
@@ -306,6 +329,8 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         diet: extra & DIET != 0,
         credit: extra & CREDIT != 0,
         choices: extra & CHOICES != 0,
+        hands: more & HANDS != 0,
+        posts: more & POSTS != 0,
         revision,
         end_month,
         seed: at(1),

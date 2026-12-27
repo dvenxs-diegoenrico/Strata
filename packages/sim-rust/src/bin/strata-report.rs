@@ -11,7 +11,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--districts] [--indexation] [--mint] [--price-signal] [--ecology] [--diseases] [--climate] [--diet] [--credit] [--choices] [--live N] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--districts] [--indexation] [--mint] [--price-signal] [--ecology] [--diseases] [--climate] [--diet] [--credit] [--choices] [--live N] [--hands] [--posts] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -73,6 +73,8 @@ struct Options {
     diet: bool,
     credit: bool,
     choices: bool,
+    hands: bool,
+    posts: bool,
     land: bool,
     offices: bool,
     stats: bool,
@@ -147,6 +149,8 @@ fn options() -> Result<Option<Options>, String> {
         diet: false,
         credit: false,
         choices: false,
+        hands: false,
+        posts: false,
         stats: false,
         stories: false,
         scene: false,
@@ -289,6 +293,8 @@ fn options() -> Result<Option<Options>, String> {
             "--diet" => options.diet = true,
             "--credit" => options.credit = true,
             "--choices" => options.choices = true,
+            "--hands" => options.hands = true,
+            "--posts" => options.posts = true,
             "--live" => {
                 let lives = value()?
                     .parse::<usize>()
@@ -694,6 +700,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         diet: options.diet,
         credit: options.credit,
         choices: options.choices,
+        hands: options.hands,
+        posts: options.posts,
     };
     if let Some(count) = options.live {
         if !layers.choices || loaded || options.record.is_some() {

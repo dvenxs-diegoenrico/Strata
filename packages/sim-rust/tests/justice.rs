@@ -52,6 +52,8 @@ const LAW: CampaignOptions = CampaignOptions {
     diet: false,
     credit: false,
     choices: false,
+    hands: false,
+    posts: false,
     codes: false,
 };
 const STATE: CampaignOptions = CampaignOptions {
@@ -97,6 +99,8 @@ const STATE: CampaignOptions = CampaignOptions {
     diet: false,
     credit: false,
     choices: false,
+    hands: false,
+    posts: false,
     codes: false,
     ..LAW
 };

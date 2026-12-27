@@ -159,9 +159,26 @@ pub struct CampaignOptions {
     /// Decisions (`data/people/years.json`, `data/people/moments.json`): each year and each
     /// crossroads is decided by a person, and the player answers for the one they follow.
     pub choices: bool,
+    /// Hands (`data/world/hands.json`): each town's workers are shared among fields, sea, woods,
+    /// works and watch, and its ruler moves them.
+    pub hands: bool,
+    /// Posts (`data/world/posts.json`): a named person runs each of those areas (needs `hands`).
+    pub posts: bool,
 }
 
 impl CampaignOptions {
+    /// Posts bring the hands they run, and hands the layers whose work they share.
+    fn with_hands(mut self) -> Self {
+        self.hands |= self.posts;
+        if self.hands {
+            self.state = true;
+            self.justice = true;
+            self.polity = true;
+            self.ecology = true;
+        }
+        self
+    }
+
     /// Every rule set a new game starts with. The Bevy game uses it, and `strata-report` mirrors it, so
     /// a game and a headless run simulate the same world.
     pub const GAME: Self = Self {
@@ -214,6 +231,8 @@ impl CampaignOptions {
         diet: true,
         credit: false,
         choices: false,
+        hands: false,
+        posts: false,
     };
 }
 
@@ -396,6 +415,7 @@ impl World {
     ) -> Self {
         let mut world = Self::campaign_with_map(seed, founders, difficulty, map_rules);
         let seed = world.seed();
+        let options = options.with_hands();
         if let Some(campaign) = world.campaign.as_mut() {
             campaign.careers = options.careers
                 || options.trade
@@ -470,6 +490,8 @@ impl World {
                 campaign.credit_turn_on();
             }
             campaign.choices_on = options.choices;
+            campaign.hands_on = options.hands;
+            campaign.posts_on = options.posts;
             campaign.diseases_on = options.diseases && campaign.epidemics_on;
             if campaign.diseases_on {
                 campaign.diseases_found();
@@ -550,6 +572,8 @@ mod tests {
             diet: false,
             credit: false,
             choices: false,
+            hands: false,
+            posts: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

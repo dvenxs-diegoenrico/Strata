@@ -52,6 +52,8 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     diet: false,
     credit: false,
     choices: false,
+    hands: false,
+    posts: false,
     codes: false,
 };
 const FLOODS: CampaignOptions = CampaignOptions {
@@ -88,6 +90,8 @@ const FLOODS: CampaignOptions = CampaignOptions {
     diet: false,
     credit: false,
     choices: false,
+    hands: false,
+    posts: false,
     codes: false,
     ..FUNERALS
 };

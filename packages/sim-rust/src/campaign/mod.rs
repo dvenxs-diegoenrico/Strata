@@ -613,6 +613,9 @@ pub struct Campaign {
     lending: credit::Book,
     /// Decisions made by people (`CampaignOptions::choices`).
     choices_on: bool,
+    /// A town's workers shared among areas (`hands.rs`), and who runs each (`posts.rs`).
+    hands_on: bool,
+    posts_on: bool,
     /// The year the followed life is in (`years.rs`), `None` without the layer.
     year: Option<Box<years::Year>>,
     /// Decisions waiting, delegated and counted (`moments.rs`).
@@ -823,6 +826,8 @@ impl Campaign {
             diet: diet::Diet::default(),
             lending: credit::Book::default(),
             choices_on: false,
+            hands_on: false,
+            posts_on: false,
             year: None,
             moments: moments::Moments::default(),
             charter_totals: CharterTotals::default(),
@@ -932,6 +937,14 @@ impl Campaign {
     /// Whether years and crossroads are decided by people (`CampaignOptions::choices`).
     pub fn choices_enabled(&self) -> bool {
         self.choices_on
+    }
+
+    pub fn hands_enabled(&self) -> bool {
+        self.hands_on
+    }
+
+    pub fn posts_enabled(&self) -> bool {
+        self.posts_on
     }
 
     /// Town slots in use (see `MAX_TOWNS`).

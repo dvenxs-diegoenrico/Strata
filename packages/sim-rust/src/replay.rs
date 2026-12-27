@@ -606,6 +606,9 @@ struct Save<'a> {
     credit: bool,
     /// Decisions; only layout 2 can record it.
     choices: bool,
+    /// Hands and posts; only layout 2's second flag word can record them.
+    hands: bool,
+    posts: bool,
     revision: u8,
     /// The last month of the game (`campaign/length.rs`); only layout 2 can record another.
     end_month: u32,
@@ -763,6 +766,8 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         diet: false,
         credit: false,
         choices: false,
+        hands: false,
+        posts: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         end_month: END_MONTH,
         seed,
@@ -810,6 +815,8 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         diet,
         credit,
         choices,
+        hands,
+        posts,
         revision,
         end_month,
         seed,
@@ -872,6 +879,8 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         || largesse && !polity
         || price_signal && !economy
         || empty_hamlets && !hamlets
+        || hands && !(justice && polity && ecology)
+        || posts && !hands
     {
         return Err("Archivo de partida inválido.");
     }
@@ -944,6 +953,8 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             diet,
             credit,
             choices,
+            hands,
+            posts,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

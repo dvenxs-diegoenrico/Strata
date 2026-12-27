@@ -52,6 +52,8 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     diet: false,
     credit: false,
     choices: false,
+    hands: false,
+    posts: false,
     codes: false,
 };
 const LAW: CampaignOptions = CampaignOptions {
@@ -96,6 +98,8 @@ const LAW: CampaignOptions = CampaignOptions {
     diet: false,
     credit: false,
     choices: false,
+    hands: false,
+    posts: false,
     codes: false,
     ..GOSSIP
 };
