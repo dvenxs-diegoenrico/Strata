@@ -1,0 +1,36 @@
+{
+  "note": "A named resident is in charge of each area of a town and of its treasury (CampaignOptions::posts, save flag; needs hands). ABILITY, 0 to 1000: skill in their own trade times how well it fits the post (areas: hands.json; treasury: treasuryFits, otherwise otherFit), plus tenurePerYear for each year held up to tenureMost. EFFECT in permille on what the area gives, or for the treasury on the chance to catch evaders: worst at ability 0, 1000 at 500, best at 1000, empty with nobody. WAGE: wageBreadDays days of bread a month from the treasury; unpaid months are owed. FEELINGS towards the ruler: named, dismissed; a relative named over someone passedOverGap more able costs that person passedOver and each friend of theirs (opinion friendFrom or more) friendOfPassed. AGE: from leastAge up to but not including retireAge. TALK: what is said of a person is a line of their band of ability (under abilityBands[0], under abilityBands[1], over) and of honesty (honestyBands, 0-255); for wrongPermille of people one of the two is a neighbouring band's. No line may hold a number.",
+  "worst": 880,
+  "best": 1150,
+  "empty": 950,
+  "tenurePerYear": 10,
+  "tenureMost": 100,
+  "leastAge": 16,
+  "retireAge": 70,
+  "wageBreadDays": 24,
+  "otherFit": 200,
+  "treasuryFits": { "collector": 1000, "bureaucrat": 900, "trade": 800 },
+  "feelings": {
+    "named": 20,
+    "dismissed": -30,
+    "passedOver": -15,
+    "friendOfPassed": -5,
+    "passedOverGap": 200,
+    "friendFrom": 50
+  },
+  "talk": {
+    "wrongPermille": 200,
+    "abilityBands": [250, 600],
+    "honestyBands": [110, 150],
+    "ability": [
+      "Dicen que de esto entiende poco",
+      "Dicen que se defiende",
+      "Dicen que no hay mejor mano en el pueblo"
+    ],
+    "honesty": [
+      "que conviene contar las monedas cuando se va.",
+      "que es de fiar como cualquiera.",
+      "que no tocaría ni un grano ajeno."
+    ]
+  }
+}

@@ -55,6 +55,7 @@ mod people;
 mod politics;
 mod polity;
 mod posito;
+mod posts;
 mod rebellion;
 mod relocation;
 mod rules;
@@ -121,6 +122,7 @@ pub use mint::MintTotals;
 pub use moments::{ChoiceTotals, MomentKind};
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
+pub use posts::{Holder, Post, PostCandidate};
 pub use rebellion::{Rebellion, RebellionTotals};
 pub use relocation::Relocation;
 pub use rumors::{RumorTotals, Tale};
@@ -332,6 +334,18 @@ pub(crate) enum Input {
         tick: u32,
         town: usize,
         on: bool,
+    },
+    /// A person put at the head of a post, or a post taken back.
+    Name {
+        tick: u32,
+        town: usize,
+        post: Post,
+        person: usize,
+    },
+    Dismiss {
+        tick: u32,
+        town: usize,
+        post: Post,
     },
     Relocate {
         tick: u32,
@@ -630,6 +644,7 @@ pub struct Campaign {
     hands_on: bool,
     posts_on: bool,
     hands: hands::Hands,
+    posts: posts::Holders,
     /// The year the followed life is in (`years.rs`), `None` without the layer.
     year: Option<Box<years::Year>>,
     /// Decisions waiting, delegated and counted (`moments.rs`).
@@ -843,6 +858,7 @@ impl Campaign {
             hands_on: false,
             posts_on: false,
             hands: hands::Hands::default(),
+            posts: Default::default(),
             year: None,
             moments: moments::Moments::default(),
             charter_totals: CharterTotals::default(),
@@ -1249,6 +1265,7 @@ impl Campaign {
             self.monthly_spoilage();
             self.monthly_posito(world);
             self.monthly_ecology(world);
+            self.monthly_posts(world);
             self.monthly_hands(world);
             self.monthly_diet(world);
             self.families(world);
@@ -1260,6 +1277,7 @@ impl Campaign {
                 market.start_month();
             }
         }
+        self.end_posts(world);
         self.refresh_markets(world);
         if self.day.is_multiple_of(DAYS_PER_YEAR) {
             self.medicine(world);

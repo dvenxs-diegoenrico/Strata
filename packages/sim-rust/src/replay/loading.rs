@@ -107,6 +107,14 @@ impl Loading {
     }
 }
 
+/// The post in the last three bits of a record.
+fn post(target: usize) -> Result<Post, &'static str> {
+    Post::ALL
+        .get(target & 7)
+        .copied()
+        .ok_or("Cargo desconocido.")
+}
+
 impl Orders {
     fn give(
         &self,
@@ -167,6 +175,8 @@ impl Orders {
                 world.set_hands(target >> 28, [fields, sea, woods, works, watch])?;
             }
             FORCE_TAG => world.force_labour(target >> 1, target & 1 == 1)?,
+            NAME_TAG => world.name_to_post(target >> 3 & 15, post(target)?, target >> 7)?,
+            DISMISS_TAG => world.dismiss(target >> 3, post(target)?)?,
             LEAN_TAG => world.lean(target >> 7, target >> 1 & 63, target & 1 == 1)?,
             BEGIN_TAG => world.begin_year(target)?,
             ANSWER_TAG => {

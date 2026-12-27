@@ -1,7 +1,7 @@
 //! Versioned command log. Restore by replaying inputs against the same rules.
 
 use crate::calendar::{HOURS_PER_DAY, HOURS_PER_MONTH};
-use crate::campaign::{Activity, CampaignOptions, Difficulty, Input, WorkKind, MAX_INPUTS};
+use crate::campaign::{Activity, CampaignOptions, Difficulty, Input, Post, WorkKind, MAX_INPUTS};
 use crate::demo_world::{Decree, LifeAction, World, END_MONTH, MAX_LIVING, MAX_TOWNS, TOWN_COUNT};
 use crate::hash::Hasher;
 use crate::terrain::MapRules;
@@ -139,6 +139,9 @@ const DELEGATE_TAG: u8 = 212;
 const HANDS_TAG: u8 = 213;
 /// Forced labour: `town << 1 | on`.
 const FORCE_TAG: u8 = 214;
+/// A post given (`posts.rs`): `person << 7 | town << 3 | post`, and taken back: `town << 3 | post`.
+const NAME_TAG: u8 = 215;
+const DISMISS_TAG: u8 = 216;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
 pub const MAX_SAVE_BYTES: usize = format2::HEADER_BYTES + 4 + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
@@ -345,6 +348,19 @@ fn parts(world: &World) -> Parts {
                 ),
                 Input::ForceLabour { tick, town, on } => {
                     (*tick, FORCE_TAG, (*town as u32) << 1 | u32::from(*on))
+                }
+                Input::Name {
+                    tick,
+                    town,
+                    post,
+                    person,
+                } => (
+                    *tick,
+                    NAME_TAG,
+                    (*person as u32) << 7 | (*town as u32) << 3 | *post as u32,
+                ),
+                Input::Dismiss { tick, town, post } => {
+                    (*tick, DISMISS_TAG, (*town as u32) << 3 | *post as u32)
                 }
                 Input::Lean {
                     tick,

@@ -90,7 +90,7 @@ pub(super) enum Filing {
 }
 
 /// 0 (no scruples) to 255, from the traits and values that make people law-abiding.
-fn morals(life: &Life) -> u64 {
+pub(super) fn morals(life: &Life) -> u64 {
     [
         life.traits[1],
         life.traits[3],
@@ -138,7 +138,8 @@ impl Campaign {
             return Filing::Honest;
         }
         self.justice_totals.evasions += 1;
-        if u64::from(roll(rng, 1_000)) >= self.office_catch(town, self.watch[town]) {
+        let caught = self.treasury_catch(town, self.office_catch(town, self.watch[town]));
+        if u64::from(roll(rng, 1_000)) >= caught {
             self.justice_totals.evaded += due;
             return Filing::Hidden;
         }

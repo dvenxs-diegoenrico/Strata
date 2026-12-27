@@ -208,9 +208,10 @@ impl Campaign {
             .unwrap_or(0)
     }
 
-    /// What an area gives, in permille of what the default hands would.
+    /// What an area gives, in permille of what the default hands would: its hands, and whoever
+    /// is at the head of it.
     pub fn area_yield(&self, town: usize, area: Area) -> u64 {
-        curve(self.effort(town, area))
+        curve(self.effort(town, area)) * self.post_permille(town, Post::ALL[area as usize]) / 1_000
     }
 
     /// `amount` as this area's hands make it; unchanged without the layer.
@@ -282,7 +283,7 @@ impl Campaign {
     }
 
     /// How well a person's trade suits each area.
-    fn fits(&self, person: usize) -> [u32; 5] {
+    pub(super) fn fits(&self, person: usize) -> [u32; 5] {
         let rules = rules();
         self.job(person)
             .and_then(|job| rules.by_track.get(&usize::from(job.track)).copied())
