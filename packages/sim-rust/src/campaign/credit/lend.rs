@@ -70,6 +70,10 @@ impl Campaign {
             return;
         }
         self.lending.fit(self.homes.len());
+        // Savings come before debt: a depositor draws on the bank first.
+        if self.withdraw_savings(home, day_cost * rule.loan_days) >= day_cost {
+            return;
+        }
         if self.barred(home) {
             self.lending.totals.barred_days += 1;
             return;
@@ -165,22 +169,34 @@ impl Campaign {
             let keep = campaign.bread_cost(lender) * rule.keep_days;
             rich.coins.saturating_sub(keep) * rule.lend_permille / 1_000
         };
+        // Where there is a bank it lends first, out of what it holds above its reserve.
+        if self.bank_open(town) {
+            let free = self.bank_free(town);
+            if free >= least.max(1) {
+                return vec![(Lender::Bank(town), wanted.min(free), 0)];
+            }
+        }
         // Up to `pool` lenders with something to spare; kin of the borrower first where a debt
         // is still a favour.
         let house = self.head(home).map(|id| self.lives[id].house);
         let kin = |campaign: &Self, lender: usize| {
             campaign.head(lender).map(|id| campaign.lives[id].house) == house
         };
+        // Then the households that lend for a living, then anyone rich enough.
         let mut lenders: Vec<usize> = Vec::new();
-        for pass in [true, false] {
-            if pass && !stage.kin_first {
+        for pass in 0..3 {
+            if pass == 0 && !stage.kin_first || pass == 1 && !stage.guild_first {
                 continue;
             }
             for &lender in &self.lending.ranking[town] {
                 if lenders.len() == stage.pool {
                     break;
                 }
-                let wants = !pass || kin(self, lender);
+                let wants = match pass {
+                    0 => kin(self, lender),
+                    1 => self.moneylender(lender),
+                    _ => true,
+                };
                 if wants && !lenders.contains(&lender) && spare(self, lender) > 0 {
                     lenders.push(lender);
                 }
@@ -236,6 +252,10 @@ impl Campaign {
         for (lender, amount, vault) in parts {
             match lender {
                 Lender::Home(rich) => transfer(&mut self.homes, rich, home, amount),
+                Lender::Bank(_) => {
+                    self.lending.bank_vault[town] -= amount;
+                    self.homes[home].coins += amount;
+                }
                 Lender::Treasury(_) => {
                     if vault > 0 {
                         self.mint_vault -= vault;

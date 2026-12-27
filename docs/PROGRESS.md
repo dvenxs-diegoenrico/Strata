@@ -92,6 +92,124 @@ cambia nada); y el gasto de ayudar o darse un gusto se paga cada semana, no una 
 
 **Siguiente.** Parte 2 del diseño (personas), con el arreglo de las amistades; espera a la primera pieza de `psyche`. La capa sigue apagada en
 `GAME` y `ALL` hasta la parte 5.
+## Prestamistas de oficio y bancos con depósitos y corridas (capa `credit`) (2026-12-27)
+
+**Por qué.** Diego pidió las tres cosas, no solo el hambre de los fundadores: que prestar sea un oficio y que haya bancos
+de verdad. Misma bandera 29, sin dados; el crédito sigue fuera del juego.
+
+**Prestamistas de oficio.** Desde la etapa `tally`, a quien primero se le pide es a los hogares cuyo cabeza es del gremio
+de comercio (`guildFirst`, `guildTrack`; `Campaign::moneylender`, `guild_claims`): cobran el interés y cargan con los
+impagos. En la semilla 7, año 100, todo lo que se debe a hogares se debe a casas del gremio. La ficha de una persona enseña
+las cuentas de su casa («Cuentas · casa de prestamistas · debe… · le deben… · … en el banco»). Una prueba antigua daba
+por hecho que presta el más rico; ahora dice lo que es verdad: presta el más rico si en el pueblo no hay gremio.
+
+**Bancos** (`credit/bank.rs`, `bank` en `credit.json`, suceso `BankRun`). Un pueblo en la etapa `bank` tiene banco:
+- Los hogares que pueden prestar **depositan** cada mes el 5 % de lo que les sobra, mientras la caja no pase de la mitad de
+  los depósitos (el banco no guarda lo que no presta).
+- El banco **presta** de su caja por encima de una reserva del 20 %, antes que nadie; lo que cobra vuelve a la caja y, si
+  vale más de lo que debe, **abona** a los ahorradores un 3 % al año.
+- Un depósito es un derecho, no moneda: `money_supply` (moneda fuera de las cajas más depósitos) pasa de la moneda en
+  circulación. En la semilla 7 a 200 años, 3,25 millones sobre 2,53.
+- El ahorrador sin pan **retira** antes de endeudarse. Los depósitos pasan a los herederos.
+- **Corrida** cuando un retiro no se puede pagar o cuando el banco ha perdido un quinto de lo que le confiaron: los
+  ahorradores se reparten la caja a prorrata y pierden el resto, los préstamos pasan a la tesorería, el descontento sube
+  150 y el banco cierra tres años. La crónica dice por qué, con causa en el último impago o en la carestía.
+- La caja es una cuenta más de moneda: `total_coins` la cuenta y no cambia (probado día a día).
+
+**Lo que se corrigió por el camino.** La primera versión quebraba sin parar: 42 corridas en 200 años en una isla, todas por
+lo mismo. Un banco sin capital «debe más de lo que vale» al primer préstamo perdido, cierra, reabre a los tres años y
+vuelve a caer. Además guardaba el 40 % de la moneda de la isla sin prestarla. Con la tolerancia de pérdidas y el tope a los
+depósitos ociosos: 7, 14 y 18 corridas en tres islas, más o menos una por banco cada 20-25 años.
+
+**Medido** (mismas líneas base; `docs/audit/*credit_bank*` y `*necessity_credit*`; determinismo idéntico en dos pasadas):
+
+| | 100 años, sin | crédito con bancos | necesidad | las dos | 200 años, sin | crédito con bancos |
+|---|---|---|---|---|---|---|
+| Semillas | 50 | 50 | 50 | 50 | 24 | 24 |
+| Continuidad | 34 | 37 | 38 | 39 | 21 | 21 |
+| Ciclo de motines | 10 | 3 | 4 | 1 | 1 | 0 |
+| Hambruna | 1 | 6 | 5 | 4 | 0 | 1 |
+| Guerra civil | 3 | 2 | 3 | 3 | 2 | 1 |
+| Muertes sin poder pagar (suma) | 19 558 | 18 264 | 15 002 | 15 491 | 12 089 | 12 402 |
+| Muertes sin grano (mediana) | 101 | 113 | 115 | 135 | 75 | 162 |
+| Motines (suma) | 1 394 | 1 026 | 1 102 | 778 | 853 | 515 |
+| Monedas en la bolsa del hogar mediano | 1 952 | 1 527 | 1 766 | 1 303 | 1 163 | 730 |
+| Gini de las bolsas (‰) | 539 | 577 | 539 | 591 | 620 | 671 |
+
+A 200 años con las dos capas (24 semillas): 10 333 muertes sin poder pagar (−15 %; la necesidad sola, 9 018), 398 motines
+(−53 %), continuidad 22 de 24.
+
+**Lo que dice.** El crédito, con gremio y bancos, sigue siendo un freno de motines (−26 % a 100 años, −40 % a 200) y no
+un remedio del hambre (−7 % a 100 años, +3 % a 200). Juntas, la necesidad pone el hambre (−21 %) y el crédito los motines
+(−44 %). La bolsa mediana baja mucho y el Gini sube, pero las dos cifras miden solo monedas en casa: los depósitos no
+cuentan, así que exageran. A 200 años mueren más por falta de grano (mediana 162 frente a 75), como en todas las variantes
+del crédito; no he aislado por qué.
+
+**Límites, dichos claro.** Los depósitos no los ven ni el gravamen de riqueza, ni el motín, ni las cifras de riqueza: son
+un refugio para los ricos, y no he medido cuánto le quita eso a las tesorerías. El banco no tiene dueños ni capital propio,
+ni un oficio de banquero; el «prestamista» es el gremio de comercio entero, no un oficio nuevo en la tabla de carreras. No
+hay todavía partida congelada del crédito: los números no están calibrados.
+
+**Siguiente.** Decidir con Diego si `necessity` entra en el juego (los números lo apoyan); que la riqueza medida cuente los
+depósitos y que el gravamen los vea; aislar por qué el crédito sube las muertes por falta de grano a 200 años; y la segunda
+palabra de banderas del formato 2 (solo queda libre la 31).
+
+## El hambre de los fundadores: nadie descansa mientras su casa pasa hambre (capa `necessity`, segunda palabra de banderas) (2026-12-27)
+
+**Por qué.** El crédito apenas tocaba el hambre, y la otra sesión había medido que un tercio de las muertes de hambre de dos
+siglos cae en los primeros 25 años, junto a graneros llenos. Diego eligió ir a esa causa (y después el prestamista como
+oficio y el banco con depósitos).
+
+**Medido antes de tocar nada** (sonda temporal, 3 semillas, reglas del juego, por lustros):
+- Los cinco primeros años matan el triple que cualquier lustro posterior (119-151 muertes sin poder pagar por isla).
+- En esos años las tesorerías están vacías el 61-76 % de los meses-pueblo: no hay limosna.
+- El 40-47 % de los hambrientos vive en hogares donde esa semana **no trabaja nadie**, y en 7 de cada 10 de esos hogares hay
+  un adulto de 16 a 59 años: descansando (el 50 %), visitando vecinos (30 %) o estudiando (17 %).
+- Causa: cada persona elige su semana solo por su propia hambre (`people.rs`, `choose`), y los miembros de un hogar comen
+  por turno; el adulto puede estar comido mientras los niños no.
+
+**Construido** (`campaign/necessity.rs`, `data/world/necessity.json`; sin dados, sin mover moneda). Al elegir la actividad
+de la semana, el hambre que cuenta es la del hogar: la peor entre sus miembros (`felt_hunger`). Trabajar pesa más y descansar
+menos por los pesos que los verbos ya tenían. Nada más lee ese valor. Fuera del juego y de «all» hasta que Diego decida.
+
+**Probado y quitado** (50 semillas, 25 años; línea base 10 202 muertes sin poder pagar, 503 motines, continuidad 30):
+- **Caja común de los fundadores** (300 monedas por fundador a la tesorería el primer día): 10 259 muertes; con 1 000 por
+  fundador (la mitad de cada bolsa), 9 889. Las arcas vacías no eran la causa. Quitada.
+- **Suelo de hambre sentida con la bolsa vacía**: ninguna vida más y los motines suben a 629. Quitado.
+- Lo que queda, el hambre del hogar sola: 8 371 muertes (−18 %), 482 motines, continuidad 33.
+
+**Medido** (`docs/audit/*necessity*_2026-12-27.*`; determinismo idéntico en dos pasadas, 50 semillas a 100 años):
+
+| | 25 años, sin | con | 100 años, sin | con | 200 años, sin | con | original 100, sin | con |
+|---|---|---|---|---|---|---|---|---|
+| Semillas | 50 | 50 | 50 | 50 | 24 | 24 | 24 | 24 |
+| Continuidad | 30 | 33 | 34 | 38 | 21 | 21 | 13 | 17 |
+| Hambruna | 8 | 6 | 1 | 5 | 0 | 0 | 4 | 3 |
+| Ciclo de motines | 7 | 7 | 10 | 4 | 1 | 0 | 3 | 3 |
+| Guerra civil | 5 | 3 | 3 | 3 | 2 | 2 | 3 | 0 |
+| Muertes sin poder pagar (suma) | 10 202 | 8 371 | 19 558 | 15 002 | 12 089 | 9 018 | 9 801 | 7 758 |
+| Muertes sin grano (mediana) | 0 | 0 | 101 | 115 | 75 | 154 | 134 | 220 |
+| Motines (suma) | 503 | 482 | 1 394 | 1 102 | 853 | 606 | 764 | 648 |
+| Riqueza mediana del hogar | 4 686 | 4 398 | 1 952 | 1 766 | 1 163 | 1 350 | 2 289 | 1 902 |
+| Gini (‰) | 655 | 662 | 539 | 539 | 620 | 611 | 541 | 553 |
+| Población (mediana) | 807 | 862 | 2 719 | 2 813 | 2 888 | 2 852 | 2 415 | 2 571 |
+
+**Lo que dice.** Una regla de una línea hace cuatro veces lo que hizo toda la capa de crédito contra el hambre: −18 % a 25
+años, −23 % a 100, −25 % a 200, −21 % en el mapa original, y menos motines en todos. Lo que cuesta: más finales de hambruna
+a 100 años (1 → 5 de 50) y más muertes por falta de grano, porque vive más gente y el grano se acaba antes; a 100 años la
+riqueza mediana baja un 10 %. No arregla los primeros cinco años del todo: sigue habiendo hogares sin ningún adulto capaz.
+
+**Decisiones.** Partida congelada nueva: `game_necessity.save` (año 21). La capa nació con la bandera 30 en su rama; antes de
+llegar a `main` la tomó `choices`, y `main` reservó la 31 para decir «sigue otra palabra de banderas». Esa palabra no
+existía: se construye aquí (`replay/format2.rs`: bit 31 y una palabra más tras la cabecera, solo cuando alguna de sus
+banderas está puesta) y `necessity` es su bit 0. La partida congelada se escribió de nuevo con el formato definitivo: la
+primera nunca salió de la rama.
+
+**Preguntas abiertas.** ¿Entra en el juego? Los números lo apoyan más que a ninguna otra capa de hoy, pero cambia cómo
+decide cada persona y hay que verlo jugado (¿se estudia menos? ¿baja la alfabetización?). Los hogares de huérfanos y
+ancianos sin nadie que trabaje siguen igual.
+
+**Siguiente.** El prestamista como oficio y el banco con depósitos y corridas (pedido de Diego).
 
 ## Las historias hablan de personas (2026-12-27)
 

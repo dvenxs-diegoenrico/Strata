@@ -52,6 +52,7 @@ const REBELLION: CampaignOptions = CampaignOptions {
     diet: false,
     credit: false,
     choices: false,
+    necessity: false,
     codes: false,
 };
 const DIPLOMACY: CampaignOptions = CampaignOptions {
@@ -91,6 +92,7 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     diet: false,
     credit: false,
     choices: false,
+    necessity: false,
     codes: false,
     ..REBELLION
 };

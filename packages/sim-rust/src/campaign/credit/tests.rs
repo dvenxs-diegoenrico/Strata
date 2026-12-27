@@ -81,6 +81,9 @@ fn a_hungry_household_with_wages_borrows_some_days_of_bread_from_the_rich() {
     needy(&mut campaign, poor);
     campaign.homes[wealthy].coins = 5_000_000;
     campaign.lending.ranked = None;
+    // With nobody who lends for a living in town, the richest household is asked.
+    let guild = careers::track_by_id(&rules().guild_track).unwrap() as u8;
+    campaign.jobs.retain(|_, job| job.track != guild);
     let total = campaign.total_coins();
     let day_cost = campaign.bread_cost(poor);
     campaign.borrow_for_bread(poor);
@@ -538,4 +541,180 @@ fn a_merchant_buys_part_of_a_cargo_on_credit_and_pays_from_the_sale() {
     assert_eq!(campaign.homes[merchant].coins, 2_000 + credit - loan.owed);
     assert_eq!(campaign.credit_totals().cargo_loans, 1);
     assert_eq!(campaign.total_coins(), total);
+}
+
+#[test]
+fn where_debts_are_tallied_the_trade_guild_lends_before_richer_neighbours() {
+    let (_world, mut campaign) = settled();
+    let (poor, _) = pair(&campaign);
+    needy(&mut campaign, poor);
+    let others: Vec<usize> = campaign
+        .active_homes
+        .iter()
+        .copied()
+        .filter(|&home| home != poor && campaign.homes[home].town == 0)
+        .collect();
+    let (trader, richer) = (others[0], others[1]);
+    let track = careers::track_by_id(&rules().guild_track).unwrap() as u8;
+    for &home in &others {
+        if let Some(head) = campaign.head(home) {
+            campaign.jobs.remove(&head);
+        }
+    }
+    let head = campaign.head(trader).unwrap();
+    campaign.jobs.insert(
+        head,
+        Job {
+            track,
+            rank: 3,
+            skill: 0,
+            since: 0,
+        },
+    );
+    assert!(campaign.moneylender(trader) && !campaign.moneylender(richer));
+    campaign.homes[trader].coins = 1_000_000;
+    campaign.homes[richer].coins = 5_000_000;
+    // No kin to ask first in this test: the borrower's lineage is its own.
+    let lineage = campaign.lives.len() + 7;
+    for &id in &campaign.homes[poor].members.clone() {
+        campaign.lives[id].house = lineage;
+    }
+    pin(&mut campaign, "tally");
+    campaign.borrow_for_bread(poor);
+    assert_eq!(campaign.loans()[0].lender, Lender::Home(trader));
+    assert_eq!(campaign.guild_claims().0, campaign.guild_claims().1);
+    // By word, the richest neighbour with coin to spare is as good as anyone.
+    let event = campaign.loans()[0].event;
+    campaign.credit_riot(0, &[poor], event);
+    pin(&mut campaign, "favor");
+    needy(&mut campaign, poor);
+    campaign.borrow_for_bread(poor);
+    assert_eq!(campaign.loans()[0].lender, Lender::Home(richer));
+}
+
+/// Opens town 0's bank with `coins` deposited by `saver`.
+fn banked(campaign: &mut Campaign, saver: usize, coins: u64) {
+    pin(campaign, "bank");
+    campaign.homes[saver].coins -= coins;
+    campaign.lending.bank_vault[0] += coins;
+    campaign.lending.deposits.insert(saver, (0, coins));
+}
+
+#[test]
+fn a_bank_lends_its_deposits_above_the_reserve_and_pays_its_savers() {
+    let (mut world, mut campaign) = settled();
+    let (poor, saver) = pair(&campaign);
+    needy(&mut campaign, poor);
+    campaign.homes[saver].coins = 2_000_000;
+    let total = campaign.total_coins();
+    banked(&mut campaign, saver, 1_000_000);
+    assert_eq!(campaign.total_coins(), total, "the chest is not counted");
+    let reserve = 1_000_000 * rules().bank.reserve_permille / 1_000;
+    assert_eq!(campaign.bank_free(0), 1_000_000 - reserve);
+    campaign.borrow_for_bread(poor);
+    let loan = campaign.loans()[0];
+    assert_eq!(loan.lender, Lender::Bank(0));
+    assert_eq!(campaign.bank(0).vault, 1_000_000 - loan.principal);
+    assert_eq!(campaign.bank(0).loans, loan.owed);
+    // The town now counts more money than there is coin: the deposit and the coin lent.
+    assert_eq!(
+        campaign.money_supply(),
+        campaign.circulating_coins() + loan.principal
+    );
+    // Repaid with interest, the bank is worth more than it owes and credits its savers.
+    campaign.homes[poor].coins += 1_000_000;
+    campaign.markets[0].firm -= 1_000_000;
+    campaign.monthly_credit(&mut world);
+    assert!(campaign.loans().is_empty());
+    assert!(campaign.household_deposit(saver) > 1_000_000);
+    assert!(campaign.credit_totals().deposit_interest > 0);
+    assert_eq!(campaign.credit_totals().bank_runs, 0);
+    assert_eq!(campaign.total_coins(), total);
+}
+
+#[test]
+fn a_saver_short_of_bread_draws_on_the_bank_before_borrowing() {
+    let (_world, mut campaign) = settled();
+    let (saver, _) = pair(&campaign);
+    campaign.homes[saver].coins = 500_000;
+    banked(&mut campaign, saver, 500_000);
+    needy(&mut campaign, saver);
+    campaign.borrow_for_bread(saver);
+    assert!(
+        campaign.loans().is_empty(),
+        "borrowed with savings in the bank"
+    );
+    let drawn = campaign.bread_cost(saver) * rules().loan_days;
+    assert_eq!(campaign.homes[saver].coins, drawn);
+    assert_eq!(campaign.household_deposit(saver), 500_000 - drawn);
+    assert_eq!(campaign.credit_totals().withdrawn, drawn);
+}
+
+#[test]
+fn a_bank_that_cannot_pay_a_withdrawal_suffers_a_run() {
+    let (mut world, mut campaign) = settled();
+    let (first, second) = pair(&campaign);
+    campaign.homes[first].coins = 300_000;
+    campaign.homes[second].coins = 100_000;
+    let total = campaign.total_coins();
+    banked(&mut campaign, first, 300_000);
+    campaign.homes[second].coins -= 100_000;
+    campaign.lending.bank_vault[0] += 100_000;
+    campaign.lending.deposits.insert(second, (0, 100_000));
+    // Most of the chest is out on a loan that will not come back in time.
+    let debtor = campaign
+        .active_homes
+        .iter()
+        .copied()
+        .find(|&home| home != first && home != second && campaign.homes[home].town == 0)
+        .unwrap();
+    campaign.lending.bank_vault[0] -= 399_990;
+    campaign.homes[debtor].coins += 399_990;
+    lend(&mut campaign, debtor, Lender::Bank(0), 399_990, 400);
+    campaign.homes[debtor].coins = 0;
+    campaign.markets[0].firm += 399_990;
+    let unrest = campaign.unrest[0];
+    // A saver in need asks for more than the 10 coins left.
+    needy(&mut campaign, first);
+    campaign.borrow_for_bread(first);
+    assert!(campaign.lending.bank_short[0]);
+    campaign.lending.barred.clear();
+    campaign.monthly_credit(&mut world);
+    let bank = campaign.bank(0);
+    assert_eq!(
+        (bank.runs, bank.open, bank.deposits, bank.vault),
+        (1, false, 0, 0)
+    );
+    let totals = campaign.credit_totals();
+    assert_eq!(totals.bank_runs, 1);
+    assert!(totals.deposits_lost > 390_000, "{totals:?}");
+    assert!(campaign.unrest[0] > unrest);
+    // The loan is still owed, now to the treasury; no coin was made or lost.
+    assert!(campaign
+        .loans()
+        .iter()
+        .any(|loan| loan.borrower == debtor && loan.lender == Lender::Treasury(0)));
+    assert!(campaign
+        .loans()
+        .iter()
+        .all(|loan| loan.lender != Lender::Bank(0)));
+    let told = campaign.events.last().unwrap();
+    assert_eq!(told.kind, EventKind::BankRun);
+    assert_eq!(campaign.total_coins(), total);
+    // Shut, it takes no deposits and lends nothing.
+    campaign.monthly_credit(&mut world);
+    assert_eq!(campaign.bank(0).deposits, 0);
+}
+
+#[test]
+fn a_deposit_goes_with_the_heirs() {
+    let (_world, mut campaign) = settled();
+    let (saver, heir) = pair(&campaign);
+    campaign.homes[saver].coins = 50_000;
+    banked(&mut campaign, saver, 50_000);
+    campaign.credit_heirs(saver, 0, Some(heir));
+    assert_eq!(campaign.household_deposit(saver), 0);
+    assert_eq!(campaign.household_deposit(heir), 50_000);
+    campaign.credit_moved(heir, saver);
+    assert_eq!(campaign.household_deposit(saver), 50_000);
 }

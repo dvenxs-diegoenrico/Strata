@@ -31,6 +31,7 @@ const ON: CampaignOptions = CampaignOptions {
     diet: false,
     credit: false,
     choices: false,
+    necessity: false,
     ..CampaignOptions::ALL
 };
 

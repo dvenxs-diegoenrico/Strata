@@ -135,7 +135,7 @@ const BEGIN_TAG: u8 = 211;
 /// A kind of moment left to character: `person << 2 | kind << 1 | on`.
 const DELEGATE_TAG: u8 = 212;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
-pub const MAX_SAVE_BYTES: usize = format2::HEADER_BYTES + 4 + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
+pub const MAX_SAVE_BYTES: usize = format2::HEADER_BYTES + 8 + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Order {
@@ -606,6 +606,8 @@ struct Save<'a> {
     credit: bool,
     /// Decisions; only layout 2 can record it.
     choices: bool,
+    /// Necessity; only layout 2 can record it.
+    necessity: bool,
     revision: u8,
     /// The last month of the game (`campaign/length.rs`); only layout 2 can record another.
     end_month: u32,
@@ -763,6 +765,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         diet: false,
         credit: false,
         choices: false,
+        necessity: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         end_month: END_MONTH,
         seed,
@@ -810,6 +813,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         diet,
         credit,
         choices,
+        necessity,
         revision,
         end_month,
         seed,
@@ -944,6 +948,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             diet,
             credit,
             choices,
+            necessity,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

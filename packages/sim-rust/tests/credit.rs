@@ -250,6 +250,23 @@ fn credit_grows_up_with_the_island() {
     assert!(totals.interest > 0 && totals.seized > 0);
     assert!(totals.house_loans > 0, "no house was bought on credit");
     assert!(totals.cargo_loans > 0, "no cargo sailed on credit");
+    // Banking brought banks: deposits make more money than there is coin, and it adds up.
+    assert!(totals.deposited > 0, "no bank ever took a deposit");
+    let deposits: u64 = (0..world.town_count())
+        .map(|town| campaign.bank(town).deposits)
+        .sum();
+    let chests: u64 = (0..world.town_count())
+        .map(|town| campaign.bank(town).vault)
+        .sum();
+    assert_eq!(
+        campaign.money_supply(),
+        campaign.circulating_coins() - chests + deposits
+    );
+    let runs = campaign
+        .events()
+        .filter(|e| e.kind == EventKind::BankRun)
+        .count() as u32;
+    assert_eq!(runs, totals.bank_runs);
     let changes: Vec<_> = campaign
         .events()
         .filter(|e| e.kind == EventKind::Credit && e.text.contains("manera de fiar"))

@@ -52,6 +52,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     diet: false,
     credit: false,
     choices: false,
+    necessity: false,
     codes: false,
 };
 const GOSSIP: CampaignOptions = CampaignOptions {
@@ -95,6 +96,7 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     diet: false,
     credit: false,
     choices: false,
+    necessity: false,
     codes: false,
     ..REVOLT
 };

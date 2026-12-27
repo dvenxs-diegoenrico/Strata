@@ -49,6 +49,7 @@ mod lineage;
 mod migration;
 mod mint;
 mod moments;
+mod necessity;
 mod offices;
 mod people;
 mod politics;
@@ -80,7 +81,7 @@ pub use careers::{
 pub use charters::{Charter, CharterTotals};
 pub use climate::{climate_year, ClimatePhase, ClimateYear};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
-pub use credit::{Claims, CreditTotals, Lender, Loan, Purpose, TownCredit};
+pub use credit::{BankView, Claims, CreditTotals, Lender, Loan, Purpose, TownCredit};
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
 pub use discoveries::{
@@ -414,6 +415,8 @@ pub enum EventKind {
     Credit,
     /// A loan came due unpaid (`credit.rs`).
     Default,
+    /// A town's bank could not pay its depositors and failed (`credit/bank.rs`).
+    BankRun,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -617,6 +620,8 @@ pub struct Campaign {
     year: Option<Box<years::Year>>,
     /// Decisions waiting, delegated and counted (`moments.rs`).
     moments: moments::Moments,
+    /// Necessity (`necessity.rs`): people choose their week by their household's hunger.
+    necessity_on: bool,
     charter_totals: CharterTotals,
     levy_remit_until: [u32; MAX_TOWNS],
     clouts: [Clout; MAX_TOWNS],
@@ -825,6 +830,7 @@ impl Campaign {
             choices_on: false,
             year: None,
             moments: moments::Moments::default(),
+            necessity_on: false,
             charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],
             seats: [None; MAX_TOWNS],
@@ -1042,6 +1048,7 @@ impl Campaign {
             + self.markets.iter().map(|market| market.firm).sum::<u64>()
             + self.treasury.iter().sum::<u64>()
             + self.mint_vault
+            + self.bank_coin()
     }
 
     pub fn houses(&self, world: &World) -> Vec<House> {

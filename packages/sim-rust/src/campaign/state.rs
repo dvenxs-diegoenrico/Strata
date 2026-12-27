@@ -159,6 +159,9 @@ pub struct CampaignOptions {
     /// Decisions (`data/people/years.json`, `data/people/moments.json`): each year and each
     /// crossroads is decided by a person, and the player answers for the one they follow.
     pub choices: bool,
+    /// Necessity (`data/world/necessity.json`): people feel their household's hunger when they
+    /// choose what to do.
+    pub necessity: bool,
 }
 
 impl CampaignOptions {
@@ -214,6 +217,7 @@ impl CampaignOptions {
         diet: true,
         credit: false,
         choices: false,
+        necessity: false,
     };
 }
 
@@ -470,6 +474,9 @@ impl World {
                 campaign.credit_turn_on();
             }
             campaign.choices_on = options.choices;
+            if options.necessity {
+                campaign.necessity_turn_on();
+            }
             campaign.diseases_on = options.diseases && campaign.epidemics_on;
             if campaign.diseases_on {
                 campaign.diseases_found();
@@ -550,6 +557,7 @@ mod tests {
             diet: false,
             credit: false,
             choices: false,
+            necessity: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

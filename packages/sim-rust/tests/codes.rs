@@ -54,6 +54,7 @@ const BASE: CampaignOptions = CampaignOptions {
     diet: false,
     credit: false,
     choices: false,
+    necessity: false,
 };
 const CODED: CampaignOptions = CampaignOptions {
     codes: true,

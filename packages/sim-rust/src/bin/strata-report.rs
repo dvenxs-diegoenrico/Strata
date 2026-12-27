@@ -11,7 +11,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--districts] [--indexation] [--mint] [--price-signal] [--ecology] [--diseases] [--climate] [--diet] [--credit] [--choices] [--live N] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--districts] [--indexation] [--mint] [--price-signal] [--ecology] [--diseases] [--climate] [--diet] [--credit] [--necessity] [--choices] [--live N] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -73,6 +73,7 @@ struct Options {
     diet: bool,
     credit: bool,
     choices: bool,
+    necessity: bool,
     land: bool,
     offices: bool,
     stats: bool,
@@ -147,6 +148,7 @@ fn options() -> Result<Option<Options>, String> {
         diet: false,
         credit: false,
         choices: false,
+        necessity: false,
         stats: false,
         stories: false,
         scene: false,
@@ -296,6 +298,7 @@ fn options() -> Result<Option<Options>, String> {
                     .filter(|n| (1..=64).contains(n));
                 options.live = Some(lives.ok_or("--live expects 1 to 64 lives")?);
             }
+            "--necessity" => options.necessity = true,
             "--land" => options.land = true,
             "--offices" => options.offices = true,
             "--stories" => options.stories = true,
@@ -694,6 +697,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         diet: options.diet,
         credit: options.credit,
         choices: options.choices,
+        necessity: options.necessity,
     };
     if let Some(count) = options.live {
         if !layers.choices || loaded || options.record.is_some() {
@@ -933,11 +937,43 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     c.defaults
                 );
             }
+            println!(
+                "  Bancos · depositado {} · retirado {} · interés a depositantes {} · {} corridas · depósitos perdidos {} | dinero de los hogares {} con {} monedas en circulación",
+                t.deposited,
+                t.withdrawn,
+                t.deposit_interest,
+                t.bank_runs,
+                t.deposits_lost,
+                campaign.money_supply(),
+                campaign.circulating_coins()
+            );
+            for town in 0..campaign.town_count() {
+                let b = campaign.bank(town);
+                if b.open || b.runs > 0 {
+                    println!(
+                        "  Banco de {} · {} · caja {} · depósitos {} de {} hogares · le deben {} · {} corridas",
+                        TOWN_NAMES[town],
+                        if b.open { "abierto" } else { "cerrado" },
+                        b.vault,
+                        b.deposits,
+                        b.depositors,
+                        b.loans,
+                        b.runs
+                    );
+                }
+            }
+            let (guild, private) = campaign.guild_claims();
+            println!(
+                "  Prestamistas de oficio (gremio de comercio) · les deben {guild} de las {private} monedas que se deben a hogares"
+            );
             println!("  Quién presta a quién (los cinco mayores acreedores):");
             for claim in campaign.creditors().into_iter().take(5) {
                 let who = match claim.lender {
                     strata_sim::campaign::Lender::Treasury(town) => {
                         format!("Tesorería de {}", TOWN_NAMES[town])
+                    }
+                    strata_sim::campaign::Lender::Bank(town) => {
+                        format!("Banco de {}", TOWN_NAMES[town])
                     }
                     strata_sim::campaign::Lender::Home(home) => campaign
                         .household(home)
@@ -946,11 +982,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                             || format!("Hogar {home}"),
                             |id| {
                                 format!(
-                                    "Casa de {} ({} monedas)",
+                                    "Casa de {}{} ({} monedas)",
                                     world
                                         .people()
                                         .nth(id)
                                         .map_or_else(String::new, |(i, p)| p.name(i)),
+                                    if campaign.moneylender(home) {
+                                        ", prestamista"
+                                    } else {
+                                        ""
+                                    },
                                     campaign.household(home).map_or(0, |h| h.coins)
                                 )
                             },
