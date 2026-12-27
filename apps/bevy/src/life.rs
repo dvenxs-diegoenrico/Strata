@@ -1,33 +1,32 @@
 //! The small movements that make the island look lived in: smoke from the hearths of the homes
-//! people live in, and the wind in its trees, reeds and bushes. Both advance in held drawings,
-//! twelve a second, like everything else that moves (ART_BIBLE §07), and both come from what is
-//! really there: a home that stands has a hearth, a ruin has none, and only plants bend.
+//! people live in, the wind (which `woods` bends its plants by), the gulls and what sails. All
+//! advance in held drawings, twelve a second, like everything else that moves (ART_BIBLE §07),
+//! and all come from what is really there: a home that stands has a hearth, a ruin has none.
 use crate::kit::forms::LOOKS;
 use crate::renewal::{self, Eras};
 use bevy::prelude::*;
+use std::collections::BTreeMap;
 use strata_sim::campaign::WorkKind;
 use strata_sim::terrain::{hex_distance, Terrain};
 
+use crate::camera::Orbit;
 use crate::kit::{self, disasters, motion};
+use crate::library::{Cast, Copy, Gaze, Library};
 use crate::look::ToonMaterial;
 use crate::palette::Palette;
 use crate::relief::ReliefMesh;
-use crate::scenery::{self, Builder, Houses, Point};
+use crate::scenery::{self, Builder, Point};
 use crate::seasons::{Climate, Season};
 use crate::sim::Sim;
-use crate::{relief_mesh, Paints, Woods};
+use crate::{Paints, Shown};
 
-/// One wisp of hearth smoke at each drawing of its loop, standing at the origin.
-pub fn wisps(palette: &Palette) -> Vec<ReliefMesh> {
-    (0..motion::STEPS)
-        .map(|step| {
-            let mut b = Builder::new(palette);
-            b.step = Some(step);
-            // Pale wood smoke, not the dark pall of a burning house.
-            disasters::hearth_smoke(&mut b, [0.0; 3], 5, 0.55);
-            b.mesh
-        })
-        .collect()
+/// One wisp of hearth smoke at one drawing of its loop, standing at the origin.
+pub fn wisp(palette: &Palette, step: u32) -> ReliefMesh {
+    let mut b = Builder::new(palette);
+    b.step = Some(step);
+    // Pale wood smoke, not the dark pall of a burning house.
+    disasters::hearth_smoke(&mut b, [0.0; 3], 5, 0.55);
+    b.mesh
 }
 
 /// Whether a home's hearth is lit: more of them in winter, when fires burn all day, and each
@@ -41,39 +40,35 @@ pub fn lit(home: usize, season: Season) -> bool {
     }
 }
 
-/// The smoke of every lit hearth at one step: each home's wisp is somewhere else in its loop.
-pub fn smoke(
-    hearths: &[(Point, usize)],
-    wisps: &[ReliefMesh],
-    season: Season,
-    step: u32,
-) -> ReliefMesh {
-    let mut out = ReliefMesh::default();
-    if wisps.is_empty() {
-        return out;
-    }
-    for &(at, home) in hearths {
-        if !lit(home, season) {
-            continue;
-        }
-        let drawing = (step as usize + home * 5) % wisps.len();
-        kit::place(&mut out, &wisps[drawing], at, home as f32 * 0.7);
-    }
-    out
+/// The smoke of one hearth: where it rises, which way it is turned and which drawing of its loop
+/// it begins at, so no two neighbours puff together.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Wisp {
+    pub at: Point,
+    pub yaw: f32,
+    pub late: u32,
 }
+
+/// The smoke of every hearth that is lit this season.
+pub fn smoke(hearths: &[(Point, usize)], season: Season) -> Vec<Wisp> {
+    hearths
+        .iter()
+        .filter(|&&(_, home)| lit(home, season))
+        .map(|&(at, home)| Wisp {
+            at,
+            yaw: home as f32 * 0.7,
+            late: (home * 5) as u32 % motion::STEPS,
+        })
+        .collect()
+}
+
+/// The hardest the wind blows, one way or the other.
+pub const GUST: f32 = 1.3;
 
 /// How hard the wind blows at a moment for a plant at `gust` along the island: a slow swell with
-/// a quicker flutter on top, between about -1.3 and 1.3.
+/// a quicker flutter on top, never over `GUST`.
 pub fn wind(seconds: f32, gust: f32) -> f32 {
     (seconds * 1.6 + gust).sin() + 0.3 * (seconds * 4.1 + gust * 1.7).sin()
-}
-
-/// The plants' vertices as the wind has them at a moment: pushed along x by each vertex's bend.
-pub fn swayed(base: &[Point], bends: &[[f32; 2]], seconds: f32) -> Vec<Point> {
-    base.iter()
-        .zip(bends)
-        .map(|(p, bend)| [p[0] + bend[0] * wind(seconds, bend[1]), p[1], p[2]])
-        .collect()
 }
 
 /// The middle of the sea tile nearest a town's hall: where its ships put in and its gulls wheel.
@@ -167,27 +162,29 @@ pub fn ship_at(from: Point, to: Point, done: f32) -> (Point, f32) {
 /// How big a cargo ship is against the kit's fishing boat.
 pub const SHIP: f32 = 1.6;
 
+/// Something afloat or on the wing: a model of the kit at one drawing of its loop, and where.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Afloat {
+    pub model: &'static str,
+    pub step: u32,
+    pub at: Point,
+    pub yaw: f32,
+    pub scale: f32,
+}
+
 /// The life of the sea and the sky at one moment: gulls over every harbour of a settled town, a
 /// ship for every cargo at sea, and a rowing boat off every finished fishery. Each rides the
-/// swell in its own time.
+/// swell in its own time. `harbours` are the towns' (`harbour`).
 pub fn ambient(
     terrain: &Terrain,
-    palette: &Palette,
+    harbours: &[Option<Point>],
     climate: &Climate,
     voyages: &[Voyage],
     fisheries: &[usize],
     seconds: f32,
-) -> ReliefMesh {
-    let mut out = ReliefMesh::default();
+) -> Vec<Afloat> {
+    let mut out = Vec::new();
     let step = motion::step_at(seconds);
-    let model = |id: &str, at_step: u32| {
-        kit::find(id)
-            .map(|model| motion::build_at(model, palette, at_step))
-            .unwrap_or_default()
-    };
-    let harbours: Vec<Option<Point>> = (0..terrain.towns.len())
-        .map(|town| harbour(terrain, town))
-        .collect();
     // Gulls beat their wings a little out of time with each other.
     for (town, harbour) in harbours.iter().enumerate() {
         let Some(harbour) = harbour.filter(|_| climate.settled.get(town) == Some(&true)) else {
@@ -197,20 +194,17 @@ pub fn ambient(
             let (mut at, yaw) = gull_at(harbour, n + town * GULLS, seconds);
             // The model stands on its feet; in the air its body is what is placed.
             at[1] -= 0.012;
-            let gull = model("nature_gull", step + (n as u32 * 5));
-            kit::place_scaled(&mut out, &gull, at, yaw, 1.6);
+            out.push(Afloat {
+                model: "nature_gull",
+                step: (step + n as u32 * 5) % motion::STEPS,
+                at,
+                yaw,
+                scale: 1.6,
+            });
         }
     }
     let swell = |n: usize| 0.008 * (seconds * 1.3 + n as f32 * 2.1).sin();
     // A town's ships are replaced one by one: old and new sail together for a while.
-    let fleet: [ReliefMesh; LOOKS as usize] = std::array::from_fn(|look| {
-        let look = look as u8;
-        if voyages.iter().any(|voyage| voyage.look == look) {
-            model(kit::forms::in_look("prop_fishing_boat", look), step)
-        } else {
-            ReliefMesh::default()
-        }
-    });
     for (n, voyage) in voyages.iter().enumerate() {
         let (Some(Some(from)), Some(Some(to))) =
             (harbours.get(voyage.from), harbours.get(voyage.to))
@@ -219,20 +213,25 @@ pub fn ambient(
         };
         let (mut at, yaw) = ship_at(*from, *to, voyage.done);
         at[1] += swell(n) - 0.01;
-        let ship = &fleet[usize::from(voyage.look.min(LOOKS - 1))];
-        kit::place_scaled(&mut out, ship, at, yaw, SHIP);
+        out.push(Afloat {
+            model: kit::forms::in_look("prop_fishing_boat", voyage.look.min(LOOKS - 1)),
+            step,
+            at,
+            yaw,
+            scale: SHIP,
+        });
     }
-    let boat = model("prop_rowboat", step);
     for (n, &tile) in fisheries.iter().enumerate() {
         let Some(at) = mooring(terrain, tile) else {
             continue;
         };
-        kit::place(
-            &mut out,
-            &boat,
-            [at[0], at[1] + swell(n + 7) - 0.006, at[2]],
-            n as f32 * 1.3,
-        );
+        out.push(Afloat {
+            model: "prop_rowboat",
+            step,
+            at: [at[0], at[1] + swell(n + 7) - 0.006, at[2]],
+            yaw: n as f32 * 1.3,
+            scale: 1.0,
+        });
     }
     out
 }
@@ -260,22 +259,29 @@ pub fn mooring(terrain: &Terrain, tile: usize) -> Option<Point> {
         })
 }
 
-/// Marks the mesh of the gulls, ships and boats.
-#[derive(Component)]
+/// Marks a gull, a ship or a boat.
+#[derive(Component, Clone)]
 pub struct Ambient;
 
-/// Marks the mesh of the hearth smoke.
-#[derive(Component)]
+/// Marks the smoke of a hearth.
+#[derive(Component, Clone)]
 pub struct Hearths;
 
-/// What the smoke and the wind were last worked out from.
+/// What the smoke, the gulls and the boats were last worked out from, and what shows them.
 #[derive(Default)]
 struct Kept {
-    key: Option<(Houses, u32, Climate)>,
-    hearths: Vec<(Point, usize)>,
-    wisps: Vec<ReliefMesh>,
-    base: Vec<Point>,
-    bends: Vec<[f32; 2]>,
+    island: Option<u32>,
+    shown: Option<Shown>,
+    harbours: Vec<Option<Point>>,
+    smoke: Vec<Wisp>,
+    /// The drawing each wisp is at: it holds still where nobody is looking.
+    drawing: Vec<u32>,
+    /// The drawings of the loops, kept so that none is made again each time round.
+    wisps: Vec<Handle<Mesh>>,
+    afloat: BTreeMap<(&'static str, u32), Handle<Mesh>>,
+    material: Handle<ToonMaterial>,
+    smoking: Cast,
+    sailing: Cast,
     step: Option<u32>,
 }
 
@@ -283,49 +289,48 @@ pub struct LifePlugin;
 
 impl Plugin for LifePlugin {
     fn build(&self, app: &mut App) {
-        // After the world has refreshed its meshes, so the wind bends this season's trees.
+        // After the island is the one of today.
         app.add_systems(Update, breathe.after(crate::refresh_world));
     }
-}
-
-fn terrain_of(sim: &Sim) -> Option<&Terrain> {
-    sim.world().campaign().map(|campaign| campaign.terrain())
 }
 
 #[allow(clippy::too_many_arguments)]
 fn breathe(
     mut commands: Commands,
     sim: Res<Sim>,
+    shown: Res<Shown>,
     time: Res<Time>,
-    paints: Option<Res<Paints>>,
+    paints: Res<Paints>,
+    mut library: ResMut<Library>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
-    woods: Query<&Mesh3d, With<Woods>>,
-    hearths: Query<&Mesh3d, With<Hearths>>,
-    ambients: Query<&Mesh3d, With<Ambient>>,
+    cameras: Query<&Orbit>,
     mut kept: Local<Kept>,
 ) {
-    let (Some(paints), Some(terrain)) = (paints, terrain_of(&sim)) else {
+    let Some(campaign) = sim.world().campaign() else {
         return;
     };
-    let palette = &paints.0;
-    let world = sim.world();
-    let (houses, climate) = (Houses::of(world), Climate::of(world));
-    let key = (houses, sim.generation(), climate);
-    let fresh = kept.key.as_ref() != Some(&key);
+    let (terrain, palette, kept) = (campaign.terrain(), &paints.0, &mut *kept);
+    let climate = &shown.climate;
+    if kept.island != Some(sim.generation()) {
+        kept.island = Some(sim.generation());
+        kept.shown = None;
+        kept.harbours = (0..terrain.towns.len())
+            .map(|town| harbour(terrain, town))
+            .collect();
+        kept.smoking.clear(&mut commands);
+        kept.sailing.clear(&mut commands);
+        let cool = palette.get("muted_blue").unwrap_or(palette.ink);
+        let mut material = ToonMaterial::new(Vec4::ONE, palette.ink, cool).without_snow();
+        material.set_season(climate.season);
+        kept.material = materials.add(material);
+    }
+    let fresh = kept.shown.as_ref() != Some(&*shown);
     if fresh {
-        kept.hearths = scenery::hearths(terrain, palette, &climate, &houses);
-        if kept.wisps.is_empty() {
-            kept.wisps = wisps(palette);
-        }
-        // The woods do not mind the houses: while a town is rebuilt these change every few days.
-        let woods = |(_, island, climate): &(Houses, u32, Climate)| (*island, *climate);
-        if kept.key.as_ref().map(woods) != Some(woods(&key)) {
-            let (mesh, bends) = scenery::trees_sway(terrain, palette, &climate);
-            kept.base = mesh.positions;
-            kept.bends = bends;
-        }
-        kept.key = Some(key);
+        kept.shown = Some(*shown);
+        let hearths = scenery::hearths(terrain, palette, climate, &shown.houses);
+        kept.smoke = smoke(&hearths, climate.season);
+        kept.drawing = kept.smoke.iter().map(|wisp| wisp.late).collect();
     }
     let seconds = crate::people::stepped(time.elapsed_secs());
     let step = motion::step_at(seconds);
@@ -333,74 +338,68 @@ fn breathe(
         return;
     }
     kept.step = Some(step);
-    // The wind: only the positions change, and only if the mesh on screen is this season's.
-    for handle in &woods {
-        if let Some(mut mesh) = meshes.get_mut(&handle.0) {
-            if mesh.count_vertices() == kept.base.len() {
-                mesh.insert_attribute(
-                    Mesh::ATTRIBUTE_POSITION,
-                    swayed(&kept.base, &kept.bends, seconds),
-                );
-            }
+    // The smoke.
+    if kept.wisps.is_empty() {
+        kept.wisps = (0..motion::STEPS)
+            .filter_map(|n| library.shape(&mut meshes, &format!("wisp/{n}"), || wisp(palette, n)))
+            .collect();
+    }
+    let gaze = cameras.iter().next().map(Gaze::of);
+    for (wisp, drawing) in kept.smoke.iter().zip(&mut kept.drawing) {
+        if gaze.is_none_or(|gaze| gaze.holds(wisp.at)) {
+            *drawing = (step + wisp.late) % motion::STEPS;
         }
     }
-    // The sea and the sky.
-    let fisheries: Vec<usize> = world.campaign().map_or(Vec::new(), |campaign| {
-        campaign
-            .works()
-            .iter()
-            .filter(|work| work.kind == WorkKind::Fishery && work.ready_day <= campaign.day())
-            .map(|work| work.tile)
-            .collect()
+    let smoke = kept.smoke.iter().zip(&kept.drawing);
+    let smoke = smoke.filter_map(|(wisp, &n)| {
+        let shape = kept.wisps.get(n as usize)?.clone();
+        Some(Copy::at(shape, wisp.at, wisp.yaw, 1.0))
     });
-    let afloat = ambient(
+    kept.smoking
+        .show(&mut commands, &Hearths, &kept.material, smoke);
+    // The sea and the sky.
+    let fisheries: Vec<usize> = campaign
+        .works()
+        .iter()
+        .filter(|work| work.kind == WorkKind::Fishery && work.ready_day <= campaign.day())
+        .map(|work| work.tile)
+        .collect();
+    let voyages = voyages(&sim);
+    let mut afloat = Vec::new();
+    for thing in ambient(
         terrain,
-        palette,
-        &climate,
-        &voyages(&sim),
+        &kept.harbours,
+        climate,
+        &voyages,
         &fisheries,
         seconds,
-    );
-    let cool = palette.get("muted_blue").unwrap_or(palette.ink);
-    if let Ok(handle) = ambients.single() {
-        if let Some(mut mesh) = meshes.get_mut(&handle.0) {
-            *mesh = relief_mesh(afloat);
-        }
-    } else if !afloat.positions.is_empty() {
-        let material = ToonMaterial::new(Vec4::ONE, palette.ink, cool).without_snow();
-        commands.spawn((
-            Ambient,
-            Mesh3d(meshes.add(relief_mesh(afloat))),
-            MeshMaterial3d(materials.add(material)),
-            Transform::default(),
-        ));
+    ) {
+        let key = (thing.model, thing.step);
+        let shape = kept.afloat.entry(key).or_insert_with(|| {
+            let name = format!("afloat/{}/{}", thing.model, thing.step);
+            let made = library.shape(&mut meshes, &name, || {
+                kit::find(thing.model)
+                    .map(|model| motion::build_at(model, palette, thing.step))
+                    .unwrap_or_default()
+            });
+            made.unwrap_or_default()
+        });
+        afloat.push(Copy::at(shape.clone(), thing.at, thing.yaw, thing.scale));
     }
-    // The smoke.
-    let built = smoke(&kept.hearths, &kept.wisps, climate.season, step);
-    if let Ok(handle) = hearths.single() {
-        if let Some(mut mesh) = meshes.get_mut(&handle.0) {
-            *mesh = relief_mesh(built);
-        }
-        return;
-    }
-    if built.positions.is_empty() {
-        return;
-    }
-    let material = ToonMaterial::new(Vec4::ONE, palette.ink, cool).without_snow();
-    commands.spawn((
-        Hearths,
-        Mesh3d(meshes.add(relief_mesh(built))),
-        MeshMaterial3d(materials.add(material)),
-        Transform::default(),
-    ));
+    kept.sailing
+        .show(&mut commands, &Ambient, &kept.material, afloat);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::kit::bounds;
-    use crate::scenery::{home, Home, HOUSES_PER_TILE};
+    use crate::scenery::{home, Home, Houses, HOUSES_PER_TILE};
     use strata_sim::demo_world::MAX_TOWNS;
+
+    fn terrain_of(sim: &Sim) -> Option<&Terrain> {
+        sim.world().campaign().map(|campaign| campaign.terrain())
+    }
 
     fn island() -> (Sim, Palette) {
         (Sim::new(42), Palette::load().unwrap())
@@ -490,63 +489,37 @@ mod tests {
         let world = sim.world();
         let terrain = terrain_of(&sim).unwrap();
         let hearths = scenery::hearths(terrain, &palette, &Climate::of(world), &Houses::of(world));
-        let wisps = wisps(&palette);
-        assert_eq!(wisps.len(), motion::STEPS as usize);
+        let wisps: Vec<ReliefMesh> = (0..motion::STEPS)
+            .map(|step| wisp(&palette, step))
+            .collect();
         assert!(
-            wisps.windows(2).any(|pair| pair[0] != pair[1]),
+            wisps.windows(2).all(|pair| pair[0] != pair[1]),
             "the smoke rises"
         );
-        let cold = smoke(&hearths, &wisps, Season::Winter, 0);
-        let warm = smoke(&hearths, &wisps, Season::Summer, 0);
-        assert!(!warm.positions.is_empty());
-        assert!(cold.positions.len() > warm.positions.len());
-        // The smoke moves, the loop closes, and it never dips under the roofs it rises from.
-        assert_ne!(cold, smoke(&hearths, &wisps, Season::Winter, 3));
-        assert_eq!(cold, smoke(&hearths, &wisps, Season::Winter, motion::STEPS));
-        let lowest = hearths.iter().map(|(at, _)| at[1]).fold(f32::MAX, f32::min);
-        assert!(bounds(&cold).0[1] >= lowest - 1e-4);
-        assert!(smoke(&[], &wisps, Season::Winter, 0).positions.is_empty());
+        let cold = smoke(&hearths, Season::Winter);
+        let warm = smoke(&hearths, Season::Summer);
+        assert!(!warm.is_empty());
+        assert!(cold.len() > warm.len());
+        // Each wisp is over its hearth and never dips under the roof it rises from, the loop
+        // closes, and neighbours are somewhere else in it.
+        assert!(cold
+            .iter()
+            .all(|wisp| hearths.iter().any(|(at, _)| *at == wisp.at)));
+        assert!(wisps.iter().all(|drawn| bounds(drawn).0[1] >= -1e-4));
+        assert_eq!(wisp(&palette, 0), wisp(&palette, motion::STEPS));
+        let late: std::collections::BTreeSet<u32> = cold.iter().map(|wisp| wisp.late).collect();
+        assert!(late.len() > 3 && late.iter().all(|&late| late < motion::STEPS));
+        assert!(smoke(&[], Season::Winter).is_empty());
     }
 
     #[test]
-    fn the_wind_bends_the_tops_of_plants_and_never_their_feet() {
-        let (sim, palette) = island();
-        let terrain = terrain_of(&sim).unwrap();
-        let climate = Climate::of(sim.world());
-        let (mesh, bends) = scenery::trees_sway(terrain, &palette, &climate);
-        assert_eq!(mesh, scenery::trees(terrain, &palette, &climate));
-        assert_eq!(bends.len(), mesh.positions.len());
-        assert!(bends
-            .iter()
-            .all(|bend| bend[0] >= 0.0 && bend[0].is_finite()));
-        // Something sways, and nothing is pushed farther than a twentieth of the tallest tree.
-        let most = bends.iter().map(|bend| bend[0]).fold(0.0, f32::max);
-        let (_, top) = bounds(&mesh);
-        assert!(
-            most > 0.0 && most <= scenery::SWAY * top[1] + 1e-5,
-            "{most}"
-        );
-        // The wind stays within its bounds and changes with time and place.
+    fn the_wind_stays_within_its_bounds_and_changes_with_time_and_place() {
         for k in 0..200 {
             let gust = wind(k as f32 * 0.13, k as f32 * 0.7);
-            assert!(gust.abs() <= 1.3 + 1e-5);
+            assert!(gust.abs() <= GUST + 1e-5);
         }
         assert_ne!(wind(0.0, 0.0), wind(0.5, 0.0));
         assert_ne!(wind(1.0, 0.0), wind(1.0, 2.0));
-        let now = swayed(&mesh.positions, &bends, 1.0);
-        let later = swayed(&mesh.positions, &bends, 1.5);
-        assert_eq!(now.len(), mesh.positions.len());
-        assert_ne!(now, later);
-        for ((still, moved), bend) in mesh.positions.iter().zip(&now).zip(&bends) {
-            // Only sideways, never more than its bend allows, and not at all where it is zero.
-            assert_eq!((still[1], still[2]), (moved[1], moved[2]));
-            // A float far from the origin cannot hold a millionth: allow what it can resolve.
-            let grain = still[0].abs() * 4.0 * f32::EPSILON + 1e-6;
-            assert!((moved[0] - still[0]).abs() <= bend[0] * 1.3 + grain);
-            if bend[0] == 0.0 {
-                assert_eq!(still[0], moved[0]);
-            }
-        }
     }
 
     #[test]
@@ -554,6 +527,9 @@ mod tests {
         let (sim, palette) = island();
         let terrain = terrain_of(&sim).unwrap();
         let climate = Climate::of(sim.world());
+        let harbours: Vec<Option<Point>> = (0..terrain.towns.len())
+            .map(|town| harbour(terrain, town))
+            .collect();
         let mut coastal = 0;
         for town in 0..terrain.towns.len() {
             let Some(at) = harbour(terrain, town) else {
@@ -581,16 +557,14 @@ mod tests {
             }
         }
         assert!(coastal > 0, "an island with no town by the sea");
-        let now = ambient(terrain, &palette, &climate, &[], &[], 1.0);
-        assert!(!now.positions.is_empty());
-        assert_ne!(now, ambient(terrain, &palette, &climate, &[], &[], 1.25));
-        assert!(now.positions.iter().flatten().all(|v| v.is_finite()));
+        let now = ambient(terrain, &harbours, &climate, &[], &[], 1.0);
+        assert!(!now.is_empty());
+        assert_ne!(now, ambient(terrain, &harbours, &climate, &[], &[], 1.25));
+        assert!(now.iter().all(|gull| gull.at.iter().all(|v| v.is_finite())));
         // An empty island has no gulls: they follow the people.
         let mut empty = climate;
         empty.settled = [false; MAX_TOWNS];
-        assert!(ambient(terrain, &palette, &empty, &[], &[], 1.0)
-            .positions
-            .is_empty());
+        assert!(ambient(terrain, &harbours, &empty, &[], &[], 1.0).is_empty());
         // The gull itself flaps.
         let gull = kit::find("nature_gull").unwrap();
         assert!(motion::moves(gull, &palette));
@@ -598,17 +572,20 @@ mod tests {
 
     #[test]
     fn a_ship_sails_for_every_cargo_and_a_boat_floats_off_every_fishery() {
-        let (sim, palette) = island();
+        let (sim, _) = island();
         let terrain = terrain_of(&sim).unwrap();
         let climate = Climate::of(sim.world());
         // A new world has nothing at sea.
         assert!(voyages(&sim).is_empty());
-        let harbours: Vec<usize> = (0..terrain.towns.len())
-            .filter(|&town| harbour(terrain, town).is_some())
+        let harbours: Vec<Option<Point>> = (0..terrain.towns.len())
+            .map(|town| harbour(terrain, town))
             .collect();
-        let quiet = ambient(terrain, &palette, &climate, &[], &[], 2.0);
-        if harbours.len() >= 2 {
-            let (from, to) = (harbours[0], harbours[1]);
+        let coastal: Vec<usize> = (0..harbours.len())
+            .filter(|&town| harbours[town].is_some())
+            .collect();
+        let quiet = ambient(terrain, &harbours, &climate, &[], &[], 2.0);
+        if coastal.len() >= 2 {
+            let (from, to) = (coastal[0], coastal[1]);
             let (a, b) = (
                 harbour(terrain, from).unwrap(),
                 harbour(terrain, to).unwrap(),
@@ -627,8 +604,8 @@ mod tests {
                 done: 0.4,
                 look: 0,
             };
-            let sailing = ambient(terrain, &palette, &climate, &[voyage], &[], 2.0);
-            assert!(sailing.positions.len() > quiet.positions.len());
+            let sailing = ambient(terrain, &harbours, &climate, &[voyage], &[], 2.0);
+            assert!(sailing.len() > quiet.len());
             // A cargo to a town with no harbour shows no ship rather than one on land.
             let nowhere = Voyage {
                 from,
@@ -637,7 +614,7 @@ mod tests {
                 look: 0,
             };
             assert_eq!(
-                ambient(terrain, &palette, &climate, &[nowhere], &[], 2.0),
+                ambient(terrain, &harbours, &climate, &[nowhere], &[], 2.0),
                 quiet
             );
         }
@@ -650,8 +627,8 @@ mod tests {
         assert_eq!(moored[1], 0.0);
         let land = scenery::tile_point(terrain, tile);
         assert!((moored[0] - land[0]).hypot(moored[2] - land[2]) < 1.2);
-        let fishing = ambient(terrain, &palette, &climate, &[], &[tile], 2.0);
-        assert!(fishing.positions.len() > quiet.positions.len());
+        let fishing = ambient(terrain, &harbours, &climate, &[], &[tile], 2.0);
+        assert!(fishing.len() > quiet.len());
         let inland = (0..terrain.tiles.len())
             .find(|&tile| {
                 terrain.tiles[tile].elevation > terrain.sea_level
@@ -659,7 +636,7 @@ mod tests {
             })
             .expect("an island has an inland");
         assert_eq!(
-            ambient(terrain, &palette, &climate, &[], &[inland], 2.0),
+            ambient(terrain, &harbours, &climate, &[], &[inland], 2.0),
             quiet
         );
         assert_eq!(mooring(terrain, usize::MAX), None);
