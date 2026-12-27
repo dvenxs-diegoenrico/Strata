@@ -192,16 +192,18 @@ impl Campaign {
         let mut news = Vec::new();
         for &id in &world.living {
             let person = &world.people[id];
-            let resident = &mut self.lives[id];
-            if self.day % DAYS_PER_WEEK != resident.offset {
+            if self.day % DAYS_PER_WEEK != self.lives[id].offset {
                 continue;
             }
+            // The hunger that moves the choice: their own, or their household's (necessity).
+            let felt = self.felt_hunger(id);
+            let resident = &mut self.lives[id];
             let age = person.age(self.day / DAYS_PER_MONTH);
             let stage = life().stage(age);
             for (need, decay) in resident.needs.iter_mut().zip([0, 21, 14, 14, 7]) {
                 *need = need.saturating_sub(decay);
             }
-            resident.needs[0] = 255 - resident.hunger * 2;
+            resident.needs[0] = 255 - felt * 2;
             for (_, opinion) in &mut resident.opinions {
                 *opinion -= opinion.signum();
             }

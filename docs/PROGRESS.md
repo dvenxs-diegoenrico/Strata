@@ -1,5 +1,59 @@
 # STRATA — progress log
 
+## El hambre de los fundadores: nadie descansa mientras su casa pasa hambre (capa `necessity`, bandera 30) (2026-12-27)
+
+**Por qué.** El crédito apenas tocaba el hambre, y la otra sesión había medido que un tercio de las muertes de hambre de dos
+siglos cae en los primeros 25 años, junto a graneros llenos. Diego eligió ir a esa causa (y después el prestamista como
+oficio y el banco con depósitos).
+
+**Medido antes de tocar nada** (sonda temporal, 3 semillas, reglas del juego, por lustros):
+- Los cinco primeros años matan el triple que cualquier lustro posterior (119-151 muertes sin poder pagar por isla).
+- En esos años las tesorerías están vacías el 61-76 % de los meses-pueblo: no hay limosna.
+- El 40-47 % de los hambrientos vive en hogares donde esa semana **no trabaja nadie**, y en 7 de cada 10 de esos hogares hay
+  un adulto de 16 a 59 años: descansando (el 50 %), visitando vecinos (30 %) o estudiando (17 %).
+- Causa: cada persona elige su semana solo por su propia hambre (`people.rs`, `choose`), y los miembros de un hogar comen
+  por turno; el adulto puede estar comido mientras los niños no.
+
+**Construido** (`campaign/necessity.rs`, `data/world/necessity.json`; sin dados, sin mover moneda). Al elegir la actividad
+de la semana, el hambre que cuenta es la del hogar: la peor entre sus miembros (`felt_hunger`). Trabajar pesa más y descansar
+menos por los pesos que los verbos ya tenían. Nada más lee ese valor. Fuera del juego y de «all» hasta que Diego decida.
+
+**Probado y quitado** (50 semillas, 25 años; línea base 10 202 muertes sin poder pagar, 503 motines, continuidad 30):
+- **Caja común de los fundadores** (300 monedas por fundador a la tesorería el primer día): 10 259 muertes; con 1 000 por
+  fundador (la mitad de cada bolsa), 9 889. Las arcas vacías no eran la causa. Quitada.
+- **Suelo de hambre sentida con la bolsa vacía**: ninguna vida más y los motines suben a 629. Quitado.
+- Lo que queda, el hambre del hogar sola: 8 371 muertes (−18 %), 482 motines, continuidad 33.
+
+**Medido** (`docs/audit/*necessity*_2026-12-27.*`; determinismo idéntico en dos pasadas, 50 semillas a 100 años):
+
+| | 25 años, sin | con | 100 años, sin | con | 200 años, sin | con | original 100, sin | con |
+|---|---|---|---|---|---|---|---|---|
+| Semillas | 50 | 50 | 50 | 50 | 24 | 24 | 24 | 24 |
+| Continuidad | 30 | 33 | 34 | 38 | 21 | 21 | 13 | 17 |
+| Hambruna | 8 | 6 | 1 | 5 | 0 | 0 | 4 | 3 |
+| Ciclo de motines | 7 | 7 | 10 | 4 | 1 | 0 | 3 | 3 |
+| Guerra civil | 5 | 3 | 3 | 3 | 2 | 2 | 3 | 0 |
+| Muertes sin poder pagar (suma) | 10 202 | 8 371 | 19 558 | 15 002 | 12 089 | 9 018 | 9 801 | 7 758 |
+| Muertes sin grano (mediana) | 0 | 0 | 101 | 115 | 75 | 154 | 134 | 220 |
+| Motines (suma) | 503 | 482 | 1 394 | 1 102 | 853 | 606 | 764 | 648 |
+| Riqueza mediana del hogar | 4 686 | 4 398 | 1 952 | 1 766 | 1 163 | 1 350 | 2 289 | 1 902 |
+| Gini (‰) | 655 | 662 | 539 | 539 | 620 | 611 | 541 | 553 |
+| Población (mediana) | 807 | 862 | 2 719 | 2 813 | 2 888 | 2 852 | 2 415 | 2 571 |
+
+**Lo que dice.** Una regla de una línea hace cuatro veces lo que hizo toda la capa de crédito contra el hambre: −18 % a 25
+años, −23 % a 100, −25 % a 200, −21 % en el mapa original, y menos motines en todos. Lo que cuesta: más finales de hambruna
+a 100 años (1 → 5 de 50) y más muertes por falta de grano, porque vive más gente y el grano se acaba antes; a 100 años la
+riqueza mediana baja un 10 %. No arregla los primeros cinco años del todo: sigue habiendo hogares sin ningún adulto capaz.
+
+**Decisiones.** Partida congelada nueva: `game_necessity.save` (año 21). Queda libre solo la bandera 31: la capa siguiente
+necesita una segunda palabra de banderas en el formato 2.
+
+**Preguntas abiertas.** ¿Entra en el juego? Los números lo apoyan más que a ninguna otra capa de hoy, pero cambia cómo
+decide cada persona y hay que verlo jugado (¿se estudia menos? ¿baja la alfabetización?). Los hogares de huérfanos y
+ancianos sin nadie que trabaje siguen igual.
+
+**Siguiente.** El prestamista como oficio y el banco con depósitos y corridas (pedido de Diego).
+
 ## Cargamentos a crédito: el primer préstamo que financia trabajo (capa `credit`) (2026-12-27)
 
 **Por qué.** Hasta aquí solo se fiaba pan (y la entrada de una casa). DESIGN §7.4 pone el apalancamiento en el centro del

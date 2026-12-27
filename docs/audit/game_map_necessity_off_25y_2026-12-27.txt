@@ -1,0 +1,64 @@
+50 semillas desde 1 · 25 años · mapa juego · reglas careers,trade,state,justice,rumors,unrest,polity,council,rebellion,diplomacy,migration,funerals,floods,spoilage,epidemics,volcano,fire,damage,aftermath,economy,traits,codes,discoveries,later_eras,letters,politics,learned_health,treasury,posito,hamlets,building,husbandry,wounds,largesse,ecology,indexation,empty_hamlets,diseases,climate,diet · gentle · mediana 2103 ms/partida, p95 2995 ms, 3994 días/s · pared 28402 ms
+finales    civil_war 100‰ · deposition 0‰ · famine 160‰ · riot_cycle 140‰ · continuity 600‰
+medicina   medicine.t0 1000‰ (año 0) · medicine.t1 1000‰ (año 2) · medicine.t2 1000‰ (año 6) · medicine.t3 340‰ (año 23) · medicine.t4 0‰ (año -) · medicine.t5 0‰ (año -) · medicine.t6 0‰ (año -)
+eras       origins-frontier 1000‰ (año 0) · agrarian-civic 1000‰ (año 16) · mercantile-industrial 0‰ (año -) · grid-broadcast 0‰ (año -) · internet-network 0‰ (año -) · automated-bio 0‰ (año -) · strata-horizon 0‰ (año -)
+era final  origins-frontier 0‰ · agrarian-civic 1000‰ · mercantile-industrial 0‰ · grid-broadcast 0‰ · internet-network 0‰ · automated-bio 0‰ · strata-horizon 0‰
+técnicas   craft.iron_tools 1000‰ (año 16) · agriculture.rotation 1000‰ (año 10) · trade.weights 1000‰ (año 15) · letters.writing 1000‰ (año 12) · craft.masonry 280‰ (año 23) · agriculture.heavy_plough 680‰ (año 22) · letters.written_law 580‰ (año 20) · trade.bookkeeping 140‰ (año 23) · agriculture.watermill 0‰ (año -) · trade.charts 0‰ (año -) · letters.schools 100‰ (año 22) · letters.printing 0‰ (año -) · craft.steam_engine 0‰ (año -) · trade.banking 0‰ (año -) · craft.electricity 0‰ (año -) · letters.broadcast 0‰ (año -) · agriculture.fertilizer 0‰ (año -) · craft.computing 0‰ (año -) · letters.networks 0‰ (año -) · trade.global_markets 0‰ (año -) · craft.automation 0‰ (año -) · agriculture.biotech 0‰ (año -) · letters.synthesis 0‰ (año -) · letters.tally 1000‰ (año 3) · letters.seals 1000‰ (año 6) · letters.alphabet 940‰ (año 16) · letters.parchment 580‰ (año 20) · letters.archive 100‰ (año 22) · letters.paper 40‰ (año 25) · letters.gazette 0‰ (año -) · letters.public_school 0‰ (año -)
+rangos     rank 1 1000‰ · rank 2 1000‰ · rank 3 1000‰ · rank 4 1000‰ · rank 5 1000‰ · rank 6 840‰
+en rango   rank 1 499‰ · rank 2 287‰ · rank 3 147‰ · rank 4 35‰ · rank 5 30‰ · rank 6 0‰
+estatutos  gravamen de riqueza a 500 ‰ del tipo base 8‰ · gravamen de riqueza a 1000 ‰ del tipo base 404‰ · gravamen de riqueza a 1500 ‰ del tipo base 588‰ · arancel a mercaderes a 0 ‰ de la venta 468‰ · arancel a mercaderes a 50 ‰ de la venta 184‰ · arancel a mercaderes a 150 ‰ de la venta 348‰ · gasto en obras a 100 ‰ de lo que excede la reserva 4‰ · gasto en obras a 300 ‰ de lo que excede la reserva 28‰ · gasto en obras a 600 ‰ de lo que excede la reserva 968‰ · presupuesto de la guardia a 1 monedas por habitante y mes 300‰ · presupuesto de la guardia a 3 monedas por habitante y mes 408‰ · presupuesto de la guardia a 6 monedas por habitante y mes 292‰
+                   mediana       p90       mín       máx
+population             803       935       564       999
+deaths                1092      1160      1004      1289
+hunger_deaths          217       293       158       337
+riots                    8        17         1        49
+depositions              2         5         0        11
+risings                  1         2         0         6
+wars                     3         6         0         6
+migrants                 8        24         0        46
+median_wealth         4682      5788      2015      7519
+gini_permille          652       707       554       814
+top10_percent           49        57        39        71
+credit_loans             0         0         0         0
+credit_defaults          0         0         0         0
+credit_debt              0         0         0         0
+credit_lost              0         0         0         0
+price_max               68        68        45        68
+medicine_tier            2         3         2         3
+discoveries_gained        32        38        22        43
+discoveries_lost         0         2         0         6
+literacy_permille        26        38         1        67
+distinct_town_sets         5         5         2         5
+precio     sube en 272 de 374 años de sequía · baja en 980 de 1621 años de buena cosecha tras carestía · media 36 con menos de 60 días de grano, 22 con 180 o más
+30 avisos:
+  DEAD        ending deposition — 0/50 (0‰)
+  NOT_BUILT   ending line_extinct — designed, no rule in the sim can produce it
+  NOT_BUILT   ending institution_dissolves — designed, no rule in the sim can produce it
+  DEAD        discovery medicine.t4 — 0/50 (0‰)
+  DEAD        discovery medicine.t5 — 0/50 (0‰)
+  DEAD        discovery medicine.t6 — 0/50 (0‰)
+  DEAD        technique agriculture.watermill — 0/50 (0‰)
+  DEAD        technique trade.charts — 0/50 (0‰)
+  DEAD        technique letters.printing — 0/50 (0‰)
+  DEAD        technique craft.steam_engine — 0/50 (0‰)
+  DEAD        technique trade.banking — 0/50 (0‰)
+  DEAD        technique craft.electricity — 0/50 (0‰)
+  DEAD        technique letters.broadcast — 0/50 (0‰)
+  DEAD        technique agriculture.fertilizer — 0/50 (0‰)
+  DEAD        technique craft.computing — 0/50 (0‰)
+  DEAD        technique letters.networks — 0/50 (0‰)
+  DEAD        technique trade.global_markets — 0/50 (0‰)
+  DEAD        technique craft.automation — 0/50 (0‰)
+  DEAD        technique agriculture.biotech — 0/50 (0‰)
+  DEAD        technique letters.synthesis — 0/50 (0‰)
+  DEAD        technique letters.gazette — 0/50 (0‰)
+  DEAD        technique letters.public_school — 0/50 (0‰)
+  DEAD        era mercantile-industrial — 0/50 (0‰)
+  DEAD        era grid-broadcast — 0/50 (0‰)
+  DEAD        era internet-network — 0/50 (0‰)
+  DEAD        era automated-bio — 0/50 (0‰)
+  DEAD        era strata-horizon — 0/50 (0‰)
+  DEAD        statute gravamen de riqueza a 500 ‰ del tipo base — 2/250 (8‰)
+  DEAD        statute gasto en obras a 100 ‰ de lo que excede la reserva — 1/250 (4‰)
+  DOMINANT    statute gasto en obras a 600 ‰ de lo que excede la reserva — 242/250 (968‰)
+informe: docs/audit/game_map_necessity_off_25y_2026-12-27.json

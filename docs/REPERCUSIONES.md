@@ -56,6 +56,7 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Lectores y madres que leen (`learned_health`) | **saber médico** de la isla (niveles de medicina 4-6), **mortalidad infantil** y **muertes en el parto**; más gente que alimentar (**hambrunas**) |
 | Incendio en un pueblo con archivo (`letters`) | pierde el **25 % del saber** de todos los campos; puede perder técnicas y retroceder de era |
 | Agenda de quien gobierna (`politics`) | **arancel** del pueblo según su grupo → **cargamentos de grano** que llegan (los mercaderes cuentan el arancel) |
+| Alguien pasa hambre en casa (`necessity`) | los demás del hogar lo **sienten al elegir la semana**: más **trabajo** y menos descanso, visitas y estudio → más jornal en esa casa, menos **muertes de hambre**, menos **motines** |
 | Hogar con hambre que no puede pagar el pan y no recibe limosna (`credit`) | **préstamo** de una semana de pan del quinto más rico del pueblo (o de la tesorería, o de la ceca): monedas del rico al pobre y de ahí a la casa del pueblo; **retención del jornal** por encima del pan del día | jornales que respalden la deuda; sin dados |
 | Préstamo vencido sin pagar (`credit`) | **embargo** por encima de unos días de pan y de parte del jornal, **opinión** del acreedor y **fama** del deudor, sin crédito un año, **descontento** del pueblo por hogares embargados; lo que no se cobra lo **pierde el acreedor** (riqueza del rico al pobre) |
 | Motín (`credit`) | **arden las deudas** de los hogares pobres del pueblo |
