@@ -9,6 +9,7 @@ use strata_bevy::camera::Orbit;
 use strata_bevy::look::ToonMaterial;
 use strata_bevy::panels::Panels;
 use strata_bevy::seats::life::Scene;
+use strata_bevy::seats::line;
 use strata_bevy::seats::{CaptionRoot, SeatsPlugin, Stage, Staged};
 use strata_bevy::sim::{first_adult, Sim, SimClock};
 use strata_bevy::StrataPlugin;
@@ -105,6 +106,56 @@ fn an_activity_about_to_be_chosen_is_seen_first() {
     view.draft.activity = Some(Activity::Loaf);
     show(&mut app, Some(view));
     let stage = app.world().resource::<Stage>();
-    assert!(stage.reel().contains(&Scene::Stroll));
-    assert_eq!(stage.scene(), Some(Scene::Stroll));
+    assert!(stage.reel().contains(&Scene::Stroll.into()));
+    assert_eq!(stage.scene(), Some(Scene::Stroll.into()));
+}
+
+#[test]
+fn the_lineage_panel_shows_the_family_and_its_numbers_do_not() {
+    let mut app = app();
+    app.world_mut().resource_mut::<Sim>().skip_days(336 * 25);
+    show(&mut app, None);
+    let before = orbit(&mut app);
+    let digest = state_digest(app.world().resource::<Sim>().world());
+    let mut view = View::new(Kind::Lineage, 0);
+    show(&mut app, Some(view.clone()));
+    let stage = app.world().resource::<Stage>();
+    assert!(stage.is_open());
+    // It begins with the hill, at the top or already on the way down.
+    assert_eq!(stage.reel()[0], line::Scene::Slope.into());
+    assert!(stage.scene().is_some());
+    for &act in &stage.reel().to_vec() {
+        app.world_mut().resource_mut::<Stage>().choose(act);
+        for _ in 0..80 {
+            app.update();
+        }
+        let stage = app.world().resource::<Stage>();
+        assert_eq!(stage.scene(), Some(act));
+        let set = stage.set().expect("a scene is on");
+        let all = set.props.len() + set.actors.len() - usize::from(set.indoors);
+        assert_eq!(staged(&mut app), all, "{act:?}");
+    }
+    // Up and down the hill, and not past its ends.
+    app.world_mut()
+        .resource_mut::<Stage>()
+        .choose(line::Scene::Slope);
+    for _ in 0..10 {
+        app.update();
+    }
+    let mut stage = app.world_mut().resource_mut::<Stage>();
+    while stage.walk(-1) {}
+    assert_eq!(stage.row(), 0);
+    assert!(stage.walk(1));
+    for _ in 0..80 {
+        app.update();
+    }
+    assert_eq!(app.world().resource::<Stage>().row(), 1);
+    view.tab = 1;
+    show(&mut app, Some(view));
+    assert!(!app.world().resource::<Stage>().is_open());
+    assert_eq!(staged(&mut app), 0);
+    show(&mut app, None);
+    assert_eq!(orbit(&mut app), before);
+    let after = state_digest(app.world().resource::<Sim>().world());
+    assert_eq!(after, digest);
 }
