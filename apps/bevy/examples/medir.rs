@@ -15,11 +15,11 @@ use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use strata_bevy::camera::Orbit;
 use strata_bevy::crisis::{CrisisPlugin, CrisisSigns};
-use strata_bevy::dressing::{Dressing, DressingPlugin};
+use strata_bevy::dressing::DressingPlugin;
 use strata_bevy::life::{Ambient, Hearths, LifePlugin};
 use strata_bevy::people::Crowd;
 use strata_bevy::sim::{Sim, SimClock};
-use strata_bevy::wild::{Wild, WildPlugin};
+use strata_bevy::wild::WildPlugin;
 use strata_bevy::yard::{YardMesh, YardPlugin};
 use strata_bevy::StrataPlugin;
 
@@ -79,6 +79,13 @@ fn pace(app: &mut App) -> f64 {
 
 /// What kind of mesh an entity shows. A new marker goes in this list, or it counts as unmarked.
 fn kind(world: &World, entity: Entity) -> &'static str {
+    // A parcel is of the kind of the root it hangs from; one with none is dressing or wild.
+    let parcel = world.get::<strata_bevy::parcels::Parcel>(entity).is_some();
+    let entity = match world.get::<ChildOf>(entity) {
+        Some(of) if parcel => of.parent(),
+        None if parcel => return "enseres y parajes",
+        _ => entity,
+    };
     let is = [
         (
             world.get::<strata_bevy::Relief>(entity).is_some(),
@@ -88,14 +95,9 @@ fn kind(world: &World, entity: Entity) -> &'static str {
         (world.get::<strata_bevy::Towns>(entity).is_some(), "casas"),
         (world.get::<strata_bevy::Woods>(entity).is_some(), "bosques"),
         (world.get::<Crowd>(entity).is_some(), "gente"),
-        (
-            world.get::<Dressing>(entity).is_some(),
-            "enseres y animales",
-        ),
         (world.get::<Hearths>(entity).is_some(), "humo"),
         (world.get::<Ambient>(entity).is_some(), "barcos y gaviotas"),
         (world.get::<YardMesh>(entity).is_some(), "obras y corrales"),
-        (world.get::<Wild>(entity).is_some(), "parajes"),
         (world.get::<CrisisSigns>(entity).is_some(), "crisis"),
     ];
     is.iter()
