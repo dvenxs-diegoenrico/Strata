@@ -25,6 +25,13 @@ pub struct Layer {
     set: fn(&mut CampaignOptions, bool),
 }
 
+impl Layer {
+    /// Turns this switch alone on or off. [`CampaignOptions::with`] also moves the rules it needs.
+    pub fn switch(&self, options: &mut CampaignOptions, on: bool) {
+        (self.set)(options, on);
+    }
+}
+
 macro_rules! layer {
     ($name:literal, $field:ident, $summary:literal, [$($req:literal),*]) => {
         Layer {
@@ -38,7 +45,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 50] = [
+pub const LAYERS: &[Layer] = &[
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -407,10 +414,7 @@ impl CampaignOptions {
         aftermath: true,
         economy: true,
         traits: true,
-        era_rules: false,
         discoveries: true,
-        land: false,
-        offices: false,
         later_eras: true,
         letters: true,
         politics: true,
@@ -422,20 +426,14 @@ impl CampaignOptions {
         husbandry: true,
         wounds: true,
         largesse: true,
-        charters: false,
-        districts: false,
         empty_hamlets: true,
         indexation: true,
         ecology: true,
-        mint: false,
-        price_signal: false,
         diseases: true,
         climate: true,
         diet: true,
-        credit: false,
-        choices: false,
-        necessity: false,
         codes: true,
+        ..Self::NONE
     };
 
     pub fn has(&self, name: &str) -> bool {
