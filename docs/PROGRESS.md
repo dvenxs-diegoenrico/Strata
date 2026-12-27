@@ -1,5 +1,26 @@
 # STRATA — progress log
 
+## Las historias hablan de personas (2026-12-27)
+
+**Por qué.** El juego quiere recordarse por sus historias, y en una partida de 200 años con 11 000 vidas casi todas las que se
+contaban eran de gobernantes, barcos y diques.
+
+**Construido.** El cribador (`packages/sim-rust/src/stories/`) pasa de 11 patrones a 26. Los nuevos: del hambre a la cumbre,
+caída en desgracia, contra todo pronóstico, empezar de nuevo, hasta el final (parejas que mueren casi a la vez), amor entre
+enemigos, la familia que se apagó, enterró a sus hijos, un solo tronco, traición, robo de ida y vuelta, el inocente señalado
+(el pueblo culpó a quien no fue, y el jugador lo sabe), ladrón en el trono, una sangre en varios tronos y libros en llamas.
+Solo lee: no cambia partidas, dados ni guardados.
+
+**Arreglado.** Con el panel abierto se cribaba todo otra vez cada día, y en una partida larga eso eran 0,2-0,6 s por día. Ahora
+cada patrón de personas lee la historia de cada vida y no la lista de 360 000 sucesos: 0,05-0,07 s (semillas 1-3, 200 años).
+La lista es más variada: como mucho tres historias de cada tipo entre cuarenta, y dos por protagonista.
+
+**Regla.** Una historia cuenta lo que pasó, nunca un motivo que la simulación no tenga. Había un patrón «Venganza»; se quitó
+porque los ladrones eligen casa al azar, no por rencor. Volverá cuando el rencor mueva de verdad a la gente (capa `psyche`).
+`tests/story_lives.rs` comprueba cada afirmación contra los sucesos, en cuatro islas de un siglo.
+
+**Pendiente.** Seguir una historia, el director que elige qué enseñar, y que la vida que se sigue tenga prioridad en la lista.
+
 ## El laboratorio se ve vivo y cuenta lo que pasa (2026-12-27, rama `strata/laboratorio`)
 
 **Por qué.** Diego probó la primera mesa en su iPad: funciona, pero no divierte. Las reglas no parecían cambiar nada, no se
@@ -985,7 +1006,7 @@ ascendidos con comarcas puestas; después la desigualdad del pueblo nuevo.
 **Por qué.** Diego pidió seguir la pista de por qué los pueblos nuevos se empobrecen y añadir inflación, oferta y
 demanda y otros conceptos. Antes de construir se miró qué había: otra sesión tiene en ramas sin fusionar el precio por
 oferta y demanda (`strata/price-signal`, bandera 18) y la tierra con rendimientos decrecientes (`strata/land`, bandera
-19), con un plan de doce capas en `docs/MODELO_SOCIAL.md` (rama `docs/modelo-social`). Esta entrada no repite nada de
+19), con un plan de doce capas en `docs/MODELO_SOCIAL.md`. Esta entrada no repite nada de
 eso: añade lo que ese plan no tiene (moneda que crece) y una medida que faltaba (quién paga a quién en el comercio).
 
 **La pista del empobrecimiento** (pedida por la sesión de reglas de era, que midió hogares de 271 monedas de mediana en
