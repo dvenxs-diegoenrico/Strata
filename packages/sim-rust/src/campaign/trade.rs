@@ -135,7 +135,9 @@ impl Campaign {
         let price_from = u64::from(self.markets[from].price);
         // A merchant does not gouge: the sale price is capped at a multiple of the purchase.
         let ceiling = price_from * rules.max_markup_permille / 1_000;
-        let budget = self.homes[home].coins.saturating_sub(rules.keep_coins);
+        let own = self.homes[home].coins.saturating_sub(rules.keep_coins);
+        // Where cargoes are bought on credit the merchant counts what lenders would add.
+        let budget = own + self.cargo_credit(home, own);
         let by_money = budget * units * 1_000 / (price_from * (1_000 + rules.freight_permille));
         let reserve = world.towns[from].population * GRAIN_PER_DAY * rules.reserve_days;
         let spare = self.markets[from].grain.saturating_sub(reserve);
@@ -231,6 +233,9 @@ impl Campaign {
             if at_sea || self.homes[home].coins <= rules.keep_coins {
                 continue;
             }
+            if self.credit_enabled() {
+                self.rank_lenders();
+            }
             if let Some(plan) = self.plan_voyage(world, from, home) {
                 self.sail(world, person, from, home, plan);
             }
@@ -247,6 +252,11 @@ impl Campaign {
             ceiling,
             crew,
         } = plan;
+        // What the merchant's own coin does not cover was planned on credit.
+        let own = self.homes[home].coins.saturating_sub(rules().keep_coins);
+        if cost + freight > own && !self.borrow_for_cargo(home, cost + freight - own) {
+            return;
+        }
         self.note_sailing(from, to);
         self.homes[home].coins -= cost;
         self.markets[from].firm += cost;
@@ -309,6 +319,7 @@ impl Campaign {
         let tariff = self.route_tariff(cargo.from, cargo.to, paid);
         let paid = paid - tariff;
         self.homes[trip.home].coins += paid;
+        self.repay_cargo(trip.home, paid);
         self.trade_flow[cargo.to].paid_out += paid + tariff;
         self.trade_flow[self.homes[trip.home].town].brought_in += paid;
         let profit = paid as i64 - (trip.cost + trip.freight) as i64;

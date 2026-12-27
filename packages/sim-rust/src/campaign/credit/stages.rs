@@ -34,6 +34,8 @@ pub(super) struct Stage {
     pub public: bool,
     /// The down payment of a house can be borrowed.
     pub house_loans: bool,
+    /// A merchant can buy part of a cargo on credit.
+    pub cargo_loans: bool,
     pub opinion_default: i8,
     pub standing_default: i8,
 }

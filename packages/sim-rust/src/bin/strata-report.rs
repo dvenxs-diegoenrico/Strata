@@ -682,8 +682,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 h.no_grain, h.unaffordable, t.barred_days, t.no_wage_days, t.at_limit_days, t.no_lender_days
             );
             println!(
-                "  Para casas · {} préstamos · {} monedas",
-                t.house_loans, t.house_lent
+                "  Para casas · {} préstamos · {} monedas | para cargamentos · {} préstamos · {} monedas",
+                t.house_loans, t.house_lent, t.cargo_loans, t.cargo_lent
             );
             println!("  Por pueblo (cómo se fía · deuda viva · a la tesorería · deudores · acreedores · embargados · impagos):");
             for town in 0..campaign.town_count() {

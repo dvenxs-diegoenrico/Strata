@@ -504,3 +504,38 @@ fn a_house_is_bought_on_credit_only_where_debts_are_signed() {
     assert_eq!(campaign.credit_totals().house_loans, 1);
     assert_eq!(campaign.total_coins(), total);
 }
+
+#[test]
+fn a_merchant_buys_part_of_a_cargo_on_credit_and_pays_from_the_sale() {
+    let (_world, mut campaign) = settled();
+    let (merchant, wealthy) = pair(&campaign);
+    campaign.homes[merchant].coins = 2_000;
+    campaign.homes[wealthy].coins = 5_000_000;
+    pin(&mut campaign, "favor");
+    campaign.rank_lenders();
+    assert_eq!(
+        campaign.cargo_credit(merchant, 2_000),
+        0,
+        "a cargo on a favour"
+    );
+    pin(&mut campaign, "tally");
+    campaign.rank_lenders();
+    let credit = campaign.cargo_credit(merchant, 2_000);
+    assert_eq!(credit, 2_000 * rules().cargo.leverage_permille / 1_000);
+    let total = campaign.total_coins();
+    assert!(campaign.borrow_for_cargo(merchant, credit));
+    let loan = campaign.loans()[0];
+    assert_eq!((loan.purpose, loan.principal), (Purpose::Cargo, credit));
+    assert!(loan.owed > credit, "a sea loan without interest");
+    assert_eq!(campaign.homes[merchant].coins, 2_000 + credit);
+    // Already in debt for a cargo, the merchant gets less for the next.
+    assert!(campaign.cargo_credit(merchant, 2_000) < credit);
+    // A poor sale pays part; a good one clears it. Bread loans wait their turn.
+    campaign.repay_cargo(merchant, 500);
+    assert_eq!(campaign.household_debt(merchant), loan.owed - 500);
+    campaign.repay_cargo(merchant, 1_000_000);
+    assert!(campaign.loans().is_empty());
+    assert_eq!(campaign.homes[merchant].coins, 2_000 + credit - loan.owed);
+    assert_eq!(campaign.credit_totals().cargo_loans, 1);
+    assert_eq!(campaign.total_coins(), total);
+}

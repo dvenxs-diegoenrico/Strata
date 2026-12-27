@@ -16,7 +16,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
     records the rules fingerprint and the digest of the world reached); `rule_files.rs` lists every
     embedded data file (a new `include_str!` must be added there, a test checks it);
     `tests/fixtures/saves/` frozen saves per ruleset (add files, never rewrite them); `reports.rs` read-only views
-    (life table, descent tree, stats); `stories.rs` read-only story sifter; `bin/strata-report.rs`
+    (life table, descent tree, stats); `stories/` read-only story sifter (26 patterns; each reads events, never invents a motive: `tests/story_lives.rs` checks every claim); `bin/strata-report.rs`
     headless runner. Each rule layer (justice, rumors, unrest, polity, council, rebellion, diplomacy,
     migration, funerals, floods, spoilage) is its own file in `campaign/` with its data in
     `data/world/<layer>.json`, a header flag and a replay version (see `replay.rs`, versions 7-23).
@@ -179,11 +179,12 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   seized), `tally` (`letters.tally` or `trade.weights`: interest, seizure), `contract` (`letters.written_law` +
   `trade.bookkeeping`: garnished wages, the treasury lends and with `mint` the vault, whose coin returns on repayment; the
   down payment of a house can be borrowed) and `bank` (`trade.banking`: five lenders share each loan at a lower rate).
+  From `tally` on a merchant buys part of a cargo on credit (up to what they put in themselves) and repays from its sale.
   Without the discovery layer a game lends as `contract`. Lenders withhold a share of wages above the day's bread. Each loan
   is one record, claim and debt; `credit_books` adds up both sides and `total_coins` never changes. Debts before heirs,
   claims to heirs; riots burn what the poor owe; defaults cost opinion and standing and push unrest (`UnrestParts::debt`).
   No dice. **Off in the game and out of `all`** (PROGRESS, 2026-12-27). `strata-report --credit` prints each town's stage,
-  debt, defaults and who lends to whom. Not yet: deposits and bank runs, loans for study or cargo (neither costs coin today).
+  debt, defaults and who lends to whom. Not yet: deposits and bank runs, loans for study (it costs no coin today).
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`. Spoken for on branches: 19 `arable`. Other branches take the next free bit, in the order they reach main; check
