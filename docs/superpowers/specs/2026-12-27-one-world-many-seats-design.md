@@ -221,7 +221,8 @@ to residents too. How often they take each depends on their traits and values, w
 `data/people/moments.json`, starting low. This changes the island, so it is measured (see Checks).
 
 One exception is left standing in step 1: the hunger, illness and fall cards of today are still answered only by the
-player. Giving residents loans is what the credit branch is doing; the exception closes when that work lands.
+player. Residents can borrow with the credit layer, which is in main but off in the game; the exception
+closes when it is switched on.
 
 ### Who may order what
 The simulation enforces it, not the screen, so that a save proves it.
@@ -266,13 +267,13 @@ The menu asks how you want to play before the island: **Vivir · Juego libre**. 
 
 - The hard rules of `CLAUDE.md`: pure simulation, named streams, conserved coin, fixed daily order, no floats beyond
   `+ - * /`, UI text in Spanish, content in `data/`.
-- A new option, `choices`, with its own bit in the save. Bit 29 is taken by the credit branch, so this expects 30;
+- A new option, `choices`, with its own bit in the save. Bit 29 is `credit`, so this expects 30;
   the free bit is checked on main at the time. Only one would then be left, so step 1 also reserves the last bit to
   mean "one more word of flags follows".
 - Saves without the bit behave exactly as today.
 - Other sessions are at work: the lab branch edits the menu and lists "live, govern, watch" as its next step, and the
-  credit branch adds loans. The lab should merge first and its session be told this step is taken. "Lend" to a
-  neighbour uses the loans of the current cards, not the credit branch.
+  credit layer (in main, off) adds loans. The lab should merge first and its session be told this step is taken. "Lend" to a
+  neighbour uses the loans of the current cards, not the credit layer.
 
 ## Checks
 
@@ -365,7 +366,7 @@ Life in fewer, larger strokes: a page every few years, for the whole family. Wha
 The bigger it gets, the more it plays like Govern: you name relatives to posts, balance what each branch produces, and are
 judged by those you rule, while births, weddings and betrayals keep coming as in Life. Houses, inheritance, sea trade and
 theft exist; private companies, property, smuggling and conquest do not. This is the largest step and will be split. It
-builds on the credit branch.
+builds on the credit layer.
 
 ### Step 4: Watch
 The game finds the most interesting people alive and tells you why. At a turning point it offers you their decision: take
