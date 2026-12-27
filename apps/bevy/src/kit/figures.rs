@@ -3,7 +3,8 @@
 //! person: skin, hair, clothes, headwear and what they carry; `figure` builds it. They are drawn
 //! in figure units (16 units tall, see `tools::U`) so a figure matches `people::HEIGHT`.
 use super::tools::{self, U};
-use super::{Builder, Frame, Model};
+use super::{Builder, Frame, Model, Point};
+use crate::relief::ReliefMesh;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Hat {
@@ -139,6 +140,18 @@ pub struct Pose {
     pub kneel: bool,
     /// Sitting on a bench: the hips at seat height, the legs hanging in front.
     pub perch: bool,
+    /// How far the back bends forward at the hips, in radians; negative leans back.
+    pub bow: f32,
+    /// How far the head bends down at the neck, in radians; negative looks up.
+    pub nod: f32,
+    /// The head turned to one side, in radians.
+    pub look: f32,
+    /// The shoulders turned against the hips, in radians; the head keeps looking ahead.
+    pub turn: f32,
+    /// How far the feet are off the ground, in figure units.
+    pub hop: f32,
+    /// The eyes shut: asleep, at prayer, in tears, or only a blink.
+    pub shut: bool,
 }
 
 impl Pose {
@@ -152,6 +165,12 @@ impl Pose {
         load: false,
         kneel: false,
         perch: false,
+        bow: 0.0,
+        nod: 0.0,
+        look: 0.0,
+        turn: 0.0,
+        hop: 0.0,
+        shut: false,
     };
 
     /// A step of a walk, `turn` of the way round its cycle (0 to 1, and round again): the left
@@ -163,6 +182,9 @@ impl Pose {
         Pose {
             stride,
             bob: 0.4 * (1.0 - stride.abs()),
+            // The shoulders swing against the legs, and the body leans into the way it goes.
+            turn: 0.13 * stride,
+            bow: 0.05,
             ..Pose::REST
         }
     }
@@ -175,11 +197,7 @@ impl Pose {
         if works && step >= 6 {
             // Raise, hold, strike, hold, recover.
             let swing = [0.5, 1.0, 1.0, -1.0, -1.0, -0.3][(step - 6) as usize];
-            return Pose {
-                bob: if swing < 0.0 { -0.3 } else { 0.2 },
-                swing,
-                ..Pose::REST
-            };
+            return super::gestures::work(swing);
         }
         // A walk is a swing, not a switch: the legs pass through every place between the two
         // reaches, and the body rides highest as one leg passes the other. Someone who also
@@ -199,6 +217,54 @@ fn figure(b: &mut Builder, look: &Look) {
         None => Pose::REST,
     };
     posed(b, look, pose);
+}
+
+/// A figure that goes about bowed, by illness or by grief: `bow` at the hips, `nod` of the head.
+fn bowed(b: &mut Builder, look: &Look, bow: f32, nod: f32) {
+    let pose = b.step.map_or(Pose::REST, |step| Pose::at(step, false));
+    let pose = Pose {
+        bow: pose.bow + bow,
+        nod: pose.nod + nod,
+        ..pose
+    };
+    posed(b, look, pose);
+}
+
+/// Bends part of a figure about the side-to-side axis through `at`: positive takes what is above
+/// it forward (toward +z).
+fn bent(mesh: &mut ReliefMesh, part: std::ops::Range<usize>, at: Point, angle: f32) {
+    if angle == 0.0 {
+        return;
+    }
+    let (sin, cos) = angle.sin_cos();
+    for n in part {
+        let p = mesh.positions[n];
+        let (dy, dz) = (p[1] - at[1], p[2] - at[2]);
+        mesh.positions[n] = [
+            p[0],
+            at[1] + dy * cos - dz * sin,
+            at[2] + dz * cos + dy * sin,
+        ];
+        let v = mesh.normals[n];
+        mesh.normals[n] = [v[0], v[1] * cos - v[2] * sin, v[2] * cos + v[1] * sin];
+    }
+}
+
+/// Turns part of a figure about the vertical through `at`.
+fn turned(mesh: &mut ReliefMesh, part: std::ops::Range<usize>, at: Point, angle: f32) {
+    if angle == 0.0 {
+        return;
+    }
+    let (sin, cos) = angle.sin_cos();
+    let spin = |x: f32, z: f32| (x * cos + z * sin, z * cos - x * sin);
+    for n in part {
+        let p = mesh.positions[n];
+        let (x, z) = spin(p[0] - at[0], p[2] - at[2]);
+        mesh.positions[n] = [at[0] + x, p[1], at[2] + z];
+        let v = mesh.normals[n];
+        let (x, z) = spin(v[0], v[2]);
+        mesh.normals[n] = [x, v[1], z];
+    }
 }
 
 fn posed(b: &mut Builder, look: &Look, pose: Pose) {
@@ -509,7 +575,15 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
                 reach_to(b, side, [side * 3.3, 6.8, 1.5], [side * 0.45, 8.3, 2.5]);
             }
         }
-        _ if left_up => reach_to(b, -1.0, [-4.2, 12.2, 0.2], [-4.6, 16.2, 0.4]),
+        _ if left_up => {
+            let low = 1.6 * pose.swing;
+            reach_to(
+                b,
+                -1.0,
+                [-4.2 - 0.3 * low, 12.2 - low, 0.2],
+                [-4.6 - 0.6 * low, 16.2 - 1.6 * low, 0.4],
+            );
+        }
         _ => {
             let left = 0.3 - pose.stride * 1.6;
             reach_to(b, -1.0, [-3.5, 5.6, left], [-3.5, 4.6, left * 1.2 + 0.1]);
@@ -534,19 +608,52 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             solid(b, 2.8, 7.9, 4.1, 0.7, 0.25, 0.7, coin);
         }
         (Arms::Mouth, _) => {
-            reach_to(b, 1.0, [3.4, 7.2, 1.6], [1.6, 10.4, 2.6]);
+            let hand = [
+                1.6 + 0.7 * pose.swing,
+                10.4 - 2.9 * pose.swing,
+                2.6 + 0.6 * pose.swing,
+            ];
+            reach_to(b, 1.0, [3.4, 7.2 - 0.6 * pose.swing, 1.6], hand);
+            // `swing` lowers it to the breast between bites.
             let bread = b.color("pale_gold");
-            solid(b, 1.6, 10.0, 3.1, 1.3, 1.0, 1.0, bread);
+            solid(
+                b,
+                hand[0],
+                hand[1] - 0.4,
+                hand[2] + 0.5,
+                1.3,
+                1.0,
+                1.0,
+                bread,
+            );
         }
-        (Arms::Gesture, None) => reach_to(b, 1.0, [3.5, 6.6, 1.2], [2.9, 8.2, 3.3]),
-        (_, None) if right_up => reach_to(b, 1.0, [4.2, 12.2, 0.2], [4.6, 16.2, 0.4]),
+        (Arms::Gesture, None) => reach_to(
+            b,
+            1.0,
+            [3.5, 6.6, 1.2],
+            [2.9 + 0.8 * pose.swing, 8.2 - 0.9 * pose.swing, 3.3],
+        ),
+        (_, None) if right_up => {
+            // Up high; `swing` brings the fist down in front.
+            let low = pose.swing;
+            reach_to(
+                b,
+                1.0,
+                [4.2, 12.2 - 2.4 * low, 0.2 + 1.8 * low],
+                [4.6 - 0.8 * low, 16.2 - 4.2 * low, 0.4 + 3.0 * low],
+            );
+        }
         (_, None) => {
             let right = 0.3 + pose.stride * 1.6;
             reach_to(b, 1.0, [3.5, 5.6, right], [3.5, 4.6, right * 1.2 + 0.1]);
         }
         (_, Some((tool, grip))) => {
             // An arm thrown up with a tool in it raises the tool, as in the working swing.
-            let swing = if right_up { 1.0 } else { pose.swing };
+            let swing = if right_up {
+                1.0 - pose.swing
+            } else {
+                pose.swing
+            };
             let (up, down) = (swing.max(0.0), (-swing).max(0.0));
             let hand = [
                 3.5,
@@ -557,7 +664,16 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             // The frame's origin is placed so that the handle passes through the hand at
             // `grip`; raised, the tool tips back over the shoulder, and it comes down leaning
             // forward.
-            let lean = 0.16 - 0.55 * swing;
+            // Where it is held says how it works: a cane by its end is cast forward, a short handle
+            // comes down on the work in front of the belt, a long one until its head is in the
+            // ground, and what is held past the middle, a spear, is thrust out level.
+            let fall = match grip {
+                ..2.5 => 0.4,
+                ..4.5 => 1.0,
+                ..7.0 => 1.62,
+                _ => 0.95,
+            };
+            let lean = 0.16 - 0.55 * up + fall * down;
             let origin = [
                 hand[0] * k,
                 (hand[1] + bob) * k - grip * k * lean.cos(),
@@ -600,10 +716,16 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
     };
     for side in [-1.0_f32, 1.0] {
         let x = side * 1.05;
-        face(b, [x - 0.5, x + 0.5], [11.25, 12.2], 0.02, white);
-        // The pupil sits toward the nose, so the eyes look ahead and not apart.
-        let pupil = x - side * 0.12;
-        face(b, [pupil - 0.28, pupil + 0.28], [11.25, 12.05], 0.04, ink);
+        if pose.shut {
+            // The lid is down, with the lashes along its edge.
+            face(b, [x - 0.5, x + 0.5], [11.25, 12.2], 0.02, skin_shade);
+            face(b, [x - 0.5, x + 0.5], [11.25, 11.45], 0.04, ink);
+        } else {
+            face(b, [x - 0.5, x + 0.5], [11.25, 12.2], 0.02, white);
+            // The pupil sits toward the nose, so the eyes look ahead and not apart.
+            let pupil = x - side * 0.12;
+            face(b, [pupil - 0.28, pupil + 0.28], [11.25, 12.05], 0.04, ink);
+        }
         face(b, [x - 0.6, x + 0.6], [12.35, 12.62], 0.03, brow);
     }
     solid(b, 0.0, 10.75, 2.1, 0.55, 0.75, 0.45, skin_light);
@@ -728,14 +850,9 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             for side in [-1.0, 1.0] {
                 solid(b, side * 2.4, 9.4, 0.0, 0.6, 3.8, 4.6, hat);
             }
-            b.cone(
-                [0.0, (14.8 + bob) * k, -0.6 * k],
-                2.0 * k,
-                1.6 * k,
-                4,
-                hat,
-                0.785,
-            );
+            // The cloth rises to a soft crown and its point falls behind.
+            round(b, [0.0, 14.7, -0.6], [3.4, 0.7, 3.4], 0.4, hat, light);
+            solid(b, 0.0, 13.7, -2.9, 1.8, 1.5, 0.9, hat);
         }
         Hat::Helmet => {
             let trim = b.color("brass");
@@ -793,18 +910,23 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             b.mesh.positions[n][0] *= girth;
         }
     }
-    if stoop > 0.0 {
-        let (sin, cos) = stoop.sin_cos();
-        let hip = (4.5 + bob) * k;
-        for n in torso_from..head_to {
-            if held.contains(&n) {
-                continue;
-            }
-            let p = b.mesh.positions[n];
-            let (dy, dz) = (p[1] - hip, p[2]);
-            b.mesh.positions[n] = [p[0], hip + dy * cos - dz * sin, dz * cos + dy * sin];
-            let v = b.mesh.normals[n];
-            b.mesh.normals[n] = [v[0], v[1] * cos - v[2] * sin, v[2] * cos + v[1] * sin];
+    // The spine: the head turns and nods on the neck, the shoulders turn on the hips and the
+    // whole back bends, with what the hands hold. The stoop of the old comes on top, and leaves
+    // the staff they lean on upright.
+    let (hip, neck) = ((4.5 + bob) * k, [0.0, (9.6 + bob) * k, 0.0]);
+    let hips = [0.0, hip, 0.0];
+    turned(&mut b.mesh, head_from..head_to, neck, pose.look - pose.turn);
+    bent(&mut b.mesh, head_from..head_to, neck, pose.nod);
+    turned(&mut b.mesh, torso_from..head_to, hips, pose.turn);
+    if stoop > 0.0 && !held.is_empty() && pose.bow == 0.0 {
+        bent(&mut b.mesh, torso_from..held.start, hips, stoop);
+        bent(&mut b.mesh, held.end..head_to, hips, stoop);
+    } else {
+        bent(&mut b.mesh, torso_from..head_to, hips, pose.bow + stoop);
+    }
+    if pose.hop != 0.0 {
+        for p in &mut b.mesh.positions[first..] {
+            p[1] += pose.hop * k;
         }
     }
     if pose.lie {
@@ -1337,7 +1459,7 @@ pub const MODELS: &[Model] = &[
         id: "figure_sick",
         nombre: "Enferma",
         build: |b| {
-            figure(
+            bowed(
                 b,
                 &Look {
                     skin: "a",
@@ -1350,6 +1472,8 @@ pub const MODELS: &[Model] = &[
                     size: 0.94,
                     ..PLAIN
                 },
+                0.2,
+                0.16,
             )
         },
     },
@@ -1357,7 +1481,7 @@ pub const MODELS: &[Model] = &[
         id: "figure_mourner",
         nombre: "Doliente",
         build: |b| {
-            figure(
+            bowed(
                 b,
                 &Look {
                     skin: "c",
@@ -1368,6 +1492,8 @@ pub const MODELS: &[Model] = &[
                     robe: true,
                     ..PLAIN
                 },
+                0.08,
+                0.34,
             )
         },
     },
@@ -1385,7 +1511,7 @@ pub const MODELS: &[Model] = &[
                     hat: Hat::Helmet,
                     hat_color: "rock_light",
                     apron: Some("rock_light"),
-                    tool: Some((tools::spear, 5.9)),
+                    tool: Some((tools::spear, 7.2)),
                     ..PLAIN
                 },
             )
@@ -1474,47 +1600,30 @@ pub const MODELS: &[Model] = &[
 
 /// The poses a life puts a person in, each on a villager of a different trade: what the crowd
 /// draws when the simulation says someone sleeps, is sick, carries, eats, grieves, argues or
-/// celebrates. They are held poses, so they stand still in the catalog.
+/// celebrates. Their gestures are those of `gestures.rs`.
 pub const POSES: &[Model] = &[
     Model {
         id: "pose_asleep",
         nombre: "Dormida",
         build: |b| {
-            pose_of(
-                b,
-                Trade::None,
-                true,
-                Pose {
-                    lie: true,
-                    ..Pose::REST
-                },
-            )
+            let step = b.step.unwrap_or(0);
+            pose_of(b, Trade::None, true, super::gestures::asleep(step))
         },
     },
     Model {
         id: "pose_sick",
         nombre: "Enfermo, sentado",
         build: |b| {
-            pose_of(
-                b,
-                Trade::Craft,
-                false,
-                Pose {
-                    sit: true,
-                    ..Pose::REST
-                },
-            )
+            let step = b.step.unwrap_or(0);
+            pose_of(b, Trade::Craft, false, super::gestures::ailing(step))
         },
     },
     Model {
         id: "pose_carrying",
         nombre: "Cargando la cosecha",
         build: |b| {
-            let walking = Pose {
-                stride: 1.0,
-                load: true,
-                ..Pose::REST
-            };
+            let turn = b.step.map_or(0.25, |_| b.phase());
+            let walking = super::gestures::laden(Pose::walking(turn));
             pose_of(b, Trade::None, true, walking)
         },
     },
@@ -1522,126 +1631,68 @@ pub const POSES: &[Model] = &[
         id: "pose_eating",
         nombre: "Comiendo",
         build: |b| {
-            pose_of(
-                b,
-                Trade::Medicine,
-                true,
-                Pose {
-                    arms: Arms::Mouth,
-                    ..Pose::REST
-                },
-            )
+            let step = b.step.unwrap_or(0);
+            pose_of(b, Trade::Medicine, true, super::gestures::eating(step))
         },
     },
     Model {
         id: "pose_grieving",
         nombre: "De duelo",
         build: |b| {
-            pose_of(
-                b,
-                Trade::Faith,
-                false,
-                Pose {
-                    arms: Arms::Face,
-                    ..Pose::REST
-                },
-            )
+            let step = b.step.unwrap_or(0);
+            pose_of(b, Trade::Faith, false, super::gestures::grieving(step))
         },
     },
     Model {
         id: "pose_arguing",
         nombre: "Discutiendo",
         build: |b| {
-            pose_of(
-                b,
-                Trade::Craft,
-                false,
-                Pose {
-                    arms: Arms::RightUp,
-                    ..Pose::REST
-                },
-            )
+            let step = b.step.unwrap_or(0);
+            pose_of(b, Trade::Craft, false, super::gestures::arguing(step))
         },
     },
     Model {
         id: "pose_celebrating",
         nombre: "Celebrando",
         build: |b| {
-            pose_of(
-                b,
-                Trade::Commerce,
-                true,
-                Pose {
-                    arms: Arms::BothUp,
-                    ..Pose::REST
-                },
-            )
+            let step = b.step.unwrap_or(0);
+            pose_of(b, Trade::Commerce, true, super::gestures::celebrating(step))
         },
     },
     Model {
         id: "pose_hoeing",
         nombre: "Labrando",
         build: |b| {
+            let step = b.step.unwrap_or(0);
             let who = Villager {
                 field: true,
                 ..SAMPLE
             };
-            villager(
-                b,
-                &who,
-                Pose {
-                    swing: 1.0,
-                    bob: 0.2,
-                    ..Pose::REST
-                },
-            );
+            villager(b, &who, Pose::at(6 + (step / 2 + 1) % 6, true));
         },
     },
     Model {
         id: "pose_praying",
         nombre: "Rezando",
         build: |b| {
-            pose_of(
-                b,
-                Trade::None,
-                true,
-                Pose {
-                    kneel: true,
-                    arms: Arms::Pray,
-                    ..Pose::REST
-                },
-            )
+            let step = b.step.unwrap_or(0);
+            pose_of(b, Trade::None, true, super::gestures::praying(step))
         },
     },
     Model {
         id: "pose_reading",
         nombre: "Leyendo",
         build: |b| {
-            pose_of(
-                b,
-                Trade::None,
-                false,
-                Pose {
-                    sit: true,
-                    arms: Arms::Read,
-                    ..Pose::REST
-                },
-            )
+            let step = b.step.unwrap_or(0);
+            pose_of(b, Trade::None, false, super::gestures::reading(step))
         },
     },
     Model {
         id: "pose_buying",
         nombre: "Comprando",
         build: |b| {
-            pose_of(
-                b,
-                Trade::None,
-                true,
-                Pose {
-                    arms: Arms::Offer,
-                    ..Pose::REST
-                },
-            )
+            let step = b.step.unwrap_or(0);
+            pose_of(b, Trade::None, true, super::gestures::buying(step))
         },
     },
     Model {

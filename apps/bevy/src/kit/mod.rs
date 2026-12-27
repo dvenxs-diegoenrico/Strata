@@ -15,6 +15,7 @@ pub mod eras;
 pub mod figures;
 pub mod forms;
 pub mod forsaken;
+pub mod gestures;
 pub mod later;
 pub mod motion;
 pub mod nature;

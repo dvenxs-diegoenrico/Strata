@@ -1,5 +1,29 @@
 # STRATA — progress log
 
+## Nadie se queda como una estatua (2026-12-27)
+
+**Por qué.** El usuario pidió seguir puliendo modelos y animaciones. Al mirar los bucles de cerca, casi todas las poses de la gente eran
+un solo dibujo, los objetos finos (mangos, juncos, farolas) eran solo tinta negra, y tres plantas seguían siendo bultos con palos.
+
+**Construido** (solo vista; la simulación no cambia):
+- **Gestos** (`kit/gestures.rs`): comer, llorar, discutir, celebrar, rezar, leer, comprar, estar enfermo, descansar y dormir son bucles de
+  dibujos sostenidos. El cuerpo se dobla por la cintura y la cabeza se inclina y gira. En la isla, quien está quieto mira a los lados y
+  parpadea, quien escucha asiente y quien habla mueve la mano; cada cual va a su ritmo.
+- **Herramientas**: el golpe lleva la espalda detrás y depende de por dónde se agarra. La azada llega al suelo, el martillo a la altura del
+  cinturón, la lanza se clava al frente y la caña se lanza, con el sedal siempre colgando hacia abajo.
+- **Tinta fina** (`toon.wesl`, `press`): en lo que apenas es más ancho que la pluma, el contorno aprieta menos y deja ver el color.
+- **Plantas rehechas**: matorral, juncos y flores, con hojas de hierba plegadas que se arquean, espadañas y flores de cinco pétalos.
+  Las hojas de una mata nacen del mismo punto, así que de lejos se simplifican como una sola cosa.
+- **Se mueven también** las llamas del brasero, el toldo del puesto, el cubo del pozo, los faroles del mercado, la bandera de la torre de vigía
+  y la luz del faro. La capucha ya no parece tener un agujero, y la enferma y la doliente andan encorvadas.
+
+**Medido** (`--example medir -- 30 5`): 2,73 ms por dibujo y 64 MB en la tarjeta, igual que en la entrada siguiente.
+
+**Pruebas.** Una nueva: ningún gesto es una estatua ni da un salto al cerrar su bucle. Las que ya había encontraron una lanza que se
+hundía en el suelo y unos juncos que de lejos no se aligeraban; se corrigieron los modelos, no las pruebas.
+
+**Preguntas abiertas.** Sin probar en una tarjeta gráfica real. Siguen quietos el carro, las farolas y la campana de la capilla.
+
 ## Cada forma se hace una vez: menos tirones y menos memoria (2026-12-27)
 
 **Por qué.** El usuario pidió generación procedural de mallas, cuantización y *tree shaking* en todos los gráficos, para quitar

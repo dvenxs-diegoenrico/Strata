@@ -269,6 +269,28 @@ fn running(frag: vec4<f32>, step: vec2<f32>, here: f32) -> f32 {
     return max(here - before, 0.0) * 3.0;
 }
 
+// How far from this pixel, in pixels, the thing it belongs to ends in one direction; 4 is far enough.
+@if(DEPTH_PREPASS)
+fn end_of(frag: vec4<f32>, step: vec2<f32>, here: f32, edge: f32) -> f32 {
+    for (var n = 1.0; n < 4.0; n += 1.0) {
+        if -depth_ndc_to_view_z(prepass_depth(neighbour(frag, step * n), 0u)) - here > edge {
+            return n;
+        }
+    }
+    return 4.0;
+}
+
+// How hard the pen presses on an outline: full on a form, lightly on what is hardly wider than
+// the line itself. A tool's handle, a reed or a lamp post inked on both sides would be all ink,
+// so the pen lifts and its own color is seen, whatever the model and however far the eye.
+@if(DEPTH_PREPASS)
+fn press(frag: vec4<f32>, here: f32, edge: f32) -> f32 {
+    let across = end_of(frag, vec2(1.0, 0.0), here, edge) + end_of(frag, vec2(-1.0, 0.0), here, edge);
+    let along = end_of(frag, vec2(0.0, 1.0), here, edge) + end_of(frag, vec2(0.0, -1.0), here, edge);
+    // One less than the sum is the width: 1 for a single pixel.
+    return mix(0.2, 1.0, smoothstep(1.0, 5.0, min(across, along) - 1.0));
+}
+
 // The inker's line. 0 where nothing happens, 1 on a silhouette (this pixel is in front of a far
 // neighbour), look.bands.w on a crease (the surface folds sharply). `away` is the screen
 // direction that points away from the light: on that side the outline is two pixels heavy, as a
@@ -300,6 +322,9 @@ fn ink_line(frag: vec4<f32>, normal: vec3<f32>, away: vec2<f32>) -> f32 {
         if beyond - here > edge + running(frag, away * 2.0, here) {
             line = 1.0;
         }
+    }
+    if line == 1.0 {
+        line = press(frag, here, edge);
     }
     return line;
 }

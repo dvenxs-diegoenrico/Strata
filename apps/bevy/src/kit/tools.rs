@@ -355,14 +355,12 @@ pub(crate) fn rod(b: &mut Builder, f: &Frame) {
     let grip = b.color("wood_dark");
     b.beam(f.p(0.0, 0.0, 0.0), f.p(0.75, 2.7, 0.0), 0.9 * f.scale, grip);
     let line = b.color("bone");
-    b.beam(
-        f.p(4.2, 15.0, 0.0),
-        f.p(4.6, 7.4, 0.0),
-        0.22 * f.scale,
-        line,
-    );
+    // The line hangs from the tip, however the cane is held.
+    let tip = f.p(4.2, 15.0, 0.0);
+    let below = |down: f32| [tip[0] + 0.4 * f.scale, tip[1] - down * f.scale, tip[2]];
+    b.beam(tip, below(7.6), 0.22 * f.scale, line);
     let float = b.color("berry");
-    b.beam(f.p(4.6, 7.4, 0.0), f.p(4.6, 6.2, 0.0), 0.9 * f.scale, float);
+    b.beam(below(7.6), below(8.8), 0.9 * f.scale, float);
 }
 
 pub(crate) fn bucket(b: &mut Builder, f: &Frame) {

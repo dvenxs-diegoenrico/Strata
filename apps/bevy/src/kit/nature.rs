@@ -594,40 +594,82 @@ fn bush(b: &mut Builder) {
     }
 }
 
+/// A blade of grass or a reed's leaf: from its root it rises, arches over toward `a` and comes
+/// to a point `out` away and at most `tall` up. It starts from a point as well, so the blades of
+/// one root are a single part, and a tussock far away is drawn as one thing.
+fn blade(b: &mut Builder, root: Point, a: f32, out: f32, tall: f32, wide: f32, color: Color) {
+    let (s, c) = a.sin_cos();
+    let at = |along: f32, up: f32, side: f32| -> Point {
+        [
+            root[0] + c * along - s * side,
+            root[1] + up,
+            root[2] + s * along + c * side,
+        ]
+    };
+    // Folded along the middle, like a leaf of grass: two edges and the keel under them.
+    let (along, up) = (out * 0.38, tall * 0.68);
+    let ring = [
+        at(along, up, -wide * 0.5),
+        at(along, up, wide * 0.5),
+        at(along + wide * 0.3, up - wide * 0.1, 0.0),
+    ];
+    // What reaches far comes down again at its tip.
+    let droop = if out > tall * 0.5 { 0.82 } else { 1.0 };
+    let tip = at(out, tall * droop, 0.0);
+    let heart = at(along + wide * 0.1, up, 0.0);
+    for k in 0..3 {
+        let (p, q) = (ring[k], ring[(k + 1) % 3]);
+        for end in [root, tip] {
+            let inside = [0, 1, 2].map(|n| 0.7 * heart[n] + 0.3 * end[n]);
+            b.face(&[p, q, end], color, inside);
+        }
+    }
+}
+
 /// Dry scrub of the arid land: tufts of grey-green and straw-colored leaves, bare twigs
 /// poking out.
 fn scrub(b: &mut Builder) {
-    let (dry, straw, sage, twig) = (
+    let (sand, straw, pale, sage, twig) = (
         b.color("sand_dark"),
         b.color("thatch_mid"),
+        b.color("pale_gold"),
         b.color("grass_light"),
         b.color("wood_mid"),
     );
-    // Low, wind-clipped clumps, more straw than leaf.
-    let (sages, straws, dries) = (greens(b, sage), greens(b, straw), greens(b, dry));
-    leafy(b, [0.0, 0.02, 0.0], [0.045, 0.022, 0.042], 0.0, sages);
-    leafy(b, [-0.036, 0.014, 0.02], [0.03, 0.016, 0.028], 0.5, straws);
-    leafy(b, [0.036, 0.016, 0.012], [0.032, 0.018, 0.03], 0.9, dries);
-    leafy(
-        b,
-        [0.004, 0.032, -0.004],
-        [0.024, 0.012, 0.022],
-        1.4,
-        straws,
-    );
-    for k in 0..6 {
-        let a = 0.3 + k as f32 * TAU / 6.0;
-        let reach = 0.04 + 0.01 * (k % 2) as f32;
-        b.beam(
-            [0.01 * a.cos(), 0.02, 0.01 * a.sin()],
-            [
-                reach * a.cos(),
-                0.055 + 0.01 * (k % 3) as f32,
-                reach * a.sin(),
-            ],
-            0.003,
-            twig,
-        );
+    // Three tussocks of dry grass, each a fan of blades that arch over and out from one root.
+    for (n, (x, z, size, inner)) in [
+        (-0.004, -0.012, 1.0, sage),
+        (-0.036, 0.016, 0.66, straw),
+        (0.034, 0.018, 0.74, sage),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        b.crown([x, 0.0, z], 0.017 * size, 0.012 * size, sand, n as f32);
+        for k in 0..15 {
+            // The golden angle, so that no two blades of a tussock lie along the same line.
+            let a = n as f32 + k as f32 * 2.4;
+            let out = (0.014 + 0.0024 * k as f32) * size;
+            let tall = (0.074 - 0.0034 * k as f32) * size;
+            let color = [inner, straw, pale][k % 3];
+            blade(b, [x, 0.0, z], a, out, tall, 0.0075 * size, color);
+        }
+    }
+    // The wiry stems of last year's bush stand out of it, forked, with a dry seed head or two.
+    for (a, tall) in [(0.7_f32, 0.082), (2.9, 0.07), (4.7, 0.076)] {
+        let (s, c) = a.sin_cos();
+        let fork = [0.016 * c, tall * 0.62, 0.016 * s - 0.01];
+        b.beam([0.004 * c, 0.0, 0.004 * s - 0.01], fork, 0.0034, twig);
+        for (turn, reach) in [(0.5_f32, 1.0), (-0.6, 0.8)] {
+            let (s, c) = (a + turn).sin_cos();
+            let tip = [
+                fork[0] + 0.017 * reach * c,
+                tall * (0.8 + 0.2 * reach),
+                fork[2] + 0.017 * reach * s,
+            ];
+            b.beam(fork, tip, 0.0026, twig);
+            b.crown([tip[0], tip[1] - 0.002, tip[2]], 0.0045, 0.007, pale, a);
+        }
     }
 }
 
@@ -654,65 +696,106 @@ fn cactus(b: &mut Builder) {
 
 /// Reeds and bulrushes growing in a marsh pool.
 fn reeds(b: &mut Builder) {
-    let (pool, stalk, pale, head) = (
+    let (pool, shine, stalk, green, pale, head) = (
         b.color("water_shallow"),
+        b.color("water_foam"),
         b.color("grass_light"),
+        b.color("grass_mid"),
         b.color("thatch_mid"),
-        b.color("wood_dark"),
+        b.color("wood_mid"),
     );
-    b.prism([0.0; 3], 0.06, 0.003, 8, pool, pool, 0.0);
-    let stems = [
-        (-0.03, -0.01, 0.1, -0.008),
-        (-0.018, 0.015, 0.12, -0.004),
-        (-0.005, -0.02, 0.13, 0.002),
-        (0.004, 0.006, 0.14, 0.004),
-        (0.016, -0.008, 0.115, 0.01),
-        (0.028, 0.014, 0.095, 0.012),
-        (0.01, 0.026, 0.085, 0.006),
-        (-0.024, 0.03, 0.08, -0.01),
-        (0.036, -0.022, 0.075, 0.014),
-    ];
-    for (k, &(x, z, h, lean)) in stems.iter().enumerate() {
-        let color = if k % 3 == 2 { pale } else { stalk };
-        let top = [x + lean, h, z + lean * 0.4];
-        b.beam([x, 0.003, z], top, 0.005, color);
-        if k % 2 == 1 {
-            let at = |t: f32| [x + lean * t, h * t, z + lean * 0.4 * t];
-            b.beam(at(0.74), at(0.9), 0.009, head);
+    b.prism([0.0; 3], 0.06, 0.003, 12, pool, pool, 0.0);
+    // Long leaves that rise together and bow over, the outer ones the most.
+    for (n, (x, z)) in [(-0.016, 0.004), (0.017, -0.008), (0.004, 0.022)]
+        .into_iter()
+        .enumerate()
+    {
+        for k in 0..8 {
+            let a = 0.8 * n as f32 + k as f32 * 2.4;
+            let out = 0.008 + 0.0046 * k as f32;
+            let tall = 0.112 - 0.0062 * k as f32 - 0.01 * n as f32;
+            let color = [green, stalk, pale][(k + n) % 3];
+            blade(b, [x, 0.002, z], a, out, tall, 0.0085, color);
         }
+        // A ring on the water where each clump comes out of it.
+        b.prism([x, 0.003, z], 0.011, 0.0006, 8, shine, shine, 0.0);
     }
-    for (x, z, a) in [(-0.012, 0.0, 0.5), (0.02, 0.0, 2.4)] {
-        let (dx, dz) = (f32::cos(a), f32::sin(a));
-        card(
+    // Bulrushes: a stiff stem, the brown velvet head and the bare spike over it.
+    for (x, z, h, lean) in [
+        (-0.018, 0.012, 0.122, -0.012),
+        (-0.004, -0.012, 0.142, 0.002),
+        (0.014, 0.008, 0.13, 0.008),
+        (0.026, -0.014, 0.108, 0.016),
+    ] {
+        let at = |t: f32| -> Point { [x + lean * t, h * t, z + lean * 0.4 * t] };
+        b.beam(at(0.0), at(0.78), 0.0034, stalk);
+        tube(
             b,
             &[
-                [x - dz * 0.006, 0.003, z + dx * 0.006],
-                [x + dz * 0.006, 0.003, z - dx * 0.006],
-                [x + dx * 0.04, 0.07, z + dz * 0.04],
+                (at(0.72), 0.003),
+                (at(0.75), 0.0056),
+                (at(0.88), 0.0056),
+                (at(0.91), 0.003),
             ],
-            stalk,
+            5,
+            head,
         );
+        b.beam(at(0.9), at(1.0), 0.0022, pale);
     }
 }
 
 /// A patch of wildflowers in a grass tuft.
 fn flowers(b: &mut Builder) {
-    let (grass, stem) = (b.color("grass_mid"), b.color("grass_dark"));
-    let heads: [Color; 5] = [
-        b.color("berry"),
+    let (grass, tuft, stem, heart) = (
+        b.color("grass_mid"),
+        b.color("grass_light"),
+        b.color("grass_dark"),
         b.color("pale_gold"),
+    );
+    let petals: [Color; 5] = [
+        b.color("cloth_berry"),
+        b.color("cloth_ochre"),
         b.color("bone"),
         b.color("terracotta"),
         b.color("muted_blue"),
     ];
-    b.crown([0.0; 3], 0.055, 0.02, grass, 0.0);
-    for k in 0..10 {
+    // A low cushion of grass, blades round its edge, and flowers that lean out to the light.
+    b.crown([0.0; 3], 0.05, 0.012, grass, 0.0);
+    for k in 0..14 {
+        let a = k as f32 * TAU / 14.0;
+        let root = [0.038 * a.cos(), 0.003, 0.038 * a.sin()];
+        let color = if k % 2 == 0 { tuft } else { grass };
+        blade(
+            b,
+            root,
+            a,
+            0.014,
+            0.022 + 0.004 * (k % 3) as f32,
+            0.006,
+            color,
+        );
+    }
+    for k in 0..9 {
         let a = k as f32 * 2.4;
-        let reach = 0.012 + 0.004 * (k % 5) as f32 + if k % 2 == 0 { 0.018 } else { 0.0 };
-        let (x, z) = (reach * a.cos(), reach * a.sin());
-        let h = 0.035 + 0.008 * ((k * 3) % 4) as f32;
-        b.beam([x, 0.005, z], [x, h, z], 0.004, stem);
-        b.crown([x, h - 0.004, z], 0.01, 0.012, heads[k % heads.len()], a);
+        let reach = 0.008 + 0.0042 * k as f32;
+        let (s, c) = a.sin_cos();
+        let h = 0.056 - 0.0022 * k as f32 + 0.006 * (k % 2) as f32;
+        let top = [(reach + 0.007) * c, h, (reach + 0.007) * s];
+        b.beam([reach * c, 0.004, reach * s], top, 0.0026, stem);
+        // Five petals round a gold heart, open to the sky.
+        for n in 0..5 {
+            let (ps, pc) = (n as f32 * TAU / 5.0 + a).sin_cos();
+            b.prism(
+                [top[0] + 0.0052 * pc, h, top[2] + 0.0052 * ps],
+                0.0042,
+                0.0014,
+                5,
+                petals[k % petals.len()],
+                petals[k % petals.len()],
+                a,
+            );
+        }
+        b.prism(top, 0.003, 0.003, 5, heart, heart, 0.0);
     }
 }
 
