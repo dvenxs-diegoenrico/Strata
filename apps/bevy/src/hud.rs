@@ -1,7 +1,10 @@
 //! The status line at the top of the screen and the time keys. The panels are in `panels`.
 use bevy::prelude::*;
+use bevy::window::PrimaryWindow;
 
 use crate::camera::{Orbit, Scale};
+use crate::game::{self, Game};
+use crate::panels::{Base, Panels};
 use crate::sim::{Sim, SimClock};
 
 #[derive(Component)]
@@ -96,5 +99,85 @@ pub fn speed_keys(keys: Res<ButtonInput<KeyCode>>, mut clock: ResMut<SimClock>) 
         if keys.just_pressed(key) {
             clock.set_speed(speed);
         }
+    }
+}
+
+/// The button under the status line that stops the days and lets them go on, for whoever plays
+/// without a keyboard.
+#[derive(Component)]
+pub struct TimeButton;
+
+/// What the button says; `None` while there is no time to stop or something covers the island.
+pub fn time_label(game: &Game, panels: &Panels, clock: &SimClock) -> Option<&'static str> {
+    let covered = panels.is_open() && !panels.docked();
+    if game.lab || game.title.open || game.welcoming() || game.founding || covered {
+        return None;
+    }
+    if game.loading().is_some() {
+        return None;
+    }
+    Some(if clock.speed == 0 { "Seguir" } else { "Pausar" })
+}
+
+/// Draws the button again when what it says changes.
+pub fn draw_time(
+    mut commands: Commands,
+    game: Res<Game>,
+    panels: Res<Panels>,
+    clock: Res<SimClock>,
+    font: Option<Res<UiFont>>,
+    buttons: Query<Entity, With<TimeButton>>,
+    mut drawn: Local<Option<&'static str>>,
+) {
+    let want = time_label(&game, &panels, &clock);
+    if want == *drawn {
+        return;
+    }
+    *drawn = want;
+    for button in &buttons {
+        commands.entity(button).despawn();
+    }
+    let Some(label) = want else {
+        return;
+    };
+    let font = font.map(|font| font.0.clone()).unwrap_or_default();
+    commands.spawn((
+        TimeButton,
+        Base(game::PANEL),
+        Node {
+            position_type: PositionType::Absolute,
+            top: px(46),
+            left: px(16),
+            padding: UiRect::axes(px(16), px(11)),
+            border: UiRect::all(px(1)),
+            ..default()
+        },
+        BackgroundColor(game::PANEL),
+        BorderColor::all(game::EDGE),
+        children![game::words(&font, label, 19.0, game::TEXT)],
+    ));
+}
+
+/// A press on the button. With a decision waiting, going on brings its sheet back.
+pub fn press_time(
+    mut buttons: ResMut<ButtonInput<MouseButton>>,
+    windows: Query<&Window, With<PrimaryWindow>>,
+    drawn: Query<(&ComputedNode, &UiGlobalTransform), With<TimeButton>>,
+    mut clock: ResMut<SimClock>,
+) {
+    if !buttons.just_pressed(MouseButton::Left) {
+        return;
+    }
+    let cursor = windows
+        .iter()
+        .next()
+        .and_then(Window::physical_cursor_position);
+    let hit = |at| {
+        let mut nodes = drawn.iter();
+        nodes.any(|(node, transform)| node.contains_point(*transform, at))
+    };
+    if cursor.is_some_and(hit) {
+        buttons.clear_just_pressed(MouseButton::Left);
+        clock.toggle_pause();
     }
 }
