@@ -68,6 +68,7 @@ mod unrest;
 mod volcano;
 mod weather;
 mod wounds;
+mod years;
 pub use aftermath::AftermathTotals;
 pub use balance::{BALANCE_REVISION, LATEST_REVISION};
 pub use building::BuildingTotals;
@@ -92,6 +93,7 @@ pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
 pub use husbandry::HusbandryTotals;
 pub use wounds::WoundTotals;
+pub use years::{LeaningOption, YearPage};
 
 /// Fingerprint of the embedded era bundle, as saves record it.
 pub fn era_fingerprint() -> u32 {
@@ -586,6 +588,8 @@ pub struct Campaign {
     lending: credit::Book,
     /// Decisions made by people (`CampaignOptions::choices`).
     choices_on: bool,
+    /// The year the followed life is in (`years.rs`), `None` without the layer.
+    year: Option<Box<years::Year>>,
     charter_totals: CharterTotals,
     levy_remit_until: [u32; MAX_TOWNS],
     clouts: [Clout; MAX_TOWNS],
@@ -792,6 +796,7 @@ impl Campaign {
             diet: diet::Diet::default(),
             lending: credit::Book::default(),
             choices_on: false,
+            year: None,
             charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],
             seats: [None; MAX_TOWNS],
@@ -1203,6 +1208,7 @@ impl Campaign {
             self.yearly_discoveries(world);
         }
         self.scene_day(world);
+        self.turn_year(world);
     }
 
     fn refresh_markets(&self, world: &mut World) {

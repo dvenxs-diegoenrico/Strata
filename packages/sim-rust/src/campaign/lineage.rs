@@ -370,6 +370,9 @@ impl World {
                 format!("{name} continúa el linaje de {old_name}."),
             );
         }
+        let mut campaign = self.campaign.take().expect("checked above");
+        campaign.first_year(self, person);
+        self.campaign = Some(campaign);
         Ok(())
     }
 }
