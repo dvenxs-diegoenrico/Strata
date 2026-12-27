@@ -15,6 +15,7 @@ pub mod chunks;
 pub mod coarse;
 pub mod crisis;
 pub mod dressing;
+pub mod ending;
 pub mod game;
 pub mod ground;
 pub mod hd2d;
@@ -118,6 +119,8 @@ impl Plugin for StrataPlugin {
                         plan::hold_founding,
                         game::title_clicks,
                         preview::preview_world,
+                        // Before the clock: it stops a finished game, and play has to be seen here.
+                        ending::show_ending.run_if(game::running),
                         sim::advance_sim.run_if(game::running),
                         panels::farewell.run_if(game::title_closed),
                         panels::ask.run_if(game::title_closed),

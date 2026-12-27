@@ -28,6 +28,22 @@ enteraba cuando ya había muertos.
 **Comprobado.** Cada día de cuarenta años, la pantalla avisa de lo mismo que el panel, ni más ni menos, y salen los cuatro peligros.
 
 **Límites.** No paran ni frenan el tiempo. Se esconden mientras hay un panel abierto.
+## La partida tiene final (2026-12-27, rama `strata/final-de-partida`)
+
+**Por qué.** Al cumplirse los 200 años los días se paraban sin decir nada: parecía un fallo.
+
+**Construido** (la simulación no cambia: solo se lee):
+- Al pasar el último día se abre «Fin de la partida»: quién fundó la isla y cuántos viven, cómo creció, las vidas que seguiste
+  con su edad y su año, cuántos descienden de la primera y cuántos viven, y las cuatro mejores historias de la isla.
+- Botones a la crónica, las historias y el linaje, y «Otra isla», que lleva al menú (también en una tableta, sin tecla Esc).
+- Se abre una vez sola y espera si estás leyendo otra cosa. Al cerrarla la isla se puede seguir mirando; si pulsas seguir, vuelve.
+- `Campaign::followed_lives` lee de las órdenes de la partida a quién se siguió, así que vale también para una guardada
+  (`panels/src/ending.rs`, `apps/bevy/src/ending.rs`).
+
+**Comprobado.** Una partida entera de 100 años, pasando de heredero en heredero, cuenta a todos; la descendencia coincide con la del
+panel de Linaje.
+
+**Límites.** Es la misma página para una isla próspera que para una vacía: no juzga cómo te fue.
 
 ## Una regla nueva ya no se escribe en cuarenta archivos (2026-12-27, rama `strata/reglas-sin-listas`)
 
