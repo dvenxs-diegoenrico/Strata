@@ -7,8 +7,9 @@ use bevy::image::{CompressedImageFormats, ImageSampler, ImageType};
 use bevy::prelude::*;
 use serde::Deserialize;
 
+use crate::atlas::MANIFEST;
+
 const SHEET: &[u8] = include_bytes!("../../../assets/packed/icons.png");
-const MANIFEST: &str = include_str!("../../../assets/packed/manifest.json");
 const PREFIX: &str = "icon_system_origins_";
 const SUFFIX: &str = "_intact";
 /// Screen pixels per art pixel.
@@ -34,7 +35,11 @@ struct Entry {
 
 /// Where each badge sits in the sheet, by short name (`dynasty`, `rise`...).
 pub fn rects() -> BTreeMap<String, Rect> {
-    let Ok(manifest) = serde_json::from_str::<Manifest>(MANIFEST) else {
+    rects_of(MANIFEST)
+}
+
+fn rects_of(manifest: &str) -> BTreeMap<String, Rect> {
+    let Ok(manifest) = serde_json::from_str::<Manifest>(manifest) else {
         return BTreeMap::new();
     };
     manifest
@@ -82,7 +87,7 @@ pub fn load_icons(mut commands: Commands, images: Option<ResMut<Assets<Image>>>)
         CompressedImageFormats::NONE,
         true,
         ImageSampler::nearest(),
-        RenderAssetUsages::RENDER_WORLD | RenderAssetUsages::MAIN_WORLD,
+        RenderAssetUsages::RENDER_WORLD,
     ) else {
         return;
     };
@@ -97,6 +102,13 @@ mod tests {
     use super::*;
     use strata_panels::stories::icon_for;
     use strata_sim::stories::PATTERNS;
+
+    #[test]
+    fn the_small_manifest_keeps_every_badge_in_its_place() {
+        let whole = rects_of(include_str!("../../../assets/packed/manifest.json"));
+        assert!(!whole.is_empty());
+        assert_eq!(rects(), whole);
+    }
 
     #[test]
     fn every_story_pattern_has_its_own_badge_in_the_sheet() {

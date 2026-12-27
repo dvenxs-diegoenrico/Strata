@@ -288,7 +288,7 @@ pub(crate) fn spawn_world(
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
 ) {
-    art.image = images.add(art.atlas.image());
+    art.image = images.add(art.atlas.take_image());
     spawn_camera(
         &mut commands,
         sim.world()

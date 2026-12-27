@@ -278,6 +278,7 @@ impl Drawing {
 }
 
 /// Every character drawing, by character name and pose.
+#[derive(PartialEq)]
 pub struct Drawings {
     by: BTreeMap<(&'static str, Pose), Vec<Drawing>>,
     /// The same drawings in the clothes of the later eras (`wardrobe`).
