@@ -151,6 +151,9 @@ impl Campaign {
             .find_map(|cause| entry.if_cause.iter().find(|(kind, _)| *kind == cause.kind))
             .map_or(&blow.blame, |(_, candidates)| candidates);
         let person = reached.person;
+        // The subject's own people do not blame them for what they suffered. Another person the
+        // event names may: the robbed blame the suspect, or the thief the guards punished.
+        let sufferer = reached.subject.filter(|_| reached.role != Role::Other);
         let character = &self.psyche.minds[person].character;
         let is = |disposition: Disposition| character[disposition as usize];
         let mut most: Option<(u8, Blame)> = None;
@@ -159,7 +162,7 @@ impl Campaign {
                 Candidate::Myself => Some((255 - is(Disposition::SelfEsteem), Blame::Myself)),
                 Candidate::Person => chain()
                     .flat_map(|event| event.actors.iter().copied())
-                    .find(|&actor| actor != person && Some(actor) != reached.subject)
+                    .find(|&actor| actor != person && Some(actor) != sufferer)
                     .map(|actor| (is(Disposition::Pride), Blame::Person(actor))),
                 Candidate::Group => Some((255 - is(Disposition::Belonging), Blame::Group)),
                 Candidate::Ruler => {
@@ -199,8 +202,8 @@ impl Mind {
         self.habits[slot] = self.habits[slot].saturating_add(1);
         let felt = &mut self.feelings[judgement.feeling as usize];
         *felt = felt.saturating_add(judgement.amount);
-        // News too small to be felt does not touch their faith either.
-        if judgement.blame == Blame::God && judgement.amount > 0 {
+        // Faith answers to what befalls a person and their own, and not to news too small to feel.
+        if judgement.blame == Blame::God && judgement.amount > 0 && role.is_close() {
             let tuning = &rules().appraisal;
             let (moved, by) = if entry.thanks || self.accepts_god() {
                 (Disposition::Devotion, tuning.god_accepted)

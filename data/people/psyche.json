@@ -1,5 +1,5 @@
 {
-  "note": "The inner life of every resident (campaign/psyche.rs). character.birth: 128 + the sum of weight x (level - middle) / 100, where the middle is 50 for a trait or a value and 128 for a gene. character.plasticity: [age in years, percent of a blow that stays in the character], linear between points. appraisal: a repeated kind of event loses step percent each time down to floor percent; friend and rival are opinions of the subject; causeSteps is how far back the causes are searched; godAccepted and godDoubted are what devotion or doubt gain when God is blamed or thanked. appraisals: what each kind of event does to those it reaches, one entry per kind and tone. subject says which of the event's actors it happened to (first, last or each); a person takes the first role listed that fits, in the order subject, other, household, kin, friend, rival, town. blame lists who may be answerable, and ifCause replaces that list when the event comes from another of that kind; a role without blame just feels. With thanks the event is good news and whoever is named is thanked. ease takes from a feeling instead.",
+  "note": "The inner life of every resident (campaign/psyche.rs). character.birth: 128 + the sum of weight x (level - middle) / 100, where the middle is 50 for a trait or a value and 128 for a gene. character.plasticity: [age in years, percent of a blow that stays in the character], linear between points. appraisal: a repeated kind of event loses step percent each time down to floor percent; friend and rival are opinions of the subject; causeSteps is how far back the causes are searched; godAccepted and godDoubted are what devotion or doubt gain when God is blamed or thanked. appraisals: what each kind of event does to those it reaches, one entry per kind and tone. subject says which of the event's actors it happened to (first, last or each); a person takes the first role listed that fits, in the order subject, other, household, kin, friend, rival, town. blame lists who may be answerable, and ifCause replaces that list when the event comes from another of that kind; a role without blame just feels. Whoever is blamed turns the feeling of bad news: a person, a group or the ruler into anger, and oneself into guilt, except where the feeling listed is shame, which stays shame. With thanks the event is good news and whoever is named is thanked. ease takes from a feeling instead. Fire, Flood, Volcano and Epidemic are only the blow itself (tone -1): warnings and false alarms have no entry.",
   "names": {
     "dispositions": {
       "ambition": "ambición",
@@ -112,11 +112,11 @@
     {
       "kind": "Crime", "subject": "last",
       "reach": {
-        "subject": { "feel": "anger", "amount": 110, "blame": ["person", "ruler", "nobody"] },
+        "subject": { "feel": "anger", "amount": 110, "blame": ["ruler", "nobody"] },
         "other": { "feel": "guilt", "amount": 50, "blame": ["myself"] },
-        "household": { "feel": "anger", "amount": 60, "blame": ["person", "ruler", "nobody"] },
-        "kin": { "feel": "anger", "amount": 20, "blame": ["person", "ruler", "nobody"] },
-        "friend": { "feel": "anger", "amount": 10, "blame": ["person", "ruler", "nobody"] },
+        "household": { "feel": "anger", "amount": 60, "blame": ["ruler", "nobody"] },
+        "kin": { "feel": "anger", "amount": 20, "blame": ["ruler", "nobody"] },
+        "friend": { "feel": "anger", "amount": 10, "blame": ["ruler", "nobody"] },
         "town": { "feel": "fear", "amount": 4, "blame": [] }
       }
     },
@@ -124,6 +124,7 @@
       "kind": "Justice", "tone": -1,
       "reach": {
         "subject": { "feel": "shame", "amount": 130, "blame": ["myself", "ruler", "person"] },
+        "other": { "feel": "anger", "amount": 40, "blame": ["person"] },
         "household": { "feel": "shame", "amount": 70, "blame": ["myself", "ruler", "person"] },
         "kin": { "feel": "shame", "amount": 30, "blame": ["myself", "ruler", "person"] },
         "rival": { "feel": "joy", "amount": 30, "blame": [] }
@@ -133,6 +134,7 @@
       "kind": "Rumor", "subject": "last",
       "reach": {
         "subject": { "feel": "shame", "amount": 80, "blame": ["person", "myself"] },
+        "other": { "feel": "anger", "amount": 40, "blame": ["person"] },
         "household": { "feel": "shame", "amount": 40, "blame": ["person", "myself"] }
       }
     },
@@ -168,25 +170,25 @@
       }
     },
     {
-      "kind": "Flood",
+      "kind": "Flood", "tone": -1,
       "reach": {
         "town": { "feel": "fear", "amount": 60, "blame": ["god", "ruler", "nobody"] }
       }
     },
     {
-      "kind": "Fire",
+      "kind": "Fire", "tone": -1,
       "reach": {
         "town": { "feel": "fear", "amount": 60, "blame": ["god", "ruler", "nobody"] }
       }
     },
     {
-      "kind": "Volcano",
+      "kind": "Volcano", "tone": -1,
       "reach": {
         "town": { "feel": "fear", "amount": 60, "blame": ["god", "ruler", "nobody"] }
       }
     },
     {
-      "kind": "Epidemic",
+      "kind": "Epidemic", "tone": -1,
       "reach": {
         "town": { "feel": "fear", "amount": 60, "blame": ["god", "ruler", "nobody"] }
       }

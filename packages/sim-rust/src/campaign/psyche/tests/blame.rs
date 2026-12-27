@@ -114,28 +114,31 @@ fn a_cause_is_looked_for_four_steps_back() {
 }
 
 #[test]
-fn a_thief_is_guilty_and_the_robbed_name_them() {
+fn a_thief_is_guilty_and_the_robbed_do_not_know_who_it_was() {
     let mut world = island(1_100);
     let people = neighbours(&world, 0, 3);
     let [thief, victim, stranger] = people[..] else {
         unreachable!()
     };
     let crime = tell(&mut world, EventKind::Crime, 0, &[thief, victim]);
-    let of = |person| judged(&world, crime, person).unwrap();
-    assert_eq!(of(thief).feeling, Feeling::Guilt);
-    assert_eq!(of(thief).amount, 50);
-    assert_eq!(of(victim).feeling, Feeling::Anger);
-    assert_eq!(of(victim).amount, 110);
+    let of = |world: &World, person| judged(world, crime, person).unwrap();
+    assert_eq!(of(&world, thief).feeling, Feeling::Guilt);
+    assert_eq!(of(&world, thief).amount, 50);
+    assert_eq!(of(&world, victim).feeling, Feeling::Anger);
+    assert_eq!(of(&world, victim).amount, 110);
     for robbed in [victim, housemate(&world, victim)] {
-        assert_eq!(of(robbed).blame, Blame::Person(thief));
+        make(&mut world, robbed, Disposition::Pride, 255);
+        let judgement = judged(&world, crime, robbed).unwrap();
+        assert_eq!(judgement.feeling, Feeling::Anger);
+        assert_eq!(judgement.blame, Blame::Nobody, "the seat is empty");
     }
-    assert_eq!(of(stranger).feeling, Feeling::Fear);
-    assert_eq!(of(stranger).blame, Blame::Nobody);
+    assert_eq!(of(&world, stranger).feeling, Feeling::Fear);
+    assert_eq!(of(&world, stranger).blame, Blame::Nobody);
 }
 
 /// The accused is the last named: with whom suspects them in the first tale, alone in town talk.
 #[test]
-fn a_rumor_shames_the_accused_and_not_the_accuser() {
+fn a_rumor_turns_the_accused_on_the_accuser() {
     let mut world = island(1_100);
     let people = neighbours(&world, 0, 2);
     let (accuser, accused) = (people[0], people[1]);
@@ -149,7 +152,6 @@ fn a_rumor_shames_the_accused_and_not_the_accuser() {
         String::new(),
     );
     for event in [tale, talk] {
-        assert_eq!(judged(&world, event, accuser), None);
         let judgement = judged(&world, event, accused).unwrap();
         assert_eq!(judgement.blame, Blame::Person(accuser));
         assert_eq!((judgement.feeling, judgement.amount), (Feeling::Anger, 80));
@@ -172,5 +174,63 @@ fn a_disgrace_is_shame_until_someone_else_is_blamed() {
         let judgement = judged(&world, sentence, thief).unwrap();
         assert_eq!((judgement.feeling, judgement.blame), (feeling, blame));
         assert_eq!(judgement.amount, 130);
+    }
+}
+
+/// A theft nobody saw names no one. The victim's anger finds a name in their own suspicion, right
+/// or wrong, or in the one the guards punished.
+#[test]
+fn the_robbed_name_only_whom_they_suspect_or_saw_punished() {
+    let mut world = island(1_100);
+    let people = neighbours(&world, 0, 3);
+    let [thief, victim, innocent] = people[..] else {
+        unreachable!()
+    };
+    make(&mut world, victim, Disposition::Pride, 255);
+    let crime = tell(&mut world, EventKind::Crime, 0, &[thief, victim]);
+    let judgements = world.campaign().unwrap().appraise(&world, crime);
+    assert!(judgements
+        .iter()
+        .all(|judgement| !matches!(judgement.blame, Blame::Person(_))));
+    let told = |world: &mut World, kind, actors: &[usize]| {
+        campaign(world).event_add(kind, Some(0), actors, Some(crime), String::new())
+    };
+    let suspicion = told(&mut world, EventKind::Rumor, &[victim, innocent]);
+    let sentence = told(&mut world, EventKind::Justice, &[thief, victim]);
+    campaign(&mut world).psyche_tone(sentence, -1);
+    for (event, named) in [(suspicion, innocent), (sentence, thief)] {
+        let judgement = judged(&world, event, victim).unwrap();
+        assert_eq!(judgement.blame, Blame::Person(named));
+        assert_eq!((judgement.feeling, judgement.amount), (Feeling::Anger, 40));
+    }
+}
+
+/// Faith answers to what befalls a person and their own, not to the news of the town.
+#[test]
+fn a_town_wide_disaster_does_not_move_a_bystanders_faith() {
+    for (devotion, feeling) in [(220, Feeling::Fear), (150, Feeling::Anger)] {
+        let mut world = island(1_100);
+        let people = neighbours(&world, 0, 3);
+        let [dead, bystander, friend] = people[..] else {
+            unreachable!()
+        };
+        let widow = housemate(&world, dead);
+        for person in [bystander, friend, widow] {
+            make(&mut world, person, Disposition::Devotion, devotion);
+            make(&mut world, person, Disposition::Doubt, 200);
+        }
+        campaign(&mut world).lives[friend].opinions = vec![(dead, 60)];
+        let flood = tell(&mut world, EventKind::Flood, 0, &[]);
+        campaign(&mut world).psyche_tone(flood, -1);
+        assert_eq!(judged(&world, flood, bystander).unwrap().blame, Blame::God);
+        dies(&mut world, dead, DeathCause::Accident, Some(flood));
+        day_ends(&mut world);
+        assert!(feels(&world, bystander, feeling) >= 60);
+        let faith = |person| {
+            [Disposition::Devotion, Disposition::Doubt].map(|side| is(&world, person, side))
+        };
+        assert_eq!(faith(bystander), [devotion, 200]);
+        assert_eq!(faith(friend), [devotion, 200]);
+        assert_ne!(faith(widow), [devotion, 200], "it was their own");
     }
 }

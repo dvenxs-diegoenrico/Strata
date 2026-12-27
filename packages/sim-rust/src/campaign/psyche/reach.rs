@@ -30,6 +30,14 @@ impl Role {
         Self::Town,
     ];
 
+    /// Whether it befell the person or their own, rather than someone they know or live near.
+    pub(super) fn is_close(self) -> bool {
+        matches!(
+            self,
+            Self::Subject | Self::Other | Self::Household | Self::Kin
+        )
+    }
+
     /// Its id in the data.
     pub(super) fn key(self) -> &'static str {
         [

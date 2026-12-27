@@ -248,6 +248,30 @@ fn a_funeral_eases_the_grief_of_those_who_attend() {
     assert_eq!(left, [40, 0, 100]);
 }
 
+/// Warnings, signs and false alarms carry no tone; the blow does.
+#[test]
+fn an_alarm_frightens_nobody_and_the_strike_does() {
+    for kind in [
+        EventKind::Flood,
+        EventKind::Fire,
+        EventKind::Volcano,
+        EventKind::Epidemic,
+    ] {
+        let mut world = island(1_100);
+        let (person, far) = (neighbours(&world, 0, 1)[0], neighbours(&world, 1, 1)[0]);
+        for _ in 0..3 {
+            tell(&mut world, kind, 0, &[]);
+        }
+        day_ends(&mut world);
+        assert_eq!(feels(&world, person, Feeling::Fear), 0, "{kind:?}");
+        let strike = tell(&mut world, kind, 0, &[]);
+        campaign(&mut world).psyche_tone(strike, -1);
+        day_ends(&mut world);
+        assert_eq!(feels(&world, person, Feeling::Fear), 60, "{kind:?}");
+        assert_eq!(feels(&world, far, Feeling::Fear), 0, "{kind:?}");
+    }
+}
+
 #[test]
 fn a_plague_day_saturates_and_ends() {
     let mut world = island(3_000);
@@ -266,12 +290,19 @@ fn a_plague_day_saturates_and_ends() {
         dies(&mut world, person, DeathCause::Illness, None);
     }
     let last = survivors[survivors.len() - 1];
-    make(&mut world, last, Disposition::Devotion, 250);
+    // Everyone who died had lived with one of the survivors.
+    let widow = survivors[0];
+    let home = world.campaign().unwrap().lives[widow].household;
+    for &person in dead {
+        campaign(&mut world).lives[person].household = home;
+    }
+    make(&mut world, widow, Disposition::Devotion, 250);
     day_ends(&mut world);
     let campaign = world.campaign().unwrap();
     assert_eq!(campaign.psyche.seen, campaign.events.len());
     assert_eq!(feels(&world, last, Feeling::Fear), 255);
-    assert_eq!(is(&world, last, Disposition::Devotion), 255);
+    assert_eq!(feels(&world, widow, Feeling::Grief), 255);
+    assert_eq!(is(&world, widow, Disposition::Devotion), 255);
     assert!(campaign
         .psyche
         .minds
@@ -310,11 +341,11 @@ fn events_without_actors_or_town_do_not_panic() {
 #[test]
 fn the_emit_sites_tell_good_news_from_bad() {
     let mut world = World::new_seeded_campaign(9, 1_100, Difficulty::Historical, ON);
-    for _ in 0..12 * DAYS_PER_YEAR {
+    for _ in 0..40 * DAYS_PER_YEAR {
         world.advance_day();
     }
     let campaign = world.campaign().unwrap();
-    let mut seen = [0; 4];
+    let mut seen = [0; 8];
     for event in campaign.events() {
         let tone = campaign.psyche.tones.get(&event.id).copied();
         let says = |words: &[&str]| words.iter().any(|word| event.text.contains(word));
@@ -324,6 +355,11 @@ fn the_emit_sites_tell_good_news_from_bad() {
             EventKind::Bond if says(&["amistad"]) => (Some(1), Some(2)),
             EventKind::Bond => (Some(-1), None),
             EventKind::Justice => (Some(-1), Some(3)),
+            // The blow alone, and not its warnings, its false alarms or its count of ruins.
+            EventKind::Flood if says(&["golpea"]) => (Some(-1), Some(4)),
+            EventKind::Fire if says(&["golpea"]) => (Some(-1), Some(5)),
+            EventKind::Volcano if says(&["entra en erupción"]) => (Some(-1), Some(6)),
+            EventKind::Epidemic if says(&["Brote"]) => (Some(-1), Some(7)),
             _ => (None, None),
         };
         assert_eq!(tone, expected.0, "{}", event.text);
