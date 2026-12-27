@@ -56,7 +56,13 @@ y dibuja esa pose; en reposo (`step: None`) nada cambia.
   palmera, arbusto, juncos, trigo, flores, huerto, matorral), más cuanto más arriba y sin mover el pie. Rocas, tocones,
   cactus y árboles quemados no se mueven.
 
-Edificios y objetos todavía no tienen movimiento propio (las aspas del molino, el fuego de la hoguera).
+Los edificios y objetos con algo que se mueva también tienen su bucle: las aspas del molino, la hoguera y el brasero (llamas que
+saltan a destiempo y una chispa que sube), el toldo del puesto, el cubo del pozo, los faroles del mercado, la bandera de la torre de
+vigía y la luz del faro, que da la vuelta tras el cristal. Los demás están quietos.
+
+Los gestos de la gente están en `kit/gestures.rs`: cada uno es un puñado de dibujos sostenidos, y el catálogo (`poses.gif`) y la isla
+usan los mismos. Una figura se dobla por la cintura (`bow`), inclina y gira la cabeza (`nod`, `look`), gira los hombros (`turn`) y
+cierra los ojos (`shut`).
 
 ## En la isla
 

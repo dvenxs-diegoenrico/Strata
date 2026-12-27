@@ -19,6 +19,7 @@ use crate::atlas::Atlas;
 use crate::kit;
 use crate::kit::figures::{self as cast, Trade, Villager};
 use crate::kit::forms::{AGRARIAN, LOOKS};
+use crate::kit::{gestures, motion};
 use crate::palette::{Palette, Swatch};
 use crate::relief::{self, scatter, ReliefMesh};
 use crate::renewal::{self, Eras};
@@ -1318,15 +1319,33 @@ pub fn talking(seconds: f32, id: usize) -> bool {
     ((stepped(seconds) * 0.8) as usize + id * 7).is_multiple_of(3)
 }
 
-/// The kit pose of a moment. A walker strides on the walk's four drawings; someone standing in
-/// their field works their hoe, in held drawings, each person out of step with the next; and
-/// what the simulation says a person is going through has its own pose.
 /// Whose turn it is in a pair: the two of a pair never speak at once, and they change over
 /// every second or so.
 pub fn speaking(seconds: f32, id: usize) -> bool {
     ((stepped(seconds) * 0.9) as usize + id / 2).is_multiple_of(2) == id.is_multiple_of(2)
 }
 
+/// The drawing of a gesture's loop that person `id` is on, `rate` drawings a second: each at
+/// their own point of it, so a crowd never moves as one.
+fn beat(seconds: f32, id: usize, rate: f32) -> u32 {
+    ((stepped(seconds) * rate) as usize + id * 5) as u32 % motion::STEPS
+}
+
+/// Where a person with nothing in hand looks, in radians: ahead most of the time, and now and
+/// then to one side for a second or two, at whoever goes by.
+fn glance(seconds: f32, id: usize) -> f32 {
+    [0.0, 0.0, 0.4, 0.4, 0.0, 0.0, 0.0, -0.45, 0.0]
+        [((stepped(seconds) * 0.8) as usize + id * 4) % 9]
+}
+
+/// Whether the eyes are shut in this drawing: a blink of a twelfth of a second every four or so.
+fn blink(seconds: f32, id: usize) -> bool {
+    ((stepped(seconds) * STEPS) as usize + id * 17).is_multiple_of(47)
+}
+
+/// The kit pose of a moment. A walker strides on the walk's four drawings; someone standing in
+/// their field works their hoe, in held drawings, each person out of step with the next; and
+/// what the simulation says a person is going through has its own pose.
 pub fn villager_pose(
     moment: &Moment,
     field: bool,
@@ -1343,57 +1362,63 @@ pub fn villager_pose(
     let still = !matches!(moment.pose, Pose::Walk | Pose::Carry);
     let breathing = cast::Pose {
         bob: breath(seconds, id),
+        look: glance(seconds, id),
+        shut: blink(seconds, id),
         ..cast::Pose::REST
+    };
+    // The hand that speaks marks the words, and the head goes with it.
+    let word = [0.0, 0.6, 0.2, 1.0, 0.4, 0.0][beat(seconds, id, 5.0) as usize / 2];
+    let speech = cast::Pose {
+        arms: cast::Arms::Gesture,
+        swing: word,
+        nod: 0.1 * word,
+        turn: 0.08,
+        look: 0.0,
+        ..breathing
     };
     // What they are doing, where the activity has a gesture of its own.
     match act {
         Act::Converse if still && moment.pose != Pose::Celebrate => {
-            return cast::Pose {
-                arms: if speaking(seconds, id) {
-                    cast::Arms::Gesture
-                } else {
-                    cast::Arms::Swing
-                },
+            return if speaking(seconds, id) {
+                speech
+            } else {
                 // The listener nods.
-                bob: if speaking(seconds, id) {
-                    breath(seconds, id)
-                } else {
-                    0.12 * ((stepped(seconds) * 3.0) as usize % 2) as f32
-                },
-                ..cast::Pose::REST
+                cast::Pose {
+                    nod: 0.16 * ((stepped(seconds) * 3.0) as usize % 2) as f32,
+                    look: 0.0,
+                    ..breathing
+                }
             };
         }
         Act::Quarrel if still => {
-            return cast::Pose {
-                arms: if speaking(seconds * 1.6, id) {
-                    cast::Arms::RightUp
-                } else {
-                    cast::Arms::Gesture
-                },
-                bob: 0.1,
-                ..cast::Pose::REST
+            return if speaking(seconds * 1.6, id) {
+                gestures::arguing(beat(seconds, id, 9.0))
+            } else {
+                // The other draws back and spreads a hand: what are you telling me.
+                cast::Pose {
+                    bow: -0.1,
+                    ..speech
+                }
             };
         }
         Act::Buy if still => {
             // The coin out, then a bite of what it bought.
             let eating = ((stepped(seconds) * 0.5) as usize + id).is_multiple_of(3);
-            return cast::Pose {
-                arms: if eating {
-                    cast::Arms::Mouth
-                } else {
-                    cast::Arms::Offer
-                },
-                ..breathing
+            return if eating {
+                gestures::eating(beat(seconds, id, 5.0))
+            } else {
+                gestures::buying(beat(seconds, id, 5.0))
             };
         }
         Act::Sell if still => {
-            return cast::Pose {
-                arms: if talking(seconds, id) {
-                    cast::Arms::Offer
-                } else {
-                    cast::Arms::Gesture
-                },
-                ..breathing
+            return if talking(seconds, id) {
+                cast::Pose {
+                    arms: cast::Arms::Offer,
+                    bow: 0.12,
+                    ..breathing
+                }
+            } else {
+                speech
             };
         }
         Act::Dance if !still => {
@@ -1402,115 +1427,87 @@ pub fn villager_pose(
                 stride: stride * 0.6,
                 bob: if stride == 0.0 { 0.6 } else { 0.1 },
                 arms: cast::Arms::BothUp,
+                // The arms and the shoulders go from side to side with the feet.
+                swing: 0.35 * stride.abs(),
+                turn: 0.3 * stride,
+                nod: -0.1,
                 ..cast::Pose::REST
             };
         }
         Act::Gather if still => {
-            return cast::Pose {
-                arms: if talking(seconds, id) {
-                    cast::Arms::Gesture
-                } else {
-                    cast::Arms::Swing
-                },
-                ..breathing
+            return if talking(seconds, id) {
+                speech
+            } else {
+                breathing
             };
         }
         Act::Run if !still => {
             return cast::Pose {
                 stride,
                 bob: if stride == 0.0 { 0.7 } else { 0.15 },
+                // Running, the body goes ahead of the feet.
+                bow: 0.24,
+                nod: -0.12,
+                turn: 0.2 * stride,
                 ..cast::Pose::REST
             };
         }
         Act::Kneel if still => {
-            return cast::Pose {
-                kneel: true,
-                arms: cast::Arms::Pray,
-                ..cast::Pose::REST
-            };
+            return gestures::praying(beat(seconds, id, 2.0));
         }
         Act::Read if still => {
-            return cast::Pose {
-                sit: true,
-                arms: cast::Arms::Read,
-                ..cast::Pose::REST
-            };
+            return gestures::reading(beat(seconds, id, 2.0));
         }
         Act::Perch if still => {
             return cast::Pose {
                 perch: true,
                 bob: 1.0 + breath(seconds, id),
-                ..cast::Pose::REST
+                ..breathing
             };
         }
         Act::Sit if still && moment.pose == Pose::Idle => {
-            return cast::Pose {
-                sit: true,
-                ..cast::Pose::REST
-            };
+            return gestures::resting(beat(seconds, id, 1.5));
         }
         Act::Craft if still => {
             let step = (stepped(seconds) * STEPS) as usize + id * 5;
             return cast::Pose::at(6 + (step % 6) as u32, true);
         }
         Act::Preach if still => {
-            return cast::Pose {
-                arms: if talking(seconds, id) {
-                    cast::Arms::BothUp
-                } else {
-                    cast::Arms::Gesture
-                },
-                ..breathing
+            return if talking(seconds, id) {
+                cast::Pose {
+                    arms: cast::Arms::BothUp,
+                    swing: 0.5 * word,
+                    nod: -0.2,
+                    ..breathing
+                }
+            } else {
+                speech
             };
         }
         _ => {}
     }
-    let walking = cast::Pose {
-        stride,
-        bob: if stride == 0.0 { 0.35 } else { 0.0 },
-        ..cast::Pose::REST
-    };
-    let arms = |arms| cast::Pose {
-        arms,
-        ..cast::Pose::REST
-    };
     match moment.pose {
-        Pose::Walk => walking,
-        Pose::Carry => cast::Pose {
-            load: true,
+        Pose::Walk => cast::Pose {
+            shut: blink(seconds, id),
             ..walking
         },
+        Pose::Carry => gestures::laden(walking),
         Pose::Idle if field => {
             let step = (stepped(seconds) * STEPS) as usize + id * 5;
             cast::Pose::at(6 + (step % 6) as u32, true)
         }
-        // Nobody stands like a statue: a person at rest breathes, and one in conversation
-        // speaks with a hand, every so often and never in time with their neighbour.
-        Pose::Idle => cast::Pose {
-            bob: breath(seconds, id),
-            ..cast::Pose::REST
-        },
-        Pose::Social => cast::Pose {
-            bob: breath(seconds, id),
-            arms: if talking(seconds, id) {
-                cast::Arms::Gesture
-            } else {
-                cast::Arms::Swing
-            },
-            ..cast::Pose::REST
-        },
-        Pose::Argue => arms(cast::Arms::RightUp),
-        Pose::Celebrate => arms(cast::Arms::BothUp),
-        Pose::Grieve => arms(cast::Arms::Face),
-        Pose::Eat => arms(cast::Arms::Mouth),
-        Pose::Ill => cast::Pose {
-            sit: true,
-            ..cast::Pose::REST
-        },
-        Pose::Sleep => cast::Pose {
-            lie: true,
-            ..cast::Pose::REST
-        },
+        // Nobody stands like a statue: a person at rest breathes, blinks and looks about, and
+        // one in conversation speaks with a hand, every so often and never in time with their
+        // neighbour.
+        Pose::Idle => breathing,
+        Pose::Social if talking(seconds, id) => speech,
+        Pose::Social => breathing,
+        Pose::Argue => gestures::arguing(beat(seconds, id, 9.0)),
+        Pose::Celebrate => gestures::celebrating(beat(seconds, id, 12.0)),
+        Pose::Grieve => gestures::grieving(beat(seconds, id, 4.0)),
+        Pose::Eat => gestures::eating(beat(seconds, id, 5.0)),
+        Pose::Ill => gestures::ailing(beat(seconds, id, 3.0)),
+        Pose::Sleep => gestures::asleep(beat(seconds, id, 3.0)),
     }
 }
 

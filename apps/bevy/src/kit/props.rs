@@ -538,26 +538,29 @@ fn stall(b: &mut Builder) {
         b.beam([x, 0.0, 0.045], [x, 0.09, 0.045], 0.006, pole);
     }
     let stripes = 6;
+    // The free edge of the awning lifts in the wind, a ripple that runs along it.
+    let gust = |b: &Builder, x: f32| 0.0035 * b.wave(x * 5.0);
     for k in 0..stripes {
         let x0 = -0.07 + 0.14 * k as f32 / stripes as f32;
         let x1 = -0.07 + 0.14 * (k + 1) as f32 / stripes as f32;
         let color = if k % 2 == 0 { red } else { white };
+        let (g0, g1) = (gust(b, x0), gust(b, x1));
         card(
             b,
             &[
                 [x0, back.1, back.0],
                 [x1, back.1, back.0],
-                [x1, fore.1, fore.0],
-                [x0, fore.1, fore.0],
+                [x1, fore.1 + g1, fore.0],
+                [x0, fore.1 + g0, fore.0],
             ],
             color,
         );
         card(
             b,
             &[
-                [x0, fore.1, fore.0],
-                [x1, fore.1, fore.0],
-                [(x0 + x1) / 2.0, fore.1 - 0.014, fore.0],
+                [x0, fore.1 + g0, fore.0],
+                [x1, fore.1 + g1, fore.0],
+                [(x0 + x1) / 2.0, fore.1 - 0.014 + g0, fore.0 + 2.0 * g1],
             ],
             color,
         );
@@ -638,8 +641,12 @@ fn well(b: &mut Builder) {
     );
     b.beam([-0.04, 0.075, 0.0], [0.04, 0.075, 0.0], 0.006, ends);
     b.beam([0.04, 0.075, 0.0], [0.05, 0.065, 0.0], 0.004, post);
-    b.beam([0.0, 0.075, 0.0], [0.0, 0.057, 0.0], 0.002, rope);
-    tools::bucket(b, &Frame::at([0.0, 0.04, 0.0], U * 0.85, 0.0, 0.0));
+    // The bucket hangs over the mouth and swings a little on its rope.
+    let swing = 0.12 * b.wave(0.0);
+    let hung = [0.0, 0.075, 0.0];
+    let below = |down: f32| [0.0, hung[1] - down * swing.cos(), -down * swing.sin()];
+    b.beam(hung, below(0.018), 0.002, rope);
+    tools::bucket(b, &Frame::at(below(0.035), U * 0.85, swing, 0.0));
     // A coping of darker stone round the mouth, a full bucket left on the ground, and the
     // green that grows where water is spilled every day.
     Drum::new([0.0, h - 0.0062, 0.0], [0.0432, 0.0432], 0.0062, 10).draw(b, rim, None);
@@ -898,8 +905,18 @@ fn brazier(b: &mut Builder) {
     let embers = b.color("lava_dark");
     Drum::new([0.0, 0.035, 0.0], [0.012, 0.026], 0.018, 8).draw(b, iron, Some(embers));
     b.cone([0.0, 0.053, 0.0], 0.018, 0.008, 7, coals, 0.0);
-    b.cone([0.0, 0.058, 0.0], 0.008, 0.026, 5, coals, 0.2);
-    b.cone([0.008, 0.056, 0.005], 0.005, 0.016, 4, coals, 0.9);
+    // Two low flames that leap out of step, and a spark that goes up from them.
+    super::disasters::flame(b, [-0.002, 0.056, -0.002], 0.4, 0.0);
+    super::disasters::flame(b, [0.008, 0.055, 0.005], 0.24, 0.45);
+    let up = b.phase();
+    let spark = crate::surface::airy(b.color("pale_gold"));
+    b.crown(
+        [0.004 + 0.012 * up * up, 0.078 + 0.03 * up, 0.002],
+        0.0022 * (1.0 - 0.8 * up),
+        0.003,
+        spark,
+        0.0,
+    );
     // Lumps of coal dark against the glow, a rolled rim, a ring to steady the legs and a poker.
     for (k, (x, z)) in [
         (0.012, -0.006),
