@@ -1,35 +1,23 @@
 # STRATA — progress log
 
-## Un cielo que funciona, y las texturas y luces en todos los modelos (2026-12-26)
+## Por qué baja la alfabetización con `indexation`: no baja nadie, hay más gente
 
-**Por qué.** Diego pidió llevar los doce efectos a todos los gráficos y un cielo con sol, luna, estrellas y astronomía al que
-sigan todos. Solo cambia la vista: no hay reglas, dados ni partidas guardadas nuevas.
+**Pregunta de Diego.** Con la moneda por cabeza la alfabetización era la única cifra que empeoraba (431 → 389 ‰ de
+mediana en 100 semillas; 404 → 341 en 24).
 
-**Construido.**
-- **El cielo** (`sky.rs`, `shaders/sky.wesl`; explicado en `docs/MODELOS.md`): sol con estaciones, luna con fases, eclipses,
-  estrellas que giran, Vía Láctea y tres planetas, calculados con la fecha de la isla.
-- **La luz sale del cielo.** La única luz es el sol o la luna, y sombras, relieve, brillos, bordes, luz a través, cáusticas y
-  niebla la siguen. A mediodía el aspecto es el de antes. De noche se encienden las ventanas.
-- **Mirar arriba** (Re Pág, Av Pág o botón derecho); está en la guía. Capturas: `--hora`, `--mirar` y `--rumbo`.
-- **Efectos en todo**: ríos y lagos también reflejan y tienen cáusticas; las piezas redondas de árboles, objetos, edificios y
-  sombreros son lisas y los bloques tienen el canto matado; las láminas enseñan los materiales sin desenfoque ni niebla.
+**Descartado, midiendo.** (1) Un coste fijo: aprender a leer no cuesta monedas; las únicas reservas en `verbs.json` son
+las de ayudar (100) y darse un gusto (150). (2) Que se estudie menos: 10 semillas, por década, adultos que estudian
+20-22 ‰ con y sin la capa; oficios de fe 163 y 164 ‰; habilidad de fe por adulto igual. (3) Que los hogares, al tener más,
+gasten en vez de estudiar: en hogares con más de 150 monedas estudia el 18 ‰ sin la capa y el 20 ‰ con ella.
 
-**Corregido.**
-- Una raya cruzaba el mar: a más de unas 24 unidades la tinta tomaba por contorno el agua vista casi de canto y la pintaba
-  entera de oscuro. Ahora descuenta lo que la propia superficie se aleja (`running` en `toon.wesl`).
-- El espejo del mar recortaba el cielo: quitaba lo sumergido inclinando el plano cercano, y eso inclinaba también el lejano. Ahora lo
-  quita el sombreador.
+**Lo que es.** En las 50 semillas de `docs/audit/game_map_all*_2026-12-26c.json`, semilla a semilla: la proporción baja
+de 390 a 369 ‰ de media (−21, error típico 9), pero el número de lectores es el mismo: 971 contra 950 (−21, error típico
+26, indistinguible de cero), con 110 habitantes más (2 469 → 2 579). La capa evita muertes de hambre, que son de hogares
+pobres donde se lee menos (151 ‰ contra 192 ‰ en el resto), y esos vecinos de más cuentan en el denominador. La mediana
+exagera la caída porque la distribución es ancha (cuartiles 269-404-477 contra 272-355-441): la media baja 21, la
+mediana 49.
 
-**Pruebas que cambian, y por qué.**
-- `the_hour_only_shows_while_the_clock_is_paused` se retira: la hora se escondía en marcha porque parpadeaba. La sustituye
-  `the_sky_keeps_a_slow_day_whatever_the_speed_of_the_game`, que comprueba que no hay saltos a ninguna velocidad.
-- La prueba del plano cercano del espejo se retira con ese plano; queda la que comprueba que el ojo del espejo está bajo el agua.
-- La de los tocones mide superficie y no vértices: un tocón redondo tiene más vértices que antes y sigue siendo pequeño.
-- La del mar cuenta también ríos y lagos, que ahora van en la misma malla.
+**Decisión.** No se toca ninguna regla: no hay nada roto. Si se quiere que la isla lea más, la palanca es la escuela de
+los pueblos rezagados (Cenizal y Puerto se quedan en 0-28 % en la semilla 7 con las dos reglas), no la moneda.
 
-**Comprobado.** 684 pruebas en 87 programas, ninguna falla; `fmt` y `clippy` limpios. El eclipse calculado para el día 868 sale ese día en
-su sitio. Rehechas las 19 láminas del catálogo; las de cerca y los bucles animados son aún de antes.
-
-**Límites.** La hora que se ve es la del cielo (un día cada tres minutos), no la de la simulación. Las ventanas se encienden todas a la
-vez, sin mirar si hay alguien. Solo se ha dibujado con una GPU por software: falta medir la velocidad en una tarjeta de verdad y
-abrirlo en el navegador.
+## Ciclos del clima: los años secos llegan juntos (capa `climate`, bandera 27; fuera del juego y de «all»)
