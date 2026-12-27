@@ -75,6 +75,7 @@ impl Default for Sound {
     }
 }
 
+/// What has to sound.
 pub struct SoundPlugin;
 
 impl Plugin for SoundPlugin {
@@ -90,6 +91,14 @@ impl Plugin for SoundPlugin {
         );
         // Before the panels and the island read the press.
         app.add_systems(PreUpdate, press_switch.after(bevy::input::InputSystems));
+    }
+}
+
+/// What plays it. Apart, because it needs the game's own audio, which a test does not have.
+pub struct SpeakersPlugin;
+
+impl Plugin for SpeakersPlugin {
+    fn build(&self, app: &mut App) {
         speakers::plug(app);
     }
 }
