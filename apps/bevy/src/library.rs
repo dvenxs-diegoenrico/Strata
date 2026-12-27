@@ -1,0 +1,228 @@
+//! Every shape once. A shape (a model of the kit in one coat, at one drawing of its loop) is made
+//! the first time something needs it and kept as one mesh; every copy on the island is an entity
+//! that points to it, so the card draws the copies together and nothing is sent to it again.
+//! What moves changes which drawing it points to, instead of being built and sent anew.
+use std::collections::BTreeMap;
+
+use bevy::prelude::*;
+
+use crate::camera::Orbit;
+use crate::look::ToonMaterial;
+use crate::pack::pack;
+use crate::relief::ReliefMesh;
+use crate::scenery::Point;
+
+/// The shapes made so far, by name. The name says everything the shape depends on.
+#[derive(Resource, Default)]
+pub struct Library {
+    shapes: BTreeMap<String, Handle<Mesh>>,
+}
+
+impl Library {
+    /// The shape called `name`, made now if nobody had asked for it. `None` for one with nothing
+    /// to draw.
+    pub fn shape(
+        &mut self,
+        meshes: &mut Assets<Mesh>,
+        name: &str,
+        make: impl FnOnce() -> ReliefMesh,
+    ) -> Option<Handle<Mesh>> {
+        if let Some(handle) = self.shapes.get(name) {
+            return Some(handle.clone()).filter(|handle| *handle != Handle::default());
+        }
+        let made = make();
+        let handle = if made.positions.is_empty() {
+            Handle::default()
+        } else {
+            meshes.add(pack(made))
+        };
+        self.shapes.insert(name.to_string(), handle.clone());
+        Some(handle).filter(|handle| *handle != Handle::default())
+    }
+
+    /// Lets go of the shapes that nothing on the island shows any more, such as those of an era
+    /// gone by. For when the island changes, not for every drawing: it looks at all of them.
+    pub fn tidy(&mut self) {
+        self.shapes.retain(|_, handle| match handle {
+            Handle::Strong(kept) => std::sync::Arc::strong_count(kept) > 1,
+            Handle::Uuid(..) => true,
+        });
+    }
+
+    pub fn len(&self) -> usize {
+        self.shapes.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.shapes.is_empty()
+    }
+}
+
+/// One copy of a shape on the island.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Copy {
+    pub shape: Handle<Mesh>,
+    pub place: Transform,
+}
+
+impl Copy {
+    /// Set down as `kit::place_scaled` sets a model down, which turns the other way from Bevy.
+    pub fn at(shape: Handle<Mesh>, at: Point, yaw: f32, scale: f32) -> Self {
+        Self {
+            shape,
+            place: Transform::from_translation(Vec3::from_array(at))
+                .with_rotation(Quat::from_rotation_y(-yaw))
+                .with_scale(Vec3::splat(scale)),
+        }
+    }
+}
+
+/// The entities that show one kind of thing. It keeps them from one drawing to the next and
+/// touches only those whose shape or place changed.
+#[derive(Default)]
+pub struct Cast {
+    on: Vec<(Entity, Copy)>,
+}
+
+impl Cast {
+    /// Shows exactly `wanted`, each with the marker `kind`. Copies are matched by their order.
+    pub fn show<K: Component + Clone>(
+        &mut self,
+        commands: &mut Commands,
+        kind: &K,
+        material: &Handle<ToonMaterial>,
+        wanted: impl IntoIterator<Item = Copy>,
+    ) {
+        let mut count = 0;
+        for copy in wanted {
+            match self.on.get_mut(count) {
+                Some((entity, shown)) => {
+                    if shown.shape != copy.shape {
+                        commands.entity(*entity).insert(Mesh3d(copy.shape.clone()));
+                    }
+                    if shown.place != copy.place {
+                        commands.entity(*entity).insert(copy.place);
+                    }
+                    *shown = copy;
+                }
+                None => {
+                    let entity = commands
+                        .spawn((
+                            kind.clone(),
+                            Mesh3d(copy.shape.clone()),
+                            MeshMaterial3d(material.clone()),
+                            copy.place,
+                        ))
+                        .id();
+                    self.on.push((entity, copy));
+                }
+            }
+            count += 1;
+        }
+        for (entity, _) in self.on.drain(count..) {
+            commands.entity(entity).despawn();
+        }
+    }
+
+    pub fn len(&self) -> usize {
+        self.on.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.on.is_empty()
+    }
+}
+
+/// The ground the camera is looking at. What lies outside need not move: nobody would see it.
+#[derive(Clone, Copy, Debug)]
+pub struct Gaze {
+    centre: Vec2,
+    reach: f32,
+}
+
+impl Gaze {
+    /// How far round its focus a camera sees things move, for each unit it stands away.
+    const SPREAD: f32 = 1.6;
+
+    pub fn of(orbit: &Orbit) -> Self {
+        Self {
+            centre: orbit.focus.xz(),
+            reach: orbit.distance * Self::SPREAD + 1.0,
+        }
+    }
+
+    pub fn holds(&self, at: Point) -> bool {
+        self.centre.distance_squared(Vec2::new(at[0], at[2])) <= self.reach * self.reach
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::kit;
+    use crate::palette::Palette;
+    use bevy::ecs::world::CommandQueue;
+
+    #[derive(Component, Clone)]
+    struct Kind;
+
+    fn sheep(palette: &Palette) -> ReliefMesh {
+        kit::build(kit::find("animal_sheep").unwrap(), palette).0
+    }
+
+    #[test]
+    fn a_shape_is_made_once_and_let_go_when_nothing_shows_it() {
+        let palette = Palette::load().unwrap();
+        let (mut library, mut meshes) = (Library::default(), Assets::<Mesh>::default());
+        let first = library.shape(&mut meshes, "sheep", || sheep(&palette));
+        let again = library.shape(&mut meshes, "sheep", || panic!("made twice"));
+        assert!(first.is_some() && first == again);
+        assert_eq!(meshes.len(), 1);
+        assert_eq!(library.shape(&mut meshes, "air", ReliefMesh::default), None);
+        assert_eq!(
+            library.shape(&mut meshes, "air", || panic!("made twice")),
+            None
+        );
+        library.tidy();
+        assert!(library.shapes.contains_key("sheep"));
+        drop((first, again));
+        library.tidy();
+        assert!(!library.shapes.contains_key("sheep"));
+    }
+
+    #[test]
+    fn a_copy_stands_where_the_kit_would_have_built_it() {
+        let palette = Palette::load().unwrap();
+        let part = sheep(&palette);
+        let mut built = ReliefMesh::default();
+        kit::place_scaled(&mut built, &part, [3.0, 0.4, -2.0], 0.8, 0.7);
+        let copy = Copy::at(Handle::default(), [3.0, 0.4, -2.0], 0.8, 0.7);
+        for (p, q) in part.positions.iter().zip(&built.positions) {
+            let there = copy.place.transform_point(Vec3::from_array(*p));
+            assert!(there.distance(Vec3::from_array(*q)) < 1e-5, "{there} {q:?}");
+        }
+    }
+
+    #[test]
+    fn a_cast_keeps_its_entities_and_drops_the_ones_left_over() {
+        let mut world = World::new();
+        let mut cast = Cast::default();
+        let material = Handle::default();
+        let copy = |x: f32| Copy::at(Handle::default(), [x, 0.0, 0.0], 0.0, 1.0);
+        let mut show = |world: &mut World, xs: &[f32]| {
+            let mut queue = CommandQueue::default();
+            let mut commands = Commands::new(&mut queue, world);
+            cast.show(&mut commands, &Kind, &material, xs.iter().map(|&x| copy(x)));
+            queue.apply(world);
+            cast.on
+                .iter()
+                .map(|(entity, _)| *entity)
+                .collect::<Vec<_>>()
+        };
+        let three = show(&mut world, &[1.0, 2.0, 3.0]);
+        let two = show(&mut world, &[1.0, 5.0]);
+        assert_eq!(three[..2], two[..]);
+        assert!(world.get_entity(three[2]).is_err());
+        assert_eq!(world.get::<Transform>(two[1]).unwrap().translation.x, 5.0);
+    }
+}

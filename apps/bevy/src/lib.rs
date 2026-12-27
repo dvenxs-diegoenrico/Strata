@@ -17,10 +17,12 @@ pub mod hd2d;
 pub mod hud;
 pub mod icons;
 pub mod kit;
+pub mod library;
 pub mod life;
 pub mod look;
 pub mod mirror;
 pub mod names;
+pub mod pack;
 pub mod palette;
 pub mod panels;
 pub mod people;
@@ -75,6 +77,7 @@ impl Plugin for StrataPlugin {
                 atlas,
                 image: Handle::default(),
             })
+            .init_resource::<library::Library>()
             .insert_resource(Sim::new(self.seed))
             .insert_resource(SimClock::default())
             .insert_resource(folk)
