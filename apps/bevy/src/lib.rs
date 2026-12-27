@@ -111,6 +111,8 @@ impl Plugin for StrataPlugin {
                         hud::speed_keys
                             .run_if(game::title_closed)
                             .run_if(panels::not_typing),
+                        // Before the rest: a press on it is not one on the island behind.
+                        hud::press_time,
                         panels::panel_keys,
                         game::title_keys,
                         // Before the rest: a press on a warning is not one on the island behind.
@@ -120,6 +122,7 @@ impl Plugin for StrataPlugin {
                         plan::hold_founding,
                         game::title_clicks,
                         preview::preview_world,
+                        sim::forget_the_last_world,
                         // Before the clock: it stops a finished game, and play has to be seen here.
                         ending::show_ending.run_if(game::running),
                         sim::advance_sim.run_if(game::running),
@@ -142,6 +145,7 @@ impl Plugin for StrataPlugin {
                         woods::show_woods,
                         people::show_people,
                         hud::update_status,
+                        hud::draw_time,
                         panels::draw_panels,
                         plan::mark_tiles,
                         game::draw_title,
