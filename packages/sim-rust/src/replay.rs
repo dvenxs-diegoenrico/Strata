@@ -143,7 +143,7 @@ const FORCE_TAG: u8 = 214;
 const NAME_TAG: u8 = 215;
 const DISMISS_TAG: u8 = 216;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
-pub const MAX_SAVE_BYTES: usize = format2::HEADER_BYTES + 4 + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
+pub const MAX_SAVE_BYTES: usize = format2::HEADER_BYTES + 8 + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Order {
@@ -641,6 +641,8 @@ struct Save<'a> {
     credit: bool,
     /// Decisions; only layout 2 can record it.
     choices: bool,
+    /// Necessity; only layout 2 can record it.
+    necessity: bool,
     /// Hands and posts; only layout 2's second flag word can record them.
     hands: bool,
     posts: bool,
@@ -801,6 +803,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         diet: false,
         credit: false,
         choices: false,
+        necessity: false,
         hands: false,
         posts: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
@@ -850,6 +853,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         diet,
         credit,
         choices,
+        necessity,
         hands,
         posts,
         revision,
@@ -988,6 +992,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             diet,
             credit,
             choices,
+            necessity,
             hands,
             posts,
         };

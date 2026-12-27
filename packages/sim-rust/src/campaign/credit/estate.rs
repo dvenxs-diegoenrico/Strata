@@ -27,6 +27,7 @@ impl Campaign {
             return;
         }
         self.lending.barred.remove(&home);
+        self.deposit_inherited(home, heir);
         let mut loans = std::mem::take(&mut self.lending.loans);
         for loan in loans
             .iter_mut()
@@ -53,6 +54,7 @@ impl Campaign {
             return;
         }
         self.lending.fit(self.homes.len());
+        self.deposit_inherited(from, Some(to));
         if let Some(until) = self.lending.barred.remove(&from) {
             let barred = self.lending.barred.entry(to).or_insert(0);
             *barred = (*barred).max(until);

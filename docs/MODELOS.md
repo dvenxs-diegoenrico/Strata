@@ -502,6 +502,16 @@ encienden las ventanas de cristal y el fuego conserva su color. Con `--hd no` y 
 
 **Mirar arriba**: Re Pág y Av Pág, o arrastrar con el botón derecho.
 
+## Las escenas de una vida
+
+`apps/bevy/src/seats/` monta de cerca lo que vive la persona seguida. Una escena (`Set`) es una lista de objetos (`Prop`), de personas con
+su gesto (`Actor`) y un encuadre (`Eye`); las medidas son las del kit, a escala 6. Los muebles (`furniture/`) y las habitaciones (`room.rs`)
+tienen una forma por era y solo usan colores de la paleta. Para añadir una: una función en `seats/life/`, su nombre en `Scene` y, si es de
+una actividad, su línea en `Scene::of_activity`; las pruebas miran el resto.
+
+Para verlas: `--captura casa.png --panel vida --escena casa [--era 1-7] [--dias N] [--hora H]`. Claves: `despedida duelo boda nacimiento
+enfermedad campo puesto taller oficio enfermos descanso paseo vecinos ayuda compras capilla estudio discusion juego escuela patio casa`.
+
 ## Cómo verlos
 
 ```sh

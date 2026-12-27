@@ -13,7 +13,7 @@
 //! Words, little-endian, after the 8-byte magic: ruleset, seed, founders, tick, layer flags,
 //! extra flags, era fingerprint, balance revision, rules fingerprint (2), state digest (2) and,
 //! only in games longer than 100 years (`LENGTH`), their last month, and only when the first flag
-//! word says so (`MORE_FLAGS`), a second flag word. Then
+//! word says so (`MORE`), a second flag word. Then
 //! 9-byte command records and the 8-byte checksum, as in the old layout.
 
 use super::{
@@ -80,13 +80,15 @@ const DIET: u32 = 1 << 28;
 const CREDIT: u32 = 1 << 29;
 /// Decisions (`CampaignOptions::choices`).
 const CHOICES: u32 = 1 << 30;
-/// Another flag word follows the header (after the last month of a long game, if any).
-const MORE_FLAGS: u32 = 1 << 31;
-/// Second flag word. Bit 0 is spoken for by a layer on another branch. Hands and posts
-/// (`CampaignOptions::hands`, `CampaignOptions::posts`).
+/// Another flag word follows the header (after the last month of a long game, if any): the
+/// first word is full.
+const MORE: u32 = 1 << 31;
+/// Second flag word. Necessity (`CampaignOptions::necessity`).
+const NECESSITY: u32 = 1;
+/// Hands and posts (`CampaignOptions::hands`, `CampaignOptions::posts`).
 const HANDS: u32 = 1 << 1;
 const POSTS: u32 = 1 << 2;
-const KNOWN_MORE: u32 = HANDS | POSTS;
+const KNOWN_MORE: u32 = NECESSITY | HANDS | POSTS;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS
@@ -119,7 +121,7 @@ const KNOWN_EXTRA: u32 = TRAITS
     | DIET
     | CREDIT
     | CHOICES
-    | MORE_FLAGS;
+    | MORE;
 
 /// Whether a loaded save rebuilt the world it was saved in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -202,8 +204,10 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.diet_enabled(), DIET)
         | bit(campaign.credit_enabled(), CREDIT)
         | bit(campaign.choices_enabled(), CHOICES);
-    let more = bit(campaign.hands_enabled(), HANDS) | bit(campaign.posts_enabled(), POSTS);
-    let extra = extra | bit(more != 0, MORE_FLAGS);
+    let more = bit(campaign.necessity_enabled(), NECESSITY)
+        | bit(campaign.hands_enabled(), HANDS)
+        | bit(campaign.posts_enabled(), POSTS);
+    let extra = extra | bit(more != 0, MORE);
     let era = campaign
         .era_bundle()
         .map_or(0, |(_, fingerprint)| fingerprint);
@@ -281,14 +285,17 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         (LONG_END_MONTH, records)
     };
     // The second flag word, in saves whose first one says so. A save never writes an empty one.
-    let (more, records) = if extra & MORE_FLAGS == 0 {
+    let (more, records) = if extra & MORE == 0 {
         (0, records)
     } else {
-        records
+        let (more, records) = records
             .split_at_checked(4)
-            .map(|(more, records)| (word(more), records))
-            .filter(|&(more, _)| more != 0 && more & !KNOWN_MORE == 0)
-            .ok_or("La partida pertenece a otra versión de la simulación.")?
+            .ok_or("La partida pertenece a otra versión de la simulación.")?;
+        let more = word(more);
+        if more == 0 || more & !KNOWN_MORE != 0 {
+            return Err("La partida pertenece a otra versión de la simulación.");
+        }
+        (more, records)
     };
     if !records.len().is_multiple_of(ORDER_BYTES) {
         return Err("Archivo de partida inválido.");
@@ -329,6 +336,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         diet: extra & DIET != 0,
         credit: extra & CREDIT != 0,
         choices: extra & CHOICES != 0,
+        necessity: more & NECESSITY != 0,
         hands: more & HANDS != 0,
         posts: more & POSTS != 0,
         revision,

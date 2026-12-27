@@ -190,20 +190,20 @@ impl Campaign {
         let wood: [i32; MAX_TOWNS] = std::array::from_fn(|town| self.wood_warmth(town));
         for &id in &world.living {
             let person = &world.people[id];
-            let resident = &mut self.lives[id];
-            if self.day % DAYS_PER_WEEK != resident.offset {
+            if self.day % DAYS_PER_WEEK != self.lives[id].offset {
                 continue;
             }
+            // The hunger that moves the choice: their own, or their household's (necessity).
+            let felt = self.felt_hunger(id);
+            let comfort = wood[person.town] - self.forced_toll(person.town, id);
+            let resident = &mut self.lives[id];
             let age = person.age(self.day / DAYS_PER_MONTH);
             let stage = life().stage(age);
             for (need, decay) in resident.needs.iter_mut().zip([0, 21, 14, 14, 7]) {
                 *need = need.saturating_sub(decay);
             }
-            let warmth = i32::from(resident.needs[3]) + wood[person.town]
-                - self.forced_toll(person.town, id);
-            let resident = &mut self.lives[id];
-            resident.needs[3] = warmth.clamp(0, 255) as u8;
-            resident.needs[0] = 255 - resident.hunger * 2;
+            resident.needs[3] = (i32::from(resident.needs[3]) + comfort).clamp(0, 255) as u8;
+            resident.needs[0] = 255 - felt * 2;
             for (_, opinion) in &mut resident.opinions {
                 *opinion -= opinion.signum();
             }

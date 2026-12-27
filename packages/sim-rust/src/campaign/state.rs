@@ -159,6 +159,9 @@ pub struct CampaignOptions {
     /// Decisions (`data/people/years.json`, `data/people/moments.json`): each year and each
     /// crossroads is decided by a person, and the player answers for the one they follow.
     pub choices: bool,
+    /// Necessity (`data/world/necessity.json`): people feel their household's hunger when they
+    /// choose what to do.
+    pub necessity: bool,
     /// Hands (`data/world/hands.json`): each town's workers are shared among fields, sea, woods,
     /// works and watch, and its ruler moves them.
     pub hands: bool,
@@ -204,10 +207,7 @@ impl CampaignOptions {
         economy: true,
         traits: true,
         codes: true,
-        era_rules: false,
         discoveries: true,
-        land: false,
-        offices: false,
         later_eras: true,
         letters: true,
         politics: true,
@@ -219,20 +219,13 @@ impl CampaignOptions {
         husbandry: true,
         wounds: true,
         largesse: true,
-        charters: false,
-        districts: false,
         empty_hamlets: true,
         indexation: true,
         ecology: true,
-        mint: false,
-        price_signal: false,
         diseases: true,
         climate: true,
         diet: true,
-        credit: false,
-        choices: false,
-        hands: false,
-        posts: false,
+        ..Self::NONE
     };
 }
 
@@ -494,6 +487,9 @@ impl World {
                 campaign.credit_turn_on();
             }
             campaign.choices_on = options.choices;
+            if options.necessity {
+                campaign.necessity_turn_on();
+            }
             campaign.hands_on = options.hands;
             campaign.posts_on = options.posts;
             campaign.diseases_on = options.diseases && campaign.epidemics_on;
@@ -528,57 +524,8 @@ mod tests {
 
     fn settled() -> World {
         let options = CampaignOptions {
-            careers: false,
-            trade: false,
             state: true,
-            justice: false,
-            rumors: false,
-            unrest: false,
-            polity: false,
-            council: false,
-            rebellion: false,
-            diplomacy: false,
-            migration: false,
-            funerals: false,
-            floods: false,
-            spoilage: false,
-            epidemics: false,
-            volcano: false,
-            fire: false,
-            damage: false,
-            aftermath: false,
-            economy: false,
-            traits: false,
-            era_rules: false,
-            discoveries: false,
-            land: false,
-            offices: false,
-            later_eras: false,
-            letters: false,
-            politics: false,
-            learned_health: false,
-            treasury: false,
-            posito: false,
-            hamlets: false,
-            building: false,
-            husbandry: false,
-            wounds: false,
-            largesse: false,
-            charters: false,
-            districts: false,
-            empty_hamlets: false,
-            indexation: false,
-            ecology: false,
-            mint: false,
-            price_signal: false,
-            diseases: false,
-            climate: false,
-            diet: false,
-            credit: false,
-            choices: false,
-            hands: false,
-            posts: false,
-            codes: false,
+            ..CampaignOptions::NONE
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS_PER_MONTH * 3 {

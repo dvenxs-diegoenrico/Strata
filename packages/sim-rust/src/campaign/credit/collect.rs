@@ -55,6 +55,7 @@ impl Campaign {
                 self.lending.totals.retired += back;
                 self.treasury[town] += amount - back;
             }
+            Lender::Bank(town) => self.lending.bank_vault[town] += amount,
         }
         loan.owed -= amount;
         self.lending.debt[loan.borrower] -= amount;
@@ -72,6 +73,7 @@ impl Campaign {
     fn lender_name(&self, world: &World, lender: Lender) -> String {
         match lender {
             Lender::Treasury(town) => format!("la tesorería de {}", TOWN_NAMES[town]),
+            Lender::Bank(town) => format!("el banco de {}", TOWN_NAMES[town]),
             Lender::Home(home) => self
                 .head(home)
                 .map_or_else(|| "su acreedor".into(), |id| world.people[id].name(id)),
@@ -107,7 +109,7 @@ impl Campaign {
         let debtor = self.head(loan.borrower);
         let creditor = match loan.lender {
             Lender::Home(home) => self.head(home),
-            Lender::Treasury(_) => None,
+            Lender::Treasury(_) | Lender::Bank(_) => None,
         };
         if let (Some(debtor), Some(creditor)) = (debtor, creditor) {
             change_opinion(
@@ -227,6 +229,7 @@ impl Campaign {
             self.events[event].text.clone_from(&text);
             world.log(text);
         }
+        self.monthly_bank(world);
         self.lending.earned_last = std::mem::take(&mut self.lending.earned);
         self.lending.earned.resize(self.homes.len(), 0);
     }

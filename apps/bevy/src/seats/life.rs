@@ -1,0 +1,268 @@
+//! The scenes of a life. What the followed person is going through decides which are shown: a
+//! wedding, a birth or a loss while it is recent, a sickbed while it lasts, what they do with
+//! their days, and home. Nothing is made up: who is there, what they do, what is on the table
+//! and what is in the chest are read from the world.
+
+use strata_sim::campaign::{Activity, Condition};
+
+use super::set::Set;
+use crate::kit::figures::Trade;
+
+mod days;
+mod home;
+mod props;
+mod seen;
+mod turns;
+
+pub use seen::Seen;
+
+/// How many days a wedding, a birth or a loss is what the life is about.
+pub const FRESH: u32 = 28;
+
+/// A moment of a life that can be seen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Scene {
+    /// The end: the grave, and who came.
+    Farewell,
+    Mourning,
+    Wedding,
+    Birth,
+    Sickbed,
+    // The days, one scene for each thing they can be spent on.
+    Field,
+    Stall,
+    Workshop,
+    Service,
+    Ward,
+    Rest,
+    Stroll,
+    Visit,
+    Help,
+    Market,
+    Prayer,
+    Study,
+    Quarrel,
+    Play,
+    School,
+    Chores,
+    /// The table, the hearth and whoever lives there.
+    Home,
+}
+
+impl Scene {
+    pub const ALL: [Scene; 22] = [
+        Self::Farewell,
+        Self::Mourning,
+        Self::Wedding,
+        Self::Birth,
+        Self::Sickbed,
+        Self::Field,
+        Self::Stall,
+        Self::Workshop,
+        Self::Service,
+        Self::Ward,
+        Self::Rest,
+        Self::Stroll,
+        Self::Visit,
+        Self::Help,
+        Self::Market,
+        Self::Prayer,
+        Self::Study,
+        Self::Quarrel,
+        Self::Play,
+        Self::School,
+        Self::Chores,
+        Self::Home,
+    ];
+
+    /// What the button that goes to it says.
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Farewell => "Despedida",
+            Self::Mourning => "Duelo",
+            Self::Wedding => "Boda",
+            Self::Birth => "Nacimiento",
+            Self::Sickbed => "Enfermedad",
+            Self::Field => "En el campo",
+            Self::Stall => "En el puesto",
+            Self::Workshop => "En el taller",
+            Self::Service => "En el oficio",
+            Self::Ward => "Con los enfermos",
+            Self::Rest => "Descanso",
+            Self::Stroll => "Paseo",
+            Self::Visit => "Con vecinos",
+            Self::Help => "Una mano",
+            Self::Market => "De compras",
+            Self::Prayer => "En la capilla",
+            Self::Study => "Estudio",
+            Self::Quarrel => "Discusión",
+            Self::Play => "Juego",
+            Self::School => "Escuela",
+            Self::Chores => "En el patio",
+            Self::Home => "En casa",
+        }
+    }
+
+    /// The name on the command line (`--escena`).
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Farewell => "despedida",
+            Self::Mourning => "duelo",
+            Self::Wedding => "boda",
+            Self::Birth => "nacimiento",
+            Self::Sickbed => "enfermedad",
+            Self::Field => "campo",
+            Self::Stall => "puesto",
+            Self::Workshop => "taller",
+            Self::Service => "oficio",
+            Self::Ward => "enfermos",
+            Self::Rest => "descanso",
+            Self::Stroll => "paseo",
+            Self::Visit => "vecinos",
+            Self::Help => "ayuda",
+            Self::Market => "compras",
+            Self::Prayer => "capilla",
+            Self::Study => "estudio",
+            Self::Quarrel => "discusion",
+            Self::Play => "juego",
+            Self::School => "escuela",
+            Self::Chores => "patio",
+            Self::Home => "casa",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|scene| scene.key() == key)
+    }
+
+    /// Where an activity is done, which for work depends on the trade.
+    pub fn of_activity(activity: Activity, trade: Trade) -> Self {
+        match activity {
+            Activity::Work | Activity::Thrift => match trade {
+                Trade::None => Self::Field,
+                Trade::Commerce => Self::Stall,
+                Trade::Craft => Self::Workshop,
+                Trade::Faith => Self::Service,
+                Trade::Medicine => Self::Ward,
+            },
+            Activity::Rest => Self::Rest,
+            Activity::Loaf => Self::Stroll,
+            Activity::Socialize => Self::Visit,
+            Activity::Help => Self::Help,
+            Activity::Spend => Self::Market,
+            Activity::Pray => Self::Prayer,
+            Activity::Study => Self::Study,
+            Activity::Quarrel => Self::Quarrel,
+            Activity::Play => Self::Play,
+            Activity::Learn => Self::School,
+            Activity::Chore => Self::Chores,
+        }
+    }
+}
+
+/// The scenes of these days, the most pressing first. A person's days are always there, and
+/// home is always the last.
+pub fn reel(seen: &Seen) -> Vec<Scene> {
+    if seen.life.death.is_some() {
+        return vec![Scene::Farewell];
+    }
+    let mut out = Vec::new();
+    if seen.lost().is_some() {
+        out.push(Scene::Mourning);
+    }
+    if seen.newborn().is_some() {
+        out.push(Scene::Birth);
+    }
+    if seen.just_married() {
+        out.push(Scene::Wedding);
+    }
+    let ill = seen.life.condition;
+    if ill.is_some() {
+        out.push(Scene::Sickbed);
+    }
+    // Nobody with a fever is out in the field; a bandaged arm does not stop a day's work.
+    if ill.is_none_or(|condition| condition == Condition::Wound) {
+        out.push(Scene::of_activity(seen.life.activity, seen.trade(seen.id)));
+    }
+    out.push(Scene::Home);
+    out
+}
+
+/// The scene as it is now.
+pub fn set(seen: &Seen, scene: Scene) -> Set {
+    match scene {
+        Scene::Home => home::table(seen),
+        Scene::Sickbed => home::sickbed(seen),
+        Scene::Birth => home::birth(seen),
+        Scene::Study => home::study(seen),
+        Scene::Rest => home::rest(seen),
+        Scene::Farewell | Scene::Mourning => turns::grave(seen, scene),
+        Scene::Wedding => turns::wedding(seen),
+        Scene::Field => days::field(seen),
+        Scene::Stall | Scene::Market => days::market(seen, scene == Scene::Stall),
+        Scene::Workshop => days::workshop(seen),
+        Scene::Service | Scene::Prayer => days::chapel(seen, scene == Scene::Service),
+        Scene::Ward => days::ward(seen),
+        Scene::School => days::school(seen),
+        Scene::Stroll => days::stroll(seen),
+        Scene::Visit | Scene::Quarrel => days::neighbours(seen, scene == Scene::Quarrel),
+        Scene::Help => days::help(seen),
+        Scene::Play => days::play(seen),
+        Scene::Chores => days::chores(seen),
+    }
+}
+
+/// A line under the title: what is to be seen, in words, with the names of who is there.
+pub fn caption(seen: &Seen, scene: Scene) -> String {
+    let name = |id: usize| seen.world.person(id).name(id);
+    let me = name(seen.id);
+    match scene {
+        Scene::Farewell => format!("Los suyos despiden a {me}."),
+        Scene::Mourning => match seen.lost() {
+            Some(lost) => format!("{me} llora a {}.", name(lost)),
+            None => format!("{me} visita a sus muertos."),
+        },
+        Scene::Wedding => match seen.partner() {
+            Some(partner) => format!("{me} y {} forman un hogar.", name(partner)),
+            None => format!("{me} celebra."),
+        },
+        Scene::Birth => match seen.newborn() {
+            Some(child) => format!("Ha nacido {}.", name(child)),
+            None => format!("{me} cuida de la cuna."),
+        },
+        Scene::Sickbed => match seen.life.condition {
+            Some(condition) => format!("{me} guarda cama: {}.", condition.name().to_lowercase()),
+            None => format!("{me} guarda cama."),
+        },
+        Scene::Home => {
+            let table = [
+                "No hay nada que comer.",
+                "Hay poco en la mesa.",
+                "Hay pan y guiso.",
+                "La mesa está llena.",
+            ][usize::from(seen.food())];
+            match seen.household().len() {
+                0 if seen.world.person(seen.id).female => format!("{me} vive sola. {table}"),
+                0 => format!("{me} vive solo. {table}"),
+                1 => format!("{me} y {} en casa. {table}", name(seen.household()[0])),
+                n => format!("{me} y {n} más en casa. {table}"),
+            }
+        }
+        Scene::Field => format!("{me} trabaja la tierra."),
+        Scene::Stall => format!("{me} atiende el puesto."),
+        Scene::Workshop => format!("{me} está con la faena."),
+        Scene::Service => format!("{me} habla a los fieles."),
+        Scene::Ward => format!("{me} cuida a los enfermos."),
+        Scene::Rest => format!("{me} descansa."),
+        Scene::Stroll => format!("{me} pasea por la orilla."),
+        Scene::Visit => format!("{me} charla con los vecinos."),
+        Scene::Help => format!("{me} echa una mano a un vecino."),
+        Scene::Market => format!("{me} compra en el mercado."),
+        Scene::Prayer => format!("{me} reza."),
+        Scene::Study => format!("{me} estudia."),
+        Scene::Quarrel => format!("{me} discute con un vecino."),
+        Scene::Play => format!("{me} juega."),
+        Scene::School => format!("{me} aprende las letras."),
+        Scene::Chores => format!("{me} ayuda en casa."),
+    }
+}

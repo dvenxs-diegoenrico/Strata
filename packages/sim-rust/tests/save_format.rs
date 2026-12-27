@@ -107,7 +107,8 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     // politics, learned health, treasury, pósito, hamlets, building, husbandry, wounds, largesse,
     // charters, price signal. Bit 20 is the length of a long game, 21 `mint`, 22 ecology, 23
     // districts, 24 diseases, 25 indexation, 26 empty hamlets, 27 climate, 28 diet, 29 credit and 30
-    // choices; 19 waits for its layer and 31 is kept to mean "another flag word follows".
+    // choices; 19 waits for its layer. Bit 31 means "another flag word follows" (necessity is
+    // its first flag): alone, with no such word in the file, it is refused like the rest.
     for bit in (19..32).filter(|bit| !(20..=30).contains(bit)) {
         let forged = with_word(&bytes, EXTRA, word(&bytes, EXTRA) | 1 << bit);
         assert_eq!(
@@ -189,6 +190,10 @@ fn the_rules_fingerprint_covers_every_embedded_file() {
         );
     }
     for (name, text) in rule_files::FILES {
-        assert_eq!(fs::read_to_string(repo.join(name)).unwrap(), text, "{name}");
+        assert_eq!(
+            fs::read_to_string(repo.join(name)).unwrap(),
+            *text,
+            "{name}"
+        );
     }
 }

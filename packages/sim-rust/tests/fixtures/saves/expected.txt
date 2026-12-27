@@ -41,3 +41,4 @@ game_price_signal.save 35 eea45a444739731d
 game_empty_hamlets.save 35 c754b49b7b1c53ee
 game_climate.save 35 448e39dabe3871d5
 game_diet.save 35 1eee09778a7ca25f
+game_necessity.save 35 54fd0195e1af3a07
