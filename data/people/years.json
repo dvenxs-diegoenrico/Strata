@@ -15,7 +15,7 @@
   "leanings": [
     { "activity": "work", "weeks": 12, "label": "Trabajar más", "gives": "cosecha" },
     { "activity": "thrift", "weeks": 12, "label": "Trabajar y gastar poco", "gives": "cosecha y comodidad" },
-    { "activity": "study", "weeks": 10, "label": "Estudiar", "gives": "oficio y saber" },
+    { "activity": "study", "weeks": 10, "label": "Estudiar", "gives": "sentido; desde los 16, saber; práctica si ya tiene oficio" },
     { "activity": "socialize", "weeks": 6, "label": "Estar con la gente", "gives": "amistades" },
     { "activity": "help", "weeks": 6, "label": "Echar una mano", "gives": "te lo agradecen", "costs": "monedas de casa" },
     { "activity": "pray", "weeks": 6, "label": "Rezar", "gives": "sentido" },

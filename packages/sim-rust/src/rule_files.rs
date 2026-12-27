@@ -95,12 +95,12 @@ pub const FILES: [(&str, &str); 66] = [
         include_str!("../../../data/people/quirks.json"),
     ),
     (
-        "data/people/years.json",
-        include_str!("../../../data/people/years.json"),
-    ),
-    (
         "data/people/verbs.lineage.json",
         include_str!("../../../data/people/verbs.lineage.json"),
+    ),
+    (
+        "data/people/years.json",
+        include_str!("../../../data/people/years.json"),
     ),
     (
         "data/world/aftermath.json",

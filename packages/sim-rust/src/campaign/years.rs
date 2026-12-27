@@ -2,6 +2,7 @@
 //! the weeks that life has free. What a leaning does is what its activity already does, so the
 //! page offers only what any resident of that age, home and town could do by themselves.
 use super::{
+    people::is_neighbour,
     rules::{life, verbs, STAGES},
     *,
 };
@@ -68,10 +69,31 @@ fn years() -> &'static Years {
         let raw: RawYears =
             serde_json::from_str(include_str!("../../../../data/people/years.json"))
                 .expect("Strata year data");
+        let owed_weeks = STAGES.map(|stage| *raw.owed_weeks.get(stage).expect("owed weeks"));
+        assert!(
+            owed_weeks.iter().all(|&weeks| weeks <= raw.year_weeks),
+            "a stage owes no more than the year"
+        );
+        for (index, row) in raw.leanings.iter().enumerate() {
+            assert!(
+                (1..=raw.year_weeks).contains(&row.weeks),
+                "a leaning fits in the year"
+            );
+            assert!(
+                !row.label.is_empty() && !row.gives.is_empty(),
+                "a leaning says what it is and gives"
+            );
+            assert!(
+                raw.leanings[..index]
+                    .iter()
+                    .all(|other| other.activity != row.activity),
+                "one leaning per activity"
+            );
+        }
         Years {
             year_weeks: raw.year_weeks,
             min_free_weeks: raw.min_free_weeks,
-            owed_weeks: STAGES.map(|stage| *raw.owed_weeks.get(stage).expect("owed weeks")),
+            owed_weeks,
             small_child: raw.small_child,
             rival_opinion: raw.rival_opinion,
             leanings: raw
@@ -141,16 +163,18 @@ impl Campaign {
     /// Whether this person could do it at all today, apart from the time it takes.
     fn hindrance(&self, world: &World, person: usize, activity: Activity) -> Option<&'static str> {
         let home = self.lives[person].household;
-        // The same threshold under which a resident never picks it (`choose`).
-        let reserve = verbs()[activity as usize].reserve;
-        if reserve > 0 && self.homes[home].coins <= reserve {
+        if verbs()[activity as usize].unaffordable(self.homes[home].coins) {
             return Some("En casa no alcanza el dinero.");
         }
         let rival = |&(peer, opinion): &(usize, i8)| {
             opinion <= years().rival_opinion
-                && world.people[peer].died.is_none()
-                && world.people[peer].town == world.people[person].town
-                && self.lives[peer].household != home
+                && is_neighbour(
+                    &world.people,
+                    &self.lives,
+                    peer,
+                    world.people[person].town,
+                    home,
+                )
         };
         (activity == Activity::Quarrel && !self.lives[person].opinions.iter().any(rival))
             .then_some("No tienes rivales.")
@@ -278,6 +302,32 @@ mod tests {
             let page = world.year_page(person).unwrap();
             assert_eq!(reason(&page, "Plantar cara a un rival"), blocked);
         }
+    }
+
+    #[test]
+    fn small_children_never_take_more_than_nine_weeks() {
+        let (mut world, person) = followed();
+        let small: Vec<usize> = world
+            .living
+            .iter()
+            .copied()
+            .filter(|&id| world.people[id].age(world.month) < 5)
+            .take(5)
+            .collect();
+        assert_eq!(small.len(), 5);
+        for (children, weeks) in [(2, 12), (3, 9), (5, 9)] {
+            world.campaign.as_mut().unwrap().lives[person].children = small[..children].to_vec();
+            let page = world.year_page(person).unwrap();
+            assert_eq!(page.free_days, weeks * 7, "{children} small children");
+        }
+    }
+
+    #[test]
+    fn there_is_no_page_once_the_game_is_over() {
+        let (mut world, person) = followed();
+        world.month = world.end_month();
+        assert!(world.finished() && world.people[person].died.is_none());
+        assert!(world.year_page(person).is_none());
     }
 
     #[test]

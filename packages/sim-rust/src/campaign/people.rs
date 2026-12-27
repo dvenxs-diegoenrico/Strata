@@ -226,11 +226,10 @@ impl Campaign {
                 None
             } else {
                 let options = &by_town[town];
-                let familiar = self.lives[id].opinions.iter().find(|(peer, _)| {
-                    world.people[*peer].died.is_none()
-                        && world.people[*peer].town == town
-                        && self.lives[*peer].household != home
-                });
+                let familiar = self.lives[id]
+                    .opinions
+                    .iter()
+                    .find(|(peer, _)| is_neighbour(&world.people, &self.lives, *peer, town, home));
                 if familiar.is_some() && roll(decision_rng, 100) < 70 {
                     familiar.map(|(peer, _)| *peer)
                 } else if options.len() > 1 {
@@ -803,12 +802,23 @@ impl Campaign {
     }
 }
 
+/// Someone from another home of this town who is still alive: whom a visit or a quarrel reaches.
+pub(super) fn is_neighbour(
+    people: &[Person],
+    lives: &[Life],
+    peer: usize,
+    town: usize,
+    home: usize,
+) -> bool {
+    people[peer].died.is_none() && people[peer].town == town && lives[peer].household != home
+}
+
 fn choose(resident: &Life, stage: usize, coins: u64, rng: &mut Rng) -> Activity {
     let mut first = (i32::MIN, Activity::Rest);
     let mut second = first;
     for action in Activity::ALL {
         let verb = &verbs()[action as usize];
-        if !verb.allows(stage) || (verb.reserve > 0 && coins <= verb.reserve) {
+        if !verb.allows(stage) || verb.unaffordable(coins) {
             continue;
         }
         let urgency = verb
