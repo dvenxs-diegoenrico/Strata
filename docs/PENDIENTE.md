@@ -48,7 +48,7 @@ replay; «parcial» que existe una primera versión descrita en `PROGRESS.md`; �
 | 12.2-12.3 | Cribador de historias (~40 patrones) y director | Parcial: 10 patrones y panel `H`; faltan ~30 patrones, seguimiento de historias y director. |
 | 12.4 | Generación de texto | Parcial: crónica y biografías en funerales. Faltan obituarios, epitafios, ladridos, leyendas, narrador LLM. |
 | 12.5 | Herramientas de historia | Parcial (crónica, linaje, ficha de persona). Faltan línea de tiempo, diario de historias. |
-| 13 | Laboratorio (mutadores, gemelos, lotes, barridos, informes, vídeo) | **v1 hecho** (`strata-lab`: capas como mutadores, gemelos, lotes, titulares, código compartible). Faltan mutadores numéricos, barridos, informes en la UI y vídeo. Existen el replay y `strata-report` como base (semilla + órdenes) y la comparación manual con/sin regla. |
+| 13 | Laboratorio (mutadores, gemelos, lotes, barridos, informes, vídeo) | **v1 hecho** (`strata-lab`: capas como mutadores, gemelos, lotes, titulares, código compartible) y **en el juego** (menú → Laboratorio: de 1 a 5 preguntas, islas gemelas, veredictos con su suerte). Faltan mutadores numéricos, barridos, titulares por década y vídeo. Existen el replay y `strata-report` como base (semilla + órdenes) y la comparación manual con/sin regla. |
 | 14.1 | Siete niveles de zoom | Parcial: mapa de isla y relieve 3D, persona. Faltan planeta, calle, interior y «mente». |
 | 14.4 | Audio | Falta. |
 | 14.5 | Accesibilidad | Parcial; sin revisión formal (paletas, texto escalable). |

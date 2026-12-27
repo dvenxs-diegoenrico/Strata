@@ -16,6 +16,11 @@ cargo strata jugar        # o: cargo run --release --locked
   junto a agua con peces, una obra a la vez.
 - **Cámara:** arrastra con el botón izquierdo o usa **Q** y **E** para girar, la rueda para acercar, **WASD** o las
   flechas para mover el foco.
+  En una tableta, un dedo pulsa y gira la vista, y dos dedos la acercan o la deslizan.
+- **Laboratorio:** en el menú, elige de una a cinco preguntas («¿Y si no hubiera comercio?»). Cada una vive en su isla
+  junto a otra con las reglas de siempre. Elige la velocidad, mira todas las islas o un mismo pueblo en las dos, y deja que
+  la cámara vaya a las noticias. Al acabar hay tres veredictos con cuánto los explicaría la suerte. En
+  cualquiera de esas islas puedes quedarte a vivir.
 - **Tiempo:** espacio pausa y **1** a **4** cambian la velocidad. El reloj espera mientras eliges dónde fundar.
 - **Paneles:** **V** vida, **B** decretos, **R** abasto, **C** crónica, **H** historias, **F** linaje, **P** censo
   (**S** marca a la persona abierta como seguida), **O** gobierno, **G** guía e **I** inspector. **Esc** cierra el
