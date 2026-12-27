@@ -291,6 +291,11 @@ impl Campaign {
             .unwrap_or([rules.other_fit; 5])
     }
 
+    /// How many of a town's people are of an age to work.
+    pub fn hand_count(&self, world: &World, town: usize) -> u32 {
+        self.workers(world, town).len() as u32
+    }
+
     /// Everyone of an age to work in a town, ascending.
     fn workers(&self, world: &World, town: usize) -> Vec<usize> {
         world

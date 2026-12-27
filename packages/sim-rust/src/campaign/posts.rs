@@ -237,13 +237,14 @@ impl Campaign {
     ) -> Option<&'static str> {
         let people = &world.people;
         let of = |a: usize| people[a].parents.into_iter().flatten();
+        let either = |she, he| Some(if people[person].female { she } else { he });
         let blood = |a: usize| {
             if of(a).any(|parent| parent == person) {
-                Some("madre o padre")
+                either("madre", "padre")
             } else if of(person).any(|parent| parent == a) {
-                Some("hija o hijo")
+                either("hija", "hijo")
             } else if of(a).any(|parent| of(person).any(|other| other == parent)) {
-                Some("hermana o hermano")
+                either("hermana", "hermano")
             } else {
                 None
             }
@@ -254,7 +255,7 @@ impl Campaign {
         } else if partner == Some(person) {
             Some("pareja")
         } else {
-            blood(ruler).or_else(|| partner.and_then(blood).map(|_| "familia de su pareja"))
+            blood(ruler).or_else(|| partner.and_then(blood).map(|_| "familia política"))
         }
     }
 
@@ -322,6 +323,18 @@ impl Campaign {
         heard(self.world_seed, person, post, truth)
     }
 
+    /// What people say of someone for a post.
+    pub fn said_of(&self, person: usize, post: Post) -> String {
+        let [ability, honesty] = self.heard_of(person, post);
+        let talk = &rules().talk;
+        format!("{} y {}", talk.ability[ability], talk.honesty[honesty])
+    }
+
+    /// What someone is to a town's ruler.
+    pub fn tie_to_ruler(&self, world: &World, town: usize, person: usize) -> Option<&'static str> {
+        self.tie(world, self.seat(town)?.ruler, person)
+    }
+
     /// At most six people to choose from: the three of best repute for the post and the three
     /// closest to the ruler.
     pub fn candidates(&self, world: &World, town: usize, post: Post) -> Vec<PostCandidate> {
@@ -365,18 +378,14 @@ impl Campaign {
         chosen.extend(others);
         chosen
             .into_iter()
-            .map(|person| {
-                let [ability, honesty] = self.heard_of(person, post);
-                let talk = &rules().talk;
-                PostCandidate {
-                    person,
-                    tie: self.tie(world, ruler, person),
-                    trade: self.job(person).map_or_else(
-                        || "Sin oficio".to_owned(),
-                        |job| careers::track_name(usize::from(job.track)).to_owned(),
-                    ),
-                    said: format!("{} y {}", talk.ability[ability], talk.honesty[honesty]),
-                }
+            .map(|person| PostCandidate {
+                person,
+                tie: self.tie(world, ruler, person),
+                trade: self.job(person).map_or_else(
+                    || "Sin oficio".to_owned(),
+                    |job| careers::track_name(usize::from(job.track)).to_owned(),
+                ),
+                said: self.said_of(person, post),
             })
             .collect()
     }

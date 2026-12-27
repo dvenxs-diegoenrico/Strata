@@ -45,6 +45,17 @@ impl Campaign {
         )
     }
 
+    /// Months until a town's hands are at these shares.
+    pub fn hand_months(&self, town: usize, targets: [u32; 5]) -> u32 {
+        let moved: u32 = self
+            .shares(town)
+            .iter()
+            .zip(targets)
+            .map(|(now, then)| then.saturating_sub(*now))
+            .sum();
+        moved.div_ceil(rules().orders.moved_permille_a_month)
+    }
+
     /// Permille of the town in public areas above what they always took.
     fn extra_permille(&self, town: usize, shares: [u32; 5]) -> u32 {
         let default = self.default_shares(town);
