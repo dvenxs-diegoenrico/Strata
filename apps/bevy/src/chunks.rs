@@ -6,8 +6,13 @@
 //! lattice on the edge of a square, and on every border between two paints, is always there.
 //! Between them, where the ground is one paint and near enough to a plane, small triangles are
 //! joined into bigger ones. The colors are therefore the same at every distance.
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
 use bevy::camera::visibility::VisibilityRange;
+use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
+use bevy::tasks::{block_on, poll_once, AsyncComputeTaskPool, Task};
 use strata_sim::terrain::Terrain;
 
 use crate::atlas::Atlas;
@@ -17,7 +22,8 @@ use crate::pack::compact;
 use crate::palette::Palette;
 use crate::relief::{center, halves, Brush, Lay, Paint, ReliefMesh, PLAIN, SPACING, WATER};
 use crate::seasons::Climate;
-use crate::{Relief, SeaTiles, WorldPart};
+use crate::sim::Sim;
+use crate::{GroundArt, Paints, Relief, SeaTiles, WorldPart};
 
 /// Cells of the lattice along the side of a square: 5.3 tiles, a power of two for the blocks.
 /// Close to a town the camera sees 46 000 triangles of land; with squares twice as wide it would
@@ -451,12 +457,84 @@ pub fn ground(
 
 const ALL: [usize; DETAILS.len()] = [0, 1, 2];
 
-/// The island as it is on the screen: its lie, and what each tile is painted with.
+/// The island as it is on the screen: its lie, what each tile is painted with, and the new paint
+/// that is being made for it behind the scenes.
 #[derive(Resource)]
 pub struct Island {
-    lay: Lay,
+    lay: Arc<Lay>,
     tiles: Vec<Paint>,
+    /// The climate to paint next, once what is being made is on the screen.
+    wanted: Option<Climate>,
+    job: Option<Job>,
 }
+
+impl Island {
+    /// Asks for the land as this climate has it. What is being made is finished first: at full
+    /// speed something changes every moment, and starting over each time would never end.
+    pub fn ask(&mut self, climate: Climate) {
+        self.wanted = Some(climate);
+    }
+
+    /// Whether the land on the screen is the last that was asked for.
+    pub fn is_done(&self) -> bool {
+        self.wanted.is_none() && self.job.is_none()
+    }
+}
+
+/// Everything the land is made from, as it was when it was asked for.
+struct Subject {
+    lay: Arc<Lay>,
+    terrain: Terrain,
+    palette: Palette,
+    atlas: Arc<Atlas>,
+    climate: Climate,
+}
+
+type Made = Vec<(Piece, Mesh)>;
+
+impl Subject {
+    /// What each tile is painted with, and the squares where that is not what it was.
+    fn changes(&self, before: &[Paint]) -> (Vec<Paint>, Vec<usize>) {
+        let brush = Brush::new(&self.lay, &self.terrain, &self.palette, &self.climate);
+        let now = tiles(&brush, &self.terrain);
+        let stale = stale(&self.lay, &self.terrain, before, &now);
+        let squares = (0..stale.len()).filter(|&square| stale[square]).collect();
+        (now, squares)
+    }
+
+    /// The land of these squares in every detail.
+    fn make(&self, squares: &[usize]) -> Made {
+        let brush = Brush::new(&self.lay, &self.terrain, &self.palette, &self.climate);
+        let mut out = Vec::new();
+        for &square in squares {
+            let made = land_and_streams(&self.lay, &brush, &self.atlas, square, &ALL);
+            for (detail, (land, _)) in made.into_iter().enumerate() {
+                if !land.positions.is_empty() {
+                    out.push((Piece { square, detail }, compact(land)));
+                }
+            }
+        }
+        out
+    }
+}
+
+/// A new coat of paint on its way.
+struct Job {
+    subject: Arc<Subject>,
+    tiles: Vec<Paint>,
+    /// The squares nobody has begun.
+    left: Vec<usize>,
+    at_work: Vec<Task<Made>>,
+    made: Made,
+}
+
+/// How many squares a task makes, and how many tasks go at once. The browser has no threads to
+/// spare: there it is a square at a time with a frame between.
+const BATCH: (usize, usize) = if cfg!(target_arch = "wasm32") {
+    (1, 1)
+} else {
+    (8, usize::MAX)
+};
 
 /// The ground on the screen: every square of land once for each detail, seen from as far as
 /// that detail is for, and every square of water once.
@@ -499,6 +577,8 @@ pub fn spawn(
                 WorldPart,
                 SeaTiles,
                 mirror::Sea,
+                // Flat, and under everything: it has no shadow to throw.
+                NotShadowCaster,
                 Piece { square, detail: 0 },
                 Mesh3d(meshes.add(compact(mesh))),
                 MeshMaterial3d(sea.clone()),
@@ -507,7 +587,12 @@ pub fn spawn(
         }
     }
     let tiles = tiles(&Brush::new(&lay, terrain, palette, climate), terrain);
-    commands.insert_resource(Island { lay, tiles });
+    commands.insert_resource(Island {
+        lay: Arc::new(lay),
+        tiles,
+        wanted: None,
+        job: None,
+    });
 }
 
 fn tiles(brush: &Brush, terrain: &Terrain) -> Vec<Paint> {
@@ -516,39 +601,86 @@ fn tiles(brush: &Brush, terrain: &Terrain) -> Vec<Paint> {
         .collect()
 }
 
-/// Repaints the land for a new climate: only the squares with a tile that changed are made and
-/// sent again. The water does not change.
-pub fn repaint<'a>(
-    island: &mut Island,
+/// Repaints the land for a new climate behind the scenes: only the squares with a tile that
+/// changed are made and sent again, and what was there stays until all of them are ready. The
+/// water does not change.
+pub fn repaint(
+    sim: Res<Sim>,
+    paints: Res<Paints>,
+    art: Res<GroundArt>,
+    mut island: ResMut<Island>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    pieces: Query<(&Piece, &Mesh3d), With<Relief>>,
+) {
+    if island.is_done() {
+        return;
+    }
+    let island = &mut *island;
+    if island.job.is_none() {
+        let campaign = sim.world().campaign();
+        let (Some(climate), Some(campaign)) = (island.wanted.take(), campaign) else {
+            return;
+        };
+        // A new island is spawned, not repainted.
+        debug_assert!(island.lay.fits(campaign.terrain()));
+        let subject = Subject {
+            lay: island.lay.clone(),
+            terrain: campaign.terrain().clone(),
+            palette: paints.0.clone(),
+            atlas: art.atlas.clone(),
+            climate,
+        };
+        let (tiles, left) = subject.changes(&island.tiles);
+        island.job = Some(Job {
+            subject: Arc::new(subject),
+            tiles,
+            left,
+            at_work: Vec::new(),
+            made: Vec::new(),
+        });
+    }
+    let Some(job) = &mut island.job else {
+        return;
+    };
+    let made = &mut job.made;
+    job.at_work
+        .retain_mut(|task| match block_on(poll_once(task)) {
+            Some(squares) => {
+                made.extend(squares);
+                false
+            }
+            None => true,
+        });
+    while !job.left.is_empty() && job.at_work.len() < BATCH.1 {
+        let squares = job.left.split_off(job.left.len().saturating_sub(BATCH.0));
+        let subject = job.subject.clone();
+        let task = AsyncComputeTaskPool::get().spawn(async move { subject.make(&squares) });
+        job.at_work.push(task);
+    }
+    if job.at_work.is_empty() {
+        put(&mut meshes, std::mem::take(&mut job.made), pieces.iter());
+        island.tiles = std::mem::take(&mut job.tiles);
+        island.job = None;
+    }
+}
+
+/// Puts new land on the screen in place of the old.
+fn put<'a>(
     meshes: &mut Assets<Mesh>,
-    terrain: &Terrain,
-    palette: &Palette,
-    atlas: &Atlas,
-    climate: &Climate,
+    made: Made,
     pieces: impl Iterator<Item = (&'a Piece, &'a Mesh3d)>,
 ) {
-    // A new island is spawned, not repainted.
-    debug_assert!(island.lay.fits(terrain));
-    let brush = Brush::new(&island.lay, terrain, palette, climate);
-    let now = tiles(&brush, terrain);
-    let stale = stale(&island.lay, terrain, &island.tiles, &now);
-    let mut shown: Vec<Vec<(usize, &Mesh3d)>> = vec![Vec::new(); stale.len()];
-    for (piece, mesh) in pieces {
-        shown[piece.square].push((piece.detail, mesh));
-    }
-    for (square, shown) in shown.into_iter().enumerate() {
-        if !stale[square] || shown.is_empty() {
-            continue;
-        }
-        let wanted: Vec<usize> = shown.iter().map(|(detail, _)| *detail).collect();
-        let made = land_and_streams(&island.lay, &brush, atlas, square, &wanted);
-        for ((_, handle), (land, _)) in shown.into_iter().zip(made) {
+    let mut made: BTreeMap<(usize, usize), Mesh> = made
+        .into_iter()
+        .map(|(piece, mesh)| ((piece.square, piece.detail), mesh))
+        .collect();
+    for (piece, handle) in pieces {
+        if let Some(new) = made.remove(&(piece.square, piece.detail)) {
             if let Some(mut mesh) = meshes.get_mut(&handle.0) {
-                *mesh = compact(land);
+                *mesh = new;
             }
         }
     }
-    island.tiles = now;
 }
 
 /// How far from its middle a tile's paint reaches, its borders' wandering included.
@@ -607,7 +739,6 @@ mod tests {
     use super::*;
     use crate::pack::weld;
     use crate::seasons::Season;
-    use std::collections::BTreeMap;
 
     struct Made {
         terrain: Terrain,
@@ -829,27 +960,35 @@ mod tests {
                 }
             }
         }
-        let (terrain, palette, atlas) = (&island.terrain, &island.palette, &island.atlas);
-        let calm = Climate::calm();
-        let mut screen = Island {
-            tiles: tiles(&Brush::new(&island.lay, terrain, palette, &calm), terrain),
-            lay: island.lay,
-        };
         let count = meshes.len();
+        let calm = Climate::calm();
+        let brush = Brush::new(&island.lay, &island.terrain, &island.palette, &calm);
+        let before = tiles(&brush, &island.terrain);
+        let subject = Subject {
+            lay: Arc::new(island.lay),
+            terrain: island.terrain,
+            palette: island.palette,
+            atlas: Arc::new(island.atlas),
+            climate: harvest,
+        };
         let started = std::time::Instant::now();
-        let pieces = shown.iter().map(|(piece, mesh)| (piece, mesh));
-        repaint(
-            &mut screen,
-            &mut meshes,
-            terrain,
-            palette,
-            atlas,
-            &harvest,
-            pieces,
+        let (_, squares) = subject.changes(&before);
+        let made = subject.make(&squares);
+        println!(
+            "{} squares repainted in {:?}",
+            squares.len(),
+            started.elapsed()
         );
-        println!("repainted in {:?}", started.elapsed());
+        let pieces = shown.iter().map(|(piece, mesh)| (piece, mesh));
+        put(&mut meshes, made, pieces);
         assert_eq!(meshes.len(), count, "meshes are replaced, not piled up");
-        let fresh = ground(&screen.lay, terrain, palette, atlas, &harvest);
+        let fresh = ground(
+            &subject.lay,
+            &subject.terrain,
+            &subject.palette,
+            &subject.atlas,
+            &harvest,
+        );
         let mut changed = 0;
         for (piece, handle) in &shown {
             let after = &fresh.land[piece.square][piece.detail];

@@ -16,6 +16,7 @@ use crate::camera::Orbit;
 use crate::hd2d::HdLook;
 use crate::look::{PixelView, ToonMaterial};
 use crate::palette::Palette;
+use crate::sun::MIRROR_SUN_LAYER;
 
 /// The layer the water is on: the main camera sees it, the mirror does not, since a mirror that
 /// drew itself would be reading the image it writes.
@@ -66,7 +67,7 @@ pub fn spawn(commands: &mut Commands, image: Handle<Image>, sky: Color) {
         },
         RenderTarget::Image(image.clone().into()),
         Msaa::Off,
-        RenderLayers::layer(0),
+        RenderLayers::from_layers(&[0, MIRROR_SUN_LAYER]),
     ));
     commands.insert_resource(Reflection(image));
 }

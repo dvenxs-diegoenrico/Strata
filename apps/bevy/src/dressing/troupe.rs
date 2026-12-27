@@ -329,6 +329,7 @@ mod tests {
     use super::super::{drawing, whereabouts, Dressing, DressingPlugin, Piece, Scene};
     use super::*;
     use crate::ground::Shape;
+    use crate::library::A_DRAWING;
     use crate::scenery::Houses;
     use crate::seasons::Climate;
     use crate::sim::{Sim, SimClock};
@@ -460,7 +461,11 @@ mod tests {
     fn in_view_every_piece_shows_its_own_drawing_in_its_own_place() {
         let mut app = app();
         app.update();
-        // The whole island in view, for long enough to have made every drawing.
+        // From as high as anything is seen to move, for long enough to have made every drawing.
+        let town = app.world().resource::<Sim>().town_point(0).unwrap();
+        look(&mut app, 34.0, town);
+        let mut orbits = app.world_mut().query::<&Orbit>();
+        let gaze = Gaze::of(orbits.iter(app.world()).next().unwrap());
         run(&mut app, 60 * 40);
         let mut walkers = 0;
         for _ in 0..4 {
@@ -475,6 +480,7 @@ mod tests {
                 let shape = Shape::of(terrain);
                 pieces
                     .iter()
+                    .filter(|piece| gaze.holds(piece.at))
                     .map(|piece| {
                         let (at, yaw) = whereabouts(piece, seconds, Some((terrain, &shape)));
                         let form = Form::new(piece.model, piece.coat, (stages::PARTS, 0), true);
@@ -497,8 +503,12 @@ mod tests {
                         all.push((place.translation, shape.id(), *place));
                     }
                 });
-            sort(&mut all);
-            assert_eq!(shown::<Dressing>(&mut app), all);
+            let shown = shown::<Dressing>(&mut app);
+            assert_eq!(shown.len(), pieces.len(), "each piece once");
+            assert!(all.len() > 100, "{} in view", all.len());
+            for thing in &all {
+                assert!(shown.contains(thing), "{thing:?}");
+            }
         }
         assert!(walkers > 0, "some animal was seen to walk");
     }
@@ -583,6 +593,9 @@ mod tests {
         app.add_plugins((crisis::CrisisPlugin, yard::YardPlugin))
             .insert_resource(crisis::Preview(Some(Signs::EVERY)))
             .insert_resource(yard::Preview(Some(Yard::FULL)));
+        app.update();
+        let town = app.world().resource::<Sim>().town_point(0).unwrap();
+        look(&mut app, 34.0, town);
         run(&mut app, 60 * 5);
         let world = app.world().resource::<Sim>().world();
         let settled = Climate::of(world).settled.iter().filter(|on| **on).count();
@@ -637,8 +650,12 @@ mod tests {
                 app.update();
                 worst = worst.max(start.elapsed());
                 let now = app.world().resource::<Library>().len();
-                // Two casts share the frame, each with its own few drawings.
-                assert!(now - last <= 2 * A_FRAME, "{} at once", now - last);
+                // Two casts share the frame, and the woods and the towns, each with its few.
+                assert!(
+                    now - last <= 2 * (A_FRAME + A_DRAWING),
+                    "{} at once",
+                    now - last
+                );
                 if now != last {
                     settled = frame;
                 }

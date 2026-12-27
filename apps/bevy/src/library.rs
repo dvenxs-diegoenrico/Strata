@@ -224,19 +224,29 @@ pub struct Gaze {
     reach: f32,
 }
 
+/// The most shapes woods and towns each make in one drawing because the camera moved: what is
+/// missing when it jumps to a town is made over the next few, and until then it shows as it was.
+pub const A_DRAWING: usize = 8;
+
 impl Gaze {
     /// How far round its focus a camera sees things move, for each unit it stands away.
     const SPREAD: f32 = 1.6;
+    /// From farther than this nothing is seen to move: a step of it is less than an art pixel.
+    const HIGH: f32 = 34.0;
 
     pub fn of(orbit: &Orbit) -> Self {
         Self {
             centre: orbit.focus.xz(),
-            reach: orbit.distance * Self::SPREAD + 1.0,
+            reach: if orbit.distance > Self::HIGH {
+                0.0
+            } else {
+                orbit.distance * Self::SPREAD + 1.0
+            },
         }
     }
 
     pub fn holds(&self, at: Point) -> bool {
-        self.centre.distance_squared(Vec2::new(at[0], at[2])) <= self.reach * self.reach
+        self.centre.distance_squared(Vec2::new(at[0], at[2])) < self.reach * self.reach
     }
 }
 
@@ -308,5 +318,15 @@ mod tests {
         assert_eq!(three[..2], two[..]);
         assert!(world.get_entity(three[2]).is_err());
         assert_eq!(world.get::<Transform>(two[1]).unwrap().translation.x, 5.0);
+    }
+
+    #[test]
+    fn from_on_high_nothing_is_seen_to_move() {
+        let mut orbit = Orbit::new(Vec2::splat(50.0));
+        let here = [orbit.focus.x, 0.0, orbit.focus.z];
+        orbit.distance = 34.0;
+        assert!(Gaze::of(&orbit).holds(here));
+        orbit.distance = 35.0;
+        assert!(!Gaze::of(&orbit).holds(here));
     }
 }

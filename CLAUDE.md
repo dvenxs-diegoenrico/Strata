@@ -23,6 +23,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - `apps/bevy` the game (Bevy, default member since part 7 of `docs/BEVY_PORT.md`); it runs the same sim
   through `CampaignOptions::GAME`, its panels come from `packages/panels`. Its CI job is separate (tests,
   one software-GPU frame and the browser build); the rust job excludes it.
+  Keep it light: big meshes go through `parcels.rs` (square parcels, a coarse version from afar), things that move through
+  `stirring.rs`, and what a season or a house changes through `repaint.rs` (in the background). Never one mesh for the whole island.
   The view has one look per era (`kit/forms.rs`, look = era index 0-6; the kit's own `building_`/`prop_` models are look 1):
   whatever a town draws needs a form in every era or a reason in `TIMELESS`, and a test enforces it. `--era 1-7` previews one.
   Rule: nothing a town draws is left behind by its era. Every building and object the view sets down has a form per later
@@ -157,9 +159,13 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   island's rain follows an irregular 3-7 year cycle ending in one or two dry years, so droughts come together; the wet
   year after brings floods and marsh fever. `climate_year(seed, year)` is pure (own stream `campaign.climate`, nothing
   stored). On in the game and `all` since 2026-12-26, together with indexation: alone it raises civil war (PROGRESS).
+- Diet (`campaign/diet.rs`, `data/world/diet.json`, option `diet`, layout-2 extra flag 28, event `Diet`): each person keeps
+  the share of their food that is fish, milk or meat over about a year; it moves sickness, child deaths, old age and births
+  around a neutral middle, and childhood fare sets adult height and share of wages (never the harvest). The herds' table goes to those who buy their
+  bread, and agriculture techniques and electricity lay more on it. No dice, no grain or coin moved. On in the game and `all`.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
-  `empty_hamlets`, 27 `climate`. Spoken for on branches: 19 `arable`. Other branches take the next free bit, in the order they reach main; check
+  `empty_hamlets`, 27 `climate`, 28 `diet`. Spoken for on branches: 19 `arable`. Other branches take the next free bit, in the order they reach main; check
   `replay/format2.rs` on main before choosing.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
@@ -239,7 +245,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

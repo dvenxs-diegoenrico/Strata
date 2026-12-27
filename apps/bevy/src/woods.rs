@@ -9,7 +9,7 @@ use crate::camera::Orbit;
 use crate::coarse::{coarse, tier, TIERS};
 use crate::ground;
 use crate::kit::motion;
-use crate::library::{Cast, Copy, Gaze, Library};
+use crate::library::{Cast, Copy, Gaze, Library, A_DRAWING};
 use crate::life::{wind, GUST};
 use crate::palette::Palette;
 use crate::relief::ReliefMesh;
@@ -252,7 +252,11 @@ pub(crate) fn show_woods(
     kept.step = Some(step);
     let (eye, gaze) = (orbit.transform().translation, Gaze::of(orbit));
     let mut drawn = Vec::new();
+    let had = library.len();
     for (n, stand) in kept.stands.iter_mut().enumerate() {
+        if !fresh && library.len() >= had + A_DRAWING {
+            break;
+        }
         let (at, kind) = (stand.plant.at, &mut kept.kinds[stand.kind]);
         let sizes = eye.distance(Vec3::from_array(at)) / (kind.size * stand.plant.scale);
         let mut pose = stand.pose;

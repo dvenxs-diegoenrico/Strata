@@ -2,6 +2,8 @@
 //!
 //! The simulation stays in `strata-sim`, untouched and pure. This crate only reads it and feeds it
 //! time; nothing here writes world state except the clock and the player's orders on the panels.
+use std::sync::Arc;
+
 use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
@@ -37,6 +39,7 @@ pub mod seasons;
 pub mod sim;
 pub mod sky;
 pub mod streets;
+pub mod sun;
 pub mod surface;
 pub mod wardrobe;
 pub mod wild;
@@ -76,9 +79,10 @@ impl Plugin for StrataPlugin {
         let palette = Palette::load().expect("the palette in data/art is valid");
         let atlas = Atlas::load().expect("the packed pixel art in assets/packed is valid");
         let folk = people::Folk::new(people::Drawings::load(&atlas, &palette));
-        app.insert_resource(ClearColor(color(palette.ink)))
+        app.add_plugins(sun::SunPlugin)
+            .insert_resource(ClearColor(color(palette.ink)))
             .insert_resource(GroundArt {
-                atlas,
+                atlas: Arc::new(atlas),
                 image: Handle::default(),
             })
             .init_resource::<library::Library>()
@@ -116,6 +120,7 @@ impl Plugin for StrataPlugin {
                     (
                         rebuild_world,
                         refresh_world,
+                        chunks::repaint,
                         library::tidy_after_the_turn,
                         streets::show_towns,
                         camera::control_orbit.run_if(game::free_view),
@@ -144,7 +149,7 @@ pub struct Paints(pub Palette);
 /// The packed pixel art and its image once it is in the asset store.
 #[derive(Resource)]
 pub struct GroundArt {
-    pub atlas: Atlas,
+    pub atlas: Arc<Atlas>,
     pub image: Handle<Image>,
 }
 
@@ -210,25 +215,19 @@ pub fn relief_mesh(data: relief::ReliefMesh) -> Mesh {
     mesh
 }
 
-/// Reads the climate and the towns from the simulation and repaints the relief with the season and
-/// the droughts; what stands on it follows from `Shown` (`woods`, `streets`). The season also
+/// Reads the climate and the towns from the simulation and has the relief repainted (`chunks`)
+/// with the season and the droughts; what stands on it follows from `Shown` (`woods`, `streets`). The season also
 /// reaches every material, for the color of the light and the snow.
-#[allow(clippy::too_many_arguments)]
 pub fn refresh_world(
     sim: Res<Sim>,
-    paints: Res<Paints>,
-    art: Res<GroundArt>,
     mut shown: ResMut<Shown>,
-    mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
-    relief: Query<(&chunks::Piece, &Mesh3d), With<Relief>>,
     mut island: ResMut<chunks::Island>,
 ) {
     let world = sim.world();
-    let Some(campaign) = world.campaign() else {
+    if world.campaign().is_none() {
         return;
-    };
-    let terrain = campaign.terrain();
+    }
     let now = Shown {
         climate: Climate::of(world),
         houses: Houses::of(world),
@@ -236,17 +235,8 @@ pub fn refresh_world(
     if now == *shown {
         return;
     }
-    let palette = &paints.0;
     if now.climate != shown.climate {
-        chunks::repaint(
-            &mut island,
-            &mut meshes,
-            terrain,
-            palette,
-            &art.atlas,
-            &now.climate,
-            relief.iter(),
-        );
+        island.ask(now.climate);
     }
     if now.climate.season != shown.climate.season {
         for (_, material) in materials.iter_mut() {
@@ -381,22 +371,7 @@ fn build_world(
         MeshMaterial3d(materials.add(toon(linear(palette.deep_water)).without_snow())),
         Transform::from_xyz(0.0, -0.01, 0.0),
     ));
-    // One dominant light for the whole world, from the top left (palette notes, Biblia v2 §6).
-    commands.spawn((
-        WorldPart,
-        DirectionalLight {
-            illuminance: 9_000.0,
-            shadow_maps_enabled: true,
-            ..default()
-        },
-        bevy::light::CascadeShadowConfigBuilder {
-            maximum_distance: 320.0,
-            first_cascade_far_bound: 24.0,
-            ..default()
-        }
-        .build(),
-        Transform::from_xyz(-30.0, 40.0, -18.0).looking_at(Vec3::ZERO, Vec3::Y),
-    ));
+    sun::raise(commands);
 }
 
 /// The island's size on the ground, for the camera's bounds.

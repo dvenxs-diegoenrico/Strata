@@ -6,7 +6,7 @@ use bevy::input::InputPlugin;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use strata_bevy::camera::Orbit;
-use strata_bevy::chunks::Piece;
+use strata_bevy::chunks::{Island, Piece};
 use strata_bevy::game::Game;
 use strata_bevy::panels::Panels;
 use strata_bevy::preview::Preview;
@@ -106,6 +106,45 @@ fn the_app_spawns_one_island_one_camera_and_a_relief_mesh() {
         .sum();
     assert!(vertices > 10_000);
     assert_eq!(world.query::<&Orbit>().iter(world).count(), 1);
+}
+
+#[test]
+fn a_new_season_is_painted_behind_the_scenes_and_takes_the_place_of_the_last() {
+    let mut app = app(42);
+    app.world_mut().resource_mut::<SimClock>().set_speed(0);
+    app.update();
+    let land = |app: &mut App| {
+        let world = app.world_mut();
+        let mut pieces = world.query_filtered::<(&Piece, &Mesh3d), With<Relief>>();
+        let meshes = world.resource::<Assets<Mesh>>();
+        pieces
+            .iter(world)
+            .map(|(piece, mesh)| {
+                let colors = meshes.get(&mesh.0).unwrap();
+                let colors = colors.attribute(Mesh::ATTRIBUTE_COLOR).unwrap();
+                ((piece.square, piece.detail), colors.get_bytes().to_vec())
+            })
+            .collect::<std::collections::BTreeMap<_, _>>()
+    };
+    let spring = land(&mut app);
+    app.world_mut().resource_mut::<Sim>().skip_days(84);
+    app.update();
+    assert!(!app.world().resource::<Island>().is_done());
+    assert!(
+        land(&mut app) == spring,
+        "the last season waits on the screen"
+    );
+    for _ in 0..20_000 {
+        app.update();
+        if app.world().resource::<Island>().is_done() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(app.world().resource::<Island>().is_done());
+    let summer = land(&mut app);
+    assert!(summer.keys().eq(spring.keys()), "a square for each square");
+    assert!(summer != spring, "painted anew");
 }
 
 #[test]

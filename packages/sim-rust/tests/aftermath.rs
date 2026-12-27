@@ -49,6 +49,7 @@ const BASE: CampaignOptions = CampaignOptions {
     price_signal: false,
     diseases: false,
     climate: false,
+    diet: false,
     codes: false,
 };
 const AFTER: CampaignOptions = CampaignOptions {

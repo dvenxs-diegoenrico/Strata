@@ -1,8 +1,8 @@
 //! Husbandry (`data/world/husbandry.json`). The scene kept herds that fed nobody. Here every
 //! grown animal gives food each month (milk and cheese, eggs), and an animal the town eats in a
 //! famine gives its meat. The food enters the town market as grain, like a harvest, so it is
-//! sold, stored and spoiled by the same rules. A herd is small beside a harvest (about 2 % of
-//! what a town eats), but the meat arrives in the months people are starving.
+//! sold, stored and spoiled by the same rules. A herd is small beside a harvest (about
+//! 0.2 % of what a town eats), but the meat arrives in the months people are starving.
 //!
 //! Switched on per game (`CampaignOptions::husbandry`, layout-2 extra flag 14), so earlier saves
 //! replay as they did. No dice are rolled; the herds keep their own stream.
@@ -63,6 +63,7 @@ impl Campaign {
         let market = &mut self.markets[town];
         market.grain += dairy + meat;
         market.month.produced += dairy + meat;
+        self.lay_table(town, dairy + meat);
         self.husbandry_totals.dairy_and_eggs += u64::from(dairy);
         self.husbandry_totals.meat += u64::from(meat);
     }

@@ -28,6 +28,7 @@ const ON: CampaignOptions = CampaignOptions {
     diseases: false,
     indexation: false,
     climate: false,
+    diet: false,
     ..CampaignOptions::ALL
 };
 

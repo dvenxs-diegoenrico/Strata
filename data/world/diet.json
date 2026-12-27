@@ -1,0 +1,30 @@
+{
+  "note": "Diet (DESIGN 4.1; CampaignOptions::diet, save flag). Every ration used to be the same food. Now each person keeps the share of what they eat that is animal food (fish, milk, eggs, meat), averaged over about a year (memoryMonths). Fish comes from the day's catch. What the herds give goes to the town's table, times herdTable (the few animals on the scene stand for the town's whole stock: their grain, set low to keep the harvest calibrated, is only 0.2 % of the food), and a town with little sea keeps more animals: up to inlandPermille more with no fishing grounds, none with coastGrounds or more. It is eaten over the month by households that buy their bread and hold at least tableCoins: sidePermille of each ration, so the poor live on bread. What a town knows lays more on the table: techniques adds permille of the herds' food for each one held (fodder crops, cold storage, cheap feed, better breeds); it changes what the ration is made of, not how much grain there is. A nursing child under weanMonths eats what its mother eats. Fare is a level from -1000 (share at or under poorPermille) to +1000 (at or over goodPermille), 0 halfway; each effect moves by its permille at the ends: sickness (monthly chance of falling ill), childDeath (monthly risk under five), oldAge (yearly risk of dying old) and births (monthly chance of conceiving). Childhood sets the body: the average fare up to grownMonths, less hungerGrowthLoss for a month of hunger at 40 or more, gives the adult's height (heightMm at the ends, around baseHeightMm for men and women) and their share of the wages (strengthPermille at the ends); like rank, it never moves the wage pool or the harvest. A town is told when its average fare falls under tellPoor and when it is back over tellGood. No dice, no coin.",
+  "memoryMonths": 12,
+  "tableCoins": 200,
+  "sidePermille": 250,
+  "herdTable": 10,
+  "inlandPermille": 3000,
+  "coastGrounds": 240,
+  "techniques": {
+    "agriculture.rotation": 500,
+    "craft.electricity": 1500,
+    "agriculture.fertilizer": 1500,
+    "agriculture.biotech": 2000
+  },
+  "weanMonths": 24,
+  "poorPermille": 20,
+  "goodPermille": 160,
+  "startPermille": 90,
+  "sicknessPermille": 250,
+  "childDeathPermille": 250,
+  "oldAgePermille": 100,
+  "birthsPermille": 80,
+  "grownMonths": 216,
+  "hungerGrowthLoss": 1500,
+  "strengthPermille": 80,
+  "baseHeightMm": [1660, 1550],
+  "heightMm": 60,
+  "tellPoor": -500,
+  "tellGood": 0
+}

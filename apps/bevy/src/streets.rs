@@ -10,7 +10,7 @@ use strata_sim::terrain::Terrain;
 use crate::camera::Orbit;
 use crate::coarse::{coarse, tier, TIERS};
 use crate::kit::motion;
-use crate::library::{Cast, Copy, Library};
+use crate::library::{Cast, Copy, Library, A_DRAWING};
 use crate::relief::ReliefMesh;
 use crate::scenery::{self, Building, Point, Stock};
 use crate::sim::Sim;
@@ -171,9 +171,13 @@ pub(crate) fn show_towns(
         meshes: &mut meshes,
         eye: orbit.transform().translation,
     };
+    let had = workshop.library.len();
     for (town, street) in kept.streets.iter_mut().enumerate() {
         // The camera came nearer or went away: some of the town is drawn in another detail.
         for (n, piece) in street.pieces.iter_mut().enumerate() {
+            if workshop.library.len() >= had + A_DRAWING {
+                break;
+            }
             let now = workshop.tier(piece);
             if now != piece.tier {
                 piece.tier = now;
@@ -243,6 +247,10 @@ mod tests {
         let world = app.world_mut();
         for mut orbit in world.query::<&mut Orbit>().iter_mut(world) {
             orbit.distance = 5.0;
+        }
+        // They come a few at a time.
+        for _ in 0..30 {
+            app.update();
         }
         let near = see(&mut app);
         assert!(near.keys().eq(before.keys()) && near != before);

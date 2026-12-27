@@ -92,18 +92,28 @@ fn it_needs_hamlets_and_replays_from_extra_bit_26() {
         ..CampaignOptions::GAME
     };
     assert!(!new(3, alone).campaign().unwrap().empty_hamlets_enabled());
+    let left = |world: &World| {
+        let campaign = world.campaign().unwrap();
+        (0..campaign.town_count())
+            .flat_map(|town| campaign.dwellings(town))
+            .any(|h| h.place > 0 && matches!(h.fallen, Some(Fall::Abandoned(_))))
+    };
+    // An island and a day with hamlet houses standing empty, so the replay has some to rebuild.
+    // Looked for rather than pinned: every new rule writes other histories.
+    let (seed, day) = (1..=12)
+        .find_map(|seed| {
+            let mut world = new(seed, CampaignOptions::GAME);
+            (1..=100 * YEAR).find_map(|day| {
+                world.advance_day();
+                (day.is_multiple_of(WEEK) && left(&world)).then_some((seed, day))
+            })
+        })
+        .expect("some island leaves a hamlet house empty within the century");
     for options in [CampaignOptions::GAME, WITHOUT] {
-        let mut world = new(42, options);
-        for _ in 0..30_700 {
+        let mut world = new(seed, options);
+        for _ in 0..day {
             world.advance_day();
         }
-        // By year 92 this island has left hamlet houses empty, so the replay has some to rebuild.
-        let left = |world: &World| {
-            let campaign = world.campaign().unwrap();
-            (0..campaign.town_count())
-                .flat_map(|town| campaign.dwellings(town))
-                .any(|h| h.place > 0 && matches!(h.fallen, Some(Fall::Abandoned(_))))
-        };
         assert_eq!(left(&world), options.empty_hamlets);
         let bytes = replay::encode(&world);
         let extra = u32::from_le_bytes(bytes[28..32].try_into().unwrap());

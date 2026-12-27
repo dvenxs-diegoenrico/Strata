@@ -49,6 +49,7 @@ const FULL: CampaignOptions = CampaignOptions {
     price_signal: false,
     diseases: false,
     climate: false,
+    diet: false,
     codes: false,
 };
 const NO_STATE: CampaignOptions = CampaignOptions {
@@ -97,6 +98,7 @@ const NO_STATE: CampaignOptions = CampaignOptions {
     price_signal: false,
     diseases: false,
     climate: false,
+    diet: false,
     codes: false,
 };
 
@@ -206,6 +208,7 @@ fn state_games_replay_exactly_and_old_versions_do_not_change() {
             price_signal: false,
             diseases: false,
             climate: false,
+            diet: false,
             codes: false,
         },
     );
@@ -261,6 +264,7 @@ fn the_state_alone_is_a_valid_game() {
         price_signal: false,
         diseases: false,
         climate: false,
+        diet: false,
         codes: false,
     };
     let world = run(7, 6, Difficulty::Gentle, only);
