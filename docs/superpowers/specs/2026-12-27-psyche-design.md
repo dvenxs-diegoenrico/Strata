@@ -531,7 +531,7 @@ After piece 6, and again after pieces 7 and 8: the full audit, and the decision 
   layer's memories, upbringing and ambitions and do not build their own (Diego, 2026-12-27; that session was told the
   same day). Its part 1 does not collide.
 - **The Lab:** its "minds and beliefs" dials become values of `psyche.json` and `creeds.json` that a lab island can
-  override. Religion that spreads is piece 5 here, for every mode.
+  override. Religion that spreads is piece 7 here, for every mode.
 - **Credit, era rules, offices:** read by this layer where they are on; none is required.
 - Flag bits, `CLAUDE.md` and `PROGRESS.md` are edited by several sessions: fetch before every merge and push, merge,
   never overwrite.
