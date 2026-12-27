@@ -64,6 +64,14 @@ struct HouseRules {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CargoRules {
+    /// What a merchant may borrow for a cargo, per thousand of the coin they put in themselves.
+    leverage_permille: u64,
+    term_months: u32,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Rules {
     #[serde(default)]
     note: String,
@@ -82,6 +90,7 @@ struct Rules {
     /// The stage of a game without the discovery layer.
     without_discoveries: String,
     house: HouseRules,
+    cargo: CargoRules,
     stages: Vec<Stage>,
 }
 
@@ -97,6 +106,7 @@ fn rules() -> &'static Rules {
                 && rules.riot_forgives_permille <= 1_000
                 && rules.protect_days <= rules.repay_keep_days
                 && rules.house.term_months > 0
+                && rules.cargo.term_months > 0
                 && !rules.stages.is_empty()
                 && rules.stages[0].needs.is_empty()
                 && rules.stages[0].needs_any.is_empty()

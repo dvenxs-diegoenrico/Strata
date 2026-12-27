@@ -15,6 +15,8 @@ pub enum Purpose {
     Bread,
     /// The down payment of the household's house (`building.rs`).
     House,
+    /// Part of a merchant's cargo, repaid from its sale (`trade.rs`).
+    Cargo,
 }
 
 /// One loan: the lender's claim and the borrower's debt are this same record.
@@ -49,6 +51,9 @@ pub struct CreditTotals {
     /// Of them, loans for a house and their coins.
     pub house_loans: u32,
     pub house_lent: u64,
+    /// Loans for a merchant's cargo and their coins.
+    pub cargo_loans: u32,
+    pub cargo_lent: u64,
     /// Interest charged when the loans were made.
     pub interest: u64,
     /// Paid back, seizures and garnished wages included.
@@ -115,6 +120,7 @@ pub(in super::super) struct Book {
     pub month_event: [Option<usize>; MAX_TOWNS],
     pub month_loans: [(u32, u64); MAX_TOWNS],
     pub month_houses: [(u32, u64); MAX_TOWNS],
+    pub month_cargo: [(u32, u64); MAX_TOWNS],
     /// The way each town lends (an index into the data's stages), whether it has been read yet,
     /// and whether a test holds it fixed.
     pub stage: [usize; MAX_TOWNS],

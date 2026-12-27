@@ -249,6 +249,7 @@ fn credit_grows_up_with_the_island() {
     let totals = campaign.credit_totals();
     assert!(totals.interest > 0 && totals.seized > 0);
     assert!(totals.house_loans > 0, "no house was bought on credit");
+    assert!(totals.cargo_loans > 0, "no cargo sailed on credit");
     let changes: Vec<_> = campaign
         .events()
         .filter(|e| e.kind == EventKind::Credit && e.text.contains("manera de fiar"))
