@@ -1,6 +1,6 @@
 # Govern: every job has a face
 
-Status: **draft, waiting for Diego's approval.** Step 2 of `2026-12-27-one-world-many-seats-design.md`, whose rules hold here:
+Status: **approved by Diego on 2026-12-27**, with his changes included: 30 minutes for 15 years, iron, and places that matter. Step 2 of `2026-12-27-one-world-many-seats-design.md`, whose rules hold here:
 the same causes and effects for everyone, realistic lives, nothing invented to entertain.
 
 ## Intent
@@ -23,10 +23,10 @@ materials and secrets, with property as its own step right after.
 2. Every shortcut works at first, and its bill comes later with a cause the player can trace.
 3. A player can rule honestly and do well. Corruption is a temptation, not the winning move, nor a trap for the foolish.
 4. The town looks like your rule: what you built stands there, and what you neglected falls down.
-5. A rule of 15 years lasts about 45 minutes, or longer for someone who stays on each month.
+5. A rule of 15 years lasts about 30 minutes, or longer for someone who stops more often.
 
-**Not here:** property, private companies, soldiers and conquest, elections, more goods than wood, stone and tools, placing
-buildings tile by tile, ruling several towns.
+**Not here:** property, private companies, soldiers and conquest, elections, more goods than wood, stone, iron and tools, free
+placement tile by tile, ruling several towns.
 
 **It would be a failure if**
 - the player ruled by moving sliders without caring who the people are;
@@ -57,8 +57,8 @@ A town's workers are shared among five areas:
 - **People are not pieces.** Fields and sea are private work: you change them slowly, at most 5 % of the town a month, by what
   the town pays and asks for. Woods, works and watch are public: the treasury **hires**, or you order **forced labour**, which
   is free, resented, and hardest on the poor. An empty treasury is therefore a real dilemma and not a dead end.
-- **Who pays.** Today the town firm pays everybody. Fields and sea stay with it. Public hands are paid by the treasury, out of the two
-  budgets that exist: works and watch. The yearly law still sets how much each may spend; you decide on what. No new tax is invented,
+- **Who pays.** Today the town firm pays everybody, and the treasury pays the firm for works and watch at the rates the yearly law sets. That
+  covers the few public hands every town has by custom. Extra ones are hired with the treasury's coin or forced. No new tax is invented,
   but public buildings that serve people charge a small due (mill, dock, courthouse), which is what makes an honest treasury viable.
 - **Where it starts.** Most hands in the fields, those the land gives to the sea as today, and a few in the other three (about 3 %, 2 % and
   2 %). The field curve is raised to make up for them, so the default town feeds itself exactly as well as now.
@@ -85,7 +85,7 @@ Each area has someone in charge, and so do the **treasury** (coffers, granary an
 
 ## 3. Buildings
 
-Thirteen, chosen by you, placed by the town. Each takes hands, materials and months; needs a little upkeep; and does nothing without
+Thirteen, chosen by you; where place matters, you also choose among real sites. Each takes hands, materials and months; needs a little upkeep; and does nothing without
 someone in charge of its area. A town opens those it knows how to build (discoveries) and starts with the few it plausibly has.
 
 | | Building | What it does (rule it moves) | Model |
@@ -94,7 +94,7 @@ someone in charge of its area. A town opens those it knows how to build (discove
 | | mill | more bread from the same grain | exists |
 | | fishing dock | bigger catch per hand, and faster overfishing | exists |
 | Materials | sawmill | more wood per tree | new |
-| | quarry | stone, where there is rock | new |
+| | quarry | stone and iron ore, where the ground has them | new |
 | | smithy | tools: every area yields more while they last | exists |
 | People | school | more readers, faster trades | exists |
 | | infirmary | the sick recover more | new |
@@ -107,6 +107,15 @@ someone in charge of its area. A town opens those it knows how to build (discove
 - **No double counting.** Some of this exists without a building. With this layer, the mill and school techniques act only in a town that
   has the building, and a resident ruler who learns the technique builds it first. The granary adds to today's store. The view already draws
   a granary, mill, school, chapel, tower, smithy and court by its own signs: with the layer it draws the real ones and no others.
+- **Where it goes** (Diego: these decisions "should also affect how the people react, ecology, distribution, and have various effects"). The
+  town places a granary by itself. For the quarry, sawmill, smithy, dock, mill, dikes, wells, school, infirmary and temple you are shown two or
+  three sites the land really offers, in the town, at a hamlet or on open ground, and what each would mean:
+  - *People.* Those nearby gain most (a school at the hamlet teaches the hamlet) or suffer most (smoke, noise, dust, a river that runs dirty).
+    They like you more or less for it, by name, and the ones left out notice. Taking a family's fields or moving a home is remembered for a generation.
+  - *Ecology.* A quarry eats woods or fields and leaves a scar; a sawmill thins the slope it stands on, and that is the slope that floods; a smithy
+    burns wood; a dock presses its own grounds; dikes save one bank and send the water to the other.
+  - *Distribution.* New houses rise near what serves them, so a well or a school moves where the town grows, who lives beside it, and who is far
+    from everything. Hamlets served grow; hamlets forgotten empty.
 - **Contracts.** You choose who builds: the cheapest, the best, or yours. A contractor may use bad material. Nobody knows until an
   inspection, or until the day it is needed. The flood that breaks the dike in year 30 has the contract as its cause.
 - **Neglect shows.** Without upkeep a building works worse, then closes, then is a ruin.
@@ -115,11 +124,14 @@ someone in charge of its area. A town opens those it knows how to build (discove
 
 ## 4. Materials
 
-**Wood** from the woods that already grow and burn, **stone** from towns with rock, **tools** from a smithy with wood and stone. A town
-holds stocks of each. They go to buildings, repairs, new houses and firewood, in the order you set. Wood and stone travel between
-towns by the routes grain uses. They have a price that moves with the stock, so a shipowner can want something from you.
+**Wood** from the woods that already grow and burn, **stone** and **iron** from the quarry of a town that has them, **tools** from a smithy with
+wood and iron. A town holds stocks of each. They go to buildings, repairs, new houses and firewood, in the order you set. They travel between
+towns by the routes grain uses, and have a price that moves with the stock, so a shipowner can want something from you.
 
-Ore and metal stay out: tools ask for stone and wood here, and metal comes with property and companies.
+Iron was first left for later. It is in because a smithy without iron is not believable, the technique of iron tools already exists, and the
+land is unequal: on the island of seed 1, one town has 1 830 points of metal, no wood and hardly any fields, and another 2 167 of
+fields and 90 of metal. They need each other, which is a reason to trade, to marry, and to fight. Weapons, jewels and other metals
+stay out until soldiers and companies need them.
 
 ## 5. Secrets and favours
 
@@ -165,7 +177,7 @@ here the challenge comes before the street does.
 
 ## The experience
 
-**The month.** Days run with the camera on your town, about five seconds a month. When a month brings something that needs you, the audience: what
+**The month.** Days run with the camera on your town, about four seconds a month. When a month brings something that needs you, the audience: what
 happened, then at most five petitions, the most pressing first. The rest is handled by whoever is in the post, as they see fit. Expect about
 four audiences a year; you can also call one whenever you like. A rising and disaster warnings interrupt at once.
 
@@ -235,6 +247,9 @@ starts a new island with every finished piece on. Vivir and Juego libre do not c
    numbers before anything is switched on.
 6. By eye: captures of the audience, a town well ruled and one neglected, and three whole rules played through.
 
+The simulation knows which houses stand in the town and which in each hamlet, but not which household lives in each. Part 2 gives every
+household a place, kept stable and with no effect on games without the layer.
+
 ## Left to the builder
 
 Exact curves, costs, months and texts, the file layout, how hands are matched to people, how gossip picks its listener, and the layout of
@@ -245,5 +260,5 @@ the panels.
 A reviewer read this as a builder would; its questions are settled above.
 
 Seven posts and thirteen buildings; about four audiences a year, five petitions each at most; the yearly challenge before the council; small dues at public
-buildings; forced labour as the way out of an empty treasury; no metal yet;
-buildings placed by the town; you see what people say of someone, never their true numbers; the target of 40 to 60 % of rulers losing the seat.
+buildings; forced labour as the way out of an empty treasury; iron but no
+other metal; which buildings let you choose the site; you see what people say of someone, never their true numbers; the target of 40 to 60 % of rulers losing the seat.
