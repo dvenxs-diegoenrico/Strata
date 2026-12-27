@@ -51,6 +51,7 @@ const BASE: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    choices: false,
     codes: false,
 };
 const FIRE: CampaignOptions = CampaignOptions { fire: true, ..BASE };

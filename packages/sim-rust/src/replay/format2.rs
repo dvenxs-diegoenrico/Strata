@@ -77,6 +77,9 @@ const CLIMATE: u32 = 1 << 27;
 const DIET: u32 = 1 << 28;
 /// Credit and debt (`CampaignOptions::credit`).
 const CREDIT: u32 = 1 << 29;
+/// Decisions (`CampaignOptions::choices`). Bit 31 is the last one: it is reserved to mean "another
+/// flag word follows", so no layer may take it.
+const CHOICES: u32 = 1 << 30;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS
@@ -107,7 +110,8 @@ const KNOWN_EXTRA: u32 = TRAITS
     | EMPTY_HAMLETS
     | CLIMATE
     | DIET
-    | CREDIT;
+    | CREDIT
+    | CHOICES;
 
 /// Whether a loaded save rebuilt the world it was saved in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -188,7 +192,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.empty_hamlets_enabled(), EMPTY_HAMLETS)
         | bit(campaign.climate_enabled(), CLIMATE)
         | bit(campaign.diet_enabled(), DIET)
-        | bit(campaign.credit_enabled(), CREDIT);
+        | bit(campaign.credit_enabled(), CREDIT)
+        | bit(campaign.choices_enabled(), CHOICES);
     let era = campaign
         .era_bundle()
         .map_or(0, |(_, fingerprint)| fingerprint);
@@ -300,6 +305,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         climate: extra & CLIMATE != 0,
         diet: extra & DIET != 0,
         credit: extra & CREDIT != 0,
+        choices: extra & CHOICES != 0,
         revision,
         end_month,
         seed: at(1),

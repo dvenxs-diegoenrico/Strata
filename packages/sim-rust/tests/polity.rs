@@ -51,6 +51,7 @@ const REALM: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    choices: false,
     codes: false,
 };
 const REVOLT: CampaignOptions = CampaignOptions {
@@ -92,6 +93,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    choices: false,
     codes: false,
     ..REALM
 };

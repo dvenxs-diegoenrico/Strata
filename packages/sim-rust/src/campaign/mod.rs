@@ -584,6 +584,8 @@ pub struct Campaign {
     diet: diet::Diet,
     /// Credit and debt (`credit.rs`): the loan book.
     lending: credit::Book,
+    /// Decisions made by people (`CampaignOptions::choices`).
+    choices_on: bool,
     charter_totals: CharterTotals,
     levy_remit_until: [u32; MAX_TOWNS],
     clouts: [Clout; MAX_TOWNS],
@@ -789,6 +791,7 @@ impl Campaign {
             climate_event: None,
             diet: diet::Diet::default(),
             lending: credit::Book::default(),
+            choices_on: false,
             charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],
             seats: [None; MAX_TOWNS],
@@ -891,6 +894,11 @@ impl Campaign {
         });
         self.active_homes.push(id);
         id
+    }
+
+    /// Whether years and crossroads are decided by people (`CampaignOptions::choices`).
+    pub fn choices_enabled(&self) -> bool {
+        self.choices_on
     }
 
     /// Town slots in use (see `MAX_TOWNS`).

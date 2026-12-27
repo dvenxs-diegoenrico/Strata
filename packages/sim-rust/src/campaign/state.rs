@@ -156,6 +156,9 @@ pub struct CampaignOptions {
     /// Credit and debt (`data/world/credit.json`): hungry households borrow for bread from the
     /// rich and the treasury, repay with interest or default.
     pub credit: bool,
+    /// Decisions (`data/people/years.json`, `data/people/moments.json`): each year and each
+    /// crossroads is decided by a person, and the player answers for the one they follow.
+    pub choices: bool,
 }
 
 impl CampaignOptions {
@@ -210,6 +213,7 @@ impl CampaignOptions {
         climate: true,
         diet: true,
         credit: false,
+        choices: false,
     };
 }
 
@@ -465,6 +469,7 @@ impl World {
             if options.credit {
                 campaign.credit_turn_on();
             }
+            campaign.choices_on = options.choices;
             campaign.diseases_on = options.diseases && campaign.epidemics_on;
             if campaign.diseases_on {
                 campaign.diseases_found();
@@ -544,6 +549,7 @@ mod tests {
             climate: false,
             diet: false,
             credit: false,
+            choices: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
