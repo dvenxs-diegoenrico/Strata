@@ -395,12 +395,12 @@ impl CampaignOptions {
         charters: false,
         districts: false,
         empty_hamlets: true,
-        indexation: false,
+        indexation: true,
         ecology: true,
         mint: false,
         price_signal: false,
         diseases: true,
-        climate: false,
+        climate: true,
         codes: true,
     };
 

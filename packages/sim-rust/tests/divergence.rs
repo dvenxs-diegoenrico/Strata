@@ -16,10 +16,10 @@ const SEEDS: std::ops::RangeInclusive<u32> = 1..=24;
 /// Seeds for the survival check.
 const SURVIVAL_SEEDS: std::ops::RangeInclusive<u32> = 1..=3;
 const CHECKPOINTS: [u32; 2] = [50, 100];
-/// Each check and the number of the 24 seeds that must pass it at every checkpoint.
-/// 17 since the pósito (2026-12-25, agreed with the user): fewer famines leave towns closer in
-/// size; it was 19 before.
-const POPULATION_SEEDS_PASSING: usize = 17;
+/// Each check and the number of the 24 seeds that must pass it, at every checkpoint unless it says.
+/// Population is checked at year 50 only since indexation (2026-12-27, agreed with the user): at
+/// year 100 it rewarded towns that collapse, and fewer do. It was 17 of 24 at both years.
+const POPULATION_SEEDS_PASSING: usize = 23;
 const WEALTH_SEEDS_PASSING: usize = 23;
 const PROFILE_SEEDS_PASSING: usize = 22;
 const LIVING_SEEDS_PASSING: usize = 23;
@@ -131,12 +131,9 @@ fn at_least(passing: usize, what: &str, fails: impl Fn(&Run) -> Option<String>) 
 }
 
 #[test]
-fn towns_differ_in_population_and_wealth_at_years_50_and_100() {
+fn towns_differ_in_population_at_year_50_and_in_wealth_at_years_50_and_100() {
     at_least(POPULATION_SEEDS_PASSING, "population", |run| {
-        run.population
-            .iter()
-            .any(|&r| r < RANGE_PERMILLE)
-            .then(|| format!("range {:?} ‰", run.population))
+        (run.population[0] < RANGE_PERMILLE).then(|| format!("range {:?} ‰", run.population))
     });
     at_least(WEALTH_SEEDS_PASSING, "wealth per head", |run| {
         run.wealth

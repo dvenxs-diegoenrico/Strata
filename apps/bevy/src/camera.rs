@@ -11,6 +11,9 @@ pub const MAX_DISTANCE: f32 = 180.0;
 /// Looking down steeply from far away, close to the horizon up close (radians below level).
 pub const FAR_PITCH: f32 = 0.96;
 pub const NEAR_PITCH: f32 = 0.30;
+/// The lowest the camera goes round its focus when it looks up, and the highest it looks.
+pub const GROUND_PITCH: f32 = 0.07;
+pub const MAX_LIFT: f32 = 1.75;
 /// A narrow lens flattens perspective, like a model photographed from afar.
 pub const FIELD_OF_VIEW: f32 = 0.5;
 
@@ -68,6 +71,9 @@ pub struct Orbit {
     /// Turn around the focus, radians.
     pub yaw: f32,
     pub distance: f32,
+    /// How far the gaze is lifted towards the sky, radians. First the camera comes down to the
+    /// ground, then it looks up over its focus.
+    pub lift: f32,
     /// Half the size of the map, so the focus never leaves the island.
     pub bounds: Vec2,
 }
@@ -78,6 +84,7 @@ impl Orbit {
             focus: Vec3::ZERO,
             yaw: -0.63,
             distance: 105.0,
+            lift: 0.0,
             bounds,
         }
     }
@@ -87,13 +94,25 @@ impl Orbit {
     }
 
     pub fn transform(&self) -> Transform {
-        let pitch = pitch_at(self.distance);
+        let steep = pitch_at(self.distance);
+        let pitch = (steep - self.lift).max(GROUND_PITCH);
+        let above = (self.lift - (steep - pitch)).max(0.0);
         let offset = Vec3::new(
             self.yaw.sin() * pitch.cos(),
             pitch.sin(),
             self.yaw.cos() * pitch.cos(),
         ) * self.distance;
-        Transform::from_translation(self.focus + offset).looking_at(self.focus, Vec3::Y)
+        let mut eye =
+            Transform::from_translation(self.focus + offset).looking_at(self.focus, Vec3::Y);
+        if above > 0.0 {
+            eye.rotate_local_x(above);
+        }
+        eye
+    }
+
+    /// Lifts the gaze towards the sky (positive) or back down to the island.
+    pub fn look_up(&mut self, by: f32) {
+        self.lift = (self.lift + by).clamp(0.0, MAX_LIFT);
     }
 
     /// Zoom by a number of wheel steps (positive comes closer).
@@ -143,6 +162,15 @@ pub fn control_orbit(
     for (mut orbit, mut transform) in &mut cameras {
         if buttons.pressed(MouseButton::Left) {
             orbit.yaw -= motion.delta.x * 0.006;
+        }
+        if buttons.pressed(MouseButton::Right) {
+            orbit.look_up(motion.delta.y * 0.004);
+        }
+        if keys.pressed(KeyCode::PageUp) {
+            orbit.look_up(dt * 0.8);
+        }
+        if keys.pressed(KeyCode::PageDown) {
+            orbit.look_up(-dt * 0.8);
         }
         if keys.pressed(KeyCode::KeyQ) {
             orbit.yaw += dt * 1.2;
@@ -213,5 +241,25 @@ mod tests {
         let to_focus = (orbit.focus - transform.translation).normalize();
         assert!(transform.forward().dot(to_focus) > 0.9999);
         assert!((transform.translation.distance(orbit.focus) - orbit.distance).abs() < 1e-3);
+    }
+
+    #[test]
+    fn the_gaze_lifts_from_the_island_to_the_sky_and_back() {
+        let mut orbit = Orbit::new(Vec2::splat(24.0));
+        orbit.distance = 6.0;
+        let down = orbit.transform();
+        let mut last = down.forward().y;
+        for _ in 0..200 {
+            orbit.look_up(0.02);
+            let eye = orbit.transform();
+            assert!(eye.forward().y >= last - 1e-5, "it only rises");
+            assert!(eye.translation.y > orbit.focus.y, "never under the ground");
+            assert!((eye.translation.distance(orbit.focus) - 6.0).abs() < 1e-3);
+            last = eye.forward().y;
+        }
+        assert_eq!(orbit.lift, MAX_LIFT);
+        assert!(last > 0.8, "nearly overhead: {last}");
+        orbit.look_up(-10.0);
+        assert_eq!(orbit.transform(), down);
     }
 }

@@ -1560,7 +1560,39 @@ impl Drum {
         let inside = self.middle();
         for k in 0..self.sides {
             let n = (k + 1) % self.sides;
-            b.face(&[low[k], low[n], high[n], high[k]], walls, inside);
+            if self.sides >= 7 {
+                // It stands for a round tower or a barrel: the light goes round it. The sides
+                // keep their place, since doors and windows are hung on them.
+                let foot = self.at;
+                let top = [
+                    foot[0] + self.shift[0],
+                    foot[1] + self.height,
+                    foot[2] + self.shift[1],
+                ];
+                let slope = self.radii[0] - self.radii[1];
+                let out = |p: Point, c: Point| {
+                    let (x, z) = (p[0] - c[0], p[2] - c[2]);
+                    let far = x.hypot(z).max(1e-6);
+                    [x / far * self.height, slope, z / far * self.height]
+                };
+                // A top that comes to a point looks the way its foot does.
+                let high_out = |k: usize| {
+                    if self.radii[1] > 1e-5 {
+                        out(high[k], top)
+                    } else {
+                        out(low[k], foot)
+                    }
+                };
+                let quad = [
+                    (low[k], out(low[k], foot)),
+                    (low[n], out(low[n], foot)),
+                    (high[n], high_out(n)),
+                    (high[k], high_out(k)),
+                ];
+                b.curved(&quad, walls, inside);
+            } else {
+                b.face(&[low[k], low[n], high[n], high[k]], walls, inside);
+            }
         }
         if let Some(lid) = lid {
             b.face(&high, lid, inside);
@@ -1627,6 +1659,9 @@ pub(crate) fn cylinder(
     };
     let u = normalize(cross(along, up));
     let v = cross(along, u);
+    // From seven sides up it is a round thing, drawn twice as fine and smooth to the light.
+    let round = sides >= 7;
+    let sides = if round { sides * 2 } else { sides };
     let ring = |p: Point| -> Vec<Point> {
         (0..sides)
             .map(|k| {
@@ -1640,7 +1675,18 @@ pub(crate) fn cylinder(
     let inside = [0, 1, 2].map(|i| (a[i] + c[i]) / 2.0);
     for k in 0..sides {
         let n = (k + 1) % sides;
-        b.face(&[low[k], low[n], high[n], high[k]], walls, inside);
+        if round {
+            let out = |p: Point, c: Point| (p, sub(p, c));
+            let quad = [
+                out(low[k], a),
+                out(low[n], a),
+                out(high[n], c),
+                out(high[k], c),
+            ];
+            b.curved(&quad, walls, inside);
+        } else {
+            b.face(&[low[k], low[n], high[n], high[k]], walls, inside);
+        }
     }
     if let Some(ends) = ends {
         b.face(&low, ends, inside);

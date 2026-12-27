@@ -168,7 +168,8 @@ lectura) y únicamente el reloj (`advance_sim`) y los comandos del jugador lo pi
 10. **Pasada HD-2D** (hecha, primera versión). `hd2d.rs` y `shaders/hd2d_post.wesl` (portado de `assets/hd/shaders/hd2d_post.wgsl`
    de la rama `rust-art`): el nodo de interfaz que muestra la imagen chica lleva un `UiMaterial` que la lee y le añade
    desenfoque tilt-shift (en píxeles de arte, así que sale a bloques), brillo de lo claro, viñeta y la luz de la hora.
-   La luz de la hora solo se ve con el reloj en pausa (un día dura un segundo a velocidad 1 y parpadearía). **F2**
+   La luz de la hora sigue al cielo (`sky.rs`), que lleva un día propio y lento: un día de juego dura un segundo a velocidad 1 y
+   parpadearía. **F2**
    la apaga para comparar; `--captura x.png --hd no` también. Con la pasada entran dos texturas HD (`assets/hd/textures`, copiadas de `rust-art`, achicadas a 128 px al cargar para que un
    texel valga cerca de un píxel de arte): el mapa de normales del agua da destellos del tamaño de un píxel en mares y ríos
    (`WATER` en `relief.rs`, solo de cerca) y la máscara de nubes pasa sombras de nube, en dos pasos, sobre mar y tierra. Siguen

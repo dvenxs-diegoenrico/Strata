@@ -41,6 +41,76 @@ mediana 49.
 
 **Decisión.** No se toca ninguna regla: no hay nada roto. Si se quiere que la isla lea más, la palanca es la escuela de
 los pueblos rezagados (Cenizal y Puerto se quedan en 0-28 % en la semilla 7 con las dos reglas), no la moneda.
+## Indexación y clima entran juntos en las partidas nuevas
+
+**Decisión del usuario** (2026-12-26): `indexation` (bandera 25) y `climate` (bandera 27) pasan a estar activas en el juego
+(`CampaignOptions::GAME`) y en `all`. Las partidas guardadas antes conservan sus reglas: cada una lleva sus banderas.
+
+**Medido antes de encenderlas**, con las reglas de main de hoy (toda la indexación, `empty_hamlets`), mapa del juego. Las
+partidas nuevas duran 200 años, así que también a 200 (`docs/audit/game_map_indexation_climate_2026-12-26.*`, las 50
+primeras semillas, y `..._200y_2026-12-26.*`; determinismo idéntico en dos pasadas a 200 años):
+
+| | 100 años, sin | con | 200 años, sin | con |
+|---|---|---|---|---|
+| Semillas | 100 | 100 | 24 | 24 |
+| Continuidad (‰) | 450 | 650 | 458 | 875 |
+| Guerra civil (‰) | 350 | 90 | 333 | 0 |
+| Hambruna (‰) | 70 | 120 | 0 | 83 |
+| Muertes por hambre (mediana / máxima) | 583 / 1120 | 499 / 1581 | 1054 / 1804 | 610 / 1736 |
+| Población (mediana / peor semilla) | 2630 / 946 | 2619 / 674 | 2902 / 1754 | 2908 / 1728 |
+| Motines (mediana) | 30,5 | 18 | 67 | 18,5 |
+| Riqueza mediana del hogar | 1082 | 2032 | 504 | 1365 |
+| Alfabetización (‰) | 431 | 377 | 1000 | 999 |
+
+**Lo que cuesta.** Más finales de hambruna y, a 100 años, una peor semilla más dura: los años secos golpean a todos los
+pueblos a la vez. A los 100 años la isla lee algo menos y llega algo menos a la era de internet (30 → 22 de 100
+semillas); a los 200 la diferencia desaparece.
+
+**Pruebas.** Las de `indexation` y `climate` comparan ahora el juego con cada capa apagada; las dos listas de opciones del
+formato antiguo apagan ambas. Partida congelada nueva: `game_climate.save` (año 61).
+Pruebas que daban por fijo lo que ahora se mueve: el precio de una aldea, el pan con acuñación y la señal de precios se miden
+sin indexación; las casas de los fundadores de una aldea, sin `empty_hamlets` (un pueblo que encoge las pierde); las gacetas,
+en 3 de 4 islas en vez de en la semilla 2; las casas vacías, en la semilla 42. La prueba de las siete eras del juego pasa a
+la semilla 15 (la 42 cruza ahora dos eras en dos años, antes de que dé tiempo a reconstruir los pueblos).
+
+**M2, tamaño de los pueblos.** Pasan 15 de las semillas 1-24 (el listón es 17) y 18 de las 25-48. Lo mueve la indexación (14 y
+18 sola; el clima solo, 22 y 21; ninguna, 21 y 18): se hunden menos pueblos y acaban más parecidos. A los 50 años pasan las
+24, y la riqueza por cabeza pasa en las 24. **Decisión del usuario** (2026-12-27): el tamaño se comprueba solo en el año 50, en
+23 de 24 semillas; en el año 100 premiaba sobre todo que se hundieran pueblos. Riqueza, leyes y técnicas siguen guardando
+la diferencia en los dos años.
+## Un cielo que funciona, y las texturas y luces en todos los modelos (2026-12-26)
+
+**Por qué.** Diego pidió llevar los doce efectos a todos los gráficos y un cielo con sol, luna, estrellas y astronomía al que
+sigan todos. Solo cambia la vista: no hay reglas, dados ni partidas guardadas nuevas.
+
+**Construido.**
+- **El cielo** (`sky.rs`, `shaders/sky.wesl`; explicado en `docs/MODELOS.md`): sol con estaciones, luna con fases, eclipses,
+  estrellas que giran, Vía Láctea y tres planetas, calculados con la fecha de la isla.
+- **La luz sale del cielo.** La única luz es el sol o la luna, y sombras, relieve, brillos, bordes, luz a través, cáusticas y
+  niebla la siguen. A mediodía el aspecto es el de antes. De noche se encienden las ventanas.
+- **Mirar arriba** (Re Pág, Av Pág o botón derecho); está en la guía. Capturas: `--hora`, `--mirar` y `--rumbo`.
+- **Efectos en todo**: ríos y lagos también reflejan y tienen cáusticas; las piezas redondas de árboles, objetos, edificios y
+  sombreros son lisas y los bloques tienen el canto matado; las láminas enseñan los materiales sin desenfoque ni niebla.
+
+**Corregido.**
+- Una raya cruzaba el mar: a más de unas 24 unidades la tinta tomaba por contorno el agua vista casi de canto y la pintaba
+  entera de oscuro. Ahora descuenta lo que la propia superficie se aleja (`running` en `toon.wesl`).
+- El espejo del mar recortaba el cielo: quitaba lo sumergido inclinando el plano cercano, y eso inclinaba también el lejano. Ahora lo
+  quita el sombreador.
+
+**Pruebas que cambian, y por qué.**
+- `the_hour_only_shows_while_the_clock_is_paused` se retira: la hora se escondía en marcha porque parpadeaba. La sustituye
+  `the_sky_keeps_a_slow_day_whatever_the_speed_of_the_game`, que comprueba que no hay saltos a ninguna velocidad.
+- La prueba del plano cercano del espejo se retira con ese plano; queda la que comprueba que el ojo del espejo está bajo el agua.
+- La de los tocones mide superficie y no vértices: un tocón redondo tiene más vértices que antes y sigue siendo pequeño.
+- La del mar cuenta también ríos y lagos, que ahora van en la misma malla.
+
+**Comprobado.** 684 pruebas en 87 programas, ninguna falla; `fmt` y `clippy` limpios. El eclipse calculado para el día 868 sale ese día en
+su sitio. Rehechas las 19 láminas del catálogo; las de cerca y los bucles animados son aún de antes.
+
+**Límites.** La hora que se ve es la del cielo (un día cada tres minutos), no la de la simulación. Las ventanas se encienden todas a la
+vez, sin mirar si hay alguien. Solo se ha dibujado con una GPU por software: falta medir la velocidad en una tarjeta de verdad y
+abrirlo en el navegador.
 
 ## Ciclos del clima: los años secos llegan juntos (capa `climate`, bandera 27; fuera del juego y de «all»)
 
@@ -4127,5 +4197,26 @@ seguidas; ahora pide que recorra muchos sitios y que también se pare.
 **Preguntas abiertas.** Perro y gato no andan (no vagan). Todo bucle sigue durando un segundo.
 **Sin fundir.** `main` trae la señal de precios (bandera 18) y los distritos; choca en el formato de guardado y en un
 guardado congelado (`tests/fixtures/saves/expected.txt`). No se ha resuelto aquí: es de quien lleva esas reglas.
+**Materiales, agua y aire (26 de diciembre de 2026).** Pedido del usuario: ruido procedural, mapas de normales y de
+rugosidad, oclusión ambiental, barniz, reflejos planares, niebla volumétrica, sombras suaves, luz bajo la superficie,
+cáusticas, bordes de Fresnel y mallas de más polígonos. Todo va con el aspecto HD (F2 o `--hd no` lo quitan).
+- *Superficie* (`surface.rs`): un mapa de 128 px que se repite, generado con ruido: normales (rojo y verde), rugosidad
+  (azul) y altura (alfa). Cada color de la paleta tiene un acabado (mate, piedra, madera, metal, cristal, hoja, piel,
+  tela, teja, agua) que viaja en el alfa del color del vértice.
+- *Sombreador* (`toon.wesl`): grano y brillo según el acabado; segunda capa de brillo (barniz) en cristal, teja y agua;
+  luz que atraviesa hojas, piel y tela; borde de Fresnel; oclusión ambiental en pantalla con la profundidad del prepase;
+  sombra con cinco tomas, cuya penumbra cae en el medio tono; niebla baja marchada en seis pasos con ruido y con el
+  mapa de sombras; cáusticas en el agua somera.
+- *Espejo* (`mirror.rs`): una segunda cámara, la principal reflejada en `y = 0`, dibuja la isla sin el agua; el mar la
+  lee píxel a píxel (`luz_espejo_en_crudo.png` es esa imagen sin mezclar). El mar es ahora una malla aparte.
+- *Mallas*: bolas, tubos, copas y cajas redondeadas llevan de dos a cuatro veces más caras y normales de la curva.
+**Prueba cambiada a propósito.** El tope por modelo sube de 1 500 a 6 000 triángulos, porque se pidieron más polígonos.
+**Decisiones.** Los arroyos no usan el espejo: van cuesta abajo y toman el color del cielo. La niebla es ambiente, como la
+sombra de nubes: no dice nada de la simulación.
+**Preguntas abiertas.** Sin medir en una GPU real; con dibujo por software la misma captura tarda 150 s frente a 90 s sin
+HD (la isla se dibuja dos veces). Sin probar en navegador: el material usa dos texturas más. Las casas y las caras de la
+gente siguen siendo de caras planas.
+**Fusión con `main`.** `indexation` y `empty_hamlets` pedían el bit 25: se queda `indexation`, que llegó antes a `main`,
+y `empty_hamlets` pasa al 26. Una partida guardada con esta rama entre medias no se leería bien.
 **Siguiente.** Pasos 4 y 5: campos como parcelas con setos y caminos, y sendas gastadas entre casas y plaza. Medir el
 rendimiento con una GPU real.
