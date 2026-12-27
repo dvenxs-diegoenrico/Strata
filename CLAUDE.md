@@ -172,19 +172,24 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   the share of their food that is fish, milk or meat over about a year; it moves sickness, child deaths, old age and births
   around a neutral middle, and childhood fare sets adult height and share of wages (never the harvest). The herds' table goes to those who buy their
   bread, and agriculture techniques and electricity lay more on it. No dice, no grain or coin moved. On in the game and `all`.
-- Credit and debt (`campaign/credit.rs` + `credit/{book,lend,collect,estate,stages}.rs`, `data/world/credit.json`, option
-  `credit`, layout-2 extra flag 29, events `Credit` and `Default`): a hungry household that cannot pay its bread and gets no
-  alms borrows a week of it against its wages. How a town lends follows its techniques (`stages` in the data; the last stage
-  whose techniques the town holds, and back again if it loses them): `favor` (kin and neighbours, no interest, nothing
-  seized), `tally` (`letters.tally` or `trade.weights`: interest, seizure), `contract` (`letters.written_law` +
-  `trade.bookkeeping`: garnished wages, the treasury lends and with `mint` the vault, whose coin returns on repayment; the
-  down payment of a house can be borrowed) and `bank` (`trade.banking`: five lenders share each loan at a lower rate).
-  From `tally` on a merchant buys part of a cargo on credit (up to what they put in themselves) and repays from its sale.
-  Without the discovery layer a game lends as `contract`. Lenders withhold a share of wages above the day's bread. Each loan
-  is one record, claim and debt; `credit_books` adds up both sides and `total_coins` never changes. Debts before heirs,
-  claims to heirs; riots burn what the poor owe; defaults cost opinion and standing and push unrest (`UnrestParts::debt`).
-  No dice. **Off in the game and out of `all`** (PROGRESS, 2026-12-27). `strata-report --credit` prints each town's stage,
-  debt, defaults and who lends to whom. Not yet: deposits and bank runs, loans for study (it costs no coin today).
+- Credit and debt (`campaign/credit.rs` + `credit/{book,lend,collect,estate,stages,bank}.rs`, `data/world/credit.json`,
+  option `credit`, layout-2 extra flag 29, events `Credit`, `Default` and `BankRun`): a hungry household that cannot pay its
+  bread and gets no alms borrows a week of it against its wages. How a town lends follows its techniques (`stages` in the
+  data; the last stage whose techniques the town holds, and back again if it loses them): `favor` (kin and neighbours, no
+  interest, nothing seized), `tally` (`letters.tally` or `trade.weights`: interest, seizure), `contract`
+  (`letters.written_law` + `trade.bookkeeping`: garnished wages, the treasury lends and with `mint` the vault, whose coin
+  returns on repayment; the down payment of a house can be borrowed) and `bank` (`trade.banking`). From `tally` on the
+  households of the trade guild are asked to lend first (`Campaign::moneylender`), and a merchant buys part of a cargo on
+  credit and repays from its sale. A town at `bank` keeps a bank (`bank.rs`): lenders deposit spare coin, the bank lends it
+  above a reserve and credits its savers, a saver short of bread withdraws before borrowing, and a bank that cannot pay a
+  withdrawal or has lost a fifth of its deposits suffers a run (savers share the chest and lose the rest, loans pass to the
+  treasury, unrest rises, the bank shuts three years). The chest is a coin account (`total_coins` counts it);
+  `money_supply` is coin outside the chests plus deposits. Without the discovery layer a game lends as `contract`. Lenders
+  withhold a share of wages above the day's bread. Each loan is one record, claim and debt; `credit_books` adds up both
+  sides. Debts before heirs, claims and deposits to heirs; riots burn what the poor owe; defaults cost opinion and standing
+  and push unrest (`UnrestParts::debt`). No dice. **Off in the game and out of `all`** (PROGRESS, 2026-12-27).
+  `strata-report --credit` prints each town's stage, debt, defaults, banks and who lends to whom; the life panel shows a
+  household's debts and claims. Not yet: loans for study (it costs no coin today), deposits seen by the wealth levy or riots.
 - Necessity (`campaign/necessity.rs`, `data/world/necessity.json`, option `necessity`, layout-2 extra flag 30): when a
   person chooses the week's activity, the hunger they feel is the worst in their household, not only their own
   (`felt_hunger`), so an adult no longer rests while the children starve. Nothing else reads that value. No dice, no coin

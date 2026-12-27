@@ -64,6 +64,9 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Tarjas o pesas, ley escrita y contabilidad, banca (`credit` + `discoveries`) | **cómo se fía** en el pueblo: de palabra entre parientes (sin interés ni embargo) → deuda apuntada (interés, embargo) → contrato (jornal embargable, presta la tesorería, **casas a crédito**) → banca (el préstamo se reparte entre cinco, interés más bajo); si el pueblo pierde la técnica, vuelve atrás |
 | Hogar sin la entrada de su casa (`credit` + `building`) | donde las deudas se firman, **toma fiada la entrada**: la casa se levanta antes, monedas del rico a la casa del pueblo |
 | Mercader al que no le alcanza para la carga (`credit` + `trade`) | desde las tarjas **toma fiada** parte de la carga (hasta otro tanto de lo suyo) y la paga de la **venta** en destino: más grano embarcado; si vende mal, deuda |
+| Gremio de comercio (`credit` + `careers`) | desde las tarjas sus hogares son los **prestamistas** del pueblo: se les pide antes que a nadie, cobran el interés y cargan con los impagos |
+| Banca en el pueblo (`credit` + `discoveries`) | **banco**: los que pueden prestar **depositan**, el banco presta por encima de su reserva y abona interés; hay **más dinero que moneda**; el ahorrador sin pan **retira** antes de endeudarse |
+| Retiro que el banco no puede pagar, o pérdidas de un quinto de los depósitos (`credit`) | **corrida**: los ahorradores se reparten la caja y pierden el resto, los préstamos pasan a la **tesorería**, sube el **descontento**, el banco cierra tres años |
 | Préstamo de la ceca y su devolución (`credit` + `mint`) | **más moneda en circulación** al prestar y **menos** al devolver: los precios siguen |
 | Hambre del año (`discoveries`) | empuja el saber **agrícola** del pueblo |
 | Guerra o mala relación entre pueblos (`discoveries`) | corta la **difusión del saber** entre ellos: el pueblo aislado se queda atrás en técnicas |

@@ -919,11 +919,43 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     c.defaults
                 );
             }
+            println!(
+                "  Bancos · depositado {} · retirado {} · interés a depositantes {} · {} corridas · depósitos perdidos {} | dinero de los hogares {} con {} monedas en circulación",
+                t.deposited,
+                t.withdrawn,
+                t.deposit_interest,
+                t.bank_runs,
+                t.deposits_lost,
+                campaign.money_supply(),
+                campaign.circulating_coins()
+            );
+            for town in 0..campaign.town_count() {
+                let b = campaign.bank(town);
+                if b.open || b.runs > 0 {
+                    println!(
+                        "  Banco de {} · {} · caja {} · depósitos {} de {} hogares · le deben {} · {} corridas",
+                        TOWN_NAMES[town],
+                        if b.open { "abierto" } else { "cerrado" },
+                        b.vault,
+                        b.deposits,
+                        b.depositors,
+                        b.loans,
+                        b.runs
+                    );
+                }
+            }
+            let (guild, private) = campaign.guild_claims();
+            println!(
+                "  Prestamistas de oficio (gremio de comercio) · les deben {guild} de las {private} monedas que se deben a hogares"
+            );
             println!("  Quién presta a quién (los cinco mayores acreedores):");
             for claim in campaign.creditors().into_iter().take(5) {
                 let who = match claim.lender {
                     strata_sim::campaign::Lender::Treasury(town) => {
                         format!("Tesorería de {}", TOWN_NAMES[town])
+                    }
+                    strata_sim::campaign::Lender::Bank(town) => {
+                        format!("Banco de {}", TOWN_NAMES[town])
                     }
                     strata_sim::campaign::Lender::Home(home) => campaign
                         .household(home)
@@ -932,11 +964,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                             || format!("Hogar {home}"),
                             |id| {
                                 format!(
-                                    "Casa de {} ({} monedas)",
+                                    "Casa de {}{} ({} monedas)",
                                     world
                                         .people()
                                         .nth(id)
                                         .map_or_else(String::new, |(i, p)| p.name(i)),
+                                    if campaign.moneylender(home) {
+                                        ", prestamista"
+                                    } else {
+                                        ""
+                                    },
                                     campaign.household(home).map_or(0, |h| h.coins)
                                 )
                             },
