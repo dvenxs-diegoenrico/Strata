@@ -23,3 +23,21 @@ jobs:
         with:
           name: foto
           path: '*.png'
+  oir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: |
+          cargo install wasm-bindgen-cli --version "$(cargo metadata --locked --format-version 1 | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')" --locked
+          cargo strata web
+      - run: npm install --no-save puppeteer-core && timeout 900 node scripts/oir_web.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: web.png
