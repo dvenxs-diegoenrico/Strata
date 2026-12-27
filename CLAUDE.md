@@ -41,6 +41,10 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   drawing code, so a new object in neither list fails. People change up close (`kit/figures.rs`) and far away (`wardrobe.rs`).
   Light has one source, the sky (`sky.rs`, `shaders/sky.wesl`): sun, moon, stars and eclipses follow the island's date, on a slow day of
   their own (a game day would flash). New effects in `toon.wesl` take light and shade color from it, never constants of their own.
+  Seats (`seats/`): the stage that shows what the player plays up close, beside the panel. A scene is a function returning a `Set`
+  (props, actors, eye) read from the world; `life.rs` picks among 22 for the followed person. `--panel vida --escena KEY` previews one.
+  `line.rs` does the same for a family (panel Linaje, `--panel linaje --escena ladera`): a hill with a step per generation, its
+  living, houses, trades and graves. `Act` names a scene of either; `Set::names` hangs names under people.
 - `tools/strata` the `cargo strata` launcher: play, test, simulate, package, art pipeline.
 - `data/` game content as JSON (`world/`, `people/`, `art/`). Never hard-code content in Rust.
 - `assets/` packed art (`raw_generated/` and `packed/` are pipeline output; `hand_refined/<id>.png`
@@ -209,6 +213,11 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`; new layers take
   its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
+- Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
+  `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry
+  no length, and `strata-report` takes any rule by its name in `LAYERS` (`--price-signal`). A branch that still has long lists, before it
+  merges main: `git show origin/main:scripts/shorten_rule_lists.mjs > scripts/shorten_rule_lists.mjs && node scripts/shorten_rule_lists.mjs`,
+  commit, then merge; in `strata-report.rs` keep main's options and add only arguments that are not rules.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
 

@@ -33,6 +33,7 @@ use strata_bevy::look::LookPlugin;
 use strata_bevy::names::NamesPlugin;
 use strata_bevy::panels::Panels;
 use strata_bevy::relief;
+use strata_bevy::seats::{self, SeatsPlugin};
 use strata_bevy::sim::{first_adult, Sim};
 use strata_bevy::touch::TouchPlugin;
 use strata_bevy::wild::WildPlugin;
@@ -92,6 +93,9 @@ struct Capture {
     trades: bool,
     /// Start loading the saved game, to show the sheet of a load under way.
     load: bool,
+    /// Show this scene of the followed life with `--panel vida`, or of the family with
+    /// `--panel linaje` (`--escena`).
+    scene: Option<seats::Act>,
     /// Show the lab: its questions (0), or an experiment with this many of them (`--laboratorio`).
     lab: Option<LabShot>,
 }
@@ -174,6 +178,7 @@ fn main() -> AppExit {
         WildPlugin,
         NamesPlugin,
         LabPlugin,
+        SeatsPlugin,
         TouchPlugin,
     ));
     if let Some(capture) = capture {
@@ -246,6 +251,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     crisis: false,
                     trades: false,
                     load: false,
+                    scene: None,
                     lab: None,
                 })
             }
@@ -336,6 +342,13 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                         .ok_or("--laboratorio espera preguntas[:pueblo[:año]], como 3 o 3:0:5")?,
                 );
             }
+            "--escena" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                target.scene = Some(
+                    seats::Act::from_key(&value)
+                        .ok_or("--escena: casa, campo, boda… de una vida; ladera, retrato, casas… de una familia (seats::*::Scene::key)")?,
+                );
+            }
             "--obra" | "--desgaste" => {
                 capture.as_ref().ok_or("usa --captura antes")?;
                 let most = if arg == "--obra" { 8 } else { 3 };
@@ -424,7 +437,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--decisiones] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
+                    "opciones: [--decisiones] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
                 )
             }
         }
@@ -468,6 +481,7 @@ fn capture_frame(
     mut cameras: Query<&mut Orbit>,
     mut exit: MessageWriter<AppExit>,
     mut step: Option<ResMut<Step>>,
+    mut stage: ResMut<seats::Stage>,
     island: Option<Res<chunks::Island>>,
     mut frame: Local<u32>,
 ) {
@@ -525,6 +539,9 @@ fn capture_frame(
     }
     if std::mem::take(&mut capture.welcome) {
         game.tour = Some(Stage::Welcome);
+    }
+    if let Some(scene) = capture.scene.take() {
+        stage.only = Some(scene);
     }
     if let Some(ask) = capture.ask.take() {
         live_until(&mut sim, ask);

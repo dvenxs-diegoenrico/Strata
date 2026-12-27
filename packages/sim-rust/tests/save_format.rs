@@ -214,6 +214,10 @@ fn the_rules_fingerprint_covers_every_embedded_file() {
         );
     }
     for (name, text) in rule_files::FILES {
-        assert_eq!(fs::read_to_string(repo.join(name)).unwrap(), text, "{name}");
+        assert_eq!(
+            fs::read_to_string(repo.join(name)).unwrap(),
+            *text,
+            "{name}"
+        );
     }
 }

@@ -502,6 +502,16 @@ encienden las ventanas de cristal y el fuego conserva su color. Con `--hd no` y 
 
 **Mirar arriba**: Re Pág y Av Pág, o arrastrar con el botón derecho.
 
+## Las escenas de una vida
+
+`apps/bevy/src/seats/` monta de cerca lo que vive la persona seguida. Una escena (`Set`) es una lista de objetos (`Prop`), de personas con
+su gesto (`Actor`) y un encuadre (`Eye`); las medidas son las del kit, a escala 6. Los muebles (`furniture/`) y las habitaciones (`room.rs`)
+tienen una forma por era y solo usan colores de la paleta. Para añadir una: una función en `seats/life/`, su nombre en `Scene` y, si es de
+una actividad, su línea en `Scene::of_activity`; las pruebas miran el resto.
+
+Para verlas: `--captura casa.png --panel vida --escena casa [--era 1-7] [--dias N] [--hora H]`. Claves: `despedida duelo boda nacimiento
+enfermedad campo puesto taller oficio enfermos descanso paseo vecinos ayuda compras capilla estudio discusion juego escuela patio casa`.
+
 ## Cómo verlos
 
 ```sh
@@ -524,3 +534,10 @@ pantalla, con `xvfb-run -a` delante.
 - Los objetos largos (carro, barcas, valla, dique) están tumbados a lo largo de x; al colocarlos hay que girarlos.
 - Las formas compartidas del final de `buildings.rs` merecen su propio archivo (`kit/shapes.rs`).
 - En la fila a escala, los nombres de los modelos más pequeños se pisan.
+
+## Las escenas de una familia
+
+`seats/line/` hace lo mismo con todos los que descienden de una persona (`Kin`). La ladera se construye con tres piezas de `terrace.rs`: el
+bancal, su muro de piedra seca y el camino con escalera que baja de una persona a su hijo. Los nombres que cuelgan bajo la gente son
+`Set::names`. Para verlas: `--captura ladera.png --panel linaje --escena ladera --dias 26880 --cuadros 110`. Claves: `ladera retrato casas
+oficios tumbas nace casan muere`; las tres últimas solo se ven si ha pasado en los últimos 28 días.

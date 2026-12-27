@@ -48,8 +48,100 @@ mueve; cada una, por su motivo:
 
 **Un fallo mío, encontrado leyendo el informe.** `strata-report --juego` copia las opciones del juego una a una y no
 copiaba `necessity` (ni `credit` ni `choices`, apagadas en el juego): el informe «del juego» seguía dando la isla de antes,
-con las mismas cifras. Corregido. Semilla 42, 100 años, antes y ahora: 2 791 → 2 946 habitantes, 4 001 → 3 779 muertes,
+con las mismas cifras. Corregido; y al fusionar `main` esa lista escrita a mano desapareció (las reglas cortas de
+`strata/reglas-sin-listas` la sacan de `LAYERS`), así que no puede volver a pasar. Semilla 42, 100 años, antes y ahora: 2 791 → 2 946 habitantes, 4 001 → 3 779 muertes,
 15 → 5 motines, Gini 554 → 517. Solo quedan sin copiar `land` y `offices`, que el juego no usa.
+
+## Generaciones: la familia en su ladera (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Segundo modo con gráficos propios. En Generaciones se juega una familia, y lo que hay que ver es de dónde viene,
+quién queda y qué tiene. Usa el mismo escenario que la vida, que ahora sirve para cualquier asiento.
+
+**Construido** (`apps/bevy/src/seats/line/`, `act.rs`, `terrace.rs`, `tags.rs`; la simulación no cambia). Se abre con el panel Linaje
+(tecla F), pestaña «Descendencia», y muestra la misma familia que el panel: la mayor de la isla o la de la vida seguida.
+- *La ladera.* Un bancal por generación: arriba la casa de la primera persona, abajo el mar. Los vivos están de pie, los muertos
+  tienen su piedra (con cruz y flores si murieron hace menos de un año) y un camino con escalera va de cada uno a sus hijos. La
+  cámara baja sola de la primera generación a la más joven; «Generación anterior» y «Generación siguiente» la llevan a mano. El
+  último bancal está vacío: es para quien venga. Si no queda nadie, la casa es una ruina.
+- *Los que viven* (retrato), *Sus casas* (cofre según sus monedas), *Sus oficios* y *Los que faltan* (cementerio).
+- *Lo que acaba de pasar*: un nacimiento, una boda o una muerte de los últimos 28 días usa la escena de la vida de esa persona.
+- *Nombres.* Una escena puede poner nombres bajo su gente (`Set::names`).
+
+**Decisiones.** Caben 9 por bancal. Se ve primero un hijo de cada uno y luego los segundos, con preferencia por la rama de la vida
+seguida y por las que llegan más lejos; el pie dice cuántos hay y cuántos se ven. Quien desciende por dos lados está en la generación más antigua. La familia se relee
+una vez por semana: 0,5 ms con 909 personas (el panel tarda 3 ms al día).
+
+**Pruebas.** `seats/line/tests.rs` (7) y una en `tests/seats.rs`: están todos los descendientes, cada camino une a un padre con su hijo y
+ninguno se cruza, nadie sale dos veces ni después de muerto, la vida seguida siempre está, todo se pinta en las siete eras, todos caben
+junto al panel y el mundo queda idéntico.
+
+**Arreglado.** De la era de la industria en adelante la farola no daba luz cálida de noche, tampoco en las escenas de la vida: solo se
+reconocía la más antigua.
+
+**Pendiente.** Gobierno y laboratorio sobre el mismo escenario; las imágenes de cada modo en el menú; las flechas y los números
+cortados del panel Gobierno. No hay escena de herencia. No se ha probado en una tarjeta gráfica real.
+
+## Una regla nueva ya no se escribe en cuarenta archivos (2026-12-27, rama `strata/reglas-sin-listas`)
+
+**Por qué.** Cada regla es un interruptor de `CampaignOptions`, y unos cincuenta conjuntos los nombraban todos, uno a uno, aunque casi
+todos fueran `false`. Dos ramas que añaden una regla cada una tocan la misma línea en todos ellos. Medido hoy con `git merge-tree`:
+
+| Ramas que se unen | Archivos en conflicto, antes | Con las listas cortas en las dos |
+|---|---|---|
+| Vida (`choices`) y mente (`psyche`) | 35 | 9 |
+| Vida y necesidad (`necessity`) | 38 | 11 |
+| Mente y necesidad | 37 | 11 |
+
+Los que quedan son sitios donde de verdad hay que decidir (el guardado, la lista de reglas, la documentación).
+
+**Construido** (la simulación no cambia):
+- Un conjunto de reglas dice lo que enciende y termina en `..CampaignOptions::NONE`. También `GAME` y `ALL`. Si se apoya en otro del
+  mismo archivo, ya no repite lo que aquel tenía apagado.
+- `scripts/shorten_rule_lists.mjs` lo hace solo, también en una rama a medio construir: se pasa, se confirma y luego se une main.
+- `LAYERS` y `rule_files::FILES` ya no llevan su número: dos ramas que pasan de 48 a 49 se unían sin aviso en un 49 que no compila.
+- `strata-report` entiende cualquier regla por su nombre en `LAYERS`, y `--juego` lee `GAME` en vez de copiarlo a mano. `--help` las lista.
+- `tests/rule_lists.rs` falla si vuelve una lista entera.
+
+**Comprobado.** Un guion aparte leyó los otros conjuntos (144 al unir `choices` y `necessity`) antes y después: dicen lo mismo, regla por regla. El informe sale igual,
+byte a byte, con seis combinaciones de argumentos.
+
+**Límites.** `balance_revision.rs` y `discoveries.rs` conservan su lista a propósito: dicen qué reglas no caben en el guardado antiguo
+aunque `ALL` las encienda. `replay.rs` sigue nombrando cada regla al leer una partida.
+
+**Siguiente.** Que cada rama abierta pase el guion antes de unir main.
+
+## La vida se ve de cerca: 22 escenas (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Los modos (vida, generaciones, gobierno, laboratorio) se jugaban todos sobre la misma isla vista de lejos. Diego
+quiere gráficos propios para cada uno y que la vida no sea una sola escena, sino muchas, según lo que la persona vive. Esta es
+la primera entrega: el escenario común y la vida.
+
+**Construido** (`apps/bevy/src/seats/`; la simulación no cambia):
+- *El escenario* (`mod.rs`, `set.rs`). Un rincón en alta mar donde se monta una escena cada vez. Se abre con el panel Vida si se
+  sigue a alguien, la cámara se acerca y el panel queda a un lado; al cerrarlo la cámara vuelve a donde estaba. Las escenas se
+  turnan cada 14 segundos o se eligen con sus botones. Una actividad que se está eligiendo se enseña antes de confirmarla. Una
+  escena nueva es una función que devuelve un `Set` (objetos, personas con su gesto y encuadre).
+- *Las escenas* (`life.rs`, `life/`). Despedida, duelo, boda, nacimiento, cama de enfermo, campo, puesto, taller, oficio, enfermos,
+  descanso, paseo, vecinos, ayuda, compras, capilla, estudio, discusión, juego, escuela, patio y casa. Una boda, un nacimiento o una
+  muerte se enseñan durante 28 días; la casa está siempre.
+- *Todo sale del mundo.* La familia que se sienta a la mesa es la del hogar, con su edad, ropa y oficio; la mesa va de cuencos vacíos
+  a llena según el hambre y las monedas; el cofre enseña las monedas; quien ha muerto no aparece. Los vecinos y compañeros son personas de
+  su pueblo.
+- *Los interiores* (`room.rs`, `furniture/`). Casa, taller y capilla sin techo ni pared delantera, con un aspecto por era, y 18
+  clases de muebles y objetos.
+- *La luz de noche.* `ToonLook::lamp`: un fuego o una farola calienta lo que tiene cerca cuando oscurece, en tres pasos. Solo
+  actúa en el escenario; en la isla vale cero.
+- *El panel Vida* junto al escenario tiene filas más juntas y se desplaza con la rueda: antes el texto se salía por abajo.
+
+**Decisiones.** El escenario está en la misma escena 3D, lejos de la isla, y no en otra cámara: así usa el mismo cielo, la misma hora y
+la misma estación. Las paredes no dan sombra, o la gente viviría a oscuras. Como mucho se hacen seis formas nuevas por cuadro.
+
+**Pruebas.** `seats/tests.rs` (10) y `tests/seats.rs` (2, con la aplicación en marcha): cada actividad tiene escena, nadie sale dos veces ni
+después de muerto, todo se pinta con la paleta en las siete eras, las personas caben junto al panel, la cámara vuelve y el mundo
+queda idéntico (`state_digest`).
+
+**Pendiente.** Generaciones, gobierno y laboratorio sobre el mismo escenario; las imágenes de cada modo en el menú; las flechas y los
+números cortados del panel Gobierno. No se ha probado en una tarjeta gráfica real.
 
 ## El año lo planeas tú y la vida te pregunta (capa `choices`, apagada) (2026-12-27)
 
@@ -91,10 +183,22 @@ muera joven, corta a las demás).
 
 **Lo que dice.** Ningún plan gana en todo, y tres cosas se notan: trabajar da dinero y quita ánimo, estudiar da habilidad
 (+26 %), la gente da ánimo. Pero **dos cosas que cabría esperar no pasan**: «Estar con la gente» no da amistades (la
-página ya no lo promete), y estudiar no hace subir de rango. Leído en el código, no medido aparte: siete de cada diez
-veces se busca al mismo vecino (el primero conocido que siga en el pueblo), así que las visitas de más casi nunca hacen un
-segundo amigo; y para ascender hace falta una plaza libre, no solo habilidad. Son reglas de antes de esta capa y no se han
-tocado: **decide Diego**.
+página ya no lo promete), y estudiar no hace subir de rango. Para ascender
+hace falta una plaza libre, no solo habilidad: así se queda.
+
+**Las amistades, medidas aparte** (copia desechable; semillas 1-4, 32 vidas, hasta 30 años; amigos de media en cada cumpleaños).
+Una visita sube 6 puntos la opinión del vecino, todos olvidan 1 por semana y la amistad empieza en 50: con unas 8 visitas al
+año a la misma persona solo se mantiene. Repartir las visitas, que era la idea, las deja en casi nada.
+
+| Regla | Siempre la gente | Decide su carácter |
+|---|---|---|
+| La de hoy | 0,44 | 0,52 |
+| Visitar a gente nueva | 0,15 | 0,09 |
+| El afecto se olvida a la mitad de ritmo | 0,79 | 0,78 |
+| Eso, y seguir con el más cercano hasta que la amistad sea firme (80) | 1,61 | 1,72 |
+
+En ninguna planear visitas da claramente más amigos que dejarlo al carácter. **Decisión de Diego (2026-12-27):** el arreglo va
+en la parte 2, junto con elegir a quién ver, partiendo de la última regla. Aquí no se ha cambiado ninguna.
 
 **La isla** (`strata-audit --seeds 24`, `all` contra `all,choices`, sin nadie en el asiento; medianas):
 
@@ -115,8 +219,9 @@ en cumpleaños y momentos: antes los pasaba de largo.
 (4) Un año en el que no cabe nada que elegir (un niño muy pequeño, o seguir a alguien días antes de su cumpleaños) empieza solo.
 (5) Un robo o un aviso solo se achaca al hambre si se pasa hambre ese día; una boda, nunca.
 
-**Pendiente (menor).** Si dejas una página cerrada y empiezas otra partida, esta abre en pausa. En tableta no hay botón de
-seguir los días: tras cerrar la página hace falta teclado.
+**Arreglado después.** Una página dejada sin responder ya no pone en pausa la partida siguiente, nueva o cargada (una pausa
+del jugador sí se conserva). Bajo la línea de estado hay un botón «Pausar» / «Seguir», así que en tableta los días ya no
+dependen del teclado; si algo espera respuesta, «Seguir» vuelve a abrir su hoja.
 
 **Unión de dos versiones.** Dos sesiones construyeron este plan a la vez. La base es la que llegó completa y medida: la
 estructura, los momentos, los paneles, el guardado y las tiradas. De la otra vienen las correcciones de lo que se lee y sus
@@ -129,8 +234,9 @@ La revisión de la unión encontró dos errores más en la página, ya arreglado
 turnos, soltar una dedicación prometía días que no existían (y la orden podía quedarse a medias: ahora se cumple entera o no
 cambia nada); y el gasto de ayudar o darse un gusto se paga cada semana, no una vez.
 
-**Siguiente.** Lo que decida Diego sobre amistades y ascensos; después, parte 2 del diseño (personas). La capa sigue apagada en
+**Siguiente.** Parte 2 del diseño (personas), con el arreglo de las amistades; espera a la primera pieza de `psyche`. La capa sigue apagada en
 `GAME` y `ALL` hasta la parte 5.
+
 ## Prestamistas de oficio y bancos con depósitos y corridas (capa `credit`) (2026-12-27)
 
 **Por qué.** Diego pidió las tres cosas, no solo el hambre de los fundadores: que prestar sea un oficio y que haya bancos
@@ -530,6 +636,7 @@ decisión (`cards.rs`) siguen aparte. (5) Aún no hay partida congelada de `cred
 interés ni embargo, deuda apuntada (tarjas, escritura, ley escrita), banca; y que alcance a casas, estudios y oficios. Las
 técnicas ya existen (`letters.tally`, `trade.weights`, `letters.written_law`, `trade.bookkeeping`, `trade.banking`). Es el
 siguiente paso de esta rama, con plan antes.
+
 ## Nadie se queda como una estatua (2026-12-27)
 
 **Por qué.** El usuario pidió seguir puliendo modelos y animaciones. Al mirar los bucles de cerca, casi todas las poses de la gente eran
@@ -722,7 +829,6 @@ chimeneas; la garza y las mariposas, manchas negras. Solo cambia la vista.
 **Pruebas que cambian, y por qué.** Las dos que exigen que todo color salga de la paleta comparaban también el alfa; ahora admiten,
 además, el alfa exacto de `AIRY`. El color sigue teniendo que ser de la paleta.
 
-
 ## Órdenes de gobierno: abrir el pósito, acuñar, dar carta de pueblo
 
 **Por qué.** Diego preguntó qué le falta a la simulación para ser más interactiva y completa, y pidió empezar. Lo más
@@ -797,7 +903,6 @@ puerta. Ahora anda, así que perro y gato pasan a la lista de los que vagan, con
 
 **Límites.** La hora de las ventanas es la del cielo, no la de cada familia. Las láminas de cerca de los animales
 (`animales_de_cerca.png`) enseñan el perro anterior.
-
 
 ## Indexación y clima entran juntos en las partidas nuevas
 
@@ -909,6 +1014,7 @@ los fundadores el precio justo del pósito (26), los umbrales de tesorería del 
 de obras (40) y los costes de cuarentena, aldea y funeral; se lo he pasado a esa sesión.
 
 **Siguiente:** dieta.
+
 ## Moneda por cabeza: el resto de las cantidades fijas
 
 **Por qué.** La auditoría independiente de `indexation` (100 semillas, sesión de reglas de era: guerra civil 350 → 30 ‰,
@@ -1136,6 +1242,7 @@ aerogenerador de 9,9 m puesto en el sitio del molino. Diego pidió una regla par
 **Lo que no arregla la vista.** El aspecto de las eras 6-7 no se ve en ninguna partida: en 42 semillas de 100 años,
 ninguna pasa de la era 5 (Internet y redes, años 86 a 100, en 11 de ellas). Depende del ritmo de los descubrimientos
 (`data/world/discoveries.json`). Abierto: acelerar las últimas eras, alargar la partida o dejarlo como está.
+
 ## Por qué se alzan los pueblos nuevos: la moneda por cabeza (capa `indexation`, bandera 25; fuera del juego y de «all»)
 
 **Pregunta de Diego.** «Encuentra por qué se alzan los pueblos nuevos.»
@@ -1192,6 +1299,7 @@ indexados la cuota de fundar aldea (300), los umbrales de carreras ni el coste d
 `mint`, `price_signal` y `diseases`.
 
 **Siguiente.** Decidir si entra en el juego; después la caja común de la comarca.
+
 ## Enfermedades con nombre y con causa (capa `diseases`, bandera 24)
 
 **Por qué.** Segundo paso del modelo biológico. La capa de epidemias tenía una sola enfermedad, tirada una vez al año
@@ -1495,6 +1603,7 @@ nueva: carga un mundo con cartas y un sexto pueblo y la vista sigue corriendo.
 
 **Siguiente.** Averiguar por qué los pueblos nuevos caen en guerra civil (medir descontento y legitimidad de los pueblos
 ascendidos contra los fundadores, mes a mes) antes de pensar en activar las cartas en el juego.
+
 ## La auditoría ve los pueblos nuevos (cartas)
 
 **Fallo.** Con `charters`, el bucle mensual de la auditoría (`src/audit/mod.rs`) solo miraba los cinco pueblos fundadores, pero
@@ -1523,6 +1632,7 @@ motines.
 pueblos pequeños pierden técnicas. Pero la era de la isla solo pide que cada técnica la tenga algún pueblo
 (`settle_era`): un pueblo nuevo puede sumar, nunca restar. La caída tiene que venir de los fundadores, que saben menos
 (más pequeños tras la partida de colonos, o con menos contacto por las guerras). Sin medir todavía.
+
 ## El precio del grano vuelve a decir algo (capa `price_signal`, bandera 18)
 
 **Por qué.** El precio más alto era 68 en las 50 semillas de la auditoría. Dos causas:
@@ -1746,6 +1856,7 @@ X» de varias pruebas apagaban también esas capas. Corregido igual que antes.
 
 **Preguntas abiertas.** Las aldeas subieron la guerra civil base de 280 a 400 ‰ (pueblos más grandes); los motines suben
 un poco con las dádivas (26,5 → 31).
+
 ## Las casas cuestan, los rebaños dan de comer y los desastres dejan heridos (capas `building`, `husbandry`, `wounds`; banderas 13, 14 y 15)
 
 **Por qué.** La escena (casas con fecha de obra, muertos de desastres, rebaños) se hizo sin tocar ninguna regla, y eso
@@ -1881,6 +1992,7 @@ deshacen rápido; quizá una casa deba esperar más de un año vacía. (2) Herid
 `Wound`) sí cambia partidas y necesita bandera. (3) Pueblos nuevos: resuelto como aldeas en la entrada de arriba.
 
 **Siguiente.** Que la vista lea `dwellings`, `unburied` y `herd` en vez de derivarlos (lo hace la sesión de Bevy).
+
 ## Los pósitos: graneros públicos contra los ciclos de motines (capa `posito`, bandera 11)
 
 **Diagnóstico.** Una sonda en los pueblos con ciclo de motines (≥3 motines en la última década) mostró que sus meses de
@@ -4423,6 +4535,7 @@ fundadores (1.100 ocupa 11 bits); detectado por una prueba de ida y vuelta. Los 
 **Abierto.** La isla base ya pierde pueblos enteros hacia el año 60 por las capas de desastres, con o sin rasgos; la divergencia
 mide pueblos habitados. Hay que revisar esa dureza antes de M3. Una revuelta sigue reescribiendo las leyes. **Siguiente.** M3 ya
 se adelantó (linaje); toca M4 (metas).
+
 ## Milestone 27c — Trazar el efecto de las secuelas en el mundo con economía (sin cambios de reglas)
 
 Con la capa de economía fusionada se repitió la medición (8 semillas, 60 años, todas las capas).
