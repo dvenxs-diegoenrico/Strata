@@ -38,7 +38,8 @@ Programa de escritorio: 169 → 42 MB. Versión web: 37 → 23 MB (4,7 MB compri
 **Pruebas cambiadas** (misma promesa, otra forma de mirar): la del relieve único cuenta cada cuadro y detalle una vez; las del
 relieve leen los cuadros que se envían; las del viento, el humo, las gaviotas y los talleres leen las copias y no la malla unida; dos
 de movimiento miran desde 34, lo más alto desde donde algo se mueve, y no desde la isla entera. La del cambio de estación en segundo
-plano se reescribió para los cuadros nuevos.
+plano se reescribió para los cuadros nuevos. La de los talleres cuenta triángulos y no vértices: al empaquetar, los repetidos se guardan
+una vez, y contaba 3280 donde la forma sin empaquetar tiene 3520.
 
 **Preguntas abiertas.** Sin probar en una tarjeta gráfica real. Dejar que Bevy comprima las posiciones cuando lo arregle. Hay
 modelos que solo enseña el catálogo (unos 80 KB en total): quitarlos no ahorra nada apreciable y se quedan.

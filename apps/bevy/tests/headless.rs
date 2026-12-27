@@ -732,8 +732,8 @@ fn a_town_is_seen_to_raise_its_working_buildings() {
     app.add_plugins(yard::YardPlugin);
     app.update();
     app.world_mut().resource_mut::<Game>().founding = false;
-    // How many corners the yards have as drawn, every building of them together, and as it would be with every building
-    // of the moment finished and new.
+    // How many triangles the yards have as drawn, every building of them together, and as they would have with every
+    // building of the moment finished and new. Not corners: a drawn shape keeps the ones that are alike only once.
     let drawn = |app: &mut App| -> usize {
         let world = app.world_mut();
         let shapes: Vec<_> = world
@@ -744,8 +744,8 @@ fn a_town_is_seen_to_raise_its_working_buildings() {
         let meshes = world.resource::<Assets<Mesh>>();
         shapes
             .iter()
-            .filter_map(|shape| meshes.get(shape)?.attribute(Mesh::ATTRIBUTE_POSITION))
-            .map(|positions| positions.len())
+            .filter_map(|shape| meshes.get(shape)?.indices())
+            .map(|corners| corners.len() / 3)
             .sum()
     };
     let palette = strata_bevy::palette::Palette::load().unwrap();
@@ -761,7 +761,7 @@ fn a_town_is_seen_to_raise_its_working_buildings() {
             &Yards::of(world),
             None,
         );
-        whole.positions.len()
+        whole.indices.len() / 3
     };
     let buildings = |app: &App| -> usize {
         let yards = Yards::of(app.world().resource::<Sim>().world());
