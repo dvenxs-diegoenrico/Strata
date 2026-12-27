@@ -1,6 +1,6 @@
 //! The seat the player plays from, seen up close. The island is where everyone lives; the seat
 //! shows what the player is playing: for a life, the scene that life is in now (`life`); for a
-//! family, its generations (`line`). A small stage out at sea holds one scene at a time (`set`),
+//! family, its generations (`line`); for a town, whoever rules it (`rule`). A small stage out at sea holds one scene at a time (`set`),
 //! worked out from the world,
 //! and the camera sits before it beside the panel. A new scene is one more function that returns
 //! a `Set`: nothing here has to change for it.
@@ -29,6 +29,7 @@ pub mod ground;
 pub mod life;
 pub mod line;
 pub mod room;
+pub mod rule;
 pub mod set;
 mod tags;
 mod terrace;
@@ -37,6 +38,7 @@ pub use act::{Act, Seat};
 pub use caption::{CaptionRoot, Pick};
 use life::{Scene, Seen};
 use line::Kin;
+use rule::Reign;
 use set::{Eye, Prop, Set, What};
 
 /// Where the stage stands: open sea, with the island behind the camera.
@@ -214,7 +216,7 @@ impl Plugin for SeatsPlugin {
 /// The last family looked for: the biggest of an island takes a while to find.
 type Found = ((u32, u32, Option<usize>, bool), Option<usize>);
 
-/// Whose life or family the open panel is about, when there is one to show.
+/// Whose life, family or town the open panel is about, when there is one to show.
 fn seat(game: &Game, view: Option<&View>, sim: &Sim, found: &mut Option<Found>) -> Option<Seat> {
     let quiet = !game.title.open && !game.lab && !game.founding && game.loading().is_none();
     let view = view.filter(|_| quiet)?;
@@ -234,6 +236,7 @@ fn seat(game: &Game, view: Option<&View>, sim: &Sim, found: &mut Option<Found>) 
             *found = Some((key, root));
             root.map(Seat::Line)
         }
+        Kind::Government => campaign.seat(view.tab).map(|_| Seat::Town(view.tab)),
         _ => None,
     }
 }
@@ -351,8 +354,44 @@ fn direct(
         Some(Seat::Line(root)) => {
             direct_line(&mut stage, &sim, root, time.delta_secs(), &mut library);
         }
+        Some(Seat::Town(town)) => {
+            direct_rule(&mut stage, &sim, town, time.delta_secs(), &mut library);
+        }
         None => {}
     }
+}
+
+/// The scenes of whoever rules a town, read again every day.
+fn direct_rule(stage: &mut Stage, sim: &Sim, town: usize, passed: f32, library: &mut Library) {
+    let Some(day) = sim.world().campaign().map(|campaign| campaign.day()) else {
+        return;
+    };
+    let stale = stage.seen.is_none_or(|(before, ..)| before != day);
+    let reign = stale.then(|| Reign::of(sim.world(), town)).flatten();
+    let mut reel = stage.reel.clone();
+    if let Some(reign) = &reign {
+        reel = rule::reel(reign).into_iter().map(Act::Rule).collect();
+    }
+    if let Some(only) = stage.only {
+        reel = vec![only];
+    }
+    stage.direct(reel, passed);
+    let Some(on) = stage.on else {
+        return;
+    };
+    let Act::Rule(scene) = on else {
+        return;
+    };
+    let key = Some((day, on, None));
+    if stage.seen == key {
+        return;
+    }
+    let Some(reign) = reign.or_else(|| Reign::of(sim.world(), town)) else {
+        return;
+    };
+    let set = rule::set(&reign, scene);
+    let caption = rule::caption(&reign, scene);
+    put_on(stage, key, set, caption, reign.host.season, library);
 }
 
 fn direct_life(

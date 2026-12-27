@@ -252,7 +252,7 @@ fn knowledge(world: &World, campaign: &Campaign, town: usize, out: &mut Vec<Item
     });
     for field in campaign.field_progress(town) {
         let (name, max) = match field.next {
-            Some((next, threshold)) => (format!("{} → {next}", field.label), threshold),
+            Some((next, threshold)) => (format!("{}: hacia {next}", field.label), threshold),
             None => (
                 format!("{} (todo dominado)", field.label),
                 field.points.max(1),
