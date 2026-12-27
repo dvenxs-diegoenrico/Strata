@@ -8,14 +8,16 @@ use bevy::prelude::*;
 use strata_sim::campaign::WorkKind;
 use strata_sim::terrain::{hex_distance, Terrain};
 
+use crate::camera::Orbit;
 use crate::kit::{self, disasters, motion};
 use crate::look::ToonMaterial;
 use crate::palette::Palette;
+use crate::parcels::{stir, Windswept, SIDE};
 use crate::relief::ReliefMesh;
 use crate::scenery::{self, Builder, Houses, Point};
 use crate::seasons::{Climate, Season};
 use crate::sim::Sim;
-use crate::{relief_mesh, Paints, Woods};
+use crate::{relief_mesh, Paints};
 
 /// One wisp of hearth smoke at each drawing of its loop, standing at the origin.
 pub fn wisps(palette: &Palette) -> Vec<ReliefMesh> {
@@ -280,8 +282,6 @@ struct Kept {
     key: Option<(Houses, u32, Climate)>,
     hearths: Vec<(Point, usize)>,
     wisps: Vec<ReliefMesh>,
-    base: Vec<Point>,
-    bends: Vec<[f32; 2]>,
     step: Option<u32>,
 }
 
@@ -306,7 +306,8 @@ fn breathe(
     paints: Option<Res<Paints>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
-    woods: Query<&Mesh3d, With<Woods>>,
+    woods: Query<(&Mesh3d, &Windswept)>,
+    cameras: Query<&Orbit>,
     hearths: Query<&Mesh3d, With<Hearths>>,
     ambients: Query<&Mesh3d, With<Ambient>>,
     mut kept: Local<Kept>,
@@ -324,13 +325,6 @@ fn breathe(
         if kept.wisps.is_empty() {
             kept.wisps = wisps(palette);
         }
-        // The woods do not mind the houses: while a town is rebuilt these change every few days.
-        let woods = |(_, island, climate): &(Houses, u32, Climate)| (*island, *climate);
-        if kept.key.as_ref().map(woods) != Some(woods(&key)) {
-            let (mesh, bends) = scenery::trees_sway(terrain, palette, &climate);
-            kept.base = mesh.positions;
-            kept.bends = bends;
-        }
         kept.key = Some(key);
     }
     let seconds = crate::people::stepped(time.elapsed_secs());
@@ -339,13 +333,18 @@ fn breathe(
         return;
     }
     kept.step = Some(step);
-    // The wind: only the positions change, and only if the mesh on screen is this season's.
-    for handle in &woods {
-        if let Some(mut mesh) = meshes.get_mut(&handle.0) {
-            if mesh.count_vertices() == kept.base.len() {
+    // The wind: only the positions change, and only of the woods near enough to be seen to sway.
+    if let Some(orbit) = cameras.iter().next() {
+        let reach = stir(orbit.distance);
+        let focus = Vec2::new(orbit.focus.x, orbit.focus.z);
+        for (handle, wood) in &woods {
+            if reach == 0.0 || wood.middle.distance(focus) > reach + SIDE * 0.7 {
+                continue;
+            }
+            if let Some(mut mesh) = meshes.get_mut(&handle.0) {
                 mesh.insert_attribute(
                     Mesh::ATTRIBUTE_POSITION,
-                    swayed(&kept.base, &kept.bends, seconds),
+                    swayed(&wood.base, &wood.bends, seconds),
                 );
             }
         }

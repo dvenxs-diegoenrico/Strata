@@ -8,6 +8,7 @@
 use bevy::prelude::*;
 use strata_sim::terrain::{hex_distance, Freshwater, Terrain};
 
+use crate::camera::Orbit;
 use crate::dressing::{self, Coat, Piece};
 use crate::kit::motion;
 use crate::kit::wild::DROP;
@@ -16,7 +17,8 @@ use crate::relief::{self, scatter};
 use crate::scenery::{self, Point};
 use crate::seasons::{Climate, Season};
 use crate::sim::Sim;
-use crate::{relief_mesh, Paints};
+use crate::stirring::{Moment, Set};
+use crate::Paints;
 
 /// A town's bridge is on the river tile nearest its hall, no farther than this.
 pub const BRIDGE_REACH: i32 = 4;
@@ -291,10 +293,6 @@ pub fn pieces(terrain: &Terrain, climate: &Climate) -> Vec<Piece> {
     out
 }
 
-/// Marks the mesh of the wild.
-#[derive(Component)]
-pub struct Wild;
-
 pub struct WildPlugin;
 
 impl Plugin for WildPlugin {
@@ -306,8 +304,7 @@ impl Plugin for WildPlugin {
 #[derive(Default)]
 struct Kept {
     key: Option<(u32, Climate)>,
-    pieces: Vec<Piece>,
-    step: Option<u32>,
+    set: Set,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -318,7 +315,7 @@ fn show(
     paints: Option<Res<Paints>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
-    shown: Query<&Mesh3d, With<Wild>>,
+    cameras: Query<&Orbit>,
     mut kept: Local<Kept>,
 ) {
     let Some(paints) = paints else {
@@ -328,38 +325,28 @@ fn show(
     let Some(campaign) = world.campaign() else {
         return;
     };
+    let kept = &mut *kept;
+    let palette = &paints.0;
+    let moment = Moment {
+        seconds: crate::people::stepped(time.elapsed_secs()),
+        land: None,
+    };
     let key = (sim.generation(), Climate::of(world));
-    let fresh = kept.key.as_ref() != Some(&key);
-    if fresh {
+    if kept.key.as_ref() != Some(&key) {
         let terrain = campaign.terrain();
-        kept.pieces = dressing::settled(terrain, &pieces(terrain, &key.1));
+        let pieces = dressing::settled(terrain, &pieces(terrain, &key.1));
+        kept.set.place(
+            &mut commands,
+            &mut meshes,
+            &mut materials,
+            palette,
+            &pieces,
+            &moment,
+        );
         kept.key = Some(key);
     }
-    let step = motion::step_at(crate::people::stepped(time.elapsed_secs()));
-    if !fresh && kept.step == Some(step) {
-        return;
-    }
-    kept.step = Some(step);
-    let palette = &paints.0;
-    let built = dressing::mesh(palette, &kept.pieces, Some(step));
-    if let Ok(handle) = shown.single() {
-        if let Some(mut mesh) = meshes.get_mut(&handle.0) {
-            *mesh = relief_mesh(built);
-        }
-        return;
-    }
-    if built.positions.is_empty() {
-        return;
-    }
-    let cool = palette.get("muted_blue").unwrap_or(palette.ink);
-    let snow = palette.get("water_foam").unwrap_or(palette.ink);
-    let material = ToonMaterial::new(Vec4::ONE, palette.ink, cool).with_snow(snow);
-    commands.spawn((
-        Wild,
-        Mesh3d(meshes.add(relief_mesh(built))),
-        MeshMaterial3d(materials.add(material)),
-        Transform::default(),
-    ));
+    kept.set
+        .stir(&mut meshes, palette, cameras.iter().next(), &moment);
 }
 
 #[cfg(test)]

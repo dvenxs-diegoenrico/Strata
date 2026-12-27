@@ -1,5 +1,34 @@
 # STRATA — progress log
 
+## Los gráficos vuelven a ir ligeros (2026-12-27)
+
+**Por qué.** Desde los materiales, el espejo del mar y el cielo, cada cuadro tardaba varias veces más. Medido quitando piezas
+una a una, lo caro no eran los efectos sino la geometría: la isla son unos 9 millones de vértices sueltos en cuatro mallas de
+una pieza (solo los árboles, 3,5), así que nada quedaba fuera de vista, y se dibujaba entera para la cámara, para su
+profundidad, para el espejo y para cuatro mapas de sombra de cada una de las dos. Además, los árboles, los animales y el
+atrezo de toda la isla se rehacían y se volvían a subir doce veces por segundo.
+
+**Construido** (solo vista; la simulación no cambia):
+- `parcels.rs`: tierra, agua, casas y árboles en parcelas de 16 unidades. Solo se dibujan las que se ven, comparten vértices (los
+  árboles pasan de 3,5 a 1,1 millones) y cada una tiene una versión gruesa que entra a partir de 40 de distancia, donde el
+  detalle que pierde ronda el píxel de arte. La gruesa se hace con tierra y agua juntas: por separado, la orilla se abría.
+- `stirring.rs`: atrezo y parajes por cuadros; solo se rehace el que cambia y solo se mueven los cercanos al foco. A más de
+  34 de distancia nada se mece: el movimiento sería menor que un píxel.
+- `sun.rs`: tres mapas de sombra en vez de cuatro, con el alcance según la distancia de la cámara; el espejo tiene su propio sol,
+  sin sombras. En `toon.wesl` el reflejo no calcula niebla, grano ni sombras, y la penumbra se omite si es menor que un píxel.
+- `repaint.rs`: al cambiar la estación o las casas, lo nuevo se prepara en segundo plano y lo anterior sigue en pantalla hasta
+  entonces; al empezar solo se espera la versión gruesa. Un encargo que espera conserva su turno, o a toda velocidad
+  nunca se acabaría. En el navegador, que no tiene hilos, son pasos sueltos con cuadros entre medias.
+
+**Medido** (sin tarjeta gráfica, ventana de 1280, mediana por cuadro, las dos versiones alternadas en la misma máquina; antes →
+después): isla entera 4,73 → 0,74 s; calle (14) 3,06 → 0,81 s; pueblo (34) 3,58 → 1,33 s; pueblo (45) 4,17 → 0,65 s. El parón
+al cambiar de estación, 1,6 s → 3 ms en el hilo principal. En una tarjeta gráfica real no se ha medido: aquí no hay ninguna.
+
+**Cambio de una prueba.** `the_app_spawns_one_island...` buscaba la malla única del relieve; ahora suma sus parcelas y exige
+además que solo se vea uno de los dos niveles de detalle.
+
+**Preguntas abiertas.** El tramo más caro es justo antes de los 40 de distancia. En el navegador un paso de repintado aún puede notarse.
+
 ## Órdenes de gobierno: abrir el pósito, acuñar, dar carta de pueblo
 
 **Por qué.** Diego preguntó qué le falta a la simulación para ser más interactiva y completa, y pidió empezar. Lo más

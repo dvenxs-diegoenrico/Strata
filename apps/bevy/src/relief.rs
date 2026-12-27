@@ -558,7 +558,7 @@ pub fn build_on(
 
 /// Parts the water from the land: sea, streams, lakes and ponds go into a mesh of their own,
 /// which reflects (`mirror`).
-pub fn part_sea(mesh: ReliefMesh) -> (ReliefMesh, ReliefMesh) {
+pub fn part_sea(mesh: &ReliefMesh) -> (ReliefMesh, ReliefMesh) {
     let (mut land, mut sea) = (ReliefMesh::default(), ReliefMesh::default());
     for tri in mesh.indices.chunks(3) {
         let wet = tri.iter().all(|&i| mesh.ground[i as usize][1] == WATER);
@@ -743,14 +743,14 @@ mod tests {
     fn the_sea_is_parted_from_the_land_and_nothing_is_lost() {
         let (terrain, palette) = island();
         let whole = build(&terrain, &palette);
-        let (land, sea) = part_sea(whole.clone());
+        let (land, sea) = part_sea(&whole);
         assert_eq!(land.triangles() + sea.triangles(), whole.triangles());
         assert!(land.triangles() > 0 && sea.triangles() > 0);
         assert!(sea.ground.iter().all(|g| g[1] == WATER));
         assert!(land.ground.iter().all(|g| g[1] != WATER));
         // Where rivers run, their water goes too, up on the land as it is.
         let rivers = Terrain::watersheds(42);
-        let (_, water) = part_sea(build(&rivers, &palette));
+        let (_, water) = part_sea(&build(&rivers, &palette));
         assert!(water.positions.iter().any(|p| p[1] > 0.1));
         assert!(water.positions.iter().any(|p| p[1] == 0.0));
     }

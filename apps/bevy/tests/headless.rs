@@ -3,12 +3,15 @@
 use std::time::Duration;
 
 use bevy::input::InputPlugin;
+use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use strata_bevy::camera::Orbit;
 use strata_bevy::game::Game;
 use strata_bevy::panels::Panels;
+use strata_bevy::parcels::Parcel;
 use strata_bevy::preview::Preview;
+use strata_bevy::repaint::Backlog;
 use strata_bevy::sim::{Sim, SimClock};
 use strata_bevy::{Relief, StrataPlugin};
 use strata_panels::menu::Order;
@@ -72,21 +75,104 @@ fn snapshot(world: &World) -> (u32, usize, u32, u32, Vec<String>) {
     )
 }
 
+/// Runs the app until nothing is left to be drawn behind the scenes.
+fn draw_all(app: &mut App) {
+    // The days stand still, or there would always be something new to draw.
+    app.world_mut().resource_mut::<SimClock>().set_speed(0);
+    for _ in 0..20_000 {
+        app.update();
+        if app.world().resource::<Backlog>().is_done() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert!(app.world().resource::<Backlog>().is_done());
+    app.update();
+}
+
 #[test]
 fn the_app_spawns_one_island_one_camera_and_a_relief_mesh() {
     let mut app = app(42);
     app.update();
+    draw_all(&mut app);
     let world = app.world_mut();
     let reliefs = world
-        .query_filtered::<&Mesh3d, With<Relief>>()
+        .query_filtered::<&Children, With<Relief>>()
         .iter(world)
-        .map(|mesh| mesh.0.clone())
+        .map(|parcels| parcels.to_vec())
         .collect::<Vec<_>>();
     assert_eq!(reliefs.len(), 1);
+    // Its parcels, as built and from afar: only one of the two is shown.
+    let mut parcels = world.query::<(&Parcel, &Mesh3d, &Visibility)>();
+    parcels.update_archetypes(world);
+    let world = &*world;
     let meshes = world.resource::<Assets<Mesh>>();
-    let mesh = meshes.get(&reliefs[0]).expect("relief mesh is loaded");
-    assert!(mesh.count_vertices() > 10_000);
-    assert_eq!(world.query::<&Orbit>().iter(world).count(), 1);
+    let vertices = |coarse: bool, shown: bool| -> usize {
+        reliefs[0]
+            .iter()
+            .filter_map(|&parcel| parcels.get_manual(world, parcel).ok())
+            .filter(|(parcel, _, visibility)| {
+                parcel.coarse == coarse && (**visibility != Visibility::Hidden) == shown
+            })
+            .map(|(_, mesh, _)| meshes.get(&mesh.0).expect("it is loaded").count_vertices())
+            .sum()
+    };
+    let (near, far) = (vertices(false, false), vertices(true, true));
+    assert!(near > 10_000 && far > 10_000 && far < near);
+    assert_eq!(vertices(false, true) + vertices(true, false), 0);
+    assert_eq!(
+        app.world_mut().query::<&Orbit>().iter(app.world()).count(),
+        1
+    );
+}
+
+#[test]
+fn a_new_season_is_drawn_behind_the_scenes_and_takes_the_place_of_the_last() {
+    let mut app = app(42);
+    app.update();
+    draw_all(&mut app);
+    // Of each level of detail of the land: how many parcels, and what they are painted.
+    let land = |app: &mut App| {
+        let world = app.world_mut();
+        let root = world
+            .query_filtered::<Entity, With<Relief>>()
+            .single(world)
+            .unwrap();
+        let mut parcels = world.query::<(&Parcel, &Mesh3d, &ChildOf)>();
+        let meshes = world.resource::<Assets<Mesh>>();
+        [false, true].map(|coarse| {
+            let mut paint = (0, 0.0_f64);
+            for (_, mesh, _) in parcels
+                .iter(world)
+                .filter(|(parcel, _, of)| parcel.coarse == coarse && of.parent() == root)
+            {
+                let colors = meshes
+                    .get(&mesh.0)
+                    .unwrap()
+                    .attribute(Mesh::ATTRIBUTE_COLOR);
+                let Some(VertexAttributeValues::Float32x4(colors)) = colors else {
+                    panic!("the land is painted");
+                };
+                paint.0 += 1;
+                paint.1 += colors.iter().map(|c| f64::from(c[0])).sum::<f64>();
+            }
+            paint
+        })
+    };
+    let spring = land(&mut app);
+    app.world_mut().resource_mut::<Sim>().skip_days(84);
+    app.update();
+    assert_eq!(
+        land(&mut app)[0].0,
+        spring[0].0,
+        "the last season waits on screen"
+    );
+    draw_all(&mut app);
+    let summer = land(&mut app);
+    for (before, after) in spring.iter().zip(&summer) {
+        assert_eq!(before.0, after.0, "a parcel for each parcel");
+        assert_ne!(before.1, after.1, "painted anew");
+    }
 }
 
 #[test]

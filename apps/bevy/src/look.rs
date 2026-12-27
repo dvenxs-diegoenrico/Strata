@@ -27,6 +27,7 @@ use crate::camera::{self, Orbit};
 use crate::hd2d::{Hd2d, Hd2dMaterial};
 use crate::mirror::{self, Reflection};
 use crate::palette::Swatch;
+use crate::sun;
 
 /// Size of one art pixel on screen, in screen pixels.
 pub const PIXEL: u32 = 3;
@@ -329,7 +330,7 @@ fn setup_pixel_view(
             DepthPrepass,
             NormalPrepass,
             // The main view sees the land and the water; the mirror only the land.
-            RenderLayers::from_layers(&[0, mirror::WATER_LAYER]),
+            RenderLayers::from_layers(&[0, mirror::WATER_LAYER, sun::SUN_LAYER]),
             ShadowFilteringMethod::Gaussian,
         ));
     }
