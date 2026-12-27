@@ -37,6 +37,7 @@ pub mod relief;
 pub mod renewal;
 pub mod scenery;
 pub mod seasons;
+pub mod seats;
 pub mod sim;
 pub mod sky;
 pub mod streets;
@@ -145,6 +146,7 @@ impl Plugin for StrataPlugin {
                         game::draw_tour,
                         game::draw_loading,
                         panels::panel_hover,
+                        panels::scroll_panel,
                     )
                         .chain(),
                 )

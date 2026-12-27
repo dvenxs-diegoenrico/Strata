@@ -27,6 +27,8 @@ struct ToonLook {
     fx: vec4<f32>,
     // x: ambient occlusion, y: its reach in world units, z: caustics, w: 1 on the water (mirror)
     surface: vec4<f32>,
+    // xyz: a lamp that warms what is near after dark, w: its reach (0 none)
+    lamp: vec4<f32>,
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> look: ToonLook;
@@ -562,6 +564,17 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         let own = smoothstep(0.2, 0.8, noise3(world * vec3(6.0, 4.0, 6.0)));
         let lamp_on = smoothstep(own * 0.75, own * 0.75 + 0.2, night);
         color = mix(color, mix(vec3(1.0, 0.62, 0.24), vec3(1.0, 0.76, 0.42), own), lamp_on * 0.9);
+    }
+    // The light of one lamp or fire, in three steps like the light of the day. It starts from
+    // the color of the thing itself, so what the night turned blue comes back.
+    if look.lamp.w > 0.0 && night > 0.0 {
+        let to_lamp = look.lamp.xyz - world;
+        let far = length(to_lamp) / look.lamp.w;
+        let sway = 1.0 + 0.03 * sin(globals.time * 7.0) * sin(globals.time * 2.3);
+        let turned = 0.45 + 0.55 * max(dot(fine, normalize(to_lamp)), 0.0);
+        let near_lamp = max(1.0 - far * far, 0.0) * turned * sway;
+        let steps = 0.34 * (step(0.10, near_lamp) + step(0.30, near_lamp)) + 0.24 * step(0.55, near_lamp);
+        color = mix(color, base.rgb * vec3(1.0, 0.76, 0.48), steps * night);
     }
     // Fire gives its own light.
     if made == FIRE {
