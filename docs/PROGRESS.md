@@ -1,5 +1,22 @@
 # STRATA — progress log
 
+## Los avisos se ven sobre la isla (2026-12-27, rama `strata/avisos-en-pantalla`)
+
+**Por qué.** Una crecida, un brote, una erupción o un incendio se anunciaban solo dentro del panel de Gobierno (O): quien no lo abría se
+enteraba cuando ya había muertos.
+
+**Construido** (la simulación no cambia; las reglas y los días de aviso son los de siempre):
+- Arriba a la derecha sale una línea por peligro: el pueblo, qué viene y en cuántos días. Borde rojo si es seguro o ya está ahí, dorado si
+  es un pronóstico. Primero lo urgente y, dentro de eso, el pueblo de la vida que sigues. Caben cuatro; el resto se cuenta.
+- Al pulsar un aviso se abre el Gobierno de ese pueblo, donde están las órdenes contra él (diques, cuarentena, evacuar, cortafuegos).
+- A toda velocidad un peligro llega y pasa en menos de un segundo: su línea se queda, apagada, hasta cumplir cinco segundos en pantalla.
+- Las palabras salen de un solo sitio, `government::dangers`: el panel da el día del año y la pantalla, los días que faltan
+  (`panels/src/alerts.rs`, `apps/bevy/src/warnings.rs`).
+
+**Comprobado.** Cada día de cuarenta años, la pantalla avisa de lo mismo que el panel, ni más ni menos, y salen los cuatro peligros.
+
+**Límites.** No paran ni frenan el tiempo. Se esconden mientras hay un panel abierto.
+
 ## Una regla nueva ya no se escribe en cuarenta archivos (2026-12-27, rama `strata/reglas-sin-listas`)
 
 **Por qué.** Cada regla es un interruptor de `CampaignOptions`, y unos cincuenta conjuntos los nombraban todos, uno a uno, aunque casi
