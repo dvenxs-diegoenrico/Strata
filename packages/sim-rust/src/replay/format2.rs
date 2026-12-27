@@ -86,7 +86,10 @@ const CHOICES: u32 = 1 << 30;
 const MORE: u32 = 1 << 31;
 /// Second flag word. Necessity (`CampaignOptions::necessity`).
 const NECESSITY: u32 = 1;
-const KNOWN_MORE: u32 = NECESSITY;
+/// Promotions (`CampaignOptions::promotions`). Bits 1 to 5 are spoken for on branches: hands, posts,
+/// holdings, goods and the inner life.
+const PROMOTIONS: u32 = 1 << 6;
+const KNOWN_MORE: u32 = NECESSITY | PROMOTIONS;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS
@@ -202,7 +205,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.diet_enabled(), DIET)
         | bit(campaign.credit_enabled(), CREDIT)
         | bit(campaign.choices_enabled(), CHOICES);
-    let more = bit(campaign.necessity_enabled(), NECESSITY);
+    let more = bit(campaign.necessity_enabled(), NECESSITY)
+        | bit(campaign.promotions_enabled(), PROMOTIONS);
     let extra = extra | bit(more != 0, MORE);
     let era = campaign
         .era_bundle()
@@ -333,6 +337,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         credit: extra & CREDIT != 0,
         choices: extra & CHOICES != 0,
         necessity: more & NECESSITY != 0,
+        promotions: more & PROMOTIONS != 0,
         revision,
         end_month,
         seed: at(1),

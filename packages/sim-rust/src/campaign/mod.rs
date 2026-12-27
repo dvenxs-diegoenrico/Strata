@@ -622,6 +622,8 @@ pub struct Campaign {
     moments: moments::Moments,
     /// Necessity (`necessity.rs`): people choose their week by their household's hunger.
     necessity_on: bool,
+    /// Promotions (`careers/promotions.rs`): who gives each seat of a trade, and why.
+    promotions: careers::Promotions,
     charter_totals: CharterTotals,
     levy_remit_until: [u32; MAX_TOWNS],
     clouts: [Clout; MAX_TOWNS],
@@ -831,6 +833,7 @@ impl Campaign {
             year: None,
             moments: moments::Moments::default(),
             necessity_on: false,
+            promotions: careers::Promotions::default(),
             charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],
             seats: [None; MAX_TOWNS],

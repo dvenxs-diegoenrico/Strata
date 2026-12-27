@@ -11,6 +11,7 @@ pub fn name(kind: MomentKind) -> &'static str {
     match kind {
         MomentKind::Temptation => "tentaciones",
         MomentKind::Match => "bodas",
+        MomentKind::Promotion => "ascensos",
     }
 }
 
@@ -140,5 +141,55 @@ mod tests {
             assert_eq!(told, last.text);
             assert!(told.contains(word) || option == 0, "{told}");
         }
+    }
+
+    /// Someone followed who gives a seat, or is offered one.
+    #[test]
+    fn a_promotion_is_answered_on_its_card_and_life_says_who_decides() {
+        let options = CampaignOptions {
+            choices: true,
+            promotions: true,
+            ..CampaignOptions::GAME
+        };
+        for seed in 1..=8 {
+            let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+            for _ in 0..40 {
+                world.advance_day();
+            }
+            let campaign = world.campaign().unwrap();
+            let rank = |id: usize| campaign.job(id).map_or(0, |job| job.rank);
+            let id = world
+                .residents(0)
+                .filter(|&id| world.person(id).age(0) < 45)
+                .max_by_key(|&id| (rank(id), std::cmp::Reverse(id)))
+                .unwrap();
+            let below = world.residents(0).find(|&id| rank(id) == 2).unwrap();
+            let mut view = View::new(Kind::Life, 0);
+            world.follow(below).unwrap();
+            let lines = view.sheet(&world).right;
+            let said = lines.iter().any(
+                |item| matches!(item, Item::Line(text, _) if text.contains("Su ascenso lo decide")),
+            );
+            assert!(said, "{lines:?}");
+            world.follow(id).unwrap();
+            for _ in 0..15 * 336 {
+                if world.moment_kind(id) == Some(MomentKind::Promotion) {
+                    let mut view = View::new(Kind::Life, 0);
+                    view.press(Action::Card, &Sheet::default());
+                    let sheet = view.sheet(&world);
+                    let options = world.moment(id).unwrap().options;
+                    let last = options.len() - 1;
+                    let answer = order(&sheet, options[last].label);
+                    assert_eq!(answer, Command::Answer(id, Some(last)));
+                    assert!(view.run(&mut world, answer));
+                    return;
+                }
+                if !world.alive(id) {
+                    break;
+                }
+                world.advance_day();
+            }
+        }
+        panic!("never asked");
     }
 }
