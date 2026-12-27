@@ -1,5 +1,23 @@
 # STRATA — progress log
 
+## Perros y gatos que andan, ritmos propios y ventanas que se encienden una a una (2026-12-27)
+
+**Por qué.** Seguir puliendo modelos y animaciones. Solo cambia la vista: ni reglas, ni dados, ni partidas guardadas.
+
+**Construido.**
+- **El perro y el gato andan** (`animal_dog_walking`, `animal_cat_walking`): el perro por diagonales y cabeceando; el gato se levanta,
+  va bajo y largo y lleva la cola en alto. El perro hace su ronda ante la puerta y el gato cambia de sitio (`dressing::roam`).
+- **El perro tiene marcas**: pechera, calcetines y punta de la cola blancos, y el collar rojo se ve.
+- **Cada animal a su ritmo** (`animals::tempo`): parados, todos repetían su gesto cada segundo. Ahora la oveja tarda cuatro, el gato
+  tres y la gallina dos. La oveja sube y baja la cabeza poco a poco y mordisquea mientras pasta.
+- **Las ventanas se encienden de una en una** al anochecer, con tonos algo distintos, y se apagan igual al alba (`toon.wesl`).
+
+**Prueba que cambia, y por qué.** `sheep_and_hens_wander_round_their_spot_and_the_rest_stay_put` pedía que el perro no se moviera de su
+puerta. Ahora anda, así que perro y gato pasan a la lista de los que vagan, con las mismas exigencias; el pozo y el espantapájaros siguen quietos.
+
+**Límites.** La hora de las ventanas es la del cielo, no la de cada familia. Las láminas de cerca de los animales
+(`animales_de_cerca.png`) enseñan el perro anterior.
+
 ## Un cielo que funciona, y las texturas y luces en todos los modelos (2026-12-26)
 
 **Por qué.** Diego pidió llevar los doce efectos a todos los gráficos y un cielo con sol, luna, estrellas y astronomía al que

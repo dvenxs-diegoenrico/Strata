@@ -14,7 +14,7 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Desastres | `desastres` | 13 | `disasters.rs` |
 | Terrenos | `terrenos` | 16 | `terrain.rs` |
 | Poses | `poses` | 8 (las poses de una vida, sobre aldeanos de distintos oficios) | `figures.rs` |
-| Animales | `animales` | 4 (gallina, oveja, perro, gato) | `animals.rs` |
+| Animales | `animales` | 8 (gallina, oveja, perro y gato, parados y andando) | `animals.rs` |
 | Enseres por era | `enseres` | 31 (patios, campos, puerto y obras) | `later.rs` |
 | Orígenes | `origenes` | 24 (casas, edificios, patio y enseres del primer aspecto) | `origins.rs` |
 | Internet | `internet` | 20 (lo mismo, del quinto) | `network.rs` |
@@ -464,7 +464,7 @@ No es ruido: lo que enseña un hogar lo fija su solar, sigue la estación y crec
 | Junto a algunas casas | Ropa tendida que se mueve, dos gallinas que picotean | Todo el año menos en invierno |
 | Junto a algunas casas | Flores | Primavera y verano |
 | Junto a algunas casas | Pila de leña | Otoño e invierno |
-| Junto a algunas casas | Un barril, un perro que mueve la cola, un gato | Todo el año |
+| Junto a algunas casas | Un barril, un perro que mueve la cola y hace su ronda, un gato que cambia de sitio para mirar | Todo el año |
 | Plaza | Pozo, banco y puesto de mercado, fuera del anillo donde se para la gente | Todo el año |
 | Plaza | Brasero encendido / farol | Invierno / resto del año |
 | Borde del pueblo | Rebaño de ovejas que pastan: una por cada 40 personas, de 2 a 9 | Todo el año |
