@@ -56,13 +56,21 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Lectores y madres que leen (`learned_health`) | **saber médico** de la isla (niveles de medicina 4-6), **mortalidad infantil** y **muertes en el parto**; más gente que alimentar (**hambrunas**) |
 | Incendio en un pueblo con archivo (`letters`) | pierde el **25 % del saber** de todos los campos; puede perder técnicas y retroceder de era |
 | Agenda de quien gobierna (`politics`) | **arancel** del pueblo según su grupo → **cargamentos de grano** que llegan (los mercaderes cuentan el arancel) |
+| Alguien pasa hambre en casa (`necessity`) | los demás del hogar lo **sienten al elegir la semana**: más **trabajo** y menos descanso, visitas y estudio → más jornal en esa casa, menos **muertes de hambre**, menos **motines** |
 | Hogar con hambre que no puede pagar el pan y no recibe limosna (`credit`) | **préstamo** de una semana de pan del quinto más rico del pueblo (o de la tesorería, o de la ceca): monedas del rico al pobre y de ahí a la casa del pueblo; **retención del jornal** por encima del pan del día | jornales que respalden la deuda; sin dados |
 | Préstamo vencido sin pagar (`credit`) | **embargo** por encima de unos días de pan y de parte del jornal, **opinión** del acreedor y **fama** del deudor, sin crédito un año, **descontento** del pueblo por hogares embargados; lo que no se cobra lo **pierde el acreedor** (riqueza del rico al pobre) |
 | Motín (`credit`) | **arden las deudas** de los hogares pobres del pueblo |
 | Muerte del último de un hogar (`credit`) | las **deudas se pagan antes que las herencias**; lo que le debían pasa a sus herederos o a la tesorería |
 | Tarjas o pesas, ley escrita y contabilidad, banca (`credit` + `discoveries`) | **cómo se fía** en el pueblo: de palabra entre parientes (sin interés ni embargo) → deuda apuntada (interés, embargo) → contrato (jornal embargable, presta la tesorería, **casas a crédito**) → banca (el préstamo se reparte entre cinco, interés más bajo); si el pueblo pierde la técnica, vuelve atrás |
 | Hogar sin la entrada de su casa (`credit` + `building`) | donde las deudas se firman, **toma fiada la entrada**: la casa se levanta antes, monedas del rico a la casa del pueblo |
+| Mercader al que no le alcanza para la carga (`credit` + `trade`) | desde las tarjas **toma fiada** parte de la carga (hasta otro tanto de lo suyo) y la paga de la **venta** en destino: más grano embarcado; si vende mal, deuda |
+| Gremio de comercio (`credit` + `careers`) | desde las tarjas sus hogares son los **prestamistas** del pueblo: se les pide antes que a nadie, cobran el interés y cargan con los impagos |
+| Banca en el pueblo (`credit` + `discoveries`) | **banco**: los que pueden prestar **depositan**, el banco presta por encima de su reserva y abona interés; hay **más dinero que moneda**; el ahorrador sin pan **retira** antes de endeudarse |
+| Retiro que el banco no puede pagar, o pérdidas de un quinto de los depósitos (`credit`) | **corrida**: los ahorradores se reparten la caja y pierden el resto, los préstamos pasan a la **tesorería**, sube el **descontento**, el banco cierra tres años |
 | Préstamo de la ceca y su devolución (`credit` + `mint`) | **más moneda en circulación** al prestar y **menos** al devolver: los precios siguen |
+| Año planeado de la vida seguida (`choices`) | llena sus **semanas libres** con actividades que ya existen: jornal, habilidad, saber, ánimo, limosna, opinión; sin efectos propios |
+| Tentación de robar (`choices` + `justice`) | la misma tirada para todos; quien tiene escrúpulos se contiene y puede **avisar al dueño** (opinión); los demás roban como siempre |
+| Pareja posible (`choices`) | **boda**, espera de seis meses o rechazo (**opinión** de quien fue rechazado); menos bodas inmediatas |
 | Hambre del año (`discoveries`) | empuja el saber **agrícola** del pueblo |
 | Guerra o mala relación entre pueblos (`discoveries`) | corta la **difusión del saber** entre ellos: el pueblo aislado se queda atrás en técnicas |
 | Pueblo que se vacía o pierde a sus maestros (`discoveries`) | el saber **decae**, las técnicas se **pierden** y la era puede **retroceder**; condiciones `discovery` de las leyes de era |

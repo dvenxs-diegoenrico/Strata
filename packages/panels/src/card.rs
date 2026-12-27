@@ -10,6 +10,13 @@ use crate::sheet::{Action, Item, Sheet, Tone};
 use crate::text::wrap;
 
 pub fn sheet(world: &World, card: &Card) -> Sheet {
+    let mut sheet = face(world, card, |option| Command::Card(card.person, option));
+    sheet.buttons.push(("Decidir luego".into(), Action::Card));
+    sheet
+}
+
+/// The card without its buttons; `order` says what pressing an option orders.
+pub(crate) fn face(world: &World, card: &Card, order: impl Fn(usize) -> Command) -> Sheet {
     let mut sheet = Sheet::new(format!(
         "Decisión · {}",
         world.person(card.person).name(card.person)
@@ -30,7 +37,7 @@ pub fn sheet(world: &World, card: &Card) -> Sheet {
             None => sheet.left.push(Item::Row {
                 lead: option.label.into(),
                 text: option.cost.clone(),
-                action: Action::Run(Command::Card(card.person, index)),
+                action: Action::Run(order(index)),
                 selected: false,
             }),
         }
@@ -67,6 +74,5 @@ pub fn sheet(world: &World, card: &Card) -> Sheet {
             sheet.right.push(Item::Line(line, Tone::Muted));
         }
     }
-    sheet.buttons.push(("Decidir luego".into(), Action::Card));
     sheet
 }

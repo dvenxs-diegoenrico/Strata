@@ -79,6 +79,33 @@ fn table(world: &World, campaign: &Campaign, id: usize) -> Option<String> {
     Some(text)
 }
 
+/// What the person's household owes and is owed (credit rules).
+fn ledger(campaign: &Campaign, id: usize) -> Option<String> {
+    if !campaign.credit_enabled() {
+        return None;
+    }
+    let home = campaign.life(id)?.household;
+    let (owes, owed) = (
+        campaign.household_debt(home),
+        campaign.household_claims(home),
+    );
+    let mut parts = Vec::new();
+    if campaign.moneylender(home) {
+        parts.push("casa de prestamistas".to_string());
+    }
+    if owes > 0 {
+        parts.push(format!("debe {owes} monedas"));
+    }
+    if owed > 0 {
+        parts.push(format!("le deben {owed}"));
+    }
+    let saved = campaign.household_deposit(home);
+    if saved > 0 {
+        parts.push(format!("{saved} en el banco"));
+    }
+    (!parts.is_empty()).then(|| format!("Cuentas · {}", parts.join(" · ")))
+}
+
 /// A person can still change trade while at the first ranks.
 pub fn can_switch(campaign: &Campaign, id: usize) -> bool {
     campaign.job(id).is_some_and(|job| job.rank <= 2)
@@ -92,6 +119,10 @@ pub struct Draft {
     pub result: Option<(usize, u32)>,
     /// The pending decision card is on show instead of the life.
     pub card: bool,
+    /// The page of the year is on show instead of the life.
+    pub year: bool,
+    /// What is marked on it, a bit per leaning; `None` while it is as the world has it.
+    pub leanings: Option<u32>,
 }
 
 pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
@@ -113,6 +144,15 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
     };
     if life.death.is_some() {
         return farewell(world, id, life);
+    }
+    let moment = world.moment(id);
+    if let Some(card) = moment.as_ref().filter(|_| draft.card) {
+        return crate::moment::sheet(world, card);
+    }
+    let year = world.year_page(id);
+    if let Some(page) = year.as_ref().filter(|_| draft.year) {
+        let picks = draft.leanings.unwrap_or_else(|| crate::year::chosen(page));
+        return crate::year::sheet(world, page, picks);
     }
     let card = world.card(id);
     if let Some(card) = card.as_ref().filter(|_| draft.card) {
@@ -150,6 +190,9 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
         Tone::Muted,
     );
     if let Some(text) = table(world, campaign, id) {
+        sheet.line(text, Tone::Muted);
+    }
+    if let Some(text) = ledger(campaign, id) {
         sheet.line(text, Tone::Muted);
     }
     let quirks: Vec<_> = life.quirk_names().collect();
@@ -246,7 +289,10 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
             .right
             .push(Item::Line("Embarazo registrado".into(), Tone::Accent));
     }
-    if card.is_some() {
+    if year.is_some() {
+        sheet.buttons.insert(0, ("Este año".into(), Action::Year));
+    }
+    if card.is_some() || moment.is_some() {
         sheet
             .buttons
             .insert(0, ("Decisión pendiente".into(), Action::Card));
@@ -255,6 +301,7 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
         "Historial personal".into(),
         Action::Show(crate::Kind::Chronicle),
     ));
+    sheet.buttons.extend(crate::moment::taken_back(world, id));
     sheet
 }
 

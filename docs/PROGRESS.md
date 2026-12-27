@@ -33,6 +33,276 @@ queda idéntico (`state_digest`).
 **Pendiente.** Generaciones, gobierno y laboratorio sobre el mismo escenario; las imágenes de cada modo en el menú; las flechas y los
 números cortados del panel Gobierno. No se ha probado en una tarjeta gráfica real.
 
+## El año lo planeas tú y la vida te pregunta (capa `choices`, apagada) (2026-12-27)
+
+Parte 1 de «un mundo, muchos asientos» (`docs/superpowers/specs/2026-12-27-one-world-many-seats-design.md`; plan en
+`docs/superpowers/plans/2026-12-27-shared-decisions-and-the-adult-year.md`).
+
+**Construido.** Con la capa `choices`, seguir a alguien es ocupar su asiento.
+- **El año** (`campaign/years.rs`, `data/people/years.json`): cada cumpleaños se abre una página con lo que dejó el año y los
+  días libres del siguiente (los que no debe a su edad, a su trabajo y a sus hijos pequeños). Lo que marcas llena semanas con
+  actividades que esa persona ya podía hacer; el resto, y las semanas de hambre o enfermedad, las decide su carácter. Los
+  residentes no planean: siguen igual.
+- **Los momentos** (`campaign/moments.rs`, `data/people/moments.json`): una tentación de robar (más probable con hambre o pobreza) y casarse. Tienta la misma tirada a
+  todos; el escrúpulo decide por los demás y tú por la vida que sigues. Un residente también puede avisar a quien iba a ser
+  robado, aplazar una boda o rechazarla. Se puede dejar un tipo de momento al carácter, una vez o siempre.
+- **En el juego**: `cargo strata jugar -- --decisiones`. Los días se paran en cada cumpleaños y en cada momento, a cualquier
+  velocidad; responder los pone otra vez en marcha.
+- **Guardado**: bandera extra 30 y órdenes 209-212; el bit 31 queda reservado para decir «sigue otra palabra de banderas».
+- **Medir**: `strata-report --juego --choices --live N` vive las mismas N vidas de los 16 a la muerte con cinco planes simples.
+
+**Medido: 60 vidas (semillas 1-4, `--live 16`) por plan.** Entre paréntesis, en cuántas vidas ese plan gana solo a los otros
+cuatro. «A la misma edad» compara cada vida a la mayor edad que alcanzaron sus cinco versiones (21 años de media: con que una
+muera joven, corta a las demás).
+
+| A la misma edad | Monedas | Habilidad | Rango | Hijos | Amistades | Ánimo % |
+|---|---|---|---|---|---|---|
+| Siempre estudiar | 2 432 (4) | **222 (39)** | 1,0 | 1,1 | 0,3 | 56 (3) |
+| Siempre trabajar | **4 209 (19)** | 173 (0) | 1,0 | 0,9 | 0,3 | 52 (0) |
+| Siempre la gente | 2 969 (10) | 175 (0) | 1,0 | 0,9 | 0,3 | **58 (21)** |
+| Equilibrado | 1 857 (4) | 203 (2) | 1,0 | 1,1 | 0,3 | 57 (7) |
+| Decide su carácter | 3 143 (12) | 176 (1) | 1,1 | 1,0 | 0,4 | 58 (5) |
+
+| Al final | Edad | Monedas | Habilidad | Rango | Hijos | Amistades | Ánimo % | Momentos |
+|---|---|---|---|---|---|---|---|---|
+| Siempre estudiar | 38,9 | 2 017 | 565 | 1,2 | 4,0 | 0,4 | 54 | 5,7 |
+| Siempre trabajar | 42,8 | 6 286 | 561 | 1,3 | 3,7 | 0,4 | 49 | 4,9 |
+| Siempre la gente | 41,9 | 5 031 | 589 | 1,3 | 3,7 | 0,5 | 58 | 5,9 |
+| Equilibrado | 40,8 | 3 373 | 570 | 1,1 | 3,6 | 0,4 | 56 | 6,0 |
+| Decide su carácter | 39,3 | 2 747 | 522 | 1,3 | 3,4 | 0,4 | 57 | 4,5 |
+
+**Lo que dice.** Ningún plan gana en todo, y tres cosas se notan: trabajar da dinero y quita ánimo, estudiar da habilidad
+(+26 %), la gente da ánimo. Pero **dos cosas que cabría esperar no pasan**: «Estar con la gente» no da amistades (la
+página ya no lo promete), y estudiar no hace subir de rango. Para ascender
+hace falta una plaza libre, no solo habilidad: así se queda.
+
+**Las amistades, medidas aparte** (copia desechable; semillas 1-4, 32 vidas, hasta 30 años; amigos de media en cada cumpleaños).
+Una visita sube 6 puntos la opinión del vecino, todos olvidan 1 por semana y la amistad empieza en 50: con unas 8 visitas al
+año a la misma persona solo se mantiene. Repartir las visitas, que era la idea, las deja en casi nada.
+
+| Regla | Siempre la gente | Decide su carácter |
+|---|---|---|
+| La de hoy | 0,44 | 0,52 |
+| Visitar a gente nueva | 0,15 | 0,09 |
+| El afecto se olvida a la mitad de ritmo | 0,79 | 0,78 |
+| Eso, y seguir con el más cercano hasta que la amistad sea firme (80) | 1,61 | 1,72 |
+
+En ninguna planear visitas da claramente más amigos que dejarlo al carácter. **Decisión de Diego (2026-12-27):** el arreglo va
+en la parte 2, junto con elegir a quién ver, partiendo de la última regla. Aquí no se ha cambiado ninguna.
+
+**La isla** (`strata-audit --seeds 24`, `all` contra `all,choices`, sin nadie en el asiento; medianas):
+
+| | `all` | con `choices` |
+|---|---|---|
+| Continuidad / motines / deposición / guerra civil / hambruna | 20 / 3 / 1 / 0 / 0 | 20 / 0 / 0 / 2 / 2 |
+| Población | 2 843 | 2 747 |
+| Muertes de hambre | 424 | 390 |
+| Motines | 16 | 12 |
+| Riqueza mediana / Gini | 1 772 / 539 ‰ | 1 771 / 543 ‰ |
+| Lectores | 421 ‰ | 367 ‰ |
+
+Con 24 semillas, diferencias de dos finales están dentro del azar; no hay señal de que la capa mueva la isla.
+
+**Decisiones.** (1) El momento de boda lo decide uno de los dos, al azar; si el otro ya dijo que no, no se te ofrece. (2) Con
+todo dejado al carácter la historia es idéntica a la de nadie en el asiento (hay prueba). (3) «Ir a la decisión» se para también
+en cumpleaños y momentos: antes los pasaba de largo.
+(4) Un año en el que no cabe nada que elegir (un niño muy pequeño, o seguir a alguien días antes de su cumpleaños) empieza solo.
+(5) Un robo o un aviso solo se achaca al hambre si se pasa hambre ese día; una boda, nunca.
+
+**Pendiente (menor).** Si dejas una página cerrada y empiezas otra partida, esta abre en pausa. En tableta no hay botón de
+seguir los días: tras cerrar la página hace falta teclado.
+
+**Unión de dos versiones.** Dos sesiones construyeron este plan a la vez. La base es la que llegó completa y medida: la
+estructura, los momentos, los paneles, el guardado y las tiradas. De la otra vienen las correcciones de lo que se lee y sus
+pruebas: la página promete solo lo que cada actividad hace (ya no «amistades» ni «que se sepa»; una prueba lo compara con las
+reglas); a quien roban se le cuenta si la guardia sorprendió al ladrón o si nadie lo vio; las muertes de casa y de los más
+cercanos se apuntan al ocurrir, así que casarse otra vez en el mismo año ya no borra la del primer cónyuge; se cuenta el
+primer oficio y la habilidad solo se compara dentro del mismo; y los datos del año se comprueban al cargar. Al unirlas salió
+un fallo: una dedicación dejada a medias y retomada se contaba como «no hubo tiempo». Ninguna tirada ni partida guardada cambia.
+La revisión de la unión encontró dos errores más en la página, ya arreglados: si la enfermedad dejaba más semanas planeadas que
+turnos, soltar una dedicación prometía días que no existían (y la orden podía quedarse a medias: ahora se cumple entera o no
+cambia nada); y el gasto de ayudar o darse un gusto se paga cada semana, no una vez.
+
+**Siguiente.** Parte 2 del diseño (personas), con el arreglo de las amistades; espera a la primera pieza de `psyche`. La capa sigue apagada en
+`GAME` y `ALL` hasta la parte 5.
+## Prestamistas de oficio y bancos con depósitos y corridas (capa `credit`) (2026-12-27)
+
+**Por qué.** Diego pidió las tres cosas, no solo el hambre de los fundadores: que prestar sea un oficio y que haya bancos
+de verdad. Misma bandera 29, sin dados; el crédito sigue fuera del juego.
+
+**Prestamistas de oficio.** Desde la etapa `tally`, a quien primero se le pide es a los hogares cuyo cabeza es del gremio
+de comercio (`guildFirst`, `guildTrack`; `Campaign::moneylender`, `guild_claims`): cobran el interés y cargan con los
+impagos. En la semilla 7, año 100, todo lo que se debe a hogares se debe a casas del gremio. La ficha de una persona enseña
+las cuentas de su casa («Cuentas · casa de prestamistas · debe… · le deben… · … en el banco»). Una prueba antigua daba
+por hecho que presta el más rico; ahora dice lo que es verdad: presta el más rico si en el pueblo no hay gremio.
+
+**Bancos** (`credit/bank.rs`, `bank` en `credit.json`, suceso `BankRun`). Un pueblo en la etapa `bank` tiene banco:
+- Los hogares que pueden prestar **depositan** cada mes el 5 % de lo que les sobra, mientras la caja no pase de la mitad de
+  los depósitos (el banco no guarda lo que no presta).
+- El banco **presta** de su caja por encima de una reserva del 20 %, antes que nadie; lo que cobra vuelve a la caja y, si
+  vale más de lo que debe, **abona** a los ahorradores un 3 % al año.
+- Un depósito es un derecho, no moneda: `money_supply` (moneda fuera de las cajas más depósitos) pasa de la moneda en
+  circulación. En la semilla 7 a 200 años, 3,25 millones sobre 2,53.
+- El ahorrador sin pan **retira** antes de endeudarse. Los depósitos pasan a los herederos.
+- **Corrida** cuando un retiro no se puede pagar o cuando el banco ha perdido un quinto de lo que le confiaron: los
+  ahorradores se reparten la caja a prorrata y pierden el resto, los préstamos pasan a la tesorería, el descontento sube
+  150 y el banco cierra tres años. La crónica dice por qué, con causa en el último impago o en la carestía.
+- La caja es una cuenta más de moneda: `total_coins` la cuenta y no cambia (probado día a día).
+
+**Lo que se corrigió por el camino.** La primera versión quebraba sin parar: 42 corridas en 200 años en una isla, todas por
+lo mismo. Un banco sin capital «debe más de lo que vale» al primer préstamo perdido, cierra, reabre a los tres años y
+vuelve a caer. Además guardaba el 40 % de la moneda de la isla sin prestarla. Con la tolerancia de pérdidas y el tope a los
+depósitos ociosos: 7, 14 y 18 corridas en tres islas, más o menos una por banco cada 20-25 años.
+
+**Medido** (mismas líneas base; `docs/audit/*credit_bank*` y `*necessity_credit*`; determinismo idéntico en dos pasadas):
+
+| | 100 años, sin | crédito con bancos | necesidad | las dos | 200 años, sin | crédito con bancos |
+|---|---|---|---|---|---|---|
+| Semillas | 50 | 50 | 50 | 50 | 24 | 24 |
+| Continuidad | 34 | 37 | 38 | 39 | 21 | 21 |
+| Ciclo de motines | 10 | 3 | 4 | 1 | 1 | 0 |
+| Hambruna | 1 | 6 | 5 | 4 | 0 | 1 |
+| Guerra civil | 3 | 2 | 3 | 3 | 2 | 1 |
+| Muertes sin poder pagar (suma) | 19 558 | 18 264 | 15 002 | 15 491 | 12 089 | 12 402 |
+| Muertes sin grano (mediana) | 101 | 113 | 115 | 135 | 75 | 162 |
+| Motines (suma) | 1 394 | 1 026 | 1 102 | 778 | 853 | 515 |
+| Monedas en la bolsa del hogar mediano | 1 952 | 1 527 | 1 766 | 1 303 | 1 163 | 730 |
+| Gini de las bolsas (‰) | 539 | 577 | 539 | 591 | 620 | 671 |
+
+A 200 años con las dos capas (24 semillas): 10 333 muertes sin poder pagar (−15 %; la necesidad sola, 9 018), 398 motines
+(−53 %), continuidad 22 de 24.
+
+**Lo que dice.** El crédito, con gremio y bancos, sigue siendo un freno de motines (−26 % a 100 años, −40 % a 200) y no
+un remedio del hambre (−7 % a 100 años, +3 % a 200). Juntas, la necesidad pone el hambre (−21 %) y el crédito los motines
+(−44 %). La bolsa mediana baja mucho y el Gini sube, pero las dos cifras miden solo monedas en casa: los depósitos no
+cuentan, así que exageran. A 200 años mueren más por falta de grano (mediana 162 frente a 75), como en todas las variantes
+del crédito; no he aislado por qué.
+
+**Límites, dichos claro.** Los depósitos no los ven ni el gravamen de riqueza, ni el motín, ni las cifras de riqueza: son
+un refugio para los ricos, y no he medido cuánto le quita eso a las tesorerías. El banco no tiene dueños ni capital propio,
+ni un oficio de banquero; el «prestamista» es el gremio de comercio entero, no un oficio nuevo en la tabla de carreras. No
+hay todavía partida congelada del crédito: los números no están calibrados.
+
+**Siguiente.** Decidir con Diego si `necessity` entra en el juego (los números lo apoyan); que la riqueza medida cuente los
+depósitos y que el gravamen los vea; aislar por qué el crédito sube las muertes por falta de grano a 200 años; y la segunda
+palabra de banderas del formato 2 (solo queda libre la 31).
+
+## El hambre de los fundadores: nadie descansa mientras su casa pasa hambre (capa `necessity`, segunda palabra de banderas) (2026-12-27)
+
+**Por qué.** El crédito apenas tocaba el hambre, y la otra sesión había medido que un tercio de las muertes de hambre de dos
+siglos cae en los primeros 25 años, junto a graneros llenos. Diego eligió ir a esa causa (y después el prestamista como
+oficio y el banco con depósitos).
+
+**Medido antes de tocar nada** (sonda temporal, 3 semillas, reglas del juego, por lustros):
+- Los cinco primeros años matan el triple que cualquier lustro posterior (119-151 muertes sin poder pagar por isla).
+- En esos años las tesorerías están vacías el 61-76 % de los meses-pueblo: no hay limosna.
+- El 40-47 % de los hambrientos vive en hogares donde esa semana **no trabaja nadie**, y en 7 de cada 10 de esos hogares hay
+  un adulto de 16 a 59 años: descansando (el 50 %), visitando vecinos (30 %) o estudiando (17 %).
+- Causa: cada persona elige su semana solo por su propia hambre (`people.rs`, `choose`), y los miembros de un hogar comen
+  por turno; el adulto puede estar comido mientras los niños no.
+
+**Construido** (`campaign/necessity.rs`, `data/world/necessity.json`; sin dados, sin mover moneda). Al elegir la actividad
+de la semana, el hambre que cuenta es la del hogar: la peor entre sus miembros (`felt_hunger`). Trabajar pesa más y descansar
+menos por los pesos que los verbos ya tenían. Nada más lee ese valor. Fuera del juego y de «all» hasta que Diego decida.
+
+**Probado y quitado** (50 semillas, 25 años; línea base 10 202 muertes sin poder pagar, 503 motines, continuidad 30):
+- **Caja común de los fundadores** (300 monedas por fundador a la tesorería el primer día): 10 259 muertes; con 1 000 por
+  fundador (la mitad de cada bolsa), 9 889. Las arcas vacías no eran la causa. Quitada.
+- **Suelo de hambre sentida con la bolsa vacía**: ninguna vida más y los motines suben a 629. Quitado.
+- Lo que queda, el hambre del hogar sola: 8 371 muertes (−18 %), 482 motines, continuidad 33.
+
+**Medido** (`docs/audit/*necessity*_2026-12-27.*`; determinismo idéntico en dos pasadas, 50 semillas a 100 años):
+
+| | 25 años, sin | con | 100 años, sin | con | 200 años, sin | con | original 100, sin | con |
+|---|---|---|---|---|---|---|---|---|
+| Semillas | 50 | 50 | 50 | 50 | 24 | 24 | 24 | 24 |
+| Continuidad | 30 | 33 | 34 | 38 | 21 | 21 | 13 | 17 |
+| Hambruna | 8 | 6 | 1 | 5 | 0 | 0 | 4 | 3 |
+| Ciclo de motines | 7 | 7 | 10 | 4 | 1 | 0 | 3 | 3 |
+| Guerra civil | 5 | 3 | 3 | 3 | 2 | 2 | 3 | 0 |
+| Muertes sin poder pagar (suma) | 10 202 | 8 371 | 19 558 | 15 002 | 12 089 | 9 018 | 9 801 | 7 758 |
+| Muertes sin grano (mediana) | 0 | 0 | 101 | 115 | 75 | 154 | 134 | 220 |
+| Motines (suma) | 503 | 482 | 1 394 | 1 102 | 853 | 606 | 764 | 648 |
+| Riqueza mediana del hogar | 4 686 | 4 398 | 1 952 | 1 766 | 1 163 | 1 350 | 2 289 | 1 902 |
+| Gini (‰) | 655 | 662 | 539 | 539 | 620 | 611 | 541 | 553 |
+| Población (mediana) | 807 | 862 | 2 719 | 2 813 | 2 888 | 2 852 | 2 415 | 2 571 |
+
+**Lo que dice.** Una regla de una línea hace cuatro veces lo que hizo toda la capa de crédito contra el hambre: −18 % a 25
+años, −23 % a 100, −25 % a 200, −21 % en el mapa original, y menos motines en todos. Lo que cuesta: más finales de hambruna
+a 100 años (1 → 5 de 50) y más muertes por falta de grano, porque vive más gente y el grano se acaba antes; a 100 años la
+riqueza mediana baja un 10 %. No arregla los primeros cinco años del todo: sigue habiendo hogares sin ningún adulto capaz.
+
+**Decisiones.** Partida congelada nueva: `game_necessity.save` (año 21). La capa nació con la bandera 30 en su rama; antes de
+llegar a `main` la tomó `choices`, y `main` reservó la 31 para decir «sigue otra palabra de banderas». Esa palabra no
+existía: se construye aquí (`replay/format2.rs`: bit 31 y una palabra más tras la cabecera, solo cuando alguna de sus
+banderas está puesta) y `necessity` es su bit 0. La partida congelada se escribió de nuevo con el formato definitivo: la
+primera nunca salió de la rama.
+
+**Preguntas abiertas.** ¿Entra en el juego? Los números lo apoyan más que a ninguna otra capa de hoy, pero cambia cómo
+decide cada persona y hay que verlo jugado (¿se estudia menos? ¿baja la alfabetización?). Los hogares de huérfanos y
+ancianos sin nadie que trabaje siguen igual.
+
+**Siguiente.** El prestamista como oficio y el banco con depósitos y corridas (pedido de Diego).
+
+## Las historias hablan de personas (2026-12-27)
+
+**Por qué.** El juego quiere recordarse por sus historias, y en una partida de 200 años con 11 000 vidas casi todas las que se
+contaban eran de gobernantes, barcos y diques.
+
+**Construido.** El cribador (`packages/sim-rust/src/stories/`) pasa de 11 patrones a 26. Los nuevos: del hambre a la cumbre,
+caída en desgracia, contra todo pronóstico, empezar de nuevo, hasta el final (parejas que mueren casi a la vez), amor entre
+enemigos, la familia que se apagó, enterró a sus hijos, un solo tronco, traición, robo de ida y vuelta, el inocente señalado
+(el pueblo culpó a quien no fue, y el jugador lo sabe), ladrón en el trono, una sangre en varios tronos y libros en llamas.
+Solo lee: no cambia partidas, dados ni guardados.
+
+**Arreglado.** Con el panel abierto se cribaba todo otra vez cada día, y en una partida larga eso eran 0,2-0,6 s por día. Ahora
+cada patrón de personas lee la historia de cada vida y no la lista de 360 000 sucesos: 0,05-0,07 s (semillas 1-3, 200 años).
+La lista es más variada: como mucho tres historias de cada tipo entre cuarenta, y dos por protagonista.
+
+**Regla.** Una historia cuenta lo que pasó, nunca un motivo que la simulación no tenga. Había un patrón «Venganza»; se quitó
+porque los ladrones eligen casa al azar, no por rencor. Volverá cuando el rencor mueva de verdad a la gente (capa `psyche`).
+`tests/story_lives.rs` comprueba cada afirmación contra los sucesos, en cuatro islas de un siglo.
+
+**Pendiente.** Seguir una historia, el director que elige qué enseñar, y que la vida que se sigue tenga prioridad en la lista.
+
+## Cargamentos a crédito: el primer préstamo que financia trabajo (capa `credit`) (2026-12-27)
+
+**Por qué.** Hasta aquí solo se fiaba pan (y la entrada de una casa). DESIGN §7.4 pone el apalancamiento en el centro del
+crédito: pedir prestado para comprar carga multiplica ganancias y pérdidas.
+
+**Construido** (`credit/lend.rs`, `trade.rs`; `cargo` y `cargoLoans` en `credit.json`; misma bandera 29, sin dados). Desde
+la etapa `tally`, un mercader que planea un viaje cuenta, además de sus monedas, lo que le prestarían: hasta otro tanto de lo
+que él mismo pone (`leveragePermille` 1000), a 3 meses. Al zarpar toma fiado lo que su bolsa no cubre; al vender, el préstamo
+se cobra lo primero, de la venta. Si la venta no alcanza, lo que falta queda como deuda corriente. `Purpose::Cargo`,
+`CreditTotals::{cargo_loans, cargo_lent}`; la crónica del mes lo cuenta aparte.
+
+**Medido** (mismas líneas base; `docs/audit/game_map_credit_cargo_*`; determinismo idéntico en dos pasadas):
+
+| | 100 años, sin crédito | etapas | etapas + carga | 200 años, sin | etapas | etapas + carga |
+|---|---|---|---|---|---|---|
+| Semillas | 50 | 50 | 50 | 24 | 24 | 24 |
+| Continuidad | 34 | 37 | 41 | 21 | 23 | 21 |
+| Hambruna | 1 | 7 | 5 | 0 | 1 | 0 |
+| Guerra civil | 3 | 3 | 1 | 2 | 0 | 2 |
+| Ciclo de motines | 10 | 2 | 3 | 1 | 0 | 0 |
+| Muertes sin poder pagar (suma) | 19 558 | 18 451 | 18 795 | 12 089 | 11 744 | 12 180 |
+| Muertes sin grano (mediana) | 101 | 118 | 84 | 75 | 130 | 183 |
+| Motines (mediana / suma) | 19 / 1 394 | 12 / 949 | 18 / 998 | 21 / 853 | 13 / 541 | 21 / 554 |
+| Riqueza mediana del hogar | 1 952 | 1 871 | 1 839 | 1 163 | 1 144 | 1 281 |
+| Gini (‰) | 539 | 544 | 550 | 620 | 644 | 628 |
+
+**Lo que dice.** Se usa poco: en la semilla 7, 151 préstamos de carga en 16 600 viajes, porque al mercader rara vez le
+falta moneda; su carga la limita lo que el puerto puede comprar. A 100 años no empeora nada (continuidad 41 de 50). A 200
+años no queda ventaja contra el hambre y mueren más por falta de grano (mediana 183 frente a 75; son 24 semillas, y no he
+comprobado si es el grano que los mercaderes sacan de más o ruido). Sigue fuera del juego.
+
+**Límites.** El mercader sin monedas no puede empezar (no hay comanda: socio que pone todo el capital). No hay pérdida de
+la carga en el mar, así que no hay préstamo a la gruesa de verdad. El prestamista como oficio sigue sin hacerse.
+
+**Siguiente (a decidir con Diego).** O el prestamista como oficio (que presten antes los del gremio de comercio, y que se
+vea en el panel); o el banco con depósitos y corridas; o dejar el crédito aquí y volver al hambre de los fundadores, que es
+lo que estas medidas señalan como el problema de fondo.
+
 ## El laboratorio se ve vivo y cuenta lo que pasa (2026-12-27, rama `strata/laboratorio`)
 
 **Por qué.** Diego probó la primera mesa en su iPad: funciona, pero no divierte. Las reglas no parecían cambiar nada, no se
@@ -1018,7 +1288,7 @@ ascendidos con comarcas puestas; después la desigualdad del pueblo nuevo.
 **Por qué.** Diego pidió seguir la pista de por qué los pueblos nuevos se empobrecen y añadir inflación, oferta y
 demanda y otros conceptos. Antes de construir se miró qué había: otra sesión tiene en ramas sin fusionar el precio por
 oferta y demanda (`strata/price-signal`, bandera 18) y la tierra con rendimientos decrecientes (`strata/land`, bandera
-19), con un plan de doce capas en `docs/MODELO_SOCIAL.md` (rama `docs/modelo-social`). Esta entrada no repite nada de
+19), con un plan de doce capas en `docs/MODELO_SOCIAL.md`. Esta entrada no repite nada de
 eso: añade lo que ese plan no tiene (moneda que crece) y una medida que faltaba (quién paga a quién en el comercio).
 
 **La pista del empobrecimiento** (pedida por la sesión de reglas de era, que midió hogares de 271 monedas de mediana en
