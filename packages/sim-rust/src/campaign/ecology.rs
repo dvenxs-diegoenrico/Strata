@@ -123,7 +123,7 @@ impl Campaign {
     }
 
     /// The fishing grounds a town works, as `feed` reads them.
-    fn fishing_grounds(&self, town: usize) -> u64 {
+    pub(super) fn fishing_grounds(&self, town: usize) -> u64 {
         let site = self.terrain.towns.get(town).map_or(0, |s| s.yields.fish);
         u64::from(site)
             + if town == 0 {

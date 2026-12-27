@@ -337,6 +337,18 @@ pub const LAYERS: &[Layer] = &[
         []
     ),
     layer!(
+        "hands",
+        hands,
+        "Brazos: los trabajadores de cada pueblo se reparten entre campo, mar, monte, obras y guardia, y quien gobierna los mueve",
+        ["justice", "polity", "ecology"]
+    ),
+    layer!(
+        "posts",
+        posts,
+        "Cargos: cada área del pueblo la lleva una persona con nombre, elegida por quien gobierna",
+        ["hands"]
+    ),
+    layer!(
         "promotions",
         promotions,
         "Ascensos: cada plaza la da quien manda en el oficio, según el mérito, su carácter y lo que piensan los compañeros",
@@ -395,6 +407,8 @@ impl CampaignOptions {
         credit: false,
         choices: false,
         necessity: false,
+        hands: false,
+        posts: false,
         promotions: false,
         codes: false,
     };

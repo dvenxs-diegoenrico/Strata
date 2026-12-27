@@ -1,7 +1,7 @@
 //! Versioned command log. Restore by replaying inputs against the same rules.
 
 use crate::calendar::{HOURS_PER_DAY, HOURS_PER_MONTH};
-use crate::campaign::{Activity, CampaignOptions, Difficulty, Input, WorkKind, MAX_INPUTS};
+use crate::campaign::{Activity, CampaignOptions, Difficulty, Input, Post, WorkKind, MAX_INPUTS};
 use crate::demo_world::{Decree, LifeAction, World, END_MONTH, MAX_LIVING, MAX_TOWNS, TOWN_COUNT};
 use crate::hash::Hasher;
 use crate::terrain::MapRules;
@@ -134,6 +134,14 @@ const BY_CHARACTER: usize = 7;
 const BEGIN_TAG: u8 = 211;
 /// A kind of moment left to character: `person << 2 | kind << 1 | on`.
 const DELEGATE_TAG: u8 = 212;
+/// Shares of a town's hands (`hands.rs`), each in tens of permille: town, sea, woods, works and watch
+/// from the top bits down (4 + 4 × 7 bits); the fields are what is left.
+const HANDS_TAG: u8 = 213;
+/// Forced labour: `town << 1 | on`.
+const FORCE_TAG: u8 = 214;
+/// A post given (`posts.rs`): `person << 7 | town << 3 | post`, and taken back: `town << 3 | post`.
+const NAME_TAG: u8 = 215;
+const DISMISS_TAG: u8 = 216;
 /// The same for the kinds after the first two: `person << 4 | kind << 1 | on` (213-216 are taken
 /// by the government of towns).
 const DELEGATE_WIDE_TAG: u8 = 217;
@@ -330,6 +338,33 @@ fn parts(world: &World) -> Parts {
                 Input::Posito { tick, town } => (*tick, POSITO_ORDER_TAG, *town as u32),
                 Input::Mint { tick, town } => (*tick, MINT_ORDER_TAG, *town as u32),
                 Input::Charter { tick, town } => (*tick, CHARTER_ORDER_TAG, *town as u32),
+                Input::Hands {
+                    tick,
+                    town,
+                    targets,
+                } => (
+                    *tick,
+                    HANDS_TAG,
+                    targets[1..]
+                        .iter()
+                        .fold(*town as u32, |word, share| (word << 7) | (share / 10)),
+                ),
+                Input::ForceLabour { tick, town, on } => {
+                    (*tick, FORCE_TAG, (*town as u32) << 1 | u32::from(*on))
+                }
+                Input::Name {
+                    tick,
+                    town,
+                    post,
+                    person,
+                } => (
+                    *tick,
+                    NAME_TAG,
+                    (*person as u32) << 7 | (*town as u32) << 3 | *post as u32,
+                ),
+                Input::Dismiss { tick, town, post } => {
+                    (*tick, DISMISS_TAG, (*town as u32) << 3 | *post as u32)
+                }
                 Input::Lean {
                     tick,
                     person,
@@ -615,6 +650,9 @@ struct Save<'a> {
     choices: bool,
     /// Necessity; only layout 2 can record it.
     necessity: bool,
+    /// Hands and posts; only layout 2's second flag word can record them.
+    hands: bool,
+    posts: bool,
     /// Promotions; only layout 2 can record it.
     promotions: bool,
     revision: u8,
@@ -775,6 +813,8 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         credit: false,
         choices: false,
         necessity: false,
+        hands: false,
+        posts: false,
         promotions: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         end_month: END_MONTH,
@@ -824,6 +864,8 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         credit,
         choices,
         necessity,
+        hands,
+        posts,
         promotions,
         revision,
         end_month,
@@ -887,6 +929,8 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         || largesse && !polity
         || price_signal && !economy
         || empty_hamlets && !hamlets
+        || hands && !(justice && polity && ecology)
+        || posts && !hands
     {
         return Err("Archivo de partida inválido.");
     }
@@ -960,6 +1004,8 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             credit,
             choices,
             necessity,
+            hands,
+            posts,
             promotions,
         };
         let map_rules = match version {

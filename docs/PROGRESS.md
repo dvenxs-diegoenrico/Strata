@@ -63,6 +63,61 @@ tercero se delegan con la orden 217: la 212 solo tenía sitio para dos. (4) Part
 **Siguiente.** Está en main, apagada; se prueba con `--decisiones`. Falta decidir con Diego cuándo se enciende para todos. Cuando la
 mente llegue a main, que `views` la lea.
 
+## Cada pueblo reparte sus brazos y alguien lleva cada cargo (capas `hands` y `posts`, apagadas) (2026-12-27)
+
+Parte 1 de Gobernar (`docs/superpowers/specs/2026-12-27-govern-design.md`; plan en
+`docs/superpowers/plans/2026-12-27-govern-hands-and-posts.md`).
+
+**Construido.**
+- **Los brazos** (`campaign/hands.rs`, `data/world/hands.json`): los trabajadores de un pueblo se reparten entre campos, mar, bosque,
+  obras y guardia. Con el reparto de siempre todo da lo de siempre. Cada brazo de más rinde menos que el anterior, la tierra forzada
+  se cansa y tarda años en volver, y pocos en el bosque son casas frías y ninguna nueva. Los brazos públicos de más se pagan cada
+  mes o se fuerzan, que es gratis en monedas y caro en descontento y legitimidad.
+- **Los cargos** (`campaign/posts.rs`, `data/world/posts.json`): una persona con nombre al frente de cada área y de las arcas. Su valía
+  sube o baja lo que da; de ella solo se sabe lo que se dice, que en una de cada cinco personas yerra en una cosa. Nombrar a un
+  familiar por delante de alguien mejor lo paga quien gobierna en opiniones.
+- **Quien gobierna sin ti** (`campaign/govern_ai.rs`, `data/world/govern.json`): una decisión al mes, sin dados. Tu orden deja al pueblo en
+  paz un año.
+- **En el juego**: `cargo strata jugar -- --gobierno`; el panel Gobierno gana «Quién lleva qué» (`packages/panels/src/rule.rs`).
+- **Guardado**: segunda palabra de banderas (bit 31 de la primera), bits 1 y 2; órdenes 213-216.
+
+**Medido** (`strata-audit --seeds 50 --years 100`; medias por isla; «otras 50» son las semillas 51-100 sin capas, para ver cuánto
+cambia el azar solo; la diferencia es semilla a semilla contra `all`, con su error):
+
+| | `all` | otras 50 | con `hands` | con las dos |
+|---|---|---|---|---|
+| Población | 2 580 | 2 527 | 2 566 (−14 ± 40) | 2 432 (**−148 ± 50**) |
+| Nacimientos | 5 307 | 5 287 | 5 306 (−1 ± 54) | 5 095 (**−212 ± 75**) |
+| Protestas / motines | 73 / 28 | 76 / 26 | 72 / 29 | 91 / 34 (**+18 ± 4** / +6 ± 2,5) |
+| Destituciones | 8 | 8 | 7 (−0,9 ± 0,5) | 9,5 (+1,7 ± 0,6) |
+| Guerras | 7 | 7 | 7 (−0,7 ± 0,6) | 9 (+1,2 ± 0,6) |
+| Muertes de hambre: sin grano / sin poder pagar | 157 / 391 | 165 / 394 | 151 / 384 | 177 / 395 |
+| Riqueza mediana | 2 106 | 2 127 | 2 140 (+34 ± 78) | 2 437 (**+332 ± 127**) |
+| Final: continuidad / motines / hambruna / guerra civil / deposición | 34/10/1/3/2 | 32/5/5/5/3 | 33/4/9/3/1 | 29/3/10/4/4 |
+
+**Lo que dice.** Los brazos solos no mueven la isla. Los cargos sí, un poco: un 6 % menos de gente, porque nace menos y no porque muera
+más, con más protestas, más motines y hogares algo más ricos. El precio del pan no se distingue: el máximo es 68 en todas las
+partidas, con capas o sin ellas. Diego dio por bueno ese 6 % (2026-12-27): es el precio
+de que gobiernen personas y no se ajusta más. Las dos capas siguen apagadas fuera de `--gobierno`.
+
+**Lo que se corrigió al medir** (los números de la tabla son de después):
+- La paga de un cargo era de 24 días de pan al mes: los seis cargos se comían el gravamen entero (semilla 42, 60 años: limosnas de
+  2 118 983 a 355 154 monedas, motines de 15 a 46). Ahora es de un día, casi un honor. Con dos, las destituciones aún subían.
+- Sin las carreras de tierra y de Estado no hay labradores, pescadores ni guardias de oficio, y nadie valía para esos cargos: nombrar
+  a alguien empeoraba el pueblo. Ahora, donde no hay oficio para el cargo, cuenta la habilidad en el propio (`untradedFit`).
+- La deuda por pagas no tenía fin; ahora son tres meses como mucho.
+- De casi todos se decía que «conviene contar las monedas»: la escala de la honradez estaba mal. Ahora las tres frases reparten a la gente.
+- Los valores de una persona van de 20 a 80 y se leían como si llegaran a 255: ningún gobernante podía forzar trabajo y la familia
+  casi no contaba. Con la escala buena, `kinWeight` sube de 3 a 5 para que se note quién antepone a los suyos.
+- Terminar el trabajo forzado un día antes borraba el descontento y dejaba el trabajo gratis: ahora acaba con el mes.
+- **Tiempo**: calcular el calor de la leña una vez por pueblo y día, y no por persona, bajó esa cuenta del 4,1 % al 0,4 % de las
+  instrucciones, con la misma historia byte a byte. En 12 años de la semilla 2 las capas suman un 7 % de instrucciones, con un 10 % más de
+  gente viva al final.
+
+**Queda.** Corrupción, favores y sucesión son las partes siguientes de Gobernar. Lo que da un área se enseña desde los tres meses de
+quien la lleva.
+
+
 ## Gobierno: el pueblo visto desde la silla (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** Tercer modo con gráficos propios. Quien gobierna quiere saber de un vistazo si su silla aguanta, qué falta y qué arde.

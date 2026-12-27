@@ -186,6 +186,8 @@ impl Campaign {
             by_town[world.people[id].town].push(id);
         }
         let mut news = Vec::new();
+        // Once a day for each town, not for each person: the wood does not change by the hour.
+        let wood: [i32; MAX_TOWNS] = std::array::from_fn(|town| self.wood_warmth(town));
         for &id in &world.living {
             let person = &world.people[id];
             if self.day % DAYS_PER_WEEK != self.lives[id].offset {
@@ -193,12 +195,14 @@ impl Campaign {
             }
             // The hunger that moves the choice: their own, or their household's (necessity).
             let felt = self.felt_hunger(id);
+            let comfort = wood[person.town] - self.forced_toll(person.town, id);
             let resident = &mut self.lives[id];
             let age = person.age(self.day / DAYS_PER_MONTH);
             let stage = life().stage(age);
             for (need, decay) in resident.needs.iter_mut().zip([0, 21, 14, 14, 7]) {
                 *need = need.saturating_sub(decay);
             }
+            resident.needs[3] = (i32::from(resident.needs[3]) + comfort).clamp(0, 255) as u8;
             resident.needs[0] = 255 - felt * 2;
             for (_, opinion) in &mut resident.opinions {
                 *opinion -= opinion.signum();

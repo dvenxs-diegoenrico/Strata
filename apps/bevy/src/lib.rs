@@ -68,6 +68,8 @@ pub struct StrataPlugin {
     pub title: bool,
     /// New games ask the followed life what it does (`--decisiones`).
     pub choices: bool,
+    /// New games share out hands and posts (`--gobierno`).
+    pub govern: bool,
 }
 
 impl Default for StrataPlugin {
@@ -76,6 +78,7 @@ impl Default for StrataPlugin {
             seed: SEED,
             title: false,
             choices: false,
+            govern: false,
         }
     }
 }
@@ -92,7 +95,13 @@ impl Plugin for StrataPlugin {
                 image: Handle::default(),
             })
             .init_resource::<library::Library>()
-            .insert_resource(Sim::with_choices(self.seed, self.choices))
+            .insert_resource(Sim::with(
+                self.seed,
+                sim::Extras {
+                    choices: self.choices,
+                    govern: self.govern,
+                },
+            ))
             .insert_resource(SimClock::default())
             .insert_resource(folk)
             .insert_resource(panels::Panels::default())

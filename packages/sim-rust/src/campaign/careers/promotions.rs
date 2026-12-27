@@ -257,7 +257,7 @@ impl Campaign {
                 target,
                 judge,
             };
-            let mut candidates = self.candidates(world, &group, seat);
+            let mut candidates = self.seat_candidates(world, &group, seat);
             candidates.retain(|candidate| !busy.contains(&candidate.id));
             // Gates look at the whole trade, so they are asked only of those who could matter.
             let fits = |id: usize| {
@@ -304,7 +304,7 @@ impl Campaign {
         }
     }
 
-    fn candidates(&self, world: &World, group: &[(usize, Job)], seat: Seat) -> Vec<Candidate> {
+    fn seat_candidates(&self, world: &World, group: &[(usize, Job)], seat: Seat) -> Vec<Candidate> {
         let rung = careers().ladder[seat.target - 1];
         let state = &self.promotions;
         let waits = |until: Option<&u32>| until.is_some_and(|&until| self.day < until);
