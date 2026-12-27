@@ -38,6 +38,7 @@ mod fire;
 mod floods;
 mod funerals;
 mod hamlets;
+mod hands;
 mod husbandry;
 mod indexation;
 mod intervention;
@@ -110,6 +111,7 @@ pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
 pub use hamlets::{Hamlet, HamletTotals};
+pub use hands::Area;
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
@@ -616,6 +618,7 @@ pub struct Campaign {
     /// A town's workers shared among areas (`hands.rs`), and who runs each (`posts.rs`).
     hands_on: bool,
     posts_on: bool,
+    hands: hands::Hands,
     /// The year the followed life is in (`years.rs`), `None` without the layer.
     year: Option<Box<years::Year>>,
     /// Decisions waiting, delegated and counted (`moments.rs`).
@@ -828,6 +831,7 @@ impl Campaign {
             choices_on: false,
             hands_on: false,
             posts_on: false,
+            hands: hands::Hands::default(),
             year: None,
             moments: moments::Moments::default(),
             charter_totals: CharterTotals::default(),
@@ -1234,6 +1238,7 @@ impl Campaign {
             self.monthly_spoilage();
             self.monthly_posito(world);
             self.monthly_ecology(world);
+            self.monthly_hands();
             self.monthly_diet(world);
             self.families(world);
             self.guardians(world);
@@ -1395,6 +1400,9 @@ impl Campaign {
             0
         };
         let fishery = self.finished_work_bonus(WorkKind::Fishery);
+        let field_hands: [u64; MAX_TOWNS] = std::array::from_fn(|town| self.field_permille(town));
+        let sea_hands: [u64; MAX_TOWNS] =
+            std::array::from_fn(|town| self.worked(town, Area::Sea, 1_000));
         let fish_rule: [(u32, u64); MAX_TOWNS] = std::array::from_fn(|town| self.fish_rule(town));
         for (i, market) in self.markets.iter_mut().enumerate().take(self.town_count) {
             market.daily = FoodReport::default();
@@ -1423,9 +1431,10 @@ impl Campaign {
             let fishing_workers = available * (fishing_grounds / 45).min(15) / 100;
             // With the ecology rules the cap follows effort and the catch how thick the fish are.
             let (effort_cap, thick) = fish_rule[i];
-            fish_left[i] = (fishing_workers / 32).min(fishing_grounds / 2 * effort_cap / 100)
-                * catch_percent
-                / 100;
+            // The hands at sea catch; the fields still count without those the grounds call for.
+            let at_sea = (u64::from(fishing_workers) * sea_hands[i] / 1_000) as u32;
+            fish_left[i] =
+                (at_sea / 32).min(fishing_grounds / 2 * effort_cap / 100) * catch_percent / 100;
             fish_left[i] = (u64::from(fish_left[i]) * land_catch[i] / 1_000 * thick / 1_000) as u32;
             market.daily.fish_caught = fish_left[i];
             let potential = u64::from(available - fishing_workers)
@@ -1437,7 +1446,7 @@ impl Campaign {
             } else {
                 potential
             };
-            let potential = potential * trait_mult[i] / 1_000;
+            let potential = potential * trait_mult[i] / 1_000 * field_hands[i] / 1_000;
             let cut = cuts[i];
             let potential = potential * u64::from(100 - cut) / 100;
             let room = caps[i].saturating_sub(market.grain + reserved[i]);

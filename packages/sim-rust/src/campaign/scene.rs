@@ -511,7 +511,7 @@ impl Campaign {
                 .filter(|house| house.in_works(day))
                 .count();
             for _ in 0..wanted.min(crews.saturating_sub(busy)) {
-                if !self.pay_for_house(town, false) {
+                if !self.wood_for_houses(town) || !self.pay_for_house(town, false) {
                     return;
                 }
                 let place = self.free_plot(town);

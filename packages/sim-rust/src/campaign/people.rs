@@ -197,6 +197,9 @@ impl Campaign {
             for (need, decay) in resident.needs.iter_mut().zip([0, 21, 14, 14, 7]) {
                 *need = need.saturating_sub(decay);
             }
+            let warmth = i32::from(resident.needs[3]) + self.hands_comfort(person.town);
+            let resident = &mut self.lives[id];
+            resident.needs[3] = warmth.clamp(0, 255) as u8;
             resident.needs[0] = 255 - resident.hunger * 2;
             for (_, opinion) in &mut resident.opinions {
                 *opinion -= opinion.signum();

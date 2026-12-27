@@ -1,5 +1,5 @@
 //! Hands (`campaign/hands.rs`): a town's workers shared among fields, sea, woods, works and watch.
-use strata_sim::campaign::{CampaignOptions, Difficulty};
+use strata_sim::campaign::{Area, CampaignOptions, Difficulty, FoodReport};
 use strata_sim::demo_world::{World, LONG_END_MONTH};
 use strata_sim::hash::Hasher;
 use strata_sim::replay;
@@ -8,6 +8,7 @@ use strata_sim::replay;
 const EXTRA: usize = 28;
 const HEADER: usize = 8 + 12 * 4;
 const MORE_FLAGS: u32 = 1 << 31;
+const YEAR: u32 = 336;
 const HANDS: CampaignOptions = CampaignOptions {
     hands: true,
     ..CampaignOptions::GAME
@@ -122,4 +123,96 @@ fn a_second_word_cut_short_is_refused() {
         let cut = resealed(&bytes, |data| data.truncate(HEADER + left));
         assert!(replay::restore(&cut).is_err(), "{left}");
     }
+}
+
+/// Everything a day leaves behind that the layer could have touched.
+fn day_of(world: &World) -> (Vec<FoodReport>, Vec<u64>, u64, usize) {
+    let campaign = world.campaign().unwrap();
+    let towns = 0..campaign.town_count();
+    (
+        towns
+            .clone()
+            .map(|t| campaign.food_report(t).unwrap())
+            .collect(),
+        towns
+            .flat_map(|t| [campaign.treasury(t), campaign.watch_level(t)])
+            .collect(),
+        campaign.total_coins(),
+        campaign.events().count(),
+    )
+}
+
+#[test]
+fn default_shares_change_nothing() {
+    for seed in 1..=4 {
+        let mut plain = start(seed, CampaignOptions::GAME);
+        let mut shared = start(seed, HANDS);
+        for day in 0..5 * YEAR {
+            plain.advance_day();
+            shared.advance_day();
+            assert_eq!(day_of(&plain), day_of(&shared), "seed {seed}, day {day}");
+        }
+        assert_eq!(replay::state_digest(&plain), replay::state_digest(&shared));
+    }
+}
+
+#[test]
+fn shares_add_up_and_follow_the_coast() {
+    for seed in 1..=4 {
+        let world = start(seed, HANDS);
+        let campaign = world.campaign().unwrap();
+        for town in 0..campaign.town_count() {
+            let shares = campaign.shares(town);
+            assert_eq!(shares.iter().sum::<u32>(), 1_000);
+            assert!(shares.iter().all(|share| share % 2 == 0));
+            assert_eq!(shares, campaign.default_shares(town));
+            let fish = campaign.terrain().towns[town].yields.fish;
+            assert_eq!(shares[Area::Sea as usize], (fish / 45).min(15) * 10);
+        }
+    }
+}
+
+#[test]
+fn a_town_without_sea_sends_nobody_there() {
+    let (world, town) = (1..60)
+        .find_map(|seed| {
+            let world = start(seed, HANDS);
+            let terrain = world.campaign().unwrap().terrain();
+            let town = terrain.towns.iter().position(|t| t.yields.fish < 45)?;
+            Some((world, town))
+        })
+        .expect("an inland town");
+    let campaign = world.campaign().unwrap();
+    assert_eq!(campaign.shares(town)[Area::Sea as usize], 0);
+    assert_eq!(campaign.area_yield(town, Area::Sea), 0);
+    assert_eq!(campaign.area_yield(town, Area::Fields), 1_000);
+}
+
+#[test]
+fn everyone_works_somewhere() {
+    let mut world = start(42, HANDS);
+    live(&mut world, YEAR);
+    let campaign = world.campaign().unwrap();
+    for town in 0..campaign.town_count() {
+        let roster = campaign.area_roster(&world, town);
+        let shares = campaign.shares(town);
+        for area in Area::ALL {
+            let hands = roster.iter().filter(|(_, a)| *a == area).count();
+            let due = roster.len() * shares[area as usize] as usize;
+            assert!(
+                (hands * 1_000).abs_diff(due) <= 4_000,
+                "{area:?}: {hands} of {} for {}",
+                roster.len(),
+                shares[area as usize]
+            );
+        }
+        for &(person, area) in roster.iter().step_by(17) {
+            assert_eq!(campaign.area_of(&world, person), Some(area));
+        }
+    }
+    let child = world
+        .people()
+        .find(|&(id, p)| campaign.life(id).unwrap().death.is_none() && p.age(world.month()) < 8)
+        .unwrap();
+    assert_eq!(campaign.area_of(&world, child.0), None);
 }

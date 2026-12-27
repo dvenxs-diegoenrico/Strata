@@ -367,7 +367,7 @@ impl Campaign {
             self.treasury[town] -= spent;
             self.markets[town].firm += spent;
             self.state_totals.works += spent;
-            self.relief[town] += spent;
+            self.relief[town] += self.worked(town, Area::Works, spent);
             if collected[town] > 0 || spent > 0 {
                 let text = format!(
                     "{} recaudó {} monedas de gravámenes y destinó {} a obras que pagan jornales.",
