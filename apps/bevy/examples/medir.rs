@@ -158,6 +158,17 @@ fn main() {
             }
         }
     }
+    // The drawings the library keeps ready and nobody shows at this moment.
+    for (id, mesh) in full.world().resource::<Assets<Mesh>>().iter() {
+        if !owner.contains_key(&id) {
+            let row = kinds.entry("(guardadas)").or_default();
+            row[1] += mesh.count_vertices();
+            row[2] += bytes(mesh);
+            if mesh.asset_usage.contains(RenderAssetUsages::MAIN_WORLD) {
+                row[3] += bytes(mesh);
+            }
+        }
+    }
     let mut seen = MessageCursor::<AssetEvent<Mesh>>::default();
     seen.clear(full.world().resource::<Messages<AssetEvent<Mesh>>>());
     for _ in 0..12 {

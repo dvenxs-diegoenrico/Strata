@@ -674,19 +674,21 @@ fn a_town_is_seen_to_raise_its_working_buildings() {
     app.add_plugins(yard::YardPlugin);
     app.update();
     app.world_mut().resource_mut::<Game>().founding = false;
-    // How many corners the yards' mesh has as drawn, and as it would be with every building
+    // How many corners the yards have as drawn, every building of them together, and as it would be with every building
     // of the moment finished and new.
     let drawn = |app: &mut App| -> usize {
         let world = app.world_mut();
-        let handle = world
+        let shapes: Vec<_> = world
             .query_filtered::<&Mesh3d, With<YardMesh>>()
             .iter(world)
-            .next()
-            .map(|mesh| mesh.0.clone());
-        handle
-            .and_then(|handle| world.resource::<Assets<Mesh>>().get(&handle))
-            .and_then(|mesh| mesh.attribute(Mesh::ATTRIBUTE_POSITION))
-            .map_or(0, |positions| positions.len())
+            .map(|mesh| mesh.0.clone())
+            .collect();
+        let meshes = world.resource::<Assets<Mesh>>();
+        shapes
+            .iter()
+            .filter_map(|shape| meshes.get(shape)?.attribute(Mesh::ATTRIBUTE_POSITION))
+            .map(|positions| positions.len())
+            .sum()
     };
     let palette = strata_bevy::palette::Palette::load().unwrap();
     let finished = |app: &App| -> usize {

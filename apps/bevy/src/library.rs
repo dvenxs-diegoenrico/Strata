@@ -124,6 +124,50 @@ impl Cast {
         }
     }
 
+    /// Shows `copy` as the `n`th, touching no other: a new entity when `n` is one past the last.
+    /// For a cast most of which stays as it is from one drawing to the next.
+    pub fn put<K: Component + Clone>(
+        &mut self,
+        commands: &mut Commands,
+        kind: &K,
+        material: &Handle<ToonMaterial>,
+        n: usize,
+        copy: Copy,
+    ) {
+        let Some((entity, shown)) = self.on.get_mut(n) else {
+            debug_assert_eq!(n, self.on.len(), "the cast grows one by one");
+            let entity = commands
+                .spawn((
+                    kind.clone(),
+                    Mesh3d(copy.shape.clone()),
+                    MeshMaterial3d(material.clone()),
+                    copy.place,
+                ))
+                .id();
+            self.on.push((entity, copy));
+            return;
+        };
+        if shown.shape != copy.shape {
+            commands.entity(*entity).insert(Mesh3d(copy.shape.clone()));
+        }
+        if shown.place != copy.place {
+            commands.entity(*entity).insert(copy.place);
+        }
+        *shown = copy;
+    }
+
+    /// What the `n`th shows now.
+    pub fn shown(&self, n: usize) -> Option<&Copy> {
+        self.on.get(n).map(|(_, copy)| copy)
+    }
+
+    /// Keeps the first `count` and takes the rest away.
+    pub fn cut(&mut self, commands: &mut Commands, count: usize) {
+        for (entity, _) in self.on.drain(count.min(self.on.len())..) {
+            commands.entity(entity).despawn();
+        }
+    }
+
     pub fn len(&self) -> usize {
         self.on.len()
     }

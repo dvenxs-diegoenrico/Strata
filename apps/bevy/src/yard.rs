@@ -8,18 +8,20 @@ use strata_sim::campaign::{track_count, track_name, WorkKind};
 use strata_sim::demo_world::{World, MAX_TOWNS};
 use strata_sim::terrain::Terrain;
 
+use crate::dressing::troupe::{matte, Form, Pose, Stage, Stand, Troupe};
+use crate::dressing::{Coat, Moment};
 use crate::ground::found;
-use crate::kit;
 use crate::kit::forms::AGRARIAN;
 use crate::kit::stages;
-use crate::look::ToonMaterial;
+use crate::kit::{self, motion};
+use crate::library::{Cast, Copy};
+use crate::pack::pack;
 use crate::palette::Palette;
 use crate::relief::{scatter, ReliefMesh};
 use crate::renewal::{self, Eras, Turn};
 use crate::scenery::{self, Houses, Point, Stock, HOUSES_PER_TILE};
 use crate::seasons::Climate;
 use crate::sim::Sim;
-use crate::{relief_mesh, Paints};
 use std::collections::BTreeMap;
 
 /// Techniques of the discovery layer that raise a building. A town holds a technique only while
@@ -407,6 +409,110 @@ fn turn(tile: usize) -> f32 {
     (scatter(tile * 17 + 3) % 6) as f32 * 60.0_f32.to_radians()
 }
 
+/// The island's work set down: what stands where, and the earth it stands on.
+#[derive(Default)]
+struct Ground {
+    stands: Vec<Stand>,
+    /// The footings, which follow the slope under each building and so are each their own: one
+    /// mesh for each town and a last one for the works outside.
+    footings: [ReliefMesh; MAX_TOWNS + 1],
+}
+
+/// Every working building, pile of sacks and work site, set down where it goes.
+fn laid(
+    terrain: &Terrain,
+    palette: &Palette,
+    climate: &Climate,
+    houses: &Houses,
+    yards: &Yards,
+) -> Ground {
+    let mut stock = Stock::new(palette);
+    let mut out = Ground::default();
+    let earth = palette.town.side.linear();
+    let mut raise = |into: usize, form: Form, tile: usize| {
+        // The footing is that of the building at rest: turning sails do not move it.
+        let span = kit::bounds(stock.get(form.model, "", &[]));
+        let yaw = turn(tile);
+        // A single point goes through `found` in the building's place: where it comes out is
+        // where the building stands, and what is laid under it is the footing.
+        let point = ReliefMesh {
+            positions: vec![[0.0; 3]],
+            normals: vec![[0.0, 1.0, 0.0]],
+            colors: vec![earth],
+            ..ReliefMesh::default()
+        };
+        let earthwork = &mut out.footings[into];
+        let at = scenery::tile_point(terrain, tile);
+        found(earthwork, terrain, &point, span, at, yaw, 1.0, earth);
+        earthwork.normals.pop();
+        earthwork.colors.pop();
+        out.stands.push(Stand {
+            form,
+            at: earthwork.positions.pop().unwrap_or(at),
+            yaw,
+            scale: 1.0,
+            beat: 0,
+        });
+    };
+    let mut sacks = Vec::new();
+    for town in 0..MAX_TOWNS.min(terrain.towns.len()) {
+        if !climate.settled[town] {
+            continue;
+        }
+        let yard = yards.towns[town];
+        let mut grounds = grounds(terrain, climate, houses, town);
+        if yard.lighthouse {
+            if let Some(tile) = shore(terrain, &grounds) {
+                grounds.retain(|&ground| ground != tile);
+                let life = yards.life_of(town, "building_lighthouse");
+                let light = Form::new("building_lighthouse", Coat::Grown, life, false);
+                raise(town, light, tile);
+            }
+        }
+        // A town that has run out of building land shows what fits; the rest waits for room.
+        for (id, &tile) in yard.models().into_iter().zip(&grounds) {
+            // What moves in a town's work moves here too: the sails of the mill turn.
+            let look = yards.look_of(town, id, houses.look);
+            let moves = MOVING.contains(&id) || look != AGRARIAN;
+            // A town's work is housed as its era builds.
+            let drawn = kit::forms::in_look(id, look);
+            let life = yards.life_of(town, id);
+            raise(town, Form::new(drawn, Coat::Grown, life, moves), tile);
+            if id == "building_granary" {
+                let at = scenery::tile_point(terrain, tile);
+                for pile in 0..yard.sacks {
+                    let angle = turn(tile) + 0.9 + f32::from(pile) * 0.7;
+                    sacks.push(Stand {
+                        form: Form {
+                            model: kit::forms::in_look("prop_sacks", look),
+                            coat: Coat::Grown,
+                            // Sacks are filled and emptied: they are never old.
+                            life: (stages::PARTS, 0),
+                            moves: false,
+                            centred: true,
+                        },
+                        at: crate::ground::settle(terrain, pile_spot(at, angle)),
+                        yaw: angle,
+                        scale: 1.0,
+                        beat: 0,
+                    });
+                }
+            }
+        }
+    }
+    for site in &yards.sites {
+        if site.tile >= terrain.tiles.len() {
+            continue;
+        }
+        // A farm or a fishing hut is built as the era builds, from the first stake on.
+        let drawn = kit::forms::in_look(site.model(), site.turn.look);
+        let works = Form::new(drawn, Coat::Grown, site.life(), false);
+        raise(MAX_TOWNS, works, site.tile);
+    }
+    out.stands.extend(sacks);
+    out
+}
+
 /// Every working building, pile of sacks and work site as one mesh.
 pub fn mesh(
     terrain: &Terrain,
@@ -417,71 +523,15 @@ pub fn mesh(
     step: Option<u32>,
 ) -> ReliefMesh {
     let mut stock = Stock::new(palette);
+    let ground = laid(terrain, palette, climate, houses, yards);
     let mut out = ReliefMesh::default();
-    let earth = palette.town.side.linear();
-    for town in 0..MAX_TOWNS.min(terrain.towns.len()) {
-        if !climate.settled[town] {
-            continue;
-        }
-        let yard = yards.towns[town];
-        let mut grounds = grounds(terrain, climate, houses, town);
-        if yard.lighthouse {
-            if let Some(tile) = shore(terrain, &grounds) {
-                grounds.retain(|&ground| ground != tile);
-                let at = scenery::tile_point(terrain, tile);
-                let span = kit::bounds(stock.get("building_lighthouse", "", &[]));
-                let life = yards.life_of(town, "building_lighthouse");
-                let light = stock.get_life("building_lighthouse", "", &[], None, life);
-                found(&mut out, terrain, light, span, at, turn(tile), 1.0, earth);
-            }
-        }
-        // A town that has run out of building land shows what fits; the rest waits for room.
-        for (id, &tile) in yard.models().into_iter().zip(&grounds) {
-            let at = scenery::tile_point(terrain, tile);
-            let yaw = turn(tile);
-            // What moves in a town's work moves here too: the sails of the mill turn.
-            let look = yards.look_of(town, id, houses.look);
-            let moving = step.filter(|_| MOVING.contains(&id) || look != AGRARIAN);
-            // A town's work is housed as its era builds.
-            let drawn = kit::forms::in_look(id, look);
-            // The footing is that of the building at rest: turning sails do not move it.
-            let span = kit::bounds(stock.get(drawn, "", &[]));
-            let built = stock.get_life(drawn, "", &[], moving, yards.life_of(town, id));
-            found(&mut out, terrain, built, span, at, yaw, 1.0, earth);
-            if id == "building_granary" {
-                for pile in 0..yard.sacks {
-                    let angle = yaw + 0.9 + f32::from(pile) * 0.7;
-                    let beside = pile_spot(at, angle);
-                    let beside = crate::ground::settle(terrain, beside);
-                    kit::place(
-                        &mut out,
-                        stock.get(kit::forms::in_look("prop_sacks", look), "", &[]),
-                        beside,
-                        angle,
-                    );
-                }
-            }
-        }
+    for footing in &ground.footings {
+        kit::place(&mut out, footing, [0.0; 3], 0.0);
     }
-    for site in &yards.sites {
-        if site.tile >= terrain.tiles.len() {
-            continue;
-        }
-        let at = scenery::tile_point(terrain, site.tile);
-        // A farm or a fishing hut is built as the era builds, from the first stake on.
-        let drawn = kit::forms::in_look(site.model(), site.turn.look);
-        let span = kit::bounds(stock.get(drawn, "", &[]));
-        let works = stock.get_life(drawn, "", &[], None, site.life());
-        found(
-            &mut out,
-            terrain,
-            works,
-            span,
-            at,
-            turn(site.tile),
-            1.0,
-            earth,
-        );
+    for stand in &ground.stands {
+        let step = step.filter(|_| stand.form.moves);
+        let part = stand.form.shape(&mut stock, palette, step);
+        kit::place(&mut out, &part, stand.at, stand.yaw);
     }
     out
 }
@@ -500,8 +550,8 @@ fn pile_spot(granary: Point, angle: f32) -> Point {
 #[derive(Resource, Clone, Copy, Debug, Default)]
 pub struct Preview(pub Option<Yard>);
 
-/// Marks the mesh of the yards.
-#[derive(Component)]
+/// Marks each building of the yards, and the footings.
+#[derive(Component, Clone)]
 pub struct YardMesh;
 
 pub struct YardPlugin;
@@ -513,69 +563,63 @@ impl Plugin for YardPlugin {
     }
 }
 
-/// What the mesh on screen was built from: it is built again only when one of these changes.
-type Shown = (Yards, u32, Houses, [bool; MAX_TOWNS], Option<u32>);
+#[derive(Default)]
+struct Kept {
+    moment: Option<Moment>,
+    /// What the yards on show were set down from.
+    key: Option<(Yards, u32, Houses, [bool; MAX_TOWNS])>,
+    seen: Seen,
+    troupe: Troupe,
+    footings: [ReliefMesh; MAX_TOWNS + 1],
+    earth: Cast,
+}
 
-#[allow(clippy::too_many_arguments)]
-fn show_yards(
-    mut commands: Commands,
-    sim: Res<Sim>,
-    time: Res<Time>,
-    preview: Res<Preview>,
-    paints: Option<Res<Paints>>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ToonMaterial>>,
-    yard_meshes: Query<&Mesh3d, With<YardMesh>>,
-    mut shown: Local<Option<Shown>>,
-    mut seen: Local<Seen>,
-) {
-    let Some(paints) = paints else {
-        return;
-    };
+fn show_yards(mut stage: Stage, sim: Res<Sim>, preview: Res<Preview>, mut kept: Local<Kept>) {
     let world = sim.world();
-    let Some(campaign) = world.campaign() else {
+    let (Some(campaign), Some(paints)) = (world.campaign(), stage.paints.as_ref()) else {
         return;
     };
+    let palette = Res::clone(paints);
+    let kept = &mut *kept;
+    kept.troupe.work(&mut stage);
+    let step = motion::step_at(crate::people::stepped(stage.time.elapsed_secs()));
+    let moment = (sim.generation(), campaign.day(), step);
+    if kept.moment.replace(moment) == Some(moment) {
+        return;
+    }
     let mut yards = Yards::of(world);
     if let Some(yard) = preview.0 {
         yards.towns = [yard; MAX_TOWNS];
     }
-    seen.note(&mut yards, campaign.day(), &Eras::of(campaign));
-    let houses = Houses::of(world);
-    let climate = Climate::of(world);
-    // Only a yard with something that moves is redrawn at every step.
-    let turning = yards
-        .towns
-        .iter()
-        .any(|yard| yard.mill || yard.workshop || yard.works != 0)
-        || houses.look > 0;
-    let step = turning.then(|| kit::motion::step_at(crate::people::stepped(time.elapsed_secs())));
-    let now = (yards, sim.generation(), houses, climate.settled, step);
-    if shown.as_ref() == Some(&now) {
-        return;
-    }
-    let palette = &paints.0;
-    let built = mesh(campaign.terrain(), palette, &climate, &houses, &now.0, step);
-    let empty = built.positions.is_empty();
-    *shown = Some(now);
-    if let Ok(handle) = yard_meshes.single() {
-        if let Some(mut mesh) = meshes.get_mut(&handle.0) {
-            *mesh = relief_mesh(built);
+    kept.seen
+        .note(&mut yards, campaign.day(), &Eras::of(campaign));
+    let (houses, climate) = (Houses::of(world), Climate::of(world));
+    let key = (yards, sim.generation(), houses, climate.settled);
+    if kept.key.as_ref() != Some(&key) {
+        let ground = laid(campaign.terrain(), &palette.0, &climate, &houses, &key.0);
+        kept.troupe.dye(&mut stage, climate.season, matte);
+        kept.troupe.set(&mut stage, ground.stands);
+        if kept.footings != ground.footings {
+            let laid = ground.footings.iter().filter(|f| !f.positions.is_empty());
+            let copies: Vec<Copy> = laid
+                .map(|footing| Copy {
+                    shape: stage.meshes.add(pack(footing.clone())),
+                    place: Transform::default(),
+                })
+                .collect();
+            if let Some(material) = kept.troupe.material() {
+                kept.earth
+                    .show(&mut stage.commands, &YardMesh, material, copies);
+            }
+            kept.footings = ground.footings;
         }
-        return;
+        kept.key = Some(key);
     }
-    if empty {
-        return;
-    }
-    let cool = palette.get("muted_blue").unwrap_or(palette.ink);
-    let snow = palette.get("water_foam").unwrap_or(palette.ink);
-    let material = ToonMaterial::new(Vec4::ONE, palette.ink, cool).with_snow(snow);
-    commands.spawn((
-        YardMesh,
-        Mesh3d(meshes.add(relief_mesh(built))),
-        MeshMaterial3d(materials.add(material)),
-        Transform::default(),
-    ));
+    kept.troupe.draw(&mut stage, &YardMesh, |_, stand| Pose {
+        step,
+        at: stand.at,
+        yaw: stand.yaw,
+    });
 }
 
 #[cfg(test)]
