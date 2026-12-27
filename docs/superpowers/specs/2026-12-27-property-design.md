@@ -1,6 +1,6 @@
 # Property: what is yours
 
-Status: **draft, waiting for Diego's approval.** First piece of step 3 (Generations) of `2026-12-27-one-world-many-seats-design.md`, used by every
+Status: **approved by Diego on 2026-12-27**, with his change included: the start depends on the land each family stands on. First piece of step 3 (Generations) of `2026-12-27-one-world-many-seats-design.md`, used by every
 mode. Its rules hold here: the same causes and effects for everyone, realistic lives, nothing invented to entertain.
 
 ## Intent
@@ -51,7 +51,7 @@ Everything that can be owned is a **holding**. It has a kind, a place on the map
 | **Practice** (healer, teacher, inn) | whoever serves there | what its customers pay |
 
 - **Owners** are people, up to four per holding, each with a part; or a **town**. One of them decides for all. This is where a company will grow: later it can own too.
-- **Room.** A field takes about six workers, a boat a crew, a house two households at a squeeze.
+- **Room.** A field takes three workers, a boat a crew, a house two households at a squeeze.
 - **Condition** falls with use and age, and upkeep restores it. A neglected holding earns less, then stands empty, then is a ruin; fields go back to scrub.
 - **Price** follows what it earned in the last years, its condition, and how many want it. Sales go to a person who can pay: there is always a buyer or there is no sale.
 - **History** is the chain of its owners and why each one stopped being it, as events with causes.
@@ -121,8 +121,11 @@ against the powerful, and allow wills, loans on land, parts and contracts. From 
 
 ## 5. Getting it, keeping it, losing it
 
-- **At the start** every founding family has its house and a plot of similar worth; boats and workshops belong to the town, and the rest is common. Great owners come from
-  luck, work, marriage, debt and power, not from where the game put them.
+- **The start is unequal, because the land is** (Diego: "not everyone starts equal. Depends on the land they stand"). Every founding family has its house and the plot it stands
+  on, the same size for all and worth what that ground is worth: river land, a stony slope, bare rock. The island already differs this much: on seed 1 the typical land of one town
+  gives 71 points of food, of another 24, and of two others 1. In a town on rock nobody lives from the fields, and its families start with the sea, wages and what they can trade.
+  Boats and workshops belong to the town, and the rest is common. No family is given coin or favour beyond its ground; what grows from there comes from luck, work, marriage,
+  debt and power.
 - **Getting:** buy, claim, build, marry, inherit, be given, foreclose.
 - **Whose it is.** What a couple buys belongs to both, by halves; what each had before, or inherited, stays theirs. Coins stay in the household's purse as today, and rents go to it. A
   child can own, and their nearest adult decides until they are 16.
@@ -144,7 +147,7 @@ Residents do all of it by the same rules, out of need, temperament and family, o
 **One thing**
 ```
   TIERRA DEL ARROYO · campo · Ribera                    tuya desde el año 31
-   La trabajan     la familia de Holt (6)               llevan aquí 14 años
+   La trabajan     tres de la familia de Holt             llevan aquí 14 años
    Te deja         140 monedas al mes                   la cuarta parte
    Estado          cansada: 3 años sin descanso
    Vale            unas 4 200 monedas                   Dag la compraría
@@ -175,7 +178,7 @@ prices, and owning other holdings. Nothing here may assume that an owner is a pe
 
 ## Constraints
 
-- Hard rules of `CLAUDE.md`. Behind an option, off until measured; old saves untouched; its flag goes in the second flag word that Govern opens.
+- Hard rules of `CLAUDE.md`. Behind an option, off until measured; old saves untouched; its flag goes in the second flag word.
 - Coin is conserved through every sale, rent, will and seizure, and no holding is ever without an owner, the town or the commons.
 - Houses, hamlets and fires already exist in the view (`campaign/scene.rs`): holdings give them owners and do not draw second ones.
 - Speed: a century may take at most 10 % longer. An island at year 100 has about 900 households, so expect some 2 000 holdings, looked at monthly and not daily.
@@ -183,7 +186,7 @@ prices, and owning other holdings. Nothing here may assume that an owner is a pe
 
 ## Needs from the other steps
 
-Life part 1 (moments) and Govern parts 1 and 2 (who works where, who lives where, buildings and their sites). Loans on property need the credit layer switched on, which is still off:
+Life part 1 (moments) and Govern part 1 (who works where) for fields and houses; Govern part 2 (buildings and their sites) from part 2 on. Loans on property need the credit layer switched on, which is still off:
 everything else works without it.
 
 ## Delivery
@@ -216,6 +219,6 @@ Exact numbers, how land is cut into fields, how prices settle, how residents cho
 
 A reviewer read this as a builder would; its questions are settled above.
 
-The similar start for every family (proposed to him, not answered); people and not households as owners; four owners at most; a quarter as the custom; paying for care
+That land alone, and not coin, makes the start unequal; people and not households as owners; four owners at most; a quarter as the custom; paying for care
 where the practice is private; that "Laws" means each town's written law; the five laws and
 their options; day labourers at three quarters; where people go when put out; which buildings are always public; the targets in Checks 3.

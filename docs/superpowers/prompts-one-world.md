@@ -33,6 +33,21 @@ Its design is approved. Start once part 1 of Life is in main.
 
 Part 3 is the Govern mode. Part 4 is secrets and favours. Part 5 is the last four buildings, balance, and switching it on.
 
+## Building property (first piece of step 3)
+
+Its design is approved. Start once part 1 of Life and part 1 of Govern are in main.
+
+**1. Fields and houses**
+> Build `docs/superpowers/plans/2026-12-27-property-fields-and-houses.md`. Read its spec first. I approve the plan: follow it task by task, tests first,
+> subagent-driven. Check that part 1 of Life and part 1 of Govern are in main; if not, stop and tell me. Merge main before you start and before you push. If the
+> measurements of task 7 look bad, above all hunger, stop and show me. When it is done, show me captures and tell me how to play it.
+
+**2 to 5. The other parts** (replace the part)
+> Read `docs/superpowers/specs/2026-12-27-property-design.md` and the plans of its earlier parts. Check that they are in main; if not, stop and tell me. Write the plan for
+> part **2, public and common by custom** of its "Delivery", show it to me in plain words, and build it once I approve.
+
+Part 2 also needs part 2 of Govern. Part 3 is the law. Part 4 is workshops, boats and practices. Part 5 is balance and switching it on.
+
 ## Designing the later steps
 
 Start each with: *Read `docs/superpowers/specs/2026-12-27-one-world-many-seats-design.md`, above all "Realistic, not a wish list" and the
