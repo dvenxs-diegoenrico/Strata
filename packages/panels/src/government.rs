@@ -201,6 +201,21 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
             world.can_cut_firebreak(town),
             Command::Firebreak(town),
         ),
+        (
+            "Abrir el pósito",
+            world.can_open_posito(town),
+            Command::Posito(town),
+        ),
+        (
+            "Acuñar moneda",
+            world.can_order_mint(town),
+            Command::Mint(town),
+        ),
+        (
+            "Dar carta de pueblo",
+            world.can_grant_charter(town),
+            Command::Charter(town),
+        ),
     ] {
         if allowed.is_ok() {
             sheet.buttons.push((label.into(), Action::Run(command)));

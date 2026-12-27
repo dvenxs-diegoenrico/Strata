@@ -10,6 +10,12 @@ pub enum Command {
     Quarantine(usize),
     Evacuate(usize),
     Firebreak(usize),
+    /// Open a town's pósito to the penniless for a month.
+    Posito(usize),
+    /// Have a town strike coin from the island's vault.
+    Mint(usize),
+    /// Grant a town's oldest hamlet its charter.
+    Charter(usize),
     /// Lay a decree on a town.
     Decree(usize, Decree),
     /// Set a person's trade, while they are still at the first ranks.
@@ -50,6 +56,15 @@ impl Command {
             Self::Firebreak(town) => world
                 .cut_firebreak(town)
                 .map(|()| "Cortafuegos abierto: el incendio golpeará menos.".into()),
+            Self::Posito(town) => world
+                .open_posito(town)
+                .map(|()| "Pósito abierto un mes: come gratis quien no tiene nada.".into()),
+            Self::Mint(town) => world
+                .order_mint(town)
+                .map(|()| "Moneda acuñada: la tesorería se llena y el pan subirá.".into()),
+            Self::Charter(town) => world
+                .grant_charter(town)
+                .map(|()| "Carta concedida: la aldea ya es pueblo.".into()),
             Self::Decree(town, decree) => world
                 .decree(town, decree)
                 .map(|()| format!("{} decretada.", decree.name())),

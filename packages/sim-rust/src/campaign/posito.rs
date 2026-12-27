@@ -72,6 +72,11 @@ impl Campaign {
 
     /// A riot breaks out: the council opens the pósito free to the penniless for a month
     /// ("collective bargaining by riot": riots that won relief were the ones not repeated).
+    /// Grain in a town's pósito.
+    pub fn posito_reserve(&self, town: usize) -> u32 {
+        self.posito[town]
+    }
+
     pub(super) fn posito_concede(&mut self, town: usize) {
         if self.posito_on {
             self.posito_open[town] = self.day + DAYS_PER_MONTH;
@@ -125,5 +130,59 @@ impl Campaign {
                 world.log(text);
             }
         }
+    }
+}
+
+/// Months a town waits before the player may order its pósito open again.
+const ORDER_COOLDOWN_MONTHS: u32 = 12;
+
+impl World {
+    /// Whether the player may order `town`'s pósito open to the penniless now.
+    pub fn can_open_posito(&self, town: usize) -> Result<(), &'static str> {
+        let campaign = self
+            .campaign()
+            .ok_or("El pósito requiere una campaña diaria.")?;
+        if !campaign.posito_enabled() {
+            return Err("Esta partida no tiene pósitos.");
+        }
+        let place = self.towns().get(town).ok_or("Pueblo inválido.")?;
+        if self.finished() || place.population == 0 {
+            return Err("El pueblo no puede abrir el pósito.");
+        }
+        if campaign.posito[town] == 0 {
+            return Err("El pósito está vacío.");
+        }
+        let day = campaign.day();
+        if day < campaign.posito_open[town] {
+            return Err("El pósito ya está abierto.");
+        }
+        if campaign.posito_ordered[town]
+            .is_some_and(|last| day < last + ORDER_COOLDOWN_MONTHS * DAYS_PER_MONTH)
+        {
+            return Err("El pósito se abrió por orden hace menos de un año.");
+        }
+        if campaign.inputs.len() >= MAX_INPUTS {
+            return Err("Se alcanzó el límite de órdenes.");
+        }
+        Ok(())
+    }
+
+    /// The player orders the pósito open: for a month it feeds the penniless free, as after a
+    /// riot. What it costs is the reserve it spends.
+    pub fn open_posito(&mut self, town: usize) -> Result<(), &'static str> {
+        self.can_open_posito(town)?;
+        let tick = self.tick();
+        let campaign = self.campaign.as_mut().expect("validated pósito");
+        campaign.posito_open[town] = campaign.day + DAYS_PER_MONTH;
+        campaign.posito_ordered[town] = Some(campaign.day);
+        campaign.inputs.push(Input::Posito { tick, town });
+        let text = format!(
+            "Por orden, {} abre su pósito un mes a quien no tiene con qué comprar.",
+            TOWN_NAMES[town]
+        );
+        let cause = campaign.shortage_causes[town].or(campaign.last_unrest[town]);
+        campaign.event_add(EventKind::Granary, Some(town), &[], cause, text.clone());
+        self.log(text);
+        Ok(())
     }
 }

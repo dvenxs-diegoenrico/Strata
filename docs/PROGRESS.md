@@ -45,6 +45,88 @@ grano no cambia.
 **Partida congelada:** `game_diet.save` (año 21). **El modelo biológico pedido queda completo:** ecología, enfermedades, clima y
 dieta.
 
+## Humo que es humo, una garza que pesca y mariposas de color (2026-12-27)
+
+**Por qué.** Repaso de todas las láminas en busca de los modelos más flojos. El humo era una estaca maciza sobre incendios, piras y
+chimeneas; la garza y las mariposas, manchas negras. Solo cambia la vista.
+
+**Construido.**
+- **Humo** (`disasters::plume`): bocanadas redondas que nacen, se hinchan, se las lleva el viento, se aclaran y se deshacen arriba. Todo
+  depende de lo que ha subido cada una, así que el bucle no tiene costura. `smoke` es el de un incendio, oscuro y con bocanadas
+  menores a los lados; `hearth_smoke` el de una cocina, pálido y más ligero de dibujar, porque hay cientos.
+- **Garza**: cuello blanco en ese, penacho y raya negros, plumas de vuelo oscuras. Espera unos cinco segundos y lanza el cuello al agua;
+  antes picaba cada segundo.
+- **Mariposas**: cuatro alas que baten tres veces por vuelta, y flores de cinco pétalos.
+- **Acabado `AIRY`** (`surface.rs`, número 11 en `toon.wesl`): lo más fino que una línea de tinta (humo, alas, cuello de la garza) lleva
+  el contorno apenas insinuado y sombra sin rayado. Va en el alfa y lo pide el modelo, no el color.
+
+**Corregido** (`ToonMaterial::specialize`, en `look.rs`).
+- La pasada de profundidad dibujaba las caras de atrás y la de color no: en el canto de lo fino (alas, gaviotas, redes, banderas) quedaban
+  agujeros negros sin pintar. Ahora las dos dibujan las mismas caras.
+- El espejo del mar invierte el sentido de las caras y solo el material de serie de Bevy lo tenía en cuenta: el mar reflejaba el interior
+  de las cosas. Las sombras no cambian.
+
+**Pruebas que cambian, y por qué.** Las dos que exigen que todo color salga de la paleta comparaban también el alfa; ahora admiten,
+además, el alfa exacto de `AIRY`. El color sigue teniendo que ser de la paleta.
+
+
+## Órdenes de gobierno: abrir el pósito, acuñar, dar carta de pueblo
+
+**Por qué.** Diego preguntó qué le falta a la simulación para ser más interactiva y completa, y pidió empezar. Lo más
+barato y de más efecto: casi todo lo añadido estos días (pósito, acuñación, cartas) funciona solo y el jugador solo
+mira. Estas tres órdenes le dan la mano sobre reglas que ya están medidas.
+
+**Construido.** Tres órdenes en el panel de Gobierno (`O`), junto a diques, cuarentena, evacuación y cortafuegos; cada
+una se ofrece solo cuando el mundo la permite, queda en el registro de órdenes (etiquetas 206-208) y se repite igual:
+- **Abrir el pósito** (`World::open_posito`; en el juego): un mes de pan gratis para quien no tiene nada, como tras un
+  motín. No cuesta monedas: cuesta la reserva. Una vez al año por pueblo; no si está vacío o ya abierto.
+- **Acuñar moneda** (`World::order_mint`; solo con `mint`): la misma emisión que haría un gobernante en apuros, sin
+  esperar al apuro, al doble de coste en legitimidad (40). Respeta la ceca y el año de espera.
+- **Dar carta de pueblo** (`World::grant_charter`; solo con `charters`): la aldea más antigua del pueblo se hace pueblo
+  hoy, sin esperar a que el pueblo se llene ni a que tenga todas sus aldeas. Pide 300 vecinos y un hueco libre.
+Sin bandera nueva: una orden es una entrada del jugador, y cada una necesita su capa, que solo el formato 2 guarda.
+
+**Preguntas abiertas.** No hay orden de prohibir (vetar una acuñación o una carta). El pósito por orden no tiene coste
+político; puede resultar dominante y hay que mirarlo en partidas jugadas. Las tres se ofrecen como botón, sin explicar
+antes al jugador lo que cuestan.
+
+**Siguiente.** La caja común de la comarca; enseñar en el panel qué empuja el descontento (`unrest_parts`).
+
+## Repaso de las ramas: lo que faltaba en `main` (2026-12-27)
+
+Entran la tarjeta de la vista previa y la nota sobre la alfabetización. De `strata/ipad-web` se traen a mano las tres cosas
+que `main` no tenía: las marcas del planificador usan `MarkMaterial` (Safari rechaza el sombreador de `StandardMaterial`), un
+arrastre que empieza en un panel no gira la cámara, y el perfil `web` usa LTO `thin`. Sus otros arreglos (puntería y tamaño en
+pantallas densas) ya estaban.
+
+**Fuera, a propósito.** `strata/land` (`arable`): nació antes de unas 120 entregas de `main` y habría que rehacerla. Las demás
+ramas sin fusionar son versiones antiguas de trabajo que ya está aquí por otro camino.
+
+## La tarjeta de la vista previa ya no tapa el menú (2026-12-26)
+
+La tarjeta medía siempre 440 px y en ventanas de menos de unos 900 px caía sobre el título. Ahora ocupa lo que queda a la
+derecha del menú (`preview::room`), hasta 440 px; si quedan menos de 220 px, no se enseña. Visto a 1280, 960, 760 y 600 px.
+
+## Por qué baja la alfabetización con `indexation`: no baja nadie, hay más gente
+
+**Pregunta de Diego.** Con la moneda por cabeza la alfabetización era la única cifra que empeoraba (431 → 389 ‰ de
+mediana en 100 semillas; 404 → 341 en 24).
+
+**Descartado, midiendo.** (1) Un coste fijo: aprender a leer no cuesta monedas; las únicas reservas en `verbs.json` son
+las de ayudar (100) y darse un gusto (150). (2) Que se estudie menos: 10 semillas, por década, adultos que estudian
+20-22 ‰ con y sin la capa; oficios de fe 163 y 164 ‰; habilidad de fe por adulto igual. (3) Que los hogares, al tener más,
+gasten en vez de estudiar: en hogares con más de 150 monedas estudia el 18 ‰ sin la capa y el 20 ‰ con ella.
+
+**Lo que es.** En las 50 semillas de `docs/audit/game_map_all*_2026-12-26c.json`, semilla a semilla: la proporción baja
+de 390 a 369 ‰ de media (−21, error típico 9), pero el número de lectores es el mismo: 971 contra 950 (−21, error típico
+26, indistinguible de cero), con 110 habitantes más (2 469 → 2 579). La capa evita muertes de hambre, que son de hogares
+pobres donde se lee menos (151 ‰ contra 192 ‰ en el resto), y esos vecinos de más cuentan en el denominador. La mediana
+exagera la caída porque la distribución es ancha (cuartiles 269-404-477 contra 272-355-441): la media baja 21, la
+mediana 49.
+
+**Decisión.** No se toca ninguna regla: no hay nada roto. Si se quiere que la isla lea más, la palanca es la escuela de
+los pueblos rezagados (Cenizal y Puerto se quedan en 0-28 % en la semilla 7 con las dos reglas), no la moneda.
+
 ## Perros y gatos que andan, ritmos propios y ventanas que se encienden una a una (2026-12-27)
 
 **Por qué.** Seguir puliendo modelos y animaciones. Solo cambia la vista: ni reglas, ni dados, ni partidas guardadas.
@@ -246,7 +328,7 @@ del año 110 al 113 y la prueba pide una isla que no pierda ninguna. Lo que comp
 El juego web se abrió en Chromium con WebGPU: menú, partida nueva, fundar Puerto con el ratón, acercar la cámara y dejar pasar diez meses, hasta la nieve.
 
 **Límites.** Ese Chromium dibuja sin tarjeta gráfica, a un cuadro por segundo: no mide la velocidad, y no se ha probado en otro
-navegador ni en un teléfono. En ventanas estrechas la tarjeta de la vista previa tapa el título del menú.
+navegador ni en un teléfono.
 
 ## Las casas vacías son de su era, y la ropa y los barcos cambian poco a poco (2026-12-26)
 

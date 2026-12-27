@@ -93,6 +93,53 @@ impl Campaign {
         }
     }
 
+    /// Strikes one issue for `town` from the vault into its treasury. Returns the coins struck; 0
+    /// when the vault is empty or the town has no ruler.
+    fn strike(&mut self, world: &mut World, town: usize, ordered: bool) -> u64 {
+        let rule = rules();
+        let month = self.day / DAYS_PER_MONTH;
+        let people = world.towns[town].population;
+        let Some(seat) = self.seat(town) else {
+            return 0;
+        };
+        let issue = (u64::from(people) * rule.issue_per_person).min(self.mint_vault);
+        if issue == 0 {
+            self.mint_totals.vault_empty += 1;
+            return 0;
+        }
+        self.mint_vault -= issue;
+        self.treasury[town] += issue;
+        self.minted[town] += issue;
+        self.mint_last[town] = Some(month);
+        self.mint_totals.issues += 1;
+        self.mint_totals.coins += issue;
+        // Coin struck on the player's word, with no need the street can see, costs twice.
+        let cost = rule.legitimacy_cost * if ordered { 2 } else { 1 };
+        if let Some(seat) = self.seats[town].as_mut() {
+            seat.legitimacy = seat.legitimacy.saturating_sub(cost);
+        }
+        let why = if ordered {
+            "por orden"
+        } else {
+            "para socorrer al pueblo"
+        };
+        let text = format!(
+            "{} acuñó {issue} monedas en {} {why}: hay más moneda y valdrá menos.",
+            world.people[seat.ruler].name(seat.ruler),
+            TOWN_NAMES[town]
+        );
+        let cause = self.last_unrest[town].or(self.shortage_causes[town]);
+        self.event_add(
+            EventKind::Mint,
+            Some(town),
+            &[seat.ruler],
+            cause,
+            text.clone(),
+        );
+        world.log(text);
+        issue
+    }
+
     pub(super) fn monthly_mint(&mut self, world: &mut World) {
         if !self.mint_on {
             return;
@@ -101,9 +148,9 @@ impl Campaign {
         let month = self.day / DAYS_PER_MONTH;
         for town in 0..self.town_count {
             let people = world.towns[town].population;
-            let Some(seat) = self.seat(town) else {
+            if self.seat(town).is_none() {
                 continue;
-            };
+            }
             let broke = self.treasury[town] < u64::from(people) * rule.treasury_below_per_person;
             let troubled = self.unrest[town] >= rule.unrest_at
                 || world.towns[town].shortage >= rule.shortage_percent;
@@ -112,34 +159,49 @@ impl Campaign {
             if people == 0 || !broke || !troubled || !rested {
                 continue;
             }
-            let issue = (u64::from(people) * rule.issue_per_person).min(self.mint_vault);
-            if issue == 0 {
-                self.mint_totals.vault_empty += 1;
-                continue;
-            }
-            self.mint_vault -= issue;
-            self.treasury[town] += issue;
-            self.minted[town] += issue;
-            self.mint_last[town] = Some(month);
-            self.mint_totals.issues += 1;
-            self.mint_totals.coins += issue;
-            if let Some(seat) = self.seats[town].as_mut() {
-                seat.legitimacy = seat.legitimacy.saturating_sub(rule.legitimacy_cost);
-            }
-            let text = format!(
-                "{} acuñó {issue} monedas en {} para socorrer al pueblo: hay más moneda y valdrá menos.",
-                world.people[seat.ruler].name(seat.ruler),
-                TOWN_NAMES[town]
-            );
-            let cause = self.last_unrest[town].or(self.shortage_causes[town]);
-            self.event_add(
-                EventKind::Mint,
-                Some(town),
-                &[seat.ruler],
-                cause,
-                text.clone(),
-            );
-            world.log(text);
+            self.strike(world, town, false);
         }
+    }
+}
+
+impl World {
+    /// Whether the player may order `town` to strike coin now.
+    pub fn can_order_mint(&self, town: usize) -> Result<(), &'static str> {
+        let campaign = self
+            .campaign()
+            .ok_or("Acuñar requiere una campaña diaria.")?;
+        if !campaign.mint_enabled() {
+            return Err("Esta partida no acuña moneda.");
+        }
+        let place = self.towns().get(town).ok_or("Pueblo inválido.")?;
+        if self.finished() || place.population == 0 {
+            return Err("El pueblo no puede acuñar.");
+        }
+        if campaign.seat(town).is_none() {
+            return Err("El pueblo no tiene gobernante.");
+        }
+        if campaign.mint_vault() == 0 {
+            return Err("No queda metal en la ceca.");
+        }
+        let month = campaign.day() / DAYS_PER_MONTH;
+        if campaign.mint_last[town].is_some_and(|last| month < last + rules().cooldown_months) {
+            return Err("La ceca acuñó hace poco.");
+        }
+        if campaign.inputs.len() >= MAX_INPUTS {
+            return Err("Se alcanzó el límite de órdenes.");
+        }
+        Ok(())
+    }
+
+    /// The player orders `town` to strike coin: the same issue a ruler in need would make, at
+    /// twice the cost in legitimacy.
+    pub fn order_mint(&mut self, town: usize) -> Result<(), &'static str> {
+        self.can_order_mint(town)?;
+        let tick = self.tick();
+        let mut campaign = self.campaign.take().expect("validated mint");
+        campaign.strike(self, town, true);
+        campaign.inputs.push(Input::Mint { tick, town });
+        self.campaign = Some(campaign);
+        Ok(())
     }
 }

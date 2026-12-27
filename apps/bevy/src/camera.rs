@@ -4,6 +4,11 @@
 //! of the whole island down to street level, and the scale ladder names where it is.
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
+use bevy::ui::{ComputedNode, UiGlobalTransform};
+use bevy::window::PrimaryWindow;
+
+use crate::game::TourRoot;
+use crate::panels::Paper;
 
 /// Close enough to see a person at about 30 art pixels tall (part 4, docs/BEVY_PORT.md).
 pub const MIN_DISTANCE: f32 = 1.2;
@@ -131,14 +136,43 @@ impl Orbit {
     }
 }
 
+/// The interface over the island that a drag must not start on: a docked panel, the guide's card.
+type Covers<'w, 's> = Query<
+    'w,
+    's,
+    (&'static ComputedNode, &'static UiGlobalTransform),
+    Or<(With<Paper>, With<TourRoot>)>,
+>;
+
+#[allow(clippy::too_many_arguments)]
 pub fn control_orbit(
     time: Res<Time>,
     keys: Res<ButtonInput<KeyCode>>,
     buttons: Res<ButtonInput<MouseButton>>,
     motion: Res<AccumulatedMouseMotion>,
     scroll: Res<AccumulatedMouseScroll>,
+    windows: Query<&Window, With<PrimaryWindow>>,
+    covers: Covers,
+    mut grabbed: Local<bool>,
     mut cameras: Query<(&mut Orbit, &mut Transform)>,
 ) {
+    // A drag moves the camera only when it starts on the island, so pressing a button on a panel
+    // or on the guide's card doesn't swing the view.
+    let drags = [MouseButton::Left, MouseButton::Right];
+    if buttons.any_just_pressed(drags) {
+        let cursor = windows
+            .iter()
+            .next()
+            .and_then(Window::physical_cursor_position);
+        *grabbed = cursor.is_some_and(|cursor| {
+            !covers
+                .iter()
+                .any(|(node, transform)| node.contains_point(*transform, cursor))
+        });
+    }
+    if !buttons.any_pressed(drags) {
+        *grabbed = false;
+    }
     let dt = time.delta_secs().min(0.1);
     let steps = match scroll.unit {
         MouseScrollUnit::Line => scroll.delta.y,
@@ -160,10 +194,10 @@ pub fn control_orbit(
         }
     }
     for (mut orbit, mut transform) in &mut cameras {
-        if buttons.pressed(MouseButton::Left) {
+        if *grabbed && buttons.pressed(MouseButton::Left) {
             orbit.yaw -= motion.delta.x * 0.006;
         }
-        if buttons.pressed(MouseButton::Right) {
+        if *grabbed && buttons.pressed(MouseButton::Right) {
             orbit.look_up(motion.delta.y * 0.004);
         }
         if keys.pressed(KeyCode::PageUp) {
@@ -194,6 +228,46 @@ pub fn control_orbit(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// How far a left drag turns the camera when it starts at `from`, with a panel over the
+    /// window's first 200 pixels.
+    fn drag_from(from: Vec2) -> f32 {
+        let mut app = App::new();
+        app.init_resource::<Time>()
+            .init_resource::<ButtonInput<KeyCode>>()
+            .init_resource::<ButtonInput<MouseButton>>()
+            .init_resource::<AccumulatedMouseMotion>()
+            .init_resource::<AccumulatedMouseScroll>()
+            .add_systems(Update, control_orbit);
+        let mut window = Window::default();
+        window.set_cursor_position(Some(from));
+        app.world_mut().spawn((window, PrimaryWindow));
+        app.world_mut().spawn((
+            Paper,
+            ComputedNode {
+                size: Vec2::splat(200.0),
+                ..default()
+            },
+            UiGlobalTransform::from_translation(Vec2::splat(100.0)),
+        ));
+        let orbit = Orbit::new(Vec2::splat(50.0));
+        let before = orbit.yaw;
+        let camera = app.world_mut().spawn((orbit, Transform::default())).id();
+        app.world_mut()
+            .resource_mut::<ButtonInput<MouseButton>>()
+            .press(MouseButton::Left);
+        app.world_mut()
+            .resource_mut::<AccumulatedMouseMotion>()
+            .delta = Vec2::new(50.0, 0.0);
+        app.update();
+        app.world().get::<Orbit>(camera).unwrap().yaw - before
+    }
+
+    #[test]
+    fn a_drag_that_starts_on_a_panel_leaves_the_camera_still() {
+        assert_eq!(drag_from(Vec2::new(50.0, 50.0)), 0.0);
+        assert!(drag_from(Vec2::new(400.0, 300.0)).abs() > 0.1);
+    }
 
     #[test]
     fn the_ladder_covers_every_distance_in_order() {

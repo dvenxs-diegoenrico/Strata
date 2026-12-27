@@ -278,6 +278,19 @@ pub(crate) enum Input {
         tick: u32,
         town: usize,
     },
+    /// Government orders: open the pósito, strike coin, grant a charter.
+    Posito {
+        tick: u32,
+        town: usize,
+    },
+    Mint {
+        tick: u32,
+        town: usize,
+    },
+    Charter {
+        tick: u32,
+        town: usize,
+    },
     Relocate {
         tick: u32,
         resident: usize,
@@ -513,6 +526,8 @@ pub struct Campaign {
     posito_month: [u32; MAX_TOWNS],
     /// Day until which a town's pósito feeds the penniless free, conceded after a riot.
     posito_open: [u32; MAX_TOWNS],
+    /// The day the player last ordered each pósito open.
+    posito_ordered: [Option<u32>; MAX_TOWNS],
     /// Grain the pósito gave free this month.
     posito_free: [u32; MAX_TOWNS],
     posito_totals: posito::PositoTotals,
@@ -731,6 +746,7 @@ impl Campaign {
             posito: [0; MAX_TOWNS],
             posito_month: [0; MAX_TOWNS],
             posito_open: [0; MAX_TOWNS],
+            posito_ordered: [None; MAX_TOWNS],
             posito_free: [0; MAX_TOWNS],
             posito_totals: posito::PositoTotals::default(),
             largesse_on: false,
