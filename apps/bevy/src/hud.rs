@@ -109,7 +109,8 @@ pub struct TimeButton;
 
 /// What the button says; `None` while there is no time to stop or something covers the island.
 pub fn time_label(game: &Game, panels: &Panels, clock: &SimClock) -> Option<&'static str> {
-    let covered = panels.is_open() && !panels.docked();
+    // A scene of the followed life takes the island's place, panel at the side or not.
+    let covered = panels.staged || (panels.is_open() && !panels.docked());
     if game.lab || game.title.open || game.welcoming() || game.founding || covered {
         return None;
     }
@@ -179,5 +180,21 @@ pub fn press_time(
     if cursor.is_some_and(hit) {
         buttons.clear_just_pressed(MouseButton::Left);
         clock.toggle_pause();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_time_button_leaves_room_for_a_scene() {
+        let mut game = Game::new(1, false);
+        game.tour = None;
+        let clock = SimClock::default();
+        let mut panels = Panels::default();
+        assert_eq!(time_label(&game, &panels, &clock), Some("Pausar"));
+        panels.staged = true;
+        assert_eq!(time_label(&game, &panels, &clock), None);
     }
 }
