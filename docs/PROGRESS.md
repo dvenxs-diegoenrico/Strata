@@ -44,7 +44,13 @@ mueve; cada una, por su motivo:
   con cinco años o más entre una y otra: siete lo hacen (11, 16, 29, 32, 33, 34, 35); la 32 es la de saltos más anchos
   (años 17, 76, 99, 120, 135 y 152).
 
-**Comprobado.** Pruebas de la simulación (98 ejecutables) y del juego (`cargo test -p strata-bevy`), todas en verde.
+- **Una escena cabe junto al panel** (`apps/bevy/src/seats`, de otra sesión): no era la prueba. En la escena del campo el
+  tercer compañero de faena quedaba bajo el panel en una ventana de 1920 (0,54 de ancho contra un límite de 0,533). En la
+  isla de antes la persona seguida tenía menos de tres compañeros y ese sitio no se miraba. Lo moví dos centésimas hacia
+  dentro (`seats/life/days.rs`); las 17 pruebas de las escenas pasan.
+
+**Comprobado**, ya con `main` de hoy fusionado: pruebas de la simulación (99 ejecutables) y del juego
+(`cargo test -p strata-bevy`), todas en verde.
 
 **Un fallo mío, encontrado leyendo el informe.** `strata-report --juego` copia las opciones del juego una a una y no
 copiaba `necessity` (ni `credit` ni `choices`, apagadas en el juego): el informe «del juego» seguía dando la isla de antes,
