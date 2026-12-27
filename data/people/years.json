@@ -1,0 +1,30 @@
+{
+  "yearWeeks": 48,
+  "minFreeWeeks": 4,
+  "owedWeeks": {
+    "infant": 44,
+    "child": 20,
+    "youth": 24,
+    "young": 28,
+    "prime": 30,
+    "elder": 26,
+    "twilight": 36
+  },
+  "smallChild": { "underAge": 5, "weeks": 3, "maxWeeks": 9 },
+  "rivalOpinion": -50,
+  "leanings": [
+    { "activity": "work", "weeks": 12, "label": "Trabajar más", "gives": "cosecha" },
+    { "activity": "thrift", "weeks": 12, "label": "Trabajar y gastar poco", "gives": "cosecha y comodidad" },
+    { "activity": "study", "weeks": 10, "label": "Estudiar", "gives": "oficio y saber" },
+    { "activity": "socialize", "weeks": 6, "label": "Estar con la gente", "gives": "amistades" },
+    { "activity": "help", "weeks": 6, "label": "Echar una mano", "gives": "te lo agradecen", "costs": "monedas de casa" },
+    { "activity": "pray", "weeks": 6, "label": "Rezar", "gives": "sentido" },
+    { "activity": "rest", "weeks": 6, "label": "Descansar", "gives": "energía" },
+    { "activity": "loaf", "weeks": 4, "label": "Pasear sin rumbo", "gives": "algo de energía" },
+    { "activity": "spend", "weeks": 3, "label": "Darse un gusto", "gives": "comodidad", "costs": "monedas de casa" },
+    { "activity": "quarrel", "weeks": 2, "label": "Plantar cara a un rival", "gives": "enemistad" },
+    { "activity": "play", "weeks": 8, "label": "Jugar", "gives": "compañía" },
+    { "activity": "learn", "weeks": 11, "label": "Aprender", "gives": "sentido; práctica si ya tiene oficio" },
+    { "activity": "chore", "weeks": 7, "label": "Ayudar en casa", "gives": "comodidad y sentido" }
+  ]
+}

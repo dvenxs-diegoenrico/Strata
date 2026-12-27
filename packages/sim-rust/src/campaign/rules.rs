@@ -26,7 +26,7 @@ pub(super) const VALUES: [&str; 10] = [
     "knowledge",
     "pleasure",
 ];
-const STAGES: [&str; 7] = [
+pub(super) const STAGES: [&str; 7] = [
     "infant", "child", "youth", "young", "prime", "elder", "twilight",
 ];
 pub(super) const QUIRKS: [&str; 11] = [

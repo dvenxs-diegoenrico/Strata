@@ -68,6 +68,7 @@ mod unrest;
 mod volcano;
 mod weather;
 mod wounds;
+mod years;
 pub use aftermath::AftermathTotals;
 pub use balance::{BALANCE_REVISION, LATEST_REVISION};
 pub use building::BuildingTotals;
@@ -92,6 +93,7 @@ pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
 pub use husbandry::HusbandryTotals;
 pub use wounds::WoundTotals;
+pub use years::{LeaningOption, YearPage};
 
 /// Fingerprint of the embedded era bundle, as saves record it.
 pub fn era_fingerprint() -> u32 {
