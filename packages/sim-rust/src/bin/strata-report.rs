@@ -896,12 +896,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 "  Muertes de hambre · sin grano {} · sin poder pagar {} | días de hogar con hambre y sin crédito · embargado {} · sin jornal {} · en el tope {} · sin prestamista {}",
                 h.no_grain, h.unaffordable, t.barred_days, t.no_wage_days, t.at_limit_days, t.no_lender_days
             );
-            println!("  Por pueblo (deuda viva · a la tesorería · deudores · acreedores · embargados · impagos):");
+            println!(
+                "  Para casas · {} préstamos · {} monedas",
+                t.house_loans, t.house_lent
+            );
+            println!("  Por pueblo (cómo se fía · deuda viva · a la tesorería · deudores · acreedores · embargados · impagos):");
             for town in 0..campaign.town_count() {
                 let c = campaign.town_credit(town);
                 println!(
-                    "  {} · {} · {} · {} · {} · {} · {}",
+                    "  {} · {} · {} · {} · {} · {} · {} · {}",
                     TOWN_NAMES[town],
+                    campaign.credit_stage(town).0,
                     c.outstanding,
                     c.public,
                     c.debtors,

@@ -1,5 +1,65 @@
 # STRATA — progress log
 
+## El crédito tiene antes y después: favores, tarjas, contratos y banca (capa `credit`) (2026-12-27)
+
+**Por qué.** Diego: «hay que considerar oficios, obras, estudios, la evolución de la sociedad, y cómo funcionaba esto antes
+de ser lo que es y después. Es un juego sobre la evolución de la sociedad». El crédito de la entrada anterior nacía hecho:
+interés, embargo y jornal en prenda desde el primer día de una colonia que aún no sabe escribir.
+
+**Construido** (`credit/stages.rs`, `stages` en `data/world/credit.json`; misma bandera 29, sin dados). Cada pueblo fía
+como su saber le permite: vale la última etapa cuyas técnicas tiene, y si las pierde vuelve atrás. El cambio se cuenta en la
+crónica («En Ribera cambia la manera de fiar…») con el descubrimiento como causa.
+
+| Etapa | Pide | Interés / plazo | Tope (jornales) | Quién presta | Al vencer sin pagar |
+|---|---|---|---|---|---|
+| `favor` | nada | 0 / 6 meses | medio mes | cualquiera con sobras, la parentela antes | nada se embarga: se pierde, y con él la opinión y el nombre |
+| `tally` | tarjas o pesas y medidas | 20 % / 12 | un mes | los 3 décimos más ricos, parentela antes | embargo por encima de 3 días de pan; el resto se pierde |
+| `contract` | ley escrita y contabilidad | 15 % / 12 | dos meses | el quinto más rico; la tesorería y la ceca | embargo, y 25 % del jornal tres meses |
+| `bank` | banca | 8 % / 24 | tres meses | cinco prestamistas por préstamo | como el contrato |
+
+- **Casas a crédito** (`building.rs`): desde `contract`, un hogar sin la entrada de su casa toma fiado lo que le falta (hasta
+  seis meses de jornales, a 36 meses). `Loan::purpose` distingue pan y casa.
+- Sin la capa de descubrimientos una partida fía como `contract`, que es la regla de la entrada anterior.
+- El archivo de reglas pasaba de 890 líneas: ahora `credit.rs` (reglas), `lend.rs`, `collect.rs`, `estate.rs`, `stages.rs`,
+  `book.rs` y `tests.rs`.
+
+**Lo que se ve** (semilla 7): al año 3 los cinco pueblos fían de palabra (1 025 favores, ni interés ni embargo); al año 30,
+todos con tarjas; al año 100 tres tienen banca y se han dado 83 préstamos para casas; dos pueblos vacíos han vuelto al favor.
+
+**Medido** (mismas líneas base de la entrada anterior; `docs/audit/*credit_stages*`; determinismo idéntico en dos pasadas):
+
+| | 100 años, sin | con etapas | 200 años, sin | con etapas | original 100, sin | con etapas |
+|---|---|---|---|---|---|---|
+| Semillas | 50 | 50 | 24 | 24 | 24 | 24 |
+| Continuidad | 34 | 37 | 21 | 23 | 13 | 18 |
+| Ciclo de motines | 10 | 2 | 1 | 0 | 3 | 1 |
+| Hambruna | 1 | 7 | 0 | 1 | 4 | 5 |
+| Guerra civil | 3 | 3 | 2 | 0 | 3 | 0 |
+| Deposición | 2 | 1 | 0 | 0 | 1 | 0 |
+| Muertes sin poder pagar (mediana / suma) | 367 / 19 558 | 347 / 18 451 | 446 / 12 089 | 425 / 11 744 | 419 / 9 801 | 379 / 9 563 |
+| Muertes sin grano (mediana) | 101 | 118 | 75 | 130 | 134 | 221 |
+| Motines (mediana / suma) | 19 / 1 394 | 12 / 949 | 21 / 853 | 13 / 541 | 32 / 764 | 20 / 594 |
+| Riqueza mediana del hogar | 1 952 | 1 871 | 1 163 | 1 144 | 2 289 | 2 378 |
+| Gini (‰) | 539 | 544 | 620 | 644 | 541 | 534 |
+| Población (mediana) | 2 719 | 2 653 | 2 888 | 2 898 | 2 415 | 2 506 |
+
+**Lo que dice.** Con etapas el crédito sigue siendo sobre todo un freno de motines (−32 a −37 %) y apenas toca el hambre
+(−3 a −6 % de las muertes sin poder pagar); los finales de hambruna a 100 años suben de 1 a 7 de 50, y mueren más por falta de
+grano. Frente al crédito sin etapas ayuda algo menos contra el hambre y los acreedores pierden menos (5,8 millones por siglo
+en vez de 8,3). No hay razón medida para encenderlo en el juego todavía; sí la hay para lo que Diego pidió: la isla ya no
+nace con contratos.
+
+**Decisiones y límites.** (1) La banca es un reparto del riesgo entre cinco prestamistas, no un banco con depósitos: para
+eso cada regla que lee las monedas de un hogar (gravamen, motín, herencia, pan) tendría que conocer los depósitos; es un hito
+propio, con sus corridas. (2) No hay préstamos para estudios ni oficios: hoy no cuestan monedas (`careers.json`, `verbs.json`),
+y no se inventa un coste para poder prestarlo. Los cargamentos de los mercaderes sí se pagan del bolsillo (`trade.rs`) y son
+el siguiente candidato. (3) Los préstamos para casas son pequeños (la entrada indexada: unas decenas de monedas hoy).
+(4) Sigue sin partida congelada: los números de las etapas no están calibrados.
+
+**Siguiente.** Crédito de mercaderes (comprar carga fiada: apalancamiento, DESIGN §7.4); el prestamista como oficio; banco
+con depósitos y corridas; y, con la otra sesión, el hambre de los fundadores, que es donde el favor entre vecinos debería
+pesar más y hoy pesa poco.
+
 ## Crédito y deuda (capa `credit`, bandera 29; fuera del juego y de «all») (2026-12-27)
 
 **Por qué.** La moneda de la isla podía crecer (`mint`) y nunca encogerse, y un hogar sin con qué pagar el pan no tenía más

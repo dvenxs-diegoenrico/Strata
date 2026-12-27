@@ -210,3 +210,54 @@ fn most_of_what_is_lent_comes_back() {
         );
     }
 }
+
+#[test]
+fn credit_grows_up_with_the_island() {
+    // Founders lend by word; with tallies, law and banking the terms change, and houses are
+    // bought on credit only once debts are signed.
+    let young = game(7, 3, ON);
+    let campaign = young.campaign().unwrap();
+    for town in 0..young.town_count() {
+        assert_eq!(
+            campaign.credit_stage(town).0,
+            "favor",
+            "town {town} at year 3"
+        );
+    }
+    assert!(campaign.credit_totals().loans > 0);
+    assert_eq!(
+        campaign.credit_totals().interest,
+        0,
+        "a favour bore interest"
+    );
+    assert_eq!(campaign.credit_totals().seized, 0, "a favour was seized");
+    assert_eq!(campaign.credit_totals().house_loans, 0);
+
+    let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, ON);
+    world.use_end_month(LONG_END_MONTH).unwrap();
+    for _ in 0..200 * DAYS {
+        world.advance_day();
+    }
+    let campaign = world.campaign().unwrap();
+    let stages: Vec<_> = (0..world.town_count())
+        .map(|town| campaign.credit_stage(town).0)
+        .collect();
+    assert!(
+        stages.contains(&"bank"),
+        "no town reached banking: {stages:?}"
+    );
+    let totals = campaign.credit_totals();
+    assert!(totals.interest > 0 && totals.seized > 0);
+    assert!(totals.house_loans > 0, "no house was bought on credit");
+    let changes: Vec<_> = campaign
+        .events()
+        .filter(|e| e.kind == EventKind::Credit && e.text.contains("manera de fiar"))
+        .collect();
+    assert!(
+        changes.len() >= world.town_count(),
+        "{} changes",
+        changes.len()
+    );
+    assert!(changes.iter().any(|e| e.cause.is_some()));
+    assert_books_agree(&world, "at year 200");
+}
