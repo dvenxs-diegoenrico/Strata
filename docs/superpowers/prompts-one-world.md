@@ -38,7 +38,7 @@ Part 3 is the Govern mode. Part 4 is secrets and favours. Part 5 is the last fou
 Start each with: *Read `docs/superpowers/specs/2026-12-27-one-world-many-seats-design.md`, above all "Realistic, not a wish list" and the
 step you are given. Look at what the island already has. Talk it through with me, then write its design. Do not build anything yet.* Then add:
 
-- **B. Companies:** Design the first piece of step 3: private businesses that a family owns, from a workshop to a corporation. Build on the credit layer (`campaign/credit.rs`, off in the game).
+- **B. Companies:** Read `2026-12-27-property-design.md` first; it comes before this. Design the next piece of step 3: private businesses that a family owns, from a workshop to a corporation. Build on the credit layer (`campaign/credit.rs`, off in the game).
 - **C. Crime families:** Design the second piece of step 3: smuggling, protection, bought guards, and the law's answer.
 - **D. Empires:** Design the third piece of step 3: a house ruling several towns by marriage, debt or war, and how it falls.
 - **E. Watch:** Design step 4: finding the most interesting people alive, and taking one decision of theirs.
