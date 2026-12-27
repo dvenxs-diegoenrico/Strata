@@ -321,7 +321,7 @@ buildings, and live with what your people know about you.
 
 ### Step 3: Generations
 It starts with **property**, which has its own design: `2026-12-27-property-design.md`. Fields, houses, workshops, boats and services, private or public.
-Then **companies**, with products to make and sell: `2026-12-27-companies-design.md` (draft, waiting for Diego).
+Then **companies**, with products to make and sell: `2026-12-27-companies-design.md` (approved; it begins with time, as each town learns).
 
 Life in fewer, larger strokes: a page every few years, for the whole family. What the family builds outlives its members:
 

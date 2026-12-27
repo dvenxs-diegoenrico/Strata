@@ -1,13 +1,13 @@
 # Companies: things to make, and those who make them
 
-Status: **draft, waiting for Diego**. Second piece of step 3 (Generations) of `2026-12-27-one-world-many-seats-design.md`, after `2026-12-27-property-design.md`. Used by every
+Status: **approved by Diego on 2026-12-27**, with his change included: it "begins with time, following the societal evolution" (section 1). Second piece of step 3 (Generations) of `2026-12-27-one-world-many-seats-design.md`, after `2026-12-27-property-design.md`. Used by every
 mode. Its rules hold here: the same causes and effects for everyone, realistic lives, nothing invented to entertain.
 
 ## Intent
 
 Diego asked for a game where "the players form corporations, empires, crime families, and expand profoundly", where governing includes "production balancing (similar to the
 McDonald's game, Age of Empires...)", and for property "built so C can grow out of it: a workshop you own now can become a company later". Offered a company with its own purse
-(A) or real products first (B), Diego answered **"B+A"**: both, designed as one.
+(A) or real products first (B), Diego answered **"B+A"**: both, designed as one. Approving it, he added: "make sure this begins with time following the societal evolution".
 
 **Why the island needs it.** 4 islands, 100 years, new-game rules (2026-12-27):
 - **Over half of what homes spend buys nothing.** Besides bread, people "treat themselves at market": roughly 52 to 65 % of all the coin that leaves homes in a year. No thing changes hands and nobody
@@ -41,9 +41,35 @@ McDonald's game, Age of Empires...)", and for property "built so C can grow out 
 - **C. Shares of a town's trade.** Quick, with no workshop, no workers, no stories. Dropped.
 - **Chosen: B and A as one design.** Products come first in the building order because companies need something to compete with, and each new product is a new kind of company.
 
-## 1. Products
+## 1. It begins with time
 
-Few, and each one matters to something the island already has. Ten in all, in three waves:
+**An island starts with no shop, no products for sale and no company.** Each town gets there when it knows how, has the people and has bread to spare: never on a date, and never all towns at once. What it
+knows comes from the discoveries that already exist. The years are the middle town's, over 4 islands and 200 years, with the first and last town in brackets; 17 of 20 towns got all the way to banking:
+
+| Step | What people do | Opens with | Around year |
+|---|---|---|---|
+| **At home** | Every family grinds, bakes, brews and spins its own. Nothing to buy but grain, and treats at the market as today | the founding | 0 |
+| **The good hand** | One neighbour bakes better than the rest and does it for others, at home, after the fields. No shop, no sign | crop rotation: the first grain to spare | 12 (10 to 55) |
+| **The workshop** | A place, a few people who do only that, a till. First the town's, then a family's | weights and measures, iron tools | 21 (13 to 92) |
+| **The house** | One owner, several places, someone in charge of each; accounts that can be read from afar | bookkeeping | 53 (23 to 103) |
+| **The company** | A paper that makes it more than a family | written law and bookkeeping | 57 (23 to 115) |
+| **The mill on the river** | One miller does what four did | the water mill | 75 (55 to 117) |
+| **The corporation and the press** | Strangers own a part; news is sold | banking; printing | 94 (56 to 133) |
+| **The factory** | Engines, shifts, hundreds under one roof, the first chimneys; then electric light | steam; electricity | 95 to 97 (57 to 133) |
+| **Work without hands** | Few people make everything. Who earns, and what do the rest live on? | automation | 136 (103 to 184) |
+
+- **Knowing how is only permission.** Then somebody has to dare, save, build and find customers. The first oven of a town is an event people remember, and a step takes years to become normal.
+- **Bread first.** A town takes people off the fields only with four months of grain in store.
+- **The old does not vanish.** Home baking and good hands go on beside the shops, and beside the factories, for those who cannot or will not pay, and for those who take pride in it.
+- **Each step unsettles the one before.** The town's oven takes the good hand's customers, the water mill the millers', the factory the weavers'. Those people have names, and that is where many of the stories are.
+- **Towns differ.** One that is behind can buy cloth from one that is ahead, and its own weavers pay for it.
+- **It can go back.** If a town loses the knowledge, or the people, places close, a company whose paper no longer counts is a family's business again, and people return to doing it at home.
+- **In the game** nothing is shown before it exists: no empty company screen in year 3. The first time, the game introduces it with the person who begins it.
+
+## 2. Products
+
+Few, and each one matters to something the island already has. Ten in all, in three waves of building the game; in the island each appears at its step. Wave 1 comes with the first workshops, wave 2 with
+iron tools, and in wave 3 news comes with printing, machines with steam and power with electricity:
 
 | Wave | Product | From | Made at | What it does |
 |---|---|---|---|---|
@@ -64,24 +90,25 @@ Few, and each one matters to something the island already has. Ten in all, in th
   the grain. If it cannot pay, it bakes at home. So hunger, alms and the town's reserve keep working as they do now. Beer is different: the brewer buys its grain at the market.
 - **What it does for people.** Everyone feels it in the needs they already have: less tired, more at ease, warmer, in company. Whoever you follow also gains free weeks in the page of the year.
 - **Who buys.** Today's visit to the market becomes a purchase: what the home lacks, what it can pay after keeping its bread money, and who sells it. Need comes first, then comfort, then standing. Rich
-  homes buy more and better, and that brings idle coin out. If the stall is empty, they go home with their coin.
+  homes buy more and better, and that brings idle coin out. What the shops cannot serve yet is spent as
+  today, so real things take over from nameless treats little by little, over generations.
 - **Things wear out:** a coat in about four years, tools in two, furniture in twenty. Beer and bread do not keep.
 - **A town makes what its land allows:** wool where there are herds (they give none today), salt and iron where the ground has them. The rest comes from other towns: by
-  ship, on the routes grain uses, and by road between towns of the same island, which today cannot trade at all. Roads carry products and materials; grain keeps its own rules.
+  ship, on the routes grain uses, and by road between towns of the same island, where merchants do not trade today. Roads carry products and materials; grain keeps its own rules.
 - **Beer is the first dilemma.** In a good year it is joy and a use for spare grain. In a bad one it is bread that somebody drank. Brewers stop by themselves when the town has under
   two months of grain, unless the price tempts one not to, and the ruler can forbid it.
 - **No double counting.** What the mill technique and the herds give today is not given twice: with this layer the technique acts through mills that exist.
 
-## 2. Hands
+## 3. Hands
 
 Whoever works in a workshop does not work the fields. Until now they did, so:
 - **Workshops are a sixth place to work,** beside Govern's five. The ruler does not hand out these jobs: owners hire and people accept or not.
-- The first wave starts with one hand in twenty, and Govern's harvest curve is set once more so that such a town eats as it does today. Beyond that, what the fields lose is real: a grown town can spare
-  people and a starving one cannot. In a hungry year people leave for the fields, or are let go.
+- The first workshops take about one hand in thirty, and never more than one in twenty until there are companies. By Govern's harvest curve one in twenty costs under 3 % of the harvest. What the fields lose is real: a town with
+  grain to spare can afford it and a starving one cannot. In a hungry year people leave for the fields, or are let go.
 - **Whoever is hired** is paid by the till and no longer shares in the town's common wages. They have a wage agreed for the year, a place, an employer and workmates. They leave for a better wage, for a bad employer, for the fields, or because they are dismissed.
 - **Without work** they go back to being day labourers. Many at once, in one winter, is something the town remembers.
 
-## 3. The company
+## 4. The company
 
 A **company** is a till, its owners, the places it uses, the people it hires, what it has in store, what it owes, and a name people have an opinion about.
 
@@ -111,7 +138,7 @@ A **company** is a till, its owners, the places it uses, the people it hires, wh
 | Hold back flour and grain before a bad harvest | dear sales | riots go to your door first |
 | A gift to the ruler | the contract, the tariff | somebody saw |
 
-## 4. Growing
+## 5. Growing
 
 Nothing here is a level to unlock. It grows because of what the owner does and what the town knows:
 
@@ -134,7 +161,7 @@ candidate, own the news, or run the granary for the town. In turn the ruler sets
 | Selling alone in a town | allowed | with a top price | broken up |
 | Work | as agreed | no children, a day of rest | the right to stop work together |
 
-## 5. Failing
+## 6. Failing
 
 - A month that the till cannot cover: first the owners put in their own or borrow; then wages are late; then people leave.
 - After three such months, or when a lender calls the debt, it **closes.** What it has is sold, and pays in this order: wages, the town, lenders, suppliers, owners. Under custom the family owes the rest; under law, what
@@ -184,7 +211,7 @@ Residents do all of it by the same rules, out of need, temperament and family: w
 
 | Part below | Needs |
 |---|---|
-| 1 | Govern part 1 (who works where). Firewood comes from today's woods, and each workshop has a simple place until Govern part 2 gives it a site |
+| 1 | Govern part 1 (who works where), and the discoveries, which are on in the game. Firewood comes from today's woods, and each workshop has a simple place until Govern part 2 gives it a site |
 | 2 | part 1, Property parts 1 and 4 |
 | 3 | Govern part 2 (materials) for tools |
 | 4 | Property part 3 (the law); the credit layer switched on for loans |
@@ -193,12 +220,13 @@ Residents do all of it by the same rules, out of need, temperament and family: w
 ## Delivery
 
 Each part is playable, measured and merged on its own:
-1. **Flour, bread and beer,** made in the town's own workshops: the till, recipes, stock, prices, what homes buy, and the chain on screen.
+1. **Flour, bread and beer,** from home to good hands to the town's own workshops: the till, recipes, stock, prices, what homes buy, and the chain on screen.
 2. **The company:** founding, hiring, wages, prices, customers, closing; residents who do it. One workshop, one town.
 3. **Salt fish, cloth, furniture and tools,** and products that travel by ship and by road.
 4. **Growing:** several places and who runs them, companies with a paper, partners, the four laws, corporations.
 5. **Shortcuts and power:** secrets, prices agreed, strikes, companies and rulers.
-6. **News, machines and power** for the later eras, and what happens to those the machines replace.
+6. **News, machines and power** for the later eras, and what happens to those the machines replace. Today steam, electricity and banking arrive within three years of each other, so this part
+   also gives each its own time.
 7. **Balance, and switching it on** for new games.
 
 ## Checks
@@ -206,7 +234,9 @@ Each part is playable, measured and merged on its own:
 1. Old saves replay the same; a century with both options replays from its save to the same world.
 2. Every coin and every unit of every product is accounted for after ten thousand random sales, hirings, deaths, fires and closures.
 3. **The poor do not pay for it:** deaths by hunger, riots and the coin of the poorest tenth stay within what two sets of 50 islands without these options differ by, or improve.
-4. **Coin buys things:** by year 50, at least two thirds of what homes spend beyond their grain goes to a product somebody made, and wages as a whole do not fall because of it.
+4. **Things arrive with time:** no town sells anything in its first ten years; no step ever comes before the knowledge that opens it; the middle town opens its first workshop between years 15 and 35, and its
+   first company between 50 and 80. Of what homes spend beyond their grain, the part that buys a product somebody made is nothing at year 10, about a tenth at year 50, a third at 100 and over half at 200, and wages as a whole
+   do not fall because of it.
 5. **Companies live and die:** across 50 islands × 100 years, at least a third close within ten years, and at least one in twenty outlives its founder by 25.
 6. **No best way to run one:** a program runs 200 companies in fixed styles (cheap, good, stingy, generous, cheat, always growing). None is best at both what it earns and how long it lasts, and the honest one
    is not the worst at either.
@@ -224,5 +254,5 @@ Exact quantities, hours and prices, how homes are grouped to shop, how residents
 A reviewer read this as a builder would, against the code; its questions are settled above. It also caught a wrong claim in the first draft, that bread was the only thing people could buy.
 
 The ten products and their waves; that doing without is always possible and never costs food; the town's own workshops as the first makers, at cost plus a tenth; that the baker is paid for the
-work and the grain stays as today; roads for products only; rank as skill and the workshop as the title; one hand in twenty at the start; five decisions for an owner; the eight shortcuts;
+work and the grain stays as today; roads for products only; rank as skill and the workshop as the title; one hand in twenty at most before companies; which knowledge opens each step, and four months of grain first; five decisions for an owner; the eight shortcuts;
 written law for companies and banking for corporations; the four laws and their options; three bad months before closing and the order of payment; the targets in Checks.
