@@ -508,6 +508,13 @@ impl Campaign {
             .copied()
             .filter(|&child| world.people[child].died.is_none())
             .collect();
+        // Debts come before heirs when the household ends with this death (credit rules).
+        if self.homes[household].members.len() == 1 {
+            self.credit_estate(household);
+        }
+        let inheriting = partner
+            .or(heirs.first().copied())
+            .map(|heir| self.lives[heir].household);
         let home = &mut self.homes[household];
         let estate = home.coins / home.members.len() as u64;
         home.members.retain(|&member| member != id);
@@ -541,6 +548,11 @@ impl Campaign {
             }
         }
         if self.homes[household].members.is_empty() {
+            self.credit_heirs(
+                household,
+                town,
+                inheriting.filter(|&heir| heir != household),
+            );
             self.markets[town].firm += std::mem::take(&mut self.homes[household].coins);
             self.active_homes.retain(|&home| home != household);
         }
@@ -746,11 +758,15 @@ impl Campaign {
         let share = self.homes[home].coins / self.homes[home].members.len() as u64;
         transfer(&mut self.homes, home, destination, share);
         self.homes[home].members.retain(|&member| member != id);
-        if self.homes[home].members.is_empty() {
+        let emptied = self.homes[home].members.is_empty();
+        if emptied {
             self.active_homes.retain(|index| *index != home);
         }
         self.homes[destination].members.push(id);
         self.lives[id].household = destination;
+        if emptied {
+            self.credit_moved(home, destination);
+        }
     }
 
     pub(super) fn guardians(&mut self, world: &World) {

@@ -29,6 +29,7 @@ const ON: CampaignOptions = CampaignOptions {
     indexation: false,
     climate: false,
     diet: false,
+    credit: false,
     ..CampaignOptions::ALL
 };
 

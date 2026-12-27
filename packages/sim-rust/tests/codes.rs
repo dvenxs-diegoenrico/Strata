@@ -52,6 +52,7 @@ const BASE: CampaignOptions = CampaignOptions {
     diseases: false,
     climate: false,
     diet: false,
+    credit: false,
 };
 const CODED: CampaignOptions = CampaignOptions {
     codes: true,

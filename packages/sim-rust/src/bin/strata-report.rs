@@ -10,7 +10,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--districts] [--indexation] [--mint] [--price-signal] [--ecology] [--diseases] [--climate] [--diet] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--districts] [--indexation] [--mint] [--price-signal] [--ecology] [--diseases] [--climate] [--diet] [--credit] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -69,6 +69,7 @@ struct Options {
     diseases: bool,
     climate: bool,
     diet: bool,
+    credit: bool,
     land: bool,
     offices: bool,
     stats: bool,
@@ -140,6 +141,7 @@ fn options() -> Result<Option<Options>, String> {
         diseases: false,
         climate: false,
         diet: false,
+        credit: false,
         stats: false,
         stories: false,
         scene: false,
@@ -280,6 +282,7 @@ fn options() -> Result<Option<Options>, String> {
             "--diseases" => options.diseases = true,
             "--climate" => options.climate = true,
             "--diet" => options.diet = true,
+            "--credit" => options.credit = true,
             "--land" => options.land = true,
             "--offices" => options.offices = true,
             "--stories" => options.stories = true,
@@ -686,6 +689,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 diseases: options.diseases,
                 climate: options.climate,
                 diet: options.diet,
+                credit: options.credit,
             },
         )
     };
@@ -877,6 +881,68 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if campaign.wounds_enabled() {
             println!("Heridos en desastres · {}", campaign.wound_totals().wounded);
+        }
+        if campaign.credit_enabled() {
+            let t = campaign.credit_totals();
+            let (claims, debts) = campaign.credit_books();
+            println!(
+                "Crédito · {} préstamos ({} públicos) · prestado {} · interés {} · devuelto {} · {} impagos (embargado {}) · perdido {} · quemado en motines {} · de la ceca {} (vuelto {})",
+                t.loans, t.public_loans, t.lent, t.interest, t.repaid, t.defaults, t.seized,
+                t.written_off, t.forgiven, t.from_vault, t.retired
+            );
+            println!("  Libros: se debe {debts} · se reclama {claims}");
+            let h = campaign.hunger_deaths();
+            println!(
+                "  Muertes de hambre · sin grano {} · sin poder pagar {} | días de hogar con hambre y sin crédito · embargado {} · sin jornal {} · en el tope {} · sin prestamista {}",
+                h.no_grain, h.unaffordable, t.barred_days, t.no_wage_days, t.at_limit_days, t.no_lender_days
+            );
+            println!(
+                "  Para casas · {} préstamos · {} monedas",
+                t.house_loans, t.house_lent
+            );
+            println!("  Por pueblo (cómo se fía · deuda viva · a la tesorería · deudores · acreedores · embargados · impagos):");
+            for town in 0..campaign.town_count() {
+                let c = campaign.town_credit(town);
+                println!(
+                    "  {} · {} · {} · {} · {} · {} · {} · {}",
+                    TOWN_NAMES[town],
+                    campaign.credit_stage(town).0,
+                    c.outstanding,
+                    c.public,
+                    c.debtors,
+                    c.lenders,
+                    c.in_default,
+                    c.defaults
+                );
+            }
+            println!("  Quién presta a quién (los cinco mayores acreedores):");
+            for claim in campaign.creditors().into_iter().take(5) {
+                let who = match claim.lender {
+                    strata_sim::campaign::Lender::Treasury(town) => {
+                        format!("Tesorería de {}", TOWN_NAMES[town])
+                    }
+                    strata_sim::campaign::Lender::Home(home) => campaign
+                        .household(home)
+                        .and_then(|h| h.members.first().copied())
+                        .map_or_else(
+                            || format!("Hogar {home}"),
+                            |id| {
+                                format!(
+                                    "Casa de {} ({} monedas)",
+                                    world
+                                        .people()
+                                        .nth(id)
+                                        .map_or_else(String::new, |(i, p)| p.name(i)),
+                                    campaign.household(home).map_or(0, |h| h.coins)
+                                )
+                            },
+                        ),
+                };
+                println!(
+                    "  {who} · le deben {} · {} hogares",
+                    claim.owed, claim.debtors
+                );
+            }
         }
         if campaign.diet_enabled() {
             println!("Dieta (comida animal media en ‰ · nivel de -1000 a 1000 · talla de los adultos criados en la isla):");

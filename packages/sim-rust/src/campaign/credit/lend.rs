@@ -1,0 +1,230 @@
+//! Making loans: who may borrow, who lends, and the entry in the book.
+use super::super::*;
+use super::{rules, Lender, Loan, Order, Purpose};
+
+impl Campaign {
+    /// Once a week: the households that may lend in each town, richest first.
+    pub(super) fn rank_lenders(&mut self) {
+        let week = self.day / DAYS_PER_WEEK;
+        if self.lending.ranked == Some(week) {
+            return;
+        }
+        if !self.lending.staged {
+            self.refresh_stages(None);
+        }
+        self.lending.ranked = Some(week);
+        let mut towns: [Vec<usize>; MAX_TOWNS] = Default::default();
+        for &home in &self.active_homes {
+            if !self.homes[home].members.is_empty() {
+                towns[self.homes[home].town].push(home);
+            }
+        }
+        for (town, mut homes) in towns.into_iter().enumerate() {
+            homes.sort_by_key(|&home| (std::cmp::Reverse(self.homes[home].coins), home));
+            homes.truncate((homes.len() * self.stage(town).top_permille).div_ceil(1_000));
+            self.lending.ranking[town] = homes;
+        }
+    }
+
+    /// Whether `home` is shut out of credit after a default.
+    fn barred(&self, home: usize) -> bool {
+        let pending = |&until: &u32| self.day < until;
+        self.lending.barred.get(&home).is_some_and(pending)
+    }
+
+    /// The most `home` may still borrow with a limit of `permille` of a month's wages.
+    fn room(&self, home: usize, permille: u64) -> (u64, u64) {
+        let wages = self.lending.earned[home].max(self.lending.earned_last[home]);
+        let limit = wages * permille / 1_000;
+        (limit, limit.saturating_sub(self.lending.debt[home]))
+    }
+
+    /// Before a household buys its bread: if it is hungry, cannot pay and has wages to pledge,
+    /// it borrows some days of bread.
+    pub(in super::super) fn borrow_for_bread(&mut self, home: usize) {
+        let rule = rules();
+        let household = &self.homes[home];
+        let town = household.town;
+        let price = u64::from(self.markets[town].price);
+        let day_cost = self.bread_cost(home);
+        if day_cost == 0 || household.coins >= day_cost {
+            return;
+        }
+        let hungry = |&id: &usize| self.lives[id].hunger >= rule.hunger_at;
+        if !household.members.iter().any(hungry) {
+            return;
+        }
+        // No loan buys bread the market does not have, or that the town already hands out.
+        let grain = self.markets[town].grain;
+        let reserve = if self.posito_on {
+            self.posito[town].min(grain)
+        } else {
+            0
+        };
+        let need: u32 = household.members.iter().map(|&id| self.rations[id]).sum();
+        let alms = self.state && self.treasury[town] >= price;
+        if grain - reserve < need
+            || self.ration_orders[town].is_some()
+            || rule.order == Order::AlmsFirst && alms
+        {
+            return;
+        }
+        self.lending.fit(self.homes.len());
+        if self.barred(home) {
+            self.lending.totals.barred_days += 1;
+            return;
+        }
+        self.rank_lenders();
+        let stage = self.stage(town);
+        let (limit, room) = self.room(home, stage.limit_wage_permille);
+        let wanted = (day_cost * rule.loan_days).min(room);
+        if wanted < day_cost {
+            if limit < day_cost {
+                self.lending.totals.no_wage_days += 1;
+            } else {
+                self.lending.totals.at_limit_days += 1;
+            }
+            return;
+        }
+        if self.lend(home, wanted, day_cost, stage.term_months, Purpose::Bread) == 0 {
+            self.lending.totals.no_lender_days += 1;
+        }
+    }
+
+    /// A household waiting for its house lacks `short` coins of the down payment. Where debts
+    /// are signed it may borrow them against its wages. True when it got them all.
+    pub(in super::super) fn borrow_for_house(&mut self, home: usize, short: u64) -> bool {
+        if !self.lending.on || short == 0 {
+            return false;
+        }
+        self.lending.fit(self.homes.len());
+        self.rank_lenders();
+        let rule = rules();
+        if !self.stage(self.homes[home].town).house_loans || self.barred(home) {
+            return false;
+        }
+        let (_, room) = self.room(home, rule.house.limit_wage_permille);
+        room >= short && self.lend(home, short, short, rule.house.term_months, Purpose::House) > 0
+    }
+
+    /// Finds who lends `home` up to `wanted` coins, and at least `least`; moves the coin and
+    /// books the loans. Returns the coins lent: 0 when nobody could lend `least`.
+    fn lend(&mut self, home: usize, wanted: u64, least: u64, term: u32, purpose: Purpose) -> u64 {
+        let rule = rules();
+        let town = self.homes[home].town;
+        let stage = self.stage(town);
+        let spare = |campaign: &Self, lender: usize| {
+            let rich = &campaign.homes[lender];
+            if lender == home || rich.town != town || rich.members.is_empty() {
+                return 0;
+            }
+            let keep = campaign.bread_cost(lender) * rule.keep_days;
+            rich.coins.saturating_sub(keep) * rule.lend_permille / 1_000
+        };
+        // Up to `pool` lenders with something to spare; kin of the borrower first where a debt
+        // is still a favour.
+        let house = self.head(home).map(|id| self.lives[id].house);
+        let kin = |campaign: &Self, lender: usize| {
+            campaign.head(lender).map(|id| campaign.lives[id].house) == house
+        };
+        let mut lenders: Vec<usize> = Vec::new();
+        for pass in [true, false] {
+            if pass && !stage.kin_first {
+                continue;
+            }
+            for &lender in &self.lending.ranking[town] {
+                if lenders.len() == stage.pool {
+                    break;
+                }
+                let wants = !pass || kin(self, lender);
+                if wants && !lenders.contains(&lender) && spare(self, lender) > 0 {
+                    lenders.push(lender);
+                }
+            }
+        }
+        // (lender, coins, coins of them struck from the vault)
+        let mut parts: Vec<(Lender, u64, u64)> = Vec::new();
+        let mut left = wanted;
+        for (i, &lender) in lenders.iter().enumerate() {
+            let part = (left / (lenders.len() - i) as u64).min(spare(self, lender));
+            if part > 0 {
+                parts.push((Lender::Home(lender), part, 0));
+                left -= part;
+            }
+        }
+        if wanted - left < least {
+            parts.clear();
+            if stage.public && self.state {
+                let keep = self.indexed(rule.treasury_keep_per_person)
+                    * u64::from(self.lending.residents[town]);
+                let public = self.treasury[town].saturating_sub(keep);
+                if public >= least {
+                    parts.push((Lender::Treasury(town), wanted.min(public), 0));
+                } else if self.mint_on && self.mint_vault >= least {
+                    let amount = wanted.min(self.mint_vault);
+                    parts.push((Lender::Treasury(town), amount, amount));
+                }
+            }
+        }
+        if parts.is_empty() {
+            return 0;
+        }
+        let event = match self.lending.month_event[town] {
+            Some(event) => event,
+            None => {
+                let cause = self.shortage_causes[town].or(self.weather_causes[town]);
+                let text = format!("En {} se empieza a fiar.", TOWN_NAMES[town]);
+                let event = self.event_add(EventKind::Credit, Some(town), &[], cause, text);
+                self.lending.month_event[town] = Some(event);
+                event
+            }
+        };
+        let mut lent = 0;
+        for (lender, amount, vault) in parts {
+            match lender {
+                Lender::Home(rich) => transfer(&mut self.homes, rich, home, amount),
+                Lender::Treasury(_) => {
+                    if vault > 0 {
+                        self.mint_vault -= vault;
+                    } else {
+                        self.treasury[town] -= amount;
+                    }
+                    self.homes[home].coins += amount;
+                }
+            }
+            let interest = amount * stage.rate_permille * u64::from(term) / (12 * 1_000);
+            let owed = amount + interest;
+            self.lending.loans.push(Loan {
+                borrower: home,
+                lender,
+                purpose,
+                principal: amount,
+                owed,
+                opened: self.day,
+                due: self.day + term * DAYS_PER_MONTH,
+                defaulted: None,
+                event,
+                vault,
+            });
+            self.lending.debt[home] += owed;
+            let totals = &mut self.lending.totals;
+            totals.loans += 1;
+            totals.public_loans += u32::from(matches!(lender, Lender::Treasury(_)));
+            totals.lent += amount;
+            totals.interest += interest;
+            totals.from_vault += vault;
+            if purpose == Purpose::House {
+                totals.house_loans += 1;
+                totals.house_lent += amount;
+            }
+            lent += amount;
+        }
+        let month = match purpose {
+            Purpose::Bread => &mut self.lending.month_loans[town],
+            Purpose::House => &mut self.lending.month_houses[town],
+        };
+        month.0 += 1;
+        month.1 += lent;
+        lent
+    }
+}
