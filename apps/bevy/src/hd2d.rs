@@ -5,6 +5,7 @@
 //! the pass works on art pixels: its blur is blocky and the palette-locked toon look under it is
 //! untouched. F2 switches the pass off to compare (`--hd no` does the same for captures).
 use bevy::asset::{embedded_asset, RenderAssetUsages};
+use bevy::core_pipeline::tonemapping::{DebandDither, Tonemapping};
 use bevy::image::{
     CompressedImageFormats, ImageAddressMode, ImageFilterMode, ImageSampler,
     ImageSamplerDescriptor, ImageType,
@@ -64,74 +65,34 @@ impl UiMaterial for Hd2dMaterial {
     }
 }
 
-const WATER_NORMAL: &[u8] = include_bytes!("../../../assets/hd/textures/water_normal.png");
-const CLOUD_SHADE: &[u8] = include_bytes!("../../../assets/hd/textures/cloud_shadow_albedo.png");
+const WATER_NORMAL: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/water_normal.png"));
+const CLOUD_SHADE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/cloud_shadow_albedo.png"));
 /// The HD textures are 512 px; the ground is drawn at about 24 art pixels per world unit, so the
-/// textures are shrunk to this size when they load (a box filter) to keep one texel near one art
-/// pixel and avoid the shimmer a minified texture would give.
+/// textures are shrunk to this size when the game is built (`build.rs`, a box filter) to keep one
+/// texel near one art pixel and avoid the shimmer a minified texture would give.
 const TEXTURE_SIZE: u32 = 128;
 
-/// Shrinks a square RGBA8 image by a whole factor, averaging each block of texels.
-pub fn shrink(rgba: &[u8], size: u32, target: u32) -> Vec<u8> {
-    let factor = (size / target.max(1)).max(1);
-    let out = (size / factor) as usize;
-    let mut data = Vec::with_capacity(out * out * 4);
-    for y in 0..out {
-        for x in 0..out {
-            let mut sum = [0u32; 4];
-            for dy in 0..factor as usize {
-                for dx in 0..factor as usize {
-                    let at =
-                        ((y * factor as usize + dy) * size as usize + x * factor as usize + dx) * 4;
-                    for (channel, total) in sum.iter_mut().enumerate() {
-                        *total += u32::from(rgba[at + channel]);
-                    }
-                }
-            }
-            let n = factor * factor;
-            data.extend(sum.iter().map(|total| ((total + n / 2) / n) as u8));
-        }
-    }
-    data
-}
-
-/// A seamless HD texture as data (not color), shrunk, repeating and smooth.
+/// A seamless HD texture as data (not color), repeating and smooth. Only the graphics card keeps it.
 pub fn load_texture(bytes: &[u8]) -> Result<Image, &'static str> {
     let image = Image::from_buffer(
         bytes,
         ImageType::Extension("png"),
         CompressedImageFormats::NONE,
         false,
-        ImageSampler::Default,
-        RenderAssetUsages::RENDER_WORLD | RenderAssetUsages::MAIN_WORLD,
+        ImageSampler::Descriptor(ImageSamplerDescriptor {
+            address_mode_u: ImageAddressMode::Repeat,
+            address_mode_v: ImageAddressMode::Repeat,
+            mag_filter: ImageFilterMode::Linear,
+            min_filter: ImageFilterMode::Linear,
+            ..default()
+        }),
+        RenderAssetUsages::RENDER_WORLD,
     )
     .map_err(|_| "an HD texture does not decode")?;
-    let size = image.width();
-    let data = image.data.as_deref().ok_or("an HD texture has no pixels")?;
-    if image.height() != size || data.len() != (size * size * 4) as usize {
-        return Err("an HD texture is not a square RGBA image");
+    if [image.width(), image.height()] != [TEXTURE_SIZE; 2] {
+        return Err("an HD texture is not of the size the ground is drawn at");
     }
-    let small = shrink(data, size, TEXTURE_SIZE);
-    let side = (small.len() / 4).isqrt() as u32;
-    let mut out = Image::new(
-        bevy::render::render_resource::Extent3d {
-            width: side,
-            height: side,
-            depth_or_array_layers: 1,
-        },
-        bevy::render::render_resource::TextureDimension::D2,
-        small,
-        bevy::render::render_resource::TextureFormat::Rgba8Unorm,
-        RenderAssetUsages::RENDER_WORLD | RenderAssetUsages::MAIN_WORLD,
-    );
-    out.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
-        address_mode_u: ImageAddressMode::Repeat,
-        address_mode_v: ImageAddressMode::Repeat,
-        mag_filter: ImageFilterMode::Linear,
-        min_filter: ImageFilterMode::Linear,
-        ..default()
-    });
-    Ok(out)
+    Ok(image)
 }
 
 /// The HD textures the toon shader reads (water normal map, cloud shade mask).
@@ -168,12 +129,21 @@ impl Plugin for Hd2dPlugin {
         embedded_asset!(app, "shaders/hd2d_post.wesl");
         app.add_plugins(UiMaterialPlugin::<Hd2dMaterial>::default())
             .init_resource::<HdLook>()
+            .add_observer(keep_palette_colors)
             .add_systems(Startup, load_hd_art)
             .add_systems(
                 Update,
                 (toggle_with_f2, update_pass, update_effects).chain(),
             );
     }
+}
+
+/// The palette's colors reach the screen as they are: no camera maps them to film tones, which
+/// Bevy does by default with color tables the game does not carry.
+fn keep_palette_colors(camera: On<Add<Camera3d>>, mut commands: Commands) {
+    commands
+        .entity(camera.entity)
+        .insert((Tonemapping::None, DebandDither::Disabled));
 }
 
 /// Light of an hour of the day (0 to 23): cool at night, warm at dawn and at dusk, neutral by
@@ -297,8 +267,14 @@ fn update_pass(
     }
 }
 
+/// The filter of `build.rs`, to check what it made.
+#[cfg(test)]
+#[path = "shrink.rs"]
+mod shrink;
+
 #[cfg(test)]
 mod tests {
+    use super::shrink::shrink;
     use super::*;
 
     #[test]
@@ -347,6 +323,38 @@ mod tests {
     }
 
     #[test]
+    fn the_carried_textures_are_their_sources_made_small() {
+        let sources: [(&[u8], &[u8]); 2] = [
+            (
+                WATER_NORMAL,
+                include_bytes!("../../../assets/hd/textures/water_normal.png"),
+            ),
+            (
+                CLOUD_SHADE,
+                include_bytes!("../../../assets/hd/textures/cloud_shadow_albedo.png"),
+            ),
+        ];
+        for (carried, source) in sources {
+            let source = Image::from_buffer(
+                source,
+                ImageType::Extension("png"),
+                CompressedImageFormats::NONE,
+                false,
+                ImageSampler::Default,
+                RenderAssetUsages::RENDER_WORLD,
+            )
+            .unwrap();
+            let small = shrink(
+                source.data.as_deref().unwrap(),
+                source.width(),
+                TEXTURE_SIZE,
+            );
+            let carried = load_texture(carried).unwrap();
+            assert!(carried.data.as_deref() == Some(small.as_slice()));
+        }
+    }
+
+    #[test]
     fn the_hd_textures_decode_tile_and_keep_their_meaning() {
         let water = load_texture(WATER_NORMAL).unwrap();
         let clouds = load_texture(CLOUD_SHADE).unwrap();
@@ -368,6 +376,17 @@ mod tests {
             (sun + (px[0] > 184) as u32, shade + (px[0] < 184) as u32)
         });
         assert!(sun > 0 && shade > 0, "sun {sun}, shade {shade}");
+    }
+
+    #[test]
+    fn no_camera_maps_the_palette_to_film_tones() {
+        let mut app = App::new();
+        app.add_observer(keep_palette_colors);
+        let camera = app.world_mut().spawn(Camera3d::default()).id();
+        app.update();
+        let seen = app.world().entity(camera);
+        assert_eq!(seen.get::<Tonemapping>(), Some(&Tonemapping::None));
+        assert_eq!(seen.get::<DebandDither>(), Some(&DebandDither::Disabled));
     }
 
     #[test]

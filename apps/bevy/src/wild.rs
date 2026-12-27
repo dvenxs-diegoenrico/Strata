@@ -8,15 +8,14 @@
 use bevy::prelude::*;
 use strata_sim::terrain::{hex_distance, Freshwater, Terrain};
 
-use crate::dressing::{self, Coat, Piece};
+use crate::dressing::troupe::Stage;
+use crate::dressing::{Coat, Company, Moment, Piece};
 use crate::kit::motion;
 use crate::kit::wild::DROP;
-use crate::look::ToonMaterial;
 use crate::relief::{self, scatter};
 use crate::scenery::{self, Point};
 use crate::seasons::{Climate, Season};
 use crate::sim::Sim;
-use crate::{relief_mesh, Paints};
 
 /// A town's bridge is on the river tile nearest its hall, no farther than this.
 pub const BRIDGE_REACH: i32 = 4;
@@ -291,8 +290,8 @@ pub fn pieces(terrain: &Terrain, climate: &Climate) -> Vec<Piece> {
     out
 }
 
-/// Marks the mesh of the wild.
-#[derive(Component)]
+/// Marks each thing of the wild.
+#[derive(Component, Clone)]
 pub struct Wild;
 
 pub struct WildPlugin;
@@ -305,67 +304,37 @@ impl Plugin for WildPlugin {
 
 #[derive(Default)]
 struct Kept {
+    moment: Option<Moment>,
     key: Option<(u32, Climate)>,
-    pieces: Vec<Piece>,
-    step: Option<u32>,
+    company: Company,
 }
 
-#[allow(clippy::too_many_arguments)]
-fn show(
-    mut commands: Commands,
-    sim: Res<Sim>,
-    time: Res<Time>,
-    paints: Option<Res<Paints>>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ToonMaterial>>,
-    shown: Query<&Mesh3d, With<Wild>>,
-    mut kept: Local<Kept>,
-) {
-    let Some(paints) = paints else {
-        return;
-    };
+fn show(mut stage: Stage, sim: Res<Sim>, mut kept: Local<Kept>) {
     let world = sim.world();
-    let Some(campaign) = world.campaign() else {
+    let (Some(campaign), true) = (world.campaign(), stage.paints.is_some()) else {
         return;
     };
+    let kept = &mut *kept;
+    kept.company.work(&mut stage);
+    let seconds = crate::people::stepped(stage.time.elapsed_secs());
+    let moment = (sim.generation(), campaign.day(), motion::step_at(seconds));
+    if kept.moment.replace(moment) == Some(moment) {
+        return;
+    }
+    let terrain = campaign.terrain();
     let key = (sim.generation(), Climate::of(world));
-    let fresh = kept.key.as_ref() != Some(&key);
-    if fresh {
-        let terrain = campaign.terrain();
-        kept.pieces = dressing::settled(terrain, &pieces(terrain, &key.1));
+    if kept.key.as_ref() != Some(&key) {
+        let pieces = pieces(terrain, &key.1);
+        kept.company.set(&mut stage, terrain, key.1.season, &pieces);
         kept.key = Some(key);
     }
-    let seconds = crate::people::stepped(time.elapsed_secs());
-    let step = motion::step_at(seconds);
-    if !fresh && kept.step == Some(step) {
-        return;
-    }
-    kept.step = Some(step);
-    let palette = &paints.0;
-    let built = dressing::mesh_at(palette, &kept.pieces, Some(step), seconds);
-    if let Ok(handle) = shown.single() {
-        if let Some(mut mesh) = meshes.get_mut(&handle.0) {
-            *mesh = relief_mesh(built);
-        }
-        return;
-    }
-    if built.positions.is_empty() {
-        return;
-    }
-    let cool = palette.get("muted_blue").unwrap_or(palette.ink);
-    let snow = palette.get("water_foam").unwrap_or(palette.ink);
-    let material = ToonMaterial::new(Vec4::ONE, palette.ink, cool).with_snow(snow);
-    commands.spawn((
-        Wild,
-        Mesh3d(meshes.add(relief_mesh(built))),
-        MeshMaterial3d(materials.add(material)),
-        Transform::default(),
-    ));
+    kept.company.draw(&mut stage, &Wild, terrain, seconds);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dressing;
     use crate::kit::find;
     use crate::palette::Palette;
     use std::collections::BTreeMap;

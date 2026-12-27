@@ -574,9 +574,11 @@ fn market(b: &mut Builder) {
     // Lanterns hang from the beams, and the scale stands on a counter.
     let (iron, glow) = (b.color("rock_dark"), b.color("pale_gold"));
     for x in [-0.07, 0.07] {
-        b.beam([x, height, 0.09], [x, height - 0.02, 0.09], 0.0018, iron);
+        // It swings from its hook, each in its own time.
+        let z = 0.09 + 0.004 * b.wave(x * 4.0);
+        b.beam([x, height, 0.09], [x, height - 0.02, z], 0.0018, iron);
         b.block(
-            [x, height - 0.034, 0.09],
+            [x, height - 0.034, z],
             0.0,
             [0.008, 0.014, 0.008],
             glow,
@@ -1042,6 +1044,27 @@ fn lighthouse(b: &mut Builder) {
         lamp,
         FRAC_PI_8,
     );
+    // The mirror goes round behind the glass: a bright pane that travels from face to face.
+    let glare = b.color("bone");
+    let a = b.phase() * std::f32::consts::TAU + FRAC_PI_2;
+    let (s, c) = a.sin_cos();
+    let pane = |side: f32, y: f32| -> Point {
+        [
+            0.0308 * c - side * 0.012 * s,
+            head + y,
+            0.0308 * s + side * 0.012 * c,
+        ]
+    };
+    b.face(
+        &[
+            pane(-1.0, 0.018),
+            pane(1.0, 0.018),
+            pane(1.0, 0.052),
+            pane(-1.0, 0.052),
+        ],
+        glare,
+        [0.0, head + 0.035, 0.0],
+    );
     b.cone([0.0, head + 0.057, 0.0], 0.04, 0.04, 8, cap, FRAC_PI_8);
     b.beam(
         [0.0, head + 0.09, 0.0],
@@ -1092,7 +1115,11 @@ fn watchtower(b: &mut Builder) {
         b,
         &[
             [pole[0], pole[1] + 0.088, pole[2]],
-            [pole[0] - 0.065, pole[1] + 0.07, pole[2]],
+            [
+                pole[0] - 0.065,
+                pole[1] + 0.07 + 0.008 * b.wave(0.2),
+                pole[2] + 0.014 * b.wave(0.0),
+            ],
             [pole[0], pole[1] + 0.05, pole[2]],
         ],
         flag,

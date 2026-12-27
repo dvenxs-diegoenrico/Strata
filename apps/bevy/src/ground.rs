@@ -394,19 +394,32 @@ pub fn found(
     if part.positions.is_empty() {
         return;
     }
-    let corners_at = |inset: f32| under(span, at, yaw, inset * scale);
+    let raised = bed(into, terrain, span, at, yaw, scale, earth);
+    crate::kit::place_scaled(into, part, raised, yaw, scale);
+}
+
+/// The footing of a building without the building, and where its floor is: for one whose drawing
+/// is shared with its neighbours, whatever the slope each of them stands on.
+pub fn bed(
+    into: &mut ReliefMesh,
+    terrain: &Terrain,
+    span: (Point, Point),
+    at: Point,
+    yaw: f32,
+    scale: f32,
+    earth: [f32; 4],
+) -> Point {
     let flat = relief::ground_at(terrain, at[0], at[2]);
     let top = floor(terrain, span, at, yaw, scale);
     // The footing is under the walls, not the eaves: as wide as the roof it would be a terrace.
-    let corners = corners_at(0.8);
+    let corners = under(span, at, yaw, 0.8 * scale);
     let bottom = corners
         .iter()
         .fold(top, |a, p| a.min(level(terrain, p[0], p[1])));
-    let raised = [at[0], at[1] - flat + top, at[2]];
     if top - bottom > 0.004 {
         footing(into, corners, top, bottom - 0.01, earth);
     }
-    crate::kit::place_scaled(into, part, raised, yaw, scale);
+    [at[0], at[1] - flat + top, at[2]]
 }
 
 fn footing(into: &mut ReliefMesh, corners: [[f32; 2]; 4], top: f32, bottom: f32, color: [f32; 4]) {

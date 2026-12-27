@@ -27,6 +27,12 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - `apps/bevy` the game (Bevy, default member since part 7 of `docs/BEVY_PORT.md`); it runs the same sim
   through `CampaignOptions::GAME`, its panels come from `packages/panels`. Its CI job is separate (tests,
   one software-GPU frame and the browser build); the rust job excludes it.
+  Keep it light: never one mesh for the whole island, and nothing rebuilt per drawing. Things are entities that share shapes made
+  once, on demand (`library.rs`: `Library`, `Cast`, `Copy`; `Gaze` says what is near enough to move): plants `woods.rs`, houses
+  `streets.rs`, dressing/wild/yards/crisis `dressing/troupe.rs`; far shapes are generated (`coarse.rs`). The ground is cut in squares
+  with three details and repainted in the background (`chunks.rs`). Vertices are quantized in `pack.rs`. Shipped builds use the
+  `dist`/`web` profiles, `packages/inventory` (an empty stand-in that lets Bevy's unused reflection go) and only the sprites
+  `apps/bevy/build.rs` picks (add new sprite families there). Measure with `cargo run --release -p strata-bevy --example medir -- [years] [distance]`.
   The view has one look per era (`kit/forms.rs`, look = era index 0-6; the kit's own `building_`/`prop_` models are look 1):
   whatever a town draws needs a form in every era or a reason in `TIMELESS`, and a test enforces it. `--era 1-7` previews one.
   Rule: nothing a town draws is left behind by its era. Every building and object the view sets down has a form per later

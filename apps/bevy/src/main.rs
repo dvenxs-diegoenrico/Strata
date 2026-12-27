@@ -19,6 +19,7 @@ use bevy::prelude::*;
 use bevy::render::view::screenshot::{save_to_disk, Screenshot, ScreenshotCaptured};
 use strata_bevy::camera::Orbit;
 use strata_bevy::catalog::{CatalogPlugin, Step, View};
+use strata_bevy::chunks;
 use strata_bevy::crisis::{CrisisPlugin, Preview, Signs};
 use strata_bevy::dressing::DressingPlugin;
 use strata_bevy::game::Game;
@@ -402,9 +403,14 @@ fn capture_frame(
     mut cameras: Query<&mut Orbit>,
     mut exit: MessageWriter<AppExit>,
     mut step: Option<ResMut<Step>>,
+    island: Option<Res<chunks::Island>>,
     mut frame: Local<u32>,
 ) {
     *frame += 1;
+    // The picture waits for what is still being drawn behind the scenes (`chunks`).
+    if *frame + 3 == capture.frames && island.is_some_and(|island| !island.is_done()) {
+        *frame -= 1;
+    }
     if std::mem::take(&mut capture.charters) {
         let options = strata_sim::campaign::CampaignOptions {
             charters: true,

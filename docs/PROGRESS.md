@@ -45,6 +45,129 @@ podría hacerse pueblo» no llegó a actuar en las semillas 42 y 7: el veredicto
 
 **Siguiente.** Que Diego lo pruebe; después, los tres asientos (vivir, gobernar, mirar) y las alertas.
 
+## Nadie se queda como una estatua (2026-12-27)
+
+**Por qué.** El usuario pidió seguir puliendo modelos y animaciones. Al mirar los bucles de cerca, casi todas las poses de la gente eran
+un solo dibujo, los objetos finos (mangos, juncos, farolas) eran solo tinta negra, y tres plantas seguían siendo bultos con palos.
+
+**Construido** (solo vista; la simulación no cambia):
+- **Gestos** (`kit/gestures.rs`): comer, llorar, discutir, celebrar, rezar, leer, comprar, estar enfermo, descansar y dormir son bucles de
+  dibujos sostenidos. El cuerpo se dobla por la cintura y la cabeza se inclina y gira. En la isla, quien está quieto mira a los lados y
+  parpadea, quien escucha asiente y quien habla mueve la mano; cada cual va a su ritmo.
+- **Herramientas**: el golpe lleva la espalda detrás y depende de por dónde se agarra. La azada llega al suelo, el martillo a la altura del
+  cinturón, la lanza se clava al frente y la caña se lanza, con el sedal siempre colgando hacia abajo.
+- **Tinta fina** (`toon.wesl`, `press`): en lo que apenas es más ancho que la pluma, el contorno aprieta menos y deja ver el color.
+- **Plantas rehechas**: matorral, juncos y flores, con hojas de hierba plegadas que se arquean, espadañas y flores de cinco pétalos.
+  Las hojas de una mata nacen del mismo punto, así que de lejos se simplifican como una sola cosa.
+- **Se mueven también** las llamas del brasero, el toldo del puesto, el cubo del pozo, los faroles del mercado, la bandera de la torre de vigía
+  y la luz del faro. La capucha ya no parece tener un agujero, y la enferma y la doliente andan encorvadas.
+
+**Medido** (`--example medir -- 30 5`): 2,73 ms por dibujo y 64 MB en la tarjeta, igual que en la ronda anterior («Cada forma se hace una vez»).
+
+**Pruebas.** Una nueva: ningún gesto es una estatua ni da un salto al cerrar su bucle. Las que ya había encontraron una lanza que se
+hundía en el suelo y unos juncos que de lejos no se aligeraban; se corrigieron los modelos, no las pruebas.
+
+**Preguntas abiertas.** Sin probar en una tarjeta gráfica real. Siguen quietos el carro, las farolas y la campana de la capilla.
+
+## ¿Acaban en hambruna las partidas de 200 años? No; el hambre es de los fundadores (2026-12-27)
+
+**Pregunta.** Con indexación y clima, 2 de 24 partidas de 200 años acababan en hambruna y antes ninguna. ¿Era real?
+
+**Respuesta** (100 semillas, mapa del juego, 200 años; `strata-audit --seeds 100 --years 200 --rules all`, y lo mismo sin
+`climate`). No: era una muestra pequeña.
+
+| Final (‰) | Reglas de hoy | Sin ciclos del clima |
+|---|---|---|
+| Continuidad | 800 | 780 |
+| Guerra civil | 100 | 110 |
+| Ciclo de motines | 80 | 100 |
+| Hambruna | 10 | 10 |
+| Destitución | 10 | 0 |
+
+Población mediana 2880 y 2890; la peor de las 100 acaba con 1653. El clima no mata más de hambre por persona y año (24
+semillas, por tramos de 25 años: 9,8 frente a 9,7 por mil al principio, 0,5 frente a 0,5 al final).
+
+**Lo que sí es grande: el hambre de los fundadores.** En los primeros 25 años, en más de una cuarta parte de los años-pueblo
+muere de hambre el 1 % de la gente o más, casi nunca en sequía y con unos 200 días de grano en el granero (mediana). Desde
+el año 100 es veinte veces más raro. Son hogares que no pueden pagar el pan, no pueblos sin grano. En los cinco primeros años
+mueren así unos 120 de los 1100 fundadores por partida: 106 no podían pagar y 14 no tenían grano que comprar. Los primeros
+25 años suman un tercio de todas las muertes por hambre de dos siglos.
+
+**Siguiente (propuesta).** Mirar por qué los primeros hogares se quedan sin monedas y qué ayuda había en una colonia nueva.
+
+## Cada forma se hace una vez: menos tirones y menos memoria (2026-12-27)
+
+**Por qué.** El usuario pidió generación procedural de mallas, cuantización y *tree shaking* en todos los gráficos, para quitar
+tirones y memoria. Medido antes (`docs/medidas_antes.txt`): 126 ms de procesador por dibujo (hay uno cada 83 ms), 488 MB de
+mallas en la tarjeta y otros tantos en memoria, y 2,5 GB reenviados por segundo, porque los bosques, los animales, los objetos y
+los talleres eran mallas de toda la isla rehechas doce veces por segundo.
+
+**Construido** (solo vista; la simulación no cambia). Se unió con la rama de las parcelas (la entrada siguiente): de ella quedan
+el sol, el espejo y el sombreador; `parcels.rs`, `stirring.rs` y `repaint.rs` se sustituyen por lo de abajo.
+- **Formas a petición** (`library.rs`): cada planta, casa, animal u objeto es una entidad que comparte una forma hecha la primera
+  vez que hace falta. Moverse es cambiar de dibujo o de sitio, sin rehacer ni reenviar nada. Solo se mueve lo que la cámara tiene
+  cerca, y nada desde más de 34 de distancia. Al llegar a un pueblo, las formas que faltan se hacen unas pocas por cuadro.
+- **Lejos, más sencillas** (`coarse.rs`): generadas del propio modelo, parte a parte. Con celdas demasiado grandes los árboles
+  perdían las puntas claras; se afinaron hasta recuperarlas, y apenas cuesta.
+- **Suelo en cuadros** (`chunks.rs`): 5,3 unidades de lado y tres detalles sin grietas. Al cambiar la estación se repintan solo los
+  cuadros que cambian, en segundo plano, y la estación anterior sigue en pantalla hasta que están todos.
+- **Cuantización** (`pack.rs`): 24 bytes por vértice en lugar de 40, y 32 en lugar de 56 en el suelo, sin repetidos y sin copia en
+  memoria. Las posiciones siguen en 32 bits: Bevy 0.20.1 pierde los límites de una malla con posiciones comprimidas que no guarda
+  copia, y no podría descartarla fuera de vista. Una prueba avisará cuando se arregle.
+- **Solo lo que se usa**: perfiles `dist` y `web`, Bevy función por función, un `inventory` vacío (`packages/inventory`) para que el
+  enlazador quite la reflexión que nadie consulta, y `build.rs` mete en el juego solo el arte que lee.
+
+**Medido** (`--example medir`, año 30, distancia 5, sin tarjeta gráfica; `docs/medidas_despues.txt`). El año 30 no es la misma historia
+antes y después, porque entre medias entró la dieta (842 y 778 habitantes):
+
+| | Antes | Solo parcelas | Ahora |
+|---|---|---|---|
+| Procesador por dibujo | 126 ms | 50 ms | 2,7 ms |
+| Reenviado por segundo | 2490 MB | 638 MB | 1,3 MB |
+| Mallas en la tarjeta | 488 MB | 244 MB | 63 MB |
+| Mallas en memoria | 488 MB | 244 MB | 0,1 MB |
+| Máximo del proceso al medir | 1,68 GB | 2,03 GB | 0,51 GB |
+
+Programa de escritorio: 169 → 42 MB. Versión web: 37 → 23 MB (4,7 MB comprimida con brotli), medido antes de unir las ramas.
+
+**Pruebas cambiadas** (misma promesa, otra forma de mirar): la del relieve único cuenta cada cuadro y detalle una vez; las del
+relieve leen los cuadros que se envían; las del viento, el humo, las gaviotas y los talleres leen las copias y no la malla unida; dos
+de movimiento miran desde 34, lo más alto desde donde algo se mueve, y no desde la isla entera. La del cambio de estación en segundo
+plano se reescribió para los cuadros nuevos. La de los talleres cuenta triángulos y no vértices: al empaquetar, los repetidos se guardan
+una vez, y contaba 3280 donde la forma sin empaquetar tiene 3520.
+
+**Preguntas abiertas.** Sin probar en una tarjeta gráfica real. Dejar que Bevy comprima las posiciones cuando lo arregle. Hay
+modelos que solo enseña el catálogo (unos 80 KB en total): quitarlos no ahorra nada apreciable y se quedan.
+
+## Los gráficos vuelven a ir ligeros (2026-12-27)
+
+**Por qué.** Desde los materiales, el espejo del mar y el cielo, cada cuadro tardaba varias veces más. Medido quitando piezas
+una a una, lo caro no eran los efectos sino la geometría: la isla son unos 9 millones de vértices sueltos en cuatro mallas de
+una pieza (solo los árboles, 3,5), así que nada quedaba fuera de vista, y se dibujaba entera para la cámara, para su
+profundidad, para el espejo y para cuatro mapas de sombra de cada una de las dos. Además, los árboles, los animales y el
+atrezo de toda la isla se rehacían y se volvían a subir doce veces por segundo.
+
+**Construido** (solo vista; la simulación no cambia):
+- `parcels.rs`: tierra, agua, casas y árboles en parcelas de 16 unidades. Solo se dibujan las que se ven, comparten vértices (los
+  árboles pasan de 3,5 a 1,1 millones) y cada una tiene una versión gruesa que entra a partir de 40 de distancia, donde el
+  detalle que pierde ronda el píxel de arte. La gruesa se hace con tierra y agua juntas: por separado, la orilla se abría.
+- `stirring.rs`: atrezo y parajes por cuadros; solo se rehace el que cambia y solo se mueven los cercanos al foco. A más de
+  34 de distancia nada se mece: el movimiento sería menor que un píxel.
+- `sun.rs`: tres mapas de sombra en vez de cuatro, con el alcance según la distancia de la cámara; el espejo tiene su propio sol,
+  sin sombras. En `toon.wesl` el reflejo no calcula niebla, grano ni sombras, y la penumbra se omite si es menor que un píxel.
+- `repaint.rs`: al cambiar la estación o las casas, lo nuevo se prepara en segundo plano y lo anterior sigue en pantalla hasta
+  entonces; al empezar solo se espera la versión gruesa. Un encargo que espera conserva su turno, o a toda velocidad
+  nunca se acabaría. En el navegador, que no tiene hilos, son pasos sueltos con cuadros entre medias.
+
+**Medido** (sin tarjeta gráfica, ventana de 1280, mediana por cuadro, las dos versiones alternadas en la misma máquina; antes →
+después): isla entera 4,73 → 0,74 s; calle (14) 3,06 → 0,81 s; pueblo (34) 3,58 → 1,33 s; pueblo (45) 4,17 → 0,65 s. El parón
+al cambiar de estación, 1,6 s → 3 ms en el hilo principal. En una tarjeta gráfica real no se ha medido: aquí no hay ninguna.
+
+**Cambio de una prueba.** `the_app_spawns_one_island...` buscaba la malla única del relieve; ahora suma sus parcelas y exige
+además que solo se vea uno de los dos niveles de detalle.
+
+**Preguntas abiertas.** El tramo más caro es justo antes de los 40 de distancia. En el navegador un paso de repintado aún puede notarse.
+
 ## Dieta: lo que se come cambia la salud y la talla (capa `diet`, bandera 28)
 
 **Por qué.** Cuarto y último paso del modelo biológico pedido por el usuario (DESIGN §4.1). Toda ración era la misma

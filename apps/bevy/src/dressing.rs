@@ -8,15 +8,17 @@ use strata_sim::campaign::AnimalKind;
 use strata_sim::demo_world::MAX_TOWNS;
 use strata_sim::terrain::Terrain;
 
+use crate::ground::Shape;
 use crate::kit::forms::in_look;
 use crate::kit::{self, motion};
-use crate::look::ToonMaterial;
 use crate::palette::Palette;
 use crate::relief::{self, scatter, ReliefMesh};
 use crate::scenery::{self, Houses, Point, Stock, HOUSES_PER_TILE};
 use crate::seasons::{Climate, Season};
 use crate::sim::Sim;
-use crate::{relief_mesh, Paints};
+
+pub mod troupe;
+use troupe::{matte, Form, Pose, Stage, Stand, Troupe};
 
 /// One thing set down: which model, where, turned how, and where in its loop it starts.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -33,7 +35,7 @@ pub struct Piece {
 }
 
 /// The coat of an animal at its age.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Coat {
     #[default]
     Grown,
@@ -619,7 +621,10 @@ pub fn walking(piece: &Piece, seconds: f32) -> bool {
 
 /// The pieces moved from their flat tiles onto the land as it really lies.
 pub fn settled(terrain: &Terrain, pieces: &[Piece]) -> Vec<Piece> {
-    let shape = crate::ground::Shape::of(terrain);
+    settled_on(terrain, &Shape::of(terrain), pieces)
+}
+
+fn settled_on(terrain: &Terrain, shape: &Shape, pieces: &[Piece]) -> Vec<Piece> {
     pieces
         .iter()
         .map(|piece| Piece {
@@ -634,6 +639,34 @@ pub fn mesh_at(palette: &Palette, pieces: &[Piece], step: Option<u32>, seconds: 
     mesh_on(palette, pieces, step, seconds, None)
 }
 
+/// Which drawing of its loop a piece shows at a moment, `step` being the island's.
+fn drawing(piece: &Piece, step: u32, seconds: f32) -> u32 {
+    // An animal on the move is drawn walking; stopped, at what it does standing.
+    let gait = if walking(piece, seconds) {
+        motion::WALKING
+    } else {
+        0
+    };
+    // Standing, each kind goes through its loop at its own pace (`animals::tempo`).
+    let pace = kit::animals::tempo(piece.model);
+    let step = if gait == 0 && seconds != 0.0 && pace != 1.0 {
+        (seconds * motion::PER_SECOND * pace) as u32
+    } else {
+        step
+    };
+    ((step + piece.beat) % motion::STEPS) | gait
+}
+
+/// Where a piece is at a moment and how it is turned: an animal that has left its spot stands
+/// on the land where it has got to.
+fn whereabouts(piece: &Piece, seconds: f32, land: Option<(&Terrain, &Shape)>) -> (Point, f32) {
+    let (mut at, yaw) = strayed(piece, seconds);
+    if let Some((terrain, shape)) = land.filter(|_| at != piece.at) {
+        at = shape.stand(terrain, at);
+    }
+    (at, yaw)
+}
+
 /// `mesh_at`, with the animals that wander walking on the land instead of keeping the height
 /// they set out from.
 pub fn mesh_on(
@@ -643,43 +676,90 @@ pub fn mesh_on(
     seconds: f32,
     land: Option<&Terrain>,
 ) -> ReliefMesh {
-    let land = land.map(|terrain| (terrain, crate::ground::Shape::of(terrain)));
+    let land = land.map(|terrain| (terrain, Shape::of(terrain)));
     let mut stock = Stock::new(palette);
     let mut out = ReliefMesh::default();
     for piece in pieces {
-        // An animal on the move is drawn walking; stopped, at what it does standing.
-        let gait = if walking(piece, seconds) {
-            motion::WALKING
-        } else {
-            0
-        };
-        // Standing, each kind goes through its loop at its own pace (`animals::tempo`).
-        let pace = kit::animals::tempo(piece.model);
-        let at_step = step.map(|step| {
-            let step = if gait == 0 && seconds != 0.0 && pace != 1.0 {
-                (seconds * motion::PER_SECOND * pace) as u32
-            } else {
-                step
-            };
-            ((step + piece.beat) % motion::STEPS) | gait
-        });
+        let step = step.map(|step| drawing(piece, step, seconds));
         let life = match piece.coat {
-            Coat::Worn(wear) => (crate::kit::stages::PARTS, wear),
-            _ => (crate::kit::stages::PARTS, 0),
+            Coat::Worn(wear) => (kit::stages::PARTS, wear),
+            _ => (kit::stages::PARTS, 0),
         };
         let (key, paints) = (piece.coat.key(), piece.coat.paints());
-        let mesh = stock.get_life(piece.model, key, paints, at_step, life);
-        let (mut at, yaw) = strayed(piece, seconds);
-        if let Some((terrain, shape)) = land.as_ref().filter(|_| at != piece.at) {
-            at = shape.stand(terrain, at);
-        }
+        let mesh = stock.get_life(piece.model, key, paints, step, life);
+        let land = land.as_ref().map(|(terrain, shape)| (*terrain, shape));
+        let (at, yaw) = whereabouts(piece, seconds, land);
         kit::place_scaled(&mut out, mesh, at, yaw, piece.scale);
     }
     out
 }
 
-/// Marks the mesh of the set dressing.
-#[derive(Component)]
+/// The pieces of the island on show, each a copy of a shape of the library.
+#[derive(Default)]
+pub(crate) struct Company {
+    troupe: Troupe,
+    pieces: Vec<Piece>,
+    land: Option<Shape>,
+}
+
+impl Company {
+    /// Sets down these pieces, as `pieces` gives them, on the land as it really lies.
+    pub(crate) fn set(
+        &mut self,
+        stage: &mut Stage,
+        terrain: &Terrain,
+        season: Season,
+        pieces: &[Piece],
+    ) {
+        let land = Shape::of(terrain);
+        self.pieces = settled_on(terrain, &land, pieces);
+        self.land = Some(land);
+        self.troupe.dye(stage, season, matte);
+        let stand = |piece: &Piece| Stand {
+            form: Form::new(piece.model, piece.coat, (kit::stages::PARTS, 0), true),
+            at: piece.at,
+            yaw: piece.yaw,
+            scale: piece.scale,
+            beat: piece.beat,
+        };
+        self.troupe
+            .set(stage, self.pieces.iter().map(stand).collect());
+    }
+
+    /// Shows them at a moment, with the animals where they have wandered to.
+    pub(crate) fn draw<K: Component + Clone>(
+        &mut self,
+        stage: &mut Stage,
+        kind: &K,
+        terrain: &Terrain,
+        seconds: f32,
+    ) {
+        let step = motion::step_at(seconds);
+        let land = self.land.as_ref().map(|shape| (terrain, shape));
+        let pieces = &self.pieces;
+        self.troupe.draw(stage, kind, |n, _| {
+            let piece = &pieces[n];
+            let (at, yaw) = whereabouts(piece, seconds, land);
+            Pose {
+                step: drawing(piece, step, seconds),
+                at,
+                yaw,
+            }
+        });
+    }
+
+    /// The work of every frame: `Troupe::work`.
+    pub(crate) fn work(&mut self, stage: &mut Stage) {
+        self.troupe.work(stage);
+    }
+}
+
+/// When the view last looked at the island: which game, what day and at which drawing. Between
+/// two drawings nothing it shows can change.
+pub(crate) type Moment = (u32, u32, u32);
+
+/// Marks each thing of the set dressing.
+#[derive(Component, Clone)]
 pub struct Dressing;
 
 pub struct DressingPlugin;
@@ -692,68 +772,33 @@ impl Plugin for DressingPlugin {
 
 #[derive(Default)]
 struct Kept {
+    moment: Option<Moment>,
     key: Option<(Houses, u32, Climate, Scene)>,
-    pieces: Vec<Piece>,
-    step: Option<u32>,
+    company: Company,
 }
 
-#[allow(clippy::too_many_arguments)]
-fn dress(
-    mut commands: Commands,
-    sim: Res<Sim>,
-    time: Res<Time>,
-    paints: Option<Res<Paints>>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ToonMaterial>>,
-    dressed: Query<&Mesh3d, With<Dressing>>,
-    mut kept: Local<Kept>,
-) {
-    let Some(paints) = paints else {
-        return;
-    };
+fn dress(mut stage: Stage, sim: Res<Sim>, mut kept: Local<Kept>) {
     let world = sim.world();
-    let Some(campaign) = world.campaign() else {
+    let (Some(campaign), true) = (world.campaign(), stage.paints.is_some()) else {
         return;
     };
+    let kept = &mut *kept;
+    kept.company.work(&mut stage);
+    let seconds = crate::people::stepped(stage.time.elapsed_secs());
+    let moment = (sim.generation(), campaign.day(), motion::step_at(seconds));
+    if kept.moment.replace(moment) == Some(moment) {
+        return;
+    }
+    let terrain = campaign.terrain();
     let (houses, climate, scene) = (Houses::of(world), Climate::of(world), Scene::of(world));
     let key = (houses, sim.generation(), climate, scene);
-    let fresh = kept.key.as_ref() != Some(&key);
-    if fresh {
-        let terrain = campaign.terrain();
-        kept.pieces = settled(terrain, &pieces(terrain, &climate, &houses, &scene));
+    if kept.key.as_ref() != Some(&key) {
+        let pieces = pieces(terrain, &climate, &houses, &scene);
+        kept.company
+            .set(&mut stage, terrain, climate.season, &pieces);
         kept.key = Some(key);
     }
-    let step = motion::step_at(crate::people::stepped(time.elapsed_secs()));
-    if !fresh && kept.step == Some(step) {
-        return;
-    }
-    kept.step = Some(step);
-    let palette = &paints.0;
-    let built = mesh_on(
-        palette,
-        &kept.pieces,
-        Some(step),
-        crate::people::stepped(time.elapsed_secs()),
-        sim.world().campaign().map(|campaign| campaign.terrain()),
-    );
-    if let Ok(handle) = dressed.single() {
-        if let Some(mut mesh) = meshes.get_mut(&handle.0) {
-            *mesh = relief_mesh(built);
-        }
-        return;
-    }
-    if built.positions.is_empty() {
-        return;
-    }
-    let cool = palette.get("muted_blue").unwrap_or(palette.ink);
-    let snow = palette.get("water_foam").unwrap_or(palette.ink);
-    let material = ToonMaterial::new(Vec4::ONE, palette.ink, cool).with_snow(snow);
-    commands.spawn((
-        Dressing,
-        Mesh3d(meshes.add(relief_mesh(built))),
-        MeshMaterial3d(materials.add(material)),
-        Transform::default(),
-    ));
+    kept.company.draw(&mut stage, &Dressing, terrain, seconds);
 }
 
 #[cfg(test)]

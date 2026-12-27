@@ -8,14 +8,15 @@ use bevy::prelude::*;
 use strata_sim::demo_world::{World, MAX_TOWNS};
 use strata_sim::terrain::Terrain;
 
-use crate::kit::{self, motion};
+use crate::dressing::troupe::{Form, Pose, Stage, Stand, Troupe};
+use crate::dressing::{Coat, Moment};
+use crate::kit::{self, motion, stages};
 use crate::look::ToonMaterial;
 use crate::palette::Palette;
 use crate::relief::ReliefMesh;
 use crate::scenery::{self, Houses, Point, HOUSES_PER_TILE};
 use crate::seasons::Climate;
 use crate::sim::Sim;
-use crate::{relief_mesh, Paints};
 
 /// What a town shows of its troubles.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -136,6 +137,28 @@ pub fn spots(
     free
 }
 
+/// Every sign of every town: which model, where on the land, and turned how.
+pub fn signs(
+    terrain: &Terrain,
+    climate: &Climate,
+    houses: &Houses,
+    crises: &Crises,
+) -> Vec<(&'static str, Point, f32)> {
+    let mut out = Vec::new();
+    for town in 0..MAX_TOWNS.min(terrain.towns.len()) {
+        if !climate.settled[town] {
+            continue;
+        }
+        let ids = crises.0[town].models();
+        let places = spots(terrain, climate, houses, town, ids.len());
+        for (id, (at, yaw)) in ids.into_iter().zip(places) {
+            let model = kit::forms::in_look(id, houses.land[town]);
+            out.push((model, crate::ground::settle(terrain, at), yaw));
+        }
+    }
+    out
+}
+
 /// Every sign of every town as one mesh, at one drawing of the models' loops.
 pub fn mesh(
     terrain: &Terrain,
@@ -146,22 +169,15 @@ pub fn mesh(
     step: Option<u32>,
 ) -> ReliefMesh {
     let mut out = ReliefMesh::default();
-    for town in 0..MAX_TOWNS.min(terrain.towns.len()) {
-        if !climate.settled[town] {
+    for (id, at, yaw) in signs(terrain, climate, houses, crises) {
+        let Some(model) = kit::find(id) else {
             continue;
-        }
-        let ids = crises.0[town].models();
-        let places = spots(terrain, climate, houses, town, ids.len());
-        for (id, (at, yaw)) in ids.into_iter().zip(places) {
-            let Some(model) = kit::find(kit::forms::in_look(id, houses.land[town])) else {
-                continue;
-            };
-            let part = match step {
-                Some(step) => motion::build_at(model, palette, step),
-                None => kit::build(model, palette).0,
-            };
-            kit::place(&mut out, &part, crate::ground::settle(terrain, at), yaw);
-        }
+        };
+        let part = match step {
+            Some(step) => motion::build_at(model, palette, step),
+            None => kit::build(model, palette).0,
+        };
+        kit::place(&mut out, &part, at, yaw);
     }
     out
 }
@@ -171,8 +187,8 @@ pub fn mesh(
 #[derive(Resource, Clone, Copy, Debug, Default)]
 pub struct Preview(pub Option<Signs>);
 
-/// Marks the mesh of the signs.
-#[derive(Component)]
+/// Marks each of the signs.
+#[derive(Component, Clone)]
 pub struct CrisisSigns;
 
 pub struct CrisisPlugin;
@@ -184,67 +200,66 @@ impl Plugin for CrisisPlugin {
     }
 }
 
-/// What the mesh on screen was built from: it is built again only when one of these changes.
-type Shown = (Crises, Option<u32>, u32, Houses);
+#[derive(Default)]
+struct Kept {
+    moment: Option<Moment>,
+    /// What the signs on show were set down from.
+    key: Option<(Crises, u32, Houses)>,
+    troupe: Troupe,
+}
 
-#[allow(clippy::too_many_arguments)]
-fn show_signs(
-    mut commands: Commands,
-    sim: Res<Sim>,
-    time: Res<Time>,
-    preview: Res<Preview>,
-    paints: Option<Res<Paints>>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ToonMaterial>>,
-    signs: Query<&Mesh3d, With<CrisisSigns>>,
-    mut shown: Local<Option<Shown>>,
-) {
-    let Some(paints) = paints else {
-        return;
-    };
+fn show_signs(mut stage: Stage, sim: Res<Sim>, preview: Res<Preview>, mut kept: Local<Kept>) {
     let world = sim.world();
-    let Some(campaign) = world.campaign() else {
+    let (Some(campaign), true) = (world.campaign(), stage.paints.is_some()) else {
         return;
     };
+    let kept = &mut *kept;
+    kept.troupe.work(&mut stage);
+    let step = motion::step_at(stage.time.elapsed_secs());
+    let moment = (sim.generation(), campaign.day(), step);
+    if kept.moment.replace(moment) == Some(moment) {
+        return;
+    }
     let crises = match preview.0 {
         Some(signs) => Crises::everywhere(signs),
         None => Crises::of(world),
     };
-    // With nothing to show there is nothing to animate, so the mesh is not rebuilt every step.
-    let step = crises.any().then(|| motion::step_at(time.elapsed_secs()));
-    let houses = Houses::of(world);
-    let now = (crises, step, sim.generation(), houses);
-    if *shown == Some(now) {
+    // A calm island has nothing to set down or to animate.
+    if !crises.any() && kept.troupe.is_empty() {
         return;
     }
-    *shown = Some(now);
-    let palette = &paints.0;
-    let climate = Climate::of(world);
-    let built = relief_mesh(mesh(
-        campaign.terrain(),
-        palette,
-        &climate,
-        &houses,
-        &crises,
+    let key = (crises, sim.generation(), Houses::of(world));
+    if kept.key.as_ref() != Some(&key) {
+        let climate = Climate::of(world);
+        let stands = signs(campaign.terrain(), &climate, &key.2, &crises)
+            .into_iter()
+            .map(|(model, at, yaw)| Stand {
+                form: Form {
+                    model,
+                    coat: Coat::Grown,
+                    life: (stages::PARTS, 0),
+                    moves: true,
+                    // The kit draws a sign round the spot it marks, not round its own middle.
+                    centred: false,
+                },
+                at,
+                yaw,
+                scale: 1.0,
+                beat: 0,
+            })
+            .collect();
+        kept.troupe.dye(&mut stage, climate.season, |palette| {
+            let cool = palette.get("muted_blue").unwrap_or(palette.ink);
+            ToonMaterial::new(Vec4::ONE, palette.ink, cool).without_snow()
+        });
+        kept.troupe.set(&mut stage, stands);
+        kept.key = Some(key);
+    }
+    kept.troupe.draw(&mut stage, &CrisisSigns, |_, stand| Pose {
         step,
-    ));
-    if let Ok(handle) = signs.single() {
-        if let Some(mut mesh) = meshes.get_mut(&handle.0) {
-            *mesh = built;
-        }
-        return;
-    }
-    if !crises.any() {
-        return;
-    }
-    let cool = palette.get("muted_blue").unwrap_or(palette.ink);
-    let material = ToonMaterial::new(Vec4::ONE, palette.ink, cool).without_snow();
-    commands.spawn((
-        CrisisSigns,
-        Mesh3d(meshes.add(built)),
-        MeshMaterial3d(materials.add(material)),
-        Transform::default(),
-    ));
+        at: stand.at,
+        yaw: stand.yaw,
+    });
 }
 
 #[cfg(test)]

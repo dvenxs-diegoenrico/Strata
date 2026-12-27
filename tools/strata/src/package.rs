@@ -14,6 +14,20 @@ const GAME: &str = "strata-bevy";
 const WORKER: &str = "strata-lab-worker";
 const FONT_LICENSE: &str = "assets/fonts/OFL.txt";
 const WASM: &str = "wasm32-unknown-unknown";
+/// The Cargo profile of what players download (`Cargo.toml`): slower to build, smaller to ship.
+const PROFILE: &str = "dist";
+/// The oldest wasm-opt whose output was seen to start in a browser. Version 108, the one Ubuntu
+/// installs, exports the wrong table and the page stops before the game opens.
+const WASM_OPT: u32 = 134;
+/// What the web build asks of the browser, which `wasm-opt` has to be told.
+const WASM_FEATURES: [&str; 6] = [
+    "--enable-bulk-memory",
+    "--enable-multivalue",
+    "--enable-mutable-globals",
+    "--enable-nontrapping-float-to-int",
+    "--enable-reference-types",
+    "--enable-sign-ext",
+];
 
 #[derive(Deserialize)]
 struct Metadata {
@@ -57,7 +71,7 @@ impl Metadata {
 }
 
 fn build(repo: &Path) -> Result {
-    checked(cargo(repo).args(["build", "--release", "--locked", "-p", GAME]))
+    checked(cargo(repo).args(["build", "--profile", PROFILE, "--locked", "-p", GAME]))
 }
 
 /// The web build: the game for WebAssembly with the small `web` profile, then `wasm-bindgen` makes
@@ -110,6 +124,7 @@ pub fn web(repo: &Path, output: &Path) -> Result {
                     .join(format!("{GAME}.wasm")),
             ),
     )?;
+    optimize(&output.join("strata_bg.wasm"))?;
     for page in ["index.html", "taller.js"] {
         fs::copy(repo.join(APP).join("web").join(page), output.join(page))?;
     }
@@ -136,6 +151,53 @@ pub fn web(repo: &Path, output: &Path) -> Result {
         licenses.join("Atkinson-Hyperlegible-OFL.txt"),
     )?;
     println!("{}", output.canonicalize()?.display());
+    Ok(())
+}
+
+/// The number in "wasm-opt version 134 (version_134)".
+fn wasm_opt_version(text: &str) -> Option<u32> {
+    text.split_whitespace().find_map(|word| word.parse().ok())
+}
+
+/// Passes the module through Binaryen's `wasm-opt` when the machine has it. It is not required: the
+/// game is the same without it, a little larger, and so it stays if this `wasm-opt` cannot read it.
+fn optimize(module: &Path) -> Result {
+    let size = |path: &Path| -> Result<f64> { Ok(fs::metadata(path)?.len() as f64 / 1e6) };
+    let before = size(module)?;
+    let found = Command::new("wasm-opt")
+        .arg("--version")
+        .output()
+        .ok()
+        .and_then(|found| wasm_opt_version(&String::from_utf8_lossy(&found.stdout)));
+    if found.is_none_or(|version| version < WASM_OPT) {
+        println!(
+            "La versión web pesa {before:.1} MB. Con wasm-opt {WASM_OPT} o posterior (del paquete binaryen) pesaría \
+             algo menos; no es necesario."
+        );
+        return Ok(());
+    }
+    println!("wasm-opt está reduciendo la versión web; tarda unos minutos.");
+    let small = module.with_extension("opt");
+    let done = Command::new("wasm-opt")
+        .arg("-Os")
+        .args(WASM_FEATURES)
+        .arg(module)
+        .arg("-o")
+        .arg(&small)
+        .status()?;
+    if done.success() {
+        fs::rename(&small, module)?;
+        println!(
+            "La versión web pasó de {before:.1} a {:.1} MB.",
+            size(module)?
+        );
+    } else {
+        // Nothing half written stays next to the game.
+        let _ = fs::remove_file(&small);
+        println!(
+            "wasm-opt no pudo con esta versión web ({done}); se queda como estaba, {before:.1} MB."
+        );
+    }
     Ok(())
 }
 
@@ -211,7 +273,7 @@ pub fn mac(repo: &Path, output: &Path) -> Result {
     fs::create_dir_all(&licenses)?;
     let executable = contents.join(format!("MacOS/{GAME}"));
     fs::copy(
-        metadata.target_directory.join("release").join(GAME),
+        metadata.target_directory.join(PROFILE).join(GAME),
         &executable,
     )?;
     fs::set_permissions(&executable, fs::Permissions::from_mode(0o755))?;
@@ -268,4 +330,19 @@ fn copy_licenses(package: &Package, licenses: &Path) -> Result {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_old_wasm_opt_is_told_from_a_new_one() {
+        assert_eq!(wasm_opt_version("wasm-opt version 108"), Some(108));
+        assert_eq!(
+            wasm_opt_version("wasm-opt version 134 (version_134)\n"),
+            Some(134)
+        );
+        assert_eq!(wasm_opt_version(""), None);
+    }
 }

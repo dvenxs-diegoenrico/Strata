@@ -6,6 +6,7 @@ use bevy::input::InputPlugin;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use strata_bevy::camera::Orbit;
+use strata_bevy::chunks::{Island, Piece};
 use strata_bevy::game::Game;
 use strata_bevy::panels::Panels;
 use strata_bevy::preview::Preview;
@@ -51,6 +52,18 @@ fn count_of<T: Component>(app: &mut App) -> usize {
     world.query_filtered::<(), With<T>>().iter(world).count()
 }
 
+/// How many islands the relief on the screen makes: it is drawn in squares, each once for every
+/// detail, so an old island left under a new one would show the same square twice.
+fn islands(app: &mut App) -> usize {
+    let world = app.world_mut();
+    let mut pieces = std::collections::BTreeMap::new();
+    let mut found = world.query_filtered::<&Piece, With<Relief>>();
+    for piece in found.iter(world) {
+        *pieces.entry((piece.square, piece.detail)).or_insert(0) += 1;
+    }
+    pieces.into_values().max().unwrap_or(0)
+}
+
 fn carry_out(app: &mut App, order: Order) {
     app.world_mut()
         .resource_scope(|world, mut game: Mut<Game>| {
@@ -76,17 +89,62 @@ fn snapshot(world: &World) -> (u32, usize, u32, u32, Vec<String>) {
 fn the_app_spawns_one_island_one_camera_and_a_relief_mesh() {
     let mut app = app(42);
     app.update();
+    assert_eq!(islands(&mut app), 1);
     let world = app.world_mut();
-    let reliefs = world
-        .query_filtered::<&Mesh3d, With<Relief>>()
+    let near = world
+        .query_filtered::<(&Piece, &Mesh3d), With<Relief>>()
         .iter(world)
-        .map(|mesh| mesh.0.clone())
+        .filter(|(piece, _)| piece.detail == 0)
+        .map(|(_, mesh)| mesh.0.clone())
         .collect::<Vec<_>>();
-    assert_eq!(reliefs.len(), 1);
+    assert!(near.len() > 1, "the island is drawn in squares");
     let meshes = world.resource::<Assets<Mesh>>();
-    let mesh = meshes.get(&reliefs[0]).expect("relief mesh is loaded");
-    assert!(mesh.count_vertices() > 10_000);
+    let vertices: usize = near
+        .iter()
+        .map(|mesh| meshes.get(mesh).expect("relief mesh is loaded"))
+        .map(|mesh| mesh.count_vertices())
+        .sum();
+    assert!(vertices > 10_000);
     assert_eq!(world.query::<&Orbit>().iter(world).count(), 1);
+}
+
+#[test]
+fn a_new_season_is_painted_behind_the_scenes_and_takes_the_place_of_the_last() {
+    let mut app = app(42);
+    app.world_mut().resource_mut::<SimClock>().set_speed(0);
+    app.update();
+    let land = |app: &mut App| {
+        let world = app.world_mut();
+        let mut pieces = world.query_filtered::<(&Piece, &Mesh3d), With<Relief>>();
+        let meshes = world.resource::<Assets<Mesh>>();
+        pieces
+            .iter(world)
+            .map(|(piece, mesh)| {
+                let colors = meshes.get(&mesh.0).unwrap();
+                let colors = colors.attribute(Mesh::ATTRIBUTE_COLOR).unwrap();
+                ((piece.square, piece.detail), colors.get_bytes().to_vec())
+            })
+            .collect::<std::collections::BTreeMap<_, _>>()
+    };
+    let spring = land(&mut app);
+    app.world_mut().resource_mut::<Sim>().skip_days(84);
+    app.update();
+    assert!(!app.world().resource::<Island>().is_done());
+    assert!(
+        land(&mut app) == spring,
+        "the last season waits on the screen"
+    );
+    for _ in 0..20_000 {
+        app.update();
+        if app.world().resource::<Island>().is_done() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(app.world().resource::<Island>().is_done());
+    let summer = land(&mut app);
+    assert!(summer.keys().eq(spring.keys()), "a square for each square");
+    assert!(summer != spring, "painted anew");
 }
 
 #[test]
@@ -320,7 +378,7 @@ fn the_menu_holds_the_world_until_a_new_game_builds_a_fresh_island() {
         1,
         "the old island went away"
     );
-    assert_eq!(count_of::<Relief>(&mut app), 1);
+    assert_eq!(islands(&mut app), 1);
     assert_eq!(
         only_camera(&mut app),
         camera,
@@ -365,7 +423,7 @@ fn the_menu_shows_the_island_of_the_seed_typed_before_a_game_starts() {
     let game = app.world().resource::<Game>();
     assert!(game.title.open && !game.title.started);
     assert_ne!(app.world().resource::<Preview>().summary, summary);
-    assert_eq!(count_of::<Relief>(&mut app), 1);
+    assert_eq!(islands(&mut app), 1);
 
     // Once a game is under way, the seed field only describes the next island.
     carry_out(
@@ -674,19 +732,21 @@ fn a_town_is_seen_to_raise_its_working_buildings() {
     app.add_plugins(yard::YardPlugin);
     app.update();
     app.world_mut().resource_mut::<Game>().founding = false;
-    // How many corners the yards' mesh has as drawn, and as it would be with every building
-    // of the moment finished and new.
+    // How many triangles the yards have as drawn, every building of them together, and as they would have with every
+    // building of the moment finished and new. Not corners: a drawn shape keeps the ones that are alike only once.
     let drawn = |app: &mut App| -> usize {
         let world = app.world_mut();
-        let handle = world
+        let shapes: Vec<_> = world
             .query_filtered::<&Mesh3d, With<YardMesh>>()
             .iter(world)
-            .next()
-            .map(|mesh| mesh.0.clone());
-        handle
-            .and_then(|handle| world.resource::<Assets<Mesh>>().get(&handle))
-            .and_then(|mesh| mesh.attribute(Mesh::ATTRIBUTE_POSITION))
-            .map_or(0, |positions| positions.len())
+            .map(|mesh| mesh.0.clone())
+            .collect();
+        let meshes = world.resource::<Assets<Mesh>>();
+        shapes
+            .iter()
+            .filter_map(|shape| meshes.get(shape)?.indices())
+            .map(|corners| corners.len() / 3)
+            .sum()
     };
     let palette = strata_bevy::palette::Palette::load().unwrap();
     let finished = |app: &App| -> usize {
@@ -701,7 +761,7 @@ fn a_town_is_seen_to_raise_its_working_buildings() {
             &Yards::of(world),
             None,
         );
-        whole.positions.len()
+        whole.indices.len() / 3
     };
     let buildings = |app: &App| -> usize {
         let yards = Yards::of(app.world().resource::<Sim>().world());

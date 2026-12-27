@@ -1,0 +1,27 @@
+año 30 · 778 habitantes · distancia 5
+
+malla                 piezas  vértices   B/vért  MB tarjeta  MB memoria  MB/s enviados
+(guardadas)                0    239402     30.8        7.04        0.00           0.00
+(sin marca)                1         4     38.0        0.00        0.00           0.00
+barcos y gaviotas         10      1660     29.6        0.05        0.00           0.00
+bosques                  847     32840     29.6        0.93        0.00           0.00
+casas                    163     14503     28.6        0.40        0.00           0.00
+enseres y animales       163     55061     30.7        1.61        0.00           0.00
+gente                      1      2532     46.0        0.11        0.11           1.33
+humo                      24      2264     29.2        0.06        0.00           0.00
+mar                      576    123575     40.5        4.77        0.00           0.00
+obras y corrales          39      8098     29.5        0.23        0.00           0.00
+parajes                  457     15583     29.3        0.44        0.00           0.00
+relieve                  666   1165234     42.3       47.04        0.00           0.00
+TOTAL                   2947   1660756     39.6       62.66        0.11           1.33
+
+procesador por dibujo (12 por segundo)
+  base (con la gente)           1.83 ms
+  vida (humo, viento, mar)      0.27 ms
+  enseres y animales            0.91 ms
+  parajes                       0.52 ms
+  obras y corrales             -0.03 ms
+  crisis                        0.24 ms
+  TODO                          2.68 ms
+
+memoria máxima del proceso: 506820 kB
