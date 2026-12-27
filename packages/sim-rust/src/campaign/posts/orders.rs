@@ -268,6 +268,7 @@ impl World {
         let tick = self.tick();
         let mut campaign = self.campaign.take().expect("validated post");
         campaign.take_post(self, town, post, person);
+        campaign.note_player_order(town);
         campaign.inputs.push(Input::Name {
             tick,
             town,
@@ -286,6 +287,7 @@ impl World {
         let tick = self.tick();
         let mut campaign = self.campaign.take().expect("validated post");
         campaign.leave_post(self, town, post);
+        campaign.note_player_order(town);
         campaign.inputs.push(Input::Dismiss { tick, town, post });
         self.campaign = Some(campaign);
         Ok(())

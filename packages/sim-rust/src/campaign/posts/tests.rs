@@ -13,6 +13,7 @@ fn game(seed: u32) -> World {
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+    world.quiet_rulers(true);
     live(&mut world, 3 * MONTH);
     world
 }

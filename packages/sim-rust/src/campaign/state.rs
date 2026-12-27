@@ -291,6 +291,11 @@ impl Campaign {
         rules().works.reserve_per_person
     }
 
+    /// What a town keeps back before its works spend.
+    pub(super) fn works_reserve(&self, world: &World, town: usize) -> u64 {
+        self.indexed(u64::from(world.towns[town].population) * rules().works.reserve_per_person)
+    }
+
     pub(super) fn monthly_state(&mut self, world: &mut World) {
         if !self.state {
             return;
@@ -357,8 +362,7 @@ impl Campaign {
             if self.justice {
                 self.monthly_watch_town(&*world, town);
             }
-            let reserve =
-                self.indexed(u64::from(world.towns[town].population) * works.reserve_per_person);
+            let reserve = self.works_reserve(world, town);
             let spent = self.treasury[town].saturating_sub(reserve)
                 * self
                     .statute(town, council::WORKS)

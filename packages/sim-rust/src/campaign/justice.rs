@@ -239,6 +239,7 @@ impl Campaign {
         } else {
             transfer(&mut self.homes, victim, home, take);
             self.justice_totals.stolen += take;
+            self.unseen_thefts[town] += 1;
         }
         let crime = self.event_add(EventKind::Crime, Some(town), &[thief, owner], cause, text);
         if noticed {

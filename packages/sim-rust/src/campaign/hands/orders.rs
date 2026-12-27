@@ -200,7 +200,7 @@ impl Campaign {
 }
 
 /// `from` moved towards `to` by at most `most` permille of the town in all.
-fn approach(from: [u32; 5], to: [u32; 5], most: u32) -> [u32; 5] {
+pub(in super::super) fn approach(from: [u32; 5], to: [u32; 5], most: u32) -> [u32; 5] {
     let mut now = from;
     let mut left = most;
     for area in 0..5 {
@@ -262,6 +262,7 @@ impl World {
         let tick = self.tick();
         let campaign = self.campaign.as_mut().expect("validated hands");
         campaign.aim_hands(town, targets);
+        campaign.note_player_order(town);
         campaign.inputs.push(Input::Hands {
             tick,
             town,
@@ -278,6 +279,7 @@ impl World {
         let tick = self.tick();
         let campaign = self.campaign.as_mut().expect("validated hands");
         campaign.force_hands(town, on);
+        campaign.note_player_order(town);
         campaign.inputs.push(Input::ForceLabour { tick, town, on });
         Ok(())
     }

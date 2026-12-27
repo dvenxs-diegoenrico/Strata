@@ -37,6 +37,7 @@ mod era_set;
 mod fire;
 mod floods;
 mod funerals;
+mod govern_ai;
 mod hamlets;
 mod hands;
 mod husbandry;
@@ -645,6 +646,11 @@ pub struct Campaign {
     posts_on: bool,
     hands: hands::Hands,
     posts: posts::Holders,
+    /// Until when a town is left as the player ordered it, the month's thefts nobody saw, and
+    /// whether rulers keep still (tests only).
+    player_until: [u32; MAX_TOWNS],
+    unseen_thefts: [u32; MAX_TOWNS],
+    quiet_rulers: bool,
     /// The year the followed life is in (`years.rs`), `None` without the layer.
     year: Option<Box<years::Year>>,
     /// Decisions waiting, delegated and counted (`moments.rs`).
@@ -859,6 +865,9 @@ impl Campaign {
             posts_on: false,
             hands: hands::Hands::default(),
             posts: Default::default(),
+            player_until: [0; MAX_TOWNS],
+            unseen_thefts: [0; MAX_TOWNS],
+            quiet_rulers: false,
             year: None,
             moments: moments::Moments::default(),
             charter_totals: CharterTotals::default(),
@@ -1255,6 +1264,7 @@ impl Campaign {
             self.monthly_unrest(world);
             self.monthly_polity(world);
             self.monthly_council(world);
+            self.monthly_rulers(world);
             self.monthly_rebellion(world);
             self.monthly_diplomacy(world);
             self.monthly_migration(world);

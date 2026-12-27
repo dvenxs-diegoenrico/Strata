@@ -229,7 +229,12 @@ impl Campaign {
     }
 
     /// Partner, parent, child, sibling, or one of the partner's.
-    fn kinship(&self, world: &World, ruler: usize, person: usize) -> Option<&'static str> {
+    pub(super) fn kinship(
+        &self,
+        world: &World,
+        ruler: usize,
+        person: usize,
+    ) -> Option<&'static str> {
         let people = &world.people;
         let of = |a: usize| people[a].parents.into_iter().flatten();
         let blood = |a: usize| {
@@ -254,7 +259,7 @@ impl Campaign {
     }
 
     /// A town without fishing grounds has no post at sea.
-    fn has_place_for(&self, town: usize, post: Post) -> bool {
+    pub(super) fn has_place_for(&self, town: usize, post: Post) -> bool {
         post != Post::Sea || self.default_shares(town)[Area::Sea as usize] > 0
     }
 
@@ -290,7 +295,7 @@ impl Campaign {
     }
 
     /// Everyone who could be named today, ascending.
-    fn eligible(&self, world: &World, town: usize) -> Vec<usize> {
+    pub(super) fn eligible(&self, world: &World, town: usize) -> Vec<usize> {
         let held = |person: usize| {
             self.posts[town]
                 .iter()
@@ -305,7 +310,7 @@ impl Campaign {
             .collect()
     }
 
-    fn heard_of(&self, person: usize, post: Post) -> [usize; 2] {
+    pub(super) fn heard_of(&self, person: usize, post: Post) -> [usize; 2] {
         let talk = &rules().talk;
         let truth = [
             band(self.knack(person, post), talk.ability_bands),
@@ -377,7 +382,7 @@ impl Campaign {
     }
 
     /// How well a trade suits a post, which everyone can see.
-    fn suits(&self, person: usize, post: Post) -> u32 {
+    pub(super) fn suits(&self, person: usize, post: Post) -> u32 {
         let Some(job) = self.job(person) else {
             return 0;
         };

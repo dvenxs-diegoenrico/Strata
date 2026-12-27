@@ -15,6 +15,7 @@ const POSTS: CampaignOptions = CampaignOptions {
 
 fn start(seed: u32, options: CampaignOptions, days: u32) -> World {
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+    world.quiet_rulers(true);
     live(&mut world, days);
     world
 }
@@ -130,6 +131,8 @@ fn refusals_are_not_recorded() {
 #[test]
 fn names_replay_to_the_same_world() {
     let mut world = start(1, POSTS, 3 * MONTH);
+    // A save knows nothing of quiet: rulers act in both.
+    world = replay::restore(&replay::encode(&world)).unwrap();
     let town = ruled(&world);
     for post in Post::ALL {
         let person = world.campaign().unwrap().candidates(&world, town, post)[0].person;

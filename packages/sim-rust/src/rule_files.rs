@@ -5,7 +5,7 @@
 use crate::hash::Hasher;
 
 /// (path from the repository root, contents).
-pub const FILES: [(&str, &str); 69] = [
+pub const FILES: [(&str, &str); 70] = [
     (
         "data/world/era_council.json",
         include_str!("../../../data/world/era_council.json"),
@@ -205,6 +205,10 @@ pub const FILES: [(&str, &str); 69] = [
     (
         "data/world/hamlets.json",
         include_str!("../../../data/world/hamlets.json"),
+    ),
+    (
+        "data/world/govern.json",
+        include_str!("../../../data/world/govern.json"),
     ),
     (
         "data/world/hands.json",

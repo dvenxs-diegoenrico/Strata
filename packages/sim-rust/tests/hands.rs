@@ -147,6 +147,7 @@ fn default_shares_change_nothing() {
     for seed in 1..=4 {
         let mut plain = start(seed, CampaignOptions::GAME);
         let mut shared = start(seed, HANDS);
+        shared.quiet_rulers(true);
         for day in 0..5 * YEAR {
             plain.advance_day();
             shared.advance_day();
@@ -223,6 +224,7 @@ const MONTH: u32 = 28;
 /// fields to an area.
 fn ruled(seed: u32, area: Area, moved: u32) -> (World, usize, [u32; 5], [u32; 5]) {
     let mut world = start(seed, HANDS);
+    world.quiet_rulers(true);
     live(&mut world, 3 * MONTH);
     let campaign = world.campaign().unwrap();
     let town = (0..campaign.town_count())
@@ -296,6 +298,8 @@ fn a_town_without_sea_cannot_send_hands_there() {
 #[test]
 fn orders_replay_to_the_same_world() {
     let (mut world, town, _, after) = ruled(1, Area::Woods, 70);
+    // A save knows nothing of quiet: rulers act from here on in both.
+    world = replay::restore(&replay::encode(&world)).unwrap();
     world.set_hands(town, after).unwrap();
     live(&mut world, 40);
     world.force_labour(town, true).unwrap();

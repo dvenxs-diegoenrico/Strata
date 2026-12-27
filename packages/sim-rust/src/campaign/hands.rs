@@ -11,6 +11,7 @@ use std::sync::OnceLock;
 mod orders;
 #[cfg(test)]
 mod tests;
+pub(super) use orders::approach;
 pub use orders::HandOrders;
 
 /// Where a town's workers can be, in a stable order (saves record it).
@@ -136,7 +137,7 @@ fn rules() -> &'static Rules {
 #[derive(Debug, Clone, Default)]
 pub(super) struct Hands {
     /// `None` while the town works as it always did.
-    shares: [Option<[u32; 5]>; MAX_TOWNS],
+    pub(super) shares: [Option<[u32; 5]>; MAX_TOWNS],
     /// What overwork has taken from the fields, in permille.
     tired: [u32; MAX_TOWNS],
     /// The event that said the fields were tired, until they rest.

@@ -8,7 +8,9 @@ fn game(seed: u32) -> World {
         hands: true,
         ..CampaignOptions::GAME
     };
-    World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+    world.quiet_rulers(true);
+    world
 }
 
 fn set(world: &mut World, town: usize, shares: [u32; 5]) {
