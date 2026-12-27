@@ -89,7 +89,7 @@ impl Campaign {
     }
 
     /// What a year left, a line each: coin, skill, bad weeks, what happened and what had no time.
-    pub(super) fn year_told(&self, world: &World, year: &Year) -> Vec<String> {
+    pub(super) fn year_told(&self, year: &Year) -> Vec<String> {
         let (id, start) = (year.person, &year.start);
         let mut lines = Vec::new();
         let coins = self.homes[self.lives[id].household].coins;
@@ -104,13 +104,19 @@ impl Campaign {
                 start.coins
             ));
         }
-        let skill = self.jobs.get(&id).map(|job| job.skill);
-        if let (Some(before), Some(now)) = (start.skill, skill) {
-            if before != now {
+        // Rises, falls and changes of trade have events of their own; a first job has none.
+        match (start.job, self.job(id)) {
+            (None, Some(job)) => lines.push(format!(
+                "Empezaste en un oficio: {}.",
+                track_name(usize::from(job.track))
+            )),
+            (Some(old), Some(job)) if old.track == job.track && old.skill != job.skill => {
                 lines.push(format!(
-                    "Tu habilidad en el oficio pasó de {before} a {now}."
+                    "Tu habilidad en el oficio pasó de {} a {}.",
+                    old.skill, job.skill
                 ));
             }
+            _ => {}
         }
         for (weeks, what) in [(start.hungry, "hambre"), (start.ill, "enfermedad")] {
             match weeks {
@@ -119,10 +125,11 @@ impl Campaign {
                 _ => lines.push(format!("Pasaste {weeks} semanas de {what}.")),
             }
         }
-        lines.extend(self.year_events(world, id, start.events));
+        lines.extend(self.year_events(year));
         if year.begun {
-            for (leaning, ahead) in rules().leanings.iter().zip(year.ahead) {
-                if ahead == leaning.weeks {
+            let weeks = year.ahead.into_iter().zip(year.lived);
+            for (leaning, (ahead, lived)) in rules().leanings.iter().zip(weeks) {
+                if ahead > 0 && lived == 0 {
                     lines.push(format!("No hubo tiempo para «{}».", leaning.label));
                 } else if ahead > 0 {
                     let label = &leaning.label;
@@ -136,37 +143,52 @@ impl Campaign {
         lines
     }
 
-    /// The last events of a life and the deaths of its nearest since event `first`, newest last.
-    fn year_events(&self, world: &World, id: usize, first: usize) -> Vec<String> {
-        let person = &world.people[id];
-        let near = |other: &usize| {
-            person.partner == Some(*other)
-                || person
-                    .parents
-                    .is_some_and(|parents| parents.contains(other))
-                || self.lives[id].children.contains(other)
-        };
-        let mut told: Vec<String> = self.events[first..]
+    /// Notes a death in the home of the followed life or among its nearest kin, for its next page.
+    pub(in super::super) fn note_loss(&mut self, world: &World, dead: usize, death: usize) {
+        let Some(year) = &mut self.year else { return };
+        let (person, life) = (&world.people[year.person], &self.lives[year.person]);
+        let parents = person.parents;
+        if life.household == self.lives[dead].household
+            || person.partner == Some(dead)
+            || parents.is_some_and(|parents| parents.contains(&dead))
+            || life.children.contains(&dead)
+        {
+            year.losses.push(death);
+        }
+    }
+
+    /// The last events of the year of a life and the deaths noted in it, newest last.
+    fn year_events(&self, year: &Year) -> Vec<String> {
+        let id = year.person;
+        let mut told: Vec<String> = self.events[year.start.events..]
             .iter()
             .rev()
             .filter(|event| match event.kind {
-                EventKind::Death => event.actors.first().is_some_and(near),
+                EventKind::Death => year.losses.contains(&event.id),
                 EventKind::Marriage | EventKind::Birth | EventKind::Career | EventKind::Crime => {
                     event.actors.contains(&id)
                 }
                 _ => false,
             })
             .take(rules().most_events)
-            .map(|event| {
-                // The one who was robbed does not know by whom.
-                if event.kind == EventKind::Crime && event.actors.first() != Some(&id) {
-                    "Alguien quiso robar en tu casa.".to_owned()
-                } else {
-                    event.text.clone()
-                }
-            })
+            .map(|event| self.event_told(event, id))
             .collect();
         told.reverse();
         told
+    }
+
+    /// An event as this person knows it. Whoever is robbed unseen misses the coins but not who took
+    /// them; a thief who was seen has the guard's event right after the crime.
+    fn event_told(&self, event: &Event, person: usize) -> String {
+        let robbed = event.kind == EventKind::Crime && event.actors.first() != Some(&person);
+        let seen = self
+            .events
+            .get(event.id + 1)
+            .is_some_and(|next| next.kind == EventKind::Justice && next.cause == Some(event.id));
+        if robbed && !seen {
+            "Alguien se llevó monedas de casa sin que nadie lo viera.".to_owned()
+        } else {
+            event.text.clone()
+        }
     }
 }

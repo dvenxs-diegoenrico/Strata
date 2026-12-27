@@ -344,12 +344,10 @@ impl Campaign {
         if verbs()[activity as usize].opinion == 0 {
             return None;
         }
-        let home = self.lives[id].household;
-        let familiar = self.lives[id].opinions.iter().find(|(peer, _)| {
-            people[*peer].died.is_none()
-                && people[*peer].town == people[id].town
-                && self.lives[*peer].household != home
-        });
+        let (town, home) = (people[id].town, self.lives[id].household);
+        let reached = |peer: usize| is_neighbour(people, &self.lives, peer, town, home);
+        let mut known = self.lives[id].opinions.iter();
+        let familiar = known.find(|(peer, _)| reached(*peer));
         if familiar.is_some() && roll(rng, 100) < 70 {
             familiar.map(|(peer, _)| *peer)
         } else if options.len() > 1 {
@@ -360,7 +358,7 @@ impl Campaign {
                 .skip(start)
                 .take(options.len().min(8))
                 .copied()
-                .find(|&peer| peer != id && self.lives[peer].household != home)
+                .find(|&peer| reached(peer))
         } else {
             None
         }
@@ -601,6 +599,7 @@ impl Campaign {
             event,
             format!("{} falleció por {}.", person.name(id), cause.name()),
         );
+        self.note_loss(world, id, death);
         self.schedule_funeral(id, death);
         self.scene_death(id, town, event);
     }
@@ -843,12 +842,23 @@ impl Campaign {
     }
 }
 
+/// Someone alive from another home of this town: whom a visit or a quarrel can reach.
+pub(super) fn is_neighbour(
+    people: &[Person],
+    lives: &[Life],
+    peer: usize,
+    town: usize,
+    home: usize,
+) -> bool {
+    people[peer].died.is_none() && people[peer].town == town && lives[peer].household != home
+}
+
 fn choose(resident: &Life, stage: usize, coins: u64, rng: &mut Rng) -> Activity {
     let mut first = (i32::MIN, Activity::Rest);
     let mut second = first;
     for action in Activity::ALL {
         let verb = &verbs()[action as usize];
-        if !verb.allows(stage) || (verb.reserve > 0 && coins <= verb.reserve) {
+        if !verb.allows(stage) || verb.unaffordable(coins) {
             continue;
         }
         let urgency = verb

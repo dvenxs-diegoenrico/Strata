@@ -51,11 +51,14 @@ pub(super) struct Leaning {
 }
 
 impl Leaning {
-    pub(super) fn activity(&self) -> Activity {
+    fn named(&self) -> Option<Activity> {
         Activity::ALL
             .into_iter()
             .find(|activity| activity.key() == self.activity)
-            .expect("a leaning names an activity")
+    }
+
+    pub(super) fn activity(&self) -> Activity {
+        self.named().expect("a leaning names an activity")
     }
 }
 
@@ -73,17 +76,73 @@ impl OwedWeeks {
     }
 }
 
+impl Rules {
+    /// What in the data would break the page, if anything.
+    fn problem(&self) -> Option<&'static str> {
+        if self.note.len() >= 1_000 {
+            return Some("the note is too long");
+        }
+        if self.least_free_weeks == 0 || (0..7).any(|stage| self.owed_weeks.of(stage) > YEAR_TURNS)
+        {
+            return Some("a stage of life owes more than the year");
+        }
+        for (index, leaning) in self.leanings.iter().enumerate() {
+            if !(1..=YEAR_TURNS).contains(&leaning.weeks) {
+                return Some("a leaning does not fit in the year");
+            }
+            if leaning.label.is_empty() || leaning.gives.is_empty() {
+                return Some("a leaning does not say what it is or gives");
+            }
+            if leaning.named().is_none() {
+                return Some("a leaning names no activity");
+            }
+            let before = &self.leanings[..index];
+            if before
+                .iter()
+                .any(|other| other.activity == leaning.activity)
+            {
+                return Some("two leanings share an activity");
+            }
+        }
+        None
+    }
+}
+
 pub(super) fn rules() -> &'static Rules {
     static RULES: OnceLock<Rules> = OnceLock::new();
     RULES.get_or_init(|| {
         let rules: Rules =
             serde_json::from_str(include_str!("../../../../../data/people/years.json"))
                 .expect("Strata year data");
-        assert!(rules.note.len() < 1_000 && rules.least_free_weeks > 0);
-        for leaning in &rules.leanings {
-            assert!((1..=YEAR_TURNS).contains(&leaning.weeks));
-            leaning.activity();
-        }
+        assert_eq!(rules.problem(), None, "Strata year data");
         rules
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{json, Value};
+
+    #[test]
+    fn data_that_would_break_the_page_is_refused() {
+        let good: Value =
+            serde_json::from_str(include_str!("../../../../../data/people/years.json")).unwrap();
+        let problem = |data: Value| serde_json::from_value::<Rules>(data).unwrap().problem();
+        assert_eq!(problem(good.clone()), None);
+        for (at, value) in [
+            ("/leanings/1/activity", json!("work")),
+            ("/leanings/1/activity", json!("fly")),
+            ("/leanings/0/label", json!("")),
+            ("/leanings/0/gives", json!("")),
+            ("/leanings/0/weeks", json!(0)),
+            ("/leanings/0/weeks", json!(49)),
+            ("/owedWeeks/twilight", json!(49)),
+            ("/leastFreeWeeks", json!(0)),
+        ] {
+            let mut data = good.clone();
+            *data.pointer_mut(at).unwrap() = value;
+            assert!(problem(data).is_some(), "{at}");
+        }
+    }
 }

@@ -39,10 +39,11 @@ muera joven, corta a las demás).
 | Decide su carácter | 39,3 | 2 747 | 522 | 1,3 | 3,4 | 0,4 | 57 | 4,5 |
 
 **Lo que dice.** Ningún plan gana en todo, y tres cosas se notan: trabajar da dinero y quita ánimo, estudiar da habilidad
-(+26 %), la gente da ánimo. Pero **dos promesas de la página no se cumplen**: «Estar con la gente» no da amistades, y estudiar
-no hace subir de rango. Leído en el código, no medido aparte: siete de cada diez veces se busca al mismo vecino (el primero
-conocido que siga en el pueblo), así que las visitas de más casi nunca hacen un segundo amigo; y para ascender hace falta una
-plaza libre, no solo habilidad. Son reglas de antes de esta capa y no se han tocado: **decide Diego**.
+(+26 %), la gente da ánimo. Pero **dos cosas que cabría esperar no pasan**: «Estar con la gente» no da amistades (la
+página ya no lo promete), y estudiar no hace subir de rango. Leído en el código, no medido aparte: siete de cada diez
+veces se busca al mismo vecino (el primero conocido que siga en el pueblo), así que las visitas de más casi nunca hacen un
+segundo amigo; y para ascender hace falta una plaza libre, no solo habilidad. Son reglas de antes de esta capa y no se han
+tocado: **decide Diego**.
 
 **La isla** (`strata-audit --seeds 24`, `all` contra `all,choices`, sin nadie en el asiento; medianas):
 
@@ -64,8 +65,15 @@ en cumpleaños y momentos: antes los pasaba de largo.
 (5) Un robo o un aviso solo se achaca al hambre si se pasa hambre ese día; una boda, nunca.
 
 **Pendiente (menor).** Si dejas una página cerrada y empiezas otra partida, esta abre en pausa. En tableta no hay botón de
-seguir los días: tras cerrar la página hace falta teclado. Si enviudas y te casas en el mismo año, el resumen no cuenta la
-muerte del primer cónyuge.
+seguir los días: tras cerrar la página hace falta teclado.
+
+**Unión de dos versiones.** Dos sesiones construyeron este plan a la vez. La base es la que llegó completa y medida: la
+estructura, los momentos, los paneles, el guardado y las tiradas. De la otra vienen las correcciones de lo que se lee y sus
+pruebas: la página promete solo lo que cada actividad hace (ya no «amistades» ni «que se sepa»; una prueba lo compara con las
+reglas); a quien roban se le cuenta si la guardia sorprendió al ladrón o si nadie lo vio; las muertes de casa y de los más
+cercanos se apuntan al ocurrir, así que casarse otra vez en el mismo año ya no borra la del primer cónyuge; se cuenta el
+primer oficio y la habilidad solo se compara dentro del mismo; y los datos del año se comprueban al cargar. Al unirlas salió
+un fallo: una dedicación dejada a medias y retomada se contaba como «no hubo tiempo». Ninguna tirada ni partida guardada cambia.
 
 **Siguiente.** Lo que decida Diego sobre amistades y ascensos; después, parte 2 del diseño (personas). La capa sigue apagada en
 `GAME` y `ALL` hasta la parte 5.

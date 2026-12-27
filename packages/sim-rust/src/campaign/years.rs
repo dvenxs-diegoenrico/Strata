@@ -6,7 +6,7 @@
 //!
 //! The page is a pure function of the state. The year is not a state of the world: opening it
 //! changes no person, coin, event or roll.
-use super::{rules::verbs, *};
+use super::{people::is_neighbour, rules::verbs, *};
 
 mod page;
 mod rules;
@@ -37,6 +37,9 @@ pub(super) struct Year {
     pace: [u32; 2],
     credit: u32,
     start: Start,
+    /// Deaths of the home and the nearest kin, noted as they happen: a wedding or a move later in
+    /// the year would hide whose they were.
+    losses: Vec<usize>,
     /// It began on a birthday, not when the player took up this life halfway.
     whole: bool,
     last_year: Vec<String>,
@@ -47,7 +50,7 @@ pub(super) struct Year {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Start {
     coins: u64,
-    skill: Option<u16>,
+    job: Option<Job>,
     events: usize,
     hungry: u32,
     ill: u32,
@@ -107,11 +110,12 @@ impl Campaign {
             credit: 0,
             start: Start {
                 coins: self.homes[self.lives[person].household].coins,
-                skill: self.jobs.get(&person).map(|job| job.skill),
+                job: self.job(person),
                 events: self.events.len(),
                 hungry: 0,
                 ill: 0,
             },
+            losses: Vec::new(),
             whole: since == 0 && self.day.is_multiple_of(DAYS_PER_MONTH),
             last_year: last.0,
             last_whole: last.1,
@@ -135,7 +139,7 @@ impl Campaign {
             let (lived, lost): (u32, u32) = (year.lived.iter().sum(), year.ahead.iter().sum());
             self.moments.totals.planned_weeks += lived + lost;
             self.moments.totals.lost_weeks += lost;
-            let told = (self.year_told(world, year), year.whole);
+            let told = (self.year_told(year), year.whole);
             self.open_year(world, person, told);
         }
     }
@@ -272,8 +276,8 @@ impl Campaign {
             .iter()
             .copied()
             .filter(|&id| {
-                world.people[id].town == world.people[person].town
-                    && self.lives[id].household != mine.household
+                let town = world.people[person].town;
+                is_neighbour(&world.people, &self.lives, id, town, mine.household)
             })
             .map(|id| (of(&self.lives[id], person).min(of(mine, id)), id))
             .filter(|(opinion, _)| *opinion <= rules().rival_opinion)
@@ -288,8 +292,8 @@ impl Campaign {
         person: usize,
         activity: Activity,
     ) -> Option<&'static str> {
-        let reserve = verbs()[activity as usize].reserve;
-        if reserve > 0 && self.homes[self.lives[person].household].coins <= reserve {
+        let coins = self.homes[self.lives[person].household].coins;
+        if verbs()[activity as usize].unaffordable(coins) {
             Some("En casa no alcanza el dinero.")
         } else if activity == Activity::Quarrel && self.rival(world, person).is_none() {
             Some("No tienes rivales.")
