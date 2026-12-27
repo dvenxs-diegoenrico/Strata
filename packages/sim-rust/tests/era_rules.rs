@@ -53,6 +53,7 @@ const BASE: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    choices: false,
 };
 const ERA: CampaignOptions = CampaignOptions {
     era_rules: true,
