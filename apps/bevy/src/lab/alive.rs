@@ -113,6 +113,10 @@ pub(super) fn lay(
     let season = Climate::of(&islands.worlds()[0]).season;
     if let Some(mut material) = materials.get_mut(&paint) {
         material.set_season(season);
+        if !close {
+            // From afar the snow is painted on the land (`table::land`).
+            material.look.season.w = 0.0;
+        }
     }
     for (at, stand) in layout.stands.iter().enumerate() {
         let world = &islands.worlds()[stand.island];

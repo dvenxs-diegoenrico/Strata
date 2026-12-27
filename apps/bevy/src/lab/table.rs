@@ -1,4 +1,4 @@
-//! The islands of an experiment side by side on the open sea, each a small model of the real one
+//! The islands of an experiment side by side on the bench, each a small model of the real one
 //! or of one of its towns: the same coast, hills, fields and woods in the season they are in.
 //! What stands and moves on them is `pieces` and `folk`. They are far from the island of the game
 //! in play, which stays where it is.
@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use bevy::prelude::*;
 use strata_sim::terrain::Terrain;
 
+use super::workshop::front;
 use crate::coarse::coarse;
 use crate::kit;
 use crate::look::ToonMaterial;
@@ -17,10 +18,11 @@ use crate::seasons::{self, Climate, Season};
 
 /// Size of a model against the real island.
 pub const SCALE: f32 = 0.3;
-/// The middle of the table, on the sea to the east of the island in play.
-pub const PLACE: Vec3 = Vec3::new(380.0, 0.0, 0.0);
-/// Open water between two islands: beside, and below for the name.
-const GAP: Vec2 = Vec2::new(1.2, 3.4);
+/// The middle of the table, over the sea to the east of the island in play.
+pub const PLACE: Vec3 = Vec3::new(380.0, 0.6, 0.0);
+/// Room between two islands for the edges of their trays: beside, and below for the name and
+/// the things of the question too.
+const GAP: Vec2 = Vec2::new(3.7, 6.2);
 /// How far under the water the land goes down at the coast.
 const BED: f32 = -0.6;
 /// Heights are stretched a little, so hills read from this far.
@@ -124,9 +126,15 @@ impl Frame {
     }
 }
 
-/// The whole table on the ground.
-pub fn extent((columns, rows): (usize, usize), size: Vec2) -> Vec2 {
+/// The ground the islands take, each with the room around it.
+pub(super) fn islands((columns, rows): (usize, usize), size: Vec2) -> Vec2 {
     (size + GAP) * Vec2::new(columns as f32, rows as f32)
+}
+
+/// The whole table on the ground, with the scales in front of the islands.
+pub fn extent(grid: (usize, usize), size: Vec2) -> Vec2 {
+    let islands = islands(grid, size);
+    islands + Vec2::Y * front(islands.y)
 }
 
 /// Columns and rows for `count` islands of this size in a view `aspect` times as wide as high.
@@ -195,6 +203,7 @@ pub fn land(terrain: &Terrain, palette: &Palette, climate: &Climate, frame: &Fra
         };
         flat(index) + Vec3::Y * high
     };
+    let snow = palette.get("bone").unwrap_or(palette.ink);
     for index in 0..terrain.tiles.len() {
         let (x, y) = (index % terrain.width, index / terrain.width);
         // The two triangles whose first corner is this tile: with the next tile of its row and
@@ -212,8 +221,16 @@ pub fn land(terrain: &Terrain, palette: &Palette, climate: &Climate, frame: &Fra
             };
             let paint = relief::paint(terrain, palette, climate, owner);
             let shore = corners.iter().any(|&corner| sea(corner));
+            // From this far the snow of the game is a grain finer than a pixel, so it lies here in
+            // whole patches: thick on the heights, with the ground showing through lower down.
+            let high = terrain.tiles[owner].elevation > terrain.sea_level + 2;
+            let snowy = !frame.round
+                && climate.season == Season::Winter
+                && (high || !scatter(owner / 3).is_multiple_of(4));
             let color = if shore {
                 palette.beach.top(0.0)
+            } else if snowy {
+                snow
             } else {
                 paint.top
             };
@@ -340,6 +357,27 @@ mod tests {
         }
         assert_eq!(grid(2, size, 1.8), (2, 1));
         assert_eq!(grid(6, size, 0.3), (1, 6));
+    }
+
+    #[test]
+    fn snow_lies_in_patches_seen_from_afar_and_only_in_winter() {
+        let sim = Sim::new(42);
+        let terrain = sim.world().campaign().unwrap().terrain();
+        let palette = Palette::load().unwrap();
+        let bone = palette.get("bone").unwrap().linear();
+        let white = |season: Season, frame: &Frame| {
+            let climate = Climate {
+                season,
+                ..Climate::of(sim.world())
+            };
+            let ground = land(terrain, &palette, &climate, frame);
+            let snowy = ground.colors.iter().filter(|c| c[..3] == bone[..3]);
+            snowy.count() as f32 / ground.colors.len() as f32
+        };
+        let whole = Frame::island(terrain);
+        assert_eq!(white(Season::Summer, &whole), 0.0);
+        let winter = white(Season::Winter, &whole);
+        assert!((0.3..0.95).contains(&winter), "{winter}");
     }
 
     #[test]
