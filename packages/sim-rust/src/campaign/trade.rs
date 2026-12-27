@@ -125,9 +125,8 @@ impl Campaign {
     }
 
     /// The most profitable route that clears the margin, if any.
-    fn plan_voyage(&self, world: &World, from: usize, home: usize) -> Option<Plan> {
+    fn plan_voyage(&self, world: &World, from: usize, home: usize, crew: &[usize]) -> Option<Plan> {
         let rules = rules();
-        let crew = self.crew_homes(world, from);
         if crew.is_empty() {
             return None;
         }
@@ -200,7 +199,7 @@ impl Campaign {
                 cost,
                 freight,
                 ceiling: ceiling as u32,
-                crew: crew.clone(),
+                crew: crew.to_vec(),
             };
             best = Some((profit, plan));
         }
@@ -224,6 +223,9 @@ impl Campaign {
             })
             .map(|(&id, _)| id)
             .collect();
+        // A sailing moves grain and coins, never jobs, towns or households: one count of each
+        // town's hands serves the whole day.
+        let mut crews: [Option<Vec<usize>>; MAX_TOWNS] = Default::default();
         for person in merchants {
             let at_sea = self
                 .sea_cargo
@@ -236,7 +238,8 @@ impl Campaign {
             if self.credit_enabled() {
                 self.rank_lenders();
             }
-            if let Some(plan) = self.plan_voyage(world, from, home) {
+            let crew = crews[from].get_or_insert_with(|| self.crew_homes(world, from));
+            if let Some(plan) = self.plan_voyage(world, from, home, crew) {
                 self.sail(world, person, from, home, plan);
             }
         }
@@ -417,6 +420,26 @@ mod tests {
         assert_eq!(campaign.total_coins(), coins);
         let paid: u64 = campaign.trade_totals.grain;
         assert!(paid > 0);
+    }
+
+    #[test]
+    fn a_sailing_leaves_every_towns_crew_as_it_was() {
+        // `merchant_voyages` counts each town's hands once a day, so no sailing may change them.
+        let mut world = settled();
+        let mut campaign = world.campaign.take().unwrap();
+        open_gap(&mut campaign, &world);
+        for _ in 0..DAYS_PER_WEEK {
+            let crews = |campaign: &Campaign, world: &World| -> Vec<Vec<usize>> {
+                (0..campaign.town_count)
+                    .map(|town| campaign.crew_homes(world, town))
+                    .collect()
+            };
+            let before = crews(&campaign, &world);
+            campaign.merchant_voyages(&mut world);
+            assert_eq!(crews(&campaign, &world), before);
+            campaign.day += 1;
+        }
+        assert!(campaign.trade_totals.sailings > 0, "no merchant sailed");
     }
 
     #[test]

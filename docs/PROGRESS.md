@@ -61,6 +61,28 @@ panel de Linaje.
 
 **Límites.** No hay música ni voces, y quitar el sonido no se recuerda de una partida a otra. En un iPad con el interruptor en silencio,
 Safari calla también al juego.
+## Los años tardíos corren al doble (2026-12-27, rama `strata/anios-tardios`)
+
+**Por qué.** Una partida dura 200 años y cada década pesaba más que la anterior: en la semilla 42, los años 101 a 120 costaban casi
+dos tercios de lo que costaban los cien primeros.
+
+**Construido** (ninguna regla cambia; la historia es la misma, byte a byte):
+- Los mercaderes contaban a los tripulantes del pueblo, repasando todos los oficios de la isla, una vez por mercader. Ahora cada pueblo los
+  cuenta una vez al día (`trade.rs`, `merchant_voyages`): zarpar mueve grano y monedas, nunca oficios.
+- Los ascensos del mes repasaban todos los oficios por cada pueblo, oficio y rango, y otra vez por cada candidato. Ahora se reparten en una
+  sola pasada (`careers.rs`, `roster`).
+- La comida buscaba el sueldo de cada persona, una por una, cada día. Ahora los lee todos de una vez (`wages_permille`).
+
+| Semilla 42 | Antes | Después |
+|---|---|---|
+| Años 81 a 100 | 7,5 s | 4,0 s |
+| Años 101 a 120 | 10,4 s | 4,8 s |
+| Los 120 años | 26,4 s | 15,0 s |
+
+**Comprobado.** El guardado sale idéntico cada 20 años hasta el 120, en dos semillas. Dos pruebas nuevas vigilan lo que hace válido el
+atajo: que zarpar no cambia la tripulación de ningún pueblo, y que la pasada única dice lo mismo que las búsquedas.
+
+**Límites.** Lo que queda se reparte entre decidir, comer y las cuentas del mes, sin un culpable claro.
 
 ## Una regla nueva ya no se escribe en cuarenta archivos (2026-12-27, rama `strata/reglas-sin-listas`)
 
