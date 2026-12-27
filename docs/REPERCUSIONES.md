@@ -68,6 +68,9 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Banca en el pueblo (`credit` + `discoveries`) | **banco**: los que pueden prestar **depositan**, el banco presta por encima de su reserva y abona interés; hay **más dinero que moneda**; el ahorrador sin pan **retira** antes de endeudarse |
 | Retiro que el banco no puede pagar, o pérdidas de un quinto de los depósitos (`credit`) | **corrida**: los ahorradores se reparten la caja y pierden el resto, los préstamos pasan a la **tesorería**, sube el **descontento**, el banco cierra tres años |
 | Préstamo de la ceca y su devolución (`credit` + `mint`) | **más moneda en circulación** al prestar y **menos** al devolver: los precios siguen |
+| Año planeado de la vida seguida (`choices`) | llena sus **semanas libres** con actividades que ya existen: jornal, habilidad, saber, ánimo, limosna, opinión; sin efectos propios |
+| Tentación de robar (`choices` + `justice`) | la misma tirada para todos; quien tiene escrúpulos se contiene y puede **avisar al dueño** (opinión); los demás roban como siempre |
+| Pareja posible (`choices`) | **boda**, espera de seis meses o rechazo (**opinión** de quien fue rechazado); menos bodas inmediatas |
 | Hambre del año (`discoveries`) | empuja el saber **agrícola** del pueblo |
 | Guerra o mala relación entre pueblos (`discoveries`) | corta la **difusión del saber** entre ellos: el pueblo aislado se queda atrás en técnicas |
 | Pueblo que se vacía o pierde a sus maestros (`discoveries`) | el saber **decae**, las técnicas se **pierden** y la era puede **retroceder**; condiciones `discovery` de las leyes de era |

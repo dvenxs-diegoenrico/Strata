@@ -65,6 +65,8 @@ pub struct StrataPlugin {
     pub seed: u32,
     /// Open on the start menu, as the game does. Tests and captures start on the island.
     pub title: bool,
+    /// New games ask the followed life what it does (`--decisiones`).
+    pub choices: bool,
 }
 
 impl Default for StrataPlugin {
@@ -72,6 +74,7 @@ impl Default for StrataPlugin {
         Self {
             seed: SEED,
             title: false,
+            choices: false,
         }
     }
 }
@@ -88,7 +91,7 @@ impl Plugin for StrataPlugin {
                 image: Handle::default(),
             })
             .init_resource::<library::Library>()
-            .insert_resource(Sim::new(self.seed))
+            .insert_resource(Sim::with_choices(self.seed, self.choices))
             .insert_resource(SimClock::default())
             .insert_resource(folk)
             .insert_resource(panels::Panels::default())
@@ -113,6 +116,7 @@ impl Plugin for StrataPlugin {
                         preview::preview_world,
                         sim::advance_sim.run_if(game::running),
                         panels::farewell.run_if(game::title_closed),
+                        panels::ask.run_if(game::title_closed),
                         panels::offer_card.run_if(game::title_closed),
                     )
                         .chain()

@@ -51,6 +51,7 @@ const BASE: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    choices: false,
     necessity: false,
     codes: false,
 };
@@ -82,6 +83,7 @@ const DAMAGE: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    choices: false,
     necessity: false,
     codes: false,
     ..BASE
@@ -129,6 +131,7 @@ const FIRE_ONLY: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    choices: false,
     necessity: false,
     codes: false,
     ..BASE

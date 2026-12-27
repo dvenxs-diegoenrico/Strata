@@ -1,5 +1,85 @@
 # STRATA — progress log
 
+## El año lo planeas tú y la vida te pregunta (capa `choices`, apagada) (2026-12-27)
+
+Parte 1 de «un mundo, muchos asientos» (`docs/superpowers/specs/2026-12-27-one-world-many-seats-design.md`; plan en
+`docs/superpowers/plans/2026-12-27-shared-decisions-and-the-adult-year.md`).
+
+**Construido.** Con la capa `choices`, seguir a alguien es ocupar su asiento.
+- **El año** (`campaign/years.rs`, `data/people/years.json`): cada cumpleaños se abre una página con lo que dejó el año y los
+  días libres del siguiente (los que no debe a su edad, a su trabajo y a sus hijos pequeños). Lo que marcas llena semanas con
+  actividades que esa persona ya podía hacer; el resto, y las semanas de hambre o enfermedad, las decide su carácter. Los
+  residentes no planean: siguen igual.
+- **Los momentos** (`campaign/moments.rs`, `data/people/moments.json`): una tentación de robar (más probable con hambre o pobreza) y casarse. Tienta la misma tirada a
+  todos; el escrúpulo decide por los demás y tú por la vida que sigues. Un residente también puede avisar a quien iba a ser
+  robado, aplazar una boda o rechazarla. Se puede dejar un tipo de momento al carácter, una vez o siempre.
+- **En el juego**: `cargo strata jugar -- --decisiones`. Los días se paran en cada cumpleaños y en cada momento, a cualquier
+  velocidad; responder los pone otra vez en marcha.
+- **Guardado**: bandera extra 30 y órdenes 209-212; el bit 31 queda reservado para decir «sigue otra palabra de banderas».
+- **Medir**: `strata-report --juego --choices --live N` vive las mismas N vidas de los 16 a la muerte con cinco planes simples.
+
+**Medido: 60 vidas (semillas 1-4, `--live 16`) por plan.** Entre paréntesis, en cuántas vidas ese plan gana solo a los otros
+cuatro. «A la misma edad» compara cada vida a la mayor edad que alcanzaron sus cinco versiones (21 años de media: con que una
+muera joven, corta a las demás).
+
+| A la misma edad | Monedas | Habilidad | Rango | Hijos | Amistades | Ánimo % |
+|---|---|---|---|---|---|---|
+| Siempre estudiar | 2 432 (4) | **222 (39)** | 1,0 | 1,1 | 0,3 | 56 (3) |
+| Siempre trabajar | **4 209 (19)** | 173 (0) | 1,0 | 0,9 | 0,3 | 52 (0) |
+| Siempre la gente | 2 969 (10) | 175 (0) | 1,0 | 0,9 | 0,3 | **58 (21)** |
+| Equilibrado | 1 857 (4) | 203 (2) | 1,0 | 1,1 | 0,3 | 57 (7) |
+| Decide su carácter | 3 143 (12) | 176 (1) | 1,1 | 1,0 | 0,4 | 58 (5) |
+
+| Al final | Edad | Monedas | Habilidad | Rango | Hijos | Amistades | Ánimo % | Momentos |
+|---|---|---|---|---|---|---|---|---|
+| Siempre estudiar | 38,9 | 2 017 | 565 | 1,2 | 4,0 | 0,4 | 54 | 5,7 |
+| Siempre trabajar | 42,8 | 6 286 | 561 | 1,3 | 3,7 | 0,4 | 49 | 4,9 |
+| Siempre la gente | 41,9 | 5 031 | 589 | 1,3 | 3,7 | 0,5 | 58 | 5,9 |
+| Equilibrado | 40,8 | 3 373 | 570 | 1,1 | 3,6 | 0,4 | 56 | 6,0 |
+| Decide su carácter | 39,3 | 2 747 | 522 | 1,3 | 3,4 | 0,4 | 57 | 4,5 |
+
+**Lo que dice.** Ningún plan gana en todo, y tres cosas se notan: trabajar da dinero y quita ánimo, estudiar da habilidad
+(+26 %), la gente da ánimo. Pero **dos cosas que cabría esperar no pasan**: «Estar con la gente» no da amistades (la
+página ya no lo promete), y estudiar no hace subir de rango. Leído en el código, no medido aparte: siete de cada diez
+veces se busca al mismo vecino (el primero conocido que siga en el pueblo), así que las visitas de más casi nunca hacen un
+segundo amigo; y para ascender hace falta una plaza libre, no solo habilidad. Son reglas de antes de esta capa y no se han
+tocado: **decide Diego**.
+
+**La isla** (`strata-audit --seeds 24`, `all` contra `all,choices`, sin nadie en el asiento; medianas):
+
+| | `all` | con `choices` |
+|---|---|---|
+| Continuidad / motines / deposición / guerra civil / hambruna | 20 / 3 / 1 / 0 / 0 | 20 / 0 / 0 / 2 / 2 |
+| Población | 2 843 | 2 747 |
+| Muertes de hambre | 424 | 390 |
+| Motines | 16 | 12 |
+| Riqueza mediana / Gini | 1 772 / 539 ‰ | 1 771 / 543 ‰ |
+| Lectores | 421 ‰ | 367 ‰ |
+
+Con 24 semillas, diferencias de dos finales están dentro del azar; no hay señal de que la capa mueva la isla.
+
+**Decisiones.** (1) El momento de boda lo decide uno de los dos, al azar; si el otro ya dijo que no, no se te ofrece. (2) Con
+todo dejado al carácter la historia es idéntica a la de nadie en el asiento (hay prueba). (3) «Ir a la decisión» se para también
+en cumpleaños y momentos: antes los pasaba de largo.
+(4) Un año en el que no cabe nada que elegir (un niño muy pequeño, o seguir a alguien días antes de su cumpleaños) empieza solo.
+(5) Un robo o un aviso solo se achaca al hambre si se pasa hambre ese día; una boda, nunca.
+
+**Pendiente (menor).** Si dejas una página cerrada y empiezas otra partida, esta abre en pausa. En tableta no hay botón de
+seguir los días: tras cerrar la página hace falta teclado.
+
+**Unión de dos versiones.** Dos sesiones construyeron este plan a la vez. La base es la que llegó completa y medida: la
+estructura, los momentos, los paneles, el guardado y las tiradas. De la otra vienen las correcciones de lo que se lee y sus
+pruebas: la página promete solo lo que cada actividad hace (ya no «amistades» ni «que se sepa»; una prueba lo compara con las
+reglas); a quien roban se le cuenta si la guardia sorprendió al ladrón o si nadie lo vio; las muertes de casa y de los más
+cercanos se apuntan al ocurrir, así que casarse otra vez en el mismo año ya no borra la del primer cónyuge; se cuenta el
+primer oficio y la habilidad solo se compara dentro del mismo; y los datos del año se comprueban al cargar. Al unirlas salió
+un fallo: una dedicación dejada a medias y retomada se contaba como «no hubo tiempo». Ninguna tirada ni partida guardada cambia.
+La revisión de la unión encontró dos errores más en la página, ya arreglados: si la enfermedad dejaba más semanas planeadas que
+turnos, soltar una dedicación prometía días que no existían (y la orden podía quedarse a medias: ahora se cumple entera o no
+cambia nada); y el gasto de ayudar o darse un gusto se paga cada semana, no una vez.
+
+**Siguiente.** Lo que decida Diego sobre amistades y ascensos; después, parte 2 del diseño (personas). La capa sigue apagada en
+`GAME` y `ALL` hasta la parte 5.
 ## Prestamistas de oficio y bancos con depósitos y corridas (capa `credit`) (2026-12-27)
 
 **Por qué.** Diego pidió las tres cosas, no solo el hambre de los fundadores: que prestar sea un oficio y que haya bancos
@@ -62,7 +142,7 @@ hay todavía partida congelada del crédito: los números no están calibrados.
 depósitos y que el gravamen los vea; aislar por qué el crédito sube las muertes por falta de grano a 200 años; y la segunda
 palabra de banderas del formato 2 (solo queda libre la 31).
 
-## El hambre de los fundadores: nadie descansa mientras su casa pasa hambre (capa `necessity`, bandera 30) (2026-12-27)
+## El hambre de los fundadores: nadie descansa mientras su casa pasa hambre (capa `necessity`, segunda palabra de banderas) (2026-12-27)
 
 **Por qué.** El crédito apenas tocaba el hambre, y la otra sesión había medido que un tercio de las muertes de hambre de dos
 siglos cae en los primeros 25 años, junto a graneros llenos. Diego eligió ir a esa causa (y después el prestamista como
@@ -107,8 +187,11 @@ años, −23 % a 100, −25 % a 200, −21 % en el mapa original, y menos motine
 a 100 años (1 → 5 de 50) y más muertes por falta de grano, porque vive más gente y el grano se acaba antes; a 100 años la
 riqueza mediana baja un 10 %. No arregla los primeros cinco años del todo: sigue habiendo hogares sin ningún adulto capaz.
 
-**Decisiones.** Partida congelada nueva: `game_necessity.save` (año 21). Queda libre solo la bandera 31: la capa siguiente
-necesita una segunda palabra de banderas en el formato 2.
+**Decisiones.** Partida congelada nueva: `game_necessity.save` (año 21). La capa nació con la bandera 30 en su rama; antes de
+llegar a `main` la tomó `choices`, y `main` reservó la 31 para decir «sigue otra palabra de banderas». Esa palabra no
+existía: se construye aquí (`replay/format2.rs`: bit 31 y una palabra más tras la cabecera, solo cuando alguna de sus
+banderas está puesta) y `necessity` es su bit 0. La partida congelada se escribió de nuevo con el formato definitivo: la
+primera nunca salió de la rama.
 
 **Preguntas abiertas.** ¿Entra en el juego? Los números lo apoyan más que a ninguna otra capa de hoy, pero cambia cómo
 decide cada persona y hay que verlo jugado (¿se estudia menos? ¿baja la alfabetización?). Los hogares de huérfanos y

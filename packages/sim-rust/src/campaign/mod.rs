@@ -48,6 +48,7 @@ mod length;
 mod lineage;
 mod migration;
 mod mint;
+mod moments;
 mod necessity;
 mod offices;
 mod people;
@@ -69,6 +70,7 @@ mod unrest;
 mod volcano;
 mod weather;
 mod wounds;
+mod years;
 pub use aftermath::AftermathTotals;
 pub use balance::{BALANCE_REVISION, LATEST_REVISION};
 pub use building::BuildingTotals;
@@ -93,6 +95,7 @@ pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
 pub use husbandry::HusbandryTotals;
 pub use wounds::WoundTotals;
+pub use years::{LeaningOption, YearPage, NO_DAYS};
 
 /// Fingerprint of the embedded era bundle, as saves record it.
 pub fn era_fingerprint() -> u32 {
@@ -114,6 +117,7 @@ pub use ledger::{FoodReport, Household, TownDeaths};
 pub use lineage::{Candidate, LineageRisk, Relation};
 pub use migration::MigrationTotals;
 pub use mint::MintTotals;
+pub use moments::{ChoiceTotals, MomentKind};
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
 pub use rebellion::{Rebellion, RebellionTotals};
@@ -280,6 +284,29 @@ pub(crate) enum Input {
     Firebreak {
         tick: u32,
         town: usize,
+    },
+    /// The followed life's year (`years.rs`): a leaning in or out, and the year begun.
+    Lean {
+        tick: u32,
+        person: usize,
+        leaning: u8,
+        on: bool,
+    },
+    Begin {
+        tick: u32,
+        person: usize,
+    },
+    /// A moment answered, `None` by character, and a kind left to character or taken back.
+    Answer {
+        tick: u32,
+        person: usize,
+        option: Option<u8>,
+    },
+    Delegate {
+        tick: u32,
+        person: usize,
+        kind: MomentKind,
+        on: bool,
     },
     /// Government orders: open the pósito, strike coin, grant a charter.
     Posito {
@@ -587,6 +614,12 @@ pub struct Campaign {
     diet: diet::Diet,
     /// Credit and debt (`credit.rs`): the loan book.
     lending: credit::Book,
+    /// Decisions made by people (`CampaignOptions::choices`).
+    choices_on: bool,
+    /// The year the followed life is in (`years.rs`), `None` without the layer.
+    year: Option<Box<years::Year>>,
+    /// Decisions waiting, delegated and counted (`moments.rs`).
+    moments: moments::Moments,
     /// Necessity (`necessity.rs`): people choose their week by their household's hunger.
     necessity_on: bool,
     charter_totals: CharterTotals,
@@ -794,6 +827,9 @@ impl Campaign {
             climate_event: None,
             diet: diet::Diet::default(),
             lending: credit::Book::default(),
+            choices_on: false,
+            year: None,
+            moments: moments::Moments::default(),
             necessity_on: false,
             charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],
@@ -897,6 +933,11 @@ impl Campaign {
         });
         self.active_homes.push(id);
         id
+    }
+
+    /// Whether years and crossroads are decided by people (`CampaignOptions::choices`).
+    pub fn choices_enabled(&self) -> bool {
+        self.choices_on
     }
 
     /// Town slots in use (see `MAX_TOWNS`).
@@ -1134,6 +1175,7 @@ impl Campaign {
 
     pub(super) fn advance(&mut self, world: &mut World) {
         self.day += 1;
+        self.settle_moments(world);
         self.update_weather(world);
         self.daily_floods(world);
         self.daily_epidemics(world);
@@ -1202,6 +1244,7 @@ impl Campaign {
             self.yearly_discoveries(world);
         }
         self.scene_day(world);
+        self.turn_year(world);
     }
 
     fn refresh_markets(&self, world: &mut World) {

@@ -93,7 +93,7 @@ impl Campaign {
 
     /// A household short of bread draws up to `wanted` coins from its deposit. An unpaid
     /// withdrawal marks the bank for a run. Returns the coins drawn.
-    pub(super) fn withdraw(&mut self, home: usize, wanted: u64) -> u64 {
+    pub(super) fn withdraw_savings(&mut self, home: usize, wanted: u64) -> u64 {
         let Some(&(town, deposit)) = self.lending.deposits.get(&home) else {
             return 0;
         };

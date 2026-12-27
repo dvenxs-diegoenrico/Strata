@@ -71,7 +71,7 @@ impl Campaign {
         }
         self.lending.fit(self.homes.len());
         // Savings come before debt: a depositor draws on the bank first.
-        if self.withdraw(home, day_cost * rule.loan_days) >= day_cost {
+        if self.withdraw_savings(home, day_cost * rule.loan_days) >= day_cost {
             return;
         }
         if self.barred(home) {

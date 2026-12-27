@@ -190,13 +190,24 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   and push unrest (`UnrestParts::debt`). No dice. **Off in the game and out of `all`** (PROGRESS, 2026-12-27).
   `strata-report --credit` prints each town's stage, debt, defaults, banks and who lends to whom; the life panel shows a
   household's debts and claims. Not yet: loans for study (it costs no coin today), deposits seen by the wealth levy or riots.
-- Necessity (`campaign/necessity.rs`, `data/world/necessity.json`, option `necessity`, layout-2 extra flag 30): when a
+- Shared decisions (`campaign/years.rs` + `years/`, `campaign/moments.rs` + `moments/`, `data/people/{years,moments}.json`, option
+  `choices`, layout-2 extra flag 30, command tags 209-212, streams `campaign.choices` and `campaign.seat`): following someone is
+  holding their seat. Each birthday opens a page (`World::year_page`, `lean`, `begin_year`) whose leanings fill free weeks with
+  activities the person could already do; hungry or ill weeks yield to character. A moment (`World::moment`, `answer`, `delegate`)
+  is a temptation to steal, likelier in need, or a match: the same dice for everyone, residents answer by character at once, the followed life is asked
+  before the next day. `World::waiting()` says something is pending: whoever runs the days must check it before each one. With
+  everything left to character the history equals one without a seat (tested). **Off in the game and out of `all`** until part 5 of
+  `docs/superpowers/specs/2026-12-27-one-world-many-seats-design.md`; the game starts with it under `--decisiones`. Panels in
+  `packages/panels/src/{year,moment}.rs`; `src/lives.rs` + `strata-report --choices --live N` measure whether plans matter.
+- Necessity (`campaign/necessity.rs`, `data/world/necessity.json`, option `necessity`, second flag word, bit 0; the first word sets bit 31): when a
   person chooses the week's activity, the hunger they feel is the worst in their household, not only their own
   (`felt_hunger`), so an adult no longer rests while the children starve. Nothing else reads that value. No dice, no coin
   moved. **Off in the game and out of `all`** until the user decides (PROGRESS, 2026-12-27: it cuts hunger deaths by a quarter).
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
-  `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `necessity`. Only 31 is free: the next layer after it needs a second flag word. Spoken for on branches: 19 `arable`. Other branches take the next free bit, in the order they reach main; check
+  `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
+  last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`; new layers take
+  its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
@@ -276,6 +287,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--choices` (with `--live N`: N lives under five simple plans), `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--necessity`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]

@@ -300,6 +300,7 @@ mod tests {
             climate: false,
             diet: false,
             credit: false,
+            choices: false,
             necessity: false,
             codes: false,
         };

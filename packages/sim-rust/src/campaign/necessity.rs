@@ -7,8 +7,8 @@
 //! With this layer the hunger that moves the choice is the household's: the worst among its
 //! members. Work weighs more and rest less, through the weights the verbs already have.
 //!
-//! No dice and no coin moved. Switched on per game (`CampaignOptions::necessity`, layout-2 extra
-//! flag 30), so earlier saves replay as they did.
+//! No dice and no coin moved. Switched on per game (`CampaignOptions::necessity`, bit 0 of the
+//! save's second flag word), so earlier saves replay as they did.
 use super::*;
 use serde::Deserialize;
 use std::sync::OnceLock;

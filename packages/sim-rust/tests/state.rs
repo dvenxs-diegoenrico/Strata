@@ -51,6 +51,7 @@ const FULL: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    choices: false,
     necessity: false,
     codes: false,
 };
@@ -102,6 +103,7 @@ const NO_STATE: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    choices: false,
     necessity: false,
     codes: false,
 };
@@ -214,6 +216,7 @@ fn state_games_replay_exactly_and_old_versions_do_not_change() {
             climate: false,
             diet: false,
             credit: false,
+            choices: false,
             necessity: false,
             codes: false,
         },
@@ -272,6 +275,7 @@ fn the_state_alone_is_a_valid_game() {
         climate: false,
         diet: false,
         credit: false,
+        choices: false,
         necessity: false,
         codes: false,
     };

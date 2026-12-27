@@ -38,21 +38,48 @@ fn no_coin_is_made_or_lost() {
 }
 
 #[test]
-fn a_game_with_necessity_replays_exactly_and_uses_extra_flag_30() {
+fn a_game_with_necessity_replays_exactly_and_opens_the_second_flag_word() {
+    let word = |bytes: &[u8], at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
     let world = game(5, 40, ON);
     let bytes = replay::encode(&world);
-    let extra = u32::from_le_bytes(bytes[28..32].try_into().unwrap());
-    assert_eq!(extra >> 30 & 1, 1);
+    // The first word is full: its last bit says a second one follows the 56-byte header.
+    assert_eq!(word(&bytes, 28) >> 31, 1);
+    assert_eq!(
+        word(&bytes, 56),
+        1,
+        "necessity is the second word's first flag"
+    );
     let (restored, fidelity) = replay::restore_checked(&bytes).unwrap();
     assert_eq!(fidelity, replay::Fidelity::Verified);
-    let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());
+    assert!(restored.campaign().unwrap().necessity_enabled());
     assert_eq!(restored.towns(), world.towns());
+    let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());
     assert!(a.events().eq(b.events()));
-    let off = replay::encode(&game(5, 3, CampaignOptions::GAME));
-    assert_eq!(
-        u32::from_le_bytes(off[28..32].try_into().unwrap()) >> 30 & 1,
-        0
-    );
+    // Without it the save is as it always was: no bit, no word.
+    let plain = game(5, 3, CampaignOptions::GAME);
+    let off = replay::encode(&plain);
+    assert_eq!(word(&off, 28) >> 31, 0);
+    let on = replay::encode(&game(5, 3, ON));
+    assert_eq!(on.len(), off.len() + 4);
+}
+
+#[test]
+fn a_long_game_keeps_both_extra_words_in_order() {
+    let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Gentle, ON);
+    world
+        .use_end_month(strata_sim::demo_world::LONG_END_MONTH)
+        .unwrap();
+    for _ in 0..3 * DAYS {
+        world.advance_day();
+    }
+    let bytes = replay::encode(&world);
+    let word = |at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
+    assert_eq!(word(56), strata_sim::demo_world::LONG_END_MONTH);
+    assert_eq!(word(60), 1);
+    let (restored, fidelity) = replay::restore_checked(&bytes).unwrap();
+    assert_eq!(fidelity, replay::Fidelity::Verified);
+    assert!(restored.campaign().unwrap().necessity_enabled());
+    assert_eq!(restored.end_month(), world.end_month());
 }
 
 #[test]
