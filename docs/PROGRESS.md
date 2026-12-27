@@ -29,6 +29,39 @@ aunque `ALL` las encienda. `replay.rs` sigue nombrando cada regla al leer una pa
 
 **Siguiente.** Que cada rama abierta pase el guion antes de unir main.
 
+## La vida se ve de cerca: 22 escenas (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Los modos (vida, generaciones, gobierno, laboratorio) se jugaban todos sobre la misma isla vista de lejos. Diego
+quiere gráficos propios para cada uno y que la vida no sea una sola escena, sino muchas, según lo que la persona vive. Esta es
+la primera entrega: el escenario común y la vida.
+
+**Construido** (`apps/bevy/src/seats/`; la simulación no cambia):
+- *El escenario* (`mod.rs`, `set.rs`). Un rincón en alta mar donde se monta una escena cada vez. Se abre con el panel Vida si se
+  sigue a alguien, la cámara se acerca y el panel queda a un lado; al cerrarlo la cámara vuelve a donde estaba. Las escenas se
+  turnan cada 14 segundos o se eligen con sus botones. Una actividad que se está eligiendo se enseña antes de confirmarla. Una
+  escena nueva es una función que devuelve un `Set` (objetos, personas con su gesto y encuadre).
+- *Las escenas* (`life.rs`, `life/`). Despedida, duelo, boda, nacimiento, cama de enfermo, campo, puesto, taller, oficio, enfermos,
+  descanso, paseo, vecinos, ayuda, compras, capilla, estudio, discusión, juego, escuela, patio y casa. Una boda, un nacimiento o una
+  muerte se enseñan durante 28 días; la casa está siempre.
+- *Todo sale del mundo.* La familia que se sienta a la mesa es la del hogar, con su edad, ropa y oficio; la mesa va de cuencos vacíos
+  a llena según el hambre y las monedas; el cofre enseña las monedas; quien ha muerto no aparece. Los vecinos y compañeros son personas de
+  su pueblo.
+- *Los interiores* (`room.rs`, `furniture/`). Casa, taller y capilla sin techo ni pared delantera, con un aspecto por era, y 18
+  clases de muebles y objetos.
+- *La luz de noche.* `ToonLook::lamp`: un fuego o una farola calienta lo que tiene cerca cuando oscurece, en tres pasos. Solo
+  actúa en el escenario; en la isla vale cero.
+- *El panel Vida* junto al escenario tiene filas más juntas y se desplaza con la rueda: antes el texto se salía por abajo.
+
+**Decisiones.** El escenario está en la misma escena 3D, lejos de la isla, y no en otra cámara: así usa el mismo cielo, la misma hora y
+la misma estación. Las paredes no dan sombra, o la gente viviría a oscuras. Como mucho se hacen seis formas nuevas por cuadro.
+
+**Pruebas.** `seats/tests.rs` (10) y `tests/seats.rs` (2, con la aplicación en marcha): cada actividad tiene escena, nadie sale dos veces ni
+después de muerto, todo se pinta con la paleta en las siete eras, las personas caben junto al panel, la cámara vuelve y el mundo
+queda idéntico (`state_digest`).
+
+**Pendiente.** Generaciones, gobierno y laboratorio sobre el mismo escenario; las imágenes de cada modo en el menú; las flechas y los
+números cortados del panel Gobierno. No se ha probado en una tarjeta gráfica real.
+
 ## El año lo planeas tú y la vida te pregunta (capa `choices`, apagada) (2026-12-27)
 
 Parte 1 de «un mundo, muchos asientos» (`docs/superpowers/specs/2026-12-27-one-world-many-seats-design.md`; plan en
