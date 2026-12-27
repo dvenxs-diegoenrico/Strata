@@ -104,7 +104,8 @@ pub fn draw_warnings(
             WarningsRoot,
             Node {
                 position_type: PositionType::Absolute,
-                top: px(14),
+                // Under the status line, which on a tablet reaches past the middle of the screen.
+                top: px(46),
                 right: px(16),
                 max_width: percent(46),
                 flex_direction: FlexDirection::Column,
