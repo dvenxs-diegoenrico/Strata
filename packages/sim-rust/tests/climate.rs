@@ -5,10 +5,7 @@ use strata_sim::demo_world::{World, TOWN_COUNT};
 use strata_sim::replay;
 
 const DAYS: u32 = 336;
-const ON: CampaignOptions = CampaignOptions {
-    climate: true,
-    ..CampaignOptions::GAME
-};
+const ON: CampaignOptions = CampaignOptions::GAME;
 const OFF: CampaignOptions = CampaignOptions {
     climate: false,
     ..CampaignOptions::GAME
@@ -43,6 +40,7 @@ fn droughts(options: CampaignOptions) -> ([u32; 2], [u32; 2]) {
 /// With the cycle, droughts gather in the dry years; without it they fall anywhere.
 #[test]
 fn droughts_come_together_in_the_dry_years() {
+    const { assert!(CampaignOptions::GAME.climate && CampaignOptions::ALL.climate) };
     let (dry, other) = droughts(ON);
     let (dry_rate, other_rate) = (dry[0] * 1_000 / dry[1], other[0] * 1_000 / other[1]);
     assert!(dry[1] >= 200, "{} town-years in dry years", dry[1]);

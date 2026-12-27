@@ -13,10 +13,11 @@ use strata_bevy::yard::{self, Yards};
 use strata_bevy::{atlas::Atlas, palette::Palette};
 use strata_sim::calendar::DAYS_PER_MONTH;
 
-/// Lives the seven eras in years 20, 69, 92, 108, 118 and 123, without losing one on the way.
-/// It was seed 9 until the living ecology changed every game, and seed 3 until the named diseases
-/// did: that island now reaches the fifth era in year 109 and falls back from 110 to 113.
-const SEED: u32 = 42;
+/// Lives the seven eras in years 13, 49, 67, 87, 95 and 104, without losing one on the way and with
+/// time to rebuild between crossings. It was seed 9 until the living ecology changed every game,
+/// seed 3 until the named diseases did, and seed 42 until indexation and the climate cycles did:
+/// that island now falls back in year 67 and crosses twice in two years (113 and 115).
+const SEED: u32 = 15;
 
 /// What each era puts out and the next takes away, from the first to the sixth.
 const GONE: [[&str; 4]; 6] = [

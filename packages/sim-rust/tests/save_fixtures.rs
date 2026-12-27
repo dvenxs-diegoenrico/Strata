@@ -258,6 +258,15 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
+    worlds.push(("game_climate", {
+        // Climate cycles and indexation, saved in year 61, once the coin per head has fallen.
+        let mut world =
+            World::new_seeded_campaign(42, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        for _ in 0..60 * DAYS + 100 {
+            world.advance_day();
+        }
+        replay::encode(&world)
+    }));
     worlds.push((
         "game_eras",
         replay::encode(&game(CampaignOptions {

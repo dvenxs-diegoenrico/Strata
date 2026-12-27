@@ -60,7 +60,12 @@ fn coin_moves_from_the_vault_to_the_treasuries_and_none_is_made() {
 
 #[test]
 fn more_coin_means_dearer_bread() {
-    let world = game(42, 100, ON);
+    // Minting alone: indexation pulls the other way as people multiply.
+    let alone = CampaignOptions {
+        indexation: false,
+        ..ON
+    };
+    let world = game(42, 100, alone);
     let campaign = world.campaign().unwrap();
     assert!(
         campaign.money_index() > 1_200,
@@ -80,7 +85,14 @@ fn more_coin_means_dearer_bread() {
         "cheapest bread {early} in the first decade, {late} in the last"
     );
     // Without minting the cheapest bread costs the same at both ends.
-    let plain = game(42, 100, CampaignOptions::GAME);
+    let plain = game(
+        42,
+        100,
+        CampaignOptions {
+            mint: false,
+            ..alone
+        },
+    );
     let series = plain.campaign().unwrap().economy_series();
     assert_eq!(floor(&series[..120]), floor(&series[series.len() - 120..]));
 }

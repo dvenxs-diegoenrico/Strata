@@ -18,6 +18,45 @@ puerta. Ahora anda, así que perro y gato pasan a la lista de los que vagan, con
 **Límites.** La hora de las ventanas es la del cielo, no la de cada familia. Las láminas de cerca de los animales
 (`animales_de_cerca.png`) enseñan el perro anterior.
 
+
+## Indexación y clima entran juntos en las partidas nuevas
+
+**Decisión del usuario** (2026-12-26): `indexation` (bandera 25) y `climate` (bandera 27) pasan a estar activas en el juego
+(`CampaignOptions::GAME`) y en `all`. Las partidas guardadas antes conservan sus reglas: cada una lleva sus banderas.
+
+**Medido antes de encenderlas**, con las reglas de main de hoy (toda la indexación, `empty_hamlets`), mapa del juego. Las
+partidas nuevas duran 200 años, así que también a 200 (`docs/audit/game_map_indexation_climate_2026-12-26.*`, las 50
+primeras semillas, y `..._200y_2026-12-26.*`; determinismo idéntico en dos pasadas a 200 años):
+
+| | 100 años, sin | con | 200 años, sin | con |
+|---|---|---|---|---|
+| Semillas | 100 | 100 | 24 | 24 |
+| Continuidad (‰) | 450 | 650 | 458 | 875 |
+| Guerra civil (‰) | 350 | 90 | 333 | 0 |
+| Hambruna (‰) | 70 | 120 | 0 | 83 |
+| Muertes por hambre (mediana / máxima) | 583 / 1120 | 499 / 1581 | 1054 / 1804 | 610 / 1736 |
+| Población (mediana / peor semilla) | 2630 / 946 | 2619 / 674 | 2902 / 1754 | 2908 / 1728 |
+| Motines (mediana) | 30,5 | 18 | 67 | 18,5 |
+| Riqueza mediana del hogar | 1082 | 2032 | 504 | 1365 |
+| Alfabetización (‰) | 431 | 377 | 1000 | 999 |
+
+**Lo que cuesta.** Más finales de hambruna y, a 100 años, una peor semilla más dura: los años secos golpean a todos los
+pueblos a la vez. A los 100 años la isla lee algo menos y llega algo menos a la era de internet (30 → 22 de 100
+semillas); a los 200 la diferencia desaparece.
+
+**Pruebas.** Las de `indexation` y `climate` comparan ahora el juego con cada capa apagada; las dos listas de opciones del
+formato antiguo apagan ambas. Partida congelada nueva: `game_climate.save` (año 61).
+Pruebas que daban por fijo lo que ahora se mueve: el precio de una aldea, el pan con acuñación y la señal de precios se miden
+sin indexación; las casas de los fundadores de una aldea, sin `empty_hamlets` (un pueblo que encoge las pierde); las gacetas,
+en 3 de 4 islas en vez de en la semilla 2; las casas vacías, en la semilla 42. La prueba de las siete eras del juego pasa a
+la semilla 15 (la 42 cruza ahora dos eras en dos años, antes de que dé tiempo a reconstruir los pueblos).
+
+**M2, tamaño de los pueblos.** Pasan 15 de las semillas 1-24 (el listón es 17) y 18 de las 25-48. Lo mueve la indexación (14 y
+18 sola; el clima solo, 22 y 21; ninguna, 21 y 18): se hunden menos pueblos y acaban más parecidos. A los 50 años pasan las
+24, y la riqueza por cabeza pasa en las 24. **Decisión del usuario** (2026-12-27): el tamaño se comprueba solo en el año 50, en
+23 de 24 semillas; en el año 100 premiaba sobre todo que se hundieran pueblos. Riqueza, leyes y técnicas siguen guardando
+la diferencia en los dos años.
+
 ## Un cielo que funciona, y las texturas y luces en todos los modelos (2026-12-26)
 
 **Por qué.** Diego pidió llevar los doce efectos a todos los gráficos y un cielo con sol, luna, estrellas y astronomía al que

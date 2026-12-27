@@ -80,7 +80,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - Politics (`campaign/politics.rs`, `data/world/politics.json`, option `politics`, layout-2 extra flag 8, needs the council):
   rulers' agendas move the tariff towards their group's favourite when no problem calls; merchants count tariffs. On in the
   game and `all`; with it the treasury "overflows" above the works reserve. M2 (`tests/divergence.rs`) runs 24 seeds: population
-  17, wealth 23, profiles (statutes + techniques) 22, living laws (5+ sets in years 50-100) 23; survival on seeds 1-3 (PROGRESS, 2026-12-25).
+  23 (year 50 only), wealth 23, profiles (statutes + techniques) 22, living laws (5+ sets in years 50-100) 23; survival on seeds 1-3 (PROGRESS, 2026-12-25 and 2026-12-27).
 - Treasury rules (option `treasury`, layout-2 extra flag 10, needs the state): popular unrest counts only the levy paid by
   homes outside the richest fifth. On in the game and `all`. The audit's famine ending needs 1 % of the town starved in the
   drought year, and empty towns are not sampled (2026-12-25).
@@ -107,7 +107,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   the state and the economy layer): coin is fixed while people multiply, so amounts written in founders' coins (bread price
   band and the pósito's just price, levy exemptions, riot thresholds, council treasury lines, works reserve, watch pay,
   house, rebuild, hamlet, funeral and intervention costs) are multiplied by the coin per living resident
-  (`coin_index`, monthly, never above 1 000). No dice, no coin moved. **Off in the game and out of `all`.**
+  (`coin_index`, monthly, never above 1 000). No dice, no coin moved. On in the game and `all` since 2026-12-26.
   `Campaign::unrest_parts(town)` sums what pushed and eased a town's unrest (read-only, no flag).
 - Minting (`campaign/mint.rs`, `data/world/mint.json`, option `mint`, layout-2 extra flag 21, event `Mint`, needs the
   state and the economy layer): the island starts with unissued coin (the vault, counted by `total_coins`); a ruler with
@@ -153,7 +153,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - Climate cycles (`campaign/climate.rs`, `data/world/climate.json`, option `climate`, layout-2 extra flag 27): the
   island's rain follows an irregular 3-7 year cycle ending in one or two dry years, so droughts come together; the wet
   year after brings floods and marsh fever. `climate_year(seed, year)` is pure (own stream `campaign.climate`, nothing
-  stored). **Off in the game and out of `all`**: it should go in with indexation (PROGRESS, 2026-12-26).
+  stored). On in the game and `all` since 2026-12-26, together with indexation: alone it raises civil war (PROGRESS).
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`. Spoken for on branches: 19 `arable`. Other branches take the next free bit, in the order they reach main; check

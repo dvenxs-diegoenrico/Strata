@@ -61,8 +61,14 @@ fn a_crowded_island_founds_hamlets_on_free_land_of_the_founding_town() {
 
 #[test]
 fn founders_pay_the_town_and_no_coin_is_made_or_lost() {
-    let start = game(42, 0, ON).campaign().unwrap().total_coins();
-    let world = game(42, 100, ON);
+    // Indexation makes the price follow the coin per resident; the data's own price is checked
+    // without it, and with it no household pays more.
+    let fixed = CampaignOptions {
+        indexation: false,
+        ..ON
+    };
+    let start = game(42, 0, fixed).campaign().unwrap().total_coins();
+    let world = game(42, 100, fixed);
     let campaign = world.campaign().unwrap();
     assert_eq!(campaign.total_coins(), start);
     let totals = campaign.hamlet_totals();
@@ -73,6 +79,20 @@ fn founders_pay_the_town_and_no_coin_is_made_or_lost() {
         .sum();
     assert_eq!(totals.founded as usize, campaign.hamlets().len());
     assert_eq!(totals.paid, households * 300);
+
+    let world = game(42, 100, ON);
+    let campaign = world.campaign().unwrap();
+    assert_eq!(campaign.total_coins(), start);
+    let households: u64 = campaign
+        .hamlets()
+        .iter()
+        .map(|h| u64::from(h.households))
+        .sum();
+    let paid = campaign.hamlet_totals().paid;
+    assert!(
+        paid > 0 && paid < households * 300,
+        "{paid} by {households}"
+    );
 }
 
 #[test]
@@ -88,7 +108,13 @@ fn a_town_with_hamlets_outgrows_the_housing_it_was_founded_with() {
 
 #[test]
 fn a_hamlets_founders_build_their_houses_there() {
-    let world = game(42, 100, ON);
+    // Without the empty-hamlets rule, which takes houses away from a town that shrinks
+    // (`tests/empty_hamlets.rs`).
+    let kept = CampaignOptions {
+        empty_hamlets: false,
+        ..ON
+    };
+    let world = game(42, 100, kept);
     let campaign = world.campaign().unwrap();
     for town in 0..TOWN_COUNT {
         let own = campaign.hamlets().iter().filter(|h| h.town == town).count();
