@@ -471,6 +471,31 @@ No es ruido: lo que enseña un hogar lo fija su solar, sigue la estación y crec
 | Campos | Espantapájaros | Mientras crece la cosecha |
 | Campos | Almiares | En la cosecha |
 
+## El cielo y su luz
+
+`sky.rs` y `shaders/sky.wesl` (`cielo_amanecer.png`, `cielo_luna.png`, `cielo_noche.png`,
+`cielo_eclipse.png`: el del primer día del octavo mes del año 3). Todo sale de la fecha de la isla:
+
+| Qué | Cómo se mueve |
+| --- | --- |
+| Sol | Sale por el este y cruza el norte (la isla está en el sur de su mundo). Alto y con días largos en verano, bajo y con días cortos en invierno |
+| Luna | Nueva el día 1 de cada mes y llena a mitad. La fase no está pintada: es una bola que alumbra el sol donde está de verdad |
+| Eclipses | Cuando la luna nueva pasa por delante del sol, que no es en todas. La luz baja y se ve la corona |
+| Estrellas y Vía Láctea | Giran alrededor del polo sur con las horas, y cada estación enseña otra parte |
+| Tres planetas | Cada uno a su paso, cerca del camino del sol |
+
+**La hora del cielo es suya.** Un día de juego dura un segundo o menos y un cielo a ese paso sería un parpadeo. El del cielo dura
+tres minutos reales, a cualquier velocidad, y se para con la pausa. La estación sigue la fecha con suavidad, y la luna se pone
+en la de la fecha cada mediodía. Por eso la hora que se ve no es la hora de la simulación. El sol y la luna se dibujan más
+grandes que los de verdad, para que se lean en píxeles.
+
+**La luz es una sola**: el sol de día y la luna de noche. De ella salen las sombras, el relieve, los brillos y el barniz, el borde
+encendido, la luz a través de hojas y piel, las cáusticas y los rayos en la niebla; y su color (blanco a mediodía, cobre con el
+sol bajo, azul con la luna) tiñe lo alumbrado y lo que está en sombra por separado. El mar refleja la bóveda. De noche se
+encienden las ventanas de cristal y el fuego conserva su color. Con `--hd no` y en las láminas la luz es siempre la misma.
+
+**Mirar arriba**: Re Pág y Av Pág, o arrastrar con el botón derecho.
+
 ## Cómo verlos
 
 ```sh
@@ -479,6 +504,7 @@ cargo strata jugar -- --captura fila.png --catalogo escala             # uno de 
 cargo strata jugar -- --captura bucle.png --catalogo desastres --animar 12   # bucle_00.png ... bucle_11.png
 cargo strata jugar -- --captura isla.png --pueblo 1 --distancia 9 --crisis si  # los signos de crisis en un pueblo
 cargo strata jugar -- --captura isla.png --pueblo 1 --distancia 11 --oficios si # los edificios de trabajo
+cargo strata jugar -- --captura luna.png --pueblo 4 --distancia 5 --dias 9 --hora 19.2 --mirar 55 --rumbo 80  # el cielo a una hora
 ```
 
 Las láminas agrandan cada modelo al mismo tamaño; la fila `escala` usa una sola escala para todos. En Linux sin
@@ -489,7 +515,6 @@ pantalla, con `xvfb-run -a` delante.
 - Colocar en la isla los objetos del kit, y dar un estado de la simulación a los edificios que aún no
   lo tienen (posada y panadería).
 - `building_mill` es un molino de viento y la técnica que lo levanta es el molino de agua.
-- Luces de noche: un día de juego dura un segundo, así que la noche no se puede enseñar sin parpadeo.
 - Los objetos largos (carro, barcas, valla, dique) están tumbados a lo largo de x; al colocarlos hay que girarlos.
 - Las formas compartidas del final de `buildings.rs` merecen su propio archivo (`kit/shapes.rs`).
 - En la fila a escala, los nombres de los modelos más pequeños se pisan.
