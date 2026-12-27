@@ -2,11 +2,12 @@
 use super::super::*;
 use std::collections::BTreeSet;
 
-/// Who holds a claim: a household, or a town's treasury.
+/// Who holds a claim: a household, a town's treasury, or a town's bank.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Lender {
     Home(usize),
     Treasury(usize),
+    Bank(usize),
 }
 
 /// What a loan was taken for.
@@ -15,6 +16,8 @@ pub enum Purpose {
     Bread,
     /// The down payment of the household's house (`building.rs`).
     House,
+    /// Part of a merchant's cargo, repaid from its sale (`trade.rs`).
+    Cargo,
 }
 
 /// One loan: the lender's claim and the borrower's debt are this same record.
@@ -49,6 +52,9 @@ pub struct CreditTotals {
     /// Of them, loans for a house and their coins.
     pub house_loans: u32,
     pub house_lent: u64,
+    /// Loans for a merchant's cargo and their coins.
+    pub cargo_loans: u32,
+    pub cargo_lent: u64,
     /// Interest charged when the loans were made.
     pub interest: u64,
     /// Paid back, seizures and garnished wages included.
@@ -65,6 +71,13 @@ pub struct CreditTotals {
     pub retired: u64,
     /// Days a hungry household that could not pay found no credit: it was barred after a
     /// default, earned no wages to pledge, already owed all it may, or nobody could lend.
+    /// The banks: coin deposited and withdrawn, interest credited to depositors, runs, and
+    /// the deposits lost in them.
+    pub deposited: u64,
+    pub withdrawn: u64,
+    pub deposit_interest: u64,
+    pub bank_runs: u32,
+    pub deposits_lost: u64,
     pub barred_days: u64,
     pub no_wage_days: u64,
     pub at_limit_days: u64,
@@ -76,8 +89,9 @@ pub struct CreditTotals {
 pub struct TownCredit {
     /// Owed by the town's households.
     pub outstanding: u64,
-    /// Of it, owed to a treasury.
+    /// Of it, owed to a treasury, and to the town's bank.
     pub public: u64,
+    pub bank: u64,
     pub debtors: u32,
     /// Households that hold a claim on a household of the town.
     pub lenders: u32,
@@ -115,6 +129,7 @@ pub(in super::super) struct Book {
     pub month_event: [Option<usize>; MAX_TOWNS],
     pub month_loans: [(u32, u64); MAX_TOWNS],
     pub month_houses: [(u32, u64); MAX_TOWNS],
+    pub month_cargo: [(u32, u64); MAX_TOWNS],
     /// The way each town lends (an index into the data's stages), whether it has been read yet,
     /// and whether a test holds it fixed.
     pub stage: [usize; MAX_TOWNS],
@@ -122,6 +137,13 @@ pub(in super::super) struct Book {
     pub pinned: bool,
     /// Residents of each town at the last month's end.
     pub residents: [u32; MAX_TOWNS],
+    /// The banks (`bank.rs`): each one's coin, each household's deposit and the town whose bank
+    /// holds it, the day a failed bank reopens, and whether a withdrawal went unpaid this month.
+    pub bank_vault: [u64; MAX_TOWNS],
+    pub deposits: BTreeMap<usize, (usize, u64)>,
+    pub bank_closed: [u32; MAX_TOWNS],
+    pub bank_short: [bool; MAX_TOWNS],
+    pub bank_runs: [u32; MAX_TOWNS],
     pub defaults: [u32; MAX_TOWNS],
     pub totals: CreditTotals,
 }
@@ -147,6 +169,31 @@ impl Campaign {
             self.lending.loans.iter().map(|loan| loan.owed).sum(),
             self.lending.debt.iter().sum(),
         )
+    }
+
+    /// Whether a household lends for a living: its head works in the lending trade.
+    pub fn moneylender(&self, home: usize) -> bool {
+        let track = careers::track_by_id(&super::rules().guild_track);
+        self.homes[home]
+            .members
+            .first()
+            .and_then(|&head| self.jobs.get(&head))
+            .is_some_and(|job| Some(usize::from(job.track)) == track)
+    }
+
+    /// Of what households are owed on the island, the part owed to those who lend for a
+    /// living: (owed to moneylenders, owed to all households).
+    pub fn guild_claims(&self) -> (u64, u64) {
+        let (mut guild, mut all) = (0, 0);
+        for loan in &self.lending.loans {
+            if let Lender::Home(home) = loan.lender {
+                all += loan.owed;
+                if self.moneylender(home) {
+                    guild += loan.owed;
+                }
+            }
+        }
+        (guild, all)
     }
 
     /// What a household owes.
@@ -178,6 +225,7 @@ impl Campaign {
                     lenders.insert(home);
                 }
                 Lender::Treasury(_) => view.public += loan.owed,
+                Lender::Bank(_) => view.bank += loan.owed,
             }
             if loan.defaulted.is_some() {
                 failed.insert(loan.borrower);
@@ -195,6 +243,7 @@ impl Campaign {
         for loan in &self.lending.loans {
             let key = match loan.lender {
                 Lender::Treasury(town) => (0, town),
+                Lender::Bank(town) => (2, town),
                 Lender::Home(home) => (1, home),
             };
             let entry = by_lender.entry(key).or_default();
@@ -204,10 +253,10 @@ impl Campaign {
         let mut list: Vec<_> = by_lender
             .into_iter()
             .map(|((kind, id), (owed, debtors))| Claims {
-                lender: if kind == 0 {
-                    Lender::Treasury(id)
-                } else {
-                    Lender::Home(id)
+                lender: match kind {
+                    0 => Lender::Treasury(id),
+                    1 => Lender::Home(id),
+                    _ => Lender::Bank(id),
                 },
                 owed,
                 debtors: debtors.len() as u32,

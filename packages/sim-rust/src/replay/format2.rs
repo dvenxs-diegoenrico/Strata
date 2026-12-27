@@ -3,7 +3,7 @@
 //! about the rules or the world it reached, so a change to a data file replayed an old save into
 //! another history without warning. Layout 2 gives each value its own word and adds:
 //!
-//! - a flag word for the layers that did not fit, with room for 28 more;
+//! - a flag word for the layers that did not fit, and since that one filled up, a second;
 //! - the fingerprint of every embedded rule file (`rule_files::fingerprint`);
 //! - the digest of the world at the moment of saving (`replay::state_digest`).
 //!
@@ -11,10 +11,10 @@
 //! player when the history it rebuilt is not the one they saved, and whether the rules changed.
 //!
 //! Words, little-endian, after the 8-byte magic: ruleset, seed, founders, tick, layer flags,
-//! extra flags, era fingerprint, balance revision, rules fingerprint (2) and state digest (2). Three
-//! more words are there only when a flag says so: a second word of flags right after the extra
-//! flags (`MORE`, which moves the words after it), and after the state digest the last month of a
-//! game longer than 100 years (`LENGTH`) and then the level of the inner life (`PSYCHE`). Then
+//! extra flags, era fingerprint, balance revision, rules fingerprint (2), state digest (2) and,
+//! only when a flag says so and always in this order, three optional words: the last month of games
+//! longer than 100 years (`LENGTH`), a second flag word (`MORE`, in the first one), and the level of
+//! the inner life (`PSYCHE`, in the second one). Then
 //! 9-byte command records and the 8-byte checksum, as in the old layout.
 
 use super::{
@@ -81,10 +81,25 @@ const CLIMATE: u32 = 1 << 27;
 const DIET: u32 = 1 << 28;
 /// Credit and debt (`CampaignOptions::credit`).
 const CREDIT: u32 = 1 << 29;
+/// Decisions (`CampaignOptions::choices`). Bit 31 is the last one: it is reserved to mean "another
+/// flag word follows", so no layer may take it.
+const CHOICES: u32 = 1 << 30;
+/// Another flag word follows the header (after the last month of a long game, if any): the
+/// first word is full.
+const MORE: u32 = 1 << 31;
+/// Second flag word. Its bits: 0 `necessity`; 1 to 4 are spoken for by approved plans (`hands`,
+/// `posts`, `holdings`, `goods`, in that order) and refused until those land; 5 `psyche`.
+/// Necessity (`CampaignOptions::necessity`).
+const NECESSITY: u32 = 1;
+/// The inner life of every resident (`CampaignOptions::psyche`). One more header word, the last
+/// one, holds its level.
+const PSYCHE: u32 = 1 << 5;
+const KNOWN_MORE: u32 = NECESSITY | PSYCHE;
+/// Which of its rules the inner life plays by. A save records it, so later rules can take the next
+/// level and still replay the games of this one.
+pub const PSYCHE_LEVEL: u32 = 1;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
-/// A second word of flags follows the first.
-const MORE: u32 = 1 << 31;
 const KNOWN_EXTRA: u32 = TRAITS
     | CODES
     | ERA_RULES
@@ -114,15 +129,8 @@ const KNOWN_EXTRA: u32 = TRAITS
     | CLIMATE
     | DIET
     | CREDIT
+    | CHOICES
     | MORE;
-
-/// Second word: the inner life of every resident (`CampaignOptions::psyche`). One more header word
-/// holds its level.
-const PSYCHE: u32 = 1 << 0;
-const KNOWN_EXTRA2: u32 = PSYCHE;
-/// Which of its rules the inner life plays by. A save records it, so later rules can take the next
-/// level and still replay the games of this one.
-pub const PSYCHE_LEVEL: u32 = 1;
 
 /// Whether a loaded save rebuilt the world it was saved in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -175,7 +183,6 @@ impl Expected {
 pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
     let campaign = world.campaign().expect("layout 2 holds campaigns");
     let bit = |on: bool, bit: u32| if on { bit } else { 0 };
-    let extra2 = bit(campaign.psyche_enabled(), PSYCHE);
     let extra = bit(campaign.traits_enabled(), TRAITS)
         | bit(campaign.codes_enabled(), CODES)
         | bit(campaign.era_bundle().is_some(), ERA_RULES)
@@ -205,7 +212,10 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.climate_enabled(), CLIMATE)
         | bit(campaign.diet_enabled(), DIET)
         | bit(campaign.credit_enabled(), CREDIT)
-        | bit(extra2 != 0, MORE);
+        | bit(campaign.choices_enabled(), CHOICES);
+    let more =
+        bit(campaign.necessity_enabled(), NECESSITY) | bit(campaign.psyche_enabled(), PSYCHE);
+    let extra = extra | bit(more != 0, MORE);
     let era = campaign
         .era_bundle()
         .map_or(0, |(_, fingerprint)| fingerprint);
@@ -221,13 +231,6 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         world.tick(),
         parts.flags,
         extra,
-    ] {
-        bytes.extend_from_slice(&value.to_le_bytes());
-    }
-    if extra & MORE != 0 {
-        bytes.extend_from_slice(&extra2.to_le_bytes());
-    }
-    for value in [
         era,
         u32::from(campaign.balance_revision()),
         rules[0],
@@ -240,7 +243,10 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
     if campaign.long_game() {
         bytes.extend_from_slice(&world.end_month().to_le_bytes());
     }
-    if extra2 & PSYCHE != 0 {
+    if more != 0 {
+        bytes.extend_from_slice(&more.to_le_bytes());
+    }
+    if more & PSYCHE != 0 {
         bytes.extend_from_slice(&PSYCHE_LEVEL.to_le_bytes());
     }
     for &(tick, tag, target) in &parts.records {
@@ -268,33 +274,20 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
     if !(DAILY_RULESET..=SETTLEMENT_RULESET).contains(&version) || extra & !KNOWN_EXTRA != 0 {
         return Err("La partida pertenece a otra versión de la simulación.");
     }
-    // The words after a second word of flags stand one place further on.
-    let more = extra & MORE != 0;
-    let moved = usize::from(more);
-    let header_bytes = HEADER_BYTES + 4 * moved;
-    if data.len() < header_bytes {
-        return Err("Archivo de partida inválido.");
-    }
-    let extra2 = if more { at(6) } else { 0 };
-    // Nobody writes an empty second word, so one is as foreign as an unknown flag.
-    if extra2 & !KNOWN_EXTRA2 != 0 || more && extra2 == 0 {
-        return Err("La partida pertenece a otra versión de la simulación.");
-    }
-    let late = |index: usize| at(index + moved);
     let flags = at(4);
     if flags & !FLAGS != 0 {
         return Err("Archivo de partida inválido.");
     }
     let era_rules = extra & ERA_RULES != 0;
-    let era = late(6);
+    let era = at(6);
     if era_rules && !crate::campaign::era_fingerprint_known(era) || !era_rules && era != 0 {
         return Err("La partida usa otras reglas de era.");
     }
-    let revision = u8::try_from(late(7)).map_err(|_| "Archivo de partida inválido.")?;
+    let revision = u8::try_from(at(7)).map_err(|_| "Archivo de partida inválido.")?;
     let (end_month, records) = if extra & LENGTH == 0 {
-        (END_MONTH, &data[header_bytes..])
+        (END_MONTH, &data[HEADER_BYTES..])
     } else {
-        let (length, records) = data[header_bytes..]
+        let (length, records) = data[HEADER_BYTES..]
             .split_at_checked(4)
             .ok_or("Archivo de partida inválido.")?;
         if word(length) != LONG_END_MONTH {
@@ -302,7 +295,20 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         }
         (LONG_END_MONTH, records)
     };
-    let psyche = extra2 & PSYCHE != 0;
+    // The second flag word, in saves whose first one says so. A save never writes an empty one.
+    let (more, records) = if extra & MORE == 0 {
+        (0, records)
+    } else {
+        let (more, records) = records
+            .split_at_checked(4)
+            .ok_or("La partida pertenece a otra versión de la simulación.")?;
+        let more = word(more);
+        if more == 0 || more & !KNOWN_MORE != 0 {
+            return Err("La partida pertenece a otra versión de la simulación.");
+        }
+        (more, records)
+    };
+    let psyche = more & PSYCHE != 0;
     let records = if psyche {
         let (level, records) = records
             .split_at_checked(4)
@@ -352,6 +358,8 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         climate: extra & CLIMATE != 0,
         diet: extra & DIET != 0,
         credit: extra & CREDIT != 0,
+        choices: extra & CHOICES != 0,
+        necessity: more & NECESSITY != 0,
         psyche,
         revision,
         end_month,
@@ -360,8 +368,8 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         target_tick: at(3),
     };
     let expected = Expected {
-        rules: [late(8), late(9)],
-        state: [late(10), late(11)],
+        rules: [at(8), at(9)],
+        state: [at(10), at(11)],
     };
     Ok((save, expected))
 }

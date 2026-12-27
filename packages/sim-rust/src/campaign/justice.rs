@@ -165,9 +165,106 @@ impl Campaign {
             self.office_watch(town, self.era_watch(town, rule.base_permille + extra));
     }
 
+    /// Poor or hungry enough to look at what others have.
+    pub(super) fn desperate(&self, id: usize) -> bool {
+        let life = &self.lives[id];
+        self.homes[life.household].coins < rules().theft.poor_below_coins || life.hunger > 0
+    }
+
+    /// What a thief would carry off from a home, and the fine if the watch sees.
+    pub(super) fn theft_terms(&self, victim: usize) -> (u64, u64) {
+        let rule = rules();
+        let take =
+            (self.homes[victim].coins * rule.theft.take_permille / 1_000).min(rule.theft.take_cap);
+        (take, take * rule.penalty.fine_multiple)
+    }
+
+    /// A better-off home of the town a thief from `home` comes upon.
+    pub(super) fn easy_home(&self, pool: &[usize], home: usize, rng: &mut Rng) -> Option<usize> {
+        if pool.is_empty() {
+            return None;
+        }
+        let start = roll(rng, pool.len() as u64) as usize;
+        pool.iter()
+            .cycle()
+            .skip(start)
+            .take(pool.len().min(6))
+            .copied()
+            .find(|&other| {
+                other != home
+                    && self.homes[other].coins >= rules().theft.victim_min_coins
+                    && !self.homes[other].members.is_empty()
+            })
+            .filter(|&other| self.theft_terms(other).0 > 0)
+    }
+
+    /// The theft itself, by a resident or by an answer (`cause`): seen, it is fined and nothing is
+    /// taken; unseen, the coin changes homes. `None` when there is nothing left to take.
+    pub(super) fn steal(
+        &mut self,
+        world: &World,
+        thief: usize,
+        victim: usize,
+        noticed: bool,
+        cause: Option<usize>,
+    ) -> Option<rumors::Offence> {
+        let rule = rules();
+        let town = world.people[thief].town;
+        let home = self.lives[thief].household;
+        let owner = *self.homes[victim].members.first()?;
+        let (take, fine) = self.theft_terms(victim);
+        if take == 0 {
+            return None;
+        }
+        self.justice_totals.thefts += 1;
+        let name = world.people[thief].name(thief);
+        let text = if noticed {
+            format!("{name} intentó llevarse {take} monedas de un hogar vecino.")
+        } else {
+            format!("{name} se llevó {take} monedas de un hogar vecino y nadie lo vio.")
+        };
+        let fine = fine.min(self.homes[home].coins);
+        if noticed {
+            self.justice_totals.thieves_caught += 1;
+            transfer_to_treasury(&mut self.homes, &mut self.treasury, home, town, fine);
+            self.justice_totals.fines += fine;
+            self.shift_standing(
+                thief,
+                [rule.penalty.family_standing, rule.penalty.town_standing],
+            );
+        } else {
+            transfer(&mut self.homes, victim, home, take);
+            self.justice_totals.stolen += take;
+        }
+        let crime = self.event_add(EventKind::Crime, Some(town), &[thief, owner], cause, text);
+        if noticed {
+            let sentence = self.event_add(
+                EventKind::Justice,
+                Some(town),
+                &[thief, owner],
+                Some(crime),
+                format!(
+                    "La guardia de {} sorprendió a {name} y le impuso {fine} monedas de multa; no se llevó nada.",
+                    TOWN_NAMES[town]
+                ),
+            );
+            self.psyche_tone(sentence, -1);
+        }
+        Some(rumors::Offence {
+            thief,
+            victim: owner,
+            crime,
+            town,
+            noticed,
+        })
+    }
+
     /// Each adult acts on their weekly day: the poor and unscrupulous may steal.
     pub(super) fn weekly_crime(&mut self, world: &mut World) -> Vec<rumors::Offence> {
-        let mut offences = Vec::new();
+        // What an answered moment took between days is talked about with today's, unless whoever
+        // would complain has died since.
+        let mut offences = std::mem::take(&mut self.moments.offences);
+        offences.retain(|offence| world.people[offence.victim].died.is_none());
         if !self.justice {
             return offences;
         }
@@ -186,101 +283,32 @@ impl Campaign {
         for &id in &self.active_homes {
             by_town[self.homes[id].town].push(id);
         }
-        let rng = world.rng.stream("campaign.crime").expect("crime stream");
         for (id, town) in thieves {
             let home = self.lives[id].household;
-            let life = &self.lives[id];
-            let desperate = self.homes[home].coins < rule.theft.poor_below_coins || life.hunger > 0;
             let urge = rule.theft.base_permille
-                + if desperate {
+                + if self.desperate(id) {
                     rule.theft.desperate_permille
                 } else {
                     0
                 };
             let urge = self.era_theft(town, urge + self.crime_bonus(town));
-            let chance = urge * (255 - morals(life)) / 255;
-            if u64::from(roll(rng, 1_000)) >= chance {
+            let chance = urge * (255 - morals(&self.lives[id])) / 255;
+            let rng = world.rng.stream("campaign.crime").expect("crime stream");
+            let r = u64::from(roll(rng, 1_000));
+            if r >= chance {
+                if r < urge && self.choices_on {
+                    self.resist(world, id, &by_town[town]);
+                }
                 continue;
             }
-            let pool = &by_town[town];
-            if pool.is_empty() {
+            let Some(victim) = self.easy_home(&by_town[town], home, rng) else {
                 continue;
-            }
-            let start = roll(rng, pool.len() as u64) as usize;
-            let victim = pool
-                .iter()
-                .cycle()
-                .skip(start)
-                .take(pool.len().min(6))
-                .copied()
-                .find(|&other| {
-                    other != home
-                        && self.homes[other].coins >= rule.theft.victim_min_coins
-                        && !self.homes[other].members.is_empty()
-                });
-            let Some(victim) = victim else { continue };
-            let take = (self.homes[victim].coins * rule.theft.take_permille / 1_000)
-                .min(rule.theft.take_cap);
-            if take == 0 {
-                continue;
-            }
+            };
             let noticed = u64::from(roll(rng, 1_000)) < self.watch[town];
-            let owner = self.homes[victim].members[0];
-            self.justice_totals.thefts += 1;
-            let name = world.people[id].name(id);
-            if noticed {
-                self.justice_totals.thieves_caught += 1;
-                let fine = (take * rule.penalty.fine_multiple).min(self.homes[home].coins);
-                transfer_to_treasury(&mut self.homes, &mut self.treasury, home, town, fine);
-                self.justice_totals.fines += fine;
-                self.shift_standing(
-                    id,
-                    [rule.penalty.family_standing, rule.penalty.town_standing],
-                );
-                let crime = self.event_add(
-                    EventKind::Crime,
-                    Some(town),
-                    &[id, owner],
-                    None,
-                    format!("{name} intentó llevarse {take} monedas de un hogar vecino."),
-                );
-                offences.push(rumors::Offence {
-                    thief: id,
-                    victim: owner,
-                    crime,
-                    town,
-                    noticed: true,
-                });
-                let sentence = self.event_add(
-                    EventKind::Justice,
-                    Some(town),
-                    &[id, owner],
-                    Some(crime),
-                    format!(
-                        "La guardia de {} sorprendió a {name} y le impuso {fine} monedas de multa; no se llevó nada.",
-                        TOWN_NAMES[town]
-                    ),
-                );
-                self.psyche_tone(sentence, -1);
+            if self.tempted(id, victim, noticed, moments::STEAL) {
                 continue;
             }
-            let theft = take;
-            transfer(&mut self.homes, victim, home, theft);
-            self.justice_totals.stolen += theft;
-            let crime = self.event_add(
-                EventKind::Crime,
-                Some(town),
-                &[id, owner],
-                None,
-                format!("{name} se llevó {theft} monedas de un hogar vecino y nadie lo vio."),
-            );
-            offences.push(rumors::Offence {
-                thief: id,
-                victim: owner,
-                crime,
-                town,
-                noticed: false,
-            });
+            offences.extend(self.steal(world, id, victim, noticed, None));
         }
         offences
     }
@@ -351,6 +379,8 @@ mod tests {
             climate: false,
             diet: false,
             credit: false,
+            choices: false,
+            necessity: false,
             psyche: false,
             codes: false,
         };

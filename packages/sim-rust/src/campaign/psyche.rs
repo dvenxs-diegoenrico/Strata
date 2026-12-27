@@ -5,7 +5,7 @@
 //! of each day judges the events that reached them (`reach.rs`, `appraise.rs`), which stirs feelings. The
 //! weights are in `data/people/psyche.json`. Nothing reads any of it yet: with the layer on, the
 //! island's history is the same. No dice are rolled.
-//! Switched on per game (`CampaignOptions::psyche`, layout-2 second flag word, bit 0), so earlier
+//! Switched on per game (`CampaignOptions::psyche`, layout-2 second flag word, bit 5), so earlier
 //! saves replay as they did.
 use super::*;
 

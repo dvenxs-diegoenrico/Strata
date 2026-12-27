@@ -35,6 +35,7 @@ use super::*;
 use serde::Deserialize;
 use std::sync::OnceLock;
 
+mod bank;
 mod book;
 mod collect;
 mod estate;
@@ -42,6 +43,7 @@ mod lend;
 mod stages;
 #[cfg(test)]
 mod tests;
+pub use bank::BankView;
 pub(super) use book::Book;
 pub use book::{Claims, CreditTotals, Lender, Loan, Purpose, TownCredit};
 use stages::Stage;
@@ -64,6 +66,31 @@ struct HouseRules {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CargoRules {
+    /// What a merchant may borrow for a cargo, per thousand of the coin they put in themselves.
+    leverage_permille: u64,
+    term_months: u32,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct BankRules {
+    /// Share of a lender's spare coin deposited each month.
+    deposit_permille: u64,
+    /// The bank takes no new deposits while its chest is above this share of them.
+    idle_permille: u64,
+    /// Share of the deposits the bank keeps in coin.
+    reserve_permille: u64,
+    /// Yearly interest credited to depositors while the bank earns it.
+    deposit_rate_permille: u64,
+    /// Savers run when the bank's chest and claims fall below this share of its deposits.
+    solvency_permille: u64,
+    closed_months: u32,
+    run_unrest: u32,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Rules {
     #[serde(default)]
     note: String,
@@ -81,7 +108,11 @@ struct Rules {
     riot_forgives_permille: u64,
     /// The stage of a game without the discovery layer.
     without_discoveries: String,
+    /// The career whose households lend for a living where `guildFirst` holds.
+    guild_track: String,
     house: HouseRules,
+    cargo: CargoRules,
+    bank: BankRules,
     stages: Vec<Stage>,
 }
 
@@ -97,6 +128,10 @@ fn rules() -> &'static Rules {
                 && rules.riot_forgives_permille <= 1_000
                 && rules.protect_days <= rules.repay_keep_days
                 && rules.house.term_months > 0
+                && rules.cargo.term_months > 0
+                && rules.bank.deposit_permille <= 1_000
+                && rules.bank.reserve_permille <= 1_000
+                && rules.bank.solvency_permille <= 1_000
                 && !rules.stages.is_empty()
                 && rules.stages[0].needs.is_empty()
                 && rules.stages[0].needs_any.is_empty()
@@ -108,7 +143,8 @@ fn rules() -> &'static Rules {
                 && rules
                     .stages
                     .iter()
-                    .any(|s| s.id == rules.without_discoveries),
+                    .any(|s| s.id == rules.without_discoveries)
+                && careers::track_by_id(&rules.guild_track).is_some(),
             "credit data out of range"
         );
         let _ = &rules.note;

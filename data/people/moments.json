@@ -1,0 +1,35 @@
+{
+  "note": "Moments (campaign/moments.rs, option choices): decisions the followed life is asked about and everyone else takes alone. Permilles are residents' own rates; opinions are points of -100 to 100; risk bands compare the town's watch, in permille.",
+  "warnPermille": 100,
+  "warnOpinion": { "owner": 15, "own": 5 },
+  "mediumRiskFrom": 200,
+  "highRiskFrom": 500,
+  "temptation": {
+    "situation": "Nadie mira la casa de {other}. {name} podría entrar y llevarse unas monedas.",
+    "desperate": "Nadie mira la casa de {other}, y en la de {name} falta de todo. Podría entrar y llevarse unas monedas.",
+    "options": [
+      { "label": "Llevártelo", "value": "wealth", "gut": { "trait": 5, "text": "Entrar y salir. Nadie se enteraría." } },
+      { "label": "Dejarlo", "value": "fairness", "cost": "No pasa nada", "gut": { "trait": 1, "text": "Lo que no es tuyo no se toca." } },
+      { "label": "Avisar", "value": "loyalty", "cost": "{other} te lo agradecerá", "gut": { "trait": 3, "text": "Si fuera tu casa, querrías que te avisaran." } }
+    ]
+  },
+  "match": {
+    "waitPermille": 40,
+    "refusePermille": 20,
+    "waitDays": 168,
+    "refuseOpinion": -20,
+    "situation": "{other}, de {age} años, {trade}, querría formar un hogar con {name}. {regard}",
+    "noTrade": "sin oficio fijo",
+    "regard": {
+      "friend": "Os une una buena amistad.",
+      "liked": "Te mira con buenos ojos.",
+      "stranger": "Apenas os conocéis.",
+      "wary": "No acaba de fiarse de ti."
+    },
+    "options": [
+      { "label": "Casarse", "value": "family", "cost": "Un hogar nuevo con {coins} monedas", "gut": { "trait": 3, "text": "Con buena compañía todo pesa menos." } },
+      { "label": "Esperar", "value": "order", "cost": "Nadie os emparejará en {months} meses", "gut": { "trait": 6, "text": "Para algo así no hay prisa." } },
+      { "label": "Rechazar", "value": "freedom", "cost": "{other} no lo olvidará, y no volverá a pedirlo", "gut": { "trait": 0, "text": "Todavía te queda mundo por ver." } }
+    ]
+  }
+}

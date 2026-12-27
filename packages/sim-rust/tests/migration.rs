@@ -51,6 +51,8 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    choices: false,
+    necessity: false,
     psyche: false,
     codes: false,
 };
@@ -89,6 +91,8 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    choices: false,
+    necessity: false,
     psyche: false,
     codes: false,
     ..DIPLOMACY

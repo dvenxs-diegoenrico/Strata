@@ -142,8 +142,9 @@ impl Campaign {
             }));
             reached.sort_unstable_by_key(|reached| reached.person);
         }
-        // A newborn has nobody's news to judge, its own birth's included.
-        reached.retain(|reached| self.lives[reached.person].born_day != event.day as i32);
+        // A newborn has nobody's news to judge, its own birth's included. Nor what came before it:
+        // an answered moment (`moments.rs`) acts between two days and is judged with the next.
+        reached.retain(|reached| self.lives[reached.person].born_day < event.day as i32);
         reached
     }
 

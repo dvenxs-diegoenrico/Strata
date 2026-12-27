@@ -235,6 +235,27 @@ fn a_child_does_not_judge_its_own_birth() {
     assert_eq!(judged(&world, birth, child), None);
 }
 
+/// An answered moment (`moments.rs`) acts between two days, and is judged at the end of the next:
+/// whoever is born that day was not there.
+#[test]
+fn a_child_does_not_judge_what_came_the_day_before() {
+    let mut world = island(1_100);
+    let person = neighbours(&world, 0, 1)[0];
+    let home = world.campaign().unwrap().lives[person].household;
+    let members = world.campaign().unwrap().homes[home].members.clone();
+    let [mother, father, child, _] = members[..] else {
+        panic!("a home of four")
+    };
+    let death = dies(&mut world, father, DeathCause::Illness, None);
+    campaign(&mut world).lives[child].born_day = 1;
+    campaign(&mut world).day = 1;
+    day_ends(&mut world);
+    assert!(judged(&world, death, mother).is_some());
+    assert_eq!(judged(&world, death, child), None);
+    assert!(feels(&world, mother, Feeling::Grief) > 0);
+    assert_eq!(feels(&world, child, Feeling::Grief), 0);
+}
+
 #[test]
 fn a_funeral_eases_the_grief_of_those_who_attend() {
     let mut world = island(1_100);

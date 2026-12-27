@@ -51,6 +51,8 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    choices: false,
+    necessity: false,
     psyche: false,
     codes: false,
 };
@@ -87,6 +89,8 @@ const FLOODS: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    choices: false,
+    necessity: false,
     psyche: false,
     codes: false,
     ..FUNERALS

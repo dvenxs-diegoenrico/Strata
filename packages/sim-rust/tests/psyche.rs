@@ -15,12 +15,14 @@ const ON: CampaignOptions = CampaignOptions {
     ..CampaignOptions::GAME
 };
 
-/// Offsets of the header words this layer touches.
+/// The first flag word, and the end of the twelve words of every save, where the optional ones
+/// begin: the last month of a long game, the second flag word and the level of this layer.
 const EXTRA: usize = 28;
-const SECOND: usize = 32;
-/// The twelve words of every save, the second flag word, and what follows them.
-const AFTER_HEADER: usize = 8 + 13 * 4;
+const OPTIONAL: usize = 8 + 12 * 4;
 const MORE: u32 = 1 << 31;
+/// Bits of the second flag word.
+const NECESSITY: u32 = 1;
+const PSYCHE: u32 = 1 << 5;
 
 const OTHER_VERSION: &str = "La partida pertenece a otra versión de la simulación.";
 const OTHER_LEVEL: &str = "La partida usa otra versión de la mente de los vecinos.";
@@ -68,7 +70,7 @@ fn the_layer_is_off_in_the_game_and_in_all() {
     assert!(world.campaign().unwrap().psyche_enabled());
 }
 
-/// `game_one_flag_word.save` was written before the header could hold a second word of flags.
+/// `game_one_flag_word.save` was written before any save had a second word of flags.
 /// Replaying it and saving again must give the same bytes. The rules fingerprint is left out: it
 /// follows every edit to a data file.
 #[test]
@@ -94,8 +96,8 @@ fn a_save_with_the_layer_round_trips() {
     let world = game(7, 2, ON);
     let bytes = replay::encode(&world);
     assert_eq!(word(&bytes, EXTRA) & MORE, MORE);
-    assert_eq!(word(&bytes, SECOND), 1);
-    assert_eq!(word(&bytes, AFTER_HEADER), PSYCHE_LEVEL);
+    assert_eq!(word(&bytes, OPTIONAL), PSYCHE);
+    assert_eq!(word(&bytes, OPTIONAL + 4), PSYCHE_LEVEL);
     let (back, fidelity) = replay::restore_checked(&bytes).unwrap();
     assert_eq!(fidelity, Fidelity::Verified);
     assert!(back.campaign().unwrap().psyche_enabled());
@@ -103,22 +105,32 @@ fn a_save_with_the_layer_round_trips() {
     assert_eq!(replay::encode(&back), bytes);
 }
 
-/// The length of a long game and the level of the layer are both optional words: together they
-/// keep their order, and the commands after them are still read.
+/// The length of a long game, the second flag word and the level of the layer are all optional:
+/// together they keep their order, two layers share the flag word, and the commands after them are
+/// still read.
 #[test]
 fn a_long_game_with_the_layer_round_trips() {
-    let mut world = new_game(7, ON);
+    let mut world = new_game(
+        7,
+        CampaignOptions {
+            necessity: true,
+            ..ON
+        },
+    );
     world.use_end_month(LONG_END_MONTH).unwrap();
     let mut world = live(world, 30);
     let person = world.people().next().unwrap().0;
     world.follow(person).unwrap();
     let world = live(world, 1);
     let bytes = replay::encode(&world);
-    assert_eq!(word(&bytes, AFTER_HEADER), LONG_END_MONTH);
-    assert_eq!(word(&bytes, AFTER_HEADER + 4), PSYCHE_LEVEL);
+    assert_eq!(word(&bytes, OPTIONAL), LONG_END_MONTH);
+    assert_eq!(word(&bytes, OPTIONAL + 4), NECESSITY | PSYCHE);
+    assert_eq!(word(&bytes, OPTIONAL + 8), PSYCHE_LEVEL);
     let (back, fidelity) = replay::restore_checked(&bytes).unwrap();
     assert_eq!(fidelity, Fidelity::Verified);
     assert_eq!(back.end_month(), LONG_END_MONTH);
+    let campaign = back.campaign().unwrap();
+    assert!(campaign.necessity_enabled() && campaign.psyche_enabled());
     assert_eq!(replay::encode(&back), bytes);
 }
 
@@ -126,15 +138,16 @@ fn a_long_game_with_the_layer_round_trips() {
 fn a_bad_second_word_or_level_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
     assert!(replay::restore(&bytes).is_ok());
-    for bit in 1..32 {
-        let forged = with_word(&bytes, SECOND, 1 | 1 << bit);
+    // Bit 0 is necessity and 5 this layer; 1 to 4 wait for theirs.
+    for bit in (1..32).filter(|bit| 1 << bit != PSYCHE) {
+        let forged = with_word(&bytes, OPTIONAL, PSYCHE | 1 << bit);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_VERSION), "{bit}");
     }
     // The first word promises a second one that says nothing: no game writes that.
-    let empty = with_word(&bytes, SECOND, 0);
+    let empty = with_word(&bytes, OPTIONAL, 0);
     assert_eq!(replay::restore(&empty).err(), Some(OTHER_VERSION));
     for level in [0, 2, u32::MAX] {
-        let forged = with_word(&bytes, AFTER_HEADER, level);
+        let forged = with_word(&bytes, OPTIONAL + 4, level);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_LEVEL), "{level}");
     }
 }
@@ -143,9 +156,14 @@ fn a_bad_second_word_or_level_is_refused() {
 #[test]
 fn a_header_cut_short_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
-    for end in [AFTER_HEADER - 4, AFTER_HEADER, AFTER_HEADER + 3] {
+    for (end, refusal) in [
+        (OPTIONAL, OTHER_VERSION),
+        (OPTIONAL + 3, OTHER_VERSION),
+        (OPTIONAL + 4, INVALID),
+        (OPTIONAL + 7, INVALID),
+    ] {
         let cut = sealed(bytes[..end].to_vec());
-        assert_eq!(replay::restore(&cut).err(), Some(INVALID), "{end}");
+        assert_eq!(replay::restore(&cut).err(), Some(refusal), "{end}");
     }
 }
 
@@ -232,6 +250,59 @@ fn the_layer_rolls_no_dice() {
             without.campaign().unwrap().life(id)
         );
     }
+}
+
+/// The same beside the layers that let people decide: a followed life whose moments are answered
+/// between days, households that feel their hunger together, and credit.
+#[test]
+fn the_layer_rolls_no_dice_beside_decisions() {
+    let lived = |psyche: bool| {
+        let options = CampaignOptions {
+            choices: true,
+            necessity: true,
+            credit: true,
+            psyche,
+            ..CampaignOptions::GAME
+        };
+        let mut world = new_game(9, options);
+        let mut answered = 0;
+        for _ in 0..12 * DAYS {
+            let campaign = world.campaign().unwrap();
+            if campaign.followed().is_none_or(|id| !world.alive(id)) {
+                let month = world.month();
+                let young = world
+                    .residents(0)
+                    .find(|&id| (18..25).contains(&world.person(id).age(month)))
+                    .unwrap();
+                world.follow(young).unwrap();
+            }
+            let id = world.campaign().unwrap().followed().unwrap();
+            while world.moment(id).is_some() {
+                world.answer(id, Some(0)).unwrap();
+                answered += 1;
+            }
+            world.advance_day();
+        }
+        assert!(answered > 0, "nothing was decided between days");
+        world
+    };
+    let (with, without) = (lived(true), lived(false));
+    assert_eq!(replay::state_digest(&with), replay::state_digest(&without));
+    let events = |world: &World| {
+        world
+            .campaign()
+            .unwrap()
+            .events()
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(events(&with), events(&without));
+    let bytes = replay::encode(&with);
+    let (back, fidelity) = replay::restore_checked(&bytes).unwrap();
+    assert_eq!(fidelity, Fidelity::Verified);
+    assert!(with
+        .people()
+        .all(|(id, _)| back.campaign().unwrap().mind(id) == with.campaign().unwrap().mind(id)));
 }
 
 #[test]

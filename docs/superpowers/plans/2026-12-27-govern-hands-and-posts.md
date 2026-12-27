@@ -18,7 +18,8 @@ is. Resident rulers and the player give the same orders. The Gobierno panel show
   `data/`, files under 400 lines, Spanish UI, no `unwrap` on player input.
 - Both layers stay **off** in `CampaignOptions::GAME` and `ALL`.
 - Start only when Life part 1 (`choices`, extra flag bit 30) is in main. Bit 31 of the extra word then means "one more flag word follows the
-  header, after the game length if there is one". `hands` is bit 0 of that word and `posts` bit 1.
+  header, after the game length if there is one". Bit 0 of that word belongs to `psyche` (the inner life plan, another session); `hands` takes bit 1 and
+  `posts` bit 2. If `psyche` reached main first, the word exists already: reuse it and its tests instead of opening it again.
 - Command tags 213 to 216; check that they are free on main.
 - **Nobody notices by default:** with `hands` on and the default shares, every day's harvest, catch, watch and coin equal those without it.
 - Shares are permille of a town's working weight and always add up to 1 000.
@@ -53,14 +54,14 @@ is. Resident rulers and the player give the same orders. The Gobierno panel show
 **Files:** Modify `replay/format2.rs`, `replay.rs`, `campaign/state.rs`, `campaign/mod.rs`, `lab.rs`, `bin/strata-report.rs` (`--hands`, `--posts`). Test: `tests/hands.rs`.
 
 **Produces:** `CampaignOptions::{hands, posts}`; `Campaign::{hands_enabled, posts_enabled}(&self) -> bool`; `const MORE_FLAGS: u32 = 1 << 31`; in the second
-word `HANDS = 1 << 0`, `POSTS = 1 << 1`. `hands` turns on `state`, `justice`, `polity` and `ecology`; `posts` turns on `hands`.
+word `HANDS = 1 << 1`, `POSTS = 1 << 2`. `hands` turns on `state`, `justice`, `polity` and `ecology`; `posts` turns on `hands`.
 
 - [ ] **Step 1: Failing tests**
 ```rust
 #[test] fn both_layers_are_off_in_the_game() { const { assert!(!CampaignOptions::GAME.hands && !CampaignOptions::GAME.posts) }; }
 #[test] fn a_save_remembers_both_layers()          // each on/off pair, short and 200-year games: options and digest equal after a round trip
 #[test] fn a_save_without_them_has_no_second_word() // the bytes of a GAME save are as long as before, bit 31 clear
-#[test] fn an_unknown_bit_in_the_second_word_is_refused() // re-hash after setting bit 5: Err, not a panic
+#[test] fn an_unknown_bit_in_the_second_word_is_refused() // re-hash after setting bit 20: Err, not a panic
 #[test] fn a_second_word_cut_short_is_refused()
 ```
 - [ ] **Step 2:** `cargo test --release -p strata-sim --test hands` → fails. **Step 3:** Implement; the word is written only when it is not zero.

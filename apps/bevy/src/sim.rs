@@ -17,8 +17,12 @@ pub const FOUNDERS: u32 = 1_100;
 
 /// A new game: the generated island, every rule set the game uses, and 200 years to live. A loaded
 /// game keeps the length it was started with.
-fn new_world(seed: u32, difficulty: Difficulty) -> World {
-    let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, CampaignOptions::GAME);
+fn new_world(seed: u32, difficulty: Difficulty, choices: bool) -> World {
+    let options = CampaignOptions {
+        choices,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);
     world
         .use_end_month(LONG_END_MONTH)
         .expect("a campaign at day 0 takes a known length");
@@ -31,14 +35,22 @@ pub struct Sim {
     /// Counts the worlds this game has had: a new game or a loaded one is a new world, and the 3D
     /// island is rebuilt for it.
     generation: u32,
+    /// Whether new games plan the followed life's years and ask it things (`--decisiones`).
+    choices: bool,
 }
 
 impl Sim {
     /// A new campaign on the generated world, with every rule set the game uses.
     pub fn new(seed: u32) -> Self {
+        Self::with_choices(seed, false)
+    }
+
+    /// The same, saying whether the followed life decides (the `choices` rules).
+    pub fn with_choices(seed: u32, choices: bool) -> Self {
         Self {
-            world: new_world(seed, Difficulty::Gentle),
+            world: new_world(seed, Difficulty::Gentle, choices),
             generation: 0,
+            choices,
         }
     }
 
@@ -61,7 +73,7 @@ impl Sim {
     /// The life is followed once Puerto is founded ([`Sim::founded`]): following is an order, and
     /// Puerto can only be founded before the first one.
     pub fn start(&mut self, seed: u32, difficulty: Difficulty) {
-        self.replace(new_world(seed, difficulty));
+        self.replace(new_world(seed, difficulty, self.choices));
     }
 
     /// Puerto stands (or the game had no founding): follow one of the first adults if nobody is
@@ -125,6 +137,19 @@ pub struct SimClock {
     pub remainder: f32,
     /// Speed to come back to after a pause.
     pub resume: usize,
+    /// The world stopped the days because the followed life has something to decide.
+    pub held: bool,
+    /// Its sheet has to be put on screen.
+    pub call: Option<Call>,
+}
+
+/// Why the sheet of what waits has to be on screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Call {
+    /// The days have just stopped for it.
+    New,
+    /// The player pressed play while it waits.
+    Again,
 }
 
 impl Default for SimClock {
@@ -133,6 +158,8 @@ impl Default for SimClock {
             speed: 1,
             remainder: 0.0,
             resume: 1,
+            held: false,
+            call: None,
         }
     }
 }
@@ -148,6 +175,21 @@ impl SimClock {
     pub fn toggle_pause(&mut self) {
         let next = if self.speed == 0 { self.resume } else { 0 };
         self.set_speed(next);
+    }
+
+    /// Stops the days for something the followed life has to decide. What was still due is dropped.
+    fn hold(&mut self) {
+        self.set_speed(0);
+        self.remainder = 0.0;
+        self.call = Some(if self.held { Call::Again } else { Call::New });
+        self.held = true;
+    }
+
+    /// What waited is decided: the days go on as they went, if it was the world that stopped them.
+    pub fn release(&mut self) {
+        if std::mem::take(&mut self.held) {
+            self.set_speed(self.resume);
+        }
     }
 
     /// Whole days due this frame. Pure: elapsed time in, days out, nothing else read.
@@ -167,12 +209,22 @@ impl SimClock {
 }
 
 pub fn advance_sim(time: Res<Time>, mut clock: ResMut<SimClock>, mut sim: ResMut<Sim>) {
+    // Asked before every day, not every frame: no speed runs past a birthday or a moment.
+    if clock.speed > 0 && sim.world.waiting() {
+        clock.hold();
+        return;
+    }
     for _ in 0..clock.due(time.delta_secs()) {
         if sim.world.finished() {
             clock.set_speed(0);
             break;
         }
         sim.advance_day();
+        clock.held = false;
+        if sim.world.waiting() {
+            clock.hold();
+            break;
+        }
     }
 }
 

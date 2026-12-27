@@ -30,6 +30,8 @@ const LEGACY: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    choices: false,
+    necessity: false,
     psyche: false,
     ..CampaignOptions::ALL
 };

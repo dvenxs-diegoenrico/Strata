@@ -51,6 +51,8 @@ const WAR: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    choices: false,
+    necessity: false,
     psyche: false,
     codes: false,
 };
@@ -91,6 +93,8 @@ const REPUBLIC: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    choices: false,
+    necessity: false,
     psyche: false,
     codes: false,
     ..WAR

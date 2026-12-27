@@ -23,6 +23,8 @@ pub(super) struct Stage {
     pub top_permille: usize,
     /// Kin of the borrower are asked before anybody else.
     pub kin_first: bool,
+    /// Then the households of the lending trade (`guildTrack`): the town's moneylenders.
+    pub guild_first: bool,
     /// Lenders that share one loan.
     pub pool: usize,
     /// At the due date the lender takes what the debtor holds above the protected bread.
@@ -34,6 +36,10 @@ pub(super) struct Stage {
     pub public: bool,
     /// The down payment of a house can be borrowed.
     pub house_loans: bool,
+    /// A merchant can buy part of a cargo on credit.
+    pub cargo_loans: bool,
+    /// The town keeps a bank: deposits, loans out of them, and runs.
+    pub bank: bool,
     pub opinion_default: i8,
     pub standing_default: i8,
 }

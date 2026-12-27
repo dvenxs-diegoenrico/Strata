@@ -45,6 +45,10 @@ pub enum Action {
     Kin(usize),
     /// Switch the life panel between the followed life and its pending decision card.
     Card,
+    /// Switch the life panel between the followed life and the page of its year.
+    Year,
+    /// Mark or unmark a leaning on the page of the year; nothing is ordered until the year is lived.
+    Lean(usize),
 }
 
 #[derive(Clone, Debug, PartialEq)]

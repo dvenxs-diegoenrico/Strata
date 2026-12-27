@@ -38,7 +38,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 49] = [
+pub const LAYERS: [Layer; 51] = [
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -318,6 +318,18 @@ pub const LAYERS: [Layer; 49] = [
         []
     ),
     layer!(
+        "choices",
+        choices,
+        "Decisiones: cada año y cada encrucijada los decide una persona, y si es la que sigues, te pregunta",
+        []
+    ),
+    layer!(
+        "necessity",
+        necessity,
+        "Necesidad: quien decide qué hacer esa semana siente el hambre de su casa, no solo la suya",
+        []
+    ),
+    layer!(
         "psyche",
         psyche,
         "Mente: carácter, sentimientos y recuerdos de cada vecino, movidos por lo que les pasa",
@@ -374,6 +386,8 @@ impl CampaignOptions {
         climate: false,
         diet: false,
         credit: false,
+        choices: false,
+        necessity: false,
         psyche: false,
         codes: false,
     };
@@ -426,6 +440,8 @@ impl CampaignOptions {
         climate: true,
         diet: true,
         credit: false,
+        choices: false,
+        necessity: false,
         psyche: false,
         codes: true,
     };

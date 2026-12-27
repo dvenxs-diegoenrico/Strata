@@ -1,6 +1,6 @@
 //! The player's orders: a town's works and decrees, and the choices of the followed life. Each one
 //! goes through the simulation's own checks and answers with the line the player reads.
-use strata_sim::campaign::{Activity, WorkKind};
+use strata_sim::campaign::{Activity, MomentKind, WorkKind};
 use strata_sim::demo_world::{Decree, World, TOWN_NAMES};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,6 +34,12 @@ pub enum Command {
     Relocate(usize, usize),
     /// Answer a person's decision card with one of its options.
     Card(usize, usize),
+    /// Give a followed life's year these leanings, a bit each, and begin it.
+    Year(usize, u32),
+    /// Answer what the followed life is asked, or let its character decide.
+    Answer(usize, Option<usize>),
+    /// Leave a kind of moment to the character from now on, or take it back.
+    Delegate(usize, MomentKind, bool),
     /// Found Puerto on a tile, at the very start of a game.
     Found(usize),
     /// Set Puerto's crew to build a work on a tile.
@@ -80,12 +86,16 @@ impl Command {
                     .and_then(|campaign| campaign.activity_due(person))
                     .ok_or("No hay ninguna actividad programada.")?;
                 while !world.finished()
+                    && !world.waiting()
                     && world.person(person).died.is_none()
                     && world
                         .campaign()
                         .is_some_and(|campaign| campaign.day() < day)
                 {
                     world.advance_day();
+                }
+                if world.waiting() && world.campaign().is_some_and(|c| c.day() < day) {
+                    return Err("Antes hay algo que decidir.");
                 }
                 Ok("La jornada llegó: lee qué cambió en su ficha.".into())
             }
@@ -117,6 +127,29 @@ impl Command {
             Self::Card(person, option) => world
                 .choose_card(person, option)
                 .map(|()| "Decisión tomada. Mira la crónica.".into()),
+            Self::Year(person, picks) => crate::year::live(world, person, picks),
+            Self::Answer(person, option) => {
+                let events = |world: &World| world.campaign().map_or(0, |c| c.events().count());
+                let before = events(world);
+                world.answer(person, option).map(|()| {
+                    // The last thing told is how it ended: a fine comes after the theft.
+                    let ended = world.campaign().and_then(|c| c.events().next_back());
+                    match ended.filter(|_| events(world) > before) {
+                        Some(event) => event.text.clone(),
+                        None => {
+                            format!("{} decidió a su manera.", world.person(person).name(person))
+                        }
+                    }
+                })
+            }
+            Self::Delegate(person, kind, on) => world.delegate(person, kind, on).map(|()| {
+                let kind = crate::moment::name(kind);
+                if on {
+                    format!("Desde ahora decide su carácter · {kind}.")
+                } else {
+                    format!("Desde ahora decides tú · {kind}.")
+                }
+            }),
             Self::Found(tile) => world
                 .found_puerto(tile)
                 .map(|()| "Puerto se fundó: su cuadrilla ya puede levantar obras.".into()),
