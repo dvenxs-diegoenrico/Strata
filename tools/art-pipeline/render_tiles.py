@@ -681,3 +681,51 @@ def render_prop(kind, rng):
         raise ValueError(kind)
     c.outline_sel(dark_partner)
     return c
+
+
+# ----------------------------------------------------------------- flipbook effects (billboarded + stepped by the 3D viewer)
+FLIP_FRAMES = ("a", "b", "c", "d")
+
+
+def render_flipbook(kind, frame):
+    """4-frame loops, 24x24, transparent. Anchored at the bottom centre; palette colours only. frame in a..d."""
+    f = FLIP_FRAMES.index(frame)
+    c = Canvas(T, T)
+    if kind == "smoke":                          # chimney smoke: a puff that rises, widens and thins out
+        puffs = [((12, 19), 2.2), ((12, 15), 3.0), ((13, 11), 3.8), ((14, 7), 4.4)]
+        for i in range(f + 1):
+            (cx, cy), r = puffs[i]
+            mid = "aged_paper" if i < 3 else "dust"
+            _lit_disc(c, cx + (i % 2) * 0, cy, r, mid, "dust", "parchment")
+        if f >= 1:
+            c.disc(10, 19, 1.6, "aged_paper")
+    elif kind == "flicker":                      # lantern flame: tall / lean / wide / tall again
+        shape = [(3, 6, 0), (3, 5, 1), (4, 5, 0), (2, 7, 0)][f]
+        w, h, lean = shape
+        x0, base = 12 - w // 2 + lean, 21
+        c.rect(x0, base - h + 1, x0 + w - 1, base, "lava_hot")
+        c.rect(x0 + 1, base - h + 2, x0 + w - 2, base, "pale_gold")
+        c.px(x0 + w // 2, base - h, "lava_hot")
+        c.hline(x0 - 1, x0 + w, base, "lava_hot")
+    elif kind == "splash":                       # a ring that spreads and breaks up, with droplets
+        rings = [(2, 1, 1), (4, 2, 2), (6, 3, 3), (7, 3, 4)]
+        rx, ry, up = rings[f]
+        cy = 19
+        for x in range(T):
+            for y in range(T):
+                v = ((x - 12) / rx) ** 2 + ((y - cy) / ry) ** 2
+                if 0.55 <= v <= 1.15 and (f < 3 or (x + y) % 3):
+                    c.px(x, y, "bone" if y <= cy else "water_foam")
+        if f >= 1:
+            for dx in (-1, 1):
+                c.vline(12 + dx * (rx - 1), cy - up - 1, cy - up, "bone")
+    elif kind == "ash":                          # drifting ash cloud + a glowing ember that cools
+        puffs = [((12, 18), 3.0), ((11, 14), 3.6), ((13, 10), 4.2), ((12, 6), 4.6)]
+        for i in range(f + 1):
+            (cx, cy), r = puffs[i]
+            _lit_disc(c, cx, cy, r, "ash_mid", "ash_dark", "rock_mid")
+        if f < 2:
+            c.rect(11, 20 - f * 3, 12, 21 - f * 3, "lava_hot")
+    else:
+        raise ValueError(kind)
+    return c

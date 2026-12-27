@@ -315,5 +315,87 @@
    "id": "prop_terraced_village_haystack-a_intact",
    "kind": "haystack"
   }
+ ],
+ "flipbooks": [
+  {
+   "id": "effect_volcanic_village_smoke_frame-a",
+   "kind": "smoke",
+   "frame": "a"
+  },
+  {
+   "id": "effect_volcanic_village_smoke_frame-b",
+   "kind": "smoke",
+   "frame": "b"
+  },
+  {
+   "id": "effect_volcanic_village_smoke_frame-c",
+   "kind": "smoke",
+   "frame": "c"
+  },
+  {
+   "id": "effect_volcanic_village_smoke_frame-d",
+   "kind": "smoke",
+   "frame": "d"
+  },
+  {
+   "id": "effect_volcanic_village_flicker_frame-a",
+   "kind": "flicker",
+   "frame": "a"
+  },
+  {
+   "id": "effect_volcanic_village_flicker_frame-b",
+   "kind": "flicker",
+   "frame": "b"
+  },
+  {
+   "id": "effect_volcanic_village_flicker_frame-c",
+   "kind": "flicker",
+   "frame": "c"
+  },
+  {
+   "id": "effect_volcanic_village_flicker_frame-d",
+   "kind": "flicker",
+   "frame": "d"
+  },
+  {
+   "id": "effect_volcanic_village_splash_frame-a",
+   "kind": "splash",
+   "frame": "a"
+  },
+  {
+   "id": "effect_volcanic_village_splash_frame-b",
+   "kind": "splash",
+   "frame": "b"
+  },
+  {
+   "id": "effect_volcanic_village_splash_frame-c",
+   "kind": "splash",
+   "frame": "c"
+  },
+  {
+   "id": "effect_volcanic_village_splash_frame-d",
+   "kind": "splash",
+   "frame": "d"
+  },
+  {
+   "id": "effect_volcanic_village_ash_frame-a",
+   "kind": "ash",
+   "frame": "a"
+  },
+  {
+   "id": "effect_volcanic_village_ash_frame-b",
+   "kind": "ash",
+   "frame": "b"
+  },
+  {
+   "id": "effect_volcanic_village_ash_frame-c",
+   "kind": "ash",
+   "frame": "c"
+  },
+  {
+   "id": "effect_volcanic_village_ash_frame-d",
+   "kind": "ash",
+   "frame": "d"
+  }
  ]
 }

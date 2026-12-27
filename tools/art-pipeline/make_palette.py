@@ -66,7 +66,8 @@ def hexc(c): return "#%02X%02X%02X"%tuple(max(0,min(255,int(round(v)))) for v in
 def mix(a,b,k): return tuple(a[i]*(1-k)+b[i]*k for i in range(3))
 GRADE={"dawn":((1.0,0.97,1.0),(240,170,165),0.13),
        "sunset":((1.0,0.90,0.80),(232,128,58),0.20),
-       "night":((0.55,0.62,0.78),(40,66,128),0.30)}
+       "night":((0.66,0.72,0.92),(44,70,132),0.16)}
+CONTRAST={"sunset":(118,1.08),"night":(104,1.38)}   # value expansion about a pivot: keep light/dark separation after grading
 EMIS={"lava_hot","pale_gold","lava_dark"}
 lit={}
 for st,(m,tint,k) in GRADE.items():
@@ -80,7 +81,10 @@ for st,(m,tint,k) in GRADE.items():
         # shadows lean cool, highlights keep warmth: weaker tint on bright colours
         lum=(0.3*c[0]+0.59*c[1]+0.11*c[2])/255
         kk=k*(1.15-0.5*lum) if st!="night" else k*(1.1-0.3*lum)
-        lit[st][n]=hexc(mix(base,tint,kk))
+        col=mix(base,tint,kk)
+        if st in CONTRAST:
+            piv,gain=CONTRAST[st]; col=tuple(piv+(v-piv)*gain for v in col)
+        lit[st][n]=hexc(col)
 out["lighting"]=lit
 json.dump(out,open(OUT,"w"),indent=1)
 print(len(colors),"colors")

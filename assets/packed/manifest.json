@@ -12,7 +12,7 @@
    "columns": 16,
    "size": [
     384,
-    336
+    360
    ]
   },
   "portraits": {
@@ -2585,7 +2585,7 @@
    }
   },
   {
-   "id": "building_coastal_village_house-a_intact",
+   "id": "effect_volcanic_village_smoke_frame-a",
    "sheet": "sprites.png",
    "x": 240,
    "y": 48,
@@ -2593,6 +2593,974 @@
    "h": 24,
    "col": 10,
    "row": 2,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#CFC0A5",
+    "#E7DDC9"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "smoke",
+   "state": "frame-a",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "frame-a",
+    "frame-b",
+    "frame-c",
+    "frame-d"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "smoke",
+    "frame": "a",
+    "tile_role": "flipbook"
+   }
+  },
+  {
+   "id": "effect_volcanic_village_smoke_frame-b",
+   "sheet": "sprites.png",
+   "x": 264,
+   "y": 48,
+   "w": 24,
+   "h": 24,
+   "col": 11,
+   "row": 2,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#A7A28E",
+    "#CFC0A5",
+    "#E7DDC9"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "smoke",
+   "state": "frame-b",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "frame-a",
+    "frame-b",
+    "frame-c",
+    "frame-d"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "smoke",
+    "frame": "b",
+    "tile_role": "flipbook"
+   }
+  },
+  {
+   "id": "effect_volcanic_village_smoke_frame-c",
+   "sheet": "sprites.png",
+   "x": 288,
+   "y": 48,
+   "w": 24,
+   "h": 24,
+   "col": 12,
+   "row": 2,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#A7A28E",
+    "#CFC0A5",
+    "#E7DDC9"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "smoke",
+   "state": "frame-c",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "frame-a",
+    "frame-b",
+    "frame-c",
+    "frame-d"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "smoke",
+    "frame": "c",
+    "tile_role": "flipbook"
+   }
+  },
+  {
+   "id": "effect_volcanic_village_smoke_frame-d",
+   "sheet": "sprites.png",
+   "x": 312,
+   "y": 48,
+   "w": 24,
+   "h": 24,
+   "col": 13,
+   "row": 2,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#A7A28E",
+    "#CFC0A5",
+    "#E7DDC9"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "smoke",
+   "state": "frame-d",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "frame-a",
+    "frame-b",
+    "frame-c",
+    "frame-d"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "smoke",
+    "frame": "d",
+    "tile_role": "flipbook"
+   }
+  },
+  {
+   "id": "effect_volcanic_village_flicker_frame-a",
+   "sheet": "sprites.png",
+   "x": 336,
+   "y": 48,
+   "w": 24,
+   "h": 24,
+   "col": 14,
+   "row": 2,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#E08A4A",
+    "#E4C98D"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "flicker",
+   "state": "frame-a",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "frame-a",
+    "frame-b",
+    "frame-c",
+    "frame-d"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "flicker",
+    "frame": "a",
+    "tile_role": "flipbook"
+   }
+  },
+  {
+   "id": "effect_volcanic_village_flicker_frame-b",
+   "sheet": "sprites.png",
+   "x": 360,
+   "y": 48,
+   "w": 24,
+   "h": 24,
+   "col": 15,
+   "row": 2,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#E08A4A",
+    "#E4C98D"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "flicker",
+   "state": "frame-b",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "frame-a",
+    "frame-b",
+    "frame-c",
+    "frame-d"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "flicker",
+    "frame": "b",
+    "tile_role": "flipbook"
+   }
+  },
+  {
+   "id": "effect_volcanic_village_flicker_frame-c",
+   "sheet": "sprites.png",
+   "x": 0,
+   "y": 72,
+   "w": 24,
+   "h": 24,
+   "col": 0,
+   "row": 3,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#E08A4A",
+    "#E4C98D"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "flicker",
+   "state": "frame-c",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "frame-a",
+    "frame-b",
+    "frame-c",
+    "frame-d"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "flicker",
+    "frame": "c",
+    "tile_role": "flipbook"
+   }
+  },
+  {
+   "id": "effect_volcanic_village_flicker_frame-d",
+   "sheet": "sprites.png",
+   "x": 24,
+   "y": 72,
+   "w": 24,
+   "h": 24,
+   "col": 1,
+   "row": 3,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#E08A4A"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "flicker",
+   "state": "frame-d",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "frame-a",
+    "frame-b",
+    "frame-c",
+    "frame-d"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "flicker",
+    "frame": "d",
+    "tile_role": "flipbook"
+   }
+  },
+  {
+   "id": "effect_volcanic_village_splash_frame-a",
+   "sheet": "sprites.png",
+   "x": 48,
+   "y": 72,
+   "w": 24,
+   "h": 24,
+   "col": 2,
+   "row": 3,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#C9DAD6",
+    "#F2EBDD"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "splash",
+   "state": "frame-a",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "frame-a",
+    "frame-b",
+    "frame-c",
+    "frame-d"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "splash",
+    "frame": "a",
+    "tile_role": "flipbook"
+   }
+  },
+  {
+   "id": "effect_volcanic_village_splash_frame-b",
+   "sheet": "sprites.png",
+   "x": 72,
+   "y": 72,
+   "w": 24,
+   "h": 24,
+   "col": 3,
+   "row": 3,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#C9DAD6",
+    "#F2EBDD"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "splash",
+   "state": "frame-b",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "frame-a",
+    "frame-b",
+    "frame-c",
+    "frame-d"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "splash",
+    "frame": "b",
+    "tile_role": "flipbook"
+   }
+  },
+  {
+   "id": "effect_volcanic_village_splash_frame-c",
+   "sheet": "sprites.png",
+   "x": 96,
+   "y": 72,
+   "w": 24,
+   "h": 24,
+   "col": 4,
+   "row": 3,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#C9DAD6",
+    "#F2EBDD"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "splash",
+   "state": "frame-c",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "frame-a",
+    "frame-b",
+    "frame-c",
+    "frame-d"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "splash",
+    "frame": "c",
+    "tile_role": "flipbook"
+   }
+  },
+  {
+   "id": "effect_volcanic_village_splash_frame-d",
+   "sheet": "sprites.png",
+   "x": 120,
+   "y": 72,
+   "w": 24,
+   "h": 24,
+   "col": 5,
+   "row": 3,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#C9DAD6",
+    "#F2EBDD"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "splash",
+   "state": "frame-d",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "frame-a",
+    "frame-b",
+    "frame-c",
+    "frame-d"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "splash",
+    "frame": "d",
+    "tile_role": "flipbook"
+   }
+  },
+  {
+   "id": "effect_volcanic_village_ash_frame-a",
+   "sheet": "sprites.png",
+   "x": 144,
+   "y": 72,
+   "w": 24,
+   "h": 24,
+   "col": 6,
+   "row": 3,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#2B2A28",
+    "#4A4743",
+    "#6F716A",
+    "#E08A4A"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "ash",
+   "state": "frame-a",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "frame-a",
+    "frame-b",
+    "frame-c",
+    "frame-d"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "ash",
+    "frame": "a",
+    "tile_role": "flipbook"
+   }
+  },
+  {
+   "id": "effect_volcanic_village_ash_frame-b",
+   "sheet": "sprites.png",
+   "x": 168,
+   "y": 72,
+   "w": 24,
+   "h": 24,
+   "col": 7,
+   "row": 3,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#2B2A28",
+    "#4A4743",
+    "#6F716A",
+    "#E08A4A"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "ash",
+   "state": "frame-b",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "frame-a",
+    "frame-b",
+    "frame-c",
+    "frame-d"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "ash",
+    "frame": "b",
+    "tile_role": "flipbook"
+   }
+  },
+  {
+   "id": "effect_volcanic_village_ash_frame-c",
+   "sheet": "sprites.png",
+   "x": 192,
+   "y": 72,
+   "w": 24,
+   "h": 24,
+   "col": 8,
+   "row": 3,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#2B2A28",
+    "#4A4743",
+    "#6F716A"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "ash",
+   "state": "frame-c",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "frame-a",
+    "frame-b",
+    "frame-c",
+    "frame-d"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "ash",
+    "frame": "c",
+    "tile_role": "flipbook"
+   }
+  },
+  {
+   "id": "effect_volcanic_village_ash_frame-d",
+   "sheet": "sprites.png",
+   "x": 216,
+   "y": 72,
+   "w": 24,
+   "h": 24,
+   "col": 9,
+   "row": 3,
+   "grid": [
+    1,
+    1
+   ],
+   "pixels": [
+    24,
+    24
+   ],
+   "pivot": [
+    12,
+    23
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "animation": {
+    "frames": 1,
+    "fps": 0
+   },
+   "palette": [
+    "#2B2A28",
+    "#4A4743",
+    "#6F716A"
+   ],
+   "category": "effect",
+   "culture_biome": "volcanic",
+   "era": "village",
+   "variant": "ash",
+   "state": "frame-d",
+   "era_tags": [
+    "village"
+   ],
+   "culture_tags": [
+    "volcanic"
+   ],
+   "states": [
+    "frame-a",
+    "frame-b",
+    "frame-c",
+    "frame-d"
+   ],
+   "visual_layer": "weather_overlay",
+   "accessibility": "Weather is shown by streak/clump shape and motion direction, not colour alone; overlays stay sparse so tiles remain readable.",
+   "source": "generated",
+   "author": "strata-art-pipeline",
+   "details": {
+    "kind": "ash",
+    "frame": "d",
+    "tile_role": "flipbook"
+   }
+  },
+  {
+   "id": "building_coastal_village_house-a_intact",
+   "sheet": "sprites.png",
+   "x": 240,
+   "y": 72,
+   "w": 24,
+   "h": 24,
+   "col": 10,
+   "row": 3,
    "grid": [
     1,
     1
@@ -2654,11 +3622,11 @@
    "id": "building_coastal_village_house-a_construction",
    "sheet": "sprites.png",
    "x": 264,
-   "y": 48,
+   "y": 72,
    "w": 24,
    "h": 24,
    "col": 11,
-   "row": 2,
+   "row": 3,
    "grid": [
     1,
     1
@@ -2716,11 +3684,11 @@
    "id": "building_coastal_village_house-a_damaged",
    "sheet": "sprites.png",
    "x": 288,
-   "y": 48,
+   "y": 72,
    "w": 24,
    "h": 24,
    "col": 12,
-   "row": 2,
+   "row": 3,
    "grid": [
     1,
     1
@@ -2787,11 +3755,11 @@
    "id": "building_highland_village_house-b_intact",
    "sheet": "sprites.png",
    "x": 312,
-   "y": 48,
+   "y": 72,
    "w": 24,
    "h": 24,
    "col": 13,
-   "row": 2,
+   "row": 3,
    "grid": [
     1,
     1
@@ -2853,11 +3821,11 @@
    "id": "building_highland_village_house-b_construction",
    "sheet": "sprites.png",
    "x": 336,
-   "y": 48,
+   "y": 72,
    "w": 24,
    "h": 24,
    "col": 14,
-   "row": 2,
+   "row": 3,
    "grid": [
     1,
     1
@@ -2916,11 +3884,11 @@
    "id": "building_highland_village_house-b_damaged",
    "sheet": "sprites.png",
    "x": 360,
-   "y": 48,
+   "y": 72,
    "w": 24,
    "h": 24,
    "col": 15,
-   "row": 2,
+   "row": 3,
    "grid": [
     1,
     1
@@ -2983,11 +3951,11 @@
    "id": "building_riverine_village_house-c_intact",
    "sheet": "sprites.png",
    "x": 0,
-   "y": 72,
+   "y": 96,
    "w": 24,
    "h": 24,
    "col": 0,
-   "row": 3,
+   "row": 4,
    "grid": [
     1,
     1
@@ -3052,11 +4020,11 @@
    "id": "building_riverine_village_house-c_construction",
    "sheet": "sprites.png",
    "x": 24,
-   "y": 72,
+   "y": 96,
    "w": 24,
    "h": 24,
    "col": 1,
-   "row": 3,
+   "row": 4,
    "grid": [
     1,
     1
@@ -3116,11 +4084,11 @@
    "id": "building_riverine_village_house-c_damaged",
    "sheet": "sprites.png",
    "x": 48,
-   "y": 72,
+   "y": 96,
    "w": 24,
    "h": 24,
    "col": 2,
-   "row": 3,
+   "row": 4,
    "grid": [
     1,
     1
@@ -3190,11 +4158,11 @@
    "id": "building_ashland_village_house-d_intact",
    "sheet": "sprites.png",
    "x": 72,
-   "y": 72,
+   "y": 96,
    "w": 24,
    "h": 24,
    "col": 3,
-   "row": 3,
+   "row": 4,
    "grid": [
     1,
     1
@@ -3257,11 +4225,11 @@
    "id": "building_ashland_village_house-d_construction",
    "sheet": "sprites.png",
    "x": 96,
-   "y": 72,
+   "y": 96,
    "w": 24,
    "h": 24,
    "col": 4,
-   "row": 3,
+   "row": 4,
    "grid": [
     1,
     1
@@ -3321,11 +4289,11 @@
    "id": "building_ashland_village_house-d_damaged",
    "sheet": "sprites.png",
    "x": 120,
-   "y": 72,
+   "y": 96,
    "w": 24,
    "h": 24,
    "col": 5,
-   "row": 3,
+   "row": 4,
    "grid": [
     1,
     1
@@ -3390,11 +4358,11 @@
    "id": "building_harbor_town_market-a_intact",
    "sheet": "sprites.png",
    "x": 144,
-   "y": 72,
+   "y": 96,
    "w": 24,
    "h": 24,
    "col": 6,
-   "row": 3,
+   "row": 4,
    "grid": [
     1,
     1
@@ -3461,11 +4429,11 @@
    "id": "building_harbor_town_market-a_construction",
    "sheet": "sprites.png",
    "x": 168,
-   "y": 72,
+   "y": 96,
    "w": 24,
    "h": 24,
    "col": 7,
-   "row": 3,
+   "row": 4,
    "grid": [
     1,
     1
@@ -3524,11 +4492,11 @@
    "id": "building_harbor_town_market-a_damaged",
    "sheet": "sprites.png",
    "x": 192,
-   "y": 72,
+   "y": 96,
    "w": 24,
    "h": 24,
    "col": 8,
-   "row": 3,
+   "row": 4,
    "grid": [
     1,
     1
@@ -3600,11 +4568,11 @@
    "id": "building_highland_town_workshop-a_intact",
    "sheet": "sprites.png",
    "x": 216,
-   "y": 72,
+   "y": 96,
    "w": 24,
    "h": 24,
    "col": 9,
-   "row": 3,
+   "row": 4,
    "grid": [
     1,
     1
@@ -3669,11 +4637,11 @@
    "id": "building_highland_town_workshop-a_construction",
    "sheet": "sprites.png",
    "x": 240,
-   "y": 72,
+   "y": 96,
    "w": 24,
    "h": 24,
    "col": 10,
-   "row": 3,
+   "row": 4,
    "grid": [
     1,
     1
@@ -3731,11 +4699,11 @@
    "id": "building_highland_town_workshop-a_damaged",
    "sheet": "sprites.png",
    "x": 264,
-   "y": 72,
+   "y": 96,
    "w": 24,
    "h": 24,
    "col": 11,
-   "row": 3,
+   "row": 4,
    "grid": [
     1,
     1
@@ -3801,11 +4769,11 @@
    "id": "building_terraced_village_farm-a_intact",
    "sheet": "sprites.png",
    "x": 288,
-   "y": 72,
+   "y": 96,
    "w": 24,
    "h": 24,
    "col": 12,
-   "row": 3,
+   "row": 4,
    "grid": [
     1,
     1
@@ -3869,11 +4837,11 @@
    "id": "building_terraced_village_farm-a_construction",
    "sheet": "sprites.png",
    "x": 312,
-   "y": 72,
+   "y": 96,
    "w": 24,
    "h": 24,
    "col": 13,
-   "row": 3,
+   "row": 4,
    "grid": [
     1,
     1
@@ -3933,11 +4901,11 @@
    "id": "building_terraced_village_farm-a_damaged",
    "sheet": "sprites.png",
    "x": 336,
-   "y": 72,
+   "y": 96,
    "w": 24,
    "h": 24,
    "col": 14,
-   "row": 3,
+   "row": 4,
    "grid": [
     1,
     1
@@ -4005,11 +4973,11 @@
    "id": "building_riverine_institutions_civic-a_intact",
    "sheet": "sprites.png",
    "x": 360,
-   "y": 72,
+   "y": 96,
    "w": 24,
    "h": 24,
    "col": 15,
-   "row": 3,
+   "row": 4,
    "grid": [
     1,
     1
@@ -4074,11 +5042,11 @@
    "id": "building_riverine_institutions_civic-a_construction",
    "sheet": "sprites.png",
    "x": 0,
-   "y": 96,
+   "y": 120,
    "w": 24,
    "h": 24,
    "col": 0,
-   "row": 4,
+   "row": 5,
    "grid": [
     1,
     1
@@ -4137,11 +5105,11 @@
    "id": "building_riverine_institutions_civic-a_damaged",
    "sheet": "sprites.png",
    "x": 24,
-   "y": 96,
+   "y": 120,
    "w": 24,
    "h": 24,
    "col": 1,
-   "row": 4,
+   "row": 5,
    "grid": [
     1,
     1
@@ -4207,11 +5175,11 @@
    "id": "character_coastal_village_mara-adult_idle",
    "sheet": "sprites.png",
    "x": 48,
-   "y": 96,
+   "y": 120,
    "w": 24,
    "h": 24,
    "col": 2,
-   "row": 4,
+   "row": 5,
    "grid": [
     1,
     1
@@ -4274,11 +5242,11 @@
    "id": "character_coastal_village_tomas-adult_idle",
    "sheet": "sprites.png",
    "x": 72,
-   "y": 96,
+   "y": 120,
    "w": 24,
    "h": 24,
    "col": 3,
-   "row": 4,
+   "row": 5,
    "grid": [
     1,
     1
@@ -4339,11 +5307,11 @@
    "id": "character_highland_origins_iven-adult_idle",
    "sheet": "sprites.png",
    "x": 96,
-   "y": 96,
+   "y": 120,
    "w": 24,
    "h": 24,
    "col": 4,
-   "row": 4,
+   "row": 5,
    "grid": [
     1,
     1
@@ -4403,11 +5371,11 @@
    "id": "character_highland_town_sela-adult_idle",
    "sheet": "sprites.png",
    "x": 120,
-   "y": 96,
+   "y": 120,
    "w": 24,
    "h": 24,
    "col": 5,
-   "row": 4,
+   "row": 5,
    "grid": [
     1,
     1
@@ -4469,11 +5437,11 @@
    "id": "character_riverine_town_odo-adult_idle",
    "sheet": "sprites.png",
    "x": 144,
-   "y": 96,
+   "y": 120,
    "w": 24,
    "h": 24,
    "col": 6,
-   "row": 4,
+   "row": 5,
    "grid": [
     1,
     1
@@ -4536,11 +5504,11 @@
    "id": "character_riverine_village_nia-adult_idle",
    "sheet": "sprites.png",
    "x": 168,
-   "y": 96,
+   "y": 120,
    "w": 24,
    "h": 24,
    "col": 7,
-   "row": 4,
+   "row": 5,
    "grid": [
     1,
     1
@@ -4599,11 +5567,11 @@
    "id": "character_ashland_origins_kerr-adult_idle",
    "sheet": "sprites.png",
    "x": 192,
-   "y": 96,
+   "y": 120,
    "w": 24,
    "h": 24,
    "col": 8,
-   "row": 4,
+   "row": 5,
    "grid": [
     1,
     1
@@ -4662,11 +5630,11 @@
    "id": "character_ashland_village_lumi-adult_idle",
    "sheet": "sprites.png",
    "x": 216,
-   "y": 96,
+   "y": 120,
    "w": 24,
    "h": 24,
    "col": 9,
-   "row": 4,
+   "row": 5,
    "grid": [
     1,
     1
@@ -4727,11 +5695,11 @@
    "id": "character_terraced_institutions_brann-adult_idle",
    "sheet": "sprites.png",
    "x": 240,
-   "y": 96,
+   "y": 120,
    "w": 24,
    "h": 24,
    "col": 10,
-   "row": 4,
+   "row": 5,
    "grid": [
     1,
     1
@@ -4792,11 +5760,11 @@
    "id": "character_terraced_institutions_yara-adult_idle",
    "sheet": "sprites.png",
    "x": 264,
-   "y": 96,
+   "y": 120,
    "w": 24,
    "h": 24,
    "col": 11,
-   "row": 4,
+   "row": 5,
    "grid": [
     1,
     1
@@ -4859,11 +5827,11 @@
    "id": "character_harbor_town_hale-adult_idle",
    "sheet": "sprites.png",
    "x": 288,
-   "y": 96,
+   "y": 120,
    "w": 24,
    "h": 24,
    "col": 12,
-   "row": 4,
+   "row": 5,
    "grid": [
     1,
     1
@@ -4925,11 +5893,11 @@
    "id": "character_harbor_town_zuri-adult_idle",
    "sheet": "sprites.png",
    "x": 312,
-   "y": 96,
+   "y": 120,
    "w": 24,
    "h": 24,
    "col": 13,
-   "row": 4,
+   "row": 5,
    "grid": [
     1,
     1
@@ -4991,11 +5959,11 @@
    "id": "character_coastal_village_mara-youth_idle",
    "sheet": "sprites.png",
    "x": 336,
-   "y": 96,
+   "y": 120,
    "w": 24,
    "h": 24,
    "col": 14,
-   "row": 4,
+   "row": 5,
    "grid": [
     1,
     1
@@ -5057,11 +6025,11 @@
    "id": "character_coastal_village_mara-middle-aged_idle",
    "sheet": "sprites.png",
    "x": 360,
-   "y": 96,
+   "y": 120,
    "w": 24,
    "h": 24,
    "col": 15,
-   "row": 4,
+   "row": 5,
    "grid": [
     1,
     1
@@ -5126,11 +6094,11 @@
    "id": "character_coastal_village_mara-elder_idle",
    "sheet": "sprites.png",
    "x": 0,
-   "y": 120,
+   "y": 144,
    "w": 24,
    "h": 24,
    "col": 0,
-   "row": 5,
+   "row": 6,
    "grid": [
     1,
     1
@@ -5194,11 +6162,11 @@
    "id": "character_coastal_village_tomas-youth_idle",
    "sheet": "sprites.png",
    "x": 24,
-   "y": 120,
+   "y": 144,
    "w": 24,
    "h": 24,
    "col": 1,
-   "row": 5,
+   "row": 6,
    "grid": [
     1,
     1
@@ -5259,11 +6227,11 @@
    "id": "character_coastal_village_tomas-middle-aged_idle",
    "sheet": "sprites.png",
    "x": 48,
-   "y": 120,
+   "y": 144,
    "w": 24,
    "h": 24,
    "col": 2,
-   "row": 5,
+   "row": 6,
    "grid": [
     1,
     1
@@ -5326,11 +6294,11 @@
    "id": "character_coastal_village_tomas-elder_idle",
    "sheet": "sprites.png",
    "x": 72,
-   "y": 120,
+   "y": 144,
    "w": 24,
    "h": 24,
    "col": 3,
-   "row": 5,
+   "row": 6,
    "grid": [
     1,
     1
@@ -5393,11 +6361,11 @@
    "id": "character_highland_origins_iven-youth_idle",
    "sheet": "sprites.png",
    "x": 96,
-   "y": 120,
+   "y": 144,
    "w": 24,
    "h": 24,
    "col": 4,
-   "row": 5,
+   "row": 6,
    "grid": [
     1,
     1
@@ -5457,11 +6425,11 @@
    "id": "character_highland_origins_iven-middle-aged_idle",
    "sheet": "sprites.png",
    "x": 120,
-   "y": 120,
+   "y": 144,
    "w": 24,
    "h": 24,
    "col": 5,
-   "row": 5,
+   "row": 6,
    "grid": [
     1,
     1
@@ -5521,11 +6489,11 @@
    "id": "character_highland_origins_iven-elder_idle",
    "sheet": "sprites.png",
    "x": 144,
-   "y": 120,
+   "y": 144,
    "w": 24,
    "h": 24,
    "col": 6,
-   "row": 5,
+   "row": 6,
    "grid": [
     1,
     1
@@ -5586,11 +6554,11 @@
    "id": "character_coastal_village_mara-adult_walking-a",
    "sheet": "sprites.png",
    "x": 168,
-   "y": 120,
+   "y": 144,
    "w": 24,
    "h": 24,
    "col": 7,
-   "row": 5,
+   "row": 6,
    "grid": [
     1,
     1
@@ -5662,11 +6630,11 @@
    "id": "character_coastal_village_mara-adult_walking-b",
    "sheet": "sprites.png",
    "x": 192,
-   "y": 120,
+   "y": 144,
    "w": 24,
    "h": 24,
    "col": 8,
-   "row": 5,
+   "row": 6,
    "grid": [
     1,
     1
@@ -5738,11 +6706,11 @@
    "id": "character_coastal_village_mara-adult_sleeping",
    "sheet": "sprites.png",
    "x": 216,
-   "y": 120,
+   "y": 144,
    "w": 24,
    "h": 24,
    "col": 9,
-   "row": 5,
+   "row": 6,
    "grid": [
     1,
     1
@@ -5816,11 +6784,11 @@
    "id": "character_coastal_village_mara-adult_socializing",
    "sheet": "sprites.png",
    "x": 240,
-   "y": 120,
+   "y": 144,
    "w": 24,
    "h": 24,
    "col": 10,
-   "row": 5,
+   "row": 6,
    "grid": [
     1,
     1
@@ -5893,11 +6861,11 @@
    "id": "character_coastal_village_mara-adult_eating",
    "sheet": "sprites.png",
    "x": 264,
-   "y": 120,
+   "y": 144,
    "w": 24,
    "h": 24,
    "col": 11,
-   "row": 5,
+   "row": 6,
    "grid": [
     1,
     1
@@ -5972,11 +6940,11 @@
    "id": "character_coastal_village_mara-adult_carrying",
    "sheet": "sprites.png",
    "x": 288,
-   "y": 120,
+   "y": 144,
    "w": 24,
    "h": 24,
    "col": 12,
-   "row": 5,
+   "row": 6,
    "grid": [
     1,
     1
@@ -6049,11 +7017,11 @@
    "id": "character_coastal_village_mara-adult_celebrating",
    "sheet": "sprites.png",
    "x": 312,
-   "y": 120,
+   "y": 144,
    "w": 24,
    "h": 24,
    "col": 13,
-   "row": 5,
+   "row": 6,
    "grid": [
     1,
     1
@@ -6128,11 +7096,11 @@
    "id": "character_coastal_village_mara-adult_arguing",
    "sheet": "sprites.png",
    "x": 336,
-   "y": 120,
+   "y": 144,
    "w": 24,
    "h": 24,
    "col": 14,
-   "row": 5,
+   "row": 6,
    "grid": [
     1,
     1
@@ -6205,11 +7173,11 @@
    "id": "character_coastal_village_mara-adult_grieving",
    "sheet": "sprites.png",
    "x": 360,
-   "y": 120,
+   "y": 144,
    "w": 24,
    "h": 24,
    "col": 15,
-   "row": 5,
+   "row": 6,
    "grid": [
     1,
     1
@@ -6283,11 +7251,11 @@
    "id": "character_coastal_village_mara-adult_illness",
    "sheet": "sprites.png",
    "x": 0,
-   "y": 144,
+   "y": 168,
    "w": 24,
    "h": 24,
    "col": 0,
-   "row": 6,
+   "row": 7,
    "grid": [
     1,
     1
@@ -6363,11 +7331,11 @@
    "id": "character_coastal_village_tomas-adult_walking-a",
    "sheet": "sprites.png",
    "x": 24,
-   "y": 144,
+   "y": 168,
    "w": 24,
    "h": 24,
    "col": 1,
-   "row": 6,
+   "row": 7,
    "grid": [
     1,
     1
@@ -6437,11 +7405,11 @@
    "id": "character_coastal_village_tomas-adult_walking-b",
    "sheet": "sprites.png",
    "x": 48,
-   "y": 144,
+   "y": 168,
    "w": 24,
    "h": 24,
    "col": 2,
-   "row": 6,
+   "row": 7,
    "grid": [
     1,
     1
@@ -6511,11 +7479,11 @@
    "id": "character_coastal_village_tomas-adult_sleeping",
    "sheet": "sprites.png",
    "x": 72,
-   "y": 144,
+   "y": 168,
    "w": 24,
    "h": 24,
    "col": 3,
-   "row": 6,
+   "row": 7,
    "grid": [
     1,
     1
@@ -6585,11 +7553,11 @@
    "id": "character_coastal_village_tomas-adult_socializing",
    "sheet": "sprites.png",
    "x": 96,
-   "y": 144,
+   "y": 168,
    "w": 24,
    "h": 24,
    "col": 4,
-   "row": 6,
+   "row": 7,
    "grid": [
     1,
     1
@@ -6660,11 +7628,11 @@
    "id": "character_coastal_village_tomas-adult_eating",
    "sheet": "sprites.png",
    "x": 120,
-   "y": 144,
+   "y": 168,
    "w": 24,
    "h": 24,
    "col": 5,
-   "row": 6,
+   "row": 7,
    "grid": [
     1,
     1
@@ -6737,11 +7705,11 @@
    "id": "character_coastal_village_tomas-adult_carrying",
    "sheet": "sprites.png",
    "x": 144,
-   "y": 144,
+   "y": 168,
    "w": 24,
    "h": 24,
    "col": 6,
-   "row": 6,
+   "row": 7,
    "grid": [
     1,
     1
@@ -6812,11 +7780,11 @@
    "id": "character_coastal_village_tomas-adult_celebrating",
    "sheet": "sprites.png",
    "x": 168,
-   "y": 144,
+   "y": 168,
    "w": 24,
    "h": 24,
    "col": 7,
-   "row": 6,
+   "row": 7,
    "grid": [
     1,
     1
@@ -6890,11 +7858,11 @@
    "id": "character_coastal_village_tomas-adult_arguing",
    "sheet": "sprites.png",
    "x": 192,
-   "y": 144,
+   "y": 168,
    "w": 24,
    "h": 24,
    "col": 8,
-   "row": 6,
+   "row": 7,
    "grid": [
     1,
     1
@@ -6965,11 +7933,11 @@
    "id": "character_coastal_village_tomas-adult_grieving",
    "sheet": "sprites.png",
    "x": 216,
-   "y": 144,
+   "y": 168,
    "w": 24,
    "h": 24,
    "col": 9,
-   "row": 6,
+   "row": 7,
    "grid": [
     1,
     1
@@ -7041,11 +8009,11 @@
    "id": "character_coastal_village_tomas-adult_illness",
    "sheet": "sprites.png",
    "x": 240,
-   "y": 144,
+   "y": 168,
    "w": 24,
    "h": 24,
    "col": 10,
-   "row": 6,
+   "row": 7,
    "grid": [
     1,
     1
@@ -7119,11 +8087,11 @@
    "id": "character_highland_origins_iven-adult_walking-a",
    "sheet": "sprites.png",
    "x": 264,
-   "y": 144,
+   "y": 168,
    "w": 24,
    "h": 24,
    "col": 11,
-   "row": 6,
+   "row": 7,
    "grid": [
     1,
     1
@@ -7193,11 +8161,11 @@
    "id": "character_highland_origins_iven-adult_walking-b",
    "sheet": "sprites.png",
    "x": 288,
-   "y": 144,
+   "y": 168,
    "w": 24,
    "h": 24,
    "col": 12,
-   "row": 6,
+   "row": 7,
    "grid": [
     1,
     1
@@ -7267,11 +8235,11 @@
    "id": "character_highland_origins_iven-adult_sleeping",
    "sheet": "sprites.png",
    "x": 312,
-   "y": 144,
+   "y": 168,
    "w": 24,
    "h": 24,
    "col": 13,
-   "row": 6,
+   "row": 7,
    "grid": [
     1,
     1
@@ -7344,11 +8312,11 @@
    "id": "character_highland_origins_iven-adult_socializing",
    "sheet": "sprites.png",
    "x": 336,
-   "y": 144,
+   "y": 168,
    "w": 24,
    "h": 24,
    "col": 14,
-   "row": 6,
+   "row": 7,
    "grid": [
     1,
     1
@@ -7418,11 +8386,11 @@
    "id": "character_highland_origins_iven-adult_eating",
    "sheet": "sprites.png",
    "x": 360,
-   "y": 144,
+   "y": 168,
    "w": 24,
    "h": 24,
    "col": 15,
-   "row": 6,
+   "row": 7,
    "grid": [
     1,
     1
@@ -7494,11 +8462,11 @@
    "id": "character_highland_origins_iven-adult_carrying",
    "sheet": "sprites.png",
    "x": 0,
-   "y": 168,
+   "y": 192,
    "w": 24,
    "h": 24,
    "col": 0,
-   "row": 7,
+   "row": 8,
    "grid": [
     1,
     1
@@ -7571,11 +8539,11 @@
    "id": "character_highland_origins_iven-adult_celebrating",
    "sheet": "sprites.png",
    "x": 24,
-   "y": 168,
+   "y": 192,
    "w": 24,
    "h": 24,
    "col": 1,
-   "row": 7,
+   "row": 8,
    "grid": [
     1,
     1
@@ -7648,11 +8616,11 @@
    "id": "character_highland_origins_iven-adult_arguing",
    "sheet": "sprites.png",
    "x": 48,
-   "y": 168,
+   "y": 192,
    "w": 24,
    "h": 24,
    "col": 2,
-   "row": 7,
+   "row": 8,
    "grid": [
     1,
     1
@@ -7722,11 +8690,11 @@
    "id": "character_highland_origins_iven-adult_grieving",
    "sheet": "sprites.png",
    "x": 72,
-   "y": 168,
+   "y": 192,
    "w": 24,
    "h": 24,
    "col": 3,
-   "row": 7,
+   "row": 8,
    "grid": [
     1,
     1
@@ -7797,11 +8765,11 @@
    "id": "character_highland_origins_iven-adult_illness",
    "sheet": "sprites.png",
    "x": 96,
-   "y": 168,
+   "y": 192,
    "w": 24,
    "h": 24,
    "col": 4,
-   "row": 7,
+   "row": 8,
    "grid": [
     1,
     1
@@ -7874,11 +8842,11 @@
    "id": "character_highland_town_sela-adult_walking-a",
    "sheet": "sprites.png",
    "x": 120,
-   "y": 168,
+   "y": 192,
    "w": 24,
    "h": 24,
    "col": 5,
-   "row": 7,
+   "row": 8,
    "grid": [
     1,
     1
@@ -7950,11 +8918,11 @@
    "id": "character_highland_town_sela-adult_walking-b",
    "sheet": "sprites.png",
    "x": 144,
-   "y": 168,
+   "y": 192,
    "w": 24,
    "h": 24,
    "col": 6,
-   "row": 7,
+   "row": 8,
    "grid": [
     1,
     1
@@ -8026,11 +8994,11 @@
    "id": "character_highland_town_sela-adult_sleeping",
    "sheet": "sprites.png",
    "x": 168,
-   "y": 168,
+   "y": 192,
    "w": 24,
    "h": 24,
    "col": 7,
-   "row": 7,
+   "row": 8,
    "grid": [
     1,
     1
@@ -8103,11 +9071,11 @@
    "id": "character_highland_town_sela-adult_socializing",
    "sheet": "sprites.png",
    "x": 192,
-   "y": 168,
+   "y": 192,
    "w": 24,
    "h": 24,
    "col": 8,
-   "row": 7,
+   "row": 8,
    "grid": [
     1,
     1
@@ -8179,11 +9147,11 @@
    "id": "character_highland_town_sela-adult_eating",
    "sheet": "sprites.png",
    "x": 216,
-   "y": 168,
+   "y": 192,
    "w": 24,
    "h": 24,
    "col": 9,
-   "row": 7,
+   "row": 8,
    "grid": [
     1,
     1
@@ -8257,11 +9225,11 @@
    "id": "character_highland_town_sela-adult_carrying",
    "sheet": "sprites.png",
    "x": 240,
-   "y": 168,
+   "y": 192,
    "w": 24,
    "h": 24,
    "col": 10,
-   "row": 7,
+   "row": 8,
    "grid": [
     1,
     1
@@ -8335,11 +9303,11 @@
    "id": "character_highland_town_sela-adult_celebrating",
    "sheet": "sprites.png",
    "x": 264,
-   "y": 168,
+   "y": 192,
    "w": 24,
    "h": 24,
    "col": 11,
-   "row": 7,
+   "row": 8,
    "grid": [
     1,
     1
@@ -8410,11 +9378,11 @@
    "id": "character_highland_town_sela-adult_arguing",
    "sheet": "sprites.png",
    "x": 288,
-   "y": 168,
+   "y": 192,
    "w": 24,
    "h": 24,
    "col": 12,
-   "row": 7,
+   "row": 8,
    "grid": [
     1,
     1
@@ -8486,11 +9454,11 @@
    "id": "character_highland_town_sela-adult_grieving",
    "sheet": "sprites.png",
    "x": 312,
-   "y": 168,
+   "y": 192,
    "w": 24,
    "h": 24,
    "col": 13,
-   "row": 7,
+   "row": 8,
    "grid": [
     1,
     1
@@ -8562,11 +9530,11 @@
    "id": "character_highland_town_sela-adult_illness",
    "sheet": "sprites.png",
    "x": 336,
-   "y": 168,
+   "y": 192,
    "w": 24,
    "h": 24,
    "col": 14,
-   "row": 7,
+   "row": 8,
    "grid": [
     1,
     1
@@ -8641,11 +9609,11 @@
    "id": "character_riverine_town_odo-adult_walking-a",
    "sheet": "sprites.png",
    "x": 360,
-   "y": 168,
+   "y": 192,
    "w": 24,
    "h": 24,
    "col": 15,
-   "row": 7,
+   "row": 8,
    "grid": [
     1,
     1
@@ -8717,11 +9685,11 @@
    "id": "character_riverine_town_odo-adult_walking-b",
    "sheet": "sprites.png",
    "x": 0,
-   "y": 192,
+   "y": 216,
    "w": 24,
    "h": 24,
    "col": 0,
-   "row": 8,
+   "row": 9,
    "grid": [
     1,
     1
@@ -8793,11 +9761,11 @@
    "id": "character_riverine_town_odo-adult_sleeping",
    "sheet": "sprites.png",
    "x": 24,
-   "y": 192,
+   "y": 216,
    "w": 24,
    "h": 24,
    "col": 1,
-   "row": 8,
+   "row": 9,
    "grid": [
     1,
     1
@@ -8870,11 +9838,11 @@
    "id": "character_riverine_town_odo-adult_socializing",
    "sheet": "sprites.png",
    "x": 48,
-   "y": 192,
+   "y": 216,
    "w": 24,
    "h": 24,
    "col": 2,
-   "row": 8,
+   "row": 9,
    "grid": [
     1,
     1
@@ -8947,11 +9915,11 @@
    "id": "character_riverine_town_odo-adult_eating",
    "sheet": "sprites.png",
    "x": 72,
-   "y": 192,
+   "y": 216,
    "w": 24,
    "h": 24,
    "col": 3,
-   "row": 8,
+   "row": 9,
    "grid": [
     1,
     1
@@ -9025,11 +9993,11 @@
    "id": "character_riverine_town_odo-adult_carrying",
    "sheet": "sprites.png",
    "x": 96,
-   "y": 192,
+   "y": 216,
    "w": 24,
    "h": 24,
    "col": 4,
-   "row": 8,
+   "row": 9,
    "grid": [
     1,
     1
@@ -9102,11 +10070,11 @@
    "id": "character_riverine_town_odo-adult_celebrating",
    "sheet": "sprites.png",
    "x": 120,
-   "y": 192,
+   "y": 216,
    "w": 24,
    "h": 24,
    "col": 5,
-   "row": 8,
+   "row": 9,
    "grid": [
     1,
     1
@@ -9181,11 +10149,11 @@
    "id": "character_riverine_town_odo-adult_arguing",
    "sheet": "sprites.png",
    "x": 144,
-   "y": 192,
+   "y": 216,
    "w": 24,
    "h": 24,
    "col": 6,
-   "row": 8,
+   "row": 9,
    "grid": [
     1,
     1
@@ -9258,11 +10226,11 @@
    "id": "character_riverine_town_odo-adult_grieving",
    "sheet": "sprites.png",
    "x": 168,
-   "y": 192,
+   "y": 216,
    "w": 24,
    "h": 24,
    "col": 7,
-   "row": 8,
+   "row": 9,
    "grid": [
     1,
     1
@@ -9336,11 +10304,11 @@
    "id": "character_riverine_town_odo-adult_illness",
    "sheet": "sprites.png",
    "x": 192,
-   "y": 192,
+   "y": 216,
    "w": 24,
    "h": 24,
    "col": 8,
-   "row": 8,
+   "row": 9,
    "grid": [
     1,
     1
@@ -9416,11 +10384,11 @@
    "id": "character_riverine_village_nia-adult_walking-a",
    "sheet": "sprites.png",
    "x": 216,
-   "y": 192,
+   "y": 216,
    "w": 24,
    "h": 24,
    "col": 9,
-   "row": 8,
+   "row": 9,
    "grid": [
     1,
     1
@@ -9489,11 +10457,11 @@
    "id": "character_riverine_village_nia-adult_walking-b",
    "sheet": "sprites.png",
    "x": 240,
-   "y": 192,
+   "y": 216,
    "w": 24,
    "h": 24,
    "col": 10,
-   "row": 8,
+   "row": 9,
    "grid": [
     1,
     1
@@ -9562,11 +10530,11 @@
    "id": "character_riverine_village_nia-adult_sleeping",
    "sheet": "sprites.png",
    "x": 264,
-   "y": 192,
+   "y": 216,
    "w": 24,
    "h": 24,
    "col": 11,
-   "row": 8,
+   "row": 9,
    "grid": [
     1,
     1
@@ -9635,11 +10603,11 @@
    "id": "character_riverine_village_nia-adult_socializing",
    "sheet": "sprites.png",
    "x": 288,
-   "y": 192,
+   "y": 216,
    "w": 24,
    "h": 24,
    "col": 12,
-   "row": 8,
+   "row": 9,
    "grid": [
     1,
     1
@@ -9708,11 +10676,11 @@
    "id": "character_riverine_village_nia-adult_eating",
    "sheet": "sprites.png",
    "x": 312,
-   "y": 192,
+   "y": 216,
    "w": 24,
    "h": 24,
    "col": 13,
-   "row": 8,
+   "row": 9,
    "grid": [
     1,
     1
@@ -9783,11 +10751,11 @@
    "id": "character_riverine_village_nia-adult_carrying",
    "sheet": "sprites.png",
    "x": 336,
-   "y": 192,
+   "y": 216,
    "w": 24,
    "h": 24,
    "col": 14,
-   "row": 8,
+   "row": 9,
    "grid": [
     1,
     1
@@ -9858,11 +10826,11 @@
    "id": "character_riverine_village_nia-adult_celebrating",
    "sheet": "sprites.png",
    "x": 360,
-   "y": 192,
+   "y": 216,
    "w": 24,
    "h": 24,
    "col": 15,
-   "row": 8,
+   "row": 9,
    "grid": [
     1,
     1
@@ -9933,11 +10901,11 @@
    "id": "character_riverine_village_nia-adult_arguing",
    "sheet": "sprites.png",
    "x": 0,
-   "y": 216,
+   "y": 240,
    "w": 24,
    "h": 24,
    "col": 0,
-   "row": 9,
+   "row": 10,
    "grid": [
     1,
     1
@@ -10006,11 +10974,11 @@
    "id": "character_riverine_village_nia-adult_grieving",
    "sheet": "sprites.png",
    "x": 24,
-   "y": 216,
+   "y": 240,
    "w": 24,
    "h": 24,
    "col": 1,
-   "row": 9,
+   "row": 10,
    "grid": [
     1,
     1
@@ -10079,11 +11047,11 @@
    "id": "character_riverine_village_nia-adult_illness",
    "sheet": "sprites.png",
    "x": 48,
-   "y": 216,
+   "y": 240,
    "w": 24,
    "h": 24,
    "col": 2,
-   "row": 9,
+   "row": 10,
    "grid": [
     1,
     1
@@ -10155,11 +11123,11 @@
    "id": "character_ashland_origins_kerr-adult_walking-a",
    "sheet": "sprites.png",
    "x": 72,
-   "y": 216,
+   "y": 240,
    "w": 24,
    "h": 24,
    "col": 3,
-   "row": 9,
+   "row": 10,
    "grid": [
     1,
     1
@@ -10228,11 +11196,11 @@
    "id": "character_ashland_origins_kerr-adult_walking-b",
    "sheet": "sprites.png",
    "x": 96,
-   "y": 216,
+   "y": 240,
    "w": 24,
    "h": 24,
    "col": 4,
-   "row": 9,
+   "row": 10,
    "grid": [
     1,
     1
@@ -10301,11 +11269,11 @@
    "id": "character_ashland_origins_kerr-adult_sleeping",
    "sheet": "sprites.png",
    "x": 120,
-   "y": 216,
+   "y": 240,
    "w": 24,
    "h": 24,
    "col": 5,
-   "row": 9,
+   "row": 10,
    "grid": [
     1,
     1
@@ -10377,11 +11345,11 @@
    "id": "character_ashland_origins_kerr-adult_socializing",
    "sheet": "sprites.png",
    "x": 144,
-   "y": 216,
+   "y": 240,
    "w": 24,
    "h": 24,
    "col": 6,
-   "row": 9,
+   "row": 10,
    "grid": [
     1,
     1
@@ -10450,11 +11418,11 @@
    "id": "character_ashland_origins_kerr-adult_eating",
    "sheet": "sprites.png",
    "x": 168,
-   "y": 216,
+   "y": 240,
    "w": 24,
    "h": 24,
    "col": 7,
-   "row": 9,
+   "row": 10,
    "grid": [
     1,
     1
@@ -10525,11 +11493,11 @@
    "id": "character_ashland_origins_kerr-adult_carrying",
    "sheet": "sprites.png",
    "x": 192,
-   "y": 216,
+   "y": 240,
    "w": 24,
    "h": 24,
    "col": 8,
-   "row": 9,
+   "row": 10,
    "grid": [
     1,
     1
@@ -10601,11 +11569,11 @@
    "id": "character_ashland_origins_kerr-adult_celebrating",
    "sheet": "sprites.png",
    "x": 216,
-   "y": 216,
+   "y": 240,
    "w": 24,
    "h": 24,
    "col": 9,
-   "row": 9,
+   "row": 10,
    "grid": [
     1,
     1
@@ -10677,11 +11645,11 @@
    "id": "character_ashland_origins_kerr-adult_arguing",
    "sheet": "sprites.png",
    "x": 240,
-   "y": 216,
+   "y": 240,
    "w": 24,
    "h": 24,
    "col": 10,
-   "row": 9,
+   "row": 10,
    "grid": [
     1,
     1
@@ -10750,11 +11718,11 @@
    "id": "character_ashland_origins_kerr-adult_grieving",
    "sheet": "sprites.png",
    "x": 264,
-   "y": 216,
+   "y": 240,
    "w": 24,
    "h": 24,
    "col": 11,
-   "row": 9,
+   "row": 10,
    "grid": [
     1,
     1
@@ -10824,11 +11792,11 @@
    "id": "character_ashland_origins_kerr-adult_illness",
    "sheet": "sprites.png",
    "x": 288,
-   "y": 216,
+   "y": 240,
    "w": 24,
    "h": 24,
    "col": 12,
-   "row": 9,
+   "row": 10,
    "grid": [
     1,
     1
@@ -10900,11 +11868,11 @@
    "id": "character_ashland_village_lumi-adult_walking-a",
    "sheet": "sprites.png",
    "x": 312,
-   "y": 216,
+   "y": 240,
    "w": 24,
    "h": 24,
    "col": 13,
-   "row": 9,
+   "row": 10,
    "grid": [
     1,
     1
@@ -10975,11 +11943,11 @@
    "id": "character_ashland_village_lumi-adult_walking-b",
    "sheet": "sprites.png",
    "x": 336,
-   "y": 216,
+   "y": 240,
    "w": 24,
    "h": 24,
    "col": 14,
-   "row": 9,
+   "row": 10,
    "grid": [
     1,
     1
@@ -11050,11 +12018,11 @@
    "id": "character_ashland_village_lumi-adult_sleeping",
    "sheet": "sprites.png",
    "x": 360,
-   "y": 216,
+   "y": 240,
    "w": 24,
    "h": 24,
    "col": 15,
-   "row": 9,
+   "row": 10,
    "grid": [
     1,
     1
@@ -11127,11 +12095,11 @@
    "id": "character_ashland_village_lumi-adult_socializing",
    "sheet": "sprites.png",
    "x": 0,
-   "y": 240,
+   "y": 264,
    "w": 24,
    "h": 24,
    "col": 0,
-   "row": 10,
+   "row": 11,
    "grid": [
     1,
     1
@@ -11202,11 +12170,11 @@
    "id": "character_ashland_village_lumi-adult_eating",
    "sheet": "sprites.png",
    "x": 24,
-   "y": 240,
+   "y": 264,
    "w": 24,
    "h": 24,
    "col": 1,
-   "row": 10,
+   "row": 11,
    "grid": [
     1,
     1
@@ -11279,11 +12247,11 @@
    "id": "character_ashland_village_lumi-adult_carrying",
    "sheet": "sprites.png",
    "x": 48,
-   "y": 240,
+   "y": 264,
    "w": 24,
    "h": 24,
    "col": 2,
-   "row": 10,
+   "row": 11,
    "grid": [
     1,
     1
@@ -11357,11 +12325,11 @@
    "id": "character_ashland_village_lumi-adult_celebrating",
    "sheet": "sprites.png",
    "x": 72,
-   "y": 240,
+   "y": 264,
    "w": 24,
    "h": 24,
    "col": 3,
-   "row": 10,
+   "row": 11,
    "grid": [
     1,
     1
@@ -11435,11 +12403,11 @@
    "id": "character_ashland_village_lumi-adult_arguing",
    "sheet": "sprites.png",
    "x": 96,
-   "y": 240,
+   "y": 264,
    "w": 24,
    "h": 24,
    "col": 4,
-   "row": 10,
+   "row": 11,
    "grid": [
     1,
     1
@@ -11510,11 +12478,11 @@
    "id": "character_ashland_village_lumi-adult_grieving",
    "sheet": "sprites.png",
    "x": 120,
-   "y": 240,
+   "y": 264,
    "w": 24,
    "h": 24,
    "col": 5,
-   "row": 10,
+   "row": 11,
    "grid": [
     1,
     1
@@ -11586,11 +12554,11 @@
    "id": "character_ashland_village_lumi-adult_illness",
    "sheet": "sprites.png",
    "x": 144,
-   "y": 240,
+   "y": 264,
    "w": 24,
    "h": 24,
    "col": 6,
-   "row": 10,
+   "row": 11,
    "grid": [
     1,
     1
@@ -11664,11 +12632,11 @@
    "id": "character_terraced_institutions_brann-adult_walking-a",
    "sheet": "sprites.png",
    "x": 168,
-   "y": 240,
+   "y": 264,
    "w": 24,
    "h": 24,
    "col": 7,
-   "row": 10,
+   "row": 11,
    "grid": [
     1,
     1
@@ -11738,11 +12706,11 @@
    "id": "character_terraced_institutions_brann-adult_walking-b",
    "sheet": "sprites.png",
    "x": 192,
-   "y": 240,
+   "y": 264,
    "w": 24,
    "h": 24,
    "col": 8,
-   "row": 10,
+   "row": 11,
    "grid": [
     1,
     1
@@ -11812,11 +12780,11 @@
    "id": "character_terraced_institutions_brann-adult_sleeping",
    "sheet": "sprites.png",
    "x": 216,
-   "y": 240,
+   "y": 264,
    "w": 24,
    "h": 24,
    "col": 9,
-   "row": 10,
+   "row": 11,
    "grid": [
     1,
     1
@@ -11889,11 +12857,11 @@
    "id": "character_terraced_institutions_brann-adult_socializing",
    "sheet": "sprites.png",
    "x": 240,
-   "y": 240,
+   "y": 264,
    "w": 24,
    "h": 24,
    "col": 10,
-   "row": 10,
+   "row": 11,
    "grid": [
     1,
     1
@@ -11964,11 +12932,11 @@
    "id": "character_terraced_institutions_brann-adult_eating",
    "sheet": "sprites.png",
    "x": 264,
-   "y": 240,
+   "y": 264,
    "w": 24,
    "h": 24,
    "col": 11,
-   "row": 10,
+   "row": 11,
    "grid": [
     1,
     1
@@ -12041,11 +13009,11 @@
    "id": "character_terraced_institutions_brann-adult_carrying",
    "sheet": "sprites.png",
    "x": 288,
-   "y": 240,
+   "y": 264,
    "w": 24,
    "h": 24,
    "col": 12,
-   "row": 10,
+   "row": 11,
    "grid": [
     1,
     1
@@ -12117,11 +13085,11 @@
    "id": "character_terraced_institutions_brann-adult_celebrating",
    "sheet": "sprites.png",
    "x": 312,
-   "y": 240,
+   "y": 264,
    "w": 24,
    "h": 24,
    "col": 13,
-   "row": 10,
+   "row": 11,
    "grid": [
     1,
     1
@@ -12195,11 +13163,11 @@
    "id": "character_terraced_institutions_brann-adult_arguing",
    "sheet": "sprites.png",
    "x": 336,
-   "y": 240,
+   "y": 264,
    "w": 24,
    "h": 24,
    "col": 14,
-   "row": 10,
+   "row": 11,
    "grid": [
     1,
     1
@@ -12270,11 +13238,11 @@
    "id": "character_terraced_institutions_brann-adult_grieving",
    "sheet": "sprites.png",
    "x": 360,
-   "y": 240,
+   "y": 264,
    "w": 24,
    "h": 24,
    "col": 15,
-   "row": 10,
+   "row": 11,
    "grid": [
     1,
     1
@@ -12346,11 +13314,11 @@
    "id": "character_terraced_institutions_brann-adult_illness",
    "sheet": "sprites.png",
    "x": 0,
-   "y": 264,
+   "y": 288,
    "w": 24,
    "h": 24,
    "col": 0,
-   "row": 11,
+   "row": 12,
    "grid": [
     1,
     1
@@ -12424,11 +13392,11 @@
    "id": "character_terraced_institutions_yara-adult_walking-a",
    "sheet": "sprites.png",
    "x": 24,
-   "y": 264,
+   "y": 288,
    "w": 24,
    "h": 24,
    "col": 1,
-   "row": 11,
+   "row": 12,
    "grid": [
     1,
     1
@@ -12501,11 +13469,11 @@
    "id": "character_terraced_institutions_yara-adult_walking-b",
    "sheet": "sprites.png",
    "x": 48,
-   "y": 264,
+   "y": 288,
    "w": 24,
    "h": 24,
    "col": 2,
-   "row": 11,
+   "row": 12,
    "grid": [
     1,
     1
@@ -12578,11 +13546,11 @@
    "id": "character_terraced_institutions_yara-adult_sleeping",
    "sheet": "sprites.png",
    "x": 72,
-   "y": 264,
+   "y": 288,
    "w": 24,
    "h": 24,
    "col": 3,
-   "row": 11,
+   "row": 12,
    "grid": [
     1,
     1
@@ -12654,11 +13622,11 @@
    "id": "character_terraced_institutions_yara-adult_socializing",
    "sheet": "sprites.png",
    "x": 96,
-   "y": 264,
+   "y": 288,
    "w": 24,
    "h": 24,
    "col": 4,
-   "row": 11,
+   "row": 12,
    "grid": [
     1,
     1
@@ -12731,11 +13699,11 @@
    "id": "character_terraced_institutions_yara-adult_eating",
    "sheet": "sprites.png",
    "x": 120,
-   "y": 264,
+   "y": 288,
    "w": 24,
    "h": 24,
    "col": 5,
-   "row": 11,
+   "row": 12,
    "grid": [
     1,
     1
@@ -12810,11 +13778,11 @@
    "id": "character_terraced_institutions_yara-adult_carrying",
    "sheet": "sprites.png",
    "x": 144,
-   "y": 264,
+   "y": 288,
    "w": 24,
    "h": 24,
    "col": 6,
-   "row": 11,
+   "row": 12,
    "grid": [
     1,
     1
@@ -12889,11 +13857,11 @@
    "id": "character_terraced_institutions_yara-adult_celebrating",
    "sheet": "sprites.png",
    "x": 168,
-   "y": 264,
+   "y": 288,
    "w": 24,
    "h": 24,
    "col": 7,
-   "row": 11,
+   "row": 12,
    "grid": [
     1,
     1
@@ -12966,11 +13934,11 @@
    "id": "character_terraced_institutions_yara-adult_arguing",
    "sheet": "sprites.png",
    "x": 192,
-   "y": 264,
+   "y": 288,
    "w": 24,
    "h": 24,
    "col": 8,
-   "row": 11,
+   "row": 12,
    "grid": [
     1,
     1
@@ -13043,11 +14011,11 @@
    "id": "character_terraced_institutions_yara-adult_grieving",
    "sheet": "sprites.png",
    "x": 216,
-   "y": 264,
+   "y": 288,
    "w": 24,
    "h": 24,
    "col": 9,
-   "row": 11,
+   "row": 12,
    "grid": [
     1,
     1
@@ -13121,11 +14089,11 @@
    "id": "character_terraced_institutions_yara-adult_illness",
    "sheet": "sprites.png",
    "x": 240,
-   "y": 264,
+   "y": 288,
    "w": 24,
    "h": 24,
    "col": 10,
-   "row": 11,
+   "row": 12,
    "grid": [
     1,
     1
@@ -13201,11 +14169,11 @@
    "id": "character_harbor_town_hale-adult_walking-a",
    "sheet": "sprites.png",
    "x": 264,
-   "y": 264,
+   "y": 288,
    "w": 24,
    "h": 24,
    "col": 11,
-   "row": 11,
+   "row": 12,
    "grid": [
     1,
     1
@@ -13277,11 +14245,11 @@
    "id": "character_harbor_town_hale-adult_walking-b",
    "sheet": "sprites.png",
    "x": 288,
-   "y": 264,
+   "y": 288,
    "w": 24,
    "h": 24,
    "col": 12,
-   "row": 11,
+   "row": 12,
    "grid": [
     1,
     1
@@ -13353,11 +14321,11 @@
    "id": "character_harbor_town_hale-adult_sleeping",
    "sheet": "sprites.png",
    "x": 312,
-   "y": 264,
+   "y": 288,
    "w": 24,
    "h": 24,
    "col": 13,
-   "row": 11,
+   "row": 12,
    "grid": [
     1,
     1
@@ -13428,11 +14396,11 @@
    "id": "character_harbor_town_hale-adult_socializing",
    "sheet": "sprites.png",
    "x": 336,
-   "y": 264,
+   "y": 288,
    "w": 24,
    "h": 24,
    "col": 14,
-   "row": 11,
+   "row": 12,
    "grid": [
     1,
     1
@@ -13504,11 +14472,11 @@
    "id": "character_harbor_town_hale-adult_eating",
    "sheet": "sprites.png",
    "x": 360,
-   "y": 264,
+   "y": 288,
    "w": 24,
    "h": 24,
    "col": 15,
-   "row": 11,
+   "row": 12,
    "grid": [
     1,
     1
@@ -13581,11 +14549,11 @@
    "id": "character_harbor_town_hale-adult_carrying",
    "sheet": "sprites.png",
    "x": 0,
-   "y": 288,
+   "y": 312,
    "w": 24,
    "h": 24,
    "col": 0,
-   "row": 12,
+   "row": 13,
    "grid": [
     1,
     1
@@ -13659,11 +14627,11 @@
    "id": "character_harbor_town_hale-adult_celebrating",
    "sheet": "sprites.png",
    "x": 24,
-   "y": 288,
+   "y": 312,
    "w": 24,
    "h": 24,
    "col": 1,
-   "row": 12,
+   "row": 13,
    "grid": [
     1,
     1
@@ -13737,11 +14705,11 @@
    "id": "character_harbor_town_hale-adult_arguing",
    "sheet": "sprites.png",
    "x": 48,
-   "y": 288,
+   "y": 312,
    "w": 24,
    "h": 24,
    "col": 2,
-   "row": 12,
+   "row": 13,
    "grid": [
     1,
     1
@@ -13813,11 +14781,11 @@
    "id": "character_harbor_town_hale-adult_grieving",
    "sheet": "sprites.png",
    "x": 72,
-   "y": 288,
+   "y": 312,
    "w": 24,
    "h": 24,
    "col": 3,
-   "row": 12,
+   "row": 13,
    "grid": [
     1,
     1
@@ -13890,11 +14858,11 @@
    "id": "character_harbor_town_hale-adult_illness",
    "sheet": "sprites.png",
    "x": 96,
-   "y": 288,
+   "y": 312,
    "w": 24,
    "h": 24,
    "col": 4,
-   "row": 12,
+   "row": 13,
    "grid": [
     1,
     1
@@ -13969,11 +14937,11 @@
    "id": "character_harbor_town_zuri-adult_walking-a",
    "sheet": "sprites.png",
    "x": 120,
-   "y": 288,
+   "y": 312,
    "w": 24,
    "h": 24,
    "col": 5,
-   "row": 12,
+   "row": 13,
    "grid": [
     1,
     1
@@ -14045,11 +15013,11 @@
    "id": "character_harbor_town_zuri-adult_walking-b",
    "sheet": "sprites.png",
    "x": 144,
-   "y": 288,
+   "y": 312,
    "w": 24,
    "h": 24,
    "col": 6,
-   "row": 12,
+   "row": 13,
    "grid": [
     1,
     1
@@ -14121,11 +15089,11 @@
    "id": "character_harbor_town_zuri-adult_sleeping",
    "sheet": "sprites.png",
    "x": 168,
-   "y": 288,
+   "y": 312,
    "w": 24,
    "h": 24,
    "col": 7,
-   "row": 12,
+   "row": 13,
    "grid": [
     1,
     1
@@ -14199,11 +15167,11 @@
    "id": "character_harbor_town_zuri-adult_socializing",
    "sheet": "sprites.png",
    "x": 192,
-   "y": 288,
+   "y": 312,
    "w": 24,
    "h": 24,
    "col": 8,
-   "row": 12,
+   "row": 13,
    "grid": [
     1,
     1
@@ -14275,11 +15243,11 @@
    "id": "character_harbor_town_zuri-adult_eating",
    "sheet": "sprites.png",
    "x": 216,
-   "y": 288,
+   "y": 312,
    "w": 24,
    "h": 24,
    "col": 9,
-   "row": 12,
+   "row": 13,
    "grid": [
     1,
     1
@@ -14353,11 +15321,11 @@
    "id": "character_harbor_town_zuri-adult_carrying",
    "sheet": "sprites.png",
    "x": 240,
-   "y": 288,
+   "y": 312,
    "w": 24,
    "h": 24,
    "col": 10,
-   "row": 12,
+   "row": 13,
    "grid": [
     1,
     1
@@ -14431,11 +15399,11 @@
    "id": "character_harbor_town_zuri-adult_celebrating",
    "sheet": "sprites.png",
    "x": 264,
-   "y": 288,
+   "y": 312,
    "w": 24,
    "h": 24,
    "col": 11,
-   "row": 12,
+   "row": 13,
    "grid": [
     1,
     1
@@ -14507,11 +15475,11 @@
    "id": "character_harbor_town_zuri-adult_arguing",
    "sheet": "sprites.png",
    "x": 288,
-   "y": 288,
+   "y": 312,
    "w": 24,
    "h": 24,
    "col": 12,
-   "row": 12,
+   "row": 13,
    "grid": [
     1,
     1
@@ -14583,11 +15551,11 @@
    "id": "character_harbor_town_zuri-adult_grieving",
    "sheet": "sprites.png",
    "x": 312,
-   "y": 288,
+   "y": 312,
    "w": 24,
    "h": 24,
    "col": 13,
-   "row": 12,
+   "row": 13,
    "grid": [
     1,
     1
@@ -14660,11 +15628,11 @@
    "id": "character_harbor_town_zuri-adult_illness",
    "sheet": "sprites.png",
    "x": 336,
-   "y": 288,
+   "y": 312,
    "w": 24,
    "h": 24,
    "col": 14,
-   "row": 12,
+   "row": 13,
    "grid": [
     1,
     1
@@ -14739,11 +15707,11 @@
    "id": "effect_volcanic_origins_rain-light_overlay",
    "sheet": "sprites.png",
    "x": 360,
-   "y": 288,
+   "y": 312,
    "w": 24,
    "h": 24,
    "col": 15,
-   "row": 12,
+   "row": 13,
    "grid": [
     1,
     1
@@ -14795,11 +15763,11 @@
    "id": "effect_volcanic_origins_ashfall_overlay",
    "sheet": "sprites.png",
    "x": 0,
-   "y": 312,
+   "y": 336,
    "w": 24,
    "h": 24,
    "col": 0,
-   "row": 13,
+   "row": 14,
    "grid": [
     1,
     1
@@ -14851,11 +15819,11 @@
    "id": "effect_volcanic_origins_fog-low_overlay",
    "sheet": "sprites.png",
    "x": 24,
-   "y": 312,
+   "y": 336,
    "w": 24,
    "h": 24,
    "col": 1,
-   "row": 13,
+   "row": 14,
    "grid": [
     1,
     1
@@ -14907,11 +15875,11 @@
    "id": "profession_coastal_village_fisher-mara_idle",
    "sheet": "sprites.png",
    "x": 48,
-   "y": 312,
+   "y": 336,
    "w": 24,
    "h": 24,
    "col": 2,
-   "row": 13,
+   "row": 14,
    "grid": [
     1,
     1
@@ -14980,11 +15948,11 @@
    "id": "profession_coastal_village_fisher-mara_working",
    "sheet": "sprites.png",
    "x": 72,
-   "y": 312,
+   "y": 336,
    "w": 24,
    "h": 24,
    "col": 3,
-   "row": 13,
+   "row": 14,
    "grid": [
     1,
     1
@@ -15053,11 +16021,11 @@
    "id": "profession_coastal_village_farmer-tomas_idle",
    "sheet": "sprites.png",
    "x": 96,
-   "y": 312,
+   "y": 336,
    "w": 24,
    "h": 24,
    "col": 4,
-   "row": 13,
+   "row": 14,
    "grid": [
     1,
     1
@@ -15126,11 +16094,11 @@
    "id": "profession_coastal_village_farmer-tomas_working",
    "sheet": "sprites.png",
    "x": 120,
-   "y": 312,
+   "y": 336,
    "w": 24,
    "h": 24,
    "col": 5,
-   "row": 13,
+   "row": 14,
    "grid": [
     1,
     1
@@ -15199,11 +16167,11 @@
    "id": "profession_highland_origins_smith-iven_idle",
    "sheet": "sprites.png",
    "x": 144,
-   "y": 312,
+   "y": 336,
    "w": 24,
    "h": 24,
    "col": 6,
-   "row": 13,
+   "row": 14,
    "grid": [
     1,
     1
@@ -15269,11 +16237,11 @@
    "id": "profession_highland_origins_smith-iven_working",
    "sheet": "sprites.png",
    "x": 168,
-   "y": 312,
+   "y": 336,
    "w": 24,
    "h": 24,
    "col": 7,
-   "row": 13,
+   "row": 14,
    "grid": [
     1,
     1
@@ -15339,11 +16307,11 @@
    "id": "profession_highland_town_healer-sela_idle",
    "sheet": "sprites.png",
    "x": 192,
-   "y": 312,
+   "y": 336,
    "w": 24,
    "h": 24,
    "col": 8,
-   "row": 13,
+   "row": 14,
    "grid": [
     1,
     1
@@ -15410,11 +16378,11 @@
    "id": "profession_highland_town_healer-sela_working",
    "sheet": "sprites.png",
    "x": 216,
-   "y": 312,
+   "y": 336,
    "w": 24,
    "h": 24,
    "col": 9,
-   "row": 13,
+   "row": 14,
    "grid": [
     1,
     1
@@ -15481,11 +16449,11 @@
    "id": "profession_riverine_town_merchant-odo_idle",
    "sheet": "sprites.png",
    "x": 240,
-   "y": 312,
+   "y": 336,
    "w": 24,
    "h": 24,
    "col": 10,
-   "row": 13,
+   "row": 14,
    "grid": [
     1,
     1
@@ -15551,11 +16519,11 @@
    "id": "profession_riverine_town_merchant-odo_working",
    "sheet": "sprites.png",
    "x": 264,
-   "y": 312,
+   "y": 336,
    "w": 24,
    "h": 24,
    "col": 11,
-   "row": 13,
+   "row": 14,
    "grid": [
     1,
     1
@@ -15621,11 +16589,11 @@
    "id": "profession_riverine_village_priest-nia_idle",
    "sheet": "sprites.png",
    "x": 288,
-   "y": 312,
+   "y": 336,
    "w": 24,
    "h": 24,
    "col": 12,
-   "row": 13,
+   "row": 14,
    "grid": [
     1,
     1
@@ -15688,11 +16656,11 @@
    "id": "profession_riverine_village_priest-nia_working",
    "sheet": "sprites.png",
    "x": 312,
-   "y": 312,
+   "y": 336,
    "w": 24,
    "h": 24,
    "col": 13,
-   "row": 13,
+   "row": 14,
    "grid": [
     1,
     1
@@ -26043,7 +27011,7 @@
    "columns": 16,
    "size": [
     384,
-    336
+    360
    ],
    "encoding": "rgb = n*0.5+0.5 (+x right, +y up, +z toward viewer); alpha = sprite alpha; solid tiles are flat (128,128,255)",
    "note": "Same UV layout as sprites.png. A data map, not art: intentionally not on the palette."
@@ -26059,7 +27027,7 @@
   "buildings": 19,
   "villagers": 12,
   "professions": 6,
-  "props": 172
+  "props": 275
  },
  "scenes": [
   {
@@ -26464,88 +27432,88 @@
    "state": "sunset",
    "tile_size": 24,
    "palette": [
-    "#452E1B",
-    "#482C18",
-    "#4D443D",
-    "#4E3722",
-    "#533926",
-    "#55482D",
-    "#554F46",
-    "#58534F",
-    "#5A432C",
-    "#5F6058",
-    "#60594F",
-    "#61391F",
-    "#625636",
-    "#64371C",
-    "#686663",
-    "#6A4D36",
-    "#6A513A",
-    "#6A523A",
-    "#6B4024",
-    "#6B5A37",
-    "#6C4124",
-    "#6D6139",
-    "#706E65",
-    "#756C3F",
-    "#774123",
-    "#774425",
+    "#412813",
+    "#452611",
+    "#4A4039",
+    "#4B321B",
+    "#51341F",
+    "#524527",
+    "#524C43",
+    "#56504C",
+    "#573E26",
+    "#5D5E56",
+    "#5E574C",
+    "#603418",
+    "#605431",
+    "#623215",
+    "#676462",
+    "#694A31",
+    "#694E36",
+    "#694F35",
+    "#6A3B1E",
+    "#6A5832",
+    "#6B3D1E",
+    "#6C5F34",
+    "#6F6D63",
+    "#756B3A",
+    "#773D1C",
+    "#77401F",
     "#787B6D",
-    "#7F433B",
-    "#806E46",
-    "#828176",
-    "#828476",
-    "#835E3C",
-    "#844423",
-    "#844F2D",
-    "#866B50",
-    "#8F3F25",
-    "#8F522D",
-    "#8F5A32",
-    "#917E53",
-    "#91907F",
-    "#92532D",
-    "#9B6A34",
-    "#9B8951",
-    "#9C554B",
-    "#9C6138",
-    "#9D4324",
-    "#9D4726",
-    "#9E754F",
-    "#A46929",
-    "#A78968",
-    "#AC6638",
-    "#AD683A",
-    "#AE4E2F",
-    "#B07440",
-    "#B2695C",
-    "#B28F68",
-    "#B39D5F",
-    "#B98F61",
-    "#BE8947",
-    "#BF5A32",
-    "#BF8D5A",
-    "#C0843E",
-    "#C0966B",
-    "#C47A4A",
-    "#C76542",
-    "#C7893A",
-    "#CB804C",
-    "#CE7144",
-    "#CEBA9B",
-    "#D3A679",
-    "#D49855",
-    "#D5A368",
-    "#D6905F",
-    "#D79A4A",
-    "#DAAF80",
-    "#E17D3B",
-    "#E19A65",
-    "#E5AD69",
-    "#E5B57B",
-    "#E7BD92",
-    "#F0B27C",
-    "#F1C8A0"
+    "#7F3F36",
+    "#816E42",
+    "#838176",
+    "#838576",
+    "#845C38",
+    "#85401C",
+    "#854C27",
+    "#876A4D",
+    "#913B1F",
+    "#91582C",
+    "#924F27",
+    "#937F50",
+    "#93927F",
+    "#945028",
+    "#9E692F",
+    "#9E8A4E",
+    "#9F5247",
+    "#9F5F33",
+    "#A03F1D",
+    "#A04320",
+    "#A1754C",
+    "#A76823",
+    "#AB8A67",
+    "#B06533",
+    "#B24B2A",
+    "#B26735",
+    "#B5743C",
+    "#B7685A",
+    "#B79167",
+    "#B8A05D",
+    "#BF915F",
+    "#C38A43",
+    "#C5572C",
+    "#C58E57",
+    "#C6853A",
+    "#C6996A",
+    "#CA7A46",
+    "#CD8A35",
+    "#CE643D",
+    "#D28148",
+    "#D57140",
+    "#D5C09E",
+    "#DAAA79",
+    "#DB9B53",
+    "#DD935D",
+    "#DDA667",
+    "#DF9C46",
+    "#E2B481",
+    "#EA7D36",
+    "#EA9C63",
+    "#EDB167",
+    "#EDBA7C",
+    "#F0C294",
+    "#F9B77C",
+    "#FACFA4"
    ],
    "details": {
     "tiles": [
@@ -26600,84 +27568,84 @@
    "state": "night",
    "tile_size": 24,
    "palette": [
-    "#152035",
-    "#171E33",
-    "#1A253B",
-    "#1A2D52",
-    "#1D273E",
-    "#1E3044",
-    "#1E3459",
-    "#202C43",
-    "#203760",
-    "#242738",
-    "#243A60",
-    "#243E67",
-    "#252536",
-    "#25384B",
-    "#282B3C",
-    "#28334B",
-    "#28354E",
-    "#28364E",
-    "#284271",
-    "#292C3C",
-    "#293B4C",
-    "#2A3F4D",
-    "#2C4772",
-    "#2F2B3B",
-    "#2F2D3D",
-    "#2F4652",
-    "#322D4F",
-    "#344758",
-    "#352D3B",
-    "#353443",
-    "#353D50",
-    "#365280",
-    "#36547F",
-    "#374560",
-    "#3A2B3D",
-    "#3B3643",
-    "#3B3B47",
-    "#3C3643",
-    "#3D5162",
-    "#412F3D",
-    "#41385C",
-    "#413F4C",
-    "#424449",
-    "#425760",
-    "#434C5E",
-    "#45443F",
-    "#485774",
-    "#49424B",
-    "#4A3445",
-    "#4A444D",
-    "#4C4B52",
-    "#4D446A",
-    "#4E5B73",
-    "#4F646B",
-    "#515B6D",
-    "#533B46",
-    "#535757",
-    "#545450",
-    "#545A67",
-    "#556076",
-    "#564E5A",
-    "#574253",
-    "#58574C",
-    "#5A525B",
-    "#5B4955",
-    "#5D769D",
-    "#5F5C6B",
-    "#5F6163",
-    "#5F6981",
-    "#606259",
-    "#606773",
-    "#626F87",
-    "#656270",
-    "#687282",
-    "#697796",
-    "#6D7083",
-    "#6E7EA1",
+    "#00000B",
+    "#00000F",
+    "#00091B",
+    "#001949",
+    "#030B21",
+    "#051E2E",
+    "#062658",
+    "#0A172C",
+    "#0A2B67",
+    "#110B17",
+    "#123167",
+    "#123A75",
+    "#130911",
+    "#132E3D",
+    "#1B141F",
+    "#1B233D",
+    "#1B2844",
+    "#1B2943",
+    "#1B4087",
+    "#1C151F",
+    "#1C333E",
+    "#1F3B41",
+    "#234A89",
+    "#27151D",
+    "#271821",
+    "#27484B",
+    "#2F1845",
+    "#324B56",
+    "#34181C",
+    "#34262D",
+    "#343746",
+    "#3560A5",
+    "#3563A4",
+    "#374666",
+    "#3E1321",
+    "#402A2D",
+    "#403335",
+    "#422B2E",
+    "#435D6B",
+    "#4C1D22",
+    "#4C2D5E",
+    "#4C3B40",
+    "#4C4539",
+    "#4D6967",
+    "#4F5364",
+    "#544526",
+    "#59698D",
+    "#5C413F",
+    "#5D2631",
+    "#5D4442",
+    "#60514C",
+    "#62457A",
+    "#63708D",
+    "#65807D",
+    "#6A7081",
+    "#6E3335",
+    "#6E6957",
+    "#706349",
+    "#706E75",
+    "#717991",
+    "#73585B",
+    "#76404F",
+    "#776941",
+    "#7A5F5E",
+    "#7D4E52",
+    "#7FA1DC",
+    "#838AA6",
+    "#847A6D",
+    "#85727D",
+    "#85878C",
+    "#877C5B",
     "#8A3A26",
+    "#8B95B2",
+    "#907C86",
+    "#949BAA",
+    "#97A4CE",
+    "#9E97AB",
+    "#A0B0E4",
     "#D0AE71",
     "#E08A4A",
     "#E4C98D"
@@ -26844,88 +27812,88 @@
    "state": "sunset",
    "tile_size": 24,
    "palette": [
-    "#452E1B",
-    "#482C18",
-    "#4D443D",
-    "#4E3722",
-    "#533926",
-    "#55482D",
-    "#554F46",
-    "#58534F",
-    "#5A432C",
-    "#5F6058",
-    "#60594F",
-    "#61391F",
-    "#625636",
-    "#64371C",
-    "#686663",
-    "#6A4D36",
-    "#6A513A",
-    "#6A523A",
-    "#6B4024",
-    "#6B5A37",
-    "#6C4124",
-    "#6D6139",
-    "#706E65",
-    "#756C3F",
-    "#774123",
-    "#774425",
+    "#412813",
+    "#452611",
+    "#4A4039",
+    "#4B321B",
+    "#51341F",
+    "#524527",
+    "#524C43",
+    "#56504C",
+    "#573E26",
+    "#5D5E56",
+    "#5E574C",
+    "#603418",
+    "#605431",
+    "#623215",
+    "#676462",
+    "#694A31",
+    "#694E36",
+    "#694F35",
+    "#6A3B1E",
+    "#6A5832",
+    "#6B3D1E",
+    "#6C5F34",
+    "#6F6D63",
+    "#756B3A",
+    "#773D1C",
+    "#77401F",
     "#787B6D",
-    "#7F433B",
-    "#806E46",
-    "#828176",
-    "#828476",
-    "#835E3C",
-    "#844423",
-    "#844F2D",
-    "#866B50",
-    "#8F3F25",
-    "#8F522D",
-    "#8F5A32",
-    "#917E53",
-    "#91907F",
-    "#92532D",
-    "#9B6A34",
-    "#9B8951",
-    "#9C554B",
-    "#9C6138",
-    "#9D4324",
-    "#9D4726",
-    "#9E754F",
-    "#A46929",
-    "#A78968",
-    "#AC6638",
-    "#AD683A",
-    "#AE4E2F",
-    "#B07440",
-    "#B2695C",
-    "#B28F68",
-    "#B39D5F",
-    "#B98F61",
-    "#BE8947",
-    "#BF5A32",
-    "#BF8D5A",
-    "#C0843E",
-    "#C0966B",
-    "#C47A4A",
-    "#C76542",
-    "#C7893A",
-    "#CB804C",
-    "#CE7144",
-    "#CEBA9B",
-    "#D3A679",
-    "#D49855",
-    "#D5A368",
-    "#D6905F",
-    "#D79A4A",
-    "#DAAF80",
-    "#E17D3B",
-    "#E19A65",
-    "#E5AD69",
-    "#E5B57B",
-    "#E7BD92",
-    "#F0B27C",
-    "#F1C8A0"
+    "#7F3F36",
+    "#816E42",
+    "#838176",
+    "#838576",
+    "#845C38",
+    "#85401C",
+    "#854C27",
+    "#876A4D",
+    "#913B1F",
+    "#91582C",
+    "#924F27",
+    "#937F50",
+    "#93927F",
+    "#945028",
+    "#9E692F",
+    "#9E8A4E",
+    "#9F5247",
+    "#9F5F33",
+    "#A03F1D",
+    "#A04320",
+    "#A1754C",
+    "#A76823",
+    "#AB8A67",
+    "#B06533",
+    "#B24B2A",
+    "#B26735",
+    "#B5743C",
+    "#B7685A",
+    "#B79167",
+    "#B8A05D",
+    "#BF915F",
+    "#C38A43",
+    "#C5572C",
+    "#C58E57",
+    "#C6853A",
+    "#C6996A",
+    "#CA7A46",
+    "#CD8A35",
+    "#CE643D",
+    "#D28148",
+    "#D57140",
+    "#D5C09E",
+    "#DAAA79",
+    "#DB9B53",
+    "#DD935D",
+    "#DDA667",
+    "#DF9C46",
+    "#E2B481",
+    "#EA7D36",
+    "#EA9C63",
+    "#EDB167",
+    "#EDBA7C",
+    "#F0C294",
+    "#F9B77C",
+    "#FACFA4"
    ],
    "details": {
     "tiles": [

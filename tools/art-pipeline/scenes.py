@@ -419,7 +419,7 @@ def scatter_props(info, blocked, seed="strata-props"):
             edge_band = in_village and (x <= vx0 + 1 or x >= vx1 - 1 or y <= vy0 + 1 or y >= vy1 - 1)
             shore = near(x, y, is_water)
             if m == "forest":
-                if r < 0.72:
+                for _ in range(2 + (rng.random() < 0.5)):        # forests are 3D leaf-card trees in the viewer: 2-3 per cell
                     add("tree-b" if rng.random() < 0.3 else "tree-a", x, y, 1.15)
                 if rng.random() < 0.18:
                     add("shrub-a", x, y, 0.8)
@@ -455,6 +455,23 @@ def scatter_props(info, blocked, seed="strata-props"):
     return out
 
 
+FLIPBOOK_IDS = {k: [f"effect_volcanic_village_{k}_frame-{f}" for f in "abcd"] for k in ("smoke", "flicker", "splash", "ash")}
+
+
+def build_emitters(info):
+    """Positions for the flipbook effects that are not tied to a building (smoke comes from chimneys, flames from lanterns)."""
+    river = sorted(info["river"])
+    splashes = [[31.5, 21.1], [30.7, 21.8], [32.2, 20.6]]                    # the bridge piers
+    splashes += [[x + 0.5, y + 0.9] for (x, y) in river[-3:]]                # where the river meets the sea
+    mat = info["materials"]
+    shore = [(x, y) for y in range(H) for x in range(W) if mat[y][x] == "sand" and y + 1 < H and mat[y + 1][x] in ("shallow", "deep")]
+    step = max(1, len(shore) // 5)
+    splashes += [[x + 0.5, y + 1.0] for (x, y) in shore[::step][:5]]         # surf along the south beach
+    vx, vy = VOLCANO
+    ash = [[vx + 0.3, vy + 0.5], [vx + 1.1, vy - 0.2], [vx - 0.4, vy + 0.1], [vx + 0.6, vy - 0.9], [vx - 0.9, vy + 0.9]]
+    return {"splash": splashes, "ash": ash, "frames": FLIPBOOK_IDS, "fps": {"smoke": 6, "flicker": 8, "splash": 8, "ash": 5}}
+
+
 def build_layout(images, cast, profs):
     """JSON-able description of the island for the Three.js HD-2D viewer (same data the 2D scenes use)."""
     ground, info = build_island(images)
@@ -481,11 +498,12 @@ def build_layout(images, cast, profs):
         cid = profs[p]["showcase"]
         c = chars[cid]
         pros.append({"x": x, "y": y, "profession": p, "sprite": f"profession_{c['culture']}_{c['era']}_{p}-{cid}_idle"})
+    emitters = build_emitters(info)
     blocked = {(b["x"], b["y"]) for b in buildings} | {(v["x"], v["y"]) for v in villagers} | \
         {(p["x"], p["y"]) for p in pros} | set(LANTERNS)
     props = scatter_props(info, blocked)
     return {
-        "version": 1, "size": [W, H], "tile_px": TS, "volcano": list(VOLCANO), "village": list(VILLAGE), "props": props,
+        "version": 1, "size": [W, H], "tile_px": TS, "volcano": list(VOLCANO), "village": list(VILLAGE), "props": props, "emitters": emitters,
         "materials": info["materials"], "tiles": tiles,
         "cell_format": "row-major [tile_index, uvTL, uvTR, uvBR, uvBL, kind]; uv* = source corner (TL=0,TR=1,BR=2,BL=3) on that output corner",
         "cells": cells, "river": [list(p) for p in info["river"]], "road": sorted([list(p) for p in info["road"]]),

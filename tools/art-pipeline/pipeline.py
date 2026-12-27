@@ -40,7 +40,7 @@ CATEGORIES = {"terrain", "water", "vegetation", "prop", "building", "character",
               "effect", "scene", "icon", "ui", "narrative"}
 ERAS = {"origins", "village", "town", "institutions", "industry", "networks", "contemporary", "future"}
 STATES = {"base", "intact", "construction", "damaged", "idle", "working", "walking-a", "walking-b",
-          "sleeping", "socializing", "eating", "carrying", "celebrating", "arguing", "grieving", "illness", "overlay", "dawn", "noon", "sunset", "night",
+          "frame-a", "frame-b", "frame-c", "frame-d", "sleeping", "socializing", "eating", "carrying", "celebrating", "arguing", "grieving", "illness", "overlay", "dawn", "noon", "sunset", "night",
           "neutral", "content", "curious", "confident", "worried", "tired", "angry", "grieving"}
 SPRITE_PX, PORTRAIT_PX = 24, 48
 SPRITE_COLS, PORTRAIT_COLS = 16, 8
@@ -193,6 +193,11 @@ def expand_specs(cast, profs, tiles, icons=None, ui=None):
     for e in tiles.get("props", []):
         add(e["id"], "sprites", (lambda e=e: rt.render_prop(e["kind"], seeded_rng(e["id"]))),
             kind=e["kind"], footprint=[1, 1], anchor=[12, 23], tile_role="prop")
+    # --- flipbook effects: 4 frames each (smoke, lantern flicker, splash, ash), billboarded + stepped at ~8 fps in 3D
+    for e in tiles.get("flipbooks", []):
+        add(e["id"], "sprites", (lambda e=e: rt.render_flipbook(e["kind"], e["frame"])),
+            kind=e["kind"], frame=e["frame"], footprint=[1, 1], anchor=[12, 23], tile_role="flipbook",
+            sibling_states=[f"frame-{f}" for f in rt.FLIP_FRAMES])
     # --- buildings
     for b in tiles["buildings"]:
         for st in b["states"]:
