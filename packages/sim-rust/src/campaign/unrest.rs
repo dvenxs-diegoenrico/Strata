@@ -68,6 +68,8 @@ pub struct UnrestParts {
     pub gap: i64,
     pub grievance: i64,
     pub era: i64,
+    /// Households under garnishment (credit rules).
+    pub debt: i64,
     pub relief: i64,
 }
 
@@ -79,6 +81,7 @@ impl UnrestParts {
         self.gap += other.gap;
         self.grievance += other.grievance;
         self.era += other.era;
+        self.debt += other.debt;
         self.relief += other.relief;
     }
 }
@@ -140,9 +143,11 @@ impl Campaign {
                 gap: (share - rule.gap_floor).max(0) * rule.gap_weight / 10,
                 grievance: self.grievance_pressure(town),
                 era: self.era_unrest_pressure(town),
+                debt: self.credit_pressure(town),
                 relief: self.relief[town] as i64 * rule.relief_weight / people,
             };
-            let pressure = parts.hunger + parts.levy + parts.gap + parts.grievance + parts.era;
+            let pressure =
+                parts.hunger + parts.levy + parts.gap + parts.grievance + parts.era + parts.debt;
             let relief = parts.relief;
             self.unrest_parts[town].add(parts);
             self.levied[town] = 0;
@@ -244,6 +249,7 @@ impl Campaign {
         );
         self.last_unrest[town] = Some(event);
         self.unrest_episode[town] = Some(event);
+        self.credit_riot(town, &poor, event);
         let _ = world;
     }
 }
@@ -300,6 +306,7 @@ mod tests {
             diseases: false,
             climate: false,
             diet: false,
+            credit: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

@@ -91,6 +91,12 @@ pub struct SeedAudit {
     pub eruptions: u32,
     pub epidemic_dead: u32,
     pub homes_destroyed: u32,
+    /// Credit layer: loans made, defaults, coins still owed at the end, and coins lenders lost
+    /// (written off or burned by riots). All zero without the layer.
+    pub credit_loans: u32,
+    pub credit_defaults: u32,
+    pub credit_debt: u64,
+    pub credit_lost: u64,
     /// Final option of each statute in each town, `[town][statute]`.
     /// One entry per town in use at the end of the run.
     pub statutes: Vec<[u8; STATUTE_COUNT]>,
@@ -526,6 +532,10 @@ fn measure(
         eruptions: c.volcano_totals().eruptions,
         epidemic_dead: c.epidemic_totals().dead,
         homes_destroyed: damage.homes_destroyed,
+        credit_loans: c.credit_totals().loans,
+        credit_defaults: c.credit_totals().defaults,
+        credit_debt: c.credit_books().0,
+        credit_lost: c.credit_totals().written_off + c.credit_totals().forgiven,
         statutes: (0..in_use)
             .map(|t| c.seat(t).map_or([0; STATUTE_COUNT], |s| s.laws))
             .collect(),

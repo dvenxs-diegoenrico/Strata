@@ -86,8 +86,14 @@ impl Campaign {
                 && !self.housed.contains(&home)
         });
         let Some(home) = waiting else { return true };
-        let coins = self.homes[home].coins;
-        if coins < cost * rule.down_percent / 100 {
+        let down = cost * rule.down_percent / 100;
+        let mut coins = self.homes[home].coins;
+        // Where debts are signed, a household short of the down payment may borrow the rest of
+        // it (credit rules).
+        if coins < down && self.borrow_for_house(home, down - coins) {
+            coins = self.homes[home].coins;
+        }
+        if coins < down {
             self.building_totals.waited += 1;
             return false;
         }

@@ -56,6 +56,13 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Lectores y madres que leen (`learned_health`) | **saber médico** de la isla (niveles de medicina 4-6), **mortalidad infantil** y **muertes en el parto**; más gente que alimentar (**hambrunas**) |
 | Incendio en un pueblo con archivo (`letters`) | pierde el **25 % del saber** de todos los campos; puede perder técnicas y retroceder de era |
 | Agenda de quien gobierna (`politics`) | **arancel** del pueblo según su grupo → **cargamentos de grano** que llegan (los mercaderes cuentan el arancel) |
+| Hogar con hambre que no puede pagar el pan y no recibe limosna (`credit`) | **préstamo** de una semana de pan del quinto más rico del pueblo (o de la tesorería, o de la ceca): monedas del rico al pobre y de ahí a la casa del pueblo; **retención del jornal** por encima del pan del día | jornales que respalden la deuda; sin dados |
+| Préstamo vencido sin pagar (`credit`) | **embargo** por encima de unos días de pan y de parte del jornal, **opinión** del acreedor y **fama** del deudor, sin crédito un año, **descontento** del pueblo por hogares embargados; lo que no se cobra lo **pierde el acreedor** (riqueza del rico al pobre) |
+| Motín (`credit`) | **arden las deudas** de los hogares pobres del pueblo |
+| Muerte del último de un hogar (`credit`) | las **deudas se pagan antes que las herencias**; lo que le debían pasa a sus herederos o a la tesorería |
+| Tarjas o pesas, ley escrita y contabilidad, banca (`credit` + `discoveries`) | **cómo se fía** en el pueblo: de palabra entre parientes (sin interés ni embargo) → deuda apuntada (interés, embargo) → contrato (jornal embargable, presta la tesorería, **casas a crédito**) → banca (el préstamo se reparte entre cinco, interés más bajo); si el pueblo pierde la técnica, vuelve atrás |
+| Hogar sin la entrada de su casa (`credit` + `building`) | donde las deudas se firman, **toma fiada la entrada**: la casa se levanta antes, monedas del rico a la casa del pueblo |
+| Préstamo de la ceca y su devolución (`credit` + `mint`) | **más moneda en circulación** al prestar y **menos** al devolver: los precios siguen |
 | Hambre del año (`discoveries`) | empuja el saber **agrícola** del pueblo |
 | Guerra o mala relación entre pueblos (`discoveries`) | corta la **difusión del saber** entre ellos: el pueblo aislado se queda atrás en técnicas |
 | Pueblo que se vacía o pierde a sus maestros (`discoveries`) | el saber **decae**, las técnicas se **pierden** y la era puede **retroceder**; condiciones `discovery` de las leyes de era |
@@ -64,7 +71,7 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 
 - Desastre → **rumores y culpables** (chivos expiatorios, presagios) por la red de opiniones.
 - Desastre → **grupos de interés** (concejo): quién exige diques, quién se opone al gasto.
-- Pérdida de cosecha/casas → **deudas y quiebras** de los hogares.
+- Pérdida de cosecha/casas → **quiebras** de los hogares (hay deudas para pan con `credit`, no para casas ni oficios).
 - Guerra → campos y casas (hoy solo muertos), refugiados y enfermedad de campaña.
 - Hambre → **fuerza de trabajo** (hoy el hambre mata pero no resta brazos).
 - Epidemia → **médicos y precio de medicina**, puertos que rechazan barcos sospechosos.

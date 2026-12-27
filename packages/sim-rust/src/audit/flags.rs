@@ -183,6 +183,10 @@ pub fn summarize(audits: &[SeedAudit]) -> Summary {
         spread("median_wealth", col(|a| a.median_wealth)),
         spread("gini_permille", col(|a| u64::from(a.gini_permille))),
         spread("top10_percent", col(|a| u64::from(a.top10_percent))),
+        spread("credit_loans", col(|a| u64::from(a.credit_loans))),
+        spread("credit_defaults", col(|a| u64::from(a.credit_defaults))),
+        spread("credit_debt", col(|a| a.credit_debt)),
+        spread("credit_lost", col(|a| a.credit_lost)),
         spread("price_max", col(|a| u64::from(a.price_max))),
         spread("medicine_tier", col(|a| a.medicine_tier as u64)),
         spread(

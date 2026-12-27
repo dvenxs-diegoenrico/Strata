@@ -75,6 +75,8 @@ const DISEASES: u32 = 1 << 24;
 const CLIMATE: u32 = 1 << 27;
 /// Diet (`CampaignOptions::diet`).
 const DIET: u32 = 1 << 28;
+/// Credit and debt (`CampaignOptions::credit`).
+const CREDIT: u32 = 1 << 29;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS
@@ -104,7 +106,8 @@ const KNOWN_EXTRA: u32 = TRAITS
     | INDEXATION
     | EMPTY_HAMLETS
     | CLIMATE
-    | DIET;
+    | DIET
+    | CREDIT;
 
 /// Whether a loaded save rebuilt the world it was saved in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -184,7 +187,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.indexation_enabled(), INDEXATION)
         | bit(campaign.empty_hamlets_enabled(), EMPTY_HAMLETS)
         | bit(campaign.climate_enabled(), CLIMATE)
-        | bit(campaign.diet_enabled(), DIET);
+        | bit(campaign.diet_enabled(), DIET)
+        | bit(campaign.credit_enabled(), CREDIT);
     let era = campaign
         .era_bundle()
         .map_or(0, |(_, fingerprint)| fingerprint);
@@ -295,6 +299,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         diseases: extra & DISEASES != 0,
         climate: extra & CLIMATE != 0,
         diet: extra & DIET != 0,
+        credit: extra & CREDIT != 0,
         revision,
         end_month,
         seed: at(1),
