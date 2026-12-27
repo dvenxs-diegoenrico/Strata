@@ -37,6 +37,39 @@ la semilla 15 (la 42 cruza ahora dos eras en dos años, antes de que dé tiempo 
 24, y la riqueza por cabeza pasa en las 24. **Decisión del usuario** (2026-12-27): el tamaño se comprueba solo en el año 50, en
 23 de 24 semillas; en el año 100 premiaba sobre todo que se hundieran pueblos. Riqueza, leyes y técnicas siguen guardando
 la diferencia en los dos años.
+## Un cielo que funciona, y las texturas y luces en todos los modelos (2026-12-26)
+
+**Por qué.** Diego pidió llevar los doce efectos a todos los gráficos y un cielo con sol, luna, estrellas y astronomía al que
+sigan todos. Solo cambia la vista: no hay reglas, dados ni partidas guardadas nuevas.
+
+**Construido.**
+- **El cielo** (`sky.rs`, `shaders/sky.wesl`; explicado en `docs/MODELOS.md`): sol con estaciones, luna con fases, eclipses,
+  estrellas que giran, Vía Láctea y tres planetas, calculados con la fecha de la isla.
+- **La luz sale del cielo.** La única luz es el sol o la luna, y sombras, relieve, brillos, bordes, luz a través, cáusticas y
+  niebla la siguen. A mediodía el aspecto es el de antes. De noche se encienden las ventanas.
+- **Mirar arriba** (Re Pág, Av Pág o botón derecho); está en la guía. Capturas: `--hora`, `--mirar` y `--rumbo`.
+- **Efectos en todo**: ríos y lagos también reflejan y tienen cáusticas; las piezas redondas de árboles, objetos, edificios y
+  sombreros son lisas y los bloques tienen el canto matado; las láminas enseñan los materiales sin desenfoque ni niebla.
+
+**Corregido.**
+- Una raya cruzaba el mar: a más de unas 24 unidades la tinta tomaba por contorno el agua vista casi de canto y la pintaba
+  entera de oscuro. Ahora descuenta lo que la propia superficie se aleja (`running` en `toon.wesl`).
+- El espejo del mar recortaba el cielo: quitaba lo sumergido inclinando el plano cercano, y eso inclinaba también el lejano. Ahora lo
+  quita el sombreador.
+
+**Pruebas que cambian, y por qué.**
+- `the_hour_only_shows_while_the_clock_is_paused` se retira: la hora se escondía en marcha porque parpadeaba. La sustituye
+  `the_sky_keeps_a_slow_day_whatever_the_speed_of_the_game`, que comprueba que no hay saltos a ninguna velocidad.
+- La prueba del plano cercano del espejo se retira con ese plano; queda la que comprueba que el ojo del espejo está bajo el agua.
+- La de los tocones mide superficie y no vértices: un tocón redondo tiene más vértices que antes y sigue siendo pequeño.
+- La del mar cuenta también ríos y lagos, que ahora van en la misma malla.
+
+**Comprobado.** 684 pruebas en 87 programas, ninguna falla; `fmt` y `clippy` limpios. El eclipse calculado para el día 868 sale ese día en
+su sitio. Rehechas las 19 láminas del catálogo; las de cerca y los bucles animados son aún de antes.
+
+**Límites.** La hora que se ve es la del cielo (un día cada tres minutos), no la de la simulación. Las ventanas se encienden todas a la
+vez, sin mirar si hay alguien. Solo se ha dibujado con una GPU por software: falta medir la velocidad en una tarjeta de verdad y
+abrirlo en el navegador.
 
 ## Ciclos del clima: los años secos llegan juntos (capa `climate`, bandera 27; fuera del juego y de «all»)
 
@@ -4123,5 +4156,26 @@ seguidas; ahora pide que recorra muchos sitios y que también se pare.
 **Preguntas abiertas.** Perro y gato no andan (no vagan). Todo bucle sigue durando un segundo.
 **Sin fundir.** `main` trae la señal de precios (bandera 18) y los distritos; choca en el formato de guardado y en un
 guardado congelado (`tests/fixtures/saves/expected.txt`). No se ha resuelto aquí: es de quien lleva esas reglas.
+**Materiales, agua y aire (26 de diciembre de 2026).** Pedido del usuario: ruido procedural, mapas de normales y de
+rugosidad, oclusión ambiental, barniz, reflejos planares, niebla volumétrica, sombras suaves, luz bajo la superficie,
+cáusticas, bordes de Fresnel y mallas de más polígonos. Todo va con el aspecto HD (F2 o `--hd no` lo quitan).
+- *Superficie* (`surface.rs`): un mapa de 128 px que se repite, generado con ruido: normales (rojo y verde), rugosidad
+  (azul) y altura (alfa). Cada color de la paleta tiene un acabado (mate, piedra, madera, metal, cristal, hoja, piel,
+  tela, teja, agua) que viaja en el alfa del color del vértice.
+- *Sombreador* (`toon.wesl`): grano y brillo según el acabado; segunda capa de brillo (barniz) en cristal, teja y agua;
+  luz que atraviesa hojas, piel y tela; borde de Fresnel; oclusión ambiental en pantalla con la profundidad del prepase;
+  sombra con cinco tomas, cuya penumbra cae en el medio tono; niebla baja marchada en seis pasos con ruido y con el
+  mapa de sombras; cáusticas en el agua somera.
+- *Espejo* (`mirror.rs`): una segunda cámara, la principal reflejada en `y = 0`, dibuja la isla sin el agua; el mar la
+  lee píxel a píxel (`luz_espejo_en_crudo.png` es esa imagen sin mezclar). El mar es ahora una malla aparte.
+- *Mallas*: bolas, tubos, copas y cajas redondeadas llevan de dos a cuatro veces más caras y normales de la curva.
+**Prueba cambiada a propósito.** El tope por modelo sube de 1 500 a 6 000 triángulos, porque se pidieron más polígonos.
+**Decisiones.** Los arroyos no usan el espejo: van cuesta abajo y toman el color del cielo. La niebla es ambiente, como la
+sombra de nubes: no dice nada de la simulación.
+**Preguntas abiertas.** Sin medir en una GPU real; con dibujo por software la misma captura tarda 150 s frente a 90 s sin
+HD (la isla se dibuja dos veces). Sin probar en navegador: el material usa dos texturas más. Las casas y las caras de la
+gente siguen siendo de caras planas.
+**Fusión con `main`.** `indexation` y `empty_hamlets` pedían el bit 25: se queda `indexation`, que llegó antes a `main`,
+y `empty_hamlets` pasa al 26. Una partida guardada con esta rama entre medias no se leería bien.
 **Siguiente.** Pasos 4 y 5: campos como parcelas con setos y caminos, y sendas gastadas entre casas y plaza. Medir el
 rendimiento con una GPU real.
