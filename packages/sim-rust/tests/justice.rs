@@ -49,6 +49,7 @@ const LAW: CampaignOptions = CampaignOptions {
     price_signal: false,
     diseases: false,
     climate: false,
+    diet: false,
     codes: false,
 };
 const STATE: CampaignOptions = CampaignOptions {
@@ -91,6 +92,7 @@ const STATE: CampaignOptions = CampaignOptions {
     price_signal: false,
     diseases: false,
     climate: false,
+    diet: false,
     codes: false,
     ..LAW
 };

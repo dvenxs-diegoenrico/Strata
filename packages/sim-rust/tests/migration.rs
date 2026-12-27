@@ -49,6 +49,7 @@ const DIPLOMACY: CampaignOptions = CampaignOptions {
     price_signal: false,
     diseases: false,
     climate: false,
+    diet: false,
     codes: false,
 };
 const MIGRATION: CampaignOptions = CampaignOptions {
@@ -84,6 +85,7 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     price_signal: false,
     diseases: false,
     climate: false,
+    diet: false,
     codes: false,
     ..DIPLOMACY
 };

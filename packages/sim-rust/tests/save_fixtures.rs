@@ -267,6 +267,15 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
+    worlds.push(("game_diet", {
+        // What everyone eats, saved in year 21, once a generation has grown up on the island.
+        let mut world =
+            World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        for _ in 0..20 * DAYS + 100 {
+            world.advance_day();
+        }
+        replay::encode(&world)
+    }));
     worlds.push((
         "game_eras",
         replay::encode(&game(CampaignOptions {

@@ -731,6 +731,21 @@ mod tests {
     }
 
     #[test]
+    fn the_life_panel_says_what_a_person_eats() {
+        let mut world =
+            World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        for _ in 0..30 {
+            world.advance_day();
+        }
+        let (id, _) = world
+            .people()
+            .find(|(_, person)| person.died.is_none())
+            .unwrap();
+        let sheet = life::sheet(&world, Some(id), &life::Draft::default());
+        assert!(format!("{sheet:?}").contains("Dieta · "));
+    }
+
+    #[test]
     fn a_decision_card_waits_on_the_life_panel_and_its_answer_runs_on_the_world() {
         let mut world = world();
         let mut found = None;

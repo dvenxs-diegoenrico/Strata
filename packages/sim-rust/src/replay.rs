@@ -562,6 +562,8 @@ struct Save<'a> {
     diseases: bool,
     /// Climate cycles; only layout 2 can record it.
     climate: bool,
+    /// Diet; only layout 2 can record it.
+    diet: bool,
     revision: u8,
     /// The last month of the game (`campaign/length.rs`); only layout 2 can record another.
     end_month: u32,
@@ -716,6 +718,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         price_signal: false,
         diseases: false,
         climate: false,
+        diet: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         end_month: END_MONTH,
         seed,
@@ -760,6 +763,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         price_signal,
         diseases,
         climate,
+        diet,
         revision,
         end_month,
         seed,
@@ -891,6 +895,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             price_signal,
             diseases,
             climate,
+            diet,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

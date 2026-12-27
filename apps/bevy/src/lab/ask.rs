@@ -103,7 +103,7 @@ pub(super) fn draw_questions(pen: &mut Pen, shown: &Shown) {
     pen.text(side, count, 17.0, TEXT);
     pen.text(
         side,
-        lab.notice.unwrap_or(words_of::LUCK_NOTE),
+        lab.notice.unwrap_or(lab.note()),
         15.0,
         if lab.notice.is_some() { GOLD } else { MUTED },
     );

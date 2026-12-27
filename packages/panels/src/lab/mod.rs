@@ -22,7 +22,7 @@ pub const PAGE: usize = 12;
 pub const HEADING: &str = "LABORATORIO";
 pub const INTRO: &str = "Elige de 1 a 5 preguntas. Cada una vive en su isla, junto a una isla con las reglas de siempre.";
 
-pub const LUCK_NOTE: &str = "Cada isla se repite tres veces más con otra suerte: así se sabe cuánto es la regla y cuánto es azar.";
+const LUCK_NOTE: &str = "Cada isla se repite tres veces más con otra suerte: así se sabe cuánto es la regla y cuánto es azar.";
 
 /// How far the experiment got: islands that lived all their years, of the table and repeats.
 pub fn progress(done: usize, all: usize) -> String {
@@ -184,6 +184,15 @@ impl Lab {
             0 => "Ninguna pregunta todavía".into(),
             1 => "1 pregunta: 2 islas en la mesa".into(),
             n => format!("{n} preguntas: {} islas en la mesa", n + 1),
+        }
+    }
+
+    /// The small print under the count: what the repeats are for, or how long a century takes.
+    pub fn note(&self) -> &'static str {
+        if self.years == LENGTHS[2] {
+            "Cien años con cinco preguntas tardan varios minutos en una tableta. Puedes pausar y volver."
+        } else {
+            LUCK_NOTE
         }
     }
 

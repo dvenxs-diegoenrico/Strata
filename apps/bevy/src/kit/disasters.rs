@@ -117,33 +117,107 @@ pub(crate) fn flame(b: &mut Builder, at: Point, size: f32, beat: f32) {
     );
 }
 
-/// Puffs of smoke that rise, widen and drift to one side. Through a loop every puff climbs to
-/// where the next one was, a new one swells at the bottom and the top one thins out, so the
-/// column never stops rising.
+/// The dark pall of something burning that should not be. See `plume`.
 pub(crate) fn smoke(b: &mut Builder, at: Point, puffs: usize, size: f32) {
-    let (body, top) = (b.color("ash_mid"), b.color("rock_mid"));
-    let rise = b.phase();
+    let tones = ["ash_dark", "ash_mid", "rock_mid", "rock_light"].map(|name| b.color(name));
+    plume(b, at, puffs, size, tones, &[(0.0, 0.62), (2.6, 0.5)]);
+}
+
+/// Wood smoke from a kitchen fire: pale, and paler as it goes up. Single billows, since every
+/// hearth of the island is redrawn at every step.
+pub(crate) fn hearth_smoke(b: &mut Builder, at: Point, puffs: usize, size: f32) {
+    let tones = ["rock_mid", "rock_light", "plaster_shadow", "bone"].map(|name| b.color(name));
+    plume(b, at, puffs, size, tones, &[]);
+}
+
+/// Smoke: round billows that swell out of the fire, climb, are carried to one side, lose their
+/// dark as they mix with the air, and break up and thin away at the top. Everything about a
+/// billow depends only on how far it has climbed, and through a loop each climbs to where the
+/// next one was: the column never stops rising and has no seam. `tones` go from the dark of
+/// the fire to the pale of the open air; `bursts` are the smaller billows on each one's side
+/// (which way round, and their share of its size).
+fn plume(
+    b: &mut Builder,
+    at: Point,
+    puffs: usize,
+    size: f32,
+    tones: [[f32; 4]; 4],
+    bursts: &[(f32, f32)],
+) {
+    let [deep, dark, mid, pale] = tones.map(crate::surface::airy);
+    let ease = |t: f32| {
+        let t = t.clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
+    };
     for n in 0..puffs {
-        let t = n as f32 + rise;
-        let mut radius = (0.02 + 0.008 * t) * size;
-        if n == 0 {
-            radius *= 0.45 + 0.55 * rise.max(if b.step.is_none() { 1.0 } else { 0.0 });
+        let t = n as f32 + b.phase();
+        // How far up its life it is: 0 leaving the fire, 1 gone.
+        let u = t / puffs as f32;
+        let radius = (0.018 + 0.0072 * t) * size * ease(t / 0.7) * ease((1.0 - u) / 0.4);
+        if radius < 0.0012 {
+            continue;
         }
-        if n + 1 == puffs {
-            radius *= 1.0 - 0.6 * rise;
+        let climb = (0.034 * t + 0.002 * t * (t - 1.0).max(0.0)) * size;
+        // It rolls from side to side on its way, more as the wind gets hold of it.
+        let roll = 0.007 * t.min(3.0) * size;
+        let c = [
+            at[0] + (0.012 * t + 0.0008 * t * t) * size + roll * (t * 2.3).sin(),
+            at[1] + climb + radius * 0.9,
+            at[2] - 0.006 * t * size + roll * (t * 1.7).cos() * 0.8 - roll * 0.8,
+        ];
+        let shades = if u < 0.3 {
+            [deep, dark, mid]
+        } else if u < 0.62 {
+            [dark, mid, mid]
+        } else {
+            [mid, pale, pale]
+        };
+        billow(b, c, radius, t, shades);
+        // Smaller billows burst from its side, and stand further off as it comes apart.
+        for &(round, share) in bursts {
+            let turn = t * 1.9 + round;
+            let off = radius * (0.72 + 0.55 * u);
+            let side = [
+                c[0] + off * turn.cos(),
+                c[1] + radius * 0.28 * (t * 2.9 + turn).sin(),
+                c[2] + off * turn.sin(),
+            ];
+            let small = radius * share * (1.0 - 0.45 * u);
+            if small > 0.0012 {
+                billow(b, side, small, t + turn, shades);
+            }
         }
-        let height = (0.028 + 0.004 * t) * size;
-        // Where a puff sits is the sum of the puffs under it, so the climb is smooth.
-        let y = at[1] + (0.034 * t + 0.002 * t * (t - 1.0)) * size;
-        b.prism(
-            [at[0] + 0.012 * t * size, y, at[2] - 0.006 * t * size],
-            radius,
-            height,
-            6,
-            body,
-            top,
-            0.5 * n as f32,
-        );
+    }
+}
+
+/// One round of a cloud of smoke, with few faces and a smooth light: a town has hundreds.
+fn billow(b: &mut Builder, c: Point, r: f32, turn: f32, [under, flank, top]: [[f32; 4]; 3]) {
+    const RINGS: [f32; 5] = [-90.0, -38.0, 5.0, 45.0, 90.0];
+    const SIDES: usize = 7;
+    let at = |ring: usize, k: usize| -> (Point, Point) {
+        let (up, out) = RINGS[ring].to_radians().sin_cos();
+        let round = turn + (ring as f32 * 0.5 + k as f32) * std::f32::consts::TAU / SIDES as f32;
+        let n = [out * round.cos(), up, out * round.sin()];
+        (
+            [c[0] + n[0] * r, c[1] + n[1] * r * 0.88, c[2] + n[2] * r],
+            n,
+        )
+    };
+    for ring in 0..RINGS.len() - 1 {
+        let tone = [under, flank, flank, top][ring];
+        for k in 0..SIDES {
+            let quad = [
+                at(ring, k),
+                at(ring, k + 1),
+                at(ring + 1, k + 1),
+                at(ring + 1, k),
+            ];
+            match ring {
+                0 => b.curved(&quad[1..], tone, c),
+                3 => b.curved(&quad[..3], tone, c),
+                _ => b.curved(&quad, tone, c),
+            }
+        }
     }
 }
 
@@ -656,4 +730,41 @@ fn shroud(b: &mut Builder) {
     b.beam([0.085, 0.0, 0.0], [0.085, 0.02, 0.0], 0.005, wax);
     let lit = 0.0012 * b.wave(0.0);
     b.cone([0.085 + lit, 0.02, 0.0], 0.0028, 0.009, 4, flame_color, 0.3);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::palette::Palette;
+
+    #[test]
+    fn smoke_climbs_without_a_seam_and_thins_away_at_the_top() {
+        let palette = Palette::load().unwrap();
+        let at = |step| {
+            let mut b = Builder::new(&palette);
+            b.step = Some(step);
+            smoke(&mut b, [0.0; 3], 6, 1.0);
+            b.mesh
+        };
+        // The widest the column is at each height, over the whole loop.
+        let width = |low: f32, high: f32| {
+            (0..crate::kit::motion::STEPS)
+                .flat_map(|step| at(step).positions)
+                .filter(|p| (low..high).contains(&p[1]))
+                .fold((f32::MAX, f32::MIN), |(a, b), p| (a.min(p[0]), b.max(p[0])))
+        };
+        let (foot, middle) = (width(0.0, 0.03), width(0.1, 0.16));
+        assert!(middle.1 - middle.0 > foot.1 - foot.0, "it swells");
+        // Nothing pops: from any drawing to the next, the last one to the first included, the
+        // top moves less than a billow.
+        let top = |step| crate::kit::bounds(&at(step)).1[1];
+        for step in 0..crate::kit::motion::STEPS {
+            let next = (step + 1) % crate::kit::motion::STEPS;
+            assert!((top(next) - top(step)).abs() < 0.02, "it jumps at {step}");
+        }
+        // A kitchen's is lighter to draw than a burning house's.
+        let mut b = Builder::new(&palette);
+        hearth_smoke(&mut b, [0.0; 3], 6, 1.0);
+        assert!(b.mesh.positions.len() * 2 < at(0).positions.len());
+    }
 }
