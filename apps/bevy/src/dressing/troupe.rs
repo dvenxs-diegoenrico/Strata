@@ -515,6 +515,13 @@ mod tests {
             app.update();
             assert_eq!(shown::<Dressing>(&mut app).len(), count);
         }
+        // Every piece of the wild is there once too, near or far.
+        let wild = {
+            let world = app.world().resource::<Sim>().world();
+            let terrain = world.campaign().unwrap().terrain();
+            crate::wild::pieces(terrain, &Climate::of(world)).len()
+        };
+        assert_eq!(shown::<Wild>(&mut app).len(), wild);
         let mut orbits = app.world_mut().query::<&Orbit>();
         let gaze = Gaze::of(orbits.iter(app.world()).next().unwrap());
         let (before, wild) = (shown::<Dressing>(&mut app), shown::<Wild>(&mut app));
