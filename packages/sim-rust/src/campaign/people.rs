@@ -185,10 +185,6 @@ impl Campaign {
         for &id in &world.living {
             by_town[world.people[id].town].push(id);
         }
-        let decision_rng = world
-            .rng
-            .stream("campaign.decisions")
-            .expect("decision stream");
         let mut news = Vec::new();
         for &id in &world.living {
             let person = &world.people[id];
@@ -206,7 +202,11 @@ impl Campaign {
                 *opinion -= opinion.signum();
             }
             let pending = self.pending.remove(&id);
-            let activity = pending.map_or_else(
+            let decision_rng = world
+                .rng
+                .stream("campaign.decisions")
+                .expect("decision stream");
+            let mut activity = pending.map_or_else(
                 || {
                     choose(
                         resident,
@@ -217,35 +217,24 @@ impl Campaign {
                 },
                 |order| order.activity,
             );
-            let verb = &verbs()[activity as usize];
-            resident.activity = activity;
             let town = person.town;
             let home = resident.household;
-            let cost = activity.coins_spent(self.homes[home].coins);
-            let target = if verb.opinion == 0 {
-                None
-            } else {
-                let options = &by_town[town];
-                let familiar = self.lives[id].opinions.iter().find(|(peer, _)| {
-                    world.people[*peer].died.is_none()
-                        && world.people[*peer].town == town
-                        && self.lives[*peer].household != home
-                });
-                if familiar.is_some() && roll(decision_rng, 100) < 70 {
-                    familiar.map(|(peer, _)| *peer)
-                } else if options.len() > 1 {
-                    let start = roll(decision_rng, options.len() as u64) as usize;
-                    options
-                        .iter()
-                        .cycle()
-                        .skip(start)
-                        .take(options.len().min(8))
-                        .copied()
-                        .find(|&peer| peer != id && self.lives[peer].household != home)
-                } else {
-                    None
+            let mut target =
+                self.neighbour(&world.people, &by_town[town], id, activity, decision_rng);
+            // A planned week comes after what character would have done has thrown its dice, so
+            // nobody else's change.
+            if let Some(planned) = self.planned(world, id, pending.is_some()) {
+                if planned == Activity::Quarrel {
+                    target = self.rival(world, id);
+                } else if planned != activity {
+                    let rng = world.rng.stream("campaign.seat").expect("seat stream");
+                    target = self.neighbour(&world.people, &by_town[town], id, planned, rng);
                 }
-            };
+                activity = planned;
+            }
+            self.lives[id].activity = activity;
+            let verb = &verbs()[activity as usize];
+            let cost = activity.coins_spent(self.homes[home].coins);
             let effect_applied = match (activity, target) {
                 (Activity::Help, Some(peer)) if cost > 0 => {
                     let peer_home = self.lives[peer].household;
@@ -339,6 +328,41 @@ impl Campaign {
         }
         for text in news {
             world.log(text);
+        }
+    }
+
+    /// Whom an activity is done with: a familiar face most times, or someone of the town; `None`
+    /// when it takes nobody.
+    fn neighbour(
+        &self,
+        people: &[Person],
+        options: &[usize],
+        id: usize,
+        activity: Activity,
+        rng: &mut Rng,
+    ) -> Option<usize> {
+        if verbs()[activity as usize].opinion == 0 {
+            return None;
+        }
+        let home = self.lives[id].household;
+        let familiar = self.lives[id].opinions.iter().find(|(peer, _)| {
+            people[*peer].died.is_none()
+                && people[*peer].town == people[id].town
+                && self.lives[*peer].household != home
+        });
+        if familiar.is_some() && roll(rng, 100) < 70 {
+            familiar.map(|(peer, _)| *peer)
+        } else if options.len() > 1 {
+            let start = roll(rng, options.len() as u64) as usize;
+            options
+                .iter()
+                .cycle()
+                .skip(start)
+                .take(options.len().min(8))
+                .copied()
+                .find(|&peer| peer != id && self.lives[peer].household != home)
+        } else {
+            None
         }
     }
 

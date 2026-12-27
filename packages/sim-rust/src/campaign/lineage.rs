@@ -118,7 +118,7 @@ impl Campaign {
 }
 
 impl World {
-    fn alive(&self, id: usize) -> bool {
+    pub fn alive(&self, id: usize) -> bool {
         self.people
             .get(id)
             .is_some_and(|person| person.died.is_none())

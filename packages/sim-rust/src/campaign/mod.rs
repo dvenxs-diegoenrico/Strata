@@ -282,6 +282,17 @@ pub(crate) enum Input {
         tick: u32,
         town: usize,
     },
+    /// The followed life's year (`years.rs`): a leaning in or out, and the year begun.
+    Lean {
+        tick: u32,
+        person: usize,
+        leaning: u8,
+        on: bool,
+    },
+    Begin {
+        tick: u32,
+        person: usize,
+    },
     /// Government orders: open the pósito, strike coin, grant a charter.
     Posito {
         tick: u32,

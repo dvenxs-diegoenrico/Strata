@@ -7,126 +7,18 @@
 //! The page is a pure function of the state. The year is not a state of the world: opening it
 //! changes no person, coin, event or roll.
 use super::{rules::verbs, *};
-use serde::Deserialize;
-use std::sync::OnceLock;
+
+mod page;
+mod rules;
+#[cfg(test)]
+mod tests;
+pub use page::{LeaningOption, YearPage};
+use rules::rules;
 
 /// Weekly turns in a year.
 const YEAR_TURNS: u32 = 48;
 /// One leaning per activity at most, so a pick fits in the save (`replay.rs`).
 const LEANINGS: usize = Activity::ALL.len();
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Rules {
-    #[serde(default)]
-    note: String,
-    owed_weeks: OwedWeeks,
-    small_child: SmallChild,
-    least_free_weeks: u32,
-    no_wage: String,
-    rival_opinion: i8,
-    most_events: usize,
-    leanings: [Leaning; LEANINGS],
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct OwedWeeks {
-    infant: u32,
-    child: u32,
-    youth: u32,
-    young: u32,
-    prime: u32,
-    elder: u32,
-    twilight: u32,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct SmallChild {
-    under_age: u32,
-    weeks: u32,
-    most: u32,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Leaning {
-    /// What the data calls it; the save keeps the position in the list.
-    #[serde(rename = "id")]
-    _id: String,
-    activity: String,
-    weeks: u32,
-    label: String,
-    gives: String,
-    costs: String,
-}
-
-impl Leaning {
-    fn activity(&self) -> Activity {
-        Activity::ALL
-            .into_iter()
-            .find(|activity| activity.key() == self.activity)
-            .expect("a leaning names an activity")
-    }
-}
-
-impl OwedWeeks {
-    fn of(&self, stage: usize) -> u32 {
-        [
-            self.infant,
-            self.child,
-            self.youth,
-            self.young,
-            self.prime,
-            self.elder,
-            self.twilight,
-        ][stage]
-    }
-}
-
-fn rules() -> &'static Rules {
-    static RULES: OnceLock<Rules> = OnceLock::new();
-    RULES.get_or_init(|| {
-        let rules: Rules = serde_json::from_str(include_str!("../../../../data/people/years.json"))
-            .expect("Strata year data");
-        assert!(rules.note.len() < 1_000 && rules.least_free_weeks > 0);
-        for leaning in &rules.leanings {
-            assert!((1..=YEAR_TURNS).contains(&leaning.weeks));
-            leaning.activity();
-        }
-        rules
-    })
-}
-
-/// One way to spend part of the year.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LeaningOption {
-    pub index: usize,
-    pub label: &'static str,
-    pub gives: &'static str,
-    /// What it takes besides the days; empty when nothing.
-    pub costs: String,
-    pub days: u32,
-    pub chosen: bool,
-    /// Days of it already lived this year.
-    pub lived: u32,
-    pub blocked: Option<&'static str>,
-}
-
-/// The page of a followed life's year.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct YearPage {
-    pub person: usize,
-    pub age: u32,
-    pub free_days: u32,
-    pub left_days: u32,
-    /// What the year that ended left; empty on the first page.
-    pub last_year: Vec<String>,
-    pub options: Vec<LeaningOption>,
-    /// The year is under way; until then its page is due.
-    pub begun: bool,
-}
 
 /// The year the followed person is living.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -140,7 +32,29 @@ pub(super) struct Year {
     /// Weeks of each leaning still to come, and already lived.
     ahead: [u32; LEANINGS],
     lived: [u32; LEANINGS],
+    /// Planned weeks and turns left when the plan last changed: they are spread evenly by adding
+    /// the first to `credit` each turn and taking a week each time it reaches the second.
+    pace: [u32; 2],
+    credit: u32,
+    start: Start,
     last_year: Vec<String>,
+}
+
+/// How the year began, to tell at its end what changed, and the bad weeks counted since.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Start {
+    coins: u64,
+    skill: Option<u16>,
+    events: usize,
+    hungry: u32,
+    ill: u32,
+}
+
+impl Year {
+    fn set_pace(&mut self, turns: u32) {
+        self.pace = [self.ahead.iter().sum(), turns];
+        self.credit = 0;
+    }
 }
 
 impl Campaign {
@@ -181,6 +95,15 @@ impl Campaign {
             chosen: [false; LEANINGS],
             ahead: [0; LEANINGS],
             lived: [0; LEANINGS],
+            pace: [0; 2],
+            credit: 0,
+            start: Start {
+                coins: self.homes[self.lives[person].household].coins,
+                skill: self.jobs.get(&person).map(|job| job.skill),
+                events: self.events.len(),
+                hungry: 0,
+                ill: 0,
+            },
             last_year,
         }));
     }
@@ -199,8 +122,111 @@ impl Campaign {
         if world.people[person].died.is_some() {
             self.year = None;
         } else if self.day >= end {
-            self.open_year(world, person, Vec::new());
+            let told = self.year_told(world, year);
+            self.open_year(world, person, told);
         }
+    }
+
+    /// What this person's plan does with their weekly turn, if it is a planned one. A week of
+    /// hunger or illness, or one already ordered (`busy`), yields: it is made up later while turns
+    /// remain.
+    pub(super) fn planned(&mut self, world: &World, person: usize, busy: bool) -> Option<Activity> {
+        let mut year = self.year.take_if(|year| year.person == person)?;
+        let (hungry, ill) = {
+            let life = &self.lives[person];
+            (life.hunger > 0, life.condition.is_some())
+        };
+        year.start.hungry += u32::from(hungry);
+        year.start.ill += u32::from(ill);
+        let mut taken = None;
+        if year.begun {
+            year.credit += year.pace[0];
+            if year.credit >= year.pace[1] && !(busy || hungry || ill) {
+                let stage = life().stage(world.people[person].age(world.month));
+                let next = (0..LEANINGS)
+                    .filter(|&index| {
+                        let activity = rules().leanings[index].activity();
+                        year.ahead[index] > 0
+                            && verbs()[activity as usize].allows(stage)
+                            && self.out_of_reach(world, person, activity).is_none()
+                    })
+                    .max_by_key(|&index| (year.ahead[index], std::cmp::Reverse(index)));
+                if let Some(index) = next {
+                    year.credit -= year.pace[1];
+                    year.ahead[index] -= 1;
+                    year.lived[index] += 1;
+                    taken = Some(rules().leanings[index].activity());
+                }
+            }
+        }
+        self.year = Some(year);
+        taken
+    }
+
+    /// Checks that the player holds this year and may give one more order.
+    fn held_year(&self, person: usize) -> Result<&Year, &'static str> {
+        if self.inputs.len() >= MAX_INPUTS {
+            return Err("Se alcanzó el límite de órdenes de la partida.");
+        }
+        self.year
+            .as_deref()
+            .filter(|year| year.person == person)
+            .ok_or("No llevas la vida de esta persona.")
+    }
+
+    fn lean(
+        &mut self,
+        world: &World,
+        person: usize,
+        leaning: usize,
+        on: bool,
+    ) -> Result<(), &'static str> {
+        self.held_year(person)?;
+        let page = self
+            .year_page(world, person)
+            .ok_or("Esta persona ya falleció.")?;
+        let option = page
+            .options
+            .iter()
+            .find(|option| option.index == leaning)
+            .ok_or("A esta edad no puede hacer eso.")?;
+        if option.chosen == on {
+            return Err("Tu año ya está así.");
+        }
+        if let Some(reason) = option.blocked {
+            return Err(reason);
+        }
+        let mut year = self.year.take().expect("checked above");
+        year.chosen[leaning] = on;
+        year.ahead[leaning] = if on {
+            rules().leanings[leaning].weeks
+        } else {
+            0
+        };
+        year.set_pace(self.turns_until(person, year.end));
+        self.year = Some(year);
+        self.inputs.push(Input::Lean {
+            tick: self.day * HOURS_PER_DAY,
+            person,
+            leaning: leaning as u8,
+            on,
+        });
+        Ok(())
+    }
+
+    fn begin_year(&mut self, person: usize) -> Result<(), &'static str> {
+        if self.held_year(person)?.begun {
+            return Err("Este año ya empezó.");
+        }
+        let mut year = self.year.take().expect("checked above");
+        year.begun = true;
+        year.set_pace(self.turns_until(person, year.end));
+        self.year = Some(year);
+        self.inputs.push(Input::Begin {
+            tick: self.day * HOURS_PER_DAY,
+            person,
+        });
+        Ok(())
     }
 
     /// Weeks that can still be given away: free ones not taken, and never more than are to come.
@@ -215,7 +241,7 @@ impl Campaign {
 
     /// Someone of another home in town who thinks as badly of `person` as a rival does, or whom
     /// `person` holds for one: the worst, ties to the lowest id.
-    fn rival(&self, world: &World, person: usize) -> Option<usize> {
+    pub(super) fn rival(&self, world: &World, person: usize) -> Option<usize> {
         let mine = &self.lives[person];
         let of = |from: &Life, to: usize| {
             from.opinions
@@ -253,55 +279,6 @@ impl Campaign {
             None
         }
     }
-
-    fn year_page(&self, world: &World, person: usize) -> Option<YearPage> {
-        let year = self.year.as_ref().filter(|year| year.person == person)?;
-        let resident = world.people.get(person)?;
-        if resident.died.is_some() {
-            return None;
-        }
-        let age = resident.age(world.month);
-        let stage = life().stage(age);
-        let left = self.weeks_left(year);
-        let earns = life().stages[stage].work_permille > 0;
-        let options = rules()
-            .leanings
-            .iter()
-            .enumerate()
-            .filter(|(_, leaning)| verbs()[leaning.activity() as usize].allows(stage))
-            .map(|(index, leaning)| {
-                let unpaid = (earns && !leaning.activity().works()).then_some(&*rules().no_wage);
-                let costs = [
-                    Some(&*leaning.costs).filter(|text| !text.is_empty()),
-                    unpaid,
-                ];
-                LeaningOption {
-                    index,
-                    label: &leaning.label,
-                    gives: &leaning.gives,
-                    costs: costs.into_iter().flatten().collect::<Vec<_>>().join(", "),
-                    days: leaning.weeks * DAYS_PER_WEEK,
-                    chosen: year.chosen[index],
-                    lived: year.lived[index] * DAYS_PER_WEEK,
-                    blocked: if year.chosen[index] {
-                        None
-                    } else {
-                        self.out_of_reach(world, person, leaning.activity())
-                            .or((leaning.weeks > left).then_some("No te quedan días."))
-                    },
-                }
-            })
-            .collect();
-        Some(YearPage {
-            person,
-            age,
-            free_days: year.free * DAYS_PER_WEEK,
-            left_days: left * DAYS_PER_WEEK,
-            last_year: year.last_year.clone(),
-            options,
-            begun: year.begun,
-        })
-    }
 }
 
 impl World {
@@ -312,5 +289,42 @@ impl World {
             return None;
         }
         self.campaign.as_ref()?.year_page(self, person)
+    }
+
+    /// Adds a leaning to the year of the followed person, or takes it out and gives back the weeks
+    /// not lived yet. A command, so it is replayed.
+    pub fn lean(&mut self, person: usize, leaning: usize, on: bool) -> Result<(), &'static str> {
+        self.year_order(|campaign, world| campaign.lean(world, person, leaning, on))
+    }
+
+    /// The year begins as it was planned; with nothing picked, character decides it all.
+    pub fn begin_year(&mut self, person: usize) -> Result<(), &'static str> {
+        self.year_order(|campaign, _| campaign.begin_year(person))
+    }
+
+    /// Whether the followed person has a year waiting to begin: their first, or a birthday passed.
+    pub fn year_due(&self, person: usize) -> bool {
+        self.alive(person)
+            && !self.finished()
+            && self
+                .campaign()
+                .and_then(|campaign| campaign.year.as_ref())
+                .is_some_and(|year| year.person == person && !year.begun)
+    }
+
+    fn year_order(
+        &mut self,
+        order: impl FnOnce(&mut Campaign, &World) -> Result<(), &'static str>,
+    ) -> Result<(), &'static str> {
+        if self.finished() {
+            return Err("La partida terminó.");
+        }
+        let mut campaign = self
+            .campaign
+            .take()
+            .ok_or("Esta partida usa las reglas mensuales.")?;
+        let result = order(&mut campaign, self);
+        self.campaign = Some(campaign);
+        result
     }
 }
