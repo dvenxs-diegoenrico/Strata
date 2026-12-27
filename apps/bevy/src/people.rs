@@ -227,6 +227,7 @@ impl Kit {
             era: self.era,
             age: u32::from(self.age),
             wounded: self.wounded,
+            rules: false,
         }
     }
 

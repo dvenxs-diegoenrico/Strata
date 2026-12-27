@@ -112,7 +112,7 @@ pub fn set(kin: &Kin, scene: Scene, row: usize) -> Set {
 }
 
 /// How many of `noun`, which takes an s when there are more than one.
-fn many(count: usize, noun: &str) -> String {
+pub(super) fn many(count: usize, noun: &str) -> String {
     format!("{count} {noun}{}", if count == 1 { "" } else { "s" })
 }
 

@@ -837,13 +837,16 @@ fn spawn_item(
                     (
                         Node {
                             width: px(130),
+                            flex_shrink: 0.0,
                             ..default()
                         },
                         children![words(font, name.clone(), 15.0, TEXT)],
                     ),
                     (
                         Node {
+                            // The number after it is always whole: the bar gives way.
                             width: px(190),
+                            min_width: px(40),
                             height: px(14),
                             border: UiRect::all(px(1)),
                             ..default()
@@ -859,7 +862,13 @@ fn spawn_item(
                             BackgroundColor(GOLD),
                         )],
                     ),
-                    words(font, value.to_string(), 14.0, MUTED),
+                    (
+                        Node {
+                            flex_shrink: 0.0,
+                            ..default()
+                        },
+                        children![words(font, value.to_string(), 14.0, MUTED)],
+                    ),
                 ],
             ));
         }

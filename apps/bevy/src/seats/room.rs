@@ -14,6 +14,8 @@ pub enum Use {
     Shop,
     /// High and long, with tall windows.
     Chapel,
+    /// Where the town is ruled: wide, high and with tall windows.
+    Hall,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -83,6 +85,7 @@ impl Room {
             Use::Home => [0.23, 0.15, 0.135],
             Use::Shop => [0.25, 0.16, 0.14],
             Use::Chapel => [0.23, 0.24, 0.21],
+            Use::Hall => [0.29, 0.2, 0.17],
         }
     }
 
@@ -160,6 +163,10 @@ impl Room {
         if self.usage == Use::Chapel {
             for x in [-0.15, 0.15] {
                 tall_window(b, x, [0.05, 0.075, 0.115], z, self.look);
+            }
+        } else if self.usage == Use::Hall {
+            for x in [-0.235, 0.235] {
+                tall_window(b, x, [0.058, 0.052, 0.085], z, self.look);
             }
         } else if window {
             // Wide and low, and the rest of the wall left for shelves and pictures.

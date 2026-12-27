@@ -218,6 +218,8 @@ pub enum What {
     /// Four walls (the near one is left out) as an era builds them.
     Room(room::Room),
     Ground(Ground),
+    /// A building of the kit so many of `stages::PARTS` of the way up.
+    Raised(&'static str, u8),
     /// The smoke of a hearth.
     Smoke,
     /// A flat stone to step on.
@@ -308,10 +310,19 @@ pub fn shape(what: &What, season: Season, step: Option<u32>, palette: &Palette) 
                 Some(step) => motion::build_at(model, palette, step),
                 None => kit::build(model, palette).0,
             };
-            if scenery::is_tree(id) || id.contains("bush") {
+            // Pines are green all year, here as on the island.
+            let turns = scenery::is_tree(id) && !id.contains("pine");
+            if turns || id.contains("bush") {
                 kit::repaint(&mut mesh, palette, scenery::foliage(season));
             }
             return mesh;
+        }
+        What::Raised(id, part) => {
+            let Some(model) = kit::find(id) else {
+                return ReliefMesh::default();
+            };
+            let whole = kit::build(model, palette).0;
+            return kit::stages::raised(&whole, part, palette);
         }
         What::Smoke => return crate::life::wisp(palette, step.unwrap_or(0)),
         What::Step => ground::stone(&mut b),
@@ -349,7 +360,7 @@ pub fn moves(what: &What) -> bool {
                 ]
                 .contains(id)
         }
-        What::Room(_) | What::Ground(_) | What::Step => false,
+        What::Room(_) | What::Ground(_) | What::Step | What::Raised(..) => false,
         What::Terrace | What::Wall | What::Path(_) => false,
     }
 }
@@ -408,7 +419,7 @@ pub fn missing(what: &What, season: Season, palette: &Palette) -> Vec<String> {
         What::Wall => terrace::wall(&mut b),
         What::Path(dx) => terrace::path(&mut b, dx),
         // The kit has a test of its own.
-        What::Kit(_) | What::Smoke | What::Step => {}
+        What::Kit(_) | What::Raised(..) | What::Smoke | What::Step => {}
     }
     b.missing.take()
 }
