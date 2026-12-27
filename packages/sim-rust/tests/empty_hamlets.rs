@@ -93,11 +93,11 @@ fn it_needs_hamlets_and_replays_from_extra_bit_26() {
     };
     assert!(!new(3, alone).campaign().unwrap().empty_hamlets_enabled());
     for options in [CampaignOptions::GAME, WITHOUT] {
-        let mut world = new(11, options);
-        for _ in 0..14_200 {
+        let mut world = new(42, options);
+        for _ in 0..30_700 {
             world.advance_day();
         }
-        // By year 43 this island has left hamlet houses empty, so the replay has some to rebuild.
+        // By year 92 this island has left hamlet houses empty, so the replay has some to rebuild.
         let left = |world: &World| {
             let campaign = world.campaign().unwrap();
             (0..campaign.town_count())

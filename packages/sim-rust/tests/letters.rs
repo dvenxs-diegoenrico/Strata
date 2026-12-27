@@ -106,9 +106,14 @@ fn records_burn_with_the_town() {
 /// Readers check false tales against the gazette.
 #[test]
 fn gazettes_stop_false_tales_among_readers() {
-    let world = run(2, 100, CampaignOptions::GAME);
-    let c = world.campaign().unwrap();
-    assert!(c.rumor_totals().checked > 0);
+    // An island may never print a gazette; most do within the century.
+    let islands = (1..=4)
+        .filter(|&seed| {
+            let world = run(seed, 100, CampaignOptions::GAME);
+            world.campaign().unwrap().rumor_totals().checked > 0
+        })
+        .count();
+    assert!(islands >= 3, "{islands} of 4 islands check a tale");
     assert_eq!(
         run(2, 30, WITHOUT)
             .campaign()

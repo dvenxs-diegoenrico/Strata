@@ -7,8 +7,11 @@ use strata_sim::market::{step_to_cover, PriceRules};
 use strata_sim::replay;
 
 const DAYS: u32 = 336;
+/// The signal alone: with indexation the whole price band also moves with the coin per resident,
+/// so a full granary's bread gets dearer when people die.
 const ON: CampaignOptions = CampaignOptions {
     price_signal: true,
+    indexation: false,
     ..CampaignOptions::GAME
 };
 const SEEDS: [u32; 4] = [1, 2, 3, 4];
