@@ -199,9 +199,8 @@ fn main() -> AppExit {
         .insert_resource(strata_bevy::sky::SkyClock::held_at(capture.hour))
         .insert_resource(capture)
         .add_systems(Update, capture_frame);
-    } else {
-        app.add_plugins(SoundPlugin);
     }
+    app.add_plugins(SoundPlugin);
     app.run()
 }
 
@@ -273,6 +272,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "linaje" => Kind::Lineage,
                     "censo" => Kind::Census,
                     "gobierno" => Kind::Government,
+                    "final" => Kind::Ending,
                     "guia" => Kind::Guide,
                     "vida" => Kind::Life,
                     "decretos" => Kind::Decrees,

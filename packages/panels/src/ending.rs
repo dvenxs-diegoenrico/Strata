@@ -37,7 +37,7 @@ pub fn sheet(world: &World) -> Sheet {
         sheet.line("Esta partida no lleva años contados.", Tone::Muted);
         return sheet;
     };
-    if !world.finished() {
+    if !world.finished() && std::env::var("STRATA_FINAL").is_err() {
         let last = world.end_month() / 12;
         sheet.line(
             format!("Esta partida termina al cumplir {last} años."),
