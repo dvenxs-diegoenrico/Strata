@@ -72,7 +72,7 @@ fn family_minded_rulers_name_more_relatives() {
     let mut named = [0, 0];
     let mut rulers = 0;
     for seed in 1..=5 {
-        for (side, family) in [0, 255].into_iter().enumerate() {
+        for (side, family) in [20, 80].into_iter().enumerate() {
             let mut world = game(seed, RULED);
             world.quiet_rulers(true);
             live(&mut world, 60 * MONTH);
@@ -171,7 +171,7 @@ fn thefts_nobody_sees_bring_more_watch_and_a_full_treasury_more_works() {
 
 #[test]
 fn only_a_hard_ruler_forces_hands_and_only_in_need() {
-    for (order, fairness, forced) in [(255, 0, true), (255, 255, false), (0, 0, false)] {
+    for (order, fairness, forced) in [(75, 25, true), (75, 75, false), (25, 25, false)] {
         let (mut world, town, ruler) = seated(HANDS_ONLY);
         let mut shares = world.campaign().unwrap().default_shares(town);
         shares[0] -= 10;

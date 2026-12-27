@@ -55,11 +55,6 @@ fn rules() -> &'static Rules {
     })
 }
 
-/// A value as a share of 100.
-fn percent(value: u8) -> u32 {
-    u32::from(value) * 100 / 255
-}
-
 /// Up to `most` permille moved from one area to another, never taking `from` under `floor`.
 fn shift(shares: &mut [u32; 5], from: Area, to: Area, most: u32, floor: u32) -> u32 {
     let moved = shares[from as usize].saturating_sub(floor).min(most) / 10 * 10;
@@ -109,7 +104,7 @@ impl Campaign {
             return false;
         };
         let rule = rules();
-        let kin = percent(self.lives[ruler].values[FAMILY]) * rule.kin_weight;
+        let kin = u32::from(self.lives[ruler].values[FAMILY]) * rule.kin_weight;
         let best = self
             .eligible(world, town)
             .into_iter()
@@ -150,8 +145,8 @@ impl Campaign {
         let targets = self.hand_orders(town).targets;
         let (extra, pay) = self.hire(world, town, targets);
         let values = &self.lives[ruler].values;
-        let hard = percent(values[ORDER]) > rule.order_over
-            && percent(values[FAIRNESS]) < rule.fairness_under;
+        let hard = u32::from(values[ORDER]) > rule.order_over
+            && u32::from(values[FAIRNESS]) < rule.fairness_under;
         if self.hand_orders(town).forced {
             if !hungry || self.treasury[town] >= 2 * pay {
                 self.force_hands(town, false);
