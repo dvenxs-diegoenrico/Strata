@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use std::f32::consts::{PI, TAU};
 
 use crate::camera::Orbit;
-use crate::coarse::coarse;
+use crate::coarse::{coarse, tier, TIERS};
 use crate::ground;
 use crate::kit::motion;
 use crate::library::{Cast, Copy, Gaze, Library};
@@ -21,13 +21,9 @@ use crate::{Matte, Paints, Shown, Woods};
 /// A plant is drawn finely, in outline or as a few strokes. It changes over this many times its
 /// own size away from the eye, which is a fixed size on the screen: about twenty-four art pixels
 /// from end to end, and about ten.
-const NEAR: f32 = 24.0;
-const FAR: f32 = 58.0;
-/// How much past the line it must go to change back, so that none flickers on the line.
-const SLACK: f32 = 1.12;
+const LINES: [f32; TIERS - 1] = [24.0, 58.0];
 /// The cells along the longest side of a plant in each of the coarser drawings.
-const CELLS: [f32; 2] = [10.0, 4.0];
-const TIERS: usize = CELLS.len() + 1;
+const CELLS: [f32; TIERS - 1] = [10.0, 4.0];
 /// From here on a gust would move it by less than an art pixel, and it holds still.
 const STILL: usize = 2;
 
@@ -36,22 +32,6 @@ const STILL: usize = 2;
 const HEADINGS: usize = 6;
 /// The drawings of a plant pushed one way, from upright to as far as the wind goes.
 const PUSHES: i8 = 3;
-
-/// The detail a plant is drawn in, `sizes` times its own size away, from what it had.
-fn tier(sizes: f32, had: Option<usize>) -> usize {
-    let mut tier = 0;
-    for (n, line) in [NEAR, FAR].into_iter().enumerate() {
-        let line = if had.is_some_and(|had| had > n) {
-            line / SLACK
-        } else {
-            line
-        };
-        if sizes > line {
-            tier = n + 1;
-        }
-    }
-    tier
-}
 
 /// Which of the bends blows along the island for a plant turned by `yaw`, and whether it is
 /// that one pushed back.
@@ -276,7 +256,7 @@ pub(crate) fn show_woods(
         let (at, kind) = (stand.plant.at, &mut kept.kinds[stand.kind]);
         let sizes = eye.distance(Vec3::from_array(at)) / (kind.size * stand.plant.scale);
         let mut pose = stand.pose;
-        pose.tier = tier(sizes, (!fresh).then_some(pose.tier));
+        pose.tier = tier(LINES, sizes, (!fresh).then_some(pose.tier));
         if pose.tier >= STILL {
             pose.push = 0;
         } else if kind.sways && gaze.holds(at) {
@@ -351,22 +331,6 @@ mod tests {
         assert_eq!(pushes(0.0).min(), Some(-PUSHES));
         assert_eq!(pushes(0.0).max(), Some(PUSHES));
         assert!(pushes(0.0).ne(pushes(1.0)));
-    }
-
-    #[test]
-    fn a_plant_is_drawn_coarser_from_afar_and_does_not_flicker_on_the_line() {
-        assert_eq!(tier(5.0, None), 0);
-        assert_eq!(tier(NEAR + 1.0, None), 1);
-        assert_eq!(tier(FAR + 1.0, None), 2);
-        for (n, line) in [NEAR, FAR].into_iter().enumerate() {
-            // Going away it changes at the line; coming back, a little nearer than that.
-            assert_eq!(tier(line + 0.1, Some(n)), n + 1);
-            assert_eq!(tier(line - 0.1, Some(n + 1)), n + 1);
-            assert_eq!(tier(line / SLACK - 0.1, Some(n + 1)), n);
-        }
-        // From the far end of the zoom straight to the ground.
-        assert_eq!(tier(3.0, Some(2)), 0);
-        assert_eq!(tier(500.0, Some(0)), 2);
     }
 
     #[test]

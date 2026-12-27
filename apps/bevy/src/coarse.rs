@@ -8,6 +8,25 @@ use crate::kit::bounds;
 use crate::relief::ReliefMesh;
 use crate::scenery::{cross, dot, normalize, sub, Point};
 
+/// The detail a thing can be drawn in: finely, and coarser from two distances on.
+pub const TIERS: usize = 3;
+/// How far back over a line a thing must come to be drawn finer again, so that none flickers
+/// on the line as the camera breathes.
+const SLACK: f32 = 1.12;
+
+/// The detail to draw a thing in, 0 the finest: `sizes` is how many times its own size it is
+/// from the eye, `lines` where the detail changes and `had` the one it was drawn in.
+pub fn tier(lines: [f32; TIERS - 1], sizes: f32, had: Option<usize>) -> usize {
+    let mut tier = 0;
+    for (n, line) in lines.into_iter().enumerate() {
+        let coarser = had.is_some_and(|had| had > n);
+        if sizes > if coarser { line / SLACK } else { line } {
+            tier = n + 1;
+        }
+    }
+    tier
+}
+
 /// The shape drawn with about `across` cells along its longest side. The point a cell keeps is
 /// the one farthest out, so the outline stays as wide, as tall and as jagged as it was, and the
 /// foot stays on the ground.
@@ -100,6 +119,23 @@ mod tests {
     use super::*;
     use crate::kit;
     use crate::palette::Palette;
+
+    #[test]
+    fn a_thing_is_drawn_coarser_from_afar_and_does_not_flicker_on_the_line() {
+        let lines = [24.0, 58.0];
+        assert_eq!(tier(lines, 5.0, None), 0);
+        assert_eq!(tier(lines, 25.0, None), 1);
+        assert_eq!(tier(lines, 59.0, None), 2);
+        for (n, line) in lines.into_iter().enumerate() {
+            // Going away it changes at the line; coming back, a little nearer than that.
+            assert_eq!(tier(lines, line + 0.1, Some(n)), n + 1);
+            assert_eq!(tier(lines, line - 0.1, Some(n + 1)), n + 1);
+            assert_eq!(tier(lines, line / SLACK - 0.1, Some(n + 1)), n);
+        }
+        // From the far end of the zoom straight to the ground, and back.
+        assert_eq!(tier(lines, 3.0, Some(2)), 0);
+        assert_eq!(tier(lines, 500.0, Some(0)), 2);
+    }
 
     #[test]
     fn a_coarse_drawing_is_lighter_and_keeps_the_size_the_foot_and_the_colors() {

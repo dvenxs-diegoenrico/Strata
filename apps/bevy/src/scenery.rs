@@ -1376,6 +1376,18 @@ impl Building {
         }
     }
 
+    /// Where its floor is, and whether it needs a footing under it (`lay`).
+    pub(crate) fn floor(&self, terrain: &Terrain, stock: &mut Stock) -> (Point, bool) {
+        if !self.founded {
+            return (self.at, false);
+        }
+        let mut footing = ReliefMesh::default();
+        let span = kit::bounds(stock.get(self.model, "", &[]));
+        let (at, yaw, size) = (self.at, self.yaw, self.size);
+        let floor = crate::ground::bed(&mut footing, terrain, span, at, yaw, size, [0.0; 4]);
+        (floor, !footing.positions.is_empty())
+    }
+
     /// Lays what lies between it and the ground of its spot, the footing and the yard, and says
     /// where its floor is. The footing is that of the finished house, whatever stands of it.
     pub(crate) fn lay(
