@@ -19,7 +19,9 @@ use crate::relief::{center, halves, Brush, Lay, Paint, ReliefMesh, PLAIN, SPACIN
 use crate::seasons::Climate;
 use crate::{Relief, SeaTiles, WorldPart};
 
-/// Cells of the lattice along the side of a square: 5.3 tiles.
+/// Cells of the lattice along the side of a square: 5.3 tiles, a power of two for the blocks.
+/// Close to a town the camera sees 46 000 triangles of land; with squares twice as wide it would
+/// be 127 000, and four times as wide 251 000.
 pub const SIDE: usize = 64;
 
 /// How finely the land of a square is drawn, from some distance of the camera on.
