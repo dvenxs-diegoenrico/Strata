@@ -1,5 +1,34 @@
 # STRATA — progress log
 
+## Una regla nueva ya no se escribe en cuarenta archivos (2026-12-27, rama `strata/reglas-sin-listas`)
+
+**Por qué.** Cada regla es un interruptor de `CampaignOptions`, y unos cincuenta conjuntos los nombraban todos, uno a uno, aunque casi
+todos fueran `false`. Dos ramas que añaden una regla cada una tocan la misma línea en todos ellos. Medido hoy con `git merge-tree`:
+
+| Ramas que se unen | Archivos en conflicto, antes | Con las listas cortas en las dos |
+|---|---|---|
+| Vida (`choices`) y mente (`psyche`) | 35 | 9 |
+| Vida y necesidad (`necessity`) | 38 | 11 |
+| Mente y necesidad | 37 | 11 |
+
+Los que quedan son sitios donde de verdad hay que decidir (el guardado, la lista de reglas, la documentación).
+
+**Construido** (la simulación no cambia):
+- Un conjunto de reglas dice lo que enciende y termina en `..CampaignOptions::NONE`. También `GAME` y `ALL`. Si se apoya en otro del
+  mismo archivo, ya no repite lo que aquel tenía apagado.
+- `scripts/shorten_rule_lists.mjs` lo hace solo, también en una rama a medio construir: se pasa, se confirma y luego se une main.
+- `LAYERS` y `rule_files::FILES` ya no llevan su número: dos ramas que pasan de 48 a 49 se unían sin aviso en un 49 que no compila.
+- `strata-report` entiende cualquier regla por su nombre en `LAYERS`, y `--juego` lee `GAME` en vez de copiarlo a mano. `--help` las lista.
+- `tests/rule_lists.rs` falla si vuelve una lista entera.
+
+**Comprobado.** Un guion aparte leyó los otros conjuntos (144 al unir `choices` y `necessity`) antes y después: dicen lo mismo, regla por regla. El informe sale igual,
+byte a byte, con seis combinaciones de argumentos.
+
+**Límites.** `balance_revision.rs` y `discoveries.rs` conservan su lista a propósito: dicen qué reglas no caben en el guardado antiguo
+aunque `ALL` las encienda. `replay.rs` sigue nombrando cada regla al leer una partida.
+
+**Siguiente.** Que cada rama abierta pase el guion antes de unir main.
+
 ## La vida se ve de cerca: 22 escenas (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** Los modos (vida, generaciones, gobierno, laboratorio) se jugaban todos sobre la misma isla vista de lejos. Diego
@@ -126,6 +155,7 @@ cambia nada); y el gasto de ayudar o darse un gusto se paga cada semana, no una 
 
 **Siguiente.** Parte 2 del diseño (personas), con el arreglo de las amistades; espera a la primera pieza de `psyche`. La capa sigue apagada en
 `GAME` y `ALL` hasta la parte 5.
+
 ## Prestamistas de oficio y bancos con depósitos y corridas (capa `credit`) (2026-12-27)
 
 **Por qué.** Diego pidió las tres cosas, no solo el hambre de los fundadores: que prestar sea un oficio y que haya bancos
@@ -525,6 +555,7 @@ decisión (`cards.rs`) siguen aparte. (5) Aún no hay partida congelada de `cred
 interés ni embargo, deuda apuntada (tarjas, escritura, ley escrita), banca; y que alcance a casas, estudios y oficios. Las
 técnicas ya existen (`letters.tally`, `trade.weights`, `letters.written_law`, `trade.bookkeeping`, `trade.banking`). Es el
 siguiente paso de esta rama, con plan antes.
+
 ## Nadie se queda como una estatua (2026-12-27)
 
 **Por qué.** El usuario pidió seguir puliendo modelos y animaciones. Al mirar los bucles de cerca, casi todas las poses de la gente eran
@@ -717,7 +748,6 @@ chimeneas; la garza y las mariposas, manchas negras. Solo cambia la vista.
 **Pruebas que cambian, y por qué.** Las dos que exigen que todo color salga de la paleta comparaban también el alfa; ahora admiten,
 además, el alfa exacto de `AIRY`. El color sigue teniendo que ser de la paleta.
 
-
 ## Órdenes de gobierno: abrir el pósito, acuñar, dar carta de pueblo
 
 **Por qué.** Diego preguntó qué le falta a la simulación para ser más interactiva y completa, y pidió empezar. Lo más
@@ -792,7 +822,6 @@ puerta. Ahora anda, así que perro y gato pasan a la lista de los que vagan, con
 
 **Límites.** La hora de las ventanas es la del cielo, no la de cada familia. Las láminas de cerca de los animales
 (`animales_de_cerca.png`) enseñan el perro anterior.
-
 
 ## Indexación y clima entran juntos en las partidas nuevas
 
@@ -904,6 +933,7 @@ los fundadores el precio justo del pósito (26), los umbrales de tesorería del 
 de obras (40) y los costes de cuarentena, aldea y funeral; se lo he pasado a esa sesión.
 
 **Siguiente:** dieta.
+
 ## Moneda por cabeza: el resto de las cantidades fijas
 
 **Por qué.** La auditoría independiente de `indexation` (100 semillas, sesión de reglas de era: guerra civil 350 → 30 ‰,
@@ -1131,6 +1161,7 @@ aerogenerador de 9,9 m puesto en el sitio del molino. Diego pidió una regla par
 **Lo que no arregla la vista.** El aspecto de las eras 6-7 no se ve en ninguna partida: en 42 semillas de 100 años,
 ninguna pasa de la era 5 (Internet y redes, años 86 a 100, en 11 de ellas). Depende del ritmo de los descubrimientos
 (`data/world/discoveries.json`). Abierto: acelerar las últimas eras, alargar la partida o dejarlo como está.
+
 ## Por qué se alzan los pueblos nuevos: la moneda por cabeza (capa `indexation`, bandera 25; fuera del juego y de «all»)
 
 **Pregunta de Diego.** «Encuentra por qué se alzan los pueblos nuevos.»
@@ -1187,6 +1218,7 @@ indexados la cuota de fundar aldea (300), los umbrales de carreras ni el coste d
 `mint`, `price_signal` y `diseases`.
 
 **Siguiente.** Decidir si entra en el juego; después la caja común de la comarca.
+
 ## Enfermedades con nombre y con causa (capa `diseases`, bandera 24)
 
 **Por qué.** Segundo paso del modelo biológico. La capa de epidemias tenía una sola enfermedad, tirada una vez al año
@@ -1490,6 +1522,7 @@ nueva: carga un mundo con cartas y un sexto pueblo y la vista sigue corriendo.
 
 **Siguiente.** Averiguar por qué los pueblos nuevos caen en guerra civil (medir descontento y legitimidad de los pueblos
 ascendidos contra los fundadores, mes a mes) antes de pensar en activar las cartas en el juego.
+
 ## La auditoría ve los pueblos nuevos (cartas)
 
 **Fallo.** Con `charters`, el bucle mensual de la auditoría (`src/audit/mod.rs`) solo miraba los cinco pueblos fundadores, pero
@@ -1518,6 +1551,7 @@ motines.
 pueblos pequeños pierden técnicas. Pero la era de la isla solo pide que cada técnica la tenga algún pueblo
 (`settle_era`): un pueblo nuevo puede sumar, nunca restar. La caída tiene que venir de los fundadores, que saben menos
 (más pequeños tras la partida de colonos, o con menos contacto por las guerras). Sin medir todavía.
+
 ## El precio del grano vuelve a decir algo (capa `price_signal`, bandera 18)
 
 **Por qué.** El precio más alto era 68 en las 50 semillas de la auditoría. Dos causas:
@@ -1741,6 +1775,7 @@ X» de varias pruebas apagaban también esas capas. Corregido igual que antes.
 
 **Preguntas abiertas.** Las aldeas subieron la guerra civil base de 280 a 400 ‰ (pueblos más grandes); los motines suben
 un poco con las dádivas (26,5 → 31).
+
 ## Las casas cuestan, los rebaños dan de comer y los desastres dejan heridos (capas `building`, `husbandry`, `wounds`; banderas 13, 14 y 15)
 
 **Por qué.** La escena (casas con fecha de obra, muertos de desastres, rebaños) se hizo sin tocar ninguna regla, y eso
@@ -1876,6 +1911,7 @@ deshacen rápido; quizá una casa deba esperar más de un año vacía. (2) Herid
 `Wound`) sí cambia partidas y necesita bandera. (3) Pueblos nuevos: resuelto como aldeas en la entrada de arriba.
 
 **Siguiente.** Que la vista lea `dwellings`, `unburied` y `herd` en vez de derivarlos (lo hace la sesión de Bevy).
+
 ## Los pósitos: graneros públicos contra los ciclos de motines (capa `posito`, bandera 11)
 
 **Diagnóstico.** Una sonda en los pueblos con ciclo de motines (≥3 motines en la última década) mostró que sus meses de
@@ -4418,6 +4454,7 @@ fundadores (1.100 ocupa 11 bits); detectado por una prueba de ida y vuelta. Los 
 **Abierto.** La isla base ya pierde pueblos enteros hacia el año 60 por las capas de desastres, con o sin rasgos; la divergencia
 mide pueblos habitados. Hay que revisar esa dureza antes de M3. Una revuelta sigue reescribiendo las leyes. **Siguiente.** M3 ya
 se adelantó (linaje); toca M4 (metas).
+
 ## Milestone 27c — Trazar el efecto de las secuelas en el mundo con economía (sin cambios de reglas)
 
 Con la capa de economía fusionada se repitió la medición (8 semillas, 60 años, todas las capas).

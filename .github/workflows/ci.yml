@@ -40,7 +40,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       # Gate 4 replays each bundle on the real simulation through strata-report.
       - run: cargo build --locked --release -p strata-sim --bin strata-report
-      - run: node --test scripts/validate_rules.test.mjs
+      - run: node --test scripts/validate_rules.test.mjs scripts/shorten_rule_lists.test.mjs
       - run: node scripts/validate_rules.mjs
       - run: node scripts/extract_registries.mjs --check
 

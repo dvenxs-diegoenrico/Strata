@@ -4,14 +4,16 @@
 use std::{env, fs, path::Path, process::ExitCode};
 use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind};
 use strata_sim::demo_world::{World, TOWN_NAMES};
+use strata_sim::lab::{Layer, LAYERS};
 use strata_sim::lives;
 use strata_sim::replay::{self, MAX_SAVE_BYTES};
 use strata_sim::reports;
 use strata_sim::terrain::Freshwater;
 
+/// `run` lists the rules after it, by their names in `lab::LAYERS`.
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--districts] [--indexation] [--mint] [--price-signal] [--ecology] [--diseases] [--climate] [--diet] [--credit] [--necessity] [--choices] [--live N] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--<regla>] [--live N] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -24,58 +26,10 @@ struct Options {
     houses: bool,
     family: Option<usize>,
     demography: bool,
-    careers: bool,
-    trade: bool,
-    state: bool,
-    justice: bool,
-    rumors: bool,
-    unrest: bool,
-    polity: bool,
-    council: bool,
-    rebellion: bool,
-    diplomacy: bool,
-    migration: bool,
-    funerals: bool,
-    floods: bool,
-    spoilage: bool,
-    epidemics: bool,
-    volcano: bool,
-    fire: bool,
-    damage: bool,
-    aftermath: bool,
-    economy: bool,
-    traits: bool,
-    era_rules: bool,
+    /// The rules of the island, as asked for: the world turns on what each one needs.
+    rules: CampaignOptions,
     era_bundle: Option<String>,
     era_json: bool,
-    codes: bool,
-    discoveries: bool,
-    later_eras: bool,
-    letters: bool,
-    politics: bool,
-    learned_health: bool,
-    treasury: bool,
-    posito: bool,
-    hamlets: bool,
-    building: bool,
-    husbandry: bool,
-    wounds: bool,
-    largesse: bool,
-    charters: bool,
-    districts: bool,
-    empty_hamlets: bool,
-    indexation: bool,
-    ecology: bool,
-    mint: bool,
-    price_signal: bool,
-    diseases: bool,
-    climate: bool,
-    diet: bool,
-    credit: bool,
-    choices: bool,
-    necessity: bool,
-    land: bool,
-    offices: bool,
     stats: bool,
     stories: bool,
     scene: bool,
@@ -83,6 +37,12 @@ struct Options {
     tree: Option<Option<usize>>,
     load: Option<String>,
     record: Option<String>,
+}
+
+/// The rule a flag asks for: `--price-signal` is `price_signal`.
+fn rule_named(flag: &str) -> Option<&'static Layer> {
+    let name = flag.strip_prefix("--")?.replace('-', "_");
+    LAYERS.iter().find(|layer| layer.name == name)
 }
 
 fn options() -> Result<Option<Options>, String> {
@@ -97,58 +57,9 @@ fn options() -> Result<Option<Options>, String> {
         houses: false,
         family: None,
         demography: false,
-        careers: false,
-        trade: false,
-        state: false,
-        justice: false,
-        rumors: false,
-        unrest: false,
-        polity: false,
-        council: false,
-        rebellion: false,
-        diplomacy: false,
-        migration: false,
-        funerals: false,
-        floods: false,
-        spoilage: false,
-        epidemics: false,
-        volcano: false,
-        fire: false,
-        damage: false,
-        aftermath: false,
-        economy: false,
-        traits: false,
-        era_rules: false,
+        rules: CampaignOptions::NONE,
         era_bundle: None,
         era_json: false,
-        codes: false,
-        discoveries: false,
-        land: false,
-        offices: false,
-        later_eras: false,
-        letters: false,
-        politics: false,
-        learned_health: false,
-        treasury: false,
-        posito: false,
-        hamlets: false,
-        building: false,
-        husbandry: false,
-        wounds: false,
-        largesse: false,
-        charters: false,
-        districts: false,
-        empty_hamlets: false,
-        indexation: false,
-        ecology: false,
-        mint: false,
-        price_signal: false,
-        diseases: false,
-        climate: false,
-        diet: false,
-        credit: false,
-        choices: false,
-        necessity: false,
         stats: false,
         stories: false,
         scene: false,
@@ -189,108 +100,21 @@ fn options() -> Result<Option<Options>, String> {
             // Exactly the rule sets a new game starts with (`CampaignOptions::GAME`), so a check
             // of "what the game does" cannot leave a layer out.
             "--juego" => {
-                let game = CampaignOptions::GAME;
-                options.careers |= game.careers;
-                options.trade |= game.trade;
-                options.state |= game.state;
-                options.justice |= game.justice;
-                options.rumors |= game.rumors;
-                options.unrest |= game.unrest;
-                options.polity |= game.polity;
-                options.council |= game.council;
-                options.rebellion |= game.rebellion;
-                options.diplomacy |= game.diplomacy;
-                options.migration |= game.migration;
-                options.funerals |= game.funerals;
-                options.floods |= game.floods;
-                options.spoilage |= game.spoilage;
-                options.epidemics |= game.epidemics;
-                options.volcano |= game.volcano;
-                options.fire |= game.fire;
-                options.damage |= game.damage;
-                options.aftermath |= game.aftermath;
-                options.economy |= game.economy;
-                options.traits |= game.traits;
-                options.era_rules |= game.era_rules;
-                options.codes |= game.codes;
-                options.discoveries |= game.discoveries;
-                options.later_eras |= game.later_eras;
-                options.letters |= game.letters;
-                options.politics |= game.politics;
-                options.learned_health |= game.learned_health;
-                options.treasury |= game.treasury;
-                options.posito |= game.posito;
-                options.hamlets |= game.hamlets;
-                options.building |= game.building;
-                options.husbandry |= game.husbandry;
-                options.wounds |= game.wounds;
-                options.largesse |= game.largesse;
-                options.charters |= game.charters;
-                options.districts |= game.districts;
-                options.empty_hamlets |= game.empty_hamlets;
-                options.indexation |= game.indexation;
-                options.ecology |= game.ecology;
-                options.mint |= game.mint;
-                options.price_signal |= game.price_signal;
-                options.diseases |= game.diseases;
-                options.climate |= game.climate;
-                options.diet |= game.diet;
+                for layer in LAYERS
+                    .iter()
+                    .filter(|layer| CampaignOptions::GAME.has(layer.name))
+                {
+                    layer.switch(&mut options.rules, true);
+                }
             }
-            "--careers" => options.careers = true,
-            "--trade" => options.trade = true,
-            "--state" => options.state = true,
-            "--justice" => options.justice = true,
-            "--rumors" => options.rumors = true,
-            "--unrest" => options.unrest = true,
-            "--polity" => options.polity = true,
-            "--council" => options.council = true,
-            "--rebellion" => options.rebellion = true,
-            "--diplomacy" => options.diplomacy = true,
-            "--migration" => options.migration = true,
-            "--funerals" => options.funerals = true,
-            "--floods" => options.floods = true,
-            "--spoilage" => options.spoilage = true,
-            "--epidemics" => options.epidemics = true,
-            "--volcano" => options.volcano = true,
-            "--fire" => options.fire = true,
-            "--damage" => options.damage = true,
-            "--aftermath" => options.aftermath = true,
             "--series" => options.series = true,
             "--stats" => options.stats = true,
-            "--economy" => options.economy = true,
-            "--traits" => options.traits = true,
-            "--era-rules" => options.era_rules = true,
             "--era-bundle" => {
                 options.era_bundle = Some(value()?);
-                options.era_rules = true;
+                options.rules.era_rules = true;
             }
             // Without the layer it prints the same history figures, as a baseline.
             "--era-json" => options.era_json = true,
-            "--codes" => options.codes = true,
-            "--discoveries" => options.discoveries = true,
-            "--later-eras" => options.later_eras = true,
-            "--letters" => options.letters = true,
-            "--politics" => options.politics = true,
-            "--learned-health" => options.learned_health = true,
-            "--treasury" => options.treasury = true,
-            "--posito" => options.posito = true,
-            "--hamlets" => options.hamlets = true,
-            "--building" => options.building = true,
-            "--husbandry" => options.husbandry = true,
-            "--wounds" => options.wounds = true,
-            "--largesse" => options.largesse = true,
-            "--charters" => options.charters = true,
-            "--districts" => options.districts = true,
-            "--empty-hamlets" => options.empty_hamlets = true,
-            "--indexation" => options.indexation = true,
-            "--ecology" => options.ecology = true,
-            "--mint" => options.mint = true,
-            "--price-signal" => options.price_signal = true,
-            "--diseases" => options.diseases = true,
-            "--climate" => options.climate = true,
-            "--diet" => options.diet = true,
-            "--credit" => options.credit = true,
-            "--choices" => options.choices = true,
             "--live" => {
                 let lives = value()?
                     .parse::<usize>()
@@ -298,9 +122,6 @@ fn options() -> Result<Option<Options>, String> {
                     .filter(|n| (1..=64).contains(n));
                 options.live = Some(lives.ok_or("--live expects 1 to 64 lives")?);
             }
-            "--necessity" => options.necessity = true,
-            "--land" => options.land = true,
-            "--offices" => options.offices = true,
             "--stories" => options.stories = true,
             "--scene" => options.scene = true,
             "--tree" => {
@@ -318,7 +139,9 @@ fn options() -> Result<Option<Options>, String> {
             }
             "--load" => options.load = Some(value()?),
             "--record" => options.record = Some(value()?),
-            _ => return Err(format!("Argumento desconocido: {arg}.")),
+            _ => rule_named(&arg)
+                .ok_or_else(|| format!("Argumento desconocido: {arg}."))?
+                .switch(&mut options.rules, true),
         }
     }
     if !(5..=65_536).contains(&options.founders) || options.years > 200 {
@@ -644,61 +467,15 @@ fn print_economy(campaign: &strata_sim::campaign::Campaign) {
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let Some(options) = options()? else {
         println!("{USAGE}");
+        let flags: Vec<String> = LAYERS
+            .iter()
+            .map(|layer| format!("--{}", layer.name.replace('_', "-")))
+            .collect();
+        println!("reglas: {}", flags.join(" "));
         return Ok(());
     };
     let loaded = options.load.is_some();
-    let layers = CampaignOptions {
-        careers: options.careers,
-        trade: options.trade,
-        state: options.state,
-        justice: options.justice,
-        rumors: options.rumors,
-        unrest: options.unrest,
-        polity: options.polity,
-        council: options.council,
-        rebellion: options.rebellion,
-        diplomacy: options.diplomacy,
-        migration: options.migration,
-        funerals: options.funerals,
-        floods: options.floods,
-        spoilage: options.spoilage,
-        epidemics: options.epidemics,
-        volcano: options.volcano,
-        fire: options.fire,
-        damage: options.damage,
-        aftermath: options.aftermath,
-        economy: options.economy,
-        traits: options.traits,
-        era_rules: options.era_rules,
-        codes: options.codes,
-        discoveries: options.discoveries,
-        land: options.land,
-        offices: options.offices,
-        later_eras: options.later_eras,
-        letters: options.letters,
-        politics: options.politics,
-        learned_health: options.learned_health,
-        treasury: options.treasury,
-        posito: options.posito,
-        hamlets: options.hamlets,
-        building: options.building,
-        husbandry: options.husbandry,
-        wounds: options.wounds,
-        largesse: options.largesse,
-        charters: options.charters,
-        districts: options.districts,
-        empty_hamlets: options.empty_hamlets,
-        indexation: options.indexation,
-        ecology: options.ecology,
-        mint: options.mint,
-        price_signal: options.price_signal,
-        diseases: options.diseases,
-        climate: options.climate,
-        diet: options.diet,
-        credit: options.credit,
-        choices: options.choices,
-        necessity: options.necessity,
-    };
+    let layers = options.rules;
     if let Some(count) = options.live {
         if !layers.choices || loaded || options.record.is_some() {
             return Err("--live va con --choices, y no con --load ni --record.".into());
@@ -771,7 +548,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             campaign.knowledge(),
             world.score()
         );
-        if options.careers || campaign.careers_enabled() {
+        if options.rules.careers || campaign.careers_enabled() {
             print_careers(campaign);
         }
         if campaign.trade_enabled() {
