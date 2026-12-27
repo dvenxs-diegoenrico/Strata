@@ -88,7 +88,7 @@ impl Campaign {
             MARRY => {
                 let cause = chosen.then(|| {
                     let text = format!("{name} decidió casarse con {peer}.");
-                    self.told(world, &[person], text)
+                    self.told(world, &[person], None, text)
                 });
                 // The groom moves first, as in any other wedding.
                 let (groom, bride) = if world.people[person].female {
@@ -103,7 +103,7 @@ impl Campaign {
                 self.moments.waits.extend([(person, until), (other, until)]);
                 if chosen {
                     let text = format!("{name} prefirió esperar antes de casarse con {peer}.");
-                    self.told(world, &[person, other], text);
+                    self.told(world, &[person, other], None, text);
                 }
             }
             _ => {
@@ -112,7 +112,7 @@ impl Campaign {
                 let points = rules().matches.refuse_opinion;
                 change_opinion(&mut self.lives[other].opinions, person, points);
                 let text = format!("{name} no quiso casarse con {peer}.");
-                self.told(world, &[person, other], text);
+                self.told(world, &[person, other], None, text);
             }
         }
     }
@@ -127,7 +127,7 @@ impl Campaign {
                     world.people[person].name(person),
                     world.people[other].name(other)
                 );
-                self.told(world, &[person], text);
+                self.told(world, &[person], None, text);
             }
         }
     }

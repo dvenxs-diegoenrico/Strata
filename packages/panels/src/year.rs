@@ -113,7 +113,12 @@ pub fn sheet(world: &World, page: &YearPage, picks: u32) -> Sheet {
                     hambre o la enfermedad, lo decide su carácter.";
         sheet.right.push(Item::Line(text.into(), Tone::Plain));
     } else {
-        sheet.right.push(Item::Heading("El año pasado".into()));
+        let since = if page.whole_year {
+            "El año pasado"
+        } else {
+            "Desde que tomaste su vida"
+        };
+        sheet.right.push(Item::Heading(since.into()));
         for told in &page.last_year {
             sheet.right.push(Item::Line(told.clone(), Tone::Plain));
         }
@@ -386,7 +391,8 @@ mod tests {
             })
             .unwrap();
         world.follow(id).unwrap();
-        world.begin_year(id).unwrap();
+        // The one day before the birthday leaves nothing to plan.
+        assert!(!world.year_due(id));
         world
             .decide(id, strata_sim::campaign::Activity::Rest)
             .unwrap();

@@ -128,10 +128,20 @@ impl Command {
                 .choose_card(person, option)
                 .map(|()| "Decisión tomada. Mira la crónica.".into()),
             Self::Year(person, picks) => crate::year::live(world, person, picks),
-            Self::Answer(person, option) => world.answer(person, option).map(|()| match option {
-                Some(_) => "Decisión tomada. Mira la crónica.".into(),
-                None => format!("{} decidió a su manera.", world.person(person).name(person)),
-            }),
+            Self::Answer(person, option) => {
+                let events = |world: &World| world.campaign().map_or(0, |c| c.events().count());
+                let before = events(world);
+                world.answer(person, option).map(|()| {
+                    // The last thing told is how it ended: a fine comes after the theft.
+                    let ended = world.campaign().and_then(|c| c.events().next_back());
+                    match ended.filter(|_| events(world) > before) {
+                        Some(event) => event.text.clone(),
+                        None => {
+                            format!("{} decidió a su manera.", world.person(person).name(person))
+                        }
+                    }
+                })
+            }
             Self::Delegate(person, kind, on) => world.delegate(person, kind, on).map(|()| {
                 let kind = crate::moment::name(kind);
                 if on {

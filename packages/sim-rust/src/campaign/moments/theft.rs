@@ -67,7 +67,7 @@ impl Campaign {
             world.people[person].name(person),
             world.people[owner].name(owner)
         );
-        self.told(world, &[person, owner], text);
+        self.told(world, &[person, owner], self.present_hunger(person), text);
     }
 
     pub(super) fn theft_stands(&self, world: &World, person: usize, victim: usize) -> bool {
@@ -96,7 +96,7 @@ impl Campaign {
                         EventKind::Choice,
                         Some(world.people[person].town),
                         &[person],
-                        self.lives[person].hunger_cause,
+                        self.present_hunger(person),
                         format!("{name} decidió entrar en la casa de {other}."),
                     )
                 });
@@ -106,7 +106,7 @@ impl Campaign {
             WARN => self.warn(world, person, victim),
             _ if chosen => {
                 let text = format!("{name} pudo robar en la casa de {other} y lo dejó.");
-                self.told(world, &[person], text);
+                self.told(world, &[person], self.present_hunger(person), text);
             }
             _ => {}
         }

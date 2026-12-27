@@ -29,6 +29,8 @@ pub struct YearPage {
     pub left_days: u32,
     /// What the year that ended left; empty on the first page.
     pub last_year: Vec<String>,
+    /// `last_year` tells a whole year, not only since the player took up this life.
+    pub whole_year: bool,
     pub options: Vec<LeaningOption>,
     /// The year is under way; until then its page is due.
     pub begun: bool,
@@ -80,6 +82,7 @@ impl Campaign {
             free_days: year.free * DAYS_PER_WEEK,
             left_days: left * DAYS_PER_WEEK,
             last_year: year.last_year.clone(),
+            whole_year: year.last_whole,
             options,
             begun: year.begun,
         })
@@ -91,8 +94,13 @@ impl Campaign {
         let mut lines = Vec::new();
         let coins = self.homes[self.lives[id].household].coins;
         if coins != start.coins {
+            let since = if year.whole {
+                "hace un año había"
+            } else {
+                "cuando tomaste su vida había"
+            };
             lines.push(format!(
-                "En casa hay {coins} monedas; hace un año había {}.",
+                "En casa hay {coins} monedas; {since} {}.",
                 start.coins
             ));
         }

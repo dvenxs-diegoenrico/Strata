@@ -188,7 +188,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `choices`, layout-2 extra flag 30, command tags 209-212, streams `campaign.choices` and `campaign.seat`): following someone is
   holding their seat. Each birthday opens a page (`World::year_page`, `lean`, `begin_year`) whose leanings fill free weeks with
   activities the person could already do; hungry or ill weeks yield to character. A moment (`World::moment`, `answer`, `delegate`)
-  is a theft out of need or a match: the same dice for everyone, residents answer by character at once, the followed life is asked
+  is a temptation to steal, likelier in need, or a match: the same dice for everyone, residents answer by character at once, the followed life is asked
   before the next day. `World::waiting()` says something is pending: whoever runs the days must check it before each one. With
   everything left to character the history equals one without a seat (tested). **Off in the game and out of `all`** until part 5 of
   `docs/superpowers/specs/2026-12-27-one-world-many-seats-design.md`; the game starts with it under `--decisiones`. Panels in

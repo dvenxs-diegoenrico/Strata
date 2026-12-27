@@ -250,3 +250,59 @@ fn a_refusal_is_held_against_you() {
         assert!(campaign.moments.free_to_match(id, campaign.day + 168));
     }
 }
+
+/// The cause of the last choice told.
+fn cause(world: &World) -> Option<usize> {
+    let campaign = world.campaign.as_ref().unwrap();
+    let mut events = campaign.events.iter().rev();
+    let last = events.find(|event| event.kind == EventKind::Choice);
+    last.unwrap().cause
+}
+
+#[test]
+fn a_choice_is_blamed_on_hunger_only_while_it_lasts() {
+    for hungry in [true, false] {
+        for option in [STEAL, LEAVE, WARN] {
+            let (mut world, thief, victim) = scenario();
+            let life = &mut world.campaign.as_mut().unwrap().lives[thief];
+            // The event of an old hunger stays noted when the person eats again.
+            life.hunger_cause = Some(0);
+            life.hunger = if hungry { 30 } else { 0 };
+            hold(&mut world, thief, victim, false, LEAVE);
+            world.answer(thief, Some(option)).unwrap();
+            assert_eq!(cause(&world), hungry.then_some(0), "{option}");
+        }
+    }
+}
+
+#[test]
+fn hunger_is_no_reason_to_refuse_a_match() {
+    let (mut world, person, _) = scenario();
+    let single = |world: &World, id: usize| world.people[id].partner.is_none();
+    let person = [person]
+        .into_iter()
+        .chain(world.living.iter().copied())
+        .find(|&id| single(&world, id) && world.people[id].age(world.month) >= 18)
+        .unwrap();
+    let other = *world
+        .living
+        .iter()
+        .find(|&&id| {
+            id != person
+                && single(&world, id)
+                && world.people[id].town == world.people[person].town
+                && world.people[id].age(world.month) >= 18
+        })
+        .unwrap();
+    world.follow(person).unwrap();
+    let campaign = world.campaign.as_mut().unwrap();
+    campaign.lives[person].hunger = 30;
+    campaign.lives[person].hunger_cause = Some(0);
+    campaign.moments.waiting.push(Moment {
+        person,
+        usual: MARRY,
+        about: About::Match { other },
+    });
+    world.answer(person, Some(REFUSE)).unwrap();
+    assert_eq!(cause(&world), None);
+}

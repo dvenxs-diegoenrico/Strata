@@ -122,10 +122,15 @@ impl Campaign {
         self.has_seat(person) && !self.delegated(kind)
     }
 
+    /// The hunger this person goes through now; the last one stays noted after they eat again.
+    fn present_hunger(&self, person: usize) -> Option<usize> {
+        let life = &self.lives[person];
+        life.hunger_cause.filter(|_| life.hunger > 0)
+    }
+
     /// Records a choice that harmed nobody.
-    fn told(&mut self, world: &World, who: &[usize], text: String) -> usize {
-        let (person, town) = (who[0], world.people[who[0]].town);
-        let cause = self.lives[person].hunger_cause;
+    fn told(&mut self, world: &World, who: &[usize], cause: Option<usize>, text: String) -> usize {
+        let town = world.people[who[0]].town;
         let event = self.event_add(EventKind::Choice, Some(town), who, cause, text);
         self.moments.harmless.insert(event);
         event

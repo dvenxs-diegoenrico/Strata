@@ -371,3 +371,54 @@ fn coin_is_conserved_through_ten_planned_years() {
         }
     }
 }
+
+#[test]
+fn a_year_with_nothing_to_choose_is_not_waited_for() {
+    let mut world = game(3, 0, ON);
+    let infant = birthday(&mut world, |world, id| {
+        world.person(id).age(world.month()) < 2
+    });
+    for _ in 0..2 * DAYS {
+        assert!(!world.year_due(infant), "{:?}", world.year_page(infant));
+        let page = world.year_page(infant).unwrap();
+        assert!(page.begun);
+        world.advance_day();
+        if world.person(infant).died.is_some() {
+            return;
+        }
+    }
+}
+
+#[test]
+fn the_first_summary_says_since_when() {
+    for whole in [false, true] {
+        let mut world = game(3, 0, ON);
+        let id = birthday(&mut world, |world, id| {
+            (25..40).contains(&world.person(id).age(world.month()))
+        });
+        if !whole {
+            // Someone else for a while, and back two months later.
+            for _ in 0..56 {
+                world.advance_day();
+            }
+            let other = world.residents(0).find(|&other| other != id).unwrap();
+            world.follow(other).unwrap();
+            world.follow(id).unwrap();
+        }
+        world.begin_year(id).unwrap();
+        for _ in 0..DAYS {
+            world.advance_day();
+            if world.year_due(id) {
+                break;
+            }
+        }
+        let page = world.year_page(id).unwrap();
+        assert_eq!(page.whole_year, whole);
+        let coins = page
+            .last_year
+            .iter()
+            .find(|line| line.contains("En casa hay"));
+        let since = ["cuando tomaste su vida había", "hace un año había"][usize::from(whole)];
+        assert!(coins.unwrap().contains(since), "{coins:?}");
+    }
+}

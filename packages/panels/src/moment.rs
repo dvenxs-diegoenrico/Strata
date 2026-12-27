@@ -126,4 +126,19 @@ mod tests {
         assert!(view.run(&mut world, back));
         assert!(!world.campaign().unwrap().delegated(MomentKind::Match));
     }
+
+    #[test]
+    fn an_answer_says_what_came_of_it() {
+        for (option, word) in [
+            (0, "se casaron"),
+            (1, "prefirió esperar"),
+            (2, "no quiso casarse"),
+        ] {
+            let (mut world, id) = asked();
+            let told = Command::Answer(id, Some(option)).run(&mut world).unwrap();
+            let last = world.campaign().unwrap().events().next_back().unwrap();
+            assert_eq!(told, last.text);
+            assert!(told.contains(word) || option == 0, "{told}");
+        }
+    }
 }

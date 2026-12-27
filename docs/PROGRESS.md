@@ -10,7 +10,7 @@ Parte 1 de «un mundo, muchos asientos» (`docs/superpowers/specs/2026-12-27-one
   días libres del siguiente (los que no debe a su edad, a su trabajo y a sus hijos pequeños). Lo que marcas llena semanas con
   actividades que esa persona ya podía hacer; el resto, y las semanas de hambre o enfermedad, las decide su carácter. Los
   residentes no planean: siguen igual.
-- **Los momentos** (`campaign/moments.rs`, `data/people/moments.json`): robar por necesidad y casarse. Tienta la misma tirada a
+- **Los momentos** (`campaign/moments.rs`, `data/people/moments.json`): una tentación de robar (más probable con hambre o pobreza) y casarse. Tienta la misma tirada a
   todos; el escrúpulo decide por los demás y tú por la vida que sigues. Un residente también puede avisar a quien iba a ser
   robado, aplazar una boda o rechazarla. Se puede dejar un tipo de momento al carácter, una vez o siempre.
 - **En el juego**: `cargo strata jugar -- --decisiones`. Los días se paran en cada cumpleaños y en cada momento, a cualquier
@@ -60,6 +60,12 @@ Con 24 semillas, diferencias de dos finales están dentro del azar; no hay seña
 **Decisiones.** (1) El momento de boda lo decide uno de los dos, al azar; si el otro ya dijo que no, no se te ofrece. (2) Con
 todo dejado al carácter la historia es idéntica a la de nadie en el asiento (hay prueba). (3) «Ir a la decisión» se para también
 en cumpleaños y momentos: antes los pasaba de largo.
+(4) Un año en el que no cabe nada que elegir (un niño muy pequeño, o seguir a alguien días antes de su cumpleaños) empieza solo.
+(5) Un robo o un aviso solo se achaca al hambre si se pasa hambre ese día; una boda, nunca.
+
+**Pendiente (menor).** Si dejas una página cerrada y empiezas otra partida, esta abre en pausa. En tableta no hay botón de
+seguir los días: tras cerrar la página hace falta teclado. Si enviudas y te casas en el mismo año, el resumen no cuenta la
+muerte del primer cónyuge.
 
 **Siguiente.** Lo que decida Diego sobre amistades y ascensos; después, parte 2 del diseño (personas). La capa sigue apagada en
 `GAME` y `ALL` hasta la parte 5.

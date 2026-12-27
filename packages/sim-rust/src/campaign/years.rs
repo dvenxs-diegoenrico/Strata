@@ -37,7 +37,10 @@ pub(super) struct Year {
     pace: [u32; 2],
     credit: u32,
     start: Start,
+    /// It began on a birthday, not when the player took up this life halfway.
+    whole: bool,
     last_year: Vec<String>,
+    last_whole: bool,
 }
 
 /// How the year began, to tell at its end what changed, and the bad weeks counted since.
@@ -81,17 +84,22 @@ impl Campaign {
         YEAR_TURNS.saturating_sub(owed).max(rules.least_free_weeks)
     }
 
-    fn open_year(&mut self, world: &World, person: usize, last_year: Vec<String>) {
+    fn open_year(&mut self, world: &World, person: usize, last: (Vec<String>, bool)) {
         let since = (world.month as i32 - world.people[person].born).rem_euclid(12) as u32;
         let end = ((world.month + 12 - since) * DAYS_PER_MONTH).min(self.end_day());
         let turns = self.turns_until(person, end);
         // A year taken up halfway has its share of the free weeks.
         let free = (self.free_weeks(world, person) * turns).div_ceil(YEAR_TURNS);
+        // A year with no room for anything the player could pick begins on its own.
+        let stage = life().stage(world.people[person].age(world.month));
+        let room = rules().leanings.iter().any(|leaning| {
+            leaning.weeks <= free.min(turns) && verbs()[leaning.activity() as usize].allows(stage)
+        });
         self.year = Some(Box::new(Year {
             person,
             end,
             free,
-            begun: false,
+            begun: !room,
             chosen: [false; LEANINGS],
             ahead: [0; LEANINGS],
             lived: [0; LEANINGS],
@@ -104,14 +112,16 @@ impl Campaign {
                 hungry: 0,
                 ill: 0,
             },
-            last_year,
+            whole: since == 0 && self.day.is_multiple_of(DAYS_PER_MONTH),
+            last_year: last.0,
+            last_whole: last.1,
         }));
     }
 
     /// The player takes up `person`'s life: whatever was planned for another is dropped.
     pub(super) fn first_year(&mut self, world: &World, person: usize) {
         if self.choices_on {
-            self.open_year(world, person, Vec::new());
+            self.open_year(world, person, (Vec::new(), true));
         }
     }
 
@@ -125,7 +135,7 @@ impl Campaign {
             let (lived, lost): (u32, u32) = (year.lived.iter().sum(), year.ahead.iter().sum());
             self.moments.totals.planned_weeks += lived + lost;
             self.moments.totals.lost_weeks += lost;
-            let told = self.year_told(world, year);
+            let told = (self.year_told(world, year), year.whole);
             self.open_year(world, person, told);
         }
     }
