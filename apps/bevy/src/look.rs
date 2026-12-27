@@ -40,8 +40,10 @@ pub struct LookPlugin;
 impl Plugin for LookPlugin {
     fn build(&self, app: &mut App) {
         embedded_asset!(app, "shaders/toon.wesl");
+        embedded_asset!(app, "shaders/mark.wesl");
         app.add_plugins((
             MaterialPlugin::<ToonMaterial>::default(),
+            MaterialPlugin::<MarkMaterial>::default(),
             mirror::MirrorPlugin,
             crate::sky::SkyPlugin,
         ))
@@ -111,6 +113,33 @@ pub struct ToonMaterial {
 impl Material for ToonMaterial {
     fn fragment_shader() -> ShaderRef {
         "embedded://strata_bevy/shaders/toon.wesl".into()
+    }
+}
+
+/// Flat, see-through paint for the tile marks of the planner. Bevy's own `StandardMaterial`
+/// shader keeps a texture in a `let`, which Safari's WebGPU refuses, so the marks use this one.
+#[derive(Asset, TypePath, AsBindGroup, Clone, Debug)]
+pub struct MarkMaterial {
+    /// Linear color with alpha.
+    #[uniform(0)]
+    pub color: Vec4,
+}
+
+impl MarkMaterial {
+    pub fn new(color: Color) -> Self {
+        Self {
+            color: Vec4::from_array(color.to_linear().to_f32_array()),
+        }
+    }
+}
+
+impl Material for MarkMaterial {
+    fn fragment_shader() -> ShaderRef {
+        "embedded://strata_bevy/shaders/mark.wesl".into()
+    }
+
+    fn alpha_mode(&self) -> AlphaMode {
+        AlphaMode::Blend
     }
 }
 

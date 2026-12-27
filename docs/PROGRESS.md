@@ -1,5 +1,16 @@
 # STRATA — progress log
 
+## Repaso de las ramas: lo que faltaba en `main` (2026-12-27)
+
+Entran la tarjeta de la vista previa, los materiales, el cielo y el espejo del mar (`claude/practical-lovelace-hmpmwu`) y la
+nota sobre la alfabetización. De `strata/ipad-web` se traen a mano las tres cosas que `main` no tenía: las marcas del
+planificador usan `MarkMaterial` (Safari rechaza el sombreador de `StandardMaterial`), un arrastre que empieza en un panel no
+gira la cámara, y el perfil `web` usa LTO `thin`. Sus otros arreglos (puntería y tamaño en pantallas densas) ya estaban.
+
+**Fuera, a propósito.** `claude/trusting-thompson-k0l9aw` (moneda y clima encendidos): falla la prueba M2 de tamaños de
+pueblo, 15 de 24 semillas contra 17, y espera a Diego. `strata/land` (`arable`): nació antes de unas 120 entregas de `main` y
+habría que rehacerla. Las demás ramas sin fusionar son versiones antiguas de trabajo que ya está aquí por otro camino.
+
 ## Por qué baja la alfabetización con `indexation`: no baja nadie, hay más gente
 
 **Pregunta de Diego.** Con la moneda por cabeza la alfabetización era la única cifra que empeoraba (431 → 389 ‰ de
