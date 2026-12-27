@@ -111,6 +111,16 @@ and age take days too. When the free days are gone, more of one thing means less
 - Each says what it helps and what it costs. Days are the price.
 - The list changes with your life: age, what the town has (a school, a harbor, a guild), who you know, the era.
 
+### Realistic, not a wish list
+Diego, 2026-12-27: it must stay realistic, "not exactly like BitLife, where you can do a lot of unrealistic things in one
+life". So:
+- You can only choose what a resident in your place could do: your age, body, coin, skill, town, era and who you know
+  decide it. What is out of reach is shown with the reason when it is close, and not shown at all when it is absurd.
+- Things take the time they take. A trade is learned over years; nobody masters three.
+- Doors close. A late start, a bad name, a poor home or an illness narrow a life, and some never open again.
+- Most lives are modest. A smith who raised four children and buried two is a full life, and the game tells it as one.
+- The game never makes up an event, a windfall or a coincidence to keep you entertained.
+
 ### From the cradle
 | Age | What you choose |
 |---|---|
