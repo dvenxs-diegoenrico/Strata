@@ -12,8 +12,8 @@
 //! shows the start menu and `--inicio si` the guide's welcome. Without `--captura` the game opens
 //! on the start menu.
 //! `--decisiones` starts games where the life you follow plans each year and is asked when it is
-//! tempted or could marry (off by default); with it a capture's `--panel` also takes `anio` and
-//! `momento`.
+//! tempted, could marry, or a seat of its trade is to be filled (off by default); with it a
+//! capture's `--panel` also takes `anio`, `momento` and `ascenso`.
 //! It exits with code 3 when the frame comes out nearly blank, which is how a shader that failed
 //! to compile shows up (the CI runs it on Linux with a software GPU).
 use std::path::PathBuf;
@@ -131,6 +131,7 @@ impl LabShot {
 enum Ask {
     Year,
     Moment,
+    Promotion,
 }
 
 fn main() -> AppExit {
@@ -140,7 +141,7 @@ fn main() -> AppExit {
     let choices = args.len() < given;
     let capture = match capture_from_args(args) {
         Ok(Some(capture)) if capture.ask.is_some() && !choices => {
-            eprintln!("Strata: --panel anio y momento van con --decisiones");
+            eprintln!("Strata: --panel anio, momento y ascenso van con --decisiones");
             std::process::exit(2);
         }
         Ok(capture) => capture,
@@ -259,6 +260,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                 target.ask = match value.as_str() {
                     "anio" => Some(Ask::Year),
                     "momento" => Some(Ask::Moment),
+                    "ascenso" => Some(Ask::Promotion),
                     _ => None,
                 };
                 if target.ask.is_some() {
@@ -652,10 +654,36 @@ fn live_until(sim: &mut Sim, ask: Ask) {
         return;
     };
     let _ = Command::Follow(id).run(sim.world_mut());
+    if ask == Ask::Promotion {
+        // Whoever leads a trade gives its seats: once the founders have theirs, follow one.
+        sim.skip_days(40);
+        if let Some(id) = leader(sim.world()) {
+            let _ = Command::Follow(id).run(sim.world_mut());
+            return live_as(sim, ask, id);
+        }
+    }
+    live_as(sim, ask, id);
+}
+
+/// The first of those who rank highest in their trade, with years ahead.
+fn leader(world: &strata_sim::demo_world::World) -> Option<usize> {
+    let campaign = world.campaign()?;
+    world
+        .residents(0)
+        .filter(|&id| world.person(id).age(world.month()) < 45)
+        .max_by_key(|&id| {
+            let rank = campaign.job(id).map_or(0, |job| job.rank);
+            (rank, std::cmp::Reverse(id))
+        })
+}
+
+fn live_as(sim: &mut Sim, ask: Ask, id: usize) {
     let mut years = 0;
     while sim.world().person(id).died.is_none() && years < 60 {
         if sim.world().moment(id).is_some() {
-            if ask == Ask::Moment {
+            let promotion =
+                sim.world().moment_kind(id) == Some(strata_sim::campaign::MomentKind::Promotion);
+            if ask == Ask::Moment || ask == Ask::Promotion && promotion {
                 return;
             }
             let _ = Command::Answer(id, None).run(sim.world_mut());

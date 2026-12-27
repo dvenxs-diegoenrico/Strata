@@ -20,6 +20,8 @@ pub const FOUNDERS: u32 = 1_100;
 fn new_world(seed: u32, difficulty: Difficulty, choices: bool) -> World {
     let options = CampaignOptions {
         choices,
+        // On trial together: who rises in a trade is one of the things people decide.
+        promotions: choices,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);
@@ -45,7 +47,7 @@ impl Sim {
         Self::with_choices(seed, false)
     }
 
-    /// The same, saying whether the followed life decides (the `choices` rules).
+    /// The same, saying whether the followed life decides (the `choices` and `promotions` rules).
     pub fn with_choices(seed: u32, choices: bool) -> Self {
         Self {
             world: new_world(seed, Difficulty::Gentle, choices),
