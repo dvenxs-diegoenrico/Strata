@@ -36,7 +36,7 @@ macro_rules! layer {
 }
 
 /// Every layer, in the order they were built (each only depends on earlier ones).
-pub const LAYERS: [Layer; 46] = [
+pub const LAYERS: [Layer; 47] = [
     layer!("careers", careers, "Oficios con rangos, plazas y caída", []),
     layer!(
         "trade",
@@ -303,6 +303,12 @@ pub const LAYERS: [Layer; 46] = [
         "Ciclos del clima: años de lluvias, años corrientes y años secos que llegan juntos a toda la isla",
         []
     ),
+    layer!(
+        "diet",
+        diet,
+        "Dieta: el pescado, la leche y la carne de cada mesa cambian la salud, los nacimientos y la talla de los hijos",
+        []
+    ),
 ];
 
 impl CampaignOptions {
@@ -352,6 +358,7 @@ impl CampaignOptions {
         price_signal: false,
         diseases: false,
         climate: false,
+        diet: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
@@ -401,6 +408,7 @@ impl CampaignOptions {
         price_signal: false,
         diseases: true,
         climate: true,
+        diet: true,
         codes: true,
     };
 

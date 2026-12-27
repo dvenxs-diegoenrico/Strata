@@ -20,6 +20,7 @@ mod climate;
 mod codes;
 mod council;
 mod damage;
+mod diet;
 mod diplomacy;
 mod discoveries;
 mod discovery_view;
@@ -365,6 +366,8 @@ pub enum EventKind {
     Ecology,
     /// A ruler strikes coin (`mint.rs`).
     Mint,
+    /// A town's tables lose their fish, milk and meat, or get them back (`diet.rs`).
+    Diet,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -556,6 +559,8 @@ pub struct Campaign {
     climate_on: bool,
     world_seed: u32,
     climate_event: Option<usize>,
+    /// Diet (`diet.rs`): what each person eats and what it does to them.
+    diet: diet::Diet,
     charter_totals: CharterTotals,
     levy_remit_until: [u32; MAX_TOWNS],
     clouts: [Clout; MAX_TOWNS],
@@ -758,6 +763,7 @@ impl Campaign {
             climate_on: false,
             world_seed: world.seed,
             climate_event: None,
+            diet: diet::Diet::default(),
             charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],
             seats: [None; MAX_TOWNS],
@@ -1147,6 +1153,7 @@ impl Campaign {
             self.monthly_spoilage();
             self.monthly_posito(world);
             self.monthly_ecology(world);
+            self.monthly_diet(world);
             self.families(world);
             self.guardians(world);
             self.monthly_careers(world);
@@ -1259,6 +1266,7 @@ impl Campaign {
         let mut pay_workers = [0; MAX_TOWNS];
         let mut pay = Vec::with_capacity(world.living.len());
         self.rations.resize(self.lives.len(), 0);
+        self.diet.morning(self.lives.len());
         for &id in &world.living {
             let person = &world.people[id];
             let life = &self.lives[id];
@@ -1271,7 +1279,10 @@ impl Campaign {
             };
             workers[person.town] += weight;
             // Rank moves a worker's share of the wage pool, never the pool or the harvest.
-            let share = weight * self.wage_permille(id) / 1_000;
+            // So does the body a childhood left (diet rules).
+            let share = self
+                .diet
+                .strength(id, age, weight * self.wage_permille(id) / 1_000);
             pay_workers[person.town] += share;
             pay.push(share);
             self.rations[id] = (stage.ration_permille / 100).max(1);
@@ -1421,6 +1432,7 @@ impl Campaign {
                 let resident = &mut self.lives[id];
                 if fish_left[home.town] >= need {
                     fish_left[home.town] -= need;
+                    self.diet.ate_fish(id, need);
                     market.daily.fish_served += need;
                     market.month.fish_served += need;
                     resident.received_ration = false;
@@ -1492,6 +1504,8 @@ impl Campaign {
                         market.daily.distributed += need;
                     }
                     market.grain -= need;
+                    let coins = can_buy.then_some(home.coins);
+                    self.diet.ate_bread(id, home.town, need, coins);
                     resident.hunger = resident.hunger.saturating_sub(5);
                     if resident.hunger == 0 {
                         resident.unfed_no_grain = 0;

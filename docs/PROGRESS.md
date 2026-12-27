@@ -1,5 +1,50 @@
 # STRATA — progress log
 
+## Dieta: lo que se come cambia la salud y la talla (capa `diet`, bandera 28)
+
+**Por qué.** Cuarto y último paso del modelo biológico pedido por el usuario (DESIGN §4.1). Toda ración era la misma
+comida: pescado, queso y pan solo quitaban el hambre.
+
+**Construido** (`campaign/diet.rs`, `data/world/diet.json`, opción `diet`, bandera 28, suceso `Diet`; activa en el juego y en
+`all`; sin dados y sin mover grano ni monedas):
+- Cada persona guarda qué parte de su comida es animal (pescado, leche, huevos, carne), en media de un año. El pescado se
+  reparte como antes; la mesa de los rebaños es para quien compra su pan y tiene algo de dinero, así que el pobre vive de
+  pan. El niño de pecho come lo que come su madre.
+- Alrededor de un punto medio neutro, la dieta mueve las enfermedades y las muertes de menores de cinco años (hasta un
+  25 %), la vejez (10 %) y los nacimientos (8 %).
+- La infancia queda en el cuerpo: la dieta media y los meses de hambre hasta los 18 fijan la talla (±60 mm) y la parte
+  del salario que cobra de adulto (±8 %).
+- La rotación, los abonos, la electricidad y la biotecnología ponen más leche y carne en la mesa.
+- El pueblo sabe cuándo su mesa se queda en pan y cuándo vuelve; si hay veda, la veda es la causa. La ficha de la persona
+  seguida dice qué come y cuánto mide; `strata-report` añade una sección «Dieta».
+
+**Lo que se ve.** Buena mesa en la isla joven y vacía, un valle hacia los años 60-100, cuando se llena, y recuperación con
+las eras tardías. Los que nacen en el valle son más bajos que los de los primeros decenios.
+
+**Medido** (`all` sin y con dieta; `docs/audit/game_map_diet_200y_2026-12-27.*`, determinismo idéntico en dos pasadas):
+
+| | Juego, 200 años (24 semillas) | Juego, 100 años (100) | Mapa original, 100 años (48) |
+|---|---|---|---|
+| Continuidad (‰) | 875 → 875 | 650 → 660 | 563 → 583 |
+| Guerra civil (‰) | 0 → 83 | 90 → 80 | 167 → 63 |
+| Hambruna (‰) | 83 → 0 | 120 → 60 | 125 → 188 |
+| Población (mediana) | 2908 → 2888 | 2619 → 2629 | 2405 → 2471 |
+| Muertes por hambre (mediana) | 610 → 650 | 499 → 510 | 531 → 563 |
+
+La isla queda equilibrada: los finales se mueven en ambos sentidos (a 200 años, 83 ‰ son dos semillas).
+
+**Un fallo que cazaron las pruebas.** En la primera versión el cuerpo cambiaba el trabajo, y con él la cosecha. En el mapa
+original, casi sin caladeros, todos vivían de pan, se trabajaba un 8 % menos y la isla caía en una espiral de hambre
+(mediana 2405 → 1487, 7 de 48 semillas hundidas). Las auditorías del mapa del juego no lo vieron. Ahora el cuerpo mueve la
+parte del salario, como el rango, y nunca la cosecha; y un pueblo con poco mar tiene más animales (`inlandPermille`).
+
+**Encontrado.** Los rebaños dan el 0,2 % de la comida, no el 2 % que dice `husbandry.rs`: su grano se rebajó para no mover la
+cosecha. En la mesa cuentan por diez (`herdTable`), como si los pocos animales que se ven fueran todos los del pueblo; el
+grano no cambia.
+
+**Partida congelada:** `game_diet.save` (año 21). **El modelo biológico pedido queda completo:** ecología, enfermedades, clima y
+dieta.
+
 ## Perros y gatos que andan, ritmos propios y ventanas que se encienden una a una (2026-12-27)
 
 **Por qué.** Seguir puliendo modelos y animaciones. Solo cambia la vista: ni reglas, ni dados, ni partidas guardadas.
