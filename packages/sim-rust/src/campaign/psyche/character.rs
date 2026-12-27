@@ -1,5 +1,8 @@
 //! Character: what a temperament makes of a person at birth, and how much life can still bend it.
-use super::rules::{rules, Source};
+use super::appraise::Appraised;
+use super::reach::Role;
+use super::rules::{rules, Candidate, Source};
+use super::*;
 
 /// The character of someone born with these traits, values and genes. No dice: a function of them.
 pub(super) fn birth_character(traits: &[u8; 7], values: &[u8; 10], genes: &[u8; 7]) -> [u8; 12] {
@@ -20,8 +23,6 @@ pub(super) fn birth_character(traits: &[u8; 7], values: &[u8; 10], genes: &[u8; 
 }
 
 /// How much of a blow stays in the character at this age, in percent.
-// Task 4 of the plan (memories that bend a character) is its first caller.
-#[cfg_attr(not(test), expect(dead_code))]
 pub(super) fn plasticity(age_years: u32) -> u32 {
     let points = &rules().plasticity;
     let after = points.partition_point(|point| point[0] <= age_years);
@@ -32,9 +33,120 @@ pub(super) fn plasticity(age_years: u32) -> u32 {
     (from * (to_age - age_years) + to * (age_years - from_age)) / (to_age - from_age)
 }
 
+/// A disposition that has gone far from where it was born.
+pub(super) struct Turn {
+    person: usize,
+    disposition: Disposition,
+    grown: bool,
+    cause: usize,
+}
+
+impl Mind {
+    /// What a memory of this weight does to the character of whoever has just formed it, having
+    /// lived `times` of its kind.
+    pub(super) fn bend(
+        &mut self,
+        kind: EventKind,
+        role: Role,
+        judgement: &Appraised,
+        weight: u8,
+        times: u8,
+        age: u32,
+    ) {
+        let bends = &rules().bends;
+        let proud = self.character[Disposition::Pride as usize] >= bends.proud_from;
+        // Percents of what the rows say per 100 of weight.
+        let mut pulls = [0_i64; 12];
+        for row in &bends.rows {
+            let fits = (row.feel.is_empty() || row.feel.contains(&judgement.feeling))
+                && (row.blame.is_empty()
+                    || row.blame.iter().any(|&who| names(who, judgement.blame)))
+                && row.kind.is_none_or(|of| of == kind)
+                && row.before.is_none_or(|before| age < before);
+            if !fits {
+                continue;
+            }
+            let mut add = |pull: &[(Disposition, i32)], share: u32| {
+                for &(disposition, per_100) in pull {
+                    pulls[disposition as usize] += i64::from(per_100) * i64::from(share);
+                }
+            };
+            match &row.proud {
+                Some((share, besides)) if proud => {
+                    add(&row.bend, *share);
+                    add(besides, 100);
+                }
+                _ if times >= bends.hardened_after && !row.hardened.is_empty() => {
+                    add(&row.hardened, 100);
+                }
+                _ => add(&row.bend, 100),
+            }
+        }
+        if !role.is_close() {
+            // As with the faith a judgement touches at once (`take`): what befalls strangers and
+            // friends does not move it.
+            pulls[Disposition::Devotion as usize] = 0;
+            pulls[Disposition::Doubt as usize] = 0;
+        }
+        let depth = i64::from(weight) * i64::from(plasticity(age));
+        for (level, pull) in self.character.iter_mut().zip(pulls) {
+            // To the nearest whole: cut short, a light memory would never bend an adult.
+            let moved = (pull * depth + (pull * depth).signum() * 500_000) / 1_000_000;
+            *level = (i64::from(*level) + moved).clamp(0, 255) as u8;
+        }
+    }
+
+    /// Notes each disposition that stands far from birth for the first time on that side.
+    pub(super) fn mark(&mut self, person: usize, cause: usize, turns: &mut Vec<Turn>) {
+        let from = rules().marked.from;
+        for disposition in Disposition::ALL {
+            let i = disposition as usize;
+            let (born, now) = (self.born[i], self.character[i]);
+            let grown = now > born;
+            let bit = 1 << (2 * i + usize::from(!grown));
+            if now.abs_diff(born) >= from && self.told & bit == 0 {
+                self.told |= bit;
+                turns.push(Turn {
+                    person,
+                    disposition,
+                    grown,
+                    cause,
+                });
+            }
+        }
+    }
+}
+
+impl Campaign {
+    /// A marked change of character goes into the chronicle, with what brought it.
+    pub(super) fn tell_turn(&mut self, world: &World, turn: &Turn) {
+        let person = &world.people[turn.person];
+        let words = &rules().marked.words[turn.disposition as usize];
+        let word = &words[usize::from(!turn.grown)][usize::from(person.female)];
+        self.event_add(
+            EventKind::Feeling,
+            Some(person.town),
+            &[turn.person],
+            Some(turn.cause),
+            format!("{} se ha vuelto {word}.", person.name(turn.person)),
+        );
+    }
+}
+
+/// Whether the data's word for someone is who this person holds answerable.
+fn names(who: Candidate, blame: Blame) -> bool {
+    match blame {
+        Blame::Myself => who == Candidate::Myself,
+        Blame::Person(_) => who == Candidate::Person,
+        Blame::Group => who == Candidate::Group,
+        Blame::Ruler => who == Candidate::Ruler,
+        Blame::God => who == Candidate::God,
+        Blame::Nobody => who == Candidate::Nobody,
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::super::Disposition;
     use super::*;
 
     const TRAITS: [u8; 7] = [50; 7];
@@ -76,6 +188,10 @@ mod tests {
         let character = birth_character(&anxious, &VALUES, &GENES);
         assert_eq!(of(character, Disposition::Resilience), 0);
         assert_eq!(of(character, Disposition::SelfEsteem), 0);
+        let mut careful = TRAITS;
+        careful[1] = 255;
+        let character = birth_character(&careful, &VALUES, &GENES);
+        assert_eq!(of(character, Disposition::Discipline), 255);
     }
 
     #[test]

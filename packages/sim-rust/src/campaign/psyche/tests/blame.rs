@@ -36,12 +36,15 @@ fn the_same_blow_lands_differently() {
 #[test]
 fn god_is_accepted_by_the_devout_and_held_at_fault_by_the_doubting() {
     for (doubt, feeling, devotion_after, doubt_after) in [
+        // At once 1 of devotion or 3 of doubt; and the memory of 160, at thirty, 1 more of
+        // devotion, or 6 of doubt and 19 less of devotion.
         (200, Feeling::Grief, 202, 200),
-        (201, Feeling::Anger, 200, 204),
+        (201, Feeling::Anger, 181, 210),
     ] {
         let mut world = island(1_100);
         let dead = neighbours(&world, 0, 1)[0];
         let widow = housemate(&world, dead);
+        aged(&mut world, widow, 30);
         make(&mut world, widow, Disposition::Devotion, 200);
         make(&mut world, widow, Disposition::Doubt, doubt);
         dies(&mut world, dead, DeathCause::OldAge, None);

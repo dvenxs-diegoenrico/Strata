@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 mod appraisals;
+mod memories;
 pub(super) use appraisals::{Blow, Candidate, Entry, Subject};
 
 const GENES: usize = 7;
@@ -22,6 +23,9 @@ struct Raw {
     character: RawCharacter,
     appraisal: appraisals::RawTuning,
     appraisals: Vec<appraisals::RawEntry>,
+    memory: memories::RawMemory,
+    bends: memories::RawBends,
+    marked: memories::RawMarked,
 }
 
 #[derive(Deserialize)]
@@ -56,6 +60,9 @@ pub(super) struct Rules {
     pub(super) plasticity: Vec<[u32; 2]>,
     pub(super) appraisal: appraisals::Tuning,
     pub(super) appraisals: Vec<Entry>,
+    pub(super) memory: memories::Keeping,
+    pub(super) bends: memories::Bends,
+    pub(super) marked: memories::Marked,
 }
 
 pub(super) fn rules() -> &'static Rules {
@@ -100,6 +107,9 @@ fn parse(text: &str) -> Result<Rules, String> {
         plasticity,
         appraisal: appraisals::tuning(&raw.appraisal)?,
         appraisals: appraisals::entries(raw.appraisals)?,
+        memory: memories::keeping(&raw.memory)?,
+        bends: memories::bends(raw.bends)?,
+        marked: memories::marked(raw.marked)?,
     })
 }
 
@@ -206,6 +216,33 @@ mod tests {
                 "\"ease\": { \"feel\": \"grief\"",
                 "\"ease\": { \"feel\": \"sorrow\"",
                 "appraisals.Funeral.reach.subject.ease",
+            ),
+            ("\"most\": 12", "\"most\": 0", "memory.most"),
+            (
+                "\"woundPercent\": 50",
+                "\"woundPercent\": 150",
+                "memory.woundPercent",
+            ),
+            (
+                "\"feel\": [\"guilt\"]",
+                "\"feel\": [\"regret\"]",
+                "bends.rows[",
+            ),
+            (
+                "\"kind\": \"Hunger\", \"before\"",
+                "\"kind\": \"Thirst\", \"before\"",
+                "no such kind of event as Thirst",
+            ),
+            ("\"share\": 50", "\"share\": 150", "proud.share"),
+            (
+                "\"more\": [\"más ambicioso\"",
+                "\"most\": [\"más ambicioso\"",
+                "most",
+            ),
+            (
+                "\"ambition\": { \"more\"",
+                "\"drive\": { \"more\"",
+                "marked.words.ambition",
             ),
         ] {
             assert!(TEXT.contains(from), "{from}");

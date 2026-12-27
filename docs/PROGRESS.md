@@ -1,5 +1,29 @@
 # STRATA — progress log
 
+## La mente recuerda (capa `psyche`, apagada; pieza 1, tarea 4) (2026-12-27)
+
+**Construido** (`campaign/psyche/memory.rs`, `character.rs`; datos en `data/people/psyche.json`: `memory`, `bends`, `marked`).
+- **Recuerdos**: hasta 12 por persona. Se borran despacio, se renuevan si se repite lo mismo, y los más fuertes de la niñez no se
+  borran nunca. Una herida vieja vuelve a doler cuando lo mismo golpea al pueblo.
+- **Motivos**: culpar o agradecer a alguien mueve la opinión que se tiene de esa persona y guarda por qué
+  (`Campaign::opinion_reason`). Mientras se recuerda, esa opinión no se borra.
+- **El carácter cambia** con cada recuerdo nuevo, más en la niñez que en la vejez. Un cambio grande (40 puntos desde el nacimiento)
+  sale en la crónica una vez por lado, con su causa (`EventKind::Feeling`).
+- Nadie aprende el nombre de un ladrón que no vio por seguir las causas de un rumor.
+
+Con la capa encendida la isla ya no es la misma: cambian las opiniones, y con ellas las visitas. Apagada, todo sigue igual.
+
+**Valores ajustados.** Con los del plan nadie se alejaba 40 puntos hacia los dos lados en ninguna de las 12 disposiciones, y cinco
+no tenían nada que las bajara. Por 100 de peso, antes → ahora: entereza por duelo 3 → 16; devoción por aceptar a Dios 3 → 1 y por
+enfado con él −3 → −15; amor propio por vergüenza −5 → −8, por culpa −2 → −3 y por mérito 4 → 20; orgullo por enfado con alguien 1 → 10; valor
+por miedo −2 → −8 y desde la tercera vez 3 → 45; confianza por gratitud al gobernante 3 → 30. Paso fijo de devoción al
+aceptar a Dios (`godAccepted`): 2 → 1. Añadidos: la pertenencia baja con el enfado al gobernante (−6) y sube con bodas y nacimientos (11); el orgullo baja con la
+culpa (−6) y la vergüenza (−9) y sube con el mérito (8); la enfermedad quita entereza (−20) y sanar da valor (20); dar gracias a
+Dios quita duda (−10).
+
+**Abierto.** La devoción sigue subiendo con los años (semilla 42: media 127 al nacer, 147 en el año 100; 9,6 % al máximo). Casi todo
+viene del paso fijo, no de los recuerdos: sin él la media queda en 129 y nadie llega al máximo.
+
 ## El año lo planeas tú y la vida te pregunta (capa `choices`, apagada) (2026-12-27)
 
 Parte 1 de «un mundo, muchos asientos» (`docs/superpowers/specs/2026-12-27-one-world-many-seats-design.md`; plan en

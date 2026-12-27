@@ -419,6 +419,8 @@ pub enum EventKind {
     Default,
     /// A town's bank could not pay its depositors and failed (`credit/bank.rs`).
     BankRun,
+    /// Someone's character has changed for all to see (`psyche.rs`).
+    Feeling,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

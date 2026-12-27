@@ -1,9 +1,13 @@
 //! Appraisal, on situations built by hand: who an event reaches and what it stirs in them. Whom
-//! they blame is in `tests/blame.rs`.
+//! they blame is in `tests/blame.rs`, what they keep of it in `tests/memory.rs`, how it changes
+//! them in `tests/bends.rs`, and which events are good or bad news in `tests/tones.rs`.
 use super::appraise::Appraised;
 use super::*;
 
+mod bends;
 mod blame;
+mod memory;
+mod tones;
 
 const ON: CampaignOptions = CampaignOptions {
     psyche: true,
@@ -19,6 +23,7 @@ fn island(founders: u32) -> World {
         life.opinions.clear();
     }
     for mind in &mut campaign.psyche.minds {
+        mind.born = [128; 12];
         mind.character = [128; 12];
     }
     campaign.psyche.seen = campaign.events.len();
@@ -35,6 +40,14 @@ fn with<T>(world: &mut World, act: impl FnOnce(&mut Campaign, &mut World) -> T) 
     let result = act(&mut campaign, world);
     world.campaign = Some(campaign);
     result
+}
+
+fn mind(world: &World, person: usize) -> &Mind {
+    world.campaign().unwrap().mind(person).unwrap()
+}
+
+fn aged(world: &mut World, person: usize, years: i32) {
+    world.people[person].born = -years * 12;
 }
 
 fn day_ends(world: &mut World) {
@@ -269,30 +282,6 @@ fn a_funeral_eases_the_grief_of_those_who_attend() {
     assert_eq!(left, [40, 0, 100]);
 }
 
-/// Warnings, signs and false alarms carry no tone; the blow does.
-#[test]
-fn an_alarm_frightens_nobody_and_the_strike_does() {
-    for kind in [
-        EventKind::Flood,
-        EventKind::Fire,
-        EventKind::Volcano,
-        EventKind::Epidemic,
-    ] {
-        let mut world = island(1_100);
-        let (person, far) = (neighbours(&world, 0, 1)[0], neighbours(&world, 1, 1)[0]);
-        for _ in 0..3 {
-            tell(&mut world, kind, 0, &[]);
-        }
-        day_ends(&mut world);
-        assert_eq!(feels(&world, person, Feeling::Fear), 0, "{kind:?}");
-        let strike = tell(&mut world, kind, 0, &[]);
-        campaign(&mut world).psyche_tone(strike, -1);
-        day_ends(&mut world);
-        assert_eq!(feels(&world, person, Feeling::Fear), 60, "{kind:?}");
-        assert_eq!(feels(&world, far, Feeling::Fear), 0, "{kind:?}");
-    }
-}
-
 #[test]
 fn a_plague_day_saturates_and_ends() {
     let mut world = island(3_000);
@@ -358,39 +347,6 @@ fn events_without_actors_or_town_do_not_panic() {
     assert!(feels(&world, victim, Feeling::Fear) > 0);
 }
 
-/// The kinds that can be good or bad news say which where they happen, and only they do.
-#[test]
-fn the_emit_sites_tell_good_news_from_bad() {
-    let mut world = World::new_seeded_campaign(9, 1_100, Difficulty::Historical, ON);
-    for _ in 0..40 * DAYS_PER_YEAR {
-        world.advance_day();
-    }
-    let campaign = world.campaign().unwrap();
-    let mut seen = [0; 8];
-    for event in campaign.events() {
-        let tone = campaign.psyche.tones.get(&event.id).copied();
-        let says = |words: &[&str]| words.iter().any(|word| event.text.contains(word));
-        let expected = match event.kind {
-            EventKind::Career if says(&["ascendió", "recuperó"]) => (Some(1), Some(0)),
-            EventKind::Career if says(&["y bajó"]) => (Some(-1), Some(1)),
-            EventKind::Bond if says(&["amistad"]) => (Some(1), Some(2)),
-            EventKind::Bond => (Some(-1), None),
-            EventKind::Justice => (Some(-1), Some(3)),
-            // The blow alone, and not its warnings, its false alarms or its count of ruins.
-            EventKind::Flood if says(&["golpea"]) => (Some(-1), Some(4)),
-            EventKind::Fire if says(&["golpea"]) => (Some(-1), Some(5)),
-            EventKind::Volcano if says(&["entra en erupción"]) => (Some(-1), Some(6)),
-            EventKind::Epidemic if says(&["Brote"]) => (Some(-1), Some(7)),
-            _ => (None, None),
-        };
-        assert_eq!(tone, expected.0, "{}", event.text);
-        if let Some(index) = expected.1 {
-            seen[index] += 1;
-        }
-    }
-    assert!(seen.iter().all(|&count| count > 0), "{seen:?}");
-}
-
 #[test]
 fn with_the_layer_off_nothing_is_kept() {
     let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
@@ -399,4 +355,6 @@ fn with_the_layer_off_nothing_is_kept() {
     day_ends(&mut world);
     let psyche = &world.campaign().unwrap().psyche;
     assert!(psyche.tones.is_empty() && psyche.minds.is_empty() && psyche.seen == 0);
+    assert!(psyche.opinion_fades(0, 1), "opinions wear away as ever");
+    assert_eq!(world.campaign().unwrap().opinion_reason(0, 1), None);
 }

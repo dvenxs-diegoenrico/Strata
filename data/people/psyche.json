@@ -1,5 +1,5 @@
 {
-  "note": "The inner life of every resident (campaign/psyche.rs). character.birth: 128 + the sum of weight x (level - middle) / 100, where the middle is 50 for a trait or a value and 128 for a gene. character.plasticity: [age in years, percent of a blow that stays in the character], linear between points. appraisal: a repeated kind of event loses step percent each time down to floor percent; friend and rival are opinions of the subject; causeSteps is how far back the causes are searched; godAccepted and godDoubted are what devotion or doubt gain when God is blamed or thanked. appraisals: what each kind of event does to those it reaches, one entry per kind and tone. subject says which of the event's actors it happened to (first, last or each); a person takes the first role listed that fits, in the order subject, other, household, kin, friend, rival, town. blame lists who may be answerable, and ifCause replaces that list when the event comes from another of that kind; a role without blame just feels. Whoever is blamed turns the feeling of bad news: a person, a group or the ruler into anger, and oneself into guilt, except where the feeling listed is shame, which stays shame. With thanks the event is good news and whoever is named is thanked. ease takes from a feeling instead. Fire, Flood, Volcano and Epidemic are only the blow itself (tone -1): warnings and false alarms have no entry.",
+  "note": "The inner life of every resident (campaign/psyche.rs). character.birth: 128 + the sum of weight x (level - middle) / 100, where the middle is 50 for a trait or a value and 128 for a gene. character.plasticity: [age in years, percent of a blow that stays in the character], linear between points. appraisal: a repeated kind of event loses step percent each time down to floor percent; friend and rival are opinions of the subject; causeSteps is how far back the causes are searched; godAccepted and godDoubted are what devotion or doubt gain when God is blamed or thanked. appraisals: what each kind of event does to those it reaches, one entry per kind and tone. subject says which of the event's actors it happened to (first, last or each); a person takes the first role listed that fits, in the order subject, other, household, kin, friend, rival, town. blame lists who may be answerable, and ifCause replaces that list when the event comes from another of that kind; a role without blame just feels. Whoever is blamed turns the feeling of bad news: a person, a group or the ruler into anger, and oneself into guilt, except where the feeling listed is shame, which stays shame. With thanks the event is good news and whoever is named is thanked. ease takes from a feeling instead. Fire, Flood, Volcano and Epidemic are only the blow itself (tone -1): warnings and false alarms have no entry. memory: an amount of keepFrom or more is remembered with that weight, up to most memories, the lightest giving way to a heavier one; fadeWeeks take one of weight; under the age formativeBefore a weight of formativeFrom is for life; another event of the same kind and feeling adds againPercent of its amount to the memory there is; a memory of woundFrom or more brings back woundPercent of itself when its kind strikes the town; whoever is blamed or thanked by name is thought the worse or better of by one for each opinionPer of the amount. bends: what forming a memory does to the character, per 100 of its weight and times the plasticity of the age, adding up every row whose feel, blame, kind and before (an age) all fit; one left out fits anything. For whoever has a pride of proudFrom, proud says which share of the bend is left and what comes besides; hardened replaces the bend from the third of the kind on (hardenedAfter). marked: how far from birth a disposition goes before the chronicle tells it, and the words, of a man and of a woman.",
   "names": {
     "dispositions": {
       "ambition": "ambición",
@@ -45,7 +45,7 @@
     },
     "plasticity": [[0, 200], [6, 160], [12, 130], [17, 110], [29, 80], [49, 50], [130, 30]]
   },
-  "appraisal": { "step": 20, "floor": 40, "friend": 50, "rival": -50, "causeSteps": 4, "godAccepted": 2, "godDoubted": 3 },
+  "appraisal": { "step": 20, "floor": 40, "friend": 50, "rival": -50, "causeSteps": 4, "godAccepted": 1, "godDoubted": 3 },
   "appraisals": [
     {
       "kind": "Death",
@@ -223,5 +223,50 @@
         "subject": { "ease": { "feel": "grief", "amount": 60 } }
       }
     }
-  ]
+  ],
+  "memory": {
+    "keepFrom": 40, "most": 12, "fadeWeeks": 8, "formativeBefore": 13, "formativeFrom": 100,
+    "againPercent": 50, "woundFrom": 150, "woundPercent": 50, "opinionPer": 8
+  },
+  "bends": {
+    "proudFrom": 160,
+    "hardenedAfter": 3,
+    "rows": [
+      { "feel": ["grief"], "blame": ["nobody"], "bend": { "resilience": 16 } },
+      { "feel": ["grief", "fear"], "blame": ["god"], "bend": { "devotion": 1 } },
+      { "feel": ["anger"], "blame": ["god"], "bend": { "doubt": 5, "devotion": -15 } },
+      { "feel": ["anger"], "blame": ["ruler"], "bend": { "trust": -5, "belonging": -6 } },
+      { "feel": ["anger"], "blame": ["person"], "bend": { "trust": -3, "pride": 10 } },
+      { "feel": ["guilt"], "bend": { "honour": 2, "selfEsteem": -3, "pride": -6 } },
+      { "feel": ["shame"], "bend": { "selfEsteem": -8, "pride": -9 }, "proud": { "share": 50, "bend": { "ambition": 4 } } },
+      { "feel": ["fear"], "bend": { "courage": -8 }, "hardened": { "courage": 45 } },
+      { "feel": ["joy"], "blame": ["myself"], "bend": { "selfEsteem": 20, "ambition": 1, "pride": 8 } },
+      { "feel": ["joy", "hope"], "blame": ["god"], "bend": { "doubt": -10 } },
+      { "feel": ["gratitude"], "blame": ["person"], "bend": { "trust": 4, "empathy": 1 } },
+      { "feel": ["gratitude"], "blame": ["ruler"], "bend": { "trust": 30 } },
+      { "feel": ["gratitude"], "blame": ["god"], "bend": { "devotion": 4, "doubt": -2 } },
+      { "kind": "Illness", "bend": { "resilience": -20 } },
+      { "kind": "Recovery", "bend": { "courage": 20 } },
+      { "kind": "Marriage", "bend": { "belonging": 11 } },
+      { "kind": "Birth", "bend": { "belonging": 11 } },
+      { "kind": "Hunger", "before": 13, "bend": { "trust": -4, "discipline": 2 } }
+    ]
+  },
+  "marked": {
+    "from": 40,
+    "words": {
+      "ambition": { "more": ["más ambicioso", "más ambiciosa"], "less": ["menos ambicioso", "menos ambiciosa"] },
+      "selfEsteem": { "more": ["más seguro de sí", "más segura de sí"], "less": ["más inseguro", "más insegura"] },
+      "discipline": { "more": ["más disciplinado", "más disciplinada"], "less": ["menos disciplinado", "menos disciplinada"] },
+      "empathy": { "more": ["más compasivo", "más compasiva"], "less": ["menos compasivo", "menos compasiva"] },
+      "pride": { "more": ["más orgulloso", "más orgullosa"], "less": ["más humilde", "más humilde"] },
+      "trust": { "more": ["más confiado", "más confiada"], "less": ["más desconfiado", "más desconfiada"] },
+      "courage": { "more": ["más valiente", "más valiente"], "less": ["más temeroso", "más temerosa"] },
+      "devotion": { "more": ["más devoto", "más devota"], "less": ["menos devoto", "menos devota"] },
+      "doubt": { "more": ["más descreído", "más descreída"], "less": ["menos descreído", "menos descreída"] },
+      "resilience": { "more": ["más entero ante los golpes", "más entera ante los golpes"], "less": ["más frágil", "más frágil"] },
+      "belonging": { "more": ["más apegado a los suyos", "más apegada a los suyos"], "less": ["más despegado de los suyos", "más despegada de los suyos"] },
+      "honour": { "more": ["más honrado", "más honrada"], "less": ["menos honrado", "menos honrada"] }
+    }
+  }
 }

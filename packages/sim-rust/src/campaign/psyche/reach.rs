@@ -179,6 +179,8 @@ impl Campaign {
                     });
                 }
             };
+            // As it stands at the end of the day, after its weddings and guardians: a wedding is
+            // judged from the new home, and an orphan's day from the one that took them in.
             for &member in &self.homes[self.lives[subject].household].members {
                 tie(member, Role::Household);
             }

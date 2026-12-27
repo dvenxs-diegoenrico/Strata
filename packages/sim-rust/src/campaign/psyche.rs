@@ -2,15 +2,17 @@
 //! character, feelings, memories and stress moved by what happens to them.
 //!
 //! Everyone is born with a character built from their temperament (`character.rs`), and at the end
-//! of each day judges the events that reached them (`reach.rs`, `appraise.rs`), which stirs feelings. The
-//! weights are in `data/people/psyche.json`. Nothing reads any of it yet: with the layer on, the
-//! island's history is the same. No dice are rolled.
+//! of each day judges the events that reached them (`reach.rs`, `appraise.rs`), which stirs feelings.
+//! What weighs most is remembered (`memory.rs`), moves the opinion of whoever is blamed or thanked and
+//! bends the character, and a marked change is told in the chronicle (`EventKind::Feeling`). The
+//! weights are in `data/people/psyche.json`. No dice are rolled.
 //! Switched on per game (`CampaignOptions::psyche`, layout-2 second flag word, bit 5), so earlier
 //! saves replay as they did.
 use super::*;
 
 mod appraise;
 mod character;
+mod memory;
 mod reach;
 mod rules;
 #[cfg(test)]
@@ -135,7 +137,7 @@ pub enum Blame {
     Nobody,
 }
 
-/// An event a person carries with them. Nothing fills these yet.
+/// An event a person carries with them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Memory {
     pub event: usize,
@@ -157,6 +159,10 @@ pub struct Mind {
     /// From 0 to 1000.
     pub stress: u16,
     pub memories: Vec<Memory>,
+    /// What moved their opinion of others the most, for those they have one of.
+    reasons: Vec<memory::Reason>,
+    /// The marked changes already told: two bits by `Disposition`, grown and shrunk.
+    told: u32,
     /// How often they have judged each (kind of event, role), in the order of `appraise::slot`.
     /// Empty until the first time.
     habits: Vec<u8>,
@@ -171,6 +177,8 @@ impl Mind {
             feelings: [0; 10],
             stress: 0,
             memories: Vec::new(),
+            reasons: Vec::new(),
+            told: 0,
             habits: Vec::new(),
         }
     }
@@ -185,7 +193,11 @@ pub(super) struct Psyche {
     /// How many events have been appraised: the next one to read.
     seen: usize,
     /// By event: whether it was good or bad news for its subject, for the kinds that can be both.
+    /// Only for events not judged yet: nothing asks afterwards.
     tones: BTreeMap<usize, i8>,
+    /// Every tone ever given, for the test of the places that give them.
+    #[cfg(test)]
+    given: Vec<(usize, i8)>,
 }
 
 impl Campaign {

@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use strata_sim::campaign::{CampaignOptions, Difficulty, Disposition, Feeling};
+use strata_sim::campaign::{CampaignOptions, Difficulty, Disposition, EventKind, Feeling, Mind};
 use strata_sim::demo_world::{World, LONG_END_MONTH};
 use strata_sim::hash::Hasher;
 use strata_sim::replay::{self, Fidelity, PSYCHE_LEVEL};
@@ -193,20 +193,12 @@ fn everyone_has_a_mind_from_their_first_day() {
     let campaign = world.campaign().unwrap();
     for (id, _) in world.people() {
         let mind = campaign.mind(id).unwrap();
-        // Only faith moves, when God is blamed or thanked; memories and stress come later.
-        for disposition in Disposition::ALL {
-            let (born, now) = (
-                mind.born[disposition as usize],
-                mind.character[disposition as usize],
-            );
-            match disposition {
-                Disposition::Devotion | Disposition::Doubt => assert!(now >= born),
-                _ => assert_eq!(now, born, "{}", disposition.key()),
-            }
-        }
-        assert_eq!(mind.stress, 0);
-        assert!(mind.memories.is_empty());
+        assert_eq!(mind.stress, 0, "comes later");
+        assert!(mind.memories.len() <= 12);
+        assert!(mind.memories.iter().all(|memory| memory.weight > 0));
     }
+    let remembering = |id: &usize| !campaign.mind(*id).unwrap().memories.is_empty();
+    assert!(world.people().map(|(id, _)| id).any(|id| remembering(&id)));
     let felt = |feeling: Feeling| {
         let of = |id| campaign.mind(id).unwrap().feelings[feeling as usize];
         world.people().filter(|&(id, _)| of(id) > 0).count()
@@ -239,30 +231,40 @@ fn the_people_of_a_chartered_town_have_a_mind() {
     }
 }
 
-/// Neither a character nor a judgement is a dice roll: the layer changes nobody's life.
+fn same_minds(one: &World, other: &World) -> bool {
+    let (a, b) = (one.campaign().unwrap(), other.campaign().unwrap());
+    one.people().all(|(id, _)| a.mind(id) == b.mind(id))
+}
+
+/// Opinions move, so people live other lives; but the sky and the fields throw the same dice, and
+/// the first year's bread costs the same. (That judging a day takes no roll at all is a unit
+/// test of the layer, `tests/bends.rs`.)
 #[test]
 fn the_layer_rolls_no_dice() {
-    let (with, without) = (game(9, 5, ON), game(9, 5, CampaignOptions::GAME));
-    assert_eq!(replay::state_digest(&with), replay::state_digest(&without));
-    for (id, _) in without.people() {
-        assert_eq!(
-            with.campaign().unwrap().life(id),
-            without.campaign().unwrap().life(id)
-        );
+    let (with, without) = (game(9, 1, ON), game(9, 1, CampaignOptions::GAME));
+    for kind in [EventKind::Weather, EventKind::Harvest, EventKind::Price] {
+        let of = |world: &World| -> Vec<(u32, Option<usize>, String)> {
+            let events = world.campaign().unwrap().events();
+            let told = events.filter(|event| event.kind == kind);
+            told.map(|event| (event.day, event.town, event.text.clone()))
+                .collect()
+        };
+        assert!(!of(&without).is_empty(), "{kind:?}");
+        assert_eq!(of(&with), of(&without), "{kind:?}");
     }
 }
 
-/// The same beside the layers that let people decide: a followed life whose moments are answered
-/// between days, households that feel their hunger together, and credit.
+/// The same game twice, and the game its save replays, end in the same island and the same minds.
+/// Beside the layers that let people decide: a followed life whose moments are answered between
+/// days, households that feel their hunger together, and credit.
 #[test]
-fn the_layer_rolls_no_dice_beside_decisions() {
-    let lived = |psyche: bool| {
+fn a_game_with_the_layer_repeats_itself() {
+    let lived = || {
         let options = CampaignOptions {
             choices: true,
             necessity: true,
             credit: true,
-            psyche,
-            ..CampaignOptions::GAME
+            ..ON
         };
         let mut world = new_game(9, options);
         let mut answered = 0;
@@ -286,23 +288,64 @@ fn the_layer_rolls_no_dice_beside_decisions() {
         assert!(answered > 0, "nothing was decided between days");
         world
     };
-    let (with, without) = (lived(true), lived(false));
-    assert_eq!(replay::state_digest(&with), replay::state_digest(&without));
-    let events = |world: &World| {
-        world
-            .campaign()
-            .unwrap()
-            .events()
-            .cloned()
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(events(&with), events(&without));
-    let bytes = replay::encode(&with);
-    let (back, fidelity) = replay::restore_checked(&bytes).unwrap();
+    let (world, again) = (lived(), lived());
+    assert_eq!(replay::state_digest(&world), replay::state_digest(&again));
+    assert!(same_minds(&world, &again));
+    let (back, fidelity) = replay::restore_checked(&replay::encode(&world)).unwrap();
     assert_eq!(fidelity, Fidelity::Verified);
-    assert!(with
-        .people()
-        .all(|(id, _)| back.campaign().unwrap().mind(id) == with.campaign().unwrap().mind(id)));
+    assert_eq!(replay::state_digest(&back), replay::state_digest(&world));
+    assert!(same_minds(&world, &back));
+}
+
+/// What people remember changes what they think of each other, and so whom they meet: the layer
+/// does something.
+#[test]
+fn the_layer_changes_the_island() {
+    let (with, without) = (game(9, 5, ON), game(9, 5, CampaignOptions::GAME));
+    assert_ne!(replay::state_digest(&with), replay::state_digest(&without));
+    let campaign = with.campaign().unwrap();
+    let explained = with.people().any(|(id, _)| {
+        let life = campaign.life(id).unwrap();
+        let mut peers = life.opinions.iter().map(|&(peer, _)| peer);
+        peers.any(|peer| campaign.opinion_reason(id, peer).is_some())
+    });
+    assert!(explained, "no opinion has a reason");
+}
+
+#[test]
+fn every_feeling_event_has_a_cause() {
+    let world = game(42, 40, ON);
+    let campaign = world.campaign().unwrap();
+    let mut told = campaign
+        .events()
+        .filter(|event| event.kind == EventKind::Feeling)
+        .peekable();
+    assert!(told.peek().is_some());
+    for event in told {
+        let cause = event.cause.expect("a cause");
+        assert!(cause < event.id && campaign.event(cause).unwrap().day == event.day);
+        assert_eq!(event.actors.len(), 1);
+    }
+}
+
+/// Over sixty years, for most dispositions somebody ends far above where they were born, and
+/// somebody far below.
+#[test]
+fn people_change_in_both_directions() {
+    let world = game(42, 60, ON);
+    let campaign = world.campaign().unwrap();
+    let everyone = || (0..).map_while(|id| campaign.mind(id));
+    let both = Disposition::ALL.into_iter().filter(|&disposition| {
+        let i = disposition as usize;
+        let moved = |mind: &Mind| i32::from(mind.character[i]) - i32::from(mind.born[i]);
+        let (most, least) = (
+            everyone().map(moved).max().unwrap(),
+            everyone().map(moved).min().unwrap(),
+        );
+        println!("{}: {least} to {most}", disposition.key());
+        most >= 40 && least <= -40
+    });
+    assert!(both.count() >= 8);
 }
 
 #[test]

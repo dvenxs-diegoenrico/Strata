@@ -1,0 +1,202 @@
+//! What people keep of what they lived, and how it bends them (`memory`, `bends` and `marked` in
+//! the data).
+use super::super::{Disposition, Feeling};
+use super::appraisals::{candidates, event_kind, feeling, Candidate};
+use super::by_key;
+use crate::campaign::EventKind;
+use serde::Deserialize;
+use std::collections::BTreeMap;
+
+/// Per 100 of weight. The limit keeps every sum far from overflowing.
+const MAX_BEND: i32 = 100;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct RawMemory {
+    keep_from: u8,
+    most: usize,
+    fade_weeks: u32,
+    formative_before: u32,
+    formative_from: u8,
+    again_percent: u32,
+    wound_from: u8,
+    wound_percent: u32,
+    opinion_per: u8,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct RawBends {
+    proud_from: u8,
+    hardened_after: u8,
+    rows: Vec<RawBend>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RawBend {
+    #[serde(default)]
+    feel: Vec<String>,
+    #[serde(default)]
+    blame: Vec<String>,
+    kind: Option<String>,
+    before: Option<u32>,
+    bend: BTreeMap<String, i32>,
+    proud: Option<RawProud>,
+    #[serde(default)]
+    hardened: BTreeMap<String, i32>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RawProud {
+    share: u32,
+    bend: BTreeMap<String, i32>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct RawMarked {
+    from: u8,
+    words: BTreeMap<String, RawWords>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RawWords {
+    more: [String; 2],
+    less: [String; 2],
+}
+
+#[derive(Debug)]
+pub(in super::super) struct Keeping {
+    /// The least amount that is remembered, and how many memories a person has room for.
+    pub(in super::super) keep_from: u8,
+    pub(in super::super) most: usize,
+    /// Weeks a memory takes to lose one of weight.
+    pub(in super::super) fade_weeks: u32,
+    /// The age under which, and the weight from which, a memory is for life.
+    pub(in super::super) formative_before: u32,
+    pub(in super::super) formative_from: u8,
+    /// How much of a repetition the memory it renews gains, in percent.
+    pub(in super::super) again_percent: u32,
+    /// The weight from which a memory is a wound, and how much of it one like it brings back.
+    pub(in super::super) wound_from: u8,
+    pub(in super::super) wound_percent: u32,
+    /// The amount that moves an opinion by one.
+    pub(in super::super) opinion_per: u8,
+}
+
+/// Per 100 of weight, by disposition.
+type Pull = Vec<(Disposition, i32)>;
+
+/// What a memory does to the character of whoever forms it, when all it asks for is so.
+#[derive(Debug)]
+pub(in super::super) struct Bend {
+    /// Any, when empty; and the same for blame.
+    pub(in super::super) feel: Vec<Feeling>,
+    pub(in super::super) blame: Vec<Candidate>,
+    pub(in super::super) kind: Option<EventKind>,
+    /// Only under this age.
+    pub(in super::super) before: Option<u32>,
+    pub(in super::super) bend: Pull,
+    /// For the proud: this share of `bend`, in percent, and this besides.
+    pub(in super::super) proud: Option<(u32, Pull)>,
+    /// Instead of `bend`, for whoever has come through several of the kind. Empty for no change.
+    pub(in super::super) hardened: Pull,
+}
+
+#[derive(Debug)]
+pub(in super::super) struct Bends {
+    pub(in super::super) proud_from: u8,
+    pub(in super::super) hardened_after: u8,
+    pub(in super::super) rows: Vec<Bend>,
+}
+
+/// When a change of character is told, and in what words.
+#[derive(Debug)]
+pub(in super::super) struct Marked {
+    /// How far from birth.
+    pub(in super::super) from: u8,
+    /// By disposition: [grown, shrunk], each [of a man, of a woman].
+    pub(in super::super) words: [[[String; 2]; 2]; 12],
+}
+
+pub(super) fn keeping(raw: &RawMemory) -> Result<Keeping, String> {
+    if raw.most == 0 || raw.fade_weeks == 0 || raw.opinion_per == 0 {
+        return Err("memory.most, memory.fadeWeeks, memory.opinionPer: at least 1".into());
+    }
+    if raw.again_percent > 100 || raw.wound_percent > 100 {
+        return Err("memory.againPercent, memory.woundPercent: percents up to 100".into());
+    }
+    Ok(Keeping {
+        keep_from: raw.keep_from.max(1),
+        most: raw.most,
+        fade_weeks: raw.fade_weeks,
+        formative_before: raw.formative_before,
+        formative_from: raw.formative_from,
+        again_percent: raw.again_percent,
+        wound_from: raw.wound_from,
+        wound_percent: raw.wound_percent,
+        opinion_per: raw.opinion_per,
+    })
+}
+
+pub(super) fn bends(raw: RawBends) -> Result<Bends, String> {
+    let rows = raw.rows.into_iter().enumerate();
+    Ok(Bends {
+        proud_from: raw.proud_from,
+        hardened_after: raw.hardened_after,
+        rows: rows
+            .map(|(i, row)| bend(&format!("bends.rows[{i}]"), row))
+            .collect::<Result<_, _>>()?,
+    })
+}
+
+fn bend(field: &str, raw: RawBend) -> Result<Bend, String> {
+    let kind = raw.kind.map(|name| {
+        event_kind(&name).ok_or(format!("{field}.kind: no such kind of event as {name}"))
+    });
+    let feel = raw.feel.iter().map(|name| feeling(field, name));
+    let proud = raw.proud.map(|proud| {
+        if proud.share > 100 {
+            return Err(format!("{field}.proud.share: a percent up to 100"));
+        }
+        Ok((proud.share, pull(&format!("{field}.proud"), proud.bend)?))
+    });
+    Ok(Bend {
+        feel: feel.collect::<Result<_, _>>()?,
+        blame: candidates(&format!("{field}.blame"), &raw.blame)?,
+        kind: kind.transpose()?,
+        before: raw.before,
+        bend: pull(&format!("{field}.bend"), raw.bend)?,
+        proud: proud.transpose()?,
+        hardened: pull(&format!("{field}.hardened"), raw.hardened)?,
+    })
+}
+
+fn pull(field: &str, raw: BTreeMap<String, i32>) -> Result<Pull, String> {
+    raw.into_iter()
+        .map(|(name, per_100)| {
+            let disposition = Disposition::ALL
+                .into_iter()
+                .find(|disposition| disposition.key() == name)
+                .ok_or(format!("{field}.{name}: no such disposition"))?;
+            if per_100.abs() > MAX_BEND {
+                return Err(format!("{field}.{name}: {per_100} out of range"));
+            }
+            Ok((disposition, per_100))
+        })
+        .collect()
+}
+
+pub(super) fn marked(raw: RawMarked) -> Result<Marked, String> {
+    if raw.from == 0 {
+        return Err("marked.from: at least 1".into());
+    }
+    let keys = Disposition::ALL.map(Disposition::key);
+    Ok(Marked {
+        from: raw.from,
+        words: by_key("marked.words", &keys, raw.words)?.map(|words| [words.more, words.less]),
+    })
+}

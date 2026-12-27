@@ -219,7 +219,7 @@ fn effect(field: &str, raw: RawEffect) -> Result<Effect, String> {
     Ok(Effect { blow, ease })
 }
 
-fn feeling(field: &str, name: &str) -> Result<Feeling, String> {
+pub(super) fn feeling(field: &str, name: &str) -> Result<Feeling, String> {
     Feeling::ALL
         .into_iter()
         .find(|feeling| feeling.key() == name)
@@ -233,7 +233,7 @@ fn amount(field: &str, amount: u32) -> Result<u8, String> {
     Ok(amount as u8)
 }
 
-fn candidates(field: &str, names: &[String]) -> Result<Vec<Candidate>, String> {
+pub(super) fn candidates(field: &str, names: &[String]) -> Result<Vec<Candidate>, String> {
     names
         .iter()
         .map(|name| {
@@ -251,6 +251,6 @@ fn candidates(field: &str, names: &[String]) -> Result<Vec<Candidate>, String> {
 }
 
 /// An `EventKind` by the name of its variant.
-fn event_kind(name: &str) -> Option<EventKind> {
+pub(super) fn event_kind(name: &str) -> Option<EventKind> {
     EventKind::deserialize(StrDeserializer::<serde::de::value::Error>::new(name)).ok()
 }

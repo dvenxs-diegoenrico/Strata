@@ -1,6 +1,7 @@
 //! Appraisal: at the end of a day each person judges the events that reached them (`reach.rs`),
 //! by who they were in them, how used to it they are, and whom they hold answerable. The judgement,
 //! and not the event, says what they feel. Every weight is in the data (`rules/appraisals.rs`).
+use super::character::Turn;
 use super::reach::{Reached, Role};
 use super::rules::{rules, Blow, Candidate, Entry};
 use super::*;
@@ -21,6 +22,8 @@ impl Campaign {
     pub(in super::super) fn psyche_tone(&mut self, event: usize, tone: i8) {
         if self.psyche.on {
             self.psyche.tones.insert(event, tone);
+            #[cfg(test)]
+            self.psyche.given.push((event, tone));
         }
     }
 
@@ -30,8 +33,8 @@ impl Campaign {
             return;
         }
         let today = self.psyche.seen..self.events.len();
-        self.psyche.seen = today.end;
         let acquaintances = self.acquaintances(world, today.clone());
+        let mut turns = Vec::new();
         for event in today {
             let Some(entry) = self.entry(event) else {
                 continue;
@@ -40,15 +43,49 @@ impl Campaign {
                 let Some(effect) = &entry.reach[reached.role as usize] else {
                     continue;
                 };
+                if reached.role == Role::Town {
+                    self.reopen_wounds(reached.person, event);
+                }
                 if let Some((feeling, amount)) = effect.ease {
                     let felt = &mut self.psyche.minds[reached.person].feelings[feeling as usize];
                     *felt = felt.saturating_sub(amount);
                 }
                 if let Some(blow) = &effect.blow {
                     let judgement = self.judge(world, entry, event, &reached, blow);
-                    self.psyche.minds[reached.person].take(entry, reached.role, &judgement);
+                    self.live_through(world, entry, reached.role, &judgement, &mut turns);
                 }
             }
+        }
+        self.psyche.tones.clear();
+        for turn in turns {
+            self.tell_turn(world, &turn);
+        }
+        // What has just been told is nobody's news: it has no entry in the data.
+        self.psyche.seen = self.events.len();
+        self.fade_memories(world);
+    }
+
+    /// Everything a judgement leaves in whoever made it, and the marked changes it ends in.
+    fn live_through(
+        &mut self,
+        world: &World,
+        entry: &Entry,
+        role: Role,
+        judgement: &Appraised,
+        turns: &mut Vec<Turn>,
+    ) {
+        let person = judgement.person;
+        let age = world.people[person].age(self.day / DAYS_PER_MONTH);
+        let before = self.psyche.minds[person].character;
+        let times = self.psyche.minds[person].take(entry, role, judgement);
+        self.hold_to_account(judgement, entry.thanks);
+        let formed = self.remember(judgement, age);
+        let mind = &mut self.psyche.minds[person];
+        if let Some(weight) = formed {
+            mind.bend(entry.kind, role, judgement, weight, times, age);
+        }
+        if mind.character != before {
+            mind.mark(person, judgement.event, turns);
         }
     }
 
@@ -160,7 +197,10 @@ impl Campaign {
         for candidate in candidates {
             let found = match candidate {
                 Candidate::Myself => Some((255 - is(Disposition::SelfEsteem), Blame::Myself)),
+                // A theft names whoever did it, and an answered moment whoever chose, seen or not:
+                // nobody learns a name by following causes back to one of those.
                 Candidate::Person => chain()
+                    .filter(|event| !matches!(event.kind, EventKind::Crime | EventKind::Choice))
                     .flat_map(|event| event.actors.iter().copied())
                     .find(|&actor| actor != person && Some(actor) != sufferer)
                     .map(|actor| (is(Disposition::Pride), Blame::Person(actor))),
@@ -193,8 +233,9 @@ impl Mind {
             >= self.character[Disposition::Doubt as usize]
     }
 
-    /// A judgement sinks in: the feeling, the habit, and the faith it touches.
-    fn take(&mut self, entry: &Entry, role: Role, judgement: &Appraised) {
+    /// A judgement sinks in: the feeling, the habit, and the faith it touches. Says how many of the
+    /// kind they have lived in that role, this one included.
+    fn take(&mut self, entry: &Entry, role: Role, judgement: &Appraised) -> u8 {
         let slot = slot(entry, role);
         if self.habits.len() <= slot {
             self.habits.resize(slot + 1, 0);
@@ -213,6 +254,7 @@ impl Mind {
             let level = &mut self.character[moved as usize];
             *level = level.saturating_add(by);
         }
+        self.habits[slot]
     }
 }
 
