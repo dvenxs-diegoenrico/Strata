@@ -12,7 +12,7 @@ mod page;
 mod rules;
 #[cfg(test)]
 mod tests;
-pub use page::{LeaningOption, YearPage};
+pub use page::{LeaningOption, YearPage, NO_DAYS};
 use rules::rules;
 
 /// Weekly turns in a year.

@@ -92,6 +92,10 @@ pub struct Draft {
     pub result: Option<(usize, u32)>,
     /// The pending decision card is on show instead of the life.
     pub card: bool,
+    /// The page of the year is on show instead of the life.
+    pub year: bool,
+    /// What is marked on it, a bit per leaning; `None` while it is as the world has it.
+    pub leanings: Option<u32>,
 }
 
 pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
@@ -113,6 +117,15 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
     };
     if life.death.is_some() {
         return farewell(world, id, life);
+    }
+    let moment = world.moment(id);
+    if let Some(card) = moment.as_ref().filter(|_| draft.card) {
+        return crate::moment::sheet(world, card);
+    }
+    let year = world.year_page(id);
+    if let Some(page) = year.as_ref().filter(|_| draft.year) {
+        let picks = draft.leanings.unwrap_or_else(|| crate::year::chosen(page));
+        return crate::year::sheet(world, page, picks);
     }
     let card = world.card(id);
     if let Some(card) = card.as_ref().filter(|_| draft.card) {
@@ -246,7 +259,10 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
             .right
             .push(Item::Line("Embarazo registrado".into(), Tone::Accent));
     }
-    if card.is_some() {
+    if year.is_some() {
+        sheet.buttons.insert(0, ("Este año".into(), Action::Year));
+    }
+    if card.is_some() || moment.is_some() {
         sheet
             .buttons
             .insert(0, ("Decisión pendiente".into(), Action::Card));
@@ -255,6 +271,7 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
         "Historial personal".into(),
         Action::Show(crate::Kind::Chronicle),
     ));
+    sheet.buttons.extend(crate::moment::taken_back(world, id));
     sheet
 }
 

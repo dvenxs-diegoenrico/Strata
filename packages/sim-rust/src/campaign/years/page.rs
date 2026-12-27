@@ -1,6 +1,9 @@
 //! What the player reads: the page of the year, and what the year before it left.
 use super::{rules::rules, Year, *};
 
+/// Why a leaning that would otherwise be possible is blocked: its days do not fit.
+pub const NO_DAYS: &str = "No te quedan días.";
+
 /// One way to spend part of the year.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LeaningOption {
@@ -11,7 +14,8 @@ pub struct LeaningOption {
     pub costs: String,
     pub days: u32,
     pub chosen: bool,
-    /// Days of it already lived this year.
+    /// Days of it still to come, and already lived this year.
+    pub ahead: u32,
     pub lived: u32,
     pub blocked: Option<&'static str>,
 }
@@ -59,12 +63,13 @@ impl Campaign {
                     costs: costs.into_iter().flatten().collect::<Vec<_>>().join(", "),
                     days: leaning.weeks * DAYS_PER_WEEK,
                     chosen: year.chosen[index],
+                    ahead: year.ahead[index] * DAYS_PER_WEEK,
                     lived: year.lived[index] * DAYS_PER_WEEK,
                     blocked: if year.chosen[index] {
                         None
                     } else {
                         self.out_of_reach(world, person, leaning.activity())
-                            .or((leaning.weeks > left).then_some("No te quedan días."))
+                            .or((leaning.weeks > left).then_some(NO_DAYS))
                     },
                 }
             })

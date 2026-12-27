@@ -1,6 +1,6 @@
 //! The player's orders: a town's works and decrees, and the choices of the followed life. Each one
 //! goes through the simulation's own checks and answers with the line the player reads.
-use strata_sim::campaign::{Activity, WorkKind};
+use strata_sim::campaign::{Activity, MomentKind, WorkKind};
 use strata_sim::demo_world::{Decree, World, TOWN_NAMES};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,6 +34,12 @@ pub enum Command {
     Relocate(usize, usize),
     /// Answer a person's decision card with one of its options.
     Card(usize, usize),
+    /// Give a followed life's year these leanings, a bit each, and begin it.
+    Year(usize, u32),
+    /// Answer what the followed life is asked, or let its character decide.
+    Answer(usize, Option<usize>),
+    /// Leave a kind of moment to the character from now on, or take it back.
+    Delegate(usize, MomentKind, bool),
     /// Found Puerto on a tile, at the very start of a game.
     Found(usize),
     /// Set Puerto's crew to build a work on a tile.
@@ -117,6 +123,19 @@ impl Command {
             Self::Card(person, option) => world
                 .choose_card(person, option)
                 .map(|()| "Decisión tomada. Mira la crónica.".into()),
+            Self::Year(person, picks) => crate::year::live(world, person, picks),
+            Self::Answer(person, option) => world.answer(person, option).map(|()| match option {
+                Some(_) => "Decisión tomada. Mira la crónica.".into(),
+                None => format!("{} decidió a su manera.", world.person(person).name(person)),
+            }),
+            Self::Delegate(person, kind, on) => world.delegate(person, kind, on).map(|()| {
+                let kind = crate::moment::name(kind);
+                if on {
+                    format!("Desde ahora decide su carácter · {kind}.")
+                } else {
+                    format!("Desde ahora decides tú · {kind}.")
+                }
+            }),
             Self::Found(tile) => world
                 .found_puerto(tile)
                 .map(|()| "Puerto se fundó: su cuadrilla ya puede levantar obras.".into()),

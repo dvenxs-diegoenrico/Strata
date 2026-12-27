@@ -1,0 +1,129 @@
+//! Un momento: la vida seguida está ante algo que el mundo decide solo por los demás. Es la carta de
+//! decisión (`card.rs`) con otra salida: dejar que decida el carácter, esta vez o siempre.
+use strata_sim::campaign::{Card, MomentKind};
+use strata_sim::demo_world::World;
+
+use crate::command::Command;
+use crate::sheet::{Action, Sheet};
+
+/// How the panels call a kind of moment.
+pub fn name(kind: MomentKind) -> &'static str {
+    match kind {
+        MomentKind::Temptation => "tentaciones",
+        MomentKind::Match => "bodas",
+    }
+}
+
+pub fn sheet(world: &World, card: &Card) -> Sheet {
+    let person = card.person;
+    let mut sheet = crate::card::face(world, card, |option| Command::Answer(person, Some(option)));
+    sheet.buttons.push((
+        format!("Que decida {}", world.person(person).name(person)),
+        Action::Run(Command::Answer(person, None)),
+    ));
+    if let Some(kind) = world.moment_kind(person) {
+        sheet.buttons.push((
+            "Que lo decida siempre".into(),
+            Action::Run(Command::Delegate(person, kind, true)),
+        ));
+    }
+    sheet
+}
+
+/// The buttons that take back the kinds left to character.
+pub fn taken_back(world: &World, person: usize) -> Vec<(String, Action)> {
+    MomentKind::ALL
+        .into_iter()
+        .filter(|&kind| {
+            world
+                .campaign()
+                .is_some_and(|campaign| campaign.delegated(kind))
+        })
+        .map(|kind| {
+            (
+                format!("Volver a decidir · {}", name(kind)),
+                Action::Run(Command::Delegate(person, kind, false)),
+            )
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Item, Kind, View};
+    use strata_sim::campaign::{CampaignOptions, Difficulty};
+
+    /// A followed young adult with a match waiting.
+    fn asked() -> (World, usize) {
+        let options = CampaignOptions {
+            choices: true,
+            ..CampaignOptions::GAME
+        };
+        for seed in 1..=8 {
+            let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+            let id = world
+                .residents(0)
+                .find(|&id| (18..25).contains(&world.person(id).age(0)))
+                .unwrap();
+            world.follow(id).unwrap();
+            for _ in 0..10 * 336 {
+                if world.moment_kind(id) == Some(MomentKind::Match) {
+                    return (world, id);
+                }
+                world.advance_day();
+            }
+        }
+        panic!("never asked");
+    }
+
+    fn order(sheet: &Sheet, label: &str) -> Command {
+        let rows = sheet.left.iter().filter_map(|item| match item {
+            Item::Row { lead, action, .. } => Some((lead, *action)),
+            _ => None,
+        });
+        let buttons = sheet.buttons.iter().map(|(text, action)| (text, *action));
+        let found = rows.chain(buttons).find(|(text, _)| *text == label);
+        match found {
+            Some((_, Action::Run(command))) => command,
+            other => panic!("{label}: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_moment_offers_the_character() {
+        let (mut world, id) = asked();
+        let name = world.person(id).name(id);
+        let mut view = View::new(Kind::Life, 0);
+        let life = view.sheet(&world);
+        assert_eq!(life.buttons[0], ("Decisión pendiente".into(), Action::Card));
+        view.press(Action::Card, &life);
+        let sheet = view.sheet(&world);
+        assert_eq!(sheet.title, format!("Decisión · {name}"));
+        assert_eq!(order(&sheet, "Casarse"), Command::Answer(id, Some(0)));
+        assert_eq!(order(&sheet, "Rechazar"), Command::Answer(id, Some(2)));
+        assert!(!sheet
+            .buttons
+            .iter()
+            .any(|(text, _)| text == "Decidir luego"));
+        let alone = order(&sheet, &format!("Que decida {name}"));
+        assert_eq!(alone, Command::Answer(id, None));
+        assert!(view.run(&mut world, alone));
+        assert!(world.moment(id).is_none());
+        assert_eq!(view.draft, crate::life::Draft::default());
+    }
+
+    #[test]
+    fn a_kind_can_be_left_for_good_and_taken_back() {
+        let (mut world, id) = asked();
+        let mut view = View::new(Kind::Life, 0);
+        view.press(Action::Card, &Sheet::default());
+        let always = order(&view.sheet(&world), "Que lo decida siempre");
+        assert_eq!(always, Command::Delegate(id, MomentKind::Match, true));
+        assert!(view.run(&mut world, always));
+        assert!(world.moment(id).is_none());
+        let back = order(&view.sheet(&world), "Volver a decidir · bodas");
+        assert!(view.run(&mut world, back));
+        assert!(!world.campaign().unwrap().delegated(MomentKind::Match));
+    }
+}

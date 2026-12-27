@@ -13,6 +13,7 @@ pub mod inspector;
 pub mod life;
 pub mod lineage;
 pub mod menu;
+pub mod moment;
 pub mod preview;
 pub mod save;
 pub mod settlement;
@@ -21,6 +22,7 @@ pub mod stories;
 pub mod supply;
 pub mod text;
 pub mod tutorial;
+pub mod year;
 
 pub use command::Command;
 pub use sheet::{Action, Item, Sheet, Tone};
@@ -251,6 +253,13 @@ impl View {
                 self.page = 0;
             }
             Action::Card => self.draft.card = !self.draft.card,
+            Action::Year => {
+                self.draft.year = !self.draft.year;
+                self.draft.leanings = None;
+            }
+            Action::Lean(leaning) => {
+                self.draft.leanings = Some(year::flipped(sheet, leaning));
+            }
             Action::Run(_) | Action::Tour(_) | Action::Watch(_) => {}
         }
         true
@@ -275,7 +284,13 @@ impl View {
         if done {
             match command {
                 Command::Decide(..) => self.draft = life::Draft::default(),
-                Command::Card(..) => self.draft.card = false,
+                Command::Card(..) | Command::Answer(..) | Command::Delegate(..) => {
+                    self.draft.card = false;
+                }
+                Command::Year(..) => {
+                    self.draft.year = false;
+                    self.draft.leanings = None;
+                }
                 Command::Turn(_) => {
                     self.draft.activity = None;
                     self.draft.result = turn_day;

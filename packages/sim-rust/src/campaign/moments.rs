@@ -298,6 +298,13 @@ impl World {
         self.campaign.as_ref()?.moment(self, person)
     }
 
+    /// What the moment `moment` shows is about.
+    pub fn moment_kind(&self, person: usize) -> Option<MomentKind> {
+        let campaign = self.campaign.as_ref().filter(|_| !self.finished())?;
+        let index = campaign.waiting_for(self, person)?;
+        Some(campaign.moments.waiting[index].kind())
+    }
+
     /// Answers the moment `moment` shows; `None` lets the character decide. A command, so it is
     /// replayed.
     pub fn answer(&mut self, person: usize, option: Option<usize>) -> Result<(), &'static str> {
