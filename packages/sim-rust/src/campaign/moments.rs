@@ -75,7 +75,7 @@ impl Moment {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(super) struct Moments {
     /// Oldest first.
     waiting: Vec<Moment>,

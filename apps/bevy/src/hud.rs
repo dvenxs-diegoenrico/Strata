@@ -62,6 +62,7 @@ pub fn spawn_status(mut commands: Commands, mut fonts: ResMut<Assets<Font>>) {
 pub fn update_status(
     sim: Res<Sim>,
     clock: Res<SimClock>,
+    game: Res<crate::game::Game>,
     cameras: Query<&Orbit>,
     mut lines: Query<&mut Text, With<StatusLine>>,
 ) {
@@ -69,7 +70,12 @@ pub fn update_status(
         .iter()
         .next()
         .map_or(Scale::Region, |orbit| orbit.scale());
-    let text = status(&sim, &clock, scale);
+    // The lab has a year of its own.
+    let text = if game.lab {
+        String::new()
+    } else {
+        status(&sim, &clock, scale)
+    };
     for mut line in &mut lines {
         if line.0 != text {
             line.0.clone_from(&text);

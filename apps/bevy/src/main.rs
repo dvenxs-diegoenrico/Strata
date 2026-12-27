@@ -27,12 +27,14 @@ use strata_bevy::crisis::{CrisisPlugin, Preview, Signs};
 use strata_bevy::dressing::DressingPlugin;
 use strata_bevy::game::Game;
 use strata_bevy::hd2d::{Hd2dPlugin, HdLook};
+use strata_bevy::lab::{Bench, Islands, LabPlugin};
 use strata_bevy::life::LifePlugin;
 use strata_bevy::look::LookPlugin;
 use strata_bevy::names::NamesPlugin;
 use strata_bevy::panels::Panels;
 use strata_bevy::relief;
 use strata_bevy::sim::{first_adult, Sim};
+use strata_bevy::touch::TouchPlugin;
 use strata_bevy::wild::WildPlugin;
 use strata_bevy::yard::{self, Yard, YardPlugin};
 use strata_bevy::StrataPlugin;
@@ -90,6 +92,35 @@ struct Capture {
     trades: bool,
     /// Start loading the saved game, to show the sheet of a load under way.
     load: bool,
+    /// Show the lab: its questions (0), or an experiment with this many of them (`--laboratorio`).
+    lab: Option<LabShot>,
+}
+
+/// The lab as a capture shows it: how many questions, the town seen up close and the years its
+/// islands have already lived.
+#[derive(Clone, Copy, Debug, Default)]
+struct LabShot {
+    asked: usize,
+    town: Option<usize>,
+    year: u32,
+}
+
+impl LabShot {
+    /// `3`, `3:0` (town 0 up close) or `3:0:5` (after five years); `3::5` keeps all the islands.
+    fn read(value: &str) -> Option<Self> {
+        let mut parts = value.split(':');
+        let asked = parts.next()?.parse().ok()?;
+        let town = match parts.next() {
+            None | Some("") => None,
+            Some(town) => Some(town.parse().ok()?),
+        };
+        let year = match parts.next() {
+            None => 0,
+            Some(year) => year.parse().ok()?,
+        };
+        let known = asked <= strata_panels::lab::MAX_QUESTIONS && year < 25;
+        known.then_some(Self { asked, town, year })
+    }
 }
 
 /// What a capture waits to be asked.
@@ -142,6 +173,8 @@ fn main() -> AppExit {
         DressingPlugin,
         WildPlugin,
         NamesPlugin,
+        LabPlugin,
+        TouchPlugin,
     ));
     if let Some(capture) = capture {
         if capture.crisis {
@@ -156,6 +189,7 @@ fn main() -> AppExit {
         app.insert_resource(HdLook {
             enabled: capture.hd,
             finishes: capture.finishes,
+            ..default()
         })
         .insert_resource(strata_bevy::sky::SkyClock::held_at(capture.hour))
         .insert_resource(capture)
@@ -212,6 +246,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     crisis: false,
                     trades: false,
                     load: false,
+                    lab: None,
                 })
             }
             "--panel" => {
@@ -293,6 +328,13 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                 } else {
                     target.welcome = on;
                 }
+            }
+            "--laboratorio" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                target.lab = Some(
+                    LabShot::read(&value)
+                        .ok_or("--laboratorio espera preguntas[:pueblo[:año]], como 3 o 3:0:5")?,
+                );
             }
             "--obra" | "--desgaste" => {
                 capture.as_ref().ok_or("usa --captura antes")?;
@@ -390,6 +432,32 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
     Ok(capture)
 }
 
+/// Opens the lab with its first questions already on the table.
+fn show_lab(commands: &mut Commands, shot: LabShot) {
+    use strata_panels::lab::{Lab, Press, Question, Speed, View};
+    let mut lab = Lab::new(strata_bevy::SEED, default(), false);
+    for question in Question::all().into_iter().take(shot.asked) {
+        lab.press(Press::Ask(question), 0);
+    }
+    lab.press(Press::Years(25), 0);
+    let mut bench = Bench::default();
+    if shot.asked > 0 {
+        lab.press(Press::Start, 0);
+        let mut islands = Islands::new(&lab);
+        while islands.year() < shot.year {
+            bench.note(islands.live(Speed::Skip, 0.0));
+        }
+        bench.islands = Some(islands);
+        // The camera only goes to the news from a town: a capture of all the islands keeps them.
+        lab.follow = shot.town.is_some();
+        if let Some(town) = shot.town {
+            lab.press(Press::Look(View::Town(town)), 0);
+        }
+    }
+    bench.lab = Some(lab);
+    commands.insert_resource(bench);
+}
+
 #[allow(clippy::too_many_arguments)]
 fn capture_frame(
     mut commands: Commands,
@@ -446,6 +514,11 @@ fn capture_frame(
     }
     if *frame > FOUND_FRAME + 2 && std::mem::take(&mut capture.load) {
         game.carry_out(Order::Load, &mut sim, &mut panels, 0.0);
+    }
+    if let Some(shot) = capture.lab.filter(|_| *frame == FOUND_FRAME) {
+        game.title.open = true;
+        show_lab(&mut commands, shot);
+        game.lab = true;
     }
     if std::mem::take(&mut capture.menu) {
         game.title.open = true;
