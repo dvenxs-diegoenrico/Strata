@@ -8,7 +8,7 @@ use crate::terrain::MapRules;
 
 mod format2;
 mod loading;
-pub use format2::Fidelity;
+pub use format2::{Fidelity, PSYCHE_LEVEL};
 pub use loading::Loading;
 use loading::Orders;
 
@@ -127,7 +127,7 @@ const POSITO_ORDER_TAG: u8 = 206;
 const MINT_ORDER_TAG: u8 = 207;
 const CHARTER_ORDER_TAG: u8 = 208;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
-pub const MAX_SAVE_BYTES: usize = format2::HEADER_BYTES + 4 + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
+pub const MAX_SAVE_BYTES: usize = format2::MAX_HEADER_BYTES + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Order {
@@ -566,6 +566,8 @@ struct Save<'a> {
     diet: bool,
     /// Credit and debt; only layout 2 can record it.
     credit: bool,
+    /// The inner life of every resident; only layout 2 can record it.
+    psyche: bool,
     revision: u8,
     /// The last month of the game (`campaign/length.rs`); only layout 2 can record another.
     end_month: u32,
@@ -722,6 +724,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         climate: false,
         diet: false,
         credit: false,
+        psyche: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         end_month: END_MONTH,
         seed,
@@ -768,6 +771,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         climate,
         diet,
         credit,
+        psyche,
         revision,
         end_month,
         seed,
@@ -901,6 +905,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             climate,
             diet,
             credit,
+            psyche,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

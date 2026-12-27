@@ -51,6 +51,7 @@ const BASE: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    psyche: false,
     codes: false,
 };
 const EPIDEMICS: CampaignOptions = CampaignOptions {
@@ -84,6 +85,7 @@ const EPIDEMICS: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    psyche: false,
     codes: false,
     ..BASE
 };

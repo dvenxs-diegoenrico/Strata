@@ -51,6 +51,7 @@ const ALL: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    psyche: false,
     codes: false,
 };
 

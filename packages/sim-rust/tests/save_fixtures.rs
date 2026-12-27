@@ -276,6 +276,16 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
+    worlds.push(("game_one_flag_word", {
+        // Two years of the game, frozen before the header could hold a second word of flags:
+        // `tests/psyche.rs` checks that a save without those layers keeps every byte.
+        let mut world =
+            World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        for _ in 0..2 * DAYS {
+            world.advance_day();
+        }
+        replay::encode(&world)
+    }));
     worlds.push((
         "game_eras",
         replay::encode(&game(CampaignOptions {

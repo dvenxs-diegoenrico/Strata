@@ -53,6 +53,7 @@ const BASE: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    psyche: false,
 };
 const CODED: CampaignOptions = CampaignOptions {
     codes: true,

@@ -108,8 +108,8 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     // charters, price signal. Bit 20 is the length of a long game, 21 `mint`, 22 ecology, 23
     // districts, 24 diseases, 25 indexation, 26 empty hamlets, 27 climate, 28 diet and 29 credit; 19 waits
     // for its
-    // layer.
-    for bit in (19..32).filter(|bit| !(20..=29).contains(bit)) {
+    // layer. Bit 31 announces a second word of flags, whose refusals `tests/psyche.rs` checks.
+    for bit in (19..31).filter(|bit| !(20..=29).contains(bit)) {
         let forged = with_word(&bytes, EXTRA, word(&bytes, EXTRA) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),

@@ -51,6 +51,7 @@ const MIGRATION: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    psyche: false,
     codes: false,
 };
 const FUNERALS: CampaignOptions = CampaignOptions {
@@ -87,6 +88,7 @@ const FUNERALS: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    psyche: false,
     codes: false,
     ..MIGRATION
 };

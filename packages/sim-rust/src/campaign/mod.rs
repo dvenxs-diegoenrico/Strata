@@ -53,6 +53,7 @@ mod people;
 mod politics;
 mod polity;
 mod posito;
+mod psyche;
 mod rebellion;
 mod relocation;
 mod rules;
@@ -584,6 +585,8 @@ pub struct Campaign {
     diet: diet::Diet,
     /// Credit and debt (`credit.rs`): the loan book.
     lending: credit::Book,
+    /// The inner life of every resident (`psyche.rs`).
+    psyche: psyche::Psyche,
     charter_totals: CharterTotals,
     levy_remit_until: [u32; MAX_TOWNS],
     clouts: [Clout; MAX_TOWNS],
@@ -789,6 +792,7 @@ impl Campaign {
             climate_event: None,
             diet: diet::Diet::default(),
             lending: credit::Book::default(),
+            psyche: psyche::Psyche::default(),
             charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],
             seats: [None; MAX_TOWNS],

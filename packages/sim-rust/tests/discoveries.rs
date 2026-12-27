@@ -30,6 +30,7 @@ const ON: CampaignOptions = CampaignOptions {
     climate: false,
     diet: false,
     credit: false,
+    psyche: false,
     ..CampaignOptions::ALL
 };
 
