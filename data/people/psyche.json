@@ -1,0 +1,48 @@
+{
+  "note": "The inner life of every resident (campaign/psyche.rs). character.birth: 128 + the sum of weight x (level - middle) / 100, where the middle is 50 for a trait or a value and 128 for a gene. character.plasticity: [age in years, percent of a blow that stays in the character], linear between points.",
+  "names": {
+    "dispositions": {
+      "ambition": "ambición",
+      "selfEsteem": "amor propio",
+      "discipline": "disciplina",
+      "empathy": "empatía",
+      "pride": "orgullo",
+      "trust": "confianza",
+      "courage": "valor",
+      "devotion": "devoción",
+      "doubt": "duda",
+      "resilience": "entereza",
+      "belonging": "pertenencia",
+      "honour": "honra"
+    },
+    "feelings": {
+      "joy": "alegría",
+      "grief": "duelo",
+      "fear": "miedo",
+      "anger": "rabia",
+      "shame": "vergüenza",
+      "guilt": "culpa",
+      "envy": "envidia",
+      "hope": "esperanza",
+      "gratitude": "gratitud",
+      "loneliness": "soledad"
+    }
+  },
+  "character": {
+    "birth": {
+      "ambition": { "value:status": 120, "value:wealth": 60, "trait:openness": 40 },
+      "selfEsteem": { "trait:extraversion": 60, "trait:neuroticism": -120 },
+      "discipline": { "trait:conscientiousness": 140, "trait:timePreference": 60 },
+      "empathy": { "trait:agreeableness": 140, "value:family": 40 },
+      "pride": { "value:status": 100, "trait:extraversion": 60, "trait:agreeableness": -60 },
+      "trust": { "trait:agreeableness": 100, "trait:neuroticism": -80 },
+      "courage": { "trait:riskAppetite": 140, "trait:neuroticism": -60 },
+      "devotion": { "value:faith": 180 },
+      "doubt": { "value:knowledge": 80, "trait:openness": 80, "value:faith": -80 },
+      "resilience": { "trait:neuroticism": -140, "gene:2": 60 },
+      "belonging": { "value:loyalty": 100, "trait:extraversion": 60, "value:freedom": -60 },
+      "honour": { "value:fairness": 100, "value:order": 60, "trait:conscientiousness": 60 }
+    },
+    "plasticity": [[0, 200], [6, 160], [12, 130], [17, 110], [29, 80], [49, 50], [130, 30]]
+  }
+}

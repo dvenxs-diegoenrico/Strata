@@ -1,25 +1,207 @@
 //! The inner life of every resident (`docs/superpowers/specs/2026-12-27-psyche-design.md`):
 //! character, feelings, memories and stress moved by what happens to them.
 //!
-//! For now the layer is only a switch that saves record: with it on, nothing changes yet.
+//! For now everyone is born with a character built from their temperament (`character.rs`, weights
+//! in `data/people/psyche.json`) and nothing moves it or reads it: with the layer on, the island's
+//! history is the same. No dice are rolled.
 //! Switched on per game (`CampaignOptions::psyche`, layout-2 second flag word, bit 0), so earlier
 //! saves replay as they did.
 use super::*;
+
+mod character;
+mod rules;
+use character::birth_character;
+use rules::rules;
+
+/// What a person is like, at 128 when ordinary. Its place in `ALL` is its place in `Mind`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Disposition {
+    Ambition,
+    SelfEsteem,
+    Discipline,
+    Empathy,
+    Pride,
+    Trust,
+    Courage,
+    Devotion,
+    Doubt,
+    Resilience,
+    Belonging,
+    Honour,
+}
+
+impl Disposition {
+    pub const ALL: [Self; 12] = [
+        Self::Ambition,
+        Self::SelfEsteem,
+        Self::Discipline,
+        Self::Empathy,
+        Self::Pride,
+        Self::Trust,
+        Self::Courage,
+        Self::Devotion,
+        Self::Doubt,
+        Self::Resilience,
+        Self::Belonging,
+        Self::Honour,
+    ];
+
+    /// Its id in the data.
+    pub fn key(self) -> &'static str {
+        [
+            "ambition",
+            "selfEsteem",
+            "discipline",
+            "empathy",
+            "pride",
+            "trust",
+            "courage",
+            "devotion",
+            "doubt",
+            "resilience",
+            "belonging",
+            "honour",
+        ][self as usize]
+    }
+
+    pub fn name(self) -> &'static str {
+        &rules().disposition_names[self as usize]
+    }
+}
+
+/// What a person feels, at 0 when they do not. Its place in `ALL` is its place in `Mind`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Feeling {
+    Joy,
+    Grief,
+    Fear,
+    Anger,
+    Shame,
+    Guilt,
+    Envy,
+    Hope,
+    Gratitude,
+    Loneliness,
+}
+
+impl Feeling {
+    pub const ALL: [Self; 10] = [
+        Self::Joy,
+        Self::Grief,
+        Self::Fear,
+        Self::Anger,
+        Self::Shame,
+        Self::Guilt,
+        Self::Envy,
+        Self::Hope,
+        Self::Gratitude,
+        Self::Loneliness,
+    ];
+
+    /// Its id in the data.
+    pub fn key(self) -> &'static str {
+        [
+            "joy",
+            "grief",
+            "fear",
+            "anger",
+            "shame",
+            "guilt",
+            "envy",
+            "hope",
+            "gratitude",
+            "loneliness",
+        ][self as usize]
+    }
+
+    pub fn name(self) -> &'static str {
+        &rules().feeling_names[self as usize]
+    }
+}
+
+/// Whom a person holds responsible for what happened to them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Blame {
+    Myself,
+    Person(usize),
+    Group,
+    Ruler,
+    God,
+    Nobody,
+}
+
+/// An event a person carries with them. Nothing fills these yet.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Memory {
+    pub event: usize,
+    pub day: u32,
+    pub feeling: Feeling,
+    pub weight: u8,
+    pub blame: Blame,
+    pub formative: bool,
+}
+
+/// One person's inner life.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Mind {
+    /// Character at birth and now, by `Disposition`.
+    pub born: [u8; 12],
+    pub character: [u8; 12],
+    /// By `Feeling`.
+    pub feelings: [u8; 10],
+    /// From 0 to 1000.
+    pub stress: u16,
+    pub memories: Vec<Memory>,
+}
+
+impl Mind {
+    fn new(life: &Life) -> Self {
+        let born = birth_character(&life.traits, &life.values, &life.genes);
+        Self {
+            born,
+            character: born,
+            feelings: [0; 10],
+            stress: 0,
+            memories: Vec::new(),
+        }
+    }
+}
 
 /// The layer's state (`Campaign::psyche`).
 #[derive(Clone, Debug, Default)]
 pub(super) struct Psyche {
     on: bool,
-}
-
-impl Psyche {
-    pub(super) fn turn_on(&mut self) {
-        self.on = true;
-    }
+    /// By person id, as `Campaign::lives`; empty with the layer off.
+    minds: Vec<Mind>,
+    /// Events already appraised (task 3 of the plan reads them).
+    #[expect(dead_code)]
+    seen: usize,
+    /// By event: whether it was good or bad news for those it names (task 3 of the plan).
+    #[expect(dead_code)]
+    tones: BTreeMap<usize, i8>,
 }
 
 impl Campaign {
     pub fn psyche_enabled(&self) -> bool {
         self.psyche.on
+    }
+
+    /// The inner life of a person, alive or dead; `None` with the layer off.
+    pub fn mind(&self, person: usize) -> Option<&Mind> {
+        self.psyche.minds.get(person)
+    }
+
+    /// Before the first day: the founders arrive with their character.
+    pub(super) fn psyche_turn_on(&mut self) {
+        self.psyche.on = true;
+        self.psyche_grow();
+    }
+
+    /// Gives a mind to whoever has a life and no mind yet. Call it wherever `lives` grows.
+    pub(super) fn psyche_grow(&mut self) {
+        if self.psyche.on {
+            let newcomers = &self.lives[self.psyche.minds.len()..];
+            self.psyche.minds.extend(newcomers.iter().map(Mind::new));
+        }
     }
 }

@@ -713,6 +713,7 @@ impl Campaign {
                     &self.lives[father],
                     rng,
                 ));
+                self.psyche_grow();
                 self.homes[self.lives[id].household].members.push(id);
                 world.people.push(Person {
                     town,

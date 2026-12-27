@@ -470,7 +470,7 @@ impl World {
                 campaign.credit_turn_on();
             }
             if options.psyche {
-                campaign.psyche.turn_on();
+                campaign.psyche_turn_on();
             }
             campaign.diseases_on = options.diseases && campaign.epidemics_on;
             if campaign.diseases_on {

@@ -116,6 +116,7 @@ pub use migration::MigrationTotals;
 pub use mint::MintTotals;
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
+pub use psyche::{Blame, Disposition, Feeling, Memory, Mind};
 pub use rebellion::{Rebellion, RebellionTotals};
 pub use relocation::Relocation;
 pub use rumors::{RumorTotals, Tale};

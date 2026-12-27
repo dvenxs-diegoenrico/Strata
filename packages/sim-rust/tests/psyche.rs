@@ -3,10 +3,11 @@
 use std::fs;
 use std::path::Path;
 
-use strata_sim::campaign::{CampaignOptions, Difficulty};
+use strata_sim::campaign::{CampaignOptions, Difficulty, Disposition, Feeling};
 use strata_sim::demo_world::{World, LONG_END_MONTH};
 use strata_sim::hash::Hasher;
 use strata_sim::replay::{self, Fidelity, PSYCHE_LEVEL};
+use strata_sim::rule_files;
 
 const DAYS: u32 = 336;
 const ON: CampaignOptions = CampaignOptions {
@@ -146,4 +147,88 @@ fn a_header_cut_short_is_refused() {
         let cut = sealed(bytes[..end].to_vec());
         assert_eq!(replay::restore(&cut).err(), Some(INVALID), "{end}");
     }
+}
+
+#[test]
+fn without_the_layer_nobody_has_a_mind() {
+    let world = game(3, 1, CampaignOptions::GAME);
+    let campaign = world.campaign().unwrap();
+    assert!(world.people().all(|(id, _)| campaign.mind(id).is_none()));
+}
+
+/// Founders from the first day, and every child as soon as it is born.
+#[test]
+fn everyone_has_a_mind_from_their_first_day() {
+    let mut world = new_game(5, ON);
+    let founders = world.people().count();
+    assert_eq!(founders, 1_100);
+    for day in 0..2 * DAYS {
+        let campaign = world.campaign().unwrap();
+        for (id, _) in world.people() {
+            assert!(campaign.mind(id).is_some(), "person {id}, day {day}");
+        }
+        assert!(campaign.mind(founders + world.births() as usize).is_none());
+        world.advance_day();
+    }
+    assert!(world.births() > 0);
+    let world = live(world, 28 * DAYS);
+    let campaign = world.campaign().unwrap();
+    for (id, _) in world.people() {
+        let mind = campaign.mind(id).unwrap();
+        assert_eq!(mind.character, mind.born, "nothing bends a character yet");
+        assert_eq!((mind.feelings, mind.stress), ([0; 10], 0));
+        assert!(mind.memories.is_empty());
+    }
+}
+
+/// A character is a function of the person, not of a dice roll: the layer changes nobody's life.
+#[test]
+fn the_layer_rolls_no_dice() {
+    let (with, without) = (game(9, 5, ON), game(9, 5, CampaignOptions::GAME));
+    assert_eq!(replay::state_digest(&with), replay::state_digest(&without));
+    for (id, _) in without.people() {
+        assert_eq!(
+            with.campaign().unwrap().life(id),
+            without.campaign().unwrap().life(id)
+        );
+    }
+}
+
+#[test]
+fn people_are_born_different() {
+    let world = new_game(5, ON);
+    let campaign = world.campaign().unwrap();
+    for disposition in Disposition::ALL {
+        let of = |id| campaign.mind(id).unwrap().born[disposition as usize];
+        let levels = || world.people().map(|(id, _)| of(id));
+        let (low, high) = (levels().min().unwrap(), levels().max().unwrap());
+        assert!(
+            low < 100 && high > 156,
+            "{}: {low}-{high}",
+            disposition.key()
+        );
+    }
+}
+
+#[test]
+fn dispositions_and_feelings_have_a_key_and_a_spanish_name() {
+    assert_eq!(Disposition::SelfEsteem.key(), "selfEsteem");
+    assert_eq!(
+        Disposition::ALL.map(Disposition::name)[..3],
+        ["ambición", "amor propio", "disciplina"]
+    );
+    assert_eq!(Disposition::Honour.name(), "honra");
+    assert_eq!(Feeling::Loneliness.key(), "loneliness");
+    assert_eq!(
+        Feeling::ALL.map(Feeling::name)[..3],
+        ["alegría", "duelo", "miedo"]
+    );
+    assert_eq!(Feeling::Loneliness.name(), "soledad");
+}
+
+#[test]
+fn the_data_file_is_listed() {
+    assert!(rule_files::FILES
+        .iter()
+        .any(|(name, _)| *name == "data/people/psyche.json"));
 }
