@@ -1,5 +1,18 @@
 # STRATA — progress log
 
+## GitHub revisa también las ramas de las sesiones (2026-12-27, rama `claude/ci-ramas`)
+
+**Por qué.** Siete sesiones trabajan en ramas `claude/**` y GitHub solo miraba `main`, `strata/**` y `rust/**`: un fallo de una sesión
+aparecía cuando ya estaba en main.
+
+**Construido.** `.github/workflows/ci.yml` corre en cada subida a `claude/**`, solo en Linux: formato, clippy, simulación, reglas, la vista
+en Bevy, un cuadro dibujado y el paquete web. Windows y Mac se quedan para `main`, `strata/**`, `rust/**` y las propuestas (pull requests),
+porque hay pocas Mac y main tendría que esperarlas. Una subida nueva cancela las pruebas de la anterior en la misma rama; en main no se
+cancela ninguna.
+
+**Límites.** Una rama empieza a revisarse cuando ya trae este archivo, es decir, después de unir main. Lo que solo falla en Windows o en
+Mac se sigue viendo al llegar a main.
+
 ## Una regla nueva ya no se escribe en cuarenta archivos (2026-12-27, rama `strata/reglas-sin-listas`)
 
 **Por qué.** Cada regla es un interruptor de `CampaignOptions`, y unos cincuenta conjuntos los nombraban todos, uno a uno, aunque casi

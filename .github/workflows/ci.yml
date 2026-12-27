@@ -2,8 +2,17 @@ name: CI
 
 on:
   push:
-    branches: [main, 'strata/**', 'rust/**']
+    branches: [main, 'strata/**', 'rust/**', 'claude/**']
   pull_request:
+
+# Another push to a branch drops the checks of the one before, which nobody will read. Every push to
+# main keeps its own.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
+# The working branches of the sessions (`claude/**`) run on Linux only: Macs are few and main would
+# wait behind them. Main, `strata/**`, `rust/**` and pull requests run on the three systems.
 
 # Rust comes from rust-toolchain.toml (a fixed version with rustfmt, clippy and the wasm target), so
 # every job and every developer build with the same compiler.
@@ -12,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: ${{ fromJSON(startsWith(github.ref, 'refs/heads/claude/') && '["ubuntu-latest"]' || '["windows-latest", "macos-latest", "ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -50,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: ${{ fromJSON(startsWith(github.ref, 'refs/heads/claude/') && '["ubuntu-latest"]' || '["windows-latest", "macos-latest", "ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

@@ -277,6 +277,8 @@ change tick semantics.
   Small files (< 400 lines where practical). Pure functions where possible.
 - Validate at boundaries (saves, commands, CLI args, data files); trust types inside the sim.
 - Names follow DESIGN.md terms: agent, cohort, rank, gate, codex, mutator, story. UI text is Spanish.
+- GitHub checks every push: on Linux for `claude/**` branches, on Linux, Windows and Mac for `main`,
+  `strata/**`, `rust/**` and pull requests. Read the result before a branch goes to main.
 - `cargo fmt` and a clean `cargo clippy` are part of done: CI fails on any clippy warning. The Rust version is
   pinned in `rust-toolchain.toml`; raise it on purpose, in its own commit.
   Commit messages: imperative, explain why.
