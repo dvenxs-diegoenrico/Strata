@@ -164,7 +164,7 @@ mod tests {
                 .max_by_key(|&id| (rank(id), std::cmp::Reverse(id)))
                 .unwrap();
             let below = world.residents(0).find(|&id| rank(id) == 2).unwrap();
-            let mut view = View::new(Kind::Life, 0);
+            let view = View::new(Kind::Life, 0);
             world.follow(below).unwrap();
             let lines = view.sheet(&world).right;
             let said = lines.iter().any(
