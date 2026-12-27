@@ -109,7 +109,7 @@ impl Game {
         self.tell(slot.notice.unwrap_or("Partida cargada."), now);
     }
 
-    fn tell(&mut self, text: impl Into<String>, now: f64) {
+    pub(crate) fn tell(&mut self, text: impl Into<String>, now: f64) {
         let text = text.into();
         if self.title.open {
             self.title.notice = Some(text.clone());

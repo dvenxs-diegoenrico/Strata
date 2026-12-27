@@ -86,12 +86,16 @@ impl Command {
                     .and_then(|campaign| campaign.activity_due(person))
                     .ok_or("No hay ninguna actividad programada.")?;
                 while !world.finished()
+                    && !world.waiting()
                     && world.person(person).died.is_none()
                     && world
                         .campaign()
                         .is_some_and(|campaign| campaign.day() < day)
                 {
                     world.advance_day();
+                }
+                if world.waiting() && world.campaign().is_some_and(|c| c.day() < day) {
+                    return Err("Antes hay algo que decidir.");
                 }
                 Ok("La jornada llegó: lee qué cambió en su ficha.".into())
             }

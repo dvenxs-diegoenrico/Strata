@@ -43,7 +43,11 @@ fn app_on_menu(seed: u32) -> App {
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
             250,
         )))
-        .add_plugins(StrataPlugin { seed, title: true });
+        .add_plugins(StrataPlugin {
+            seed,
+            title: true,
+            ..default()
+        });
     app
 }
 
@@ -813,4 +817,239 @@ fn a_town_is_seen_to_raise_its_working_buildings() {
         weeks += 2;
         assert!(weeks < 96, "the works never end");
     }
+}
+
+/// A game with shared decisions, following an adult who fits, at full speed.
+fn choosing(seed: u32, fits: impl Fn(&World, usize) -> bool) -> (App, usize) {
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, AssetPlugin::default(), InputPlugin))
+        .init_asset::<Mesh>()
+        .init_asset::<Image>()
+        .init_asset::<strata_bevy::look::ToonMaterial>()
+        .init_asset::<Font>()
+        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+            250,
+        )))
+        .add_plugins(StrataPlugin {
+            seed,
+            choices: true,
+            ..default()
+        });
+    app.update();
+    let mut sim = app.world_mut().resource_mut::<Sim>();
+    let id = sim
+        .world()
+        .residents(0)
+        .find(|&id| fits(sim.world(), id))
+        .expect("someone fits");
+    sim.world_mut().follow(id).unwrap();
+    (app, id)
+}
+
+fn age(world: &World, id: usize) -> u32 {
+    world.person(id).age(world.month())
+}
+
+fn speed(app: &App) -> usize {
+    app.world().resource::<SimClock>().speed
+}
+
+/// What the open panel shows of the followed life: the page of the year, a moment, or neither.
+fn asked(app: &App) -> Option<(bool, bool)> {
+    let view = app.world().resource::<Panels>().view.as_ref()?;
+    (view.kind == Kind::Life).then_some((view.draft.year, view.draft.card))
+}
+
+/// Presses play and lets frames go by until the days stop. Returns the days that went by.
+fn run_until_stopped(app: &mut App, frames: u32) -> u32 {
+    let day = |app: &App| {
+        app.world()
+            .resource::<Sim>()
+            .world()
+            .campaign()
+            .unwrap()
+            .day()
+    };
+    let start = day(app);
+    app.world_mut().resource_mut::<SimClock>().set_speed(4);
+    for _ in 0..frames {
+        app.update();
+        if speed(app) == 0 {
+            break;
+        }
+    }
+    assert_eq!(speed(app), 0, "the days never stopped");
+    day(app) - start
+}
+
+#[test]
+fn the_days_stop_at_every_birthday_at_full_speed() {
+    let (mut app, id) = choosing(42, |world, id| (20..30).contains(&age(world, id)));
+    let kinds = strata_sim::campaign::MomentKind::ALL;
+    for kind in kinds {
+        let mut sim = app.world_mut().resource_mut::<Sim>();
+        sim.world_mut().delegate(id, kind, true).unwrap();
+    }
+    assert_eq!(
+        run_until_stopped(&mut app, 2),
+        0,
+        "the first page comes at once"
+    );
+    let mut pages = Vec::new();
+    while pages.len() < 4 {
+        if asked(&app) == Some((false, true)) {
+            // One of the old cards, which stop the days on their own.
+            assert!(!app.world().resource::<Sim>().world().waiting());
+            press(&mut app, Action::Close);
+        } else {
+            assert_eq!(asked(&app), Some((true, false)));
+            let world = app.world().resource::<Sim>().world();
+            let months = world.month() as i32 - world.person(id).born;
+            pages.push((months, world.tick() % (28 * 24)));
+            press(&mut app, Action::Run(Command::Year(id, 0)));
+            assert!(
+                !app.world().resource::<Panels>().is_open(),
+                "the page closes"
+            );
+            assert_eq!(speed(&app), 4, "and the days go on as they went");
+        }
+        run_until_stopped(&mut app, 60);
+    }
+    for pair in pages[1..].windows(2) {
+        assert_eq!(pair[1].0 - pair[0].0, 12, "one page a year: {pages:?}");
+    }
+    for (months, into) in &pages[1..] {
+        assert_eq!((months % 12, *into), (0, 0), "on the birthday: {pages:?}");
+    }
+}
+
+#[test]
+fn play_does_not_skip_a_waiting_moment() {
+    let (mut app, id) = choosing(42, |world, id| {
+        (18..24).contains(&age(world, id)) && world.person(id).partner.is_none()
+    });
+    let mut stopped = false;
+    for _ in 0..60 {
+        run_until_stopped(&mut app, 60);
+        match asked(&app) {
+            Some((false, true)) => {
+                stopped = true;
+                break;
+            }
+            Some((true, false)) => press(&mut app, Action::Run(Command::Year(id, 0))),
+            other => panic!("{other:?}"),
+        }
+    }
+    assert!(stopped, "nobody asked anything");
+    let title = |app: &App| {
+        let view = app.world().resource::<Panels>().view.clone().unwrap();
+        view.sheet(app.world().resource::<Sim>().world()).title
+    };
+    assert!(title(&app).starts_with("Decisión · "));
+    // Closed, the days stay stopped; play only opens it again.
+    press(&mut app, Action::Close);
+    for _ in 0..5 {
+        app.update();
+    }
+    assert_eq!(speed(&app), 0);
+    assert!(!app.world().resource::<Panels>().is_open());
+    assert_eq!(run_until_stopped(&mut app, 3), 0);
+    assert_eq!(asked(&app), Some((false, true)));
+    press(&mut app, Action::Run(Command::Answer(id, None)));
+    let world = app.world().resource::<Sim>().world();
+    assert!(world.moment(id).is_none());
+}
+
+#[test]
+fn play_does_not_drop_what_is_marked_on_the_page() {
+    let (mut app, _) = choosing(42, |world, id| (30..40).contains(&age(world, id)));
+    run_until_stopped(&mut app, 3);
+    press(&mut app, Action::Lean(2));
+    let marked = app.world().resource::<Panels>().view.clone();
+    run_until_stopped(&mut app, 3);
+    assert_eq!(app.world().resource::<Panels>().view, marked);
+}
+
+#[test]
+fn a_death_shows_the_farewell_first() {
+    let (mut app, id) = choosing(42, |world, id| age(world, id) >= 60);
+    let mut years = 0;
+    loop {
+        run_until_stopped(&mut app, 60);
+        if app
+            .world()
+            .resource::<Sim>()
+            .world()
+            .person(id)
+            .died
+            .is_some()
+        {
+            break;
+        }
+        years += 1;
+        assert!(years < 60, "never died");
+        let order = match asked(&app) {
+            Some((true, false)) => Command::Year(id, 0),
+            Some((false, true)) => Command::Answer(id, None),
+            other => panic!("{other:?}"),
+        };
+        press(&mut app, Action::Run(order));
+    }
+    assert_eq!(asked(&app), Some((false, false)));
+    assert!(panel_words(&mut app)
+        .iter()
+        .any(|text| text.starts_with("Despedida")));
+    // Whoever carries the line on gets a page of their own.
+    let heir = app.world().resource::<Sim>().world().lineage_candidates(id)[0].id;
+    press(&mut app, Action::Run(Command::Follow(heir)));
+    assert_eq!(run_until_stopped(&mut app, 3), 0);
+    assert_eq!(asked(&app), Some((true, false)));
+}
+
+#[test]
+fn without_the_layer_the_clock_is_as_before() {
+    let mut app = app(42);
+    app.update();
+    let id = strata_bevy::sim::first_adult(app.world().resource::<Sim>().world()).unwrap();
+    let mut sim = app.world_mut().resource_mut::<Sim>();
+    assert!(!sim.world().campaign().unwrap().choices_enabled());
+    sim.world_mut().follow(id).unwrap();
+    let day = |app: &App| {
+        app.world()
+            .resource::<Sim>()
+            .world()
+            .campaign()
+            .unwrap()
+            .day()
+    };
+    app.world_mut().resource_mut::<SimClock>().set_speed(4);
+    app.update();
+    for _ in 0..90 {
+        let before = day(&app);
+        app.update();
+        assert_eq!(day(&app) - before, strata_bevy::sim::MAX_DAYS_PER_FRAME);
+        if speed(&app) == 0 {
+            // Only an old card stops the days.
+            assert_eq!(asked(&app), Some((false, true)));
+            press(&mut app, Action::Close);
+            app.world_mut().resource_mut::<SimClock>().set_speed(4);
+        }
+    }
+}
+
+#[test]
+fn new_games_keep_the_setting_and_a_loaded_one_its_own() {
+    let mut sim = Sim::with_choices(42, true);
+    let choices = |sim: &Sim| sim.world().campaign().unwrap().choices_enabled();
+    assert!(choices(&sim));
+    sim.start(7, Difficulty::Gentle);
+    assert!(choices(&sim), "a new game keeps it");
+    let mut other = Sim::new(3);
+    assert!(!choices(&other));
+    other.skip_days(2);
+    let saved = strata_sim::replay::encode(other.world());
+    sim.replace(strata_sim::replay::restore(&saved).unwrap());
+    assert!(!choices(&sim), "a loaded game has what it was saved with");
+    sim.start(8, Difficulty::Gentle);
+    assert!(choices(&sim));
 }
