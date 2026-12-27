@@ -337,6 +337,7 @@ pub fn free_view(game: Res<Game>, panels: Res<Panels>) -> bool {
     game.loading.is_none()
         && !game.title.open
         && !game.welcoming()
+        && !panels.staged
         && (!panels.is_open() || panels.docked())
 }
 
