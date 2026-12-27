@@ -7,6 +7,7 @@ pub mod census;
 pub mod chronicle;
 pub mod command;
 pub mod decrees;
+pub mod ending;
 pub mod government;
 pub mod guide;
 pub mod inspector;
@@ -51,10 +52,12 @@ pub enum Kind {
     Works,
     /// The developer's readings of a town or a tile.
     Inspector,
+    /// The last page of a game that reached its last year.
+    Ending,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 11] = [
+    pub const ALL: [Kind; 12] = [
         Kind::Life,
         Kind::Decrees,
         Kind::Supply,
@@ -66,6 +69,7 @@ impl Kind {
         Kind::Guide,
         Kind::Works,
         Kind::Inspector,
+        Kind::Ending,
     ];
 }
 
@@ -189,6 +193,7 @@ impl View {
             Kind::Guide => guide::sheet(),
             Kind::Works => settlement::sheet(world, self.tab, self.open),
             Kind::Inspector => inspector::sheet(world, self.tab, self.open),
+            Kind::Ending => ending::sheet(world),
         }
     }
 
@@ -261,7 +266,7 @@ impl View {
             Action::Lean(leaning) => {
                 self.draft.leanings = Some(year::flipped(sheet, leaning));
             }
-            Action::Run(_) | Action::Tour(_) | Action::Watch(_) => {}
+            Action::Run(_) | Action::Tour(_) | Action::Watch(_) | Action::Menu => {}
         }
         true
     }

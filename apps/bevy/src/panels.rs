@@ -97,6 +97,12 @@ impl Panels {
             game.step_tour(step, self);
             return;
         }
+        if action == Action::Menu {
+            self.view = None;
+            game.title.open = true;
+            game.title.notice = None;
+            return;
+        }
         let Some(view) = self.view.as_mut() else {
             // The guide's welcome is the only sheet without a view; closing it is playing free.
             if action == Action::Close && game.welcoming() {

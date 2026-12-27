@@ -43,6 +43,8 @@ pub enum Action {
     Watch(usize),
     /// Show a person's close family in the census.
     Kin(usize),
+    /// Leave the panels for the start menu, to begin another island or load one.
+    Menu,
     /// Switch the life panel between the followed life and its pending decision card.
     Card,
     /// Switch the life panel between the followed life and the page of its year.
