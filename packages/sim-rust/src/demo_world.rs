@@ -270,6 +270,10 @@ impl World {
     /// Other luck from now on (`lab::trial`).
     pub(crate) fn set_streams(&mut self, streams: RngStreams) {
         self.rng = streams;
+        if let Some(mut campaign) = self.campaign.take() {
+            campaign.forecast_again(self);
+            self.campaign = Some(campaign);
+        }
     }
     pub fn month(&self) -> u32 {
         self.month

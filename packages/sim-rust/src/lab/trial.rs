@@ -232,6 +232,20 @@ mod tests {
         );
     }
 
+    /// The first forecast was drawn with the seed's own luck, before the dice were thrown.
+    #[test]
+    fn other_dice_bring_the_rain_that_was_forecast() {
+        let forecast = |world: &World| world.campaign().unwrap().weather_status(0).unwrap();
+        let mut world = trial(1).begin();
+        for _ in 0..2 {
+            let next = forecast(&world);
+            while forecast(&world).next_day == next.next_day {
+                world.advance_day();
+            }
+            assert_eq!(forecast(&world).rainfall_yield, next.next_rainfall_yield);
+        }
+    }
+
     #[test]
     fn a_copy_of_a_world_lives_the_same_life() {
         let mut world = trial(0).begin();

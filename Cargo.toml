@@ -6,6 +6,11 @@ resolver = "2"
 [workspace.package]
 rust-version = "1.97.1"
 
+# En depuración la simulación también va optimizada, con sus comprobaciones puestas: las pruebas de la vista hacen vivir
+# islas durante años.
+[profile.dev.package.strata-sim]
+opt-level = 2
+
 # La versión web de Bevy, optimizada por tamaño para que el navegador la baje rápido. Los nombres de las
 # funciones los quita wasm-bindgen (`cargo strata web`), que necesita el resto de las secciones.
 [profile.web]

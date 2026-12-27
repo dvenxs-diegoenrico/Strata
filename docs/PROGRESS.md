@@ -32,6 +32,12 @@ más largo, 52 ms. Con 100 años, 272 s (con otras tareas compitiendo por los n�
 ningún cambio (120 repartos en dos semillas, nueve medidas), un 5,6 % da «claro»: lo que promete el umbral. Con quince
 veredictos en pantalla, uno puede ser suerte.
 
+**Corregido (27 dic).** Las islas de otros dados guardaban el pronóstico de lluvia del primer año sacado con los dados de la
+semilla, y el año llegaba distinto. Al cambiar los dados el pronóstico se saca otra vez. Las lecturas de 25 años con los
+dados 0 a 3 de la semilla 42 salen iguales antes y después; en depuración, la comprobación del tiempo detenía la isla y la prueba de la
+vista fallaba en CI (CI corre las de la vista en depuración). La simulación va optimizada también en depuración, con sus
+comprobaciones.
+
 **Sin cambios en las partidas.** `World` y su campaña ahora se pueden copiar (`Clone`); ninguna regla ni bandera cambia.
 
 **Preguntas abiertas.** Sin probar en un iPad ni con una GPU de navegador. En 50 años «una aldea

@@ -202,6 +202,27 @@ impl Campaign {
         self.day <= self.weather.wells[town].irrigate_until
     }
 
+    /// The forecast drawn again: after a change of luck the old one would announce a year that
+    /// will not come.
+    pub(crate) fn forecast_again(&mut self, world: &mut World) {
+        let rng = world
+            .rng
+            .stream("campaign.weather")
+            .expect("weather stream");
+        let year = self.weather.next_day / DAYS_PER_YEAR;
+        self.weather.next_yield = annual_yield(&mut rng.clone(), world.seed, year, self.climate_on);
+        self.share_the_parents_forecast();
+    }
+
+    /// A promoted town has its parent's rain, in the forecast too.
+    fn share_the_parents_forecast(&mut self) {
+        for town in TOWN_COUNT..self.town_count {
+            if let Some(parent) = self.town_parent[town] {
+                self.weather.next_yield[town] = self.weather.next_yield[parent];
+            }
+        }
+    }
+
     pub(super) fn update_weather(&mut self, world: &mut World) {
         if self.day == self.weather.next_day {
             let rng = world
@@ -215,13 +236,12 @@ impl Campaign {
             self.weather.next_yield =
                 annual_yield(&mut rng.clone(), world.seed, year + 1, self.climate_on);
             self.climate_turns(world);
-            // A promoted town has its parent's rain, this year and in the forecast.
             for town in TOWN_COUNT..self.town_count {
                 if let Some(parent) = self.town_parent[town] {
                     yields[town] = yields[parent];
-                    self.weather.next_yield[town] = self.weather.next_yield[parent];
                 }
             }
+            self.share_the_parents_forecast();
             debug_assert_eq!(yields, forecast, "the year is as it was forecast");
             self.weather.rainfall_yield = yields;
             for (i, town) in world.towns.iter_mut().enumerate().take(self.town_count) {
