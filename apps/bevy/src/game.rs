@@ -14,6 +14,7 @@ use strata_panels::menu::{self, Choice, Order, Title};
 use strata_panels::save::{self, Loading, Progress, Slot};
 use strata_panels::tutorial::{Stage, Step};
 use strata_panels::{Action, Kind, View};
+use strata_sim::demo_world::World;
 
 use crate::hud::UiFont;
 use crate::panels::{self, Base, Panels};
@@ -35,6 +36,8 @@ pub struct Game {
     pub card_later: Option<(usize, u32)>,
     /// A new game waits for the player to choose where Puerto stands: the days do not run.
     pub founding: bool,
+    /// The lab is on the screen, over the menu (`lab`).
+    pub lab: bool,
     /// F9 was pressed once and loads if pressed again before this time: loading drops what was
     /// not saved, so it asks first.
     load_armed_until: Option<f64>,
@@ -59,12 +62,18 @@ impl Game {
             notice: None,
             card_later: None,
             founding: false,
+            lab: false,
             load_armed_until: None,
             loading: None,
             loading_drawn: None,
             title_drawn: None,
             tour_drawn: None,
         }
+    }
+
+    /// The menu is what the player sees and presses: no panel and no lab over it.
+    pub fn on_menu(&self, panels: &Panels) -> bool {
+        self.title.open && !self.lab && !panels.is_open()
     }
 
     /// The welcome sheet of the guide is on screen.
@@ -107,6 +116,29 @@ impl Game {
         self.title.started = true;
         panels.view = self.founding.then(|| View::new(Kind::Works, 0));
         self.tell(slot.notice.unwrap_or("Partida cargada."), now);
+    }
+
+    /// Go to live on an island of the lab: from here on it is a game like any other, with the
+    /// rules it was given, and it saves and loads with them.
+    pub fn settle(
+        &mut self,
+        world: World,
+        island: &str,
+        sim: &mut Sim,
+        panels: &mut Panels,
+        now: f64,
+    ) {
+        sim.replace(world);
+        sim.founded();
+        self.lab = false;
+        self.watched.clear();
+        self.card_later = None;
+        self.founding = false;
+        self.tour = None;
+        self.title.open = false;
+        self.title.started = true;
+        panels.view = None;
+        self.tell(format!("Vives en la isla «{island}»."), now);
     }
 
     fn tell(&mut self, text: impl Into<String>, now: f64) {
@@ -164,6 +196,7 @@ impl Game {
                 );
             }
             Order::Resume => self.title.open = false,
+            Order::Lab => self.lab = true,
             Order::Guide => panels.view = Some(View::new(Kind::Guide, 0)),
         }
     }
@@ -330,7 +363,7 @@ pub struct LoadingRoot;
 
 /// A seed for "Semilla al azar". The clock is only a source of variety here; the world it starts
 /// is still fully decided by the seed.
-fn entropy(time: &Time<Real>) -> u32 {
+pub(crate) fn entropy(time: &Time<Real>) -> u32 {
     let nanos = time.elapsed().as_nanos() as u64 ^ 0x9E37_79B9_7F4A_7C15;
     let mixed = nanos.wrapping_mul(0xBF58_476D_1CE4_E5B9);
     (mixed >> 32) as u32
@@ -347,7 +380,7 @@ pub fn title_keys(
     mut panels: ResMut<Panels>,
     mut clock: ResMut<SimClock>,
 ) {
-    if !game.title.open || panels.is_open() {
+    if !game.on_menu(&panels) {
         typed.clear();
         return;
     }
@@ -392,7 +425,7 @@ pub fn title_clicks(
     mut panels: ResMut<Panels>,
     mut clock: ResMut<SimClock>,
 ) {
-    if !buttons.just_pressed(MouseButton::Left) || !game.title.open || panels.is_open() {
+    if !buttons.just_pressed(MouseButton::Left) || !game.on_menu(&panels) {
         return;
     }
     let Some(cursor) = windows
@@ -465,7 +498,7 @@ pub fn draw_title(
     mut game: ResMut<Game>,
     roots: Query<Entity, With<TitleRoot>>,
 ) {
-    let want = (game.title.open && !panels.is_open()).then(|| game.title.clone());
+    let want = game.on_menu(&panels).then(|| game.title.clone());
     if want == game.title_drawn {
         return;
     }

@@ -20,6 +20,11 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
     headless runner. Each rule layer (justice, rumors, unrest, polity, council, rebellion, diplomacy,
     migration, funerals, floods, spoilage) is its own file in `campaign/` with its data in
     `data/world/<layer>.json`, a header flag and a replay version (see `replay.rs`, versions 7-23).
+- `apps/lab-worker` the simulation alone as plain WebAssembly: the lab's web workers (`apps/bevy/web/taller.js`) live the repeats
+  of an experiment with it. The lab itself is `panels/src/lab` (questions, verdicts, `news.rs`, speeds and camera in
+  `view.rs`), `apps/bevy/src/lab` (table, towns up close, screen) and
+  `sim-rust/src/lab/trial.rs` (one island with its dice, and how far luck explains a difference). Its verdict measures are
+  fixed before the islands live; never pick them after.
 - `apps/bevy` the game (Bevy, default member since part 7 of `docs/BEVY_PORT.md`); it runs the same sim
   through `CampaignOptions::GAME`, its panels come from `packages/panels`. Its CI job is separate (tests,
   one software-GPU frame and the browser build); the rust job excludes it.

@@ -100,7 +100,7 @@ pub struct Claims {
     pub debtors: u32,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub(in super::super) struct Book {
     pub on: bool,
     pub loans: Vec<Loan>,

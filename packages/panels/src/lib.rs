@@ -10,6 +10,7 @@ pub mod decrees;
 pub mod government;
 pub mod guide;
 pub mod inspector;
+pub mod lab;
 pub mod life;
 pub mod lineage;
 pub mod menu;

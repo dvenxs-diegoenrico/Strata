@@ -50,7 +50,7 @@ pub struct EraTotals {
     pub coins_from_treasury: u64,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct EraState {
     pub(super) rules: Arc<EraRules>,
     pub(super) enacted: [u32; MAX_TOWNS],
