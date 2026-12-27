@@ -54,6 +54,34 @@ de que gobiernen personas y no se ajusta más. Las dos capas siguen apagadas fue
 **Queda.** Corrupción, favores y sucesión son las partes siguientes de Gobernar. Lo que da un área se enseña desde los tres meses de
 quien la lleva.
 
+## Gobierno: el pueblo visto desde la silla (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Tercer modo con gráficos propios. Quien gobierna quiere saber de un vistazo si su silla aguanta, qué falta y qué arde.
+Dibuja solo lo que la simulación sabe hoy; las reglas nuevas de `docs/superpowers/specs/2026-12-27-govern-design.md` son de otra rama.
+
+**Construido** (`apps/bevy/src/seats/rule.rs` y `rule/`). Se abre con el panel Gobierno (tecla O) y sigue la pestaña del pueblo.
+- *Siempre, si hay quien gobierne*: la sala (la silla se tuerce y se raja cuando baja la legitimidad, las cuatro leyes en la pared, los tres
+  grupos con tanta gente como pesan), la calle (tranquila o en protesta, según el descontento), el granero y el pósito (sacos según los días de grano), el tesoro
+  (cofre según las monedas), los otros pueblos alrededor del mapa (más cerca cuanto mejor es el trato) y el saber (un estante por
+  campo). Las obras salen cuando hay casas en obras.
+- *Lo que apremia va primero*: rebelión, guerra, volcán, fuego, crecida, brote, y durante unos días la llegada al mando y la ley nueva.
+  Los enfermos en cama son los del brote. Si no queda nadie, el pueblo vacío.
+- *Quien gobierna se reconoce*: aro dorado y manto en las dos primeras eras; banda roja, cadena y medalla después.
+
+**Cambios fuera de la vista.** Dos lecturas de la simulación que no cambian nada: `grouping` (qué grupo es cada persona) es pública
+y `epidemic_cases` dice quién está enfermo en el brote de un pueblo.
+
+**Arreglado.** En el panel Gobierno la flecha de «Saber» salía como un cuadro vacío y los números de la derecha se cortaban. En las
+escenas los pinos ya no se ponen rojos en otoño (en la isla ya eran siempre verdes) y un pie largo se dobla en dos líneas.
+
+**Medido.** Leer un pueblo cuesta 0,008 ms al día con 1015 personas, y montar una escena menos de 0,01 ms, sin contar las mallas.
+
+**Pruebas.** `seats/rule/tests.rs` (8) y una en `tests/seats.rs`: siempre hay sala y lo que apremia va delante, nadie sale muerto ni dos
+veces, los sacos siguen al grano, la silla a la legitimidad, y todos caben junto al panel.
+
+**Pendiente.** Laboratorio y las imágenes de cada modo en el menú. Las órdenes del panel (abrir el pósito, acuñar, dar carta) aún no
+tienen escena propia. No se ha probado en una tarjeta gráfica real.
+
 ## Generaciones: la familia en su ladera (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** Segundo modo con gráficos propios. En Generaciones se juega una familia, y lo que hay que ver es de dónde viene,
@@ -80,8 +108,7 @@ junto al panel y el mundo queda idéntico.
 **Arreglado.** De la era de la industria en adelante la farola no daba luz cálida de noche, tampoco en las escenas de la vida: solo se
 reconocía la más antigua.
 
-**Pendiente.** Gobierno y laboratorio sobre el mismo escenario; las imágenes de cada modo en el menú; las flechas y los números
-cortados del panel Gobierno. No hay escena de herencia. No se ha probado en una tarjeta gráfica real.
+**Pendiente.** Laboratorio sobre el mismo escenario y las imágenes de cada modo en el menú. No hay escena de herencia. No se ha probado en una tarjeta gráfica real.
 
 ## Una regla nueva ya no se escribe en cuarenta archivos (2026-12-27, rama `strata/reglas-sin-listas`)
 

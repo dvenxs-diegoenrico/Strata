@@ -142,6 +142,13 @@ pub fn indoors_eye(usage: Use) -> Eye {
             pitch: 0.36,
             yaw: 0.0,
         },
+        Use::Hall => Eye {
+            at: [0.0, 0.064, -0.01],
+            wide: 0.62,
+            tall: 0.34,
+            pitch: 0.42,
+            yaw: 0.0,
+        },
         Use::Chapel => Eye {
             at: [0.0, 0.09, -0.04],
             wide: 0.55,

@@ -80,6 +80,8 @@ pub(super) fn caption(
         .id();
     commands.spawn((
         Node {
+            // A long line folds before the panel.
+            max_width: percent(100),
             padding: UiRect::axes(px(14), px(8)),
             border: UiRect::left(px(3)),
             ..default()

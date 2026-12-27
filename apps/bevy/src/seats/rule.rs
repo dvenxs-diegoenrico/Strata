@@ -1,0 +1,360 @@
+//! The scenes of whoever rules a town. The hall says at a glance how the rule goes: how firm the
+//! chair is, what the chest and the granary hold, which laws are in force, how much each group
+//! weighs and who has come to the door. The rest are what a ruler has to see to: the street, the
+//! stores, the neighbours, the works, and whatever is upon the town now, which comes first.
+//! Nothing is made up: people, stores, laws, wars and warnings are read from the world.
+use strata_panels::text::date;
+use strata_sim::campaign::{Campaign, DwellingState, EventKind, GROUPS};
+use strata_sim::demo_world::TOWN_NAMES;
+
+use super::line::many;
+use super::set::Set;
+
+mod alarms;
+mod hall;
+mod people;
+mod reign;
+mod stores;
+mod street;
+
+pub use reign::Reign;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Scene {
+    Rising,
+    War,
+    Volcano,
+    Fire,
+    Flood,
+    Sickness,
+    Accession,
+    Law,
+    Hall,
+    Street,
+    Granary,
+    Treasury,
+    Towns,
+    Works,
+    Learning,
+    /// Nobody is left to rule.
+    Empty,
+}
+
+impl Scene {
+    pub const ALL: [Self; 16] = [
+        Self::Rising,
+        Self::War,
+        Self::Volcano,
+        Self::Fire,
+        Self::Flood,
+        Self::Sickness,
+        Self::Accession,
+        Self::Law,
+        Self::Hall,
+        Self::Street,
+        Self::Granary,
+        Self::Treasury,
+        Self::Towns,
+        Self::Works,
+        Self::Learning,
+        Self::Empty,
+    ];
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Rising => "Rebelión",
+            Self::War => "Guerra",
+            Self::Volcano => "El volcán",
+            Self::Fire => "Peligro de fuego",
+            Self::Flood => "La crecida",
+            Self::Sickness => "El brote",
+            Self::Accession => "Toma de mando",
+            Self::Law => "Ley a debate",
+            Self::Hall => "La sala",
+            Self::Street => "La calle",
+            Self::Granary => "El granero",
+            Self::Treasury => "El tesoro",
+            Self::Towns => "Los otros pueblos",
+            Self::Works => "Las obras",
+            Self::Learning => "El saber",
+            Self::Empty => "Sin nadie",
+        }
+    }
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Rising => "rebelion",
+            Self::War => "guerra",
+            Self::Volcano => "volcan",
+            Self::Fire => "fuego",
+            Self::Flood => "crecida",
+            Self::Sickness => "brote",
+            Self::Accession => "mando",
+            Self::Law => "ley",
+            Self::Hall => "sala",
+            Self::Street => "calle",
+            Self::Granary => "granero",
+            Self::Treasury => "tesoro",
+            Self::Towns => "pueblos",
+            Self::Works => "obras",
+            Self::Learning => "saber",
+            Self::Empty => "nadie",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|scene| scene.key() == key)
+    }
+
+    /// Whether it cannot wait: it takes the stage as soon as it begins.
+    pub fn presses(self) -> bool {
+        self < Self::Hall
+    }
+}
+
+/// The scenes of a town these days, the most pressing first.
+pub fn reel(reign: &Reign) -> Vec<Scene> {
+    if reign.living.is_empty() {
+        return vec![Scene::Empty];
+    }
+    let (campaign, town) = (reign.campaign, reign.town);
+    Scene::ALL
+        .into_iter()
+        .filter(|scene| match scene {
+            Scene::Rising => campaign.rebellion(town).is_some(),
+            Scene::War => reign.war().is_some(),
+            Scene::Volcano => campaign.volcano_watch(town).is_some(),
+            Scene::Fire => campaign.fire_watch(town).is_some(),
+            Scene::Flood => campaign.flood_watch(town).is_some(),
+            Scene::Sickness => campaign.epidemic_watch(town).is_some(),
+            Scene::Accession => reign.begun(),
+            Scene::Law => reign.latest(EventKind::Law).is_some(),
+            Scene::Hall | Scene::Street | Scene::Granary | Scene::Treasury => true,
+            Scene::Towns => !reign.neighbours().is_empty(),
+            Scene::Works => !reign.works().is_empty(),
+            Scene::Learning => !campaign.field_progress(town).is_empty(),
+            Scene::Empty => false,
+        })
+        .collect()
+}
+
+pub fn set(reign: &Reign, scene: Scene) -> Set {
+    match scene {
+        Scene::Rising => street::rising(reign),
+        Scene::War => street::war(reign),
+        Scene::Volcano => alarms::volcano(reign),
+        Scene::Fire => alarms::fire(reign),
+        Scene::Flood => alarms::flood(reign),
+        Scene::Sickness => alarms::sickness(reign),
+        Scene::Accession => street::accession(reign),
+        Scene::Law => street::law(reign),
+        Scene::Hall => hall::hall(reign),
+        Scene::Street => street::street(reign),
+        Scene::Granary => stores::granary(reign),
+        Scene::Treasury => stores::treasury(reign),
+        Scene::Towns => hall::towns(reign),
+        Scene::Works => stores::works(reign),
+        Scene::Learning => stores::learning(reign),
+        Scene::Empty => alarms::empty(reign),
+    }
+}
+
+/// What is to be seen, in a line or two.
+pub fn caption(reign: &Reign, scene: Scene) -> String {
+    let (campaign, town) = (reign.campaign, reign.town);
+    let place = TOWN_NAMES[town];
+    let ruler = reign.world.person(reign.seat.ruler).name(reign.seat.ruler);
+    let told = |kind| reign.latest(kind).map(|event| event.text.clone());
+    let by = |day: u32, sure: bool, what: &str| {
+        let when = date(day);
+        if sure {
+            format!("{what} es segura: {when}.")
+        } else {
+            format!("Puede venir {}: {when}.", what.to_lowercase())
+        }
+    };
+    let done = |done: bool, yes: &str, no: &str| if done { yes.to_owned() } else { no.to_owned() };
+    match scene {
+        Scene::Rising => {
+            let rounds = campaign.rebellion(town).map_or(0, |rising| rising.rounds);
+            let long = match rounds {
+                0 | 1 => "Es su primer mes".to_owned(),
+                n => format!("Van {n} meses de lucha"),
+            };
+            format!("{place} se ha levantado contra {ruler}. {long}.")
+        }
+        Scene::War => match reign.war() {
+            Some((war, other)) => {
+                let how = if war.attacker == town {
+                    "ataca a"
+                } else {
+                    "se defiende de"
+                };
+                format!(
+                    "{place} {how} {}. Mes {} de guerra.",
+                    TOWN_NAMES[other],
+                    war.rounds.max(1)
+                )
+            }
+            None => format!("{place} está en paz."),
+        },
+        Scene::Volcano => campaign
+            .volcano_watch(town)
+            .map_or_else(String::new, |watch| {
+                let act = done(
+                    watch.evacuated,
+                    "La gente ya se va.",
+                    "Nadie se ha ido todavía.",
+                );
+                format!("{} {act}", by(watch.day, watch.urgent, "La erupción"))
+            }),
+        Scene::Fire => campaign.fire_watch(town).map_or_else(String::new, |watch| {
+            let act = done(
+                watch.firebreak,
+                "Se abre un cortafuegos.",
+                "El monte está sin limpiar.",
+            );
+            let what = if watch.urgent {
+                "El fuego es seguro"
+            } else {
+                "Puede haber fuego"
+            };
+            format!("{what}: {}. {act}", date(watch.day))
+        }),
+        Scene::Flood => campaign
+            .flood_watch(town)
+            .map_or_else(String::new, |watch| {
+                let act = done(watch.dikes, "Se levantan diques.", "No hay diques.");
+                format!("{} {act}", by(watch.day, watch.urgent, "La crecida"))
+            }),
+        Scene::Sickness => campaign
+            .epidemic_watch(town)
+            .map_or_else(String::new, |watch| {
+                let act = done(watch.quarantine, "Hay cuarentena.", "No hay cuarentena.");
+                if watch.started {
+                    format!("{} en {place}. {act}", many(watch.sick as usize, "enfermo"))
+                } else {
+                    format!("Puede venir un brote: {}. {act}", date(watch.day))
+                }
+            }),
+        Scene::Accession => {
+            told(EventKind::Politics).unwrap_or(format!("{ruler} gobierna {place}."))
+        }
+        Scene::Law => {
+            let event = reign.latest(EventKind::Law);
+            // What was proposed is told in the event before the one that says how it went.
+            let asked = event.and_then(|event| campaign.event(event.cause?));
+            let asked = asked.filter(|asked| asked.kind == EventKind::Law);
+            let words = asked
+                .into_iter()
+                .chain(event)
+                .map(|event| event.text.as_str());
+            words.collect::<Vec<_>>().join(" ")
+        }
+        Scene::Hall => {
+            let chair = match reign.firm() {
+                3 => "Su silla está firme",
+                2 => "Su silla tiene grietas",
+                1 => "Su silla cojea",
+                _ => "Su silla se cae",
+            };
+            let rule = match reign.ruler {
+                Some(_) => format!("{ruler} gobierna {place}. {chair}"),
+                None => format!("Nadie se sienta en la silla de {place}"),
+            };
+            format!("{rule}: legitimidad {} de 1000.", reign.seat.legitimacy)
+        }
+        Scene::Street => {
+            let unrest = campaign.unrest(town);
+            let mood = match unrest {
+                0..=99 => "La calle está tranquila",
+                100..=299 => "En la calle se murmura",
+                _ => "La calle protesta",
+            };
+            let why = reign.grudge().filter(|_| unrest >= 100);
+            let why = why.map_or(String::new(), |why| {
+                format!(" Lo que más ha pesado hasta hoy: {why}.")
+            });
+            format!("{mood}: descontento {unrest} de 1000.{why}")
+        }
+        Scene::Granary => {
+            let days = reign.grain_days();
+            let open = if campaign.ration_days(town) > 0 {
+                " Hoy se reparte pan."
+            } else {
+                ""
+            };
+            match days {
+                Some(days) => format!("Hay grano para {}.{open}", many(days as usize, "día")),
+                None => format!("Quedan {} de grano.{open}", reign.world.towns()[town].grain),
+            }
+        }
+        Scene::Treasury => format!(
+            "El tesoro de {place} guarda {}. Ley: {}.",
+            many(campaign.treasury(town) as usize, "moneda"),
+            Campaign::statute_text(0, reign.seat.laws[0])
+        ),
+        Scene::Towns => {
+            let friends = reign
+                .neighbours()
+                .iter()
+                .filter(|&&(other, ..)| campaign.has_pact(town, other))
+                .count();
+            let wars = reign
+                .neighbours()
+                .iter()
+                .filter(|&&(other, ..)| campaign.at_war(town, other))
+                .count();
+            let pacts = match friends {
+                0 => "sin pactos".to_owned(),
+                n => many(n, "pacto"),
+            };
+            match wars {
+                0 => format!("Quienes gobiernan los otros pueblos: {pacts}, sin guerra. Más cerca, mejor trato."),
+                n => format!("Quienes gobiernan los otros pueblos: {pacts}, {}. Más cerca, mejor trato.", many(n, "guerra")),
+            }
+        }
+        Scene::Works => {
+            let of = |ruin: bool| {
+                let homes = reign.works();
+                homes
+                    .iter()
+                    .filter(|(state, _)| matches!(state, DwellingState::Ruin) == ruin)
+                    .count()
+            };
+            let mut parts = Vec::new();
+            if of(false) > 0 {
+                parts.push(format!("{} en obras", many(of(false), "casa")));
+            }
+            if of(true) > 0 {
+                parts.push(format!("{} en ruinas", many(of(true), "casa")));
+            }
+            if parts.is_empty() {
+                parts.push("No hay casas en obras".to_owned());
+            }
+            format!(
+                "{}. Ley: {}.",
+                parts.join(" y "),
+                Campaign::statute_text(2, reign.seat.laws[2])
+            )
+        }
+        Scene::Learning => {
+            let held = campaign.technique_labels(town).len();
+            let read = campaign.literacy_permille(reign.world, town);
+            let read = read.map_or(String::new(), |read| {
+                format!(" De cada 100 adultos leen {}.", read / 10)
+            });
+            format!("{place} domina {}.{read}", many(held, "técnica"))
+        }
+        Scene::Empty => format!("En {place} no queda nadie a quien gobernar."),
+    }
+}
+
+/// How much a group weighs, as it is told under it.
+fn weight(reign: &Reign, group: usize) -> String {
+    let part = reign.campaign.clout(reign.town).clout[group];
+    format!("{}\npesan {} %", GROUPS[group], (part + 5) / 10)
+}
+
+#[cfg(test)]
+mod tests;
