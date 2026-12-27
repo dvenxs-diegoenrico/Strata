@@ -1,0 +1,24 @@
+{
+  "note": "What homes and towns learn to make (docs/superpowers/specs/2026-12-27-companies-design.md). steps: what a town must know for each step, besides what the steps before it need; it rises one at a time, after holding it for riseMonths months in a row, and falls as soon as something is missing. rises and falls: what the chronicle says on rising or falling to that step, {town} being its name.",
+  "riseMonths": 12,
+  "steps": [
+    {
+      "id": "home",
+      "needs": [],
+      "rises": "",
+      "falls": "En {town} ya no se hace pan para los demás: cada casa vuelve a lo suyo."
+    },
+    {
+      "id": "goodHand",
+      "needs": ["agriculture.rotation"],
+      "rises": "En {town} empieza a sobrar grano: quien tenga horno y buena mano puede hacer pan para los vecinos.",
+      "falls": "En {town} se olvida lo que hace falta para tener un taller."
+    },
+    {
+      "id": "workshops",
+      "needs": ["trade.weights", "craft.iron_tools"],
+      "rises": "{town} ya sabe medir y forjar: puede tener su propio horno y su propio molino.",
+      "falls": ""
+    }
+  ]
+}

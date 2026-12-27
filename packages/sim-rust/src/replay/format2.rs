@@ -88,7 +88,9 @@ const NECESSITY: u32 = 1;
 /// Hands and posts (`CampaignOptions::hands`, `CampaignOptions::posts`).
 const HANDS: u32 = 1 << 1;
 const POSTS: u32 = 1 << 2;
-const KNOWN_MORE: u32 = NECESSITY | HANDS | POSTS;
+/// Goods (`CampaignOptions::goods`). Bit 3 is kept for `holdings`.
+const GOODS: u32 = 1 << 4;
+const KNOWN_MORE: u32 = NECESSITY | HANDS | POSTS | GOODS;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS
@@ -206,7 +208,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.choices_enabled(), CHOICES);
     let more = bit(campaign.necessity_enabled(), NECESSITY)
         | bit(campaign.hands_enabled(), HANDS)
-        | bit(campaign.posts_enabled(), POSTS);
+        | bit(campaign.posts_enabled(), POSTS)
+        | bit(campaign.goods_enabled(), GOODS);
     let extra = extra | bit(more != 0, MORE);
     let era = campaign
         .era_bundle()
@@ -339,6 +342,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         necessity: more & NECESSITY != 0,
         hands: more & HANDS != 0,
         posts: more & POSTS != 0,
+        goods: more & GOODS != 0,
         revision,
         end_month,
         seed: at(1),

@@ -37,6 +37,7 @@ mod era_set;
 mod fire;
 mod floods;
 mod funerals;
+mod goods;
 mod govern_ai;
 mod hamlets;
 mod hands;
@@ -113,6 +114,7 @@ pub use epidemics::{EpidemicTotals, EpidemicWatch};
 pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
+pub use goods::GoodsStep;
 pub use hamlets::{Hamlet, HamletTotals};
 pub use hands::{Area, HandOrders};
 pub use intervention::RATIONS_COST;
@@ -445,6 +447,8 @@ pub enum EventKind {
     Default,
     /// A town's bank could not pay its depositors and failed (`credit/bank.rs`).
     BankRun,
+    /// What a town makes for sale, and who makes it (`goods.rs`).
+    Goods,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -650,6 +654,8 @@ pub struct Campaign {
     hands: hands::Hands,
     posts: posts::Holders,
     post_totals: PostTotals,
+    /// What homes and towns make (`goods.rs`).
+    goods: goods::Goods,
     /// Until when a town is left as the player ordered it, the month's thefts nobody saw, and
     /// whether rulers keep still (tests only).
     player_until: [u32; MAX_TOWNS],
@@ -872,6 +878,7 @@ impl Campaign {
             hands: hands::Hands::default(),
             posts: Default::default(),
             post_totals: PostTotals::default(),
+            goods: goods::Goods::default(),
             player_until: [0; MAX_TOWNS],
             unseen_thefts: [0; MAX_TOWNS],
             quiet_rulers: false,
@@ -1289,6 +1296,7 @@ impl Campaign {
             self.monthly_diet(world);
             self.families(world);
             self.guardians(world);
+            self.monthly_goods(world);
             self.monthly_careers(world);
             self.close_month(world);
             self.record_economy(world);

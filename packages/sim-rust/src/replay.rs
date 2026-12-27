@@ -646,6 +646,7 @@ struct Save<'a> {
     /// Hands and posts; only layout 2's second flag word can record them.
     hands: bool,
     posts: bool,
+    goods: bool,
     revision: u8,
     /// The last month of the game (`campaign/length.rs`); only layout 2 can record another.
     end_month: u32,
@@ -806,6 +807,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         necessity: false,
         hands: false,
         posts: false,
+        goods: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         end_month: END_MONTH,
         seed,
@@ -856,6 +858,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         necessity,
         hands,
         posts,
+        goods,
         revision,
         end_month,
         seed,
@@ -920,6 +923,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         || empty_hamlets && !hamlets
         || hands && !(justice && polity && ecology)
         || posts && !hands
+        || goods && !(hands && discoveries && letters && economy)
     {
         return Err("Archivo de partida inválido.");
     }
@@ -995,6 +999,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             necessity,
             hands,
             posts,
+            goods,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

@@ -348,6 +348,12 @@ pub const LAYERS: &[Layer] = &[
         "Cargos: cada área del pueblo la lleva una persona con nombre, elegida por quien gobierna",
         ["hands"]
     ),
+    layer!(
+        "goods",
+        goods,
+        "Productos: nadie vende nada al principio; cada casa y cada pueblo aprenden a su paso a hacer pan, harina y cerveza",
+        ["hands", "discoveries", "letters", "economy"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -403,6 +409,7 @@ impl CampaignOptions {
         necessity: false,
         hands: false,
         posts: false,
+        goods: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
