@@ -1,15 +1,38 @@
 [workspace]
-members = ["apps/bevy", "packages/sim-rust", "packages/panels", "tools/strata", "tools/art-gen"]
+members = ["apps/bevy", "packages/sim-rust", "packages/panels", "packages/inventory", "tools/strata", "tools/art-gen"]
 default-members = ["apps/bevy"]
 resolver = "2"
 
 [workspace.package]
 rust-version = "1.97.1"
 
+# `release` es el perfil de cada día (jugar, probar, medir) y compila rápido. Lo que se descarga la gente se hace con
+# los dos de abajo, que tardan mucho más y dejan el programa más pequeño (`cargo strata windows|mac|web`). Ninguno
+# cambia las cuentas de la simulación: ni la coma flotante ni la comprobación de desbordes.
+[profile.dist]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+# El juego no se recupera de un pánico: sin el código para deshacer la pila, el programa pesa bastante menos.
+panic = "abort"
+strip = "symbols"
+
 # La versión web de Bevy, optimizada por tamaño para que el navegador la baje rápido. Los nombres de las
 # funciones los quita wasm-bindgen (`cargo strata web`), que necesita el resto de las secciones.
 [profile.web]
 inherits = "release"
 opt-level = "s"
-lto = "thin"
+lto = "fat"
 codegen-units = 1
+
+# La simulación y la vista hacen el trabajo de cada día y de cada dibujo: van por velocidad, no por tamaño. Medido en
+# escritorio con "s": la simulación tarda casi el doble y la vista una cuarta parte más en preparar un dibujo.
+[profile.web.package.strata-sim]
+opt-level = 3
+[profile.web.package.strata-bevy]
+opt-level = 3
+
+# Bevy apunta en `inventory` el código de reflexión de todos sus tipos, y así el enlazador no puede quitar nada. El
+# juego no lo consulta: con un `inventory` vacío, lo que nadie llama se queda fuera del programa.
+[patch.crates-io]
+inventory = { path = "packages/inventory" }

@@ -6,14 +6,16 @@
 //! and dark pixels only: the shader multiplies the palette color by how much brighter or darker
 //! each texel is than the sprite's own average, so the average stays the palette color
 //! (Biblia de arte v2, §6: one palette, pixel art inside the 3D).
+//!
+//! The game carries only the sprites it reads, packed again by `build.rs`.
 use std::collections::BTreeMap;
 
 use bevy::asset::RenderAssetUsages;
 use bevy::image::{CompressedImageFormats, Image, ImageSampler, ImageType};
 use serde::Deserialize;
 
-const SHEET: &[u8] = include_bytes!("../../../assets/packed/sprites.png");
-const MANIFEST: &str = include_str!("../../../assets/packed/manifest.json");
+const SHEET: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/sprites.png"));
+pub(crate) const MANIFEST: &str = include_str!(concat!(env!("OUT_DIR"), "/manifest.json"));
 const SHEET_FILE: &str = "sprites.png";
 
 /// Art pixels of ground pattern per world unit (one hex is one unit wide), so one ground sprite
@@ -76,20 +78,24 @@ fn luminance(rgba: &[u8]) -> f32 {
 
 impl Atlas {
     pub fn load() -> Result<Self, &'static str> {
+        Self::read(SHEET, MANIFEST)
+    }
+
+    fn read(sheet_png: &[u8], manifest: &str) -> Result<Self, &'static str> {
         let manifest: Manifest =
-            serde_json::from_str(MANIFEST).map_err(|_| "manifest.json is not valid")?;
+            serde_json::from_str(manifest).map_err(|_| "manifest.json is not valid")?;
         let sheet = manifest
             .sheets
             .values()
             .find(|sheet| sheet.file == SHEET_FILE)
             .ok_or("manifest.json has no sprites sheet")?;
         let image = Image::from_buffer(
-            SHEET,
+            sheet_png,
             ImageType::Extension("png"),
             CompressedImageFormats::NONE,
             true,
             ImageSampler::nearest(),
-            RenderAssetUsages::RENDER_WORLD | RenderAssetUsages::MAIN_WORLD,
+            RenderAssetUsages::RENDER_WORLD,
         )
         .map_err(|_| "sprites.png does not decode")?;
         let (width, height) = (image.width(), image.height());
@@ -164,9 +170,10 @@ impl Atlas {
         Some((w, h, texels))
     }
 
-    /// The sheet as a Bevy image, sampled without filtering so texels stay square.
-    pub fn image(&self) -> Image {
-        self.image.clone()
+    /// The sheet as a Bevy image, sampled without filtering so texels stay square. It is handed
+    /// over, not copied: once the people are drawn (`texels`), only the graphics card reads it.
+    pub fn take_image(&mut self) -> Image {
+        std::mem::take(&mut self.image)
     }
 }
 
@@ -186,6 +193,29 @@ mod tests {
                 "{id} is outside the sheet"
             );
         }
+    }
+
+    /// What `build.rs` packs is what the art pipeline drew, texel by texel, and nobody who is
+    /// drawn from it misses a drawing.
+    #[test]
+    fn the_small_sheet_says_the_same_as_the_whole_one() {
+        use crate::people::Drawings;
+        let whole = Atlas::read(
+            include_bytes!("../../../assets/packed/sprites.png"),
+            include_str!("../../../assets/packed/manifest.json"),
+        )
+        .unwrap();
+        let small = Atlas::load().unwrap();
+        assert!(small.image.height() * 2 < whole.image.height());
+        for id in small.ids() {
+            assert_eq!(small.texels(id), whole.texels(id), "{id}");
+            assert_eq!(small.get(id).unwrap().luma, whole.get(id).unwrap().luma);
+        }
+        for sprite in crate::relief::SPRITES {
+            assert!(small.get(sprite).is_some(), "{sprite} is not carried");
+        }
+        let palette = crate::palette::Palette::load().unwrap();
+        assert!(Drawings::load(&small, &palette) == Drawings::load(&whole, &palette));
     }
 
     #[test]

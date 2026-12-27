@@ -19,27 +19,32 @@ serde_json = "1"
 strata-panels = { path = "../../packages/panels" }
 strata-sim = { path = "../../packages/sim-rust" }
 
-# Solo lo que la vista usa: 3D, interfaz de texto, ventana y PNG para el atlas de pixel art. Sin audio ni mandos por ahora,
-# para no sumar dependencias del sistema en Linux. Ver docs/BEVY_PORT.md.
+# Solo lo que la vista usa, función por función: 3D, interfaz de texto, ventana y PNG para el atlas de pixel art. Los
+# grupos de Bevy (`3d_api`, `ui_api`, `default_app`) traerían además animación, dibujos de depuración, texturas KTX2 y
+# HDR, tablas de color y antialias que el juego no usa y que ocupan sitio en el programa y en la tarjeta gráfica. Sin
+# audio ni mandos por ahora, para no sumar dependencias del sistema en Linux. Ver docs/BEVY_PORT.md.
 [dependencies.bevy]
 version = "0.20.1"
 default-features = false
 features = [
     "std",
-    "default_app",
+    "async_executor",
+    "bevy_asset",
+    "bevy_log",
     "bevy_winit",
-    "3d_api",
-    "bevy_render",
     "bevy_core_pipeline",
     "bevy_pbr",
-    "bevy_post_process",
-    "bevy_anti_alias",
-    "ui_api",
-    "ui_bevy_render",
+    "bevy_input_focus",
+    "bevy_ui_render",
     "keyboard",
     "mouse",
     "png",
 ]
+
+# `build.rs` prepara el arte que el juego lleva dentro.
+[build-dependencies]
+png = "0.18"
+serde_json = "1"
 
 # Escritorio: hilos y ventanas de Linux.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies.bevy]
