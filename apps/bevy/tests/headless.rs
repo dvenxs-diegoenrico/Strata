@@ -6,6 +6,7 @@ use bevy::input::InputPlugin;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use strata_bevy::camera::Orbit;
+use strata_bevy::chunks::Piece;
 use strata_bevy::game::Game;
 use strata_bevy::panels::Panels;
 use strata_bevy::preview::Preview;
@@ -51,6 +52,18 @@ fn count_of<T: Component>(app: &mut App) -> usize {
     world.query_filtered::<(), With<T>>().iter(world).count()
 }
 
+/// How many islands the relief on the screen makes: it is drawn in squares, each once for every
+/// detail, so an old island left under a new one would show the same square twice.
+fn islands(app: &mut App) -> usize {
+    let world = app.world_mut();
+    let mut pieces = std::collections::BTreeMap::new();
+    let mut found = world.query_filtered::<&Piece, With<Relief>>();
+    for piece in found.iter(world) {
+        *pieces.entry((piece.square, piece.detail)).or_insert(0) += 1;
+    }
+    pieces.into_values().max().unwrap_or(0)
+}
+
 fn carry_out(app: &mut App, order: Order) {
     app.world_mut()
         .resource_scope(|world, mut game: Mut<Game>| {
@@ -76,16 +89,22 @@ fn snapshot(world: &World) -> (u32, usize, u32, u32, Vec<String>) {
 fn the_app_spawns_one_island_one_camera_and_a_relief_mesh() {
     let mut app = app(42);
     app.update();
+    assert_eq!(islands(&mut app), 1);
     let world = app.world_mut();
-    let reliefs = world
-        .query_filtered::<&Mesh3d, With<Relief>>()
+    let near = world
+        .query_filtered::<(&Piece, &Mesh3d), With<Relief>>()
         .iter(world)
-        .map(|mesh| mesh.0.clone())
+        .filter(|(piece, _)| piece.detail == 0)
+        .map(|(_, mesh)| mesh.0.clone())
         .collect::<Vec<_>>();
-    assert_eq!(reliefs.len(), 1);
+    assert!(near.len() > 1, "the island is drawn in squares");
     let meshes = world.resource::<Assets<Mesh>>();
-    let mesh = meshes.get(&reliefs[0]).expect("relief mesh is loaded");
-    assert!(mesh.count_vertices() > 10_000);
+    let vertices: usize = near
+        .iter()
+        .map(|mesh| meshes.get(mesh).expect("relief mesh is loaded"))
+        .map(|mesh| mesh.count_vertices())
+        .sum();
+    assert!(vertices > 10_000);
     assert_eq!(world.query::<&Orbit>().iter(world).count(), 1);
 }
 
@@ -320,7 +339,7 @@ fn the_menu_holds_the_world_until_a_new_game_builds_a_fresh_island() {
         1,
         "the old island went away"
     );
-    assert_eq!(count_of::<Relief>(&mut app), 1);
+    assert_eq!(islands(&mut app), 1);
     assert_eq!(
         only_camera(&mut app),
         camera,
@@ -365,7 +384,7 @@ fn the_menu_shows_the_island_of_the_seed_typed_before_a_game_starts() {
     let game = app.world().resource::<Game>();
     assert!(game.title.open && !game.title.started);
     assert_ne!(app.world().resource::<Preview>().summary, summary);
-    assert_eq!(count_of::<Relief>(&mut app), 1);
+    assert_eq!(islands(&mut app), 1);
 
     // Once a game is under way, the seed field only describes the next island.
     carry_out(

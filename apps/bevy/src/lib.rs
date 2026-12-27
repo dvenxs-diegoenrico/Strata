@@ -9,6 +9,7 @@ use bevy::prelude::*;
 pub mod atlas;
 pub mod camera;
 pub mod catalog;
+pub mod chunks;
 pub mod crisis;
 pub mod dressing;
 pub mod game;
@@ -141,11 +142,12 @@ pub struct GroundArt {
     pub image: Handle<Image>,
 }
 
-/// The sea round the island: the level water of the relief, apart from it so that it can reflect.
+/// The water of the island and the sea round it, in squares (`chunks`), apart from the relief so
+/// that it can reflect.
 #[derive(Component)]
 pub struct SeaTiles;
 
-/// Marks the island relief so tests and later parts can find it.
+/// The land of the island, in squares (`chunks`).
 #[derive(Component)]
 pub struct Relief;
 
@@ -209,21 +211,16 @@ pub fn refresh_world(
     mut shown: ResMut<Shown>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
-    relief: Query<&Mesh3d, With<Relief>>,
+    relief: Query<(&chunks::Piece, &Mesh3d), With<Relief>>,
     towns: Query<&Mesh3d, With<Towns>>,
     woods: Query<&Mesh3d, With<Woods>>,
-    seas: Query<&Mesh3d, With<SeaTiles>>,
-    mut lay: Local<Option<relief::Lay>>,
+    mut island: ResMut<chunks::Island>,
 ) {
     let world = sim.world();
     let Some(campaign) = world.campaign() else {
         return;
     };
     let terrain = campaign.terrain();
-    // A new island has a new lie of the land; the same island is only repainted.
-    if lay.as_ref().is_some_and(|lay| !lay.fits(terrain)) {
-        *lay = None;
-    }
     let now = Shown {
         climate: Climate::of(world),
         houses: Houses::of(world),
@@ -232,25 +229,23 @@ pub fn refresh_world(
         return;
     }
     let palette = &paints.0;
+    if now.climate != shown.climate {
+        chunks::repaint(
+            &mut island,
+            &mut meshes,
+            terrain,
+            palette,
+            &art.atlas,
+            &now.climate,
+            relief.iter(),
+        );
+    }
     let mut replace = |target: &Mesh3d, data: relief::ReliefMesh| {
         if let Some(mut mesh) = meshes.get_mut(&target.0) {
             *mesh = relief_mesh(data);
         }
     };
     if now.climate != shown.climate {
-        let (land, sea) = relief::part_sea(relief::build_on(
-            lay.get_or_insert_with(|| relief::Lay::of(terrain)),
-            terrain,
-            palette,
-            &art.atlas,
-            &now.climate,
-        ));
-        for mesh in &relief {
-            replace(mesh, land.clone());
-        }
-        for mesh in &seas {
-            replace(mesh, sea.clone());
-        }
         for mesh in &woods {
             replace(mesh, scenery::trees(terrain, palette, &now.climate));
         }
@@ -373,22 +368,16 @@ fn build_world(
     let ground = materials.add(detailed());
     let water = materials.add(detailed().without_snow());
     let matte = materials.add(toon(Vec4::ONE));
-    let (land, sea) = relief::part_sea(relief::build(terrain, palette, &art.atlas, &shown.climate));
-    commands.spawn((
-        WorldPart,
-        Relief,
-        Mesh3d(meshes.add(relief_mesh(land))),
-        MeshMaterial3d(ground),
-        Transform::default(),
-    ));
-    commands.spawn((
-        WorldPart,
-        SeaTiles,
-        mirror::Sea,
-        Mesh3d(meshes.add(relief_mesh(sea))),
-        MeshMaterial3d(water),
-        Transform::default(),
-    ));
+    chunks::spawn(
+        commands,
+        meshes,
+        terrain,
+        palette,
+        &art.atlas,
+        &shown.climate,
+        ground,
+        water,
+    );
     commands.spawn((
         WorldPart,
         Towns,
