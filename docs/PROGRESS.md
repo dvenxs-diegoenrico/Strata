@@ -34,7 +34,9 @@ la semilla 15 (la 42 cruza ahora dos eras en dos años, antes de que dé tiempo 
 
 **M2, tamaño de los pueblos.** Pasan 15 de las semillas 1-24 (el listón es 17) y 18 de las 25-48. Lo mueve la indexación (14 y
 18 sola; el clima solo, 22 y 21; ninguna, 21 y 18): se hunden menos pueblos y acaban más parecidos. A los 50 años pasan las
-24, y la riqueza por cabeza pasa en las 24.
+24, y la riqueza por cabeza pasa en las 24. **Decisión del usuario** (2026-12-27): el tamaño se comprueba solo en el año 50, en
+23 de 24 semillas; en el año 100 premiaba sobre todo que se hundieran pueblos. Riqueza, leyes y técnicas siguen guardando
+la diferencia en los dos años.
 
 ## Ciclos del clima: los años secos llegan juntos (capa `climate`, bandera 27; fuera del juego y de «all»)
 
