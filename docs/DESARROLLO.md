@@ -11,6 +11,7 @@ cargo strata pruebas
 | Comando | Qué hace |
 | --- | --- |
 | `cargo strata jugar` | Abre el juego en Bevy (3D, estilo de la Biblia de arte v2). |
+| `cargo strata jugar -- --decisiones` | Lo mismo, con la vida que sigues en tus manos: planeas cada año y te pregunta si roba o se casa (capa `choices`, en pruebas). |
 | `cargo strata pruebas` | Ejecuta las pruebas del workspace Rust. |
 | `cargo strata simular --seed 42 --years 100 --houses` | Ejecuta una campaña sin gráficos y muestra sus casas. |
 | `cargo strata web` | Escribe la versión para navegador (WebGPU) en `dist/strata-web`. |
@@ -36,6 +37,8 @@ Los comandos de empaquetado aceptan una carpeta de salida. Windows acepta ademá
 | Empaquetado, servidor web y validación de arte | [Herramientas Rust](../tools/strata/src/) |
 
 `assets/packed/manifest.json` indica el rectángulo de cada recurso. `arte build` toma el PNG del catálogo y da prioridad a `assets/hand_refined/<id>.png` si existe. La salida incluye escenas, paletas y mapas auxiliares ya preparados. El comando recompone los atlas. El arte procedural se regenera desde sus recetas (`data/art/recipes`) con `tools/art-gen`.
+
+Para ver si lo que se elige cada año cambia una vida: `cargo run --release -p strata-sim --bin strata-report -- --juego --choices --live 16 --seed 1` (unos dos minutos por semilla).
 
 Corre las pruebas después de modificar reglas. Si el cambio altera el resultado de una partida guardada, revisa la versión del replay.
 

@@ -1,5 +1,69 @@
 # STRATA — progress log
 
+## El año lo planeas tú y la vida te pregunta (capa `choices`, apagada) (2026-12-27)
+
+Parte 1 de «un mundo, muchos asientos» (`docs/superpowers/specs/2026-12-27-one-world-many-seats-design.md`; plan en
+`docs/superpowers/plans/2026-12-27-shared-decisions-and-the-adult-year.md`).
+
+**Construido.** Con la capa `choices`, seguir a alguien es ocupar su asiento.
+- **El año** (`campaign/years.rs`, `data/people/years.json`): cada cumpleaños se abre una página con lo que dejó el año y los
+  días libres del siguiente (los que no debe a su edad, a su trabajo y a sus hijos pequeños). Lo que marcas llena semanas con
+  actividades que esa persona ya podía hacer; el resto, y las semanas de hambre o enfermedad, las decide su carácter. Los
+  residentes no planean: siguen igual.
+- **Los momentos** (`campaign/moments.rs`, `data/people/moments.json`): robar por necesidad y casarse. Tienta la misma tirada a
+  todos; el escrúpulo decide por los demás y tú por la vida que sigues. Un residente también puede avisar a quien iba a ser
+  robado, aplazar una boda o rechazarla. Se puede dejar un tipo de momento al carácter, una vez o siempre.
+- **En el juego**: `cargo strata jugar -- --decisiones`. Los días se paran en cada cumpleaños y en cada momento, a cualquier
+  velocidad; responder los pone otra vez en marcha.
+- **Guardado**: bandera extra 30 y órdenes 209-212; el bit 31 queda reservado para decir «sigue otra palabra de banderas».
+- **Medir**: `strata-report --juego --choices --live N` vive las mismas N vidas de los 16 a la muerte con cinco planes simples.
+
+**Medido: 60 vidas (semillas 1-4, `--live 16`) por plan.** Entre paréntesis, en cuántas vidas ese plan gana solo a los otros
+cuatro. «A la misma edad» compara cada vida a la mayor edad que alcanzaron sus cinco versiones (21 años de media: con que una
+muera joven, corta a las demás).
+
+| A la misma edad | Monedas | Habilidad | Rango | Hijos | Amistades | Ánimo % |
+|---|---|---|---|---|---|---|
+| Siempre estudiar | 2 432 (4) | **222 (39)** | 1,0 | 1,1 | 0,3 | 56 (3) |
+| Siempre trabajar | **4 209 (19)** | 173 (0) | 1,0 | 0,9 | 0,3 | 52 (0) |
+| Siempre la gente | 2 969 (10) | 175 (0) | 1,0 | 0,9 | 0,3 | **58 (21)** |
+| Equilibrado | 1 857 (4) | 203 (2) | 1,0 | 1,1 | 0,3 | 57 (7) |
+| Decide su carácter | 3 143 (12) | 176 (1) | 1,1 | 1,0 | 0,4 | 58 (5) |
+
+| Al final | Edad | Monedas | Habilidad | Rango | Hijos | Amistades | Ánimo % | Momentos |
+|---|---|---|---|---|---|---|---|---|
+| Siempre estudiar | 38,9 | 2 017 | 565 | 1,2 | 4,0 | 0,4 | 54 | 5,7 |
+| Siempre trabajar | 42,8 | 6 286 | 561 | 1,3 | 3,7 | 0,4 | 49 | 4,9 |
+| Siempre la gente | 41,9 | 5 031 | 589 | 1,3 | 3,7 | 0,5 | 58 | 5,9 |
+| Equilibrado | 40,8 | 3 373 | 570 | 1,1 | 3,6 | 0,4 | 56 | 6,0 |
+| Decide su carácter | 39,3 | 2 747 | 522 | 1,3 | 3,4 | 0,4 | 57 | 4,5 |
+
+**Lo que dice.** Ningún plan gana en todo, y tres cosas se notan: trabajar da dinero y quita ánimo, estudiar da habilidad
+(+26 %), la gente da ánimo. Pero **dos promesas de la página no se cumplen**: «Estar con la gente» no da amistades, y estudiar
+no hace subir de rango. Leído en el código, no medido aparte: siete de cada diez veces se busca al mismo vecino (el primero
+conocido que siga en el pueblo), así que las visitas de más casi nunca hacen un segundo amigo; y para ascender hace falta una
+plaza libre, no solo habilidad. Son reglas de antes de esta capa y no se han tocado: **decide Diego**.
+
+**La isla** (`strata-audit --seeds 24`, `all` contra `all,choices`, sin nadie en el asiento; medianas):
+
+| | `all` | con `choices` |
+|---|---|---|
+| Continuidad / motines / deposición / guerra civil / hambruna | 20 / 3 / 1 / 0 / 0 | 20 / 0 / 0 / 2 / 2 |
+| Población | 2 843 | 2 747 |
+| Muertes de hambre | 424 | 390 |
+| Motines | 16 | 12 |
+| Riqueza mediana / Gini | 1 772 / 539 ‰ | 1 771 / 543 ‰ |
+| Lectores | 421 ‰ | 367 ‰ |
+
+Con 24 semillas, diferencias de dos finales están dentro del azar; no hay señal de que la capa mueva la isla.
+
+**Decisiones.** (1) El momento de boda lo decide uno de los dos, al azar; si el otro ya dijo que no, no se te ofrece. (2) Con
+todo dejado al carácter la historia es idéntica a la de nadie en el asiento (hay prueba). (3) «Ir a la decisión» se para también
+en cumpleaños y momentos: antes los pasaba de largo.
+
+**Siguiente.** Lo que decida Diego sobre amistades y ascensos; después, parte 2 del diseño (personas). La capa sigue apagada en
+`GAME` y `ALL` hasta la parte 5.
+
 ## El laboratorio se ve vivo y cuenta lo que pasa (2026-12-27, rama `strata/laboratorio`)
 
 **Por qué.** Diego probó la primera mesa en su iPad: funciona, pero no divierte. Las reglas no parecían cambiar nada, no se
