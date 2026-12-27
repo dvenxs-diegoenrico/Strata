@@ -128,7 +128,12 @@ const MINT_ORDER_TAG: u8 = 207;
 const CHARTER_ORDER_TAG: u8 = 208;
 /// The followed life's year (option `choices`): `person << 7 | leaning << 1 | on`, and `person`.
 const LEAN_TAG: u8 = 209;
+/// A moment answered: `person << 3 | option`, 7 when character decides.
+const ANSWER_TAG: u8 = 210;
+const BY_CHARACTER: usize = 7;
 const BEGIN_TAG: u8 = 211;
+/// A kind of moment left to character: `person << 2 | kind << 1 | on`.
+const DELEGATE_TAG: u8 = 212;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
 pub const MAX_SAVE_BYTES: usize = format2::HEADER_BYTES + 4 + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
@@ -333,6 +338,25 @@ fn parts(world: &World) -> Parts {
                     (*person as u32) << 7 | u32::from(*leaning) << 1 | u32::from(*on),
                 ),
                 Input::Begin { tick, person } => (*tick, BEGIN_TAG, *person as u32),
+                Input::Answer {
+                    tick,
+                    person,
+                    option,
+                } => (
+                    *tick,
+                    ANSWER_TAG,
+                    (*person as u32) << 3 | option.map_or(BY_CHARACTER as u32, u32::from),
+                ),
+                Input::Delegate {
+                    tick,
+                    person,
+                    kind,
+                    on,
+                } => (
+                    *tick,
+                    DELEGATE_TAG,
+                    (*person as u32) << 2 | (*kind as u32) << 1 | u32::from(*on),
+                ),
                 Input::Irrigate { tick, town } => {
                     version = version.max(WELL_RULESET);
                     (*tick, 8, *town as u32)

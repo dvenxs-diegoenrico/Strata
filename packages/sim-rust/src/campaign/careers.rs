@@ -672,12 +672,9 @@ impl Campaign {
             let cause = if destitute {
                 self.lives[id].hunger_cause
             } else {
-                self.lives[id]
-                    .history
-                    .iter()
-                    .rev()
-                    .copied()
-                    .find(|&event| self.events[event].kind == EventKind::Choice)
+                self.lives[id].history.iter().rev().copied().find(|&event| {
+                    self.events[event].kind == EventKind::Choice && !self.moments.harmless(event)
+                })
             };
             let entry = self.jobs.get_mut(&id).expect("job exists");
             entry.skill -= entry.skill / 10;

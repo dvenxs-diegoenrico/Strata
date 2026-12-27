@@ -14,7 +14,7 @@ use super::{
 use serde::Deserialize;
 use std::sync::OnceLock;
 
-const VALUE_NAMES: [&str; 10] = [
+pub(super) const VALUE_NAMES: [&str; 10] = [
     "riqueza", "estatus", "familia", "fe", "libertad", "orden", "justicia", "lealtad", "saber",
     "placer",
 ];
@@ -455,33 +455,15 @@ impl Campaign {
             .enumerate()
             .max_by_key(|(index, rule)| (life.traits[rule.gut_trait], std::cmp::Reverse(*index)))
             .map_or_else(String::new, |(_, rule)| rule.gut.to_owned());
-        let advice = world.people[person]
-            .partner
-            .filter(|&peer| world.people[peer].died.is_none())
-            .and_then(|peer| {
-                let (_, best) = card
-                    .options
-                    .iter()
-                    .enumerate()
-                    .filter(|(index, rule)| rule.advisable && options[*index].blocked.is_none())
-                    .max_by_key(|(index, rule)| {
-                        (
-                            self.lives[peer].values[rule.value],
-                            std::cmp::Reverse(*index),
-                        )
-                    })?;
-                Some(format!(
-                    "{} aconseja «{}»: para {} importa mucho {}.",
-                    world.people[peer].name(peer),
-                    best.label.to_lowercase(),
-                    if world.people[peer].female {
-                        "ella"
-                    } else {
-                        "él"
-                    },
-                    VALUE_NAMES[best.value],
-                ))
-            });
+        let advice = self.advice(
+            world,
+            person,
+            card.options
+                .iter()
+                .zip(&options)
+                .filter(|(rule, option)| rule.advisable && option.blocked.is_none())
+                .map(|(rule, _)| (rule.label, rule.value)),
+        );
         let condition = life.condition.map_or("", |condition| condition.name());
         let (title, track) = self.fall_of(person).map_or(("", ""), |fall| {
             (
@@ -501,6 +483,32 @@ impl Campaign {
             gut,
             advice,
         })
+    }
+
+    /// What the spouse says: the option, given as its label and value, they care most about.
+    pub(super) fn advice(
+        &self,
+        world: &World,
+        person: usize,
+        options: impl Iterator<Item = (&'static str, usize)>,
+    ) -> Option<String> {
+        let peer = world.people[person]
+            .partner
+            .filter(|&peer| world.people[peer].died.is_none())?;
+        let (_, (label, value)) = options.enumerate().max_by_key(|(index, (_, value))| {
+            (self.lives[peer].values[*value], std::cmp::Reverse(*index))
+        })?;
+        Some(format!(
+            "{} aconseja «{}»: para {} importa mucho {}.",
+            world.people[peer].name(peer),
+            label.to_lowercase(),
+            if world.people[peer].female {
+                "ella"
+            } else {
+                "él"
+            },
+            VALUE_NAMES[value],
+        ))
     }
 
     pub(super) fn choose_card(

@@ -1,0 +1,16 @@
+{
+  "note": "Moments (campaign/moments.rs, option choices): decisions the followed life is asked about and everyone else takes alone. Permilles are residents' own rates; opinions are points of -100 to 100; risk bands compare the town's watch, in permille.",
+  "warnPermille": 100,
+  "warnOpinion": { "owner": 15, "own": 5 },
+  "mediumRiskFrom": 200,
+  "highRiskFrom": 500,
+  "temptation": {
+    "situation": "Nadie mira la casa de {other}. {name} podría entrar y llevarse unas monedas.",
+    "desperate": "Nadie mira la casa de {other}, y en la de {name} falta de todo. Podría entrar y llevarse unas monedas.",
+    "options": [
+      { "label": "Llevártelo", "value": "wealth", "gut": { "trait": 5, "text": "Entrar y salir. Nadie se enteraría." } },
+      { "label": "Dejarlo", "value": "fairness", "cost": "No pasa nada", "gut": { "trait": 1, "text": "Lo que no es tuyo no se toca." } },
+      { "label": "Avisar", "value": "loyalty", "cost": "{other} te lo agradecerá", "gut": { "trait": 3, "text": "Si fuera tu casa, querrías que te avisaran." } }
+    ]
+  }
+}

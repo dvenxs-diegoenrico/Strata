@@ -372,6 +372,7 @@ impl World {
         }
         let mut campaign = self.campaign.take().expect("checked above");
         campaign.first_year(self, person);
+        campaign.moments.new_seat();
         self.campaign = Some(campaign);
         Ok(())
     }

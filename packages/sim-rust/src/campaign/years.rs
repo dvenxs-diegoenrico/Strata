@@ -163,11 +163,16 @@ impl Campaign {
         taken
     }
 
-    /// Checks that the player holds this year and may give one more order.
-    fn held_year(&self, person: usize) -> Result<&Year, &'static str> {
+    pub(super) fn room_for_order(&self) -> Result<(), &'static str> {
         if self.inputs.len() >= MAX_INPUTS {
             return Err("Se alcanzó el límite de órdenes de la partida.");
         }
+        Ok(())
+    }
+
+    /// Checks that the player holds this year and may give one more order.
+    fn held_year(&self, person: usize) -> Result<&Year, &'static str> {
+        self.room_for_order()?;
         self.year
             .as_deref()
             .filter(|year| year.person == person)
@@ -294,12 +299,12 @@ impl World {
     /// Adds a leaning to the year of the followed person, or takes it out and gives back the weeks
     /// not lived yet. A command, so it is replayed.
     pub fn lean(&mut self, person: usize, leaning: usize, on: bool) -> Result<(), &'static str> {
-        self.year_order(|campaign, world| campaign.lean(world, person, leaning, on))
+        self.seat_order(|campaign, world| campaign.lean(world, person, leaning, on))
     }
 
     /// The year begins as it was planned; with nothing picked, character decides it all.
     pub fn begin_year(&mut self, person: usize) -> Result<(), &'static str> {
-        self.year_order(|campaign, _| campaign.begin_year(person))
+        self.seat_order(|campaign, _| campaign.begin_year(person))
     }
 
     /// Whether the followed person has a year waiting to begin: their first, or a birthday passed.
@@ -312,7 +317,8 @@ impl World {
                 .is_some_and(|year| year.person == person && !year.begun)
     }
 
-    fn year_order(
+    /// Runs an order of the followed life, which needs the world beside the campaign.
+    pub(super) fn seat_order(
         &mut self,
         order: impl FnOnce(&mut Campaign, &World) -> Result<(), &'static str>,
     ) -> Result<(), &'static str> {
