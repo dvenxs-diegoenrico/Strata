@@ -1,5 +1,45 @@
 # STRATA — progress log
 
+## La necesidad entra en las partidas nuevas (2026-12-27)
+
+**Decisión de Diego** (2026-12-27): `necessity` pasa a estar activa en el juego (`CampaignOptions::GAME`) y en `all`. Las
+partidas guardadas antes conservan sus reglas: cada una lleva sus banderas, y las del formato antiguo no pueden llevarla.
+
+**La pregunta que quedaba: ¿se estudia menos?** No. Con las auditorías ya hechas (mismas semillas, con y sin la capa):
+
+| | 100 años, sin | con | 200 años, sin | con | original 100, sin | con |
+|---|---|---|---|---|---|---|
+| Alfabetización (‰, mediana) | 423 | 486 | 999 | 1000 | 358 | 353 |
+| Técnicas ganadas (mediana) | 120 | 130 | 199 | 205 | 121 | 123 |
+| Islas en la era de internet o más allá | 16 de 50 | 28 de 50 | 24 de 24 | 24 de 24 | 5 de 24 | 8 de 24 |
+| Guerras (mediana) | 7,5 | 6 | 8,5 | 6,5 | 7 | 6,5 |
+| Destituciones (mediana) | 6 | 4 | 8 | 5 | 8 | 6,5 |
+| Emigrantes (mediana) | 126 | 104 | 150 | 139 | 136 | 133 |
+
+Quien deja de descansar o de pasear cuando su casa pasa hambre no es quien estaba estudiando; y con menos muertos hay más
+gente que aprende. El resto de las cifras está en la entrada de la capa, más abajo.
+
+**Línea base nueva.** `all` incluye ya la necesidad: las auditorías `docs/audit/game_map_necessity_{100y,200y}_2026-12-27.*`
+son desde hoy la línea base de las reglas del juego (mapa del juego; el original, `original_necessity_100y`).
+
+**Pruebas.** Las de `necessity` comparan ahora el juego con la capa apagada. Ocho pruebas daban por fijo lo que la capa
+mueve; cada una, por su motivo:
+- **Tamaño de las partidas** (`length.rs`, `save_format.rs`): toda partida nueva lleva la segunda palabra de banderas, cuatro
+  octetos más. `save_format` comprueba además que el bit 31 solo, sin esa palabra, se rechaza, y una bandera desconocida en
+  la segunda palabra también.
+- **Una pareja rechazada no vuelve** (`moments.rs`): la prueba dejaba sin contestar las tentaciones de hurto. Con una
+  esperando, llegó una propuesta, la resolvió el carácter y la persona se casó: es lo que la capa `choices` dice que pasa
+  con lo que no se contesta. La prueba contesta ahora todo lo que se le pregunta. No toqué la capa; lo anoto por si su
+  sesión prefiere que una propuesta espere detrás de otra carta.
+- **Un pueblo bien abastecido no ve subir el precio** (`price_signal.rs`, capa fuera del juego): con la necesidad una isla
+  tiene un mes con 204 días de grano de media y una semana por debajo de los 180 de la cotización; el margen de 200 días de
+  la prueba no lo cubre. La prueba se mide en sus cuatro islas de antes (`necessity: false`). El margen es estrecho: queda
+  dicho.
+- **Historias y noticias** (`story_lives.rs`, `panels/lab/news.rs`): buscan en islas concretas una sangre en varios tronos y
+  un alzamiento en doce años; con menos destituciones y alzamientos no aparecen en esas islas. Se miden en las islas en
+  que se escribieron (`necessity: false`).
+- **Corrida bancaria** (prueba mía de `credit`): la prueba tiraba las monedas sueltas del deudor; corregida.
+
 ## El año lo planeas tú y la vida te pregunta (capa `choices`, apagada) (2026-12-27)
 
 Parte 1 de «un mundo, muchos asientos» (`docs/superpowers/specs/2026-12-27-one-world-many-seats-design.md`; plan en

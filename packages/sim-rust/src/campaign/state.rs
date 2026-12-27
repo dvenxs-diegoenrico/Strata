@@ -217,7 +217,7 @@ impl CampaignOptions {
         diet: true,
         credit: false,
         choices: false,
-        necessity: false,
+        necessity: true,
     };
 }
 

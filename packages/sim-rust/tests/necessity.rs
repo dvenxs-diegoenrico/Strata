@@ -4,8 +4,10 @@ use strata_sim::demo_world::World;
 use strata_sim::replay;
 
 const DAYS: u32 = 336;
-const ON: CampaignOptions = CampaignOptions {
-    necessity: true,
+const ON: CampaignOptions = CampaignOptions::GAME;
+/// The game as it was before the layer.
+const OFF: CampaignOptions = CampaignOptions {
+    necessity: false,
     ..CampaignOptions::GAME
 };
 
@@ -18,18 +20,18 @@ fn game(seed: u32, years: u32, options: CampaignOptions) -> World {
 }
 
 #[test]
-fn necessity_is_out_of_the_game_until_it_is_calibrated() {
-    const { assert!(!CampaignOptions::GAME.necessity && !CampaignOptions::ALL.necessity) };
-    let world = game(42, 1, CampaignOptions::GAME);
-    let campaign = world.campaign().unwrap();
-    assert!(!campaign.necessity_enabled());
+fn necessity_is_part_of_new_games_and_can_be_left_out() {
+    // On in the game and in the Lab's `all` since 2026-12-27 (the user's decision; PROGRESS.md).
+    const { assert!(CampaignOptions::GAME.necessity && CampaignOptions::ALL.necessity) };
+    assert!(game(42, 1, ON).campaign().unwrap().necessity_enabled());
+    assert!(!game(42, 1, OFF).campaign().unwrap().necessity_enabled());
 }
 
 #[test]
 fn no_coin_is_made_or_lost() {
     let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, ON);
     let total = world.campaign().unwrap().total_coins();
-    let plain = game(7, 0, CampaignOptions::GAME);
+    let plain = game(7, 0, OFF);
     assert_eq!(total, plain.campaign().unwrap().total_coins());
     for day in 0..40 * DAYS {
         world.advance_day();
@@ -56,7 +58,7 @@ fn a_game_with_necessity_replays_exactly_and_opens_the_second_flag_word() {
     let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());
     assert!(a.events().eq(b.events()));
     // Without it the save is as it always was: no bit, no word.
-    let plain = game(5, 3, CampaignOptions::GAME);
+    let plain = game(5, 3, OFF);
     let off = replay::encode(&plain);
     assert_eq!(word(&off, 28) >> 31, 0);
     let on = replay::encode(&game(5, 3, ON));
@@ -95,7 +97,7 @@ fn fewer_founders_starve_beside_bread_they_cannot_pay() {
                 .unaffordable
         };
         with += dead(ON);
-        without += dead(CampaignOptions::GAME);
+        without += dead(OFF);
     }
     assert!(
         with * 100 < without * 88,
