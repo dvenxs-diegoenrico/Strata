@@ -40,10 +40,22 @@ muera joven, corta a las demás).
 
 **Lo que dice.** Ningún plan gana en todo, y tres cosas se notan: trabajar da dinero y quita ánimo, estudiar da habilidad
 (+26 %), la gente da ánimo. Pero **dos cosas que cabría esperar no pasan**: «Estar con la gente» no da amistades (la
-página ya no lo promete), y estudiar no hace subir de rango. Leído en el código, no medido aparte: siete de cada diez
-veces se busca al mismo vecino (el primero conocido que siga en el pueblo), así que las visitas de más casi nunca hacen un
-segundo amigo; y para ascender hace falta una plaza libre, no solo habilidad. Son reglas de antes de esta capa y no se han
-tocado: **decide Diego**.
+página ya no lo promete), y estudiar no hace subir de rango. Para ascender
+hace falta una plaza libre, no solo habilidad: así se queda.
+
+**Las amistades, medidas aparte** (copia desechable; semillas 1-4, 32 vidas, hasta 30 años; amigos de media en cada cumpleaños).
+Una visita sube 6 puntos la opinión del vecino, todos olvidan 1 por semana y la amistad empieza en 50: con unas 8 visitas al
+año a la misma persona solo se mantiene. Repartir las visitas, que era la idea, las deja en casi nada.
+
+| Regla | Siempre la gente | Decide su carácter |
+|---|---|---|
+| La de hoy | 0,44 | 0,52 |
+| Visitar a gente nueva | 0,15 | 0,09 |
+| El afecto se olvida a la mitad de ritmo | 0,79 | 0,78 |
+| Eso, y seguir con el más cercano hasta que la amistad sea firme (80) | 1,61 | 1,72 |
+
+En ninguna planear visitas da claramente más amigos que dejarlo al carácter. **Decisión de Diego (2026-12-27):** el arreglo va
+en la parte 2, junto con elegir a quién ver, partiendo de la última regla. Aquí no se ha cambiado ninguna.
 
 **La isla** (`strata-audit --seeds 24`, `all` contra `all,choices`, sin nadie en el asiento; medianas):
 
@@ -78,7 +90,7 @@ La revisión de la unión encontró dos errores más en la página, ya arreglado
 turnos, soltar una dedicación prometía días que no existían (y la orden podía quedarse a medias: ahora se cumple entera o no
 cambia nada); y el gasto de ayudar o darse un gusto se paga cada semana, no una vez.
 
-**Siguiente.** Lo que decida Diego sobre amistades y ascensos; después, parte 2 del diseño (personas). La capa sigue apagada en
+**Siguiente.** Parte 2 del diseño (personas), con el arreglo de las amistades; espera a la primera pieza de `psyche`. La capa sigue apagada en
 `GAME` y `ALL` hasta la parte 5.
 
 ## Las historias hablan de personas (2026-12-27)
