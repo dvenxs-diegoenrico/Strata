@@ -42,6 +42,12 @@ pub fn coarse(shape: &ReliefMesh, across: f32) -> ReliefMesh {
             nth
         })
         .collect();
+    // What it stands on stays down: a cell of the lowest layer keeps its lowest point's level.
+    for (p, &nth) in shape.positions.iter().zip(&cell_of) {
+        if p[1] < low[1] + cell / 2.0 {
+            kept[nth][1] = kept[nth][1].min(p[1]);
+        }
+    }
     // The faces that still have three corners, each once. A corner is shared by the faces of one
     // color that look the same way, so folds stay folds for the light and for the ink.
     let mut corners: BTreeMap<(usize, [u32; 4], [bool; 3]), u32> = BTreeMap::new();
@@ -78,6 +84,13 @@ pub fn coarse(shape: &ReliefMesh, across: f32) -> ReliefMesh {
     }
     for normal in &mut out.normals {
         *normal = normalize(*normal);
+    }
+    // A trunk thinner than a cell has melted away: what hung over it comes down to the ground.
+    let foot = out.positions.iter().fold(high[1], |y, p| y.min(p[1]));
+    for p in &mut out.positions {
+        if p[1] < foot + cell / 4.0 {
+            p[1] -= foot - low[1];
+        }
     }
     out
 }
@@ -116,7 +129,7 @@ mod tests {
                 for axis in 0..3 {
                     assert!((l[axis] - low[axis]).abs() <= cell, "{id} axis {axis}");
                     assert!((h[axis] - high[axis]).abs() <= cell, "{id} axis {axis}");
-                    assert!(l[axis] >= low[axis] && h[axis] <= high[axis]);
+                    assert!(l[axis] >= low[axis] - 1e-6 && h[axis] <= high[axis] + 1e-6);
                 }
                 assert!(far.colors.iter().all(|c| whole.colors.contains(c)));
                 assert_eq!(far, coarse(&whole, across));

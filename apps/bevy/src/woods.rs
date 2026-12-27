@@ -403,7 +403,7 @@ mod tests {
         for id in ["nature_pine", "nature_oak", "nature_jungle_tree"] {
             let whole = upright(id);
             for cells in CELLS {
-                assert!((bounds(&coarse(&whole, cells)).0[1] - bounds(&whole).0[1]).abs() < 4e-3);
+                assert!((bounds(&coarse(&whole, cells)).0[1] - bounds(&whole).0[1]).abs() < 1e-6);
             }
         }
         // Drought and paving are no matter to a plant.

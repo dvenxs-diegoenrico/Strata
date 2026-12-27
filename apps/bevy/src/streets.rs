@@ -85,3 +85,68 @@ pub(crate) fn show_towns(
         street.buildings = now;
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::palette::Palette;
+    use crate::scenery::Lot;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    #[test]
+    fn homes_in_the_same_state_share_a_drawing_and_a_change_touches_one_town() {
+        let sim = Sim::new(42);
+        let world = sim.world();
+        let shown = Shown {
+            climate: crate::seasons::Climate::of(world),
+            houses: scenery::Houses::of(world),
+        };
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default()))
+            .init_asset::<Mesh>()
+            .init_asset::<crate::look::ToonMaterial>()
+            .init_resource::<Library>()
+            .insert_resource(sim)
+            .insert_resource(shown)
+            .insert_resource(Paints(Palette::load().unwrap()))
+            .insert_resource(Matte(Handle::default()))
+            .add_systems(Update, show_towns);
+        type Seen = BTreeMap<Entity, (AssetId<Mesh>, Vec3)>;
+        let see = |app: &mut App| -> Seen {
+            app.update();
+            let world = app.world_mut();
+            let mut found = world.query_filtered::<(Entity, &Mesh3d, &Transform), With<Towns>>();
+            found
+                .iter(world)
+                .map(|(entity, mesh, place)| (entity, (mesh.0.id(), place.translation)))
+                .collect()
+        };
+        let before = see(&mut app);
+        let settled = shown.climate.settled.iter().filter(|&&on| on).count();
+        let homes: usize = shown.houses.standing.iter().sum();
+        assert_eq!(
+            before.len(),
+            homes + 2 * settled,
+            "a hall and a ground each"
+        );
+        let shapes: BTreeSet<_> = before.values().map(|(mesh, _)| *mesh).collect();
+        assert!(shapes.len() * 2 < before.len(), "{} shapes", shapes.len());
+        assert_eq!(before, see(&mut app));
+        // A house of one town burns down: that house and the ground of that town change.
+        let town = (0..MAX_TOWNS)
+            .find(|&town| shown.houses.standing[town] > 3)
+            .unwrap();
+        app.world_mut().resource_mut::<Shown>().houses.lots[town][1] = Lot::Ruin;
+        let after = see(&mut app);
+        assert!(before.keys().eq(after.keys()));
+        let changed = before
+            .iter()
+            .filter(|(entity, was)| after[*entity] != **was);
+        assert_eq!(changed.count(), 2);
+        // A town that is left goes, and only it.
+        app.world_mut().resource_mut::<Shown>().climate.settled[town] = false;
+        let left = see(&mut app);
+        assert_eq!(left.len(), after.len() - shown.houses.standing[town] - 2);
+        assert!(left.iter().all(|(entity, now)| after[entity] == *now));
+    }
+}
