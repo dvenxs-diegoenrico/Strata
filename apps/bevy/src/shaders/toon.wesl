@@ -507,8 +507,12 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
 
     // After dusk somebody lights the lamps: panes that stand upright glow. (Solar panels, which
     // are glass too, lie back to the sky.)
+    // They are lit one after another as it gets dark, each at its own moment, and put out the
+    // same way at dawn; no two burn quite alike.
     if made == GLASS && !is_ground && abs(normal.y) < 0.3 && night > 0.0 {
-        color = mix(color, vec3(1.0, 0.70, 0.32), night * 0.9);
+        let own = smoothstep(0.2, 0.8, noise3(world * vec3(6.0, 4.0, 6.0)));
+        let lamp_on = smoothstep(own * 0.75, own * 0.75 + 0.2, night);
+        color = mix(color, mix(vec3(1.0, 0.62, 0.24), vec3(1.0, 0.76, 0.42), own), lamp_on * 0.9);
     }
     // Fire gives its own light.
     if made == FIRE {

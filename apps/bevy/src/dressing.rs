@@ -563,11 +563,14 @@ pub fn mesh(palette: &Palette, pieces: &[Piece], step: Option<u32>) -> ReliefMes
 }
 
 /// How far an animal strays from where it was set down, by its model: sheep drift as they
-/// graze, hens work their way round the yard, a dog does not leave its door.
+/// graze, hens work their way round the yard, a dog does its round before the door and a cat
+/// changes the spot it watches from.
 pub fn roam(model: &str) -> f32 {
     match model {
         "animal_sheep" => 0.06,
         "animal_hen" => 0.025,
+        "animal_dog" => 0.045,
+        "animal_cat" => 0.032,
         _ => 0.0,
     }
 }
@@ -650,7 +653,16 @@ pub fn mesh_on(
         } else {
             0
         };
-        let at_step = step.map(|step| ((step + piece.beat) % motion::STEPS) | gait);
+        // Standing, each kind goes through its loop at its own pace (`animals::tempo`).
+        let pace = kit::animals::tempo(piece.model);
+        let at_step = step.map(|step| {
+            let step = if gait == 0 && seconds != 0.0 && pace != 1.0 {
+                (seconds * motion::PER_SECOND * pace) as u32
+            } else {
+                step
+            };
+            ((step + piece.beat) % motion::STEPS) | gait
+        });
         let life = match piece.coat {
             Coat::Worn(wear) => (crate::kit::stages::PARTS, wear),
             _ => (crate::kit::stages::PARTS, 0),
@@ -1054,7 +1066,7 @@ mod tests {
             scale: 1.0,
             coat: Coat::Grown,
         };
-        for model in ["animal_sheep", "animal_hen"] {
+        for model in ["animal_sheep", "animal_hen", "animal_dog", "animal_cat"] {
             let piece = animal(model);
             assert_eq!(strayed(&piece, 0.0), (piece.at, piece.yaw));
             let mut places = Vec::new();
@@ -1082,7 +1094,8 @@ mod tests {
             assert!((near[0] - next[0]).hypot(near[2] - next[2]) < roam(model) * 0.1);
         }
         assert!(roam("animal_sheep") > roam("animal_hen"));
-        // A lamb keeps closer than a ewe; a dog, a well and a scarecrow do not move at all.
+        // A lamb keeps closer than a ewe; a well and a scarecrow do not move at all
+        // (the dog used to stay at its door too: it has a walk of its own now).
         let lamb = Piece {
             scale: 0.5,
             ..animal("animal_sheep")
@@ -1091,7 +1104,7 @@ mod tests {
         assert!(
             (at[0] - lamb.at[0]).hypot(at[2] - lamb.at[2]) <= roam("animal_sheep") * 0.71 + 1e-5
         );
-        for model in ["animal_dog", "prop_well", "prop_scarecrow"] {
+        for model in ["prop_well", "prop_scarecrow"] {
             let piece = animal(model);
             assert_eq!(strayed(&piece, 50.0), (piece.at, piece.yaw));
         }
@@ -1352,7 +1365,7 @@ mod tests {
         };
         assert!((0..50).all(|k| !walking(&well, k as f32)));
         // Walking is its own drawing: legs apart, head up, and it differs step to step.
-        for id in ["animal_sheep", "animal_hen"] {
+        for id in ["animal_sheep", "animal_hen", "animal_dog", "animal_cat"] {
             let model = kit::find(id).unwrap();
             let standing = motion::build_at(model, &palette, 3);
             let stepping = motion::build_at(model, &palette, 3 + motion::WALKING);
@@ -1388,6 +1401,48 @@ mod tests {
         );
         assert_ne!(count(moving).positions.len(), 0);
         assert_ne!(count(still), count(moving));
+    }
+
+    #[test]
+    fn a_standing_animal_keeps_its_own_pace_and_a_ewe_lifts_her_head_smoothly() {
+        let palette = Palette::load().unwrap();
+        let sheep = Piece {
+            model: "animal_sheep",
+            at: [3.0, 0.2, -2.0],
+            yaw: 0.4,
+            beat: 0,
+            scale: 1.0,
+            coat: Coat::Grown,
+        };
+        // Two moments a second apart while she stands: a one-second loop would show the same
+        // drawing twice, hers is somewhere else.
+        let t = (0..400)
+            .map(|k| 1.0 + k as f32 * 0.25)
+            .find(|&t| (0..5).all(|k| !walking(&sheep, t + k as f32 * 0.25)))
+            .unwrap();
+        let at = |t: f32| mesh_at(&palette, &[sheep], Some(motion::step_at(t)), t);
+        assert_ne!(at(t), at(t + 1.0));
+        // Her head never goes from the grass to the top in one drawing.
+        let model = kit::find("animal_sheep").unwrap();
+        let nose = |step| kit::bounds(&motion::build_at(model, &palette, step)).0[1];
+        assert!((0..motion::STEPS).all(|step| nose(step) > -1e-4));
+        let reach = |step| {
+            let mesh = motion::build_at(model, &palette, step);
+            let front = mesh.positions.iter().filter(|p| p[2] > 0.024);
+            front.map(|p| p[1]).fold(0.0_f32, f32::max)
+        };
+        let heights: Vec<f32> = (0..motion::STEPS).map(reach).collect();
+        let (low, high) = heights
+            .iter()
+            .fold((1.0_f32, 0.0_f32), |(l, h), &y| (l.min(y), h.max(y)));
+        assert!(high - low > 0.012, "she looks up: {heights:?}");
+        for step in 0..heights.len() {
+            let next = heights[(step + 1) % heights.len()];
+            assert!(
+                (next - heights[step]).abs() < (high - low) * 0.8,
+                "{heights:?}"
+            );
+        }
     }
 
     fn only_with(terrain: &Terrain, climate: &Climate, houses: &Houses, town: usize) -> Vec<Piece> {

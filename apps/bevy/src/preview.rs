@@ -3,10 +3,11 @@
 //! card at the right names its shape and what the tile under the cursor gives.
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
+use bevy::window::PrimaryWindow;
 use strata_panels::preview;
 use strata_sim::terrain::Terrain;
 
-use crate::game::{words, Game, TitleRoot, EDGE, GOLD, MUTED, PANEL, TEXT};
+use crate::game::{words, Game, TitleRoot, EDGE, GOLD, MENU_WIDTH, MUTED, PANEL, TEXT};
 use crate::hud::UiFont;
 use crate::look::Aim;
 use crate::panels::Panels;
@@ -32,6 +33,19 @@ pub struct Preview {
 #[derive(Clone, PartialEq)]
 struct Card {
     lines: Vec<(String, f32, Color)>,
+    width: f32,
+}
+
+/// The card's width when there is room, the least its words can be read in, and its margin.
+const WIDE: f32 = 440.0;
+const NARROW: f32 = 220.0;
+const MARGIN: f32 = 24.0;
+
+/// How wide the card is beside the menu in a window `window` wide. `None` when it would have to
+/// cover the menu: then only the menu shows.
+fn room(window: f32) -> Option<f32> {
+    let left = (window - MENU_WIDTH - 2.0 * MARGIN).min(WIDE);
+    (left >= NARROW).then_some(left)
 }
 
 /// The menu's column and the card: the cursor over them reads no tile.
@@ -111,11 +125,11 @@ fn hovered(sim: &Sim, aim: &Aim, covers: &Covers) -> Option<usize> {
     ground_hit(sim.world().campaign()?.terrain(), aim.ray()?)
 }
 
-fn card(game: &Game, preview: &Preview, sim: &Sim) -> Card {
+fn card(game: &Game, preview: &Preview, sim: &Sim, width: f32) -> Card {
     let mut lines = vec![(preview::HEADING.to_string(), 24.0, TEXT)];
     let Some(seed) = preview.seed else {
         lines.push((preview::INVALID.into(), 17.0, MUTED));
-        return Card { lines };
+        return Card { lines, width };
     };
     lines.push((preview.summary.clone(), 16.0, MUTED));
     if seed != sim.world().seed() {
@@ -134,10 +148,11 @@ fn card(game: &Game, preview: &Preview, sim: &Sim) -> Card {
     } else {
         lines.push((preview::HINT.into(), 16.0, MUTED));
     }
-    Card { lines }
+    Card { lines, width }
 }
 
 /// The card at the right of the menu, drawn again when what it says changes.
+#[allow(clippy::too_many_arguments)]
 pub fn draw_preview(
     mut commands: Commands,
     font: Option<Res<UiFont>>,
@@ -146,8 +161,12 @@ pub fn draw_preview(
     sim: Res<Sim>,
     mut preview: ResMut<Preview>,
     roots: Query<Entity, With<PreviewRoot>>,
+    windows: Query<&Window, With<PrimaryWindow>>,
 ) {
-    let want = showing(&game, &panels).then(|| card(&game, &preview, &sim));
+    let window = windows.iter().next().map_or(f32::INFINITY, Window::width);
+    let want = room(window)
+        .filter(|_| showing(&game, &panels))
+        .map(|width| card(&game, &preview, &sim, width));
     if want == preview.drawn {
         return;
     }
@@ -164,9 +183,9 @@ pub fn draw_preview(
             PreviewRoot,
             Node {
                 position_type: PositionType::Absolute,
-                top: px(24),
-                right: px(24),
-                width: px(440),
+                top: px(MARGIN),
+                right: px(MARGIN),
+                width: px(card.width),
                 flex_direction: FlexDirection::Column,
                 padding: UiRect::axes(px(22), px(18)),
                 row_gap: px(6),
@@ -180,5 +199,23 @@ pub fn draw_preview(
         .id();
     for (text, size, color) in card.lines {
         commands.spawn((words(&font, text, size, color), ChildOf(root)));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_card_never_covers_the_menu() {
+        for window in 300..2_000 {
+            let window = window as f32;
+            if let Some(width) = room(window) {
+                assert!(window - MARGIN - width >= MENU_WIDTH + MARGIN, "{window}");
+                assert!((NARROW..=WIDE).contains(&width));
+            }
+        }
+        assert_eq!(room(1_280.0), Some(WIDE));
+        assert!(room(800.0).is_some() && room(600.0).is_none());
     }
 }
