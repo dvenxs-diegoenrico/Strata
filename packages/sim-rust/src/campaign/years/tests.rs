@@ -2,6 +2,7 @@
 use super::*;
 use crate::{replay, rng::StreamSnapshot};
 
+mod order;
 mod told;
 
 fn scenario() -> (World, usize) {

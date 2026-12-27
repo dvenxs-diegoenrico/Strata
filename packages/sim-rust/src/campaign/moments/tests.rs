@@ -125,6 +125,35 @@ fn the_card_does_not_say_whether_the_watch_will_see() {
 }
 
 #[test]
+fn printing_a_game_does_not_say_whether_the_watch_will_see() {
+    let printed = [true, false].map(|noticed| {
+        let (mut world, thief, victim) = scenario();
+        hold(&mut world, thief, victim, noticed, LEAVE);
+        format!("{:?}", world.campaign.unwrap().moments)
+    });
+    assert!(printed[0].contains("Theft"));
+    assert_eq!(printed[0], printed[1]);
+}
+
+#[test]
+fn nobody_gossips_for_a_victim_who_died_since() {
+    for dies in [false, true] {
+        let (mut world, thief, victim) = scenario();
+        let owner = world.campaign.as_ref().unwrap().homes[victim].members[0];
+        hold(&mut world, thief, victim, true, LEAVE);
+        world.answer(thief, Some(STEAL)).unwrap();
+        let mut campaign = world.campaign.take().unwrap();
+        if dies {
+            campaign.die(&mut world, owner, DeathCause::Accident, None);
+        }
+        let heard = campaign.weekly_crime(&mut world);
+        let told = heard.iter().any(|offence| offence.victim == owner);
+        assert_eq!(told, !dies);
+        assert!(campaign.moments.offences.is_empty());
+    }
+}
+
+#[test]
 fn another_life_does_not_answer_for_the_last() {
     let (mut world, thief, victim) = scenario();
     hold(&mut world, thief, victim, false, STEAL);

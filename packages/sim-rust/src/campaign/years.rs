@@ -20,6 +20,8 @@ const YEAR_TURNS: u32 = 48;
 /// One leaning per activity at most, so a pick fits in the save (`replay.rs`).
 const LEANINGS: usize = Activity::ALL.len();
 
+const NO_ORDERS: &str = "Se alcanzó el límite de órdenes de la partida.";
+
 /// The year the followed person is living.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Year {
@@ -182,7 +184,7 @@ impl Campaign {
 
     pub(super) fn room_for_order(&self) -> Result<(), &'static str> {
         if self.inputs.len() >= MAX_INPUTS {
-            return Err("Se alcanzó el límite de órdenes de la partida.");
+            return Err(NO_ORDERS);
         }
         Ok(())
     }
@@ -317,6 +319,47 @@ impl World {
     /// not lived yet. A command, so it is replayed.
     pub fn lean(&mut self, person: usize, leaning: usize, on: bool) -> Result<(), &'static str> {
         self.seat_order(|campaign, world| campaign.lean(world, person, leaning, on))
+    }
+
+    /// Turns the year of the followed person into exactly these leanings, a bit each, and begins it
+    /// if it was due. Everything is checked first: it is all done, or nothing changes and nothing
+    /// is recorded. Only what differs is ordered.
+    pub fn plan_year(&mut self, person: usize, picks: u32) -> Result<(), &'static str> {
+        let page = self
+            .year_page(person)
+            .ok_or("No llevas la vida de esta persona.")?;
+        let wanted = |option: &LeaningOption| picks >> option.index & 1 == 1;
+        let known = page
+            .options
+            .iter()
+            .fold(0, |bits, option| bits | 1 << option.index);
+        if picks & !known != 0 {
+            return Err("A esta edad no puede hacer eso.");
+        }
+        let changes = page.options.iter().filter(|o| o.chosen != wanted(o));
+        let refused = changes
+            .clone()
+            .filter_map(|option| option.blocked)
+            .find(|&reason| reason != NO_DAYS);
+        if let Some(reason) = refused {
+            return Err(reason);
+        }
+        page.days_left(picks).ok_or(NO_DAYS)?;
+        let orders = changes.clone().count() + usize::from(!page.begun);
+        let taken = self.campaign().map_or(0, |campaign| campaign.inputs.len());
+        if orders > 0 && taken + orders > MAX_INPUTS {
+            return Err(NO_ORDERS);
+        }
+        // What is dropped goes first: its days may be what the rest needs.
+        for on in [false, true] {
+            for option in changes.clone().filter(|option| wanted(option) == on) {
+                self.lean(person, option.index, on)?;
+            }
+        }
+        if !page.begun {
+            self.begin_year(person)?;
+        }
+        Ok(())
     }
 
     /// The year begins as it was planned; with nothing picked, character decides it all.

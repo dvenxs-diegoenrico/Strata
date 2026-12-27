@@ -260,8 +260,10 @@ impl Campaign {
 
     /// Each adult acts on their weekly day: the poor and unscrupulous may steal.
     pub(super) fn weekly_crime(&mut self, world: &mut World) -> Vec<rumors::Offence> {
-        // What an answered moment took between days is talked about with today's.
+        // What an answered moment took between days is talked about with today's, unless whoever
+        // would complain has died since.
         let mut offences = std::mem::take(&mut self.moments.offences);
+        offences.retain(|offence| world.people[offence.victim].died.is_none());
         if !self.justice {
             return offences;
         }

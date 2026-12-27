@@ -42,12 +42,25 @@ pub struct ChoiceTotals {
     pub lost_weeks: u32,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 enum About {
     /// The home, and whether the watch will notice: decided already, and told to nobody.
     Theft { victim: usize, noticed: bool },
     /// Who would marry them.
     Match { other: usize },
+}
+
+/// Printing a game must not tell the player what no card does: whether the watch will notice.
+impl std::fmt::Debug for About {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Theft { victim, .. } => f
+                .debug_struct("Theft")
+                .field("victim", victim)
+                .finish_non_exhaustive(),
+            Self::Match { other } => f.debug_struct("Match").field("other", other).finish(),
+        }
+    }
 }
 
 /// What a card shows of a moment, beside the gut and the spouse's word.

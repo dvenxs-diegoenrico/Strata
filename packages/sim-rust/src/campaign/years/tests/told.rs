@@ -27,6 +27,12 @@ fn a_leaning_promises_only_what_its_activity_does() {
             };
             assert!(kept, "{}: «{promise}»", leaning.label);
         }
+        // The share is taken every week the activity is done, not once for the year.
+        let share = match verb.coins_percent {
+            0 => String::new(),
+            percent => format!("un {percent} % de lo que hay en casa cada semana"),
+        };
+        assert_eq!(leaning.costs, share, "{}", leaning.label);
     }
 }
 

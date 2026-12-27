@@ -27,6 +27,8 @@ pub struct YearPage {
     pub age: u32,
     pub free_days: u32,
     pub left_days: u32,
+    /// Days of the weekly turns still to come: the plan can ask for more after weeks were lost.
+    pub turn_days: u32,
     /// What the year that ended left; empty on the first page.
     pub last_year: Vec<String>,
     /// `last_year` tells a whole year, not only since the player took up this life.
@@ -34,6 +36,30 @@ pub struct YearPage {
     pub options: Vec<LeaningOption>,
     /// The year is under way; until then its page is due.
     pub begun: bool,
+}
+
+impl YearPage {
+    /// Free days that would be left with these leanings, a bit each; `None` when what they add to
+    /// the plan does not fit. Weeks already planned are kept even if illness or hunger left more of
+    /// them than turns, and giving those back frees only the turns there are.
+    pub fn days_left(&self, picks: u32) -> Option<u32> {
+        let (mut ahead, mut lived, mut adds) = (0, 0, false);
+        for option in &self.options {
+            lived += option.lived;
+            if picks >> option.index & 1 == 1 {
+                ahead += if option.chosen {
+                    option.ahead
+                } else {
+                    option.days
+                };
+                adds |= !option.chosen;
+            }
+        }
+        let free = self.free_days.checked_sub(lived + ahead);
+        let left = free.zip(self.turn_days.checked_sub(ahead));
+        left.map(|(free, turns)| free.min(turns))
+            .or((!adds).then_some(0))
+    }
 }
 
 impl Campaign {
@@ -46,7 +72,8 @@ impl Campaign {
         let age = resident.age(world.month);
         let stage = life().stage(age);
         let left = self.weeks_left(year);
-        let earns = life().stages[stage].work_permille > 0;
+        // A healer is paid whatever they do with the week (`feed`).
+        let earns = life().stages[stage].work_permille > 0 && !self.lives[person].practitioner;
         let options = rules()
             .leanings
             .iter()
@@ -81,6 +108,7 @@ impl Campaign {
             age,
             free_days: year.free * DAYS_PER_WEEK,
             left_days: left * DAYS_PER_WEEK,
+            turn_days: self.turns_until(person, year.end) * DAYS_PER_WEEK,
             last_year: year.last_year.clone(),
             whole_year: year.last_whole,
             options,

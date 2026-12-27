@@ -74,6 +74,9 @@ reglas); a quien roban se le cuenta si la guardia sorprendió al ladrón o si na
 cercanos se apuntan al ocurrir, así que casarse otra vez en el mismo año ya no borra la del primer cónyuge; se cuenta el
 primer oficio y la habilidad solo se compara dentro del mismo; y los datos del año se comprueban al cargar. Al unirlas salió
 un fallo: una dedicación dejada a medias y retomada se contaba como «no hubo tiempo». Ninguna tirada ni partida guardada cambia.
+La revisión de la unión encontró dos errores más en la página, ya arreglados: si la enfermedad dejaba más semanas planeadas que
+turnos, soltar una dedicación prometía días que no existían (y la orden podía quedarse a medias: ahora se cumple entera o no
+cambia nada); y el gasto de ayudar o darse un gusto se paga cada semana, no una vez.
 
 **Siguiente.** Lo que decida Diego sobre amistades y ascensos; después, parte 2 del diseño (personas). La capa sigue apagada en
 `GAME` y `ALL` hasta la parte 5.
