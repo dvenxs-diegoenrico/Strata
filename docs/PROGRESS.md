@@ -1,5 +1,31 @@
 # STRATA — progress log
 
+## ¿Acaban en hambruna las partidas de 200 años? No; el hambre es de los fundadores (2026-12-27)
+
+**Pregunta.** Con indexación y clima, 2 de 24 partidas de 200 años acababan en hambruna y antes ninguna. ¿Era real?
+
+**Respuesta** (100 semillas, mapa del juego, 200 años; `strata-audit --seeds 100 --years 200 --rules all`, y lo mismo sin
+`climate`). No: era una muestra pequeña.
+
+| Final (‰) | Reglas de hoy | Sin ciclos del clima |
+|---|---|---|
+| Continuidad | 800 | 780 |
+| Guerra civil | 100 | 110 |
+| Ciclo de motines | 80 | 100 |
+| Hambruna | 10 | 10 |
+| Destitución | 10 | 0 |
+
+Población mediana 2880 y 2890; la peor de las 100 acaba con 1653. El clima no mata más de hambre por persona y año (24
+semillas, por tramos de 25 años: 9,8 frente a 9,7 por mil al principio, 0,5 frente a 0,5 al final).
+
+**Lo que sí es grande: el hambre de los fundadores.** En los primeros 25 años, en más de una cuarta parte de los años-pueblo
+muere de hambre el 1 % de la gente o más, casi nunca en sequía y con unos 200 días de grano en el granero (mediana). Desde
+el año 100 es veinte veces más raro. Son hogares que no pueden pagar el pan, no pueblos sin grano. En los cinco primeros años
+mueren así unos 120 de los 1100 fundadores por partida: 106 no podían pagar y 14 no tenían grano que comprar. Los primeros
+25 años suman un tercio de todas las muertes por hambre de dos siglos.
+
+**Siguiente (propuesta).** Mirar por qué los primeros hogares se quedan sin monedas y qué ayuda había en una colonia nueva.
+
 ## Cada forma se hace una vez: menos tirones y menos memoria (2026-12-27)
 
 **Por qué.** El usuario pidió generación procedural de mallas, cuantización y *tree shaking* en todos los gráficos, para quitar
