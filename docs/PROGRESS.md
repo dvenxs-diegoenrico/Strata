@@ -200,8 +200,9 @@ en cumpleaños y momentos: antes los pasaba de largo.
 (4) Un año en el que no cabe nada que elegir (un niño muy pequeño, o seguir a alguien días antes de su cumpleaños) empieza solo.
 (5) Un robo o un aviso solo se achaca al hambre si se pasa hambre ese día; una boda, nunca.
 
-**Pendiente (menor).** Si dejas una página cerrada y empiezas otra partida, esta abre en pausa. En tableta no hay botón de
-seguir los días: tras cerrar la página hace falta teclado.
+**Arreglado después.** Una página dejada sin responder ya no pone en pausa la partida siguiente, nueva o cargada (una pausa
+del jugador sí se conserva). Bajo la línea de estado hay un botón «Pausar» / «Seguir», así que en tableta los días ya no
+dependen del teclado; si algo espera respuesta, «Seguir» vuelve a abrir su hoja.
 
 **Unión de dos versiones.** Dos sesiones construyeron este plan a la vez. La base es la que llegó completa y medida: la
 estructura, los momentos, los paneles, el guardado y las tiradas. De la otra vienen las correcciones de lo que se lee y sus
