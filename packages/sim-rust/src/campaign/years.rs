@@ -320,7 +320,7 @@ impl World {
     /// Runs an order of the followed life, which needs the world beside the campaign.
     pub(super) fn seat_order(
         &mut self,
-        order: impl FnOnce(&mut Campaign, &World) -> Result<(), &'static str>,
+        order: impl FnOnce(&mut Campaign, &mut World) -> Result<(), &'static str>,
     ) -> Result<(), &'static str> {
         if self.finished() {
             return Err("La partida terminó.");

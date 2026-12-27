@@ -667,7 +667,11 @@ impl Campaign {
                 {
                     resident.pregnant = Some((self.day + life().gestation_days, peer));
                 }
-            } else if partner.is_none() && (18..=53).contains(&age) && roll(rng, 100) < 21 {
+            } else if partner.is_none()
+                && (18..=53).contains(&age)
+                && roll(rng, 100) < 21
+                && self.moments.free_to_match(id, self.day)
+            {
                 eligible[person.town][usize::from(person.female)].push(id);
             }
         }
@@ -682,6 +686,7 @@ impl Campaign {
                         let bride = **bride;
                         age.abs_diff(world.people[bride].age(world.month)) <= 12
                             && !related(groom, bride, &world.people)
+                            && self.moments.may_match(groom, bride)
                     })
                     .min_by_key(|(_, bride)| {
                         let a = &self.lives[groom];
@@ -699,23 +704,7 @@ impl Campaign {
             }
         }
         for (groom, bride) in couples {
-            world.people[groom].partner = Some(bride);
-            world.people[bride].partner = Some(groom);
-            let town = world.people[groom].town;
-            let home = self.new_home(town);
-            self.move_home(groom, home);
-            self.move_home(bride, home);
-            self.event_add(
-                EventKind::Marriage,
-                Some(town),
-                &[groom, bride],
-                None,
-                format!(
-                    "{} y {} formaron un hogar.",
-                    world.people[groom].name(groom),
-                    world.people[bride].name(bride)
-                ),
-            );
+            self.court(world, groom, bride);
         }
         for (mother, father, count, fatal) in deliveries {
             let mut cause = None;
@@ -772,6 +761,33 @@ impl Campaign {
                 self.die(world, mother, DeathCause::Childbirth, cause);
             }
         }
+    }
+
+    /// Two people leave their homes for one of their own.
+    pub(super) fn marry(
+        &mut self,
+        world: &mut World,
+        groom: usize,
+        bride: usize,
+        cause: Option<usize>,
+    ) {
+        world.people[groom].partner = Some(bride);
+        world.people[bride].partner = Some(groom);
+        let town = world.people[groom].town;
+        let home = self.new_home(town);
+        self.move_home(groom, home);
+        self.move_home(bride, home);
+        self.event_add(
+            EventKind::Marriage,
+            Some(town),
+            &[groom, bride],
+            cause,
+            format!(
+                "{} y {} formaron un hogar.",
+                world.people[groom].name(groom),
+                world.people[bride].name(bride)
+            ),
+        );
     }
 
     fn move_home(&mut self, id: usize, destination: usize) {

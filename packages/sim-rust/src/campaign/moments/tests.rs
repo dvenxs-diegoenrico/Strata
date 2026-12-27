@@ -1,5 +1,5 @@
 //! Moments put in place by hand, so each answer can be compared with the act it stands for.
-use super::*;
+use super::{matches::*, theft::*, *};
 
 /// A followed adult and a neighbour's home with coin to spare.
 fn scenario() -> (World, usize, usize) {
@@ -140,4 +140,113 @@ fn another_life_does_not_answer_for_the_last() {
     world.advance_day();
     let campaign = world.campaign.as_ref().unwrap();
     assert!(campaign.moments.waiting.is_empty());
+}
+
+/// A followed single adult and a match for them, both alive in one town.
+fn couple() -> (World, usize, usize) {
+    let (mut world, ..) = scenario();
+    let single = |world: &World, female: bool| {
+        world.living.iter().copied().find(|&id| {
+            let person = &world.people[id];
+            person.town == 0
+                && person.female == female
+                && person.partner.is_none()
+                && (18..40).contains(&person.age(world.month))
+        })
+    };
+    let (groom, bride) = (
+        single(&world, false).unwrap(),
+        single(&world, true).unwrap(),
+    );
+    world.follow(groom).unwrap();
+    (world, groom, bride)
+}
+
+fn propose(world: &mut World, person: usize, other: usize, usual: usize) {
+    let campaign = world.campaign.as_mut().unwrap();
+    campaign.moments.waiting.push(Moment {
+        person,
+        usual,
+        about: About::Match { other },
+    });
+}
+
+#[test]
+fn marrying_through_an_answer_equals_marrying_alone() {
+    let (mut alone, groom, bride) = couple();
+    let mut campaign = alone.campaign.take().unwrap();
+    campaign.marry(&mut alone, groom, bride, None);
+    alone.campaign = Some(campaign);
+    for answer in [Some(MARRY), None] {
+        let (mut asked, ..) = couple();
+        propose(&mut asked, groom, bride, MARRY);
+        asked.answer(groom, answer).unwrap();
+        assert_eq!(state(&asked, groom), state(&alone, groom));
+        let pair = |world: &World| [groom, bride].map(|id| world.people[id].partner);
+        assert_eq!(pair(&asked), pair(&alone));
+        let homes = |world: &World| {
+            let campaign = world.campaign.as_ref().unwrap();
+            [groom, bride].map(|id| campaign.lives[id].household)
+        };
+        assert_eq!(homes(&asked), homes(&alone));
+    }
+}
+
+#[test]
+fn a_death_withdraws_the_moment() {
+    let (mut world, groom, bride) = couple();
+    propose(&mut world, groom, bride, MARRY);
+    assert!(world.moment(groom).is_some());
+    let kill = |world: &mut World, id: usize| {
+        let mut campaign = world.campaign.take().unwrap();
+        campaign.die(world, id, DeathCause::Accident, None);
+        world.campaign = Some(campaign);
+    };
+    kill(&mut world, bride);
+    assert!(world.moment(groom).is_none());
+    assert_eq!(
+        world.answer(groom, Some(MARRY)),
+        Err("Esa boda ya no puede ser.")
+    );
+    world.advance_day();
+    let campaign = world.campaign.as_ref().unwrap();
+    let last = campaign
+        .events()
+        .rfind(|e| e.kind == EventKind::Choice)
+        .unwrap();
+    assert!(last.text.contains("ya no puede ser"), "{}", last.text);
+    assert!(campaign.moments.waiting.is_empty());
+
+    let other = world.living.iter().copied().find(|&id| {
+        let person = &world.people[id];
+        person.town == 0 && person.female && person.partner.is_none() && person.age(0) >= 18
+    });
+    propose(&mut world, groom, other.unwrap(), MARRY);
+    kill(&mut world, groom);
+    assert!(world.moment(groom).is_none() && !world.waiting());
+    for _ in 0..60 {
+        world.advance_day();
+    }
+    assert!(world.people[other.unwrap()].partner != Some(groom));
+}
+
+#[test]
+fn a_refusal_is_held_against_you() {
+    let (mut world, groom, bride) = couple();
+    let before = opinion(&world, bride, groom);
+    propose(&mut world, groom, bride, MARRY);
+    world.answer(groom, Some(REFUSE)).unwrap();
+    assert_eq!(opinion(&world, bride, groom), before - 20);
+    let campaign = world.campaign.as_ref().unwrap();
+    assert!(!campaign.moments.may_match(bride, groom));
+    assert!(campaign.moments.free_to_match(groom, campaign.day));
+
+    let (mut world, groom, bride) = couple();
+    propose(&mut world, groom, bride, MARRY);
+    world.answer(groom, Some(WAIT)).unwrap();
+    let campaign = world.campaign.as_ref().unwrap();
+    for id in [groom, bride] {
+        assert!(!campaign.moments.free_to_match(id, campaign.day + 167));
+        assert!(campaign.moments.free_to_match(id, campaign.day + 168));
+    }
 }

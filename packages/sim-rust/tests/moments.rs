@@ -39,17 +39,20 @@ fn keep_following(world: &mut World, id: usize) -> usize {
     next
 }
 
-/// Lives on until a moment with `label` among its options waits.
-fn until_asked(seed: u32, label: &str) -> (World, usize) {
-    let mut world = game(seed);
-    let mut id = follow_young(&mut world);
-    for _ in 0..80 * DAYS {
-        id = keep_following(&mut world, id);
-        let card = world.moment(id);
-        if card.is_some_and(|card| card.options.iter().any(|option| option.label == label)) {
-            return (world, id);
+/// Lives on until a moment with `label` among its options waits. Few are ever tempted, so it tries
+/// one island after another.
+fn until_asked(label: &str) -> (World, usize) {
+    for seed in 1..=8 {
+        let mut world = game(seed);
+        let mut id = follow_young(&mut world);
+        for _ in 0..40 * DAYS {
+            id = keep_following(&mut world, id);
+            let card = world.moment(id);
+            if card.is_some_and(|card| card.options.iter().any(|option| option.label == label)) {
+                return (world, id);
+            }
+            world.advance_day();
         }
-        world.advance_day();
     }
     panic!("never asked");
 }
@@ -109,7 +112,7 @@ fn the_player_is_tempted_as_often_as_anyone() {
 
 #[test]
 fn a_waiting_moment_survives_a_save() {
-    let (world, id) = until_asked(2, "Llevártelo");
+    let (world, id) = until_asked("Llevártelo");
     assert!(world.waiting());
     let back = replay::restore(&replay::encode(&world)).unwrap();
     assert_eq!(back.moment(id), world.moment(id));
@@ -129,7 +132,7 @@ fn an_answer_to_nothing_is_refused() {
     assert!(world.delegate(id, MomentKind::Match, false).is_err());
     assert_eq!(replay::encode(&world), before);
 
-    let (mut world, id) = until_asked(2, "Llevártelo");
+    let (mut world, id) = until_asked("Llevártelo");
     let before = replay::encode(&world);
     assert!(world.answer(id, Some(3)).is_err(), "no fourth option");
     assert_eq!(replay::encode(&world), before);
@@ -140,7 +143,7 @@ fn an_answer_to_nothing_is_refused() {
 
 #[test]
 fn delegating_answers_what_waits() {
-    let (mut world, id) = until_asked(2, "Llevártelo");
+    let (mut world, id) = until_asked("Llevártelo");
     world.delegate(id, MomentKind::Temptation, true).unwrap();
     assert!(world.moment(id).is_none());
     let back = replay::restore(&replay::encode(&world)).unwrap();
@@ -186,4 +189,61 @@ fn coin_is_conserved_and_answers_replay() {
         let choices = choices.filter(|event| event.kind == EventKind::Choice);
         assert!(choices.count() > 0, "residents warn, wait or refuse too");
     }
+}
+
+#[test]
+fn the_player_is_asked_before_marrying() {
+    let (mut world, id) = until_asked("Casarse");
+    assert!(world.person(id).partner.is_none());
+    let marriages = |world: &World| {
+        let events = world.campaign().unwrap().events();
+        events
+            .filter(|event| event.kind == EventKind::Marriage && event.actors.contains(&id))
+            .count()
+    };
+    assert_eq!(marriages(&world), 0);
+    world.answer(id, Some(0)).unwrap();
+    assert_eq!(marriages(&world), 1);
+    let partner = world.person(id).partner.unwrap();
+    let campaign = world.campaign().unwrap();
+    let home = |id: usize| campaign.life(id).unwrap().household;
+    assert_eq!(home(id), home(partner));
+}
+
+#[test]
+fn waiting_gives_six_months_of_peace() {
+    let (mut world, id) = until_asked("Casarse");
+    world.answer(id, Some(1)).unwrap();
+    for _ in 0..DAYS / 2 - 1 {
+        world.advance_day();
+        assert!(world.person(id).partner.is_none());
+        let card = world.moment(id);
+        assert!(card.is_none_or(|card| card.options[0].label != "Casarse"));
+    }
+}
+
+#[test]
+fn a_refused_match_does_not_come_back() {
+    let mut most = 0;
+    for seed in 1..=4 {
+        let mut world = game(seed);
+        let id = follow_young(&mut world);
+        let mut refused = Vec::new();
+        for _ in 0..20 * DAYS {
+            if !world.alive(id) {
+                break;
+            }
+            let card = world.moment(id);
+            if let Some(card) = card.filter(|card| card.options[0].label == "Casarse") {
+                let who = card.situation.split(',').next().unwrap().to_owned();
+                assert!(!refused.contains(&who), "{who} again");
+                refused.push(who);
+                world.answer(id, Some(2)).unwrap();
+            }
+            world.advance_day();
+        }
+        assert!(world.person(id).partner.is_none());
+        most = most.max(refused.len());
+    }
+    assert!(most >= 2, "nobody was asked twice");
 }

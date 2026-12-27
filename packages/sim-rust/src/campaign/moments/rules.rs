@@ -14,6 +14,8 @@ pub(super) struct Rules {
     pub medium_risk_from: u64,
     pub high_risk_from: u64,
     pub temptation: Temptation,
+    #[serde(rename = "match")]
+    pub matches: Match,
 }
 
 #[derive(Deserialize)]
@@ -30,6 +32,31 @@ pub(super) struct Temptation {
     pub situation: String,
     pub desperate: String,
     pub options: [Choice; 3],
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct Match {
+    /// Of the couples matched, those where one puts it off, and where one says no.
+    pub wait_permille: u32,
+    pub refuse_permille: u32,
+    pub wait_days: u32,
+    /// What the one refused thinks of it.
+    pub refuse_opinion: i8,
+    pub situation: String,
+    pub no_trade: String,
+    pub regard: Regard,
+    pub options: [Choice; 3],
+}
+
+/// What someone thinks of the followed life, by their opinion.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Regard {
+    pub friend: String,
+    pub liked: String,
+    pub stranger: String,
+    pub wary: String,
 }
 
 #[derive(Deserialize)]
@@ -67,7 +94,9 @@ pub(super) fn rules() -> &'static Rules {
                 .expect("Strata moment data");
         assert!(rules.note.len() < 1_000 && rules.warn_permille <= 1_000);
         assert!(rules.medium_risk_from <= rules.high_risk_from);
-        for choice in &rules.temptation.options {
+        let matches = &rules.matches;
+        assert!(matches.wait_permille + matches.refuse_permille <= 1_000);
+        for choice in rules.temptation.options.iter().chain(&matches.options) {
             assert!(choice.gut.index < 7);
             choice.value();
         }
