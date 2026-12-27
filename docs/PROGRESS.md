@@ -81,6 +81,65 @@ cambia nada); y el gasto de ayudar o darse un gusto se paga cada semana, no una 
 **Siguiente.** Lo que decida Diego sobre amistades y ascensos; después, parte 2 del diseño (personas). La capa sigue apagada en
 `GAME` y `ALL` hasta la parte 5.
 
+## Las historias hablan de personas (2026-12-27)
+
+**Por qué.** El juego quiere recordarse por sus historias, y en una partida de 200 años con 11 000 vidas casi todas las que se
+contaban eran de gobernantes, barcos y diques.
+
+**Construido.** El cribador (`packages/sim-rust/src/stories/`) pasa de 11 patrones a 26. Los nuevos: del hambre a la cumbre,
+caída en desgracia, contra todo pronóstico, empezar de nuevo, hasta el final (parejas que mueren casi a la vez), amor entre
+enemigos, la familia que se apagó, enterró a sus hijos, un solo tronco, traición, robo de ida y vuelta, el inocente señalado
+(el pueblo culpó a quien no fue, y el jugador lo sabe), ladrón en el trono, una sangre en varios tronos y libros en llamas.
+Solo lee: no cambia partidas, dados ni guardados.
+
+**Arreglado.** Con el panel abierto se cribaba todo otra vez cada día, y en una partida larga eso eran 0,2-0,6 s por día. Ahora
+cada patrón de personas lee la historia de cada vida y no la lista de 360 000 sucesos: 0,05-0,07 s (semillas 1-3, 200 años).
+La lista es más variada: como mucho tres historias de cada tipo entre cuarenta, y dos por protagonista.
+
+**Regla.** Una historia cuenta lo que pasó, nunca un motivo que la simulación no tenga. Había un patrón «Venganza»; se quitó
+porque los ladrones eligen casa al azar, no por rencor. Volverá cuando el rencor mueva de verdad a la gente (capa `psyche`).
+`tests/story_lives.rs` comprueba cada afirmación contra los sucesos, en cuatro islas de un siglo.
+
+**Pendiente.** Seguir una historia, el director que elige qué enseñar, y que la vida que se sigue tenga prioridad en la lista.
+
+## Cargamentos a crédito: el primer préstamo que financia trabajo (capa `credit`) (2026-12-27)
+
+**Por qué.** Hasta aquí solo se fiaba pan (y la entrada de una casa). DESIGN §7.4 pone el apalancamiento en el centro del
+crédito: pedir prestado para comprar carga multiplica ganancias y pérdidas.
+
+**Construido** (`credit/lend.rs`, `trade.rs`; `cargo` y `cargoLoans` en `credit.json`; misma bandera 29, sin dados). Desde
+la etapa `tally`, un mercader que planea un viaje cuenta, además de sus monedas, lo que le prestarían: hasta otro tanto de lo
+que él mismo pone (`leveragePermille` 1000), a 3 meses. Al zarpar toma fiado lo que su bolsa no cubre; al vender, el préstamo
+se cobra lo primero, de la venta. Si la venta no alcanza, lo que falta queda como deuda corriente. `Purpose::Cargo`,
+`CreditTotals::{cargo_loans, cargo_lent}`; la crónica del mes lo cuenta aparte.
+
+**Medido** (mismas líneas base; `docs/audit/game_map_credit_cargo_*`; determinismo idéntico en dos pasadas):
+
+| | 100 años, sin crédito | etapas | etapas + carga | 200 años, sin | etapas | etapas + carga |
+|---|---|---|---|---|---|---|
+| Semillas | 50 | 50 | 50 | 24 | 24 | 24 |
+| Continuidad | 34 | 37 | 41 | 21 | 23 | 21 |
+| Hambruna | 1 | 7 | 5 | 0 | 1 | 0 |
+| Guerra civil | 3 | 3 | 1 | 2 | 0 | 2 |
+| Ciclo de motines | 10 | 2 | 3 | 1 | 0 | 0 |
+| Muertes sin poder pagar (suma) | 19 558 | 18 451 | 18 795 | 12 089 | 11 744 | 12 180 |
+| Muertes sin grano (mediana) | 101 | 118 | 84 | 75 | 130 | 183 |
+| Motines (mediana / suma) | 19 / 1 394 | 12 / 949 | 18 / 998 | 21 / 853 | 13 / 541 | 21 / 554 |
+| Riqueza mediana del hogar | 1 952 | 1 871 | 1 839 | 1 163 | 1 144 | 1 281 |
+| Gini (‰) | 539 | 544 | 550 | 620 | 644 | 628 |
+
+**Lo que dice.** Se usa poco: en la semilla 7, 151 préstamos de carga en 16 600 viajes, porque al mercader rara vez le
+falta moneda; su carga la limita lo que el puerto puede comprar. A 100 años no empeora nada (continuidad 41 de 50). A 200
+años no queda ventaja contra el hambre y mueren más por falta de grano (mediana 183 frente a 75; son 24 semillas, y no he
+comprobado si es el grano que los mercaderes sacan de más o ruido). Sigue fuera del juego.
+
+**Límites.** El mercader sin monedas no puede empezar (no hay comanda: socio que pone todo el capital). No hay pérdida de
+la carga en el mar, así que no hay préstamo a la gruesa de verdad. El prestamista como oficio sigue sin hacerse.
+
+**Siguiente (a decidir con Diego).** O el prestamista como oficio (que presten antes los del gremio de comercio, y que se
+vea en el panel); o el banco con depósitos y corridas; o dejar el crédito aquí y volver al hambre de los fundadores, que es
+lo que estas medidas señalan como el problema de fondo.
+
 ## El laboratorio se ve vivo y cuenta lo que pasa (2026-12-27, rama `strata/laboratorio`)
 
 **Por qué.** Diego probó la primera mesa en su iPad: funciona, pero no divierte. Las reglas no parecían cambiar nada, no se
@@ -1066,7 +1125,7 @@ ascendidos con comarcas puestas; después la desigualdad del pueblo nuevo.
 **Por qué.** Diego pidió seguir la pista de por qué los pueblos nuevos se empobrecen y añadir inflación, oferta y
 demanda y otros conceptos. Antes de construir se miró qué había: otra sesión tiene en ramas sin fusionar el precio por
 oferta y demanda (`strata/price-signal`, bandera 18) y la tierra con rendimientos decrecientes (`strata/land`, bandera
-19), con un plan de doce capas en `docs/MODELO_SOCIAL.md` (rama `docs/modelo-social`). Esta entrada no repite nada de
+19), con un plan de doce capas en `docs/MODELO_SOCIAL.md`. Esta entrada no repite nada de
 eso: añade lo que ese plan no tiene (moneda que crece) y una medida que faltaba (quién paga a quién en el comercio).
 
 **La pista del empobrecimiento** (pedida por la sesión de reglas de era, que midió hogares de 271 monedas de mediana en

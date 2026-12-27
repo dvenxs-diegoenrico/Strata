@@ -202,6 +202,7 @@ impl Campaign {
         for town in 0..self.town_count {
             let (bread, coins) = std::mem::take(&mut self.lending.month_loans[town]);
             let (houses, down) = std::mem::take(&mut self.lending.month_houses[town]);
+            let (cargoes, stake) = std::mem::take(&mut self.lending.month_cargo[town]);
             let Some(event) = self.lending.month_event[town].take() else {
                 continue;
             };
@@ -215,6 +216,11 @@ impl Campaign {
             if houses > 0 {
                 parts.push(format!(
                     "{houses} hogares toman fiadas {down} monedas para levantar su casa"
+                ));
+            }
+            if cargoes > 0 {
+                parts.push(format!(
+                    "{cargoes} mercaderes toman fiadas {stake} monedas para cargar grano"
                 ));
             }
             let text = format!("En {name}, {}.", parts.join(" y "));

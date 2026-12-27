@@ -4,7 +4,7 @@ use super::{rules, Lender, Loan, Order, Purpose};
 
 impl Campaign {
     /// Once a week: the households that may lend in each town, richest first.
-    pub(super) fn rank_lenders(&mut self) {
+    pub(in super::super) fn rank_lenders(&mut self) {
         let week = self.day / DAYS_PER_WEEK;
         if self.lending.ranked == Some(week) {
             return;
@@ -107,9 +107,53 @@ impl Campaign {
         room >= short && self.lend(home, short, short, rule.house.term_months, Purpose::House) > 0
     }
 
-    /// Finds who lends `home` up to `wanted` coins, and at least `least`; moves the coin and
-    /// books the loans. Returns the coins lent: 0 when nobody could lend `least`.
-    fn lend(&mut self, home: usize, wanted: u64, least: u64, term: u32, purpose: Purpose) -> u64 {
+    /// What a merchant with `own` coins to put into a cargo can borrow on top of them, where
+    /// the town lends on cargoes: read-only, for planning the voyage.
+    pub(in super::super) fn cargo_credit(&self, home: usize, own: u64) -> u64 {
+        if !self.lending.on
+            || !self.stage(self.homes[home].town).cargo_loans
+            || self.lending.debt.len() <= home
+            || self.barred(home)
+        {
+            return 0;
+        }
+        let cap =
+            (own * rules().cargo.leverage_permille / 1_000).saturating_sub(self.lending.debt[home]);
+        self.lenders_for(home, cap, 1)
+            .iter()
+            .map(|part| part.1)
+            .sum()
+    }
+
+    /// The merchant sails: the part of the cargo their own coin does not cover is borrowed.
+    pub(in super::super) fn borrow_for_cargo(&mut self, home: usize, short: u64) -> bool {
+        self.lending.on
+            && self.lend(
+                home,
+                short,
+                short,
+                rules().cargo.term_months,
+                Purpose::Cargo,
+            ) >= short
+    }
+
+    /// The cargo is sold: its loans are paid first, out of the proceeds.
+    pub(in super::super) fn repay_cargo(&mut self, home: usize, mut proceeds: u64) {
+        if !self.lending.on || self.lending.debt.get(home).is_none_or(|&debt| debt == 0) {
+            return;
+        }
+        let mut loans = std::mem::take(&mut self.lending.loans);
+        let cargo = |loan: &&mut Loan| loan.borrower == home && loan.purpose == Purpose::Cargo;
+        for loan in loans.iter_mut().filter(cargo) {
+            proceeds -= self.pay(loan, proceeds);
+        }
+        loans.retain(|loan| loan.owed > 0);
+        self.lending.loans = loans;
+    }
+
+    /// Who would lend `home` up to `wanted` coins, and at least `least` in all: (lender, coins,
+    /// coins of them struck from the vault). Empty when nobody can.
+    fn lenders_for(&self, home: usize, wanted: u64, least: u64) -> Vec<(Lender, u64, u64)> {
         let rule = rules();
         let town = self.homes[home].town;
         let stage = self.stage(town);
@@ -152,7 +196,7 @@ impl Campaign {
                 left -= part;
             }
         }
-        if wanted - left < least {
+        if wanted - left < least.max(1) {
             parts.clear();
             if stage.public && self.state {
                 let keep = self.indexed(rule.treasury_keep_per_person)
@@ -166,6 +210,15 @@ impl Campaign {
                 }
             }
         }
+        parts
+    }
+
+    /// Finds who lends `home` up to `wanted` coins, and at least `least`; moves the coin and
+    /// books the loans. Returns the coins lent: 0 when nobody could lend `least`.
+    fn lend(&mut self, home: usize, wanted: u64, least: u64, term: u32, purpose: Purpose) -> u64 {
+        let town = self.homes[home].town;
+        let stage = self.stage(town);
+        let parts = self.lenders_for(home, wanted, least);
         if parts.is_empty() {
             return 0;
         }
@@ -213,15 +266,23 @@ impl Campaign {
             totals.lent += amount;
             totals.interest += interest;
             totals.from_vault += vault;
-            if purpose == Purpose::House {
-                totals.house_loans += 1;
-                totals.house_lent += amount;
+            match purpose {
+                Purpose::Bread => {}
+                Purpose::House => {
+                    totals.house_loans += 1;
+                    totals.house_lent += amount;
+                }
+                Purpose::Cargo => {
+                    totals.cargo_loans += 1;
+                    totals.cargo_lent += amount;
+                }
             }
             lent += amount;
         }
         let month = match purpose {
             Purpose::Bread => &mut self.lending.month_loans[town],
             Purpose::House => &mut self.lending.month_houses[town],
+            Purpose::Cargo => &mut self.lending.month_cargo[town],
         };
         month.0 += 1;
         month.1 += lent;
