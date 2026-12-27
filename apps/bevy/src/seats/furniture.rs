@@ -4,12 +4,17 @@ use crate::scenery::Builder;
 
 mod hearth;
 mod home;
+mod realm;
 mod rites;
+mod rule;
 mod tables;
 
 use hearth::{hanging, hearth};
 use home::{bed, chest, cradle, rug, shelf};
+use realm::{lore, map, peak};
 use rites::{altar, arch, candle, toys, vase};
+use rule::{laws, sacks, throne};
+pub use rule::{DAIS, PILE};
 use tables::{board, desk, form, stool, table, workbench};
 
 type Color = [f32; 4];
@@ -43,6 +48,18 @@ pub enum Thing {
     Candle,
     /// What hangs on the wall: pots and herbs, a picture and a clock, a screen, moss.
     Hanging,
+    /// The chair of whoever rules, from 3 (it stands firm) to 0 (a pole holds it up).
+    Throne(u8),
+    /// The four laws of the council, and how far each goes (0 to 2).
+    Laws([u8; 4]),
+    /// So many sacks of grain in a pile.
+    Sacks(u8),
+    /// A round table with the island on it.
+    Map,
+    /// A shelf for a field of knowledge, and how many of its four boards are full.
+    Lore(u8, u8),
+    /// The volcano, as it is seen from the houses.
+    Peak,
 }
 
 /// How high tables and beds are.
@@ -145,6 +162,12 @@ impl Thing {
             Thing::Toys => toys(b),
             Thing::Candle => candle(b, &make),
             Thing::Hanging => hanging(b, &make),
+            Thing::Throne(firm) => throne(b, &make, firm),
+            Thing::Laws(levels) => laws(b, &make, levels),
+            Thing::Sacks(count) => sacks(b, count),
+            Thing::Map => map(b, &make),
+            Thing::Peak => peak(b),
+            Thing::Lore(field, full) => lore(b, &make, field, full),
         }
     }
 }

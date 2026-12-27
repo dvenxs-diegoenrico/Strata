@@ -541,3 +541,11 @@ pantalla, con `xvfb-run -a` delante.
 bancal, su muro de piedra seca y el camino con escalera que baja de una persona a su hijo. Los nombres que cuelgan bajo la gente son
 `Set::names`. Para verlas: `--captura ladera.png --panel linaje --escena ladera --dias 26880 --cuadros 110`. Claves: `ladera retrato casas
 oficios tumbas nace casan muere`; las tres últimas solo se ven si ha pasado en los últimos 28 días.
+
+## Las escenas de un gobierno
+
+`seats/rule/` hace lo mismo con un pueblo (`Reign`: quién gobierna, los grupos, el grano, el tesoro y lo que apremia). Los muebles propios
+son la silla, las leyes y los sacos (`furniture/rule.rs`), y el mapa, los estantes del saber y el volcán (`furniture/realm.rs`). Para
+verlas: `--captura sala.png --panel gobierno --escena sala --pueblo 2 --dias 13524 --cuadros 110`. Claves: `sala calle granero tesoro
+pueblos obras saber nadie` y las que apremian: `rebelion guerra volcan fuego crecida brote mando ley`; pedidas sin que pase nada, el pie
+sale vacío.

@@ -128,8 +128,9 @@ impl Campaign {
         format!("{} a {} {}", s.name, s.options[usize::from(option)], s.unit)
     }
 
-    /// The adults of a town by interest group, each list in ascending id.
-    pub(super) fn grouping(&self, world: &World, town: usize) -> [Vec<usize>; 3] {
+    /// The adults of a town by interest group, each list in ascending id (read-only: the view
+    /// draws them).
+    pub fn grouping(&self, world: &World, town: usize) -> [Vec<usize>; 3] {
         let rule = rules();
         let mut coins: Vec<u64> = self
             .active_homes

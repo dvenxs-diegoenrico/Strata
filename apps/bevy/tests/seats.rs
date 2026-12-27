@@ -10,6 +10,7 @@ use strata_bevy::look::ToonMaterial;
 use strata_bevy::panels::Panels;
 use strata_bevy::seats::life::Scene;
 use strata_bevy::seats::line;
+use strata_bevy::seats::rule;
 use strata_bevy::seats::{CaptionRoot, SeatsPlugin, Stage, Staged};
 use strata_bevy::sim::{first_adult, Sim, SimClock};
 use strata_bevy::StrataPlugin;
@@ -155,6 +156,46 @@ fn the_lineage_panel_shows_the_family_and_its_numbers_do_not() {
     assert!(!app.world().resource::<Stage>().is_open());
     assert_eq!(staged(&mut app), 0);
     show(&mut app, None);
+    assert_eq!(orbit(&mut app), before);
+    let after = state_digest(app.world().resource::<Sim>().world());
+    assert_eq!(after, digest);
+}
+
+#[test]
+fn the_government_panel_shows_whoever_rules_each_town() {
+    let mut app = app();
+    app.world_mut().resource_mut::<Sim>().skip_days(336 * 12);
+    show(&mut app, None);
+    let before = orbit(&mut app);
+    let digest = state_digest(app.world().resource::<Sim>().world());
+    for town in 0..2 {
+        let mut view = View::new(Kind::Government, 0);
+        view.tab = town;
+        show(&mut app, Some(view));
+        let stage = app.world().resource::<Stage>();
+        assert!(stage.is_open());
+        assert!(stage.reel().contains(&rule::Scene::Hall.into()));
+        let ruler = {
+            let world = app.world().resource::<Sim>().world();
+            world.campaign().unwrap().seat(town).unwrap().ruler
+        };
+        for &act in &stage.reel().to_vec() {
+            app.world_mut().resource_mut::<Stage>().choose(act);
+            for _ in 0..80 {
+                app.update();
+            }
+            let stage = app.world().resource::<Stage>();
+            assert_eq!(stage.scene(), Some(act));
+            let set = stage.set().expect("a scene is on");
+            if act == rule::Scene::Hall.into() {
+                assert!(set.actors.iter().any(|actor| actor.id == ruler));
+            }
+            let all = set.props.len() + set.actors.len() - usize::from(set.indoors);
+            assert_eq!(staged(&mut app), all, "{act:?}");
+        }
+    }
+    show(&mut app, None);
+    assert_eq!(staged(&mut app), 0);
     assert_eq!(orbit(&mut app), before);
     let after = state_digest(app.world().resource::<Sim>().world());
     assert_eq!(after, digest);
