@@ -8,6 +8,7 @@ use strata_sim::campaign::AnimalKind;
 use strata_sim::demo_world::MAX_TOWNS;
 use strata_sim::terrain::Terrain;
 
+use crate::camera::Orbit;
 use crate::kit::forms::in_look;
 use crate::kit::{self, motion};
 use crate::look::ToonMaterial;
@@ -16,7 +17,8 @@ use crate::relief::{self, scatter, ReliefMesh};
 use crate::scenery::{self, Houses, Point, Stock, HOUSES_PER_TILE};
 use crate::seasons::{Climate, Season};
 use crate::sim::Sim;
-use crate::{relief_mesh, Paints};
+use crate::stirring::{Moment, Set};
+use crate::Paints;
 
 /// One thing set down: which model, where, turned how, and where in its loop it starts.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -643,8 +645,21 @@ pub fn mesh_on(
     seconds: f32,
     land: Option<&Terrain>,
 ) -> ReliefMesh {
-    let land = land.map(|terrain| (terrain, crate::ground::Shape::of(terrain)));
-    let mut stock = Stock::new(palette);
+    mesh_with(&mut Stock::new(palette), pieces, step, seconds, land)
+}
+
+/// `mesh_on`, with models already built for other pieces.
+pub(crate) fn mesh_with(
+    stock: &mut Stock,
+    pieces: &[Piece],
+    step: Option<u32>,
+    seconds: f32,
+    land: Option<&Terrain>,
+) -> ReliefMesh {
+    // Only what wanders asks how the land lies.
+    let land = land
+        .filter(|_| pieces.iter().any(|piece| roam(piece.model) > 0.0))
+        .map(|terrain| (terrain, crate::ground::Shape::of(terrain)));
     let mut out = ReliefMesh::default();
     for piece in pieces {
         // An animal on the move is drawn walking; stopped, at what it does standing.
@@ -678,10 +693,6 @@ pub fn mesh_on(
     out
 }
 
-/// Marks the mesh of the set dressing.
-#[derive(Component)]
-pub struct Dressing;
-
 pub struct DressingPlugin;
 
 impl Plugin for DressingPlugin {
@@ -693,8 +704,7 @@ impl Plugin for DressingPlugin {
 #[derive(Default)]
 struct Kept {
     key: Option<(Houses, u32, Climate, Scene)>,
-    pieces: Vec<Piece>,
-    step: Option<u32>,
+    set: Set,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -705,7 +715,7 @@ fn dress(
     paints: Option<Res<Paints>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
-    dressed: Query<&Mesh3d, With<Dressing>>,
+    cameras: Query<&Orbit>,
     mut kept: Local<Kept>,
 ) {
     let Some(paints) = paints else {
@@ -715,45 +725,28 @@ fn dress(
     let Some(campaign) = world.campaign() else {
         return;
     };
+    let kept = &mut *kept;
+    let (palette, terrain) = (&paints.0, campaign.terrain());
+    let moment = Moment {
+        seconds: crate::people::stepped(time.elapsed_secs()),
+        land: Some(terrain),
+    };
     let (houses, climate, scene) = (Houses::of(world), Climate::of(world), Scene::of(world));
     let key = (houses, sim.generation(), climate, scene);
-    let fresh = kept.key.as_ref() != Some(&key);
-    if fresh {
-        let terrain = campaign.terrain();
-        kept.pieces = settled(terrain, &pieces(terrain, &climate, &houses, &scene));
+    if kept.key.as_ref() != Some(&key) {
+        let pieces = settled(terrain, &pieces(terrain, &climate, &houses, &scene));
+        kept.set.place(
+            &mut commands,
+            &mut meshes,
+            &mut materials,
+            palette,
+            &pieces,
+            &moment,
+        );
         kept.key = Some(key);
     }
-    let step = motion::step_at(crate::people::stepped(time.elapsed_secs()));
-    if !fresh && kept.step == Some(step) {
-        return;
-    }
-    kept.step = Some(step);
-    let palette = &paints.0;
-    let built = mesh_on(
-        palette,
-        &kept.pieces,
-        Some(step),
-        crate::people::stepped(time.elapsed_secs()),
-        sim.world().campaign().map(|campaign| campaign.terrain()),
-    );
-    if let Ok(handle) = dressed.single() {
-        if let Some(mut mesh) = meshes.get_mut(&handle.0) {
-            *mesh = relief_mesh(built);
-        }
-        return;
-    }
-    if built.positions.is_empty() {
-        return;
-    }
-    let cool = palette.get("muted_blue").unwrap_or(palette.ink);
-    let snow = palette.get("water_foam").unwrap_or(palette.ink);
-    let material = ToonMaterial::new(Vec4::ONE, palette.ink, cool).with_snow(snow);
-    commands.spawn((
-        Dressing,
-        Mesh3d(meshes.add(relief_mesh(built))),
-        MeshMaterial3d(materials.add(material)),
-        Transform::default(),
-    ));
+    kept.set
+        .stir(&mut meshes, palette, cameras.iter().next(), &moment);
 }
 
 #[cfg(test)]

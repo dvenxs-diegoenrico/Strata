@@ -72,6 +72,7 @@ impl Ground {
     }
 }
 
+#[derive(Clone)]
 pub struct Palette {
     colors: BTreeMap<String, Swatch>,
     /// Indexed like `Tile::biome - 1` (the order of `data/world/terrain.json`).

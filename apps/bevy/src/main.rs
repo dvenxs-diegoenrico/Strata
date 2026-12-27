@@ -28,6 +28,7 @@ use strata_bevy::look::LookPlugin;
 use strata_bevy::names::NamesPlugin;
 use strata_bevy::panels::Panels;
 use strata_bevy::relief;
+use strata_bevy::repaint::Backlog;
 use strata_bevy::sim::{first_adult, Sim};
 use strata_bevy::wild::WildPlugin;
 use strata_bevy::yard::{self, Yard, YardPlugin};
@@ -369,9 +370,14 @@ fn capture_frame(
     mut cameras: Query<&mut Orbit>,
     mut exit: MessageWriter<AppExit>,
     mut step: Option<ResMut<Step>>,
+    backlog: Option<Res<Backlog>>,
     mut frame: Local<u32>,
 ) {
     *frame += 1;
+    // The picture waits for what is still being drawn behind the scenes (`repaint`).
+    if *frame + 3 == capture.frames && backlog.is_some_and(|backlog| !backlog.is_done()) {
+        *frame -= 1;
+    }
     if std::mem::take(&mut capture.charters) {
         let options = strata_sim::campaign::CampaignOptions {
             charters: true,

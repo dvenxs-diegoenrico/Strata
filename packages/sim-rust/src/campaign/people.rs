@@ -420,6 +420,12 @@ impl Campaign {
                         }
                         _ => reduction,
                     };
+                    // What they eat moves the odds of the small and the old (diet rules).
+                    let risk = match cause {
+                        DeathCause::Infant => self.diet.child_death(id, risk),
+                        DeathCause::OldAge => self.diet.old_age(id, risk),
+                        _ => risk,
+                    };
                     floor += risk * protection / 100 * (1_000 - reduction) as u32 / 1_000;
                     (draw < floor).then_some(cause)
                 });
@@ -429,6 +435,7 @@ impl Campaign {
             }
             let infection = (20 + u32::from(resident.hunger) / 2) * 128 / constitution.max(50);
             let infection = infection * (1_000 - sanitation[town]) as u32 / 1_000;
+            let infection = self.diet.sickness(id, infection);
             if resident.condition.is_none() && roll(rng, 1_000) < infection {
                 let condition = Condition::ALL[roll(rng, Condition::ALL.len() as u64) as usize];
                 resident.condition = Some(condition);
@@ -609,7 +616,7 @@ impl Campaign {
                 partner.filter(|_| person.female && self.day >= resident.next_conception)
             {
                 let town = &world.towns[person.town];
-                let chance = life().fertility(age);
+                let chance = self.diet.births(id, life().fertility(age));
                 let boon = if town
                     .order
                     .is_some_and(|(order, _)| order == Decree::Families)

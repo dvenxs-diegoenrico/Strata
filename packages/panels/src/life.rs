@@ -65,6 +65,20 @@ pub fn activity_text(action: Activity) -> (&'static str, &'static str) {
     }
 }
 
+/// What someone eats and the height their childhood gave them (diet rules).
+fn table(world: &World, campaign: &Campaign, id: usize) -> Option<String> {
+    let eats = match campaign.fare(id)? {
+        ..=-500 => "vive de pan",
+        -499..=299 => "algo de pescado y leche",
+        _ => "buena mesa",
+    };
+    let mut text = format!("Dieta · {eats}");
+    if let Some(mm) = campaign.grown_height(world, id) {
+        text += &format!(" · mide {},{:02} m", mm / 1_000, mm % 1_000 / 10);
+    }
+    Some(text)
+}
+
 /// A person can still change trade while at the first ranks.
 pub fn can_switch(campaign: &Campaign, id: usize) -> bool {
     campaign.job(id).is_some_and(|job| job.rank <= 2)
@@ -135,6 +149,9 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
         ),
         Tone::Muted,
     );
+    if let Some(text) = table(world, campaign, id) {
+        sheet.line(text, Tone::Muted);
+    }
     let quirks: Vec<_> = life.quirk_names().collect();
     if !quirks.is_empty() {
         sheet.line(quirks.join(" · "), Tone::Muted);

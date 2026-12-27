@@ -154,16 +154,29 @@ fn caustics(world: vec3<f32>) -> f32 {
     return smoothstep(0.80, 0.97, min(a, b) * 0.35 + max(a, b) * 0.65);
 }
 
+// Whether this is the world drawn for the sea's mirror (`mirror.rs`), whose eye is under the
+// water. A reflection is broken by ripples and seen through the water's own blue, so it goes
+// without what would not be told in it: cast shadows, banks of fog and the grain of things.
+fn in_mirror() -> bool {
+    return view.world_position.y < 0.0;
+}
+
 // The sun's shadow with a soft edge: the shadow map asked at the point and round it, across the
 // light. The half tone of the look takes the penumbra.
-fn soft_shadow(world: vec4<f32>, normal: vec3<f32>, to_light: vec3<f32>, view_z: f32, frag: vec2<f32>) -> f32 {
+// `pixel` is the size of an art pixel there: an edge finer than that is not seen soft.
+const PENUMBRA: f32 = 0.03;
+fn soft_shadow(world: vec4<f32>, normal: vec3<f32>, to_light: vec3<f32>, view_z: f32, frag: vec2<f32>, pixel: f32) -> f32 {
+    // The mirror's sun throws no shadows (`sun.rs`): it has no map to ask.
+    if in_mirror() {
+        return 1.0;
+    }
     let middle = fetch_directional_shadow(0u, world, normal, view_z, frag);
-    if look.fx.w <= 0.0 {
+    if look.fx.w <= 0.0 || pixel > PENUMBRA {
         return middle;
     }
     let side = normalize(cross(to_light, vec3(0.0, 1.0, 0.0)));
     let up = cross(side, to_light);
-    let reach = 0.03;
+    let reach = PENUMBRA;
     var sum = middle * 2.0;
     sum += fetch_directional_shadow(0u, vec4(world.xyz + side * reach, 1.0), normal, view_z, frag);
     sum += fetch_directional_shadow(0u, vec4(world.xyz - side * reach, 1.0), normal, view_z, frag);
@@ -202,6 +215,10 @@ fn fog(world: vec3<f32>, frag: vec2<f32>) -> vec4<f32> {
         let low = exp(-abs(at.y) * 3.2);
         let bank = smoothstep(0.42, 0.78, fbm(vec3(at.x * 0.35 + globals.time * 0.03, at.y * 1.2, at.z * 0.35)));
         let density = thick * low * bank;
+        // Between banks the air is clear, and there is no light in it to ask about.
+        if density * stride < 0.0005 {
+            continue;
+        }
         let kept = exp(-density * stride);
         let z = position_world_to_view(at).z;
         let lit = fetch_directional_shadow(0u, vec4(at, 1.0), vec3(0.0, 1.0, 0.0), z, frag);
@@ -303,7 +320,7 @@ fn crosstone(frag: vec4<f32>, period: u32) -> f32 {
 @fragment
 fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // The mirror of the sea (`mirror.rs`) looks from under the water and sees only what is above.
-    if view.world_position.y < 0.0 && in.world_position.y < 0.0 {
+    if in_mirror() && in.world_position.y < 0.0 {
         discard;
     }
     var base = look.base;
@@ -315,6 +332,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let units = in.world_position.xz * look.detail.z;
     let footprint = max(length(dpdx(units)), length(dpdy(units)));
     let near = 1.0 - smoothstep(1.4, 2.6, footprint);
+    let pixel = footprint / look.detail.z;
 
     // Ground: the palette color carries height and biome, the pixel art adds its pattern.
     // `uv_b.y` is 0 on cliffs, 1 on ground that can hold snow, 2 on ground that never does.
@@ -349,7 +367,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     }
     // The grain of rough things, from the normal map, where a pixel is fine enough to hold it.
     var fine = normal;
-    if look.fx.w > 0.0 && near > 0.0 && !on_water && made != GLASS && made != SKIN && made != CLOTH && made != LEAF {
+    if look.fx.w > 0.0 && near > 0.0 && !in_mirror() && !on_water && made != GLASS && made != SKIN && made != CLOTH && made != LEAF {
         let grain = grained(world, normal, select(2.2, 0.7, is_ground), select(0.42, 0.30, is_ground) * near);
         fine = grain.xyz;
         matter.x = clamp(matter.x * mix(1.0, 0.55 + 0.9 * grain.w, near), 0.05, 1.0);
@@ -385,7 +403,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             glint = water_glint(in.world_position.xyz, to_light);
         }
         let view_z = position_world_to_view(in.world_position.xyz).z;
-        let shadow = soft_shadow(in.world_position, normal, to_light, view_z, in.position.xy);
+        let shadow = soft_shadow(in.world_position, normal, to_light, view_z, in.position.xy, pixel);
         // The tones are judged against level ground under this very light: with the sun low the
         // open land is still in the sun, and only what turns away from it is in the shade.
         let gain = max(1.0, 0.62 / max(to_light.y, 0.05));
@@ -534,8 +552,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         color = mix(color, look.ink.rgb, ink_line(in.position, normal, away) * select(1.0, 0.22, made == AIRY));
     }
     if look.fx.z > 0.0 {
-        let air = fog(world, in.position.xy);
-        color = color * air.a + air.rgb;
+        if !in_mirror() {
+            let air = fog(world, in.position.xy);
+            color = color * air.a + air.rgb;
+        }
         // Looking out level, the air itself fades what is far into the horizon.
         let line = world - view.world_position;
         let far = length(line);

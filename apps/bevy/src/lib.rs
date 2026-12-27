@@ -25,15 +25,19 @@ pub mod names;
 pub mod pack;
 pub mod palette;
 pub mod panels;
+pub mod parcels;
 pub mod people;
 pub mod plan;
 pub mod preview;
 pub mod relief;
 pub mod renewal;
+pub mod repaint;
 pub mod scenery;
 pub mod seasons;
 pub mod sim;
 pub mod sky;
+pub mod stirring;
+pub mod sun;
 pub mod surface;
 pub mod wardrobe;
 pub mod wild;
@@ -43,9 +47,12 @@ use atlas::Atlas;
 use camera::Orbit;
 use look::ToonMaterial;
 use palette::Palette;
+use parcels::{InView, Parcelled};
+use repaint::{Backlog, Subject, What};
 use scenery::Houses;
 use seasons::Climate;
 use sim::{Sim, SimClock};
+use std::sync::Arc;
 use strata_sim::terrain::Terrain;
 
 /// Seed of the first world, as in the macroquad game.
@@ -72,9 +79,10 @@ impl Plugin for StrataPlugin {
         let palette = Palette::load().expect("the palette in data/art is valid");
         let atlas = Atlas::load().expect("the packed pixel art in assets/packed is valid");
         let folk = people::Folk::new(people::Drawings::load(&atlas, &palette));
-        app.insert_resource(ClearColor(color(palette.ink)))
+        app.add_plugins((parcels::ParcelsPlugin, sun::SunPlugin))
+            .insert_resource(ClearColor(color(palette.ink)))
             .insert_resource(GroundArt {
-                atlas,
+                atlas: Arc::new(atlas),
                 image: Handle::default(),
             })
             .init_resource::<library::Library>()
@@ -112,6 +120,7 @@ impl Plugin for StrataPlugin {
                     (
                         rebuild_world,
                         refresh_world,
+                        repaint::work_off,
                         camera::control_orbit.run_if(game::free_view),
                         keep_focus_on_ground,
                         people::show_people,
@@ -137,7 +146,7 @@ pub struct Paints(pub Palette);
 /// The packed pixel art and its image once it is in the asset store.
 #[derive(Resource)]
 pub struct GroundArt {
-    pub atlas: Atlas,
+    pub atlas: Arc<Atlas>,
     pub image: Handle<Image>,
 }
 
@@ -198,32 +207,23 @@ pub fn relief_mesh(data: relief::ReliefMesh) -> Mesh {
     mesh
 }
 
-/// Reads the climate and the towns from the simulation and rebuilds what changed: the relief and
-/// the trees with the season and the droughts, the towns with their people and ruins. The season
-/// also reaches every material, for the color of the light and the snow.
-#[allow(clippy::too_many_arguments)]
+/// Reads the climate and the towns from the simulation and has what changed drawn again
+/// (`repaint`): the relief and the trees with the season and the droughts, the towns with their
+/// people and ruins. The season also reaches every material, for the color of the light and the
+/// snow.
 pub fn refresh_world(
     sim: Res<Sim>,
     paints: Res<Paints>,
     art: Res<GroundArt>,
+    view: Res<InView>,
     mut shown: ResMut<Shown>,
-    mut meshes: ResMut<Assets<Mesh>>,
+    mut backlog: ResMut<Backlog>,
     mut materials: ResMut<Assets<ToonMaterial>>,
-    relief: Query<&Mesh3d, With<Relief>>,
-    towns: Query<&Mesh3d, With<Towns>>,
-    woods: Query<&Mesh3d, With<Woods>>,
-    seas: Query<&Mesh3d, With<SeaTiles>>,
-    mut lay: Local<Option<relief::Lay>>,
 ) {
     let world = sim.world();
     let Some(campaign) = world.campaign() else {
         return;
     };
-    let terrain = campaign.terrain();
-    // A new island has a new lie of the land; the same island is only repainted.
-    if lay.as_ref().is_some_and(|lay| !lay.fits(terrain)) {
-        *lay = None;
-    }
     let now = Shown {
         climate: Climate::of(world),
         houses: Houses::of(world),
@@ -231,41 +231,12 @@ pub fn refresh_world(
     if now == *shown {
         return;
     }
-    let palette = &paints.0;
-    let mut replace = |target: &Mesh3d, data: relief::ReliefMesh| {
-        if let Some(mut mesh) = meshes.get_mut(&target.0) {
-            *mesh = relief_mesh(data);
-        }
-    };
-    if now.climate != shown.climate {
-        let (land, sea) = relief::part_sea(relief::build_on(
-            lay.get_or_insert_with(|| relief::Lay::of(terrain)),
-            terrain,
-            palette,
-            &art.atlas,
-            &now.climate,
-        ));
-        for mesh in &relief {
-            replace(mesh, land.clone());
-        }
-        for mesh in &seas {
-            replace(mesh, sea.clone());
-        }
-        for mesh in &woods {
-            replace(mesh, scenery::trees(terrain, palette, &now.climate));
-        }
-        if now.climate.season != shown.climate.season {
-            for (_, material) in materials.iter_mut() {
-                material.set_season(now.climate.season);
-            }
-        }
-    }
-    if now.houses != shown.houses || now.climate.settled != shown.climate.settled {
-        for mesh in &towns {
-            replace(
-                mesh,
-                scenery::towns(terrain, palette, &now.climate, &now.houses),
-            );
+    repaint::ask_for(&mut backlog, &view, (&shown, now), |lay| {
+        Subject::new(campaign.terrain(), &paints.0, &art.atlas, now, lay)
+    });
+    if now.climate.season != shown.climate.season {
+        for (_, material) in materials.iter_mut() {
+            material.set_season(now.climate.season);
         }
     }
     *shown = now;
@@ -373,45 +344,41 @@ fn build_world(
     let ground = materials.add(detailed());
     let water = materials.add(detailed().without_snow());
     let matte = materials.add(toon(Vec4::ONE));
-    let (land, sea) = relief::part_sea(relief::build(terrain, palette, &art.atlas, &shown.climate));
-    commands.spawn((
-        WorldPart,
-        Relief,
-        Mesh3d(meshes.add(relief_mesh(land))),
-        MeshMaterial3d(ground),
-        Transform::default(),
-    ));
-    commands.spawn((
-        WorldPart,
-        SeaTiles,
-        mirror::Sea,
-        Mesh3d(meshes.add(relief_mesh(sea))),
-        MeshMaterial3d(water),
-        Transform::default(),
-    ));
-    commands.spawn((
-        WorldPart,
-        Towns,
-        Mesh3d(meshes.add(relief_mesh(scenery::towns(
-            terrain,
-            palette,
-            &shown.climate,
-            &shown.houses,
-        )))),
-        MeshMaterial3d(matte.clone()),
-        Transform::default(),
-    ));
-    commands.spawn((
-        WorldPart,
-        Woods,
-        Mesh3d(meshes.add(relief_mesh(scenery::trees(
-            terrain,
-            palette,
-            &shown.climate,
-        )))),
-        MeshMaterial3d(matte.clone()),
-        Transform::default(),
-    ));
+    // Whatever was still being drawn was of the last island.
+    let mut backlog = Backlog::default();
+    let subject = Subject::new(terrain, palette, &art.atlas, shown, &backlog.lay);
+    let land = commands.spawn((WorldPart, Relief)).id();
+    let sea = commands.spawn((WorldPart, SeaTiles)).id();
+    let towns = commands.spawn((WorldPart, Towns)).id();
+    let woods = commands.spawn((WorldPart, Woods)).id();
+    for (what, roots) in [
+        (What::Land, vec![(land, &ground), (sea, &water)]),
+        (What::Towns, vec![(towns, &matte)]),
+        (What::Woods, vec![(woods, &matte)]),
+    ] {
+        let hows: Vec<Parcelled> = roots
+            .iter()
+            .enumerate()
+            .map(|(sheet, (root, material))| {
+                let how = Parcelled {
+                    material: (*material).clone(),
+                    what,
+                    sheet,
+                };
+                let at = (Transform::default(), Visibility::default());
+                commands.entity(*root).insert((how.clone(), at));
+                how
+            })
+            .collect();
+        let drawn = subject.draw(what, true);
+        for ((parcels, how), (root, _)) in drawn.into_iter().zip(&hows).zip(&roots) {
+            parcels::lay(commands, meshes, *root, how, true, parcels);
+        }
+    }
+    // The camera starts on high: what is only seen from near is drawn behind the scenes.
+    backlog.ask(&repaint::ALL, &[false], subject);
+    commands.insert_resource(backlog);
+    commands.insert_resource(InView::default());
     people::spawn_crowd(commands, meshes, MeshMaterial3d(matte), palette);
     commands.insert_resource(shown);
     commands.insert_resource(Built(sim.generation()));
@@ -424,22 +391,7 @@ fn build_world(
         MeshMaterial3d(materials.add(toon(linear(palette.deep_water)).without_snow())),
         Transform::from_xyz(0.0, -0.01, 0.0),
     ));
-    // One dominant light for the whole world, from the top left (palette notes, Biblia v2 §6).
-    commands.spawn((
-        WorldPart,
-        DirectionalLight {
-            illuminance: 9_000.0,
-            shadow_maps_enabled: true,
-            ..default()
-        },
-        bevy::light::CascadeShadowConfigBuilder {
-            maximum_distance: 320.0,
-            first_cascade_far_bound: 24.0,
-            ..default()
-        }
-        .build(),
-        Transform::from_xyz(-30.0, 40.0, -18.0).looking_at(Vec3::ZERO, Vec3::Y),
-    ));
+    sun::raise(commands);
 }
 
 /// The island's size on the ground, for the camera's bounds.

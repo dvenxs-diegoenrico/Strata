@@ -150,6 +150,9 @@ pub struct CampaignOptions {
     /// Climate cycles (`data/world/climate.json`): the island's rain follows an irregular cycle
     /// that ends in dry years, so droughts come together.
     pub climate: bool,
+    /// Diet (`data/world/diet.json`): how much fish, milk and meat each person eats moves their
+    /// health, births and children's growth.
+    pub diet: bool,
 }
 
 impl CampaignOptions {
@@ -202,6 +205,7 @@ impl CampaignOptions {
         price_signal: false,
         diseases: true,
         climate: true,
+        diet: true,
     };
 }
 
@@ -451,6 +455,9 @@ impl World {
             campaign.indexation_on = options.indexation && options.economy && campaign.state;
             campaign.price_signal_on = options.price_signal && options.economy;
             campaign.climate_on = options.climate;
+            if options.diet {
+                campaign.diet.turn_on();
+            }
             campaign.diseases_on = options.diseases && campaign.epidemics_on;
             if campaign.diseases_on {
                 campaign.diseases_found();
@@ -528,6 +535,7 @@ mod tests {
             price_signal: false,
             diseases: false,
             climate: false,
+            diet: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
