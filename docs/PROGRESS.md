@@ -24,6 +24,29 @@ chimeneas; la garza y las mariposas, manchas negras. Solo cambia la vista.
 **Pruebas que cambian, y por qué.** Las dos que exigen que todo color salga de la paleta comparaban también el alfa; ahora admiten,
 además, el alfa exacto de `AIRY`. El color sigue teniendo que ser de la paleta.
 
+
+## Órdenes de gobierno: abrir el pósito, acuñar, dar carta de pueblo
+
+**Por qué.** Diego preguntó qué le falta a la simulación para ser más interactiva y completa, y pidió empezar. Lo más
+barato y de más efecto: casi todo lo añadido estos días (pósito, acuñación, cartas) funciona solo y el jugador solo
+mira. Estas tres órdenes le dan la mano sobre reglas que ya están medidas.
+
+**Construido.** Tres órdenes en el panel de Gobierno (`O`), junto a diques, cuarentena, evacuación y cortafuegos; cada
+una se ofrece solo cuando el mundo la permite, queda en el registro de órdenes (etiquetas 206-208) y se repite igual:
+- **Abrir el pósito** (`World::open_posito`; en el juego): un mes de pan gratis para quien no tiene nada, como tras un
+  motín. No cuesta monedas: cuesta la reserva. Una vez al año por pueblo; no si está vacío o ya abierto.
+- **Acuñar moneda** (`World::order_mint`; solo con `mint`): la misma emisión que haría un gobernante en apuros, sin
+  esperar al apuro, al doble de coste en legitimidad (40). Respeta la ceca y el año de espera.
+- **Dar carta de pueblo** (`World::grant_charter`; solo con `charters`): la aldea más antigua del pueblo se hace pueblo
+  hoy, sin esperar a que el pueblo se llene ni a que tenga todas sus aldeas. Pide 300 vecinos y un hueco libre.
+Sin bandera nueva: una orden es una entrada del jugador, y cada una necesita su capa, que solo el formato 2 guarda.
+
+**Preguntas abiertas.** No hay orden de prohibir (vetar una acuñación o una carta). El pósito por orden no tiene coste
+político; puede resultar dominante y hay que mirarlo en partidas jugadas. Las tres se ofrecen como botón, sin explicar
+antes al jugador lo que cuestan.
+
+**Siguiente.** La caja común de la comarca; enseñar en el panel qué empuja el descontento (`unrest_parts`).
+
 ## Repaso de las ramas: lo que faltaba en `main` (2026-12-27)
 
 Entran la tarjeta de la vista previa y la nota sobre la alfabetización. De `strata/ipad-web` se traen a mano las tres cosas

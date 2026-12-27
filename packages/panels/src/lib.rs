@@ -882,6 +882,9 @@ mod tests {
                         Command::Quarantine(t) => world.can_quarantine(t),
                         Command::Evacuate(t) => world.can_evacuate(t),
                         Command::Firebreak(t) => world.can_cut_firebreak(t),
+                        Command::Posito(t) => world.can_open_posito(t),
+                        Command::Mint(t) => world.can_order_mint(t),
+                        Command::Charter(t) => world.can_grant_charter(t),
                         other => panic!("{other:?} is not a government order"),
                     };
                     assert!(allowed.is_ok());

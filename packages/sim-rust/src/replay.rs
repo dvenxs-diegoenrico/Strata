@@ -121,6 +121,11 @@ const BUILD_TAG: u8 = 203;
 const LAND_CAREER_TAG: u8 = 204;
 /// A career choice in a game with office ladders: nineteen ladders need 5 bits.
 const OFFICE_CAREER_TAG: u8 = 205;
+/// Government orders (`posito.rs`, `mint.rs`, `charters.rs`). Each needs its layer, which only
+/// layout 2 can record, so no older save holds these tags.
+const POSITO_ORDER_TAG: u8 = 206;
+const MINT_ORDER_TAG: u8 = 207;
+const CHARTER_ORDER_TAG: u8 = 208;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
 pub const MAX_SAVE_BYTES: usize = format2::HEADER_BYTES + 4 + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
@@ -311,6 +316,9 @@ fn parts(world: &World) -> Parts {
                     version = version.max(FIRE_RULESET);
                     (*tick, 200, *town as u32)
                 }
+                Input::Posito { tick, town } => (*tick, POSITO_ORDER_TAG, *town as u32),
+                Input::Mint { tick, town } => (*tick, MINT_ORDER_TAG, *town as u32),
+                Input::Charter { tick, town } => (*tick, CHARTER_ORDER_TAG, *town as u32),
                 Input::Irrigate { tick, town } => {
                     version = version.max(WELL_RULESET);
                     (*tick, 8, *town as u32)
