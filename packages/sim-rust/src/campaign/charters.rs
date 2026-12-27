@@ -268,3 +268,47 @@ impl Campaign {
         self.charter_totals.grain += u64::from(grain);
     }
 }
+
+impl World {
+    /// Whether the player may grant a charter to `town`'s oldest hamlet now. Unlike the towns'
+    /// own rule, an order does not wait for the town to be crowded or to hold every hamlet.
+    pub fn can_grant_charter(&self, town: usize) -> Result<(), &'static str> {
+        let campaign = self
+            .campaign()
+            .ok_or("La carta de pueblo requiere una campaña diaria.")?;
+        if !campaign.charters_enabled() {
+            return Err("Esta partida no da cartas de pueblo.");
+        }
+        let place = self.towns().get(town).ok_or("Pueblo inválido.")?;
+        if self.finished() {
+            return Err("La partida ha terminado.");
+        }
+        if campaign.town_count == MAX_TOWNS {
+            return Err("No caben más pueblos en la isla.");
+        }
+        if !campaign.hamlets.iter().any(|hamlet| hamlet.town == town) {
+            return Err("El pueblo no tiene aldeas.");
+        }
+        if place.population < rules().min_parent_people {
+            return Err("El pueblo es demasiado pequeño para partirse.");
+        }
+        if campaign.inputs.len() >= MAX_INPUTS {
+            return Err("Se alcanzó el límite de órdenes.");
+        }
+        Ok(())
+    }
+
+    /// The player grants `town`'s oldest hamlet its charter: it becomes a town today.
+    pub fn grant_charter(&mut self, town: usize) -> Result<(), &'static str> {
+        self.can_grant_charter(town)?;
+        let tick = self.tick();
+        let mut campaign = self.campaign.take().expect("validated charter");
+        let oldest = (0..campaign.hamlets.len())
+            .find(|&i| campaign.hamlets[i].town == town)
+            .expect("validated hamlet");
+        campaign.charter(self, town, oldest);
+        campaign.inputs.push(Input::Charter { tick, town });
+        self.campaign = Some(campaign);
+        Ok(())
+    }
+}

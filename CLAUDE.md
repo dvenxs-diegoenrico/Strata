@@ -128,6 +128,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `price_signal`, layout-2 extra flag 18, needs `economy`): the weekly quote moves towards floor × 180 / days of grain in
   store, with its own ceiling, instead of asking for grain until next summer (which pinned every game at 68). Off in the
   game and out of `all`. `Campaign::price_response` (read-only) measures it in `--series` and in the audit.
+- Government orders (player commands, replay tags 206-208, no flag): `World::open_posito` (free bread for a month, once a
+  year per town; in the game), `order_mint` (needs `mint`; twice the legitimacy cost) and `grant_charter` (needs `charters`;
+  the oldest hamlet becomes a town now). The Gobierno panel offers each only when `can_*` allows it.
 - `campaign/scene.rs` + `data/world/scene.json`: what an onlooker sees and no rule reads. Houses with the days
   their works start and end (`dwellings`), the dead of each disaster until burial (`casualties`, `unburied`) and herds
   with their young (`herd`). No save flag of its own: by itself it must never change a person, a coin, an event or
