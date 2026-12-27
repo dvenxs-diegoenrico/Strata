@@ -709,7 +709,7 @@ mod tests {
                 assert!(
                     old.colors
                         .iter()
-                        .all(|c| swatches.contains(&c.map(f32::to_bits))),
+                        .all(|&c| swatches.contains(&crate::surface::inked(c).map(f32::to_bits))),
                     "{id} weathers to a color that is not in the palette"
                 );
                 // How much of it has changed color, by area.

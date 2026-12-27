@@ -782,7 +782,7 @@ mod tests {
                 assert!(
                     mesh.colors
                         .iter()
-                        .all(|c| swatches.contains(&c.map(f32::to_bits))),
+                        .all(|&c| swatches.contains(&crate::surface::inked(c).map(f32::to_bits))),
                     "{id} has a color that is not a palette swatch"
                 );
                 let (low, high) = bounds(&mesh);

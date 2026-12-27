@@ -1,5 +1,29 @@
 # STRATA — progress log
 
+## Humo que es humo, una garza que pesca y mariposas de color (2026-12-27)
+
+**Por qué.** Repaso de todas las láminas en busca de los modelos más flojos. El humo era una estaca maciza sobre incendios, piras y
+chimeneas; la garza y las mariposas, manchas negras. Solo cambia la vista.
+
+**Construido.**
+- **Humo** (`disasters::plume`): bocanadas redondas que nacen, se hinchan, se las lleva el viento, se aclaran y se deshacen arriba. Todo
+  depende de lo que ha subido cada una, así que el bucle no tiene costura. `smoke` es el de un incendio, oscuro y con bocanadas
+  menores a los lados; `hearth_smoke` el de una cocina, pálido y más ligero de dibujar, porque hay cientos.
+- **Garza**: cuello blanco en ese, penacho y raya negros, plumas de vuelo oscuras. Espera unos cinco segundos y lanza el cuello al agua;
+  antes picaba cada segundo.
+- **Mariposas**: cuatro alas que baten tres veces por vuelta, y flores de cinco pétalos.
+- **Acabado `AIRY`** (`surface.rs`, número 11 en `toon.wesl`): lo más fino que una línea de tinta (humo, alas, cuello de la garza) lleva
+  el contorno apenas insinuado y sombra sin rayado. Va en el alfa y lo pide el modelo, no el color.
+
+**Corregido** (`ToonMaterial::specialize`, en `look.rs`).
+- La pasada de profundidad dibujaba las caras de atrás y la de color no: en el canto de lo fino (alas, gaviotas, redes, banderas) quedaban
+  agujeros negros sin pintar. Ahora las dos dibujan las mismas caras.
+- El espejo del mar invierte el sentido de las caras y solo el material de serie de Bevy lo tenía en cuenta: el mar reflejaba el interior
+  de las cosas. Las sombras no cambian.
+
+**Pruebas que cambian, y por qué.** Las dos que exigen que todo color salga de la paleta comparaban también el alfa; ahora admiten,
+además, el alfa exacto de `AIRY`. El color sigue teniendo que ser de la paleta.
+
 ## Repaso de las ramas: lo que faltaba en `main` (2026-12-27)
 
 Entran la tarjeta de la vista previa y la nota sobre la alfabetización. De `strata/ipad-web` se traen a mano las tres cosas

@@ -335,13 +335,14 @@ fn show(
         kept.pieces = dressing::settled(terrain, &pieces(terrain, &key.1));
         kept.key = Some(key);
     }
-    let step = motion::step_at(crate::people::stepped(time.elapsed_secs()));
+    let seconds = crate::people::stepped(time.elapsed_secs());
+    let step = motion::step_at(seconds);
     if !fresh && kept.step == Some(step) {
         return;
     }
     kept.step = Some(step);
     let palette = &paints.0;
-    let built = dressing::mesh(palette, &kept.pieces, Some(step));
+    let built = dressing::mesh_at(palette, &kept.pieces, Some(step), seconds);
     if let Ok(handle) = shown.single() {
         if let Some(mut mesh) = meshes.get_mut(&handle.0) {
             *mesh = relief_mesh(built);

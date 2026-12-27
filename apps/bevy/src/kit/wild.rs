@@ -80,56 +80,121 @@ pub const MODELS: &[Model] = &[
     },
 ];
 
-/// A grey heron standing in the shallows: long legs, an S of a neck, and a spear of a bill
-/// that dips to fish once a loop.
+/// A grey heron standing in the shallows on one straight leg and one bent: a long grey back that
+/// ends in black flight feathers, an S of a white neck, a black crest and a spear of a bill.
+/// It waits, still, and once a loop the neck shoots out and the bill goes in the water.
 fn heron(b: &mut Builder) {
-    let (grey, pale, bill, dark) = (
+    let (grey, pale, white, bill, dark) = (
         b.color("rock_mid"),
         b.color("rock_light"),
+        b.color("bone"),
         b.color("pale_gold"),
         b.color("rock_dark"),
     );
-    let dip = 0.014 * b.wave(0.0).max(0.0);
-    for dx in [-0.004, 0.004] {
-        b.beam([dx, 0.0, 0.0], [dx, 0.034, 0.0], 0.0024, bill);
+    // Neck, bill and legs are thinner than a pen line: a full outline would leave only ink.
+    let [white, bill, dark] = [white, bill, dark].map(crate::surface::airy);
+    // Two drawings down, one on the way there and two coming back.
+    let strike = match b.step.map(|step| step % super::motion::STEPS) {
+        Some(5) => 0.45,
+        Some(6 | 7) => 1.0,
+        Some(8) => 0.6,
+        Some(9) => 0.25,
+        _ => 0.0,
+    };
+    for (dx, knee, foot) in [(-0.0042, 0.0, 0.0), (0.0042, 0.007, 0.003)] {
+        tube(
+            b,
+            &[
+                ([dx, 0.036, 0.001], 0.0019),
+                ([dx, 0.019 + knee * 0.3, -0.001 + knee], 0.0016),
+                ([dx, 0.0016, foot], 0.0013),
+            ],
+            4,
+            bill,
+        );
+        // Long toes spread on the mud.
+        for (tx, tz) in [(0.0, 0.007), (-0.004, 0.005), (0.004, 0.005)] {
+            b.beam(
+                [dx, 0.0008, foot],
+                [dx + tx, 0.0008, foot + tz],
+                0.0014,
+                bill,
+            );
+        }
     }
+    // The body tips forward with the strike.
+    let tip = 0.004 * strike;
     ball(
         b,
-        [0.0, 0.042, 0.0],
-        [0.0095, 0.0095, 0.017],
-        0.3,
-        [grey, grey, pale],
+        [0.0, 0.044, -0.002],
+        [0.0096, 0.0088, 0.019],
+        0.32 - 0.25 * strike,
+        [white, pale, pale],
     );
-    tube(
-        b,
-        &[([0.0, 0.04, -0.012], 0.005), ([0.0, 0.034, -0.026], 0.002)],
-        4,
-        dark,
-    );
-    let head = [0.0, 0.072 - dip, 0.02 + dip * 0.5];
+    for side in [-1.0, 1.0] {
+        // The folded wing, and the black feathers that hang past the tail.
+        ball(
+            b,
+            [side * 0.0068, 0.0452, -0.005],
+            [0.004, 0.0068, 0.0165],
+            0.36 - 0.25 * strike,
+            [grey, grey, pale],
+        );
+        tube(
+            b,
+            &[
+                ([side * 0.006, 0.0425, -0.0165], 0.0036),
+                ([side * 0.003, 0.0365, -0.029], 0.0013),
+            ],
+            5,
+            dark,
+        );
+    }
+    let mix = |rest: Point, struck: Point| -> Point {
+        std::array::from_fn(|i| rest[i] + (struck[i] - rest[i]) * strike)
+    };
+    let head = mix([0.0, 0.082, 0.02], [0.0, 0.0285, 0.05]);
     tube(
         b,
         &[
-            ([0.0, 0.047, 0.012], 0.0042),
-            ([0.0, 0.06, 0.008], 0.0032),
-            (head, 0.0032),
+            ([0.0, 0.0485 - tip, 0.012], 0.0052),
+            (mix([0.0, 0.0555, 0.0205], [0.0, 0.05, 0.026]), 0.004),
+            (mix([0.0, 0.0655, 0.0135], [0.0, 0.044, 0.038]), 0.0033),
+            (mix([0.0, 0.0765, 0.0135], [0.0, 0.0345, 0.0455]), 0.003),
+            (head, 0.0031),
+        ],
+        6,
+        white,
+    );
+    ball(b, head, [0.0036, 0.0034, 0.0052], 0.0, [white; 3]);
+    // The bill points where it looks: ahead, or down into the water.
+    let point = mix([0.0, -0.003, 0.026], [0.0, -0.0225, 0.012]);
+    tube(
+        b,
+        &[
+            (add(head, [0.0, -0.0004, 0.0032]), 0.0021),
+            (add(head, point), 0.0005),
         ],
         5,
-        pale,
-    );
-    ball(b, head, [0.0038, 0.0034, 0.0046], 0.0, [pale; 3]);
-    b.beam(
-        head,
-        [head[0], head[1] - 0.005, head[2] + 0.022],
-        0.003,
         bill,
     );
-    b.beam(
-        [head[0], head[1] + 0.003, head[2] - 0.004],
-        [head[0], head[1] + 0.001, head[2] - 0.014],
-        0.0016,
-        dark,
-    );
+    // The black stripe over the eye runs back into two long plumes.
+    for side in [-1.0, 1.0] {
+        tube(
+            b,
+            &[
+                (add(head, [side * 0.0026, 0.0018, 0.002]), 0.0013),
+                (add(head, [side * 0.0022, 0.0028, -0.0045]), 0.0014),
+                (add(head, [side * 0.001, -0.0005, -0.0145]), 0.0005),
+            ],
+            4,
+            dark,
+        );
+    }
+}
+
+fn add(a: Point, b: Point) -> Point {
+    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 }
 
 /// Lily pads lying on still water, two of them in flower, rocking a little on the ripples.
@@ -482,54 +547,142 @@ fn log(b: &mut Builder) {
     }
 }
 
-/// Wild flowers, and the butterflies that work them: wings that open and close.
+/// Wild flowers on bent stems, and the butterflies that work them: two pairs of bright wings
+/// that open and close three times while the insect goes round its flower.
 fn butterflies(b: &mut Builder) {
-    let (stem, white, red, gold) = (
+    let (stem, leaf, heart) = (
         b.color("grass_light"),
-        b.color("bone"),
-        b.color("berry"),
+        b.color("leaf_light"),
         b.color("pale_gold"),
     );
-    for (x, z, color) in [
-        (-0.05, 0.0, red),
-        (0.03, 0.04, white),
-        (0.06, -0.05, gold),
-        (-0.02, -0.07, white),
-    ] {
-        b.beam([x, 0.0, z], [x, 0.022, z], 0.004, stem);
-        b.cone([x, 0.02, z], 0.01, 0.011, 5, color, x * 20.0);
-    }
-    for (n, (at, color)) in [
-        ([-0.04, 0.055, 0.01], gold),
-        ([0.04, 0.05, 0.03], white),
-        ([0.0, 0.065, -0.04], red),
+    let (white, red, gold, dark) = (
+        b.color("bone"),
+        b.color("terracotta"),
+        b.color("cloth_ochre"),
+        crate::surface::airy(b.color("wood_mid")),
+    );
+    for (n, (x, z, tall, color)) in [
+        (-0.055, 0.0, 0.03, red),
+        (0.03, 0.045, 0.026, white),
+        (0.062, -0.05, 0.032, gold),
+        (-0.022, -0.07, 0.024, white),
+        (-0.005, 0.01, 0.02, gold),
     ]
     .into_iter()
     .enumerate()
     {
-        let beat = n as f32 * 0.37;
-        let open = 0.011 * (0.35 + 0.65 * b.wave(beat * 2.0).abs());
-        let drift = 0.01 * b.wave(beat + 0.3);
-        let body: Point = [at[0] + drift, at[1] + 0.004 * b.wave(beat), at[2]];
+        let nod = 0.0015 * b.wave(n as f32 * 0.21);
+        let top = [x + 0.004 + nod, tall, z];
+        tube(b, &[([x, 0.0, z], 0.0016), (top, 0.0012)], 4, stem);
         for side in [-1.0, 1.0] {
-            card(
+            b.cone(
+                [x + side * 0.005, 0.0, z + side * 0.002],
+                0.0034,
+                0.013,
+                4,
+                leaf,
+                n as f32,
+            );
+        }
+        // Five round petals and a gold heart.
+        for k in 0..5 {
+            let (s, c) = (k as f32 * std::f32::consts::TAU / 5.0 + n as f32).sin_cos();
+            b.prism(
+                [top[0] + 0.0052 * c, top[1], top[2] + 0.0052 * s],
+                0.0036,
+                0.0012,
+                6,
+                color,
+                color,
+                k as f32,
+            );
+        }
+        b.prism(top, 0.0028, 0.0026, 6, heart, heart, 0.0);
+    }
+    for (n, (around, color)) in [
+        ([-0.05, 0.056, 0.004], gold),
+        ([0.034, 0.05, 0.04], white),
+        ([0.03, 0.064, -0.055], red),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let color = crate::surface::airy(color);
+        let own = n as f32 * 0.37;
+        // Its round, once a loop, and the way it is flying along it.
+        let (s, c) = ((b.phase() + own) * std::f32::consts::TAU).sin_cos();
+        let body = [
+            around[0] + 0.013 * c,
+            around[1] + 0.005 * (2.0 * (b.phase() + own) * std::f32::consts::TAU).sin(),
+            around[2] + 0.013 * s,
+        ];
+        let (ahead, right) = ([-s, c], [c, s]);
+        // Wings from nearly shut over the back to spread flat.
+        let lift = 0.55 + 0.6 * ((b.phase() * 3.0 + own) * std::f32::consts::TAU).sin();
+        let (up, out) = lift.sin_cos();
+        let place = |along: f32, away: f32, side: f32| -> Point {
+            [
+                body[0] + ahead[0] * along + right[0] * away * out * side,
+                body[1] + away * up,
+                body[2] + ahead[1] * along + right[1] * away * out * side,
+            ]
+        };
+        for side in [-1.0, 1.0] {
+            // The fore wing reaches forward and out, the hind wing is rounder and trails.
+            wing(
                 b,
                 &[
-                    body,
-                    [
-                        body[0] + side * open,
-                        body[1] + 0.014 - open * 0.6,
-                        body[2] - 0.007,
-                    ],
-                    [
-                        body[0] + side * open,
-                        body[1] + 0.014 - open * 0.6,
-                        body[2] + 0.008,
-                    ],
+                    place(0.002, 0.0008, side),
+                    place(0.0095, 0.012, side),
+                    place(0.004, 0.0165, side),
+                    place(-0.0006, 0.011, side),
+                ],
+                color,
+            );
+            wing(
+                b,
+                &[
+                    place(-0.0004, 0.0008, side),
+                    place(-0.0012, 0.0115, side),
+                    place(-0.0065, 0.0115, side),
+                    place(-0.009, 0.006, side),
                 ],
                 color,
             );
         }
+        tube(
+            b,
+            &[
+                (place(0.0055, 0.0, 1.0), 0.001),
+                (place(-0.006, 0.0, 1.0), 0.0007),
+            ],
+            4,
+            dark,
+        );
+    }
+}
+
+/// A butterfly's wing, seen from both sides. It is lit as if it lay open to the sky, like the
+/// meadow behind it: with its own slant, the pen would ink the grass all round it, and the wing
+/// is only a few pixels wide.
+fn wing(b: &mut Builder, corners: &[Point], color: [f32; 4]) {
+    let up = [0.0, 1.0, 0.0];
+    let [p, q, r] = [corners[0], corners[1], corners[2]];
+    let (u, v): (Point, Point) = (
+        std::array::from_fn(|i| q[i] - p[i]),
+        std::array::from_fn(|i| r[i] - p[i]),
+    );
+    let across = [
+        u[1] * v[2] - u[2] * v[1],
+        u[2] * v[0] - u[0] * v[2],
+        u[0] * v[1] - u[1] * v[0],
+    ];
+    let long = across.iter().map(|a| a * a).sum::<f32>().sqrt().max(1e-9);
+    for side in [-1.0, 1.0] {
+        // Each face a hair out on its own side: two in the same place would hide each other.
+        let out = across.map(|a| a / long * side * 0.0006);
+        let sheet: Vec<(Point, Point)> = corners.iter().map(|&c| (add(c, out), up)).collect();
+        b.curved(&sheet, color, p);
     }
 }
 

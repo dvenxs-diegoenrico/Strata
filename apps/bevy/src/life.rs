@@ -23,15 +23,9 @@ pub fn wisps(palette: &Palette) -> Vec<ReliefMesh> {
         .map(|step| {
             let mut b = Builder::new(palette);
             b.step = Some(step);
-            disasters::smoke(&mut b, [0.0; 3], 4, 0.55);
-            // Wood smoke from a kitchen fire is pale, not the dark pall of a burning house.
-            let mut mesh = b.mesh;
-            kit::repaint(
-                &mut mesh,
-                palette,
-                &[("ash_mid", "rock_light"), ("rock_mid", "bone")],
-            );
-            mesh
+            // Pale wood smoke, not the dark pall of a burning house.
+            disasters::hearth_smoke(&mut b, [0.0; 3], 5, 0.55);
+            b.mesh
         })
         .collect()
 }
