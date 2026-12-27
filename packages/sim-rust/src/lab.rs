@@ -25,6 +25,13 @@ pub struct Layer {
     set: fn(&mut CampaignOptions, bool),
 }
 
+impl Layer {
+    /// Turns this switch alone on or off. [`CampaignOptions::with`] also moves the rules it needs.
+    pub fn switch(&self, options: &mut CampaignOptions, on: bool) {
+        (self.set)(options, on);
+    }
+}
+
 macro_rules! layer {
     ($name:literal, $field:ident, $summary:literal, [$($req:literal),*]) => {
         Layer {

@@ -35,7 +35,7 @@ fn run() -> Result<(), String> {
                 return Ok(());
             }
             "--list" => {
-                for l in &lab::LAYERS {
+                for l in lab::LAYERS {
                     println!(
                         "{:<10} {}  [requiere: {}]",
                         l.name,

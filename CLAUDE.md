@@ -209,6 +209,11 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`; new layers take
   its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
+- Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
+  `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry
+  no length, and `strata-report` takes any rule by its name in `LAYERS` (`--price-signal`). A branch that still has long lists, before it
+  merges main: `git show origin/main:scripts/shorten_rule_lists.mjs > scripts/shorten_rule_lists.mjs && node scripts/shorten_rule_lists.mjs`,
+  commit, then merge; in `strata-report.rs` keep main's options and add only arguments that are not rules.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
 
