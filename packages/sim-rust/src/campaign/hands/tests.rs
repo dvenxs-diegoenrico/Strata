@@ -1,6 +1,8 @@
 //! What only the inside of the layer can set up: shares no order would reach at once.
 use super::*;
 
+const MONTH: u32 = DAYS_PER_MONTH;
+
 fn game(seed: u32) -> World {
     let options = CampaignOptions {
         hands: true,
@@ -106,7 +108,7 @@ fn every_area_feels_its_hands() {
         plain.unrest_parts(0).relief.min(0)
     );
     assert!(idle.forest(0).0 > plain.forest(0).0, "uncut woods grow");
-    assert_eq!(idle.hands_comfort(0), -20);
+    assert_eq!(idle.hands_comfort(0, usize::MAX), -20);
     assert!(!idle.wood_for_houses(0) && plain.wood_for_houses(0));
 }
 
@@ -127,4 +129,103 @@ fn a_trade_that_does_not_exist_is_refused() {
     assert!(compile(text).is_ok());
     assert!(compile(&text.replacen("\"farmer\"", "\"wizard\"", 1)).is_err());
     assert!(compile(&text.replacen("\"works\": 20", "\"works\": 21", 1)).is_err());
+}
+
+/// Coin added or taken by the test itself, so an order can or cannot be paid.
+fn fund(world: &mut World, town: usize, coins: u64) {
+    world.campaign.as_mut().unwrap().treasury[town] = coins;
+}
+
+fn live(world: &mut World, days: u32) {
+    for _ in 0..days {
+        world.advance_day();
+    }
+}
+
+/// A game with a ruled town, its shares and the same with `moved` permille taken from the fields.
+fn ruled(area: Area, moved: u32) -> (World, usize, [u32; 5], [u32; 5]) {
+    let mut world = game(1);
+    live(&mut world, 3 * MONTH);
+    let campaign = world.campaign().unwrap();
+    let town = (0..campaign.town_count())
+        .find(|&town| campaign.seat(town).is_some())
+        .unwrap();
+    let before = campaign.shares(town);
+    let mut after = before;
+    after[0] -= moved;
+    after[area as usize] += moved;
+    (world, town, before, after)
+}
+
+#[test]
+fn hired_hands_cost_the_treasury_and_no_coin_is_lost() {
+    let (mut world, town, _, after) = ruled(Area::Works, 40);
+    fund(&mut world, town, 40_000);
+    let coins = world.campaign().unwrap().total_coins();
+    let (people, cost) = world.campaign().unwrap().hire(&world, town, after);
+    assert!(people > 0 && cost > 0);
+    world.set_hands(town, after).unwrap();
+    let treasury = world.campaign().unwrap().treasury(town);
+    live(&mut world, MONTH);
+    let campaign = world.campaign().unwrap();
+    let orders = campaign.hand_orders(town);
+    assert_eq!(campaign.shares(town), after);
+    assert_eq!(orders.targets, after);
+    assert!(orders.hired.abs_diff(people) <= 1 && orders.cost > 0);
+    assert!(campaign.treasury(town) < treasury);
+    assert_eq!(campaign.total_coins(), coins);
+}
+
+#[test]
+fn an_empty_treasury_sends_them_home() {
+    let (mut world, town, before, after) = ruled(Area::Watch, 50);
+    world.set_hands(town, after).unwrap();
+    // No levy, so nothing refills it.
+    let mut campaign = world.campaign.take().unwrap();
+    campaign.hands.shares[town] = Some(after);
+    campaign.treasury[town] = 0;
+    campaign.open_month(&world, town);
+    assert_eq!(campaign.shares(town), before);
+    assert_eq!(campaign.hand_orders(town).targets, before);
+    assert_eq!(campaign.treasury[town], 0, "no debt from nowhere");
+    let told = campaign
+        .events()
+        .filter(|e| e.kind == EventKind::Politics && e.town == Some(town))
+        .filter(|e| e.text.contains("tesorería vacía"))
+        .count();
+    assert_eq!(told, 1);
+}
+
+#[test]
+fn forced_labour_is_free_and_resented() {
+    let (mut hired, town, _, after) = ruled(Area::Works, 50);
+    fund(&mut hired, town, 100_000);
+    let mut forced = hired.clone();
+    forced.force_labour(town, true).unwrap();
+    for world in [&mut hired, &mut forced] {
+        world.set_hands(town, after).unwrap();
+        live(world, 3 * MONTH);
+    }
+    let (h, f) = (hired.campaign().unwrap(), forced.campaign().unwrap());
+    assert_eq!(f.shares(town), h.shares(town));
+    assert!(f.hand_orders(town).forced && f.hand_orders(town).cost == 0);
+    assert!(f.treasury(town) > h.treasury(town));
+    assert_eq!(h.unrest_parts(town).labour, 0);
+    assert_eq!(
+        f.unrest_parts(town).labour,
+        20,
+        "50 permille for two months"
+    );
+    assert!(f.seat(town).unwrap().legitimacy < h.seat(town).unwrap().legitimacy);
+    let drafted = f.drafted(town);
+    assert_eq!(drafted.len() as u32, f.hand_orders(town).hired);
+    assert!(!drafted.is_empty());
+    // They come from the poorest homes.
+    let coins = |id: usize| f.household(f.life(id).unwrap().household).unwrap().coins;
+    let poorest = drafted.iter().map(|&id| coins(id)).sum::<u64>() / drafted.len() as u64;
+    let roster = f.area_roster(&forced, town);
+    let all = roster.iter().map(|&(id, _)| coins(id)).sum::<u64>() / roster.len() as u64;
+    assert!(poorest < all);
+    forced.force_labour(town, false).unwrap();
+    assert!(forced.campaign().unwrap().drafted(town).is_empty());
 }

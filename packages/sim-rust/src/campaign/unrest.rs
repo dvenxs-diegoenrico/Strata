@@ -70,6 +70,8 @@ pub struct UnrestParts {
     pub era: i64,
     /// Households under garnishment (credit rules).
     pub debt: i64,
+    /// Forced labour (hands rules).
+    pub labour: i64,
     pub relief: i64,
 }
 
@@ -82,6 +84,7 @@ impl UnrestParts {
         self.grievance += other.grievance;
         self.era += other.era;
         self.debt += other.debt;
+        self.labour += other.labour;
         self.relief += other.relief;
     }
 }
@@ -144,10 +147,16 @@ impl Campaign {
                 grievance: self.grievance_pressure(town),
                 era: self.era_unrest_pressure(town),
                 debt: self.credit_pressure(town),
+                labour: self.labour_pressure(town),
                 relief: self.relief[town] as i64 * rule.relief_weight / people,
             };
-            let pressure =
-                parts.hunger + parts.levy + parts.gap + parts.grievance + parts.era + parts.debt;
+            let pressure = parts.hunger
+                + parts.levy
+                + parts.gap
+                + parts.grievance
+                + parts.era
+                + parts.debt
+                + parts.labour;
             let relief = parts.relief;
             self.unrest_parts[town].add(parts);
             self.levied[town] = 0;

@@ -111,7 +111,7 @@ pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
 pub use hamlets::{Hamlet, HamletTotals};
-pub use hands::Area;
+pub use hands::{Area, HandOrders};
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
@@ -321,6 +321,17 @@ pub(crate) enum Input {
     Charter {
         tick: u32,
         town: usize,
+    },
+    /// A town's hands moved towards these shares, and forced labour begun or ended.
+    Hands {
+        tick: u32,
+        town: usize,
+        targets: [u32; 5],
+    },
+    ForceLabour {
+        tick: u32,
+        town: usize,
+        on: bool,
     },
     Relocate {
         tick: u32,
@@ -1238,7 +1249,7 @@ impl Campaign {
             self.monthly_spoilage();
             self.monthly_posito(world);
             self.monthly_ecology(world);
-            self.monthly_hands();
+            self.monthly_hands(world);
             self.monthly_diet(world);
             self.families(world);
             self.guardians(world);

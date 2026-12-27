@@ -8,8 +8,10 @@ use super::{careers::track_by_id, *};
 use serde::Deserialize;
 use std::sync::OnceLock;
 
+mod orders;
 #[cfg(test)]
 mod tests;
+pub use orders::HandOrders;
 
 /// Where a town's workers can be, in a stable order (saves record it).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -61,12 +63,24 @@ struct Woods {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Orders {
+    moved_permille_a_month: u32,
+    least_fields: u32,
+    hire_bread_days: u64,
+    forced_per_unrest: u32,
+    forced_per_legitimacy: u32,
+    forced_comfort: i32,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Rules {
     #[serde(default)]
     note: String,
     defaults: Defaults,
     soil: Soil,
     woods: Woods,
+    orders: Orders,
     other_fit: u32,
     fits: BTreeMap<String, [u32; 5]>,
     #[serde(skip)]
@@ -92,6 +106,14 @@ fn compile(text: &str) -> Result<Rules, String> {
             && soil.rested_permille <= 1_000)
     {
         return Err("soil out of range".into());
+    }
+    let orders = &rules.orders;
+    if orders.moved_permille_a_month < 10
+        || orders.least_fields > 700
+        || orders.forced_per_unrest == 0
+        || orders.forced_per_legitimacy == 0
+    {
+        return Err("orders out of range".into());
     }
     for (id, fits) in &rules.fits {
         let track = track_by_id(id).ok_or_else(|| format!("unknown trade {id}"))?;
@@ -119,6 +141,22 @@ pub(super) struct Hands {
     tired: [u32; MAX_TOWNS],
     /// The event that said the fields were tired, until they rest.
     tired_event: [Option<usize>; MAX_TOWNS],
+    /// What the ruler asked for, `None` once it is so, and the event that says so.
+    targets: [Option<[u32; 5]>; MAX_TOWNS],
+    order_event: [Option<usize>; MAX_TOWNS],
+    /// Extra public hands work without pay.
+    forced: [bool; MAX_TOWNS],
+    /// Extra public hands this month: people, permille of the town and what they were paid.
+    extra: [Extra; MAX_TOWNS],
+    /// Who gives the forced labour of the month, ascending.
+    drafted: [Vec<usize>; MAX_TOWNS],
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+struct Extra {
+    people: u32,
+    permille: u32,
+    cost: u64,
 }
 
 /// What an area gives, in permille, with `r` permille of its default hands: each hand adds less
@@ -189,13 +227,18 @@ impl Campaign {
         self.worked(town, Area::Fields, u64::from(self.field_rest(town)))
     }
 
-    /// Comfort a week in the town's homes for the wood that was or was not cut.
-    pub(super) fn hands_comfort(&self, town: usize) -> i32 {
+    /// Comfort a week for a resident: the wood that was or was not cut, and forced labour.
+    pub(super) fn hands_comfort(&self, town: usize, person: usize) -> i32 {
         if !self.hands_on {
             return 0;
         }
         let cut = self.area_yield(town, Area::Woods) as i64;
-        ((cut - 1_000) * rules().woods.comfort_per_100 / 100) as i32
+        let warmth = ((cut - 1_000) * rules().woods.comfort_per_100 / 100) as i32;
+        if self.hands.drafted[town].binary_search(&person).is_ok() {
+            warmth - rules().orders.forced_comfort
+        } else {
+            warmth
+        }
     }
 
     /// Whether enough wood is cut to begin a house.
@@ -203,13 +246,14 @@ impl Campaign {
         !self.hands_on || self.area_yield(town, Area::Woods) >= rules().woods.house_wood_permille
     }
 
-    /// Month's end: the fields tire or rest.
-    pub(super) fn monthly_hands(&mut self) {
+    /// Month's end: the fields tire or rest, and the next month opens with its hands in place.
+    pub(super) fn monthly_hands(&mut self, world: &World) {
         if !self.hands_on {
             return;
         }
         for town in 0..self.town_count {
             self.monthly_soil(town);
+            self.open_month(world, town);
         }
     }
 
@@ -245,18 +289,27 @@ impl Campaign {
             .unwrap_or([rules.other_fit; 5])
     }
 
-    /// Where each working adult of a town is, by headcount: the watch, the works, the woods and
-    /// the sea take in turn those whose trade suits them best, and the fields the rest. Read-only.
-    pub fn area_roster(&self, world: &World, town: usize) -> Vec<(usize, Area)> {
-        let mut roster: Vec<(usize, Area)> = world
+    /// Everyone of an age to work in a town, ascending.
+    fn workers(&self, world: &World, town: usize) -> Vec<usize> {
+        world
             .living
             .iter()
-            .filter(|&&id| world.people[id].town == town)
-            .filter(|&&id| {
+            .copied()
+            .filter(|&id| world.people[id].town == town)
+            .filter(|&id| {
                 let stage = life().stage(world.people[id].age(world.month));
                 life().stages[stage].work_permille > 0
             })
-            .map(|&id| (id, Area::Fields))
+            .collect()
+    }
+
+    /// Where each working adult of a town is, by headcount: the watch, the works, the woods and
+    /// the sea take in turn those whose trade suits them best, and the fields the rest. Read-only.
+    pub fn area_roster(&self, world: &World, town: usize) -> Vec<(usize, Area)> {
+        let mut roster: Vec<(usize, Area)> = self
+            .workers(world, town)
+            .into_iter()
+            .map(|id| (id, Area::Fields))
             .collect();
         let shares = self.shares(town);
         let people = roster.len();

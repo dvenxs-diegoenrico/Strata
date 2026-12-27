@@ -216,3 +216,96 @@ fn everyone_works_somewhere() {
         .unwrap();
     assert_eq!(campaign.area_of(&world, child.0), None);
 }
+
+const MONTH: u32 = 28;
+
+/// A game with a ruled town, its shares and the same shares with `moved` permille taken from the
+/// fields to an area.
+fn ruled(seed: u32, area: Area, moved: u32) -> (World, usize, [u32; 5], [u32; 5]) {
+    let mut world = start(seed, HANDS);
+    live(&mut world, 3 * MONTH);
+    let campaign = world.campaign().unwrap();
+    let town = (0..campaign.town_count())
+        .find(|&t| campaign.seat(t).is_some() && campaign.shares(t)[1] > 0)
+        .unwrap();
+    let before = campaign.shares(town);
+    let mut after = before;
+    after[0] -= moved;
+    after[area as usize] += moved;
+    (world, town, before, after)
+}
+
+#[test]
+fn hands_move_slowly() {
+    let (mut world, town, before, after) = ruled(1, Area::Sea, 300);
+    world.set_hands(town, after).unwrap();
+    assert_eq!(world.campaign().unwrap().shares(town), before);
+    for month in 1..=6 {
+        live(&mut world, MONTH);
+        let shares = world.campaign().unwrap().shares(town);
+        assert_eq!(shares.iter().sum::<u32>(), 1_000);
+        assert_eq!(before[0] - shares[0], 50 * month);
+    }
+    live(&mut world, MONTH);
+    assert_eq!(world.campaign().unwrap().shares(town), after);
+}
+
+#[test]
+fn bad_orders_are_refused_and_not_recorded() {
+    let (mut world, town, before, _) = ruled(1, Area::Works, 0);
+    let bytes = replay::encode(&world);
+    let [fields, sea, woods, works, watch] = before;
+    for bad in [
+        [fields - 10, sea, woods, works, watch],
+        [fields - 5, sea, woods, works + 5, watch],
+        [200, sea, woods, works + fields - 200, watch],
+        [u32::MAX, sea, woods, works, watch],
+    ] {
+        assert!(world.set_hands(town, bad).is_err(), "{bad:?}");
+    }
+    assert!(world.set_hands(99, before).is_err());
+    assert!(world.force_labour(99, true).is_err());
+    assert!(world.force_labour(town, false).is_err(), "already so");
+    assert_eq!(replay::encode(&world), bytes);
+    let mut plain = start(1, CampaignOptions::GAME);
+    live(&mut plain, 3 * MONTH);
+    assert!(plain.set_hands(town, before).is_err());
+    assert!(plain.force_labour(town, true).is_err());
+}
+
+#[test]
+fn a_town_without_sea_cannot_send_hands_there() {
+    let (mut world, town) = (1..60)
+        .find_map(|seed| {
+            let world = start(seed, HANDS);
+            let terrain = world.campaign().unwrap().terrain();
+            let town = terrain.towns.iter().position(|t| t.yields.fish < 45)?;
+            Some((world, town))
+        })
+        .unwrap();
+    live(&mut world, MONTH);
+    let mut shares = world.campaign().unwrap().shares(town);
+    shares[0] -= 10;
+    shares[1] += 10;
+    assert_eq!(
+        world.set_hands(town, shares),
+        Err("Este pueblo no tiene mar donde pescar.")
+    );
+}
+
+#[test]
+fn orders_replay_to_the_same_world() {
+    let (mut world, town, _, after) = ruled(1, Area::Woods, 70);
+    world.set_hands(town, after).unwrap();
+    live(&mut world, 40);
+    world.force_labour(town, true).unwrap();
+    live(&mut world, 60);
+    world.force_labour(town, false).unwrap();
+    live(&mut world, 60);
+    let (loaded, fidelity) = replay::restore_checked(&replay::encode(&world)).unwrap();
+    assert_eq!(fidelity, replay::Fidelity::Verified);
+    let (a, b) = (world.campaign().unwrap(), loaded.campaign().unwrap());
+    assert!(a.events().eq(b.events()));
+    assert_eq!(a.shares(town), b.shares(town));
+    assert_eq!(a.hand_orders(town), b.hand_orders(town));
+}

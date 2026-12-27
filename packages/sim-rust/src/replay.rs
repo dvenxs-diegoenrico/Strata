@@ -134,6 +134,11 @@ const BY_CHARACTER: usize = 7;
 const BEGIN_TAG: u8 = 211;
 /// A kind of moment left to character: `person << 2 | kind << 1 | on`.
 const DELEGATE_TAG: u8 = 212;
+/// Shares of a town's hands (`hands.rs`), each in tens of permille: town, sea, woods, works and watch
+/// from the top bits down (4 + 4 × 7 bits); the fields are what is left.
+const HANDS_TAG: u8 = 213;
+/// Forced labour: `town << 1 | on`.
+const FORCE_TAG: u8 = 214;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
 pub const MAX_SAVE_BYTES: usize = format2::HEADER_BYTES + 4 + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
@@ -327,6 +332,20 @@ fn parts(world: &World) -> Parts {
                 Input::Posito { tick, town } => (*tick, POSITO_ORDER_TAG, *town as u32),
                 Input::Mint { tick, town } => (*tick, MINT_ORDER_TAG, *town as u32),
                 Input::Charter { tick, town } => (*tick, CHARTER_ORDER_TAG, *town as u32),
+                Input::Hands {
+                    tick,
+                    town,
+                    targets,
+                } => (
+                    *tick,
+                    HANDS_TAG,
+                    targets[1..]
+                        .iter()
+                        .fold(*town as u32, |word, share| word << 7 | share / 10),
+                ),
+                Input::ForceLabour { tick, town, on } => {
+                    (*tick, FORCE_TAG, (*town as u32) << 1 | u32::from(*on))
+                }
                 Input::Lean {
                     tick,
                     person,
