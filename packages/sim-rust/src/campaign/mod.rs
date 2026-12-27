@@ -319,7 +319,7 @@ pub(crate) enum Input {
     },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
 pub enum EventKind {
     Decree,
     Weather,
@@ -1200,6 +1200,7 @@ impl Campaign {
             self.yearly_discoveries(world);
         }
         self.scene_day(world);
+        self.psyche_day(world);
     }
 
     fn refresh_markets(&self, world: &mut World) {

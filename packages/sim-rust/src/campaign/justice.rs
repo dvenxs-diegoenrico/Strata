@@ -251,7 +251,7 @@ impl Campaign {
                     town,
                     noticed: true,
                 });
-                self.event_add(
+                let sentence = self.event_add(
                     EventKind::Justice,
                     Some(town),
                     &[id, owner],
@@ -261,6 +261,7 @@ impl Campaign {
                         TOWN_NAMES[town]
                     ),
                 );
+                self.psyche_tone(sentence, -1);
                 continue;
             }
             let theft = take;

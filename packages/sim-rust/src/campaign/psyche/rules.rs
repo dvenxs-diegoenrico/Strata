@@ -6,6 +6,9 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
+mod appraisals;
+pub(super) use appraisals::{Blow, Candidate, Entry, Subject};
+
 const GENES: usize = 7;
 /// Weights are percents. The limit keeps every sum far from overflowing.
 const MAX_WEIGHT: i32 = 1_000;
@@ -17,6 +20,8 @@ struct Raw {
     note: String,
     names: RawNames,
     character: RawCharacter,
+    appraisal: appraisals::RawTuning,
+    appraisals: Vec<appraisals::RawEntry>,
 }
 
 #[derive(Deserialize)]
@@ -49,6 +54,8 @@ pub(super) struct Rules {
     pub(super) birth: [Vec<(Source, i32)>; 12],
     /// (age in years, percent), ascending from age 0.
     pub(super) plasticity: Vec<[u32; 2]>,
+    pub(super) appraisal: appraisals::Tuning,
+    pub(super) appraisals: Vec<Entry>,
 }
 
 pub(super) fn rules() -> &'static Rules {
@@ -91,6 +98,8 @@ fn parse(text: &str) -> Result<Rules, String> {
         )?,
         birth: sources,
         plasticity,
+        appraisal: appraisals::tuning(&raw.appraisal)?,
+        appraisals: appraisals::entries(raw.appraisals)?,
     })
 }
 
@@ -159,6 +168,45 @@ mod tests {
             ("[0, 200]", "[1, 200]", "character.plasticity"),
             ("[12, 130]", "[6, 130]", "character.plasticity"),
             ("\"plasticity\"", "\"plastic\"", "plastic"),
+            ("\"floor\": 40", "\"floor\": 140", "appraisal.floor"),
+            ("\"rival\": -50", "\"rival\": 50", "appraisal.rival"),
+            (
+                "\"kind\": \"Birth\"",
+                "\"kind\": \"Born\"",
+                "appraisals.Born",
+            ),
+            (
+                "\"kind\": \"Fire\"",
+                "\"kind\": \"Flood\"",
+                "Flood: listed twice",
+            ),
+            (
+                "\"kind\": \"Rumor\", \"subject\": \"last\"",
+                "\"kind\": \"Rumor\", \"subject\": \"second\"",
+                "appraisals.Rumor.subject",
+            ),
+            ("\"War\": [", "\"Wars\": [", "appraisals.Death.ifCause.Wars"),
+            ("\"group\"]", "\"rich\"]", "appraisals.Death.ifCause.War"),
+            (
+                "\"rival\": { \"feel\": \"envy\", \"amount\": 20",
+                "\"foe\": { \"feel\": \"envy\", \"amount\": 20",
+                "appraisals.Marriage.reach.foe",
+            ),
+            (
+                "\"feel\": \"envy\", \"amount\": 20",
+                "\"feel\": \"spite\", \"amount\": 20",
+                "appraisals.Marriage.reach.rival",
+            ),
+            (
+                "\"amount\": 160",
+                "\"amount\": 260",
+                "appraisals.Death.reach.household.amount",
+            ),
+            (
+                "\"ease\": { \"feel\": \"grief\"",
+                "\"ease\": { \"feel\": \"sorrow\"",
+                "appraisals.Funeral.reach.subject.ease",
+            ),
         ] {
             assert!(TEXT.contains(from), "{from}");
             let error = parse(&TEXT.replace(from, to)).unwrap_err();

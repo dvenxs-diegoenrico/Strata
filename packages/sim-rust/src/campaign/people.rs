@@ -316,14 +316,14 @@ impl Campaign {
                 let (old, now) = change_opinion(&mut self.lives[peer].opinions, id, verb.opinion);
                 change_opinion(&mut self.lives[id].opinions, peer, verb.opinion / 2);
                 let bond = if old < 50 && now >= 50 {
-                    Some("hicieron amistad")
+                    Some(("hicieron amistad", 1))
                 } else if old > -50 && now <= -50 {
-                    Some("se volvieron rivales")
+                    Some(("se volvieron rivales", -1))
                 } else {
                     None
                 };
-                if let Some(bond) = bond {
-                    self.event_add(
+                if let Some((bond, tone)) = bond {
+                    let event = self.event_add(
                         EventKind::Bond,
                         Some(town),
                         &[id, peer],
@@ -334,6 +334,7 @@ impl Campaign {
                             world.people[peer].name(peer)
                         ),
                     );
+                    self.psyche_tone(event, tone);
                 }
             }
         }

@@ -1,5 +1,5 @@
 {
-  "note": "The inner life of every resident (campaign/psyche.rs). character.birth: 128 + the sum of weight x (level - middle) / 100, where the middle is 50 for a trait or a value and 128 for a gene. character.plasticity: [age in years, percent of a blow that stays in the character], linear between points.",
+  "note": "The inner life of every resident (campaign/psyche.rs). character.birth: 128 + the sum of weight x (level - middle) / 100, where the middle is 50 for a trait or a value and 128 for a gene. character.plasticity: [age in years, percent of a blow that stays in the character], linear between points. appraisal: a repeated kind of event loses step percent each time down to floor percent; friend and rival are opinions of the subject; causeSteps is how far back the causes are searched; godAccepted and godDoubted are what devotion or doubt gain when God is blamed or thanked. appraisals: what each kind of event does to those it reaches, one entry per kind and tone. subject says which of the event's actors it happened to (first, last or each); a person takes the first role listed that fits, in the order subject, other, household, kin, friend, rival, town. blame lists who may be answerable, and ifCause replaces that list when the event comes from another of that kind; a role without blame just feels. With thanks the event is good news and whoever is named is thanked. ease takes from a feeling instead.",
   "names": {
     "dispositions": {
       "ambition": "ambición",
@@ -44,5 +44,182 @@
       "honour": { "value:fairness": 100, "value:order": 60, "trait:conscientiousness": 60 }
     },
     "plasticity": [[0, 200], [6, 160], [12, 130], [17, 110], [29, 80], [49, 50], [130, 30]]
-  }
+  },
+  "appraisal": { "step": 20, "floor": 40, "friend": 50, "rival": -50, "causeSteps": 4, "godAccepted": 2, "godDoubted": 3 },
+  "appraisals": [
+    {
+      "kind": "Death",
+      "ifCause": {
+        "Hunger": ["ruler", "god", "nobody"],
+        "War": ["ruler", "group"],
+        "Fire": ["god", "ruler", "nobody"],
+        "Flood": ["god", "ruler", "nobody"],
+        "Volcano": ["god", "ruler", "nobody"],
+        "Epidemic": ["god", "ruler", "nobody"]
+      },
+      "reach": {
+        "household": { "feel": "grief", "amount": 160, "blame": ["nobody", "god"] },
+        "kin": { "feel": "grief", "amount": 120, "blame": ["nobody", "god"] },
+        "friend": { "feel": "grief", "amount": 50, "blame": ["nobody", "god"] },
+        "rival": { "feel": "joy", "amount": 30, "blame": [] },
+        "town": { "feel": "fear", "amount": 3, "blame": ["nobody", "god"] }
+      }
+    },
+    {
+      "kind": "Birth", "thanks": true,
+      "reach": {
+        "subject": { "feel": "joy", "amount": 120, "blame": ["god", "nobody"] },
+        "household": { "feel": "joy", "amount": 80, "blame": ["god", "nobody"] },
+        "kin": { "feel": "joy", "amount": 40, "blame": ["god", "nobody"] },
+        "friend": { "feel": "joy", "amount": 10, "blame": ["god", "nobody"] }
+      }
+    },
+    {
+      "kind": "Marriage", "subject": "each", "thanks": true,
+      "reach": {
+        "subject": { "feel": "joy", "amount": 110, "blame": ["nobody"] },
+        "household": { "feel": "joy", "amount": 40, "blame": ["nobody"] },
+        "kin": { "feel": "joy", "amount": 30, "blame": ["nobody"] },
+        "friend": { "feel": "joy", "amount": 15, "blame": ["nobody"] },
+        "rival": { "feel": "envy", "amount": 20, "blame": [] }
+      }
+    },
+    {
+      "kind": "Hunger",
+      "reach": {
+        "subject": { "feel": "fear", "amount": 90, "blame": ["ruler", "myself", "god", "nobody"] },
+        "household": { "feel": "fear", "amount": 60, "blame": ["ruler", "myself", "god", "nobody"] },
+        "kin": { "feel": "fear", "amount": 20, "blame": ["ruler", "myself", "god", "nobody"] },
+        "town": { "feel": "fear", "amount": 2, "blame": ["ruler", "myself", "god", "nobody"] }
+      }
+    },
+    {
+      "kind": "Illness",
+      "reach": {
+        "subject": { "feel": "fear", "amount": 60, "blame": ["nobody", "god"] },
+        "household": { "feel": "fear", "amount": 40, "blame": ["nobody", "god"] },
+        "kin": { "feel": "fear", "amount": 15, "blame": ["nobody", "god"] }
+      }
+    },
+    {
+      "kind": "Recovery", "thanks": true,
+      "reach": {
+        "subject": { "feel": "hope", "amount": 70, "blame": ["god", "nobody"] },
+        "household": { "feel": "hope", "amount": 40, "blame": ["god", "nobody"] },
+        "kin": { "feel": "hope", "amount": 15, "blame": ["god", "nobody"] }
+      }
+    },
+    {
+      "kind": "Crime", "subject": "last",
+      "reach": {
+        "subject": { "feel": "anger", "amount": 110, "blame": ["person", "ruler", "nobody"] },
+        "other": { "feel": "guilt", "amount": 50, "blame": ["myself"] },
+        "household": { "feel": "anger", "amount": 60, "blame": ["person", "ruler", "nobody"] },
+        "kin": { "feel": "anger", "amount": 20, "blame": ["person", "ruler", "nobody"] },
+        "friend": { "feel": "anger", "amount": 10, "blame": ["person", "ruler", "nobody"] },
+        "town": { "feel": "fear", "amount": 4, "blame": [] }
+      }
+    },
+    {
+      "kind": "Justice", "tone": -1,
+      "reach": {
+        "subject": { "feel": "shame", "amount": 130, "blame": ["myself", "ruler", "person"] },
+        "household": { "feel": "shame", "amount": 70, "blame": ["myself", "ruler", "person"] },
+        "kin": { "feel": "shame", "amount": 30, "blame": ["myself", "ruler", "person"] },
+        "rival": { "feel": "joy", "amount": 30, "blame": [] }
+      }
+    },
+    {
+      "kind": "Rumor", "subject": "last",
+      "reach": {
+        "subject": { "feel": "shame", "amount": 80, "blame": ["person", "myself"] },
+        "household": { "feel": "shame", "amount": 40, "blame": ["person", "myself"] }
+      }
+    },
+    {
+      "kind": "Career", "tone": 1, "thanks": true,
+      "reach": {
+        "subject": { "feel": "joy", "amount": 110, "blame": ["myself", "nobody"] },
+        "household": { "feel": "joy", "amount": 50, "blame": ["myself", "nobody"] },
+        "kin": { "feel": "joy", "amount": 20, "blame": ["myself", "nobody"] },
+        "friend": { "feel": "joy", "amount": 10, "blame": ["myself", "nobody"] },
+        "rival": { "feel": "envy", "amount": 40, "blame": [] }
+      }
+    },
+    {
+      "kind": "Career", "tone": -1,
+      "reach": {
+        "subject": { "feel": "shame", "amount": 120, "blame": ["myself", "person", "ruler"] },
+        "household": { "feel": "shame", "amount": 50, "blame": ["myself", "person", "ruler"] },
+        "kin": { "feel": "shame", "amount": 15, "blame": ["myself", "person", "ruler"] },
+        "rival": { "feel": "joy", "amount": 30, "blame": [] }
+      }
+    },
+    {
+      "kind": "Bond", "tone": 1, "subject": "each", "thanks": true,
+      "reach": {
+        "subject": { "feel": "joy", "amount": 40, "blame": ["person"] }
+      }
+    },
+    {
+      "kind": "Bond", "tone": -1, "subject": "each",
+      "reach": {
+        "subject": { "feel": "anger", "amount": 40, "blame": ["person"] }
+      }
+    },
+    {
+      "kind": "Flood",
+      "reach": {
+        "town": { "feel": "fear", "amount": 60, "blame": ["god", "ruler", "nobody"] }
+      }
+    },
+    {
+      "kind": "Fire",
+      "reach": {
+        "town": { "feel": "fear", "amount": 60, "blame": ["god", "ruler", "nobody"] }
+      }
+    },
+    {
+      "kind": "Volcano",
+      "reach": {
+        "town": { "feel": "fear", "amount": 60, "blame": ["god", "ruler", "nobody"] }
+      }
+    },
+    {
+      "kind": "Epidemic",
+      "reach": {
+        "town": { "feel": "fear", "amount": 60, "blame": ["god", "ruler", "nobody"] }
+      }
+    },
+    {
+      "kind": "Relief", "thanks": true,
+      "reach": {
+        "town": { "feel": "gratitude", "amount": 40, "blame": ["ruler", "god"] }
+      }
+    },
+    {
+      "kind": "Rations", "thanks": true,
+      "reach": {
+        "town": { "feel": "gratitude", "amount": 40, "blame": ["ruler", "god"] }
+      }
+    },
+    {
+      "kind": "Granary", "thanks": true,
+      "reach": {
+        "town": { "feel": "gratitude", "amount": 40, "blame": ["ruler", "god"] }
+      }
+    },
+    {
+      "kind": "Levy",
+      "reach": {
+        "town": { "feel": "anger", "amount": 15, "blame": ["ruler"] }
+      }
+    },
+    {
+      "kind": "Funeral", "subject": "each",
+      "reach": {
+        "subject": { "ease": { "feel": "grief", "amount": 60 } }
+      }
+    }
+  ]
 }

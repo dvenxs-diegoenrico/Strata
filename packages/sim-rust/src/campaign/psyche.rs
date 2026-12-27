@@ -1,15 +1,20 @@
 //! The inner life of every resident (`docs/superpowers/specs/2026-12-27-psyche-design.md`):
 //! character, feelings, memories and stress moved by what happens to them.
 //!
-//! For now everyone is born with a character built from their temperament (`character.rs`, weights
-//! in `data/people/psyche.json`) and nothing moves it or reads it: with the layer on, the island's
-//! history is the same. No dice are rolled.
+//! Everyone is born with a character built from their temperament (`character.rs`), and at the end
+//! of each day judges the events that reached them (`reach.rs`, `appraise.rs`), which stirs feelings. The
+//! weights are in `data/people/psyche.json`. Nothing reads any of it yet: with the layer on, the
+//! island's history is the same. No dice are rolled.
 //! Switched on per game (`CampaignOptions::psyche`, layout-2 second flag word, bit 0), so earlier
 //! saves replay as they did.
 use super::*;
 
+mod appraise;
 mod character;
+mod reach;
 mod rules;
+#[cfg(test)]
+mod tests;
 use character::birth_character;
 use rules::rules;
 
@@ -152,6 +157,9 @@ pub struct Mind {
     /// From 0 to 1000.
     pub stress: u16,
     pub memories: Vec<Memory>,
+    /// How often they have judged each (kind of event, role), in the order of `appraise::slot`.
+    /// Empty until the first time.
+    habits: Vec<u8>,
 }
 
 impl Mind {
@@ -163,6 +171,7 @@ impl Mind {
             feelings: [0; 10],
             stress: 0,
             memories: Vec::new(),
+            habits: Vec::new(),
         }
     }
 }
@@ -173,11 +182,9 @@ pub(super) struct Psyche {
     on: bool,
     /// By person id, as `Campaign::lives`; empty with the layer off.
     minds: Vec<Mind>,
-    /// Events already appraised (task 3 of the plan reads them).
-    #[expect(dead_code)]
+    /// How many events have been appraised: the next one to read.
     seen: usize,
-    /// By event: whether it was good or bad news for those it names (task 3 of the plan).
-    #[expect(dead_code)]
+    /// By event: whether it was good or bad news for its subject, for the kinds that can be both.
     tones: BTreeMap<usize, i8>,
 }
 

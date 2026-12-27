@@ -175,13 +175,53 @@ fn everyone_has_a_mind_from_their_first_day() {
     let campaign = world.campaign().unwrap();
     for (id, _) in world.people() {
         let mind = campaign.mind(id).unwrap();
-        assert_eq!(mind.character, mind.born, "nothing bends a character yet");
-        assert_eq!((mind.feelings, mind.stress), ([0; 10], 0));
+        // Only faith moves, when God is blamed or thanked; memories and stress come later.
+        for disposition in Disposition::ALL {
+            let (born, now) = (
+                mind.born[disposition as usize],
+                mind.character[disposition as usize],
+            );
+            match disposition {
+                Disposition::Devotion | Disposition::Doubt => assert!(now >= born),
+                _ => assert_eq!(now, born, "{}", disposition.key()),
+            }
+        }
+        assert_eq!(mind.stress, 0);
         assert!(mind.memories.is_empty());
+    }
+    let felt = |feeling: Feeling| {
+        let of = |id| campaign.mind(id).unwrap().feelings[feeling as usize];
+        world.people().filter(|&(id, _)| of(id) > 0).count()
+    };
+    for feeling in [Feeling::Joy, Feeling::Grief, Feeling::Fear, Feeling::Hope] {
+        assert!(felt(feeling) > 0, "nobody feels {}", feeling.key());
     }
 }
 
-/// A character is a function of the person, not of a dice roll: the layer changes nobody's life.
+/// A chartered town's people come from the towns that exist: they bring their minds with them.
+#[test]
+fn the_people_of_a_chartered_town_have_a_mind() {
+    let mut world = new_game(
+        42,
+        CampaignOptions {
+            charters: true,
+            ..ON
+        },
+    );
+    while world.campaign().unwrap().charters().is_empty() {
+        assert!(!world.finished(), "no charter in a century");
+        world.advance_day();
+    }
+    let world = live(world, DAYS);
+    let campaign = world.campaign().unwrap();
+    let town = campaign.charters()[0].town;
+    assert!(world.people().any(|(_, person)| person.town == town));
+    for (id, _) in world.people() {
+        assert!(campaign.mind(id).is_some(), "person {id}");
+    }
+}
+
+/// Neither a character nor a judgement is a dice roll: the layer changes nobody's life.
 #[test]
 fn the_layer_rolls_no_dice() {
     let (with, without) = (game(9, 5, ON), game(9, 5, CampaignOptions::GAME));
