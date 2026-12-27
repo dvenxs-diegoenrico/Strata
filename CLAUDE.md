@@ -48,6 +48,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   their own (a game day would flash). New effects in `toon.wesl` take light and shade color from it, never constants of their own.
   Seats (`seats/`): the stage that shows what the player plays up close, beside the panel. A scene is a function returning a `Set`
   (props, actors, eye) read from the world; `life.rs` picks among 22 for the followed person. `--panel vida --escena KEY` previews one.
+  `line.rs` does the same for a family (panel Linaje, `--panel linaje --escena ladera`): a hill with a step per generation, its
+  living, houses, trades and graves. `Act` names a scene of either; `Set::names` hangs names under people.
 - `tools/strata` the `cargo strata` launcher: play, test, simulate, package, art pipeline.
 - `data/` game content as JSON (`world/`, `people/`, `art/`). Never hard-code content in Rust.
 - `assets/` packed art (`raw_generated/` and `packed/` are pipeline output; `hand_refined/<id>.png`

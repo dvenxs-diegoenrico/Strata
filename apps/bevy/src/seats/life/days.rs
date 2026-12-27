@@ -16,6 +16,7 @@ fn outside(props: Vec<Prop>, actors: Vec<Actor>, wide: f32) -> Set {
         actors,
         eye: outdoors_eye(wide),
         indoors: false,
+        names: Vec::new(),
     }
 }
 
@@ -25,6 +26,7 @@ fn inside(usage: Use, props: Vec<Prop>, actors: Vec<Actor>) -> Set {
         actors,
         eye: indoors_eye(usage),
         indoors: true,
+        names: Vec::new(),
     }
 }
 

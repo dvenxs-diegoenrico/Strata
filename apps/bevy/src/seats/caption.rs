@@ -1,8 +1,7 @@
 //! The line under the scene that says what is to be seen, and a button for each scene.
 use bevy::prelude::*;
 
-use super::life::Scene;
-use super::{Stage, PANEL};
+use super::{line, Act, Stage, PANEL};
 use crate::game::Game;
 use crate::hud::UiFont;
 use crate::panels::Base;
@@ -12,9 +11,13 @@ pub struct CaptionRoot;
 
 /// The button of a scene.
 #[derive(Component, Clone, Copy)]
-pub struct Pick(pub Scene);
+pub struct Pick(pub Act);
 
-type Written = (String, Vec<Scene>, Option<Scene>, bool);
+/// A button that goes up or down the hill of a family.
+#[derive(Component, Clone, Copy)]
+pub struct Walk(pub i32);
+
+type Written = (String, Vec<Act>, Option<Act>, bool);
 
 /// The line under the scene that says what is to be seen, and a button for each scene.
 pub(super) fn caption(
@@ -86,25 +89,15 @@ pub(super) fn caption(
         ChildOf(root),
         children![words(text, 18.0, TEXT)],
     ));
-    if reel.len() < 2 {
-        return;
-    }
-    let row = commands
-        .spawn((
-            Node {
-                flex_wrap: FlexWrap::Wrap,
-                column_gap: px(8),
-                row_gap: px(6),
-                ..default()
-            },
-            ChildOf(root),
-        ))
-        .id();
-    for scene in reel {
-        let chosen = Some(scene) == on;
+    let line = || Node {
+        flex_wrap: FlexWrap::Wrap,
+        column_gap: px(8),
+        row_gap: px(6),
+        ..default()
+    };
+    let button = |title: &str, chosen: bool| {
         let base = if chosen { EDGE } else { PAPER };
-        commands.spawn((
-            Pick(scene),
+        (
             Base(base),
             Node {
                 padding: UiRect::axes(px(12), px(6)),
@@ -113,12 +106,28 @@ pub(super) fn caption(
             },
             BorderColor::all(if chosen { GOLD } else { EDGE }),
             BackgroundColor(base),
-            ChildOf(row),
             children![words(
-                scene.title().to_owned(),
+                title.to_owned(),
                 15.0,
                 if chosen { GOLD } else { TEXT }
             )],
-        ));
+        )
+    };
+    if on == Some(line::Scene::Slope.into()) && stage.rows.0 > 1 {
+        let row = commands.spawn((line(), ChildOf(root))).id();
+        for (title, steps) in [("Generación anterior", -1), ("Generación siguiente", 1)] {
+            let to = stage.row() as i32 + steps;
+            if (0..stage.rows.0 as i32).contains(&to) {
+                commands.spawn((Walk(steps), button(title, false), ChildOf(row)));
+            }
+        }
+    }
+    if reel.len() < 2 {
+        return;
+    }
+    let row = commands.spawn((line(), ChildOf(root))).id();
+    for scene in reel {
+        let chosen = Some(scene) == on;
+        commands.spawn((Pick(scene), button(scene.title(), chosen), ChildOf(row)));
     }
 }
