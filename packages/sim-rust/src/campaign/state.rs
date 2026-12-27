@@ -156,8 +156,8 @@ pub struct CampaignOptions {
     /// Credit and debt (`data/world/credit.json`): hungry households borrow for bread from the
     /// rich and the treasury, repay with interest or default.
     pub credit: bool,
-    /// Shared decisions (`choices`): each year and each crossroads is decided by a person, who is
-    /// asked when theirs is the life the player follows.
+    /// Decisions (`data/people/years.json`, `data/people/moments.json`): each year and each
+    /// crossroads is decided by a person, and the player answers for the one they follow.
     pub choices: bool,
 }
 
@@ -227,10 +227,6 @@ pub struct StateTotals {
 }
 
 impl Campaign {
-    pub fn choices_enabled(&self) -> bool {
-        self.choices_on
-    }
-
     pub fn state_enabled(&self) -> bool {
         self.state
     }

@@ -77,8 +77,8 @@ const CLIMATE: u32 = 1 << 27;
 const DIET: u32 = 1 << 28;
 /// Credit and debt (`CampaignOptions::credit`).
 const CREDIT: u32 = 1 << 29;
-/// Shared decisions (`CampaignOptions::choices`). Bit 31 stays unused: it is reserved to mean
-/// "another flag word follows".
+/// Decisions (`CampaignOptions::choices`). Bit 31 is the last one: it is reserved to mean "another
+/// flag word follows", so no layer may take it.
 const CHOICES: u32 = 1 << 30;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;

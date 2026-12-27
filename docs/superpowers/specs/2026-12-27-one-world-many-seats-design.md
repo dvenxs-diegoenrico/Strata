@@ -221,7 +221,8 @@ to residents too. How often they take each depends on their traits and values, w
 `data/people/moments.json`, starting low. This changes the island, so it is measured (see Checks).
 
 One exception is left standing in step 1: the hunger, illness and fall cards of today are still answered only by the
-player. Giving residents loans is what the credit branch is doing; the exception closes when that work lands.
+player. Residents can borrow with the credit layer, which is in main but off in the game; the exception
+closes when it is switched on.
 
 ### Who may order what
 The simulation enforces it, not the screen, so that a save proves it.
@@ -266,13 +267,13 @@ The menu asks how you want to play before the island: **Vivir · Juego libre**. 
 
 - The hard rules of `CLAUDE.md`: pure simulation, named streams, conserved coin, fixed daily order, no floats beyond
   `+ - * /`, UI text in Spanish, content in `data/`.
-- A new option, `choices`, with its own bit in the save. Bit 29 is taken by the credit branch, so this expects 30;
+- A new option, `choices`, with its own bit in the save. Bit 29 is `credit`, so this expects 30;
   the free bit is checked on main at the time. Only one would then be left, so step 1 also reserves the last bit to
   mean "one more word of flags follows".
 - Saves without the bit behave exactly as today.
 - Other sessions are at work: the lab branch edits the menu and lists "live, govern, watch" as its next step, and the
-  credit branch adds loans. The lab should merge first and its session be told this step is taken. "Lend" to a
-  neighbour uses the loans of the current cards, not the credit branch.
+  credit layer (in main, off) adds loans. The lab should merge first and its session be told this step is taken. "Lend" to a
+  neighbour uses the loans of the current cards, not the credit layer.
 
 ## Checks
 
@@ -315,47 +316,12 @@ move from step 2 to step 1.
 ## Later steps, each with its own design
 
 ### Step 2: Govern
-You follow a ruler: their life goes on at home while the town is on their desk. Three things pull against each other.
-
-- **Production.** You share the town's hands between fields, sea, woods, works, and the watch, as in Age of Empires. As
-  in the McDonald's game, every shortcut pays now and charges later: overworked fields tire, an overfished sea empties,
-  bare slopes flood, unpaid guards look away. Fish and woods already run out and recover. Tired soil exists on the
-  unmerged `strata/land` branch, which would have to be redone on main; assigning hands does not exist.
-- **The court.** You name the treasurer, the captain of the watch, the judge, the keeper of the granary. A cousin is loyal
-  and may be useless; a capable stranger owes you nothing. People notice. The office ladders are a base for this.
-- **Corruption.** Take from the coffers, sell a post, forget a friend's fine, accept a gift from the ship owners. Coin and
-  allies now; then witnesses, rumors, theft by your own officers, and a scandal with your name. None of it exists today.
-  Residents who rule are tempted by the same rules.
-
-Camera over your town. Time runs by months. Moments do not interrupt: they wait for **the audience**, once a month
-and only when there is something to hear, where the petitions of the month are on the table together:
-
-```
-  AUDIENCIA DE RIBERA · Año 14, mes 9
-  Tesorería 4 200 · Descontento 310 ‰ · Legitimidad 540 ‰ · Grano para 96 días
-
-  1  La ley del año      Subir las obras    pasa por votación · los propietarios se oponen
-  2  Guerra con Cenizal  La gente la pide    «su grano es más barato»
-  3  Tu casa             Tu hija quiere casarse con Kerr
-
-  Lo que pasó desde la última: dos hurtos, un incendio, el pan subió a 34.
-  [Decidir una a una]     [Que decida mi carácter]
-```
-
-- **Urgent things do interrupt:** a rising, and warnings of flood, fire, epidemic or eruption in your town.
-- The numbers at the top are the ones people will judge you by. Each opens "¿Por qué?" with what moves it.
-- You start by choosing a town, and you become the person who rules it. Today the towns have no ruler until the end of
-  the first month; with `choices` on they have one from the first day.
-- **Losing power is an ending, not a game over.** A page tells your rule: how long, what you passed, who lived and
-  died. Then you choose: go on as the fallen ruler (Life), take the seat of whoever replaced you (Govern), or stop.
-  If you die and your heir inherits, you go on as the heir.
-
-A ruler's own decisions: **the yearly law** (any single step in the four statutes, or none), **war** (declare, hold back,
-offer a pact; a mild ruler is also asked), **a rising against you** (fight, give in on public works, or step down, which
-hands power to its leader), and **the first day in power** (gifts to the people, or full coffers). Resident rulers begin to
-use dikes, quarantine, evacuation and firebreaks too. Towns have a ruler from the first day.
+Its own design: `2026-12-27-govern-design.md`. Every job has a face: you share out the town's hands, name who runs each area, raise
+buildings, and live with what your people know about you.
 
 ### Step 3: Generations
+It starts with **property**, which has its own design: `2026-12-27-property-design.md`. Fields, houses, workshops, boats and services, private or public.
+
 Life in fewer, larger strokes: a page every few years, for the whole family. What the family builds outlives its members:
 
 - **A business** becomes a company with workers, boats, shops in other towns, then a corporation that lends and lobbies.
@@ -365,7 +331,7 @@ Life in fewer, larger strokes: a page every few years, for the whole family. Wha
 The bigger it gets, the more it plays like Govern: you name relatives to posts, balance what each branch produces, and are
 judged by those you rule, while births, weddings and betrayals keep coming as in Life. Houses, inheritance, sea trade and
 theft exist; private companies, property, smuggling and conquest do not. This is the largest step and will be split. It
-builds on the credit branch.
+builds on the credit layer.
 
 ### Step 4: Watch
 The game finds the most interesting people alive and tells you why. At a turning point it offers you their decision: take

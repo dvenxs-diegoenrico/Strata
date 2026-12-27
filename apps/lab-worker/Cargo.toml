@@ -1,0 +1,13 @@
+[package]
+name = "strata-lab-worker"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+publish = false
+description = "Una isla del laboratorio viviendo en un trabajador del navegador."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+strata-sim = { path = "../../packages/sim-rust" }

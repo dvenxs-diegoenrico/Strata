@@ -63,6 +63,9 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Tarjas o pesas, ley escrita y contabilidad, banca (`credit` + `discoveries`) | **cómo se fía** en el pueblo: de palabra entre parientes (sin interés ni embargo) → deuda apuntada (interés, embargo) → contrato (jornal embargable, presta la tesorería, **casas a crédito**) → banca (el préstamo se reparte entre cinco, interés más bajo); si el pueblo pierde la técnica, vuelve atrás |
 | Hogar sin la entrada de su casa (`credit` + `building`) | donde las deudas se firman, **toma fiada la entrada**: la casa se levanta antes, monedas del rico a la casa del pueblo |
 | Préstamo de la ceca y su devolución (`credit` + `mint`) | **más moneda en circulación** al prestar y **menos** al devolver: los precios siguen |
+| Año planeado de la vida seguida (`choices`) | llena sus **semanas libres** con actividades que ya existen: jornal, habilidad, saber, ánimo, limosna, opinión; sin efectos propios |
+| Tentación de robar (`choices` + `justice`) | la misma tirada para todos; quien tiene escrúpulos se contiene y puede **avisar al dueño** (opinión); los demás roban como siempre |
+| Pareja posible (`choices`) | **boda**, espera de seis meses o rechazo (**opinión** de quien fue rechazado); menos bodas inmediatas |
 | Hambre del año (`discoveries`) | empuja el saber **agrícola** del pueblo |
 | Guerra o mala relación entre pueblos (`discoveries`) | corta la **difusión del saber** entre ellos: el pueblo aislado se queda atrás en técnicas |
 | Pueblo que se vacía o pierde a sus maestros (`discoveries`) | el saber **decae**, las técnicas se **pierden** y la era puede **retroceder**; condiciones `discovery` de las leyes de era |

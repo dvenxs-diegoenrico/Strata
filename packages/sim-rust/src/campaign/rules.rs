@@ -26,7 +26,7 @@ pub(super) const VALUES: [&str; 10] = [
     "knowledge",
     "pleasure",
 ];
-pub(super) const STAGES: [&str; 7] = [
+const STAGES: [&str; 7] = [
     "infant", "child", "youth", "young", "prime", "elder", "twilight",
 ];
 pub(super) const QUIRKS: [&str; 11] = [
@@ -106,11 +106,6 @@ pub(super) struct Verb {
 impl Verb {
     pub fn allows(&self, stage: usize) -> bool {
         self.stages[stage]
-    }
-
-    /// A home at or under the reserve does not have the coin for it.
-    pub fn unaffordable(&self, coins: u64) -> bool {
-        self.reserve > 0 && coins <= self.reserve
     }
 }
 

@@ -11,13 +11,13 @@ use bevy::window::PrimaryWindow;
 use strata_panels::menu::Order;
 use strata_panels::tutorial::{self, Step};
 use strata_panels::{Action, Command, Item, Kind, Sheet, Tone, View};
-use strata_sim::demo_world::MAX_TOWNS;
+use strata_sim::demo_world::{World, MAX_TOWNS};
 
 use crate::camera::Orbit;
 use crate::game::Game;
 use crate::hud::UiFont;
 use crate::people::Folk;
-use crate::sim::{Sim, SimClock};
+use crate::sim::{Call, Sim, SimClock};
 
 const PANEL: Color = Color::srgb_u8(24, 36, 35);
 const EDGE: Color = Color::srgb_u8(55, 72, 63);
@@ -39,6 +39,8 @@ type Drawn = (Option<View>, bool, u32, u32, usize);
 pub struct Panels {
     pub view: Option<View>,
     drawn: Option<Drawn>,
+    /// What came of the last thing the followed life decided, for the status line.
+    decided: Option<String>,
 }
 
 impl Panels {
@@ -65,6 +67,25 @@ impl Panels {
         }
     }
 
+    /// Puts on screen what the followed life has to decide: a moment before the page of the year.
+    /// The page keeps what is marked on it when it is the one already open, unless it is a `new` one.
+    fn show_waiting(&mut self, world: &World, new: bool) {
+        let Some(id) = world.campaign().and_then(|campaign| campaign.followed()) else {
+            return;
+        };
+        let moment = world.moment(id).is_some();
+        let showing = self.view.as_ref().is_some_and(|view| {
+            view.kind == Kind::Life && view.draft.card == moment && view.draft.year != moment
+        });
+        if showing && !new {
+            return;
+        }
+        let mut view = View::new(Kind::Life, world.person(id).town);
+        view.draft.card = moment;
+        view.draft.year = !moment;
+        self.view = Some(view);
+    }
+
     /// Follow a button or a key. An order runs on the world; an answer to the guide moves it on.
     pub fn press(&mut self, action: Action, sim: &mut Sim, game: &mut Game) {
         if let Action::Tour(step) = action {
@@ -88,6 +109,16 @@ impl Panels {
                     sim.founded();
                     game.founding = false;
                     game.tour = Some(tutorial::Stage::Welcome);
+                }
+                if let Command::Year(..) | Command::Answer(..) | Command::Delegate(_, _, true) =
+                    command
+                {
+                    // Decided: the next thing that waits, or back to the island.
+                    self.decided = view.notice.take().map(|(text, _)| text);
+                    self.view = None;
+                    if sim.world().waiting() {
+                        self.show_waiting(sim.world(), true);
+                    }
                 }
             }
             return;
@@ -125,6 +156,26 @@ pub fn farewell(
     panels.view = Some(View::new(Kind::Life, person.town));
 }
 
+/// Shows what the followed life has to decide when the days stop for it, and lets them go on once
+/// nothing waits. Closing the sheet decides nothing: the days stay stopped, and play brings it back.
+pub fn ask(
+    time: Res<Time<Real>>,
+    sim: Res<Sim>,
+    mut clock: ResMut<SimClock>,
+    mut panels: ResMut<Panels>,
+    mut game: ResMut<Game>,
+) {
+    if let Some(text) = panels.decided.take() {
+        game.tell(text, time.elapsed_secs_f64());
+        if !sim.world().waiting() {
+            clock.release();
+        }
+    }
+    if let Some(call) = clock.call.take() {
+        panels.show_waiting(sim.world(), call == Call::New);
+    }
+}
+
 /// When the followed person has a decision waiting, stop the days and show its card, as the
 /// macroquad game did. Putting it off ("Decidir luego", or closing the panel) asks again a week
 /// later.
@@ -143,6 +194,10 @@ pub fn offer_card(
         *offered = None;
         return;
     };
+    // What stops the days goes first; the card waits its turn.
+    if world.waiting() {
+        return;
+    }
     if world.card(id).is_none() {
         *offered = None;
         return;

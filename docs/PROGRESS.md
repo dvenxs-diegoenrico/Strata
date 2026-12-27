@@ -1,5 +1,162 @@
 # STRATA — progress log
 
+## El año lo planeas tú y la vida te pregunta (capa `choices`, apagada) (2026-12-27)
+
+Parte 1 de «un mundo, muchos asientos» (`docs/superpowers/specs/2026-12-27-one-world-many-seats-design.md`; plan en
+`docs/superpowers/plans/2026-12-27-shared-decisions-and-the-adult-year.md`).
+
+**Construido.** Con la capa `choices`, seguir a alguien es ocupar su asiento.
+- **El año** (`campaign/years.rs`, `data/people/years.json`): cada cumpleaños se abre una página con lo que dejó el año y los
+  días libres del siguiente (los que no debe a su edad, a su trabajo y a sus hijos pequeños). Lo que marcas llena semanas con
+  actividades que esa persona ya podía hacer; el resto, y las semanas de hambre o enfermedad, las decide su carácter. Los
+  residentes no planean: siguen igual.
+- **Los momentos** (`campaign/moments.rs`, `data/people/moments.json`): una tentación de robar (más probable con hambre o pobreza) y casarse. Tienta la misma tirada a
+  todos; el escrúpulo decide por los demás y tú por la vida que sigues. Un residente también puede avisar a quien iba a ser
+  robado, aplazar una boda o rechazarla. Se puede dejar un tipo de momento al carácter, una vez o siempre.
+- **En el juego**: `cargo strata jugar -- --decisiones`. Los días se paran en cada cumpleaños y en cada momento, a cualquier
+  velocidad; responder los pone otra vez en marcha.
+- **Guardado**: bandera extra 30 y órdenes 209-212; el bit 31 queda reservado para decir «sigue otra palabra de banderas».
+- **Medir**: `strata-report --juego --choices --live N` vive las mismas N vidas de los 16 a la muerte con cinco planes simples.
+
+**Medido: 60 vidas (semillas 1-4, `--live 16`) por plan.** Entre paréntesis, en cuántas vidas ese plan gana solo a los otros
+cuatro. «A la misma edad» compara cada vida a la mayor edad que alcanzaron sus cinco versiones (21 años de media: con que una
+muera joven, corta a las demás).
+
+| A la misma edad | Monedas | Habilidad | Rango | Hijos | Amistades | Ánimo % |
+|---|---|---|---|---|---|---|
+| Siempre estudiar | 2 432 (4) | **222 (39)** | 1,0 | 1,1 | 0,3 | 56 (3) |
+| Siempre trabajar | **4 209 (19)** | 173 (0) | 1,0 | 0,9 | 0,3 | 52 (0) |
+| Siempre la gente | 2 969 (10) | 175 (0) | 1,0 | 0,9 | 0,3 | **58 (21)** |
+| Equilibrado | 1 857 (4) | 203 (2) | 1,0 | 1,1 | 0,3 | 57 (7) |
+| Decide su carácter | 3 143 (12) | 176 (1) | 1,1 | 1,0 | 0,4 | 58 (5) |
+
+| Al final | Edad | Monedas | Habilidad | Rango | Hijos | Amistades | Ánimo % | Momentos |
+|---|---|---|---|---|---|---|---|---|
+| Siempre estudiar | 38,9 | 2 017 | 565 | 1,2 | 4,0 | 0,4 | 54 | 5,7 |
+| Siempre trabajar | 42,8 | 6 286 | 561 | 1,3 | 3,7 | 0,4 | 49 | 4,9 |
+| Siempre la gente | 41,9 | 5 031 | 589 | 1,3 | 3,7 | 0,5 | 58 | 5,9 |
+| Equilibrado | 40,8 | 3 373 | 570 | 1,1 | 3,6 | 0,4 | 56 | 6,0 |
+| Decide su carácter | 39,3 | 2 747 | 522 | 1,3 | 3,4 | 0,4 | 57 | 4,5 |
+
+**Lo que dice.** Ningún plan gana en todo, y tres cosas se notan: trabajar da dinero y quita ánimo, estudiar da habilidad
+(+26 %), la gente da ánimo. Pero **dos promesas de la página no se cumplen**: «Estar con la gente» no da amistades, y estudiar
+no hace subir de rango. Leído en el código, no medido aparte: siete de cada diez veces se busca al mismo vecino (el primero
+conocido que siga en el pueblo), así que las visitas de más casi nunca hacen un segundo amigo; y para ascender hace falta una
+plaza libre, no solo habilidad. Son reglas de antes de esta capa y no se han tocado: **decide Diego**.
+
+**La isla** (`strata-audit --seeds 24`, `all` contra `all,choices`, sin nadie en el asiento; medianas):
+
+| | `all` | con `choices` |
+|---|---|---|
+| Continuidad / motines / deposición / guerra civil / hambruna | 20 / 3 / 1 / 0 / 0 | 20 / 0 / 0 / 2 / 2 |
+| Población | 2 843 | 2 747 |
+| Muertes de hambre | 424 | 390 |
+| Motines | 16 | 12 |
+| Riqueza mediana / Gini | 1 772 / 539 ‰ | 1 771 / 543 ‰ |
+| Lectores | 421 ‰ | 367 ‰ |
+
+Con 24 semillas, diferencias de dos finales están dentro del azar; no hay señal de que la capa mueva la isla.
+
+**Decisiones.** (1) El momento de boda lo decide uno de los dos, al azar; si el otro ya dijo que no, no se te ofrece. (2) Con
+todo dejado al carácter la historia es idéntica a la de nadie en el asiento (hay prueba). (3) «Ir a la decisión» se para también
+en cumpleaños y momentos: antes los pasaba de largo.
+(4) Un año en el que no cabe nada que elegir (un niño muy pequeño, o seguir a alguien días antes de su cumpleaños) empieza solo.
+(5) Un robo o un aviso solo se achaca al hambre si se pasa hambre ese día; una boda, nunca.
+
+**Pendiente (menor).** Si dejas una página cerrada y empiezas otra partida, esta abre en pausa. En tableta no hay botón de
+seguir los días: tras cerrar la página hace falta teclado. Si enviudas y te casas en el mismo año, el resumen no cuenta la
+muerte del primer cónyuge.
+
+**Siguiente.** Lo que decida Diego sobre amistades y ascensos; después, parte 2 del diseño (personas). La capa sigue apagada en
+`GAME` y `ALL` hasta la parte 5.
+
+## El laboratorio se ve vivo y cuenta lo que pasa (2026-12-27, rama `strata/laboratorio`)
+
+**Por qué.** Diego probó la primera mesa en su iPad: funciona, pero no divierte. Las reglas no parecían cambiar nada, no se
+veía a las islas vivir distinto y el tiempo corría tanto que no se enteraba de nada.
+
+**Las reglas, medidas.** Tenía razón. En la semilla 42, con cuatro dados y 50 años, 5 de las 47 reglas no cambian nada
+(`later_eras`, `hamlets`, `charters`, `districts`, `empty_hamlets`) y muchas apenas se notan solas. Las preguntas escritas
+son ahora once y varias mueven más de una regla a la vez. Medianas a 50 años, isla de siempre: 1275 habitantes, 301 muertes
+de hambre y 11 motines.
+
+| Pregunta | Semilla 42 |
+| --- | --- |
+| Vida dura | 143 habitantes; en la semilla 7 la isla queda vacía |
+| Nadie ayudara a nadie | 90 motines, 234 muertos en guerras (46 en la de siempre) |
+| Que nunca falte nada | 1583 habitantes, 179 muertes de hambre |
+| Sin desastres | 1760 habitantes |
+| Sin epidemias | 1684 habitantes |
+| Sin oficios | 927 habitantes, 529 muertes de hambre |
+| Sin comercio | 1018 habitantes, 403 muertes de hambre |
+
+Las otras cuatro (cada pueblo solo, sin gobierno, en paz, sin inventos) se notan menos. «Más reglas» sigue teniendo todas las
+reglas sueltas, y las cinco que no llegan a actuar lo dicen. El crédito, la número 48, llegó de main después de medir: está en
+«Más reglas» para añadirlo, sin medir aquí.
+
+**Construido** (la simulación no cambia):
+- *El tiempo.* Pausa, Lento (medio minuto por año, el de entrada), Normal (12 s), Rápido (3 s) y Saltar. Diez, 25, 50 o 100 años.
+- *Las noticias* (`panels/lab/news.rs`). De los miles de sucesos de la crónica pasan los que cambian la vida de un pueblo:
+  guerras, rebeliones, motines, epidemias, crecidas, incendios, erupciones, hambre, pactos e inventos, y cuánto se separa la isla
+  de la de siempre. Con «Cámara: va a las noticias», ante algo grande la cámara va al pueblo, en las dos islas a la vez, lo
+  enseña ocho segundos y vuelve.
+- *Los pueblos* (`apps/bevy/src/lab/`). Todas las islas, o el mismo pueblo de cerca en la de siempre y en la de la pregunta. Casas
+  según los habitantes, tumbas según los muertos, campos en su estación, humo en las chimeneas; gente que trabaja, pide pan,
+  marcha a la guerra o se junta tras las barricadas; barcos según las salidas del último mes. De lejos, un letrero dice qué le
+  pasa a cada pueblo. Las figuras son las del juego, simplificadas (`coarse`) y compartidas (`library`).
+- Sin brillos, nubes ni niebla sobre la mesa (`HdLook::weather`): a esa escala tapaban las islas.
+
+**Para mirarlo sin jugar.** `--laboratorio preguntas[:pueblo[:año]]`: `1:0:4` es el primer pueblo en el año 4 y `1::2`, las
+islas enteras en el año 2.
+
+**Preguntas abiertas.** Sin medir en un iPad. Los barcos salen de la costa más cercana cuando el pueblo no tiene puerto a la
+puerta. Los barcos y la gente son una muestra: no hay una figura por habitante.
+
+## El laboratorio en la pantalla: preguntas, islas gemelas y veredictos (2026-12-26, rama `strata/laboratorio`)
+
+**Por qué.** Diego quiere vivir, gobernar y mirar la isla y, además, un laboratorio para hacer vivir varios mundos con reglas
+distintas; pidió empezar por el laboratorio. Cada experimento lleva de una a cinco preguntas, y cada pregunta puede dar
+más de un veredicto.
+
+**Construido.**
+- *Menú → Laboratorio.* Doce preguntas escritas («¿Y si no hubiera comercio?») y, en «Más reglas», una por cada una de las
+  47 reglas de `lab::LAYERS`: se quita la que el juego tiene, se añade la que no. Se elige la isla (semilla) y 25, 50 o 100 años.
+- *La mesa* (`apps/bevy/src/lab/`). Una isla con las reglas de siempre y una por pregunta, seis como mucho, viven a la vez
+  sobre el mar, en el mismo año. Son las islas del juego (`World::new_seeded_campaign`), no el mapa viejo del Lab, en
+  maqueta: unos 9 mil triángulos en vez de los tres millones de la isla jugable. Las casas siguen a los habitantes y una
+  bandera marca guerra o rebelión (roja), epidemia (morada), crecida (azul) o fuego (negra).
+- *Los veredictos.* Tres por pregunta, sobre medidas fijadas de antemano para no elegir después la más llamativa. Cada isla
+  se repite tres veces más con la misma tierra y los mismos fundadores y otros dados (`lab::trial`, `Trial::dice`). El
+  veredicto compara la isla mediana de cada lado y cuenta cuántas de las 70 maneras de repartir las ocho islas en dos
+  grupos quedarían igual de lejos: eso es lo que la suerte haría sola. Hasta 6 de cada 100 es un veredicto claro, hasta 20 un «quizá».
+- *Vivir en una isla.* Cualquiera de la mesa pasa a ser la partida, desde el día en que está; se guarda y se carga con su
+  regla. La mesa espera por si se quiere volver. Si hay una partida abierta pregunta antes.
+- *Dedos* (`touch.rs`). El juego solo leía el ratón: en una tableta un dedo no hacía nada. Ahora un dedo pulsa y gira la
+  vista, y dos la acercan o la deslizan. Vale para todo el juego.
+
+**Cómo corre.** La mesa vive en rebanadas de cada fotograma (con hilos en escritorio). Las repeticiones van aparte: hilos en
+escritorio y, en el navegador, hasta cuatro trabajadores web con la simulación sola (`apps/lab-worker`, `taller.js`,
+`taller.wasm`, 1,6 MB). Sin trabajadores, las vive el juego al acabar la mesa. En la web la simulación se compila ahora por
+velocidad (`opt-level = 3` solo para `strata-sim`).
+
+**Medido.** Cinco preguntas y 50 años son 24 islas: 41 s en WebAssembly con Node y cuatro núcleos, sin dibujar; el fotograma
+más largo, 52 ms. Con 100 años, 272 s (con otras tareas compitiendo por los núcleos). Los números salen iguales en escritorio, con trabajadores y sin ellos. Repartiendo al azar islas sin
+ningún cambio (120 repartos en dos semillas, nueve medidas), un 5,6 % da «claro»: lo que promete el umbral. Con quince
+veredictos en pantalla, uno puede ser suerte.
+
+**Corregido (27 dic).** Las islas de otros dados guardaban el pronóstico de lluvia del primer año sacado con los dados de la
+semilla, y el año llegaba distinto. Al cambiar los dados el pronóstico se saca otra vez. Las lecturas de 25 años con los
+dados 0 a 3 de la semilla 42 salen iguales antes y después; en depuración, la comprobación del tiempo detenía la isla y la prueba de la
+vista fallaba en CI (CI corre las de la vista en depuración). La simulación va optimizada también en depuración, con sus
+comprobaciones.
+
+**Sin cambios en las partidas.** `World` y su campaña ahora se pueden copiar (`Clone`); ninguna regla ni bandera cambia.
+
+**Preguntas abiertas.** Sin probar en un iPad ni con una GPU de navegador. En 50 años «una aldea
+podría hacerse pueblo» no llegó a actuar en las semillas 42 y 7: el veredicto lo dice y la tarjeta recomienda 100 años. Las muertes son totales, no por habitante. No hay titulares por década ni se pueden cambiar varias reglas en una isla.
+
+**Siguiente.** Que Diego lo pruebe. Vivir, gobernar y mirar se diseñan aparte, en su propia rama.
+
 ## El crédito tiene antes y después: favores, tarjas, contratos y banca (capa `credit`) (2026-12-27)
 
 **Por qué.** Diego: «hay que considerar oficios, obras, estudios, la evolución de la sociedad, y cómo funcionaba esto antes

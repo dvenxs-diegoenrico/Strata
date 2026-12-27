@@ -157,6 +157,16 @@ impl Orders {
             POSITO_ORDER_TAG => world.open_posito(target)?,
             MINT_ORDER_TAG => world.order_mint(target)?,
             CHARTER_ORDER_TAG => world.grant_charter(target)?,
+            LEAN_TAG => world.lean(target >> 7, target >> 1 & 63, target & 1 == 1)?,
+            BEGIN_TAG => world.begin_year(target)?,
+            ANSWER_TAG => {
+                let option = Some(target & 7).filter(|&option| option != BY_CHARACTER);
+                world.answer(target >> 3, option)?;
+            }
+            DELEGATE_TAG => {
+                let kind = crate::campaign::MomentKind::ALL[target >> 1 & 1];
+                world.delegate(target >> 2, kind, target & 1 == 1)?;
+            }
             12 if version >= CAREER_RULESET => world.choose_track(target >> 3, target & 7)?,
             LAND_CAREER_TAG if land && !offices => world.choose_track(target >> 4, target & 15)?,
             OFFICE_CAREER_TAG if offices => world.choose_track(target >> 5, target & 31)?,

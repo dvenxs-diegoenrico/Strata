@@ -12,6 +12,7 @@ pub mod demo_world;
 pub use demo_world::campaign;
 pub mod hash;
 pub mod lab;
+pub mod lives;
 pub mod market;
 pub mod replay;
 pub mod reports;

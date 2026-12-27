@@ -18,7 +18,7 @@ Parts 2 to 5 (people, childhood, work and the other surprises, the Life screen a
 - All of `CLAUDE.md`, above all: old saves replay identically; coin conserved; named streams; no iteration over unordered
   collections; only `+ - * /` and `sqrt` on floats; content in `data/`; files under 400 lines; Spanish UI; no `unwrap` on player input.
 - `choices` is **off** in `CampaignOptions::GAME` and in `ALL` until part 5 has measured it.
-- Save: layout-2 extra flag bit **30** (29 belongs to the credit branch). Check `replay/format2.rs` on main first and take
+- Save: layout-2 extra flag bit **30** (29 is `credit`). Check `replay/format2.rs` on main first and take
   the next free bit if it is gone. Bit 31 stays unused, reserved in a comment to mean "another flag word follows".
 - Command tags: 209 leaning, 210 answer, 211 begin the year, 212 leave to character. Check they are free on main.
 - The seat is `Campaign::followed()`. Only with `choices` on does following mean holding a seat.

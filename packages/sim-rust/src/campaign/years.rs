@@ -1,149 +1,75 @@
-//! The year plan of the followed life (`choices` rules): a page of leanings, each costing some of
-//! the weeks that life has free. What a leaning does is what its activity already does, so the
-//! page offers only what any resident of that age, home and town could do by themselves.
-use super::{
-    people::is_neighbour,
-    rules::{life, verbs, STAGES},
-    *,
-};
-use serde::Deserialize;
-use std::sync::OnceLock;
+//! The year of a life (`data/people/years.json`, option `choices`). Each birthday the followed
+//! person gets a page: the free weeks of the year ahead and the leanings that can fill them. A
+//! leaning is a weekly activity the person could pick anyway, so it feeds the rules that exist and
+//! adds none of its own. The rest of the weeks, and every week of anyone else, are decided by
+//! character (`people.rs`).
+//!
+//! The page is a pure function of the state. The year is not a state of the world: opening it
+//! changes no person, coin, event or roll.
+use super::{rules::verbs, *};
 
-const DAYS_PER_WEEK_OF_PLAN: u32 = 7;
+mod page;
+mod rules;
+#[cfg(test)]
+mod tests;
+pub use page::{LeaningOption, YearPage, NO_DAYS};
+use rules::rules;
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct RawYears {
-    year_weeks: u32,
-    min_free_weeks: u32,
-    owed_weeks: BTreeMap<String, u32>,
-    small_child: SmallChild,
-    rival_opinion: i8,
-    leanings: Vec<RawLeaning>,
-}
+/// Weekly turns in a year.
+const YEAR_TURNS: u32 = 48;
+/// One leaning per activity at most, so a pick fits in the save (`replay.rs`).
+const LEANINGS: usize = Activity::ALL.len();
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct SmallChild {
-    under_age: u32,
-    weeks: u32,
-    max_weeks: u32,
-}
-
-#[derive(Deserialize)]
-struct RawLeaning {
-    activity: String,
-    weeks: u32,
-    label: String,
-    gives: String,
-    #[serde(default)]
-    costs: String,
-}
-
-struct Leaning {
-    activity: Activity,
-    weeks: u32,
-    label: &'static str,
-    gives: &'static str,
-    costs: &'static str,
-}
-
-struct Years {
-    year_weeks: u32,
-    min_free_weeks: u32,
-    owed_weeks: [u32; STAGES.len()],
-    small_child: SmallChild,
-    rival_opinion: i8,
-    /// A leaning's position here is its id.
-    leanings: Vec<Leaning>,
-}
-
-fn leak(text: String) -> &'static str {
-    // Rules tables live for the whole run, like every other data table.
-    Box::leak(text.into_boxed_str())
-}
-
-fn years() -> &'static Years {
-    static YEARS: OnceLock<Years> = OnceLock::new();
-    YEARS.get_or_init(|| {
-        let raw: RawYears =
-            serde_json::from_str(include_str!("../../../../data/people/years.json"))
-                .expect("Strata year data");
-        let owed_weeks = STAGES.map(|stage| *raw.owed_weeks.get(stage).expect("owed weeks"));
-        assert!(
-            owed_weeks.iter().all(|&weeks| weeks <= raw.year_weeks),
-            "a stage owes no more than the year"
-        );
-        for (index, row) in raw.leanings.iter().enumerate() {
-            assert!(
-                (1..=raw.year_weeks).contains(&row.weeks),
-                "a leaning fits in the year"
-            );
-            assert!(
-                !row.label.is_empty() && !row.gives.is_empty(),
-                "a leaning says what it is and gives"
-            );
-            assert!(
-                raw.leanings[..index]
-                    .iter()
-                    .all(|other| other.activity != row.activity),
-                "one leaning per activity"
-            );
-        }
-        Years {
-            year_weeks: raw.year_weeks,
-            min_free_weeks: raw.min_free_weeks,
-            owed_weeks,
-            small_child: raw.small_child,
-            rival_opinion: raw.rival_opinion,
-            leanings: raw
-                .leanings
-                .into_iter()
-                .map(|row| Leaning {
-                    activity: Activity::ALL
-                        .into_iter()
-                        .find(|activity| activity.key() == row.activity)
-                        .expect("a leaning names an activity"),
-                    weeks: row.weeks,
-                    label: leak(row.label),
-                    gives: leak(row.gives),
-                    costs: leak(row.costs),
-                })
-                .collect(),
-        }
-    })
-}
-
-/// One row of the page. `index` names the leaning, whatever rows this age is shown.
+/// The year the followed person is living.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LeaningOption {
-    pub index: usize,
-    pub label: &'static str,
-    pub gives: &'static str,
-    pub costs: &'static str,
-    pub days: u32,
-    pub chosen: bool,
-    /// Why it cannot be taken up right now.
-    pub blocked: Option<&'static str>,
+pub(super) struct Year {
+    person: usize,
+    /// The day of the next birthday, or of the end of the game.
+    end: u32,
+    free: u32,
+    begun: bool,
+    chosen: [bool; LEANINGS],
+    /// Weeks of each leaning still to come, and already lived.
+    ahead: [u32; LEANINGS],
+    lived: [u32; LEANINGS],
+    /// Planned weeks and turns left when the plan last changed: they are spread evenly by adding
+    /// the first to `credit` each turn and taking a week each time it reaches the second.
+    pace: [u32; 2],
+    credit: u32,
+    start: Start,
+    /// It began on a birthday, not when the player took up this life halfway.
+    whole: bool,
+    last_year: Vec<String>,
+    last_whole: bool,
 }
 
+/// How the year began, to tell at its end what changed, and the bad weeks counted since.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct YearPage {
-    pub person: usize,
-    pub age: u32,
-    pub free_days: u32,
-    pub left_days: u32,
-    pub last_year: Vec<String>,
-    pub options: Vec<LeaningOption>,
-    pub begun: bool,
+struct Start {
+    coins: u64,
+    skill: Option<u16>,
+    events: usize,
+    hungry: u32,
+    ill: u32,
+}
+
+impl Year {
+    fn set_pace(&mut self, turns: u32) {
+        self.pace = [self.ahead.iter().sum(), turns];
+        self.credit = 0;
+    }
 }
 
 impl Campaign {
-    /// Weeks of the year not already owed to the stage of life and to small children. The
-    /// character still decides how to spend the owed ones.
+    /// Weekly turns of `person` after today and up to the day `end`.
+    fn turns_until(&self, person: usize, end: u32) -> u32 {
+        let offset = self.lives[person].offset;
+        let past = |day: u32| (day + DAYS_PER_WEEK - offset) / DAYS_PER_WEEK;
+        past(end) - past(self.day)
+    }
+
     fn free_weeks(&self, world: &World, person: usize) -> u32 {
-        let rules = years();
-        let age = world.people[person].age(world.month);
+        let rules = rules();
         let small = self.lives[person]
             .children
             .iter()
@@ -152,200 +78,272 @@ impl Campaign {
                 child.died.is_none() && child.age(world.month) < rules.small_child.under_age
             })
             .count() as u32;
-        let owed = rules.owed_weeks[life().stage(age)]
-            + (small * rules.small_child.weeks).min(rules.small_child.max_weeks);
-        rules
-            .year_weeks
-            .saturating_sub(owed)
-            .max(rules.min_free_weeks)
+        let stage = life().stage(world.people[person].age(world.month));
+        let owed = rules.owed_weeks.of(stage)
+            + (small * rules.small_child.weeks).min(rules.small_child.most);
+        YEAR_TURNS.saturating_sub(owed).max(rules.least_free_weeks)
     }
 
-    /// Whether this person could do it at all today, apart from the time it takes.
-    fn hindrance(&self, world: &World, person: usize, activity: Activity) -> Option<&'static str> {
-        let home = self.lives[person].household;
-        if verbs()[activity as usize].unaffordable(self.homes[home].coins) {
-            return Some("En casa no alcanza el dinero.");
-        }
-        let rival = |&(peer, opinion): &(usize, i8)| {
-            opinion <= years().rival_opinion
-                && is_neighbour(
-                    &world.people,
-                    &self.lives,
-                    peer,
-                    world.people[person].town,
-                    home,
-                )
-        };
-        (activity == Activity::Quarrel && !self.lives[person].opinions.iter().any(rival))
-            .then_some("No tienes rivales.")
-    }
-
-    /// The page of a living person who has `chosen` these leanings.
-    fn page(&self, world: &World, person: usize, chosen: &[usize]) -> YearPage {
-        let rules = years();
-        let age = world.people[person].age(world.month);
-        let stage = life().stage(age);
-        let free = self.free_weeks(world, person);
-        let planned: u32 = chosen
-            .iter()
-            .filter_map(|&index| rules.leanings.get(index))
-            .map(|leaning| leaning.weeks)
-            .sum();
-        let left = free.saturating_sub(planned);
-        let options = rules
-            .leanings
-            .iter()
-            .enumerate()
-            .filter(|(_, leaning)| verbs()[leaning.activity as usize].allows(stage))
-            .map(|(index, leaning)| {
-                let taken = chosen.contains(&index);
-                LeaningOption {
-                    index,
-                    label: leaning.label,
-                    gives: leaning.gives,
-                    costs: leaning.costs,
-                    days: leaning.weeks * DAYS_PER_WEEK_OF_PLAN,
-                    chosen: taken,
-                    // A chosen row can always be put down again.
-                    blocked: if taken {
-                        None
-                    } else {
-                        self.hindrance(world, person, leaning.activity)
-                            .or((leaning.weeks > left).then_some("No te quedan días."))
-                    },
-                }
-            })
-            .collect();
-        YearPage {
+    fn open_year(&mut self, world: &World, person: usize, last: (Vec<String>, bool)) {
+        let since = (world.month as i32 - world.people[person].born).rem_euclid(12) as u32;
+        let end = ((world.month + 12 - since) * DAYS_PER_MONTH).min(self.end_day());
+        let turns = self.turns_until(person, end);
+        // A year taken up halfway has its share of the free weeks.
+        let free = (self.free_weeks(world, person) * turns).div_ceil(YEAR_TURNS);
+        // A year with no room for anything the player could pick begins on its own.
+        let stage = life().stage(world.people[person].age(world.month));
+        let room = rules().leanings.iter().any(|leaning| {
+            leaning.weeks <= free.min(turns) && verbs()[leaning.activity() as usize].allows(stage)
+        });
+        self.year = Some(Box::new(Year {
             person,
-            age,
-            free_days: free * DAYS_PER_WEEK_OF_PLAN,
-            left_days: left * DAYS_PER_WEEK_OF_PLAN,
-            last_year: Vec::new(),
-            options,
-            begun: false,
+            end,
+            free,
+            begun: !room,
+            chosen: [false; LEANINGS],
+            ahead: [0; LEANINGS],
+            lived: [0; LEANINGS],
+            pace: [0; 2],
+            credit: 0,
+            start: Start {
+                coins: self.homes[self.lives[person].household].coins,
+                skill: self.jobs.get(&person).map(|job| job.skill),
+                events: self.events.len(),
+                hungry: 0,
+                ill: 0,
+            },
+            whole: since == 0 && self.day.is_multiple_of(DAYS_PER_MONTH),
+            last_year: last.0,
+            last_whole: last.1,
+        }));
+    }
+
+    /// The player takes up `person`'s life: whatever was planned for another is dropped.
+    pub(super) fn first_year(&mut self, world: &World, person: usize) {
+        if self.choices_on {
+            self.open_year(world, person, (Vec::new(), true));
+        }
+    }
+
+    /// The end of a day: a birthday closes the year and opens the page of the next.
+    pub(super) fn turn_year(&mut self, world: &World) {
+        let Some(year) = &self.year else { return };
+        let (person, end) = (year.person, year.end);
+        if world.people[person].died.is_some() {
+            self.year = None;
+        } else if self.day >= end {
+            let (lived, lost): (u32, u32) = (year.lived.iter().sum(), year.ahead.iter().sum());
+            self.moments.totals.planned_weeks += lived + lost;
+            self.moments.totals.lost_weeks += lost;
+            let told = (self.year_told(world, year), year.whole);
+            self.open_year(world, person, told);
+        }
+    }
+
+    /// What this person's plan does with their weekly turn, if it is a planned one. A week of
+    /// hunger or illness, or one already ordered (`busy`), yields: it is made up later while turns
+    /// remain.
+    pub(super) fn planned(&mut self, world: &World, person: usize, busy: bool) -> Option<Activity> {
+        let mut year = self.year.take_if(|year| year.person == person)?;
+        let (hungry, ill) = {
+            let life = &self.lives[person];
+            (life.hunger > 0, life.condition.is_some())
+        };
+        year.start.hungry += u32::from(hungry);
+        year.start.ill += u32::from(ill);
+        let mut taken = None;
+        if year.begun {
+            year.credit += year.pace[0];
+            if year.credit >= year.pace[1] && !(busy || hungry || ill) {
+                let stage = life().stage(world.people[person].age(world.month));
+                let next = (0..LEANINGS)
+                    .filter(|&index| {
+                        let activity = rules().leanings[index].activity();
+                        year.ahead[index] > 0
+                            && verbs()[activity as usize].allows(stage)
+                            && self.out_of_reach(world, person, activity).is_none()
+                    })
+                    .max_by_key(|&index| (year.ahead[index], std::cmp::Reverse(index)));
+                if let Some(index) = next {
+                    year.credit -= year.pace[1];
+                    year.ahead[index] -= 1;
+                    year.lived[index] += 1;
+                    taken = Some(rules().leanings[index].activity());
+                }
+            }
+        }
+        self.year = Some(year);
+        taken
+    }
+
+    pub(super) fn room_for_order(&self) -> Result<(), &'static str> {
+        if self.inputs.len() >= MAX_INPUTS {
+            return Err("Se alcanzó el límite de órdenes de la partida.");
+        }
+        Ok(())
+    }
+
+    /// Checks that the player holds this year and may give one more order.
+    fn held_year(&self, person: usize) -> Result<&Year, &'static str> {
+        self.room_for_order()?;
+        self.year
+            .as_deref()
+            .filter(|year| year.person == person)
+            .ok_or("No llevas la vida de esta persona.")
+    }
+
+    fn lean(
+        &mut self,
+        world: &World,
+        person: usize,
+        leaning: usize,
+        on: bool,
+    ) -> Result<(), &'static str> {
+        self.held_year(person)?;
+        let page = self
+            .year_page(world, person)
+            .ok_or("Esta persona ya falleció.")?;
+        let option = page
+            .options
+            .iter()
+            .find(|option| option.index == leaning)
+            .ok_or("A esta edad no puede hacer eso.")?;
+        if option.chosen == on {
+            return Err("Tu año ya está así.");
+        }
+        if let Some(reason) = option.blocked {
+            return Err(reason);
+        }
+        let mut year = self.year.take().expect("checked above");
+        year.chosen[leaning] = on;
+        year.ahead[leaning] = if on {
+            rules().leanings[leaning].weeks
+        } else {
+            0
+        };
+        year.set_pace(self.turns_until(person, year.end));
+        self.year = Some(year);
+        self.inputs.push(Input::Lean {
+            tick: self.day * HOURS_PER_DAY,
+            person,
+            leaning: leaning as u8,
+            on,
+        });
+        Ok(())
+    }
+
+    fn begin_year(&mut self, person: usize) -> Result<(), &'static str> {
+        if self.held_year(person)?.begun {
+            return Err("Este año ya empezó.");
+        }
+        let mut year = self.year.take().expect("checked above");
+        year.begun = true;
+        year.set_pace(self.turns_until(person, year.end));
+        self.year = Some(year);
+        self.inputs.push(Input::Begin {
+            tick: self.day * HOURS_PER_DAY,
+            person,
+        });
+        Ok(())
+    }
+
+    /// Weeks that can still be given away: free ones not taken, and never more than are to come.
+    fn weeks_left(&self, year: &Year) -> u32 {
+        let ahead: u32 = year.ahead.iter().sum();
+        let lived: u32 = year.lived.iter().sum();
+        year.free.saturating_sub(ahead + lived).min(
+            self.turns_until(year.person, year.end)
+                .saturating_sub(ahead),
+        )
+    }
+
+    /// Someone of another home in town who thinks as badly of `person` as a rival does, or whom
+    /// `person` holds for one: the worst, ties to the lowest id.
+    pub(super) fn rival(&self, world: &World, person: usize) -> Option<usize> {
+        let mine = &self.lives[person];
+        let of = |from: &Life, to: usize| {
+            from.opinions
+                .iter()
+                .find(|(peer, _)| *peer == to)
+                .map_or(0, |(_, opinion)| *opinion)
+        };
+        world
+            .living
+            .iter()
+            .copied()
+            .filter(|&id| {
+                world.people[id].town == world.people[person].town
+                    && self.lives[id].household != mine.household
+            })
+            .map(|id| (of(&self.lives[id], person).min(of(mine, id)), id))
+            .filter(|(opinion, _)| *opinion <= rules().rival_opinion)
+            .min()
+            .map(|(_, id)| id)
+    }
+
+    /// Why this person cannot do this now, whatever the days left.
+    fn out_of_reach(
+        &self,
+        world: &World,
+        person: usize,
+        activity: Activity,
+    ) -> Option<&'static str> {
+        let reserve = verbs()[activity as usize].reserve;
+        if reserve > 0 && self.homes[self.lives[person].household].coins <= reserve {
+            Some("En casa no alcanza el dinero.")
+        } else if activity == Activity::Quarrel && self.rival(world, person).is_none() {
+            Some("No tienes rivales.")
+        } else {
+            None
         }
     }
 }
 
 impl World {
-    /// The year's page of the followed life. Nobody else has one.
+    /// The page of the year of the followed person; `None` for anyone else, for the dead, without
+    /// the `choices` layer and once the game is over.
     pub fn year_page(&self, person: usize) -> Option<YearPage> {
-        let campaign = self.campaign.as_ref()?;
-        if !campaign.choices_on
-            || self.finished()
-            || campaign.followed() != Some(person)
-            || self.people.get(person)?.died.is_some()
-        {
+        if self.finished() {
             return None;
         }
-        Some(campaign.page(self, person, &[]))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::campaign::{CampaignOptions, Difficulty};
-
-    /// A followed adult of a fresh island, with the layer on.
-    fn followed() -> (World, usize) {
-        let options = CampaignOptions {
-            choices: true,
-            ..CampaignOptions::GAME
-        };
-        let mut world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, options);
-        world.advance_day();
-        let person = world
-            .living
-            .iter()
-            .copied()
-            .find(|&id| (30..50).contains(&world.people[id].age(world.month)))
-            .expect("an adult");
-        world.follow(person).unwrap();
-        (world, person)
+        self.campaign.as_ref()?.year_page(self, person)
     }
 
-    fn reason(page: &YearPage, label: &str) -> Option<&'static str> {
-        let option = page.options.iter().find(|option| option.label == label);
-        option.expect("listed").blocked
+    /// Adds a leaning to the year of the followed person, or takes it out and gives back the weeks
+    /// not lived yet. A command, so it is replayed.
+    pub fn lean(&mut self, person: usize, leaning: usize, on: bool) -> Result<(), &'static str> {
+        self.seat_order(|campaign, world| campaign.lean(world, person, leaning, on))
     }
 
-    #[test]
-    fn the_page_never_offers_more_than_the_home_can_pay() {
-        let (mut world, person) = followed();
-        let campaign = world.campaign.as_mut().unwrap();
-        let home = campaign.lives[person].household;
-        for (coins, help, treat) in [(100, true, true), (150, false, true), (151, false, false)] {
-            world.campaign.as_mut().unwrap().homes[home].coins = coins;
-            let page = world.year_page(person).unwrap();
-            let poor = Some("En casa no alcanza el dinero.");
-            assert_eq!(reason(&page, "Echar una mano"), poor.filter(|_| help));
-            assert_eq!(reason(&page, "Darse un gusto"), poor.filter(|_| treat));
+    /// The year begins as it was planned; with nothing picked, character decides it all.
+    pub fn begin_year(&mut self, person: usize) -> Result<(), &'static str> {
+        self.seat_order(|campaign, _| campaign.begin_year(person))
+    }
+
+    /// Whether the followed person has a year waiting to begin: their first, or a birthday passed.
+    pub fn year_due(&self, person: usize) -> bool {
+        self.alive(person)
+            && !self.finished()
+            && self
+                .campaign()
+                .and_then(|campaign| campaign.year.as_ref())
+                .is_some_and(|year| year.person == person && !year.begun)
+    }
+
+    /// Runs an order of the followed life, which needs the world beside the campaign.
+    pub(super) fn seat_order(
+        &mut self,
+        order: impl FnOnce(&mut Campaign, &mut World) -> Result<(), &'static str>,
+    ) -> Result<(), &'static str> {
+        if self.finished() {
+            return Err("La partida terminó.");
         }
-    }
-
-    #[test]
-    fn standing_up_to_a_rival_needs_a_living_rival_in_town() {
-        let (mut world, person) = followed();
-        let town = world.people[person].town;
-        let campaign = world.campaign.as_mut().unwrap();
-        let home = campaign.lives[person].household;
-        let peer = world
-            .living
-            .iter()
-            .copied()
-            .find(|&id| world.people[id].town == town && campaign.lives[id].household != home)
-            .expect("a neighbour");
-        for (opinion, blocked) in [(-49, Some("No tienes rivales.")), (-50, None)] {
-            world.campaign.as_mut().unwrap().lives[person].opinions = vec![(peer, opinion)];
-            let page = world.year_page(person).unwrap();
-            assert_eq!(reason(&page, "Plantar cara a un rival"), blocked);
-        }
-    }
-
-    #[test]
-    fn small_children_never_take_more_than_nine_weeks() {
-        let (mut world, person) = followed();
-        let small: Vec<usize> = world
-            .living
-            .iter()
-            .copied()
-            .filter(|&id| world.people[id].age(world.month) < 5)
-            .take(5)
-            .collect();
-        assert_eq!(small.len(), 5);
-        for (children, weeks) in [(2, 12), (3, 9), (5, 9)] {
-            world.campaign.as_mut().unwrap().lives[person].children = small[..children].to_vec();
-            let page = world.year_page(person).unwrap();
-            assert_eq!(page.free_days, weeks * 7, "{children} small children");
-        }
-    }
-
-    #[test]
-    fn there_is_no_page_once_the_game_is_over() {
-        let (mut world, person) = followed();
-        world.month = world.end_month();
-        assert!(world.finished() && world.people[person].died.is_none());
-        assert!(world.year_page(person).is_none());
-    }
-
-    #[test]
-    fn a_chosen_leaning_takes_its_weeks_from_the_rest() {
-        let (world, person) = followed();
-        let campaign = world.campaign().unwrap();
-        let open = world.year_page(person).unwrap();
-        let labor = open.options.iter().find(|o| o.label == "Trabajar más");
-        let labor = labor.expect("listed").index;
-        let page = campaign.page(&world, person, &[labor]);
-        assert_eq!(page.left_days, page.free_days - 12 * 7);
-        assert!(page.options.iter().all(|o| o.chosen == (o.index == labor)));
-        assert_eq!(reason(&page, "Trabajar más"), None, "it can be put down");
-        for option in page.options.iter().filter(|o| !o.chosen) {
-            if option.days > page.left_days {
-                assert!(option.blocked.is_some(), "{}", option.label);
-            }
-        }
-        assert_eq!(reason(&page, "Estudiar"), Some("No te quedan días."));
+        let mut campaign = self
+            .campaign
+            .take()
+            .ok_or("Esta partida usa las reglas mensuales.")?;
+        let result = order(&mut campaign, self);
+        self.campaign = Some(campaign);
+        result
     }
 }

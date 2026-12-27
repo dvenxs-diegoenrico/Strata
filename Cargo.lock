@@ -4760,6 +4760,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "strata-lab-worker"
+version = "0.1.0"
+dependencies = [
+ "strata-sim",
+]
+
+[[package]]
 name = "strata-panels"
 version = "0.1.0"
 dependencies = [

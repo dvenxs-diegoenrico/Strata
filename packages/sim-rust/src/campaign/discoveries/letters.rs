@@ -162,7 +162,7 @@ pub(super) fn compile_ladder(
 }
 
 /// Who reads, and the highest literacy milestone each town has announced.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(super) struct Literacy {
     readers: BTreeSet<usize>,
     milestone: [usize; MAX_TOWNS],

@@ -111,6 +111,10 @@ pub struct HdLook {
     /// Whether surfaces show what they are made of even with the pass off: the model catalog
     /// is judged without blur, fog or cloud shade, but with its materials.
     pub finishes: bool,
+    /// Whether the sun glints on the water, clouds shade it and mist drifts by. On the table of
+    /// the lab a glint is as big as a person and a cloud hides half an island, so it does
+    /// without them.
+    pub weather: bool,
 }
 
 impl Default for HdLook {
@@ -118,6 +122,7 @@ impl Default for HdLook {
         Self {
             enabled: true,
             finishes: true,
+            weather: true,
         }
     }
 }
@@ -214,6 +219,11 @@ fn update_effects(
         (Vec4::new(0.0, 0.0, 0.0, FX.w), SURFACE)
     } else {
         (Vec4::ZERO, Vec3::ZERO)
+    };
+    let fx = if look.weather {
+        fx
+    } else {
+        Vec4::new(0.0, 0.0, 0.0, fx.w)
     };
     let stale: Vec<_> = materials
         .iter()

@@ -140,7 +140,7 @@ fn moved(amount: u32, level: i32, swing: i32) -> u32 {
 }
 
 /// The layer's state (`Campaign::diet`). Every question returns its input with the layer off.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(super) struct Diet {
     on: bool,
     /// By person id.
