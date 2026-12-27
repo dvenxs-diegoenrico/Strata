@@ -2,6 +2,7 @@
 //! read from the simulation and laid out as a [`Sheet`] that any front end can draw, plus what both
 //! games share around them: the player's orders, the start menu, the first-game guide and the save
 //! file. The panels only read the world; an order changes it through [`View::run`].
+pub mod alerts;
 pub mod card;
 pub mod census;
 pub mod chronicle;

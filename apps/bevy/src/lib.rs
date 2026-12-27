@@ -45,6 +45,7 @@ pub mod sun;
 pub mod surface;
 pub mod touch;
 pub mod wardrobe;
+pub mod warnings;
 pub mod wild;
 pub mod woods;
 pub mod yard;
@@ -85,7 +86,7 @@ impl Plugin for StrataPlugin {
         let palette = Palette::load().expect("the palette in data/art is valid");
         let atlas = Atlas::load().expect("the packed pixel art in assets/packed is valid");
         let folk = people::Folk::new(people::Drawings::load(&atlas, &palette));
-        app.add_plugins(sun::SunPlugin)
+        app.add_plugins((sun::SunPlugin, warnings::WarningsPlugin))
             .insert_resource(ClearColor(color(palette.ink)))
             .insert_resource(GroundArt {
                 atlas: Arc::new(atlas),
@@ -110,6 +111,8 @@ impl Plugin for StrataPlugin {
                             .run_if(panels::not_typing),
                         panels::panel_keys,
                         game::title_keys,
+                        // Before the rest: a press on a warning is not one on the island behind.
+                        warnings::press_warning,
                         panels::panel_clicks,
                         plan::pick_tile,
                         plan::hold_founding,
