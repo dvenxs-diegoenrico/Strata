@@ -34,8 +34,8 @@ cambia el azar solo; la diferencia es semilla a semilla contra `all`, con su err
 
 **Lo que dice.** Los brazos solos no mueven la isla. Los cargos sí, un poco: un 6 % menos de gente, porque nace menos y no porque muera
 más, con más protestas, más motines y hogares algo más ricos. El precio del pan no se distingue: el máximo es 68 en todas las
-partidas, con capas o sin ellas. Por eso **las dos capas siguen apagadas** fuera de `--gobierno`: **decide Diego** si ese 6 % es el
-precio de que gobiernen personas o hay que ajustar más.
+partidas, con capas o sin ellas. Diego dio por bueno ese 6 % (2026-12-27): es el precio
+de que gobiernen personas y no se ajusta más. Las dos capas siguen apagadas fuera de `--gobierno`.
 
 **Lo que se corrigió al medir** (los números de la tabla son de después):
 - La paga de un cargo era de 24 días de pan al mes: los seis cargos se comían el gravamen entero (semilla 42, 60 años: limosnas de
