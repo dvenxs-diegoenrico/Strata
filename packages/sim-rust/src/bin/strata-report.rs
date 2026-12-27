@@ -235,6 +235,9 @@ fn options() -> Result<Option<Options>, String> {
                 options.diseases |= game.diseases;
                 options.climate |= game.climate;
                 options.diet |= game.diet;
+                options.credit |= game.credit;
+                options.choices |= game.choices;
+                options.necessity |= game.necessity;
             }
             "--careers" => options.careers = true,
             "--trade" => options.trade = true,

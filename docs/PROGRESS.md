@@ -39,6 +39,17 @@ mueve; cada una, por su motivo:
   un alzamiento en doce años; con menos destituciones y alzamientos no aparecen en esas islas. Se miden en las islas en
   que se escribieron (`necessity: false`).
 - **Corrida bancaria** (prueba mía de `credit`): la prueba tiraba las monedas sueltas del deudor; corregida.
+- **Las siete eras del juego** (`apps/bevy/tests/era_crossing.rs`): pasa a la semilla 32, como pide su propia cabecera cada
+  vez que una regla nueva escribe otras historias. Busqué entre 48 islas las que cruzan las siete eras sin perder ninguna y
+  con cinco años o más entre una y otra: siete lo hacen (11, 16, 29, 32, 33, 34, 35); la 32 es la de saltos más anchos
+  (años 17, 76, 99, 120, 135 y 152).
+
+**Comprobado.** Pruebas de la simulación (98 ejecutables) y del juego (`cargo test -p strata-bevy`), todas en verde.
+
+**Un fallo mío, encontrado leyendo el informe.** `strata-report --juego` copia las opciones del juego una a una y no
+copiaba `necessity` (ni `credit` ni `choices`, apagadas en el juego): el informe «del juego» seguía dando la isla de antes,
+con las mismas cifras. Corregido. Semilla 42, 100 años, antes y ahora: 2 791 → 2 946 habitantes, 4 001 → 3 779 muertes,
+15 → 5 motines, Gini 554 → 517. Solo quedan sin copiar `land` y `offices`, que el juego no usa.
 
 ## El año lo planeas tú y la vida te pregunta (capa `choices`, apagada) (2026-12-27)
 
