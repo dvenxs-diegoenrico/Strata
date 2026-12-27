@@ -349,6 +349,7 @@ mod tests {
             diseases: false,
             climate: false,
             diet: false,
+            credit: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

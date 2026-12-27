@@ -19,6 +19,7 @@ mod charters;
 mod climate;
 mod codes;
 mod council;
+mod credit;
 mod damage;
 mod diet;
 mod diplomacy;
@@ -77,6 +78,7 @@ pub use careers::{
 pub use charters::{Charter, CharterTotals};
 pub use climate::{climate_year, ClimatePhase, ClimateYear};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
+pub use credit::{Claims, CreditTotals, Lender, Loan, TownCredit};
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
 pub use discoveries::{
@@ -381,6 +383,10 @@ pub enum EventKind {
     Mint,
     /// A town's tables lose their fish, milk and meat, or get them back (`diet.rs`).
     Diet,
+    /// A town's households borrow to buy bread, or a riot burns their debts (`credit.rs`).
+    Credit,
+    /// A loan came due unpaid (`credit.rs`).
+    Default,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -576,6 +582,8 @@ pub struct Campaign {
     climate_event: Option<usize>,
     /// Diet (`diet.rs`): what each person eats and what it does to them.
     diet: diet::Diet,
+    /// Credit and debt (`credit.rs`): the loan book.
+    lending: credit::Book,
     charter_totals: CharterTotals,
     levy_remit_until: [u32; MAX_TOWNS],
     clouts: [Clout; MAX_TOWNS],
@@ -780,6 +788,7 @@ impl Campaign {
             world_seed: world.seed,
             climate_event: None,
             diet: diet::Diet::default(),
+            lending: credit::Book::default(),
             charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],
             seats: [None; MAX_TOWNS],
@@ -1153,6 +1162,7 @@ impl Campaign {
         self.health(world);
         world.month = self.day / DAYS_PER_MONTH;
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
+            self.monthly_credit(world);
             self.monthly_mint(world);
             self.update_coin_index(world);
             self.monthly_state(world);
@@ -1429,13 +1439,18 @@ impl Campaign {
                     &mut self.homes,
                     &mut self.markets,
                 );
+                self.credit_earned(self.lives[id].household, total - paid[j]);
                 paid[j] = total;
             }
         }
+        self.withhold_wages();
         let count = self.active_homes.len();
         let mut hunger_events = Vec::new();
         for i in 0..count {
             let index = self.active_homes[(i + self.day as usize) % count];
+            if self.credit_enabled() {
+                self.borrow_for_bread(world, index);
+            }
             let just = self.indexed(u64::from(posito::just_price())).max(1);
             let home = &mut self.homes[index];
             let market = &mut self.markets[home.town];

@@ -1,5 +1,80 @@
 # STRATA — progress log
 
+## Crédito y deuda (capa `credit`, bandera 29; fuera del juego y de «all») (2026-12-27)
+
+**Por qué.** La moneda de la isla podía crecer (`mint`) y nunca encogerse, y un hogar sin con qué pagar el pan no tenía más
+salida que el hambre: en la línea base de 200 años mueren 446 personas (mediana) junto a grano en venta que no pueden pagar,
+contra 75 por falta de grano.
+
+**Construido** (`campaign/credit.rs`, `credit/book.rs`, `data/world/credit.json`; sin dados):
+- **Fiar el pan.** Un hogar con hambre que no puede pagar y al que el pueblo no da limosna toma fiada una semana de pan, hasta
+  dos meses de sus jornales. Presta el quinto más rico del pueblo (guarda 60 días de su pan y arriesga la mitad del resto); si
+  nadie puede, la tesorería; y con `mint`, la ceca: esa moneda entra en circulación al prestarse y vuelve a la ceca al
+  devolverse (el interés queda en la tesorería).
+- **Devolver.** 15 % al año, a 12 meses. El acreedor retiene el 20 % del jornal del deudor, pero solo de lo que el jornal pasa
+  del pan del día; cada mes cobra además lo que el hogar tenga por encima de 14 días de pan.
+- **Impago.** Al vencer sin pagar: embargo de lo que pase de 3 días de pan, luego el 25 % del jornal durante 3 meses, y el
+  resto lo pierde el acreedor. Un año sin crédito. Crónica: `Credit` por pueblo y mes (causa: la carestía o el tiempo) y
+  `Default` por impago (causa: el préstamo).
+- **Libros.** Cada préstamo es un solo asiento, derecho del acreedor y deuda del deudor; las deudas se llevan además por hogar
+  y `credit_books` suma cada lado. La moneda solo se mueve entre cuentas: `total_coins` no cambia (probado día a día, 100 años).
+- **Alrededor.** Las deudas se pagan antes que las herencias y lo que le debían a un hogar pasa a sus herederos o a la
+  tesorería; un hogar que se une a otro lleva sus deudas; un impago cuesta opinión del acreedor y fama en el pueblo; los
+  hogares embargados empujan el descontento (`UnrestParts::debt`); un motín quema lo que deben los pobres.
+- **Lecturas.** `strata-report --credit`: deuda viva, deudores, acreedores e impagos por pueblo, los cinco mayores acreedores
+  y por qué un hogar con hambre no encontró crédito. La auditoría añade `credit_loans`, `credit_defaults`, `credit_debt` y
+  `credit_lost`.
+
+**Medido** (`strata-audit`, reglas `all` contra `all,credit`, mapa del juego; `docs/audit/*credit*_2026-12-27.*`;
+determinismo idéntico en dos pasadas, 50 semillas a 100 años):
+
+| | 100 años, sin | con | 200 años, sin | con | mapa original 100, sin | con |
+|---|---|---|---|---|---|---|
+| Semillas | 50 | 50 | 24 | 24 | 24 | 24 |
+| Continuidad | 34 | 39 | 21 | 22 | 13 | 17 |
+| Ciclo de motines | 10 | 1 | 1 | 0 | 3 | 2 |
+| Hambruna | 1 | 5 | 0 | 1 | 4 | 0 |
+| Guerra civil | 3 | 5 | 2 | 1 | 3 | 0 |
+| Deposición | 2 | 0 | 0 | 0 | 1 | 5 |
+| Muertes sin poder pagar (mediana / suma) | 367 / 19 558 | 337 / 17 489 | 446 / 12 089 | 408 / 11 331 | 419 / 9 801 | 380 / 9 638 |
+| Muertes sin grano (mediana) | 101 | 101 | 75 | 115 | 134 | 225 |
+| Motines (mediana / suma) | 19 / 1 394 | 16 / 965 | 21 / 853 | 14 / 496 | 32 / 764 | 24 / 619 |
+| Riqueza mediana del hogar | 1 952 | 1 783 | 1 163 | 1 165 | 2 289 | 2 181 |
+| Gini (‰) | 539 | 544 | 620 | 641 | 541 | 553 |
+| Población (mediana) | 2 719 | 2 636 | 2 888 | 2 883 | 2 415 | 2 410 |
+
+Por partida de 100 años: unos 45 900 préstamos, 16 200 impagos (35 %) y 8,3 millones de monedas que los acreedores pierden
+(tres veces la moneda de la isla). Con `mint` (24 semillas, 100 años): continuidad 22 → 20, hambruna 1 → 3; no ayuda.
+
+**Lo que dice, sin adornos.** Mejora poco el hambre (−6 a −11 % de las muertes sin poder pagar) y bastante los motines
+(−31 a −42 %); a cambio hay más finales de hambruna a 100 años, más muertes sin grano (vive más gente pobre y el grano se
+acaba antes), algo menos de riqueza mediana y algo más de desigualdad. No arregla el problema para el que se pidió: los
+hogares que pasan hambre no la pasan una temporada, sino siempre (su jornal no llega al pan), y eso no lo arregla un
+préstamo. Por eso sigue apagada en el juego.
+
+**Lo que se probó y se descartó** (12 semillas, 60 años; línea base: 3 227 muertes sin poder pagar, 276 motines):
+- Descontento a un punto por cada mil hogares embargados: motines ×2,8 y 8 de 12 islas en ciclo de motines. Ahora pesa una
+  décima parte.
+- Préstamos de un mes y dos años sin crédito tras el impago: el hambre no se mueve (3 138): el crédito la aplaza y luego deja
+  fuera al hogar.
+- Retener el 20 % del jornal sin mirar el pan del día (se cobra el 93 %): **empeora** la isla: muertes 4 172 (+29 %),
+  población −17 %. Cobrar de verdad a quien no llega al pan lo mata.
+- Cobrar solo lo que sobra a fin de mes: el 65 % no paga nunca; es limosna con papeles, y es lo que más ayudaba (población
+  +20 %, motines a la mitad). Lo que ayuda a la isla es la deuda que se pierde, no el préstamo.
+- Prestar antes de dar limosna (`order: loansFirst`): sin ventaja (2 983 muertes, 2 islas en ciclo de motines).
+
+**Decisiones y desacuerdos con el encargo.** (1) «Contra lo que posee»: los hogares solo poseen moneda; la casa es una marca
+sin dueño ni precio. La prenda es el jornal; el embargo de casas y tierras espera a la propiedad (`arable`). (2) La moneda no
+puede contraerse si se conserva, salvo por la ceca: de ahí la regla de la ceca, que solo actúa con `mint`. Con limosna
+primero la tesorería ya está vacía cuando hace falta prestar, así que sin `mint` no hay préstamos públicos (0 en las
+pruebas). (3) El impago no lleva riqueza al acreedor, como se esperaba: se la quita. (4) Los préstamos de las tarjetas de
+decisión (`cards.rs`) siguen aparte. (5) Aún no hay partida congelada de `credit`: las reglas van a cambiar con las etapas.
+
+**Preguntas abiertas / siguiente.** Diego pidió (2026-12-27) que el crédito tenga antes y después: favores entre vecinos sin
+interés ni embargo, deuda apuntada (tarjas, escritura, ley escrita), banca; y que alcance a casas, estudios y oficios. Las
+técnicas ya existen (`letters.tally`, `trade.weights`, `letters.written_law`, `trade.bookkeeping`, `trade.banking`). Es el
+siguiente paso de esta rama, con plan antes.
+
 ## Cada forma se hace una vez: menos tirones y menos memoria (2026-12-27)
 
 **Por qué.** El usuario pidió generación procedural de mallas, cuantización y *tree shaking* en todos los gráficos, para quitar

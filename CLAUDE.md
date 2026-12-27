@@ -167,9 +167,17 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   the share of their food that is fish, milk or meat over about a year; it moves sickness, child deaths, old age and births
   around a neutral middle, and childhood fare sets adult height and share of wages (never the harvest). The herds' table goes to those who buy their
   bread, and agriculture techniques and electricity lay more on it. No dice, no grain or coin moved. On in the game and `all`.
+- Credit and debt (`campaign/credit.rs`, `credit/book.rs`, `data/world/credit.json`, option `credit`, layout-2 extra flag 29,
+  events `Credit` and `Default`): a hungry household that cannot pay its bread and gets no alms borrows a week of it against its
+  wages, from the richest fifth of its town, else the treasury, else (with `mint`) the vault, whose coin returns to it on
+  repayment. Lenders withhold a share of wages above the day's bread; a loan due unpaid is a default (seizure above a few days
+  of bread, garnishment, write-off, no credit for a year). Each loan is one record, claim and debt; `credit_books` adds up both
+  sides and `total_coins` never changes. Debts before heirs, claims to heirs; riots burn what the poor owe; defaults cost
+  opinion and standing and push unrest (`UnrestParts::debt`). No dice. **Off in the game and out of `all`** (PROGRESS,
+  2026-12-27: what it does to games). `strata-report --credit` prints debt per town, defaults and who lends to whom.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
-  `empty_hamlets`, 27 `climate`, 28 `diet`. Spoken for on branches: 19 `arable`. Other branches take the next free bit, in the order they reach main; check
+  `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`. Spoken for on branches: 19 `arable`. Other branches take the next free bit, in the order they reach main; check
   `replay/format2.rs` on main before choosing.
 - `docs/ramas/` copies of documents from the original branches. The old TypeScript tree lives at
   revision 0.7.1 (see README).
@@ -249,7 +257,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

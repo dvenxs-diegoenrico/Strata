@@ -153,6 +153,9 @@ pub struct CampaignOptions {
     /// Diet (`data/world/diet.json`): how much fish, milk and meat each person eats moves their
     /// health, births and children's growth.
     pub diet: bool,
+    /// Credit and debt (`data/world/credit.json`): hungry households borrow for bread from the
+    /// rich and the treasury, repay with interest or default.
+    pub credit: bool,
 }
 
 impl CampaignOptions {
@@ -206,6 +209,7 @@ impl CampaignOptions {
         diseases: true,
         climate: true,
         diet: true,
+        credit: false,
     };
 }
 
@@ -458,6 +462,9 @@ impl World {
             if options.diet {
                 campaign.diet.turn_on();
             }
+            if options.credit {
+                campaign.credit_turn_on();
+            }
             campaign.diseases_on = options.diseases && campaign.epidemics_on;
             if campaign.diseases_on {
                 campaign.diseases_found();
@@ -536,6 +543,7 @@ mod tests {
             diseases: false,
             climate: false,
             diet: false,
+            credit: false,
             codes: false,
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
