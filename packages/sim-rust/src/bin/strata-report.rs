@@ -10,7 +10,7 @@ use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--districts] [--indexation] [--mint] [--price-signal] [--ecology] [--diseases] [--climate] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--districts] [--indexation] [--mint] [--price-signal] [--ecology] [--diseases] [--climate] [--diet] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -68,6 +68,7 @@ struct Options {
     price_signal: bool,
     diseases: bool,
     climate: bool,
+    diet: bool,
     land: bool,
     offices: bool,
     stats: bool,
@@ -138,6 +139,7 @@ fn options() -> Result<Option<Options>, String> {
         price_signal: false,
         diseases: false,
         climate: false,
+        diet: false,
         stats: false,
         stories: false,
         scene: false,
@@ -223,6 +225,7 @@ fn options() -> Result<Option<Options>, String> {
                 options.price_signal |= game.price_signal;
                 options.diseases |= game.diseases;
                 options.climate |= game.climate;
+                options.diet |= game.diet;
             }
             "--careers" => options.careers = true,
             "--trade" => options.trade = true,
@@ -276,6 +279,7 @@ fn options() -> Result<Option<Options>, String> {
             "--price-signal" => options.price_signal = true,
             "--diseases" => options.diseases = true,
             "--climate" => options.climate = true,
+            "--diet" => options.diet = true,
             "--land" => options.land = true,
             "--offices" => options.offices = true,
             "--stories" => options.stories = true,
@@ -681,6 +685,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 price_signal: options.price_signal,
                 diseases: options.diseases,
                 climate: options.climate,
+                diet: options.diet,
             },
         )
     };
@@ -872,6 +877,30 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if campaign.wounds_enabled() {
             println!("Heridos en desastres · {}", campaign.wound_totals().wounded);
+        }
+        if campaign.diet_enabled() {
+            println!("Dieta (comida animal media en ‰ · nivel de -1000 a 1000 · talla de los adultos criados en la isla):");
+            for town in 0..campaign.town_count() {
+                let (mut shares, mut people, mut heights, mut grown) = (0u64, 0u64, 0u64, 0u64);
+                for (id, person) in world.people() {
+                    if person.died.is_some() || person.town != town {
+                        continue;
+                    }
+                    shares += u64::from(campaign.animal_share(id).unwrap_or(0));
+                    people += 1;
+                    if let Some(height) = campaign.grown_height(&world, id) {
+                        heights += u64::from(height);
+                        grown += 1;
+                    }
+                }
+                println!(
+                    "  {} · {} ‰ · nivel {} · {} mm",
+                    TOWN_NAMES[town],
+                    shares / people.max(1),
+                    campaign.town_fare(town).unwrap_or(0),
+                    heights / grown.max(1)
+                );
+            }
         }
         if campaign.diseases_enabled() {
             println!("Enfermedades (brotes · enfermos · muertos · inmunes):");

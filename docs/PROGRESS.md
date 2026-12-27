@@ -29,6 +29,76 @@ además que solo se vea uno de los dos niveles de detalle.
 
 **Preguntas abiertas.** El tramo más caro es justo antes de los 40 de distancia. En el navegador un paso de repintado aún puede notarse.
 
+## Dieta: lo que se come cambia la salud y la talla (capa `diet`, bandera 28)
+
+**Por qué.** Cuarto y último paso del modelo biológico pedido por el usuario (DESIGN §4.1). Toda ración era la misma
+comida: pescado, queso y pan solo quitaban el hambre.
+
+**Construido** (`campaign/diet.rs`, `data/world/diet.json`, opción `diet`, bandera 28, suceso `Diet`; activa en el juego y en
+`all`; sin dados y sin mover grano ni monedas):
+- Cada persona guarda qué parte de su comida es animal (pescado, leche, huevos, carne), en media de un año. El pescado se
+  reparte como antes; la mesa de los rebaños es para quien compra su pan y tiene algo de dinero, así que el pobre vive de
+  pan. El niño de pecho come lo que come su madre.
+- Alrededor de un punto medio neutro, la dieta mueve las enfermedades y las muertes de menores de cinco años (hasta un
+  25 %), la vejez (10 %) y los nacimientos (8 %).
+- La infancia queda en el cuerpo: la dieta media y los meses de hambre hasta los 18 fijan la talla (±60 mm) y la parte
+  del salario que cobra de adulto (±8 %).
+- La rotación, los abonos, la electricidad y la biotecnología ponen más leche y carne en la mesa.
+- El pueblo sabe cuándo su mesa se queda en pan y cuándo vuelve; si hay veda, la veda es la causa. La ficha de la persona
+  seguida dice qué come y cuánto mide; `strata-report` añade una sección «Dieta».
+
+**Lo que se ve.** Buena mesa en la isla joven y vacía, un valle hacia los años 60-100, cuando se llena, y recuperación con
+las eras tardías. Los que nacen en el valle son más bajos que los de los primeros decenios.
+
+**Medido** (`all` sin y con dieta; `docs/audit/game_map_diet_200y_2026-12-27.*`, determinismo idéntico en dos pasadas):
+
+| | Juego, 200 años (24 semillas) | Juego, 100 años (100) | Mapa original, 100 años (48) |
+|---|---|---|---|
+| Continuidad (‰) | 875 → 875 | 650 → 660 | 563 → 583 |
+| Guerra civil (‰) | 0 → 83 | 90 → 80 | 167 → 63 |
+| Hambruna (‰) | 83 → 0 | 120 → 60 | 125 → 188 |
+| Población (mediana) | 2908 → 2888 | 2619 → 2629 | 2405 → 2471 |
+| Muertes por hambre (mediana) | 610 → 650 | 499 → 510 | 531 → 563 |
+
+La isla queda equilibrada: los finales se mueven en ambos sentidos (a 200 años, 83 ‰ son dos semillas).
+
+**Un fallo que cazaron las pruebas.** En la primera versión el cuerpo cambiaba el trabajo, y con él la cosecha. En el mapa
+original, casi sin caladeros, todos vivían de pan, se trabajaba un 8 % menos y la isla caía en una espiral de hambre
+(mediana 2405 → 1487, 7 de 48 semillas hundidas). Las auditorías del mapa del juego no lo vieron. Ahora el cuerpo mueve la
+parte del salario, como el rango, y nunca la cosecha; y un pueblo con poco mar tiene más animales (`inlandPermille`).
+
+**Encontrado.** Los rebaños dan el 0,2 % de la comida, no el 2 % que dice `husbandry.rs`: su grano se rebajó para no mover la
+cosecha. En la mesa cuentan por diez (`herdTable`), como si los pocos animales que se ven fueran todos los del pueblo; el
+grano no cambia.
+
+**Partida congelada:** `game_diet.save` (año 21). **El modelo biológico pedido queda completo:** ecología, enfermedades, clima y
+dieta.
+
+## Humo que es humo, una garza que pesca y mariposas de color (2026-12-27)
+
+**Por qué.** Repaso de todas las láminas en busca de los modelos más flojos. El humo era una estaca maciza sobre incendios, piras y
+chimeneas; la garza y las mariposas, manchas negras. Solo cambia la vista.
+
+**Construido.**
+- **Humo** (`disasters::plume`): bocanadas redondas que nacen, se hinchan, se las lleva el viento, se aclaran y se deshacen arriba. Todo
+  depende de lo que ha subido cada una, así que el bucle no tiene costura. `smoke` es el de un incendio, oscuro y con bocanadas
+  menores a los lados; `hearth_smoke` el de una cocina, pálido y más ligero de dibujar, porque hay cientos.
+- **Garza**: cuello blanco en ese, penacho y raya negros, plumas de vuelo oscuras. Espera unos cinco segundos y lanza el cuello al agua;
+  antes picaba cada segundo.
+- **Mariposas**: cuatro alas que baten tres veces por vuelta, y flores de cinco pétalos.
+- **Acabado `AIRY`** (`surface.rs`, número 11 en `toon.wesl`): lo más fino que una línea de tinta (humo, alas, cuello de la garza) lleva
+  el contorno apenas insinuado y sombra sin rayado. Va en el alfa y lo pide el modelo, no el color.
+
+**Corregido** (`ToonMaterial::specialize`, en `look.rs`).
+- La pasada de profundidad dibujaba las caras de atrás y la de color no: en el canto de lo fino (alas, gaviotas, redes, banderas) quedaban
+  agujeros negros sin pintar. Ahora las dos dibujan las mismas caras.
+- El espejo del mar invierte el sentido de las caras y solo el material de serie de Bevy lo tenía en cuenta: el mar reflejaba el interior
+  de las cosas. Las sombras no cambian.
+
+**Pruebas que cambian, y por qué.** Las dos que exigen que todo color salga de la paleta comparaban también el alfa; ahora admiten,
+además, el alfa exacto de `AIRY`. El color sigue teniendo que ser de la paleta.
+
+
 ## Órdenes de gobierno: abrir el pósito, acuñar, dar carta de pueblo
 
 **Por qué.** Diego preguntó qué le falta a la simulación para ser más interactiva y completa, y pidió empezar. Lo más
@@ -50,6 +120,7 @@ político; puede resultar dominante y hay que mirarlo en partidas jugadas. Las t
 antes al jugador lo que cuestan.
 
 **Siguiente.** La caja común de la comarca; enseñar en el panel qué empuja el descontento (`unrest_parts`).
+
 ## Repaso de las ramas: lo que faltaba en `main` (2026-12-27)
 
 Entran la tarjeta de la vista previa y la nota sobre la alfabetización. De `strata/ipad-web` se traen a mano las tres cosas

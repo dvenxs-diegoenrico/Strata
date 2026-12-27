@@ -88,6 +88,23 @@ impl Finish {
     }
 }
 
+/// The alpha of what is too light or too slight for a full pen line: smoke, a butterfly's wing.
+/// It takes the light like a matte surface and its outline is only hinted. The model asks for
+/// it (`airy`), since it is not a matter of the color.
+pub const AIRY: f32 = 1.0 - 11.0 / 16.0;
+
+/// A color for something too light for a full pen line.
+pub fn airy([r, g, b, _]: [f32; 4]) -> [f32; 4] {
+    [r, g, b, AIRY]
+}
+
+/// The palette color under an `airy` one; any other is given back as it is.
+#[cfg(test)]
+pub(crate) fn inked(color: [f32; 4]) -> [f32; 4] {
+    let [r, g, b, a] = color;
+    [r, g, b, if a == AIRY { 1.0 } else { a }]
+}
+
 static FINISHES: LazyLock<HashMap<[u32; 3], f32>> = LazyLock::new(|| {
     let mut out = HashMap::new();
     if let Ok(palette) = Palette::load() {
@@ -104,6 +121,9 @@ static FINISHES: LazyLock<HashMap<[u32; 3], f32>> = LazyLock::new(|| {
 
 /// A vertex color with its finish written in the alpha.
 pub fn finished([r, g, b, a]: [f32; 4]) -> [f32; 4] {
+    if a == AIRY {
+        return [r, g, b, a];
+    }
     let alpha = FINISHES.get(&[r, g, b].map(f32::to_bits)).copied();
     [r, g, b, alpha.unwrap_or(a)]
 }
@@ -254,5 +274,15 @@ mod tests {
             .max()
             .unwrap();
         assert!(edge <= inside * 2 + 8, "a seam: {edge} against {inside}");
+    }
+
+    #[test]
+    fn what_is_airy_keeps_its_own_finish() {
+        let palette = Palette::load().unwrap();
+        let bone = palette.get("bone").unwrap().linear();
+        assert_eq!(finished(airy(bone)), airy(bone));
+        assert_ne!(finished(bone), airy(bone));
+        // No finish of the table uses its number.
+        assert!(Finish::ALL.iter().all(|finish| finish.alpha() > AIRY));
     }
 }

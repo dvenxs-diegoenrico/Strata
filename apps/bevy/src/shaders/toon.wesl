@@ -50,6 +50,8 @@ const LEAF: u32 = 5u;
 const SKIN: u32 = 6u;
 const CLOTH: u32 = 7u;
 const FIRE: u32 = 10u;
+// Smoke and wings: only a hint of an outline (`surface::AIRY`).
+const AIRY: u32 = 11u;
 fn finish(id: u32) -> vec4<f32> {
     switch id {
         case 1u: { return vec4(0.70, 0.0, 0.0, 0.0); }  // stone
@@ -429,6 +431,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // edge is feathered with sparse lines where it nears the shadow; and shadow under a tone of
     // diagonal lines, crossed by a second set on the side of a form that turns its back to the
     // light.
+    if made == AIRY {
+        // Light gets into smoke and through a wing: they have a soft half tone and no lines.
+        lit = max(lit, mix(look.bands.y, look.bands.x, 0.7));
+    }
     let period = u32(look.bands.z);
     var color = base.rgb;
     if lit < look.bands.y {
@@ -543,7 +549,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     }
 
     @if(DEPTH_PREPASS && NORMAL_PREPASS) {
-        color = mix(color, look.ink.rgb, ink_line(in.position, normal, away));
+        color = mix(color, look.ink.rgb, ink_line(in.position, normal, away) * select(1.0, 0.22, made == AIRY));
     }
     if look.fx.z > 0.0 {
         if !in_mirror() {

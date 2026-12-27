@@ -2177,7 +2177,7 @@ fn food_cart(b: &mut Builder) {
     }
     Drum::new([-0.02, 0.05, 0.0], [0.009, 0.011], 0.012, 8).draw(b, pole, Some(white));
     if b.step.is_some() {
-        super::disasters::smoke(b, [-0.02, 0.066, 0.0], 1, 0.22);
+        super::disasters::hearth_smoke(b, [-0.02, 0.066, 0.0], 1, 0.22);
     }
 }
 

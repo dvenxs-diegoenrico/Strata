@@ -49,6 +49,7 @@ const REVOLT: CampaignOptions = CampaignOptions {
     price_signal: false,
     diseases: false,
     climate: false,
+    diet: false,
     codes: false,
 };
 const GOSSIP: CampaignOptions = CampaignOptions {
@@ -89,6 +90,7 @@ const GOSSIP: CampaignOptions = CampaignOptions {
     price_signal: false,
     diseases: false,
     climate: false,
+    diet: false,
     codes: false,
     ..REVOLT
 };

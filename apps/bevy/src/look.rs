@@ -13,10 +13,12 @@ use bevy::core_pipeline::prepass::{DepthPrepass, NormalPrepass};
 use bevy::ecs::system::SystemParam;
 use bevy::image::ImageSampler;
 use bevy::light::ShadowFilteringMethod;
-use bevy::pbr::{Material, MaterialPlugin};
+use bevy::mesh::MeshVertexBufferLayoutRef;
+use bevy::pbr::{Material, MaterialPipeline, MaterialPipelineKey, MaterialPlugin, MeshPipelineKey};
 use bevy::prelude::*;
 use bevy::render::render_resource::{
-    AsBindGroup, Extent3d, ShaderType, TextureFormat, TextureUsages,
+    AsBindGroup, Extent3d, Face, RenderPipelineDescriptor, ShaderType,
+    SpecializedMeshPipelineError, TextureFormat, TextureUsages,
 };
 use bevy::render::view::Msaa;
 use bevy::shader::ShaderRef;
@@ -114,6 +116,23 @@ pub struct ToonMaterial {
 impl Material for ToonMaterial {
     fn fragment_shader() -> ShaderRef {
         "embedded://strata_bevy/shaders/toon.wesl".into()
+    }
+
+    /// The same faces in every pass. Bevy leaves back faces in the depth pass and out of the
+    /// color pass, so at the edge of thin things (a flag, a net, a wing) the depth of the back
+    /// face left holes with nothing painted in them; and it leaves the winding of a mirror to
+    /// each material, so the sea reflected the insides of things. Shadows keep both faces.
+    fn specialize(
+        _pipeline: &MaterialPipeline,
+        descriptor: &mut RenderPipelineDescriptor,
+        _layout: &MeshVertexBufferLayoutRef,
+        key: MaterialPipelineKey<Self>,
+    ) -> Result<(), SpecializedMeshPipelineError> {
+        if descriptor.fragment.is_some() {
+            let mirrored = key.mesh_key.contains(MeshPipelineKey::INVERT_CULLING);
+            descriptor.primitive.cull_mode = Some(if mirrored { Face::Front } else { Face::Back });
+        }
+        Ok(())
     }
 }
 

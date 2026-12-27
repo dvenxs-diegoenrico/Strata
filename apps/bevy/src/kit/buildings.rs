@@ -1431,7 +1431,7 @@ pub(crate) fn chimney(b: &mut Builder, at: Point, top: f32) {
     // A lit hearth: when the model moves, a wisp of smoke climbs from the chimney. At rest it
     // has none, so a town can light its own hearths one by one (`life`).
     if b.step.is_some() {
-        super::disasters::smoke(b, [at[0], top + 0.004, at[2]], 3, 0.42);
+        super::disasters::hearth_smoke(b, [at[0], top + 0.004, at[2]], 3, 0.42);
     }
 }
 

@@ -58,6 +58,8 @@ pub fn tempo(id: &str) -> f32 {
         "animal_sheep" => 0.25,
         "animal_cat" => 0.34,
         "animal_hen" => 0.5,
+        // It stands like a post for seconds and strikes once.
+        "wild_heron" => 0.2,
         _ => 1.0,
     }
 }
