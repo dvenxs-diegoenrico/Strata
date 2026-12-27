@@ -19,12 +19,14 @@ conversations (Life part 2), childhood moments (part 3), switching anything on i
 - All of `CLAUDE.md`: old saves replay identically; coin conserved; named streams; no unordered iteration; integers; content in
   `data/`; files under 400 lines; Spanish UI; no `unwrap` on player input.
 - `surprises` is **off** in `CampaignOptions::GAME` and `ALL`. `--decisiones` turns on `choices` and `surprises`.
-- Save: second flag word, **bit 6**. Bits 1-4 are spoken for by approved plans and 5 by `psyche`; saves with any of them stay
+- Save: second flag word, **bit 7**. Bits 1-4 are spoken for by approved plans, 5 by `psyche` and 6 by `promotions`; saves with any of them stay
   refused until they land. Check `replay/format2.rs` on main before starting.
-- **No new command tag**: 213-220 are claimed by the Govern and Property plans.
+- Command tags: 217 for the kinds from the third on (`person << 4 | kind << 1 | on`), shared with the promotions branch
+  (`claude/hopeful-bell-mecdvz`), which built it first. Tag 212 stays as it is for the first two. 213-216 belong to Govern.
 - What residents do rolls a new stream, `campaign.surprises`; what only a card needs, `campaign.seat`. Existing streams take exactly
   the rolls they take today, so temptation and matches do not move.
-- `MomentKind` is saved by position: `Temptation, Match, Accusation, Levy, Plea, Leaving, Rising`. Promotion will take the next one.
+- `MomentKind` is saved by position: `Temptation, Match, Promotion, Accusation, Levy, Plea, Leaving, Rising`. Promotion keeps the
+  place its branch gave it; here it never arises and cannot be left to character.
 - A card never says how it would end, or anything its person could not know.
 - Other sessions edit `justice.rs`, `rumors.rs` and `rebellion.rs`: keep hooks to a few lines and the logic in `moments/`.
 - `git fetch` and merge main before starting and before pushing; never force-push.
@@ -81,23 +83,22 @@ the levy may pass that share. The number goes to Diego; no event is invented to 
 `tests/surprises.rs`. Follow every place `necessity` appears.
 
 **Produces:**
-- `CampaignOptions::surprises: bool`; `Campaign::surprises_enabled(&self) -> bool`; `const SURPRISES: u32 = 1 << 6`; Lab layer
+- `CampaignOptions::surprises: bool`; `Campaign::surprises_enabled(&self) -> bool`; `const SURPRISES: u32 = 1 << 7`; Lab layer
   `"surprises"`, requires `choices`, text "Sorpresas: sospechas, gravamen, vecinos con hambre, marcharse y alzamientos se deciden persona a persona".
-- `MomentKind` with seven kinds and `ALL: [Self; 7]`; `delegated: [bool; MomentKind::ALL.len()]`.
+- `MomentKind` with eight kinds and `ALL: [Self; 8]`; `delegated: [bool; MomentKind::ALL.len()]`.
 - `Face { choices: &'static [Choice], costs: Vec<String>, blocked: Vec<Option<&'static str>>, situation, risk }`.
 - `fn seat_in(&self, world: &World, home: usize) -> Option<usize>`: the followed person when they are 16 or older and are the first
   member of that home or that member's partner living there.
-- `ChoiceTotals::asked: [u32; 7]`, by kind, counted whether the player is asked or left it to character.
+- `ChoiceTotals::asked: [u32; 8]`, by kind, counted whether the player is asked or left it to character.
 
-With `surprises` on, tag 212 stores `person << 5 | kind << 1 | on`; without it, today's `person << 2 | kind << 1 | on`. A kind
-that does not exist or that the layer lacks is an `Err`. `answer` refuses an option past the card's last ("Opción desconocida.")
+A kind whose layer is off is an `Err`, also from a save. `answer` refuses an option past the card's last ("Opción desconocida.")
 and a blocked one, with its reason. Names in the panel: acusaciones, gravamen, vecinos, marcharse, alzamientos.
 "Volver a decidir" lists only kinds left to character, as now.
 
 - [ ] **Step 1: Failing tests** in `tests/surprises.rs`: `the_layer_is_off_in_the_game` (`GAME` and `ALL`);
   `a_save_remembers_the_layer` (encode, restore, same flag and digest); `it_needs_choices` (`surprises` without `choices` gives
-  `surprises_enabled() == false`); `leaving_each_kind_to_character_replays` (delegate all seven on and one off, restore, the same
-  `delegated` for each); `a_save_with_an_unknown_kind_is_refused` (kind 9 gives `Err`);
+  `surprises_enabled() == false`); `leaving_each_kind_to_character_replays` (delegate every kind but promotion on and one off, restore, the same
+  `delegated` for each); `a_save_with_a_kind_it_lacks_is_refused` (promotion, and a surprise without the layer);
   `a_save_with_choices_alone_keeps_its_digest` (record a digest before touching code, compare after).
 - [ ] **Step 2:** `cargo test --release -p strata-sim --test surprises` → does not compile.
 - [ ] **Step 3: Implement.** No moment of a new kind arises yet.
@@ -223,7 +224,7 @@ rebels and government in ascending id. Options: `JOIN`, `DEFEND`, `KEEP_OUT`.
 - [ ] **Step 3: Balance** with and without `surprises`, `choices` on in both: `strata-audit` 50 islands × 100 years and 24 × 200. Endings, hunger deaths,
   risings, population, thefts. Differences inside what luck explains, or shown to Diego.
 - [ ] **Step 4: By eye:** a full-size capture of each of the five cards, read for text that does not fit and for the Spanish.
-- [ ] **Step 5: Documents**, with the numbers as they came out, the new stream and bit 6, and what stays pending.
+- [ ] **Step 5: Documents**, with the numbers as they came out, the new stream and bit 7, and what stays pending.
 - [ ] **Step 6:** every check of `CLAUDE.md`, plus `cargo clippy -p strata-bevy --all-targets --locked -- -D warnings` and
   `cargo test -p strata-bevy --locked`. Merge main, repeat them, commit "Measure and document the surprises of a life".
 - [ ] **Step 7:** show Diego the captures and the numbers. **No rate is changed and nothing is switched on before their answer.**
