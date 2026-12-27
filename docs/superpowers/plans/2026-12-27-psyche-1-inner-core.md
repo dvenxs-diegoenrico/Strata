@@ -26,9 +26,9 @@ eras are **not** in this plan; do not start them.
   to `opinions`, and events of kind `Feeling`.
 - The 7 `traits` and 10 `values` of `Life` are never written by this layer.
 - Quantities are `u8`, 128 = ordinary, unless a type below says otherwise.
-- Save: layout-2 extra flag **bit 31 means "a second word of flags follows"** (bit 30 belongs to the Life session's
-  `choices`; check `replay/format2.rs` on main first). `psyche` is bit 0 of the second word, and one more header word
-  holds the level, `1` here.
+- Save (as built, after merging main on 2026-12-27): main's second flag word (`MORE` = bit 31, written after the game
+  length; bit 0 `necessity`, 1-4 spoken for by plans). **`psyche` is bit 5 of that word**, and one more header word,
+  written last, holds the level, `1` here. Task 1's text below describes the first layout and is superseded by this.
 - Every `Feeling` event has a `cause`.
 - Other sessions work in this repo: `git fetch` before each merge or push, merge main (never rebase or force-push),
   expect `CLAUDE.md`, `PROGRESS.md`, `format2.rs` and `state.rs` to have moved.
@@ -478,7 +478,7 @@ Bars are 10 cells, `level × 10 / 255` rounded up. Adjectives agree with the per
 - [ ] **Step 7: Write it down.** `PROGRESS.md`: built, decisions, numbers, open questions, next (piece 2). `REPERCUSIONES.md`:
   one row per effect (event → feeling → weekly activity, opinion). `CLAUDE.md`: an entry for the layer in the style of
   its neighbours (files, option, second flag word and level word, off in the game, `--psyche`, `--mente`), and the
-  flag-bit paragraph updated: bit 31 is the continuation, second word bit 0 is `psyche`.
+  flag-bit paragraph updated: second word bit 5 is `psyche`, with its level word.
 - [ ] **Step 8: Full checks**, output pasted into the hand-over:
   `cargo fmt --all --check` · `cargo clippy --workspace --all-targets --locked --exclude strata-bevy -- -D warnings` ·
   `cargo test --workspace --locked --release --exclude strata-bevy` · `cargo test -p strata-bevy` ·

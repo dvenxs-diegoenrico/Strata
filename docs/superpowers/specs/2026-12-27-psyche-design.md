@@ -432,10 +432,11 @@ So a person of year 150 is not a person of year 10 in other clothes: they doubt,
 - **Off means untouched.** Option `psyche` on `CampaignOptions`. Every hook into another rule (activity scores,
   `morals`, skill gain, couples, unrest, legitimacy, births, migration, votes, war, illness outcomes) returns its input
   unchanged when the layer is off, as the discovery hooks do. Frozen saves keep their digests.
-- **Save.** The Life session takes extra-flag bit 30 and reserves 31 for "another word of flags follows". `psyche`
-  takes the first bit of that second word, after `choices` reaches main (or builds the second word exactly as that
-  plan describes, if it lands first, and tells that session). One more header word holds the **piece level** (1 to 8),
-  so a save made when only piece 1 existed replays under piece 1's rules for ever, as the game-length word does.
+- **Save.** Main's layout: extra-flag bit 30 is `choices`, bit 31 (`MORE`) says a second word of flags follows the
+  header, after the game length. In that word bit 0 is `necessity`, 1 to 4 are spoken for by approved plans (`hands`,
+  `posts`, `holdings`, `goods`) and **`psyche` is bit 5** (2026-12-27, after `necessity` reached main first). One more
+  header word, written last, holds the **piece level** (1 to 8), so a save replays under the rules of the piece it
+  was made with (see "What the level word guarantees").
 - **Coin.** The layer moves no coin by itself. It changes who chooses to give, lend, steal or work, through the rules
   that already move coin through the ledger.
 - **Events.** New kinds appended in stable order: `Feeling` (a crisis or a marked change of character) in piece 1;
