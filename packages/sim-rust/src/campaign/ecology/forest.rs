@@ -90,6 +90,7 @@ impl Campaign {
             .count() as u64;
         let need = u64::from(world.towns[town].population) * rule.firewood_per_person_month
             + begun * rule.timber_per_house;
+        let need = self.worked(town, Area::Woods, need);
         let stock = self.forest[town].min(full);
         let floor = full * rule.refuge_permille / 1_000;
         let grown = stock + regrow(stock, full, rule.growth_permille_per_year) / 12;

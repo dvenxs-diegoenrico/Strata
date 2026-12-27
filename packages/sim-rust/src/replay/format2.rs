@@ -78,15 +78,17 @@ const CLIMATE: u32 = 1 << 27;
 const DIET: u32 = 1 << 28;
 /// Credit and debt (`CampaignOptions::credit`).
 const CREDIT: u32 = 1 << 29;
-/// Decisions (`CampaignOptions::choices`). Bit 31 is the last one: it is reserved to mean "another
-/// flag word follows", so no layer may take it.
+/// Decisions (`CampaignOptions::choices`).
 const CHOICES: u32 = 1 << 30;
 /// Another flag word follows the header (after the last month of a long game, if any): the
 /// first word is full.
 const MORE: u32 = 1 << 31;
 /// Second flag word. Necessity (`CampaignOptions::necessity`).
 const NECESSITY: u32 = 1;
-const KNOWN_MORE: u32 = NECESSITY;
+/// Hands and posts (`CampaignOptions::hands`, `CampaignOptions::posts`).
+const HANDS: u32 = 1 << 1;
+const POSTS: u32 = 1 << 2;
+const KNOWN_MORE: u32 = NECESSITY | HANDS | POSTS;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS
@@ -202,7 +204,9 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.diet_enabled(), DIET)
         | bit(campaign.credit_enabled(), CREDIT)
         | bit(campaign.choices_enabled(), CHOICES);
-    let more = bit(campaign.necessity_enabled(), NECESSITY);
+    let more = bit(campaign.necessity_enabled(), NECESSITY)
+        | bit(campaign.hands_enabled(), HANDS)
+        | bit(campaign.posts_enabled(), POSTS);
     let extra = extra | bit(more != 0, MORE);
     let era = campaign
         .era_bundle()
@@ -333,6 +337,8 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         credit: extra & CREDIT != 0,
         choices: extra & CHOICES != 0,
         necessity: more & NECESSITY != 0,
+        hands: more & HANDS != 0,
+        posts: more & POSTS != 0,
         revision,
         end_month,
         seed: at(1),
