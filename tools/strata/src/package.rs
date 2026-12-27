@@ -10,6 +10,8 @@ use super::{cargo, checked, Result};
 /// The game every package carries: the Bevy one since part 7 (docs/BEVY_PORT.md).
 const APP: &str = "apps/bevy";
 const GAME: &str = "strata-bevy";
+/// The lab in a browser: the simulation alone, for its web workers.
+const WORKER: &str = "strata-lab-worker";
 const FONT_LICENSE: &str = "assets/fonts/OFL.txt";
 const WASM: &str = "wasm32-unknown-unknown";
 
@@ -90,6 +92,7 @@ pub fn web(repo: &Path, output: &Path) -> Result {
         cargo(repo)
             .env("RUSTFLAGS", "")
             .args(["build", "--profile", "web", "--locked", "-p", GAME])
+            .args(["-p", WORKER])
             .args(["--target", WASM]),
     )?;
     fs::create_dir_all(output)?;
@@ -107,9 +110,17 @@ pub fn web(repo: &Path, output: &Path) -> Result {
                     .join(format!("{GAME}.wasm")),
             ),
     )?;
+    for page in ["index.html", "taller.js"] {
+        fs::copy(repo.join(APP).join("web").join(page), output.join(page))?;
+    }
+    // The lab's worker speaks in plain numbers and needs no bindings.
     fs::copy(
-        repo.join(APP).join("web/index.html"),
-        output.join("index.html"),
+        metadata
+            .target_directory
+            .join(WASM)
+            .join("web")
+            .join(format!("{}.wasm", WORKER.replace('-', "_"))),
+        output.join("taller.wasm"),
     )?;
     let licenses = output.join("Licenses");
     for dependency in metadata

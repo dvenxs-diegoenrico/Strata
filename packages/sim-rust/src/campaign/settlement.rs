@@ -65,7 +65,7 @@ pub struct Work {
     event: usize,
 }
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(super) struct Settlement {
     founding: Option<usize>,
     works: Vec<Work>,

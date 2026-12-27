@@ -23,12 +23,14 @@ use strata_bevy::crisis::{CrisisPlugin, Preview, Signs};
 use strata_bevy::dressing::DressingPlugin;
 use strata_bevy::game::Game;
 use strata_bevy::hd2d::{Hd2dPlugin, HdLook};
+use strata_bevy::lab::{Bench, Islands, LabPlugin};
 use strata_bevy::life::LifePlugin;
 use strata_bevy::look::LookPlugin;
 use strata_bevy::names::NamesPlugin;
 use strata_bevy::panels::Panels;
 use strata_bevy::relief;
 use strata_bevy::sim::{first_adult, Sim};
+use strata_bevy::touch::TouchPlugin;
 use strata_bevy::wild::WildPlugin;
 use strata_bevy::yard::{self, Yard, YardPlugin};
 use strata_bevy::StrataPlugin;
@@ -84,6 +86,8 @@ struct Capture {
     trades: bool,
     /// Start loading the saved game, to show the sheet of a load under way.
     load: bool,
+    /// Show the lab: its questions (0), or an experiment with this many of them (`--laboratorio`).
+    lab: Option<usize>,
 }
 
 fn main() -> AppExit {
@@ -120,6 +124,8 @@ fn main() -> AppExit {
         DressingPlugin,
         WildPlugin,
         NamesPlugin,
+        LabPlugin,
+        TouchPlugin,
     ));
     if let Some(capture) = capture {
         if capture.crisis {
@@ -189,6 +195,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     crisis: false,
                     trades: false,
                     load: false,
+                    lab: None,
                 })
             }
             "--panel" => {
@@ -262,6 +269,15 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                 } else {
                     target.welcome = on;
                 }
+            }
+            "--laboratorio" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                let asked = value.parse::<usize>().ok();
+                target.lab = Some(
+                    asked
+                        .filter(|n| *n <= strata_panels::lab::MAX_QUESTIONS)
+                        .ok_or("--laboratorio espera cuántas preguntas, de 0 a 5")?,
+                );
             }
             "--obra" | "--desgaste" => {
                 capture.as_ref().ok_or("usa --captura antes")?;
@@ -359,6 +375,23 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
     Ok(capture)
 }
 
+/// Opens the lab with the first `asked` questions already on the table.
+fn show_lab(commands: &mut Commands, asked: usize) {
+    use strata_panels::lab::{Lab, Press, Question};
+    let mut lab = Lab::new(strata_bevy::SEED, default(), false);
+    for question in Question::all().into_iter().take(asked) {
+        lab.press(Press::Ask(question), 0);
+    }
+    lab.press(Press::Years(25), 0);
+    let mut bench = Bench::default();
+    if asked > 0 {
+        lab.press(Press::Start, 0);
+        bench.islands = Some(Islands::new(&lab));
+    }
+    bench.lab = Some(lab);
+    commands.insert_resource(bench);
+}
+
 #[allow(clippy::too_many_arguments)]
 fn capture_frame(
     mut commands: Commands,
@@ -410,6 +443,11 @@ fn capture_frame(
     }
     if *frame > FOUND_FRAME + 2 && std::mem::take(&mut capture.load) {
         game.carry_out(Order::Load, &mut sim, &mut panels, 0.0);
+    }
+    if let Some(asked) = capture.lab.filter(|_| *frame == FOUND_FRAME) {
+        game.title.open = true;
+        show_lab(&mut commands, asked);
+        game.lab = true;
     }
     if std::mem::take(&mut capture.menu) {
         game.title.open = true;

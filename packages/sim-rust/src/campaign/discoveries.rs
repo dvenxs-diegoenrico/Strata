@@ -406,7 +406,7 @@ pub struct DiscoveryTotals {
     pub era_changes: u32,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct DiscoveryState {
     knowledge: Vec<[u32; MAX_TOWNS]>,
     held: Vec<[Option<usize>; MAX_TOWNS]>,

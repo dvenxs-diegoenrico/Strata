@@ -171,6 +171,7 @@ pub struct Entry {
     pub text: String,
 }
 
+#[derive(Clone)]
 pub struct World {
     seed: u32,
     founders: u32,
@@ -264,6 +265,11 @@ impl World {
 
     pub fn seed(&self) -> u32 {
         self.seed
+    }
+
+    /// Other luck from now on (`lab::trial`).
+    pub(crate) fn set_streams(&mut self, streams: RngStreams) {
+        self.rng = streams;
     }
     pub fn month(&self) -> u32 {
         self.month

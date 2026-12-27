@@ -754,3 +754,76 @@ fn a_town_is_seen_to_raise_its_working_buildings() {
         assert!(weeks < 96, "the works never end");
     }
 }
+
+/// Presses a button of the lab where it is drawn: the lab hears the press, not the pixel.
+fn press_lab(app: &mut App, press: strata_panels::lab::Press) {
+    app.world_mut()
+        .resource_scope(|world, mut bench: Mut<strata_bevy::lab::Bench>| {
+            let order = bench.lab.as_mut().unwrap().press(press, 7);
+            if let Some(order) = order {
+                world.resource_scope(|world, mut game: Mut<Game>| {
+                    world.resource_scope(|world, mut sim: Mut<Sim>| {
+                        let mut panels = world.resource_mut::<Panels>();
+                        bench.carry_out(order, &mut game, &mut sim, &mut panels, 0.0);
+                    })
+                });
+            }
+        });
+    app.update();
+}
+
+#[test]
+fn the_lab_gives_verdicts_and_its_islands_can_be_lived_on_and_saved() {
+    use strata_bevy::lab::{table, Bench, LabPlugin};
+    use strata_panels::lab::{Level, Press, Question};
+
+    let mut app = app_on_menu(42);
+    app.add_plugins(LabPlugin);
+    app.update();
+    let before = app.world().resource::<Sim>().generation();
+    carry_out(&mut app, Order::Lab);
+    assert!(app.world().resource::<Bench>().lab.is_some());
+    // The first question, no trade, for the shortest time.
+    press_lab(&mut app, Press::Ask(Question::all()[0]));
+    press_lab(&mut app, Press::Years(25));
+    press_lab(&mut app, Press::Start);
+    app.update();
+    assert_eq!(count_of::<table::Model>(&mut app), 2);
+    let start = std::time::Instant::now();
+    while !app
+        .world()
+        .resource::<Bench>()
+        .islands
+        .as_ref()
+        .unwrap()
+        .finished()
+    {
+        app.update();
+        assert!(
+            start.elapsed() < Duration::from_secs(300),
+            "the islands live on"
+        );
+    }
+    let bench = app.world().resource::<Bench>();
+    let (lab, islands) = (bench.lab.as_ref().unwrap(), bench.islands.as_ref().unwrap());
+    let verdicts = lab.verdicts(0, &islands.lived());
+    assert_eq!(verdicts.len(), 3);
+    assert!(verdicts.iter().all(|v| v.level != Level::Waiting));
+    assert_eq!(islands.history(0).len(), 25);
+    // The menu's island waited all this time.
+    assert_eq!(app.world().resource::<Sim>().generation(), before);
+
+    press_lab(&mut app, Press::Land(1));
+    app.update();
+    let game = app.world().resource::<Game>();
+    assert!(!game.lab && !game.title.open && game.title.started);
+    let world = app.world().resource::<Sim>().world();
+    assert_eq!(world.calendar().year, 25);
+    assert!(world.campaign().unwrap().followed().is_some());
+    // It saves with its own rule, and loads as the same world.
+    let bytes = strata_panels::save::encode(world, &Default::default(), None);
+    let loaded = strata_panels::save::decode(&bytes).unwrap().world;
+    assert_eq!(snapshot(&loaded), snapshot(world));
+    // The table waits for the player to come back.
+    assert!(app.world().resource::<Bench>().islands.is_some());
+}

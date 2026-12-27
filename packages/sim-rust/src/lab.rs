@@ -10,6 +10,8 @@ use crate::demo_world::World;
 use crate::reports::CAUSES;
 use crate::wealth::wealth;
 
+pub mod trial;
+
 pub const DAYS_PER_YEAR: u32 = 336;
 pub const FOUNDERS: u32 = 1_100;
 

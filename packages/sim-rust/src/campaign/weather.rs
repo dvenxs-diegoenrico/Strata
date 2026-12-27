@@ -67,7 +67,7 @@ struct Well {
     irrigate_until: u32,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct Weather {
     next_day: u32,
     next_yield: [u32; MAX_TOWNS],

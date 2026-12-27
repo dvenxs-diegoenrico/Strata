@@ -61,7 +61,7 @@ type Covers<'w, 's> = Query<
 pub struct PreviewRoot;
 
 fn showing(game: &Game, panels: &Panels) -> bool {
-    game.title.open && !panels.is_open()
+    game.on_menu(panels)
 }
 
 /// Follow the seed field: describe its island, build it behind the menu when no game is under

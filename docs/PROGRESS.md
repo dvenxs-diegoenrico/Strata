@@ -1,5 +1,44 @@
 # STRATA — progress log
 
+## El laboratorio en la pantalla: preguntas, islas gemelas y veredictos (2026-12-26, rama `strata/laboratorio`)
+
+**Por qué.** Diego quiere vivir, gobernar y mirar la isla y, además, un laboratorio para hacer vivir varios mundos con reglas
+distintas; pidió empezar por el laboratorio. Cada experimento lleva de una a cinco preguntas, y cada pregunta puede dar
+más de un veredicto.
+
+**Construido.**
+- *Menú → Laboratorio.* Doce preguntas escritas («¿Y si no hubiera comercio?») y, en «Más reglas», una por cada una de las
+  46 reglas de `lab::LAYERS`: se quita la que el juego tiene, se añade la que no. Se elige la isla (semilla) y 25, 50 o 100 años.
+- *La mesa* (`apps/bevy/src/lab/`). Una isla con las reglas de siempre y una por pregunta, seis como mucho, viven a la vez
+  sobre el mar, en el mismo año. Son las islas del juego (`World::new_seeded_campaign`), no el mapa viejo del Lab, en
+  maqueta: unos 9 mil triángulos en vez de los tres millones de la isla jugable. Las casas siguen a los habitantes y una
+  bandera marca guerra o rebelión (roja), epidemia (morada), crecida (azul) o fuego (negra).
+- *Los veredictos.* Tres por pregunta, sobre medidas fijadas de antemano para no elegir después la más llamativa. Cada isla
+  se repite tres veces más con la misma tierra y los mismos fundadores y otros dados (`lab::trial`, `Trial::dice`). El
+  veredicto compara la isla mediana de cada lado y cuenta cuántas de las 70 maneras de repartir las ocho islas en dos
+  grupos quedarían igual de lejos: eso es lo que la suerte haría sola. Hasta 6 de cada 100 es un veredicto claro, hasta 20 un «quizá».
+- *Vivir en una isla.* Cualquiera de la mesa pasa a ser la partida, desde el día en que está; se guarda y se carga con su
+  regla. La mesa espera por si se quiere volver. Si hay una partida abierta pregunta antes.
+- *Dedos* (`touch.rs`). El juego solo leía el ratón: en una tableta un dedo no hacía nada. Ahora un dedo pulsa y gira la
+  vista, y dos la acercan o la deslizan. Vale para todo el juego.
+
+**Cómo corre.** La mesa vive en rebanadas de cada fotograma (con hilos en escritorio). Las repeticiones van aparte: hilos en
+escritorio y, en el navegador, hasta cuatro trabajadores web con la simulación sola (`apps/lab-worker`, `taller.js`,
+`taller.wasm`, 1,6 MB). Sin trabajadores, las vive el juego al acabar la mesa. En la web la simulación se compila ahora por
+velocidad (`opt-level = 3` solo para `strata-sim`).
+
+**Medido.** Cinco preguntas y 50 años son 24 islas: 41 s en WebAssembly con Node y cuatro núcleos, sin dibujar; el fotograma
+más largo, 52 ms. Los números salen iguales en escritorio, con trabajadores y sin ellos. Repartiendo al azar islas sin
+ningún cambio (120 repartos en dos semillas, nueve medidas), un 5,6 % da «claro»: lo que promete el umbral. Con quince
+veredictos en pantalla, uno puede ser suerte.
+
+**Sin cambios en las partidas.** `World` y su campaña ahora se pueden copiar (`Clone`); ninguna regla ni bandera cambia.
+
+**Preguntas abiertas.** Sin probar en un iPad ni con una GPU de navegador. En 50 años «una aldea
+podría hacerse pueblo» no llegó a actuar en las semillas 42 y 7: el veredicto lo dice y la tarjeta recomienda 100 años. Las muertes son totales, no por habitante. No hay titulares por década ni se pueden cambiar varias reglas en una isla.
+
+**Siguiente.** Que Diego lo pruebe; después, los tres asientos (vivir, gobernar, mirar) y las alertas.
+
 ## Órdenes de gobierno: abrir el pósito, acuñar, dar carta de pueblo
 
 **Por qué.** Diego preguntó qué le falta a la simulación para ser más interactiva y completa, y pidió empezar. Lo más

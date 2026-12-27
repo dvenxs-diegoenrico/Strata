@@ -1,5 +1,5 @@
 [workspace]
-members = ["apps/bevy", "packages/sim-rust", "packages/panels", "tools/strata", "tools/art-gen"]
+members = ["apps/bevy", "apps/lab-worker", "packages/sim-rust", "packages/panels", "tools/strata", "tools/art-gen"]
 default-members = ["apps/bevy"]
 resolver = "2"
 
@@ -13,3 +13,8 @@ inherits = "release"
 opt-level = "s"
 lto = "thin"
 codegen-units = 1
+
+# La simulación va optimizada por velocidad: el laboratorio hace vivir muchas islas en el navegador y así tardan
+# la mitad. El archivo no crece de forma apreciable.
+[profile.web.package.strata-sim]
+opt-level = 3
