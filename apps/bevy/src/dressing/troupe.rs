@@ -302,15 +302,6 @@ impl Troupe {
         self.material.as_ref()
     }
 
-    /// Whether something in view waits for a drawing.
-    pub fn is_behind(&self) -> bool {
-        !self.behind.is_empty()
-    }
-
-    pub fn len(&self) -> usize {
-        self.stands.len()
-    }
-
     pub fn is_empty(&self) -> bool {
         self.stands.is_empty()
     }
