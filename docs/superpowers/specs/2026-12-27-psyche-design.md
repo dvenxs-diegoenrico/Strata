@@ -1,6 +1,6 @@
 # The inner life (layer `psyche`)
 
-Status: **direction agreed with Diego on 2026-12-27; this expanded text waits for his approval.** Nothing is built.
+Status: **direction and first expansion agreed with Diego on 2026-12-27; the second expansion (§13-22) waits for his approval.** Nothing is built.
 
 ## Intent
 
@@ -8,7 +8,8 @@ Diego, 2026-12-27: "a deep and complex psychology system (ambition, love, doubt,
 for each of the NPCs inside the game that works in correlation with the world, other NPCs and the decision the player takes.
 This also needs to affect relationships, work rate, effort, decisions, professionality, empathy, ego, and even religion, make
 sure to make it complex." On the first sketch (character, feelings, memories): "It sounds right, but I want it more complex
-and expanded."
+and expanded." On the expanded text: "I like what you propose, but let's make it even more complex", and "Life should use
+yours, tell it" (told on 2026-12-27). Sections 13 to 22 are that second expansion.
 
 Why (my reading, stated to Diego and not corrected): people on the island should stop behaving alike, and the stories
 should have inner reasons. "He stole because he had been humiliated and had talked himself out of his own honesty" and not
@@ -48,7 +49,9 @@ price beliefs (DESIGN §4.4); the T1/T2/T3 levels of detail (the island has abou
 - everyone ended in the same state (all grieving on an island where 23 of 100 children die before five);
 - the player's person were taken from them, or the player got feelings or luck a resident would not;
 - an old save replayed into another history, or a coin were created or lost;
-- a century took much longer to simulate (budget: at most +20 % time on `strata-report --juego --years 100`).
+- a century took much longer to simulate (budget: at most +20 % time on `strata-report --juego --years 100` after
+  piece 4 and +35 % after piece 8; if a piece cannot fit, that goes to Diego before it is cut down).
+- it became unreadable: a state the Mente page cannot explain in one line and trace to events does not go in.
 
 ## Approaches
 
@@ -61,7 +64,7 @@ price beliefs (DESIGN §4.4); the T1/T2/T3 levels of detail (the island has abou
 3. **A planner per person** (beliefs, desires, intentions, plans several steps ahead). Richest on paper; too slow for
    2 000 people, opaque to the "¿Por qué?", and it would replace the weekly choice every other layer is balanced on.
 
-Delivery: one large layer landed whole would be unmeasurable. **Five pieces, each merged and measured on its own**, each
+Delivery: one large layer landed whole would be unmeasurable. **Eight pieces, each merged and measured on its own**, each
 readable in the game when it lands (below).
 
 ## The model
@@ -226,7 +229,7 @@ A master can be respected and feared without affection; a brother loved and envi
 - The climate enters rules that exist: unrest gets parts for anger and envy (`UnrestParts`), legitimacy follows trust
   in the ruler, hope and fear move births and who emigrates, anger by group moves council votes and the taste for war.
 - **Scapegoats.** When a town's anger has no clear author it settles on someone the rumors name, or on a group.
-  The accused lose standing and bonds, and may be driven out. With creeds (piece 5) this becomes persecution.
+  The accused lose standing and bonds, and may be driven out. With creeds (piece 7) this becomes persecution.
 - **Release.** Funerals (which exist), weddings, harvests and victories discharge feelings in those who attend;
   a town that cannot bury its dead keeps its fear.
 
@@ -254,13 +257,13 @@ mourning or in a crisis governs worse. This is the ground the Govern mode's cour
 
 ### 12. Faith and creeds
 
-**Personal (pieces 1 to 4).** Devotion and doubt are separate, and a person can hold both. Devotion grows with ritual,
+**Personal (pieces 1 to 6).** Devotion and doubt are separate, and a person can hold both. Devotion grows with ritual,
 with belonging, with rescue read as providence, with age and with fear; it gives comfort (grief and fear fade faster)
 and a conscience (guilt is stronger). Doubt grows when prayers go unanswered through a famine, with reading and the
 later eras' techniques, with the scandal of the devout caught stealing, and with injustice suffered by the good.
 A person can lose their faith, find it, or keep it in anguish; each is a crisis with a cause.
 
-**Creeds (piece 5).** A creed is a set of **tenets** from a list in the data (about 24 to start), each of which
+**Creeds (piece 7).** A creed is a set of **tenets** from a list in the data (about 24 to start), each of which
 touches a rule that exists: lending at interest (credit), wealth and alms, violence and war, letters and new
 knowledge, fasts and forbidden food (diet), marriage outside the creed, burial (funerals), and whether the ruler
 stands under God or beside Him. The island starts with one creed and local differences in observance.
@@ -274,6 +277,153 @@ stands under God or beside Him. The island starts with one creed and local diffe
   stance of its own.
 - Cults arise after disasters that the old creed could not explain.
 
+### 13. What people believe, and what they hide
+
+People act on what they believe, not on what is true (DESIGN §4.4).
+
+- **Beliefs about people.** Each person holds a view of the character of those they know: honest or not, generous,
+  dangerous, devout. It is built from what they saw, what they were told and by whom, and it can be wrong. Opinions
+  and trust follow the belief, not the truth. This widens the suspicions that `rumors.rs` keeps today.
+- **Beliefs about causes.** Why the flood came, why the child died, why the neighbour prospers: punishment, the ruler's
+  neglect, bad luck, a curse, someone's theft. A person's usual explanations are part of who they are and are learned
+  at home.
+- **Bent judgement.** People believe more easily what agrees with what they already think, what comes from someone they
+  trust, and what flatters their own group; bad news weighs more than good. The strength of each bend follows
+  character (openness, pride, belonging), with weights in the data.
+- **How I think they see me.** Each person carries their own guess of their standing, which can differ from their real
+  standing (`standing` exists). **Shame** follows what they think others know; **guilt** follows what they know
+  themselves. The proud overrate their standing; the self-doubting underrate it.
+- **The face and the self.** What a person shows and what they are can differ: the doubter in a devout town who still
+  goes to prayer, the envious friend, the thief with a good name. Keeping the difference costs stress in proportion
+  to honour.
+- **Secrets.** A hidden act (a theft not found out, a levy hidden, an unfaithfulness, lost faith) is a secret: a
+  weight carried, a fear of being found out, and a hold for whoever knows it. It ends in confession, discovery or
+  the grave. Discovery of a respected person's secret is a scandal that reaches everyone who looked up to them.
+
+### 14. Who I am: identities and loyalties
+
+- A person is several things at once: of a **family**, a **trade**, a **town**, a **class** (by home and rank), a
+  **creed**, a **generation**. Each has a weight that events raise and lower: a war raises the town, a rising the
+  class, a persecution the creed, an inheritance fight the branch of the family.
+- **Divided loyalty.** When two of them pull apart (the guard whose brother stole, the believer whose ruler bans
+  the creed, the wife from the enemy town), the heavier one wins and the other leaves guilt. These are moments.
+- **Us and them.** People judge strangers by group before they know them: other towns, the rich, the newcomers,
+  other creeds. The prejudice grows with wars and scarcity and wears off with trade, marriages and shared work.
+  Migrants (`migration.rs`) arrive as "them" and become "us" over years, or do not.
+- **Honour of the name.** A family has a name to keep (`funerals.rs` already gives families renown). A relative's
+  disgrace shames the rest; some families answer with silence, some with revenge.
+
+### 15. Custom: what a town holds to be right
+
+- Each town has **norms**: how shameful theft, idleness, unbelief, lending at interest, showing wealth, breaking a
+  betrothal or leaving one's parents are held to be. Norms are not written by a designer: each is the weighted mind
+  of the town's adults, slow to move, and it differs from town to town from the first generation.
+- **Pressure.** Shame for an act is scaled by the town's norm, and by the person's need to belong. The same theft
+  disgraces in one town and is shrugged at in another.
+- **Deviants and reformers.** A person far from the norm lives under strain: they hide (a face, §13), leave, bend,
+  or, if proud and able to draw people, pull the norm towards themselves.
+- **Custom against law.** A law far from the town's norms (from the council, an era bundle or the player) is obeyed
+  less, enforced less by guards who share the norm, and resented more. A law that matches custom costs nothing.
+- **Generations.** People who were 10 to 25 during a great event carry its mark together: the children of the famine
+  hoard and distrust, the children of a long peace take risks and spend. A town's mood and votes shift as one
+  generation replaces another, and parents and children quarrel across the line.
+
+### 16. Will, temptation and vice
+
+- **Will is a reserve.** Resisting a temptation, working while grieving and keeping a face all draw on it; rest,
+  food, company and prayer refill it. Discipline is its size. A person is most likely to give way when hungry,
+  exhausted, in mourning or newly shamed: wrongdoing follows state, not only character.
+- **Impulse and deliberation.** The impulsive answer the moment; the deliberate weigh next year. Under high stress
+  everyone narrows towards impulse and habit.
+- **Vices.** Drink, dice and idleness begin as ways of coping and can harden into a habit that costs coin, work,
+  health and standing, and that a household suffers together. Getting out takes a reason (a child, a vow, a faith,
+  a friend who stays) and often several tries. The quirk "gambler" becomes one starting point for this.
+- **Virtue is trained too.** Courage grows by acting while afraid, generosity by giving, honesty by resisting; each
+  time is a little easier, and each failure a little harder to come back from.
+
+### 17. Time: getting used to things, hope, regret
+
+- **Getting used to things.** Fortune and misfortune both fade into the ordinary. A raise pleases for a season; a
+  poor home stops hurting until a neighbour builds a better one. Each person has a resting level they return to,
+  which only lasting changes in bonds, health and meaning move. This is what keeps an island with many deaths from
+  being an island in permanent mourning.
+- **Looking ahead.** Hope and dread act before the event: a thin granary in autumn frightens before anyone is
+  hungry (hoarding, leaving, praying), a child on the way gives hope, a rumor of war dread. The feared thing that
+  does not come is relief; the hoped thing that fails hurts double.
+- **Regret.** After a real choice (a match refused, a move not made, a theft, a promotion given up), the road not
+  taken stays as a memory. If things go badly, regret grows; the person learns from it, or is eaten by it.
+- **Looking back.** The old weigh their life: pride in what stands, regret for what was broken, and the wish to
+  mend it while there is time.
+
+### 18. The moral sense
+
+- People do not only feel for themselves: they **judge** what they see others do, against their own values and the
+  town's norms. Judging gives its own feelings: admiration, contempt, indignation, and disgust at what the creed or
+  custom holds unclean.
+- **Admiration** makes role models and followers. **Contempt** cuts bonds. **Indignation** at a wrong done to someone
+  else is what turns a private injury into a public cause.
+- **Hypocrisy** (the preacher who steals, the ruler who taxes and feasts) is judged worse than the same act by
+  anyone else.
+- **Forgiveness** is a process with steps: time, an apology, restitution, a shared loss, a go-between. Empathy and
+  devotion make it likelier, pride and a vengeful nature slower. Some things are not forgiven in one lifetime and
+  are left to the children (§3).
+- **Fairness is watched.** Favours and wrongs between two people are kept in a rough balance (the debt strand of a
+  bond). Someone who takes and never returns is dropped; someone who gives beyond return gains standing and
+  dependents. This is what the `favor` stage of credit rests on.
+
+### 19. Following, leading and the crowd
+
+- **Drawing people.** Some people gather others: the gift comes from extraversion, courage, self-esteem and being
+  seen to succeed or to suffer rightly. Followers bind to a leader with respect or devotion: a master of a trade,
+  the head of a family, a prophet, an organiser, a ruler. Following gives belonging and borrowed courage.
+- **Leaders fall.** A leader exposed, defeated or dead leaves followers in grief or rage, and a place others fight for.
+- **Crowds by threshold.** Each person has a point at which they will join what others are doing, set by courage,
+  anger and need to belong: a few will act alone, most need to see some neighbours move, the cautious need nearly
+  all. A riot, a panic, a flight from a town or a mass conversion happens when the first movers are enough to pull
+  the next group. So two towns with the same anger can differ: one has its few bold people and burns, the other
+  has none and only mutters. Removing or winning over the bold stops it. (This replaces "unrest above a number"
+  as the way a rising starts, when the layer is on; DESIGN §8.)
+- **In the moment of danger** (fire, flood, the rising at the door) character shows: who runs in, who runs away,
+  who freezes, who loots. Each is an event with a name, and people remember who did what.
+
+### 20. Meaning, and the end of a life
+
+- Each person draws **meaning** from a few sources, in their own mix: family, work well done, standing, faith,
+  knowledge, the town. (The need `meaning` exists; today only prayer fills it.) Losing one's main source is the
+  deepest crisis: the craftsman who can no longer work, the mother who buried her children, the believer who
+  stopped believing. Finding another is recovery.
+- **Fear of death** rises with age and illness and is met by faith, by children, by a name left behind or by nothing.
+- **Dying.** A person who sees death coming settles accounts by character: reconciles or refuses to, confesses a
+  secret, asks forgiveness, and may change who inherits (`people.rs` inheritance), to reward care or punish neglect.
+  The manner of a death (peaceful, bitter, sudden) marks those left behind.
+- **Mourning** has a length that custom sets; marrying again inside it is judged. The dead stay as memories that
+  can still be honoured, or wronged.
+
+### 21. The mind's illnesses, and care
+
+Lasting states with a beginning, a course and sometimes an end, each born of the rules above and not rolled:
+**melancholy** (long grief, loneliness, lost meaning), **dread** (a wound that will not close), **obsession** (revenge,
+a rival, a lost love), **scruples** (devotion and guilt feeding each other), **suspicion** (low trust after
+betrayals, common in rulers) and **vice** (§16). Each lowers effort and strains bonds in its own way. People recover
+through time, a bond that holds, faith, work, or leaving the place. How a town treats them follows its norms and
+its era: as a sin, a weakness, a possession, or, with the later tiers of medicine, an illness that healers attend.
+
+### 22. The era changes the mind
+
+The discovery layer already moves the island through seven eras. Each technique also changes inner life:
+
+| With | The mind changes |
+|---|---|
+| writing and reading | an inner voice: readers examine themselves more (stronger guilt, more doubt, more ambition); memories kept in writing do not fade for a family |
+| written law and courts | wrongs can be taken to a judge: fewer feuds, more trust in strangers |
+| printing, gazettes | the reference group widens beyond the street (envy of other towns), sects and ideas spread without bonds, shared outrage |
+| banking, markets | standing counted in coin; debt as shame; ambition for wealth over land and name |
+| steam, factories | work without craft: less meaning from work, new loyalty to class |
+| broadcast, networks | everyone compared with everyone; leaders followed from afar; crowds that form without a street |
+| late medicine | children stop dying: each death is rarer and heavier; old age is long, and loneliness with it |
+
+So a person of year 150 is not a person of year 10 in other clothes: they doubt, compare, belong and grieve differently.
+
 ## How it meets the rules
 
 - **Purity and determinism.** Integer state, updated on each person's weekly day in ascending id, in the fixed daily
@@ -284,15 +434,15 @@ stands under God or beside Him. The island starts with one creed and local diffe
   unchanged when the layer is off, as the discovery hooks do. Frozen saves keep their digests.
 - **Save.** The Life session takes extra-flag bit 30 and reserves 31 for "another word of flags follows". `psyche`
   takes the first bit of that second word, after `choices` reaches main (or builds the second word exactly as that
-  plan describes, if it lands first, and tells that session). One more header word holds the **piece level** (1 to 5),
+  plan describes, if it lands first, and tells that session). One more header word holds the **piece level** (1 to 8),
   so a save made when only piece 1 existed replays under piece 1's rules for ever, as the game-length word does.
 - **Coin.** The layer moves no coin by itself. It changes who chooses to give, lend, steal or work, through the rules
   that already move coin through the ledger.
 - **Events.** New kinds appended in stable order: `Feeling` (a crisis or a marked change of character) in piece 1;
-  later pieces add what they need (`Creed` in piece 5). Each has a cause.
+  later pieces add what they need (`Creed` in piece 7). Each has a cause.
 - **Content in data.** `data/people/psyche.json` (dispositions, feelings, appraisals, plasticity, coping, crises),
   `data/people/ambitions.json`, `data/world/creeds.json`; each listed in `rule_files.rs`.
-- **Off in the game and out of `all`** until piece 4 has been measured; each piece is measured when it lands.
+- **Off in the game and out of `all`** until piece 6 has been measured; each piece is measured when it lands.
 
 ## Rulings a builder needs
 
@@ -300,14 +450,15 @@ stands under God or beside Him. The island starts with one creed and local diffe
   own dispositions and a small signed **drift** per trait and value (from upbringing, role models, rationalising).
   Rules that read `traits[..]` or `values[..]` today move to one accessor that returns the born value when the layer
   is off and born value plus drift when it is on. Each reader is moved in the piece that needs it, not all at once.
-  The council's faithful group and the `pray` verb keep reading the value `faith` until piece 5, which moves them
-  to devotion and creed.
+  The council's faithful group and the `pray` verb keep reading the value `faith` until piece 7, which moves them
+  to devotion and creed (piece 7).
 - **The layer may add small rules, each named in its piece's plan and measured.** Piece 1 only tilts what exists.
-  Known new rules: refusing help out of pride (3), a couple parting and arranged matches (2), named negligence and
-  petty corruption (3), a scapegoat driven out (4), everything about creeds (5). The acts part, apologise, confess
+  Known new rules: refusing help out of pride (4), a couple parting and arranged matches (2), named negligence and
+  petty corruption (4), secrets and their discovery (3), vices that cost coin (4), a will changed on the deathbed (2),
+  risings that start by threshold and a scapegoat driven out (6), everything about creeds (7). The acts part, apologise, confess
   and give back are built here as rules for everyone; the Life screens offer them to the player.
 - **Effort moves what a town produces.** It is centred so that a town of ordinary people in ordinary times produces
-  what it does today, but a town in mourning or in fear harvests less and a hopeful one more. Piece 3 is therefore
+  what it does today, but a town in mourning or in fear harvests less and a hopeful one more. Piece 4 is therefore
   measured as a balance change, not only a redistribution.
 - **Orders in Free play.** An order a human ruler could give (dikes, quarantine, evacuation, firebreak, opening the
   granary, rations) is credited or blamed to the town's ruler, in whose name it is carried out. Anything paid with
@@ -323,13 +474,19 @@ Each gets its own plan, lands behind the level word, and can be seen in the game
 
 | # | Piece | What a player sees when it lands |
 |---|---|---|
-| 1 | **The inner core.** Character, feelings, appraisal with blame, memories, reasons on opinions, stress and coping, crises. Effects only on the weekly activity and on opinions. | A "Mente" page on every person: what they feel, why, what they remember, what pulls at them. Crises in the chronicle. |
-| 2 | **Bonds and growing up.** Strands of a bond, love and how couples form, marriages that warm or cool, upbringing and life stages, role models, inherited grudges, grief and melancholy. | Who loves, fears and envies whom, and why; families with a history. |
-| 3 | **Work and conduct.** Effort, discipline as habit, ambitions, self-image and envy, live honesty with dissonance, professionality. | People who strive, slack, slide into crime or pull themselves out; ambitions with their next step. |
-| 4 | **The town's mind and power.** Contagion, town climates into unrest, legitimacy, births, migration and votes; scapegoats; rulers' minds; how each person judges orders and laws. | A town in mourning or in fervour; a ruler remembered; why this riot, with names. |
-| 5 | **Creeds.** Tenets, prophets, sects, conversion, schism, tolerance and persecution, creed in law, war and marriage. | Religions born on the island, with founders and histories. |
+| 1 | **The inner core.** Character, feelings, appraisal with blame, memories, reasons on opinions, getting used to things, stress and coping, crises (§1-5, 17). Effects only on the weekly activity and on opinions. | A "Mente" page on every person: what they feel, why, what they remember, what pulls at them. Crises in the chronicle. |
+| 2 | **Bonds and growing up.** Strands of a bond, love and how couples form, marriages that warm or cool, upbringing and life stages, role models, inherited grudges, grief, meaning and the end of a life (§6, 7, 20). | Who loves, fears and envies whom, and why; families with a history; deathbeds. |
+| 3 | **Belief, face and secrets.** Beliefs about people and causes, bent judgement, perceived standing, shame against guilt, the face and the self, secrets and scandal, the moral sense and forgiveness (§13, 18). | What each person thinks of the others, rightly or wrongly; what they hide; scandals. |
+| 4 | **Work, will and vice.** Effort, discipline and will, ambitions, self-image and envy, live honesty with dissonance, professionality, vices, the mind's illnesses (§4, 8, 16, 21). | People who strive, slack, slide into crime or drink and pull themselves out; ambitions with their next step. |
+| 5 | **Identity, custom and generations.** Identities and divided loyalty, us and them, town norms, custom against law, generations (§14, 15). | Towns with their own ways; laws that take or do not; the famine's children against their own. |
+| 6 | **The town's mind and power.** Contagion and climates into unrest, legitimacy, births, migration and votes; leaders and followers; crowds by threshold; scapegoats; rulers' minds; how each person judges orders and laws (§9, 10, 11, 19). | A town in mourning or in fervour; why this riot started and who started it; a ruler remembered. |
+| 7 | **Creeds.** Tenets, prophets, sects, conversion, schism, tolerance and persecution, creed in law, war and marriage (§12). | Religions born on the island, with founders and histories. |
+| 8 | **The mind of each era.** What reading, printing, markets, factories, networks and medicine do to inner life (§22). | People of a late era who think differently from the founders. |
 
-After piece 4, and again after piece 5: the full audit, and the decision to switch it on for new games goes to Diego.
+Pieces 1 to 4 make a person; 5 to 8 make a people. Life's parts 2, 3 and 4 need pieces 1, 2 and 4 (reasons, upbringing,
+ambitions); piece 3 can come after them if Life is waiting.
+
+After piece 6, and again after pieces 7 and 8: the full audit, and the decision to switch it on for new games goes to Diego.
 
 ## The Mente page (piece 1; grows with each piece)
 
@@ -363,16 +520,16 @@ After piece 4, and again after piece 5: the full audit, and the decision to swit
    directions occur for each disposition.
 7. **Balance:** 50 islands × 100 years and 24 × 200, with and without. Endings, hunger, riots and population within
    what luck explains, or the data is tuned, or the result is shown to Diego before anything is switched on.
-8. **Speed:** at most +20 % on a 100-year report run.
+8. **Speed:** at most +20 % on a 100-year report run after piece 4, +35 % after piece 8.
 9. **Stories:** the sifter (`stories.rs`) gains patterns that only this layer makes possible (a slide and a redemption,
    a grudge inherited, a prophet), and they appear in a 100-year report.
 10. **By eye:** the Mente page of five very different people of one island, read by Diego.
 
 ## Working with the other sessions
 
-- **Life (`choices`, being built):** its parts 2 (remembered reasons), 3 (upbringing) and 4 (ambitions) should use
-  this layer's memories, upbringing and ambitions and not build their own. Its part 1 does not collide. Diego is asked
-  to tell that session, or to let this one write to it.
+- **Life (`choices`, being built):** its parts 2 (remembered reasons), 3 (upbringing) and 4 (ambitions) use this
+  layer's memories, upbringing and ambitions and do not build their own (Diego, 2026-12-27; that session was told the
+  same day). Its part 1 does not collide.
 - **The Lab:** its "minds and beliefs" dials become values of `psyche.json` and `creeds.json` that a lab island can
   override. Religion that spreads is piece 5 here, for every mode.
 - **Credit, era rules, offices:** read by this layer where they are on; none is required.
@@ -387,10 +544,11 @@ wrong; texts; file layout under `campaign/psyche/`; the order of small steps ins
 
 ## Calls made while writing, not by Diego
 
-Appraisal over tables; five pieces in this order; creeds included as piece 5 instead of a separate later project
+Appraisal over tables; eight pieces in this order; creeds included as piece 7 instead of a separate later project
 (he asked for more, and for religion twice); 12 dispositions and 10 feelings as listed; crises by threshold, not dice;
 the layer stays off in the game until measured; a level word in the save; the mind never refuses the player an option;
 all residents get the full mind, with no cheaper tiers.
 After the reviewer's read: drift instead of rewriting temperament; new small rules allowed and listed; effort moves
 town output; Free play orders belong to the ruler; compatibility starts at the first level the game switches on.
-How this fits the Life session in time is Diego's to say (asked on 2026-12-27).
+In the second expansion: which eight pieces and their order; risings by threshold replacing the unrest number when the
+layer is on; the era table; the speed budget of +35 %.
