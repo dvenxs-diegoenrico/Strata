@@ -44,6 +44,9 @@ depósitos ociosos: 7, 14 y 18 corridas en tres islas, más o menos una por banc
 | Monedas en la bolsa del hogar mediano | 1 952 | 1 527 | 1 766 | 1 303 | 1 163 | 730 |
 | Gini de las bolsas (‰) | 539 | 577 | 539 | 591 | 620 | 671 |
 
+A 200 años con las dos capas (24 semillas): 10 333 muertes sin poder pagar (−15 %; la necesidad sola, 9 018), 398 motines
+(−53 %), continuidad 22 de 24.
+
 **Lo que dice.** El crédito, con gremio y bancos, sigue siendo un freno de motines (−26 % a 100 años, −40 % a 200) y no
 un remedio del hambre (−7 % a 100 años, +3 % a 200). Juntas, la necesidad pone el hambre (−21 %) y el crédito los motines
 (−44 %). La bolsa mediana baja mucho y el Gini sube, pero las dos cifras miden solo monedas en casa: los depósitos no
