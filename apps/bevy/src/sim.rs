@@ -15,11 +15,22 @@ pub const MAX_DAYS_PER_FRAME: u32 = 12;
 pub const MAX_FRAME: f32 = 0.25;
 pub const FOUNDERS: u32 = 1_100;
 
+/// Rules on trial that a new game can add to the ones every game has.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Extras {
+    /// The followed life plans its years and is asked things (`--decisiones`).
+    pub choices: bool,
+    /// Towns share out their hands and people head each post (`--gobierno`).
+    pub govern: bool,
+}
+
 /// A new game: the generated island, every rule set the game uses, and 200 years to live. A loaded
 /// game keeps the length it was started with.
-fn new_world(seed: u32, difficulty: Difficulty, choices: bool) -> World {
+fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
     let options = CampaignOptions {
-        choices,
+        choices: extras.choices,
+        hands: extras.govern,
+        posts: extras.govern,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);
@@ -35,8 +46,8 @@ pub struct Sim {
     /// Counts the worlds this game has had: a new game or a loaded one is a new world, and the 3D
     /// island is rebuilt for it.
     generation: u32,
-    /// Whether new games plan the followed life's years and ask it things (`--decisiones`).
-    choices: bool,
+    /// What new games add to the usual rules.
+    extras: Extras,
 }
 
 impl Sim {
@@ -47,10 +58,21 @@ impl Sim {
 
     /// The same, saying whether the followed life decides (the `choices` rules).
     pub fn with_choices(seed: u32, choices: bool) -> Self {
+        Self::with(
+            seed,
+            Extras {
+                choices,
+                ..default()
+            },
+        )
+    }
+
+    /// The same, with the rules on trial that new games are to have.
+    pub fn with(seed: u32, extras: Extras) -> Self {
         Self {
-            world: new_world(seed, Difficulty::Gentle, choices),
+            world: new_world(seed, Difficulty::Gentle, extras),
             generation: 0,
-            choices,
+            extras,
         }
     }
 
@@ -73,7 +95,7 @@ impl Sim {
     /// The life is followed once Puerto is founded ([`Sim::founded`]): following is an order, and
     /// Puerto can only be founded before the first one.
     pub fn start(&mut self, seed: u32, difficulty: Difficulty) {
-        self.replace(new_world(seed, difficulty, self.choices));
+        self.replace(new_world(seed, difficulty, self.extras));
     }
 
     /// Puerto stands (or the game had no founding): follow one of the first adults if nobody is

@@ -16,7 +16,9 @@ mod tests;
 const STEP: u32 = 20;
 /// Days before what someone makes of a post can be told from the weather.
 const SEASON: u32 = 3 * DAYS_PER_MONTH;
-const WIDTH: usize = 46;
+/// Letters that fit a line of the left and the right column.
+const LEFT: usize = 46;
+const RIGHT: usize = 34;
 
 /// What the reader has open or half decided on this page.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -75,11 +77,16 @@ pub fn sheet(world: &World, town: usize, draft: &Draft) -> Option<Sheet> {
         .map(|&name| name.into())
         .collect();
     sheet.tab = town;
-    sheet.subtitle = format!("Tesoro del pueblo: {} monedas", campaign.treasury(town));
-    table(world, campaign, town, &mut sheet.left);
+    let ruler = campaign.seat(town)?.ruler;
+    sheet.subtitle = format!(
+        "Gobierna {} · tesoro: {} monedas",
+        world.person(ruler).name(ruler),
+        campaign.treasury(town)
+    );
     match draft.post.filter(|_| campaign.posts_enabled()) {
         Some(post) => candidates(world, campaign, town, post, &mut sheet),
         None => {
+            table(world, campaign, town, &mut sheet.left);
             moves(world, town, shares, &mut sheet.right);
             price(world, campaign, town, shares, &mut sheet.right);
             if shares != orders.targets {
@@ -121,7 +128,7 @@ fn table(world: &World, campaign: &Campaign, town: usize, out: &mut Vec<Item>) {
                 let name = world.person(holder.person).name(holder.person);
                 let tie = campaign
                     .tie_to_ruler(world, town, holder.person)
-                    .map_or(String::new(), |tie| format!(", {tie} de quien gobierna"));
+                    .map_or(String::new(), |tie| format!(", {tie}"));
                 let result = if campaign.day() < holder.since + SEASON {
                     "aún no se nota".into()
                 } else {
@@ -142,9 +149,10 @@ fn table(world: &World, campaign: &Campaign, town: usize, out: &mut Vec<Item>) {
             selected: false,
         });
         if let Some(holder) = holder {
-            for line in wrap(&campaign.said_of(holder.person, post), WIDTH) {
-                out.push(Item::Line(line, Tone::Muted));
-            }
+            // Of their honesty, on the page of the post: here there is one line for each.
+            let said = campaign.said_of(holder.person, post);
+            let skill = said.split(" y que ").next().unwrap_or(&said);
+            out.push(Item::Line(format!("{skill}."), Tone::Muted));
         }
     }
 }
@@ -174,11 +182,7 @@ fn moves(world: &World, town: usize, shares: [u32; 5], out: &mut Vec<Item>) {
             if moved == 0 || world.can_set_hands(town, next).is_err() {
                 continue;
             }
-            let text = if sign == '+' {
-                "del campo aquí"
-            } else {
-                "de aquí al campo"
-            };
+            let text = if sign == '+' { "del campo" } else { "al campo" };
             out.push(Item::Row {
                 lead: format!("{sign} {}", area_name(*area)),
                 text: text.into(),
@@ -193,7 +197,7 @@ fn moves(world: &World, town: usize, shares: [u32; 5], out: &mut Vec<Item>) {
 fn price(world: &World, campaign: &Campaign, town: usize, shares: [u32; 5], out: &mut Vec<Item>) {
     let orders = campaign.hand_orders(town);
     let mut say = |text: String, tone: Tone| {
-        for line in wrap(&text, WIDTH) {
+        for line in wrap(&text, RIGHT) {
             out.push(Item::Line(line, tone));
         }
     };
@@ -231,9 +235,9 @@ fn price(world: &World, campaign: &Campaign, town: usize, shares: [u32; 5], out:
     say(soil, if rest < 850 { Tone::Alarm } else { Tone::Muted });
 }
 
-/// Who could be at the head of a post, as a ruler hears of them.
+/// Who could be at the head of a post, as a ruler hears of them, and who is now.
 fn candidates(world: &World, campaign: &Campaign, town: usize, post: Post, sheet: &mut Sheet) {
-    let out = &mut sheet.right;
+    let out = &mut sheet.left;
     out.push(Item::Heading(format!("Al frente de {}", post.name())));
     let list = campaign.candidates(world, town, post);
     if list.is_empty() {
@@ -245,22 +249,37 @@ fn candidates(world: &World, campaign: &Campaign, town: usize, post: Post, sheet
         out.push(Item::Line(text.into(), Tone::Muted));
     }
     for one in list {
-        let tie = one
-            .tie
-            .map_or(String::new(), |tie| format!(" · {tie} de quien gobierna"));
+        let tie = one.tie.map_or(String::new(), |tie| format!(" · {tie}"));
         out.push(Item::Row {
             lead: world.person(one.person).name(one.person),
             text: format!("{}{tie}", one.trade),
             action: Action::Run(Command::Name(town, post, one.person)),
             selected: false,
         });
-        for line in wrap(&one.said, WIDTH) {
+        for line in wrap(&one.said, LEFT) {
             out.push(Item::Line(line, Tone::Muted));
         }
     }
-    if campaign.holder(town, post).is_some() {
-        let dismiss = Action::Run(Command::Dismiss(town, post));
-        sheet.buttons.push(("Retirar el cargo".into(), dismiss));
+    let out = &mut sheet.right;
+    out.push(Item::Heading("Ahora".into()));
+    match campaign.holder(town, post) {
+        Some(holder) => {
+            // By first name: a lineage number is a number, and this page has none.
+            let name = world.person(holder.person).name(holder.person);
+            let first = name.split(' ').next().unwrap_or(&name).to_owned();
+            let tie = campaign
+                .tie_to_ruler(world, town, holder.person)
+                .map_or(String::new(), |tie| format!(", {tie} de quien gobierna"));
+            for line in wrap(&format!("{first}{tie}."), RIGHT) {
+                out.push(Item::Line(line, Tone::Plain));
+            }
+            for line in wrap(&campaign.said_of(holder.person, post), RIGHT) {
+                out.push(Item::Line(line, Tone::Muted));
+            }
+            let dismiss = Action::Run(Command::Dismiss(town, post));
+            sheet.buttons.push(("Retirar el cargo".into(), dismiss));
+        }
+        None => out.push(Item::Line("Nadie.".into(), Tone::Muted)),
     }
     sheet
         .buttons

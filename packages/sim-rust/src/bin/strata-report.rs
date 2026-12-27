@@ -970,6 +970,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 );
             }
         }
+        if campaign.hands_enabled() {
+            print_hands(&world, campaign);
+        }
         if campaign.diet_enabled() {
             println!("Dieta (comida animal media en ‰ · nivel de -1000 a 1000 · talla de los adultos criados en la isla):");
             for town in 0..campaign.town_count() {
@@ -1227,6 +1230,51 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         file.write_all(&replay::encode(&world))?;
     }
     Ok(())
+}
+
+/// Who works where in each town and who is at the head of it, with the ability no panel shows.
+fn print_hands(world: &World, campaign: &strata_sim::campaign::Campaign) {
+    use strata_sim::campaign::Post;
+    println!("Brazos (‰ en campo, mar, monte, obras y guardia · tierra ‰):");
+    for town in 0..campaign.town_count() {
+        println!(
+            "  {} · {:?} (de siempre {:?}) · tierra {} · forzado {}",
+            TOWN_NAMES[town],
+            campaign.shares(town),
+            campaign.default_shares(town),
+            campaign.field_rest(town),
+            campaign.hand_orders(town).forced
+        );
+        if !campaign.posts_enabled() {
+            continue;
+        }
+        for post in Post::ALL {
+            let Some(holder) = campaign.holder(town, post) else {
+                continue;
+            };
+            println!(
+                "    {} · {} · {} · valía {} · da {} ‰ · se le debe {}",
+                post.name(),
+                world.person(holder.person).name(holder.person),
+                campaign
+                    .tie_to_ruler(world, town, holder.person)
+                    .unwrap_or("sin lazo"),
+                campaign.post_ability(town, post).unwrap_or(0),
+                campaign.post_permille(town, post),
+                holder.owed
+            );
+        }
+    }
+    if campaign.posts_enabled() {
+        let t = campaign.post_totals();
+        println!(
+            "Cargos · {} meses con alguien, {} ‰ en familia de quien gobierna · {} vacíos · {} monedas pagadas",
+            t.held,
+            u64::from(t.kin) * 1_000 / u64::from(t.held.max(1)),
+            t.empty,
+            t.paid
+        );
+    }
 }
 
 fn main() -> ExitCode {

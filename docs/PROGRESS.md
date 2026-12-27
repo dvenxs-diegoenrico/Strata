@@ -1,5 +1,53 @@
 # STRATA — progress log
 
+## Cada pueblo reparte sus brazos y alguien lleva cada cargo (capas `hands` y `posts`, apagadas) (2026-12-27)
+
+Parte 1 de Gobernar (`docs/superpowers/specs/2026-12-27-govern-design.md`; plan en
+`docs/superpowers/plans/2026-12-27-govern-hands-and-posts.md`).
+
+**Construido.**
+- **Los brazos** (`campaign/hands.rs`, `data/world/hands.json`): los trabajadores de un pueblo se reparten entre campos, mar, bosque,
+  obras y guardia. Con el reparto de siempre todo da lo de siempre. Cada brazo de más rinde menos que el anterior, la tierra forzada
+  se cansa y tarda años en volver, y pocos en el bosque son casas frías y ninguna nueva. Los brazos públicos de más se pagan cada
+  mes o se fuerzan, que es gratis en monedas y caro en descontento y legitimidad.
+- **Los cargos** (`campaign/posts.rs`, `data/world/posts.json`): una persona con nombre al frente de cada área y de las arcas. Su valía
+  sube o baja lo que da; de ella solo se sabe lo que se dice, que en una de cada cinco personas yerra en una cosa. Nombrar a un
+  familiar por delante de alguien mejor lo paga quien gobierna en opiniones.
+- **Quien gobierna sin ti** (`campaign/govern_ai.rs`, `data/world/govern.json`): una decisión al mes, sin dados. Tu orden deja al pueblo en
+  paz un año.
+- **En el juego**: `cargo strata jugar -- --gobierno`; el panel Gobierno gana «Quién lleva qué» (`packages/panels/src/rule.rs`).
+- **Guardado**: segunda palabra de banderas (bit 31 de la primera), bits 1 y 2; órdenes 213-216.
+
+**Medido** (`strata-audit --seeds 50 --years 100`; medias por isla; «otras 50» son las semillas 51-100 sin capas, para ver cuánto
+cambia el azar solo; la diferencia es semilla a semilla contra `all`, con su error):
+
+| | `all` | otras 50 | con `hands` | con las dos |
+|---|---|---|---|---|
+| Población | 2 580 | 2 527 | 2 566 (−14 ± 40) | 2 429 (**−151 ± 44**) |
+| Motines | 28 | 26 | 29 (+1 ± 2) | 33 (+5,5 ± 2,7) |
+| Destituciones | 8 | 8 | 7 (−0,9 ± 0,5) | 9 (+1,3 ± 0,6) |
+| Guerras | 7 | 7 | 7 (−0,7 ± 0,6) | 9 (+1,1 ± 0,8) |
+| Muertes de hambre: sin grano / sin poder pagar | 157 / 391 | 165 / 394 | 151 / 384 | 199 / 391 |
+| Final: continuidad / motines / hambruna / guerra civil / deposición | 34/10/1/3/2 | 32/5/5/5/3 | 33/4/9/3/1 | 38/1/7/1/3 |
+
+**Lo que dice.** Los brazos solos no mueven la isla. Los cargos sí, un poco: un 6 % menos de gente y algún motín más. El precio del
+pan no se distingue: el máximo es 68 en todas las partidas, con capas o sin ellas. Por eso **las dos capas siguen apagadas** fuera de
+`--gobierno`: **decide Diego** si ese 6 % es el precio de que gobiernen personas o hay que ajustar más.
+
+**Lo que se corrigió al medir** (los números de la tabla son de después):
+- La paga de un cargo era de 24 días de pan al mes: los seis cargos se comían el gravamen entero (semilla 42, 60 años: limosnas de
+  2 118 983 a 355 154 monedas, motines de 15 a 46). Ahora es de un día, casi un honor. Con dos, las destituciones aún subían.
+- Sin las carreras de tierra y de Estado no hay labradores, pescadores ni guardias de oficio, y nadie valía para esos cargos: nombrar
+  a alguien empeoraba el pueblo. Ahora, donde no hay oficio para el cargo, cuenta la habilidad en el propio (`untradedFit`).
+- La deuda por pagas no tenía fin; ahora son tres meses como mucho.
+- De casi todos se decía que «conviene contar las monedas»: la escala de la honradez estaba mal. Ahora las tres frases reparten a la gente.
+- **Tiempo**: calcular el calor de la leña una vez por pueblo y día, y no por persona, bajó esa cuenta del 4,1 % al 0,4 % de las
+  instrucciones, con la misma historia byte a byte. En 12 años de la semilla 2 las capas suman un 7 % de instrucciones, con un 10 % más de
+  gente viva al final.
+
+**Queda.** Corrupción, favores y sucesión son las partes siguientes de Gobernar. Lo que da un área se enseña desde los tres meses de
+quien la lleva.
+
 ## El año lo planeas tú y la vida te pregunta (capa `choices`, apagada) (2026-12-27)
 
 Parte 1 de «un mundo, muchos asientos» (`docs/superpowers/specs/2026-12-27-one-world-many-seats-design.md`; plan en

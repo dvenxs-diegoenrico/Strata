@@ -229,17 +229,21 @@ impl Campaign {
         self.worked(town, Area::Fields, u64::from(self.field_rest(town)))
     }
 
-    /// Comfort a week for a resident: the wood that was or was not cut, and forced labour.
-    pub(super) fn hands_comfort(&self, town: usize, person: usize) -> i32 {
+    /// Comfort a week for everyone in a town, from the wood that was or was not cut.
+    pub(super) fn wood_warmth(&self, town: usize) -> i32 {
         if !self.hands_on {
             return 0;
         }
         let cut = self.area_yield(town, Area::Woods) as i64;
-        let warmth = ((cut - 1_000) * rules().woods.comfort_per_100 / 100) as i32;
+        ((cut - 1_000) * rules().woods.comfort_per_100 / 100) as i32
+    }
+
+    /// Comfort a week that forced labour takes from a resident.
+    pub(super) fn forced_toll(&self, town: usize, person: usize) -> i32 {
         if self.hands.drafted[town].binary_search(&person).is_ok() {
-            warmth - rules().orders.forced_comfort
+            rules().orders.forced_comfort
         } else {
-            warmth
+            0
         }
     }
 

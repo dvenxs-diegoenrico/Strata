@@ -67,6 +67,9 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Año planeado de la vida seguida (`choices`) | llena sus **semanas libres** con actividades que ya existen: jornal, habilidad, saber, ánimo, limosna, opinión; sin efectos propios |
 | Tentación de robar (`choices` + `justice`) | la misma tirada para todos; quien tiene escrúpulos se contiene y puede **avisar al dueño** (opinión); los demás roban como siempre |
 | Pareja posible (`choices`) | **boda**, espera de seis meses o rechazo (**opinión** de quien fue rechazado); menos bodas inmediatas |
+| Brazos de un pueblo (`hands`) | más o menos **cosecha, pesca, leña y madera, obras y vigilancia**; campos forzados → **la tierra se cansa** y tarda años en volver; pocos en el monte → **frío** en las casas y ninguna casa nueva |
+| Brazos de más pagados o forzados (`hands`) | paga: del **tesoro** a los hogares, cada mes; forzados: gratis, con **descontento**, menos **legitimidad** y peor ánimo en las casas pobres |
+| Persona al frente de un cargo (`posts`) | su valía sube o baja lo que da el área, o cuántos **evasores** se atrapan; cobra del **tesoro**; nombrar a un familiar por delante de alguien mejor cuesta **opinión** de esa persona y de sus amistades |
 | Hambre del año (`discoveries`) | empuja el saber **agrícola** del pueblo |
 | Guerra o mala relación entre pueblos (`discoveries`) | corta la **difusión del saber** entre ellos: el pueblo aislado se queda atrás en técnicas |
 | Pueblo que se vacía o pierde a sus maestros (`discoveries`) | el saber **decae**, las técnicas se **pierden** y la era puede **retroceder**; condiciones `discovery` de las leyes de era |

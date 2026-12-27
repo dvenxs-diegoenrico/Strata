@@ -276,6 +276,68 @@ fn wages_are_owed_when_the_treasury_is_empty_and_coin_is_conserved() {
     );
 }
 
+/// A poor town does not pile up a debt it would spend decades on: past a few months, unpaid work is
+/// just unpaid.
+#[test]
+fn a_town_owes_a_few_months_at_most() {
+    let mut world = game(1);
+    let town = ruled(&world);
+    let person = world.campaign().unwrap().eligible(&world, town)[0];
+    world.name_to_post(town, Post::Works, person).unwrap();
+    let mut campaign = world.campaign.take().unwrap();
+    campaign.treasury[town] = 0;
+    let wage = campaign.post_wage(town);
+    for month in 1..=12 {
+        campaign.monthly_posts(&world);
+        let owed = campaign.holder(town, Post::Works).unwrap().owed;
+        assert_eq!(owed, wage * month.min(rules().owed_months));
+    }
+}
+
+/// The game has no farmers, fishers, foresters or guards by trade while the land and office careers are
+/// off: anyone good at their own trade is then a fair hand at the head of those posts.
+#[test]
+fn without_a_trade_for_a_post_skill_alone_counts() {
+    let mut full = game(1);
+    let options = CampaignOptions {
+        hands: true,
+        posts: true,
+        ..CampaignOptions::GAME
+    };
+    let mut plain = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, options);
+    let town = ruled(&full);
+    let person = full.campaign().unwrap().eligible(&full, town)[0];
+    train(&mut full, person, "faith", 900);
+    train(&mut plain, person, "faith", 900);
+    let knack = |world: &World, post| world.campaign().unwrap().knack(person, post);
+    for post in [Post::Fields, Post::Sea, Post::Woods, Post::Watch] {
+        assert_eq!(knack(&plain, post), 900 * rules().untraded_fit / 1_000);
+        assert!(knack(&full, post) < knack(&plain, post));
+    }
+    // Craft and trade are trades in every game: works and treasury still ask for them.
+    for post in [Post::Works, Post::Treasury] {
+        assert_eq!(knack(&full, post), knack(&plain, post));
+    }
+}
+
+/// What is said of honesty tells people apart: each of the three lines fits a good share of them.
+#[test]
+fn a_town_has_upright_people_and_people_to_watch() {
+    let mut count = [0; 3];
+    for seed in 1..4 {
+        let world = game(seed);
+        let campaign = world.campaign().unwrap();
+        for town in 0..campaign.town_count() {
+            for person in campaign.eligible(&world, town) {
+                let morals = justice::morals(&campaign.lives[person]) as u32;
+                count[band(morals, rules().talk.honesty_bands)] += 1;
+            }
+        }
+    }
+    let all: usize = count.iter().sum();
+    assert!(count.iter().all(|&n| n * 100 >= all * 15), "{count:?}");
+}
+
 #[test]
 fn gossip_is_stable_and_sometimes_wrong() {
     let mut wrong = 0;

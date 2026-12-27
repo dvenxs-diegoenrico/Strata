@@ -84,7 +84,9 @@ struct Rules {
     least_age: u32,
     retire_age: u32,
     wage_bread_days: u64,
+    owed_months: u64,
     other_fit: u32,
+    untraded_fit: u32,
     treasury_fits: BTreeMap<String, u32>,
     feelings: Feelings,
     talk: Talk,
@@ -153,6 +155,15 @@ pub struct PostCandidate {
     pub said: String,
 }
 
+/// Post-months held over the game, for reports: how many, and how many by the ruler's family.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PostTotals {
+    pub held: u32,
+    pub kin: u32,
+    pub empty: u32,
+    pub paid: u64,
+}
+
 /// Holders per town, in the order of `Post::ALL`.
 pub(super) type Holders = [[Option<Holder>; POSTS]; MAX_TOWNS];
 
@@ -205,6 +216,16 @@ impl Campaign {
         let years = (self.day - holder.since) / DAYS_PER_YEAR;
         let tenure = (years * rules().tenure_per_year).min(rules().tenure_most);
         (self.knack(holder.person, post) + tenure).min(1_000)
+    }
+
+    pub fn post_totals(&self) -> PostTotals {
+        self.post_totals
+    }
+
+    /// How good whoever holds a post is at it, 0 to 1000. For reports: the panels never show it.
+    pub fn post_ability(&self, town: usize, post: Post) -> Option<u32> {
+        self.holder(town, post)
+            .map(|holder| self.holder_ability(holder, post))
     }
 
     /// What the person in charge makes of an area or the treasury, in permille.
@@ -399,7 +420,13 @@ impl Campaign {
             let track = usize::from(job.track);
             *rules().treasury.get(&track).unwrap_or(&rules().other_fit)
         } else {
-            self.fits(person)[post as usize]
+            let traded = match post {
+                Post::Fields | Post::Sea | Post::Woods => self.land_enabled(),
+                Post::Watch => self.offices_enabled(),
+                Post::Works | Post::Treasury => true,
+            };
+            let least = if traded { 0 } else { rules().untraded_fit };
+            self.fits(person)[post as usize].max(least)
         }
     }
 }

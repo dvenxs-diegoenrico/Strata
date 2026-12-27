@@ -123,7 +123,7 @@ pub use mint::MintTotals;
 pub use moments::{ChoiceTotals, MomentKind};
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
-pub use posts::{Holder, Post, PostCandidate};
+pub use posts::{Holder, Post, PostCandidate, PostTotals};
 pub use rebellion::{Rebellion, RebellionTotals};
 pub use relocation::Relocation;
 pub use rumors::{RumorTotals, Tale};
@@ -646,6 +646,7 @@ pub struct Campaign {
     posts_on: bool,
     hands: hands::Hands,
     posts: posts::Holders,
+    post_totals: PostTotals,
     /// Until when a town is left as the player ordered it, the month's thefts nobody saw, and
     /// whether rulers keep still (tests only).
     player_until: [u32; MAX_TOWNS],
@@ -865,6 +866,7 @@ impl Campaign {
             posts_on: false,
             hands: hands::Hands::default(),
             posts: Default::default(),
+            post_totals: PostTotals::default(),
             player_until: [0; MAX_TOWNS],
             unseen_thefts: [0; MAX_TOWNS],
             quiet_rulers: false,

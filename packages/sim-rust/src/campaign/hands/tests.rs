@@ -110,7 +110,7 @@ fn every_area_feels_its_hands() {
         plain.unrest_parts(0).relief.min(0)
     );
     assert!(idle.forest(0).0 > plain.forest(0).0, "uncut woods grow");
-    assert_eq!(idle.hands_comfort(0, usize::MAX), -20);
+    assert_eq!(idle.wood_warmth(0), -20);
     assert!(!idle.wood_for_houses(0) && plain.wood_for_houses(0));
 }
 

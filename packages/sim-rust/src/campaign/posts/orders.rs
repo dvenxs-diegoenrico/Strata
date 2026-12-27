@@ -186,11 +186,19 @@ impl Campaign {
         self.end_posts(world);
         for town in 0..self.town_count {
             let wage = self.post_wage(town);
+            let ruler = self.seat(town).map(|seat| seat.ruler);
             for post in Post::ALL {
                 if let Some(mut holder) = self.holder(town, post) {
-                    holder.owed += wage;
-                    holder.owed -= self.settle(town, holder);
+                    holder.owed = (holder.owed + wage).min(wage * rules().owed_months);
+                    let paid = self.settle(town, holder);
+                    holder.owed -= paid;
                     self.posts[town][post as usize] = Some(holder);
+                    let kin = ruler.and_then(|r| self.kinship(world, r, holder.person));
+                    self.post_totals.held += 1;
+                    self.post_totals.kin += u32::from(kin.is_some());
+                    self.post_totals.paid += paid;
+                } else if ruler.is_some() && self.has_place_for(town, post) {
+                    self.post_totals.empty += 1;
                 }
             }
         }

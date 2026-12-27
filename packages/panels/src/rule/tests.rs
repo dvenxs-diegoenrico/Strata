@@ -121,7 +121,7 @@ fn the_cost_is_shown_before_ordering() {
     let campaign = world.campaign().unwrap();
     let (people, coins) = campaign.hire(&world, town, draft);
     let months = campaign.hand_months(town, draft);
-    let words = sheet.words().join("\n");
+    let words = sheet.words().join(" ");
     assert!(people > 0 && coins > 0 && months > 1);
     assert!(
         words.contains(&format!("{coins} monedas al mes")),
@@ -149,7 +149,7 @@ fn a_candidate_shows_no_numbers() {
         .filter(|row| matches!(row.2, Action::Run(Command::Name(..))))
         .collect();
     assert!((1..=6).contains(&named.len()));
-    for item in &sheet.right {
+    for item in sheet.left.iter().chain(&sheet.right) {
         let text = match item {
             // The row leads with the name, whose lineage number is part of it everywhere.
             Item::Row { text, .. } => text.clone(),
@@ -201,6 +201,40 @@ fn a_post_is_taken_back_and_labour_forced_from_the_panel() {
         };
         assert!(view.run(&mut world, order));
         assert_eq!(world.campaign().unwrap().hand_orders(town).forced, forced);
+    }
+}
+
+/// A line holds about this many letters in the left and the right column, and a row's text fewer.
+const LINE: [usize; 2] = [46, 34];
+const TEXT: [usize; 2] = [26, 14];
+
+/// How tall a column is, in pixels, from the heights the panel draws.
+fn height(items: &[Item], side: usize) -> usize {
+    let tall = |item: &Item| match item {
+        Item::Row { text, .. } => 38 + 20 * (text.chars().count().saturating_sub(1) / TEXT[side]),
+        Item::Line(text, _) => {
+            assert!(text.chars().count() <= LINE[side], "{text}");
+            26
+        }
+        _ => 26,
+    };
+    items.iter().map(tall).sum()
+}
+
+#[test]
+fn the_page_leaves_room_for_its_buttons() {
+    let world = world(RULE, 14);
+    let (mut view, _) = open(&world);
+    for town in 0..world.town_count() {
+        view.tab = town;
+        for post in std::iter::once(None).chain(Post::ALL.map(Some)) {
+            view.rule.as_mut().unwrap().post = post;
+            let sheet = view.sheet(&world);
+            for (side, items) in [&sheet.left, &sheet.right].into_iter().enumerate() {
+                let height = height(items, side);
+                assert!(height <= 600, "{town} {post:?} {side}: {height}");
+            }
+        }
     }
 }
 
