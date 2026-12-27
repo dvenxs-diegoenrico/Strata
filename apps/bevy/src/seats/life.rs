@@ -10,7 +10,7 @@ use crate::kit::figures::Trade;
 
 mod days;
 mod home;
-mod props;
+pub(in crate::seats) mod props;
 mod seen;
 mod turns;
 

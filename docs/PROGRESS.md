@@ -47,6 +47,36 @@ pan no se distingue: el máximo es 68 en todas las partidas, con capas o sin ell
 
 **Queda.** Corrupción, favores y sucesión son las partes siguientes de Gobernar. Lo que da un área se enseña desde los tres meses de
 quien la lleva.
+
+## Generaciones: la familia en su ladera (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Segundo modo con gráficos propios. En Generaciones se juega una familia, y lo que hay que ver es de dónde viene,
+quién queda y qué tiene. Usa el mismo escenario que la vida, que ahora sirve para cualquier asiento.
+
+**Construido** (`apps/bevy/src/seats/line/`, `act.rs`, `terrace.rs`, `tags.rs`; la simulación no cambia). Se abre con el panel Linaje
+(tecla F), pestaña «Descendencia», y muestra la misma familia que el panel: la mayor de la isla o la de la vida seguida.
+- *La ladera.* Un bancal por generación: arriba la casa de la primera persona, abajo el mar. Los vivos están de pie, los muertos
+  tienen su piedra (con cruz y flores si murieron hace menos de un año) y un camino con escalera va de cada uno a sus hijos. La
+  cámara baja sola de la primera generación a la más joven; «Generación anterior» y «Generación siguiente» la llevan a mano. El
+  último bancal está vacío: es para quien venga. Si no queda nadie, la casa es una ruina.
+- *Los que viven* (retrato), *Sus casas* (cofre según sus monedas), *Sus oficios* y *Los que faltan* (cementerio).
+- *Lo que acaba de pasar*: un nacimiento, una boda o una muerte de los últimos 28 días usa la escena de la vida de esa persona.
+- *Nombres.* Una escena puede poner nombres bajo su gente (`Set::names`).
+
+**Decisiones.** Caben 9 por bancal. Se ve primero un hijo de cada uno y luego los segundos, con preferencia por la rama de la vida
+seguida y por las que llegan más lejos; el pie dice cuántos hay y cuántos se ven. Quien desciende por dos lados está en la generación más antigua. La familia se relee
+una vez por semana: 0,5 ms con 909 personas (el panel tarda 3 ms al día).
+
+**Pruebas.** `seats/line/tests.rs` (7) y una en `tests/seats.rs`: están todos los descendientes, cada camino une a un padre con su hijo y
+ninguno se cruza, nadie sale dos veces ni después de muerto, la vida seguida siempre está, todo se pinta en las siete eras, todos caben
+junto al panel y el mundo queda idéntico.
+
+**Arreglado.** De la era de la industria en adelante la farola no daba luz cálida de noche, tampoco en las escenas de la vida: solo se
+reconocía la más antigua.
+
+**Pendiente.** Gobierno y laboratorio sobre el mismo escenario; las imágenes de cada modo en el menú; las flechas y los números
+cortados del panel Gobierno. No hay escena de herencia. No se ha probado en una tarjeta gráfica real.
+
 ## Una regla nueva ya no se escribe en cuarenta archivos (2026-12-27, rama `strata/reglas-sin-listas`)
 
 **Por qué.** Cada regla es un interruptor de `CampaignOptions`, y unos cincuenta conjuntos los nombraban todos, uno a uno, aunque casi
@@ -185,8 +215,9 @@ en cumpleaños y momentos: antes los pasaba de largo.
 (4) Un año en el que no cabe nada que elegir (un niño muy pequeño, o seguir a alguien días antes de su cumpleaños) empieza solo.
 (5) Un robo o un aviso solo se achaca al hambre si se pasa hambre ese día; una boda, nunca.
 
-**Pendiente (menor).** Si dejas una página cerrada y empiezas otra partida, esta abre en pausa. En tableta no hay botón de
-seguir los días: tras cerrar la página hace falta teclado.
+**Arreglado después.** Una página dejada sin responder ya no pone en pausa la partida siguiente, nueva o cargada (una pausa
+del jugador sí se conserva). Bajo la línea de estado hay un botón «Pausar» / «Seguir», así que en tableta los días ya no
+dependen del teclado; si algo espera respuesta, «Seguir» vuelve a abrir su hoja.
 
 **Unión de dos versiones.** Dos sesiones construyeron este plan a la vez. La base es la que llegó completa y medida: la
 estructura, los momentos, los paneles, el guardado y las tiradas. De la otra vienen las correcciones de lo que se lee y sus

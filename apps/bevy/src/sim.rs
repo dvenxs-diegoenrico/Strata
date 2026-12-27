@@ -214,6 +214,14 @@ impl SimClock {
         }
     }
 
+    /// Another world is in play: what the last one was waiting for is no longer anybody's business.
+    /// A pause of the player's own stays.
+    fn forget(&mut self) {
+        self.release();
+        self.call = None;
+        self.remainder = 0.0;
+    }
+
     /// Whole days due this frame. Pure: elapsed time in, days out, nothing else read.
     pub fn due(&mut self, seconds: f32) -> u32 {
         if self.speed == 0 {
@@ -227,6 +235,18 @@ impl SimClock {
             self.remainder = self.remainder.fract();
         }
         days
+    }
+}
+
+/// A game left with a decision waiting must not hold the days of the next one, new or loaded.
+pub fn forget_the_last_world(
+    sim: Res<Sim>,
+    mut clock: ResMut<SimClock>,
+    mut seen: Local<Option<u32>>,
+) {
+    let now = Some(sim.generation());
+    if std::mem::replace(&mut *seen, now).is_some_and(|last| Some(last) != now) {
+        clock.forget();
     }
 }
 

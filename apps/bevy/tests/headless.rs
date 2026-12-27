@@ -5,9 +5,11 @@ use std::time::Duration;
 use bevy::input::InputPlugin;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
+use bevy::window::PrimaryWindow;
 use strata_bevy::camera::Orbit;
 use strata_bevy::chunks::{Island, Piece};
 use strata_bevy::game::Game;
+use strata_bevy::hud::TimeButton;
 use strata_bevy::panels::Panels;
 use strata_bevy::preview::Preview;
 use strata_bevy::sim::{Extras, Sim, SimClock};
@@ -958,6 +960,96 @@ fn play_does_not_skip_a_waiting_moment() {
     press(&mut app, Action::Run(Command::Answer(id, None)));
     let world = app.world().resource::<Sim>().world();
     assert!(world.moment(id).is_none());
+}
+
+/// Leaves the page of the year closed and unanswered, and starts another game.
+fn leave_a_page_and_start_again(before: impl Fn(&mut SimClock)) -> App {
+    let (mut app, _) = choosing(42, |world, id| (30..40).contains(&age(world, id)));
+    run_until_stopped(&mut app, 3);
+    press(&mut app, Action::Close);
+    before(&mut app.world_mut().resource_mut::<SimClock>());
+    carry_out(
+        &mut app,
+        Order::Start {
+            seed: 7,
+            difficulty: Difficulty::Gentle,
+        },
+    );
+    app.update();
+    app
+}
+
+#[test]
+fn a_page_left_closed_does_not_pause_the_next_game() {
+    let app = leave_a_page_and_start_again(|_| {});
+    let clock = app.world().resource::<SimClock>();
+    assert_eq!((clock.speed, clock.held, clock.call), (4, false, None));
+}
+
+#[test]
+fn a_pause_of_the_players_own_outlives_a_new_game() {
+    let mut app = app(42);
+    app.update();
+    app.world_mut().resource_mut::<SimClock>().set_speed(0);
+    app.world_mut()
+        .resource_mut::<Sim>()
+        .start(7, Difficulty::Gentle);
+    app.update();
+    assert_eq!(speed(&app), 0);
+}
+
+/// What the button under the status line says.
+fn time_button(app: &mut App) -> Option<String> {
+    let world = app.world_mut();
+    let mut buttons = world.query_filtered::<&Children, With<TimeButton>>();
+    let child = buttons.iter(world).next().map(|children| children[0])?;
+    world.get::<Text>(child).map(|text| text.0.clone())
+}
+
+#[test]
+fn the_days_can_go_on_without_a_keyboard() {
+    let (mut app, _) = choosing(42, |world, id| (30..40).contains(&age(world, id)));
+    app.update();
+    let shown = |app: &mut App| time_button(app);
+    run_until_stopped(&mut app, 3);
+    app.update();
+    assert_eq!(shown(&mut app), None, "the page covers the island");
+    press(&mut app, Action::Close);
+    app.update();
+    assert_eq!(shown(&mut app).as_deref(), Some("Seguir"));
+    tap_time(&mut app);
+    app.update();
+    assert_eq!(asked(&app), Some((true, false)), "the page is back");
+}
+
+/// Presses the button where it is laid out.
+fn tap_time(app: &mut App) {
+    let world = app.world_mut();
+    let button = world
+        .query_filtered::<Entity, With<TimeButton>>()
+        .single(world)
+        .unwrap();
+    // No screen in the tests, so the layout is given by hand.
+    let node = ComputedNode {
+        size: Vec2::new(100.0, 40.0),
+        ..default()
+    };
+    let at = Vec2::new(66.0, 66.0);
+    world
+        .entity_mut(button)
+        .insert((node, UiGlobalTransform::from_translation(at)));
+    let window = world
+        .query_filtered::<Entity, With<PrimaryWindow>>()
+        .iter(world)
+        .next();
+    let window = window.unwrap_or_else(|| world.spawn((Window::default(), PrimaryWindow)).id());
+    let mut window = world.get_mut::<Window>(window).unwrap();
+    window.set_physical_cursor_position(Some(at.as_dvec2()));
+    world.write_message(bevy::input::mouse::MouseButtonInput {
+        button: MouseButton::Left,
+        state: bevy::input::ButtonState::Pressed,
+        window: Entity::PLACEHOLDER,
+    });
 }
 
 #[test]
