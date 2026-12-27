@@ -344,7 +344,7 @@ fn parts(world: &World) -> Parts {
                     HANDS_TAG,
                     targets[1..]
                         .iter()
-                        .fold(*town as u32, |word, share| word << 7 | share / 10),
+                        .fold(*town as u32, |word, share| (word << 7) | (share / 10)),
                 ),
                 Input::ForceLabour { tick, town, on } => {
                     (*tick, FORCE_TAG, (*town as u32) << 1 | u32::from(*on))

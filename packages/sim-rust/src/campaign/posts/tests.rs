@@ -173,12 +173,15 @@ fn naming_a_relative_over_a_better_one_is_noticed() {
     assert_eq!(told(&world, town, "sabía más").len(), 1);
 }
 
+/// Something that takes a holder (town, person) from their post.
+type Ending = fn(&mut World, usize, usize);
+
 #[test]
 fn a_post_ends_with_its_holder() {
     let start = game(1);
     let town = ruled(&start);
     let person = start.campaign().unwrap().eligible(&start, town)[0];
-    let ends: [(&str, fn(&mut World, usize, usize)); 4] = [
+    let ends: [(&str, Ending); 4] = [
         ("tras su muerte", |world, person, _| {
             let month = world.month;
             world.people[person].died = Some(month);
