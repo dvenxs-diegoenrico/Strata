@@ -365,3 +365,50 @@ fn talk_with_numbers_or_unknown_trades_is_refused() {
     assert!(compile(&text.replace("se defiende", "sabe 5")).is_err());
     assert!(compile(&text.replace("\"collector\"", "\"wizard\"")).is_err());
 }
+
+#[test]
+fn a_charter_that_takes_the_holder_away_is_why_the_post_ends() {
+    let options = CampaignOptions {
+        hands: true,
+        posts: true,
+        charters: true,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(42, 1_100, Difficulty::Gentle, options);
+    world.quiet_rulers(true);
+    let ready = |world: &World| {
+        (0..TOWN_COUNT).find(|&town| {
+            world.can_grant_charter(town).is_ok() && world.campaign().unwrap().seat(town).is_some()
+        })
+    };
+    while ready(&world).is_none() {
+        assert!(!world.finished());
+        world.advance_day();
+    }
+    let town = ready(&world).unwrap();
+    let mut after = world.clone();
+    after.grant_charter(town).unwrap();
+    let person = world
+        .campaign()
+        .unwrap()
+        .eligible(&world, town)
+        .into_iter()
+        .find(|&id| after.people[id].town != town)
+        .unwrap();
+    // They came to this town long ago: that move did not end anything.
+    change(&mut world).event_add(
+        EventKind::Relocation,
+        Some(town),
+        &[person],
+        None,
+        "Llegó hace años.".into(),
+    );
+    live(&mut world, 1);
+    world.name_to_post(town, Post::Woods, person).unwrap();
+    world.grant_charter(town).unwrap();
+    assert_eq!(world.campaign().unwrap().holder(town, Post::Woods), None);
+    let last = told(&world, town, "al irse").pop().unwrap();
+    let cause = last.cause.unwrap();
+    let campaign = world.campaign().unwrap();
+    assert_eq!(campaign.events[cause].kind, EventKind::Charter);
+}

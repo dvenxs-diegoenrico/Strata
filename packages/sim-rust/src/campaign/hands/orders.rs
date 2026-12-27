@@ -191,7 +191,8 @@ impl Campaign {
         self.hands.order_event[town] = Some(event);
     }
 
-    /// Forced labour begins with the next month, and ends at once.
+    /// Forced labour begins and ends with a month: whoever was taken for this one serves it, and
+    /// it is resented like the rest.
     pub(in super::super) fn force_hands(&mut self, town: usize, on: bool) {
         self.hands.forced[town] = on;
         let name = TOWN_NAMES[town];
@@ -200,8 +201,7 @@ impl Campaign {
                 "{name} obligará a los más pobres a trabajar sin paga en lo que mande el pueblo."
             )
         } else {
-            self.hands.drafted[town].clear();
-            format!("Termina en {name} el trabajo forzado.")
+            format!("El trabajo forzado acaba en {name} con este mes: luego se vuelve a pagar.")
         };
         let actors: Vec<usize> = self.seat(town).map(|seat| seat.ruler).into_iter().collect();
         let cause = self.hands.order_event[town];
@@ -282,11 +282,17 @@ impl World {
         Ok(())
     }
 
-    /// Orders extra public hands to work without pay, or ends it.
-    pub fn force_labour(&mut self, town: usize, on: bool) -> Result<(), &'static str> {
+    /// Whether forced labour can be ordered, or ended, now.
+    pub fn can_force_labour(&self, town: usize, on: bool) -> Result<(), &'static str> {
         if self.ruled_hands(town)?.hands.forced[town] == on {
             return Err("Ya es así.");
         }
+        Ok(())
+    }
+
+    /// Orders extra public hands to work without pay, or ends it.
+    pub fn force_labour(&mut self, town: usize, on: bool) -> Result<(), &'static str> {
+        self.can_force_labour(town, on)?;
         let tick = self.tick();
         let campaign = self.campaign.as_mut().expect("validated hands");
         campaign.force_hands(town, on);

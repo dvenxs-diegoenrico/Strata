@@ -228,6 +228,34 @@ fn forced_labour_is_free_and_resented() {
     let roster = f.area_roster(&forced, town);
     let all = roster.iter().map(|&(id, _)| coins(id)).sum::<u64>() / roster.len() as u64;
     assert!(poorest < all);
+    // Whoever was taken for the month serves it; from the next one they are paid again.
+    let taken = drafted.to_vec();
     forced.force_labour(town, false).unwrap();
-    assert!(forced.campaign().unwrap().drafted(town).is_empty());
+    assert_eq!(forced.campaign().unwrap().drafted(town), taken);
+    live(&mut forced, MONTH);
+    let after = forced.campaign().unwrap();
+    assert!(after.drafted(town).is_empty() && after.hand_orders(town).cost > 0);
+}
+
+#[test]
+fn ending_forced_labour_early_does_not_wipe_its_cost() {
+    let (mut steady, town, _, after) = ruled(Area::Works, 50);
+    fund(&mut steady, town, 100_000);
+    steady.set_hands(town, after).unwrap();
+    steady.force_labour(town, true).unwrap();
+    let mut sly = steady.clone();
+    let mut resented = [0, 0];
+    for _ in 0..4 {
+        for (sum, world) in resented.iter_mut().zip([&mut steady, &mut sly]) {
+            live(world, MONTH);
+            *sum += world.campaign().unwrap().unrest_parts(town).labour;
+        }
+        // Paid for all but the day the month opens, when hands are taken or hired.
+        sly.force_labour(town, false).unwrap();
+        live(&mut sly, 1);
+        live(&mut steady, 1);
+        sly.force_labour(town, true).unwrap();
+    }
+    assert!(resented[0] > 0);
+    assert_eq!(resented[1], resented[0], "the trick changes nothing");
 }

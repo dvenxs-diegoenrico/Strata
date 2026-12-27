@@ -2,6 +2,7 @@
 use super::*;
 
 /// Why a post ended without anyone ordering it.
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum End {
     Dead,
     Moved,
@@ -153,16 +154,24 @@ impl Campaign {
             End::Rules => ("al tomar el gobierno", Some(EventKind::Politics)),
         };
         // What ended it is in the person's own history; age has no event, so the naming stands in.
-        let cause = kind
-            .and_then(|kind| {
-                self.lives[person]
-                    .history
-                    .iter()
-                    .rev()
-                    .copied()
-                    .find(|&event| self.events[event].kind == kind)
-            })
-            .unwrap_or(holder.event);
+        let since = holder.since;
+        let own = kind.and_then(|kind| {
+            self.lives[person]
+                .history
+                .iter()
+                .rev()
+                .copied()
+                .find(|&event| self.events[event].kind == kind && self.events[event].day >= since)
+        });
+        // A charter moves people without a line in each one's history.
+        let charter = || {
+            let home = world.people[person].town;
+            self.charters
+                .iter()
+                .find(|one| end == End::Moved && one.town == home && one.day >= since)
+                .map(|one| one.event)
+        };
+        let cause = own.or_else(charter).unwrap_or(holder.event);
         let text = format!(
             "Nadie está al frente de {} en {}: {} deja el cargo {why}.",
             post.name(),
@@ -287,11 +296,17 @@ impl World {
         Ok(())
     }
 
-    /// Takes a post back from whoever holds it.
-    pub fn dismiss(&mut self, town: usize, post: Post) -> Result<(), &'static str> {
+    /// Whether a post can be taken back now.
+    pub fn can_dismiss(&self, town: usize, post: Post) -> Result<(), &'static str> {
         if self.ruled_posts(town)?.holder(town, post).is_none() {
             return Err("Nadie tiene ese cargo.");
         }
+        Ok(())
+    }
+
+    /// Takes a post back from whoever holds it.
+    pub fn dismiss(&mut self, town: usize, post: Post) -> Result<(), &'static str> {
+        self.can_dismiss(town, post)?;
         let tick = self.tick();
         let mut campaign = self.campaign.take().expect("validated post");
         campaign.leave_post(self, town, post);

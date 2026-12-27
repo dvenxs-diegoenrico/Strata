@@ -100,8 +100,10 @@ pub fn sheet(world: &World, town: usize, draft: &Draft) -> Option<Sheet> {
     } else {
         "Trabajo forzado"
     };
-    let force = Command::Force(town, !orders.forced);
-    sheet.buttons.push((label.into(), Action::Run(force)));
+    if world.can_force_labour(town, !orders.forced).is_ok() {
+        let force = Command::Force(town, !orders.forced);
+        sheet.buttons.push((label.into(), Action::Run(force)));
+    }
     sheet.buttons.push(("Volver".into(), Action::Rule));
     Some(sheet)
 }
@@ -239,7 +241,8 @@ fn price(world: &World, campaign: &Campaign, town: usize, shares: [u32; 5], out:
 fn candidates(world: &World, campaign: &Campaign, town: usize, post: Post, sheet: &mut Sheet) {
     let out = &mut sheet.left;
     out.push(Item::Heading(format!("Al frente de {}", post.name())));
-    let list = campaign.candidates(world, town, post);
+    let mut list = campaign.candidates(world, town, post);
+    list.retain(|one| world.can_name_to_post(town, post, one.person).is_ok());
     if list.is_empty() {
         let text = if post == Post::Sea && campaign.default_shares(town)[post as usize] == 0 {
             "Este pueblo no tiene mar donde pescar."
@@ -277,7 +280,9 @@ fn candidates(world: &World, campaign: &Campaign, town: usize, post: Post, sheet
                 out.push(Item::Line(line, Tone::Muted));
             }
             let dismiss = Action::Run(Command::Dismiss(town, post));
-            sheet.buttons.push(("Retirar el cargo".into(), dismiss));
+            if world.can_dismiss(town, post).is_ok() {
+                sheet.buttons.push(("Retirar el cargo".into(), dismiss));
+            }
         }
         None => out.push(Item::Line("Nadie.".into(), Tone::Muted)),
     }

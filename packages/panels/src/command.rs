@@ -85,7 +85,7 @@ impl Command {
                 if on {
                     "Desde el mes que viene nadie cobra por el trabajo del pueblo.".into()
                 } else {
-                    "Se acabó el trabajo forzado: volverá a pagarse.".into()
+                    "El trabajo forzado acaba con este mes: luego volverá a pagarse.".into()
                 }
             }),
             Self::Name(town, post, person) => world.name_to_post(town, post, person).map(|()| {

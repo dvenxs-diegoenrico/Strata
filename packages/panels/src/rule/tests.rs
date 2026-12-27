@@ -259,3 +259,32 @@ fn without_the_layer_the_panel_is_unchanged() {
     view.press(Action::Rule, &sheet);
     assert_eq!(view.sheet(&plain), sheet);
 }
+
+#[test]
+fn a_finished_game_offers_no_orders() {
+    let mut world = world(RULE, 24);
+    while !world.finished() {
+        world.advance();
+    }
+    let held = |town| {
+        Post::ALL
+            .iter()
+            .any(|&post| world.campaign().unwrap().holder(town, post).is_some())
+    };
+    assert!(
+        (0..world.town_count()).any(held),
+        "someone to take a post from"
+    );
+    for town in 0..world.town_count() {
+        for post in std::iter::once(None).chain(Post::ALL.map(Some)) {
+            let draft = Draft { shares: None, post };
+            let Some(page) = sheet(&world, town, &draft) else {
+                continue;
+            };
+            let orders = rows(&page).into_iter().map(|(.., action)| action);
+            let orders = orders.chain(page.buttons.iter().map(|&(_, action)| action));
+            let orders: Vec<Action> = orders.filter(|a| matches!(a, Action::Run(_))).collect();
+            assert!(orders.is_empty(), "{town} {post:?}: {orders:?}");
+        }
+    }
+}
