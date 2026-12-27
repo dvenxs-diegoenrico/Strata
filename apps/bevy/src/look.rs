@@ -87,6 +87,9 @@ pub struct ToonLook {
     /// x: strength of ambient occlusion, y: its reach in world units, z: caustics on shallow
     /// water, w: 1 on the sea, which reflects the world (`mirror`).
     pub surface: Vec4,
+    /// A lamp or a fire people gather by: where it is and how far it reaches (0 for none). It
+    /// warms what is near once it is dark (`seats`).
+    pub lamp: Vec4,
 }
 
 #[derive(Asset, TypePath, AsBindGroup, Clone, Debug)]
@@ -182,6 +185,7 @@ impl ToonMaterial {
                 detail: Vec4::new(0.0, 0.0, crate::atlas::TEXELS_PER_UNIT, 0.0),
                 fx: Vec4::ZERO,
                 surface: Vec4::ZERO,
+                lamp: Vec4::ZERO,
             },
             atlas: None,
             water: None,
