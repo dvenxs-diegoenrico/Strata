@@ -13,7 +13,7 @@ use crate::scenery::{self, Builder, Point};
 use crate::seasons::Season;
 
 use super::ground::{self, Ground};
-use super::{furniture::Thing, room, PLACE, SCALE};
+use super::{furniture::Thing, room, terrace, PLACE, SCALE};
 
 /// The drawings of a loop.
 const STEPS: u32 = motion::STEPS;
@@ -22,6 +22,8 @@ const STEPS: u32 = motion::STEPS;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Gesture {
     Idle,
+    /// Quite still, for those who are only seen from afar.
+    Stand,
     Talk,
     Listen,
     Eat,
@@ -53,6 +55,7 @@ impl Gesture {
     /// Drawings a second.
     fn rate(self) -> f32 {
         match self {
+            Self::Stand => 0.0,
             Self::Idle | Self::Rest | Self::Sit | Self::SitHungry => 1.5,
             Self::Read | Self::SitRead | Self::Pray => 2.0,
             Self::Sleep | Self::Ail | Self::Listen => 3.0,
@@ -93,7 +96,7 @@ impl Gesture {
             ..pose
         };
         match self {
-            Self::Idle => quiet,
+            Self::Idle | Self::Stand => quiet,
             Self::Talk => speech,
             Self::Listen => Pose {
                 nod: [0.0, 0.14, 0.0, 0.16, 0.0, 0.0][part],
@@ -219,6 +222,11 @@ pub enum What {
     Smoke,
     /// A flat stone to step on.
     Step,
+    /// A step of the hill of a family, the wall that holds it, and the path from someone to a
+    /// child so many thousandths to the side on the next one.
+    Terrace,
+    Wall,
+    Path(i16),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -268,6 +276,8 @@ pub struct Set {
     pub eye: Eye,
     /// Under a roof: no snow settles here.
     pub indoors: bool,
+    /// Who is who, where it is told: a name, and a line under it.
+    pub names: Vec<(Point, String)>,
 }
 
 /// The name of what a prop is drawn with, for the library of shapes. Leaves turn with the year.
@@ -307,8 +317,13 @@ pub fn shape(what: &What, season: Season, step: Option<u32>, palette: &Palette) 
         What::Step => ground::stone(&mut b),
         What::Thing(thing, look) => thing.draw(&mut b, look),
         What::Room(room) => room.draw(&mut b),
-        What::Ground(ground) => {
-            ground.draw(&mut b, season);
+        What::Wall => terrace::wall(&mut b),
+        What::Path(dx) => terrace::path(&mut b, dx),
+        What::Ground(_) | What::Terrace => {
+            match *what {
+                What::Ground(ground) => ground.draw(&mut b, season),
+                _ => terrace::grass(&mut b, season),
+            }
             // The shader takes it for ground: no light round its edges, and snow lies on it.
             b.mesh.uvs = vec![[0.0; 2]; b.mesh.positions.len()];
             b.mesh.ground = vec![[1.0, crate::relief::OPEN]; b.mesh.positions.len()];
@@ -335,6 +350,7 @@ pub fn moves(what: &What) -> bool {
                 .contains(id)
         }
         What::Room(_) | What::Ground(_) | What::Step => false,
+        What::Terrace | What::Wall | What::Path(_) => false,
     }
 }
 
@@ -353,6 +369,13 @@ pub fn toward(from: Point, to: Point) -> f32 {
     (to[0] - from[0]).atan2(to[2] - from[2])
 }
 
+/// Whether this is the lamp of the streets in any era.
+fn is_lamp(name: &str) -> bool {
+    kit::forms::FORMS
+        .iter()
+        .any(|(thing, forms)| *thing == "prop_lamp" && forms.contains(&name))
+}
+
 impl Set {
     /// The light people are gathered by after dark, in the world: the lamp over a room, or the
     /// one standing in the street. The last number is how far it reaches.
@@ -363,11 +386,11 @@ impl Set {
             let lamp = self
                 .props
                 .iter()
-                .find(|prop| matches!(prop.what, What::Kit(name) if name.contains("prop_lamp")));
+                .find(|prop| matches!(prop.what, What::Kit(name) if is_lamp(name)));
             let Some(lamp) = lamp else {
                 return Vec4::ZERO;
             };
-            ([lamp.at[0], 0.12, lamp.at[2] + 0.02], 0.36)
+            ([lamp.at[0], lamp.at[1] + 0.12, lamp.at[2] + 0.02], 0.36)
         };
         (PLACE + Vec3::from_array(at) * SCALE).extend(reach * SCALE)
     }
@@ -381,6 +404,9 @@ pub fn missing(what: &What, season: Season, palette: &Palette) -> Vec<String> {
         What::Thing(thing, look) => thing.draw(&mut b, look),
         What::Room(room) => room.draw(&mut b),
         What::Ground(ground) => ground.draw(&mut b, season),
+        What::Terrace => terrace::grass(&mut b, season),
+        What::Wall => terrace::wall(&mut b),
+        What::Path(dx) => terrace::path(&mut b, dx),
         // The kit has a test of its own.
         What::Kit(_) | What::Smoke | What::Step => {}
     }

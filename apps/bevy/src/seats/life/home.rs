@@ -25,6 +25,7 @@ fn indoors(props: Vec<Prop>, actors: Vec<Actor>) -> Set {
         actors,
         eye: indoors_eye(Use::Home),
         indoors: true,
+        names: Vec::new(),
     }
 }
 

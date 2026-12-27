@@ -93,8 +93,9 @@ struct Capture {
     trades: bool,
     /// Start loading the saved game, to show the sheet of a load under way.
     load: bool,
-    /// Show this scene of the followed life with `--panel vida` (`--escena`).
-    scene: Option<seats::life::Scene>,
+    /// Show this scene of the followed life with `--panel vida`, or of the family with
+    /// `--panel linaje` (`--escena`).
+    scene: Option<seats::Act>,
     /// Show the lab: its questions (0), or an experiment with this many of them (`--laboratorio`).
     lab: Option<LabShot>,
 }
@@ -346,8 +347,8 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             "--escena" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.scene = Some(
-                    seats::life::Scene::from_key(&value)
-                        .ok_or("--escena: casa, campo, taller, puesto, boda, duelo… (seats::life::Scene::key)")?,
+                    seats::Act::from_key(&value)
+                        .ok_or("--escena: casa, campo, boda… de una vida; ladera, retrato, casas… de una familia (seats::*::Scene::key)")?,
                 );
             }
             "--obra" | "--desgaste" => {
