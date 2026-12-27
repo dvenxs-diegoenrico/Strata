@@ -1,11 +1,14 @@
 //! El laboratorio: de una a cinco preguntas («¿y si no hubiera comercio?»), cada una en su isla,
 //! junto a otra isla con las reglas de siempre. Aquí viven las preguntas, el estado de la pantalla
 //! y las palabras de los veredictos; el juego hace vivir las islas y las dibuja.
+pub mod news;
 mod questions;
 pub mod verdict;
+mod view;
 
 pub use questions::{Question, PRESETS};
 pub use verdict::{Level, Verdict};
+pub use view::{Director, Speed, View};
 
 use strata_sim::campaign::{CampaignOptions, Difficulty};
 use strata_sim::lab::trial::{Reading, Trial};
@@ -15,7 +18,7 @@ pub const MAX_QUESTIONS: usize = 5;
 /// Islands with each rule set: the one on the table and its repeats with other luck.
 pub const DICE: u32 = 4;
 /// How long the islands can live, in years.
-pub const LENGTHS: [u32; 3] = [25, 50, 100];
+pub const LENGTHS: [u32; 4] = [10, 25, 50, 100];
 /// Question cards on one page.
 pub const PAGE: usize = 12;
 
@@ -25,11 +28,11 @@ pub const INTRO: &str = "Elige de 1 a 5 preguntas. Cada una vive en su isla, jun
 const LUCK_NOTE: &str = "Cada isla se repite tres veces más con otra suerte: así se sabe cuánto es la regla y cuánto es azar.";
 
 /// How far the experiment got: islands that lived all their years, of the table and repeats.
-pub fn progress(done: usize, all: usize) -> String {
+pub fn progress(done: usize, all: usize, years: u32) -> String {
     if done == all {
         format!("Vivieron las {all} islas")
     } else {
-        format!("{done} de {all} islas listas")
+        format!("de {years} · {done} de {all} islas listas")
     }
 }
 
@@ -51,9 +54,12 @@ pub enum Press {
     Start,
     /// Show the verdicts of this question (from 0).
     Show(usize),
-    /// Look at an island up close, or at all of them again. Island 0 has the usual rules.
-    Look(usize),
+    /// Look at something on the table; a second press goes back to all the islands.
+    Look(View),
+    /// Whether the camera goes by itself to see the news.
+    Follow,
     Pause,
+    Speed(Speed),
     /// Go and live on an island, from the day it is on.
     Land(usize),
     /// Back to the questions.
@@ -82,9 +88,10 @@ pub struct Lab {
     pub difficulty: Difficulty,
     /// The question whose verdicts are on screen.
     pub shown: usize,
-    /// The island seen up close.
-    pub looking: Option<usize>,
+    pub view: View,
+    pub follow: bool,
     pub paused: bool,
+    pub speed: Speed,
     /// A game is under way: landing drops what it did not save, so it asks once more.
     pub playing: bool,
     pub confirm: Option<usize>,
@@ -101,8 +108,10 @@ impl Lab {
             seed,
             difficulty,
             shown: 0,
-            looking: None,
+            view: View::All,
+            follow: true,
             paused: false,
+            speed: Speed::Slow,
             playing,
             confirm: None,
             notice: None,
@@ -121,25 +130,23 @@ impl Lab {
     /// each with the number of the island it repeats.
     pub fn trials(&self) -> Vec<(usize, Trial)> {
         let rules = self.rules();
-        (0..DICE)
-            .flat_map(|dice| {
-                rules
-                    .iter()
-                    .copied()
-                    .enumerate()
-                    .map(move |(island, options)| (island, dice, options))
-            })
-            .map(|(island, dice, options)| {
+        let mut trials = Vec::with_capacity(rules.len() * DICE as usize);
+        for dice in 0..DICE {
+            for (island, &options) in rules.iter().enumerate() {
+                let question = island.checked_sub(1).map(|at| self.asked[at]);
                 let trial = Trial {
                     seed: self.seed,
                     dice,
                     years: self.years,
-                    difficulty: self.difficulty,
+                    difficulty: question.map_or(self.difficulty, |question| {
+                        question.difficulty(self.difficulty)
+                    }),
                     options,
                 };
-                (island, trial)
-            })
-            .collect()
+                trials.push((island, trial));
+            }
+        }
+        trials
     }
 
     pub fn island_name(&self, island: usize) -> &'static str {
@@ -171,6 +178,8 @@ impl Lab {
             .into_iter()
             .skip(self.page * PAGE)
             .take(PAGE)
+            // On an island that is already hard, asking for hardship changes nothing.
+            .filter(|q| !q.is_about_hardship() || self.difficulty != Difficulty::Historical)
             .collect()
     }
 
@@ -189,7 +198,7 @@ impl Lab {
 
     /// The small print under the count: what the repeats are for, or how long a century takes.
     pub fn note(&self) -> &'static str {
-        if self.years == LENGTHS[2] {
+        if self.years == LENGTHS[3] {
             "Cien años con cinco preguntas tardan varios minutos en una tableta. Puedes pausar y volver."
         } else {
             LUCK_NOTE
@@ -230,25 +239,39 @@ impl Lab {
             Press::Start => {
                 self.stage = Stage::Living;
                 self.shown = 0;
-                self.looking = None;
+                self.view = View::All;
                 self.paused = false;
+                self.speed = Speed::Slow;
                 Some(Order::Start)
             }
             Press::Show(at) => {
                 self.shown = at.min(self.asked.len().saturating_sub(1));
-                // Up close, the view goes with the question.
-                self.looking = self.looking.map(|_| self.shown + 1);
+                // The view goes with the question.
+                match self.view {
+                    View::One(_) => self.view = View::One(self.shown + 1),
+                    View::All => self.view = View::Pair,
+                    View::Pair | View::Town(_) => {}
+                }
                 None
             }
-            Press::Look(island) => {
-                self.looking = (self.looking != Some(island)).then_some(island);
-                if island > 0 {
+            Press::Look(view) => {
+                self.view = if self.view == view { View::All } else { view };
+                if let View::One(island @ 1..) = view {
                     self.shown = island - 1;
                 }
                 None
             }
+            Press::Follow => {
+                self.follow = !self.follow;
+                None
+            }
             Press::Pause => {
                 self.paused = !self.paused;
+                None
+            }
+            Press::Speed(speed) => {
+                self.speed = speed;
+                self.paused = false;
                 None
             }
             Press::Land(island) if self.playing && confirm != Some(island) => {
@@ -259,7 +282,7 @@ impl Lab {
             Press::Land(island) => Some(Order::Land(island)),
             Press::Questions => {
                 self.stage = Stage::Asking;
-                self.looking = None;
+                self.view = View::All;
                 Some(Order::Drop)
             }
             Press::Close => Some(Order::Close),
@@ -305,8 +328,12 @@ mod tests {
         // The islands on the table come first: they are the ones to look at and to land on.
         assert!(trials[..4].iter().all(|(_, trial)| trial.dice == 0));
         assert!(trials[4..].iter().all(|(_, trial)| trial.dice > 0));
-        let rules = lab.rules();
-        assert!(rules[1..].iter().all(|r| *r != rules[0]));
+        for (_, trial) in &trials[1..4] {
+            assert_ne!(
+                (trial.options, trial.difficulty),
+                (first.options, first.difficulty)
+            );
+        }
     }
 
     #[test]
@@ -329,12 +356,15 @@ mod tests {
         for &question in &Question::all()[..3] {
             lab.press(Press::Ask(question), 0);
         }
-        lab.press(Press::Look(3), 0);
-        assert_eq!((lab.looking, lab.shown), (Some(3), 2));
+        lab.press(Press::Look(View::One(3)), 0);
+        assert_eq!((lab.view, lab.shown), (View::One(3), 2));
+        assert_eq!(lab.on_show(), [3]);
         lab.press(Press::Show(0), 0);
-        assert_eq!(lab.looking, Some(1));
-        lab.press(Press::Look(1), 0);
-        assert_eq!(lab.looking, None);
+        assert_eq!(lab.view, View::One(1));
+        lab.press(Press::Look(View::One(1)), 0);
+        assert_eq!(lab.on_show(), [0, 1, 2, 3]);
+        lab.press(Press::Show(1), 0);
+        assert_eq!(lab.on_show(), [0, 2], "a question shows its two islands");
     }
 
     #[test]

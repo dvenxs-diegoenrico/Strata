@@ -52,6 +52,11 @@ impl Library {
         });
     }
 
+    /// Whether a shape is already made, for those who make only a few at a time.
+    pub fn has(&self, name: &str) -> bool {
+        self.shapes.contains_key(name)
+    }
+
     pub fn len(&self) -> usize {
         self.shapes.len()
     }

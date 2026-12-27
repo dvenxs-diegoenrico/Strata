@@ -1,13 +1,17 @@
 //! The panel beside the living islands: the year, the questions and the verdicts of one of them.
 use bevy::prelude::*;
+use strata_panels::lab::news::News;
 use strata_panels::lab::verdict::so_far;
-use strata_panels::lab::{self as words_of, Level, Press, Verdict};
+use strata_panels::lab::{self as words_of, Level, Press, Speed, Verdict, View};
 use strata_sim::lab::trial::{Measure, Reading};
+use strata_sim::lab::DAYS_PER_YEAR;
 
+use super::overlay::ink;
 use super::pen::Pen;
-use super::screen::{LabRoot, Shown};
+use super::screen::{LabPick, LabRoot, Shown};
 use super::Bench;
 use crate::game::{BACK, EDGE, GOLD, MUTED, PANEL, TEXT};
+use crate::panels::Base;
 
 pub(super) fn draw_panel(pen: &mut Pen, shown: &Shown, bench: &Bench) {
     let (lab, room) = (&shown.lab, shown.room);
@@ -34,7 +38,8 @@ pub(super) fn draw_panel(pen: &mut Pen, shown: &Shown, bench: &Bench) {
                 height: whole(size.y),
                 flex_direction: FlexDirection::Column,
                 padding: UiRect::axes(px(16), px(14)),
-                row_gap: px(9),
+                row_gap: px(8),
+                overflow: Overflow::clip(),
                 border: UiRect::left(px(1)),
                 ..default()
             },
@@ -63,19 +68,29 @@ pub(super) fn draw_panel(pen: &mut Pen, shown: &Shown, bench: &Bench) {
         .id();
     let (done, all) = shown.progress;
     let finished = done == all;
+    let when = if finished || shown.year >= islands.years() {
+        format!("{} años vividos", islands.years())
+    } else {
+        format!("Año {} · {}", shown.year + 1, shown.season.name())
+    };
+    pen.text(left, when, 22.0, TEXT);
     pen.text(
         left,
-        format!("Año {} de {}", shown.year, islands.years()),
-        22.0,
-        TEXT,
+        words_of::progress(done, all, islands.years()),
+        14.0,
+        MUTED,
     );
-    pen.text(left, words_of::progress(done, all), 14.0, MUTED);
-    if !finished {
-        let label = if lab.paused { "Seguir" } else { "Pausa" };
-        pen.label_button(head, label, Press::Pause, lab.paused, default());
-    }
     pen.label_button(head, "Preguntas", Press::Questions, false, default());
     pen.label_button(head, "Menú", Press::Close, false, default());
+    if shown.year < islands.years() {
+        let times = pen.row(root, 6.0);
+        let label = if lab.paused { "Seguir" } else { "Pausa" };
+        pen.label_button(times, label, Press::Pause, lab.paused, grow());
+        for speed in Speed::ALL {
+            let on = !lab.paused && speed == lab.speed;
+            pen.label_button(times, speed.label(), Press::Speed(speed), on, grow());
+        }
+    }
     if lab.asked.len() > 1 {
         let tabs = pen.row(root, 6.0);
         for at in 0..lab.asked.len() {
@@ -84,11 +99,7 @@ pub(super) fn draw_panel(pen: &mut Pen, shown: &Shown, bench: &Bench) {
                 &(at + 1).to_string(),
                 Press::Show(at),
                 at == lab.shown,
-                Node {
-                    flex_grow: 1.0,
-                    align_items: AlignItems::Center,
-                    ..default()
-                },
+                grow(),
             );
         }
     }
@@ -96,10 +107,17 @@ pub(super) fn draw_panel(pen: &mut Pen, shown: &Shown, bench: &Bench) {
         return;
     };
     pen.text(root, question.ask(), 20.0, GOLD);
+    pen.text(root, question.watch(), 15.0, TEXT);
     let lived = islands.lived();
     for verdict in lab.verdicts(lab.shown, &lived) {
         let (with, without) = (islands.history(lab.shown + 1), islands.history(0));
         draw_verdict(pen, root, &verdict, with, without, islands.years());
+    }
+    if !shown.news.is_empty() {
+        pen.text(root, "QUÉ ESTÁ PASANDO", 14.0, GOLD);
+        for news in &shown.news {
+            draw_news(pen, root, news);
+        }
     }
     let lands = pen.row(root, 8.0);
     let half = || Node {
@@ -119,8 +137,52 @@ pub(super) fn draw_panel(pen: &mut Pen, shown: &Shown, bench: &Bench) {
     }
 }
 
+/// Buttons that share a row.
+fn grow() -> Node {
+    Node {
+        flex_grow: 1.0,
+        align_items: AlignItems::Center,
+        padding: UiRect::axes(px(4), px(8)),
+        ..default()
+    }
+}
+
+/// One line of what happened: on which island, when and what. Pressing it goes to see the town.
+fn draw_news(pen: &mut Pen, parent: Entity, news: &News) {
+    let look = match news.town {
+        Some(town) => View::Town(town),
+        None => View::Pair,
+    };
+    let row = pen
+        .commands
+        .spawn((
+            LabPick(Press::Look(look)),
+            Base(PANEL),
+            Node {
+                width: percent(100),
+                column_gap: px(10),
+                padding: UiRect::axes(px(10), px(5)),
+                border: UiRect::left(px(4)),
+                ..default()
+            },
+            BackgroundColor(PANEL),
+            BorderColor::all(ink(news.sign)),
+            ChildOf(parent),
+        ))
+        .id();
+    let place = if news.island == 0 {
+        "siempre".to_string()
+    } else {
+        format!("isla {}", news.island)
+    };
+    let when = format!("Año {}", news.day / DAYS_PER_YEAR + 1);
+    pen.text(row, when, 14.0, MUTED);
+    pen.text(row, news.title.clone(), 15.0, ink(news.sign));
+    pen.text(row, place, 14.0, MUTED);
+}
+
 /// Size of the plot at the right of a verdict, and of its marks.
-const PLOT: Vec2 = Vec2::new(116.0, 58.0);
+const PLOT: Vec2 = Vec2::new(116.0, 50.0);
 const MARK: f32 = 3.0;
 const MARKS: usize = 26;
 
@@ -142,7 +204,7 @@ fn draw_verdict(
         .spawn((
             Node {
                 width: percent(100),
-                padding: UiRect::axes(px(12), px(8)),
+                padding: UiRect::axes(px(12), px(5)),
                 border: UiRect::left(px(4)),
                 column_gap: px(10),
                 align_items: AlignItems::Center,

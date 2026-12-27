@@ -835,7 +835,7 @@ fn press_lab(app: &mut App, press: strata_panels::lab::Press) {
 #[test]
 fn the_lab_gives_verdicts_and_its_islands_can_be_lived_on_and_saved() {
     use strata_bevy::lab::{table, Bench, LabPlugin};
-    use strata_panels::lab::{Level, Press, Question};
+    use strata_panels::lab::{Level, Press, Question, Speed, View};
 
     let mut app = app_on_menu(42);
     app.add_plugins(LabPlugin);
@@ -843,12 +843,21 @@ fn the_lab_gives_verdicts_and_its_islands_can_be_lived_on_and_saved() {
     let before = app.world().resource::<Sim>().generation();
     carry_out(&mut app, Order::Lab);
     assert!(app.world().resource::<Bench>().lab.is_some());
-    // The first question, no trade, for the shortest time.
+    // The first question, with the time as fast as the machine gives.
     press_lab(&mut app, Press::Ask(Question::all()[0]));
     press_lab(&mut app, Press::Years(25));
     press_lab(&mut app, Press::Start);
     app.update();
     assert_eq!(count_of::<table::Model>(&mut app), 2);
+    // A town up close, the same on both islands, with someone on it.
+    press_lab(&mut app, Press::Look(View::Town(1)));
+    let start = std::time::Instant::now();
+    while count_of::<table::Piece>(&mut app) <= 20 {
+        app.update();
+        assert!(start.elapsed() < Duration::from_secs(60), "nobody is home");
+    }
+    assert_eq!(count_of::<table::Model>(&mut app), 2);
+    press_lab(&mut app, Press::Speed(Speed::Skip));
     let start = std::time::Instant::now();
     while !app
         .world()

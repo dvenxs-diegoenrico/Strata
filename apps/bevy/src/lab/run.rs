@@ -2,13 +2,14 @@
 //! all in the same year. Their repeats with other luck live beside the game: in threads on a
 //! desktop, in web workers in a browser (`helpers`), or here after the table when a browser gives
 //! no workers.
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use bevy::platform::time::Instant;
-use strata_panels::lab::Lab;
+use strata_panels::lab::news::{News, Reporter};
+use strata_panels::lab::{Lab, Speed};
 use strata_sim::demo_world::World;
 use strata_sim::lab::trial::{Reading, Trial};
 use strata_sim::lab::DAYS_PER_YEAR;
@@ -57,8 +58,8 @@ impl Shared {
 
 /// How much of a frame the table takes. With threads every island gets all of it at once.
 const SLICE: Duration = Duration::from_millis(if cfg!(target_arch = "wasm32") { 30 } else { 12 });
-/// A year on the table lasts at least this long, so the eye can follow it.
-const YEAR: Duration = Duration::from_millis(240);
+/// The most seconds of the islands' time that a slow frame can owe to the next.
+const DEBT: f32 = 0.25;
 
 pub struct Islands {
     worlds: Vec<World>,
@@ -67,7 +68,9 @@ pub struct Islands {
     /// The final reading of each island, by its dice.
     lived: Vec<Vec<Option<Reading>>>,
     years: u32,
-    turned: Instant,
+    /// The day the clock is on: the islands follow it as fast as the machine lets them.
+    clock: f32,
+    reporters: Vec<Reporter>,
     shared: Arc<Shared>,
     /// A repeat living here because there are no helpers.
     here: Option<(Job, World)>,
@@ -91,7 +94,8 @@ impl Islands {
             history: vec![Vec::new(); count],
             lived: vec![vec![None; dice]; count],
             years: lab.years,
-            turned: Instant::now(),
+            clock: 0.0,
+            reporters: vec![Reporter::default(); count],
             shared,
             here: None,
         }
@@ -139,34 +143,64 @@ impl Islands {
         }
     }
 
-    /// Lets the islands live for a slice of the frame.
-    pub fn live(&mut self) {
-        let end = Instant::now() + SLICE;
-        if self.year() < self.years {
-            self.live_table(end);
-        } else if self.shared.alone.load(Ordering::Relaxed) {
-            self.live_here(end);
-        }
+    /// The day every island has reached.
+    pub fn day(&self) -> u32 {
+        self.worlds.iter().map(day).min().unwrap_or(0)
     }
 
-    fn live_table(&mut self, end: Instant) {
-        // Every island waits for the slowest at the end of the year.
-        let year = self.year();
-        let goal = (year + 1) * DAYS_PER_YEAR;
-        advance_all(&mut self.worlds, goal, end);
-        let ready = self.worlds.iter().all(|world| day(world) >= goal);
-        if !ready || self.turned.elapsed() < YEAR {
-            return;
+    /// How many ships sailed each way on an island in the last month.
+    pub fn traffic(&self, island: usize) -> BTreeMap<(usize, usize), u32> {
+        self.reporters
+            .get(island)
+            .map_or_else(BTreeMap::new, Reporter::traffic)
+    }
+
+    /// Lets the islands live for a slice of a frame that lasts `seconds`, and gives the news.
+    pub fn live(&mut self, speed: Speed, seconds: f32) -> Vec<News> {
+        let end = Instant::now() + SLICE;
+        if self.year() < self.years {
+            return self.live_table(speed, seconds, end);
         }
-        self.turned = Instant::now();
-        for (world, history) in self.worlds.iter().zip(&mut self.history) {
-            history.push(Reading::of(world));
+        if self.shared.alone.load(Ordering::Relaxed) {
+            self.live_here(end);
+        }
+        Vec::new()
+    }
+
+    fn live_table(&mut self, speed: Speed, seconds: f32, end: Instant) -> Vec<News> {
+        // Every island waits for the slowest at the end of the year.
+        let turn = (self.year() + 1) * DAYS_PER_YEAR;
+        let goal = match speed.days_a_second() {
+            None => turn,
+            Some(days) => {
+                let here = self.day() as f32;
+                self.clock = (self.clock + seconds * days).clamp(here, here + 1.0 + DEBT * days);
+                (self.clock as u32).min(turn)
+            }
+        };
+        advance_all(&mut self.worlds, goal, end);
+        self.clock = self.clock.max(self.day() as f32);
+        let mut news = Vec::new();
+        for (island, (world, reporter)) in self.worlds.iter().zip(&mut self.reporters).enumerate() {
+            news.extend(reporter.read(island, world));
+        }
+        if self.day() >= turn {
+            for (world, history) in self.worlds.iter().zip(&mut self.history) {
+                history.push(Reading::of(world));
+            }
+            let usual = self.history[0].last().copied().unwrap_or_default();
+            for island in 1..self.worlds.len() {
+                if let Some(now) = self.history[island].last() {
+                    news.extend(self.reporters[island].compare(island, turn, now, &usual));
+                }
+            }
         }
         if self.year() == self.years {
             for (lived, history) in self.lived.iter_mut().zip(&self.history) {
                 lived[0] = history.last().copied();
             }
         }
+        news
     }
 
     fn live_here(&mut self, end: Instant) {

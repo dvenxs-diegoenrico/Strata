@@ -88,7 +88,34 @@ struct Capture {
     /// Start loading the saved game, to show the sheet of a load under way.
     load: bool,
     /// Show the lab: its questions (0), or an experiment with this many of them (`--laboratorio`).
-    lab: Option<usize>,
+    lab: Option<LabShot>,
+}
+
+/// The lab as a capture shows it: how many questions, the town seen up close and the years its
+/// islands have already lived.
+#[derive(Clone, Copy, Debug, Default)]
+struct LabShot {
+    asked: usize,
+    town: Option<usize>,
+    year: u32,
+}
+
+impl LabShot {
+    /// `3`, `3:0` (town 0 up close) or `3:0:5` (after five years); `3::5` keeps all the islands.
+    fn read(value: &str) -> Option<Self> {
+        let mut parts = value.split(':');
+        let asked = parts.next()?.parse().ok()?;
+        let town = match parts.next() {
+            None | Some("") => None,
+            Some(town) => Some(town.parse().ok()?),
+        };
+        let year = match parts.next() {
+            None => 0,
+            Some(year) => year.parse().ok()?,
+        };
+        let known = asked <= strata_panels::lab::MAX_QUESTIONS && year < 25;
+        known.then_some(Self { asked, town, year })
+    }
 }
 
 fn main() -> AppExit {
@@ -141,6 +168,7 @@ fn main() -> AppExit {
         app.insert_resource(HdLook {
             enabled: capture.hd,
             finishes: capture.finishes,
+            ..default()
         })
         .insert_resource(strata_bevy::sky::SkyClock::held_at(capture.hour))
         .insert_resource(capture)
@@ -273,11 +301,9 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             "--laboratorio" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
-                let asked = value.parse::<usize>().ok();
                 target.lab = Some(
-                    asked
-                        .filter(|n| *n <= strata_panels::lab::MAX_QUESTIONS)
-                        .ok_or("--laboratorio espera cuántas preguntas, de 0 a 5")?,
+                    LabShot::read(&value)
+                        .ok_or("--laboratorio espera preguntas[:pueblo[:año]], como 3 o 3:0:5")?,
                 );
             }
             "--obra" | "--desgaste" => {
@@ -376,18 +402,27 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
     Ok(capture)
 }
 
-/// Opens the lab with the first `asked` questions already on the table.
-fn show_lab(commands: &mut Commands, asked: usize) {
-    use strata_panels::lab::{Lab, Press, Question};
+/// Opens the lab with its first questions already on the table.
+fn show_lab(commands: &mut Commands, shot: LabShot) {
+    use strata_panels::lab::{Lab, Press, Question, Speed, View};
     let mut lab = Lab::new(strata_bevy::SEED, default(), false);
-    for question in Question::all().into_iter().take(asked) {
+    for question in Question::all().into_iter().take(shot.asked) {
         lab.press(Press::Ask(question), 0);
     }
     lab.press(Press::Years(25), 0);
     let mut bench = Bench::default();
-    if asked > 0 {
+    if shot.asked > 0 {
         lab.press(Press::Start, 0);
-        bench.islands = Some(Islands::new(&lab));
+        let mut islands = Islands::new(&lab);
+        while islands.year() < shot.year {
+            bench.note(islands.live(Speed::Skip, 0.0));
+        }
+        bench.islands = Some(islands);
+        // The camera only goes to the news from a town: a capture of all the islands keeps them.
+        lab.follow = shot.town.is_some();
+        if let Some(town) = shot.town {
+            lab.press(Press::Look(View::Town(town)), 0);
+        }
     }
     bench.lab = Some(lab);
     commands.insert_resource(bench);
@@ -450,9 +485,9 @@ fn capture_frame(
     if *frame > FOUND_FRAME + 2 && std::mem::take(&mut capture.load) {
         game.carry_out(Order::Load, &mut sim, &mut panels, 0.0);
     }
-    if let Some(asked) = capture.lab.filter(|_| *frame == FOUND_FRAME) {
+    if let Some(shot) = capture.lab.filter(|_| *frame == FOUND_FRAME) {
         game.title.open = true;
-        show_lab(&mut commands, asked);
+        show_lab(&mut commands, shot);
         game.lab = true;
     }
     if std::mem::take(&mut capture.menu) {

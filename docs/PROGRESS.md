@@ -1,5 +1,46 @@
 # STRATA — progress log
 
+## El laboratorio se ve vivo y cuenta lo que pasa (2026-12-27, rama `strata/laboratorio`)
+
+**Por qué.** Diego probó la primera mesa en su iPad: funciona, pero no divierte. Las reglas no parecían cambiar nada, no se
+veía a las islas vivir distinto y el tiempo corría tanto que no se enteraba de nada.
+
+**Las reglas, medidas.** Tenía razón. En la semilla 42, con cuatro dados y 50 años, 5 de las 47 reglas no cambian nada
+(`later_eras`, `hamlets`, `charters`, `districts`, `empty_hamlets`) y muchas apenas se notan solas. Las preguntas escritas
+son ahora once y varias mueven más de una regla a la vez. Medianas a 50 años, isla de siempre: 1275 habitantes, 301 muertes
+de hambre y 11 motines.
+
+| Pregunta | Semilla 42 |
+| --- | --- |
+| Vida dura | 143 habitantes; en la semilla 7 la isla queda vacía |
+| Nadie ayudara a nadie | 90 motines, 234 muertos en guerras (46 en la de siempre) |
+| Que nunca falte nada | 1583 habitantes, 179 muertes de hambre |
+| Sin desastres | 1760 habitantes |
+| Sin epidemias | 1684 habitantes |
+| Sin oficios | 927 habitantes, 529 muertes de hambre |
+| Sin comercio | 1018 habitantes, 403 muertes de hambre |
+
+Las otras cuatro (cada pueblo solo, sin gobierno, en paz, sin inventos) se notan menos. «Más reglas» sigue teniendo las 47
+sueltas, y las cinco que no llegan a actuar lo dicen.
+
+**Construido** (la simulación no cambia):
+- *El tiempo.* Pausa, Lento (medio minuto por año, el de entrada), Normal (12 s), Rápido (3 s) y Saltar. Diez, 25, 50 o 100 años.
+- *Las noticias* (`panels/lab/news.rs`). De los miles de sucesos de la crónica pasan los que cambian la vida de un pueblo:
+  guerras, rebeliones, motines, epidemias, crecidas, incendios, erupciones, hambre, pactos e inventos, y cuánto se separa la isla
+  de la de siempre. Con «Cámara: va a las noticias», ante algo grande la cámara va al pueblo, en las dos islas a la vez, lo
+  enseña ocho segundos y vuelve.
+- *Los pueblos* (`apps/bevy/src/lab/`). Todas las islas, o el mismo pueblo de cerca en la de siempre y en la de la pregunta. Casas
+  según los habitantes, tumbas según los muertos, campos en su estación, humo en las chimeneas; gente que trabaja, pide pan,
+  marcha a la guerra o se junta tras las barricadas; barcos según las salidas del último mes. De lejos, un letrero dice qué le
+  pasa a cada pueblo. Las figuras son las del juego, simplificadas (`coarse`) y compartidas (`library`).
+- Sin brillos, nubes ni niebla sobre la mesa (`HdLook::weather`): a esa escala tapaban las islas.
+
+**Para mirarlo sin jugar.** `--laboratorio preguntas[:pueblo[:año]]`: `1:0:4` es el primer pueblo en el año 4 y `1::2`, las
+islas enteras en el año 2.
+
+**Preguntas abiertas.** Sin medir en un iPad. Los barcos salen de la costa más cercana cuando el pueblo no tiene puerto a la
+puerta. Los barcos y la gente son una muestra: no hay una figura por habitante.
+
 ## El laboratorio en la pantalla: preguntas, islas gemelas y veredictos (2026-12-26, rama `strata/laboratorio`)
 
 **Por qué.** Diego quiere vivir, gobernar y mirar la isla y, además, un laboratorio para hacer vivir varios mundos con reglas

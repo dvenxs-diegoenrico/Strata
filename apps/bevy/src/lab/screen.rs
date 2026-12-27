@@ -3,20 +3,19 @@
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
 use bevy::window::PrimaryWindow;
-use strata_panels::lab::verdict::thousands;
-use strata_panels::lab::{Lab, Press, Stage};
-use strata_sim::lab::trial::Measure;
+use strata_panels::lab::news::{News, Sign};
+use strata_panels::lab::{Lab, Press, Stage, View};
+use strata_sim::lab::DAYS_PER_YEAR;
 
 use super::ask::draw_questions;
-use super::pen::{Pen, FINGER};
+use super::overlay;
+use super::pen::Pen;
 use super::verdicts::draw_panel;
-use super::{table, Bench};
-use crate::camera::Orbit;
-use crate::catalog;
-use crate::game::{entropy, Game, EDGE, GOLD, MUTED, PANEL, TEXT};
+use super::{stage, Bench};
+use crate::game::{entropy, Game};
 use crate::hud::UiFont;
-use crate::look::PixelView;
-use crate::panels::{Base, Panels};
+use crate::panels::Panels;
+use crate::seasons::Season;
 use crate::sim::Sim;
 
 /// A button of the lab.
@@ -27,17 +26,13 @@ pub struct LabPick(pub Press);
 #[derive(Component)]
 pub struct LabRoot;
 
-/// The name under an island of the table.
-#[derive(Component)]
-pub(super) struct Label {
-    at: Vec3,
-}
-
 /// The panel's width beside the islands, and its share of a window that is higher than wide,
 /// where it goes below them.
 const WIDE: f32 = 430.0;
 const BELOW: f32 = 0.56;
-const LABEL: f32 = 210.0;
+/// What the row of towns and a headline take over the islands.
+pub(super) const BAR: f32 = 62.0;
+pub(super) const BANNER: f32 = 96.0;
 
 /// The window, and how the lab shares it out.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -85,9 +80,20 @@ pub(super) struct Shown {
     pub lab: Lab,
     pub room: Room,
     pub year: u32,
+    pub season: Season,
     pub progress: (usize, usize),
-    people: Vec<usize>,
+    pub people: Vec<usize>,
+    /// The latest news of the islands on show, newest first.
+    pub news: Vec<News>,
+    /// The news the camera went to see.
+    pub shot: Option<News>,
+    pub layout: Option<stage::Layout>,
+    /// What the towns are going through, and where on the table.
+    pub troubles: Vec<(Vec3, Sign)>,
 }
+
+/// News the panel has room for.
+const NEWS: usize = 7;
 
 pub(super) fn keys(
     mut keys: ResMut<ButtonInput<KeyCode>>,
@@ -103,9 +109,9 @@ pub(super) fn keys(
     let Some(lab) = &mut bench.lab else { return };
     let living = lab.stage == Stage::Living;
     let press = if keys.just_pressed(KeyCode::Escape) {
-        match (living, lab.looking) {
-            (true, Some(island)) => Press::Look(island),
-            (true, None) => Press::Questions,
+        match (living, lab.view) {
+            (true, View::All) => Press::Questions,
+            (true, view) => Press::Look(view),
             _ => Press::Close,
         }
     } else if keys.just_pressed(KeyCode::Space) && living {
@@ -169,30 +175,50 @@ pub(super) fn clicks(
     }
 }
 
+fn shown(lab: &Lab, bench: &Bench, table: &stage::Table, room: Room) -> Shown {
+    let islands = bench.islands.as_ref();
+    let day = islands.map_or(0, |all| all.day());
+    let on_show = lab.on_show();
+    let seen = |news: &&News| on_show.contains(&news.island);
+    Shown {
+        lab: lab.clone(),
+        room,
+        year: islands.map_or(0, |all| all.year()),
+        season: Season::at(day % DAYS_PER_YEAR * 12 / DAYS_PER_YEAR),
+        progress: islands.map_or((0, 0), |all| all.progress()),
+        // To the nearest five: a number that never rests can't be read.
+        people: islands.map_or(Vec::new(), |all| {
+            let count = |world: &strata_sim::demo_world::World| world.population() / 5 * 5;
+            all.worlds().iter().map(count).collect()
+        }),
+        news: bench
+            .news
+            .iter()
+            .rev()
+            .filter(seen)
+            .take(NEWS)
+            .cloned()
+            .collect(),
+        shot: bench.director.news().cloned(),
+        layout: table.layout.clone(),
+        troubles: table.troubles(),
+    }
+}
+
 pub(super) fn draw(
     mut commands: Commands,
     bench: Res<Bench>,
+    table: Res<stage::Table>,
     font: Option<Res<UiFont>>,
     windows: Query<&Window, With<PrimaryWindow>>,
     roots: Query<Entity, With<LabRoot>>,
     mut drawn: Local<Option<Shown>>,
 ) {
-    let islands = bench.islands.as_ref();
-    let want = bench.lab.as_ref().filter(|_| bench.open).map(|lab| Shown {
-        lab: lab.clone(),
-        room: Room::of(&windows),
-        year: islands.map_or(0, |all| all.year()),
-        progress: islands.map_or((0, 0), |all| all.progress()),
-        // The count of people follows the year: a number that never rests can't be read.
-        people: islands.map_or(Vec::new(), |all| {
-            (0..all.worlds().len())
-                .map(|at| match all.history(at).last() {
-                    Some(reading) => reading.get(Measure::Population) as usize,
-                    None => all.worlds()[at].population(),
-                })
-                .collect()
-        }),
-    });
+    let want = bench
+        .lab
+        .as_ref()
+        .filter(|_| bench.open)
+        .map(|lab| shown(lab, &bench, &table, Room::of(&windows)));
     if want == *drawn {
         return;
     }
@@ -209,86 +235,8 @@ pub(super) fn draw(
         Stage::Asking => draw_questions(&mut pen, &shown),
         Stage::Living => {
             draw_panel(&mut pen, &shown, &bench);
-            draw_labels(&mut pen, &shown, &bench);
+            overlay::draw(&mut pen, &shown, &table);
         }
-    }
-}
-
-fn draw_labels(pen: &mut Pen, shown: &Shown, bench: &Bench) {
-    let lab = &shown.lab;
-    let Some(terrain) = bench
-        .islands
-        .as_ref()
-        .and_then(|islands| islands.worlds().first()?.campaign())
-        .map(|campaign| campaign.terrain())
-    else {
-        return;
-    };
-    let size = table::size(terrain);
-    let grid = table::grid(shown.people.len(), shown.room.aspect());
-    for (island, people) in shown.people.iter().enumerate() {
-        // Up close, only the name of the island looked at.
-        if lab.looking.is_some_and(|looking| looking != island) {
-            continue;
-        }
-        let at = table::place(island, grid, size) + Vec3::Z * size.y * 0.5;
-        let on = island == 0 || island == lab.shown + 1;
-        let label = pen
-            .commands
-            .spawn((
-                LabRoot,
-                Label { at },
-                LabPick(Press::Look(island)),
-                Base(PANEL.with_alpha(0.9)),
-                Visibility::Hidden,
-                Node {
-                    position_type: PositionType::Absolute,
-                    width: px(LABEL),
-                    min_height: px(FINGER),
-                    flex_direction: FlexDirection::Column,
-                    align_items: AlignItems::Center,
-                    justify_content: JustifyContent::Center,
-                    padding: UiRect::axes(px(8), px(4)),
-                    border: UiRect::all(px(1)),
-                    ..default()
-                },
-                BackgroundColor(PANEL.with_alpha(0.9)),
-                BorderColor::all(if on { GOLD } else { EDGE }),
-                GlobalZIndex(12),
-            ))
-            .id();
-        let name = lab.island_name(island);
-        let name = if island == 0 {
-            name.to_string()
-        } else {
-            format!("{island} · {name}")
-        };
-        pen.text(label, name, 15.0, if island == 0 { TEXT } else { GOLD });
-        let count = if lab.looking.is_some() {
-            format!("{} habitantes · ver todas", thousands(*people as u64))
-        } else {
-            format!("{} habitantes", thousands(*people as u64))
-        };
-        pen.text(label, count, 14.0, MUTED);
-    }
-}
-
-/// Hangs each name under its island as the camera moves.
-pub(super) fn place_labels(
-    view: Option<Res<PixelView>>,
-    cameras: Query<(&Transform, &Projection), With<Orbit>>,
-    mut labels: Query<(&Label, &mut Node, &mut Visibility)>,
-) {
-    let (Some(view), Ok((camera, Projection::Perspective(lens)))) = (view, cameras.single()) else {
-        return;
-    };
-    for (label, mut node, mut visibility) in &mut labels {
-        let Some(at) = catalog::on_screen(camera, lens.fov, view.grid, label.at) else {
-            continue;
-        };
-        node.left = px(at.x - LABEL / 2.0);
-        node.top = px(at.y - FINGER);
-        *visibility = Visibility::Inherited;
     }
 }
 

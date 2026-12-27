@@ -1,28 +1,35 @@
 //! The lab on the screen: from the menu the player asks one to five questions, and an island for
 //! each lives beside one with the usual rules, until each question has its verdicts. Any island
 //! can then be lived on. Questions and words are `strata_panels::lab`; this module makes the
-//! islands live (`run`), models them on the sea (`table`) and draws the screen (`screen`).
+//! islands live (`run`), shows them alive on the sea (`table`, `plots`, `pieces`, `folk`, `alive`)
+//! and draws the screen (`screen`). The camera goes by itself to the news (`Director`).
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
-use strata_panels::lab::{Lab, Order, Stage};
+use strata_panels::lab::news::News;
+use strata_panels::lab::{Director, Lab, Order, Stage};
 
 use crate::camera::{self, Orbit, FIELD_OF_VIEW};
 use crate::game::Game;
-use crate::look::ToonMaterial;
+use crate::hd2d::HdLook;
 use crate::panels::Panels;
-use crate::seasons::Climate;
 use crate::sim::{Sim, SimClock};
-use crate::{relief_mesh, Paints};
 
+pub mod alive;
 mod ask;
+mod folk;
 #[cfg(not(target_arch = "wasm32"))]
 mod helpers;
 #[cfg(target_arch = "wasm32")]
 #[path = "helpers_web.rs"]
 mod helpers;
+mod overlay;
 mod pen;
+mod pieces;
+mod plots;
 mod run;
 mod screen;
+pub mod sea;
+pub mod stage;
 pub mod table;
 mod verdicts;
 
@@ -39,12 +46,24 @@ pub struct Bench {
     open: bool,
     /// Where the camera was on the island in play.
     away: Option<Orbit>,
-    lots: Vec<table::Lots>,
-    /// The year the models of the table were built for.
-    built: Option<u32>,
+    /// The table has to be laid for islands that just began.
+    fresh: bool,
+    director: Director,
+    /// What happened on every island, oldest first.
+    news: Vec<News>,
 }
 
+/// News kept to read: the rest is in the chronicle of each island.
+const KEPT: usize = 400;
+
 impl Bench {
+    /// Keeps what happened, to be read.
+    pub fn note(&mut self, news: Vec<News>) {
+        self.news.extend(news);
+        let old = self.news.len().saturating_sub(KEPT);
+        self.news.drain(..old);
+    }
+
     /// Follow what the screen asked for.
     pub fn carry_out(
         &mut self,
@@ -59,7 +78,9 @@ impl Bench {
                 // The old islands go first: two tables would not fit in a tablet's memory.
                 self.islands = None;
                 self.islands = self.lab.as_ref().map(Islands::new);
-                self.built = None;
+                self.fresh = true;
+                self.director = Director::default();
+                self.news.clear();
             }
             Order::Drop => self.islands = None,
             Order::Close => game.lab = false,
@@ -83,22 +104,24 @@ pub struct LabPlugin;
 
 impl Plugin for LabPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<Bench>().add_systems(
-            Update,
-            (
-                open_and_close,
-                screen::keys,
-                screen::clicks,
-                live,
-                lay_table,
-                build_towns,
-                screen::draw,
-                hold_camera,
-                screen::place_labels,
-            )
-                .chain()
-                .after(crate::keep_focus_on_ground),
-        );
+        app.init_resource::<Bench>()
+            .init_resource::<stage::Table>()
+            .add_systems(
+                Update,
+                (
+                    open_and_close,
+                    screen::keys,
+                    screen::clicks,
+                    live,
+                    alive::lay,
+                    alive::draw,
+                    screen::draw,
+                    hold_camera,
+                    overlay::place_labels,
+                )
+                    .chain()
+                    .after(crate::keep_focus_on_ground),
+            );
     }
 }
 
@@ -108,12 +131,16 @@ fn open_and_close(
     mut bench: ResMut<Bench>,
     game: Res<Game>,
     mut clock: ResMut<SimClock>,
+    look: Option<ResMut<HdLook>>,
     mut cameras: Query<(&mut Orbit, &mut Transform)>,
 ) {
     if game.lab == bench.open {
         return;
     }
     bench.open = game.lab;
+    if let Some(mut look) = look {
+        look.weather = !game.lab;
+    }
     clock.remainder = 0.0;
     if game.lab {
         bench.away = cameras.iter().next().map(|(orbit, _)| *orbit);
@@ -138,111 +165,26 @@ fn open_and_close(
     }
 }
 
-fn live(mut bench: ResMut<Bench>) {
+fn live(mut bench: ResMut<Bench>, mut table: ResMut<stage::Table>, time: Res<Time<Real>>) {
     let bench = &mut *bench;
-    let (Some(lab), Some(islands)) = (&bench.lab, &mut bench.islands) else {
+    let (Some(lab), Some(islands)) = (&mut bench.lab, &mut bench.islands) else {
         return;
     };
     islands.collect();
-    if bench.open && !lab.paused {
-        islands.live();
-    }
-}
-
-/// The models of the islands and their towns.
-type OnTable = Or<(With<table::Model>, With<table::ModelTowns>)>;
-
-/// Puts the islands of a new experiment on the table, and takes the old ones away.
-#[allow(clippy::too_many_arguments)]
-fn lay_table(
-    mut commands: Commands,
-    mut bench: ResMut<Bench>,
-    paints: Res<Paints>,
-    windows: Query<&Window, With<PrimaryWindow>>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ToonMaterial>>,
-    models: Query<Entity, OnTable>,
-    mut laid: Local<usize>,
-) {
-    let count = bench.islands.as_ref().map_or(0, |all| all.worlds().len());
-    if bench.built.is_some() && count == *laid {
+    if !bench.open {
         return;
     }
-    if *laid == 0 && count == 0 {
-        return;
+    let now = time.elapsed_secs_f64();
+    let mut fresh = Vec::new();
+    if !lab.paused {
+        let pace = lab.pace(bench.director.news().is_some());
+        fresh = islands.live(pace, time.delta_secs());
     }
-    for model in &models {
-        commands.entity(model).despawn();
+    alive::hear(&mut table, &fresh, now);
+    if islands.year() < islands.years() {
+        bench.director.direct(lab, &fresh, now);
     }
-    *laid = count;
-    let bench = &mut *bench;
-    let Some(islands) = &bench.islands else {
-        bench.built = None;
-        return;
-    };
-    let palette = &paints.0;
-    let Some(first) = islands.worlds().first() else {
-        return;
-    };
-    let Some(terrain) = first.campaign().map(|campaign| campaign.terrain()) else {
-        return;
-    };
-    // Every island of an experiment is the same land, so they share one mesh.
-    let climate = Climate::of(first);
-    let land = meshes.add(relief_mesh(table::land(terrain, palette, &climate)));
-    let paint = materials.add(table::material(palette));
-    let (size, room) = (table::size(terrain), screen::Room::of(&windows));
-    let grid = table::grid(count, room.aspect());
-    for at in 0..count {
-        let there = Transform::from_translation(table::place(at, grid, size))
-            .with_scale(Vec3::splat(table::SCALE));
-        commands.spawn((
-            table::Model(at),
-            Mesh3d(land.clone()),
-            MeshMaterial3d(paint.clone()),
-            there,
-        ));
-        commands.spawn((
-            table::ModelTowns(at),
-            Mesh3d(meshes.add(relief_mesh(default()))),
-            MeshMaterial3d(paint.clone()),
-            there,
-        ));
-    }
-    bench.lots = vec![table::Lots::of(terrain, &climate); count];
-    bench.built = Some(u32::MAX);
-}
-
-/// Builds the houses and flags of the models again when a year ends on the table.
-fn build_towns(
-    mut bench: ResMut<Bench>,
-    paints: Res<Paints>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    models: Query<(&table::ModelTowns, &Mesh3d)>,
-) {
-    let bench = &mut *bench;
-    let Some(islands) = &bench.islands else {
-        return;
-    };
-    let year = islands.year();
-    if bench.built.is_none_or(|built| built == year) || models.is_empty() {
-        return;
-    }
-    bench.built = Some(year);
-    for (&table::ModelTowns(at), mesh) in &models {
-        let (Some(world), Some(lots)) = (islands.worlds().get(at), bench.lots.get_mut(at)) else {
-            continue;
-        };
-        if let Some(campaign) = world.campaign() {
-            // A hamlet that became a town needs ground of its own.
-            if campaign.terrain().towns.len() != lots.towns() {
-                *lots = table::Lots::of(campaign.terrain(), &Climate::of(world));
-            }
-        }
-        if let Some(mut mesh) = meshes.get_mut(&mesh.0) {
-            *mesh = relief_mesh(table::towns(world, lots, &paints.0));
-        }
-    }
+    bench.note(fresh);
 }
 
 /// The table is seen from higher than an island in play, so its far islands don't shrink.
@@ -253,43 +195,33 @@ fn pitch_down(distance: f32) -> f32 {
     camera::pitch_at(distance) - TILT
 }
 
-/// Keeps the camera on the table, or on the island looked at, in the part of the window that the
-/// panel leaves free.
+/// Keeps the camera on what is on the table, in the part of the window that the panel leaves free.
 fn hold_camera(
-    time: Res<Time<Real>>,
     bench: Res<Bench>,
+    table: Res<stage::Table>,
     windows: Query<&Window, With<PrimaryWindow>>,
     mut cameras: Query<(&mut Orbit, &mut Transform)>,
-    mut arrived: Local<bool>,
 ) {
     if !bench.open {
-        *arrived = false;
         return;
     }
     let room = screen::Room::of(&windows);
-    let Some(lab) = &bench.lab else { return };
-    let looking = lab.looking.filter(|_| lab.stage == Stage::Living);
-    let size = bench
-        .islands
-        .as_ref()
-        .and_then(|islands| islands.worlds().first()?.campaign())
-        .map_or(Vec2::splat(36.0), |c| table::size(c.terrain()));
-    let count = bench.islands.as_ref().map_or(1, |all| all.worlds().len());
-    let grid = table::grid(count, room.aspect());
-    let (middle, extent) = match looking {
-        Some(at) => (table::place(at, grid, size), size),
-        None => (table::PLACE, table::extent(grid, size)),
-    };
-    let (focus, distance) = room.view(middle, extent);
-    let ease = if *arrived {
-        (time.delta_secs() * 5.0).min(1.0)
-    } else {
-        1.0
-    };
-    *arrived = true;
+    let table = table.layout.as_ref().filter(|_| {
+        bench
+            .lab
+            .as_ref()
+            .is_some_and(|lab| lab.stage == Stage::Living)
+    });
+    let extent = table.map_or(Vec2::splat(36.0), |layout| {
+        table::extent(layout.grid, layout.frame.size())
+    });
+    let middle = table::PLACE;
+    let top = screen::BAR + screen::BANNER * f32::from(u8::from(bench.director.news().is_some()));
+    let (focus, distance) = room.view(middle, extent, top);
     for (mut orbit, mut transform) in &mut cameras {
-        orbit.focus = orbit.focus.lerp(focus, ease);
-        orbit.distance += (distance - orbit.distance) * ease;
+        // What is on the table changes at once, so the camera does too.
+        orbit.focus = focus;
+        orbit.distance = distance;
         orbit.yaw = 0.0;
         orbit.lift = pitch_down(distance);
         *transform = orbit.transform();
@@ -301,15 +233,15 @@ const MARGIN: f32 = 1.09;
 
 impl screen::Room {
     /// Where the camera looks, and from how far, to have `extent` of sea around `middle` in the
-    /// free part of the window.
-    fn view(&self, middle: Vec3, extent: Vec2) -> (Vec3, f32) {
+    /// free part of the window, under a strip of `top` pixels that the lab writes on.
+    fn view(&self, middle: Vec3, extent: Vec2, top: f32) -> (Vec3, f32) {
         let lens = (FIELD_OF_VIEW / 2.0).tan();
         let tilt = TILT.sin();
-        let free = self.free() / self.window.y;
+        let free = (self.free() - Vec2::Y * top) / self.window.y;
         let distance = (extent.x / free.x).max(extent.y * tilt / free.y) / (2.0 * lens) * MARGIN;
         // The middle of the free part is not the middle of the window.
         let unit = 2.0 * distance * lens / self.window.y;
-        let aside = self.panel_size() * unit / 2.0;
+        let aside = (self.panel_size() - Vec2::Y * top) * unit / 2.0;
         let near = extent.y * 0.035;
         (
             middle + Vec3::new(aside.x, 0.0, aside.y / tilt + near),
@@ -332,9 +264,10 @@ mod tests {
         ] {
             let room = Room { window };
             for count in 2..=6 {
-                let size = Vec2::new(38.0, 33.0);
-                let grid = table::grid(count, room.aspect());
-                let (focus, distance) = room.view(table::PLACE, table::extent(grid, size));
+                let size = Vec2::new(30.0, 26.0);
+                let grid = table::grid(count, size, room.aspect());
+                let (focus, distance) =
+                    room.view(table::PLACE, table::extent(grid, size), screen::BAR);
                 let lens = (FIELD_OF_VIEW / 2.0).tan();
                 // The left edge of the table is inside the window, and its right edge before
                 // the panel.
