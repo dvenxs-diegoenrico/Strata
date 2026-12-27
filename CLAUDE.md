@@ -16,7 +16,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
     records the rules fingerprint and the digest of the world reached); `rule_files.rs` lists every
     embedded data file (a new `include_str!` must be added there, a test checks it);
     `tests/fixtures/saves/` frozen saves per ruleset (add files, never rewrite them); `reports.rs` read-only views
-    (life table, descent tree, stats); `stories.rs` read-only story sifter; `bin/strata-report.rs`
+    (life table, descent tree, stats); `stories/` read-only story sifter (26 patterns; each reads events, never invents a motive: `tests/story_lives.rs` checks every claim); `bin/strata-report.rs`
     headless runner. Each rule layer (justice, rumors, unrest, polity, council, rebellion, diplomacy,
     migration, funerals, floods, spoilage) is its own file in `campaign/` with its data in
     `data/world/<layer>.json`, a header flag and a replay version (see `replay.rs`, versions 7-23).
