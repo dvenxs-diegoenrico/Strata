@@ -1,9 +1,11 @@
 //! The year plan (`data/people/years.json`, option `choices`): the page a followed life gets each
 //! birthday, and how what the player picks fills its weeks.
-use strata_sim::campaign::{Activity, CampaignOptions, Difficulty};
+use strata_sim::campaign::{CampaignOptions, Difficulty};
 use strata_sim::demo_world::World;
-use strata_sim::hash::Hasher;
-use strata_sim::{lab, replay};
+use strata_sim::replay;
+
+mod page;
+mod saves;
 
 const DAYS: u32 = 336;
 const ON: CampaignOptions = CampaignOptions {
@@ -17,29 +19,6 @@ fn game(seed: u32, years: u32, options: CampaignOptions) -> World {
         world.advance_day();
     }
     world
-}
-
-#[test]
-fn the_layer_is_off_in_the_game() {
-    const { assert!(!CampaignOptions::GAME.choices && !CampaignOptions::ALL.choices) };
-}
-
-#[test]
-fn a_save_remembers_the_layer() {
-    for options in [ON, CampaignOptions::GAME] {
-        let world = game(3, 1, options);
-        let back = replay::restore(&replay::encode(&world)).unwrap();
-        assert_eq!(back.campaign().unwrap().choices_enabled(), options.choices);
-        assert_eq!(replay::state_digest(&back), replay::state_digest(&world));
-    }
-}
-
-#[test]
-fn the_lab_can_switch_the_layer_on_alone() {
-    let options = lab::parse_rules("choices").unwrap();
-    assert_eq!(options.names(), ["choices"]);
-    let code = lab::share_code(3, &options);
-    assert_eq!(lab::parse_share_code(&code).unwrap(), (3, options));
 }
 
 /// The first living person who fits, on the day of their birthday and with the page open. Moves the
@@ -92,86 +71,6 @@ fn coins(world: &World, id: usize) -> u64 {
 fn labels(world: &World, id: usize) -> Vec<&'static str> {
     let page = world.year_page(id).unwrap();
     page.options.iter().map(|option| option.label).collect()
-}
-
-#[test]
-fn free_days_shrink_with_small_children() {
-    for (children, days) in [(0, 18 * 7), (2, 12 * 7)] {
-        let mut world = game(3, 0, ON);
-        let id = birthday(&mut world, |world, id| {
-            (30..50).contains(&age(world, id)) && small_children(world, id) == children
-        });
-        let page = world.year_page(id).unwrap();
-        assert_eq!(
-            (page.free_days, page.left_days),
-            (days, days),
-            "{children} children"
-        );
-        assert_eq!((page.age, page.begun), (age(&world, id), false));
-    }
-}
-
-#[test]
-fn a_page_offers_only_what_that_age_can_do() {
-    for (years, there, absent) in [(30, "Estudiar", "Jugar"), (8, "Jugar", "Estudiar")] {
-        let mut world = game(3, 0, ON);
-        let id = birthday(&mut world, |world, id| age(world, id) == years);
-        let labels = labels(&world, id);
-        assert!(labels.contains(&there), "{years}: {labels:?}");
-        assert!(!labels.contains(&absent), "{years}: {labels:?}");
-    }
-}
-
-#[test]
-fn nobody_else_gets_a_page() {
-    let mut world = game(3, 0, ON);
-    let id = birthday(&mut world, |world, id| age(world, id) == 30);
-    let other = world.villager(0, Some(id)).unwrap();
-    assert!(world.year_page(id).is_some());
-    assert!(world.year_page(other).is_none());
-    assert!(world.year_page(usize::MAX).is_none());
-
-    let mut plain = game(3, 0, CampaignOptions::GAME);
-    plain.follow(id).unwrap();
-    assert!(plain.year_page(id).is_none(), "the layer is off");
-}
-
-#[test]
-fn the_page_never_offers_more_than_the_home_can_pay() {
-    let mut world = game(3, 0, ON);
-    for poor in [false, true] {
-        let id = birthday(&mut world, |world, id| {
-            age(world, id) >= 18 && (coins(world, id) <= 100) == poor
-        });
-        let page = world.year_page(id).unwrap();
-        for label in ["Echar una mano", "Darse un gusto"] {
-            let option = page.options.iter().find(|option| option.label == label);
-            let reason = poor.then_some("En casa no alcanza el dinero.");
-            let rich = coins(&world, id) > 150;
-            if poor || rich {
-                assert_eq!(option.unwrap().blocked, reason, "{label}");
-            }
-        }
-    }
-}
-
-#[test]
-fn every_leaning_names_a_real_activity() {
-    let mut world = game(3, 0, ON);
-    let mut seen = std::collections::BTreeMap::new();
-    for years in [8, 15, 35] {
-        let id = birthday(&mut world, |world, id| age(world, id) == years);
-        for option in world.year_page(id).unwrap().options {
-            assert_eq!(option.days % 7, 0);
-            assert!(option.days > 0 && !option.gives.is_empty());
-            seen.insert(option.index, option.label);
-        }
-    }
-    // One leaning for each of the thirteen things a resident can do with a week.
-    assert_eq!(
-        seen.keys().copied().collect::<Vec<_>>(),
-        (0..13).collect::<Vec<_>>()
-    );
 }
 
 fn leaning(world: &World, id: usize, label: &str) -> strata_sim::campaign::LeaningOption {
@@ -340,29 +239,6 @@ fn plan(world: &mut World, id: usize, turn: usize) {
 }
 
 #[test]
-fn plans_replay_to_the_same_world() {
-    let (mut world, id) = healthy_adult();
-    for day in 0..5 * DAYS {
-        if !world.alive(id) {
-            break;
-        }
-        if world.year_due(id) {
-            plan(&mut world, id, day as usize);
-        } else if day % 100 == 50 {
-            let chosen = world.year_page(id).unwrap().options;
-            for option in chosen.iter().filter(|option| option.chosen) {
-                world.lean(id, option.index, false).unwrap();
-            }
-            plan(&mut world, id, day as usize);
-        }
-        world.advance_day();
-    }
-    let back = replay::restore(&replay::encode(&world)).unwrap();
-    assert_eq!(replay::state_digest(&back), replay::state_digest(&world));
-    assert_eq!(back.year_page(id), world.year_page(id));
-}
-
-#[test]
 fn coin_is_conserved_through_ten_planned_years() {
     let (mut world, mut id) = healthy_adult();
     let coins = world.campaign().unwrap().total_coins();
@@ -430,45 +306,4 @@ fn the_first_summary_says_since_when() {
         let since = ["cuando tomaste su vida había", "hace un año había"][usize::from(whole)];
         assert!(coins.unwrap().contains(since), "{coins:?}");
     }
-}
-
-/// The save with its last order replaced, sealed again.
-fn forged(bytes: &[u8], tag: u8, target: u32) -> Vec<u8> {
-    let mut data = bytes[..bytes.len() - 8].to_vec();
-    let at = data.len() - 5;
-    data[at] = tag;
-    data[at + 1..].copy_from_slice(&target.to_le_bytes());
-    for part in Hasher::default().bytes(&data).digest_parts() {
-        data.extend_from_slice(&part.to_le_bytes());
-    }
-    data
-}
-
-#[test]
-fn a_forged_year_is_refused() {
-    let (mut world, person) = healthy_adult();
-    let study = leaning(&world, person, "Estudiar").index;
-    world.lean(person, study, true).unwrap();
-    let bytes = replay::encode(&world);
-    let id = person as u32;
-    let good = id << 7 | (study as u32) << 1 | 1;
-    assert!(replay::restore(&forged(&bytes, 209, good)).is_ok());
-    assert!(replay::restore(&forged(&bytes, 211, id)).is_ok());
-    for target in [id << 7 | 63 << 1 | 1, (id + 1) << 7 | 5, u32::MAX] {
-        assert!(replay::restore(&forged(&bytes, 209, target)).is_err());
-    }
-    for target in [id + 1, u32::MAX] {
-        assert!(replay::restore(&forged(&bytes, 211, target)).is_err());
-    }
-    // A game without the layer has no years to plan.
-    let mut off = game(5, 0, CampaignOptions::GAME);
-    let person = off.villager(0, None).unwrap();
-    off.follow(person).unwrap();
-    off.decide(person, Activity::Rest).unwrap();
-    let bytes = replay::encode(&off);
-    let id = person as u32;
-    let good = id << 7 | (study as u32) << 1 | 1;
-    assert!(replay::restore(&bytes).is_ok());
-    assert!(replay::restore(&forged(&bytes, 209, good)).is_err());
-    assert!(replay::restore(&forged(&bytes, 211, id)).is_err());
 }
