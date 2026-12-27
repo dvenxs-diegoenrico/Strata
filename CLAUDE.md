@@ -208,11 +208,19 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   person chooses the week's activity, the hunger they feel is the worst in their household, not only their own
   (`felt_hunger`), so an adult no longer rests while the children starve. Nothing else reads that value. No dice, no coin
   moved. **On in the game and in `all`** since 2026-12-27, by the user's decision (PROGRESS: it cuts hunger deaths by a quarter).
+- Hands and posts (`campaign/hands.rs`, `campaign/posts.rs`, `campaign/govern_ai.rs`, `data/world/{hands,posts,govern}.json`, options
+  `hands` and `posts`, bits 1 and 2 of the second flag word, command tags 213-216, events `Politics` and `Ecology`; `posts` needs `hands`, which
+  needs the state): a town's workers are shared, in permille, among fields, sea, woods, works and watch (`Campaign::shares`; the default
+  shares give exactly what the game gave before), and a named resident heads each of them and the treasury. Overworked fields tire
+  (`field_rest`); extra public hands are paid monthly or forced, which costs unrest and legitimacy. What an area gives is multiplied by its
+  holder's effect (`post_permille`): the ruler and the panels only get `PostCandidate::said`, never a number. Resident rulers decide once a
+  month, a player's order leaves the town alone for a year. No dice. **Off in the game and out of `all`** (PROGRESS, 2026-12-27); the game
+  starts with both under `--gobierno`. The page is `packages/panels/src/rule.rs`; `strata-report --hands --posts` prints who heads what.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
-  last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`; new layers take
-  its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`
+  and 2 `posts`; 3 `holdings` and 4 `goods` are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry

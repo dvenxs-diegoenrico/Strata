@@ -37,7 +37,9 @@ mod era_set;
 mod fire;
 mod floods;
 mod funerals;
+mod govern_ai;
 mod hamlets;
+mod hands;
 mod husbandry;
 mod indexation;
 mod intervention;
@@ -55,6 +57,7 @@ mod people;
 mod politics;
 mod polity;
 mod posito;
+mod posts;
 mod rebellion;
 mod relocation;
 mod rules;
@@ -111,6 +114,7 @@ pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
 pub use hamlets::{Hamlet, HamletTotals};
+pub use hands::{Area, HandOrders};
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
@@ -120,6 +124,7 @@ pub use mint::MintTotals;
 pub use moments::{ChoiceTotals, MomentKind};
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
+pub use posts::{Holder, Post, PostCandidate, PostTotals};
 pub use rebellion::{Rebellion, RebellionTotals};
 pub use relocation::Relocation;
 pub use rumors::{RumorTotals, Tale};
@@ -320,6 +325,29 @@ pub(crate) enum Input {
     Charter {
         tick: u32,
         town: usize,
+    },
+    /// A town's hands moved towards these shares, and forced labour begun or ended.
+    Hands {
+        tick: u32,
+        town: usize,
+        targets: [u32; 5],
+    },
+    ForceLabour {
+        tick: u32,
+        town: usize,
+        on: bool,
+    },
+    /// A person put at the head of a post, or a post taken back.
+    Name {
+        tick: u32,
+        town: usize,
+        post: Post,
+        person: usize,
+    },
+    Dismiss {
+        tick: u32,
+        town: usize,
+        post: Post,
     },
     Relocate {
         tick: u32,
@@ -616,6 +644,17 @@ pub struct Campaign {
     lending: credit::Book,
     /// Decisions made by people (`CampaignOptions::choices`).
     choices_on: bool,
+    /// A town's workers shared among areas (`hands.rs`), and who runs each (`posts.rs`).
+    hands_on: bool,
+    posts_on: bool,
+    hands: hands::Hands,
+    posts: posts::Holders,
+    post_totals: PostTotals,
+    /// Until when a town is left as the player ordered it, the month's thefts nobody saw, and
+    /// whether rulers keep still (tests only).
+    player_until: [u32; MAX_TOWNS],
+    unseen_thefts: [u32; MAX_TOWNS],
+    quiet_rulers: bool,
     /// The year the followed life is in (`years.rs`), `None` without the layer.
     year: Option<Box<years::Year>>,
     /// Decisions waiting, delegated and counted (`moments.rs`).
@@ -828,6 +867,14 @@ impl Campaign {
             diet: diet::Diet::default(),
             lending: credit::Book::default(),
             choices_on: false,
+            hands_on: false,
+            posts_on: false,
+            hands: hands::Hands::default(),
+            posts: Default::default(),
+            post_totals: PostTotals::default(),
+            player_until: [0; MAX_TOWNS],
+            unseen_thefts: [0; MAX_TOWNS],
+            quiet_rulers: false,
             year: None,
             moments: moments::Moments::default(),
             necessity_on: false,
@@ -938,6 +985,14 @@ impl Campaign {
     /// Whether years and crossroads are decided by people (`CampaignOptions::choices`).
     pub fn choices_enabled(&self) -> bool {
         self.choices_on
+    }
+
+    pub fn hands_enabled(&self) -> bool {
+        self.hands_on
+    }
+
+    pub fn posts_enabled(&self) -> bool {
+        self.posts_on
     }
 
     /// Town slots in use (see `MAX_TOWNS`).
@@ -1218,6 +1273,7 @@ impl Campaign {
             self.monthly_unrest(world);
             self.monthly_polity(world);
             self.monthly_council(world);
+            self.monthly_rulers(world);
             self.monthly_rebellion(world);
             self.monthly_diplomacy(world);
             self.monthly_migration(world);
@@ -1228,6 +1284,8 @@ impl Campaign {
             self.monthly_spoilage();
             self.monthly_posito(world);
             self.monthly_ecology(world);
+            self.monthly_posts(world);
+            self.monthly_hands(world);
             self.monthly_diet(world);
             self.families(world);
             self.guardians(world);
@@ -1238,6 +1296,7 @@ impl Campaign {
                 market.start_month();
             }
         }
+        self.end_posts(world);
         self.refresh_markets(world);
         if self.day.is_multiple_of(DAYS_PER_YEAR) {
             self.medicine(world);
@@ -1389,6 +1448,9 @@ impl Campaign {
             0
         };
         let fishery = self.finished_work_bonus(WorkKind::Fishery);
+        let field_hands: [u64; MAX_TOWNS] = std::array::from_fn(|town| self.field_permille(town));
+        let sea_hands: [u64; MAX_TOWNS] =
+            std::array::from_fn(|town| self.worked(town, Area::Sea, 1_000));
         let fish_rule: [(u32, u64); MAX_TOWNS] = std::array::from_fn(|town| self.fish_rule(town));
         for (i, market) in self.markets.iter_mut().enumerate().take(self.town_count) {
             market.daily = FoodReport::default();
@@ -1417,9 +1479,10 @@ impl Campaign {
             let fishing_workers = available * (fishing_grounds / 45).min(15) / 100;
             // With the ecology rules the cap follows effort and the catch how thick the fish are.
             let (effort_cap, thick) = fish_rule[i];
-            fish_left[i] = (fishing_workers / 32).min(fishing_grounds / 2 * effort_cap / 100)
-                * catch_percent
-                / 100;
+            // The hands at sea catch; the fields still count without those the grounds call for.
+            let at_sea = (u64::from(fishing_workers) * sea_hands[i] / 1_000) as u32;
+            fish_left[i] =
+                (at_sea / 32).min(fishing_grounds / 2 * effort_cap / 100) * catch_percent / 100;
             fish_left[i] = (u64::from(fish_left[i]) * land_catch[i] / 1_000 * thick / 1_000) as u32;
             market.daily.fish_caught = fish_left[i];
             let potential = u64::from(available - fishing_workers)
@@ -1431,7 +1494,7 @@ impl Campaign {
             } else {
                 potential
             };
-            let potential = potential * trait_mult[i] / 1_000;
+            let potential = potential * trait_mult[i] / 1_000 * field_hands[i] / 1_000;
             let cut = cuts[i];
             let potential = potential * u64::from(100 - cut) / 100;
             let room = caps[i].saturating_sub(market.grain + reserved[i]);

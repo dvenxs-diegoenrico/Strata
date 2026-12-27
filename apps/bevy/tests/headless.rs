@@ -12,7 +12,7 @@ use strata_bevy::game::Game;
 use strata_bevy::hud::TimeButton;
 use strata_bevy::panels::Panels;
 use strata_bevy::preview::Preview;
-use strata_bevy::sim::{Sim, SimClock};
+use strata_bevy::sim::{Extras, Sim, SimClock};
 use strata_bevy::{Relief, StrataPlugin};
 use strata_panels::menu::Order;
 use strata_panels::tutorial::Stage;
@@ -1144,6 +1144,28 @@ fn new_games_keep_the_setting_and_a_loaded_one_its_own() {
     assert!(!choices(&sim), "a loaded game has what it was saved with");
     sim.start(8, Difficulty::Gentle);
     assert!(choices(&sim));
+}
+
+#[test]
+fn gobierno_turns_on_both_layers() {
+    let govern = Extras {
+        govern: true,
+        ..default()
+    };
+    let mut sim = Sim::with(42, govern);
+    let on = |sim: &Sim| {
+        let campaign = sim.world().campaign().unwrap();
+        (campaign.hands_enabled(), campaign.posts_enabled())
+    };
+    assert_eq!(on(&sim), (true, true));
+    assert!(!sim.world().campaign().unwrap().choices_enabled());
+    let plain = Sim::new(3);
+    assert_eq!(on(&plain), (false, false));
+    let saved = strata_sim::replay::encode(plain.world());
+    sim.replace(strata_sim::replay::restore(&saved).unwrap());
+    assert_eq!(on(&sim), (false, false), "a loaded game keeps its own");
+    sim.start(8, Difficulty::Gentle);
+    assert_eq!(on(&sim), (true, true), "a new one has them again");
 }
 
 /// Presses a button of the lab where it is drawn: the lab hears the press, not the pixel.

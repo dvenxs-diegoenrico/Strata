@@ -221,6 +221,9 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
             sheet.buttons.push((label.into(), Action::Run(command)));
         }
     }
+    if crate::rule::offered(world, town) {
+        sheet.buttons.push(("Quién lleva qué".into(), Action::Rule));
+    }
     sheet
 }
 
