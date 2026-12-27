@@ -38,7 +38,7 @@ impl Campaign {
         } else {
             MARRY
         };
-        let (person, other) = if r % 2 == 0 {
+        let (person, other) = if r.is_multiple_of(2) {
             (groom, bride)
         } else {
             (bride, groom)

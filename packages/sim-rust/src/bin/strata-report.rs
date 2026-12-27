@@ -4,13 +4,14 @@
 use std::{env, fs, path::Path, process::ExitCode};
 use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind};
 use strata_sim::demo_world::{World, TOWN_NAMES};
+use strata_sim::lives;
 use strata_sim::replay::{self, MAX_SAVE_BYTES};
 use strata_sim::reports;
 use strata_sim::terrain::Freshwater;
 
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--districts] [--indexation] [--mint] [--price-signal] [--ecology] [--diseases] [--climate] [--diet] [--credit] [--choices] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--careers] [--trade] [--state] [--justice] [--rumors] [--unrest] [--polity] [--council] [--rebellion] [--diplomacy] [--migration] [--funerals] [--floods] [--spoilage] [--epidemics] [--volcano] [--fire] [--damage] [--aftermath] [--economy] [--traits] [--codes] [--discoveries] [--later-eras] [--letters] [--politics] [--learned-health] [--treasury] [--posito] [--hamlets] [--building] [--husbandry] [--wounds] [--largesse] [--charters] [--districts] [--indexation] [--mint] [--price-signal] [--ecology] [--diseases] [--climate] [--diet] [--credit] [--choices] [--live N] [--land] [--offices] [--era-rules] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -19,6 +20,7 @@ struct Options {
     founders: u32,
     difficulty: Difficulty,
     map: bool,
+    live: Option<usize>,
     houses: bool,
     family: Option<usize>,
     demography: bool,
@@ -90,6 +92,7 @@ fn options() -> Result<Option<Options>, String> {
         founders: 1_100,
         difficulty: Difficulty::Gentle,
         map: false,
+        live: None,
         houses: false,
         family: None,
         demography: false,
@@ -286,6 +289,13 @@ fn options() -> Result<Option<Options>, String> {
             "--diet" => options.diet = true,
             "--credit" => options.credit = true,
             "--choices" => options.choices = true,
+            "--live" => {
+                let lives = value()?
+                    .parse::<usize>()
+                    .ok()
+                    .filter(|n| (1..=64).contains(n));
+                options.live = Some(lives.ok_or("--live expects 1 to 64 lives")?);
+            }
             "--land" => options.land = true,
             "--offices" => options.offices = true,
             "--stories" => options.stories = true,
@@ -634,68 +644,72 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     };
     let loaded = options.load.is_some();
+    let layers = CampaignOptions {
+        careers: options.careers,
+        trade: options.trade,
+        state: options.state,
+        justice: options.justice,
+        rumors: options.rumors,
+        unrest: options.unrest,
+        polity: options.polity,
+        council: options.council,
+        rebellion: options.rebellion,
+        diplomacy: options.diplomacy,
+        migration: options.migration,
+        funerals: options.funerals,
+        floods: options.floods,
+        spoilage: options.spoilage,
+        epidemics: options.epidemics,
+        volcano: options.volcano,
+        fire: options.fire,
+        damage: options.damage,
+        aftermath: options.aftermath,
+        economy: options.economy,
+        traits: options.traits,
+        era_rules: options.era_rules,
+        codes: options.codes,
+        discoveries: options.discoveries,
+        land: options.land,
+        offices: options.offices,
+        later_eras: options.later_eras,
+        letters: options.letters,
+        politics: options.politics,
+        learned_health: options.learned_health,
+        treasury: options.treasury,
+        posito: options.posito,
+        hamlets: options.hamlets,
+        building: options.building,
+        husbandry: options.husbandry,
+        wounds: options.wounds,
+        largesse: options.largesse,
+        charters: options.charters,
+        districts: options.districts,
+        empty_hamlets: options.empty_hamlets,
+        indexation: options.indexation,
+        ecology: options.ecology,
+        mint: options.mint,
+        price_signal: options.price_signal,
+        diseases: options.diseases,
+        climate: options.climate,
+        diet: options.diet,
+        credit: options.credit,
+        choices: options.choices,
+    };
+    if let Some(count) = options.live {
+        if !layers.choices || loaded || options.record.is_some() {
+            return Err("--live va con --choices, y no con --load ni --record.".into());
+        }
+        let lives = lives::measure(options.seed, count, options.years, layers);
+        print!("Semilla {} · {}", options.seed, lives::table(&lives));
+        return Ok(());
+    }
     let mut world = if let Some(path) = options.load {
         if fs::metadata(&path)?.len() > MAX_SAVE_BYTES as u64 {
             return Err("El archivo excede el tamaño de un replay.".into());
         }
         replay::restore(&fs::read(&path)?)?
     } else {
-        World::new_seeded_campaign(
-            options.seed,
-            options.founders,
-            options.difficulty,
-            CampaignOptions {
-                careers: options.careers,
-                trade: options.trade,
-                state: options.state,
-                justice: options.justice,
-                rumors: options.rumors,
-                unrest: options.unrest,
-                polity: options.polity,
-                council: options.council,
-                rebellion: options.rebellion,
-                diplomacy: options.diplomacy,
-                migration: options.migration,
-                funerals: options.funerals,
-                floods: options.floods,
-                spoilage: options.spoilage,
-                epidemics: options.epidemics,
-                volcano: options.volcano,
-                fire: options.fire,
-                damage: options.damage,
-                aftermath: options.aftermath,
-                economy: options.economy,
-                traits: options.traits,
-                era_rules: options.era_rules,
-                codes: options.codes,
-                discoveries: options.discoveries,
-                land: options.land,
-                offices: options.offices,
-                later_eras: options.later_eras,
-                letters: options.letters,
-                politics: options.politics,
-                learned_health: options.learned_health,
-                treasury: options.treasury,
-                posito: options.posito,
-                hamlets: options.hamlets,
-                building: options.building,
-                husbandry: options.husbandry,
-                wounds: options.wounds,
-                largesse: options.largesse,
-                charters: options.charters,
-                districts: options.districts,
-                empty_hamlets: options.empty_hamlets,
-                indexation: options.indexation,
-                ecology: options.ecology,
-                mint: options.mint,
-                price_signal: options.price_signal,
-                diseases: options.diseases,
-                climate: options.climate,
-                diet: options.diet,
-                credit: options.credit,
-                choices: options.choices,
-            },
-        )
+        World::new_seeded_campaign(options.seed, options.founders, options.difficulty, layers)
     };
     if let Some(revision) = options.revision {
         if loaded {

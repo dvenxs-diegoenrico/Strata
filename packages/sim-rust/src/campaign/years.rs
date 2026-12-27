@@ -122,6 +122,9 @@ impl Campaign {
         if world.people[person].died.is_some() {
             self.year = None;
         } else if self.day >= end {
+            let (lived, lost): (u32, u32) = (year.lived.iter().sum(), year.ahead.iter().sum());
+            self.moments.totals.planned_weeks += lived + lost;
+            self.moments.totals.lost_weeks += lost;
             let told = self.year_told(world, year);
             self.open_year(world, person, told);
         }

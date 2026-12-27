@@ -37,6 +37,9 @@ pub struct ChoiceTotals {
     pub temptations: u32,
     pub matches: u32,
     pub warned: u32,
+    /// Weeks given to a leaning in the years closed so far, and those nothing came of.
+    pub planned_weeks: u32,
+    pub lost_weeks: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,7 +81,7 @@ pub(super) struct Moments {
     waiting: Vec<Moment>,
     /// Kinds this seat leaves to character.
     delegated: [bool; 2],
-    totals: ChoiceTotals,
+    pub(super) totals: ChoiceTotals,
     /// Thefts of an answer, for the next day's gossip.
     pub(super) offences: Vec<Offence>,
     /// Choice events nobody could blame a later fall on.
