@@ -3,26 +3,6 @@ on:
   push:
     branches: ['claude/ci-vista-foto']
 jobs:
-  foto:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y libwayland-dev libxkbcommon-dev libasound2-dev xvfb mesa-vulkan-drivers libvulkan1 libxkbcommon-x11-0 libxcursor1 libxrandr2 libxi6
-      - run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo clippy --locked -p strata-bevy --all-targets --features sonido-linux -- -D warnings
-      - run: cargo build --locked -p strata-bevy --features sonido-linux
-      - run: |
-          B=target/debug/strata-bevy
-          X='xvfb-run -a -s "-screen 0 1280x1024x24"'
-          timeout 600 xvfb-run -a -s "-screen 0 1280x1024x24" $B --captura avisos.png --dias 2277
-          timeout 600 xvfb-run -a -s "-screen 0 1280x1024x24" $B --captura avisos-pueblo.png --dias 617 --pueblo 1 --distancia 30
-          STRATA_FINAL=1 timeout 600 xvfb-run -a -s "-screen 0 1280x1024x24" $B --captura final.png --dias 2277 --panel final
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: foto
-          path: '*.png'
   oir:
     runs-on: ubuntu-latest
     steps:
@@ -35,7 +15,7 @@ jobs:
       - run: |
           cargo install wasm-bindgen-cli --version "$(cargo metadata --locked --format-version 1 | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')" --locked
           cargo strata web
-      - run: npm install --no-save puppeteer-core && timeout 900 node scripts/oir_web.mjs
+      - run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers libvulkan1 xvfb && npm install --no-save puppeteer-core && timeout 1200 xvfb-run -a -s "-screen 0 1280x1024x24" node scripts/oir_web.mjs
       - if: always()
         uses: actions/upload-artifact@v4
         with:
