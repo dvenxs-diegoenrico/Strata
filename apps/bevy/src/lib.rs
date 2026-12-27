@@ -9,6 +9,7 @@ use bevy::prelude::*;
 pub mod atlas;
 pub mod camera;
 pub mod catalog;
+pub mod coarse;
 pub mod crisis;
 pub mod dressing;
 pub mod game;
@@ -34,9 +35,11 @@ pub mod scenery;
 pub mod seasons;
 pub mod sim;
 pub mod sky;
+pub mod streets;
 pub mod surface;
 pub mod wardrobe;
 pub mod wild;
+pub mod woods;
 pub mod yard;
 
 use atlas::Atlas;
@@ -112,8 +115,11 @@ impl Plugin for StrataPlugin {
                     (
                         rebuild_world,
                         refresh_world,
+                        library::tidy_after_the_turn,
+                        streets::show_towns,
                         camera::control_orbit.run_if(game::free_view),
                         keep_focus_on_ground,
+                        woods::show_woods,
                         people::show_people,
                         hud::update_status,
                         panels::draw_panels,
@@ -149,13 +155,17 @@ pub struct SeaTiles;
 #[derive(Component)]
 pub struct Relief;
 
-/// The houses and halls of every town.
-#[derive(Component)]
+/// A house or a hall of a town, or the footings of one town's houses (`streets`).
+#[derive(Component, Clone)]
 pub struct Towns;
 
-/// The trees of the island.
-#[derive(Component)]
+/// A plant of the island (`woods`).
+#[derive(Component, Clone)]
 pub struct Woods;
+
+/// The one material of everything on the island that is painted by its vertices.
+#[derive(Resource)]
+pub struct Matte(pub Handle<ToonMaterial>);
 
 /// What the island shows right now, read from the simulation. When the world moves on and this
 /// changes, the meshes that depend on it are rebuilt.
@@ -198,9 +208,9 @@ pub fn relief_mesh(data: relief::ReliefMesh) -> Mesh {
     mesh
 }
 
-/// Reads the climate and the towns from the simulation and rebuilds what changed: the relief and
-/// the trees with the season and the droughts, the towns with their people and ruins. The season
-/// also reaches every material, for the color of the light and the snow.
+/// Reads the climate and the towns from the simulation and repaints the relief with the season and
+/// the droughts; what stands on it follows from `Shown` (`woods`, `streets`). The season also
+/// reaches every material, for the color of the light and the snow.
 #[allow(clippy::too_many_arguments)]
 pub fn refresh_world(
     sim: Res<Sim>,
@@ -210,8 +220,6 @@ pub fn refresh_world(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
     relief: Query<&Mesh3d, With<Relief>>,
-    towns: Query<&Mesh3d, With<Towns>>,
-    woods: Query<&Mesh3d, With<Woods>>,
     seas: Query<&Mesh3d, With<SeaTiles>>,
     mut lay: Local<Option<relief::Lay>>,
 ) {
@@ -251,21 +259,10 @@ pub fn refresh_world(
         for mesh in &seas {
             replace(mesh, sea.clone());
         }
-        for mesh in &woods {
-            replace(mesh, scenery::trees(terrain, palette, &now.climate));
-        }
         if now.climate.season != shown.climate.season {
             for (_, material) in materials.iter_mut() {
                 material.set_season(now.climate.season);
             }
-        }
-    }
-    if now.houses != shown.houses || now.climate.settled != shown.climate.settled {
-        for mesh in &towns {
-            replace(
-                mesh,
-                scenery::towns(terrain, palette, &now.climate, &now.houses),
-            );
         }
     }
     *shown = now;
@@ -389,29 +386,7 @@ fn build_world(
         MeshMaterial3d(water),
         Transform::default(),
     ));
-    commands.spawn((
-        WorldPart,
-        Towns,
-        Mesh3d(meshes.add(relief_mesh(scenery::towns(
-            terrain,
-            palette,
-            &shown.climate,
-            &shown.houses,
-        )))),
-        MeshMaterial3d(matte.clone()),
-        Transform::default(),
-    ));
-    commands.spawn((
-        WorldPart,
-        Woods,
-        Mesh3d(meshes.add(relief_mesh(scenery::trees(
-            terrain,
-            palette,
-            &shown.climate,
-        )))),
-        MeshMaterial3d(matte.clone()),
-        Transform::default(),
-    ));
+    commands.insert_resource(Matte(matte.clone()));
     people::spawn_crowd(commands, meshes, MeshMaterial3d(matte), palette);
     commands.insert_resource(shown);
     commands.insert_resource(Built(sim.generation()));

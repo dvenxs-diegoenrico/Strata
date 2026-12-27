@@ -11,6 +11,9 @@ use crate::look::ToonMaterial;
 use crate::pack::pack;
 use crate::relief::ReliefMesh;
 use crate::scenery::Point;
+use crate::seasons::Season;
+use crate::sim::Sim;
+use crate::Shown;
 
 /// The shapes made so far, by name. The name says everything the shape depends on.
 #[derive(Resource, Default)]
@@ -55,6 +58,27 @@ impl Library {
 
     pub fn is_empty(&self) -> bool {
         self.shapes.is_empty()
+    }
+}
+
+/// Lets go of last season's shapes once a season turns or a new island comes. It waits a moment,
+/// for everything that is drawn at twelve drawings a second to have changed over.
+pub(crate) fn tidy_after_the_turn(
+    time: Res<Time>,
+    sim: Res<Sim>,
+    shown: Res<Shown>,
+    mut library: ResMut<Library>,
+    mut seen: Local<Option<(u32, Season)>>,
+    mut due: Local<Option<f32>>,
+) {
+    let now = (sim.generation(), shown.climate.season);
+    if *seen != Some(now) {
+        *seen = Some(now);
+        *due = Some(time.elapsed_secs() + 0.5);
+    }
+    if due.is_some_and(|due| time.elapsed_secs() >= due) {
+        *due = None;
+        library.tidy();
     }
 }
 
@@ -120,6 +144,24 @@ impl Cast {
             count += 1;
         }
         for (entity, _) in self.on.drain(count..) {
+            commands.entity(entity).despawn();
+        }
+    }
+
+    /// Gives copy `n` another drawing and leaves the rest as they are: for casts of thousands
+    /// in which a few move.
+    pub fn redraw(&mut self, commands: &mut Commands, n: usize, shape: Handle<Mesh>) {
+        if let Some((entity, shown)) = self.on.get_mut(n) {
+            if shown.shape != shape {
+                commands.entity(*entity).insert(Mesh3d(shape.clone()));
+                shown.shape = shape;
+            }
+        }
+    }
+
+    /// Takes everything away, as when the island it stood on is gone.
+    pub fn clear(&mut self, commands: &mut Commands) {
+        for (entity, _) in self.on.drain(..) {
             commands.entity(entity).despawn();
         }
     }

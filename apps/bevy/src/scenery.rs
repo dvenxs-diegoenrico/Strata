@@ -1302,8 +1302,209 @@ impl<'a> Stock<'a> {
     }
 }
 
-/// Every house, ruin and civic hall of the settled towns, as one mesh, from the model kit.
-pub fn towns(
+/// What time has done to a building.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Aged {
+    /// Going up or standing: how far up it is and how weathered (`Stock::get_life`).
+    Kept { part: u8, wear: u8 },
+    /// Left empty: how far gone it is, over the wear it had (`Stock::get_empty`).
+    Left { decay: u8, wear: u8 },
+}
+
+/// One building of a town: what is drawn, and the spot it is set down on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Building {
+    pub model: &'static str,
+    /// The town's materials (`STYLES`) for the homes that are painted in them.
+    pub style: Option<usize>,
+    pub aged: Aged,
+    pub at: Point,
+    pub yaw: f32,
+    pub size: f32,
+    /// Whether it stands on a footing cut to its slope. The hall has the plaza, which is level.
+    pub founded: bool,
+    /// Whether the trodden yard of the first era lies round it.
+    pub yard: bool,
+}
+
+impl Building {
+    /// Everything its drawing depends on, and nothing of where it stands: homes that are the
+    /// same share one.
+    pub fn name(&self) -> String {
+        let style = self.style.map_or(String::new(), |style| style.to_string());
+        match self.aged {
+            Aged::Kept { part, wear } => {
+                let (part, wear) = kit::stages::shown((part, wear));
+                format!("town/{}/{style}/{part}.{wear}", self.model)
+            }
+            Aged::Left { decay, wear } => {
+                format!("town/{}/{style}/empty{decay}.{wear}", self.model)
+            }
+        }
+    }
+
+    /// Its drawing, centred on the origin at full size. Each town builds in its own materials:
+    /// the kit's house and townhouse are repainted, and the trim of each roof and wall follows
+    /// in the next darker tone of the same material.
+    pub(crate) fn drawn<'s>(&self, stock: &'s mut Stock) -> &'s ReliefMesh {
+        let (key, paints) = match self.style {
+            Some(style) => {
+                let (wall, roof, ends) = STYLES[style];
+                let [wall_from, wall_trim, roof_from, roof_trim] =
+                    if self.model == Home::Townhouse.model() {
+                        ["parchment", "aged_paper", "roof_dark", "warm_charcoal"]
+                    } else {
+                        ["bone", "plaster_shadow", "terracotta", "roof_dark"]
+                    };
+                let paints = vec![
+                    (wall_from, wall.to_string()),
+                    (wall_trim, kit::darker(wall)),
+                    (roof_from, roof.to_string()),
+                    (roof_trim, kit::darker(roof)),
+                    ("wood_mid", ends.to_string()),
+                ];
+                (style.to_string(), paints)
+            }
+            None => Default::default(),
+        };
+        let paints: Vec<(&str, &str)> = paints.iter().map(|(from, to)| (*from, &**to)).collect();
+        match self.aged {
+            Aged::Kept { part, wear } => {
+                stock.get_life(self.model, &key, &paints, None, (part, wear))
+            }
+            Aged::Left { decay, wear } => stock.get_empty(self.model, &key, &paints, decay, wear),
+        }
+    }
+
+    /// Lays what lies between it and the ground of its spot, the footing and the yard, and says
+    /// where its floor is. The footing is that of the finished house, whatever stands of it.
+    pub(crate) fn lay(
+        &self,
+        into: &mut ReliefMesh,
+        terrain: &Terrain,
+        stock: &mut Stock,
+        earth: [f32; 4],
+    ) -> Point {
+        let mut at = self.at;
+        if self.founded {
+            let span = kit::bounds(stock.get(self.model, "", &[]));
+            at = crate::ground::bed(into, terrain, span, at, self.yaw, self.size, earth);
+        }
+        if self.yard {
+            let yard = stock.get("era0_yard", "", &[]);
+            crate::ground::drape(into, terrain, yard, self.at, self.yaw);
+        }
+        at
+    }
+}
+
+/// The hall, houses and ruins of a settled town and of its hamlets. `tiles` are its
+/// `building_tiles`.
+pub fn buildings(
+    terrain: &Terrain,
+    climate: &Climate,
+    houses: &Houses,
+    town: usize,
+    tiles: &[usize],
+) -> Vec<Building> {
+    let mut out = Vec::new();
+    if climate.settled.get(town) != Some(&true) || town >= terrain.towns.len() {
+        return out;
+    }
+    let styled =
+        |kind| matches!(kind, Home::House | Home::Townhouse).then_some(town % STYLES.len());
+    let whole = Aged::Kept {
+        part: kit::stages::PARTS,
+        wear: 0,
+    };
+    let standing = houses.standing[town];
+    // The hall on the town's own tile, built as the era builds.
+    let turn = houses.halls[town];
+    out.push(Building {
+        model: kit::forms::in_look("building_civic", turn.look),
+        style: None,
+        aged: Aged::Kept {
+            part: turn.part,
+            wear: houses.hall_wear[town],
+        },
+        at: tile_point(terrain, terrain.towns[town].tile),
+        yaw: 0.0,
+        size: hall_size(standing),
+        founded: false,
+        yard: false,
+    });
+    let home = |kind: Home, aged, index, slot, yard| {
+        let (at, yaw) = house_spot(terrain, index, slot);
+        Building {
+            model: kind.model(),
+            style: styled(kind),
+            aged,
+            at,
+            yaw,
+            size: home_size(index, slot),
+            founded: true,
+            yard,
+        }
+    };
+    let spots = tiles
+        .iter()
+        .flat_map(|&index| (0..HOUSES_PER_TILE).map(move |slot| (index, slot)));
+    let wanted = standing + houses.ruined[town];
+    for (n, (index, slot)) in spots.take(wanted).enumerate() {
+        let lot = n.min(MAX_HOUSES - 1);
+        let (turn, wear) = (houses.turn(town, n), houses.wear[town][lot]);
+        // A house that stands shows its years; works, ruins and empty lots are their own
+        // drawings already.
+        let lived_in = houses.lived_in(town, n);
+        let (kind, aged) = match houses.home(town, n) {
+            Home::Empty => {
+                let decay = houses.decay[town][lot];
+                (houses.form(town, n), Aged::Left { decay, wear })
+            }
+            kind if lived_in => {
+                let part = turn.part;
+                (kind, Aged::Kept { part, wear })
+            }
+            kind => (kind, whole),
+        };
+        out.push(home(kind, aged, index, slot, turn.look == 0 && lived_in));
+    }
+    // The town's hamlets, out in its land: the same houses in the town's own materials.
+    for (nth, aldea) in houses.hamlets.iter().enumerate() {
+        let Some(aldea) = aldea.filter(|a| a.town == town && a.tile < terrain.tiles.len()) else {
+            continue;
+        };
+        let (turn, wear) = (houses.hamlet_turns[nth], houses.hamlet_wear[nth]);
+        for slot in 0..aldea.shown {
+            let (left, decay) = aldea.left[slot];
+            let lived_in = aldea.lived_in(slot);
+            let (kind, aged) = match aldea.home(slot, standing) {
+                Some(Home::Empty) => (
+                    Aldea::form(standing).in_look(left),
+                    Aged::Left { decay, wear },
+                ),
+                Some(kind) if lived_in => {
+                    let part = turn.part;
+                    (kind.in_look(turn.look), Aged::Kept { part, wear })
+                }
+                Some(kind) => (kind.in_look(turn.look), whole),
+                None => continue,
+            };
+            out.push(home(
+                kind,
+                aged,
+                aldea.tile,
+                slot,
+                turn.look == 0 && lived_in,
+            ));
+        }
+    }
+    out
+}
+
+/// Every town as one mesh, for the tests: the game shows each building on its own (`streets`).
+#[cfg(test)]
+pub(crate) fn towns(
     terrain: &Terrain,
     palette: &Palette,
     climate: &Climate,
@@ -1311,123 +1512,13 @@ pub fn towns(
 ) -> ReliefMesh {
     let mut stock = Stock::new(palette);
     let mut out = ReliefMesh::default();
-    for town in 0..MAX_TOWNS.min(terrain.towns.len()) {
-        if !climate.settled[town] {
-            continue;
-        }
-        let style = town % STYLES.len();
-        let (wall, roof, ends) = STYLES[style];
-        let key = style.to_string();
-        // Each town builds in its own materials: the kit's house and townhouse are repainted,
-        // and the trim of each roof and wall follows in the next darker tone of the same material.
-        let (wall_trim, roof_trim) = (kit::darker(wall), kit::darker(roof));
-        let house_paints = [
-            ("bone", wall),
-            ("plaster_shadow", wall_trim.as_str()),
-            ("terracotta", roof),
-            ("roof_dark", roof_trim.as_str()),
-            ("wood_mid", ends),
-        ];
-        let townhouse_paints = [
-            ("parchment", wall),
-            ("aged_paper", wall_trim.as_str()),
-            ("roof_dark", roof),
-            ("warm_charcoal", roof_trim.as_str()),
-            ("wood_mid", ends),
-        ];
-        let standing = houses.standing[town];
-        let earth = palette.town.side.linear();
-        // The hall on the town's own tile.
-        let site = tile_point(terrain, terrain.towns[town].tile);
-        // The hall is built as the era builds.
-        let turn = houses.halls[town];
-        let hall = kit::forms::in_look("building_civic", turn.look);
-        let hall = stock.get_life(hall, "", &[], None, (turn.part, houses.hall_wear[town]));
-        kit::place_scaled(&mut out, hall, site, 0.0, hall_size(standing));
+    let earth = palette.town.side.linear();
+    for town in 0..MAX_TOWNS {
         let tiles = building_tiles(terrain, climate, town);
-        let spots = tiles
-            .iter()
-            .flat_map(|&index| (0..HOUSES_PER_TILE).map(move |slot| (index, slot)));
-        let wanted = standing + houses.ruined[town];
-        for (n, (index, slot)) in spots.take(wanted).enumerate() {
-            let (at, yaw) = house_spot(terrain, index, slot);
-            let (kind, empty) = match houses.home(town, n) {
-                Home::Empty => (houses.form(town, n), true),
-                kind => (kind, false),
-            };
-            // A house that stands shows its years; works, ruins and empty lots are their own
-            // drawings already.
-            let standing = houses.lived_in(town, n);
-            let turn = houses.turn(town, n);
-            let life = if standing {
-                (turn.part, houses.wear[town][n.min(MAX_HOUSES - 1)])
-            } else {
-                (kit::stages::PARTS, 0)
-            };
-            // Its footing is that of the finished house, whatever stands of it.
-            let span = kit::bounds(stock.get(kind.model(), "", &[]));
-            let (key, paints): (&str, &[(&str, &str)]) = match kind {
-                Home::House => (&key, &house_paints),
-                Home::Townhouse => (&key, &townhouse_paints),
-                _ => ("", &[]),
-            };
-            let mesh = if empty {
-                let lot = n.min(MAX_HOUSES - 1);
-                let (decay, wear) = (houses.decay[town][lot], houses.wear[town][lot]);
-                stock.get_empty(kind.model(), key, paints, decay, wear)
-            } else {
-                stock.get_life(kind.model(), key, paints, None, life)
-            };
-            let size = home_size(index, slot);
-            crate::ground::found(&mut out, terrain, mesh, span, at, yaw, size, earth);
-            if turn.look == 0 && standing {
-                crate::ground::drape(&mut out, terrain, stock.get("era0_yard", "", &[]), at, yaw);
-            }
-        }
-        // The town's hamlets, out in its land: the same houses in the town's own materials.
-        for (nth, aldea) in houses.hamlets.iter().enumerate() {
-            let Some(aldea) = aldea.filter(|a| a.town == town) else {
-                continue;
-            };
-            let (turn, hamlet_wear) = (houses.hamlet_turns[nth], houses.hamlet_wear[nth]);
-            if aldea.tile >= terrain.tiles.len() {
-                continue;
-            }
-            for slot in 0..aldea.shown {
-                let (left, decay) = aldea.left[slot];
-                let (kind, empty) = match aldea.home(slot, standing) {
-                    Some(Home::Empty) => (Aldea::form(standing).in_look(left), true),
-                    Some(kind) => (kind.in_look(turn.look), false),
-                    None => continue,
-                };
-                let (at, yaw) = house_spot(terrain, aldea.tile, slot);
-                let life = if aldea.lived_in(slot) {
-                    (turn.part, hamlet_wear)
-                } else {
-                    (kit::stages::PARTS, 0)
-                };
-                let span = kit::bounds(stock.get(kind.model(), "", &[]));
-                let (key, paints): (&str, &[(&str, &str)]) = match kind {
-                    Home::House => (&key, &house_paints),
-                    _ => ("", &[]),
-                };
-                let mesh = if empty {
-                    stock.get_empty(kind.model(), key, paints, decay, hamlet_wear)
-                } else {
-                    stock.get_life(kind.model(), key, paints, None, life)
-                };
-                let size = home_size(aldea.tile, slot);
-                crate::ground::found(&mut out, terrain, mesh, span, at, yaw, size, earth);
-                if turn.look == 0 && aldea.lived_in(slot) {
-                    crate::ground::drape(
-                        &mut out,
-                        terrain,
-                        stock.get("era0_yard", "", &[]),
-                        at,
-                        yaw,
-                    );
-                }
-            }
+        for building in buildings(terrain, climate, houses, town, &tiles) {
+            let at = building.lay(&mut out, terrain, &mut stock, earth);
+            let drawn = building.drawn(&mut stock);
+            kit::place_scaled(&mut out, drawn, at, building.yaw, building.size);
         }
     }
     out
@@ -1550,29 +1641,34 @@ pub fn youth(hash: usize, year: u32) -> f32 {
     }
 }
 
-/// The island's plants, from the model kit: woods, lone trees, reeds, bushes and cactus, each in
-/// its biome and away from settled towns and their fields. Leaves turn with the season.
-pub fn trees(terrain: &Terrain, palette: &Palette, climate: &Climate) -> ReliefMesh {
-    trees_sway(terrain, palette, climate).0
+/// The leaves' repaint of a plant that turns, under the name its drawings are kept by.
+pub(crate) fn coat(turns: bool, season: Season) -> &'static [(&'static str, &'static str)] {
+    if turns {
+        foliage(season)
+    } else {
+        &[]
+    }
 }
 
 /// How far the wind can push the top of a plant sideways, against the plant's height.
 pub const SWAY: f32 = 0.05;
 
-/// The island's plants and, for each vertex, how the wind moves it: how far it can be pushed
-/// sideways (nothing at the foot, most at the top, nothing at all for what stands stiff) and
-/// where in the gust its plant is, so a wood ripples instead of nodding as one.
-pub fn trees_sway(
-    terrain: &Terrain,
-    palette: &Palette,
-    climate: &Climate,
-) -> (ReliefMesh, Vec<[f32; 2]>) {
-    let mut bends: Vec<[f32; 2]> = Vec::new();
-    let mut stock = Stock::new(palette);
-    let shape = crate::ground::Shape::of(terrain);
-    let mut out = ReliefMesh::default();
+/// One plant of the island: which model it is, where it stands and how big it is this year.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Planted {
+    pub model: &'static str,
+    /// Whether its leaves turn with the seasons.
+    pub turns: bool,
+    pub at: Point,
+    pub yaw: f32,
+    pub scale: f32,
+}
+
+/// The island's plants: woods, lone trees, reeds, bushes and cactus, each in its biome and away
+/// from settled towns and their fields. `shape` is the lie of this same land.
+pub fn planted(terrain: &Terrain, shape: &crate::ground::Shape, climate: &Climate) -> Vec<Planted> {
+    let mut out = Vec::new();
     let winter = climate.season == Season::Winter;
-    let turned = foliage(climate.season);
     for (index, tile) in terrain.tiles.iter().enumerate() {
         if tile.elevation <= terrain.sea_level || tile.freshwater != Freshwater::None {
             continue;
@@ -1599,11 +1695,6 @@ pub fn trees_sway(
             let h = scatter(index * 31 + k + 1);
             let angle = (h % 360) as f32 * std::f32::consts::TAU / 360.0;
             let reach = 0.12 + (h % 17) as f32 * 0.01;
-            let at = shape.settle(
-                terrain,
-                [x + reach * angle.cos(), y, z + reach * angle.sin()],
-            );
-            let yaw = (h % 60) as f32 * 0.105;
             // Where a town has cut or burnt its woods, a stump stands for each tree gone: the
             // same trees go first every time, so the woods thin and thicken without flickering.
             let felled = is_tree(plant.model)
@@ -1613,35 +1704,34 @@ pub fn trees_sway(
                     .is_some_and(|&woods| {
                         (h / 13) % u32::from(crate::seasons::WOODS) >= u32::from(woods)
                     });
-            let mesh = if felled {
-                stock.get("nature_stump", "", &[])
-            } else if plant.turns {
-                stock.get(plant.model, "season", turned)
-            } else {
-                stock.get(plant.model, "", &[])
-            };
-            let scale =
-                plant.grown * growth((h / 7) as usize) * youth((h / 7) as usize, climate.year);
-            let top = mesh
-                .positions
-                .iter()
-                .map(|p| p[1])
-                .fold(0.0_f32, f32::max)
-                .max(1e-4);
-            let reach = if kit::motion::sways(plant.model) && !felled {
-                SWAY * top * scale
-            } else {
-                0.0
-            };
-            let gust = at[0] * 0.35 + at[2] * 0.22;
-            bends.extend(mesh.positions.iter().map(|p| {
-                let up = (p[1] / top).clamp(0.0, 1.0);
-                [reach * up * up, gust]
-            }));
-            kit::place_scaled(&mut out, mesh, at, yaw, scale);
+            out.push(Planted {
+                model: if felled { "nature_stump" } else { plant.model },
+                turns: plant.turns && !felled,
+                at: shape.settle(
+                    terrain,
+                    [x + reach * angle.cos(), y, z + reach * angle.sin()],
+                ),
+                yaw: (h % 60) as f32 * 0.105,
+                scale: plant.grown
+                    * growth((h / 7) as usize)
+                    * youth((h / 7) as usize, climate.year),
+            });
         }
     }
-    (out, bends)
+    out
+}
+
+/// The island's plants as one mesh, for the tests: the game shows each on its own (`woods`).
+#[cfg(test)]
+pub(crate) fn trees(terrain: &Terrain, palette: &Palette, climate: &Climate) -> ReliefMesh {
+    let mut stock = Stock::new(palette);
+    let mut out = ReliefMesh::default();
+    for plant in planted(terrain, &crate::ground::Shape::of(terrain), climate) {
+        let key = if plant.turns { "season" } else { "" };
+        let mesh = stock.get(plant.model, key, coat(plant.turns, climate.season));
+        kit::place_scaled(&mut out, mesh, plant.at, plant.yaw, plant.scale);
+    }
+    out
 }
 
 #[cfg(test)]

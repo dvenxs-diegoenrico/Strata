@@ -1,0 +1,135 @@
+//! Coarser drawings of a shape for when it is far away, made from the shape itself: its points
+//! are gathered into the cells of a lattice and each cell keeps one of them, so what is smaller
+//! than a cell melts into its neighbours. Whatever the model, the season's paint or the state it
+//! is in, its far drawing follows, and there is no second model to keep up to date.
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::kit::bounds;
+use crate::relief::ReliefMesh;
+use crate::scenery::{cross, dot, normalize, sub, Point};
+
+/// The shape drawn with about `across` cells along its longest side. The point a cell keeps is
+/// the one farthest out, so the outline stays as wide, as tall and as jagged as it was, and the
+/// foot stays on the ground.
+pub fn coarse(shape: &ReliefMesh, across: f32) -> ReliefMesh {
+    let mut out = ReliefMesh::default();
+    if shape.positions.is_empty() {
+        return out;
+    }
+    let (low, high) = bounds(shape);
+    let size = sub(high, low);
+    let cell = size[0].max(size[1]).max(size[2]).max(1e-6) / across.max(1.0);
+    let middle = [0, 1, 2].map(|axis| (low[axis] + high[axis]) / 2.0);
+    let away = |p: Point| {
+        let d = sub(p, middle);
+        dot(d, d)
+    };
+    // Which cell each point is in, and the point each cell keeps.
+    let mut cells: BTreeMap<[i32; 3], usize> = BTreeMap::new();
+    let mut kept: Vec<Point> = Vec::new();
+    let cell_of: Vec<usize> = shape
+        .positions
+        .iter()
+        .map(|&p| {
+            let key = [0, 1, 2].map(|axis| ((p[axis] - middle[axis]) / cell).round() as i32);
+            let nth = *cells.entry(key).or_insert_with(|| {
+                kept.push(p);
+                kept.len() - 1
+            });
+            if away(p) > away(kept[nth]) {
+                kept[nth] = p;
+            }
+            nth
+        })
+        .collect();
+    // The faces that still have three corners, each once. A corner is shared by the faces of one
+    // color that look the same way, so folds stay folds for the light and for the ink.
+    let mut corners: BTreeMap<(usize, [u32; 4], [bool; 3]), u32> = BTreeMap::new();
+    let mut faces = BTreeSet::new();
+    for tri in shape.indices.chunks_exact(3) {
+        let at = [0, 1, 2].map(|n| cell_of[tri[n] as usize]);
+        if at[0] == at[1] || at[1] == at[2] || at[2] == at[0] {
+            continue;
+        }
+        let first = (0..3).min_by_key(|&n| at[n]).unwrap_or(0);
+        if !faces.insert([0, 1, 2].map(|n| at[(first + n) % 3])) {
+            continue;
+        }
+        let [a, b, c] = at.map(|n| kept[n]);
+        let facing = cross(sub(b, a), sub(c, a));
+        if dot(facing, facing) <= 1e-18 {
+            continue;
+        }
+        let side = facing.map(|v| v >= 0.0);
+        for (n, &cell) in at.iter().enumerate() {
+            let color = shape.colors[tri[n] as usize];
+            let vertex = *corners
+                .entry((cell, color.map(f32::to_bits), side))
+                .or_insert_with(|| {
+                    out.positions.push(kept[cell]);
+                    out.normals.push([0.0; 3]);
+                    out.colors.push(color);
+                    out.positions.len() as u32 - 1
+                });
+            let normal = &mut out.normals[vertex as usize];
+            *normal = [0, 1, 2].map(|axis| normal[axis] + facing[axis]);
+            out.indices.push(vertex);
+        }
+    }
+    for normal in &mut out.normals {
+        *normal = normalize(*normal);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::kit;
+    use crate::palette::Palette;
+
+    #[test]
+    fn a_coarse_drawing_is_lighter_and_keeps_the_size_the_foot_and_the_colors() {
+        let palette = Palette::load().unwrap();
+        for id in [
+            "nature_pine",
+            "nature_oak",
+            "nature_jungle_tree",
+            "nature_reeds",
+            "nature_cactus",
+            "building_house",
+        ] {
+            let whole = kit::build(kit::find(id).unwrap(), &palette).0;
+            let (low, high) = bounds(&whole);
+            let mut last = whole.positions.len();
+            for across in [10.0, 4.0] {
+                let far = coarse(&whole, across);
+                assert!(
+                    far.positions.len() * 2 < last,
+                    "{id}: {}",
+                    far.positions.len()
+                );
+                last = far.positions.len();
+                assert!(far.indices.len() >= 3 * 4, "{id} is gone");
+                let (l, h) = bounds(&far);
+                let cell = (0..3).map(|k| high[k] - low[k]).fold(0.0, f32::max) / across;
+                for axis in 0..3 {
+                    assert!((l[axis] - low[axis]).abs() <= cell, "{id} axis {axis}");
+                    assert!((h[axis] - high[axis]).abs() <= cell, "{id} axis {axis}");
+                    assert!(l[axis] >= low[axis] && h[axis] <= high[axis]);
+                }
+                assert!(far.colors.iter().all(|c| whole.colors.contains(c)));
+                assert_eq!(far, coarse(&whole, across));
+                // The light and the culling agree on which way every face looks.
+                for tri in far.indices.chunks(3) {
+                    let [a, b, c] = [0, 1, 2].map(|n| far.positions[tri[n] as usize]);
+                    let facing = cross(sub(b, a), sub(c, a));
+                    for &n in tri {
+                        assert!(dot(facing, far.normals[n as usize]) > 0.0, "{id}");
+                    }
+                }
+            }
+        }
+        assert!(coarse(&ReliefMesh::default(), 5.0).positions.is_empty());
+    }
+}
