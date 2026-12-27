@@ -23,16 +23,19 @@ cambia el azar solo; la diferencia es semilla a semilla contra `all`, con su err
 
 | | `all` | otras 50 | con `hands` | con las dos |
 |---|---|---|---|---|
-| Población | 2 580 | 2 527 | 2 566 (−14 ± 40) | 2 429 (**−151 ± 44**) |
-| Motines | 28 | 26 | 29 (+1 ± 2) | 33 (+5,5 ± 2,7) |
-| Destituciones | 8 | 8 | 7 (−0,9 ± 0,5) | 9 (+1,3 ± 0,6) |
-| Guerras | 7 | 7 | 7 (−0,7 ± 0,6) | 9 (+1,1 ± 0,8) |
-| Muertes de hambre: sin grano / sin poder pagar | 157 / 391 | 165 / 394 | 151 / 384 | 199 / 391 |
-| Final: continuidad / motines / hambruna / guerra civil / deposición | 34/10/1/3/2 | 32/5/5/5/3 | 33/4/9/3/1 | 38/1/7/1/3 |
+| Población | 2 580 | 2 527 | 2 566 (−14 ± 40) | 2 432 (**−148 ± 50**) |
+| Nacimientos | 5 307 | 5 287 | 5 306 (−1 ± 54) | 5 095 (**−212 ± 75**) |
+| Protestas / motines | 73 / 28 | 76 / 26 | 72 / 29 | 91 / 34 (**+18 ± 4** / +6 ± 2,5) |
+| Destituciones | 8 | 8 | 7 (−0,9 ± 0,5) | 9,5 (+1,7 ± 0,6) |
+| Guerras | 7 | 7 | 7 (−0,7 ± 0,6) | 9 (+1,2 ± 0,6) |
+| Muertes de hambre: sin grano / sin poder pagar | 157 / 391 | 165 / 394 | 151 / 384 | 177 / 395 |
+| Riqueza mediana | 2 106 | 2 127 | 2 140 (+34 ± 78) | 2 437 (**+332 ± 127**) |
+| Final: continuidad / motines / hambruna / guerra civil / deposición | 34/10/1/3/2 | 32/5/5/5/3 | 33/4/9/3/1 | 29/3/10/4/4 |
 
-**Lo que dice.** Los brazos solos no mueven la isla. Los cargos sí, un poco: un 6 % menos de gente y algún motín más. El precio del
-pan no se distingue: el máximo es 68 en todas las partidas, con capas o sin ellas. Por eso **las dos capas siguen apagadas** fuera de
-`--gobierno`: **decide Diego** si ese 6 % es el precio de que gobiernen personas o hay que ajustar más.
+**Lo que dice.** Los brazos solos no mueven la isla. Los cargos sí, un poco: un 6 % menos de gente, porque nace menos y no porque muera
+más, con más protestas, más motines y hogares algo más ricos. El precio del pan no se distingue: el máximo es 68 en todas las
+partidas, con capas o sin ellas. Por eso **las dos capas siguen apagadas** fuera de `--gobierno`: **decide Diego** si ese 6 % es el
+precio de que gobiernen personas o hay que ajustar más.
 
 **Lo que se corrigió al medir** (los números de la tabla son de después):
 - La paga de un cargo era de 24 días de pan al mes: los seis cargos se comían el gravamen entero (semilla 42, 60 años: limosnas de
@@ -41,6 +44,9 @@ pan no se distingue: el máximo es 68 en todas las partidas, con capas o sin ell
   a alguien empeoraba el pueblo. Ahora, donde no hay oficio para el cargo, cuenta la habilidad en el propio (`untradedFit`).
 - La deuda por pagas no tenía fin; ahora son tres meses como mucho.
 - De casi todos se decía que «conviene contar las monedas»: la escala de la honradez estaba mal. Ahora las tres frases reparten a la gente.
+- Los valores de una persona van de 20 a 80 y se leían como si llegaran a 255: ningún gobernante podía forzar trabajo y la familia
+  casi no contaba. Con la escala buena, `kinWeight` sube de 3 a 5 para que se note quién antepone a los suyos.
+- Terminar el trabajo forzado un día antes borraba el descontento y dejaba el trabajo gratis: ahora acaba con el mes.
 - **Tiempo**: calcular el calor de la leña una vez por pueblo y día, y no por persona, bajó esa cuenta del 4,1 % al 0,4 % de las
   instrucciones, con la misma historia byte a byte. En 12 años de la semilla 2 las capas suman un 7 % de instrucciones, con un 10 % más de
   gente viva al final.
