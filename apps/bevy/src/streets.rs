@@ -19,7 +19,7 @@ use crate::{Matte, Paints, Shown, Towns};
 /// How many times its own size away from the eye a building is drawn coarser, and with how many
 /// cells along its longest side: under fourteen art pixels from end to end, and under six.
 const LINES: [f32; TIERS - 1] = [40.0, 90.0];
-const CELLS: [f32; TIERS - 1] = [16.0, 7.0];
+const CELLS: [f32; TIERS - 1] = [24.0, 14.0];
 /// The longest side of an ordinary building at full size.
 const SIDE: f32 = 0.3;
 

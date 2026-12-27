@@ -23,7 +23,7 @@ use crate::{Matte, Paints, Shown, Woods};
 /// from end to end, and about ten.
 const LINES: [f32; TIERS - 1] = [24.0, 58.0];
 /// The cells along the longest side of a plant in each of the coarser drawings.
-const CELLS: [f32; TIERS - 1] = [10.0, 4.0];
+const CELLS: [f32; TIERS - 1] = [18.0, 12.0];
 /// From here on a gust would move it by less than an art pixel, and it holds still.
 const STILL: usize = 2;
 

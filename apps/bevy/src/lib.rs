@@ -263,7 +263,8 @@ pub(crate) fn spawn_world(
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
 ) {
-    art.image = images.add(art.atlas.take_image());
+    let atlas = Arc::get_mut(&mut art.atlas).expect("nobody shares the atlas before it is shown");
+    art.image = images.add(atlas.take_image());
     spawn_camera(
         &mut commands,
         sim.world()
