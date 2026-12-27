@@ -49,6 +49,10 @@ mueve; cada una, por su motivo:
   isla de antes la persona seguida tenía menos de tres compañeros y ese sitio no se miraba. Lo moví dos centésimas hacia
   dentro (`seats/life/days.rs`); las 17 pruebas de las escenas pasan.
 
+- **Todos y sus nombres ante el ojo** (`apps/bevy/src/seats/rule`, la vista de Gobierno, llegada a `main` mientras se
+  comprobaba esto): en el concejo, el rótulo de un grupo se ponía bajo su última fila; con un «pueblo» que pesa el 58 % y
+  llena cuatro filas caía 2,6 píxeles en el margen de abajo. Tiene ahora un tope (`hall.rs`).
+
 **Comprobado**, ya con `main` de hoy fusionado: pruebas de la simulación (99 ejecutables) y del juego
 (`cargo test -p strata-bevy`), todas en verde.
 

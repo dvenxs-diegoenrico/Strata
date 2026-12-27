@@ -77,7 +77,9 @@ pub fn hall(reign: &Reign) -> Set {
             actors.push(person(reign, id, gesture, at, yaw));
             last = at[2];
         }
-        names.push(([x, 0.0, last + 0.03], weight(reign, group)));
+        // Under the last row, but never so near the eye that the words leave the picture: a
+        // group that fills four rows put them in the bottom margin.
+        names.push(([x, 0.0, (last + 0.03).min(0.2)], weight(reign, group)));
     }
     // The street comes to the door when it has had enough.
     let angry = if unrest >= 150 {
