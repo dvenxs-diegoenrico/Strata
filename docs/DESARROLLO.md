@@ -23,6 +23,8 @@ cargo strata pruebas
 
 Los comandos de empaquetado aceptan una carpeta de salida. Windows acepta además la ruta de `ISCC.exe`, o puedes fijarla con `STRATA_ISCC`. El navegador requiere el target `wasm32-unknown-unknown` y `wasm-bindgen` en la misma versión que fija `Cargo.lock` (el comando dice cuál instalar si falta). La versión web usa WebGPU, que tienen Chrome, Edge y Safari recientes, porque la tinta del estilo lee la profundidad de la escena; guarda la partida en el almacenamiento del navegador.
 
+`cargo strata windows` y `mac` compilan con el perfil `dist` y `web` con el perfil `web` (`Cargo.toml`): tardan mucho más que `--release` y dejan un programa bastante más pequeño, sin cambiar las cuentas de la simulación. Si la máquina tiene `wasm-opt` 134 o posterior (del paquete `binaryen`; la 108 de Ubuntu rompe el módulo y no se usa), `cargo strata web` lo usa para reducir un poco más el módulo; no es necesario. El juego lleva dentro solo el arte que lee: `apps/bevy/build.rs` saca de `assets/` esas copias pequeñas al compilar, así que un sprite nuevo de otra familia hay que pedirlo ahí. `packages/inventory` es un sustituto vacío del crate del mismo nombre, para que el enlazador pueda quitar la reflexión de Bevy que nadie usa.
+
 ## Dónde hacer cambios
 
 | Área | Carpeta |
