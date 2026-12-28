@@ -5,8 +5,15 @@ use super::*;
 
 /// A hungry home and a rich one beside it, the only one with coin to lend, with the layer on.
 fn island(stage: &str) -> (Campaign, usize, usize) {
-    let (_world, mut campaign) = settled();
+    let (_, campaign, poor, rich) = island_with_world(stage);
+    (campaign, poor, rich)
+}
+
+fn island_with_world(stage: &str) -> (World, Campaign, usize, usize) {
+    let (world, mut campaign) = settled();
     campaign.temper_turn_on();
+    campaign.lending.lessons.clear();
+    campaign.lending.failures.clear();
     pin(&mut campaign, stage);
     let (poor, rich) = pair(&campaign);
     for home in campaign.active_homes.clone() {
@@ -29,7 +36,7 @@ fn island(stage: &str) -> (Campaign, usize, usize) {
     campaign.markets[0].grain = campaign.lending.residents[0] * GRAIN_PER_DAY * 400;
     campaign.posito[0] = 0;
     campaign.lending.ranked = None;
-    (campaign, poor, rich)
+    (world, campaign, poor, rich)
 }
 
 fn make_greedy(campaign: &mut Campaign, home: usize) {
@@ -148,4 +155,104 @@ fn the_patient_ask_for_less() {
         campaign.asks_days(poor, 7)
     };
     assert_eq!((days(80), days(50), days(20)), (4, 7, 10));
+}
+
+/// The loan of an island after it came due with nothing to pay it.
+fn due(campaign: &mut Campaign, world: &mut World, poor: usize) {
+    campaign.lending.loans[0].due = campaign.day;
+    campaign.homes[poor].coins = 0;
+    campaign.monthly_credit(world);
+}
+
+#[test]
+fn a_kind_creditor_gives_more_time_but_only_once() {
+    let (mut world, mut campaign, poor, _) = island_with_world("contract");
+    campaign.borrow_for_bread(poor);
+    due(&mut campaign, &mut world, poor);
+    let loan = campaign.loans()[0];
+    assert!(loan.forborne && loan.defaulted.is_none() && loan.due > campaign.day);
+    assert_eq!(campaign.credit_totals().forborne, 1);
+    due(&mut campaign, &mut world, poor);
+    assert!(campaign.loans()[0].defaulted.is_some());
+}
+
+#[test]
+fn the_greedy_give_no_time_and_leave_less_bread() {
+    let (mut world, mut campaign, poor, rich) = island_with_world("contract");
+    make_greedy(&mut campaign, rich);
+    let greedy = campaign.leaves_days(Lender::Home(rich), 14);
+    assert_eq!(greedy, rules().greedy_leaves_days);
+    assert_eq!(campaign.leaves_days(Lender::Treasury(0), 14), 14);
+    campaign.borrow_for_bread(poor);
+    due(&mut campaign, &mut world, poor);
+    assert!(campaign.loans()[0].defaulted.is_some());
+}
+
+#[test]
+fn a_bad_debt_hardens_and_free_bread_softens_and_both_wear_off() {
+    let (mut world, mut campaign, poor, rich) = island_with_world("contract");
+    let (asks, has) = (campaign.head(poor).unwrap(), campaign.head(rich).unwrap());
+    let before = (campaign.greed(asks), campaign.greed(has));
+    campaign.borrow_for_bread(poor);
+    assert_eq!(campaign.greed(asks), before.0 - rules().softened as u64);
+    campaign.lending.loans[0].forborne = true;
+    due(&mut campaign, &mut world, poor);
+    assert!(campaign.greed(has) > before.1);
+    for _ in 0..rules().lesson_max {
+        campaign.temper_month();
+    }
+    assert_eq!((campaign.greed(asks), campaign.greed(has)), before);
+}
+
+#[test]
+fn a_generous_neighbour_feeds_who_has_no_wage_to_pledge() {
+    let (_, mut campaign, poor, rich) = island_with_world("contract");
+    let head = campaign.head(rich).unwrap();
+    campaign.lives[head].values[FAIRNESS] = 90;
+    campaign.lives[head].traits[AGREEABLE] = 90;
+    campaign.lending.earned_last[poor] = 0;
+    campaign.lending.earned[poor] = 0;
+    let (total, day) = (campaign.total_coins(), campaign.bread_cost(poor));
+    campaign.borrow_for_bread(poor);
+    assert!(campaign.loans().is_empty());
+    assert_eq!(campaign.homes[poor].coins, day * rules().gift_days);
+    assert_eq!(campaign.credit_totals().gifts, 1);
+    assert_eq!(campaign.total_coins(), total);
+    assert_eq!(opinion(&campaign, poor, rich), rules().thanks);
+    // The greedy give nothing.
+    let (_, mut campaign, poor, rich) = island_with_world("contract");
+    make_greedy(&mut campaign, rich);
+    campaign.lending.earned_last[poor] = 0;
+    campaign.lending.earned[poor] = 0;
+    campaign.borrow_for_bread(poor);
+    assert_eq!(campaign.homes[poor].coins, 0);
+}
+
+#[test]
+fn who_failed_before_pays_the_greedy_more_until_they_repay() {
+    let (_, mut campaign, poor, rich) = island_with_world("contract");
+    make_greedy(&mut campaign, rich);
+    // Greedy, but not so much that the most they may ask hides the difference.
+    let head = campaign.head(rich).unwrap();
+    campaign.lives[head].values = [60; 10];
+    campaign.lives[head].values[FAIRNESS] = 40;
+    campaign.lives[head].traits[AGREEABLE] = 45;
+    let clean = campaign.usury(rich, poor, false);
+    campaign.note_failure(poor);
+    assert_eq!(
+        campaign.usury(rich, poor, false),
+        clean + rules().risk_per_failure
+    );
+    campaign.note_repaid(poor);
+    assert_eq!(campaign.usury(rich, poor, false), clean);
+}
+
+#[test]
+fn usury_costs_a_name_in_town() {
+    let (_, mut campaign, poor, rich) = island_with_world("contract");
+    make_greedy(&mut campaign, rich);
+    let head = campaign.head(rich).unwrap();
+    let before = campaign.standing(head)[1];
+    campaign.borrow_for_bread(poor);
+    assert_eq!(campaign.standing(head)[1], before - rules().usury_standing);
 }

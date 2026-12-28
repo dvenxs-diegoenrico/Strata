@@ -7,7 +7,11 @@
 //!   word they lend to kin alone; the fair ask for nothing; nobody lends to whom they loathe;
 //! - who asks: the proud and nervous go hungrier before they ask, unless a child is hungry; the
 //!   patient ask for fewer days;
-//! - what stays: a debtor is thankful for bread lent free, and resents usury.
+//! - who collects: a kind creditor gives more time once; a greedy one leaves the debtor little;
+//! - who gives: the generous feed a neighbour who has no wage to pledge;
+//! - what stays: a debtor is thankful for bread lent free and resents usury, usury costs a name in
+//!   town, and people change: a loan lost hardens, bread in need softens, and both wear off.
+//!   A household that failed before pays the greedy more, until it repays.
 //!
 //! `Campaign::greed`, `shame` and `patience` are the only places that read a character, so the
 //! inner life can move them there. No dice. Switched on per game (`CampaignOptions::temper`, needs
@@ -15,6 +19,7 @@
 use super::super::intervention::GRAIN_PER_DAY;
 use super::super::people::change_opinion;
 use super::super::*;
+use super::{Lender, Loan};
 use serde::Deserialize;
 use std::sync::OnceLock;
 
@@ -46,6 +51,24 @@ struct Rules {
     max_days: i64,
     thanks: i8,
     resentment: i8,
+    /// Months more a kind creditor gives, once.
+    grace_months: u32,
+    /// Days of bread a greedy creditor leaves a debtor when the debt comes due.
+    greedy_leaves_days: u64,
+    /// What life teaches, in points of greed: a loan lost, bread lent free in need, bread paid
+    /// with usury; never more than `lesson_max` either way, and a point fades every month.
+    hardened: i32,
+    softened: i32,
+    taught_usury: i32,
+    lesson_max: i32,
+    /// Greed below which a household gives bread to who has no wage to pledge, and how many days.
+    gives_below: u64,
+    gift_days: u64,
+    /// Interest the greedy add for each time the household failed before.
+    risk_per_failure: u64,
+    failures_max: u8,
+    /// What usury costs a name in town.
+    usury_standing: i8,
 }
 
 fn rules() -> &'static Rules {
@@ -61,7 +84,9 @@ fn rules() -> &'static Rules {
                 && rules.patience_step > 0
                 && (1..=rules.max_days).contains(&rules.min_days)
                 && rules.thanks >= 0
-                && rules.resentment >= 0,
+                && rules.resentment >= 0
+                && rules.usury_standing >= 0
+                && (0..=100).contains(&rules.lesson_max),
             "temper data out of range"
         );
         let _ = &rules.note;
@@ -88,13 +113,31 @@ impl Campaign {
     }
 
     /// 0 to 100: love of wealth, and what a person lacks of fairness and kindness.
-    fn greed(&self, person: usize) -> u64 {
+    /// What life has taught them moves it.
+    pub(in super::super) fn greed(&self, person: usize) -> u64 {
         let life = &self.lives[person];
         let lacks = |have: u8| 100 - u64::from(have.min(100));
-        (u64::from(life.values[WEALTH].min(100))
+        let born = (u64::from(life.values[WEALTH].min(100))
             + lacks(life.values[FAIRNESS])
             + lacks(life.traits[AGREEABLE]))
-            / 3
+            / 3;
+        let lesson = self.lending.lessons.get(&person).copied().unwrap_or(0);
+        (born as i64 + i64::from(lesson)).clamp(0, 100) as u64
+    }
+
+    /// Something happened to `person` that moves their greed.
+    fn learn_greed(&mut self, person: usize, points: i32) {
+        let most = rules().lesson_max;
+        let lesson = self.lending.lessons.entry(person).or_insert(0);
+        *lesson = (*lesson + points).clamp(-most, most);
+    }
+
+    /// Month's end: what life taught wears off, a point at a time.
+    pub(super) fn temper_month(&mut self) {
+        self.lending.lessons.retain(|_, lesson| {
+            *lesson -= lesson.signum();
+            *lesson != 0
+        });
     }
 
     /// 0 to 100: love of standing, and nerves.
@@ -174,13 +217,99 @@ impl Campaign {
     }
 
     /// The yearly interest a household takes on bread, per thousand.
-    pub(super) fn usury(&self, lender: usize, word: bool) -> u64 {
+    pub(super) fn usury(&self, lender: usize, home: usize, word: bool) -> u64 {
         let Some(rich) = self.head(lender).filter(|_| self.lending.temper && !word) else {
             return 0;
         };
         let rule = rules();
-        let over = self.greed(rich).saturating_sub(rule.greedy_from);
-        (over * rule.usury_per_point).min(rule.usury_max)
+        let greed = self.greed(rich);
+        if greed < rule.greedy_from {
+            return 0;
+        }
+        let failures = self.lending.failures.get(&home).copied().unwrap_or(0);
+        ((greed - rule.greedy_from) * rule.usury_per_point
+            + u64::from(failures) * rule.risk_per_failure)
+            .min(rule.usury_max)
+    }
+
+    /// A household failed to repay: the town remembers.
+    pub(super) fn note_failure(&mut self, home: usize) {
+        if self.lending.temper {
+            let failures = self.lending.failures.entry(home).or_insert(0);
+            *failures = (*failures + 1).min(rules().failures_max);
+        }
+    }
+
+    /// A household repaid a loan in full: one of its failures is forgotten.
+    pub(super) fn note_repaid(&mut self, home: usize) {
+        if let Some(failures) = self.lending.failures.get_mut(&home) {
+            *failures -= 1;
+            if *failures == 0 {
+                self.lending.failures.remove(&home);
+            }
+        }
+    }
+
+    /// The days of bread a creditor leaves a debtor when the debt comes due.
+    pub(super) fn leaves_days(&self, lender: Lender, usual: u64) -> u64 {
+        match lender {
+            Lender::Home(home) if self.lending_manner(home) == Some(Manner::Greedy) => {
+                rules().greedy_leaves_days.min(usual)
+            }
+            _ => usual,
+        }
+    }
+
+    /// Whether a creditor gives the debtor more time: once, the kind to whom they do not loathe.
+    pub(super) fn forbears(&mut self, loan: &mut Loan) -> bool {
+        let Lender::Home(lender) = loan.lender else {
+            return false;
+        };
+        if loan.forborne
+            || self.lending_manner(lender) != Some(Manner::Fair)
+            || !self.would_lend(lender, loan.borrower, false)
+        {
+            return false;
+        }
+        loan.forborne = true;
+        loan.due = self.day + rules().grace_months * DAYS_PER_MONTH;
+        self.lending.totals.forborne += 1;
+        true
+    }
+
+    /// A lender lost a loan: they lend less gladly from now on.
+    pub(super) fn harden(&mut self, creditor: usize) {
+        if self.lending.temper {
+            self.learn_greed(creditor, rules().hardened);
+        }
+    }
+
+    /// A hungry household nobody can lend to, for it has no wage to pledge: the most generous
+    /// of the rich gives it some days of bread. Returns whether somebody did.
+    pub(super) fn give_bread(&mut self, home: usize, day_cost: u64) -> bool {
+        if !self.lending.temper {
+            return false;
+        }
+        let (rule, town) = (rules(), self.homes[home].town);
+        let gift = day_cost * rule.gift_days;
+        let generous = |&&rich: &&usize| {
+            rich != home
+                && !self.homes[rich].members.is_empty()
+                && self.homes[rich].town == town
+                && self.homes[rich].coins >= gift + self.bread_cost(rich) * super::rules().keep_days
+                && self.would_lend(rich, home, false)
+                && self
+                    .head(rich)
+                    .is_some_and(|id| self.greed(id) < rule.gives_below)
+        };
+        let Some(&rich) = self.lending.ranking[town].iter().find(generous) else {
+            return false;
+        };
+        transfer(&mut self.homes, rich, home, gift);
+        self.lending.totals.gifts += 1;
+        self.lending.totals.given += gift;
+        self.remember_lender(home, rich, 0);
+        true
     }
 
     /// The debtor remembers how the bread was lent.
@@ -192,12 +321,14 @@ impl Campaign {
             return;
         };
         let rule = rules();
-        let change = if interest > 0 {
-            -rule.resentment
+        let (change, lesson) = if interest > 0 {
+            self.shift_standing(rich, [0, -rule.usury_standing]);
+            (-rule.resentment, rule.taught_usury)
         } else {
-            rule.thanks
+            (rule.thanks, -rule.softened)
         };
         change_opinion(&mut self.lives[poor].opinions, rich, change);
+        self.learn_greed(poor, lesson);
     }
 }
 

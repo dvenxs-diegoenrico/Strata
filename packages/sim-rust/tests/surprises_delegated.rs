@@ -63,6 +63,8 @@ fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
         promotions: true,
         // With credit no rising comes to this life.
         credit: false,
+        temper: false,
+        provision: false,
         ..ON
     };
     let (mut seat, mut none) = (new_game(1, options), new_game(1, options));

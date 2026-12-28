@@ -95,6 +95,7 @@ impl Campaign {
 
     /// Paid in full and in time: the lender thinks better of the debtor.
     fn thank(&mut self, loan: &Loan) {
+        self.note_repaid(loan.borrower);
         let Lender::Home(lender) = loan.lender else {
             return;
         };
@@ -127,6 +128,7 @@ impl Campaign {
                 debtor,
                 -stage.opinion_default,
             );
+            self.harden(creditor);
         }
         let lender = self.lender_name(world, loan.lender);
         let failure = failed.entry(loan.borrower).or_insert_with(|| Failure {
@@ -159,6 +161,7 @@ impl Campaign {
             let stage = self.stage(town);
             self.lending.totals.defaults += 1;
             self.lending.defaults[town] += 1;
+            self.note_failure(home);
             let debtor = self.head(home);
             if let Some(debtor) = debtor {
                 self.shift_standing(debtor, [0, -stage.standing_default]);
@@ -225,9 +228,9 @@ impl Campaign {
             // Beyond the daily instalment, a household with coin to spare pays it in.
             let spare = above(self, rule.repay_keep_days);
             self.pay(loan, spare);
-            if loan.owed > 0 && self.day >= loan.due {
+            if loan.owed > 0 && self.day >= loan.due && !self.forbears(loan) {
                 let seized = if self.stage(self.homes[home].town).seizes {
-                    let take = above(self, rule.protect_days);
+                    let take = above(self, self.leaves_days(loan.lender, rule.protect_days));
                     self.pay(loan, take)
                 } else {
                     0
@@ -272,6 +275,7 @@ impl Campaign {
             self.events[event].text.clone_from(&text);
             world.log(text);
         }
+        self.temper_month();
         self.monthly_bank(world);
         self.lending.earned_last = std::mem::take(&mut self.lending.earned);
         self.lending.earned.resize(self.homes.len(), 0);

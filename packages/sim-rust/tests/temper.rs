@@ -18,8 +18,8 @@ fn game(seed: u32, years: u32, options: CampaignOptions) -> World {
 }
 
 #[test]
-fn it_is_out_of_the_game_and_needs_credit() {
-    const { assert!(!CampaignOptions::GAME.temper && !CampaignOptions::ALL.temper) };
+fn it_is_in_the_game_and_needs_credit() {
+    const { assert!(CampaignOptions::GAME.temper && CampaignOptions::ALL.temper) };
     let alone = CampaignOptions {
         credit: false,
         ..ON

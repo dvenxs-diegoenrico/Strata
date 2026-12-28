@@ -8,6 +8,9 @@ const ON: CampaignOptions = CampaignOptions::GAME;
 /// The game as it was before the layer.
 const OFF: CampaignOptions = CampaignOptions {
     necessity: false,
+    // The other flags of the second word, so that a game without them has no such word.
+    temper: false,
+    provision: false,
     ..CampaignOptions::GAME
 };
 
@@ -47,7 +50,7 @@ fn a_game_with_necessity_replays_exactly_and_opens_the_second_flag_word() {
     // The first word is full: its last bit says a second one follows the 56-byte header.
     assert_eq!(word(&bytes, 28) >> 31, 1);
     assert_eq!(
-        word(&bytes, 56),
+        word(&bytes, 56) & 1,
         1,
         "necessity is the second word's first flag"
     );
@@ -77,7 +80,7 @@ fn a_long_game_keeps_both_extra_words_in_order() {
     let bytes = replay::encode(&world);
     let word = |at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
     assert_eq!(word(56), strata_sim::demo_world::LONG_END_MONTH);
-    assert_eq!(word(60), 1);
+    assert_eq!(word(60) & 1, 1);
     let (restored, fidelity) = replay::restore_checked(&bytes).unwrap();
     assert_eq!(fidelity, replay::Fidelity::Verified);
     assert!(restored.campaign().unwrap().necessity_enabled());

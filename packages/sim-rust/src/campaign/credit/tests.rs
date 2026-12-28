@@ -8,6 +8,7 @@ const DAYS_PER_YEAR: u32 = 336;
 pub(super) fn settled() -> (World, Campaign) {
     let options = CampaignOptions {
         credit: true,
+        temper: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
@@ -68,6 +69,7 @@ fn lend(campaign: &mut Campaign, borrower: usize, lender: Lender, owed: u64, ter
         opened: campaign.day,
         due: campaign.day + term,
         defaulted: None,
+        forborne: false,
         event,
         vault: 0,
     });

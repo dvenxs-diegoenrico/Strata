@@ -707,6 +707,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     "  Codicia y prudencia · {greedy} de {homes} hogares codiciosos · pan con usura {} préstamos, {} monedas · días sin fiar por el granero {} · días de hambre sin atreverse a pedir {}",
                     t.usury_loans, t.usury_lent, t.guarded_days, t.proud_days
                 );
+                println!(
+                    "  Plazos concedidos {} · pan regalado {} veces, {} monedas",
+                    t.forborne, t.gifts, t.given
+                );
+            }
+            if campaign.provision_enabled() {
+                let p = campaign.provision_totals();
+                println!(
+                    "Abasto · {} tratos entre pueblos · grano comprado {} y regalado {} · pagó la tesorería {}, el negocio {}, la derrama {}, las limosnas {} · fiado {} (devuelto {}, perdido {}) · negativas {}",
+                    p.deals, p.bought, p.given, p.from_treasury, p.from_firm, p.levied, p.alms, p.on_trust, p.repaid, p.unpaid, p.refusals
+                );
             }
             let h = campaign.hunger_deaths();
             println!(

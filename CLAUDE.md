@@ -211,10 +211,18 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   household's debts, claims and savings. The wealth levy, riots and the wealth figures count deposits (`depositsSeen`,
   `Campaign::means`). Not yet: loans for study (it costs no coin today).
 - Greed and prudence (`campaign/credit/temper.rs`, `data/world/temper.json`, option `temper`, second flag word, bit 9, needs `credit`):
-  no bread is lent when the grain on sale covers few days; the head of each home lends and asks by character: the greedy take
-  interest on bread or lend to kin alone, nobody lends to whom they loathe, the proud wait before asking, the patient ask for
-  less, and debtors remember. `greed`, `shame` and `patience` are the only readers of character (where `psyche` plugs in). No dice.
-  **Off in the game and out of `all`** (PROGRESS, 2026-12-28: it saves no lives that can be measured).
+  no bread is lent when the grain on sale covers few days; the head of each home lends, asks and collects by character: the greedy take
+  interest or lend to kin alone and leave little when they collect, the kind give more time once and feed who has no wage, nobody lends
+  to whom they loathe, the proud wait before asking. Failures raise usury until repaid; a loss hardens and help softens
+  (`Lending::lessons`). `greed`, `shame` and `patience` are the only readers of character (where `psyche` plugs in). No dice.
+  **On in the game and in `all`** since 2026-12-28, by the user's decision.
+- Provision (`campaign/provision.rs`, `provision/deals.rs`, `data/world/provision.json`, option `provision`, second flag word, bit 10, needs
+  the state and the polity): every fortnight a town short of grain buys it from towns with more than they keep. The ruler's group
+  decides when, who pays (owners: the town's business; the people: a levy on the rich; the devout: alms) and how it sells;
+  patience, greed, tariff, pacts and war count; towns can owe each other (`town_debts`). Never pay it from the treasury of the
+  people or the devout: that coin is the daily alms, and spending it raised hunger. `Campaign::grain_policy` is what panels show.
+  No dice. **On in the game and in `all`** since 2026-12-28 (PROGRESS: deaths without grain fall from about 300 an island to 11).
+  From then on a change to either layer's rules or data needs its own flag or version.
 - Shared decisions (`campaign/years.rs` + `years/`, `campaign/moments.rs` + `moments/`, `data/people/{years,moments}.json`, option
   `choices`, layout-2 extra flag 30, command tags 209-212, streams `campaign.choices` and `campaign.seat`): following someone is
   holding their seat. Each birthday opens a page (`World::year_page`, `lean`, `begin_year`) whose leanings fill free weeks with
@@ -267,7 +275,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 4 `goods`, 6 `promotions`, 7 `surprises` and 9 `temper`; 3 `holdings`, 5 `psyche` and 8 `childhood` are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 4 `goods`, 6 `promotions`, 7 `surprises`, 9 `temper` and 10 `provision`; 3 `holdings`, 5 `psyche` and 8 `childhood` are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry

@@ -96,6 +96,9 @@ impl Campaign {
         let wanted = (day_cost * self.asks_days(home, rule.loan_days)).min(room);
         if wanted < day_cost {
             if limit < day_cost {
+                if self.give_bread(home, day_cost) {
+                    return;
+                }
                 self.lending.totals.no_wage_days += 1;
             } else {
                 self.lending.totals.at_limit_days += 1;
@@ -289,7 +292,7 @@ impl Campaign {
             let bread = purpose == Purpose::Bread;
             let rate = match lender {
                 _ if !bread || rules().bread_interest => stage.rate_permille,
-                Lender::Home(rich) => self.usury(rich, !stage.seizes),
+                Lender::Home(rich) => self.usury(rich, home, !stage.seizes),
                 _ => 0,
             };
             let interest = amount * rate * u64::from(term) / (12 * 1_000);
@@ -308,6 +311,7 @@ impl Campaign {
                 opened: self.day,
                 due: self.day + term * DAYS_PER_MONTH,
                 defaulted: None,
+                forborne: false,
                 event,
                 vault,
             });

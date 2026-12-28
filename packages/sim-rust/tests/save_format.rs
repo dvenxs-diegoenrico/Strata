@@ -125,6 +125,8 @@ fn unknown_flags_and_newer_revisions_are_refused() {
         30,
         CampaignOptions {
             necessity: false,
+            temper: false,
+            provision: false,
             ..CampaignOptions::GAME
         },
     ));
@@ -136,8 +138,8 @@ fn unknown_flags_and_newer_revisions_are_refused() {
         Some("La partida pertenece a otra versión de la simulación.")
     );
     // An unknown flag in the second word is refused too. Bits 0 necessity, 1 hands, 2 posts, 4
-    // goods, 6 promotions, 7 surprises and 9 temper are known.
-    for bit in [3, 5, 8].into_iter().chain(10..32) {
+    // goods, 6 promotions, 7 surprises, 9 temper and 10 provision are known.
+    for bit in [3, 5, 8].into_iter().chain(11..32) {
         let forged = with_word(&bytes, 56, word(&bytes, 56) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),

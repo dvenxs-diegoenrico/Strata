@@ -97,7 +97,10 @@ const PROMOTIONS: u32 = 1 << 6;
 const SURPRISES: u32 = 1 << 7;
 /// Greed and prudence (`CampaignOptions::temper`). Bit 8 is spoken for by `childhood`.
 const TEMPER: u32 = 1 << 9;
-const KNOWN_MORE: u32 = NECESSITY | HANDS | POSTS | GOODS | PROMOTIONS | SURPRISES | TEMPER;
+/// Provision (`CampaignOptions::provision`).
+const PROVISION: u32 = 1 << 10;
+const KNOWN_MORE: u32 =
+    NECESSITY | HANDS | POSTS | GOODS | PROMOTIONS | SURPRISES | TEMPER | PROVISION;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS
@@ -219,7 +222,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.goods_enabled(), GOODS)
         | bit(campaign.promotions_enabled(), PROMOTIONS)
         | bit(campaign.surprises_enabled(), SURPRISES)
-        | bit(campaign.temper_enabled(), TEMPER);
+        | bit(campaign.temper_enabled(), TEMPER)
+        | bit(campaign.provision_enabled(), PROVISION);
     let extra = extra | bit(more != 0, MORE);
     let era = campaign
         .era_bundle()
@@ -356,6 +360,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         promotions: more & PROMOTIONS != 0,
         surprises: more & SURPRISES != 0,
         temper: more & TEMPER != 0,
+        provision: more & PROVISION != 0,
         revision,
         end_month,
         seed: at(1),

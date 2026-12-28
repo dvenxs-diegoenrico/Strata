@@ -372,6 +372,12 @@ pub const LAYERS: &[Layer] = &[
         "Codicia y prudencia: no se fía pan si el granero está bajo, el codicioso cobra usura, el justo no, y el orgulloso tarda en pedir",
         ["credit"]
     ),
+    layer!(
+        "provision",
+        provision,
+        "Abasto: el pueblo sin grano lo compra a otros; los propietarios con el negocio, el pueblo con una derrama a los ricos, los devotos con limosnas",
+        ["state", "polity"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -431,6 +437,7 @@ impl CampaignOptions {
         promotions: false,
         surprises: false,
         temper: false,
+        provision: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
@@ -475,6 +482,8 @@ impl CampaignOptions {
         climate: true,
         diet: true,
         credit: true,
+        temper: true,
+        provision: true,
         necessity: true,
         codes: true,
         ..Self::NONE

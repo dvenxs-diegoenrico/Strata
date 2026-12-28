@@ -192,7 +192,7 @@ impl Campaign {
     }
 
     /// The first member, who signs for the household in the chronicle.
-    fn head(&self, home: usize) -> Option<usize> {
+    pub(super) fn head(&self, home: usize) -> Option<usize> {
         self.homes[home].members.first().copied()
     }
 }

@@ -179,6 +179,9 @@ pub struct CampaignOptions {
     /// Greed and prudence (`data/world/temper.json`, needs `credit`): bread is not lent when the
     /// granary is low, and people lend and ask by their character.
     pub temper: bool,
+    /// Provision (`data/world/provision.json`, needs `state` and `polity`): a town short of grain
+    /// buys it from others, as its rulers see fit.
+    pub provision: bool,
 }
 
 impl CampaignOptions {
@@ -245,6 +248,8 @@ impl CampaignOptions {
         climate: true,
         diet: true,
         credit: true,
+        temper: true,
+        provision: true,
         necessity: true,
         ..Self::NONE
     };
@@ -514,6 +519,9 @@ impl World {
                 if options.temper {
                     campaign.temper_turn_on();
                 }
+            }
+            if options.provision {
+                campaign.provision_turn_on();
             }
             campaign.choices_on = options.choices;
             if options.surprises && options.choices {

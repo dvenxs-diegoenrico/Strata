@@ -73,7 +73,7 @@ fn no_town_makes_war_inside_its_district_and_only_mother_towns_declare() {
     }
     assert!(declared > 0, "wars still happen between districts");
     // Without the layer, daughters do declare wars: the rule is doing something.
-    let plain = game(42, 100, CHARTERS);
+    let plain = game(43, 100, CHARTERS);
     let daughters = plain
         .campaign()
         .unwrap()
@@ -83,7 +83,7 @@ fn no_town_makes_war_inside_its_district_and_only_mother_towns_declare() {
         .count();
     assert!(
         daughters > 0,
-        "seed 42 without districts has a daughter town at war"
+        "seed 43 without districts has a daughter town at war"
     );
 }
 

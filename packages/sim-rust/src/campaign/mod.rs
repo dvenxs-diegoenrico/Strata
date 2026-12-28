@@ -59,6 +59,7 @@ mod politics;
 mod polity;
 mod posito;
 mod posts;
+mod provision;
 mod rebellion;
 mod relocation;
 mod rules;
@@ -98,6 +99,7 @@ pub use economy::{EconomyMonth, HungerDeaths, PriceResponse};
 pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
 pub use husbandry::HusbandryTotals;
+pub use provision::{Policy, ProvisionTotals, TownDebt};
 pub use wounds::WoundTotals;
 pub use years::{LeaningOption, YearPage, NO_DAYS};
 
@@ -691,6 +693,8 @@ pub struct Campaign {
     promotions: careers::Promotions,
     /// Surprises (`moments.rs`): five more kinds of moment; needs `choices_on`.
     surprises_on: bool,
+    /// Grain bought from other towns, as rulers see fit (`provision.rs`).
+    provision: provision::Provision,
     charter_totals: CharterTotals,
     levy_remit_until: [u32; MAX_TOWNS],
     clouts: [Clout; MAX_TOWNS],
@@ -912,6 +916,7 @@ impl Campaign {
             necessity_on: false,
             promotions: careers::Promotions::default(),
             surprises_on: false,
+            provision: provision::Provision::default(),
             charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],
             seats: [None; MAX_TOWNS],
@@ -1274,6 +1279,7 @@ impl Campaign {
         self.daily_blight(world);
         self.unload_ships(world);
         self.merchant_voyages(world);
+        self.provision_day(world);
         self.make_decisions(world);
         self.finish_works();
         self.daily_making(world);
@@ -1304,6 +1310,7 @@ impl Campaign {
         world.month = self.day / DAYS_PER_MONTH;
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
             self.monthly_credit(world);
+            self.repay_towns(world);
             self.monthly_mint(world);
             self.update_coin_index(world);
             self.monthly_state(world);

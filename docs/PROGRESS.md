@@ -1,6 +1,61 @@
 # STRATA — progress log
 
-## Codicia y prudencia al fiar el pan (capa `temper`, apagada) (2026-12-28)
+## Abasto: el grano viaja según quién gobierna; y el carácter, encendido (2026-12-28)
+
+**Decisión de Diego:** encender la codicia al fiar (`temper`), hacerla más compleja, y que un pueblo sin grano lo compre fuera
+«dependiendo de las políticas de los pueblos». Las dos capas quedan **encendidas en el juego y en «all»**.
+
+**Lo que se descubrió antes de construir** (8 islas, 200 años, 2 013 muertos en pueblos sin grano):
+- En el 97 % de los casos **otro pueblo sin guerra tenía grano para más de 90 días**; los graneros solían estar llenos.
+- El dinero no falta: está en las casas (medio millón de monedas por pueblo). La tesorería está a cero y el negocio guarda 15 000-30 000.
+- Los mercaderes solo venden si al negocio de destino le quedan 100 monedas por vecino, y en esos pueblos no le quedan. Por eso
+  no iba nadie. (No se ha tocado `trade.json`; queda apuntado: esa cantidad no se indexa.)
+
+**Abasto** (`campaign/provision.rs`, `provision/deals.rs`, `data/world/provision.json`; opción `provision`, bit 10 de la segunda palabra, sin dados).
+Cada 14 días, un pueblo escaso de grano lo compra a quien le sobra, primero al más barato y nunca al enemigo:
+
+| Gobiernan | Compra si quedan | Paga | Vende |
+|---|---|---|---|
+| Propietarios | menos de 30 días | el negocio y la tesorería | lo que pasa de 90 días, un 20 % más caro, y solo fía a amigos |
+| El pueblo | menos de 60 | una derrama del 10 % a la quinta parte más rica | lo que pasa de 150 |
+| Los devotos | menos de 45 | limosnas de los ricos devotos | lo que pasa de 100, fía casi a todos y regala pan a un pueblo hambriento |
+
+La paciencia del gobernante adelanta la compra, su codicia encarece la venta, y cuentan el arancel, los pactos y la guerra. Cada trato
+acerca a los dos pueblos; negarse ante un hambriento o no pagar los enemista. Las deudas entre pueblos se pagan del negocio en 24 meses.
+El panel de Gobierno tiene un apartado «Abasto».
+
+**Carácter más complejo** (`temper`): el acreedor amable da tres meses más, una vez; el codicioso deja solo tres días de pan; el generoso
+regala pan a quien no tiene jornal que empeñar; los impagos encarecen la usura hasta que se repara; prestar con usura cuesta buen
+nombre; y la vida cambia a la gente: perder un préstamo endurece, recibir ayuda ablanda, y las dos cosas se pasan con el tiempo.
+
+**Medido** con las reglas finales frente al juego anterior (media por isla ± error típico):
+
+| | 200 años, islas 1-24 (no usadas para ajustar) | 200 años, islas 25-48 | 100 años, 50 islas |
+|---|---|---|---|
+| Muertes sin grano | 261 → 11 | 364 → 11 | 184 → 10 |
+| Muertes sin poder pagar | −5 ± 23 | +77 ± 59 | −5 ± 11 |
+| Motines | −3,0 ± 1,5 | −4,4 ± 1,8 | −3,0 ± 1,0 |
+| Habitantes | +84 ± 42 | +137 ± 69 | +182 ± 47 |
+| Riqueza mediana | 1 253 → 1 143 | 1 189 → 965 | 1 788 → 1 411 |
+| Gini (‰) | −3 ± 9 | +11 ± 10 | +19 ± 6 |
+| Acaban en continuidad | 24 → 24 | 24 → 22 | 46 → 46 |
+
+**Lo malo, claro:** el hogar mediano es más pobre (a 100 años, un 21 %) y a 100 años hay algo más de desigualdad. Las muertes totales
+no bajan: quien no muere de hambre muere más tarde de otra cosa, y hay más gente viva. Las eras llegan igual o algo antes.
+
+**Errores corregidos por el camino.** La primera versión pagaba con la tesorería, que es la que da la limosna diaria de pan: subían las
+muertes de quien no puede pagar (+117 ± 50). Y repartir gratis lo comprado dejaba al negocio sin con qué pagar jornales. Ahora lo
+comprado se vende y solo lo regalado va al pósito.
+
+**Pruebas cambiadas y por qué.** Ninguna exige menos. Las fijadas a islas «de antes de X» (`surprises*`, `story_lives`, `hands`, `necessity`,
+`save_format`, `discoveries`, `balance_revision`) apagan también estas capas; `surprises`, `districts` y `length` empiezan en otra isla
+donde ocurre el suceso raro que buscan; la de los gobernantes que nombran parientes pasa de 5 a 12 islas (con 20: 65 frente a 24).
+Partida congelada nueva: `game_provision.save`. Las partidas guardadas antes cargan sin estas capas y no cambian.
+
+**Preguntas abiertas:** ¿indexar lo que el negocio debe guardar antes de pagar a un mercader (`trade.json`)? Los mercaderes volverían a
+competir con el concejo.
+
+## Codicia y prudencia al fiar el pan (capa `temper`, primera versión) (2026-12-28)
 
 **Por qué.** Con crédito, a 200 años, se morían menos por no poder pagar y probablemente más por falta de grano. Diego pidió
 proteger el granero y que contaran la avaricia y la psicología de la gente.
