@@ -435,15 +435,20 @@ pub fn panel_hover(
         &UiGlobalTransform,
         &mut BackgroundColor,
         &Base,
+        Option<&Lit>,
     )>,
 ) {
     let cursor = windows
         .iter()
         .next()
         .and_then(Window::physical_cursor_position);
-    for (node, transform, mut back, base) in &mut pressable {
+    for (node, transform, mut back, base, lit) in &mut pressable {
         let over = cursor.is_some_and(|at| node.contains_point(*transform, at));
-        let want = if over { HOVER } else { base.0 };
+        let want = if over {
+            lit.map_or(HOVER, |lit| lit.0)
+        } else {
+            base.0
+        };
         if back.0 != want {
             back.0 = want;
         }
@@ -453,6 +458,10 @@ pub fn panel_hover(
 /// The resting background of a button, for when the cursor leaves it.
 #[derive(Component, Clone, Copy)]
 pub struct Base(pub Color);
+
+/// The background of a button under the cursor, when the usual shade would hide its words.
+#[derive(Component, Clone, Copy)]
+pub struct Lit(pub Color);
 
 /// Draw the open panel again when the view changes or the world moves on a day. With no panel
 /// open, the guide's welcome is drawn as a sheet of its own.

@@ -83,6 +83,31 @@ dos tercios de lo que costaban los cien primeros.
 atajo: que zarpar no cambia la tripulación de ningún pueblo, y que la pasada única dice lo mismo que las búsquedas.
 
 **Límites.** Lo que queda se reparte entre decidir, comer y las cuentas del mes, sin un culpable claro.
+## Laboratorio: el banco del taller y sus balanzas (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Cuarto y último modo con gráficos propios. Las islas del experimento flotaban en mar abierto y nada decía que aquello era
+un experimento. Ahora están en el banco de un taller. El motor, las preguntas, las noticias y los veredictos son los de antes.
+
+**Construido** (`apps/bevy/src/lab/workshop.rs` y `balance.rs`; la simulación no cambia).
+- *El banco.* Tablas de madera. Cada isla está en su bandeja de agua con borde de latón; del cristal solo se ven los brillos, para no
+  tapar la isla. El nombre va en una placa de latón, más clara la de la pregunta que se mira.
+- *Las cosas de cada pregunta.* Junto a su isla hay hasta tres objetos del kit que dicen qué cambia: una barca si es el comercio, una casa ardiendo
+  si son los desastres, la vara de medir si es la economía. Al elegir preguntas, sus cosas van saliendo al borde del banco.
+- *Las balanzas.* Una por medida: a la izquierda una piedra (la isla de siempre), a la derecha una pesa dorada (la isla cambiada). Baja el
+  lado que tiene más. Mientras las islas viven se mecen; con el veredicto se inclinan mucho si es claro, poco si es un indicio y
+  quedan a nivel si pudo ser suerte.
+
+**Arreglado.** En invierno, de lejos, la nieve era un ruido de puntos blancos y marrones: su grano es más fino que un píxel a esa
+escala. Ahora se pinta en el suelo, en manchas enteras (de cerca sigue siendo la del juego).
+
+**Decisiones.** Las balanzas comparan las dos islas de la mesa mientras viven y, al acabar, la media de todas las repeticiones, que
+es lo que juzga el veredicto. Crecen con la mesa para que se lean con seis islas. Todo son formas hechas una vez que solo se mueven.
+
+**Pruebas.** Cada pregunta y cada regla tiene sus cosas, ninguna balanza se inclina por suerte, nada pisa una bandeja, solo hay nieve en
+invierno y todo usa la paleta. `--laboratorio 0:3` captura la página con tres preguntas elegidas.
+
+**Pendiente.** Las imágenes de cada modo en el menú. No se ha probado en una tarjeta gráfica real, ni la ventana en vertical a la vista.
+
 ## Los depósitos cuentan como riqueza, y lo que eso enseña del crédito (2026-12-28)
 
 **Hecho.** `wealth.rs` leía solo la bolsa de cada hogar; ahora suma lo que tiene en el banco (lectura: ninguna regla usa esas
@@ -317,7 +342,7 @@ escenas los pinos ya no se ponen rojos en otoño (en la isla ya eran siempre ver
 **Pruebas.** `seats/rule/tests.rs` (8) y una en `tests/seats.rs`: siempre hay sala y lo que apremia va delante, nadie sale muerto ni dos
 veces, los sacos siguen al grano, la silla a la legitimidad, y todos caben junto al panel.
 
-**Pendiente.** Laboratorio y las imágenes de cada modo en el menú. Las órdenes del panel (abrir el pósito, acuñar, dar carta) aún no
+**Pendiente.** Las imágenes de cada modo en el menú. Las órdenes del panel (abrir el pósito, acuñar, dar carta) aún no
 tienen escena propia. No se ha probado en una tarjeta gráfica real.
 
 ## Generaciones: la familia en su ladera (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
@@ -346,7 +371,7 @@ junto al panel y el mundo queda idéntico.
 **Arreglado.** De la era de la industria en adelante la farola no daba luz cálida de noche, tampoco en las escenas de la vida: solo se
 reconocía la más antigua.
 
-**Pendiente.** Laboratorio sobre el mismo escenario y las imágenes de cada modo en el menú. No hay escena de herencia. No se ha probado en una tarjeta gráfica real.
+**Pendiente.** Las imágenes de cada modo en el menú. No hay escena de herencia. No se ha probado en una tarjeta gráfica real.
 
 ## Una regla nueva ya no se escribe en cuarenta archivos (2026-12-27, rama `strata/reglas-sin-listas`)
 

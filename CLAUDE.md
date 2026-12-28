@@ -22,7 +22,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
     `data/world/<layer>.json`, a header flag and a replay version (see `replay.rs`, versions 7-23).
 - `apps/lab-worker` the simulation alone as plain WebAssembly: the lab's web workers (`apps/bevy/web/taller.js`) live the repeats
   of an experiment with it. The lab itself is `panels/src/lab` (questions, verdicts, `news.rs`, speeds and camera in
-  `view.rs`), `apps/bevy/src/lab` (table, towns up close, screen) and
+  `view.rs`), `apps/bevy/src/lab` (table, towns up close, screen; `workshop.rs`: the bench, trays and each
+  rule's thing, so a new layer needs one in `tool`; `balance.rs`: the scales, which tip only as far as the verdict is sure) and
   `sim-rust/src/lab/trial.rs` (one island with its dice, and how far luck explains a difference). Its verdict measures are
   fixed before the islands live; never pick them after.
 - `packages/panels/src/alerts.rs` + `apps/bevy/src/warnings.rs` the disaster warnings over the island; their words, and the
