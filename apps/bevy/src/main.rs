@@ -48,7 +48,7 @@ use strata_bevy::names::NamesPlugin;
 use strata_bevy::panels::Panels;
 use strata_bevy::relief;
 use strata_bevy::seats::{self, SeatsPlugin};
-use strata_bevy::sim::{first_adult, Sim, SimClock};
+use strata_bevy::sim::{Sim, SimClock};
 use strata_bevy::sound::{SoundPlugin, SpeakersPlugin};
 use strata_bevy::touch::TouchPlugin;
 use strata_bevy::until::Until;
