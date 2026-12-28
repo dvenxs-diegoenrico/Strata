@@ -49,6 +49,10 @@ pub enum Action {
     Card,
     /// Switch the life panel between the followed life and the page of its year.
     Year,
+    /// Open or leave the page of the people of the followed life.
+    People,
+    /// Look at one of them.
+    Person(usize),
     /// Mark or unmark a leaning on the page of the year; nothing is ordered until the year is lived.
     Lean(usize),
     /// Switch the government between its laws and who runs what.

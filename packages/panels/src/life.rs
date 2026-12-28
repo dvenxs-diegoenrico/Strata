@@ -119,6 +119,9 @@ pub struct Draft {
     pub result: Option<(usize, u32)>,
     /// The pending decision card is on show instead of the life.
     pub card: bool,
+    /// The page of its people is on show, and whom it looks at.
+    pub people: bool,
+    pub person: Option<usize>,
     /// The page of the year is on show instead of the life.
     pub year: bool,
     /// What is marked on it, a bit per leaning; `None` while it is as the world has it.
@@ -148,6 +151,10 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
     let moment = world.moment(id);
     if let Some(card) = moment.as_ref().filter(|_| draft.card) {
         return crate::moment::sheet(world, card);
+    }
+    let people = crate::people::button(world, id);
+    if draft.people && people.is_some() {
+        return crate::people::sheet(world, id, draft.person);
     }
     let year = world.year_page(id);
     if let Some(page) = year.as_ref().filter(|_| draft.year) {
@@ -291,6 +298,9 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
     }
     if year.is_some() {
         sheet.buttons.insert(0, ("Este año".into(), Action::Year));
+    }
+    if let Some(button) = people {
+        sheet.buttons.insert(1, button);
     }
     if card.is_some() || moment.is_some() {
         sheet
