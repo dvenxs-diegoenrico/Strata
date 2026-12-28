@@ -81,7 +81,7 @@ Todas las monedas se conservan. Ocho islas de 100 años con `goods`, `hands`, `p
 `game_surprises.save` es la partida congelada (semilla 12): se juega hasta que cada clase se ha respondido al menos una vez, lo que pasa en el año 28,
 y se guarda cien días después, aún en el año 28.
 
-**Revisión final.** Arreglado, cada cosa con su prueba en rojo primero: devolver el gravamen al jugador no servía hasta un año después, porque la palabra dada seguía
+**Revisión final.** Arreglado, cada cosa con su prueba: devolver el gravamen al jugador no servía hasta un año después, porque la palabra dada seguía
 valiendo (ahora la siguiente ocasión pregunta); quien se marchaba con un cargo leía que lo dejaba y no que se había ido; pagar lo que falta no avisaba de la
 mala fama; y la casa que debía responder por el gravamen podía gastarlo esa noche en una casa o una aldea.
 
