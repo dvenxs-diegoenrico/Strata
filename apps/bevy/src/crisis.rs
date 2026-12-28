@@ -137,6 +137,20 @@ pub fn spots(
     free
 }
 
+/// Where a town's barricade stands, if these are its signs.
+pub fn barricade(
+    terrain: &Terrain,
+    climate: &Climate,
+    houses: &Houses,
+    signs: Signs,
+    town: usize,
+) -> Option<Point> {
+    let ids = signs.models();
+    let nth = ids.iter().position(|id| *id == "disaster_barricade")?;
+    let places = spots(terrain, climate, houses, town, ids.len());
+    Some(crate::ground::settle(terrain, places[nth].0))
+}
+
 /// Every sign of every town: which model, where on the land, and turned how.
 pub fn signs(
     terrain: &Terrain,

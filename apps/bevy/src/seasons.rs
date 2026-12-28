@@ -4,8 +4,10 @@
 //! decree say whether its fields are in drought; a town with nobody living there has no fields yet
 //! (Puerto before it is founded). Everything here is a pure function of the world, so the relief
 //! and the shader can be tested without a window.
+use crate::blows;
 use crate::renewal::{self, Eras};
 use bevy::prelude::*;
+use strata_sim::campaign::Campaign;
 use strata_sim::demo_world::{World, MAX_TOWNS};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -90,6 +92,11 @@ pub struct Climate {
     /// How much of each town's woods stands, in eighths of what its land holds full grown
     /// (`Campaign::forest`): the rest has gone for firewood and timber, or burnt.
     pub woods: [u8; MAX_TOWNS],
+    /// What disasters have done to the land, in percent (`blows`): of each town's crops burnt
+    /// by the last fire, of its trees left black by it, and of its ground under ash.
+    pub scorched: [u8; MAX_TOWNS],
+    pub singed: [u8; MAX_TOWNS],
+    pub ash: [u8; MAX_TOWNS],
 }
 
 /// Woods whole: every tree standing.
@@ -115,7 +122,20 @@ impl Climate {
 
     pub fn of(world: &World) -> Self {
         let towns = world.towns();
+        let struck = world
+            .campaign()
+            .map_or_else(Vec::new, |game| blows::struck(game, blows::SINGED));
+        // Reads one share of every town in use.
+        let shares = |read: &dyn Fn(&Campaign, usize) -> u8| {
+            std::array::from_fn(|town| {
+                let game = world.campaign().filter(|game| town < game.town_count());
+                game.map_or(0, |game| read(game, town))
+            })
+        };
         Self {
+            scorched: shares(&|game, town| blows::scorched(game, town, &struck)),
+            singed: shares(&|game, town| blows::singed(game, town, &struck)),
+            ash: shares(&blows::ash),
             season: Season::at(world.calendar().month),
             year: world.calendar().year,
             paved: world.campaign().map_or([true; MAX_TOWNS], |game| {
@@ -163,6 +183,9 @@ impl Climate {
             dry: [false; MAX_TOWNS],
             settled: [true; MAX_TOWNS],
             woods: [WOODS; MAX_TOWNS],
+            scorched: [0; MAX_TOWNS],
+            singed: [0; MAX_TOWNS],
+            ash: [0; MAX_TOWNS],
         }
     }
 

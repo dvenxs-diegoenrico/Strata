@@ -6,10 +6,11 @@
 //! Trees grow where the biome is wooded and turn with the season. Everything is a pure function of
 //! the terrain and the world, tested without a window (Biblia de arte v2: 3D is the only view).
 use crate::seasons::MAX_HAMLETS;
-use strata_sim::campaign::{DwellingState, Fall};
+use strata_sim::campaign::{Campaign, DwellingState, Fall};
 use strata_sim::demo_world::{World, MAX_TOWNS};
 use strata_sim::terrain::{hex_distance, Freshwater, Terrain};
 
+use crate::blows::{self, Blow};
 use crate::kit;
 use crate::kit::forms::{AGRARIAN, LOOKS};
 use crate::palette::Palette;
@@ -68,6 +69,10 @@ pub struct Houses {
     pub turns: [[Turn; MAX_HOUSES]; MAX_TOWNS],
     pub hamlet_turns: [Turn; MAX_HAMLETS],
     pub land: [u8; MAX_TOWNS],
+    /// What a fire or an eruption has made of the house on each lot, and how much of each town
+    /// lies under ash, in percent (`blows`).
+    pub blows: [[Blow; MAX_HOUSES]; MAX_TOWNS],
+    pub ash: [u8; MAX_TOWNS],
 }
 
 /// A look to show whatever the island's era, for previews of the later eras from the command
@@ -106,6 +111,7 @@ pub struct Aldea {
     pub lots: [Lot; HOUSES_PER_TILE],
     /// For an empty house: the look it was left in and how far gone it is (`forsaken::decay_of`).
     pub left: [(u8, u8); HOUSES_PER_TILE],
+    pub blows: [Blow; HOUSES_PER_TILE],
 }
 
 impl Aldea {
@@ -150,6 +156,8 @@ impl Default for Houses {
             turns: [[Turn::default(); MAX_HOUSES]; MAX_TOWNS],
             hamlet_turns: [Turn::default(); MAX_HAMLETS],
             land: [AGRARIAN; MAX_TOWNS],
+            blows: [[Blow::None; MAX_HOUSES]; MAX_TOWNS],
+            ash: [0; MAX_TOWNS],
         }
     }
 }
@@ -167,14 +175,42 @@ pub fn lots_of(states: &[DwellingState], wanted: usize) -> (usize, [Lot; MAX_HOU
     let shown = states.len().min(wanted.clamp(1, MAX_HOUSES));
     for (n, lot) in lots.iter_mut().enumerate().take(shown) {
         let newest = ((n + 1) * states.len()).div_ceil(shown) - 1;
-        *lot = match states[newest] {
-            DwellingState::Standing => Lot::Standing,
-            DwellingState::Works { stage, .. } => Lot::Works(stage.min(255) as u8),
-            DwellingState::Ruin => Lot::Ruin,
-            DwellingState::Empty => Lot::Empty,
-        };
+        *lot = lot_of(states[newest]);
     }
     (shown, lots)
+}
+
+fn lot_of(state: DwellingState) -> Lot {
+    match state {
+        DwellingState::Standing => Lot::Standing,
+        DwellingState::Works { stage, .. } => Lot::Works(stage.min(255) as u8),
+        DwellingState::Ruin => Lot::Ruin,
+        DwellingState::Empty => Lot::Empty,
+    }
+}
+
+/// How a house looks after what a fire or an eruption has made of it, over how it stands in the
+/// simulation; nothing if it is as any other.
+fn blackened(home: Home, blow: Blow, wear: u8) -> Option<Aged> {
+    match (blow, home) {
+        (Blow::None | Blow::Rising, _) | (_, Home::Empty) => None,
+        (Blow::Burning, _) => Some(Aged::Burning { wear }),
+        (Blow::Smoking, _) => Some(Aged::Charred { smokes: true }),
+        (Blow::Charred, _) => Some(Aged::Charred { smokes: false }),
+        (Blow::Sooty, Home::Ruin | Home::Works(_)) => None,
+        (Blow::Sooty, _) => Some(Aged::Sooty { wear }),
+    }
+}
+
+/// Which of the simulation's houses lot `n` of `shown` shows: the newest of those it stands for,
+/// unless a fire or an eruption took one of them, which is then the one seen.
+fn seen_on(n: usize, shown: usize, houses: usize, burnt: &[Blow]) -> usize {
+    let last = |n: usize| (n * houses).div_ceil(shown);
+    let newest = last(n + 1) - 1;
+    (last(n)..=newest)
+        .rev()
+        .find(|&house| burnt.get(house).is_some_and(|&blow| blow != Blow::None))
+        .unwrap_or(newest)
 }
 
 /// How weathered something is on `day` that has stood since `since`.
@@ -239,6 +275,26 @@ impl Houses {
         // A new era builds anew, each house in its turn: nothing is older than its look.
         let eras = campaign.map_or_else(|| Eras::still(AGRARIAN), Eras::of);
         let today = campaign.map_or(0, |game| game.day());
+        // What the last disasters did to the houses.
+        let blows: [Vec<Blow>; MAX_TOWNS] = campaign.map_or_else(Default::default, |game| {
+            let struck = blows::struck(game, DAYS_PER_YEAR);
+            std::array::from_fn(|town| {
+                if town < game.town_count() {
+                    blows::houses(world, game, town, &struck)
+                } else {
+                    Vec::new()
+                }
+            })
+        });
+        // The blow of each house at a place of its town (0 the town, then its hamlets).
+        let blown = |game: &Campaign, town: usize, place: u8| -> Vec<Blow> {
+            game.dwellings(town)
+                .iter()
+                .zip(&blows[town])
+                .filter(|(house, _)| house.place == place)
+                .map(|(_, blow)| *blow)
+                .collect()
+        };
         for town in 0..MAX_TOWNS {
             houses.halls[town] = eras.turn(today, renewal::hall(town), None);
             houses.land[town] = eras.turn(today, renewal::land(town), None).look;
@@ -277,8 +333,13 @@ impl Houses {
                         .iter()
                         .filter(|house| house.place == 0)
                         .collect();
+                    let burnt = blown(game, town, 0);
+                    houses.ash[town] = blows::ash(game, town);
                     for n in 0..shown {
-                        let house = built[((n + 1) * built.len()).div_ceil(shown) - 1];
+                        let seen = seen_on(n, shown, built.len(), &burnt);
+                        houses.lots[town][n] = lot_of(states[seen]);
+                        houses.blows[town][n] = burnt.get(seen).copied().unwrap_or_default();
+                        let house = built[seen];
                         let (delay, finished) = (renewal::house(town, n), house.finished);
                         let mut turn = eras.turn(day, delay, Some(finished));
                         // Nobody renews an empty house: it keeps the look it was left in, and
@@ -338,14 +399,26 @@ impl Houses {
                         _ => (AGRARIAN, 0),
                     }
                 });
+                let burnt = blown(game, hamlet.town, *place);
+                let blows = std::array::from_fn(|n| {
+                    if n >= shown {
+                        return Blow::None;
+                    }
+                    let seen = seen_on(n, shown, there.len(), &burnt);
+                    burnt.get(seen).copied().unwrap_or_default()
+                });
                 let mut lots = [Lot::Standing; HOUSES_PER_TILE];
                 lots.copy_from_slice(&all[..HOUSES_PER_TILE]);
+                for (n, lot) in lots.iter_mut().enumerate().take(shown) {
+                    *lot = lot_of(states[seen_on(n, shown, there.len(), &burnt)]);
+                }
                 *slot = Some(Aldea {
                     town: hamlet.town,
                     tile: hamlet.tile,
                     shown,
                     lots,
                     left,
+                    blows,
                 });
             }
         }
@@ -1265,6 +1338,40 @@ impl<'a> Stock<'a> {
         &self.built[&name]
     }
 
+    /// The model as time has left it. What fire has done to it comes on top (`get_blown`).
+    fn get_aged(&mut self, id: &str, key: &str, pairs: &[(&str, &str)], aged: Aged) -> &ReliefMesh {
+        match aged {
+            Aged::Kept { part, wear } => self.get_life(id, key, pairs, None, (part, wear)),
+            Aged::Left { decay, wear } => self.get_empty(id, key, pairs, decay, wear),
+            Aged::Burning { wear } | Aged::Sooty { wear } => {
+                self.get_life(id, key, pairs, None, (kit::stages::PARTS, wear))
+            }
+            Aged::Charred { .. } => self.get(id, key, pairs),
+        }
+    }
+
+    /// A building that burns, has burnt or lies under ash (`kit::scorched`).
+    fn get_blown(&mut self, building: &Building, key: &str, pairs: &[(&str, &str)]) -> &ReliefMesh {
+        let palette = self.palette;
+        let name = building.name();
+        if !self.built.contains_key(&name) {
+            let mut mesh = self
+                .get_aged(building.model, key, pairs, building.aged)
+                .clone();
+            mesh = match building.aged {
+                Aged::Burning { .. } => kit::scorched::burning(&mesh, palette),
+                Aged::Sooty { .. } => kit::scorched::sooty(&mesh, palette),
+                Aged::Charred { .. } => kit::scorched::charred(&mesh, palette),
+                _ => mesh,
+            };
+            if building.ash {
+                mesh = kit::scorched::ashen(&mesh, palette);
+            }
+            self.built.insert(name.clone(), mesh);
+        }
+        &self.built[&name]
+    }
+
     /// The same at one drawing of the model's loop. It keeps the place it has at rest, so a
     /// windmill does not shuffle on its tile as its sails turn.
     pub(crate) fn get_at(
@@ -1306,9 +1413,25 @@ impl<'a> Stock<'a> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Aged {
     /// Going up or standing: how far up it is and how weathered (`Stock::get_life`).
-    Kept { part: u8, wear: u8 },
+    Kept {
+        part: u8,
+        wear: u8,
+    },
     /// Left empty: how far gone it is, over the wear it had (`Stock::get_empty`).
-    Left { decay: u8, wear: u8 },
+    Left {
+        decay: u8,
+        wear: u8,
+    },
+    /// On fire, over the wear it had, and what the fire left of it (`kit::scorched`).
+    Burning {
+        wear: u8,
+    },
+    Sooty {
+        wear: u8,
+    },
+    Charred {
+        smokes: bool,
+    },
 }
 
 /// One building of a town: what is drawn, and the spot it is set down on.
@@ -1325,6 +1448,8 @@ pub struct Building {
     pub founded: bool,
     /// Whether the trodden yard of the first era lies round it.
     pub yard: bool,
+    /// Whether an eruption's ash lies on it.
+    pub ash: bool,
 }
 
 impl Building {
@@ -1332,14 +1457,18 @@ impl Building {
     /// same share one.
     pub fn name(&self) -> String {
         let style = self.style.map_or(String::new(), |style| style.to_string());
+        let ash = if self.ash { "/ash" } else { "" };
         match self.aged {
             Aged::Kept { part, wear } => {
                 let (part, wear) = kit::stages::shown((part, wear));
-                format!("town/{}/{style}/{part}.{wear}", self.model)
+                format!("town/{}/{style}/{part}.{wear}{ash}", self.model)
             }
             Aged::Left { decay, wear } => {
-                format!("town/{}/{style}/empty{decay}.{wear}", self.model)
+                format!("town/{}/{style}/empty{decay}.{wear}{ash}", self.model)
             }
+            Aged::Burning { wear } => format!("town/{}/{style}/burning.{wear}{ash}", self.model),
+            Aged::Sooty { wear } => format!("town/{}/{style}/sooty.{wear}{ash}", self.model),
+            Aged::Charred { .. } => format!("town/{}/{style}/charred{ash}", self.model),
         }
     }
 
@@ -1368,12 +1497,11 @@ impl Building {
             None => Default::default(),
         };
         let paints: Vec<(&str, &str)> = paints.iter().map(|(from, to)| (*from, &**to)).collect();
-        match self.aged {
-            Aged::Kept { part, wear } => {
-                stock.get_life(self.model, &key, &paints, None, (part, wear))
-            }
-            Aged::Left { decay, wear } => stock.get_empty(self.model, &key, &paints, decay, wear),
+        let burnt = !matches!(self.aged, Aged::Kept { .. } | Aged::Left { .. });
+        if self.ash || burnt {
+            return stock.get_blown(self, &key, &paints);
         }
+        stock.get_aged(self.model, &key, &paints, self.aged)
     }
 
     /// Where its floor is, and whether it needs a footing under it (`lay`).
@@ -1444,7 +1572,12 @@ pub fn buildings(
         size: hall_size(standing),
         founded: false,
         yard: false,
+        ash: houses.ash[town] >= 50,
     });
+    // The ash is thinner each year: fewer roofs keep it, always the same ones to the last.
+    let dusted = |index: usize, slot: usize| {
+        scatter(index * 23 + slot * 7 + 3) % 100 < u32::from(houses.ash[town])
+    };
     let home = |kind: Home, aged, index, slot, yard| {
         let (at, yaw) = house_spot(terrain, index, slot);
         Building {
@@ -1456,6 +1589,7 @@ pub fn buildings(
             size: home_size(index, slot),
             founded: true,
             yard,
+            ash: dusted(index, slot),
         }
     };
     let spots = tiles
@@ -1469,6 +1603,13 @@ pub fn buildings(
         // drawings already.
         let lived_in = houses.lived_in(town, n);
         let (kind, aged) = match houses.home(town, n) {
+            home if blackened(home, houses.blows[town][lot], wear).is_some() => {
+                let aged = blackened(home, houses.blows[town][lot], wear);
+                (
+                    houses.form(town, n),
+                    aged.unwrap_or(Aged::Charred { smokes: false }),
+                )
+            }
             Home::Empty => {
                 let decay = houses.decay[town][lot];
                 (houses.form(town, n), Aged::Left { decay, wear })
@@ -1490,7 +1631,12 @@ pub fn buildings(
         for slot in 0..aldea.shown {
             let (left, decay) = aldea.left[slot];
             let lived_in = aldea.lived_in(slot);
+            let built = Aldea::form(standing).in_look(turn.look);
             let (kind, aged) = match aldea.home(slot, standing) {
+                Some(home) if blackened(home, aldea.blows[slot], wear).is_some() => {
+                    let aged = blackened(home, aldea.blows[slot], wear);
+                    (built, aged.unwrap_or(Aged::Charred { smokes: false }))
+                }
                 Some(Home::Empty) => (
                     Aldea::form(standing).in_look(left),
                     Aged::Left { decay, wear },
@@ -1716,9 +1862,19 @@ pub fn planted(terrain: &Terrain, shape: &crate::ground::Shape, climate: &Climat
                     .is_some_and(|&woods| {
                         (h / 13) % u32::from(crate::seasons::WOODS) >= u32::from(woods)
                     });
+            // What the last fire took stands black for a year.
+            let singed = is_tree(plant.model)
+                && usize::from(tile.town)
+                    .checked_sub(1)
+                    .and_then(|town| climate.singed.get(town))
+                    .is_some_and(|&share| (h / 101) % 100 < u32::from(share));
             out.push(Planted {
-                model: if felled { "nature_stump" } else { plant.model },
-                turns: plant.turns && !felled,
+                model: match (singed, felled) {
+                    (true, _) => "nature_burnt_tree",
+                    (_, true) => "nature_stump",
+                    _ => plant.model,
+                },
+                turns: plant.turns && !felled && !singed,
                 at: shape.settle(
                     terrain,
                     [x + reach * angle.cos(), y, z + reach * angle.sin()],
@@ -2092,6 +2248,13 @@ mod tests {
         assert_eq!(lots[9], Lot::Works(1));
         assert_eq!(lots[4], Lot::Ruin);
         assert!(lots[..4].iter().all(|lot| *lot == Lot::Standing));
+        // A lot shows the house a fire took among those it stands for.
+        let mut burnt = vec![Blow::None; 40];
+        assert_eq!(seen_on(9, 10, 40, &burnt), 39);
+        assert_eq!(seen_on(0, 10, 40, &[]), 3);
+        burnt[37] = Blow::Burning;
+        assert_eq!(seen_on(9, 10, 40, &burnt), 37);
+        assert_eq!(seen_on(8, 10, 40, &burnt), 35);
         assert_eq!(lots_of(&[], 5).0, 0);
         assert!(lots_of(&vec![Standing; 500], 60).0 <= MAX_HOUSES);
         // Each state has its own model, and only a lived-in house has a hearth.
@@ -2182,6 +2345,7 @@ mod tests {
             shown: 3,
             lots: [Lot::Standing, Lot::Works(2), Lot::Ruin],
             left: [(AGRARIAN, 0); HOUSES_PER_TILE],
+            blows: [Blow::None; HOUSES_PER_TILE],
         });
         climate.cleared[0] = tile as u32 + 1;
         assert!(climate.is_cleared(tile) && !climate.is_cleared(tile + 1));

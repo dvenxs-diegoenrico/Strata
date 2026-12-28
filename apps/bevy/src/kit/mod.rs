@@ -17,11 +17,13 @@ pub mod forms;
 pub mod forsaken;
 pub mod gestures;
 pub mod later;
+pub mod levies;
 pub mod motion;
 pub mod nature;
 pub mod network;
 pub mod origins;
 pub mod props;
+pub mod scorched;
 pub mod shapes;
 pub mod stages;
 pub mod terrain;
@@ -63,10 +65,12 @@ pub enum Group {
     Automation,
     Outfits,
     Stages,
+    Scorched,
+    Levies,
 }
 
 impl Group {
-    pub const ALL: [Group; 19] = [
+    pub const ALL: [Group; 21] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
@@ -86,6 +90,8 @@ impl Group {
         Group::Automation,
         Group::Outfits,
         Group::Stages,
+        Group::Scorched,
+        Group::Levies,
     ];
 
     /// The name used on the command line and in file names.
@@ -110,6 +116,8 @@ impl Group {
             Group::Automation => "automatizacion",
             Group::Outfits => "atuendos",
             Group::Stages => "procesos",
+            Group::Scorched => "quemados",
+            Group::Levies => "levas",
         }
     }
 
@@ -138,6 +146,8 @@ impl Group {
             Group::Automation => automation::MODELS,
             Group::Outfits => figures::OUTFITS,
             Group::Stages => stages::MODELS,
+            Group::Scorched => scorched::MODELS,
+            Group::Levies => levies::MODELS,
         }
     }
 }
@@ -193,6 +203,10 @@ impl Group {
             // From the trodden earth of a yard to a tower of modules.
             Group::Origins | Group::Network | Group::Automation => (0.05, 16.0),
             Group::Outfits => (1.4, 2.2),
+            // What a fire leaves of a hut is about as tall as a person.
+            Group::Scorched => (0.8, 16.0),
+            // With a spear or a bayonet upright over the head.
+            Group::Levies => (1.4, 3.2),
             Group::Stages => (0.3, 16.0),
         }
     }

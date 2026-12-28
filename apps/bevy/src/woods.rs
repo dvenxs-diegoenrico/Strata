@@ -204,6 +204,8 @@ fn key(climate: &Climate) -> Climate {
     Climate {
         dry: Default::default(),
         paved: Default::default(),
+        scorched: Default::default(),
+        ash: Default::default(),
         ..*climate
     }
 }

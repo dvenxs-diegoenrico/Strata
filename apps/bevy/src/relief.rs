@@ -6,6 +6,7 @@
 //! Tops carry the packed pixel art as ground detail (`atlas`), chosen by biome and by what the
 //! towns do with the land: fields change color with the season and dry out in a drought.
 //! The geometry is a pure function of the terrain and the climate, so it is tested without a window.
+use strata_sim::demo_world::MAX_TOWNS;
 use strata_sim::terrain::{Freshwater, Terrain};
 
 use crate::palette::{Ground, Palette, Swatch};
@@ -186,6 +187,18 @@ pub fn paint(terrain: &Terrain, palette: &Palette, climate: &Climate, index: usi
     paint_land(terrain, palette, climate, index, rise, true, field)
 }
 
+/// Whether a tile is in the share of its town's land, in percent, that something lies on. It
+/// lies in drifts, so what is left of it as it goes is a few patches and not a speckle.
+fn patchy(terrain: &Terrain, index: usize, share: u8) -> bool {
+    if share == 0 {
+        return false;
+    }
+    let [x, z] = center(terrain, index % terrain.width, index / terrain.width);
+    // Noise gathers round its middle: this spreads it so a half is about half the land.
+    let drift = crate::ground::noise(x * 0.42, z * 0.42, 77) * 0.75 + 0.5;
+    drift * 100.0 < f32::from(share)
+}
+
 /// What the land of a tile is painted with, at a height between the shore (0) and the peaks (1).
 /// `whole` paints the tile as one flat piece, water and strand included; otherwise only its
 /// dry ground, for a relief that draws streams and shores where they really run.
@@ -245,9 +258,33 @@ fn paint_land(
             &palette.beach
         });
     }
-    if let Some(town) = field {
+    let owner = usize::from(tile.town).checked_sub(1);
+    let share = |of: &[u8; MAX_TOWNS]| owner.and_then(|t| of.get(t)).copied().unwrap_or(0);
+    if patchy(terrain, index, share(&climate.ash)) {
+        // An eruption's ash lies over field, meadow and wood alike.
         return Paint {
-            top: swatch(palette, climate.field(town)),
+            top: swatch(
+                palette,
+                if field.is_some() {
+                    "rock_dark"
+                } else {
+                    "rock_mid"
+                },
+            ),
+            side: ground.side,
+            sprite: if field.is_some() { FIELD } else { SCREE },
+            kind: BARE,
+        };
+    }
+    if let Some(town) = field {
+        let burnt = scatter(index * 5 + 1) % 100 < u32::from(climate.scorched[town]);
+        let crop = if burnt {
+            "warm_charcoal"
+        } else {
+            climate.field(town)
+        };
+        return Paint {
+            top: swatch(palette, crop),
             side: ground.side,
             sprite: FIELD,
             kind: BARE,
