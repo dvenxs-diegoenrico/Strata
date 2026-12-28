@@ -6,6 +6,7 @@ use super::by_key;
 use super::strain::{level, Level};
 use crate::campaign::EventKind;
 use serde::Deserialize;
+use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
 #[derive(Deserialize)]
@@ -27,7 +28,8 @@ pub(super) struct RawSight {
     traits: BTreeMap<String, RawTrait>,
     blamed: BTreeMap<String, BTreeMap<String, String>>,
     about: BTreeMap<String, About>,
-    lines: Lines,
+    lines: Map<String, Value>,
+    gone: Map<String, Value>,
 }
 
 #[derive(Default, Deserialize)]
@@ -124,6 +126,18 @@ pub(in super::super) struct Sight {
     pub(in super::super) blamed: [Vec<(Candidate, String)>; 10],
     pub(in super::super) about: Vec<(EventKind, About)>,
     pub(in super::super) lines: Lines,
+    /// The lines of whoever has died, who no longer does any of it.
+    pub(in super::super) gone: Lines,
+}
+
+impl Sight {
+    pub(in super::super) fn lines(&self, alive: bool) -> &Lines {
+        if alive {
+            &self.lines
+        } else {
+            &self.gone
+        }
+    }
 }
 
 pub(super) fn sight(raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String> {
@@ -166,7 +180,9 @@ pub(super) fn sight(raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String
     if let Some(entry) = felt.find(|entry| about.iter().all(|(kind, _)| *kind != entry.kind)) {
         return Err(format!("view.about.{:?}: missing", entry.kind));
     }
-    raw.lines.check()?;
+    // The dead have the lines of the living, but for those that say it otherwise.
+    let mut gone = raw.lines.clone();
+    gone.extend(raw.gone);
     let dispositions = Disposition::ALL.map(Disposition::key);
     Ok(Sight {
         feel_from: raw.feel_from,
@@ -186,7 +202,8 @@ pub(super) fn sight(raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String
             .map(|words| [words.low, words.high]),
         blamed,
         about,
-        lines: raw.lines,
+        lines: Lines::read("lines", raw.lines)?,
+        gone: Lines::read("gone", gone)?,
     })
 }
 
@@ -199,7 +216,14 @@ fn has(field: &str, words: &str, gaps: &[&str]) -> Result<(), String> {
 }
 
 impl Lines {
-    fn check(&self) -> Result<(), String> {
+    fn read(field: &str, raw: Map<String, Value>) -> Result<Self, String> {
+        let lines: Self = serde_json::from_value(Value::Object(raw))
+            .map_err(|error| format!("view.{field}: {error}"))?;
+        lines.check(field)?;
+        Ok(lines)
+    }
+
+    fn check(&self, of: &str) -> Result<(), String> {
         for (field, words, gaps) in [
             ("now", &self.now, &["{texto}"][..]),
             ("load", &self.load, &["{texto}"]),
@@ -218,7 +242,7 @@ impl Lines {
             ("forLife", &self.for_life, &["{cuando}"]),
             ("why", &self.why, &["{texto}", "{motivo}"]),
         ] {
-            has(&format!("view.lines.{field}"), words, gaps)?;
+            has(&format!("view.{of}.{field}"), words, gaps)?;
         }
         Ok(())
     }
@@ -237,14 +261,17 @@ impl About {
             Marriage | Bond => (ONE, &["{nombre}", "{otro}"]),
             Hunger | Illness | EventKind::Recovery | Justice | Career => (&[], ONE),
             EventKind::Rumor => (&[], LAST),
+            EventKind::Default => (&[], ONE),
             _ => (&[], &[]),
         };
+        // Money can be owed to a treasury or a bank, which are nobody.
+        let fault: &[&str] = if kind == EventKind::Default { &[] } else { ONE };
         let foiled = self.foiled.as_ref().map(|foiled| &foiled.fault);
         for (name, words, gaps) in [
             ("own", Some(&self.own), own),
             ("other", self.other.as_ref(), other),
             ("fact", self.fact.as_ref(), ONE),
-            ("fault", self.fault.as_ref(), ONE),
+            ("fault", self.fault.as_ref(), fault),
             ("foiled.fault", foiled, ONE),
         ] {
             if let Some(words) = words {

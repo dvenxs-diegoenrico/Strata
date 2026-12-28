@@ -5,7 +5,7 @@ use bevy::prelude::*;
 use strata_panels::sheet::CELLS;
 use strata_panels::Action;
 
-use crate::panels::{words, Base, Press, EDGE, GOLD, MUTED, TEXT};
+use crate::panels::{words, Base, Press, Scrolls, EDGE, GOLD, MUTED, PANEL, TEXT};
 
 /// One cell of a bar, and what lies between two.
 const CELL: Vec2 = Vec2::new(9.0, 12.0);
@@ -60,6 +60,56 @@ fn room() -> Node {
         min_width: px(0),
         row_gap: px(1),
         ..default()
+    }
+}
+
+/// The sign that a page goes on under what is seen of it.
+#[derive(Component)]
+pub struct Below;
+
+const FADE: f32 = 40.0;
+
+/// Over the last line of what is seen, which it darkens into the sheet. It takes no room, and is
+/// hidden until [`show_below`] finds that there is more.
+pub fn below(font: &Handle<Font>) -> impl Bundle + use<> {
+    (
+        Below,
+        Visibility::Hidden,
+        Node {
+            height: px(FADE),
+            // The row above ends where this one does: the gap between rows, and its own height.
+            margin: UiRect::top(px(-FADE - 10.0)),
+            flex_shrink: 0.0,
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::FlexEnd,
+            ..default()
+        },
+        BackgroundGradient::from(LinearGradient::to_bottom(vec![
+            PANEL.with_alpha(0.0).into(),
+            // Nothing shows behind the words.
+            ColorStop::percent(PANEL, 40.0),
+            PANEL.into(),
+        ])),
+        children![words(font, "sigue más abajo", 13.0, GOLD)],
+    )
+}
+
+/// Shows the sign while there is something further down, and takes it away at the end of the page.
+pub fn show_below(
+    bodies: Query<(&ComputedNode, &ScrollPosition), With<Scrolls>>,
+    mut signs: Query<&mut Visibility, With<Below>>,
+) {
+    let more = bodies.iter().any(|(node, at)| {
+        let hidden = (node.content_size().y - node.size().y) * node.inverse_scale_factor();
+        hidden - at.0.y > 4.0
+    });
+    let want = if more {
+        Visibility::Inherited
+    } else {
+        Visibility::Hidden
+    };
+    for mut sign in &mut signs {
+        sign.set_if_neq(want);
     }
 }
 
@@ -154,4 +204,38 @@ pub fn told(
         commands.spawn((words(font, note, 14.0, MUTED), ChildOf(room)));
     }
     mark(commands, line, font, action.is_some());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A page of 500 seen 300 at a time, on a screen of twice the points.
+    #[test]
+    fn the_sign_shows_until_the_end_of_the_page() {
+        let mut app = App::new();
+        app.add_systems(Update, show_below);
+        let sign = app.world_mut().spawn((Below, Visibility::Hidden)).id();
+        let shown = |app: &mut App, content: f32, read_to: f32| {
+            let world = app.world_mut();
+            let page = world.spawn((
+                Scrolls,
+                ScrollPosition(Vec2::Y * read_to),
+                ComputedNode {
+                    size: Vec2::new(400.0, 600.0),
+                    content_size: Vec2::new(400.0, content * 2.0),
+                    inverse_scale_factor: 0.5,
+                    ..default()
+                },
+            ));
+            let page = page.id();
+            app.update();
+            app.world_mut().despawn(page);
+            *app.world().get::<Visibility>(sign).unwrap() == Visibility::Inherited
+        };
+        assert!(shown(&mut app, 500.0, 0.0));
+        assert!(shown(&mut app, 500.0, 190.0));
+        assert!(!shown(&mut app, 500.0, 200.0), "the end");
+        assert!(!shown(&mut app, 300.0, 0.0), "it all fits");
+    }
 }

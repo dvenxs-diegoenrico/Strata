@@ -145,6 +145,10 @@ pub enum Whose {
     Burdened,
     /// Whoever's memories take the longest to read.
     Memories,
+    /// Of the children who already have a character, the one with the most to tell.
+    Child,
+    /// Whom two things pull apart, and who feels the most besides.
+    Torn,
 }
 
 impl Whose {
@@ -155,11 +159,13 @@ impl Whose {
             "mente:calma" => Self::Calm,
             "mente:carga" => Self::Burdened,
             "mente:recuerdos" => Self::Memories,
+            "mente:infancia" => Self::Child,
+            "mente:dilema" => Self::Torn,
             _ => return None,
         })
     }
 
-    /// The adult who fits best, or the first one when nobody does.
+    /// The adult (or child) who fits best, or the first one when nobody does.
     pub fn of(self, world: &World) -> Option<usize> {
         let campaign = world.campaign()?;
         let measure = |id: usize| -> Option<usize> {
@@ -176,17 +182,19 @@ impl Whose {
                 Self::Burdened => (page.feelings.len() > 2)
                     .then(|| campaign.mind(id).map(|mind| mind.stress.into()))
                     .flatten(),
-                Self::Memories => {
+                Self::Torn => page.pull.map(|_| page.feelings.len()),
+                Self::Memories | Self::Child => {
                     let long = page.memories.iter().map(|memory| memory.text.len());
                     Some(long.sum())
                 }
             }
         };
-        let adults = world
+        let ages = if self == Self::Child { 6..13 } else { 18..200 };
+        let those = world
             .people()
             .map(|(id, _)| id)
-            .filter(|&id| world.alive(id) && world.person(id).age(world.month()) >= 18);
-        let found = adults.filter_map(|id| Some((measure(id)?, std::cmp::Reverse(id))));
+            .filter(|&id| world.alive(id) && ages.contains(&world.person(id).age(world.month())));
+        let found = those.filter_map(|id| Some((measure(id)?, std::cmp::Reverse(id))));
         let best = found.max().map(|(_, id)| id.0);
         best.or_else(|| first_adult(world))
     }

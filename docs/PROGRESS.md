@@ -95,6 +95,59 @@ La despedida de `headless.rs` elige a un heredero con medio año por delante: en
 **Pendiente.** Si se enciende en el juego: sigue **apagada y fuera de `all`**. Volver a medir vecinos, sus respuestas, muertes sin poder pagar e impagos cuando lleguen
 las capas que cambian cuántas casas se quedan sin pan (prestamistas que se niegan, orgullosos que esperan, pueblos que compran grano y dan limosna).
 
+## Lo que cambia la vida interior, medido (capa `psyche`, apagada; pieza 1, tarea 8 y última) (2026-12-28)
+
+**Construido.** La ficha avisa con «sigue más abajo» cuando no cabe entera (todas las que van al lado, no solo «Mente»), un suceso se abre por su
+principio y al volver se vuelve a donde se leía. La mente de quien ha muerto se cuenta en pasado (`view.gone`). Un impago avergüenza a quien
+debía y a su casa y enfada un poco a sus acreedores (el crédito ya les cuesta opinión); la caída de un banco asusta a quien tenía ahorros, a quien el
+suceso no nombra (`psyche_befell`). La auditoría mira qué hace la gente y qué siente (`audit/inner.rs`) y acepta `--rules game,psyche`.
+No hay partida congelada con la capa: se congelará con el primer nivel que se encienda en las partidas nuevas, y desde entonces cambiar lo que hace
+pedirá un nivel nuevo. Hasta entonces sus partidas son de laboratorio. Guardar, cargar y llegar al mismo mundo lo comprueba `tests/psyche.rs` (12 años).
+
+**Medido** (50 semillas de 100 años, las mismas con y sin la capa; tablas en `docs/audit/psyche_1_2026-12-28.txt`, datos en `game_map_psyche{,_base}_100y_2026-12-28.json`):
+
+| Media por isla | Sin | Con | Diferencia (± error) | Semillas suben / bajan |
+|---|---|---|---|---|
+| Población a los 100 años | 2 666 | 2 740 | +75 ± 43 | 30 / 20 |
+| Muertes de hambre | 476 | 412 | −64 ± 28 | 21 / 29 |
+| Motines | 13,0 | 6,2 | −6,8 ± 1,5 | 6 / 40 |
+| Protestas | 51,7 | 24,1 | −27,7 ± 3,6 | 3 / 46 |
+| Alzamientos | 1,24 | 0,36 | −0,88 ± 0,21 | 5 / 25 |
+| Guerras entre pueblos | 5,2 | 3,5 | −1,7 ± 0,4 | 9 / 31 |
+| Robos por 1 000 años de adulto | 70,0 | 71,7 | +1,7 ± 1,1 | 27 / 23 |
+| Amistades en la crónica | 13 740 | 8 896 | −4 842 ± 217 | 1 / 49 |
+| Enemistades en la crónica | 3,6 | 82,6 | +79 ± 4 | 50 / 0 |
+| Diferencia entre adultos en qué hacen (‰) | 52,5 | 55,0 | +2,4 ± 0,2 | 48 / 2 |
+
+- **Por qué hay menos motines y protestas** (semillas 1-16, apagando un efecto cada vez en compilaciones de usar y tirar). La causa es **lo que los
+  sentimientos hacen elegir cada semana**: sin ese empuje vuelve el 81 % de la diferencia en descontento, toda la de protestas y el 60 % de la de motines.
+  Ahorrar en vez de ir al mercado y ayudar son la mayor parte conocida: sin las dos vuelve en torno al 60 % (59, 67 y 58 %); sin el ahorro solo, 43, 44 y 31 %.
+  **Cómo** actúan se sabe a medias: apagar solo el ahorro no devuelve lo que el hambre empuja al descontento (3 %). El hambre es el 82 % de lo que bajan los
+  empujes, que no es lo mismo que decir que el ahorro lo explique. Las opiniones no influyen en descontento, protestas ni motines; en los alzamientos no se sabe.
+- **No hay menos amigos**: por adulto, 0,58 → 0,66 a los 50 años (semillas 1-16); en las 50 islas, 1 398 → 1 556 amigos vivos a los 100 años. La crónica repetía «hicieron amistad» cada vez que una amistad se enfriaba y volvía (4,8
+  veces por pareja; ahora 2,7), y quien recuerda algo bueno de un amigo no se enfría.
+- Lo más fuerte que se siente en los primeros 60 años: rabia 34,7 %, gratitud 23,3, duelo 18,1, miedo 15,1. La rabia pasa del 40 % en 4 de 50 semillas (9, 14, 16 y 37).
+- Disposiciones que cambian en los dos sentidos a los 60 años: de 9 a 11 de 12 en las 50. La honra nunca; la devoción en 4.
+- Crisis: 3,2 por cada 1 000 años de adulto, el 95 % derrumbes. Olvidar la fe, no perdonar y salir más fuerte casi no pasan (4, 9 y 24 en 50 siglos).
+- Fe: devoción 128,0 → 129,7; duda 128,1 → 120,2.
+- **Velocidad: no cumple.** El límite era +20 % y la capa cuesta por sí misma en torno a +60 %: +62, +69 y +63 % (semillas 1, 7 y 42, tres veces cada
+  una, con la misma historia); repetido tras quitar los atajos, con la máquina ocupada a ratos, +57, +99 y +62 %. En los primeros 40 años hace un 25 % más de instrucciones y tarda un 76 % más: lo más probable es que espere a la memoria del ordenador, sin medirlo directamente. Tres atajos de la tarea 4 no ahorraban nada medible: dos se han quitado.
+
+**Decisión por revisar.** Quien vive con alguien que asciende ya no gana amor propio como si el ascenso fuera suyo. Eso dejó ver que casi nada sube el amor
+propio: a los 60 años quien más había subido desde que nació llevaba entre 26 y 35 puntos en las semillas 1-12, y nadie los 40 que se piden
+(`tests/psyche_seeds.rs` bajó a 8 de 9 en la semilla 7). Se añadió que **casarse da amor propio** (+12) a quienes se casan: elegido entre cuatro valores en
+las semillas 1-12 y comprobado en las 13-32 (de 9 a 10 en todas). Nadie lo había pedido.
+
+**Sabido.** Una amistad o un rencor que nacen de un sentimiento no salen en la crónica (416 y 79 por siglo); tampoco los de las demás reglas (robos,
+cartas, momentos), que solo mueven la opinión. `godDoubted` sigue en 3 y `godAccepted` en 0. Nada da envidia todavía.
+
+**Estas cifras son de las reglas de antes** (`f93b43dc`): después entraron en las partidas nuevas el pan y la cerveza, los brazos de cada pueblo y las eras de una en
+una, y hay que volver a medir las 50 semillas. La infancia (`childhood`) convive con la capa: quien nace en la partida tiene mente desde el primer día, recuerda a los amigos
+que hizo jugando y nadie sufre una crisis antes de los 13 (`tests/psyche_childhood.rs`).
+
+**Preguntas para Diego.** ¿Se quiere una isla más tranquila? ¿Se enciende la capa a este precio, o antes se hace más rápida? ¿Se dejan las crisis raras?
+**Siguiente.** Pieza 1b (cuánto se conoce cada cual) y pieza 2. La capa sigue **apagada en el juego y fuera de `all`**.
+
 ## El pan, la cerveza y los brazos entran en las partidas nuevas (2026-12-28, rama `claude/trusting-thompson-k0l9aw`)
 
 **Decisión de Diego** (2026-12-28): subir lo que consuelan el pan, la cerveza y el horno, volver a medir, y que desde ahora lo que esta línea

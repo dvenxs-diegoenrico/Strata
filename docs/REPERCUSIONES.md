@@ -92,7 +92,11 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Hambre del año (`discoveries`) | empuja el saber **agrícola** del pueblo |
 | Guerra o mala relación entre pueblos (`discoveries`) | corta la **difusión del saber** entre ellos: el pueblo aislado se queda atrás en técnicas |
 | Pueblo que se vacía o pierde a sus maestros (`discoveries`) | el saber **decae**, las técnicas se **pierden** y la era puede **retroceder**; condiciones `discovery` de las leyes de era |
-| Lo que le pasa a una persona, a su casa, a los suyos o a su pueblo (`psyche`) | **sentimientos y recuerdos** → pesan en **la semana** que elige (trabajo, visitas, culto, estudio); **opinión** de aquel a quien culpa o agradece, que no se enfría mientras lo recuerda; **carácter** que cambia; mucha carga → **crisis** (semanas sin trabajar) |
+| Lo que le pasa a una persona, a su casa, a los suyos o a su pueblo (`psyche`) | **sentimientos y recuerdos**, que con los años cambian el **carácter** |
+| Lo que alguien siente (`psyche`) | la **semana** que elige: el miedo ahorra y no va al mercado, la culpa y la gratitud ayudan, el duelo descansa y reza, la rabia pelea → **menos protestas y motines** (el ahorro y la ayuda son la mayor parte conocida; por qué camino, solo se sabe en parte) y menos gente con hambre |
+| A quién culpa o agradece (`psyche`) | su **opinión** de esa persona, que no se enfría mientras lo recuerda → amistades que duran más y vuelven a contarse menos |
+| Demasiada carga (`psyche`) | **crisis**: semanas sin trabajar, más fe o menos, o no perdonar nunca a alguien |
+| Impago o caída de un banco (`credit` + `psyche`) | **vergüenza** de quien debía y de su casa, algo de **rabia** en sus acreedores, **miedo** en quien tenía ahorros |
 
 ## Huecos conocidos (aún sin conectar)
 
