@@ -1,7 +1,7 @@
 {
   "note": "Surprises (campaign/moments.rs, option surprises, needs choices): more kinds of moment for the followed life. Each kind adds its rates, points and texts here. Permilles are chances; opinions and standing are points of -100 to 100. These are the values of level 1 (SURPRISE_LEVEL in moments/rules.rs): games saved before it play by archive/surprises.v1.json. Leaving and rising are read from here at every level: changing their numbers needs a level that is told apart. Texts can change freely.",
   "accusation": {
-    "townTalkBelievers": 5,
+    "askerBelievers": 5,
     "believePermille": 400,
     "believePerOpinion": 4,
     "believeLessIfTrue": 200,

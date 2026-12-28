@@ -261,9 +261,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   The rules have levels (`SURPRISE_LEVEL` in `moments/rules.rs`, no flag: second byte of the balance revision's word): level 0 plays by
   `data/people/archive/surprises.v1.json`, so changing a number means a new level and archiving the old file (leaving and rising read the current
   file at every level). Level 1: the followed life is asked about the levy only when it and its fine are worth a day of the home's bread, homes in debt plead
-  too and for two to seven days of bread, and the fifth who believes a tale of an unseen theft asks about it as well. The dice are the same whoever is followed.
+  too and for two to seven days of bread, and whoever is the fifth to believe a tale of an unseen theft, counting the one robbed, asks about it as well (`askerBelievers`). The dice are the same whoever is followed.
   Kinds are left to character with tag 217 (`person << 4 | kind << 1 | on`), like promotions. `ChoiceTotals::asked` counts chances when a
-  kind is left to character and questions when it is not: they differ for the levy. Rules that read a home's coins on a month's last day use
+  kind is left to character and questions when it is not: they differ for the levy, which counts only chances worth a day's bread (level 1). Rules that read a home's coins on a month's last day use
   `Campaign::purse`, which leaves out a levy that waits for its answer (unrest and choosing a ruler by wealth do not yet). A new kind goes at the end of `MomentKind`, with its own file named in
   `moments/about.rs`; a card never says how it would end. In a card's data an amount brings its noun (`card::coins`). **Off in the game and out of `all`**
   (`strata-report --live N --islands M` measures how often each kind comes, PROGRESS, 2026-12-28); on with `--decisiones`, whose captures take `--panel

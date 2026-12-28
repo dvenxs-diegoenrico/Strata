@@ -292,6 +292,84 @@ fn the_town_is_answered_through_whoever_asks() {
     }
 }
 
+/// One asker with two tales about the suspect, on one evening: what they think of the suspect before
+/// either answer decides how both are taken.
+#[test]
+fn two_tales_of_an_evening_are_weighed_before_either_is_answered() {
+    // Dice that deny both, the first in vain, and the second believed only by the opinion of
+    // before it. A denial in vain costs 5 points, of 4 permille each.
+    let ready = || {
+        let mut case = case(true);
+        let campaign = case.world.campaign.as_mut().unwrap();
+        campaign.lives[case.suspect].traits[2] = 255;
+        campaign.lives[case.accuser].opinions = vec![(case.suspect, 0)];
+        let tale = campaign.tales[case.tale].clone();
+        campaign.tales.push(tale);
+        campaign.learn(case.accuser, case.tale + 1, 70);
+        case
+    };
+    let mut fresh = ready();
+    let rng = fresh.world.rng.stream("campaign.surprises").unwrap();
+    let dice: Vec<u64> = (0..60_000).map(|_| roll(rng, 1_000).into()).collect();
+    let chance = rules::surprises().accusation.believe_chance(0, true).into();
+    let skip = dice
+        .windows(4)
+        .position(|four| {
+            let denied = four[1] < 150 && four[3] < 150;
+            denied && four[0] >= chance && (chance - 20..chance).contains(&four[2])
+        })
+        .expect("such dice");
+    for level in [0, 1] {
+        let evening = |followed: bool| {
+            let mut case = if followed { ready() } else { ready().alone() };
+            let rng = case.world.rng.stream("campaign.surprises").unwrap();
+            for _ in 0..skip {
+                roll(rng, 1_000);
+            }
+            let mut campaign = case.world.campaign.take().unwrap();
+            campaign.surprise_level = level;
+            let asked = [case.tale, case.tale + 1].map(|tale| (tale, case.accuser));
+            campaign.ask_the_accused(&mut case.world, asked.to_vec());
+            case.world.campaign = Some(campaign);
+            while followed && case.world.moment(case.suspect).is_some() {
+                case.world.answer(case.suspect, None).unwrap();
+            }
+            let second = case.campaign().belief(case.accuser, case.tale + 1);
+            (whole(&case.world, case.suspect), second)
+        };
+        let [player, resident] = [true, false].map(evening);
+        assert_eq!(player.1, 0, "believed");
+        // The first rules weighed a resident's second denial after their first.
+        assert_eq!(player == resident, level > 0, "level {level}");
+    }
+}
+
+/// Paying the one who was robbed ends a tale that two people ask about the same evening.
+#[test]
+fn a_tale_paid_for_is_not_asked_about_again_that_evening() {
+    let mut case = case(true).alone();
+    let campaign = case.world.campaign.as_mut().unwrap();
+    campaign.lives[case.suspect].values = [255; 10];
+    campaign.lives[case.suspect].traits[2] = 255;
+    let mut both = 0;
+    for skip in 0..600 {
+        let mut world = case.world.clone();
+        let rng = world.rng.stream("campaign.surprises").unwrap();
+        for _ in 0..skip {
+            roll(rng, 1_000);
+        }
+        let mut campaign = world.campaign.take().unwrap();
+        let asked = [case.accuser, case.heard[0]].map(|asker| (case.tale, asker));
+        campaign.ask_the_accused(&mut world, asked.to_vec());
+        let paid = campaign.events().position(|e| e.text.contains(" pagó a "));
+        if let Some(paid) = paid {
+            assert_eq!(paid + 1, campaign.events().count(), "nothing follows");
+            both += 1;
+        }
+    }
+    assert!(both > 10, "{both}");
+}
+
 /// Without the one who was robbed there is nobody to pay, and nobody asks.
 #[test]
 fn nobody_asks_for_someone_who_left() {

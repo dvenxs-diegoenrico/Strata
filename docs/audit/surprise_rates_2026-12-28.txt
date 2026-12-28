@@ -1,0 +1,182 @@
+strata-report --juego --choices --promotions --surprises --years 100 --live 8 --islands 16 [--goods --hands] --seed 1|17
+Antes: reglas de nivel 0. Ahora: nivel 1 (34b154b9). Las variantes no se adoptaron.
+
+== antes, 1-16
+Semillas desde 1 · 16 islas · 255 vidas · 7041 años enteros de 16 a 60
+Al año, todas: mediana 0, cuartiles 0 y 1, media 0,38, la que más 6 · ninguna 69,1 %, una 25,2 %, dos 4,3 %, más 1,4 %
+Al año, las cinco nuevas: mediana 0, cuartiles 0 y 0, media 0,17, la que más 4 · ninguna 83,4 %, una 16,1 %, dos 0,5 %, más 0,0 %
+Por vida (225 de 5 años o más): mediana 0,34 al año, cuartiles 0,25 y 0,50; llegan a una al año 2,7 %
+Clase        preguntas   de todas   por vida      al año vidas con alguna
+tentación          886     32,7 %       3,47        0,13           78,4 %
+boda               286     10,6 %       1,12        0,04           87,5 %
+ascenso            323     11,9 %       1,27        0,05           40,0 %
+acusación          129      4,8 %       0,51        0,02           36,9 %
+gravamen           995     36,7 %       3,90        0,14           42,4 %
+vecino              76      2,8 %       0,30        0,01           18,0 %
+marcharse            2      0,1 %       0,01        0,00            0,8 %
+alzamiento          11      0,4 %       0,04        0,00            3,9 %
+En juego      tarjetas                     p10                     p25                     p50                     p75                     p90
+acusación          129     300 · 0,18 d · 37 ‰    300 · 0,29 d · 201 ‰    300 · 0,40 d · 828 ‰   300 · 0,65 d · 1507 ‰   300 · 0,80 d · 5882 ‰
+gravamen           995        2 · 0,00 d · 0 ‰        5 · 0,00 d · 0 ‰       12 · 0,02 d · 0 ‰       29 · 0,06 d · 1 ‰       59 · 0,16 d · 2 ‰
+vecino              76   1120 · 2,47 d · 147 ‰   1764 · 3,37 d · 214 ‰   2926 · 6,03 d · 307 ‰   4900 · 8,50 d · 394 ‰  6160 · 12,44 d · 451 ‰
+(monedas · días de pan de la casa · tanto por mil de lo que tiene)
+Vecinos, acusación: 1568 por isla · calla 96,6 %, lo niega 2,7 %, paga 0,8 %
+Vecinos, vecino: 1170 por isla · da 3,9 %, presta 19,9 %, se niega 76,1 %
+
+real	4m48.409s
+user	16m9.659s
+sys	0m1.201s
+
+== ahora, 1-16
+Semillas desde 1 · 16 islas · 256 vidas · 7343 años enteros de 16 a 60
+Al año, todas: mediana 0, cuartiles 0 y 1, media 0,42, la que más 19 · ninguna 72,4 %, una 19,1 %, dos 5,2 %, más 3,3 %
+Al año, las cinco nuevas: mediana 0, cuartiles 0 y 0, media 0,20, la que más 5 · ninguna 86,4 %, una 9,2 %, dos 3,2 %, más 1,2 %
+Por vida (225 de 5 años o más): mediana 0,38 al año, cuartiles 0,22 y 0,56; llegan a una al año 3,1 %
+Clase        preguntas   de todas   por vida      al año vidas con alguna
+tentación          856     27,6 %       3,34        0,12           79,3 %
+boda               295      9,5 %       1,15        0,04           87,9 %
+ascenso            513     16,5 %       2,00        0,07           41,8 %
+acusación          241      7,8 %       0,94        0,03           34,0 %
+gravamen           121      3,9 %       0,47        0,02            5,1 %
+vecino            1056     34,0 %       4,13        0,14           69,5 %
+marcharse            8      0,3 %       0,03        0,00            2,7 %
+alzamiento          12      0,4 %       0,05        0,00            3,9 %
+En juego      tarjetas                     p10                     p25                     p50                     p75                     p90
+acusación          241     300 · 0,21 d · 47 ‰    300 · 0,31 d · 102 ‰    300 · 0,43 d · 890 ‰   300 · 0,61 d · 2362 ‰  300 · 0,78 d · 37500 ‰
+gravamen           121      108 · 0,26 d · 3 ‰      153 · 0,32 d · 3 ‰      299 · 0,46 d · 4 ‰      556 · 0,82 d · 5 ‰      739 · 1,25 d · 5 ‰
+vecino            1056    968 · 1,68 d · 260 ‰   1408 · 2,45 d · 374 ‰   2204 · 3,93 d · 424 ‰   3384 · 6,40 d · 461 ‰   4956 · 9,56 d · 484 ‰
+(monedas · días de pan de la casa · tanto por mil de lo que tiene)
+Vecinos, acusación: 2470 por isla · calla 96,3 %, lo niega 2,9 %, paga 0,9 %
+Vecinos, vecino: 14256 por isla · da 23,5 %, presta 6,5 %, se niega 70,0 %
+
+== antes, 17-32
+Semillas desde 17 · 16 islas · 256 vidas · 7041 años enteros de 16 a 60
+Al año, todas: mediana 0, cuartiles 0 y 1, media 0,40, la que más 14 · ninguna 69,9 %, una 23,8 %, dos 4,5 %, más 1,8 %
+Al año, las cinco nuevas: mediana 0, cuartiles 0 y 0, media 0,16, la que más 3 · ninguna 84,4 %, una 14,8 %, dos 0,7 %, más 0,1 %
+Por vida (209 de 5 años o más): mediana 0,32 al año, cuartiles 0,21 y 0,50; llegan a una al año 1,9 %
+Clase        preguntas   de todas   por vida      al año vidas con alguna
+tentación          844     29,6 %       3,30        0,12           74,6 %
+boda               295     10,4 %       1,15        0,04           84,4 %
+ascenso            551     19,4 %       2,15        0,08           42,6 %
+acusación          125      4,4 %       0,49        0,02           34,8 %
+gravamen           913     32,1 %       3,57        0,13           42,2 %
+vecino             108      3,8 %       0,42        0,02           19,1 %
+marcharse            6      0,2 %       0,02        0,00            2,3 %
+alzamiento           5      0,2 %       0,02        0,00            2,0 %
+En juego      tarjetas                     p10                     p25                     p50                     p75                     p90
+acusación          125     300 · 0,20 d · 46 ‰    300 · 0,28 d · 113 ‰    300 · 0,41 d · 750 ‰   300 · 0,61 d · 1102 ‰   300 · 0,95 d · 1694 ‰
+gravamen           913        2 · 0,00 d · 0 ‰        5 · 0,00 d · 0 ‰       14 · 0,02 d · 1 ‰       38 · 0,07 d · 2 ‰       84 · 0,17 d · 2 ‰
+vecino             108   1323 · 2,73 d · 178 ‰   2205 · 3,76 d · 249 ‰   3640 · 7,00 d · 348 ‰   5250 · 9,94 d · 427 ‰  7980 · 14,96 d · 475 ‰
+(monedas · días de pan de la casa · tanto por mil de lo que tiene)
+Vecinos, acusación: 1580 por isla · calla 96,4 %, lo niega 2,9 %, paga 0,7 %
+Vecinos, vecino: 1138 por isla · da 3,8 %, presta 19,9 %, se niega 76,2 %
+
+== ahora, 17-32
+Semillas desde 17 · 16 islas · 256 vidas · 6943 años enteros de 16 a 60
+Al año, todas: mediana 0, cuartiles 0 y 1, media 0,44, la que más 12 · ninguna 71,8 %, una 18,9 %, dos 5,5 %, más 3,8 %
+Al año, las cinco nuevas: mediana 0, cuartiles 0 y 0, media 0,22, la que más 5 · ninguna 85,5 %, una 9,3 %, dos 3,9 %, más 1,4 %
+Por vida (217 de 5 años o más): mediana 0,37 al año, cuartiles 0,22 y 0,59; llegan a una al año 5,5 %
+Clase        preguntas   de todas   por vida      al año vidas con alguna
+tentación          795     26,2 %       3,11        0,11           72,3 %
+boda               284      9,3 %       1,11        0,04           86,7 %
+ascenso            461     15,2 %       1,80        0,07           40,2 %
+acusación          230      7,6 %       0,90        0,03           34,4 %
+gravamen           146      4,8 %       0,57        0,02            8,2 %
+vecino            1113     36,6 %       4,35        0,16           68,0 %
+marcharse            3      0,1 %       0,01        0,00            1,2 %
+alzamiento           7      0,2 %       0,03        0,00            2,7 %
+En juego      tarjetas                     p10                     p25                     p50                     p75                     p90
+acusación          230     300 · 0,14 d · 34 ‰    300 · 0,25 d · 138 ‰    300 · 0,41 d · 636 ‰   300 · 0,56 d · 1863 ‰  300 · 0,73 d · 27272 ‰
+gravamen           146       61 · 0,26 d · 2 ‰      104 · 0,29 d · 3 ‰      192 · 0,40 d · 3 ‰      340 · 0,59 d · 4 ‰      512 · 1,26 d · 4 ‰
+vecino            1113   1120 · 1,80 d · 180 ‰   1736 · 2,64 d · 351 ‰   2820 · 4,60 d · 423 ‰   4123 · 8,00 d · 462 ‰  6118 · 12,79 d · 483 ‰
+(monedas · días de pan de la casa · tanto por mil de lo que tiene)
+Vecinos, acusación: 2630 por isla · calla 96,2 %, lo niega 2,9 %, paga 0,8 %
+Vecinos, vecino: 13897 por isla · da 23,4 %, presta 6,7 %, se niega 69,9 %
+
+== antes, goods y hands, 17-32
+Semillas desde 17 · 16 islas · 256 vidas · 7242 años enteros de 16 a 60
+Al año, todas: mediana 0, cuartiles 0 y 1, media 0,38, la que más 9 · ninguna 70,6 %, una 22,8 %, dos 5,2 %, más 1,4 %
+Al año, las cinco nuevas: mediana 0, cuartiles 0 y 0, media 0,15, la que más 3 · ninguna 85,7 %, una 13,6 %, dos 0,7 %, más 0,1 %
+Por vida (224 de 5 años o más): mediana 0,33 al año, cuartiles 0,20 y 0,50; llegan a una al año 3,6 %
+Clase        preguntas   de todas   por vida      al año vidas con alguna
+tentación          995     35,8 %       3,89        0,14           76,2 %
+boda               292     10,5 %       1,14        0,04           87,9 %
+ascenso            403     14,5 %       1,57        0,06           37,5 %
+acusación          167      6,0 %       0,65        0,02           41,8 %
+gravamen           812     29,2 %       3,17        0,11           36,3 %
+vecino              91      3,3 %       0,36        0,01           20,7 %
+marcharse            7      0,3 %       0,03        0,00            2,3 %
+alzamiento          13      0,5 %       0,05        0,00            5,1 %
+En juego      tarjetas                     p10                     p25                     p50                     p75                     p90
+acusación          167     300 · 0,20 d · 54 ‰    300 · 0,28 d · 316 ‰    300 · 0,44 d · 817 ‰   300 · 0,56 d · 1265 ‰   300 · 0,71 d · 2439 ‰
+gravamen           812        2 · 0,00 d · 0 ‰        5 · 0,00 d · 0 ‰       13 · 0,02 d · 0 ‰       34 · 0,07 d · 1 ‰       78 · 0,14 d · 2 ‰
+vecino              91   1400 · 2,94 d · 209 ‰   2254 · 4,58 d · 290 ‰   3339 · 6,05 d · 376 ‰   4340 · 8,32 d · 453 ‰  7315 · 14,00 d · 484 ‰
+(monedas · días de pan de la casa · tanto por mil de lo que tiene)
+Vecinos, acusación: 1634 por isla · calla 96,2 %, lo niega 2,9 %, paga 0,8 %
+Vecinos, vecino: 1177 por isla · da 3,9 %, presta 19,9 %, se niega 76,2 %
+
+== ahora, goods y hands, 17-32
+Semillas desde 17 · 16 islas · 256 vidas · 7347 años enteros de 16 a 60
+Al año, todas: mediana 0, cuartiles 0 y 1, media 0,45, la que más 8 · ninguna 70,6 %, una 19,5 %, dos 6,1 %, más 3,8 %
+Al año, las cinco nuevas: mediana 0, cuartiles 0 y 0, media 0,22, la que más 5 · ninguna 85,4 %, una 9,4 %, dos 3,9 %, más 1,3 %
+Por vida (225 de 5 años o más): mediana 0,38 al año, cuartiles 0,23 y 0,56; llegan a una al año 7,6 %
+Clase        preguntas   de todas   por vida      al año vidas con alguna
+tentación          891     27,0 %       3,48        0,12           77,0 %
+boda               294      8,9 %       1,15        0,04           87,9 %
+ascenso            534     16,2 %       2,09        0,07           42,2 %
+acusación          296      9,0 %       1,16        0,04           41,4 %
+gravamen           115      3,5 %       0,45        0,02            5,9 %
+vecino            1157     35,1 %       4,52        0,16           68,8 %
+marcharse            7      0,2 %       0,03        0,00            2,7 %
+alzamiento           6      0,2 %       0,02        0,00            2,3 %
+En juego      tarjetas                     p10                     p25                     p50                     p75                     p90
+acusación          296     300 · 0,18 d · 33 ‰     300 · 0,28 d · 91 ‰    300 · 0,46 d · 646 ‰   300 · 0,62 d · 1630 ‰  300 · 0,83 d · 33333 ‰
+gravamen           115       89 · 0,26 d · 1 ‰      120 · 0,29 d · 2 ‰      169 · 0,35 d · 3 ‰      221 · 0,51 d · 3 ‰      293 · 1,36 d · 4 ‰
+vecino            1157    936 · 1,86 d · 247 ‰   1564 · 2,78 d · 373 ‰   2415 · 4,50 d · 424 ‰   3591 · 7,00 d · 460 ‰  5278 · 10,34 d · 483 ‰
+(monedas · días de pan de la casa · tanto por mil de lo que tiene)
+Vecinos, acusación: 2555 por isla · calla 96,2 %, lo niega 2,9 %, paga 0,9 %
+Vecinos, vecino: 14457 por isla · da 23,3 %, presta 6,7 %, se niega 69,9 %
+
+== variante: medio año en paz, 1-16
+Semillas desde 1 · 16 islas · 256 vidas · 7151 años enteros de 16 a 60
+Al año, todas: mediana 0, cuartiles 0 y 1, media 0,37, la que más 19 · ninguna 72,9 %, una 20,5 %, dos 4,6 %, más 2,0 %
+Al año, las cinco nuevas: mediana 0, cuartiles 0 y 0, media 0,16, la que más 3 · ninguna 86,8 %, una 10,5 %, dos 2,6 %, más 0,1 %
+Por vida (220 de 5 años o más): mediana 0,37 al año, cuartiles 0,20 y 0,50; llegan a una al año 1,8 %
+Clase        preguntas   de todas   por vida      al año vidas con alguna
+tentación          817     30,6 %       3,19        0,11           75,4 %
+boda               278     10,4 %       1,09        0,04           84,4 %
+ascenso            428     16,0 %       1,67        0,06           44,9 %
+acusación          212      7,9 %       0,83        0,03           33,2 %
+gravamen            94      3,5 %       0,37        0,01            5,1 %
+vecino             819     30,7 %       3,20        0,11           63,7 %
+marcharse            3      0,1 %       0,01        0,00            1,2 %
+alzamiento          16      0,6 %       0,06        0,00            4,3 %
+En juego      tarjetas                     p10                     p25                     p50                     p75                     p90
+acusación          212     300 · 0,27 d · 50 ‰    300 · 0,37 d · 297 ‰    300 · 0,50 d · 854 ‰   300 · 0,65 d · 1704 ‰  300 · 0,78 d · 30000 ‰
+gravamen            94       63 · 0,26 d · 2 ‰       85 · 0,28 d · 2 ‰      125 · 0,33 d · 3 ‰      172 · 0,49 d · 4 ‰      257 · 0,60 d · 4 ‰
+vecino             819    960 · 1,80 d · 267 ‰   1404 · 2,69 d · 378 ‰   2346 · 4,47 d · 428 ‰   4018 · 6,90 d · 465 ‰   6000 · 9,57 d · 486 ‰
+(monedas · días de pan de la casa · tanto por mil de lo que tiene)
+Vecinos, acusación: 2600 por isla · calla 96,4 %, lo niega 2,8 %, paga 0,8 %
+Vecinos, vecino: 11196 por isla · da 23,3 %, presta 6,8 %, se niega 69,9 %
+
+== variante: tres días como poco, 1-16
+Semillas desde 1 · 16 islas · 256 vidas · 7408 años enteros de 16 a 60
+Al año, todas: mediana 0, cuartiles 0 y 1, media 0,38, la que más 9 · ninguna 74,0 %, una 18,7 %, dos 4,3 %, más 3,0 %
+Al año, las cinco nuevas: mediana 0, cuartiles 0 y 0, media 0,17, la que más 4 · ninguna 88,3 %, una 8,1 %, dos 2,8 %, más 0,9 %
+Por vida (217 de 5 años o más): mediana 0,33 al año, cuartiles 0,22 y 0,45; llegan a una al año 3,2 %
+Clase        preguntas   de todas   por vida      al año vidas con alguna
+tentación          864     30,8 %       3,38        0,12           78,5 %
+boda               294     10,5 %       1,15        0,04           85,5 %
+ascenso            419     14,9 %       1,64        0,06           42,2 %
+acusación          251      8,9 %       0,98        0,03           38,3 %
+gravamen            58      2,1 %       0,23        0,01            5,9 %
+vecino             895     31,9 %       3,50        0,12           61,3 %
+marcharse            6      0,2 %       0,02        0,00            2,3 %
+alzamiento          18      0,6 %       0,07        0,00            4,3 %
+En juego      tarjetas                     p10                     p25                     p50                     p75                     p90
+acusación          251     300 · 0,15 d · 55 ‰    300 · 0,28 d · 201 ‰    300 · 0,42 d · 659 ‰   300 · 0,62 d · 1612 ‰  300 · 0,98 d · 20000 ‰
+gravamen            58       55 · 0,26 d · 2 ‰       80 · 0,29 d · 3 ‰      114 · 0,38 d · 3 ‰      235 · 0,63 d · 3 ‰      365 · 0,82 d · 4 ‰
+vecino             895   1155 · 2,25 d · 247 ‰   1728 · 3,35 d · 389 ‰   2610 · 5,10 d · 433 ‰   3741 · 7,38 d · 464 ‰  5096 · 10,65 d · 487 ‰
+(monedas · días de pan de la casa · tanto por mil de lo que tiene)
+Vecinos, acusación: 2521 por isla · calla 96,3 %, lo niega 2,8 %, paga 1,0 %
+Vecinos, vecino: 11175 por isla · da 23,5 %, presta 6,5 %, se niega 70,0 %

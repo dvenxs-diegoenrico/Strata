@@ -268,10 +268,10 @@ pub(super) struct Accusation {
     pub disbelieved_opinion: i8,
     /// What the town thinks of whoever paid.
     pub pay_back_standing: i8,
-    /// Whoever comes to believe the tale when this many do, the one robbed included, asks the one
-    /// it names too. 0, as at first, for nobody.
+    /// Whoever comes to believe the tale when it has been believed this many times, the one robbed
+    /// included, asks the one it names too. 0, as at first, for nobody.
     #[serde(default)]
-    pub town_talk_believers: u32,
+    pub asker_believers: u32,
     pub situation: String,
     /// The situation when who asks is not who was robbed.
     #[serde(default)]
@@ -308,7 +308,7 @@ pub(super) fn surprises_at(level: u8) -> &'static Surprises {
             serde_json::from_str(TEXTS[usize::from(level)]).expect("Strata surprise data");
         assert!(rules.note.len() < 1_000);
         let accusation = &rules.accusation;
-        assert!(accusation.town_talk_believers == 0 || !accusation.heard.is_empty());
+        assert!(accusation.asker_believers == 0 || !accusation.heard.is_empty());
         assert!(accusation.deny_permille + accusation.pay_back_permille <= 1_000);
         assert!(0 <= accusation.believe_min && accusation.believe_min <= accusation.believe_max);
         assert!(accusation.believe_max <= 1_000);
@@ -374,7 +374,7 @@ mod tests {
         for level in 0..=super::SURPRISE_LEVEL {
             let rules = super::surprises_at(level);
             assert_eq!(rules.levy.ask_from_bread_days > 0, level > 0);
-            assert_eq!(rules.accusation.town_talk_believers > 0, level > 0);
+            assert_eq!(rules.accusation.asker_believers > 0, level > 0);
             assert_eq!(rules.plea.least_days() < rules.plea.bread_days, level > 0);
         }
     }

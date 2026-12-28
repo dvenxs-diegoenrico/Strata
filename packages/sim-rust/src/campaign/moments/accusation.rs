@@ -1,6 +1,6 @@
 //! The moment of an accusation: someone was robbed, nobody saw the thief, and they suspect this
 //! person, rightly or not. Once the tale has run through the town, one of those who believe it asks
-//! them as well (`townTalkBelievers`).
+//! them as well (`askerBelievers`).
 use super::*;
 
 #[cfg(test)]
@@ -22,20 +22,53 @@ impl rules::Accusation {
 
 impl Campaign {
     /// Whether whoever came to believe this tale just now is the one who asks about it: it is about
-    /// a theft nobody saw, and with them the town talks.
-    pub(in super::super) fn town_asks(&self, tale: usize) -> bool {
-        let talk = self.surprise_rules().accusation.town_talk_believers;
+    /// a theft nobody saw, and with them it has been believed as many times as `askerBelievers`,
+    /// long before the chronicle says that the town talks of it (`rumors.json`).
+    pub(in super::super) fn believer_asks(&self, tale: usize) -> bool {
+        let asks = self.surprise_rules().accusation.asker_believers;
         let tale = &self.tales[tale];
-        self.surprises_on && tale.taken > 0 && talk > 0 && tale.believers == talk
+        self.surprises_on && tale.taken > 0 && asks > 0 && tale.believers == asks
     }
 
-    /// A tale of a theft nobody saw was born today, or the town talks of it, and `asker` wants to
-    /// hear it from whoever it names. They answer once the day's gossip is over: residents at once
+    /// Those who ask today, each about a tale: it was born today, of a theft nobody saw, or enough
+    /// people believe it by now. They are answered once the day's gossip is over, residents at once
     /// and the followed life when asked, before anyone talks again, so the same answer does the
-    /// same. The dice thrown are the same whoever that is.
-    pub(in super::super) fn accused(&mut self, world: &mut World, tale: usize, asker: usize) {
-        if !self.surprises_on {
+    /// same: all are weighed before any is answered. The first rules weighed each after the
+    /// answers of residents to those before it.
+    pub(in super::super) fn ask_the_accused(
+        &mut self,
+        world: &mut World,
+        accusations: Vec<(usize, usize)>,
+    ) {
+        if self.surprise_level == 0 {
+            for (tale, asker) in accusations {
+                self.accused(world, tale, asker);
+            }
             return;
+        }
+        let asked: Vec<Moment> = accusations
+            .into_iter()
+            .filter_map(|(tale, asker)| self.accusation(world, tale, asker))
+            .collect();
+        for moment in asked {
+            // A resident's answer may have ended the tale.
+            if self.stands(world, &moment) {
+                self.arise(world, moment);
+            }
+        }
+    }
+
+    fn accused(&mut self, world: &mut World, tale: usize, asker: usize) {
+        if let Some(moment) = self.accusation(world, tale, asker) {
+            self.arise(world, moment);
+        }
+    }
+
+    /// A tale of a theft nobody saw was born today, or enough people believe it, and `asker` wants to
+    /// hear it from whoever it names. The dice thrown are the same whoever that is, asked or not.
+    fn accusation(&self, world: &mut World, tale: usize, asker: usize) -> Option<Moment> {
+        if !self.surprises_on {
+            return None;
         }
         let belief = throw(world);
         let temper = throw(world);
@@ -53,12 +86,10 @@ impl Campaign {
             },
         };
         let home = &self.homes[self.lives[person].household];
-        if world.people[person].age(world.month) >= 16
+        let there = world.people[person].age(world.month) >= 16
             && home.members.contains(&person)
-            && self.stands(world, &moment)
-        {
-            self.arise(world, moment);
-        }
+            && self.stands(world, &moment);
+        there.then_some(moment)
     }
 
     /// What character does with this throw of the dice (0 to 999): the outgoing deny, and the

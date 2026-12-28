@@ -12,16 +12,21 @@ vecino lleguen más a la vida seguida; marcharse y alzarse siguen siendo raros, 
 - *Vecino*: piden también las casas que ya deben a un prestamista (`debtorsAsk`): con `credit` son tres de cada cuatro de las que pasan hambre, y callaban. Quien no puede
   prescindir de una semana de pan recibe la petición de los días enteros que sí puede, dos como poco (`leastBreadDays`), y la tarjeta dice cuántos. Dar pasa
   de 200 a 600 ‰ para quien es todo bondad y prestar de 200 a 300 ‰. A quien ya debe nadie le presta: de quienes lo harían, la mitad da (`giveDebtorPermille`) y la otra se niega.
-- *Sospecha* (`townTalkBelievers`: 5): cuando el quinto vecino se cree el rumor de un hurto que nadie vio, también él pide cuentas, una vez por rumor. Negar
+- *Sospecha* (`askerBelievers`: 5): quien se cree en quinto lugar el rumor de un hurto que nadie vio pide cuentas también, una vez por rumor. Se cuenta a quien fue
+  robado, y dos veces a quien lo olvida y se lo vuelve a creer; si a ese quinto le toca ser un niño, o deja de creerlo ese mismo día, no pregunta nadie. Negar
   convence o no a quien pregunta; pagar va a quien fue robado y acaba el rumor. No hay más hurtos ni más rumores.
 
 **Partidas guardadas.** La partida apunta con qué nivel de reglas se juega (segundo byte de la palabra de la revisión de equilibrio, que estaba a cero; sin bandera
 nueva). Las de antes dicen 0 y se repiten con `data/people/archive/surprises.v1.json`: `game_surprises.save` no se ha tocado y llega a su misma huella.
-`game_surprises_1.save` congela el nivel 1. Sin la capa, la partida guarda los mismos bytes que antes.
+`game_surprises_1.save` congela el nivel 1. Sin la capa, la historia y la cabecera son las mismas; en la partida solo cambia la huella de los archivos de reglas (y la suma de control).
+
+**Dos rumores en una tarde.** Si alguien pregunta la misma tarde a la misma persona por dos hurtos, lo que pesa es la opinión de antes de responder a ninguno, la siga el jugador
+o no (el nivel 0 sigue como estaba). Se arregló después de medir: ninguna de las 50 islas cambia, así que valen los números de abajo.
 
 **Cómo se mide.** `strata-report --live N --islands M` (`lives/rates.rs`): N vidas que cumplen 16 el año 1 y el 41 en M islas, todo respondido por su carácter; años
 enteros de 16 a 60, lo que hay en juego en cada tarjeta y qué responden los residentes. Reglas del juego con `choices`, `promotions` y `surprises`, 100 años, 256 vidas.
-Valores elegidos en las semillas 1-16; las 17-32 solo confirman.
+Valores elegidos en las semillas 1-16; las 17-32 solo confirman. Las 17-32 se miraron con los valores elegidos antes de probar las dos variantes descartadas de más
+abajo, que se juzgaron en las 1-16; los valores no cambiaron después. Salidas completas, también con `goods` y `hands`: `docs/audit/surprise_rates_2026-12-28.txt`.
 
 | | Semillas 1-16: antes → ahora | Semillas 17-32: antes → ahora | 17-32 con `goods` y `hands` |
 |---|---|---|---|
@@ -47,8 +52,9 @@ La mediana de lo que pide el gravamen pasa de 14 monedas a 192. La del vecino, d
 **Qué responden los residentes** (semillas 17-32, por isla). Al vecino: 1 138 → 13 897 peticiones; da 3,8 → 23,4 %, presta 19,9 → 6,7 %, se niega 76,2 → 69,9 %.
 Presta menos porque casi todo el que pide ya debe. A la sospecha: 1 580 → 2 630, con las mismas respuestas (calla 96 %).
 
-**Qué le hace al mundo.** Mismas semillas con las reglas de antes y las de ahora (`docs/audit/game_map_surprises_{before,level1}_100y_2026-12-28.json`), de `all` con
-`choices`, `promotions` y `surprises`; ± son dos errores de la diferencia por semilla y «suerte» la prueba del laboratorio con 20 000 repartos.
+**Qué le hace al mundo.** Mismas semillas con las reglas de antes y las de ahora (`docs/audit/game_map_surprises_{before,level1}_100y_2026-12-28.json`, y con `_goods_hands` las de 24), de `all` con
+`choices`, `promotions` y `surprises`; ± son dos errores de la diferencia por semilla y «suerte» la prueba del laboratorio con 20 000 repartos,
+que trata las islas como sueltas: no aprovecha que van por parejas de la misma semilla, y por eso ve menos.
 
 | Por isla | 50 × 100 años: antes → ahora | Diferencia | Suerte | 24 × 100 con `goods` y `hands` | Diferencia | Suerte |
 |---|---|---|---|---|---|---|
@@ -64,13 +70,14 @@ Presta menos porque casi todo el que pide ya debe. A la sospecha: 1 580 → 2 63
 
 Finales (50 islas): continuidad 42 → 39, hambruna 1 → 3, guerra civil 3 → 2, deposición 1 → 3, motines 3 → 3. Con `goods` y `hands` (24): continuidad 23 → 23.
 Lo único que se ve en los dos grupos son **menos impagos**: el pan regalado paga el pan que se habría dejado a deber. Los impagos no estaban entre las medidas fijadas de antemano.
-Las muertes sin poder pagar y los hurtos bajan en los dos, pero solo rozan lo distinguible en el grande, y el total de muertes por hambre no se mueve.
+Las **muertes sin poder pagar** y los **hurtos** bajan con claridad en las 50 islas (cambiando al azar el signo de cada pareja, una diferencia así sale el 0,05 % y el 0,25 % de las
+veces; la de los impagos, el 0,006 %). En las 24 con `goods` y `hands` van en la misma dirección, pero no se confirman. El total de muertes por hambre no se mueve.
 La moneda solo cambia de casa: ni la desigualdad ni el hogar mediano se distinguen de la suerte.
 
 **Sigue sin llegar a una al año, y dos clases pasan del 25 %.** El vecino queda en el 34-37 % y la tentación en el 26-28 %. Sumar más vecinos subiría la
 media a costa de una sola clase. Se probó dejar en paz medio año, y no una estación, a quien ya se le pidió: el vecino bajaba solo al 31 % y la media a 0,37, menos que
 antes; pedir tres días como poco, al 32 % y 0,38. **La sospecha** llega el doble de veces, pero a las mismas vidas (un tercio): los rumores vuelven sobre quienes ya tienen mala fama.
-**El gravamen** se queda para ricos: la mayoría de los años a la casa más rica y casi nunca a las demás. Si es demasiado raro, `askFromBreadDays` es el
+**El gravamen** se queda casi solo para ricos: lo encuentra el 8 % de las vidas, cuando antes era el 42 %. Si es demasiado raro, `askFromBreadDays` es el
 número, pero un día de pan ya es poco. Para acercarse a una al año harían falta más clases de momentos, o que quien es robado y no sospecha de nadie también empiece un rumor,
 que es cambiar los rumores.
 

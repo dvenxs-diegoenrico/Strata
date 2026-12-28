@@ -123,7 +123,7 @@ impl Campaign {
     }
 
     /// Start a tale in the victim's head for each offence, let the week's gossip run, and then hear
-    /// whoever those tales, or those the town talks of by now, name (`moments/accusation.rs`).
+    /// whoever those tales, or those enough people believe by now, name (`moments/accusation.rs`).
     pub(super) fn weekly_rumors(&mut self, world: &mut World, offences: Vec<Offence>) {
         if !self.rumors {
             return;
@@ -220,7 +220,7 @@ impl Campaign {
                 continue;
             }
             self.rumor_totals.believed += 1;
-            if self.town_asks(told.tale) && world.people[peer].age(world.month) >= 16 {
+            if self.believer_asks(told.tale) && world.people[peer].age(world.month) >= 16 {
                 accusations.push((told.tale, peer));
             }
             let tale = &self.tales[told.tale];
@@ -256,9 +256,7 @@ impl Campaign {
             self.hearsay.retain(|_, held| !held.is_empty());
         }
         // After the gossip, as whoever is asked answers.
-        for (tale, asker) in accusations {
-            self.accused(world, tale, asker);
-        }
+        self.ask_the_accused(world, accusations);
     }
 }
 
