@@ -1,0 +1,238 @@
+//! What the page of a mind shows, and in what words (`view` in the data).
+use super::super::stress::{Coping, Crisis, MOST};
+use super::super::Disposition;
+use super::appraisals::{candidates, event_kind, feeling, Candidate, Entry};
+use super::by_key;
+use super::strain::{level, Level};
+use crate::campaign::EventKind;
+use serde::Deserialize;
+use std::collections::BTreeMap;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct RawSight {
+    feel_from: u8,
+    most: usize,
+    load: [u16; 2],
+    trait_from: u8,
+    change_from: u8,
+    pull_from: u8,
+    remember_from: u32,
+    pulls: Vec<[String; 2]>,
+    strengths: Vec<(u8, String)>,
+    loads: [String; 3],
+    coping: BTreeMap<String, String>,
+    crises: BTreeMap<String, String>,
+    traits: BTreeMap<String, RawTrait>,
+    blamed: BTreeMap<String, BTreeMap<String, String>>,
+    about: BTreeMap<String, About>,
+    lines: Lines,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RawTrait {
+    high: [String; 2],
+    low: [String; 2],
+}
+
+/// What a feeling is about, by the kind of event behind it.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(in super::super) struct About {
+    /// For whoever is in the event, and for everyone when there is no `other`.
+    pub(in super::super) own: String,
+    pub(in super::super) other: Option<String>,
+    /// For any feeling but grief, when grief says it otherwise.
+    pub(in super::super) fact: Option<String>,
+    /// For whoever blames themselves.
+    pub(in super::super) fault: Option<String>,
+    /// What everyone but the first of its people remembers, when the chronicle says more than they
+    /// know.
+    pub(in super::super) unseen: Option<String>,
+    /// When it came to nothing.
+    pub(in super::super) foiled: Option<Foiled>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(in super::super) struct Foiled {
+    pub(in super::super) own: String,
+    /// For whoever blames themselves.
+    pub(in super::super) fault: String,
+}
+
+/// The lines of the page, with their gaps.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(in super::super) struct Lines {
+    pub(in super::super) now: String,
+    pub(in super::super) calm: String,
+    pub(in super::super) load: String,
+    pub(in super::super) coping: String,
+    pub(in super::super) character: String,
+    pub(in super::super) plain: String,
+    pub(in super::super) change: String,
+    pub(in super::super) since: String,
+    pub(in super::super) pull: String,
+    pub(in super::super) memory: String,
+    pub(in super::super) for_life: String,
+    pub(in super::super) early: String,
+    /// The year of a memory that came back, for the gap `{año}` of its line.
+    pub(in super::super) again: String,
+    /// A feeling towards someone, and the reason.
+    pub(in super::super) why: String,
+}
+
+#[derive(Debug)]
+pub(in super::super) struct Sight {
+    /// The least level of a feeling that is shown, and how many are.
+    pub(in super::super) feel_from: u8,
+    pub(in super::super) most: usize,
+    /// The stress from which the load is middling, and high.
+    pub(in super::super) load: [u16; 2],
+    /// How far from ordinary a disposition is named, and how far from birth it has changed.
+    pub(in super::super) trait_from: u8,
+    pub(in super::super) change_from: u8,
+    /// The least of both sides of a pair that pulls someone apart.
+    pub(in super::super) pull_from: u8,
+    /// The age from which people remember.
+    pub(in super::super) remember_from: u32,
+    pub(in super::super) pulls: Vec<[Level; 2]>,
+    /// (from this level, the word), rising from 0.
+    pub(in super::super) strengths: Vec<(u8, String)>,
+    /// By `Load`, `Coping` and `Crisis`.
+    pub(in super::super) loads: [String; 3],
+    pub(in super::super) coping: [String; Coping::ALL.len()],
+    pub(in super::super) crises: [String; Crisis::ALL.len()],
+    /// By disposition: [low, high], each [of a man, of a woman].
+    pub(in super::super) traits: [[[String; 2]; 2]; 12],
+    /// By feeling, whom it is about when someone is answerable.
+    pub(in super::super) blamed: [Vec<(Candidate, String)>; 10],
+    pub(in super::super) about: Vec<(EventKind, About)>,
+    pub(in super::super) lines: Lines,
+}
+
+pub(super) fn sight(raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String> {
+    if raw.load[0] > raw.load[1] || raw.load[1] > MOST {
+        return Err("view.load: two levels of stress, rising".into());
+    }
+    if raw.strengths.first().is_none_or(|(from, _)| *from != 0)
+        || raw.strengths.windows(2).any(|pair| pair[0].0 >= pair[1].0)
+    {
+        return Err("view.strengths: levels must rise from 0".into());
+    }
+    let side = |name: &String| {
+        level(name).ok_or(format!(
+            "view.pulls: {name} is neither a disposition nor a feeling"
+        ))
+    };
+    let pulls = raw.pulls.iter();
+    let pulls = pulls.map(|[one, other]| Ok([side(one)?, side(other)?]));
+    let mut blamed = [const { Vec::new() }; 10];
+    for (name, row) in raw.blamed {
+        let whom = &mut blamed[feeling("view.blamed", &name)? as usize];
+        for (who, words) in row {
+            let who = candidates(&format!("view.blamed.{name}"), &[who])?;
+            if who[0] == Candidate::Person {
+                has(&format!("view.blamed.{name}.person"), &words, &["{nombre}"])?;
+            }
+            whom.push((who[0], words));
+        }
+    }
+    let about = raw.about.into_iter().map(|(name, about)| {
+        let kind = event_kind(&name).ok_or(format!("view.about.{name}: no such kind of event"))?;
+        about.check(&format!("view.about.{name}"), kind)?;
+        Ok((kind, about))
+    });
+    let about = about.collect::<Result<Vec<_>, String>>()?;
+    // Whatever can be felt can be asked about.
+    let mut felt = appraisals
+        .iter()
+        .filter(|entry| entry.reach.iter().flatten().any(|to| to.blow.is_some()));
+    if let Some(entry) = felt.find(|entry| about.iter().all(|(kind, _)| *kind != entry.kind)) {
+        return Err(format!("view.about.{:?}: missing", entry.kind));
+    }
+    raw.lines.check()?;
+    let dispositions = Disposition::ALL.map(Disposition::key);
+    Ok(Sight {
+        feel_from: raw.feel_from,
+        most: raw.most,
+        load: raw.load,
+        trait_from: raw.trait_from,
+        change_from: raw.change_from,
+        pull_from: raw.pull_from,
+        remember_from: raw.remember_from,
+        pulls: pulls.collect::<Result<_, String>>()?,
+        strengths: raw.strengths,
+        loads: raw.loads,
+        coping: by_key("view.coping", &Coping::ALL.map(Coping::key), raw.coping)?,
+        crises: by_key("view.crises", &Crisis::ALL.map(Crisis::key), raw.crises)?,
+        traits: by_key("view.traits", &dispositions, raw.traits)?
+            .map(|words| [words.low, words.high]),
+        blamed,
+        about,
+        lines: raw.lines,
+    })
+}
+
+/// Refuses words without one of their gaps: what goes there would not be said.
+fn has(field: &str, words: &str, gaps: &[&str]) -> Result<(), String> {
+    match gaps.iter().find(|gap| !words.contains(**gap)) {
+        Some(gap) => Err(format!("{field}: {gap} missing")),
+        None => Ok(()),
+    }
+}
+
+impl Lines {
+    fn check(&self) -> Result<(), String> {
+        for (field, words, gaps) in [
+            ("now", &self.now, &["{texto}"][..]),
+            ("load", &self.load, &["{texto}"]),
+            ("coping", &self.coping, &["{carga}", "{texto}"]),
+            ("character", &self.character, &["{texto}"]),
+            ("change", &self.change, &["{texto}"]),
+            ("since", &self.since, &["{texto}", "{suceso}", "{año}"]),
+            ("pull", &self.pull, &["{uno}", "{otro}", "{gana}"]),
+            ("memory", &self.memory, &["{suceso}", "{año}"]),
+            ("forLife", &self.for_life, &["{suceso}", "{año}"]),
+            ("early", &self.early, &["{suceso}", "{año}"]),
+            ("again", &self.again, &["{año}", "{luego}"]),
+            ("why", &self.why, &["{texto}", "{motivo}"]),
+        ] {
+            has(&format!("view.lines.{field}"), words, gaps)?;
+        }
+        Ok(())
+    }
+}
+
+impl About {
+    /// Whom the words name, to whoever is in the event and to everyone else: what happens to someone
+    /// is said with their name, but for whoever a theft hides.
+    fn check(&self, field: &str, kind: EventKind) -> Result<(), String> {
+        use EventKind::{Birth, Bond, Career, Death, Hunger, Illness, Justice, Marriage};
+        const ONE: &[&str] = &["{nombre}"];
+        const LAST: &[&str] = &["{otro}"];
+        let (own, other): (&[&str], &[&str]) = match kind {
+            Death => (ONE, ONE),
+            Birth => (LAST, LAST),
+            Marriage | Bond => (ONE, &["{nombre}", "{otro}"]),
+            Hunger | Illness | EventKind::Recovery | Justice | Career => (&[], ONE),
+            EventKind::Rumor => (&[], LAST),
+            _ => (&[], &[]),
+        };
+        let foiled = self.foiled.as_ref().map(|foiled| &foiled.fault);
+        for (name, words, gaps) in [
+            ("own", Some(&self.own), own),
+            ("other", self.other.as_ref(), other),
+            ("fact", self.fact.as_ref(), ONE),
+            ("fault", self.fault.as_ref(), ONE),
+            ("foiled.fault", foiled, ONE),
+        ] {
+            if let Some(words) = words {
+                has(&format!("{field}.{name}"), words, gaps)?;
+            }
+        }
+        Ok(())
+    }
+}

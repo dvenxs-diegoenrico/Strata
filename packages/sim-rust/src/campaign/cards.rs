@@ -7,7 +7,6 @@
 //! firm pays out of its own account. Reputation is kept per audience (family, town):
 //! what helps with one can hurt with the other.
 use super::{
-    people::change_opinion,
     rules::{life, VALUES},
     *,
 };
@@ -655,7 +654,7 @@ impl Campaign {
                 };
                 if u64::from(draw) < chance {
                     transfer(&mut self.homes, self.lives[lender].household, home, amount);
-                    change_opinion(&mut self.lives[lender].opinions, person, -favour.owed);
+                    self.move_opinion(lender, person, -favour.owed);
                     self.lives[person].hunger =
                         self.lives[person].hunger.saturating_sub(favour.relief);
                     let (back, due) = self.owe(person, lender, amount, choice, &favour);
@@ -669,7 +668,7 @@ impl Campaign {
                         ),
                     );
                 } else {
-                    change_opinion(&mut self.lives[lender].opinions, person, -favour.refused);
+                    self.move_opinion(lender, person, -favour.refused);
                     self.event_add(
                         EventKind::Choice,
                         Some(town),
@@ -770,7 +769,7 @@ impl Campaign {
             let blameless = outcome.is_none_or(|(opinion, _)| opinion > 0);
             if let Some((opinion, standing)) = outcome {
                 if world.people[debt.creditor].died.is_none() {
-                    change_opinion(&mut self.lives[debt.creditor].opinions, person, opinion);
+                    self.move_opinion(debt.creditor, person, opinion);
                 }
                 self.shift_standing(person, standing);
             }

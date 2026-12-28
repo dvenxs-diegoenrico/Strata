@@ -241,6 +241,7 @@ impl Campaign {
                 flood.warning.or(flood.forecast),
                 text.clone(),
             );
+            self.psyche_tone(event, -1);
             let (homes, fields) = self.apply_damage(
                 world,
                 town,

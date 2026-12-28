@@ -178,10 +178,10 @@ impl Campaign {
             loyal.chain(rulers).collect()
         };
         for id in winners {
-            let opinions = &mut self.lives[id].opinions;
             for &(peer, change) in &declared {
-                if opinions.iter().any(|(known, _)| *known == peer) {
-                    change_opinion(opinions, peer, change);
+                let mut opinions = self.lives[id].opinions.iter();
+                if opinions.any(|(known, _)| *known == peer) {
+                    self.move_opinion(id, peer, change);
                 }
             }
         }

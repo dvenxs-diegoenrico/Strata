@@ -294,7 +294,7 @@ impl Campaign {
                     self.outbreaks.remove(index);
                     continue;
                 };
-                outbreak.first = Some(self.event_add(
+                let first = self.event_add(
                     EventKind::Epidemic,
                     Some(town),
                     &[patient],
@@ -307,7 +307,9 @@ impl Campaign {
                         TOWN_NAMES[town],
                         world.people[patient].name(patient)
                     ),
-                ));
+                );
+                self.psyche_tone(first, -1);
+                outbreak.first = Some(first);
                 self.epidemic_totals.outbreaks += 1;
                 let cases = outbreak.cases.len() as u32;
                 self.disease_count(outbreak.disease, |t| {

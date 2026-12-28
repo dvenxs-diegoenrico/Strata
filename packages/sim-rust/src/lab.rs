@@ -366,6 +366,12 @@ pub const LAYERS: &[Layer] = &[
         "Sorpresas: sospechas, gravamen, vecinos con hambre, marcharse y alzamientos se deciden persona a persona",
         ["choices"]
     ),
+    layer!(
+        "psyche",
+        psyche,
+        "Mente: carácter, sentimientos y recuerdos de cada vecino, movidos por lo que les pasa",
+        []
+    ),
 ];
 
 impl CampaignOptions {
@@ -424,6 +430,7 @@ impl CampaignOptions {
         goods: false,
         promotions: false,
         surprises: false,
+        psyche: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).

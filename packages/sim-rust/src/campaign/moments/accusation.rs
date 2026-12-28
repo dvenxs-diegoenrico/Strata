@@ -110,8 +110,7 @@ impl Campaign {
                     self.forget(accuser, tale);
                     "le creyó"
                 } else {
-                    let opinions = &mut self.lives[accuser].opinions;
-                    change_opinion(opinions, person, rule.disbelieved_opinion);
+                    self.move_opinion(accuser, person, rule.disbelieved_opinion);
                     "no le creyó"
                 };
                 let text = format!("{name} negó haber robado a {other}, que {end}.");

@@ -151,13 +151,11 @@ fn a_save_with_a_flag_still_spoken_for_is_refused() {
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    for bit in [3, 5] {
-        assert_eq!(
-            replay::restore(&with_flags(FLAGS | 1 << bit)).err(),
-            Some("La partida pertenece a otra versión de la simulación."),
-            "bit {bit}"
-        );
-    }
+    // Bit 3 waits for its layer.
+    assert_eq!(
+        replay::restore(&with_flags(FLAGS | 1 << 3)).err(),
+        Some("La partida pertenece a otra versión de la simulación."),
+    );
 }
 
 /// Tag 217: `person << 4 | kind << 1 | on`.
