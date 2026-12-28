@@ -1,5 +1,5 @@
 //! Whom people turn to, and how long they stay fond of each other.
-use super::{people::is_neighbour, rules::rules, *};
+use super::{rules::rules, *};
 
 impl Campaign {
     /// Whom this person turns to among those they know in town. For a visit or a hand, whoever

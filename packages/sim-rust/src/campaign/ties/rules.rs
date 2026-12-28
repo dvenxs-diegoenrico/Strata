@@ -1,4 +1,5 @@
 //! The data of the ties (`data/people/ties.json`).
+use super::{Act, Activity};
 use serde::Deserialize;
 use std::sync::OnceLock;
 
@@ -14,6 +15,72 @@ pub(in super::super) struct Rules {
     pub warm_fade_weeks: u32,
     pub friend_opinion: i8,
     pub rival_opinion: i8,
+    /// Weeks the followed life may owe at once.
+    pub most_owed: u32,
+    pub again_days: u32,
+    pub grief_days: u32,
+    pub comfort_days: u32,
+    /// Times someone is courted before a proposal.
+    pub courtings: u32,
+    pub acts: [ActRule; Act::ALL.len()],
+    pub blocked: Blocked,
+}
+
+/// What an act takes and moves, in the order of [`Act::ALL`].
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(in super::super) struct ActRule {
+    id: String,
+    pub label: String,
+    activity: String,
+    /// Added to what the activity does for the needs.
+    pub needs: [i32; 5],
+    /// Of whoever it is done to, and of whoever does it.
+    pub theirs: i8,
+    pub own: i8,
+    pub min_age: u32,
+    /// The least the other must think of them already.
+    pub trust: i8,
+    pub told: String,
+}
+
+/// Why an act cannot be done.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(in super::super) struct Blocked {
+    pub stranger: String,
+    pub gone: String,
+    pub dead: String,
+    pub rival: String,
+    pub soon: String,
+    pub no_days: String,
+    pub owed: String,
+    pub year: String,
+    pub young: String,
+    pub trust: String,
+    pub trouble: String,
+    pub comforted: String,
+    pub coin: String,
+    pub bread: String,
+    pub debt: String,
+    pub home: String,
+    pub married: String,
+    #[serde(rename = "match")]
+    pub matching: String,
+    pub courting: String,
+    pub refused: String,
+    pub waiting: String,
+    pub tale: String,
+}
+
+impl ActRule {
+    fn named(&self) -> Option<Activity> {
+        Activity::ALL.into_iter().find(|a| a.key() == self.activity)
+    }
+
+    pub fn activity(&self) -> Activity {
+        self.named().expect("an act names an activity")
+    }
 }
 
 pub(in super::super) fn rules() -> &'static Rules {
@@ -24,6 +91,10 @@ pub(in super::super) fn rules() -> &'static Rules {
                 .expect("Strata ties data");
         assert!(rules.familiar_percent <= 100 && rules.warm_fade_weeks > 0);
         assert!(rules.rival_opinion < 0 && rules.friend_opinion <= rules.enough);
+        for (act, rule) in Act::ALL.into_iter().zip(&rules.acts) {
+            assert!(rule.id == act.key(), "the acts are out of order");
+            assert!(rule.named().is_some(), "{}: unknown activity", rule.id);
+        }
         let _ = &rules.note;
         rules
     })

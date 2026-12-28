@@ -1,5 +1,7 @@
 use super::*;
 
+mod acts;
+
 const TOWN: usize = 0;
 
 pub(super) struct Case {

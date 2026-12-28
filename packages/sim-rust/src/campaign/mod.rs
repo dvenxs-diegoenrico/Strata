@@ -101,6 +101,7 @@ pub use economy::{EconomyMonth, HungerDeaths, PriceResponse};
 pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
 pub use husbandry::HusbandryTotals;
+pub use ties::Act;
 pub use wounds::WoundTotals;
 pub use years::{LeaningOption, YearPage, NO_DAYS};
 
@@ -328,6 +329,13 @@ pub(crate) enum Input {
         kind: MomentKind,
         on: bool,
     },
+    /// Something the followed life does with someone it knows.
+    Talk {
+        tick: u32,
+        person: usize,
+        peer: usize,
+        act: Act,
+    },
     /// Government orders: open the pósito, strike coin, grant a charter.
     Posito {
         tick: u32,
@@ -476,6 +484,9 @@ pub enum EventKind {
     Goods,
     /// Someone's character has changed for all to see (`psyche.rs`).
     Feeling,
+    /// Something two people did that mattered to one of them (`ties.rs`). The place of each kind is
+    /// in the digest of a save: the next one goes after this.
+    Talk,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

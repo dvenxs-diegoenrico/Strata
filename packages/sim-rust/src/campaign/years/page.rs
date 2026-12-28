@@ -29,6 +29,9 @@ pub struct YearPage {
     pub left_days: u32,
     /// Days of the weekly turns still to come: the plan can ask for more after weeks were lost.
     pub turn_days: u32,
+    /// Days given this year to people the player went to see, and those of them still to come.
+    pub given_days: u32,
+    pub owed_days: u32,
     /// What the year that ended left; empty on the first page.
     pub last_year: Vec<String>,
     /// `last_year` tells a whole year, not only since the player took up this life.
@@ -55,8 +58,8 @@ impl YearPage {
                 adds |= !option.chosen;
             }
         }
-        let free = self.free_days.checked_sub(lived + ahead);
-        let left = free.zip(self.turn_days.checked_sub(ahead));
+        let free = self.free_days.checked_sub(lived + ahead + self.given_days);
+        let left = free.zip(self.turn_days.checked_sub(ahead + self.owed_days));
         left.map(|(free, turns)| free.min(turns))
             .or((!adds).then_some(0))
     }
@@ -109,6 +112,8 @@ impl Campaign {
             free_days: year.free * DAYS_PER_WEEK,
             left_days: left * DAYS_PER_WEEK,
             turn_days: self.turns_until(person, year.end) * DAYS_PER_WEEK,
+            given_days: year.given * DAYS_PER_WEEK,
+            owed_days: self.ties.seat.owed * DAYS_PER_WEEK,
             last_year: year.last_year.clone(),
             whole_year: year.last_whole,
             options,

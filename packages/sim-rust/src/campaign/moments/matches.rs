@@ -64,7 +64,12 @@ impl Campaign {
         }
     }
 
-    pub(super) fn match_stands(&self, world: &World, person: usize, other: usize) -> bool {
+    pub(in super::super) fn match_stands(
+        &self,
+        world: &World,
+        person: usize,
+        other: usize,
+    ) -> bool {
         let single = |id: usize| {
             let person = &world.people[id];
             person.died.is_none()

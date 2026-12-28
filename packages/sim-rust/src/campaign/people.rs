@@ -83,7 +83,7 @@ pub struct Life {
     /// Days unfed in the current spell because the town had no grain / the household could not pay.
     pub(super) unfed_no_grain: u16,
     pub(super) unfed_unaffordable: u16,
-    illness_event: Option<usize>,
+    pub(super) illness_event: Option<usize>,
     pub(super) illness_until: u32,
     pregnant: Option<(u32, usize)>,
     next_conception: u32,
@@ -197,6 +197,7 @@ impl Campaign {
         for &id in &world.living {
             by_town[world.people[id].town].push(id);
         }
+        self.ties_month();
         let mut news = Vec::new();
         // Once a day for each town, not for each person: the wood does not change by the hour.
         let wood: [i32; MAX_TOWNS] = std::array::from_fn(|town| self.wood_warmth(town));
@@ -250,7 +251,10 @@ impl Campaign {
             // A planned week comes after what character would have done has thrown its dice, so
             // nobody else's change.
             let low = psyche::laid_low(&tilt);
-            if let Some(planned) = self.planned(world, id, pending.is_some(), low) {
+            let paid = self.pay_visit(id, pending.is_some() || low);
+            if paid {
+                (activity, target) = (Activity::Socialize, None);
+            } else if let Some(planned) = self.planned(world, id, pending.is_some(), low) {
                 if planned == Activity::Quarrel {
                     target = self.rival(world, id);
                 } else if planned != activity {
@@ -261,6 +265,8 @@ impl Campaign {
             }
             self.lives[id].activity = activity;
             let verb = &verbs()[activity as usize];
+            let act = target.and_then(|peer| self.week_act(world, id, activity, peer));
+            let effect = act.map_or(verb.effect, |act| act.effect());
             let cost = activity.coins_spent(self.homes[home].coins);
             let mut drunk = 0;
             let effect_applied = match (activity, target) {
@@ -276,12 +282,13 @@ impl Campaign {
                     true
                 }
                 (Activity::Help | Activity::Spend, _) => false,
-                _ => true,
+                // What it gave was felt the day of the visit.
+                _ => !paid,
             };
             let resident = &mut self.lives[id];
             let before = resident.needs;
             if effect_applied {
-                for (need, effect) in resident.needs.iter_mut().zip(verb.effect) {
+                for (need, effect) in resident.needs.iter_mut().zip(effect) {
                     *need = (i32::from(*need) + effect).clamp(0, 255) as u8;
                 }
             }
@@ -334,28 +341,12 @@ impl Campaign {
                 news.push(text);
             }
             if let Some(peer) = target.filter(|_| effect_applied) {
-                let (old, now) = self.move_opinion(peer, id, verb.opinion);
-                self.move_opinion(id, peer, verb.opinion / 2);
-                let bond = if old < 50 && now >= 50 {
-                    Some(("hicieron amistad", 1))
-                } else if old > -50 && now <= -50 {
-                    Some(("se volvieron rivales", -1))
-                } else {
-                    None
-                };
-                if let Some((bond, tone)) = bond {
-                    let event = self.event_add(
-                        EventKind::Bond,
-                        Some(town),
-                        &[id, peer],
-                        decision_cause,
-                        format!(
-                            "{} y {} {bond}.",
-                            person.name(id),
-                            world.people[peer].name(peer)
-                        ),
-                    );
-                    self.psyche_tone(event, tone);
+                match act {
+                    Some(act) => self.after(world, id, peer, act, decision_cause),
+                    None => {
+                        let opinions = [verb.opinion, verb.opinion / 2];
+                        self.befriend(world, id, peer, opinions, decision_cause);
+                    }
                 }
             }
         }
@@ -646,6 +637,7 @@ impl Campaign {
             format!("{} falleció por {}.", person.name(id), cause.name()),
         );
         self.note_loss(world, id, death);
+        self.grieve(world, id, death);
         self.schedule_funeral(id, death);
         self.scene_death(id, town, event);
     }

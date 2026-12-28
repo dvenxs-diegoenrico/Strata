@@ -48,7 +48,7 @@ impl Campaign {
             .min_by_key(|&id| (self.lives[id].born_day, id))
     }
 
-    fn unpaid_hunger(&self, person: usize) -> bool {
+    pub(super) fn unpaid_hunger(&self, person: usize) -> bool {
         let life = &self.lives[person];
         life.hunger > 0 && life.unfed_unaffordable > 0
     }
@@ -95,7 +95,7 @@ impl Campaign {
     }
 
     /// What character does with this throw of the dice (0 to 999).
-    fn usual_help(&self, person: usize, dice: u32) -> usize {
+    pub(super) fn usual_help(&self, person: usize, dice: u32) -> usize {
         let rule = &rules::surprises().plea;
         let give = rule.give_permille * u32::from(self.lives[person].traits[3]) / 255;
         if dice < give {

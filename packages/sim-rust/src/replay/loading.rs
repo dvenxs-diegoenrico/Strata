@@ -193,6 +193,12 @@ impl Orders {
                 let kind = crate::campaign::MomentKind::ALL[target >> 1 & 1];
                 world.delegate(target >> 2, kind, target & 1 == 1)?;
             }
+            TALK_TAG => {
+                let act = crate::campaign::Act::ALL.get(target & 15);
+                let act = *act.ok_or("Orden desconocida.")?;
+                let person = world.campaign().and_then(|campaign| campaign.followed());
+                world.talk(person.ok_or("Orden desconocida.")?, target >> 4, act)?;
+            }
             DELEGATE_WIDE_TAG => {
                 let kind = target >> 1 & 7;
                 // The first two kinds have the tag above, so each order is written one way only.

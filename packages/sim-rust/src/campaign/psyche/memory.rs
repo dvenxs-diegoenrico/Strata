@@ -216,8 +216,8 @@ impl Mind {
 
 /// The place of a kind of event in `Mind::wounds`.
 pub(super) fn bit(kind: EventKind) -> u128 {
-    // `Feeling` is the last kind.
-    const { assert!((EventKind::Feeling as u32) < u128::BITS) };
+    // `Talk` is the last kind.
+    const { assert!((EventKind::Talk as u32) < u128::BITS) };
     1 << kind as u32
 }
 
