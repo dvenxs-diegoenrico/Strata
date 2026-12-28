@@ -11,8 +11,30 @@ pub enum Choice {
     Seed,
     RandomSeed,
     Difficulty,
+    Beginning,
     Guide,
     Lab,
+}
+
+/// How old the first life of a new game is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Beginning {
+    #[default]
+    Grown,
+    /// A few years before their first trade.
+    Young,
+    /// Not born yet: the player picks where.
+    Birth,
+}
+
+impl Beginning {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Grown => "Con una persona adulta",
+            Self::Young => "Con alguien joven",
+            Self::Birth => "Al nacer",
+        }
+    }
 }
 
 /// What the game has to do after a choice in the menu.
@@ -41,6 +63,9 @@ pub struct Title {
     /// The first digit typed replaces the whole seed.
     replace: bool,
     pub difficulty: Difficulty,
+    /// The rules let a life begin young or at birth (`childhood`).
+    pub births: bool,
+    beginning: Beginning,
     pub notice: Option<String>,
 }
 
@@ -60,7 +85,18 @@ impl Title {
             editing: false,
             replace: false,
             difficulty: Difficulty::Gentle,
+            births: false,
+            beginning: Beginning::default(),
             notice: None,
+        }
+    }
+
+    /// How the first life of a new game begins.
+    pub fn beginning(&self) -> Beginning {
+        if self.births {
+            self.beginning
+        } else {
+            Beginning::Grown
         }
     }
 
@@ -112,6 +148,15 @@ impl Title {
                 self.difficulty = match self.difficulty {
                     Difficulty::Gentle => Difficulty::Historical,
                     Difficulty::Historical => Difficulty::Gentle,
+                };
+                None
+            }
+            Choice::Beginning => {
+                self.beginning = match self.beginning() {
+                    _ if !self.births => Beginning::Grown,
+                    Beginning::Grown => Beginning::Young,
+                    Beginning::Young => Beginning::Birth,
+                    Beginning::Birth => Beginning::Grown,
                 };
                 None
             }
@@ -209,6 +254,22 @@ mod tests {
         title.seed_text = "99999999999".into();
         assert_eq!(title.press(Choice::New, 0), None);
         assert!(title.notice.is_some());
+    }
+
+    #[test]
+    fn a_life_can_begin_grown_young_or_at_birth_only_where_the_rules_allow_it() {
+        let mut title = Title::new(1);
+        assert_eq!(title.beginning(), Beginning::Grown);
+        title.press(Choice::Beginning, 0);
+        assert_eq!(title.beginning(), Beginning::Grown, "the layer is off");
+        title.births = true;
+        let seen: Vec<_> = (0..3)
+            .map(|_| {
+                assert_eq!(title.press(Choice::Beginning, 0), None);
+                title.beginning()
+            })
+            .collect();
+        assert_eq!(seen, [Beginning::Young, Beginning::Birth, Beginning::Grown]);
     }
 
     #[test]

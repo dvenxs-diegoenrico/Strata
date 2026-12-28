@@ -83,6 +83,40 @@ fn the_seat_waits_for_a_birth_and_passes_to_the_newborn() {
 }
 
 #[test]
+fn on_the_first_day_the_seat_can_wait_for_the_next_birth_of_a_town() {
+    let mut world = game(3, true);
+    assert!((0..5).all(|town| world.cradles(town).is_empty()));
+    world.expect_next(2).unwrap();
+    let waiting = world.expecting().unwrap();
+    assert_eq!(
+        (waiting.mother, waiting.town, waiting.after),
+        (None, 2, None)
+    );
+    assert_eq!(followed(&world), None);
+    same_after_loading(&world);
+    let born = world.people().count();
+    for _ in 0..5 * DAYS {
+        if followed(&world).is_some() {
+            break;
+        }
+        live(&mut world, 1);
+    }
+    let baby = followed(&world).unwrap();
+    let first = (born..=baby).find(|&id| world.person(id).town == 2);
+    assert_eq!(first, Some(baby), "the first one born there");
+    same_after_loading(&world);
+}
+
+#[test]
+fn nobody_waits_for_a_birth_where_there_is_no_town() {
+    let mut world = game(3, true);
+    assert!(world.expect_next(5).is_err());
+    assert!(world.expect_next(usize::MAX).is_err());
+    assert!(game(3, false).expect_next(0).is_err());
+    assert_eq!(world.expecting(), None);
+}
+
+#[test]
 fn only_a_home_that_expects_a_child_can_be_chosen() {
     let mut world = game(3, true);
     let barren = world

@@ -183,6 +183,24 @@ impl Campaign {
         Ok(())
     }
 
+    fn expect_next(&mut self, world: &World, town: usize) -> Result<(), &'static str> {
+        self.childhood_order()?;
+        if town >= self.town_count || world.residents(town).next().is_none() {
+            return Err("En ese pueblo no vive nadie.");
+        }
+        self.wait_for(Expecting {
+            mother: None,
+            town,
+            until: u32::MAX,
+            after: None,
+        });
+        self.inputs.push(Input::ExpectNext {
+            tick: self.day * HOURS_PER_DAY,
+            town,
+        });
+        Ok(())
+    }
+
     fn childhood_order(&self) -> Result<(), &'static str> {
         if !self.childhood.on {
             return Err("Esta partida no empieza vidas desde la cuna.");
@@ -266,6 +284,12 @@ impl World {
     /// replayed.
     pub fn expect(&mut self, mother: usize) -> Result<(), &'static str> {
         self.seat_order(|campaign, world| campaign.expect(world, mother))
+    }
+
+    /// The player leaves the life they had and waits for the next birth of a town, whoever the
+    /// mother: on the first days no home expects a child yet. A command, so it is replayed.
+    pub fn expect_next(&mut self, town: usize) -> Result<(), &'static str> {
+        self.seat_order(|campaign, world| campaign.expect_next(world, town))
     }
 
     /// Goes on after a followed life that died small: the family's next child, already here or

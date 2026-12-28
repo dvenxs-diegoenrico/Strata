@@ -87,6 +87,7 @@ pub use careers::{
     all_track_count, locked_titles, rank_title, track_count, track_name, Job, RANKS,
 };
 pub use charters::{Charter, CharterTotals};
+pub use childhood::Expecting;
 pub use climate::{climate_year, ClimatePhase, ClimateYear};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use credit::{BankView, Claims, CreditTotals, Lender, Loan, Manner, Purpose, TownCredit};
@@ -131,7 +132,7 @@ pub use ledger::{FoodReport, Household, TownDeaths};
 pub use lineage::{Candidate, LineageRisk, Relation};
 pub use migration::MigrationTotals;
 pub use mint::MintTotals;
-pub use moments::{ChoiceTotals, MomentKind};
+pub use moments::{ChoiceTotals, MomentKind, YoungTotals};
 pub(crate) use people::MADE_FRIENDS;
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
@@ -392,6 +393,10 @@ pub(crate) enum Input {
     CarryOn {
         tick: u32,
         person: usize,
+    },
+    ExpectNext {
+        tick: u32,
+        town: usize,
     },
     Follow {
         tick: u32,
@@ -1385,6 +1390,7 @@ impl Campaign {
         self.turn_year(world);
         self.monthly_pleas(world);
         self.monthly_leavings(world);
+        self.young_evening(world);
         self.psyche_day(world);
     }
 

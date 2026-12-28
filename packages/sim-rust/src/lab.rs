@@ -402,6 +402,12 @@ pub const LAYERS: &[Layer] = &[
         "Infancia: una vida puede seguirse desde la cuna, y los niños hacen amigos y rivales jugando",
         ["choices", "careers", "letters"]
     ),
+    layer!(
+        "childhood_surprises",
+        childhood_surprises,
+        "Sorpresas de la infancia: una enfermedad en casa, una culpa ajena, un reto, quien se burla y un amigo que se va",
+        ["childhood"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -464,6 +470,7 @@ impl CampaignOptions {
         provision: false,
         psyche: false,
         childhood: false,
+        childhood_surprises: false,
         drive: false,
         era_steps: false,
         codes: false,
