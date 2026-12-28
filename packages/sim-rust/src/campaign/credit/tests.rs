@@ -795,3 +795,42 @@ fn a_hidden_levy_found_out_is_fined_from_savings_too() {
         "the bank hid it from the fine"
     );
 }
+
+#[test]
+fn a_loan_shared_by_five_fails_once() {
+    let (mut world, mut campaign) = settled();
+    pin(&mut campaign, "bank");
+    let (poor, _) = pair(&campaign);
+    campaign.homes[poor].coins = 0;
+    let lenders: Vec<usize> = campaign
+        .active_homes
+        .iter()
+        .copied()
+        .filter(|&home| home != poor && campaign.homes[home].town == 0)
+        .take(5)
+        .collect();
+    for &lender in &lenders {
+        lend(&mut campaign, poor, Lender::Home(lender), 1_000, 0);
+    }
+    let debtor = campaign.head(poor).unwrap();
+    let standing = campaign.standing(debtor)[1];
+    let told = |campaign: &Campaign| {
+        let defaults = campaign.events.iter();
+        defaults.filter(|e| e.kind == EventKind::Default).count()
+    };
+    let before = told(&campaign);
+    campaign.monthly_credit(&mut world);
+    assert_eq!(campaign.credit_totals().defaults, 1);
+    assert_eq!(told(&campaign), before + 1);
+    let shame = i32::from(standing) - i32::from(campaign.stage(0).standing_default);
+    assert_eq!(i32::from(campaign.standing(debtor)[1]), shame.max(-100));
+    // Every lender remembers, and the chronicle names them all.
+    let event = campaign
+        .events
+        .iter()
+        .rev()
+        .find(|e| e.kind == EventKind::Default);
+    let event = event.unwrap();
+    assert_eq!(event.actors.len(), 6);
+    assert!(event.text.contains("otros 4 acreedores"), "{}", event.text);
+}
