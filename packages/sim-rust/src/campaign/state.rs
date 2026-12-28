@@ -185,6 +185,9 @@ pub struct CampaignOptions {
     /// Drive (`data/world/drive.json`): need and ambition say what people do with their week, and
     /// comfort only lifts their mood.
     pub drive: bool,
+    /// Era steps (`eraYears` in `data/world/discoveries.json`): the island climbs one era at a time and
+    /// lives each for some years before the next. Needs discoveries.
+    pub era_steps: bool,
     /// Ties (`data/people/ties.json`): people visit whoever is closest to them until they are friends,
     /// warmth fades slowly, and a visit is something done together.
     pub ties: bool,
@@ -256,6 +259,9 @@ impl CampaignOptions {
         credit: true,
         necessity: true,
         drive: true,
+        era_steps: true,
+        hands: true,
+        goods: true,
         ..Self::NONE
     };
 }
@@ -533,6 +539,7 @@ impl World {
             campaign.posts_on = options.posts;
             campaign.goods.on = options.goods;
             campaign.drive_on = options.drive;
+            campaign.era_steps_on = options.era_steps && options.discoveries;
             campaign.ties.on = options.ties;
             campaign.promotions.on = options.promotions && options.careers;
             if options.psyche {

@@ -73,6 +73,76 @@ matrimonio no dejan todavía huella en la mente cuando dicen que no. Las visitas
 **Partida congelada:** `game_ties.save`, doce años de alguien que habla, elige a quién ver y recibe visitas.
 
 **Siguiente.** Parte 3 de la entrega. Pendiente: las palabras de cada edad y las bodas entre amigos.
+## El pan, la cerveza y los brazos entran en las partidas nuevas (2026-12-28, rama `claude/trusting-thompson-k0l9aw`)
+
+**Decisión de Diego** (2026-12-28): subir lo que consuelan el pan, la cerveza y el horno, volver a medir, y que desde ahora lo que esta línea
+construya entre en el juego. `goods` y `hands` quedan activas en el juego y en `all`; `--talleres` desaparece. Las partidas guardadas conservan sus capas, sin
+`goods`; solo las guardadas estos días con `--talleres` cambian de historia al cargarse, porque cambian sus datos (el juego lo avisa).
+
+**Cambios.** El consuelo sube de 1, 2 y 2 a 3, 6 y 6 por semana (pan de casa, pan bueno, pan del vecino). El descanso que dan baja de 2, 6 y 3 a 1, 2 y 1 (molino
+de mano, pan del vecino, harina): con el de antes la cosecha pasaba del 111,9 al 114 % de lo que se come, porque quien descansaba trabajaba más el
+campo; sin él se quedaba en 110,8. Ahora es 112,2 contando el grano de la cerveza, como sin productos.
+
+**Medido** (100 semillas de 100 años, el `all` de antes frente al nuevo; las semillas 25-100 no se usaron para elegir):
+
+| Media por isla | Antes | Ahora | Diferencia (± 2 errores) |
+|---|---|---|---|
+| Población a los 100 años | 2 627 | 2 712 | +85 ± 49 |
+| Muertes sin poder pagar | 283 | 268 | −16 ± 14 |
+| Protestas | 52 | 43 | −9 ± 4 |
+| Guerras | 6 | 5 | −1,1 ± 0,7 |
+| Riqueza mediana del hogar | 2 097 | 1 877 | −220 ± 191 |
+| Gini (‰) | 538 | 547 | +9 ± 12 |
+| Muertos en epidemias | 729 | 809 | +80 ± 44 |
+| Alfabetización (‰) | 452 | 498 | +47 ± 34 |
+
+Acaban en continuidad 87 islas (antes 79), hambruna 6 (11), deposición 5 (4), motines 2 (4), guerra civil 0 (2). En las 76 nuevas, 65 (59). El precio: el hogar mediano
+tiene un 10 % menos de moneda (paga pan y cerveza) y mueren un 11 % más en epidemias, más de lo que explica la gente de más: **sin explicar**, a mirar.
+
+**Error arreglado.** Un horno en casa de la persona seguida dejaba un suceso que en las demás casas no existía: seguir a alguien corría los
+números de los sucesos. Ahora se cuenta en todas (`EventKind::Homemade`) y la crónica de la isla lo deja fuera, como los impagos.
+
+**Pruebas.** Las que apagan una capa que `goods` necesita (letras, ecología, economía, descubrimientos) apagan también `goods`; las que guardan islas o huellas de antes, igual, cada una con su
+motivo. `economy.rs` sigue mirando sus tres islas con sus límites, sin productos, y además doce con el `all` de hoy: ahí la cosecha y las amistades entre pueblos
+se miden en promedio (el mismo 112 %), porque de una isla a otra bailan con cada capa. `necessity.rs` mide esa regla sola: junto a los productos salva a menos
+(8 % menos de hambre temprana en 8 islas, 17 % sin ellos). Quien hace hornos para otros no los ve en su página: cada uno sale en la de la casa que lo tiene. Partida congelada nueva: `game_goods.save`.
+
+**Las eras, de una en una** (opción `era_steps`, bit 10 de la segunda palabra, activa en el juego y en `all`). Con pan y cerveza se lee más y la medicina corre más que las
+máquinas: en partidas de 200 años, 3 de 8 islas pasaban de Internet al Horizonte en el mismo día, sin vivir la automatización (llegan al final 8 de 8; sin productos, 7).
+Ahora la isla sube una era cada vez y vive cada una al menos 5 años (`eraYears`); la que ya vivió la recupera al momento. En 16 islas ninguna salta. Sin dados.
+Partida congelada: `game_era_steps.save`. Las partidas guardadas sin la opción se repiten igual.
+
+**Sabido.** Con `--decisiones`, si sigues a quien gobierna nadie reparte los brazos por ti: su pueblo no es el que sería sin tu silla. `charters` (apagada) puede fundar con
+`goods` un pueblo de una sola casilla. Repetir un experimento del Laboratorio sin una capa que `goods` necesita obliga a quitar `goods`.
+
+**Siguiente.** Decidir si `posts` entra también. Luego, las partes 1 y 4 de Propiedad.
+
+## Las historias y el final, en escena (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** El panel de historias y la página de cierre eran solo texto. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Una escena por cada clase de historia** (`apps/bevy/src/seats/tale.rs`, 26). Se ve el día en que pasó: la gente con la edad, el pelo y la ropa de
+  entonces (`people::Kit::on`), la era y la estación de aquel año, y solo quien ya había nacido y no había muerto. Cambian con lo que cuentan los
+  sucesos: el cofre de una guerra lleva lo que se pagó (vacío si fueron 0 monedas), el desastre es crecida, incendio, ceniza, brote o mala cosecha, la casa
+  vuelve a levantarse solo si el pueblo la rehízo, la mesa está vacía si murieron de hambre, hay una tumba por cada hijo y un libro quemado de más por cada saber
+  olvidado. Las historias de una vida ponen a la misma persona dos veces, en el día de abajo y en el de arriba, con la edad de cada uno.
+- **La página de cierre** (`seats/farewell.rs`): «El último día» (la plaza del pueblo mayor: la isla creció, sigue igual, encogió o quedó vacía), «Las
+  épocas» (una casa y un vecino de cada era que la isla vivió) y «Tu gente» (las vidas seguidas: tumba o persona, con los suyos detrás), y después las
+  historias que la página cuenta. «Las épocas» falta si solo hubo una, y «Tu gente» si no se siguió a nadie.
+- **El panel de historias se pulsa**: la fecha de cada historia la pone en escena y se queda en ella. Los botones bajo la escena hacen lo mismo. La
+  puntuación de drama ya no se escribe: no cabía junto al escenario, y el orden de la lista ya la dice.
+- Muebles nuevos: el montón de libros ardiendo (`Thing::Books`, tablillas y rollos en la primera era) y la marea (`Thing::Tide`).
+- Capturas: `--panel historias --escena libros` vive hasta que una isla cuente esa historia; `--panel fin --escena epocas` vive la partida entera
+  (`telling.rs`).
+
+**Decisiones.** Ninguna escena enseña un motivo. Los vecinos de fondo son gente que vivía allí ese día, no testigos que la crónica nombre. La casa y el oficio
+de alguien en un día pasado son los últimos que se le conocen: la simulación no guarda los de antes.
+
+**Visto al hacerlo.** «Rivalidad» no salió en ninguna de cuatro islas de 200 años (semillas 2, 5, 7 y 8): pide que dos personas vivas se tengan las dos por
+debajo de -60. Su escena está hecha y probada con dos vecinos puestos a mano. «Una sangre, varios tronos» salió en una de las cuatro.
+
+**Medido.** Buscar las historias de una isla de 200 años cuesta de 55 a 75 ms, así que el escenario las busca una vez por semana y no cada día.
 
 ## Infancia: aprender, acompañar al trabajo y el primer oficio (2026-12-28)
 

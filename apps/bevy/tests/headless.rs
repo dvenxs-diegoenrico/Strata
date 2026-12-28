@@ -1123,7 +1123,7 @@ fn a_death_shows_the_farewell_first() {
 fn without_the_layer_the_clock_is_as_before() {
     // An island where the followed life is asked old cards and outlives these three years: a death
     // would stop the days too, with its farewell.
-    let mut app = app(2);
+    let mut app = app(1);
     app.update();
     let id = strata_bevy::sim::first_adult(app.world().resource::<Sim>().world()).unwrap();
     let mut sim = app.world_mut().resource_mut::<Sim>();
@@ -1170,7 +1170,7 @@ fn new_games_keep_the_setting_and_a_loaded_one_its_own() {
 }
 
 #[test]
-fn gobierno_turns_on_both_layers() {
+fn gobierno_turns_on_posts() {
     let govern = Extras {
         govern: true,
         ..default()
@@ -1183,10 +1183,10 @@ fn gobierno_turns_on_both_layers() {
     assert_eq!(on(&sim), (true, true));
     assert!(!sim.world().campaign().unwrap().choices_enabled());
     let plain = Sim::new(3);
-    assert_eq!(on(&plain), (false, false));
+    assert_eq!(on(&plain), (true, false));
     let saved = strata_sim::replay::encode(plain.world());
     sim.replace(strata_sim::replay::restore(&saved).unwrap());
-    assert_eq!(on(&sim), (false, false), "a loaded game keeps its own");
+    assert_eq!(on(&sim), (true, false), "a loaded game keeps its own");
     sim.start(8, Difficulty::Gentle);
     assert_eq!(on(&sim), (true, true), "a new one has them again");
 }

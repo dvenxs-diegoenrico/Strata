@@ -79,7 +79,7 @@ fn tool(rule: &str) -> &'static str {
         "traits" => "tool_hammer",
         "careers" | "offices" => "building_workshop",
         "land" => "tool_hoe",
-        "discoveries" | "later_eras" => "building_school",
+        "discoveries" | "later_eras" | "era_steps" => "building_school",
         "letters" => "tool_ledger",
         "treasury" | "mint" | "indexation" => "prop_crate",
         "posito" => "building_granary",

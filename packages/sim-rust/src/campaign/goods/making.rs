@@ -380,13 +380,13 @@ impl Campaign {
             .expect("a home with people");
         let thing = work.thing.name();
         let first = work.thing == Thing::Oven && self.goods.homes.first_told[work.town].is_none();
-        // One home's oven is that home's affair, unless somebody is living that life.
-        let watched = self
-            .followed
-            .is_some_and(|id| self.lives[id].household == work.home);
-        if !first && !watched {
-            return;
-        }
+        // Told of every home alike, so that following somebody changes nothing; but only the first of a
+        // town is the island's news.
+        let kind = if first {
+            EventKind::Goods
+        } else {
+            EventKind::Homemade
+        };
         let text = match (first, own) {
             (true, true) => format!("El primer horno de {town}: {name} lo levanta en su casa."),
             (true, false) => format!(
@@ -409,13 +409,7 @@ impl Campaign {
         } else {
             vec![builder, head]
         };
-        let told = self.event_add(
-            EventKind::Goods,
-            Some(work.town),
-            &actors,
-            cause,
-            text.clone(),
-        );
+        let told = self.event_add(kind, Some(work.town), &actors, cause, text.clone());
         if first {
             self.goods.homes.first_told[work.town] = Some(told);
             world.log(text);

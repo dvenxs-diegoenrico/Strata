@@ -251,7 +251,12 @@ fn another_town_starts_a_clean_draft() {
 
 #[test]
 fn without_the_layer_the_panel_is_unchanged() {
-    let plain = world(CampaignOptions::GAME, 6);
+    let options = CampaignOptions {
+        hands: false,
+        goods: false,
+        ..CampaignOptions::GAME
+    };
+    let plain = world(options, 6);
     let mut view = View::new(Kind::Government, 0);
     let sheet = view.sheet(&plain);
     assert_eq!(button(&sheet, "Quién lleva qué"), None);

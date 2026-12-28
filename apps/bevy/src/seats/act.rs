@@ -1,6 +1,6 @@
 //! What can be on the stage: a scene of the life that is followed, of the
-//! family it plays for, or of the town that is ruled.
-use super::{life, line, rule};
+//! family it plays for, of the town that is ruled, of a story the island tells or of the last day.
+use super::{farewell, life, line, rule, tale};
 
 /// Who the stage is about.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -11,6 +11,10 @@ pub enum Seat {
     Line(usize),
     /// The town whose government is looked at.
     Town(usize),
+    /// The stories of this page of the panel.
+    Tales(usize),
+    /// The island on the last day of the game.
+    End,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -18,6 +22,9 @@ pub enum Act {
     Life(life::Scene),
     Line(line::Scene),
     Rule(rule::Scene),
+    /// A story, and the number that tells it from the others (`strata_panels::stories::number`).
+    Tale(tale::Scene, usize),
+    End(farewell::Scene),
 }
 
 impl From<life::Scene> for Act {
@@ -45,15 +52,19 @@ impl Act {
             Self::Life(scene) => scene.title(),
             Self::Line(scene) => scene.title(),
             Self::Rule(scene) => scene.title(),
+            Self::Tale(scene, _) => scene.title(),
+            Self::End(scene) => scene.title(),
         }
     }
 
-    /// The scene with this name on the command line (`--escena`), of a life, a family or a
-    /// government.
+    /// The scene with this name on the command line (`--escena`), of a life, a family, a
+    /// government, a story or the last day.
     pub fn from_key(key: &str) -> Option<Self> {
         let life = life::Scene::from_key(key).map(Self::Life);
         life.or_else(|| line::Scene::from_key(key).map(Self::Line))
             .or_else(|| rule::Scene::from_key(key).map(Self::Rule))
+            .or_else(|| tale::Scene::from_key(key).map(|scene| Self::Tale(scene, 0)))
+            .or_else(|| farewell::Scene::from_key(key).map(Self::End))
     }
 
     /// Whether it takes the stage as soon as it begins. In a family something happens every
@@ -61,7 +72,7 @@ impl Act {
     pub fn presses(self) -> bool {
         match self {
             Self::Life(scene) => scene != life::Scene::Home,
-            Self::Line(_) => false,
+            Self::Line(_) | Self::Tale(..) | Self::End(_) => false,
             Self::Rule(scene) => scene.presses(),
         }
     }

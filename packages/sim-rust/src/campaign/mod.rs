@@ -93,7 +93,7 @@ pub use credit::{BankView, Claims, CreditTotals, Lender, Loan, Purpose, TownCred
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
 pub use discoveries::{
-    era_ids, era_reachable, technique_ids, DiscoveryTotals, Effects as DiscoveryEffects,
+    era_ids, era_label, era_reachable, technique_ids, DiscoveryTotals, Effects as DiscoveryEffects,
 };
 pub use discovery_view::FieldProgress;
 pub use diseases::{disease_ids, DiseaseTotals};
@@ -501,6 +501,8 @@ pub enum EventKind {
     Goods,
     /// Someone's character has changed for all to see (`psyche.rs`).
     Feeling,
+    /// A home got its own oven or hand mill: news for those who live there, not for the island.
+    Homemade,
     /// Something two people did that mattered to one of them (`ties.rs`). The place of each kind is
     /// in the digest of a save: the next one goes after this.
     Talk,
@@ -726,6 +728,8 @@ pub struct Campaign {
     necessity_on: bool,
     /// Drive (`drive.rs`): the purse, not comfort, says what people do.
     drive_on: bool,
+    /// Era steps (`discoveries.rs`): no era is skipped.
+    era_steps_on: bool,
     /// Ties (`ties.rs`): whom people visit, and what the followed life does with whom it knows.
     ties: ties::Ties,
     /// Promotions (`careers/promotions.rs`): who gives each seat of a trade, and why.
@@ -956,6 +960,7 @@ impl Campaign {
             moments: moments::Moments::default(),
             necessity_on: false,
             drive_on: false,
+            era_steps_on: false,
             ties: ties::Ties::default(),
             promotions: careers::Promotions::default(),
             surprises_on: false,

@@ -6,7 +6,7 @@
 //! frame and closes, so the look can be checked without sitting at the game (also on a machine
 //! with no screen, via Xvfb). `--pueblo` centres the camera on a town (1 to 5) and `--dias` lets
 //! the world live that many days first, to see another season. `--panel` opens a panel
-//! (cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras or
+//! (cronica, historias, fin, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras or
 //! inspector) over the view before the frame is saved; for `vida` the capture first follows the
 //! island's first adult, `fundar` picks the first site for Puerto and `obras` founds it there. `--menu si`
 //! shows the start menu and `--inicio si` the guide's welcome. Without `--captura` the game opens
@@ -16,10 +16,9 @@
 //! capture's `--panel` also takes `anio`, `momento` and one kind of moment: `ascenso`, `acusacion`,
 //! `gravamen`, `vecino`, `marcharse`, `alzamiento` or `visita`; `gente` shows whom that life knows, and
 //! `gente:charla` after a word with one of them.
-//! `--gobierno` starts games where each town shares out its hands and someone is at the head of each
-//! post (off by default); with it a capture's `--panel` also takes `brazos`.
-//! `--talleres` starts games where flour, bread and beer are made by somebody: homes, neighbours and
-//! then the town's workshops (off by default); with it a capture's `--panel` also takes `talleres`.
+//! `--gobierno` starts games where someone is at the head of each post of a town (off by default).
+//! A capture's `--panel` also takes `brazos` (how a town shares out its hands) and `talleres` (who
+//! makes its flour, bread and beer).
 //! `--mente` starts games where everyone has an inner life (off by default), and the sheet of the life
 //! you follow a tab for it; with it a capture's `--panel` also takes `mente`, and who to look at:
 //! `mente:duelo`, `mente:carga`, `mente:calma` or `mente:recuerdos`.
@@ -51,6 +50,7 @@ use strata_bevy::relief;
 use strata_bevy::seats::{self, SeatsPlugin};
 use strata_bevy::sim::{Sim, SimClock};
 use strata_bevy::sound::{SoundPlugin, SpeakersPlugin};
+use strata_bevy::telling;
 use strata_bevy::touch::TouchPlugin;
 use strata_bevy::until::Until;
 use strata_bevy::wild::WildPlugin;
@@ -125,7 +125,8 @@ struct Capture {
     /// Start loading the saved game, to show the sheet of a load under way.
     load: bool,
     /// Show this scene of the followed life with `--panel vida`, or of the family with
-    /// `--panel linaje` or a town with `--panel gobierno` (`--escena`).
+    /// `--panel linaje` or a town with `--panel gobierno`, a story with `--panel historias` or
+    /// the last day with `--panel fin` (`--escena`).
     scene: Option<seats::Act>,
     /// Show the lab: its questions (0), or an experiment with this many of them (`--laboratorio`).
     lab: Option<LabShot>,
@@ -167,20 +168,12 @@ fn main() -> AppExit {
         args.len() < before
     };
     let (choices, govern) = (given("--decisiones"), given("--gobierno"));
-    let (goods, mind) = (given("--talleres"), given("--mente"));
+    let mind = given("--mente");
     let capture = match capture_from_args(args) {
         Ok(Some(capture)) if (capture.ask.is_some() || capture.cradles) && !choices => {
             eprintln!(
                 "Strata: --panel cuna, anio, momento y las decisiones por su nombre van con --decisiones"
             );
-            std::process::exit(2);
-        }
-        Ok(Some(capture)) if capture.hands && !govern => {
-            eprintln!("Strata: --panel brazos va con --gobierno");
-            std::process::exit(2);
-        }
-        Ok(Some(capture)) if capture.goods && !goods => {
-            eprintln!("Strata: --panel talleres va con --talleres");
             std::process::exit(2);
         }
         Ok(Some(capture)) if capture.mind.is_some() && !mind => {
@@ -211,7 +204,6 @@ fn main() -> AppExit {
             title: capture.is_none(),
             choices,
             govern,
-            goods,
             mind,
             ..default()
         },
@@ -327,6 +319,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                 target.panel = Some(match value.as_str() {
                     "cronica" => Kind::Chronicle,
                     "historias" => Kind::Stories,
+                    "fin" => Kind::Ending,
                     "linaje" => Kind::Lineage,
                     "censo" => Kind::Census,
                     "gobierno" => Kind::Government,
@@ -426,7 +419,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.scene = Some(
                     seats::Act::from_key(&value)
-                        .ok_or("--escena: casa, campo, boda… de una vida; ladera, retrato, casas… de una familia; sala, calle, granero… de un pueblo (seats::*::Scene::key)")?,
+                        .ok_or("--escena: casa, campo, boda… de una vida; ladera, retrato, casas… de una familia; sala, calle, granero… de un pueblo; dinastia, traicion, libros… de una historia; ultimo-dia, epocas, gente… del final (seats::*::Scene::key)")?,
                 );
             }
             "--obra" | "--desgaste" => {
@@ -524,7 +517,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--decisiones] [--gobierno] [--talleres] [--mente] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
+                    "opciones: [--decisiones] [--gobierno] [--mente] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
                 )
             }
         }
@@ -650,6 +643,19 @@ fn capture_frame(
     }
     if let Some(scene) = capture.scene.take() {
         stage.only = Some(scene);
+    }
+    // These live on to where there is something to tell.
+    if matches!(capture.panel, Some(Kind::Stories | Kind::Ending)) {
+        if *frame < FOUND_FRAME {
+            return;
+        }
+        if capture.panel == Some(Kind::Ending) {
+            telling::finish(&mut sim);
+        } else if let Some(seats::Act::Tale(scene, _)) = stage.only {
+            if !telling::seek(&mut sim, scene) {
+                eprintln!("ninguna isla cuenta esa historia");
+            }
+        }
     }
     // It may take another island, which the first frames can't build yet.
     if *frame == FOUND_FRAME {
