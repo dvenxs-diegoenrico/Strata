@@ -197,6 +197,16 @@ impl Campaign {
         }
     }
 
+    #[cfg(test)]
+    pub(crate) fn letters_teach(&mut self, person: usize, reads: bool) {
+        let readers = &mut self.discovery.as_mut().unwrap().literacy.readers;
+        if reads {
+            readers.insert(person);
+        } else {
+            readers.remove(&person);
+        }
+    }
+
     /// Whether a person reads (always false without the letters ladder).
     pub fn reads(&self, person: usize) -> bool {
         self.discovery

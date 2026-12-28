@@ -13,12 +13,12 @@ pub struct Stakes {
 }
 
 /// What residents answered to each kind, in the order of its card; the fourth is for those who took no
-/// side in a rising.
-pub type Answers = [[u32; 4]; MomentKind::ALL.len()];
+/// side in a rising. A place for every kind: children's come through the same door.
+pub type Answers = [[u32; 4]; MomentKind::COUNT];
 
 impl Campaign {
-    /// What residents answered so far, by `MomentKind`. Counted for suspicion, a hungry neighbour and
-    /// a rising, which come to everyone through the same door; 0 for the others.
+    /// What residents answered so far, by `MomentKind`. Counted for suspicion, a hungry neighbour,
+    /// a rising and the surprises of childhood, which come to everyone through the same door; 0 for the others.
     pub fn resident_answers(&self) -> &Answers {
         &self.moments.residents
     }
