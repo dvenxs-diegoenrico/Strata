@@ -229,13 +229,16 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   candidate)` is the one judgement (no dice; the inner life plugs into `views`). A better candidate passed over is a `Career` event the
   rise points at. With `choices` the followed life gives the seats it leads and takes or turns down its own (`moments/promotion.rs`,
   `MomentKind::Promotion`; kinds past the second are delegated with tag 217). **Off in the game and out of `all`.**
-- Childhood (`campaign/childhood.rs` + `childhood/play.rs`, `data/people/childhood.json`, option `childhood`, second flag word, bit 8,
+- Childhood (`campaign/childhood.rs` + `childhood/{play,upbringing}.rs`, `data/people/childhood.json`, option `childhood`, second flag word, bit 8,
   command tags 220-221, stream `campaign.childhood`, needs choices, careers and letters): `World::cradles(town)` lists the homes that
   expect a child; `expect(mother)` empties the seat until that birth and gives it to the newborn; when someone followed dies under 16,
   `carry_on` goes on as the family's next child, here already or born within `waitDays`, else the youngest relative, else the town's
   next birth (`World::expecting` says whom it waits for). Children play with someone near their age: friends, and fights. The chronicle
-  tells a friendship once. Upbringing shaping temperament belongs to `psyche`. **Off in the game and out of `all`**; the game starts with it
-  under `--decisiones`. Panel: `packages/panels/src/cradle.rs`, capture `--panel cuna`.
+  tells a friendship once. Weeks of learning before 12 multiply the chance of reading that school and home give (`schooled`); some weeks of
+  chores from 8 on are spent at a parent's work (leaning «Acompañar al trabajo», `atWork` in `years.json`) and are a head start in that trade
+  (`head_start`). At 16 the followed life chooses its first trade (`moments/trade.rs`, `MomentKind::FirstTrade`: once a life, never delegated):
+  it already holds the one character took, and the answer changes it. Upbringing shaping temperament belongs to `psyche`. **Off in the game and out of `all`**; the game starts with it
+  under `--decisiones`. Panel: `packages/panels/src/cradle.rs`, captures `--panel cuna` and `--panel oficio`.
 - Flour, bread and beer (`campaign/goods.rs` + `goods/{making,homes,lending,houses,neighbours,workshops,orders,view}.rs`,
   `data/world/goods_rules.json`, option `goods`, second flag word, bit 4, command tags 218-219, event `Goods`; turns on `hands`,
   `careers`, `discoveries`, `letters`, `ecology` and `economy`): nobody has an oven at the founding and every home boils its grain, which

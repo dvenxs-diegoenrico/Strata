@@ -18,6 +18,25 @@ pub(super) struct Rules {
     pub matches: Match,
     pub seat: SeatCard,
     pub offer: OfferCard,
+    pub first_trade: TradeCard,
+}
+
+/// Choosing a first trade: each option says its trade, who would teach it and how many live by it.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct TradeCard {
+    pub situation: String,
+    pub trade: String,
+    pub teacher: String,
+    pub nobody: String,
+    /// Added when they went along to work as a child.
+    pub practised: String,
+    /// Why the trade of the home, or another one, cannot be chosen.
+    pub same_home: String,
+    pub no_room: String,
+    pub no_home: String,
+    pub no_other: String,
+    pub options: [Choice; 3],
 }
 
 /// Giving a seat: `rival` is added when someone else could have it, `nobody` says why not.
@@ -122,7 +141,8 @@ pub(super) fn rules() -> &'static Rules {
         let cards = (rules.temptation.options.iter())
             .chain(&matches.options)
             .chain(&rules.seat.options)
-            .chain(&rules.offer.options);
+            .chain(&rules.offer.options)
+            .chain(&rules.first_trade.options);
         for choice in cards {
             assert!(choice.gut.index < 7);
             choice.value();

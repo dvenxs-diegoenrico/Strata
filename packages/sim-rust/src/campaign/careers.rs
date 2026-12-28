@@ -470,7 +470,7 @@ impl Campaign {
 
     /// The track whose values and temperament fit this person best, plus a little noise. Without
     /// the land layer the score is the plain weighted sum it always was, so old games replay.
-    fn best_track(
+    pub(super) fn best_track(
         life: &Life,
         noise: &[u32],
         skip: Option<usize>,
@@ -537,7 +537,7 @@ impl Campaign {
         Some(self.gate_failures(world, person, job, target, &group))
     }
 
-    fn group(&self, world: &World, town: usize, track: u8) -> Vec<(usize, Job)> {
+    pub(super) fn group(&self, world: &World, town: usize, track: u8) -> Vec<(usize, Job)> {
         self.jobs
             .iter()
             .filter(|(&id, job)| job.track == track && world.people[id].town == town)
@@ -575,6 +575,14 @@ impl Campaign {
                 "Habilidad {} (tiene {})",
                 rung.min_skill, job.skill
             ));
+        }
+        // Practice from childhood could be enough to rise the very day a trade is begun.
+        if self.childhood_enabled()
+            && job.rank == 1
+            && job.since == self.day
+            && self.day > DAYS_PER_MONTH
+        {
+            missing.push("Un mes en el oficio".to_owned());
         }
         let coins = self.homes[self.lives[person].household].coins;
         if coins < rung.min_capital {
@@ -763,6 +771,7 @@ impl Campaign {
                     && world.people[*id].age(world.month) < rules.retire_age
             })
             .collect();
+        let mut asked = None;
         for id in enrolling {
             let noise: Vec<u32> = {
                 let rng = world.rng.stream("campaign.careers").expect("career stream");
@@ -780,7 +789,7 @@ impl Campaign {
                 // Founders arrive with the experience their years would have given them.
                 (age.saturating_sub(rules.entry_age) * 12 + noise[0]).min(800) as u16
             } else {
-                noise[0] as u16
+                noise[0] as u16 + self.head_start(id, track)
             };
             self.jobs.insert(
                 id,
@@ -791,6 +800,22 @@ impl Campaign {
                     since: self.day,
                 },
             );
+            if self.day > DAYS_PER_MONTH && self.asks_first_trade(id) {
+                asked = Some((id, noise));
+            } else {
+                self.end_childhood(id);
+            }
+        }
+        // Asked once everyone has a trade, so the card offers no seat somebody has just taken.
+        if let Some((id, noise)) = asked {
+            let town = world.people[id].town;
+            let shares = self.terrain_shares(town);
+            let mut closed = self.closed_tracks(adults[town], &members[town], total);
+            for (shut, track) in closed.iter_mut().zip(&rules.tracks) {
+                let lives_off = track.terrain.iter().zip(shares);
+                *shut |= track.terrain != [0; 5] && lives_off.map(|(w, s)| w * s).sum::<u32>() == 0;
+            }
+            self.ask_first_trade(world, id, &noise, shares, closed);
         }
         // Promotions: every town and track fills its free seats from the rank below,
         // best skill first, top ranks first. They change ranks only, so one roster serves all.

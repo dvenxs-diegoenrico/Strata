@@ -239,7 +239,9 @@ impl Campaign {
                 self.neighbour(&world.people, &by_town[town], id, activity, decision_rng);
             // A planned week comes after what character would have done has thrown its dice, so
             // nobody else's change.
-            if let Some(planned) = self.planned(world, id, pending.is_some()) {
+            let mut at_work = false;
+            if let Some((planned, along)) = self.planned(world, id, pending.is_some()) {
+                at_work = along;
                 if planned == Activity::Quarrel {
                     target = self.rival(world, id);
                 } else if planned != activity {
@@ -322,10 +324,13 @@ impl Campaign {
                 decision_cause = Some(event);
                 news.push(text);
             }
-            if activity == Activity::Play && self.childhood_enabled() {
+            if self.childhood_enabled() {
                 let rng = world.rng.stream("campaign.childhood");
                 let rng = rng.expect("childhood stream");
-                self.play(&world.people, rng, id, &by_town[town]);
+                if activity == Activity::Play {
+                    self.play(&world.people, rng, id, &by_town[town]);
+                }
+                self.grow_up(&world.people, rng, id, at_work);
             }
             if let Some(peer) = target.filter(|_| effect_applied) {
                 let (old, now) = change_opinion(&mut self.lives[peer].opinions, id, verb.opinion);
@@ -620,6 +625,7 @@ impl Campaign {
         self.pending.remove(&id);
         self.strained.remove(&id);
         self.drop_job_on_death(id);
+        self.end_childhood(id);
         let death = self.event_add(
             EventKind::Death,
             Some(town),

@@ -12,6 +12,8 @@ pub(super) struct Rules {
     pub small_child: SmallChild,
     pub least_free_weeks: u32,
     pub no_wage: String,
+    /// What learning gives a child who does not read yet (childhood layer).
+    pub learning_gives: String,
     pub rival_opinion: i8,
     pub most_events: usize,
     pub leanings: [Leaning; LEANINGS],
@@ -38,12 +40,15 @@ pub(super) struct SmallChild {
 }
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct Leaning {
     /// What the data calls it; the save keeps the position in the list.
     #[serde(rename = "id")]
     _id: String,
     activity: String,
+    /// Its weeks are spent at a parent's work (`childhood/upbringing.rs`).
+    #[serde(default)]
+    pub at_work: bool,
     pub weeks: u32,
     pub label: String,
     pub gives: String,
@@ -99,7 +104,7 @@ impl Rules {
             let before = &self.leanings[..index];
             if before
                 .iter()
-                .any(|other| other.activity == leaning.activity)
+                .any(|other| other.activity == leaning.activity && other.at_work == leaning.at_work)
             {
                 return Some("two leanings share an activity");
             }

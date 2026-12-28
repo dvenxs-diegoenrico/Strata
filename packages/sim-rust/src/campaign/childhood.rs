@@ -1,14 +1,16 @@
 //! Childhood (`data/people/childhood.json`, option `childhood`): a followed life can begin at
 //! birth. The seat waits for a home's child, passes to it when it is born, and when someone small
 //! dies goes on as the family's next child, or as whoever is left. Who children play with is in
-//! `childhood/play.rs`.
+//! `childhood/play.rs`,
+//! and what growing up leaves for later in `childhood/upbringing.rs`.
 use super::lineage::Relation;
 use super::*;
 use serde::Deserialize;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 mod play;
+mod upbringing;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -24,6 +26,13 @@ struct Rules {
     fight_limit: i32,
     fight_opinion: i8,
     wait_days: u32,
+    learn_from_age: u32,
+    read_permille_per_week: u64,
+    read_limit: u64,
+    along_from_age: u32,
+    along_permille: u32,
+    along_skill: u16,
+    along_skill_limit: u16,
 }
 
 fn rules() -> &'static Rules {
@@ -35,6 +44,7 @@ fn rules() -> &'static Rules {
         assert!(rules.note.len() < 2_000 && rules.from_age <= rules.to_age);
         assert!(rules.opinion > 0 && rules.fight_opinion < 0 && rules.familiar_percent <= 100);
         assert!((0..=1_000).contains(&rules.fight_limit) && rules.fight_per_point >= 0);
+        assert!(rules.along_permille <= 1_000 && rules.along_from_age < lineage::adult_age());
         rules
     })
 }
@@ -69,6 +79,7 @@ pub(super) struct Childhood {
     expecting: Option<Expecting>,
     /// Pairs whose friendship, and whose rivalry, the chronicle has told.
     told: [BTreeSet<[usize; 2]>; 2],
+    upbringing: upbringing::Upbringing,
 }
 
 impl Campaign {

@@ -18,6 +18,7 @@ mod rules;
 #[cfg(test)]
 mod tests;
 mod theft;
+mod trade;
 use self::rules::{rules, Choice};
 
 pub(super) use theft::STEAL;
@@ -29,10 +30,18 @@ pub enum MomentKind {
     Match,
     /// A free seat of a trade (option `promotions`): to give, or to take.
     Promotion,
+    /// The first trade of someone who comes of age (option `childhood`). It happens once in a life,
+    /// so it is never left to character for good and no save keeps its position.
+    FirstTrade,
 }
 
 impl MomentKind {
-    pub const ALL: [Self; 3] = [Self::Temptation, Self::Match, Self::Promotion];
+    pub const ALL: [Self; 4] = [
+        Self::Temptation,
+        Self::Match,
+        Self::Promotion,
+        Self::FirstTrade,
+    ];
 }
 
 /// Decisions of the followed life, and how many owners were warned by anyone.
@@ -41,6 +50,7 @@ pub struct ChoiceTotals {
     pub temptations: u32,
     pub matches: u32,
     pub promotions: u32,
+    pub trades: u32,
     pub warned: u32,
     /// Weeks given to a leaning in the years closed so far, and those nothing came of.
     pub planned_weeks: u32,
@@ -65,6 +75,13 @@ enum About {
         next: Option<usize>,
         passed: Option<usize>,
     },
+    /// The trades beside the usual one, and the skill anybody would begin with.
+    Trade {
+        taken: usize,
+        home: Option<usize>,
+        other: Option<usize>,
+        skill: u16,
+    },
 }
 
 /// Printing a game must not tell the player what no card does: whether the watch will notice.
@@ -87,6 +104,18 @@ impl std::fmt::Debug for About {
                 .field("seat", seat)
                 .field("next", next)
                 .field("passed", passed)
+                .finish(),
+            Self::Trade {
+                taken,
+                home,
+                other,
+                skill,
+            } => f
+                .debug_struct("Trade")
+                .field("taken", taken)
+                .field("home", home)
+                .field("other", other)
+                .field("skill", skill)
                 .finish(),
         }
     }
@@ -116,6 +145,7 @@ impl Moment {
             About::Theft { .. } => MomentKind::Temptation,
             About::Match { .. } => MomentKind::Match,
             About::Seat { .. } | About::Offer { .. } => MomentKind::Promotion,
+            About::Trade { .. } => MomentKind::FirstTrade,
         }
     }
 }
@@ -191,6 +221,7 @@ impl Campaign {
                 About::Offer { seat, next, .. } => {
                     self.seat_waits(world, seat, moment.person, next)
                 }
+                About::Trade { taken, .. } => self.trade_waits(moment.person, taken),
             }
     }
 
@@ -218,6 +249,12 @@ impl Campaign {
             About::Offer { seat, next, passed } => {
                 self.act_offer(world, moment.person, seat, [next, passed], option);
             }
+            About::Trade {
+                home, other, skill, ..
+            } => {
+                let track = [None, home, other][option];
+                self.act_trade(world, moment.person, track, skill, chosen);
+            }
         }
     }
 
@@ -232,6 +269,9 @@ impl Campaign {
             if self.stands(world, &moment) {
                 self.act(world, &moment, moment.usual, false);
             } else {
+                if moment.kind() == MomentKind::FirstTrade {
+                    self.end_childhood(moment.person);
+                }
                 self.withdraw(world, &moment);
             }
         }
@@ -244,6 +284,9 @@ impl Campaign {
             About::Match { other } => self.match_face(world, person, other),
             About::Seat { seat, best, other } => self.seat_face(world, person, seat, best, other),
             About::Offer { seat, next, .. } => self.offer_face(world, person, seat, next),
+            About::Trade {
+                home, other, skill, ..
+            } => self.trade_face(world, person, home, other, skill),
         }
     }
 
@@ -346,6 +389,9 @@ impl Campaign {
         self.room_for_order()?;
         if !self.has_seat(person) || world.people[person].died.is_some() {
             return Err("No llevas la vida de esta persona.");
+        }
+        if kind == MomentKind::FirstTrade {
+            return Err("Eso solo se elige una vez.");
         }
         if self.delegated(kind) == on {
             return Err("Ya se decide así.");

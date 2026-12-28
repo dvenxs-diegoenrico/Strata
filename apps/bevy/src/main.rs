@@ -145,6 +145,8 @@ enum Ask {
     Year,
     Moment,
     Promotion,
+    /// A first trade, after a childhood beside a parent at work (`--panel oficio`, `--decisiones`).
+    Trade,
 }
 
 fn main() -> AppExit {
@@ -293,6 +295,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "anio" => Some(Ask::Year),
                     "momento" => Some(Ask::Moment),
                     "ascenso" => Some(Ask::Promotion),
+                    "oficio" => Some(Ask::Trade),
                     _ => None,
                 };
                 if target.ask.is_some() {
@@ -331,7 +334,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "inspector" => Kind::Inspector,
                     _ => {
                         return Err(
-                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, cuna, anio o momento",
+                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, cuna, oficio, anio, ascenso o momento",
                         )
                     }
                 });
@@ -701,6 +704,9 @@ fn capture_frame(
 /// Follows the island's first adult through planned years until they are asked `ask`. The game then
 /// stops the days and opens the sheet on its own, as it does for a player.
 fn live_until(sim: &mut Sim, ask: Ask) {
+    if ask == Ask::Trade {
+        return live_childhood(sim);
+    }
     let Some(id) = first_adult(sim.world()) else {
         return;
     };
@@ -714,6 +720,38 @@ fn live_until(sim: &mut Sim, ask: Ask) {
         }
     }
     live_as(sim, ask, id);
+}
+
+/// Follows a child of eight who goes along to a parent's work every year, until they choose a trade.
+fn live_childhood(sim: &mut Sim) {
+    for _ in 0..30 * 12 {
+        let world = sim.world();
+        let child = world.residents(0).find(|&id| {
+            world.person(id).age(world.month()) == 8 && world.trade_at_home(id).is_some()
+        });
+        let Some(id) = child else {
+            sim.skip_days(28);
+            continue;
+        };
+        let _ = Command::Follow(id).run(sim.world_mut());
+        while sim.world().alive(id) {
+            let world = sim.world();
+            if world.moment_kind(id) == Some(strata_sim::campaign::MomentKind::FirstTrade) {
+                return;
+            }
+            if world.moment(id).is_some() {
+                let _ = Command::Answer(id, None).run(sim.world_mut());
+            } else if world.year_due(id) {
+                let page = world.year_page(id);
+                let along = page.and_then(|page| page.options.last().map(|option| option.index));
+                let picks = along.map_or(0, |index| 1 << index);
+                if Command::Year(id, picks).run(sim.world_mut()).is_err() {
+                    let _ = Command::Year(id, 0).run(sim.world_mut());
+                }
+            }
+            sim.skip_days(1);
+        }
+    }
 }
 
 /// The first of those who rank highest in their trade, with years ahead.

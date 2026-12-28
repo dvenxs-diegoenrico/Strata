@@ -9,7 +9,7 @@ pub const NO_DAYS: &str = "No te quedan días.";
 pub struct LeaningOption {
     pub index: usize,
     pub label: &'static str,
-    pub gives: &'static str,
+    pub gives: String,
     /// What it takes besides the days; empty when nothing.
     pub costs: String,
     pub days: u32,
@@ -71,6 +71,7 @@ impl Campaign {
         }
         let age = resident.age(world.month);
         let stage = life().stage(age);
+        let work = world.trade_of_home(self, person);
         let left = self.weeks_left(year);
         // A healer is paid whatever they do with the week (`feed`).
         let earns = life().stages[stage].work_permille > 0 && !self.lives[person].practitioner;
@@ -78,7 +79,7 @@ impl Campaign {
             .leanings
             .iter()
             .enumerate()
-            .filter(|(_, leaning)| verbs()[leaning.activity() as usize].allows(stage))
+            .filter(|(_, leaning)| self.offered(world, person, leaning))
             .map(|(index, leaning)| {
                 let unpaid = (earns && !leaning.activity().works()).then_some(&*rules().no_wage);
                 let costs = [
@@ -88,7 +89,20 @@ impl Campaign {
                 LeaningOption {
                     index,
                     label: &leaning.label,
-                    gives: &leaning.gives,
+                    gives: match work.filter(|_| leaning.at_work) {
+                        Some((parent, track)) => format!(
+                            "{} con {} ({})",
+                            leaning.gives,
+                            world.people[parent].name(parent),
+                            track_name(track)
+                        ),
+                        None if leaning.activity() == Activity::Learn
+                            && self.learning_counts(world, person) =>
+                        {
+                            rules().learning_gives.clone()
+                        }
+                        None => leaning.gives.clone(),
+                    },
                     costs: costs.into_iter().flatten().collect::<Vec<_>>().join(", "),
                     days: leaning.weeks * DAYS_PER_WEEK,
                     chosen: year.chosen[index],
@@ -97,7 +111,7 @@ impl Campaign {
                     blocked: if year.chosen[index] {
                         None
                     } else {
-                        self.out_of_reach(world, person, leaning.activity())
+                        self.out_of_reach(world, person, leaning)
                             .or((leaning.weeks > left).then_some(NO_DAYS))
                     },
                 }

@@ -322,26 +322,47 @@ fn write_save_fixtures() {
         replay::encode(&world)
     }));
     worlds.push(("game_childhood", {
-        // Born into a home of the island, and born again each time that life ends, saved in year 11:
-        // both orders of the cradle are in the file.
+        // Born into a home of the island, and born again each time that life ends small, until one
+        // grows up beside a parent at work and chooses a first trade: every order of childhood is
+        // in the file.
         let options = CampaignOptions {
             childhood: true,
             choices: true,
             ..CampaignOptions::GAME
         };
-        let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, options);
-        for _ in 0..10 * DAYS + 100 {
-            let lost = world
-                .campaign()
-                .and_then(|campaign| campaign.followed())
-                .is_none_or(|id| !world.alive(id));
-            if lost && world.expecting().is_none() && world.carry_on().is_err() {
-                if let Some(cradle) = world.cradles(0).first() {
-                    world.expect(cradle.mother).unwrap();
+        let mut world = World::new_seeded_campaign(9, 1_100, Difficulty::Gentle, options);
+        let (mut carried, mut chose) = (false, false);
+        for _ in 0..60 * DAYS {
+            let followed = world.campaign().and_then(|campaign| campaign.followed());
+            match followed.filter(|&id| world.alive(id)) {
+                Some(id) => {
+                    if world.year_due(id) {
+                        let page = world.year_page(id).unwrap();
+                        let along = page.options.last().map_or(0, |option| 1 << option.index);
+                        if world.plan_year(id, along).is_err() {
+                            world.begin_year(id).unwrap();
+                        }
+                    }
+                    if world.moment_kind(id) == Some(MomentKind::FirstTrade) {
+                        world.answer(id, Some(2)).unwrap();
+                        chose = true;
+                    }
                 }
+                None if world.expecting().is_some() => {}
+                None => {
+                    if world.carry_on().is_ok() {
+                        carried = true;
+                    } else if let Some(cradle) = world.cradles(0).first() {
+                        world.expect(cradle.mother).unwrap();
+                    }
+                }
+            }
+            if chose {
+                break;
             }
             world.advance_day();
         }
+        assert!(carried && chose, "another seed is needed");
         replay::encode(&world)
     }));
     worlds.push((
