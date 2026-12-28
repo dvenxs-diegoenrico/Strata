@@ -87,6 +87,9 @@ struct BankRules {
     solvency_permille: u64,
     closed_months: u32,
     run_unrest: u32,
+    /// The wealth levy, riots and the town's sense of inequality count deposits as the
+    /// household's, and take from them when the purse falls short.
+    deposits_seen: bool,
 }
 
 #[derive(Deserialize)]

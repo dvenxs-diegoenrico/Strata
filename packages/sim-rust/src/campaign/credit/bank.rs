@@ -68,6 +68,33 @@ impl Campaign {
         self.circulating_coins() - self.bank_coin() + deposits
     }
 
+    /// What a household has for the levy, a riot and the town's sense of who is rich: its
+    /// purse, and its savings where the rules see them. The purse alone without banks.
+    pub(in super::super) fn means(&self, home: usize) -> u64 {
+        let coins = self.homes[home].coins;
+        if self.lending.deposits.is_empty() || !rules().bank.deposits_seen {
+            return coins;
+        }
+        coins + self.household_deposit(home)
+    }
+
+    /// Takes `amount` coins from a household for the levy or a riot, drawing on its savings
+    /// when the purse falls short; the caller moves them on. Returns what was taken: all of it
+    /// unless a bank could not pay (which marks it for a run).
+    pub(in super::super) fn charge(&mut self, home: usize, amount: u64) -> u64 {
+        if self.lending.deposits.is_empty() || !rules().bank.deposits_seen {
+            self.homes[home].coins -= amount;
+            return amount;
+        }
+        let short = amount.saturating_sub(self.homes[home].coins);
+        if short > 0 {
+            self.withdraw_savings(home, short);
+        }
+        let taken = amount.min(self.homes[home].coins);
+        self.homes[home].coins -= taken;
+        taken
+    }
+
     pub(super) fn bank_open(&self, town: usize) -> bool {
         self.lending.on && self.stage(town).bank && self.day >= self.lending.bank_closed[town]
     }

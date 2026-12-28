@@ -734,3 +734,34 @@ fn savings_in_the_bank_still_count_as_the_household_s_wealth() {
         "a deposit made the household poorer on paper"
     );
 }
+
+#[test]
+fn the_levy_and_the_crowd_reach_savings_in_the_bank() {
+    let (_world, mut campaign) = settled();
+    assert!(rules().bank.deposits_seen);
+    let (saver, _) = pair(&campaign);
+    campaign.homes[saver].coins = 500_000;
+    let purse_only = campaign.means(saver);
+    banked(&mut campaign, saver, 400_000);
+    assert_eq!(
+        campaign.means(saver),
+        purse_only,
+        "the bank hid the savings"
+    );
+    // A charge larger than the purse draws on the deposit, and no coin is lost on the way.
+    let total = campaign.total_coins();
+    let taken = campaign.charge(saver, 250_000);
+    campaign.treasury[0] += taken;
+    assert_eq!(taken, 250_000);
+    assert_eq!(campaign.homes[saver].coins, 0);
+    assert_eq!(campaign.household_deposit(saver), 250_000);
+    assert_eq!(campaign.total_coins(), total);
+    // A chest that cannot pay hands over what it has, and the bank is marked for a run.
+    campaign.lending.bank_vault[0] -= 249_000;
+    campaign.markets[0].firm += 249_000;
+    let taken = campaign.charge(saver, 100_000);
+    campaign.treasury[0] += taken;
+    assert_eq!(taken, 1_000);
+    assert!(campaign.lending.bank_short[0]);
+    assert_eq!(campaign.total_coins(), total);
+}
