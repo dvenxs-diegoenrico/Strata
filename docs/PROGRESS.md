@@ -36,6 +36,9 @@ pelea. Misma capa `childhood`, **apagada en el juego y fuera de `all`**.
 La partida congelada `game_childhood.save`, que solo existe en esta rama, se ha escrito de nuevo: cambian las órdenes (main ocupó 218 y
 219 con los talleres) y las reglas de la infancia.
 
+**Comprobado.** 881 pruebas de simulación, paneles y herramientas; el informe de 100 años con las reglas del juego sale igual que en main.
+En partidas con la capa, lo que planea quien lleva una vida mueve los dados de `campaign.childhood` de los demás niños (ya pasaba al jugar).
+
 **Pendiente:** las cinco sorpresas (después de la rama de sorpresas), nacer desde el menú de inicio y las 24 islas antes de encenderla.
 
 ## Infancia: nacer y jugar (2026-12-28)
