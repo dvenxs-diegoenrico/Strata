@@ -1,6 +1,7 @@
 //! The data of the moments (`data/people/moments.json`, and `surprises.json` for the kinds of
 //! option `surprises`).
 use super::super::rules::VALUES;
+use super::super::Risk;
 use serde::Deserialize;
 use std::sync::OnceLock;
 
@@ -19,6 +20,19 @@ pub(super) struct Rules {
     pub matches: Match,
     pub seat: SeatCard,
     pub offer: OfferCard,
+}
+
+impl Rules {
+    /// The band a chance of being found out, in permille, is shown as.
+    pub(super) fn risk(&self, chance: u64) -> Risk {
+        if chance < self.medium_risk_from {
+            Risk::Low
+        } else if chance < self.high_risk_from {
+            Risk::Medium
+        } else {
+            Risk::High
+        }
+    }
 }
 
 /// Giving a seat: `rival` is added when someone else could have it, `nobody` says why not.
@@ -122,6 +136,16 @@ fn check(options: &[Choice]) {
 pub(super) struct Surprises {
     note: String,
     pub accusation: Accusation,
+    pub levy: Levy,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct Levy {
+    /// How long an answer stands, from the day it was asked.
+    pub answer_days: u32,
+    pub situation: String,
+    pub options: [Choice; 2],
 }
 
 #[derive(Deserialize)]
@@ -161,6 +185,7 @@ pub(super) fn surprises() -> &'static Surprises {
         assert!(0 <= accusation.believe_min && accusation.believe_min <= accusation.believe_max);
         assert!(accusation.believe_max <= 1_000);
         check(&accusation.options);
+        check(&rules.levy.options);
         rules
     })
 }

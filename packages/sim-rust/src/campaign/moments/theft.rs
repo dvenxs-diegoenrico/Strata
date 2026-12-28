@@ -136,13 +136,7 @@ impl Campaign {
                 names(&texts.options[WARN].cost),
             ],
             blocked: vec![None; texts.options.len()],
-            risk: if watch < rules().medium_risk_from {
-                Risk::Low
-            } else if watch < rules().high_risk_from {
-                Risk::Medium
-            } else {
-                Risk::High
-            },
+            risk: (STEAL, rules().risk(watch)),
         }
     }
 }

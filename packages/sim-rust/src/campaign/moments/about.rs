@@ -27,10 +27,12 @@ pub(super) enum About {
         taken: u64,
         believed: bool,
     },
+    /// What their home owes the town and could hide.
+    Levy(Levy),
 }
 
-/// Printing a game must not tell the player what no card does: whether the watch will notice, or
-/// the accuser believe them.
+/// Printing a game must not tell the player what no card does: whether the watch will notice, the
+/// accuser believe them, or a hidden levy be found out.
 impl std::fmt::Debug for About {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -56,6 +58,14 @@ impl std::fmt::Debug for About {
                 .field("tale", tale)
                 .field("taken", taken)
                 .finish_non_exhaustive(),
+            Self::Levy(levy) => f
+                .debug_struct("Levy")
+                .field("home", &levy.home)
+                .field("town", &levy.town)
+                .field("due", &levy.due)
+                .field("street", &levy.street)
+                .field("day", &levy.day)
+                .finish_non_exhaustive(),
         }
     }
 }
@@ -75,6 +85,7 @@ impl Moment {
             About::Match { .. } => MomentKind::Match,
             About::Seat { .. } | About::Offer { .. } => MomentKind::Promotion,
             About::Accusation { .. } => MomentKind::Accusation,
+            About::Levy(_) => MomentKind::Levy,
         }
     }
 }
@@ -84,6 +95,7 @@ impl Campaign {
     pub(super) fn stands(&self, world: &World, moment: &Moment) -> bool {
         world.people[moment.person].died.is_none()
             && match moment.about {
+                About::Levy(ref levy) => self.levy_stands(moment.person, levy),
                 About::Theft { victim, .. } => self.theft_stands(world, moment.person, victim),
                 About::Match { other } => self.match_stands(world, moment.person, other),
                 About::Seat { seat, best, other } => self.seat_waits(world, seat, best, other),
@@ -116,6 +128,16 @@ impl Campaign {
                 taken,
                 believed,
             } => self.act_accusation(world, moment.person, tale, taken, believed, option),
+            About::Levy(ref levy) => self.act_levy(world, moment.person, levy, option),
+        }
+    }
+
+    /// What it was about can no longer happen.
+    pub(super) fn withdraw(&mut self, world: &World, moment: &Moment) {
+        match moment.about {
+            About::Match { other } => self.withdraw_match(world, moment.person, other),
+            About::Levy(ref levy) => self.withdraw_levy(levy, moment.usual),
+            _ => {}
         }
     }
 
@@ -130,6 +152,7 @@ impl Campaign {
             About::Accusation { tale, taken, .. } => {
                 self.accusation_face(world, moment.person, tale, taken)
             }
+            About::Levy(ref levy) => self.levy_face(world, moment.person, levy),
         };
         debug_assert_eq!(face.costs.len(), face.choices.len());
         debug_assert_eq!(face.blocked.len(), face.choices.len());

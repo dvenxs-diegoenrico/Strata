@@ -552,6 +552,8 @@ pub struct Campaign {
     /// Houses, disaster dead and herds as an onlooker sees them (`scene.rs`); no rule reads it.
     scene: scene::Scene,
     levied: [u64; MAX_TOWNS],
+    /// Levies paid after a question (`moments/levy.rs`), felt with next month's.
+    late_levy: [u64; MAX_TOWNS],
     relief: [u64; MAX_TOWNS],
     unrest_totals: UnrestTotals,
     riots_month: [u32; MAX_TOWNS],
@@ -809,6 +811,7 @@ impl Campaign {
             town_parent: [None; MAX_TOWNS],
             scene: scene::Scene::default(),
             levied: [0; MAX_TOWNS],
+            late_levy: [0; MAX_TOWNS],
             relief: [0; MAX_TOWNS],
             unrest_totals: UnrestTotals::default(),
             riots_month: [0; MAX_TOWNS],

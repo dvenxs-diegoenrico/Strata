@@ -19,6 +19,7 @@ use std::collections::BTreeSet;
 mod about;
 mod accusation;
 mod card;
+mod levy;
 mod matches;
 mod promotion;
 mod rules;
@@ -29,6 +30,7 @@ use self::about::{About, Moment};
 use self::card::Face;
 use self::rules::rules;
 
+pub(super) use levy::Levy;
 pub(super) use theft::STEAL;
 
 /// Saved by position: add new kinds at the end.
@@ -95,12 +97,15 @@ pub(super) struct Moments {
     waits: BTreeMap<usize, u32>,
     /// Couples one of whom said no, the lower id first.
     refused: BTreeSet<[usize; 2]>,
+    /// What this seat said about the levy of its home.
+    levy_word: Option<levy::Word>,
 }
 
 impl Moments {
     /// Another life is asked about everything again.
     pub(super) fn new_seat(&mut self) {
         self.delegated = Default::default();
+        self.levy_word = None;
     }
 
     pub(super) fn harmless(&self, event: usize) -> bool {
@@ -135,7 +140,6 @@ impl Campaign {
 
     /// The followed person, when they can speak for this home: 16 or older, and its first member
     /// or that member's partner living in it.
-    #[cfg_attr(not(test), expect(dead_code, reason = "no surprise asks a home yet"))]
     fn seat_in(&self, world: &World, home: usize) -> Option<usize> {
         let id = self.followed.filter(|&id| self.has_seat(id))?;
         let first = *self.homes[home].members.first()?;

@@ -10,8 +10,8 @@ pub(super) struct Face {
     pub costs: Vec<String>,
     /// Why an option cannot be taken now.
     pub blocked: Vec<Option<&'static str>>,
-    /// Of the first option; the others are always low.
-    pub risk: Risk,
+    /// The option that has one, and how much; the others are always low.
+    pub risk: (usize, Risk),
 }
 
 impl Campaign {
@@ -36,7 +36,11 @@ impl Campaign {
             .map(|(index, (choice, (cost, blocked)))| CardOption {
                 label: &choice.label,
                 cost,
-                risk: if index == 0 { face.risk } else { Risk::Low },
+                risk: if index == face.risk.0 {
+                    face.risk.1
+                } else {
+                    Risk::Low
+                },
                 value: cards::VALUE_NAMES[choice.value()],
                 blocked,
             })

@@ -19,5 +19,13 @@
       { "label": "Negarlo", "value": "status", "cost": "Tu palabra contra la suya", "gut": { "trait": 2, "text": "Esto se habla a la cara, y cuanto antes." } },
       { "label": "Pagar lo que falta", "value": "fairness", "cost": "−{coins} monedas de tu casa", "gut": { "trait": 1, "text": "Con las cuentas claras se duerme mejor." } }
     ]
+  },
+  "levy": {
+    "answerDays": 336,
+    "situation": "La casa de {name} debe {due} monedas de gravamen este mes, y parte de los ahorros podría no declararse. Lo que decidas vale para un año.",
+    "options": [
+      { "label": "Pagarlo", "value": "order", "cost": "−{due} monedas", "gut": { "trait": 1, "text": "Lo que se debe se paga, y a otra cosa." } },
+      { "label": "Esconderlo", "value": "wealth", "cost": "Nada; si se descubre, −{due} monedas y −{fine} de multa", "gut": { "trait": 5, "text": "Lo que nadie ve, nadie lo cuenta." } }
+    ]
   }
 }

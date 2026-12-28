@@ -323,26 +323,27 @@ impl Campaign {
                 * self.levy_law(home.town)
                 / 10_000_000;
             // A new ruler's remission: the street pays nothing for a season.
-            let due = if home.coins < rich_line[home.town] && self.levy_remitted(home.town) {
+            let (town, street) = (home.town, home.coins < rich_line[home.town]);
+            let due = if street && self.levy_remitted(town) {
                 0
             } else {
                 due
             };
-            let (town, filing) = (
-                home.town,
-                if self.justice && due > 0 {
-                    let rng = world.rng.stream("campaign.crime").expect("crime stream");
-                    self.file_levy(rng, id, due)
-                } else {
-                    justice::Filing::Honest
-                },
-            );
-            let (paid, fine) = match filing {
-                justice::Filing::Honest => (due, 0),
-                justice::Filing::Hidden => (0, 0),
-                justice::Filing::Caught { fine } => (due, fine),
+            let filing = if self.justice && due > 0 {
+                let levy = moments::Levy {
+                    home: id,
+                    town,
+                    due,
+                    street,
+                    day: self.day,
+                    noticed: false,
+                };
+                self.file_levy(world, levy)
+            } else {
+                justice::Filing::Honest
             };
-            if self.homes[id].coins < rich_line[town] {
+            let (paid, fine) = filing.takes(due);
+            if street {
                 felt[town] += paid;
             }
             self.homes[id].coins -= paid + fine;
@@ -358,7 +359,7 @@ impl Campaign {
                 felt[town]
             } else {
                 collected[town]
-            };
+            } + std::mem::take(&mut self.late_levy[town]);
             if self.justice {
                 self.monthly_watch_town(&*world, town);
             }

@@ -119,17 +119,14 @@ impl Campaign {
     }
 
     /// A wedding that cannot be any more is told; a dead life's is not.
-    pub(super) fn withdraw(&mut self, world: &World, moment: &Moment) {
-        let person = moment.person;
-        if let About::Match { other } = moment.about {
-            if world.people[person].died.is_none() {
-                let text = format!(
-                    "La boda de {} y {} ya no puede ser.",
-                    world.people[person].name(person),
-                    world.people[other].name(other)
-                );
-                self.told(world, &[person], None, text);
-            }
+    pub(super) fn withdraw_match(&mut self, world: &World, person: usize, other: usize) {
+        if world.people[person].died.is_none() {
+            let text = format!(
+                "La boda de {} y {} ya no puede ser.",
+                world.people[person].name(person),
+                world.people[other].name(other)
+            );
+            self.told(world, &[person], None, text);
         }
     }
 
@@ -164,7 +161,7 @@ impl Campaign {
             situation: names(&texts.situation),
             costs: texts.options.iter().map(|o| names(&o.cost)).collect(),
             blocked: vec![None; texts.options.len()],
-            risk: Risk::Low,
+            risk: (0, Risk::Low),
         }
     }
 }
