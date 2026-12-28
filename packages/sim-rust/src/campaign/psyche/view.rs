@@ -22,6 +22,13 @@ impl Load {
     }
 }
 
+impl Feeling {
+    /// Whether it makes what someone carries lighter.
+    pub fn lifts(self) -> bool {
+        rules().stress.reliefs.contains(&self)
+    }
+}
+
 impl Coping {
     /// What they are doing: «rezando».
     pub fn name(self) -> &'static str {
@@ -68,7 +75,8 @@ pub struct MindView {
     pub load: Load,
     /// While the load is not low.
     pub coping: Option<Coping>,
-    /// What stands out, the most marked first; true when it is high.
+    /// What stands out, the most marked first; true when it is high. Nothing, nor changed nor torn,
+    /// in whoever is too young to have a character.
     pub character: Vec<(Disposition, bool)>,
     /// How far they are from who they were born, the furthest first, and of what they remember what
     /// pushed that way the most, if they may know it.
@@ -88,7 +96,7 @@ impl Campaign {
     /// and for nobody.
     pub fn mind_view(&self, world: &World, person: usize) -> Option<MindView> {
         let (mind, sight) = (self.mind(person)?, sight());
-        world.try_person(person)?;
+        let grown = world.try_person(person)?.age(world.month()) >= sight.character_from;
         let load = match mind.stress {
             stress if stress < sight.load[0] => Load::Low,
             stress if stress < sight.load[1] => Load::Mid,
@@ -120,12 +128,13 @@ impl Campaign {
             });
         let of = |side: Disposition| i16::from(mind.character[side as usize]);
         let mut character: Vec<Disposition> = Disposition::ALL.into();
-        character.retain(|&side| (of(side) - 128).unsigned_abs() >= sight.trait_from.into());
+        character
+            .retain(|&side| grown && (of(side) - 128).unsigned_abs() >= sight.trait_from.into());
         character.sort_by_key(|&side| -(of(side) - 128).abs());
         let mut changes: Vec<(Disposition, i16)> = Disposition::ALL
             .map(|side| (side, of(side) - i16::from(mind.born[side as usize])))
             .into();
-        changes.retain(|(_, by)| by.unsigned_abs() >= sight.change_from.into());
+        changes.retain(|(_, by)| grown && by.unsigned_abs() >= sight.change_from.into());
         changes.sort_by_key(|(_, by)| -by.abs());
         let mut memories: Vec<&Memory> = mind.memories.iter().collect();
         memories.sort_by_key(|memory| std::cmp::Reverse(memory.weight));
@@ -144,7 +153,7 @@ impl Campaign {
                     (side, by, pushed.and_then(|event| self.known(person, event)))
                 })
                 .collect(),
-            pull: mind.torn(),
+            pull: mind.torn().filter(|_| grown),
             memories: self.recollections(world, person, &memories),
         })
     }

@@ -154,7 +154,7 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
         return sheet;
     };
     if life.death.is_some() {
-        return farewell(world, id, life);
+        return crate::mind::beside(campaign, farewell(world, id, life));
     }
     let moment = world.moment(id);
     if let Some(card) = moment.as_ref().filter(|_| draft.card) {
@@ -313,7 +313,7 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
         Action::Show(crate::Kind::Chronicle),
     ));
     sheet.buttons.extend(crate::moment::taken_back(world, id));
-    sheet
+    crate::mind::beside(campaign, sheet)
 }
 
 /// The farewell when the followed life ends: who they were, how they died, and up to three living
