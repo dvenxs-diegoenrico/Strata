@@ -149,6 +149,24 @@ pub(super) struct Surprises {
     pub accusation: Accusation,
     pub levy: Levy,
     pub plea: Plea,
+    pub leaving: Leaving,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct Leaving {
+    /// Of the homes about to leave, those that stay, and for how long they do not think of it.
+    pub stay_permille: u32,
+    pub stay_months: u32,
+    pub situation: String,
+    /// How a town is: what it lacks, in the order of `Campaign::lacks`, or nothing.
+    pub town: String,
+    pub lacks: [String; 3],
+    pub fine: String,
+    pub friends: String,
+    pub one_friend: String,
+    pub no_friends: String,
+    pub options: [Choice; 2],
 }
 
 #[derive(Deserialize)]
@@ -231,6 +249,9 @@ pub(super) fn surprises() -> &'static Surprises {
         assert!(plea.season_days > 0 && plea.bread_days > 0 && plea.purse_times > 0);
         assert!(plea.give_permille + plea.lend_permille <= 1_000);
         check(&plea.options);
+        let leaving = &rules.leaving;
+        assert!(leaving.stay_permille <= 1_000 && leaving.stay_months > 0);
+        check(&leaving.options);
         rules
     })
 }

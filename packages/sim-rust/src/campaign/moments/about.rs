@@ -35,6 +35,8 @@ pub(super) enum About {
         amount: u64,
         home: usize,
     },
+    /// Their home, about to leave a town in crisis, and where to.
+    Leaving(Leaving),
 }
 
 /// Printing a game must not tell the player what no card does: whether the watch will notice, the
@@ -82,6 +84,7 @@ impl std::fmt::Debug for About {
                 .field("amount", amount)
                 .field("home", home)
                 .finish(),
+            Self::Leaving(leaving) => leaving.fmt(f),
         }
     }
 }
@@ -113,6 +116,7 @@ impl Moment {
             About::Accusation { .. } => MomentKind::Accusation,
             About::Levy(_) => MomentKind::Levy,
             About::Plea { .. } => MomentKind::Plea,
+            About::Leaving(_) => MomentKind::Leaving,
         }
     }
 }
@@ -134,6 +138,10 @@ impl Campaign {
                 }
                 About::Plea { asker, home, .. } => {
                     self.plea_stands(world, moment.person, asker, home)
+                }
+                About::Leaving(leaving) => {
+                    self.lives[moment.person].household == leaving.home
+                        && self.leaving_stands(world, leaving)
                 }
             }
     }
@@ -164,14 +172,18 @@ impl Campaign {
             About::Plea { asker, amount, .. } => {
                 self.act_plea(world, moment.person, asker, amount, option);
             }
+            About::Leaving(leaving) => self.act_leaving(world, leaving, option),
         }
     }
 
     /// What it was about can no longer happen.
-    pub(super) fn withdraw(&mut self, world: &World, moment: &Moment) {
+    pub(super) fn withdraw(&mut self, world: &mut World, moment: &Moment) {
         match moment.about {
             About::Match { other } => self.withdraw_match(world, moment.person, other),
             About::Levy(ref levy) => self.withdraw_levy(levy, moment.usual),
+            About::Leaving(leaving) => {
+                self.withdraw_leaving(world, moment.person, leaving, moment.usual);
+            }
             _ => {}
         }
     }
@@ -191,6 +203,7 @@ impl Campaign {
             About::Plea { asker, amount, .. } => {
                 self.plea_face(world, moment.person, asker, amount)
             }
+            About::Leaving(leaving) => self.leaving_face(world, moment.person, leaving),
         };
         debug_assert_eq!(face.costs.len(), face.choices.len());
         debug_assert_eq!(face.blocked.len(), face.choices.len());

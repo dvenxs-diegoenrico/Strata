@@ -131,7 +131,7 @@ impl Campaign {
 
     /// What this home holds but the levy it was asked about today: any other home has paid its
     /// own by now.
-    fn purse(&self, home: usize) -> u64 {
+    pub(in super::super) fn purse(&self, home: usize) -> u64 {
         let waiting = self.moments.waiting.iter();
         let due = waiting.map(|moment| match &moment.about {
             About::Levy(levy) if levy.home == home => levy.due,

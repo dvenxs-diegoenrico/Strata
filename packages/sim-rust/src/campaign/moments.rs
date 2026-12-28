@@ -19,6 +19,7 @@ use std::collections::BTreeSet;
 mod about;
 mod accusation;
 mod card;
+mod leaving;
 mod levy;
 mod matches;
 mod plea;
@@ -29,6 +30,7 @@ mod tests;
 mod theft;
 use self::about::{About, Moment};
 use self::card::Face;
+use self::leaving::Leaving;
 use self::rules::rules;
 
 pub(super) use levy::Levy;
@@ -102,6 +104,8 @@ pub(super) struct Moments {
     levy_word: Option<levy::Word>,
     /// The day each home a neighbour turned to can be asked again.
     asked_until: BTreeMap<usize, u32>,
+    /// The month each home that chose to stay in a crisis may think of leaving again.
+    stays: BTreeMap<usize, u32>,
 }
 
 impl Moments {

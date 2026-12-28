@@ -49,5 +49,20 @@
       { "label": "Prestárselas", "value": "fairness", "cost": "−{coins} monedas de tu casa; te deberá {back} en {term} días", "gut": { "trait": 1, "text": "Ayudar, sí, pero con las cuentas claras." } },
       { "label": "Negarse", "value": "wealth", "cost": "No das nada", "gut": { "trait": 4, "text": "Si mañana falta aquí, nadie vendrá a traerlo." } }
     ]
+  },
+  "leaving": {
+    "stayPermille": 50,
+    "stayMonths": 12,
+    "situation": "La crisis de {origin} dura ya {months} meses y en la casa de {name} se habla de marcharse a {destination}. {here} {there} {friends}",
+    "town": "En {town} {state}.",
+    "lacks": ["hay sequía", "escasea la comida", "queda poca agua en los pozos"],
+    "fine": "no faltan ni la comida ni el agua",
+    "friends": "Allí viven {count} personas a las que en casa se aprecia.",
+    "oneFriend": "Allí vive una persona a la que en casa se aprecia.",
+    "noFriends": "Allí no vive nadie a quien en casa se aprecie.",
+    "options": [
+      { "label": "Marcharse", "value": "freedom", "cost": "Toda la casa se muda a {destination}", "gut": { "trait": 0, "text": "Hay más mundo que este pueblo." } },
+      { "label": "Quedarse", "value": "loyalty", "cost": "La casa no volverá a pensarlo en un año", "gut": { "trait": 1, "text": "Esta casa se levantó aquí, y aquí se sale adelante." } }
+    ]
   }
 }
