@@ -25,6 +25,69 @@ invierno y todo usa la paleta. `--laboratorio 0:3` captura la página con tres p
 
 **Pendiente.** Las imágenes de cada modo en el menú. No se ha probado en una tarjeta gráfica real, ni la ventana en vertical a la vista.
 
+## Los ascensos los deciden personas (capa `promotions`, segunda palabra de banderas, bit 6) (2026-12-27, rama `claude/hopeful-bell-mecdvz`)
+
+**Por qué.** Una plaza libre se la llevaba quien más habilidad tenía, y ya está. Estudiar apenas se notaba, y lo que pensaran los
+demás solo contaba como veto desde el rango 4. Diego pidió que estudiar sirva para ascender y que el ascenso dependa también de la
+mente de los superiores y de otras personas.
+
+**Construido** (`campaign/careers/promotions.rs`, `campaign/moments/promotion.rs`, `data/world/promotions.json`, tarjetas en
+`data/people/moments.json`; sin dados, sin mover moneda). Los requisitos de siempre van primero y no cambian. Entre quienes cumplen:
+- *Mérito*: la habilidad más hasta 200 puntos por haber estudiado en el último año, que se van olvidando.
+- *Quien decide*: el de más rango en ese oficio y ese pueblo. Suma lo que piensa de cada uno: su opinión (de un desconocido, una
+  primera impresión según se parezcan sus valores, siempre menor que una amistad), la familia según lo que esta le importe, y el
+  miedo a que le hagan sombra si es nervioso y amante del estatus. Su sentido de la justicia dice cuánto de eso deja contar.
+- *Los compañeros* pesan un poco, y deciden ellos si no hay nadie por encima.
+- A quien ve muy mal no le da la plaza, aunque quede vacía, durante un año.
+- *La crónica* dice quién decidió. Si alguien con más mérito quedó fuera, lo cuenta con el motivo que más pesó, y el ascenso apunta a ello.
+- *En el asiento* (con `choices`): si diriges el oficio, das las plazas desde el rango 3; si te ofrecen una, la aceptas o renuncias, y
+  quien la recibe te lo agradece. El panel Vida dice quién decide tu ascenso y qué piensa de ti.
+- `Campaign::regard(juez, candidato)` es el único juicio. La mente (`psyche`) enchufará ahí envidia, orgullo y gratitud.
+
+**Medido.**
+
+*¿Sirve estudiar?* (24 islas, 50 años; ascensos de quienes estudiaron frente a los de otros con la misma centena de habilidad)
+
+| Desde el rango | Antes | Con `promotions` |
+|---|---|---|
+| 1 | 1,14 veces | **1,70 veces** |
+| 2 | 1,47 | 1,78 |
+| 3 | 3,41 | 3,09 |
+
+Dentro de una centena quien estudia también suele tener algo más de habilidad: por eso «antes» no es 1. Desde el rango 3 no hay mejora.
+
+En las vidas seguidas (`--live`, semillas 1-5, 84 vidas, 60 años), «Siempre estudiar» pasa de rango 1,22 (cuarto de cinco planes) a 1,39 (el
+primero). Las diferencias son pequeñas y la duración de cada vida pesa mucho: la tabla de arriba es la prueba buena.
+
+*¿Quién gana por favor?* (8 islas, 60 años) De unos 2 250 ascensos, unos 490 (22 %) dejaron fuera a alguien con más mérito: 58 % por
+confianza, 25 % por los compañeros, 11 % por familia y 6 % por miedo a la sombra. Negar la plaza a todos es rarísimo (0,6 por isla).
+
+*¿Empeoran los oficios?* La habilidad media desde el rango 3 no cambia (587 → 588). La de los sanadores baja de 608 a 592, menos de lo que
+varía entre islas.
+
+*La isla* (`strata-audit --seeds 24`, `all` contra `all,promotions`, 100 años; medianas; `docs/audit/game_map_promotions*_2026-12-27.json`):
+
+| | `all` | con `promotions` |
+|---|---|---|
+| Continuidad / motines / deposición / guerra civil / hambruna | 20 / 3 / 1 / 0 / 0 | 20 / 2 / 1 / 0 / 1 |
+| Población | 2 858 | 2 946 |
+| Muertes de hambre por no poder pagar | 358 | 328 |
+| Motines | 16 | 12 |
+| Muertos en epidemias | 655 | 706 |
+| Deposiciones | 5 | 4 |
+| Gini | 539 ‰ | 533 ‰ |
+
+Motines (−27 % de media) y epidemias (+8 %) rozan lo que el azar explica entre cuarenta medidas. No hay señal de que el favor hunda la medicina ni el gobierno.
+
+*¿Cuántas tarjetas?* Siguiendo siempre a quien más rango tiene, una cada dos o tres años.
+
+**Decisiones.** (1) La primera versión apenas dejaba contar al superior: casi nunca conocía al candidato y decidían los compañeros. La
+primera impresión lo arregla. (2) Quien queda fuera no guarda rencor todavía: eso es de la mente. (3) Los tipos de momento desde el
+tercero se delegan con la orden 217: la 212 solo tenía sitio para dos. (4) Partida congelada nueva: `game_promotions.save` (año 9).
+
+**Siguiente.** Está en main, apagada; se prueba con `--decisiones`. Falta decidir con Diego cuándo se enciende para todos. Cuando la
+mente llegue a main, que `views` la lea.
+
 ## Cada pueblo reparte sus brazos y alguien lleva cada cargo (capas `hands` y `posts`, apagadas) (2026-12-27)
 
 Parte 1 de Gobernar (`docs/superpowers/specs/2026-12-27-govern-design.md`; plan en
@@ -78,6 +141,7 @@ de que gobiernen personas y no se ajusta más. Las dos capas siguen apagadas fue
 
 **Queda.** Corrupción, favores y sucesión son las partes siguientes de Gobernar. Lo que da un área se enseña desde los tres meses de
 quien la lleva.
+
 
 ## Gobierno: el pueblo visto desde la silla (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
 

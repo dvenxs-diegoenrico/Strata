@@ -6,12 +6,14 @@
 //!
 //! What residents do needs the dice of `campaign.choices`; what only a card needs (whose house it
 //! was that nobody robbed) those of `campaign.seat`, so holding a seat moves no other stream.
+use super::careers::Seat;
 use super::people::change_opinion;
 use super::rumors::Offence;
 use super::*;
 use std::collections::BTreeSet;
 
 mod matches;
+mod promotion;
 mod rules;
 #[cfg(test)]
 mod tests;
@@ -25,10 +27,12 @@ pub(super) use theft::STEAL;
 pub enum MomentKind {
     Temptation,
     Match,
+    /// A free seat of a trade (option `promotions`): to give, or to take.
+    Promotion,
 }
 
 impl MomentKind {
-    pub const ALL: [Self; 2] = [Self::Temptation, Self::Match];
+    pub const ALL: [Self; 3] = [Self::Temptation, Self::Match, Self::Promotion];
 }
 
 /// Decisions of the followed life, and how many owners were warned by anyone.
@@ -36,6 +40,7 @@ impl MomentKind {
 pub struct ChoiceTotals {
     pub temptations: u32,
     pub matches: u32,
+    pub promotions: u32,
     pub warned: u32,
     /// Weeks given to a leaning in the years closed so far, and those nothing came of.
     pub planned_weeks: u32,
@@ -48,6 +53,18 @@ enum About {
     Theft { victim: usize, noticed: bool },
     /// Who would marry them.
     Match { other: usize },
+    /// A seat they give: who has most merit, and who else could have it.
+    Seat {
+        seat: Seat,
+        best: usize,
+        other: Option<usize>,
+    },
+    /// A seat they are offered, who comes next, and who had more merit.
+    Offer {
+        seat: Seat,
+        next: Option<usize>,
+        passed: Option<usize>,
+    },
 }
 
 /// Printing a game must not tell the player what no card does: whether the watch will notice.
@@ -59,16 +76,30 @@ impl std::fmt::Debug for About {
                 .field("victim", victim)
                 .finish_non_exhaustive(),
             Self::Match { other } => f.debug_struct("Match").field("other", other).finish(),
+            Self::Seat { seat, best, other } => f
+                .debug_struct("Seat")
+                .field("seat", seat)
+                .field("best", best)
+                .field("other", other)
+                .finish(),
+            Self::Offer { seat, next, passed } => f
+                .debug_struct("Offer")
+                .field("seat", seat)
+                .field("next", next)
+                .field("passed", passed)
+                .finish(),
         }
     }
 }
 
 /// What a card shows of a moment, beside the gut and the spouse's word.
 struct Face {
-    choices: &'static [Choice; 3],
+    choices: &'static [Choice],
     situation: String,
-    costs: [String; 3],
+    costs: Vec<String>,
     risk: Risk,
+    /// An option that cannot be taken, and why.
+    blocked: Option<(usize, &'static str)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -84,6 +115,7 @@ impl Moment {
         match self.about {
             About::Theft { .. } => MomentKind::Temptation,
             About::Match { .. } => MomentKind::Match,
+            About::Seat { .. } | About::Offer { .. } => MomentKind::Promotion,
         }
     }
 }
@@ -93,7 +125,7 @@ pub(super) struct Moments {
     /// Oldest first.
     waiting: Vec<Moment>,
     /// Kinds this seat leaves to character.
-    delegated: [bool; 2],
+    delegated: [bool; MomentKind::ALL.len()],
     pub(super) totals: ChoiceTotals,
     /// Thefts of an answer, for the next day's gossip.
     pub(super) offences: Vec<Offence>,
@@ -108,7 +140,7 @@ pub(super) struct Moments {
 impl Moments {
     /// Another life is asked about everything again.
     pub(super) fn new_seat(&mut self) {
-        self.delegated = [false; 2];
+        self.delegated = Default::default();
     }
 
     pub(super) fn harmless(&self, event: usize) -> bool {
@@ -155,6 +187,10 @@ impl Campaign {
             && match moment.about {
                 About::Theft { victim, .. } => self.theft_stands(world, moment.person, victim),
                 About::Match { other } => self.match_stands(world, moment.person, other),
+                About::Seat { seat, best, other } => self.seat_waits(world, seat, best, other),
+                About::Offer { seat, next, .. } => {
+                    self.seat_waits(world, seat, moment.person, next)
+                }
             }
     }
 
@@ -176,6 +212,12 @@ impl Campaign {
             About::Match { other } => {
                 self.act_match(world, moment.person, other, option, chosen);
             }
+            About::Seat { seat, best, other } => {
+                self.act_seat(world, seat, best, other, option);
+            }
+            About::Offer { seat, next, passed } => {
+                self.act_offer(world, moment.person, seat, [next, passed], option);
+            }
         }
     }
 
@@ -195,13 +237,20 @@ impl Campaign {
         }
     }
 
+    fn face(&self, world: &World, moment: &Moment) -> Face {
+        let person = moment.person;
+        match moment.about {
+            About::Theft { victim, .. } => self.theft_face(world, person, victim),
+            About::Match { other } => self.match_face(world, person, other),
+            About::Seat { seat, best, other } => self.seat_face(world, person, seat, best, other),
+            About::Offer { seat, next, .. } => self.offer_face(world, person, seat, next),
+        }
+    }
+
     fn moment(&self, world: &World, person: usize) -> Option<Card> {
         let moment = &self.moments.waiting[self.waiting_for(world, person)?];
         let life = &self.lives[person];
-        let face = match moment.about {
-            About::Theft { victim, .. } => self.theft_face(world, person, victim),
-            About::Match { other } => self.match_face(world, person, other),
-        };
+        let face = self.face(world, moment);
         let choices = face.choices;
         let options = choices
             .iter()
@@ -212,7 +261,10 @@ impl Campaign {
                 cost,
                 risk: if index == 0 { face.risk } else { Risk::Low },
                 value: cards::VALUE_NAMES[choice.value()],
-                blocked: None,
+                blocked: face
+                    .blocked
+                    .filter(|(at, _)| *at == index)
+                    .map(|(_, why)| why),
             })
             .collect();
         // The hunch follows temperament, not the usual answer: the card gives nothing away.
@@ -249,8 +301,14 @@ impl Campaign {
         let index = self
             .waiting_for(world, person)
             .ok_or_else(|| self.nothing_to_answer(person))?;
-        if option.is_some_and(|option| option > 2) {
-            return Err("Opción desconocida.");
+        if let Some(option) = option {
+            let face = self.face(world, &self.moments.waiting[index]);
+            if option >= face.choices.len() {
+                return Err("Opción desconocida.");
+            }
+            if let Some((_, why)) = face.blocked.filter(|(at, _)| *at == option) {
+                return Err(why);
+            }
         }
         let moment = self.moments.waiting.remove(index);
         self.act(
@@ -272,6 +330,7 @@ impl Campaign {
         let mut waiting = self.moments.waiting.iter();
         match waiting.find(|moment| moment.person == person && self.has_seat(person)) {
             Some(moment) if moment.kind() == MomentKind::Match => "Esa boda ya no puede ser.",
+            Some(moment) if moment.kind() == MomentKind::Promotion => "Esa plaza ya no se da.",
             Some(_) => "La ocasión ya pasó.",
             None => "Esta persona no tiene una decisión pendiente.",
         }

@@ -23,6 +23,11 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
+mod promotions;
+#[cfg(test)]
+mod promotions_tests;
+pub(super) use promotions::{Promotions, Seat};
+
 pub const RANKS: usize = 6;
 const MAX_TRACKS: usize = 32;
 /// Terrain keys a land ladder can weigh, in this order: food, fish, wood, stone, metal.
@@ -607,6 +612,7 @@ impl Campaign {
         rank: u8,
         kind: &str,
         cause: Option<usize>,
+        tail: &str,
     ) {
         let town = world.people[person].town;
         let name = world.people[person].name(person);
@@ -614,7 +620,7 @@ impl Campaign {
         let (old, track) = (job.rank, usize::from(job.track));
         job.rank = rank;
         let text = format!(
-            "{name} {kind} de {} a {} ({}).",
+            "{name} {kind} de {} a {} ({}).{tail}",
             rank_title(track, usize::from(old)),
             rank_title(track, usize::from(rank)),
             track_name(track)
@@ -636,6 +642,9 @@ impl Campaign {
                 let study = matches!(life.activity, Activity::Study | Activity::Learn);
                 let gain = 2 + u16::from(life.traits[1]) / 80 + if study { 3 } else { 0 };
                 job.skill = (job.skill + gain).min(SKILL_CAP);
+                if self.promotions.on {
+                    self.remember_study(id, study);
+                }
             }
         }
         // Retirement and falls free their seats before anyone is promoted.
@@ -697,6 +706,7 @@ impl Campaign {
                     "perdió la confianza del pueblo y bajó"
                 },
                 cause,
+                "",
             );
         }
         // New adults (and the founders on the first pass) choose a ladder.
@@ -772,6 +782,10 @@ impl Campaign {
                     if holders >= slots {
                         continue;
                     }
+                    if self.promotions.on {
+                        self.fill_seats(world, town, track, target, slots - holders);
+                        continue;
+                    }
                     let mut candidates: Vec<(usize, Job)> = group
                         .into_iter()
                         .filter(|(_, job)| usize::from(job.rank) == target - 1)
@@ -788,7 +802,7 @@ impl Campaign {
                             .iter()
                             .all(|reason| reason.starts_with("No hay plaza"))
                         {
-                            self.set_rank(world, id, target as u8, "ascendió", None);
+                            self.set_rank(world, id, target as u8, "ascendió", None, "");
                             // A promotion earns the town's respect.
                             self.shift_standing(id, [0, 2]);
                             self.falls.remove(&id);
@@ -801,6 +815,9 @@ impl Campaign {
         // Seats of the dead were freed by `die`; forget stale falls.
         self.falls
             .retain(|_, fall| self.day <= fall.day + FALL_WINDOW_DAYS);
+        if self.promotions.on {
+            self.tidy_promotions();
+        }
         self.refresh_offices(world);
     }
 
@@ -890,7 +907,14 @@ impl Campaign {
             .get(&person)
             .is_some_and(|job| job.rank < fall.rank)
         {
-            self.set_rank(world, person, fall.rank, "recuperó su puesto y subió", None);
+            self.set_rank(
+                world,
+                person,
+                fall.rank,
+                "recuperó su puesto y subió",
+                None,
+                "",
+            );
         }
         true
     }
