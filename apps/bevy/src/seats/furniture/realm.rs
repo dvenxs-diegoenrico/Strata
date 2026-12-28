@@ -3,6 +3,7 @@
 use std::f32::consts::TAU;
 
 use crate::kit::buildings::{slab, Drum};
+use crate::kit::disasters::flame;
 use crate::kit::shapes::ball;
 use crate::scenery::Builder;
 
@@ -197,6 +198,143 @@ pub(super) fn lore(b: &mut Builder, make: &Make, field: u8, full: u8) {
                 }
             }
         }
+    }
+}
+
+/// What was kept of what the town knew, in a heap on the ground: cut tallies and rolls before
+/// there are books, then books. All of it is black at one end, and the last of it still burns.
+pub(super) fn books(b: &mut Builder, make: &Make, count: u8) {
+    let page = b.color("aged_paper");
+    let (ash, coal) = (b.color("ash_mid"), b.color("soft_black"));
+    let covers = [
+        "cloth_madder",
+        "cloth_indigo",
+        "cloth_moss",
+        "wood_mid",
+        "cloth_berry",
+    ]
+    .map(|name| b.color(name));
+    let count = usize::from(count.clamp(1, 24));
+    let wide = 0.03 + 0.0016 * count as f32;
+    // The bed of ash under it.
+    for (n, size) in [1.25_f32, 0.85].into_iter().enumerate() {
+        let r = wide * size;
+        Drum::new([0.0, 0.0018 * n as f32, 0.0], [r, r * 0.86], 0.0022, 14).draw(
+            b,
+            if n == 0 { ash } else { coal },
+            Some(if n == 0 { ash } else { coal }),
+        );
+    }
+    for n in 0..count {
+        let luck = crate::relief::scatter(n * 23 + 9) as usize;
+        let turn = n as f32 * 2.4;
+        // Wide below and narrow above, like anything thrown on a heap.
+        let layer = n / 6;
+        let far = (wide - 0.011 * layer as f32).max(0.004) * (0.45 + 0.4 * (n % 6) as f32 / 5.0);
+        let at = [
+            far * turn.sin(),
+            0.003 + 0.0065 * layer as f32 + 0.0004 * (n % 3) as f32,
+            far * turn.cos(),
+        ];
+        let yaw = (luck % 628) as f32 / 100.0;
+        let (s, c) = yaw.sin_cos();
+        let beside = |d: f32| [at[0] + d * c, at[1], at[2] + d * s];
+        if make.look == 0 {
+            // A roll of bark, or a stick with its notches.
+            let long = 0.013;
+            let mut from = beside(-long);
+            let mut to = beside(long);
+            from[1] += 0.003;
+            to[1] += 0.003;
+            let near = std::array::from_fn(|k| from[k] + (to[k] - from[k]) * 0.68);
+            let thick = if luck.is_multiple_of(2) {
+                0.0062
+            } else {
+                0.0036
+            };
+            b.beam(
+                from,
+                near,
+                thick,
+                if luck.is_multiple_of(2) {
+                    page
+                } else {
+                    make.top
+                },
+            );
+            b.beam(near, to, thick, coal);
+            continue;
+        }
+        let cover = covers[luck / 7 % covers.len()];
+        let size = [0.017, 0.0052, 0.022];
+        b.soft(at, yaw, size, 0.0008, page, cover);
+        b.soft(
+            beside(0.0088),
+            yaw,
+            [0.0026, 0.006, 0.0226],
+            0.0006,
+            cover,
+            cover,
+        );
+        // The burnt corner.
+        b.soft(
+            beside(-0.0066),
+            yaw,
+            [0.0062, 0.0058, 0.0228],
+            0.0008,
+            coal,
+            coal,
+        );
+    }
+    let top = 0.006 + 0.0065 * (count / 6) as f32;
+    flame(b, [0.0, top, 0.0], 0.9, 0.1);
+    flame(b, [wide * 0.5, 0.004, wide * 0.25], 0.55, 0.45);
+    flame(b, [-wide * 0.55, 0.004, wide * 0.1], 0.45, 0.8);
+}
+
+/// Water up to the feet of the scene: the foam of its edge, the shallows and the deep, with a
+/// few crests. It reaches from its place towards the eye.
+pub(super) fn tide(b: &mut Builder) {
+    const WIDE: f32 = 1.7;
+    const DEEP: f32 = 0.72;
+    let (foam, light, mid) = (
+        b.color("water_foam"),
+        b.color("water_shallow"),
+        b.color("water_mid"),
+    );
+    for (color, back, high) in [
+        (foam, 0.0, 0.0062),
+        (light, 0.013, 0.0074),
+        (mid, 0.05, 0.0086),
+    ] {
+        for n in 0..15 {
+            let luck = (crate::relief::scatter(n * 13 + 3) % 100) as f32 / 100.0;
+            let x = WIDE * ((n as f32 + 0.5) / 15.0 - 0.5);
+            let round = [0.078, 0.03 + 0.012 * luck];
+            Drum::new([x, 0.0, back + 0.04 - 0.012 * luck], round, high, 18).draw(
+                b,
+                color,
+                Some(color),
+            );
+        }
+        let long = DEEP - back - 0.035;
+        let at = [0.0, 0.0, back + 0.035 + long / 2.0];
+        b.block(at, 0.0, [WIDE, high, long], color, Some(color));
+    }
+    for n in 0..16 {
+        let luck = crate::relief::scatter(n * 7 + 2) as usize;
+        let x = WIDE * 0.9 * ((luck % 97) as f32 / 97.0 - 0.5);
+        let z = 0.13 + (DEEP - 0.2) * (n as f32 / 16.0);
+        let long = 0.05 + 0.05 * (luck / 97 % 10) as f32 / 10.0;
+        let color = if n % 3 == 0 { foam } else { light };
+        b.soft(
+            [x, 0.0072, z],
+            0.0,
+            [long, 0.0026, 0.0042],
+            0.001,
+            color,
+            color,
+        );
     }
 }
 

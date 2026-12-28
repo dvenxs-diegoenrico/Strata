@@ -188,7 +188,7 @@ impl View {
                 }
                 sheet
             }
-            Kind::Stories => stories::sheet(world, self.page),
+            Kind::Stories => stories::sheet(world, self.page, self.open),
             Kind::Lineage => lineage::sheet(world, followed, self.tab, self.own, self.page),
             Kind::Census => census::sheet(
                 world,
@@ -209,6 +209,13 @@ impl View {
             Kind::Works => settlement::sheet(world, self.tab, self.open),
             Kind::Inspector => inspector::sheet(world, self.tab, self.open),
             Kind::Ending => ending::sheet(world),
+        }
+    }
+
+    /// Another page of stories has others to tell.
+    fn leave_the_story(&mut self) {
+        if self.kind == Kind::Stories {
+            self.open = None;
         }
     }
 
@@ -238,11 +245,15 @@ impl View {
                 }
             }
             Action::Tab(_) => {}
-            Action::Previous => self.page = self.page.saturating_sub(1),
+            Action::Previous => {
+                self.page = self.page.saturating_sub(1);
+                self.leave_the_story();
+            }
             Action::Next => {
                 if self.page + 1 < sheet.pages {
                     self.page += 1;
                 }
+                self.leave_the_story();
             }
             Action::Open(id) => self.open = Some(id),
             Action::Back => self.open = None,
