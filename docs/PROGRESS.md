@@ -23,6 +23,30 @@ existen en la simulación: se deducen del terreno y son siempre los mismos para 
 
 **Falta.** El socorro que llega de un aliado, los heridos que vuelven y las casas dañadas en una guerra (la simulación no las daña).
 
+## El crédito cambia de hambre, no la quita; y no son los mercaderes (2026-12-28)
+
+**Pregunta.** Con crédito, a 200 años, parecía morir más gente por falta de grano. Con 24 semillas no se podía decir. Medidas 48
+islas nuevas (semillas 25-72) con y sin crédito; juntas con las primeras 24 son 72. Diferencia media por isla ± error típico:
+
+| 200 años, 72 islas, reglas del juego | Sin crédito | Con | Diferencia |
+|---|---|---|---|
+| Islas que acaban en continuidad | 59 | 71 | |
+| Motines | 34 | 17 | −17,0 ± 3,4 |
+| Muertes sin poder pagar | 420 | 381 | −39,6 ± 12,2 |
+| Muertes sin grano | 315 | 372 | +56,6 ± 30,9 |
+| Muertes, todas | 8 162 | 8 196 | +34 ± 60 |
+| Gini (‰) | 616 | 660 | +44,4 ± 5,4 |
+
+**Respuesta.** El crédito sí salva a quien no podía pagar el pan (esto ya no es azar), pero un número parecido o mayor muere por
+falta de grano: +57, casi el doble de su error típico, probable y no seguro. En total no mueren ni más ni menos.
+
+**No son los cargamentos a crédito.** Las mismas 48 islas sin `cargoLoans`: las muertes sin grano no bajan (+106 ± 48 frente a no
+tener crédito; con cargamentos, +62 ± 40). Lo que cuadra, sin haberlo probado, es lo sencillo: quien toma fiado compra pan
+que antes se quedaba en el granero, y el año malo llega con menos reserva.
+
+**Siguiente.** Si se quiere actuar: que el pósito guarde más donde se fía, o que no se fíe pan cuando al granero le quedan pocos
+días. Cualquiera de las dos cambia reglas del juego y necesita bandera o versión. `docs/audit/*seeds25-72_2026-12-28.txt`.
+
 ## El crédito entra en las partidas nuevas (2026-12-28)
 
 **Decisión de Diego** (2026-12-28): `credit` pasa a estar activo en el juego (`CampaignOptions::GAME`) y en `all`, con el pan
@@ -68,13 +92,19 @@ las súplicas siguen llegando (vistas en 25 de 72 islas de 30 años; no medí cu
 siete eras del juego pasan a la semilla 5 y la partida que lo pregunta todo (`every_kind`) a la 2. Las pruebas de `surprises` que
 comparan islas y huellas concretas siguen en las de antes (`credit: false`); con crédito encendido vi que las respuestas dan lo
 mismo que las de los vecinos (30 partidas de hogares, y las súplicas hasta que un alzamiento añade su línea, como debe), salvo un
-huérfano que acaba con otro tutor, la excepción que esa misma prueba describe. Una huella con crédito se tomó de nuevo, por el
-impago único. La de la ceca (`mint`) cuenta ahora lo que la ceca presta. En el
+huérfano que acaba con otro tutor, la excepción que esa misma prueba describe. Una huella con crédito se tomó de nuevo. La de la ceca (`mint`) cuenta ahora lo que la ceca presta. En el
 juego, la prueba del reloj sin `choices` (`headless.rs`) pasa a la semilla 2: en la 42 la persona seguida muere el segundo año y la
 despedida para los días, como debe. La prueba de la carta que
 se lleva al encargado elige ahora a la persona en una copia que ya ha vivido ese día: deja de depender de la isla y del
 `necessity: false` que le puse ayer. La de lo que sabe un pueblo con carta (`charters`, fuera del juego) sigue en su isla de antes
 (`credit: false`): con crédito un pueblo se queda en el 58 % de un oficio de su pueblo madre y la prueba pide el 60 %.
+
+**Corrección: las partidas ya jugadas con crédito sí cambian.** El pan sin interés, los depósitos a la vista del gravamen y el
+impago único cambiaron las reglas de `credit` sin bandera ni versión propia (regla 6 de CLAUDE.md). Una partida del laboratorio
+guardada con crédito antes de hoy se carga, pero su historia sale distinta, y el juego avisa de que las reglas cambiaron. Las del
+juego normal no lo tenían, así que no les afecta. Por eso se tomó de nuevo la huella de `surprises_plea.rs`: la causa son los tres
+cambios juntos (comprobado: devolver los dos primeros no recupera la huella antigua). Desde hoy el crédito está en el juego y
+tiene partida congelada: **el próximo cambio de sus reglas o de `credit.json` necesita bandera o versión**.
 
 ## El pan fiado ya no lleva interés; y la necesidad junto a las decisiones (2026-12-28)
 

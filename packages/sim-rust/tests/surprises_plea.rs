@@ -151,8 +151,9 @@ fn two_moments_wait_and_are_asked_in_turn() {
 fn without_the_layer_nobody_pleads() {
     for (credit, digest) in [
         (false, [660_353_949, 949_697_041]),
-        // Taken again on 2026-12-28: a home that owes several lenders now fails once, not once
-        // for each (`credit/collect.rs`), which moves its standing and so the island.
+        // Taken again on 2026-12-28, for three changes to the rules of credit: bread is lent
+        // without interest, the levy and riots see savings in the bank (`credit.json`), and a
+        // home that owes several lenders fails once, not once for each (`credit/collect.rs`).
         (true, [3_892_211_239, 1_618_281_962]),
     ] {
         let mut world = island(4, CampaignOptions { credit, ..CHOICES });
