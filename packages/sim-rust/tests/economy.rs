@@ -6,9 +6,11 @@ use strata_sim::calendar::{DAYS_PER_MONTH, MONTHS_PER_YEAR};
 use strata_sim::campaign::{CampaignOptions, Difficulty};
 use strata_sim::demo_world::{World, TOWN_COUNT};
 
-// Seed 8 took the place of seed 2 when goods joined `ALL`: over seeds 1-12 the harvest averages the same
-// with goods or without (112 %), and which islands pass the limit changes with every layer.
-const SEEDS: [u32; 3] = [1, 3, 8];
+/// The islands the limits were set on, as they were: before goods and hands joined `ALL`.
+const SEEDS: [u32; 3] = [1, 2, 3];
+/// `ALL` as it is. One island's harvest or friendships move with every layer added, so those two are
+/// asked of the average of a block of seeds that nobody picked.
+const TODAY: std::ops::RangeInclusive<u32> = 1..=12;
 const CENTURY_DAYS: u32 = 100 * MONTHS_PER_YEAR * DAYS_PER_MONTH;
 const FLOOR: u32 = 20;
 const HOARD_DAYS: u64 = 240;
@@ -16,6 +18,8 @@ const HOARD_DAYS: u64 = 240;
 struct Century {
     seed: u32,
     harvest_percent: u64,
+    /// Grain harvested, and eaten or drunk.
+    grain: (u64, u64),
     above_floor_percent: u64,
     hoarding_percent: u64,
     no_grain: u32,
@@ -25,9 +29,8 @@ struct Century {
     survivors: u32,
 }
 
-fn simulate(seed: u32) -> Century {
-    let mut world =
-        World::new_campaign_with_options(seed, 1_100, Difficulty::Gentle, CampaignOptions::ALL);
+fn simulate(seed: u32, options: CampaignOptions) -> Century {
+    let mut world = World::new_campaign_with_options(seed, 1_100, Difficulty::Gentle, options);
     let start = world.campaign().unwrap().total_coins();
     for _ in 0..CENTURY_DAYS {
         world.advance_day();
@@ -37,7 +40,8 @@ fn simulate(seed: u32) -> Century {
     let produced: u64 = series.iter().flat_map(|row| row.produced).sum();
     // What is brewed is eaten too, but not at the ration table.
     let eaten: u64 = series.iter().flat_map(|row| row.demand).sum();
-    let demand = eaten + campaign.beer_totals().grain;
+    let beer = campaign.beer_totals();
+    let demand = eaten + beer.grain - beer.returned;
     let cells = (series.len() * TOWN_COUNT) as u64;
     let above = series
         .iter()
@@ -62,6 +66,7 @@ fn simulate(seed: u32) -> Century {
     Century {
         seed,
         harvest_percent: 100 * produced / demand.max(1),
+        grain: (produced, demand),
         above_floor_percent: 100 * above / cells.max(1),
         hoarding_percent: 100 * hoarding / cells.max(1),
         no_grain: hunger.no_grain,
@@ -74,14 +79,26 @@ fn simulate(seed: u32) -> Century {
 
 fn centuries() -> &'static [Century] {
     static RUNS: OnceLock<Vec<Century>> = OnceLock::new();
-    RUNS.get_or_init(|| {
-        std::thread::scope(|scope| {
-            let jobs: Vec<_> = SEEDS
-                .iter()
-                .map(|&seed| scope.spawn(move || simulate(seed)))
-                .collect();
-            jobs.into_iter().map(|job| job.join().unwrap()).collect()
-        })
+    let before = CampaignOptions {
+        goods: false,
+        hands: false,
+        ..CampaignOptions::ALL
+    };
+    RUNS.get_or_init(|| simulate_all(SEEDS, before))
+}
+
+fn today() -> &'static [Century] {
+    static RUNS: OnceLock<Vec<Century>> = OnceLock::new();
+    RUNS.get_or_init(|| simulate_all(TODAY, CampaignOptions::ALL))
+}
+
+fn simulate_all(seeds: impl IntoIterator<Item = u32>, options: CampaignOptions) -> Vec<Century> {
+    std::thread::scope(|scope| {
+        let jobs: Vec<_> = seeds
+            .into_iter()
+            .map(|seed| scope.spawn(move || simulate(seed, options)))
+            .collect();
+        jobs.into_iter().map(|job| job.join().unwrap()).collect()
     })
 }
 
@@ -100,8 +117,20 @@ fn the_harvest_tracks_consumption() {
 }
 
 #[test]
+fn with_bread_and_beer_the_harvest_still_tracks_consumption() {
+    let sum = |of: fn(&Century) -> u64| today().iter().map(of).sum::<u64>();
+    let percent = 100 * sum(|run| run.grain.0) / sum(|run| run.grain.1);
+    assert!((100..=112).contains(&percent), "{percent} % on average");
+    let apart = sum(|run| run.rows_with_spread as u64);
+    assert!(
+        apart >= 4 * today().len() as u64,
+        "{apart} towns tell their neighbours apart"
+    );
+}
+
+#[test]
 fn prices_leave_the_floor() {
-    for run in centuries() {
+    for run in centuries().iter().chain(today()) {
         assert!(
             run.above_floor_percent >= 30,
             "seed {}: only {} % of town-months priced above the floor",
@@ -113,7 +142,7 @@ fn prices_leave_the_floor() {
 
 #[test]
 fn no_town_sits_on_a_hoard() {
-    for run in centuries() {
+    for run in centuries().iter().chain(today()) {
         assert!(
             run.hoarding_percent <= 20,
             "seed {}: {} % of town-months hold more than {HOARD_DAYS} days of grain",
@@ -126,7 +155,7 @@ fn no_town_sits_on_a_hoard() {
 #[test]
 fn people_starve_from_both_causes() {
     let (mut no_grain, mut unaffordable) = (0, 0);
-    for run in centuries() {
+    for run in centuries().iter().chain(today()) {
         assert!(
             run.no_grain + run.unaffordable > 0,
             "seed {}: nobody starved in a century",
@@ -156,7 +185,7 @@ fn towns_do_not_all_feel_the_same_about_each_other() {
 
 #[test]
 fn money_is_conserved_over_the_century() {
-    for run in centuries() {
+    for run in centuries().iter().chain(today()) {
         assert_eq!(run.coins.0, run.coins.1, "seed {}", run.seed);
     }
 }
@@ -164,7 +193,7 @@ fn money_is_conserved_over_the_century() {
 /// Scarcity must hurt, not end the island: the layer is a tension, not an extinction.
 #[test]
 fn scarcity_does_not_empty_the_island() {
-    for run in centuries() {
+    for run in centuries().iter().chain(today()) {
         assert!(
             run.survivors >= 400,
             "seed {}: only {} people left after a century",

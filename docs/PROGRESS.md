@@ -3,7 +3,8 @@
 ## El pan, la cerveza y los brazos entran en las partidas nuevas (2026-12-28, rama `claude/trusting-thompson-k0l9aw`)
 
 **Decisión de Diego** (2026-12-28): subir lo que consuelan el pan, la cerveza y el horno, volver a medir, y que desde ahora lo que esta línea
-construya entre en el juego. `goods` y `hands` quedan activas en el juego y en `all`; `--talleres` desaparece. Las partidas guardadas conservan sus reglas.
+construya entre en el juego. `goods` y `hands` quedan activas en el juego y en `all`; `--talleres` desaparece. Las partidas guardadas conservan sus capas, sin
+`goods`; solo las guardadas estos días con `--talleres` cambian de historia al cargarse, porque cambian sus datos (el juego lo avisa).
 
 **Cambios.** El consuelo sube de 1, 2 y 2 a 3, 6 y 6 por semana (pan de casa, pan bueno, pan del vecino). El descanso que dan baja de 2, 6 y 3 a 1, 2 y 1 (molino
 de mano, pan del vecino, harina): con el de antes la cosecha pasaba del 111,9 al 114 % de lo que se come, porque quien descansaba trabajaba más el
@@ -29,8 +30,9 @@ tiene un 10 % menos de moneda (paga pan y cerveza) y mueren un 11 % más en epid
 números de los sucesos. Ahora se cuenta en todas (`EventKind::Homemade`) y la crónica de la isla lo deja fuera, como los impagos.
 
 **Pruebas.** Las que apagan una capa que `goods` necesita (letras, ecología, economía, descubrimientos) apagan también `goods`; las que guardan islas o huellas de antes, igual, cada una con su
-motivo. En `economy.rs` el límite del 112 % sigue igual, la cerveza cuenta como comida y la semilla 2 deja su sitio a la 8: sin productos ya fallaban 7 de 24
-semillas, así que pasar dependía de cuáles se miraran. Partida congelada nueva: `game_goods.save`.
+motivo. `economy.rs` sigue mirando sus tres islas con sus límites, sin productos, y además doce con el `all` de hoy: ahí la cosecha y las amistades entre pueblos
+se miden en promedio (el mismo 112 %), porque de una isla a otra bailan con cada capa. `necessity.rs` mide esa regla sola: junto a los productos salva a menos
+(8 % menos de hambre temprana en 8 islas, 17 % sin ellos). Quien hace hornos para otros no los ve en su página: cada uno sale en la de la casa que lo tiene. Partida congelada nueva: `game_goods.save`.
 
 **Sabido.** Con `--decisiones`, si sigues a quien gobierna nadie reparte los brazos por ti: su pueblo no es el que sería sin tu silla. `charters` (apagada) puede fundar con
 `goods` un pueblo de una sola casilla. Repetir un experimento del Laboratorio sin una capa que `goods` necesita obliga a quitar `goods`.
