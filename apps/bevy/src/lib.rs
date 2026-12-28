@@ -183,6 +183,14 @@ impl Plugin for StrataPlugin {
                         .chain(),
                 )
                     .chain(),
+            )
+            // Once the sheet is laid out and before what is hidden is told apart: a sheet drawn again
+            // every day would blink a frame late.
+            .add_systems(
+                PostUpdate,
+                entries::show_below
+                    .after(bevy::ui::UiSystems::Layout)
+                    .before(bevy::camera::visibility::VisibilitySystems::VisibilityPropagate),
             );
     }
 }

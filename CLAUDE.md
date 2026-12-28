@@ -226,7 +226,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   decides when, who pays (owners: the town's business; the people: a levy on the rich; the devout: alms) and how it sells;
   patience, greed, tariff, pacts and war count; towns can owe each other (`town_debts`). Never pay it from the treasury of the
   people or the devout: that coin is the daily alms, and spending it raised hunger. `Campaign::grain_policy` is what panels show.
-  No dice. **On in the game and in `all`** since 2026-12-28 (PROGRESS: deaths without grain fall from about 300 an island to 11).
+  No dice. **On in the game and in `all`** since 2026-12-28 (PROGRESS: deaths without grain fall from 161 an island to 6 in a century).
   From then on a change to either layer's rules or data needs its own flag or version.
 - Shared decisions (`campaign/years.rs` + `years/`, `campaign/moments.rs` + `moments/`, `data/people/{years,moments}.json`, option
   `choices`, layout-2 extra flag 30, command tags 209-212, streams `campaign.choices` and `campaign.seat`): following someone is
@@ -305,7 +305,12 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   that people should feel needs an entry in the data (`appraisals`) and `about` words. `tests/psyche_{century,seeds}.rs` hold its limits: tune the data by
   what a row means in a life, never one seed. **Off in the game and out of `all`** until the user decides. `strata-report --psyche` prints it.
   `--mente` starts the game with it: the life panel gains the tab «Mente» (`panels/src/mind.rs`), whose words all come from
-  `Campaign::mind_told`; it opens only events that `Campaign::known` lets that person read.
+  `Campaign::mind_told`; it opens only events that `Campaign::known` lets that person read. Somebody who has died is told in the past.
+  Captures: `--panel mente[:duelo|carga|calma|recuerdos|infancia|dilema]`. On the rules of `f93b43dc` (before goods and hands; to be
+  measured again) it halved riots and protests through what feelings make people do with their week (saving and helping are the largest known part; how they act is only partly known) and costs about +60 % of a century's time (+57 to
+  +69 % on quiet runs) against a budget of +20 %: PROGRESS, 2026-12-28, and `docs/audit/psyche_1_2026-12-28.txt`. `audit/inner.rs` measures weeks,
+  feelings, crises and friendships. No frozen save carries it yet: one is frozen with the first level switched on in new games, and from then on a
+  change of behaviour needs a new level. Until then its saves are laboratory saves and its data may change.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
@@ -397,12 +402,12 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--choices` (with `--live N`: N lives under five simple plans, and what they were asked about by kind), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--temper`, `--provision`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--choices` (with `--live N`: N lives under five simple plans, and what they were asked about by kind), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.
 - `strata-audit`: `cargo run --release -p strata-sim --bin strata-audit -- [--seeds 50] [--seed-start 1] [--years 100]
-  [--rules all] [--revision N] [--map juego|original] [--parallel] [--verify-determinism] [--json audit_report.json]`
+  [--rules all|game|game,psyche] [--revision N] [--map juego|original] [--parallel] [--verify-determinism] [--json audit_report.json]`
   (exit 1 if determinism breaks). `--map juego` (default) is the generated map new games use; `original` is the Lab's fixed
   map, which every baseline before 2026-12-23 used.
 - In the game: `F` linage panel (descent tree, stats), `C` chronicle, `P` census, `S` followed, `G` guide, `O` government, `H` stories.

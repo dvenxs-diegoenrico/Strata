@@ -57,8 +57,6 @@ pub(super) struct Reached {
     pub person: usize,
     pub role: Role,
     pub subject: Option<usize>,
-    /// Their neuroticism.
-    pub nerves: u8,
 }
 
 /// What someone is to a subject.
@@ -76,19 +74,12 @@ pub(super) struct Neighbourhood {
     acquaintances: Vec<Link>,
     /// Those whose weekly turn is today.
     pub(super) turn: Vec<usize>,
-    /// The living of each town, by ascending id, and the nerves of each.
-    towns: [Vec<(usize, u8)>; MAX_TOWNS],
-    /// Those born on the day of the first event or later, by ascending id: whoever of them hears of
-    /// something may have been born too late for it.
-    newborn: Vec<usize>,
 }
 
 impl Campaign {
     /// One look at everyone serves a whole day: opinions are held by those who have them, so the
     /// friends and rivals of whoever these events happened to are found by asking all.
     pub(super) fn neighbourhood(&self, world: &World, events: Range<usize>) -> Neighbourhood {
-        let first = self.events.get(events.start);
-        let since = first.map_or(i32::MAX, |event| event.day as i32);
         let mut subjects: Vec<usize> = events
             .filter_map(|event| Some((self.entry(event)?, event)))
             .filter(|(entry, _)| entry.reaches(Role::Friend) || entry.reaches(Role::Rival))
@@ -102,10 +93,6 @@ impl Campaign {
         let mut around = Neighbourhood::default();
         for &person in &world.living {
             let life = &self.lives[person];
-            around.towns[world.people[person].town].push((person, life.traits[4]));
-            if life.born_day >= since {
-                around.newborn.push(person);
-            }
             if life.offset == weekday {
                 around.turn.push(person);
             }
@@ -141,41 +128,43 @@ impl Campaign {
         event: usize,
         around: &Neighbourhood,
     ) -> Vec<Reached> {
+        let unnamed = self.psyche.unnamed.get(&event);
         let event = &self.events[event];
-        let subjects = subjects(entry, event);
-        let mut near = self.near(world, event, subjects, &around.acquaintances);
+        let (named, subjects) = match unnamed {
+            Some(people) => (&people[..], &people[..]),
+            None => (&event.actors[..], subjects(entry, event)),
+        };
+        let mut near = self.near(world, named, subjects, &around.acquaintances);
         near.retain(|link| entry.reaches(link.role) && world.people[link.person].died.is_none());
         // A stable sort: of two subjects a person is as close to, the first named counts.
         near.sort_by_key(|link| (link.person, link.role as usize));
         near.dedup_by_key(|link| link.person);
         let town = event.town.filter(|_| entry.reaches(Role::Town));
-        let strangers = town.map_or(&[][..], |town| &around.towns[town]);
-        let mut reached = Vec::with_capacity(near.len() + strangers.len());
+        let mut reached = Vec::with_capacity(near.len());
         // A newborn has nobody's news to judge, its own birth's included. Nor what came before it:
         // an answered moment (`moments.rs`) acts between two days and is judged with the next.
-        let mut tell = |person: usize, nerves: u8, role: Role, subject: Option<usize>| {
-            let may_be_late = around.newborn.binary_search(&person).is_ok();
-            if !may_be_late || self.lives[person].born_day < event.day as i32 {
+        let mut tell = |person: usize, role: Role, subject: Option<usize>| {
+            if self.lives[person].born_day < event.day as i32 {
                 reached.push(Reached {
                     person,
                     role,
                     subject,
-                    nerves,
                 });
             }
         };
         // Both lists rise by id: the town, with those near taking their own place in it.
-        let mut strangers = strangers.iter().copied().peekable();
+        let mut strangers = (town.iter().flat_map(|_| &world.living).copied())
+            .filter(|&person| town == Some(world.people[person].town))
+            .peekable();
         for link in &near {
-            while let Some((person, nerves)) = strangers.next_if(|&(id, _)| id < link.person) {
-                tell(person, nerves, Role::Town, None);
+            while let Some(person) = strangers.next_if(|&id| id < link.person) {
+                tell(person, Role::Town, None);
             }
-            strangers.next_if(|&(id, _)| id == link.person);
-            let nerves = self.lives[link.person].traits[4];
-            tell(link.person, nerves, link.role, Some(link.subject));
+            strangers.next_if(|&id| id == link.person);
+            tell(link.person, link.role, Some(link.subject));
         }
-        for (person, nerves) in strangers {
-            tell(person, nerves, Role::Town, None);
+        for person in strangers {
+            tell(person, Role::Town, None);
         }
         reached
     }
@@ -184,12 +173,12 @@ impl Campaign {
     fn near(
         &self,
         world: &World,
-        event: &Event,
+        named: &[usize],
         subjects: &[usize],
         acquaintances: &[Link],
     ) -> Vec<Link> {
         let mut near = Vec::new();
-        for &person in &event.actors {
+        for &person in named {
             let (role, subject) = match subjects.first() {
                 _ if subjects.contains(&person) => (Role::Subject, person),
                 Some(&subject) => (Role::Other, subject),
@@ -211,8 +200,9 @@ impl Campaign {
                     });
                 }
             };
-            // As it stands at the end of the day, after its weddings and guardians: a wedding is
-            // judged from the new home, and an orphan's day from the one that took them in.
+            // As it stands at the end of the day, after its weddings and guardians, and after what
+            // the player ordered since the day before: a wedding is judged from the new home, and an
+            // orphan's day from the one that took them in.
             for &member in &self.homes[self.lives[subject].household].members {
                 tie(member, Role::Household);
             }

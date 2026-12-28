@@ -11,7 +11,7 @@ mod memories;
 mod sight;
 mod strain;
 pub(super) use appraisals::{Blow, Candidate, Entry, Subject, Tuning, MOST_KINDS};
-pub(super) use sight::{About, Sight};
+pub(super) use sight::{About, Lines, Sight};
 pub(super) use strain::{Level, Tilts};
 
 const GENES: usize = 7;

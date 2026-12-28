@@ -35,7 +35,7 @@ fn the_emit_sites_tell_good_news_from_bad() {
     let campaign = world.campaign().unwrap();
     assert!(campaign.psyche.tones.is_empty(), "judged, and dropped");
     let given: BTreeMap<usize, i8> = campaign.psyche.given.iter().copied().collect();
-    let mut seen = [0; 8];
+    let mut seen = [0; 9];
     for event in campaign.events() {
         let tone = given.get(&event.id).copied();
         let says = |words: &[&str]| words.iter().any(|word| event.text.contains(word));
@@ -50,6 +50,8 @@ fn the_emit_sites_tell_good_news_from_bad() {
             EventKind::Fire if says(&["golpea"]) => (Some(-1), Some(5)),
             EventKind::Volcano if says(&["entra en erupción"]) => (Some(-1), Some(6)),
             EventKind::Epidemic if says(&["Brote"]) => (Some(-1), Some(7)),
+            // Whom a default names first is the debtor, unless nobody is left in that home.
+            EventKind::Default if !says(&["Un hogar"]) => (Some(-1), Some(8)),
             _ => (None, None),
         };
         assert_eq!(tone, expected.0, "{}", event.text);

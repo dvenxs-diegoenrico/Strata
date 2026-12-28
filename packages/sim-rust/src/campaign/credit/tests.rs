@@ -690,6 +690,7 @@ fn a_bank_that_cannot_pay_a_withdrawal_suffers_a_run() {
     campaign.borrow_for_bread(first);
     assert!(campaign.lending.bank_short[0]);
     campaign.lending.barred.clear();
+    campaign.psyche_turn_on();
     campaign.monthly_credit(&mut world);
     let bank = campaign.bank(0);
     assert_eq!(
@@ -711,6 +712,11 @@ fn a_bank_that_cannot_pay_a_withdrawal_suffers_a_run() {
         .all(|loan| loan.lender != Lender::Bank(0)));
     let told = campaign.events.last().unwrap();
     assert_eq!(told.kind, EventKind::BankRun);
+    let mut savers = [first, second].map(|home| campaign.head(home).unwrap());
+    savers.sort_unstable();
+    let mut told_of = campaign.psyche_unnamed(told.id).to_vec();
+    told_of.sort_unstable();
+    assert_eq!(told_of, savers);
     assert_eq!(campaign.total_coins(), total);
     // Shut, it takes no deposits and lends nothing.
     campaign.monthly_credit(&mut world);

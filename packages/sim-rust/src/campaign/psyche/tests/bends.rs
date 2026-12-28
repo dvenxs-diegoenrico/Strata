@@ -151,6 +151,23 @@ fn no_memory_remakes_an_adult() {
     assert!(most.0 <= 2_500, "{most:?}");
 }
 
+/// Whoever is chosen thinks the better of themselves: with a rise of their own, what gives back the
+/// self-esteem that hunger and falls take. Their homes are glad, and no surer for it.
+#[test]
+fn a_wedding_makes_those_who_marry_surer_of_themselves() {
+    let mut world = island(1_100);
+    let people = neighbours(&world, 0, 2);
+    let mate = housemate(&world, people[0]);
+    for person in [people[0], people[1], mate] {
+        aged(&mut world, person, 30);
+    }
+    tell(&mut world, EventKind::Marriage, 0, &people);
+    day_ends(&mut world);
+    let more = |person| i32::from(is(&world, person, Disposition::SelfEsteem)) - 128;
+    assert_eq!([people[0], people[1], mate].map(more), [10, 10, 0]);
+    assert!(!mind(&world, mate).memories.is_empty());
+}
+
 /// The third of a kind is survived, and gives back the courage the first two took: no more.
 #[test]
 fn coming_through_a_third_gives_back_the_courage_the_others_took() {
@@ -276,10 +293,11 @@ fn a_rise_forms_only_whoever_rises() {
         day_ends(&mut world);
         let person = [risen, mate, rival][who];
         assert!(!mind(&world, person).memories.is_empty());
-        [Disposition::Discipline, Disposition::Ambition]
+        use Disposition::{Ambition, Discipline, Pride, SelfEsteem};
+        [Discipline, Ambition, SelfEsteem, Pride]
             .map(|side| i32::from(is(&world, person, side)) - 128)
     };
-    assert_eq!(after(1, 0), [19, 19]);
-    assert_eq!(after(1, 1), [0, 0]);
-    assert_eq!(after(-1, 2), [0, 0]);
+    assert_eq!(after(1, 0), [19, 19, 17, 7]);
+    assert_eq!(after(1, 1), [0; 4]);
+    assert_eq!(after(-1, 2), [0; 4]);
 }

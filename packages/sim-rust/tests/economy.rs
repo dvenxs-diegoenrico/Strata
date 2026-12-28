@@ -130,13 +130,20 @@ fn with_bread_and_beer_the_harvest_still_tracks_consumption() {
 
 #[test]
 fn prices_leave_the_floor() {
-    for run in centuries().iter().chain(today()) {
-        assert!(
-            run.above_floor_percent >= 30,
-            "seed {}: only {} % of town-months priced above the floor",
-            run.seed,
-            run.above_floor_percent
-        );
+    // 30 % on average and 20 % on every island, not 30 % on each (approved by the user, 2026-12-28):
+    // grain that comes from other towns keeps bread cheap longer (42 % to 36 % over 24 islands).
+    for runs in [centuries(), today()] {
+        let sum: u64 = runs.iter().map(|run| run.above_floor_percent).sum();
+        let average = sum / runs.len() as u64;
+        assert!(average >= 30, "only {average} % on average");
+        for run in runs {
+            assert!(
+                run.above_floor_percent >= 20,
+                "seed {}: only {} % of town-months priced above the floor",
+                run.seed,
+                run.above_floor_percent
+            );
+        }
     }
 }
 
