@@ -16,6 +16,8 @@
 //! capture's `--panel` also takes `anio`, `momento` and `ascenso`.
 //! `--gobierno` starts games where each town shares out its hands and someone is at the head of each
 //! post (off by default); with it a capture's `--panel` also takes `brazos`.
+//! `--talleres` starts games where flour, bread and beer are made by somebody: homes, neighbours and
+//! then the town's workshops (off by default); with it a capture's `--panel` also takes `talleres`.
 //! It exits with code 3 when the frame comes out nearly blank, which is how a shader that failed
 //! to compile shows up (the CI runs it on Linux with a software GPU).
 use std::path::PathBuf;
@@ -37,6 +39,7 @@ use strata_bevy::panels::Panels;
 use strata_bevy::relief;
 use strata_bevy::seats::{self, SeatsPlugin};
 use strata_bevy::sim::{first_adult, Sim};
+use strata_bevy::sound::{SoundPlugin, SpeakersPlugin};
 use strata_bevy::touch::TouchPlugin;
 use strata_bevy::wild::WildPlugin;
 use strata_bevy::yard::{self, Yard, YardPlugin};
@@ -74,6 +77,8 @@ struct Capture {
     ask: Option<Ask>,
     /// Open the government on who runs what (`--panel brazos`).
     hands: bool,
+    /// Open the government on the way from the field to the table (`--panel talleres`).
+    goods: bool,
     /// For `--panel obras`: found Puerto on its first site before opening the planner.
     found: bool,
     /// Show the start menu, or the guide's welcome, in the frame.
@@ -114,7 +119,8 @@ struct LabShot {
 }
 
 impl LabShot {
-    /// `3`, `3:0` (town 0 up close) or `3:0:5` (after five years); `3::5` keeps all the islands.
+    /// `0` (the questions; `0:3` with three of them chosen), `3`, `3:0` (town 0 up
+    /// close) or `3:0:5` (after five years); `3::5` keeps all the islands.
     fn read(value: &str) -> Option<Self> {
         let mut parts = value.split(':');
         let asked = parts.next()?.parse().ok()?;
@@ -147,6 +153,7 @@ fn main() -> AppExit {
         args.len() < before
     };
     let (choices, govern) = (given("--decisiones"), given("--gobierno"));
+    let goods = given("--talleres");
     let capture = match capture_from_args(args) {
         Ok(Some(capture)) if capture.ask.is_some() && !choices => {
             eprintln!("Strata: --panel anio, momento y ascenso van con --decisiones");
@@ -154,6 +161,10 @@ fn main() -> AppExit {
         }
         Ok(Some(capture)) if capture.hands && !govern => {
             eprintln!("Strata: --panel brazos va con --gobierno");
+            std::process::exit(2);
+        }
+        Ok(Some(capture)) if capture.goods && !goods => {
+            eprintln!("Strata: --panel talleres va con --talleres");
             std::process::exit(2);
         }
         Ok(capture) => capture,
@@ -180,6 +191,7 @@ fn main() -> AppExit {
             title: capture.is_none(),
             choices,
             govern,
+            goods,
             ..default()
         },
         LookPlugin,
@@ -212,6 +224,8 @@ fn main() -> AppExit {
         .insert_resource(strata_bevy::sky::SkyClock::held_at(capture.hour))
         .insert_resource(capture)
         .add_systems(Update, capture_frame);
+    } else {
+        app.add_plugins((SoundPlugin, SpeakersPlugin));
     }
     app.run()
 }
@@ -253,6 +267,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     panel: None,
                     ask: None,
                     hands: false,
+                    goods: false,
                     menu: false,
                     found: false,
                     welcome: false,
@@ -290,6 +305,10 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                         target.hands = true;
                         Kind::Government
                     }
+                    "talleres" => {
+                        target.goods = true;
+                        Kind::Government
+                    }
                     "guia" => Kind::Guide,
                     "vida" => Kind::Life,
                     "decretos" => Kind::Decrees,
@@ -305,7 +324,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "inspector" => Kind::Inspector,
                     _ => {
                         return Err(
-                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, anio o momento",
+                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, anio o momento",
                         )
                     }
                 });
@@ -456,7 +475,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--decisiones] [--gobierno] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
+                    "opciones: [--decisiones] [--gobierno] [--talleres] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
                 )
             }
         }
@@ -468,7 +487,11 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
 fn show_lab(commands: &mut Commands, shot: LabShot) {
     use strata_panels::lab::{Lab, Press, Question, Speed, View};
     let mut lab = Lab::new(strata_bevy::SEED, default(), false);
-    for question in Question::all().into_iter().take(shot.asked) {
+    let chosen = match shot.asked {
+        0 => shot.town.unwrap_or(0),
+        asked => asked,
+    };
+    for question in Question::all().into_iter().take(chosen) {
         lab.press(Press::Ask(question), 0);
     }
     lab.press(Press::Years(25), 0);
@@ -589,6 +612,7 @@ fn capture_frame(
         if let Some(view) = panels.view.as_mut() {
             view.open = site;
             view.rule = capture.hands.then(Default::default);
+            view.goods = capture.goods;
         }
     }
     // Founding rebuilds the island, which the first frames can't take yet, so `obras` founds

@@ -5,6 +5,8 @@
 use crate::campaign::{DeathCause, EventKind};
 use crate::demo_world::{World, MAX_TOWNS};
 
+pub mod goods;
+
 const BAND_YEARS: u32 = 5;
 const BANDS: usize = 20;
 const MONTHS_PER_YEAR: i32 = 12;

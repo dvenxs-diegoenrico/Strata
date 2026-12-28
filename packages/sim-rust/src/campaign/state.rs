@@ -167,6 +167,9 @@ pub struct CampaignOptions {
     pub hands: bool,
     /// Posts (`data/world/posts.json`): a named person runs each of those areas (needs `hands`).
     pub posts: bool,
+    /// Goods (`data/world/goods_rules.json`): homes and towns learn to make bread, flour and beer,
+    /// each in its own time.
+    pub goods: bool,
     /// Promotions (`data/world/promotions.json`): a free seat of a trade is given by whoever ranks
     /// highest in it, by merit and by what they and the workmates think. Needs careers.
     pub promotions: bool,
@@ -176,9 +179,16 @@ pub struct CampaignOptions {
 }
 
 impl CampaignOptions {
-    /// Posts bring the hands they run, and hands the layers whose work they share.
-    fn with_hands(mut self) -> Self {
-        self.hands |= self.posts;
+    /// Goods bring the hands that make them, what towns know and the woods and coin they take;
+    /// posts the hands they run, and hands the layers whose work they share.
+    fn with_needs(mut self) -> Self {
+        if self.goods {
+            self.careers = true;
+            self.discoveries = true;
+            self.letters = true;
+            self.economy = true;
+        }
+        self.hands |= self.posts | self.goods;
         if self.hands {
             self.state = true;
             self.justice = true;
@@ -420,7 +430,7 @@ impl World {
     ) -> Self {
         let mut world = Self::campaign_with_map(seed, founders, difficulty, map_rules);
         let seed = world.seed();
-        let options = options.with_hands();
+        let options = options.with_needs();
         if let Some(campaign) = world.campaign.as_mut() {
             campaign.careers = options.careers
                 || options.trade
@@ -503,6 +513,7 @@ impl World {
             }
             campaign.hands_on = options.hands;
             campaign.posts_on = options.posts;
+            campaign.goods.on = options.goods;
             campaign.promotions.on = options.promotions && options.careers;
             campaign.diseases_on = options.diseases && campaign.epidemics_on;
             if campaign.diseases_on {

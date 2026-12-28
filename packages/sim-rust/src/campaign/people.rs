@@ -196,6 +196,7 @@ impl Campaign {
             // The hunger that moves the choice: their own, or their household's (necessity).
             let felt = self.felt_hunger(id);
             let comfort = wood[person.town] - self.forced_toll(person.town, id);
+            let (bread, ease) = self.home_table(self.lives[id].household);
             let resident = &mut self.lives[id];
             let age = person.age(self.day / DAYS_PER_MONTH);
             let stage = life().stage(age);
@@ -203,6 +204,10 @@ impl Campaign {
                 *need = need.saturating_sub(decay);
             }
             resident.needs[3] = (i32::from(resident.needs[3]) + comfort).clamp(0, 255) as u8;
+            if bread > 0 && goods::at_the_table(age) {
+                resident.needs[3] = resident.needs[3].saturating_add(bread);
+                resident.needs[1] = resident.needs[1].saturating_add(ease);
+            }
             resident.needs[0] = 255 - felt * 2;
             for (_, opinion) in &mut resident.opinions {
                 *opinion -= opinion.signum();
@@ -241,6 +246,7 @@ impl Campaign {
             self.lives[id].activity = activity;
             let verb = &verbs()[activity as usize];
             let cost = activity.coins_spent(self.homes[home].coins);
+            let mut drunk = 0;
             let effect_applied = match (activity, target) {
                 (Activity::Help, Some(peer)) if cost > 0 => {
                     let peer_home = self.lives[peer].household;
@@ -248,8 +254,9 @@ impl Campaign {
                     true
                 }
                 (Activity::Spend, _) if cost > 0 => {
-                    self.homes[home].coins -= cost;
-                    self.markets[town].firm += cost;
+                    drunk = self.buy_beer(town, home, age, cost);
+                    self.homes[home].coins -= cost - drunk;
+                    self.markets[town].firm += cost - drunk;
                     true
                 }
                 (Activity::Help | Activity::Spend, _) => false,
@@ -261,6 +268,9 @@ impl Campaign {
                 for (need, effect) in resident.needs.iter_mut().zip(verb.effect) {
                     *need = (i32::from(*need) + effect).clamp(0, 255) as u8;
                 }
+            }
+            if drunk > 0 {
+                resident.needs[2] = resident.needs[2].saturating_add(Self::beer_company());
             }
             resident.mood = (resident
                 .needs
@@ -581,6 +591,7 @@ impl Campaign {
                 town,
                 inheriting.filter(|&heir| heir != household),
             );
+            self.home_ended(household, inheriting.filter(|&heir| heir != household));
             self.markets[town].firm += std::mem::take(&mut self.homes[household].coins);
             self.active_homes.retain(|&home| home != household);
         }
@@ -814,6 +825,7 @@ impl Campaign {
         }
         if emptied {
             self.credit_moved(home, destination);
+            self.home_ended(home, Some(destination));
         }
     }
 

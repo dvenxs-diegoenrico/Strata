@@ -514,9 +514,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .sum::<u64>()
         // Coin the mint has not issued yet is part of the island's coin from the first day.
         + world.campaign().map_or(0, |campaign| campaign.mint_vault());
+    let mut goods = strata_sim::reports::goods::GoodsWatch::default();
     let end = (world.month() + options.years * 12).min(world.end_month());
     while world.month() < end && !world.finished() {
         world.advance();
+        goods.note(&world);
     }
     println!(
         "Semilla {} · mes {} · {} habitantes · {} nacimientos · {} muertes · {} generaciones",
@@ -782,6 +784,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if campaign.hands_enabled() {
             print_hands(&world, campaign);
+        }
+        if campaign.goods_enabled() {
+            println!("Del campo a la mesa:");
+            for line in goods.lines(&world) {
+                println!("  {line}");
+            }
         }
         if campaign.diet_enabled() {
             println!("Dieta (comida animal media en ‰ · nivel de -1000 a 1000 · talla de los adultos criados en la isla):");

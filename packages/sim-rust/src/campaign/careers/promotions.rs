@@ -261,7 +261,7 @@ impl Campaign {
             candidates.retain(|candidate| !busy.contains(&candidate.id));
             // Gates look at the whole trade, so they are asked only of those who could matter.
             let fits = |id: usize| {
-                self.gate_failures(world, id, self.jobs[&id], target)
+                self.gate_failures(world, id, self.jobs[&id], target, &group)
                     .iter()
                     .all(|reason| reason.starts_with("No hay plaza"))
             };

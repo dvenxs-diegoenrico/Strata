@@ -186,7 +186,7 @@ lectura) y únicamente el reloj (`advance_sim`) y los comandos del jugador lo pi
 
 - **Bevy cambia su API cada pocos meses.** Se fija la versión (0.20) y se actualiza a propósito, en una rama.
 - **Tiempo de compilación y de CI.** Bevy tarda en compilar. Va en su propio trabajo de CI para que las pruebas de
-  la simulación sigan igual de rápidas, con solo las funciones de Bevy que se usan (sin audio ni mandos por ahora).
+  la simulación sigan igual de rápidas, con solo las funciones de Bevy que se usan (sin mandos por ahora; el audio de Bevy, solo en Windows y Mac).
 - **La interfaz es la parte más grande.** `apps/native/src/main.rs` y sus paneles son interfaz inmediata; en Bevy es
   interfaz retenida. Es reescritura, no traducción.
 - **Web.** La tinta lee la profundidad y las normales del prepase dentro del material; WebGL2 no lo permite, así

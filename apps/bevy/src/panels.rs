@@ -25,7 +25,7 @@ const EDGE: Color = Color::srgb_u8(55, 72, 63);
 const TEXT: Color = Color::srgb_u8(244, 235, 207);
 const MUTED: Color = Color::srgb_u8(180, 194, 176);
 const GOLD: Color = Color::srgb_u8(240, 190, 103);
-const ALARM: Color = Color::srgb_u8(220, 90, 70);
+pub(crate) const ALARM: Color = Color::srgb_u8(220, 90, 70);
 const GOOD: Color = Color::srgb_u8(151, 203, 142);
 const BAR_BACK: Color = Color::srgb_u8(30, 26, 22);
 const HOVER: Color = Color::srgba_u8(82, 112, 87, 110);
@@ -95,6 +95,12 @@ impl Panels {
     pub fn press(&mut self, action: Action, sim: &mut Sim, game: &mut Game) {
         if let Action::Tour(step) = action {
             game.step_tour(step, self);
+            return;
+        }
+        if action == Action::Menu {
+            self.view = None;
+            game.title.open = true;
+            game.title.notice = None;
             return;
         }
         let Some(view) = self.view.as_mut() else {
@@ -429,15 +435,20 @@ pub fn panel_hover(
         &UiGlobalTransform,
         &mut BackgroundColor,
         &Base,
+        Option<&Lit>,
     )>,
 ) {
     let cursor = windows
         .iter()
         .next()
         .and_then(Window::physical_cursor_position);
-    for (node, transform, mut back, base) in &mut pressable {
+    for (node, transform, mut back, base, lit) in &mut pressable {
         let over = cursor.is_some_and(|at| node.contains_point(*transform, at));
-        let want = if over { HOVER } else { base.0 };
+        let want = if over {
+            lit.map_or(HOVER, |lit| lit.0)
+        } else {
+            base.0
+        };
         if back.0 != want {
             back.0 = want;
         }
@@ -447,6 +458,10 @@ pub fn panel_hover(
 /// The resting background of a button, for when the cursor leaves it.
 #[derive(Component, Clone, Copy)]
 pub struct Base(pub Color);
+
+/// The background of a button under the cursor, when the usual shade would hide its words.
+#[derive(Component, Clone, Copy)]
+pub struct Lit(pub Color);
 
 /// Draw the open panel again when the view changes or the world moves on a day. With no panel
 /// open, the guide's welcome is drawn as a sheet of its own.

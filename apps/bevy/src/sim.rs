@@ -23,6 +23,8 @@ pub struct Extras {
     pub choices: bool,
     /// Towns share out their hands and people head each post (`--gobierno`).
     pub govern: bool,
+    /// Homes, neighbours and workshops make flour, bread and beer (`--talleres`).
+    pub goods: bool,
 }
 
 /// A new game: the generated island, every rule set the game uses, and 200 years to live. A loaded
@@ -35,6 +37,7 @@ fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
         promotions: extras.choices,
         hands: extras.govern,
         posts: extras.govern,
+        goods: extras.goods,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);
@@ -60,7 +63,8 @@ impl Sim {
         Self::with_choices(seed, false)
     }
 
-    /// The same, saying whether the followed life decides (the `choices` and `promotions` rules).
+    /// The same, saying whether the followed life decides (the `choices`, `surprises` and
+    /// `promotions` rules).
     pub fn with_choices(seed: u32, choices: bool) -> Self {
         Self::with(
             seed,
@@ -277,6 +281,17 @@ pub fn advance_sim(time: Res<Time>, mut clock: ResMut<SimClock>, mut sim: ResMut
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn talleres_turns_on_goods() {
+        let with = |goods| {
+            let sim = Sim::with(7, Extras { goods, ..default() });
+            let campaign = sim.world().campaign().unwrap();
+            (campaign.goods_enabled(), campaign.hands_enabled())
+        };
+        assert_eq!(with(true), (true, true));
+        assert_eq!(with(false), (false, false));
+    }
 
     #[test]
     fn days_follow_speed_and_carry_fractions() {

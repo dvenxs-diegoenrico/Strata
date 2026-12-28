@@ -66,7 +66,7 @@ impl Campaign {
     /// in crisis, and low wells) or in the one it would go to: drought, food, wells, houses lost
     /// to a disaster and people who have not forgiven it.
     pub(super) fn troubles(&self, world: &World, town: usize, leaving: bool) -> [bool; 5] {
-        let [drought, short, low] = self.lacks(world, town);
+        let [drought, short, low] = self.shortfalls(world, town);
         let hungry = self.shortage(town) >= rules().push_shortage_percent;
         let [homes, grievance] = self.uprooting(world, town);
         let food = if leaving { hungry } else { short };
@@ -74,7 +74,7 @@ impl Campaign {
     }
 
     /// What a town lacks for anyone to move there: rain, food, water in its wells.
-    fn lacks(&self, world: &World, town: usize) -> [bool; 3] {
+    fn shortfalls(&self, world: &World, town: usize) -> [bool; 3] {
         let short = self.shortage(town) >= rules().pull_shortage_percent;
         let well = self.well(town);
         let low = well.is_some_and(|well| u32::from(well.water) < rules().min_water);
@@ -109,7 +109,7 @@ impl Campaign {
         let rule = rules();
         let members = self.homes[home].members.len() as u32;
         let room = self.room_for(world, town, home);
-        if self.lacks(world, town).contains(&true) || members > room {
+        if self.shortfalls(world, town).contains(&true) || members > room {
             return None;
         }
         let kin = self.friends_in(world, town, home).count() as i64;
@@ -192,6 +192,7 @@ impl Campaign {
         let origin = self.homes[home].town;
         let members = self.homes[home].members.clone();
         self.homes[home].town = destination;
+        self.home_moved(home, origin);
         world.towns[origin].population -= members.len() as u32;
         world.towns[destination].population += members.len() as u32;
         for &id in &members {

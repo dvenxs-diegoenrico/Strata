@@ -4,12 +4,16 @@ use strata_panels::lab::{self as words_of, Lab, Press, Question};
 
 use super::pen::Pen;
 use super::screen::{LabRoot, Shown};
-use crate::game::{BACK, GOLD, MUTED, TEXT};
+use crate::game::{BACK, EDGE, GOLD, MUTED, TEXT};
+
+/// Room between the edge of the page and its words. The bench shows around the page.
+const PAD: f32 = 14.0;
 
 pub(super) fn draw_questions(pen: &mut Pen, shown: &Shown) {
     let lab = &shown.lab;
     let window = shown.room.window;
     let columns = if window.x < 900.0 { 2.0 } else { 3.0 };
+    let wide = (window.x - 80.0).min(1160.0);
     let root = pen
         .commands
         .spawn((
@@ -23,7 +27,6 @@ pub(super) fn draw_questions(pen: &mut Pen, shown: &Shown) {
                 justify_content: JustifyContent::Center,
                 ..default()
             },
-            BackgroundColor(BACK),
             GlobalZIndex(25),
         ))
         .id();
@@ -31,11 +34,15 @@ pub(super) fn draw_questions(pen: &mut Pen, shown: &Shown) {
         .commands
         .spawn((
             Node {
-                width: px((window.x - 48.0).min(1160.0)),
+                width: px(wide + 2.0 * (PAD + 2.0)),
                 flex_direction: FlexDirection::Column,
                 row_gap: px(12),
+                padding: UiRect::all(px(PAD)),
+                border: UiRect::all(px(2)),
                 ..default()
             },
+            BackgroundColor(BACK),
+            BorderColor::all(EDGE),
             ChildOf(root),
         ))
         .id();
@@ -54,7 +61,7 @@ pub(super) fn draw_questions(pen: &mut Pen, shown: &Shown) {
             ChildOf(page),
         ))
         .id();
-    let width = ((window.x - 48.0).min(1160.0) - gap * (columns - 1.0)) / columns;
+    let width = (wide - gap * (columns - 1.0)) / columns;
     for question in lab.cards() {
         draw_card(pen, cards, lab, question, width);
     }

@@ -349,6 +349,12 @@ pub const LAYERS: &[Layer] = &[
         ["hands"]
     ),
     layer!(
+        "goods",
+        goods,
+        "Productos: nadie vende nada al principio; cada casa y cada pueblo aprenden a su paso a hacer pan, harina y cerveza",
+        ["hands", "discoveries", "letters", "economy"]
+    ),
+    layer!(
         "promotions",
         promotions,
         "Ascensos: cada plaza la da quien manda en el oficio, según el mérito, su carácter y lo que piensan los compañeros",
@@ -415,6 +421,7 @@ impl CampaignOptions {
         necessity: false,
         hands: false,
         posts: false,
+        goods: false,
         promotions: false,
         surprises: false,
         codes: false,

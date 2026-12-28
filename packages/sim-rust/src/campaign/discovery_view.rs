@@ -13,6 +13,12 @@ pub struct FieldProgress {
     pub next: Option<(&'static str, u32)>,
 }
 
+/// The Spanish name of a technique.
+pub(super) fn technique_label(id: &str) -> Option<&'static str> {
+    let found = rules().techniques.iter().find(|t| t.id == id);
+    found.map(|t| t.label.as_str())
+}
+
 impl Campaign {
     /// Knowledge per field in a town, with the technique each field is closest to next.
     /// Empty when the layer is off.

@@ -140,7 +140,7 @@ fn a_save_with_a_flag_still_spoken_for_is_refused() {
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    for bit in 3..=5 {
+    for bit in [3, 5] {
         assert_eq!(
             replay::restore(&with_flags(FLAGS | 1 << bit)).err(),
             Some("La partida pertenece a otra versión de la simulación."),
