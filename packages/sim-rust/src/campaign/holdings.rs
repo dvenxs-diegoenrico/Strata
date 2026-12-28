@@ -136,7 +136,10 @@ impl Holding {
                 owner: Owner::Common,
                 permille: 1_000,
             }],
-            condition: 1_000,
+            condition: match kind {
+                HoldingKind::Field => rules().fields.care.start,
+                HoldingKind::House => 1_000,
+            },
             rent_permille: rules().owner_permille,
             rent: 0,
             earned: [0; 12],

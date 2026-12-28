@@ -17,18 +17,23 @@ pub(super) struct Fields {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct Care {
+    pub start: u16,
     pub floor: u16,
     pub worker: u16,
     pub let_out: u16,
     pub common: u16,
-    pub kept: u16,
-    pub own_hands: u16,
-    pub idle: u16,
+    pub kept: u32,
+    pub own_hands: u32,
+    pub idle: u32,
+    pub unpaid: u32,
 }
 
 impl Fields {
     pub fn valid(&self) -> bool {
-        self.places > 0 && self.labourer_weight > 0 && (1..1_000).contains(&self.care.floor)
+        self.places > 0
+            && self.labourer_weight > 0
+            && (1..=self.care.start).contains(&self.care.floor)
+            && self.care.start <= 1_000
     }
 }
 
@@ -41,6 +46,29 @@ pub enum Standing {
     Tenant,
     /// Their household has a part in the field.
     Own,
+}
+
+/// A field's state after a month. Worked land gets back a part of what it has lost, so it settles
+/// where its wear and its care meet. `own` is `None` on common land, or whether its owner's
+/// household works it.
+pub(super) fn worn(state: u16, own: Option<bool>, workers: u16, overwork: u16, paid: bool) -> u16 {
+    let care = &rules().fields.care;
+    let (loss, back) = match (workers, own) {
+        (0, _) => (0, care.idle),
+        (_, None) => (care.common, care.kept),
+        (_, Some(_)) if !paid => (care.let_out, care.unpaid),
+        (_, Some(true)) => (0, care.own_hands),
+        (_, Some(false)) => (care.let_out, care.kept),
+    };
+    let loss = if workers > 0 {
+        loss + care.worker * workers + overwork
+    } else {
+        0
+    };
+    let gain = u32::from(1_000 - state) * back / 1_000;
+    (state + gain as u16)
+        .saturating_sub(loss)
+        .clamp(care.floor, 1_000)
 }
 
 /// Where a person works.
@@ -180,7 +208,7 @@ impl Campaign {
         }
     }
 
-    /// The state of a town's worked fields, by worker, in permille.
+    /// The state of a town's worked fields, by worker, against the first day's, in permille.
     pub(in super::super) fn ground_state(&self, town: usize) -> u32 {
         self.holdings.state[town]
     }
@@ -199,9 +227,7 @@ impl Campaign {
     }
 
     fn wear_fields(&mut self, overwork: [u32; MAX_TOWNS]) {
-        let rule = &rules().fields;
-        let care = &rule.care;
-        let cost = self.indexed(rule.upkeep);
+        let cost = self.indexed(rules().fields.upkeep);
         let mut hands = vec![(0u16, false); self.holdings.all.len()];
         for id in 0..self.holdings.toil.len() {
             if let Toil::On { field, .. } = self.toil(id) {
@@ -215,23 +241,12 @@ impl Campaign {
                 continue;
             }
             let (owner, town) = (holding.parts[0].owner, holding.town);
-            let (mut gain, mut loss) = (care.idle, 0);
-            if workers > 0 {
-                loss = care.worker * workers + overwork[town] as u16;
-                loss += match owner {
-                    Owner::Common => care.common,
-                    _ if own => 0,
-                    _ => care.let_out,
-                };
-                gain = care.kept + if own { care.own_hands } else { 0 };
-                if owner != Owner::Common && !self.keep_up(owner, town, cost) {
-                    gain = 0;
-                }
-            }
+            let common = owner == Owner::Common;
+            let paid = common || workers == 0 || self.keep_up(owner, town, cost);
+            let own = (!common).then_some(own);
             let holding = &mut self.holdings.all[field];
-            holding.condition = (holding.condition + gain)
-                .saturating_sub(loss)
-                .clamp(care.floor, 1_000);
+            let extra = overwork[town] as u16;
+            holding.condition = worn(holding.condition, own, workers, extra, paid);
         }
     }
 
@@ -350,7 +365,8 @@ impl Campaign {
                 }
             }
         }
-        sum.checked_div(workers).unwrap_or(1_000)
+        let start = u32::from(rules().fields.care.start);
+        (sum * 1_000).checked_div(workers * start).unwrap_or(1_000)
     }
 }
 

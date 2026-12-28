@@ -151,8 +151,8 @@ fn good_ground_pays_better() {
         .collect();
     fields.sort_unstable();
     assert!(fields.windows(2).all(|p| p[0].1 <= p[1].1));
-    assert_eq!(fields[0], (1, 756));
-    assert!(fields.last().unwrap().1 > 900);
+    assert_eq!(fields[0], (1, 755));
+    assert!(fields.last().unwrap().1 > 880);
 }
 
 #[test]
@@ -297,4 +297,31 @@ fn whoever_dies_or_goes_leaves_the_field_that_day() {
     }
     let crowded = (0..campaign.holdings().len()).any(|id| campaign.workers_of(id).len() > 3);
     assert!(!crowded);
+}
+
+/// Whoever holds it decides where a field settles, and none is worked to death by its usual hands.
+#[test]
+fn land_settles_by_who_holds_it() {
+    let settle = |owner: Option<bool>, workers: u16, extra: u16, from: u16| {
+        (0..600).fold(from, |state, _| {
+            fields::worn(state, owner, workers, extra, true)
+        })
+    };
+    let (own, let_out, common) = (Some(true), Some(false), None);
+    for from in [400, 1_000] {
+        let [own, let_out, common] = [own, let_out, common].map(|o| settle(o, 3, 0, from));
+        assert!(
+            own > let_out && let_out > common,
+            "{own} {let_out} {common}"
+        );
+        assert!(common > 780 && own > 920, "{own} {common}");
+        assert!(
+            settle(None, 0, 0, from) > 980,
+            "land nobody works comes back"
+        );
+    }
+    // More hands than usual, or an owner who does not pay for its care, wear it further.
+    assert!(settle(common, 3, 4, 1_000) < 750);
+    let unpaid = (0..600).fold(900, |state, _| fields::worn(state, let_out, 3, 0, false));
+    assert!(unpaid < 700, "{unpaid}");
 }
