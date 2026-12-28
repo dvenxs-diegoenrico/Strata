@@ -328,15 +328,16 @@ mod tests {
                 "view.lines.now: {texto} missing",
             ),
             (
-                "; puede más: {gana}.",
-                ".",
-                "view.lines.pull: {gana} missing",
+                "; puede más: {gana}\"",
+                "\"",
+                "view.lines.sides: {gana} missing",
             ),
             (
-                "{texto}, desde «{suceso}» (año {año})",
-                "{texto}, desde «{suceso}»",
-                "view.lines.since: {año} missing",
+                "desde {texto}",
+                "desde",
+                "view.lines.since: {texto} missing",
             ),
+            ("año {año}", "año", "view.lines.when: {año} missing"),
             (
                 "por la boda de {nombre} y {otro}",
                 "por la boda de {nombre}",
