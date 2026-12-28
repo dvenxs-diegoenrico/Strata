@@ -1,5 +1,37 @@
 # STRATA — progress log
 
+## El gravamen y el motín alcanzan los depósitos: ayuda poco (capa `credit`) (2026-12-28)
+
+**Por qué.** Contando los depósitos, el crédito con bancos concentraba la riqueza. Una causa era evidente: un depósito no lo
+veían ni el gravamen de riqueza, ni el motín, ni la desigualdad que irrita al pueblo.
+
+**Construido** (`bank.depositsSeen` en `credit.json`; `Campaign::means` y `charge` en `credit/bank.rs`; `state.rs`,
+`unrest.rs`). Esas tres reglas cuentan la bolsa y los ahorros juntos y cobran del banco cuando la bolsa no alcanza; una caja
+que no puede pagar entrega lo que tiene y queda marcada para una corrida. Sin crédito nada cambia (partidas congeladas).
+
+**Medido** (reglas del juego, ya con `necessity`; `docs/audit/*_2026-12-28.*`; determinismo idéntico en dos pasadas):
+
+| | 100 años, sin crédito | crédito, depósitos ocultos | depósitos vistos | 200 años, sin | ocultos | vistos |
+|---|---|---|---|---|---|---|
+| Semillas | 50 | 50 | 50 | 24 | 24 | 24 |
+| Gini (‰) | 539 | 643 | 618 | 611 | 737 | 702 |
+| Riqueza mediana del hogar | 1 766 | 1 400 | 1 486 | 1 350 | 882 | 947 |
+| Muertes sin poder pagar (suma) | 15 002 | 15 491 | 15 504 | 9 018 | 10 333 | 10 068 |
+| Muertes sin grano (mediana) | 115 | 135 | 124 | 154 | 191 | 168 |
+| Motines (suma) | 1 102 | 778 | 781 | 606 | 398 | 419 |
+| Continuidad | 38 | 39 | 40 | 21 | 22 | 20 |
+
+**Lo que dice.** El refugio explicaba una cuarta parte de la concentración, no más. El resto es el crédito mismo: el interés
+va de quien no llega al pan al gremio que presta, y a 200 años el hogar mediano tiene un tercio menos (1 350 → 947) y
+mueren un 12 % más sin poder pagar. El crédito, tal como está, compra menos motines (−30 %) a cambio de una isla más
+desigual y algo más hambrienta. **No debe entrar en el juego así.**
+
+**Siguiente (a decidir con Diego).** Lo que estas medidas señalan dentro del crédito: (a) bajar o quitar el interés del pan
+fiado (hoy 8-20 % al año a quien no puede comer) y dejar el interés para casas y cargamentos; (b) que el gremio no cobre a
+quien está en hambre (ya solo cobra por encima del pan del día: quizá por encima de una semana); o (c) dejar el crédito
+como capa de laboratorio y dedicar el esfuerzo a las auditorías de combinaciones que pidió la otra sesión (`necessity` con
+`choices`).
+
 ## Los depósitos cuentan como riqueza, y lo que eso enseña del crédito (2026-12-28)
 
 **Hecho.** `wealth.rs` leía solo la bolsa de cada hogar; ahora suma lo que tiene en el banco (lectura: ninguna regla usa esas
