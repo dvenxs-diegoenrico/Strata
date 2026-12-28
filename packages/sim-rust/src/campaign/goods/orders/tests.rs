@@ -174,6 +174,9 @@ fn calling_off_a_building_gives_its_coin_back() {
     let campaign = world.campaign().unwrap();
     assert_eq!(campaign.treasury[TOWN], before);
     assert!(!campaign.has_shop(TOWN, kind));
+    // And nobody starts it again the month after: it waits a year, like one that closed.
+    let refused = world.order_workshop(TOWN, kind, true);
+    assert_eq!(refused, Err(refusal(Missing::Time)));
 }
 
 #[test]

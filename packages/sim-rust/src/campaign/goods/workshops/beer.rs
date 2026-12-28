@@ -35,6 +35,9 @@ pub struct BeerTotals {
     pub brewed: u64,
     pub sold: u64,
     pub spoiled: u64,
+    /// Coins paid for it, and coins homes spent treating themselves, beer or not.
+    pub coins: u64,
+    pub treats: u64,
 }
 
 /// What a town has in the vat and in the barrels, in weeks of beer for one adult.
@@ -243,6 +246,7 @@ impl Campaign {
         if !self.goods.on || age < rule.from_age {
             return 0;
         }
+        self.goods.shops.beer_totals.treats += cost;
         let Some(index) = self.working(town, WorkshopKind::Brewery) else {
             if self.beer_guess(town) * 100 <= cost * rule.most_percent {
                 self.goods.shops.beer[town].thirst += 1;
@@ -261,6 +265,7 @@ impl Campaign {
         }
         cellar.sold += 1;
         shops.beer_totals.sold += 1;
+        shops.beer_totals.coins += price;
         let shop = &mut shops.open[town][index];
         shop.till += price;
         shop.income += price;

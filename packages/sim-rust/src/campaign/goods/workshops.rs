@@ -305,6 +305,12 @@ impl Campaign {
         }
     }
 
+    /// Nobody opens one of these again for a while.
+    fn rest_shop(&mut self, town: usize, kind: WorkshopKind) {
+        let rest = rules().workshops.rest_months * DAYS_PER_MONTH;
+        self.goods.shops.rest_until[town][kind as usize] = self.day + rest;
+    }
+
     /// Closes for good: the till to the treasury, the people back to the fields.
     pub(super) fn close_shop(
         &mut self,
@@ -324,10 +330,9 @@ impl Campaign {
         for id in &shop.workers {
             shops.staff.remove(id);
         }
-        let rest = rules().workshops.rest_months * DAYS_PER_MONTH;
-        shops.rest_until[town][kind as usize] = self.day + rest;
         shops.totals.closed[kind as usize] += 1;
         self.treasury[town] += shop.till;
+        self.rest_shop(town, kind);
         if kind == WorkshopKind::Bakery {
             // Nobody finishes a mill for an oven that is gone.
             self.drop_site(town, WorkshopKind::Mill);

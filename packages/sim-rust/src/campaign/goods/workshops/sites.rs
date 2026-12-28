@@ -228,6 +228,9 @@ impl Campaign {
 
     /// Stops building one: what was set aside goes to the treasury.
     pub(in super::super) fn drop_site(&mut self, town: usize, kind: WorkshopKind) {
+        if self.building_shop(town, kind) {
+            self.rest_shop(town, kind);
+        }
         let treasury = &mut self.treasury[town];
         self.goods.shops.sites.retain(|site| {
             let goes = site.town == town && site.kind == kind;
