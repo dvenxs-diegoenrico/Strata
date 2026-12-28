@@ -43,6 +43,7 @@ mod goods;
 mod govern_ai;
 mod hamlets;
 mod hands;
+mod holdings;
 mod husbandry;
 mod indexation;
 mod intervention;
@@ -123,6 +124,7 @@ pub use goods::{
 };
 pub use hamlets::{Hamlet, HamletTotals};
 pub use hands::{Area, HandOrders};
+pub use holdings::{Holding, HoldingKind, Owner, Part};
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
@@ -487,6 +489,8 @@ pub enum EventKind {
     Feeling,
     /// A home got its own oven or hand mill: news for those who live there, not for the island.
     Homemade,
+    /// A field or a house gets an owner, changes hands or is lost (`holdings.rs`).
+    Holding,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -711,6 +715,8 @@ pub struct Campaign {
     drive_on: bool,
     /// Era steps (`discoveries.rs`): no era is skipped.
     era_steps_on: bool,
+    /// Who owns each field and house (`holdings.rs`).
+    holdings: holdings::Holdings,
     /// Promotions (`careers/promotions.rs`): who gives each seat of a trade, and why.
     promotions: careers::Promotions,
     /// Surprises (`moments.rs`): five more kinds of moment; needs `choices_on`.
@@ -940,6 +946,7 @@ impl Campaign {
             necessity_on: false,
             drive_on: false,
             era_steps_on: false,
+            holdings: holdings::Holdings::default(),
             promotions: careers::Promotions::default(),
             surprises_on: false,
             psyche: psyche::Psyche::default(),

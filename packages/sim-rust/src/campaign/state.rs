@@ -188,6 +188,9 @@ pub struct CampaignOptions {
     /// Era steps (`eraYears` in `data/world/discoveries.json`): the island climbs one era at a time and
     /// lives each for some years before the next. Needs discoveries.
     pub era_steps: bool,
+    /// Property (`data/world/holdings.json`): every field and house has an owner. Turns on `hands`,
+    /// `building` and `ecology`.
+    pub holdings: bool,
 }
 
 impl CampaignOptions {
@@ -200,7 +203,8 @@ impl CampaignOptions {
             self.letters = true;
             self.economy = true;
         }
-        self.hands |= self.posts | self.goods;
+        self.hands |= self.posts | self.goods | self.holdings;
+        self.building |= self.holdings;
         if self.hands {
             self.state = true;
             self.justice = true;
@@ -563,6 +567,13 @@ impl World {
             campaign.rumors = options.rumors;
             if campaign.justice {
                 campaign.watch = Campaign::base_watch();
+            }
+            campaign.holdings.on = options.holdings;
+        }
+        if options.holdings {
+            if let Some(mut campaign) = world.campaign.take() {
+                campaign.holdings_found(&world);
+                world.campaign = Some(campaign);
             }
         }
         world

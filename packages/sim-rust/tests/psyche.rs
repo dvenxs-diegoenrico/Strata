@@ -134,6 +134,7 @@ fn a_long_game_with_the_layer_round_trips() {
             childhood: true,
             drive: true,
             era_steps: true,
+            holdings: true,
             ..ON
         },
     );
@@ -147,6 +148,7 @@ fn a_long_game_with_the_layer_round_trips() {
     let all = NECESSITY
         | HANDS
         | POSTS
+        | HOLDINGS
         | GOODS
         | PSYCHE
         | PROMOTIONS
@@ -170,8 +172,8 @@ fn a_long_game_with_the_layer_round_trips() {
 fn a_bad_second_word_or_level_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
     assert!(replay::restore(&bytes).is_ok());
-    // Bit 3 waits for its layer, and from 11 on nobody has asked for one.
-    for bit in (0..32).filter(|bit| 1 << bit == HOLDINGS || 1 << bit > ERA_STEPS) {
+    // From 11 on nobody has asked for a bit.
+    for bit in (0..32).filter(|bit| 1 << bit > ERA_STEPS) {
         let forged = with_word(&bytes, OPTIONAL, PSYCHE | 1 << bit);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_VERSION), "{bit}");
     }

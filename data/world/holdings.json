@@ -1,0 +1,16 @@
+{
+  "note": "Propiedad (capa holdings, bit 3 de la segunda palabra de banderas). Cada campo y cada casa tiene dueño. Cada casilla con tierra de labor da plotsPerTile parcelas. Al fundar, de las parcelas más cercanas al centro (foundingPermille por cada mil familias) se sortea una por familia, con su propio dado (campaign.holdings): esa es la tierra que pisa, y vale lo que valga el suelo; no se iguala nada. ground dice cómo es la tierra según lo que da la casilla (de 0 a 81): cada franja vale hasta upTo, incluido. ownerPermille es la parte que por costumbre se lleva el dueño de lo que ganan quienes trabajan su campo.",
+  "plotsPerTile": 2,
+  "foundingPermille": 1500,
+  "ownerPermille": 250,
+  "ground": [
+    { "upTo": 9, "says": "casi todo piedra" },
+    { "upTo": 35, "says": "tierra flaca" },
+    { "upTo": 65, "says": "tierra que cumple" },
+    { "upTo": 255, "says": "tierra buena, de las que dan" }
+  ],
+  "founding": {
+    "withLand": "La familia de {name} levanta su casa en {town} y se queda con el campo que pisa: {ground}.",
+    "withoutLand": "La familia de {name} levanta su casa en {town}, pero ya no quedaba tierra para ella."
+  }
+}

@@ -1,0 +1,262 @@
+//! Property (`data/world/holdings.json`, option `holdings`): every field and every house has an
+//! owner. A holding is one record, whoever owns it: a person, a town or, for a field, nobody in
+//! particular (the commons). Nothing here may assume that an owner is a person.
+//!
+//! The start is as unequal as the ground: each founding family has its house and the plot it stands
+//! on, drawn among those near the centre. That draw is the layer's only dice (`campaign.holdings`).
+use super::*;
+use crate::rng::Rng;
+use crate::terrain::hex_distance;
+use serde::Deserialize;
+use std::sync::OnceLock;
+
+#[cfg(test)]
+mod tests;
+
+/// What can be owned, in a stable order: new kinds go at the end.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum HoldingKind {
+    Field,
+    House,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Owner {
+    Person(usize),
+    Town(usize),
+    /// Nobody has claimed it. Only fields.
+    Common,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Part {
+    pub owner: Owner,
+    pub permille: u16,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Holding {
+    pub kind: HoldingKind,
+    pub town: usize,
+    pub tile: usize,
+    /// Where it stands: 0 is the town itself, n its nth hamlet.
+    pub place: u8,
+    /// One to four, the largest first; the first one decides. They add up to 1 000.
+    pub parts: Vec<Part>,
+    /// How well kept it is, in permille.
+    pub condition: u16,
+    /// Fields: the owner's part of what the workers earn.
+    pub rent_permille: u16,
+    /// Houses: coins a month.
+    pub rent: u64,
+    /// What it gave its owner in each of the last twelve months.
+    pub earned: [u32; 12],
+    /// Its story, as events: twelve at most, and the first is always kept.
+    pub history: Vec<usize>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Ground {
+    up_to: u32,
+    says: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct FoundingLines {
+    with_land: String,
+    without_land: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Rules {
+    #[serde(default)]
+    note: String,
+    plots_per_tile: usize,
+    founding_permille: usize,
+    owner_permille: u16,
+    ground: Vec<Ground>,
+    founding: FoundingLines,
+}
+
+fn parse(text: &str) -> Result<Rules, String> {
+    let rules: Rules = serde_json::from_str(text).map_err(|error| error.to_string())?;
+    let _ = &rules.note;
+    if rules.plots_per_tile == 0 || rules.founding_permille < 1_000 {
+        return Err("every founding family has a plot to draw".into());
+    }
+    if rules.owner_permille > 1_000 {
+        return Err("an owner cannot take more than everything".into());
+    }
+    let rising = rules
+        .ground
+        .windows(2)
+        .all(|pair| pair[0].up_to < pair[1].up_to);
+    if !rising || rules.ground.last().is_none_or(|band| band.up_to < 255) {
+        return Err("the ground's bands rise and cover it all".into());
+    }
+    Ok(rules)
+}
+
+fn rules() -> &'static Rules {
+    static RULES: OnceLock<Rules> = OnceLock::new();
+    RULES.get_or_init(|| {
+        parse(include_str!("../../../../data/world/holdings.json")).expect("Strata holdings data")
+    })
+}
+
+/// The layer's state.
+#[derive(Debug, Clone, Default)]
+pub(super) struct Holdings {
+    pub(super) on: bool,
+    all: Vec<Holding>,
+}
+
+impl Holding {
+    fn new(kind: HoldingKind, town: usize, tile: usize) -> Self {
+        Self {
+            kind,
+            town,
+            tile,
+            place: 0,
+            parts: vec![Part {
+                owner: Owner::Common,
+                permille: 1_000,
+            }],
+            condition: 1_000,
+            rent_permille: rules().owner_permille,
+            rent: 0,
+            earned: [0; 12],
+            history: Vec::new(),
+        }
+    }
+}
+
+/// A whole thing shared alike, the first taking what does not divide.
+fn shared(owners: &[usize]) -> Vec<Part> {
+    let each = 1_000 / owners.len() as u16;
+    let first = 1_000 - each * (owners.len() as u16 - 1);
+    let part = |(n, &id)| Part {
+        owner: Owner::Person(id),
+        permille: if n == 0 { first } else { each },
+    };
+    owners.iter().enumerate().map(part).collect()
+}
+
+impl Campaign {
+    pub fn holdings_enabled(&self) -> bool {
+        self.holdings.on
+    }
+
+    /// Everything that is owned: the fields of every town, then the houses.
+    pub fn holdings(&self) -> &[Holding] {
+        &self.holdings.all
+    }
+
+    /// The holdings a person has a part in, ascending.
+    pub fn holdings_of(&self, person: usize) -> Vec<usize> {
+        let theirs = |h: &Holding| h.parts.iter().any(|p| p.owner == Owner::Person(person));
+        let all = self.holdings.all.iter().enumerate();
+        all.filter(|(_, h)| theirs(h)).map(|(id, _)| id).collect()
+    }
+
+    /// What a person's parts are worth. Nothing has a price yet.
+    pub fn holding_value(&self, _person: usize) -> u64 {
+        0
+    }
+
+    /// Who a founding household's things belong to: its couple by halves, or its eldest member.
+    fn heads(&self, world: &World, home: usize) -> Vec<usize> {
+        let members = &self.homes[home].members;
+        let couple = members.iter().find_map(|&id| {
+            let partner = world.people[id].partner?;
+            (id < partner && members.contains(&partner)).then_some(vec![id, partner])
+        });
+        let eldest = || {
+            let by_age = |&id: &usize| (world.people[id].age(world.month), std::cmp::Reverse(id));
+            members.iter().copied().max_by_key(by_age).into_iter()
+        };
+        couple.unwrap_or_else(|| eldest().collect())
+    }
+
+    /// The first day: every plot of arable land is there, and each family has its own.
+    pub(super) fn holdings_found(&mut self, world: &World) {
+        let rules = rules();
+        for (tile, land) in self.terrain.tiles.iter().enumerate() {
+            let Some(town) = usize::from(land.town).checked_sub(1) else {
+                continue;
+            };
+            if town < self.town_count && land.yields().food > 0 {
+                let plot = Holding::new(HoldingKind::Field, town, tile);
+                let plots = std::iter::repeat_n(plot, rules.plots_per_tile);
+                self.holdings.all.extend(plots);
+            }
+        }
+        let mut dice = RngStreams::new(world.seed.into()).expect("campaign seed");
+        let dice = dice.stream("campaign.holdings").expect("holdings stream");
+        for town in 0..self.town_count {
+            let homes: Vec<usize> = self
+                .active_homes
+                .iter()
+                .copied()
+                .filter(|&home| self.homes[home].town == town)
+                .filter(|&home| !self.homes[home].members.is_empty())
+                .collect();
+            let plots = self.founding_plots(town, homes.len(), dice);
+            for (n, &home) in homes.iter().enumerate() {
+                self.settle_family(world, town, home, plots.get(n).copied());
+            }
+        }
+    }
+
+    /// The plots nearest a town's centre, a few more than its families, in the order they are drawn.
+    fn founding_plots(&self, town: usize, families: usize, dice: &mut Rng) -> Vec<usize> {
+        let (centre, width) = (self.terrain.towns[town].tile, self.terrain.width);
+        let all = &self.holdings.all;
+        let mut plots: Vec<usize> = (0..all.len())
+            .filter(|&id| all[id].town == town && all[id].kind == HoldingKind::Field)
+            .collect();
+        plots.sort_by_key(|&id| (hex_distance(all[id].tile, centre, width), id));
+        plots.truncate((families * rules().founding_permille).div_ceil(1_000));
+        for last in (1..plots.len()).rev() {
+            let other = dice.next_int(last as u64 + 1).expect("a plot to swap");
+            plots.swap(last, other as usize);
+        }
+        plots
+    }
+
+    fn settle_family(&mut self, world: &World, town: usize, home: usize, plot: Option<usize>) {
+        let heads = self.heads(world, home);
+        let lines = &rules().founding;
+        let line = if plot.is_some() {
+            &lines.with_land
+        } else {
+            &lines.without_land
+        };
+        let ground = plot.map_or("", |id| self.ground(self.holdings.all[id].tile));
+        let text = line
+            .replace("{name}", &world.people[heads[0]].name(heads[0]))
+            .replace("{town}", TOWN_NAMES[town])
+            .replace("{ground}", ground);
+        let event = self.event_add(EventKind::Holding, Some(town), &heads, None, text);
+        let mut house = Holding::new(HoldingKind::House, town, self.terrain.towns[town].tile);
+        house.parts = shared(&heads);
+        house.history.push(event);
+        self.holdings.all.push(house);
+        if let Some(id) = plot {
+            let field = &mut self.holdings.all[id];
+            field.parts = shared(&heads);
+            field.history.push(event);
+        }
+    }
+
+    /// What the ground of a tile is like, in words.
+    pub fn ground(&self, tile: usize) -> &'static str {
+        let food = self.terrain.tiles[tile].yields().food;
+        let bands = &rules().ground;
+        let band = bands.iter().find(|band| food <= band.up_to);
+        &band.unwrap_or(&bands[bands.len() - 1]).says
+    }
+}

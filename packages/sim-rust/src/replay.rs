@@ -1,7 +1,9 @@
 //! Versioned command log. Restore by replaying inputs against the same rules.
 
 use crate::calendar::{HOURS_PER_DAY, HOURS_PER_MONTH};
-use crate::campaign::{Activity, CampaignOptions, Difficulty, Input, Post, WorkKind, MAX_INPUTS};
+use crate::campaign::{
+    Activity, CampaignOptions, Difficulty, Input, Owner, Post, WorkKind, MAX_INPUTS,
+};
 use crate::demo_world::{Decree, LifeAction, World, END_MONTH, MAX_LIVING, MAX_TOWNS, TOWN_COUNT};
 use crate::hash::Hasher;
 use crate::terrain::MapRules;
@@ -686,6 +688,7 @@ struct Save<'a> {
     drive: bool,
     /// Era steps; only layout 2 can record it.
     era_steps: bool,
+    holdings: bool,
     revision: u8,
     /// The last month of the game (`campaign/length.rs`); only layout 2 can record another.
     end_month: u32,
@@ -853,6 +856,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         childhood: false,
         drive: false,
         era_steps: false,
+        holdings: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         end_month: END_MONTH,
         seed,
@@ -910,6 +914,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         childhood,
         drive,
         era_steps,
+        holdings,
         revision,
         end_month,
         seed,
@@ -974,6 +979,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         || empty_hamlets && !hamlets
         || hands && !(justice && polity && ecology)
         || posts && !hands
+        || holdings && !(hands && building)
         || goods && !(hands && discoveries && letters && economy)
     {
         return Err("Archivo de partida inválido.");
@@ -1057,6 +1063,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             childhood,
             drive,
             era_steps,
+            holdings,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,
@@ -1129,6 +1136,19 @@ pub fn state_digest(world: &World) -> [u32; 2] {
             }
         }
         hasher.u32(count);
+        for holding in campaign.holdings() {
+            hasher
+                .u32(u32::from(holding.condition))
+                .u32(holding.rent as u32);
+            for part in &holding.parts {
+                let owner = match part.owner {
+                    Owner::Person(id) => id as u32,
+                    Owner::Town(town) => u32::MAX - 1 - town as u32,
+                    Owner::Common => u32::MAX,
+                };
+                hasher.u32(owner).u32(u32::from(part.permille));
+            }
+        }
     } else {
         for entry in world.entries() {
             hasher.u32(entry.month);

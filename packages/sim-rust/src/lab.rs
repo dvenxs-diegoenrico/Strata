@@ -379,6 +379,12 @@ pub const LAYERS: &[Layer] = &[
         ["discoveries"]
     ),
     layer!(
+        "holdings",
+        holdings,
+        "Propiedad: cada campo y cada casa tiene dueño, y cada familia empieza con la tierra que pisa",
+        ["hands", "building", "ecology"]
+    ),
+    layer!(
         "psyche",
         psyche,
         "Mente: carácter, sentimientos y recuerdos de cada vecino, movidos por lo que les pasa",
@@ -452,6 +458,7 @@ impl CampaignOptions {
         childhood: false,
         drive: false,
         era_steps: false,
+        holdings: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
