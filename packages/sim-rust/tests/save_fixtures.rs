@@ -11,7 +11,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use strata_sim::campaign::{CampaignOptions, Difficulty, MomentKind, WorkKind};
+use strata_sim::campaign::{CampaignOptions, Difficulty, MomentKind, WorkKind, WorkshopKind};
 use strata_sim::demo_world::{Decree, World, LONG_END_MONTH, TOWN_COUNT};
 use strata_sim::hash::Hasher;
 use strata_sim::replay;
@@ -146,6 +146,49 @@ fn handmade(version: u32, seed: u32, founders: u32, days: u32, map_flags: Option
         data.extend_from_slice(&part.to_le_bytes());
     }
     data
+}
+
+/// Born into a home of the island, and born again each time that life ends small, until one grows
+/// up beside a parent at work and chooses a first trade: every order of childhood is in the file.
+fn childhood(seed: u32) -> Option<World> {
+    let options = CampaignOptions {
+        childhood: true,
+        choices: true,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+    let (mut carried, mut chose) = (false, false);
+    for _ in 0..60 * DAYS {
+        let followed = world.campaign().and_then(|campaign| campaign.followed());
+        match followed.filter(|&id| world.alive(id)) {
+            Some(id) => {
+                if world.year_due(id) {
+                    let page = world.year_page(id).unwrap();
+                    let along = page.options.last().map_or(0, |option| 1 << option.index);
+                    if world.plan_year(id, along).is_err() {
+                        world.begin_year(id).unwrap();
+                    }
+                }
+                if world.moment_kind(id) == Some(MomentKind::FirstTrade) {
+                    world.answer(id, Some(2)).unwrap();
+                    chose = true;
+                }
+            }
+            None if world.expecting().is_some() => {}
+            None => {
+                if world.carry_on().is_ok() {
+                    carried = true;
+                } else if let Some(cradle) = world.cradles(0).first() {
+                    world.expect(cradle.mother).unwrap();
+                }
+            }
+        }
+        if chose {
+            break;
+        }
+        world.advance_day();
+    }
+    (carried && chose).then_some(world)
 }
 
 #[test]
@@ -315,6 +358,41 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
+    worlds.push(("game_goods", {
+        // Ovens at home, neighbours who bake and the towns' workshops, with the hands that work them,
+        // saved in year 61, with an order for a workshop and a ban on brewing.
+        let options = CampaignOptions {
+            goods: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, options);
+        let (mut opened, mut banned) = (false, false);
+        for _ in 0..60 * DAYS + 100 {
+            world.advance_day();
+            let towns = 0..world.town_count();
+            for town in towns {
+                opened = opened || world.order_workshop(town, WorkshopKind::Mill, true).is_ok();
+                banned = banned || world.ban_brewing(town, true).is_ok();
+            }
+        }
+        assert!(opened && banned);
+        replay::encode(&world)
+    }));
+    worlds.push(("game_era_steps", {
+        // A long game whose island holds the last era's techniques too soon, saved in year 104, when it
+        // has climbed the seven eras one at a time.
+        let options = CampaignOptions {
+            era_steps: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(8, 1_100, Difficulty::Gentle, options);
+        world.use_end_month(LONG_END_MONTH).unwrap();
+        for _ in 0..104 * DAYS {
+            world.advance_day();
+        }
+        assert_eq!(world.campaign().unwrap().era_index(), 6);
+        replay::encode(&world)
+    }));
     worlds.push(("game_promotions", {
         // Seats given by people, one of them the followed life, saved in year 9: answers and the
         // wide delegation tag are in the file.
@@ -373,6 +451,11 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
+    // The file keeps the seed it was made with: another set of rules may need another.
+    let world = (1..=30)
+        .find_map(childhood)
+        .expect("an island that shows it all");
+    worlds.push(("game_childhood", replay::encode(&world)));
     worlds.push((
         "game_eras",
         replay::encode(&game(CampaignOptions {

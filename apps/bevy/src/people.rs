@@ -148,8 +148,22 @@ pub fn stature(age: u32) -> u8 {
 
 impl Kit {
     pub fn of(world: &World, id: usize) -> Self {
+        let today = world.campaign().map_or(0, |campaign| campaign.day());
+        Self::on(world, id, today)
+    }
+
+    /// The person as they were on a day gone by: their age, their hair and the clothes of the era
+    /// they lived in then. The home and the trade are the last they are known to have had.
+    pub fn on(world: &World, id: usize, day: u32) -> Self {
         let person = world.person(id);
-        let age = person.age(world.month());
+        let past = world
+            .campaign()
+            .is_some_and(|campaign| day < campaign.day());
+        let age = person.age(if past {
+            day / DAYS_PER_MONTH
+        } else {
+            world.month()
+        });
         let life = world.campaign().and_then(|campaign| campaign.life(id));
         let household = life.map_or(id, |life| life.household);
         // The simulation's genes are abilities, not looks: skin runs in the family (one shade
@@ -175,15 +189,20 @@ impl Kit {
                     .ok()
                     .map(|month| month * DAYS_PER_MONTH);
                 // Who has the coins dresses in the new fashion first, and the old hold on to theirs.
-                Eras::of(campaign).worn(campaign.day(), born, |change, began| {
-                    let purse = campaign.purse_at_era(change, id).unwrap_or(0);
-                    let years = (began / DAYS_PER_MONTH) as i32 - person.born;
-                    renewal::clothes(id, purse, (years.max(0) / 12) as u32)
-                })
+                Eras::of(campaign).worn(
+                    if past { day } else { campaign.day() },
+                    born,
+                    |change, began| {
+                        let purse = campaign.purse_at_era(change, id).unwrap_or(0);
+                        let years = (began / DAYS_PER_MONTH) as i32 - person.born;
+                        renewal::clothes(id, purse, (years.max(0) / 12) as u32)
+                    },
+                )
             }),
-            wounded: life.is_some_and(|life| {
-                matches!(life.condition, Some(strata_sim::campaign::Condition::Wound))
-            }),
+            wounded: !past
+                && life.is_some_and(|life| {
+                    matches!(life.condition, Some(strata_sim::campaign::Condition::Wound))
+                }),
             character: scatter(id) as usize % WOMEN.len(),
             trade: world
                 .campaign()

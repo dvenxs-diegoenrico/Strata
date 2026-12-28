@@ -10,7 +10,8 @@ use crate::Kind;
 
 /// The page names this many of the followed lives, the last ones, and counts the rest.
 const LIVES: usize = 5;
-const STORIES: usize = 4;
+/// The stories the page tells of.
+pub const STORIES: usize = 4;
 /// Characters that fit in a line of each column.
 const LEFT: usize = 44;
 const RIGHT: usize = 34;
@@ -140,7 +141,7 @@ fn followed(column: &mut Vec<Item>, world: &World, lives: &[usize]) {
 
 /// Everyone born of `root`, and how many of them live. Parents always come before their children
 /// in the list of people, so one pass is enough.
-fn descent(world: &World, root: usize) -> (usize, usize) {
+pub fn descent(world: &World, root: usize) -> (usize, usize) {
     let mut blood = vec![false; world.people().len()];
     blood[root] = true;
     let (mut all, mut living) = (0, 0);

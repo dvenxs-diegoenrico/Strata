@@ -179,9 +179,15 @@ pub struct CampaignOptions {
     /// The inner life of every resident (`campaign/psyche.rs`): character, feelings and memories
     /// moved by what happens to them.
     pub psyche: bool,
+    /// Childhood (`data/people/childhood.json`): the followed life can begin at birth, and children
+    /// make friends and rivals by playing. Needs choices, careers and letters.
+    pub childhood: bool,
     /// Drive (`data/world/drive.json`): need and ambition say what people do with their week, and
     /// comfort only lifts their mood.
     pub drive: bool,
+    /// Era steps (`eraYears` in `data/world/discoveries.json`): the island climbs one era at a time and
+    /// lives each for some years before the next. Needs discoveries.
+    pub era_steps: bool,
 }
 
 impl CampaignOptions {
@@ -250,6 +256,9 @@ impl CampaignOptions {
         credit: true,
         necessity: true,
         drive: true,
+        era_steps: true,
+        hands: true,
+        goods: true,
         ..Self::NONE
     };
 }
@@ -527,10 +536,13 @@ impl World {
             campaign.posts_on = options.posts;
             campaign.goods.on = options.goods;
             campaign.drive_on = options.drive;
+            campaign.era_steps_on = options.era_steps && options.discoveries;
             campaign.promotions.on = options.promotions && options.careers;
             if options.psyche {
                 campaign.psyche_turn_on();
             }
+            campaign.childhood.on =
+                options.childhood && options.choices && options.careers && options.letters;
             campaign.diseases_on = options.diseases && campaign.epidemics_on;
             if campaign.diseases_on {
                 campaign.diseases_found();
