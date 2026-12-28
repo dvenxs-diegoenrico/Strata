@@ -1,8 +1,9 @@
 //! Appraisal, on situations built by hand: who an event reaches and what it stirs in them. Whom
 //! they blame is in `tests/blame.rs`, what they keep of it in `tests/memory.rs`, how it changes
 //! them in `tests/bends.rs`, what it does to their weeks in `tests/stress.rs` and what breaks them
-//! in `tests/crises.rs`, which events are good or bad news in `tests/tones.rs`, and what a
-//! page says of all of it in `tests/view.rs`, `tests/about.rs` and `tests/again.rs`.
+//! in `tests/crises.rs`, what debts do to them in `tests/debts.rs`, which events are good or bad
+//! news in `tests/tones.rs`, and what a page says of all of it in `tests/view.rs`,
+//! `tests/page.rs`, `tests/about.rs` and `tests/again.rs`.
 use super::appraise::Appraised;
 use super::*;
 
@@ -11,7 +12,9 @@ mod again;
 mod bends;
 mod blame;
 mod crises;
+mod debts;
 mod memory;
+mod page;
 mod stress;
 mod tones;
 mod view;
@@ -372,6 +375,8 @@ fn with_the_layer_off_nothing_is_kept() {
     day_ends(&mut world);
     let psyche = &world.campaign().unwrap().psyche;
     assert!(psyche.tones.is_empty() && psyche.minds.is_empty() && psyche.seen == 0);
-    assert!(psyche.opinion_fades(0, 1), "opinions wear away as ever");
+    let mut opinions = [(1, 60), (2, -60)];
+    psyche.fade_opinions(0, &mut opinions);
+    assert_eq!(opinions, [(1, 59), (2, -59)], "opinions wear away as ever");
     assert_eq!(world.campaign().unwrap().opinion_reason(0, 1), None);
 }

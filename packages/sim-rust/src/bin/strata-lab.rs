@@ -5,7 +5,7 @@ use strata_sim::lab::{self, Metrics};
 
 const USAGE: &str = "strata-lab [--seeds 8] [--first-seed 1] [--years 50] [--historical]
            [--a REGLAS] [--b REGLAS] [--code STRATA-SEMILLA-REGLAS] [--list]
-REGLAS: all | none | capas separadas por coma; -capa quita una, p. ej. all,-floods.
+REGLAS: all | none | game | capas separadas por coma; -capa quita una, p. ej. all,-floods.
 Sin --b: informe de un solo conjunto. Con --b: lote comparado (A control, B variante),
 titulares y, para la primera semilla, el año en que los mundos gemelos divergen.";
 

@@ -22,6 +22,7 @@ use std::collections::BTreeMap;
 
 pub mod census;
 pub mod flags;
+pub mod inner;
 pub mod life;
 
 pub const DAYS_PER_MONTH: u32 = 28;
@@ -135,6 +136,8 @@ pub struct SeedAudit {
     /// Founding against promoted towns, in games where a town was chartered (`census.rs`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub census: Option<census::Census>,
+    /// What people do with their weeks, and what goes on inside them.
+    pub inner: inner::Inner,
 }
 
 /// One town's month, as the ending watch reads it.
@@ -319,10 +322,17 @@ pub fn run_seed_on(
     medicine_year[0] = Some(0);
     let (mut population_min, mut top_rank, mut extinct_year) = (world.population() as u32, 0, None);
     let mut counter = census::Counter::default();
+    let mut people = inner::Watch::new(&world);
     let mut found = Found::new(world.campaign().is_some_and(|c| c.discoveries_enabled()));
     for month in 1..=years.min(MAX_YEARS) * 12 {
-        for _ in 0..DAYS_PER_MONTH {
+        for day in 1..=DAYS_PER_MONTH {
             world.advance_day();
+            if day.is_multiple_of(7) {
+                people.week(&world);
+            }
+        }
+        if month.is_multiple_of(12) {
+            people.year(&world, month / 12);
         }
         let c = world.campaign().expect("audit runs campaigns");
         let year = month.div_ceil(12);
@@ -402,6 +412,7 @@ pub fn run_seed_on(
         map,
     );
     audit.census = counter.finish(&world);
+    audit.inner = people.finish(&world);
     audit
 }
 
@@ -571,6 +582,7 @@ fn measure(
         events,
         state_hash: hash.digest(),
         census: None,
+        inner: inner::Inner::default(),
     }
 }
 
