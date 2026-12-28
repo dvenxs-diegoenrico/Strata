@@ -8,8 +8,10 @@ use std::sync::OnceLock;
 
 mod appraisals;
 mod memories;
+mod sight;
 mod strain;
 pub(super) use appraisals::{Blow, Candidate, Entry, Subject, Tuning, MOST_KINDS};
+pub(super) use sight::{About, Sight};
 pub(super) use strain::{Level, Tilts};
 
 const GENES: usize = 7;
@@ -30,6 +32,7 @@ struct Raw {
     marked: memories::RawMarked,
     stress: strain::RawStress,
     crises: strain::RawCrises,
+    view: sight::RawSight,
 }
 
 #[derive(Deserialize)]
@@ -69,6 +72,7 @@ pub(super) struct Rules {
     pub(super) marked: memories::Marked,
     pub(super) stress: strain::Strain,
     pub(super) crises: strain::Crises,
+    pub(super) view: sight::Sight,
 }
 
 pub(super) fn rules() -> &'static Rules {
@@ -102,6 +106,7 @@ fn parse(text: &str) -> Result<Rules, String> {
     {
         return Err("character.plasticity: ages must rise from 0, percents stay under 1000".into());
     }
+    let appraisals = appraisals::entries(raw.appraisals)?;
     Ok(Rules {
         disposition_names: by_key("names.dispositions", &dispositions, raw.names.dispositions)?,
         feeling_names: by_key(
@@ -112,7 +117,8 @@ fn parse(text: &str) -> Result<Rules, String> {
         birth: sources,
         plasticity,
         appraisal: appraisals::tuning(&raw.appraisal)?,
-        appraisals: appraisals::entries(raw.appraisals)?,
+        view: sight::sight(raw.view, &appraisals)?,
+        appraisals,
         memory: memories::keeping(&raw.memory)?,
         bends: memories::bends(raw.bends)?,
         marked: memories::marked(raw.marked)?,
@@ -287,6 +293,34 @@ mod tests {
                 "\"secondWind\": {",
                 "\"newLife\": {",
                 "crises.kinds.secondWind",
+            ),
+            ("\"load\": [300, 500]", "\"load\": [500, 300]", "view.load"),
+            ("[0, \"leve\"]", "[1, \"leve\"]", "view.strengths"),
+            (
+                "[\"hope\", \"grief\"]",
+                "[\"hope\", \"sorrow\"]",
+                "view.pulls",
+            ),
+            ("\"lean\": \"apoy", "\"trust\": \"apoy", "view.coping.lean"),
+            (
+                "\"pride\": { \"high\"",
+                "\"ego\": { \"high\"",
+                "view.traits.pride",
+            ),
+            (
+                "\"fear\": { \"god\"",
+                "\"fear\": { \"gods\"",
+                "view.blamed.fear",
+            ),
+            (
+                "\"Levy\": { \"own\"",
+                "\"War\": { \"own\"",
+                "view.about.Levy",
+            ),
+            (
+                "\"Levy\": { \"own\"",
+                "\"Tax\": { \"own\"",
+                "view.about.Tax",
             ),
         ] {
             assert!(TEXT.contains(from), "{from}");

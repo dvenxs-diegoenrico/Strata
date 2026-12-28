@@ -6,7 +6,8 @@
 //! What weighs most is remembered (`memory.rs`), moves the opinion of whoever is blamed or thanked and
 //! bends the character. On each person's weekly turn what they feel fades, weighs on them and tilts
 //! what they choose to do, and whoever carries too much breaks (`stress.rs`). A marked change and a
-//! crisis are told in the chronicle (`EventKind::Feeling`). The weights are in
+//! crisis are told in the chronicle (`EventKind::Feeling`). What a page shows of all this is a view of
+//! it (`view.rs`). The weights are in
 //! `data/people/psyche.json`. No dice are rolled.
 //! Switched on per game (`CampaignOptions::psyche`, layout-2 second flag word, bit 5), so earlier
 //! saves replay as they did.
@@ -20,10 +21,12 @@ mod rules;
 mod stress;
 #[cfg(test)]
 mod tests;
+mod view;
 use character::birth_character;
 use rules::rules;
 pub(super) use stress::{laid_low, BARRED};
 pub use stress::{Coping, Crisis};
+pub use view::{FeelingLine, Load, MemoryLine, MindView};
 
 /// What a person is like, at 128 when ordinary. Its place in `ALL` is its place in `Mind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]

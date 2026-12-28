@@ -121,7 +121,10 @@ pub use mint::MintTotals;
 pub use moments::{ChoiceTotals, MomentKind};
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
-pub use psyche::{Blame, Coping, Crisis, Disposition, Feeling, Memory, Mind};
+pub use psyche::{
+    Blame, Coping, Crisis, Disposition, Feeling, FeelingLine, Load, Memory, MemoryLine, Mind,
+    MindView,
+};
 pub use rebellion::{Rebellion, RebellionTotals};
 pub use relocation::Relocation;
 pub use rumors::{RumorTotals, Tale};

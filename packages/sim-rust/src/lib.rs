@@ -14,6 +14,7 @@ pub mod hash;
 pub mod lab;
 pub mod lives;
 pub mod market;
+pub mod minds;
 pub mod replay;
 pub mod reports;
 pub mod rng;

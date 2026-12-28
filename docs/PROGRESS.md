@@ -1,5 +1,24 @@
 # STRATA — progress log
 
+## La página de una mente (capa `psyche`, apagada; pieza 1, tarea 6) (2026-12-28)
+
+**Construido** (`campaign/psyche/view.rs`; palabras y umbrales en `data/people/psyche.json`: `view`). `Campaign::mind_view` da, de
+cualquiera que haya vivido, lo que siente y por quién, su carga y cómo la lleva, su carácter, en qué ha cambiado y qué lo empujó, entre qué
+dos cosas se debate y lo que recuerda. `Campaign::mind_lines` dice lo mismo en frases. Solo lee, y se hace cuando se pide.
+`strata-report --psyche` añade (`minds.rs`) el carácter medio y el sentimiento más fuerte de cada pueblo, las crisis por clase y la página
+de los cinco adultos que más han dado que contar.
+
+- A quien le roban sin saber quién fue recuerda «Un robo en casa de los suyos»: la crónica sí dice el nombre del ladrón.
+- La causa de un cambio se calcula con lo que aún se recuerda y la última crisis. Si nada de eso empujó hacia ese lado, no se nombra
+  ninguna (del 7 al 8 % de los cambios de los adultos, semillas 1, 7 y 42, año 60).
+
+**Dos reglas nuevas.** Un derrumbe se lleva la semana planeada, como el hambre y la enfermedad; una orden del jugador se cumple. Y nadie se
+rompe antes de los 13 años (`crises.fromAge`).
+
+**Abierto: una prueba falla.** Con la segunda regla, `people_change_in_both_directions` (semilla 42, año 60) da 7 de las 12 disposiciones y
+pide 8: al que más valor perdió le faltan 4 puntos (−36 de −40). En el año 100 vuelven a ser 8. No tenía holgura. No se han tocado los
+datos para que pase: falta decidir.
+
 ## Lo que se siente pesa en la semana (capa `psyche`, apagada; pieza 1, tarea 5) (2026-12-28)
 
 **Construido** (`campaign/psyche/stress.rs`, datos en `data/people/psyche.json`: `stress` y `crises`). Una vez por semana, antes de elegir

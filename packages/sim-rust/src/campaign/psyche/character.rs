@@ -41,6 +41,57 @@ pub(super) struct Turn {
     cause: usize,
 }
 
+/// What there is to learn from a memory.
+pub(super) struct Lesson {
+    pub(super) kind: EventKind,
+    pub(super) feeling: Feeling,
+    pub(super) blame: Blame,
+    /// It befell whoever learns it, or their own.
+    pub(super) close: bool,
+    pub(super) proud: bool,
+    /// How many of the kind they have lived.
+    pub(super) times: u8,
+    pub(super) age: u32,
+}
+
+/// Which way a memory pulls each disposition: percents of what the rows of the data say per 100 of
+/// its weight.
+pub(super) fn pulls(lesson: &Lesson) -> [i64; 12] {
+    let bends = &rules().bends;
+    let mut pulls = [0_i64; 12];
+    for row in &bends.rows {
+        let fits = (row.feel.is_empty() || row.feel.contains(&lesson.feeling))
+            && (row.blame.is_empty() || row.blame.iter().any(|&who| names(who, lesson.blame)))
+            && row.kind.is_none_or(|of| of == lesson.kind)
+            && row.before.is_none_or(|before| lesson.age < before);
+        if !fits {
+            continue;
+        }
+        let mut add = |pull: &[(Disposition, i32)], share: u32| {
+            for &(disposition, per_100) in pull {
+                pulls[disposition as usize] += i64::from(per_100) * i64::from(share);
+            }
+        };
+        match &row.proud {
+            Some((share, besides)) if lesson.proud => {
+                add(&row.bend, *share);
+                add(besides, 100);
+            }
+            _ if lesson.times >= bends.hardened_after && !row.hardened.is_empty() => {
+                add(&row.hardened, 100);
+            }
+            _ => add(&row.bend, 100),
+        }
+    }
+    if !lesson.close {
+        // As with the faith a judgement touches at once (`take`): what befalls strangers and
+        // friends does not move it.
+        pulls[Disposition::Devotion as usize] = 0;
+        pulls[Disposition::Doubt as usize] = 0;
+    }
+    pulls
+}
+
 impl Mind {
     /// What a memory of this weight does to the character of whoever has just formed it, having
     /// lived `times` of its kind.
@@ -53,47 +104,25 @@ impl Mind {
         times: u8,
         age: u32,
     ) {
-        let bends = &rules().bends;
-        let proud = self.character[Disposition::Pride as usize] >= bends.proud_from;
-        // Percents of what the rows say per 100 of weight.
-        let mut pulls = [0_i64; 12];
-        for row in &bends.rows {
-            let fits = (row.feel.is_empty() || row.feel.contains(&judgement.feeling))
-                && (row.blame.is_empty()
-                    || row.blame.iter().any(|&who| names(who, judgement.blame)))
-                && row.kind.is_none_or(|of| of == kind)
-                && row.before.is_none_or(|before| age < before);
-            if !fits {
-                continue;
-            }
-            let mut add = |pull: &[(Disposition, i32)], share: u32| {
-                for &(disposition, per_100) in pull {
-                    pulls[disposition as usize] += i64::from(per_100) * i64::from(share);
-                }
-            };
-            match &row.proud {
-                Some((share, besides)) if proud => {
-                    add(&row.bend, *share);
-                    add(besides, 100);
-                }
-                _ if times >= bends.hardened_after && !row.hardened.is_empty() => {
-                    add(&row.hardened, 100);
-                }
-                _ => add(&row.bend, 100),
-            }
-        }
-        if !role.is_close() {
-            // As with the faith a judgement touches at once (`take`): what befalls strangers and
-            // friends does not move it.
-            pulls[Disposition::Devotion as usize] = 0;
-            pulls[Disposition::Doubt as usize] = 0;
-        }
+        let pulls = pulls(&Lesson {
+            kind,
+            feeling: judgement.feeling,
+            blame: judgement.blame,
+            close: role.is_close(),
+            proud: self.is_proud(),
+            times,
+            age,
+        });
         let depth = i64::from(weight) * i64::from(plasticity(age));
         for (level, pull) in self.character.iter_mut().zip(pulls) {
             // To the nearest whole: cut short, a light memory would never bend an adult.
             let moved = (pull * depth + (pull * depth).signum() * 500_000) / 1_000_000;
             *level = (i64::from(*level) + moved).clamp(0, 255) as u8;
         }
+    }
+
+    pub(super) fn is_proud(&self) -> bool {
+        self.character[Disposition::Pride as usize] >= rules().bends.proud_from
     }
 
     /// Notes each disposition that stands far from birth for the first time on that side.
@@ -134,7 +163,7 @@ impl Campaign {
 }
 
 /// Whether the data's word for someone is who this person holds answerable.
-fn names(who: Candidate, blame: Blame) -> bool {
+pub(super) fn names(who: Candidate, blame: Blame) -> bool {
     match blame {
         Blame::Myself => who == Candidate::Myself,
         Blame::Person(_) => who == Candidate::Person,

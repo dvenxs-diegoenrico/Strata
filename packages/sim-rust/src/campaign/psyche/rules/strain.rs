@@ -240,7 +240,7 @@ fn draw(field: &str, raw: RawWay) -> Result<Way, String> {
 }
 
 /// A `Level` by the id of its disposition or its feeling.
-fn level(name: &str) -> Option<Level> {
+pub(super) fn level(name: &str) -> Option<Level> {
     let feeling = || Feeling::ALL.into_iter().find(|felt| felt.key() == name);
     disposition(name)
         .map(Level::Of)

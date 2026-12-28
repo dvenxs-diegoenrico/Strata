@@ -5,6 +5,7 @@ use std::{env, fs, path::Path, process::ExitCode};
 use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind};
 use strata_sim::demo_world::{World, TOWN_NAMES};
 use strata_sim::lives;
+use strata_sim::minds;
 use strata_sim::replay::{self, MAX_SAVE_BYTES};
 use strata_sim::reports;
 use strata_sim::terrain::Freshwater;
@@ -1212,6 +1213,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     story.drama, story.pattern, story.title, story.day, story.summary
                 );
             }
+        }
+        if let Some(minds) = minds::told(&world) {
+            print!("{minds}");
         }
         if let Some(choice) = options.tree {
             let root = choice

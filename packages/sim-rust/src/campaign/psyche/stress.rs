@@ -77,7 +77,26 @@ impl Crisis {
     }
 }
 
+/// What the chronicle says of a crisis of the first of these people, sworn against the last.
+fn tell(world: &World, crisis: Crisis, actors: &[usize]) -> String {
+    let mut text = rules().crises.kinds[crisis as usize].text.clone();
+    for (slot, id) in ["{nombre}", "{otro}"].into_iter().zip(actors) {
+        text = text.replace(slot, &world.people[*id].name(*id));
+    }
+    text
+}
+
 impl Campaign {
+    /// The crisis an event told; `None` for a change of character and for anything else.
+    pub fn crisis_told(&self, world: &World, event: usize) -> Option<Crisis> {
+        let event = self.event(event)?;
+        if event.kind != EventKind::Feeling {
+            return None;
+        }
+        let mut kinds = Crisis::ALL.into_iter();
+        kinds.find(|&crisis| tell(world, crisis, &event.actors) == event.text)
+    }
+
     /// A person's week begins: what they feel fades and weighs on them, and says how it tilts what
     /// they are about to choose. All zeros with the layer off.
     pub(in super::super) fn psyche_week(&mut self, world: &World, person: usize) -> Tilt {
@@ -155,13 +174,8 @@ impl Campaign {
         };
         let foe = foe.filter(|_| crisis == Crisis::Vow);
         let kind = &crises.kinds[crisis as usize];
-        let mut text = kind
-            .text
-            .replace("{nombre}", &world.people[person].name(person));
-        if let Some(foe) = foe {
-            text = text.replace("{otro}", &world.people[foe].name(foe));
-        }
         let actors: Vec<usize> = std::iter::once(person).chain(foe).collect();
+        let text = tell(world, crisis, &actors);
         let town = world.people[person].town;
         let told = self.event_add(EventKind::Feeling, Some(town), &actors, Some(event), text);
         let mind = &mut self.psyche.minds[person];
