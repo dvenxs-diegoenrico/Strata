@@ -100,6 +100,8 @@ struct Rules {
     order: Order,
     hunger_at: u8,
     loan_days: u64,
+    /// Whether bread on credit bears the stage's interest; houses and cargoes always do.
+    bread_interest: bool,
     keep_days: u64,
     lend_permille: u64,
     treasury_keep_per_person: u64,
