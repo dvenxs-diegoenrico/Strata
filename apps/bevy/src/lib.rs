@@ -19,6 +19,7 @@ pub mod cover;
 pub mod crisis;
 pub mod dressing;
 pub mod ending;
+pub mod entries;
 pub mod game;
 pub mod ground;
 pub mod havoc;
@@ -83,6 +84,8 @@ pub struct StrataPlugin {
     pub govern: bool,
     /// New games make flour, bread and beer (`--talleres`).
     pub goods: bool,
+    /// New games have an inner life for everyone (`--mente`).
+    pub mind: bool,
 }
 
 impl Default for StrataPlugin {
@@ -93,6 +96,7 @@ impl Default for StrataPlugin {
             choices: false,
             govern: false,
             goods: false,
+            mind: false,
         }
     }
 }
@@ -116,6 +120,7 @@ impl Plugin for StrataPlugin {
                     choices: self.choices,
                     govern: self.govern,
                     goods: self.goods,
+                    mind: self.mind,
                 },
             ))
             .insert_resource(SimClock::default())

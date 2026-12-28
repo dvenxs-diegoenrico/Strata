@@ -25,6 +25,8 @@ pub struct Extras {
     pub govern: bool,
     /// Homes, neighbours and workshops make flour, bread and beer (`--talleres`).
     pub goods: bool,
+    /// Everyone has an inner life, and the sheet of the followed one a page for it (`--mente`).
+    pub mind: bool,
 }
 
 /// A new game: the generated island, every rule set the game uses, and 200 years to live. A loaded
@@ -41,6 +43,7 @@ fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
         // Also on trial: being born, and what childhood leaves behind.
         childhood: extras.choices,
         childhood_surprises: extras.choices,
+        psyche: extras.mind,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);

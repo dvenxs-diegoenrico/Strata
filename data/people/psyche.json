@@ -320,7 +320,7 @@
     }
   },
   "view": {
-    "feelFrom": 40, "most": 4, "load": [300, 500], "traitFrom": 40, "changeFrom": 20, "pullFrom": 150, "rememberFrom": 4,
+    "feelFrom": 40, "most": 4, "load": [300, 500], "traitFrom": 40, "changeFrom": 20, "pullFrom": 150, "rememberFrom": 4, "characterFrom": 6,
     "pulls": [["devotion", "doubt"], ["pride", "shame"], ["anger", "fear"], ["hope", "grief"], ["guilt", "pride"]],
     "strengths": [[0, "leve"], [90, "fuerte"], [180, "enorme"]],
     "loads": ["ligera", "media", "alta"],
@@ -376,10 +376,12 @@
       "now": "Ahora: {texto}.", "calm": "en calma",
       "load": "Carga: {texto}.", "coping": "{carga}; lo lleva {texto}",
       "character": "Carácter: {texto}.", "plain": "sin nada que destaque",
-      "change": "Ha cambiado: {texto}.", "since": "{texto}, desde «{suceso}» (año {año})",
-      "pull": "Se debate entre {uno} y {otro}; puede más: {gana}.",
-      "memory": "Recuerda: «{suceso}» (año {año}).", "forLife": "Recuerda: «{suceso}» (año {año}, no se borra).",
-      "early": "Le marcó sin que lo recuerde: «{suceso}» (año {año}).", "again": "{año}, y algo así otra vez en el año {luego}",
+      "change": "Ha cambiado: {texto}.", "since": "desde {texto}",
+      "young": "aún por formarse",
+      "pull": "Se debate entre {texto}.", "sides": "{uno} y {otro}; puede más: {gana}",
+      "memory": "Recuerda: {texto}.", "early": "Le marcó sin que lo recuerde: {texto}.",
+      "event": "«{suceso}»", "recalled": "{texto} ({cuando})",
+      "when": "año {año}", "again": "{cuando}, y algo así otra vez en el año {luego}", "forLife": "{cuando}, no se borra",
       "why": "{texto}, {motivo}"
     }
   }

@@ -18,6 +18,7 @@ pub mod lab;
 pub mod life;
 pub mod lineage;
 pub mod menu;
+pub mod mind;
 pub mod moment;
 pub mod pictures;
 pub mod preview;
@@ -174,7 +175,13 @@ impl View {
     fn page_of(&self, world: &World, followed: Option<usize>, watched: &BTreeSet<usize>) -> Sheet {
         let personal = followed.filter(|_| self.own);
         match self.kind {
-            Kind::Life => life::sheet(world, followed, &self.draft),
+            Kind::Life => {
+                let sheet = life::sheet(world, followed, &self.draft);
+                match followed.filter(|_| self.tab == mind::TAB && !sheet.tabs.is_empty()) {
+                    Some(id) => mind::page(world, id, self.open, sheet),
+                    None => sheet,
+                }
+            }
             Kind::Decrees => decrees::sheet(world, self.tab, self.open == Some(decrees::DROUGHT)),
             Kind::Supply => supply::sheet(world, self.tab),
             Kind::Chronicle => {
