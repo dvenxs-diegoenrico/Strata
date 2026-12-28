@@ -1,9 +1,10 @@
 {
-  "note": "The page of the year (campaign/years.rs, option choices). Weeks are weekly turns: a year has 48. A leaning fills that many of them with its activity; owedWeeks are the weeks a stage of life already owes, which the character decides alone.",
+  "note": "The page of the year (campaign/years.rs, option choices). Weeks are weekly turns: a year has 48. A leaning fills that many of them with its activity; owedWeeks are the weeks a stage of life already owes, which the character decides alone. The leaning with atWork is a week of chores spent at a parent's work, and exists only with the childhood layer.",
   "owedWeeks": { "infant": 44, "child": 20, "youth": 24, "young": 28, "prime": 30, "elder": 26, "twilight": 36 },
   "smallChild": { "underAge": 5, "weeks": 3, "most": 9 },
   "leastFreeWeeks": 4,
   "noWage": "sin jornal esos días",
+  "learningGives": "sentido; más fácil aprender a leer",
   "rivalOpinion": -50,
   "mostEvents": 5,
   "badWeeks": { "hungry": "hambre", "ill": "enfermedad", "low": "abatimiento" },
@@ -20,6 +21,7 @@
     {"id": "rival", "activity": "quarrel", "weeks": 2, "label": "Plantar cara a un rival", "gives": "enemistad", "costs": ""},
     {"id": "play", "activity": "play", "weeks": 8, "label": "Jugar", "gives": "compañía y sentido", "costs": ""},
     {"id": "learn", "activity": "learn", "weeks": 11, "label": "Aprender", "gives": "sentido; práctica si ya tiene oficio", "costs": ""},
-    {"id": "chores", "activity": "chore", "weeks": 7, "label": "Ayudar en casa", "gives": "comodidad y sentido", "costs": ""}
+    {"id": "chores", "activity": "chore", "weeks": 7, "label": "Ayudar en casa", "gives": "comodidad y sentido", "costs": ""},
+    {"id": "along", "activity": "chore", "atWork": true, "weeks": 8, "label": "Acompañar al trabajo", "gives": "práctica en el oficio de casa", "costs": ""}
   ]
 }

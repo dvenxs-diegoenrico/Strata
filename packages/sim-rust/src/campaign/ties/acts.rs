@@ -214,6 +214,9 @@ impl Campaign {
         } else {
             return;
         };
+        if !self.first_told(id, peer, tone < 0) {
+            return;
+        }
         let people = &world.people;
         let (name, other) = (people[id].name(id), people[peer].name(peer));
         let event = self.event_add(

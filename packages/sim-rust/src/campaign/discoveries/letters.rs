@@ -231,11 +231,34 @@ impl Campaign {
         Some((readers * 1_000).checked_div(adults).unwrap_or(0))
     }
 
+    /// The age at which a child learns to read, or does not; `None` without the ladder.
+    pub(crate) fn reading_age(&self) -> Option<u32> {
+        self.ladder().map(|ladder| ladder.coming_of_age)
+    }
+
     /// Chance in a thousand that a child of the town learns to read.
     fn schooling(&self, ladder: &Ladder, town: usize) -> u64 {
         self.discovery_effects(town)
             .schooling_permille
             .clamp(0, ladder.max_schooling_permille) as u64
+    }
+
+    /// Chance in a thousand that school and home give a child, before their own weeks of learning.
+    fn taught(&self, ladder: &Ladder, person: &Person, schooling: u64) -> u64 {
+        let at_home = person
+            .parents
+            .is_some_and(|parents| parents.iter().any(|&parent| self.reads(parent)));
+        schooling + u64::from(at_home) * ladder.parent_permille
+    }
+
+    /// Whether learning can add to what school and home give this child: there is something to
+    /// add to, and room for more.
+    pub(crate) fn can_be_taught(&self, world: &World, child: usize) -> bool {
+        self.ladder().is_some_and(|ladder| {
+            let person = &world.people[child];
+            let base = self.taught(ladder, person, self.schooling(ladder, person.town));
+            (1..ladder.max_schooling_permille as u64).contains(&base)
+        })
     }
 
     /// The yearly step: who comes of age reading, which adults learn late, and the milestones.
@@ -252,10 +275,8 @@ impl Campaign {
             let person = &world.people[id];
             let age = person.age(world.month);
             let chance = if age == ladder.coming_of_age {
-                let taught_at_home = person
-                    .parents
-                    .is_some_and(|parents| parents.iter().any(|&p| self.reads(p)));
-                schooling[person.town] + u64::from(taught_at_home) * ladder.parent_permille
+                let base = self.taught(ladder, person, schooling[person.town]);
+                self.schooled(id, base, ladder.max_schooling_permille as u64)
             } else if (16..65).contains(&age)
                 && self.lives[id].activity == Activity::Study
                 && schooling[person.town] > 0

@@ -21,6 +21,7 @@ fn a_leaning_promises_only_what_its_activity_does() {
                 "enemistad" => verb.opinion < 0,
                 // `careers.rs` (skill, with a job) and `discoveries` (letters and fields, from 16).
                 "práctica si ya tiene oficio" => trains,
+                "práctica en el oficio de casa" => leaning.at_work,
                 "desde los 16" => activity == Activity::Study,
                 "saber" => activity == Activity::Study,
                 other => panic!("{}: «{other}» is not checked", leaning.label),

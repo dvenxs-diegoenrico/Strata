@@ -379,6 +379,12 @@ pub const LAYERS: &[Layer] = &[
         []
     ),
     layer!(
+        "childhood",
+        childhood,
+        "Infancia: una vida puede seguirse desde la cuna, y los niños hacen amigos y rivales jugando",
+        ["choices", "careers", "letters"]
+    ),
+    layer!(
         "ties",
         ties,
         "Lazos: a quién se visita, qué se hace con esa persona y cuánto dura una amistad",
@@ -443,6 +449,7 @@ impl CampaignOptions {
         promotions: false,
         surprises: false,
         psyche: false,
+        childhood: false,
         drive: false,
         ties: false,
         codes: false,

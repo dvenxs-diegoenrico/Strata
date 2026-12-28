@@ -175,6 +175,11 @@ impl Life {
         self.pregnant.map(|(due, _)| due)
     }
 
+    /// The day a child is due, and its father.
+    pub(super) fn bearing(&self) -> Option<(u32, usize)> {
+        self.pregnant
+    }
+
     pub fn quirk_names(&self) -> impl Iterator<Item = &'static str> + '_ {
         self.quirks
             .iter()
@@ -251,10 +256,12 @@ impl Campaign {
             // A planned week comes after what character would have done has thrown its dice, so
             // nobody else's change.
             let low = psyche::laid_low(&tilt);
+            let mut at_work = false;
             let paid = self.pay_visit(id, pending.is_some() || low);
             if paid {
                 (activity, target) = (Activity::Socialize, None);
-            } else if let Some(planned) = self.planned(world, id, pending.is_some(), low) {
+            } else if let Some((planned, along)) = self.planned(world, id, pending.is_some(), low) {
+                at_work = along;
                 if planned == Activity::Quarrel {
                     target = self.rival(world, id);
                 } else if planned != activity {
@@ -343,6 +350,14 @@ impl Campaign {
                 );
                 decision_cause = Some(event);
                 news.push(text);
+            }
+            if self.childhood_enabled() {
+                let rng = world.rng.stream("campaign.childhood");
+                let rng = rng.expect("childhood stream");
+                if activity == Activity::Play {
+                    self.play(&world.people, rng, id, &by_town[town]);
+                }
+                self.grow_up(&world.people, rng, id, at_work);
             }
             // Some come with something that needs an answer: that is what the visit leaves.
             let asks = pending.is_none()
@@ -636,6 +651,7 @@ impl Campaign {
         self.pending.remove(&id);
         self.strained.remove(&id);
         self.drop_job_on_death(id);
+        self.end_childhood(id);
         let death = self.event_add(
             EventKind::Death,
             Some(town),
@@ -804,6 +820,7 @@ impl Campaign {
                     None,
                     format!("Nació {}.", world.people[id].name(id)),
                 ));
+                self.seat_newborn(world, mother, id);
             }
             if fatal {
                 self.die(world, mother, DeathCause::Childbirth, cause);

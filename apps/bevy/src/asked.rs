@@ -2,7 +2,7 @@
 //! kind of moment by its name). The game then stops the days and opens the sheet on its own, as it
 //! does for a player. And whose mind it shows (`--panel mente`).
 use strata_panels::Command;
-use strata_sim::campaign::{Difficulty, EventKind, Feeling, Load, MomentKind};
+use strata_sim::campaign::{Acquaintance, Act, Difficulty, EventKind, Feeling, Load, MomentKind};
 use strata_sim::demo_world::World;
 
 use crate::sim::{first_adult, Sim};
@@ -17,6 +17,11 @@ pub enum Ask {
     /// Whatever comes first.
     Moment,
     Kind(MomentKind),
+    /// Nothing: a year begun, with friends to look at on the page of its people, one of them just
+    /// talked to if so.
+    People {
+        talked: bool,
+    },
 }
 
 impl Ask {
@@ -25,11 +30,14 @@ impl Ask {
             "anio" => Self::Year,
             "momento" => Self::Moment,
             "ascenso" => Self::Kind(MomentKind::Promotion),
+            "oficio" => Self::Kind(MomentKind::FirstTrade),
             "acusacion" => Self::Kind(MomentKind::Accusation),
             "gravamen" => Self::Kind(MomentKind::Levy),
             "vecino" => Self::Kind(MomentKind::Plea),
             "marcharse" => Self::Kind(MomentKind::Leaving),
             "alzamiento" => Self::Kind(MomentKind::Rising),
+            "gente" => Self::People { talked: false },
+            "gente:charla" => Self::People { talked: true },
             "visita" => Self::Kind(MomentKind::Visit),
             _ => return None,
         })
@@ -49,6 +57,9 @@ pub fn live_until(sim: &mut Sim, ask: Ask) -> bool {
 }
 
 fn live_here(sim: &mut Sim, ask: Ask) -> bool {
+    if ask == Ask::Kind(MomentKind::FirstTrade) {
+        return live_childhood(sim);
+    }
     follow(sim, first_adult(sim.world()));
     if ask == Ask::Kind(MomentKind::Promotion) {
         // Whoever leads a trade gives its seats: once the founders have theirs, follow one.
@@ -86,12 +97,68 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
             }
             years += 1;
         }
+        if let Ask::People { talked } = ask {
+            if years > 5 && with_friends(sim, id, talked) {
+                return true;
+            }
+        }
         if let Ask::Kind(kind @ (MomentKind::Leaving | MomentKind::Rising)) = ask {
             follow(sim, about_to_be_asked(sim.world(), kind));
         }
         sim.skip_days(1);
     }
     false
+}
+
+/// Follows a child of eight who goes along to a parent's work every year, until they choose a trade.
+fn live_childhood(sim: &mut Sim) -> bool {
+    while sim.world().month() < YEARS * 12 {
+        let world = sim.world();
+        let child = world.residents(0).find(|&id| {
+            world.person(id).age(world.month()) == 8 && world.trade_at_home(id).is_some()
+        });
+        if !follow(sim, child) {
+            sim.skip_days(MONTH);
+            continue;
+        }
+        let id = child.expect("they are followed");
+        while sim.world().alive(id) {
+            let world = sim.world();
+            if world.moment_kind(id) == Some(MomentKind::FirstTrade) {
+                return true;
+            }
+            if world.moment(id).is_some() {
+                let _ = Command::Answer(id, None).run(sim.world_mut());
+                continue;
+            }
+            if world.year_due(id) {
+                let page = world.year_page(id);
+                let along = page.and_then(|page| page.options.last().map(|option| option.index));
+                let picks = along.map_or(0, |index| 1 << index);
+                if Command::Year(id, picks).run(sim.world_mut()).is_err() {
+                    let _ = Command::Year(id, 0).run(sim.world_mut());
+                }
+            }
+            sim.skip_days(1);
+        }
+    }
+    false
+}
+
+/// Whether this life has people to look at: two friends at least. With `talked`, it has just had a
+/// word with one of them.
+fn with_friends(sim: &mut Sim, id: usize, talked: bool) -> bool {
+    let known = sim.world().people_known(id);
+    if known.iter().filter(|one| one.bond == "amistad").count() < 2 {
+        return false;
+    }
+    let free = |one: &&Acquaintance| one.acts.contains(&(Act::Talk, None));
+    let peer = known.iter().find(free).map(|one| one.id);
+    !talked
+        || peer.is_some_and(|peer| {
+            let talk = Command::Talk(id, peer, Act::Talk);
+            talk.run(sim.world_mut()).is_ok()
+        })
 }
 
 /// Whose mind a capture shows.
@@ -210,11 +277,13 @@ mod tests {
     fn a_capture_can_wait_for_every_kind_that_has_a_name() {
         let keys = [
             "ascenso",
+            "oficio",
             "acusacion",
             "gravamen",
             "vecino",
             "marcharse",
             "alzamiento",
+            "visita",
         ];
         let lived = keys.map(|key| {
             std::thread::spawn(move || {
@@ -230,5 +299,22 @@ mod tests {
             life.join().unwrap();
         }
         assert_eq!(Ask::from_key("cronica"), None);
+    }
+
+    #[test]
+    fn a_capture_can_show_the_people_of_a_life() {
+        for talked in [false, true] {
+            let mut sim = Sim::with_choices(SEED, true);
+            assert!(live_until(&mut sim, Ask::People { talked }));
+            let world = sim.world();
+            let campaign = world.campaign().unwrap();
+            let id = campaign.followed().unwrap();
+            assert!(!world.waiting(), "the page is not covered by another");
+            let known = world.people_known(id);
+            let told = known
+                .iter()
+                .any(|one| campaign.talk_outcome(one.id).is_some());
+            assert_eq!(told, talked);
+        }
     }
 }

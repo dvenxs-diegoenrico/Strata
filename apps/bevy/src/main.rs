@@ -14,7 +14,8 @@
 //! `--decisiones` starts games where the life you follow plans each year and is asked when it is
 //! tempted, accused, could marry, or a seat of its trade is to be filled (off by default); with it a
 //! capture's `--panel` also takes `anio`, `momento` and one kind of moment: `ascenso`, `acusacion`,
-//! `gravamen`, `vecino`, `marcharse` or `alzamiento`.
+//! `gravamen`, `vecino`, `marcharse`, `alzamiento` or `visita`; `gente` shows whom that life knows, and
+//! `gente:charla` after a word with one of them.
 //! `--gobierno` starts games where each town shares out its hands and someone is at the head of each
 //! post (off by default); with it a capture's `--panel` also takes `brazos`.
 //! `--talleres` starts games where flour, bread and beer are made by somebody: homes, neighbours and
@@ -89,6 +90,8 @@ struct Capture {
     ask: Option<Ask>,
     /// Open the government on who runs what (`--panel brazos`).
     hands: bool,
+    /// Show the homes that expect a child (`--panel cuna`, with `--decisiones`).
+    cradles: bool,
     /// Open the government on the way from the field to the table (`--panel talleres`).
     goods: bool,
     /// Open the life on its mind, and whose (`--panel mente`).
@@ -166,9 +169,9 @@ fn main() -> AppExit {
     let (choices, govern) = (given("--decisiones"), given("--gobierno"));
     let (goods, mind) = (given("--talleres"), given("--mente"));
     let capture = match capture_from_args(args) {
-        Ok(Some(capture)) if capture.ask.is_some() && !choices => {
+        Ok(Some(capture)) if (capture.ask.is_some() || capture.cradles) && !choices => {
             eprintln!(
-                "Strata: --panel anio, momento y las decisiones por su nombre van con --decisiones"
+                "Strata: --panel cuna, anio, momento y las decisiones por su nombre van con --decisiones"
             );
             std::process::exit(2);
         }
@@ -288,6 +291,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     panel: None,
                     ask: None,
                     hands: false,
+                    cradles: false,
                     goods: false,
                     mind: None,
                     menu: false,
@@ -336,6 +340,10 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     }
                     "guia" => Kind::Guide,
                     "vida" => Kind::Life,
+                    "cuna" => {
+                        target.cradles = true;
+                        Kind::Life
+                    }
                     "decretos" => Kind::Decrees,
                     "abasto" => Kind::Supply,
                     "fundar" => {
@@ -349,7 +357,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "inspector" => Kind::Inspector,
                     _ => {
                         return Err(
-                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, mente (o mente:duelo, mente:carga, mente:calma, mente:recuerdos), anio, momento, ascenso, acusacion, gravamen, vecino, marcharse o alzamiento",
+                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, mente (o mente:duelo, mente:carga, mente:calma, mente:recuerdos), cuna, anio, momento, ascenso, oficio, acusacion, gravamen, vecino, marcharse, alzamiento, visita o gente (o gente:charla)",
                         )
                     }
                 });
@@ -646,11 +654,17 @@ fn capture_frame(
     // It may take another island, which the first frames can't build yet.
     if *frame == FOUND_FRAME {
         if let Some(ask) = capture.ask.take() {
-            asked::live_until(&mut sim, ask);
+            let came = asked::live_until(&mut sim, ask);
+            if came && matches!(ask, Ask::People { .. }) {
+                panels.toggle(Kind::Life, 0);
+                if let Some(view) = panels.view.as_mut() {
+                    view.draft.people = true;
+                }
+            }
         }
     }
     if let Some(kind) = capture.panel.take() {
-        if kind == Kind::Life {
+        if kind == Kind::Life && !capture.cradles {
             let whose = capture.mind.unwrap_or(Whose::First);
             if let Some(person) = whose.of(sim.world()) {
                 // A capture only shows the panel; a person who can't be followed shows it empty.
@@ -674,6 +688,7 @@ fn capture_frame(
         if let Some(view) = panels.view.as_mut() {
             view.open = site;
             view.rule = capture.hands.then(Default::default);
+            view.draft.cradles = capture.cradles;
             view.goods = capture.goods;
             if capture.mind.is_some() {
                 view.tab = strata_panels::mind::TAB;

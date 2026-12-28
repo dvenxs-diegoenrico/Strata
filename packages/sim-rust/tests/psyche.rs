@@ -29,6 +29,7 @@ const GOODS: u32 = 1 << 4;
 const PSYCHE: u32 = 1 << 5;
 const PROMOTIONS: u32 = 1 << 6;
 const SURPRISES: u32 = 1 << 7;
+const CHILDHOOD: u32 = 1 << 8;
 const DRIVE: u32 = 1 << 9;
 const TIES: u32 = 1 << 11;
 
@@ -129,6 +130,7 @@ fn a_long_game_with_the_layer_round_trips() {
             promotions: true,
             choices: true,
             surprises: true,
+            childhood: true,
             drive: true,
             ties: true,
             ..ON
@@ -141,7 +143,16 @@ fn a_long_game_with_the_layer_round_trips() {
     let world = live(world, 1);
     let bytes = replay::encode(&world);
     assert_eq!(word(&bytes, OPTIONAL), LONG_END_MONTH);
-    let all = NECESSITY | HANDS | POSTS | GOODS | PSYCHE | PROMOTIONS | SURPRISES | DRIVE | TIES;
+    let all = NECESSITY
+        | HANDS
+        | POSTS
+        | GOODS
+        | PSYCHE
+        | PROMOTIONS
+        | SURPRISES
+        | CHILDHOOD
+        | DRIVE
+        | TIES;
     assert_eq!(word(&bytes, OPTIONAL + 4), all);
     assert_eq!(word(&bytes, OPTIONAL + 8), PSYCHE_LEVEL);
     let (back, fidelity) = replay::restore_checked(&bytes).unwrap();
@@ -150,6 +161,7 @@ fn a_long_game_with_the_layer_round_trips() {
     let campaign = back.campaign().unwrap();
     assert!(campaign.necessity_enabled() && campaign.psyche_enabled());
     assert!(campaign.goods_enabled() && campaign.surprises_enabled());
+    assert!(campaign.childhood_enabled());
     assert_eq!(replay::encode(&back), bytes);
 }
 
@@ -157,10 +169,8 @@ fn a_long_game_with_the_layer_round_trips() {
 fn a_bad_second_word_or_level_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
     assert!(replay::restore(&bytes).is_ok());
-    // Bits 3, 8 and 10 wait for their layers, and from 12 on nobody has asked for one.
-    let waiting = |bit: &u32| {
-        1 << bit == HOLDINGS || 1 << bit > SURPRISES && !matches!(1 << bit, DRIVE | TIES)
-    };
+    // Bits 3 and 10 wait for their layers, and from 12 on nobody has asked for one.
+    let waiting = |bit: &u32| 1 << bit == HOLDINGS || 1 << bit > DRIVE && 1 << bit != TIES;
     for bit in (0..32).filter(waiting) {
         let forged = with_word(&bytes, OPTIONAL, PSYCHE | 1 << bit);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_VERSION), "{bit}");

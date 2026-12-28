@@ -12,6 +12,7 @@ pub fn name(kind: MomentKind) -> &'static str {
         MomentKind::Temptation => "tentaciones",
         MomentKind::Match => "bodas",
         MomentKind::Promotion => "ascensos",
+        MomentKind::FirstTrade => "primer oficio",
         MomentKind::Accusation => "acusaciones",
         MomentKind::Levy => "gravamen",
         MomentKind::Plea => "vecinos",
@@ -28,7 +29,11 @@ pub fn sheet(world: &World, card: &Card) -> Sheet {
         format!("Que decida {}", world.person(person).name(person)),
         Action::Run(Command::Answer(person, None)),
     ));
-    if let Some(kind) = world.moment_kind(person) {
+    // A first trade is chosen once: there is no «always» to leave to character.
+    let kind = world
+        .moment_kind(person)
+        .filter(|&kind| kind != MomentKind::FirstTrade);
+    if let Some(kind) = kind {
         sheet.buttons.push((
             "Que lo decida siempre".into(),
             Action::Run(Command::Delegate(person, kind, true)),
@@ -160,6 +165,39 @@ mod tests {
         let back = order(&view.sheet(&world), "Volver a decidir · bodas");
         assert!(view.run(&mut world, back));
         assert!(!world.campaign().unwrap().delegated(MomentKind::Match));
+    }
+
+    /// A child brought up at work is asked their first trade, once and never «siempre».
+    #[test]
+    fn a_first_trade_is_a_card_that_nobody_leaves_to_character_for_ever() {
+        let options = CampaignOptions {
+            choices: true,
+            childhood: true,
+            ..CampaignOptions::GAME
+        };
+        for seed in 1..=8 {
+            let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+            let id = world
+                .residents(0)
+                .find(|&id| world.person(id).age(0) == 15)
+                .unwrap();
+            world.follow(id).unwrap();
+            for _ in 0..2 * 336 {
+                if world.moment_kind(id) == Some(MomentKind::FirstTrade) {
+                    let mut view = View::new(Kind::Life, 0);
+                    view.press(Action::Card, &Sheet::default());
+                    let sheet = view.sheet(&world);
+                    assert_eq!(sheet.buttons.len(), 1, "{:?}", sheet.buttons);
+                    let other = order(&sheet, "Probar otra cosa");
+                    let told = other.run(&mut world).unwrap();
+                    assert!(told.contains("eligió oficio"), "{told}");
+                    assert!(world.moment(id).is_none());
+                    return;
+                }
+                world.advance_day();
+            }
+        }
+        panic!("never asked");
     }
 
     #[test]

@@ -931,13 +931,18 @@ fn the_days_stop_at_every_birthday_at_full_speed() {
 
 #[test]
 fn play_does_not_skip_a_waiting_moment() {
-    let (mut app, id) = choosing(2, |world, id| {
+    let single = |world: &World, id: usize| {
         (18..24).contains(&age(world, id)) && world.person(id).partner.is_none()
-    });
+    };
+    let (mut app, mut id) = choosing(42, single);
     let mut stopped = false;
     for _ in 0..60 {
         run_until_stopped(&mut app, 60);
         match asked(&app) {
+            // One of the old cards, which can be put off: not what this test is about.
+            Some((false, true)) if !app.world().resource::<Sim>().world().waiting() => {
+                press(&mut app, Action::Close);
+            }
             Some((false, true)) => {
                 let world = app.world().resource::<Sim>().world();
                 if world.moment(id).is_some() {
@@ -948,10 +953,14 @@ fn play_does_not_skip_a_waiting_moment() {
                 press(&mut app, Action::Close);
             }
             Some((true, false)) => press(&mut app, Action::Run(Command::Year(id, 0))),
-            other => {
+            // That life ended before anyone asked it anything: take up another.
+            Some((false, false)) if !app.world().resource::<Sim>().world().alive(id) => {
                 let world = app.world().resource::<Sim>().world();
-                panic!("{other:?}, died {:?}", world.person(id).died)
+                let next = world.residents(0).find(|&id| single(world, id));
+                id = next.expect("someone fits");
+                press(&mut app, Action::Run(Command::Follow(id)));
             }
+            other => panic!("{other:?}"),
         }
     }
     assert!(stopped, "nobody asked anything");

@@ -41,6 +41,13 @@ pub(super) enum About {
     Rising { town: usize, event: usize },
     /// Someone at the door: a friend in trouble, or a rival who wants to argue.
     Visit { visitor: usize, quarrel: bool },
+    /// The trade they took, those they could change it for, and the skill anybody would begin with.
+    Trade {
+        taken: usize,
+        home: Option<usize>,
+        other: Option<usize>,
+        skill: u16,
+    },
 }
 
 /// Printing a game must not tell the player what no card does: whether the watch will notice, the
@@ -99,6 +106,18 @@ impl std::fmt::Debug for About {
                 .field("visitor", visitor)
                 .field("quarrel", quarrel)
                 .finish(),
+            Self::Trade {
+                taken,
+                home,
+                other,
+                skill,
+            } => f
+                .debug_struct("Trade")
+                .field("taken", taken)
+                .field("home", home)
+                .field("other", other)
+                .field("skill", skill)
+                .finish(),
         }
     }
 }
@@ -133,6 +152,7 @@ impl Moment {
             About::Leaving(_) => MomentKind::Leaving,
             About::Rising { .. } => MomentKind::Rising,
             About::Visit { .. } => MomentKind::Visit,
+            About::Trade { .. } => MomentKind::FirstTrade,
         }
     }
 }
@@ -165,6 +185,7 @@ impl Campaign {
                 About::Visit { visitor, quarrel } => {
                     self.visit_stands(world, moment.person, visitor, quarrel)
                 }
+                About::Trade { taken, .. } => self.trade_waits(moment.person, taken),
             }
     }
 
@@ -181,7 +202,9 @@ impl Campaign {
                 About::Accusation { tale, .. } => lives(self.accuser(tale)),
                 About::Plea { asker, .. } => lives(asker),
                 About::Visit { visitor, .. } => lives(visitor),
-                About::Levy(_) | About::Leaving(_) | About::Rising { .. } => false,
+                About::Levy(_) | About::Leaving(_) | About::Rising { .. } | About::Trade { .. } => {
+                    false
+                }
             }
     }
 
@@ -218,6 +241,12 @@ impl Campaign {
             About::Visit { visitor, quarrel } => {
                 self.act_visit(world, moment.person, visitor, quarrel, option);
             }
+            About::Trade {
+                home, other, skill, ..
+            } => {
+                let track = [None, home, other][option];
+                self.act_trade(world, moment.person, track, skill, chosen);
+            }
         }
     }
 
@@ -229,6 +258,7 @@ impl Campaign {
             About::Leaving(leaving) => {
                 self.withdraw_leaving(world, leaving, moment.usual);
             }
+            About::Trade { .. } => self.end_childhood(moment.person),
             _ => {}
         }
     }
@@ -253,6 +283,9 @@ impl Campaign {
             About::Visit { visitor, quarrel } => {
                 self.visit_face(world, moment.person, visitor, quarrel)
             }
+            About::Trade {
+                home, other, skill, ..
+            } => self.trade_face(world, moment.person, home, other, skill),
         };
         debug_assert_eq!(face.costs.len(), face.choices.len());
         debug_assert_eq!(face.blocked.len(), face.choices.len());

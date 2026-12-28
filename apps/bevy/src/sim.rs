@@ -18,8 +18,8 @@ pub const FOUNDERS: u32 = 1_100;
 /// Rules on trial that a new game can add to the ones every game has.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Extras {
-    /// The followed life plans its years and is asked things, surprises and promotions
-    /// included (`--decisiones`).
+    /// The followed life plans its years and is asked things, surprises,
+    /// promotions and the people they know included (`--decisiones`).
     pub choices: bool,
     /// Towns share out their hands and people head each post (`--gobierno`).
     pub govern: bool,
@@ -40,7 +40,11 @@ fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
         hands: extras.govern,
         posts: extras.govern,
         goods: extras.goods,
-        psyche: extras.mind,
+        // Also on trial: being born, and what childhood leaves behind.
+        childhood: extras.choices,
+        // Whom they know, and why each thinks what they do, which only the inner life keeps.
+        ties: extras.choices,
+        psyche: extras.mind || extras.choices,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);
