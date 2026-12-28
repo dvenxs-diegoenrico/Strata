@@ -13,6 +13,10 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
         choices: true,
         surprises: true,
         promotions: true,
+        // The islands that meet every kind were found before hands and goods joined the game;
+        // `surprises_goods.rs` lives them together.
+        goods: false,
+        hands: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);

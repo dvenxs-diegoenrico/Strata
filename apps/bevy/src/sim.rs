@@ -21,10 +21,8 @@ pub struct Extras {
     /// The followed life plans its years and is asked things, surprises and promotions
     /// included (`--decisiones`).
     pub choices: bool,
-    /// Towns share out their hands and people head each post (`--gobierno`).
+    /// People head each post of a town (`--gobierno`).
     pub govern: bool,
-    /// Homes, neighbours and workshops make flour, bread and beer (`--talleres`).
-    pub goods: bool,
 }
 
 /// A new game: the generated island, every rule set the game uses, and 200 years to live. A loaded
@@ -35,9 +33,7 @@ fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
         // On trial with `choices`: five more things people decide, and who rises in a trade.
         surprises: extras.choices,
         promotions: extras.choices,
-        hands: extras.govern,
         posts: extras.govern,
-        goods: extras.goods,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);
@@ -283,14 +279,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn talleres_turns_on_goods() {
-        let with = |goods| {
-            let sim = Sim::with(7, Extras { goods, ..default() });
+    fn every_game_shares_hands_and_makes_goods() {
+        for govern in [false, true] {
+            let sim = Sim::with(
+                7,
+                Extras {
+                    govern,
+                    ..default()
+                },
+            );
             let campaign = sim.world().campaign().unwrap();
-            (campaign.goods_enabled(), campaign.hands_enabled())
-        };
-        assert_eq!(with(true), (true, true));
-        assert_eq!(with(false), (false, false));
+            assert!(campaign.goods_enabled() && campaign.hands_enabled());
+            assert_eq!(campaign.posts_enabled(), govern);
+        }
     }
 
     #[test]

@@ -11,7 +11,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use strata_sim::campaign::{CampaignOptions, Difficulty, MomentKind, WorkKind};
+use strata_sim::campaign::{CampaignOptions, Difficulty, MomentKind, WorkKind, WorkshopKind};
 use strata_sim::demo_world::{Decree, World, LONG_END_MONTH, TOWN_COUNT};
 use strata_sim::hash::Hasher;
 use strata_sim::replay;
@@ -313,6 +313,26 @@ fn write_save_fixtures() {
         for _ in 0..20 * DAYS + 100 {
             world.advance_day();
         }
+        replay::encode(&world)
+    }));
+    worlds.push(("game_goods", {
+        // Ovens at home, neighbours who bake and the towns' workshops, with the hands that work them,
+        // saved in year 61, with an order for a workshop and a ban on brewing.
+        let options = CampaignOptions {
+            goods: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, options);
+        let (mut opened, mut banned) = (false, false);
+        for _ in 0..60 * DAYS + 100 {
+            world.advance_day();
+            let towns = 0..world.town_count();
+            for town in towns {
+                opened = opened || world.order_workshop(town, WorkshopKind::Mill, true).is_ok();
+                banned = banned || world.ban_brewing(town, true).is_ok();
+            }
+        }
+        assert!(opened && banned);
         replay::encode(&world)
     }));
     worlds.push(("game_promotions", {

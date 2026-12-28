@@ -15,10 +15,9 @@
 //! tempted, accused, could marry, or a seat of its trade is to be filled (off by default); with it a
 //! capture's `--panel` also takes `anio`, `momento` and one kind of moment: `ascenso`, `acusacion`,
 //! `gravamen`, `vecino`, `marcharse` or `alzamiento`.
-//! `--gobierno` starts games where each town shares out its hands and someone is at the head of each
-//! post (off by default); with it a capture's `--panel` also takes `brazos`.
-//! `--talleres` starts games where flour, bread and beer are made by somebody: homes, neighbours and
-//! then the town's workshops (off by default); with it a capture's `--panel` also takes `talleres`.
+//! `--gobierno` starts games where someone is at the head of each post of a town (off by default).
+//! A capture's `--panel` also takes `brazos` (how a town shares out its hands) and `talleres` (who
+//! makes its flour, bread and beer).
 //! `--hasta` lets the island live until it brings an `incendio`, a `volcan`, a `guerra` or an
 //! `alzamiento`, or a family moving house is half way (`mudanza`), and turns the view there; `--luego` then lives some days more.
 //! It exits with code 3 when the frame comes out nearly blank, which is how a shader that failed
@@ -159,20 +158,11 @@ fn main() -> AppExit {
         args.len() < before
     };
     let (choices, govern) = (given("--decisiones"), given("--gobierno"));
-    let goods = given("--talleres");
     let capture = match capture_from_args(args) {
         Ok(Some(capture)) if capture.ask.is_some() && !choices => {
             eprintln!(
                 "Strata: --panel anio, momento y las decisiones por su nombre van con --decisiones"
             );
-            std::process::exit(2);
-        }
-        Ok(Some(capture)) if capture.hands && !govern => {
-            eprintln!("Strata: --panel brazos va con --gobierno");
-            std::process::exit(2);
-        }
-        Ok(Some(capture)) if capture.goods && !goods => {
-            eprintln!("Strata: --panel talleres va con --talleres");
             std::process::exit(2);
         }
         Ok(capture) => capture,
@@ -199,7 +189,6 @@ fn main() -> AppExit {
             title: capture.is_none(),
             choices,
             govern,
-            goods,
             ..default()
         },
         LookPlugin,
@@ -500,7 +489,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--decisiones] [--gobierno] [--talleres] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
+                    "opciones: [--decisiones] [--gobierno] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
                 )
             }
         }

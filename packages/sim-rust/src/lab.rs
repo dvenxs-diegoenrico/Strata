@@ -484,6 +484,8 @@ impl CampaignOptions {
         credit: true,
         necessity: true,
         drive: true,
+        hands: true,
+        goods: true,
         codes: true,
         ..Self::NONE
     };

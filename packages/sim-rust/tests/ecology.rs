@@ -8,6 +8,9 @@ const DAYS: u32 = 336;
 const ON: CampaignOptions = CampaignOptions::GAME;
 const OFF: CampaignOptions = CampaignOptions {
     ecology: false,
+    // Hands and goods bring the woods with them.
+    goods: false,
+    hands: false,
     ..CampaignOptions::GAME
 };
 

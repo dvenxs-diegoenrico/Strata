@@ -244,6 +244,7 @@ fn the_rules_of_an_era_wait_for_the_era() {
     );
     let without = CampaignOptions {
         discoveries: false,
+        goods: false,
         ..game
     };
     let mut world = World::new_seeded_campaign(42, 1_100, Difficulty::Gentle, without);

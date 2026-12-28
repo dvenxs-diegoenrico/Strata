@@ -9,13 +9,19 @@ const EXTRA: usize = 28;
 const HEADER: usize = 8 + 12 * 4;
 const MORE_FLAGS: u32 = 1 << 31;
 const YEAR: u32 = 336;
+/// The game without hands, nor the goods that need them.
+const PLAIN: CampaignOptions = CampaignOptions {
+    hands: false,
+    goods: false,
+    ..CampaignOptions::GAME
+};
 const HANDS: CampaignOptions = CampaignOptions {
     hands: true,
-    ..CampaignOptions::GAME
+    ..PLAIN
 };
 const BOTH: CampaignOptions = CampaignOptions {
     posts: true,
-    ..CampaignOptions::GAME
+    ..PLAIN
 };
 
 fn start(seed: u32, options: CampaignOptions) -> World {
@@ -43,15 +49,15 @@ fn resealed(bytes: &[u8], change: impl FnOnce(&mut Vec<u8>)) -> Vec<u8> {
 }
 
 #[test]
-fn both_layers_are_off_in_the_game() {
-    const { assert!(!CampaignOptions::GAME.hands && !CampaignOptions::GAME.posts) };
-    const { assert!(!CampaignOptions::ALL.hands && !CampaignOptions::ALL.posts) };
+fn hands_are_on_in_the_game_and_posts_are_not() {
+    const { assert!(CampaignOptions::GAME.hands && !CampaignOptions::GAME.posts) };
+    const { assert!(CampaignOptions::ALL.hands && !CampaignOptions::ALL.posts) };
 }
 
 #[test]
 fn a_save_remembers_both_layers() {
     for (options, hands, posts) in [
-        (CampaignOptions::GAME, false, false),
+        (PLAIN, false, false),
         (HANDS, true, false),
         (BOTH, true, true),
     ] {
@@ -93,7 +99,7 @@ fn a_save_without_them_has_no_second_word() {
     let plain = CampaignOptions {
         necessity: false,
         drive: false,
-        ..CampaignOptions::GAME
+        ..PLAIN
     };
     let mut world = start(42, plain);
     live(&mut world, 1);
@@ -156,7 +162,7 @@ fn day_of(world: &World) -> (Vec<FoodReport>, Vec<u64>, u64, usize) {
 #[test]
 fn default_shares_change_nothing() {
     for seed in 1..=4 {
-        let mut plain = start(seed, CampaignOptions::GAME);
+        let mut plain = start(seed, PLAIN);
         let mut shared = start(seed, HANDS);
         shared.quiet_rulers(true);
         for day in 0..5 * YEAR {
@@ -280,7 +286,7 @@ fn bad_orders_are_refused_and_not_recorded() {
     assert!(world.force_labour(99, true).is_err());
     assert!(world.force_labour(town, false).is_err(), "already so");
     assert_eq!(replay::encode(&world), bytes);
-    let mut plain = start(1, CampaignOptions::GAME);
+    let mut plain = start(1, PLAIN);
     live(&mut plain, 3 * MONTH);
     assert!(plain.set_hands(town, before).is_err());
     assert!(plain.force_labour(town, true).is_err());

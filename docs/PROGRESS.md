@@ -1,5 +1,42 @@
 # STRATA — progress log
 
+## El pan, la cerveza y los brazos entran en las partidas nuevas (2026-12-28, rama `claude/trusting-thompson-k0l9aw`)
+
+**Decisión de Diego** (2026-12-28): subir lo que consuelan el pan, la cerveza y el horno, volver a medir, y que desde ahora lo que esta línea
+construya entre en el juego. `goods` y `hands` quedan activas en el juego y en `all`; `--talleres` desaparece. Las partidas guardadas conservan sus reglas.
+
+**Cambios.** El consuelo sube de 1, 2 y 2 a 3, 6 y 6 por semana (pan de casa, pan bueno, pan del vecino). El descanso que dan baja de 2, 6 y 3 a 1, 2 y 1 (molino
+de mano, pan del vecino, harina): con el de antes la cosecha pasaba del 111,9 al 114 % de lo que se come, porque quien descansaba trabajaba más el
+campo; sin él se quedaba en 110,8. Ahora es 112,2 contando el grano de la cerveza, como sin productos.
+
+**Medido** (100 semillas de 100 años, el `all` de antes frente al nuevo; las semillas 25-100 no se usaron para elegir):
+
+| Media por isla | Antes | Ahora | Diferencia (± 2 errores) |
+|---|---|---|---|
+| Población a los 100 años | 2 627 | 2 712 | +85 ± 49 |
+| Muertes sin poder pagar | 283 | 268 | −16 ± 14 |
+| Protestas | 52 | 43 | −9 ± 4 |
+| Guerras | 6 | 5 | −1,1 ± 0,7 |
+| Riqueza mediana del hogar | 2 097 | 1 877 | −220 ± 191 |
+| Gini (‰) | 538 | 547 | +9 ± 12 |
+| Muertos en epidemias | 729 | 809 | +80 ± 44 |
+| Alfabetización (‰) | 452 | 498 | +47 ± 34 |
+
+Acaban en continuidad 87 islas (antes 79), hambruna 6 (11), deposición 5 (4), motines 2 (4), guerra civil 0 (2). En las 76 nuevas, 65 (59). El precio: el hogar mediano
+tiene un 10 % menos de moneda (paga pan y cerveza) y mueren un 11 % más en epidemias, más de lo que explica la gente de más: **sin explicar**, a mirar.
+
+**Error arreglado.** Un horno en casa de la persona seguida dejaba un suceso que en las demás casas no existía: seguir a alguien corría los
+números de los sucesos. Ahora se cuenta en todas (`EventKind::Homemade`) y la crónica de la isla lo deja fuera, como los impagos.
+
+**Pruebas.** Las que apagan una capa que `goods` necesita (letras, ecología, economía, descubrimientos) apagan también `goods`; las que guardan islas o huellas de antes, igual, cada una con su
+motivo. En `economy.rs` el límite del 112 % sigue igual, la cerveza cuenta como comida y la semilla 2 deja su sitio a la 8: sin productos ya fallaban 7 de 24
+semillas, así que pasar dependía de cuáles se miraran. Partida congelada nueva: `game_goods.save`.
+
+**Sabido.** Con `--decisiones`, si sigues a quien gobierna nadie reparte los brazos por ti: su pueblo no es el que sería sin tu silla. `charters` (apagada) puede fundar con
+`goods` un pueblo de una sola casilla. Repetir un experimento del Laboratorio sin una capa que `goods` necesita obliga a quitar `goods`.
+
+**Siguiente.** Decidir si `posts` entra también. Luego, las partes 1 y 4 de Propiedad.
+
 ## La comodidad alegra, y nada más (capa `drive`, segunda palabra de banderas, bit 9) (2026-12-28, rama `claude/trusting-thompson-k0l9aw`)
 
 **Decisión de Diego** (2026-12-28): que la comodidad deje de quitar ganas de trabajar, en todas las partidas nuevas. Activa en el juego y en `all`;

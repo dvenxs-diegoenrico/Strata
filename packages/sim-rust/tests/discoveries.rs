@@ -8,6 +8,9 @@ use strata_sim::{lab, replay};
 const DAYS: u32 = 336;
 const ON: CampaignOptions = CampaignOptions {
     discoveries: true,
+    // Goods bring the letters ladder with them, and hands the ecology.
+    goods: false,
+    hands: false,
     land: false,
     offices: false,
     later_eras: false,
@@ -93,6 +96,7 @@ fn the_layer_replays_exactly_and_is_flagged_in_bit_19() {
 fn without_the_layer_nothing_changes_in_the_header_or_the_chronicle() {
     let off = CampaignOptions {
         discoveries: false,
+        goods: false,
         ..CampaignOptions::ALL
     };
     let world = run(5, 20, off);

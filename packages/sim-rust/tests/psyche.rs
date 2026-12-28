@@ -103,8 +103,9 @@ fn a_save_with_the_layer_round_trips() {
     let world = game(7, 2, ON);
     let bytes = replay::encode(&world);
     assert_eq!(word(&bytes, EXTRA) & MORE, MORE);
-    // The game itself needs the word, for necessity and drive.
-    assert_eq!(word(&bytes, OPTIONAL), NECESSITY | PSYCHE | DRIVE);
+    // The game itself needs the word, for necessity, hands, goods and drive.
+    let game = NECESSITY | HANDS | GOODS | DRIVE;
+    assert_eq!(word(&bytes, OPTIONAL), game | PSYCHE);
     assert_eq!(word(&bytes, OPTIONAL + 4), PSYCHE_LEVEL);
     let (back, fidelity) = replay::restore_checked(&bytes).unwrap();
     assert_eq!(fidelity, Fidelity::Verified);

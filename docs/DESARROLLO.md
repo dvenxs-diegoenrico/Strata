@@ -12,8 +12,7 @@ cargo strata pruebas
 | --- | --- |
 | `cargo strata jugar` | Abre el juego en Bevy (3D, estilo de la Biblia de arte v2). |
 | `cargo strata jugar -- --decisiones` | Lo mismo, con la vida que sigues en tus manos: planeas cada año y te pregunta si roba, si se casa, quién asciende en su oficio, qué responde si sospechan de ella, si esconde el gravamen, si ayuda a un vecino, si se marcha y de qué lado está en un alzamiento (capas `choices`, `promotions` y `surprises`, en pruebas). |
-| `cargo strata jugar -- --gobierno` | Lo mismo, y en el panel Gobierno aparece «Quién lleva qué»: repartes los brazos del pueblo y nombras a quien está al frente de cada cargo (capas `hands` y `posts`, en pruebas; se puede sumar a `--decisiones`). |
-| `cargo strata jugar -- --talleres` | Lo mismo, y el pan y la cerveza los hace alguien: primero cada casa, luego un vecino y al fin el molino, el horno y la cervecería del pueblo. En el panel Gobierno aparece «Del campo a la mesa» cuando hay algo que enseñar (capa `goods`, en pruebas; se suma a las otras dos). |
+| `cargo strata jugar -- --gobierno` | Lo mismo, y en «Quién lleva qué» (panel Gobierno) nombras además a quien está al frente de cada cargo (capa `posts`, en pruebas; se puede sumar a `--decisiones`). |
 | `cargo strata pruebas` | Ejecuta las pruebas del workspace Rust. |
 | `cargo strata simular --seed 42 --years 100 --houses` | Ejecuta una campaña sin gráficos y muestra sus casas. |
 | `cargo strata web` | Escribe la versión para navegador (WebGPU) en `dist/strata-web`. |

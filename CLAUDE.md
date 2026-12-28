@@ -235,8 +235,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   shares give exactly what the game gave before), and a named resident heads each of them and the treasury. Overworked fields tire
   (`field_rest`); extra public hands are paid monthly or forced, which costs unrest and legitimacy. What an area gives is multiplied by its
   holder's effect (`post_permille`): the ruler and the panels only get `PostCandidate::said`, never a number. Resident rulers decide once a
-  month, a player's order leaves the town alone for a year. No dice. **Off in the game and out of `all`** (PROGRESS, 2026-12-27); the game
-  starts with both under `--gobierno`. The page is `packages/panels/src/rule.rs`; `strata-report --hands --posts` prints who heads what.
+  month, a player's order leaves the town alone for a year. No dice. **`hands` is on in the game and in `all`** since
+  2026-12-28 (with `goods`, by the user's decision); **`posts` is off in both** and the game starts with it under `--gobierno`. The page is `packages/panels/src/rule.rs`; `strata-report --hands --posts` prints who heads what.
 - Promotions (`campaign/careers/promotions.rs`, `data/world/promotions.json`, option `promotions`, second flag word, bit 6, needs
   careers): a free seat is given by whoever ranks highest in that trade and town (the same senior the sponsor gate asks), who adds to
   each candidate's merit (skill + recent study) what they think of them: opinion or first impression (likeness of values), kin, fear of
@@ -251,8 +251,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   (`making.rs`: four ways), or bakes in the oven of kin and friends; each town goes from home to a good hand to workshops as its
   techniques allow (`goods_step`), and back if it loses them. A `Workshop` is a till, workers for some days a week and a price; it lives
   off its till, closes when it cannot, and the till goes to the treasury (tills count in `total_coins`). Doing without never costs food.
-  Orders: `order_workshop`, `ban_brewing`. No dice. **Off in the game and out of `all`** (PROGRESS, 2026-12-28); the game starts with it under
-  `--talleres`. The page is `packages/panels/src/goods.rs`; `strata-report --goods` prints it all (`reports/goods.rs`).
+  Orders: `order_workshop`, `ban_brewing`. No dice. **On in the game and in `all`** since 2026-12-28, by the user's decision (PROGRESS): from then on
+  a change to its rules or to `goods_rules.json` needs its own flag or version, or saved games replay differently. An oven after a town's first is
+  a `Homemade` event: told of every home, left out of the island's chronicle. An experiment that turns off a layer goods needs must turn goods off too. The page is `packages/panels/src/goods.rs`; `strata-report --goods` prints it all (`reports/goods.rs`).
 - Surprises (`campaign/moments/{accusation,levy,plea,leaving,rising}.rs`, `data/people/surprises.json`, option `surprises`, second flag
   word, bit 7, needs `choices`; streams `campaign.surprises` for what residents do and `campaign.seat` for what only a card needs): five more
   kinds of moment. Suspected of a theft nobody saw; a chance to hide the levy (one answer lasts a year); a hungry neighbour at the door; a

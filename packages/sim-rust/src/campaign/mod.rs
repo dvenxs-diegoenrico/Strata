@@ -475,6 +475,8 @@ pub enum EventKind {
     Goods,
     /// Someone's character has changed for all to see (`psyche.rs`).
     Feeling,
+    /// A home got its own oven or hand mill: news for those who live there, not for the island.
+    Homemade,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

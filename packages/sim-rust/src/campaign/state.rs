@@ -250,6 +250,8 @@ impl CampaignOptions {
         credit: true,
         necessity: true,
         drive: true,
+        hands: true,
+        goods: true,
         ..Self::NONE
     };
 }
