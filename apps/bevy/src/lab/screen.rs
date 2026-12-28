@@ -4,7 +4,7 @@ use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
 use bevy::window::PrimaryWindow;
 use strata_panels::lab::news::{News, Sign};
-use strata_panels::lab::{Lab, Press, Stage, View};
+use strata_panels::lab::{Lab, Press, Stage, Verdict, View};
 use strata_sim::lab::DAYS_PER_YEAR;
 
 use super::ask::draw_questions;
@@ -90,6 +90,8 @@ pub(super) struct Shown {
     pub layout: Option<stage::Layout>,
     /// What the towns are going through, and where on the table.
     pub troubles: Vec<(Vec3, Sign)>,
+    /// What the scales weigh.
+    pub verdicts: Vec<Verdict>,
 }
 
 /// News the panel has room for.
@@ -202,6 +204,7 @@ fn shown(lab: &Lab, bench: &Bench, table: &stage::Table, room: Room) -> Shown {
         shot: bench.director.news().cloned(),
         layout: table.layout.clone(),
         troubles: table.troubles(),
+        verdicts: islands.map_or(Vec::new(), |all| lab.verdicts(lab.shown, &all.lived())),
     }
 }
 

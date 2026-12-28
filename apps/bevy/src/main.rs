@@ -118,7 +118,8 @@ struct LabShot {
 }
 
 impl LabShot {
-    /// `3`, `3:0` (town 0 up close) or `3:0:5` (after five years); `3::5` keeps all the islands.
+    /// `0` (the questions; `0:3` with three of them chosen), `3`, `3:0` (town 0 up
+    /// close) or `3:0:5` (after five years); `3::5` keeps all the islands.
     fn read(value: &str) -> Option<Self> {
         let mut parts = value.split(':');
         let asked = parts.next()?.parse().ok()?;
@@ -483,7 +484,11 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
 fn show_lab(commands: &mut Commands, shot: LabShot) {
     use strata_panels::lab::{Lab, Press, Question, Speed, View};
     let mut lab = Lab::new(strata_bevy::SEED, default(), false);
-    for question in Question::all().into_iter().take(shot.asked) {
+    let chosen = match shot.asked {
+        0 => shot.town.unwrap_or(0),
+        asked => asked,
+    };
+    for question in Question::all().into_iter().take(chosen) {
         lab.press(Press::Ask(question), 0);
     }
     lab.press(Press::Years(25), 0);
