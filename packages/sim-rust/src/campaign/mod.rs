@@ -16,6 +16,7 @@ mod building;
 mod cards;
 mod careers;
 mod charters;
+mod childhood;
 mod climate;
 mod codes;
 mod council;
@@ -92,7 +93,7 @@ pub use credit::{BankView, Claims, CreditTotals, Lender, Loan, Manner, Purpose, 
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
 pub use discoveries::{
-    era_ids, era_reachable, technique_ids, DiscoveryTotals, Effects as DiscoveryEffects,
+    era_ids, era_label, era_reachable, technique_ids, DiscoveryTotals, Effects as DiscoveryEffects,
 };
 pub use discovery_view::FieldProgress;
 pub use diseases::{disease_ids, DiseaseTotals};
@@ -382,6 +383,15 @@ pub(crate) enum Input {
         resident: usize,
         destination: usize,
     },
+    /// Waiting to be born to a mother, and going on after someone small died (`childhood.rs`).
+    Expect {
+        tick: u32,
+        mother: usize,
+    },
+    CarryOn {
+        tick: u32,
+        person: usize,
+    },
     Follow {
         tick: u32,
         person: usize,
@@ -477,6 +487,8 @@ pub enum EventKind {
     Goods,
     /// Someone's character has changed for all to see (`psyche.rs`).
     Feeling,
+    /// A home got its own oven or hand mill: news for those who live there, not for the island.
+    Homemade,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -699,6 +711,8 @@ pub struct Campaign {
     necessity_on: bool,
     /// Drive (`drive.rs`): the purse, not comfort, says what people do.
     drive_on: bool,
+    /// Era steps (`discoveries.rs`): no era is skipped.
+    era_steps_on: bool,
     /// Promotions (`careers/promotions.rs`): who gives each seat of a trade, and why.
     promotions: careers::Promotions,
     /// Surprises (`moments.rs`): five more kinds of moment; needs `choices_on`.
@@ -707,6 +721,8 @@ pub struct Campaign {
     provision: provision::Provision,
     /// The inner life of every resident (`psyche.rs`).
     psyche: psyche::Psyche,
+    /// Childhood (`childhood.rs`): whom the seat waits for, and children who play.
+    childhood: childhood::Childhood,
     charter_totals: CharterTotals,
     levy_remit_until: [u32; MAX_TOWNS],
     clouts: [Clout; MAX_TOWNS],
@@ -927,10 +943,12 @@ impl Campaign {
             moments: moments::Moments::default(),
             necessity_on: false,
             drive_on: false,
+            era_steps_on: false,
             promotions: careers::Promotions::default(),
             surprises_on: false,
             provision: provision::Provision::default(),
             psyche: psyche::Psyche::default(),
+            childhood: childhood::Childhood::default(),
             charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],
             seats: [None; MAX_TOWNS],
@@ -1362,6 +1380,7 @@ impl Campaign {
             self.yearly_discoveries(world);
         }
         self.scene_day(world);
+        self.watch_cradle(world);
         self.turn_year(world);
         self.monthly_pleas(world);
         self.monthly_leavings(world);

@@ -385,10 +385,22 @@ pub const LAYERS: &[Layer] = &[
         []
     ),
     layer!(
+        "era_steps",
+        era_steps,
+        "Eras una a una: la isla vive cada era unos años antes de entrar en la siguiente",
+        ["discoveries"]
+    ),
+    layer!(
         "psyche",
         psyche,
         "Mente: carácter, sentimientos y recuerdos de cada vecino, movidos por lo que les pasa",
         []
+    ),
+    layer!(
+        "childhood",
+        childhood,
+        "Infancia: una vida puede seguirse desde la cuna, y los niños hacen amigos y rivales jugando",
+        ["choices", "careers", "letters"]
     ),
 ];
 
@@ -451,7 +463,9 @@ impl CampaignOptions {
         temper: false,
         provision: false,
         psyche: false,
+        childhood: false,
         drive: false,
+        era_steps: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
@@ -500,6 +514,9 @@ impl CampaignOptions {
         provision: true,
         necessity: true,
         drive: true,
+        era_steps: true,
+        hands: true,
+        goods: true,
         codes: true,
         ..Self::NONE
     };

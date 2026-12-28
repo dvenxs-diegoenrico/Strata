@@ -5,10 +5,7 @@ use strata_sim::replay;
 
 const MONTH: u32 = 28;
 const YEAR: u32 = 336;
-const GOODS: CampaignOptions = CampaignOptions {
-    goods: true,
-    ..CampaignOptions::GAME
-};
+const GOODS: CampaignOptions = CampaignOptions::GAME;
 
 fn start(seed: u32, options: CampaignOptions) -> World {
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)
@@ -21,9 +18,9 @@ fn live(world: &mut World, days: u32) {
 }
 
 #[test]
-fn goods_is_off_in_the_game() {
-    const { assert!(!CampaignOptions::GAME.goods && !CampaignOptions::ALL.goods) };
-    assert!(!start(42, CampaignOptions::GAME)
+fn goods_is_on_in_the_game() {
+    const { assert!(CampaignOptions::GAME.goods && CampaignOptions::ALL.goods) };
+    assert!(start(42, CampaignOptions::GAME)
         .campaign()
         .unwrap()
         .goods_enabled());

@@ -285,3 +285,65 @@ fn everything_named_in_a_scene_is_in_the_kit() {
         }
     }
 }
+
+/// Asserts that everyone in a set stands clear of the panel, that every name can be read and
+/// that no name is over another.
+pub(super) fn all_in_sight(set: &Set, what: &str) {
+    let window = Vec2::new(1280.0, 720.0);
+    let orbit = view(&set.eye, window, Vec2::splat(100.0), &BY_THE_PANEL);
+    let camera = orbit.transform().compute_affine().inverse();
+    let lens = (FIELD_OF_VIEW / 2.0).tan();
+    let spot = |at: [f32; 3]| {
+        let point = camera.transform_point3(PLACE + Vec3::from_array(at) * SCALE);
+        let deep = -point.z;
+        assert!(deep > 0.0, "{what} is behind the eye");
+        let half = window.y / 2.0 / (deep * lens);
+        Vec2::new(
+            window.x / 2.0 + point.x * half,
+            window.y / 2.0 - point.y * half,
+        )
+    };
+    for actor in &set.actors {
+        for seconds in [0.0, 2.0, 5.0] {
+            let (at, _) = actor.place(seconds);
+            let head = spot([at[0], at[1] + 0.075 * actor.who.size, at[2]]);
+            assert!(
+                head.x > 0.0 && head.x < window.x - 440.0 && head.y > 0.0,
+                "{what}: {at:?} at {head}"
+            );
+        }
+    }
+    let names: Vec<(Vec2, &str)> = set
+        .names
+        .iter()
+        .map(|(at, words)| (spot(*at), &words[..]))
+        .collect();
+    for (n, (at, words)) in names.iter().enumerate() {
+        assert!(
+            at.x > 30.0 && at.x < window.x - 466.0 && at.y < window.y - 80.0,
+            "{what}: {words:?} at {at}"
+        );
+        // What a line of the label takes up, at 14 pixels or so.
+        let wide = |words: &str| {
+            let longest = words.lines().map(|line| line.chars().count()).max();
+            // Longer ones fold (`tags`).
+            (longest.unwrap_or(0) as f32 * 7.2).min(160.0)
+        };
+        for (other, more) in &names[..n] {
+            let apart = (at.x - other.x).abs() > (wide(words) + wide(more)) / 2.0
+                || (at.y - other.y).abs() > 34.0;
+            assert!(apart, "{what}: {words:?} over {more:?}");
+        }
+    }
+}
+
+/// Asserts that everything in a set is in the kit and drawn with colors of the palette.
+pub(super) fn all_drawn(set: &Set, what: &str, palette: &Palette) {
+    for prop in &set.props {
+        if let What::Kit(id) | What::Raised(id, _) | What::Struck(id, _) = prop.what {
+            assert!(crate::kit::find(id).is_some(), "{what}: no model {id}");
+        }
+        let missing = set::missing(&prop.what, Season::Summer, palette);
+        assert!(missing.is_empty(), "{what}: {missing:?}");
+    }
+}

@@ -142,23 +142,21 @@ fn sealed(mut data: Vec<u8>) -> Vec<u8> {
 fn a_save_with_a_flag_still_spoken_for_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
     // The second flag word follows the 56-byte header; surprises are its bit 7
-    // and what every new game has: necessity, drive, temper and provision, bits 0, 9, 10 and 11.
+    // and necessity, hands, goods, drive, era steps, provision and temper, on in every new
+    // game, its bits 0, 1, 4, 9, 10, 11 and 13.
     const AT: usize = 56;
-    const FLAGS: u32 = 1 << 11 | 1 << 10 | 1 << 9 | 1 << 7 | 1;
+    const FLAGS: u32 = 1 << 13 | 1 << 11 | 1 << 10 | 1 << 9 | 1 << 7 | 1 << 4 | 1 << 1 | 1;
     let with_flags = |flags: u32| {
         let mut data = bytes[..bytes.len() - 8].to_vec();
         data[AT..AT + 4].copy_from_slice(&flags.to_le_bytes());
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    // Bits 3 and 8 wait for their layers.
-    for bit in [3, 8] {
-        assert_eq!(
-            replay::restore(&with_flags(FLAGS | 1 << bit)).err(),
-            Some("La partida pertenece a otra versión de la simulación."),
-            "bit {bit}"
-        );
-    }
+    // Bit 3 waits for its layer.
+    assert_eq!(
+        replay::restore(&with_flags(FLAGS | 1 << 3)).err(),
+        Some("La partida pertenece a otra versión de la simulación."),
+    );
 }
 
 /// Tag 217: `person << 4 | kind << 1 | on`.
@@ -286,14 +284,16 @@ fn every_moment_of_the_followed_life_is_counted_by_kind() {
 
 #[test]
 fn a_save_with_choices_alone_keeps_its_digest() {
-    // The game this digest was taken from had no necessity, credit or drive: `GAME` turned them on
-    // afterwards.
+    // The game this digest was taken from had no necessity, credit, drive, hands or goods: `GAME`
+    // turned them on afterwards.
     let options = CampaignOptions {
         necessity: false,
         credit: false,
         temper: false,
         provision: false,
         drive: false,
+        goods: false,
+        hands: false,
         ..CHOICES
     };
     let mut world = new_game(2, options);
@@ -324,6 +324,9 @@ fn a_save_with_choices_alone_keeps_its_digest() {
 fn answer_everything(seed: u32, town: usize) -> [u32; MomentKind::ALL.len()] {
     let options = CampaignOptions {
         promotions: true,
+        // As in `common/every_kind.rs`: the islands are of the game before hands and goods.
+        goods: false,
+        hands: false,
         ..ON
     };
     let young = |world: &World| young_adult(world, town);

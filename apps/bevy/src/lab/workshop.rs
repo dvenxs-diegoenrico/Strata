@@ -79,13 +79,14 @@ fn tool(rule: &str) -> &'static str {
         "traits" => "tool_hammer",
         "careers" | "offices" => "building_workshop",
         "land" => "tool_hoe",
-        "discoveries" | "later_eras" => "building_school",
+        "discoveries" | "later_eras" | "era_steps" => "building_school",
         "letters" => "tool_ledger",
         "treasury" | "mint" | "indexation" => "prop_crate",
         "posito" => "building_granary",
         "hands" => "prop_plough",
         "posts" => "tool_staff",
         "promotions" => "prop_bench",
+        "childhood" => "prop_laundry",
         // Whoever comes to the door with a question.
         "surprises" => "tool_torch",
         // The light each one carries inside.

@@ -118,7 +118,7 @@ fn unknown_flags_and_newer_revisions_are_refused() {
             "extra bit {bit}"
         );
     }
-    // In a save without that word (a game before necessity and drive), bit 31 alone is refused: the word
+    // In a save without that word (a game before necessity), bit 31 alone is refused: the word
     // it promises is not there, or what stands in its place is not a known flag.
     let before = replay::encode(&game(
         6,
@@ -128,6 +128,9 @@ fn unknown_flags_and_newer_revisions_are_refused() {
             temper: false,
             provision: false,
             drive: false,
+            era_steps: false,
+            goods: false,
+            hands: false,
             ..CampaignOptions::GAME
         },
     ));
@@ -140,8 +143,8 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     );
     // An unknown flag in the second word is refused too. Bits 0 necessity, 1 hands, 2 posts, 4
     // goods, 5 psyche (which brings a word of its own, `tests/psyche.rs`), 6 promotions, 7
-    // surprises, 9 drive, 10 temper and 11 provision are known.
-    for bit in [3, 8].into_iter().chain(12..32) {
+    // surprises, 8 childhood, 9 drive, 10 era steps, 11 provision and 13 temper are known.
+    for bit in [3, 12].into_iter().chain(14..32) {
         let forged = with_word(&bytes, 56, word(&bytes, 56) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),
@@ -170,10 +173,12 @@ fn unknown_flags_and_newer_revisions_are_refused() {
 
 #[test]
 fn older_saves_still_load_but_cannot_be_checked() {
-    // A layout of its time cannot say that a game has drive, which moves people from the first
-    // week: the game it holds has none.
+    // A layout of its time cannot say that a game has drive, hands or goods, which move people from
+    // the first weeks: the game it holds has none.
     let options = CampaignOptions {
         drive: false,
+        goods: false,
+        hands: false,
         ..CampaignOptions::GAME
     };
     let world = game(7, 30, options);

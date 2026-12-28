@@ -52,6 +52,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `line.rs` does the same for a family (panel Linaje, `--panel linaje --escena ladera`): a hill with a step per generation, its
   living, houses, trades and graves. `rule.rs` does it for a town (panel Gobierno, `--panel gobierno --escena sala`): hall, street,
   stores and crises, read through `Reign`. `Act` names a scene of any of them; `Set::names` hangs names under people.
+  `tale.rs` does it for the stories (panel Historias, `--panel historias --escena libros`): one scene per pattern of the sifter, on the day it
+  happened, with who lived then at the age they had (`Told`, `people::Kit::on`); a new pattern needs a line in `scenes!` (tested). `farewell.rs` does
+  it for the closing page (`--panel fin --escena ultimo-dia|epocas|gente`). A scene never shows a motive nor an amount the events do not say.
   Disasters and war on the map: `blows.rs` reads what each house, field and wood suffered (never longer than the simulation says),
   `kit/scorched.rs` burns or ashes any house, `havoc.rs` shows flames, the volcano, levies and risings, `march.rs` finds their way.
   `--hasta incendio|volcan|guerra|alzamiento|mudanza` makes a capture wait until it really happens.
@@ -212,7 +215,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `strata-report --credit` prints each town's stage, debt, defaults, banks and who lends to whom; the life panel shows a
   household's debts, claims and savings. The wealth levy, riots and the wealth figures count deposits (`depositsSeen`,
   `Campaign::means`). Not yet: loans for study (it costs no coin today).
-- Greed and prudence (`campaign/credit/temper.rs`, `data/world/temper.json`, option `temper`, second flag word, bit 10, needs `credit`):
+- Greed and prudence (`campaign/credit/temper.rs`, `data/world/temper.json`, option `temper`, second flag word, bit 13, needs `credit`):
   no bread is lent when the grain on sale covers few days; the head of each home lends, asks and collects by character: the greedy take
   interest or lend to kin alone and leave little when they collect, the kind give more time once and feed who has no wage, nobody lends
   to whom they loathe, the proud wait before asking. Failures raise usury until repaid; a loss hardens and help softens
@@ -242,14 +245,17 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   of bread the home's coin buys (`Campaign::ease`) takes its place in the week's choice: little sends people to work, much sends them to market. The rich
   going to market is what brings their coin back to the town, so nothing that gives comfort may keep them from it. No dice, no coin moved. **On in the game
   and in `all`** since 2026-12-28, by the user's decision.
+- Era steps (`next_step` in `campaign/discoveries.rs`, `eraYears` in `data/world/discoveries.json`, option `era_steps`, second flag word, bit 10, needs
+  discoveries): the island climbs one new era at a time and lives each at least five years; an era it already lived comes back at once. Without it an
+  island whose medicine ran ahead went through the automation era in no time. No dice. **On in the game and in `all`** since 2026-12-28.
 - Hands and posts (`campaign/hands.rs`, `campaign/posts.rs`, `campaign/govern_ai.rs`, `data/world/{hands,posts,govern}.json`, options
   `hands` and `posts`, bits 1 and 2 of the second flag word, command tags 213-216, events `Politics` and `Ecology`; `posts` needs `hands`, which
   needs the state): a town's workers are shared, in permille, among fields, sea, woods, works and watch (`Campaign::shares`; the default
   shares give exactly what the game gave before), and a named resident heads each of them and the treasury. Overworked fields tire
   (`field_rest`); extra public hands are paid monthly or forced, which costs unrest and legitimacy. What an area gives is multiplied by its
   holder's effect (`post_permille`): the ruler and the panels only get `PostCandidate::said`, never a number. Resident rulers decide once a
-  month, a player's order leaves the town alone for a year. No dice. **Off in the game and out of `all`** (PROGRESS, 2026-12-27); the game
-  starts with both under `--gobierno`. The page is `packages/panels/src/rule.rs`; `strata-report --hands --posts` prints who heads what.
+  month, a player's order leaves the town alone for a year. No dice. **`hands` is on in the game and in `all`** since
+  2026-12-28 (with `goods`, by the user's decision); **`posts` is off in both** and the game starts with it under `--gobierno`. The page is `packages/panels/src/rule.rs`; `strata-report --hands --posts` prints who heads what.
 - Promotions (`campaign/careers/promotions.rs`, `data/world/promotions.json`, option `promotions`, second flag word, bit 6, needs
   careers): a free seat is given by whoever ranks highest in that trade and town (the same senior the sponsor gate asks), who adds to
   each candidate's merit (skill + recent study) what they think of them: opinion or first impression (likeness of values), kin, fear of
@@ -257,6 +263,16 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   candidate)` is the one judgement (no dice; the inner life plugs into `views`). A better candidate passed over is a `Career` event the
   rise points at. With `choices` the followed life gives the seats it leads and takes or turns down its own (`moments/promotion.rs`,
   `MomentKind::Promotion`; kinds past the second are delegated with tag 217). **Off in the game and out of `all`.**
+- Childhood (`campaign/childhood.rs` + `childhood/{play,upbringing}.rs`, `data/people/childhood.json`, option `childhood`, second flag word, bit 8,
+  command tags 220-221, stream `campaign.childhood`, needs choices, careers and letters): `World::cradles(town)` lists the homes that
+  expect a child; `expect(mother)` empties the seat until that birth and gives it to the newborn; when someone followed dies under 16,
+  `carry_on` goes on as the family's next child, here already or born within `waitDays`, else the youngest relative, else the town's
+  next birth (`World::expecting` says whom it waits for). Children play with someone near their age: friends, and fights. The chronicle
+  tells a friendship once. Weeks of learning before 12 multiply the chance of reading that school and home give (`schooled`); some weeks of
+  chores from 8 on are spent at a parent's work (leaning «Acompañar al trabajo», `atWork` in `years.json`) and are a head start in that trade
+  (`head_start`). At 16 the followed life chooses its first trade (`moments/trade.rs`, `MomentKind::FirstTrade`: once a life, never delegated):
+  it already holds the one character took, and the answer changes it. Upbringing shaping temperament belongs to `psyche`. **Off in the game and out of `all`**; the game starts with it
+  under `--decisiones`. Panel: `packages/panels/src/cradle.rs`, captures `--panel cuna` and `--panel oficio`.
 - Flour, bread and beer (`campaign/goods.rs` + `goods/{making,homes,lending,houses,neighbours,workshops,orders,view}.rs`,
   `data/world/goods_rules.json`, option `goods`, second flag word, bit 4, command tags 218-219, event `Goods`; turns on `hands`,
   `careers`, `discoveries`, `letters`, `ecology` and `economy`): nobody has an oven at the founding and every home boils its grain, which
@@ -264,8 +280,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   (`making.rs`: four ways), or bakes in the oven of kin and friends; each town goes from home to a good hand to workshops as its
   techniques allow (`goods_step`), and back if it loses them. A `Workshop` is a till, workers for some days a week and a price; it lives
   off its till, closes when it cannot, and the till goes to the treasury (tills count in `total_coins`). Doing without never costs food.
-  Orders: `order_workshop`, `ban_brewing`. No dice. **Off in the game and out of `all`** (PROGRESS, 2026-12-28); the game starts with it under
-  `--talleres`. The page is `packages/panels/src/goods.rs`; `strata-report --goods` prints it all (`reports/goods.rs`).
+  Orders: `order_workshop`, `ban_brewing`. No dice. **On in the game and in `all`** since 2026-12-28, by the user's decision (PROGRESS): from then on
+  a change to its rules or to `goods_rules.json` needs its own flag or version, or saved games replay differently. An oven after a town's first is
+  a `Homemade` event: told of every home, left out of the island's chronicle. An experiment that turns off a layer goods needs must turn goods off too. The page is `packages/panels/src/goods.rs`; `strata-report --goods` prints it all (`reports/goods.rs`).
 - Surprises (`campaign/moments/{accusation,levy,plea,leaving,rising}.rs`, `data/people/surprises.json`, option `surprises`, second flag
   word, bit 7, needs `choices`; streams `campaign.surprises` for what residents do and `campaign.seat` for what only a card needs): five more
   kinds of moment. Suspected of a theft nobody saw; a chance to hide the levy (one answer lasts a year); a hungry neighbour at the door; a
@@ -273,7 +290,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   the same effect for both. Pleas and departures are the last things of a month's last day; a home that a waiting moment needs leaves at dawn.
   Kinds are left to character with tag 217 (`person << 4 | kind << 1 | on`), like promotions. `ChoiceTotals::asked` counts chances when a
   kind is left to character and questions when it is not: they differ for the levy. Rules that read a home's coins on a month's last day use
-  `Campaign::purse`, which leaves out a levy that waits for its answer (unrest and choosing a ruler by wealth do not yet). A new kind goes at the end of `MomentKind`, with its own file named in
+  `Campaign::purse`, which leaves out a levy that waits for its answer (unrest and choosing a ruler by wealth do not yet). A new kind goes at the end of `MomentKind::ALL` (`FirstTrade`, never delegated or saved, stays after them), with its own file named in
   `moments/about.rs`; a card never says how it would end. In a card's data an amount brings its noun (`card::coins`). **Off in the game and out of `all`**
   (rates measured in PROGRESS, 2026-12-28, and waiting for the user's answer); on with `--decisiones`, whose captures take `--panel
   acusacion|gravamen|vecino|marcharse|alzamiento` (`apps/bevy/src/asked.rs`).
@@ -293,7 +310,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 9 `drive`, 10 `temper` and 11 `provision`; 3 `holdings` and 8 `childhood` are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision` and 13 `temper`; 3 `holdings` and 12 `childhood_surprises` are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry

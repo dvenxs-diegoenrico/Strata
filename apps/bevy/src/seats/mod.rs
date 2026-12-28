@@ -1,6 +1,7 @@
 //! The seat the player plays from, seen up close. The island is where everyone lives; the seat
 //! shows what the player is playing: for a life, the scene that life is in now (`life`); for a
-//! family, its generations (`line`); for a town, whoever rules it (`rule`). A small stage out at sea holds one scene at a time (`set`),
+//! family, its generations (`line`); for a town, whoever rules it (`rule`). It also tells the
+//! stories of the island (`tale`) and its last day (`farewell`). A small stage out at sea holds one scene at a time (`set`),
 //! worked out from the world,
 //! and the camera sits before it beside the panel. A new scene is one more function that returns
 //! a `Set`: nothing here has to change for it.
@@ -9,8 +10,9 @@ use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
 use bevy::window::PrimaryWindow;
-use strata_panels::{lineage, Kind, View};
+use strata_panels::{ending, lineage, stories, Kind, View};
 use strata_sim::demo_world::World as Isle;
+use strata_sim::stories::{sift, Story};
 
 use crate::camera::{self, Orbit, FIELD_OF_VIEW};
 use crate::cover::{self, Cover, Subject};
@@ -26,6 +28,7 @@ use crate::{lab, Paints};
 
 mod act;
 mod caption;
+pub mod farewell;
 pub mod furniture;
 pub mod ground;
 pub mod life;
@@ -34,6 +37,7 @@ pub mod room;
 pub mod rule;
 pub mod set;
 mod tags;
+pub mod tale;
 mod terrace;
 
 pub use act::{Act, Seat};
@@ -113,6 +117,8 @@ pub struct Stage {
     season: Option<Season>,
     /// A scene to show whatever the life is doing, for captures (`--escena`).
     pub only: Option<Act>,
+    /// The stories of the panel and the day they were looked for: it is a long search.
+    tales: (Option<u32>, Vec<Story>),
     /// Who the start menu has put on, and in which scene (`cover`).
     billed: Option<Subject>,
     paint: Option<[Handle<ToonMaterial>; 2]>,
@@ -291,6 +297,8 @@ fn seat(game: &Game, view: Option<&View>, sim: &Sim, found: &mut Option<Found>) 
             root.map(Seat::Line)
         }
         Kind::Government => campaign.seat(view.tab).map(|_| Seat::Town(view.tab)),
+        Kind::Stories => Some(Seat::Tales(view.page)),
+        Kind::Ending => sim.world().finished().then_some(Seat::End),
         _ => None,
     }
 }
@@ -323,6 +331,7 @@ fn open_and_close(
         stage.billed = billed;
         stage.generation = sim.generation();
         stage.reel.clear();
+        stage.tales = default();
         stage.on = None;
         stage.held = false;
         stage.seen = None;
@@ -367,6 +376,7 @@ fn clicks(
     picks: Query<(&Pick, &ComputedNode, &UiGlobalTransform)>,
     walks: Query<(&caption::Walk, &ComputedNode, &UiGlobalTransform)>,
     mut stage: ResMut<Stage>,
+    mut panels: ResMut<Panels>,
 ) {
     if !stage.open || !buttons.just_pressed(MouseButton::Left) {
         return;
@@ -383,6 +393,12 @@ fn clicks(
         .find(|(_, node, transform)| node.contains_point(**transform, cursor));
     if let Some((pick, ..)) = hit {
         stage.choose(pick.0);
+        // The panel marks the story that is on.
+        if let (Act::Tale(_, number), Some(view)) = (pick.0, panels.view.as_mut()) {
+            if view.kind == Kind::Stories {
+                view.open = Some(number);
+            }
+        }
     }
     let hit = walks
         .iter()
@@ -422,7 +438,144 @@ fn direct(
         Some(Seat::Town(town)) => {
             direct_rule(&mut stage, isle, town, time.delta_secs(), &mut library);
         }
+        Some(Seat::Tales(page)) => {
+            let open = panels.view.as_ref().and_then(|view| view.open);
+            direct_tales(
+                &mut stage,
+                isle,
+                (page, open),
+                time.delta_secs(),
+                &mut library,
+            );
+        }
+        Some(Seat::End) => {
+            direct_end(&mut stage, isle, time.delta_secs(), &mut library);
+        }
         None => {}
+    }
+}
+
+fn act_of(story: &Story) -> Option<Act> {
+    Some(Act::Tale(
+        tale::Scene::of(story.pattern)?,
+        stories::number(story),
+    ))
+}
+
+/// Looks for the stories again every week, or on the day if the one that was opened is not among
+/// those it had: an old island has a thousand to go through. Says whether it did.
+fn read_stories(
+    stage: &mut Stage,
+    isle: &Isle,
+    day: u32,
+    most: usize,
+    open: Option<usize>,
+) -> bool {
+    const WEEK: u32 = 7;
+    let (read, tales) = &stage.tales;
+    let had = open.is_none_or(|open| tales.iter().any(|story| stories::number(story) == open));
+    let fresh = read.is_some_and(|read| day == read || (had && (read..read + WEEK).contains(&day)));
+    if !fresh {
+        stage.tales = (Some(day), sift(isle, most));
+    }
+    !fresh
+}
+
+/// The story that a scene tells: with no number, the best of its kind.
+fn put_tale(stage: &mut Stage, isle: &Isle, on: Act, library: &mut Library) {
+    let (Act::Tale(scene, number), Some(read)) = (on, stage.tales.0) else {
+        return;
+    };
+    let key = Some((read, on, None));
+    if stage.seen == key {
+        return;
+    }
+    let mut tales = stage.tales.1.iter();
+    let story = tales.find(|story| {
+        story.pattern == scene.title() && (number == 0 || stories::number(story) == number)
+    });
+    let Some((set, caption, season)) = story.and_then(|story| {
+        let told = tale::Told::of(isle, story)?;
+        let season = told.host.season;
+        Some((tale::set(&told, scene), tale::caption(story), season))
+    }) else {
+        return;
+    };
+    put_on(stage, key, set, caption, season, library);
+}
+
+/// The stories of the page the panel is on, and the one opened in it if there is one.
+fn direct_tales(
+    stage: &mut Stage,
+    isle: &Isle,
+    (page, open): (usize, Option<usize>),
+    passed: f32,
+    library: &mut Library,
+) {
+    let Some(day) = isle.campaign().map(|campaign| campaign.day()) else {
+        return;
+    };
+    let mut reel = stage.reel.clone();
+    // A capture can ask for one that others keep out of the panel.
+    let most = stage.asked().map_or(stories::LIMIT, |_| usize::MAX);
+    if read_stories(stage, isle, day, most, open) {
+        let told = stories::on_page(&stage.tales.1, page);
+        reel = told.iter().filter_map(act_of).collect();
+    }
+    if let Some(only) = stage.asked() {
+        reel = vec![only];
+    }
+    let opened = reel
+        .iter()
+        .copied()
+        .find(|act| matches!(act, Act::Tale(_, number) if Some(*number) == open));
+    if let Some(opened) = opened {
+        stage.choose(opened);
+    }
+    stage.direct(reel, passed);
+    if stage.on.is_none() {
+        // Nothing worth telling yet: the island stays in sight behind the page.
+        stage.set = None;
+    }
+    if let Some(on) = stage.on {
+        put_tale(stage, isle, on, library);
+    }
+}
+
+/// The last day of the island, and the stories its closing page tells.
+fn direct_end(stage: &mut Stage, isle: &Isle, passed: f32, library: &mut Library) {
+    let Some(day) = isle.campaign().map(|campaign| campaign.day()) else {
+        return;
+    };
+    let mut last = None;
+    let mut reel = stage.reel.clone();
+    if read_stories(stage, isle, day, ending::STORIES, None) {
+        last = farewell::Last::of(isle);
+        let scenes = last.as_ref().map(farewell::reel).unwrap_or_default();
+        reel = scenes.into_iter().map(Act::End).collect();
+        reel.extend(stage.tales.1.iter().filter_map(act_of));
+    }
+    if let Some(only) = stage.asked() {
+        reel = vec![only];
+    }
+    stage.direct(reel, passed);
+    let Some(on) = stage.on else {
+        return;
+    };
+    let Act::End(scene) = on else {
+        return put_tale(stage, isle, on, library);
+    };
+    let key = Some((day, on, None));
+    if stage.seen == key {
+        return;
+    }
+    let Some(last) = last.or_else(|| farewell::Last::of(isle)) else {
+        return;
+    };
+    if let Some(set) = farewell::set(&last, scene) {
+        let caption = farewell::caption(&last, scene);
+        let season = Season::at(isle.month());
+        put_on(stage, key, set, caption, season, library);
     }
 }
 
@@ -584,8 +737,11 @@ fn same_parts(a: &Set, b: &Set) -> bool {
             .all(|(a, b)| a.who == b.who && a.gesture == b.gesture)
 }
 
-/// Whether a prop is under the roof of a scene indoors, where no snow falls.
+/// Whether no snow lies on a prop: under the roof of a scene indoors, or water.
 fn sheltered(set: &Set, prop: &Prop) -> bool {
+    if matches!(prop.what, What::Thing(furniture::Thing::Tide, _)) {
+        return true;
+    }
     set.indoors
         && !matches!(prop.what, What::Ground(_))
         && prop.at[0].abs() < 0.3

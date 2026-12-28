@@ -13,11 +13,20 @@ const OFF: CampaignOptions = CampaignOptions {
     provision: false,
     ..CampaignOptions::GAME
 };
-/// What a save holds of this layer alone: drive, also in the game, has a flag beside its own.
-const ALONE: CampaignOptions = CampaignOptions { drive: false, ..ON };
-const NEITHER: CampaignOptions = CampaignOptions {
+/// What a save holds of this layer alone: drive, hands and goods, also in the game, have flags beside
+/// its own.
+const ALONE: CampaignOptions = CampaignOptions {
     drive: false,
-    ..OFF
+    era_steps: false,
+    goods: false,
+    hands: false,
+    temper: false,
+    provision: false,
+    ..ON
+};
+const NEITHER: CampaignOptions = CampaignOptions {
+    necessity: false,
+    ..ALONE
 };
 
 fn game(seed: u32, years: u32, options: CampaignOptions) -> World {
@@ -95,11 +104,17 @@ fn a_long_game_keeps_both_extra_words_in_order() {
 
 #[test]
 fn fewer_founders_starve_beside_bread_they_cannot_pay() {
-    // The first 25 years, where a third of two centuries' hunger deaths fall.
+    // The first 25 years, where a third of two centuries' hunger deaths fall. Without hands and goods, which
+    // move them too: this looks at necessity alone.
     let (mut with, mut without) = (0, 0);
     for seed in 1..=4 {
-        let dead = |options| {
-            game(seed, 25, options)
+        let dead = |options: CampaignOptions| {
+            let alone = CampaignOptions {
+                goods: false,
+                hands: false,
+                ..options
+            };
+            game(seed, 25, alone)
                 .campaign()
                 .unwrap()
                 .hunger_deaths()

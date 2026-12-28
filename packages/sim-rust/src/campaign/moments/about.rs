@@ -39,6 +39,13 @@ pub(super) enum About {
     Leaving(Leaving),
     /// The town that rose, and the event that says so.
     Rising { town: usize, event: usize },
+    /// The trade they took, those they could change it for, and the skill anybody would begin with.
+    Trade {
+        taken: usize,
+        home: Option<usize>,
+        other: Option<usize>,
+        skill: u16,
+    },
 }
 
 /// Printing a game must not tell the player what no card does: whether the watch will notice, the
@@ -92,6 +99,18 @@ impl std::fmt::Debug for About {
                 .field("town", town)
                 .field("event", event)
                 .finish(),
+            Self::Trade {
+                taken,
+                home,
+                other,
+                skill,
+            } => f
+                .debug_struct("Trade")
+                .field("taken", taken)
+                .field("home", home)
+                .field("other", other)
+                .field("skill", skill)
+                .finish(),
         }
     }
 }
@@ -125,6 +144,7 @@ impl Moment {
             About::Plea { .. } => MomentKind::Plea,
             About::Leaving(_) => MomentKind::Leaving,
             About::Rising { .. } => MomentKind::Rising,
+            About::Trade { .. } => MomentKind::FirstTrade,
         }
     }
 }
@@ -154,6 +174,7 @@ impl Campaign {
                 About::Rising { town, event } => {
                     self.rising_stands(world, moment.person, town, event)
                 }
+                About::Trade { taken, .. } => self.trade_waits(moment.person, taken),
             }
     }
 
@@ -169,7 +190,9 @@ impl Campaign {
                 About::Offer { seat, next, .. } => any([seat.judge, next, None]),
                 About::Accusation { tale, .. } => lives(self.accuser(tale)),
                 About::Plea { asker, .. } => lives(asker),
-                About::Levy(_) | About::Leaving(_) | About::Rising { .. } => false,
+                About::Levy(_) | About::Leaving(_) | About::Rising { .. } | About::Trade { .. } => {
+                    false
+                }
             }
     }
 
@@ -203,6 +226,12 @@ impl Campaign {
             About::Rising { town, event } => {
                 self.act_rising(world, moment.person, town, event, option);
             }
+            About::Trade {
+                home, other, skill, ..
+            } => {
+                let track = [None, home, other][option];
+                self.act_trade(world, moment.person, track, skill, chosen);
+            }
         }
     }
 
@@ -214,6 +243,7 @@ impl Campaign {
             About::Leaving(leaving) => {
                 self.withdraw_leaving(world, leaving, moment.usual);
             }
+            About::Trade { .. } => self.end_childhood(moment.person),
             _ => {}
         }
     }
@@ -235,6 +265,9 @@ impl Campaign {
             }
             About::Leaving(leaving) => self.leaving_face(world, moment.person, leaving),
             About::Rising { town, .. } => self.rising_face(world, moment.person, town),
+            About::Trade {
+                home, other, skill, ..
+            } => self.trade_face(world, moment.person, home, other, skill),
         };
         debug_assert_eq!(face.costs.len(), face.choices.len());
         debug_assert_eq!(face.blocked.len(), face.choices.len());

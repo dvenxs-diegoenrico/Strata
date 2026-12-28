@@ -61,11 +61,13 @@ fn with_every_kind_left_to_character_history_is_the_same_as_without_a_seat() {
 fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
     let options = CampaignOptions {
         promotions: true,
-        // With credit, or with drive, no rising comes to this life.
+        // With credit, drive or goods no rising comes to this life.
         credit: false,
         temper: false,
         provision: false,
         drive: false,
+        goods: false,
+        hands: false,
         ..ON
     };
     let (mut seat, mut none) = (new_game(1, options), new_game(1, options));

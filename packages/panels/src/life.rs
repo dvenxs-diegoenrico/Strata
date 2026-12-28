@@ -132,6 +132,8 @@ pub struct Draft {
     pub card: bool,
     /// The page of the year is on show instead of the life.
     pub year: bool,
+    /// The homes that expect a child are on show instead of the life.
+    pub cradles: bool,
     /// What is marked on it, a bit per leaning; `None` while it is as the world has it.
     pub leanings: Option<u32>,
 }
@@ -142,6 +144,12 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
         sheet.line("Esta partida no sigue vidas.", Tone::Muted);
         return sheet;
     };
+    if draft.cradles {
+        return crate::cradle::sheet(world);
+    }
+    if let Some(waiting) = crate::cradle::waiting(world) {
+        return waiting;
+    }
     let Some((id, life)) = followed.and_then(|id| campaign.life(id).map(|life| (id, life))) else {
         sheet.line("Todavía no sigues ninguna vida.", Tone::Plain);
         sheet.line(
@@ -151,6 +159,7 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
         sheet
             .buttons
             .push(("Abrir el censo".into(), Action::Show(crate::Kind::Census)));
+        sheet.buttons.extend(crate::cradle::button(world));
         return sheet;
     };
     if life.death.is_some() {
@@ -313,6 +322,7 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
         Action::Show(crate::Kind::Chronicle),
     ));
     sheet.buttons.extend(crate::moment::taken_back(world, id));
+    sheet.buttons.extend(crate::cradle::button(world));
     crate::mind::beside(campaign, sheet)
 }
 
@@ -373,6 +383,7 @@ pub fn farewell(world: &World, id: usize, life: &Life) -> Sheet {
             selected: false,
         });
     }
+    sheet.buttons.extend(crate::cradle::carry_on(world, id));
     sheet.buttons.push((
         "Elegir en el censo".into(),
         Action::Show(crate::Kind::Census),

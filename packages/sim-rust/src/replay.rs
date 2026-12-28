@@ -147,6 +147,9 @@ const DELEGATE_WIDE_TAG: u8 = 217;
 /// Workshops (goods rules): `town << 3 | kind << 1 | open`, and brewing forbidden `town << 1 | on`.
 const WORKSHOP_TAG: u8 = 218;
 const BAN_TAG: u8 = 219;
+/// Waiting to be born to this mother, and going on after this person died small (`childhood.rs`).
+const EXPECT_TAG: u8 = 220;
+const CARRY_ON_TAG: u8 = 221;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
 pub const MAX_SAVE_BYTES: usize = format2::MAX_HEADER_BYTES + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
@@ -460,6 +463,8 @@ fn parts(world: &World) -> Parts {
                     version = version.max(RELOCATION_RULESET);
                     (*tick, 9, (resident * pair_base + destination) as u32)
                 }
+                Input::Expect { tick, mother } => (*tick, EXPECT_TAG, *mother as u32),
+                Input::CarryOn { tick, person } => (*tick, CARRY_ON_TAG, *person as u32),
                 Input::Follow { tick, person } => {
                     version = version.max(LINEAGE_RULESET);
                     (*tick, 201, *person as u32)
@@ -679,8 +684,12 @@ struct Save<'a> {
     provision: bool,
     /// The inner life of every resident; only layout 2 can record it.
     psyche: bool,
+    /// Childhood; only layout 2 can record it.
+    childhood: bool,
     /// Drive; only layout 2 can record it.
     drive: bool,
+    /// Era steps; only layout 2 can record it.
+    era_steps: bool,
     revision: u8,
     /// The last month of the game (`campaign/length.rs`); only layout 2 can record another.
     end_month: u32,
@@ -847,7 +856,9 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         temper: false,
         provision: false,
         psyche: false,
+        childhood: false,
         drive: false,
+        era_steps: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         end_month: END_MONTH,
         seed,
@@ -904,7 +915,9 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         temper,
         provision,
         psyche,
+        childhood,
         drive,
+        era_steps,
         revision,
         end_month,
         seed,
@@ -1051,7 +1064,9 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             temper,
             provision,
             psyche,
+            childhood,
             drive,
+            era_steps,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

@@ -38,7 +38,7 @@ fn an_island_with_greed_keeps_its_coin_and_replays_exactly() {
     }
     let bytes = replay::encode(&world);
     let word = |at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
-    assert_eq!(word(56) >> 10 & 1, 1, "bit 10 of the second flag word");
+    assert_eq!(word(56) >> 13 & 1, 1, "bit 13 of the second flag word");
     let (restored, fidelity) = replay::restore_checked(&bytes).unwrap();
     assert_eq!(fidelity, Fidelity::Verified);
     let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());

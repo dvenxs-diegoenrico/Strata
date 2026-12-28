@@ -25,6 +25,7 @@ impl Ask {
             "anio" => Self::Year,
             "momento" => Self::Moment,
             "ascenso" => Self::Kind(MomentKind::Promotion),
+            "oficio" => Self::Kind(MomentKind::FirstTrade),
             "acusacion" => Self::Kind(MomentKind::Accusation),
             "gravamen" => Self::Kind(MomentKind::Levy),
             "vecino" => Self::Kind(MomentKind::Plea),
@@ -48,6 +49,9 @@ pub fn live_until(sim: &mut Sim, ask: Ask) -> bool {
 }
 
 fn live_here(sim: &mut Sim, ask: Ask) -> bool {
+    if ask == Ask::Kind(MomentKind::FirstTrade) {
+        return live_childhood(sim);
+    }
     follow(sim, first_adult(sim.world()));
     if ask == Ask::Kind(MomentKind::Promotion) {
         // Whoever leads a trade gives its seats: once the founders have theirs, follow one.
@@ -89,6 +93,41 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
             follow(sim, about_to_be_asked(sim.world(), kind));
         }
         sim.skip_days(1);
+    }
+    false
+}
+
+/// Follows a child of eight who goes along to a parent's work every year, until they choose a trade.
+fn live_childhood(sim: &mut Sim) -> bool {
+    while sim.world().month() < YEARS * 12 {
+        let world = sim.world();
+        let child = world.residents(0).find(|&id| {
+            world.person(id).age(world.month()) == 8 && world.trade_at_home(id).is_some()
+        });
+        if !follow(sim, child) {
+            sim.skip_days(MONTH);
+            continue;
+        }
+        let id = child.expect("they are followed");
+        while sim.world().alive(id) {
+            let world = sim.world();
+            if world.moment_kind(id) == Some(MomentKind::FirstTrade) {
+                return true;
+            }
+            if world.moment(id).is_some() {
+                let _ = Command::Answer(id, None).run(sim.world_mut());
+                continue;
+            }
+            if world.year_due(id) {
+                let page = world.year_page(id);
+                let along = page.and_then(|page| page.options.last().map(|option| option.index));
+                let picks = along.map_or(0, |index| 1 << index);
+                if Command::Year(id, picks).run(sim.world_mut()).is_err() {
+                    let _ = Command::Year(id, 0).run(sim.world_mut());
+                }
+            }
+            sim.skip_days(1);
+        }
     }
     false
 }
@@ -209,6 +248,7 @@ mod tests {
     fn a_capture_can_wait_for_every_kind_that_has_a_name() {
         let keys = [
             "ascenso",
+            "oficio",
             "acusacion",
             "gravamen",
             "vecino",

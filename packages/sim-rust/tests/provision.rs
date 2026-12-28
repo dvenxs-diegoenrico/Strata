@@ -26,7 +26,7 @@ fn it_is_in_the_game_and_needs_somebody_who_rules() {
 
 #[test]
 fn grain_and_coin_only_change_hands_and_the_save_replays_exactly() {
-    let mut world = game(26, CampaignOptions::GAME);
+    let mut world = game(40, CampaignOptions::GAME);
     let total = world.campaign().unwrap().total_coins();
     for day in 0..80 * YEAR {
         world.advance_day();
@@ -50,9 +50,9 @@ fn grain_and_coin_only_change_hands_and_the_save_replays_exactly() {
 
 #[test]
 fn grain_that_travels_saves_a_town_that_had_none() {
-    // On island 26 hundreds die beside an empty granary while other towns are full.
+    // On island 40 hundreds die beside an empty granary while other towns are full.
     let starved = |options| {
-        let mut world = game(26, options);
+        let mut world = game(40, options);
         for _ in 0..80 * YEAR {
             world.advance_day();
         }

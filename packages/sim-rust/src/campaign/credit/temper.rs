@@ -15,7 +15,7 @@
 //!
 //! `Campaign::greed`, `shame` and `patience` are the only places that read a character, so the
 //! inner life can move them there. No dice. Switched on per game (`CampaignOptions::temper`, needs
-//! `credit`; bit 10 of the save's second flag word), so earlier saves replay as they did.
+//! `credit`; bit 13 of the save's second flag word), so earlier saves replay as they did.
 use super::super::intervention::GRAIN_PER_DAY;
 use super::super::*;
 use super::{Lender, Loan};

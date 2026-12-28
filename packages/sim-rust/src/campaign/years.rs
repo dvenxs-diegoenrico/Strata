@@ -14,12 +14,13 @@ mod rules;
 #[cfg(test)]
 mod tests;
 pub use page::{LeaningOption, YearPage, NO_DAYS};
-use rules::rules;
+use rules::{rules, Leaning};
 
 /// Weekly turns in a year.
 const YEAR_TURNS: u32 = 48;
-/// One leaning per activity at most, so a pick fits in the save (`replay.rs`).
-const LEANINGS: usize = Activity::ALL.len();
+/// One leaning per activity, and going along to a parent's work. A pick has six bits in the save
+/// (`replay.rs`).
+const LEANINGS: usize = Activity::ALL.len() + 1;
 
 const NO_ORDERS: &str = "Se alcanzó el límite de órdenes de la partida.";
 
@@ -99,9 +100,8 @@ impl Campaign {
         // A year taken up halfway has its share of the free weeks.
         let free = (self.free_weeks(world, person) * turns).div_ceil(YEAR_TURNS);
         // A year with no room for anything the player could pick begins on its own.
-        let stage = life().stage(world.people[person].age(world.month));
         let room = rules().leanings.iter().any(|leaning| {
-            leaning.weeks <= free.min(turns) && verbs()[leaning.activity() as usize].allows(stage)
+            leaning.weeks <= free.min(turns) && self.offered(world, person, leaning)
         });
         self.year = Some(Box::new(Year {
             person,
@@ -150,16 +150,23 @@ impl Campaign {
         }
     }
 
-    /// What this person's plan does with their weekly turn, if it is a planned one. A week of
-    /// hunger or illness, of someone laid low (`psyche.rs`), or already ordered (`busy`), yields: it
-    /// is made up later while turns remain.
+    /// Whether this person is of an age for a leaning.
+    fn offered(&self, world: &World, person: usize, leaning: &Leaning) -> bool {
+        let stage = life().stage(world.people[person].age(world.month));
+        verbs()[leaning.activity() as usize].allows(stage)
+            && (!leaning.at_work || self.may_go_along(world, person))
+    }
+
+    /// What this person's plan does with their weekly turn, if it is a planned one, and whether
+    /// they spend it at a parent's work. A week of hunger or illness, of someone laid low
+    /// (`psyche.rs`), or already ordered (`busy`), yields: it is made up later while turns remain.
     pub(super) fn planned(
         &mut self,
         world: &World,
         person: usize,
         busy: bool,
         low: bool,
-    ) -> Option<Activity> {
+    ) -> Option<(Activity, bool)> {
         let mut year = self.year.take_if(|year| year.person == person)?;
         let (hungry, ill) = {
             let life = &self.lives[person];
@@ -172,20 +179,20 @@ impl Campaign {
         if year.begun {
             year.credit += year.pace[0];
             if year.credit >= year.pace[1] && !(busy || hungry || ill || low) {
-                let stage = life().stage(world.people[person].age(world.month));
                 let next = (0..LEANINGS)
                     .filter(|&index| {
-                        let activity = rules().leanings[index].activity();
+                        let leaning = &rules().leanings[index];
                         year.ahead[index] > 0
-                            && verbs()[activity as usize].allows(stage)
-                            && self.out_of_reach(world, person, activity).is_none()
+                            && self.offered(world, person, leaning)
+                            && self.out_of_reach(world, person, leaning).is_none()
                     })
                     .max_by_key(|&index| (year.ahead[index], std::cmp::Reverse(index)));
                 if let Some(index) = next {
                     year.credit -= year.pace[1];
                     year.ahead[index] -= 1;
                     year.lived[index] += 1;
-                    taken = Some(rules().leanings[index].activity());
+                    let leaning = &rules().leanings[index];
+                    taken = Some((leaning.activity(), leaning.at_work));
                 }
             }
         }
@@ -303,13 +310,16 @@ impl Campaign {
         &self,
         world: &World,
         person: usize,
-        activity: Activity,
+        leaning: &Leaning,
     ) -> Option<&'static str> {
+        let activity = leaning.activity();
         let coins = self.homes[self.lives[person].household].coins;
         if verbs()[activity as usize].unaffordable(coins) {
             Some("En casa no alcanza el dinero.")
         } else if activity == Activity::Quarrel && self.rival(world, person).is_none() {
             Some("No tienes rivales.")
+        } else if leaning.at_work && world.trade_of_home(self, person).is_none() {
+            Some("Nadie en casa tiene oficio.")
         } else {
             None
         }
