@@ -463,7 +463,7 @@ impl Campaign {
         self.promotions.declined.insert(id, until);
         if let Some(next) = next {
             let points = rules().decline_opinion;
-            super::super::people::change_opinion(&mut self.lives[next].opinions, id, points);
+            self.move_opinion(next, id, points);
             self.rise(world, seat, next, None);
         }
     }

@@ -11,7 +11,7 @@
 - Los mercaderes solo venden si al negocio de destino le quedan 100 monedas por vecino, y en esos pueblos no le quedan. Por eso
   no iba nadie. (No se ha tocado `trade.json`; queda apuntado: esa cantidad no se indexa.)
 
-**Abasto** (`campaign/provision.rs`, `provision/deals.rs`, `data/world/provision.json`; opción `provision`, bit 10 de la segunda palabra, sin dados).
+**Abasto** (`campaign/provision.rs`, `provision/deals.rs`, `data/world/provision.json`; opción `provision`, bit 11 de la segunda palabra; `temper` pasa al 10, porque `drive` llegó antes al 9, sin dados).
 Cada 14 días, un pueblo escaso de grano lo compra a quien le sobra, primero al más barato y nunca al enemigo:
 
 | Gobiernan | Compra si quedan | Paga | Vende |
@@ -28,20 +28,26 @@ El panel de Gobierno tiene un apartado «Abasto».
 regala pan a quien no tiene jornal que empeñar; los impagos encarecen la usura hasta que se repara; prestar con usura cuesta buen
 nombre; y la vida cambia a la gente: perder un préstamo endurece, recibir ayuda ablanda, y las dos cosas se pasan con el tiempo.
 
-**Medido** con las reglas finales frente al juego anterior (media por isla ± error típico):
+**Medido** sobre el main del día, ya con `drive` (misma semilla con y sin las dos capas; media por isla ± error típico):
 
 | | 200 años, islas 1-24 (no usadas para ajustar) | 200 años, islas 25-48 | 100 años, 50 islas |
 |---|---|---|---|
-| Muertes sin grano | 261 → 11 | 364 → 11 | 184 → 10 |
-| Muertes sin poder pagar | −5 ± 23 | +77 ± 59 | −5 ± 11 |
-| Motines | −3,0 ± 1,5 | −4,4 ± 1,8 | −3,0 ± 1,0 |
-| Habitantes | +84 ± 42 | +137 ± 69 | +182 ± 47 |
-| Riqueza mediana | 1 253 → 1 143 | 1 189 → 965 | 1 788 → 1 411 |
-| Gini (‰) | −3 ± 9 | +11 ± 10 | +19 ± 6 |
-| Acaban en continuidad | 24 → 24 | 24 → 22 | 46 → 46 |
+| Muertes sin grano | 244 → 4 | 362 → 16 | 197 → 9 |
+| Muertes sin poder pagar | −29 ± 54 | +71 ± 36 | −4 ± 10 |
+| Motines | −7,4 ± 2,0 | −4,6 ± 1,9 | −4,8 ± 1,2 |
+| Habitantes | +100 ± 62 | +18 ± 53 | +181 ± 46 |
+| Riqueza mediana | 1 654 → 1 453 | 1 506 → 1 431 | 2 147 → 1 626 |
+| Gini (‰) | 0 ± 10 | −2 ± 11 | +27 ± 9 |
+| Acaban en continuidad | 24 → 24 | 20 → 22 | 40 → 45 |
 
-**Lo malo, claro:** el hogar mediano es más pobre (a 100 años, un 21 %) y a 100 años hay algo más de desigualdad. Las muertes totales
-no bajan: quien no muere de hambre muere más tarde de otra cosa, y hay más gente viva. Las eras llegan igual o algo antes.
+(Antes de `drive` salía lo mismo: 261 → 11, 364 → 11 y 184 → 10 muertes sin grano. Informes `*_final_*` antes y `*_with_drive_*` después.)
+
+**Lo malo, claro:** el hogar mediano es más pobre (a 100 años, un 24 %) y a 100 años hay algo más de desigualdad: vuelve parte de lo que
+`drive` había bajado. A 200 años las muertes totales no bajan: hay más gente viva y muere más tarde de otra cosa.
+
+**Los pueblos se parecen algo más, y una prueba de M2 lo nota.** Al año 50 la diferencia media de tamaño entre el mayor y el menor
+baja de 639 a 565 ‰ (72 islas): los pueblos que antes se hundían de hambre siguen en pie. Islas con los pueblos casi iguales: 5 de 72 (antes 3).
+La prueba pide que pasen 23 de 24 y pasan 22. Ese listón no se toca sin acuerdo del usuario: **pendiente de su respuesta**.
 
 **Errores corregidos por el camino.** La primera versión pagaba con la tesorería, que es la que da la limosna diaria de pan: subían las
 muertes de quien no puede pagar (+117 ± 50). Y repartir gratis lo comprado dejaba al negocio sin con qué pagar jornales. Ahora lo
@@ -49,7 +55,9 @@ comprado se vende y solo lo regalado va al pósito.
 
 **Pruebas cambiadas y por qué.** Ninguna exige menos. Las fijadas a islas «de antes de X» (`surprises*`, `story_lives`, `hands`, `necessity`,
 `save_format`, `discoveries`, `balance_revision`) apagan también estas capas; `surprises`, `districts` y `length` empiezan en otra isla
-donde ocurre el suceso raro que buscan; la de los gobernantes que nombran parientes pasa de 5 a 12 islas (con 20: 65 frente a 24).
+donde ocurre el suceso raro que buscan, igual que `goods`, `surprises_delegated` y el año de partida en `years`; `charters` apaga estas
+capas como ya hacía con `credit`; `moments` contesta todas las cartas del día y no solo la primera; `economy` pide las dos causas de hambre
+sin el abasto, y que con él la primera casi desaparezca, que es lo que se pidió; la de los gobernantes que nombran parientes pasa de 5 a 12 islas (con 20: 65 frente a 24).
 Partida congelada nueva: `game_provision.save`. Las partidas guardadas antes cargan sin estas capas y no cambian.
 
 **Preguntas abiertas:** ¿indexar lo que el negocio debe guardar antes de pagar a un mercader (`trade.json`)? Los mercaderes volverían a
@@ -88,6 +96,196 @@ codicia y el orgullo, en cambio, dan carácter sin mover los totales: es lo que 
 
 **Queda apagada** en el juego y fuera de «all». **Pregunta para Diego:** ¿encender solo el carácter? Habría que medirlo con 50
 semillas. Contra el hambre de grano queda traer grano de fuera (comprar con la tesorería al pueblo que le sobra) o pudrir menos.
+
+## La comodidad alegra, y nada más (capa `drive`, segunda palabra de banderas, bit 9) (2026-12-28, rama `claude/trusting-thompson-k0l9aw`)
+
+**Decisión de Diego** (2026-12-28): que la comodidad deje de quitar ganas de trabajar, en todas las partidas nuevas. Activa en el juego y en `all`;
+las partidas guardadas conservan sus reglas.
+
+**Corrección.** La entrada de los productos, más abajo, decía que quien estaba a gusto trabajaba menos. Es falso. Contando las semanas, con pan bueno
+se trabaja más, no menos (462 → 482 ‰). Lo que se hunde es ir al mercado a darse un gusto (162 → 73 ‰). Ahí vuelve al pueblo la moneda de las
+bolsas llenas: la falta de comodidad era lo único que acababa llevando allí a los ricos ahorradores. Con pan bueno se quedaban en casa y su moneda con ellos.
+
+**Construido** (`campaign/drive.rs`, `data/world/drive.json`). La comodidad levanta el ánimo y ya no pesa por sí misma en la semana (el ánimo sí, un poco, como siempre). En su lugar pesa la holgura de la casa: cuántos días
+de pan paga su bolsa. Poca empuja a trabajar y a ahorrar; mucha, al mercado. Un tope evita que quien tiene un poco ahorrado deje de esforzarse. Hambre,
+valores y carácter pesan lo de siempre. Sin dados propios ni moneda movida.
+
+**Medido** (100 semillas de 100 años, `all` ya con `credit`, misma semilla con y sin; las semillas 25-100 no se usaron para elegir los números):
+
+| Media por isla | Sin `drive` | Con `drive` | Diferencia (± 2 errores) |
+|---|---|---|---|
+| Población a los 100 años | 2 694 | 2 627 | −67 ± 61 |
+| Muertes sin poder pagar | 294 | 283 | −10 ± 16 |
+| Motines | 15 | 13 | −1 ± 2 |
+| Protestas | 60 | 52 | −8 ± 6 |
+| Riqueza mediana del hogar | 1 740 | 2 097 | +357 ± 166 |
+| Gini (‰) | 589 | 538 | −51 ± 11 |
+| Moneda del 10 % más rico (%) | 41 | 36 | −4 ± 1 |
+| Muertos en epidemias | 698 | 729 | +31 ± 42 |
+| Alfabetización (‰) | 473 | 452 | −21 ± 31 |
+
+Lo seguro: el hogar mediano un 20 % más rico y menos desigualdad, y devuelve casi todo lo que `credit` había subido el Gini. El precio: algo menos de gente
+(−2 %). Acaban en continuidad 79 islas (antes 84), hambruna 11 (9), deposición 4 (6), motines 4 (0), guerra civil 2 (1): en las semillas nuevas 59 y 60, así que no se
+distingue de la suerte, pero hay que vigilarlo. Los números se eligieron antes de que llegara `credit`; sin él (100 semillas): mediana +245 ± 111, Gini −53 ± 10, motines −6 ± 3.
+
+**Y los productos** (`all,goods` frente a `all,hands`, los dos con `drive`). Con `credit`, 24 islas: riqueza mediana −54 ± 126, Gini −13 ± 18. Sin `credit`, 100 islas:
+mediana −33 ± 123 (antes de `drive`, −299 ± 111), Gini +6 ± 13 (antes +55 ± 9), muertes sin poder pagar −21 ± 12 (antes +20 ± 13). Con el consuelo generoso del
+principio (3, 6 y 6), sin `credit` y en 24 islas, −91 ± 160, donde antes era un 58 % menos: un producto puede ya dar comodidad de verdad. Los valores del pan siguen en
+1, 2 y 2; subirlos es otra decisión. Quedan más muertos en epidemias (+139 ± 46): a vigilar.
+
+**Probado y descartado.** Una comodidad igual para todos (menos letras, más hambre: la falta de comodidad señalaba también la pobreza); la bolsa sin
+tope (quien ahorra un poco afloja: mediana −19 %, y el 10 % más rico del 36 al 43 %); unas ganas de mercado fijas (los ahorradores no gastan nunca: Gini +217);
+que el tiempo libre con comodidad fuera para estudiar (dispara las letras o las deja igual, y volvía a atar el dinero a la comodidad).
+
+**Sabido.** La bolsa vacía empuja a los niños tanto a las tareas de casa como a jugar, que no a aprender: puede ser parte de lo que bajan las letras (sin probar).
+
+**Pruebas.** Ninguna se ha aflojado. Las que guardan islas o huellas de antes llevan `drive: false`, cada una con su motivo; en `price_signal.rs` lo que aparecía era un incendio
+que quema 128 871 de grano a mitad de mes. `ecology.rs`: los peces también vuelven sin veda si solo escaseaban. `years`: la décima semana de estudio puede caer en el mismo cumpleaños,
+y la suerte de los demás se mira en una isla ya asentada. `headless.rs` distingue un momento de una carta que se puede aplazar y pasa a la semilla 2 (en la 42 la persona seguida
+muere el octavo mes). Las siete eras pasan a la semilla 15 y la partida que lo pregunta todo a la 31 (de 110 islas, solo esa y la 105 lo traen todo en treinta años: con `drive` cuesta más
+que a una vida le pase de todo). Partida congelada nueva: `game_drive.save`.
+
+**Revisión.** Un revisor nuevo no encontró nada grave: frases que decían de más (el ánimo sigue pesando un poco) y una prueba de `necessity` que dejaba de mirar el juego de hoy. Arreglado.
+
+**Siguiente.** Las partes 1 y 4 de Propiedad.
+
+## La tierra entre los pueblos (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Fuera de los pueblos la isla estaba vacía: no había caminos, una familia que se mudaba cambiaba de pueblo sin que nadie la viera, los
+bosques no se distinguían de lejos, los ríos acababan de golpe y la nieve parecía el ruido de un televisor. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Caminos** (`apps/bevy/src/roads.rs`). Unen cada pueblo habitado con sus vecinos por donde menos cuesta andar (los une todos sin que dos corran a la
+  par), cada aldea con su pueblo y, si hay campos al otro lado del río, el pueblo con ellos. Son senda, camino de carro, calzada o asfalto según la era de su
+  extremo más pobre. Se pintan en el propio suelo: no hay mallas nuevas, y solo se repintan los trozos por donde cambia algo.
+- **Puentes** (`kit/wild.rs`): de madera, de piedra y de acero, donde un camino cruza el agua y en ningún otro sitio. Antes cada pueblo tenía uno en el río
+  más cercano, aunque no llevara a nada; la prueba que lo pedía ahora pide uno por cruce.
+- **Familias en camino** (`journeys.rs`, `kit/journey.rs`). Cada mudanza de la crónica (`Relocation`) se ve: las mismas personas, con su edad y su ropa,
+  andan de un pueblo a otro entre 8 y 40 días según la distancia, con su rastra, carro, carrito o portaequipajes, y pasan los puentes por encima.
+  Mientras van de camino no se ven en el pueblo.
+- **Arboledas** (`scenery::grove`). En los mapas del juego casi no hay casillas de bosque (cinco en la isla 42), pero la simulación cuenta la leña que dan
+  las llanuras, la estepa y las marismas: ahora está junta, en arboledas de robles o de pinos. Se talan, arden y vuelven a crecer con la cuenta de cada
+  pueblo, como los demás árboles. Los bosques de verdad son más espesos (de 1-2 árboles por casilla a 4-5; la prueba que ponía el tope en 2 pide ahora
+  eso).
+- **Ríos.** Nacen como un hilo de agua entre piedras y se abren al llegar al mar.
+- **Nieve** (`toon.wesl`). Se posa en manchas con el borde dibujado, con claros en lo bajo y casi sin ellos en lo alto.
+- `--hasta mudanza` en las capturas espera a que una familia vaya a mitad de camino y para allí los días.
+
+**Decisiones.** La simulación muda a la familia el mismo día; el viaje es lo que se ve después, no un retraso de la regla. Los caminos tampoco existen en ella:
+se deducen del terreno y de quién vive dónde, y son los mismos para la misma isla.
+
+**Medido** (`medir 20 14`, antes y después): 847 plantas pasan a 2 896; el procesador, de 1,69 a 1,83 ms por dibujo; la memoria de mallas, de 63,0 a 63,6 MB.
+
+**Falta.** Comerciantes y ganado por los caminos, y que un camino se borre poco a poco cuando un pueblo queda vacío (hoy desaparece).
+
+## La mente llega a main, apagada (capa `psyche`, pieza 1, tareas 1 a 6) (2026-12-28)
+
+**Construido.** Las seis primeras tareas de la pieza 1 (`docs/superpowers/plans/2026-12-27-psyche-1-inner-core.md`) se unen a main con la capa
+apagada en el juego y fuera de `all`. Sin ella el informe de cien años es byte a byte el de main, y todas las partidas congeladas cargan.
+Bit 5 de la segunda palabra y una palabra de nivel al final de la cabecera.
+
+**Medido con las reglas del juego de hoy** (crédito y necesidad encendidos; semillas 1, 7 y 42, sin tocar datos): 10 de 12 rasgos cambian
+mucho hacia los dos lados en las tres; la rabia es el sentimiento más fuerte el 28,0, 22,3 y 37,7 % (límite 40); la devoción y la duda siguen a
+menos de 11 puntos de donde empiezan.
+
+**Abierto.** La mente aún no siente lo que trajeron otras capas: impagos (`Default`, unos 96 al año en la semilla 42), préstamos, quiebras del
+banco, ascensos negados, decisiones y mercancías. La velocidad pasa del presupuesto (+20 %).
+
+**Siguiente.** Tarea 7 (pestaña «Mente») y tarea 8 (50 semillas, velocidad, y la decisión del usuario).
+
+## La página de una mente (capa `psyche`, apagada; pieza 1, tarea 6) (2026-12-28)
+
+**Construido** (`campaign/psyche/view.rs` y `told.rs`; palabras y umbrales en `data/people/psyche.json`: `view`). `Campaign::mind_view` da, de
+cualquiera que haya vivido, lo que siente y por quién, su carga y cómo la lleva, su carácter, en qué ha cambiado y qué lo empujó, entre qué
+dos cosas se debate y lo que recuerda. `Campaign::mind_lines` dice lo mismo en frases. Solo lee, y se hace cuando se pide.
+`strata-report --psyche` añade (`minds.rs`) el carácter medio y el sentimiento más fuerte de cada pueblo, las crisis por clase y la página
+de los cinco adultos que más han dado que contar.
+
+- A quien le roban sin saber quién fue recuerda «Un robo en casa de los suyos»: la crónica sí dice el nombre del ladrón, y
+  la página no lleva hasta ella (`MemoryLine.event` y las demás causas quedan vacías). Si la guardia sorprendió al ladrón, todos saben
+  quién es y se cuenta como lo que fue, un intento (`Campaign::was_foiled`, la misma comprobación que usa la página del año).
+- Un recuerdo que se renueva guarda el primer suceso y también el último que tocó a la persona, a su pueblo o a alguien que conoce
+  (`Latest`). Lo que siente hoy se explica con el último; el recuerdo y los cambios de carácter, con el primero. Antes, un duelo de hoy
+  podía ponerse a nombre de alguien muerto hacía 57 años. De varios recuerdos del mismo sentimiento cuenta el que más conserva de él.
+- Dos sentimientos hacia el mismo dicen cada uno por qué. Lo vivido antes de los 4 años se cuenta como marca, no como recuerdo.
+- La causa de un cambio se calcula con lo que aún se recuerda y la última crisis. Si nada de eso empujó hacia ese lado, no se nombra
+  ninguna (del 7,1 al 7,5 % de los cambios de los adultos, semillas 1, 7 y 42, año 60).
+
+**Dos reglas nuevas.** Un derrumbe se lleva la semana planeada, como el hambre y la enfermedad; una orden del jugador se cumple. Y nadie se
+rompe antes de los 13 años (`crises.fromAge`).
+
+**Lo vivido cambia más cosas** (`bends`). Con la segunda regla, `people_change_in_both_directions` daba 7 de 12 en la semilla 42 y pedía 8:
+no tenía holgura, porque ambición, disciplina y honor apenas se movían. Ahora:
+- el éxito propio alimenta la ambición y la vergüenza la apaga, salvo en el orgulloso, a quien lo empuja; el hambre de niño también la da;
+- el ascenso propio y el hambre de niño disciplinan; perder el puesto, la enfermedad y un duelo de niño desordenan;
+- la culpa de haber robado afina el honor y la condena propia lo gasta; indignarse con quien gobierna quita miedo; casarse da confianza;
+  un rumor aparta un poco de los suyos.
+
+Ningún recuerdo de peso 100 mueve a un adulto más de 25 puntos (antes, hasta 48; lo comprueba una prueba).
+
+Una fila de `bends` puede pedir quién era la persona en el suceso (`who`). Sin eso, la culpa por el hambre de casa hacía más honrado, y a
+un rival lo disciplinaba ver caer a otro.
+
+**Medido** (semillas 1, 7 y 42): 10, 10 y 9 de 12 disposiciones cambian 40 puntos hacia los dos lados en el año 60 (11 antes de limitar las
+filas; se piden 9, así que la 42 no tiene holgura). Faltan la devoción, que casi nunca baja tanto, y la honra, que ya no pasa de unos 25 puntos: solo la mueven el robo y la condena.
+En el año 100 las medias de los adultos quedan entre 117 y 142 (128 es el centro). Rabia: 37,8 % en la semilla 42. Los valores se eligieron
+entre cuatro juegos mirando ocho semillas; en otras ocho que no se habían mirado dan 10. `tests/psyche_seeds.rs` lo comprueba en
+las tres (26 s con cuatro núcleos).
+
+**Abierto.** La rabia pasa del 40 % en alguna semilla (la 16: 42,2 %). La prueba solo mira la semilla 42. La mayoría de las subidas de
+honra de más de 20 puntos no nombran causa (33 de 46); probablemente porque el robo ya no se recuerda.
+
+## Lo que se siente pesa en la semana (capa `psyche`, apagada; pieza 1, tarea 5) (2026-12-28)
+
+**Construido** (`campaign/psyche/stress.rs`, datos en `data/people/psyche.json`: `stress` y `crises`). Una vez por semana, antes de elegir
+qué hacer, a cada persona:
+- **se le pasa** parte de lo que siente, más rápido si tiene entereza o mucha fe;
+- **le pesa** lo que queda (estrés, de 0 a 1000), que baja con las alegrías y el descanso. Un adulto que vive solo y no aprecia a nadie se
+  siente solo;
+- **le inclina** la semana: el duelo lleva a descansar y rezar, la rabia a pelear, la culpa a ayudar. Con 300 o más de estrés, además, cada
+  uno lo lleva a su manera (`Coping`: rezar, trabajar, holgazanear, encerrarse, pelear o apoyarse en los suyos);
+- **le rompe** si carga más de lo que aguanta: se viene abajo doce semanas, se vuelve a Dios, pierde la fe, jura no perdonar a alguien o
+  sale más fuerte (`Crisis`). Sale en la crónica con el recuerdo que lo causó, y no más de una vez cada dos años.
+
+**Una herida ya no se amontona.** Antes, cada muerte en el pueblo sumaba la mitad de la herida al duelo que quedaba. Con el ritmo al que
+se pasa el duelo, había viudas a más de 200 durante años, y casi todo el mundo acababa en crisis (8 630 en un siglo). Ahora la herida
+devuelve el sentimiento hasta la mitad de su peso, no más: 278 crisis en el mismo siglo.
+
+**Medido** (semilla 42, 100 años, con la capa y sin ella): 2 934 personas contra 2 791; 474 muertes de hambre contra 786; 6 368 robos
+contra 5 896. Es una sola semilla. Lo que siente la gente cambia la elección en el 16 % de las semanas.
+
+**También**: el motivo de una opinión se olvida en cuanto se olvida la opinión, y no a la semana siguiente. La capa cuesta ahora un 43 %
+más que sin ella en esa semilla (antes, un 90 % en la misma medición): sigue por encima del 20 % pedido.
+
+**Abierto.** Casi todas las crisis son derrumbes. En las semillas 1, 7 y 42 nadie perdió la fe ni juró no perdonar: la fe y la duda altas
+apenas se dan juntas, y el peor recuerdo casi siempre es un duelo. Menos del 1 % de las semanas se viven con 300 o más de estrés.
+
+## La mente recuerda (capa `psyche`, apagada; pieza 1, tarea 4) (2026-12-27)
+
+**Construido** (`campaign/psyche/memory.rs`, `character.rs`; datos en `data/people/psyche.json`: `memory`, `bends`, `marked`).
+- **Recuerdos**: hasta 12 por persona. Se borran despacio, se renuevan si se repite lo mismo, y los más fuertes de la niñez no se
+  borran nunca. Una herida vieja vuelve a doler cuando lo mismo golpea al pueblo.
+- **Motivos**: culpar o agradecer a alguien mueve la opinión que se tiene de esa persona y guarda por qué
+  (`Campaign::opinion_reason`). Mientras se recuerda, esa opinión no se borra.
+- **El carácter cambia** con cada recuerdo nuevo, más en la niñez que en la vejez. Un cambio grande (40 puntos desde el nacimiento)
+  sale en la crónica una vez por lado, con su causa (`EventKind::Feeling`).
+- Nadie aprende el nombre de un ladrón que no vio por seguir las causas de un rumor.
+
+Con la capa encendida la isla ya no es la misma: cambian las opiniones, y con ellas las visitas. Apagada, todo sigue igual.
+
+**Valores ajustados.** Con los del plan nadie se alejaba 40 puntos hacia los dos lados en ninguna de las 12 disposiciones, y siete
+no tenían filas en los dos sentidos. Por 100 de peso, antes → ahora: entereza por duelo 3 → 16; amor propio por vergüenza −5 → −8, por
+culpa −2 → −3 y por mérito 4 → 20; orgullo por enfado con alguien 1 → 7; valor por miedo −2 → −8 y desde la tercera vez 3 → 45;
+confianza por gratitud al gobernante 3 → 30. Añadidos: la pertenencia baja con el enfado al gobernante (−6) y sube con bodas y
+nacimientos (11); el orgullo baja con la culpa (−6) y la vergüenza (−9) y sube con el mérito (8); la empatía baja con el enfado con
+alguien (−7) y sube con los nacimientos (14); la enfermedad quita entereza (−20) y sanar da valor (20); dar gracias a Dios quita duda (−10), que
+sin eso no bajaba con nada. Ahora pasan 8 de 12 en la semilla 42; en el año 60, 7 en la semilla 1 y 6 en la 7.
+
+**La fe** solo se mueve con los recuerdos: el paso fijo al aceptar a Dios (`godAccepted`) queda en 0, porque llenaba la isla de
+devotos. Semilla 42, año 100: devoción media 130 (127 al empezar), duda 123 (127).
+
+**Abierto: la velocidad.** Un siglo con la capa cuesta un 70 % más que sin ella (semilla 42), y se pedía un 25 % como mucho. Lo que gasta la capa es
+alrededor de un 35 %; el resto lo gastan las demás reglas, porque la isla que sale vive otra historia, con un 10 % más de gente en total.
 
 ## El fuego, el volcán y la guerra se ven en la isla (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
 
@@ -409,7 +607,7 @@ más desigual, con un hogar mediano un 15 % más pobre. La guerra civil sube de 
 
 **Lo que enseñó la primera medida.** Con el consuelo que el pan daba al principio (3, 6 y 6 por semana) el hogar mediano acababa el siglo con un 58 %
 menos de monedas, el Gini subía 160 ‰ y morían de hambre sin poder pagar un 24 % más. Apagando las partes una a una, pagar pan y cerveza no
-explica casi nada: lo explica el consuelo. En Strata se trabaja en parte porque falta comodidad, y quien estaba a gusto trabajaba menos
+explica casi nada: lo explica el consuelo. (Lo que sigue se corrigió el mismo día: ver `drive`, arriba.) En Strata se trabaja en parte porque falta comodidad, y quien estaba a gusto trabajaba menos
 hasta quedarse sin nada. Ahora el pan consuela poco (1, 2 y 2). Se eligió entre cuatro valores con las semillas 1-24 y se comprobó con las 100.
 
 **Decisiones.** Los pasos y los precios salen de una medida, no del plan (sus números se contradecían: ningún horno podía pagarse).

@@ -285,10 +285,11 @@ mod tests {
             dice: 0,
             years: 12,
             difficulty: Difficulty::Gentle,
-            // The island this test was written on, before necessity joined the game: with it
-            // these twelve years pass without a rising.
+            // The island this test was written on, before necessity and drive joined the game:
+            // with necessity these twelve years pass without a rising.
             options: CampaignOptions {
                 necessity: false,
+                drive: false,
                 ..CampaignOptions::GAME
             },
         };

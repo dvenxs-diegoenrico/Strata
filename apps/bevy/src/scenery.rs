@@ -1738,6 +1738,10 @@ pub fn is_tree(model: &str) -> bool {
         .any(|word| model.contains(word))
 }
 
+/// The fewest trees on a tile of forest or jungle: enough for them to close into a wood seen
+/// from afar.
+pub const WOOD: usize = 4;
+
 /// What grows on a tile of this biome, and how many: `hash` scatters the tile's luck. Forests
 /// are thick with pines, the jungle with tall broad trees, marshes hold reeds and a few oaks,
 /// plains and steppe a lone oak or bush, and the desert a cactus now and then.
@@ -1755,16 +1759,10 @@ pub fn plants(biome: u8, hash: usize, high: bool, winter: bool) -> (Plant, usize
             } else {
                 "nature_pine"
             };
-            (
-                plant(model, 1.6, false),
-                1 + usize::from(hash.is_multiple_of(2)),
-            )
+            (plant(model, 1.6, false), WOOD + hash % 2)
         }
         // The jungle keeps its leaves all year.
-        6 => (
-            plant("nature_jungle_tree", 1.2, false),
-            1 + usize::from(hash.is_multiple_of(2)),
-        ),
+        6 => (plant("nature_jungle_tree", 1.2, false), WOOD + hash % 2),
         7 if hash.is_multiple_of(3) => (plant("nature_oak", 1.2, true), 1),
         7 if hash % 3 == 1 => (plant("nature_reeds", 1.0, false), 1),
         9 if hash.is_multiple_of(8) => (plant("nature_oak", 1.3, true), 1),
@@ -1774,6 +1772,43 @@ pub fn plants(biome: u8, hash: usize, high: bool, winter: bool) -> (Plant, usize
         4 if hash.is_multiple_of(6) => (plant("nature_cactus", 1.0, false), 1),
         _ => (plant("nature_pine", 1.0, false), 0),
     }
+}
+
+/// How near a settled town's hall no grove grows: its houses, its yards and its fields are there.
+const OPEN: i32 = 5;
+
+/// What grows where the trees of the open land gather. The simulation gives plains, steppe and
+/// marsh a good part of the island's wood (`yields`): it stands in groves, thick in the middle and
+/// thin at the edge, not one tree here and another there. A town fells and regrows them as it does
+/// any wood. Nothing where the land is open.
+pub fn grove(terrain: &Terrain, index: usize) -> Option<(Plant, usize)> {
+    let biome = terrain.tiles[index].biome;
+    // How much of the land they cover, by its wood: marsh, then plains, then steppe.
+    let least = match biome {
+        7 => 0.30,
+        9 => 0.38,
+        5 => 0.55,
+        _ => return None,
+    };
+    let [x, y, z] = tile_point(terrain, index);
+    let noise = crate::ground::noise;
+    let thick = noise(x * 0.27, z * 0.27, 71) + 0.35 * noise(x * 0.9, z * 0.9, 72);
+    if thick < least {
+        return None;
+    }
+    let plant = |model, grown, turns| Plant {
+        model,
+        grown,
+        turns,
+    };
+    let count = if thick < least + 0.1 { 2 } else { WOOD };
+    // Pines on the high ground and in a stand of their own here and there; oaks elsewhere.
+    let pines = y > SNOW_LINE || noise(x * 0.13, z * 0.13, 73) > 0.45;
+    Some(if pines {
+        (plant("nature_pine", 1.5, false), count)
+    } else {
+        (plant("nature_oak", 1.3, true), count)
+    })
 }
 
 /// How big one plant is against a grown one of its kind: woods hold saplings, grown trees and a
@@ -1823,8 +1858,13 @@ pub struct Planted {
 }
 
 /// The island's plants: woods, lone trees, reeds, bushes and cactus, each in its biome and away
-/// from settled towns and their fields. `shape` is the lie of this same land.
-pub fn planted(terrain: &Terrain, shape: &crate::ground::Shape, climate: &Climate) -> Vec<Planted> {
+/// from settled towns, their fields and their roads. `shape` is the lie of this same land.
+pub fn planted(
+    terrain: &Terrain,
+    shape: &crate::ground::Shape,
+    climate: &Climate,
+    roads: &crate::roads::Roads,
+) -> Vec<Planted> {
     let mut out = Vec::new();
     let winter = climate.season == Season::Winter;
     for (index, tile) in terrain.tiles.iter().enumerate() {
@@ -1842,17 +1882,34 @@ pub fn planted(terrain: &Terrain, shape: &crate::ground::Shape, climate: &Climat
         if matches!(tile.biome, 5 | 9) && ground <= relief::SHORE {
             continue;
         }
-        let (plant, count) = plants(
-            tile.biome,
-            scatter(index) as usize,
-            ground > SNOW_LINE,
-            winter,
-        );
+        let by_town = || {
+            terrain.towns.iter().enumerate().any(|(town, site)| {
+                climate.settled.get(town) == Some(&true)
+                    && hex_distance(index, site.tile, terrain.width) <= OPEN
+            })
+        };
+        let high = ground > SNOW_LINE;
+        let (plant, count) = grove(terrain, index)
+            .filter(|_| !by_town())
+            .unwrap_or_else(|| plants(tile.biome, scatter(index) as usize, high, winter));
         let [x, y, z] = tile_point(terrain, index);
         for k in 0..count {
             let h = scatter(index * 31 + k + 1);
-            let angle = (h % 360) as f32 * std::f32::consts::TAU / 360.0;
-            let reach = 0.12 + (h % 17) as f32 * 0.01;
+            // Alone, anywhere about the middle of the tile; in a wood, spread over all of it, so
+            // that the wood closes from one tile to the next.
+            let (angle, reach) = if count > 2 {
+                let turn = (scatter(index) % 360) as f32 / 360.0 + k as f32 / count as f32;
+                let stray = (h % 41) as f32 / 40.0 - 0.5;
+                let angle = (turn + stray * 0.6 / count as f32) * std::f32::consts::TAU;
+                (angle, 0.2 + (h / 41 % 17) as f32 * 0.015)
+            } else {
+                let angle = (h % 360) as f32 * std::f32::consts::TAU / 360.0;
+                (angle, 0.12 + (h % 17) as f32 * 0.01)
+            };
+            let (px, pz) = (x + reach * angle.cos(), z + reach * angle.sin());
+            if !roads.is_clear(terrain, px, pz) {
+                continue;
+            }
             // Where a town has cut or burnt its woods, a stump stands for each tree gone: the
             // same trees go first every time, so the woods thin and thicken without flickering.
             let felled = is_tree(plant.model)
@@ -1875,10 +1932,7 @@ pub fn planted(terrain: &Terrain, shape: &crate::ground::Shape, climate: &Climat
                     _ => plant.model,
                 },
                 turns: plant.turns && !felled && !singed,
-                at: shape.settle(
-                    terrain,
-                    [x + reach * angle.cos(), y, z + reach * angle.sin()],
-                ),
+                at: shape.settle(terrain, [px, y, pz]),
                 yaw: (h % 60) as f32 * 0.105,
                 scale: plant.grown
                     * growth((h / 7) as usize)
@@ -1894,7 +1948,8 @@ pub fn planted(terrain: &Terrain, shape: &crate::ground::Shape, climate: &Climat
 pub(crate) fn trees(terrain: &Terrain, palette: &Palette, climate: &Climate) -> ReliefMesh {
     let mut stock = Stock::new(palette);
     let mut out = ReliefMesh::default();
-    for plant in planted(terrain, &crate::ground::Shape::of(terrain), climate) {
+    let roads = crate::roads::Roads::of(terrain, climate);
+    for plant in planted(terrain, &crate::ground::Shape::of(terrain), climate, &roads) {
         let key = if plant.turns { "season" } else { "" };
         let mesh = stock.get(plant.model, key, coat(plant.turns, climate.season));
         kit::place_scaled(&mut out, mesh, plant.at, plant.yaw, plant.scale);
@@ -2137,7 +2192,9 @@ mod tests {
                 for (high, winter) in [(false, false), (true, true)] {
                     let (plant, count) = plants(biome, hash, high, winter);
                     assert!(kit::find(plant.model).is_some(), "{}", plant.model);
-                    assert!(count <= 2);
+                    // A wood is thick enough to look like one from far away, and nothing else is.
+                    let wood = matches!(biome, 6 | 8);
+                    assert!(count <= WOOD + 1 && (count >= WOOD) == wood);
                     let grown = tall(plant.model) * plant.grown;
                     // The oldest giant of any kind stays under the tallest thing a group allows.
                     assert!(
@@ -2148,6 +2205,13 @@ mod tests {
                 }
             }
         }
+        // On open land they gather in groves, over a part of it and never all of it.
+        let open: Vec<usize> = (0..terrain.tiles.len())
+            .filter(|&i| terrain.tiles[i].biome == 9 && !terrain.tiles[i].is_sea())
+            .collect();
+        let groves = open.iter().filter(|&&i| grove(&terrain, i).is_some());
+        let share = groves.count() * 100 / open.len();
+        assert!((8..=35).contains(&share), "{share} % of the plains");
         let (pine, pines) = plants(8, 0, false, false);
         assert!(pines >= 1 && tall(pine.model) * pine.grown > house);
         let (jungle, _) = plants(6, 0, false, false);

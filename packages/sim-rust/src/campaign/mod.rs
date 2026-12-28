@@ -27,6 +27,7 @@ mod discoveries;
 mod discovery_view;
 mod diseases;
 mod districts;
+mod drive;
 mod ecology;
 mod economy;
 mod epidemics;
@@ -60,6 +61,7 @@ mod polity;
 mod posito;
 mod posts;
 mod provision;
+mod psyche;
 mod rebellion;
 mod relocation;
 mod rules;
@@ -132,6 +134,10 @@ pub use moments::{ChoiceTotals, MomentKind};
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
 pub use posts::{Holder, Post, PostCandidate, PostTotals};
+pub use psyche::{
+    Blame, Coping, Crisis, Disposition, Feeling, FeelingLine, Load, Memory, MemoryLine, Mind,
+    MindView,
+};
 pub use rebellion::{Rebellion, RebellionTotals};
 pub use relocation::Relocation;
 pub use rumors::{RumorTotals, Tale};
@@ -395,7 +401,7 @@ pub(crate) enum Input {
     },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
 pub enum EventKind {
     Decree,
     Weather,
@@ -469,6 +475,8 @@ pub enum EventKind {
     BankRun,
     /// What a town makes for sale, and who makes it (`goods.rs`).
     Goods,
+    /// Someone's character has changed for all to see (`psyche.rs`).
+    Feeling,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -689,12 +697,16 @@ pub struct Campaign {
     moments: moments::Moments,
     /// Necessity (`necessity.rs`): people choose their week by their household's hunger.
     necessity_on: bool,
+    /// Drive (`drive.rs`): the purse, not comfort, says what people do.
+    drive_on: bool,
     /// Promotions (`careers/promotions.rs`): who gives each seat of a trade, and why.
     promotions: careers::Promotions,
     /// Surprises (`moments.rs`): five more kinds of moment; needs `choices_on`.
     surprises_on: bool,
     /// Grain bought from other towns, as rulers see fit (`provision.rs`).
     provision: provision::Provision,
+    /// The inner life of every resident (`psyche.rs`).
+    psyche: psyche::Psyche,
     charter_totals: CharterTotals,
     levy_remit_until: [u32; MAX_TOWNS],
     clouts: [Clout; MAX_TOWNS],
@@ -914,9 +926,11 @@ impl Campaign {
             year: None,
             moments: moments::Moments::default(),
             necessity_on: false,
+            drive_on: false,
             promotions: careers::Promotions::default(),
             surprises_on: false,
             provision: provision::Provision::default(),
+            psyche: psyche::Psyche::default(),
             charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],
             seats: [None; MAX_TOWNS],
@@ -1351,6 +1365,7 @@ impl Campaign {
         self.turn_year(world);
         self.monthly_pleas(world);
         self.monthly_leavings(world);
+        self.psyche_day(world);
     }
 
     fn refresh_markets(&self, world: &mut World) {

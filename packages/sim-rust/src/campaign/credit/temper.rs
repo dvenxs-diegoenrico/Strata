@@ -15,9 +15,8 @@
 //!
 //! `Campaign::greed`, `shame` and `patience` are the only places that read a character, so the
 //! inner life can move them there. No dice. Switched on per game (`CampaignOptions::temper`, needs
-//! `credit`; bit 9 of the save's second flag word), so earlier saves replay as they did.
+//! `credit`; bit 10 of the save's second flag word), so earlier saves replay as they did.
 use super::super::intervention::GRAIN_PER_DAY;
-use super::super::people::change_opinion;
 use super::super::*;
 use super::{Lender, Loan};
 use serde::Deserialize;
@@ -327,7 +326,7 @@ impl Campaign {
         } else {
             (rule.thanks, -rule.softened)
         };
-        change_opinion(&mut self.lives[poor].opinions, rich, change);
+        self.move_opinion(poor, rich, change);
         self.learn_greed(poor, lesson);
     }
 }

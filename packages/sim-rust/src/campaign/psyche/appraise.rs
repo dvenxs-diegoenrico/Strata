@@ -1,0 +1,286 @@
+//! Appraisal: at the end of a day each person judges the events that reached them (`reach.rs`),
+//! by who they were in them, how used to it they are, and whom they hold answerable. The judgement,
+//! and not the event, says what they feel. Every weight is in the data (`rules/appraisals.rs`).
+use super::character::Turn;
+use super::reach::{Reached, Role};
+use super::rules::{rules, Blow, Candidate, Entry, Tuning, MOST_KINDS};
+use super::*;
+
+/// What one person made of one event.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Appraised {
+    pub person: usize,
+    pub event: usize,
+    pub feeling: Feeling,
+    pub amount: u8,
+    pub blame: Blame,
+}
+
+impl Campaign {
+    /// Says whether an event is good (1) or bad (-1) news for its subject, for the kinds that can
+    /// be both. Nothing with the layer off.
+    pub(in super::super) fn psyche_tone(&mut self, event: usize, tone: i8) {
+        if self.psyche.on {
+            self.psyche.tones.insert(event, tone);
+            #[cfg(test)]
+            self.psyche.given.push((event, tone));
+        }
+    }
+
+    /// The end of the day: everyone judges what has happened since the last one.
+    pub(in super::super) fn psyche_day(&mut self, world: &World) {
+        if !self.psyche.on {
+            return;
+        }
+        let today = self.psyche.seen..self.events.len();
+        let around = self.neighbourhood(world, today.clone());
+        let mut turns = Vec::new();
+        for event in today {
+            let Some(entry) = self.entry(event) else {
+                continue;
+            };
+            for reached in self.reached(world, entry, event, &around) {
+                let Some(effect) = &entry.reach[reached.role as usize] else {
+                    continue;
+                };
+                if reached.role == Role::Town {
+                    self.reopen_wounds(reached.person, event);
+                }
+                if let Some((feeling, amount)) = effect.ease {
+                    let felt = &mut self.psyche.minds[reached.person].feelings[feeling as usize];
+                    *felt = felt.saturating_sub(amount);
+                }
+                if let Some(blow) = &effect.blow {
+                    let amount = self.amount(entry, &reached, blow);
+                    if amount == 0 {
+                        // Most of a town's news: one more of the kind, and nothing to feel.
+                        self.psyche.minds[reached.person].grow_used(entry, reached.role);
+                        continue;
+                    }
+                    let judgement = self.judge_news(world, entry, event, &reached, blow, amount);
+                    self.live_through(world, entry, reached.role, &judgement, &mut turns);
+                }
+            }
+        }
+        self.psyche.tones.clear();
+        for turn in turns {
+            self.tell_turn(world, &turn);
+        }
+        // What has just been told is nobody's news: it has no entry in the data.
+        self.psyche.seen = self.events.len();
+        self.fade_memories(&around.turn);
+    }
+
+    /// Everything a judgement leaves in whoever made it, and the marked changes it ends in.
+    fn live_through(
+        &mut self,
+        world: &World,
+        entry: &Entry,
+        role: Role,
+        judgement: &Appraised,
+        turns: &mut Vec<Turn>,
+    ) {
+        let person = judgement.person;
+        // Asked only of what is remembered: most of a town's news is not.
+        let month = self.day / DAYS_PER_MONTH;
+        let age = || world.people[person].age(month);
+        let before = self.psyche.minds[person].character;
+        let times = self.psyche.minds[person].take(entry, role, judgement);
+        self.hold_to_account(judgement, entry.thanks);
+        let formed = self.remember(judgement, entry.is_own_news(role), age);
+        let mind = &mut self.psyche.minds[person];
+        if let Some(weight) = formed {
+            mind.bend(entry.kind, role, judgement, weight, times, age());
+        }
+        if mind.character != before {
+            mind.mark(person, judgement.event, turns);
+        }
+    }
+
+    /// What everyone it reaches would make of an event now, by ascending id.
+    #[cfg(test)]
+    pub(super) fn appraise(&self, world: &World, event: usize) -> Vec<Appraised> {
+        let Some(entry) = self.entry(event) else {
+            return Vec::new();
+        };
+        let around = self.neighbourhood(world, event..event + 1);
+        self.reached(world, entry, event, &around)
+            .iter()
+            .filter_map(|reached| {
+                let blow = entry.reach[reached.role as usize].as_ref()?.blow.as_ref()?;
+                let amount = self.amount(entry, reached, blow);
+                Some(self.judge_news(world, entry, event, reached, blow, amount))
+            })
+            .collect()
+    }
+
+    pub(super) fn entry(&self, event: usize) -> Option<&'static Entry> {
+        let kind = self.events[event].kind;
+        let tone = self.psyche.tones.get(&event).copied().unwrap_or(0);
+        rules()
+            .appraisals
+            .iter()
+            .find(|entry| entry.kind == kind && entry.tone == tone)
+    }
+
+    /// How hard an event lands on someone it reaches.
+    fn amount(&self, entry: &Entry, reached: &Reached, blow: &Blow) -> u8 {
+        let person = reached.person;
+        let mind = &self.psyche.minds[person];
+        let tuning = &rules().appraisal;
+        let bond = match (reached.role, reached.subject) {
+            (Role::Household | Role::Kin | Role::Friend, Some(subject)) => self
+                .opinion(person, subject)
+                .map_or(100, |opinion| (100 + i64::from(opinion)).clamp(0, 200)),
+            _ => 100,
+        };
+        let times = u32::from(mind.habits[slot(entry, reached.role)]);
+        let news = i64::from(
+            100_u32
+                .saturating_sub(tuning.step * times)
+                .max(tuning.floor),
+        );
+        // 50 is an ordinary temperament (`character.rs`).
+        let nerves = 100 + i64::from(reached.nerves) - 50;
+        let amount = i64::from(blow.amount) * bond * news * nerves / 1_000_000;
+        amount.min(255) as u8
+    }
+
+    fn judge_news(
+        &self,
+        world: &World,
+        entry: &Entry,
+        event: usize,
+        reached: &Reached,
+        blow: &Blow,
+        amount: u8,
+    ) -> Appraised {
+        let person = reached.person;
+        let mind = &self.psyche.minds[person];
+        let blame = self.blame(world, entry, event, reached, blow);
+        let feeling = match blame {
+            _ if entry.thanks => blow.feel,
+            // Whoever thinks a disgrace their own doing is ashamed; of any other harm, guilty.
+            Blame::Myself if blow.feel == Feeling::Shame => Feeling::Shame,
+            Blame::Myself => Feeling::Guilt,
+            Blame::Person(_) | Blame::Group | Blame::Ruler => Feeling::Anger,
+            Blame::God if !mind.accepts_god() => Feeling::Anger,
+            Blame::God | Blame::Nobody => blow.feel,
+        };
+        Appraised {
+            person,
+            event,
+            feeling,
+            amount,
+            blame,
+        }
+    }
+
+    /// Whom this person holds answerable: of those the event offers, the one their character
+    /// leans to most, and the first listed when it leans to several.
+    fn blame(
+        &self,
+        world: &World,
+        entry: &Entry,
+        event: usize,
+        reached: &Reached,
+        blow: &Blow,
+    ) -> Blame {
+        if blow.blame.is_empty() {
+            return Blame::Nobody;
+        }
+        let steps = rules().appraisal.cause_steps;
+        // The event itself, then its causes, the nearest first.
+        let chain = || {
+            let next = |event: &&Event| event.cause.map(|cause| &self.events[cause]);
+            std::iter::successors(Some(&self.events[event]), next).take(1 + steps)
+        };
+        let candidates = chain()
+            .skip(1)
+            .find_map(|cause| entry.if_cause.iter().find(|(kind, _)| *kind == cause.kind))
+            .map_or(&blow.blame, |(_, candidates)| candidates);
+        let person = reached.person;
+        // The subject's own people do not blame them for what they suffered. Another person the
+        // event names may: the robbed blame the suspect, or the thief the guards punished.
+        let sufferer = reached.subject.filter(|_| reached.role != Role::Other);
+        let character = &self.psyche.minds[person].character;
+        let is = |disposition: Disposition| character[disposition as usize];
+        let mut most: Option<(u8, Blame)> = None;
+        for candidate in candidates {
+            let found = match candidate {
+                Candidate::Myself => Some((255 - is(Disposition::SelfEsteem), Blame::Myself)),
+                // A theft names whoever did it, and an answered moment whoever chose, seen or not:
+                // nobody learns a name by following causes back to one of those.
+                Candidate::Person => chain()
+                    .filter(|event| !matches!(event.kind, EventKind::Crime | EventKind::Choice))
+                    .flat_map(|event| event.actors.iter().copied())
+                    .find(|&actor| actor != person && Some(actor) != sufferer)
+                    .map(|actor| (is(Disposition::Pride), Blame::Person(actor))),
+                Candidate::Group => Some((255 - is(Disposition::Belonging), Blame::Group)),
+                Candidate::Ruler => {
+                    let town = self.events[event].town.unwrap_or(world.people[person].town);
+                    self.seat(town)
+                        .filter(|seat| {
+                            seat.ruler != person && world.people[seat.ruler].died.is_none()
+                        })
+                        .map(|_| (255 - is(Disposition::Trust), Blame::Ruler))
+                }
+                Candidate::God => Some((is(Disposition::Devotion), Blame::God)),
+                Candidate::Nobody => Some((is(Disposition::Resilience), Blame::Nobody)),
+            };
+            if let Some(found) = found {
+                if most.is_none_or(|(lean, _)| found.0 > lean) {
+                    most = Some(found);
+                }
+            }
+        }
+        most.map_or(Blame::Nobody, |(_, blame)| blame)
+    }
+}
+
+impl Mind {
+    /// Whether they take what God sends as God's will.
+    fn accepts_god(&self) -> bool {
+        self.character[Disposition::Devotion as usize]
+            >= self.character[Disposition::Doubt as usize]
+    }
+
+    /// A judgement sinks in: the feeling, the habit, and the faith it touches. Says how many of the
+    /// kind they have lived in that role, this one included.
+    fn take(&mut self, entry: &Entry, role: Role, judgement: &Appraised) -> u8 {
+        let times = self.grow_used(entry, role);
+        let felt = &mut self.feelings[judgement.feeling as usize];
+        *felt = felt.saturating_add(judgement.amount);
+        // Faith answers to what befalls a person and their own, and not to news too small to feel.
+        if judgement.blame == Blame::God && judgement.amount > 0 && role.is_close() {
+            self.touch_faith(entry.thanks, &rules().appraisal);
+        }
+        times
+    }
+
+    /// What laying something at God's door moves at once, remembered or not.
+    pub(super) fn touch_faith(&mut self, thanks: bool, tuning: &Tuning) {
+        let (moved, by) = if thanks || self.accepts_god() {
+            (Disposition::Devotion, tuning.god_accepted)
+        } else {
+            (Disposition::Doubt, tuning.god_doubted)
+        };
+        let level = &mut self.character[moved as usize];
+        *level = level.saturating_add(by);
+    }
+
+    /// One more of a kind of event in a role; says how many that makes.
+    fn grow_used(&mut self, entry: &Entry, role: Role) -> u8 {
+        let slot = slot(entry, role);
+        self.habits[slot] = self.habits[slot].saturating_add(1);
+        self.habits[slot]
+    }
+}
+
+/// The places in `Mind::habits`: a kind of event of the data lived in a role. Together by role, so
+/// that a town's news finds all of a person's habits of it side by side.
+pub(super) const SLOTS: usize = Role::ALL.len() * MOST_KINDS;
+
+fn slot(entry: &Entry, role: Role) -> usize {
+    role as usize * MOST_KINDS + entry.habit
+}

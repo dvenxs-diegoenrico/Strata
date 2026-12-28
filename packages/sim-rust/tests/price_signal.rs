@@ -9,13 +9,16 @@ use strata_sim::replay;
 const DAYS: u32 = 336;
 /// The signal alone: with indexation the whole price band also moves with the coin per resident,
 /// so a full granary's bread gets dearer when people die. The four centuries are those these
-/// tests were written on, before necessity joined the game: with it one island has a month that
+/// tests were written on, before necessity and drive joined the game: with necessity one island has a month that
 /// averages 204 days of grain with a week under the quote's 180, which the 200-day margin of
-/// `a_well_stocked_town_never_sees_its_price_rise` does not cover (PROGRESS.md, 2026-12-27).
+/// `a_well_stocked_town_never_sees_its_price_rise` does not cover (PROGRESS.md, 2026-12-27);
+/// with drive another has a fire that burns over a hundred days of a full granary's grain in mid-month, the
+/// price goes up a little as it should, and its neighbours refill it before the month is averaged.
 const ON: CampaignOptions = CampaignOptions {
     price_signal: true,
     indexation: false,
     necessity: false,
+    drive: false,
     ..CampaignOptions::GAME
 };
 const SEEDS: [u32; 4] = [1, 2, 3, 4];

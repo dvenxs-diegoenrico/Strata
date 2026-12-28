@@ -23,9 +23,8 @@ struct Century {
     survivors: u32,
 }
 
-fn simulate(seed: u32) -> Century {
-    let mut world =
-        World::new_campaign_with_options(seed, 1_100, Difficulty::Gentle, CampaignOptions::ALL);
+fn simulate(seed: u32, options: CampaignOptions) -> Century {
+    let mut world = World::new_campaign_with_options(seed, 1_100, Difficulty::Gentle, options);
     let start = world.campaign().unwrap().total_coins();
     for _ in 0..CENTURY_DAYS {
         world.advance_day();
@@ -74,7 +73,7 @@ fn centuries() -> &'static [Century] {
         std::thread::scope(|scope| {
             let jobs: Vec<_> = SEEDS
                 .iter()
-                .map(|&seed| scope.spawn(move || simulate(seed)))
+                .map(|&seed| scope.spawn(move || simulate(seed, CampaignOptions::ALL)))
                 .collect();
             jobs.into_iter().map(|job| job.join().unwrap()).collect()
         })
@@ -119,22 +118,41 @@ fn no_town_sits_on_a_hoard() {
     }
 }
 
-#[test]
-fn people_starve_from_both_causes() {
-    let (mut no_grain, mut unaffordable) = (0, 0);
-    for run in centuries() {
+/// Hunger deaths over the three centuries, without grain and beside bread too dear.
+fn starved(runs: &[Century]) -> (u32, u32) {
+    runs.iter().fold((0, 0), |(a, b), run| {
         assert!(
             run.no_grain + run.unaffordable > 0,
             "seed {}: nobody starved in a century",
             run.seed
         );
-        no_grain += run.no_grain;
-        unaffordable += run.unaffordable;
-    }
+        (a + run.no_grain, b + run.unaffordable)
+    })
+}
+
+/// While each town had only its own grain, both causes killed. Provision (2026-12-28, asked by the
+/// user: grain comes to a town without it) is there to end the first, so this looks without it
+/// and asks that with it most of those deaths are gone.
+#[test]
+fn people_starve_from_both_causes_until_grain_travels() {
+    let alone = CampaignOptions {
+        provision: false,
+        ..CampaignOptions::ALL
+    };
+    let before = std::thread::scope(|scope| {
+        let jobs = SEEDS.map(|seed| scope.spawn(move || simulate(seed, alone)));
+        jobs.map(|job| job.join().unwrap())
+    });
+    let (no_grain, unaffordable) = starved(&before);
     let total = no_grain + unaffordable;
     assert!(
         no_grain * 10 >= total && unaffordable * 10 >= total,
         "hunger deaths: {no_grain} without grain, {unaffordable} unaffordable (each needs >= 10 %)"
+    );
+    let (now, _) = starved(centuries());
+    assert!(
+        now * 4 < no_grain,
+        "{no_grain} without grain before, {now} now"
     );
 }
 

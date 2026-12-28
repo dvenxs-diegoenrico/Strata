@@ -271,9 +271,14 @@ fn a_plan_never_moves_the_luck_of_others() {
         states.into_iter().find(|stream| stream.name == name)
     };
     let (mut extra, mut same, mut dropped) = (0, 0, 0);
-    for &person in adults(&island(120)).iter().take(12) {
+    // Years after the founding, when purses let some of them seek company by themselves.
+    let mut settled = island(1_100);
+    for _ in 0..4 * 12 * DAYS_PER_MONTH {
+        settled.advance_day();
+    }
+    for person in adults(&settled) {
         for index in [STUDY, PEOPLE] {
-            let (mut plain, mut planned) = (island(120), island(120));
+            let (mut plain, mut planned) = (settled.clone(), settled.clone());
             plain.follow(person).unwrap();
             planned.follow(person).unwrap();
             planned.lean(person, index, true).unwrap();

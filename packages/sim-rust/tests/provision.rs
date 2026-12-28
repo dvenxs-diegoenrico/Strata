@@ -26,7 +26,7 @@ fn it_is_in_the_game_and_needs_somebody_who_rules() {
 
 #[test]
 fn grain_and_coin_only_change_hands_and_the_save_replays_exactly() {
-    let mut world = game(28, CampaignOptions::GAME);
+    let mut world = game(26, CampaignOptions::GAME);
     let total = world.campaign().unwrap().total_coins();
     for day in 0..80 * YEAR {
         world.advance_day();
@@ -34,7 +34,7 @@ fn grain_and_coin_only_change_hands_and_the_save_replays_exactly() {
     }
     let bytes = replay::encode(&world);
     let word = u32::from_le_bytes(bytes[56..60].try_into().unwrap());
-    assert_eq!(word >> 10 & 1, 1, "bit 10 of the second flag word");
+    assert_eq!(word >> 11 & 1, 1, "bit 11 of the second flag word");
     let (restored, fidelity) = replay::restore_checked(&bytes).unwrap();
     assert_eq!(fidelity, Fidelity::Verified);
     let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());
@@ -50,9 +50,9 @@ fn grain_and_coin_only_change_hands_and_the_save_replays_exactly() {
 
 #[test]
 fn grain_that_travels_saves_a_town_that_had_none() {
-    // Island 28 lost a town to an empty granary while its neighbours were full.
+    // On island 26 hundreds die beside an empty granary while other towns are full.
     let starved = |options| {
-        let mut world = game(28, options);
+        let mut world = game(26, options);
         for _ in 0..80 * YEAR {
             world.advance_day();
         }
@@ -63,5 +63,5 @@ fn grain_that_travels_saves_a_town_that_had_none() {
         let on = starved(CampaignOptions::GAME);
         (off.join().unwrap(), on)
     });
-    assert!(off > 100 && on < off / 2, "{off} without, {on} with");
+    assert!(off > 100 && on < off / 4, "{off} without, {on} with");
 }

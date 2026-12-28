@@ -1,0 +1,265 @@
+//! The inner life of every resident (`docs/superpowers/specs/2026-12-27-psyche-design.md`):
+//! character, feelings, memories and stress moved by what happens to them.
+//!
+//! Everyone is born with a character built from their temperament (`character.rs`), and at the end
+//! of each day judges the events that reached them (`reach.rs`, `appraise.rs`), which stirs feelings.
+//! What weighs most is remembered (`memory.rs`), moves the opinion of whoever is blamed or thanked and
+//! bends the character. On each person's weekly turn what they feel fades, weighs on them and tilts
+//! what they choose to do, and whoever carries too much breaks (`stress.rs`). A marked change and a
+//! crisis are told in the chronicle (`EventKind::Feeling`). What a page shows of all this is a view of
+//! it (`view.rs`). The weights are in
+//! `data/people/psyche.json`. No dice are rolled.
+//! Switched on per game (`CampaignOptions::psyche`, layout-2 second flag word, bit 5), so earlier
+//! saves replay as they did.
+use super::*;
+
+mod appraise;
+mod character;
+mod memory;
+mod reach;
+mod rules;
+mod stress;
+#[cfg(test)]
+mod tests;
+mod told;
+mod view;
+use character::birth_character;
+use rules::rules;
+pub(super) use stress::{laid_low, BARRED};
+pub use stress::{Coping, Crisis};
+pub use view::{FeelingLine, Load, MemoryLine, MindView};
+
+/// What a person is like, at 128 when ordinary. Its place in `ALL` is its place in `Mind`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Disposition {
+    Ambition,
+    SelfEsteem,
+    Discipline,
+    Empathy,
+    Pride,
+    Trust,
+    Courage,
+    Devotion,
+    Doubt,
+    Resilience,
+    Belonging,
+    Honour,
+}
+
+impl Disposition {
+    pub const ALL: [Self; 12] = [
+        Self::Ambition,
+        Self::SelfEsteem,
+        Self::Discipline,
+        Self::Empathy,
+        Self::Pride,
+        Self::Trust,
+        Self::Courage,
+        Self::Devotion,
+        Self::Doubt,
+        Self::Resilience,
+        Self::Belonging,
+        Self::Honour,
+    ];
+
+    /// Its id in the data.
+    pub fn key(self) -> &'static str {
+        [
+            "ambition",
+            "selfEsteem",
+            "discipline",
+            "empathy",
+            "pride",
+            "trust",
+            "courage",
+            "devotion",
+            "doubt",
+            "resilience",
+            "belonging",
+            "honour",
+        ][self as usize]
+    }
+
+    pub fn name(self) -> &'static str {
+        &rules().disposition_names[self as usize]
+    }
+}
+
+/// What a person feels, at 0 when they do not. Its place in `ALL` is its place in `Mind`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Feeling {
+    Joy,
+    Grief,
+    Fear,
+    Anger,
+    Shame,
+    Guilt,
+    Envy,
+    Hope,
+    Gratitude,
+    Loneliness,
+}
+
+impl Feeling {
+    pub const ALL: [Self; 10] = [
+        Self::Joy,
+        Self::Grief,
+        Self::Fear,
+        Self::Anger,
+        Self::Shame,
+        Self::Guilt,
+        Self::Envy,
+        Self::Hope,
+        Self::Gratitude,
+        Self::Loneliness,
+    ];
+
+    /// Its id in the data.
+    pub fn key(self) -> &'static str {
+        [
+            "joy",
+            "grief",
+            "fear",
+            "anger",
+            "shame",
+            "guilt",
+            "envy",
+            "hope",
+            "gratitude",
+            "loneliness",
+        ][self as usize]
+    }
+
+    pub fn name(self) -> &'static str {
+        &rules().feeling_names[self as usize]
+    }
+}
+
+/// Whom a person holds responsible for what happened to them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Blame {
+    Myself,
+    Person(usize),
+    Group,
+    Ruler,
+    God,
+    Nobody,
+}
+
+/// An event a person carries with them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Memory {
+    pub event: usize,
+    pub day: u32,
+    pub feeling: Feeling,
+    pub weight: u8,
+    pub blame: Blame,
+    pub formative: bool,
+    /// The kind of `event`.
+    kind: EventKind,
+    /// The last day it hurt again, if it is a wound that has.
+    reopened: Option<u32>,
+    latest: Latest,
+}
+
+/// The last time what someone remembers befell them, which is the first when it never came back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Latest {
+    event: usize,
+    day: u32,
+    blame: Blame,
+    /// How much of the feeling it stirred.
+    amount: u8,
+}
+
+/// One person's inner life.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Mind {
+    /// Character at birth and now, by `Disposition`.
+    pub born: [u8; 12],
+    pub character: [u8; 12],
+    /// By `Feeling`.
+    pub feelings: [u8; 10],
+    /// From 0 to 1000.
+    pub stress: u16,
+    /// How they are carrying it, while it is more than they can shrug off.
+    pub coping: Option<Coping>,
+    /// The last time it broke them, and the event that told it.
+    pub crisis: Option<(Crisis, usize)>,
+    /// Weeks of rest a collapse still asks for.
+    resting: u8,
+    pub memories: Vec<Memory>,
+    /// The kinds of the memories that are wounds, a bit for each `EventKind`, and how many memories
+    /// name someone: most people are passed over by these without a look at the rest
+    /// (`Mind::tally`).
+    wounds: u128,
+    names: u8,
+    /// What moved their opinion of others the most, for those they have one of.
+    reasons: Vec<memory::Reason>,
+    /// The marked changes already told: two bits by `Disposition`, grown and shrunk.
+    told: u32,
+    /// How often they have judged each (kind of event, role), in the order of `appraise::slot`.
+    habits: [u8; appraise::SLOTS],
+}
+
+impl Mind {
+    fn new(life: &Life) -> Self {
+        let born = birth_character(&life.traits, &life.values, &life.genes);
+        Self {
+            born,
+            character: born,
+            feelings: [0; 10],
+            stress: 0,
+            coping: None,
+            crisis: None,
+            resting: 0,
+            memories: Vec::new(),
+            wounds: 0,
+            names: 0,
+            reasons: Vec::new(),
+            told: 0,
+            habits: [0; appraise::SLOTS],
+        }
+    }
+}
+
+/// The layer's state (`Campaign::psyche`).
+#[derive(Clone, Debug, Default)]
+pub(super) struct Psyche {
+    on: bool,
+    /// By person id, as `Campaign::lives`; empty with the layer off.
+    minds: Vec<Mind>,
+    /// How many events have been appraised: the next one to read.
+    seen: usize,
+    /// By event: whether it was good or bad news for its subject, for the kinds that can be both.
+    /// Only for events not judged yet: nothing asks afterwards.
+    tones: BTreeMap<usize, i8>,
+    /// Every tone ever given, for the test of the places that give them.
+    #[cfg(test)]
+    given: Vec<(usize, i8)>,
+}
+
+impl Campaign {
+    pub fn psyche_enabled(&self) -> bool {
+        self.psyche.on
+    }
+
+    /// The inner life of a person, alive or dead; `None` with the layer off.
+    pub fn mind(&self, person: usize) -> Option<&Mind> {
+        self.psyche.minds.get(person)
+    }
+
+    /// Before the first day: the founders arrive with their character.
+    pub(super) fn psyche_turn_on(&mut self) {
+        self.psyche.on = true;
+        self.psyche_grow();
+    }
+
+    /// Gives a mind to whoever has a life and no mind yet. Call it wherever `lives` grows.
+    pub(super) fn psyche_grow(&mut self) {
+        if self.psyche.on {
+            let newcomers = &self.lives[self.psyche.minds.len()..];
+            self.psyche.minds.extend(newcomers.iter().map(Mind::new));
+        }
+    }
+}

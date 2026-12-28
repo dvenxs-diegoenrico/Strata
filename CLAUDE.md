@@ -54,7 +54,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   stores and crises, read through `Reign`. `Act` names a scene of any of them; `Set::names` hangs names under people.
   Disasters and war on the map: `blows.rs` reads what each house, field and wood suffered (never longer than the simulation says),
   `kit/scorched.rs` burns or ashes any house, `havoc.rs` shows flames, the volcano, levies and risings, `march.rs` finds their way.
-  `--hasta incendio|volcan|guerra|alzamiento` makes a capture wait until it really happens.
+  `--hasta incendio|volcan|guerra|alzamiento|mudanza` makes a capture wait until it really happens.
+  Between towns: `roads.rs` works out the roads (painted by `relief.rs`, a bridge at each crossing) and keeps plants off them; `journeys.rs`
+  walks each household of a `Relocation` event along them. `scenery::grove` gathers the open land's wood into groves that `Climate::woods` thins.
   Start menu (`cover.rs`): beside the menu the island takes turns with a scene of each mode, drawn by `seats` and `lab`; `cover/cast.rs`
   picks who from the game in play or from a small sample island. `Cover::on` is None between two, so one gives the camera back before
   the next takes it. `--modo vida:3` previews one.
@@ -210,13 +212,13 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `strata-report --credit` prints each town's stage, debt, defaults, banks and who lends to whom; the life panel shows a
   household's debts, claims and savings. The wealth levy, riots and the wealth figures count deposits (`depositsSeen`,
   `Campaign::means`). Not yet: loans for study (it costs no coin today).
-- Greed and prudence (`campaign/credit/temper.rs`, `data/world/temper.json`, option `temper`, second flag word, bit 9, needs `credit`):
+- Greed and prudence (`campaign/credit/temper.rs`, `data/world/temper.json`, option `temper`, second flag word, bit 10, needs `credit`):
   no bread is lent when the grain on sale covers few days; the head of each home lends, asks and collects by character: the greedy take
   interest or lend to kin alone and leave little when they collect, the kind give more time once and feed who has no wage, nobody lends
   to whom they loathe, the proud wait before asking. Failures raise usury until repaid; a loss hardens and help softens
   (`Lending::lessons`). `greed`, `shame` and `patience` are the only readers of character (where `psyche` plugs in). No dice.
   **On in the game and in `all`** since 2026-12-28, by the user's decision.
-- Provision (`campaign/provision.rs`, `provision/deals.rs`, `data/world/provision.json`, option `provision`, second flag word, bit 10, needs
+- Provision (`campaign/provision.rs`, `provision/deals.rs`, `data/world/provision.json`, option `provision`, second flag word, bit 11, needs
   the state and the polity): every fortnight a town short of grain buys it from towns with more than they keep. The ruler's group
   decides when, who pays (owners: the town's business; the people: a levy on the rich; the devout: alms) and how it sells;
   patience, greed, tariff, pacts and war count; towns can owe each other (`town_debts`). Never pay it from the treasury of the
@@ -236,6 +238,10 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   person chooses the week's activity, the hunger they feel is the worst in their household, not only their own
   (`felt_hunger`), so an adult no longer rests while the children starve. Nothing else reads that value. No dice, no coin
   moved. **On in the game and in `all`** since 2026-12-27, by the user's decision (PROGRESS: it cuts hunger deaths by a quarter).
+- Drive (`campaign/drive.rs`, `data/world/drive.json`, option `drive`, second flag word, bit 9): comfort lifts the mood and no longer weighs by itself in what people do (mood still does, a little). How many days
+  of bread the home's coin buys (`Campaign::ease`) takes its place in the week's choice: little sends people to work, much sends them to market. The rich
+  going to market is what brings their coin back to the town, so nothing that gives comfort may keep them from it. No dice, no coin moved. **On in the game
+  and in `all`** since 2026-12-28, by the user's decision.
 - Hands and posts (`campaign/hands.rs`, `campaign/posts.rs`, `campaign/govern_ai.rs`, `data/world/{hands,posts,govern}.json`, options
   `hands` and `posts`, bits 1 and 2 of the second flag word, command tags 213-216, events `Politics` and `Ecology`; `posts` needs `hands`, which
   needs the state): a town's workers are shared, in permille, among fields, sea, woods, works and watch (`Campaign::shares`; the default
@@ -271,11 +277,21 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `moments/about.rs`; a card never says how it would end. In a card's data an amount brings its noun (`card::coins`). **Off in the game and out of `all`**
   (rates measured in PROGRESS, 2026-12-28, and waiting for the user's answer); on with `--decisiones`, whose captures take `--panel
   acusacion|gravamen|vecino|marcharse|alzamiento` (`apps/bevy/src/asked.rs`).
+- Inner life (`campaign/psyche.rs` + `psyche/`, `data/people/psyche.json`, option `psyche`, second flag word, bit 5, plus a level word;
+  event `Feeling`; design `docs/superpowers/specs/2026-12-27-psyche-design.md`, piece 1 of 8): everyone has a `Mind`: twelve dispositions
+  born from their traits and values and bent by what they remember, ten feelings, stress, twelve memories. `psyche_day` runs last in the day
+  and judges each event for whom it reaches (role, weight, expectation, blame); an event's tone is tagged where it is emitted
+  (`psyche_tone`). Once a week feelings fade, stress is weighed and the pull goes to `choose`; heavy stress breaks into a crisis from the
+  age of 13. Opinions change only through `move_opinion`, so that a reason can be kept (`Campaign::opinion_reason`); a robbed person never
+  learns the thief from a `Crime` they did not see. `Campaign::{mind, mind_view, mind_lines}` are read-only. It never writes `traits` or
+  `values`, never overrides an order, rolls no dice (the stream name `campaign.psyche` is reserved) and moves no coin. A new event kind
+  that people should feel needs an entry in the data (`appraisals`) and `about` words. `tests/psyche_{century,seeds}.rs` hold its limits: tune the data by
+  what a row means in a life, never one seed. **Off in the game and out of `all`** until the user decides. `strata-report --psyche` prints it.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 4 `goods`, 6 `promotions`, 7 `surprises`, 9 `temper` and 10 `provision`; 3 `holdings`, 5 `psyche` and 8 `childhood` are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 9 `drive`, 10 `temper` and 11 `provision`; 3 `holdings` and 8 `childhood` are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry
@@ -362,7 +378,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--necessity`, `--promotions`, `--goods`, `--hands`, `--posts`, `--choices` (with `--live N`: N lives under five simple plans, and what they were asked about by kind), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--choices` (with `--live N`: N lives under five simple plans, and what they were asked about by kind), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

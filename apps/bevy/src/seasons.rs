@@ -87,6 +87,9 @@ pub struct Climate {
     /// Whether each town's plaza is paved, which comes with its second hall: in the first era it
     /// is trodden earth.
     pub paved: [bool; MAX_TOWNS],
+    /// How each town builds (`scenery::look_of` the era its hall was last rebuilt in): its roads
+    /// follow.
+    pub looks: [u8; MAX_TOWNS],
     /// Towns with people living in them. Others show no fields and no plaza.
     pub settled: [bool; MAX_TOWNS],
     /// How much of each town's woods stands, in eighths of what its land holds full grown
@@ -132,18 +135,18 @@ impl Climate {
                 game.map_or(0, |game| read(game, town))
             })
         };
+        let looks = world.campaign().map_or([1; MAX_TOWNS], |game| {
+            let eras = Eras::of(game);
+            std::array::from_fn(|town| eras.turn(game.day(), renewal::hall(town), None).look)
+        });
         Self {
             scorched: shares(&|game, town| blows::scorched(game, town, &struck)),
             singed: shares(&|game, town| blows::singed(game, town, &struck)),
             ash: shares(&blows::ash),
             season: Season::at(world.calendar().month),
             year: world.calendar().year,
-            paved: world.campaign().map_or([true; MAX_TOWNS], |game| {
-                let eras = Eras::of(game);
-                std::array::from_fn(|town| {
-                    eras.turn(game.day(), renewal::hall(town), None).look > 0
-                })
-            }),
+            paved: looks.map(|look| look > 0),
+            looks,
             cleared: {
                 let mut cleared = [0; MAX_HAMLETS];
                 let hamlets = world
@@ -179,6 +182,7 @@ impl Climate {
             season: Season::Spring,
             year: 0,
             paved: [true; MAX_TOWNS],
+            looks: [1; MAX_TOWNS],
             cleared: [0; MAX_HAMLETS],
             dry: [false; MAX_TOWNS],
             settled: [true; MAX_TOWNS],

@@ -20,7 +20,7 @@
 //! `--talleres` starts games where flour, bread and beer are made by somebody: homes, neighbours and
 //! then the town's workshops (off by default); with it a capture's `--panel` also takes `talleres`.
 //! `--hasta` lets the island live until it brings an `incendio`, a `volcan`, a `guerra` or an
-//! `alzamiento` and turns the view there; `--luego` then lives some days more.
+//! `alzamiento`, or a family moving house is half way (`mudanza`), and turns the view there; `--luego` then lives some days more.
 //! It exits with code 3 when the frame comes out nearly blank, which is how a shader that failed
 //! to compile shows up (the CI runs it on Linux with a software GPU).
 use std::path::PathBuf;
@@ -37,6 +37,7 @@ use strata_bevy::dressing::DressingPlugin;
 use strata_bevy::game::Game;
 use strata_bevy::havoc::HavocPlugin;
 use strata_bevy::hd2d::{Hd2dPlugin, HdLook};
+use strata_bevy::journeys::JourneysPlugin;
 use strata_bevy::lab::{Bench, Islands, LabPlugin};
 use strata_bevy::life::LifePlugin;
 use strata_bevy::look::LookPlugin;
@@ -44,7 +45,7 @@ use strata_bevy::names::NamesPlugin;
 use strata_bevy::panels::Panels;
 use strata_bevy::relief;
 use strata_bevy::seats::{self, SeatsPlugin};
-use strata_bevy::sim::{first_adult, Sim};
+use strata_bevy::sim::{first_adult, Sim, SimClock};
 use strata_bevy::sound::{SoundPlugin, SpeakersPlugin};
 use strata_bevy::touch::TouchPlugin;
 use strata_bevy::until::Until;
@@ -205,6 +206,7 @@ fn main() -> AppExit {
         Hd2dPlugin,
         CrisisPlugin,
         HavocPlugin,
+        JourneysPlugin,
         YardPlugin,
         LifePlugin,
         DressingPlugin,
@@ -468,7 +470,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.until = Some(
                     Until::from_key(&value)
-                        .ok_or("--hasta espera incendio, volcan, guerra o alzamiento")?,
+                        .ok_or("--hasta espera incendio, volcan, guerra, alzamiento o mudanza")?,
                 );
             }
             "--fueros" => {
@@ -546,7 +548,7 @@ fn capture_frame(
     mut cameras: Query<&mut Orbit>,
     mut exit: MessageWriter<AppExit>,
     mut step: Option<ResMut<Step>>,
-    (mut stage, mut cover): (ResMut<seats::Stage>, ResMut<Cover>),
+    (mut stage, mut cover, mut clock): (ResMut<seats::Stage>, ResMut<Cover>, ResMut<SimClock>),
     island: Option<Res<chunks::Island>>,
     mut frame: Local<u32>,
 ) {
@@ -578,6 +580,11 @@ fn capture_frame(
     // It may take another island, which the first frames can't build yet.
     if let Some(until) = capture.until.filter(|_| *frame == FOUND_FRAME) {
         capture.focus = until.seek(&mut sim);
+        // Who is on the way somewhere would be gone before the picture is taken.
+        if until == Until::Moving {
+            clock.set_speed(0);
+            clock.remainder = 0.0;
+        }
         if capture.focus.is_none() {
             eprintln!("no ocurre en cinco islas");
         }

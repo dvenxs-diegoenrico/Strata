@@ -200,7 +200,7 @@ impl Campaign {
             }
         }
         if thinks != 0 {
-            change_opinion(&mut self.lives[asker].opinions, person, thinks);
+            self.move_opinion(asker, person, thinks);
         }
     }
 

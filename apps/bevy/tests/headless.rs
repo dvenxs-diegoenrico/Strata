@@ -927,7 +927,7 @@ fn the_days_stop_at_every_birthday_at_full_speed() {
 
 #[test]
 fn play_does_not_skip_a_waiting_moment() {
-    let (mut app, id) = choosing(42, |world, id| {
+    let (mut app, id) = choosing(2, |world, id| {
         (18..24).contains(&age(world, id)) && world.person(id).partner.is_none()
     });
     let mut stopped = false;
@@ -935,11 +935,19 @@ fn play_does_not_skip_a_waiting_moment() {
         run_until_stopped(&mut app, 60);
         match asked(&app) {
             Some((false, true)) => {
-                stopped = true;
-                break;
+                let world = app.world().resource::<Sim>().world();
+                if world.moment(id).is_some() {
+                    stopped = true;
+                    break;
+                }
+                // Another kind of card, which can be put off for a week.
+                press(&mut app, Action::Close);
             }
             Some((true, false)) => press(&mut app, Action::Run(Command::Year(id, 0))),
-            other => panic!("{other:?}"),
+            other => {
+                let world = app.world().resource::<Sim>().world();
+                panic!("{other:?}, died {:?}", world.person(id).died)
+            }
         }
     }
     assert!(stopped, "nobody asked anything");

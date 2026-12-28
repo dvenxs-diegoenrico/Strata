@@ -22,7 +22,7 @@
 //! may owe (`TownDebt`), and pays from what it takes in.
 //!
 //! No dice and no coin made. Switched on per game (`CampaignOptions::provision`, needs the state
-//! and the polity; bit 10 of the save's second flag word), so earlier saves replay as they did.
+//! and the polity; bit 11 of the save's second flag word), so earlier saves replay as they did.
 use super::intervention::GRAIN_PER_DAY;
 use super::*;
 use serde::Deserialize;

@@ -14,6 +14,7 @@ pub(super) struct Rules {
     pub no_wage: String,
     pub rival_opinion: i8,
     pub most_events: usize,
+    pub bad_weeks: BadWeeks,
     pub leanings: [Leaning; LEANINGS],
 }
 
@@ -35,6 +36,15 @@ pub(super) struct SmallChild {
     pub under_age: u32,
     pub weeks: u32,
     pub most: u32,
+}
+
+/// What the weeks that yielded were weeks of.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct BadWeeks {
+    pub hungry: String,
+    pub ill: String,
+    pub low: String,
 }
 
 #[derive(Deserialize)]
@@ -85,6 +95,10 @@ impl Rules {
         if self.least_free_weeks == 0 || (0..7).any(|stage| self.owed_weeks.of(stage) > YEAR_TURNS)
         {
             return Some("a stage of life owes more than the year");
+        }
+        let BadWeeks { hungry, ill, low } = &self.bad_weeks;
+        if [hungry, ill, low].into_iter().any(String::is_empty) {
+            return Some("a bad week does not say of what");
         }
         for (index, leaning) in self.leanings.iter().enumerate() {
             if !(1..=YEAR_TURNS).contains(&leaning.weeks) {
@@ -139,6 +153,7 @@ mod tests {
             ("/leanings/0/weeks", json!(49)),
             ("/owedWeeks/twilight", json!(49)),
             ("/leastFreeWeeks", json!(0)),
+            ("/badWeeks/low", json!("")),
         ] {
             let mut data = good.clone();
             *data.pointer_mut(at).unwrap() = value;

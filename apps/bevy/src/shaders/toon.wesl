@@ -400,12 +400,21 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         matter.x = clamp(matter.x * mix(1.0, 0.55 + 0.9 * grain.w, near), 0.05, 1.0);
     }
 
-    // Snow in winter: patchy on low ground, thick on the heights, in whole texels of the ground.
+    // Snow in winter: it lies in drifts, with bare ground left between them on the low land and
+    // hardly any on the heights. Whole texels of the ground, so its edge is drawn like the rest.
     if look.season.w > 0.0 && can_snow > 0.0 {
-        let cover = look.season.w * (0.38 + 0.5 * smoothstep(0.8, 2.0, in.world_position.y));
         let texel = floor(in.world_position.xz * look.detail.z);
-        if texel_noise(texel) < cover {
-            base = vec4(look.snow.rgb, base.a);
+        let spot = (texel + 0.5) / look.detail.z;
+        // On a roof or a bough it lies thicker than on the warm ground.
+        let low = select(0.80, 0.60, is_ground);
+        let cover = look.season.w * mix(low, 1.0, smoothstep(0.7, 1.8, in.world_position.y));
+        // From far away the crumbs at the edge are smaller than a pixel: there it is only drift.
+        let crumbs = (texel_noise(texel) - 0.5) * 0.07 * near;
+        let depth = cover - fbm(vec3(spot.x, 3.0, spot.y) * select(6.0, 0.85, is_ground)) + crumbs;
+        if depth > 0.0 {
+            // Thin at the edge, where the cold ground shows through it.
+            let thin = 1.0 - smoothstep(0.0, 0.07, depth);
+            base = vec4(mix(look.snow.rgb, look.snow.rgb * vec3(0.80, 0.87, 0.95), step(0.5, thin)), base.a);
         }
     }
 

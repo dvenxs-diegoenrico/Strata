@@ -182,6 +182,12 @@ pub struct CampaignOptions {
     /// Provision (`data/world/provision.json`, needs `state` and `polity`): a town short of grain
     /// buys it from others, as its rulers see fit.
     pub provision: bool,
+    /// The inner life of every resident (`campaign/psyche.rs`): character, feelings and memories
+    /// moved by what happens to them.
+    pub psyche: bool,
+    /// Drive (`data/world/drive.json`): need and ambition say what people do with their week, and
+    /// comfort only lifts their mood.
+    pub drive: bool,
 }
 
 impl CampaignOptions {
@@ -251,6 +257,7 @@ impl CampaignOptions {
         temper: true,
         provision: true,
         necessity: true,
+        drive: true,
         ..Self::NONE
     };
 }
@@ -533,7 +540,11 @@ impl World {
             campaign.hands_on = options.hands;
             campaign.posts_on = options.posts;
             campaign.goods.on = options.goods;
+            campaign.drive_on = options.drive;
             campaign.promotions.on = options.promotions && options.careers;
+            if options.psyche {
+                campaign.psyche_turn_on();
+            }
             campaign.diseases_on = options.diseases && campaign.epidemics_on;
             if campaign.diseases_on {
                 campaign.diseases_found();

@@ -1,6 +1,6 @@
 //! The year plan (`data/people/years.json`, option `choices`): the page a followed life gets each
 //! birthday, and how what the player picks fills its weeks.
-use strata_sim::campaign::{CampaignOptions, Difficulty};
+use strata_sim::campaign::{Activity, CampaignOptions, Difficulty};
 use strata_sim::demo_world::World;
 use strata_sim::replay;
 
@@ -126,8 +126,14 @@ fn a_year_of_study_is_a_year_of_study() {
     assert!(world.year_due(id), "a picked year still waits to begin");
     world.begin_year(id).unwrap();
     assert!(!world.year_due(id));
-    assert_eq!(days_lived(&mut world, id, "Estudiar").len(), 10);
+    let days = days_lived(&mut world, id, "Estudiar").len();
+    // Whose weekly turn falls on the birthday itself lives their last week that day, and the count
+    // of the new page starts at zero.
+    let doing = |world: &World| world.campaign().unwrap().life(id).unwrap().activity;
+    let before = doing(&world);
     world.advance_day();
+    let last = before != Activity::Study && doing(&world) == Activity::Study;
+    assert_eq!(days + usize::from(last), 10);
     assert!(world.year_due(id), "the birthday brings the next page");
     assert!(!leaning(&world, id, "Estudiar").chosen);
 }

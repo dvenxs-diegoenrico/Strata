@@ -378,6 +378,18 @@ pub const LAYERS: &[Layer] = &[
         "Abasto: el pueblo sin grano lo compra a otros; los propietarios con el negocio, el pueblo con una derrama a los ricos, los devotos con limosnas",
         ["state", "polity"]
     ),
+    layer!(
+        "drive",
+        drive,
+        "Empeño: se trabaja por necesidad y ambición; y se gasta cuando la bolsa está llena; vivir cómodo alegra, y nada más",
+        []
+    ),
+    layer!(
+        "psyche",
+        psyche,
+        "Mente: carácter, sentimientos y recuerdos de cada vecino, movidos por lo que les pasa",
+        []
+    ),
 ];
 
 impl CampaignOptions {
@@ -438,6 +450,8 @@ impl CampaignOptions {
         surprises: false,
         temper: false,
         provision: false,
+        psyche: false,
+        drive: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
@@ -485,6 +499,7 @@ impl CampaignOptions {
         temper: true,
         provision: true,
         necessity: true,
+        drive: true,
         codes: true,
         ..Self::NONE
     };

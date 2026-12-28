@@ -1,0 +1,386 @@
+{
+  "note": "The inner life of every resident (campaign/psyche.rs). character.birth: 128 + the sum of weight x (level - middle) / 100, where the middle is 50 for a trait or a value and 128 for a gene. character.plasticity: [age in years, percent of a blow that stays in the character], linear between points. appraisal: a repeated kind of event loses step percent each time down to floor percent; friend and rival are opinions of the subject; causeSteps is how far back the causes are searched; godAccepted and godDoubted are what devotion or doubt gain when God is blamed or thanked. appraisals: what each kind of event does to those it reaches, one entry per kind and tone. subject says which of the event's actors it happened to (first, last or each); a person takes the first role listed that fits, in the order subject, other, household, kin, friend, rival, town. blame lists who may be answerable, and ifCause replaces that list when the event comes from another of that kind; a role without blame just feels. Whoever is blamed turns the feeling of bad news: a person, a group or the ruler into anger, and oneself into guilt, except where the feeling listed is shame, which stays shame. With thanks the event is good news and whoever is named is thanked. ease takes from a feeling instead. Fire, Flood, Volcano and Epidemic are only the blow itself (tone -1): warnings and false alarms have no entry. memory: an amount of keepFrom or more is remembered with that weight, up to most memories, the lightest giving way to a heavier one; fadeWeeks take one of weight; under the age formativeBefore a weight of formativeFrom is for life; another event of the same kind and feeling, laid at the door of the same person if at anyone's, adds againPercent of its amount to the memory there is, which keeps the event it began with and also the latest that befell the person, their town or someone they know; a memory of woundFrom or more brings its feeling back up to woundPercent of itself when its kind strikes the town, once a day; whoever is blamed or thanked by name is thought the worse or better of by one for each opinionPer of the amount. bends: what forming a memory does to the character, per 100 of its weight and times the plasticity of the age, adding up every row whose feel, blame, kind, who (the roles of the person in the event) and before (an age) all fit; one left out fits anything. For whoever has a pride of proudFrom, proud says which share of the bend is left and what comes besides; hardened replaces the bend from the third of the kind on (hardenedAfter). marked: how far from birth a disposition goes before the chronicle tells it, and the words, of a man and of a woman. stress: once a week, on the person's own day. fadePerWeek is what each feeling loses, times (resilience - 28) percent and never less than one; comfort is what is added for whoever has that devotion. An adult (fromAge) alone at home and with no opinion of friend or more of anyone alive gains perWeek of loneliness. Stress, from 0 to 1000, gains the sum of the burdens / per, loses always and the sum of the reliefs / per, and loses amount more after a week spent in one of the activities of rest, or praying with a devotion of prayFrom. tilts: what each feeling adds to the score of an activity (ids of verbs.lineage.json) when a week is chosen, weight x level / tiltPer. coping: from copeFrom of stress, the way with the most of base + the sum of percent x level / 100 (character and feelings), the first listed in the code when several tie; its tilt counts with that sum as the level, up to 255. crises: what happens to whoever is fromAge or older, carries base + perResilience x resilience of stress or more, has had none for quietDays and remembers something heavy that hurts: the first that fits of lossOfFaith, turnToGod, vow, secondWind and collapse, where from is the least character it asks for. Besides, lossOfFaith needs that memory to blame God, turnToGod someone who copes by praying, and vow someone alive to blame; collapse is for the rest and asks for collapseWeeks of rest. bend is added to the character as it is. view: what the page of a mind shows and its words (campaign/psyche/view.rs); no rule reads it. feelFrom and most say which feelings are listed, load the stress from which it is middling and high, traitFrom how far from 128 a disposition is named, changeFrom how far from birth a change is, pullFrom how strong both sides of a pair of pulls must be, and rememberFrom the age from which people remember: what came before is told with early. strengths are the words of a feeling from that level on. traits are the words of a high and of a low disposition, of a man and of a woman. blamed says whom a feeling is about when someone is held answerable; otherwise about says it by the kind of event: own when the person is in it, other when they are not, fact for any feeling but grief, when grief says it otherwise, fault for who blames themselves, foiled for a theft the guards stopped. Both come from the latest event of the memory with the most left of the feeling; two feelings towards the same one say both, with why. {nombre} is the first of the event's people who is not the person, {otro} the last. unseen is what everyone but the first of its people remembers in place of what the chronicle says, unless the guards saw it. lines are the lines of the page, and a line without one of its gaps is refused; again is the year of a memory that came back in another.",
+  "names": {
+    "dispositions": {
+      "ambition": "ambición",
+      "selfEsteem": "amor propio",
+      "discipline": "disciplina",
+      "empathy": "empatía",
+      "pride": "orgullo",
+      "trust": "confianza",
+      "courage": "valor",
+      "devotion": "devoción",
+      "doubt": "duda",
+      "resilience": "entereza",
+      "belonging": "pertenencia",
+      "honour": "honra"
+    },
+    "feelings": {
+      "joy": "alegría",
+      "grief": "duelo",
+      "fear": "miedo",
+      "anger": "rabia",
+      "shame": "vergüenza",
+      "guilt": "culpa",
+      "envy": "envidia",
+      "hope": "esperanza",
+      "gratitude": "gratitud",
+      "loneliness": "soledad"
+    }
+  },
+  "character": {
+    "birth": {
+      "ambition": { "value:status": 120, "value:wealth": 60, "trait:openness": 40 },
+      "selfEsteem": { "trait:extraversion": 60, "trait:neuroticism": -120 },
+      "discipline": { "trait:conscientiousness": 140, "trait:timePreference": 60 },
+      "empathy": { "trait:agreeableness": 140, "value:family": 40 },
+      "pride": { "value:status": 100, "trait:extraversion": 60, "trait:agreeableness": -60 },
+      "trust": { "trait:agreeableness": 100, "trait:neuroticism": -80 },
+      "courage": { "trait:riskAppetite": 140, "trait:neuroticism": -60 },
+      "devotion": { "value:faith": 180 },
+      "doubt": { "value:knowledge": 80, "trait:openness": 80, "value:faith": -80 },
+      "resilience": { "trait:neuroticism": -140, "gene:2": 60 },
+      "belonging": { "value:loyalty": 100, "trait:extraversion": 60, "value:freedom": -60 },
+      "honour": { "value:fairness": 100, "value:order": 60, "trait:conscientiousness": 60 }
+    },
+    "plasticity": [[0, 200], [6, 160], [12, 130], [17, 110], [29, 80], [49, 50], [130, 30]]
+  },
+  "appraisal": { "step": 20, "floor": 40, "friend": 50, "rival": -50, "causeSteps": 4, "godAccepted": 0, "godDoubted": 3 },
+  "appraisals": [
+    {
+      "kind": "Death",
+      "ifCause": {
+        "Hunger": ["ruler", "god", "nobody"],
+        "War": ["ruler", "group"],
+        "Fire": ["god", "ruler", "nobody"],
+        "Flood": ["god", "ruler", "nobody"],
+        "Volcano": ["god", "ruler", "nobody"],
+        "Epidemic": ["god", "ruler", "nobody"]
+      },
+      "reach": {
+        "household": { "feel": "grief", "amount": 160, "blame": ["nobody", "god"] },
+        "kin": { "feel": "grief", "amount": 120, "blame": ["nobody", "god"] },
+        "friend": { "feel": "grief", "amount": 50, "blame": ["nobody", "god"] },
+        "rival": { "feel": "joy", "amount": 30, "blame": [] },
+        "town": { "feel": "fear", "amount": 3, "blame": ["nobody", "god"] }
+      }
+    },
+    {
+      "kind": "Birth", "thanks": true,
+      "reach": {
+        "subject": { "feel": "joy", "amount": 120, "blame": ["god", "nobody"] },
+        "household": { "feel": "joy", "amount": 80, "blame": ["god", "nobody"] },
+        "kin": { "feel": "joy", "amount": 40, "blame": ["god", "nobody"] },
+        "friend": { "feel": "joy", "amount": 10, "blame": ["god", "nobody"] }
+      }
+    },
+    {
+      "kind": "Marriage", "subject": "each", "thanks": true,
+      "reach": {
+        "subject": { "feel": "joy", "amount": 110, "blame": ["nobody"] },
+        "household": { "feel": "joy", "amount": 40, "blame": ["nobody"] },
+        "kin": { "feel": "joy", "amount": 30, "blame": ["nobody"] },
+        "friend": { "feel": "joy", "amount": 15, "blame": ["nobody"] },
+        "rival": { "feel": "envy", "amount": 20, "blame": [] }
+      }
+    },
+    {
+      "kind": "Hunger",
+      "reach": {
+        "subject": { "feel": "fear", "amount": 90, "blame": ["ruler", "myself", "god", "nobody"] },
+        "household": { "feel": "fear", "amount": 60, "blame": ["ruler", "myself", "god", "nobody"] },
+        "kin": { "feel": "fear", "amount": 20, "blame": ["ruler", "myself", "god", "nobody"] },
+        "town": { "feel": "fear", "amount": 2, "blame": ["ruler", "myself", "god", "nobody"] }
+      }
+    },
+    {
+      "kind": "Illness",
+      "reach": {
+        "subject": { "feel": "fear", "amount": 60, "blame": ["nobody", "god"] },
+        "household": { "feel": "fear", "amount": 40, "blame": ["nobody", "god"] },
+        "kin": { "feel": "fear", "amount": 15, "blame": ["nobody", "god"] }
+      }
+    },
+    {
+      "kind": "Recovery", "thanks": true,
+      "reach": {
+        "subject": { "feel": "hope", "amount": 70, "blame": ["god", "nobody"] },
+        "household": { "feel": "hope", "amount": 40, "blame": ["god", "nobody"] },
+        "kin": { "feel": "hope", "amount": 15, "blame": ["god", "nobody"] }
+      }
+    },
+    {
+      "kind": "Crime", "subject": "last",
+      "reach": {
+        "subject": { "feel": "anger", "amount": 110, "blame": ["ruler", "nobody"] },
+        "other": { "feel": "guilt", "amount": 50, "blame": ["myself"] },
+        "household": { "feel": "anger", "amount": 60, "blame": ["ruler", "nobody"] },
+        "kin": { "feel": "anger", "amount": 20, "blame": ["ruler", "nobody"] },
+        "friend": { "feel": "anger", "amount": 10, "blame": ["ruler", "nobody"] },
+        "town": { "feel": "fear", "amount": 4, "blame": [] }
+      }
+    },
+    {
+      "kind": "Justice", "tone": -1,
+      "reach": {
+        "subject": { "feel": "shame", "amount": 130, "blame": ["myself", "ruler", "person"] },
+        "other": { "feel": "anger", "amount": 40, "blame": ["person"] },
+        "household": { "feel": "shame", "amount": 70, "blame": ["myself", "ruler", "person"] },
+        "kin": { "feel": "shame", "amount": 30, "blame": ["myself", "ruler", "person"] },
+        "rival": { "feel": "joy", "amount": 30, "blame": [] }
+      }
+    },
+    {
+      "kind": "Rumor", "subject": "last",
+      "reach": {
+        "subject": { "feel": "shame", "amount": 80, "blame": ["person", "myself"] },
+        "other": { "feel": "anger", "amount": 40, "blame": ["person"] },
+        "household": { "feel": "shame", "amount": 40, "blame": ["person", "myself"] }
+      }
+    },
+    {
+      "kind": "Career", "tone": 1, "thanks": true,
+      "reach": {
+        "subject": { "feel": "joy", "amount": 110, "blame": ["myself", "nobody"] },
+        "household": { "feel": "joy", "amount": 50, "blame": ["myself", "nobody"] },
+        "kin": { "feel": "joy", "amount": 20, "blame": ["myself", "nobody"] },
+        "friend": { "feel": "joy", "amount": 10, "blame": ["myself", "nobody"] },
+        "rival": { "feel": "envy", "amount": 40, "blame": [] }
+      }
+    },
+    {
+      "kind": "Career", "tone": -1,
+      "reach": {
+        "subject": { "feel": "shame", "amount": 120, "blame": ["myself", "person", "ruler"] },
+        "household": { "feel": "shame", "amount": 50, "blame": ["myself", "person", "ruler"] },
+        "kin": { "feel": "shame", "amount": 15, "blame": ["myself", "person", "ruler"] },
+        "rival": { "feel": "joy", "amount": 30, "blame": [] }
+      }
+    },
+    {
+      "kind": "Bond", "tone": 1, "subject": "each", "thanks": true,
+      "reach": {
+        "subject": { "feel": "joy", "amount": 40, "blame": ["person"] }
+      }
+    },
+    {
+      "kind": "Bond", "tone": -1, "subject": "each",
+      "reach": {
+        "subject": { "feel": "anger", "amount": 40, "blame": ["person"] }
+      }
+    },
+    {
+      "kind": "Flood", "tone": -1,
+      "reach": {
+        "town": { "feel": "fear", "amount": 60, "blame": ["god", "ruler", "nobody"] }
+      }
+    },
+    {
+      "kind": "Fire", "tone": -1,
+      "reach": {
+        "town": { "feel": "fear", "amount": 60, "blame": ["god", "ruler", "nobody"] }
+      }
+    },
+    {
+      "kind": "Volcano", "tone": -1,
+      "reach": {
+        "town": { "feel": "fear", "amount": 60, "blame": ["god", "ruler", "nobody"] }
+      }
+    },
+    {
+      "kind": "Epidemic", "tone": -1,
+      "reach": {
+        "town": { "feel": "fear", "amount": 60, "blame": ["god", "ruler", "nobody"] }
+      }
+    },
+    {
+      "kind": "Relief", "thanks": true,
+      "reach": {
+        "town": { "feel": "gratitude", "amount": 40, "blame": ["ruler", "god"] }
+      }
+    },
+    {
+      "kind": "Rations", "thanks": true,
+      "reach": {
+        "town": { "feel": "gratitude", "amount": 40, "blame": ["ruler", "god"] }
+      }
+    },
+    {
+      "kind": "Granary", "thanks": true,
+      "reach": {
+        "town": { "feel": "gratitude", "amount": 40, "blame": ["ruler", "god"] }
+      }
+    },
+    {
+      "kind": "Levy",
+      "reach": {
+        "town": { "feel": "anger", "amount": 15, "blame": ["ruler"] }
+      }
+    },
+    {
+      "kind": "Funeral", "subject": "each",
+      "reach": {
+        "subject": { "ease": { "feel": "grief", "amount": 60 } }
+      }
+    }
+  ],
+  "memory": {
+    "keepFrom": 40, "most": 12, "fadeWeeks": 8, "formativeBefore": 13, "formativeFrom": 100,
+    "againPercent": 50, "woundFrom": 150, "woundPercent": 50, "opinionPer": 8
+  },
+  "bends": {
+    "proudFrom": 160,
+    "hardenedAfter": 3,
+    "rows": [
+      { "feel": ["grief"], "blame": ["nobody"], "bend": { "resilience": 16 } },
+      { "feel": ["grief", "fear"], "blame": ["god"], "bend": { "devotion": 3 } },
+      { "feel": ["anger"], "blame": ["god"], "bend": { "doubt": 5, "devotion": -3 } },
+      { "feel": ["anger"], "blame": ["ruler"], "bend": { "trust": -5, "belonging": -9, "courage": 5 } },
+      { "feel": ["anger"], "blame": ["person"], "bend": { "trust": -3, "pride": 7, "empathy": -7 } },
+      { "feel": ["guilt"], "bend": { "selfEsteem": -3, "pride": -6 } },
+      { "feel": ["guilt"], "kind": "Crime", "bend": { "honour": 22 } },
+      { "feel": ["shame"], "bend": { "selfEsteem": -8, "pride": -9, "ambition": -12 }, "proud": { "share": 50, "bend": { "ambition": 20 } } },
+      { "feel": ["fear"], "bend": { "courage": -8 }, "hardened": { "courage": 23 } },
+      { "feel": ["joy"], "blame": ["myself"], "bend": { "selfEsteem": 20, "pride": 8 } },
+      { "feel": ["joy"], "blame": ["myself"], "who": ["subject"], "bend": { "ambition": 22 } },
+      { "feel": ["joy", "hope"], "blame": ["god"], "bend": { "doubt": -10 } },
+      { "feel": ["gratitude"], "blame": ["person"], "bend": { "trust": 4, "empathy": 1 } },
+      { "feel": ["gratitude"], "blame": ["ruler"], "bend": { "trust": 23 } },
+      { "feel": ["gratitude"], "blame": ["god"], "bend": { "devotion": 4, "doubt": -2 } },
+      { "kind": "Illness", "bend": { "resilience": -20 } },
+      { "kind": "Illness", "who": ["subject", "household"], "bend": { "discipline": -9 } },
+      { "kind": "Recovery", "who": ["subject"], "bend": { "courage": 23 } },
+      { "kind": "Marriage", "bend": { "belonging": 11 } },
+      { "kind": "Marriage", "who": ["subject"], "bend": { "trust": 14 } },
+      { "kind": "Birth", "bend": { "belonging": 11, "empathy": 14 } },
+      { "feel": ["joy"], "kind": "Career", "who": ["subject"], "bend": { "discipline": 22 } },
+      { "feel": ["shame"], "kind": "Career", "who": ["subject"], "bend": { "discipline": -20 } },
+      { "feel": ["shame"], "kind": "Justice", "who": ["subject"], "bend": { "honour": -20 } },
+      { "feel": ["shame"], "kind": "Rumor", "who": ["subject"], "bend": { "belonging": -5 } },
+      { "kind": "Hunger", "before": 13, "bend": { "trust": -4 } },
+      { "kind": "Hunger", "who": ["subject", "household"], "before": 13, "bend": { "discipline": 14, "ambition": 8 } },
+      { "feel": ["grief"], "before": 13, "bend": { "discipline": -6 } }
+    ]
+  },
+  "marked": {
+    "from": 40,
+    "words": {
+      "ambition": { "more": ["más ambicioso", "más ambiciosa"], "less": ["menos ambicioso", "menos ambiciosa"] },
+      "selfEsteem": { "more": ["más seguro de sí", "más segura de sí"], "less": ["más inseguro", "más insegura"] },
+      "discipline": { "more": ["más disciplinado", "más disciplinada"], "less": ["menos disciplinado", "menos disciplinada"] },
+      "empathy": { "more": ["más compasivo", "más compasiva"], "less": ["menos compasivo", "menos compasiva"] },
+      "pride": { "more": ["más orgulloso", "más orgullosa"], "less": ["más humilde", "más humilde"] },
+      "trust": { "more": ["más confiado", "más confiada"], "less": ["más desconfiado", "más desconfiada"] },
+      "courage": { "more": ["más valiente", "más valiente"], "less": ["más temeroso", "más temerosa"] },
+      "devotion": { "more": ["más devoto", "más devota"], "less": ["menos devoto", "menos devota"] },
+      "doubt": { "more": ["más descreído", "más descreída"], "less": ["menos descreído", "menos descreída"] },
+      "resilience": { "more": ["más entero ante los golpes", "más entera ante los golpes"], "less": ["más frágil", "más frágil"] },
+      "belonging": { "more": ["más apegado a los suyos", "más apegada a los suyos"], "less": ["más despegado de los suyos", "más despegada de los suyos"] },
+      "honour": { "more": ["más honrado", "más honrada"], "less": ["menos honrado", "menos honrada"] }
+    }
+  },
+  "stress": {
+    "fadePerWeek": { "joy": 12, "grief": 3, "fear": 8, "anger": 5, "shame": 4, "guilt": 4, "envy": 3, "hope": 6, "gratitude": 5, "loneliness": 4 },
+    "comfort": { "devotion": 160, "fade": { "grief": 2, "fear": 2 } },
+    "lonely": { "fromAge": 18, "friend": 30, "perWeek": 6 },
+    "burdens": { "feel": ["grief", "fear", "anger", "shame", "guilt", "loneliness"], "per": 24 },
+    "reliefs": { "feel": ["joy", "hope", "gratitude"], "per": 16, "always": 8 },
+    "rest": { "activities": ["rest", "socialize"], "prayFrom": 128, "amount": 12 },
+    "copeFrom": 300,
+    "tiltPer": 64,
+    "tilts": {
+      "joy": { "socialize": 4, "spend": 3 },
+      "grief": { "rest": 6, "pray": 4, "work": -4, "socialize": -3 },
+      "fear": { "thrift": 6, "spend": -5 },
+      "anger": { "quarrel": 8, "help": -4 },
+      "shame": { "socialize": -6, "work": 2 },
+      "guilt": { "help": 6, "pray": 4 },
+      "envy": { "work": 3, "quarrel": 3, "help": -3 },
+      "hope": { "work": 4, "study": 4 },
+      "gratitude": { "help": 6 },
+      "loneliness": { "socialize": 8 }
+    },
+    "coping": {
+      "pray": { "pull": { "devotion": 100 }, "tilt": { "pray": 10 } },
+      "work": { "pull": { "discipline": 100 }, "tilt": { "work": 10 } },
+      "idle": { "base": 255, "pull": { "discipline": -100 }, "tilt": { "loaf": 10 } },
+      "withdraw": { "base": 255, "pull": { "belonging": -100 }, "tilt": { "rest": 6, "socialize": -8 } },
+      "quarrel": { "pull": { "pride": 100, "anger": 50, "empathy": -50 }, "tilt": { "quarrel": 10 } },
+      "lean": { "pull": { "belonging": 100, "trust": 50, "pride": -50 }, "tilt": { "socialize": 10 } }
+    }
+  },
+  "crises": {
+    "fromAge": 13, "base": 500, "perResilience": 2, "quietDays": 672, "collapseWeeks": 12,
+    "kinds": {
+      "lossOfFaith": { "from": { "devotion": 150, "doubt": 150 }, "bend": { "devotion": -60, "doubt": 40 }, "text": "{nombre} perdió la fe." },
+      "turnToGod": { "from": { "devotion": 110 }, "bend": { "devotion": 50, "doubt": -20 }, "text": "{nombre} se volvió hacia Dios." },
+      "vow": { "from": { "pride": 150 }, "bend": {}, "text": "{nombre} juró no perdonar a {otro}." },
+      "secondWind": { "from": { "resilience": 170 }, "bend": { "resilience": 15, "courage": 10 }, "text": "{nombre} salió más fuerte." },
+      "collapse": { "from": {}, "bend": { "selfEsteem": -15 }, "text": "{nombre} se vino abajo." }
+    }
+  },
+  "view": {
+    "feelFrom": 40, "most": 4, "load": [300, 500], "traitFrom": 40, "changeFrom": 20, "pullFrom": 150, "rememberFrom": 4,
+    "pulls": [["devotion", "doubt"], ["pride", "shame"], ["anger", "fear"], ["hope", "grief"], ["guilt", "pride"]],
+    "strengths": [[0, "leve"], [90, "fuerte"], [180, "enorme"]],
+    "loads": ["ligera", "media", "alta"],
+    "coping": {
+      "pray": "rezando", "work": "trabajando de más", "idle": "holgazaneando",
+      "withdraw": "encerrándose en casa", "quarrel": "peleando con los demás", "lean": "apoyándose en los suyos"
+    },
+    "crises": {
+      "collapse": "derrumbe", "turnToGod": "vuelta a Dios", "lossOfFaith": "pérdida de la fe",
+      "vow": "juramento de no perdonar", "secondWind": "salir más fuerte"
+    },
+    "traits": {
+      "ambition": { "high": ["ambicioso", "ambiciosa"], "low": ["conformista", "conformista"] },
+      "selfEsteem": { "high": ["seguro de sí", "segura de sí"], "low": ["inseguro", "insegura"] },
+      "discipline": { "high": ["disciplinado", "disciplinada"], "low": ["descuidado", "descuidada"] },
+      "empathy": { "high": ["compasivo", "compasiva"], "low": ["duro con los demás", "dura con los demás"] },
+      "pride": { "high": ["orgulloso", "orgullosa"], "low": ["humilde", "humilde"] },
+      "trust": { "high": ["confiado", "confiada"], "low": ["desconfiado", "desconfiada"] },
+      "courage": { "high": ["valiente", "valiente"], "low": ["temeroso", "temerosa"] },
+      "devotion": { "high": ["devoto", "devota"], "low": ["poco devoto", "poco devota"] },
+      "doubt": { "high": ["con muchas dudas", "con muchas dudas"], "low": ["sin dudas", "sin dudas"] },
+      "resilience": { "high": ["entero ante los golpes", "entera ante los golpes"], "low": ["frágil", "frágil"] },
+      "belonging": { "high": ["apegado a los suyos", "apegada a los suyos"], "low": ["despegado de los suyos", "despegada de los suyos"] },
+      "honour": { "high": ["honrado", "honrada"], "low": ["poco honrado", "poco honrada"] }
+    },
+    "blamed": {
+      "anger": { "person": "contra {nombre}", "ruler": "contra quien gobierna", "group": "contra los suyos", "god": "contra Dios" },
+      "gratitude": { "person": "hacia {nombre}", "ruler": "hacia quien gobierna", "god": "hacia Dios" },
+      "fear": { "god": "a Dios" }
+    },
+    "about": {
+      "Death": { "own": "por {nombre}", "other": "por {nombre}", "fact": "por la muerte de {nombre}" },
+      "Birth": { "own": "por el nacimiento de {otro}", "other": "por el nacimiento de {otro}" },
+      "Marriage": { "own": "por su boda con {nombre}", "other": "por la boda de {nombre} y {otro}" },
+      "Hunger": { "own": "por el hambre", "other": "por el hambre de {nombre}" },
+      "Illness": { "own": "por su enfermedad", "other": "por la enfermedad de {nombre}" },
+      "Recovery": { "own": "por haber sanado", "other": "por la salud de {nombre}" },
+      "Crime": { "own": "por un robo", "other": "por un robo", "fault": "por haber robado a {nombre}", "unseen": "Un robo en casa de los suyos", "foiled": { "own": "por un intento de robo", "fault": "por haber intentado robar a {nombre}" } },
+      "Justice": { "own": "por su castigo", "other": "por el castigo de {nombre}" },
+      "Rumor": { "own": "por lo que se dice en la calle", "other": "por lo que se dice de {otro}" },
+      "Career": { "own": "por su oficio", "other": "por el oficio de {nombre}" },
+      "Bond": { "own": "por su amistad con {nombre}", "other": "por {nombre} y {otro}" },
+      "Flood": { "own": "por la crecida" },
+      "Fire": { "own": "por el incendio" },
+      "Volcano": { "own": "por la erupción" },
+      "Epidemic": { "own": "por la epidemia" },
+      "Relief": { "own": "por el socorro" },
+      "Rations": { "own": "por las raciones" },
+      "Granary": { "own": "por el pan del pósito" },
+      "Levy": { "own": "por el gravamen" }
+    },
+    "lines": {
+      "now": "Ahora: {texto}.", "calm": "en calma",
+      "load": "Carga: {texto}.", "coping": "{carga}; lo lleva {texto}",
+      "character": "Carácter: {texto}.", "plain": "sin nada que destaque",
+      "change": "Ha cambiado: {texto}.", "since": "{texto}, desde «{suceso}» (año {año})",
+      "pull": "Se debate entre {uno} y {otro}; puede más: {gana}.",
+      "memory": "Recuerda: «{suceso}» (año {año}).", "forLife": "Recuerda: «{suceso}» (año {año}, no se borra).",
+      "early": "Le marcó sin que lo recuerde: «{suceso}» (año {año}).", "again": "{año}, y algo así otra vez en el año {luego}",
+      "why": "{texto}, {motivo}"
+    }
+  }
+}
