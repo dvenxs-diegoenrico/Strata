@@ -656,6 +656,8 @@ fn a_bank_that_cannot_pay_a_withdrawal_suffers_a_run() {
     let (first, second) = pair(&campaign);
     campaign.homes[first].coins = 300_000;
     campaign.homes[second].coins = 100_000;
+    // `needy` empties the treasury further down: empty it before counting the island's coin.
+    campaign.treasury[0] = 0;
     let total = campaign.total_coins();
     banked(&mut campaign, first, 300_000);
     campaign.homes[second].coins -= 100_000;
@@ -671,8 +673,8 @@ fn a_bank_that_cannot_pay_a_withdrawal_suffers_a_run() {
     campaign.lending.bank_vault[0] -= 399_990;
     campaign.homes[debtor].coins += 399_990;
     lend(&mut campaign, debtor, Lender::Bank(0), 399_990, 400);
-    campaign.homes[debtor].coins = 0;
-    campaign.markets[0].firm += 399_990;
+    let spent = std::mem::take(&mut campaign.homes[debtor].coins);
+    campaign.markets[0].firm += spent;
     let unrest = campaign.unrest[0];
     // A saver in need asks for more than the 10 coins left.
     needy(&mut campaign, first);

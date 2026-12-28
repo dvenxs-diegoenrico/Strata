@@ -25,6 +25,74 @@ invierno y todo usa la paleta. `--laboratorio 0:3` captura la página con tres p
 
 **Pendiente.** Las imágenes de cada modo en el menú. No se ha probado en una tarjeta gráfica real, ni la ventana en vertical a la vista.
 
+## La necesidad entra en las partidas nuevas (2026-12-27)
+
+**Decisión de Diego** (2026-12-27): `necessity` pasa a estar activa en el juego (`CampaignOptions::GAME`) y en `all`. Las
+partidas guardadas antes conservan sus reglas: cada una lleva sus banderas, y las del formato antiguo no pueden llevarla.
+
+**La pregunta que quedaba: ¿se estudia menos?** No. Con las auditorías ya hechas (mismas semillas, con y sin la capa):
+
+| | 100 años, sin | con | 200 años, sin | con | original 100, sin | con |
+|---|---|---|---|---|---|---|
+| Alfabetización (‰, mediana) | 423 | 486 | 999 | 1000 | 358 | 353 |
+| Técnicas ganadas (mediana) | 120 | 130 | 199 | 205 | 121 | 123 |
+| Islas en la era de internet o más allá | 16 de 50 | 28 de 50 | 24 de 24 | 24 de 24 | 5 de 24 | 8 de 24 |
+| Guerras (mediana) | 7,5 | 6 | 8,5 | 6,5 | 7 | 6,5 |
+| Destituciones (mediana) | 6 | 4 | 8 | 5 | 8 | 6,5 |
+| Emigrantes (mediana) | 126 | 104 | 150 | 139 | 136 | 133 |
+
+Quien deja de descansar o de pasear cuando su casa pasa hambre no es quien estaba estudiando; y con menos muertos hay más
+gente que aprende. El resto de las cifras está en la entrada de la capa, más abajo.
+
+**Línea base nueva.** `all` incluye ya la necesidad: las auditorías `docs/audit/game_map_necessity_{100y,200y}_2026-12-27.*`
+son desde hoy la línea base de las reglas del juego (mapa del juego; el original, `original_necessity_100y`).
+
+**Pruebas.** Las de `necessity` comparan ahora el juego con la capa apagada. Ocho pruebas daban por fijo lo que la capa
+mueve; cada una, por su motivo:
+- **Tamaño de las partidas** (`length.rs`, `save_format.rs`): toda partida nueva lleva la segunda palabra de banderas, cuatro
+  octetos más. `save_format` comprueba además que el bit 31 solo, sin esa palabra, se rechaza, y una bandera desconocida en
+  la segunda palabra también.
+- **Una pareja rechazada no vuelve** (`moments.rs`): la prueba dejaba sin contestar las tentaciones de hurto. Con una
+  esperando, llegó una propuesta, la resolvió el carácter y la persona se casó: es lo que la capa `choices` dice que pasa
+  con lo que no se contesta. La prueba contesta ahora todo lo que se le pregunta. No toqué la capa; lo anoto por si su
+  sesión prefiere que una propuesta espere detrás de otra carta.
+- **Un pueblo bien abastecido no ve subir el precio** (`price_signal.rs`, capa fuera del juego): con la necesidad una isla
+  tiene un mes con 204 días de grano de media y una semana por debajo de los 180 de la cotización; el margen de 200 días de
+  la prueba no lo cubre. La prueba se mide en sus cuatro islas de antes (`necessity: false`). El margen es estrecho: queda
+  dicho.
+- **Historias y noticias** (`story_lives.rs`, `panels/lab/news.rs`): buscan en islas concretas una sangre en varios tronos y
+  un alzamiento en doce años; con menos destituciones y alzamientos no aparecen en esas islas. Se miden en las islas en
+  que se escribieron (`necessity: false`).
+- **Corrida bancaria** (prueba mía de `credit`): la prueba tiraba las monedas sueltas del deudor; corregida.
+- **Las siete eras del juego** (`apps/bevy/tests/era_crossing.rs`): pasa a la semilla 32, como pide su propia cabecera cada
+  vez que una regla nueva escribe otras historias. Busqué entre 48 islas las que cruzan las siete eras sin perder ninguna y
+  con cinco años o más entre una y otra: siete lo hacen (11, 16, 29, 32, 33, 34, 35); la 32 es la de saltos más anchos
+  (años 17, 76, 99, 120, 135 y 152).
+
+- **Una escena cabe junto al panel** (`apps/bevy/src/seats`, de otra sesión): no era la prueba. En la escena del campo el
+  tercer compañero de faena quedaba bajo el panel en una ventana de 1920 (0,54 de ancho contra un límite de 0,533). En la
+  isla de antes la persona seguida tenía menos de tres compañeros y ese sitio no se miraba. Lo moví dos centésimas hacia
+  dentro (`seats/life/days.rs`); las 17 pruebas de las escenas pasan.
+
+- **Todos y sus nombres ante el ojo** (`apps/bevy/src/seats/rule`, la vista de Gobierno, llegada a `main` mientras se
+  comprobaba esto): en el concejo, el rótulo de un grupo se ponía bajo su última fila; con un «pueblo» que pesa el 58 % y
+  llena cuatro filas caía 2,6 píxeles en el margen de abajo. Tiene ahora un tope (`hall.rs`).
+
+- **Manos y cargos** (`hands`, `posts`, llegadas a `main` mientras tanto): `tests/hands.rs` contaba los octetos de una
+  partida sin segunda palabra; ahora esa partida es la del juego sin necesidad, y la de `hands` lleva las dos banderas. Dos
+  pruebas se miden en la isla en que se escribieron (`necessity: false`): en una, con la necesidad, un pueblo de la
+  semilla 1 sigue sin nadie al cargo de las obras al cabo de un año (**queda para la capa de cargos mirarlo**); en la otra,
+  la persona que la prueba elige concediendo la carta en una copia un día antes no está entre las que la carta mueve.
+
+**Comprobado**, ya con `main` de hoy fusionado: pruebas de la simulación (99 ejecutables) y del juego
+(`cargo test -p strata-bevy`), todas en verde.
+
+**Un fallo mío, encontrado leyendo el informe.** `strata-report --juego` copia las opciones del juego una a una y no
+copiaba `necessity` (ni `credit` ni `choices`, apagadas en el juego): el informe «del juego» seguía dando la isla de antes,
+con las mismas cifras. Corregido; y al fusionar `main` esa lista escrita a mano desapareció (las reglas cortas de
+`strata/reglas-sin-listas` la sacan de `LAYERS`), así que no puede volver a pasar. Semilla 42, 100 años, antes y ahora: 2 791 → 2 946 habitantes, 4 001 → 3 779 muertes,
+15 → 5 motines, Gini 554 → 517. Solo quedan sin copiar `land` y `offices`, que el juego no usa.
+
 ## Los ascensos los deciden personas (capa `promotions`, segunda palabra de banderas, bit 6) (2026-12-27, rama `claude/hopeful-bell-mecdvz`)
 
 **Por qué.** Una plaza libre se la llevaba quien más habilidad tenía, y ya está. Estudiar apenas se notaba, y lo que pensaran los

@@ -208,7 +208,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - Necessity (`campaign/necessity.rs`, `data/world/necessity.json`, option `necessity`, second flag word, bit 0; the first word sets bit 31): when a
   person chooses the week's activity, the hunger they feel is the worst in their household, not only their own
   (`felt_hunger`), so an adult no longer rests while the children starve. Nothing else reads that value. No dice, no coin
-  moved. **Off in the game and out of `all`** until the user decides (PROGRESS, 2026-12-27: it cuts hunger deaths by a quarter).
+  moved. **On in the game and in `all`** since 2026-12-27, by the user's decision (PROGRESS: it cuts hunger deaths by a quarter).
 - Hands and posts (`campaign/hands.rs`, `campaign/posts.rs`, `campaign/govern_ai.rs`, `data/world/{hands,posts,govern}.json`, options
   `hands` and `posts`, bits 1 and 2 of the second flag word, command tags 213-216, events `Politics` and `Ecology`; `posts` needs `hands`, which
   needs the state): a town's workers are shared, in permille, among fields, sea, woods, works and watch (`Campaign::shares`; the default
