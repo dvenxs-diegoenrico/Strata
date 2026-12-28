@@ -33,12 +33,27 @@ pub const MODELS: &[Model] = &[
     Model {
         id: "disaster_lava_vent",
         nombre: "Boca de lava",
-        build: lava_vent,
+        build: |b| vent(b, true),
+    },
+    Model {
+        id: "disaster_cold_vent",
+        nombre: "Boca de lava apagada",
+        build: |b| vent(b, false),
     },
     Model {
         id: "disaster_smoke",
         nombre: "Columna de humo",
         build: smoke_column,
+    },
+    Model {
+        id: "disaster_flames",
+        nombre: "Llamas de un tejado",
+        build: flames,
+    },
+    Model {
+        id: "disaster_smoulder",
+        nombre: "Rescoldo",
+        build: smoulder,
     },
     Model {
         id: "disaster_drought_field",
@@ -230,6 +245,39 @@ fn fire_house(b: &mut Builder) {
     smoke(b, [-0.02, HOUSE[1] + ROOF_RISE + 0.02, -0.03], 4, 1.0);
 }
 
+/// The fire on the roof of a house and at its front, and its smoke, with no house under them:
+/// they are set over the house of any era while it burns.
+fn flames(b: &mut Builder) {
+    let ridge = HOUSE[1] + ROOF_RISE * 0.5;
+    for (n, (x, y, z, size)) in [
+        (-0.075, ridge - 0.02, 0.015, 1.5),
+        (-0.02, ridge + 0.005, -0.02, 2.0),
+        (0.045, ridge, 0.02, 1.7),
+        (0.09, ridge - 0.025, -0.03, 1.2),
+        (0.01, HOUSE[1] - 0.015, 0.075, 1.1),
+        (-0.055, 0.05, HOUSE[2] / 2.0 + 0.008, 0.8),
+        (0.055, 0.07, HOUSE[2] / 2.0 + 0.008, 0.7),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        flame(b, [x, y, z], size, n as f32 * 0.29);
+    }
+    // A burning beam that has come down in front of the door.
+    let ember = b.color("lava_hot");
+    let foot = HOUSE[2] / 2.0 + 0.05;
+    b.block([-0.05, 0.0, foot], 0.5, [0.07, 0.012, 0.014], ember, None);
+    smoke(b, [0.0, ridge + 0.05, -0.02], 6, 1.5);
+}
+
+/// What is left of a fire, days after: a thread of smoke out of the embers.
+fn smoulder(b: &mut Builder) {
+    let ash = b.color("soft_black");
+    b.prism([0.0; 3], 0.045, 0.004, 7, ash, ash, 0.3);
+    smoke(b, [-0.02, 0.02, 0.0], 5, 0.55);
+    smoke(b, [0.06, 0.015, -0.03], 3, 0.35);
+}
+
 fn burnt_house(b: &mut Builder) {
     let (char_dark, char_mid, ash) = (
         b.color("soft_black"),
@@ -346,48 +394,150 @@ fn ash_house(b: &mut Builder) {
     b.cone([0.12, 0.0, -0.06], 0.045, 0.05 * fall, 6, ash_dark, 0.3);
 }
 
-fn lava_vent(b: &mut Builder) {
-    let (rock, crust, lava) = (
-        b.color("rock_dark"),
-        b.color("lava_dark"),
-        b.color("lava_hot"),
-    );
-    // A low cone of rock, cut open at the top, with the melt showing.
-    b.prism([0.0; 3], 0.17, 0.035, 8, rock, rock, 0.0);
-    b.prism([0.0, 0.035, 0.0], 0.125, 0.04, 8, rock, crust, 0.2);
-    b.prism([0.0, 0.075, 0.0], 0.08, 0.035, 8, crust, lava, 0.4);
-    // A tongue of lava runs down the front; it creeps forward and draws back as the melt surges,
-    // and it cools to crust at its edges.
-    let tongue = Frame::at([0.0, 0.0, 0.0], 1.0, std::f32::consts::FRAC_PI_2, 0.0);
-    let reach = 0.2 + 0.012 * b.wave(0.0);
-    let flow = [
-        (-0.03, 0.06),
-        (0.03, 0.06),
-        (0.05, reach),
-        (-0.04, reach + 0.01),
+/// A mouth of the volcano: a ragged cone open at the top, with the melt in it and running down
+/// three gullies while it erupts. The same cone goes cold and black under its own ash.
+fn vent(b: &mut Builder, hot: bool) {
+    const SIDES: usize = 16;
+    // How wide and how high the cone is, from the foot to the rim and down to the pool.
+    const RINGS: [(f32, f32); 6] = [
+        (0.27, 0.0),
+        (0.2, 0.052),
+        (0.145, 0.118),
+        (0.1, 0.182),
+        (0.078, 0.186),
+        (0.05, 0.146),
     ];
-    extrude(b, &tongue, &flow, -0.05, -0.012, lava);
-    let cooled = [(-0.055, 0.17), (0.065, 0.17), (0.075, 0.235), (-0.06, 0.24)];
-    extrude(b, &tongue, &cooled, -0.03, -0.006, crust);
-    flame(b, [0.03, 0.11, -0.01], 0.8, 0.2);
-    let boulder = b.color("rock_mid");
-    b.prism([-0.13, 0.0, 0.11], 0.03, 0.035, 5, boulder, boulder, 0.7);
-    b.prism([0.14, 0.0, 0.05], 0.022, 0.025, 5, boulder, boulder, 0.2);
-    // The vent throws gobs of melt that rise and fall back, and smokes.
-    for (n, (x, z)) in [(-0.03, 0.02), (0.04, -0.03), (0.0, 0.05)]
+    // The gullies: the widest at the front, where the lava reaches the ground.
+    const GULLIES: [usize; 3] = [4, 9, 14];
+    let (dark, mid, crust, ash) = (
+        b.color("rock_dark"),
+        b.color("ash_mid"),
+        b.color("ash_dark"),
+        b.color("rock_mid"),
+    );
+    let (lava, heart, cooled) = (
+        b.color(if hot { "lava_hot" } else { "soft_black" }),
+        b.color(if hot { "pale_gold" } else { "soft_black" }),
+        b.color(if hot { "lava_dark" } else { "ash_dark" }),
+    );
+    // The rock is rough: each corner of the cone sits a little off its ring, always the same.
+    let rough = |ring: usize, side: usize| {
+        let h = (ring * 31 + (side % SIDES) * 17 + 5) as u32;
+        let h = h.wrapping_mul(0x9e37_79b1);
+        (h ^ (h >> 13)) % 101
+    };
+    let corner = |ring: usize, side: usize| {
+        let (r, y) = RINGS[ring];
+        let a = side as f32 * std::f32::consts::TAU / SIDES as f32;
+        let off = rough(ring, side) as f32 / 50.0 - 1.0;
+        let (r, y) = match ring {
+            0 => (r * (1.0 + 0.07 * off), 0.0),
+            5 => (r, y),
+            _ => (r * (1.0 + 0.08 * off), y + 0.013 * off),
+        };
+        [r * a.cos(), y, r * a.sin()]
+    };
+    let middle = |ring: usize| [0.0, RINGS[ring].1 - 0.06, 0.0];
+    for ring in 0..RINGS.len() - 1 {
+        for side in 0..SIDES {
+            let quad = [
+                corner(ring, side),
+                corner(ring, side + 1),
+                corner(ring + 1, side + 1),
+                corner(ring + 1, side),
+            ];
+            let color = match (ring, rough(ring + 7, side)) {
+                (4, _) => cooled,
+                (3, _) if hot => cooled,
+                // Its own ash lies on the shoulders.
+                (2 | 3, 0..=45) => ash,
+                (_, 0..=38) => mid,
+                (_, 39..=62) => crust,
+                _ => dark,
+            };
+            // The inside of the crater looks in, the rest out.
+            let within = if ring == 4 {
+                [quad[0][0] * 1.6, 0.1, quad[0][2] * 1.6]
+            } else {
+                middle(ring)
+            };
+            b.face(&quad[..3], color, within);
+            b.face(&[quad[0], quad[2], quad[3]], color, within);
+        }
+    }
+    let pool: Vec<Point> = (0..SIDES).map(|side| corner(5, side)).collect();
+    b.face(&pool, lava, [0.0; 3]);
+    let core: Vec<Point> = pool
+        .iter()
+        .map(|p| [p[0] * 0.55, p[1] + 0.002, p[2] * 0.55])
+        .collect();
+    b.face(&core, heart, [0.0; 3]);
+    // The lava runs down in lengths that follow one another: the bright ones move down the slope.
+    let beat = (b.phase() * 6.0) as usize;
+    for (n, side) in GULLIES.into_iter().enumerate() {
+        // The side ones stop halfway.
+        let last = if n == 0 { 0 } else { 1 };
+        let across = |ring: usize, t: f32| {
+            let (p, q) = (corner(ring, side), corner(ring, side + 1));
+            [0, 1, 2].map(|k| p[k] + (q[k] - p[k]) * t)
+        };
+        let mut length = 0;
+        for ring in (last..3).rev() {
+            for part in 0..3 {
+                let (t0, t1) = (part as f32 / 3.0, (part + 1) as f32 / 3.0);
+                let at = |across_at: f32, down: f32| {
+                    let (top, foot) = (across(ring + 1, across_at), across(ring, across_at));
+                    let p = [0, 1, 2].map(|k| top[k] + (foot[k] - top[k]) * down);
+                    let out = 1.0 + 0.012 / p[0].hypot(p[2]).max(0.05);
+                    [p[0] * out, p[1] + 0.006, p[2] * out]
+                };
+                let color = match (length + 6 - beat) % 3 {
+                    0 => heart,
+                    1 => lava,
+                    _ if hot => lava,
+                    _ => cooled,
+                };
+                let quad = [at(0.18, t0), at(0.82, t0), at(0.82, t1), at(0.18, t1)];
+                b.face(&quad, color, middle(ring));
+                let edge = [at(0.02, t0), at(0.18, t0), at(0.18, t1), at(0.02, t1)];
+                b.face(&edge, cooled, middle(ring));
+                let edge = [at(0.82, t0), at(0.98, t0), at(0.98, t1), at(0.82, t1)];
+                b.face(&edge, cooled, middle(ring));
+                length += 1;
+            }
+        }
+    }
+    // Where the front one reaches the ground it spreads, and creeps on and back with the surge.
+    let a = (GULLIES[0] as f32 + 0.5) * std::f32::consts::TAU / SIDES as f32;
+    let creep = 0.33 + 0.012 * b.wave(0.0);
+    for (reach, wide, tall, color) in [
+        (creep, 0.115, 0.012, cooled),
+        (creep - 0.022, 0.075, 0.017, lava),
+        (creep - 0.045, 0.036, 0.021, heart),
+    ] {
+        let (from, to) = (0.24, reach);
+        let (s, c) = a.sin_cos();
+        let middle = (from + to) / 2.0;
+        let turn = std::f32::consts::FRAC_PI_2 - a;
+        let size = [wide, tall, to - from];
+        b.block([middle * c, 0.0, middle * s], turn, size, color, None);
+    }
+    if !hot {
+        smoke(b, [0.0, 0.15, 0.0], 4, 0.4);
+        return;
+    }
+    flame(b, [0.02, 0.15, -0.01], 0.9, 0.2);
+    flame(b, [-0.025, 0.15, 0.015], 0.7, 0.6);
+    // It throws gobs of melt that rise and fall back, and smokes.
+    for (n, (x, z)) in [(-0.03, 0.02), (0.04, -0.03), (0.0, 0.05), (-0.04, -0.04)]
         .into_iter()
         .enumerate()
     {
-        let up = (b.wave(n as f32 * 0.31)).max(0.0);
-        b.block(
-            [x * (1.0 + up), 0.115 + 0.09 * up, z * (1.0 + up)],
-            n as f32,
-            [0.012, 0.012, 0.012],
-            lava,
-            Some(lava),
-        );
+        let up = b.wave(n as f32 * 0.27).max(0.0);
+        let at = [x * (1.0 + 1.6 * up), 0.16 + 0.12 * up, z * (1.0 + 1.6 * up)];
+        b.block(at, n as f32, [0.013, 0.013, 0.013], lava, Some(heart));
     }
-    smoke(b, [-0.02, 0.11, -0.02], 3, 0.6);
+    smoke(b, [-0.02, 0.19, -0.02], 3, 0.6);
 }
 
 fn smoke_column(b: &mut Builder) {

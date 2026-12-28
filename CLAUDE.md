@@ -52,6 +52,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `line.rs` does the same for a family (panel Linaje, `--panel linaje --escena ladera`): a hill with a step per generation, its
   living, houses, trades and graves. `rule.rs` does it for a town (panel Gobierno, `--panel gobierno --escena sala`): hall, street,
   stores and crises, read through `Reign`. `Act` names a scene of any of them; `Set::names` hangs names under people.
+  Disasters and war on the map: `blows.rs` reads what each house, field and wood suffered (never longer than the simulation says),
+  `kit/scorched.rs` burns or ashes any house, `havoc.rs` shows flames, the volcano, levies and risings, `march.rs` finds their way.
+  `--hasta incendio|volcan|guerra|alzamiento` makes a capture wait until it really happens.
   Start menu (`cover.rs`): beside the menu the island takes turns with a scene of each mode, drawn by `seats` and `lab`; `cover/cast.rs`
   picks who from the game in play or from a small sample island. `Cover::on` is None between two, so one gives the camera back before
   the next takes it. `--modo vida:3` previews one.
