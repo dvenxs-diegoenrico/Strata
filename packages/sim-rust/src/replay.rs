@@ -145,6 +145,9 @@ const DISMISS_TAG: u8 = 216;
 /// The same for the kinds after the first two: `person << 4 | kind << 1 | on` (213-216 are taken
 /// by the government of towns).
 const DELEGATE_WIDE_TAG: u8 = 217;
+/// Workshops (goods rules): `town << 3 | kind << 1 | open`, and brewing forbidden `town << 1 | on`.
+const WORKSHOP_TAG: u8 = 218;
+const BAN_TAG: u8 = 219;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
 pub const MAX_SAVE_BYTES: usize = format2::HEADER_BYTES + 8 + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
@@ -351,6 +354,19 @@ fn parts(world: &World) -> Parts {
                 ),
                 Input::ForceLabour { tick, town, on } => {
                     (*tick, FORCE_TAG, (*town as u32) << 1 | u32::from(*on))
+                }
+                Input::Workshop {
+                    tick,
+                    town,
+                    kind,
+                    open,
+                } => (
+                    *tick,
+                    WORKSHOP_TAG,
+                    (*town as u32) << 3 | (*kind as u32) << 1 | u32::from(*open),
+                ),
+                Input::BanBrewing { tick, town, on } => {
+                    (*tick, BAN_TAG, (*town as u32) << 1 | u32::from(*on))
                 }
                 Input::Name {
                     tick,

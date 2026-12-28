@@ -342,6 +342,18 @@ pub(crate) enum Input {
         town: usize,
         on: bool,
     },
+    /// Orders about workshops: open or close one, forbid brewing or allow it.
+    Workshop {
+        tick: u32,
+        town: usize,
+        kind: WorkshopKind,
+        open: bool,
+    },
+    BanBrewing {
+        tick: u32,
+        town: usize,
+        on: bool,
+    },
     /// A person put at the head of a post, or a post taken back.
     Name {
         tick: u32,

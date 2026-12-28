@@ -1,5 +1,5 @@
 //! Goods (`campaign/goods.rs`): what homes and towns learn to make, in their own time.
-use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind, GoodsStep};
+use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind, GoodsStep, WorkshopKind};
 use strata_sim::demo_world::{World, LONG_END_MONTH};
 use strata_sim::replay;
 
@@ -74,6 +74,18 @@ fn nobody_sells_anything_at_the_start() {
     }
 }
 
+/// Whether a piece of news is that of a town climbing or coming down a step.
+fn tells_a_step(text: &str) -> bool {
+    let rules = include_str!("../../../data/world/goods_rules.json");
+    let rules: serde_json::Value = serde_json::from_str(rules).unwrap();
+    let steps = rules["steps"].as_array().unwrap().iter();
+    let mut news = steps.flat_map(|step| [&step["rises"], &step["falls"]]);
+    news.any(|told| {
+        let parts = told.as_str().unwrap().split_once("{town}");
+        parts.is_some_and(|(before, after)| text.starts_with(before) && text.ends_with(after))
+    })
+}
+
 /// A century, checked each month; when each town first reached the workshops, by month.
 #[test]
 fn towns_reach_each_step_with_its_knowledge_and_in_their_own_time() {
@@ -120,9 +132,7 @@ fn towns_reach_each_step_with_its_knowledge_and_in_their_own_time() {
                 let campaign = world.campaign().unwrap();
                 let told: Vec<_> = campaign
                     .events()
-                    .filter(|e| {
-                        e.kind == EventKind::Goods && !e.text.starts_with("El primer horno")
-                    })
+                    .filter(|e| e.kind == EventKind::Goods && tells_a_step(&e.text))
                     .collect();
                 assert_eq!(told.len(), changes);
                 assert!(told.iter().all(|e| {
@@ -161,4 +171,35 @@ fn ovens_spread_slowly_and_no_coin_is_lost() {
             });
         }
     });
+}
+
+/// A game where every order that can be given is given, saved and loaded.
+#[test]
+fn orders_replay_to_the_same_world() {
+    let mut world = start(3, GOODS);
+    let mut given = [0; 4];
+    for month in 0..60 * YEAR / MONTH {
+        live(&mut world, MONTH);
+        for town in 0..world.town_count() {
+            for kind in WorkshopKind::ALL {
+                given[0] += u32::from(world.order_workshop(town, kind, true).is_ok());
+            }
+            let of = month as usize + town;
+            if of.is_multiple_of(60) {
+                let kind = WorkshopKind::ALL[of / 60 % 3];
+                given[1] += u32::from(world.order_workshop(town, kind, false).is_ok());
+            }
+            if of.is_multiple_of(36) {
+                given[2] += u32::from(world.ban_brewing(town, true).is_ok());
+            }
+            if of % 36 == 6 {
+                given[3] += u32::from(world.ban_brewing(town, false).is_ok());
+            }
+        }
+    }
+    assert!(given.iter().all(|&times| times > 0), "{given:?}");
+    let coins = world.campaign().unwrap().total_coins();
+    let loaded = replay::restore(&replay::encode(&world)).unwrap();
+    assert_eq!(replay::state_digest(&loaded), replay::state_digest(&world));
+    assert_eq!(loaded.campaign().unwrap().total_coins(), coins);
 }

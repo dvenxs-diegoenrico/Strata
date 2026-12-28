@@ -185,6 +185,19 @@ impl Campaign {
         self.markets[town].firm += paid;
     }
 
+    /// Nobody may brew here: the vat back to the market and the brewers to the fields.
+    pub(in super::super) fn rest_brewers(&mut self, town: usize) {
+        self.empty_vat(town);
+        let shops = &mut self.goods.shops;
+        let breweries = shops.open[town].iter_mut();
+        for shop in breweries.filter(|shop| shop.kind == WorkshopKind::Brewery) {
+            for id in shop.workers.drain(..) {
+                shops.staff.remove(&id);
+            }
+            shop.fresh = true;
+        }
+    }
+
     /// The grain in the vat goes back to the market, which returns what it was paid for it.
     pub(super) fn empty_vat(&mut self, town: usize) {
         let cellar = &mut self.goods.shops.beer[town];

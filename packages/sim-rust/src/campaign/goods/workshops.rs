@@ -7,7 +7,7 @@ pub(super) mod beer;
 pub(super) mod sites;
 pub(super) mod staff;
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 
 pub use beer::BeerTotals;
 pub use sites::Missing;
@@ -22,6 +22,8 @@ pub enum WorkshopKind {
 }
 
 impl WorkshopKind {
+    pub const ALL: [Self; 3] = [Self::Mill, Self::Bakery, Self::Brewery];
+
     pub fn name(self) -> &'static str {
         match self {
             Self::Mill => "molino",
@@ -155,7 +157,7 @@ pub struct ShopTotals {
 #[derive(Debug, Clone, Default)]
 pub(super) struct Shops {
     open: [Vec<Workshop>; MAX_TOWNS],
-    sites: Vec<Site>,
+    pub(super) sites: Vec<Site>,
     /// Who works in one, and how many days a week.
     pub(super) staff: BTreeMap<usize, (WorkshopKind, u32)>,
     /// The day from which a kind that closed may open again.
@@ -323,7 +325,8 @@ impl Campaign {
         shops.totals.closed[kind as usize] += 1;
         self.treasury[town] += shop.till;
         if kind == WorkshopKind::Bakery {
-            self.drop_mill_site(town);
+            // Nobody finishes a mill for an oven that is gone.
+            self.drop_site(town, WorkshopKind::Mill);
         }
         let text = rules()
             .workshops

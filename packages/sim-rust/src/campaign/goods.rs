@@ -12,6 +12,7 @@ mod houses;
 mod lending;
 mod making;
 mod neighbours;
+mod orders;
 #[cfg(test)]
 mod tests;
 mod workshops;
@@ -64,6 +65,7 @@ struct Rules {
     good_hand: neighbours::GoodHand,
     free_weeks: FreeWeeks,
     workshops: workshops::Workshops,
+    orders: orders::Orders,
 }
 
 fn parse(text: &str) -> Result<Rules, String> {
@@ -75,7 +77,7 @@ fn parse(text: &str) -> Result<Rules, String> {
     if !rules.things.valid() || !rules.making.valid() || !rules.baking.valid() {
         return Err("a thing takes days, and a month has turns".into());
     }
-    if !rules.good_hand.valid() || !rules.workshops.valid() {
+    if !rules.good_hand.valid() || !rules.workshops.valid() || !rules.orders.valid() {
         return Err("a good hand serves somebody, at a price".into());
     }
     let known = discoveries::technique_ids();
@@ -136,6 +138,7 @@ pub(super) struct Goods {
     neighbours: neighbours::Neighbours,
     /// Mills and ovens of the towns, and those being built.
     shops: workshops::Shops,
+    bans: orders::Bans,
 }
 
 impl Campaign {
@@ -167,6 +170,7 @@ impl Campaign {
                 self.goods.places[town] = Place::default();
             }
         }
+        self.rule_brewing(world);
         self.monthly_homes(world);
         self.monthly_shops(world);
         self.monthly_orders(world);

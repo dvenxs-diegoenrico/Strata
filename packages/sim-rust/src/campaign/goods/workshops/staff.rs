@@ -87,6 +87,7 @@ impl Campaign {
                 shop.kind != WorkshopKind::Bakery,
             )
         });
+        let banned = self.brewing_banned(town);
         for shop in &mut shops {
             // Those who came last month and a few more; whoever asks, in a new one.
             let more = shop.served * 11 / 10;
@@ -100,7 +101,9 @@ impl Campaign {
             };
             // A place is kept for the miller, or everybody would grind by hand.
             let kept = usize::from(shop.kind == WorkshopKind::Bakery && miller);
-            let need = if shop.closed_until > self.day {
+            let shut =
+                shop.closed_until > self.day || (banned && shop.kind == WorkshopKind::Brewery);
+            let need = if shut {
                 0
             } else {
                 (week.div_ceil(DAYS_PER_WEEK) as usize).min(room.saturating_sub(kept))

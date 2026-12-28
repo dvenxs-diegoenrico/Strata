@@ -14,12 +14,16 @@ pub(in super::super) struct Site {
     days: u32,
     day_pay: u64,
     began: u32,
+    /// The order it answers to, if somebody gave one.
+    order: Option<usize>,
 }
 
 /// What a town may still need to start a workshop, in the order it is looked at.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Missing {
     Knowledge,
+    /// Whoever rules forbids it.
+    Banned,
     /// It has one already, or is building it.
     Room,
     /// One closed not long ago.
@@ -34,8 +38,9 @@ pub enum Missing {
 }
 
 impl Missing {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Knowledge,
+        Self::Banned,
         Self::Room,
         Self::Time,
         Self::Oven,
@@ -61,14 +66,14 @@ const SITE_DAYS: [u32; 2] = [1, 4];
 
 impl Campaign {
     /// What a workshop costs today: days of a crew and a month of its wages.
-    pub(super) fn site_cost(&self, town: usize, kind: WorkshopKind) -> u64 {
+    pub(in super::super) fn site_cost(&self, town: usize, kind: WorkshopKind) -> u64 {
         let rule = rules().workshops.of(kind);
         let day = self.goods.homes.day_wage[town].max(1);
         day * u64::from(rule.gather_days + rule.build_days + DAYS_PER_MONTH)
     }
 
     /// Whether a town has, or is building, a workshop of a kind.
-    pub(super) fn has_shop(&self, town: usize, kind: WorkshopKind) -> bool {
+    pub(in super::super) fn has_shop(&self, town: usize, kind: WorkshopKind) -> bool {
         let shops = &self.goods.shops;
         shops.open[town].iter().any(|shop| shop.kind == kind)
             || shops
@@ -83,7 +88,7 @@ impl Campaign {
         all.find(|&what| self.lacks(world, town, kind, what))
     }
 
-    pub(super) fn lacks(
+    pub(in super::super) fn lacks(
         &self,
         world: &World,
         town: usize,
@@ -93,6 +98,7 @@ impl Campaign {
         let rule = &rules().workshops;
         match what {
             Missing::Knowledge => self.goods.places[town].step < GoodsStep::Workshops,
+            Missing::Banned => kind == WorkshopKind::Brewery && self.brewing_banned(town),
             Missing::Room => self.has_shop(town, kind),
             Missing::Time => self.goods.shops.rest_until[town][kind as usize] > self.day,
             Missing::Oven => {
@@ -127,12 +133,18 @@ impl Campaign {
             .into_iter()
             .find(|&kind| self.shop_missing(world, town, kind).is_none());
         if let Some(kind) = next {
-            self.begin_site(world, town, kind);
+            self.begin_site(world, town, kind, None);
         }
     }
 
     /// Puts the coin together and calls the crew. False, and nothing paid, if either is missing.
-    pub(super) fn begin_site(&mut self, world: &World, town: usize, kind: WorkshopKind) -> bool {
+    pub(in super::super) fn begin_site(
+        &mut self,
+        world: &World,
+        town: usize,
+        kind: WorkshopKind,
+        order: Option<usize>,
+    ) -> bool {
         let rule = rules().workshops.of(kind);
         let cost = self.site_cost(town, kind);
         let (Some(leader), Some(bill)) = (
@@ -154,6 +166,7 @@ impl Campaign {
             days: rule.gather_days + rule.build_days,
             day_pay: self.goods.homes.day_wage[town].max(1),
             began: self.day,
+            order,
         });
         true
     }
@@ -213,11 +226,11 @@ impl Campaign {
         }
     }
 
-    /// Nobody finishes a mill for an oven that is gone: what was set aside goes to the treasury.
-    pub(super) fn drop_mill_site(&mut self, town: usize) {
+    /// Stops building one: what was set aside goes to the treasury.
+    pub(in super::super) fn drop_site(&mut self, town: usize, kind: WorkshopKind) {
         let treasury = &mut self.treasury[town];
         self.goods.shops.sites.retain(|site| {
-            let goes = site.town == town && site.kind == WorkshopKind::Mill;
+            let goes = site.town == town && site.kind == kind;
             *treasury += if goes { site.chest } else { 0 };
             !goes
         });
@@ -285,7 +298,7 @@ impl Campaign {
                 "{worker}",
                 &first.map_or_else(|| "quien sepa".to_owned(), name),
             );
-        let cause = self.goods.places[town].event;
+        let cause = site.order.or(self.goods.places[town].event);
         self.event_add(EventKind::Goods, Some(town), &actors, cause, text.clone());
         world.log(text);
     }

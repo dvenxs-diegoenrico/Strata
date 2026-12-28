@@ -154,5 +154,16 @@
       "stops": "En {town} dejan de hacer cerveza: el grano hace falta para el pan.",
       "askedFrom": 40
     }
+  },
+  "orders": {
+    "banUnrest": 20,
+    "banLegitimacy": 10,
+    "banResentedDays": 60,
+    "banUnderDays": 45,
+    "liftOverDays": 120,
+    "open": "Se manda en {town} levantar un taller: {shop}.",
+    "close": "Se manda en {town} cerrar un taller: {shop}.",
+    "ban": "Se prohíbe hacer cerveza en {town}: el grano, para el pan.",
+    "lift": "Se vuelve a permitir la cerveza en {town}."
   }
 }

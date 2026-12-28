@@ -4,7 +4,7 @@ use super::super::neighbours::tests::bakery_street;
 use super::*;
 
 /// The town of the good hand, grown to workshops: knowledge, a builder, grain, coin and customers.
-fn ready() -> (World, usize) {
+pub(in super::super) fn ready() -> (World, usize) {
     let (mut world, _, baker) = bakery_street();
     let campaign = change(&mut world);
     campaign.goods.places[0].step = GoodsStep::Workshops;
@@ -22,12 +22,12 @@ fn ready() -> (World, usize) {
     (world, baker)
 }
 
-fn grain(world: &mut World, days: u32) {
+pub(in super::super) fn grain(world: &mut World, days: u32) {
     let day = world.towns[0].population * intervention::GRAIN_PER_DAY;
     change(world).markets[0].grain = day * days;
 }
 
-fn month(world: &mut World) {
+pub(in super::super) fn month(world: &mut World) {
     let mut campaign = world.campaign.take().unwrap();
     campaign.monthly_shops(world);
     campaign.monthly_orders(world);
@@ -35,7 +35,7 @@ fn month(world: &mut World) {
 }
 
 /// Days of building and pay, with nothing else of the island moving.
-fn days(world: &mut World, count: u32) {
+pub(in super::super) fn days(world: &mut World, count: u32) {
     let mut campaign = world.campaign.take().unwrap();
     for _ in 0..count {
         campaign.day += 1;
@@ -46,7 +46,7 @@ fn days(world: &mut World, count: u32) {
 }
 
 /// A town whose bakery is open and has had its first customers.
-fn open() -> (World, usize) {
+pub(in super::super) fn open() -> (World, usize) {
     let (mut world, baker) = ready();
     month(&mut world);
     month(&mut world);
@@ -57,7 +57,7 @@ fn open() -> (World, usize) {
     (world, baker)
 }
 
-fn shop(world: &World, kind: WorkshopKind) -> Option<&Workshop> {
+pub(in super::super) fn shop(world: &World, kind: WorkshopKind) -> Option<&Workshop> {
     let shops = world.campaign().unwrap().workshops(0);
     shops.iter().find(|shop| shop.kind == kind)
 }
