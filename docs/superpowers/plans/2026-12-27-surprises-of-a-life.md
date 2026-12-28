@@ -141,6 +141,8 @@ called for each tale born of a theft that was not noticed, when the suspect is 1
 - `noticed` is today's second roll when character would hide, and one of `campaign.seat` when it would not. `Debug` hides it, as for theft.
 - Without a word given, a chance asks `seat_in(home)`. The answer acts at once and stands `answerDays: 336`: later chances follow it without asking.
   Months with no chance pay. Following someone else forgets it.
+- An answer left to character stands too, as "character decides": no question for the year, and character chooses each month as for
+  a resident. Moving home or following another person clears the word (ruled during the build, 2026-12-28).
 - Paying: `min(due, coins)` goes to the treasury and to `wealth_levy`, and to `late_levy`, which the next month's `levied` takes in, so
   the town resents it once. Hiding: the totals and fine of today.
 - Card: due, the fine if caught, and risk by the watch with the bounds of temptation.
