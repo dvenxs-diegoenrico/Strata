@@ -10,6 +10,8 @@ const ADULT: u32 = 18;
 const WEEKS_TO_COUNT: u32 = 48;
 /// What the limits of the layer are set for (`tests/psyche_century.rs`).
 const GROWN_YEAR: u32 = 60;
+/// The opinion at which the chronicle tells a friendship, and below zero an enmity.
+const BOND: i8 = 50;
 
 /// The share of an adult's weeks an activity takes, in permille: the mean over adults and how far
 /// they are from it (the standard deviation).
@@ -23,8 +25,13 @@ pub struct Share {
 pub struct Inner {
     /// By `Activity`.
     pub weeks: [Share; Activity::ALL.len()],
+    /// Those the chronicle tells.
     pub friendships: u32,
     pub rivalries: u32,
+    /// Those there are at the end, told or not: how many of the living each of the living thinks
+    /// that well or that ill of, summed.
+    pub friends: u32,
+    pub foes: u32,
     /// Adults alive at each year's end, summed.
     pub adult_years: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -130,10 +137,20 @@ impl Watch {
             weeks: shares(&self.weeks),
             friendships: bonds(true),
             rivalries: bonds(false),
+            friends: held(world, campaign, |opinion| opinion >= BOND),
+            foes: held(world, campaign, |opinion| opinion <= -BOND),
             adult_years: self.adult_years,
             minds: self.minds.map(|minds| at_the_end(minds, world, campaign)),
         }
     }
+}
+
+fn held(world: &World, campaign: &Campaign, counts: impl Fn(i8) -> bool) -> u32 {
+    let living = world.people().filter(|&(id, _)| world.alive(id));
+    let opinions = living.filter_map(|(id, _)| campaign.life(id));
+    let of = opinions.flat_map(|life| &life.opinions);
+    of.filter(|&&(peer, opinion)| world.alive(peer) && counts(opinion))
+        .count() as u32
 }
 
 fn at_the_end(mut minds: Minds, world: &World, campaign: &Campaign) -> Minds {
@@ -231,7 +248,7 @@ mod tests {
             let audit = super::super::run_seed_on(3, 12, Difficulty::Gentle, options, 0, map).inner;
             let total: u32 = audit.weeks.iter().map(|share| share.mean).sum();
             assert!((990..=1_010).contains(&total), "{total}");
-            assert!(audit.friendships > 0);
+            assert!(audit.friendships > 0 && audit.friends > 0);
             assert_eq!(audit.minds.is_some(), psyche);
             let Some(minds) = audit.minds else { continue };
             // Most weeks of the year are counted for whoever ends it as an adult.
