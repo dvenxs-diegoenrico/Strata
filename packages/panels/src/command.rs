@@ -33,6 +33,10 @@ pub enum Command {
     Turn(usize),
     /// Follow a person's life from now on (a replayed command, as in the macroquad game).
     Follow(usize),
+    /// Leave the life followed and wait to be born to this mother.
+    Expect(usize),
+    /// Go on with the family of a followed life that died small.
+    CarryOn,
     /// Send grain from one town to another: by land on the same island, by ship between islands.
     Grain(usize, usize),
     /// Open a week of emergency rations in a town.
@@ -183,6 +187,16 @@ impl Command {
             Self::Build(tile, kind) => world
                 .build_puerto(tile, kind)
                 .map(|()| format!("Puerto inició la obra · {}.", kind.name())),
+            Self::Expect(mother) => world.expect(mother).map(|()| {
+                let name = world.person(mother).name(mother);
+                format!("Esperas nacer en casa de {name}.")
+            }),
+            Self::CarryOn => world.carry_on().map(|()| {
+                match world.campaign().and_then(|campaign| campaign.followed()) {
+                    Some(id) => format!("Sigues la vida de {}.", world.person(id).name(id)),
+                    None => "Esperas la próxima vida de la familia.".into(),
+                }
+            }),
             Self::Follow(person) => world
                 .follow(person)
                 .map(|()| format!("Sigues la vida de {}.", world.person(person).name(person))),

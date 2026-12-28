@@ -1,5 +1,41 @@
 # STRATA — progress log
 
+## Infancia: nacer y jugar (2026-12-28)
+
+Tareas 1 y 2 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`, aprobado por Diego. Capa `childhood` (bit 8 de la
+segunda palabra; órdenes 218 y 219; dados propios `campaign.childhood`), **apagada en el juego y fuera de `all`**; se prueba con
+`--decisiones`.
+
+- **Nacer.** Se elige una casa que espera un hijo; el asiento queda vacío hasta el parto y pasa al recién nacido (con gemelos, al
+  primero). Si la madre muere antes, se vuelve a elegir.
+- **Morir pequeño y seguir.** Quien muere antes de los 16 deja paso al hermano menor que ya viva; si no lo hay, al que nazca en dos
+  años; si la madre ya no puede, al pariente vivo más joven; y si no queda nadie, al próximo que nazca en el pueblo.
+- **Jugar.** De los 3 a los 12 años se juega con alguien de edad parecida: sube la opinión de los dos, y a veces acaba en pelea.
+- La crónica cuenta cada amistad una sola vez; antes la repetía cada vez que se enfriaba y volvía.
+
+**Medido** (semillas 1-16, 100 años, `choices` encendida en las dos; diferencia por semilla con su error):
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Población final | 2635 | 2712 | +77 ± 68 |
+| Muertes de hambre | 394 | 396 | +3 ± 25 |
+| Motines y descontento (sucesos) | 90 | 92 | +2 ± 10 |
+| Delitos | 6319 | 6522 | +204 ± 191 |
+| Guerras (sucesos) | 13,1 | 13,6 | +0,5 ± 3,9 |
+| Amistades y rivalidades contadas | 12833 | 6935 | −5899 ± 407 |
+
+| Tiene un amigo de su edad (%) | 6-12 | 13-17 | 18-29 | 30-49 |
+|---|---|---|---|---|
+| sin | 0 | 12 | 33 | 31 |
+| con | 97 | 60 | 35 | 32 |
+
+**Lo que no sale bien, sin tocar hasta que Diego lo vea.** (1) No hay rivales: 0 % a cualquier edad. Una pelea quita 18, no llega a
+enemistad y se olvida en semanas; así la sorpresa del abusón no tiene de dónde salir. (2) Casi nadie se queda solo (3 %). (3) De
+quienes tenían un amigo a los 12, el 7 % lo conserva a los 30: sin visitas, la opinión se apaga sola. La visita entre
+adultos es el arreglo de Vida 2, de otra sesión.
+
+**Pendiente:** aprender y acompañar al trabajo, el primer oficio, las cinco sorpresas, y nacer desde el menú de inicio.
+
 ## La necesidad entra en las partidas nuevas (2026-12-27)
 
 **Decisión de Diego** (2026-12-27): `necessity` pasa a estar activa en el juego (`CampaignOptions::GAME`) y en `all`. Las

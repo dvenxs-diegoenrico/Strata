@@ -172,6 +172,11 @@ impl Life {
         self.pregnant.map(|(due, _)| due)
     }
 
+    /// The day a child is due, and its father.
+    pub(super) fn bearing(&self) -> Option<(u32, usize)> {
+        self.pregnant
+    }
+
     pub fn quirk_names(&self) -> impl Iterator<Item = &'static str> + '_ {
         self.quirks
             .iter()
@@ -307,17 +312,23 @@ impl Campaign {
                 decision_cause = Some(event);
                 news.push(text);
             }
+            if activity == Activity::Play && self.childhood_enabled() {
+                let rng = world.rng.stream("campaign.childhood");
+                let rng = rng.expect("childhood stream");
+                self.play(&world.people, rng, id, &by_town[town]);
+            }
             if let Some(peer) = target.filter(|_| effect_applied) {
                 let (old, now) = change_opinion(&mut self.lives[peer].opinions, id, verb.opinion);
                 change_opinion(&mut self.lives[id].opinions, peer, verb.opinion / 2);
                 let bond = if old < 50 && now >= 50 {
-                    Some("hicieron amistad")
+                    Some((false, "hicieron amistad"))
                 } else if old > -50 && now <= -50 {
-                    Some("se volvieron rivales")
+                    Some((true, "se volvieron rivales"))
                 } else {
                     None
                 };
-                if let Some(bond) = bond {
+                let bond = bond.filter(|&(rivals, _)| self.first_told(id, peer, rivals));
+                if let Some((_, bond)) = bond {
                     self.event_add(
                         EventKind::Bond,
                         Some(town),
@@ -761,6 +772,7 @@ impl Campaign {
                     None,
                     format!("Nació {}.", world.people[id].name(id)),
                 ));
+                self.seat_newborn(world, mother, id);
             }
             if fatal {
                 self.die(world, mother, DeathCause::Childbirth, cause);

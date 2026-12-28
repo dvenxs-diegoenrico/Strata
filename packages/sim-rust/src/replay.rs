@@ -145,6 +145,9 @@ const DISMISS_TAG: u8 = 216;
 /// The same for the kinds after the first two: `person << 4 | kind << 1 | on` (213-216 are taken
 /// by the government of towns).
 const DELEGATE_WIDE_TAG: u8 = 217;
+/// Waiting to be born to this mother, and going on after this person died small (`childhood.rs`).
+const EXPECT_TAG: u8 = 218;
+const CARRY_ON_TAG: u8 = 219;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
 pub const MAX_SAVE_BYTES: usize = format2::HEADER_BYTES + 8 + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
@@ -445,6 +448,8 @@ fn parts(world: &World) -> Parts {
                     version = version.max(RELOCATION_RULESET);
                     (*tick, 9, (resident * pair_base + destination) as u32)
                 }
+                Input::Expect { tick, mother } => (*tick, EXPECT_TAG, *mother as u32),
+                Input::CarryOn { tick, person } => (*tick, CARRY_ON_TAG, *person as u32),
                 Input::Follow { tick, person } => {
                     version = version.max(LINEAGE_RULESET);
                     (*tick, 201, *person as u32)
@@ -655,6 +660,8 @@ struct Save<'a> {
     posts: bool,
     /// Promotions; only layout 2 can record it.
     promotions: bool,
+    /// Childhood; only layout 2 can record it.
+    childhood: bool,
     revision: u8,
     /// The last month of the game (`campaign/length.rs`); only layout 2 can record another.
     end_month: u32,
@@ -816,6 +823,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         hands: false,
         posts: false,
         promotions: false,
+        childhood: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         end_month: END_MONTH,
         seed,
@@ -867,6 +875,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         hands,
         posts,
         promotions,
+        childhood,
         revision,
         end_month,
         seed,
@@ -1007,6 +1016,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             hands,
             posts,
             promotions,
+            childhood,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

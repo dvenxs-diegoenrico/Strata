@@ -33,6 +33,8 @@ fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
         posts: extras.govern,
         // On trial with `choices`: who rises in a trade is one of the things people decide.
         promotions: extras.choices,
+        // Also on trial: being born, and children who make friends by playing.
+        childhood: extras.choices,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);

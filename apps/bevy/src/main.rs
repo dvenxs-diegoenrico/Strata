@@ -74,6 +74,8 @@ struct Capture {
     ask: Option<Ask>,
     /// Open the government on who runs what (`--panel brazos`).
     hands: bool,
+    /// Show the homes that expect a child (`--panel cuna`, with `--decisiones`).
+    cradles: bool,
     /// For `--panel obras`: found Puerto on its first site before opening the planner.
     found: bool,
     /// Show the start menu, or the guide's welcome, in the frame.
@@ -148,8 +150,8 @@ fn main() -> AppExit {
     };
     let (choices, govern) = (given("--decisiones"), given("--gobierno"));
     let capture = match capture_from_args(args) {
-        Ok(Some(capture)) if capture.ask.is_some() && !choices => {
-            eprintln!("Strata: --panel anio, momento y ascenso van con --decisiones");
+        Ok(Some(capture)) if (capture.ask.is_some() || capture.cradles) && !choices => {
+            eprintln!("Strata: --panel cuna, anio, momento y ascenso van con --decisiones");
             std::process::exit(2);
         }
         Ok(Some(capture)) if capture.hands && !govern => {
@@ -253,6 +255,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     panel: None,
                     ask: None,
                     hands: false,
+                    cradles: false,
                     menu: false,
                     found: false,
                     welcome: false,
@@ -292,6 +295,10 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     }
                     "guia" => Kind::Guide,
                     "vida" => Kind::Life,
+                    "cuna" => {
+                        target.cradles = true;
+                        Kind::Life
+                    }
                     "decretos" => Kind::Decrees,
                     "abasto" => Kind::Supply,
                     "fundar" => {
@@ -305,7 +312,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "inspector" => Kind::Inspector,
                     _ => {
                         return Err(
-                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, anio o momento",
+                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, cuna, anio o momento",
                         )
                     }
                 });
@@ -589,6 +596,7 @@ fn capture_frame(
         if let Some(view) = panels.view.as_mut() {
             view.open = site;
             view.rule = capture.hands.then(Default::default);
+            view.draft.cradles = capture.cradles;
         }
     }
     // Founding rebuilds the island, which the first frames can't take yet, so `obras` founds

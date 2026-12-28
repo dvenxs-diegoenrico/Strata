@@ -117,6 +117,11 @@ impl Campaign {
     }
 }
 
+/// The age from which a life counts as grown.
+pub(super) fn adult_age() -> u32 {
+    rules().adult_age
+}
+
 impl World {
     pub fn alive(&self, id: usize) -> bool {
         self.people
@@ -171,7 +176,12 @@ impl World {
         ids
     }
 
-    fn kin(&self, campaign: &Campaign, deceased: usize, relation: Relation) -> Vec<usize> {
+    pub(super) fn kin(
+        &self,
+        campaign: &Campaign,
+        deceased: usize,
+        relation: Relation,
+    ) -> Vec<usize> {
         let children_of = |id: usize| -> Vec<usize> {
             campaign
                 .life(id)
@@ -337,7 +347,6 @@ impl World {
         if resident.died.is_some() {
             return Err("Esta persona ya falleció.");
         }
-        let name = resident.name(person);
         let tick = self.tick();
         let previous = self
             .campaign()
@@ -352,29 +361,37 @@ impl World {
             return Err("Se alcanzó el límite de órdenes de la partida.");
         }
         campaign.inputs.push(Input::Follow { tick, person });
-        campaign.followed = Some(person);
+        let mut campaign = self.campaign.take().expect("checked above");
+        campaign.take_seat(self, person, predecessor);
+        self.campaign = Some(campaign);
+        Ok(())
+    }
+}
+
+impl Campaign {
+    /// The player's seat passes to `person`, who carries on after `predecessor` if someone died.
+    pub(super) fn take_seat(&mut self, world: &World, person: usize, predecessor: Option<usize>) {
+        self.stop_waiting();
+        self.followed = Some(person);
         if let Some(old) = predecessor {
-            let death = campaign.lives[old]
+            let death = self.lives[old]
                 .history
                 .iter()
                 .rev()
                 .copied()
-                .find(|&id| campaign.events[id].kind == EventKind::Death);
-            let old_name = self.people[old].name(old);
-            let town = self.people[person].town;
-            self.campaign.as_mut().expect("checked above").event_add(
+                .find(|&id| self.events[id].kind == EventKind::Death);
+            let name = world.people[person].name(person);
+            let old_name = world.people[old].name(old);
+            self.event_add(
                 EventKind::Succession,
-                Some(town),
+                Some(world.people[person].town),
                 &[person, old],
                 death,
                 format!("{name} continúa el linaje de {old_name}."),
             );
         }
-        let mut campaign = self.campaign.take().expect("checked above");
-        campaign.first_year(self, person);
-        campaign.moments.new_seat();
-        self.campaign = Some(campaign);
-        Ok(())
+        self.first_year(world, person);
+        self.moments.new_seat();
     }
 }
 

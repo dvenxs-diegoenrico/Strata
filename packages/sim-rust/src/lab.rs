@@ -354,6 +354,12 @@ pub const LAYERS: &[Layer] = &[
         "Ascensos: cada plaza la da quien manda en el oficio, según el mérito, su carácter y lo que piensan los compañeros",
         ["careers"]
     ),
+    layer!(
+        "childhood",
+        childhood,
+        "Infancia: una vida puede seguirse desde la cuna, y los niños hacen amigos y rivales jugando",
+        ["choices", "careers", "letters"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -410,6 +416,7 @@ impl CampaignOptions {
         hands: false,
         posts: false,
         promotions: false,
+        childhood: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).

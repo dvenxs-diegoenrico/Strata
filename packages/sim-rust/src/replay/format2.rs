@@ -91,7 +91,9 @@ const POSTS: u32 = 1 << 2;
 /// Promotions (`CampaignOptions::promotions`). Bits 3 to 5 are spoken for on branches: holdings,
 /// goods and the inner life.
 const PROMOTIONS: u32 = 1 << 6;
-const KNOWN_MORE: u32 = NECESSITY | HANDS | POSTS | PROMOTIONS;
+/// Childhood (`CampaignOptions::childhood`). Bit 7 is spoken for: surprises.
+const CHILDHOOD: u32 = 1 << 8;
+const KNOWN_MORE: u32 = NECESSITY | HANDS | POSTS | PROMOTIONS | CHILDHOOD;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS
@@ -210,7 +212,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
     let more = bit(campaign.necessity_enabled(), NECESSITY)
         | bit(campaign.hands_enabled(), HANDS)
         | bit(campaign.posts_enabled(), POSTS)
-        | bit(campaign.promotions_enabled(), PROMOTIONS);
+        | bit(campaign.promotions_enabled(), PROMOTIONS)
+        | bit(campaign.childhood_enabled(), CHILDHOOD);
     let extra = extra | bit(more != 0, MORE);
     let era = campaign
         .era_bundle()
@@ -344,6 +347,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         hands: more & HANDS != 0,
         posts: more & POSTS != 0,
         promotions: more & PROMOTIONS != 0,
+        childhood: more & CHILDHOOD != 0,
         revision,
         end_month,
         seed: at(1),

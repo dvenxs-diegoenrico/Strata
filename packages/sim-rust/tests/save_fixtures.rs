@@ -321,6 +321,29 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
+    worlds.push(("game_childhood", {
+        // Born into a home of the island, and born again each time that life ends, saved in year 11:
+        // both orders of the cradle are in the file.
+        let options = CampaignOptions {
+            childhood: true,
+            choices: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, options);
+        for _ in 0..10 * DAYS + 100 {
+            let lost = world
+                .campaign()
+                .and_then(|campaign| campaign.followed())
+                .is_none_or(|id| !world.alive(id));
+            if lost && world.expecting().is_none() && world.carry_on().is_err() {
+                if let Some(cradle) = world.cradles(0).first() {
+                    world.expect(cradle.mother).unwrap();
+                }
+            }
+            world.advance_day();
+        }
+        replay::encode(&world)
+    }));
     worlds.push((
         "game_eras",
         replay::encode(&game(CampaignOptions {

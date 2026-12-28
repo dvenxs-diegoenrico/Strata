@@ -170,6 +170,9 @@ pub struct CampaignOptions {
     /// Promotions (`data/world/promotions.json`): a free seat of a trade is given by whoever ranks
     /// highest in it, by merit and by what they and the workmates think. Needs careers.
     pub promotions: bool,
+    /// Childhood (`data/people/childhood.json`): the followed life can begin at birth, and children
+    /// make friends and rivals by playing. Needs choices, careers and letters.
+    pub childhood: bool,
 }
 
 impl CampaignOptions {
@@ -497,6 +500,8 @@ impl World {
             campaign.hands_on = options.hands;
             campaign.posts_on = options.posts;
             campaign.promotions.on = options.promotions && options.careers;
+            campaign.childhood.on =
+                options.childhood && options.choices && options.careers && options.letters;
             campaign.diseases_on = options.diseases && campaign.epidemics_on;
             if campaign.diseases_on {
                 campaign.diseases_found();

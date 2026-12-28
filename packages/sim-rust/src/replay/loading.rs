@@ -178,6 +178,8 @@ impl Orders {
             NAME_TAG => world.name_to_post(target >> 3 & 15, post(target)?, target >> 7)?,
             DISMISS_TAG => world.dismiss(target >> 3, post(target)?)?,
             LEAN_TAG => world.lean(target >> 7, target >> 1 & 63, target & 1 == 1)?,
+            EXPECT_TAG => world.expect(target)?,
+            CARRY_ON_TAG => world.carry_on()?,
             BEGIN_TAG => world.begin_year(target)?,
             ANSWER_TAG => {
                 let option = Some(target & 7).filter(|&option| option != BY_CHARACTER);

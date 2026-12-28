@@ -223,11 +223,18 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   candidate)` is the one judgement (no dice; the inner life plugs into `views`). A better candidate passed over is a `Career` event the
   rise points at. With `choices` the followed life gives the seats it leads and takes or turns down its own (`moments/promotion.rs`,
   `MomentKind::Promotion`; kinds past the second are delegated with tag 217). **Off in the game and out of `all`.**
+- Childhood (`campaign/childhood.rs` + `childhood/play.rs`, `data/people/childhood.json`, option `childhood`, second flag word, bit 8,
+  command tags 218-219, stream `campaign.childhood`, needs choices, careers and letters): `World::cradles(town)` lists the homes that
+  expect a child; `expect(mother)` empties the seat until that birth and gives it to the newborn; when someone followed dies under 16,
+  `carry_on` goes on as the family's next child, here already or born within `waitDays`, else the youngest relative, else the town's
+  next birth (`World::expecting` says whom it waits for). Children play with someone near their age: friends, and fights. The chronicle
+  tells a friendship once. Upbringing shaping temperament belongs to `psyche`. **Off in the game and out of `all`**; the game starts with it
+  under `--decisiones`. Panel: `packages/panels/src/cradle.rs`, capture `--panel cuna`.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts` and 6 `promotions`; 3 `holdings`, 4 `goods` and 5 `psyche` are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 6 `promotions` and 8 `childhood`; 7 `surprises`, 3 `holdings`, 4 `goods` and 5 `psyche` are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry
