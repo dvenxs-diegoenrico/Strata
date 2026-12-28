@@ -344,6 +344,37 @@ fn hunger_is_no_reason_to_refuse_a_match() {
     assert_eq!(cause(&world), None);
 }
 
+/// Residents marry before the month's guardians are found; the followed life, after.
+#[test]
+fn a_child_is_not_left_alone_by_a_late_wedding() {
+    for surprises in [true, false] {
+        let (mut world, person, _) = scenario();
+        let town = world.people[person].town;
+        let others = world.residents(town).filter(|&id| id != person);
+        let [other, child] = others.take(2).collect::<Vec<_>>()[..] else {
+            panic!("an empty town");
+        };
+        world.people[person].partner = None;
+        world.people[other].partner = None;
+        world.people[child].born = world.month as i32 - 5 * 12;
+        world.people[child].parents = Some([person, person]);
+        let campaign = world.campaign.as_mut().unwrap();
+        campaign.surprises_on = surprises;
+        let home = campaign.new_home(town);
+        campaign.move_home(person, home);
+        campaign.move_home(child, home);
+        campaign.moments.waiting.push(Moment {
+            person,
+            usual: MARRY,
+            about: About::Match { other },
+        });
+        world.answer(person, None).unwrap();
+        let lives = &world.campaign.as_ref().unwrap().lives;
+        let together = lives[child].household == lives[person].household;
+        assert_eq!(together, surprises);
+    }
+}
+
 #[test]
 fn only_the_head_of_a_home_and_their_partner_speak_for_it() {
     let (mut world, first, _) = scenario();

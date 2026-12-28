@@ -1300,7 +1300,7 @@ impl Campaign {
             self.monthly_hands(world);
             self.monthly_diet(world);
             self.families(world);
-            self.guardians(world);
+            self.guardians(world, None);
             self.monthly_careers(world);
             self.close_month(world);
             self.record_economy(world);

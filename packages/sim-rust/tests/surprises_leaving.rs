@@ -95,14 +95,14 @@ fn seat(eve: &World, id: usize) -> World {
     seat
 }
 
-/// Each home of twenty-two years with whoever is at its head followed: the answer the resident
+/// Each home of thirty-three years with whoever is at its head followed: the answer the resident
 /// gave leaves the same island that evening and a month later.
 #[test]
 fn an_answer_does_what_the_resident_did() {
     let mut world = island(ON);
     let total = coins(&world);
     let mut answered = [0; 2];
-    each_month(&mut world, 22 * 12 + 6, |eve, evening| {
+    each_month(&mut world, 33 * 12, |eve, evening| {
         let mut later = evening.clone();
         for _ in 1..MONTH {
             later.advance_day();
@@ -225,14 +225,15 @@ fn ask_everything(seed: u32, months: u32, of_those_who_left: bool) -> [u32; 3] {
 
 #[test]
 fn with_every_kind_asked_everyone_ends_where_they_would() {
-    // Everyone of twenty-two years on one island, and those around the homes that left in
-    // forty-four years of another, side by side.
-    let islands = [(4, 22 * 12 + 6, false), (2, 530, true)];
+    // Everyone of thirty-three years on one island, and those around the homes that left in
+    // forty-four years of two others, side by side.
+    let islands = [(4, 33 * 12, false), (2, 530, true), (8, 530, true)];
     let lived = islands.map(|(seed, months, of_those_who_left)| {
         std::thread::spawn(move || ask_everything(seed, months, of_those_who_left))
     });
     let lived = lived.map(|island| island.join().unwrap());
-    let [asked, awaited, others] = [0, 1, 2].map(|i| lived[0][i] + lived[1][i]);
+    let [asked, awaited, others] =
+        [0, 1, 2].map(|i| lived.iter().map(|island| island[i]).sum::<u32>());
     assert!(asked > 100 && awaited >= 5, "{asked} {awaited}");
     assert!(others * 20 < asked, "{others} of {asked}");
 }
