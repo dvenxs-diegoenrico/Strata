@@ -106,7 +106,7 @@ const CHILDHOOD: u32 = 1 << 8;
 /// Drive (`CampaignOptions::drive`).
 const DRIVE: u32 = 1 << 9;
 /// Surprises of childhood (`CampaignOptions::childhood_surprises`).
-const CHILDHOOD_SURPRISES: u32 = 1 << 10;
+const CHILDHOOD_SURPRISES: u32 = 1 << 12;
 const KNOWN_MORE: u32 = NECESSITY
     | HANDS
     | POSTS

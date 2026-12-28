@@ -15,7 +15,7 @@ Tarea 6 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`. Todo sol
 
 ## Infancia: cinco sorpresas (2026-12-28)
 
-Tarea 5 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`. Capa nueva `childhood_surprises` (bit 10 de la segunda palabra, orden
+Tarea 5 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`. Capa nueva `childhood_surprises` (bit 12 de la segunda palabra, orden
 222, dados `campaign.young`, necesita `childhood`), **apagada en el juego y fuera de `all`**; se prueba con `--decisiones`. Va aparte de
 `childhood`, y no dentro como decía el plan, porque esa capa sale antes a main y sus partidas tienen que repetirse igual; por eso también
 tiene dados propios.

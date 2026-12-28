@@ -257,7 +257,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   start menu picks how a first life begins (`menu::Beginning`; shown only when `Title::births`). Panel: `packages/panels/src/cradle.rs`, captures
   `--panel cuna|espera|nacido` and `--panel oficio`.
 - Surprises of childhood (`campaign/moments/young.rs` + `young/{data,acts}.rs`, `data/people/childhood_surprises.json`, option
-  `childhood_surprises`, second flag word, bit 10, command tag 222, stream `campaign.young`, needs childhood): five kinds of moment that only come from
+  `childhood_surprises`, second flag word, bit 12, command tag 222, stream `campaign.young`, needs childhood): five kinds of moment that only come from
   5 to 15 (`MomentKind::YOUNG`; `ALL` keeps those of a grown life and `COUNT` is both): a parent falls ill, the blame for a sibling's fight, a
   dare, a bully, a friend's family that leaves. Each starts from something that happened that day and is gathered in `young_evening`, after
   departures and before `psyche_day`; three throws for each, whoever it is, and a kind rests per child. Residents answer by their traits, with
@@ -300,7 +300,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive` and 10 `childhood_surprises`; 3 `holdings` is spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive` and 12 `childhood_surprises`; 10 `temper` and 11 `provision` are taken by the credit branch and 3 `holdings` is spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry
