@@ -30,15 +30,15 @@ pub(super) fn sample(b: &mut Builder, id: &str, decay: u8) {
 
 /// A door or a window on the front of a house: from corner to corner, and how far out it is.
 #[derive(Clone, Copy, Debug)]
-struct Opening {
-    x: [f32; 2],
-    y: [f32; 2],
-    z: f32,
+pub(super) struct Opening {
+    pub x: [f32; 2],
+    pub y: [f32; 2],
+    pub z: f32,
 }
 
 /// The doors and windows of the front: the flat upright cards of that size, the lowest first,
 /// and of those that lie one over another the outermost.
-fn openings(mesh: &ReliefMesh) -> Vec<Opening> {
+pub(super) fn openings(mesh: &ReliefMesh) -> Vec<Opening> {
     let mut out: Vec<Opening> = Vec::new();
     for pair in mesh.indices.windows(6).step_by(3) {
         // A card is two triangles from one corner.

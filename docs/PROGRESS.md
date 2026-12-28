@@ -109,6 +109,29 @@ devotos. Semilla 42, año 100: devoción media 130 (127 al empezar), duda 123 (1
 **Abierto: la velocidad.** Un siglo con la capa cuesta un 70 % más que sin ella (semilla 42), y se pedía un 25 % como mucho. Lo que gasta la capa es
 alrededor de un 35 %; el resto lo gastan las demás reglas, porque la isla que sale vive otra historia, con un 10 % más de gente en total.
 
+## El fuego, el volcán y la guerra se ven en la isla (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** En la revisión de lo que faltaba por dibujar, lo primero era esto: un incendio, una erupción o una guerra cambiaban la partida y en el mapa apenas
+se veía un signo junto al pueblo. Solo vista: las reglas no cambian (en la simulación solo hay un lector nuevo, `Town::capacity`).
+
+**Construido**
+- **Fuego** (`apps/bevy/src/blows.rs`, `kit/scorched.rs`). Arden tantas casas como dice el suceso, las más nuevas, como las cuenta la simulación: diez días de
+  llamas; la que cae queda en paredes negras hasta que empiezan sus obras; la que se repara a tiempo guarda hollín medio año. Vale para las casas de las siete eras.
+  Los campos perdidos se ven quemados y una parte de los árboles queda negra un año.
+- **Volcán** (`havoc.rs`, `disaster_lava_vent`, `disaster_cold_vent`). Se abre en lo más alto de la tierra del pueblo, lejos de las casas: humo mientras hay aviso, lava
+  28 días, y luego el cono frío mientras quede ceniza. La ceniza cubre la tierra y los tejados según el suelo que lleva la simulación, y se va con los años.
+- **Guerra** (`march.rs`, `havoc.rs`, `kit/levies.rs`). Las levas salen de su pueblo por el camino más fácil (o en barco), forman dos líneas donde no hay casas, más
+  cerca de quien va perdiendo, chocan los últimos días de cada mes, que es cuando la simulación libra su ronda, y vuelven a casa al acabar. Son cuatro de cada
+  cien adultos, hasta 14 por bando. Cada era lleva sus armas: lanza y piel, casco y escudo, mosquete, fusil, visera y escudo claro.
+- **Alzamiento.** Los alzados ante su barricada y la guardia enfrente; hay más gente del lado que va ganando.
+- `--hasta incendio|volcan|guerra|alzamiento` en las capturas deja vivir la isla hasta que ocurre de verdad y lleva allí la cámara.
+
+**Decisiones.** El plan era que las casas quedaran negras mucho tiempo. Medido en 60 años de tres islas, los pueblos pagan la reparación en días y una ruina dura de una a
+tres semanas: dejarla negra años habría sido inventar, así que se ve lo que la simulación dice de cada casa. La boca del volcán, el camino y el campo de batalla no
+existen en la simulación: se deducen del terreno y son siempre los mismos para la misma isla.
+
+**Falta.** El socorro que llega de un aliado, los heridos que vuelven y las casas dañadas en una guerra (la simulación no las daña).
+
 ## El crédito cambia de hambre, no la quita; y no son los mercaderes (2026-12-28)
 
 **Pregunta.** Con crédito, a 200 años, parecía morir más gente por falta de grano. Con 24 semillas no se podía decir. Medidas 48

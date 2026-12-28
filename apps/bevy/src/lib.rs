@@ -10,6 +10,7 @@ use bevy::prelude::*;
 
 pub mod asked;
 pub mod atlas;
+pub mod blows;
 pub mod camera;
 pub mod catalog;
 pub mod chunks;
@@ -20,6 +21,7 @@ pub mod dressing;
 pub mod ending;
 pub mod game;
 pub mod ground;
+pub mod havoc;
 pub mod hd2d;
 pub mod hud;
 pub mod icons;
@@ -28,6 +30,7 @@ pub mod lab;
 pub mod library;
 pub mod life;
 pub mod look;
+pub mod march;
 pub mod mirror;
 pub mod names;
 pub mod pack;
@@ -48,6 +51,7 @@ pub mod streets;
 pub mod sun;
 pub mod surface;
 pub mod touch;
+pub mod until;
 pub mod wardrobe;
 pub mod warnings;
 pub mod wild;
@@ -215,6 +219,15 @@ pub struct Matte(pub Handle<ToonMaterial>);
 pub struct Shown {
     pub climate: Climate,
     pub houses: Houses,
+}
+
+impl Shown {
+    pub fn of(world: &strata_sim::demo_world::World) -> Self {
+        Self {
+            climate: Climate::of(world),
+            houses: Houses::of(world),
+        }
+    }
 }
 
 pub fn color(swatch: palette::Swatch) -> Color {

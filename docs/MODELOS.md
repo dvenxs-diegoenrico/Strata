@@ -11,7 +11,9 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Edificios | `edificios` | 27 | `buildings.rs` |
 | Herramientas | `herramientas` | 17 | `tools.rs` |
 | Objetos | `objetos` | 38 | `props.rs` |
-| Desastres | `desastres` | 13 | `disasters.rs` |
+| Desastres | `desastres` | 16 | `disasters.rs` |
+| Quemados | `quemados` | 7 | `scorched.rs` (lo que el fuego y la ceniza hacen a cualquier casa) |
+| Levas | `levas` | 42 (7 eras, tres bandos, dos figuras) | `levies.rs` |
 | Terrenos | `terrenos` | 16 | `terrain.rs` |
 | Poses | `poses` | 8 (las poses de una vida, sobre aldeanos de distintos oficios) | `figures.rs` |
 | Animales | `animales` | 8 (gallina, oveja, perro y gato, parados y andando) | `animals.rs` |
@@ -298,6 +300,9 @@ el año y la estación del calendario, el día en que acaba cada obra, la herida
 | Casas en obras | Cimientos, armazón, armazón con cubierta, según la etapa | `dwellings(town)`, estado `Works` |
 | Casas caídas en un desastre | Ruina, hasta que el pueblo la reconstruye (y entonces vuelve a las obras) | Estado `Ruin` |
 | Casas vacías | La casa que era, con el aspecto que tenía al quedarse sola, y cada vez peor (`kit/forsaken.rs`); sin humo ni corral | Estado `Empty` y el día en que se dejó |
+| Casa que arde, con hollín, quemada o con ceniza | `kit/scorched.rs` sobre la casa de su era; `disaster_flames` y `disaster_smoulder` encima | el suceso, `dwellings(town)`, `soil(town)` (`blows.rs`) |
+| Volcán | `disaster_smoulder`, `disaster_lava_vent`, `disaster_cold_vent` | `volcano_watch(town)`, el suceso, `soil(town)` (`havoc.rs`) |
+| Guerra y alzamiento | `levy_<era>_<bando>`, `tool_banner`, barcos | `wars()`, `rebellion(town)` (`havoc.rs`, `march.rs`) |
 | Muertos de un desastre sin enterrar | `disaster_shroud`: amortajados en la plaza, uno por muerto, hasta 6 | `unburied(town)` |
 | Rebaño | Tantas ovejas y corderos como tiene el pueblo (hasta 16 adultas); si el hambre se lo comió, el prado queda vacío | `herd(town)` |
 | Gallinas y pollitos | Los del pueblo, repartidos por los corrales que crían | `herd(town)` |
@@ -519,6 +524,7 @@ cargo strata jugar -- --captura lamina.png --catalogo edificios        # una lá
 cargo strata jugar -- --captura fila.png --catalogo escala             # uno de cada tipo a su tamaño real
 cargo strata jugar -- --captura bucle.png --catalogo desastres --animar 12   # bucle_00.png ... bucle_11.png
 cargo strata jugar -- --captura isla.png --pueblo 1 --distancia 9 --crisis si  # los signos de crisis en un pueblo
+cargo strata jugar -- --captura guerra.png --hasta guerra --luego 20 --distancia 2   # espera a que ocurra de verdad (incendio, volcan, guerra, alzamiento)
 cargo strata jugar -- --captura isla.png --pueblo 1 --distancia 11 --oficios si # los edificios de trabajo
 cargo strata jugar -- --captura luna.png --pueblo 4 --distancia 5 --dias 9 --hora 19.2 --mirar 55 --rumbo 80  # el cielo a una hora
 ```

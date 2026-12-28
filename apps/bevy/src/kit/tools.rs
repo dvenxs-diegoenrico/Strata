@@ -542,6 +542,108 @@ pub(crate) fn banner(b: &mut Builder, f: &Frame) {
     }
 }
 
+/// The long arm of the levies once there is powder: a stock, a lock and a barrel that spits when
+/// it is fired (`shot`). `modern` ones are short and black, without a bayonet.
+fn gun(b: &mut Builder, f: &Frame, modern: bool, shot: bool) {
+    let k = f.scale;
+    let (stock, steel, dark) = (
+        b.color(if modern { "warm_charcoal" } else { "wood_mid" }),
+        b.color(if modern { "soft_black" } else { "rock_mid" }),
+        b.color("soft_black"),
+    );
+    let length = if modern { 10.5 } else { 14.0 };
+    extrude(
+        b,
+        f,
+        &[(-0.7, 0.6), (0.6, 0.0), (0.45, 4.6), (-0.35, 4.6)],
+        -0.4,
+        0.4,
+        stock,
+    );
+    b.beam(
+        f.p(0.0, 4.2, 0.0),
+        f.p(0.0, length * 0.7, 0.0),
+        0.75 * k,
+        stock,
+    );
+    b.beam(
+        f.p(-0.15, 4.6, 0.0),
+        f.p(-0.15, length, 0.0),
+        0.5 * k,
+        steel,
+    );
+    b.beam(f.p(0.6, 4.7, 0.0), f.p(1.1, 5.4, 0.0), 0.35 * k, dark);
+    if modern {
+        // The magazine and the sight.
+        b.beam(f.p(0.2, 6.0, 0.0), f.p(1.9, 5.5, 0.0), 0.7 * k, dark);
+        b.beam(f.p(-0.8, 5.4, 0.0), f.p(-0.8, 6.6, 0.0), 0.4 * k, dark);
+    } else {
+        let bright = b.color("rock_light");
+        let blade = [(0.1, length), (0.7, length), (0.45, length + 3.0)];
+        extrude(b, f, &blade, -0.12, 0.12, bright);
+    }
+    if shot {
+        let (fire, heart, smoke) = (
+            b.color("lava_hot"),
+            b.color("pale_gold"),
+            b.color("rock_light"),
+        );
+        b.beam(
+            f.p(-0.15, length, 0.0),
+            f.p(-0.15, length + 3.4, 0.0),
+            1.5 * k,
+            fire,
+        );
+        b.beam(
+            f.p(-0.15, length, 0.0),
+            f.p(-0.15, length + 2.2, 0.0),
+            0.8 * k,
+            heart,
+        );
+        b.beam(
+            f.p(0.5, length + 3.2, 0.4),
+            f.p(1.0, length + 5.0, 0.8),
+            1.6 * k,
+            smoke,
+        );
+    }
+}
+
+pub(crate) fn musket(b: &mut Builder, f: &Frame) {
+    gun(b, f, false, false);
+}
+
+pub(crate) fn musket_fired(b: &mut Builder, f: &Frame) {
+    gun(b, f, false, true);
+}
+
+pub(crate) fn rifle(b: &mut Builder, f: &Frame) {
+    gun(b, f, true, false);
+}
+
+pub(crate) fn rifle_fired(b: &mut Builder, f: &Frame) {
+    gun(b, f, true, true);
+}
+
+/// The staff of the last eras: a white rod with a lit head that stuns instead of cutting.
+pub(crate) fn prod(b: &mut Builder, f: &Frame) {
+    let k = f.scale;
+    let (white, grip, light) = (
+        b.color("bone"),
+        b.color("warm_charcoal"),
+        b.color("water_foam"),
+    );
+    b.beam(f.p(0.0, 0.0, 0.0), f.p(0.0, 12.0, 0.0), 0.65 * k, white);
+    b.beam(f.p(0.0, 4.4, 0.0), f.p(0.0, 7.0, 0.0), 0.9 * k, grip);
+    let glow = 1.0 + 0.25 * b.wave(0.0);
+    b.beam(
+        f.p(0.0, 12.0, 0.0),
+        f.p(0.0, 14.6, 0.0),
+        1.1 * k * glow,
+        light,
+    );
+}
+
 /// All a household carries when it flees: a sack tied to a stick.
 pub(crate) fn bundle(b: &mut Builder, f: &Frame) {
     handle(b, f, 0.0, 12.0, "wood_light");
