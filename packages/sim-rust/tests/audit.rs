@@ -33,6 +33,18 @@ fn an_audit_runs_the_years_it_is_asked_for() {
     assert_eq!(a.months, 12);
 }
 
+#[test]
+fn an_audit_counts_thefts_and_how_risings_end() {
+    let islands = [2, 7].map(|seed| {
+        let options = CampaignOptions::ALL;
+        audit::run_seed_on(seed, 20, Difficulty::Gentle, options, 0, AuditMap::Game)
+    });
+    for a in &islands {
+        let ended = a.rebel_wins + a.government_wins + a.stalemates;
+        assert!(a.thefts > 0 && ended <= a.risings, "{}", a.seed);
+    }
+}
+
 /// A synthetic seed: every field neutral, then shaped by the test.
 fn fake(seed: u32, ending: &'static str) -> SeedAudit {
     let mut a = quick(1);

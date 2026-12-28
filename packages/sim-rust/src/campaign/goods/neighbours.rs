@@ -340,7 +340,7 @@ impl Campaign {
     fn can_order(&self, town: usize, home: usize, price: u64, days: u64) -> bool {
         let people = self.homes[home].members.len() as u64;
         let bread = u64::from(self.markets[town].price) * people;
-        self.homes[home].coins >= price * people + bread * days
+        self.purse(home) >= price * people + bread * days
     }
 
     /// The worst and the best opinion that a home has of somebody.

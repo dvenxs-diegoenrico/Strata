@@ -173,6 +173,9 @@ pub struct CampaignOptions {
     /// Promotions (`data/world/promotions.json`): a free seat of a trade is given by whoever ranks
     /// highest in it, by merit and by what they and the workmates think. Needs careers.
     pub promotions: bool,
+    /// Surprises (`data/people/surprises.json`, needs `choices`): suspicion, the levy, hungry
+    /// neighbours, leaving town and risings are decided person by person.
+    pub surprises: bool,
     /// Childhood (`data/people/childhood.json`): the followed life can begin at birth, and children
     /// make friends and rivals by playing. Needs choices, careers and letters.
     pub childhood: bool,
@@ -241,6 +244,7 @@ impl CampaignOptions {
         diseases: true,
         climate: true,
         diet: true,
+        credit: true,
         necessity: true,
         ..Self::NONE
     };
@@ -319,7 +323,7 @@ impl Campaign {
                 .active_homes
                 .iter()
                 .filter(|&&h| self.homes[h].town == town)
-                .map(|&h| self.homes[h].coins)
+                .map(|&h| self.means(h))
                 .collect();
             coins.sort_unstable();
             coins.get(coins.len() * 4 / 5).copied().unwrap_or(u64::MAX)
@@ -328,34 +332,39 @@ impl Campaign {
         let exempt_per_home = self.indexed(levy.exempt_per_home);
         for id in homes {
             let home = &self.homes[id];
-            let due = home.coins.saturating_sub(exempt_per_home)
+            // Savings in the bank are wealth too, where the rules see them (credit).
+            let means = self.means(id);
+            let due = means.saturating_sub(exempt_per_home)
                 * levy.monthly_basis_points
                 * self.levy_law(home.town)
                 / 10_000_000;
             // A new ruler's remission: the street pays nothing for a season.
-            let due = if home.coins < rich_line[home.town] && self.levy_remitted(home.town) {
+            let (town, street) = (home.town, means < rich_line[home.town]);
+            let due = if street && self.levy_remitted(town) {
                 0
             } else {
                 due
             };
-            let (town, filing) = (
-                home.town,
-                if self.justice && due > 0 {
-                    let rng = world.rng.stream("campaign.crime").expect("crime stream");
-                    self.file_levy(rng, id, due)
-                } else {
-                    justice::Filing::Honest
-                },
-            );
-            let (paid, fine) = match filing {
-                justice::Filing::Honest => (due, 0),
-                justice::Filing::Hidden => (0, 0),
-                justice::Filing::Caught { fine } => (due, fine),
+            let filing = if self.justice && due > 0 {
+                let levy = moments::Levy {
+                    home: id,
+                    town,
+                    due,
+                    street,
+                    day: self.day,
+                    noticed: false,
+                };
+                self.file_levy(world, levy)
+            } else {
+                justice::Filing::Honest
             };
-            if self.homes[id].coins < rich_line[town] {
+            let (paid, fine) = filing.takes(due);
+            // What the bank cannot hand over is not collected.
+            let taken = self.charge(id, paid + fine);
+            let (paid, fine) = (paid.min(taken), taken - paid.min(taken));
+            if street {
                 felt[town] += paid;
             }
-            self.homes[id].coins -= paid + fine;
             collected[town] += paid;
             fined[town] += fine;
         }
@@ -368,7 +377,7 @@ impl Campaign {
                 felt[town]
             } else {
                 collected[town]
-            };
+            } + std::mem::take(&mut self.late_levy[town]);
             if self.justice {
                 self.monthly_watch_town(&*world, town);
             }
@@ -504,6 +513,9 @@ impl World {
                 campaign.credit_turn_on();
             }
             campaign.choices_on = options.choices;
+            if options.surprises && options.choices {
+                campaign.surprises_turn_on();
+            }
             if options.necessity {
                 campaign.necessity_turn_on();
             }

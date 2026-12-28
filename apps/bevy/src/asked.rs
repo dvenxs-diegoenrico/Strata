@@ -1,0 +1,213 @@
+//! What a capture waits for: a followed life that is asked something (`--panel anio`, `momento` or a
+//! kind of moment by its name). The game then stops the days and opens the sheet on its own, as it
+//! does for a player.
+use strata_panels::Command;
+use strata_sim::campaign::{Difficulty, EventKind, MomentKind};
+use strata_sim::demo_world::World;
+
+use crate::sim::{first_adult, Sim};
+
+const MONTH: u32 = 28;
+const YEARS: u32 = 60;
+const ISLANDS: u32 = 6;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ask {
+    Year,
+    /// Whatever comes first.
+    Moment,
+    Kind(MomentKind),
+}
+
+impl Ask {
+    pub fn from_key(key: &str) -> Option<Self> {
+        Some(match key {
+            "anio" => Self::Year,
+            "momento" => Self::Moment,
+            "ascenso" => Self::Kind(MomentKind::Promotion),
+            "oficio" => Self::Kind(MomentKind::FirstTrade),
+            "acusacion" => Self::Kind(MomentKind::Accusation),
+            "gravamen" => Self::Kind(MomentKind::Levy),
+            "vecino" => Self::Kind(MomentKind::Plea),
+            "marcharse" => Self::Kind(MomentKind::Leaving),
+            "alzamiento" => Self::Kind(MomentKind::Rising),
+            _ => return None,
+        })
+    }
+}
+
+/// Follows an island's first adult, and the next one when they die, until they are asked `ask`. When
+/// that does not come in a lifetime or two, the next island is tried. Says whether it came.
+pub fn live_until(sim: &mut Sim, ask: Ask) -> bool {
+    let seed = sim.world().seed();
+    (0..ISLANDS).any(|island| {
+        if island > 0 {
+            sim.start(seed + island, Difficulty::Gentle);
+        }
+        live_here(sim, ask)
+    })
+}
+
+fn live_here(sim: &mut Sim, ask: Ask) -> bool {
+    if ask == Ask::Kind(MomentKind::FirstTrade) {
+        return live_childhood(sim);
+    }
+    follow(sim, first_adult(sim.world()));
+    if ask == Ask::Kind(MomentKind::Promotion) {
+        // Whoever leads a trade gives its seats: once the founders have theirs, follow one.
+        sim.skip_days(40);
+        follow(sim, leader(sim.world()));
+    }
+    let mut years = 0;
+    while sim.world().month() < YEARS * 12 {
+        let campaign = sim.world().campaign();
+        let Some(id) = campaign.and_then(|campaign| campaign.followed()) else {
+            return false;
+        };
+        if !sim.world().alive(id) {
+            let next = first_adult(sim.world());
+            if next.is_none_or(|next| !follow(sim, Some(next))) {
+                return false;
+            }
+            continue;
+        }
+        if let Some(kind) = sim.world().moment_kind(id) {
+            if ask == Ask::Moment || ask == Ask::Kind(kind) {
+                return true;
+            }
+            let _ = Command::Answer(id, None).run(sim.world_mut());
+            continue;
+        }
+        if sim.world().year_due(id) {
+            if ask == Ask::Year && years == 2 {
+                return true;
+            }
+            // Studying and people, when there is room for both.
+            let picked = Command::Year(id, 1 << 2 | 1 << 3).run(sim.world_mut());
+            if picked.is_err() {
+                let _ = Command::Year(id, 0).run(sim.world_mut());
+            }
+            years += 1;
+        }
+        if let Ask::Kind(kind @ (MomentKind::Leaving | MomentKind::Rising)) = ask {
+            follow(sim, about_to_be_asked(sim.world(), kind));
+        }
+        sim.skip_days(1);
+    }
+    false
+}
+
+/// Follows a child of eight who goes along to a parent's work every year, until they choose a trade.
+fn live_childhood(sim: &mut Sim) -> bool {
+    while sim.world().month() < YEARS * 12 {
+        let world = sim.world();
+        let child = world.residents(0).find(|&id| {
+            world.person(id).age(world.month()) == 8 && world.trade_at_home(id).is_some()
+        });
+        if !follow(sim, child) {
+            sim.skip_days(MONTH);
+            continue;
+        }
+        let id = child.expect("they are followed");
+        while sim.world().alive(id) {
+            let world = sim.world();
+            if world.moment_kind(id) == Some(MomentKind::FirstTrade) {
+                return true;
+            }
+            if world.moment(id).is_some() {
+                let _ = Command::Answer(id, None).run(sim.world_mut());
+                continue;
+            }
+            if world.year_due(id) {
+                let page = world.year_page(id);
+                let along = page.and_then(|page| page.options.last().map(|option| option.index));
+                let picks = along.map_or(0, |index| 1 << index);
+                if Command::Year(id, picks).run(sim.world_mut()).is_err() {
+                    let _ = Command::Year(id, 0).run(sim.world_mut());
+                }
+            }
+            sim.skip_days(1);
+        }
+    }
+    false
+}
+
+fn follow(sim: &mut Sim, id: Option<usize>) -> bool {
+    id.is_some_and(|id| Command::Follow(id).run(sim.world_mut()).is_ok())
+}
+
+/// The first of those who rank highest in their trade, with years ahead.
+fn leader(world: &World) -> Option<usize> {
+    let campaign = world.campaign()?;
+    world
+        .residents(0)
+        .filter(|&id| world.person(id).age(world.month()) < 45)
+        .max_by_key(|&id| {
+            let rank = campaign.job(id).map_or(0, |job| job.rank);
+            (rank, std::cmp::Reverse(id))
+        })
+}
+
+/// Few homes leave and few towns rise, so no single life would do: on the last day of a month a
+/// copy of the island lives it first and says who leads a home that goes, or lives where a town
+/// rises.
+fn about_to_be_asked(world: &World, kind: MomentKind) -> Option<usize> {
+    if !(world.tick() / 24 + 1).is_multiple_of(MONTH) {
+        return None;
+    }
+    let mut night = world.clone();
+    night.advance_day();
+    let campaign = night.campaign()?;
+    let told = campaign.events().skip(world.campaign()?.events().count());
+    let grown = |id: usize| night.alive(id) && night.person(id).age(night.month()) >= 18;
+    if kind == MomentKind::Leaving {
+        let mut gone = told.filter(|event| event.kind == EventKind::Relocation);
+        return gone.find_map(|event| event.actors.first().copied().filter(|&id| grown(id)));
+    }
+    let at_peace = |town: usize| {
+        world
+            .campaign()
+            .is_some_and(|c| c.rebellion(town).is_none())
+    };
+    let town = (0..night.town_count())
+        .find(|&town| at_peace(town) && campaign.rebellion(town).is_some())?;
+    let chosen = [
+        campaign.rebellion(town).map(|war| war.organizer),
+        campaign.seat(town).map(|seat| seat.ruler),
+    ];
+    let mut lives = night.residents(town);
+    lives.find(|&id| grown(id) && !chosen.contains(&Some(id)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::SEED;
+
+    #[test]
+    fn a_capture_can_wait_for_every_kind_that_has_a_name() {
+        let keys = [
+            "ascenso",
+            "oficio",
+            "acusacion",
+            "gravamen",
+            "vecino",
+            "marcharse",
+            "alzamiento",
+        ];
+        let lived = keys.map(|key| {
+            std::thread::spawn(move || {
+                let ask = Ask::from_key(key).unwrap();
+                let mut sim = Sim::with_choices(SEED, true);
+                assert!(live_until(&mut sim, ask), "{key}");
+                let world = sim.world();
+                let id = world.campaign().unwrap().followed().unwrap();
+                assert_eq!(world.moment_kind(id).map(Ask::Kind), Some(ask), "{key}");
+            })
+        });
+        for life in lived {
+            life.join().unwrap();
+        }
+        assert_eq!(Ask::from_key("cronica"), None);
+    }
+}

@@ -133,7 +133,7 @@ impl Campaign {
                 .active_homes
                 .iter()
                 .filter(|&&id| self.homes[id].town == town)
-                .map(|&id| self.homes[id].coins)
+                .map(|&id| self.means(id))
                 .collect();
             coins.sort_unstable();
             let all: u64 = coins.iter().sum();
@@ -222,7 +222,7 @@ impl Campaign {
         let mut levies = Vec::new();
         let (poor_below, exempt) = (self.indexed(rule.poor_below), self.indexed(rule.exempt));
         for id in homes {
-            let coins = self.homes[id].coins;
+            let coins = self.means(id);
             if coins < poor_below {
                 poor.push(id);
             } else if coins > exempt {
@@ -236,8 +236,10 @@ impl Campaign {
             self.unrest[town] = rules().after_riot as u32;
             return;
         }
+        // What a bank cannot hand over to the crowd is not shared out.
+        let mut taken = 0;
         for (id, loot) in levies {
-            self.homes[id].coins -= loot;
+            taken += self.charge(id, loot);
         }
         let share = taken / poor.len() as u64;
         let mut left = taken;

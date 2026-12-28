@@ -181,12 +181,26 @@ impl Command {
             Self::Answer(person, option) => {
                 let events = |world: &World| world.campaign().map_or(0, |c| c.events().count());
                 let before = events(world);
+                let chosen = option.and_then(|option| {
+                    let card = world.moment(person)?;
+                    card.options.get(option).map(|chosen| chosen.label)
+                });
+                let kind = world.moment_kind(person);
                 world.answer(person, option).map(|()| {
-                    // The last thing told is how it ended: a fine comes after the theft.
-                    let ended = world.campaign().and_then(|c| c.events().next_back());
-                    match ended.filter(|_| events(world) > before) {
-                        Some(event) => event.text.clone(),
-                        None => {
+                    let campaigns = world.campaign().into_iter();
+                    let mut told = campaigns.flat_map(|c| c.events().skip(before));
+                    let ended = match kind {
+                        // They moved; a post left behind is told after it.
+                        Some(MomentKind::Leaving) => told.next(),
+                        // The last thing told is how it ended: a fine comes after the theft, a
+                        // wedding after the decision, a rise after whom it passed over.
+                        _ => told.last(),
+                    };
+                    match (ended, chosen) {
+                        (Some(event), _) => event.text.clone(),
+                        // Not every choice leaves something to tell.
+                        (None, Some(label)) => format!("Elegiste «{label}»."),
+                        (None, None) => {
                             format!("{} decidió a su manera.", world.person(person).name(person))
                         }
                     }

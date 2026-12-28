@@ -19,6 +19,7 @@ impl Campaign {
             return false;
         }
         self.moments.totals.temptations += 1;
+        self.moments.totals.asked[MomentKind::Temptation as usize] += 1;
         let asked = self.is_asked(person, MomentKind::Temptation);
         if asked {
             self.moments.waiting.push(Moment {
@@ -129,19 +130,13 @@ impl Campaign {
             } else {
                 &texts.situation
             }),
-            blocked: None,
             costs: vec![
                 format!("+{take} monedas; si te ven, −{fine} y mala fama"),
                 names(&texts.options[LEAVE].cost),
                 names(&texts.options[WARN].cost),
             ],
-            risk: if watch < rules().medium_risk_from {
-                Risk::Low
-            } else if watch < rules().high_risk_from {
-                Risk::Medium
-            } else {
-                Risk::High
-            },
+            blocked: vec![None; texts.options.len()],
+            risk: vec![(STEAL, rules().risk(watch))],
         }
     }
 }

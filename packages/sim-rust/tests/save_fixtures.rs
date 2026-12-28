@@ -16,6 +16,9 @@ use strata_sim::demo_world::{Decree, World, LONG_END_MONTH, TOWN_COUNT};
 use strata_sim::hash::Hasher;
 use strata_sim::replay;
 
+#[path = "common/every_kind.rs"]
+mod every_kind;
+
 const DAYS: u32 = 336;
 
 fn dir() -> PathBuf {
@@ -143,6 +146,49 @@ fn handmade(version: u32, seed: u32, founders: u32, days: u32, map_flags: Option
         data.extend_from_slice(&part.to_le_bytes());
     }
     data
+}
+
+/// Born into a home of the island, and born again each time that life ends small, until one grows
+/// up beside a parent at work and chooses a first trade: every order of childhood is in the file.
+fn childhood(seed: u32) -> Option<World> {
+    let options = CampaignOptions {
+        childhood: true,
+        choices: true,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+    let (mut carried, mut chose) = (false, false);
+    for _ in 0..60 * DAYS {
+        let followed = world.campaign().and_then(|campaign| campaign.followed());
+        match followed.filter(|&id| world.alive(id)) {
+            Some(id) => {
+                if world.year_due(id) {
+                    let page = world.year_page(id).unwrap();
+                    let along = page.options.last().map_or(0, |option| 1 << option.index);
+                    if world.plan_year(id, along).is_err() {
+                        world.begin_year(id).unwrap();
+                    }
+                }
+                if world.moment_kind(id) == Some(MomentKind::FirstTrade) {
+                    world.answer(id, Some(2)).unwrap();
+                    chose = true;
+                }
+            }
+            None if world.expecting().is_some() => {}
+            None => {
+                if world.carry_on().is_ok() {
+                    carried = true;
+                } else if let Some(cradle) = world.cradles(0).first() {
+                    world.expect(cradle.mother).unwrap();
+                }
+            }
+        }
+        if chose {
+            break;
+        }
+        world.advance_day();
+    }
+    (carried && chose).then_some(world)
 }
 
 #[test]
@@ -288,6 +334,18 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
+    worlds.push(("game_credit", {
+        // Loans from favours to banks, saved in year 99, with banks open and debts on the books.
+        let options = CampaignOptions {
+            credit: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, options);
+        for _ in 0..98 * DAYS + 100 {
+            world.advance_day();
+        }
+        replay::encode(&world)
+    }));
     worlds.push(("game_promotions", {
         // Seats given by people, one of them the followed life, saved in year 9: answers and the
         // wide delegation tag are in the file.
@@ -321,50 +379,19 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
-    worlds.push(("game_childhood", {
-        // Born into a home of the island, and born again each time that life ends small, until one
-        // grows up beside a parent at work and chooses a first trade: every order of childhood is
-        // in the file.
-        let options = CampaignOptions {
-            childhood: true,
-            choices: true,
-            ..CampaignOptions::GAME
-        };
-        let mut world = World::new_seeded_campaign(9, 1_100, Difficulty::Gentle, options);
-        let (mut carried, mut chose) = (false, false);
-        for _ in 0..60 * DAYS {
-            let followed = world.campaign().and_then(|campaign| campaign.followed());
-            match followed.filter(|&id| world.alive(id)) {
-                Some(id) => {
-                    if world.year_due(id) {
-                        let page = world.year_page(id).unwrap();
-                        let along = page.options.last().map_or(0, |option| 1 << option.index);
-                        if world.plan_year(id, along).is_err() {
-                            world.begin_year(id).unwrap();
-                        }
-                    }
-                    if world.moment_kind(id) == Some(MomentKind::FirstTrade) {
-                        world.answer(id, Some(2)).unwrap();
-                        chose = true;
-                    }
-                }
-                None if world.expecting().is_some() => {}
-                None => {
-                    if world.carry_on().is_ok() {
-                        carried = true;
-                    } else if let Some(cradle) = world.cradles(0).first() {
-                        world.expect(cradle.mother).unwrap();
-                    }
-                }
-            }
-            if chose {
-                break;
-            }
+    worlds.push(("game_surprises", {
+        // The rules of `--decisiones` with every kind of moment answered, saved in year 28.
+        // The frozen file is seed 12, written before credit joined the game; now it is seed 2 that
+        // meets them all.
+        let (mut world, asked) = every_kind::play(2, 30);
+        assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
+        for _ in 0..100 {
             world.advance_day();
         }
-        assert!(carried && chose, "another seed is needed");
         replay::encode(&world)
     }));
+    let world = childhood(3).expect("another seed is needed");
+    worlds.push(("game_childhood", replay::encode(&world)));
     worlds.push((
         "game_eras",
         replay::encode(&game(CampaignOptions {

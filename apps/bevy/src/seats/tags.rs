@@ -1,7 +1,7 @@
 //! Names under the people of a scene: who each one is, hung from their place as the camera moves.
 use bevy::prelude::*;
 
-use super::{on_stage, Stage, PANEL};
+use super::{on_stage, Stage};
 use crate::camera::Orbit;
 use crate::catalog;
 use crate::hud::UiFont;
@@ -71,9 +71,10 @@ pub(super) fn write(
     }
 }
 
-/// Hangs each name from its place, unless that is under the panel.
+/// Hangs each name from its place, unless that is under the panel or the menu.
 pub(super) fn place(
     view: Option<Res<PixelView>>,
+    stage: Res<Stage>,
     windows: Query<&Window>,
     cameras: Query<(&Transform, &Projection), With<Orbit>>,
     mut tags: Query<(&Tag, &mut Node, &mut Visibility)>,
@@ -81,11 +82,17 @@ pub(super) fn place(
     let (Some(view), Ok((camera, Projection::Perspective(lens)))) = (view, cameras.single()) else {
         return;
     };
-    let edge = windows.iter().next().map_or(f32::MAX, Window::width) - PANEL;
+    let frame = stage.frame();
+    let least = if frame.left > 0.0 {
+        frame.left + WIDTH / 2.0
+    } else {
+        f32::MIN
+    };
+    let most = windows.iter().next().map_or(f32::MAX, Window::width) - frame.right;
     for (tag, mut node, mut visibility) in &mut tags {
         let point = on_stage(tag.0, 0.0, 1.0).translation;
         let spot = catalog::on_screen(camera, lens.fov, view.grid, point);
-        match spot.filter(|at| at.x < edge) {
+        match spot.filter(|at| at.x < most && at.x > least) {
             Some(at) => {
                 node.left = px(at.x - WIDTH / 2.0);
                 node.top = px(at.y);

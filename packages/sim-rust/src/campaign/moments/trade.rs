@@ -122,25 +122,25 @@ impl Campaign {
             line
         };
         let line = |track: Option<usize>| track.map_or_else(String::new, tell);
-        let blocked = match (home, other) {
-            (None, _) => {
-                let why = match self.home_trade(&world.people, person) {
-                    Some(track) if track == usual => &texts.same_home,
-                    Some(_) => &texts.no_room,
-                    None => &texts.no_home,
-                };
-                Some((HOME, why.as_str()))
-            }
-            (_, None) => Some((OTHER, texts.no_other.as_str())),
-            _ => None,
-        };
+        let mut blocked = vec![None; texts.options.len()];
+        if home.is_none() {
+            let why = match self.home_trade(&world.people, person) {
+                Some(track) if track == usual => &texts.same_home,
+                Some(_) => &texts.no_room,
+                None => &texts.no_home,
+            };
+            blocked[HOME] = Some(why.as_str());
+        }
+        if other.is_none() {
+            blocked[OTHER] = Some(texts.no_other.as_str());
+        }
         Face {
             choices: &texts.options,
             situation: texts
                 .situation
                 .replace("{name}", &world.people[person].name(person)),
             costs: vec![line(Some(usual)), line(home), line(other)],
-            risk: Risk::Low,
+            risk: vec![],
             blocked,
         }
     }

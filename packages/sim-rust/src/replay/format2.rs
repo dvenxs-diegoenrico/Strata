@@ -90,12 +90,14 @@ const HANDS: u32 = 1 << 1;
 const POSTS: u32 = 1 << 2;
 /// Goods (`CampaignOptions::goods`). Bit 3 is kept for `holdings`.
 const GOODS: u32 = 1 << 4;
-/// Promotions (`CampaignOptions::promotions`). Bits 3 and 5 are spoken for on branches: holdings
-/// and the inner life.
+/// Promotions (`CampaignOptions::promotions`). Bits 3 and 5 are spoken for on branches and stay
+/// refused until their layers land: `holdings` and `psyche`.
 const PROMOTIONS: u32 = 1 << 6;
-/// Childhood (`CampaignOptions::childhood`). Bit 7 is spoken for: surprises.
+/// Surprises (`CampaignOptions::surprises`).
+const SURPRISES: u32 = 1 << 7;
+/// Childhood (`CampaignOptions::childhood`).
 const CHILDHOOD: u32 = 1 << 8;
-const KNOWN_MORE: u32 = NECESSITY | HANDS | POSTS | GOODS | PROMOTIONS | CHILDHOOD;
+const KNOWN_MORE: u32 = NECESSITY | HANDS | POSTS | GOODS | PROMOTIONS | SURPRISES | CHILDHOOD;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS
@@ -216,6 +218,7 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.posts_enabled(), POSTS)
         | bit(campaign.goods_enabled(), GOODS)
         | bit(campaign.promotions_enabled(), PROMOTIONS)
+        | bit(campaign.surprises_enabled(), SURPRISES)
         | bit(campaign.childhood_enabled(), CHILDHOOD);
     let extra = extra | bit(more != 0, MORE);
     let era = campaign
@@ -351,6 +354,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         posts: more & POSTS != 0,
         goods: more & GOODS != 0,
         promotions: more & PROMOTIONS != 0,
+        surprises: more & SURPRISES != 0,
         childhood: more & CHILDHOOD != 0,
         revision,
         end_month,

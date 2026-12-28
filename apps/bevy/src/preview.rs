@@ -7,6 +7,7 @@ use bevy::window::PrimaryWindow;
 use strata_panels::preview;
 use strata_sim::terrain::Terrain;
 
+use crate::cover::{Cover, CoverRoot};
 use crate::game::{words, Game, TitleRoot, EDGE, GOLD, MENU_WIDTH, MUTED, PANEL, TEXT};
 use crate::hud::UiFont;
 use crate::look::Aim;
@@ -53,15 +54,15 @@ type Covers<'w, 's> = Query<
     'w,
     's,
     (&'static ComputedNode, &'static UiGlobalTransform),
-    Or<(With<TitleRoot>, With<PreviewRoot>)>,
+    Or<(With<TitleRoot>, With<PreviewRoot>, With<CoverRoot>)>,
 >;
 
 /// The card's root.
 #[derive(Component)]
 pub struct PreviewRoot;
 
-fn showing(game: &Game, panels: &Panels) -> bool {
-    game.on_menu(panels)
+fn showing(game: &Game, panels: &Panels, cover: &Cover) -> bool {
+    game.on_menu(panels) && !cover.hides_the_island()
 }
 
 /// Follow the seed field: describe its island, build it behind the menu when no game is under
@@ -73,10 +74,11 @@ pub fn preview_world(
     panels: Res<Panels>,
     mut sim: ResMut<Sim>,
     mut preview: ResMut<Preview>,
+    cover: Res<Cover>,
     aim: Aim,
     covers: Covers,
 ) {
-    if !showing(&game, &panels) {
+    if !game.on_menu(&panels) {
         preview.waiting = None;
         return;
     }
@@ -107,6 +109,7 @@ pub fn preview_world(
         }
     }
     preview.tile = hovered(&sim, &aim, &covers)
+        .filter(|_| showing(&game, &panels, &cover))
         .filter(|_| preview.seed == Some(sim.world().seed()))
         .and_then(|index| {
             let campaign = sim.world().campaign()?;
@@ -159,13 +162,14 @@ pub fn draw_preview(
     game: Res<Game>,
     panels: Res<Panels>,
     sim: Res<Sim>,
+    cover: Res<Cover>,
     mut preview: ResMut<Preview>,
     roots: Query<Entity, With<PreviewRoot>>,
     windows: Query<&Window, With<PrimaryWindow>>,
 ) {
     let window = windows.iter().next().map_or(f32::INFINITY, Window::width);
     let want = room(window)
-        .filter(|_| showing(&game, &panels))
+        .filter(|_| showing(&game, &panels, &cover))
         .map(|width| card(&game, &preview, &sim, width));
     if want == preview.drawn {
         return;

@@ -142,8 +142,7 @@ const FORCE_TAG: u8 = 214;
 /// A post given (`posts.rs`): `person << 7 | town << 3 | post`, and taken back: `town << 3 | post`.
 const NAME_TAG: u8 = 215;
 const DISMISS_TAG: u8 = 216;
-/// The same for the kinds after the first two: `person << 4 | kind << 1 | on` (213-216 are taken
-/// by the government of towns).
+/// A kind of moment after the first two left to character: `person << 4 | kind << 1 | on`.
 const DELEGATE_WIDE_TAG: u8 = 217;
 /// Workshops (goods rules): `town << 3 | kind << 1 | open`, and brewing forbidden `town << 1 | on`.
 const WORKSHOP_TAG: u8 = 218;
@@ -677,6 +676,8 @@ struct Save<'a> {
     goods: bool,
     /// Promotions; only layout 2 can record it.
     promotions: bool,
+    /// Surprises (needs choices); only layout 2 can record it.
+    surprises: bool,
     /// Childhood; only layout 2 can record it.
     childhood: bool,
     revision: u8,
@@ -841,6 +842,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         posts: false,
         goods: false,
         promotions: false,
+        surprises: false,
         childhood: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         end_month: END_MONTH,
@@ -894,6 +896,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         posts,
         goods,
         promotions,
+        surprises,
         childhood,
         revision,
         end_month,
@@ -1037,6 +1040,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             posts,
             goods,
             promotions,
+            surprises,
             childhood,
         };
         let map_rules = match version {

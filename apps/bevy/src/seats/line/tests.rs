@@ -6,7 +6,7 @@ use strata_sim::reports;
 
 use super::super::set::{self, What};
 use super::super::tests::island;
-use super::super::{view, PLACE, SCALE};
+use super::super::{view, BY_THE_PANEL, PLACE, SCALE};
 use super::{caption, reel, set, Kin, Scene, ABOVE, ACROSS};
 use crate::camera::FIELD_OF_VIEW;
 use crate::palette::Palette;
@@ -147,7 +147,7 @@ fn a_family_fits_beside_the_panel() {
         for scene in reel(&kin) {
             for row in 0..kin.rows.len() {
                 let set = set(&kin, scene, row);
-                let orbit = view(&set.eye, window, Vec2::ONE);
+                let orbit = view(&set.eye, window, Vec2::ONE, &BY_THE_PANEL);
                 let into = orbit.transform().to_matrix().inverse();
                 // On the hill, those of the generation it is about: the rest come and go.
                 let near = |at: [f32; 3]| (at[1] - set.eye.at[1] + ABOVE).abs() < 0.03;

@@ -87,6 +87,8 @@ fn tool(rule: &str) -> &'static str {
         "posts" => "tool_staff",
         "promotions" => "prop_bench",
         "childhood" => "prop_laundry",
+        // Whoever comes to the door with a question.
+        "surprises" => "tool_torch",
         "hamlets" | "charters" | "districts" | "empty_hamlets" => "building_hut",
         "building" => "building_construction",
         "husbandry" => "animal_sheep",
@@ -410,7 +412,7 @@ pub(super) fn set_out(
     mut leans: Local<[f32; SCALES]>,
     mut seen: Local<Option<Seen>>,
 ) {
-    let Some(lab) = bench.lab.as_ref().filter(|_| bench.open) else {
+    let Some(lab) = bench.lab.as_ref().filter(|_| bench.on()) else {
         if seen.take().is_some() {
             table.workshop.clear(&mut commands);
         }

@@ -824,7 +824,7 @@ impl Campaign {
         );
     }
 
-    fn move_home(&mut self, id: usize, destination: usize) {
+    pub(super) fn move_home(&mut self, id: usize, destination: usize) {
         let home = self.lives[id].household;
         if home == destination {
             return;
@@ -838,13 +838,17 @@ impl Campaign {
         }
         self.homes[destination].members.push(id);
         self.lives[id].household = destination;
+        if self.followed == Some(id) {
+            self.moments.new_home();
+        }
         if emptied {
             self.credit_moved(home, destination);
             self.home_ended(home, Some(destination));
         }
     }
 
-    pub(super) fn guardians(&mut self, world: &World) {
+    /// Homes with nobody to look after them join others: all of them, or only those of `left`.
+    pub(super) fn guardians(&mut self, world: &World, left: Option<[usize; 2]>) {
         let mut available: [Vec<usize>; MAX_TOWNS] = Default::default();
         let mut dependents = Vec::new();
         for &id in &self.active_homes {
@@ -855,7 +859,7 @@ impl Campaign {
                 (13..=72).contains(&age)
             }) {
                 available[home.town].push(id);
-            } else {
+            } else if left.is_none_or(|homes| homes.contains(&id)) {
                 dependents.extend(home.members.iter().copied());
             }
         }

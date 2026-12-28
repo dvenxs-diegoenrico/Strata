@@ -7,7 +7,7 @@ use strata_sim::demo_world::World as Island;
 use super::super::furniture::{Thing, PILE};
 use super::super::set::{self, What};
 use super::super::tests::island;
-use super::super::{view, Act, PLACE, SCALE};
+use super::super::{view, Act, BY_THE_PANEL, PLACE, SCALE};
 use super::{caption, reel, set, Reign, Scene};
 use crate::camera::FIELD_OF_VIEW;
 use crate::palette::Palette;
@@ -157,7 +157,7 @@ fn everyone_and_their_names_are_before_the_eye() {
     for reign in towns(&world) {
         for scene in Scene::ALL {
             let set = set(&reign, scene);
-            let orbit = view(&set.eye, window, Vec2::splat(100.0));
+            let orbit = view(&set.eye, window, Vec2::splat(100.0), &BY_THE_PANEL);
             let camera = orbit.transform().compute_affine().inverse();
             let lens = (FIELD_OF_VIEW / 2.0).tan();
             let spot = |at: [f32; 3]| {

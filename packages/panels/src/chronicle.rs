@@ -8,19 +8,28 @@ use crate::text::{date, shorten, wrap};
 
 pub const ROWS: usize = 7;
 
+/// Whether an event belongs in the island's chronicle. Illness, recovery and the debts a household
+/// could not pay are too many for it: they are in each life's history.
+fn of_the_island(event: &Event) -> bool {
+    !matches!(
+        event.kind,
+        EventKind::Recovery | EventKind::Illness | EventKind::Default
+    )
+}
+
 /// How many records the chronicle holds in all, to count its pages.
 pub fn total(campaign: &Campaign, personal: Option<usize>) -> usize {
     match personal {
         Some(id) => campaign.life(id).map_or(0, |life| life.history.len()),
         None => campaign
             .events()
-            .filter(|event| !matches!(event.kind, EventKind::Recovery | EventKind::Illness))
+            .filter(|event| of_the_island(event))
             .count(),
     }
 }
 
 /// One page of records, with one more than fits so the caller knows whether a next page exists.
-/// Illness and recovery stay out of the island's chronicle; they are in each life's history.
+/// What `of_the_island` leaves out is in each life's history.
 pub fn records(
     campaign: &Campaign,
     personal: Option<usize>,
@@ -43,7 +52,7 @@ pub fn records(
     campaign
         .events()
         .rev()
-        .filter(|event| !matches!(event.kind, EventKind::Recovery | EventKind::Illness))
+        .filter(|event| of_the_island(event))
         .skip(page * rows)
         .take(rows + 1)
         .collect()

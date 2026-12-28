@@ -361,6 +361,12 @@ pub const LAYERS: &[Layer] = &[
         ["careers"]
     ),
     layer!(
+        "surprises",
+        surprises,
+        "Sorpresas: sospechas, gravamen, vecinos con hambre, marcharse y alzamientos se deciden persona a persona",
+        ["choices"]
+    ),
+    layer!(
         "childhood",
         childhood,
         "Infancia: una vida puede seguirse desde la cuna, y los niños hacen amigos y rivales jugando",
@@ -423,6 +429,7 @@ impl CampaignOptions {
         posts: false,
         goods: false,
         promotions: false,
+        surprises: false,
         childhood: false,
         codes: false,
     };
@@ -467,6 +474,7 @@ impl CampaignOptions {
         diseases: true,
         climate: true,
         diet: true,
+        credit: true,
         necessity: true,
         codes: true,
         ..Self::NONE

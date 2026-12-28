@@ -13,6 +13,11 @@ pub fn name(kind: MomentKind) -> &'static str {
         MomentKind::Match => "bodas",
         MomentKind::Promotion => "ascensos",
         MomentKind::FirstTrade => "primer oficio",
+        MomentKind::Accusation => "acusaciones",
+        MomentKind::Levy => "gravamen",
+        MomentKind::Plea => "vecinos",
+        MomentKind::Leaving => "marcharse",
+        MomentKind::Rising => "alzamientos",
     }
 }
 
@@ -62,8 +67,14 @@ mod tests {
 
     /// A followed young adult with a match waiting.
     fn asked() -> (World, usize) {
+        asked_about(MomentKind::Match)
+    }
+
+    /// A followed young adult with a moment of this kind waiting.
+    fn asked_about(kind: MomentKind) -> (World, usize) {
         let options = CampaignOptions {
             choices: true,
+            surprises: kind != MomentKind::Match,
             ..CampaignOptions::GAME
         };
         for seed in 1..=8 {
@@ -73,9 +84,12 @@ mod tests {
                 .find(|&id| (18..25).contains(&world.person(id).age(0)))
                 .unwrap();
             world.follow(id).unwrap();
-            for _ in 0..10 * 336 {
-                if world.moment_kind(id) == Some(MomentKind::Match) {
+            for _ in 0..40 * 336 {
+                if world.moment_kind(id) == Some(kind) {
                     return (world, id);
+                }
+                if !world.alive(id) {
+                    break;
                 }
                 world.advance_day();
             }
@@ -117,6 +131,25 @@ mod tests {
         assert!(view.run(&mut world, alone));
         assert!(world.moment(id).is_none());
         assert_eq!(view.draft, crate::life::Draft::default());
+    }
+
+    /// A paragraph takes the width of the panel; the panel can only put a line under another.
+    #[test]
+    fn what_a_card_says_is_not_cut_into_lines() {
+        let (world, id) = asked();
+        let card = world.moment(id).unwrap();
+        let sheet = sheet(&world, &card);
+        let says = |items: &[Item], text: &str| {
+            let mut items = items.iter();
+            items.any(|item| matches!(item, Item::Line(line, _) if line == text))
+        };
+        assert!(card.situation.chars().count() > 44);
+        assert!(says(&sheet.left, &card.situation));
+        assert!(says(&sheet.right, &format!("«{}»", card.gut)));
+        assert!(card.advice.is_none_or(|word| says(&sheet.right, &word)));
+        // Marrying is for the family.
+        let served = "Casarse · riesgo bajo · sirve a la familia";
+        assert!(says(&sheet.right, served), "{:?}", sheet.right);
     }
 
     #[test]
@@ -167,6 +200,33 @@ mod tests {
     }
 
     #[test]
+    fn every_kind_left_to_character_can_be_taken_back_by_its_name() {
+        let options = CampaignOptions {
+            choices: true,
+            promotions: true,
+            surprises: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, options);
+        let id = world.residents(0).next().unwrap();
+        world.follow(id).unwrap();
+        for kind in MomentKind::ALL {
+            world.delegate(id, kind, true).unwrap();
+        }
+        let sheet = View::new(Kind::Life, 0).sheet(&world);
+        let back = |(text, _): &&(String, Action)| text.starts_with("Volver a decidir");
+        assert_eq!(
+            sheet.buttons.iter().filter(back).count(),
+            MomentKind::ALL.len()
+        );
+        for kind in MomentKind::ALL {
+            // The first button of a name: were it shared, it would take back another kind.
+            let label = format!("Volver a decidir · {}", name(kind));
+            assert_eq!(order(&sheet, &label), Command::Delegate(id, kind, false));
+        }
+    }
+
+    #[test]
     fn an_answer_says_what_came_of_it() {
         for (option, word) in [
             (0, "se casaron"),
@@ -179,6 +239,74 @@ mod tests {
             assert_eq!(told, last.text);
             assert!(told.contains(word) || option == 0, "{told}");
         }
+    }
+
+    #[test]
+    fn an_answer_that_leaves_no_event_says_what_was_chosen() {
+        let (mut world, id) = asked_about(MomentKind::Accusation);
+        let events = world.campaign().unwrap().events().count();
+        let told = Command::Answer(id, Some(0)).run(&mut world).unwrap();
+        assert_eq!(told, "Elegiste «Callar».");
+        assert_eq!(world.campaign().unwrap().events().count(), events);
+    }
+
+    /// Someone who heads a post and whose home leaves: they are told they moved, not that they left
+    /// the post, which comes after it.
+    #[test]
+    fn whoever_leaves_with_a_post_is_told_that_they_left() {
+        let options = CampaignOptions {
+            choices: true,
+            surprises: true,
+            hands: true,
+            posts: true,
+            ..CampaignOptions::GAME
+        };
+        let mut left = 0;
+        for seed in 1..=12 {
+            let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+            while world.month() < 40 * 12 && left == 0 {
+                if (world.tick() / 24 + 1).is_multiple_of(28) {
+                    if let Some(id) = leader_of_a_departure(&world) {
+                        left += usize::from(leaves_with_a_post(world.clone(), id));
+                    }
+                }
+                world.advance_day();
+            }
+        }
+        assert!(left > 0, "nobody left with a post");
+    }
+
+    /// The first grown-up of a home that a copy of the island sees leave tonight.
+    fn leader_of_a_departure(world: &World) -> Option<usize> {
+        let before = world.campaign()?.events().count();
+        let mut night = world.clone();
+        night.advance_day();
+        let mut told = night.campaign()?.events().skip(before);
+        let gone = told.find(|event| event.text.contains(" emigra de "))?;
+        let id = gone.actors[0];
+        (world.alive(id) && world.person(id).age(world.month()) >= 18).then_some(id)
+    }
+
+    /// Whether this home, its leader now at the head of a post, was asked and left.
+    fn leaves_with_a_post(mut world: World, id: usize) -> bool {
+        let town = world.person(id).town;
+        let named = strata_sim::campaign::Post::ALL
+            .into_iter()
+            .any(|post| world.name_to_post(town, post, id).is_ok());
+        world.follow(id).unwrap();
+        world.advance_day();
+        if !named || world.moment_kind(id) != Some(MomentKind::Leaving) {
+            return false;
+        }
+        let before = world.campaign().unwrap().events().count();
+        let told = Command::Answer(id, Some(0)).run(&mut world).unwrap();
+        let after = world.campaign().unwrap().events().skip(before);
+        let texts: Vec<&str> = after.map(|event| event.text.as_str()).collect();
+        if texts.len() < 2 {
+            return false;
+        }
+        assert!(told.contains(" emigra de "), "{told} {texts:?}");
+        true
     }
 
     /// Someone followed who gives a seat, or is offered one.

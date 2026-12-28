@@ -196,11 +196,11 @@ impl Campaign {
             .copied()
             .filter(|&home| self.homes[home].town == town)
             .collect();
-        homes.sort_by_key(|&home| (std::cmp::Reverse(self.homes[home].coins), home));
+        homes.sort_by_key(|&home| (std::cmp::Reverse(self.purse(home)), home));
         homes.truncate(homes.len().div_ceil(5));
         bill.each = (cost - public).div_ceil(homes.len().max(1) as u64);
         // The poorest of them is the last.
-        let least = self.homes[*homes.last()?].coins;
+        let least = self.purse(*homes.last()?);
         let most = least * rules().workshops.rich_ask_permille / 1_000;
         bill.homes = homes;
         (bill.each <= most).then_some(bill)

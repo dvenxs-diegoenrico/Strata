@@ -19,6 +19,7 @@ pub mod life;
 pub mod lineage;
 pub mod menu;
 pub mod moment;
+pub mod pictures;
 pub mod preview;
 pub mod rule;
 pub mod save;

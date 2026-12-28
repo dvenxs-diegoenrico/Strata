@@ -117,14 +117,21 @@ impl Campaign {
 
     /// True when so many homes are missing, or the grievance is so deep, that people leave.
     pub(super) fn displaced(&self, world: &World, town: usize) -> bool {
+        self.uprooting(world, town).contains(&true)
+    }
+
+    /// Whether people leave because so many homes are missing, and because of the grievance.
+    pub(super) fn uprooting(&self, world: &World, town: usize) -> [bool; 2] {
         if !self.aftermath_on {
-            return false;
+            return [false; 2];
         }
         let rule = rules();
         let missing = self.damage[town].homes_missing;
         let capacity = world.towns[town].capacity + missing;
-        missing * 100 >= capacity.max(1) * rule.flight_homes_percent
-            || self.grievance[town] >= rule.flight_grievance
+        [
+            missing * 100 >= capacity.max(1) * rule.flight_homes_percent,
+            self.grievance[town] >= rule.flight_grievance,
+        ]
     }
 
     /// A disaster has just struck `town`: record the grievance it leaves.

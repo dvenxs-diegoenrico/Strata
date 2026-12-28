@@ -165,6 +165,7 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
             Tone::Alarm,
         ));
     }
+    lending(campaign, town, left);
     let right = &mut sheet.right;
     let warnings = watches(campaign, town);
     if !warnings.is_empty() {
@@ -277,6 +278,48 @@ pub fn era_badge(era: &str) -> &'static str {
     }
 }
 
+/// How the town lends, what its homes owe, and its bank if it has one (credit rules).
+fn lending(campaign: &Campaign, town: usize, out: &mut Vec<Item>) {
+    if !campaign.credit_enabled() {
+        return;
+    }
+    out.push(Item::Gap);
+    out.push(Item::Heading("Crédito".into()));
+    let mut line = |text: String, tone| out.push(Item::Line(text, tone));
+    let (_, how) = campaign.credit_stage(town);
+    line(format!("Aquí {how}."), Tone::Muted);
+    let credit = campaign.town_credit(town);
+    if credit.debtors == 0 {
+        line("Nadie debe nada.".into(), Tone::Plain);
+    } else {
+        line(
+            format!(
+                "Hogares con deudas: {} · deben {} monedas",
+                credit.debtors, credit.outstanding
+            ),
+            Tone::Plain,
+        );
+    }
+    if credit.in_default > 0 {
+        line(
+            format!("Hogares embargados: {}", credit.in_default),
+            Tone::Accent,
+        );
+    }
+    let bank = campaign.bank(town);
+    if bank.open && bank.depositors > 0 {
+        line(
+            format!(
+                "Banco: {} en caja para {} en depósitos",
+                bank.vault, bank.deposits
+            ),
+            Tone::Plain,
+        );
+    } else if bank.runs > 0 && !bank.open {
+        line("El banco quebró y sigue cerrado.".into(), Tone::Alarm);
+    }
+}
+
 /// The island's era and what this town knows, when the discovery layer is on: a bar per field
 /// towards its next technique, the share of adults who read (letters ladder), and the
 /// techniques the town holds.
@@ -374,6 +417,34 @@ mod tests {
         };
         let world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, off);
         assert!(!sheet_of(&world).contains(&Item::Heading("Saber".into())));
+    }
+
+    #[test]
+    fn the_government_shows_how_the_town_lends() {
+        let mut world =
+            World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        for _ in 0..24 {
+            world.advance();
+        }
+        let town = (0..world.town_count())
+            .find(|&town| world.campaign().unwrap().town_credit(town).debtors > 0)
+            .expect("somebody owes something after two years");
+        let left = sheet(&world, town).left;
+        assert!(left.contains(&Item::Heading("Crédito".into())));
+        let owed = world.campaign().unwrap().town_credit(town).outstanding;
+        let says = |what: &str| {
+            left.iter()
+                .any(|item| matches!(item, Item::Line(text, _) if text.contains(what)))
+        };
+        assert!(says("se fía de palabra") && says(&format!("deben {owed} monedas")));
+        let off = CampaignOptions {
+            credit: false,
+            ..CampaignOptions::GAME
+        };
+        let world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, off);
+        assert!(!sheet(&world, 0)
+            .left
+            .contains(&Item::Heading("Crédito".into())));
     }
 
     fn sheet_of(world: &World) -> Vec<Item> {

@@ -11,7 +11,7 @@ cargo strata pruebas
 | Comando | Qué hace |
 | --- | --- |
 | `cargo strata jugar` | Abre el juego en Bevy (3D, estilo de la Biblia de arte v2). |
-| `cargo strata jugar -- --decisiones` | Lo mismo, con la vida que sigues en tus manos: planeas cada año y te pregunta si roba, si se casa, quién asciende en su oficio y, a los 16, qué oficio toma; en el panel Vida, «Nacer en otra casa» empieza una vida desde la cuna (capas `choices`, `promotions` y `childhood`, en pruebas). |
+| `cargo strata jugar -- --decisiones` | Lo mismo, con la vida que sigues en tus manos: planeas cada año y te pregunta si roba, si se casa, qué oficio toma a los 16, quién asciende en él, qué responde si sospechan de ella, si esconde el gravamen, si ayuda a un vecino, si se marcha y de qué lado está en un alzamiento; en el panel Vida, «Nacer en otra casa» empieza una vida desde la cuna (capas `choices`, `promotions`, `surprises` y `childhood`, en pruebas). |
 | `cargo strata jugar -- --gobierno` | Lo mismo, y en el panel Gobierno aparece «Quién lleva qué»: repartes los brazos del pueblo y nombras a quien está al frente de cada cargo (capas `hands` y `posts`, en pruebas; se puede sumar a `--decisiones`). |
 | `cargo strata jugar -- --talleres` | Lo mismo, y el pan y la cerveza los hace alguien: primero cada casa, luego un vecino y al fin el molino, el horno y la cervecería del pueblo. En el panel Gobierno aparece «Del campo a la mesa» cuando hay algo que enseñar (capa `goods`, en pruebas; se suma a las otras dos). |
 | `cargo strata pruebas` | Ejecuta las pruebas del workspace Rust. |

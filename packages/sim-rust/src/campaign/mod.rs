@@ -146,6 +146,9 @@ pub use weather::{DroughtProtection, DroughtWatch, WeatherStatus, WellStatus, IR
 
 const DAYS_PER_YEAR: u32 = 12 * DAYS_PER_MONTH;
 const MAX_OPTIONS: usize = 13;
+/// The hunger from which it is told as an event, and what a day's food takes off it.
+const HUNGER_TOLD: u8 = 40;
+const HUNGER_FED: u8 = 5;
 pub(crate) const MAX_INPUTS: usize = 250_000;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -581,6 +584,8 @@ pub struct Campaign {
     /// Houses, disaster dead and herds as an onlooker sees them (`scene.rs`); no rule reads it.
     scene: scene::Scene,
     levied: [u64; MAX_TOWNS],
+    /// Levies paid after a question (`moments/levy.rs`), felt with next month's.
+    late_levy: [u64; MAX_TOWNS],
     relief: [u64; MAX_TOWNS],
     unrest_totals: UnrestTotals,
     riots_month: [u32; MAX_TOWNS],
@@ -694,6 +699,8 @@ pub struct Campaign {
     necessity_on: bool,
     /// Promotions (`careers/promotions.rs`): who gives each seat of a trade, and why.
     promotions: careers::Promotions,
+    /// Surprises (`moments.rs`): five more kinds of moment; needs `choices_on`.
+    surprises_on: bool,
     /// Childhood (`childhood.rs`): whom the seat waits for, and children who play.
     childhood: childhood::Childhood,
     charter_totals: CharterTotals,
@@ -840,6 +847,7 @@ impl Campaign {
             town_parent: [None; MAX_TOWNS],
             scene: scene::Scene::default(),
             levied: [0; MAX_TOWNS],
+            late_levy: [0; MAX_TOWNS],
             relief: [0; MAX_TOWNS],
             unrest_totals: UnrestTotals::default(),
             riots_month: [0; MAX_TOWNS],
@@ -915,6 +923,7 @@ impl Campaign {
             moments: moments::Moments::default(),
             necessity_on: false,
             promotions: careers::Promotions::default(),
+            surprises_on: false,
             childhood: childhood::Childhood::default(),
             charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],
@@ -1329,7 +1338,7 @@ impl Campaign {
             self.monthly_hands(world);
             self.monthly_diet(world);
             self.families(world);
-            self.guardians(world);
+            self.guardians(world, None);
             self.monthly_goods(world);
             self.monthly_careers(world);
             self.close_month(world);
@@ -1347,6 +1356,8 @@ impl Campaign {
         self.scene_day(world);
         self.watch_cradle(world);
         self.turn_year(world);
+        self.monthly_pleas(world);
+        self.monthly_leavings(world);
     }
 
     fn refresh_markets(&self, world: &mut World) {
@@ -1629,7 +1640,7 @@ impl Campaign {
                     market.daily.fish_served += need;
                     market.month.fish_served += need;
                     resident.received_ration = false;
-                    resident.hunger = resident.hunger.saturating_sub(5);
+                    resident.hunger = resident.hunger.saturating_sub(HUNGER_FED);
                     if resident.hunger == 0 {
                         resident.unfed_no_grain = 0;
                         resident.unfed_unaffordable = 0;
@@ -1699,7 +1710,7 @@ impl Campaign {
                     market.grain -= need;
                     let coins = can_buy.then_some(home.coins);
                     self.diet.ate_bread(id, home.town, need, coins);
-                    resident.hunger = resident.hunger.saturating_sub(5);
+                    resident.hunger = resident.hunger.saturating_sub(HUNGER_FED);
                     if resident.hunger == 0 {
                         resident.unfed_no_grain = 0;
                         resident.unfed_unaffordable = 0;
@@ -1718,7 +1729,7 @@ impl Campaign {
                         5
                     };
                     resident.hunger = resident.hunger.saturating_add(penalty).min(100);
-                    if was_hungry < 40 && resident.hunger >= 40 {
+                    if was_hungry < HUNGER_TOLD && resident.hunger >= HUNGER_TOLD {
                         hunger_events.push((id, home.town, market.grain < need));
                     }
                 }
