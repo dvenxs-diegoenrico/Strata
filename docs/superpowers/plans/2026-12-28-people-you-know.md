@@ -7,7 +7,7 @@
 **Goal:** the player sees who the followed life knows and why they think what they do, picks whom to see, and talks to them; everyone on the
 island keeps friends by the same rule.
 
-**Architecture:** a new rule layer, `ties`, off by default. It changes whom a weekly visit goes to and how opinions fade, and names what
+**Architecture:** a new rule layer, `ties`. It changes whom a weekly visit goes to and how opinions fade, and names what
 happens in a visit (an *act*). The player spends free weeks of the year on acts of their choice; residents get theirs by rule. Reasons
 are read from `psyche`, never kept here.
 
@@ -31,10 +31,13 @@ Memories and reasons: `2026-12-27-psyche-design.md`.
 ## Global Constraints
 
 - All of `CLAUDE.md`: old saves replay identically; coin conserved; named streams; ascending ids; content in `data/`; Spanish UI; files under 400 lines.
-- `ties` is its own option and needs `choices`: there are frozen saves with `choices`, so `choices` alone must not change. **Off** in
-  `CampaignOptions::GAME` and `ALL`. Works without `psyche`, but then shows no reasons.
-- Save numbers are taken when merging, from main: second flag word, next free bit (3, 8 and 10 are spoken for on branches, so expect 11);
-  tags after 221 (childhood holds 220-221), here called TALK, SEE and DELEGATE_VISIT. Tag 217 has room for 8 kinds and they are used.
+- `ties` is its own option, with its own flag: saves made without it, `choices` ones included, must not change. The residents' part
+  (friendships, and what they do in a visit) works alone; what the player orders or is asked also needs `choices`. Works without `psyche`,
+  but then shows no reasons.
+- It is built off, and Task 8 turns it on in `CampaignOptions::GAME` and `ALL` if the measurements show no harm: Diego wants what is built
+  to reach the normal game. `choices` stays off there until part 5, so a normal game gets the residents' part.
+- Save numbers are taken when merging, from main: second flag word, next free bit (3, 8 and 10 are spoken for, so expect 11 or later);
+  tags after 222 (childhood says it takes 220-222), here called TALK, SEE and DELEGATE_VISIT. Tag 217 has room for 8 kinds and they are used.
 - One act costs what a resident pays for a visit: **one weekly turn** (7 free days).
 - New dice only from `campaign.ties`; what only a card needs, from `campaign.seat`.
 - Do not touch `data/people/surprises.json` or `moments/{levy,plea,accusation}.rs` until their session says they are in main.
@@ -76,11 +79,12 @@ Memories and reasons: `2026-12-27-psyche-design.md`.
 
 **Files:** as `drive` was added (`rg -n drive packages/sim-rust/src`). Create `ties.rs`, `ties/rules.rs`, `ties.json`. Test: `tests/ties.rs`.
 
-**Produces:** `CampaignOptions::ties: bool`; `Campaign::ties_enabled(&self) -> bool`; report flag `--ties`; Lab layer `"ties"`, needing `choices`:
+**Produces:** `CampaignOptions::ties: bool`; `Campaign::ties_enabled(&self) -> bool`; report flag `--ties`; Lab layer `"ties"`:
 "Lazos: a quién se visita, qué se hace con esa persona y cuánto dura una amistad".
 
-- [ ] **Step 1: Failing tests** `the_layer_is_off_in_the_game`; `a_save_remembers_the_layer` (with and without, digests equal after
-  `restore(encode)`); `ties_without_choices_is_refused_or_off`, the way `surprises` does it.
+- [ ] **Step 1: Failing tests** `a_save_remembers_the_layer` (with and without, digests equal after
+  `restore(encode)`); `without_choices_no_order_is_taken`
+  (`talk` and `see` return `Err`, nothing recorded).
 - [ ] **Step 2:** `cargo test --release -p strata-sim --test ties` → does not compile.
 - [ ] **Step 3:** Implement. **Step 4:** the same plus `--test save_fixtures --test save_format --test lab` → pass, no fixture touched.
 - [ ] **Step 5:** Commit "Add the ties layer, off, with its save flag".
@@ -222,7 +226,7 @@ impl Campaign { pub fn reason_told(&self, of: usize, about: usize) -> Option<(St
 
 ### Task 7: They come to you
 
-**Files:** Create `moments/visit.rs`. Modify `moments.rs` (`MomentKind::Visit`, after every kind on main), `about.rs`, `replay*`, `moment.rs` of the panels. Test: `tests/ties.rs`.
+**Files:** Create `moments/visit.rs`. Modify `moments.rs` (`MomentKind::Visit`, after every kind on main, childhood's `YOUNG` list included if it is there), `about.rs`, `replay*`, `moment.rs` of the panels. Test: `tests/ties.rs`.
 
 When a resident's own week brings them to someone, two visits need an answer: a friend (30+) with a loss, illness or hunger **looks for
 comfort**, and someone at −50 or worse **comes to argue**. Everyone answers by character; the followed life is asked, once per person and 90 days.
@@ -250,4 +254,6 @@ Residents: agreeableness decides between the first and the last answer, with dic
   weddings, births, thefts and rises in a trade, which all read opinions. Time of a 100-year run: +5 % at most.
 - [ ] **Step 4:** Freeze `game_ties.save`. Run every check of `CLAUDE.md`, `cargo test -p strata-bevy` and the wasm check; paste the real output.
 - [ ] **Step 5:** Captures of the page of people, a talk and a visit; look at them and send them to Diego. Update the documents. Commit
-  "Measure ties and write them down". The layer stays off in new games: that is part 5's decision.
+  "Measure ties and write them down".
+- [ ] **Step 6:** If Step 3 shows no harm, turn `ties` on in `GAME` and `ALL` in its own commit, rerun every check, and report what changed in
+  a normal game. **If it shows harm, leave it off and show Diego.**
