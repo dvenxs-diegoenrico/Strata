@@ -1,5 +1,20 @@
 # STRATA — progress log
 
+## La mente llega a main, apagada (capa `psyche`, pieza 1, tareas 1 a 6) (2026-12-28)
+
+**Construido.** Las seis primeras tareas de la pieza 1 (`docs/superpowers/plans/2026-12-27-psyche-1-inner-core.md`) se unen a main con la capa
+apagada en el juego y fuera de `all`. Sin ella el informe de cien años es byte a byte el de main, y todas las partidas congeladas cargan.
+Bit 5 de la segunda palabra y una palabra de nivel al final de la cabecera.
+
+**Medido con las reglas del juego de hoy** (crédito y necesidad encendidos; semillas 1, 7 y 42, sin tocar datos): 10 de 12 rasgos cambian
+mucho hacia los dos lados en las tres; la rabia es el sentimiento más fuerte el 28,0, 22,3 y 37,7 % (límite 40); la devoción y la duda siguen a
+menos de 11 puntos de donde empiezan.
+
+**Abierto.** La mente aún no siente lo que trajeron otras capas: impagos (`Default`, unos 96 al año en la semilla 42), préstamos, quiebras del
+banco, ascensos negados, decisiones y mercancías. La velocidad pasa del presupuesto (+20 %).
+
+**Siguiente.** Tarea 7 (pestaña «Mente») y tarea 8 (50 semillas, velocidad, y la decisión del usuario).
+
 ## La página de una mente (capa `psyche`, apagada; pieza 1, tarea 6) (2026-12-28)
 
 **Construido** (`campaign/psyche/view.rs` y `told.rs`; palabras y umbrales en `data/people/psyche.json`: `view`). `Campaign::mind_view` da, de

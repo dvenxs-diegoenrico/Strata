@@ -88,6 +88,7 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Hambre del año (`discoveries`) | empuja el saber **agrícola** del pueblo |
 | Guerra o mala relación entre pueblos (`discoveries`) | corta la **difusión del saber** entre ellos: el pueblo aislado se queda atrás en técnicas |
 | Pueblo que se vacía o pierde a sus maestros (`discoveries`) | el saber **decae**, las técnicas se **pierden** y la era puede **retroceder**; condiciones `discovery` de las leyes de era |
+| Lo que le pasa a una persona, a su casa, a los suyos o a su pueblo (`psyche`) | **sentimientos y recuerdos** → pesan en **la semana** que elige (trabajo, visitas, culto, estudio); **opinión** de aquel a quien culpa o agradece, que no se enfría mientras lo recuerda; **carácter** que cambia; mucha carga → **crisis** (semanas sin trabajar) |
 
 ## Huecos conocidos (aún sin conectar)
 
