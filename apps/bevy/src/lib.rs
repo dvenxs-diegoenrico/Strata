@@ -14,6 +14,7 @@ pub mod camera;
 pub mod catalog;
 pub mod chunks;
 pub mod coarse;
+pub mod cover;
 pub mod crisis;
 pub mod dressing;
 pub mod ending;
@@ -116,6 +117,7 @@ impl Plugin for StrataPlugin {
             .insert_resource(game::Game::new(self.seed, self.title))
             .insert_resource(Paints(palette))
             .insert_resource(preview::Preview::default())
+            .init_resource::<cover::Cover>()
             .add_systems(Startup, (spawn_world, hud::spawn_status, icons::load_icons))
             .add_systems(
                 Update,

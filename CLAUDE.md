@@ -52,6 +52,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `line.rs` does the same for a family (panel Linaje, `--panel linaje --escena ladera`): a hill with a step per generation, its
   living, houses, trades and graves. `rule.rs` does it for a town (panel Gobierno, `--panel gobierno --escena sala`): hall, street,
   stores and crises, read through `Reign`. `Act` names a scene of any of them; `Set::names` hangs names under people.
+  Start menu (`cover.rs`): beside the menu the island takes turns with a scene of each mode, drawn by `seats` and `lab`; `cover/cast.rs`
+  picks who from the game in play or from a small sample island. `Cover::on` is None between two, so one gives the camera back before
+  the next takes it. `--modo vida:3` previews one.
 - `tools/strata` the `cargo strata` launcher: play, test, simulate, package, art pipeline.
 - `data/` game content as JSON (`world/`, `people/`, `art/`). Never hard-code content in Rust.
 - `assets/` packed art (`raw_generated/` and `packed/` are pipeline output; `hand_refined/<id>.png`

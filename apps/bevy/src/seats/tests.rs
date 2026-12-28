@@ -4,7 +4,7 @@ use strata_sim::demo_world::World as Island;
 
 use super::life::{self, Scene, Seen};
 use super::set::{self, Gesture, Set, What};
-use super::{view, Act, Stage, PLACE, SCALE};
+use super::{view, Act, Stage, BY_THE_PANEL, PLACE, SCALE};
 use crate::camera::FIELD_OF_VIEW;
 use crate::kit::figures::Trade;
 use crate::palette::Palette;
@@ -200,7 +200,7 @@ fn a_scene_fits_beside_the_panel() {
     for window in [Vec2::new(1280.0, 864.0), Vec2::new(1920.0, 1080.0)] {
         for scene in Scene::ALL {
             let set = life::set(&seen, scene);
-            let orbit = view(&set.eye, window, Vec2::ONE);
+            let orbit = view(&set.eye, window, Vec2::ONE, &BY_THE_PANEL);
             let eye = orbit.transform();
             let into = eye.to_matrix().inverse();
             for actor in &set.actors {

@@ -93,6 +93,29 @@ esconde los ahorros y un 96 % que calla dejan casi iguales a los residentes. Mar
 en la casa?, y ¿se enciende en el juego? Hasta entonces, **apagada en el juego y fuera de `all`**. No hay captura de una tarjeta con dos opciones cerradas (dar y prestar
 se cierran juntas si faltan monedas, y no salió sola). `campaign/cards.rs` pasa de 1 200 líneas.
 
+## Las imágenes del menú: una escena viva de cada modo (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Los cuatro modos ya tienen sus gráficos, pero quien abría el juego solo veía el mapa de la isla y no sabía qué podía jugar.
+Junto a la columna del menú se turnan ahora la isla, una vida, una familia, un pueblo con quien lo gobierna y el banco del laboratorio.
+
+**Qué hay.**
+- `apps/bevy/src/cover.rs` (`Cover`) dice qué imagen toca; no dibuja escenas propias: usa las de `seats` y `lab`. Cada una dura 11 s (17 s la
+  ladera de una familia) y entre dos cae un telón. Cada vuelta enseña otra escena: otra vida, otro pueblo, otra parte de la familia.
+- Botones con el nombre de cada modo y las flechas izquierda y derecha. La elegida se queda y va cambiando de escena; pulsarla otra vez la
+  cambia ya. Quien toca la semilla vuelve a ver su isla y su ficha.
+- `cover/cast.rs` elige de quién trata. Con una partida empezada, de ella: la vida seguida, su familia, sus pueblos. Si aún no tiene
+  familias o gobernantes, y antes de la primera partida, de una isla de muestra: 300 fundadores y 40 años con las reglas del juego,
+  vividos a trozos de 6 ms por fotograma. El texto dice siempre si es «Tu isla» o «Isla de muestra» y el año. No abre con tumbas ni enfermos.
+- El laboratorio enseña el experimento del jugador, quieto, si tiene uno; si no, dos islas recién fundadas sin repeticiones ni veredicto.
+- Al cerrar el menú se sueltan la isla de muestra y las dos del banco. La línea de estado ya no se escribe sobre el menú.
+
+**Decisión.** Los botones enseñan, no empiezan: elegir cómo se juega es del diseño «un mundo, muchas sillas», que añade sus entradas al menú.
+
+**Pruebas.** Cada imagen toma la cámara y la devuelve, ninguna cambia la partida, nada queda al empezarla, el laboratorio abre en sus preguntas
+y no en la muestra. `--modo vida:3` captura la cuarta escena de una vida (también `isla`, `linaje`, `gobierno`, `laboratorio`).
+
+**Pendiente.** No se ha probado en una tarjeta gráfica real ni en el navegador. Con menos de 770 px de ancho solo se ve la isla.
+
 ## Harina, pan y cerveza: los primeros productos (2026-12-28, rama `claude/trusting-thompson-k0l9aw`)
 
 **Por qué.** Primera parte de «productos y empresas» (`docs/superpowers/specs/2026-12-27-companies-design.md`). Hasta ahora nadie hacía el
@@ -251,7 +274,7 @@ es lo que juzga el veredicto. Crecen con la mesa para que se lean con seis islas
 **Pruebas.** Cada pregunta y cada regla tiene sus cosas, ninguna balanza se inclina por suerte, nada pisa una bandeja, solo hay nieve en
 invierno y todo usa la paleta. `--laboratorio 0:3` captura la página con tres preguntas elegidas.
 
-**Pendiente.** Las imágenes de cada modo en el menú. No se ha probado en una tarjeta gráfica real, ni la ventana en vertical a la vista.
+**Pendiente.** No se ha probado en una tarjeta gráfica real, ni la ventana en vertical a la vista.
 
 ## Los depósitos cuentan como riqueza, y lo que eso enseña del crédito (2026-12-28)
 
@@ -487,7 +510,7 @@ escenas los pinos ya no se ponen rojos en otoño (en la isla ya eran siempre ver
 **Pruebas.** `seats/rule/tests.rs` (8) y una en `tests/seats.rs`: siempre hay sala y lo que apremia va delante, nadie sale muerto ni dos
 veces, los sacos siguen al grano, la silla a la legitimidad, y todos caben junto al panel.
 
-**Pendiente.** Las imágenes de cada modo en el menú. Las órdenes del panel (abrir el pósito, acuñar, dar carta) aún no
+**Pendiente.** Las órdenes del panel (abrir el pósito, acuñar, dar carta) aún no
 tienen escena propia. No se ha probado en una tarjeta gráfica real.
 
 ## Generaciones: la familia en su ladera (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
@@ -516,7 +539,7 @@ junto al panel y el mundo queda idéntico.
 **Arreglado.** De la era de la industria en adelante la farola no daba luz cálida de noche, tampoco en las escenas de la vida: solo se
 reconocía la más antigua.
 
-**Pendiente.** Las imágenes de cada modo en el menú. No hay escena de herencia. No se ha probado en una tarjeta gráfica real.
+**Pendiente.** No hay escena de herencia. No se ha probado en una tarjeta gráfica real.
 
 ## Una regla nueva ya no se escribe en cuarenta archivos (2026-12-27, rama `strata/reglas-sin-listas`)
 
@@ -577,7 +600,7 @@ la misma estación. Las paredes no dan sombra, o la gente viviría a oscuras. Co
 después de muerto, todo se pinta con la paleta en las siete eras, las personas caben junto al panel, la cámara vuelve y el mundo
 queda idéntico (`state_digest`).
 
-**Pendiente.** Generaciones, gobierno y laboratorio sobre el mismo escenario; las imágenes de cada modo en el menú; las flechas y los
+**Pendiente.** Generaciones, gobierno y laboratorio sobre el mismo escenario; las flechas y los
 números cortados del panel Gobierno. No se ha probado en una tarjeta gráfica real.
 
 ## El año lo planeas tú y la vida te pregunta (capa `choices`, apagada) (2026-12-27)

@@ -73,8 +73,8 @@ pub fn update_status(
         .iter()
         .next()
         .map_or(Scale::Region, |orbit| orbit.scale());
-    // The lab has a year of its own.
-    let text = if game.lab {
+    // The lab has a year of its own, and beside the menu there may be another island.
+    let text = if game.lab || game.title.open {
         String::new()
     } else {
         status(&sim, &clock, scale)

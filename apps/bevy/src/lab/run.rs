@@ -101,6 +101,23 @@ impl Islands {
         }
     }
 
+    /// Only the islands on the table, with no repeats: for a picture, which gives no verdict.
+    pub fn sample(lab: &Lab) -> Self {
+        let count = lab.rules().len();
+        let trials = lab.trials();
+        let table = trials.iter().take(count);
+        Self {
+            worlds: table.map(|(_, trial)| trial.begin()).collect(),
+            history: vec![Vec::new(); count],
+            lived: vec![vec![None; 1]; count],
+            years: lab.years,
+            clock: 0.0,
+            reporters: vec![Reporter::default(); count],
+            shared: Arc::default(),
+            here: None,
+        }
+    }
+
     pub fn worlds(&self) -> &[World] {
         &self.worlds
     }
