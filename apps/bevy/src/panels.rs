@@ -433,18 +433,21 @@ pub fn panel_clicks(
 #[derive(Resource, Default)]
 pub struct Pointed(pub Option<Action>);
 
+/// A button as the cursor finds it: what it does, where it is and its shade.
+type Pressable = (
+    Option<&'static Press>,
+    &'static ComputedNode,
+    &'static UiGlobalTransform,
+    &'static mut BackgroundColor,
+    &'static Base,
+    Option<&'static Lit>,
+);
+
 /// Shade the button under the cursor.
 pub fn panel_hover(
     windows: Query<&Window, With<PrimaryWindow>>,
     mut pointed: ResMut<Pointed>,
-    mut pressable: Query<(
-        Option<&Press>,
-        &ComputedNode,
-        &UiGlobalTransform,
-        &mut BackgroundColor,
-        &Base,
-        Option<&Lit>,
-    )>,
+    mut pressable: Query<Pressable>,
 ) {
     let cursor = windows
         .iter()
