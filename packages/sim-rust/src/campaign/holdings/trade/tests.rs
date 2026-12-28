@@ -250,6 +250,54 @@ fn a_landlord_without_coin_counts_as_rich() {
     live(&mut world, 56);
 }
 
+/// Gives a household every field of its town, so that what it owes for them is more than its coin.
+fn great_estate(campaign: &mut Campaign, world: &World, home: usize) -> usize {
+    let head = campaign.heads(world, home)[0];
+    for holding in &mut campaign.holdings.all {
+        if holding.town == 0 && holding.kind == HoldingKind::Field {
+            holding.parts = shared(&[head]);
+        }
+    }
+    head
+}
+
+#[test]
+fn the_levy_on_land_leaves_a_household_its_bread() {
+    let mut world = start(1);
+    let mut campaign = world.campaign.take().unwrap();
+    let home = family(&campaign, 0, 0);
+    great_estate(&mut campaign, &world, home);
+    let bread = campaign.bread_cost(home) * rules().prices.buyer_bread_days;
+    for coins in [bread / 2, bread, bread + 3] {
+        campaign.homes[home].coins = coins;
+        campaign.count_worth();
+        assert!(
+            campaign.holdings_worth(home) > 100 * bread,
+            "a great estate"
+        );
+        campaign.monthly_state(&mut world);
+        let left = campaign.homes[home].coins;
+        assert!(left >= coins.min(bread), "{left} left of {coins}");
+    }
+}
+
+#[test]
+fn the_levy_on_inherited_land_waits_for_the_heirs_bread() {
+    let mut world = start(1);
+    with(&mut world, |campaign, world| {
+        let home = family(campaign, 0, 0);
+        let head = great_estate(campaign, world, home);
+        let coins = campaign.homes[home].coins;
+        let taken = campaign.levy_estate(home, 0, (coins, head, Some(home)));
+        assert_eq!(taken, 0, "their coin is under what is exempt");
+        assert_eq!(campaign.homes[home].coins, coins);
+        assert!(campaign.holdings.dues[&home].0 > 0, "the heirs owe it");
+        campaign.collect_dues(world);
+        let bread = campaign.bread_cost(home) * rules().prices.buyer_bread_days;
+        assert!(campaign.homes[home].coins >= coins.min(bread));
+    });
+}
+
 #[test]
 fn a_riot_brings_the_hardest_rents_down() {
     let mut world = start(1);

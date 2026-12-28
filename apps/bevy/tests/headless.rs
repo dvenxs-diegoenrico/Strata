@@ -1333,3 +1333,51 @@ fn the_lab_gives_verdicts_and_its_islands_can_be_lived_on_and_saved() {
     // The table waits for the player to come back.
     assert!(app.world().resource::<Bench>().islands.is_some());
 }
+
+#[test]
+fn the_map_by_owner_adds_no_meshes() {
+    let mut app = app_with(StrataPlugin {
+        seed: 42,
+        property: true,
+        ..default()
+    });
+    app.world_mut().resource_mut::<SimClock>().set_speed(0);
+    app.update();
+    let land = |app: &mut App| {
+        let world = app.world_mut();
+        let mut pieces = world.query_filtered::<(&Piece, &Mesh3d), With<Relief>>();
+        let meshes = world.resource::<Assets<Mesh>>();
+        let mut all: Vec<_> = pieces
+            .iter(world)
+            .map(|(piece, mesh)| {
+                let colors = meshes.get(&mesh.0).unwrap();
+                let colors = colors.attribute(Mesh::ATTRIBUTE_COLOR).unwrap();
+                ((piece.square, piece.detail), colors.get_bytes().to_vec())
+            })
+            .collect();
+        all.sort_by_key(|(piece, _)| *piece);
+        all
+    };
+    let settle = |app: &mut App| {
+        for _ in 0..20_000 {
+            app.update();
+            if app.world().resource::<Island>().is_done() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        panic!("the land is never painted");
+    };
+    settle(&mut app);
+    let (plain, count) = (land(&mut app), app.world().resource::<Assets<Mesh>>().len());
+    let entities = count_of::<Relief>(&mut app);
+    tap(&mut app, KeyCode::KeyN);
+    settle(&mut app);
+    let owned = land(&mut app);
+    assert!(owned != plain, "the land shows its owners");
+    assert_eq!(app.world().resource::<Assets<Mesh>>().len(), count);
+    assert_eq!(count_of::<Relief>(&mut app), entities);
+    tap(&mut app, KeyCode::KeyN);
+    settle(&mut app);
+    assert!(land(&mut app) == plain, "and goes back to what it was");
+}

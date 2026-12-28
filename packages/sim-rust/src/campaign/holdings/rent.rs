@@ -226,6 +226,7 @@ impl Campaign {
             return;
         };
         self.tell_rent(world, home, house, &rule.puts_out, cause);
+        self.holdings.evictions += 1;
         self.holdings.arrears.remove(&home);
         self.holdings.set_roof(home, Roof::Rough);
         self.holdings.barred.insert(home, house);

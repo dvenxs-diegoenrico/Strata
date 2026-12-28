@@ -17,6 +17,7 @@ pub mod chunks;
 pub mod coarse;
 pub mod cover;
 pub mod crisis;
+pub mod deeds;
 pub mod dressing;
 pub mod ending;
 pub mod entries;
@@ -85,6 +86,8 @@ pub struct StrataPlugin {
     pub govern: bool,
     /// New games have an inner life for everyone (`--mente`).
     pub mind: bool,
+    /// New games have an owner for every field and house (`--propiedad`).
+    pub property: bool,
 }
 
 impl Default for StrataPlugin {
@@ -95,6 +98,7 @@ impl Default for StrataPlugin {
             choices: false,
             govern: false,
             mind: false,
+            property: false,
         }
     }
 }
@@ -112,12 +116,14 @@ impl Plugin for StrataPlugin {
             })
             .init_resource::<library::Library>()
             .init_resource::<roads::Paths>()
+            .init_resource::<deeds::MapBy>()
             .insert_resource(Sim::with(
                 self.seed,
                 sim::Extras {
                     choices: self.choices,
                     govern: self.govern,
                     mind: self.mind,
+                    property: self.property,
                 },
             ))
             .insert_resource(SimClock::default())
@@ -144,6 +150,10 @@ impl Plugin for StrataPlugin {
                         warnings::press_warning,
                         panels::panel_clicks,
                         plan::pick_tile,
+                        deeds::open_deed.run_if(game::free_view),
+                        deeds::map_key
+                            .run_if(game::title_closed)
+                            .run_if(panels::not_typing),
                         plan::hold_founding,
                         game::title_clicks,
                         preview::preview_world,
@@ -162,6 +172,7 @@ impl Plugin for StrataPlugin {
                     (
                         rebuild_world,
                         refresh_world,
+                        deeds::color_land,
                         chunks::repaint,
                         library::tidy_after_the_turn,
                         streets::show_towns,

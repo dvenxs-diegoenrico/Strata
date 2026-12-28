@@ -74,6 +74,15 @@ impl Campaign {
         due.map_or(0, |&(coins, _)| coins)
     }
 
+    /// Things sold and families put out so far.
+    pub fn holding_sales(&self) -> u32 {
+        self.holdings.sales
+    }
+
+    pub fn put_out_total(&self) -> u32 {
+        self.holdings.evictions
+    }
+
     /// Whether somebody's household sees to its own things, and not its character.
     pub fn minds_property(&self, person: usize) -> bool {
         let home = self.lives[person].household;

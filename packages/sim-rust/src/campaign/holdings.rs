@@ -179,6 +179,8 @@ pub(super) struct Holdings {
     /// Households that look after their own things, since the day of their last order.
     minded: BTreeMap<usize, u32>,
     pub(super) sales: u32,
+    /// Families put out of a house so far.
+    evictions: u32,
 }
 
 impl Holdings {

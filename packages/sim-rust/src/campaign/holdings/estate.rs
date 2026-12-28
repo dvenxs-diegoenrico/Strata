@@ -32,6 +32,22 @@ impl Campaign {
         }
     }
 
+    /// Of some coins of a household, what is over the bread nobody takes from it for its holdings.
+    fn beyond_bread_in(&self, home: usize, coins: u64) -> u64 {
+        let keep = self.bread_cost(home) * rules().prices.buyer_bread_days;
+        coins.saturating_sub(keep)
+    }
+
+    /// What the monthly levy can take of a household: with holdings, never its bread.
+    pub(in super::super) fn beyond_bread(&self, home: usize) -> u64 {
+        let means = self.means(home);
+        if self.holdings.on {
+            self.beyond_bread_in(home, means)
+        } else {
+            means
+        }
+    }
+
     pub(in super::super) fn owe_town(&mut self, home: usize, coins: u64) {
         if coins > 0 {
             let day = self.day;
@@ -156,8 +172,7 @@ impl Campaign {
                 continue;
             }
             let town = self.homes[home].town;
-            let keep = self.bread_cost(home) * rules().prices.buyer_bread_days;
-            let paid = owed.min(self.purse(home).saturating_sub(keep));
+            let paid = owed.min(self.beyond_bread_in(home, self.purse(home)));
             self.homes[home].coins -= paid;
             self.treasury[town] += paid;
             self.state_totals.estate_levy += paid;

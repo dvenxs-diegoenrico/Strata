@@ -66,6 +66,7 @@ pub fn update_status(
     sim: Res<Sim>,
     clock: Res<SimClock>,
     game: Res<crate::game::Game>,
+    map: Res<crate::deeds::MapBy>,
     cameras: Query<&Orbit>,
     mut lines: Query<&mut Text, With<StatusLine>>,
 ) {
@@ -77,7 +78,7 @@ pub fn update_status(
     let text = if game.lab || game.title.open {
         String::new()
     } else {
-        status(&sim, &clock, scale)
+        status(&sim, &clock, scale) + map.legend()
     };
     for mut line in &mut lines {
         if line.0 != text {

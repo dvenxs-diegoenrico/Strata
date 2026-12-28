@@ -319,10 +319,14 @@ impl Campaign {
         let levy = estate.saturating_sub(exempt) * rule.permille / 1_000;
         let left = exempt.saturating_sub(estate);
         let owned = self.holdings_levy(dead, left, rule.permille);
-        let now = owned.min(estate - levy);
-        if let Some(heir) = heir {
-            self.owe_town(heir, owned - now);
-        }
+        // The heirs owe what the holdings owe, and pay it once they have their bread.
+        let now = match heir {
+            Some(heir) => {
+                self.owe_town(heir, owned);
+                0
+            }
+            None => owned.min(estate - levy),
+        };
         let levy = levy + now;
         self.homes[household].coins -= levy;
         self.treasury[town] += levy;
@@ -370,7 +374,7 @@ impl Campaign {
                 * self.levy_law(home.town)
                 / 10_000_000;
             // Land pays no levy by itself: what is owed for it comes out of the purse.
-            let due = due.min(self.means(id));
+            let due = due.min(self.beyond_bread(id));
             // A new ruler's remission: the street pays nothing for a season.
             let (town, street) = (home.town, means < rich_line[home.town]);
             let due = if street && self.levy_remitted(town) {
