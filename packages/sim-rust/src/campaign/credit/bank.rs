@@ -241,12 +241,14 @@ impl Campaign {
         let vault = self.lending.bank_vault[town];
         let homes: Vec<usize> = self.lending.deposits.keys().copied().collect();
         let (mut paid_out, mut lost) = (0, 0);
+        let mut savers = Vec::new();
         for home in homes {
             let (at, coins) = self.lending.deposits[&home];
             if at != town {
                 continue;
             }
             self.lending.deposits.remove(&home);
+            savers.extend(self.head(home));
             let paid = if deposits <= vault {
                 coins
             } else {
@@ -296,7 +298,8 @@ impl Campaign {
             .find(|e| e.kind == EventKind::Default && e.town == Some(town))
             .map(|e| e.id)
             .or(self.shortage_causes[town]);
-        self.event_add(EventKind::BankRun, Some(town), &[], cause, text.clone());
+        let told = self.event_add(EventKind::BankRun, Some(town), &[], cause, text.clone());
+        self.psyche_befell(told, savers);
         world.log(text);
     }
 }
