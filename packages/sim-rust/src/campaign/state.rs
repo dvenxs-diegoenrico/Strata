@@ -238,6 +238,7 @@ impl CampaignOptions {
         diseases: true,
         climate: true,
         diet: true,
+        necessity: true,
         ..Self::NONE
     };
 }
