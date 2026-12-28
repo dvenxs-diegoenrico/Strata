@@ -27,5 +27,27 @@
       { "label": "Pagarlo", "value": "order", "cost": "−{paid} monedas", "gut": { "trait": 1, "text": "Lo que se debe se paga, y a otra cosa." } },
       { "label": "Esconder los ahorros", "value": "wealth", "cost": "Nada; si se descubre, −{paid} monedas y −{fine} de multa", "gut": { "trait": 5, "text": "Lo que nadie ve, nadie lo cuenta." } }
     ]
+  },
+  "plea": {
+    "seasonDays": 84,
+    "breadDays": 7,
+    "purseTimes": 2,
+    "givePermille": 200,
+    "lendPermille": 200,
+    "giveOpinion": 20,
+    "refuseOpinion": -8,
+    "giveStanding": [2, 2],
+    "situation": "{other} llama a la puerta de {name} y pide {coins} monedas, el pan de una semana. {home} {regard}",
+    "family": "En su casa son {people} y han pasado {days} sin pan por no poder pagarlo.",
+    "alone": "Vive sin nadie más y ha pasado {days} sin pan por no poder pagarlo.",
+    "days": "{count} días",
+    "oneDay": "un día",
+    "noCoin": "En casa no hay tantas monedas.",
+    "owes": "Ya debe a otra persona.",
+    "options": [
+      { "label": "Dárselas", "value": "loyalty", "cost": "−{coins} monedas de tu casa", "gut": { "trait": 3, "text": "Hoy es su puerta; mañana puede ser la tuya." } },
+      { "label": "Prestárselas", "value": "fairness", "cost": "−{coins} monedas de tu casa; te deberá {back} en {term} días", "gut": { "trait": 1, "text": "Ayudar, sí, pero con las cuentas claras." } },
+      { "label": "Negarse", "value": "wealth", "cost": "No das nada", "gut": { "trait": 4, "text": "Si mañana falta aquí, nadie vendrá a traerlo." } }
+    ]
   }
 }

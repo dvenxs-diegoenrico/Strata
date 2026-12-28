@@ -29,6 +29,12 @@ pub(super) enum About {
     },
     /// What their home owes the town and could hide.
     Levy(Levy),
+    /// Someone whose home cannot pay its bread, the coins they ask for, and the home they ask.
+    Plea {
+        asker: usize,
+        amount: u64,
+        home: usize,
+    },
 }
 
 /// Printing a game must not tell the player what no card does: whether the watch will notice, the
@@ -66,16 +72,36 @@ impl std::fmt::Debug for About {
                 .field("street", &levy.street)
                 .field("day", &levy.day)
                 .finish_non_exhaustive(),
+            Self::Plea {
+                asker,
+                amount,
+                home,
+            } => f
+                .debug_struct("Plea")
+                .field("asker", asker)
+                .field("amount", amount)
+                .field("home", home)
+                .finish(),
         }
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub(super) struct Moment {
     pub person: usize,
     /// The option character takes.
     pub usual: usize,
     pub about: About,
+}
+
+/// What character would do is told to nobody either.
+impl std::fmt::Debug for Moment {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Moment")
+            .field("person", &self.person)
+            .field("about", &self.about)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Moment {
@@ -86,6 +112,7 @@ impl Moment {
             About::Seat { .. } | About::Offer { .. } => MomentKind::Promotion,
             About::Accusation { .. } => MomentKind::Accusation,
             About::Levy(_) => MomentKind::Levy,
+            About::Plea { .. } => MomentKind::Plea,
         }
     }
 }
@@ -104,6 +131,9 @@ impl Campaign {
                 }
                 About::Accusation { tale, .. } => {
                     self.accusation_stands(world, moment.person, tale)
+                }
+                About::Plea { asker, home, .. } => {
+                    self.plea_stands(world, moment.person, asker, home)
                 }
             }
     }
@@ -131,6 +161,9 @@ impl Campaign {
             About::Levy(ref levy) => {
                 self.act_levy(world, moment.person, levy, option, chosen);
             }
+            About::Plea { asker, amount, .. } => {
+                self.act_plea(world, moment.person, asker, amount, option);
+            }
         }
     }
 
@@ -155,6 +188,9 @@ impl Campaign {
                 self.accusation_face(world, moment.person, tale, taken)
             }
             About::Levy(ref levy) => self.levy_face(world, moment.person, levy),
+            About::Plea { asker, amount, .. } => {
+                self.plea_face(world, moment.person, asker, amount)
+            }
         };
         debug_assert_eq!(face.costs.len(), face.choices.len());
         debug_assert_eq!(face.blocked.len(), face.choices.len());

@@ -140,13 +140,7 @@ impl Campaign {
             || texts.no_trade.clone(),
             |job| rank_title(usize::from(job.track), usize::from(job.rank)).to_lowercase(),
         );
-        let regard = &texts.regard;
-        let regard = match self.opinion_of(other, person) {
-            50.. => &regard.friend,
-            1.. => &regard.liked,
-            0 => &regard.stranger,
-            _ => &regard.wary,
-        };
+        let regard = texts.regard.of(self.opinion_of(other, person));
         let names = |text: &str| {
             text.replace("{name}", &world.people[person].name(person))
                 .replace("{other}", &world.people[other].name(other))

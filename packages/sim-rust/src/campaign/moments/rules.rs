@@ -91,10 +91,21 @@ pub(super) struct Match {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Regard {
-    pub friend: String,
-    pub liked: String,
-    pub stranger: String,
-    pub wary: String,
+    friend: String,
+    liked: String,
+    stranger: String,
+    wary: String,
+}
+
+impl Regard {
+    pub(super) fn of(&self, opinion: i8) -> &str {
+        match opinion {
+            50.. => &self.friend,
+            1.. => &self.liked,
+            0 => &self.stranger,
+            _ => &self.wary,
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -137,6 +148,35 @@ pub(super) struct Surprises {
     note: String,
     pub accusation: Accusation,
     pub levy: Levy,
+    pub plea: Plea,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct Plea {
+    /// How long a home that was asked is left in peace.
+    pub season_days: u32,
+    /// What is asked for, in days of the asker's bread, and how many times that the home asked
+    /// must hold.
+    pub bread_days: u64,
+    pub purse_times: u64,
+    /// Residents who give it if as kind as can be, and those who lend it whatever they are like.
+    pub give_permille: u32,
+    pub lend_permille: u32,
+    /// What the asker thinks of being helped and of being refused, and what the family and the
+    /// town think of whoever gives.
+    pub give_opinion: i8,
+    pub refuse_opinion: i8,
+    pub give_standing: [i8; 2],
+    pub situation: String,
+    /// Who is at the asker's home and how long without bread; `one_day` is one of those days.
+    pub family: String,
+    pub alone: String,
+    pub days: String,
+    pub one_day: String,
+    pub no_coin: String,
+    pub owes: String,
+    pub options: [Choice; 3],
 }
 
 #[derive(Deserialize)]
@@ -187,6 +227,10 @@ pub(super) fn surprises() -> &'static Surprises {
         check(&accusation.options);
         assert!(rules.levy.answer_days > 0);
         check(&rules.levy.options);
+        let plea = &rules.plea;
+        assert!(plea.season_days > 0 && plea.bread_days > 0 && plea.purse_times > 0);
+        assert!(plea.give_permille + plea.lend_permille <= 1_000);
+        check(&plea.options);
         rules
     })
 }

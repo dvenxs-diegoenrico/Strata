@@ -1313,6 +1313,7 @@ impl Campaign {
         }
         self.scene_day(world);
         self.turn_year(world);
+        self.monthly_pleas(world);
     }
 
     fn refresh_markets(&self, world: &mut World) {

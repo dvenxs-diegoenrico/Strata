@@ -1,0 +1,269 @@
+//! The moment of a plea: a home that cannot pay its bread turns to whoever in town likes it best
+//! and could spare a week of it.
+use super::*;
+
+#[cfg(test)]
+mod tests;
+
+/// Answers to a plea, in the order of the card.
+pub(super) const GIVE: usize = 0;
+pub(super) const LEND: usize = 1;
+pub(super) const REFUSE: usize = 2;
+
+/// The hunger from which `feed` tells it as an event, and what a day's food takes off.
+const TOLD_FROM: u8 = 40;
+const FED: u8 = 5;
+
+impl Campaign {
+    /// The last thing of a month's last day, so that the followed life, who answers once the day
+    /// is over, finds everything as residents did. One throw of `campaign.surprises` for each
+    /// home that finds someone to ask, whoever that is. All ask before anyone answers, so no plea
+    /// hangs from how soon another was answered; a home is asked once, so its coins are promised
+    /// once.
+    pub(in super::super) fn monthly_pleas(&mut self, world: &mut World) {
+        if !self.surprises_on || !self.day.is_multiple_of(DAYS_PER_MONTH) {
+            return;
+        }
+        let day = self.day;
+        self.moments.asked_until.retain(|_, until| day < *until);
+        let mut homes = self.active_homes.clone();
+        homes.sort_unstable();
+        let mut pleas = Vec::new();
+        for home in homes {
+            if let Some(asker) = self.pleader(world, home) {
+                pleas.extend(self.plead(world, home, asker));
+            }
+        }
+        for plea in pleas {
+            self.arise(world, plea);
+        }
+    }
+
+    /// Who asks for a home where someone is hungry because it could not pay their bread: its
+    /// oldest adult. A home with a loan of the credit layer keeps to its lenders.
+    fn pleader(&self, world: &World, home: usize) -> Option<usize> {
+        let members = &self.homes[home].members;
+        if self.household_debt(home) > 0 || !members.iter().any(|&id| self.unpaid_hunger(id)) {
+            return None;
+        }
+        let adults = members.iter().copied();
+        adults
+            .filter(|&id| world.people[id].age(world.month) >= 16)
+            .min_by_key(|&id| (self.lives[id].born_day, id))
+    }
+
+    fn unpaid_hunger(&self, person: usize) -> bool {
+        let life = &self.lives[person];
+        life.hunger > 0 && life.unfed_unaffordable > 0
+    }
+
+    fn plead(&mut self, world: &mut World, home: usize, asker: usize) -> Option<Moment> {
+        let rule = &rules::surprises().plea;
+        let amount = rule.bread_days * self.day_cost(home, world);
+        let person = self.kindest(world, asker, amount)?;
+        let own = world.rng.stream("campaign.surprises");
+        let dice = roll(own.expect("surprise stream"), 1_000);
+        let home = self.lives[person].household;
+        let until = self.day + rule.season_days;
+        self.moments.asked_until.insert(home, until);
+        Some(Moment {
+            person,
+            usual: self.usual_help(person, dice),
+            about: About::Plea {
+                asker,
+                amount,
+                home,
+            },
+        })
+    }
+
+    /// The adult of another home of the town who thinks best of the asker, and well, among the
+    /// homes that hold enough today and were left in peace for a season.
+    fn kindest(&self, world: &World, asker: usize, amount: u64) -> Option<usize> {
+        let town = world.people[asker].town;
+        let own = self.lives[asker].household;
+        let enough = amount * rules::surprises().plea.purse_times;
+        let able = |home: usize| {
+            let resting = self.moments.asked_until.get(&home);
+            home != own
+                && self.homes[home].coins >= enough
+                && resting.is_none_or(|&until| self.day >= until)
+        };
+        let people = world.living.iter().copied();
+        people
+            .filter(|&id| world.people[id].town == town && able(self.lives[id].household))
+            .filter(|&id| world.people[id].age(world.month) >= 16)
+            .map(|id| (self.opinion_of(id, asker), std::cmp::Reverse(id)))
+            .filter(|(opinion, _)| *opinion > 0)
+            .max()
+            .map(|(_, std::cmp::Reverse(id))| id)
+    }
+
+    /// What character does with this throw of the dice (0 to 999).
+    fn usual_help(&self, person: usize, dice: u32) -> usize {
+        let rule = &rules::surprises().plea;
+        let give = rule.give_permille * u32::from(self.lives[person].traits[3]) / 255;
+        if dice < give {
+            GIVE
+        } else if dice < give + rule.lend_permille {
+            LEND
+        } else {
+            REFUSE
+        }
+    }
+
+    /// While both live in the same town, the one asked in the home that was, and not together.
+    pub(super) fn plea_stands(
+        &self,
+        world: &World,
+        person: usize,
+        asker: usize,
+        home: usize,
+    ) -> bool {
+        let other = &world.people[asker];
+        other.died.is_none()
+            && other.town == world.people[person].town
+            && self.lives[person].household == home
+            && self.lives[asker].household != home
+    }
+
+    /// Whether someone of this home owes a neighbour. Such a home gets no loan of the credit
+    /// layer, as one with such a loan gets none from a neighbour.
+    pub(in super::super) fn owes_neighbour(&self, home: usize) -> bool {
+        let members = &self.homes[home].members;
+        self.surprises_on && members.iter().any(|id| self.obligations.contains_key(id))
+    }
+
+    /// Why each answer cannot be given now.
+    fn plea_blocked(&self, person: usize, asker: usize, amount: u64) -> [Option<&'static str>; 3] {
+        let texts = &rules::surprises().plea;
+        let poor = self.homes[self.lives[person].household].coins < amount;
+        let owes = self.obligations.contains_key(&asker)
+            || self.household_debt(self.lives[asker].household) > 0;
+        let no_coin = poor.then_some(texts.no_coin.as_str());
+        [
+            no_coin,
+            no_coin.or(owes.then_some(texts.owes.as_str())),
+            None,
+        ]
+    }
+
+    /// Whoever would help and cannot any more refuses.
+    pub(super) fn act_plea(
+        &mut self,
+        world: &World,
+        person: usize,
+        asker: usize,
+        amount: u64,
+        option: usize,
+    ) {
+        let rule = &rules::surprises().plea;
+        let option = match self.plea_blocked(person, asker, amount)[option] {
+            Some(_) => REFUSE,
+            None => option,
+        };
+        let who = [person, asker];
+        let cause = self.home_hunger(world, asker);
+        let name = world.people[person].name(person);
+        let other = world.people[asker].name(asker);
+        let why = "que no podía pagar el pan";
+        if option != REFUSE {
+            let homes = who.map(|id| self.lives[id].household);
+            ledger::transfer(&mut self.homes, homes[0], homes[1], amount);
+        }
+        let mut thinks = 0;
+        match option {
+            GIVE => {
+                thinks = rule.give_opinion;
+                self.shift_standing(person, rule.give_standing);
+                let text = format!("{name} dio {amount} monedas a {other}, {why}.");
+                self.told(world, &who, cause, text);
+            }
+            LEND => {
+                let terms = cards::neighbour_loan();
+                let (back, days) = (terms.back(amount), terms.due_days);
+                let text = format!(
+                    "{name} prestó {amount} monedas a {other}, {why}; debe devolver {back} en {days} días."
+                );
+                let event = self.told(world, &who, cause, text);
+                self.owe(asker, person, amount, event, terms);
+            }
+            _ => {
+                thinks = rule.refuse_opinion;
+                let text = format!("{name} no ayudó a {other}, {why}.");
+                self.told(world, &who, cause, text);
+            }
+        }
+        if thinks != 0 {
+            change_opinion(&mut self.lives[asker].opinions, person, thinks);
+        }
+    }
+
+    /// The hunger behind a plea, of the asker before anyone else of the home; when it was not told
+    /// yet, the shortage of the town or, without one, the climate that set the year's harvest, as
+    /// for the loans of a town.
+    fn home_hunger(&self, world: &World, asker: usize) -> Option<usize> {
+        let town = world.people[asker].town;
+        let home = &self.homes[self.lives[asker].household];
+        let others = home.members.iter().copied().filter(|&id| id != asker);
+        std::iter::once(asker)
+            .chain(others)
+            .filter(|&id| self.unpaid_hunger(id))
+            .find_map(|id| self.told_hunger(id))
+            .or(self.shortage_causes[town])
+            .or(self.weather_causes[town])
+    }
+
+    /// The event of the hunger this person goes through, and not of an earlier one: between that
+    /// and today's they had to eat for days, and then go without for as many as are counted.
+    fn told_hunger(&self, person: usize) -> Option<usize> {
+        let life = &self.lives[person];
+        let unfed = u32::from(life.unfed_no_grain) + u32::from(life.unfed_unaffordable);
+        let apart = u32::from(TOLD_FROM / FED) + unfed;
+        self.present_hunger(person)
+            .filter(|&event| life.hunger >= TOLD_FROM || self.day < self.events[event].day + apart)
+    }
+
+    pub(super) fn plea_face(
+        &self,
+        world: &World,
+        person: usize,
+        asker: usize,
+        amount: u64,
+    ) -> Face {
+        let texts = &rules::surprises().plea;
+        let members = &self.homes[self.lives[asker].household].members;
+        let unfed = members.iter().map(|&id| self.lives[id].unfed_unaffordable);
+        let days = match unfed.max().unwrap_or(0) {
+            1 => texts.one_day.clone(),
+            days => texts.days.replace("{count}", &days.to_string()),
+        };
+        let home = if members.len() == 1 {
+            &texts.alone
+        } else {
+            &texts.family
+        };
+        let terms = cards::neighbour_loan();
+        let fill = |text: &str| {
+            text.replace("{home}", home)
+                .replace("{name}", &world.people[person].name(person))
+                .replace("{other}", &world.people[asker].name(asker))
+                .replace("{coins}", &amount.to_string())
+                .replace("{people}", &members.len().to_string())
+                .replace("{days}", &days)
+                .replace("{back}", &terms.back(amount).to_string())
+                .replace("{term}", &terms.due_days.to_string())
+                .replace(
+                    "{regard}",
+                    rules().matches.regard.of(self.opinion_of(asker, person)),
+                )
+        };
+        Face {
+            choices: &texts.options,
+            situation: fill(&texts.situation),
+            costs: texts.options.iter().map(|o| fill(&o.cost)).collect(),
+            blocked: self.plea_blocked(person, asker, amount).to_vec(),
+            risk: (LEND, Risk::Medium),
+        }
+    }
+}

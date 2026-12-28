@@ -21,6 +21,7 @@ mod accusation;
 mod card;
 mod levy;
 mod matches;
+mod plea;
 mod promotion;
 mod rules;
 #[cfg(test)]
@@ -99,6 +100,8 @@ pub(super) struct Moments {
     refused: BTreeSet<[usize; 2]>,
     /// What this seat said about the levy of its home.
     levy_word: Option<levy::Word>,
+    /// The day each home a neighbour turned to can be asked again.
+    asked_until: BTreeMap<usize, u32>,
 }
 
 impl Moments {
@@ -178,6 +181,13 @@ impl Campaign {
         let event = self.event_add(EventKind::Choice, Some(town), who, cause, text);
         self.moments.harmless.insert(event);
         event
+    }
+
+    /// With `surprises`, no later loss of rank is blamed on this choice either.
+    pub(super) fn blame_nobody(&mut self, event: usize) {
+        if self.surprises_on {
+            self.moments.harmless.insert(event);
+        }
     }
 
     /// The dice brought a moment: put aside when the player is asked, and done at once by anyone
