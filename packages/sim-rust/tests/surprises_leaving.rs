@@ -226,8 +226,13 @@ fn ask_everything(seed: u32, months: u32, of_those_who_left: bool) -> [u32; 3] {
 #[test]
 fn with_every_kind_asked_everyone_ends_where_they_would() {
     // Everyone of thirty-three years on one island, and those around the homes that left in
-    // forty-four years of two others, side by side.
-    let islands = [(4, 33 * 12, false), (2, 530, true), (8, 530, true)];
+    // forty-four years of three others, side by side.
+    let islands = [
+        (4, 33 * 12, false),
+        (2, 530, true),
+        (8, 530, true),
+        (12, 530, true),
+    ];
     let lived = islands.map(|(seed, months, of_those_who_left)| {
         std::thread::spawn(move || ask_everything(seed, months, of_those_who_left))
     });

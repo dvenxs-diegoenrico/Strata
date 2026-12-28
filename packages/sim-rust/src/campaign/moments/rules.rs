@@ -168,6 +168,8 @@ pub(super) struct Rising {
     pub with_opinion: i8,
     pub against_opinion: i8,
     pub situation: String,
+    /// The situation when whoever leads the rising is also who rules.
+    pub ruler_leads: String,
     /// Where each group of the council stands.
     pub groups: [String; 3],
     pub options: [Choice; 3],

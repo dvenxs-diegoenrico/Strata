@@ -101,6 +101,9 @@ impl Campaign {
                 self.marry(world, groom, bride, cause);
                 // The month's guardians were found before this answer, and a child may be alone
                 // since. With `choices` alone it waits a month for them, as its saves replay.
+                // Whoever has a parent in a home that can take them goes there, as after a
+                // resident's wedding; the others take turns, and theirs starts again here, so they
+                // can go to another home, and so can those placed after them that month.
                 if self.surprises_on {
                     self.guardians(world, Some(left));
                 }

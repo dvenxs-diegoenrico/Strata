@@ -164,13 +164,19 @@ impl Campaign {
                 declared.push((id, change));
             }
         }
+        // Whatever group they are of, the rebels follow the leader, and whoever rules, unless they
+        // lead, is the government.
         let leader = self.rebellion(town).map(|war| war.organizer);
-        // Whatever group the leader is in by now, that is who the rebels follow.
+        let ruler = self.seat(town).map(|seat| seat.ruler);
+        let (rebels, rulers): (Vec<usize>, Vec<usize>) = rebels
+            .into_iter()
+            .filter(|&id| Some(id) != leader)
+            .partition(|&id| Some(id) != ruler);
         let winners: Vec<usize> = if winner == Stance::Rebels {
-            let rest = rebels.into_iter().filter(|&id| Some(id) != leader);
-            rest.chain(leader).collect()
+            rebels.into_iter().chain(leader).collect()
         } else {
-            loyal.into_iter().filter(|&id| Some(id) != leader).collect()
+            let loyal = loyal.into_iter().filter(|&id| Some(id) != leader);
+            loyal.chain(rulers).collect()
         };
         for id in winners {
             let opinions = &mut self.lives[id].opinions;
@@ -224,12 +230,18 @@ impl Campaign {
         let name = |id: Option<usize>| id.map_or_else(String::new, |id| world.people[id].name(id));
         let groups = self.grouping(world, town);
         let group = groups.iter().position(|group| group.contains(&person));
-        let situation = texts
-            .situation
+        let leader = self.rebellion(town).map(|war| war.organizer);
+        let ruler = self.seat(town).map(|seat| seat.ruler);
+        let situation = if leader == ruler {
+            &texts.ruler_leads
+        } else {
+            &texts.situation
+        };
+        let situation = situation
             .replace("{group}", group.map_or("", |group| &texts.groups[group]))
             .replace("{name}", &name(Some(person)))
-            .replace("{leader}", &name(self.rebellion(town).map(|w| w.organizer)))
-            .replace("{ruler}", &name(self.seat(town).map(|seat| seat.ruler)))
+            .replace("{leader}", &name(leader))
+            .replace("{ruler}", &name(ruler))
             .replace("{town}", TOWN_NAMES[town]);
         Face {
             choices: &texts.options,

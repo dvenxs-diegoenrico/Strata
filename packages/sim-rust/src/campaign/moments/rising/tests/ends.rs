@@ -125,6 +125,33 @@ fn a_leader_whose_group_changed_remembers_as_a_rebel() {
     }
 }
 
+/// Rounds count a ruler of the people among them, but a ruler who falls or stays remembers as the
+/// government does, unless they led the rising.
+#[test]
+fn a_ruler_of_the_people_remembers_as_the_government() {
+    let same = [10, 0, 10, 10];
+    for (leads, road, thinks) in [
+        (false, RebelsWin, same),
+        (false, GovernmentWins, [2, 8, 10, 10]),
+        (true, RebelsWin, [18, -8, 10, 10]),
+        (true, GovernmentWins, same),
+    ] {
+        let Sides {
+            mut case,
+            known,
+            witnesses,
+        } = sides();
+        let town = case.town;
+        let ruler = if leads { witnesses[2] } else { witnesses[0] };
+        case.edit().seats[town].as_mut().unwrap().ruler = ruler;
+        assert!(case.sides()[0].contains(&ruler));
+        end(&mut case, road);
+        assert!(leads || case.world.people[ruler].died.is_none());
+        let think = known.map(|id| opinion(&case.world, ruler, id));
+        assert_eq!(think, thinks, "leads {leads}, {road:?}");
+    }
+}
+
 #[test]
 fn a_rising_that_ends_withdraws_the_question_and_clears_the_sides() {
     for road in ROADS {

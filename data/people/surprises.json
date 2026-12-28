@@ -76,6 +76,7 @@
     "withOpinion": 8,
     "againstOpinion": -8,
     "situation": "{leader} ha levantado a {town} contra el gobierno de {ruler}. {group} Quien toma partido puede morir en los combates.",
+    "rulerLeads": "{leader} gobierna {town} y se ha puesto al frente de quienes se alzan contra el consejo; el resto del gobierno está con el consejo. {group} Quien toma partido puede morir en los combates.",
     "groups": ["{name} es de los propietarios, que están con el gobierno.", "{name} es del pueblo, que está con los rebeldes.", "{name} es de los devotos, que están con el gobierno."],
     "options": [
       { "label": "Unirse al alzamiento", "value": "freedom", "cost": "Te cuentan entre los rebeldes; puedes morir", "gut": { "trait": 5, "text": "Si no es ahora, no será nunca." } },

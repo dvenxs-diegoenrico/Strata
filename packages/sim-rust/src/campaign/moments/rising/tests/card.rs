@@ -37,6 +37,26 @@ fn the_card_says_who_leads_who_rules_and_where_their_group_is() {
     assert!(text.contains("de los propietarios, que están con el gobierno"));
 }
 
+/// Today's rule lets the ruler lead the people who rise.
+#[test]
+fn a_ruler_who_leads_does_not_rise_against_themselves() {
+    let mut case = risen();
+    let (town, leader) = (case.town, case.war().organizer);
+    case.edit().seats[town].as_mut().unwrap().ruler = leader;
+    let [name, own] = [leader, case.who].map(|id| case.world.people[id].name(id));
+    let place = TOWN_NAMES[town];
+    let card = case.world.moment(case.who).unwrap();
+    assert_eq!(
+        card.situation,
+        format!(
+            "{name} gobierna {place} y se ha puesto al frente de quienes se alzan contra el \
+             consejo; el resto del gobierno está con el consejo. \
+             {own} es del pueblo, que está con los rebeldes. \
+             Quien toma partido puede morir en los combates."
+        )
+    );
+}
+
 #[test]
 fn neither_the_card_nor_printing_says_how_it_goes() {
     let base = risen();
