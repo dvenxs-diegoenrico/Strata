@@ -1,0 +1,331 @@
+//! Rents and arrears, the care of houses, and what an owner does with somebody who cannot pay.
+use super::*;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct Rents {
+    /// A month's rent by custom is the median household's month over this.
+    pub custom_divisor: u64,
+    /// Months owed before the owner has to decide.
+    pub patience: u32,
+    /// The owner is somebody who forgives, puts out, or waits for the winter to pass.
+    pub fair_from: u8,
+    pub greedy_from: u8,
+    pub pious_from: u8,
+    /// An owner with less bread than this many days in the purse is in need.
+    pub need_days: u64,
+    pub put_out_opinion: i8,
+    pub winter_opinion: i8,
+    pub owes: String,
+    pub forgives: String,
+    pub puts_out: String,
+}
+
+/// The care of a house, in permille of its condition a month.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct HouseCare {
+    pub upkeep: u64,
+    pub kept: u16,
+    pub unpaid: u16,
+    pub empty: u16,
+    pub ruin: u16,
+}
+
+/// What a household owes for its roof.
+#[derive(Debug, Clone, Copy, Default)]
+pub(super) struct Arrears {
+    coins: u64,
+    months: u32,
+    event: Option<usize>,
+}
+
+/// What an owner does about it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Mercy {
+    Wait,
+    Forgive,
+    PutOut,
+}
+
+impl Campaign {
+    /// What a household owes for its roof.
+    pub fn owed(&self, household: usize) -> u64 {
+        let arrears = self.holdings.arrears.get(&household);
+        arrears.map_or(0, |arrears| arrears.coins)
+    }
+
+    /// What a household earned last month.
+    pub(super) fn income(&self, home: usize) -> u64 {
+        self.holdings.income.get(home).map_or(0, |income| income[1])
+    }
+
+    pub(in super::super) fn note_income(&mut self, home: usize, wages: u64) {
+        if self.holdings.on {
+            let income = &mut self.holdings.income;
+            if income.len() <= home {
+                income.resize(self.homes.len(), [0; 2]);
+            }
+            income[home][0] += wages;
+        }
+    }
+
+    /// The first of the month: rents are set and paid, owners decide, houses are cared for, and
+    /// whoever has coin to spare builds where people lack a roof.
+    pub(in super::super) fn monthly_rents(&mut self, world: &World) {
+        if !self.holdings.on {
+            return;
+        }
+        for income in &mut self.holdings.income {
+            *income = [0, income[0]];
+        }
+        let new_year = (self.day / DAYS_PER_MONTH).is_multiple_of(12);
+        for town in 0..self.town_count {
+            let homes: Vec<usize> = (self.active_homes.iter().copied())
+                .filter(|&home| self.homes[home].town == town)
+                .collect();
+            let lived: BTreeSet<usize> = homes
+                .iter()
+                .filter_map(|&home| match self.roof(home) {
+                    Roof::Own(house) | Roof::Rented(house) => Some(house),
+                    _ => None,
+                })
+                .collect();
+            let custom = self.customary_rent(&homes);
+            for (id, house) in self.holdings.all.iter_mut().enumerate() {
+                let here = house.town == town && house.kind == HoldingKind::House && !house.gone;
+                if here && (new_year || !lived.contains(&id)) {
+                    house.rent = custom;
+                }
+            }
+            for &home in &homes {
+                if let Roof::Rented(house) = self.roof(home) {
+                    self.pay_rent(world, home, house);
+                } else {
+                    self.holdings.arrears.remove(&home);
+                }
+            }
+            self.care_for_houses(town, &lived);
+            self.build_to_let(world, town, &homes, &lived);
+        }
+    }
+
+    fn customary_rent(&self, homes: &[usize]) -> u64 {
+        let mut months: Vec<u64> = homes.iter().map(|&home| self.income(home)).collect();
+        months.sort_unstable();
+        let median = months.get(months.len() / 2).copied().unwrap_or(0);
+        median / rules().rents.custom_divisor
+    }
+
+    pub(super) fn pay_rent(&mut self, world: &World, home: usize, house: usize) {
+        let holding = &self.holdings.all[house];
+        // The town asks nothing for a roof of its own.
+        if self.payee(holding.parts[0].owner).is_none() {
+            self.holdings.arrears.remove(&home);
+            return;
+        }
+        let mut arrears = (self.holdings.arrears.get(&home).copied()).unwrap_or_default();
+        let due = holding.rent + arrears.coins;
+        let paid = due.min(self.purse(home));
+        self.give_owners(home, house, paid);
+        arrears.coins = due - paid;
+        if arrears.coins == 0 {
+            self.holdings.arrears.remove(&home);
+            return;
+        }
+        arrears.months += 1;
+        let patience = rules().rents.patience;
+        if arrears.months == patience {
+            arrears.event = Some(self.tell_rent(world, home, house, &rules().rents.owes, None));
+        }
+        self.holdings.arrears.insert(home, arrears);
+        if arrears.months >= patience {
+            match self.mercy(world, home, house) {
+                Mercy::Wait => {}
+                Mercy::Forgive => {
+                    self.holdings.arrears.remove(&home);
+                    let line = &rules().rents.forgives;
+                    self.tell_rent(world, home, house, line, arrears.event);
+                }
+                Mercy::PutOut => self.put_out(world, home, house, arrears.event),
+            }
+        }
+    }
+
+    /// Coin from a purse to each owner of a holding, by their parts. Nobody gets what does not
+    /// divide: it stays where it was.
+    fn give_owners(&mut self, home: usize, house: usize, coins: u64) {
+        let month = (self.day / DAYS_PER_MONTH % 12) as usize;
+        let holding = &mut self.holdings.all[house];
+        holding.earned[month] = holding.earned[month].saturating_add(coins as u32);
+        let (parts, town) = (holding.parts.clone(), holding.town);
+        let mut left = coins;
+        for (n, part) in parts.iter().enumerate() {
+            let share = if n + 1 == parts.len() {
+                left
+            } else {
+                coins * u64::from(part.permille) / 1_000
+            };
+            left -= share;
+            self.homes[home].coins -= share;
+            match self.payee(part.owner) {
+                Some(owner) => self.homes[owner].coins += share,
+                None => self.treasury[town] += share,
+            }
+        }
+    }
+
+    /// The person who decides for a house, if it is somebody alive.
+    pub(super) fn landlord(&self, holding: usize) -> Option<usize> {
+        match self.holdings.all[holding].parts[0].owner {
+            Owner::Person(id) if self.lives[id].death.is_none() => Some(id),
+            _ => None,
+        }
+    }
+
+    /// What character and need make of a tenant who owes too much.
+    pub(super) fn mercy(&self, world: &World, home: usize, house: usize) -> Mercy {
+        let rule = &rules().rents;
+        let Some(owner) = self.landlord(house) else {
+            return Mercy::Forgive;
+        };
+        let theirs = self.lives[owner].household;
+        let [wealth, .., faith, _, _, fairness] = self.lives[owner].values[..7] else {
+            return Mercy::Wait;
+        };
+        if fairness > rule.fair_from || self.kin_homes(world, home).any(|kin| kin == theirs) {
+            return Mercy::Forgive;
+        }
+        let first_of_winter = self.day / DAYS_PER_MONTH % 12 == 11;
+        if first_of_winter && faith > rule.pious_from {
+            return Mercy::Wait;
+        }
+        let bread = self.bread_cost(theirs) * rule.need_days;
+        if wealth > rule.greedy_from || self.purse(theirs) < bread {
+            Mercy::PutOut
+        } else {
+            Mercy::Wait
+        }
+    }
+
+    fn put_out(&mut self, world: &World, home: usize, house: usize, cause: Option<usize>) {
+        let rule = &rules().rents;
+        let Some(owner) = self.landlord(house) else {
+            return;
+        };
+        self.tell_rent(world, home, house, &rule.puts_out, cause);
+        self.holdings.arrears.remove(&home);
+        self.holdings.set_roof(home, Roof::Rough);
+        self.holdings.barred.insert(home, house);
+        let grown = |&id: &usize| world.people[id].age(world.month) >= 16;
+        let adults: Vec<usize> = self.homes[home]
+            .members
+            .iter()
+            .copied()
+            .filter(grown)
+            .collect();
+        for &id in &adults {
+            self.move_opinion(id, owner, rule.put_out_opinion);
+        }
+        if matches!(self.day / DAYS_PER_MONTH % 12, 11 | 0 | 1) {
+            let friends: BTreeSet<usize> = adults
+                .iter()
+                .flat_map(|&id| self.lives[id].opinions.iter())
+                .filter(|&&(peer, opinion)| opinion > 0 && peer != owner)
+                .map(|&(peer, _)| peer)
+                .filter(|&peer| self.lives[peer].death.is_none())
+                .collect();
+            for friend in friends {
+                self.move_opinion(friend, owner, rule.winter_opinion);
+            }
+        }
+    }
+
+    fn tell_rent(
+        &mut self,
+        world: &World,
+        home: usize,
+        house: usize,
+        line: &str,
+        cause: Option<usize>,
+    ) -> usize {
+        let head = self.homes[home].members[0];
+        let owner = self.landlord(house);
+        let text = line
+            .replace("{tenant}", &world.people[head].name(head))
+            .replace(
+                "{owner}",
+                &owner.map_or(String::new(), |id| world.people[id].name(id)),
+            );
+        let actors: Vec<usize> = std::iter::once(head).chain(owner).collect();
+        let town = self.holdings.all[house].town;
+        let event = self.event_add(EventKind::Holding, Some(town), &actors, cause, text);
+        self.holdings.all[house].tell(event);
+        event
+    }
+
+    /// Whoever holds a house pays for its care; one that nobody lives in goes to ruin.
+    pub(super) fn care_for_houses(&mut self, town: usize, lived: &BTreeSet<usize>) {
+        let care = &rules().house_care;
+        let cost = self.indexed(care.upkeep);
+        for index in 0..self.scene.houses[town].len() {
+            let dwelling = self.scene.houses[town][index];
+            let Some(house) = dwelling.holding.map(|id| id as usize) else {
+                continue;
+            };
+            if dwelling.state(self.day) != DwellingState::Standing {
+                continue;
+            }
+            let owner = self.holdings.all[house].parts[0].owner;
+            let state = self.holdings.all[house].condition;
+            let state = if !lived.contains(&house) {
+                state.saturating_sub(care.empty)
+            } else if self.keep_up(owner, town, cost) {
+                (state + care.kept).min(1_000)
+            } else {
+                state.saturating_sub(care.unpaid)
+            };
+            self.holdings.all[house].condition = state;
+            if state <= care.ruin {
+                self.scene.leave_house(town, index, self.day);
+            }
+        }
+    }
+
+    /// The richest household that can spare it builds a house to let, where more families lack a
+    /// roof than there are empty ones. One a month.
+    fn build_to_let(
+        &mut self,
+        world: &World,
+        town: usize,
+        homes: &[usize],
+        lived: &BTreeSet<usize>,
+    ) {
+        let without = |&&home: &&usize| matches!(self.roof(home), Roof::Lodging(_) | Roof::Rough);
+        let lacking = homes.iter().filter(without).count();
+        let coming = |dwelling: &&Dwelling| {
+            let house = dwelling.holding.map(|id| id as usize);
+            !matches!(dwelling.fallen, Some(Fall::Abandoned(_)))
+                && house.is_none_or(|house| !lived.contains(&house))
+        };
+        let empty = self.scene.houses[town].iter().filter(coming).count();
+        if lacking <= empty || !self.wood_for_houses(town) {
+            return;
+        }
+        let cost = self.house_cost();
+        let spare = |&home: &usize| {
+            let year = self.bread_cost(home) * u64::from(DAYS_PER_YEAR);
+            self.purse(home)
+                .checked_sub(cost + year)
+                .map(|left| (left, home))
+        };
+        let Some((_, home)) = homes.iter().filter_map(spare).max() else {
+            return;
+        };
+        if self.pay_works(home, town, false) {
+            let heads = self.heads(world, home);
+            let dwelling = self.start_house(town);
+            self.new_house(town, dwelling, &heads);
+        }
+    }
+}

@@ -124,7 +124,7 @@ pub use goods::{
 };
 pub use hamlets::{Hamlet, HamletTotals};
 pub use hands::{Area, HandOrders};
-pub use holdings::{Holding, HoldingKind, Owner, Part, Standing};
+pub use holdings::{Holding, HoldingKind, Owner, Part, Roof, Standing};
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
@@ -1362,6 +1362,7 @@ impl Campaign {
             self.monthly_ecology(world);
             self.monthly_posts(world);
             self.monthly_hands(world);
+            self.monthly_rents(world);
             self.monthly_diet(world);
             self.families(world);
             self.guardians(world, None);

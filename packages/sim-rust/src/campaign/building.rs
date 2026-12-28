@@ -73,12 +73,6 @@ impl Campaign {
         if !self.building_on {
             return true;
         }
-        let rule = rules();
-        let cost = self.indexed(if repair {
-            rule.repair_cost
-        } else {
-            rule.build_cost
-        });
         // The household that has waited longest goes first: the lowest number.
         let waiting = self.active_homes.iter().copied().find(|&home| {
             self.homes[home].town == town
@@ -86,6 +80,23 @@ impl Campaign {
                 && !self.housed.contains(&home)
         });
         let Some(home) = waiting else { return true };
+        self.pay_works(home, town, repair)
+    }
+
+    /// What a new house costs today.
+    pub(super) fn house_cost(&self) -> u64 {
+        self.indexed(rules().build_cost)
+    }
+
+    /// A household pays the town firm for works on a house. False when it cannot put the down
+    /// payment together.
+    pub(super) fn pay_works(&mut self, home: usize, town: usize, repair: bool) -> bool {
+        let rule = rules();
+        let cost = self.indexed(if repair {
+            rule.repair_cost
+        } else {
+            rule.build_cost
+        });
         let down = cost * rule.down_percent / 100;
         let mut coins = self.purse(home);
         // Where debts are signed, a household short of the down payment may borrow the rest of

@@ -159,7 +159,7 @@ impl Campaign {
                         && !self.moments.stays_home(h, month)
                 })
                 .collect();
-            homes.sort_by_key(|&h| (self.purse(h), h));
+            homes.sort_by_key(|&h| (!self.sleeps_rough(h), self.purse(h), h));
             let mut sent = 0;
             for home in homes {
                 if sent == quota {

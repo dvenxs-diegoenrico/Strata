@@ -8,13 +8,20 @@ use super::*;
 use crate::rng::Rng;
 use crate::terrain::hex_distance;
 use serde::Deserialize;
+use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
 mod fields;
+mod homes;
+mod rent;
 #[cfg(test)]
 mod tests;
 
 pub use fields::Standing;
+pub use homes::Roof;
+
+/// Events a holding remembers.
+const HISTORY: usize = 12;
 
 /// What can be owned, in a stable order: new kinds go at the end.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -56,6 +63,8 @@ pub struct Holding {
     pub earned: [u32; 12],
     /// Its story, as events: twelve at most, and the first is always kept.
     pub history: Vec<usize>,
+    /// A house that fell to pieces and is no more. Its record stays, for its history.
+    pub gone: bool,
 }
 
 #[derive(Deserialize)]
@@ -81,6 +90,9 @@ struct Rules {
     founding_permille: usize,
     owner_permille: u16,
     fields: fields::Fields,
+    homes: homes::Homes,
+    rents: rent::Rents,
+    house_care: rent::HouseCare,
     ground: Vec<Ground>,
     founding: FoundingLines,
 }
@@ -93,6 +105,9 @@ fn parse(text: &str) -> Result<Rules, String> {
     }
     if !rules.fields.valid() {
         return Err("a field has places and never quite dies".into());
+    }
+    if rules.homes.households == 0 || rules.rents.custom_divisor == 0 || rules.rents.patience == 0 {
+        return Err("a house holds somebody, and a rent is asked in time".into());
     }
     if rules.owner_permille > 1_000 {
         return Err("an owner cannot take more than everything".into());
@@ -123,6 +138,24 @@ pub(super) struct Holdings {
     toil: Vec<fields::Toil>,
     /// The state of each town's worked fields.
     state: [u32; MAX_TOWNS],
+    /// What each household has over its head, by its number.
+    roofs: Vec<homes::Roof>,
+    /// Households with lodgers.
+    hosts: BTreeSet<usize>,
+    /// Households whose house in a hamlet is being built.
+    moving: BTreeMap<usize, usize>,
+    /// What each household earned this month and the last.
+    income: Vec<[u64; 2]>,
+    arrears: BTreeMap<usize, rent::Arrears>,
+    /// The house each household was last put out of: they are not let in again.
+    barred: BTreeMap<usize, usize>,
+}
+
+impl Holdings {
+    /// A house is no more.
+    pub(super) fn end(&mut self, holding: usize) {
+        self.all[holding].gone = true;
+    }
 }
 
 impl Holding {
@@ -144,7 +177,16 @@ impl Holding {
             rent: 0,
             earned: [0; 12],
             history: Vec::new(),
+            gone: false,
         }
+    }
+
+    /// Adds a line to its story, letting go of the second oldest when it is long.
+    fn tell(&mut self, event: usize) {
+        if self.history.len() == HISTORY {
+            self.history.remove(1);
+        }
+        self.history.push(event);
     }
 }
 
@@ -171,7 +213,8 @@ impl Campaign {
 
     /// The holdings a person has a part in, ascending.
     pub fn holdings_of(&self, person: usize) -> Vec<usize> {
-        let theirs = |h: &Holding| h.parts.iter().any(|p| p.owner == Owner::Person(person));
+        let theirs =
+            |h: &Holding| !h.gone && h.parts.iter().any(|p| p.owner == Owner::Person(person));
         let all = self.holdings.all.iter().enumerate();
         all.filter(|(_, h)| theirs(h)).map(|(id, _)| id).collect()
     }
@@ -219,9 +262,12 @@ impl Campaign {
                 .filter(|&home| !self.homes[home].members.is_empty())
                 .collect();
             let plots = self.founding_plots(town, homes.len(), dice);
+            let first = self.holdings.all.len();
             for (n, &home) in homes.iter().enumerate() {
                 self.settle_family(world, town, home, plots.get(n).copied());
             }
+            let houses: Vec<usize> = (first..self.holdings.all.len()).collect();
+            self.roofs_found(town, &homes, &houses);
             self.place_workers(world, town);
         }
     }

@@ -251,7 +251,7 @@ impl Campaign {
     }
 
     /// The first owner pays a month's care to the town's firm. False when they cannot.
-    fn keep_up(&mut self, owner: Owner, town: usize, cost: u64) -> bool {
+    pub(super) fn keep_up(&mut self, owner: Owner, town: usize, cost: u64) -> bool {
         let purse = match self.payee(owner) {
             Some(home) if self.purse(home) >= cost => &mut self.homes[home].coins,
             None if self.treasury[town] >= cost => &mut self.treasury[town],

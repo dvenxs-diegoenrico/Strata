@@ -213,7 +213,8 @@ impl Campaign {
             // The hunger that moves the choice: their own, or their household's (necessity).
             let felt = self.felt_hunger(id);
             let purse = self.ease(self.lives[id].household, person.town);
-            let comfort = wood[person.town] - self.forced_toll(person.town, id);
+            let comfort = wood[person.town] - self.forced_toll(person.town, id)
+                + self.roof_comfort(self.lives[id].household);
             let (bread, ease) = self.home_table(self.lives[id].household);
             let tilt = self.psyche_week(world, id);
             let resident = &mut self.lives[id];
@@ -510,6 +511,8 @@ impl Campaign {
             let infection = (20 + u32::from(resident.hunger) / 2) * 128 / constitution.max(50);
             let infection = infection * (1_000 - sanitation[town]) as u32 / 1_000;
             let infection = self.diet.sickness(id, infection);
+            let month = self.day / DAYS_PER_MONTH;
+            let infection = self.holdings.sickness(resident.household, month, infection);
             if resident.condition.is_none() && roll(rng, 1_000) < infection {
                 let condition = Condition::ALL[roll(rng, Condition::ALL.len() as u64) as usize];
                 resident.condition = Some(condition);

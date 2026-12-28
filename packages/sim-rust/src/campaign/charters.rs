@@ -242,6 +242,9 @@ impl Campaign {
 
         let permille = u64::from(people) * 1_000 / u64::from(before.max(1));
         self.scene_charter(parent, place, town, permille);
+        if self.holdings.on {
+            self.holdings_charter();
+        }
         self.crowded_months[parent] = 0;
 
         let text = format!(

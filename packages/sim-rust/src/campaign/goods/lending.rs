@@ -50,7 +50,11 @@ impl Campaign {
 
     /// Homes of the parents, children, brothers and sisters of those who live in one. The same home
     /// can come more than once.
-    fn kin_homes<'a>(&'a self, world: &'a World, home: usize) -> impl Iterator<Item = usize> + 'a {
+    pub(in super::super) fn kin_homes<'a>(
+        &'a self,
+        world: &'a World,
+        home: usize,
+    ) -> impl Iterator<Item = usize> + 'a {
         let members = self.homes[home].members.iter();
         let kin = members.flat_map(|&id| {
             let parents = world.people[id].parents.into_iter().flatten();
