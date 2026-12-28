@@ -60,7 +60,7 @@ fn the_view_names_the_cause() {
     );
     assert_eq!(
         (memory.year, memory.formative, memory.event),
-        (1, false, death)
+        (1, false, Some(death))
     );
     let said = lines(&world, widow);
     let now = format!("Ahora: duelo fuerte por {}.", name(&world, dead));

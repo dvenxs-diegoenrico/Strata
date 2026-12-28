@@ -25,7 +25,7 @@ fn the_view_survives_the_dead_and_the_old() {
     }
     let campaign = world.campaign().unwrap();
     let today = campaign.day() / DAYS + 1;
-    let (mut living, mut of_the_dead) = (0, 0);
+    let (mut living, mut of_the_dead, mut hidden) = (0, 0, 0);
     for (id, person) in world.people() {
         let page = campaign.mind_view(&world, id).expect("a page");
         let lines = campaign.mind_lines(&world, id).expect("its lines");
@@ -35,11 +35,21 @@ fn the_view_survives_the_dead_and_the_old() {
             assert!(whole && !line.contains("«»"), "{line}");
         }
         assert!(page.feelings.len() <= 4);
-        assert!(page.memories.iter().all(|memory| !memory.text.is_empty()
-            && memory.year <= today
-            && campaign.event(memory.event).is_some()));
+        assert!(page
+            .memories
+            .iter()
+            .all(|memory| !memory.text.is_empty() && memory.year <= today));
+        let changes = page.changes.iter().map(|&(_, _, event)| event);
+        let felt = page.feelings.iter().map(|line| line.event);
+        let events = page.memories.iter().map(|memory| memory.event);
+        hidden += events.clone().filter(Option::is_none).count();
+        for event in events.chain(changes).chain(felt).flatten() {
+            let event = campaign.event(event).expect("an event of the chronicle");
+            let theirs = event.actors.first() == Some(&id);
+            assert!(event.kind != EventKind::Crime || theirs, "{}", event.text);
+        }
         for line in &page.feelings {
-            assert_eq!(line.about.is_empty(), line.event.is_none(), "{line:?}");
+            assert!(!line.about.is_empty() || line.event.is_none(), "{line:?}");
         }
         if !world.alive(id) {
             continue;
@@ -54,6 +64,7 @@ fn the_view_survives_the_dead_and_the_old() {
         }
     }
     assert!(living > 0 && of_the_dead > 0, "{living} {of_the_dead}");
+    assert!(hidden > 0, "somebody was robbed");
 }
 
 #[test]

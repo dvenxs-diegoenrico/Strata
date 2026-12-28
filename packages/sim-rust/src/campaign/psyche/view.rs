@@ -42,6 +42,7 @@ pub struct FeelingLine {
     /// «por Mina L3», «contra quien gobierna»: from the heaviest memory of the feeling. Empty when
     /// nothing they remember is behind it.
     pub about: String,
+    /// None, too, when what the chronicle says of it is more than they know.
     pub event: Option<usize>,
 }
 
@@ -51,7 +52,8 @@ pub struct MemoryLine {
     /// From 1, as the chronicle counts them.
     pub year: u32,
     pub formative: bool,
-    pub event: usize,
+    /// None when what the chronicle says of it is more than they know.
+    pub event: Option<usize>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -64,7 +66,7 @@ pub struct MindView {
     /// What stands out, the most marked first; true when it is high.
     pub character: Vec<(Disposition, bool)>,
     /// How far they are from who they were born, the furthest first, and of what they remember what
-    /// pushed that way the most.
+    /// pushed that way the most, if they may know it.
     pub changes: Vec<(Disposition, i16, Option<usize>)>,
     /// Two things that pull them apart; true when the first is winning.
     pub pull: Option<(&'static str, &'static str, bool)>,
@@ -97,7 +99,7 @@ impl Campaign {
                 feeling,
                 level,
                 about: memory.map_or(String::new(), |memory| self.about(world, person, memory)),
-                event: memory.map(|memory| memory.event),
+                event: memory.and_then(|memory| self.known(person, memory.event)),
             }
         });
         let of = |side: Disposition| i16::from(mind.character[side as usize]);
@@ -121,7 +123,10 @@ impl Campaign {
                 .collect(),
             changes: changes
                 .into_iter()
-                .map(|(side, by)| (side, by, self.pushed(world, person, side, by > 0)))
+                .map(|(side, by)| {
+                    let pushed = self.pushed(world, person, side, by > 0);
+                    (side, by, pushed.and_then(|event| self.known(person, event)))
+                })
                 .collect(),
             pull: mind.torn(),
             memories: memories
@@ -130,7 +135,7 @@ impl Campaign {
                     text: self.recalled(person, memory.event),
                     year: self.year_of(memory.event),
                     formative: memory.formative,
-                    event: memory.event,
+                    event: self.known(person, memory.event),
                 })
                 .collect(),
         })
@@ -146,9 +151,9 @@ impl Campaign {
             true => none.to_owned(),
             false => list.join(by),
         };
-        let dated = |line: &str, event: usize| {
-            line.replace("{año}", &self.year_of(event).to_string())
-                .replace("{suceso}", &self.recalled(person, event))
+        let dated = |line: &str, year: u32, text: &str| {
+            line.replace("{año}", &year.to_string())
+                .replace("{suceso}", text)
         };
         let feelings = page.feelings.iter().map(|line| {
             let strong = sight.strengths.iter().rev();
@@ -174,10 +179,15 @@ impl Campaign {
             &words.character,
             &or(traits.collect(), &words.plain, ", "),
         ));
-        for &(side, by, cause) in &page.changes {
+        for &(side, by, _) in &page.changes {
             let word = &rules().marked.words[side as usize][usize::from(by < 0)][female];
-            let change = match cause {
-                Some(event) => dated(&of(&words.since, word), event),
+            // Said in their words, though the page may not lead to the event.
+            let change = match self.pushed(world, person, side, by > 0) {
+                Some(event) => dated(
+                    &of(&words.since, word),
+                    self.year_of(event),
+                    &self.recalled(person, event),
+                ),
                 None => word.clone(),
             };
             lines.push(of(&words.change, &change));
@@ -192,7 +202,7 @@ impl Campaign {
             } else {
                 &words.memory
             };
-            lines.push(dated(line, memory.event));
+            lines.push(dated(line, memory.year, &memory.text));
         }
         Some(lines)
     }
@@ -231,16 +241,27 @@ impl Campaign {
         )
     }
 
-    /// What someone remembers of an event: what the chronicle says, unless it says more than they
-    /// know (who robbed them).
+    /// What someone remembers of an event whose telling says more than they know (who robbed them);
+    /// `None` when they know it all.
+    fn unseen(person: usize, event: &Event) -> Option<&'static str> {
+        let words = about(event.kind)?.unseen.as_deref();
+        words.filter(|_| event.actors.first() != Some(&person))
+    }
+
+    /// The event, if this person may read all that the chronicle says of it.
+    fn known(&self, person: usize, event: usize) -> Option<usize> {
+        let told = self.event(event)?;
+        Self::unseen(person, told).is_none().then_some(event)
+    }
+
+    /// What someone remembers of an event: what the chronicle says, or as much as they know.
     fn recalled(&self, person: usize, event: usize) -> String {
         let Some(event) = self.event(event) else {
             return String::new();
         };
-        let unseen = about(event.kind).and_then(|about| about.unseen.as_ref());
-        match unseen {
-            Some(words) if event.actors.first() != Some(&person) => words.clone(),
-            _ => event
+        match Self::unseen(person, event) {
+            Some(words) => words.to_owned(),
+            None => event
                 .text
                 .strip_suffix('.')
                 .unwrap_or(&event.text)
