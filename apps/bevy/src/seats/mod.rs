@@ -1,5 +1,6 @@
 //! The seat the player plays from, seen up close. The island is where everyone lives; the seat
-//! shows what the player is playing: for a life, the scene that life is in now (`life`); for a
+//! shows what the player is playing: for a life, the scene that life is in now (`life`) or what
+//! it has to decide (`choice`); for a
 //! family, its generations (`line`); for a town, whoever rules it (`rule`). It also tells the
 //! stories of the island (`tale`) and its last day (`farewell`). A small stage out at sea holds one scene at a time (`set`),
 //! worked out from the world,
@@ -10,7 +11,7 @@ use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
 use bevy::window::PrimaryWindow;
-use strata_panels::{ending, lineage, stories, Kind, View};
+use strata_panels::{ending, lineage, stories, Action, Kind, View};
 use strata_sim::demo_world::World as Isle;
 use strata_sim::stories::{sift, Story};
 
@@ -21,13 +22,14 @@ use crate::hd2d::HdLook;
 use crate::kit::motion;
 use crate::library::{Cast, Copy, Library};
 use crate::look::ToonMaterial;
-use crate::panels::Panels;
+use crate::panels::{Panels, Pointed};
 use crate::seasons::Season;
 use crate::sim::Sim;
 use crate::{lab, Paints};
 
 mod act;
 mod caption;
+pub mod choice;
 pub mod farewell;
 pub mod furniture;
 pub mod ground;
@@ -119,6 +121,8 @@ pub struct Stage {
     pub only: Option<Act>,
     /// The stories of the panel and the day they were looked for: it is a long search.
     tales: (Option<u32>, Vec<Story>),
+    /// The card that is open, or has just been answered.
+    question: Option<choice::Question>,
     /// Who the start menu has put on, and in which scene (`cover`).
     billed: Option<Subject>,
     paint: Option<[Handle<ToonMaterial>; 2]>,
@@ -332,6 +336,7 @@ fn open_and_close(
         stage.generation = sim.generation();
         stage.reel.clear();
         stage.tales = default();
+        stage.question = None;
         stage.on = None;
         stage.held = false;
         stage.seen = None;
@@ -414,6 +419,7 @@ fn direct(
     sim: Res<Sim>,
     cover: Res<Cover>,
     panels: Res<Panels>,
+    pointed: Res<Pointed>,
     time: Res<Time<Real>>,
     mut library: ResMut<Library>,
 ) {
@@ -426,7 +432,7 @@ fn direct(
             direct_life(
                 &mut stage,
                 isle,
-                &panels,
+                (panels.view.as_ref(), pointed.0),
                 who,
                 time.delta_secs(),
                 &mut library,
@@ -615,17 +621,23 @@ fn direct_rule(stage: &mut Stage, isle: &Isle, town: usize, passed: f32, library
 fn direct_life(
     stage: &mut Stage,
     isle: &Isle,
-    panels: &Panels,
+    (view, pointed): (Option<&View>, Option<Action>),
     who: usize,
     passed: f32,
     library: &mut Library,
 ) {
+    if choice::direct(stage, isle, view, pointed, who, passed, library) {
+        return;
+    }
     let Some(seen) = Seen::of(isle, who) else {
         return;
     };
+    if choice::direct_year(stage, &seen, view, pointed, passed, library) {
+        return;
+    }
     let mut reel: Vec<Act> = life::reel(&seen).into_iter().map(Act::Life).collect();
     // What the player is about to choose is shown before they do.
-    let draft = panels.view.as_ref().and_then(|view| view.draft.activity);
+    let draft = view.and_then(|view| view.draft.activity);
     let tried = draft
         .filter(|_| seen.life.death.is_none())
         .map(|activity| Act::Life(Scene::of_activity(activity, seen.trade(who))));
@@ -818,13 +830,20 @@ fn draw(
         }
     }
     for (actor, slot) in set.actors.iter().zip(actors) {
-        let step = actor.gesture.step(seconds, actor.id);
-        let Some(shape) = shape(set::figure_name(actor, step), slot, &|| {
-            set::figure(actor, step, palette)
+        // Whoever goes somewhere sets out when the scene begins.
+        let clock = match actor.goes {
+            Some(_) => stage.since,
+            None => tick as f32 / motion::PER_SECOND,
+        };
+        let mut now = *actor;
+        now.gesture = actor.doing(clock);
+        let step = now.gesture.step(seconds, actor.id);
+        let Some(shape) = shape(set::figure_name(&now, step), slot, &|| {
+            set::figure(&now, step, palette)
         }) else {
             continue;
         };
-        let (at, yaw) = actor.place(tick as f32 / motion::PER_SECOND);
+        let (at, yaw) = actor.place(clock);
         let place = on_stage(at, yaw, 1.0);
         if set.indoors {
             inside.push(Copy { shape, place });

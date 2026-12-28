@@ -1,0 +1,250 @@
+//! What the followed person has to decide, on the stage while its card is open: the situation, and
+//! each thing they could do. The card says what an option costs and what it risks, and so does the
+//! line under the scene; nobody knows how it would end, so no scene shows it: they are seen taking
+//! the coins, not whether anyone saw them. Who is there is who the card is about (`Concern`).
+use strata_sim::campaign::{Card, Concern};
+use strata_sim::demo_world::World;
+
+use super::life::Seen;
+use super::set::Set;
+
+mod ask;
+mod board;
+mod door;
+mod need;
+mod town;
+mod trades;
+
+pub(super) use ask::{direct, direct_year, Question};
+
+/// What a card is about.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Matter {
+    Hunger,
+    Illness,
+    Fall,
+    Temptation,
+    Match,
+    Seat,
+    Offer,
+    Accusation,
+    Levy,
+    Plea,
+    Leaving,
+    Rising,
+    Trade,
+}
+
+impl Matter {
+    pub const ALL: [Self; 13] = [
+        Self::Hunger,
+        Self::Illness,
+        Self::Fall,
+        Self::Temptation,
+        Self::Match,
+        Self::Seat,
+        Self::Offer,
+        Self::Accusation,
+        Self::Levy,
+        Self::Plea,
+        Self::Leaving,
+        Self::Rising,
+        Self::Trade,
+    ];
+
+    pub fn of(concern: &Concern) -> Self {
+        match concern {
+            Concern::Hunger { .. } => Self::Hunger,
+            Concern::Illness => Self::Illness,
+            Concern::Fall { .. } => Self::Fall,
+            Concern::Temptation { .. } => Self::Temptation,
+            Concern::Match { .. } => Self::Match,
+            Concern::Seat { .. } => Self::Seat,
+            Concern::Offer { .. } => Self::Offer,
+            Concern::Accusation { .. } => Self::Accusation,
+            Concern::Levy { .. } => Self::Levy,
+            Concern::Plea { .. } => Self::Plea,
+            Concern::Leaving { .. } => Self::Leaving,
+            Concern::Rising { .. } => Self::Rising,
+            Concern::Trade { .. } => Self::Trade,
+        }
+    }
+
+    /// The name on the command line (`--escena`), what the button of the situation says, and those
+    /// of its options, which are the card's own.
+    fn words(self) -> (&'static str, &'static [&'static str]) {
+        match self {
+            Self::Hunger => (
+                "hambre",
+                &[
+                    "Hambre en casa",
+                    "Trabajar horas extra",
+                    "Pedir ayuda a un pariente",
+                    "Pedir un favor a un vecino",
+                    "Aguantar y esperar un reparto",
+                ],
+            ),
+            Self::Illness => (
+                "dolencia",
+                &[
+                    "La dolencia",
+                    "Buscar al curandero",
+                    "Guardar cama en casa",
+                    "Seguir trabajando",
+                ],
+            ),
+            Self::Fall => (
+                "puesto-perdido",
+                &[
+                    "El puesto perdido",
+                    "Retomar el oficio con humildad",
+                    "Cambiar de oficio",
+                    "Buscar a quien te avale",
+                ],
+            ),
+            Self::Temptation => (
+                "tentacion",
+                &["La tentación", "Llevártelo", "Dejarlo", "Avisar"],
+            ),
+            Self::Match => ("pedida", &["La pedida", "Casarse", "Esperar", "Rechazar"]),
+            Self::Seat => (
+                "plaza",
+                &[
+                    "La plaza libre",
+                    "A quien más vale",
+                    "A la otra persona",
+                    "Dejarla libre",
+                ],
+            ),
+            Self::Offer => ("oferta", &["La oferta", "Aceptar", "Renunciar"]),
+            Self::Accusation => (
+                "acusacion",
+                &["La acusación", "Callar", "Negarlo", "Pagar lo que falta"],
+            ),
+            Self::Levy => (
+                "gravamen",
+                &["El gravamen", "Pagarlo", "Esconder los ahorros"],
+            ),
+            Self::Plea => (
+                "a-la-puerta",
+                &["A la puerta", "Dárselas", "Prestárselas", "Negarse"],
+            ),
+            Self::Leaving => (
+                "marcharse",
+                &["El pueblo en crisis", "Marcharse", "Quedarse"],
+            ),
+            Self::Rising => (
+                "alzamiento",
+                &[
+                    "El alzamiento",
+                    "Unirse al alzamiento",
+                    "Defender al gobierno",
+                    "Mantenerse al margen",
+                ],
+            ),
+            Self::Trade => (
+                "primer-oficio",
+                &[
+                    "El primer oficio",
+                    "Lo que va contigo",
+                    "El oficio de casa",
+                    "Probar otra cosa",
+                ],
+            ),
+        }
+    }
+
+    pub fn key(self) -> &'static str {
+        self.words().0
+    }
+
+    /// How many things can be answered.
+    pub fn options(self) -> usize {
+        self.words().1.len() - 1
+    }
+}
+
+/// A situation, or what one of its options would be.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Scene {
+    pub matter: Matter,
+    pub option: Option<usize>,
+}
+
+impl Scene {
+    /// The situation and each option, the player's order.
+    pub fn all(matter: Matter) -> impl Iterator<Item = Self> {
+        let options = (0..matter.options()).map(Some);
+        std::iter::once(None)
+            .chain(options)
+            .map(move |option| Self { matter, option })
+    }
+
+    pub fn title(self) -> &'static str {
+        let titles = self.matter.words().1;
+        titles[self.option.map_or(0, |option| option + 1)]
+    }
+
+    /// `tentacion` is the situation and `tentacion:1` its first option.
+    pub fn from_key(key: &str) -> Option<Self> {
+        let (name, option) = match key.split_once(':') {
+            Some((name, number)) => (name, Some(number.parse::<usize>().ok()?.checked_sub(1)?)),
+            None => (key, None),
+        };
+        let matter = Matter::ALL.into_iter().find(|m| m.key() == name)?;
+        option
+            .is_none_or(|option| option < matter.options())
+            .then_some(Self { matter, option })
+    }
+}
+
+/// The card that waits for someone: a moment, which stops the days, before a need.
+pub fn card(world: &World, person: usize) -> Option<Card> {
+    world.moment(person).or_else(|| world.card(person))
+}
+
+/// What can be seen of a card: what cannot be done has no scene.
+pub fn reel(card: &Card, concern: &Concern) -> Vec<Scene> {
+    Scene::all(Matter::of(concern))
+        .filter(|scene| {
+            let option = scene.option.map(|option| card.options.get(option));
+            option.is_none_or(|option| option.is_some_and(|option| option.blocked.is_none()))
+        })
+        .collect()
+}
+
+pub fn set(seen: &Seen, concern: &Concern, option: Option<usize>) -> Set {
+    match *concern {
+        Concern::Hunger { kin, neighbour } => need::hunger(seen, kin, neighbour, option),
+        Concern::Illness => need::illness(seen, option),
+        Concern::Fall { track } => need::fall(seen, track, option),
+        Concern::Temptation { owner } => door::temptation(seen, owner, option),
+        Concern::Match { other } => door::pledge(seen, other, option),
+        Concern::Seat { track, best, other } => trades::seat(seen, track, best, other, option),
+        Concern::Offer { track, judge, next } => trades::offer(seen, track, judge, next, option),
+        Concern::Accusation { accuser, .. } => town::accusation(seen, accuser, option),
+        Concern::Levy { town, .. } => town::levy(seen, town, option),
+        Concern::Plea { asker, .. } => door::plea(seen, asker, option),
+        Concern::Leaving { destination, .. } => door::leaving(seen, destination, option),
+        Concern::Rising { leader, ruler, .. } => town::rising(seen, leader, ruler, option),
+        Concern::Trade { taken, home, other } => {
+            trades::first(seen, [Some(taken), home, other], option)
+        }
+    }
+}
+
+/// What the card says of it: the situation, or what the option costs and how sure it is.
+pub fn caption(card: &Card, option: Option<usize>) -> String {
+    match option.and_then(|option| card.options.get(option)) {
+        None => card.situation.clone(),
+        Some(option) => format!(
+            "{}: {}. Riesgo {}.",
+            option.label,
+            option.cost.trim_end_matches('.'),
+            option.risk.name()
+        ),
+    }
+}
+
+#[cfg(test)]
+mod tests;

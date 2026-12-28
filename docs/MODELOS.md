@@ -568,6 +568,14 @@ cuente esa historia, a veces dos o tres minutos) y `--captura fin.png --panel fi
 trono caida huerfano rivales magnate quiebra funeral victoria diques desastre cumbre desgracia aguante empezar juntos enemigos apagada hijos
 tronco traicion robos inocente ladron tronos libros`; del final: `ultimo-dia epocas gente`.
 
+## Las escenas de las decisiones
+
+`seats/choice/` tiene una función por asunto (`need.rs` las cartas de necesidad, `door.rs` lo que pasa a la puerta de alguien, `trades.rs` los oficios,
+`town.rs` la plaza), que recibe la opción o ninguna. `Board` monta la escena: no pone a nadie dos veces ni a quien ha muerto. Para verlas:
+`--decisiones --captura tentacion.png --panel tentacion --escena tentacion:1 --cuadros 110` (sin `:1`, la situación). Panel y clave de escena:
+`hambre dolencia puesto-perdido tentacion pedida plaza acusacion gravamen marcharse alzamiento` son iguales; `ascenso` enseña `oferta` o `plaza`, la que llegue antes, `vecino`
+enseña `a-la-puerta` y `oficio` enseña `primer-oficio`.
+
 ## Las imágenes del menú
 
 Junto al menú de inicio se turnan la isla y una escena de cada modo, hechas con las piezas de los asientos y del taller (`cover.rs`,

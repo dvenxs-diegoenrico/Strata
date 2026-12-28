@@ -429,10 +429,16 @@ pub fn panel_clicks(
     }
 }
 
+/// What the button under the cursor would do: the stage shows an option before it is chosen.
+#[derive(Resource, Default)]
+pub struct Pointed(pub Option<Action>);
+
 /// Shade the button under the cursor.
 pub fn panel_hover(
     windows: Query<&Window, With<PrimaryWindow>>,
+    mut pointed: ResMut<Pointed>,
     mut pressable: Query<(
+        Option<&Press>,
         &ComputedNode,
         &UiGlobalTransform,
         &mut BackgroundColor,
@@ -444,8 +450,12 @@ pub fn panel_hover(
         .iter()
         .next()
         .and_then(Window::physical_cursor_position);
-    for (node, transform, mut back, base, lit) in &mut pressable {
+    pointed.0 = None;
+    for (press, node, transform, mut back, base, lit) in &mut pressable {
         let over = cursor.is_some_and(|at| node.contains_point(*transform, at));
+        if over {
+            pointed.0 = press.map(|press| press.0).or(pointed.0);
+        }
         let want = if over {
             lit.map_or(HOVER, |lit| lit.0)
         } else {

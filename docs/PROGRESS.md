@@ -1,5 +1,24 @@
 # STRATA — progress log
 
+## Las decisiones, en escena (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Cuando la vida seguida tenía algo que decidir, al lado de la carta se veía una escena cualquiera de su día. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Una escena para cada situación y otra para cada opción** (`apps/bevy/src/seats/choice.rs`: 13 asuntos, 37 opciones). Las tres cartas de necesidad, que
+  salen en todas las partidas (hambre, enfermedad, puesto perdido), y los momentos de `--decisiones` (tentación, pedida, plaza que se da, plaza que se
+  ofrece, acusación, gravamen, vecino a la puerta, marcharse, alzamiento y primer oficio).
+- **El cursor las enseña.** Al pasarlo por una opción de la carta se ve lo que sería elegirla; si no, se turnan. Lo que no se puede hacer no tiene escena.
+- **Lo elegido se queda unos segundos**, con lo que la partida cuenta de ello. Lo que decide el carácter no se enseña como elegido.
+- **La página del año** hace lo mismo con lo que se marca en ella: marcar «Rezar» lleva a la capilla.
+- Alguien puede ir a un sitio y quedarse allí (`Actor::going`), en vez de pasear sin fin.
+- `World::concern` dice de quién y de qué trata la carta que espera. Solo lee, y no incluye lo que ninguna carta dice.
+- Capturas: `--decisiones --panel tentacion --escena tentacion:1` (sin número, la situación). Nuevas: `hambre`, `dolencia`, `puesto-perdido`,
+  `tentacion`, `pedida` y `plaza`.
+
+**Decisiones.** Ninguna escena enseña cómo acabaría: se ve coger las monedas, no si alguien mira. En un alzamiento solo quien lo encabeza y quien gobierna
+tienen bando; los demás están en medio. Quien tuvo más mérito y se quedó sin la plaza no sale, porque la carta tampoco lo dice.
+
 ## Las historias y el final, en escena (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** El panel de historias y la página de cierre eran solo texto. Solo vista: ninguna regla cambia.
