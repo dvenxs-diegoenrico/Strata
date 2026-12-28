@@ -1115,7 +1115,11 @@ fn a_death_shows_the_farewell_first() {
     // Whoever carries the line on gets a page of their own.
     let heir = app.world().resource::<Sim>().world().lineage_candidates(id)[0].id;
     press(&mut app, Action::Run(Command::Follow(heir)));
-    assert_eq!(run_until_stopped(&mut app, 3), 0);
+    // It opens at once, or on a birthday so near that the year left has no room for a plan.
+    let at_once = asked(&app) == Some((true, false));
+    let days = run_until_stopped(&mut app, 3);
+    assert_eq!(days == 0, at_once);
+    assert!(days < 28, "{days}");
     assert_eq!(asked(&app), Some((true, false)));
 }
 
