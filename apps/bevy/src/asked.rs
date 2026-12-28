@@ -1,8 +1,8 @@
 //! What a capture waits for: a followed life that is asked something (`--panel anio`, `momento` or a
 //! kind of moment by its name). The game then stops the days and opens the sheet on its own, as it
-//! does for a player.
+//! does for a player. And whose mind it shows (`--panel mente`).
 use strata_panels::Command;
-use strata_sim::campaign::{Difficulty, EventKind, MomentKind};
+use strata_sim::campaign::{Difficulty, EventKind, Feeling, Load, MomentKind};
 use strata_sim::demo_world::World;
 
 use crate::sim::{first_adult, Sim};
@@ -130,6 +130,66 @@ fn live_childhood(sim: &mut Sim) -> bool {
         }
     }
     false
+}
+
+/// Whose mind a capture shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Whose {
+    /// The first adult, whom a new game follows.
+    First,
+    /// Who grieves the most, among those who feel nothing as much.
+    Mourner,
+    /// Someone who feels nothing that shows and carries little.
+    Calm,
+    /// Who carries the most, of those who feel several things.
+    Burdened,
+    /// Whoever's memories take the longest to read.
+    Memories,
+}
+
+impl Whose {
+    pub fn from_key(key: &str) -> Option<Self> {
+        Some(match key {
+            "mente" => Self::First,
+            "mente:duelo" => Self::Mourner,
+            "mente:calma" => Self::Calm,
+            "mente:carga" => Self::Burdened,
+            "mente:recuerdos" => Self::Memories,
+            _ => return None,
+        })
+    }
+
+    /// The adult who fits best, or the first one when nobody does.
+    pub fn of(self, world: &World) -> Option<usize> {
+        let campaign = world.campaign()?;
+        let measure = |id: usize| -> Option<usize> {
+            let page = campaign.mind_view(world, id)?;
+            let first = page.feelings.first();
+            match self {
+                Self::First => None,
+                Self::Mourner => first
+                    .filter(|line| line.feeling == Feeling::Grief)
+                    .map(|line| line.level.into()),
+                Self::Calm => {
+                    (first.is_none() && page.load == Load::Low).then_some(page.character.len())
+                }
+                Self::Burdened => (page.feelings.len() > 2)
+                    .then(|| campaign.mind(id).map(|mind| mind.stress.into()))
+                    .flatten(),
+                Self::Memories => {
+                    let long = page.memories.iter().map(|memory| memory.text.len());
+                    Some(long.sum())
+                }
+            }
+        };
+        let adults = world
+            .people()
+            .map(|(id, _)| id)
+            .filter(|&id| world.alive(id) && world.person(id).age(world.month()) >= 18);
+        let found = adults.filter_map(|id| Some((measure(id)?, std::cmp::Reverse(id))));
+        let best = found.max().map(|(_, id)| id.0);
+        best.or_else(|| first_adult(world))
+    }
 }
 
 fn follow(sim: &mut Sim, id: Option<usize>) -> bool {

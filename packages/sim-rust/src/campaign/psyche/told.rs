@@ -6,79 +6,186 @@ use super::rules::{rules, About};
 use super::view::sight;
 use super::*;
 
+/// A part of the page. There is a line for each thing it says, but for what they feel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MindPart {
+    Now,
+    Load,
+    Character,
+    Change,
+    Pull,
+    Memory,
+    /// What marked them before they could remember it.
+    Early,
+}
+
+impl MindPart {
+    fn line(self) -> &'static str {
+        let lines = &sight().lines;
+        match self {
+            Self::Now => &lines.now,
+            Self::Load => &lines.load,
+            Self::Character => &lines.character,
+            Self::Change => &lines.change,
+            Self::Pull => &lines.pull,
+            Self::Memory => &lines.memory,
+            Self::Early => &lines.early,
+        }
+    }
+
+    /// What its line says before anything else: «Ahora», «Recuerda».
+    pub fn name(self) -> &'static str {
+        let line = self.line();
+        line.split('{')
+            .next()
+            .unwrap_or(line)
+            .trim_end_matches([' ', ':'])
+    }
+}
+
+/// One thing the page says.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Told {
+    pub part: MindPart,
+    pub text: String,
+    /// Why, or when; may be empty.
+    pub note: String,
+    /// What is behind it, if they may know it.
+    pub event: Option<usize>,
+}
+
+impl Told {
+    fn new(part: MindPart, text: impl Into<String>) -> Self {
+        Self {
+            part,
+            text: text.into(),
+            note: String::new(),
+            event: None,
+        }
+    }
+
+    fn whole(&self) -> String {
+        let lines = &sight().lines;
+        match self.part {
+            _ if self.note.is_empty() => self.text.clone(),
+            MindPart::Memory | MindPart::Early => with(&lines.recalled, &self.text, &self.note),
+            _ => with(&lines.why, &self.text, &self.note),
+        }
+    }
+}
+
 impl Campaign {
     /// The same page in the words of the game, a line for each thing it says.
     pub fn mind_lines(&self, world: &World, person: usize) -> Option<Vec<String>> {
         let page = self.mind_view(world, person)?;
-        let (sight, female) = (sight(), usize::from(world.try_person(person)?.female));
+        let told = self.mind_told(world, person, &page);
+        let line = |part: MindPart, text: &str| part.line().replace("{texto}", text);
+        let strength = |level: u8| {
+            let mut words = sight().strengths.iter().rev();
+            let word = words.find(|(from, _)| *from <= level);
+            word.map_or("", |(_, word)| word)
+        };
+        let (now, rest): (Vec<&Told>, Vec<&Told>) =
+            told.iter().partition(|said| said.part == MindPart::Now);
+        let feelings = now.iter().zip(&page.feelings).map(|(said, line)| {
+            let felt = format!("{} {} {}", said.text, strength(line.level), said.note);
+            felt.trim_end().to_owned()
+        });
+        let feelings: Vec<String> = feelings.collect();
+        let now = match feelings.is_empty() {
+            true => now.iter().map(|said| said.whole()).collect(),
+            false => feelings.join("; "),
+        };
+        let first = std::iter::once(line(MindPart::Now, &now));
+        let rest = rest.into_iter().map(|said| line(said.part, &said.whole()));
+        Some(first.chain(rest).collect())
+    }
+
+    /// Everything a page says, in the words of the game: a thing for each feeling, in their order,
+    /// or that there is none; the load; the character; and one for each change, pull and memory.
+    pub fn mind_told(&self, world: &World, person: usize, page: &MindView) -> Vec<Told> {
+        let Some(who) = world.try_person(person) else {
+            return Vec::new();
+        };
+        let (sight, female) = (sight(), usize::from(who.female));
         let words = &sight.lines;
         let of = |line: &str, text: &str| line.replace("{texto}", text);
-        let or = |list: Vec<String>, none: &str, by: &str| match list.is_empty() {
-            true => none.to_owned(),
-            false => list.join(by),
-        };
-        let dated = |line: &str, year: &str, text: &str| {
-            line.replace("{año}", year).replace("{suceso}", text)
-        };
-        let feelings = page.feelings.iter().map(|line| {
-            let strong = sight.strengths.iter().rev();
-            let strong = strong.clone().find(|(from, _)| *from <= line.level);
-            let strong = strong.map_or("", |(_, word)| word);
-            let said = format!("{} {strong} {}", line.feeling.name(), line.about);
-            said.trim_end().to_owned()
-        });
-        let mut lines = vec![of(&words.now, &or(feelings.collect(), &words.calm, "; "))];
+        let mut told: Vec<Told> = page
+            .feelings
+            .iter()
+            .map(|line| Told {
+                note: line.about.clone(),
+                event: line.event,
+                ..Told::new(MindPart::Now, line.feeling.name())
+            })
+            .collect();
+        if told.is_empty() {
+            told.push(Told::new(MindPart::Now, &*words.calm));
+        }
         let load = page.load.name();
-        lines.push(match page.coping {
-            Some(way) => {
-                let carried = of(&words.coping, way.name());
-                of(&words.load, &carried.replace("{carga}", load))
-            }
-            None => of(&words.load, load),
+        let carried = page.coping.map_or(load.to_owned(), |way| {
+            of(&words.coping, way.name()).replace("{carga}", load)
         });
+        told.push(Told::new(MindPart::Load, carried));
         let traits = page
             .character
             .iter()
             .map(|&(side, high)| sight.traits[side as usize][usize::from(high)][female].clone());
-        lines.push(of(
-            &words.character,
-            &or(traits.collect(), &words.plain, ", "),
-        ));
-        for &(side, by, _) in &page.changes {
+        let traits: Vec<String> = traits.collect();
+        let character = match traits.is_empty() {
+            true if who.age(world.month()) < sight.character_from => words.young.clone(),
+            true => words.plain.clone(),
+            false => traits.join(", "),
+        };
+        told.push(Told::new(MindPart::Character, character));
+        let dated = |event: usize, when: &str| {
+            let what = words
+                .event
+                .replace("{suceso}", &self.recalled(person, event));
+            (
+                what,
+                when.replace("{año}", &self.year_of(event).to_string()),
+            )
+        };
+        told.extend(page.changes.iter().map(|&(side, by, event)| {
             let word = &rules().marked.words[side as usize][usize::from(by < 0)][female];
             // Said in their words, though the page may not lead to the event.
-            let change = match self.pushed(world, person, side, by > 0) {
-                Some(event) => dated(
-                    &of(&words.since, word),
-                    &self.year_of(event).to_string(),
-                    &self.recalled(person, event),
-                ),
-                None => word.clone(),
-            };
-            lines.push(of(&words.change, &change));
-        }
-        if let Some((one, other, first)) = page.pull {
-            let line = words.pull.replace("{uno}", one).replace("{otro}", other);
-            lines.push(line.replace("{gana}", if first { one } else { other }));
-        }
-        for memory in &page.memories {
-            let line = match memory {
-                MemoryLine { early: true, .. } => &words.early,
-                MemoryLine {
-                    formative: true, ..
-                } => &words.for_life,
-                _ => &words.memory,
-            };
-            let year = memory.year.to_string();
-            let year = memory.again.map_or(year.clone(), |again| {
-                words
-                    .again
-                    .replace("{año}", &year)
-                    .replace("{luego}", &again.to_string())
+            let since = self.pushed(world, person, side, by > 0).map(|event| {
+                let (what, when) = dated(event, &words.when);
+                of(&words.since, &with(&words.recalled, &what, &when))
             });
-            lines.push(dated(line, &year, &memory.text));
+            Told {
+                note: since.unwrap_or_default(),
+                event,
+                ..Told::new(MindPart::Change, word)
+            }
+        }));
+        if let Some((one, other, first)) = page.pull {
+            let sides = words.sides.replace("{uno}", one).replace("{otro}", other);
+            let sides = sides.replace("{gana}", if first { one } else { other });
+            told.push(Told::new(MindPart::Pull, sides));
         }
-        Some(lines)
+        told.extend(page.memories.iter().map(|memory| {
+            let mut when = words.when.replace("{año}", &memory.year.to_string());
+            if let Some(again) = memory.again {
+                let line = words.again.replace("{cuando}", &when);
+                when = line.replace("{luego}", &again.to_string());
+            }
+            if memory.formative && !memory.early {
+                when = words.for_life.replace("{cuando}", &when);
+            }
+            let part = if memory.early {
+                MindPart::Early
+            } else {
+                MindPart::Memory
+            };
+            Told {
+                note: when,
+                event: memory.event,
+                ..Told::new(part, words.event.replace("{suceso}", &memory.text))
+            }
+        }));
+        told
     }
 
     /// The words for whom a memory's feeling is towards, when it is towards someone.
@@ -105,8 +212,7 @@ impl Campaign {
         if reason.is_empty() {
             return whom;
         }
-        let words = sight().lines.why.replace("{texto}", &whom);
-        words.replace("{motivo}", &reason)
+        with(&sight().lines.why, &whom, &reason)
     }
 
     /// What it was the last time.
@@ -140,7 +246,7 @@ impl Campaign {
     }
 
     /// The event, if this person may read all that the chronicle says of it.
-    pub(super) fn known(&self, person: usize, event: usize) -> Option<usize> {
+    pub fn known(&self, person: usize, event: usize) -> Option<usize> {
         let told = self.event(event)?;
         self.unseen(person, told).is_none().then_some(event)
     }
@@ -165,6 +271,12 @@ impl Campaign {
             .map_or(0, |event| event.day / DAYS_PER_YEAR)
             + 1
     }
+}
+
+/// Words with something said and its reason, or its year, in place.
+fn with(words: &str, text: &str, note: &str) -> String {
+    let said = words.replace("{motivo}", note).replace("{cuando}", note);
+    said.replace("{texto}", text)
 }
 
 fn about(kind: EventKind) -> Option<&'static About> {
