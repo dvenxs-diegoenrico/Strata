@@ -12,6 +12,7 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Herramientas | `herramientas` | 17 | `tools.rs` |
 | Objetos | `objetos` | 38 | `props.rs` |
 | Desastres | `desastres` | 16 | `disasters.rs` |
+| Mudanzas | `mudanzas` | 4 | `journey.rs` |
 | Quemados | `quemados` | 7 | `scorched.rs` (lo que el fuego y la ceniza hacen a cualquier casa) |
 | Levas | `levas` | 42 (7 eras, tres bandos, dos figuras) | `levies.rs` |
 | Terrenos | `terrenos` | 16 | `terrain.rs` |
@@ -25,10 +26,10 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Eras | `eras` | 22 (ayuntamiento y seis edificios de oficio, en tres aspectos, y el aerogenerador) | `eras.rs` |
 | Procesos | `procesos` | 28 (cuatro edificios en siete momentos de su vida) | `stages.rs` |
 | Técnicas | `tecnicas` | 14 (un edificio por técnica) | `works.rs` |
-| Parajes | `parajes` | 14 (garza, nenúfares, pasaderas, cascada, puente, roca de las gaviotas, resaca, redes, tronco caído, mariposas, osamenta, mojón, riscos, hielo) | `wild.rs` |
+| Parajes | `parajes` | 16 (garza, nenúfares, pasaderas, cascada, puentes de madera, piedra y acero, roca de las gaviotas, resaca, redes, tronco caído, mariposas, osamenta, mojón, riscos, hielo) | `wild.rs` |
 | Edades | `edades` | 9 (una vida a ocho edades, a su tamaño real unas junto a otras, y un herido) | `figures.rs` |
 
-Total: 384 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
+Total: 390 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
 (`escala.png`), siete bucles animados (`.gif`, entre ellos `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas, y
 `costa_viva.gif`, un pueblo costero con sus gaviotas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 
@@ -303,6 +304,8 @@ el año y la estación del calendario, el día en que acaba cada obra, la herida
 | Casa que arde, con hollín, quemada o con ceniza | `kit/scorched.rs` sobre la casa de su era; `disaster_flames` y `disaster_smoulder` encima | el suceso, `dwellings(town)`, `soil(town)` (`blows.rs`) |
 | Volcán | `disaster_smoulder`, `disaster_lava_vent`, `disaster_cold_vent` | `volcano_watch(town)`, el suceso, `soil(town)` (`havoc.rs`) |
 | Guerra y alzamiento | `levy_<era>_<bando>`, `tool_banner`, barcos | `wars()`, `rebellion(town)` (`havoc.rs`, `march.rs`) |
+| Caminos y puentes | `wild_bridge`, `wild_bridge_stone`, `wild_bridge_steel` | pueblos y aldeas habitados, era (`roads.rs`) |
+| Familias que se mudan | `prop_travois`, `prop_moving_cart`, `prop_luggage_trolley`, `prop_luggage_rover` | sucesos `Relocation` (`journeys.rs`) |
 | Muertos de un desastre sin enterrar | `disaster_shroud`: amortajados en la plaza, uno por muerto, hasta 6 | `unburied(town)` |
 | Rebaño | Tantas ovejas y corderos como tiene el pueblo (hasta 16 adultas); si el hambre se lo comió, el prado queda vacío | `herd(town)` |
 | Gallinas y pollitos | Los del pueblo, repartidos por los corrales que crían | `herd(town)` |

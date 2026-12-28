@@ -17,6 +17,7 @@ use strata_bevy::camera::Orbit;
 use strata_bevy::crisis::{CrisisPlugin, CrisisSigns};
 use strata_bevy::dressing::{Dressing, DressingPlugin};
 use strata_bevy::havoc::{Havoc, HavocPlugin};
+use strata_bevy::journeys::JourneysPlugin;
 use strata_bevy::life::{Ambient, Hearths, LifePlugin};
 use strata_bevy::people::Crowd;
 use strata_bevy::sim::{Sim, SimClock};
@@ -126,7 +127,7 @@ fn main() {
             app.add_plugins(CrisisPlugin);
         }),
         ("fuego, volcán y guerra", |app| {
-            app.add_plugins(HavocPlugin);
+            app.add_plugins((HavocPlugin, JourneysPlugin));
         }),
     ];
 

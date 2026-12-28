@@ -6,6 +6,7 @@ use std::collections::BinaryHeap;
 
 use strata_sim::terrain::{hex_distance, Freshwater, Terrain};
 
+use crate::ground::noise;
 use crate::life::harbour;
 use crate::relief;
 use crate::scenery::{tile_point, Point};
@@ -19,6 +20,10 @@ pub struct Way {
 }
 
 impl Way {
+    pub fn points(&self) -> &[Point] {
+        &self.points
+    }
+
     fn of(points: Vec<Point>) -> Self {
         let mut far = 0.0;
         let along = points
@@ -66,26 +71,32 @@ fn toil(terrain: &Terrain, from: usize, to: usize) -> Option<u32> {
         return None;
     }
     let climb = (relief::height(terrain, to) - relief::height(terrain, from)).abs();
-    let ford = if tile.freshwater == Freshwater::None {
-        0
-    } else {
-        25
+    let wades = terrain.tiles[from].freshwater != Freshwater::None;
+    let ford = match tile.freshwater {
+        Freshwater::None => 0,
+        // Over a river by a bridge, not up its bed; and round a lake.
+        Freshwater::River => 8 + if wades { 60 } else { 0 },
+        Freshwater::Lake => 120,
     };
     Some(10 + (climb * 60.0) as u32 + ford)
 }
 
-/// The tiles from one to another by the easiest way over land, or nothing if the sea parts them.
-pub fn overland(terrain: &Terrain, from: usize, to: usize) -> Vec<usize> {
+/// Spreads from a tile over the land until it reaches `to`, or everywhere: how hard each tile is
+/// to get to, and from which one it is reached. Where feet have `trodden` before, it is easier.
+fn spread(
+    terrain: &Terrain,
+    from: usize,
+    to: Option<usize>,
+    trodden: &[bool],
+) -> (Vec<u32>, Vec<usize>) {
     let count = terrain.tiles.len();
-    if from >= count || to >= count {
-        return Vec::new();
-    }
     let mut cost = vec![u32::MAX; count];
     let mut came = vec![usize::MAX; count];
     let mut open = BinaryHeap::from([Reverse((0, from))]);
     cost[from] = 0;
+    let known = |tile: usize| trodden.get(tile) == Some(&true);
     while let Some(Reverse((spent, here))) = open.pop() {
-        if here == to {
+        if Some(here) == to {
             break;
         }
         if spent > cost[here] {
@@ -93,9 +104,12 @@ pub fn overland(terrain: &Terrain, from: usize, to: usize) -> Vec<usize> {
         }
         let (x, y) = (here % terrain.width, here / terrain.width);
         for next in (0..6).filter_map(|edge| relief::neighbour(terrain, x, y, edge)) {
-            let Some(step) = toil(terrain, here, next) else {
+            let Some(mut step) = toil(terrain, here, next) else {
                 continue;
             };
+            if known(here) && known(next) {
+                step /= 2;
+            }
             if spent + step < cost[next] {
                 cost[next] = spent + step;
                 came[next] = here;
@@ -103,6 +117,26 @@ pub fn overland(terrain: &Terrain, from: usize, to: usize) -> Vec<usize> {
             }
         }
     }
+    (cost, came)
+}
+
+/// How hard every tile is to reach on foot from one of them (`u32::MAX` over the sea).
+pub fn toils(terrain: &Terrain, from: usize) -> Vec<u32> {
+    spread(terrain, from, None, &[]).0
+}
+
+/// The tiles from one to another by the easiest way over land, or nothing if the sea parts them.
+pub fn overland(terrain: &Terrain, from: usize, to: usize) -> Vec<usize> {
+    along(terrain, from, to, &[])
+}
+
+/// `overland`, by the tiles already `trodden` where that is no longer round.
+pub fn along(terrain: &Terrain, from: usize, to: usize, trodden: &[bool]) -> Vec<usize> {
+    let count = terrain.tiles.len();
+    if from >= count || to >= count {
+        return Vec::new();
+    }
+    let (cost, came) = spread(terrain, from, Some(to), trodden);
     if cost[to] == u32::MAX {
         return Vec::new();
     }
@@ -114,9 +148,26 @@ pub fn overland(terrain: &Terrain, from: usize, to: usize) -> Vec<usize> {
     way
 }
 
-/// A way through the middles of these tiles, its corners rounded as feet round them.
-fn trodden(terrain: &Terrain, tiles: &[usize]) -> Way {
-    let mut points: Vec<Point> = tiles.iter().map(|&t| tile_point(terrain, t)).collect();
+/// How far a way strays from the middle of a tile.
+const STRAY: f32 = 0.3;
+
+/// A way through these tiles, its corners rounded as feet round them. Nobody walks a ruled line
+/// over open land: it wanders a little about their middles, the same for every way through the
+/// same tile, but goes straight to its ends and over a stream where the stream is.
+pub fn trodden(terrain: &Terrain, tiles: &[usize]) -> Way {
+    let mut points: Vec<Point> = tiles
+        .iter()
+        .enumerate()
+        .map(|(n, &tile)| {
+            let [x, y, z] = tile_point(terrain, tile);
+            let dry = terrain.tiles[tile].freshwater == Freshwater::None;
+            if n == 0 || n + 1 == tiles.len() || !dry {
+                return [x, y, z];
+            }
+            let lean = |salt| STRAY * noise(x * 0.61, z * 0.61, salt);
+            [x + lean(41), y, z + lean(42)]
+        })
+        .collect();
     for _ in 0..3 {
         if points.len() < 3 {
             break;

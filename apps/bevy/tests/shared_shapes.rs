@@ -11,6 +11,7 @@ use bevy::time::TimeUpdateStrategy;
 use strata_bevy::camera::Orbit;
 use strata_bevy::library::Library;
 use strata_bevy::life::{Ambient, Hearths, LifePlugin};
+use strata_bevy::roads::Roads;
 use strata_bevy::seasons::Climate;
 use strata_bevy::sim::{Sim, SimClock};
 use strata_bevy::{ground, scenery, StrataPlugin, Towns, Woods};
@@ -50,7 +51,8 @@ fn planted(app: &App) -> Vec<scenery::Planted> {
     let world = app.world().resource::<Sim>().world();
     let terrain = world.campaign().unwrap().terrain();
     let shape = ground::Shape::of(terrain);
-    scenery::planted(terrain, &shape, &Climate::of(world))
+    let climate = Climate::of(world);
+    scenery::planted(terrain, &shape, &climate, &Roads::of(terrain, &climate))
 }
 
 /// Every plant there is stands where it was planted, at its size.
