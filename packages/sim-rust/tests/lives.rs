@@ -178,6 +178,20 @@ fn islands_measured_side_by_side_give_the_same_bytes() {
     assert!(!run(&["--live", "1", "--islands", "0"]).0);
 }
 
+/// The first trade of option `childhood` has no column of its own: it comes once in every life.
+#[test]
+fn a_first_trade_is_no_surprise_and_stops_no_count() {
+    let options = CampaignOptions {
+        childhood: true,
+        surprises: true,
+        goods: false,
+        hands: false,
+        ..options()
+    };
+    let island = rates::island(6, 6, 4, options);
+    assert!(island.lives.iter().any(|life| !life.years.is_empty()));
+}
+
 /// Two islands by hand: a table whose every number can be worked out on paper.
 #[test]
 fn the_table_of_rates_adds_up() {

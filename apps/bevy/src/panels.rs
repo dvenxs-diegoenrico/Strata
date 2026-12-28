@@ -15,16 +15,17 @@ use strata_panels::{Action, Command, Item, Kind, Sheet, Tone, View};
 use strata_sim::demo_world::{World, MAX_TOWNS};
 
 use crate::camera::Orbit;
+use crate::entries;
 use crate::game::Game;
 use crate::hud::UiFont;
 use crate::people::Folk;
 use crate::sim::{Call, Sim, SimClock};
 
 const PANEL: Color = Color::srgb_u8(24, 36, 35);
-const EDGE: Color = Color::srgb_u8(55, 72, 63);
-const TEXT: Color = Color::srgb_u8(244, 235, 207);
-const MUTED: Color = Color::srgb_u8(180, 194, 176);
-const GOLD: Color = Color::srgb_u8(240, 190, 103);
+pub(crate) const EDGE: Color = Color::srgb_u8(55, 72, 63);
+pub(crate) const TEXT: Color = Color::srgb_u8(244, 235, 207);
+pub(crate) const MUTED: Color = Color::srgb_u8(180, 194, 176);
+pub(crate) const GOLD: Color = Color::srgb_u8(240, 190, 103);
 pub(crate) const ALARM: Color = Color::srgb_u8(220, 90, 70);
 const GOOD: Color = Color::srgb_u8(151, 203, 142);
 const BAR_BACK: Color = Color::srgb_u8(30, 26, 22);
@@ -42,8 +43,9 @@ pub struct Panels {
     /// The stage shows what the panel is about (`seats`): the panel moves aside for it.
     pub staged: bool,
     drawn: Option<Drawn>,
-    /// Which panel was last laid out, to keep the place where it was being read.
-    read: Option<Kind>,
+    /// Which panel was last laid out, and which tab of a life, to keep the place where it was being
+    /// read.
+    read: Option<(Kind, usize)>,
     /// What came of the last thing the followed life decided, for the status line.
     decided: Option<String>,
 }
@@ -504,7 +506,10 @@ pub fn draw_panels(
     let font = font.map(|f| f.0.clone()).unwrap_or_default();
     let docked = panels.docked();
     // The same page drawn again, for a new day or a choice made on it, stays where it was read.
-    let page = panels.view.as_ref().map(|view| view.kind);
+    let page = panels.view.as_ref().map(|view| {
+        let tab = if view.kind == Kind::Life { view.tab } else { 0 };
+        (view.kind, tab)
+    });
     let scrolled = bodies.iter().next().map_or(0.0, |at| at.0.y);
     let scrolled = if panels.read == page { scrolled } else { 0.0 };
     panels.read = page;
@@ -558,7 +563,12 @@ fn tone(tone: Tone) -> Color {
     }
 }
 
-fn words(font: &Handle<Font>, text: impl Into<String>, size: f32, color: Color) -> impl Bundle {
+pub(crate) fn words(
+    font: &Handle<Font>,
+    text: impl Into<String>,
+    size: f32,
+    color: Color,
+) -> impl Bundle {
     (
         Text::new(text),
         TextFont {
@@ -917,6 +927,24 @@ fn spawn_item(
                     words(font, text.clone(), 16.0, TEXT),
                 ],
             ));
+        }
+        Item::Gauge {
+            name,
+            cells,
+            tone: how,
+            note,
+            action,
+        } => {
+            let bar = (&**name, *cells, tone(*how));
+            entries::gauge(commands, parent, font, bar, note, *action);
+        }
+        Item::Named {
+            name,
+            text,
+            tone: how,
+        } => entries::named(commands, parent, font, name, text, tone(*how)),
+        Item::Told { text, note, action } => {
+            entries::told(commands, parent, font, text, note, *action);
         }
         Item::Bars(bars) => {
             let peak = bars.iter().map(|(_, n)| *n).max().unwrap_or(1).max(1);

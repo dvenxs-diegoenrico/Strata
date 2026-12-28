@@ -42,6 +42,7 @@ fn the_island_of_the_menu_has_someone_for_every_picture() {
                 Seat::Town(town) => {
                     assert!(Reign::of(tale.world(), town).unwrap().ruler.is_some());
                 }
+                Seat::Tales(_) | Seat::End => panic!("{seat:?} is not a way to play"),
             }
             if !acts.contains(&act) {
                 acts.push(act);

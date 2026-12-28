@@ -86,6 +86,7 @@ fn tool(rule: &str) -> &'static str {
         "hands" => "prop_plough",
         "posts" => "tool_staff",
         "promotions" => "prop_bench",
+        "childhood" => "prop_laundry",
         // Whoever comes to the door with a question.
         "surprises" => "tool_torch",
         // The light each one carries inside.

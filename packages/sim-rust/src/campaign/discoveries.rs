@@ -391,6 +391,11 @@ pub fn era_ids() -> Vec<&'static str> {
     rules().eras.iter().map(|e| e.id.as_str()).collect()
 }
 
+/// The name of an era by its index in `era_ids()`.
+pub fn era_label(index: usize) -> Option<&'static str> {
+    rules().eras.get(index).map(|era| era.label.as_str())
+}
+
 /// Whether the data gives an era requirements the simulation can meet (`requires` not null).
 pub fn era_reachable(id: &str) -> bool {
     rules()

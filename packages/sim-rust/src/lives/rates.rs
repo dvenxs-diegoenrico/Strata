@@ -80,8 +80,9 @@ fn follow(mut world: World, person: usize, years: u32) -> Asked {
     let mut stakes = Vec::new();
     while !world.finished() && world.month() < years * 12 && world.alive(person) {
         while let Some(kind) = world.moment_kind(person) {
-            if let Some(year) = &mut year {
-                year[kind as usize] += 1;
+            // The first trade is no surprise, and the only kind without a place here.
+            if let Some(count) = year.as_mut().and_then(|year| year.get_mut(kind as usize)) {
+                *count += 1;
             }
             stakes.extend(world.moment_stakes(person).map(|coins| (kind, coins)));
             world.answer(person, None).expect("it waits");

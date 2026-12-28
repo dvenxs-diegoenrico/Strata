@@ -208,6 +208,15 @@ impl Actor {
     }
 }
 
+/// What has happened to a house.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Blow {
+    /// The fire left its walls.
+    Charred,
+    /// The ash of the mountain lies on it.
+    Ashen,
+}
+
 /// What a thing of the scene is drawn with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum What {
@@ -220,6 +229,8 @@ pub enum What {
     Ground(Ground),
     /// A building of the kit so many of `stages::PARTS` of the way up.
     Raised(&'static str, u8),
+    /// A house of the kit after a fire or under the ash of the mountain.
+    Struck(&'static str, Blow),
     /// The smoke of a hearth.
     Smoke,
     /// A flat stone to step on.
@@ -324,6 +335,16 @@ pub fn shape(what: &What, season: Season, step: Option<u32>, palette: &Palette) 
             let whole = kit::build(model, palette).0;
             return kit::stages::raised(&whole, part, palette);
         }
+        What::Struck(id, blow) => {
+            let Some(model) = kit::find(id) else {
+                return ReliefMesh::default();
+            };
+            let whole = kit::build(model, palette).0;
+            return match blow {
+                Blow::Charred => kit::scorched::charred(&whole, palette),
+                Blow::Ashen => kit::scorched::ashen(&whole, palette),
+            };
+        }
         What::Smoke => return crate::life::wisp(palette, step.unwrap_or(0)),
         What::Step => ground::stone(&mut b),
         What::Thing(thing, look) => thing.draw(&mut b, look),
@@ -360,7 +381,8 @@ pub fn moves(what: &What) -> bool {
                 ]
                 .contains(id)
         }
-        What::Room(_) | What::Ground(_) | What::Step | What::Raised(..) => false,
+        What::Room(_) | What::Ground(_) | What::Step => false,
+        What::Raised(..) | What::Struck(..) => false,
         What::Terrace | What::Wall | What::Path(_) => false,
     }
 }
@@ -419,7 +441,7 @@ pub fn missing(what: &What, season: Season, palette: &Palette) -> Vec<String> {
         What::Wall => terrace::wall(&mut b),
         What::Path(dx) => terrace::path(&mut b, dx),
         // The kit has a test of its own.
-        What::Kit(_) | What::Raised(..) | What::Smoke | What::Step => {}
+        What::Kit(_) | What::Raised(..) | What::Struck(..) | What::Smoke | What::Step => {}
     }
     b.missing.take()
 }

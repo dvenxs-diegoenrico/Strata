@@ -16,6 +16,7 @@ mod building;
 mod cards;
 mod careers;
 mod charters;
+mod childhood;
 mod climate;
 mod codes;
 mod council;
@@ -91,7 +92,7 @@ pub use credit::{BankView, Claims, CreditTotals, Lender, Loan, Purpose, TownCred
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
 pub use discoveries::{
-    era_ids, era_reachable, technique_ids, DiscoveryTotals, Effects as DiscoveryEffects,
+    era_ids, era_label, era_reachable, technique_ids, DiscoveryTotals, Effects as DiscoveryEffects,
 };
 pub use discovery_view::FieldProgress;
 pub use diseases::{disease_ids, DiseaseTotals};
@@ -134,7 +135,7 @@ pub use polity::{PolityTotals, Seat};
 pub use posts::{Holder, Post, PostCandidate, PostTotals};
 pub use psyche::{
     Blame, Coping, Crisis, Disposition, Feeling, FeelingLine, Load, Memory, MemoryLine, Mind,
-    MindView,
+    MindPart, MindView, Told,
 };
 pub use rebellion::{Rebellion, RebellionTotals};
 pub use relocation::Relocation;
@@ -379,6 +380,15 @@ pub(crate) enum Input {
         tick: u32,
         resident: usize,
         destination: usize,
+    },
+    /// Waiting to be born to a mother, and going on after someone small died (`childhood.rs`).
+    Expect {
+        tick: u32,
+        mother: usize,
+    },
+    CarryOn {
+        tick: u32,
+        person: usize,
     },
     Follow {
         tick: u32,
@@ -705,6 +715,8 @@ pub struct Campaign {
     surprise_level: u8,
     /// The inner life of every resident (`psyche.rs`).
     psyche: psyche::Psyche,
+    /// Childhood (`childhood.rs`): whom the seat waits for, and children who play.
+    childhood: childhood::Childhood,
     charter_totals: CharterTotals,
     levy_remit_until: [u32; MAX_TOWNS],
     clouts: [Clout; MAX_TOWNS],
@@ -929,6 +941,7 @@ impl Campaign {
             surprises_on: false,
             surprise_level: 0,
             psyche: psyche::Psyche::default(),
+            childhood: childhood::Childhood::default(),
             charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],
             seats: [None; MAX_TOWNS],
@@ -1358,6 +1371,7 @@ impl Campaign {
             self.yearly_discoveries(world);
         }
         self.scene_day(world);
+        self.watch_cradle(world);
         self.turn_year(world);
         self.monthly_pleas(world);
         self.monthly_leavings(world);

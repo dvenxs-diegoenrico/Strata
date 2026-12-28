@@ -51,5 +51,21 @@
       { "label": "Aceptar", "value": "status", "cost": "Mejor jornal y más respeto en el pueblo", "gut": { "trait": 1, "text": "Para esto llevas años trabajando." } },
       { "label": "Renunciar", "value": "loyalty", "cost": "{after}; no habrá otra oferta en {months} meses", "gut": { "trait": 3, "text": "Hay quien lo necesita más que tú." } }
     ]
+  },
+  "firstTrade": {
+    "situation": "{name} tiene edad de trabajar y ha de elegir oficio. Al empezar, en todos se cobra lo mismo.",
+    "trade": "{trade}: {teacher}",
+    "teacher": "enseña {master} ({title}) y sois {count} en el pueblo",
+    "nobody": "nadie lo ejerce en {town}",
+    "practised": ". Llegas con {skill} de habilidad",
+    "sameHome": "Es el mismo que va contigo.",
+    "noRoom": "Aquí no hay sitio para el oficio de casa.",
+    "noHome": "Nadie en casa puede enseñarte un oficio.",
+    "noOther": "No queda sitio en ningún otro.",
+    "options": [
+      { "label": "Lo que va contigo", "value": "order", "gut": { "trait": 1, "text": "Haz lo que se te da bien." } },
+      { "label": "El oficio de casa", "value": "family", "gut": { "trait": 3, "text": "En casa ya saben cómo se hace." } },
+      { "label": "Probar otra cosa", "value": "freedom", "gut": { "trait": 0, "text": "Nadie de los tuyos ha ido por ahí." } }
+    ]
   }
 }

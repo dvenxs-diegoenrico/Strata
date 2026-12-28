@@ -88,6 +88,139 @@ marchas comprueba además que unos niños solos se van sin que se pregunte; las 
 **Pendiente.** Si se enciende en el juego: sigue **apagada y fuera de `all`**. Volver a medir vecinos, sus respuestas, muertes sin poder pagar e impagos cuando lleguen
 las capas que cambian cuántas casas se quedan sin pan (prestamistas que se niegan, orgullosos que esperan, pueblos que compran grano y dan limosna).
 
+## Las historias y el final, en escena (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** El panel de historias y la página de cierre eran solo texto. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Una escena por cada clase de historia** (`apps/bevy/src/seats/tale.rs`, 26). Se ve el día en que pasó: la gente con la edad, el pelo y la ropa de
+  entonces (`people::Kit::on`), la era y la estación de aquel año, y solo quien ya había nacido y no había muerto. Cambian con lo que cuentan los
+  sucesos: el cofre de una guerra lleva lo que se pagó (vacío si fueron 0 monedas), el desastre es crecida, incendio, ceniza, brote o mala cosecha, la casa
+  vuelve a levantarse solo si el pueblo la rehízo, la mesa está vacía si murieron de hambre, hay una tumba por cada hijo y un libro quemado de más por cada saber
+  olvidado. Las historias de una vida ponen a la misma persona dos veces, en el día de abajo y en el de arriba, con la edad de cada uno.
+- **La página de cierre** (`seats/farewell.rs`): «El último día» (la plaza del pueblo mayor: la isla creció, sigue igual, encogió o quedó vacía), «Las
+  épocas» (una casa y un vecino de cada era que la isla vivió) y «Tu gente» (las vidas seguidas: tumba o persona, con los suyos detrás), y después las
+  historias que la página cuenta. «Las épocas» falta si solo hubo una, y «Tu gente» si no se siguió a nadie.
+- **El panel de historias se pulsa**: la fecha de cada historia la pone en escena y se queda en ella. Los botones bajo la escena hacen lo mismo. La
+  puntuación de drama ya no se escribe: no cabía junto al escenario, y el orden de la lista ya la dice.
+- Muebles nuevos: el montón de libros ardiendo (`Thing::Books`, tablillas y rollos en la primera era) y la marea (`Thing::Tide`).
+- Capturas: `--panel historias --escena libros` vive hasta que una isla cuente esa historia; `--panel fin --escena epocas` vive la partida entera
+  (`telling.rs`).
+
+**Decisiones.** Ninguna escena enseña un motivo. Los vecinos de fondo son gente que vivía allí ese día, no testigos que la crónica nombre. La casa y el oficio
+de alguien en un día pasado son los últimos que se le conocen: la simulación no guarda los de antes.
+
+**Visto al hacerlo.** «Rivalidad» no salió en ninguna de cuatro islas de 200 años (semillas 2, 5, 7 y 8): pide que dos personas vivas se tengan las dos por
+debajo de -60. Su escena está hecha y probada con dos vecinos puestos a mano. «Una sangre, varios tronos» salió en una de las cuatro.
+
+**Medido.** Buscar las historias de una isla de 200 años cuesta de 55 a 75 ms, así que el escenario las busca una vez por semana y no cada día.
+
+## Infancia: aprender, acompañar al trabajo y el primer oficio (2026-12-28)
+
+Tareas 3 y 4 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`, aprobadas por Diego junto con subir a 25 lo que quita una
+pelea. Misma capa `childhood`, **apagada en el juego y fuera de `all`**.
+
+- **Peleas.** `fightOpinion` pasa de -18 a -25: ya hay rivales de infancia.
+- **Aprender.** Cada semana de aprender entre los 5 y los 12 sube un 1 % la probabilidad de leer que dan la escuela y los padres, hasta un
+  80 % más y sin pasar del tope del pueblo. Sin escuela ni nadie que lea en casa sigue en cero.
+- **Acompañar al trabajo.** Desde los 8, la mitad de las semanas de ayudar en casa se pasan en el trabajo del padre o la madre que más sabe de
+  su oficio; quien lleva la vida puede pedir ocho semanas al año en la página del cumpleaños. Cada semana es un punto de habilidad inicial
+  (hasta 100) si a los 16 se toma ese oficio, y nada si se toma otro.
+- **El primer oficio.** A los 16 la vida seguida elige entre lo que va con su carácter, el oficio de casa y otro más. La carta dice quién
+  enseña, cuántos lo ejercen y con qué habilidad se llega. No dice cuánto paga cada uno porque al empezar todos pagan igual. Los demás toman
+  lo que ya tomaban. No se puede dejar «siempre» al carácter: solo pasa una vez, y por eso no gasta orden de guardado.
+- Con la capa, nadie asciende el mismo mes en que empieza: con la práctica de casa habría subido antes de poder elegir.
+
+**Medido** (100 años; semillas 9-24, y la lectura en 1-24; diferencia por semilla con su error):
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Adultos que leen, por mil | 464 | 451 | −13 ± 35 en las 24 |
+| Población final | 2866 | 2892 | +25 ± 30 |
+| A los 20, en el oficio de un padre (%) | 63,2 | 63,1 | −0,1 ± 0,6 |
+| Con rival, 6-12 (%) | 0 | 12,5 | |
+| Con amigo, 6-12 (%) | 0,1 | 93,4 | |
+
+- Los niños de la isla casi nunca eligen «aprender» por su cuenta (media 0 semanas): por eso la lectura de la isla no cambia, y aprender
+  cuenta sobre todo para la vida que se sigue.
+- Llegan a los 16 con unas 6 semanas de práctica de media. Quien sigue una vida y pide «Aprender» y «Acompañar» cada año llega con unas
+  57, y a los 20 tiene cerca de 205 de habilidad en vez de 140 (13 vidas contra 14, en dos islas: orientativo).
+- Seis de cada diez toman el oficio de un padre sin que nadie lo pida, así que la opción «El oficio de casa» sale a menudo como «Es el
+  mismo que va contigo».
+
+La partida congelada `game_childhood.save`, que solo existe en esta rama, se ha escrito de nuevo: cambian las órdenes (main ocupó 218 y
+219 con los talleres) y las reglas de la infancia.
+
+**Comprobado.** Con main dentro, 1.055 pruebas de simulación, paneles y herramientas y las del juego; el informe de 100 años con las reglas del juego sale igual que en main.
+En partidas con la capa, lo que planea quien lleva una vida mueve los dados de `campaign.childhood` de los demás niños (ya pasaba al jugar).
+
+**Pendiente:** las cinco sorpresas (después de la rama de sorpresas), nacer desde el menú de inicio y las 24 islas antes de encenderla.
+
+## Infancia: nacer y jugar (2026-12-28)
+
+Tareas 1 y 2 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`, aprobado por Diego. Capa `childhood` (bit 8 de la
+segunda palabra; órdenes 220 y 221; dados propios `campaign.childhood`), **apagada en el juego y fuera de `all`**; se prueba con
+`--decisiones`.
+
+- **Nacer.** Se elige una casa que espera un hijo; el asiento queda vacío hasta el parto y pasa al recién nacido (con gemelos, al
+  primero). Si la madre muere antes, se vuelve a elegir.
+- **Morir pequeño y seguir.** Quien muere antes de los 16 deja paso al hermano menor que ya viva; si no lo hay, al que nazca en dos
+  años; si la madre ya no puede, al pariente vivo más joven; y si no queda nadie, al próximo que nazca en el pueblo.
+- **Jugar.** De los 3 a los 12 años se juega con alguien de edad parecida: sube la opinión de los dos, y a veces acaba en pelea.
+- La crónica cuenta cada amistad una sola vez; antes la repetía cada vez que se enfriaba y volvía.
+
+**Medido** (semillas 1-16, 100 años, `choices` encendida en las dos; diferencia por semilla con su error):
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Población final | 2635 | 2712 | +77 ± 68 |
+| Muertes de hambre | 394 | 396 | +3 ± 25 |
+| Motines y descontento (sucesos) | 90 | 92 | +2 ± 10 |
+| Delitos | 6319 | 6522 | +204 ± 191 |
+| Guerras (sucesos) | 13,1 | 13,6 | +0,5 ± 3,9 |
+| Amistades y rivalidades contadas | 12833 | 6935 | −5899 ± 407 |
+
+| Tiene un amigo de su edad (%) | 6-12 | 13-17 | 18-29 | 30-49 |
+|---|---|---|---|---|
+| sin | 0 | 12 | 33 | 31 |
+| con | 97 | 60 | 35 | 32 |
+
+**Lo que no sale bien, sin tocar hasta que Diego lo vea.** (1) No hay rivales: 0 % a cualquier edad. Una pelea quita 18, no llega a
+enemistad y se olvida en semanas; así la sorpresa del abusón no tiene de dónde salir. (2) Casi nadie se queda solo (3 %). (3) De
+quienes tenían un amigo a los 12, el 7 % lo conserva a los 30: sin visitas, la opinión se apaga sola. La visita entre
+adultos es el arreglo de Vida 2, de otra sesión.
+
+**Propuesta, probada aparte; Diego eligió 25 y está aplicada arriba** (4 islas, 100 años; `fightOpinion` en los datos):
+
+| Lo que quita una pelea | con rival, 6-12 | con amigo, 6-12 |
+|---|---|---|
+| 18 | 0 % | 97 % |
+| 25 | 13 % | 94 % |
+| 30 | 22 % | 91 % |
+| 45, y peleas más frecuentes | 74 % | 64 % |
+
+**Comprobado.** 774 pruebas de simulación, paneles y herramientas; las del juego en Bevy; el informe de 100 años con las reglas del
+juego sale igual que en main. `play_does_not_skip_a_waiting_moment` tomaba por encrucijada una carta antigua, que sí se puede
+aplazar, y no contaba con que esa vida muriera antes: ahora distingue lo uno y sigue otra vida en lo otro.
+
+## La pestaña «Mente» (capa `psyche`, apagada; pieza 1, tarea 7) (2026-12-28)
+
+**Construido.** Con `cargo strata jugar -- --mente` las partidas nuevas llevan la capa `psyche` y la ficha de la vida seguida tiene dos
+pestañas, «Vida» y «Mente» (`packages/panels/src/mind.rs`, dibujada en `apps/bevy/src/entries.rs`): lo que siente, lo más fuerte primero, en
+barras de diez casillas con su porqué al lado; la carga y cómo la lleva; el carácter; en qué ha cambiado, entre qué se debate y lo que recuerda.
+Se suma a `--decisiones`, `--gobierno` y `--talleres`; una partida cargada conserva sus reglas. Sin la capa no hay pestañas y la ficha es la de antes.
+
+- Una línea con `›` abre el suceso en la misma ficha, con su causa, y se vuelve a la página. Si la persona no sabe quién fue, no hay `›`; y si
+  la causa de una crisis es un robo que no vio, la página del suceso tampoco la nombra (`Campaign::known`).
+- Las palabras son las de la simulación: `Campaign::mind_told` da la página por partes y `mind_lines` se hace con ellas. Los datos de
+  `view.lines` se parten en trozos; las frases del informe no cambian.
+- **Los menores de 6 años no tienen carácter que contar** (`view.characterFrom`): la página dice «aún por formarse», y ni cambios ni debate. Antes
+  un bebé podía leerse «ambicioso, con muchas dudas». Solo cambia lo que se lee, no la simulación.
+- Quien ha muerto conserva su página junto a la despedida.
+- La letra del juego no tiene ▲, ▼ ni ⟷: los cambios se dicen con palabras («más orgulloso, desde…»).
+
+**Abierto.** La soledad suele salir sin motivo: no la trae un suceso. **Siguiente.** Tarea 8 (50 semillas, velocidad y la decisión del usuario).
+
 ## La comodidad alegra, y nada más (capa `drive`, segunda palabra de banderas, bit 9) (2026-12-28, rama `claude/trusting-thompson-k0l9aw`)
 
 **Decisión de Diego** (2026-12-28): que la comodidad deje de quitar ganas de trabajar, en todas las partidas nuevas. Activa en el juego y en `all`;
@@ -931,7 +1064,6 @@ de que gobiernen personas y no se ajusta más. Las dos capas siguen apagadas fue
 
 **Queda.** Corrupción, favores y sucesión son las partes siguientes de Gobernar. Lo que da un área se enseña desde los tres meses de
 quien la lleva.
-
 
 ## Gobierno: el pueblo visto desde la silla (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
 

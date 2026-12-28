@@ -49,6 +49,8 @@ pub enum Action {
     Card,
     /// Switch the life panel between the followed life and the page of its year.
     Year,
+    /// Show the homes that expect a child, to be born in one, or go back.
+    Cradles,
     /// Mark or unmark a leaning on the page of the year; nothing is ordered until the year is lived.
     Lean(usize),
     /// Switch the government between its laws and who runs what.
@@ -60,6 +62,9 @@ pub enum Action {
     /// See who could be at the head of a post, or go back to the hands.
     Pick(Option<strata_sim::campaign::Post>),
 }
+
+/// The cells of a whole [`Item::Gauge`].
+pub const CELLS: u32 = 10;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Item {
@@ -78,6 +83,26 @@ pub enum Item {
         text: String,
         action: Action,
         selected: bool,
+    },
+    /// How strong something is on a bar of [`CELLS`], with the reason beside it, and what it opens.
+    Gauge {
+        name: String,
+        cells: u32,
+        tone: Tone,
+        note: String,
+        action: Option<Action>,
+    },
+    /// What a short heading says, beside it.
+    Named {
+        name: String,
+        text: String,
+        tone: Tone,
+    },
+    /// Something told, with a quieter word after it, and what it opens. As long as it needs.
+    Told {
+        text: String,
+        note: String,
+        action: Option<Action>,
     },
     /// Columns of a chart: a label under each bar.
     Bars(Vec<(String, u32)>),
@@ -126,6 +151,9 @@ impl Sheet {
                     out.push(text.clone())
                 }
                 Item::Meter { name, value, .. } => out.push(format!("{name} {value}")),
+                Item::Gauge { name, note, .. } => out.push(format!("{name} {note}")),
+                Item::Named { name, text, .. } => out.push(format!("{name} {text}")),
+                Item::Told { text, note, .. } => out.push(format!("{text} {note}")),
                 Item::Row { lead, text, .. } => out.push(format!("{lead} {text}")),
                 Item::Bars(bars) => out.extend(bars.iter().map(|(l, v)| format!("{l} {v}"))),
                 Item::Gap => {}

@@ -7,6 +7,7 @@ pub mod card;
 pub mod census;
 pub mod chronicle;
 pub mod command;
+pub mod cradle;
 pub mod decrees;
 pub mod ending;
 pub mod goods;
@@ -17,6 +18,7 @@ pub mod lab;
 pub mod life;
 pub mod lineage;
 pub mod menu;
+pub mod mind;
 pub mod moment;
 pub mod pictures;
 pub mod preview;
@@ -173,7 +175,13 @@ impl View {
     fn page_of(&self, world: &World, followed: Option<usize>, watched: &BTreeSet<usize>) -> Sheet {
         let personal = followed.filter(|_| self.own);
         match self.kind {
-            Kind::Life => life::sheet(world, followed, &self.draft),
+            Kind::Life => {
+                let sheet = life::sheet(world, followed, &self.draft);
+                match followed.filter(|_| self.tab == mind::TAB && !sheet.tabs.is_empty()) {
+                    Some(id) => mind::page(world, id, self.open, sheet),
+                    None => sheet,
+                }
+            }
             Kind::Decrees => decrees::sheet(world, self.tab, self.open == Some(decrees::DROUGHT)),
             Kind::Supply => supply::sheet(world, self.tab),
             Kind::Chronicle => {
@@ -188,7 +196,7 @@ impl View {
                 }
                 sheet
             }
-            Kind::Stories => stories::sheet(world, self.page),
+            Kind::Stories => stories::sheet(world, self.page, self.open),
             Kind::Lineage => lineage::sheet(world, followed, self.tab, self.own, self.page),
             Kind::Census => census::sheet(
                 world,
@@ -209,6 +217,13 @@ impl View {
             Kind::Works => settlement::sheet(world, self.tab, self.open),
             Kind::Inspector => inspector::sheet(world, self.tab, self.open),
             Kind::Ending => ending::sheet(world),
+        }
+    }
+
+    /// Another page of stories has others to tell.
+    fn leave_the_story(&mut self) {
+        if self.kind == Kind::Stories {
+            self.open = None;
         }
     }
 
@@ -238,11 +253,15 @@ impl View {
                 }
             }
             Action::Tab(_) => {}
-            Action::Previous => self.page = self.page.saturating_sub(1),
+            Action::Previous => {
+                self.page = self.page.saturating_sub(1);
+                self.leave_the_story();
+            }
             Action::Next => {
                 if self.page + 1 < sheet.pages {
                     self.page += 1;
                 }
+                self.leave_the_story();
             }
             Action::Open(id) => self.open = Some(id),
             Action::Back => self.open = None,
@@ -279,6 +298,7 @@ impl View {
                 self.draft.year = !self.draft.year;
                 self.draft.leanings = None;
             }
+            Action::Cradles => self.draft.cradles = !self.draft.cradles,
             Action::Lean(leaning) => {
                 self.draft.leanings = Some(year::flipped(sheet, leaning));
             }
@@ -324,6 +344,7 @@ impl View {
                     self.draft.year = false;
                     self.draft.leanings = None;
                 }
+                Command::Expect(_) => self.draft.cradles = false,
                 Command::Turn(_) => {
                     self.draft.activity = None;
                     self.draft.result = turn_day;

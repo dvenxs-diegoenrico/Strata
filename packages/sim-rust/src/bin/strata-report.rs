@@ -560,13 +560,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         world.use_era_bundle(&fs::read_to_string(path)?)?;
     }
-    let starting_coins: u64 = world
-        .towns()
-        .iter()
-        .map(|town| town.market.total_coins())
-        .sum::<u64>()
-        // Coin the mint has not issued yet is part of the island's coin from the first day.
-        + world.campaign().map_or(0, |campaign| campaign.mint_vault());
+    // Every account counts: in a loaded game homes, treasuries and chests already hold coin.
+    let starting_coins: u64 = world.campaign().map_or_else(
+        || {
+            let towns = world.towns().iter();
+            towns.map(|town| town.market.total_coins()).sum()
+        },
+        |campaign| campaign.total_coins(),
+    );
     let mut goods = strata_sim::reports::goods::GoodsWatch::default();
     let end = (world.month() + options.years * 12).min(world.end_month());
     while world.month() < end && !world.finished() {

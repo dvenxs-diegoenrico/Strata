@@ -1,0 +1,20 @@
+{
+  "note": "Infancia (capa childhood, bit 8 de la segunda palabra de banderas; necesita choices, careers y letters). Quien juega entre fromAge y toAge años lo hace con alguien del pueblo que se lleva con él agesApart años o menos y ya tiene fromAge: familiarPercent de cada cien veces con quien mejor se entiende, o con un hermano si aún no tiene a nadie; si no, con quien encuentra. Jugar suma opinion a lo que cada uno piensa del otro. Uno de cada tantos juegos acaba en pelea: fightPermille, más fightPerPoint por cada punto que les falte de media para llegar a 50 de amabilidad (nunca más de fightLimit), y entonces cada uno piensa peor del otro en fightOpinion. Cada semana de aprender desde learnFromAge sube readPermillePerWeek milésimas la probabilidad de leer que dan la escuela y los padres (como mucho readLimit; sin una ni otros sigue en cero). Desde alongFromAge, alongPermille de cada mil semanas de ayudar en casa se pasan en el trabajo del padre o la madre que más sabe de su oficio, y también las que elige quien lleva esa vida: cada una da alongSkill de habilidad inicial si a los 16 se toma ese oficio, hasta alongSkillLimit. Cuando muere alguien seguido antes de hacerse mayor, el asiento espera waitDays días a que su familia tenga otro hijo.",
+  "fromAge": 3,
+  "toAge": 12,
+  "agesApart": 3,
+  "familiarPercent": 70,
+  "opinion": 6,
+  "fightPermille": 60,
+  "fightPerPoint": 6,
+  "fightLimit": 300,
+  "fightOpinion": -25,
+  "waitDays": 672,
+  "learnFromAge": 5,
+  "readPermillePerWeek": 10,
+  "readLimit": 800,
+  "alongFromAge": 8,
+  "alongPermille": 500,
+  "alongSkill": 1,
+  "alongSkillLimit": 100
+}
