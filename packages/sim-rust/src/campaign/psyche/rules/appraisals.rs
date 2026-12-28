@@ -124,10 +124,13 @@ impl Entry {
         self.reach[role as usize].is_some()
     }
 
-    /// Whether it befell this person, their town with them, or someone they know. What happened to
-    /// a stranger is only heard of.
+    /// Whether it befell this person, their town with them, or someone they know. What reaches
+    /// people through whom it happened to is, for the rest of the town, a stranger's: only heard of.
     pub(in super::super) fn is_own_news(&self, role: Role) -> bool {
-        role != Role::Town || !self.reaches(Role::Subject)
+        role != Role::Town
+            || !Role::ALL
+                .into_iter()
+                .any(|role| role != Role::Town && self.reaches(role))
     }
 }
 

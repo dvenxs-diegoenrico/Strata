@@ -244,6 +244,29 @@ fn a_change_names_what_pushed_that_way() {
     assert_eq!(change(&mut world, Disposition::Doubt, 160), Some(told));
 }
 
+/// The first patient an outbreak names lived it as their town did, for the data judges it as no
+/// other sort of news: it moved nothing in their faith, and is not named as what did.
+#[test]
+fn the_first_patient_lived_the_epidemic_as_the_town_did() {
+    let mut world = island(1_100);
+    let person = neighbours(&world, 0, 1)[0];
+    aged(&mut world, person, 30);
+    make(&mut world, person, Disposition::Devotion, 200);
+    let outbreak = tell(&mut world, EventKind::Epidemic, 0, &[person]);
+    campaign(&mut world).psyche_tone(outbreak, -1);
+    day_ends(&mut world);
+    let memory = mind(&world, person).memories[0].clone();
+    assert_eq!((memory.event, memory.blame), (outbreak, Blame::God));
+    assert_eq!(is(&world, person, Disposition::Devotion), 200);
+    assert!(is(&world, person, Disposition::Courage) < 128);
+    let pushed = |side, up| {
+        let campaign = world.campaign().unwrap();
+        campaign.pushed(&world, person, side, up)
+    };
+    assert_eq!(pushed(Disposition::Courage, false), Some(outbreak));
+    assert_eq!(pushed(Disposition::Devotion, true), None);
+}
+
 /// Whoever is remembered, or thought of, may be long dead, and what happened long ago: the page
 /// still reads. So does the page of the dead, and nobody's is no page.
 #[test]

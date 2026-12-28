@@ -79,6 +79,31 @@ fn the_news_of_a_stranger_does_not_become_ones_own() {
     assert_eq!(page.feelings[0].about, "por el hambre");
 }
 
+/// Nor does the death of one, to whoever is as angry with God for it as for their own dead: nobody
+/// dies in the first person, but there is someone to lose.
+#[test]
+fn the_death_of_a_stranger_does_not_become_ones_own() {
+    let mut world = island(1_100);
+    let people = neighbours(&world, 0, 2);
+    let (person, stranger) = (people[0], people[1]);
+    make(&mut world, person, Disposition::Devotion, 200);
+    make(&mut world, person, Disposition::Doubt, 255);
+    let kin = housemate(&world, person);
+    let own = dies(&mut world, kin, DeathCause::OldAge, None);
+    day_ends(&mut world);
+    campaign(&mut world).day += 1;
+    let theirs = dies(&mut world, stranger, DeathCause::OldAge, None);
+    let judgement = judged(&world, theirs, person).unwrap();
+    assert_eq!(
+        (judgement.feeling, judgement.blame),
+        (Feeling::Anger, Blame::God)
+    );
+    day_ends(&mut world);
+    let page = view(&world, person);
+    assert_eq!(page.feelings[0].feeling, Feeling::Anger);
+    assert_eq!(page.feelings[0].event, Some(own));
+}
+
 /// Of two memories of a feeling, today's is put down to the one there is still something left of,
 /// however heavy the other was.
 #[test]

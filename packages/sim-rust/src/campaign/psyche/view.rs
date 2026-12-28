@@ -216,14 +216,23 @@ impl Campaign {
     }
 
     /// Who a person was in what a memory tells, as far as it is known: of their closest kin, whether
-    /// they shared a home then is not, and is taken for granted.
+    /// they shared a home then is not, and is taken for granted. Only as the data judges that kind of
+    /// event: whoever an outbreak names lived it as the rest of their town.
     fn role_then(&self, world: &World, person: usize, memory: &Memory) -> Role {
         let mut all = rules().appraisals.iter();
         let entry = all.find(|entry| entry.kind == memory.kind);
         let event = self.event(memory.event);
         match entry.zip(event) {
-            Some((entry, event)) if subjects(entry, event).contains(&person) => Role::Subject,
-            Some((_, event)) if event.actors.contains(&person) => Role::Other,
+            Some((entry, event))
+                if entry.reaches(Role::Subject) && subjects(entry, event).contains(&person) =>
+            {
+                Role::Subject
+            }
+            Some((entry, event))
+                if entry.reaches(Role::Other) && event.actors.contains(&person) =>
+            {
+                Role::Other
+            }
             _ if self.was_close(world, person, memory) => Role::Household,
             _ => Role::Town,
         }
