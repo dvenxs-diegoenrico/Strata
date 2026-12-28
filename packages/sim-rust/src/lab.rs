@@ -354,6 +354,12 @@ pub const LAYERS: &[Layer] = &[
         "Productos: nadie vende nada al principio; cada casa y cada pueblo aprenden a su paso a hacer pan, harina y cerveza",
         ["hands", "discoveries", "letters", "economy"]
     ),
+    layer!(
+        "promotions",
+        promotions,
+        "Ascensos: cada plaza la da quien manda en el oficio, según el mérito, su carácter y lo que piensan los compañeros",
+        ["careers"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -410,6 +416,7 @@ impl CampaignOptions {
         hands: false,
         posts: false,
         goods: false,
+        promotions: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).

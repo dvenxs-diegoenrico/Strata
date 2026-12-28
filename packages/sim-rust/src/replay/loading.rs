@@ -187,6 +187,11 @@ impl Orders {
                 let kind = crate::campaign::MomentKind::ALL[target >> 1 & 1];
                 world.delegate(target >> 2, kind, target & 1 == 1)?;
             }
+            DELEGATE_WIDE_TAG => {
+                let kind = crate::campaign::MomentKind::ALL.get(target >> 1 & 7);
+                let kind = *kind.ok_or("Archivo de partida inválido.")?;
+                world.delegate(target >> 4, kind, target & 1 == 1)?;
+            }
             12 if version >= CAREER_RULESET => world.choose_track(target >> 3, target & 7)?,
             LAND_CAREER_TAG if land && !offices => world.choose_track(target >> 4, target & 15)?,
             OFFICE_CAREER_TAG if offices => world.choose_track(target >> 5, target & 31)?,

@@ -28,13 +28,13 @@ impl Campaign {
         };
         let here = world.living.iter().copied();
         here.filter(|&id| self.workplace(id).is_none() && self.hireable(world, town, id))
-            .min_by_key(|&id| (std::cmp::Reverse(self.knows(id, skill)), id))
+            .min_by_key(|&id| (std::cmp::Reverse(self.skill_in(id, skill)), id))
     }
 
     /// Who would run a new oven: somebody who already bakes as well as a good hand.
     pub(super) fn first_baker(&self, world: &World, town: usize) -> Option<usize> {
         self.best_for(world, town, WorkshopKind::Bakery)
-            .filter(|&id| self.knows(id, Skill::Baking) >= rules().good_hand.knows())
+            .filter(|&id| self.skill_in(id, Skill::Baking) >= rules().good_hand.knows())
     }
 
     /// People at work in the town's workshops.

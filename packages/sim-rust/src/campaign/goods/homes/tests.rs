@@ -146,7 +146,7 @@ fn a_skilled_home_builds_with_its_own_days() {
     assert_eq!(world.campaign().unwrap().homes[home].coins, coins);
     assert!(oven(&world, home).is_some());
     assert_eq!(
-        world.campaign().unwrap().knows(builder, Skill::Building),
+        world.campaign().unwrap().skill_in(builder, Skill::Building),
         560
     );
 }
@@ -321,7 +321,7 @@ fn the_first_loaves_are_poor() {
     let poor = world.campaign().unwrap().home_table(home);
     let baker = world.campaign().unwrap().baker(&world, home).unwrap();
     assert_eq!(
-        world.campaign().unwrap().knows(baker, Skill::Baking),
+        world.campaign().unwrap().skill_in(baker, Skill::Baking),
         rules().baking.month
     );
     change(&mut world).goods.homes.baking[baker] = 500;
@@ -450,5 +450,5 @@ fn a_child_learns_to_bake_at_home() {
     for _ in 0..3 {
         month(&mut world);
     }
-    assert_eq!(world.campaign().unwrap().knows(child, Skill::Baking), 24);
+    assert_eq!(world.campaign().unwrap().skill_in(child, Skill::Baking), 24);
 }

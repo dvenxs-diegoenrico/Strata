@@ -164,7 +164,7 @@ impl Campaign {
                 .filter(|&id| world.people[id].age(month) >= rule.from_age)
                 .filter(|&id| self.seat(town).is_none_or(|seat| seat.ruler != id))
                 .filter(|&id| self.has(self.lives[id].household, Thing::Oven))
-                .map(|id| (self.knows(id, Skill::Baking), id))
+                .map(|id| (self.skill_in(id, Skill::Baking), id))
                 .filter(|&(knows, _)| knows >= rule.knows)
                 .collect();
             able.sort_by_key(|&(knows, id)| (std::cmp::Reverse(knows), id));

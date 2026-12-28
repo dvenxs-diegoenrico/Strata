@@ -169,7 +169,7 @@ pub(in super::super) fn at_the_table(age: u32) -> bool {
 impl Campaign {
     /// What a person knows of building or baking, 0 to 1000. Building comes with the craft trade,
     /// or a little with strength, and with each thing built.
-    pub fn knows(&self, person: usize, skill: Skill) -> u16 {
+    pub fn skill_in(&self, person: usize, skill: Skill) -> u16 {
         let homes = &self.goods.homes;
         match skill {
             Skill::Baking => homes.baking.get(person).copied().unwrap_or(0),
@@ -235,7 +235,7 @@ impl Campaign {
         let grown = |&id: &usize| world.people[id].age(month) > rules().baking.child_to;
         let members = self.homes[home].members.iter().copied();
         members.filter(grown).min_by_key(|&id| {
-            let knows = self.knows(id, Skill::Baking);
+            let knows = self.skill_in(id, Skill::Baking);
             (std::cmp::Reverse(knows), world.people[id].born, id)
         })
     }
@@ -334,9 +334,10 @@ impl Campaign {
         let know = rules().things.of(thing).know;
         let builds = members
             .into_iter()
-            .any(|&id| self.knows(id, Skill::Building) >= know);
+            .any(|&id| self.skill_in(id, Skill::Building) >= know);
         let baker = self.baker(world, home);
-        builds || baker.is_some_and(|id| self.knows(id, Skill::Baking) >= rules().baking.wants_from)
+        builds
+            || baker.is_some_and(|id| self.skill_in(id, Skill::Baking) >= rules().baking.wants_from)
     }
 
     /// Whoever bakes learns, whoever watches learns a little, and the table is set for the month.

@@ -142,6 +142,9 @@ const FORCE_TAG: u8 = 214;
 /// A post given (`posts.rs`): `person << 7 | town << 3 | post`, and taken back: `town << 3 | post`.
 const NAME_TAG: u8 = 215;
 const DISMISS_TAG: u8 = 216;
+/// The same for the kinds after the first two: `person << 4 | kind << 1 | on` (213-216 are taken
+/// by the government of towns).
+const DELEGATE_WIDE_TAG: u8 = 217;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
 pub const MAX_SAVE_BYTES: usize = format2::HEADER_BYTES + 8 + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
@@ -387,11 +390,15 @@ fn parts(world: &World) -> Parts {
                     person,
                     kind,
                     on,
-                } => (
-                    *tick,
-                    DELEGATE_TAG,
-                    (*person as u32) << 2 | (*kind as u32) << 1 | u32::from(*on),
-                ),
+                } => {
+                    let (tag, shift) = if (*kind as u32) < 2 {
+                        (DELEGATE_TAG, 2)
+                    } else {
+                        (DELEGATE_WIDE_TAG, 4)
+                    };
+                    let order = (*kind as u32) << 1 | u32::from(*on);
+                    (*tick, tag, (*person as u32) << shift | order)
+                }
                 Input::Irrigate { tick, town } => {
                     version = version.max(WELL_RULESET);
                     (*tick, 8, *town as u32)
@@ -647,6 +654,8 @@ struct Save<'a> {
     hands: bool,
     posts: bool,
     goods: bool,
+    /// Promotions; only layout 2 can record it.
+    promotions: bool,
     revision: u8,
     /// The last month of the game (`campaign/length.rs`); only layout 2 can record another.
     end_month: u32,
@@ -808,6 +817,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         hands: false,
         posts: false,
         goods: false,
+        promotions: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         end_month: END_MONTH,
         seed,
@@ -859,6 +869,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         hands,
         posts,
         goods,
+        promotions,
         revision,
         end_month,
         seed,
@@ -1000,6 +1011,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             hands,
             posts,
             goods,
+            promotions,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

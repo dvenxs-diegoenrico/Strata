@@ -108,7 +108,7 @@ impl Campaign {
             .iter()
             .copied()
             .filter(|&id| world.people[id].town == town && self.can_work(world, id))
-            .map(|id| (self.knows(id, Skill::Building), id))
+            .map(|id| (self.skill_in(id, Skill::Building), id))
             .collect();
         builders.sort_by_key(|&(knows, id)| (std::cmp::Reverse(knows), id));
         let mut homes: Vec<usize> = self
