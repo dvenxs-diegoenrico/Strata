@@ -53,7 +53,7 @@ fn a_wound_opens_when_its_kind_strikes_the_town() {
     }
 }
 
-/// A widow in a town where someone dies every week: each death hurts, and she still comes back
+/// A widow in a town where someone dies every other week: each death hurts, and she still comes back
 /// from it before the next, instead of mourning at the top for years.
 #[test]
 fn grief_comes_down_between_blows() {

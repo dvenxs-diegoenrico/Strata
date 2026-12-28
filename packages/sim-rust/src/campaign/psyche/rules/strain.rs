@@ -3,8 +3,8 @@
 use super::super::stress::{Coping, Crisis, MOST};
 use super::super::{Disposition, Feeling};
 use super::appraisals::feeling;
-use super::by_key;
 use super::memories::{pull, Pull};
+use super::{by_key, disposition};
 use crate::campaign::Activity;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -220,16 +220,11 @@ pub(super) fn strain(raw: RawStress) -> Result<Strain, String> {
 fn draw(field: &str, raw: RawWay) -> Result<Way, String> {
     let pull = raw.pull.into_iter().map(|(name, percent)| {
         let field = format!("{field}.pull.{name}");
-        let dispositions = Disposition::ALL.into_iter();
-        let level = dispositions
-            .map(|side| (side.key(), Level::Of(side)))
-            .chain(Feeling::ALL.map(|feeling| (feeling.key(), Level::Felt(feeling))))
-            .find(|(key, _)| *key == name)
-            .ok_or(format!("{field}: neither a disposition nor a feeling"))?;
+        let level = level(&name).ok_or(format!("{field}: neither a disposition nor a feeling"))?;
         if percent.abs() > MAX_PERCENT {
             return Err(format!("{field}: {percent} out of range"));
         }
-        Ok((level.1, percent))
+        Ok((level, percent))
     });
     if raw.base.abs() > MAX_PERCENT {
         return Err(format!("{field}.base: {} out of range", raw.base));
@@ -239,6 +234,14 @@ fn draw(field: &str, raw: RawWay) -> Result<Way, String> {
         pull: pull.collect::<Result<_, _>>()?,
         tilt: tilts(&format!("{field}.tilt"), raw.tilt)?,
     })
+}
+
+/// A `Level` by the id of its disposition or its feeling.
+fn level(name: &str) -> Option<Level> {
+    let feeling = || Feeling::ALL.into_iter().find(|felt| felt.key() == name);
+    disposition(name)
+        .map(Level::Of)
+        .or_else(|| feeling().map(Level::Felt))
 }
 
 fn tilts(field: &str, raw: BTreeMap<String, i32>) -> Result<Tilts, String> {
@@ -275,8 +278,8 @@ pub(super) fn crises(raw: RawCrises) -> Result<Crises, String> {
             return Err(format!("{field}.text: says nobody's name"));
         }
         let from = row.from.into_iter().map(|(name, level)| {
-            let side = Disposition::ALL.into_iter().find(|side| side.key() == name);
-            let side = side.ok_or(format!("{field}.from.{name}: no such disposition"))?;
+            let side =
+                disposition(&name).ok_or(format!("{field}.from.{name}: no such disposition"))?;
             Ok((side, level))
         });
         kinds.push(Breaking {

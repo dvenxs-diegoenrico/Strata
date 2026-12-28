@@ -2,7 +2,7 @@
 //! the data).
 use super::super::{Disposition, Feeling};
 use super::appraisals::{candidates, event_kind, feeling, Candidate};
-use super::by_key;
+use super::{by_key, disposition};
 use crate::campaign::EventKind;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -181,10 +181,8 @@ fn bend(field: &str, raw: RawBend) -> Result<Bend, String> {
 pub(super) fn pull(field: &str, raw: BTreeMap<String, i32>) -> Result<Pull, String> {
     raw.into_iter()
         .map(|(name, per_100)| {
-            let disposition = Disposition::ALL
-                .into_iter()
-                .find(|disposition| disposition.key() == name)
-                .ok_or(format!("{field}.{name}: no such disposition"))?;
+            let disposition =
+                disposition(&name).ok_or(format!("{field}.{name}: no such disposition"))?;
             if per_100.abs() > MAX_BEND {
                 return Err(format!("{field}.{name}: {per_100} out of range"));
             }

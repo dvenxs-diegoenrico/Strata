@@ -137,6 +137,11 @@ fn by_key<T: Default, const N: usize>(
     }
 }
 
+/// A `Disposition` by its id in the data.
+fn disposition(name: &str) -> Option<Disposition> {
+    Disposition::ALL.into_iter().find(|side| side.key() == name)
+}
+
 /// `trait:<name>`, `value:<name>` or `gene:<index>`.
 fn source(name: &str) -> Option<Source> {
     let place = |names: &[&str], id: &str| names.iter().position(|name| *name == id);
