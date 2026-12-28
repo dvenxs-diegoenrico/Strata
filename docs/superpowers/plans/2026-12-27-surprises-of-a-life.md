@@ -107,7 +107,7 @@ and a blocked one, with its reason. Names in the panel: acusaciones, gravamen, v
 
 ### Task 2: An accusation
 
-**Files:** Create `moments/accusation.rs`. Modify `rumors.rs` (`weekly_rumors`, after the victim learns the tale; `Offence` gains
+**Files:** Create `moments/accusation.rs`. Modify `rumors.rs` (`weekly_rumors`, for each tale born that day, after its gossip and fading, so an answer given the next day does the same as a resident's; `Offence` gains
 `taken: u64`), `justice.rs` (fills it).
 
 **Interfaces:** `About::Accusation { tale: usize, taken: u64, believed: bool }` (`Debug` hides `believed`); `fn accused(&mut self, world: &mut World, tale: usize, taken: u64)`,
