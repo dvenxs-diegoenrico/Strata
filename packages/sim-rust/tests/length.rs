@@ -10,6 +10,9 @@ const EXTRA: usize = 28;
 /// Magic and twelve words; a long game adds one.
 const HEADER: usize = 56;
 const LENGTH_FLAG: u32 = 1 << 20;
+/// The second flag word every game carries since necessity is part of it (`replay/format2.rs`):
+/// it comes after the last month of a long game.
+const MORE_WORD: usize = 4;
 
 fn new(long: bool) -> World {
     let mut world = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
@@ -62,10 +65,10 @@ fn the_length_is_chosen_before_the_first_day() {
 fn a_classic_save_says_nothing_and_a_long_one_says_its_last_month() {
     let classic = replay::encode(&play(new(false), 40));
     assert_eq!(word(&classic, EXTRA) & LENGTH_FLAG, 0);
-    assert_eq!(classic.len(), HEADER + 8);
+    assert_eq!(classic.len(), HEADER + MORE_WORD + 8);
     let long = replay::encode(&play(new(true), 40));
     assert_eq!(word(&long, EXTRA), word(&classic, EXTRA) | LENGTH_FLAG);
-    assert_eq!(long.len(), HEADER + 4 + 8);
+    assert_eq!(long.len(), HEADER + 4 + MORE_WORD + 8);
     assert_eq!(word(&long, HEADER), LONG_END_MONTH);
     let (loaded, fidelity) = replay::restore_checked(&long).unwrap();
     assert_eq!(fidelity, Fidelity::Verified);
@@ -79,7 +82,7 @@ fn a_long_save_with_orders_reads_them_after_its_length() {
     world.follow(3).unwrap();
     let world = play(world, 10);
     let bytes = replay::encode(&world);
-    assert_eq!(bytes.len(), HEADER + 4 + 9 + 8);
+    assert_eq!(bytes.len(), HEADER + 4 + MORE_WORD + 9 + 8);
     let (_, fidelity) = replay::restore_checked(&bytes).unwrap();
     assert_eq!(fidelity, Fidelity::Verified);
 }

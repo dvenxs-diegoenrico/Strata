@@ -162,9 +162,29 @@ pub struct CampaignOptions {
     /// Necessity (`data/world/necessity.json`): people feel their household's hunger when they
     /// choose what to do.
     pub necessity: bool,
+    /// Hands (`data/world/hands.json`): each town's workers are shared among fields, sea, woods,
+    /// works and watch, and its ruler moves them.
+    pub hands: bool,
+    /// Posts (`data/world/posts.json`): a named person runs each of those areas (needs `hands`).
+    pub posts: bool,
+    /// Promotions (`data/world/promotions.json`): a free seat of a trade is given by whoever ranks
+    /// highest in it, by merit and by what they and the workmates think. Needs careers.
+    pub promotions: bool,
 }
 
 impl CampaignOptions {
+    /// Posts bring the hands they run, and hands the layers whose work they share.
+    fn with_hands(mut self) -> Self {
+        self.hands |= self.posts;
+        if self.hands {
+            self.state = true;
+            self.justice = true;
+            self.polity = true;
+            self.ecology = true;
+        }
+        self
+    }
+
     /// Every rule set a new game starts with. The Bevy game uses it, and `strata-report` mirrors it, so
     /// a game and a headless run simulate the same world.
     pub const GAME: Self = Self {
@@ -208,6 +228,7 @@ impl CampaignOptions {
         diseases: true,
         climate: true,
         diet: true,
+        necessity: true,
         ..Self::NONE
     };
 }
@@ -265,6 +286,11 @@ impl Campaign {
     /// Coins per resident the council keeps back from works spending.
     pub(super) fn works_reserve_per_person() -> u64 {
         rules().works.reserve_per_person
+    }
+
+    /// What a town keeps back before its works spend.
+    pub(super) fn works_reserve(&self, world: &World, town: usize) -> u64 {
+        self.indexed(u64::from(world.towns[town].population) * rules().works.reserve_per_person)
     }
 
     pub(super) fn monthly_state(&mut self, world: &mut World) {
@@ -333,8 +359,7 @@ impl Campaign {
             if self.justice {
                 self.monthly_watch_town(&*world, town);
             }
-            let reserve =
-                self.indexed(u64::from(world.towns[town].population) * works.reserve_per_person);
+            let reserve = self.works_reserve(world, town);
             let spent = self.treasury[town].saturating_sub(reserve)
                 * self
                     .statute(town, council::WORKS)
@@ -343,7 +368,7 @@ impl Campaign {
             self.treasury[town] -= spent;
             self.markets[town].firm += spent;
             self.state_totals.works += spent;
-            self.relief[town] += spent;
+            self.relief[town] += self.worked(town, Area::Works, spent);
             if collected[town] > 0 || spent > 0 {
                 let text = format!(
                     "{} recaudó {} monedas de gravámenes y destinó {} a obras que pagan jornales.",
@@ -391,6 +416,7 @@ impl World {
     ) -> Self {
         let mut world = Self::campaign_with_map(seed, founders, difficulty, map_rules);
         let seed = world.seed();
+        let options = options.with_hands();
         if let Some(campaign) = world.campaign.as_mut() {
             campaign.careers = options.careers
                 || options.trade
@@ -468,6 +494,9 @@ impl World {
             if options.necessity {
                 campaign.necessity_turn_on();
             }
+            campaign.hands_on = options.hands;
+            campaign.posts_on = options.posts;
+            campaign.promotions.on = options.promotions && options.careers;
             campaign.diseases_on = options.diseases && campaign.epidemics_on;
             if campaign.diseases_on {
                 campaign.diseases_found();

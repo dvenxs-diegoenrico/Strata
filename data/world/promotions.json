@@ -1,0 +1,22 @@
+{
+  "note": "Promotions (campaign/careers/promotions.rs, option promotions). Everything is in points of skill. A candidate's merit is their skill plus studyBonus when they have been studying (it fades by one part in studyMemory a month). The judge, whoever ranks highest in the trade in that town, adds what they think of the candidate: opinionWeight per point of opinion (of a stranger, a first impression: likenessPercent of what the distance between their ten values falls short of likenessFrom, within likenessLimit), kinBonus for a relative times how much family matters to them, and minus threatPercent of the skill by which the candidate comes within threatMargin of their own, times how insecure they are (nervousness and love of status over calmFrom). A judge counts only the share of all that their sense of fairness leaves (100 - fairness, in percent). Workmates add peerWeight per point of what they think, or peerWeightAlone when nobody ranks above; their sum is held within peerLimit. A judge gives no seat to someone they see worse than -refuseBelow; it is told once every refuseDays. A better candidate is said to be passed over from noticeFrom points of merit. The player who judges is asked about seats from rank askFrom, and whoever turns a seat down is not offered another for declineDays.",
+  "studyBonus": 200,
+  "studyMemory": 12,
+  "opinionWeight": 4,
+  "likenessFrom": 200,
+  "likenessPercent": 40,
+  "likenessLimit": 25,
+  "kinBonus": 500,
+  "threatPercent": 600,
+  "threatMargin": 50,
+  "calmFrom": 40,
+  "peerWeight": 1,
+  "peerWeightAlone": 2,
+  "peerLimit": 50,
+  "refuseBelow": 150,
+  "refuseDays": 336,
+  "noticeFrom": 20,
+  "askFrom": 3,
+  "declineDays": 336,
+  "declineOpinion": 20
+}

@@ -336,6 +336,24 @@ pub const LAYERS: &[Layer] = &[
         "Necesidad: quien decide qué hacer esa semana siente el hambre de su casa, no solo la suya",
         []
     ),
+    layer!(
+        "hands",
+        hands,
+        "Brazos: los trabajadores de cada pueblo se reparten entre campo, mar, monte, obras y guardia, y quien gobierna los mueve",
+        ["justice", "polity", "ecology"]
+    ),
+    layer!(
+        "posts",
+        posts,
+        "Cargos: cada área del pueblo la lleva una persona con nombre, elegida por quien gobierna",
+        ["hands"]
+    ),
+    layer!(
+        "promotions",
+        promotions,
+        "Ascensos: cada plaza la da quien manda en el oficio, según el mérito, su carácter y lo que piensan los compañeros",
+        ["careers"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -389,6 +407,9 @@ impl CampaignOptions {
         credit: false,
         choices: false,
         necessity: false,
+        hands: false,
+        posts: false,
+        promotions: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
@@ -432,6 +453,7 @@ impl CampaignOptions {
         diseases: true,
         climate: true,
         diet: true,
+        necessity: true,
         codes: true,
         ..Self::NONE
     };

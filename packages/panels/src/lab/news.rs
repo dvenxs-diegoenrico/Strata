@@ -285,7 +285,12 @@ mod tests {
             dice: 0,
             years: 12,
             difficulty: Difficulty::Gentle,
-            options: CampaignOptions::GAME,
+            // The island this test was written on, before necessity joined the game: with it
+            // these twelve years pass without a rising.
+            options: CampaignOptions {
+                necessity: false,
+                ..CampaignOptions::GAME
+            },
         };
         let mut world = trial.begin();
         let mut reporter = Reporter::default();

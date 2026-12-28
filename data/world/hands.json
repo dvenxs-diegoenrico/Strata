@@ -1,0 +1,34 @@
+{
+  "note": "A town's workers are shared, in permille, among five areas (CampaignOptions::hands, save flag). defaults: woods, works and watch; the sea takes what the fishing grounds call for and the fields the rest. With the default shares every area gives what it gives without this layer. CURVE: with r = share * 1000 / default, an area yields r * (3000 - r) / 2000 permille up to r = 1500 and 1125 above: each hand adds less than the last. SOIL: overworked fields (r over 1000) lose (r - 1000) / tireDivisor permille a month, others gain restPermille; never under floorPermille; the town is told under tiredPermille and over restedPermille. COLD: too few hands in the woods take comfortPer100 comfort a week for each 100 permille missing, and under houseWoodPermille no new house starts. ORDERS: shares move movedPermilleAMonth of the town a month; the fields keep leastFields. Hands above the default in the woods, the works and the watch are hired for hireBreadDays days of bread a month each, or forced: free, with one point of unrest for each forcedPerUnrest permille of the town and one of legitimacy less for each forcedPerLegitimacy, and forcedComfort less comfort a week for those of the poorest homes who give them. fits: how well a trade suits each area (fields, sea, woods, works, watch), for who works where.",
+  "defaults": { "woods": 30, "works": 20, "watch": 20 },
+  "soil": {
+    "tireDivisor": 50,
+    "restPermille": 3,
+    "floorPermille": 600,
+    "tiredPermille": 850,
+    "restedPermille": 950
+  },
+  "woods": { "comfortPer100": 2, "houseWoodPermille": 750 },
+  "orders": {
+    "movedPermilleAMonth": 50,
+    "leastFields": 300,
+    "hireBreadDays": 12,
+    "forcedPerUnrest": 5,
+    "forcedPerLegitimacy": 10,
+    "forcedComfort": 10
+  },
+  "otherFit": 200,
+  "fits": {
+    "farmer": [1000, 200, 200, 200, 200],
+    "herder": [700, 200, 200, 200, 200],
+    "craft": [400, 200, 500, 1000, 200],
+    "fisher": [200, 1000, 200, 200, 200],
+    "sailor": [200, 700, 200, 200, 200],
+    "trade": [200, 400, 200, 200, 200],
+    "forester": [200, 200, 1000, 200, 200],
+    "miner": [200, 200, 900, 500, 200],
+    "guard": [200, 200, 200, 200, 1000],
+    "soldier": [200, 200, 200, 200, 800],
+    "faith": [200, 200, 200, 200, 300]
+  }
+}

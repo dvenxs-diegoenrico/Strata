@@ -107,6 +107,14 @@ impl Loading {
     }
 }
 
+/// The post in the last three bits of a record.
+fn post(target: usize) -> Result<Post, &'static str> {
+    Post::ALL
+        .get(target & 7)
+        .copied()
+        .ok_or("Cargo desconocido.")
+}
+
 impl Orders {
     fn give(
         &self,
@@ -157,6 +165,18 @@ impl Orders {
             POSITO_ORDER_TAG => world.open_posito(target)?,
             MINT_ORDER_TAG => world.order_mint(target)?,
             CHARTER_ORDER_TAG => world.grant_charter(target)?,
+            HANDS_TAG => {
+                let share = |place: usize| (target >> (7 * place) & 127) as u32 * 10;
+                let public = [share(3), share(2), share(1), share(0)];
+                let fields = 1_000_u32
+                    .checked_sub(public.iter().sum())
+                    .ok_or("Orden desconocida.")?;
+                let [sea, woods, works, watch] = public;
+                world.set_hands(target >> 28, [fields, sea, woods, works, watch])?;
+            }
+            FORCE_TAG => world.force_labour(target >> 1, target & 1 == 1)?,
+            NAME_TAG => world.name_to_post(target >> 3 & 15, post(target)?, target >> 7)?,
+            DISMISS_TAG => world.dismiss(target >> 3, post(target)?)?,
             LEAN_TAG => world.lean(target >> 7, target >> 1 & 63, target & 1 == 1)?,
             BEGIN_TAG => world.begin_year(target)?,
             ANSWER_TAG => {
@@ -166,6 +186,11 @@ impl Orders {
             DELEGATE_TAG => {
                 let kind = crate::campaign::MomentKind::ALL[target >> 1 & 1];
                 world.delegate(target >> 2, kind, target & 1 == 1)?;
+            }
+            DELEGATE_WIDE_TAG => {
+                let kind = crate::campaign::MomentKind::ALL.get(target >> 1 & 7);
+                let kind = *kind.ok_or("Archivo de partida inválido.")?;
+                world.delegate(target >> 4, kind, target & 1 == 1)?;
             }
             12 if version >= CAREER_RULESET => world.choose_track(target >> 3, target & 7)?,
             LAND_CAREER_TAG if land && !offices => world.choose_track(target >> 4, target & 15)?,

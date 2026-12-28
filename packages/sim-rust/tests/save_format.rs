@@ -108,8 +108,9 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     // charters, price signal. Bit 20 is the length of a long game, 21 `mint`, 22 ecology, 23
     // districts, 24 diseases, 25 indexation, 26 empty hamlets, 27 climate, 28 diet, 29 credit and 30
     // choices; 19 waits for its layer. Bit 31 means "another flag word follows" (necessity is
-    // its first flag): alone, with no such word in the file, it is refused like the rest.
-    for bit in (19..32).filter(|bit| !(20..=30).contains(bit)) {
+    // its first flag), and a game carries it.
+    assert_eq!(word(&bytes, EXTRA) >> 31, 1);
+    for bit in (19..31).filter(|bit| !(20..=30).contains(bit)) {
         let forged = with_word(&bytes, EXTRA, word(&bytes, EXTRA) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),
@@ -117,6 +118,29 @@ fn unknown_flags_and_newer_revisions_are_refused() {
             "extra bit {bit}"
         );
     }
+    // In a save without that word (a game before necessity), bit 31 alone is refused: the word
+    // it promises is not there, or what stands in its place is not a known flag.
+    let before = replay::encode(&game(
+        6,
+        30,
+        CampaignOptions {
+            necessity: false,
+            ..CampaignOptions::GAME
+        },
+    ));
+    assert_eq!(word(&before, EXTRA) >> 31, 0);
+    assert_eq!(before.len() + 4, bytes.len());
+    let forged = with_word(&before, EXTRA, word(&before, EXTRA) | 1 << 31);
+    assert_eq!(
+        replay::restore(&forged).err(),
+        Some("La partida pertenece a otra versión de la simulación.")
+    );
+    // An unknown flag in the second word is refused too.
+    let forged = with_word(&bytes, 56, word(&bytes, 56) | 1 << 7);
+    assert_eq!(
+        replay::restore(&forged).err(),
+        Some("La partida pertenece a otra versión de la simulación.")
+    );
     // Later eras (bit 6), the letters ladder (bit 7) and learned health (bit 9) need discoveries
     // (bit 3); learned health also needs the ladder.
     for bit in [6, 7, 9] {
