@@ -76,8 +76,14 @@ impl Campaign {
 
     /// Keeps a judgement strong enough to be remembered, and says how heavy the memory is when it
     /// is a new one. Another of the same kind and feeling renews the memory there is, unless one of
-    /// them is laid at someone's door and the other is not, or at someone else's.
-    pub(super) fn remember(&mut self, judgement: &Appraised, age: impl Fn() -> u32) -> Option<u8> {
+    /// them is laid at someone's door and the other is not, or at someone else's. It keeps the event
+    /// it began with, and the latest that was theirs to feel (`own`), not a stranger's.
+    pub(super) fn remember(
+        &mut self,
+        judgement: &Appraised,
+        own: bool,
+        age: impl Fn() -> u32,
+    ) -> Option<u8> {
         let tuning = &rules().memory;
         let more = u32::from(judgement.amount) * tuning.again_percent / 100;
         if more == 0 && judgement.amount < tuning.keep_from {
@@ -86,13 +92,22 @@ impl Campaign {
         }
         let mind = &mut self.psyche.minds[judgement.person];
         let memories = &mut mind.memories;
-        let kind = self.events[judgement.event].kind;
+        let Event { kind, day, .. } = self.events[judgement.event];
+        let latest = Latest {
+            event: judgement.event,
+            day,
+            blame: judgement.blame,
+            amount: judgement.amount,
+        };
         if let Some(memory) = memories.iter_mut().find(|memory| {
             memory.kind == kind
                 && memory.feeling == judgement.feeling
                 && named(memory.blame) == named(judgement.blame)
         }) {
             memory.weight = memory.weight.saturating_add(more as u8);
+            if own {
+                memory.latest = latest;
+            }
             memory.formative |=
                 age() < tuning.formative_before && memory.weight >= tuning.formative_from;
             mind.tally();
@@ -113,13 +128,14 @@ impl Campaign {
         }
         memories.push(Memory {
             event: judgement.event,
-            day: self.events[judgement.event].day,
+            day,
             feeling: judgement.feeling,
             weight,
             blame: judgement.blame,
             formative: age() < tuning.formative_before && weight >= tuning.formative_from,
             kind,
             reopened: None,
+            latest,
         });
         mind.tally();
         Some(weight)

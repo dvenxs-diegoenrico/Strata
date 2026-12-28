@@ -13,14 +13,10 @@ fn broken(world: &mut World, sides: &[(Disposition, u8)], blame: Blame) -> (usiz
         let event = tell(world, EventKind::Death, 0, &[]);
         let mind = &mut campaign(world).psyche.minds[person];
         mind.memories.push(Memory {
-            event,
-            day: 0,
             feeling,
-            weight,
             blame,
-            formative: false,
             kind: EventKind::Death,
-            reopened: None,
+            ..super::memory::memory(event, weight, false)
         });
         mind.tally();
         event

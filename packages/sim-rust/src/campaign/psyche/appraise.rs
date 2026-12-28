@@ -87,7 +87,7 @@ impl Campaign {
         let before = self.psyche.minds[person].character;
         let times = self.psyche.minds[person].take(entry, role, judgement);
         self.hold_to_account(judgement, entry.thanks);
-        let formed = self.remember(judgement, age);
+        let formed = self.remember(judgement, entry.is_own_news(role), age);
         let mind = &mut self.psyche.minds[person];
         if let Some(weight) = formed {
             mind.bend(entry.kind, role, judgement, weight, times, age());

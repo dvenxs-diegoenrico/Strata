@@ -322,6 +322,41 @@ mod tests {
                 "\"Tax\": { \"own\"",
                 "view.about.Tax",
             ),
+            (
+                "\"now\": \"Ahora: {texto}.\"",
+                "\"now\": \"Ahora.\"",
+                "view.lines.now: {texto} missing",
+            ),
+            (
+                "; puede más: {gana}.",
+                ".",
+                "view.lines.pull: {gana} missing",
+            ),
+            (
+                "{texto}, desde «{suceso}» (año {año})",
+                "{texto}, desde «{suceso}»",
+                "view.lines.since: {año} missing",
+            ),
+            (
+                "por la boda de {nombre} y {otro}",
+                "por la boda de {nombre}",
+                "view.about.Marriage.other: {otro} missing",
+            ),
+            (
+                "por haber robado a {nombre}",
+                "por haber robado",
+                "view.about.Crime.fault: {nombre} missing",
+            ),
+            (
+                "por el hambre de {nombre}",
+                "por el hambre de otro",
+                "view.about.Hunger.other: {nombre} missing",
+            ),
+            (
+                "contra {nombre}",
+                "contra alguien",
+                "view.blamed.anger.person: {nombre} missing",
+            ),
         ] {
             assert!(TEXT.contains(from), "{from}");
             let error = parse(&TEXT.replace(from, to)).unwrap_err();

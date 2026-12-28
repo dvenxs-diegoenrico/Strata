@@ -21,6 +21,7 @@ mod rules;
 mod stress;
 #[cfg(test)]
 mod tests;
+mod told;
 mod view;
 use character::birth_character;
 use rules::rules;
@@ -158,6 +159,17 @@ pub struct Memory {
     kind: EventKind,
     /// The last day it hurt again, if it is a wound that has.
     reopened: Option<u32>,
+    latest: Latest,
+}
+
+/// The last time what someone remembers befell them, which is the first when it never came back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Latest {
+    event: usize,
+    day: u32,
+    blame: Blame,
+    /// How much of the feeling it stirred.
+    amount: u8,
 }
 
 /// One person's inner life.

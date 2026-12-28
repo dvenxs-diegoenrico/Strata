@@ -46,8 +46,8 @@ pub(super) struct Lesson {
     pub(super) kind: EventKind,
     pub(super) feeling: Feeling,
     pub(super) blame: Blame,
-    /// It befell whoever learns it, or their own.
-    pub(super) close: bool,
+    /// Who whoever learns it was in it.
+    pub(super) role: Role,
     pub(super) proud: bool,
     /// How many of the kind they have lived.
     pub(super) times: u8,
@@ -63,6 +63,7 @@ pub(super) fn pulls(lesson: &Lesson) -> [i64; 12] {
         let fits = (row.feel.is_empty() || row.feel.contains(&lesson.feeling))
             && (row.blame.is_empty() || row.blame.iter().any(|&who| names(who, lesson.blame)))
             && row.kind.is_none_or(|of| of == lesson.kind)
+            && (row.who.is_empty() || row.who.contains(&lesson.role))
             && row.before.is_none_or(|before| lesson.age < before);
         if !fits {
             continue;
@@ -83,7 +84,7 @@ pub(super) fn pulls(lesson: &Lesson) -> [i64; 12] {
             _ => add(&row.bend, 100),
         }
     }
-    if !lesson.close {
+    if !lesson.role.is_close() {
         // As with the faith a judgement touches at once (`take`): what befalls strangers and
         // friends does not move it.
         pulls[Disposition::Devotion as usize] = 0;
@@ -108,7 +109,7 @@ impl Mind {
             kind,
             feeling: judgement.feeling,
             blame: judgement.blame,
-            close: role.is_close(),
+            role,
             proud: self.is_proud(),
             times,
             age,

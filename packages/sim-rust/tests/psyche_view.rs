@@ -25,7 +25,7 @@ fn the_view_survives_the_dead_and_the_old() {
     }
     let campaign = world.campaign().unwrap();
     let today = campaign.day() / DAYS + 1;
-    let (mut living, mut of_the_dead, mut hidden) = (0, 0, 0);
+    let (mut living, mut of_the_dead, mut hidden, mut named) = (0, 0, 0, 0);
     for (id, person) in world.people() {
         let page = campaign.mind_view(&world, id).expect("a page");
         let lines = campaign.mind_lines(&world, id).expect("its lines");
@@ -45,8 +45,14 @@ fn the_view_survives_the_dead_and_the_old() {
         hidden += events.clone().filter(Option::is_none).count();
         for event in events.chain(changes).chain(felt).flatten() {
             let event = campaign.event(event).expect("an event of the chronicle");
-            let theirs = event.actors.first() == Some(&id);
-            assert!(event.kind != EventKind::Crime || theirs, "{}", event.text);
+            // A thief is known to themselves, and to all once the guards name them.
+            let next = campaign.event(event.id + 1);
+            let caught = next.is_some_and(|next| {
+                next.kind == EventKind::Justice && next.cause == Some(event.id)
+            });
+            let known = caught || event.actors.first() == Some(&id);
+            assert!(event.kind != EventKind::Crime || known, "{}", event.text);
+            named += usize::from(event.kind == EventKind::Crime && caught);
         }
         for line in &page.feelings {
             assert!(!line.about.is_empty() || line.event.is_none(), "{line:?}");
@@ -64,7 +70,7 @@ fn the_view_survives_the_dead_and_the_old() {
         }
     }
     assert!(living > 0 && of_the_dead > 0, "{living} {of_the_dead}");
-    assert!(hidden > 0, "somebody was robbed");
+    assert!(hidden > 0 && named > 0, "{hidden} {named} robbed");
 }
 
 #[test]

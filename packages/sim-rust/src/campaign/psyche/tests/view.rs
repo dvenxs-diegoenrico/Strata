@@ -9,7 +9,7 @@ pub(super) fn view(world: &World, person: usize) -> MindView {
     campaign.mind_view(world, person).unwrap()
 }
 
-fn lines(world: &World, person: usize) -> Vec<String> {
+pub(super) fn lines(world: &World, person: usize) -> Vec<String> {
     let campaign = world.campaign().unwrap();
     campaign.mind_lines(world, person).unwrap()
 }
@@ -34,6 +34,12 @@ pub(super) fn remembers(
         blame,
         kind,
         day,
+        latest: Latest {
+            event,
+            day,
+            blame,
+            amount: 120,
+        },
         ..memory(event, 120, false)
     });
     mind.tally();

@@ -30,6 +30,12 @@ pub(super) fn memory(event: usize, weight: u8, formative: bool) -> Memory {
         formative,
         kind: EventKind::Weather,
         reopened: None,
+        latest: Latest {
+            event,
+            day: 0,
+            blame: Blame::Nobody,
+            amount: weight,
+        },
     }
 }
 

@@ -243,7 +243,7 @@ impl Campaign {
 }
 
 /// Those an event happened to.
-fn subjects<'a>(entry: &Entry, event: &'a Event) -> &'a [usize] {
+pub(super) fn subjects<'a>(entry: &Entry, event: &'a Event) -> &'a [usize] {
     let actors = &event.actors[..];
     match entry.subject {
         Subject::Each => actors,

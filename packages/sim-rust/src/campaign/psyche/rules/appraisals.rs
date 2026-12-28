@@ -123,6 +123,12 @@ impl Entry {
     pub(in super::super) fn reaches(&self, role: Role) -> bool {
         self.reach[role as usize].is_some()
     }
+
+    /// Whether it befell this person, their town with them, or someone they know. What happened to
+    /// a stranger is only heard of.
+    pub(in super::super) fn is_own_news(&self, role: Role) -> bool {
+        role != Role::Town || !self.reaches(Role::Subject)
+    }
 }
 
 pub(super) fn tuning(raw: &RawTuning) -> Result<Tuning, String> {

@@ -1,5 +1,6 @@
 //! What people keep of what they lived, and how it bends them (`memory`, `bends` and `marked` in
 //! the data).
+use super::super::reach::Role;
 use super::super::{Disposition, Feeling};
 use super::appraisals::{candidates, event_kind, feeling, Candidate};
 use super::{by_key, disposition};
@@ -40,6 +41,8 @@ struct RawBend {
     #[serde(default)]
     blame: Vec<String>,
     kind: Option<String>,
+    #[serde(default)]
+    who: Vec<String>,
     before: Option<u32>,
     bend: BTreeMap<String, i32>,
     proud: Option<RawProud>,
@@ -97,6 +100,8 @@ pub(in super::super) struct Bend {
     pub(in super::super) feel: Vec<Feeling>,
     pub(in super::super) blame: Vec<Candidate>,
     pub(in super::super) kind: Option<EventKind>,
+    /// Who they were in it; anyone, when empty.
+    pub(in super::super) who: Vec<Role>,
     /// Only under this age.
     pub(in super::super) before: Option<u32>,
     pub(in super::super) bend: Pull,
@@ -160,6 +165,11 @@ fn bend(field: &str, raw: RawBend) -> Result<Bend, String> {
     let kind = raw.kind.map(|name| {
         event_kind(&name).ok_or(format!("{field}.kind: no such kind of event as {name}"))
     });
+    let who = raw.who.iter().map(|name| {
+        let mut all = Role::ALL.into_iter();
+        let role = all.find(|role| role.key() == name);
+        role.ok_or(format!("{field}.who: nobody is {name}"))
+    });
     let feel = raw.feel.iter().map(|name| feeling(field, name));
     let proud = raw.proud.map(|proud| {
         if proud.share > 100 {
@@ -171,6 +181,7 @@ fn bend(field: &str, raw: RawBend) -> Result<Bend, String> {
         feel: feel.collect::<Result<_, _>>()?,
         blame: candidates(&format!("{field}.blame"), &raw.blame)?,
         kind: kind.transpose()?,
+        who: who.collect::<Result<_, _>>()?,
         before: raw.before,
         bend: pull(&format!("{field}.bend"), raw.bend)?,
         proud: proud.transpose()?,

@@ -33,11 +33,11 @@ fn the_same_shame_breaks_one_and_drives_another() {
         assert_eq!(feels(&world, person, Feeling::Shame), 120);
         [Disposition::SelfEsteem, Disposition::Ambition].map(|side| is(&world, person, side))
     };
-    // Shame of 120 at 78 %: 7 of self-esteem and 14 of ambition, or half of each and 19 more ambition.
-    assert_eq!(after(90), [121, 114]);
-    assert_eq!(after(159), [121, 114]);
-    assert_eq!(after(160), [124, 140]);
-    assert_eq!(after(200), [124, 140]);
+    // Shame of 120 at 78 %: 7 of self-esteem and 11 of ambition, or half of each and 19 more ambition.
+    assert_eq!(after(90), [121, 117]);
+    assert_eq!(after(159), [121, 117]);
+    assert_eq!(after(160), [124, 141]);
+    assert_eq!(after(200), [124, 141]);
 }
 
 #[test]
@@ -58,8 +58,8 @@ fn a_hungry_child_changes_more_than_a_hungry_adult() {
         .map(|side| is(&world, person, side))
     };
     // 90 of fear: at eight the character keeps 150 %, at thirty 78 %.
-    assert_eq!(after(8), [123, 144, 114]);
-    assert_eq!(after(30), [128, 128, 121]);
+    assert_eq!(after(8), [123, 147, 117]);
+    assert_eq!(after(30), [128, 128, 122]);
 }
 
 #[test]
@@ -86,7 +86,7 @@ fn whom_they_blame_decides_what_changes() {
         [
             (Disposition::Trust, -32),
             (Disposition::Courage, 4),
-            (Disposition::Belonging, -5)
+            (Disposition::Belonging, -6)
         ]
     );
 }
@@ -96,10 +96,14 @@ fn whom_they_blame_decides_what_changes() {
 #[test]
 fn no_memory_remakes_an_adult() {
     use super::super::character::{plasticity, pulls, Lesson};
+    use super::super::reach::Role;
     use super::super::rules::{rules, Candidate};
     let mut most = (0, String::new());
     for entry in &rules().appraisals {
-        for blow in entry.reach.iter().flatten().filter_map(|e| e.blow.as_ref()) {
+        for (role, effect) in Role::ALL.into_iter().zip(&entry.reach) {
+            let Some(blow) = effect.as_ref().and_then(|effect| effect.blow.as_ref()) else {
+                continue;
+            };
             let named = entry.if_cause.iter().flat_map(|(_, of)| of);
             let blames = blow.blame.iter().chain(named).map(|who| match who {
                 Candidate::Myself => Blame::Myself,
@@ -126,7 +130,7 @@ fn no_memory_remakes_an_adult() {
                             kind,
                             feeling,
                             blame,
-                            close: true,
+                            role,
                             proud,
                             times,
                             age: 18,
@@ -143,14 +147,13 @@ fn no_memory_remakes_an_adult() {
             }
         }
     }
-    println!("{most:?}");
     // Hundredths of a point.
     assert!(most.0 <= 2_500, "{most:?}");
 }
 
-/// The third of a kind is survived, and gives courage back.
+/// The third of a kind is survived, and gives back the courage the first two took: no more.
 #[test]
-fn whoever_has_come_through_three_is_the_braver() {
+fn coming_through_a_third_gives_back_the_courage_the_others_took() {
     let mut world = island(1_100);
     let person = adult(&mut world);
     campaign(&mut world).lives[person].traits[4] = 100;
@@ -162,7 +165,8 @@ fn whoever_has_come_through_three_is_the_braver() {
         day_ends(&mut world);
         courage.push(is(&world, person, Disposition::Courage));
     }
-    assert_eq!(courage, [117, 109, 124]);
+    // From 128.
+    assert_eq!(courage, [120, 113, 128]);
 }
 
 #[test]
@@ -232,4 +236,50 @@ fn a_day_of_judgements_rolls_no_dice() {
     super::stress::week(&mut world, people[0]);
     assert!(mind(&world, people[0]).crisis.is_some());
     assert_eq!(world.rng.export_states(), before);
+}
+
+/// What one did oneself sharpens honour; the hunger of one's home, however guilty of it one feels,
+/// does not.
+#[test]
+fn only_doing_wrong_sharpens_honour() {
+    for (kind, by) in [(EventKind::Hunger, 0), (EventKind::Crime, 9)] {
+        let mut world = island(1_100);
+        let person = adult(&mut world);
+        let other = neighbours(&world, 0, 2)[1];
+        make(&mut world, person, Disposition::SelfEsteem, 0);
+        tell(&mut world, kind, 0, &[person, other]);
+        day_ends(&mut world);
+        assert!(feels(&world, person, Feeling::Guilt) >= 50, "{kind:?}");
+        let honour = i32::from(is(&world, person, Disposition::Honour));
+        assert_eq!(honour - 128, by, "{kind:?}");
+    }
+}
+
+/// A rise forms whoever earns it. Those at home are glad and no other; a rival is glad of a fall,
+/// and learns no order from it.
+#[test]
+fn a_rise_forms_only_whoever_rises() {
+    let after = |tone: i8, who: usize| {
+        let mut world = island(1_100);
+        let risen = adult(&mut world);
+        let (mate, rival) = (housemate(&world, risen), neighbours(&world, 0, 2)[1]);
+        campaign(&mut world).lives[rival].opinions = vec![(risen, -60)];
+        for person in [mate, rival] {
+            aged(&mut world, person, 30);
+            campaign(&mut world).lives[person].traits[4] = 100;
+        }
+        for person in [risen, mate] {
+            make(&mut world, person, Disposition::Resilience, 0);
+        }
+        let event = tell(&mut world, EventKind::Career, 0, &[risen]);
+        campaign(&mut world).psyche_tone(event, tone);
+        day_ends(&mut world);
+        let person = [risen, mate, rival][who];
+        assert!(!mind(&world, person).memories.is_empty());
+        [Disposition::Discipline, Disposition::Ambition]
+            .map(|side| i32::from(is(&world, person, side)) - 128)
+    };
+    assert_eq!(after(1, 0), [19, 19]);
+    assert_eq!(after(1, 1), [0, 0]);
+    assert_eq!(after(-1, 2), [0, 0]);
 }

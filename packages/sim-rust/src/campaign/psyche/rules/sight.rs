@@ -17,6 +17,7 @@ pub(super) struct RawSight {
     trait_from: u8,
     change_from: u8,
     pull_from: u8,
+    remember_from: u32,
     pulls: Vec<[String; 2]>,
     strengths: Vec<(u8, String)>,
     loads: [String; 3],
@@ -42,13 +43,23 @@ pub(in super::super) struct About {
     /// For whoever is in the event, and for everyone when there is no `other`.
     pub(in super::super) own: String,
     pub(in super::super) other: Option<String>,
-    /// The joy of someone it did not happen to.
-    pub(in super::super) glad: Option<String>,
+    /// For any feeling but grief, when grief says it otherwise.
+    pub(in super::super) fact: Option<String>,
     /// For whoever blames themselves.
     pub(in super::super) fault: Option<String>,
     /// What everyone but the first of its people remembers, when the chronicle says more than they
     /// know.
     pub(in super::super) unseen: Option<String>,
+    /// When it came to nothing.
+    pub(in super::super) foiled: Option<Foiled>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(in super::super) struct Foiled {
+    pub(in super::super) own: String,
+    /// For whoever blames themselves.
+    pub(in super::super) fault: String,
 }
 
 /// The lines of the page, with their gaps.
@@ -66,6 +77,11 @@ pub(in super::super) struct Lines {
     pub(in super::super) pull: String,
     pub(in super::super) memory: String,
     pub(in super::super) for_life: String,
+    pub(in super::super) early: String,
+    /// The year of a memory that came back, for the gap `{año}` of its line.
+    pub(in super::super) again: String,
+    /// A feeling towards someone, and the reason.
+    pub(in super::super) why: String,
 }
 
 #[derive(Debug)]
@@ -80,6 +96,8 @@ pub(in super::super) struct Sight {
     pub(in super::super) change_from: u8,
     /// The least of both sides of a pair that pulls someone apart.
     pub(in super::super) pull_from: u8,
+    /// The age from which people remember.
+    pub(in super::super) remember_from: u32,
     pub(in super::super) pulls: Vec<[Level; 2]>,
     /// (from this level, the word), rising from 0.
     pub(in super::super) strengths: Vec<(u8, String)>,
@@ -116,11 +134,15 @@ pub(super) fn sight(raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String
         let whom = &mut blamed[feeling("view.blamed", &name)? as usize];
         for (who, words) in row {
             let who = candidates(&format!("view.blamed.{name}"), &[who])?;
+            if who[0] == Candidate::Person {
+                has(&format!("view.blamed.{name}.person"), &words, &["{nombre}"])?;
+            }
             whom.push((who[0], words));
         }
     }
     let about = raw.about.into_iter().map(|(name, about)| {
         let kind = event_kind(&name).ok_or(format!("view.about.{name}: no such kind of event"))?;
+        about.check(&format!("view.about.{name}"), kind)?;
         Ok((kind, about))
     });
     let about = about.collect::<Result<Vec<_>, String>>()?;
@@ -131,6 +153,7 @@ pub(super) fn sight(raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String
     if let Some(entry) = felt.find(|entry| about.iter().all(|(kind, _)| *kind != entry.kind)) {
         return Err(format!("view.about.{:?}: missing", entry.kind));
     }
+    raw.lines.check()?;
     let dispositions = Disposition::ALL.map(Disposition::key);
     Ok(Sight {
         feel_from: raw.feel_from,
@@ -139,6 +162,7 @@ pub(super) fn sight(raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String
         trait_from: raw.trait_from,
         change_from: raw.change_from,
         pull_from: raw.pull_from,
+        remember_from: raw.remember_from,
         pulls: pulls.collect::<Result<_, String>>()?,
         strengths: raw.strengths,
         loads: raw.loads,
@@ -150,4 +174,65 @@ pub(super) fn sight(raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String
         about,
         lines: raw.lines,
     })
+}
+
+/// Refuses words without one of their gaps: what goes there would not be said.
+fn has(field: &str, words: &str, gaps: &[&str]) -> Result<(), String> {
+    match gaps.iter().find(|gap| !words.contains(**gap)) {
+        Some(gap) => Err(format!("{field}: {gap} missing")),
+        None => Ok(()),
+    }
+}
+
+impl Lines {
+    fn check(&self) -> Result<(), String> {
+        for (field, words, gaps) in [
+            ("now", &self.now, &["{texto}"][..]),
+            ("load", &self.load, &["{texto}"]),
+            ("coping", &self.coping, &["{carga}", "{texto}"]),
+            ("character", &self.character, &["{texto}"]),
+            ("change", &self.change, &["{texto}"]),
+            ("since", &self.since, &["{texto}", "{suceso}", "{año}"]),
+            ("pull", &self.pull, &["{uno}", "{otro}", "{gana}"]),
+            ("memory", &self.memory, &["{suceso}", "{año}"]),
+            ("forLife", &self.for_life, &["{suceso}", "{año}"]),
+            ("early", &self.early, &["{suceso}", "{año}"]),
+            ("again", &self.again, &["{año}", "{luego}"]),
+            ("why", &self.why, &["{texto}", "{motivo}"]),
+        ] {
+            has(&format!("view.lines.{field}"), words, gaps)?;
+        }
+        Ok(())
+    }
+}
+
+impl About {
+    /// Whom the words name, to whoever is in the event and to everyone else: what happens to someone
+    /// is said with their name, but for whoever a theft hides.
+    fn check(&self, field: &str, kind: EventKind) -> Result<(), String> {
+        use EventKind::{Birth, Bond, Career, Death, Hunger, Illness, Justice, Marriage};
+        const ONE: &[&str] = &["{nombre}"];
+        const LAST: &[&str] = &["{otro}"];
+        let (own, other): (&[&str], &[&str]) = match kind {
+            Death => (ONE, ONE),
+            Birth => (LAST, LAST),
+            Marriage | Bond => (ONE, &["{nombre}", "{otro}"]),
+            Hunger | Illness | EventKind::Recovery | Justice | Career => (&[], ONE),
+            EventKind::Rumor => (&[], LAST),
+            _ => (&[], &[]),
+        };
+        let foiled = self.foiled.as_ref().map(|foiled| &foiled.fault);
+        for (name, words, gaps) in [
+            ("own", Some(&self.own), own),
+            ("other", self.other.as_ref(), other),
+            ("fact", self.fact.as_ref(), ONE),
+            ("fault", self.fault.as_ref(), ONE),
+            ("foiled.fault", foiled, ONE),
+        ] {
+            if let Some(words) = words {
+                has(&format!("{field}.{name}"), words, gaps)?;
+            }
+        }
+        Ok(())
+    }
 }

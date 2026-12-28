@@ -2,16 +2,21 @@
 
 ## La página de una mente (capa `psyche`, apagada; pieza 1, tarea 6) (2026-12-28)
 
-**Construido** (`campaign/psyche/view.rs`; palabras y umbrales en `data/people/psyche.json`: `view`). `Campaign::mind_view` da, de
+**Construido** (`campaign/psyche/view.rs` y `told.rs`; palabras y umbrales en `data/people/psyche.json`: `view`). `Campaign::mind_view` da, de
 cualquiera que haya vivido, lo que siente y por quién, su carga y cómo la lleva, su carácter, en qué ha cambiado y qué lo empujó, entre qué
 dos cosas se debate y lo que recuerda. `Campaign::mind_lines` dice lo mismo en frases. Solo lee, y se hace cuando se pide.
 `strata-report --psyche` añade (`minds.rs`) el carácter medio y el sentimiento más fuerte de cada pueblo, las crisis por clase y la página
 de los cinco adultos que más han dado que contar.
 
 - A quien le roban sin saber quién fue recuerda «Un robo en casa de los suyos»: la crónica sí dice el nombre del ladrón, y
-  la página no lleva hasta ella (`MemoryLine.event` y las demás causas quedan vacías).
+  la página no lleva hasta ella (`MemoryLine.event` y las demás causas quedan vacías). Si la guardia sorprendió al ladrón, todos saben
+  quién es y se cuenta como lo que fue, un intento (`Campaign::was_foiled`, la misma comprobación que usa la página del año).
+- Un recuerdo que se renueva guarda el primer suceso y también el último que tocó a la persona, a su pueblo o a alguien que conoce
+  (`Latest`). Lo que siente hoy se explica con el último; el recuerdo y los cambios de carácter, con el primero. Antes, un duelo de hoy
+  podía ponerse a nombre de alguien muerto hacía 57 años. De varios recuerdos del mismo sentimiento cuenta el que más conserva de él.
+- Dos sentimientos hacia el mismo dicen cada uno por qué. Lo vivido antes de los 4 años se cuenta como marca, no como recuerdo.
 - La causa de un cambio se calcula con lo que aún se recuerda y la última crisis. Si nada de eso empujó hacia ese lado, no se nombra
-  ninguna (del 7 al 8 % de los cambios de los adultos, semillas 1, 7 y 42, año 60).
+  ninguna (del 7,1 al 7,5 % de los cambios de los adultos, semillas 1, 7 y 42, año 60).
 
 **Dos reglas nuevas.** Un derrumbe se lleva la semana planeada, como el hambre y la enfermedad; una orden del jugador se cumple. Y nadie se
 rompe antes de los 13 años (`crises.fromAge`).
@@ -19,18 +24,23 @@ rompe antes de los 13 años (`crises.fromAge`).
 **Lo vivido cambia más cosas** (`bends`). Con la segunda regla, `people_change_in_both_directions` daba 7 de 12 en la semilla 42 y pedía 8:
 no tenía holgura, porque ambición, disciplina y honor apenas se movían. Ahora:
 - el éxito propio alimenta la ambición y la vergüenza la apaga, salvo en el orgulloso, a quien lo empuja; el hambre de niño también la da;
-- el ascenso y el hambre de niño disciplinan; perder el puesto, la enfermedad y un duelo de niño desordenan;
-- la culpa afina el honor y la condena lo gasta; indignarse con quien gobierna quita miedo; casarse y que alguien ayude dan confianza;
+- el ascenso propio y el hambre de niño disciplinan; perder el puesto, la enfermedad y un duelo de niño desordenan;
+- la culpa de haber robado afina el honor y la condena propia lo gasta; indignarse con quien gobierna quita miedo; casarse da confianza;
   un rumor aparta un poco de los suyos.
 
 Ningún recuerdo de peso 100 mueve a un adulto más de 25 puntos (antes, hasta 48; lo comprueba una prueba).
 
-**Medido** (semillas 1, 7 y 42): 11 de 12 disposiciones cambian 40 puntos hacia los dos lados en el año 60. En otras ocho
-semillas, con las que no se ajustó, 10 u 11. La devoción casi nunca baja tanto. En el año 100 las medias de los adultos quedan entre 118 y 142 (128 es
-el centro). Rabia: 37,3 % en la semilla 42.
+Una fila de `bends` puede pedir quién era la persona en el suceso (`who`). Sin eso, la culpa por el hambre de casa hacía más honrado, y a
+un rival lo disciplinaba ver caer a otro.
 
-**Abierto.** La rabia pasa del 40 % en algunas semillas (3 y 11: 41,1 %). Ya pasaba antes del ajuste (42 % en la 3 y la 9), pero en la 11
-ha subido desde 38,7 %. La prueba solo mira la semilla 42.
+**Medido** (semillas 1, 7 y 42): 10, 10 y 9 de 12 disposiciones cambian 40 puntos hacia los dos lados en el año 60 (11 antes de limitar las
+filas; se piden 9, así que la 42 no tiene holgura). Faltan la devoción, que casi nunca baja tanto, y la honra, que ya no pasa de unos 25 puntos: solo la mueven el robo y la condena.
+En el año 100 las medias de los adultos quedan entre 117 y 142 (128 es el centro). Rabia: 37,8 % en la semilla 42. Los valores se eligieron
+entre cuatro juegos mirando ocho semillas; en otras ocho que no se habían mirado dan 10. `tests/psyche_seeds.rs` lo comprueba en
+las tres (26 s con cuatro núcleos).
+
+**Abierto.** La rabia pasa del 40 % en alguna semilla (la 16: 42,2 %). La prueba solo mira la semilla 42. La mayoría de las subidas de
+honra de más de 20 puntos no nombran causa (33 de 46); probablemente porque el robo ya no se recuerda.
 
 ## Lo que se siente pesa en la semana (capa `psyche`, apagada; pieza 1, tarea 5) (2026-12-28)
 

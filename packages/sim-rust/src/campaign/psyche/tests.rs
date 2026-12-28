@@ -2,11 +2,12 @@
 //! they blame is in `tests/blame.rs`, what they keep of it in `tests/memory.rs`, how it changes
 //! them in `tests/bends.rs`, what it does to their weeks in `tests/stress.rs` and what breaks them
 //! in `tests/crises.rs`, which events are good or bad news in `tests/tones.rs`, and what a
-//! page says of all of it in `tests/view.rs` and `tests/about.rs`.
+//! page says of all of it in `tests/view.rs`, `tests/about.rs` and `tests/again.rs`.
 use super::appraise::Appraised;
 use super::*;
 
 mod about;
+mod again;
 mod bends;
 mod blame;
 mod crises;
