@@ -21,7 +21,8 @@
 //! then the town's workshops (off by default); with it a capture's `--panel` also takes `talleres`.
 //! `--mente` starts games where everyone has an inner life (off by default), and the sheet of the life
 //! you follow a tab for it; with it a capture's `--panel` also takes `mente`, and who to look at:
-//! `mente:duelo`, `mente:carga`, `mente:calma` or `mente:recuerdos`.
+//! `mente:duelo`, `mente:carga`, `mente:calma`, `mente:recuerdos`, `mente:infancia` or
+//! `mente:dilema`.
 //! `--hasta` lets the island live until it brings an `incendio`, a `volcan`, a `guerra` or an
 //! `alzamiento`, or a family moving house is half way (`mudanza`), and turns the view there; `--luego` then lives some days more.
 //! It exits with code 3 when the frame comes out nearly blank, which is how a shader that failed
@@ -349,7 +350,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "inspector" => Kind::Inspector,
                     _ => {
                         return Err(
-                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, mente (o mente:duelo, mente:carga, mente:calma, mente:recuerdos), anio, momento, ascenso, acusacion, gravamen, vecino, marcharse o alzamiento",
+                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, mente (o mente:duelo, mente:carga, mente:calma, mente:recuerdos, mente:infancia, mente:dilema), anio, momento, ascenso, acusacion, gravamen, vecino, marcharse o alzamiento",
                         )
                     }
                 });
