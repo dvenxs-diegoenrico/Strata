@@ -136,7 +136,7 @@ pub fn houses(world: &World, campaign: &Campaign, town: usize, struck: &[Struck]
             0..BURNS => Blow::Burning,
             BURNS..SMOKES if fell || redone => Blow::Smoking,
             _ if fell || redone => Blow::Charred,
-            0..SOOTY => Blow::Sooty,
+            BURNS..SOOTY => Blow::Sooty,
             _ => Blow::None,
         };
     }
