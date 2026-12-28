@@ -131,12 +131,18 @@ impl Command {
             Self::Answer(person, option) => {
                 let events = |world: &World| world.campaign().map_or(0, |c| c.events().count());
                 let before = events(world);
+                let chosen = option.and_then(|option| {
+                    let card = world.moment(person)?;
+                    card.options.get(option).map(|chosen| chosen.label)
+                });
                 world.answer(person, option).map(|()| {
                     // The last thing told is how it ended: a fine comes after the theft.
                     let ended = world.campaign().and_then(|c| c.events().next_back());
-                    match ended.filter(|_| events(world) > before) {
-                        Some(event) => event.text.clone(),
-                        None => {
+                    match (ended.filter(|_| events(world) > before), chosen) {
+                        (Some(event), _) => event.text.clone(),
+                        // Not every choice leaves something to tell.
+                        (None, Some(label)) => format!("Elegiste «{label}»."),
+                        (None, None) => {
                             format!("{} decidió a su manera.", world.person(person).name(person))
                         }
                     }

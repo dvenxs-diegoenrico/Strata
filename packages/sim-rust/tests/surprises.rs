@@ -220,7 +220,7 @@ fn with_every_kind_delegated_history_is_the_same_as_without_a_seat() {
     }
 }
 
-/// Lives on until the followed life is accused; another is followed when it ends.
+/// Lives on until the followed life is accused and could pay; another is followed when it ends.
 fn until_accused() -> (World, usize) {
     for seed in 1..=8 {
         let mut world = new_game(seed, ON);
@@ -234,7 +234,8 @@ fn until_accused() -> (World, usize) {
                     .unwrap();
                 world.follow(id).unwrap();
             }
-            if world.moment_kind(id) == Some(MomentKind::Accusation) {
+            let able = |world: &World| world.moment(id).unwrap().options[2].blocked.is_none();
+            if world.moment_kind(id) == Some(MomentKind::Accusation) && able(&world) {
                 return (world, id);
             }
             world.advance_day();
@@ -244,20 +245,31 @@ fn until_accused() -> (World, usize) {
 }
 
 #[test]
-fn an_answered_accusation_replays_and_moves_no_coin_it_should_not() {
-    let (mut world, id) = until_accused();
-    let coins = world.campaign().unwrap().total_coins();
-    let asked = world.campaign().unwrap().choice_totals().asked;
-    assert_eq!(asked[MomentKind::Accusation as usize], 1);
-    world.answer(id, Some(1)).unwrap();
-    assert!(world.moment_kind(id) != Some(MomentKind::Accusation));
-    live(&mut world, DAYS);
-    assert_eq!(world.campaign().unwrap().total_coins(), coins);
-    let restored = replay::restore(&replay::encode(&world)).unwrap();
-    assert_eq!(
-        replay::state_digest(&restored),
-        replay::state_digest(&world)
-    );
+fn an_answered_accusation_replays_and_makes_no_coin() {
+    let (accused, id) = until_accused();
+    let coins = accused.campaign().unwrap().total_coins();
+    for (option, told) in [(0, None), (1, Some("negó")), (2, Some("pagó a"))] {
+        let mut world = accused.clone();
+        let events = |world: &World| world.campaign().unwrap().events().count();
+        let before = events(&world);
+        world.answer(id, Some(option)).unwrap();
+        assert_eq!(world.campaign().unwrap().total_coins(), coins);
+        assert_eq!(events(&world) > before, told.is_some(), "{option}");
+        if let Some(told) = told {
+            let last = world.campaign().unwrap().events().next_back().unwrap();
+            assert!(last.text.contains(told), "{}", last.text);
+        }
+        live(&mut world, DAYS);
+        let (restored, fidelity) = replay::restore_checked(&replay::encode(&world)).unwrap();
+        assert_eq!(fidelity, replay::Fidelity::Verified);
+        let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());
+        assert_eq!((a.total_coins(), b.total_coins()), (coins, coins));
+        assert!(a.events().eq(b.events()), "{option}");
+        assert_eq!(
+            replay::state_digest(&restored),
+            replay::state_digest(&world)
+        );
+    }
 }
 
 #[test]

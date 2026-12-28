@@ -50,11 +50,7 @@ pub(super) fn state(world: &World, thief: usize) -> (Vec<u64>, [u64; MAX_TOWNS],
 }
 
 pub(super) fn opinion(world: &World, of: usize, about: usize) -> i8 {
-    let opinions = &world.campaign.as_ref().unwrap().lives[of].opinions;
-    opinions
-        .iter()
-        .find(|(id, _)| *id == about)
-        .map_or(0, |(_, value)| *value)
+    world.campaign.as_ref().unwrap().opinion_of(of, about)
 }
 
 #[test]

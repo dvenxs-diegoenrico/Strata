@@ -155,7 +155,14 @@ impl Campaign {
         life.hunger_cause.filter(|_| life.hunger > 0)
     }
 
-    /// Records a choice that harmed nobody.
+    /// What someone thinks of another, 0 when they have no opinion.
+    fn opinion_of(&self, of: usize, about: usize) -> i8 {
+        let mut opinions = self.lives[of].opinions.iter();
+        let known = opinions.find(|(peer, _)| *peer == about);
+        known.map_or(0, |(_, opinion)| *opinion)
+    }
+
+    /// Records a choice that no later loss of rank is blamed on.
     fn told(&mut self, world: &World, who: &[usize], cause: Option<usize>, text: String) -> usize {
         let town = world.people[who[0]].town;
         let event = self.event_add(EventKind::Choice, Some(town), who, cause, text);

@@ -20,8 +20,9 @@ impl rules::Accusation {
 }
 
 impl Campaign {
-    /// A tale was born of a theft nobody saw, and `taken` coins are missed. Whoever it names
-    /// answers: residents at once, the followed life when asked. The dice thrown are the same
+    /// A tale was born today of a theft nobody saw, and `taken` coins are missed. Whoever it names
+    /// answers once the day's gossip is over: residents at once and the followed life when asked,
+    /// before anyone talks again, so the same answer does the same. The dice thrown are the same
     /// whoever that is.
     pub(in super::super) fn accused(&mut self, world: &mut World, tale: usize, taken: u64) {
         if !self.surprises_on {
@@ -35,11 +36,7 @@ impl Campaign {
         let temper = roll(own, 1_000);
         let person = self.tales[tale].subject;
         let guilty = !self.tales[tale].is_false();
-        let opinion = self.lives[self.accuser(tale)]
-            .opinions
-            .iter()
-            .find(|(peer, _)| *peer == person)
-            .map_or(0, |(_, opinion)| *opinion);
+        let opinion = self.opinion_of(self.accuser(tale), person);
         let rule = &rules::surprises().accusation;
         let moment = Moment {
             person,
@@ -80,11 +77,15 @@ impl Campaign {
         self.events[self.tales[tale].event].actors[0]
     }
 
+    /// While the accuser believes it and lives in the same town, but not in the same home: people
+    /// of one home have nothing to pay each other.
     pub(super) fn accusation_stands(&self, world: &World, person: usize, tale: usize) -> bool {
-        let accuser = &world.people[self.accuser(tale)];
+        let id = self.accuser(tale);
+        let accuser = &world.people[id];
         accuser.died.is_none()
             && accuser.town == world.people[person].town
-            && self.belief(self.accuser(tale), tale) > 0
+            && self.lives[id].household != self.lives[person].household
+            && self.belief(id, tale) > 0
     }
 
     fn can_pay_back(&self, person: usize, taken: u64) -> bool {
@@ -128,14 +129,8 @@ impl Campaign {
                     self.forget(holder, tale);
                 }
                 self.shift_standing(person, [0, rule.pay_back_standing]);
-                // Not `told`: it costs standing, so a later fall may be blamed on it.
-                self.event_add(
-                    EventKind::Choice,
-                    Some(world.people[person].town),
-                    &[person, accuser],
-                    rumor,
-                    format!("{name} pagó a {other} las {taken} monedas que le faltaban."),
-                );
+                let text = format!("{name} pagó a {other} las {taken} monedas que le faltaban.");
+                self.told(world, &[person, accuser], rumor, text);
             }
             _ => {}
         }

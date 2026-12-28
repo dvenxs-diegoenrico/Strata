@@ -62,8 +62,14 @@ mod tests {
 
     /// A followed young adult with a match waiting.
     fn asked() -> (World, usize) {
+        asked_about(MomentKind::Match)
+    }
+
+    /// A followed young adult with a moment of this kind waiting.
+    fn asked_about(kind: MomentKind) -> (World, usize) {
         let options = CampaignOptions {
             choices: true,
+            surprises: kind != MomentKind::Match,
             ..CampaignOptions::GAME
         };
         for seed in 1..=8 {
@@ -73,9 +79,12 @@ mod tests {
                 .find(|&id| (18..25).contains(&world.person(id).age(0)))
                 .unwrap();
             world.follow(id).unwrap();
-            for _ in 0..10 * 336 {
-                if world.moment_kind(id) == Some(MomentKind::Match) {
+            for _ in 0..40 * 336 {
+                if world.moment_kind(id) == Some(kind) {
                     return (world, id);
+                }
+                if !world.alive(id) {
+                    break;
                 }
                 world.advance_day();
             }
@@ -146,5 +155,13 @@ mod tests {
             assert_eq!(told, last.text);
             assert!(told.contains(word) || option == 0, "{told}");
         }
+    }
+    #[test]
+    fn an_answer_that_leaves_no_event_says_what_was_chosen() {
+        let (mut world, id) = asked_about(MomentKind::Accusation);
+        let events = world.campaign().unwrap().events().count();
+        let told = Command::Answer(id, Some(0)).run(&mut world).unwrap();
+        assert_eq!(told, "Elegiste «Callar».");
+        assert_eq!(world.campaign().unwrap().events().count(), events);
     }
 }

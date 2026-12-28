@@ -3,6 +3,8 @@
 use super::super::tests::{opinion, scenario, state};
 use super::*;
 
+mod gossip;
+
 struct Case {
     world: World,
     suspect: usize,
@@ -113,83 +115,86 @@ fn surprise_stream(world: &mut World) -> [u32; 4] {
     world.rng.stream("campaign.surprises").unwrap().state()
 }
 
-/// A theft of the followed adult at the neighbour's, handed to the gossip of the day.
-fn gossip(world: &mut World, thief: usize, victim: usize, noticed: bool) {
-    let mut campaign = world.campaign.take().unwrap();
-    let offence = campaign.steal(world, thief, victim, noticed, None).unwrap();
-    assert_eq!(offence.taken == 0, noticed);
-    campaign.weekly_rumors(world, vec![offence]);
-    world.campaign = Some(campaign);
+/// The accuser moves in with the suspect.
+fn share_home(case: &mut Case) {
+    let campaign = case.world.campaign.as_mut().unwrap();
+    let old = campaign.lives[case.accuser].household;
+    let home = campaign.lives[case.suspect].household;
+    campaign.homes[old].members.retain(|&id| id != case.accuser);
+    campaign.homes[home].members.push(case.accuser);
+    campaign.lives[case.accuser].household = home;
 }
 
 #[test]
-fn a_caught_thief_is_not_asked() {
-    let (mut world, thief, victim) = scenario();
-    let before = surprise_stream(&mut world);
-    gossip(&mut world, thief, victim, true);
-    let campaign = world.campaign.as_ref().unwrap();
-    assert_eq!(campaign.tales.last().unwrap().subject, thief);
-    assert_eq!(world.moment_kind(thief), None);
-    assert_eq!(campaign.choice_totals().asked, [0; 8]);
-    assert_eq!(surprise_stream(&mut world), before);
+fn nobody_answers_to_someone_of_their_own_home() {
+    // The outgoing deny most, so in as many throws some would.
+    let thrown = [true, false].map(|together| {
+        let mut case = case(true);
+        case.world.campaign.as_mut().unwrap().lives[case.suspect].traits[2] = 255;
+        if together {
+            share_home(&mut case);
+        }
+        let mut case = case.alone();
+        let before = case.after();
+        for _ in 0..40 {
+            let mut campaign = case.world.campaign.take().unwrap();
+            campaign.accused(&mut case.world, case.tale, TAKEN);
+            campaign.followed = Some(case.suspect);
+            campaign.accused(&mut case.world, case.tale, TAKEN);
+            assert_eq!(campaign.moments.waiting.is_empty(), together);
+            campaign.moments.waiting.clear();
+            campaign.followed = None;
+            case.world.campaign = Some(campaign);
+            if case.belief()[0] == 0 {
+                break;
+            }
+        }
+        assert_eq!(case.after() == before, together);
+        case
+    });
+    // The dice are thrown all the same.
+    let [mut together, _] = thrown;
+    let (mut fresh, ..) = scenario();
+    for _ in 0..160 {
+        let own = fresh.rng.stream("campaign.surprises").unwrap();
+        roll(own, 1_000);
+    }
+    assert_eq!(
+        surprise_stream(&mut together.world),
+        surprise_stream(&mut fresh)
+    );
 }
 
 #[test]
-fn a_thief_nobody_saw_is_asked_once_suspected() {
-    let (mut world, thief, victim) = scenario();
-    let owner = world.campaign.as_ref().unwrap().homes[victim].members[0];
-    for _ in 0..40 {
-        let campaign = world.campaign.as_mut().unwrap();
-        campaign.hearsay.clear();
-        let tales = campaign.tales.len();
-        let before = surprise_stream(&mut world);
-        gossip(&mut world, thief, victim, false);
-        let campaign = world.campaign.as_ref().unwrap();
-        let born = campaign.tales.len() > tales;
-        let named = born && campaign.tales[tales].subject == thief;
-        assert_eq!(world.moment_kind(thief).is_some(), named);
-        // Whoever is named, the same dice are thrown; and none when nobody is.
-        let after = surprise_stream(&mut world);
-        assert_eq!(after != before, born);
-        if named {
-            assert_eq!(world.moment_kind(thief), Some(MomentKind::Accusation));
-            let campaign = world.campaign.as_ref().unwrap();
-            assert_eq!(campaign.accuser(tales), owner);
-            let kind = MomentKind::Accusation as usize;
-            assert_eq!(campaign.choice_totals().asked[kind], 1);
-            return;
+fn no_later_fall_is_blamed_on_the_answer() {
+    for (option, believed) in [(DENY, true), (DENY, false), (PAY_BACK, false)] {
+        for payer in [true, false] {
+            let mut case = case(true);
+            let who = if payer { case.suspect } else { case.accuser };
+            let mut campaign = case.world.campaign.take().unwrap();
+            let town = Some(case.world.people[who].town);
+            // Something they did before that anybody could hold against them.
+            let old = campaign.event_add(EventKind::Choice, town, &[who], None, String::new());
+            let job = Job {
+                track: 0,
+                rank: 3,
+                skill: 0,
+                since: 0,
+            };
+            campaign.jobs.insert(who, job);
+            campaign.shift_standing(who, [0, -40]);
+            case.world.campaign = Some(campaign);
+            case.accuse(believed, QUIET);
+            case.answer(option).unwrap();
+            let mut campaign = case.world.campaign.take().unwrap();
+            campaign.monthly_careers(&mut case.world);
+            let fall = campaign
+                .events()
+                .find(|event| event.actors[..] == [who] && event.text.contains("confianza"))
+                .expect("they lose the rank");
+            assert_eq!(fall.cause, Some(old), "{option} {believed} {payer}");
         }
     }
-    panic!("never suspected");
-}
-
-#[test]
-fn the_dice_are_the_same_whoever_is_accused() {
-    let thrown = [true, false].map(|named| {
-        let mut case = case(true);
-        if !named {
-            // A child, who is not asked.
-            case.world.people[case.suspect].born = case.world.month as i32 - 10 * 12;
-        }
-        let mut campaign = case.world.campaign.take().unwrap();
-        campaign.accused(&mut case.world, case.tale, TAKEN);
-        case.world.campaign = Some(campaign);
-        assert_eq!(case.world.moment(case.suspect).is_some(), named);
-        surprise_stream(&mut case.world)
-    });
-    assert_eq!(thrown[0], thrown[1]);
-}
-
-#[test]
-fn without_the_layer_nobody_is_accused() {
-    let mut case = case(true);
-    let before = surprise_stream(&mut case.world);
-    let mut campaign = case.world.campaign.take().unwrap();
-    campaign.surprises_on = false;
-    campaign.accused(&mut case.world, case.tale, TAKEN);
-    case.world.campaign = Some(campaign);
-    assert!(case.world.moment(case.suspect).is_none());
-    assert_eq!(surprise_stream(&mut case.world), before);
 }
 
 #[test]
@@ -279,7 +284,7 @@ fn a_denial_not_believed_costs_the_accusers_opinion() {
 
 #[test]
 fn the_accuser_dies_and_it_is_withdrawn() {
-    let gone: [fn(&mut Case); 3] = [
+    let gone: [fn(&mut Case); 4] = [
         |case| {
             let mut campaign = case.world.campaign.take().unwrap();
             campaign.die(&mut case.world, case.accuser, DeathCause::Accident, None);
@@ -290,6 +295,7 @@ fn the_accuser_dies_and_it_is_withdrawn() {
             let campaign = case.world.campaign.as_mut().unwrap();
             campaign.hearsay.remove(&case.accuser);
         },
+        share_home,
     ];
     for leave in gone {
         let mut case = case(true);

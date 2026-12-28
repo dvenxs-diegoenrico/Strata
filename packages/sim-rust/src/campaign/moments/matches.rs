@@ -143,13 +143,8 @@ impl Campaign {
             || texts.no_trade.clone(),
             |job| rank_title(usize::from(job.track), usize::from(job.rank)).to_lowercase(),
         );
-        let opinion = self.lives[other]
-            .opinions
-            .iter()
-            .find(|(peer, _)| *peer == person)
-            .map_or(0, |(_, opinion)| *opinion);
         let regard = &texts.regard;
-        let regard = match opinion {
+        let regard = match self.opinion_of(other, person) {
             50.. => &regard.friend,
             1.. => &regard.liked,
             0 => &regard.stranger,

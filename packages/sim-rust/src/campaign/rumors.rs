@@ -121,14 +121,16 @@ impl Campaign {
         true
     }
 
-    /// Start a tale in the victim's head for each offence, then let the week's gossip run.
+    /// Start a tale in the victim's head for each offence, let the week's gossip run, and then hear
+    /// whoever those tales name (`moments/accusation.rs`).
     pub(super) fn weekly_rumors(&mut self, world: &mut World, offences: Vec<Offence>) {
         if !self.rumors {
             return;
         }
         let rule = rules();
+        let rng = world.rng.stream("campaign.rumor").expect("rumor stream");
+        let mut accusations = Vec::new();
         for offence in offences {
-            let rng = world.rng.stream("campaign.rumor").expect("rumor stream");
             let (culprit, strength) = if offence.noticed {
                 (offence.thief, rule.noticed_strength)
             } else if u64::from(roll(rng, 1_000)) < rule.suspect_permille {
@@ -170,10 +172,9 @@ impl Campaign {
             let tale = self.tales.len() - 1;
             self.learn(offence.victim, tale, strength);
             if !offence.noticed {
-                self.accused(world, tale, offence.taken);
+                accusations.push((tale, offence.taken));
             }
         }
-        let rng = world.rng.stream("campaign.rumor").expect("rumor stream");
         let weekday = self.day % DAYS_PER_WEEK;
         let holders: Vec<usize> = self.hearsay.keys().copied().collect();
         for holder in holders {
@@ -248,6 +249,10 @@ impl Campaign {
                 held.retain(|h| h.strength >= rule.min_strength);
             }
             self.hearsay.retain(|_, held| !held.is_empty());
+        }
+        // After the gossip, as whoever is asked answers.
+        for (tale, taken) in accusations {
+            self.accused(world, tale, taken);
         }
     }
 }
