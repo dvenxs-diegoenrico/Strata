@@ -7,7 +7,6 @@
 //! recorded events of the life, and the funeral event links back to the death it follows.
 //!
 //! Switched on per game and recorded in the save header, so earlier saves replay as they did.
-use super::people::change_opinion;
 use super::*;
 use serde::Deserialize;
 use std::sync::OnceLock;
@@ -184,12 +183,12 @@ impl Campaign {
         let mut bonds = 0;
         for (i, &a) in mourners.iter().enumerate() {
             for &b in &mourners[i + 1..] {
-                change_opinion(&mut self.lives[a].opinions, b, rule.bond_change);
-                change_opinion(&mut self.lives[b].opinions, a, rule.bond_change);
+                self.move_opinion(a, b, rule.bond_change);
+                self.move_opinion(b, a, rule.bond_change);
                 bonds += 2;
             }
             if a != host {
-                change_opinion(&mut self.lives[a].opinions, host, rule.host_change);
+                self.move_opinion(a, host, rule.host_change);
                 bonds += 1;
             }
         }

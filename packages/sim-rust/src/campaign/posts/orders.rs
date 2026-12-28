@@ -48,7 +48,7 @@ impl Campaign {
             return;
         };
         let rule = &rules().feelings;
-        people::change_opinion(&mut self.lives[person].opinions, ruler, rule.named);
+        self.move_opinion(person, ruler, rule.named);
         let Some(tie) = self.kinship(world, ruler, person) else {
             return;
         };
@@ -58,7 +58,7 @@ impl Campaign {
         if ability < self.knack(person, post) + rule.passed_over_gap {
             return;
         }
-        people::change_opinion(&mut self.lives[passed].opinions, ruler, rule.passed_over);
+        self.move_opinion(passed, ruler, rule.passed_over);
         let friends: Vec<usize> = self.lives[passed]
             .opinions
             .iter()
@@ -67,11 +67,7 @@ impl Campaign {
             .filter(|&id| world.people[id].died.is_none())
             .collect();
         for friend in friends {
-            people::change_opinion(
-                &mut self.lives[friend].opinions,
-                ruler,
-                rule.friend_of_passed,
-            );
+            self.move_opinion(friend, ruler, rule.friend_of_passed);
         }
         let text = format!(
             "{} sabía más y se quedó sin el cargo: era para {name}, {tie} de quien gobierna.",
@@ -103,11 +99,7 @@ impl Campaign {
         let cause = Some(holder.event);
         self.event_add(EventKind::Politics, Some(town), &actors, cause, text);
         if let Some(ruler) = ruler {
-            people::change_opinion(
-                &mut self.lives[holder.person].opinions,
-                ruler,
-                rules().feelings.dismissed,
-            );
+            self.move_opinion(holder.person, ruler, rules().feelings.dismissed);
         }
     }
 

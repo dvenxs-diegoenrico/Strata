@@ -241,6 +241,7 @@ impl Campaign {
             blaze.alarm.or(blaze.warning),
             text.clone(),
         );
+        self.psyche_tone(event, -1);
         world.log(text);
         self.burn_records(world, town, event);
         self.shut_shops(town, event);

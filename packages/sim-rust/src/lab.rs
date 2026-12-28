@@ -372,6 +372,12 @@ pub const LAYERS: &[Layer] = &[
         "Empeño: se trabaja por necesidad y ambición; y se gasta cuando la bolsa está llena; vivir cómodo alegra, y nada más",
         []
     ),
+    layer!(
+        "psyche",
+        psyche,
+        "Mente: carácter, sentimientos y recuerdos de cada vecino, movidos por lo que les pasa",
+        []
+    ),
 ];
 
 impl CampaignOptions {
@@ -430,6 +436,7 @@ impl CampaignOptions {
         goods: false,
         promotions: false,
         surprises: false,
+        psyche: false,
         drive: false,
         codes: false,
     };

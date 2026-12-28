@@ -1,6 +1,5 @@
 //! Seats given by hand-made judges, so each reason can be seen alone.
 use super::*;
-use crate::campaign::people::change_opinion;
 
 const JUDGE: usize = 0;
 const BEST: usize = 1;
@@ -93,7 +92,7 @@ fn fill(world: &mut World, three: [usize; 3]) {
 
 fn opinion(world: &mut World, of: usize, about: usize, points: i8) {
     let campaign = world.campaign.as_mut().unwrap();
-    change_opinion(&mut campaign.lives[of].opinions, about, points);
+    campaign.move_opinion(of, about, points);
 }
 
 fn last_texts(world: &World, count: usize) -> Vec<&Event> {

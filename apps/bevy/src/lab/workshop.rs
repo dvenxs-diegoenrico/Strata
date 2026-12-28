@@ -88,6 +88,8 @@ fn tool(rule: &str) -> &'static str {
         "promotions" => "prop_bench",
         // Whoever comes to the door with a question.
         "surprises" => "tool_torch",
+        // The light each one carries inside.
+        "psyche" => "prop_lamp",
         "hamlets" | "charters" | "districts" | "empty_hamlets" => "building_hut",
         "building" => "building_construction",
         "husbandry" => "animal_sheep",

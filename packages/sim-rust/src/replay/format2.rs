@@ -12,8 +12,9 @@
 //!
 //! Words, little-endian, after the 8-byte magic: ruleset, seed, founders, tick, layer flags,
 //! extra flags, era fingerprint, balance revision, rules fingerprint (2), state digest (2) and,
-//! only in games longer than 100 years (`LENGTH`), their last month, and only when the first flag
-//! word says so (`MORE`), a second flag word. Then
+//! only when a flag says so and always in this order, three optional words: the last month of games
+//! longer than 100 years (`LENGTH`), a second flag word (`MORE`, in the first one), and the level of
+//! the inner life (`PSYCHE`, in the second one). Then
 //! 9-byte command records and the 8-byte checksum, as in the old layout.
 
 use super::{
@@ -26,6 +27,8 @@ use crate::rule_files;
 
 pub(super) const MAGIC: &[u8; 8] = b"STRATAV2";
 pub(super) const HEADER_BYTES: usize = 8 + 12 * 4;
+/// A header with its three optional words.
+pub(super) const MAX_HEADER_BYTES: usize = HEADER_BYTES + 3 * 4;
 
 const TRAITS: u32 = 1;
 const CODES: u32 = 1 << 1;
@@ -90,14 +93,20 @@ const HANDS: u32 = 1 << 1;
 const POSTS: u32 = 1 << 2;
 /// Goods (`CampaignOptions::goods`). Bit 3 is kept for `holdings`.
 const GOODS: u32 = 1 << 4;
-/// Promotions (`CampaignOptions::promotions`). Bits 3 and 5 are spoken for on branches and stay
-/// refused until their layers land: `holdings` and `psyche`.
+/// The inner life of every resident (`CampaignOptions::psyche`). One more header word, the last
+/// one, holds its level.
+const PSYCHE: u32 = 1 << 5;
+/// Promotions (`CampaignOptions::promotions`). Bit 3 is spoken for on a branch and stays
+/// refused until its layer lands: `holdings`.
 const PROMOTIONS: u32 = 1 << 6;
 /// Surprises (`CampaignOptions::surprises`).
 const SURPRISES: u32 = 1 << 7;
 /// Drive (`CampaignOptions::drive`). Bit 8 is spoken for on a branch: childhood.
 const DRIVE: u32 = 1 << 9;
-const KNOWN_MORE: u32 = NECESSITY | HANDS | POSTS | GOODS | PROMOTIONS | SURPRISES | DRIVE;
+const KNOWN_MORE: u32 = NECESSITY | HANDS | POSTS | GOODS | PSYCHE | PROMOTIONS | SURPRISES | DRIVE;
+/// Which of its rules the inner life plays by. A save records it, so later rules can take the next
+/// level and still replay the games of this one.
+pub const PSYCHE_LEVEL: u32 = 1;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS
@@ -219,6 +228,7 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.goods_enabled(), GOODS)
         | bit(campaign.promotions_enabled(), PROMOTIONS)
         | bit(campaign.surprises_enabled(), SURPRISES)
+        | bit(campaign.psyche_enabled(), PSYCHE)
         | bit(campaign.drive_enabled(), DRIVE);
     let extra = extra | bit(more != 0, MORE);
     let era = campaign
@@ -227,7 +237,7 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
     let rules = rule_files::fingerprint();
     let state = state_digest(world);
     let mut bytes =
-        Vec::with_capacity(HEADER_BYTES + parts.records.len() * ORDER_BYTES + HASH_BYTES);
+        Vec::with_capacity(MAX_HEADER_BYTES + parts.records.len() * ORDER_BYTES + HASH_BYTES);
     bytes.extend_from_slice(MAGIC);
     for value in [
         parts.version,
@@ -250,6 +260,9 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
     }
     if more != 0 {
         bytes.extend_from_slice(&more.to_le_bytes());
+    }
+    if more & PSYCHE != 0 {
+        bytes.extend_from_slice(&PSYCHE_LEVEL.to_le_bytes());
     }
     for &(tick, tag, target) in &parts.records {
         bytes.extend_from_slice(&tick.to_le_bytes());
@@ -310,6 +323,18 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         }
         (more, records)
     };
+    let psyche = more & PSYCHE != 0;
+    let records = if psyche {
+        let (level, records) = records
+            .split_at_checked(4)
+            .ok_or("Archivo de partida inválido.")?;
+        if word(level) != PSYCHE_LEVEL {
+            return Err("La partida usa otra versión de la mente de los vecinos.");
+        }
+        records
+    } else {
+        records
+    };
     if !records.len().is_multiple_of(ORDER_BYTES) {
         return Err("Archivo de partida inválido.");
     }
@@ -355,6 +380,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         goods: more & GOODS != 0,
         promotions: more & PROMOTIONS != 0,
         surprises: more & SURPRISES != 0,
+        psyche,
         drive: more & DRIVE != 0,
         revision,
         end_month,

@@ -95,7 +95,14 @@ mod tests {
             let mut someone = campaign.lives[id].clone();
             someone.needs[3] = comfort;
             let rng = world.rng.stream("campaign.decisions").unwrap();
-            picked.push(choose(&someone, stage, 1_000, ease, rng));
+            picked.push(choose(
+                &someone,
+                stage,
+                1_000,
+                &[0; Activity::ALL.len()],
+                ease,
+                rng,
+            ));
         }
         picked
     }

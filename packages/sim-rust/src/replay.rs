@@ -8,7 +8,7 @@ use crate::terrain::MapRules;
 
 mod format2;
 mod loading;
-pub use format2::Fidelity;
+pub use format2::{Fidelity, PSYCHE_LEVEL};
 pub use loading::Loading;
 use loading::Orders;
 
@@ -148,7 +148,7 @@ const DELEGATE_WIDE_TAG: u8 = 217;
 const WORKSHOP_TAG: u8 = 218;
 const BAN_TAG: u8 = 219;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
-pub const MAX_SAVE_BYTES: usize = format2::HEADER_BYTES + 8 + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
+pub const MAX_SAVE_BYTES: usize = format2::MAX_HEADER_BYTES + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Order {
@@ -673,6 +673,8 @@ struct Save<'a> {
     promotions: bool,
     /// Surprises (needs choices); only layout 2 can record it.
     surprises: bool,
+    /// The inner life of every resident; only layout 2 can record it.
+    psyche: bool,
     /// Drive; only layout 2 can record it.
     drive: bool,
     revision: u8,
@@ -838,6 +840,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         goods: false,
         promotions: false,
         surprises: false,
+        psyche: false,
         drive: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         end_month: END_MONTH,
@@ -892,6 +895,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         goods,
         promotions,
         surprises,
+        psyche,
         drive,
         revision,
         end_month,
@@ -1036,6 +1040,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             goods,
             promotions,
             surprises,
+            psyche,
             drive,
         };
         let map_rules = match version {
