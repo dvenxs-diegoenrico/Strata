@@ -931,7 +931,7 @@ fn the_days_stop_at_every_birthday_at_full_speed() {
 
 #[test]
 fn play_does_not_skip_a_waiting_moment() {
-    let (mut app, id) = choosing(2, |world, id| {
+    let (mut app, id) = choosing(1, |world, id| {
         (18..24).contains(&age(world, id)) && world.person(id).partner.is_none()
     });
     let mut stopped = false;
@@ -1114,7 +1114,7 @@ fn a_death_shows_the_farewell_first() {
 fn without_the_layer_the_clock_is_as_before() {
     // An island where the followed life is asked old cards and outlives these three years: a death
     // would stop the days too, with its farewell.
-    let mut app = app(2);
+    let mut app = app(1);
     app.update();
     let id = strata_bevy::sim::first_adult(app.world().resource::<Sim>().world()).unwrap();
     let mut sim = app.world_mut().resource_mut::<Sim>();

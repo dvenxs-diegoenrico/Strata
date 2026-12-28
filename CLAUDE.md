@@ -229,6 +229,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   of bread the home's coin buys (`Campaign::ease`) takes its place in the week's choice: little sends people to work, much sends them to market. The rich
   going to market is what brings their coin back to the town, so nothing that gives comfort may keep them from it. No dice, no coin moved. **On in the game
   and in `all`** since 2026-12-28, by the user's decision.
+- Era steps (`next_step` in `campaign/discoveries.rs`, `eraYears` in `data/world/discoveries.json`, option `era_steps`, second flag word, bit 10, needs
+  discoveries): the island climbs one new era at a time and lives each at least five years; an era it already lived comes back at once. Without it an
+  island whose medicine ran ahead went through the automation era in no time. No dice. **On in the game and in `all`** since 2026-12-28.
 - Hands and posts (`campaign/hands.rs`, `campaign/posts.rs`, `campaign/govern_ai.rs`, `data/world/{hands,posts,govern}.json`, options
   `hands` and `posts`, bits 1 and 2 of the second flag word, command tags 213-216, events `Politics` and `Ecology`; `posts` needs `hands`, which
   needs the state): a town's workers are shared, in permille, among fields, sea, woods, works and watch (`Campaign::shares`; the default
@@ -281,7 +284,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises` and 9 `drive`; 3 `holdings` and 8 `childhood` are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 9 `drive` and 10 `era_steps`; 3 `holdings` and 8 `childhood` are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry

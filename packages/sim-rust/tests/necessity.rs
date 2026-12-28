@@ -14,6 +14,7 @@ const OFF: CampaignOptions = CampaignOptions {
 /// its own.
 const ALONE: CampaignOptions = CampaignOptions {
     drive: false,
+    era_steps: false,
     goods: false,
     hands: false,
     ..ON

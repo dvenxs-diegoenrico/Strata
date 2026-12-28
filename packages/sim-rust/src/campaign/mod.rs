@@ -699,6 +699,8 @@ pub struct Campaign {
     necessity_on: bool,
     /// Drive (`drive.rs`): the purse, not comfort, says what people do.
     drive_on: bool,
+    /// Era steps (`discoveries.rs`): no era is skipped.
+    era_steps_on: bool,
     /// Promotions (`careers/promotions.rs`): who gives each seat of a trade, and why.
     promotions: careers::Promotions,
     /// Surprises (`moments.rs`): five more kinds of moment; needs `choices_on`.
@@ -925,6 +927,7 @@ impl Campaign {
             moments: moments::Moments::default(),
             necessity_on: false,
             drive_on: false,
+            era_steps_on: false,
             promotions: careers::Promotions::default(),
             surprises_on: false,
             psyche: psyche::Psyche::default(),

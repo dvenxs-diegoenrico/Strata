@@ -27,6 +27,8 @@ struct Raw {
     #[serde(default)]
     note: String,
     decay_permille: u32,
+    /// Years each new era is lived before the next, in games with era steps.
+    era_years: u32,
     diffusion_permille: u32,
     /// Knowledge only flows from a town this one is in contact with: not at war, and with a pact
     /// or a relation of at least this much (-1000..=1000). Without diplomacy every town is in contact.
@@ -181,6 +183,8 @@ impl Era {
 
 pub(super) struct Rules {
     decay: u32,
+    /// How long a new era is lived before the next, with era steps.
+    era_days: u32,
     diffusion: u32,
     contact_relation: i32,
     pub fields: Vec<Field>,
@@ -351,6 +355,7 @@ pub(super) fn compile_with(json: &str, ladder: Option<&str>) -> Result<Rules, St
     };
     Ok(Rules {
         decay: raw.decay_permille,
+        era_days: raw.era_years * DAYS_PER_YEAR,
         diffusion: raw.diffusion_permille,
         contact_relation: raw.contact_relation,
         fields,
@@ -497,6 +502,10 @@ impl Campaign {
     }
 
     /// Whether late techniques and eras 4 to 7 can be reached in this game.
+    pub fn era_steps_enabled(&self) -> bool {
+        self.era_steps_on
+    }
+
     pub fn later_eras_enabled(&self) -> bool {
         self.discovery.as_ref().is_some_and(|d| d.later)
     }
@@ -853,6 +862,19 @@ impl Campaign {
         }
     }
 
+    /// With era steps: the era the island may enter now, when what it holds would do for `target`. An
+    /// era it already lived is regained at once; a new one comes after the one before has been lived.
+    fn next_step(&self, target: usize) -> usize {
+        let changes = self.era_history();
+        let seen = changes.iter().map(|&(_, era)| era).max().unwrap_or(0);
+        if target <= seen {
+            return target;
+        }
+        let since = changes.iter().find(|&&(_, era)| era == seen);
+        let lived = self.day - since.map_or(0, |&(day, _)| day);
+        seen + usize::from(lived >= self.drules().era_days)
+    }
+
     fn settle_era(&mut self, world: &mut World) {
         let r = self.drules();
         let era = r
@@ -864,6 +886,11 @@ impl Campaign {
                         .is_some_and(|needs| needs.iter().all(|&n| self.held_anywhere(n)))
             })
             .unwrap_or(0);
+        let era = if self.era_steps_on {
+            self.next_step(era)
+        } else {
+            era
+        };
         let d = self.discovery.as_ref().expect("discovery layer");
         if era == d.era {
             return;

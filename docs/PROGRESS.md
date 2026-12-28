@@ -34,6 +34,11 @@ motivo. `economy.rs` sigue mirando sus tres islas con sus límites, sin producto
 se miden en promedio (el mismo 112 %), porque de una isla a otra bailan con cada capa. `necessity.rs` mide esa regla sola: junto a los productos salva a menos
 (8 % menos de hambre temprana en 8 islas, 17 % sin ellos). Quien hace hornos para otros no los ve en su página: cada uno sale en la de la casa que lo tiene. Partida congelada nueva: `game_goods.save`.
 
+**Las eras, de una en una** (opción `era_steps`, bit 10 de la segunda palabra, activa en el juego y en `all`). Con pan y cerveza se lee más y la medicina corre más que las
+máquinas: en partidas de 200 años, 3 de 8 islas pasaban de Internet al Horizonte en el mismo día, sin vivir la automatización (llegan al final 8 de 8; sin productos, 7).
+Ahora la isla sube una era cada vez y vive cada una al menos 5 años (`eraYears`); la que ya vivió la recupera al momento. En 16 islas ninguna salta. Sin dados.
+Partida congelada: `game_era_steps.save`. Las partidas guardadas sin la opción se repiten igual.
+
 **Sabido.** Con `--decisiones`, si sigues a quien gobierna nadie reparte los brazos por ti: su pueblo no es el que sería sin tu silla. `charters` (apagada) puede fundar con
 `goods` un pueblo de una sola casilla. Repetir un experimento del Laboratorio sin una capa que `goods` necesita obliga a quitar `goods`.
 

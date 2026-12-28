@@ -335,6 +335,21 @@ fn write_save_fixtures() {
         assert!(opened && banned);
         replay::encode(&world)
     }));
+    worlds.push(("game_era_steps", {
+        // A long game whose island holds the last era's techniques too soon, saved in year 104, when it
+        // has climbed the seven eras one at a time.
+        let options = CampaignOptions {
+            era_steps: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(8, 1_100, Difficulty::Gentle, options);
+        world.use_end_month(LONG_END_MONTH).unwrap();
+        for _ in 0..104 * DAYS {
+            world.advance_day();
+        }
+        assert_eq!(world.campaign().unwrap().era_index(), 6);
+        replay::encode(&world)
+    }));
     worlds.push(("game_promotions", {
         // Seats given by people, one of them the followed life, saved in year 9: answers and the
         // wide delegation tag are in the file.
