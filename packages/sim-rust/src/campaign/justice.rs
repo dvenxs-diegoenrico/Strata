@@ -259,6 +259,15 @@ impl Campaign {
         })
     }
 
+    /// Whether the guards saw this theft: then it took nothing, and their own event, right after it,
+    /// names the thief to everyone. Nobody knows whose the others were.
+    pub(super) fn was_foiled(&self, crime: &Event) -> bool {
+        let after = self.events.get(crime.id + 1);
+        crime.kind == EventKind::Crime
+            && after
+                .is_some_and(|next| next.kind == EventKind::Justice && next.cause == Some(crime.id))
+    }
+
     /// Each adult acts on their weekly day: the poor and unscrupulous may steal.
     pub(super) fn weekly_crime(&mut self, world: &mut World) -> Vec<rumors::Offence> {
         // What an answered moment took between days is talked about with today's, unless whoever
