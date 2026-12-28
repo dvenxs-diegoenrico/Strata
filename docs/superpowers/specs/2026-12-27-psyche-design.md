@@ -508,6 +508,23 @@ After piece 6, and again after pieces 7 and 8: the full audit, and the decision 
   [¿Por qué?] en cada línea abre los sucesos que la movieron
 ```
 
+## Knowing oneself (piece 1; Diego, 2026-12-28)
+
+Asked whether the player should know more than the person they follow, Diego answered: "Yes, depending on how conscious and
+aware of itself is the NPC", and approved this form of it.
+
+- **Self-knowledge** (0-255) is worked out when the page is asked for, from what already exists. It rises with age, openness,
+  doubt, reading and having come through a crisis; it falls with pride, heavy stress and very strong feelings now. Small
+  children have almost none. Weights in the data. Nothing is stored and, in piece 1, no rule reads it.
+- **Who knows themselves** reads the truth, with its causes. **Who half knows** reads what they feel but, for what does not
+  flatter them, not why («rabia, no sabe bien por qué»). **Who does not** reads what they tell themselves: a feeling hard to
+  own is shown as another easier to carry (shame as anger at whoever governs), and what does not flatter them is left out.
+- **The player is warned, not told.** A line that is not the truth carries a small mark that something does not add up. The
+  truth is worked out from the memories, which are never altered, and from the person's history, which goes on showing
+  everything, unseen thieves included: who robbed them is a fact of the world, not of themselves.
+- A mask never invents a person: it blames those who govern, God or fortune, or nobody.
+- From piece 4, not seeing oneself has consequences: who does not own a fault does not mend it, and blames others.
+
 ## Checks
 
 1. **Nothing moves by itself:** every frozen save and every options set without `psyche` gives the digest it gives today.
