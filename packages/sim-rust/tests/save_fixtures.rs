@@ -148,6 +148,49 @@ fn handmade(version: u32, seed: u32, founders: u32, days: u32, map_flags: Option
     data
 }
 
+/// Born into a home of the island, and born again each time that life ends small, until one grows
+/// up beside a parent at work and chooses a first trade: every order of childhood is in the file.
+fn childhood(seed: u32) -> Option<World> {
+    let options = CampaignOptions {
+        childhood: true,
+        choices: true,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+    let (mut carried, mut chose) = (false, false);
+    for _ in 0..60 * DAYS {
+        let followed = world.campaign().and_then(|campaign| campaign.followed());
+        match followed.filter(|&id| world.alive(id)) {
+            Some(id) => {
+                if world.year_due(id) {
+                    let page = world.year_page(id).unwrap();
+                    let along = page.options.last().map_or(0, |option| 1 << option.index);
+                    if world.plan_year(id, along).is_err() {
+                        world.begin_year(id).unwrap();
+                    }
+                }
+                if world.moment_kind(id) == Some(MomentKind::FirstTrade) {
+                    world.answer(id, Some(2)).unwrap();
+                    chose = true;
+                }
+            }
+            None if world.expecting().is_some() => {}
+            None => {
+                if world.carry_on().is_ok() {
+                    carried = true;
+                } else if let Some(cradle) = world.cradles(0).first() {
+                    world.expect(cradle.mother).unwrap();
+                }
+            }
+        }
+        if chose {
+            break;
+        }
+        world.advance_day();
+    }
+    (carried && chose).then_some(world)
+}
+
 #[test]
 #[ignore = "writes the frozen saves; run once per new ruleset with STRATA_WRITE_FIXTURES=1"]
 fn write_save_fixtures() {
@@ -408,6 +451,11 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
+    // The file keeps the seed it was made with: another set of rules may need another.
+    let world = (1..=30)
+        .find_map(childhood)
+        .expect("an island that shows it all");
+    worlds.push(("game_childhood", replay::encode(&world)));
     worlds.push((
         "game_eras",
         replay::encode(&game(CampaignOptions {

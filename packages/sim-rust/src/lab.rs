@@ -384,6 +384,12 @@ pub const LAYERS: &[Layer] = &[
         "Mente: carácter, sentimientos y recuerdos de cada vecino, movidos por lo que les pasa",
         []
     ),
+    layer!(
+        "childhood",
+        childhood,
+        "Infancia: una vida puede seguirse desde la cuna, y los niños hacen amigos y rivales jugando",
+        ["choices", "careers", "letters"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -443,6 +449,7 @@ impl CampaignOptions {
         promotions: false,
         surprises: false,
         psyche: false,
+        childhood: false,
         drive: false,
         era_steps: false,
         codes: false,

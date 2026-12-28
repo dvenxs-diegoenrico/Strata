@@ -36,6 +36,8 @@ fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
         surprises: extras.choices,
         promotions: extras.choices,
         posts: extras.govern,
+        // Also on trial: being born, and what childhood leaves behind.
+        childhood: extras.choices,
         psyche: extras.mind,
         ..CampaignOptions::GAME
     };
