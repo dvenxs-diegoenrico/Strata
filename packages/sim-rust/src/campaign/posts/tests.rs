@@ -372,10 +372,6 @@ fn a_charter_that_takes_the_holder_away_is_why_the_post_ends() {
         hands: true,
         posts: true,
         charters: true,
-        // The island this test was written on, before necessity joined the game. With it the
-        // person the test picks (by granting the charter on a copy a day early) is not among
-        // those the real charter moves a day later.
-        necessity: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(42, 1_100, Difficulty::Gentle, options);
@@ -390,7 +386,10 @@ fn a_charter_that_takes_the_holder_away_is_why_the_post_ends() {
         world.advance_day();
     }
     let town = ready(&world).unwrap();
+    // Whom the charter moves, seen on a copy that has lived the day the real one will: a day is
+    // enough to change who goes.
     let mut after = world.clone();
+    live(&mut after, 1);
     after.grant_charter(town).unwrap();
     let person = world
         .campaign()

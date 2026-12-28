@@ -48,7 +48,12 @@ fn coin_moves_from_the_vault_to_the_treasuries_and_none_is_made() {
     );
     let totals = campaign.mint_totals();
     assert!(totals.issues > 0);
-    assert_eq!(campaign.mint_vault(), vault - totals.coins);
+    // The vault also lends where there is credit, and what is repaid returns to it.
+    let credit = campaign.credit_totals();
+    assert_eq!(
+        campaign.mint_vault(),
+        vault - totals.coins - credit.from_vault + credit.retired
+    );
     assert_eq!(
         (0..world.town_count())
             .map(|town| campaign.minted(town))

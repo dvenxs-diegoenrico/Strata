@@ -8,6 +8,8 @@ const MONTH: u32 = 28;
 const PLEA: usize = MomentKind::Plea as usize;
 const CHOICES: CampaignOptions = CampaignOptions {
     choices: true,
+    // These islands and digests are of the game before credit joined it (PROGRESS.md, 2026-12-28).
+    credit: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {
@@ -149,7 +151,9 @@ fn two_moments_wait_and_are_asked_in_turn() {
 fn without_the_layer_nobody_pleads() {
     for (credit, digest) in [
         (false, [660_353_949, 949_697_041]),
-        (true, [4_015_457_984, 2_899_649_066]),
+        // Taken again on 2026-12-28: a home that owes several lenders now fails once, not once
+        // for each (`credit/collect.rs`), which moves its standing and so the island.
+        (true, [3_892_211_239, 1_618_281_962]),
     ] {
         let mut world = island(4, CampaignOptions { credit, ..CHOICES });
         for _ in 0..15 * YEAR {

@@ -241,6 +241,7 @@ impl CampaignOptions {
         diseases: true,
         climate: true,
         diet: true,
+        credit: true,
         necessity: true,
         ..Self::NONE
     };
@@ -319,7 +320,7 @@ impl Campaign {
                 .active_homes
                 .iter()
                 .filter(|&&h| self.homes[h].town == town)
-                .map(|&h| self.homes[h].coins)
+                .map(|&h| self.means(h))
                 .collect();
             coins.sort_unstable();
             coins.get(coins.len() * 4 / 5).copied().unwrap_or(u64::MAX)
@@ -328,12 +329,14 @@ impl Campaign {
         let exempt_per_home = self.indexed(levy.exempt_per_home);
         for id in homes {
             let home = &self.homes[id];
-            let due = home.coins.saturating_sub(exempt_per_home)
+            // Savings in the bank are wealth too, where the rules see them (credit).
+            let means = self.means(id);
+            let due = means.saturating_sub(exempt_per_home)
                 * levy.monthly_basis_points
                 * self.levy_law(home.town)
                 / 10_000_000;
             // A new ruler's remission: the street pays nothing for a season.
-            let (town, street) = (home.town, home.coins < rich_line[home.town]);
+            let (town, street) = (home.town, means < rich_line[home.town]);
             let due = if street && self.levy_remitted(town) {
                 0
             } else {
@@ -353,10 +356,12 @@ impl Campaign {
                 justice::Filing::Honest
             };
             let (paid, fine) = filing.takes(due);
+            // What the bank cannot hand over is not collected.
+            let taken = self.charge(id, paid + fine);
+            let (paid, fine) = (paid.min(taken), taken - paid.min(taken));
             if street {
                 felt[town] += paid;
             }
-            self.homes[id].coins -= paid + fine;
             collected[town] += paid;
             fined[town] += fine;
         }

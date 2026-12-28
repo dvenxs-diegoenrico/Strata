@@ -285,9 +285,11 @@ fn every_moment_of_the_followed_life_is_counted_by_kind() {
 
 #[test]
 fn a_save_with_choices_alone_keeps_its_digest() {
-    // The game this digest was taken from had no necessity: `GAME` turned it on afterwards.
+    // The game this digest was taken from had no necessity and no credit: `GAME` turned them on
+    // afterwards.
     let options = CampaignOptions {
         necessity: false,
+        credit: false,
         ..CHOICES
     };
     let mut world = new_game(2, options);
@@ -354,7 +356,7 @@ fn answer_everything(seed: u32, town: usize) -> [u32; MomentKind::ALL.len()] {
 fn a_life_asked_about_everything_replays_and_makes_no_coin() {
     // Between them these towns bring everything but a home that leaves, which is too rare to come
     // by: `surprises_leaving.rs` looks for one.
-    let islands = [(6, 2), (7, 0), (8, 1), (4, 3)];
+    let islands = [(6, 2), (7, 1), (8, 1), (11, 2)];
     let lived =
         islands.map(|(seed, town)| std::thread::spawn(move || answer_everything(seed, town)));
     let lived = lived.map(|island| island.join().unwrap());
@@ -367,10 +369,11 @@ fn a_life_asked_about_everything_replays_and_makes_no_coin() {
 /// One game where someone followed answers each kind at least once, homes that leave included.
 #[test]
 fn answers_of_every_kind_replay_and_keep_the_coin() {
-    let (mut world, asked) = every_kind::play(12, 30);
+    // An island where all of them come within thirty years, with credit in the game.
+    let (mut world, asked) = every_kind::play(2, 30);
     assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
     live(&mut world, DAYS);
-    let founders = new_game(12, ON).campaign().unwrap().total_coins();
+    let founders = new_game(2, ON).campaign().unwrap().total_coins();
     let (restored, fidelity) = replay::restore_checked(&replay::encode(&world)).unwrap();
     assert_eq!(fidelity, replay::Fidelity::Verified);
     for world in [&world, &restored] {

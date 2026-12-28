@@ -191,7 +191,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   bread, and agriculture techniques and electricity lay more on it. No dice, no grain or coin moved. On in the game and `all`.
 - Credit and debt (`campaign/credit.rs` + `credit/{book,lend,collect,estate,stages,bank}.rs`, `data/world/credit.json`,
   option `credit`, layout-2 extra flag 29, events `Credit`, `Default` and `BankRun`): a hungry household that cannot pay its
-  bread and gets no alms borrows a week of it against its wages. How a town lends follows its techniques (`stages` in the
+  bread and gets no alms borrows a week of it against its wages, free of interest since 2026-12-28 (`breadInterest`). How a town lends follows its techniques (`stages` in the
   data; the last stage whose techniques the town holds, and back again if it loses them): `favor` (kin and neighbours, no
   interest, nothing seized), `tally` (`letters.tally` or `trade.weights`: interest, seizure), `contract`
   (`letters.written_law` + `trade.bookkeeping`: garnished wages, the treasury lends and with `mint` the vault, whose coin
@@ -204,9 +204,11 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `money_supply` is coin outside the chests plus deposits. Without the discovery layer a game lends as `contract`. Lenders
   withhold a share of wages above the day's bread. Each loan is one record, claim and debt; `credit_books` adds up both
   sides. Debts before heirs, claims and deposits to heirs; riots burn what the poor owe; defaults cost opinion and standing
-  and push unrest (`UnrestParts::debt`). No dice. **Off in the game and out of `all`** (PROGRESS, 2026-12-27).
+  and push unrest (`UnrestParts::debt`). A household fails once a month however many lenders it owes (`tell_failures`); the island's chronicle
+  leaves `Default` to each life's history. No dice. **On in the game and in `all`** since 2026-12-28, by the user's decision (PROGRESS).
   `strata-report --credit` prints each town's stage, debt, defaults, banks and who lends to whom; the life panel shows a
-  household's debts and claims. Not yet: loans for study (it costs no coin today), deposits seen by the wealth levy or riots.
+  household's debts, claims and savings. The wealth levy, riots and the wealth figures count deposits (`depositsSeen`,
+  `Campaign::means`). Not yet: loans for study (it costs no coin today).
 - Shared decisions (`campaign/years.rs` + `years/`, `campaign/moments.rs` + `moments/`, `data/people/{years,moments}.json`, option
   `choices`, layout-2 extra flag 30, command tags 209-212, streams `campaign.choices` and `campaign.seat`): following someone is
   holding their seat. Each birthday opens a page (`World::year_page`, `lean`, `begin_year`) whose leanings fill free weeks with

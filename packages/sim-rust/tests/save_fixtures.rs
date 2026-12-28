@@ -291,6 +291,18 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
+    worlds.push(("game_credit", {
+        // Loans from favours to banks, saved in year 99, with banks open and debts on the books.
+        let options = CampaignOptions {
+            credit: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, options);
+        for _ in 0..98 * DAYS + 100 {
+            world.advance_day();
+        }
+        replay::encode(&world)
+    }));
     worlds.push(("game_promotions", {
         // Seats given by people, one of them the followed life, saved in year 9: answers and the
         // wide delegation tag are in the file.
@@ -326,7 +338,9 @@ fn write_save_fixtures() {
     }));
     worlds.push(("game_surprises", {
         // The rules of `--decisiones` with every kind of moment answered, saved in year 28.
-        let (mut world, asked) = every_kind::play(12, 30);
+        // The frozen file is seed 12, written before credit joined the game; now it is seed 2 that
+        // meets them all.
+        let (mut world, asked) = every_kind::play(2, 30);
         assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
         for _ in 0..100 {
             world.advance_day();

@@ -467,6 +467,7 @@ impl CampaignOptions {
         diseases: true,
         climate: true,
         diet: true,
+        credit: true,
         necessity: true,
         codes: true,
         ..Self::NONE

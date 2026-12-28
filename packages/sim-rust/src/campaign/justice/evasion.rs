@@ -31,7 +31,7 @@ impl Campaign {
 
     /// What a home would be fined now for hiding this levy.
     pub(in super::super) fn evasion_fine(&self, levy: &Levy) -> u64 {
-        let spare = self.homes[levy.home].coins.saturating_sub(levy.due);
+        let spare = self.means(levy.home).saturating_sub(levy.due);
         (levy.due * rules().evasion.penalty_multiple).min(spare)
     }
 

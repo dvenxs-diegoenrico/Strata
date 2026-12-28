@@ -124,9 +124,11 @@ impl Campaign {
             Filing::Honest
         };
         let (paid, fine) = filing.takes(levy.due);
-        let home = &mut self.homes[levy.home];
-        let paid = paid.min(home.coins);
-        home.coins -= paid + fine;
+        // Savings in the bank answer for it as well as the purse (credit rules).
+        let owed = (paid + fine).min(self.means(levy.home));
+        let taken = self.charge(levy.home, owed);
+        let paid = paid.min(taken);
+        let fine = taken - paid;
         self.treasury[levy.town] += paid + fine;
         self.state_totals.wealth_levy += paid;
         if levy.street || !self.treasury_rules {
@@ -152,7 +154,7 @@ impl Campaign {
 
     pub(super) fn levy_face(&self, world: &World, person: usize, levy: &Levy) -> Face {
         let texts = &rules::surprises().levy;
-        let paid = levy.due.min(self.homes[levy.home].coins);
+        let paid = levy.due.min(self.means(levy.home));
         let fine = self.evasion_fine(levy);
         let fill = |text: &str| {
             text.replace("{name}", &world.people[person].name(person))
