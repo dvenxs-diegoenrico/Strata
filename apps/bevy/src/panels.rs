@@ -25,7 +25,7 @@ const EDGE: Color = Color::srgb_u8(55, 72, 63);
 const TEXT: Color = Color::srgb_u8(244, 235, 207);
 const MUTED: Color = Color::srgb_u8(180, 194, 176);
 const GOLD: Color = Color::srgb_u8(240, 190, 103);
-const ALARM: Color = Color::srgb_u8(220, 90, 70);
+pub(crate) const ALARM: Color = Color::srgb_u8(220, 90, 70);
 const GOOD: Color = Color::srgb_u8(151, 203, 142);
 const BAR_BACK: Color = Color::srgb_u8(30, 26, 22);
 const HOVER: Color = Color::srgba_u8(82, 112, 87, 110);
@@ -95,6 +95,12 @@ impl Panels {
     pub fn press(&mut self, action: Action, sim: &mut Sim, game: &mut Game) {
         if let Action::Tour(step) = action {
             game.step_tour(step, self);
+            return;
+        }
+        if action == Action::Menu {
+            self.view = None;
+            game.title.open = true;
+            game.title.notice = None;
             return;
         }
         let Some(view) = self.view.as_mut() else {

@@ -15,6 +15,7 @@ pub mod chunks;
 pub mod coarse;
 pub mod crisis;
 pub mod dressing;
+pub mod ending;
 pub mod game;
 pub mod ground;
 pub mod hd2d;
@@ -40,11 +41,13 @@ pub mod seasons;
 pub mod seats;
 pub mod sim;
 pub mod sky;
+pub mod sound;
 pub mod streets;
 pub mod sun;
 pub mod surface;
 pub mod touch;
 pub mod wardrobe;
+pub mod warnings;
 pub mod wild;
 pub mod woods;
 pub mod yard;
@@ -91,7 +94,7 @@ impl Plugin for StrataPlugin {
         let palette = Palette::load().expect("the palette in data/art is valid");
         let atlas = Atlas::load().expect("the packed pixel art in assets/packed is valid");
         let folk = people::Folk::new(people::Drawings::load(&atlas, &palette));
-        app.add_plugins(sun::SunPlugin)
+        app.add_plugins((sun::SunPlugin, warnings::WarningsPlugin))
             .insert_resource(ClearColor(color(palette.ink)))
             .insert_resource(GroundArt {
                 atlas: Arc::new(atlas),
@@ -125,12 +128,16 @@ impl Plugin for StrataPlugin {
                         hud::press_time,
                         panels::panel_keys,
                         game::title_keys,
+                        // Before the rest: a press on a warning is not one on the island behind.
+                        warnings::press_warning,
                         panels::panel_clicks,
                         plan::pick_tile,
                         plan::hold_founding,
                         game::title_clicks,
                         preview::preview_world,
                         sim::forget_the_last_world,
+                        // Before the clock: it stops a finished game, and play has to be seen here.
+                        ending::show_ending.run_if(game::running),
                         sim::advance_sim.run_if(game::running),
                         panels::farewell.run_if(game::title_closed),
                         panels::ask.run_if(game::title_closed),

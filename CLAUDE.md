@@ -26,6 +26,11 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   rule's thing, so a new layer needs one in `tool`; `balance.rs`: the scales, which tip only as far as the verdict is sure) and
   `sim-rust/src/lab/trial.rs` (one island with its dice, and how far luck explains a difference). Its verdict measures are
   fixed before the islands live; never pick them after.
+- `packages/panels/src/alerts.rs` + `apps/bevy/src/warnings.rs` the disaster warnings over the island; their words, and the
+  government panel's, come from `government::dangers`: a new disaster is added there once.
+- `packages/panels/src/ending.rs` + `apps/bevy/src/ending.rs` the closing page of a game that reached its last year.
+- `apps/bevy/src/sound` the sound: `synth.rs` makes it, `mix.rs` says how loud from the world and the camera (both pure),
+  `speakers_*.rs` play it. Linux builds are silent without `--features sonido-linux`. It only reads the world.
 - `apps/bevy` the game (Bevy, default member since part 7 of `docs/BEVY_PORT.md`); it runs the same sim
   through `CampaignOptions::GAME`, its panels come from `packages/panels`. Its CI job is separate (tests,
   one software-GPU frame and the browser build); the rust job excludes it.
@@ -307,6 +312,8 @@ change tick semantics.
   Small files (< 400 lines where practical). Pure functions where possible.
 - Validate at boundaries (saves, commands, CLI args, data files); trust types inside the sim.
 - Names follow DESIGN.md terms: agent, cohort, rank, gate, codex, mutator, story. UI text is Spanish.
+- GitHub checks every push: on Linux for `claude/**` branches, on Linux, Windows and Mac for `main`,
+  `strata/**`, `rust/**` and pull requests. Read the result before a branch goes to main.
 - `cargo fmt` and a clean `cargo clippy` are part of done: CI fails on any clippy warning. The Rust version is
   pinned in `rust-toolchain.toml`; raise it on purpose, in its own commit.
   Commit messages: imperative, explain why.

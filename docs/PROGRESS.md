@@ -51,6 +51,90 @@ hereda y solo tiene molino de mano no recibe el horno. `making.rs` pasa de 400 l
 mejor (abrigo, muebles) chocará con lo mismo. **Siguiente:** las partes 1 y 4 de Propiedad, que la segunda
 parte de este diseño (pescado salado, paño, muebles) necesita.
 
+## GitHub revisa también las ramas de las sesiones (2026-12-27, rama `claude/ci-ramas`)
+
+**Por qué.** Siete sesiones trabajan en ramas `claude/**` y GitHub solo miraba `main`, `strata/**` y `rust/**`: un fallo de una sesión
+aparecía cuando ya estaba en main.
+
+**Construido.** `.github/workflows/ci.yml` corre en cada subida a `claude/**`, solo en Linux: formato, clippy, simulación, reglas, la vista
+en Bevy, un cuadro dibujado y el paquete web. Windows y Mac se quedan para `main`, `strata/**`, `rust/**` y las propuestas (pull requests),
+porque hay pocas Mac y main tendría que esperarlas. Una subida nueva cancela las pruebas de la anterior en la misma rama; en main no se
+cancela ninguna.
+
+**Límites.** Una rama empieza a revisarse cuando ya trae este archivo, es decir, después de unir main. Lo que solo falla en Windows o en
+Mac se sigue viendo al llegar a main.
+## Los avisos se ven sobre la isla (2026-12-27, rama `strata/avisos-en-pantalla`)
+
+**Por qué.** Una crecida, un brote, una erupción o un incendio se anunciaban solo dentro del panel de Gobierno (O): quien no lo abría se
+enteraba cuando ya había muertos.
+
+**Construido** (la simulación no cambia; las reglas y los días de aviso son los de siempre):
+- Arriba a la derecha sale una línea por peligro: el pueblo, qué viene y en cuántos días. Borde rojo si es seguro o ya está ahí, dorado si
+  es un pronóstico. Primero lo urgente y, dentro de eso, el pueblo de la vida que sigues. Caben cuatro; el resto se cuenta.
+- Al pulsar un aviso se abre el Gobierno de ese pueblo, donde están las órdenes contra él (diques, cuarentena, evacuar, cortafuegos).
+- A toda velocidad un peligro llega y pasa en menos de un segundo: su línea se queda, apagada, hasta cumplir cinco segundos en pantalla.
+- Las palabras salen de un solo sitio, `government::dangers`: el panel da el día del año y la pantalla, los días que faltan
+  (`panels/src/alerts.rs`, `apps/bevy/src/warnings.rs`).
+
+**Comprobado.** Cada día de cuarenta años, la pantalla avisa de lo mismo que el panel, ni más ni menos, y salen los cuatro peligros.
+
+**Límites.** No paran ni frenan el tiempo. Se esconden mientras hay un panel abierto.
+## La partida tiene final (2026-12-27, rama `strata/final-de-partida`)
+
+**Por qué.** Al cumplirse los 200 años los días se paraban sin decir nada: parecía un fallo.
+
+**Construido** (la simulación no cambia: solo se lee):
+- Al pasar el último día se abre «Fin de la partida»: quién fundó la isla y cuántos viven, cómo creció, las vidas que seguiste
+  con su edad y su año, cuántos descienden de la primera y cuántos viven, y las cuatro mejores historias de la isla.
+- Botones a la crónica, las historias y el linaje, y «Otra isla», que lleva al menú (también en una tableta, sin tecla Esc).
+- Se abre una vez sola y espera si estás leyendo otra cosa. Al cerrarla la isla se puede seguir mirando; si pulsas seguir, vuelve.
+- `Campaign::followed_lives` lee de las órdenes de la partida a quién se siguió, así que vale también para una guardada
+  (`panels/src/ending.rs`, `apps/bevy/src/ending.rs`).
+
+**Comprobado.** Una partida entera de 100 años, pasando de heredero en heredero, cuenta a todos; la descendencia coincide con la del
+panel de Linaje.
+
+**Límites.** Es la misma página para una isla próspera que para una vacía: no juzga cómo te fue.
+## La isla suena (2026-12-27, rama `strata/sonido`)
+
+**Por qué.** El juego era mudo (PENDIENTE 14.4).
+
+**Construido** (la simulación no cambia):
+- *Lo que suena siempre*, más o menos fuerte según dónde está la cámara: el mar en la costa y desde lejos, el viento (más en invierno), los
+  pájaros de día, los grillos en las noches de verano y el murmullo de un pueblo de cerca, según su gente.
+- *Lo que suena una vez*, por la vida que sigues: una campana si muere, un tambor si a su pueblo le viene un desastre seguro, cuatro notas en
+  un nacimiento o una boda y dos cuando asciende.
+- *Todo se hace con cuentas* al abrir el juego (`sound/synth.rs`): no hay grabaciones que cargar ni licencias.
+- M lo quita y lo pone, y hay un botón abajo a la izquierda para quien juega con los dedos.
+- *Dónde suena* (`sound/speakers_*.rs`). En la web, con el mezclador del navegador, que va aparte y no se corta si un cuadro tarda; empieza
+  al primer toque, porque ningún navegador deja sonar antes, y calla al cambiar de pestaña. En Windows y Mac, con el audio de Bevy. En Linux
+  no suena salvo que se compile con `--features sonido-linux`, que pide `libasound2-dev`: así las sesiones y la CI no necesitan nada nuevo.
+
+**Límites.** No hay música ni voces, y quitar el sonido no se recuerda de una partida a otra. En un iPad con el interruptor en silencio,
+Safari calla también al juego.
+## Los años tardíos corren al doble (2026-12-27, rama `strata/anios-tardios`)
+
+**Por qué.** Una partida dura 200 años y cada década pesaba más que la anterior: en la semilla 42, los años 101 a 120 costaban casi
+dos tercios de lo que costaban los cien primeros.
+
+**Construido** (ninguna regla cambia; la historia es la misma, byte a byte):
+- Los mercaderes contaban a los tripulantes del pueblo, repasando todos los oficios de la isla, una vez por mercader. Ahora cada pueblo los
+  cuenta una vez al día (`trade.rs`, `merchant_voyages`): zarpar mueve grano y monedas, nunca oficios.
+- Los ascensos del mes repasaban todos los oficios por cada pueblo, oficio y rango, y otra vez por cada candidato. Ahora se reparten en una
+  sola pasada (`careers.rs`, `roster`).
+- La comida buscaba el sueldo de cada persona, una por una, cada día. Ahora los lee todos de una vez (`wages_permille`).
+
+| Semilla 42 | Antes | Después |
+|---|---|---|
+| Años 81 a 100 | 7,5 s | 4,0 s |
+| Años 101 a 120 | 10,4 s | 4,8 s |
+| Los 120 años | 26,4 s | 15,0 s |
+
+**Comprobado.** El guardado sale idéntico cada 20 años hasta el 120, en dos semillas. Dos pruebas nuevas vigilan lo que hace válido el
+atajo: que zarpar no cambia la tripulación de ningún pueblo, y que la pasada única dice lo mismo que las búsquedas.
+
+**Límites.** Lo que queda se reparte entre decidir, comer y las cuentas del mes, sin un culpable claro.
+
 ## Laboratorio: el banco del taller y sus balanzas (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** Cuarto y último modo con gráficos propios. Las islas del experimento flotaban en mar abierto y nada decía que aquello era

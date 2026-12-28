@@ -1433,6 +1433,7 @@ impl Campaign {
         let mut pay = Vec::with_capacity(world.living.len());
         self.rations.resize(self.lives.len(), 0);
         self.diet.morning(self.lives.len());
+        let wages = self.wages_permille();
         for &id in &world.living {
             let person = &world.people[id];
             let life = &self.lives[id];
@@ -1449,9 +1450,7 @@ impl Campaign {
             workers[person.town] += weight;
             // Rank moves a worker's share of the wage pool, never the pool or the harvest.
             // So does the body a childhood left (diet rules).
-            let share = self
-                .diet
-                .strength(id, age, weight * self.wage_permille(id) / 1_000);
+            let share = self.diet.strength(id, age, weight * wages[id] / 1_000);
             pay_workers[person.town] += share;
             pay.push(share);
             self.rations[id] = (stage.ration_permille / 100).max(1);

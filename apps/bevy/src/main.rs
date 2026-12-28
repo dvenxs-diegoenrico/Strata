@@ -39,6 +39,7 @@ use strata_bevy::panels::Panels;
 use strata_bevy::relief;
 use strata_bevy::seats::{self, SeatsPlugin};
 use strata_bevy::sim::{first_adult, Sim};
+use strata_bevy::sound::{SoundPlugin, SpeakersPlugin};
 use strata_bevy::touch::TouchPlugin;
 use strata_bevy::wild::WildPlugin;
 use strata_bevy::yard::{self, Yard, YardPlugin};
@@ -223,6 +224,8 @@ fn main() -> AppExit {
         .insert_resource(strata_bevy::sky::SkyClock::held_at(capture.hour))
         .insert_resource(capture)
         .add_systems(Update, capture_frame);
+    } else {
+        app.add_plugins((SoundPlugin, SpeakersPlugin));
     }
     app.run()
 }
